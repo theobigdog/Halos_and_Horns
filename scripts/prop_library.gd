@@ -28,6 +28,7 @@ const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 
 const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
+const BeachProps = preload("res://scripts/beach_props.gd")   # (Dec 23: lounger, surfboard, swim ring...)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
@@ -77,6 +78,7 @@ static func _build_types() -> Dictionary:
 	out.merge(Bookshelves.types())   # (Dec 20)
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
+	out.merge(BeachProps.types())   # (Dec 23: beach_props.gd)
 	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
 	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
@@ -824,6 +826,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var acv := AcreProps.make(type_name)
 		PropAnims.dress(acv, type_name)
 		return acv
+	if BeachProps.has(type_name):   # (Dec 23: beach_props.gd)
+		var bpv := BeachProps.make(type_name)
+		PropAnims.dress(bpv, type_name)
+		return bpv
 	if YardProps.has(type_name):   # (Dec 22: yard_props.gd)
 		var ypv := YardProps.make(type_name)
 		PropAnims.dress(ypv, type_name)

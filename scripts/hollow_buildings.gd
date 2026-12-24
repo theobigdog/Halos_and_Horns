@@ -277,6 +277,13 @@ const KINDS := {
 	"uc_arch": "Round archway in a wall", "uc_crawl": "Crawl hole in a wall (demons only)", "uc_column": "Stone column", "uc_column_tall": "Stone column, tall",
 	"uc_vault": "Vaulted ceiling bay", "uc_stair": "Great stone stair", "uc_hearth": "Great hearth (burning)", "uc_wine_rack": "Wine rack",
 	"uc_niche": "Candle niche (for a wall)", "uc_door_arch": "Stepped portal in a wall", "uc_runner": "Long carpet, faded red",
+	# (Dec 23: the maps Cloud Nine and The Last Resort: day_pieces.gd; labels as in their KINDS)
+	"glory_rotunda": "Golden-domed rotunda (open pavilion)", "glory_cupola": "Golden cupola (small open turret)",
+	"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)",
+	"garden_wall": "Marble garden wall", "garden_steps": "Marble steps", "gilt_balustrade": "Golden balustrade", "garden_pier": "Marble pier with a golden finial",
+	"cumulus_bank": "Cloud bank (long, low)", "cumulus_tower": "Cloud tower (tall heap)", "cumulus_puff": "Cloud puff (small)",
+	"resort_hotel": "Resort hotel (open lobby, terrace up a stair)", "resort_pool": "Resort pool (wade in)",
+	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -324,6 +331,7 @@ const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the 
 const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
 const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
 const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
+const DayPieces = preload("res://scripts/day_pieces.gd")   # (Dec 23: marble, clouds and beach things)
 const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
 const UndercroftPieces = preload("res://scripts/undercroft_pieces.gd")   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
 const AcrePieces = preload("res://scripts/acre_pieces.gd")   # (Dec 23: the table tomb, falling leaves, the mourning statue)
@@ -338,7 +346,7 @@ static func scalable(kind: String) -> bool:
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
-		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind)
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -1303,6 +1311,8 @@ static func size(kind: String) -> Vector3:
 		return AcrePieces.size(kind)
 	if WinterPieces.has(kind):
 		return WinterPieces.size(kind)
+	if DayPieces.has(kind):
+		return DayPieces.size(kind)
 	if NeonSigns.has(kind):
 		return NeonSigns.size(kind)
 	if WetStreet.has(kind):
@@ -1382,6 +1392,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return AcrePieces.make(kind, look)
 	if WinterPieces.has(kind):
 		return WinterPieces.make(kind, look)
+	if DayPieces.has(kind):
+		return DayPieces.make(kind, look)
 	if NeonSigns.has(kind):
 		return NeonSigns.make(kind, look)
 	if WetStreet.has(kind):
@@ -1515,7 +1527,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

@@ -36,6 +36,7 @@ uniform float overcast = 0.0;
 uniform vec3 overcast_tint = vec3(0.92, 0.92, 1.0);   // the lid's grey (the ash scenery's is warmer)
 uniform float puffy = 0.0;      // big puffy cumulus clouds ("sunny, some clouds")
 uniform float rainbow = 0.0;    // after the rain, in daylight
+uniform float cumulus = 0.0;    // heaped clouds standing round the horizon (a map's own sky: bright_days.gd), in place of the streaks and puffs
 uniform float ash = 0.0;        // the "Ash daylight" scenery: a pale lid with big soft masses of darker cloud
 
 float hash(vec2 p) {
@@ -63,6 +64,36 @@ float fbm(vec2 p) {
 	return v;
 }
 
+float hash3(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+			mix(mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+// How deep inside a heap of cloud this spot of the sky is (under 0: outside). Heaps stand on a level foot, each as tall as the low noise
+// says; their skin is billows (|noise|: round outward, creased inward), smaller ones on bigger ones.
+float heap_at(vec3 d, float seed, float foot, float tall, float size) {
+	vec3 q = d * size;
+	float who = noise3(vec3(normalize(d.xz) * size * 0.42, seed));
+	float top = foot + tall * smoothstep(0.34, 0.8, who) * (0.65 + 0.7 * noise3(vec3(normalize(d.xz) * size * 0.9, seed + 4.0)));
+	float b = 0.0;
+	float a = 0.5;
+	vec3 r = q * vec3(1.0, 1.25, 1.0) + seed;
+	for (int i = 0; i < 5; i++) {
+		b += a * abs(noise3(r) * 2.0 - 1.0);
+		r = r.yzx * 2.05 + vec3(3.1, 1.7, 5.3);
+		a *= 0.52;
+	}
+	float up = (top - d.y) / tall + (b - 0.42) * 1.15 * smoothstep(foot - 0.02, foot + tall * 0.35, d.y);
+	return min(up, (d.y - foot + 0.006 * b) / tall * 3.5) - 0.06;
+}
+
 // Everything soft: gradient, clouds, overcast, rainbow. Returns the colour; `c` is how cloudy (it hides the stars).
 vec4 soft_sky(vec3 dir, vec3 to_sun) {
 	float y = dir.y;
@@ -85,10 +116,34 @@ vec4 soft_sky(vec3 dir, vec3 to_sun) {
 		vec2 uv = dir.xz / max(y, 0.05) * 0.6;
 		c = smoothstep(0.45 - cloud_amount * 0.2, 0.95, fbm(uv));
 		c *= smoothstep(0.02, 0.25, y);
+		c *= 1.0 - cumulus * 0.8;
 		col = mix(col, cloud_color * mix(0.85, 1.05, fbm(uv * 2.0)), c * 0.75 * (1.0 - puffy * 0.7));
+		if (cumulus > 0.0) {
+			// three rows of them, the far ones low, small and hazy
+			vec3 aside = normalize(vec3(to_sun.x, to_sun.y + 0.35, to_sun.z)) * 0.03;
+			for (int i = 0; i < 3; i++) {
+				float near = float(i) * 0.5;
+				float foot = mix(0.012, 0.1, near);
+				float tall = mix(0.13, 0.34, near) * mix(0.55, 1.0, cumulus);
+				float size = mix(7.5, 3.4, near);
+				float seed = 11.0 + 17.0 * float(i);
+				float d = heap_at(dir, seed, foot, tall, size);
+				float in_it = smoothstep(0.0, mix(0.07, 0.045, near), d);
+				if (in_it > 0.0) {
+					float toward = heap_at(normalize(dir + aside * mix(0.5, 1.0, near)), seed, foot, tall, size);
+					float lit = clamp(0.62 + (d - toward) * 2.6, 0.0, 1.0) * mix(0.72, 1.0, smoothstep(foot, foot + tall * 0.55, y));
+					vec3 shade = mix(mid_color, vec3(0.62, 0.68, 0.82), 0.72);
+					vec3 cc = mix(shade, cloud_color * 1.12, smoothstep(0.12, 0.85, lit));
+					cc = mix(cc, cloud_color * 1.2, (1.0 - smoothstep(0.0, 0.2, d)) * 0.35);            // (light through the thin edge)
+					cc = mix(cc, mix(horizon_color, mid_color, 0.25), mix(0.5, 0.06, near));            // (the haze between)
+					col = mix(col, cc, in_it * min(cumulus * 1.6, 1.0));
+					c = max(c, in_it);
+				}
+			}
+		}
 		// puffy clouds (Wife's notes, Nov 21: "sunny, some clouds" barely differed from clear): big
 		// separate heaps, bright where the sun hits them and greyer underneath
-		if (puffy > 0.0) {
+		if (puffy > 0.0 && cumulus <= 0.0) {
 			vec2 pu = dir.xz / max(y, 0.06) * 0.22 + vec2(7.0, 3.0);
 			float d = fbm(pu) + 0.25 * fbm(pu * 3.0);
 			float heap = smoothstep(0.64, 0.71, d) * smoothstep(0.02, 0.15, y);
@@ -395,6 +450,9 @@ static func _ashen(t: Dictionary) -> Dictionary:
 # shader draws its own masses in it: `ash`), the sun dimmed half as much as elsewhere (the shapes stay readable) and the haze thinner.
 func _sky_weather() -> Dictionary:
 	var w: Dictionary = WEATHER[weather]
+	var own := _sky_share()
+	if own > 0.0:
+		return BrightDays.weather(sky, w, own)
 	if snowed and weather == "snow":
 		return SnowedLook.sky(w)
 	if mood != "" and not scenery_ash:
@@ -416,6 +474,34 @@ const SnowedLook = preload("res://scripts/snowed_look.gd")
 var mood := ""
 var _mist := Color(1.0, 0.85, 0.85)   # the light shafts' haze (High)
 const MapMoods = preload("res://scripts/map_moods.gd")
+
+
+# A sky of the map's own by its name (map key "sky", Dec 23: bright_days.gd); "" = the usual one. Set before the weather, like `snowed`.
+# The scenery that brings its own sky (hell, ash) and settled snow go first.
+var sky := ""
+const BrightDays = preload("res://scripts/bright_days.gd")
+
+
+func _own_sky() -> bool:
+	return BrightDays.has(sky) and not scenery_hell and not scenery_ash and not (snowed and weather == "snow")
+
+
+# How much of it shows now: all by day, none at dusk and at night. A map with both a sky and a light of its own ("mood") has the sky while any of it
+# shows and the mood the rest of the time (Dec 24).
+func _sky_share() -> float:
+	return BrightDays.share(_look_now()) if _own_sky() else 0.0
+
+
+# The color of the light shafts' haze (High): a map's own light ("mood") brings one in its look.
+func _mist_color(t: Dictionary) -> Color:
+	var own := _sky_share()
+	if own > 0.0:
+		return BrightDays.mix(sky, "mist", Color(1.0, 0.85, 0.85), own)
+	return ASH_MIST if scenery_ash else t.get("mist", Color(1.0, 0.85, 0.85))
+
+
+func _look_now() -> Dictionary:
+	return _cycle_look() if day_cycle > 0.0 else TIMES[time_of_day]
 
 
 var _roofs: Texture2D = null
@@ -491,7 +577,7 @@ func _apply_look(t: Dictionary) -> void:
 	var w := _sky_weather()
 	if scenery_ash:
 		t = _ashen(t)
-	elif mood != "":
+	elif mood != "" and _sky_share() <= 0.0:
 		t = MapMoods.look(mood, time_of_day, day_cycle, t)
 	if snowed and weather == "snow":
 		t = SnowedLook.light(t)
@@ -501,15 +587,27 @@ func _apply_look(t: Dictionary) -> void:
 		w["clouds"] = maxf(w["clouds"], 0.85)
 		w["overcast"] = minf(w["overcast"], 0.15)
 		w["puffy"] = 0.0
+	var own := _sky_share()
+	if own > 0.0:
+		t = BrightDays.light(sky, t)
 	sun.rotation = Vector3(deg_to_rad(t["sun_rot"]), deg_to_rad(30), 0)
 	sun.light_color = t["sun_color"]
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
 	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
-	fill.light_specular = 0.0 if snowed and weather == "snow" else 1.0   # (it stood in a pond's ice like a beam)
-	_mist = ASH_MIST if scenery_ash else t.get("mist", Color(1.0, 0.85, 0.85))
+	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
+	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
+	env.adjustment_saturation = 1.1
+	env.ambient_light_sky_contribution = 0.85
+	env.ambient_light_color = Color.BLACK
+	if own > 0.0:
+		env.ambient_light_sky_contribution = lerpf(0.85, BrightDays.LOOKS[sky]["sky_light"], own)
+		env.ambient_light_color = Color.BLACK.lerp(BrightDays.LOOKS[sky]["shade"], own)
+		fill.light_color = BrightDays.mix(sky, "fill", fill.light_color, own)
+		env.adjustment_saturation = lerpf(1.1, BrightDays.LOOKS[sky]["saturation"], own)
+	sky_mat.set_shader_parameter("cumulus", BrightDays.cumulus(sky, weather, w, own) if own > 0.0 else 0.0)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:
 		var c: Color = t[k]

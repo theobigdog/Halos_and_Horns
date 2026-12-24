@@ -28,7 +28,8 @@ const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
-		"res://maps/restless_acre.json", "res://maps/undercroft.json"]
+		"res://maps/restless_acre.json", "res://maps/undercroft.json",
+		"res://maps/cloud_nine.json", "res://maps/last_resort.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -427,6 +428,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
 	if load("res://scripts/map_moods.gd").has(raw.get("mood")):
 		m["mood"] = raw["mood"]   # a light of its own (Dec 23: map_moods.gd); left out = what its time and weather have on every map
+	if typeof(raw.get("sky")) == TYPE_STRING and raw["sky"] in SKIES:
+		m["sky"] = raw["sky"]   # a day sky of its own (Dec 23: bright_days.gd); left out = the usual lavender
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -778,9 +781,10 @@ static func too_big(half: float) -> String:
 	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "mood", "cycle", "backdrop", "terrain", "outline"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "mood", "sky", "cycle", "backdrop", "terrain", "outline"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
+const SKIES := ["gold_morning", "high_noon"]   # (bright_days.gd has their colors and names)
 const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
@@ -792,6 +796,10 @@ static func clean_setting(key, value):
 		return null
 	if key == "snowed":   # (clean() keeps it with the weather it goes with)
 		return typeof(value) == TYPE_BOOL and value
+	if key == "sky":
+		return value if typeof(value) == TYPE_STRING and value in SKIES else ""   # ("": the usual sky)
+	if key == "mood":
+		return value if load("res://scripts/map_moods.gd").has(value) else ""   # ("": the game's own light)
 	return clean({key: value, "pieces": []}).get(key, [])   # ([]: no outline, a square map)
 
 

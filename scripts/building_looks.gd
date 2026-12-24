@@ -173,6 +173,8 @@ static func names(kind: String) -> Array:
 		return HB.AshStone.looks(kind)
 	if HB.AcrePieces.has(kind):   # (Dec 23)
 		return HB.AcrePieces.looks(kind)
+	if HB.DayPieces.has(kind):   # (Dec 23)
+		return HB.DayPieces.looks(kind)
 	if HB.WinterPieces.has(kind):   # (Dec 23)
 		return HB.WinterPieces.looks(kind)
 	if HB.NeonSigns.has(kind):
