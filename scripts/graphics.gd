@@ -396,6 +396,8 @@ func _sky_weather() -> Dictionary:
 	var w: Dictionary = WEATHER[weather]
 	if snowed and weather == "snow":
 		return SnowedLook.sky(w)
+	if mood != "" and not scenery_ash:
+		return MapMoods.sky(mood, weather, w)
 	if not scenery_ash:
 		return w
 	w = w.duplicate()
@@ -409,6 +411,10 @@ func _sky_weather() -> Dictionary:
 # first second, and a clear cold evening's light (snowed_look.gd).
 var snowed := false
 const SnowedLook = preload("res://scripts/snowed_look.gd")
+# A map with a light of its own (map key "mood", Dec 23: map_moods.gd); main.gd sets it before the time and the weather. "" = the game's own.
+var mood := ""
+var _mist := Color(1.0, 0.85, 0.85)   # the light shafts' haze (High)
+const MapMoods = preload("res://scripts/map_moods.gd")
 
 
 var _roofs: Texture2D = null
@@ -484,6 +490,8 @@ func _apply_look(t: Dictionary) -> void:
 	var w := _sky_weather()
 	if scenery_ash:
 		t = _ashen(t)
+	elif mood != "":
+		t = MapMoods.look(mood, time_of_day, day_cycle, t)
 	if snowed and weather == "snow":
 		t = SnowedLook.light(t)
 	if scenery_hell:
@@ -496,9 +504,10 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_color = t["sun_color"]
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	fill.light_energy = t["fill"]
-	fill.light_color = ASH_FILL if scenery_ash else Color(0.6, 0.55, 1.0)
+	fill.light_color = ASH_FILL if scenery_ash else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if snowed and weather == "snow" else 1.0   # (it stood in a pond's ice like a beam)
-	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
+	_mist = ASH_MIST if scenery_ash else t.get("mist", Color(1.0, 0.85, 0.85))
+	env.volumetric_fog_albedo = _mist
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:
 		var c: Color = t[k]
@@ -644,7 +653,7 @@ func apply(level: int) -> void:
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2
 	env.volumetric_fog_density = 0.006
-	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
+	env.volumetric_fog_albedo = _mist
 	env.volumetric_fog_anisotropy = 0.5
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_sky_affect = 0.0

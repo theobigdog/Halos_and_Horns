@@ -1474,7 +1474,7 @@ func _back_to_file(which: int) -> bool:
 
 
 # The settings the ground, the walls and what is past them are made from (_rebuild_ground).
-const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "time", "cycle"]
+const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "mood", "time", "cycle"]
 
 
 # Online, undo only puts back the things we changed in that step (touched), leaving everyone else's work alone.
@@ -3971,8 +3971,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 				if v == null:
 					continue
 				map[op["k"]] = v
-				if op["k"] == "outline" and v.is_empty():
-					map.erase("outline")   # (square)
+				if op["k"] in ["outline", "mood"] and v.is_empty():
+					map.erase(op["k"])   # (square; the game's own light)
 				settings = true
 				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather", "snowed"]:
 					ground = true
@@ -4057,8 +4057,8 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
 			map[k] = old.get(k, [])
-			if k == "outline" and map[k].is_empty():
-				map.erase(k)   # (square)
+			if k in ["outline", "mood"] and map[k].is_empty():
+				map.erase(k)   # (square; the game's own light)
 			if k in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 				ground = true
 			continue
@@ -6432,6 +6432,7 @@ func _sync_settings() -> void:
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	if not active():
 		return   # (saved by itself under another name during Test play: the round keeps its own weather, and its rooms dry)
+	main.graphics.mood = map.get("mood", "")
 	main.graphics.set_time_of_day(map["time"])
 	main.graphics.snowed = map.get("snowed", false)
 	main.graphics.set_weather(map["weather"])
@@ -8037,7 +8038,7 @@ func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
 var _terrain_pick: OptionButton
 # Scenery and weather that suit each kind of land (set when that land is first picked; change them after if you like).
 const _TERRAIN_SCENERY := {"meadow": ["hills", ""], "highlands": ["mountains", ""], "snowfield": ["mountains", "snow"],
-		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"]}
+		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"], "autumn": ["hills", ""]}
 
 
 func set_terrain(biome: String, reroll := false) -> void:

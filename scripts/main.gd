@@ -1374,6 +1374,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
+	graphics.mood = map_data.get("mood", "")
 	graphics.set_time_of_day(map_data["time"])
 	graphics.snowed = map_data.get("snowed", false)
 	graphics.set_weather(map_data["weather"])

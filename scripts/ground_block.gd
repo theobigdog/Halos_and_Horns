@@ -1354,14 +1354,59 @@ void rock_top(vec2 p, out vec3 c, out float h) {
 	h = f * 0.03 + smoothstep(0.0, 0.08, cr.y) * 0.02;
 }
 
+// ---- an autumn meadow (Dec 23, the map Restless Acre): straw and olive, and leaves lying on it in drifts ----
+// One leaf in most squares of a grid `size` m wide, turned any way, pointed at both ends with a wavy rim and a pale rib; it stays inside its
+// square, so no neighbors need asking. Returns how much of it covers this point.
+float leaf_lying(vec2 p, float size, float seed, float lots, float px, out vec3 lc) {
+	vec2 g = p / size;
+	vec2 i = floor(g);
+	float r1 = h2(i + seed);
+	float r2 = h2(i + seed + 17.3);
+	float r3 = h2(i * 1.7 + seed + 5.1);
+	lc = r2 < 0.3 ? lin(vec3(0.6, 0.23, 0.09)) : r2 < 0.55 ? lin(vec3(0.84, 0.43, 0.12)) : r2 < 0.78 ? lin(vec3(0.84, 0.6, 0.2)) : lin(vec3(0.42, 0.26, 0.14));
+	lc *= 0.75 + 0.5 * r1;
+	if (r3 > lots) { return 0.0; }
+	vec2 f = g - i - 0.5 - (vec2(r1, r2) - 0.5) * 0.36;
+	float a = r3 / max(lots, 0.01) * 6.283;
+	f = vec2(cos(a) * f.x + sin(a) * f.y, cos(a) * f.y - sin(a) * f.x);
+	float u = f.x / 0.31;
+	float w = 0.17 * (1.0 - u * u) * (1.0 + 0.3 * u) * (0.8 + 0.2 * abs(sin(u * 5.5 + r1)));
+	float soft = 0.012 + px / size;
+	lc *= 1.0 + 0.35 * (1.0 - smoothstep(0.004, 0.018 + soft * 0.5, abs(f.y)));
+	return smoothstep(-soft * 0.5, soft * 0.5, w - abs(f.y)) * step(abs(u), 1.0);
+}
+
+void autumn_top(vec2 p, out vec3 c, out float h) {
+	grass_top(p, c, h);
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	float dry = smoothstep(0.3, 0.68, fbm(p * 0.22 + 31.0));
+	c = mix(lin(vec3(0.33, 0.37, 0.17)), lin(vec3(0.56, 0.45, 0.22)), dry) * (0.5 + 3.4 * l);
+	c = mix(c, lin(vec3(0.27, 0.2, 0.13)), smoothstep(0.62, 0.8, fbm(p * 0.5 + 77.0)) * 0.6);     // damp, bare places
+	float px = px_m(p);
+	float near = 1.0 - smoothstep(0.02, 0.05, px);        // (further off than that: their own average)
+	float lots = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm(p * 0.3 + 50.0));
+	c = mix(c, lin(vec3(0.62, 0.36, 0.14)), lots * 0.42 * (1.0 - near));
+	if (near > 0.0) {
+		for (int k = 0; k < 3; k++) {
+			float size = k == 0 ? 0.24 : k == 1 ? 0.19 : 0.21;
+			vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * (k == 1 ? 1.0 : 0.0) + p * (k == 1 ? 0.0 : 1.0) + float(k) * 3.7;
+			float here = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm((floor(q / size) * size - float(k) * 3.7) * 0.3 + (k == 1 ? 9.0 : 50.0)));
+			vec3 lc;
+			float m = leaf_lying(q, size, float(k) * 31.0, here, px, lc);
+			c = mix(c, lc, m * near);
+			h += m * near * 0.006;
+		}
+	}
+}
+
 // biome b (terrain.gd _BIOME_ID), the water's level, at p, height y, slope s0 (1 - the normal's y); em: its glow
 void land_top(int b, float wat, vec2 p, float y, float s0, out vec3 c, out float h, out vec3 em) {
 	float s = s0 + (n2(p * 0.7) - 0.5) * 0.06;     // (a ragged line where one surface gives way to the next)
 	float wob = (fbm(p * 0.35) - 0.5) * 0.6;
 	vec3 c2; float h2v;
 	em = vec3(0.0);
-	if (b == 0 || b == 6 || b == 7) {        // meadow, lakeside, river
-		grass_top(p, c, h);
+	if (b == 0 || b == 6 || b == 7 || b == 8) {        // meadow, lakeside, river, autumn meadow
+		if (b == 8) { autumn_top(p, c, h); } else { grass_top(p, c, h); }
 		soil_top(p, p.x, c2, h2v, false);
 		float bare = smoothstep(0.14, 0.24, s);
 		c = mix(c, c2, bare); h = mix(h, h2v, bare);
