@@ -24,6 +24,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const DD = preload("res://scripts/demon_den.gd")
 const CD = preload("res://scripts/chapel_dress.gd")
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the display stands: Dec 24)
 const MX = preload("res://scripts/merch_display.gd")   # (the haloes for sale behind the checkout, Ted, Dec 14)
 
 const W := 10.0
@@ -256,19 +257,29 @@ static func _checkout(b) -> void:
 	b.ab(HB.TIMBER, Vector3(x0, COUNTER_TOP - 0.06, z0), Vector3(x1, COUNTER_TOP, z1 + 0.04), Color("#b8946a"))
 
 
-# A tiered display stand: three white steps, each edged in gilt (every step a place for a prop).
+# A tiered display stand: three white steps, each edged in gilt (every step a place for a prop). What you stand things on and
+# bump into, and its plinth; the joinery is finish2_b11.gd's (_fine).
+static func _tiers() -> Array:
+	return [[STAND.x, STAND.y, 0.5], [STAND.x - 0.34, STAND.y - 0.24, 0.78], [STAND.x - 0.66, STAND.y - 0.46, 1.02]]
+
+
 static func _stand(b, c: Vector2) -> void:
 	var HB = load("res://scripts/hollow_buildings.gd")
-	var tiers := [[STAND.x, STAND.y, 0.5], [STAND.x - 0.34, STAND.y - 0.24, 0.78], [STAND.x - 0.66, STAND.y - 0.46, 1.02]]
 	var y0 := FLOOR + 0.08
 	b.ab(HB.TIMBER, Vector3(c.x - STAND.x * 0.5 + 0.05, FLOOR, c.y - STAND.y * 0.5 + 0.05), Vector3(c.x + STAND.x * 0.5 - 0.05, y0, c.y + STAND.y * 0.5 - 0.05), IVORY.darkened(0.3), false)
-	for t: Array in tiers:
+	for t: Array in _tiers():
 		var hx: float = t[0] * 0.5
 		var hz: float = t[1] * 0.5
-		var top: float = t[2]
-		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx, y0, c.y - hz), Vector3(c.x + hx, top, c.y + hz), IVORY)
-		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx - 0.008, top - 0.032, c.y - hz - 0.008), Vector3(c.x + hx + 0.008, top - 0.008, c.y + hz + 0.008), GOLD, false)
-		y0 = top - 0.02
+		b.solid(Vector3(c.x - hx, y0, c.y - hz), Vector3(c.x + hx, t[2], c.y + hz))
+		y0 = float(t[2]) - 0.02
+
+
+static func _fine() -> Dictionary:
+	var k := {}
+	for i in STANDS.size():
+		var c: Vector2 = STANDS[i]
+		F2.tier_stand(k, Vector3(c.x, FLOOR, c.y), _tiers(), FLOOR + 0.08, IVORY, GOLD, 0.07 + 0.23 * i)
+	return k
 
 
 # Produce bins down the right wall: each a stand with two slatted crates, the back one higher, tipped to the room.
@@ -361,7 +372,7 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			st.commit(mesh)
 			# ("ch_*": the chapel's own shader, so the relics' stars twinkle as the chapel's do)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else (MX.material(m) if m.begins_with("mx_") else K.dmat(m)))
-		_cache[look] = mesh
+		_cache[look] = F2.mesh(_fine(), mesh)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
