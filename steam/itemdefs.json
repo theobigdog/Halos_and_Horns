@@ -23,7 +23,7 @@
 			"type": "generator"
 		},
 		{
-			"bundle": "1367x1;1020x1;1021x1;1022x1;1023x1;1024x1;1025x1;1029x1;1030x1;1451x1;1452x1;1456x1;1060x1;1061x1;1062x1;1063x1;1064x1;1065x1;1068x1;1069x1;1070x1;1071x1;1457x1;1458x1;1459x1;1085x1;1098x1;1101x1;1102x1;1107x1;1108x1;1464x1;1465x1;1127x1;1138x1;1142x1;1144x1;1148x1;1149x1;1470x1;1474x1;1483x1;1484x1;1485x1;1486x1;1488x1;1489x1;1492x1;1494x1;1495x1;1496x1;1497x1;1498x1;1499x1;1502x1;1503x1;1505x1;1506x1;1507x1;1164x1;1166x1;1167x1;1365x1;1476x1;1181x1;1183x1;1185x1;1188x1;1369x1;1372x1;1376x1;1377x1;1209x1;1210x1;1379x1;1212x1;1382x1;1385x1;1389x1;1390x1;1233x1;1392x1;1234x1;1239x1;1395x1;1398x1;1402x1;1403x1;1405x1;1254x1;1278x1;1288x1;1290x1;1292x1;1293x1;1297x1;1298x1;1307x1;1308x1;1511x1;1513x1;1514x1;1523x1;1526x1;1527x1;1529x1;1531x1;1322x1;1323x1;1325x1;1328x1;1329x1;1340x1;1352x1;1357x1;1358x1",
+			"bundle": "1367x1;1020x1;1021x1;1022x1;1023x1;1024x1;1025x1;1029x1;1030x1;1451x1;1452x1;1456x1;1060x1;1061x1;1062x1;1063x1;1064x1;1065x1;1068x1;1069x1;1070x1;1071x1;1457x1;1458x1;1459x1;1085x1;1098x1;1101x1;1102x1;1107x1;1108x1;1464x1;1465x1;1127x1;1138x1;1142x1;1144x1;1148x1;1149x1;1571x1;1470x1;1474x1;1483x1;1484x1;1485x1;1486x1;1488x1;1489x1;1492x1;1494x1;1495x1;1496x1;1497x1;1498x1;1499x1;1502x1;1503x1;1505x1;1506x1;1507x1;1164x1;1166x1;1167x1;1365x1;1476x1;1181x1;1183x1;1185x1;1188x1;1369x1;1372x1;1376x1;1377x1;1209x1;1210x1;1379x1;1212x1;1382x1;1385x1;1389x1;1390x1;1233x1;1392x1;1234x1;1239x1;1395x1;1398x1;1402x1;1403x1;1405x1;1254x1;1278x1;1288x1;1290x1;1292x1;1293x1;1297x1;1298x1;1307x1;1308x1;1511x1;1513x1;1514x1;1523x1;1526x1;1527x1;1529x1;1531x1;1322x1;1323x1;1325x1;1328x1;1329x1;1340x1;1352x1;1357x1;1358x1",
 			"hidden": true,
 			"itemdefid": 103,
 			"name": "Epic item",
@@ -485,7 +485,7 @@
 			"icon_url_large": "",
 			"itemdefid": 1031,
 			"marketable": false,
-			"name": "Master Builder",
+			"name": "Master Crafter",
 			"name_color": "599eff",
 			"tags": "team:angel;kind:head;tier:rare;game_id:angel/head/TheoAngel",
 			"tradable": true,
@@ -1045,7 +1045,7 @@
 			"icon_url_large": "",
 			"itemdefid": 1071,
 			"marketable": false,
-			"name": "Master Builder",
+			"name": "Master Crafter",
 			"name_color": "b873ff",
 			"tags": "team:angel;kind:upper;tier:epic;game_id:angel/upper/TheoAngel",
 			"tradable": true,
@@ -1577,7 +1577,7 @@
 			"icon_url_large": "",
 			"itemdefid": 1109,
 			"marketable": false,
-			"name": "Master Builder",
+			"name": "Master Crafter",
 			"name_color": "599eff",
 			"tags": "team:angel;kind:lower;tier:rare;game_id:angel/lower/TheoAngel",
 			"tradable": true,
@@ -7962,6 +7962,20 @@
 			"name": "High Ponytail",
 			"name_color": "59d999",
 			"tags": "team:demon;kind:skin;tier:uncommon;game_id:demon/skin/own/BasicPonyDemon",
+			"tradable": true,
+			"type": "item"
+		},
+		{
+			"background_color": "1b1734",
+			"description": "Angel  ·  Halo",
+			"display_type": "Epic Halo",
+			"icon_url": "",
+			"icon_url_large": "",
+			"itemdefid": 1571,
+			"marketable": false,
+			"name": "Circuit halo",
+			"name_color": "b873ff",
+			"tags": "team:angel;kind:crown;tier:epic;game_id:angel/crown/circuit_halo",
 			"tradable": true,
 			"type": "item"
 		}
