@@ -347,6 +347,8 @@ static func material(m: String) -> ShaderMaterial:
 
 # Models._add_grime and Models.tint: the look and colour picked for a piece, on its needles and grass too.
 static func dress(node: Node, look: int, color := Color.WHITE) -> void:
+	if color != Color.WHITE:
+		load("res://scripts/finish2_b19_built.gd").paint(node, look, color)   # (Dec 24: a building's painted parts, not its stone and glass)
 	for c in node.find_children("*", "MultiMeshInstance3D", true, false):
 		if c.has_meta("cards"):
 			(c as MultiMeshInstance3D).material_override = material("cards" if look <= 1 and color == Color.WHITE else "cards|%d|%s%s" % [look, color.to_html(false), "|grass" if c.name.begins_with("Tufts") else ""])
