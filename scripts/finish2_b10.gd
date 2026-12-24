@@ -19,12 +19,37 @@ const IRON := Color(0.125, 0.125, 0.135, 1.0)
 
 static var _mats := {}
 static var _heaps := {}
+static var _skies := {}   # building and look -> its clouds
 
 
 static func bags(k: Dictionary) -> Dictionary:
 	if not k.has(BAGS):
 		k[BAGS] = {}
 	return k[BAGS]
+
+
+# The clouds are a mesh of their own: over a rim that fades, the overlay that dirties or colours a building (Models.tint) would
+# draw their hard outline. (They are lamps, or lit by them: "extra", so a chosen colour leaves them be.)
+static func take_clouds(k: Dictionary, id: String) -> void:
+	var own: Dictionary = bags(k)
+	if own.has("b10_cloud"):
+		_skies[id] = ArrayMesh.new()
+		put(_skies[id], {"b10_cloud": own["b10_cloud"]})
+		own.erase("b10_cloud")
+
+
+static func hang_clouds(on: Node3D, id: String) -> void:
+	if not _skies.has(id):
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Clouds"
+	mi.mesh = _skies[id]
+	for m: String in ["no_collide", "no_grime", "extra", "inside"]:
+		mi.set_meta(m, true)
+	var Perf = load("res://scripts/perf.gd")
+	if Perf.enabled:
+		Perf._fade(mi, Perf.INSIDE_END)   # (as all that is inside: split_inside() only sees to the building's own children)
+	on.add_child(mi)
 
 
 static func put(mesh: ArrayMesh, all: Dictionary) -> void:
@@ -133,7 +158,7 @@ void fragment() {
 # Its skin, or what is seen through a billow's faded rim: the cloud's far side from within (solid, so it is drawn first).
 static func _cloud_code(inner: bool) -> String:
 	return CLOUD.replace("NOISE", FS.NOISE).replace("PASS", "cull_front" if inner else "blend_mix, depth_prepass_alpha, cull_back").replace("INNER", "true" if inner else "false") \
-			.replace("EDGE", "if (face + UV.x * 1.4 + 0.3 * (wool - 0.5) < 0.3) { discard; }" if inner else "ALPHA = smoothstep(0.02, 0.5, face + UV.x * 1.4 + 0.34 * (wool - 0.55));")
+			.replace("EDGE", "if (face + UV.x * 3.0 + 0.3 * (wool - 0.5) < 0.3) { discard; }" if inner else "ALPHA = smoothstep(0.02, 0.5, face + UV.x * 3.0 + 0.34 * (wool - 0.55));")
 
 
 # One skin over a heap of puffs [middle, radius], flat below `foot` as fair-weather clouds are: the surface a hair outside where

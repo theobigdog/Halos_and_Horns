@@ -285,12 +285,14 @@ static func dress(root: Node3D, look: int) -> void:
 		var dd := doors(look)
 		F10.wainscot(F10.bags(k), IN.WALL_X - 0.003, IN.WALL_Z - 0.003, [FLOOR, FLOOR + 0.12, 0.965, 1.025],
 				[K.bands(op, 0.12, dd, -1, DK, 2), K.bands(op, 0.18, dd, -1, DK, 4, 0.14, 0.965), K.bands(op, 0.14, dd, -1, DK, 3)], c["wains"], c["rail"], c["skirt"])
+		F10.take_clouds(k, "halo_cafe%d" % look)
 		_cache[look] = commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	F10.hang_clouds(mi, "halo_cafe%d" % look)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
