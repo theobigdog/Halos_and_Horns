@@ -12,8 +12,10 @@
 #   Vertex colour r says what a face is: 1 asphalt, 0 kerb, 0.5 the cut sides and bottom.
 # city/road_crossing_end paints its own zebra where models.gd's _add_crosswalk puts its stripes (same places), so
 # it looks right whether or not models.gd still adds them. city/road_crossing_plain (Dec 23) is the straight
-# crossing's stripes and nothing else: no lane or edge lines, so it can lie in plain asphalt. Its wheel tracks and
-# stains fade out before its ends: the asphalt ground block it meets has none.
+# crossing's stripes and nothing else: no lane or edge lines, and no kerbs or gutters either (Dec 24), so it can lie
+# in plain asphalt: a flat slab 0.315 m tall, asphalt to all four edges. (Its catalog height stays the others' 0.45,
+# so a street set to one height in Creative keeps its asphalt level.) Its wheel tracks and stains fade out before its
+# edges: the asphalt ground block it meets has none.
 extends RefCounted
 
 const RM = preload("res://scripts/refined_models.gd")
@@ -65,7 +67,7 @@ static func _road(root: Node3D, id: String) -> void:
 
 
 # The kerb runs of each piece: [the road-edge line (at ROAD_Y), the top edge beside it (at KERB_Y), the corners that
-# close the kerb's flat top off at the tile's edge]. (x across, y = z along.)
+# close the kerb's flat top off at the tile's edge]. (x across, y = z along.) None for the crosswalk on plain asphalt.
 static func _runs(k: int) -> Array:
 	var runs := []
 	var side := func(sx: float) -> Array:   # a straight kerb down one whole side
@@ -76,7 +78,7 @@ static func _runs(k: int) -> Array:
 				[Vector2(s.x * HALF, s.y * TOPE), Vector2(s.x * TOPE, s.y * TOPE), Vector2(s.x * TOPE, s.y * HALF)],
 				[Vector2(s.x * HALF, s.y * HALF)]]
 	match k:
-		0, 1, 6, 7:
+		0, 1, 6:
 			runs = [side.call(1.0), side.call(-1.0)]
 		2, 3:
 			# the outside of the bend: down the -x side, round, along the -z side (corner: r 1.203 round
@@ -102,12 +104,14 @@ static func _runs(k: int) -> Array:
 	return runs
 
 
-# The asphalt's outline: the edge lines of the runs joined round the tile.
+# The asphalt's outline: the edge lines of the runs joined round the tile (without kerbs: the whole tile).
 static func _asphalt(k: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	match k:
-		0, 1, 6, 7:
+		0, 1, 6:
 			pts = [Vector2(-EDGE, -HALF), Vector2(EDGE, -HALF), Vector2(EDGE, HALF), Vector2(-EDGE, HALF)]
+		7:
+			pts = [Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(HALF, HALF), Vector2(-HALF, HALF)]
 		2, 3:
 			var e: Array = _runs(k)[0][0]
 			for p in e:
@@ -307,8 +311,10 @@ void layout(vec2 p, out float dw, out float dy, out float kd, out float ka) {
 	float W = 0.09;
 	dw = 1000.0; dy = 1000.0; kd = 1000.0; ka = 0.5;   // (0.5: no joint on the little corner posts)
 	if (piece == 0 || piece == 1 || piece >= 6) {
-		kd = 4.05 - abs(p.x);
-		ka = p.y + 4.5;
+		if (piece != 7) {   // (the crosswalk on plain asphalt has no kerbs)
+			kd = 4.05 - abs(p.x);
+			ka = p.y + 4.5;
+		}
 		if (piece == 1 || piece == 7) {
 			if (piece == 1) dy = min(min(seg(p, vec2(-2.7, -4.5), vec2(-2.7, -1.95)), seg(p, vec2(2.7, -4.5), vec2(2.7, -1.95))),
 					min(seg(p, vec2(-2.7, 1.95), vec2(-2.7, 4.5)), seg(p, vec2(2.7, 1.95), vec2(2.7, 4.5)))) - W;
@@ -518,7 +524,7 @@ void fragment() {
 	}
 	// stains (as the grime overlay's, but in world metres, so they run on across the joins) and snow lying on top
 	float blot = smoothstep(0.35, 0.8, fbm(wp.xz * 0.3 + wp.y + 13.0));
-	if (piece == 7 && kind > 0.75) { blot *= 1.0 - smoothstep(2.0, 4.3, abs(op.z)); }   // (the asphalt ground block has none)
+	if (piece == 7 && kind > 0.75) { blot *= 1.0 - smoothstep(2.0, 4.3, max(abs(op.x), abs(op.z))); }   // (the asphalt ground block has none)
 	c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), blot * 0.3 * grime_amount);
 	float sn = smoothstep(0.35, 0.75, wn.y + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
 	c = mix(c, vec3(0.85, 0.88, 0.95), sn);
