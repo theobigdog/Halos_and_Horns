@@ -43,6 +43,7 @@ const DS = preload("res://scripts/den_skull.gd")
 const PC = preload("res://scripts/pearly_checkpoint.gd")
 const CH = preload("res://scripts/cloud_houses.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: the moat's banks, built of split rock)
 
 const KINDS := {"bone_bridge": "Bone bridge (hellish, arched)", "lava_moat": "Lava moat (straight, resizable)",
 		"lava_moat_corner": "Lava moat corner"}
@@ -172,6 +173,8 @@ static func material(bucket: String, look := 0, low := false) -> Material:
 			return CH.material(bucket)
 		"pearl":
 			return PC.material("pearl")
+		"n_rock":
+			return F16.material("n_rock")
 	return DD.part_material(bucket, low)
 
 
@@ -314,9 +317,6 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 	var holy := look == 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 52113 + look * 31 + (7 if corner else 0)
-	var noise := FastNoiseLite.new()
-	noise.seed = 9021 + look
-	noise.frequency = 0.8
 	var n := 24 if corner else 32
 	var O := Vector3(-HALF, 0, -HALF)
 	# frames down the channel: [middle on the ground, across (+d), t 0..1, metres along]
@@ -334,52 +334,13 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 	for j in PROF.size():
 		var tg: Vector2 = PROF[mini(j + 1, PROF.size() - 1)] - PROF[maxi(j - 1, 0)]
 		nd.append(Vector2(-tg.y, tg.x).normalized())
-	var st := DD._st(k, "marble" if holy else "stone")
+	var st := DD._st(k, "marble" if holy else "n_rock")
 	var stone: Color = P["stone"]
+	F16.moat_banks(st, corner, PROF, nd, P, look, HALF, SEC)   # (Dec 24: stones fitted together; it was one smooth sheet)
 	for sgn: float in [-1.0, 1.0]:
-		# each point's wander: three sine humps that are zero at both ends (so every section meets the next exactly)
-		var amp := []
-		for j in PROF.size():
-			amp.append([rng.randf_range(-1, 1) * WOB[j], rng.randf_range(-1, 1) * WOB[j] * 0.6, rng.randf_range(-1, 1) * WOB[j] * 0.35])
-		var grid := []
-		var cols := []
-		for i in n + 1:
-			var f: Array = frames[i]
-			var t: float = f[2]
-			var row := []
-			var crow := []
-			for j in PROF.size():
-				var w: float = 0.0
-				for q in 3:
-					w += float(amp[j][q]) * sin(PI * (q + 1) * t)
-				w += rng.randf_range(-1, 1) * 0.012 * sin(PI * t) * (1.0 if WOB[j] > 0.0 else 0.0)
-				var pr: Vector2 = PROF[j] + (nd[j] as Vector2) * w
-				var p: Vector3 = (f[0] as Vector3) + (f[1] as Vector3) * (sgn * pr.x) + Vector3.UP * pr.y
-				row.append(p)
-				crow.append(_bank_col(p, j, P, noise))
-			grid.append(row)
-			cols.append(crow)
-		DD._grp(st)
-		for i in n:
-			var a3: Vector3 = frames[i][1]
-			for j in PROF.size() - 1:
-				var n2: Vector2 = ((nd[j] as Vector2) + (nd[j + 1] as Vector2)).normalized()
-				var out := a3 * (sgn * n2.x) + Vector3.UP * n2.y
-				var uv := Vector2(0, 0.6)
-				DD._t(st, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], cols[i][j], out, uv, uv, uv, cols[i + 1][j], cols[i + 1][j + 1])
-				DD._t(st, grid[i][j], grid[i + 1][j + 1], grid[i][j + 1], cols[i][j], out, uv, uv, uv, cols[i + 1][j + 1], cols[i][j + 1])
-		# end caps (hidden inside the next section when they join)
-		for e: int in [0, n]:
-			var f: Array = frames[e]
-			var other: Array = frames[1 if e == 0 else n - 1]
-			var out: Vector3 = ((f[0] as Vector3) - (other[0] as Vector3)).normalized()
-			var poly := [(f[0] as Vector3) + (f[1] as Vector3) * (sgn * 1.5)]
-			for j in PROF.size():
-				poly.append(grid[e][j])
-			var cc: Vector3 = (f[0] as Vector3) + (f[1] as Vector3) * (sgn * 2.3) + Vector3.UP * 0.25
-			DD._grp(st)
-			for j in poly.size():
-				DD._t(st, cc, poly[j], poly[(j + 1) % poly.size()], stone, out)
+		# (the sheet that was here wandered by these numbers: they are still drawn, so the lumps below lie where they always did)
+		for j in PROF.size() * 3 + (n + 1) * PROF.size():
+			rng.randf_range(-1, 1)
 		# collision: the bank's own profile (without the wander), one hull a straight side, one per step round a corner
 		var steps := [[0, n]] if not corner else []
 		if corner:
@@ -411,7 +372,9 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 				var c: Vector3 = (f[0] as Vector3) + (f[1] as Vector3) * (sgn * rng.randf_range(1.9, 2.2)) + Vector3.UP * (0.63 - r.y * 0.3)
 				var bas := Basis(Vector3.UP, rng.randf() * TAU)
 				var col: Color = (P["sulph"] as Color).lerp(stone, rng.randf_range(0.3, 0.6))
-				DD._blob(st, c, r, col, {"lat": 5, "lon": 9, "lump": 0.3, "seed": rng.randf() * 10.0}, bas)
+				var cs := int(rng.randf() * 1000.0)
+				var gray := Vector2(1.0 if look == 3 else 0.0, absi(rng.state) % 97 / 97.0)
+				F16.boulder(st, c, r * 1.04, bas, Color(col.r * 0.55, col.g * 0.55, col.b * 0.55, 0.42), cs, 12, gray, 0.1)
 				var hp := PackedVector3Array()
 				for a in 8:
 					var an := TAU * a / 8.0
@@ -443,7 +406,13 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 		var c0: Vector3 = f[0]
 		var a: Vector3 = f[1]
 		DD._grp(st)
-		DD._q(st, c0 - a * 1.495, c0 + a * 1.495, c0 + a * 1.495 + Vector3.UP * (LAVA_Y - 0.005), c0 - a * 1.495 + Vector3.UP * (LAVA_Y - 0.005), P["scorch"], out)
+		var sw := 1.495
+		var sh := LAVA_Y - 0.005
+		if not holy:      # (a hair in from the end, and on behind the banks' own cut ends: no slit beside it nor under the lava)
+			c0 -= out * 0.004
+			sw = 1.6
+			sh = LAVA_Y - 0.0008
+		DD._q(st, c0 - a * sw, c0 + a * sw, c0 + a * sw + Vector3.UP * sh, c0 - a * sw + Vector3.UP * sh, P["scorch"], out)
 	for i in n:
 		var pts := PackedVector3Array()
 		for e in [i, i + 1]:
@@ -468,21 +437,6 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 	var box := mesh.get_aabb()
 	var sz := Vector3(SEC, box.end.y, SEC) if not corner else Vector3(SEC, box.end.y, SEC)
 	return {"mesh": mesh, "lava": lava, "shapes": shapes, "lights": lights, "size": sz}
-
-
-# A bank's colour: rock, brimstone crusted thickest along the hot inner edge and in patches on top, scorched dark
-# just above the lava.
-static func _bank_col(p: Vector3, j: int, P: Dictionary, noise: FastNoiseLite) -> Color:
-	var nz := noise.get_noise_3d(p.x, p.y * 2.0, p.z) * 0.5 + 0.5
-	var nz2 := noise.get_noise_3d(p.x * 3.1 + 40.0, p.y * 3.0, p.z * 3.1) * 0.5 + 0.5
-	var col: Color = (P["stone"] as Color) * (0.85 + 0.3 * nz2)
-	col.a = 1.0
-	var edge := 1.0 if j in [3, 4] else (0.6 if j in [2, 5] else (0.25 if j in [6, 7] else 0.0))
-	var s: float = clampf(smoothstep(0.6 - 0.2 * edge, 0.7, nz) * float(P["sulph_amt"]) + edge * 0.12 * float(P["sulph_amt"]), 0.0, 1.0)
-	col = col.lerp(P["sulph"], s)
-	if j <= 1:
-		col = col.lerp(P["scorch"], 0.7 if j == 0 else 0.4)
-	return col
 
 
 # ---------------------------------------------------------------- the bridge
@@ -921,6 +875,38 @@ vec4 fields(vec2 fp) {
 	return vec4(fbm(r * 0.9), vn(r * 4.0 + 3.0), vn(r * 2.3 + 9.0), vn(q * 0.22 + vec2(TIME * 0.02, 3.0)));
 }
 
+// Which plate of crust q (metres, carried by the flow) lies on: x how far in from its edge, y its own number, zw from its middle.
+vec4 plate(vec2 q) {
+	const float SIZE = 0.62;
+	q = q / SIZE + (vec2(vn(q * 1.3 + 4.0), vn(q * 1.3 + 31.0)) - 0.5) * 0.7 + (vec2(vn(q * 7.0), vn(q * 7.0 + 19.0)) - 0.5) * 0.13;
+	vec2 i = floor(q);
+	vec2 fr = q - i;
+	vec2 o[9];
+	int n = 0;
+	int best = 0;
+	float d1 = 9.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			o[n] = g + 0.12 + 0.76 * vec2(hh(i + g), hh(i + g + vec2(311.0, 97.0))) - fr;
+			float d = dot(o[n], o[n]);
+			if (d < d1) { d1 = d; best = n; }
+			n++;
+		}
+	}
+	float e = 9.0;
+	for (int k = 0; k < 9; k++) {
+		if (k != best) { e = min(e, dot(0.5 * (o[k] + o[best]), normalize(o[k] - o[best]))); }
+	}
+	return vec4(e * SIZE, hh(i + vec2(float(best % 3 - 1), float(best / 3 - 1)) + vec2(57.0, 203.0)), -o[best] * SIZE);
+}
+vec3 tilted(vec3 nn, vec3 v, float h) {
+	vec3 dx = dFdx(v); vec3 dy = dFdy(v);
+	vec3 r1 = cross(dy, nn); vec3 r2 = cross(nn, dx);
+	float det = dot(dx, r1);
+	return normalize(abs(det) * nn - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+
 void fragment() {
 	vec4 f = fields(fa);
 	vec3 bump = ea * (f.x - f.y) + sa * (f.x - f.z);   // (the cloud's slope, in world space)
@@ -945,24 +931,58 @@ void fragment() {
 		SPECULAR = 0.1;
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wup + bump * 3.6), 0.0)).xyz);   // (was a normal map: x6, depth 0.6)
 	} else {
-		float n = f.x;
-		float fine = f.y;
-		float edge = smoothstep(0.55, 1.0, across);
-		// molten where the crust's plates part: soft edges, more crust toward the banks
-		float t = 1.0 - open;
-		float molten = smoothstep(t - 0.1, t + 0.1, n - edge * 0.35 + (fine - 0.5) * 0.12);
-		float heat = molten * (0.6 + 0.4 * fine) * (0.82 + 0.18 * f.w);
-		// thin dull cracks through the crust, widened with distance so they never shimmer
-		float cn = f.z;
-		float fw = fwidth(cn);
-		float crack = (1.0 - smoothstep(0.0, 0.035 + fw * 1.5, abs(cn - 0.5))) * (1.0 - molten) * (1.0 - edge * 0.7);
-		crack *= 1.0 - smoothstep(0.02, 0.08, fw);
-		vec3 crust_c = crust * (0.7 + 0.6 * fine) * (0.85 + 0.3 * n);
-		vec3 molten_c = mix(warm, hot, smoothstep(0.35, 0.95, heat));
+		// (Dec 24: it was one soft cloud of orange) Plates of black crust with sharp broken edges ride down the channel; between
+		// them the melt, dull red where it touches them and brightest in the middle, wrinkled into streaks that run with it.
+		// A shelf of older crust clings to each bank and does not move. A bend shows one opening's plates up to a crack across
+		// its middle and the other's beyond it.
+		float bend = (wb - 0.5) * 1.5708 * bend_r + (vn(vec2(acr * 3.1, 8.0)) - 0.5) * 0.7 + (vn(vec2(acr * 11.0, 3.0)) - 0.5) * 0.12;
+		vec2 fp = bend > 0.0 ? fb : fa;
+		vec2 q = fp - vec2(TIME * speed, 0.0);
+		float px = max(length(fwidth(fa)), length(fwidth(fb))) * 0.7 + 0.0001;
+		vec4 pl = plate(q);
+		float grit = vn(q * 23.0);
+		float fine = vn(q * 61.0);
+		// how far apart they have drifted here
+		float room = mix(0.012, 0.21, smoothstep(0.62 - open * 0.42, 0.95 - open * 0.42, f.x)) * (0.45 + 1.1 * pl.y) + 0.007;
+		float in_by = pl.x - room + (grit - 0.5) * 0.014;
+		in_by = min(in_by, abs(bend) - 0.03);
+		float shelf = (1.0 - across) * half_w - 0.03 - 0.17 * vn(fp * 1.9 + 7.0) - 0.05 * vn(fp * 8.0);   // (below 0: on the shelf)
+		in_by = max(min(in_by, shelf - 0.02 - 0.03 * f.w), -shelf);
+		vec2 on = shelf < 0.0 ? fp : q;
+		float soft = max(px * 0.8, 0.004);
+		float crusted = smoothstep(-soft, soft, in_by);
+		float molten = 1.0 - crusted;
+		// the melt: a skin that wrinkles and tears along the flow
+		vec2 sw = q * vec2(1.6, 3.4) + (vec2(vn(q * 2.1), vn(q * 2.1 + 9.0)) - 0.5) * 2.6 - vec2(TIME * speed * 0.7, 0.0);
+		float vein = abs(vn(sw * 2.2) - 0.5) * 2.0;
+		float vein2 = abs(vn(sw * 5.1 + 5.0) - 0.5) * 2.0;
+		float skin = (1.0 - smoothstep(0.1, 0.34, vein)) * 0.6 + (1.0 - smoothstep(0.08, 0.3, vein2)) * 0.32 * (1.0 - smoothstep(0.01, 0.03, px));
+		float mid = smoothstep(0.0, 0.085, -in_by);
+		float heat = molten * (0.4 + 0.6 * mid - 0.42 * skin * mid) * (0.86 + 0.14 * f.w);
+		vec3 molten_c = mix(warm * 0.75, warm, smoothstep(0.1, 0.4, heat));
+		molten_c = mix(molten_c, hot, smoothstep(0.4, 0.72, heat));
+		molten_c = mix(molten_c, min(hot * vec3(1.05, 1.4, 1.9), vec3(1.0)), smoothstep(0.8, 1.0, heat) * 0.6);
+		// the crust: ropes of it pushed up in folds, pores, cracks still red where it is thin
+		float a0 = pl.y * 40.0;
+		float along = dot(pl.zw, vec2(cos(a0), sin(a0)));
+		float side = dot(pl.zw, vec2(-sin(a0), cos(a0)));
+		float ropes = 0.5 + 0.5 * sin((along + side * side * 1.3) * 95.0 + 5.0 * vn(on * 5.0));
+		ropes *= step(0.35, pl.y) * (1.0 - smoothstep(0.004, 0.02, px)) * smoothstep(0.02, 0.07, in_by) * step(0.0, shelf);
+		float lump = vn(on * 8.5 + 3.0);
+		float cn = vn(on * 5.2 + 21.0) * 0.7 + vn(on * 13.0 + 2.0) * 0.3;
+		float crack = (1.0 - smoothstep(0.0, 0.016 + fwidth(cn) * 1.2, abs(cn - 0.5))) * (1.0 - smoothstep(0.02, 0.06, px));
+		float lit = exp(-max(in_by, 0.0) / 0.055);        // (light from the melt on the crust beside it)
+		float lip = exp(-pow((in_by - 0.016) / 0.012, 2.0));
+		float thin = crack * smoothstep(0.11, 0.03, in_by) * smoothstep(0.35, 0.6, lump);
+		vec3 crust_c = crust * (0.62 + 0.55 * lump + 0.4 * (grit - 0.5) + 0.35 * (fine - 0.5) * (1.0 - smoothstep(0.004, 0.012, px)));
+		crust_c *= (1.0 + 0.6 * (ropes - 0.4)) * (1.0 - 0.6 * crack) * (0.85 + 0.5 * pl.y);
+		crust_c = crust_c * (1.0 + 0.7 * lip) + vec3(0.02) * lip;
 		vec3 alb = mix(crust_c, molten_c * 0.2, molten);
-		ALBEDO = pow(alb, vec3(2.2));
-		EMISSION = pow(molten_c, vec3(2.2)) * (heat * glow) + pow(warm, vec3(2.2)) * crack * glow * 0.35;
-		ROUGHNESS = mix(0.9, 0.45, molten);
+		ALBEDO = pow(max(alb, vec3(0.0)), vec3(2.2));
+		EMISSION = pow(molten_c, vec3(2.2)) * (heat * glow) + pow(warm, vec3(2.2)) * crusted * glow * (lit * 0.16 + thin * 0.75);
+		ROUGHNESS = mix(0.86 - 0.2 * lip - 0.12 * ropes, 0.4, molten);
+		float hgt = crusted * (0.006 + 0.014 * smoothstep(0.0, 0.03, in_by) + 0.004 * lip + ropes * 0.0045 + lump * 0.007 + grit * 0.0022 - crack * 0.004) - molten * skin * 0.003;
+		NORMAL = tilted(NORMAL, VERTEX, hgt * (1.0 - smoothstep(0.008, 0.04, px)));
 		SPECULAR = mix(0.2, 0.35, molten);
 	}
 }

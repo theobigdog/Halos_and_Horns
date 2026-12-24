@@ -64,6 +64,7 @@ const MATERIALS := [
 	["border_cottages", "_mats", "material"],
 	["border_rough", "_mats", "material"],
 	["privacy_fence", "_mats", "material"],
+	["finish2_b16", "_edges", "edge_material"],
 ]
 # ...or there is one of it, and a function that gives it.
 const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
