@@ -27,7 +27,9 @@ func _initialize() -> void:
 	for f in DirAccess.get_files_at(RAW):
 		var name := f.get_basename()
 		if f.get_extension() == "json" and not name.ends_with("_tubes") and (only.is_empty() or name in only):
-			if pictures:
+			if "--twigs" in OS.get_cmdline_user_args():
+				print(name, _twigs(name))
+			elif pictures:
 				_pack(name)
 				if FileAccess.file_exists(RAW + name + "_mesh.bin"):
 					_again(name)
@@ -249,11 +251,7 @@ func _bake(name: String) -> void:
 	arr[Mesh.ARRAY_INDEX] = first
 	said += " %d corners" % pv.size()
 	var out := small(arr, lods)
-	var thin: Variant = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + "_tubes.json")) if FileAccess.file_exists(RAW + name + "_tubes.json") else []
-	if not thin.is_empty():
-		var tw := small(_tubes(thin, name.begins_with("charred")))
-		ResourceSaver.save(tw, OUT + name + "_twigs.res", ResourceSaver.FLAG_COMPRESS)
-		said += "; twigs %d" % (tw.surface_get_array_index_len(0) / 3)
+	said += _twigs(name)
 	ResourceSaver.save(out, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 	said += "; %d KB" % (FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024)
 	# what you bump into
@@ -338,8 +336,20 @@ func _again(name: String) -> void:
 	print("%s: %d corners, %d KB" % [name, n, FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024])
 
 
+# A piece's thinnest branches, if it has any (--twigs: only those, nothing else is touched).
+func _twigs(name: String) -> String:
+	var thin: Variant = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + "_tubes.json")) if FileAccess.file_exists(RAW + name + "_tubes.json") else []
+	if thin.is_empty():
+		return ""
+	var tw := small(_tubes(thin, name.begins_with("charred")))
+	ResourceSaver.save(tw, OUT + name + "_twigs.res", ResourceSaver.FLAG_COMPRESS)
+	return "; twigs %d" % (tw.surface_get_array_index_len(0) / 3)
+
+
 # The thinnest branches: round tubes along lines of [x, y, z, thickness]. UV: round it and metres along it / its thickness,
 # UV2 which way out of the twig a corner lies (packed), so the shader can keep a far twig a pixel wide.
+# rounder: more sides, and both ends closed with a point (a branch starts a little thicker than the limb it comes out of: an open
+# end shows its inside there, test_faces.gd).
 func _tubes(lines: Array, rounder := false) -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -348,9 +358,17 @@ func _tubes(lines: Array, rounder := false) -> Array:
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
 	for l: Array in lines:
-		var k := 6 if float(l[0][3]) > 0.05 else (5 if float(l[0][3]) > 0.022 else 4)
+		var ends := []
+		if rounder and l.size() > 1:
+			for e: Array in [[l[0], l[1], 0.8], [l[-1], l[-2], 1.5]]:
+				var from := Vector3(e[0][0], e[0][1], e[0][2])
+				var out := (from - Vector3(e[1][0], e[1][1], e[1][2])).normalized() * float(e[0][3]) * float(e[2])
+				ends.append([from.x + out.x, from.y + out.y, from.z + out.z, 0.0])
+			l = [ends[0]] + l + [ends[1]]
+		var thick := float(l[1 if rounder else 0][3])
+		var k := 6 if thick > 0.05 else (5 if thick > 0.022 else 4)
 		if rounder:
-			k = 8 if float(l[0][3]) > 0.045 else (6 if float(l[0][3]) > 0.028 else 4)
+			k = 8 if thick > 0.045 else (6 if thick > 0.028 else 4)
 		var side := Vector3.ZERO
 		var along := 0.0
 		var at := v.size()
@@ -366,17 +384,20 @@ func _tubes(lines: Array, rounder := false) -> Array:
 			along += p.distance_to(a) if i > 0 else 0.0
 			var r := float(l[i][3])
 			for q in k + 1:
-				var w := q * TAU / k
+				var w := (q % k) * TAU / k
 				var o := side * cos(w) + up * sin(w)
 				v.append(p + o * r)
 				n.append(o)
 				uv.append(Vector2(float(q) / k, along))
 				uv2.append(_oct(o))
-				c.append(Color(clampf(r * 4.0, 0.0, 1.0), 1, 1, 1))
+				c.append(Color(clampf(float(l[clampi(i, 1, l.size() - 2)][3] if ends else r) * 4.0, 0.0, 1.0), 1, 1, 1))
 			if i > 0:
 				var s := at + (i - 1) * (k + 1)
 				for q in k:
-					idx.append_array([s + q, s + q + 1, s + k + 1 + q, s + q + 1, s + k + 2 + q, s + k + 1 + q])
+					if not (ends and i == 1):
+						idx.append_array([s + q, s + q + 1, s + k + 1 + q])
+					if not (ends and i == l.size() - 1):
+						idx.append_array([s + q + 1, s + k + 2 + q, s + k + 1 + q])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

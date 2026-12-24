@@ -72,9 +72,10 @@ static func materials() -> Array:
 	return [material("charred_stump"), material("charred_snag", 0, true)]
 
 
+# (drawn from both sides: a splinter can end up thinner than its thinned-out mesh can hold, a sheet seen from behind)
 const WOOD := """
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_disabled;
 #define CLOSE_UP
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D marks : filter_linear_mipmap_anisotropic, repeat_disable;
