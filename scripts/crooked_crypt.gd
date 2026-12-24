@@ -601,6 +601,7 @@ static func dress(root: Node3D, look: int) -> void:
 	fm.material_override = material("cc_flame")
 	FlameFX.dress(fm)
 	root.add_child(fm)
+	load("res://scripts/finish2_b14.gd").crypt(root, look, load("res://scripts/crooked_crypt.gd"), pl)   # (the tomb, the shelf and ledge, the parapet)
 	# steady lights (never a flicker): the vault (wheel and ember), the landing (it lights the stairwell up), outside
 	# the front slit, and a dim one in the mausoleum
 	var gc: Color = pl["glow"]
@@ -685,11 +686,7 @@ static func _mound(kv: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -
 		_blk(st, bx[0], bx[1], _fin(sc.darkened(0.08), RV.ASHLAR), false, _fin(sc.darkened(0.08), RV.RUBBLE))
 	for bt: Array in _buttresses():
 		_hex(st, _buttress_pts(bt), _fin(dc.darkened(0.05), RV.DRESSED), _fin(sc.darkened(0.03), RV.RUBBLE), false)
-	for bx: Array in _guard():
-		var p0: Vector3 = bx[0]
-		var p1: Vector3 = bx[1]
-		_blk(st, p0, p1 - Vector3(0, 0.08, 0), _fin(sc, RV.ASHLAR), false, _fin(sc, RV.RUBBLE))
-		_blk(st, Vector3(p0.x - 0.03, p1.y - 0.08, p0.z - 0.03), Vector3(p1.x + 0.03, p1.y, p1.z + 0.03), _fin(dc, RV.DRESSED), true)
+	# (the parapet: finish2_b14.gd)
 	# the front slit's sill and lintel (dressed, standing proud), its bars
 	var ir := RV._s(kv, "iron")
 	_blk(st, Vector3(SLIT[0] - 0.12, SLIT[2] - 0.12, PZ1 - 0.02), Vector3(SLIT[1] + 0.12, SLIT[2], PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
@@ -826,34 +823,11 @@ static func _vault(kv: Dictionary, ku: Dictionary, pl: Dictionary, rng: RandomNu
 		# corbels under its ends
 		for x: Array in [[RX0, RX0 + 0.22], [RX1 - 0.22, RX1]]:
 			_blk(st, Vector3(x[0], VC - 0.62, z - 0.19), Vector3(x[1], VC - 0.4, z + 0.19), _fin(dc.darkened(0.08), RV.DRESSED), true)
-	# the sarcophagus: a base, a hollow chest (dark inside: the lid's off at a corner), carved panels, the lid
+	# the sarcophagus: drawn by finish2_b14.gd (Dec 24) but for its dark inside (the lid's off at a corner) and its skulls
 	var S := SARC
-	_blk(st, S + Vector3(-0.62, 0, -1.28), S + Vector3(0.62, 0.14, 1.28), _fin(dc.darkened(0.1), RV.DRESSED))
-	var cc := _fin(dc, RV.DRESSED)
-	var t := 0.08
-	var top := 0.86
-	_blk(st, S + Vector3(-0.5, 0.14, -1.15), S + Vector3(-0.5 + t, top, 1.15), cc)
-	_blk(st, S + Vector3(0.5 - t, 0.14, -1.15), S + Vector3(0.5, top, 1.15), cc)
-	_blk(st, S + Vector3(-0.5 + t, 0.14, -1.15), S + Vector3(0.5 - t, top, -1.15 + t), cc)
-	_blk(st, S + Vector3(-0.5 + t, 0.14, 1.15 - t), S + Vector3(0.5 - t, top, 1.15), cc)
-	_blk(RV._s(kv, "dark"), S + Vector3(-0.5 + t, 0.14, -1.15 + t), S + Vector3(0.5 - t, 0.45, 1.15 - t), Color(0.03, 0.025, 0.025))
-	for sx: float in [-1.0, 1.0]:
-		for zc: float in [-0.6, 0.0, 0.6]:
-			var x0 := S.x + sx * 0.5
-			var x1 := x0 + sx * 0.018
-			_blk(st, Vector3(minf(x0, x1), S.y + 0.3, S.z + zc - 0.22), Vector3(maxf(x0, x1), S.y + 0.72, S.z + zc + 0.22), _fin(dc.lightened(0.04), RV.DRESSED), true)
+	_blk(RV._s(kv, "dark"), S + Vector3(-0.42, 0.14, -1.07), S + Vector3(0.42, 0.45, 1.07), Color(0.03, 0.025, 0.025))
 	_skull(RV._s(kv, "cc_skull"), S + Vector3(0, 0.58, 1.15), Vector3.BACK, 1.0, dc.lightened(0.08))
 	_skull(RV._s(kv, "cc_skull"), S + Vector3(0, 0.58, -1.15), Vector3.FORWARD, 1.0, dc.lightened(0.08), 1)
-	# the lid: a slab with a low ridged top, in its own frame
-	var lid := _lid_xf()
-	var lc := _fin(dc.lightened(0.03), RV.DRESSED)
-	var lt := RV._s(kv, "stone")
-	var lp := [Vector3(-0.56, 0, -1.22), Vector3(0.56, 0, -1.22), Vector3(0.56, 0, 1.22), Vector3(-0.56, 0, 1.22),
-		Vector3(-0.56, 0.09, -1.22), Vector3(0.56, 0.09, -1.22), Vector3(0.56, 0.09, 1.22), Vector3(-0.56, 0.09, 1.22)]
-	_hex(lt, lp.map(func(p: Vector3) -> Vector3: return lid * p), lc)
-	var rp := [Vector3(-0.48, 0.09, -1.14), Vector3(0.48, 0.09, -1.14), Vector3(0.48, 0.09, 1.14), Vector3(-0.48, 0.09, 1.14),
-		Vector3(-0.1, 0.17, -1.0), Vector3(0.1, 0.17, -1.0), Vector3(0.1, 0.17, 1.0), Vector3(-0.1, 0.17, 1.0)]
-	_hex(lt, rp.map(func(p: Vector3) -> Vector3: return lid * p), lc, Color(-1, 0, 0), false)
 	# the candle wheel: a flat iron rim, four spokes to a hub, three chains up to a ring in the ceiling, eight candles
 	var ir := RV._s(kv, "iron")
 	var ic: Color = pl["iron"]
@@ -954,13 +928,12 @@ static func _mausoleum(km: Dictionary, pl: Dictionary, look: int) -> void:
 		var bx: Array = trim[i]
 		if i >= trim.size() - TIES.size():
 			continue   # (the tie-rods are iron, below)
+		if i >= trim.size() - TIES.size() - 4:
+			continue   # (the shelf, its piers, the ledge and its corbels: finish2_b14.gd)
 		var c := dr if i != 0 and i != 1 and i != 2 and i != 3 and i != 4 else _fin(dc.darkened(0.06), RV.DRESSED)
 		_blk(st, bx[0], bx[1], c, true)
 	for px: Array in [[PIL[0], PIL[1]], [PIL[2], PIL[3]]]:
 		_blk(st, Vector3(px[0] - 0.03, MF + DOOR_H - 0.12, MZ1 - 0.01), Vector3(px[1] + 0.03, MF + DOOR_H - 0.0, MZ1 + 0.16), _fin(dc.darkened(0.05), RV.DRESSED), true)
-	# corbels under the ledge
-	for z: float in [-2.6, -1.55, -0.5]:
-		_blk(st, Vector3(MX0 + MT - 0.01, MF + 0.83, z - 0.09), Vector3(MX0 + MT + 0.18, MF + 1.05, z + 0.09), _fin(dc.darkened(0.05), RV.DRESSED), true)
 	# the cracked lintel (two halves, the right one dropped)
 	for e: Array in _lintel():
 		var c: Vector3 = e[0]
