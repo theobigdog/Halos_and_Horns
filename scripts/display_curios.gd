@@ -21,7 +21,7 @@ const LEATHER := 10   # a thong wound round: UV.y in turns
 const RUBBER := 11    # molded, a little shine
 const SAND := 12      # damp, tamped down
 const TIMBER := 13    # a board: alpha 0 its grain along x, 1 along z
-const LAVA := 14      # a globe of lava: seas of melt, black land cracked through (COLOR isn't used)
+const LAVA := 14      # a globe of lava: seas of melt, black land cracked through; alpha 1: an ember, nearly all melt
 
 const CODE := """
 shader_type spatial;
@@ -199,10 +199,10 @@ void fragment() {
 		c *= 0.82 + 0.2 * n1.x + 0.3 * (n3.x - 0.4) + 0.1 * (n2.x - 0.5);
 		rough = 0.95; spec = 0.15;
 	} else if (sub == 14) {
-		float h = n1.x * 0.75 + n2.x * 0.25;
+		float h = n1.x * 0.75 + n2.x * 0.25 - 0.13 * a;
 		float land = smoothstep(0.47, 0.5, h);
 		float shore = smoothstep(0.07, 0.0, abs(h - 0.47));
-		float crack = smoothstep(0.03 + w * 20.0, 0.006, abs(nd(lp * 52.0 + sd * 3.0).x - 0.5)) * smoothstep(0.6, 0.5, h) * seen(70.0, w);
+		float crack = smoothstep(0.03 + w * 20.0, 0.006, abs(nd(lp * 52.0 + sd * 3.0).x - 0.5)) * smoothstep(0.6, 0.5, h) * seen(70.0, w) * (1.0 - a);
 		float swirl = nd(lp * 40.0 + n1.yzw * 0.6).x;
 		vec3 melt = mix(vec3(0.72, 0.1, 0.02), vec3(1.0, 0.5, 0.08), smoothstep(0.35, 0.7, swirl));
 		melt = mix(melt, vec3(1.0, 0.82, 0.32), shore * 0.7);
@@ -662,12 +662,12 @@ static func horned_skull(st: SurfaceTool, xf: Transform3D) -> void:
 
 
 # A globe of the world below, its middle at xf's origin: black land adrift on lava.
-static func lava_globe(st: SurfaceTool, xf: Transform3D, r: float, rows := 11, n := 20) -> void:
+static func lava_globe(st: SurfaceTool, xf: Transform3D, r: float, rows := 11, n := 20, ember := 0.0) -> void:
 	DG._sheet(st, xf, LAVA + 0.3, rows, n, func(i: int, j: int) -> Array:
 		var th := lerpf(-PI * 0.5, PI * 0.5, float(i) / rows)
 		var a := TAU * (j % n) / n
 		var k := cos(th) if i > 0 and i < rows else 0.0
-		return [Vector3(cos(a) * k, sin(th), sin(a) * k) * r, Color(0.2, 0.1, 0.08), Vector2(float(j) / n, float(i) / rows)])
+		return [Vector3(cos(a) * k, sin(th), sin(a) * k) * r, Color(0.2, 0.1, 0.08, ember), Vector2(float(j) / n, float(i) / rows)])
 
 
 # ---------------------------------------------------------------- candles

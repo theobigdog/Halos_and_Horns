@@ -901,7 +901,7 @@ static func _teacher_desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGener
 		K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.158), Vector2(0.049, 0.158), Vector2(0.05, 0.161), Vector2(0.05, 0.182), Vector2(0.046, 0.188), Vector2(0.0, 0.189)], jar, 22, BRASS)
 		for j in 5:
 			var DC: GDScript = load("res://scripts/display_curios.gd")   # (lumps, glowing through their cracks: Dec 23, they were flat yellow)
-			DC.lava_globe(DC.tool(k), Transform3D(Basis(Vector3(0.6, 0.8, 0.0), j * 1.9).scaled(Vector3(1.0, 0.8, 1.0)), jar * Vector3(rng.randf_range(-0.025, 0.025), 0.025 + j * 0.018, rng.randf_range(-0.025, 0.025))), 0.025, 4, 7)
+			DC.lava_globe(DC.tool(k), Transform3D(Basis(Vector3(0.6, 0.8, 0.0), j * 1.9).scaled(Vector3(1.0, 0.8, 1.0)), jar * Vector3(rng.randf_range(-0.025, 0.025), 0.025 + j * 0.018, rng.randf_range(-0.025, 0.025))), 0.025, 4, 7, 1.0)
 		_open_book(k, top.call(-0.1, 0.12, PI * 0.5), rng)
 
 
