@@ -1,6 +1,6 @@
 # The big preview's view (scripts/wardrobe.gd, Preview): the wheel zooms on what is under the cursor and it stays there,
-# back out to the whole body; up looks from above, as far as straight down; the camera never gets inside the body nor
-# looks at nothing; turning and changing pieces keep the view; Reset view.
+# back out to the whole body; dragging down looks from above, as far as straight down; the camera never gets inside the
+# body nor looks at nothing; turning and changing pieces keep the view; Reset view.
 #   godot --headless -s res://tests/test_wardrobe_view.gd
 extends SceneTree
 
@@ -183,16 +183,16 @@ func _run() -> void:
 		last[1] = p._dist_on)
 	check(at_home() and steps[0] < 0.1, "as many notches back out, with the cursor anywhere, is the whole body in the middle again, without a jump (%.3f m a frame at most)" % steps[0])
 
-	# up: from above, as far as straight down, the picture never flipping over
+	# dragging down: from above, as far as straight down, the picture never flipping over
 	p.reset_view()
 	frames(90)
 	var turn := [0.0, cam.basis]
 	var watch := func():
 		turn[0] = maxf(turn[0], cam.basis.get_rotation_quaternion().angle_to(turn[1].get_rotation_quaternion()))
 		turn[1] = cam.basis
-	drag(Vector2(0, -600), watch)
+	drag(Vector2(0, 600), watch)
 	check((-cam.basis.z).is_equal_approx(Vector3.DOWN) and turn[0] < 0.02 and cam.basis.y.is_equal_approx(Vector3.BACK) and in_picture(),
-		"dragging up ends straight above it, looking straight down, its face toward the bottom of the picture; no flip on the way (%.3f rad a step at most)" % turn[0])
+		"dragging down ends straight above it, looking straight down, its face toward the bottom of the picture; no flip on the way (%.3f rad a step at most)" % turn[0])
 	var mid := on_screen(Vector3(0, 1.7, 0)).distance_to(SIZE / 2)
 	drag(Vector2(400, 0), watch)
 	check((-cam.basis.z).is_equal_approx(Vector3.DOWN) and mid < 1.0 and absf(p.model.rotation.y - 4.8) < 0.02 and turn[0] < 0.02, "...the head in the middle, and it still turns from there")
@@ -200,8 +200,8 @@ func _run() -> void:
 	var tip := furthest(Vector3.UP)
 	wheel(20, top)
 	check(on_screen(tip).distance_to(top) < 1.0 and outside() and eye().y > tip.y + 0.2, "...and zooms in on the crown from above, stopping over it (%.2f m)" % (eye().y - tip.y))
-	drag(Vector2(0, 900), watch)
-	check(absf(p._pitch_on - p.LOWEST) < 0.001 and turn[0] < 0.02, "dragging down goes back, to a little below level")
+	drag(Vector2(0, -900), watch)
+	check(absf(p._pitch_on - p.LOWEST) < 0.001 and turn[0] < 0.02, "dragging up goes back, to a little below level")
 
 	# turning, zoomed in: what you zoomed in on stays in the middle, the camera goes round the body, not through it
 	var through := []
@@ -211,17 +211,17 @@ func _run() -> void:
 		wheel(12, on_screen(furthest(part[1])))
 		var aim: Vector3 = p._aim
 		var hop := [0.0, cam.position]
-		for up in [0, 60, 120, 200, 400, -800]:
-			drag(Vector2(0, -up))
+		for down in [0, 60, 120, 200, 400, -800]:
+			drag(Vector2(0, down))
 			drag(Vector2(524, 0), func():
 				if not outside() or on_screen(p._aim_on).distance_to(SIZE / 2) > 0.5 or p._aim != aim:
-					through.append([part[0], up, eye()]))
+					through.append([part[0], down, eye()]))
 	check(through.is_empty(), "turned all the way round at six heights, zoomed in on the crown, a boot, a wing and the front: it stays in the middle, the camera out of the body %s" % [through.slice(0, 3)])
 
 	# another piece keeps the view; a body that isn't where we're looking comes to where we are
 	p.reset_view()
 	frames(90)
-	drag(Vector2(40, -30))
+	drag(Vector2(40, 30))
 	wheel(9, on_screen(furthest(Vector3.UP)))
 	var view := cam.transform
 	var before = p.model
@@ -243,7 +243,7 @@ func _run() -> void:
 	check(not close_up and p._picture(pic), "a look's own picture only stands in for its body in the whole view")
 
 	# Reset view
-	drag(Vector2(700, -90))
+	drag(Vector2(700, 90))
 	wheel(6, Vector2(200, 100))
 	var shown: bool = p._reset.visible
 	p._reset.pressed.emit()

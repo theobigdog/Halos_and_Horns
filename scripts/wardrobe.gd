@@ -138,7 +138,7 @@ func _ready() -> void:
 	_aura_text.add_theme_font_size_override("font_size", 15)
 	aura.add_child(_aura_text)
 	var hint := Label.new()
-	hint.text = "Drag to turn, up for a bird's-eye view  ·  wheel zooms to cursor"
+	hint.text = "Drag to turn, down for a top view  ·  wheel zooms to cursor"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.6)
 	left.add_child(hint)
@@ -931,7 +931,7 @@ func _delete_preset(n: String) -> void:
 
 # The big preview (the Wardrobe's, and the shrine's: Sara, Dec 7, asked for "the same larger image" there): a character
 # in a world of its own. It turns only when you drag it (Ted, Nov 24: "I'd like to control where I'm looking"):
-# left/right turns the character, up looks from higher (as far as straight down on it), down from lower. The wheel
+# left/right turns the character, down looks from higher (as far as straight down on it), up from lower. The wheel
 # zooms in on whatever is under the cursor, and back out to the whole body (Dec 23).
 class Preview extends SubViewportContainer:
 	const Chars = preload("res://scripts/characters.gd")
@@ -942,7 +942,7 @@ class Preview extends SubViewportContainer:
 	const NEAREST := 0.5                # metres from the camera to what it looks at
 	const FURTHEST := 5.5
 	const NOTCH := 0.84                 # one notch of the wheel: this much of the distance is left
-	const DRAG := Vector2(0.012, -0.006)   # radians a pixel: right turns it to the right, up goes higher
+	const DRAG := Vector2(0.012, 0.006)   # radians a pixel: right turns it to the right, down looks from higher
 	const EASE := 14.0                  # how quickly the picture follows the wheel (per second)
 	# The body's trunk with its arms, for the camera to stay out of: a column this wide, up to `_top`. Wings and tails
 	# reach past it.
@@ -978,7 +978,7 @@ class Preview extends SubViewportContainer:
 	func _init() -> void:
 		stretch = true
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
-		tooltip_text = "Drag sideways to turn the character, up for a bird's-eye view, down to look from below.\nThe wheel zooms in on what's under the cursor, and back out to the whole body."
+		tooltip_text = "Drag sideways to turn the character, down for a bird's-eye view, up to look from below.\nThe wheel zooms in on what's under the cursor, and back out to the whole body."
 		gui_input.connect(_on_input)
 		visibility_changed.connect(func(): _dragging = false)
 		_view = SubViewport.new()
