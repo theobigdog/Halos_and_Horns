@@ -1017,3 +1017,84 @@ static func lost_box(k: Dictionary, x: float, deep: float, z0: float, z1: float,
 	SW._press(steel, _to(eye, 0, -0.0425, 0.0055), SW._soft_rect(0.042, 0.034, 0.006, 2), [[0.002, 0.0, -0.6, 0.3, 0.0], [0.0, 0.002, 0.0, 0.3, 0.0], [0.0, 0.0155, 0.0, 0.3, 0.0], [0.002, 0.018, 0.6, 0.6, 0.0], [0.005, 0.0184, 1.0, 0.2, 0.0]], Color(0.76, 0.6, 0.3), {"metres": true})
 	SW._press(SW._b(k, "x_plastic"), _to(eye, 0, -0.046, 0.024), SW._rect(0.0022, 0.009), [[0.0, 0.0002, 1.0, 0.0, 0.0]], SW.BLACK)
 	_mind(p, from, kept)
+
+
+# ---------------------------------------------------------------- the computer shop's display shelf
+
+# The shelf's back and brackets: boards in a moulded, mitred frame under a small cornice, against the wall and facing -x, from z0
+# to z1 and y0 to y1; every shelf (its top at the heights given, `deep` out, `thick`) on three scrolled brackets, a rounded metal
+# nosing along its edge. x: what the boards are nailed to, `wall` the way on to the wall itself. The plate for the words over it: its middle at `sign`, w by h, t thick.
+static func display_shelf(k: Dictionary, x: float, z0: float, z1: float, y0: float, y1: float, shelves: Array, sz0: float, sz1: float, deep: float, thick: float, back: Color, frame: Color, metal: Color, iron: bool,
+		sign: Vector3, plate: Vector3, wall: float) -> void:
+	var c := (z0 + z1) * 0.5
+	var w := z1 - z0
+	var h := y1 - y0
+	var f := _on(Vector3(x, 0, c), Vector3.LEFT)
+	var wood := SW._b(k, "x_lacquer")
+	var cast := "x_iron" if iron else "sw_bronze"
+	# the boards
+	var n := 15
+	var bw := (w - 0.1) / n
+	var v := 0.0045
+	for i in n:
+		var a := -w * 0.5 + 0.05 + bw * i
+		var e := a + bw
+		var cc := back.darkened(0.06 * SW._h(i, 0.4)).lerp(back.lightened(0.05), SW._h(i, 0.8))
+		var line := [[a, -v, -0.75, 1.0], [a + v, 0.0, -0.75, 0.3], [a + v, 0.0, 0.0, 0.9], [e - v, 0.0, 0.0, 0.9], [e - v, 0.0, 0.75, 0.3], [e, -v, 0.75, 1.0]]
+		for q in [0, 2, 4]:
+			var p := []
+			for z: Array in [[line[q], y0 + 0.04], [line[q], y1 - 0.04], [line[q + 1], y1 - 0.04], [line[q + 1], y0 + 0.04]]:
+				var t: Array = z[0]
+				p.append([Vector3(t[0], 0.011 + float(t[1]), -float(z[1])), Vector3(sin(float(t[2])), cos(float(t[2])), 0), Color(cc if float(t[1]) == 0.0 else cc.darkened(0.55), t[3]), Vector2(z[1], t[0])])
+			wood.quad(f, p[0], p[1], p[2], p[3], SW._h(i, 0.1))
+	# the frame, a slip of metal inside it, the cornice
+	var mid := _to(f, 0.0, (y0 + y1) * 0.5)
+	SW._press(wood, mid, SW._rect(w, h), [[0.0, -wall, 0.0, 1.0, 0.0], [0.0, 0.036, 0.0, 0.6, 0.0], [0.0, 0.036, 0.4, 0.0, 0.0], [0.0025, 0.04, 0.75, 0.0, 0.0], [0.007, 0.042, 1.0, 0.5, 0.0], [0.013, 0.04, 1.35, 0.8, 0.0], [0.016, 0.035, 1.6, 1.0, 0.0], [0.016, 0.035, 1.0, 1.0, 0.0], [0.034, 0.033, 1.05, 1.0, 0.0],
+			[0.038, 0.03, 1.4, 0.4, 0.0], [0.043, 0.021, 1.4, 0.8, 0.0], [0.045, 0.0105, 1.9, 1.0, 0.0]], frame, {"cap": false, "metres": true, "seed": 0.3})
+	SW._press(SW._b(k, cast), mid, SW._rect(w - 0.088, h - 0.088), [[0.0, 0.0, 0.0, 0.6, 0.4], [0.0, 0.0215, 0.1, 0.4, 0.1], [0.0018, 0.0255, 0.6, 0.0, 0.0], [0.0042, 0.0265, 1.0, 0.0, 0.0], [0.0066, 0.0255, 1.4, 0.0, 0.0], [0.0085, 0.0215, 1.8, 0.5, 0.1], [0.0085, 0.01, 2.0, 1.0, 1.0]], metal, {"cap": false, "seed": 0.7})
+	SW._press(wood, _to(f, 0.0, y1 + 0.018), SW._rect(w + 0.05, 0.036), [[0.0, -wall, 0.0, 1.0, 0.0], [0.0, 0.056, 0.0, 0.6, 0.0], [0.0025, 0.0605, 0.5, 0.0, 0.0], [0.006, 0.062, 1.0, 0.5, 0.0]], frame, {"metres": true, "seed": 0.5})
+	SW._press(wood, _to(f, 0.0, y1 - 0.004), SW._rect(w + 0.02, 0.02), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.045, 0.1, 0.7, 0.0], [0.004, 0.05, 0.6, 0.2, 0.0]], frame, {"metres": true, "seed": 0.6})
+	# the shelves' brackets and nosings
+	var ring := SW._outline([Vector2(0, 0), Vector2(0.27, 0), Vector2(0.272, 0.006), Vector2(0.268, 0.013), Vector2(0.255, 0.017), Vector2(0.24, 0.0165), Vector2(0.232, 0.021), Vector2(0.2, 0.026), Vector2(0.165, 0.036), Vector2(0.133, 0.052), Vector2(0.106, 0.074), Vector2(0.086, 0.1),
+			Vector2(0.074, 0.123), Vector2(0.062, 0.138), Vector2(0.046, 0.147), Vector2(0.03, 0.147), Vector2(0.018, 0.14), Vector2(0.012, 0.146), Vector2(0.0, 0.148)])
+	var eye := SW._outline([Vector2(0.026, 0.026), Vector2(0.15, 0.026), Vector2(0.122, 0.036), Vector2(0.094, 0.056), Vector2(0.072, 0.082), Vector2(0.056, 0.11), Vector2(0.04, 0.124), Vector2(0.026, 0.12)])
+	for y: float in shelves:
+		for i in 3:
+			var z: float = lerpf(sz0 + 0.16, sz1 - 0.16, i / 2.0)
+			for s: float in [-1.0, 1.0]:   # (both cheeks alike, a sunk leaf in each)
+				var g := Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD * s, Vector3.DOWN * 1.0), Vector3(x - 0.011, y - thick - 0.0004, z))
+				var b := SW._b(k, cast)
+				var rows := [[0.0, 0.0, 0.0, 0.6, 0.3], [0.0, 0.0095, 0.0, 0.3, 0.1], [0.0, 0.0095, 0.5, 0.0, 0.0], [0.0018, 0.0113, 0.5, 0.0, 0.0], [0.0018, 0.0113, 1.0, 0.4, 0.0]]
+				SW._press(b, g, ring, rows, metal, {"seed": 0.2 + 0.1 * i})
+				SW._press(b, g, eye, [[0.0, 0.0114, 0.4, 0.6, 0.8], [0.003, 0.0145, 0.7, 0.0, 0.0], [0.0065, 0.0152, 1.0, 0.2, 0.0]], metal, {"seed": 0.5})
+			SW._press(SW._b(k, cast), _to(_on(Vector3(x - 0.011, 0, z), Vector3.LEFT), 0.0, y - thick - 0.078), SW._soft_rect(0.05, 0.15, 0.012, 3), [[0.0, 0.0, 0.0, 0.8, 0.8], [0.0, 0.004, 0.2, 0.2, 0.1], [0.002, 0.0062, 0.7, 0.0, 0.0], [0.006, 0.0068, 1.0, 0.8, 0.0]], metal, {"seed": 0.4})
+			for q: float in [0.02, 0.137]:
+				_screw(k, _to(_on(Vector3(x - 0.0178, 0, z), Vector3.LEFT), -0.0175, y - thick - q), 0.0042, Color(metal.lightened(0.1), 0.5), 0.7 + q * 9.0)
+		var nose := SW._b(k, "x_steel")
+		var fx := x + 0.012 - deep
+		var prof := [[0.0, 0.0], [0.004, 0.0014], [0.0062, 0.006], [0.0062, thick - 0.006], [0.004, thick - 0.0014], [0.0, thick]]
+		var nn := [-1.2, -0.8, -0.1, 0.1, 0.8, 1.2]
+		var along := (sz1 - sz0) * 0.5
+		var g := _on(Vector3(fx + 0.0005, 0, (sz0 + sz1) * 0.5), Vector3.LEFT)
+		for i in 5:
+			var q := []
+			for z: Array in [[i, -along], [i + 1, -along], [i + 1, along], [i, along]]:
+				var p: Array = prof[z[0]]
+				q.append([Vector3(z[1], p[0], -(y - thick + float(p[1]))), Vector3(0, cos(float(nn[z[0]])), -sin(float(nn[z[0]]))), Color(metal, 0.35), Vector2(z[1], p[1])])
+			nose.quad(g, q[0], q[1], q[2], q[3], 0.4)
+		for s: float in [-1.0, 1.0]:
+			for i in range(1, 5):
+				var q := []
+				for j: int in [0, i, i + 1]:
+					q.append([Vector3(along * s, prof[j][0], -(y - thick + float(prof[j][1]))), Vector3(s, 0, 0), Color(metal, 0.3), Vector2(prof[j][0], prof[j][1])])
+				nose.tri(g, q[0], q[1], q[2], 0.4)
+	# the words' plate: a raised rim, a screw in every corner
+	var pf := _on(sign, Vector3.LEFT)
+	var y2 := y1 + 0.036
+	var y3 := sign.y + plate.y * 0.5 - 0.012
+	var far := x + wall - sign.x   # (the block it is screwed to stands on the cornice)
+	SW._press(wood, _to(pf, 0.0, (y2 + y3) * 0.5 - sign.y, -far), SW._rect(plate.x - 0.05, y3 - y2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, far - plate.z + 0.001, 0.0, 1.0, 0.0]], frame, {"metres": true, "seed": 0.8, "cap": false})
+	SW._press(SW._b(k, "x_steel" if not iron else "x_iron"), _to(pf, 0, 0, -plate.z), SW._soft_rect(plate.x, plate.y, 0.014, 3), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, plate.z + 0.0035, 0.1, 0.5, 0.0], [0.002, plate.z + 0.0055, 0.7, 0.6, 0.0], [0.007, plate.z + 0.0055, 1.2, 0.6, 0.0], [0.0105, plate.z, 1.5, 0.3, 0.0], [0.0106, plate.z, 1.0, 0.12, 0.0]], metal, {"metres": true, "foot": true})
+	for s: float in [-1.0, 1.0]:
+		for t: float in [-1.0, 1.0]:
+			_screw(k, _to(pf, s * (plate.x * 0.5 - 0.028), t * (plate.y * 0.5 - 0.028)), 0.0075, Color(metal.lightened(0.12), 0.6), s + t * 0.6)

@@ -114,7 +114,8 @@ static func build(b, look: int, HB) -> void:
 	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.025, 1.15, bz0 + 0.08), Vector3(XI + 0.005, 2.15, bz1 - 0.08), Color(c["accent"]).lerp(Color.WHITE, 0.55) if look != 1 else Color("#3a2522"))
 	b.ab(HB.TIMBER, Vector3(XI - 0.3, 2.3, bz0 + 0.06), Vector3(XI + 0.01, 2.335, bz1 - 0.06), c["top"])
 	# ---- the trophy shelf: a back panel in the look's accent, two shelves
-	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.1))
+	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.012, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.55))   # (behind the boards: finish2_b10.gd)
+	b.solid(Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI - 0.012, 2.6, TROPHY[1]))
 	for sy: float in TROPHY[2]:
 		b.ab(c["top_m"], Vector3(XI - 0.34, sy - 0.035, TROPHY[0] + 0.06), Vector3(XI - 0.03, sy, TROPHY[1] - 0.06), c["top"])
 	# ---- the sandbox's pedestal: a plinth, a column, a cap the case stands on
@@ -313,24 +314,21 @@ static func _bench(k: Dictionary, look: int, c: Dictionary, _CS) -> void:
 		P.hbox(K.s(k, "iron"), Vector3(XI - 0.13, 2.25, bz), Vector3(0.22, 0.09, 0.012), Color(0.2, 0.2, 0.21))
 
 
-# The trophy shelf: brackets, a warm light under each shelf, the plaque over it.
+# The trophy shelf: its framed boards, brackets and plate (finish2_b10.gd), a warm light under each shelf, the words over it.
 static func _trophy(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	var z0: float = TROPHY[0]
 	var z1: float = TROPHY[1]
-	var metal := "gilt" if look == 0 else ("iron" if look == 1 else "brass")
 	var mc := Color("#d8b65e") if look == 0 else (Color(0.16, 0.15, 0.14) if look == 1 else Color(0.78, 0.66, 0.4))
 	for sy: float in TROPHY[2]:
-		for bz: float in [z0 + 0.2, z1 - 0.2]:
-			P.hbox(K.s(k, metal), Vector3(XI - 0.16, sy - 0.07, bz), Vector3(0.24, 0.07, 0.014), mc)
 		P.hbox(K.s(k, "cs_led"), Vector3(XI - 0.1, sy - 0.0365, (z0 + z1) * 0.5), Vector3(0.03, 0.003, z1 - z0 - 0.3), Color(1.0, 0.9, 0.72, 1.0))
 	var pl := Vector3(XI - 0.03 - 0.012, 2.77, (z0 + z1) * 0.5)
 	var bas := Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)   # (facing into the room, -x)
-	P.hbox(K.s(k, metal), pl, Vector3(1.5, 0.24, 0.024), mc, bas)
+	F10.display_shelf(F10.bags(k), XI - 0.012, z0, z1, 1.25, 2.6, TROPHY[2], z0 + 0.06, z1 - 0.06, 0.34, 0.035, Color(c["accent"]).darkened(0.1), c["fix"], mc, look == 1, pl + Vector3(-0.012, 0, 0), Vector3(1.5, 0.24, 0.024), WALL_X + 0.002 - XI + 0.012)
 	CS.text(K.s(k, "gloss"), TROPHY_TITLE[look], Transform3D(bas, pl + Vector3(-0.0125, -0.05, 0)), 0.1, 1.38,
 			Color(0.12, 0.1, 0.08) if look != 1 else Color("#d8431f"))
 	if look == 1:   # (a little pitchfork crest over "Hall of Gloat")
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
 
 
 # The sandbox: a glass case (a brass-edged base, four panes, a lid) holding a tiny timber sandbox with sand heaped in
