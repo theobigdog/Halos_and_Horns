@@ -33,6 +33,7 @@ const PG = preload("res://scripts/playground.gd")
 const FT = preload("res://scripts/fountains.gd")
 const HL = preload("res://scripts/holy_lights.gd")
 const Lamp = preload("res://scripts/lamp.gd")
+const B12 = preload("res://scripts/finish2_b12.gd")   # (its back and sides: Dec 24)
 
 const KINDS := {"wayside_shrine": "Wayside shrine (holy or unholy)"}
 const LOOKS := ["Holy: white stone, golden angel", "Holy: timber, golden halo", "Unholy: black iron, horned idol",
@@ -211,6 +212,7 @@ static func _holy_stone(k, lt: Dictionary) -> void:
 	_halo_finial(k, Vector3(0, apex + 0.06, 0.3))
 	# the angel, marble with golden wings and halo, at prayer
 	_angel(k, Vector3(0, 1.13, 0.07), 0.38)
+	B12.shrine_back(load("res://scripts/wayside_shrine.gd"), k, 0, nx, Transform3D(Basis(), Vector3(0, 2.165, 0)))
 	_light(lt, Vector3(0, 1.85, 0.48), Vector3(0, 1.6, 0.1), HOLY_LIGHT, 0.55, 3.5, 0.4)
 
 
@@ -254,6 +256,7 @@ static func _holy_timber(k, lt: Dictionary) -> void:
 	var apex := rx * Vector3(0, 0.34, 0)
 	k.board(k.st("wood"), apex + Vector3(0, 0.035, 0), Vector3(0.07, 0.05, 0.7), OAK_ROOF.darkened(0.1))
 	_halo_finial(k, apex + Vector3(0, 0.06, 0.26))
+	B12.shrine_back(load("res://scripts/wayside_shrine.gd"), k, 1, bx, rx)
 	_light(lt, Vector3(0, 1.85, 0.48), Vector3(0, 1.6, 0.1), HOLY_LIGHT, 0.55, 3.5, 0.4)
 
 
@@ -301,6 +304,7 @@ static func _unholy_iron(k, lt: Dictionary) -> void:
 	# the idol and its coals
 	_idol(k, Transform3D(Basis(Vector3.UP, -0.08), Vector3(0, 1.11, 0.015)))
 	_coal_cup(k, Vector3(0.0, 1.11, 0.215), 17)
+	B12.shrine_back(load("res://scripts/wayside_shrine.gd"), k, 2, nx, sp)
 	_light(lt, Vector3(0, 1.5, 0.52), Vector3(0, 1.5, 0.1), HELL_LIGHT, 0.5, 3.2, 0.55)
 
 
@@ -338,6 +342,7 @@ static func _unholy_bone(k, lt: Dictionary) -> void:
 	k.box_shape(rx * Vector3(0, 0.38, 0.33), Vector3(0.3, 0.3, 0.2), rx.basis)
 	_idol(k, Transform3D(Basis(Vector3.UP, 0.07), Vector3(0.01, 1.14, -0.02)))
 	_coal_cup(k, Vector3(0.02, 1.14, 0.2), 29)
+	B12.shrine_back(load("res://scripts/wayside_shrine.gd"), k, 3, bx, rx)
 	_light(lt, Vector3(0, 1.5, 0.52), Vector3(0, 1.5, 0.1), HELL_LIGHT, 0.5, 3.2, 0.55)
 
 

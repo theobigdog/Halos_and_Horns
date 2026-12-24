@@ -1443,6 +1443,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		HaloCafe.dress(root, look)
 	if kind == "butcher_shop":
 		ButcherShop.dress(root, look)
+	if kind == "dumpster_open":
+		Finish2B12.dumpster(root, clampi(look, 0, 3), _c(DUMPSTER_PAINT[clampi(look, 0, 3)]))
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -2274,69 +2276,24 @@ static func _gate(b: Bld, look: int, arched: bool, open: bool, leaves := true) -
 const DUMPSTER_PAINT := ["#17532d", "#2f4a6a", "#6a3a2a", "#4a4a4a"]
 
 
-static func _dumpster(b: Bld, look: int) -> void:
-	var paint := _c(DUMPSTER_PAINT[clampi(look, 0, 3)])
-	var rib := paint.darkened(0.12)
-	var lip := paint.darkened(0.2)
-	var black := _c("#141416")
+static func _dumpster(b: Bld, _look: int) -> void:
+	# (what one sees is finish2_b12.gd dumpster(), put on in make(): dented plate, moulded lids, casters, bags. This is what
+	# is solid: the floor, four straight walls round the leaning plates, the shut lid)
 	var w := 2.4
 	var d := 1.45
 	var y0 := 0.2      # its floor (it stands on wheels)
 	var top := 1.25
 	var t := 0.05
-	var hgt := top - y0
-	var lean := atan(0.1 / hgt)   # front and back come in 10 cm at the bottom
-	# floor and end walls (solid: you stand inside)
-	b.ab(PLASTER, Vector3(-w * 0.5, y0 - 0.06, -d * 0.5 + 0.1), Vector3(w * 0.5, y0, d * 0.5 - 0.1), paint.darkened(0.25))
+	b.cbox(Vector3(0, y0 - 0.03, 0), Vector3(w, 0.06, d - 0.2))
 	for sx in [-1.0, 1.0]:
-		b.ab(PLASTER, Vector3(sx * w * 0.5 - (t if sx > 0.0 else 0.0), y0, -d * 0.5 + 0.03), Vector3(sx * w * 0.5 + (0.0 if sx > 0.0 else t), top, d * 0.5 - 0.03), paint)
-	# front and back: leaning plates with ribs (what you see), and a straight wall each to stop you
+		b.cbox(Vector3(sx * (w * 0.5 - t * 0.5), (y0 + top) * 0.5, 0), Vector3(t, top - y0, d - 0.06))
 	for sz in [-1.0, 1.0]:
-		var tilt := Basis(Vector3.RIGHT, -sz * lean)
-		var mid := Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.05 - t * 0.5))
-		b.box(PLASTER, mid, Vector3(w - 0.01, hgt / cos(lean), t), paint, false, tilt)
-		b.cbox(Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.06)), Vector3(w, hgt, 0.08))
-		for k in 6:
-			var x := -w * 0.5 + w * (k + 0.5) / 6.0
-			b.box(PLASTER, mid + Vector3(x, 0, sz * 0.04), Vector3(0.07, hgt - 0.1, 0.07), rib, false, tilt)
-	# the lip round the top (open in the middle), and rust running down the front from it
-	for sz in [-1.0, 1.0]:
-		b.box(PLASTER, Vector3(0, top + 0.02, sz * (d * 0.5 + 0.005)), Vector3(w + 0.08, 0.06, 0.09), lip, false)
-	for sx in [-1.0, 1.0]:
-		b.box(PLASTER, Vector3(sx * (w * 0.5 + 0.005), top + 0.02, 0), Vector3(0.09, 0.06, d + 0.08), lip, false)
-	for k in 6:
-		var rx := -w * 0.45 + w * 0.9 * _dh(k * 7.1)
-		b.box(PLASTER, Vector3(rx, top - 0.15 - 0.1 * _dh(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * _dh(float(k)), 0.2 + 0.2 * _dh(k * 1.7), 0.004), _c("#4d331a"), false)
-	for sx in [-1.0, 1.0]:   # fork pockets on the ends
-		for z in [-0.4, 0.4]:
-			b.box(PLASTER, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), paint.darkened(0.3), false)
-	# wheels (casters)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var c := Vector3(sx * (w * 0.5 - 0.2), 0.0, sz * (d * 0.5 - 0.25))
-			b.ab(PLASTER, c + Vector3(-0.05, 0.1, -0.05), c + Vector3(0.05, y0 - 0.06, 0.05), _c("#4d4d52"), false)
-			b.box(PLASTER, c + Vector3(0, 0.07, 0), Vector3(0.05, 0.14, 0.14), _c("#0d0d0d"), false)
-	# the right lid, shut: sloping a touch to the front like the shut dumpster's, two ribs across it
-	var shut := Basis(Vector3.RIGHT, -0.08)
-	b.box(PLASTER, Vector3(w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), black, true, shut)
-	for z in [-0.35, 0.35]:
-		b.box(PLASTER, Vector3(w * 0.25, top + 0.15 - z * 0.08, z), Vector3(w * 0.5 - 0.2, 0.03, 0.08), black.lightened(0.05), false, shut)
-	# the left lid, thrown back: hanging down the back from the hinges, its ribs showing
-	var hang := Basis(Vector3.RIGHT, 0.07)
-	var lc := Vector3(-w * 0.25, top + 0.06 - (d + 0.04) * 0.5, -d * 0.5 - 0.09)
-	b.box(PLASTER, lc, Vector3(w * 0.5 - 0.03, d + 0.04, 0.08), black, false, hang)
-	for yy in [-0.35, 0.35]:
-		b.box(PLASTER, lc + Vector3(0, yy, -0.05), Vector3(w * 0.5 - 0.2, 0.08, 0.03), black.lightened(0.05), false, hang)
-	for hx in [-w * 0.42, -w * 0.08]:   # the hinge knuckles
-		b.box(PLASTER, Vector3(hx, top + 0.07, -d * 0.5 - 0.04), Vector3(0.12, 0.07, 0.1), _c("#333338"), false)
-	# trash: bags and a box in the bottom (bags are knee-high: room to crouch in among them)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 33
-	for k in 6:
-		var p := Vector3(rng.randf_range(-0.85, 0.85), y0 + 0.16, rng.randf_range(-0.3, 0.3))
-		var bag := Vector3(rng.randf_range(0.36, 0.5), rng.randf_range(0.28, 0.36), rng.randf_range(0.32, 0.45))
-		b.box(BOARDS, p, bag, _c("#151517").lightened(0.05 * (k % 3)), false, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25)))
-	b.box(PLANKS, Vector3(0.7, y0 + 0.2, 0.25), Vector3(0.45, 0.4, 0.35), _c("#a07a4a"), false, Basis(Vector3.UP, 0.4))
+		b.cbox(Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.06)), Vector3(w, top - y0, 0.08))
+	b.cbox(Vector3(w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), Basis(Vector3.RIGHT, -0.08))
+	# (a kind has a mesh of its own: a plate shut away inside the floor; and the size it always had)
+	b.ab(PLASTER, Vector3(-1.0, 0.155, -0.5), Vector3(1.0, 0.185, 0.5), _c("#333338"), false)
+	b.lo = Vector3(-1.28, 0.0, -0.907)
+	b.hi = Vector3(1.28, 1.4494, 0.775)
 
 
 static func _dh(x: float) -> float:
