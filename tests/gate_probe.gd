@@ -101,6 +101,8 @@ func step(p) -> void:
 			_to(p, Vector3(GATES["walked"], 0, -4.0), 0.4)
 			if _once("through", p.global_position.z < -1.5):
 				print("gate-probe: Cal is through")
+	elif hunting and main.name_edit.text == "Late":   # (out of Cal's way: he walks straight on, and somebody who joins may start right in front of him)
+		_to(p, Vector3(17, 0, 6), 0.4)
 
 
 # Every change of a gate as this game sees it, and how it went each time it stirred.
