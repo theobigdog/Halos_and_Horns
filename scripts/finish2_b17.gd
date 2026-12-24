@@ -575,7 +575,7 @@ const ROSE_L := Color(0.995, 0.76, 0.80)
 # rosette to rosette, sugar roses with leaves on top and down the front.
 static func _tiers(k: Dictionary) -> void:
 	var st := FK.s(k, "hb_bake")
-	FK.turn(FK.s(k, "x_ware_metal"), [[0.0, 0.0, Color(0.84, 0.85, 0.88, 1.0)], [0.412, 0.0], [0.419, 0.003], [0.42, 0.012, null, true], [0.42, 0.0185], [0.4165, 0.0232], [0.41, 0.025], [0.401, 0.0252], [0.398, 0.0238, null, true], [0.394, 0.0238], [0.391, 0.0252, null, true], [0.34, 0.025]], 44, 0.2, Callable(), Callable(), 2.05, 2.45)
+	FK.turn(FK.s(k, "x_ware_metal"), [[0.0, 0.0, Color(0.84, 0.85, 0.88, 1.0)], [0.412, 0.0], [0.419, 0.003], [0.42, 0.012, null, true], [0.42, 0.0185], [0.4165, 0.0232], [0.41, 0.025], [0.34, 0.025]], 44, 0.2, Callable(), Callable(), 2.05, 2.45)
 	var y := 0.025
 	var tops := []
 	for ti in 3:
@@ -588,19 +588,19 @@ static func _tiers(k: Dictionary) -> void:
 			var a := TAU * (j % n) / n
 			var rr: float = float(prof[i][0]) * (1.0 + 0.0022 * sin(a * 3.0 + ti) * (1.0 if i < 4 else 0.0))
 			return [Vector3(cos(a) * rr, y + float(prof[i][1]), sin(a) * rr), _a(IVORY_ICE, 0.72 if i == 0 else 1.0), Vector2(TAU * j / n * r, float(prof[i][1]) + (r - rr))], true, FONDANT + 0.2 + 0.25 * ti)
-		_shells(st, r + 0.001, y, 0.0285 if ti == 0 else 0.0255, int(TAU * r / 0.054), PINK_ICE, 0.1 + 0.2 * ti)
+		_shells(st, r + 0.001, y, 0.0285 if ti == 0 else 0.0255, int(TAU * r / 0.066), PINK_ICE, 0.1 + 0.2 * ti)
 		# the swags, two strings to each, and what they hang from
 		var ns: int = TIERS[ti][2]
 		var hung := y + h - 0.047
 		for i in ns:
 			var a0 := TAU * i / ns + 0.12 * ti
 			var a1 := TAU * (i + 1) / ns + 0.12 * ti
-			_swag(st, r, a0, a1, hung, h * 0.27, 0.0105, 7, PINK_ICE, 0.05 * i)
-			_swag(st, r, a0, a1, hung - 0.004, h * 0.15, 0.0062, 5, IVORY_ICE.lerp(PINK_ICE, 0.25), 0.05 * i + 0.4)
+			_swag(st, r, a0, a1, hung, h * 0.27, 0.0105, 8, 3, PINK_ICE, 0.05 * i)
+			_swag(st, r, a0, a1, hung - 0.004, h * 0.15, 0.0062, 5, 2, IVORY_ICE.lerp(PINK_ICE, 0.25), 0.05 * i + 0.4)
 			_rosette(st, Vector3(cos(a0) * (r + 0.003), hung + 0.001, sin(a0) * (r + 0.003)), Vector3(cos(a0), 0.0, sin(a0)), 0.0165, PINK_ICE)
 		y += h
 		tops.append(y)
-	_shells(st, 0.1545, y - 0.0015, 0.0215, 20, PINK_ICE, 0.7, 2.1)
+	_shells(st, 0.1545, y - 0.0015, 0.0235, 17, PINK_ICE, 0.7, 2.1)
 	var spots := [[Vector3(0.0, y + 0.002, -0.012), 0.082, Vector3(0.05, 1, 0.12), ROSE_D], [Vector3(0.079, y + 0.001, 0.047), 0.063, Vector3(0.38, 1, 0.34), ROSE_L], [Vector3(-0.074, y + 0.001, 0.050), 0.062, Vector3(-0.38, 1, 0.36), ROSE_D],
 			[Vector3(0.108, tops[1] - 0.001, 0.196), 0.063, Vector3(0.30, 0.9, 0.62), ROSE_L], [Vector3(0.196, tops[0] - 0.001, 0.274), 0.071, Vector3(0.40, 0.8, 0.62), ROSE_D], [Vector3(0.2445, tops[0] - 0.088, 0.267), 0.054, Vector3(0.68, 0.18, 0.72), ROSE_L]]
 	for i in spots.size():
@@ -611,35 +611,36 @@ static func _tiers(k: Dictionary) -> void:
 # A piped border: shells one after another round radius r at height y, each fat and ribbed at its head and drawn out to a
 # tail that the next one sits on.
 static func _shells(st: SurfaceTool, r: float, y: float, s: float, n: int, col: Color, seed: float, over := 0.75) -> void:
-	var per := 4
-	var fat := [0.60, 1.06, 0.98, 0.76]
-	var way := [0.0, 0.10, 0.42, 0.74]   # (where along it: its head is short, its tail long)
-	FK.sheet(st, n * per, 4, func(i: int, j: int) -> Array:
+	var per := 5
+	var m := 6 if over > 1.0 else 5   # (strips across it)
+	var fat := [0.52, 0.93, 1.10, 0.90, 0.66]
+	var way := [0.0, 0.065, 0.27, 0.55, 0.80]   # (where along it: its head is short, its tail long)
+	FK.sheet(st, n * per, m, func(i: int, j: int) -> Array:
 		var q := i % per
 		var a := TAU * (float((i / per) % n) + float(way[q])) / n
 		var f: float = fat[q]
-		var b := lerpf(-0.75, PI * 0.5 + over, j / 4.0)
-		var rib := 1.0 if j % 2 == 0 else 0.93
-		var w := s * 0.62 * f * rib
+		var b := lerpf(-0.75, PI * 0.5 + over, j / float(m))
+		var ridge := 1.0 if j % 2 == 0 else 0.0
+		var w := s * 0.62 * f * (0.86 + 0.14 * ridge if q > 0 else 0.95)
 		var p := Vector2(r + s * 0.18 + cos(b) * w * 1.05, y + s * 0.30 + sin(b) * w * 1.18)
 		p.y = maxf(p.y, y + 0.0006)
-		return [Vector3(cos(a) * p.x, p.y, sin(a) * p.x), _a(col, 0.10 + 0.90 * smoothstep(0.62, 1.0, f) * (0.70 + 0.30 * sin(b + 0.4))), Vector2(j * 1.7, a * r)], false, CREAM + seed)
+		return [Vector3(cos(a) * p.x, p.y, sin(a) * p.x), _a(col, 0.08 + 0.92 * smoothstep(0.55, 0.98, f) * (0.62 + 0.38 * ridge)), Vector2(j * 1.7, a * r)], false, CREAM + seed)
 
 
 # A string of icing let hang between two places on a tier's side: a true hanging curve, thickest at its lowest.
-static func _swag(st: SurfaceTool, r: float, a0: float, a1: float, y: float, drop: float, th: float, n: int, col: Color, seed: float) -> void:
+static func _swag(st: SurfaceTool, r: float, a0: float, a1: float, y: float, drop: float, th: float, n: int, m: int, col: Color, seed: float) -> void:
 	var pts := []
 	for i in n + 1:
 		var f := float(i) / n
 		var a := lerpf(a0, a1, f)
 		var hang := 1.0 - (cosh((f * 2.0 - 1.0) * 1.35) - 1.0) / (cosh(1.35) - 1.0)
 		pts.append([a, y - drop * hang, th * (0.62 + 0.38 * sin(PI * f))])
-	FK.sheet(st, n, 4, func(i: int, j: int) -> Array:
+	FK.sheet(st, n, m, func(i: int, j: int) -> Array:
 		var p: Array = pts[i]
 		var q: Array = pts[mini(i + 1, n)]
 		var o: Array = pts[maxi(i - 1, 0)]
 		var slope := Vector2((float(q[0]) - o[0]) * r, float(q[1]) - o[1]).normalized()
-		var b := lerpf(-1.25, 1.25, j / 4.0)
+		var b := lerpf(-1.25, 1.25, j / float(m))
 		var up := sin(b) * float(p[2])
 		var a: float = float(p[0]) - slope.y * up / r
 		var rr := r - th * 0.42 + cos(b) * float(p[2]) * 1.25
