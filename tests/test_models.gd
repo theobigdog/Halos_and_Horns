@@ -397,7 +397,18 @@ func _run() -> void:
 	var streets: Array = load("res://scripts/refined_city.gd").PIECES.keys()
 	check(PLAIN_X in streets and streets.all(func(s): return Models.entry(s)["size"] == Models.entry(PLAIN_X)["size"] and Models.entry(s)["offset"] == Models.entry(PLAIN_X)["offset"]),
 			"there's a crosswalk on plain asphalt, the size of the %d other street pieces" % (streets.size() - 1))
-	check(Models.faces(PLAIN_X) == Models.faces("city/road_straight"), "...as flat and with the same curbs as a straight road")
+	# ...as flat as the straight road's asphalt, out to all four edges: no curbs, drawn or solid (Dec 24)
+	var x_solid := Models.faces(PLAIN_X)
+	var st_solid := Models.faces("city/road_straight")
+	var asphalt_y := Models._height_at(st_solid, Vector2(0.0, 0.7))
+	var edge_spots: Array = [Vector2(4.12, 0.7), Vector2(4.3, 0.7), Vector2(4.49, 0.7), Vector2(-4.12, 0.7), Vector2(-4.3, 0.7), Vector2(-4.49, 0.7)]
+	check(edge_spots.all(func(at): return Models._height_at(st_solid, at) > asphalt_y + 0.05)
+			and edge_spots.all(func(at): return is_equal_approx(Models._height_at(x_solid, at), asphalt_y))
+			and Array(x_solid).all(func(v): return v.y < asphalt_y + 0.001),
+			"...as flat as a straight road's asphalt where that one has its curbs: nothing to trip over")
+	var x_drawn: AABB = load("res://scripts/refined_city.gd")._road_mesh(7).get_aabb()
+	check(x_drawn.position.is_equal_approx(Vector3(-4.5, 0.0, -4.5)) and x_drawn.size.is_equal_approx(Vector3(9.0, 0.315, 9.0)),
+			"...and it's drawn without them, the whole tile wide (%s)" % x_drawn.size)
 	var plain_map := MapData.clean({"pieces": [{"type": "model", "model": PLAIN_X, "pos": [9, 0, 18], "rot": [0, 90, 0]}]})
 	check(plain_map["pieces"].any(func(q): return q.get("model", "") == PLAIN_X and is_equal_approx(q.get("rot", [0, 0, 0])[1], 90.0)), "...and a map keeps it")
 	var car := Models.car_lights("city/car_sedan")
