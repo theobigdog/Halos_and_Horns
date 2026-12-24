@@ -1363,7 +1363,7 @@ float leaf_lying(vec2 p, mat2 turn, float size, float seed, float px, out vec3 l
 	float slide = h2(vec2(floor(g.y) * 1.3, seed + 3.3)) * 5.0;
 	g.x += slide;
 	vec2 i = floor(g);
-	float lots = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm(((i + 0.5 - vec2(slide, 0.0) - seed) * size) * turn * 0.3 + 50.0));   // (more of them in the drifts)
+	float lots = 0.1 + 0.75 * smoothstep(0.34, 0.8, n2(((i + 0.5 - vec2(slide, 0.0) - seed) * size) * turn * 0.3 + 50.0));   // (more of them in the drifts)
 	float r1 = h2(i + seed);
 	float r2 = h2(i + seed + 17.3);
 	float r3 = h2(i * 1.7 + seed + 5.1);
@@ -1381,8 +1381,10 @@ float leaf_lying(vec2 p, mat2 turn, float size, float seed, float px, out vec3 l
 }
 
 void autumn_top(vec2 p, out vec3 c, out float h) {
-	grass_top(p, c, h);
-	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	// (the meadow's blades and its lighter patches, grass_top(), without its clover and flowers: they'd be painted over)
+	float bl = h2(floor(p * 55.0)) * 0.5 + h2(floor(p * 23.0 + 0.5)) * 0.3 + n2(p * 9.0) * 0.2;
+	h = bl * 0.004;
+	float l = mix(0.095, 0.2, smoothstep(0.25, 0.77, n2(p * 0.45))) * (0.8 + 0.38 * bl);
 	float dry = smoothstep(0.3, 0.68, fbm(p * 0.22 + 31.0));
 	c = mix(lin(vec3(0.43, 0.36, 0.18)), lin(vec3(0.63, 0.45, 0.22)), dry) * (0.5 + 3.4 * l);
 	c = mix(c, lin(vec3(0.27, 0.2, 0.13)), smoothstep(0.62, 0.8, fbm(p * 0.5 + 77.0)) * 0.6);     // damp, bare places

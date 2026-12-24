@@ -106,7 +106,7 @@ func _walls() -> void:
 # What is seen over the wall: woods on three sides, rough grass under them, the lane going on past the gate.
 func _outside() -> void:
 	for t: Array in [[-HALF - 6.0, -36.6, HALF + 6.0, -36.6], [-36.6, -33.0, -36.6, 30.0], [36.6, -33.0, 36.6, 14.0]]:
-		_line("border_trees", t[0], t[1], t[2], t[3], 8.5, 5.0)
+		_line("border_trees", t[0], t[1], t[2], t[3], 8.5, 2.3)   # (thin enough for one row of trees: only their tops show over the wall)
 	k.g("crazy", 0, 39.0, 3.2, 14.0, {"y": -0.06, "wear": 2})
 
 
