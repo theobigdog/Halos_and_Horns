@@ -12,6 +12,9 @@
 # (measured Dec 20; a ground piece asks a thousand times). So while the main thread waits here it keeps answering, for
 # `serve_ms` of every frame. Built so, a piece takes as long as on the main thread, and the frames go on.
 # One piece of work at a time (`_one`): the building scripts share caches.
+# The game can close while something made here is still on its way to whoever asked: the waiting function is dropped with
+# the scene, and the node with it, freed by nobody. `let_go` (main._exit_tree) frees those. (Dec 23, the crash at the very
+# end of closing: main._free_unplaced says why a node left over crashes the engine.)
 # (Its own file, not in bg_tasks.gd: that one feeds the crowns' piece hash, tools/make_piece_hashes.gd.)
 # (No class_name: use it through `const OffMain = preload("res://scripts/off_main.gd")`.)
 extends RefCounted
@@ -22,6 +25,8 @@ const FrameProbe = preload("res://scripts/frame_probe.gd")
 static var _busy := 0                  # run() tasks still going (the worker counts itself out: _lock)
 static var _lock := Mutex.new()
 static var _one := Mutex.new()         # held by the worker at work
+static var _made := {}                 # number -> [what run()'s work made], till its asker has it
+static var _count := 0
 static var serve_ms := 3.0             # (main.gd: more under a loading screen, when the main thread has nothing else to do)
 
 
@@ -33,6 +38,9 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 	var out := []   # [what work returned] once it is done
 	_lock.lock()
 	_busy += 1
+	_count += 1
+	var number := _count
+	_made[number] = out
 	_lock.unlock()
 	BgTasks.add(func():
 		_one.lock()
@@ -48,6 +56,8 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 		while true:
 			_lock.lock()
 			var done := not out.is_empty()
+			if done:
+				_made.erase(number)   # (the asker's from here on)
 			_lock.unlock()
 			if done:
 				return out[0]
@@ -69,3 +79,16 @@ static func wait() -> void:
 		var n := _busy
 		_lock.unlock()
 		return n > 0)
+
+
+# The game is closing and every task is done (main._exit_tree, after BgTasks.finish_all): frees the nodes nobody came for.
+static func let_go() -> void:
+	_lock.lock()
+	var left := _made.values()
+	_made.clear()
+	_lock.unlock()
+	for out in left:
+		for got in out:
+			for n in (got if got is Array else [got]):
+				if n is Node and is_instance_valid(n) and n.get_parent() == null:
+					n.free()

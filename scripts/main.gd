@@ -579,6 +579,7 @@ func _map_work() -> void:
 		return
 	var t := Time.get_ticks_msec()
 	var made := {}
+	_made_lots.append(made)
 	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
 	var n := 0
 	while n < m["pieces"].size():
@@ -1569,6 +1570,25 @@ func _premade_node(number: int, p: Dictionary) -> Node3D:
 		_premade.erase(number)
 		return e[1]
 	return _piece_node(p, map_data.get("terrain", {}))
+
+
+var _made_lots := []   # each _map_work's `made`: empty once its pieces are on the map (or dropped)
+
+
+# The game is closing: what was made ahead and never got into the scene belongs to nobody, and is freed here.
+# Why it matters (Dec 23: eight crashes in three days as the game closed, all but two of them right after an update, which
+# closes it in its first minute, while the map is being made behind the menu): a node left over keeps its instance in the
+# RenderingServer. The engine then frees the meshes first and the instances after, and each instance signs itself off
+# from the mesh it used, which is gone: the same memory freed twice (c0000374). Only the released engine: a debug build
+# signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
+func _free_unplaced() -> void:
+	OffMain.let_go()
+	for made in _made_lots:
+		_free_made(made)
+	for n in _ahead:
+		if is_instance_valid(n) and n.get_parent() == null:   # (_draw_ahead's are in the scene: they go with it)
+			n.free()
+	_ahead.clear()
 
 
 static func _free_made(made: Dictionary) -> void:
@@ -3586,6 +3606,7 @@ func _exit_tree() -> void:
 	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
 	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
 	preload("res://scripts/bg_tasks.gd").finish_all()
+	_free_unplaced()   # (after them: a task may have been making one)
 	ClosingLog.step("waiting for the body builder (at work: %s)" % Bodies.BodyBuilder.working())
 	Characters.release()
 	ClosingLog.step("our own waits are over: the last nodes leave")
