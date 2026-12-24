@@ -399,8 +399,8 @@ static func globe(k: Dictionary, foot: Vector3, seed := 0.37) -> void:
 	var brass := Color(0.72, 0.5, 0.24)
 	# the ground itself: land stands out of the lava, the Nine Rings step down into it
 	var g := SW._b(k, "b13_globe")
-	var lat := 30
-	var lon := 46
+	var lat := 26
+	var lon := 40
 	var pt := []
 	for i in lat + 1:
 		var th := PI * i / lat
@@ -431,7 +431,7 @@ static func globe(k: Dictionary, foot: Vector3, seed := 0.37) -> void:
 	# the stand: a stepped black foot, three claws on it, a turned stem
 	var st := SW._b(k, "sw_stone")
 	turned(st, Transform3D(Basis(), foot), [[0.0, 0.0005, 1.0, 1.0], [0.088, 0.0005, 1.0, 1.0], [0.09, 0.003, 0.0, 0.4], [0.09, 0.012, 0.3, 0.1], [0.086, 0.016, 0.0, 0.0], [0.078, 0.016, 1.0, 0.6],
-			[0.076, 0.024, 0.2, 0.1], [0.073, 0.027, 0.0, 0.0], [0.0, 0.027, 1.0, 0.0]], 28, Color(0.2, 0.18, 0.18), seed)
+			[0.076, 0.024, 0.2, 0.1], [0.073, 0.027, 0.0, 0.0], [0.0, 0.027, 1.0, 0.0]], 24, Color(0.2, 0.18, 0.18), seed)
 	var br := SW._b(k, "sw_bronze")
 	turned(br, Transform3D(Basis(), foot), [[0.05, 0.026, 0.4, 0.9], [0.05, 0.03, 0.0, 0.1], [0.043, 0.034, 0.3, 0.3], [0.024, 0.04, 0.6, 0.7], [0.0135, 0.052, 0.5, 0.5], [0.0125, 0.058, 0.4, 0.8],
 			[0.02, 0.062, 0.0, 0.1], [0.022, 0.067, 0.0, 0.0], [0.019, 0.073, 0.2, 0.3], [0.011, 0.078, 0.5, 0.9], [0.01, 0.09, 0.3, 0.2], [0.015, 0.0955, 0.0, 0.2], [0.012, 0.1, 0.2, 0.4], [0.0, 0.1035, 0.2, 0.2]], 16, brass, seed)
@@ -443,12 +443,12 @@ static func globe(k: Dictionary, foot: Vector3, seed := 0.37) -> void:
 	# the meridian: a flat arm from pole to pole round the side, notched every fifteen degrees, a pin with a spike at each pole
 	var ax := tilt * Vector3.UP
 	var sd := tilt * Vector3.BACK
-	var arm := SW._arc3(c, ax, sd, 0.1435, -0.1, PI + 0.1, 24)
+	var arm := SW._arc3(c, ax, sd, 0.1435, -0.1, PI + 0.1, 20)
 	SW._forge(br, Transform3D(), arm, Vector2(0.0034, 0.0062), 0.0012, brass, {"side": Vector3.RIGHT, "seed": seed})
 	for i in 11:
 		var a := PI * (i + 1) / 12.0
 		var o := ax * cos(a) + sd * sin(a)
-		block(br, Transform3D(Basis(Vector3.RIGHT, o, Vector3.RIGHT.cross(o)), c + o * 0.1474), Vector3.ZERO, Vector3(0.0125, 0.0016, 0.0022 if i % 3 != 2 else 0.0042), 0.0004, _c(brass, 0.0), seed)
+		block(br, Transform3D(Basis(Vector3.RIGHT, o, Vector3.RIGHT.cross(o)), c + o * 0.1474), Vector3.ZERO, Vector3(0.0125, 0.0016, 0.0022 if i % 3 != 2 else 0.0042), 0.0, _c(brass, 0.0), seed)
 	for s: float in [1.0, -1.0]:
 		turned(br, SW._axis(c + ax * s * (r - 0.002), ax * s), [[0.012, 0.0, 0.3, 0.9], [0.012, 0.004, 0.0, 0.1], [0.006, 0.007, 0.2, 0.5], [0.0045, 0.013, 0.3, 0.5], [0.0085, 0.0145, 0.0, 0.2], [0.0085, 0.0205, 0.0, 0.0], [0.004, 0.0235, 0.2, 0.3],
 				[0.0025, 0.034, 0.0, 0.0], [0.0, 0.043, 0.0, 0.0]], 10, brass, seed)
@@ -1350,7 +1350,7 @@ static func halo_lamp(g: SW.Bag, l: SW.Bag, ceil: Vector3, c: Vector3, r: float,
 
 # A floor cushion cut to a cloud's outline: seven puffs of different sizes round it, plump sides, a cord sewn round its top
 # edge, the top drawn down to a button. size: how far it reaches.
-static func cloud_pouf(b: SW.Bag, c: Vector3, yaw: float, size: float, seed: float) -> void:
+static func cloud_pouf(b: SW.Bag, c: Vector3, yaw: float, size: float, seed: float, gold: Color) -> void:
 	var white := Color(1.0, 0.995, 0.985)
 	var wide := [1.25, 0.8, 1.05, 0.72, 1.15, 0.85, 0.95]   # (how much of the way round each puff takes)
 	var total := 0.0
@@ -1392,9 +1392,8 @@ static func cloud_pouf(b: SW.Bag, c: Vector3, yaw: float, size: float, seed: flo
 	var mid := [c + Vector3(0, 0.366, 0), Vector3.UP, _c(white, 0.25), Vector2.ZERO]
 	for j in n:
 		b.tri(Transform3D(), v[rows.size() - 1][j], mid, v[rows.size() - 1][(j + 1) % n], seed)
-	turned(b, Transform3D(Basis(), c + Vector3(0, 0.366, 0)), [[0.026, 0.0, 0.6], [0.021, 0.011, 1.0], [0.0, 0.015, 1.0]], 7, Color(0.93, 0.80, 0.48), seed)
+	turned(b, Transform3D(Basis(), c + Vector3(0, 0.366, 0)), [[0.026, 0.0, 0.6], [0.021, 0.011, 1.0], [0.0, 0.015, 1.0]], 7, gold.lightened(0.15), seed)
 	# the cord
-	var gold := Color(0.90, 0.72, 0.36)
 	var along := 0.0
 	for j in n:
 		var p0: Vector3 = pos.call(j, 2)
@@ -1440,7 +1439,7 @@ static func school(look: int, C, INS, HB) -> Array:
 		for e: Array in INS.lamp_spots():
 			halo_lamp(gl, SW._b(k, "halo_glow"), e[0], (e[0] as Vector3) - Vector3(0, e[2], 0), e[1], gold)
 		for i in INS.POUFS.size():
-			cloud_pouf(SW._b(k, "b13_plush"), (INS.POUFS[i] as Vector3) + Vector3(0, C.F2, 0), 0.7 + i * 1.9, 0.36 - 0.03 * (i % 2), 0.13 + 0.31 * i))
+			cloud_pouf(SW._b(k, "b13_plush"), (INS.POUFS[i] as Vector3) + Vector3(0, C.F2, 0), 0.7 + i * 1.9, 0.36 - 0.03 * (i % 2), 0.13 + 0.31 * i, gold))
 
 
 # ---------------------------------------------------------------- the lava swamp (141, 142)
