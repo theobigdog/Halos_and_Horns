@@ -120,18 +120,48 @@ static func rod(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color, s
 			FK.tri(st, [e[0], _al(col, 0.8), Vector2(100, 0)], q[0], q[1], e[1])
 
 
+# An outline drawn in by d, or by less where a corner is so tight that it would fold over itself.
+static func _drawn_in(q: Array, d: float) -> Array:
+	var m := q.size()
+	var r := []
+	r.resize(m)
+	r.fill(d)
+	var full := []   # (square to both its edges: tool_shapes.gd's _inset leans to the longer one)
+	var way := signf(TS._area(q))
+	for i in m:
+		var a: Vector2 = ((q[i] as Vector2) - q[(i - 1 + m) % m]).normalized()
+		var b: Vector2 = ((q[(i + 1) % m] as Vector2) - q[i]).normalized()
+		var n := (Vector2(-a.y, a.x) + Vector2(-b.y, b.x)) * way
+		full.append((q[i] as Vector2) + (n / maxf(1.0 + a.dot(b), 0.05)).limit_length(2.4))
+	for turn in 8:
+		var o := []
+		for i in m:
+			o.append((q[i] as Vector2).lerp(full[i], r[i]))
+		var bad := false
+		for i in m:
+			var j := (i + 1) % m
+			var e: Vector2 = (q[j] as Vector2) - q[i]
+			if ((o[j] as Vector2) - o[i]).dot(e) < 0.12 * e.length_squared():
+				r[i] *= 0.6
+				r[j] *= 0.6
+				bad = true
+		if not bad:
+			return o
+	return q.duplicate()
+
+
 # A board sawn to an outline (q, corners in its own flat drawing), `half` as thick each way, put at xf; the grain runs along `grain`.
 static func cut(st: SurfaceTool, xf: Transform3D, q: Array, half: float, col: Color, seed := 0.1, grain := Vector2(0, 1), b := 0.003, rub := 0.009) -> void:
 	q = q.duplicate()
 	if TS._area(q) < 0.0:
 		q.reverse()
 	var m := q.size()
-	var q1: Array = TS._inset(q, b)
-	var q2: Array = TS._inset(q1, rub)
+	var q1: Array = _drawn_in(q, b)
+	var q2: Array = _drawn_in(q1, rub)
 	var tri := Geometry2D.triangulate_polygon(PackedVector2Array(q2))
-	while tri.is_empty() and rub > 0.0002:   # (a narrow tip: the worn border there is narrower too)
+	while tri.is_empty() and rub > 0.0002:   # (a narrow place: the worn border there is narrower too)
 		rub *= 0.5
-		q2 = TS._inset(q1, rub)
+		q2 = _drawn_in(q1, rub)
 		tri = Geometry2D.triangulate_polygon(PackedVector2Array(q2))
 	assert(not tri.is_empty(), "pool_chairs: an outline that crosses itself")
 	var side := Vector2(-grain.y, grain.x)
@@ -525,7 +555,7 @@ static func _sling(k: Dictionary, look: String) -> void:
 	rod(MS._s(k, "x_stave", "Front"), Vector3(-0.291, -F_P, 0), Vector3(0.291, -F_P, 0), 0.011, c.darkened(0.05), 0.42, 10)
 	rod(MS._s(k, "x_stave", "Rear"), Vector3(-0.235, -K_P, 0), Vector3(0.235, -K_P, 0), BAR, c, 0.72, 14)
 	rod(MS._s(k, "x_stave", "Rear"), Vector3(-0.235, P_R, 0), Vector3(0.235, P_R, 0), 0.0125, c.darkened(0.05), 0.92, 10)
-	rod(MS._s(k, "x_stave", "Rear"), Vector3(-0.235, 0.62, 0), Vector3(0.235, 0.62, 0), 0.0105, c.darkened(0.03), 0.22, 10)
+	rod(MS._s(k, "x_stave", "Rear"), Vector3(-0.235, 0.845, 0), Vector3(0.235, 0.845, 0), 0.0105, c.darkened(0.03), 0.22, 10)
 	rod(MS._s(k, "x_stave", "Strut"), Vector3(-0.264, J_N, 0), Vector3(0.264, J_N, 0), 0.011, c, 0.62, 10)
 	k["~Canvas"] = ["x_awning", _stages(func(u: float) -> Array: return _canvas(u, look), AABB(Vector3(-0.3, 0, -0.9), Vector3(0.6, 1.15, 1.7)))]
 

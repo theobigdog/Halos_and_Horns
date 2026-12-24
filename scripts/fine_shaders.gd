@@ -1759,7 +1759,8 @@ void fragment() {
 		float e = max(0.0007, w * 0.7);
 		float hem = 1.0 - smoothstep(0.1, 0.4, al);
 		float h0 = pucker170(UV, sd, w);
-		N = tip75(N, VERTEX, UV, vec2(pucker170(UV + vec2(e, 0.0), sd, w) - h0, pucker170(UV + vec2(0.0, e), sd, w) - h0) / e * (1.0 - hem));
+		vec3 creased = tip75(N, VERTEX, UV, vec2(pucker170(UV + vec2(e, 0.0), sd, w) - h0, pucker170(UV + vec2(0.0, e), sd, w) - h0) / e * (1.0 - hem));
+		if (v < 0.09) { N = creased; }         // (further out there are no creases, and UVs that may stand still)
 		NORMAL = N;
 		vec3 rf = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
 		float side = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 3.0);
@@ -1815,7 +1816,7 @@ void fragment() {
 		float k = seen(230.0, w);
 		float weft = 0.5 + 0.5 * sin(u * 1500.0 + 1.6 * sin(v * 27.0));
 		float warp = 0.5 + 0.5 * sin(v * 60.0);
-		vec3 pale = mix(vec3(0.95, 0.95, 0.92), vec3(0.96, 0.8, 0.2), 0.0);
+		vec3 pale = vec3(0.95, 0.95, 0.92);
 		float st = smoothstep(0.42, 0.46, abs(v)) * (1.0 - smoothstep(0.62, 0.66, abs(v)));
 		col = mix(col, pale, st * (1.0 - al));
 		col *= mix(0.95, 0.8 + 0.22 * weft * warp + 0.1 * warp, k);

@@ -107,7 +107,7 @@ static func spot(st: SurfaceTool, on: Callable, c: Vector2, r: Vector2, col: Col
 		var f := float(i) / rings * (float(outline.call(a)) if outline.is_valid() else 1.0)
 		var q := c + (Vector2(cos(a), sin(a)) * r * f).rotated(turn)
 		var e: Array = on.call(q.x, q.y)
-		return [(e[0] as Vector3) + (e[1] as Vector3) * lift, col if rim.r < 0.0 else col.lerp(rim, smoothstep(0.35, 1.0, float(i) / rings)), FAR], (on.call(c.x, c.y) as Array)[1], 0.5)
+		return [(e[0] as Vector3) + (e[1] as Vector3) * lift, col if rim.r < 0.0 else col.lerp(rim, smoothstep(0.45, 1.0, float(i) / rings)), FAR], (on.call(c.x, c.y) as Array)[1], 0.5)
 
 
 # A flat pouch blown up: outline (corners in its own flat drawing, round a middle at mid), th thick, its hem hw wide. Its face is +z.
@@ -116,7 +116,7 @@ static func pouch(st: SurfaceTool, xf: Transform3D, outline: Array, mid: Vector2
 	var run := [0.0]
 	for i in m:
 		run.append(float(run[i]) + (outline[i] as Vector2).distance_to(outline[(i + 1) % m]))
-	const RINGS := [1.0, 0.985, 0.94, 0.86, 0.72, 0.5, 0.25, 0.0]
+	const RINGS := [1.0, 0.975, 0.89, 0.7, 0.38, 0.0]
 	for sg: float in ([1.0, -1.0] if back else [1.0]):
 		MS._sheet(st, RINGS.size() - 1, m, func(i: int, j: int) -> Array:
 			var f: float = RINGS[i]
@@ -126,7 +126,7 @@ static func pouch(st: SurfaceTool, xf: Transform3D, outline: Array, mid: Vector2
 			var up := sqrt(maxf(1.0 - f * f, 0.0))
 			# (a narrow place can't rise as high as a wide one)
 			up *= minf(1.0, 0.55 + mid.distance_to(o) * 1.6)
-			return [xf * Vector3(p.x, p.y, sg * th * 0.5 * up), col, Vector2(run[j], d)], xf.basis.z * sg, 0.2)
+			return [xf * Vector3(p.x, p.y, sg * th * 0.5 * up), col, Vector2(run[j], d * 1.7)], xf.basis.z * sg, 0.2)
 	var pts := []
 	var outs := []
 	for i in m + 1:
@@ -150,7 +150,7 @@ static func valve(k: Dictionary, at: Vector3, out: Vector3, col := Color(0.93, 0
 const DUCKS := {
 	"yellow": [Color(1.0, 0.8, 0.09), Color(0.99, 0.47, 0.08), Color(1.0, 0.55, 0.32)],
 	"devil": [Color(0.86, 0.11, 0.13), Color(0.99, 0.72, 0.16), Color(0.62, 0.03, 0.12)],
-	"angel": [Color(0.97, 0.96, 0.93), Color(0.99, 0.64, 0.2), Color(0.99, 0.72, 0.74)],
+	"angel": [Color(0.9, 0.87, 0.83), Color(0.99, 0.64, 0.2), Color(0.97, 0.6, 0.64)],
 }   # (body, bill, cheeks)
 const BODY := Vector3(0, 0.125, -0.012)
 const HEAD := Vector3(0, 0.294, 0.066)
@@ -233,7 +233,7 @@ static func _ducky(k: Dictionary, look: String) -> void:
 		return [p, _skin_out(p)]
 	_bill(st, Transform3D(Basis(Vector3.RIGHT, 0.04), Vector3(0, 0.27, 0.142)), 0.047, 0.066, 0.023, bill, Vector2.ZERO)
 	for sx: float in [-1.0, 1.0]:
-		spot(st, face, Vector2(sx * 0.93, -0.27), Vector2(0.2, 0.17), _al(DUCKS[look][2], 0.05), 0.0006, 20, 0.0, Callable(), c, 4)
+		spot(st, face, Vector2(sx * 0.93, -0.27), Vector2(0.2, 0.17), _al(DUCKS[look][2], 0.25), 0.0006, 20, 0.0, Callable(), c, 4)
 		_eye(st, face, Vector2(sx * 0.52, 0.3), Vector2(0.165, 0.225), sx, 0.0008)
 	match look:
 		"yellow":   # (a curl on its head)
@@ -256,7 +256,7 @@ static func _ducky(k: Dictionary, look: String) -> void:
 					rr.append(0.0185 * pow(1.0 - f, 0.72) + 0.0012)
 				pipe(st, pts, rr, horn, 14, 0.3)
 				# a brow that means it
-				spot(st, face, Vector2(sx * 0.53, 0.63), Vector2(0.24, 0.05), INK, 0.0016, 16, sx * 0.5, func(a: float) -> float: return 1.0 - 0.25 * absf(sin(a * 2.0)))
+				spot(st, face, Vector2(sx * 0.54, 0.6), Vector2(0.27, 0.082), INK, 0.0026, 18, sx * 0.48, func(a: float) -> float: return 1.0 - 0.25 * absf(sin(a * 2.0)))
 			# the tail: up out of its feathers, with a spade at its end
 			var tail := []
 			for i in 13:
@@ -443,16 +443,16 @@ static func _ring(k: Dictionary, look: String) -> void:
 				var d := along * cos(turn) + up.cross(along) * sin(turn)
 				var s: float = thick.call(th, ph)
 				var at := (e[0] as Vector3) + (e[1] as Vector3) * cos(ph) * (RING_T.x + s) + Vector3.UP * sin(ph) * (RING_T.y + s)
-				FK.into(MS._s(k, "x_softvinyl"), Transform3D(Basis(d.cross(up), d, up), at + up * 0.0015), func(t: SurfaceTool) -> void: FK.egg(t, Vector3(0.0062, 0.0185, 0.0056), _al(colors[i % 6], 0.9), 6, 8, 0.1, func(q: Vector3) -> float: return 0.16 * (1.0 - absf(q.y)) * absf(q.y) * 2.0))
+				FK.into(MS._s(k, "x_softvinyl"), Transform3D(Basis(d.cross(up), d, up), at + up * 0.0015), func(t: SurfaceTool) -> void: FK.egg(t, Vector3(0.0074, 0.0225, 0.0066), _al(colors[i % 6], 0.9), 6, 8, 0.1, func(q: Vector3) -> float: return 0.16 * (1.0 - absf(q.y)) * absf(q.y) * 2.0))
 		"wave":
 			var deep := Color(0.05, 0.33, 0.66)
 			var mid := Color(0.13, 0.62, 0.82)
 			var pale := Color(0.72, 0.92, 0.95)
-			# waves all round: a long back, a crest that leans over
+			# waves all round: round hollows between sharp crests that lean one way
 			var crest := func(n: float, off: float, low: float, high: float) -> Callable:
 				return func(th: float) -> float:
 					var x := fposmod(th * n / TAU + off, 1.0)
-					return lerpf(low, high, pow(x / 0.78, 1.7) if x < 0.78 else pow((1.0 - x) / 0.22, 1.3))
+					return lerpf(high, low, pow(sin(PI * pow(x, 1.45)), 0.8))
 			var edges := [flat.call(-PI * 0.93), crest.call(9.0, 0.0, 0.02, 0.62), crest.call(9.0, 0.0, 0.13, 0.76), crest.call(9.0, 0.45, 0.78, 1.32), crest.call(9.0, 0.45, 0.88, 1.43), flat.call(PI * 1.07)]
 			var cols := [deep, Color(0.97, 0.98, 0.98), mid, Color(0.97, 0.98, 0.98), pale]
 			for i in 5:
@@ -585,7 +585,7 @@ const FLOATS := {
 const OVAL := Vector2(0.415, 0.475)
 const FAT := Vector2(0.17, 0.16)
 # its neck and head from the side: [height, how far forward, half its width, half its depth]
-const NECK := [[0.2, 0.4, 0.17, 0.155], [0.29, 0.405, 0.135, 0.13], [0.39, 0.42, 0.112, 0.112], [0.48, 0.435, 0.118, 0.12], [0.57, 0.455, 0.158, 0.158], [0.66, 0.468, 0.189, 0.186], [0.755, 0.47, 0.197, 0.192], [0.85, 0.462, 0.176, 0.171], [0.93, 0.45, 0.125, 0.122], [0.972, 0.44, 0.064, 0.062], [0.985, 0.436, 0.0, 0.0]]
+const NECK := [[0.2, 0.462, 0.165, 0.14], [0.29, 0.458, 0.143, 0.133], [0.38, 0.452, 0.124, 0.122], [0.455, 0.452, 0.133, 0.134], [0.535, 0.46, 0.178, 0.174], [0.62, 0.468, 0.212, 0.203], [0.715, 0.468, 0.223, 0.211], [0.81, 0.458, 0.202, 0.193], [0.89, 0.446, 0.15, 0.145], [0.935, 0.438, 0.082, 0.08], [0.952, 0.435, 0.0, 0.0]]
 
 
 static func _neck_at(f: float) -> Array:   # (f 0..1 up it: [middle, half width, half depth])
@@ -619,42 +619,40 @@ static func _float(k: Dictionary, look: String) -> void:
 	var way := func(th: float) -> Array:
 		var p := Vector3(cos(th) * OVAL.x, FAT.y, sin(th) * OVAL.y)
 		return [p, Vector3(cos(th) * OVAL.y, 0, sin(th) * OVAL.x).normalized()]
-	hoop(st, way, FAT, 0.0, TAU, 64, func(_t: float) -> float: return -PI, func(_t: float) -> float: return PI, 24, c, 0.2)
-	_hems(st, way, FAT.x, 0.011, func(_t: float) -> Color: return rim, 72)
+	hoop(st, way, FAT, 0.0, TAU, 56, func(_t: float) -> float: return -PI, func(_t: float) -> float: return PI, 20, c, 0.2)
+	_hems(st, way, FAT.x, 0.011, func(_t: float) -> Color: return rim, 60)
 	# the floor of its seat, slack
 	for sg: float in [1.0, -1.0]:
 		MS._sheet(st, 6, 40, func(i: int, j: int) -> Array:
 			var f := i / 6.0
 			var a := TAU * (j % 40) / 40.0
 			return [Vector3(cos(a) * (OVAL.x - FAT.x + 0.03) * f, 0.055 + 0.045 * f * f + 0.002 * sg, sin(a) * (OVAL.y - FAT.x + 0.03) * f), c.darkened(0.06), Vector2(a * 0.3, (1.0 - f) * 0.3 + 0.012)], Vector3(0, sg, 0), 0.6)
-	# its neck and head: two halves, welded down the middle
+	# its neck and head: two halves, a face and a back, welded up one side, over the crown and down the other
 	var run := [0.0]
-	const UP := 40
+	const UP := 36
 	for i in UP:
-		run.append(float(run[i]) + _neck_on((i + 1.0) / UP, 0.0).distance_to(_neck_on(float(i) / UP, 0.0)))
-	MS._sheet(st, UP, 30, func(i: int, j: int) -> Array:
-		var a := TAU * (j % 30) / 30.0
+		run.append(float(run[i]) + _neck_on((i + 1.0) / UP, PI * 0.5).distance_to(_neck_on(float(i) / UP, PI * 0.5)))
+	MS._sheet(st, UP, 28, func(i: int, j: int) -> Array:
+		var a := TAU * (j % 28) / 28.0
 		var p := _neck_on(float(i) / UP, a)
-		return [p, c, Vector2(run[i], absf(p.x))], func(p: Vector3) -> Vector3: return p - Vector3(0, p.y, 0.44), 0.35)
+		return [p, c, Vector2(run[i], absf(p.z - (_neck_at(float(i) / UP)[0] as Vector3).z))], func(p: Vector3) -> Vector3: return p - Vector3(0, p.y, 0.45), 0.35)
 	var pts := []
 	var outs := []
-	for i in range(9, UP * 2 - 5):   # (the hem, from its throat over the crown and down behind)
+	for i in range(5, UP * 2 - 4):   # (the hem)
 		var f := float(i) / UP if i <= UP else 2.0 - float(i) / UP
-		var a := 0.0 if i <= UP else PI
-		if f < 0.12:
-			continue
+		var a := PI * 0.5 if i <= UP else -PI * 0.5
 		var d := _neck_on(minf(f + 0.01, 1.0), a) - _neck_on(f - 0.01, a)
-		var out := Vector3(0, -d.z, d.y) if a == 0.0 else Vector3(0, d.z, -d.y)
+		var out := Vector3(d.y, -d.x, 0) if i <= UP else Vector3(-d.y, d.x, 0)
 		if i == UP:
 			out = Vector3.UP
 		pts.append(_neck_on(f, a))
 		outs.append(out)
 	hem(st, pts, outs, 0.011, rim)
-	_bill(st, Transform3D(Basis(Vector3.RIGHT, 0.02), Vector3(0, 0.68, 0.655)), 0.1, 0.155, 0.047, bill, FAR)
+	_bill(st, Transform3D(Basis(Vector3.RIGHT, 0.02), Vector3(0, 0.632, 0.655)), 0.112, 0.16, 0.05, bill, FAR)
 	var face := func(u: float, v: float) -> Array:   # (u radians round its head, v how high, 0..1 of its neck and head)
 		var p := _neck_on(v, u)
 		var out := (_neck_on(v, u + 0.02) - _neck_on(v, u - 0.02)).cross(_neck_on(v - 0.004, u) - _neck_on(v + 0.004, u))
-		return [p, out.normalized() * (1.0 if out.dot(p - Vector3(0, 0.74, 0.46)) > 0.0 else -1.0)]
+		return [p, out.normalized() * (1.0 if out.dot(p - Vector3(0, 0.7, 0.46)) > 0.0 else -1.0)]
 	var glossy := MS._s(k, "x_softvinyl")
 	for sx: float in [-1.0, 1.0]:
 		if look == "yellow":
@@ -674,23 +672,24 @@ static func _float(k: Dictionary, look: String) -> void:
 		var rr := []
 		for i in 8:
 			var f := i / 7.0
-			curl.append(Vector3(sin(float(e[0])) * f * 0.09, 0.965 + sin(f * 2.2) * float(e[1]), 0.43 - (1.0 - cos(f * 2.2)) * float(e[1]) * 0.7))
+			curl.append(Vector3(sin(float(e[0])) * f * 0.09, 0.932 + sin(f * 2.2) * float(e[1]), 0.43 - (1.0 - cos(f * 2.2)) * float(e[1]) * 0.7))
 			rr.append(0.021 * sqrt(maxf(1.0 - f * f, 0.01)))
 		pipe(glossy, curl, rr, _al(c, 0.85), 10, 0.3)
 	# wings and a tail: pouches welded on, standing off its sides
 	var wing := _feathers()
 	for sx: float in [-1.0, 1.0]:
-		var out := Vector3(sx * cos(0.5), sin(0.5), 0.0)
-		var along := Vector3(sx * 0.1, 0.3, -1.0)
+		var out := Vector3(sx * cos(0.42), sin(0.42), 0.0)
+		var along := Vector3(sx * 0.12, 0.34, -1.0)
 		along = (along - out * along.dot(out)).normalized()
 		var up := out.cross(along) * (1.0 if out.cross(along).y > 0.0 else -1.0)
 		var b := Basis(along, up, along.cross(up))
-		pouch(st, Transform3D(b, Vector3(sx * 0.505, 0.312, 0.1)), wing, Vector2(0.14, 0.055), 0.115, c, rim, 0.012)
+		var spot_at := Vector3(sx * (OVAL.x + FAT.x * cos(0.42)), FAT.y * (1.0 + sin(0.42)), -0.04) + out * 0.022
+		pouch(st, Transform3D(b.scaled_local(Vector3(1.32, 1.32, 1.0)), spot_at - b * Vector3(0.14, 0.055, 0) * 1.32), wing, Vector2(0.14, 0.055), 0.12, c, rim, 0.01)
 	var tail := []
 	for i in 28:
 		var a := TAU * i / 28.0
 		tail.append(Vector2(sin(a) * (0.115 - 0.02 * cos(a)), -cos(a) * 0.15 + 0.012 * absf(sin(a * 1.5))))
-	pouch(st, Transform3D(Basis(Vector3.RIGHT, -0.95) * Basis(), Vector3(0, 0.375, -0.585)), tail, Vector2(0, 0.0), 0.115, c, rim, 0.012)
+	pouch(st, Transform3D(Basis(Vector3.RIGHT, -0.95).scaled_local(Vector3(1.3, 1.25, 1.0)), Vector3(0, 0.4, -0.6)), tail, Vector2(0, 0.0), 0.13, c, rim, 0.01)
 	# something to hold on to
 	for sx: float in [-1.0, 1.0]:
 		var grip := []
@@ -699,7 +698,7 @@ static func _float(k: Dictionary, look: String) -> void:
 			grip.append(Vector3(sx * 0.33 + sx * 0.012 * sin(a), 0.306 + 0.062 * pow(sin(a), 0.7), 0.17 - cos(a) * 0.075))
 		pipe(MS._s(k, "x_plastic"), grip, 0.0115, _al(FLOATS[look][3], 0.35), 10, 0.3)
 		for z: float in [0.095, 0.245]:
-			MS._turn(MS._s(k, "x_plastic"), Transform3D(Basis(Vector3.BACK, -sx * 0.1), Vector3(sx * 0.33, 0.302, z)), [[0.034, -0.012, _al(FLOATS[look][3], 0.35)], [0.034, 0.004], [0.028, 0.009], [0.012, 0.013], [0.0, 0.0135]], 18, 0.3)
+			MS._turn(MS._s(k, "x_plastic"), Transform3D(Basis(Vector3.BACK, -sx * 0.1), Vector3(sx * 0.33, 0.302, z)), [[0.034, -0.012, _al(FLOATS[look][3], 0.35)], [0.034, 0.004], [0.028, 0.009], [0.012, 0.013], [0.0, 0.0135]], 12, 0.3)
 	valve(k, Vector3(-0.36, 0.313, -0.24), Vector3(-0.1, 1, -0.05), Color(0.94, 0.95, 0.96, 0.4), "", 1.5)
 
 
@@ -720,10 +719,14 @@ static func _shade(k: Dictionary, face: Callable, sx: float) -> void:
 	var r := Vector2(0.345, 0.082)
 	var shape := func(a: float) -> float:   # (nearly round, its outer top corner drawn up)
 		return 0.92 + 0.3 * pow(maxf(cos(a - (0.75 if sx > 0.0 else PI - 0.75)), 0.0), 5.0)
-	spot(MS._s(k, "x_plastic"), face, c, r, Color(0.05, 0.04, 0.08, 0.98), 0.02, 30, 0.0, shape, Color(0.2, 0.1, 0.24, 0.98), 4)
+	spot(MS._s(k, "x_plastic"), face, c, r, Color(0.05, 0.04, 0.08, 0.98), 0.02, 24, 0.0, shape, Color(0.2, 0.1, 0.24, 0.98), 4)
+	var behind := func(u: float, v: float) -> Array:
+		var e: Array = face.call(u, v)
+		return [(e[0] as Vector3) + (e[1] as Vector3) * 0.0175, -(e[1] as Vector3)]
+	spot(MS._s(k, "x_plastic"), behind, c, r, Color(0.05, 0.04, 0.08, 0.98), 0.0, 24, 0.0, shape, Color(-1, 0, 0), 1)
 	var ring := []
-	for i in 31:
-		var a := TAU * (i % 30) / 30.0
+	for i in 25:
+		var a := TAU * (i % 24) / 24.0
 		var q := c + Vector2(cos(a), sin(a)) * r * float(shape.call(a))
 		var e: Array = face.call(q.x, q.y)
 		ring.append((e[0] as Vector3) + (e[1] as Vector3) * 0.02)
@@ -793,10 +796,11 @@ static func _sway(which: int) -> Array:
 			var o: Array = frames[i]
 			return (o[0] as Vector3) + ((o[1] as Vector3) * cos(g) + (o[2] as Vector3) * sin(g)) * r
 		var seed := 0.13 * n + 0.07
-		Umbrella._grid(a, M, 14, func(i: int, j: int) -> Vector3: return on.call(i, j, FOAM), func(i: int, j: int) -> Array: return [c, Vector2(j / 14.0, long * i / M)], seed, true, true)
+		Umbrella._grid(a, M, 14, func(i: int, j: int) -> Vector3: return on.call(i, j, FOAM), func(i: int, j: int) -> Array: return [c, Vector2(j / 14.0, long * i / M)], seed, false, true)
 		# (its end: cut square, and the hole down its middle)
-		Umbrella._grid(a, 1, 14, func(i: int, j: int) -> Vector3: return on.call(M, j, FOAM if i == 0 else HOLE), func(i: int, j: int) -> Array: return [_al(c.lightened(0.12), 0.0), Vector2(j / 14.0, i * 0.02)], seed, true, true)
-		Umbrella._grid(a, 1, 14, func(i: int, j: int) -> Vector3: return on.call(M - i, j, HOLE), func(i: int, j: int) -> Array: return [_al(c.darkened(0.45 + 0.4 * i), 0.0), Vector2(j / 14.0, i * 0.05)], seed, true, true)
+		Umbrella._grid(a, 1, 14, func(i: int, j: int) -> Vector3: return on.call(M, j, FOAM if i == 0 else HOLE), func(i: int, j: int) -> Array: return [_al(c.lightened(0.12), 0.0), Vector2(j / 14.0, i * 0.02)], seed, false, true)
+		Umbrella._grid(a, 1, 14, func(i: int, j: int) -> Vector3: return on.call(M - i, j, HOLE), func(i: int, j: int) -> Array: return [_al(c.darkened(0.45 + 0.4 * i), 0.0), Vector2(j / 14.0, i * 0.05)], seed, false, true)
+		Umbrella._grid(a, 1, 14, func(i: int, j: int) -> Vector3: return on.call(M - 1, j, HOLE * (1.0 - i)), func(_i: int, j: int) -> Array: return [_al(c.darkened(0.9), 0.0), Vector2(j / 14.0, 0.05)], seed, false, true)
 	return a
 
 

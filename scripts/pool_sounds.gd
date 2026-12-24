@@ -54,7 +54,7 @@ static func _flop(rng: RandomNumberGenerator) -> PackedFloat32Array:
 			var h := t - float(hit[0])
 			if h > 0.0:
 				v += float(hit[1]) * (sin(TAU * float(hit[2]) * h) * exp(-h * 42.0) + 0.5 * sin(TAU * float(hit[2]) * 2.7 * h) * exp(-h * 70.0))
-		b[i] = v * minf(t / 0.002, 1.0)
+		b[i] = v * 0.36 * minf(t / 0.002, 1.0)
 	return b
 
 

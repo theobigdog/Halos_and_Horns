@@ -14,22 +14,22 @@ const Toys = preload("res://scripts/pool_toys.gd")
 const SEATS := ["Furniture", "Playground"]
 const TOYS := ["Playground", "Party"]
 
-const DECK := Vector3(0.75, 0.94, 0.985)
+const DECK := Vector3(0.758, 0.915, 0.891)
 const SLING := Vector3(0.64, 1.01, 1.278)
-const LOUNGER := Vector3(0.74, 0.96, 1.96)
-const LAWN := Vector3(0.6, 0.86, 0.68)
-const DUCKY := Vector3(0.33, 0.4, 0.45)
-const FLOAT := Vector3(1.2, 1.1, 1.5)
-const RING := Vector3(0.98, 0.25, 0.98)
-const MATTRESS := Vector3(0.72, 0.17, 1.85)
-const NOODLES := Vector3(0.6, 1.5, 0.6)
+const LOUNGER := Vector3(0.737, 0.891, 1.918)
+const LAWN := Vector3(0.631, 0.869, 0.659)
+const DUCKY := Vector3(0.327, 0.431, 0.414)
+const FLOAT := Vector3(1.34, 1.042, 1.56)
+const RING := Vector3(0.98, 0.231, 0.98)
+const MATTRESS := Vector3(0.712, 0.181, 1.85)
+const NOODLES := Vector3(0.794, 1.501, 0.784)
 # (folded flat, laid flat: the box one placed that way has; prop_library.gd with_state)
 const FLAT := {"shut": Vector3(0.64, 0.1, 1.34)}
-const LOW := {"shut": Vector3(0.74, 0.5, 1.96)}
+const LOW := {"shut": Vector3(0.737, 0.521, 1.918)}
 # (blown up, they weigh next to nothing)
 const AIR := {"mass": 0.5}
 const BALL := {"shape": "cylinder", "radius": 0.29, "height": 0.58, "round": true, "bouncy": 0.72, "mass": 0.3, "hp": 40}   # (as sports_props.gd's)
-const HOOP := {"shape": "cylinder", "radius": 0.49, "height": 0.25, "mass": 0.5}
+const HOOP := {"shape": "cylinder", "radius": 0.49, "height": 0.23, "mass": 0.5}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, its family, whatever more its type says]
 const SPECS := {
@@ -48,12 +48,12 @@ const SPECS := {
 	"pool_lawn_orange": ["Lawn chair, webbed (orange and yellow)", LAWN, "p_boing", SEATS, "Lawn chair, webbed", {}],
 	"pool_lawn_aqua": ["Lawn chair, webbed (aqua and pink)", LAWN, "p_boing", SEATS, "Lawn chair, webbed", {}],
 	"pool_ducky_yellow": ["Rubber ducky", DUCKY, "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
-	"pool_ducky_devil": ["Rubber ducky (little devil)", DUCKY, "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
-	"pool_ducky_angel": ["Rubber ducky (little angel)", DUCKY, "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
+	"pool_ducky_devil": ["Rubber ducky (little devil)", Vector3(0.327, 0.443, 0.446), "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
+	"pool_ducky_angel": ["Rubber ducky (little angel)", Vector3(0.327, 0.442, 0.414), "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
 	"pool_float_yellow": ["Ducky float", FLOAT, "p_bob", TOYS, "Ducky float", AIR],
 	"pool_float_pink": ["Ducky float (pink, in sunglasses)", FLOAT, "p_bob", TOYS, "Ducky float", AIR],
 	"pool_ring_candy": ["Swim ring (red and white)", RING, "p_wobble", TOYS, "Swim ring", HOOP],
-	"pool_ring_donut": ["Swim ring (frosted donut)", RING, "p_wobble", TOYS, "Swim ring", HOOP],
+	"pool_ring_donut": ["Swim ring (frosted donut)", Vector3(0.98, 0.253, 0.98), "p_wobble", TOYS, "Swim ring", HOOP],
 	"pool_ring_wave": ["Swim ring (waves)", RING, "p_wobble", TOYS, "Swim ring", HOOP],
 	"pool_ball_sunset": ["Beach ball (sunset)", Vector3(0.58, 0.58, 0.58), "p_bounce", TOYS, "Beach ball", BALL],
 	"pool_ball_ocean": ["Beach ball (ocean)", Vector3(0.58, 0.58, 0.58), "p_bounce", TOYS, "Beach ball", BALL],
