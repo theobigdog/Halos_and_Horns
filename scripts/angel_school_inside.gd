@@ -1525,7 +1525,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, diffuse_burley;
 void fragment() {
 	vec3 nn = normalize(NORMAL);
 	vec3 vv = normalize(VIEW);
-	float facing = abs(dot(nn, vv));
+	float facing = clamp(abs(dot(nn, vv)), 0.0, 1.0);
 	float fres = pow(1.0 - facing, 3.0);
 	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-vv, FRONT_FACING ? nn : -nn), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.6, rw.y);
@@ -1815,7 +1815,7 @@ void fragment() {
 		c = mix(c, vec3(0.85, 0.12, 0.2), gem);
 	}
 	vec3 vv = normalize(VIEW);
-	float sheen = pow(1.0 - abs(dot(normalize(NORMAL), vv)), 2.0);
+	float sheen = pow(1.0 - clamp(abs(dot(normalize(NORMAL), vv)), 0.0, 1.0), 2.0);
 	ALBEDO = lin(c) * (1.0 + sheen * 0.5);
 	EMISSION = lin(gold) * g * 0.08 + vec3(1.0, 0.9, 0.6) * star * 0.35;
 	ROUGHNESS = mix(0.6, 0.3, g);
