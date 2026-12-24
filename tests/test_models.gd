@@ -1414,6 +1414,14 @@ func _run() -> void:
 	var n29_cmesh: Mesh = (n29_chapel.get_node("Mesh") as MeshInstance3D).mesh
 	for n29_j in n29_cmesh.get_surface_count():
 		n29_cm.append((n29_cmesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
+	# (the font's water, still and falling, is a mesh of its own since Dec 24: finish2_b14.gd)
+	var n29_wet := []
+	var n29_water := n29_chapel.get_node_or_null("Finish/FinishWater") as MeshInstance3D
+	if n29_water != null:
+		for n29_j in n29_water.mesh.get_surface_count():
+			n29_wet.append(n29_water.mesh.surface_get_material(n29_j))
+	var n29_b14 := load("res://scripts/finish2_b14.gd")
+	var n29_flows: bool = n29_b14.material("i_marble") in n29_wet and n29_b14.material("x_glass") in n29_wet and n29_water.get_aabb().get_center().distance_to(Vector3(-2.85, 1.25, 4.85)) < 0.3
 	# (third look: the leaves, their ironwork, the chandelier, the relics, the finial and the rose's ring are fine
 	# work in nodes of their own, as the Den's dressing is: chapel_dress.gd)
 	var n29_fine := []
@@ -1428,7 +1436,7 @@ func _run() -> void:
 				n29_fmats.append(n29_fmat)
 				n29_fine.append(n29_fmat.get_shader_parameter("mode"))
 	var n29_doors := n29_chapel.get_node_or_null("Doors") as MeshInstance3D
-	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
+	check(n29_leaves == 2 and n29_font and n29_flows and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
 			and n29_doors != null and n29_doors.mesh.surface_get_material(0) != null and n29_fine.size() == 8 and n29_chapel.get_node_or_null("Candles") is OmniLight3D
 			and n29_chapel.get_node_or_null("StarLight") is OmniLight3D and n29_statue
 			and is_equal_approx((n29_chapel.get_node("Candles") as OmniLight3D).light_specular, 0.0),
