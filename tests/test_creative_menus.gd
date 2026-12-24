@@ -332,6 +332,15 @@ func _run() -> void:
 	ed._style_ticked(1, 3)
 	check(int(ed.map["pieces"][fi].get("style", 0)) == 23 and ed._style_btn.text == "Lattice top, white paint" and ed._style_checks.size() == 2, "...its chooser takes a style and a wood apart (%s)" % ed._style_btn.text)
 	ed._style_box.visible = false
+	# its gates have the same two rows, and the tent a color and a condition (Dec 23)
+	for e: Array in [["yard/privacy_gate_push", 1, 2, "Dog-eared boards, dark stain", 7], ["medieval/tent", 5, 2, "Black and red, tattered", 17]]:
+		var ti: int = ed.place("model:" + e[0], Vector3(-85, 0, -60))
+		ed.select(ti)
+		ed._open_style_box()
+		ed._style_ticked(0, e[1])
+		ed._style_ticked(1, e[2])
+		check(int(ed.map["pieces"][ti].get("style", 0)) == e[4] and ed._style_btn.text == e[3] and ed._style_checks.size() == 2, "%s: two rows to choose from (%s)" % [e[0], ed._style_btn.text])
+		ed._style_box.visible = false
 	# the light-up dance floor: Speed, Stopped to fast, and a white light (Dec 21)
 	var HBs = load("res://scripts/hollow_buildings.gd")
 	var DF = HBs.DanceFloor

@@ -222,8 +222,6 @@ func _run() -> void:
 			for it in them:
 				main.bump(it, Vector3(0, 0, -speed) * load("res://scripts/prop_library.gd").shove_mass(type), null)
 			var seen: Array = await watch(three, 150)
-			if "--where" in OS.get_cmdline_user_args():
-				print("   ", (seen[0] as Array).find_custom(func(v): return v != 0.0), " ", (seen[2] as Array).find_custom(func(v): return v != 0.0), " ", player.global_position, " ", them[0].global_position)
 			var moved := (seen[0] as Array).any(func(v): return absf(v) > 0.01)
 			check(apart(seen[0], seen[1], 2) < 0.03 and apart(seen[0], seen[2], 4) < 0.05, "%s at %.1f m/s: the gate %s, the same for the real one, a bot and a player (%.3f and %.3f apart)" % [
 					type, speed, "opens" if moved else "stays shut", apart(seen[0], seen[1], 2), apart(seen[0], seen[2], 4)])
@@ -244,9 +242,6 @@ func _run() -> void:
 			for g in three:
 				g.worked(g.global_position + Vector3(0, 0, 3))
 			var seen: Array = await watch(three, 420)
-			if "--where" in OS.get_cmdline_user_args():
-				for it in them:
-					print("   ", it.global_position, " ", it.get("possessed_type"), " ", three[0]._things().size())
 			var far: float = (seen[0] as Array).max()
 			check(apart(seen[0], seen[1]) < 0.001 and apart(seen[0], seen[2]) < 0.02, "a %s %.2f m behind it: it opens %d%% and goes back, the same for all three (%.4f and %.4f apart)" % [
 					type, -z, roundi(far * 100.0), apart(seen[0], seen[1]), apart(seen[0], seen[2])])

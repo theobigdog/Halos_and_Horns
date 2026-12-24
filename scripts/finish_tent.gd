@@ -640,7 +640,7 @@ static func _cap(a: float, r: float, j: float, cond: int) -> Vector3:
 	var q := _side(f).inverse() * Vector3(x, 0, z)
 	var t := 1.0 - q.z / E
 	var under := roof(f, clampf(q.x / q.z, -1.0, 1.0) * 0.5 + 0.5, t, cond).y
-	return Vector3(x, under + 0.0085 + 0.0035 * sin(a * 16.0) * j + 0.006 * (1.0 - j), z)
+	return Vector3(x, under + 0.0085 + (0.0045 + 0.0035 * sin(a * 16.0)) * j + 0.006 * (1.0 - j), z)
 
 
 # ---- poles, rails, rafters, the boss
