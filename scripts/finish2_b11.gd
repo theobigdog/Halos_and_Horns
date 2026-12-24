@@ -1082,10 +1082,10 @@ static func rack_frame(st: SurfaceTool, at: Vector3, l: float, up: float, steel:
 
 # [x, z of its hook, kind (0 frying pan, 1 saucepan), radius, copper?, which way its foot faces, sides]
 static func _hung(hx: float, hz: float) -> Array:
-	return [[-hx + 0.22, -hz, 0, 0.15, true, -1.0, 20], [-hx + 0.62, hz, 1, 0.09, false, 1.0, 16], [-0.35, -hz, 0, 0.12, false, -1.0, 18], [0.0, hz, 1, 0.1, true, 1.0, 16],
-			[0.38, -hz, 1, 0.08, true, -1.0, 14], [hx - 0.62, hz, 0, 0.13, true, 1.0, 18], [hx - 0.22, -hz, 0, 0.11, false, -1.0, 16],
-			[-0.72, -hz, 1, 0.08, true, -1.0, 14], [0.73, -hz, 0, 0.1, false, -1.0, 16], [-hx + 0.25, hz, 0, 0.1, true, 1.0, 16], [0.34, hz, 1, 0.075, false, 1.0, 14],
-			[hx - 0.22, hz, 1, 0.085, true, 1.0, 14]]
+	return [[-hx + 0.22, -hz, 0, 0.15, true, -1.0, 28], [-hx + 0.62, hz, 1, 0.09, false, 1.0, 20], [-0.35, -hz, 0, 0.12, false, -1.0, 24], [0.0, hz, 1, 0.1, true, 1.0, 20],
+			[0.38, -hz, 1, 0.08, true, -1.0, 18], [hx - 0.62, hz, 0, 0.13, true, 1.0, 26], [hx - 0.22, -hz, 0, 0.11, false, -1.0, 22],
+			[-0.72, -hz, 1, 0.08, true, -1.0, 18], [0.73, -hz, 0, 0.1, false, -1.0, 20], [-hx + 0.25, hz, 0, 0.1, true, 1.0, 20], [0.34, hz, 1, 0.075, false, 1.0, 18],
+			[hx - 0.22, hz, 1, 0.085, true, 1.0, 18]]
 
 
 static func hung_pans(k: Dictionary, at: Vector3, l: float) -> void:

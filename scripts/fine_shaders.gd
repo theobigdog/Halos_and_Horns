@@ -204,15 +204,15 @@ float blow147(vec2 q, float sd, float pw) {
 // a cushion's deep buttoning (kind 1) or cloth hung in folds (kind 2, q.y up from its foot): height in metres
 float soft148(vec2 q, float kind, float sd) {
 	if (kind < 1.5) {
-		vec2 d = vec2(q.x + q.y, q.x - q.y) / 0.235;
+		vec2 d = vec2(q.x + q.y, q.x - q.y) / 0.17;
 		vec2 s = abs(sin(3.14159 * d));
-		float pil = pow(s.x * s.y, 0.42);
+		float pil = pow(s.x * s.y, 0.3);
 		vec2 c = fract(d + 0.5) - 0.5;
-		float r = length(c) * 0.166;                                    // metres from the nearest button
-		float dip = exp(-r * r / 0.0011);
-		float btn = sqrt(max(0.0, 1.0 - r * r / 0.000169));
+		float r = length(c) * 0.12;                                    // metres from the nearest button
+		float dip = exp(-r * r / 0.0006);
+		float btn = sqrt(max(0.0, 1.0 - r * r / 0.0001));
 		float pull = 0.0011 * sin(atan(c.y, c.x) * 11.0 + sd) * exp(-pow((r - 0.03) / 0.016, 2.0));
-		return 0.020 * pil - 0.009 * dip + 0.0075 * btn + pull;
+		return 0.017 * pil - 0.007 * dip + 0.0065 * btn + pull;
 	}
 	float f = q.x / 0.074 + 0.55 * n3(vec3(q.x * 4.0, q.y * 1.1, sd)) + 0.10 * sin(q.y * 9.0 + q.x * 3.0);
 	float a = sin(f * 6.28318);
@@ -222,13 +222,24 @@ float soft148(vec2 q, float kind, float sd) {
 }
 // planished copper: the small hammer's facets in rows round it (q: metres round, metres up)
 vec2 dent149(vec2 q, float sd, float pw) {
-	float row = q.y / 0.0125;
-	vec2 p = vec2(q.x / 0.0135 + 0.5 * mod(floor(row), 2.0), row);
+	// (each blow a shallow round dish, meeting its neighbours in soft creases: the nearest of the nine round about)
+	vec2 p = vec2(q.x / 0.0145, q.y / 0.0125);
 	vec2 i = floor(p);
-	vec2 o = vec2(h3(vec3(i, sd)), h3(vec3(i, sd + 3.0))) - 0.5;
-	vec2 f = fract(p) - 0.5 - o * 0.3;
+	float best = 9.0;
+	float next = 9.0;
+	float tone = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			vec2 at = c + vec2(0.5 + 0.5 * mod(c.y, 2.0) - 0.25, 0.5) + (vec2(h3(vec3(c, sd)), h3(vec3(c, sd + 3.0))) - 0.5) * 0.55;
+			vec2 d = p - at;
+			float l = dot(d, d);
+			if (l < best) { next = best; best = l; tone = h3(vec3(c, sd + 7.0)) - 0.5; } else if (l < next) { next = l; }
+		}
+	}
 	float k = seen(74.0, pw);
-	return vec2(dot(f, f) * 0.0011 * k, (o.x + o.y) * k);
+	float crease = smoothstep(0.0, 0.3, next - best);
+	return vec2(best * 0.0008 * mix(0.75, 1.0, crease) * k, tone * crease * k);
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -1963,7 +1974,7 @@ void fragment() {
 				vec2 sl = vec2(soft148(UV + vec2(e, 0.0), kind, sd) - h0, soft148(UV + vec2(0.0, e), kind, sd) - h0) / e;
 				N = tip75(N, VERTEX, UV, sl);
 				NORMAL = N;
-				ao = kind < 1.5 ? mix(0.4, 1.0, smoothstep(0.0, 0.0125, h0)) : mix(0.42, 1.0, smoothstep(-0.0085, 0.008, h0));
+				ao = kind < 1.5 ? mix(0.45, 1.0, smoothstep(-0.001, 0.0085, h0)) : mix(0.52, 1.0, smoothstep(-0.0095, 0.006, h0));
 			}
 			// the nap: it lies one way here, another there, and shines where it is seen side on
 			float lay = fb(vec3(UV * vec2(7.0, 5.0), sd)) + 0.3 * (n3(vec3(UV * vec2(31.0, 24.0), sd)) - 0.5);
@@ -1971,7 +1982,7 @@ void fragment() {
 			float edge = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 1.7);
 			vec3 deep = col * vec3(0.5, 0.42, 0.45);
 			vec3 lit = min(col * 1.55 + 0.045, vec3(1.0));
-			col = mix(deep, lit, clamp(0.26 + 0.42 * smoothstep(0.3, 0.72, lay) + 0.62 * edge, 0.0, 1.0));
+			col = mix(deep, lit, clamp(0.36 + 0.24 * smoothstep(0.25, 0.8, lay) + 0.62 * edge, 0.0, 1.0));
 			col *= (0.86 + 0.28 * pile) * ao;
 			float rubd = (1.0 - al) * smoothstep(0.35, 0.65, n3(vec3(UV * 40.0, sd)) + 0.1);   // (alpha 0: worn along a seam)
 			col = mix(col, lit * 1.1, rubd * 0.5);
@@ -2011,7 +2022,7 @@ void fragment() {
 			float fan = pow(abs(cos(a - vv.y * 2.2 - 0.5)), 7.0);
 			rm += (0.34 * fan - 0.08) * (0.7 + 0.6 * ring);
 		}
-		vec3 c1 = bodyc * rm * (0.9 + 0.16 * mot) * (0.95 + 0.1 * ring + 0.1 * dn.y);
+		vec3 c1 = bodyc * rm * (0.9 + 0.16 * mot) * (0.95 + 0.1 * ring + 0.12 * dn.y);
 		if (cop > 0.5) {
 			// copper goes brown, then plum, up from the flame and in blotches; the rim stays rubbed bright
 			float hot = part < 0.5 ? smoothstep(0.075, 0.0, v + 0.05 * (mot - 0.5)) : (part < 1.5 ? 0.62 + 0.38 * smoothstep(0.15, 0.95, length(UV) + 0.35 * (mot - 0.5)) : 0.0);
@@ -2026,7 +2037,7 @@ void fragment() {
 		if (part > 2.5 && part < 3.5) {                                  // what was cooked in it, scoured but never quite gone
 			float t = length(UV) + 0.3 * (mot - 0.5);
 			c1 = mix(c1, c1 * vec3(0.76, 0.66, 0.52), (1.0 - smoothstep(0.35, 0.95, t)) * 0.6);
-			c1 = mix(c1, c1 * vec3(0.6, 0.5, 0.42), smoothstep(0.6, 0.72, n3(lp * 52.0 + sd)) * 0.4);
+			c1 = mix(c1, c1 * vec3(0.6, 0.5, 0.42), smoothstep(0.5, 0.85, fb(lp * 34.0 + sd)) * 0.3);
 		}
 		if (part > 3.5) {
 			c1 = col * mix(1.0, room(rv, 0.28), 0.62) * (0.78 + 0.3 * fine + 0.14 * mot);
