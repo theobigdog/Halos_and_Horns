@@ -1740,6 +1740,264 @@ void fragment() {
 		spec = 0.6;
 		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
 	}
+	// (135 to 139: home and bakery things, finish2_b17.gd. The whole part of UV2.y is a kind, the rest its seed)
+	float kind = floor(UV2.y + 0.0005);
+	float s17 = fract(UV2.y + 0.0005) * 57.0;
+	if (mode == 135) {                     // from the oven and the piping bag. 0 flaky crust, 1 buttercream, 2 fondant, 3 a cupcake's paper, 4 a cake's top, 5 a glazed cherry, 6 a sprinkle
+		float a1 = n3(lp * 27.0 + s17);
+		float a2 = mix(0.5, n3(lp * 95.0 + s17), seen(95.0, w));
+		float a3 = mix(0.5, n3(lp * 330.0 + s17), seen(330.0, w));
+		if (kind < 0.5) {
+			// rolls of buttered dough: where one comes out from under the next its cut sheets show, pale; egg-washed and browned on the crowns
+			float x = u + (a1 - 0.5) * 0.16;
+			float open_ = 1.0 - smoothstep(0.08, 0.5, x);
+			float sheets = 0.5 + 0.5 * cos(x * 52.0 + a2 * 2.4);
+			sheets = mix(0.5, sheets, smoothstep(0.7, 0.25, fwidth(u) * 52.0));
+			float strand = n3(vec3(u * 5.0 + s17, v * 46.0 + a1 * 2.0, s17));
+			float br = al + (a1 - 0.5) * 0.42 + (a2 - 0.5) * 0.2 + (strand - 0.5) * 0.26 + 0.3 * smoothstep(0.45, 1.0, u) - 0.42 * (1.0 - smoothstep(0.0, 0.42, x));
+			float skin_ = smoothstep(0.045, 0.0, abs(n3(vec3(u * 3.0, v * 13.0, s17) + a1 * 0.8) - 0.5)) * smoothstep(0.35, 0.7, u);   // (its top skin cracked into flakes)
+			vec3 pale = mix(col, vec3(0.98, 0.86, 0.60), 0.62);
+			vec3 dark = col * vec3(0.60, 0.40, 0.25);
+			col = mix(mix(pale, col, smoothstep(0.0, 0.5, br)), dark, smoothstep(0.52, 1.08, br));
+			col = mix(col, mix(vec3(0.80, 0.52, 0.22), vec3(1.0, 0.91, 0.68), sheets), open_ * 0.78);
+			col = mix(col, vec3(0.99, 0.84, 0.55), skin_ * 0.45);
+			float blis = smoothstep(0.62, 0.84, a2) * (1.0 - open_);
+			col = mix(col, col * vec3(0.8, 0.62, 0.48), blis * 0.4);
+			col *= mix(0.42, 1.0, smoothstep(0.0, 0.16, u)) * (0.95 + 0.1 * a3);
+			rough = mix(0.34, 0.75, max(open_, skin_)) + 0.12 * a3;
+			spec = 0.45;
+			glow = col * vec3(0.10, 0.06, 0.02) * (0.4 + fres);
+			hh = sheets * open_ * 0.0011 + blis * 0.0007 + strand * 0.0010 - skin_ * 0.0006 + a1 * 0.0012;
+		} else if (kind < 1.5) {
+			// buttercream: drawn lines where the nozzle dragged it, a few burst bubbles, light soaking in
+			float drag = n3(vec3(u * 9.0, v * 6.0, s17)) * 0.6 + n3(vec3(u * 26.0, v * 9.0, s17 + 3.0)) * 0.4;
+			float pit = smoothstep(0.86, 0.93, n3(lp * 110.0 + s17)) * seen(110.0, w);
+			vec3 deep = col * mix(vec3(0.86, 0.60, 0.62), col, 0.35);
+			col = mix(deep, mix(col, vec3(1.0, 0.99, 0.97), 0.22), smoothstep(0.0, 0.95, al));
+			col *= 0.95 + 0.07 * drag + 0.04 * a1;
+			col = mix(col, deep, pit * 0.35);
+			rough = 0.42 + 0.16 * drag;
+			spec = 0.42;
+			glow = COLOR.rgb * vec3(0.10, 0.075, 0.07) * (0.35 + al + 0.8 * fres);
+			hh = drag * 0.0005 * seen(60.0, w) - pit * 0.0004 + a1 * 0.0006;
+		} else if (kind < 2.5) {
+			// fondant: smoothed by hand, a bloom of sugar, never quite flat
+			float hand = fb(vec3(u * 5.0, v * 9.0, s17));
+			float dust = a3 * smoothstep(0.35, 0.75, n3(lp * 9.0 + s17));
+			col *= mix(0.80, 1.0, al);
+			col = mix(col, col * vec3(0.965, 0.94, 0.90), smoothstep(0.35, 0.8, hand) * 0.6);
+			col += 0.025 * dust;
+			rough = 0.46 + 0.22 * dust - 0.06 * hand;
+			spec = 0.42;
+			glow = COLOR.rgb * vec3(0.045, 0.038, 0.032) * (0.5 + 1.4 * fres);
+			hh = hand * 0.0030 + a1 * 0.0004 + a3 * 0.00005;
+		} else if (kind < 3.5) {
+			// a paper case: pressed pleats, broad printed stripes, a line at its lip, butter soaked up from its foot
+			float px = fwidth(u) + 0.0001;
+			float st = abs(fract(u / 4.0) - 0.5) * 4.0;                     // (0 mid stripe .. 2 mid the other: one stripe two pleats wide)
+			float print_ = smoothstep(1.0 - px, 1.0 + px, st);
+			float pv = fwidth(v) + 0.0001;
+			float band = smoothstep(0.915 - pv, 0.915, v) * (1.0 - smoothstep(0.945, 0.945 + pv, v));
+			float fibre = n3(vec3(lp * 210.0)) * seen(210.0, w) + n3(vec3(u * 3.0, v * 70.0, s17)) * 0.5;
+			vec3 ink = COLOR.rgb;
+			vec3 paper = vec3(0.985, 0.965, 0.935);
+			float worn = smoothstep(0.78, 0.95, a2 + 0.2 * al);
+			col = mix(paper, ink, max(1.0 - print_, band) * (1.0 - 0.35 * worn));
+			float fold = abs(fract(u) - 0.5) * 2.0;                          // (1 down in a pleat, 0 on its back)
+			col *= mix(1.0, 0.64, smoothstep(0.35, 1.0, fold));
+			col = mix(col, vec3(1.0), (1.0 - smoothstep(0.0, 0.16, fold)) * 0.18);
+			float soak = smoothstep(0.30, 0.10, v + 0.16 * (fb(vec3(u * 0.35, v * 3.0, s17)) - 0.5) * 2.0);
+			col = mix(col, col * vec3(0.94, 0.83, 0.64), soak * 0.6);
+			col = mix(col, paper, smoothstep(0.985, 0.992, v) * 0.8);
+			col *= 0.95 + 0.08 * fibre;
+			rough = mix(0.72, 0.38, soak);
+			spec = 0.32;
+			glow = col * 0.05 * (1.0 - soak);
+			hh = fibre * 0.0004 - soak * 0.0003;
+		} else if (kind < 4.5) {
+			// sponge risen over the lip: a thin browned skin, open crumb where it split
+			float split = smoothstep(0.60, 0.72, fb(vec3(lp * vec3(13.0, 20.0, 13.0)) + s17));
+			float hole = smoothstep(0.62, 0.9, n3(lp * 95.0 + s17) * 0.65 + n3(lp * 210.0 + s17) * 0.45) * seen(120.0, w);
+			float br = clamp(al + (a1 - 0.5) * 0.5 + (a2 - 0.5) * 0.2, 0.0, 1.0);
+			vec3 crumb = mix(col, vec3(0.99, 0.84, 0.52), 0.7);
+			col = mix(mix(col, vec3(0.97, 0.76, 0.40), 0.45), col * vec3(0.62, 0.42, 0.27), smoothstep(0.35, 1.05, br));
+			col = mix(col, crumb, split * 0.75);
+			col *= 1.0 - 0.30 * hole * (0.25 + 0.75 * split);
+			rough = 0.68 + 0.15 * split;
+			spec = 0.3;
+			hh = -hole * 0.0013 * (0.3 + 0.7 * split) - split * 0.0024 + a1 * 0.0035 + a2 * 0.0010;
+		} else if (kind < 5.5) {
+			// a cherry out of the jar: dark at the heart, red where light comes through, syrup over it
+			float mot = fb(lp * 9.0 + s17);
+			col *= 0.72 + 0.5 * mot;
+			col = mix(col, vec3(0.98, 0.30, 0.14), smoothstep(0.55, 0.8, mot) * 0.35);
+			col = mix(col, vec3(1.0, 0.62, 0.42), smoothstep(0.85, 0.9, n3(lp * 105.0 + s17)) * 0.35 * seen(105.0, w));
+			col = mix(col, vec3(0.30, 0.02, 0.04), smoothstep(0.90, 0.99, v) * 0.8);
+			float rm = room(rv, 0.03);
+			col += vec3(1.0, 0.94, 0.90) * (smoothstep(0.96, 1.35, rm) * 0.42 + fres * 0.10);
+			rough = 0.07 + 0.05 * mot;
+			spec = 0.7;
+			glow = COLOR.rgb * vec3(0.30, 0.06, 0.05) * (0.25 + 1.6 * fres);
+			hh = mot * 0.0040;
+		} else {
+			// a sprinkle: hard sugar, a little rubbed where it lay with the others
+			col *= 0.92 + 0.14 * a2;
+			col = mix(col, vec3(1.0), smoothstep(0.62, 0.9, a3) * 0.12 + smoothstep(1.0, 1.4, room(rv, 0.12)) * 0.25);
+			rough = 0.24 + 0.2 * a2;
+			spec = 0.55;
+			glow = COLOR.rgb * 0.04;
+			hh = a2 * 0.0004;
+		}
+	} else if (mode == 136) {              // candle wax (u once round, v metres up; alpha how thin). 0 the candle, 1 the wax still wet round its wick, 2 a run set hard
+		float cl = fb(lp * 11.0 + s17);
+		float grain = mix(0.5, n3(lp * 190.0 + s17), seen(190.0, w));
+		float knock = smoothstep(0.66, 0.80, n3(vec3(cy.xy * 3.4, v * 16.0) + s17)) * step(kind, 0.5);
+		float scuff = smoothstep(0.62, 0.8, n3(vec3(cy.xy * 5.0, v * 260.0) + s17)) * smoothstep(0.5, 0.75, n3(vec3(cy.xy * 2.0, v * 9.0) + s17 + 4.0)) * seen(260.0, w) * step(kind, 0.5);
+		col *= 0.94 + 0.10 * cl;
+		col = mix(col, col * vec3(0.93, 0.84, 0.66), smoothstep(0.45, 0.75, cl) * 0.35 + smoothstep(0.05, 0.0, v) * 0.45);
+		col = mix(col, vec3(1.0, 0.985, 0.95), knock * 0.10 + scuff * 0.30);       // (bloomed white where it was knocked)
+		col = mix(col, vec3(1.0, 0.86, 0.62), al * 0.30);                           // (thin: the light warms it)
+		if (kind > 0.5 && kind < 1.5) {
+			col = mix(col, vec3(0.95, 0.76, 0.44), 0.55 + 0.25 * cl);
+			col = mix(col, vec3(0.16, 0.12, 0.09), smoothstep(0.80, 0.86, n3(lp * 160.0 + s17)) * 0.65 * seen(160.0, w) * al);   // (bits of burnt wick in it)
+			col += vec3(1.0, 0.97, 0.9) * smoothstep(1.0, 1.4, room(rv, 0.06)) * 0.3;
+			rough = 0.09;
+			spec = 0.6;
+			hh = cl * 0.0014;
+		} else {
+			col += vec3(1.0, 0.97, 0.9) * smoothstep(0.95, 1.4, room(rv, 0.25)) * 0.07;
+			rough = mix(0.40, 0.24, step(1.5, kind)) + 0.18 * grain + 0.25 * max(knock, scuff);
+			spec = 0.5;
+			hh = cl * 0.0030 + grain * 0.00016 - knock * 0.0005 - scuff * 0.0002;
+		}
+		glow = COLOR.rgb * vec3(0.17, 0.115, 0.055) * (0.18 + 1.35 * al + 1.1 * fres);
+	} else if (mode == 137) {              // a book. 0 its leaves on edge (u metres across them, v along), 1 bookcloth, 2 a silk headband, 3 gilt (alpha 0 rubbed)
+		float a1 = fb(lp * 9.0 + s17);
+		float a2 = mix(0.5, n3(lp * 120.0 + s17), seen(120.0, w));
+		if (kind < 0.5) {
+			float pitch = 0.00125;
+			float wavy = (n3(vec3(v * 7.0, u * 60.0, s17)) - 0.5) * 0.0016 + (n3(vec3(v * 23.0, u * 150.0, s17 + 3.0)) - 0.5) * 0.0005;
+			float x = (u + wavy) / pitch;
+			float leaf = h3(vec3(floor(x), 3.0, floor(s17)));
+			float gap = abs(fract(x) - 0.5) * 2.0;
+			float px = fwidth(x);
+			float k1 = 1.0 - smoothstep(0.28, 0.9, px);
+			// twelve leaves to a gathering, sewn: a wider gap between two of them, and each stands a hair in or out
+			float gx = x / 12.0;
+			float gather = h3(vec3(floor(gx), 9.0, floor(s17)));
+			float seam = smoothstep(0.80, 1.0, abs(fract(gx) - 0.5) * 2.0) * (1.0 - smoothstep(0.35, 1.1, px / 5.0));
+			float streak = n3(vec3(u * 310.0, v * 4.0, s17)) * seen(310.0, w) + 0.5 * (1.0 - seen(310.0, w));
+			col *= 0.93 + 0.05 * (gather - 0.5) + 0.12 * (streak - 0.4) + 0.20 * (leaf - 0.5) * k1;
+			col *= 1.0 - 0.42 * smoothstep(0.45, 1.0, gap) * k1;
+			col = mix(col, col * vec3(0.62, 0.50, 0.38), seam * 0.75);
+			col = mix(col, col * vec3(0.94, 0.85, 0.68), smoothstep(0.45, 0.8, a1) * 0.6 + (1.0 - al) * 0.8);     // (yellowed, most where the air gets in)
+			col = mix(col, col * vec3(0.86, 0.68, 0.46), smoothstep(0.80, 0.88, n3(lp * 62.0 + s17)) * 0.35);      // (foxed)
+			rough = 0.86;
+			spec = 0.2;
+			hh = (leaf * 0.00035 - smoothstep(0.4, 1.0, gap) * 0.00035) * k1 + (gather - 0.5) * 0.0005 - seam * 0.0011;
+		} else if (kind < 1.5) {
+			float f = 820.0;
+			float k1 = seen(f / 6.28318, w);
+			float over = sin(u * f) * sin(v * f);
+			float yarn = mix(0.5, over > 0.0 ? n3(vec3(floor(u * f / 3.14159), v * 22.0, s17)) : n3(vec3(floor(v * f / 3.14159) + 40.0, u * 22.0, s17 + 4.0)), k1);
+			float edge = 1.0 - al;
+			float rub = edge * smoothstep(0.30, 0.62, n3(lp * 30.0 + s17) * 0.6 + a2 * 0.25 + 0.25 * edge);
+			float hand = smoothstep(0.52, 0.78, a1);
+			col *= 0.90 + 0.20 * yarn + 0.10 * (a1 - 0.5);
+			col = mix(col, col * vec3(0.80, 0.78, 0.78), hand * 0.35);
+			col = mix(col, mix(col, vec3(0.86, 0.79, 0.66), 0.62), rub);
+			rough = 0.62 + 0.14 * yarn - 0.12 * hand;
+			spec = 0.34;
+			hh = over * 0.00016 * k1 + yarn * 0.00012 - rub * 0.0003 + a1 * 0.0007;
+		} else if (kind < 2.5) {
+			float x = u / 0.0042;
+			float t = step(0.5, fract(x * 0.5));
+			float px = clamp(fwidth(x), 0.0, 1.0);
+			col = mix(mix(col, vec3(0.94, 0.89, 0.76), t), mix(col, vec3(0.94, 0.89, 0.76), 0.5), smoothstep(0.5, 1.0, px));
+			float r = abs(fract(x) - 0.5) * 2.0;
+			col *= 1.0 - 0.45 * smoothstep(0.55, 1.0, r) * (1.0 - px);
+			rough = 0.45;
+			spec = 0.45;
+			hh = -r * r * 0.0006 * (1.0 - px);
+		} else {
+			float worn = smoothstep(0.56, 0.70, n3(lp * 46.0 + s17) * 0.6 + n3(lp * 150.0) * 0.4 + 0.22 * (1.0 - al));
+			float rm = room(rv, 0.16);
+			vec3 leafc = col * (0.62 + 0.62 * rm) * (0.92 + 0.14 * a1);
+			col = mix(leafc, vec3(0.34, 0.20, 0.10), worn * 0.62);
+			metal = 0.35 * (1.0 - worn);
+			rough = mix(0.28, 0.7, worn);
+			spec = 0.6;
+			glow = leafc * 0.05 * (1.0 - worn);
+			hh = -worn * 0.0002 + a2 * 0.0001;
+		}
+	} else if (mode == 138) {              // a table lamp. 0 its glazed pot (u once round, v metres up; alpha 0: the glaze broke thin there), 1 linen on its shade (v foot to top), 2 the shade's lining
+		if (kind < 0.5) {
+			float big = fb(vec3(cy.xy * 1.3, v * 6.0) + s17);
+			float run_ = n3(vec3(cy.xy * 7.0, v * 5.0) + s17);                 // (runs, drawn down)
+			float speck = smoothstep(0.80, 0.88, n3(lp * 130.0 + s17)) * seen(130.0, w);
+			float crz = min(abs(n3(lp * 42.0 + s17) - 0.5), abs(n3(lp * 42.0 + s17 + 40.0) - 0.5));
+			float craze = (1.0 - smoothstep(0.0, 0.010 + w * 20.0, crz)) * seen(120.0, w);
+			vec3 deep = col * vec3(0.50, 0.66, 0.80);
+			vec3 light_ = mix(col, vec3(0.80, 0.93, 0.98), 0.42);
+			float t = clamp(big * 0.62 + run_ * 0.42, 0.0, 1.0);
+			col = mix(deep, mix(col, light_, smoothstep(0.55, 0.85, t)), smoothstep(0.22, 0.60, t));
+			float thin = smoothstep(0.35, 0.75, (1.0 - al) + 0.3 * (run_ - 0.5));
+			col = mix(col, vec3(0.66, 0.46, 0.29) * (0.85 + 0.3 * n3(lp * 90.0 + s17)), thin * 0.80);
+			col = mix(col, deep * 0.7, speck * 0.28 + craze * 0.16);
+			float rm = room(rv, 0.05);
+			col *= mix(1.0, rm, 0.10);
+			col += vec3(0.95, 0.98, 1.0) * (smoothstep(1.0, 1.4, rm) * 0.12 + fres * 0.14);
+			rough = 0.15 + 0.10 * run_ + 0.25 * thin;
+			spec = 0.6;
+			hh = big * 0.0022 + run_ * 0.0007 - craze * 0.00006;
+		} else {
+			float around = u * 1.95;
+			float up = lp.y;
+			float f = 1500.0;
+			float k1 = seen(f / 6.28318, w);
+			float over = sin(around * f) * sin(up * f);
+			float ya = n3(vec3(floor(around * f / 3.14159), up * 16.0, s17));
+			float yb = n3(vec3(floor(up * f / 3.14159) + 40.0, around * 16.0, s17 + 4.0));
+			float yarn = mix(0.5, over > 0.0 ? ya : yb, k1);
+			float slub = n3(vec3(around * 7.0, up * 230.0, s17)) * 0.55 + n3(vec3(around * 230.0, up * 7.0, s17 + 5.0)) * 0.45;
+			slub = mix(0.5, slub, seen(230.0, w));
+			col *= 0.90 + 0.10 * yarn + 0.14 * (slub - 0.3);
+			col = mix(col, col * vec3(0.94, 0.89, 0.80), smoothstep(0.42, 0.72, fb(lp * 5.0 + s17)) * 0.55);
+			// the wires it is stretched on press through, and the side it is glued shut
+			float rib = abs(fract(u * 8.0) - 0.5) * 2.0;
+			float wire = smoothstep(0.955, 1.0, rib);
+			col *= 1.0 - wire * (kind < 1.5 ? 0.09 : 0.30);
+			if (kind < 1.5) {
+				float glue = line(u - 0.75 - 0.0045, 0.0020) * 0.14;
+				col *= 1.0 - glue;
+				hh = over * 0.00010 * k1 + slub * 0.00030 + wire * 0.0009 + step(0.7455, u) * step(u, 0.7545) * 0.0006;
+			} else {
+				col *= vec3(1.0, 0.975, 0.92) * 0.94;
+				hh = wire * 0.0012;
+			}
+			rough = 0.88;
+			spec = 0.2;
+			glow = COLOR.rgb * vec3(0.050, 0.042, 0.030);
+			back = vec3(0.22, 0.18, 0.12);
+		}
+	} else if (mode == 139) {              // a stuffed toy's pile (lp is enough: a body without UVs has it too; alpha 0: down in a seam)
+		float clump = n3(lp * 62.0 + s17);
+		vec3 q = lp + (vec3(clump, n3(lp * 62.0 + 9.0), n3(lp * 62.0 + 21.0)) - 0.5) * 0.010;   // (tufts leaning every way)
+		float tuft = n3(q * vec3(330.0, 150.0, 330.0));
+		float hair = n3(q * vec3(900.0, 380.0, 900.0));
+		float k1 = seen(330.0, w);
+		float k2 = seen(900.0, w);
+		tuft = mix(0.5, tuft, k1);
+		hair = mix(0.5, hair, k2);
+		float pile = tuft * 0.65 + hair * 0.35;
+		col *= mix(0.66, 1.0, smoothstep(0.0, 0.85, al));
+		col *= 0.80 + 0.40 * pile + 0.10 * (clump - 0.5);
+		float dark_ = 1.0 - smoothstep(0.05, 0.30, dot(COLOR.rgb, vec3(0.333)));
+		col = mix(col, col + vec3(0.10, 0.10, 0.115) * (0.4 + 0.6 * COLOR.rgb), smoothstep(0.10, 0.75, fres) * (0.75 + 0.3 * dark_));   // (light caught in the tips, along its outline)
+		rough = 0.95;
+		spec = 0.14;
+		hh = pile * 0.0022 * k1 + clump * 0.0016;
+	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));

@@ -466,34 +466,7 @@ static func _rocking_chair(root: Node3D) -> void:
 	var chair := Node3D.new()
 	chair.position.y = -ROCK_R
 	rocker.add_child(chair)
-	var wood := _mat(Color(0.55, 0.33, 0.18), "wood")
-	var dark := _mat(Color(0.4, 0.23, 0.12), "wood")
-	var cushion := _mat(Color(0.62, 0.16, 0.14), "cloth")
-	# the rockers: arcs made of short pieces
-	for x in [-0.28, 0.28]:
-		for k in 10:
-			var a := lerpf(-0.36, 0.36, (k + 0.5) / 10.0)
-			var p := Vector3(x, ROCK_R - cos(a) * ROCK_R + 0.03, sin(a) * ROCK_R)
-			_add(chair, _box(Vector3(0.05, 0.05, ROCK_R * 0.075)), dark, p, Vector3(-a, 0.0, 0.0))
-	# legs, seat, arms, back
-	for x in [-0.27, 0.27]:
-		for z in [-0.25, 0.25]:
-			_add(chair, _cyl(0.025, 0.025, 0.42, 8), wood, Vector3(x, 0.27, z))
-	_add(chair, _box(Vector3(0.62, 0.05, 0.58)), wood, Vector3(0.0, 0.48, 0.0))
-	_add(chair, _box(Vector3(0.54, 0.06, 0.5)), cushion, Vector3(0.0, 0.535, 0.02))
-	for x in [-0.31, 0.31]:
-		_add(chair, _box(Vector3(0.06, 0.04, 0.64)), wood, Vector3(x, 0.74, -0.005))   # (its back end in the leaning post)
-		_add(chair, _cyl(0.02, 0.02, 0.26, 8), wood, Vector3(x, 0.61, 0.24))
-	var back := Node3D.new()
-	back.position = Vector3(0.0, 0.5, -0.27)
-	back.rotation.x = -0.2
-	chair.add_child(back)
-	for x in [-0.28, 0.28]:
-		_add(back, _cyl(0.028, 0.028, 0.6, 8), wood, Vector3(x, 0.3, 0.0))
-	for k in 5:
-		_add(back, _cyl(0.014, 0.014, 0.54, 6), wood, Vector3(-0.18 + k * 0.09, 0.335, 0.0))
-	_add(back, _box(Vector3(0.66, 0.08, 0.05)), dark, Vector3(0.0, 0.62, 0.0))
-	_add(back, _box(Vector3(0.56, 0.04, 0.04)), dark, Vector3(0.0, 0.07, 0.0))
+	load("res://scripts/finish2_b17.gd").rocking_chair(chair, ROCK_R)   # (Dec 23)
 
 
 # ---------- the armed weapon rack ----------
