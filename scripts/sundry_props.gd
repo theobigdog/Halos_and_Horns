@@ -14,6 +14,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const FK = preload("res://scripts/fine_kit.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const City = preload("res://scripts/refined_city.gd")
@@ -68,15 +69,16 @@ const BELLY := Color(0.82, 0.8, 0.76)
 
 # An ellipsoid round c (radii r), turned by b.
 static func _ell(st: SurfaceTool, c: Vector3, r: Vector3, col: Color, b := Basis(), lat := 8, lump := 0.0) -> void:
-	P.grp(st)
-	P.into(st, Transform3D(b, c), func(t: SurfaceTool) -> void:
-		P.blob(t, Vector3(0, -r.y, 0), r, col, lump, 0.7, col, lat))
+	FK.into(st, Transform3D(b, c), func(t: SurfaceTool) -> void:
+		FK.egg(t, r, col, lat + (lat >> 1), clampi(int(maxf(r.x, r.z) * 190.0) + 7, 10, 32), 0.0, func(d: Vector3) -> float:   # (round: no corners on its outline)
+			var a := atan2(d.z, d.x)
+			return lump * (sin(a * 3.0 + 0.7) * 0.6 + sin(a * 5.0 - 1.2) * 0.4) * (1.0 - d.y * d.y)))
 
 
 static func _raccoon(root: Node3D) -> void:
 	var made: Array = _cached("raccoon", func() -> Array:
-		var fur := P.begin()
-		var shiny := P.begin()
+		var fur := FK.begin()
+		var shiny := FK.begin()
 		_ell(fur, Vector3(0, 0.15, -0.01), Vector3(0.12, 0.14, 0.11), FUR, Basis(), 10, 0.03)          # the body
 		_ell(fur, Vector3(0, 0.14, 0.072), Vector3(0.078, 0.095, 0.042), BELLY, Basis(), 8)               # its pale tummy
 		for s: float in [-1.0, 1.0]:
@@ -102,73 +104,17 @@ static func _raccoon(root: Node3D) -> void:
 		for s: float in [-1.0, 1.0]:   # the embroidered smile
 			CP._tube(fur, [Vector3(0, 0.347, 0.15), Vector3(s * 0.012, 0.335, 0.148), Vector3(s * 0.024, 0.338, 0.142)], [0.0028, 0.0028, 0.0022], MASK, 5)
 		CP._tube(fur, [Vector3(0, 0.348, 0.151), Vector3(0, 0.36, 0.153)], [0.0028, 0.0028], MASK, 5)
-		# the tail: fat and ringed, from its back round to its right side, lying on the floor, the tip curling up
-		var ctrl := [Vector3(0.0, 0.07, -0.1), Vector3(0.08, 0.05, -0.16), Vector3(0.17, 0.05, -0.12), Vector3(0.215, 0.055, -0.03),
-				Vector3(0.205, 0.07, 0.05), Vector3(0.175, 0.105, 0.095)]
-		var pts := []
-		for i in ctrl.size() - 1:
-			var p0: Vector3 = ctrl[maxi(i - 1, 0)]
-			var p1: Vector3 = ctrl[i]
-			var p2: Vector3 = ctrl[i + 1]
-			var p3: Vector3 = ctrl[mini(i + 2, ctrl.size() - 1)]
-			for k in 6:
-				var u := k / 6.0
-				pts.append(0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u * u + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u * u * u))
-		pts.append(ctrl[-1])
-		_sweep(fur, pts, func(f: float) -> float: return 0.034 + 0.018 * sin(minf(f * 1.25, 1.0) * PI * 0.9) - 0.03 * smoothstep(0.88, 1.0, f),
-				func(f: float) -> Color: return MASK if f > 0.9 or int(floor(f * 9.0)) % 2 == 1 else FUR.lightened(0.08))
 		return [CP._end(fur, true), CP._end(shiny, true)])
-	var plush: StandardMaterial3D = _cache.get("plush_mat")
-	if plush == null:
-		plush = CP._vmat("cloth", 1.0).duplicate()
-		plush.rim_enabled = true
-		plush.rim = 0.55
-		plush.rim_tint = 0.65
-		_cache["plush_mat"] = plush
+	var plush: Material = load("res://scripts/finish2_b17.gd").material("hb_plush")
+	load("res://scripts/finish2_b17.gd").raccoon_tail(root, Vector3(-0.045, 0.0, 0.0))   # (Dec 23)
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.name = "Plush" if i == 0 else "Buttons"
 		mi.mesh = made[i]
 		mi.material_override = plush if i == 0 else RM._paint(Color.WHITE, 0.08, 0.0)
+		mi.set_meta("clean", true)
 		mi.position = Vector3(-0.045, 0.0, 0.0)   # (the tail sticks out to its right: centred on the box)
 		root.add_child(mi)
-
-
-# A tube along pts, radius by how far along (0..1), colour by how far along: a crisp edge where the colour changes.
-static func _sweep(st: SurfaceTool, pts: Array, rad: Callable, col: Callable, sides := 12) -> void:
-	var n := pts.size()
-	var side := Vector3.UP
-	var rings := []
-	for i in n:
-		var fwd: Vector3 = ((pts[mini(i + 1, n - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
-		side = (side - fwd * side.dot(fwd)).normalized()
-		var up := fwd.cross(side)
-		var r: float = maxf(rad.call(float(i) / (n - 1)), 0.002)
-		var ring := []
-		for j in sides:
-			var a := TAU * j / sides
-			ring.append((pts[i] as Vector3) + (side * cos(a) + up * sin(a)) * r)
-		rings.append(ring)
-	var last := Color(-1, 0, 0)
-	for i in n - 1:
-		var c: Color = col.call((i + 0.5) / (n - 1))
-		if c != last:
-			P.grp(st)
-			last = c
-		var mid: Vector3 = ((pts[i] as Vector3) + (pts[i + 1] as Vector3)) * 0.5
-		for j in sides:
-			var a: Vector3 = rings[i][j]
-			var b: Vector3 = rings[i + 1][j]
-			var d: Vector3 = rings[i + 1][(j + 1) % sides]
-			var e: Vector3 = rings[i][(j + 1) % sides]
-			CP._quad(st, a, b, d, e, c, (a + d) * 0.5 - mid)
-	P.grp(st)   # (the end caps)
-	for end in [0, n - 1]:
-		var cc: Vector3 = pts[end]
-		var out: Vector3 = (cc - (pts[1] as Vector3)) if end == 0 else (cc - (pts[n - 2] as Vector3))
-		for j in sides:
-			CP._tri(st, rings[end][j], rings[end][(j + 1) % sides], cc + out.normalized() * 0.006, col.call(0.0 if end == 0 else 1.0), out)
-	P.grp0(st)
 
 
 # ---------------------------------------------------------------- the pile of rubbish bags

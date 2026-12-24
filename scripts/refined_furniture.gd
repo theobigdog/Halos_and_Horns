@@ -41,7 +41,6 @@ const BUILDERS := {
 	"furniture/table_small": "_home",
 }
 
-const BLUE := Color("5f9bcd")
 const CREAM := Color(0.95, 0.92, 0.85)
 const BRASS := Color(0.86, 0.68, 0.32)
 const TERRA := Color(0.78, 0.43, 0.26)
@@ -275,24 +274,20 @@ static func _stem(st: SurfaceTool, s: Array, rng: RandomNumberGenerator, k: floa
 # ---------------------------------------------------------------- lamps
 
 static func _lamp(root: Node3D, id: String) -> void:
+	if id == "furniture/lamp_table":   # (Dec 23)
+		load("res://scripts/finish2_b17.gd").lamp(root)
+		return
 	_make(root, id, func(k: Dictionary) -> void:
-		var standing := id == "furniture/lamp_standing"
 		var m := _s(k, "metal")
 		var sh := _s(k, "shade:LampShade")
 		var bulb := _s(k, "paint:LampBulb")
-		var shade_lo := 1.38 if standing else 0.42
-		var shade_hi := 1.89 if standing else 0.77
-		if standing:
-			CP._lathe(m, [[0.0, 0.0], [0.2, 0.0], [0.21, 0.015], [0.18, 0.04], [0.05, 0.06], [0.0, 0.062]], 24, func(_i, _a): return BRASS.darkened(0.1))
-			CP._tube(m, [Vector3(0, 0.05, 0), Vector3(0, 0.8, 0), Vector3(0, 1.5, 0)], [0.016, 0.014, 0.013], BRASS, 8)
-			CP._ring(m, Vector3(0, 0.8, 0), 0.02, 0.008, BRASS.darkened(0.15), 10, 4)
-		else:   # a round glazed ceramic base
-			var p := _s(k, "paint")
-			CP._lathe(p, [[0.0, 0.0], [0.09, 0.0], [0.11, 0.02], [0.15, 0.1], [0.16, 0.17], [0.13, 0.25], [0.06, 0.3],
-					[0.04, 0.32], [0.05, 0.34], [0.0, 0.345]], 24, func(i, _a): return BLUE.darkened(0.1) if i < 2 else BLUE)
-			CP._tube(m, [Vector3(0, 0.34, 0), Vector3(0, shade_lo + 0.1, 0)], [0.012, 0.012], BRASS, 8)
+		var shade_lo := 1.38
+		var shade_hi := 1.89
+		CP._lathe(m, [[0.0, 0.0], [0.2, 0.0], [0.21, 0.015], [0.18, 0.04], [0.05, 0.06], [0.0, 0.062]], 24, func(_i, _a): return BRASS.darkened(0.1))
+		CP._tube(m, [Vector3(0, 0.05, 0), Vector3(0, 0.8, 0), Vector3(0, 1.5, 0)], [0.016, 0.014, 0.013], BRASS, 8)
+		CP._ring(m, Vector3(0, 0.8, 0), 0.02, 0.008, BRASS.darkened(0.15), 10, 4)
 		# the bulb in its socket, and the shade: cloth over a wire frame, trimmed top and bottom
-		var bulb_y := shade_lo + (0.14 if standing else 0.09)
+		var bulb_y := shade_lo + 0.14
 		CP._lathe(m, [[0.0, 0.0], [0.022, 0.0], [0.022, 0.04], [0.0, 0.04]], 10, func(_i, _a): return BRASS.darkened(0.2), Vector3(0, bulb_y - 0.07, 0))
 		CP._lathe(bulb, [[0.0, -0.03], [0.02, -0.025], [0.045, 0.01], [0.04, 0.04], [0.0, 0.055]], 12, func(_i, _a): return Color(1.0, 0.97, 0.88), Vector3(0, bulb_y, 0))
 		var rlo := 0.37
@@ -343,6 +338,6 @@ static func rug_style_names() -> Array:
 
 # ---------------------------------------------------------------- shelves and books
 
-# The book set and the single book (Ted, Dec 6: the old ones clipped into each other): book_set.gd.
+# The book set and the single book (Ted, Dec 6: the old ones clipped into each other): finish2_b17.gd since Dec 23.
 static func _books(root: Node3D, id: String) -> void:
-	load("res://scripts/book_set.gd").make(root, id)
+	load("res://scripts/finish2_b17.gd").books(root, id)
