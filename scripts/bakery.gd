@@ -24,6 +24,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const K = preload("res://scripts/bakery_kitchen.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the hanging pans: Dec 24)
 const DG = preload("res://scripts/display_goods.gd")   # (what is on show, and the clear glass over it: Dec 23)
 
 const W := 13.0
@@ -493,6 +494,7 @@ static func cakie_spot() -> Vector3:
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
+static var _pans: ArrayMesh = null
 static var _mats := {}
 
 
@@ -704,6 +706,11 @@ static func dress(root: Node3D, look: int) -> void:
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
 			mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
 		_cache[look] = mesh
+	if _pans == null:
+		var fine := {}
+		F2.hung_pans(fine, POT_RACK, 2.6)
+		_pans = F2.mesh(fine)
+	F2.inside(root, _pans)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
@@ -763,14 +770,13 @@ static func _awning(k: Dictionary, look: int) -> void:
 	for i in n:
 		var col := stripe if i % 2 == 0 else CREAM
 		col.a = float(i % 2)
-		for sub in 2:
-			var xa := x0 + i * wd + sub * wd * 0.5
-			var xb := xa + wd * 0.5
-			for s in 5:
-				var f0 := s / 5.0
-				var f1 := (s + 1) / 5.0
-				_tq(st, at.call(xa, f0), at.call(xb, f0), at.call(xb, f1), at.call(xa, f1), Vector2(xa, f0 * slope), Vector2(xb, f0 * slope),
-						Vector2(xb, f1 * slope), Vector2(xa, f1 * slope), col, Vector3.UP)
+		var xa := x0 + i * wd
+		var xb := xa + wd   # (one strip across: the sag bends 0.4 mm in a stripe's width. Dec 24, triangles for the pans)
+		for s in 5:
+			var f0 := s / 5.0
+			var f1 := (s + 1) / 5.0
+			_tq(st, at.call(xa, f0), at.call(xb, f0), at.call(xb, f1), at.call(xa, f1), Vector2(xa, f0 * slope), Vector2(xb, f0 * slope),
+					Vector2(xb, f1 * slope), Vector2(xa, f1 * slope), col, Vector3.UP)
 		# the valance: a scallop hanging from the front edge
 		var top0: Vector3 = at.call(x0 + i * wd, 1.0)
 		var top1: Vector3 = at.call(x0 + (i + 1) * wd, 1.0)
@@ -1533,6 +1539,8 @@ static func _peels(k: Dictionary) -> void:
 # proofing cabinet, the range under its hood, a bare steel prep table, the spiral mixer by the one-door refrigerator,
 # the ingredient bins with a small tub on each, two rolling racks of sheet pans by the oven, the three-bowl sink under
 # the window, the hand sink, the pot rack over the island, floor drains, two bare shelves.
+const POT_RACK := Vector3(-0.6, 2.25, -2.4)
+
 static func _kit(k: Dictionary) -> void:
 	var hw := W * 0.5
 	var steel := _s(k, "steel")
@@ -1555,7 +1563,7 @@ static func _kit(k: Dictionary) -> void:
 		K._place(k, K.xf_at(Vector3(float(e[0]), FLOOR, -5.39), Vector3.BACK), ["steel"], func(kk: Dictionary) -> void: K.rolling_rack(kk, e[1]))
 	K._place(k, K.xf_at(Vector3(5.894, FLOOR, -3.2), Vector3.LEFT), ["polished"], func(kk: Dictionary) -> void: K.sink(kk, 2.5, 0.86))   # (Dec 16: 4 cm lower, so the bigger x1.1 demon still fits out of the window over it crouched)
 	K._place(k, K.xf_at(Vector3(-1.95, FLOOR, -0.102), Vector3.FORWARD), ["polished"], func(kk: Dictionary) -> void: K.hand_sink(kk))
-	K._place(k, Transform3D(Basis(), Vector3(-0.6, 2.25, -2.4)), ["steel"], func(kk: Dictionary) -> void: K.pot_rack(kk, 2.6, H - 0.29 - 2.25))
+	F2.rack_frame(steel, POT_RACK, 2.6, H - 0.29 - POT_RACK.y, K.SS, K.SS_D)   # (its pans: dress())
 	for at: Vector3 in DRAINS:
 		K._place(k, Transform3D(Basis(), at + Vector3(0, 0.001 - DIP, 0)), ["steel", "iron"], func(kk: Dictionary) -> void: K.drain(kk))
 	# two bare shelves on the right wall by the partition, on brackets
@@ -1721,8 +1729,8 @@ static func _wall_things(k: Dictionary) -> void:
 			P.lathe(t, [[0.0085, 0.0, Color(0.86, 0.68, 0.3)], [0.0072, 0.036], [0.0115, 0.05], [0.0105, 0.058], [0.0, 0.062]], Vector3.ZERO, 6))
 	var ap := _t(k, "apron")
 	var FinB = load("res://scripts/finish_banners.gd")
-	FinB.apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)    # a baker's navy butcher stripe, pink frill
-	FinB.apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)    # pink gingham, cream frill
+	FinB.apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4, true)    # a baker's navy butcher stripe, pink frill
+	FinB.apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1, true)    # pink gingham, cream frill
 	var cb := Vector3(xw + 0.006, 1.6, -4.25)
 	P.hbox(wood, cb, Vector3(0.006, 0.31, 0.23), Color(0.55, 0.36, 0.2))
 	P.hbox(chrome, cb + Vector3(0.006, 0.135, 0), Vector3(0.012, 0.03, 0.09), CHROME_C)

@@ -237,11 +237,13 @@ static func dress(root: Node3D, look: int) -> void:
 		_three_balls(k, look, c)
 		_crown(k, look, c)
 		_chimney_pots(k, look)
-		IN.dress(k, look, c)
-		_cache[key] = commit(k, low)
+		var fine := {}
+		IN.dress(k, look, c, fine)
+		_cache[key] = [commit(k, low), IN.F2.mesh(fine)]
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
-	mi.mesh = _cache[key]
+	mi.mesh = _cache[key][0]
+	IN.F2.inside(root, _cache[key][1])
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
 	var warm: Color = [Color(1.0, 0.86, 0.72), Color(1.0, 0.96, 0.88), Color(1.0, 0.8, 0.62), Color(0.95, 0.97, 1.0)][look]

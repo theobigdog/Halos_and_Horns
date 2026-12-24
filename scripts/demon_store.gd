@@ -33,6 +33,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
 const DSB = preload("res://scripts/demon_store_brew.gd")   # (the cauldron's paddle, swirl and bubbles, moved by their shaders)
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the display windows' velvet: Dec 24)
 const MX = preload("res://scripts/merch_display.gd")   # (the horns for sale over the back shelves, Ted, Dec 14)
 
 const W := 11.0
@@ -134,7 +135,7 @@ static func build(b, look: int, HB) -> void:
 	for side: float in [-1.0, 1.0]:
 		var x0 := 1.1 if side > 0.0 else -hw + T
 		var x1 := hw - T if side > 0.0 else -1.1
-		b.ab(MS.VELVET, Vector3(x0, FLOOR, 3.22), Vector3(x1, SHOW, hd - T), vel)
+		b.solid(Vector3(x0, FLOOR, 3.22), Vector3(x1, SHOW, hd - T))   # (the velvet is finish2_b11.gd's: _velvet)
 		b.ab(HB.TIMBER, Vector3(x0 + 0.012 if side < 0.0 else x0 - 0.03, SHOW - 0.1, 3.18), Vector3(x1 + 0.03 if side < 0.0 else x1 - 0.012, SHOW + 0.009, 3.26), paint.darkened(0.35), false)
 		b.ab(HB.TIMBER, Vector3(x1 - 0.025, SHOW - 0.1, 3.262) if side < 0.0 else Vector3(x0 - 0.035, SHOW - 0.1, 3.262), Vector3(x1 + 0.025, SHOW + 0.0085, hd - T - 0.01) if side < 0.0 else Vector3(x0 + 0.015, SHOW + 0.0085, hd - T - 0.01), paint.darkened(0.35), false)
 	# inside: a painted wainscot with a rail, the basalt above it bare; a boarded ceiling
@@ -408,8 +409,8 @@ static func _floor_pieces(b, HB, paint: Color, vel: Color) -> void:
 	b.solid(Vector3(bn[0], 0.68, bn[2]), Vector3(bn[1], 0.86, bn[3]))
 	b.cbox(CAULDRON + Vector3(0, 0.55, 0), Vector3(1.05, 1.1, 1.05), Basis(Vector3.UP, 0.4))
 	# a tiered stand in the right display window
-	b.ab(MS.VELVET, Vector3(2.55, SHOW, 3.6), Vector3(3.75, SHOW + 0.32, 4.15), vel.darkened(0.15))
-	b.ab(MS.VELVET, Vector3(2.8, SHOW + 0.32, 3.75), Vector3(3.5, SHOW + 0.62, 4.15), vel.darkened(0.25))
+	for t: Array in STAND:
+		b.solid(Vector3(t[0], t[4], t[1]), Vector3(t[2], t[5], t[3]))
 	# the leaded window on the left (glass in dress()); the casement's two leaves stand open outside
 	var lz: float = LEFT[0]
 	b.cbox(Vector3(-W * 0.5 + T * 0.5, (float(LEFT[2]) + float(LEFT[3])) * 0.5, lz), Vector3(0.05, float(LEFT[3]) - float(LEFT[2]), LEFT[1]))
@@ -444,10 +445,11 @@ static func dress(root: Node3D, look: int) -> void:
 	var low := Graphics.quality <= 0
 	var key := "%d_%d" % [look, int(low)]
 	if not _cache.has(key):
-		_cache[key] = _dressing(look, low)
+		_cache[key] = [_dressing(look, low), F2.mesh(_velvet(look))]
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
-	mi.mesh = _cache[key]
+	mi.mesh = _cache[key][0]
+	F2.inside(root, _cache[key][1])
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
 	var lamps := [[LANTERNS[0] + Vector3(0, BEAM_Y - 1.05, 0), Color(1.0, 0.62, 0.36), 1.85, 7.5],
@@ -471,6 +473,22 @@ static func dress(root: Node3D, look: int) -> void:
 	steam.position = CAULDRON + Vector3(0, 1.0, 0)
 	steam.scale = Vector3(0.5, 0.55, 0.5)
 	root.add_child(steam)
+
+
+# The display windows' velvet (Dec 24): the benches in corded cushions hung in folds, the tiered stand in the right one
+# (each step x0, z0, x1, z1, foot, top).
+const STAND := [[2.55, 3.6, 3.75, 4.15, SHOW, SHOW + 0.32], [2.8, 3.75, 3.5, 4.15, SHOW + 0.32, SHOW + 0.62]]
+const CORD := ["#a8823a", "#a8823a", "#a08a5a", "#8c6428"]
+
+static func _velvet(look: int) -> Dictionary:
+	var k := {}
+	var vel := Color(VELVET[look])
+	var cord := Color(CORD[look])
+	var hw := W * 0.5
+	F2.velvet_bench(k, 1.1, hw - T, 3.22, D * 0.5 - T, FLOOR, SHOW, -1.0, [2.13, 4.05], vel, cord, 0.23)
+	F2.velvet_bench(k, -hw + T, -1.1, 3.22, D * 0.5 - T, FLOOR, SHOW, 1.0, [-4.02, -2.55], vel, cord, 0.71)
+	F2.velvet_stand(k, STAND[0], STAND[1], vel.darkened(0.08), vel.darkened(0.16), cord)
+	return k
 
 
 static func _dressing(look: int, low: bool) -> ArrayMesh:
@@ -1406,14 +1424,15 @@ static func _cresting(k: Dictionary) -> void:
 	for i in 4:
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[(i + 1) % 4]
-		DD._sweep(st, [a + Vector3(0, 0.22, 0), b + Vector3(0, 0.22, 0)], [0.016, 0.016], 4, IRON, {"hard": true})
-		DD._sweep(st, [a + Vector3(0, 0.04, 0), b + Vector3(0, 0.04, 0)], [0.018, 0.018], 4, IRON, {"hard": true})
+		# ("open": no caps on ends that are sunk in something. Dec 24, triangles for the display windows' velvet)
+		DD._sweep(st, [a + Vector3(0, 0.22, 0), b + Vector3(0, 0.22, 0)], [0.016, 0.016], 4, IRON, {"hard": true, "open": true})
+		DD._sweep(st, [a + Vector3(0, 0.04, 0), b + Vector3(0, 0.04, 0)], [0.018, 0.018], 4, IRON, {"hard": true, "open": true})
 		var ln := a.distance_to(b)
 		var cnt := int(ln / 0.5)
 		for j in range(1, cnt):
 			var p := a.lerp(b, float(j) / cnt)
 			var tall := 0.42 if j % 2 == 0 else 0.27
-			DD._sweep(st, [p, p + Vector3(0, tall - 0.06, 0)], [0.012, 0.012], 4, IRON, {"hard": true})
+			DD._sweep(st, [p, p + Vector3(0, tall - 0.06, 0)], [0.012, 0.012], 4, IRON, {"hard": true, "open": true})
 			var tip := p + Vector3(0, tall + 0.1, 0)
 			DD._point(st, p + Vector3(0, tall - 0.07, 0), Vector3(0.035, 0, 0), Vector3(0, 0, 0.035), tip, IRON_PALE, 4)
 			if j % 2 == 0:   # (barbed: two hooks back down off the long ones)
@@ -1514,7 +1533,7 @@ static func _sign(k: Dictionary) -> void:
 				rr.append(h * 0.08 * nib * (0.3 + 0.7 * sin(PI * clampf(u * 1.12 - 0.06, 0.0, 1.0))))
 			DD._sweep(fire, p3, rr, 4, HOT, {"hard": true, "side": Vector3.BACK, "squash": Vector2(1.0, 0.55)})
 			var mid: Vector3 = p3[p3.size() / 2]
-			DD._sweep(st, [mid + Vector3(0, 0, -0.04), mid], [0.006, 0.006], 4, IRON)
+			DD._sweep(st, [mid + Vector3(0, 0, -0.066), mid], [0.006, 0.006], 4, IRON, {"open": true})   # (right into the fascia)
 		# flames licking up off the letter's top edge (Ted, Dec 9, S11: "the fires only occur where the actual letters
 		# are... follow along the top line/curve"): every 6 cm across it, rooted just under the topmost stroke there
 		# (its crossbar, the crown of its curve, a diagonal's edge), none where there is no letter; each its own time
@@ -1992,7 +2011,7 @@ static func _glass(k: Dictionary) -> void:
 		var p2: Vector2 = pts2[j + 1]
 		DD._t(gl, Vector3(lx, p0.y, p0.x), Vector3(lx, p1.y, p1.x), Vector3(lx, p2.y, p2.x), Color(0.35, 0.16, 0.1, 0.2), Vector3.RIGHT)
 	for y: float in [1.65, 2.1]:
-		DD._sweep(_st(k, "iron"), [Vector3(lx, y, lz - r2 - 0.03), Vector3(lx, y, lz + r2 + 0.03)], [0.012, 0.012], 4, IRON, {"hard": true})
+		DD._sweep(_st(k, "iron"), [Vector3(lx, y, lz - r2 - 0.03), Vector3(lx, y, lz + r2 + 0.03)], [0.012, 0.012], 4, IRON, {"hard": true, "open": true})
 
 
 # The open casement (Ted, Dec 7, note 3): [the middle of the clear opening on its stone sill, out], building space.
@@ -2083,8 +2102,8 @@ static func _lantern(k: Dictionary, top: Vector3, s: float) -> void:
 		var f := c + n * hw2
 		DD._q(lamp, f - t * hw2 + Vector3(0, -hh, 0), f + t * hw2 + Vector3(0, -hh, 0), f + t * hw2 + Vector3(0, hh, 0), f - t * hw2 + Vector3(0, hh, 0), Color(1.0, 0.5, 0.15), n)
 		var corner := c + (n + t) * hw2
-		DD._sweep(iron, [corner + Vector3(0, -hh - 0.02 * s, 0), corner + Vector3(0, hh + 0.01, 0)], [0.008, 0.008], 4, IRON, {"hard": true})
-		DD._sweep(iron, [f + n * 0.006 + Vector3(0, -hh, 0), f + n * 0.006 + Vector3(0, hh, 0)], [0.004, 0.004], 3, IRON, {"hard": true})
+		DD._sweep(iron, [corner + Vector3(0, -hh - 0.02 * s, 0), corner + Vector3(0, hh + 0.01, 0)], [0.008, 0.008], 4, IRON, {"hard": true, "open": true})
+		DD._sweep(iron, [f + n * 0.006 + Vector3(0, -hh, 0), f + n * 0.006 + Vector3(0, hh, 0)], [0.004, 0.004], 3, IRON, {"hard": true, "open": true})
 	DD._point(iron, c + Vector3(0, -hh - 0.04 * s, 0), Vector3(0.015, 0, 0), Vector3(0, 0, 0.015), c + Vector3(0, -hh - 0.16 * s, 0), IRON_PALE, 4)
 
 
@@ -2355,7 +2374,7 @@ static func _register(k: Dictionary) -> void:
 		for col in 5:
 			var kz := 0.1 - row * 0.045
 			var p: Vector3 = at.call(Vector3(-0.16 + col * 0.08, 0.13 + (0.13 - kz) * 0.5 - 0.001, kz))
-			DD._lathe(bone, [[0.0, 0.0], [0.018, 0.0], [0.019, 0.012], [0.0, 0.016]], p, 7, BONE.lightened(0.05), face * slope)
+			DD._lathe(bone, [[0.018, 0.0], [0.019, 0.012], [0.0, 0.016]], p, 7, BONE.lightened(0.05), face * slope)
 	# the windows: the clerk's under a gilt arch, and one on the back for the customer; both show the same sum,
 	# $6.66, in red-hot iron figures (Ted, Dec 9, S6: "something fun with 666")
 	for side: float in [1.0, -1.0]:
@@ -2461,7 +2480,7 @@ static func _pitchfork(k: Dictionary, foot: Vector3, bas: Basis, ln: float, styl
 	var up := bas.y.normalized()
 	var side := bas.z.normalized()
 	var ash := Color(0.5, 0.35, 0.21).darkened(0.07 * style)
-	DD._sweep(_st(k, "ds_ash"), [foot, foot + up * ((ln - 0.3) * 0.5), foot + up * (ln - 0.3)], [0.016, 0.0165, 0.017], 8, ash, {"wood": 1.7 * style})
+	DD._sweep(_st(k, "ds_ash"), [foot, foot + up * ((ln - 0.3) * 0.5), foot + up * (ln - 0.3)], [0.016, 0.0165, 0.017], 8, ash, {"wood": 1.7 * style, "open": true})
 	var iron := _st(k, "iron")
 	var s0 := foot + up * (ln - 0.32)
 	DD._sweep(iron, [s0, s0 + up * 0.1, s0 + up * 0.13], [0.02, 0.022, 0.016], 8, IRON)
@@ -2483,7 +2502,7 @@ static func _pitchfork(k: Dictionary, foot: Vector3, bas: Basis, ln: float, styl
 				p += (bas.x * 0.07 + side * signf(o + 0.001) * 0.035) * b * b - up * 0.02 * b * b
 			pts.append(p)
 			rr.append(maxf(0.01 * (1.0 - u * 0.85), 0.002))
-		var o2 := {"hard": true, "twist": 2.0 if style == 4 else 0.0}
+		var o2 := {"hard": true, "open": true, "twist": 2.0 if style == 4 else 0.0}
 		var base_col: Color = IRON_PALE if style == 3 else IRON
 		if t == stained:   # (dried blood from the points down, patchy)
 			o2["col"] = func(u: float) -> Color: return base_col.lerp(Color(0.24, 0.035, 0.02), smoothstep(0.3, 0.75, u) * (0.75 + 0.25 * sin(u * 23.0)))
@@ -2552,7 +2571,7 @@ static func _bins(k: Dictionary) -> void:
 			var t := hr.randf_range(0.08, 0.55)
 			var cr := hr.randf_range(0.012, 0.022)
 			var cp := Vector3(cx + cos(a) * ex * (1.0 - t), 0.68 + 0.13 * sin(t * PI * 0.5) + cr * 0.15, cz + sin(a) * ez * (1.0 - t))
-			_crystal(sul, cp, cr, hr, Color(0.95, 0.88, 0.45).darkened(hr.randf() * 0.25))
+			_crystal(sul, cp, cr, hr, Color(0.95, 0.88, 0.45).darkened(hr.randf() * 0.25), true)
 		var placed := []
 		var tries := 0
 		while placed.size() < 15 and tries < 200:
@@ -2587,7 +2606,8 @@ static func _bins(k: Dictionary) -> void:
 
 # A lump of sulphur: an irregular, flat-faceted chunk (a jittered ring of 4-6 corners round a short tilted axis,
 # a point or a blunt cap at each end), lying at a random turn.
-static func _crystal(st: SurfaceTool, at: Vector3, r: float, rng: RandomNumberGenerator, col: Color) -> void:
+# crumb: one ring of corners, not two (a chip two fingers wide shows no more than that).
+static func _crystal(st: SurfaceTool, at: Vector3, r: float, rng: RandomNumberGenerator, col: Color, crumb := false) -> void:
 	DD._flat(st)
 	var n := rng.randi_range(4, 5)
 	var bas := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.9, 0.9)) * Basis(Vector3.BACK, rng.randf_range(-0.6, 0.6))
@@ -2605,6 +2625,10 @@ static func _crystal(st: SurfaceTool, at: Vector3, r: float, rng: RandomNumberGe
 	var cs: Array[Color] = []
 	for i in 3:
 		cs.append(col.darkened(rng.randf() * 0.25))
+	if crumb:
+		for i in n:
+			hi[i] = (hi[i] as Vector3).lerp(lo[i], 0.5)
+		lo = hi
 	for i in n:
 		var j := (i + 1) % n
 		var h0: Vector3 = hi[i]
@@ -2613,10 +2637,11 @@ static func _crystal(st: SurfaceTool, at: Vector3, r: float, rng: RandomNumberGe
 		var l1: Vector3 = lo[j]
 		var c := cs[i % 3]
 		DD._t(st, top, h0, h1, c, ((top + h0 + h1) / 3.0 - at).normalized())
-		DD._t(st, h0, l0, l1, c.darkened(0.06), ((h0 + l0 + l1) / 3.0 - at).normalized())
-		DD._t(st, h0, l1, h1, c.darkened(0.03), ((h0 + l1 + h1) / 3.0 - at).normalized())
+		if not crumb:
+			DD._t(st, h0, l0, l1, c.darkened(0.06), ((h0 + l0 + l1) / 3.0 - at).normalized())
+			DD._t(st, h0, l1, h1, c.darkened(0.03), ((h0 + l1 + h1) / 3.0 - at).normalized())
 		var down := ((bot + l0 + l1) / 3.0 - at).normalized()
-		if down.y > -0.55:   # (the rest lies in the heap, unseen)
+		if down.y > (-0.9 if crumb else -0.55):   # (the rest lies in the heap, unseen)
 			DD._t(st, bot, l1, l0, c.darkened(0.15), down)
 	DD._grp(st)
 
