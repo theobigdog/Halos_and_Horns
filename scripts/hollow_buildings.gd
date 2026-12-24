@@ -272,6 +272,11 @@ const KINDS := {
 	# (Dec 24: Ash Island's burnt trees: ash_stone.gd, ash_wood.gd; labels as in its KINDS)
 	"charred_snag": "Charred tree: tall snag", "charred_leaning": "Charred tree: leaning, bare limbs", "charred_hollow": "Charred tree: split trunk (hollow)",
 	"charred_fallen": "Charred tree: fallen trunk", "charred_stump": "Charred tree: stump with roots",
+	"table_tomb": "Table tomb", "leaf_fall": "Falling autumn leaves", "mourning_angel": "Mourning statue", "dry_grass": "Dry autumn grass (patch)",   # (Dec 23: acre_pieces.gd)
+	# (Dec 23: the dungeon's columns, vaults, archways, stair, hearth: undercroft_pieces.gd; labels as in its KINDS)
+	"uc_arch": "Round archway in a wall", "uc_crawl": "Crawl hole in a wall (demons only)", "uc_column": "Stone column", "uc_column_tall": "Stone column, tall",
+	"uc_vault": "Vaulted ceiling bay", "uc_stair": "Great stone stair", "uc_hearth": "Great hearth (burning)", "uc_wine_rack": "Wine rack",
+	"uc_niche": "Candle niche (for a wall)", "uc_door_arch": "Stepped portal in a wall", "uc_runner": "Long carpet, faded red",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -320,6 +325,8 @@ const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
 const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
 const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
 const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
+const UndercroftPieces = preload("res://scripts/undercroft_pieces.gd")   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
+const AcrePieces = preload("res://scripts/acre_pieces.gd")   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -329,6 +336,8 @@ static func scalable(kind: String) -> bool:
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
+		or AcrePieces.has(kind) \
+		or UndercroftPieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
@@ -1290,12 +1299,16 @@ static func size(kind: String) -> Vector3:
 		return SandPile.size(kind)
 	if kind in AshStone.KINDS:
 		return AshStone.size(kind)
+	if AcrePieces.has(kind):
+		return AcrePieces.size(kind)
 	if WinterPieces.has(kind):
 		return WinterPieces.size(kind)
 	if NeonSigns.has(kind):
 		return NeonSigns.size(kind)
 	if WetStreet.has(kind):
 		return WetStreet.size(kind)
+	if UndercroftPieces.has(kind):
+		return UndercroftPieces.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1365,12 +1378,16 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return SandPile.make(kind, look)
 	if kind in AshStone.KINDS:
 		return AshStone.make(kind, look)
+	if AcrePieces.has(kind):
+		return AcrePieces.make(kind, look)
 	if WinterPieces.has(kind):
 		return WinterPieces.make(kind, look)
 	if NeonSigns.has(kind):
 		return NeonSigns.make(kind, look)
 	if WetStreet.has(kind):
 		return WetStreet.make(kind, look)
+	if UndercroftPieces.has(kind):
+		return UndercroftPieces.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1497,8 +1514,8 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind):
+			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

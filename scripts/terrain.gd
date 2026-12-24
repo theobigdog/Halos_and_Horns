@@ -23,8 +23,9 @@ const BIOMES := {
 	"lake": "Lakeside: a lake with a sandy beach",
 	"river": "River valley: a wide shallow river",
 	"swamp": "Lava swamp: cracked crust and slow lava",
+	"autumn": "Autumn meadow: dry grass and fallen leaves",
 }
-const _BIOME_ID := {"meadow": 0, "highlands": 1, "snowfield": 2, "dunes": 3, "hell": 4, "heaven": 5, "lake": 6, "river": 7, "swamp": 4}   # (the swamp has its own look (SWAMP_MAIN); blocks laid on it blend as on hell's ground)
+const _BIOME_ID := {"meadow": 0, "highlands": 1, "snowfield": 2, "dunes": 3, "hell": 4, "heaven": 5, "lake": 6, "river": 7, "swamp": 4, "autumn": 8}   # (the swamp has its own look (SWAMP_MAIN); blocks laid on it blend as on hell's ground)
 const MAX_N := 161             # heights per side at most (a big map gets a coarser step)
 const CLEAR := 5.0             # the middle stays gentle for this far (the starts and the shrine usually go there)
 const WALL_BAND := 5.0         # ...and the ground comes back to level this far inside the walls
@@ -48,7 +49,7 @@ static func generate(biome: String, half: float, seed := 1) -> Dictionary:
 	var slope := 0.45      # steepest rise per metre allowed (playable: about 24 degrees here, 37 in the highlands)
 	var water := -999.0
 	match biome:
-		"meadow":
+		"meadow", "autumn":
 			fn.frequency = 1.0 / 34.0
 			amp = 3.4
 		"highlands":

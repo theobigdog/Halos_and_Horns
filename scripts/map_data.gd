@@ -27,7 +27,8 @@ const SafeFile = preload("res://scripts/safe_file.gd")
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
-const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json"]
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
+		"res://maps/restless_acre.json", "res://maps/undercroft.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -424,6 +425,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		m["outline"] = outline
 	if typeof(raw.get("snowed")) == TYPE_BOOL and raw["snowed"] and m["weather"] == "snow":
 		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
+	if load("res://scripts/map_moods.gd").has(raw.get("mood")):
+		m["mood"] = raw["mood"]   # a light of its own (Dec 23: map_moods.gd); left out = what its time and weather have on every map
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -775,7 +778,7 @@ static func too_big(half: float) -> String:
 	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "cycle", "backdrop", "terrain", "outline"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "mood", "cycle", "backdrop", "terrain", "outline"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
 const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)

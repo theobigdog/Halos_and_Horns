@@ -644,7 +644,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
-	if t == "building" and str(p["kind"]) in ["wet_street", "light_string"]:   # (nothing solid in them to click)
+	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)
@@ -1474,7 +1474,7 @@ func _back_to_file(which: int) -> bool:
 
 
 # The settings the ground, the walls and what is past them are made from (_rebuild_ground).
-const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "time", "cycle"]
+const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "mood", "time", "cycle"]
 
 
 # Online, undo only puts back the things we changed in that step (touched), leaving everyone else's work alone.
@@ -3971,8 +3971,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 				if v == null:
 					continue
 				map[op["k"]] = v
-				if op["k"] == "outline" and v.is_empty():
-					map.erase("outline")   # (square)
+				if op["k"] in ["outline", "mood"] and v.is_empty():
+					map.erase(op["k"])   # (square; the game's own light)
 				settings = true
 				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather", "snowed"]:
 					ground = true
@@ -4057,8 +4057,8 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
 			map[k] = old.get(k, [])
-			if k == "outline" and map[k].is_empty():
-				map.erase(k)   # (square)
+			if k in ["outline", "mood"] and map[k].is_empty():
+				map.erase(k)   # (square; the game's own light)
 			if k in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 				ground = true
 			continue
@@ -5051,12 +5051,16 @@ func _build_ui() -> void:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.AcrePieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.AcrePieces.cats(bk)
 		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
 			bcats = HollowBuildings.WinterPieces.cats(bk)
 		elif HollowBuildings.NeonSigns.has(bk):
 			bcats = ["Signs", "Street/Road", "Lighting"]
 		elif HollowBuildings.WetStreet.has(bk):
 			bcats = ["Ground", "Street/Road"]
+		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.UndercroftPieces.cats(bk)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])
@@ -6432,6 +6436,7 @@ func _sync_settings() -> void:
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	if not active():
 		return   # (saved by itself under another name during Test play: the round keeps its own weather, and its rooms dry)
+	main.graphics.mood = map.get("mood", "")
 	main.graphics.set_time_of_day(map["time"])
 	main.graphics.snowed = map.get("snowed", false)
 	main.graphics.set_weather(map["weather"])
@@ -8041,7 +8046,7 @@ func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
 var _terrain_pick: OptionButton
 # Scenery and weather that suit each kind of land (set when that land is first picked; change them after if you like).
 const _TERRAIN_SCENERY := {"meadow": ["hills", ""], "highlands": ["mountains", ""], "snowfield": ["mountains", "snow"],
-		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"]}
+		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"], "autumn": ["hills", ""]}
 
 
 func set_terrain(biome: String, reroll := false) -> void:

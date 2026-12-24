@@ -26,5 +26,7 @@ play res://maps/lava_swamp.json "Lava Swamp" swamp
 play res://maps/ash_island.json "Ash Island" island
 play res://maps/snowed_in.json "Snowed In" snow
 play res://maps/last_call.json "Last Call" street
+play res://maps/restless_acre.json "Restless Acre" acre
+play res://maps/undercroft.json "The Undercroft" undercroft
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
 exit $fails
