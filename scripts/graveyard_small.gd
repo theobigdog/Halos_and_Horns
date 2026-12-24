@@ -200,18 +200,24 @@ void fragment() {
 	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * (mode == 5 ? 2.4 : 1.6);
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	SPECULAR = spec;
-	// the slopes are taken out here, never inside an `if`: beside a pixel that skips it they are garbage, and every thin line broke into
-	// black dashes (Dec 24). Nor steeper than a dent can be.
-	vec3 dpx = dFdx(VERTEX);
-	vec3 dpy = dFdy(VERTEX);
-	vec3 r1 = cross(dpy, NORMAL);
-	vec3 r2 = cross(NORMAL, dpx);
-	float det = dot(dpx, r1);
-	vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-	grad *= min(1.0, abs(det) * 0.6 / max(length(grad), 1e-14));
-	// (in a sharp groove the smoothed normal can lie flat along the facet: det goes through 0 there and the slope flips from side to side)
-	grad *= smoothstep(0.15, 0.5, abs(det) / max(length(cross(dpx, dpy)), 1e-14));
-	NORMAL = normalize(abs(det) * NORMAL - grad + NORMAL * 1e-14);
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	{
+		vec3 dpx = dFdx(VERTEX);
+		vec3 dpy = dFdy(VERTEX);
+		vec3 r1 = cross(dpy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpx);
+		float det = dot(dpx, r1);
+		// (nor steeper than a dent can be; and in a sharp groove the smoothed normal can lie flat along the facet: det goes
+		// through 0 there and the slope flips from side to side)
+		float hold = min(1.0, abs(det) * 0.6 / max(length(dFdx(height) * r1 + dFdy(height) * r2), 1e-14));
+		hold *= smoothstep(0.15, 0.5, abs(det) / max(length(cross(dpx, dpy)), 1e-14));
+		r1 *= hold;
+		r2 *= hold;
+		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
+	}
 }
 """
 
