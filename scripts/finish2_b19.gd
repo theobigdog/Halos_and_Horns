@@ -353,6 +353,18 @@ class Wood:
 				var a := first + i * (sides + 1) + j
 				var b := a + sides + 1
 				ix.append_array([a, b, a + 1, a + 1, b, b + 1])
+		# a blunt tip on its end (test_faces: where a thin twig carries on, one looked into the hollow round it)
+		var ring := first + (rings - 1) * (sides + 1)
+		var on: Vector3 = ((pts[rings - 1] as Vector3) - (pts[rings - 2] as Vector3)).normalized()
+		for j in sides:
+			var tip := v.size()
+			v.append((pts[rings - 1] as Vector3) + on * float(rad[rings - 1]) * 0.7)
+			n.append(on)
+			t.append_array(t.slice((ring + j) * 4, (ring + j) * 4 + 4))
+			uv.append(uv[ring + j] + Vector2(0.5, float(rad[rings - 1]) / unit))
+			uv2.append(uv2[ring + j])
+			c.append(col)
+			ix.append_array([ring + j, tip, ring + j + 1])
 
 	func strip(pts: Array, rad: Array, col: Color, seed: float) -> void:
 		var first := v.size()
