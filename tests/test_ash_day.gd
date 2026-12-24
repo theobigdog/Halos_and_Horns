@@ -232,6 +232,13 @@ func _notches() -> void:
 		await physics_frame
 	print("held fast on the mounds: ", all)
 	check(all <= 4, "40 people running about on each of three mounds for 45 s: %d of them ended up held fast (4 at most). %s" % [all, told])
+	# (Dec 24: hopping inside the split trunk they hung themselves on the solid of a branch nobody can see in there)
+	var trunk: Node3D = HollowBuildings.make("charred_hollow", 0)
+	root.add_child(trunk)
+	var room: Vector3 = AshStone.hollows("charred_hollow")[0]
+	var hung: Array = await _walk_about(Vector3.ONE * 1.5, 40, 1800, [0.231, 1.122], Vector3(room.x, 0.05, room.z))
+	trunk.free()
+	check(hung.is_empty(), "40 small demons hopping about in the split trunk for 30 s: %d of them ended up held fast %s" % [hung.size(), hung.slice(0, 4)])
 	# the same among the roots and splinters of the burnt trees (Dec 24)
 	all = 0
 	told = []
@@ -249,18 +256,19 @@ func _notches() -> void:
 
 
 # Where they were held (hardly moving for 2.5 s, and unable to: unstick.gd); each starts afresh then.
-func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
+# from: they start here and not round about, and once they're 2.5 m off.
+func _walk_about(sz: Vector3, n: int, ticks: int, who := [0.35, 1.7], from := Vector3.INF) -> Array:
 	var Unstick := load("res://scripts/unstick.gd")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var reach := maxf(sz.x, sz.z) * 0.5 + 1.0
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.35
-	cap.height = 1.7
-	var sits := Transform3D(Basis(), Vector3.UP * 0.85)
+	cap.radius = who[0]
+	cap.height = who[1]
+	var sits := Transform3D(Basis(), Vector3.UP * cap.height * 0.5)
 	var start := func(c: CharacterBody3D) -> void:
 		var a := rng.randf() * TAU
-		c.global_position = Vector3(cos(a) * reach, 0.05, sin(a) * reach)
+		c.global_position = from if from != Vector3.INF else Vector3(cos(a) * reach, 0.05, sin(a) * reach)
 		c.velocity = Vector3.ZERO
 	var them := []
 	for i in n:
@@ -269,7 +277,7 @@ func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
 		c.floor_max_angle = deg_to_rad(50.0)
 		var cs := CollisionShape3D.new()
 		cs.shape = cap
-		cs.position.y = 0.85
+		cs.position.y = cap.height * 0.5
 		c.add_child(cs)
 		root.add_child(c)
 		start.call(c)
@@ -278,6 +286,8 @@ func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
 	for t in ticks:
 		for s: Dictionary in them:
 			var c: CharacterBody3D = s["body"]
+			if from != Vector3.INF and c.global_position.distance_to(from) > 2.5:
+				start.call(c)
 			if s["left"] <= 0:
 				s["left"] = rng.randi_range(15, 80)
 				var to := Vector3(rng.randf_range(-0.5, 0.5) * sz.x, 0, rng.randf_range(-0.5, 0.5) * sz.z) - c.global_position
