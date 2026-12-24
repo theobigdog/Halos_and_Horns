@@ -96,9 +96,10 @@ static func materials() -> Array:
 	return [material("slab_mound_small"), material("stone_tree"), material("stone_tree", 0, true)]
 
 
+# (drawn from both sides: a thin edge can end up thinner than its thinned-out mesh can hold, a sheet seen from behind)
 const ROCK := """
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_disabled;
 #define CLOSE_UP
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D marks : filter_linear_mipmap_anisotropic, repeat_disable;
