@@ -9,14 +9,14 @@ const Terrain = preload("res://scripts/terrain.gd")
 const HALF := 32.0
 const FENCE := 3.0            # a fence panel's length
 const WARM := "#ffb45e"
-const LAWN_TINT := "#b4bdb0"    # (the grass's own green is too fresh for a graveyard)
+const STRAW := "#ffb878"        # (the long grass has dried off)
 var k
 var holes := []               # middles of the open graves: the plots' earth is cut there
 
 
 func _initialize() -> void:
 	k = load("res://tools/new_maps/kit.gd").new("Restless Acre", HALF, 1031, {"time": "night", "weather": "fog", "backdrop": "hills",
-			"ground_color": "#46543a", "wall_color": "#5c5b5e", "terrain": Terrain.flat("meadow", HALF)})
+			"ground_color": "#5a4a2e", "wall_color": "#5c5b5e", "mood": "harvest_moon", "terrain": Terrain.flat("autumn", HALF)})
 	k.starts(Vector2(0, 26.5), Vector2(-5.2, -27))
 	_walls()
 	_outside()
@@ -31,7 +31,6 @@ func _initialize() -> void:
 	_lamps()
 	_small_things()
 	_lawn()
-	_moonlight()
 	k.save("restless_acre")
 	quit()
 
@@ -99,33 +98,16 @@ func _outside() -> void:
 	for t: Array in [[-HALF - 6.0, -36.6, HALF + 6.0, -36.6], [-36.6, -33.0, -36.6, 30.0], [36.6, -33.0, 36.6, 14.0]]:
 		_line("border_trees", t[0], t[1], t[2], t[3], 8.5, 5.0)
 	for g: Array in [[0, -40.6, 94, 12.5], [0, 40.6, 94, 12.5], [-40.6, 0, 12.5, 69], [40.6, 0, 12.5, 69]]:
-		k.g("grass", g[0], g[1], g[2], g[3], {"y": -0.12, "thick": 0.1, "color": LAWN_TINT})
+		k.g("grass", g[0], g[1], g[2], g[3], {"y": -0.12, "thick": 0.1, "color": STRAW})
 	k.g("crazy", 0, 39.0, 3.2, 14.0, {"y": -0.06, "wear": 2})
 
 
 # Worn, weedy earth in both plots (cut out where a grave is open) and round the crypt; long grass along the walls.
 func _lawn() -> void:
-	var cell := 0.5
-	for c: Array in [[-16.5, 1.5, 42, 30], [16.5, 1.5, 42, 30]]:
-		var rows := PackedStringArray()
-		for j in int(c[3]):
-			var s := ""
-			for i in int(c[2]):
-				var p := Vector2(c[0] + (i + 0.5 - c[2] * 0.5) * cell, c[1] + (j + 0.5 - c[3] * 0.5) * cell)
-				var dug := holes.any(func(h: Vector2): return absf(p.x - h.x) < 1.0 and absf(p.y - h.y) < 1.35)
-				s += "0" if dug or absf(p.x - c[0]) > 9.9 or absf(p.y - c[1]) > 6.9 else "1"
-			rows.append(s)
-		k.g("earth_weeds", c[0], c[1], c[2] * cell, c[3] * cell, {"y": -0.08, "thick": 0.1, "cells": "/".join(rows), "cell": cell, "edge": 0.3})
 	k.g("grave_earth", 18, -20.4, 17, 14.5, {"y": -0.08, "thick": 0.1, "edge": 1.2, "smooth": 1.5})
 	for q: Array in [[-12, 29.6, 9, 2.2], [14, 29.7, 7, 2.0], [-30.2, 27, 1.8, 6], [30.3, 24, 1.6, 9], [-30.2, -20, 1.7, 14], [30.3, -22, 1.6, 12], [-9.4, -20, 2.2, 7],
 			[24, -9.9, 5, 1.2], [6.0, 23.5, 2.2, 6]]:
-		k.g("grass", q[0], q[1], q[2], q[3], {"y": -0.07, "thick": 0.1, "color": LAWN_TINT, "grow": 13, "edge": 0.6, "smooth": 0.6})
-
-
-# Cold blue from above between the lamps' warm pools, so the shapes read.
-func _moonlight() -> void:
-	for l: Array in [[-17, 9, 1], [17, 9, 1], [-20, 9, -20], [18, 10, -9], [18, 9, 21], [-8, 10, 27], [0, 11, 9], [-4, 9, -18]]:
-		k.light(l[0], l[1], l[2], "#86a2ff", 20.0, 5.5)
+		k.g("grass", q[0], q[1], q[2], q[3], {"y": -0.07, "thick": 0.1, "color": STRAW, "grow": 13, "edge": 0.6, "smooth": 0.6})
 
 
 func _paths() -> void:
@@ -188,7 +170,7 @@ func _plot(x: float, z: float, which: int) -> void:
 
 
 func _oak() -> void:
-	k.b("swing_oak", 0, 1.5, 25, {"look": 7, "loose": true})
+	k.b("swing_oak", 0, 1.5, 25, {"look": 5, "loose": true})
 	k.take(0, 1.5, 2.6, 2.6, 0.0, "the oak")
 	_disc("grave_earth", 0, 1.5, 3.4, 0.0, -0.06)
 	for a in [20.0, 140.0, 260.0]:
@@ -204,9 +186,9 @@ func _maze(x: float, z: float) -> void:
 	var ew := [[0, 0, 2], [0, 3, 5], [5, 0, 1], [5, 2, 5], [1, 1, 2], [1, 3, 4], [4, 1, 3], [2, 2, 3], [3, 0, 1], [3, 3, 4]]
 	var ns := [[0, 0, 4], [5, 0, 1], [5, 2, 5], [1, 1, 3], [4, 1, 2], [4, 3, 4], [3, 0, 1], [2, 2, 3], [2, 4, 4.45], [4, 4, 4.45]]
 	for w: Array in ew:
-		_line("hedge_tall_wild", x + c * w[1] - 0.45, z + c * w[0], x + c * w[2] + 0.45, z + c * w[0], 2.3, 0.9, "hedge")
+		_line("hedge_tall_autumn", x + c * w[1] - 0.45, z + c * w[0], x + c * w[2] + 0.45, z + c * w[0], 2.3, 0.9, "hedge")
 	for w: Array in ns:
-		_line("hedge_tall_wild", x + c * w[0], z + c * w[1] + 0.4, x + c * w[0], z + c * w[2] - 0.4, 2.28, 0.86, "hedge")
+		_line("hedge_tall_autumn", x + c * w[0], z + c * w[1] + 0.4, x + c * w[0], z + c * w[2] - 0.4, 2.28, 0.86, "hedge")
 	k.prop("halloween/shrine_candles", x + c * 2.75, z + c * 2.5, 90)
 	k.light(x + c * 2.6, 1.7, z + c * 2.5, "#ff8a4a", 7.0, 1.6)
 	for q: Array in [["halloween/skull_candle", 0.5, 0.55], ["halloween/lantern_standing_gothic", 4.5, 0.6], ["halloween/pumpkin_orange_small", 0.4, 3.6],
