@@ -1875,37 +1875,38 @@ void fragment() {
 		float a1 = fb(lp * 9.0 + s17);
 		float a2 = mix(0.5, n3(lp * 120.0 + s17), seen(120.0, w));
 		if (kind < 0.5) {
-			float pitch = 0.00125;
-			float wavy = (n3(vec3(v * 7.0, u * 60.0, s17)) - 0.5) * 0.0016 + (n3(vec3(v * 23.0, u * 150.0, s17 + 3.0)) - 0.5) * 0.0005;
-			float x = (u + wavy) / pitch;
-			float leaf = h3(vec3(floor(x), 3.0, floor(s17)));
-			float gap = abs(fract(x) - 0.5) * 2.0;
-			float px = fwidth(x);
-			float k1 = 1.0 - smoothstep(0.16, 0.42, px);
-			// twelve leaves to a gathering, sewn: a wider gap between two of them, and each stands a hair in or out
-			float gx = x / 12.0;
-			float gather = h3(vec3(floor(gx), 9.0, floor(s17)));
-			float seam = smoothstep(0.80, 1.0, abs(fract(gx) - 0.5) * 2.0) * (1.0 - smoothstep(0.35, 1.1, px / 5.0));
-			float streak = n3(vec3(u * 310.0, v * 4.0, s17)) * seen(310.0, w) + 0.5 * (1.0 - seen(310.0, w));
-			col *= 0.93 + 0.05 * (gather - 0.5) + 0.12 * (streak - 0.4) + 0.20 * (leaf - 0.5) * k1;
-			col *= 1.0 - 0.42 * smoothstep(0.45, 1.0, gap) * k1;
-			col = mix(col, col * vec3(0.62, 0.50, 0.38), seam * 0.75);
-			col = mix(col, col * vec3(0.94, 0.85, 0.68), smoothstep(0.45, 0.8, a1) * 0.6 + (1.0 - al) * 0.8);     // (yellowed, most where the air gets in)
-			col = mix(col, col * vec3(0.86, 0.68, 0.46), smoothstep(0.80, 0.88, n3(lp * 62.0 + s17)) * 0.35);      // (foxed)
+			// hundreds of thin leaves: fine lines, each a shade of its own, that swell and close a little along their way; coarser
+			// ones show through from further off, none dark
+			float wavy = (n3(vec3(v * 7.0, u * 60.0, s17)) - 0.5) * 0.0008 + (n3(vec3(v * 23.0, u * 150.0, s17 + 3.0)) - 0.5) * 0.0002;
+			float x = u + wavy;
+			float px = fwidth(x) + 0.000001;
+			float t0 = n3(vec3(x * 2600.0, v * 4.0, s17)) - 0.5;
+			float t1 = n3(vec3(x * 1250.0 + 7.0, v * 3.0, s17)) - 0.5;
+			float t2 = n3(vec3(x * 620.0 + 3.0, v * 2.0, s17)) - 0.5;
+			float t3 = n3(vec3(x * 300.0 + 5.0, v * 1.5, s17)) - 0.5;
+			float k0 = seen(2600.0, px);
+			float k1 = seen(1250.0, px);
+			float k2 = seen(620.0, px);
+			float k3 = seen(300.0, px);
+			float leaf = t0 * 1.0 * k0 + t1 * 1.0 * k1 + t2 * mix(1.0, 0.40, k1) * k2 + t3 * mix(0.30, 0.12, k2) * k3;
+			col *= 0.93 + 0.32 * leaf;
+			col *= mix(vec3(0.84, 0.79, 0.70), vec3(1.0), smoothstep(0.40, 0.90, al));     // (darker toward its edges, where the air gets in)
+			col = mix(col, col * vec3(0.96, 0.89, 0.76), smoothstep(0.45, 0.8, a1) * 0.6);
+			col = mix(col, col * vec3(0.86, 0.68, 0.46), smoothstep(0.80, 0.90, n3(lp * 105.0 + s17)) * 0.30);      // (foxed)
 			rough = 0.86;
 			spec = 0.2;
-			hh = (leaf * 0.00035 - smoothstep(0.4, 1.0, gap) * 0.00035) * k1 + (gather - 0.5) * 0.0005 - seam * 0.0011;
+			hh = (t0 * k0 + t1 * k1) * 0.00016;
 		} else if (kind < 1.5) {
 			float f = 820.0;
 			float k1 = seen(f / 6.28318, w);
 			float over = sin(u * f) * sin(v * f);
 			float yarn = mix(0.5, over > 0.0 ? n3(vec3(floor(u * f / 3.14159), v * 22.0, s17)) : n3(vec3(floor(v * f / 3.14159) + 40.0, u * 22.0, s17 + 4.0)), k1);
 			float edge = 1.0 - al;
-			float rub = edge * smoothstep(0.30, 0.62, n3(lp * 30.0 + s17) * 0.6 + a2 * 0.25 + 0.25 * edge);
+			float rub = smoothstep(0.50, 0.68, edge * 0.92 + (n3(lp * 95.0 + s17) - 0.5) * 0.46 + (a2 - 0.5) * 0.18);   // (through to the board: brown as worn leather)
 			float hand = smoothstep(0.52, 0.78, a1);
 			col *= 0.90 + 0.20 * yarn + 0.10 * (a1 - 0.5);
 			col = mix(col, col * vec3(0.80, 0.78, 0.78), hand * 0.35);
-			col = mix(col, mix(col, vec3(0.86, 0.79, 0.66), 0.62), rub);
+			col = mix(col, mix(col, vec3(0.40, 0.23, 0.12), 0.72) * (0.86 + 0.28 * yarn), rub);
 			rough = 0.62 + 0.14 * yarn - 0.12 * hand;
 			spec = 0.34;
 			hh = over * 0.00016 * k1 + yarn * 0.00012 - rub * 0.0003 + a1 * 0.0007;

@@ -619,11 +619,11 @@ static func _shells(st: SurfaceTool, r: float, y: float, s: float, n: int, col: 
 		var q := i % per
 		var a := TAU * (float((i / per) % n) + float(way[q])) / n
 		var f: float = fat[q]
-		var b := lerpf(-0.75, PI * 0.5 + over, j / float(m))
+		var b := lerpf(-0.75 if over < 1.0 else -1.45, PI * 0.5 + over, j / float(m))
 		var ridge := 1.0 if j % 2 == 0 else 0.0
 		var w := s * 0.62 * f * (0.86 + 0.14 * ridge if q > 0 else 0.95)
 		var p := Vector2(r + s * 0.18 + cos(b) * w * 1.05, y + s * 0.30 + sin(b) * w * 1.18)
-		p.y = maxf(p.y, y + 0.0006)
+		p.y = maxf(p.y, y + (0.0006 if over < 1.0 else -0.0125))
 		return [Vector3(cos(a) * p.x, p.y, sin(a) * p.x), _a(col, 0.08 + 0.92 * smoothstep(0.55, 0.98, f) * (0.62 + 0.38 * ridge)), Vector2(j * 1.7, a * r)], false, CREAM + seed)
 
 
@@ -947,7 +947,7 @@ static func _mixer_head(k: Dictionary) -> void:
 		return Vector3(x, SEAM + y, h[0])
 	# two castings: the lid over the works and the tray under it, a groove between them
 	var n := 18
-	for half: Array in [[0.045, PI - 0.045, 1.0], [PI + 0.045, TAU - 0.045, 0.0]]:
+	for half: Array in [[0.008, PI - 0.008, 1.0], [PI + 0.008, TAU - 0.008, 0.0]]:
 		FK.sheet(en, m - 1, n, func(i: int, j: int) -> Array:
 			var a := lerpf(half[0], half[1], float(j) / n)
 			var p: Vector3 = skin.call(i, a, 0.0)
@@ -970,7 +970,7 @@ static func _mixer_head(k: Dictionary) -> void:
 		for i: int in [3, 8]:
 			var p: Vector3 = skin.call(i, 0.36 if sx > 0.0 else PI - 0.36, 0.0)
 			Ware.rivet(st, p, Vector3(sx, 0.30, 0.0 if i < 9 else 0.25).normalized(), 0.0085, CHROME, true, 8)
-		_badge(k, Vector3(sx * 0.1905, SEAM + 0.050, -0.055), sx)
+		_badge(k, Vector3(sx * 0.1875, SEAM + 0.050, -0.055), sx)
 	_spun(st, Vector3(0, SEAM + 0.1215, -0.16), Vector3.UP, [[0.0235, 0.0, CHROME], [0.0235, 0.007], [0.019, 0.0095], [0.0125, 0.0098], [0.0125, 0.015], [0.0, 0.0165]], 16)
 	var nose := Vector3(0, SEAM + 0.0, 0.3005)
 	_spun(st, nose, Vector3.BACK, [[0.044, -0.004, CHROME], [0.044, 0.0075], [0.040, 0.0105], [0.034, 0.0112]], 26)
@@ -990,11 +990,12 @@ static func _mixer_head(k: Dictionary) -> void:
 # A cream oval in a bright rim, a little cake on it: nobody's name.
 static func _badge(k: Dictionary, at: Vector3, sx: float) -> void:
 	var st := FK.s(k, "x_ware_metal")
-	var out := Vector3(sx, 0.16, 0.0).normalized()
+	var out := Vector3(sx, 0.32, 0.0).normalized()
 	var bas := Basis(Vector3.UP.cross(out).normalized(), out.cross(Vector3.UP.cross(out).normalized()).normalized(), out)
 	var oval := func(f: float, z: float, a: float) -> Vector3: return at + bas * Vector3(cos(a) * 0.052 * f, sin(a) * 0.0305 * f, z)
 	FK.sheet(FK.s(k, "x_ware_enamel"), 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.0 - i, 0.0042, TAU * (j % 20) / 20.0), _a(CREAMY, 1.0), Vector2(j, i)], false, 0.3)
 	var rim := range(21).map(func(j: int) -> Vector3: return oval.call(1.0, 0.0022, TAU * j / 20.0))
+	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sheet(q, 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.03, [0.0022, -0.021][i], TAU * (j % 20) / 20.0), CHROME, Vector2(j, i)], false, 0.2))   # (its edge, down into the head)
 	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sweep(q, rim, range(21).map(func(_i): return Vector2(0.0038, 0.0062)), CHROME, 5, 0.2, bas.y, false))
 	# the cake on it: a case, a round of frosting, a cherry
 	var red := _a(Color(0.74, 0.16, 0.20), 1.0)
@@ -1447,6 +1448,13 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 			var sh := float(y[1])
 			var c := Vector2(q.x - signf(q.x) * minf(sh, absf(q.x)), q.y - sh * signf(q.y)) if i % m < out.size() else Vector2(q.x + signf(q.x) * sh, q.y)
 			return Vector3(c.x, y[0], c.y)
+		var worn := func(i: int, j: int) -> float:   # (alpha 0: rubbed through. Only the boards' corners and the ends of the back)
+			var p: Array = ring[i % m]
+			if j in [2, 3]:
+				return 1.0
+			if float(p[1]) < -d * 0.5 + 0.002:
+				return 0.0
+			return 0.12 if float(p[1]) > zs - 0.001 and i % m < out.size() else 1.0
 		var run := 0.0
 		for seg: Array in [[0, 1], [1, 3], [3, 6 + arc + 5], [6 + arc + 5, 6 + arc + 7], [out.size() - 2, out.size() - 1], [out.size() - 1, out.size()], [out.size(), m - 1], [m - 1, m]]:   # (stretches that shade as one)
 			FK.grp(st, CLOTH + s)
@@ -1459,8 +1467,7 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 				for j in 5:
 					var c := []
 					for v: Array in [[i, j, 0.0], [i + 1, j, l], [i + 1, j + 1, l], [i, j + 1, 0.0]]:
-						var pp: Array = ring[int(v[0]) % m]
-						c.append([place.call(v[0], ys[v[1]]), _a(col, minf(float(pp[2]), float(ys[v[1]][2]))), Vector2(run + float(v[2]), ys[v[1]][0])])
+						c.append([place.call(v[0], ys[v[1]]), _a(col, worn.call(v[0], v[1])), Vector2(run + float(v[2]), ys[v[1]][0])])
 					FK.quad(st, c[0], c[1], c[2], c[3], Vector3(nr.x, 0, nr.y))
 				run += l
 		for e: int in [0, 5]:   # (head and tail of the boards)
@@ -1474,58 +1481,40 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 				var c := []
 				for j in 3:
 					var p := poly[tr[i + j]]
-					c.append([Vector3(p.x, ys[e][0], p.y), _a(col, 0.35), p])
+					c.append([Vector3(p.x, ys[e][0], p.y), _a(col, worn.call(tr[i + j], e)), p])
 				FK.tri(st, c[0], c[1], c[2], Vector3.UP if e == 5 else Vector3.DOWN)
 		# the raised bands over the cords it is sewn on
 		for f: float in BANDS:
-			_hoop(st, a, bulge, zs, h * f, 0.0052 if big else 0.0042, 0.0040 if big else 0.0030, arc, _a(col.lightened(0.03), 0.80), CLOTH + s, 4 if big else 3))
+			_hoop(st, a, bulge, zs, h * f, 0.0052 if big else 0.0042, 0.0040 if big else 0.0030, arc, _a(col.lightened(0.03), 1.0), CLOTH + s, 4 if big else 3))
 	FK.into(gl, xf, func(st: SurfaceTool) -> void:
 		for f: float in BANDS:   # (a gilt rule either side of each)
 			for sy: float in [-1.0, 1.0]:
 				_hoop(st, a, bulge, zs, h * f + sy * (0.0092 if big else 0.0075), 0.0013 if big else 0.0011, 0.0007, arc, _a(TITLE_GOLD, 0.8), GOLD_LEAF + s, 0)
 		for f: float in [0.022, 0.978]:
 			_hoop(st, a, bulge, zs, h * f, 0.0020, 0.0007, arc, _a(TITLE_GOLD, 0.6), GOLD_LEAF + s, 0)
-		# the label's title, and a flower in the other panels
+		# one small flower in each panel; the label's stands between two thin rules (an ornament only: nothing like letters)
 		var at := func(x: float, y: float, o: float) -> Vector3:   # (x across the back, in metres round it)
 			var g := acos(clampf(x / a, -0.96, 0.96))
 			var nr := Vector3(bulge * cos(g), 0, a * sin(g)).normalized()
 			return Vector3(a * cos(g), y, zs + bulge * sin(g)) + nr * o
-		var ly := h * (BANDS[2] + BANDS[3]) * 0.5
 		var lh := h * (BANDS[3] - BANDS[2]) * 0.5 - (0.0125 if big else 0.0105)
-		# (two lines of strokes, thick and thin like letters: a title nobody can read, a short rule under it)
-		var stroke := func(x: float, y: float, hw: float, hh: float) -> void:
-			var c := []
-			for v: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				c.append([at.call(x + v.x * hw, y + v.y * hh, 0.0020), _a(TITLE_GOLD, 1.0), v])
-			FK.grp(st, GOLD_LEAF + s)
-			FK.quad(st, c[0], c[1], c[2], c[3], Vector3.BACK)
-		for row: Array in [[0.44, 0.60, 7 if big else 5, 0.26], [-0.20, 0.42, 6 if big else 4, 0.18]]:
-			var word := float(row[1]) * a
-			var letters: int = row[2]
-			var y := ly + lh * float(row[0])
-			var hh := lh * float(row[3])
-			var pitch := 2.0 * word / letters
-			for i in letters:
-				var x := -word + pitch * (i + 0.5)
-				var kind := int(FK.CP._h(i * 3.0 + n * 7.0 + float(row[0]) * 11.0) * 4.0)
-				stroke.call(x - pitch * 0.22, y, pitch * 0.085, hh)
-				if kind != 0:
-					stroke.call(x + pitch * 0.02, y + hh * [0.0, 0.88, 0.0, -0.88][kind], pitch * 0.16, hh * 0.12)
-				if kind != 1:
-					stroke.call(x + pitch * 0.23, y + hh * [0.0, 0.0, 0.0, 0.42][kind], pitch * 0.05, hh * [1.0, 1.0, 1.0, 0.58][kind])
-		stroke.call(0.0, ly - lh * 0.68, a * 0.22, lh * 0.035)
-		for p: int in [0, 1, 3]:
+		for sy: float in [-1.0, 1.0]:
+			_hoop(st, a, bulge, zs, h * (BANDS[2] + BANDS[3]) * 0.5 + sy * lh * 0.74, 0.0009 if big else 0.0007, 0.0020, arc, _a(TITLE_GOLD, 0.9), GOLD_LEAF + s, 0)
+		for p in 4:
 			var y: float = h * ((BANDS[p] + BANDS[p + 1]) * 0.5)
-			var r := minf(a * 0.40, h * 0.034)
-			for i in 4:
-				var g := TAU * i / 4.0
-				var dir := Vector2(cos(g), sin(g))
-				var sd := Vector2(-dir.y, dir.x)
+			var r := minf(a * (0.30 if p == 2 else 0.26), lh * 0.50)
+			var o := 0.0020 if p == 2 else 0.0009
+			var dot := func(c: Vector2, d1: Vector2, d2: Vector2, n1: int) -> void:   # (an oval of gold: c its middle, d1 and d2 its half axes)
 				FK.grp(st, GOLD_LEAF + s)
-				var q := []
-				for v: Vector2 in [dir * r * 0.16, dir * r * 0.55 + sd * r * 0.24, dir * r, dir * r * 0.55 - sd * r * 0.24]:
-					q.append([at.call(v.x, y + v.y, 0.0009), _a(TITLE_GOLD, 1.0), v])
-				FK.quad(st, q[0], q[1], q[2], q[3], Vector3.BACK)
+				var rim := range(n1).map(func(i: int) -> Array:
+					var v := c + d1 * cos(TAU * i / n1) + d2 * sin(TAU * i / n1)
+					return [at.call(v.x, y + v.y, o), _a(TITLE_GOLD, 1.0), v])
+				for i in range(1, n1 - 1):
+					FK.tri(st, rim[0], rim[i], rim[i + 1], Vector3.BACK)
+			for i in 8:   # (eight round petals about a round heart)
+				var dir := Vector2.from_angle(TAU * (i + 0.5) / 8.0)
+				dot.call(dir * r * 0.69, dir * r * 0.31, dir.orthogonal() * r * 0.215, 7)
+			dot.call(Vector2.ZERO, Vector2(r * 0.24, 0), Vector2(0, r * 0.24), 8)
 		# a double line pressed round each board, gone where it was held
 		for sx: float in [-1.0, 1.0]:
 			var turn := Basis(Vector3(0, 0, -sx), Vector3.UP, Vector3(sx, 0, 0))
@@ -1545,7 +1534,7 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 		var skin_ := col.darkened(0.62) if n % 2 == 0 else Color(0.86, 0.78, 0.60)
 		var y0 := h * BANDS[2] + (0.0118 if big else 0.0098)
 		var y1 := h * BANDS[3] - (0.0118 if big else 0.0098)
-		_hoop(st, a, bulge, zs, (y0 + y1) * 0.5, (y1 - y0) * 0.5, 0.0013, arc, _a(skin_, 0.85), CLOTH + fposmod(s + 0.4, 0.95), 1))
+		_hoop(st, a, bulge, zs, (y0 + y1) * 0.5, (y1 - y0) * 0.5, 0.0013, arc, _a(skin_, 1.0), CLOTH + fposmod(s + 0.4, 0.95), 1))
 	_leaves(pg, xf, a - th - 0.0008, h, d, zs, bulge - th - 0.001, sq, s, col, arc, big)
 
 
@@ -1580,13 +1569,13 @@ static func _leaves(st: SurfaceTool, xf: Transform3D, pa: float, h: float, d: fl
 		var zf := -d * 0.5 + sq
 		var fore := func(x: float, y: float) -> float:
 			var f := x / pa
-			return zf + 0.0052 * (1.0 - f * f) + 0.0007 * sin(x * 410.0 + s * 20.0) + 0.0005 * sin(x * 190.0 + y * 17.0)
+			return zf + 0.0052 * (1.0 - f * f) + 0.0003 * sin(f * 3.0 + y * 17.0 + s * 20.0)
 		var nx := 12 if big else 7
 		var ny := 4 if big else 2
 		FK.sheet(t, ny, nx, func(i: int, j: int) -> Array:
 			var x := lerpf(-pa, pa, float(j) / nx)
 			var y := lerpf(y0, y1, float(i) / ny)
-			return [Vector3(x, y, fore.call(x, y)), _a(LEAF, 0.45 if i == 0 or i == ny else 0.85), Vector2(x + pa, y)], true, LEAVES + s)
+			return [Vector3(x, y, fore.call(x, y)), _a(LEAF, 0.45 if i == 0 or i == ny or j == 0 or j == nx else 1.0), Vector2(x + pa, y)], true, LEAVES + s)
 		for up: float in [1.0, -1.0]:
 			var y := y1 if up > 0.0 else y0
 			Home.skin(t, 4, nx, func(i: int, j: int) -> Array:
@@ -1594,7 +1583,7 @@ static func _leaves(st: SurfaceTool, xf: Transform3D, pa: float, h: float, d: fl
 				var back := zs + ib * sqrt(maxf(1.0 - pow(x / pa, 2.0), 0.0))
 				var f: float = [0.0, 0.05, 0.5, 0.93, 1.0][i]
 				var z := lerpf(fore.call(x, y), back, f)
-				return [Vector3(x, y + up * 0.0006 * sin(x * 260.0 + s * 9.0) * (1.0 if i in [1, 2, 3] else 0.5), z), _a(LEAF, [0.45, 0.85, 1.0, 0.8, 0.3][i]), Vector2(x + pa, z)], Vector3(0, up, 0), LEAVES + s)
+				return [Vector3(x, y, z), _a(LEAF, minf([0.45, 0.85, 1.0, 0.8, 0.3][i], 0.5 if j == 0 or j == nx else 1.0)), Vector2(x + pa, z)], Vector3(0, up, 0), LEAVES + s)
 			# (the headband: a roll of silk, two colours sewn over a cord)
 			var pts := []
 			for i in arc - 1:
