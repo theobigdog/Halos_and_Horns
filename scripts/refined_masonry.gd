@@ -120,6 +120,7 @@ void fragment() {
 	// before it gets that small, and no bump may tip the surface more than about 30 degrees)
 	float fk = 1.0 - smoothstep(0.0015, 0.005, px);
 	float height = fine * 0.003 * fk;
+	float cav = 0.0;                            // 1 down in a joint
 	if (COLOR.a > 0.3) {
 		// (the colour's alpha: 1 a wall; 0.75 courses at every height; 0.5 one piece of stone: refined_stonework.gd)
 		bool wallk = COLOR.a > 0.9;
@@ -144,6 +145,7 @@ void fragment() {
 		if (!rows) { d = 1.0; id = 0.2; }
 		float chip = (fine - 0.5) * 0.008 + (vn(q * 13.0) - 0.5) * 0.012;
 		float face = mix(smoothstep(0.004, 0.016 + px, d + chip), 0.88, smoothstep(0.008, 0.035, px));
+		cav = 1.0 - face;
 		// (Ted, Dec 6: "too cartoony". Blocks of one stone differ a little in tone and warmth, never by a whole colour
 		// as the old beige and blue ones did; each is mottled at three sizes and weathered darker toward its arrises)
 		vec3 stone = col * (0.82 + 0.3 * id) * (0.82 + 0.28 * n) * (0.92 + 0.14 * fine);
@@ -221,9 +223,15 @@ void fragment() {
 	} else {
 		col *= (0.8 + 0.3 * n) * (0.9 + 0.16 * fine);
 	}
+	float rough = mix(0.92, 0.5, pr);
+	float spec = mix(0.25, 0.45, pr);
+	float metal = 0.0;
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = mix(0.92, 0.5, pr);
-	SPECULAR = mix(0.25, 0.45, pr);
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, NORMAL);

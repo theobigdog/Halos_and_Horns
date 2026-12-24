@@ -49,6 +49,7 @@ render_mode diffuse_burley;
 uniform sampler2D stone_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D wood_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D letters : filter_linear_mipmap, repeat_disable;
+uniform float clean = 0.0;   // the Clean look: no streaks, lichen or moss, new stone and timber
 varying vec3 lp;
 varying vec3 ln;
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -74,6 +75,8 @@ void fragment() {
 	float h = 0.0;
 	vec3 seed = MODEL_MATRIX[3].xyz;
 	vec2 sk = seed.xz * 0.37;
+	float dirty = 1.0 - clean;
+	float cav = 0.0;                            // 1 down in a cut or a split
 	if (mat < 0.5) {
 		// limestone: its grain, then the weather on it
 		float g = tri(stone_tex, lp * 0.9 + seed * 0.13, ln);
@@ -84,20 +87,21 @@ void fragment() {
 		// dark water streaks running down the faces from the top
 		float sx = lp.x * 7.0 + lp.z * 7.0 + sk.x + vn(lp.xy * vec2(3.0, 1.5)) * 1.5;
 		float streak = smoothstep(0.55, 0.9, vn(vec2(sx, lp.y * 1.2))) * smoothstep(0.35, 0.75, fbm(vec2(sx * 0.4, lp.y * 2.0) + sk));
-		col *= 1.0 - 0.22 * streak * (1.0 - abs(up));
+		col *= 1.0 - 0.22 * streak * (1.0 - abs(up)) * dirty;
 		// grime gathered low down and in the hollows (COLOR's alpha: 1 open, less in a recess)
-		col *= mix(0.62, 1.0, COLOR.a) * (0.82 + 0.18 * smoothstep(0.0, 0.35, lp.y));
+		col *= mix(mix(0.62, 0.8, clean), 1.0, COLOR.a) * mix(0.82 + 0.18 * smoothstep(0.0, 0.35, lp.y), 1.0, clean);
+		cav = 1.0 - COLOR.a;
 		// lichen: grey-green crusts, the odd orange one, more of them high up and on the tops
 		float lv = fbm(lp.xy * 7.0 + lp.z * 5.0 + sk * 3.0);
 		float lich = smoothstep(0.68, 0.72, lv) * (0.4 + 0.6 * smoothstep(0.3, 1.1, lp.y));
 		float spots = smoothstep(0.84, 0.87, vn(lp.xy * 70.0 + lp.z * 40.0)) * smoothstep(0.5, 0.64, lv);
 		vec3 lc = mix(vec3(0.66, 0.68, 0.6), vec3(0.78, 0.6, 0.36), step(0.9, vn(floor(lp.xy * 4.0) + sk)));
-		col = mix(col, lc * (0.8 + 0.3 * vn(lp.xy * 120.0)), max(lich * 0.65, spots * 0.5));
-		h += lich * 0.0012;
+		col = mix(col, lc * (0.8 + 0.3 * vn(lp.xy * 120.0)), max(lich * 0.65, spots * 0.5) * dirty);
+		h += lich * 0.0012 * dirty;
 		// moss: on what faces up, and creeping up from the ground
 		float mn = fbm(lp.xz * 9.0 + lp.y * 6.0 + sk * 2.0);
 		float moss = smoothstep(0.55, 0.95, up) * smoothstep(0.56, 0.74, mn) + smoothstep(0.16, 0.0, lp.y) * smoothstep(0.5, 0.72, mn + 0.12 * (1.0 - abs(up)));
-		moss = clamp(moss, 0.0, 1.0);
+		moss = clamp(moss, 0.0, 1.0) * dirty;
 		vec2 mq = moss_q(lp, ln);   // (Dec 14: fuzzy, moss_glsl.gd; it had its own tufts, now the shared fuzz)
 		float mzh;
 		vec4 mzf = moss_fuzz(mq, moss, max(fwidth(mq.x), fwidth(mq.y)), vec3(0.15, 0.2, 0.07), vec3(0.3, 0.37, 0.13), mzh);
@@ -111,8 +115,9 @@ void fragment() {
 			float worn = 0.75 + 0.25 * vn(UV * 90.0);
 			cut *= worn;
 			col *= 1.0 - 0.55 * smoothstep(0.0, 0.7, cut);
-			col = mix(col, vec3(0.2, 0.24, 0.12), smoothstep(0.5, 0.9, cut) * smoothstep(0.55, 0.75, fbm(UV * 40.0)) * 0.6);
+			col = mix(col, vec3(0.2, 0.24, 0.12), smoothstep(0.5, 0.9, cut) * smoothstep(0.55, 0.75, fbm(UV * 40.0)) * 0.6 * dirty);
 			h -= cut * 0.006;
+			cav = max(cav, cut);
 		}
 	} else if (mat < 1.5) {
 		// silvered timber: grain along its length (UV in metres: x across, y along), splits, the odd knot
@@ -125,7 +130,7 @@ void fragment() {
 		col *= 1.0 - 0.6 * split;
 		h = g * 0.002 - split * 0.002;
 		col *= mix(0.6, 1.0, COLOR.a);
-		float moss = smoothstep(0.15, 0.0, lp.y) * smoothstep(0.45, 0.7, fbm(lp.xz * 12.0 + lp.y * 8.0));
+		float moss = smoothstep(0.15, 0.0, lp.y) * smoothstep(0.45, 0.7, fbm(lp.xz * 12.0 + lp.y * 8.0)) * dirty;
 		vec2 mq = moss_q(lp, ln);   // (Dec 14: fuzzy, moss_glsl.gd)
 		float mzh;
 		vec4 mzf = moss_fuzz(mq, moss, max(fwidth(mq.x), fwidth(mq.y)), vec3(0.16, 0.22, 0.07), vec3(0.24, 0.32, 0.11), mzh);
@@ -140,7 +145,7 @@ void fragment() {
 	} else if (mat < 2.5) {
 		// iron: nail heads, rusted
 		float r = fbm(lp.xy * 200.0 + lp.z * 150.0);
-		col = mix(col, vec3(0.36, 0.17, 0.08), smoothstep(0.4, 0.7, r) * 0.8);
+		col = mix(col, vec3(0.36, 0.17, 0.08), smoothstep(0.4, 0.7, r) * 0.8 * dirty);
 		rough = 0.75;
 		h = r * 0.0004;
 	} else {
@@ -150,9 +155,14 @@ void fragment() {
 		h = tw * 0.0008;
 		rough = 1.0;
 	}
+	float spec = 0.3;
+	float metal = 0.0;
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, max(length(dFdx(lp)), length(dFdy(lp))), col, h, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
-	SPECULAR = 0.3;
+	SPECULAR = spec;
 	if (h != 0.0) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);

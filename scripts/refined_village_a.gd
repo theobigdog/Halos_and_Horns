@@ -122,6 +122,7 @@ void fragment() {
 	float rough = 0.9;
 	float metal = 0.0;
 	float spec = 0.3;
+	float cav = 0.0;                            // 1 down in a joint, a gap or under a slate's tail
 	float n = vn(qs * 1.7) * 0.6 + vn(qs * 6.3) * 0.4;
 	float fine = mix(0.5, vn(qs * 42.0), fk);
 	if (mode == 0) {
@@ -210,6 +211,7 @@ void fragment() {
 		stone *= 1.0 - 0.18 * pit;
 		vec3 mortar = mix(col, vec3(0.6, 0.57, 0.5), 0.6) * 0.6 * (0.8 + 0.4 * fine);
 		col = mix(mortar, stone, face);
+		cav = 1.0 - face;
 		height = face * 0.012 + smoothstep(0.01, 0.06, d) * 0.004 + (tx - 0.5) * 0.003 * fk - pit * 0.002 + dress_h;
 		if (px < 0.03) {
 			float want = kind > 0.8 ? step(0.88 - 0.3 * max(cond, 0.0), h21(vec2(id * 91.0, s2 * 37.0))) : smoothstep(0.64 - 0.2 * max(cond, 0.0), 0.7 - 0.2 * max(cond, 0.0), vn(qs * 0.9 + 31.0));
@@ -383,10 +385,10 @@ void fragment() {
 			}
 			float gapx = 1.0 - smoothstep(0.0, 0.004 + px * 2.0, min(fx, 1.0 - fx) * w);
 			float butt = smoothstep(0.0, 0.09, fy);
-			if (cond < 0.0 && sl) {
+			if (cond < -0.8 && sl) {   // (not the Clean look, -0.6: that is this same roof, new)
 				// heaven: glazed fish-scale slates: rounded tails (the course below shows between them), each one's
 				// own tone, a clean glaze that catches the sky
-				float arc = 0.32 * (1.0 - pow(2.0 * fx - 1.0, 2.0));
+				float arc = 0.32 * (1.0 - (2.0 * fx - 1.0) * (2.0 * fx - 1.0));
 				float under2 = 1.0 - smoothstep(arc - 0.03, arc + 0.03 + px * 3.0, fy);
 				col *= (0.88 + 0.22 * id) * mix(vec3(1.0), vec3(0.94, 0.98, 1.05), step(0.6, fract(id * 5.3)));
 				col = mix(col, col * 0.55, under2);
@@ -410,14 +412,15 @@ void fragment() {
 			} else {
 				vec3 wg = wood_grain(vec2(q.y * 0.6 + id * 20.0, qs.x * 1.5), 0.85);
 				col *= (0.75 + 0.4 * id) * wg.x;
-				col = mix(col, vec3(0.45, 0.43, 0.4) * wg.x, smoothstep(0.35, 0.8, vn(qs * 0.7 + 2.0)) * 0.5);
-				col = mix(col, vec3(0.17, 0.21, 0.09) * (0.7 + 0.6 * fine), smoothstep(0.66, 0.85, vn(qs * 0.8 + 3.0)) * (1.0 - fy) * 0.6);
+				col = mix(col, vec3(0.45, 0.43, 0.4) * wg.x, smoothstep(0.35, 0.8, vn(qs * 0.7 + 2.0)) * 0.5 * (1.0 - step(cond, -0.01) * step(-0.8, cond)));
+				col = mix(col, vec3(0.17, 0.21, 0.09) * (0.7 + 0.6 * fine), smoothstep(0.66, 0.85, vn(qs * 0.8 + 3.0)) * (1.0 - fy) * 0.6 * (1.0 - step(cond, -0.01) * step(-0.8, cond)));
 				height = fy * 0.012 + wg.y;
 				rough = 0.9;
 			}
 			col *= 0.5 + 0.5 * butt;
 			col = mix(col, col * 0.2, gapx);
 			height -= gapx * 0.004;
+			cav = max(gapx, 1.0 - smoothstep(0.0, 0.14, fy)) * 0.9;
 			if (cond > 0.0) {
 				col *= 1.0 - 0.5 * soot_of(qs, q.y + 2.0) * cond;
 				// a missing slate: the hole, the batten across it, the one below's head showing
@@ -450,8 +453,12 @@ void fragment() {
 		}
 		col = mix(col, col * 0.25, gap * 0.9);
 		height = wg.y - gap * 0.004;
+		cav = gap;
 		rough = 0.88;
 	}
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;

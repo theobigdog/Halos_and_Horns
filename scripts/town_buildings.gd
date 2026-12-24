@@ -1336,6 +1336,7 @@ void fragment() {
 	float rough = 0.85;
 	float spec = 0.35;
 	float metal = 0.0;
+	float cav = 0.0;                            // 1 down in a joint
 	float n1 = sn(q * 1.3 + seed);
 	float big = fb(q * 0.35 + seed * 3.0);
 
@@ -1381,6 +1382,7 @@ void fragment() {
 		vec3 mortar = painted ? col * 0.66 * (0.85 + 0.2 * grit) : mix(vec3(0.62, 0.6, 0.55), col, 0.12) * (0.75 + 0.35 * grit);
 		col = mix(brick * (1.0 - 0.25 * nick), mortar, joint * (painted ? 0.85 : 0.92));
 		height += (1.0 - joint) * 0.006 + grit * 0.0008 * fk - nick * 0.004;
+		cav = joint * 0.8;
 		rough = painted ? 0.72 : 0.9;
 		// stepped cracks along the joints, in a few places on a few buildings
 		float zone = smoothstep(0.62, 0.72, fb(q * 0.22 + seed * 7.1)) * dirty * step(0.35, fract(seed * 7.13));
@@ -1413,6 +1415,7 @@ void fragment() {
 			float sjl = (1.0 - smoothstep(0.002, 0.004 + px, sj)) * (top ? 0.0 : 1.0) * near;
 			col *= 1.0 - 0.4 * sjl;
 			height -= sjl * 0.003;
+			cav = sjl;
 			// lichen and soot on what faces the weather
 			float lich = smoothstep(0.62, 0.75, fb(q * 3.0 + 21.0)) * (top ? 1.0 : 0.35) * dirty;
 			col = mix(col, mix(vec3(0.62, 0.64, 0.5), vec3(0.85, 0.82, 0.6), vn(q * 30.0)), lich * 0.5);
@@ -1496,6 +1499,9 @@ void fragment() {
 	} else {
 		col *= 0.9 + 0.1 * n1;
 	}
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;

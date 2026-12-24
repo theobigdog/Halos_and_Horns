@@ -362,6 +362,32 @@ func _run() -> void:
 	var mm: MeshInstance3D = mossy.find_children("*", "MeshInstance3D", true, false)[0]
 	check(int((mm.material_overlay as ShaderMaterial).get_shader_parameter("look")) == 2 and MapData.clean({"pieces": [{"type": "model", "model": "dungeon/wall", "pos": [0, 0, 0], "look": 99}]})["pieces"][0]["look"] == MapData.LOOKS - 1,
 		"structures can have a look (mossy, charred...), kept in range")
+	# (Dec 24: Clean kept a piece's own moss and cracks, Icy showed no ice, blood on green was black: look_layer.gd)
+	var ll: GDScript = load("res://scripts/look_layer.gd")
+	var as_is := Models.instance("dungeon/wall")
+	var scrubbed := Models.instance("dungeon/wall", Vector3.ONE, 1)
+	var own_plain: ShaderMaterial = (as_is.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override
+	var own_clean: ShaderMaterial = (scrubbed.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override
+	var own_mossy: ShaderMaterial = mm.material_override
+	check(own_clean != own_plain and own_clean.shader == own_plain.shader and float(own_clean.get_shader_parameter("cond")) == ll.CLEAN_COND
+			and ll.lays(own_mossy) and not ll.lays(own_plain) and own_plain.get_shader_parameter("cond") in [null, 0.0],
+			"Clean turns off the dirt a wall's own shader draws, Mossy grows in its joints, and a plain wall keeps the shared material")
+	Models.tint(mossy, Color(0.8, 0.2, 0.2), 2)
+	check((mm.material_override as ShaderMaterial).get_shader_parameter("lk_tint") == Color(0.8, 0.2, 0.2) and int((mm.material_overlay as ShaderMaterial).get_shader_parameter("look")) == 2,
+			"a mossy wall that is given a color keeps its moss, and the color goes under it")
+	as_is.free()
+	scrubbed.free()
+	var bins := []
+	for lk in [1, 6]:
+		bins.append(Models.instance("city/dumpster", Vector3.ONE, lk))
+	var rust_of := func(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false).filter(func(c): return c.has_meta("weather_only"))
+	var bin_mi: MeshInstance3D = bins[1].find_children("*", "MeshInstance3D", true, false)[0]
+	check(rust_of.call(bins[0]).size() == 1 and not rust_of.call(bins[0])[0].visible and rust_of.call(bins[1])[0].visible
+			and (bin_mi.material_overlay as ShaderMaterial).shader == ll.layer_shader() and "blend_mix" in ll.LAYER_SHADER,
+			"a clean dumpster has no rust, and an icy one has frost laid over its paint, not a tint")
+	for b in bins:
+		b.free()
+	check(not "instance uniform" in ll.LAYER_SHADER and not "TIME" in ll.LAYER_SHADER, "what a look lays on is the same for everybody, every time")
 	mossy.free()
 	var cross := Models.instance("city/road_crossing_end")
 	check(Models.has("city/road_crossing_end") and (cross.get_child_count() > 6 or load("res://scripts/refined_models.gd").has("city/road_crossing_end")), "there's a road with the crosswalk at one end (rebuilt roads paint their own: Dec 6)")

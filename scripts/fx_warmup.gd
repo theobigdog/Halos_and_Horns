@@ -109,6 +109,7 @@ static func _materials() -> Array:
 	mats.append(map_fx.material("smoke"))
 	# (eyes in the hell garden's bushes and hedges, little wings and halos in heaven's: peepers.gd)
 	mats.append(load("res://scripts/peepers.gd").material())
+	mats.append_array(load("res://scripts/look_layer.gd").materials())   # (what the Mossy, Charred, Icy and Bloodstained looks lay on a piece: Dec 24)
 	# (the Plague Doctor's censer smoke: drawn by every copy of that skin from the first frame it moves)
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)

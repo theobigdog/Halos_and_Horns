@@ -18,7 +18,7 @@ static var _shapes := {}       # "id@scale" -> shared collision shape
 # shape, so it sticks to a prop that gets knocked about, and a per-copy seed so no two look the same.
 # Turned off on Low graphics (it's an extra pass for every model).
 const Brush = preload("res://scripts/brush.gd")   # (Dec 20: water plants and wheat you push through)
-const MossGL = preload("res://scripts/moss_glsl.gd")   # (Dec 14: the Mossy look frays into tufts)
+const LookLayer = preload("res://scripts/look_layer.gd")   # (Dec 24: the moss, soot, ice and blood a look lays on)
 const GRIME_SHADER := """
 shader_type spatial;
 render_mode blend_mul, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
@@ -78,7 +78,6 @@ float cell_edge(vec3 p) {
 	return d2 - d1;
 }
 
-""" + MossGL.LIB + """
 void vertex() {
 	lp = VERTEX;
 	win = CUSTOM0.x;
@@ -92,7 +91,8 @@ void fragment() {
 	// (Dec 14, performance audit: with grime off (Low) or the Clean look, this all blended back to white anyway, but its
 	// noise was still worked out per pixel: 74.5 -> 51 ms on Muffy's Town on a weak GPU. Both are uniforms, so the
 	// branch costs nothing and the picture is the same.)
-	if (grime_amount > 0.0 && look != 1) {
+	// (Dec 24: nor under what a look lays on: look_layer.gd brings its own damp and smoke)
+	if (grime_amount > 0.0 && look != 1 && look != 2 && look != 3 && look < 6) {
 	float blotch = smoothstep(0.35, 0.8, fbm(p * 0.8));                    // big soft stains
 	float mottle = fbm(p * 3.5);                                          // fine unevenness everywhere
 	float spots = smoothstep(0.8, 0.92, noise3(p * 6.0)) * 0.7;          // a few soft specks
@@ -112,29 +112,13 @@ void fragment() {
 	col *= 1.0 - crack * 0.5;
 	col = mix(vec3(1.0), col, grime_amount);
 	}
-	// Looks (Ted, Nov 20: cycle through options for the same piece)
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	if (look == 1) {
-		col = vec3(1.0);                                                       // clean
-	} else if (look == 2) {
-		float moss = smoothstep(0.45, 0.7, fbm(p * 0.6 + 11.0)) * (0.55 + 0.45 * max(up, 0.0));
-		// mossy, thickest on top (Dec 14: fuzzy, moss_glsl.gd: a tint to multiply by, frayed into tufts and fibres)
-		vec2 mq = moss_q(lp, cross(dFdx(lp), dFdy(lp)));
-		float mzh;
-		vec4 mzf = moss_fuzz(mq, moss, max(fwidth(mq.x), fwidth(mq.y)), vec3(0.34, 0.56, 0.22), vec3(0.5, 0.76, 0.33), mzh);
-		col *= mix(vec3(1.0), mzf.rgb, mzf.a);
-	} else if (look == 3) {
-		float burnt = smoothstep(0.3, 0.68, fbm(p * 0.7 + 5.0));
-		col *= mix(vec3(0.85, 0.8, 0.75), vec3(0.16, 0.13, 0.12), burnt);      // charred
-	} else if (look == 4) {
+	// Looks (Ted, Nov 20: cycle through options for the same piece). Only the ones that tone a piece are here: this pass
+	// multiplies, so it can't put anything lighter or of another color on it (Dec 24: Icy was a blue cast, blood on green
+	// came out black). Moss, soot, ice and blood are laid on by look_layer.gd; Clean (1) is this pass doing nothing.
+	if (look == 4) {
 		col *= vec3(0.86, 0.72, 0.55);                                         // aged, sepia
 	} else if (look == 5) {
 		col *= vec3(0.5, 0.46, 0.58);                                          // shadowy
-	} else if (look == 6) {
-		col *= mix(vec3(0.78, 0.9, 1.0), vec3(0.95, 0.98, 1.0), max(up, 0.0)); // icy
-	} else if (look == 7) {
-		float blood = smoothstep(0.66, 0.74, fbm(p * 1.2 + 77.0)) + smoothstep(0.86, 0.9, noise3(p * 9.0)) * 0.6;
-		col *= mix(vec3(1.0), vec3(0.5, 0.04, 0.04), clamp(blood, 0.0, 1.0));  // bloodstained
 	}
 	ALBEDO = col * tint.rgb;
 }
@@ -153,6 +137,89 @@ static func grime_material() -> ShaderMaterial:
 		_grime.shader = sh
 		_grimes["0|ffffff|0|1"] = _grime
 	return _grime
+
+
+# The end of an overlay's own passes (a color and, over it, what the look lays on): the snow comes after it.
+static func _last_pass(m: ShaderMaterial) -> ShaderMaterial:
+	return m.next_pass if m.next_pass is ShaderMaterial and (m.next_pass as ShaderMaterial).shader == LookLayer.layer_shader() else m
+
+
+# What is drawn over a piece in a look: the grime and the tones, or the layer of moss, soot, ice or blood (with a pass for
+# the color under it, if it has one). A piece whose own shader lays the look (meta "lays_look") only needs the first.
+static func overlay_for(gi: GeometryInstance3D, look: int, color := Color.WHITE, still := true, seats := PackedVector4Array()) -> ShaderMaterial:
+	if not look in LookLayer.LAID or gi.get_meta("lays_look", false):
+		return grime_for(look, Color.WHITE if gi.get_meta("lays_look", false) else color, gi.get_meta("own_cracks", false), still)
+	var surf := _surface_of(gi)
+	var key := "%d|%s|%s|%d|%d" % [look, color.to_html(false), hash(seats) if not seats.is_empty() else 0, int(still), surf]
+	if not _grimes.has(key):
+		var lay: ShaderMaterial = LookLayer.layer(look, surf, still, seats)
+		lay.next_pass = grime_material().next_pass
+		if color.to_html(false) == "ffffff":
+			_grimes[key] = lay
+		else:
+			var m := grime_for(look, color, false, still).duplicate() as ShaderMaterial
+			m.render_priority = -1   # (always under it: two passes of one priority swap over as you move)
+			m.next_pass = lay
+			_grimes[key] = m
+	return _grimes[key]
+
+
+# What the look lies on, for look_layer.gd: 0 stone, plaster and cloth; 1 wood; 2 paint and metal; 3 glass and lamps;
+# 4 bars and poles of it (a swing's frame: splats and moss meant for a wall would miss them).
+static func _surface_of(gi: GeometryInstance3D) -> int:
+	var n := str(gi.get_meta("part", gi.name)).to_lower()
+	for w in ["glass", "lamp", "window"]:
+		if n.contains(w):
+			return 3
+	for w in ["wood", "oak", "plank", "deck", "table", "timber", "lumber", "ladder", "shake", "board"]:
+		if n.contains(w):
+			return 1
+	var m := gi.material_override
+	if m == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null and (gi as MeshInstance3D).mesh.get_surface_count() > 0:
+		m = (gi as MeshInstance3D).get_active_material(0)
+	if m is BaseMaterial3D and ((m as BaseMaterial3D).metallic > 0.05 or (m as BaseMaterial3D).roughness < 0.62):
+		return 4 if gi is MeshInstance3D and LookLayer.is_bars((gi as MeshInstance3D).mesh) else 2
+	return 0
+
+
+# A look reaches a piece's own material too (Clean: no moss, cracks or stains of its own; Mossy, Charred, Icy and Bloodstained:
+# laid on in its own shader, where it has a place for one). Marks the piece "lays_look" when it needs no layer over it.
+static func _own_look(gi: GeometryInstance3D, look: int, color: Color, still: bool, seats: PackedVector4Array) -> void:
+	var lays := false
+	if gi.has_meta("weather_only"):
+		gi.visible = look != 1   # (rust runs, stains: parts that are only dirt)
+	if gi.material_override != null:
+		var o := LookLayer.own(gi.material_override, look, color, seats, still)
+		if o != gi.material_override:
+			gi.material_override = o
+		lays = LookLayer.lays(o)
+	elif gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+		var mi: MeshInstance3D = gi
+		lays = mi.mesh.get_surface_count() > 0
+		for si in mi.mesh.get_surface_count():
+			var was := mi.get_active_material(si)
+			var o := LookLayer.own(was, look, color, seats, still)
+			if o != was:
+				mi.set_surface_override_material(si, o)
+			lays = lays and LookLayer.lays(o)
+	elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null and (gi as MultiMeshInstance3D).multimesh.mesh != null:
+		# (a long row, colored after it was made: its materials are built into its mesh)
+		var mm := (gi as MultiMeshInstance3D).multimesh
+		var copy: Mesh = null
+		lays = mm.mesh.get_surface_count() > 0
+		for si in mm.mesh.get_surface_count():
+			var was := mm.mesh.surface_get_material(si)
+			var o := LookLayer.own(was, look, color, seats, still)
+			if o != was:
+				copy = copy if copy != null else mm.mesh.duplicate(false) as Mesh
+				copy.surface_set_material(si, o)
+			lays = lays and LookLayer.lays(o)
+		if copy != null:
+			mm.mesh = copy
+	if lays:
+		gi.set_meta("lays_look", true)
+	elif gi.has_meta("lays_look"):
+		gi.remove_meta("lays_look")
 
 
 static func grime_for(look: int, color := Color.WHITE, own := false, still := true) -> ShaderMaterial:
@@ -214,7 +281,7 @@ static func set_snow(cover: float) -> void:
 	elif cover <= 0.0 and g.next_pass != null:
 		g.next_pass = null
 	for t in _grimes.values():
-		(t as ShaderMaterial).next_pass = g.next_pass
+		_last_pass(t).next_pass = g.next_pass
 
 
 # Graphics quality: grime on Medium and High, off on Low.
@@ -396,23 +463,29 @@ static func _add_festive(id: String, holder: Node3D, extra_scale: Vector3) -> vo
 	load("res://scripts/tree_lights.gd").add(id, holder, extra_scale, walls)
 
 
-static func _add_grime(node: Node, look := 0, still := true) -> void:
-	if not grime_on and look == 0:
+static func _add_grime(node: Node, look := 0, still := true, comes_clean := false) -> void:
+	if not grime_on and look == 0 and not comes_clean:
 		return   # (Low graphics: no grime; a chosen look still shows)
+	var seats := LookLayer.spots_of(node, look)
 	for c in node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
 		if mi.get_meta("no_grime", false):
+			if look in [3, 6] and str(mi.name).to_lower().contains("glass"):
+				mi.material_overlay = LookLayer.layer(look, 3, still, seats)   # (sooted panes, frosted panes)
 			continue   # (glass, brass, flames, lettering: dirt blotches over glass or a glow turn it to mud)
-		var lk := 1 if look == 0 and mi.get_meta("clean", false) else look   # (food, tableware, wax: fine_kit.gd: the blotches are for wood and stone)
-		mi.material_overlay = grime_for(lk, Color.WHITE, mi.get_meta("own_cracks", false), still)
+		var lk := 1 if look == 0 and (comes_clean or mi.get_meta("clean", false)) else look   # (food, tableware, wax: fine_kit.gd: the blotches are for wood and stone)
+		if look > 0:
+			_own_look(mi, look, Color.WHITE, still, seats)
+		mi.material_overlay = overlay_for(mi, lk, Color.WHITE, still, seats)
 		mi.set_meta("grime", [lk, still])
-	load("res://scripts/finish_land.gd").dress(node, look)   # (cards cut from a picture take a look in their own shader)
+	load("res://scripts/finish_land.gd").dress(node, 1 if look == 0 and comes_clean else look)   # (cards cut from a picture take a look in their own shader)
 
 
 # Any structure in a chosen colour (Ted's wife, Nov 27: "give all structure blocks the ability to change their
 # look and/or color"): the grime overlay multiplies it in, per piece, so the shared materials stay shared. Rugs
 # keep their own recolour (recolor(), the pattern turned to the hue). White leaves it as it comes.
 static func tint(node: Node, color: Color, look := 0) -> void:
+	var seats := LookLayer.spots_of(node, look)
 	for c in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi: GeometryInstance3D = c
 		if _is_extra(gi, node):
@@ -422,7 +495,9 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 		var had := gi.material_overlay != null
 		var lk := 1 if look == 0 and gi.get_meta("clean", false) else look   # (no blotches on a clean mesh: as _add_grime)
 		# (Low graphics has no grime: this still tints, clean)
-		gi.material_overlay = grime_for(lk if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
+		if had and look > 0:
+			_own_look(gi, look, color, true, seats)
+		gi.material_overlay = overlay_for(gi, lk if had else maxi(look, 1), color, true, seats)
 	load("res://scripts/finish_land.gd").dress(node, look, color)
 
 
@@ -627,7 +702,7 @@ static func instance(id: String, extra_scale := Vector3.ONE, look := 0) -> Node3
 		if e.get("extra", "") == "green":
 			_make_green(model)
 	# (vehicles come clean, like Sara's examples, unless a look is picked; snow still settles on them)
-	_add_grime(model, 1 if look == 0 and is_car(id) else look, e.get("kind", "") != "prop")
+	_add_grime(model, look, e.get("kind", "") != "prop", is_car(id))
 	if id == "city/trafficlight_C":
 		_drop_blank_sign(id, holder, extra_scale)
 	if id.begins_with("city/trafficlight"):
@@ -1418,6 +1493,9 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 		mmi.multimesh = mm
 		mmi.material_override = mi.material_override
 		mmi.material_overlay = mi.material_overlay
+		mmi.set_meta("part", str(mi.name))   # (what it is made of: _surface_of)
+		if mi.has_meta("lays_look"):
+			mmi.set_meta("lays_look", true)
 		mmi.cast_shadow = mi.cast_shadow
 		body.add_child(mmi)
 	tmpl.free()
