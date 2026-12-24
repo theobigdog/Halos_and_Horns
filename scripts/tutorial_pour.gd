@@ -22,7 +22,7 @@ var _scalded := false
 
 func _set_up() -> void:
 	length = 5.6
-	loud = 12.0
+	loud = 18.0
 	angel = cast("angel", Vector3(-10.6, 0.0, -1.5), -PI / 2)
 	demon = cast("demon", Vector3(-6.0, 0.0, -1.5), -PI / 2)
 	_path.clear_points()
