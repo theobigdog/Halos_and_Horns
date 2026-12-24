@@ -14,6 +14,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const Fine = preload("res://scripts/finish2_b15.gd")
 
 const W := 7.0
 const D := 6.0
@@ -221,6 +222,20 @@ static func _roof(b, look: int, HB) -> void:
 	var bx1: float = BREAST[1]
 	var bz0: float = BREAST[2]
 	var bz1: float = BREAST[3]
+	if not K.shut_all:
+		# (drawn stone by stone in finish2_b15.gd: here only what you bump into, and the stack from inside the thatch up)
+		b.solid(Vector3(bx0, FLOOR, bz0), Vector3(2.3, 1.05, bz1))
+		b.solid(Vector3(2.95, FLOOR, bz0), Vector3(bx1, 1.05, bz1))
+		b.solid(Vector3(2.3, FLOOR, bz0), Vector3(2.95, 1.05, -2.42))
+		b.solid(Vector3(bx0, 1.05, bz0), Vector3(bx1, 2.4, bz1))
+		var s0 := R - tv + 0.2
+		K.prism(b, K.FIELD, [Vector3(STACK[0], s0 + STACK[2] * PITCH, STACK[2]), Vector3(STACK[0], s0 + STACK[3] * PITCH, STACK[3]), Vector3(STACK[0], STACK[4], STACK[3]),
+				Vector3(STACK[0], STACK[4], STACK[2])], STACK[1] - STACK[0], fs, false, Vector3.LEFT)
+		b.solid(Vector3(STACK[0], 2.4, STACK[2]), Vector3(STACK[1], STACK[4], STACK[3]))
+		b.ab(K.FIELD, Vector3(STACK[0] - 0.06, STACK[4], STACK[2] - 0.06), Vector3(STACK[1] + 0.06, STACK[4] + 0.1, STACK[3] + 0.06), fs.darkened(0.15))
+		b.solid(Vector3(bx0 - 0.05, 1.05, bz1), Vector3(bx1 - 0.01, 1.27, bz1 + 0.12))
+		b.solid(Vector3(bx0 - 0.05, FLOOR, bz1), Vector3(bx1, FLOOR + 0.04, bz1 + 0.55))
+		return
 	b.ab(K.FIELD, Vector3(bx0, FLOOR, bz0), Vector3(2.3, 1.05, bz1), fs)
 	b.ab(K.FIELD, Vector3(2.95, FLOOR, bz0), Vector3(bx1, 1.05, bz1), fs)
 	b.ab(K.FIELD, Vector3(2.3, FLOOR, bz0), Vector3(2.95, 1.05, -2.42), fs.darkened(0.3))
@@ -300,6 +315,8 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[ck]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	if not K.shut_all:
+		Fine.cottage(root, {"stove": STOVE, "breast": BREAST, "stack": STACK, "under": float(roof()["ridge"]) - float(roof()["tv"]), "pitch": PITCH})
 	K.light(root, Vector3(0.0, 2.55, 0.2), Color(1.0, 0.84, 0.62), 0.75, 6.0)
 
 
@@ -334,10 +351,15 @@ static func _shutters_open(k: Dictionary, win: Array, col: Color) -> void:
 
 
 # The cast-iron stove in the inglenook, its pipe up into the breast, a kettle shelf of stone.
+const STOVE := Vector3(2.625, FLOOR, -2.1)
+
+
 static func _stove(k: Dictionary) -> void:
+	var c := STOVE
+	if not K.shut_all:   # (finish2_b15.gd draws it)
+		return
 	var iron := K.s(k, "iron")
 	var brass := K.s(k, "brass")
-	var c := Vector3(2.625, FLOOR, -2.1)
 	var ic := Color(0.09, 0.09, 0.1)
 	P.hbox(iron, c + Vector3(0, 0.36, 0), Vector3(0.52, 0.5, 0.42), ic)
 	P.hbox(iron, c + Vector3(0, 0.64, 0), Vector3(0.58, 0.05, 0.48), ic.lightened(0.05))
