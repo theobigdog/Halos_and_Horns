@@ -301,12 +301,15 @@ static func _heart(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 	var x := up.cross(Vector3.BACK).normalized()
 	var z := x.cross(up)
 	var r: float = one["r"][1]
+	var line := _line(one)
+	var long := line.get_baked_length()
+	var axis := func(y: float) -> Vector3: return top + up * y if y > 0.0 else line.sample_baked(long + y, true)   # (the trunk bends: its middle, y under the top)
 	for i in 15:
 		var a := i * 2.39996 + 0.2
 		var d := x * cos(a) + z * sin(a)
 		var y := -0.66 + 0.044 * i
 		var l := rng.randf_range(0.17, 0.3)
-		var at := top + up * y + d * r * 0.9
+		var at: Vector3 = (axis.call(y) as Vector3) + d * r * 0.9
 		var c := Color(0.5, 0.38, 0.24).lerp(Color(0.66, 0.55, 0.38), rng.randf())
 		var steep := rng.randf_range(0.28, 0.55)
 		var mid := at + up * l * 0.5 + d * l * 0.1
@@ -327,7 +330,8 @@ static func _heart(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 	for w in 4:
 		var rows := []
 		var y0 := -0.34 + 0.15 * w
-		for i in 6:      # (tucked into the trunk below, and turned in over its hem: nothing to look up or down into)
+		var inner := [[], []]
+		for i in 5:      # (tucked into the trunk below, and turned in over its hem: nothing to look up or down into)
 			var f := clampf((i - 1) / 3.0, 0.0, 1.0)
 			var row := []
 			for j in 17:
@@ -335,12 +339,16 @@ static func _heart(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 				var d := x * cos(a) + z * sin(a)
 				var rr := r * (lerpf(1.18, 1.72 - 0.26 * w, f) * (1.0 + 0.05 * sin(a * 4.0 + w * 2.0)))
 				var ragged := (0.045 * sin(a * 5.0 + w) + 0.035 * sin(a * 11.0 + w * 3.0)) * f
-				if i == 0 or i == 5:
-					rr = r * (0.8 if i == 0 else 0.9)
-					ragged = 0.0 if i == 0 else -0.1
-				row.append(_row(top + d * rr + up * (y0 + 0.24 * f + ragged), (d - up * (0.2 if i in [1, 2, 3, 4] else 1.5 if i == 0 else -1.5)).normalized(), Color(0.46, 0.33, 0.2, lerpf(0.5, 1.0, f) * (0.6 if i == 5 else 1.0)), Vector2(TAU * j / 16.0 * 0.2, f * 0.24 + w), Vector2(0.5, 2)))
+				if i == 0:
+					rr = r * 0.7
+				var mid: Vector3 = axis.call(y0 + 0.24 * f)
+				if i == 4:
+					for e: Array in [[inner[0], mid + d * rr + up * ragged, 0.6], [inner[1], mid + d * r * 0.86 - up * 0.1, 0.35]]:
+						e[0].append(_row(e[1], (up * 0.5 - d).normalized(), Color(0.46, 0.33, 0.2, e[2]), Vector2(TAU * j / 16.0 * 0.2, 0.24 + w), Vector2(0.5, 2)))
+				row.append(_row(mid + d * rr + up * ragged, (d - up * (0.2 if i > 0 else 1.5)).normalized(), Color(0.46, 0.33, 0.2, lerpf(0.5, 1.0, f)), Vector2(TAU * j / 16.0 * 0.2, f * 0.24 + w), Vector2(0.5, 2)))
 			rows.append(row)
 		land._skin(bark, rows)
+		land._skin(bark, inner)
 	var cap := []
 	for i in 5:   # (closed over on top, under the leaves' feet, and underneath)
 		var row := []
