@@ -6599,7 +6599,7 @@ func _sync_inspector() -> void:
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
 	var sid := str(p.get("model", ""))
-	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style")
+	(_style_row.get_child(0) as Label).text = "Curbs" if t == "model" and sid.begins_with("city/road_") else ("Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style"))
 	var style_parts := _piece_parts(p) if not styles.is_empty() else []
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
@@ -6624,7 +6624,7 @@ func _sync_inspector() -> void:
 	if not styles.is_empty() and t == "model":
 		_fringe_check.visible = Models.is_rug(p["model"])
 		_fringe_check.set_pressed_no_signal(p.get("fringe", true) != false)
-		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"])   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
+		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"]) or sid.begins_with("city/road_")   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
 	elif t == "model" and Models.is_car(p["model"]):   # (the burnt wreck: it takes no paint)
 		_rows["color"].visible = p.has("color")
 	var shop: bool = t == "model" and Models.TownFronts.is_shop(p["model"])

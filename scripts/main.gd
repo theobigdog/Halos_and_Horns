@@ -2217,7 +2217,7 @@ func ground_height(at: Vector2) -> float:
 		var p: Dictionary = f[0]
 		if p["type"] == "building":   # (a volleyball court's floor)
 			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
-			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z)):
+			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
 				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
 			continue
 		var sz: Vector3 = f[1]
