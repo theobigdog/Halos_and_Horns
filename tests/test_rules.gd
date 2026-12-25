@@ -620,7 +620,7 @@ func play(role: String, rules: Dictionary) -> Array:
 	if role == "angel":
 		player.test_input = {"shoot": true, "dir": Vector2(0, -1)}
 	else:
-		player.taunt(false)
+		player.taunt()
 		player.test_input = {"dir": Vector2(0, -1), "run": true, "jump": true}
 	await frames(120)
 	var after := out_of_hand()

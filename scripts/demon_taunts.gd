@@ -15,15 +15,15 @@ extends RefCounted
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 
-# key -> label shown on screen (the signature isn't in here)
+# key -> label shown on screen ("signature" had a key of its own till Dec 25; its name stays, as it goes between players)
 const TAUNTS := {
 	"laugh": "Mwahahahahaaa!",
 	"whistle": "Fweet-fweeet! Over here!",
 	"nyah": "Nyah nyah nyah nyah nyah nyah!",
 	"wolf_whistle": "Wheet-wheeooo~",
 	"over_here": "Ooover heeere!",
+	"signature": "MWA-HA! Grrrr...",
 }
-const SIGNATURE_LABEL := "MWA-HA! Grrrr..."
 
 # Vowel formants for a deep male voice: [F1, F2, F3 Hz, loudness]. M and N are nasal hums.
 const VOWELS := {
@@ -62,9 +62,10 @@ static func make(key: String) -> AudioStream:
 			return Sfx.file("demon_wolf_whistle_a")
 		"over_here":
 			return Sfx.file("demon_over_here_a")
-	if key != "signature":
-		push_warning("demon_taunts: unknown taunt '%s', using the signature" % key)
-	return Sfx.file("demon_signature_a")
+		"signature":
+			return Sfx.file("demon_signature_a")
+	push_error("demon_taunts: unknown taunt '%s'" % key)
+	return Sfx.file("demon_laugh_a")
 
 
 # ---------- the taunts ----------

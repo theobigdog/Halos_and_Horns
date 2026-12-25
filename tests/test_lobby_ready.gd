@@ -308,8 +308,10 @@ func _screen() -> void:
 	net.host_stop_round()
 	net._after_round = false
 	# (everything the hints said is in Settings: every action has its row, and Esc)
-	var rows: String = " | ".join(main.controls_panel.find_children("*", "Label", true, false).map(func(l): return l.text))
-	check(Keybinds.ACTIONS.all(func(a): return a[1] in rows) and "Menu, settings, leave" in rows and "hold it to rise" in rows, "Settings lists every key, Esc and holding Fly too")
+	var pages = load("res://scripts/settings_pages.gd")
+	var rows: Array = pages.ids().map(func(id): return pages.rows(id)).reduce(func(a, b): return a + b, [])
+	check(Keybinds.ACTIONS.all(func(a): return rows.any(func(r): return r.get("key", "") == a[0])) and rows.any(func(r): return r.get("fixed", "") == "Esc")
+			and "To fly, hold it" in str(rows), "Settings lists every key, Esc and holding Fly too")
 
 
 # ---- the start of a round, seen from the host: the map's fingerprint, the seed, the skill panel ----

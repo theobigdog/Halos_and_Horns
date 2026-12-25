@@ -9,7 +9,7 @@
 #   - a walk-in building's inside is its own mesh ("<name>Inside", `split_inside`, called by HollowBuildings.make):
 #     it fades out past INSIDE_END m and casts no sun shadow on Low. The shell (walls, floors, stairs: "Mesh") is
 #     never split, so a window seen from far off still shows a room, only without its furniture;
-#   - a render scale (FSR 1.0 upscaling) for Settings (`settings_row`), saved as [options] render_scale.
+#   - a render scale (FSR 1.0 upscaling) for Settings (`set_render_scale`), saved as [options] render_scale.
 # Left alone: anything outside "World" (props, players, disguises: a real prop and a demon copying it must look
 # the same at every distance), and map pieces with a script or in the "portal" / "map_effect" groups (the shrine,
 # bouncy pads, portals, effects, lamps, trails: things you look for from afar), the backdrop, and Label3D signs.
@@ -41,7 +41,6 @@ const FADE := 6.0            # over this many metres (dithered, so nothing pops)
 const LIGHT_END := [45.0, 70.0, 0.0]   # a map's lamps, candles and glows fade out from here by quality (0: never)
 const LIGHT_FADE := 12.0     # ...over this many metres (Dec 14; first guesses: their pools are small and the fog is thick by then)
 const RENDER_SCALES := [1.0, 0.85, 0.75, 0.67, 0.5]
-const RENDER_NAMES := ["100% (sharpest)", "85%", "75%", "67%", "50% (fastest)"]
 
 # A walk-in kind's inside, building space: [x from, x to, z from, z to, wall top]: the inner faces of its outer
 # walls plus 5 cm (each kind's W / 2 - T, D / 2 - T; the angel school's front wall is at FZ 3.5, its portico in
@@ -57,7 +56,6 @@ static var enabled := true
 static var quality := 1
 static var render_scale := 1.0
 static var _cfg: ConfigFile
-static var _pick: OptionButton
 static var _node: Node
 static var _split_cache := {}   # Mesh instance id -> [outside mesh, inside mesh] (the dressings are cached per look)
 
@@ -72,8 +70,6 @@ static func apply(g: Node, q: int) -> void:
 		g.sun.directional_shadow_max_distance = SHADOW_DIST[q] if enabled else OLD_SHADOW_DIST
 	if _cfg != null:
 		render_scale = float(_cfg.get_value("options", "render_scale", render_scale))
-		if _pick != null:
-			_pick.select(maxi(RENDER_SCALES.find(_nearest_scale(render_scale)), 0))
 	_set_scale(g.get_viewport())
 	if _node == null or not is_instance_valid(_node):
 		_node = load("res://scripts/perf.gd").new()
@@ -100,26 +96,23 @@ static func _set_scale(vp: Viewport) -> void:
 	vp.fsr_sharpness = 0.2
 
 
-# main.gd's Settings grid: a "Render scale" row (one line there: `Perf.settings_row(grid, _settings)`). The value
-# lives in main's own settings file ([options] render_scale), so it saves whenever main saves.
-static func settings_row(grid: Control, cfg: ConfigFile) -> void:
+# main.gd, before it reads its settings: the render scale lives in its settings file ([options] render_scale), and so do the
+# notes this keeps for itself (graphics_auto, potato).
+static func use(cfg: ConfigFile) -> void:
 	_cfg = cfg
-	var lbl := Label.new()
-	lbl.text = "Render scale"
-	lbl.tooltip_text = "Draws the 3D world at a lower resolution and sharpens it back up (AMD FSR 1.0).\nLower is faster on a slow graphics card; menus and text stay sharp."
-	grid.add_child(lbl)
-	_pick = OptionButton.new()
-	for n: String in RENDER_NAMES:
-		_pick.add_item(n)
-	_pick.tooltip_text = lbl.tooltip_text
-	_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pick.select(maxi(RENDER_SCALES.find(_nearest_scale(render_scale)), 0))
-	_pick.item_selected.connect(func(i: int) -> void:
-		render_scale = RENDER_SCALES[i]
-		if _cfg != null:
-			_cfg.set_value("options", "render_scale", render_scale)
-		_set_scale(grid.get_viewport()))
-	grid.add_child(_pick)
+
+
+# Picked in Settings (settings_pages.gd): the 3D world drawn at a lower resolution and sharpened back up (AMD FSR 1.0).
+static func set_render_scale(s: float, vp: Viewport) -> void:
+	render_scale = _nearest_scale(s)
+	if _cfg != null:
+		_cfg.set_value("options", "render_scale", render_scale)
+	_set_scale(vp)
+
+
+# Is the graphics setting still the game's own choice?
+static func by_itself() -> bool:
+	return _cfg != null and bool(_cfg.get_value("options", "graphics_auto", false))
 
 
 # ---- Starting settings for this PC, and a check in the first rounds (Dec 14; Ted: "make sure that everyone can play it
@@ -171,6 +164,13 @@ static func detect() -> Dictionary:
 	return {"preset": 2, "scale": 1.0, "why": why}
 
 
+# What this PC starts with, and what "Reset this page" in Settings goes back to.
+static func suits() -> Dictionary:
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_rendering_device() == null:
+		return {"preset": 2, "scale": 1.0, "why": "nothing is drawn"}
+	return detect()
+
+
 # main.gd (through Graphics.first_preset) when it reads its settings: the saved preset, or a first pick.
 static func first_preset(cfg: ConfigFile) -> int:
 	if cfg.has_section_key("options", "graphics"):
@@ -178,7 +178,7 @@ static func first_preset(cfg: ConfigFile) -> int:
 		return 0 if q == 0 and bool(cfg.get_value("options", "potato", false)) else q + 1
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_rendering_device() == null:
 		return 2   # (tests and bots: Medium, as always)
-	var d := detect()
+	var d := suits()
 	print("[perf] first launch on %s: starting at %s, render scale %d%%" % [d["why"], Graphics.PRESET_NAMES[d["preset"]], roundi(d["scale"] * 100.0)])
 	if not cfg.has_section_key("options", "render_scale"):
 		render_scale = d["scale"]
@@ -258,9 +258,8 @@ static func _step_down(main: Node) -> void:
 	render_scale = _auto_scale
 	_cfg.set_value("options", "render_scale", render_scale)
 	main.graphics.apply_preset(to)
-	var pick = main.get("_quality_pick")
-	if pick is OptionButton:
-		(pick as OptionButton).select(to)
+	if main.get("settings_screen") != null:
+		main.settings_screen.refresh()
 	if main.has_method("_save_settings"):
 		main.call("_save_settings")
 	if main.has_method("_toast"):

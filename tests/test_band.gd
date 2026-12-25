@@ -536,13 +536,13 @@ func _run() -> void:
 	check(odd.is_empty() and effects_of(Sfx.BUS) == muffled, "...the other %d as they were %s" % [BandMusic.INSTRUMENTS.size() - 1, odd])
 	var uneven := []
 	for at: float in [0.0, 0.03, 0.5, 1.0]:
-		main._sound_slider.value = at
+		main.set_setting("sound", at)
 		var a := AudioServer.get_bus_index(Sfx.BUS)
 		var b := AudioServer.get_bus_index(Sfx.BRIGHT_BUS)
 		if AudioServer.is_bus_mute(a) != (at == 0.0) or AudioServer.is_bus_mute(b) != (at == 0.0) or AudioServer.get_bus_volume_db(a) != AudioServer.get_bus_volume_db(b) \
 				or (at > 0.0 and absf(AudioServer.get_bus_volume_db(b) - linear_to_db(at * at)) > 0.01):
 			uneven.append(at)
-	check(uneven.is_empty(), "...the Sound effects slider turns it down and off with everything else %s" % [uneven])
+	check(uneven.is_empty(), "...the Sound effects setting turns it down and off with everything else %s" % [uneven])
 	AudioServer.remove_bus_effect(AudioServer.get_bus_index(Sfx.BRIGHT_BUS), 0)
 	check(Sfx.heal_bus(true) and effects_of(Sfx.BRIGHT_BUS) == ["AudioEffectReverb"] and effects_of(Sfx.BUS) == muffled, "...and a new round makes both of their effects fresh")
 	horn.free()

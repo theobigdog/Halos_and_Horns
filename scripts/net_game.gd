@@ -3269,7 +3269,7 @@ func angel_nodes() -> Array:
 
 
 func _valid_taunt(role: String, taunt_name: String) -> bool:
-	return Taunts.TAUNTS.has(role) and taunt_name in Taunts.all(role)
+	return Taunts.known(taunt_name) and taunt_name.begins_with(role + ":")
 
 
 # ---------- animated props (E) ----------
@@ -3438,7 +3438,7 @@ func c_taunt(taunt_name: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_taunt(eid: int, taunt_name: String) -> void:
-	if remotes.has(eid):
+	if remotes.has(eid) and Taunts.known(taunt_name):
 		remotes[eid].play_taunt(taunt_name)
 
 

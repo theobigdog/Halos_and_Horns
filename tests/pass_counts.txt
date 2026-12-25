@@ -34,7 +34,7 @@ fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
 foam_cloud 61 43
-gameplay 163 36
+gameplay 167 36
 gate_net.sh 27 78
 gate_net.sh:relay 27 109
 grant_codes 272 8
@@ -83,6 +83,7 @@ sara 25 32
 saves 62 20
 seen_online 67 84
 set_bonuses 289 15
+settings 62 30
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 86 29
