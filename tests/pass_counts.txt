@@ -100,7 +100,7 @@ start_spots 21 41
 still.sh 6 78
 tent 18 19
 title_motion 24 53
-town 39 8
+town 38 8
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49
