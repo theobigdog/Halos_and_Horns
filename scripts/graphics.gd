@@ -735,6 +735,29 @@ func set_roofs(tex: Texture2D, half: float) -> void:
 		_fall_mat.set_shader_parameter("roofs_half", _roofs_half)
 
 
+# Godot draws how far off everything is first, and the colors after it, only where they are that near. On a Radeon the two
+# don't agree to the last digit when the first pass is asked for nothing but the depth: parts of most things then lie a hair
+# behind themselves and are never colored, and wood, iron, cars and tree trunks had black streaks on Low and Potato (seen on a
+# built-in one, Dec 24). Asked for the normals too, as ambient occlusion does from Medium up, it agrees. So a Radeon on Low
+# has ambient occlusion at its cheapest and at strength 0: the look of Low, without the holes.
+# (Going without the first pass is no way out: most of a map was then not drawn at all.)
+static func needs_normals(level: int, card: String) -> bool:
+	card = card.to_lower()
+	return level == 0 and (card.contains("radeon") or card.contains("amd") or card.contains("advanced micro"))
+
+
+static func _card() -> String:
+	return RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_vendor()
+
+
+# The same for a view with surroundings of its own (the title, a Tutorial card, the Wardrobe's figure, a blessing's card): they
+# have no ambient occlusion on any setting, so on a Radeon they had the holes on every one.
+static func close_holes(e: Environment) -> void:
+	if needs_normals(0, _card()):
+		e.ssao_enabled = true
+		e.ssao_intensity = 0.0
+
+
 # Low: no ambient occlusion, sharper/cheaper shadows, FXAA, fewer
 # particles. Medium: soft shadows, ambient occlusion, 2x MSAA. High: adds bounce
 # light, light shafts in the haze and 4x MSAA.
@@ -746,9 +769,13 @@ func apply(level: int) -> void:
 	var vp := get_viewport()
 	if _fall:
 		_make_fall(WEATHER[weather]["fall"])   # (more drops on higher settings)
-	env.ssao_enabled = quality >= 1
+	var normals := needs_normals(quality, _card())
+	env.ssao_enabled = quality >= 1 or normals
 	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
+	env.ssao_intensity = 0.0 if normals else 1.6   # (0: worked out, and nothing of it seen)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW if normals else
+			ProjectSettings.get_setting("rendering/environment/ssao/quality", RenderingServer.ENV_SSAO_QUALITY_MEDIUM) as RenderingServer.EnvironmentSSAOQuality,
+			true, 0.5, 0 if normals else 2, 50.0, 300.0)   # (the rest are Godot's own)
 	env.ssil_enabled = quality >= 2
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2

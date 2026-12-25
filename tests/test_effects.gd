@@ -88,6 +88,11 @@ func _run() -> void:
 	check(warmup._kept.has("smite") and warmup.smite_bell() == warmup._kept["smite"] and warmup.smite_bell().data.size() > 50000,
 			"the smite's bell is made in the background with the other sounds, before anybody needs it (%.1f s)" % ((Time.get_ticks_msec() - asked) / 1000.0))
 	_power_up_looks()
+	# ---- a Radeon works out the normals on Low too (graphics.gd needs_normals: wood had black streaks) ----
+	check(Graphics.needs_normals(0, "AMD Radeon(TM) Graphics AMD") and Graphics.needs_normals(0, "AMD Radeon RX 6700 XT Advanced Micro Devices")
+			and not Graphics.needs_normals(1, "AMD Radeon(TM) Graphics AMD") and not Graphics.needs_normals(2, "AMD Radeon(TM) Graphics AMD")
+			and not Graphics.needs_normals(0, "NVIDIA GeForce RTX 4090 NVIDIA") and not Graphics.needs_normals(0, "Intel(R) Iris(R) Xe Graphics Intel"),
+			"only a Radeon, and only on Low and Potato, works out the normals before the colors")
 	# ---- effects: the map format ----
 	var cleaned: Dictionary = MapData.clean({"pieces": [
 			{"type": "effect", "pos": [1, 2, 3], "rot": [0, 90, 0], "kind": "fireflies", "scale": 99, "amount": 0.0, "color": "#ff0000"},
