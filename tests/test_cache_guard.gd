@@ -5,6 +5,7 @@ extends SceneTree
 
 const Guard = preload("res://scripts/cache_guard.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Kept = preload("res://scripts/kept_shaders.gd")
 const PATH := "user://guard_test.cache"
 
 var failures := 0
@@ -42,6 +43,33 @@ func _initialize() -> void:
 	while not Guard.drained() and Time.get_ticks_msec() - t < 5000:
 		OS.delay_msec(1)
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
+	_kept()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
+
+
+# One material of each kind is kept (kept_shaders.gd): never two for one shader, or they would pile up map after map.
+func _kept() -> void:
+	var plain := StandardMaterial3D.new()
+	Kept.keep(plain)
+	var had := Kept.count()
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color.RED
+	red.roughness = 0.2
+	red.albedo_texture = GradientTexture2D.new()
+	Kept.keep(red)
+	check(had == 1 and Kept.count() == had, "a plain material is kept, one of another color, shine and picture is the same kind")
+	var kinds := {Kept.kind_of(plain): true}
+	for change: Array in [["transparency", BaseMaterial3D.TRANSPARENCY_ALPHA], ["cull_mode", BaseMaterial3D.CULL_DISABLED], ["shading_mode", BaseMaterial3D.SHADING_MODE_UNSHADED],
+			["emission_enabled", true], ["normal_enabled", true], ["vertex_color_use_as_albedo", true], ["uv1_triplanar", true], ["billboard_mode", BaseMaterial3D.BILLBOARD_ENABLED],
+			["blend_mode", BaseMaterial3D.BLEND_MODE_ADD], ["texture_filter", BaseMaterial3D.TEXTURE_FILTER_NEAREST], ["no_depth_test", true], ["rim_enabled", true]]:
+		var other := StandardMaterial3D.new()
+		other.set(change[0], change[1])
+		kinds[Kept.kind_of(other)] = true
+	check(kinds.size() == 13, "...one that is seen through, lit from within and so on is another (%d of 13)" % kinds.size())
+	var under := ShaderMaterial.new()
+	under.shader = Shader.new()
+	red.next_pass = under
+	Kept.keep(red)
+	check(Kept.count() == had + 1, "...and what is drawn over it is kept with it")

@@ -46,6 +46,7 @@ const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const OffMain = preload("res://scripts/off_main.gd")
+const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
@@ -1722,6 +1723,7 @@ func _build_map(sliced := false) -> void:
 	var built := 0
 	FrameProbe.note("old world" if sliced else "")
 	if world_root:
+		KeptShaders.of([world_root])   # (or this waits for what the graphics card is still getting ready: kept_shaders.gd)
 		world_root.free()
 	if sliced:
 		FrameProbe.note("land")
