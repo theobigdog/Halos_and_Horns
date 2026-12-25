@@ -386,6 +386,7 @@ const BOOM_IN := 20.0       # how quickly it pulls in (per second, as a share of
 const BOOM_BALL := 0.2      # the ball's radius (the spring's old margin)
 var cam_back := THIRD_PERSON_DISTANCE   # how far back the camera wants to be
 var _boom_ball: SphereShape3D
+var _seen_through: Array[RID] = []   # window leaves between us and the camera (the crosshair looks through them too)
 
 
 func _set_boom(length: float) -> void:
@@ -426,6 +427,7 @@ func _roof_low() -> float:
 
 
 func _update_boom(delta: float) -> void:
+	_seen_through.clear()
 	if is_inside_tree():
 		var low := _roof_low()
 		if low > 0.0 or _pivot_low > 0.0:
@@ -448,7 +450,25 @@ func _update_boom(delta: float) -> void:
 		q.collision_mask |= Brush.THICK_LAYER
 		q.collide_with_areas = true
 	q.exclude = [get_rid()]
-	var r := get_world_3d().direct_space_state.cast_motion(q)
+	var space := get_world_3d().direct_space_state
+	var r := space.cast_motion(q)
+	# (through a window's open leaves: walking along a wall under one, the view shot in to our head and out again at every
+	# leaf, Dec 24. They are a body of their own with the meta "see_through": hollow_buildings.gd)
+	for go in 3:
+		if r.size() < 2 or r[1] >= 1.0:
+			break
+		var way := q.motion
+		q.motion = Vector3.ZERO
+		q.transform.origin = from + way * r[1]
+		for h in space.intersect_shape(q, 8):
+			if (h["collider"] as Object).has_meta("see_through"):
+				_seen_through.append(h["rid"])
+		q.motion = way
+		q.transform.origin = from
+		if _seen_through.is_empty() or _seen_through[-1] in q.exclude:
+			break
+		q.exclude = [get_rid()] + _seen_through
+		r = space.cast_motion(q)
 	var target := cam_back * (r[0] if r.size() > 0 else 1.0)
 	var now := spring.spring_length
 	if target < now:
@@ -2232,21 +2252,31 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		var c := get_slide_collision(i)
 		# (anything too steep to walk up counts: bevelled edges like the city roofs' rims meet the
 		# capsule's round bottom at a slant, not straight on, and used to block you for good)
-		if c.get_normal().y < cos(floor_max_angle) - 0.02:
+		# (the limit itself, no slack under it: a draped ground piece's shoulder slopes 50.3 degrees, which was a wall to
+		# move_and_slide and no step to us. A curb 10 cm high stopped everybody dead: Dec 24)
+		if c.get_normal().y < cos(floor_max_angle) + 0.001:
 			blocker = c.get_collider()
 	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop") or (blocker as Node).has_meta("no_step"):
 		return   # props and players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
 	var xf := global_transform
-	if test_move(xf, Vector3.UP * STEP_HEIGHT):
-		return   # no headroom
-	var up_xf := xf.translated(Vector3.UP * STEP_HEIGHT)
-	if test_move(up_xf, ahead):
-		return   # still blocked up there: too tall to step onto
+	var lift := STEP_HEIGHT
+	var roof := KinematicCollision3D.new()
+	if test_move(xf, Vector3.UP * STEP_HEIGHT, roof):   # (something low overhead, a window's open leaf: as far up as there is room)
+		lift = roof.get_travel().y - 0.02
+		if lift < 0.05:
+			return   # no headroom
+	var up_xf := xf.translated(Vector3.UP * lift)
+	var wall := KinematicCollision3D.new()
+	var along := test_move(up_xf, ahead, wall)
+	if along:   # (pressed against a wall beside the step: up it along the wall; Dec 24, a curb under a window)
+		ahead = ahead.slide(Vector3(wall.get_normal().x, 0.0, wall.get_normal().z).normalized())
+		if ahead.length() < 0.05 or test_move(up_xf, ahead):
+			return   # still blocked up there: too tall to step onto
 	var over := up_xf.translated(ahead)
 	var land := KinematicCollision3D.new()
-	if not test_move(over, Vector3.DOWN * (STEP_HEIGHT + 0.05), land):
+	if not test_move(over, Vector3.DOWN * (lift + 0.05), land):
 		return   # nothing to stand on
 	if land.get_normal().y < 0.7:
 		# the round bottom may have caught the edge itself: check straight down for flat ground instead
@@ -2261,7 +2291,7 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		# (Dec 20, Ted: a disco ball rolled one way along Muffy's Town's road but not back. Two road pieces set a mm
 		# or two apart in height: a disguise's flat-bottomed box or cylinder catches the higher one's edge, and that
 		# is far too small a step to climb. If a few cm up is clear going on, it's a seam: lift over it.)
-		if rise > -0.005 and not test_move(xf, Vector3.UP * SEAM_LIFT) and not test_move(xf.translated(Vector3.UP * SEAM_LIFT), ahead):
+		if not along and rise > -0.005 and not test_move(xf, Vector3.UP * SEAM_LIFT) and not test_move(xf.translated(Vector3.UP * SEAM_LIFT), ahead):
 			global_position.y += SEAM_LIFT
 			velocity.x = wanted.x
 			velocity.z = wanted.z
@@ -2600,7 +2630,7 @@ func _aim_ray(reach: float, also_skip: Array = []) -> Dictionary:
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * reach
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)   # world only, not the invisible map bounds
-	var skip := [get_rid()]
+	var skip := [get_rid()] + _seen_through
 	for n in also_skip:
 		skip.append(n.get_rid())
 	query.exclude = skip
