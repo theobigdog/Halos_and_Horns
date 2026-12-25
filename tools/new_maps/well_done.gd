@@ -850,7 +850,7 @@ func _lounge() -> void:
 	P("med_tankard", 13.6, 16.8, 30, 0.755)
 	P("dungeon/bottle_A_labeled_brown", 14.05, 17.15, 210, 0.755)
 	P("med_tankard", 9.85, 17.5, 250, 0.755)
-	P("furniture/couch_pillows", 17.0, 23.05, 180, 0.0, {"color": "#9a2f2a"})
+	P("furniture/couch_pillows", 17.0, 23.05, 180)
 	P("furniture/table_low", 17.0, 21.75, 0)
 	P("restaurant/plate_dirty", 17.3, 21.75, 0, 0.385)
 	P("furniture/cactus_medium_B", 23.2, 15.8, 0)
