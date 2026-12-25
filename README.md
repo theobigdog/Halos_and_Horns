@@ -60,8 +60,10 @@ instead, or some of the game is lost on the way, the game ends and says why, as 
 | WASD / Space | Move / jump | Move / jump |
 | Shift | Run | Run |
 | Ctrl | Sneak | Sneak |
-| 1 / 2 | Random taunt / signature taunt | Random taunt / signature taunt |
-| E | | Animate your disguise, if it can |
+| 1 | Taunt (a random one) | Taunt (a random one) |
+| E | Open or shut a door | Open or shut a door; animate your disguise, if it can |
+| X | Work a switch | Work a switch |
+| Alt | Look around without turning (hold) | Make your Minion jump |
 | Left click | Throw a blessing | Turn into the outlined prop (hold: back to demon form) |
 | Q / Right click | Skill 1 / Skill 2 | Skill 1 / Skill 2 |
 | F | Melee | |
@@ -71,7 +73,8 @@ instead, or some of the game is lost on the way, the game ends and says why, as 
 | Tab (hold) | Roster | Roster |
 | Esc | Menu | Menu |
 
-Every key can be rebound on the Controls screen. **Ctrl +** / **Ctrl -** change the text size anywhere.
+Every key but Esc can be changed in **Settings & controls**, which also has the mouse speed, graphics, sound, text size and
+the list of Creative's keys. **Ctrl +** / **Ctrl -** change the text size anywhere.
 
 ## Fair play
 

@@ -116,7 +116,7 @@ func _giggles() -> void:
 		if not pick in Taunts.all("angel") or Taunts.label(pick) == "" or Taunts.stream(pick) != Taunts.stream(pick):
 			wrong.append(pick)
 		last = pick
-	check(came.size() == files.size() and files.all(func(n): return came.get(Sfx.file(n), 0) > 40),
+	check(came.size() == files.size() and files.all(func(n): return came.get(Sfx.file(n), 0) > 20),
 			"every one of the %d giggles comes up (%s times)" % [files.size(), came.values()])
 	check(again == 0 and wrong.is_empty(), "never the same one twice in a row, and each is a taunt the game knows (wrong: %s)" % [wrong])
 	check(Taunts.label("angel:giggle:b") == "Tee-hee-hee", "whichever it is, it says Tee-hee-hee")

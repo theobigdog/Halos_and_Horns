@@ -142,7 +142,7 @@ func _run() -> void:
 
 	# ---- too small to be a disguise (Ted, Dec 20): the coin, the key and everything their size is scenery now ----
 	var sm_in_scatter := PropLib.SMALL.filter(func(t): return t in PropLib.scatter_names() or PropLib.in_palette(t))
-	check(PropLib.SMALL.size() == 26 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
+	check(PropLib.SMALL.size() == 31 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
 	var sm_bad := []
 	for t: String in PropLib.SMALL:
 		var pc := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2], "rot": [0, 30, 0], "scale": 2.0}]})["pieces"][0] as Dictionary
@@ -508,10 +508,10 @@ func _run() -> void:
 			"a 5 x 4 floor is one batched draw per mesh, with 20 solid tiles")
 	floor_row.free()
 	# Settings: Show FPS
-	main._fps_pick.button_pressed = true
+	main.set_setting("show_fps", true)
 	await process_frame
 	check(main.fps_label.visible, "Show FPS puts the counter up")
-	main._fps_pick.button_pressed = false
+	main.set_setting("show_fps", false)
 
 	# ---- Graphics settings and music ----
 	for q in [0, 2, 1]:

@@ -7031,6 +7031,15 @@
     0.7788
    ],
    "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    3.4,
+    0.03,
+    -3.0
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,

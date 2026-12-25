@@ -29,6 +29,7 @@
 extends Node
 
 const MapData = preload("res://scripts/map_data.gd")
+const MapCache = preload("res://scripts/map_cache.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -125,7 +126,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start", "tub_lights", "tub_color", "tub_jets"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -206,6 +207,7 @@ var _plate_edit: LineEdit
 var _broken_check: CheckBox
 var _lit_check: CheckBox
 var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
+var _tub_picks := {}           # a hot tub's lights, their color, its jets (Dec 25): key -> OptionButton
 var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
 var _motion_check: CheckBox
@@ -464,6 +466,7 @@ func _rebuild_ground() -> void:
 
 
 func _rebuild_all() -> void:
+	main.OffMain.wait()   # (the title's set still being built on a worker shares the building scripts' caches, as in main.load_map)
 	_locks_changed()
 	members.clear()
 	KeptShaders.of(nodes)
@@ -473,7 +476,11 @@ func _rebuild_all() -> void:
 	nodes.clear()
 	_boxes.clear()
 	for i in map["pieces"].size():
-		nodes.append(_make_node(map["pieces"][i], i))
+		var p: Dictionary = map["pieces"][i]
+		if p["type"] in main.MADE_AHEAD:   # (kept on disk as a round's are)
+			nodes.append(MapCache.piece(p, _make_node.bind(p, i)))
+		else:
+			nodes.append(_make_node(p, i))
 
 
 # After pieces were taken out or put back: each piece keeps the node that was made from just that piece, and only the rest
@@ -630,6 +637,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
 			if p.has("fire"):
 				HollowBuildings.Firepit.set_fire(hbn, p["fire"])   # (its Fire row: Dec 22)
+			if HollowBuildings.is_of(p["kind"], "HotTub"):
+				HollowBuildings.HotTub.set_up(hbn, p)   # (its three rows: Dec 25)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
 			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
@@ -1646,7 +1655,7 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 	var hit := _ray_hit(screen_pos)
 	var p: Vector3
 	if not hit.is_empty():
-		p = hit["position"]
+		p = hit["position"] - Vector3.UP * _from_top(placing.trim_prefix("prop:"), 1.0, hit["normal"])
 	else:
 		var from := camera.project_ray_origin(screen_pos)
 		var dir := camera.project_ray_normal(screen_pos)
@@ -1656,6 +1665,14 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 		p.x = snappedf(p.x, grid)
 		p.z = snappedf(p.z, grid)
 	return p
+
+
+# What hangs by its top (town_props.gd BY_ITS_TOP: the beehive on a stem) goes with it against the underside of a branch, a beam
+# or a ceiling the mouse is on: how far below that point it is placed. 0 for everything else, and on top of things.
+func _from_top(prop: String, size: float, normal: Vector3) -> float:
+	if normal.y > -0.3 or not PropLib.base_type(prop) in PropLib.TownProps.BY_ITS_TOP:
+		return 0.0
+	return PropLib.height(PropLib.base_type(prop)) * size
 
 
 # ---------------- move / rotate / resize ----------------
@@ -2068,7 +2085,8 @@ func _surface_point(ray_from: Vector3, ray_dir: Vector3) -> Vector3:
 	q.exclude = skip
 	var hit := root.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
-		return hit["position"]
+		var held := piece(selected) if selected >= 0 else {}
+		return hit["position"] - Vector3.UP * _from_top(str(held.get("prop", "")), float(held.get("scale", 1.0)), hit["normal"])
 	var g = Plane(Vector3.UP, 0.0).intersects_ray(ray_from, ray_dir)
 	return g if g != null else ray_from + ray_dir * 10.0
 
@@ -2363,8 +2381,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
 		if flying:
-			_yaw -= mm.relative.x * 0.004
-			_pitch = clampf(_pitch - mm.relative.y * 0.004, -1.55, 1.55)
+			var moved: Vector2 = main.Player.steered(mm.relative) if main != null else mm.relative
+			_yaw -= moved.x * 0.004
+			_pitch = clampf(_pitch - moved.y * 0.004, -1.55, 1.55)
 			camera.rotation = Vector3(_pitch, _yaw, 0)
 		elif _painting:
 			_paint_at(mm.position)
@@ -3230,7 +3249,7 @@ func _process(delta: float) -> void:
 	if _status_time <= 0.0 and status and drag == "" and status.text != "":
 		_show_status("")
 	# Flying about (Ted, Dec 10: E and Q no longer go up and down; Space and Ctrl do)
-	if not _typing() and drag == "":
+	if not _typing() and drag == "" and ui.visible:   # (not under Settings: W may be pressed there to be picked)
 		var move := Vector3.ZERO
 		if not Input.is_key_pressed(KEY_CTRL) or flying:
 			if Input.is_physical_key_pressed(KEY_W): move.z -= 1
@@ -3653,6 +3672,33 @@ func save() -> bool:
 
 
 var _waited_for := ""
+
+
+# Opened from the list: a big map's pieces are made once on a worker first, behind the loading screen (Dec 25: the game stood
+# still for up to half a minute). open() then finds everything they are made of there, and does the rest as always.
+var _opening := false
+
+func opening() -> bool:
+	return _opening
+
+
+func open_shown(file_path: String) -> void:
+	if _opening:
+		return
+	var m := MapData.load_file(file_path) if DisplayServer.get_name() != "headless" and not (online and not hosting) and locked_note(file_path) == "" else {}
+	if m.get("pieces", []).size() < SHOWN_FROM:
+		open(file_path)
+		return
+	_opening = true
+	process_mode = Node.PROCESS_MODE_DISABLED   # (nothing of Creative's makes pieces or takes a key meanwhile)
+	var made: Dictionary = await main.warm_map(m)
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if active() and not testing and not main._closing:
+		open(file_path)
+	await main.warm_done(made)
+	_opening = false
+
+const SHOWN_FROM := 40   # (a first guess) a map of fewer pieces is there at once
 
 
 func open(file_path: String) -> bool:
@@ -4782,7 +4828,7 @@ func _build_ui() -> void:
 		var p = _open_pick.get_item_metadata(idx)
 		if p is String and p != "":
 			_close_drawers()
-			open(p)
+			open_shown(p)
 		_open_pick.select(0))
 	_drawer_row(file_box, "Open:").add_child(_open_pick)
 	_shared_check = CheckBox.new()
@@ -5100,8 +5146,12 @@ func _build_ui() -> void:
 			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
 		elif bk in HollowBuildings.GallowsStocks.KINDS:
 			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif HollowBuildings.HotTub.has(bk):   # (Dec 25)
+			bcats = ["Party", "Decorations", "Lighting"]
 		elif HollowBuildings.Firepit.has(bk):   # (Dec 22)
 			bcats = ["Lighting", "Decorations"]
+		elif HollowBuildings.NetCourts.has(bk) or HollowBuildings.NetGear.has(bk):   # (Dec 25)
+			bcats = ["Playground", "Furniture"] if bk == "pong_table" else ["Playground", "Street/Road"]
 		elif HollowBuildings.VolleyNet.has(bk):   # (Dec 22)
 			bcats = ["Playground", "Street/Road"]
 		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
@@ -5569,6 +5619,23 @@ func _build_ui() -> void:
 	_rows["fire"].add_child(_fire_pick)
 	_rows["fire"].visible = false
 	_inspector.add_child(_rows["fire"])
+	# A hot tub's lights, color and jets (Dec 25)
+	var Tub := HollowBuildings.HotTub
+	for tub: Array in [["tub_lights", "Lights", Tub.LIGHTS, Tub.LIGHT_NAMES, "Dusk to dawn: they come on when the map's street lamps do, and go out when they do"],
+			["tub_color", "Light color", Tub.COLOR_KEYS, Tub.COLOR_NAMES, "The lights under the water: one color, or slowly through them all"],
+			["tub_jets", "Jets", ["", "off"], ["On", "Off"], "How a round starts. In the game the button on its panel turns jets and lights off and on (X)"]]:
+		_rows[tub[0]] = HBoxContainer.new()
+		_label(_rows[tub[0]], tub[1])
+		var tub_pick := OptionButton.new()
+		for tub_name: String in tub[3]:
+			tub_pick.add_item(tub_name)
+		tub_pick.focus_mode = Control.FOCUS_NONE
+		tub_pick.tooltip_text = tub[4]
+		tub_pick.item_selected.connect(func(i): set_value(selected, tub[0], tub[2][i]))
+		_rows[tub[0]].add_child(tub_pick)
+		_rows[tub[0]].visible = false
+		_inspector.add_child(_rows[tub[0]])
+		_tub_picks[tub[0]] = [tub_pick, tub[2]]
 	# A row of house or cottage backs, normal or run down (Ted, Dec 21)
 	_rough_row = HBoxContainer.new()
 	_label(_rough_row, "Look")
@@ -6706,6 +6773,9 @@ func _sync_inspector() -> void:
 	_rows["fire"].visible = HollowBuildings.Firepit.has(bkind)
 	if _rows["fire"].visible:
 		_fire_pick.select(maxi(HollowBuildings.Firepit.FIRES.find(str(p.get("fire", ""))), 0))
+	for tub_key: String in _tub_picks:
+		_rows[tub_key].visible = HollowBuildings.HotTub.has(bkind)
+		_tub_picks[tub_key][0].select(maxi((_tub_picks[tub_key][1] as Array).find(str(p.get(tub_key, ""))), 0))
 	_motion_row.visible = bkind in HollowBuildings.FOUNTAINS or bkind in HollowBuildings.RIDES or bkind == "darkhouse"
 	if _motion_row.visible:
 		var fk := bkind in HollowBuildings.FOUNTAINS

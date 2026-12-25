@@ -4,7 +4,7 @@
 #   R  how far inside the blood's edge (over 0.5) or outside it (under), REACH pixels to either side: a hard, clean edge at any distance
 #   G  how thick it lies (0 a smear you see the tile through, 1 a pool)
 #   B, A  its surface's slope (0.5 is level): the raised lip round a pool, the ridges a rag or a boot left
-# Nothing hangs or runs: these are splashes, pools, wiped and trodden smears and a handprint, all seen from straight above.
+# Nothing hangs or runs: these are splashes, pools, wiped and trodden smears, all seen from straight above.
 import sys
 import numpy as np
 from PIL import Image
@@ -250,55 +250,9 @@ def cell_wipe():
     return pack(d, t, h, 0.62)
 
 
-HAND = 0.13      # (metres from the middle of the handprint's cell to its side; its middle is HAND_UP over the palm's)
-HAND_UP = 0.032
-
-
-def cell_hand():
-    """The handprint, in metres: a palm 10 cm across, four fingers and a thumb, thin where the skin pressed."""
-    rng = np.random.default_rng(211)
-    x = U * HAND + 0.0016 * (noise(rng, 9, 9, 2) - 0.5) * 2.0
-    y = V * HAND + HAND_UP + 0.0016 * (noise(rng, 9, 9, 2) - 0.5) * 2.0
-    px = HAND * 2.0 / N
-    palm = (1.0 - np.sqrt((x / 0.052) ** 2 + (y / 0.06) ** 2)) * 0.055
-    best = palm.copy()
-    pads = np.zeros((N, N))
-    press = 0.55 * np.exp(-((x + 0.004) ** 2 + (y - 0.006) ** 2) / 0.028 ** 2)        # (the hollow of the palm)
-    crease = np.zeros((N, N))
-
-    def line(ax, ay, bx, by, w, k):
-        nonlocal crease
-        t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0.0, 1.0)
-        bow = 0.004 * np.sin(t * np.pi)
-        q = np.hypot(x - ax - (bx - ax) * t + bow * (by - ay) * 12.0, y - ay - (by - ay) * t - bow * (bx - ax) * 12.0)
-        crease = np.maximum(crease, np.exp(-(q / w) ** 2) * k)
-
-    line(-0.045, 0.018, 0.018, 0.036, 0.0016, 0.8)                                     # (the creases across the palm)
-    line(-0.04, 0.0, 0.034, 0.022, 0.0015, 0.7)
-    line(0.03, 0.026, 0.006, -0.05, 0.0017, 0.8)
-    fingers = [(-0.034, 0.05, 0.05, -0.12, 0.0085), (-0.012, 0.058, 0.064, -0.03, 0.0085), (0.012, 0.058, 0.068, 0.03, 0.0085),
-               (0.034, 0.05, 0.056, 0.12, 0.0085), (0.045, -0.01, 0.05, np.pi * 0.5 - np.arctan2(0.5, 0.85), 0.009)]
-    for i, (fx, fy, long, lean, wide) in enumerate(fingers):
-        ax, ay = np.sin(lean), np.cos(lean)
-        s = (x - fx) * ax + (y - fy) * ay
-        t = (x - fx) * ay - (y - fy) * ax
-        c = np.clip(s, 0.0, long)
-        f = wide * (1.0 + 0.06 * np.sin(s / long * 9.0)) - np.hypot(s - c, t)
-        k = 0.004
-        best = np.where(np.abs(best - f) < k, np.maximum(best, f) + (k - np.abs(best - f)) ** 2 / (4.0 * k), np.maximum(best, f))
-        joints = [0.36, 0.7] if i < 4 else [0.52]
-        for j in joints:                                           # (a finger's joints hardly touch)
-            crease = np.maximum(crease, np.exp(-((s - long * j + 14.0 * t * t) / 0.0021) ** 2) * (np.abs(t) < wide) * 0.75)
-        pads = np.maximum(pads, np.exp(-(((s - long * 0.92) / 0.008) ** 2 + (t / 0.006) ** 2)))
-    d = best / px
-    d = edge(d > 0.0)
-    ridges = 0.5 + 0.5 * np.sin((np.hypot(x * 1.3 + 0.01, y - 0.1) + 0.002 * noise(rng, 12, 12, 2)) * 2.0 * np.pi / 0.0022)
-    spot = noise(rng, 24, 24, 2)
-    rim = np.exp(-((d - 9.0) / 9.0) ** 2)
-    t = 0.46 + 0.3 * rim + 0.22 * (noise(rng, 7, 7, 2) - 0.4) - 0.34 * press - 0.4 * crease - 0.09 * ridges - 0.3 * np.clip((0.36 - spot) / 0.12, 0.0, 1.0) + 0.16 * pads
-    t = np.clip(t, 0.07, 0.95) * np.clip(d / 5.0, 0.0, 1.0)
-    h = lip(d, 12.0) * 3.4 + t * 8.0
-    return pack(d, t, h, 0.62)
+def cell_empty():
+    """The old handprint's place, left bare (a cell's place is a number in butcher_blood.gd): the prints are make_blood_print.py's."""
+    return np.dstack([np.zeros((OUT, OUT)), np.zeros((OUT, OUT)), np.full((OUT, OUT), 128.0 / 255.0), np.full((OUT, OUT), 128.0 / 255.0)])
 
 
 def cell_drops():
@@ -338,7 +292,7 @@ def cell_drops():
 
 
 # (butcher_blood.gd's CELLS are in this order, four to a row)
-CELLS = [cell_pool, cell_pool_b, cell_drag, cell_trodden, cell_burst, cell_wipe, cell_hand, cell_drops]
+CELLS = [cell_pool, cell_pool_b, cell_drag, cell_trodden, cell_burst, cell_wipe, cell_empty, cell_drops]
 
 
 def look(sheet):

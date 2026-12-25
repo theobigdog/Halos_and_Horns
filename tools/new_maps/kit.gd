@@ -264,6 +264,20 @@ func other(p: Dictionary) -> void:
 	pieces.append(p)
 
 
+# The map's shrine, the one place to swap skills mid-round. Every map the game comes with has one (Dec 25): save() complains without
+# it. Put it down last. y is the floor's top there; it wants open floor on all sides, in easy reach of both starts.
+# `beside`: the one thing it may stand up against (a pond is spoken for as a box, its bank with it).
+func shrine(x: float, z: float, y: float, beside := "") -> void:
+	for i in 24:   # (it is round, 1.75 m to its rim)
+		var p := Vector2(x, z) + Vector2.from_angle(TAU * i / 24.0) * 1.9
+		var near := taken.filter(func(t: Array) -> bool: return t[3] != beside and _off(t, p) <= 0.0)
+		if not near.is_empty() or not edge.within(p.x, p.y, 0.6):
+			said.append("the shrine at %.1f, %.1f runs into %s" % [x, z, "the edge" if near.is_empty() else str(near[0][3])])
+			break
+	take(x, z, 4.4, 4.4, 0.0, "the shrine")
+	pieces.append({"type": "shrine", "pos": _at(x, y, z), "rot": _yaw_vec(0.0)})
+
+
 func starts(angel: Vector2, demon: Vector2) -> void:
 	for e: Array in [["angel_spawn", angel], ["demon_spawn", demon]]:
 		pieces.append({"type": e[0], "pos": _at(e[1].x, floor_at(e[1].x, e[1].y) + 0.12, e[1].y)})
@@ -279,6 +293,8 @@ func save(file: String) -> void:
 		elif a == "--ship" and not file.ends_with("_lit"):   # (the finished map, as the game ships it)
 			out = "res://maps/%s.json" % file
 	map["pieces"] = pieces
+	if not pieces.any(func(p: Dictionary) -> bool: return p["type"] == "shrine"):
+		said.append("no shrine: every map the game comes with has one")
 	if finished:
 		for p: Dictionary in pieces:
 			if p["type"] != "prop":

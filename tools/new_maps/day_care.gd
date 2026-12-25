@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_windows()
 	_lights()
 	k.starts(Vector2(-17.4, 4.4), Vector2(17.6, -3.4))
+	k.shrine(1.8, 17.2, F)   # (on the boards in the sun from the windows, clear of the railway)
 	k.finished = true
 	k.save("day_care")
 	if "--ship" in OS.get_cmdline_user_args():

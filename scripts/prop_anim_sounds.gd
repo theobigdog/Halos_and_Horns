@@ -98,8 +98,10 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"f_pip": buf = _hollow(rng, 1450.0, 75.0)
 			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
+			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
+				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
-		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
+		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer", "b_fire"])
 		_lock.lock()
 		_cache[sound_name] = have
 		_lock.unlock()
@@ -127,6 +129,8 @@ static func _make_all() -> void:
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
 		get_sound(s)
 	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
+		get_sound(s)
+	for s in load("res://scripts/town_sounds.gd").ALL:   # (Dec 25)
 		get_sound(s)
 	for s in load("res://scripts/pool_sounds.gd").ALL:   # (Dec 24)
 		get_sound(s)

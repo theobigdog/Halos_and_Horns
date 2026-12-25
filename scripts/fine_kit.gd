@@ -52,8 +52,7 @@ const MODES := {
 const THIN := ["x_leaf", "x_cloth", "x_straw", "x_damask", "x_galloon", "x_stitch", "x_bullion", "x_awning", "x_strap"]   # (seen from both sides)
 
 static var _mats := {}
-static var _solid: Shader
-static var _leaf: Shader
+static var _shaders := {}   # "mode thin" -> its shader
 
 
 static func owns(bucket: String) -> bool:
@@ -455,19 +454,62 @@ static func material(bucket: String) -> Material:
 	else:
 		assert(MODES.has(b), "fine_kit: no substance is called '%s' (MODES)" % b)
 		var two := b in THIN
-		if (_leaf if two else _solid) == null:
+		var sk := "%d %s" % [MODES.get(b, 0), two]
+		if not _shaders.has(sk):
 			var sh := Shader.new()
-			sh.code = FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back")
-			if two:
-				_leaf = sh
-			else:
-				_solid = sh
-		m.shader = _leaf if two else _solid
+			sh.code = slim(FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"), MODES.get(b, 0))
+			_shaders[sk] = sh
+		m.shader = _shaders[sk]
 		m.set_shader_parameter("mode", MODES.get(b, 0))
 		if b == "x_print" or b == "x_coin":
 			m.set_shader_parameter("sheet", load(PRINT))
 	_mats[b] = m
 	return m
+
+
+# SOLID with only what this mode runs: every "if (mode == ...)" of the fragment shader's own level that isn't about it left out, and the
+# functions nothing calls any more. The same sums for the same substance. (Dec 25: all 140 of them in one shader made 270,000 characters
+# that took the main thread a second to put on the graphics card, twice, on every start, shader cache or not: a frozen menu.)
+static func slim(code: String, mode: int) -> String:
+	code = code.replace("\r", "")
+	var at := code.find("\nvoid fragment()")
+	var body := code.substr(at)
+	var out := PackedStringArray()
+	var from := 0
+	while true:
+		var a := body.find("\n\tif (mode ", from)
+		if a < 0:
+			break
+		out.append(body.substr(from, a - from))
+		var end := body.find("\n\t}\n", a)   # (the end of the whole chain)
+		var kept := PackedStringArray()
+		for branch in body.substr(a, end - a).split("\n\t} else "):
+			var cond := branch.strip_edges().get_slice("\n", 0).get_slice(" {", 0)
+			if ("mode == %d)" % mode) in cond or ("mode == %d " % mode) in cond or not "mode ==" in cond:
+				kept.append(branch.strip_edges(true, false))
+		if not kept.is_empty():
+			out.append("\n\t" + "\n\t} else ".join(kept) + "\n\t}")
+		from = end + 3
+	out.append(body.substr(from))
+	body = "".join(out)
+	# the functions: each starts at the line's beginning and ends with the next "}" there
+	var parts := code.left(at).split("\n}\n")
+	var used := body
+	var keep := []
+	for i in range(parts.size() - 1, -1, -1):   # (one may only call those above it)
+		var f: String = parts[i]
+		var ms := _fn.search_all(f)   # (the last: what stands before it, a table or a function of one line, stays)
+		if i < parts.size() - 1:
+			if not ms.is_empty() and ms[-1].get_string(1) != "vertex" and not (ms[-1].get_string(1) + "(") in used:
+				f = f.left(ms[-1].get_start())
+			else:
+				f += "\n}\n"
+		used += f
+		keep.push_front(f)
+	return "".join(keep) + body
+
+# (the first line of a function of more than one)
+static var _fn := RegEx.create_from_string("(?m)^\\w+ (\\w+)\\([^;{]*\\) ?\\{(?!.*\\}[ \\t]*(//.*)?$)")
 
 
 # What each mesh needs beside its material: no dirt overlay (it is made for wood and stone: on food and glass it was grey

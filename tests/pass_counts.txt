@@ -11,9 +11,9 @@ breath 23 8
 bright_days 63 22
 brush 34 37
 building.sh 14 98
-builtin_maps 505 115
+builtin_maps 602 214
 cache_guard 12 1
-cheaters 76 17
+cheaters 91 17
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -35,7 +35,7 @@ fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
 foam_cloud 61 43
-gameplay 163 36
+gameplay 167 30
 gate_net.sh 27 78
 gate_net.sh:relay 27 109
 grant_codes 272 8
@@ -43,14 +43,17 @@ ground_pull 22 53
 ground_shapes 54 22
 heads 8 233
 home_facing 30 24
-honest_moves 72 214
+honest_moves 72 173
+honest_things 223 149
 hoop_play 63 45
-host_checks 113 45
+host_checks 113 39
+hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
-lobby_ready 71 49
+lobby_ready 71 46
 locks 51 22
+lore 33 30
 low_ceiling 18 28
 map_edge 240 48
 map_later 14 44
@@ -61,6 +64,7 @@ models 1662 198
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 13
+net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94
@@ -71,7 +75,7 @@ pool 108 10
 portals 34 106
 power 67 27
 prop_fit 47 32
-props 124 60
+props 124 46
 push_gate 64 26
 quit 18 50
 relay_drop 21 85
@@ -83,12 +87,13 @@ round_ends 37 55
 rules 133 32
 sara 25 32
 saves 62 20
-seen_online 68 84
+seen_online 68 79
 set_bonuses 289 15
+settings 62 21
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 86 29
-skills 274 173
+skills 274 206
 snow_and_rain 441 22
 sounds 28 17
 sports 18 22
@@ -98,6 +103,7 @@ start_spots 21 41
 still.sh 6 78
 tent 18 19
 title_motion 24 53
+town 38 8
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49

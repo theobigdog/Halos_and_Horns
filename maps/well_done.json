@@ -13770,6 +13770,15 @@
     1.4
    ],
    "type": "model"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.03,
+    4.8
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,

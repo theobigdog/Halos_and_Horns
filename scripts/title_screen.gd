@@ -128,7 +128,7 @@ func progress() -> float:
 	return 1.0 if _built else float(stage.parts_in) / (TitleStage.PARTS + 1) if stage != null else 0.0
 
 
-# The menu waits no longer for the set: it comes up over the splash picture (main.gd TITLE_WAIT).
+# The menu waits no longer for the set: it comes up over the splash picture.
 func open() -> void:
 	_open = true
 

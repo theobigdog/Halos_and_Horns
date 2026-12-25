@@ -11,6 +11,7 @@
 extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 const SPARES := 1          # finished bodies kept ready per look
 const KEEP := 40           # ...and in all (the longest unused go first)
@@ -49,11 +50,11 @@ static var _warm_said := {}       # looks named in the log so far (one line each
 static var predraw_ok := false    # main.gd: in the menus or the lobby, not in a round or Creative
 static var last_input_ms := 0     # main.gd _input
 static var quiet_ms := 2500
-const PREDRAW_GAP_MS := 1200
+const PREDRAW_GAP_MS := 3000      # (Dec 25: was 1200; the menu's own pictures come first)
 const PREDRAW_MAX := 2            # warm bodies waiting for their first draw (the worker waits past this)
 static var _predraw := []         # [rig, warm key] (shared with the worker: _mx)
 static var _pd_views := []        # the two little views (main thread)
-static var _pd_now: Array = []    # [rig, warm key, frames] being drawn
+static var _pd_now: Array = []    # [rig, warm key] being drawn
 static var _pd_next := 0
 static var predrawn := 0
 
@@ -466,21 +467,8 @@ static func _tick() -> void:
 
 # A warm body: freed if every shader it draws was drawn here before, else drawn once, unseen, when the menus are quiet.
 static func _tick_predraw() -> void:
-	if not _pd_now.is_empty():
-		_pd_now[2] += 1
-		if _pd_now[2] == 3:
-			_pd_now[0].reparent(_pd_views[1].get_child(0), false)   # (two frames in each view)
-		if _pd_now[2] < 6:
-			return
-		var rig: Node = _pd_now[0]
-		_mark_drawn(rig)
-		_warm_done(_pd_now[1])
-		rig.queue_free()
-		for v in _pd_views:
-			v.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_pd_now = []
-		predrawn += 1
-		_pd_next = Time.get_ticks_msec() + PREDRAW_GAP_MS
+	if not _pd_now.is_empty() or Time.get_ticks_msec() < _pd_next:
+		return
 	_mx.lock()
 	var next = _predraw[0] if not _predraw.is_empty() else null
 	_mx.unlock()
@@ -491,18 +479,48 @@ static func _tick_predraw() -> void:
 		_take_predraw()
 		rig.free()
 		_warm_done(next[1])
+		_pd_next = Time.get_ticks_msec() + PREDRAW_GAP_MS
 		return
 	var now := Time.get_ticks_msec()
-	if not predraw_ok or now < _pd_next or now - last_input_ms < quiet_ms:
+	if not predraw_ok or now - last_input_ms < quiet_ms:
 		return
 	if not Characters.finish(rig, false):
 		return   # (the builder holds the animation library: next frame)
 	_take_predraw()
-	_pd_now = [rig, next[1], 0]
-	var views := _views()
-	views[0].get_child(0).add_child(rig)
-	for v in views:
+	_pd_now = [rig, next[1]]
+	_draw_once(rig, next[1])
+
+
+# In each of the two views: hidden till the background has made its pipelines, then shown a part a frame. (Dec 25: it was shown at once
+# and held the menu still for a second or two while they were made.)
+static func _draw_once(rig: Node3D, k: String) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	for v: SubViewport in _views().duplicate():
+		if rig.get_parent() == null:   # (before any waiting: the game can close meanwhile, and a node left over then crashes it)
+			v.get_child(0).add_child(rig)
+		else:
+			rig.reparent(v.get_child(0), false)
+		while is_instance_valid(v) and not v.is_inside_tree():
+			await tree.process_frame   # (made this frame: it goes in at its end)
+		if not is_instance_valid(rig):
+			return
+		FirstDraw.hide(rig)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		await FirstDraw.settle(null, 20000)
+		for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
+			if is_instance_valid(g):
+				FirstDraw._show(g)
+				await tree.process_frame
+		if not is_instance_valid(rig) or not is_instance_valid(v):
+			return   # (the game closed)
+		await tree.process_frame
+		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_mark_drawn(rig)
+	_warm_done(k)
+	rig.queue_free()
+	_pd_now = []
+	predrawn += 1
+	_pd_next = Time.get_ticks_msec() + PREDRAW_GAP_MS
 
 
 static func _take_predraw() -> void:

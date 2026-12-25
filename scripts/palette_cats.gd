@@ -95,6 +95,8 @@ static func cats(id: String, is_ground := false) -> Array:
 			out.append("Ground")
 		out.erase("Fences/pillars/walls")
 	# a few that the words get wrong
+	if name in ["town_grill", "town_bin", "beehive_hanging"]:
+		out = load("res://scripts/town_props.gd").cats(name)   # (Dec 25)
 	if name == "arch":
 		out = ["Fences/pillars/walls", "Graveyard"]
 	if name.begins_with("potion_"):

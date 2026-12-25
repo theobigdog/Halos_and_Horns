@@ -192,6 +192,7 @@ func _initialize() -> void:
 	for p: Dictionary in k.pieces:
 		if p["type"] == "angel_spawn":
 			p["pos"][1] = snappedf(STAGE_TOP + 0.12, 0.001)
+	k.shrine(5.8, 8.8, SAND)   # (on the open sand in the middle of the beach)
 	k.finished = true
 	k.save("last_resort")
 	quit()

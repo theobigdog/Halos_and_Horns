@@ -212,7 +212,7 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	for i in BLOCKS.size():
 		_block(k, BLOCKS[i], i)
 	_rail(k)
-	_blood(k)
+	_blood(k, look)
 
 
 # Steel round the hatch (its jambs and head, both faces) and round the doorway's edges, over where the tiles stop.
@@ -818,7 +818,7 @@ static func _rail(k: Dictionary) -> void:
 # The blood (butcher_blood.gd: splashes and smears, never a run or a drip): on the floors (one dragged, one trodden, a trail of
 # drops to a drain), the walls by the saw and the smokehouse, the case, the counter and the hatch's ledge; handprints on the
 # partition and the right wall. Every face below is the REAL one: looks-only boxes stand 4 mm out of their numbers.
-static func _blood(k: Dictionary) -> void:
+static func _blood(k: Dictionary, look: int) -> void:
 	var st := BB.bucket(k)
 	var r := Vector3.RIGHT
 	var l := Vector3.LEFT
@@ -846,10 +846,12 @@ static func _blood(k: Dictionary) -> void:
 	BB.lay(st, BB.BURST, Vector3(3.95, 1.0, -tz), r, Vector3.UP, 0.42, BB.TILE, {"dry": 0.35, "creep": 1, "lift": 2})
 	BB.lay(st, BB.BURST, Vector3(-tx, 1.0, -3.2), Vector3.BACK, Vector3.UP, 0.36, BB.TILE, {"dry": 0.4, "creep": 1, "flip": true, "lift": 2})
 	var back := PZ - PT * 0.5 - 0.021
-	BB.hand(st, Vector3(2.35, 1.2, back), l, Vector3.UP, 1.0, BB.TILE)
-	BB.hand(st, Vector3(tx, 1.15, 1.55), Vector3.BACK, Vector3.UP, 1.0, BB.TILE)
-	BB.hand(st, Vector3(-4.2, 1.25, back), l, Vector3.UP, 0.9, BB.TILE)
+	var prints := BB.print_bucket(k)
+	var lift := 1.0 if look == 2 else 0.65   # (black tiles)
+	BB.hand(prints, Vector3(2.35, 1.2, back), l, Vector3.UP, 1.0, BB.TILE, 9.0, lift)
+	BB.hand(prints, Vector3(tx, 1.15, 1.55), Vector3.BACK, Vector3.UP, 1.0, BB.TILE, -6.0, lift)
+	BB.hand(prints, Vector3(-4.2, 1.25, back), l, Vector3.UP, 0.9, BB.TILE, 3.0, lift)
 	# the case's and the counter's fronts (the counter's panel stands 14 mm out), the hatch's ledge
 	BB.lay(st, BB.BURST, Vector3(-2.0, 0.36, CASE[3]), r, Vector3.UP, 0.27, BB.STEEL, {"dry": 0.35, "lift": 3})
-	BB.hand(st, Vector3(0.75, 0.62, float(CTR[3]) + 0.014), r, Vector3.UP, 0.9, BB.STEEL)
+	BB.hand(prints, Vector3(0.75, 0.62, float(CTR[3]) + 0.014), r, Vector3.UP, 0.9, BB.STEEL, -12.0, lift)
 	BB.lay(st, BB.POOL_B, Vector3(float(HATCH[0]) + 0.3, float(HATCH[2]) + LEDGE, PZ + 0.05), r, Vector3.FORWARD, 0.2, BB.STEEL, {"dry": 0.3})

@@ -1,8 +1,7 @@
-# Taunts: key 1 plays a random taunt (never the signature), key 2 plays your
-# signature taunt. Angels are female (giggles, sing-song), demons are male
+# Taunts: one key (1), a random one of your side's every time (Ted, Dec 25: "just make all taunts random from the full
+# list of taunts"; there was a second key for a "signature" taunt, now one of the list). Angels are female (giggles, sing-song), demons are male
 # (grunts, chuckles) - the reverse of Witch It, on purpose.
-# Most are finished files (sfx.gd), a few are still made in code; eventually players
-# pick their signature taunt in the wardrobe.
+# Most are finished files (sfx.gd), a few are still made in code.
 # A taunt's full name says whose it is and which: "demon:nyah". One that was performed more than once (TAKES) also says
 # which take, "angel:giggle:c": whoever taunts picks it, and the name is what the others get, so all hear the same one.
 extends RefCounted
@@ -16,7 +15,6 @@ const DemonTaunts = preload("res://scripts/demon_taunts.gd")
 # heavenly laugh, angel choir, come-here whistle; maniacal laugh, over-here whistle, deep nyah-nyah, low wolf
 # whistle, "Ooover heeere!"). Key -> label shown on screen.
 const TAUNTS := {"angel": AngelTaunts.TAUNTS, "demon": DemonTaunts.TAUNTS}
-const SIGNATURES := {"angel": {"label": AngelTaunts.SIGNATURE_LABEL}, "demon": {"label": DemonTaunts.SIGNATURE_LABEL}}
 
 const TAKES := {"angel": AngelTaunts.TAKES, "demon": {}}
 
@@ -31,12 +29,7 @@ static func pitch(full_name: String) -> float:
 	return GameRules.f("demon_pitch") if full_name.begins_with("demon") else GameRules.f("angel_pitch")
 
 
-static func signature(role: String) -> String:
-	return role + ":signature"
-
-
-# Random pick from the side's pool. Never the signature (it isn't in the pool),
-# and never the same one twice in a row; nor the same take as the last time that taunt came up.
+# Random pick from all the side has. Never the same one twice in a row; nor the same take as the last time that taunt came up.
 static func pick_random(role: String, last: String) -> String:
 	last = ":".join(last.split(":").slice(0, 2))
 	var names: Array = TAUNTS[role].keys()
@@ -62,19 +55,23 @@ static func _takes(full_name: String) -> Array:
 	return TAKES[parts[0]].get(parts[1], [])
 
 
-# Every taunt a side can make, by its full name: each take, and the signature.
+# Every taunt a side can make, by its full name: each take.
 static func all(role: String) -> Array:
 	var out := []
 	for k in TAUNTS[role]:
 		var takes := _takes(role + ":" + k)
 		out.append_array([role + ":" + k] if takes.is_empty() else takes.map(func(t): return role + ":" + k + ":" + t))
-	return out + [signature(role)]
+	return out
+
+
+# Is this one of the game's taunts? (names come from other players' games)
+static func known(full_name: String) -> bool:
+	var role := full_name.get_slice(":", 0)
+	return TAUNTS.has(role) and full_name in all(role)
 
 
 static func label(full_name: String) -> String:
 	var parts := full_name.split(":")
-	if parts[1] == "signature":
-		return SIGNATURES[parts[0]]["label"]
 	return TAUNTS[parts[0]][parts[1]]
 
 

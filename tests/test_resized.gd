@@ -132,7 +132,7 @@ func lots_in(node: Node3D, size: Vector3) -> Array:
 # saved map (what they are like at a size: test_volley.gd).
 func _made_anew() -> void:
 	var want := Vector3(1.5, 1.2, 0.7)
-	for kind: String in HollowBuildings.VolleyNet.KINDS:
+	for kind: String in HollowBuildings.VolleyNet.KINDS.keys() + HollowBuildings.NetCourts.KINDS.keys() + HollowBuildings.HotTub.KINDS.keys():   # (and the courts and the hot tub: Dec 25)
 		var i: int = ed.place("building:" + kind, Vector3.ZERO)
 		ed.placing = ""
 		pull(i, want)

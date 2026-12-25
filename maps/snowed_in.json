@@ -10627,6 +10627,15 @@
     0.0
    ],
    "type": "prop"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -9.2,
+    0.15,
+    -2.5
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,

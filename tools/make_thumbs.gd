@@ -17,6 +17,9 @@ const THUMB := 64
 # Pictured by a part of it, a box to fill the picture with: all of a volleyball net is too thin to see at this size (Dec 22).
 const PART := {"building_volley_net": AABB(Vector3(2.5, 0.0, -0.4), Vector3(2.5, 2.7, 0.8)), "building_volley_sand": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
 	"building_volley_gym": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
+	"building_tennis_court": AABB(Vector3(4.6, 0.0, -0.9), Vector3(2.3, 1.2, 1.8)), "building_tennis_net": AABB(Vector3(4.9, 0.0, -0.6), Vector3(1.7, 1.2, 1.2)),   # (Dec 25)
+	"building_badminton_court": AABB(Vector3(1.5, 0.0, -0.9), Vector3(2.0, 1.65, 1.8)), "building_badminton_net": AABB(Vector3(1.7, 0.0, -0.4), Vector3(1.75, 1.6, 0.8)),
+	"building_pickle_court": AABB(Vector3(1.6, 0.0, -0.9), Vector3(2.0, 1.05, 1.8)), "building_pickle_net": AABB(Vector3(1.8, 0.0, -0.5), Vector3(1.6, 1.0, 1.0)),
 	"building_light_string": AABB(Vector3(-0.55, 0.0, -0.06), Vector3(1.1, 0.22, 0.12))}
 
 # Small things in a big box, drawn this many times larger for the picture (leaves coming down were a few specks; Dec 24).

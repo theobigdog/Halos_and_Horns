@@ -174,11 +174,8 @@ var chat_team_only := false
 # Text size for everything (menus, HUD, Creative): the whole 2D layer is scaled. Settings, or Ctrl + / Ctrl - anywhere.
 const UI_SCALES := [0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5]
 var ui_scale := 1.0
-var _ui_scale_pick: OptionButton
 var _scroll_panels := []         # [ScrollContainer, its contents]: panels that scroll when too tall for the screen
 var chat_font_size := 22         # Settings: how big chat text is (each player picks their own; was 17)
-var _chat_size_pick: SpinBox
-var _fps_pick: CheckButton
 var fps_label: Label            # (Settings: "Show FPS", off by default; Ted, Nov 26)
 var _fps_tick := 0.0
 var lobby_chat: PanelContainer   # the lobby's own chat: a log and a box to type in
@@ -250,8 +247,6 @@ var _public_ip := ""
 var _room_code := ""          # the relay room code (the host's, or the one we joined with)
 var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
-var _settings_code_row: HBoxContainer
-var _settings_code_label: Label
 var _relay_override := ""     # --relay=HOST[:PORT]
 var _settings := ConfigFile.new()
 var ping_label: Label
@@ -265,7 +260,6 @@ var graphics: Graphics          # sky, lighting and the graphics quality setting
 var music: Music               # the soundtrack (music.gd)
 var _music_volume := 0.6
 var _sound_volume := 1.0
-var _quality_pick: OptionButton
 # Game rules (game_rules.gd): Standard, or the player's own Custom set (saved). The host's count online.
 var rules_custom := GameRules.standard()
 var rules_use_custom := false
@@ -279,8 +273,6 @@ var _solo_row: HBoxContainer
 var _solo_popup: Control          # host alone: someone joined mid-round
 var _solo_label: Label
 var _solo_until := 0.0
-var _music_slider: HSlider
-var _sound_slider: HSlider
 
 
 func _ready() -> void:
@@ -379,7 +371,6 @@ func _ready() -> void:
 	await _boot_step(0.6, 0.63, "menus")
 	_build_menu()
 	_build_pause_menu()
-	_build_controls()
 	_build_lobby()
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -404,10 +395,6 @@ func _ready() -> void:
 		title_screen.main = self
 		add_child(title_screen)
 		title_screen.build_stage()
-		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
-		while not title_screen.built() and Time.get_ticks_msec() < limit:
-			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
-			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
 	_handle_command_line()
@@ -434,10 +421,8 @@ var booted := false
 var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
 var title_screen: CanvasLayer = null # the title screen's backdrop and logo (never headless)
 var _boot_ms := 0
-# How long the loading screen waits for the title's 3D set (ms). Then the menu comes up over the splash picture and the set
-# fades in when it's ready. After an update, or with the graphics card's own cache gone, that takes 20 to 35 s: no use waiting.
-const TITLE_WAIT := 6000
-const TITLE_WAIT_COLD := 1500
+# The loading screen does not wait for the title's 3D set (Dec 25: it did, for up to 6 s of every start): the menu comes up over
+# the splash picture, which is that same set, and the set fades in when it's ready (title_screen.gd).
 
 
 # A loading screen is up (or gone). The main thread has little else to do, so it answers the worker for most of a frame
@@ -515,10 +500,17 @@ func map_pending() -> bool:
 	return _map_later != ""
 
 
+# The menu, with something still on its way that somebody may want any moment, or with somebody at it.
+const LATER_MS := 5000          # (a first guess) looks are only built for later after this long without input
+func _busy_menu() -> bool:
+	return mode == "menu" and _map_can_wait() and (map_pending() or title_screen != null and not title_screen.built() or FxWarmup.busy
+			or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms < LATER_MS)
+
+
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and not controls_panel.visible and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
+			and tutorial == null and settings_screen == null and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -621,8 +613,13 @@ func _map_work() -> void:
 func _read_editor() -> void:
 	if _map_hurry:
 		await get_tree().create_timer(5.0).timeout
+	# (first the building scripts nobody has asked for yet, one at a time on a worker: its palette asks them all)
+	for part: String in HollowBuildings.PARTS:
+		if mode != "menu" or _closing:
+			return
+		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
 	if _editor_gd == null and mode == "menu" and not _closing:
-		_editor_gd = load("res://scripts/editor.gd")
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)
@@ -671,6 +668,7 @@ func _draw_ahead() -> void:
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
 var _map_screen: CanvasLayer = null
+const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no longer than this for the effects
 
 func _when_map_ready(go: Callable) -> void:
 	if _map_screen != null:
@@ -683,7 +681,9 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = true
 		if title_screen != null:
 			title_screen.hold(true)
-		while (_map_later != "" or FxWarmup.busy) and mode == "menu":
+		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
+		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
+		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == "menu":
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == "menu":
@@ -718,20 +718,17 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if tutorial != null:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
+	if settings_screen != null:
+		return   # (the same: settings_screen.gd)
 	if _offer != null and _offer.visible:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 			_answer_offer(false)
 			get_viewport().set_input_as_handled()
 		return
 	if mode == "editor":
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-			_close_controls()
-			get_viewport().set_input_as_handled()
 		return   # Creative handles its own keys
 	if mode == "menu":
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-			_close_controls()
-		elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
+		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
 			_close_wardrobe()
 		return
 	if chat_edit.visible:
@@ -748,9 +745,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and shrine_panel.visible:
 		_close_shrine()
-		return
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-		_close_controls()
 		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
 		_close_rules()
@@ -781,7 +775,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menu_panel.visible or pause_panel.visible or lobby_panel.visible or (players_panel != null and players_panel.panel.visible) \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
+			or tutorial != null or settings_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -858,6 +852,18 @@ func open_tutorial(start := "") -> void:
 	music.hushed = true
 	if title_screen != null:
 		title_screen.hold(true)   # (nobody sees it)
+	_refresh_mouse()
+
+
+# The Lore book (lore_screen.gd; Dec 25), from the main menu. It is kept where the Tutorial is, only ever one of the two:
+# so all that waits for the Tutorial to close, or closes it, does the same for this.
+func open_lore() -> void:
+	if tutorial != null:
+		return
+	tutorial = load("res://scripts/lore_screen.gd").open(hud_layer)
+	tutorial.closed.connect(_tutorial_closed)
+	if title_screen != null:
+		title_screen.hold(true)
 	_refresh_mouse()
 
 
@@ -1524,7 +1530,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
 					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
+				if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
 						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
@@ -1670,7 +1676,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			hb.position = pos
 			hb.rotation = MapData.rot_rad(p)
-			if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
+			if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
 				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -1692,6 +1698,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
 			if p.has("fire"):
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
+			if HollowBuildings.is_of(p["kind"], "HotTub"):
+				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -1780,6 +1788,53 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 			made[i] = [p, _piece_node(p, terrain)]
 			if p["type"] == "building":
 				HollowBuildings.size(p["kind"])   # (asked as it goes in; some kinds build their first look to know it)
+	Models.festive = was
+	return i
+
+
+# Creative opens a map (editor.open_shown): the same, behind a loading screen of its own, till warm_done.
+func warm_map(m: Dictionary) -> Dictionary:
+	var made := {}
+	_made_lots.append(made)
+	_map_screen = LoadingScreen.new()
+	add_child(_map_screen)
+	set_process_unhandled_input(false)
+	OffMain.serve_ms = 14.0
+	Models.entry("")
+	var n := 0
+	while n < m["pieces"].size() and not _closing and editor.active():
+		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
+		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map")
+		n = got if got is int else m["pieces"].size()
+	_map_screen.step(0.95, "map")
+	for i in 3:
+		await get_tree().process_frame   # (the bar gets there: the last of it takes a moment)
+	return made
+
+
+func warm_done(made: Dictionary) -> void:
+	_free_made(made)
+	OffMain.serve_ms = 3.0
+	set_process_unhandled_input(true)
+	for i in 2:
+		await get_tree().process_frame
+	if _map_screen != null:
+		_map_screen.finish()
+		_map_screen = null
+
+
+func _warm_lot(pieces: Array, terrain: Dictionary, festive: bool, from: int, made: Dictionary) -> int:
+	var was := Models.festive
+	Models.festive = festive
+	var i := from
+	var until := Time.get_ticks_msec() + 200
+	while i < pieces.size() and not BgTasks.stopping and Time.get_ticks_msec() < until:
+		var p: Dictionary = pieces[i]
+		i += 1
+		if p["type"] in MADE_AHEAD:
+			made[i] = [p, _piece_node(p, terrain)]
+			if p["type"] == "building":
+				HollowBuildings.size(p["kind"])
 	Models.festive = was
 	return i
 
@@ -1934,7 +1989,7 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+				if HollowBuildings.court_floor(p["kind"]) > 0.0:
 					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
 					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
 					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
@@ -2288,7 +2343,7 @@ func _flat_tops() -> Array:
 		_flats = []
 		_deeps = []
 		for p in _flats_of:
-			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+			if p["type"] == "building" and HollowBuildings.court_floor(p["kind"]) > 0.0:   # (a sports court's floor)
 				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
 				continue
@@ -2326,8 +2381,8 @@ func ground_height(at: Vector2) -> float:
 		var p: Dictionary = f[0]
 		if p["type"] == "building":   # (a volleyball court's floor)
 			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
-			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
-				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
+			if HollowBuildings.on_court(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
+				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.court_floor(p["kind"]), on.z)).y)
 			continue
 		var sz: Vector3 = f[1]
 		var xf: Transform3D = f[2]
@@ -2742,12 +2797,6 @@ func _fit_panels() -> void:
 func set_ui_scale(v: float, announce := false) -> void:
 	ui_scale = clampf(v, UI_SCALES[0], UI_SCALES[-1])
 	get_window().content_scale_factor = ui_scale
-	if _ui_scale_pick:
-		var best := 0
-		for i in UI_SCALES.size():
-			if absf(UI_SCALES[i] - ui_scale) < absf(UI_SCALES[best] - ui_scale):
-				best = i
-		_ui_scale_pick.select(best)
 	_fit_panels.call_deferred()
 	if announce:
 		_toast("Text size %d%%
@@ -2819,7 +2868,11 @@ func _build_menu() -> void:
 	name_edit = _field(box, "Your name", "Name")
 	name_edit.text_changed.connect(func(_t): if _settings_loaded: _save_settings())   # (kept between games and updates)
 	_build_loadout(box)
-	_button(box, "Tutorial (skills and power-ups)", open_tutorial)
+	var read := HBoxContainer.new()   # (side by side: another row, and the menu no longer fits a 1080 screen)
+	read.add_theme_constant_override("separation", 8)
+	box.add_child(read)
+	_button(read, "Tutorial (skills and power-ups)", open_tutorial).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
 	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
@@ -2850,7 +2903,7 @@ func _build_menu() -> void:
 		var dir: int = d[0]
 		tb.pressed.connect(func(): _step_ui_scale(dir))
 		text_row.add_child(tb)
-	_button(box, "Settings & controls", _open_controls)
+	_button(box, "Settings & controls", open_settings)
 	_button(box, "Quit", close_game)
 	menu_status = Label.new()
 	menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2891,7 +2944,7 @@ func _build_pause_menu() -> void:
 	_stop_round_button = _button(box, "End the round: back to the lobby", _try_stop_round)
 	_stop_round_button.visible = false
 	_players_button = _button(box, "Players (mute, report...)", func(): players_panel.open())
-	_button(box, "Settings & controls", _open_controls)
+	_button(box, "Settings & controls", open_settings)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
 	# to join later")
@@ -2964,238 +3017,30 @@ func _try_leave() -> void:
 	_show_menu("")
 
 
-# ---- Controls: rebind any action to any key or mouse button ----
-var controls_panel: PanelContainer
-var _bind_buttons := {}        # action -> its Button
-var _rebinding := ""           # action waiting for a key press
-var _controls_note: Label
+# ---------- Settings & Controls (settings_screen.gd; what is on its pages: settings_pages.gd) ----------
+# Over whatever it was opened from (the main menu, the lobby, a paused round, Creative), and back to that on closing. Only made
+# when it is opened; what was saved counts from the start (_load_settings).
+var settings_screen: Control = null
+var _settings_hid: Control     # the menu we hid while it is open
 
 
-func _build_controls() -> void:
-	var parts := _panel(560)
-	controls_panel = parts[0]
-	var solid := StyleBoxFlat.new()
-	solid.bg_color = Color(0.12, 0.12, 0.15, 0.97)
-	solid.set_corner_radius_all(6)
-	controls_panel.add_theme_stylebox_override("panel", solid)
-	var box: VBoxContainer = parts[1]
-	var title := Label.new()
-	title.text = "Settings & controls"
-	title.add_theme_font_size_override("font_size", 28)
-	box.add_child(title)
-	_build_options(box)
-	box.add_child(HSeparator.new())
-	var hint := Label.new()
-	hint.text = "Click a key, then press the key or mouse button you want. Esc cancels."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(hint)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(540, 420)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	var rows := VBoxContainer.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(rows)
-	# (Dec 21: the play screen no longer lists the keys, so everything it said is here; Esc is the one that can't be changed)
-	for a in [["", "Menu, settings, leave (always this key)"]] + Keybinds.ACTIONS:
-		var row := HBoxContainer.new()
-		var lbl := Label.new()
-		lbl.text = a[1]
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(lbl)
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(150, 34)
-		var action: String = a[0]
-		if action == "":
-			b.text = "Esc"
-			b.disabled = true
-			row.add_child(b)
-			rows.add_child(row)
-			continue
-		b.pressed.connect(func(): _start_rebind(action))
-		row.add_child(b)
-		rows.add_child(row)
-		_bind_buttons[action] = b
-	scroll.custom_minimum_size.y = 300
-	_controls_note = Label.new()
-	_controls_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_controls_note.add_theme_color_override("font_color", Color(1.0, 0.8, 0.5))
-	box.add_child(_controls_note)
-	_settings_code_row = HBoxContainer.new()
-	_settings_code_row.add_theme_constant_override("separation", 12)
-	_settings_code_label = Label.new()
-	_settings_code_label.add_theme_font_size_override("font_size", 22)
-	_settings_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_settings_code_row.add_child(_settings_code_label)
-	var copy := Button.new()
-	copy.text = "Copy"
-	copy.custom_minimum_size = Vector2(100, 36)
-	copy.pressed.connect(func():
-		DisplayServer.clipboard_set(_room_code)
-		_controls_note.text = "Room code copied: paste it into Discord.")
-	_settings_code_row.add_child(copy)
-	_settings_code_row.visible = false
-	box.add_child(_settings_code_row)
-	var bottom := HBoxContainer.new()
-	box.add_child(bottom)
-	var reset := Button.new()
-	reset.text = "Reset all to defaults"
-	reset.custom_minimum_size.y = 40
-	reset.pressed.connect(func():
-		Keybinds.setup({})
-		_controls_note.text = "Back to the default keys."
-		_refresh_controls()
-		_save_settings())
-	bottom.add_child(reset)
-	var done := Button.new()
-	done.text = "Done"
-	done.custom_minimum_size = Vector2(120, 40)
-	done.pressed.connect(_close_controls)
-	bottom.add_child(done)
-	controls_panel.visible = false
-
-
-# Music and sound volume, and graphics quality (top of the Settings & controls panel).
-func _build_options(box: VBoxContainer) -> void:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	box.add_child(grid)
-	var tl := Label.new()
-	tl.text = "Text size (everything)"
-	tl.tooltip_text = "Makes all the menus and writing bigger. Ctrl + and Ctrl - change it anywhere, Ctrl 0 puts it back."
-	grid.add_child(tl)
-	_ui_scale_pick = OptionButton.new()
-	for v in UI_SCALES:
-		_ui_scale_pick.add_item("%d%%" % roundi(v * 100.0))
-	_ui_scale_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui_scale_pick.tooltip_text = tl.tooltip_text
-	_ui_scale_pick.item_selected.connect(func(i): set_ui_scale(UI_SCALES[i]))
-	grid.add_child(_ui_scale_pick)
-	_music_slider = _volume_row(grid, "Music", func(v):
-		_music_volume = v
-		_apply_volumes())
-	_sound_slider = _volume_row(grid, "Sound effects", func(v):
-		_sound_volume = v
-		_apply_volumes())
-	var lbl := Label.new()
-	lbl.text = "Graphics"
-	grid.add_child(lbl)
-	_quality_pick = OptionButton.new()
-	for q in Graphics.PRESET_NAMES:   # (Potato, Low, Medium, High: Dec 14)
-		_quality_pick.add_item(q)
-	lbl.tooltip_text = "Potato: for integrated graphics and old laptops (no sun shadows or glow).\nLow, Medium, High: more detail, shadows and lighting each step up."
-	_quality_pick.tooltip_text = lbl.tooltip_text
-	_quality_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_quality_pick.item_selected.connect(func(i): graphics.apply_preset(i, true))
-	grid.add_child(_quality_pick)
-	load("res://scripts/perf.gd").settings_row(grid, _settings)   # (Render scale, for slower PCs: Dec 9 night)
-	var cl := Label.new()
-	cl.text = "Chat text size"
-	grid.add_child(cl)
-	_chat_size_pick = SpinBox.new()
-	_chat_size_pick.min_value = 12
-	_chat_size_pick.max_value = 40
-	_chat_size_pick.step = 1
-	_chat_size_pick.value_changed.connect(func(v): _set_chat_size(int(v)))
-	grid.add_child(_chat_size_pick)
-	var fl := Label.new()
-	fl.text = "Show FPS"
-	fl.tooltip_text = "Frames per second in the top left corner, with how many triangles and draw calls each frame takes
-(handy for spotting what slows the game down)."
-	grid.add_child(fl)
-	_fps_pick = CheckButton.new()
-	_fps_pick.tooltip_text = fl.tooltip_text
-	_fps_pick.toggled.connect(func(on): fps_label.visible = on)
-	grid.add_child(_fps_pick)
-	# A shared maps folder (Ted, Nov 25): pick a folder your cloud drive syncs with friends'
-	var shl := Label.new()
-	shl.text = "Shared maps folder"
-	shl.tooltip_text = "A folder that OneDrive, Dropbox, Google Drive or similar keeps in sync with your friends.
-Its maps show up next to yours, and Creative's \"Shared\" box saves there."
-	grid.add_child(shl)
-	var shrow := HBoxContainer.new()
-	shrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shared_label = Label.new()
-	_shared_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shared_label.clip_text = true
-	_shared_label.tooltip_text = shl.tooltip_text
-	shrow.add_child(_shared_label)
-	var pick := Button.new()
-	pick.text = "Choose..."
-	pick.pressed.connect(_choose_shared_dir)
-	shrow.add_child(pick)
-	var clear := Button.new()
-	clear.text = "None"
-	clear.pressed.connect(func():
-		_set_shared_dir("")
-		_save_settings())
-	shrow.add_child(clear)
-	grid.add_child(shrow)
-	_set_shared_dir(MapData.shared_dir)
-
-
-var _shared_label: Label
-
-
-func _set_shared_dir(dir: String) -> void:
-	MapData.shared_dir = dir.strip_edges()
-	if _shared_label:
-		_shared_label.text = MapData.shared_dir if MapData.shared_dir != "" else "(none)"
-		if MapData.shared_dir != "" and not MapData.has_shared():
-			_shared_label.text += "  (not found)"
-	if _map_pick:
-		refresh_map_list()
-
-
-func _choose_shared_dir() -> void:
-	var fd := FileDialog.new()
-	fd.access = FileDialog.ACCESS_FILESYSTEM
-	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	fd.title = "Pick the shared maps folder (one your cloud drive syncs)"
-	fd.use_native_dialog = true
-	if MapData.shared_dir != "":
-		fd.current_dir = MapData.shared_dir
-	fd.dir_selected.connect(func(d):
-		_set_shared_dir(d)
-		_save_settings()
-		fd.queue_free())
-	fd.canceled.connect(fd.queue_free)
-	add_child(fd)
-	fd.popup_centered_ratio(0.6)
-
-
-func _volume_row(grid: GridContainer, text: String, on_change: Callable) -> HSlider:
-	var lbl := Label.new()
-	lbl.text = text
-	grid.add_child(lbl)
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.01   # (fine steps: the quiet end matters most)
-	slider.custom_minimum_size.x = 260
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(on_change)
-	grid.add_child(slider)
-	return slider
-
-
-var _controls_hid: Control     # the menu we hid while Controls is open
-
-
-func _open_controls() -> void:
-	_settings_code_row.visible = net != null and _room_code != ""
-	_settings_code_label.text = "Room code:  %s" % _room_code
-	_controls_hid = menu_panel if menu_panel.visible else (pause_panel if pause_panel.visible else (lobby_panel if lobby_panel.visible else null))
-	if _controls_hid:
-		_controls_hid.visible = false
-	_rebinding = ""
-	_controls_note.text = ""
-	_refresh_controls()
-	controls_panel.visible = true
+# `page`: where to open it ("": where it was last). (Not preloaded: it would make every start longer.)
+func open_settings(page := "") -> void:
+	if settings_screen != null:
+		return
+	_settings_hid = null
+	for p: Control in [menu_panel, pause_panel, lobby_panel]:
+		if p.visible and _settings_hid == null:
+			_settings_hid = p
+			p.visible = false
+	settings_screen = load("res://scripts/settings_screen.gd").open(hud_layer, self, page)
+	settings_screen.closed.connect(_settings_closed)
 	_refresh_mouse()
+
+
+func close_settings() -> void:
+	if settings_screen != null:
+		settings_screen.close()
 
 
 # Closing the wardrobe or settings goes back to the menu it was opened from, unless that menu has gone
@@ -3204,34 +3049,118 @@ func _open_controls() -> void:
 func _still_wanted(panel: Control) -> bool:
 	if panel == lobby_panel:
 		return state == State.LOBBY and mode == "online" and not building_online
-	return true
+	# (the paused menu, over a round that has ended meanwhile: the lobby is where one is now)
+	return panel != pause_panel or not _still_wanted(lobby_panel)
 
 
-func _close_controls() -> void:
-	_rebinding = ""
-	controls_panel.visible = false
+func _settings_closed() -> void:
+	settings_screen = null
 	if mode == "editor" and editor != null and editor.active():
 		editor.ui.visible = true
 		hud_layer.visible = false
-	if _controls_hid and _still_wanted(_controls_hid):
-		_controls_hid.visible = true
-		_controls_hid = null
+	if _settings_hid and _still_wanted(_settings_hid):
+		_settings_hid.visible = true
+	_settings_hid = null
 	_save_settings()
 	_refresh_mouse()
 
 
-func _refresh_controls() -> void:
-	for action in _bind_buttons:
-		_bind_buttons[action].text = "..." if action == _rebinding else Keybinds.key_name(action)
+# One of the settings on its pages.
+func setting(id: String) -> Variant:
+	match id:
+		"graphics": return Graphics.preset_index()
+		"graphics_auto": return load("res://scripts/perf.gd").by_itself()
+		"render_scale": return load("res://scripts/perf.gd").render_scale
+		"fullscreen": return fullscreen
+		"show_fps": return fps_label.visible
+		"music": return _music_volume
+		"sound": return _sound_volume
+		"tutorial_voice": return tutorial_voice
+		"ui_scale": return ui_scale
+		"chat_size": return chat_font_size
+		"mouse_speed": return Player.mouse_speed
+		"invert_look": return Player.invert_look
+		"shared_maps": return MapData.shared_dir
+	push_error("no such setting: %s" % id)
+	return null
 
 
-func _start_rebind(action: String) -> void:
-	_rebinding = action
-	_controls_note.text = ""
-	_refresh_controls()
+# ...changed: it counts at once, and is saved when the screen closes.
+func set_setting(id: String, value: Variant) -> void:
+	match id:
+		"graphics": graphics.apply_preset(value, true)
+		"render_scale": load("res://scripts/perf.gd").set_render_scale(value, get_viewport())
+		"fullscreen": _set_fullscreen(value)
+		"show_fps": fps_label.visible = value
+		"music", "sound":
+			if id == "music":
+				_music_volume = value
+			else:
+				_sound_volume = value
+			_apply_volumes()
+		"tutorial_voice": tutorial_voice = value
+		"ui_scale": set_ui_scale(value)
+		"chat_size": _set_chat_size(int(value))
+		"mouse_speed": Player.mouse_speed = clampf(value, 0.1, 3.0)
+		"invert_look": Player.invert_look = value
+		"shared_maps":
+			_set_shared_dir(value)
+			_save_settings()
+		_: push_error("no such setting: %s" % id)
 
 
-# While waiting for a key: the next key or mouse button becomes the binding.
+func keys_changed() -> void:
+	_save_settings()
+
+
+func room_code() -> String:
+	return _room_code if net != null else ""
+
+
+func try_sound() -> void:
+	_play("powerup")   # (how loud is that?)
+
+
+# Without a frame, over the whole monitor. Only the real game, by hand, ever does it: not a test, a bot or a tool.
+var fullscreen := false
+var _window_was := Window.MODE_WINDOWED   # (a window that filled the screen does so again afterwards)
+
+
+func _set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	if not _map_can_wait():
+		return
+	var w := get_window()
+	if on != (w.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]):
+		if on:
+			_window_was = w.mode
+		w.mode = Window.MODE_FULLSCREEN if on else _window_was
+
+
+func _set_shared_dir(dir: String) -> void:
+	MapData.shared_dir = dir.strip_edges()
+	if _map_pick:
+		refresh_map_list()
+
+
+func choose_shared_maps() -> void:
+	var fd := FileDialog.new()
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	fd.title = "Pick the shared maps folder (one your cloud drive syncs)"
+	fd.use_native_dialog = true
+	if MapData.shared_dir != "":
+		fd.current_dir = MapData.shared_dir
+	fd.dir_selected.connect(func(d):
+		set_setting("shared_maps", d)
+		if settings_screen != null:
+			settings_screen.refresh()
+		fd.queue_free())
+	fd.canceled.connect(fd.queue_free)
+	add_child(fd)
+	fd.popup_centered_ratio(0.6)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventJoypadButton:
 		Bodies.BodyBuilder.last_input_ms = Time.get_ticks_msec()   # (first draws of looks wait for a quiet moment)
@@ -3251,30 +3180,6 @@ func _input(event: InputEvent) -> void:
 			_save_settings()
 			get_viewport().set_input_as_handled()
 			return
-	if _rebinding == "" or not controls_panel.visible:
-		return
-	if not (event is InputEventKey or event is InputEventMouseButton) or not event.pressed:
-		return
-	get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE:
-		_rebinding = ""
-		_refresh_controls()
-		return
-	var code := Keybinds.code_of(event)
-	if code == "":
-		return
-	# Whatever else used that key gives it up (except the practice-only skip, which
-	# shares Enter with chat on purpose).
-	var moved_from := []
-	for a in Keybinds.ACTIONS:
-		if a[0] != _rebinding and Keybinds.current(a[0]) == code and not (a[0] in ["skip_hiding", "chat_all"] and _rebinding in ["skip_hiding", "chat_all"]):
-			Keybinds.bind(a[0], "")
-			moved_from.append(a[1])
-	Keybinds.bind(_rebinding, code)
-	_controls_note.text = ("%s was also on that key; it's now unbound." % ", ".join(moved_from)) if not moved_from.is_empty() else ""
-	_rebinding = ""
-	_refresh_controls()
-	_save_settings()
 
 
 func _build_lobby() -> void:
@@ -3400,8 +3305,11 @@ func _build_lobby() -> void:
 			net.start_building())
 	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
 	_button(box, "Wardrobe", _open_wardrobe)
-	_button(box, "Players (mute, report...)", func(): players_panel.open())
-	_button(box, "Settings & controls", _open_controls)
+	var pair := HBoxContainer.new()   # (side by side: another row, and the lobby no longer fits a 1080 screen)
+	pair.add_theme_constant_override("separation", 8)
+	box.add_child(pair)
+	_button(pair, "Players (mute, report...)", func(): players_panel.open()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(pair, "Settings & controls", open_settings).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Leave", func(): _show_menu(""))
 	lobby_panel.visible = false
 	# Quests, left of the main menu and the lobby (Ted, Dec 14): shows and places itself (quest_panel.gd).
@@ -3713,7 +3621,7 @@ func _build_loadout(parent: Control) -> void:
 		lbl.text = "Angel:" if team == "angel" else "Demon:"
 		lbl.custom_minimum_size.x = 64
 		row.add_child(lbl)
-		var keys: Array = ["Skill 1", "Skill 2"]   # (the keys are on the Controls screen)
+		var keys: Array = ["Skill 1", "Skill 2"]   # (the keys are in Settings)
 		for slot in 2:
 			var ob := OptionButton.new()
 			ob.add_item("%s: none" % keys[slot])
@@ -3801,13 +3709,16 @@ func _load_settings() -> void:
 		for action in _settings.get_section_keys("keys"):
 			saved_keys[action] = str(_settings.get_value("keys", action))
 	Keybinds.setup(saved_keys)
+	if _settings.has_section_key("keys", "taunt_signature"):
+		_settings.erase_section_key("keys", "taunt_signature")   # (the second taunt key, gone since Dec 25: keybinds.gd setup)
 	_music_volume = clampf(float(_settings.get_value("options", "music", 0.6)), 0.0, 1.0)
 	_sound_volume = clampf(float(_settings.get_value("options", "sound", 1.0)), 0.0, 1.0)
-	_music_slider.set_value_no_signal(_music_volume)
-	_sound_slider.set_value_no_signal(_sound_volume)
 	_apply_volumes()
+	Player.mouse_speed = clampf(float(_settings.get_value("options", "mouse_speed", 1.0)), 0.1, 3.0)
+	Player.invert_look = bool(_settings.get_value("options", "invert_look", false))
+	_set_fullscreen(bool(_settings.get_value("options", "fullscreen", false)))
+	load("res://scripts/perf.gd").use(_settings)
 	var q := Graphics.first_preset(_settings)   # (the saved one; on a first launch, picked for this PC: perf.gd)
-	_quality_pick.select(q)
 	graphics.apply_preset(q)
 	rules_custom = GameRules.clean(JSON.parse_string(str(_settings.get_value("rules", "custom", "{}"))))
 	if _settings.has_section_key("options", "hellfire_splashes") and not _settings.has_section_key("rules", "custom"):
@@ -3832,9 +3743,8 @@ func _load_settings() -> void:
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
 	_warm_looks.call_deferred()
-	_chat_size_pick.set_value_no_signal(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
-	_fps_pick.button_pressed = bool(_settings.get_value("options", "show_fps", false))
-	_set_chat_size(int(_chat_size_pick.value))
+	fps_label.visible = bool(_settings.get_value("options", "show_fps", false))
+	_set_chat_size(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
 
 
 var _settings_loaded := false
@@ -3849,9 +3759,12 @@ func _warm_looks() -> void:
 		list.append([team, outfits[team]])
 	for p in wardrobe_presets:
 		list.append([p["team"], Characters.own_outfit(p["outfit"], p["team"])])   # (stored as saved: worn as owned)
-	for team in ["angel", "demon"]:
-		for m in Characters.matching_sets(team):
-			list.append([team, m[1]])
+	# (Dec 25: the stock sets come ready built with the game now. Each was still drawn once behind the menu, half a minute and more of
+	# stops on every start, and their pipelines filled the graphics card's cache until it had to be emptied: every start cold again.)
+	if Characters.PieceCache._index().is_empty():
+		for team in ["angel", "demon"]:
+			for m in Characters.matching_sets(team):
+				list.append([team, m[1]])
 	for team in ["angel", "demon"]:
 		for s in Characters.options("skin", team):
 			var o: Dictionary = outfits[team].duplicate()
@@ -3943,7 +3856,10 @@ func _save_settings() -> void:
 	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
 	_settings.set_value("rules", "use_custom", rules_use_custom)
 	_settings.set_value("options", "chat_size", chat_font_size)
-	_settings.set_value("options", "show_fps", _fps_pick.button_pressed)
+	_settings.set_value("options", "show_fps", fps_label.visible)
+	_settings.set_value("options", "mouse_speed", Player.mouse_speed)
+	_settings.set_value("options", "invert_look", Player.invert_look)
+	_settings.set_value("options", "fullscreen", fullscreen)
 	_settings.set_value("options", "ui_scale", ui_scale)
 	_settings.set_value("options", "shared_maps", MapData.shared_dir)
 	if waiting_game != null:
@@ -3999,6 +3915,7 @@ func _show_menu(message: String) -> void:
 		round_root.free()
 		round_root = null
 	close_tutorial()
+	close_settings()
 	menu_status.text = message
 	menu_panel.visible = true
 	pause_panel.visible = false
@@ -4018,6 +3935,7 @@ func _deal_starters() -> void:
 
 func _hide_menus() -> void:
 	close_tutorial()
+	close_settings()
 	players_panel.panel.visible = false
 	menu_panel.visible = false
 	pause_panel.visible = false
@@ -4351,8 +4269,7 @@ func online_build_end() -> void:
 
 func _back_from_building() -> void:
 	_keep_editor_view()
-	if controls_panel.visible:
-		_close_controls()
+	close_settings()
 	editor.leave()
 	building_online = false
 	mode = "online"
@@ -4370,8 +4287,8 @@ func leave_online_building() -> void:
 # Creative's Settings button: music, sound effects, graphics, keys, without leaving.
 func open_settings_from_editor() -> void:
 	editor.ui.visible = false
-	hud_layer.visible = true   # (the settings panel lives there)
-	_open_controls()
+	hud_layer.visible = true   # (the settings screen lives there)
+	open_settings()
 
 
 func leave_editor() -> void:
@@ -4794,7 +4711,8 @@ func _process(delta: float) -> void:
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
-	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY)
+	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
+	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
@@ -4960,6 +4878,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
 	close_tutorial()   # (read in the lobby as the round began)
+	close_settings()
 	lobby_panel.visible = false
 	pause_panel.visible = false
 	_refresh_mouse()

@@ -21,6 +21,7 @@ const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
+const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
@@ -108,6 +109,10 @@ func press(n: int) -> void:
 		"pelt": _pelt()   # (Dec 13: the snow demon)
 		"foam": _foam()   # (Dec 16: the fire extinguisher)
 		"flutter", "chomp", "secret", "topple", "rattle": _shelf_act()   # (Dec 20: the bookshelves)
+		"b_grill", "b_dent":   # (Dec 25: town_props.gd)
+			_toggle_act(odd)
+			_hum(odd)
+		"b_toss": _tool_act()
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
@@ -362,6 +367,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
+	if TownProps.has(id):
+		return [id]   # (town_props.gd: the same, Dec 25)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -2483,6 +2490,28 @@ func _toggle_to(u: float) -> void:
 	_tool_kit().toggle(id.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), _p["acts"], u)
 
 
+# What goes on sounding while a toggle is at 0 (town_props.gd HUMS: a grill's fire), as the beehive's buzz does.
+func _hum(on: bool) -> void:
+	if _p.has("hum"):
+		(_p["hum"] as Node).queue_free()
+		_p.erase("hum")
+	var h: Array = TownProps.HUMS.get(e["kind"], [])
+	if not on or h.is_empty() or quiet or not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var asp := AudioStreamPlayer3D.new()
+	Sfx.put(asp, Sounds.get_sound(h[0]))
+	asp.volume_db = -60.0
+	asp.unit_size = 4.0
+	asp.max_distance = 30.0
+	asp.position = Vector3(0, 0.9, 0)
+	add_child(asp)
+	_p["hum"] = asp
+	asp.play()
+	var tw := asp.create_tween()
+	tw.tween_interval(h[1])
+	tw.tween_property(asp, "volume_db", h[2], 0.4)
+
+
 func _find_acts() -> bool:
 	var acts := {}
 	if not _p.has("acts"):
@@ -2506,6 +2535,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return TropicalFruit   # (Dec 23)
 	if id.begins_with("pool_"):
 		return PoolProps   # (Dec 24)
+	if TownProps.has(id):
+		return TownProps   # (Dec 25)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

@@ -646,6 +646,7 @@ func _go() -> void:
 	_south()
 	for g: Array in garages:
 		k.light(g[0].x, 3.0, g[0].y, "#ffe2b0", 7.0, 0.9)
+	k.shrine(0.0, 1.0, 0.02)   # (in the middle of the road, where it opens out into the circle)
 	k.finished = true
 	k.save("everything_must_go")
 	load("res://scripts/bg_tasks.gd").finish_all()

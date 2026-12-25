@@ -1,5 +1,5 @@
 # Angel taunts (Ted's wife's wish list, Nov 25): holy trumpets, an ethereal laugh, a choir "aaah",
-# a "come here" whistle, plus giggles, a teasing sing-song and the "Ha-HA!" signature.
+# a "come here" whistle, plus giggles, a teasing sing-song and a "Ha-HA!".
 # All but the choir are finished files (assets/sfx). The choir is made here, no samples: female voices are
 # additive formant synthesis (a glottal-ish harmonic series shaped by vowel formants, read from small
 # wavetables), with breath noise through a band-pass filter, vibrato and a little pitch wander, then a
@@ -13,7 +13,7 @@ const RATE := 22050
 const PEAK := 0.708   # -3 dBFS
 const TABLE := 1024   # wavetable length
 
-# key -> label shown on screen (the signature isn't in here: it has its own key, "signature")
+# key -> label shown on screen ("signature" had a key of its own till Dec 25; its name stays, as it goes between players)
 const TAUNTS := {
 	"trumpet": "Holy trumpet",
 	"laugh": "Heavenly laugh",
@@ -21,10 +21,10 @@ const TAUNTS := {
 	"whistle": "Come here~",
 	"giggle": "Tee-hee-hee",
 	"sing_song": "La-la-la-la-laaa",
+	"signature": "Ha-HA!",
 }
 # The ones that were performed more than once: a different one each time (taunts.gd picks, and says which in the taunt's name).
 const TAKES := {"giggle": ["a", "b", "c", "d", "e", "f", "g"]}
-const SIGNATURE_LABEL := "Ha-HA!"
 
 # Female vowel formants: [centre Hz, bandwidth Hz, gain]
 const VOWELS := {

@@ -109,6 +109,7 @@ func _initialize() -> void:
 	heaps()
 	things()
 	k.starts(Vector2(0, 30.8), pol(62, 28.4))
+	k.shrine(6.4, 3.4, 0.12)   # (on the paving by the flower garden, beside the view from the gates and never in it)
 	k.finished = true
 	k.save("cloud_nine")
 	quit()

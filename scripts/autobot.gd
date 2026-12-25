@@ -235,7 +235,7 @@ func _physics_process(delta: float) -> void:
 	if _taunt_timer <= 0.0:
 		_taunt_timer = randf_range(6.0, 10.0)
 		p._taunt_cooldown = 0.0
-		p.taunt(randf() < 0.3)
+		p.taunt()
 	if main.state == main.State.HIDING and _role_time > 1.5 and not _used.has("chat"):
 		_used["chat"] = true
 		if options.has("say"):

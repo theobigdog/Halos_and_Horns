@@ -330,26 +330,28 @@ func _run() -> void:
 	check(player.hatred > hatred_before, "demon Hatred fills over time")
 
 	# ---- Taunts ----
-	var sig: String = player.Taunts.signature("demon")
-	var last := ""
-	var never_sig := true
-	var never_repeat := true
-	for i in 300:
-		var pick: String = player.Taunts.pick_random("demon", last)
-		if pick == sig:
-			never_sig = false
-		if pick == last:
-			never_repeat = false
-		last = pick
-	check(never_sig, "random taunt (1) never picks the signature taunt")
-	check(never_repeat, "random taunt never repeats twice in a row")
+	# (one key a team, any of the team's taunts: Ted, Dec 25)
+	for side in ["angel", "demon"]:
+		var last := ""
+		var repeats := 0
+		var came := {}
+		for i in 600:
+			var pick: String = player.Taunts.pick_random(side, last)
+			repeats += int(pick == last)
+			came[":".join(pick.split(":").slice(0, 2))] = true
+			last = pick
+		check(repeats == 0, "%s: a random taunt never repeats twice in a row" % side)
+		check(came.size() == player.Taunts.TAUNTS[side].size() and came.has(side + ":signature"), "%s: every one of the team's %d taunts comes up, the old signature too" % [side, came.size()])
 	var heard := [""]
 	player.taunted.connect(func(n): heard[0] = n)
 	player._taunt_cooldown = 0.0
-	check(player.taunt(true) and heard[0] == sig, "taunt 2 plays the signature taunt")
-	check(not player.taunt(false), "taunts have a short cooldown")
+	check(player.taunt() and player.Taunts.known(heard[0]) and heard[0].begins_with("demon:"), "the taunt key plays one of the team's own (%s)" % heard[0])
+	check(not player.taunt(), "taunts have a short cooldown")
+	var said: String = heard[0]
 	player._taunt_cooldown = 0.0
-	check(player.taunt(false) and heard[0] != sig, "taunt 1 plays a random one (%s)" % heard[0])
+	check(player.taunt() and heard[0] != said, "...and the next one is another (%s)" % heard[0])
+	check(not InputMap.has_action("taunt_signature") and InputMap.get_actions().all(func(a): return not InputMap.action_has_event(a, load("res://scripts/keybinds.gd").make_event("key:%d" % KEY_2))),
+			"key 2 is free")
 	check(player.voice.stream != null, "taunt has a sound")
 
 	# ---- Angel: throw stamina + head bob ----
@@ -426,23 +428,25 @@ func _run() -> void:
 	# Rebinding keys: any action to any key or mouse button, remembered next time.
 	var KB = load("res://scripts/keybinds.gd")
 	var melee_was: String = KB.current("melee")
-	main._open_controls()
-	main._start_rebind("melee")
+	main.open_settings("angel")
+	main.settings_screen.bind_key("melee")
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_V
 	press.pressed = true
-	main._input(press)
+	main.settings_screen._input(press)
 	check(KB.key_name("melee") == "V" and InputMap.action_has_event("melee", KB.make_event("key:%d" % KEY_V)), "rebind melee to V")
-	main._start_rebind("jump")
+	main.settings_screen.bind_key("jump")
 	var mouse4 := InputEventMouseButton.new()
 	mouse4.button_index = MOUSE_BUTTON_XBUTTON1
 	mouse4.pressed = true
-	main._input(mouse4)
+	main.settings_screen._input(mouse4)
 	check(KB.key_name("jump") == "Mouse 4", "...or a mouse button (jump on Mouse 4)")
-	main._start_rebind("sneak")
-	main._input(press)   # V again: sneak takes it, melee gives it up
+	main.settings_screen.bind_key("sneak")
+	main.settings_screen._input(press)   # V again: it asks; sneak takes it, melee gives it up
+	check(KB.key_name("sneak") == "Ctrl" and main.settings_screen.asking.get("had") == ["melee"], "...a key in use is asked about first")
+	main.settings_screen.answer("take")
 	check(KB.key_name("sneak") == "V" and KB.current("melee") == "", "...a key moves to the new action instead of doing two things")
-	main._close_controls()
+	main.close_settings()
 	KB.setup({})
 	main._load_settings()
 	check(KB.key_name("sneak") == "V" and KB.key_name("jump") == "Mouse 4", "...and your keys are remembered next time")

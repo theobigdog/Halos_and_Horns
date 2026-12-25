@@ -44,6 +44,7 @@ class Guest extends Node3D:
 	var id := 0
 	var player := Me.new()
 	var editor = null
+	var muted := {}
 	var shown := []          # every effect we were sent
 	var back := {}           # what we were told as we took our own place back
 	var told := ""           # the last word as the connection ended
@@ -66,6 +67,8 @@ class Guest extends Node3D:
 	func online_build_end() -> void: editor = null
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
+	func still_warning(_s) -> void: pass
+	func forced_taunt(_n) -> void: pass
 	func apply_prop_state(_a, _b) -> void: pass
 
 var failures := 0
