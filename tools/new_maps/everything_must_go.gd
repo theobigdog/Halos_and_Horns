@@ -15,6 +15,7 @@ const C := Vector2(6.0, 1.0)      # the circle
 const ROUND := 7.4
 const ISLAND := 2.9
 const STEM := 3.5                 # half the street's width
+const CORNER := 4.0               # the round corner between the two
 const WALK := 1.75                # how far the sidewalk's outer edge is from the street's
 const ALLEY := -25.4              # the back fences; the alley is north of them
 
@@ -38,10 +39,16 @@ func _initialize() -> void:
 # ---------------------------------------------------------------- the lie of the land
 
 func street(x: float, z: float) -> float:   # metres outside the street (less than 0: on it)
-	var a := Vector2(x, z).distance_to(Vector2(minf(x, C.x), C.y)) - STEM
-	var b := Vector2(x, z).distance_to(C) - ROUND
-	var h := clampf(0.5 + 0.5 * (b - a) / 3.0, 0.0, 1.0)   # (the two joined by a round corner)
-	return lerpf(b, a, h) - 3.0 * h * (1.0 - h)
+	var q := Vector2(x, C.y + absf(z - C.y))   # (its south side is its north side, turned over)
+	var f := corner()
+	if q.x > f.x and q.y < f.y and (q - f).angle_to(C - f) > 0.0:   # the round corner where the street opens out into the circle
+		return CORNER - q.distance_to(f)
+	return minf(q.distance_to(Vector2(minf(x, C.x), C.y)) - STEM, q.distance_to(C) - ROUND)
+
+
+# The middle of that round corner, on the south side.
+func corner() -> Vector2:
+	return Vector2(C.x - sqrt(pow(ROUND + CORNER, 2.0) - pow(STEM + CORNER, 2.0)), C.y + STEM + CORNER)
 
 
 const DRIVES := [[-16.0, -11.6, -1.0, 2.05], [1.2, -11.8, -1.0, 2.05], [-3.6, 5.0, 14.4, 2.05]]   # [middle x, from z, to z, half as wide]
@@ -137,9 +144,20 @@ func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, mo
 
 func _ground() -> void:
 	paint("asphalt", -0.10, 0.12, Rect2(-34, -10, 50, 22), func(x: float, z: float) -> bool: return street(x, z) < 0.9, {"smooth": 1.0, "color": "#8f9096"}, 0.5)
-	paint("sidewalk", -0.17, 0.30, Rect2(-34, -10, 52, 22), func(x: float, z: float) -> bool: return street(x, z) > 0.0 and street(x, z) < WALK, {"smooth": 1.0}, 0.25)
+	paint("sidewalk", -0.17, 0.30, Rect2(-34, -10, 52, 22), func(x: float, z: float) -> bool: return street(x, z) > 0.135 and street(x, z) < WALK, {"smooth": 1.0}, 0.25)   # (its edge lies under the curb's flat top)
 	for d: Array in DRIVES:
 		paint("concrete", -0.04, 0.12, Rect2(d[0] - 2.5, d[1] - 0.5, 5.0, d[2] - d[1] + 1.0), func(x: float, z: float) -> bool: return drive(x, z), {"blend": false, "smooth": 1.0}, 0.25)
+	# the curb, all the way round: along the street, round the corner, about the circle
+	var f := corner()
+	var turn := absf(rad_to_deg(Vector2(0, -1).angle_to(C - f)))
+	for side: float in [-1.0, 1.0]:
+		k.g("edge_curb", (f.x - 34.0) * 0.5, C.y + side * (STEM + 0.10), f.x + 34.0, 0.36, {"y": 0.0, "thick": 0.15, "yaw": 0.0 if side < 0.0 else 180.0})
+		var u := Vector2(0, -1).rotated(Vector2(0, -1).angle_to(C - f) * 0.5)
+		var at := f + u * (CORNER - 0.10)
+		u.y *= side
+		k.g("edge_curb", at.x, C.y + (at.y - C.y) * side, deg_to_rad(turn) * (CORNER - 0.10), 0.36, {"y": 0.0, "thick": 0.15, "yaw": rad_to_deg(atan2(u.x, u.y)), "bend": -turn})
+	var about := 360.0 - 2.0 * absf(rad_to_deg((f - C).angle_to(Vector2(-1, 0))))
+	k.g("edge_curb", C.x + ROUND + 0.10, C.y, deg_to_rad(about) * (ROUND + 0.10), 0.36, {"y": 0.0, "thick": 0.15, "yaw": 270.0, "bend": about})
 	for i in WALKS.size():
 		var w: Array = WALKS[i]
 		var c: Vector2 = (w[0] + w[1]) * 0.5
