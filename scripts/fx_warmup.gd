@@ -415,13 +415,14 @@ static func _turn(quiet: int) -> void:
 # One thing: in the view but not shown while its pipelines are made, then drawn, then gone.
 static func _one(n: Node3D, quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	await _turn(quiet)
-	var t := Time.get_ticks_msec()
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# (into the scene before any waiting: the game can close meanwhile, and a node left over then crashes it: main._free_unplaced)
 	if n.get_parent() == null:
 		_cam.add_child(n)
 		n.position = Vector3(0, 0, -0.3)
 	FirstDraw.hide(n)
+	await _turn(quiet)
+	var t := Time.get_ticks_msec()
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 2:
 		await tree.process_frame   # (asked for as it is first drawn round)
 	var id := BgTasks.add(func(): pass, "pipelines caught up")

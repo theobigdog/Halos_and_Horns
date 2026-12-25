@@ -496,14 +496,14 @@ static func _tick_predraw() -> void:
 static func _draw_once(rig: Node3D, k: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	for v: SubViewport in _views().duplicate():
-		while not v.is_inside_tree():
-			await tree.process_frame   # (made this frame: it goes in at its end)
-		if not is_instance_valid(rig):
-			return
-		if rig.get_parent() == null:
+		if rig.get_parent() == null:   # (before any waiting: the game can close meanwhile, and a node left over then crashes it)
 			v.get_child(0).add_child(rig)
 		else:
 			rig.reparent(v.get_child(0), false)
+		while is_instance_valid(v) and not v.is_inside_tree():
+			await tree.process_frame   # (made this frame: it goes in at its end)
+		if not is_instance_valid(rig):
+			return
 		FirstDraw.hide(rig)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		await FirstDraw.settle(null, 20000)

@@ -84,6 +84,17 @@ func _run() -> void:
 	BgTasks.stopping = false
 	check(Time.get_ticks_msec() - t < 3000, "BgTasks.finish_all answers its tasks' RenderingServer calls (%d ms)" % (Time.get_ticks_msec() - t))
 
+	# an effect waiting for its quiet moment to be drawn ahead is in the scene already (Dec 25: closing meanwhile left it over)
+	var fx: GDScript = load("res://scripts/fx_warmup.gd")
+	fx._view = SubViewport.new()
+	fx._cam = Camera3D.new()
+	fx._view.add_child(fx._cam)
+	root.add_child(fx._view)
+	var dot := MeshInstance3D.new()
+	fx._one(dot, 1000000)
+	check(dot.is_inside_tree(), "an effect that waits to be drawn ahead is in the scene, not left over when the game closes")
+	fx._view.free()
+
 	# what a task was the last to hold is let go of with the pool's lock free (Dec 23: it hung here for good)
 	_hold_the_last()
 	BgTasks.finish_all()
