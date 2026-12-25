@@ -89,6 +89,9 @@ func _own_map() -> Dictionary:
 			["hell_bed", {"round": 70}], ["dirt", {"round": 100, "edge": 0.8}], ["sand", {"round": 100, "smooth": 1.0, "cells": "1111/1011/1101/1111", "cell": 1.5}]]:
 		put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find(e[0]), "size": [6, 0.2, 6]}.merged(e[1]))
 	put.call({"type": "water", "size": [6, 0.06, 4], "round": 100, "flow": 4})
+	put.call({"type": "water", "size": [6, 0.06, 4], "flow": -1})   # (Dec 24: water_deep.gd)
+	put.call({"type": "water", "size": [6, 0.06, 4], "flow": 6, "depth": 0.8, "wade": true})
+	put.call({"type": "water", "size": [6, 0.06, 4], "round": 60, "depth": 2.0, "wade": true, "bare": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "round": [0, 100, 0, 100]})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})

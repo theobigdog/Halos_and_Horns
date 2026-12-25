@@ -96,6 +96,33 @@ static func material(flow := 0) -> ShaderMaterial:
 	return _mats[flow]
 
 
+# Any water piece of a map: the thin sheet below, just as it always was, unless it has a depth, is waded in or lies completely
+# still (water_deep.gd, which also says what its keys are).
+static func from_piece(p: Dictionary, plan = null) -> StaticBody3D:
+	var a: Array = p.get("size", [4.0, 0.06, 4.0])
+	var size := Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var flow := int(p.get("flow", 0))
+	if flow >= 0 and not p.has("depth") and p.get("wade", false) != true:
+		return make(size, flow, plan)
+	var Deep: GDScript = load("res://scripts/water_deep.gd")
+	return Deep.make(size, flow, float(p.get("depth", Deep.THIN)), p.get("wade", false) == true, p.get("bare", false) == true, plan)
+
+
+# Its keys out of a map somebody may have written by hand, into the clean piece `c` (map_data.gd). What is as ever is left out.
+static func clean(p: Dictionary, c: Dictionary) -> void:
+	var Deep: GDScript = load("res://scripts/water_deep.gd")
+	var flow = p.get("flow", 0)
+	if (flow is float or flow is int) and is_finite(float(flow)) and clampi(int(flow), -1, 10) != 0:
+		c["flow"] = clampi(int(flow), -1, 10)
+	var depth = p.get("depth", 0.0)
+	if (depth is float or depth is int) and is_finite(float(depth)) and float(depth) > Deep.THIN + 0.001:
+		c["depth"] = snappedf(clampf(float(depth), Deep.LEAST, Deep.MOST), 0.05)
+	if p.get("wade", false) is bool and p.get("wade", false):
+		c["wade"] = true
+	if p.get("bare", false) is bool and p.get("bare", false) and c.has("depth"):
+		c["bare"] = true
+
+
 # `plan`: its outline when its corners are round (ground_outline.gd).
 static func make(size: Vector3, flow := 0, plan = null) -> StaticBody3D:
 	var body := StaticBody3D.new()

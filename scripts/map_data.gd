@@ -23,6 +23,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
+const WaterSheet = preload("res://scripts/water_sheet.gd")
 
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
@@ -635,9 +636,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if t == "ice" and typeof(p.get("oval")) == TYPE_BOOL and p["oval"]:
 				c["oval"] = true   # round, or longer one way: a pond's ice (Dec 23)
 			if t == "water":
-				var fl := int(_num(p.get("flow"), 0, 10, 0))
-				if fl > 0:
-					c["flow"] = fl   # still (0) .. a roaring river (10), along its own x (RL 27 note 6)
+				WaterSheet.clean(p, c)   # "flow" completely still (-1), rippling (0) .. a roaring river (10); "depth", "wade", "bare" (water_deep.gd)
 			GroundBlock.Outline.clean(p, c)
 		elif t in ["bouncy", "bouncy_once", "bouncy_super"]:
 			var pad_look := int(_num(p.get("look"), 0.0, {"bouncy": 7.0, "bouncy_once": 8.0, "bouncy_super": 11.0}[t], 0.0))

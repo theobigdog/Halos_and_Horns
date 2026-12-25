@@ -1970,10 +1970,10 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	return body
 
 
-# A sheet of water: the ice's shape, but rippling and not slippery (water_sheet.gd).
+# Water: a sheet of the ice's shape, but rippling and not slippery (water_sheet.gd), or deep, waded in or completely still (water_deep.gd).
 static func make_water(p: Dictionary) -> StaticBody3D:
 	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
-	return WaterSheet.make(sz, int(p.get("flow", 0)), GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
+	return WaterSheet.from_piece(p, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 
 
 # A placed light: the light itself (no shadows: lots of them stay cheap), plus, in Creative only, a
@@ -2105,8 +2105,8 @@ func _random_spot(reach := 0.75) -> Vector3:
 		if ok:
 			var top := ground_height(p)
 			var y := stand_height(p, top)
-			if y > top + 0.03 and _attempt < 45:
-				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
+			if (y > top + 0.03 or _in_deep_water(p)) and _attempt < 45:
+				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on. Or on a pool's bed)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
 	if PROP_COUNT == 0:   # (so it's one of Practice's demons)
@@ -2191,16 +2191,29 @@ func terrain_height(at: Vector2) -> float:
 # for each map (load_map brings a new list of pieces).
 var _flats := []
 var _flats_of := []
+var _deeps := []           # ...and its water one wades in, deeper than this: [size, its inverse]
+const KNEE_DEEP := 0.5     # m (a first guess): the scatter looks for a drier spot first
 
 
 func _flat_tops() -> Array:
 	if not is_same(_flats_of, map_data["pieces"]):
 		_flats_of = map_data["pieces"]
 		_flats = []
+		_deeps = []
 		for p in _flats_of:
 			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
 				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
+				continue
+			if p["type"] == "water" and (p.has("depth") or p.get("wade", false) == true):   # (deep water: its bed, or its top where one walks on it)
+				var wet := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+				if p.get("wade", false) != true:
+					_flats.append([p, Vector3(float(p["size"][0]), float(p["depth"]) - 0.03, float(p["size"][2])), wet, wet.affine_inverse()])
+				else:
+					if float(p.get("depth", 0.0)) > KNEE_DEEP:
+						_deeps.append([MapData.vec(p["size"]), wet.affine_inverse()])
+					if p.has("depth") and p.get("bare", false) != true:
+						_flats.append([p, Vector3(float(p["size"][0]), 0.0, float(p["size"][2])), wet, wet.affine_inverse()])
 				continue
 			if not p["type"] in ["ground", "sidewalk"]:
 				continue
@@ -2209,6 +2222,15 @@ func _flat_tops() -> Array:
 				continue   # (tipped over on its side: no flat top to stand on)
 			_flats.append([p, MapData.vec(p["size"]) if p.has("size") else Vector3(2.0, 0.18, 6.0), xf, xf.affine_inverse()])
 	return _flats
+
+
+func _in_deep_water(at: Vector2) -> bool:
+	_flat_tops()
+	for d: Array in _deeps:
+		var on: Vector3 = d[1] * Vector3(at.x, 0.0, at.y)
+		if absf(on.x) < d[0].x * 0.5 + 0.5 and absf(on.z) < d[0].z * 0.5 + 0.5:
+			return true
+	return false
 
 
 func ground_height(at: Vector2) -> float:

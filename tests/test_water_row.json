@@ -1,0 +1,18 @@
+{
+	"name": "Water row",
+	"size": 40,
+	"ceiling": 30,
+	"random_props": 0,
+	"pieces": [
+		{"type": "angel_spawn", "pos": [0, 0.1, 30]},
+		{"type": "demon_spawn", "pos": [0, 0.13, 10]},
+		{"type": "water", "pos": [0, 0.03, -9], "size": [60, 0.06, 50], "depth": 0.4, "wade": true, "flow": -1},
+		{"type": "prop", "prop": "crate", "pos": [0, 0.03, -5]},
+		{"type": "prop", "prop": "restaurant/oven", "pos": [0, 0.03, -9]},
+		{"type": "prop", "prop": "restaurant/fridge_A", "pos": [0, 0.03, -13]},
+		{"type": "prop", "prop": "furniture/bed_double_A", "pos": [0, 0.03, -17]},
+		{"type": "prop", "prop": "furniture/couch", "pos": [0, 0.03, -21]},
+		{"type": "prop", "prop": "books", "pos": [0, 0.03, -25]},
+		{"type": "prop", "prop": "crate", "pos": [-15, 0.03, -9]}
+	]
+}

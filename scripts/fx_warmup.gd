@@ -303,6 +303,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/day_pieces.gd",
 	"res://scripts/glory_dome.gd",
 	"res://scripts/cascade.gd",
+	"res://scripts/water_deep.gd",
 	"res://scripts/marble_garden.gd",
 	"res://scripts/cumulus.gd",
 	"res://scripts/beach_pieces.gd",
