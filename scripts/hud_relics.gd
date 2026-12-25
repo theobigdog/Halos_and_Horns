@@ -216,6 +216,8 @@ func _slots(slots: Array, team: String) -> void:
 
 func _write(t: String, at: Vector2, px: float, c: Color, align := 0.5, outline := 0.24) -> void:
 	var fs := int(px)
+	if fs < 1:   # (a window the size of a stamp, as the tests have: nothing to read, and the font errors on it)
+		return
 	var w := FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := at - Vector2(w * align, 0)
 	if outline > 0.0:
@@ -253,7 +255,7 @@ func health_number() -> Array:   # -> [[text, place, px, color], ...]
 
 
 static func _wide(t: String, px: float) -> float:
-	return FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
+	return FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x if px >= 1.0 else 0.0
 
 
 func _draw_text() -> void:
