@@ -183,6 +183,11 @@ func _play(path: String) -> void:
 	check(main.map_path == path, "...back at the menu it is still the map Practice will play")
 
 
+# (A ray a hair, 0.0000001 m, off a grid line of the land falls through between two of its triangles: Lava Swamp's shrine at z 0 had
+# "no floor" beside it. So the rays down go 7 mm off.)
+const SEAM := Vector3(0.007, 0, 0.007)
+
+
 # The map's shrine stands on the floor, in the open, with nothing in it, and there is a way to it from both starts.
 func _shrine() -> void:
 	var at: Vector3 = main.SHRINE_POS
@@ -196,7 +201,7 @@ func _shrine() -> void:
 		own.append(b.get_rid())
 	var off := []
 	for i in 13:   # (its middle, its rim, and where one stands round it)
-		var q := at + (Vector3.ZERO if i == 0 else Vector3(1.6 if i < 7 else 2.2, 0, 0).rotated(Vector3.UP, TAU * i / 6.0))
+		var q := at + (Vector3.ZERO if i == 0 else Vector3(1.6 if i < 7 else 2.2, 0, 0).rotated(Vector3.UP, TAU * i / 6.0)) + SEAM
 		var ray := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.9, q + Vector3.DOWN * 2.0, 1, own)
 		var hit := space.intersect_ray(ray)
 		if hit.is_empty() or absf(hit["position"].y - at.y) > 0.12:
@@ -231,8 +236,8 @@ func _walk_from(at: Vector3, space: PhysicsDirectSpaceState3D) -> Array:
 		n += 1
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var c: Vector2i = here[0] + d
-			var x := at.x + c.x * STEP
-			var z := at.z + c.y * STEP
+			var x := at.x + c.x * STEP + SEAM.x
+			var z := at.z + c.y * STEP + SEAM.z
 			if not main.EDGE.within(x, z, 0.1):
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(Vector3(x, here[1] + 1.05, z), Vector3(x, here[1] - 1.05, z), 1, skip)
