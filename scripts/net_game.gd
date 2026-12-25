@@ -2318,18 +2318,23 @@ func _carried(rec: Dictionary, pos: Vector3, t: float) -> bool:
 # and all three have to be shut. Doors, gates, loose props and people never count (each screen has those a moment apart). When
 # reports went missing the way round a corner looks like one through it: then a way round of a few metres is good too, and
 # after a longer silence nothing can be told.
+# Up a step or off an edge, somebody goes up and then on, or on and then down: in between two reports the straight way cuts the
+# corner off, and all of a small prop is lower than that (Dec 25: an apple was refused on the edge of a court and on the steps of a tub).
 const WALL_GAP := 0.12       # s between two reports: more than this and some are missing
 const WALL_BLIND := 0.6      # s: longer, and nobody can say which way they came
+const LOW_WALL := 0.3        # m: anybody just steps over this much, and a flat prop may lie a little in the ground at the end of a fall
 
 func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float) -> bool:
 	var from: Vector3 = rec["valid_pos"]
 	if passed > WALL_BLIND or from.distance_to(pos) < 0.02 or form != rec.get("form", ""):
 		return false   # (changing shape may put you a step aside, over something low)
 	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(rec["role"])
-	var heights := [tall * 0.5, tall * 0.2, tall * 0.85]
+	var heights := [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
 	for h: float in heights:
 		if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
 			return false
+	if _over_an_edge(rec, from, pos, tall * 0.5, passed, t):
+		return false
 	if _carried_through(rec, t) or main.portal_jump_ok(from, pos) or Ladders.near(get_tree(), from) or Rides.carry_speed(get_tree(), pos) > 0.0:
 		return false
 	if passed <= WALL_GAP:
@@ -2345,6 +2350,18 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t
 				if _open_way(a, by) and _open_way(by, b):
 					return false
 	return true
+
+
+# (up only as far as a step and a jump go in that time)
+func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, passed: float, t: float) -> bool:
+	var up := pos.y - from.y
+	var fast := PAD_RISE if t < float(rec.get("bounce_until", 0.0)) else highest_launch(rec)
+	if absf(up) < 0.01 or up > main.player.STEP_HEIGHT + fast * maxf(passed, 1.0 / SEND_RATE):
+		return false
+	var a := from + Vector3.UP * mid
+	var b := pos + Vector3.UP * mid
+	var corner := Vector3(a.x, b.y, a.z) if up > 0.0 else Vector3(b.x, a.y, b.z)
+	return _open_way(a, corner) and _open_way(corner, b)
 
 
 # (the host's own shoves and pulls go by another way on their screen, sometimes a little through things)
@@ -2382,14 +2399,16 @@ static func _never_moves(c: Object) -> bool:
 # a trowel where there is none, or while running across the map, isn't playing the game we made.) Loose props lie a little
 # differently on each screen, and the furthest anyone can aim is player.POSSESS_REACH past the camera.
 const COPY_REACH := 13.0
+# (On their way: they say where they are now, and may have changed a second ago, on the run, with every word since lost. One who
+# is told no here is a bare demon on every screen but their own, so it had better be true.)
 var any_copy := false            # testing only: disguises out of nowhere (the test bots' force_possess)
 
-func _could_copy(form: String, pos: Vector3) -> bool:
+func _could_copy(form: String, pos: Vector3, from: Vector3) -> bool:
 	if any_copy or test_round:
 		return true
 	for q in main.props:
 		if is_instance_valid(q) and str(q.get_meta("prop_type", "")) == form \
-				and (q as Node3D).global_position.distance_to(pos) <= COPY_REACH + PropLib.dims(form).length() * 0.5:
+				and Geometry3D.get_closest_point_to_segment((q as Node3D).global_position, from, pos).distance_to((q as Node3D).global_position) <= COPY_REACH + PropLib.dims(form).length() * 0.5:
 			return true
 	return false
 
@@ -2471,7 +2490,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			rec["copy_noted"] = t
 			_note_cheat(id, "changed into a prop that can't be copied")
 		form = ""
-	elif form != "" and form != rec.get("form", "") and not _could_copy(form, pos):
+	elif form != "" and form != rec.get("form", "") and not _could_copy(form, pos, rec["valid_pos"]):
 		if t - float(rec.get("copy_noted", -100.0)) > 5.0:
 			rec["copy_noted"] = t
 			_note_cheat(id, "changed into a %s with none near" % form)

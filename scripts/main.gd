@@ -2992,7 +2992,8 @@ func close_settings() -> void:
 func _still_wanted(panel: Control) -> bool:
 	if panel == lobby_panel:
 		return state == State.LOBBY and mode == "online" and not building_online
-	return true
+	# (the paused menu, over a round that has ended meanwhile: the lobby is where one is now)
+	return panel != pause_panel or not _still_wanted(lobby_panel)
 
 
 func _settings_closed() -> void:
@@ -3247,8 +3248,11 @@ func _build_lobby() -> void:
 			net.start_building())
 	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
 	_button(box, "Wardrobe", _open_wardrobe)
-	_button(box, "Players (mute, report...)", func(): players_panel.open())
-	_button(box, "Settings & controls", open_settings)
+	var pair := HBoxContainer.new()   # (side by side: another row, and the lobby no longer fits a 1080 screen)
+	pair.add_theme_constant_override("separation", 8)
+	box.add_child(pair)
+	_button(pair, "Players (mute, report...)", func(): players_panel.open()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(pair, "Settings & controls", open_settings).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Leave", func(): _show_menu(""))
 	lobby_panel.visible = false
 	# Quests, left of the main menu and the lobby (Ted, Dec 14): shows and places itself (quest_panel.gd).

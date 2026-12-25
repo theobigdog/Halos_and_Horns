@@ -78,7 +78,7 @@ func _run() -> void:
 	_doorstep()
 	_chat()
 	_reports()
-	_words()
+	await _words()
 	net.queue_free()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
@@ -184,6 +184,20 @@ func _moves() -> void:
 	stand(2, Vector3(0, 0, -9))
 	say(Vector3(0, 0, -11), "apple")
 	check(got("through a wall"), "an apple doesn't go through it either")
+	# (small ones may cut the corner of a step, up to it and off it, and not of a wall)
+	var low := block(Vector3(0, 0.6, 5), Vector3(20, 1.2, 0.3))
+	var step := block(Vector3(12, 0.2, 5), Vector3(3, 0.4, 3))
+	await physics_frame
+	await physics_frame
+	for e: Array in [[Vector3(0, 0, 5.4), Vector3(0, 0, 4.6), true, "through a wall as high as its waist would be"], [Vector3(0, 0, 5.4), Vector3(0, 1.2, 5.0), true, "onto that wall in one go"],
+			[Vector3(0, 0, 5.4), Vector3(0, 0.2, 4.6), true, "through it with a hop"], [Vector3(12, 0, 6.7), Vector3(12, 0.4, 6.3), false, "up a step"], [Vector3(12, 0.4, 6.3), Vector3(12, 0, 6.7), false, "off it again"]]:
+		table(1, {2: "demon"})
+		net.peers[2]["form"] = "apple"
+		stand(2, e[0])
+		say(e[1], "apple")
+		check(net.cheat_log.is_empty() != e[2], "an apple %s: %s %s" % [e[3], "refused" if e[2] else "fine", net.cheat_log])
+	low.free()
+	step.free()
 	roof.free()
 	wall.free()
 	for i in 2:
@@ -208,6 +222,10 @@ func _copies() -> void:
 	stand(2, Vector3(-20, 0, -14))
 	say(Vector3(-20, 0, -14), "crate")
 	check(net.peers[2]["form"] == "" and got("with none near"), "...from across the map: no")
+	table(1, {2: "demon"})
+	stand(2, Vector3(20, 0, 10))
+	say(Vector3(20, 0, -3), "crate", 1.0)
+	check(net.peers[2]["form"] == "crate" and net.cheat_log.is_empty(), "...as they ran from beside it, with a second of their words lost: yes %s" % [net.cheat_log])
 	table(1, {2: "demon"})
 	stand(2, Vector3(20, 0, 14))
 	say(Vector3(20, 0, 14), "tool_trowel")
@@ -448,4 +466,34 @@ func _words() -> void:
 	check(main._chat_command("/ban Mean") and not net.peers[3].has("kicked"), "...who can't /ban anybody")
 	main.players_panel.close()
 	net.is_host = true
+	# opened from Esc, and the round ends meanwhile
+	main._hide_menus()
+	main.mode = "online"
+	main.state = main.State.HUNTING
+	main.pause_panel.visible = true
+	main.players_panel.open()
+	main.players_panel.close()
+	check(main.pause_panel.visible and not main.lobby_panel.visible, "closing it goes back to the paused menu")
+	main.players_panel.open()
+	main.online_back_to_lobby()
+	check(not main.lobby_panel.visible and main.players_panel.panel.visible, "the round ends behind it: it stays")
+	main.players_panel.close()
+	check(main.lobby_panel.visible and not main.pause_panel.visible, "...and closing it then goes to the lobby, not to an empty screen")
+	# what Esc and the lobby have to show fits on a small screen
+	root.size = Vector2i(1280, 720)
+	main._back_to_editor.visible = true
+	main._players_button.visible = true
+	main._stop_round_button.visible = true
+	main._pause_code_row.visible = true
+	for p: Control in [main.pause_panel, main.lobby_panel]:
+		p.visible = true
+		for i in 3:
+			await process_frame
+		main._fit_panels()
+		await process_frame
+		var all: float = p.find_children("*", "MarginContainer", true, false)[0].get_combined_minimum_size().y
+		print("%s: %s of %s, all of it %.0f" % ["lobby" if p == main.lobby_panel else "pause menu", p.get_global_rect(), root.get_visible_rect().size, all])
+		check(root.get_visible_rect().encloses(p.get_global_rect()), "at 1280x720 the %s is all on the screen" % ("lobby" if p == main.lobby_panel else "paused menu"))
+		p.visible = false
+	main.mode = "menu"
 	main.net = null

@@ -836,16 +836,18 @@ func _plates() -> void:
 	net.c_power(lever.key())
 	check(told.call().size() == net._client_ids().size() and Power.links[1]["count"] == 1, "a lever: everyone is told at once")
 	net.clock += 1.0
+	for i in 3:   # (the standstill of building all this is over)
+		await process_frame
 	net.peers[8]["pos"] = Vector3(24, 0, 30)
 	wire.sent.clear()
 	net.c_power(plate.key())
 	var early: int = told.call().size()
-	var from := Time.get_ticks_msec()
-	var steps := 0
-	while told.call().is_empty() and steps < 60:
-		steps += 1
-		await physics_frame
-	var late := steps / 60.0
+	# (by the clock the wait itself goes by, that of the drawn frames. Physics steps say nothing without --fixed-fps: building the
+	# plate stands the game still, and eight of them then ran in one frame: "0.15 s", on any PC. Dec 25)
+	var late := 0.0
+	while told.call().is_empty() and late < 1.0:
+		await process_frame
+		late += root.get_process_delta_time()
 	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "a plate somebody steps on: as late as they are seen there (%.2f s)" % late)
 	check(told.call().all(func(m): return m[2] == [1, 2, plate.key()]), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
 	net.clock += 1.0

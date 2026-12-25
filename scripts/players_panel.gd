@@ -98,6 +98,8 @@ func close() -> void:
 	panel.visible = false
 	if _hid != null and main.net != null and main._still_wanted(_hid):
 		_hid.visible = true
+	elif main.net != null and main._still_wanted(main.lobby_panel):   # (opened from Esc, and the round ended: online_lobby kept it for us)
+		main.lobby_panel.visible = true
 	_hid = null
 	main._refresh_mouse()
 
