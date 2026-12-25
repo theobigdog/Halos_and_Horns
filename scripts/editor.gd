@@ -1646,7 +1646,7 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 	var hit := _ray_hit(screen_pos)
 	var p: Vector3
 	if not hit.is_empty():
-		p = hit["position"]
+		p = hit["position"] - Vector3.UP * _from_top(placing.trim_prefix("prop:"), 1.0, hit["normal"])
 	else:
 		var from := camera.project_ray_origin(screen_pos)
 		var dir := camera.project_ray_normal(screen_pos)
@@ -1656,6 +1656,14 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 		p.x = snappedf(p.x, grid)
 		p.z = snappedf(p.z, grid)
 	return p
+
+
+# What hangs by its top (town_props.gd BY_ITS_TOP: the beehive on a stem) goes with it against the underside of a branch, a beam
+# or a ceiling the mouse is on: how far below that point it is placed. 0 for everything else, and on top of things.
+func _from_top(prop: String, size: float, normal: Vector3) -> float:
+	if normal.y > -0.3 or not PropLib.base_type(prop) in PropLib.TownProps.BY_ITS_TOP:
+		return 0.0
+	return PropLib.height(PropLib.base_type(prop)) * size
 
 
 # ---------------- move / rotate / resize ----------------
@@ -2068,7 +2076,8 @@ func _surface_point(ray_from: Vector3, ray_dir: Vector3) -> Vector3:
 	q.exclude = skip
 	var hit := root.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
-		return hit["position"]
+		var held := piece(selected) if selected >= 0 else {}
+		return hit["position"] - Vector3.UP * _from_top(str(held.get("prop", "")), float(held.get("scale", 1.0)), hit["normal"])
 	var g = Plane(Vector3.UP, 0.0).intersects_ray(ray_from, ray_dir)
 	return g if g != null else ray_from + ray_dir * 10.0
 

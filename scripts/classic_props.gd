@@ -207,7 +207,7 @@ static func make(type_name: String, root: Node3D) -> bool:
 		"books": _books(root)
 		"apple": _apple(root)
 		"pickle": _pickle(root)
-		"trash_can": _trash_can(root)
+		"trash_can": root.add_child(load("res://scripts/town_props.gd").make("trash_can"))   # (Dec 25)
 		"wheelie_bin": _wheelie_bin(root)
 		"bush": _bush(root, false)
 		"bush_flowering": _bush(root, true)
@@ -793,73 +793,6 @@ static func _dome(st: SurfaceTool, at: Vector3, n: Vector3, r: float, h: float, 
 
 # ---------------------------------------------------------------- new street and garden props
 
-# A galvanised steel garbage can: ribbed sides, a rolled rim, a domed lid with a handle, side handles.
-# (collision: cylinder r 0.3, h 0.85)
-static func _trash_can(root: Node3D) -> void:
-	var parts := _cached("trash_can2", func() -> Array:
-		var st := _begin()
-		var zinc := Color(0.64, 0.66, 0.66)
-		# galvanised spangle: patches of slightly different grey, plus a darker grime band near the foot
-		var col := func(i: int, a: float) -> Color:
-			var sp := _h(floor(a * 9.0) * 3.1 + floor(float(i) * 0.5) * 1.7)
-			var cc := zinc.lerp(Color(0.52, 0.54, 0.55), sp * 0.4)
-			return cc.darkened(0.12) if i < 6 else cc
-		# a foot ring, the body with its corrugated ribs, and a rolled top rim
-		var prof := [[0.0, 0.0], [0.225, 0.0], [0.235, 0.006], [0.24, 0.02], [0.236, 0.035], [0.243, 0.05]]
-		prof.append([0.25, 0.07])
-		for k in 7:   # pressed ribs: narrow raised bands with plain wall between
-			var y := 0.11 + k * 0.095
-			prof.append([0.25, y - 0.02])
-			prof.append([0.257, y - 0.01])
-			prof.append([0.259, y])
-			prof.append([0.257, y + 0.01])
-			prof.append([0.25, y + 0.02])
-		prof.append_array([[0.25, 0.75], [0.258, 0.758], [0.268, 0.766], [0.272, 0.776], [0.266, 0.786], [0.254, 0.784], [0.24, 0.776], [0.0, 0.776]])
-		# a couple of knocks in it (it has had a life)
-		var dent := func(i: int, a: float) -> float:
-			var d := 0.0
-			for dd in [[2.2, 0.35, 0.03], [4.6, 0.62, 0.02]]:
-				var da := absf(wrapf(a - dd[0], -PI, PI))
-				var dy := absf(float(i) / prof.size() - dd[1])
-				d += dd[2] * maxf(0.0, 1.0 - da / 0.35) * maxf(0.0, 1.0 - dy / 0.15)
-			return 1.0 - d
-		_lathe(st, prof, 48, col, Vector3.ZERO, dent)
-		# side handles: riveted bracket plates and a round bar between them
-		var trim := _begin()
-		for side in [-1.0, 1.0]:
-			for z in [-0.075, 0.075]:
-				_box(trim, Vector3(side * 0.262, 0.6, z), Vector3(0.012, 0.06, 0.035), zinc.darkened(0.08))
-				_lathe(trim, [[0.0, 0.0], [0.007, 0.0], [0.006, 0.004], [0.0, 0.006]], 6, func(_i, _a): return zinc.darkened(0.2),
-						Vector3(side * 0.269, 0.6, z))
-			var pts := []
-			var rad := []
-			for k in 9:
-				var t := PI * k / 8.0
-				pts.append(Vector3(side * (0.268 + 0.045 * sin(t)), 0.6 - 0.02 * sin(t), -0.075 + 0.15 * k / 8.0))
-				rad.append(0.011)
-			_tube(trim, pts, rad, zinc.darkened(0.05), 8)
-		# the lid: a lip that fits over the rim, a shallow dome with ribs, and an arched handle on two feet
-		var lid := [[0.0, 0.77], [0.285, 0.77], [0.292, 0.778], [0.293, 0.8], [0.285, 0.81], [0.26, 0.816], [0.2, 0.836],
-				[0.19, 0.84], [0.17, 0.838], [0.12, 0.852], [0.06, 0.86], [0.0, 0.862]]
-		_lathe(st, lid, 48, col)
-		for k in 8:   # pressed ribs radiating on the dome
-			var ra := TAU * k / 8.0 + 0.2
-			var d := Vector3(cos(ra), 0, sin(ra))
-			_tube(trim, [d * 0.08 + Vector3.UP * 0.857, d * 0.17 + Vector3.UP * 0.842, d * 0.255 + Vector3.UP * 0.82], [0.006, 0.006, 0.004], zinc, 5)
-		var hp := []
-		var hr := []
-		for k in 11:
-			var t := PI * k / 10.0
-			hp.append(Vector3(-0.09 * cos(t), 0.862 + 0.055 * sin(t), 0.0))
-			hr.append(0.012)
-		_tube(trim, hp, hr, zinc.darkened(0.12), 8)
-		for s in [-1.0, 1.0]:
-			_lathe(trim, [[0.0, 0.0], [0.022, 0.0], [0.016, 0.012], [0.0, 0.014]], 10, func(_i, _a): return zinc.darkened(0.15), Vector3(s * 0.09, 0.856, 0))
-		return [_end(st, true), _end(trim, true)])
-	_add(root, parts[0], _vmat("metal", 0.5, 0.7))
-	_add(root, parts[1], _vmat("metal", 0.4, 0.75))
-
-
 # A rounded-rectangle loft: rows of [y, half_x, half_z, corner_radius], each a rounded rectangle round the y axis
 # (centred on x = 0, z = zc), joined into a smooth moulded shell (for plastic bins and the like).
 static func _rrect_loft(st: SurfaceTool, rows: Array, col: Callable, seg := 4, zc := 0.0) -> void:
@@ -898,13 +831,14 @@ static func _rrect_loft(st: SurfaceTool, rows: Array, col: Callable, seg := 4, z
 # A wheelie bin: a moulded body (rounded corners, a stacking rim round the top, ribs down the sides and front, a
 # recessed front panel with a little label), a hinged lid with a lip and a finger grip, a handle bar across the
 # back, an axle housing and two chunky wheels. (collision: box 0.6 x 1.05 x 0.72)
+# (Dec 25: its plastic is painted in grays, shares of the one color its material gives it: town_props.gd bin_paint. So it comes in any.)
 static func _wheelie_bin(root: Node3D) -> void:
-	var parts := _cached("wheelie_bin2", func() -> Array:
+	var parts := _cached("wheelie_bin3", func() -> Array:
 		var Vehicles = load("res://scripts/vehicles.gd")
 		var st := _begin()
-		var green := Color(0.15, 0.38, 0.2)
-		var shade := func(i: int, p: Vector3) -> Color:
-			return green.darkened(0.08 if i == 0 else 0.0).lerp(Color(0.12, 0.3, 0.16), 0.15 * (0.5 + 0.5 * sin(p.y * 40.0)) * 0.0)
+		var plastic := Color(0.93, 0.93, 0.93)
+		var shade := func(i: int, _p: Vector3) -> Color:
+			return plastic.darkened(0.08 if i == 0 else 0.0)
 		# body: closed rounded bottom, tapered walls, a thickened stacking rim
 		_rrect_loft(st, [[0.06, 0.001, 0.001, 0.0], [0.06, 0.2, 0.21, 0.05], [0.075, 0.24, 0.25, 0.06], [0.11, 0.252, 0.262, 0.065],
 				[0.86, 0.285, 0.31, 0.07], [0.88, 0.3, 0.325, 0.075], [0.93, 0.3, 0.325, 0.075], [0.94, 0.29, 0.315, 0.07],
@@ -915,35 +849,39 @@ static func _wheelie_bin(root: Node3D) -> void:
 			for z in [-0.14, 0.0, 0.14]:
 				var p0 := Vector3(side * 0.254, 0.16, z)
 				var p1 := Vector3(side * 0.283, 0.82, z * 1.15)
-				Vehicles.soft_box(trim, (p0 + p1) * 0.5, Vector3(0.026, p0.distance_to(p1), 0.035), 0.01, green.lightened(0.04),
+				Vehicles.soft_box(trim, (p0 + p1) * 0.5, Vector3(0.026, p0.distance_to(p1), 0.035), 0.01, Color(0.985, 0.985, 0.985),
 						Basis(Vector3.BACK, side * atan2(p1.x - p0.x, p1.y - p0.y) * -1.0), 3)
 		for x in [-0.17, 0.17]:
 			var p0 := Vector3(x, 0.16, 0.264)
 			var p1 := Vector3(x * 1.1, 0.82, 0.308)
-			Vehicles.soft_box(trim, (p0 + p1) * 0.5, Vector3(0.035, p0.distance_to(p1), 0.026), 0.01, green.lightened(0.04),
+			Vehicles.soft_box(trim, (p0 + p1) * 0.5, Vector3(0.035, p0.distance_to(p1), 0.026), 0.01, Color(0.985, 0.985, 0.985),
 					Basis(Vector3.RIGHT, -atan2(p1.z - p0.z, p1.y - p0.y)), 3)
 		# a white label on the front panel
+		var label := _begin()
 		var tilt := Basis(Vector3.RIGHT, -atan2(0.044, 0.66))
-		Vehicles.soft_box(trim, Vector3(0, 0.62, 0.297), Vector3(0.16, 0.11, 0.006), 0.002, Color(0.92, 0.92, 0.88), tilt, 2)
-		Vehicles.soft_box(trim, Vector3(0, 0.635, 0.3), Vector3(0.1, 0.018, 0.004), 0.001, Color(0.2, 0.45, 0.25), tilt, 1)
-		Vehicles.soft_box(trim, Vector3(0, 0.605, 0.3), Vector3(0.07, 0.012, 0.004), 0.001, Color(0.4, 0.42, 0.42), tilt, 1)
+		Vehicles.soft_box(label, Vector3(0, 0.62, 0.297), Vector3(0.16, 0.11, 0.006), 0.002, Color(0.92, 0.92, 0.88), tilt, 2)
+		Vehicles.soft_box(label, Vector3(0, 0.635, 0.3), Vector3(0.1, 0.018, 0.004), 0.001, Color(0.2, 0.45, 0.25), tilt, 1)
+		Vehicles.soft_box(label, Vector3(0, 0.605, 0.3), Vector3(0.07, 0.012, 0.004), 0.001, Color(0.4, 0.42, 0.42), tilt, 1)
 		# the lid: overhangs a little, a lip at the front with a finger grip, ribs across the top, hinge knuckles
-		var lid := green.lightened(0.05)
+		var lid := Color(1, 1, 1)
 		Vehicles.soft_box(trim, Vector3(0, 0.965, -0.005), Vector3(0.63, 0.05, 0.69), 0.02, lid, Basis(), 4)
 		Vehicles.soft_box(trim, Vector3(0, 0.95, 0.345), Vector3(0.6, 0.08, 0.03), 0.012, lid, Basis(), 3)
 		Vehicles.soft_box(trim, Vector3(0, 0.915, 0.36), Vector3(0.24, 0.02, 0.04), 0.008, lid.darkened(0.1), Basis(), 2)
 		for z in [-0.16, 0.0, 0.16]:
-			Vehicles.soft_box(trim, Vector3(0, 0.993, z), Vector3(0.5, 0.012, 0.04), 0.005, lid.lightened(0.03), Basis(), 2)
+			Vehicles.soft_box(trim, Vector3(0, 0.993, z), Vector3(0.5, 0.012, 0.04), 0.005, lid, Basis(), 2)
 		var dark := _begin()
 		var black := Color(0.1, 0.1, 0.11)
 		for x in [-0.22, -0.07, 0.07, 0.22]:
-			_tube(dark, [Vector3(x - 0.05, 0.955, -0.345), Vector3(x + 0.05, 0.955, -0.345)], [0.022, 0.022], green.darkened(0.15), 8)
+			_tube(trim, [Vector3(x - 0.05, 0.955, -0.345), Vector3(x + 0.05, 0.955, -0.345)], [0.022, 0.022], plastic.darkened(0.15), 8)
 		# the handle bar across the back, on two moulded brackets
 		for x in [-0.24, 0.24]:
-			Vehicles.soft_box(trim, Vector3(x, 0.89, -0.335), Vector3(0.05, 0.08, 0.06), 0.015, green.darkened(0.05), Basis(), 3)
+			Vehicles.soft_box(trim, Vector3(x, 0.89, -0.335), Vector3(0.05, 0.08, 0.06), 0.015, plastic.darkened(0.05), Basis(), 3)
 		_tube(dark, [Vector3(-0.27, 0.9, -0.37), Vector3(0.27, 0.9, -0.37)], [0.02, 0.02], black, 10)
+		for side in [-1.0, 1.0]:   # (their ends shut: Dec 25)
+			Vehicles.soft_box(dark, Vector3(side * 0.271, 0.9, -0.37), Vector3(0.012, 0.044, 0.044), 0.005, black, Basis(), 2)
+			Vehicles.soft_box(dark, Vector3(side * 0.262, 0.1, -0.29), Vector3(0.012, 0.125, 0.125), 0.005, black, Basis(), 2)   # (the back of the wheel)
 		# axle housing and wheels at the back bottom
-		Vehicles.soft_box(trim, Vector3(0, 0.13, -0.27), Vector3(0.5, 0.1, 0.09), 0.025, green.darkened(0.1), Basis(), 3)
+		Vehicles.soft_box(trim, Vector3(0, 0.13, -0.27), Vector3(0.5, 0.1, 0.09), 0.025, plastic.darkened(0.1), Basis(), 3)
 		_tube(dark, [Vector3(-0.3, 0.1, -0.29), Vector3(0.3, 0.1, -0.29)], [0.014, 0.014], Color(0.35, 0.35, 0.36), 8)
 		var wheels := _begin()
 		for side in [-1.0, 1.0]:
@@ -951,9 +889,15 @@ static func _wheelie_bin(root: Node3D) -> void:
 		# two little feet at the front
 		for x in [-0.15, 0.15]:
 			Vehicles.soft_box(dark, Vector3(x, 0.035, 0.18), Vector3(0.07, 0.07, 0.05), 0.015, black, Basis(), 2)
-		return [_end(st, true), _end(trim, true), _end(dark, true), _end(wheels, true)])
-	_add(root, parts[0], _vmat("glossy", 0.55))
-	_add(root, parts[1], _vmat("glossy", 0.55))
+		return [_end(st, true), _end(trim, true), _end(dark, true), _end(wheels, true), _end(label, true)])
+	for i in 2:
+		var town = load("res://scripts/town_props.gd")
+		var mi := MeshInstance3D.new()
+		mi.name = "Paint%d" % i
+		mi.mesh = parts[i]
+		mi.material_override = town.bin_paint(town.BIN_GREEN)
+		root.add_child(mi)
+	_add(root, parts[4], _vmat("glossy", 0.55))
 	_add(root, parts[2], _vmat("", 0.75))
 	_add(root, parts[3], _vmat("", 0.8))
 

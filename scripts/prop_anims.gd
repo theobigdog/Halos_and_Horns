@@ -27,6 +27,7 @@ const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
+const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 # kind -> what the hint says ("E: <verb>")
@@ -178,6 +179,8 @@ static func _build() -> Dictionary:
 	for id: String in TropicalFruit.SPECS:   # (Dec 23: the pineapple hulas...)
 		if TropicalFruit.act(id) != "":
 			t[id] = {"kind": TropicalFruit.act(id)}
+	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
+		t[id] = {"kind": TownProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
 		t[id] = {"kind": PoolProps.act(id)}
 	for id: String in Armoury.ROCKETS:
@@ -203,6 +206,7 @@ static func can_animate(type_name: String) -> bool:
 # can start the round in either state (Ted, Nov 26), set in Creative. Everything starts "off".
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
 		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade", "y_fold",
+		"b_grill", "b_dent",   # (Dec 25: town_props.gd)
 		"p_fold", "p_lounge"]   # (Dec 24: pool_props.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
@@ -232,6 +236,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
 		"blood": return "bloody" if n % 2 == 1 else "clean"
 		"y_shade", "y_fold": return YardProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
+		"b_grill", "b_dent": return TownProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 25)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
@@ -256,6 +261,8 @@ static func is_rocket(type_name: String) -> bool:
 
 
 static func verb(type_name: String) -> String:
+	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)
+		return TownProps.VERBS[kind(type_name)]
 	if PoolProps.VERBS.has(kind(type_name)):   # (Dec 24)
 		return PoolProps.VERBS[kind(type_name)]
 	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), TropicalFruit.VERBS.get(kind(type_name), ""))))))))
