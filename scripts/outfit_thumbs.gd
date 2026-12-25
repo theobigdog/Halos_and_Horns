@@ -58,6 +58,15 @@ const HEAD_FILL := Vector2(0.9, 0.86)  # (the share of the card's width / height
 const HEAD_SOLID := 0.12          # (solid_box)
 # Heads held at the common scale whatever is round them (Deep Lure: her fan of lure-lit strands would shrink her face).
 const HEAD_VIEW_OF := {"DeepLure": HEAD_VIEW}
+# A head is centred on all that shows of it, hair and ears too, unless that pushes the face aside (Dec 24: Deep Lure's hair
+# fans out behind her, and her face sat at the card's edge; Ted: the frame may cut off some of it): with the skull
+# further than SKULL_OFF from the card's middle toward the side the face looks to (a share of the card's width; hers was
+# 0.22, no other's is past 0.13) the card is centred on the skull instead, at the common scale, and what doesn't fit runs
+# off its sides. (A skull far to the other side is right: a dragon's snout or a bog brute's jaw in front of it is face.)
+# SKULL is its middle (the rig's model space), SKULL_AT where the other heads have it (their median).
+const SKULL := Vector3(0.0, 2.1, 0.014)
+const SKULL_OFF := 0.15
+const SKULL_AT := 0.025
 
 var use_disk := true              # (false: never read or keep pictures in user://: the bake tool, timing)
 var _view: SubViewport
@@ -292,7 +301,9 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 		model.process_mode = Node.PROCESS_MODE_DISABLED   # (one pose for the picture and its neck mask: _drop_neck)
 	var img: Image = null
 	var cut_row := -1
-	for pass_i in 3:
+	var again := false      # (it came out wrong and is being framed once more)
+	var pass_i := 0
+	while true:
 		if wings != null:
 			wings.visible = pass_i == 2
 		_cam.position = focus + dir * dist
@@ -302,7 +313,7 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 		img = _view.get_texture().get_image()
 		if neck_at != null:   # (before framing: a head is framed on what is left of it)
 			img.convert(Image.FORMAT_RGBA8)
-			await _drop_neck(model, img, roundi(_cam.unproject_position(neck_at).y))
+			await _drop_neck(model, img, roundi(_cam.unproject_position(neck_at).y), pass_i == 2)
 		var box := img.get_used_rect()
 		cut_row = -1
 		if chin != null:
@@ -311,11 +322,34 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 				box = solid_box(img.get_region(Rect2i(0, 0, int(vs.x), cut_row)))
 			else:
 				cut_row = -1
-		if pass_i == 2 or box.size.x < 2 or box.size.y < 2:
+		if box.size.x < 2 or box.size.y < 2:
 			break
+		if pass_i == 2:
+			if show == "crown" and not again and _cut_off(box):
+				# (Dec 24: Foxfire's horns were cut off on the left. The camera is moved as if what it frames stood as far
+				# off as `focus`, which starts at the head: a crown stands above that, so nearer. It hardly matters for one of
+				# the usual size, but horns 9 cm tall are looked at from 30 cm: most of them were off the picture in the second
+				# look, and the third was framed on the rest. So a crown that comes out cut is framed again from its own middle.)
+				focus = _middle(model)
+				dist = 2.0
+				pass_i = 0
+			elif cut_row >= 0 and not again and _cam.unproject_position(_skull(model)).x / vs.x - 0.5 > SKULL_OFF:
+				focus = _skull(model)
+				dist = float(HEAD_VIEW_OF.get(head, HEAD_VIEW)) * 0.5 / tan(deg_to_rad(_cam.fov) * 0.5)
+				pass_i = 1
+			else:
+				break
+			again = true
+			continue
+		pass_i += 1
 		var half_h := tan(deg_to_rad(_cam.fov) * 0.5) * dist
 		var half_w := half_h * vs.x / vs.y
 		var b := _cam.global_transform.basis
+		if show == "head" and again:
+			# (centred on its skull: across on that, up and down on what is above the cut; the scale stays)
+			var at := Vector2(_cam.unproject_position(_skull(model)).x / vs.x - SKULL_AT, (box.position.y + box.end.y) * 0.5 / vs.y) * 2.0 - Vector2.ONE
+			focus += b.x * at.x * half_w - b.y * at.y * half_h
+			continue
 		if cut_row >= 0:
 			# a head: the card spans HEAD_VIEW metres (more only if what is above the chin wouldn't fit), the cut on
 			# its bottom edge, the head's middle across
@@ -330,6 +364,8 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 		var c := (Vector2(box.position) + Vector2(box.size) * 0.5) / vs * 2.0 - Vector2.ONE   # (-1..1, y down)
 		focus += b.x * c.x * half_w - b.y * c.y * half_h
 		dist = maxf(dist * maxf(box.size.x / vs.x, box.size.y / vs.y) / float(FILL.get(show, 0.9)), 0.15)
+		if show == "crown" and pass_i == 2:
+			model.process_mode = Node.PROCESS_MODE_DISABLED   # (drawn as it was measured: a hitch here moved it off the card)
 	if cut_row >= 0 and cut_row < img.get_height():
 		# (nothing under the cut: a neck, a beard's or hair's length, a collar end at the card's edge)
 		img.convert(Image.FORMAT_RGBA8)
@@ -342,17 +378,48 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 	return img
 
 
+# Does what was drawn run into the picture's edge?
+func _cut_off(box: Rect2i) -> bool:
+	return box.position.x <= 0 or box.position.y <= 0 or box.end.x >= _view.size.x or box.end.y >= _view.size.y
+
+
+# The middle of what `model` shows (world space).
+static func _middle(model: Node3D) -> Vector3:
+	var all := AABB()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.is_visible_in_tree() and mi.mesh != null:
+			var b := mi.global_transform * mi.get_aabb()
+			all = b if all.size == Vector3.ZERO else all.merge(b)
+	return all.get_center()
+
+
+# The skull's middle (world space), moved with the head bone's pose.
+static func _skull(model: Node3D) -> Vector3:
+	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var hb := sk.find_bone("head")
+	return sk.global_transform * (sk.get_bone_global_pose(hb) * (sk.get_bone_global_rest(hb).affine_inverse() * SKULL))
+
+
 # The neck under a head picture's jaw (Ted 4, Dec 16: a beard or a beak hangs below the jaw, and the cut under it left
 # the neck showing beside it): the model is drawn once more with every mesh in a flat mask, white where the head bone
 # carries a point (>= half) and black where the neck or chest does, and from `from_row` down whatever the neck carries
 # is made see-through in `img` (a beard, a beak, a jaw, hair that rides the head stay). Same camera, same frozen pose.
+# With `stump` what the head has inside its neck goes too (Dec 24: the skull's underside, let down into the neck, was left
+# hanging as a strip of skin under the gap): NECK_IN is the neck's radius with a hair over (tall_figure.gd NECK, 1.05 as
+# deep as wide). Only in the last look: the framing before it stays what it was.
+const NECK_IN := 0.067
 const NECK_MASK_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform int head_bind = -1;
 uniform bool all_head = false;
+uniform mat4 to_rest = mat4(1.0);   // (world to the rig's rest pose, by the head bone)
+uniform float stump_y = -100.0;     // (the head's own skin inside the neck, below this, counts as neck)
+uniform float neck_r = 0.0;
 varying float w;
+varying vec3 at;
 void vertex() {
+	at = (to_rest * MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w = all_head ? 1.0 : 0.0;
 	if (!all_head && head_bind >= 0) {
 		for (int i = 0; i < 4; i++) {
@@ -361,14 +428,15 @@ void vertex() {
 	}
 }
 void fragment() {
-	ALBEDO = vec3(step(0.5, w));
+	bool inside = at.y < stump_y && length(vec2(at.x, at.z / 1.05)) < neck_r;
+	ALBEDO = vec3(inside ? 0.0 : step(0.5, w));
 }
 """
 static var _mask_shader: Shader = null
 static var debug_mask := ""   # (tools: save the last neck mask here)
 
 
-func _drop_neck(model: Node3D, img: Image, from_row: int) -> void:
+func _drop_neck(model: Node3D, img: Image, from_row: int, stump := false) -> void:
 	if from_row >= img.get_height():
 		return
 	from_row = maxi(from_row, 0)
@@ -409,6 +477,10 @@ func _drop_neck(model: Node3D, img: Image, from_row: int) -> void:
 			bind = hb   # (no skin of its own: Godot binds the skeleton's bones in order)
 		m.set_shader_parameter("head_bind", bind)
 		m.set_shader_parameter("all_head", on_head)
+		if stump and hb >= 0:
+			m.set_shader_parameter("to_rest", sk.get_bone_global_rest(hb) * (sk.global_transform * sk.get_bone_global_pose(hb)).affine_inverse())
+			m.set_shader_parameter("stump_y", last_neck - NECK_SLIVER)
+			m.set_shader_parameter("neck_r", NECK_IN)
 		mi.material_override = m
 		mi.material_overlay = null
 	await RenderingServer.frame_post_draw
