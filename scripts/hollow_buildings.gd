@@ -288,6 +288,8 @@ const KINDS := {
 	# (Dec 25: the map Cherub Day Care: day_care_pieces.gd; labels as in its KINDS)
 	"dc_wall": "Giant nursery wall (and its floor, its ceiling)", "dc_block": "Giant building block", "dc_crib": "Giant crib", "dc_toy_chest": "Giant toy chest (climb in)",
 	"dc_bookcase": "Giant bookcase (climb the books)", "dc_track": "Giant toy railway track", "dc_train": "Giant toy train", "dc_mobile": "Giant nursery mobile (hangs from a ceiling)",
+	"yard_garage": "Garage, open (walk through)", "folding_table": "Folding table (yard sale)", "sale_sign": "Lawn sign (yard sale)", "clothes_rack": "Clothes rack (yard sale)",   # (Dec 25: everything_must_go_pieces.gd)
+	"sale_banner": "Banner over a street (Everything Must Go)", "tree_house": "Tree house on stilts (climb up)", "trampoline": "Trampoline (put a bouncy pad in it)", "tube_man": "Dancing tube man",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

@@ -311,6 +311,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/resort_hotel.gd",
 	"res://scripts/beach_bar.gd",
 	"res://scripts/beach_props.gd",
+	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
 	"res://scripts/acre_pieces.gd",

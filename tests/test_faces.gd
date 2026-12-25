@@ -114,7 +114,8 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"yard/privacy_gate_open", "yard/privacy_gate_push", "yard/privacy_gate_push#5", "yard/privacy_gate_push#10", "yard/privacy_gate_push#15", "yard/privacy_gate_push#20",
 		"charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump",   # (Dec 24: ash_wood.gd, sculpted meshes)
 		"stone_tree", "stone_pillar_leaning", "slab_mound_small", "slab_mound_large", "slab_ledge_low", "slab_ledge_mid", "slab_ledge_high",   # (Dec 24: ash_rock.gd)
-		"dc_wall", "dc_block", "dc_crib", "dc_toy_chest", "dc_bookcase", "dc_track", "dc_train", "dc_mobile"]   # (Dec 25: day_care_pieces.gd)
+		"dc_wall", "dc_block", "dc_crib", "dc_toy_chest", "dc_bookcase", "dc_track", "dc_train", "dc_mobile",   # (Dec 25: day_care_pieces.gd)
+		"yard_garage", "folding_table", "sale_sign", "clothes_rack", "sale_banner", "tree_house", "trampoline", "tube_man"]   # (Dec 25: everything_must_go_pieces.gd)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
