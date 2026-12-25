@@ -102,8 +102,9 @@ void fragment() {
 		float wq = max(fwidth(q.x), fwidth(q.y));
 		float e = max(0.004, wq * 0.5);
 		float h0 = pressed(p);
-		vec2 g = vec2(pressed(p + vec2(e, 0.0)) - pressed(p - vec2(e, 0.0)), pressed(p + vec2(0.0, e)) - pressed(p - vec2(0.0, e))) / (2.0 * e);
 		float near = 1.0 - smoothstep(0.02, 0.13, wq);
+		vec2 g = vec2(0.0);
+		if (near > 0.0) { g = vec2(pressed(p + vec2(e, 0.0)) - h0, pressed(p + vec2(0.0, e)) - h0) / e; }
 		nn = tip(nn, VERTEX, UV, clamp(g * 0.045, vec2(-0.7), vec2(0.7)) * near + (vec2(h3(vec3(id, 1.0)), h3(vec3(id, 2.0))) - 0.5) * 0.05);
 		rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz;
 		float stain = fb(vec3(UV * 1.3, 2.0));

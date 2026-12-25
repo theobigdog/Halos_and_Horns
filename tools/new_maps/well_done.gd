@@ -513,7 +513,7 @@ func _staff() -> void:
 func _freezer() -> void:
 	# a wall of its own across the middle, open at both ends; racks; hams on hooks; a rink somebody made of a leak
 	for sg: float in [-1.0, 1.0]:
-		k.b("wd_wall", 18.0, -16.5 + sg * 0.08, 0.0 if sg > 0.0 else 180.0, {"loose": true, "look": COLD, "size": [2.0, 1.2, 1.0]})
+		k.b("wd_wall", 18.0, -16.5 + sg * 0.0752, 0.0 if sg > 0.0 else 180.0, {"loose": true, "look": COLD, "size": [2.0, 1.2, 1.0]})
 	k.take(18.0, -16.5, 6.0, 0.4, 0.0, "the cold store's inner wall")
 	B("wd_rack", 18.6, -23.32, 0, {"look": 2, "size": [2.0, 1.0, 1.1]})
 	B("wd_rack", 23.3, -18.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
@@ -779,14 +779,13 @@ func _cloaks() -> void:
 		B("hook_coat", x, 15.18, 0, {"y": 1.8, "size": [1.6, 1.6, 1.6]})
 	P("dungeon/trunk_large_B", -11.2, 16.0, 88)
 	P("dungeon/trunk_large_C", -8.4, 16.0, 180)
-	P("dungeon/trunk_medium_B", -9.7, 15.8, 4)
+	P("weaponrack_armed", -9.72, 15.6, 0)                   # what the guests hand in at the door
+	P("dungeon/trunk_medium_B", -8.2, 17.6, 272)
 	P("dungeon/trunk_large_A", -11.2, 18.6, 90)
 	P("dungeon/trunk_small_C", -11.2, 18.9, 90, 0.755)
 	B("wd_rack", -9.9, 23.4, 180, {"look": 0, "size": [1.2, 0.83, 0.9]})
 	_shelf(-9.9, 23.4, 180, 2.19, [["dungeon/trunk_medium_C", "dungeon/trunk_small_B"], ["winter_present_box", "dungeon/trunk_small_B"], ["winter_present_tall", ""]], 3.6)
 	P("furniture/chair_stool_wood", -8.2, 21.9, 0)
-	P("weaponrack_armed", -11.35, 20.6, 90)                  # what the guests hand in at the door
-	P("yard_umbrella_red", -11.4, 22.0, 0)
 	P("winter_present_round", -8.3, 16.0, 20, 0.755)
 	k.light(-9.75, F + 2.9, 19.5, AMBER, 7.0, 1.7)
 	for e: Array in [[-7.67, 17.0, 270.0], [-11.83, 23.0, 90.0]]:
@@ -851,7 +850,7 @@ func _lounge() -> void:
 	P("med_tankard", 13.6, 16.8, 30, 0.755)
 	P("dungeon/bottle_A_labeled_brown", 14.05, 17.15, 210, 0.755)
 	P("med_tankard", 9.85, 17.5, 250, 0.755)
-	P("furniture/couch_pillows", 17.0, 23.05, 180)
+	P("furniture/couch_pillows", 17.0, 23.05, 180, 0.0, {"color": "#9a2f2a"})
 	P("furniture/table_low", 17.0, 21.75, 0)
 	P("restaurant/plate_dirty", 17.3, 21.75, 0, 0.385)
 	P("furniture/cactus_medium_B", 23.2, 15.8, 0)
