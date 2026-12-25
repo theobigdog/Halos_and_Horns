@@ -88,7 +88,7 @@ shove_net.sh:relay 33 89
 shoves 86 29
 skills 274 173
 snow_and_rain 441 22
-sounds 24 12
+sounds 28 17
 sports 18 22
 stack_net.sh 11 44
 stack_net.sh:relay 11 63
