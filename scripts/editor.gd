@@ -418,7 +418,7 @@ func _build_scene() -> void:
 	root.name = "Creative"
 	add_child(root)
 	camera = Camera3D.new()
-	camera.far = 600.0
+	camera.far = 4000.0   # (as far as the game's own camera: the hills stand up to 1,100 m out, and were cut off as you tilted)
 	root.add_child(camera)
 	var mi := MeshInstance3D.new()
 	_lines = ImmediateMesh.new()
