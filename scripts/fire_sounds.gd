@@ -1,8 +1,8 @@
-# Hellfire's sounds (fire.gd plays them). Synthesized in code like everything else (sfx.gd), each made
-# once and shared. Each uses its own RandomNumberGenerator with a fixed seed, never the global randf().
-#   whoosh(): the fireball flung through the air, a filtered-noise rush that sweeps down (doppler) over a roar.
-#   ignite(): it lands, "FWOOMP": a low thump, a bright burst of crackle and an air rush swelling up.
-#   burn():   a seamless ~4 s loop of rushing, roaring flame with a faint hellish growl, plus crackles and pops.
+# Hellfire's sounds (fire.gd plays them), each made or read once and shared.
+#   whoosh(): the fireball flung through the air, a filtered-noise rush that sweeps down (doppler) over a roar. Made in
+#             code here, with its own RandomNumberGenerator and a fixed seed, never the global randf().
+#   ignite(): it lands, "FWOOMP" (a file: sfx.gd).
+#   burn():   a seamless loop of rushing, roaring flame (a file).
 extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
@@ -20,16 +20,12 @@ static func whoosh() -> AudioStream:
 
 # The moment it lands and bursts into flame (plays once).
 static func ignite() -> AudioStream:
-	if not _cache.has("ignite"):
-		_cache["ignite"] = _make_ignite()
-	return _cache["ignite"]
+	return Sfx.file("fire_ignite")
 
 
 # The fire burning (loops for as long as it burns: fire.gd fades it out at the end).
 static func burn() -> AudioStream:
-	if not _cache.has("burn"):
-		_cache["burn"] = _make_burn()
-	return _cache["burn"]
+	return Sfx.file("fire_burn")
 
 
 # ---------- building blocks ----------
@@ -78,29 +74,6 @@ static func _wobble(k: PackedFloat32Array, u: float) -> float:
 	return lerpf(k[i], k[(i + 1) % c], f)
 
 
-# Adds one crackle/pop at sample `at` into buf (wrapping round when `wrap` is set, for the loop).
-# A snap is a few milliseconds of bright, fast-decaying noise; a pop also rings a short resonant tick.
-static func _crackle(buf: PackedFloat32Array, at: int, amp: float, rng: RandomNumberGenerator, wrap: bool) -> void:
-	var n := buf.size()
-	var len_n := int(RATE * rng.randf_range(0.004, 0.018))
-	var decay := rng.randf_range(250.0, 900.0)
-	var ring_hz := rng.randf_range(900.0, 3200.0)
-	var ring := rng.randf_range(0.0, 0.8)
-	var prev := 0.0
-	for j in len_n:
-		var k := at + j
-		if k >= n:
-			if not wrap:
-				return
-			k -= n
-		var t := float(j) / RATE
-		var white := rng.randf_range(-1.0, 1.0)
-		var hp := white - prev   # first difference: crisp, no low end
-		prev = white
-		var env := exp(-t * decay)
-		buf[k] += amp * env * (hp * 0.6 + ring * sin(TAU * ring_hz * t))
-
-
 # ---------- the sounds ----------
 
 static func _make_whoosh() -> AudioStreamWAV:
@@ -140,121 +113,3 @@ static func _make_whoosh() -> AudioStreamWAV:
 		buf[i] = (rush + body + hell) * env
 	return _to_wav(buf, 0.8)
 
-
-static func _make_ignite() -> AudioStreamWAV:
-	var seconds := 1.3
-	var n := int(RATE * seconds)
-	var buf := PackedFloat32Array()
-	buf.resize(n)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6662
-	var ph := 0.0
-	var lo := 0.0
-	var band := 0.0
-	var dull := 0.0
-	var dull2 := 0.0
-	var prev := 0.0
-	var turb_k := _knots(rng, 16)
-	for i in n:
-		var t := float(i) / RATE
-		var u := float(i) / n
-		var white := rng.randf_range(-1.0, 1.0)
-		# the "fw-OOMP" thump: a falling low sine with a soft attack
-		ph += TAU * lerpf(110.0, 38.0, minf(t / 0.35, 1.0)) / RATE
-		var thump := (sin(ph) + 0.25 * sin(ph * 2.0)) * exp(-t * 7.0) * minf(t / 0.006, 1.0) * 0.6
-		dull = lerpf(dull, white, _lp_a(180.0))
-		dull2 = lerpf(dull2, dull, _lp_a(180.0))
-		var boom := dull2 * 5.0 * exp(-t * 5.0)
-		# a bright burst: high-passed noise flashing at impact
-		var bright := (white - prev) * 0.5 * exp(-t * 22.0)
-		prev = white
-		# the air rush swelling: band-passed noise opening upward, then settling (into the burn loop)
-		var fc := lerpf(300.0, 1400.0, minf(t / 0.25, 1.0)) - 500.0 * maxf(t - 0.25, 0.0)
-		var f := _svf_f(maxf(fc, 450.0))
-		var hi := white - lo - 1.0 * band
-		band += f * hi
-		lo += f * band
-		var turb := _wobble(turb_k, u * 0.94)
-		var swell := sin(PI * minf(t / 0.24, 1.0) * 0.5) * exp(-maxf(t - 0.2, 0.0) * 2.6)
-		var rush := band * 1.2 * swell * (1.0 + turb * 0.4)
-		buf[i] = (thump + boom + bright + rush) * pow(1.0 - u, 0.7)
-	# a shower of crackles, thickest right after impact
-	for c in 55:
-		var at := int(RATE * 0.9 * pow(rng.randf(), 2.2)) + int(RATE * 0.01)
-		var amp := 0.5 * pow(rng.randf(), 1.5) * exp(-float(at) / RATE * 2.5) + 0.04
-		_crackle(buf, at, amp, rng, false)
-	return _to_wav(buf, 0.68)
-
-
-# The burn loop is built 4 s long plus a 0.25 s overlap; the overlap is crossfaded (equal power) into the
-# start so the noise beds join seamlessly, and the crackles are placed afterwards wrapping round the end.
-static func _make_burn() -> AudioStreamWAV:
-	var seconds := 4.0
-	var n := int(RATE * seconds)
-	var x := int(RATE * 0.25)
-	var raw := PackedFloat32Array()
-	raw.resize(n + x)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6663
-	var lo := 0.0
-	var band := 0.0
-	var r1 := 0.0
-	var r2 := 0.0
-	var surge_k := _knots(rng, 13)    # slow surges, about 3 a second
-	var flick_k := _knots(rng, 37)    # quicker flicker, about 9 a second
-	var growl_k := _knots(rng, 5)
-	var hiss_prev := 0.0
-	var hiss_lp := 0.0
-	var growl := 0.0
-	var f_roar := _svf_f(520.0)
-	var a_rumble := _lp_a(110.0)
-	var a_hiss := _lp_a(4000.0)
-	for i in n + x:
-		var t := float(i) / RATE
-		var white := rng.randf_range(-1.0, 1.0)
-		# turbulence: a slow surge (about 1 Hz) and a quicker flicker (~9 Hz)
-		# (periodic over the loop length, so they need no crossfade)
-		var u := float(i) / n
-		var surge := 1.0 + 0.4 * _wobble(surge_k, u)
-		var flutter := 1.0 + 0.25 * _wobble(flick_k, u)
-		# rushing roar: wide band-passed noise
-		var hi := white - lo - 1.3 * band
-		band += f_roar * hi
-		lo += f_roar * band
-		# low rumble
-		r1 = lerpf(r1, white, a_rumble)
-		r2 = lerpf(r2, r1, a_rumble)
-		# soft high hiss (band-limited, so not harsh)
-		hiss_lp = lerpf(hiss_lp, white, a_hiss)
-		var hiss := hiss_lp - hiss_prev
-		hiss_prev = hiss_lp
-		# a faint hellish growl, rising and falling with the surge
-		growl += TAU * (52.0 + 4.0 * sin(TAU * 0.25 * t)) / RATE
-		var gl := 0.5 + 0.5 * _wobble(growl_k, u)
-		var g := (sin(growl) + 0.5 * sin(growl * 2.0 + 0.3) + 0.2 * sin(growl * 3.0)) * 0.06 * gl * (0.7 + r2 * 6.0)
-		raw[i] = band * 0.5 * surge * flutter + r2 * 1.8 * surge + hiss * 0.12 * flutter + g
-	var buf := PackedFloat32Array()
-	buf.resize(n)
-	for i in n:
-		if i < x:
-			var w := float(i) / x * PI * 0.5
-			buf[i] = raw[i] * sin(w) + raw[n + i] * cos(w)
-		else:
-			buf[i] = raw[i]
-	# crackles and pops at irregular times: mostly little snaps, now and then a louder pop
-	var at := 0.0
-	while true:
-		at += RATE * (0.03 + 0.22 * pow(rng.randf(), 1.8))
-		if at >= n:
-			break
-		var big := rng.randf() < 0.12
-		var amp := rng.randf_range(1.0, 1.5) if big else 0.25 + 0.6 * pow(rng.randf(), 2.0)
-		_crackle(buf, int(at), amp, rng, true)
-		if big and rng.randf() < 0.6:   # a pop often sets off a little cluster of snaps
-			for c in rng.randi_range(2, 5):
-				_crackle(buf, int(at) + int(RATE * rng.randf_range(0.01, 0.09)), amp * rng.randf_range(0.15, 0.4), rng, true)
-	var wav := _to_wav(buf, 0.44)
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = n
-	return wav

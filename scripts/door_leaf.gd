@@ -372,7 +372,8 @@ static func apply_list(tree: SceneTree, list: Array) -> void:
 		d.set_open(o, true)
 
 
-# ---------------------------------------------------------------- sounds (made here, the first time one is needed)
+# ---------------------------------------------------------------- sounds (a door slams with a file, sfx.gd; the creak of one opening is
+# made here, the first time it is needed)
 
 static var _sounds := {}
 
@@ -382,67 +383,37 @@ func _play(opening: bool) -> void:
 		return
 	if _snd == null:
 		_snd = AudioStreamPlayer3D.new()
-		_snd.bus = Sfx.BUS
 		_snd.unit_size = 5.0
 		_snd.max_distance = 35.0
 		add_child(_snd)
 		_snd.position = Vector3(0, 1.2, 0)
-	var nm := "%s_%s" % [kind, "swing" if opening else "shut"]
-	if not _sounds.has(nm):
-		_sounds[nm] = _make_sound(kind, opening)
-	_snd.stream = _sounds[nm]
+	if opening and not _sounds.has(kind):
+		_sounds[kind] = _make_creak(kind)
+	Sfx.put(_snd, _sounds[kind] if opening else Sfx.file("door_%s_shut" % kind))
 	_snd.pitch_scale = 0.94 + 0.12 * fposmod(key().x * 0.37 + key().z * 0.61, 1.0)   # (each door its own voice)
 	_snd.play()
 
 
-# A wooden door: a dry creak that rises and falls (stick and slip), or a low thud with a rattle of the latch. An iron
-# one: a thin squeal of the hinge, or a clang. Its own random numbers, never the game's.
-static func _make_sound(k: String, swing: bool) -> AudioStreamWAV:
+# A door opening. Wood: a dry creak that rises and falls (stick and slip). Iron: a thin squeal of the hinge.
+static func _make_creak(k: String) -> AudioStreamWAV:
 	var rate := 22050
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(k) + (1 if swing else 2)
-	var secs := (0.75 if k == "wood" else 0.6) if swing else (0.45 if k == "wood" else 0.9)
-	var n := int(rate * secs)
+	var n := int(rate * (0.75 if k == "wood" else 0.6))
 	var data := PackedByteArray()
 	data.resize(n * 2)
 	var ph := 0.0
 	var lp := 0.0
-	var lp2 := 0.0
-	var modes := [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
-	var freqs := [523.0, 1307.0, 2011.0, 2789.0] if k == "iron" else [96.0, 141.0, 233.0, 310.0]
 	for i in n:
 		var t := float(i) / rate
 		var u := float(i) / n
-		var s := 0.0
-		if swing:
-			# the creak: pulses of a buzzy tone whose pitch wanders (the hinge grabbing and letting go)
-			var f := (180.0 if k == "wood" else 900.0) * (1.0 + 0.35 * sin(u * PI * 1.3) + 0.08 * sin(t * 23.0))
-			var rate_p := (38.0 if k == "wood" else 60.0) * (1.0 + 0.5 * u)
-			ph += f / rate
-			var saw := 2.0 * fposmod(ph, 1.0) - 1.0
-			var pulse := pow(maxf(0.0, sin(t * rate_p * TAU)), 6.0)
-			s = saw * (0.25 + 0.75 * pulse) * (0.5 if k == "wood" else 0.32)
-			lp = lerpf(lp, s, 0.35 if k == "wood" else 0.6)
-			s = lp
-			var env := sin(minf(u / 0.08, 1.0) * PI * 0.5) * pow(1.0 - u, 0.8)
-			s *= env
-		else:
-			# the shut: a knock of noise through a few ringing body modes (wood dull and short, iron long and bright)
-			var hit := rng.randf_range(-1.0, 1.0) * exp(-t * (90.0 if k == "wood" else 60.0))
-			if k == "wood" and t > 0.09 and t < 0.16:   # (the latch dropping)
-				hit += rng.randf_range(-0.4, 0.4) * exp(-(t - 0.09) * 70.0)
-			for m in 4:
-				var md: Array = modes[m]
-				var w := TAU * float(freqs[m]) / rate
-				var damp := exp(-(18.0 if k == "wood" else 3.2) * (1.0 + m * 0.6) / rate)
-				var y: float = 2.0 * damp * cos(w) * float(md[0]) - damp * damp * float(md[1]) + hit * 0.06
-				md[1] = md[0]
-				md[0] = y
-				s += y * (1.0 if m == 0 else 0.6 / m)
-			lp2 = lerpf(lp2, s, 0.5)
-			s = lp2 * (2.2 if k == "wood" else 0.9)
-			s *= minf(t / 0.002, 1.0)
-		data.encode_s16(i * 2, int(clampf(s * 0.6, -1.0, 1.0) * 32767.0))
+		# pulses of a buzzy tone whose pitch wanders (the hinge grabbing and letting go)
+		var f := (180.0 if k == "wood" else 900.0) * (1.0 + 0.35 * sin(u * PI * 1.3) + 0.08 * sin(t * 23.0))
+		var rate_p := (38.0 if k == "wood" else 60.0) * (1.0 + 0.5 * u)
+		ph += f / rate
+		var saw := 2.0 * fposmod(ph, 1.0) - 1.0
+		var pulse := pow(maxf(0.0, sin(t * rate_p * TAU)), 6.0)
+		lp = lerpf(lp, saw * (0.25 + 0.75 * pulse) * (0.5 if k == "wood" else 0.32), 0.35 if k == "wood" else 0.6)
+		var env := sin(minf(u / 0.08, 1.0) * PI * 0.5) * pow(1.0 - u, 0.8)
+		data.encode_s16(i * 2, int(clampf(lp * env * 0.6, -1.0, 1.0) * 32767.0))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = rate

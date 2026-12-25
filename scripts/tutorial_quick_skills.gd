@@ -130,6 +130,7 @@ func _dash(way: float) -> void:
 	_dash_way = way
 	var to := angel.position + Vector3(way * DASH_SPEED * DASH_TIME, 0.0, 0.0)
 	Effects.sparkle_trail(_fx, w(angel.position + Vector3.UP * 0.5), w(to + Vector3.UP * 0.5))
+	SkillFx.show(self, "dash", [w(angel.position + Vector3.UP * 0.9)])
 	angel.rotation.y = -PI / 2 * way
 	_turns.erase(angel)
 	go(angel, to, DASH_SPEED, false)

@@ -8,6 +8,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Bodies = preload("res://scripts/bodies.gd")
+const Sfx = preload("res://scripts/sfx.gd")
 
 var main: Node
 var failures := 0
@@ -244,6 +245,93 @@ func visible_props() -> Array:
 		if is_instance_valid(p) and p.is_in_group("prop"):
 			out.append(p)
 	return out
+
+
+# Use that skill, and give back every time this sound (sfx.gd FILES) started in the 40 frames from then on, as it is heard:
+# its channel, loudness, pitch and reach, and how far from the player's feet it came from.
+func heard_of(player, slot: int, what: String) -> Array:
+	var started := []
+	var listen := func(n: Node) -> void:
+		if n is AudioStreamPlayer3D and n.stream == Sfx.file(what):
+			started.append(n)
+	node_added.connect(listen)
+	player.skill_cd.clear()
+	var feet: Vector3 = player.global_position
+	check(player.use_skill(slot), "(%s)" % player.loadout["angel"][slot])
+	var out := []
+	for p in started:   # (at once: a sound that comes later than this isn't the skill's own, but it still counts below)
+		out.append([p.bus, p.volume_db, p.pitch_scale, p.unit_size, p.max_distance, (p.global_position - feet).snapped(Vector3.ONE * 0.01)])
+	var at_once := started.size()
+	await frames(40)
+	node_added.disconnect(listen)
+	for i in started.size() - at_once:
+		out.append("a late one")
+	return out
+
+
+# What a kick that way could meet: every prop and demon a little further off than it reaches, and a little wider (main.gd
+# _close_demon and _boot_prop: 0.6 m past its reach, 50 degrees to either side).
+func in_the_way(player, ahead: Vector3) -> Array:
+	return (visible_props() + get_nodes_in_group("demon")).filter(func(n):
+		var off: Vector3 = (n.global_position - player.global_position) * Vector3(1, 0, 1)
+		return not n.is_queued_for_deletion() and off.length() < Skills.KICK_RANGE + 1.0 and (off.length() < 0.6 or off.angle_to(ahead) < deg_to_rad(60.0)))
+
+
+# A Holy Kick is heard the same whatever it met: silence, or another sound, would tell an angel which props are demons.
+func kick_sounds(player) -> void:
+	var ahead := Vector3(0, 0, -1)
+	var hidden: Node3D = fresh_demon(Vector3(8, 0.1, 18), ahead, Skills.KICK_PUSH + 2.0)
+	var spot := hidden.global_position - ahead * 1.6 + Vector3.UP * 0.1
+	var stand := func() -> void:
+		player.global_position = spot
+		player.velocity = Vector3.ZERO
+		player.rotation = Vector3.ZERO
+		player.pivot.rotation = Vector3.ZERO
+	player.loadout["angel"] = ["kick", "scripture"]
+	stand.call()
+	await frames(5)
+	var hp: int = hidden.health
+	var on_demon := await heard_of(player, 0, "kick")
+	check(hidden.health < hp, "(a kick that met a demon hidden as a %s)" % hidden.prop_type)
+	hidden.queue_free()
+
+	stand.call()
+	await frames(5)
+	var near := in_the_way(player, ahead)
+	check(near.is_empty(), "(nothing there to kick%s)" % ["" if near.is_empty() else ": %s" % [near]])
+	var on_nothing := await heard_of(player, 0, "kick")
+
+	var prop = null
+	for p in visible_props():
+		if p.get_meta("prop_type", "") in ["barrel", "crate", "hay", "pumpkin"]:
+			prop = p
+			break
+	check(prop != null, "(there is a prop to kick)")
+	if prop == null:
+		return
+	stand.call()
+	prop.global_position = Vector3(spot.x, 0.0, spot.z) + ahead * 1.6
+	await frames(5)
+	var was: Vector3 = prop.global_position
+	var on_prop := await heard_of(player, 0, "kick")
+	check(prop.global_position.distance_to(was) > 0.3, "(a kick that met a real %s)" % prop.get_meta("prop_type"))
+
+	check(on_demon.size() == 1 and on_prop.size() == 1 and on_nothing.size() == 1,
+			"a Holy Kick sounds once, whatever it meets (a demon %d, a prop %d, nothing %d)" % [on_demon.size(), on_prop.size(), on_nothing.size()])
+	check(on_demon == on_prop and on_prop == on_nothing, "...and the same every time, from the kicker (%s, %s, %s)" % [on_demon, on_prop, on_nothing])
+	check(on_nothing.size() == 1 and on_nothing[0][0] == Sfx.BRIGHT_BUS and on_nothing[0][5].is_equal_approx(Vector3(0, 0.9, 0)), "...on the bright channel, from their middle")
+
+	stand.call()
+	await frames(5)
+	var thrown := await heard_of(player, 1, "throw_book")
+	check(thrown.size() == 1 and thrown[0][0] == Sfx.BRIGHT_BUS, "the Holy Scripture is heard once as it is thrown (%s)" % [thrown])
+	player.loadout["angel"] = ["dash", "leap"]
+	stand.call()
+	await frames(5)
+	var off := await heard_of(player, 0, "dash")
+	check(off.size() == 1 and off[0][5].is_equal_approx(Vector3(0, 0.9, 0)), "a Flying Dash is heard once, from the dasher (%s)" % [off])
+	await frames(30)
+	player.skill_cd.clear()
 
 
 func _run() -> void:
@@ -1090,6 +1178,8 @@ func _run() -> void:
 			"...sends the demon flying %.1f m, straight ahead and onto the ground (%s)" % [kick_want, kick_went.snapped(Vector3.ONE * 0.01)])
 	check(kick_hp - kicked.health == Skills.KICK_DAMAGE, "...with some damage (%d)" % (kick_hp - kicked.health))
 	kicked.queue_free()
+	await frames(2)
+	await kick_sounds(player)
 	player.loadout["angel"] = ["dash", "leap"]
 
 	# Hellfire (decided by the practice game here): an angel in it is slowed and burns blessings.
@@ -1341,10 +1431,14 @@ func _run() -> void:
 	var fear_d0: float = player.global_position.distance_to(shrieker.global_position)
 	var fear_yaw0: float = player.rotation.y
 	var fear_pitch0: float = player.pivot.rotation.x
-	await frames(45)
+	# (it swings to and fro by the clock, through where it started too: the furthest it got, not where it is at the end)
+	var shaken := 0.0
+	for k in 45:
+		await frames(1)
+		shaken = maxf(shaken, maxf(absf(player.rotation.y - fear_yaw0), absf(player.pivot.rotation.x - fear_pitch0)))
 	var fear_d1: float = player.global_position.distance_to(shrieker.global_position)
 	check(fear_d1 > fear_d0 + 2.0, "...and runs off, away from the demon (%.1f m -> %.1f m)" % [fear_d0, fear_d1])
-	check(absf(player.rotation.y - fear_yaw0) > 0.05 or absf(player.pivot.rotation.x - fear_pitch0) > 0.05, "...with their aim shaking all over")
+	check(shaken > 0.05, "...with their aim shaking all over (%.2f)" % shaken)
 	await frames(110)
 	check(player.feared <= 0.0, "...and it wears off after 2 seconds")
 	player.global_position = fear_at + Vector3(12, 0, 0)

@@ -5345,6 +5345,14 @@ func online_dazed(seconds: float) -> void:
 	_toast("DAZED!", 1.2)
 
 
+# The two skills that are heard as they start (skill_fx.gd), from the middle of whoever used them.
+const SKILL_SOUNDS := {"dash": "dash", "kick": "boot"}
+
+
+func _heard_at(user: Node3D) -> Vector3:
+	return user.global_position + Vector3.UP * 0.9
+
+
 func _on_player_skill(id: String, origin: Vector3, dir: Vector3, point: Vector3, index: int) -> void:
 	if id == "minion":
 		_spawn_my_minion(point, index)
@@ -5355,6 +5363,8 @@ func _on_player_skill(id: String, origin: Vector3, dir: Vector3, point: Vector3,
 			_spawn_orb(origin, dir, true)   # our own copy, just to see; the host's is real
 		if id == "scripture" and not net.is_host:
 			_spawn_scripture(origin, dir, true)
+		if (id == "dash" or id == "kick") and not net.is_host and in_online_round():
+			SkillFx.show(self, SKILL_SOUNDS[id], [_heard_at(player)])   # (our own at once; the host tells the others)
 		net.on_local_skill(id, origin, dir, point, index)
 
 
@@ -5581,6 +5591,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			book.on_steer = func(p: Vector3, v: Vector3): broadcast_fx("book_steer", [key, p, v])
 			broadcast_fx("scripture", [origin, dir], user_key)
 		"kick":
+			broadcast_fx("boot", [_heard_at(user)], user_key)   # (before anything is decided: a miss sounds the same)
 			var c = _close_demon(user, dir, Skills.KICK_RANGE)
 			if c == null:
 				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
@@ -5621,6 +5632,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# The dash itself happens on the dasher's own screen; everyone gets the trail.
 			var start := user.global_position + Vector3.UP * 0.5
 			broadcast_fx("sparkle", [start, start + dir.normalized() * DASH_TRAIL])
+			broadcast_fx("dash", [_heard_at(user)], user_key)
 			_dash_watch.append([user, Time.get_ticks_msec() / 1000.0 + Skills.DASH_HIT_TIME])   # (a demon in the way gets punched)
 			if user.get("eid") != null:
 				broadcast_fx("act", [int(user.eid)])   # (everyone else sees the fist go out)
@@ -5816,6 +5828,7 @@ func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool) -> Proje
 		if not is_instance_valid(_books[k]):
 			_books.erase(k)
 	_books[_book_key(origin)] = book
+	SkillFx.show(self, "book", [book.global_position])   # (heard as it leaves the hand: every copy of it once, on its own screen)
 	return book
 
 
@@ -6951,7 +6964,6 @@ void fragment() {
 }
 """
 static var _glass_mat: ShaderMaterial
-static var _glass_sound: AudioStreamWAV
 
 
 static func glass_material() -> ShaderMaterial:
@@ -6961,36 +6973,6 @@ static func glass_material() -> ShaderMaterial:
 		_glass_mat = ShaderMaterial.new()
 		_glass_mat.shader = sh
 	return _glass_mat
-
-
-# A pane going: a sharp crack, then the pieces ringing as they land. Made once (about 0.6 s of sound).
-static func glass_sound() -> AudioStreamWAV:
-	if _glass_sound == null:
-		var rate := 22050
-		var n := int(rate * 0.75)
-		var data := PackedByteArray()
-		data.resize(n * 2)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 4711
-		var rings := []   # [start, hz, amp, decay]
-		for k in 16:
-			rings.append([rng.randf_range(0.0, 0.3), rng.randf_range(2400.0, 7800.0), rng.randf_range(0.15, 0.4), rng.randf_range(14.0, 40.0)])
-		var lp := 0.0
-		for i in n:
-			var t := float(i) / rate
-			var white := rng.randf_range(-1.0, 1.0)
-			lp = lerpf(lp, white, 0.35)
-			var v := (white - lp) * exp(-t * 26.0) * 0.9   # the crack: bright noise, gone in a tenth of a second
-			for ring in rings:
-				var rt: float = t - float(ring[0])
-				if rt > 0.0:
-					v += sin(rt * TAU * float(ring[1])) * float(ring[2]) * exp(-rt * float(ring[3]))
-			data.encode_s16(i * 2, int(clampf(v * 0.5, -1.0, 1.0) * 32000.0))
-		_glass_sound = AudioStreamWAV.new()
-		_glass_sound.format = AudioStreamWAV.FORMAT_16_BITS
-		_glass_sound.mix_rate = rate
-		_glass_sound.data = data
-	return _glass_sound
 
 
 # The panes of a town building standing in the world: [[centre, normal, across, half width, half height], ...].
@@ -7196,7 +7178,7 @@ func _glass_fx(where: Vector3) -> void:
 	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	round_root.add_child(hole)
 	hole.global_transform = Transform3D(Basis(Vector3.UP.cross(n).normalized(), Vector3.UP, n), (pane[0] as Vector3) + n * 0.015)
-	_play_at(glass_sound(), pane[0], 1.0, 8.0)
+	_play_at(Sfx.file("window_breaks"), pane[0], 1.0, 8.0)
 	# a few shards dropping out of the frame (moved by hand: no particles on seeded maps)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(((pane[0] as Vector3) * 10.0).round()))
@@ -7320,8 +7302,7 @@ func spare(who: Node) -> void:
 # A one-off sound from a spot in the world (heard louder up close), no shared random numbers.
 func _play_at(stream: AudioStream, where: Vector3, pitch: float, db := 0.0) -> void:
 	var asp := AudioStreamPlayer3D.new()
-	asp.stream = stream
-	asp.bus = Sfx.BUS
+	Sfx.put(asp, stream)
 	asp.pitch_scale = pitch
 	asp.volume_db = db
 	asp.unit_size = 14.0
@@ -7835,15 +7816,13 @@ func _build_sounds() -> void:
 	for sound_name in streams:
 		var asp := AudioStreamPlayer.new()
 		asp.max_polyphony = 4   # overlapping plays layer instead of cutting off
-		asp.stream = streams[sound_name]
-		asp.bus = Sfx.BUS
+		Sfx.put(asp, streams[sound_name])
 		if sound_name.begins_with("throw_"):
 			asp.volume_db = -4.0   # throws happen constantly: keep them in the background
 		add_child(asp)
 		_sounds[sound_name] = asp
 	# Flying (Dec 13, fly_sound.gd): a take-off burst on every press however short, and a roaring loop that fades in
 	# under it and out after. Polled every physics tick, so even a one-tick flight is heard.
-	FlySound.warm()
 	_fly_sound = FlySound.new()
 	_fly_sound.setup(false)
 	_fly_sound.source = func() -> bool: return is_instance_valid(player) and player.flying and mode != "menu"
@@ -7861,7 +7840,7 @@ static func _sound_streams() -> Dictionary:
 func _play(sound_name: String) -> void:
 	var asp: AudioStreamPlayer = _sounds[sound_name]
 	if asp.stream == null and sound_name.begins_with("throw_"):
-		asp.stream = BlessingSounds.throw(sound_name.trim_prefix("throw_"))
+		Sfx.put(asp, BlessingSounds.throw(sound_name.trim_prefix("throw_")))
 	# A little random pitch each time so repeated sounds don't feel robotic.
 	asp.pitch_scale = randf_range(0.94, 1.06)
 	asp.play()

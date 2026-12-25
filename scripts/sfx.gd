@@ -1,18 +1,61 @@
-# Placeholder sound effects, generated in code so there are no audio files yet.
-# Warm, soft tones: detuned sine pairs, slow fade-ins, low-passed "air", and
-# everything runs through a reverb + low-pass bus (see setup_bus).
-# These get replaced by real recorded sounds later.
+# The sound effects, of two sorts:
+#   made in code: warm, soft tones (detuned sine pairs, slow fade-ins, low-passed "air"), 22 kHz, played through a
+#     low-pass and a room (BUS: see setup_bus);
+#   finished files (assets/sfx: FILES, file()), 44 kHz, played through the room alone (BRIGHT_BUS), or their highs are lost.
+# One player often plays both, one after the other, so the channel goes with the sound: put(player, stream) sets the two.
 extends RefCounted
 
 const RATE := 22050
 const BUS := "SFX"
-# The same room without the low-pass, for a recording that needs its highs (the band's trumpet: band_player.gd).
+# The same room without the low-pass, for what needs its highs: the finished files (put) and the band's trumpet (band_player.gd).
 # Everything done to one is done to both: the volume slider and mute (set_volume), and heal_bus.
 const BRIGHT_BUS := "SFX bright"
 # ...and one with nothing on it, for a voice that must be understood word for word (the Tutorial's narrators): the low-pass takes
 # the edge off every s, t and f, and their recordings have a room of their own.
 const VOICE_BUS := "Voice"
 const BUSES := [BUS, BRIGHT_BUS, VOICE_BUS]
+# What a Tutorial clip's sounds go through on their way to those two (tutorial_stage.gd), in the same order.
+const CLIP_BUSES := ["Clips", "Clips bright"]
+
+# The finished files: assets/sfx/<name>.ogg (its README has how they were made, and the credits). Everything in that folder is
+# in here and played somewhere (tests/test_sounds.gd). Four go round and round: fire_burn, fly_loop, vacuum_suck, vacuum_caught.
+const FILES := [
+	"hit", "caught", "boom", "possess", "powerup", "fear_2", "hurt_a", "distress_a", "distress_b",
+	"angel_trumpet_a", "angel_laugh_b", "angel_whistle_a", "angel_sing_song_a", "angel_signature_a",
+	"angel_giggle_a", "angel_giggle_b", "angel_giggle_c", "angel_giggle_d", "angel_giggle_e", "angel_giggle_f", "angel_giggle_g",
+	"demon_laugh_a", "demon_whistle_a", "demon_wolf_whistle_a", "demon_over_here_a", "demon_signature_a",
+	"dash", "kick", "word_a", "throw_book", "impact_book", "impact_vacuum",
+	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
+	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
+	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding",
+	"mini_shine", "mini_combo", "mini_ouch",
+]
+static var _files := {}
+static var _files_lock := Mutex.new()
+
+
+# One of FILES, read once and kept (fx_warmup.gd reads them all while the game starts). From any thread.
+static func file(what: String) -> AudioStream:
+	_files_lock.lock()
+	var have: AudioStream = _files.get(what)
+	_files_lock.unlock()
+	if have == null:
+		have = load("res://assets/sfx/%s.ogg" % what)
+		_files_lock.lock()
+		_files[what] = have
+		_files_lock.unlock()
+	return have
+
+
+# Hand a player (2D or 3D) its sound, and the channel that sound wants. A Tutorial clip's player stays on the clips' channels.
+static func put(player: Node, stream: AudioStream) -> void:
+	player.set("stream", stream)
+	player.set("bus", bus_for(stream, String(player.get("bus")) in CLIP_BUSES))
+
+
+static func bus_for(stream: AudioStream, in_clip := false) -> String:
+	var bright := stream != null and not stream is AudioStreamWAV   # (what is made in code is always a WAV)
+	return (CLIP_BUSES if in_clip else [BUS, BRIGHT_BUS])[1 if bright else 0]
 
 
 # Creates the SFX audio bus: a low-pass filter to remove harsh highs, then
@@ -118,214 +161,40 @@ static func tone(partials: Array, seconds: float, volume: float, attack: float,
 	return wav
 
 
-# Each blessing type has its own throw sound. All quiet, soft-edged, and low-ish:
-# the harsh feel before came from loud high partials and instant starts.
-static func throw_sound(kind: String) -> AudioStreamWAV:
-	match kind:
-		"holy_light":     # soft airy shimmer
-			return tone([[784.0, 0.5], [1175.0, 0.2]], 0.45, 0.09, 0.06, 8.0, 0.25, 1.02)
-		"blessed_water":  # gentle rising "bloop"
-			return tone([[392.0, 0.6], [588.0, 0.2]], 0.35, 0.11, 0.03, 10.0, 0.1, 1.35)
-		"halo_ring":      # warm ring, like a soft bowl
-			return tone([[659.0, 0.45], [988.0, 0.3]], 0.6, 0.08, 0.04, 5.0)
-		"feather":        # mostly breath, a whisper of tone
-			return tone([[440.0, 0.12]], 0.4, 0.1, 0.08, 4.0, 0.6, 0.85)
-		"choir":          # tiny soft "aah" chord
-			return tone([[392.0, 0.35], [494.0, 0.3], [587.0, 0.3]], 0.55, 0.11, 0.09, 9.0, 0.08)
-	return tone([[784.0, 1.0]], 0.4, 0.08, 0.05)
-
-
-# The sounds a round plays to whoever they concern, by name, each made once: main.gd makes all of them on a worker while the
-# game starts; the Tutorial's clips ask for one at a time (made on the spot, a catch's two took a third of a second).
-const GAME := ["hit", "caught", "boom", "timpani", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
+# The sounds a round plays to whoever they concern, by name, each made or read once: main.gd gets all of them on a worker while
+# the game starts; the Tutorial's clips ask for one at a time.
+const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
 static var game_sounds := {}
 
 
-static func game(what: String) -> AudioStreamWAV:
+static func game(what: String) -> AudioStream:
 	if not game_sounds.has(what):
 		game_sounds[what] = make(what)
 	return game_sounds[what]
 
 
-static func make(what: String) -> AudioStreamWAV:
+static func make(what: String) -> AudioStream:
 	match what:
-		"hit":
-			return hit_sound()
-		"caught":
-			return caught_sound()
-		"boom":
-			return boom_sound()
-		"timpani":
-			return timpani_sound()
-		"distress":
-			return distress_sound()
-		"possess":
-			return possess_sound()
+		"distress":   # hit as a demon: a yelp. Two of them, taking turns
+			var both := AudioStreamRandomizer.new()
+			both.playback_mode = AudioStreamRandomizer.PLAYBACK_SEQUENTIAL
+			both.random_pitch = 1.0
+			both.random_volume_offset_db = 0.0
+			both.add_stream(-1, file("distress_a"))
+			both.add_stream(-1, file("distress_b"))
+			return both
 		"sense":      # Cherub Sense alarm: the cherub's little horn fanfare.
 			return voice([[784, 784, 0.09, 1.0, 0.02], [988, 988, 0.09, 1.0, 0.02], [1175, 1175, 0.22, 1.0, 0.0]], 0.24, 0.0, 0.03, 0.03)
 		"bounce":
 			return voice([[180, 520, 0.16, 0.9, 0.0], [520, 380, 0.12, 0.5, 0.0]], 0.18, 0.0, 0.02, 0.02)
-		"powerup":
-			return voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
-		"fear":       # Fear: a hellish shriek.
-			return voice([[260, 880, 0.12, 1.0, 0.0], [880, 640, 0.25, 1.0, 0.0], [640, 150, 0.45, 0.9, 0.0]], 0.28, 0.7, 0.08, 0.06)
-	# "hurt": we got hit (as a demon): a gravelly grunt.
-	return voice([[240, 150, 0.16, 1.0, 0.0], [150, 120, 0.08, 0.6, 0.0]], 0.3, 0.75, 0.06, 0.04)
+		"fear":       # Fear: a hellish roar.
+			return file("fear_2")
+		"hurt":       # hit as a demon, under the yelp: a gravelly grunt
+			return file("hurt_a")
+	return file(what)   # ("hit", "caught", "boom", "possess", "powerup")
 
 
-static func hit_sound() -> AudioStreamWAV:
-	# soft bell "tink" - still clear enough to notice
-	return tone([[1046.0, 0.5], [1568.0, 0.25]], 0.5, 0.12, 0.008, 4.0)
-
-
-static func caught_sound() -> AudioStreamWAV:
-	# warm rising chord swell
-	return tone([[392.0, 0.35], [494.0, 0.3], [587.0, 0.3], [784.0, 0.15]], 1.2, 0.12, 0.12, 8.0, 0.05, 1.12)
-
-
-# A redeemed demon blowing up: a sharp crack into a deep, rolling rumble. (Its own random numbers:
-# never the game's shared ones.)
-static func boom_sound() -> AudioStreamWAV:
-	var seconds := 1.6
-	var n := int(RATE * seconds)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	var low := 0.0
-	var low2 := 0.0
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var u := float(i) / n
-		var white := rng.randf_range(-1.0, 1.0)
-		low = lerpf(low, white, 0.04)          # rumble: heavily smoothed noise
-		low2 = lerpf(low2, low, 0.06)
-		ph += TAU * lerpf(70.0, 32.0, u) / RATE   # a falling thump underneath
-		var crack := white * exp(-t * 40.0) * 0.6
-		var rumble := low2 * 9.0 * exp(-t * 2.2)
-		var thump := sin(ph) * exp(-t * 4.0) * 0.8
-		var s := (crack + rumble + thump) * minf(t / 0.004, 1.0) * pow(1.0 - u, 0.8)
-		data.encode_s16(i * 2, int(clampf(s * 0.75, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	return wav
-
-
-# The Cloud Stomp landing (Wife's notes, Nov 21: the thunderclap was too much): a deep timpani hit,
-# a tuned drum's few ringing partials with a soft mallet thump, a slight pitch sag as the skin settles.
-static func timpani_sound() -> AudioStreamWAV:
-	var seconds := 2.2
-	var n := int(RATE * seconds)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5150
-	var partials := [[1.0, 1.0, 2.2], [1.5, 0.45, 3.0], [1.99, 0.28, 4.0], [2.44, 0.14, 5.5], [0.5, 0.35, 2.8]]
-	var phases := [0.0, 0.0, 0.0, 0.0, 0.0]
-	var base := 82.0
-	var thump := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var f := base * (1.0 + 0.06 * exp(-t * 18.0))   # the pitch drops a touch right after the hit
-		var s := 0.0
-		for k in partials.size():
-			phases[k] += TAU * f * partials[k][0] / RATE
-			s += sin(phases[k]) * partials[k][1] * exp(-t * partials[k][2])
-		thump = lerpf(thump, rng.randf_range(-1.0, 1.0), 0.08)
-		s += thump * 3.0 * exp(-t * 30.0)   # the felt mallet
-		s *= minf(t / 0.003, 1.0)
-		data.encode_s16(i * 2, int(clampf(s * 0.5, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	return wav
-
-
-# Hit as a demon (Ted, Nov 20: "I don't know when I'm hit"): an unmistakable yelp of distress, a
-# rising squeal that breaks and drops, rough in the throat. (Its own random numbers.)
-static func distress_sound() -> AudioStreamWAV:
-	var seconds := 0.55
-	var n := int(RATE * seconds)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 777
-	var ph := 0.0
-	var grit := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var u := float(i) / n
-		# pitch: up fast, then it cracks and drops
-		var f := 520.0 + 680.0 * sin(minf(u / 0.35, 1.0) * PI * 0.5) if u < 0.35 else lerpf(1200.0, 380.0, (u - 0.35) / 0.65)
-		f *= 1.0 + 0.04 * sin(t * TAU * 28.0)
-		ph += TAU * f / RATE
-		grit = lerpf(grit, rng.randf_range(-1.0, 1.0), 0.3)
-		var wave := sin(ph) * 0.6 + sin(ph * 2.0) * 0.25 + sin(ph * 3.0) * 0.12
-		var s := (wave * (1.0 + grit * 0.5) + grit * 0.15) * minf(t / 0.01, 1.0) * pow(1.0 - u, 1.3)
-		data.encode_s16(i * 2, int(clampf(s * 0.7, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	return wav
-
-
-static func possess_sound() -> AudioStreamWAV:
-	# low, smooth demonic "whumm"
-	return tone([[98.0, 0.7], [147.0, 0.3]], 0.5, 0.22, 0.04, 12.0, 0.35, 0.75)
-
-
-# Flying (demons): an eerie musical-saw wail (Ted, Nov 18), swooping up and down with a wide wobbly
-# vibrato, over faint wing whooshes. The pitch curve and the vibrato both repeat exactly once per loop,
-# and the wave's phase is nudged to end on a whole cycle, so it loops seamlessly.
-static func fly_loop() -> AudioStreamWAV:
-	var seconds := 2.5
-	var n := int(RATE * seconds)
-	var center := 560.0                # Hz: the saw's middle note
-	var steps := PackedFloat32Array()
-	steps.resize(n)
-	var total := 0.0
-	for i in n:
-		var u := float(i) / n
-		# A slow swoop (up a fourth and back down, then a smaller dip) plus a 6-a-second wobble.
-		var swoop := 0.22 * sin(TAU * u) + 0.08 * sin(TAU * 2.0 * u + 1.0)
-		var wobble := 0.035 * sin(TAU * 15.0 * u)
-		steps[i] = TAU * center * pow(2.0, swoop + wobble) / RATE
-		total += steps[i]
-	var fix := roundf(total / TAU) * TAU / total
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var phase := 0.0
-	var noise := 0.0
-	var noise2 := 0.0
-	var rng := RandomNumberGenerator.new()   # its own dice: building a sound mustn't shift the game's random numbers
-	rng.seed = 666
-	for i in n:
-		var u := float(i) / n
-		phase += steps[i] * fix
-		# Mostly a pure, singing tone; a touch of 2nd and 3rd harmonic makes it hollow and metallic.
-		var saw := sin(phase) + 0.18 * sin(2.0 * phase) + 0.07 * sin(3.0 * phase)
-		var swell := 0.75 + 0.25 * sin(TAU * 2.0 * u)   # breathes louder and softer as the bow moves
-		var beat := pow(sin(fmod(u * 5.0, 1.0) * PI), 6.0)   # wing whooshes, 2 a second
-		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.08)
-		noise2 = lerpf(noise2, noise, 0.08)
-		var s := saw * 0.42 * swell + noise2 * beat * 2.2
-		data.encode_s16(i * 2, int(clampf(s * 0.6, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = n
-	return wav
-
-
-# ---------- Placeholder voices for taunts ----------
+# ---------- voices ----------
 # syllables: [[pitch_start_Hz, pitch_end_Hz, seconds, loudness, gap_after_seconds], ...]
 # Pitches are the voice's fundamental; harmonics on top make it sound vocal.
 # rasp = gravelly growl (demons), breath = airy noise, vibrato = pitch wobble depth.

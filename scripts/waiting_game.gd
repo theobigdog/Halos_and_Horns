@@ -11,6 +11,8 @@
 #       best                 best score this session
 extends Control
 
+const Sfx = preload("res://scripts/sfx.gd")
+
 signal finished_score(score: int)
 
 var best := 0
@@ -118,10 +120,8 @@ func _ready() -> void:
 	for i in 16:
 		_bg_clouds.append(Vector4(_rng.randf(), _rng.randf_range(0.12, 0.95), _rng.randf_range(0.6, 1.4), float(i % 3)))
 	_make_sounds()
-	var bus := "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"
 	for i in 6:
 		var p := AudioStreamPlayer.new()
-		p.bus = bus
 		p.volume_db = VOLUME_DB
 		add_child(p)
 		_players.append(p)
@@ -834,7 +834,7 @@ func _play(sound: String, pitch: float) -> void:
 		return
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
-	p.stream = _sounds[sound]
+	Sfx.put(p, _sounds[sound])
 	p.pitch_scale = pitch
 	p.play()
 
@@ -855,35 +855,24 @@ func _make_sounds() -> void:
 	_sounds["boing"] = _synth(0.3, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * (240.0 + 280.0 * t / 0.3 + 30.0 * sin(t * 70.0)) / 22050.0
 		return sin(ph[0]) * minf(t / 0.01, 1.0) * exp(-t * 9.0) * 0.18)
-	# Golden imp shimmer + jackpot ding.
-	_sounds["shine"] = _synth(0.45, func(t: float, ph: Array) -> float:
-		ph[0] += TAU * (1320.0 + 200.0 * sin(t * 40.0)) / 22050.0
-		ph[1] += TAU * 1980.0 / 22050.0
-		return (sin(ph[0]) * 0.6 + sin(ph[1]) * 0.3) * minf(t / 0.02, 1.0) * exp(-t * 7.0) * 0.12)
+	# The golden imp's shimmer, a run of hits, the cherub's "uh-oh": files. Its jackpot ding.
+	_sounds["shine"] = Sfx.file("mini_shine")
+	_sounds["combo"] = Sfx.file("mini_combo")
+	_sounds["ouch"] = Sfx.file("mini_ouch")
 	_sounds["ding"] = _synth(0.9, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * 1046.5 / 22050.0
 		ph[1] += TAU * 1568.0 / 22050.0
 		ph[2] += TAU * 2093.0 / 22050.0
 		var s := sin(ph[0]) * 0.5 + sin(ph[1]) * 0.35 * float(t > 0.08) + sin(ph[2]) * 0.25 * float(t > 0.16)
 		return s * minf(t / 0.005, 1.0) * exp(-t * 4.0) * 0.3)
-	# Cherub "uh-oh": two falling notes.
-	_sounds["ouch"] = _synth(0.42, func(t: float, ph: Array) -> float:
-		var f := 620.0 if t < 0.16 else 440.0 * (1.0 - (t - 0.16) * 0.5)
-		ph[0] += TAU * f / 22050.0
-		var env := minf((t if t < 0.16 else t - 0.16) / 0.01, 1.0) * exp(-t * 3.0)
-		return (sin(ph[0]) + 0.3 * sin(ph[0] * 2.0)) * env * 0.2)
 	# Whiff: a quick airy swish.
 	_sounds["whiff"] = _synth(0.18, func(t: float, ph: Array) -> float:
 		ph[0] = lerpf(ph[0], rng.randf_range(-1.0, 1.0), 0.25)
 		return ph[0] * sin(t / 0.18 * PI) * 0.35)
-	# Countdown tick and combo chime.
+	# Countdown tick.
 	_sounds["tick"] = _synth(0.12, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * 880.0 / 22050.0
 		return sin(ph[0]) * exp(-t * 40.0) * 0.25)
-	_sounds["combo"] = _synth(0.5, func(t: float, ph: Array) -> float:
-		var note: float = [784.0, 988.0, 1175.0, 1568.0][mini(int(t / 0.07), 3)]
-		ph[0] += TAU * note / 22050.0
-		return sin(ph[0]) * minf(fmod(t, 0.07) / 0.004, 1.0) * exp(-t * 4.0) * 0.18)
 
 
 static func _synth(seconds: float, fn: Callable) -> AudioStreamWAV:

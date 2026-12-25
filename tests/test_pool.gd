@@ -588,8 +588,8 @@ func _sounds() -> void:
 			asked[s[1]] = true
 	var wrong := []
 	for n: String in asked:
-		var w := Sounds.get_sound(n) as AudioStreamWAV
-		if w == null or w.data.size() < 1000:
+		var w := Sounds.get_sound(n)
+		if w == null or w.get_length() < 0.02:
 			wrong.append(n)
 	check(wrong.is_empty() and PoolSounds.ALL.all(func(n): return asked.has(n)), "every sound they ask for is there, and none is made for nothing (%d) %s" % [asked.size(), wrong])
 	var rng := RandomNumberGenerator.new()

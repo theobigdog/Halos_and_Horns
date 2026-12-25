@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 	if _taunt_timer <= 0.0 and not quiet:
 		_taunt_timer = _rng.randf_range(TAUNT_EVERY_MIN, TAUNT_EVERY_MAX)
 		_last_taunt = Taunts.pick_random("demon", _last_taunt)
-		_voice.stream = Taunts.stream(_last_taunt)
+		Sfx.put(_voice, Taunts.stream(_last_taunt))
 		_voice.play()
 	var knock := get_node_or_null("Knock")
 	if knock and not knock.resting:

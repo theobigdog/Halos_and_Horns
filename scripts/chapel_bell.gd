@@ -38,7 +38,6 @@ var _armed := false
 static var _bell_mesh: ArrayMesh
 static var _gold: StandardMaterial3D
 static var _satin: StandardMaterial3D
-static var _sound: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -181,8 +180,7 @@ func _ring(swing: float) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var asp := AudioStreamPlayer3D.new()
-	asp.stream = sound()
-	asp.bus = Sfx.BUS
+	Sfx.put(asp, Sfx.file("chapel_bell"))
 	asp.unit_size = 14.0
 	asp.max_distance = 120.0
 	asp.volume_db = lerpf(-14.0, -3.0, clampf((swing - RING_FROM) / 0.8, 0.0, 1.0))
@@ -191,19 +189,6 @@ func _ring(swing: float) -> void:
 	asp.position.y = -0.5
 	asp.finished.connect(asp.queue_free)
 	asp.play()
-
-
-# A church bell's partials: hum, prime, minor third (that's what makes it sound like a bell), fifth, nominal.
-static func sound() -> AudioStreamWAV:
-	if _sound == null:
-		_sound = make_sound()
-	return _sound
-
-
-static func make_sound() -> AudioStreamWAV:
-	var f := 294.0
-	return Sfx.tone([[f * 0.5, 0.7], [f, 1.0], [f * 1.2, 0.55], [f * 1.5, 0.3], [f * 2.0, 0.45], [f * 2.5, 0.12], [f * 3.0, 0.08]],
-			3.2, 0.45, 0.003, 3.0, 0.02, 0.995)
 
 
 static func gold() -> StandardMaterial3D:

@@ -25,7 +25,7 @@ var _runs := {}                              # body -> [which turn, seconds left
 
 func _set_up() -> void:
 	length = 4.3
-	loud = 2.5
+	loud = -3.0
 	for a in ANGELS:
 		angels.append(cast("angel", a[0], toward(a[0], a[1])))
 	demon = cast("demon", DEMON_AT, PI)

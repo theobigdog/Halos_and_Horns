@@ -13,10 +13,8 @@ const Vortex = preload("res://scripts/vortex.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const FireSounds = preload("res://scripts/fire_sounds.gd")
 const StompSounds = preload("res://scripts/stomp_sounds.gd")
-const VacuumSounds = preload("res://scripts/vacuum_sounds.gd")
 const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
 const Blessings = preload("res://scripts/blessings.gd")
-const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
@@ -47,37 +45,22 @@ static func sounds() -> void:
 	var kinds: Array = Blessings.names() + ["book", "vacuum"]
 	if not "sara_pixie" in kinds:
 		kinds.append("sara_pixie")   # (Pixie Dust: a blessing not in the everyday list)
-	var skill_fx: GDScript = load("res://scripts/skill_fx.gd")
-	var neut: GDScript = load("res://scripts/neutralize_fx.gd")   # (the Hatred Neutralizer's pulse and quench, Dec 14)
 	preload("res://scripts/bg_tasks.gd").add(func():
+		for f in Sfx.FILES:   # (these keep themselves, and may be read from any thread)
+			Sfx.file(f)
 		# (only the pure _make functions run here; the caches are filled back on the main thread)
 		var made := []
 		made.append([FireSounds._cache, "whoosh", FireSounds._make_whoosh()])
-		made.append([FireSounds._cache, "ignite", FireSounds._make_ignite()])
-		made.append([FireSounds._cache, "burn", FireSounds._make_burn()])
-		for level in StompSounds.LEVELS:
-			made.append([StompSounds._cache, level, StompSounds._make(float(level) / (StompSounds.LEVELS - 1), level)])
-		made.append([VacuumSounds._cache, "open", VacuumSounds._make_open()])
-		made.append([VacuumSounds._cache, "suck", VacuumSounds._make_suck()])
-		made.append([VacuumSounds._cache, "caught", VacuumSounds._make_caught()])
-		made.append([VacuumSounds._cache, "close", VacuumSounds._make_close()])
+		made.append([StompSounds._cache, 0, StompSounds._make(0.0, 0)])
 		for k in kinds:
 			made.append([BlessingSounds._cache, "impact_" + k, BlessingSounds._make_impact(k)])
 			made.append([BlessingSounds._cache, "throw_" + k, BlessingSounds._make_throw(k)])
-		made.append([null, "bell", ChapelBell.make_sound()])   # (the chapel's bell: about 0.3 s to make)
 		made.append([_kept, "smite", _make_smite_bell()])
-		made.append([neut._cache, "cast", neut._make_cast()])
-		made.append([neut._cache, "quench", neut._make_quench()])
-		made.append([skill_fx._voices, "word", skill_fx._make_word()])   # (Holy Word's choir: Dec 24)
 		_store.call_deferred(made))
 
 
 static func _store(made: Array) -> void:
 	for m in made:
-		if m[0] == null:
-			if ChapelBell._sound == null:
-				ChapelBell._sound = m[2]
-			continue
 		var cache: Dictionary = m[0]
 		if not cache.has(m[1]):
 			cache[m[1]] = m[2]

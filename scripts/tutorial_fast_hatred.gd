@@ -42,7 +42,7 @@ var _feared := -1.0                          # seconds since the shriek, else -1
 
 func _set_up() -> void:
 	length = 7.5
-	loud = -10.5                              # (a take-off this near the camera is a roar)
+	loud = -7.5                              # (a take-off this near the camera is a roar)
 	demon = cast("demon", START, -PI / 2)
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 	# (as remote_player.gd puts them on: beside the body, which is scaled)

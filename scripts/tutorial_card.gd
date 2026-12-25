@@ -36,6 +36,7 @@ var line_at: Array = []                  # when each sentence starts in it (seco
 var _over: Overlay
 var _words: Array = []                   # a Label a sentence
 var _speaker: AudioStreamPlayer
+var _level := 0.0                            # dB: how far the clip's own sounds are down now
 var _caps := {}                          # the keys on the card ("skill": its own, "run"...): each goes down when the clip's does
 var _voice_button: Button
 var _said := -1.0                        # seconds since the voice started, else -1
@@ -161,9 +162,7 @@ func _make_rest() -> Control:
 
 
 func _exit_tree() -> void:
-	var idx := AudioServer.get_bus_index(Stage.BUS)
-	if idx != -1:
-		AudioServer.set_bus_volume_db(idx, 0.0)
+	Stage.set_volume(0.0)
 
 
 # What a clip is drawn in (fx_warmup.gd draws both gardens ahead in one like it, a tiny one: these settings decide what the
@@ -326,9 +325,8 @@ func _process(delta: float) -> void:
 		_said += delta
 		if _said > voice.get_length() + 0.3:
 			_said = -1.0
-	var bus := AudioServer.get_bus_index(Stage.BUS)
-	if bus != -1:
-		AudioServer.set_bus_volume_db(bus, move_toward(AudioServer.get_bus_volume_db(bus), HUSH_DB if _said >= 0.0 else 0.0, delta * 30.0))
+	_level = move_toward(_level, HUSH_DB if _said >= 0.0 else 0.0, delta * 30.0)
+	Stage.set_volume(_level)
 	for i in _words.size():      # the sentence being read is lit; with no voice, all of them are
 		var lit := 1.0
 		if _said >= 0.0 and i < line_at.size():

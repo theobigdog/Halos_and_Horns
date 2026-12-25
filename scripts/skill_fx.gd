@@ -16,6 +16,7 @@ const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const DemonBlast = preload("res://scripts/demon_blast.gd")
 const StompSounds = preload("res://scripts/stomp_sounds.gd")
+const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
 const LiquidFire = preload("res://scripts/liquid_fire.gd")
 const BlindPowder = preload("res://scripts/blind_powder.gd")
 const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
@@ -23,14 +24,7 @@ const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const KINDS := ["hit_blast", "teleport", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
-		"stomp", "smite", "word", "neutralize", "neutralized", "struck"]
-
-static var _voices := {}        # made at first use, or in the background before (fx_warmup.gd sounds())
-
-
-# Holy Word: a short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
-static func _make_word() -> AudioStreamWAV:
-	return Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
+		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book"]
 
 
 static func show(on: Node, kind: String, args: Array) -> void:
@@ -93,6 +87,13 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			if args.size() >= 2 and args[0] is Vector3:
 				NeutralizeFx.quench(parent, args[0], clampf(float(args[1]), 0.3, 2.5), Effects.quality,
 						clampf(float(args[2]), 0.0, 1.0) if args.size() > 2 else 0.0)
+		# (three that are only heard: a Flying Dash taking off, a Holy Kick's swing, the Holy Scripture leaving the hand)
+		"dash":
+			_ring(parent, Sfx.file("dash"), args[0], 10.0, 70.0)
+		"boot":   # EVERY kick, whatever it met: silence, or another sound, would tell an angel what a prop is
+			_ring(parent, Sfx.file("kick"), args[0], 8.0, 50.0)
+		"book":
+			_ring(parent, BlessingSounds.throw("book"), args[0], 10.0, 70.0, -4.0)   # (as quiet as any throw: main.gd _build_sounds)
 		"struck":
 			Effects.burst(parent, args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.6), 30, 7.0, 0.6)
 			Effects.puff(parent, args[0] + Vector3.UP * 0.6, Color(1.0, 1.0, 0.85, 0.8), 1.6)
@@ -130,9 +131,7 @@ static func _word(parent: Node, from: Vector3, span: Vector3) -> void:
 		var at := from + span * (float(i + 1) / steps)
 		puffs.tween_callback(func(): Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
 		puffs.tween_interval(0.018)
-	if not _voices.has("word"):
-		_voices["word"] = _make_word()
-	_ring(parent, _voices["word"], from, 10.0, 80.0)
+	_ring(parent, Sfx.file("word_a"), from, 10.0, 80.0)
 
 
 # Holy Scripture landing: a pillar of light, a golden shockwave, props flying, and a deep church-bell BONG.
@@ -170,10 +169,10 @@ static func _smite(on: Node, parent: Node, at: Vector3) -> void:
 
 
 # A sound of the effect's own, from where it is.
-static func _ring(parent: Node, stream: AudioStream, at: Vector3, unit_size: float, reach: float) -> void:
+static func _ring(parent: Node, stream: AudioStream, at: Vector3, unit_size: float, reach: float, db := 0.0) -> void:
 	var v := AudioStreamPlayer3D.new()
-	v.bus = Sfx.BUS
-	v.stream = stream
+	Sfx.put(v, stream)
+	v.volume_db = db
 	v.unit_size = unit_size
 	v.max_distance = reach
 	parent.add_child(v)

@@ -435,7 +435,7 @@ func play_taunt(taunt_name: String) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			global_position = cam.global_position + Vector3.UP * 4.0
-	_voice.stream = Taunts.stream(taunt_name)
+	Sfx.put(_voice, Taunts.stream(taunt_name))
 	_voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	_voice.play()
 

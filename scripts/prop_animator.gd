@@ -509,8 +509,7 @@ func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
 	if quiet or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	var asp := AudioStreamPlayer3D.new()
-	asp.stream = Sounds.get_sound(sound_name)
-	asp.bus = Sfx.BUS
+	Sfx.put(asp, Sounds.get_sound(sound_name))
 	asp.volume_db = db
 	asp.unit_size = 5.0
 	asp.max_distance = 45.0

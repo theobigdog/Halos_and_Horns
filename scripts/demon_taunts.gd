@@ -12,6 +12,7 @@
 # Callers cache the result: make() takes about a tenth of a second per sound.
 extends RefCounted
 
+const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 
 # key -> label shown on screen (the signature isn't in here)
@@ -47,60 +48,26 @@ const PEAK := 0.708            # -3 dBFS
 const DEMON := {"rasp": 0.35, "sub": 0.25, "breath": 0.03, "vib": 0.015}
 
 
-static func make(key: String) -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6660 + key.length() * 31   # fixed: the same sound every time
-	var buf: PackedFloat32Array
+static func make(key: String) -> AudioStream:
 	match key:
 		"laugh":
-			buf = _laugh(rng)
+			return Sfx.file("demon_laugh_a")
 		"whistle":
-			buf = _over_here_whistle(rng)
+			return Sfx.file("demon_whistle_a")
 		"nyah":
-			buf = _nyah(rng)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 6660 + key.length() * 31   # fixed: the same sound every time
+			return _finish(_nyah(rng))
 		"wolf_whistle":
-			buf = _wolf_whistle(rng)
+			return Sfx.file("demon_wolf_whistle_a")
 		"over_here":
-			buf = _over_here(rng)
-		_:
-			if key != "signature":
-				push_warning("demon_taunts: unknown taunt '%s', using the signature" % key)
-			buf = _signature(rng)
-	return _finish(buf)
+			return Sfx.file("demon_over_here_a")
+	if key != "signature":
+		push_warning("demon_taunts: unknown taunt '%s', using the signature" % key)
+	return Sfx.file("demon_signature_a")
 
 
 # ---------- the taunts ----------
-
-# A long "MWAHAHAHA" that speeds up, climbs and gets louder, then a big wobbly "HAAAA" that sinks.
-static func _laugh(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var buf := _buffer(2.58)
-	_sing(buf, rng, _with(DEMON, {"t": 0.0, "dur": 0.42, "amp": 0.75, "attack": 0.04, "release": 0.07,
-			"pitch": [[0.0, 82.0], [0.35, 98.0], [1.0, 112.0]],
-			"vowel": [[0.0, "M"], [0.3, "M"], [0.45, "OO"], [0.62, "AH"], [1.0, "AH"]]}))
-	var t := 0.5
-	var count := 7
-	for k in count:
-		var x := float(k) / (count - 1)
-		var f := lerpf(100.0, 158.0, x)
-		_sing(buf, rng, _with(DEMON, {"t": t, "dur": lerpf(0.15, 0.125, x), "h": 0.035,
-				"amp": lerpf(0.55, 0.95, x), "attack": 0.012, "release": 0.04,
-				"pitch": [[0.0, f * 1.05], [1.0, f * 0.9]],
-				"vowel": [[0.0, "AH"], [0.7, "AH"], [1.0, "UH"]]}))
-		t += lerpf(0.2, 0.15, x)
-	_sing(buf, rng, _with(DEMON, {"t": t, "dur": 0.85, "h": 0.05, "amp": 1.0, "attack": 0.02,
-			"release": 0.28, "rasp": 0.45, "sub": 0.35, "vib": 0.045,
-			"pitch": [[0.0, 168.0], [0.12, 192.0], [0.45, 178.0], [1.0, 90.0]],
-			"vowel": [[0.0, "AH"], [0.7, "AH"], [1.0, "OH"]]}))
-	return buf
-
-
-# A sharp two-note "hey, over here!" whistle: a quick upward flick, then a longer one that holds and dips.
-static func _over_here_whistle(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var buf := _buffer(0.72)
-	_whistle(buf, rng, 0.02, 0.17, [[0.0, 880.0], [0.45, 1320.0], [1.0, 1360.0]], 0.85)
-	_whistle(buf, rng, 0.27, 0.43, [[0.0, 980.0], [0.22, 1390.0], [0.7, 1360.0], [1.0, 1140.0]], 1.0)
-	return buf
-
 
 # The playground chant, sol-sol-mi-la-sol-mi, sung "nyah" in a deep, nasal, sneering demon voice.
 static func _nyah(rng: RandomNumberGenerator) -> PackedFloat32Array:
@@ -124,48 +91,6 @@ static func _nyah(rng: RandomNumberGenerator) -> PackedFloat32Array:
 				"pitch": pitch,
 				"vowel": [[0.0, "N"], [0.035 / dur, "N"], [0.06 / dur, "EE"], [0.11 / dur, "AE"], [1.0, "AH"]]}))
 		t += len_s
-	return buf
-
-
-# A low cat-call: a rising "wheet", then a "wheeooo" that leaps up and slides way down.
-static func _wolf_whistle(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var buf := _buffer(1.19)
-	_whistle(buf, rng, 0.02, 0.38, [[0.0, 430.0], [0.15, 410.0], [1.0, 1050.0]], 0.85)
-	_whistle(buf, rng, 0.47, 0.72, [[0.0, 560.0], [0.17, 1080.0], [0.33, 1065.0], [1.0, 330.0]], 1.0)
-	return buf
-
-
-# A cheeky sing-song call-out, "Ooo-ver heeeere!" (our own: just the vowels and the cadence).
-static func _over_here(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var buf := _buffer(1.6)
-	_sing(buf, rng, _with(DEMON, {"t": 0.0, "dur": 0.42, "amp": 0.85, "attack": 0.05, "release": 0.05,
-			"pitch": [[0.0, 112.0], [0.35, 140.0], [1.0, 150.0]],
-			"vowel": [[0.0, "OO"], [0.25, "OH"], [1.0, "OH"]]}))
-	_sing(buf, rng, _with(DEMON, {"t": 0.44, "dur": 0.24, "amp": 0.7, "attack": 0.02, "release": 0.04,
-			"pitch": [[0.0, 128.0], [1.0, 118.0]],
-			"vowel": [[0.0, "OO"], [0.2, "UH"], [0.6, "ER"], [1.0, "ER"]]}))
-	_sing(buf, rng, _with(DEMON, {"t": 0.74, "dur": 0.85, "h": 0.06, "amp": 1.0, "attack": 0.03,
-			"release": 0.22, "vib": 0.05,
-			"pitch": [[0.0, 130.0], [0.25, 176.0], [0.6, 166.0], [1.0, 116.0]],
-			"vowel": [[0.0, "EE"], [0.55, "EE"], [0.8, "ER"], [1.0, "ER"]]}))
-	return buf
-
-
-# The signature: a short, punchy "MWA-HA!" that drops into a rumbling growl.
-static func _signature(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var buf := _buffer(1.34)
-	_sing(buf, rng, _with(DEMON, {"t": 0.0, "dur": 0.3, "amp": 0.8, "attack": 0.03, "release": 0.05,
-			"pitch": [[0.0, 95.0], [0.4, 128.0], [1.0, 138.0]],
-			"vowel": [[0.0, "M"], [0.3, "M"], [0.5, "OO"], [0.7, "AH"], [1.0, "AH"]]}))
-	_sing(buf, rng, _with(DEMON, {"t": 0.36, "dur": 0.34, "h": 0.04, "amp": 1.0, "attack": 0.01,
-			"release": 0.08, "rasp": 0.4,
-			"pitch": [[0.0, 175.0], [0.2, 184.0], [1.0, 140.0]],
-			"vowel": [[0.0, "AH"], [1.0, "AH"]]}))
-	_sing(buf, rng, _with(DEMON, {"t": 0.72, "dur": 0.62, "amp": 0.95, "attack": 0.05, "release": 0.25,
-			"rasp": 0.9, "sub": 0.6, "growl": 0.7, "breath": 0.06,
-			"pitch": [[0.0, 72.0], [0.5, 78.0], [1.0, 62.0]],
-			"vowel": [[0.0, "UH"], [0.4, "ER"], [1.0, "OO"]]}))
-	_rumble(buf, rng, 0.7, 0.66, 0.6)
 	return buf
 
 
@@ -314,59 +239,6 @@ static func _sing(buf: PackedFloat32Array, rng: RandomNumberGenerator, p: Dictio
 			y += yk * FORMANT_GAIN[k]
 		body += (src * venv - body) * body_k
 		buf[idx] += (y * vgain * 1.6 + body * 0.55) * amp
-	return
-
-
-# A whistle note: a pure tone with a hint of 2nd harmonic, breath around it and a little "chiff" onset.
-static func _whistle(buf: PackedFloat32Array, rng: RandomNumberGenerator, t0: float, dur: float,
-		pitch: Array, amp: float) -> void:
-	var i0 := int(t0 * RATE)
-	var n := int(dur * RATE)
-	var ph := 0.0
-	var b1 := 0.0
-	var b2 := 0.0
-	var c1 := 0.0
-	var c2 := 0.0
-	for j in n:
-		var idx := i0 + j
-		if idx >= buf.size():
-			break
-		var u := float(j) / n
-		var t := float(j) / RATE
-		var f := _curve(pitch, u) * (1.0 + 0.006 * sin(TAU * 6.0 * t))
-		ph += TAU * f / RATE
-		var env := sin(minf(t / 0.015, 1.0) * PI * 0.5) * sin(clampf((dur - t) / 0.06, 0.0, 1.0) * PI * 0.5)
-		# breath: noise through a resonator that follows the whistle's pitch
-		var w0 := TAU * f / RATE
-		var alpha := sin(w0) / (2.0 * 6.0)
-		var a0 := 1.0 + alpha
-		var wn := rng.randf_range(-1.0, 1.0)
-		var y := (alpha * (wn - c2) + 2.0 * cos(w0) * b1 - (1.0 - alpha) * b2) / a0
-		c2 = c1
-		c1 = wn
-		b2 = b1
-		b1 = y
-		var chiff := rng.randf_range(-1.0, 1.0) * 0.25 * exp(-t * 90.0)
-		var tone := sin(ph) + 0.05 * sin(2.0 * ph)
-		buf[idx] += (tone * 0.8 + y * 0.6 + chiff) * env * amp
-	return
-
-
-# A deep rumble under the growl: heavily smoothed noise.
-static func _rumble(buf: PackedFloat32Array, rng: RandomNumberGenerator, t0: float, dur: float, amp: float) -> void:
-	var i0 := int(t0 * RATE)
-	var n := int(dur * RATE)
-	var a := 0.0
-	var b := 0.0
-	for j in n:
-		var idx := i0 + j
-		if idx >= buf.size():
-			break
-		var t := float(j) / RATE
-		a = lerpf(a, rng.randf_range(-1.0, 1.0), 0.03)
-		b = lerpf(b, a, 0.04)
-		var env := minf(t / 0.08, 1.0) * pow(1.0 - float(j) / n, 1.5)
-		buf[idx] += b * 6.0 * env * amp
 	return
 
 

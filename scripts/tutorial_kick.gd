@@ -22,7 +22,7 @@ var _slow_until := 0.0
 
 func _set_up() -> void:
 	length = 7.9
-	loud = 12.0
+	loud = 6.0
 	angel = cast("angel", HERE, -PI / 2 - 0.15)
 	demon = cast("demon", FROM, PI / 2)
 
@@ -69,6 +69,7 @@ func _boot(who: Node3D) -> void:
 	_slow_until = t + 0.11
 	press("skill", HERE + Vector3(0.1, 2.6, 0.0), 0.3)   # (over his head: beside it the number comes up)
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 0.75), Vector3.RIGHT)
+	SkillFx.show(self, "boot", [w(angel.position + Vector3.UP * 0.9)])
 	SkillFx.show(self, "kick", [w(who.position + Vector3.UP * 0.6)])
 	_play_at(Sfx.game("hit"), w(who.position), 1.0)
 	flinch(who)

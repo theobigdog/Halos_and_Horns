@@ -4,6 +4,7 @@
 # deeper, longer and throw more debris. Original synthesis only, own fixed-seed random numbers.
 extends RefCounted
 
+const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 const LEVELS := 4
 const PEAK := 0.79   # about -2 dBFS
@@ -11,11 +12,13 @@ const PEAK := 0.79   # about -2 dBFS
 static var _cache := {}
 
 
-# strength 0..1 (small hop .. huge drop). Snapped to one of LEVELS cached sounds, so it's cheap.
-static func landing(strength: float) -> AudioStreamWAV:
+# strength 0..1 (small hop .. huge drop). Snapped to one of LEVELS sounds: the hop's is made here (_make), the drops' are files.
+static func landing(strength: float) -> AudioStream:
 	var level := clampi(roundi(clampf(strength, 0.0, 1.0) * (LEVELS - 1)), 0, LEVELS - 1)
+	if level > 0:
+		return Sfx.file("stomp_%d" % level)
 	if not _cache.has(level):
-		_cache[level] = _make(float(level) / (LEVELS - 1), level)
+		_cache[level] = _make(0.0, level)
 	return _cache[level]
 
 

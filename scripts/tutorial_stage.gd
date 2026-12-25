@@ -63,7 +63,7 @@ void sky() {
 }
 """
 
-const BUS := "Clips"                     # every sound of a clip goes through it (to the game's SFX), so the voice can be heard
+const BUSES := Sfx.CLIP_BUSES            # every sound of a clip goes through these (to the game's two effects channels), so the voice can be heard
 
 static var _sky_shader: Shader
 static var _drawn := {}                  # the gardens and other scenery this run has drawn before (see _ready)
@@ -110,7 +110,7 @@ func _ready() -> void:
 	_items = PowerUps.new()
 	_items.main = self
 	add_child(_items)
-	setup_bus()
+	setup_buses()
 	get_tree().node_added.connect(_on_node)
 	_light()
 	cam = Camera3D.new()
@@ -148,7 +148,8 @@ func _ready() -> void:
 	_drawn[team] = true
 	_drawn[(get_script() as Script).resource_path] = true
 	_set_up()
-	AudioServer.get_bus_effect(setup_bus(), 0).volume_db = loud
+	for bus: String in BUSES:
+		AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0).volume_db = loud
 	_furnished = true
 
 
@@ -501,6 +502,7 @@ func book(from: Vector3, dir: Vector3, on_land: Callable, seek := Callable()) ->
 	p.gravity = Skills.SCRIPTURE_GRAVITY
 	if seek.is_valid():      # (where, velocity) -> the place (the world's own: w(at)) it bends to, or null
 		p.homing = seek
+	SkillFx.show(self, "book", [w(from)])
 	return _throw(p, from, dir.normalized() * Skills.SCRIPTURE_SPEED + Vector3.UP * 3.0, on_land)
 
 
@@ -613,25 +615,38 @@ func _shriek(where: Vector3) -> void:
 	_play_at(Sfx.game("fear"), where, 1.0, -4.0)
 
 
-static func setup_bus() -> int:
-	var idx := AudioServer.get_bus_index(BUS)
-	if idx == -1:
+static func setup_buses() -> void:
+	for i in BUSES.size():
+		if AudioServer.get_bus_index(BUSES[i]) != -1:
+			continue
 		AudioServer.add_bus()
-		idx = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(idx, BUS)
-		AudioServer.set_bus_send(idx, Sfx.BUS)
+		var idx := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, BUSES[i])
+		AudioServer.set_bus_send(idx, [Sfx.BUS, Sfx.BRIGHT_BUS][i])
 		AudioServer.add_bus_effect(idx, AudioEffectAmplify.new(), 0)   # (the clip's `loud`)
 		var top := AudioEffectHardLimiter.new()                        # (and no bang above this)
 		top.ceiling_db = -6.0
 		AudioServer.add_bus_effect(idx, top, 1)
-	return idx
 
 
-# (the effects bring their own players, on the game's SFX bus: a clip's go to the clips' own)
+# How loud the clips are, both channels (dB): the card turns them down while the voice speaks.
+static func set_volume(db: float) -> void:
+	for bus: String in BUSES:
+		var idx := AudioServer.get_bus_index(bus)
+		if idx != -1:
+			AudioServer.set_bus_volume_db(idx, db)
+
+
+# (the effects bring their own players, on the game's channels: a clip's go to the clips' own)
 func _on_node(n: Node) -> void:
 	if n is AudioStreamPlayer3D and is_ancestor_of(n):
-		n.bus = BUS
-		n.set_deferred("bus", BUS)
+		_to_clips(n)
+		_to_clips.call_deferred(n)   # (whoever made it may go on setting it up; one without its sound yet gets it by Sfx.put)
+
+
+func _to_clips(n) -> void:
+	if is_instance_valid(n):
+		n.bus = Sfx.bus_for(n.stream, true)
 
 
 # ---------------------------------------------------------------- the camera

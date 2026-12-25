@@ -4,6 +4,7 @@
 # "quiet clatter"...), short, synthesized here from fixed-seed noise and tones (no samples), and cached.
 extends RefCounted
 
+const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 
 static var _cache := {}
@@ -11,7 +12,9 @@ static var _lock := Mutex.new()
 static var _warming := false
 
 
-static func get_sound(sound_name: String) -> AudioStreamWAV:
+static func get_sound(sound_name: String) -> AudioStream:
+	if sound_name == "ding":   # (the oven's bell is a file)
+		return Sfx.file("prop_ding")
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
@@ -36,7 +39,6 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"squirt": buf = _squirt(rng)
 			"scribble": buf = _scribble(rng)
 			"rush": buf = _rush(rng)
-			"ding": buf = _ding()
 			"thump": buf = _thump(rng)
 			"rustle": buf = _rustle(rng)
 			"rock": buf = _creak(rng, 0.6, 170.0)
@@ -114,7 +116,7 @@ static func warm_up() -> void:
 
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
-			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
+			"glug", "squirt", "scribble", "rush", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
 		get_sound(s)
@@ -329,12 +331,6 @@ static func _rush(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.12)
 		lp2 = lerpf(lp2, lp, 0.3)
 		b[i] += lp2 * 1.5 * minf(t / 0.15, 1.0) * minf((2.2 - t) / 0.4, 1.0)
-	return b
-
-
-static func _ding() -> PackedFloat32Array:
-	var b := _new(1.4)
-	_ping(b, 0.0, 1320.0, 0.35, 3.2)
 	return b
 
 
