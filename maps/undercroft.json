@@ -14283,6 +14283,15 @@
     1.5
    ],
    "type": "block"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.113,
+    0.0
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,

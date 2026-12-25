@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_market()
 	_outhouses()
 	_lived_in()
+	k.shrine(-9.2, -2.5, 0.15, "the pond")   # (on the west bank of the pond)
 	k.finished = true
 	k.save("snowed_in")
 	load("res://scripts/bg_tasks.gd").finish_all()

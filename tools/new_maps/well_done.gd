@@ -50,6 +50,7 @@ func _initialize() -> void:
 	_cloaks()
 	_bar()
 	_lounge()
+	k.shrine(0.0, 4.8, 0.03)   # (in the middle of the dining room, before the pass, between the candle stands)
 	k.finished = true
 	k.save("well_done")
 	if "--ship" in OS.get_cmdline_user_args():

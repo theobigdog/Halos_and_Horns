@@ -152,10 +152,11 @@ func _initialize() -> void:
 	_put("pillory_cage", -29.8, -13.7, 60, 1.0, 0, 1.4)
 	pieces.append({"type": "angel_spawn", "pos": [0, _y(0, 34.5) + 0.1, 34.5]})
 	pieces.append({"type": "demon_spawn", "pos": [-9, _y(-9, -34) + 0.1, -34.0]})
-	pieces.append({"type": "shrine", "pos": [30.5, _y(30.5, 20.0), 20.0]})
+	pieces.append({"type": "shrine", "pos": [-11.0, _y(-11.0, 0.0), 0.0]})   # (level there, and as far from one start as from the other)
 	taken.append([Vector2(0, 34.5), 3.2])
 	taken.append([Vector2(-9, -34), 3.2])
-	taken.append([Vector2(30.5, 20.0), 2.0])
+	taken.append([Vector2(30.5, 20.0), 2.0])   # (where the shrine was till Dec 25: kept free, or every prop after it lands somewhere else)
+	taken.append([Vector2(-11.0, 0.0), 2.0])
 	for w: Array in WAYS:      # (the ways themselves stay clear down the middle)
 		for k in 9:
 			taken.append([(w[0] as Vector2).lerp(w[1], k / 8.0), 0.55])

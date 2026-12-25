@@ -1,6 +1,7 @@
 # The maps that come with the game (MapData.BUILT_IN): the Playground, the Lava Swamp and the Ash Island. Each is there
 # and whole, is listed, can be picked in the lobby (Practice plays the one picked last), plays a practice round from
-# both sides, and opens in Creative, where saving makes a copy and leaves the original alone.
+# both sides, and opens in Creative, where saving makes a copy and leaves the original alone. And each has a shrine, in the
+# open, that both sides can walk to and use: so does any other map file packed with the game (a player's own map needs none).
 #   godot --headless --fixed-fps 60 -s res://tests/test_builtin_maps.gd
 # (Online, a joiner getting them from the host: tests/test_maps.sh)
 extends SceneTree
@@ -73,6 +74,11 @@ func _files() -> void:
 		check(starts.has("angel_spawn") and starts.has("demon_spawn"), "...with a start for each side")
 		var packed: Array = NetGame.pack_map(MapData.to_text(m))
 		check(packed[1].size() < 200000 and NetGame.unpack_map(packed) == MapData.to_text(m), "...small enough to send to a joiner in one go (%d KB)" % (packed[1].size() / 1024))
+	var shipped := _map_files("res://maps")
+	check(MapData.BUILT_IN.all(func(p: String) -> bool: return p in shipped), "(all of them are among the %d map files packed with the game)" % shipped.size())
+	for path: String in shipped:
+		var n: int = MapData.load_file(path).get("pieces", []).filter(func(p: Dictionary) -> bool: return p["type"] == "shrine").size()
+		check(n == 1, "%s has its shrine, as every map that comes with the game must (%d)" % [path.trim_prefix("res://maps/"), n])
 	check(names.size() == MapData.BUILT_IN.size(), "each has a name of its own: %s" % ", ".join(PackedStringArray(names.keys())))
 	var listed: Array = MapData.list_maps().filter(func(e): return e["built_in"]).map(func(e): return e["path"])
 	check(listed == Array(MapData.BUILT_IN), "all of them are listed, in order")
@@ -84,6 +90,17 @@ func _files() -> void:
 			check(Array(takes).map(func(s): return s.strip_edges()).has("maps/*.json"), "the %s build packs the maps" % ex.get_value("preset.%d" % presets, "name", "?"))
 			presets += 1
 	check(presets >= 2, "(both builds were looked at)")
+
+
+# Every map file in there, in folders of its own as well.
+func _map_files(dir: String) -> Array:
+	var out := []
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension() == "json":
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_map_files(dir.path_join(d)))
+	return out
 
 
 # Picked in the lobby, then a practice round from each side.
@@ -109,6 +126,7 @@ func _play(path: String) -> void:
 	check(out.is_empty(), "...nothing to hide as, and no start, past its edge (%s)" % [out])
 	var doors := _doors()
 	check(doors[1].is_empty(), "...none of its %d doors is walled up (E would be offered there, and nothing would come of it) %s" % [doors[0], doors[1]])
+	await _shrine()
 	for side in ["angel", "demon"]:
 		main.role = side
 		main.start_practice()
@@ -151,6 +169,7 @@ func _play(path: String) -> void:
 		main.time_left = 0.0
 		await ticks(3)
 		check(main.state == main.State.HUNTING, "......the hunt begins")
+		await _use_shrine(side)
 		if side == "angel":
 			for b in bots:
 				b.take_hit(100000, pl)
@@ -162,6 +181,101 @@ func _play(path: String) -> void:
 	main._show_menu("")
 	await ticks(2)
 	check(main.map_path == path, "...back at the menu it is still the map Practice will play")
+
+
+# (A ray a hair, 0.0000001 m, off a grid line of the land falls through between two of its triangles: Lava Swamp's shrine at z 0 had
+# "no floor" beside it. So the rays down go 7 mm off.)
+const SEAM := Vector3(0.007, 0, 0.007)
+
+
+# The map's shrine stands on the floor, in the open, with nothing in it, and there is a way to it from both starts.
+func _shrine() -> void:
+	var at: Vector3 = main.SHRINE_POS
+	check(main.shrine != null and main.EDGE.within(at.x, at.z, 1.75), "...its shrine is there, inside the map (%s)" % at.snapped(Vector3.ONE * 0.1))
+	if main.shrine == null:
+		return
+	await ticks(2)
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().find_world_3d().direct_space_state
+	var own: Array[RID] = []
+	for b: Node in main.shrine.find_children("*", "CollisionObject3D", true, false):
+		own.append(b.get_rid())
+	var off := []
+	for i in 13:   # (its middle, its rim, and where one stands round it)
+		var q := at + (Vector3.ZERO if i == 0 else Vector3(1.6 if i < 7 else 2.2, 0, 0).rotated(Vector3.UP, TAU * i / 6.0)) + SEAM
+		var ray := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.9, q + Vector3.DOWN * 2.0, 1, own)
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or absf(hit["position"].y - at.y) > 0.12:
+			off.append([q.snapped(Vector3.ONE * 0.1), "no floor" if hit.is_empty() else "%.2f m off" % (hit["position"].y - at.y)])
+	check(off.is_empty(), "......on level floor, 2.9 m clear over it and all round %s" % [off if not off.is_empty() else ""])
+	var near: Array = main.map_data["pieces"].filter(func(p: Dictionary) -> bool: return p["type"] == "prop" and MapData.vec(p["pos"]).distance_to(at) < 2.0)
+	check(near.is_empty(), "......none of the map's props stands in it %s" % [near.map(func(p: Dictionary) -> String: return p["prop"]) if not near.is_empty() else ""])
+	var walk := _walk_from(at, space)
+	for side in ["angel", "demon"]:
+		var s: Vector3 = main.spawn_point(side, 0)
+		check(walk.any(func(w: Vector3) -> bool: return Vector2(w.x - s.x, w.z - s.z).length() < 0.7 and absf(w.y - s.y) < 1.0), "......there is a way to it from the %ss' start" % side)
+
+
+# Every spot an angel can get to from there, 0.6 m apart: up what one can jump on (1 m), through doors (E).
+func _walk_from(at: Vector3, space: PhysicsDirectSpaceState3D) -> Array:
+	const STEP := 0.6
+	var skip: Array[RID] = []
+	for leaf: Node in main.world_root.find_children("Leaf*", "StaticBody3D", true, false):
+		skip.append(leaf.get_rid())
+	var ask := PhysicsShapeQueryParameters3D.new()
+	var body: CapsuleShape3D = load("res://scripts/bodies.gd").make_shape("angel")
+	body.radius *= 0.94
+	ask.shape = body
+	ask.collision_mask = 1
+	ask.exclude = skip
+	var been := {Vector3i.ZERO: true}
+	var open := [[Vector2i.ZERO, at.y + 0.25]]
+	var out := [at]
+	var n := 0
+	while n < open.size():
+		var here: Array = open[n]
+		n += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var c: Vector2i = here[0] + d
+			var x := at.x + c.x * STEP + SEAM.x
+			var z := at.z + c.y * STEP + SEAM.z
+			if not main.EDGE.within(x, z, 0.1):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(x, here[1] + 1.05, z), Vector3(x, here[1] - 1.05, z), 1, skip)
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty() or hit["normal"].y < 0.6:
+				continue
+			var y: float = hit["position"].y
+			var key := Vector3i(c.x, roundi(y * 2.0), c.y)
+			if been.has(key):
+				continue
+			been[key] = true
+			ask.transform = Transform3D(Basis(), Vector3(x, y + 0.09 + body.height * 0.5, z))
+			if space.intersect_shape(ask, 1).is_empty():
+				open.append([c, y])
+				out.append(Vector3(x, y, z))
+	return out
+
+
+# In the hunt: standing on it, G opens it; from the start it doesn't.
+func _use_shrine(side: String) -> void:
+	if main.shrine == null:
+		return
+	var pl: Node3D = main.player
+	if pl.possessed_type != "":
+		pl.unpossess()
+	var was := pl.global_position
+	pl.teleport_to(main.spawn_point(side, 0))
+	await ticks(2)
+	main._try_open_shrine()
+	var early: bool = main.shrine_panel.visible
+	main._close_shrine()
+	pl.teleport_to(main.SHRINE_POS + Vector3(0, 0.3, 1.0))
+	await ticks(20)
+	main._try_open_shrine()
+	check(main.shrine_panel.visible and not early and pl.is_on_floor(), "......at its shrine %s can swap skills (and not at the start)" % ("an angel" if side == "angel" else "a demon"))
+	main._close_shrine()
+	pl.teleport_to(was)
+	await ticks(2)
 
 
 # [how many doors open on E, where those are whose leaf hangs inside something solid when it is shut]
