@@ -55,25 +55,30 @@ func _go() -> void:
 	while main.world_root == null or main.player == null:
 		await process_frame
 	var g: Node = main.graphics
-	var plain := {"format": 1, "name": "P", "size": 20, "time": "night", "weather": "fog", "pieces": []}
-	await main.load_map(MapData.clean(plain))
-	var before := _light(g)
 	for name: String in Moods.MOODS:
+		# (each in the time of day and the weather it is made for, against the same map without it: nap_time, Dec 25, is the first one by day)
+		var time: String = Moods.MOODS[name]["time"]
+		var plain := {"format": 1, "name": "P", "size": 20, "time": "night" if time == "any" else time, "weather": "fog", "pieces": []}
+		if Moods.MOODS[name]["weather"] != "any":
+			plain["weather"] = Moods.MOODS[name]["weather"]
+		await main.load_map(MapData.clean(plain))
+		var before := _light(g)
 		var on := plain.duplicate()
 		on["mood"] = name
 		await main.load_map(MapData.clean(on))
 		check(g.mood == name and _light(g) != before, "%s: the map has its light" % name)
 		check(g.sun.visible == (g.sun.light_energy > 0.0), "...and no sun casts shadows there that gives no light")
-		if Moods.MOODS[name]["time"] == "night":
-			var night := _light(g)
-			g.set_time_of_day("day")
-			var day := _light(g)
+		if time != "any":
+			var other := "day" if time == "night" else "night"
+			var own := _light(g)
+			g.set_time_of_day(other)
+			var there := _light(g)
 			g.mood = ""
-			g.set_time_of_day("day")
-			check(_light(g) == day, "%s: a round by day has the day's own light" % name)
+			g.set_time_of_day(other)
+			check(_light(g) == there, "%s: a round by %s has that time's own light" % [name, other])
 			g.mood = name
-			g.set_time_of_day("night")
-			check(_light(g) == night, "...and at night its own again")
+			g.set_time_of_day(time)
+			check(_light(g) == own, "...and by %s its own again" % time)
 		await main.load_map(MapData.clean(plain))
 		check(g.mood == "" and _light(g) == before and g.sun.visible, "...the next map has none of it left")
 	print("%d passed, %d failed" % [passes, fails])
