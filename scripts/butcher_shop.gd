@@ -62,6 +62,7 @@ const NAMES := ["PRIME EVIL", "THE DEVIL'S CUT", "CLEAVER & BRIMSTONE", "MEAT YO
 const GLASS_WORDS := ["QUALITY MEATS  -  SINFUL PRICES", "BUTCHERS TO THE DAMNED SINCE FOREVER", "FRESH CUTS  -  HOT COALS  -  NO REFUNDS",
 		"HAND-CUT IN THE NINTH CIRCLE"]
 const SIDE_WORDS := ["TODAY: HELLFIRE BANGERS", "TODAY: DEVILLED HAM", "TODAY: BRIMSTONE BRISKET", "TODAY: SINNER'S SAUSAGE"]
+const PRINT_LIFT := [0.85, 0.0, 0.0, 0.35]   # (how much lighter the prints dried: black brick, oxblood, soot, pink)
 const BACK_PLATE := "STAFF ONLY. YES, THAT'S BLOOD."
 const CHUTE_PLATE := "DELIVERIES  -  IMP-SIZED ONLY"
 
@@ -121,7 +122,7 @@ static func doors(look: int) -> Array:
 	fr.merge({"side": "front", "u": DOOR[0], "w": DOOR[1], "h": float(DOOR[2]) - FLOOR, "z_in": -T * 0.5 - 0.026,
 		"style": "glazed", "leaves": 1, "hinge": 1.0, "swing": 1.0, "open": -1.0, "exterior": true, "bars": Vector2i(1, 2), "hardware": "lever",
 		"col": c["door"], "frame_col": c["frame"], "casing_col": c["trim"], "metal": c["metal"], "casing_in": [0.085, 0.04],
-		"casing_out": [0.085, 0.03], "clear": [0.06, 0.06]}, true)
+		"casing_out": [0.085, 0.03], "clear": [0.06, 0.06], "mats": {"glass": "show_glass"}}, true)   # (clear glass: the common pane is a gray sheet, and what is on the wall behind it went pale)
 	var bk := DK.on_wall("back", W, D, BACK[0], FLOOR, T)
 	bk.merge({"side": "back", "u": BACK[0], "w": BACK[1], "h": float(BACK[2]) - FLOOR, "z_in": -T * 0.5 - 0.026,
 		"style": "panel", "panels": 4, "leaves": 1, "hinge": -1.0, "swing": 1.0, "open": -1.0, "exterior": true, "hardware": "lever",
@@ -230,9 +231,9 @@ static func dress(root: Node3D, look: int) -> void:
 			_awning(k, aw, c)
 		_crest(k, c)
 		_parapet(k, c)
-		_facade_blood(k)
+		_facade_blood(k, look)
 		_chimney(k, c)
-		_back(k, c)
+		_back(k, c, look)
 		IN.dress(k, look, c)
 		_cache[look] = commit(k)
 	for part: String in _cache[look]:
@@ -249,12 +250,15 @@ static func dress(root: Node3D, look: int) -> void:
 			mi.set_meta("no_grime", true)
 			mi.set_meta("extra", true)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var prints := (mi.mesh as ArrayMesh).surface_find_by_name("blood_print")
+			if prints >= 0 and load("res://scripts/graphics.gd").quality <= 0:   # (no bricks or tiles on a wall on Low: HB._mat)
+				mi.set_surface_override_material(prints, BB.print_material(true))
 		root.add_child(mi)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
 
-const UV_BUCKETS := ["hc_steam", "blood"]
+const UV_BUCKETS := ["hc_steam", "blood", "blood_print"]
 
 
 # Buckets into four meshes (dress() says how they differ): "Dressing", the house kit's materials, the bakery's metals and wood,
@@ -264,7 +268,7 @@ static func commit(k: Dictionary) -> Dictionary:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
-		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else ("Blood" if m == "blood" else "Dressing"))
+		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else ("Blood" if m.begins_with("blood") else "Dressing"))
 		if not out.has(part):
 			out[part] = ArrayMesh.new()
 		var mesh: ArrayMesh = out[part]
@@ -302,7 +306,7 @@ void fragment() {
 
 # For fx_warmup.gd.
 static func materials() -> Array:
-	return [material("show_glass"), material("blood")]
+	return [material("show_glass"), material("blood"), material("blood_print")]
 
 
 static func CS() -> GDScript:
@@ -506,7 +510,7 @@ static func _smoke(k: Dictionary, foot: Vector3, w: float, h: float, tint: Color
 
 # Out back: a plate by the door, the chute's steel frame and its plate, blood by both (a handprint, a splash on the wall by
 # the chute).
-static func _back(k: Dictionary, c: Dictionary) -> void:
+static func _back(k: Dictionary, c: Dictionary, look: int) -> void:
 	var z := -HD - 0.004
 	var bas := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
 	var plate_at := Vector3(BACK[0] + 1.0, 1.55, z)
@@ -526,7 +530,7 @@ static func _back(k: Dictionary, c: Dictionary) -> void:
 	CS().text(K.s(k, "gloss"), CHUTE_PLATE, Transform3D(bas, cp + Vector3(0, -0.018, -0.012)), 0.036, 0.64, Color("#7a1414"))
 	var blood := BB.bucket(k)
 	BB.lay(blood, BB.BURST, Vector3(cx + 0.87, 0.76, -HD), Vector3.LEFT, Vector3.UP, 0.56, BB.BRICK, {"dry": 0.6})
-	BB.hand(blood, Vector3(BACK[0] - 0.75, 1.2, -HD), Vector3.LEFT, Vector3.UP, 1.0, BB.BRICK, 0.4, 1)
+	BB.hand(BB.print_bucket(k), Vector3(BACK[0] - 0.75, 1.25, -HD), Vector3.LEFT, Vector3.UP, 1.0, BB.BRICK, -7.0, PRINT_LIFT[look])
 
 
 # A cartoon bone from a to b: a round shaft, two knobs at each end.
@@ -540,12 +544,11 @@ static func bone(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color) 
 			P.blob(st, kc - Vector3.UP * r * 1.15, Vector3(r * 1.15, r * 1.15, r * 1.15), col, 0.0, 0.0, Color(-1, 0, 0), 5)
 
 
-# A splash and a handprint by the shop door. (No blood runs or drips anywhere on this shop: Ted, Dec 19, "Remove all the
+# A handprint by the shop door, on the brick behind the open leaf: seen through its glass. (No blood runs or drips anywhere on this shop: Ted, Dec 19, "Remove all the
 # blood drips".)
-static func _facade_blood(k: Dictionary) -> void:
-	var blood := BB.bucket(k)
-	BB.hand(blood, Vector3(DOOR[0] + float(DOOR[1]) * 0.5 + 0.42, 1.3, HD), Vector3.RIGHT, Vector3.UP, 1.0, BB.BRICK, 0.3, 2)
-	BB.lay(blood, BB.BURST, Vector3(DOOR[0] - float(DOOR[1]) * 0.5 - 0.55, 0.76, HD), Vector3.LEFT, Vector3.UP, 0.56, BB.BRICK, {"dry": 0.45, "flip": true, "lift": 1})
+static func _facade_blood(k: Dictionary, look: int) -> void:
+	# (stood so that the bricks' joints run under its fingers' roots and its heel, not through its palm)
+	BB.hand(BB.print_bucket(k), Vector3(2.332, 1.447, HD), Vector3.RIGHT, Vector3.UP, 1.12, BB.BRICK, 3.0, PRINT_LIFT[look])
 
 
 # A round flat piece (8 or 14 sides).
@@ -573,6 +576,8 @@ static func material(m: String) -> Material:
 			out = load("res://scripts/bakery.gd")._mat(m)   # (the kitchen kit's metals, its wood and food, as the bakery has them)
 		"blood":
 			out = BB.material()
+		"blood_print":
+			out = BB.print_material()
 		"show_glass":
 			out = ShaderMaterial.new()
 			out.shader = Shader.new()
