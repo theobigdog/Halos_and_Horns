@@ -22,7 +22,7 @@ var _slow_until := 0.0
 
 func _set_up() -> void:
 	length = 7.9
-	loud = 12.0
+	loud = 6.0
 	angel = cast("angel", HERE, -PI / 2 - 0.15)
 	demon = cast("demon", FROM, PI / 2)
 

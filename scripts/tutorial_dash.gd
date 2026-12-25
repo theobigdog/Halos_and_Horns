@@ -40,7 +40,7 @@ var _mid := 0.0                              # the camera's middle, following th
 
 func _set_up() -> void:
 	length = 7.3
-	loud = -8.5
+	loud = -4.5
 	# (the first punch lands a quarter of a second into the dash: everybody starts where that works out)
 	var into := 0.24
 	var run := PropLib.speed("")
