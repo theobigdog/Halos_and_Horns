@@ -6,7 +6,7 @@ GODOT=${GODOT:-godot}
 PORT="${PORT:-7777}"
 cd "$(dirname "$0")/.."
 OUT=$(mktemp -d)
-"$GODOT" --headless -- --host --port=$PORT --name=Abe --autobot --still --autostart=3 --hide=3 --hunt=45 --quit-after-round \
+"$GODOT" --headless -- --host --port=$PORT --any-copy --name=Abe --autobot --still --autostart=3 --hide=3 --hunt=45 --quit-after-round \
 	--roles=Abe:demon,Ava:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 sleep 3
 for n in Ava Cal; do

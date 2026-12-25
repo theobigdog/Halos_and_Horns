@@ -13,6 +13,7 @@ brush 34 37
 building.sh 14 98
 builtin_maps 501 115
 cache_guard 12 1
+cheaters 76 17
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -42,6 +43,7 @@ ground_pull 22 53
 ground_shapes 54 22
 heads 8 233
 home_facing 30 24
+honest_moves 72 214
 hoop_play 63 45
 host_checks 113 45
 hud_relics 46 23
@@ -81,7 +83,7 @@ round_ends 37 55
 rules 133 32
 sara 25 32
 saves 62 20
-seen_online 67 84
+seen_online 68 84
 set_bonuses 289 15
 shove_net.sh 33 75
 shove_net.sh:relay 33 89

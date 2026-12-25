@@ -1,0 +1,175 @@
+# The host's movement checks must leave honest players alone (Dec 25: going up too fast, through a wall). A real player's body
+# runs, jumps, leaps, dashes, flies and rolls about as props, all over every built-in map, in and out of its buildings, and what
+# it did is reported to three hosts at once: over a good line, one that hands reports over in bunches, and a bad one that loses
+# and delays them. Anything any of them refuses is a false alarm.
+#   godot --headless --fixed-fps 60 -s res://tests/test_honest_moves.gd              (MAPS=undercroft,day_care SECS=60: those, longer)
+extends SceneTree
+
+const NetGame = preload("res://scripts/net_game.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+
+var main: Node
+var failures := 0
+var hosts: Array = []
+var clock := 1000.0
+
+
+class Host extends NetGame:
+	var clock := 1000.0
+	var seen_id := 7
+	func now() -> float:
+		return clock
+
+
+# (every host asks "who is this from": always 7. Nothing is really sent.)
+class Wire extends MultiplayerAPIExtension:
+	func _rpc(_peer: int, _object: Object, _method: StringName, _args: Array) -> Error:
+		return OK
+	func _get_remote_sender_id() -> int:
+		return 7
+	func _get_unique_id() -> int:
+		return 1
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _initialize() -> void:
+	seed(20261225)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for i in 5:
+		await physics_frame
+	var maps := Array(DirAccess.get_files_at("res://maps")).filter(func(f): return f.ends_with(".json")).map(func(f): return f.get_basename())
+	if OS.get_environment("MAPS") != "":
+		maps = Array(OS.get_environment("MAPS").split(","))
+	var secs := float(OS.get_environment("SECS")) if OS.get_environment("SECS") != "" else 40.0
+	for m: String in maps:
+		main.load_map(MapData.load_file("res://maps/%s.json" % m))
+		for role: String in ["angel", "demon"]:
+			await _about(m, role, secs)
+	print("%d failed" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+func _about(m: String, role: String, secs: float) -> void:
+	main.role = role
+	main.start_practice()
+	for i in 5:
+		await physics_frame
+	main.role = role
+	main.start_round()
+	await physics_frame
+	main.time_left = 0.0
+	for i in 5:
+		await physics_frame
+	main.time_left = 100000.0
+	var p = main.player
+	p.frozen = false
+	var skills: Array = ["dash", "leap"] if role == "angel" else ["possess", "fly"]
+	p.loadout[role] = skills.duplicate() if p.get("loadout") is Dictionary else skills
+	hosts = []
+	for i in 3:
+		var h := Host.new()
+		h.main = main
+		h.is_host = true
+		h.phase = "hunting"
+		h.any_copy = true
+		h.auto_kick = false
+		h.name = "Host%d" % i
+		root.add_child(h)
+		h.set_process(false)
+		h.set_physics_process(false)
+		h.clock = clock
+		set_multiplayer(Wire.new(), h.get_path())
+		var rec: Dictionary = h._new_record("Honest")
+		rec["role"] = role
+		h._new_body(rec)
+		rec["in_round"] = true
+		rec["loadout"][role] = skills.duplicate()
+		h._reset_round_mirrors(rec)
+		h.peers = {7: rec}
+		h._place(rec, p.global_position)
+		var body: Node3D = h._get_or_make_remote(rec["eid"])   # (the host's copy of them, which it asks whether anything holds it up)
+		body.snap = true
+		body.collision_layer = 0                               # (three of them stand where the real one is)
+		hosts.append(h)
+	var spots := []
+	for q in main.props:
+		if is_instance_valid(q):
+			spots.append(q.global_position)
+	var forms: Array = PropLib.CLASSIC.keys()
+	var held: Array = [[], [], []]     # reports on their way: [when they arrive, position, form, flying]
+	var dir := Vector2(0, -1)
+	var last: Vector3 = p.global_position
+	var far := 0.0
+	var ups := 0.0
+	var ticks := int(secs * 60.0)
+	var blocked := 0.0                 # the bad line hands nothing over until then
+	for i in ticks:
+		if i % 480 == 0 and not spots.is_empty():
+			var to: Vector3 = spots.pick_random() + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1))
+			if not main.EDGE.within(to.x, to.z, 1.0):
+				to = main.spawn_point(role, 0)
+			p.teleport_to(to)
+			_moved_by_host(to)
+			held = [[], [], []]
+			last = to
+			if role == "demon":
+				if randf() < 0.75:
+					p.force_possess(forms.pick_random())
+				elif p.possessed_type != "":
+					p.unpossess()
+		if i % 40 == 0:
+			dir = Vector2.from_angle(randf() * TAU) if randf() < 0.6 else dir
+			p.pivot.rotation.y = randf() * TAU if randf() < 0.3 else p.pivot.rotation.y
+		p.test_input = {"dir": dir, "run": i % 600 < 450, "jump": i % 45 < 3, "fly": role == "demon" and i % 900 > 780 and p.hatred > 30.0, "sneak": false}
+		if role == "angel" and i % 200 == 199:
+			if p.use_skill(0):
+				for h in hosts:
+					h.grant_dash(7)
+		await physics_frame
+		clock += 1.0 / 60.0
+		var at: Vector3 = p.global_position
+		if at.distance_to(last) > 2.5 and not main.portal_jump_ok(last, at):
+			_moved_by_host(at)         # (moved out of something it was stuck in, or put back from outside: online the host does that)
+			held = [[], [], []]
+		far += Vector2(at.x - last.x, at.z - last.z).length()
+		ups += maxf(at.y - last.y, 0.0)
+		last = at
+		if i % 2 == 0:
+			var word := [at, p.possessed_type, p.flying]
+			held[0].append([clock] + word)
+			held[1].append([ceilf(clock * 10.0) / 10.0] + word)
+			if randf() < 0.004:
+				blocked = clock + randf_range(0.15, 0.5)
+			if randf() > 0.08:
+				held[2].append([maxf(clock + randf() * 0.03, blocked)] + word)
+		for n in 3:
+			var h = hosts[n]
+			h.clock = clock
+			while not held[n].is_empty() and float(held[n][0][0]) <= clock:
+				var w: Array = held[n].pop_front()
+				h.c_state(w[1], 0.0, w[2], w[3])
+	p.test_input = {}
+	for n in 3:
+		var h = hosts[n]
+		check(h.cheat_log.is_empty(), "%s, %s, %s line: %.0f m run, %.0f m up, %d refused %s" % [m, role, ["a good", "a bunching", "a bad"][n], far, ups, h.cheat_log.size(), h.cheat_log.slice(0, 6)])
+		h._clear_remotes()
+		h.free()
+	hosts = []
+
+
+func _moved_by_host(to: Vector3) -> void:
+	for h in hosts:
+		h.clock = clock
+		h._place(h.peers[7], to)
+		h._landed(h.peers[7])

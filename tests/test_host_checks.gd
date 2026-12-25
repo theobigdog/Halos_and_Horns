@@ -131,6 +131,7 @@ func _run() -> void:
 	net.main = main
 	net.is_host = true
 	net.phase = "hunting"
+	net.any_copy = true      # (what they are disguised as is made up here; test_cheaters.gd is about that)
 	root.add_child(net)
 	net.set_process(false)   # (once it is in: its own _ready turns them on)
 	net.set_physics_process(false)
@@ -361,7 +362,9 @@ func _floating() -> void:
 	up_there("demon", Vector3(0, 48, 0), "", ["possess", "fly"])
 	check(caught_after(thrown_up(Vector3(0, 48, 0), main.player.FLY_MAX_RISE), 4.0, at_once, "demon") < 0.0, "Fly let go 48 m up: they come down by themselves %s" % [net.cheat_log])
 	someone("angel", Vector3.ZERO, "", ["dash", "leap"])
+	main.SUPER_BOUNCIES = [Vector3(12, 0, 0)]   # (the map has one, somewhere: only then can anybody go up that fast)
 	check(caught_after(thrown_up(Vector3.ZERO, 26.9), 5.0) < 0.0, "sent up by a super bouncy pad, and the host never heard they were near it %s" % [net.cheat_log])
+	main.SUPER_BOUNCIES = []
 	main.CEILING = 40.0
 	# their game stands still for a second, twice, on the way up and near the top; or draws three pictures a second
 	var hitches := func(t: float) -> float: return t - clampf(t - 0.5, 0.0, 1.0) - clampf(t - 1.8, 0.0, 1.0)

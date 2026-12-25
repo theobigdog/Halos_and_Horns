@@ -26,7 +26,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-"$GODOT" --headless -- $HOST_ARG $NET --name=Abe --autobot --still --autostart=3 --hide=16 --hunt=3 --report-props=12 \
+"$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --still --autostart=3 --hide=16 --hunt=3 --report-props=12 \
 	--map=res://tests/test_hung_stack.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:demon > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3

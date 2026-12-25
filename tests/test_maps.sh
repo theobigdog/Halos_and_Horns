@@ -11,7 +11,7 @@ fails=0
 check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fails=$((fails+1)); fi; }
 play() {   # the map's file, its name, a short name for the logs
 	local host="$OUT/$3_host.log" ava="$OUT/$3_Ava.log"
-	timeout 150 "$GODOT" --headless -- --host --port=$PORT --name=Abe --autobot --autostart=2 --hide=5 --hunt=25 --quit-after-round \
+	timeout 150 "$GODOT" --headless -- --host --port=$PORT --any-copy --name=Abe --autobot --autostart=2 --hide=5 --hunt=25 --quit-after-round \
 		--map=$1 --roles=Abe:angel,Ava:demon > "$host" 2>&1 &
 	sleep 3
 	timeout 90 "$GODOT" --headless -- --join=127.0.0.1 --port=$PORT --name=Ava --autobot --quit-after-round > "$ava" 2>&1

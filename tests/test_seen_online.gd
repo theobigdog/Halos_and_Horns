@@ -185,6 +185,7 @@ func _run() -> void:
 	main.name_edit.text = "Abe"
 	main._on_host_pressed()
 	net = main.net
+	net.any_copy = true   # (the guests here turn into props the map has none of)
 	net.hide_time = 600.0
 	main._times_given = true
 	net.set_next_round(false, 30.0)
@@ -196,7 +197,11 @@ func _run() -> void:
 	net.send_loadout(main.loadout)
 	net.forced_roles = {"Abe": "demon", "Ben": "angel", "Cal": "demon"}
 	net.start_round()
+	net.phase_time = 600.0
 	await wait_for(func(): return ben.net.remotes.size() == 2 and cal.net.remotes.size() == 2)
+	await pause(0.5)
+	check(not ben.net.remotes[net.my_eid]._has_state and cal.net.remotes[net.my_eid]._has_state, "while the demons hide, an angel's game has no idea where they are, and a demon's has")
+	net._set_phase("hunting", 600.0)
 	await _same_prop(ben, cal)
 	await _vanishing(ben)
 	await _dressed(ben)
