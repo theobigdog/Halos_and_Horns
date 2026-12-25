@@ -623,7 +623,7 @@ func _run() -> void:
 	player.global_position = back_from
 	await frames(3)
 	player.test_input = {"dir": Vector2(0, 1)}
-	await frames(1)
+	await frames(2)   # (one could end before the player has read the key: the dash then went forward)
 	player.use_skill(0)
 	await frames(15)
 	player.test_input = {}
