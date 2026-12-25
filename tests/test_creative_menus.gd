@@ -302,7 +302,7 @@ func _run() -> void:
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
 	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
-	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/road_crossing_plain", "look", false], ["model:city/bench", "look", true],
+	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/road_crossing_plain", "look", false], ["model:city/road_crossing_plain_end", "look", false], ["model:city/bench", "look", true],
 			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
 		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
 		ed.select(ri)
@@ -310,8 +310,17 @@ func _run() -> void:
 	# the crosswalk on plain asphalt lies beside the others in the lists (Dec 23)
 	var street_rows: Array = ed._palette_buttons.filter(func(e): return "road" in e[4] and "crossing" in e[4]).map(func(e): return [e[2], e[0].text.strip_edges()])
 	var plain_rows: Array = street_rows.filter(func(r): return "plain asphalt" in r[1].to_lower())
-	check(plain_rows.size() > 0 and plain_rows.all(func(r): return street_rows.any(func(o): return o[0] == r[0] and "at the end" in o[1].to_lower())),
+	check(plain_rows.size() > 0 and plain_rows.all(func(r): return street_rows.any(func(o): return o[0] == r[0] and "at the end" in o[1].to_lower() and not "plain" in o[1].to_lower())),
 			"the crosswalk on plain asphalt is listed wherever the other crosswalks are (%d lists)" % plain_rows.size())
+	check(plain_rows.size() % 2 == 0 and plain_rows.filter(func(r): return "at the end" in r[1].to_lower()).size() * 2 == plain_rows.size(), "...and so is the one with its stripes at the end")
+	# ...each with its curbs to choose, off as it comes (Dec 24)
+	for px: String in ["city/road_crossing_plain", "city/road_crossing_plain_end"]:
+		var pxi: int = ed.place("model:" + px, Vector3(-75, 0, -110))
+		ed.select(pxi)
+		check(ed._style_row.visible and ed._style_pick.item_count == 2 and ed._style_pick.selected == 0 and ed._style_pick.get_item_text(1) == "Curbs on both sides", "%s lets you choose its curbs" % px)
+		ed._style_pick.select(1)
+		ed._style_pick.item_selected.emit(1)
+		check(int(MapData.clean({"pieces": [ed.map["pieces"][pxi]]})["pieces"][0].get("style", 0)) == 1, "...and the map keeps them")
 	# ...but a color puts the wear over a road too, so the row comes with the color and goes with it
 	var rdi: int = ed.place("model:city/road_straight", Vector3(-75, 0, -90))
 	ed.select(rdi)

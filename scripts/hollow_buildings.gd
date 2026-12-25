@@ -347,7 +347,8 @@ static func scalable(kind: String) -> bool:
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
-		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind)
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
+		or VolleyNet.has(kind)   # (Dec 24: made again at its size, never stretched)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")

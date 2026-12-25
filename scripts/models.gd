@@ -1173,7 +1173,8 @@ static func _scene(path: String) -> PackedScene:
 # The model's real shape as triangles (so doorways, arches and stairs work), for a structure's collision.
 # Scaled by extra_scale and placed like instance().
 static func faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
-	if not _faces.has(id):
+	var key := _solid_key(id)
+	if not _faces.has(key):
 		var out := PackedVector3Array()
 		# (the bare model: the same solid shape on every screen whatever the graphics setting, and none of the
 		# trimmings instance() adds, like Christmas lights or painted crosswalk stripes)
@@ -1183,16 +1184,22 @@ static func faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
 		out = TownFronts.solid_faces(id, out)   # (the town buildings' back bars and patches are cut away: nothing to bump)
 		if id.begins_with("city/road"):
 			out = _flatten_paint(out)
-		_faces[id] = out
+		_faces[key] = out
 	if extra_scale == Vector3.ONE:
-		return _faces[id]
+		return _faces[key]
 	var scaled := PackedVector3Array()
-	scaled.resize(_faces[id].size())
+	scaled.resize(_faces[key].size())
 	var i := 0
-	for v in _faces[id]:
+	for v in _faces[key]:
 		scaled[i] = v * extra_scale
 		i += 1
 	return scaled
+
+
+# What a model's solid shape is kept under: the style is part of it where a style is another shape (a crosswalk's
+# curbs, Dec 24). Every other style is only paint.
+static func _solid_key(id: String) -> String:
+	return "%s#%d" % [id, Refined.style] if Refined.style > 0 and id.begins_with("city/road_") and not styles(id).is_empty() else id
 
 
 # The road's painted lines stand 2 cm proud of the asphalt (0.33 vs 0.31), enough for a prop or a disguised
@@ -1543,7 +1550,7 @@ static func _baked_mesh(mi: MeshInstance3D) -> Mesh:
 
 
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:
-	var key := "%s@%s" % [id, extra_scale]
+	var key := "%s@%s" % [_solid_key(id), extra_scale]
 	if not _shapes.has(key):
 		var made := ConcavePolygonShape3D.new()
 		made.set_faces(faces(id, extra_scale))
