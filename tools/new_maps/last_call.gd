@@ -71,6 +71,7 @@ func _go() -> void:
 	_alley()
 	_lot()
 	_south()
+	k.shrine(4.5, 5.0, ROAD)   # (in the middle of the crossing: seen from all three streets)
 	k.finished = true
 	k.save("last_call")
 	for x in [-24.0, 0.0, 24.0]:   # (for the picture from above only: a little light on the roofs)

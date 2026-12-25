@@ -9990,6 +9990,15 @@
     -27.0
    ],
    "type": "demon_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    5.8,
+    0.68,
+    8.8
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,

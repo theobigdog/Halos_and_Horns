@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_small_things()
 	_trees()
 	_lawn()
+	k.shrine(3.4, -3.0, 0.03)   # (by the oak, between the blessed and the damned)
 	k.finished = true
 	k.save("restless_acre")
 	quit()

@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_tunnel()
 	_more()
 	_rock()
+	k.shrine(0.0, 0.0, F)   # (in the middle of the great hall, under the chandelier)
 	k.finished = true
 	k.save("undercroft")
 	if "--ship" in OS.get_cmdline_user_args():

@@ -7373,6 +7373,15 @@
    ],
    "range": 7.0,
    "type": "light"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.02,
+    1.0
+   ],
+   "type": "shrine"
   }
  ],
  "random_props": 0,
