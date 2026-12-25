@@ -11,13 +11,13 @@ breath 23 8
 bright_days 57 22
 brush 34 37
 building.sh 14 98
-builtin_maps 350 105
+builtin_maps 368 115
 cache_guard 9 1
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
 corners 104 37
-creative_menus 135 27
+creative_menus 152 26
 creative_saves 186 179
 darkhouse 21 20
 darkhouse_day 65 24
@@ -29,6 +29,7 @@ eaves 48 46
 edges 36 68
 effects 100 34
 faces 714 685
+fair_doors 47 24
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
@@ -42,7 +43,7 @@ ground_shapes 54 22
 heads 8 233
 home_facing 18 24
 hoop_play 63 45
-host_checks 100 45
+host_checks 105 45
 hud_relics 44 23
 kitchen 29 11
 lava_swamp 41 25
@@ -66,7 +67,7 @@ paintings 22 22
 piece_cache 25 46
 pool 108 10
 portals 34 106
-power 42 27
+power 67 27
 prop_fit 47 32
 props 124 60
 push_gate 64 26
@@ -90,6 +91,7 @@ snow_and_rain 441 22
 sports 18 22
 stack_net.sh 11 44
 stack_net.sh:relay 11 63
+start_spots 21 41
 still.sh 6 78
 tent 18 19
 title_motion 24 53
