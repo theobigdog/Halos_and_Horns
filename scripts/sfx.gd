@@ -6,25 +6,45 @@ extends RefCounted
 
 const RATE := 22050
 const BUS := "SFX"
+# The same room without the low-pass, for a recording that needs its highs (the band's trumpet: band_player.gd).
+# Everything done to one is done to both: the volume slider and mute (set_volume), and heal_bus.
+const BRIGHT_BUS := "SFX bright"
+const BUSES := [BUS, BRIGHT_BUS]
 
 
 # Creates the SFX audio bus: a low-pass filter to remove harsh highs, then
-# reverb so sounds feel like they're in a space instead of right in your ear.
+# reverb so sounds feel like they're in a space instead of right in your ear. And its bright twin.
 static func setup_bus() -> void:
-	if AudioServer.get_bus_index(BUS) != -1:
-		return
-	AudioServer.add_bus()
-	var idx := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(idx, BUS)
-	AudioServer.set_bus_send(idx, "Master")
-	_add_effects(idx)
+	for bus: String in BUSES:
+		if AudioServer.get_bus_index(bus) != -1:
+			continue
+		AudioServer.add_bus()
+		var idx := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bus)
+		AudioServer.set_bus_send(idx, "Master")
+		_add_effects(idx)
+
+
+# How loud the sound effects are (0 to 1, 0 = mute).
+static func set_volume(linear: float) -> void:
+	for bus: String in BUSES:
+		var idx := AudioServer.get_bus_index(bus)
+		if idx != -1:
+			AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(linear, 0.00001)))
+			AudioServer.set_bus_mute(idx, linear <= 0.000001)
 
 
 # Sound effects went silent for good for one player, mid-game (Ted, Nov 27; music still played). One bad sample
 # (not-a-number) poisons a reverb for ever, so the bus's effects are made fresh at the start of every round, and
 # whenever its level reads as not-a-number (main.gd checks every couple of seconds).
 static func heal_bus(force := false) -> bool:
-	var idx := AudioServer.get_bus_index(BUS)
+	var healed := false
+	for bus: String in BUSES:
+		healed = _heal(AudioServer.get_bus_index(bus), force) or healed
+	return healed
+
+
+static func _heal(idx: int, force: bool) -> bool:
 	if idx == -1:
 		return false
 	var peak := AudioServer.get_bus_peak_volume_left_db(idx, 0) + AudioServer.get_bus_peak_volume_right_db(idx, 0)
@@ -38,9 +58,10 @@ static func heal_bus(force := false) -> bool:
 
 
 static func _add_effects(idx: int) -> void:
-	var lowpass := AudioEffectLowPassFilter.new()
-	lowpass.cutoff_hz = 3200.0
-	AudioServer.add_bus_effect(idx, lowpass)
+	if AudioServer.get_bus_name(idx) != BRIGHT_BUS:
+		var lowpass := AudioEffectLowPassFilter.new()
+		lowpass.cutoff_hz = 3200.0
+		AudioServer.add_bus_effect(idx, lowpass)
 	var reverb := AudioEffectReverb.new()
 	reverb.room_size = 0.55
 	reverb.damping = 0.65

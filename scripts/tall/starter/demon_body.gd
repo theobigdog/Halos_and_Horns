@@ -96,6 +96,7 @@ static func vnoise(x: float, y: float, seed := 0) -> float:
 # Wiry and unisex: the chest narrower and flatter than M's, the waist nipped, the hips a little fuller than his (between
 # a man's and a woman's), slim arms and legs that still have their muscles' contours, a slender neck.
 const NECK_K := 0.78
+const BONES := 0.75     # how strong his collarbones are (M.use_bones): his skin shines, so a little softer than the others'
 const ARM_F := [[0.17, 1.0], [0.26, 0.93], [0.35, 0.86], [0.5, 0.85], [0.63, 0.84], [0.75, 0.88], [0.88, 0.87], [0.95, 0.9],
 		[1.2, 0.9]]
 const LEG_F := [[0.0, 0.9], [0.2, 0.86], [0.45, 0.86], [0.62, 0.84], [0.85, 0.9], [1.0, 0.95], [1.12, 0.98], [1.25, 0.98]]
@@ -193,6 +194,8 @@ static func bulked(b, from := 0, to := -1) -> ArrayMesh:
 	var a1 := (b.commit() as ArrayMesh).surface_get_arrays(0)
 	a1[Mesh.ARRAY_BONES] = a0[Mesh.ARRAY_BONES]
 	a1[Mesh.ARRAY_WEIGHTS] = a0[Mesh.ARRAY_WEIGHTS]
+	if b.has_meta("bones"):
+		_bone_normals(b, a1)
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a1, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return out
@@ -200,18 +203,67 @@ static func bulked(b, from := 0, to := -1) -> ArrayMesh:
 
 # ---- points on the body (bulked), for things built straight onto it
 
+# The collarbones' own normals (torso_arms): the ones made from the faces step from ring to ring there, the hollows being
+# much finer than the columns are wide.
+static func _bone_normals(b, arr: Array) -> void:
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var was := M._bones
+	M._bones = BONES     # (the columns lie as they did when it was built: M._ring_a)
+	for e: Array in b.get_meta("f_true"):
+		if e[0] != "t":
+			continue
+		for i in e[2].size():
+			var y: float = e[2][i]
+			var w := smoothstep(1.79, 1.82, y) * smoothstep(1.935, 1.91, y)
+			if w <= 0.0:
+				continue
+			for j in int(e[3]):
+				var a: float = M._ring_a(j, e[3], y, e.size() > 5 and e[5])
+				if sin(a) > 0.0:
+					var k: int = e[1] + i * int(e[3]) + j
+					nrm[k] = nrm[k].lerp(_bare_n(y, a), w * smoothstep(0.0, 0.25, sin(a))).normalized()
+	M._bones = was
+	arr[Mesh.ARRAY_NORMAL] = nrm
+
+
+# (as M.bare_normal, on the bulked body)
+static func _bare_n(y: float, a: float) -> Vector3:
+	var n := tn(y, a)
+	M._smooth = true
+	var n0 := tn(y, a)
+	var w := smoothstep(1.815, 1.845, y) * smoothstep(1.932, 1.914, y) * smoothstep(0.155, 0.11, absf(tp(y, a).x)) * smoothstep(0.0, 0.3, sin(a))
+	if w > 0.02:
+		var avg := Vector3.ZERO
+		for k in range(-3, 4):
+			avg += tn(y + k * 0.008, a) * M.g(k, 2.2)
+		n = (n0.lerp(avg.normalized(), w).normalized() + n - n0).normalized()
+	M._smooth = false
+	return n
+
+
 # A point of the torso (y, a: M's angle, 0 its left, PI/2 its front), `d` out along its normal.
+# (his collarbones are always on: his chest is bare. What lies on him goes over them without their hollows, as M's.)
 static func tp(y: float, a: float, d := 0.0) -> Vector3:
-	var p := bulk(M.torso_point(y, a, 0.0))
-	if d == 0.0:
-		return p
+	var was := M._bones
+	M._bones = BONES
+	var p := bulk(M.torso_point(y, a, 0.0, d != 0.0))
+	if d != 0.0:
+		p += _tp_n(y, a, true) * d
+	M._bones = was
+	return p
+
+
+# The torso's outward normal there (the skin's, or what lies on it).
+static func _tp_n(y: float, a: float, over: bool) -> Vector3:
+	var was := M._bones
+	M._bones = BONES
 	var e := 0.003
-	var pa := bulk(M.torso_point(y, a + e, 0.0)) - bulk(M.torso_point(y, a - e, 0.0))
-	var py := bulk(M.torso_point(minf(y + e, M.TOP_Y), a, 0.0)) - bulk(M.torso_point(maxf(y - e, M.CROTCH_Y), a, 0.0))
+	var pa := bulk(M.torso_point(y, a + e, 0.0, over)) - bulk(M.torso_point(y, a - e, 0.0, over))
+	var py := bulk(M.torso_point(minf(y + e, M.TOP_Y), a, 0.0, over)) - bulk(M.torso_point(maxf(y - e, M.CROTCH_Y), a, 0.0, over))
+	var p := bulk(M.torso_point(y, a, 0.0, over))
+	M._bones = was
 	var n := pa.cross(py).normalized()
-	if n.dot(Vector3(p.x, 0.0, p.z - zc(y))) < 0.0:
-		n = -n
-	return p + n * d
+	return -n if n.dot(Vector3(p.x, 0.0, p.z - zc(y))) < 0.0 else n
 
 
 # A point of an arm: x out, phi round from its top toward the front, `d` out.
@@ -470,7 +522,7 @@ static func neck_mesh() -> ArrayMesh:
 		var ring := []
 		for j in 24:
 			var a := TAU * j / 24.0
-			var r := K.curve(M.NECK, minf(y, 2.04))
+			var r := K.curve(M.NECK, minf(y, 2.04)) - 0.013 * smoothstep(1.903, 1.868, y)   # (well inside the chest: a bend showed it in the notch)
 			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 + M.neck_zc(y)))
 		rings.append(ring)
 	b.tube(rings, false)
@@ -542,11 +594,14 @@ static func torso_arms(b) -> void:
 	b.use(M.rule())
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_SKIN)
+	M.use_bones(BONES)
+	b.set_meta("bones", true)
 	M.torso(b, 48, 0.0)
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_SKIN)
 		M.arm_tube(b, side, M.ARM_X0, 0.985, 0.0, 22, false)
+	M.use_bones(0.0)
 
 
 # A clawed hand (M's, slimmer; built in M's space and bulked with the rest), palm down, the fingers a little curled,
@@ -912,7 +967,7 @@ static func _code() -> String:
 	c += "const float NOSE_Y = %.5f;\nconst float MOUTH_Y = %.5f;\nconst float MOUTH_W = %.5f;\nconst float CHIN_Y = %.5f;\n" % [NOSE_Y, MOUTH_Y, MOUTH_W, CHIN_Y]
 	c += "const vec3 EYE_CL = %s;\nconst vec3 EYE_CR = %s;\nconst vec3 TAIL_ROOT = %s;\n" % [_v3(eye_center(1.0)), _v3(eye_center(-1.0)), _v3(TAIL_ROOT)]
 	c += "const float WAIST_HI = %.4f;\n" % WAIST_HI
-	var code := SHADER.replace("$CONSTS", c)
+	var code := SHADER.replace("$CONSTS", c + M.bone_code())
 	_cache["code"] = code
 	return code
 
@@ -1117,7 +1172,7 @@ void fragment() {
 	vec3 rn = normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz);
 	float fold = crease(rp, rn);
 	if (part < 1.5 || abs(part - 3.0) < 0.5 || abs(part - 13.0) < 0.5) {
-		c = skin_tone(rp);
+		c = skin_tone(rp) * (abs(part - 1.0) < 0.5 || part < 0.5 ? bone_ao_m(rp) : 1.0);
 		rough = 0.5;
 		spec = 0.4;
 		back = skin_col * vec3(0.7, 0.25, 0.15) * 0.3;
@@ -1134,7 +1189,9 @@ void fragment() {
 			c *= 0.94;
 			c *= 1.0 - 0.25 * fold;
 		} else {
-			c *= 1.0 - 0.28 * fold;
+			// (not over the throat: the crease is one value a triangle, which drew the notch as dark facets; bone_ao_m shades it)
+			float throat = smoothstep(1.8, 1.83, rp.y) * smoothstep(1.96, 1.925, rp.y) * smoothstep(-0.05, 0.0, rp.z) * smoothstep(0.24, 0.2, abs(rp.x));
+			c *= 1.0 - 0.28 * fold * (1.0 - throat);
 			float ax = abs(rp.x);
 			if (vcol.a < 0.35) {
 				// the neck (no shadows): the jaw's shade painted under its front and sides
@@ -1443,4 +1500,4 @@ static func torus(b, c: Vector3, n: Vector3, R: float, r: float, col: Color, par
 
 # The torso's outward normal at (y, a) on the bulked body.
 static func tn(y: float, a: float) -> Vector3:
-	return (tp(y, a, 0.01) - tp(y, a, 0.0)).normalized()
+	return _tp_n(y, a, false)

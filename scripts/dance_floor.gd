@@ -168,7 +168,7 @@ uniform float pattern_time = 8.0;
 uniform float rate = 1.0;             // how fast the clock runs for this floor (TEMPOS); 0: held still
 uniform bool white = false;           // one colour, its squares swelling between bright and dim
 varying vec2 lp;      // metres from the floor's corner
-varying vec2 tot;     // the floor's size in metres, as resized
+varying flat vec2 tot; // the floor's size in metres, as resized (flat: at half a panel too many the count flipped from pixel to pixel)
 
 uint ih(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 float h3(int a, int b, int c) { return float(ih(uint(a) * 73856093u ^ ih(uint(b) * 19349663u ^ ih(uint(c) + 83492791u)))) / 4294967295.0; }

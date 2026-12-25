@@ -36,6 +36,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const SwingGate = preload("res://scripts/swing_gate.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
@@ -442,7 +443,7 @@ func _update_boom(delta: float) -> void:
 	q.transform = Transform3D(Basis(), from)
 	q.motion = spring.global_transform.basis.z.normalized() * cam_back
 	q.collision_mask = 1
-	if brushing < Brush.THICK:   # (out of a hedge or a big bush, as ever; not when we're pushing through one)
+	if brushing < Brush.THICK:   # (out of a big bush, as ever; not when we're pushing through one)
 		q.collision_mask |= Brush.THICK_LAYER
 		q.collide_with_areas = true
 	q.exclude = [get_rid()]
@@ -1387,16 +1388,16 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 			_struggled = 0.0
 		return
 	_struggle_rest = 0.0
-	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck, as long as it goes at all)
+	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
 
 
-# Pushing through a bush or a hedge (brush.gd, Ted, Dec 20): whatever moves us, a run, a dash, a leap or flying, gets us
+# Pushing through a bush (brush.gd, Ted, Dec 20): whatever moves us, a run, a dash, a leap or flying, gets us
 # that much less far this step. The speed itself is kept (_physics_step gives it back after the move), so you come out
 # the other side running. Landing on top of a thick one you sink into it. Returns what the speed was multiplied by.
-var brushing := 0.0   # how much of our speed plants are taking just now (eased, so a hedge isn't a wall)
+var brushing := 0.0   # how much of our speed plants are taking just now (eased, so a big bush isn't a wall)
 var _rustle: AudioStreamPlayer
 var _rustle_left := 0.0
 
@@ -1905,7 +1906,9 @@ func try_door() -> bool:
 	var door := _door_target()
 	if door == null:
 		return false
-	if net_mode == "":
+	if net_mode == "" and door.has_method("worked"):
+		door.worked(global_position)   # (a gate that swings either way: away from us)
+	elif net_mode == "":
 		door.toggle()
 	else:
 		door_pressed.emit(door.key())
@@ -2135,6 +2138,11 @@ func _check_bumps(before: Vector3) -> void:
 		var n := col.get_normal()
 		if thing == null or absf(n.y) > 0.5:
 			continue   # floors and ceilings don't count
+		if thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
+			if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
+				_bump_ready[thing] = t + SwingGate.TELL
+				thing.get_parent().leaned(global_position)
+			continue
 		var is_prop: bool = thing.is_in_group("prop") and thing.has_meta("prop_index")
 		var disguised: bool = str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
 		if not is_prop and not disguised:
@@ -2187,8 +2195,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		# capsule's round bottom at a slant, not straight on, and used to block you for good)
 		if c.get_normal().y < cos(floor_max_angle) - 0.02:
 			blocker = c.get_collider()
-	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop"):
-		return   # props and players still block us
+	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop") or (blocker as Node).has_meta("no_step"):
+		return   # props and players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
 	var xf := global_transform

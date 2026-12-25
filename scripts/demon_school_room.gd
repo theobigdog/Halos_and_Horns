@@ -13,6 +13,7 @@ extends RefCounted
 
 const P = preload("res://scripts/demon_school_plan.gd")
 const K = preload("res://scripts/demon_school_kit.gd")
+const GLOBE := Vector3(5.55, 0.74, 2.15)   # (where the globe stands, on the bookcase)
 # the extras (paper aeroplanes flying round upstairs, the chalk angel, the defaced bust): another hand's file
 const EXTRAS := "res://scripts/demon_school_extras.gd"
 
@@ -234,11 +235,11 @@ static func _desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGenerator, up
 # (Ted's 18378: the yellow ring was this collar; it is closed in the middle now, ink, not a hole).
 static func _inkwell(k: Dictionary, xf: Transform3D) -> void:
 	var ink := Color(0.03, 0.025, 0.04)
-	K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.0012), Vector2(0.021, 0.0), Vector2(0.023, 0.0035), Vector2(0.0165, 0.0042), Vector2(0.0155, 0.0025), Vector2(0.0, 0.0025)],
-			xf, 8, BRASS, [BRASS, BRASS, BRASS, BRASS, ink])
+	K.lathe(K.s(k, "brass"), [Vector2(0.0222, 0.0), Vector2(0.023, 0.0035), Vector2(0.016, 0.0042)], xf, 11, BRASS, [], false)
+	K.lathe(K.s(k, "gum"), [Vector2(0.016, 0.0042), Vector2(0.0, 0.0024)], xf, 11, ink, [], false)   # (the brass shader drew its ink as brass)
 	var hinge := xf * Transform3D(Basis(), Vector3(0, 0.004, -0.022))
 	var lid := hinge * Transform3D(Basis(Vector3.RIGHT, -PI * 0.6), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 0.0, 0.021))
-	K.cyl(K.s(k, "brass"), lid, 0.02, 0.0, 0.002, 8, BRASS * 0.9)
+	K.lathe(K.s(k, "brass"), [Vector2(0.0, -0.0004), Vector2(0.02, 0.001), Vector2(0.0, 0.0024)], lid, 11, BRASS * 0.9)
 	K.tube(K.s(k, "brass"), [hinge * Vector3(-0.006, 0, 0), hinge * Vector3(0.006, 0, 0)], 0.0022, BRASS * 0.8, 4)
 
 
@@ -522,7 +523,7 @@ static func _open_book(k: Dictionary, xf: Transform3D, rng: RandomNumberGenerato
 	var wp := 0.152
 	var th := rng.randf_range(0.006, 0.012)
 	for sx: float in [-1.0, 1.0]:
-		K.box(cloth, _at(xf, Vector3(sx * (wp * 0.5 + 0.0045), 0.0015, 0)), Vector3(wp + 0.007, 0.003, L + 0.008), col)
+		K.box(cloth, _at(xf, Vector3(sx * (wp * 0.5 + 0.0045), 0.0015, 0)), Vector3(wp + 0.007, 0.003, L + 0.008), col, 1.0, 0 if sx > 0.0 else 1)   # (the side in the spine isn't drawn)
 	K.tube(cloth, [xf * Vector3(0, 0.0012, -L * 0.5 - 0.004), xf * Vector3(0, 0.0012, L * 0.5 + 0.004)], 0.004, col * 0.85, 8)
 	var lz := L * 0.5 - 0.004
 	var surf := func(x: float) -> float:   # the page's top, x out from the gutter
@@ -749,7 +750,7 @@ static func _apple(k: Dictionary, xf: Transform3D, rng: RandomNumberGenerator) -
 	var tdir: Vector3 = (world[world.size() - 1] - world[world.size() - 2]).normalized()
 	var tside := tdir.cross(Vector3.UP).normalized()
 	for sx: float in [-1.0, 1.0]:
-		K.ball(K.s(k, "gum"), Transform3D(Basis(), tip - tdir * 0.001 + tside * sx * 0.0016 + Vector3.UP * 0.0022), Vector3.ONE * 0.0011, Color(0.02, 0.02, 0.02), 3, 5)
+		K.ball(K.s(k, "gum"), Transform3D(Basis(), tip - tdir * 0.001 + tside * sx * 0.0016 + Vector3.UP * 0.0022), Vector3.ONE * 0.0011, Color(0.02, 0.02, 0.02), 2, 5)
 	K.uv_fn = Callable()
 
 
@@ -831,7 +832,7 @@ static func _clock(k: Dictionary, xf: Transform3D) -> void:
 	K.cyl(K.s(k, "brass"), _at(xf, Vector3.ZERO, Basis(Vector3.RIGHT, PI * 0.5)), 0.008, 0.031, 0.0435, 10, BRASS)
 	# a small pair of horns on the case's top
 	for sx: float in [-1.0, 1.0]:
-		K.tube(K.s(k, "bone"), [xf * Vector3(sx * 0.08, r + 0.02, 0.02), xf * Vector3(sx * 0.12, r + 0.08, 0.02), xf * Vector3(sx * 0.1, r + 0.12, 0.02)], [0.016, 0.01, 0.001], BONE, 6)
+		K.tube(K.s(k, "bone"), [xf * Vector3(sx * 0.08, r + 0.02, 0.02), xf * Vector3(sx * 0.12, r + 0.08, 0.02), xf * Vector3(sx * 0.1, r + 0.12, 0.02)], [0.016, 0.01, 0.001], BONE, 6, false)   # (rooted in the case)
 
 
 # A poster from the atlas: name -> its place in the atlas (px), w its width on the wall.
@@ -871,7 +872,7 @@ static func _teacher_desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGener
 		K.box(wood, _at(xf, Vector3(px, 0.02, 0)), Vector3(0.44, 0.04, 0.7), c * 0.8)
 		for dr in 3:
 			var dy := 0.14 + dr * 0.2
-			K.box(wood, _at(xf, Vector3(px, dy, -0.345)), Vector3(0.38, 0.18, 0.02), c * 1.05)
+			K.box(wood, _at(xf, Vector3(px, dy, -0.345)), Vector3(0.38, 0.18, 0.02), c * 1.05, 1.0, 5)   # (its back is in the pedestal)
 			K.lathe(brass, [Vector2(0.012, 0.0), Vector2(0.014, 0.01), Vector2(0.0, 0.016)], _at(xf, Vector3(px, dy, -0.355), Basis(Vector3.RIGHT, -PI * 0.5)), 6, BRASS)
 	K.box(wood, _at(xf, Vector3(0, ty - 0.3, 0.3)), Vector3(0.62, 0.5, 0.02), c * 0.85)
 	K.box(wood, _at(xf, Vector3(0, ty - 0.08, 0.0)), Vector3(0.62, 0.08, 0.66), c * 0.95)
@@ -884,7 +885,7 @@ static func _teacher_desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGener
 			K.box(wood, _at(cx, Vector3(lx, 0.225, lz)), Vector3(0.045, 0.45, 0.045), c * 0.9)
 	for lx: float in [-0.22, 0.22]:
 		K.box(wood, _at(cx, Vector3(lx, 0.9, 0.215)), Vector3(0.05, 0.82, 0.05), c * 0.9)
-		K.tube(K.s(k, "bone"), [cx * Vector3(lx, 1.31, 0.215), cx * Vector3(lx * 1.25, 1.42, 0.2), cx * Vector3(lx * 1.45, 1.47, 0.23), cx * Vector3(lx * 1.5, 1.43, 0.26)], [0.03, 0.022, 0.012, 0.001], BONE, 6)
+		K.tube(K.s(k, "bone"), [cx * Vector3(lx, 1.31, 0.215), cx * Vector3(lx * 1.25, 1.42, 0.2), cx * Vector3(lx * 1.45, 1.47, 0.23), cx * Vector3(lx * 1.5, 1.43, 0.26)], [0.03, 0.022, 0.012, 0.001], BONE, 6, 1)
 	K.bevel_box(wood, _at(cx, Vector3(0, 0.98, 0.218)), Vector3(0.4, 0.55, 0.03), 0.006, c * 1.05)
 	# on top: the register, a bell, an inkwell and quill, a skull paperweight, papers to mark
 	var top := func(x: float, z: float, yaw := 0.0) -> Transform3D:
@@ -897,10 +898,11 @@ static func _teacher_desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGener
 	if upstairs:
 		# a jar of brimstone, glowing, its brass lid screwed down
 		var jar: Transform3D = top.call(0.05, -0.22)
-		K.lathe(K.s(k, "glass"), [Vector2(0.0, 0.0), Vector2(0.06, 0.0), Vector2(0.065, 0.12), Vector2(0.045, 0.15), Vector2(0.045, 0.168), Vector2(0.0, 0.168)], jar, 12, Color(0.6, 0.6, 0.5).srgb_to_linear())
-		K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.158), Vector2(0.049, 0.158), Vector2(0.05, 0.161), Vector2(0.05, 0.182), Vector2(0.046, 0.188), Vector2(0.0, 0.189)], jar, 12, BRASS)
+		K.lathe(K.s(k, "glass"), [Vector2(0.0, 0.0), Vector2(0.06, 0.0), Vector2(0.065, 0.12), Vector2(0.045, 0.15), Vector2(0.045, 0.168), Vector2(0.0, 0.168)], jar, 22, Color(0.6, 0.6, 0.5).srgb_to_linear())
+		K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.158), Vector2(0.049, 0.158), Vector2(0.05, 0.161), Vector2(0.05, 0.182), Vector2(0.046, 0.188), Vector2(0.0, 0.189)], jar, 22, BRASS)
 		for j in 5:
-			K.ball(K.s(k, "glow"), Transform3D(Basis(), jar * Vector3(rng.randf_range(-0.025, 0.025), 0.025 + j * 0.018, rng.randf_range(-0.025, 0.025))), Vector3.ONE * 0.022, Color(1.0, 0.55, 0.1, 0.5), 4, 6)
+			var DC: GDScript = load("res://scripts/display_curios.gd")   # (lumps, glowing through their cracks: Dec 23, they were flat yellow)
+			DC.lava_globe(DC.tool(k), Transform3D(Basis(Vector3(0.6, 0.8, 0.0), j * 1.9).scaled(Vector3(1.0, 0.8, 1.0)), jar * Vector3(rng.randf_range(-0.025, 0.025), 0.025 + j * 0.018, rng.randf_range(-0.025, 0.025))), 0.025, 4, 7, 1.0)
 		_open_book(k, top.call(-0.1, 0.12, PI * 0.5), rng)
 
 
@@ -917,7 +919,7 @@ static func _ink_bottle(k: Dictionary, xf: Transform3D, _rng: RandomNumberGenera
 	var glass := Color(0.06, 0.09, 0.1)
 	var ink := Color(0.02, 0.02, 0.04)
 	K.lathe(K.s(k, "gum"), [Vector2(0.0, 0.0), Vector2(0.031, 0.0), Vector2(0.034, 0.004), Vector2(0.034, 0.044), Vector2(0.026, 0.055), Vector2(0.013, 0.059),
-			Vector2(0.012, 0.07), Vector2(0.015, 0.072), Vector2(0.015, 0.076), Vector2(0.011, 0.076), Vector2(0.0105, 0.071), Vector2(0.0, 0.071)], xf, 12, glass,
+			Vector2(0.012, 0.07), Vector2(0.015, 0.072), Vector2(0.015, 0.076), Vector2(0.011, 0.076), Vector2(0.0105, 0.071), Vector2(0.0, 0.071)], xf, 16, glass,
 			[glass, glass, glass, glass, glass, glass, glass, glass, glass, ink, ink])
 	# the quill: its shaft out of the ink, leaning, the vanes either side of it
 	var qx := xf * Transform3D(Basis(Vector3.BACK, -0.32) * Basis(Vector3.UP, 0.4), Vector3(0, 0.058, 0))
@@ -930,16 +932,10 @@ static func _ink_bottle(k: Dictionary, xf: Transform3D, _rng: RandomNumberGenera
 	K.prism(K.s(k, "paint"), right, 0.0012, qx * Transform3D(Basis(), Vector3(0.0005, 0, 0)), vane * 1.4, vane)
 
 
+# A horned skull on the teacher's desk (made again, Dec 23: it was a ball, a box and two dark spots).
 static func _skull(k: Dictionary, xf: Transform3D) -> void:
-	var bone := K.s(k, "bone")
-	K.ball(bone, _at(xf, Vector3(0, 0.07, 0)), Vector3(0.06, 0.06, 0.07), BONE, 6, 10)
-	K.box(bone, _at(xf, Vector3(0, 0.022, 0.045)), Vector3(0.06, 0.035, 0.04), BONE * 0.95)
-	for sx: float in [-1.0, 1.0]:
-		K.ball(K.s(k, "paint"), _at(xf, Vector3(sx * 0.024, 0.065, 0.06)), Vector3(0.016, 0.014, 0.01), Color(0.04, 0.03, 0.03), 3, 6)
-		K.tube(bone, [xf * Vector3(sx * 0.04, 0.115, -0.01), xf * Vector3(sx * 0.07, 0.15, -0.02), xf * Vector3(sx * 0.07, 0.18, -0.04)], [0.014, 0.009, 0.001], BONE * 0.9, 6)
-	K.ball(K.s(k, "paint"), _at(xf, Vector3(0, 0.045, 0.068)), Vector3(0.008, 0.01, 0.006), Color(0.04, 0.03, 0.03), 3, 5)
-	for j in 5:
-		K.box(bone, _at(xf, Vector3(-0.02 + j * 0.01, 0.006, 0.066)), Vector3(0.008, 0.01, 0.006), Color(0.9, 0.86, 0.72))
+	var DC: GDScript = load("res://scripts/display_curios.gd")
+	DC.horned_skull(DC.tool(k), xf * Transform3D(Basis.from_scale(Vector3.ONE * 0.82), Vector3.ZERO))
 
 
 # ---- the bookcase, the cauldron, the coat hooks, the bins
@@ -990,18 +986,7 @@ static func _bookcase(k: Dictionary, rng: RandomNumberGenerator) -> void:
 				titled += 1
 			_book(k, xf, t, h, d, col, true, title)
 			z += t + 0.002
-	# on top: the lava globe and a stack of books
-	var g := Vector3(x0 + 0.17, y1, z0 + 0.4)
-	K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.0), Vector2(0.08, 0.0), Vector2(0.08, 0.015), Vector2(0.03, 0.03), Vector2(0.015, 0.1), Vector2(0.0, 0.11)], Transform3D(Basis(), g), 10, BRASS)
-	var gc := g + Vector3(0, 0.25, 0)
-	var tilt := Basis(Vector3.BACK, 0.4)
-	K.ball(K.s(k, "glow"), Transform3D(tilt, gc), Vector3.ONE * 0.13, Color(0.75, 0.22, 0.05, 0.12), 7, 12)
-	var mer := []
-	for j in 9:
-		var a := PI * (0.15 + 1.7 * j / 8.0)
-		mer.append(gc + tilt * Vector3(cos(a) * 0.15, sin(a) * 0.15, 0))
-	K.tube(K.s(k, "brass"), mer, 0.006, BRASS, 4)
-	K.tube(K.s(k, "brass"), [g + Vector3(0, 0.1, 0), gc + tilt * Vector3(0, -0.15, 0)], 0.007, BRASS, 5)
+	# on top: a globe of the underworld (finish2_b13.gd, at GLOBE) and a stack of books
 	for j in 3:
 		var t := 0.05
 		_book(k, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(x0 + 0.17, y1 + t * 0.5 + j * t, z1 - 0.4)), t - 0.002, 0.24, 0.17, BOOKS[(j * 3 + 1) % BOOKS.size()],
@@ -1015,8 +1000,8 @@ static func _cauldron(k: Dictionary, at: Vector3) -> void:
 	# the pot, bottom to top: belly, the rim rolled over, and down the inside to under the brew (Ted: "the
 	# Cauldron needs the inside rendered": the inside wall shows above the brew, sooted dark)
 	K.lathe(iron, [Vector2(0.0, 0.0), Vector2(0.2, 0.01), Vector2(0.36, 0.12), Vector2(0.42, 0.3), Vector2(0.39, 0.48), Vector2(0.35, 0.53), Vector2(0.4, 0.56),
-			Vector2(0.41, 0.6), Vector2(0.37, 0.605), Vector2(0.34, 0.54), Vector2(0.36, 0.44), Vector2(0.0, 0.4)], xf, 16, c,
-			[c, c, c, c, c, c, c, c, Color(0.06, 0.05, 0.05), Color(0.06, 0.05, 0.05), Color(0.06, 0.05, 0.05), Color(0.06, 0.05, 0.05)])
+			Vector2(0.41, 0.6), Vector2(0.37, 0.605), Vector2(0.34, 0.54), Vector2(0.36, 0.44)], xf, 16, c,
+			[c, c, c, c, c, c, c, c, Color(0.06, 0.05, 0.05), Color(0.06, 0.05, 0.05), Color(0.06, 0.05, 0.05)], false)   # (nothing under the brew)
 	# the brew: a green surface a little under the rim, bubbles breaking in it, a scum ring round the wall
 	var brew := 0.47
 	K.lathe(K.s(k, "glow"), [Vector2(0.357, brew), Vector2(0.0, brew)], xf, 16, Color(0.35, 0.9, 0.2, 0.25))
@@ -1027,7 +1012,7 @@ static func _cauldron(k: Dictionary, at: Vector3) -> void:
 	K.tube(K.s(k, "glow"), scum, 0.006, Color(0.25, 0.6, 0.12, 0.08), 3, false)
 	for j in 3:
 		var a := TAU * j / 3.0 + 0.4
-		K.tube(iron, [at + Vector3(cos(a) * 0.28, 0.16, sin(a) * 0.28), at + Vector3(cos(a) * 0.36, 0.06, sin(a) * 0.36), at + Vector3(cos(a) * 0.36, 0.0, sin(a) * 0.36)], [0.035, 0.03, 0.04], IRON, 6)
+		K.tube(iron, [at + Vector3(cos(a) * 0.28, 0.16, sin(a) * 0.28), at + Vector3(cos(a) * 0.36, 0.06, sin(a) * 0.36), at + Vector3(cos(a) * 0.36, 0.0, sin(a) * 0.36)], [0.035, 0.03, 0.04], IRON, 6, 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 13
 	for j in 5:
@@ -1036,7 +1021,7 @@ static func _cauldron(k: Dictionary, at: Vector3) -> void:
 		var br := rng.randf_range(0.015, 0.04)
 		K.ball(K.s(k, "glow"), Transform3D(Basis(), xf * Vector3(cos(a) * r, brew - br * 0.35, sin(a) * r)), Vector3(br, br * 0.8, br), Color(0.45, 1.0, 0.3, 0.35), 3, 7)
 	# the ladle, standing in the brew and leaning on the rim
-	K.tube(iron, [xf * Vector3(0.05, brew - 0.05, 0.05), xf * Vector3(0.26, 0.64, 0.2), xf * Vector3(0.4, 0.92, 0.3)], 0.012, IRON * 1.3, 6)
+	K.tube(iron, [xf * Vector3(0.05, brew - 0.05, 0.05), xf * Vector3(0.26, 0.64, 0.2), xf * Vector3(0.4, 0.92, 0.3)], 0.012, IRON * 1.3, 6, 2)
 	# two lugs cast on the sides, a ring hanging from each
 	for sx: float in [-1.0, 1.0]:
 		var lug := xf * Vector3(sx * 0.392, 0.44, 0.0)
@@ -1057,7 +1042,7 @@ static func _hooks(k: Dictionary) -> void:
 	var n := 5
 	for j in n:
 		var u := -0.5 * (x1 - x0) + (x1 - x0) * (j + 0.5) / n
-		K.tube(K.s(k, "iron"), [rail * Vector3(u, 0.0, 0.05), rail * Vector3(u, -0.02, 0.1), rail * Vector3(u, 0.02, 0.13), rail * Vector3(u, 0.05, 0.125)], 0.007, IRON, 4)
+		K.tube(K.s(k, "iron"), [rail * Vector3(u, 0.0, 0.05), rail * Vector3(u, -0.02, 0.1), rail * Vector3(u, 0.02, 0.13), rail * Vector3(u, 0.05, 0.125)], 0.007, IRON, 4, 2)
 		if j == 0 or j == 3:
 			_satchel(k, rail * Transform3D(Basis(Vector3.BACK, 0.05 * (j - 1.5)), Vector3(u, -0.18, 0.12)), j)
 	# a scarf on the middle hook, red and black
@@ -1073,9 +1058,9 @@ static func _satchel(k: Dictionary, xf: Transform3D, j: int) -> void:
 	K.bevel_box(K.s(k, "cloth"), xf, Vector3(0.3, 0.26, 0.1), 0.03, c)
 	K.bevel_box(K.s(k, "cloth"), _at(xf, Vector3(0, 0.05, 0.05)), Vector3(0.31, 0.17, 0.016), 0.006, c * 0.8)
 	K.box(K.s(k, "brass"), _at(xf, Vector3(0, -0.02, 0.059)), Vector3(0.04, 0.03, 0.006), BRASS)
-	K.tube(K.s(k, "cloth"), [xf * Vector3(-0.1, 0.12, 0.0), xf * Vector3(-0.04, 0.17, 0.0), xf * Vector3(0.04, 0.17, 0.0), xf * Vector3(0.1, 0.12, 0.0)], 0.012, c * 0.7, 5)
+	K.tube(K.s(k, "cloth"), [xf * Vector3(-0.1, 0.12, 0.0), xf * Vector3(-0.04, 0.17, 0.0), xf * Vector3(0.04, 0.17, 0.0), xf * Vector3(0.1, 0.12, 0.0)], 0.012, c * 0.7, 5, false)
 	for sx: float in [-1.0, 1.0]:
-		K.tube(K.s(k, "bone"), [xf * Vector3(sx * 0.1, 0.12, 0.02), xf * Vector3(sx * 0.13, 0.18, 0.02), xf * Vector3(sx * 0.12, 0.22, 0.03)], [0.022, 0.012, 0.001], BONE, 5)
+		K.tube(K.s(k, "bone"), [xf * Vector3(sx * 0.1, 0.12, 0.02), xf * Vector3(sx * 0.13, 0.18, 0.02), xf * Vector3(sx * 0.12, 0.22, 0.03)], [0.022, 0.012, 0.001], BONE, 5, 1)
 
 
 static func _bin(k: Dictionary, at: Vector3, rng: RandomNumberGenerator, planes := false) -> void:
@@ -1129,7 +1114,7 @@ static func _lamp(k: Dictionary, at: Vector3, ceil: float) -> void:
 	var brass := K.s(k, "brass")
 	var iron := K.s(k, "iron")
 	var rose := Transform3D(Basis(), Vector3(at.x, ceil - 0.002, at.z))
-	K.lathe(iron, [Vector2(0.0, -0.05), Vector2(0.018, -0.046), Vector2(0.07, -0.017), Vector2(0.092, -0.007), Vector2(0.095, 0.0)], rose, 12, IRON)
+	K.lathe(iron, [Vector2(0.0, -0.05), Vector2(0.018, -0.046), Vector2(0.07, -0.017), Vector2(0.092, -0.007), Vector2(0.095, 0.0)], rose, 12, IRON, [], false)   # (open against the ceiling)
 	# the chain: from an eye in the rose down to the ring on the gallery's top
 	var a0 := Vector3(at.x, ceil - 0.06, at.z)
 	var a1 := at + Vector3(0, 0.255, 0)
@@ -1137,26 +1122,26 @@ static func _lamp(k: Dictionary, at: Vector3, ceil: float) -> void:
 	K.tube(iron, _loop(Vector3(at.x, ceil - 0.06, at.z), Vector3.RIGHT, Vector3.UP, 0.012, 0.012), 0.004, IRON, 3, false)
 	K.tube(brass, _loop(at + Vector3(0, 0.245, 0), Vector3.FORWARD, Vector3.UP, 0.013, 0.013), 0.0045, BRASS, 3, false)
 	# the gallery (bottom to top: its outside faces out), a knob on top holding the ring
-	K.lathe(brass, [Vector2(0.06, 0.085), Vector2(0.096, 0.094), Vector2(0.102, 0.106), Vector2(0.074, 0.14), Vector2(0.034, 0.174), Vector2(0.014, 0.19), Vector2(0.0, 0.194)], Transform3D(Basis(), at), 12, BRASS)
-	K.lathe(brass, [Vector2(0.0, 0.19), Vector2(0.01, 0.192), Vector2(0.011, 0.222), Vector2(0.006, 0.232), Vector2(0.0, 0.234)], Transform3D(Basis(), at), 8, BRASS)
+	K.lathe(brass, [Vector2(0.06, 0.085), Vector2(0.096, 0.094), Vector2(0.102, 0.106), Vector2(0.074, 0.14), Vector2(0.034, 0.174), Vector2(0.0095, 0.1935)], Transform3D(Basis(), at), 18, BRASS, [], false)
+	K.lathe(brass, [Vector2(0.0125, 0.188), Vector2(0.011, 0.222), Vector2(0.006, 0.232), Vector2(0.0, 0.234)], Transform3D(Basis(), at), 8, BRASS, [], false)
 	# the globe, milk glass lit from inside (closed at the bottom now), the finial under it
 	var globe := [Vector2(0.0, -0.215), Vector2(0.05, -0.205), Vector2(0.11, -0.16), Vector2(0.145, -0.09), Vector2(0.155, -0.03), Vector2(0.14, 0.03), Vector2(0.1, 0.07), Vector2(0.062, 0.088)]
-	K.lathe(K.s(k, "lamp"), globe, Transform3D(Basis(), at), 12, Color(0.95, 0.85, 0.7, 0.75))
-	K.lathe(brass, [Vector2(0.0, -0.252), Vector2(0.01, -0.246), Vector2(0.018, -0.228), Vector2(0.022, -0.212), Vector2(0.0, -0.2)], Transform3D(Basis(), at), 8, BRASS)
+	K.lathe(K.s(k, "lamp"), globe, Transform3D(Basis(), at), 20, Color(0.95, 0.85, 0.7, 0.75))
+	K.lathe(brass, [Vector2(0.0, -0.252), Vector2(0.01, -0.246), Vector2(0.018, -0.228), Vector2(0.022, -0.211)], Transform3D(Basis(), at), 8, BRASS, [], false)
 	# the cage: four iron claws from the gallery's rim down round the globe to the finial
 	for j in 4:
 		var a := TAU * j / 4.0 + PI * 0.25
 		var d := Vector3(cos(a), 0, sin(a))
 		var claw := [at + d * 0.094 + Vector3(0, 0.1, 0)]
-		for g: Vector2 in [globe[6], globe[4], globe[2], globe[1]]:
+		for g: Vector2 in [globe[6], globe[5], globe[4], globe[3], globe[2], globe[1]]:   # (every turn of it: it is round now, they sank in between)
 			claw.append(at + d * (g.x + 0.007) + Vector3(0, g.y, 0))
 		claw.append(at + d * 0.02 + Vector3(0, -0.226, 0))
-		K.tube(iron, claw, [0.0045, 0.004, 0.004, 0.0036, 0.0033, 0.003], IRON, 3, false)
+		K.tube(iron, claw, [0.0045, 0.0043, 0.0042, 0.004, 0.0038, 0.0035, 0.0032, 0.003], IRON, 3, false)
 	# little horns on the gallery
 	for j in 4:
 		var a := TAU * j / 4.0 + PI * 0.25
 		var d := Vector3(cos(a), 0, sin(a))
-		K.tube(K.s(k, "bone"), [at + d * 0.085 + Vector3(0, 0.112, 0), at + d * 0.125 + Vector3(0, 0.145, 0), at + d * 0.115 + Vector3(0, 0.185, 0)], [0.012, 0.007, 0.001], BONE, 5, 1)
+		K.tube(K.s(k, "bone"), [at + d * 0.085 + Vector3(0, 0.112, 0), at + d * 0.125 + Vector3(0, 0.145, 0), at + d * 0.115 + Vector3(0, 0.185, 0)], [0.012, 0.007, 0.001], BONE, 5, false)   # (rooted in the brass)
 
 
 # A closed loop round `c` in the plane of u and v: half-length along v hl, half-width along u hw (a link, an eye).
@@ -1399,7 +1384,7 @@ static func _dummy(k: Dictionary, at: Vector3, rng: RandomNumberGenerator) -> vo
 # A pitchfork, its butt at xf's origin, standing along xf's y, the tines in xf's x/y plane. The outer tines and the
 # bar are one forged U, the middle tine rises out of the socket the shaft goes into: nothing loose (Ted's 19894).
 static func _pitchfork(k: Dictionary, xf: Transform3D, rng: RandomNumberGenerator, bent := false) -> void:
-	K.tube(K.s(k, "wood"), [xf * Vector3(0, 0, 0), xf * Vector3(0, 1.16, 0)], 0.018, OAK * rng.randf_range(0.85, 1.1), 6)
+	K.tube(K.s(k, "wood"), [xf * Vector3(0, 0, 0), xf * Vector3(0, 1.16, 0)], 0.018, OAK * rng.randf_range(0.85, 1.1), 6, false)   # (its butt is in the cup, its top in the socket)
 	var iron := K.s(k, "iron")
 	K.tube(iron, [xf * Vector3(0, 1.1, 0), xf * Vector3(0, 1.226, 0)], [0.021, 0.015], IRON, 6)
 	var u := [Vector3(-0.1, 1.56, 0), Vector3(-0.098, 1.42, 0), Vector3(-0.09, 1.3, 0), Vector3(-0.066, 1.242, 0), Vector3(-0.032, 1.223, 0), Vector3(0, 1.219, 0),
@@ -1410,8 +1395,8 @@ static func _pitchfork(k: Dictionary, xf: Transform3D, rng: RandomNumberGenerato
 	var pts := []
 	for p: Vector3 in u:
 		pts.append(xf * p)
-	K.tube(iron, pts, [0.0012, 0.0068, 0.0088, 0.0098, 0.0105, 0.011, 0.0105, 0.0098, 0.0088, 0.0068, 0.0012], IRON, 5)
-	K.tube(iron, [xf * Vector3(0, 1.2, 0), xf * Vector3(0, 1.4, 0), xf * Vector3(0, 1.58, 0)], [0.011, 0.0075, 0.0012], IRON, 5, 1)
+	K.tube(iron, pts, [0.0012, 0.0068, 0.0088, 0.0098, 0.0105, 0.011, 0.0105, 0.0098, 0.0088, 0.0068, 0.0012], IRON, 5, false)
+	K.tube(iron, [xf * Vector3(0, 1.2, 0), xf * Vector3(0, 1.4, 0), xf * Vector3(0, 1.58, 0)], [0.011, 0.0075, 0.0012], IRON, 5, false)
 
 
 # The pitchfork rack on the back wall: two uprights, a foot board with an iron cup for each butt, and a rail at the
@@ -1454,13 +1439,13 @@ static func _detention(k: Dictionary, rng: RandomNumberGenerator) -> void:
 	K.lathe(wood, [Vector2(0.0, 0.5), Vector2(0.17, 0.5), Vector2(0.18, 0.52), Vector2(0.17, 0.54), Vector2(0.0, 0.54)], Transform3D(Basis(), at), 16, OAK)
 	for j in 3:
 		var a := TAU * j / 3.0
-		K.tube(wood, [at + Vector3(cos(a) * 0.1, 0.5, sin(a) * 0.1), at + Vector3(cos(a) * 0.17, 0.0, sin(a) * 0.17)], 0.018, OAK * 0.9, 6)
+		K.tube(wood, [at + Vector3(cos(a) * 0.098, 0.51, sin(a) * 0.098), at + Vector3(cos(a) * 0.17, 0.0, sin(a) * 0.17)], 0.018, OAK * 0.9, 6, 2)   # (up into the seat)
 	var tilt := 0.06
 	var cap := Transform3D(Basis(Vector3.BACK, tilt), at + Vector3(0.0, 0.54 + 0.13 * sin(tilt) - 0.001, 0))
 	var cream := Color(0.86, 0.82, 0.7)
 	K.lathe(K.s(k, "paper"), [Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.0, 0.5)], cap, 24, cream)
 	for sx: float in [-1.0, 1.0]:
-		K.tube(K.s(k, "paint"), [cap * Vector3(sx * 0.08, 0.12, 0), cap * Vector3(sx * 0.15, 0.2, 0), cap * Vector3(sx * 0.14, 0.28, 0)], [0.03, 0.018, 0.001], Color(0.6, 0.08, 0.06), 6)
+		K.tube(K.s(k, "paint"), [cap * Vector3(sx * 0.08, 0.12, 0), cap * Vector3(sx * 0.15, 0.2, 0), cap * Vector3(sx * 0.14, 0.28, 0)], [0.03, 0.018, 0.001], Color(0.6, 0.08, 0.06), 6, 1)
 	# the D, on the side toward the room
 	var to_room := (Vector3(0, 0, 0) - at)
 	var phi0 := atan2((cap.basis.inverse() * to_room).z, (cap.basis.inverse() * to_room).x)
@@ -1611,8 +1596,9 @@ static func _stair_rail(k: Dictionary) -> void:
 	for r: Array in runs:
 		var a: Vector3 = r[0]
 		var b: Vector3 = r[1]
-		K.tube(wood, [a + Vector3(0, 0.95, 0), b + Vector3(0, 0.95, 0)], 0.032, DARK_OAK, 8)
-		K.tube(iron, [a + Vector3(0, 0.12, 0), b + Vector3(0, 0.12, 0)], 0.012, IRON, 6)
+		var ends: Variant = false if r == runs[0] else 2   # (only the last has an end that isn't in a post)
+		K.tube(wood, [a + Vector3(0, 0.95, 0), b + Vector3(0, 0.95, 0)], 0.032, DARK_OAK, 8, ends)
+		K.tube(iron, [a + Vector3(0, 0.12, 0), b + Vector3(0, 0.12, 0)], 0.012, IRON, 6, ends)
 		var n := int(a.distance_to(b) / 0.15)
 		for j in range(1, n):
 			var p := a.lerp(b, float(j) / n)

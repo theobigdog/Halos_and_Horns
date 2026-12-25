@@ -27,6 +27,7 @@
 #     moves each sprite by where the body was `ago` (= age * P) seconds back. Standing still, nothing moves at all, so a
 #     standing aura looks exactly as it was built. A part can stay with the body (`trail = 0.0`: orbits, rings) or set
 #     its own `ago`; `aura_speed(ago)` is how fast the body went then (for "only while running" / "only standing").
+#     `aura_went(ago)` is which way as well, up and down too, along the body's own axes (what is left behind in the air).
 #   - **Trails, nothing pinned** (Ted, Dec 17, v0.15.1: "They should have a standard look for when the player is
 #     stationary, and then leave trails of their stuff wherever they go, and none of their particle effects should stay
 #     fixed right around them"): a part with no life of its own (an orbit, a ring, the cards round the Swindler) says
@@ -83,6 +84,7 @@ const AURAS := {
 	"RoadCaptain": {"file": "res://scripts/auras/road_captain.gd"},
 	"DiscoAngel": {"file": "res://scripts/auras/disco_angel.gd"},
 	"SnowAngel": {"file": "res://scripts/auras/snow_angel.gd"},
+	"TheoAngel": {"file": "res://scripts/auras/theo_angel.gd"},   # (Dec 23)
 	# demons
 	"SkunkDemon": {"file": "res://scripts/auras/skunk_demon.gd"},
 	"FoxfireSwindler": {"file": "res://scripts/auras/foxfire_swindler.gd"},
@@ -92,6 +94,9 @@ const AURAS := {
 	"LanternGhost": {"file": "res://scripts/auras/lantern_ghost.gd"},
 	"BogBrute": {"file": "res://scripts/auras/bog_brute.gd"},
 	"TheoDemon": {"file": "res://scripts/auras/theo_demon.gd"},
+	# (Dec 23: the owner-only pair; which game lists them is that set's own business, every game draws them)
+	"SaraAngel": {"file": "res://scripts/auras/fairy_ring.gd"},
+	"SaraDemon": {"file": "res://scripts/auras/smoldering.gd"},
 }
 const ON_MINIONS := true        # (see the header: false would unmask a minion on its owner's screen only)
 const HIST_DT := 0.1            # s between the remembered places
@@ -121,6 +126,8 @@ static var fake_lift := 0.0
 var _gnd := PackedFloat32Array()      # (as _hist: 1 where the body stood on the ground, 0 in the air)
 var _gpack := PackedVector4Array()    # (_gnd four to a vec4, as the shader takes it)
 var _gdirty := true                   # (_gnd changed since it was last handed over)
+var _aloft := false                   # flying, or not seen to land since (on_ground)
+var _down := 0.0                      # ...s its rig has said "on the ground" again
 
 
 # ---------------- who qualifies ----------------
@@ -140,6 +147,8 @@ static func full_set(o: Dictionary, role: String) -> String:
 	if C.body_piece(str(o.get("upper", ""))) != h or C.body_piece(str(o.get("lower", ""))) != h:
 		return ""
 	var trail: String = C.own_trail(h, role)
+	if trail == "" and h == str(C.SaraSet.TALL_BODY.get(role, "")):
+		trail = str(C.SaraSet.TRAILS[role])   # (that set's trail is its own, in no list: Characters.OWN_TRAILS)
 	if trail == "" or str(o.get("trail", "")) != trail:
 		return ""
 	# (its crown: the head's own set crown, or its first's for a variant head: Vesper wears the Angler's lure)
@@ -388,6 +397,7 @@ func _remember(delta: float) -> void:
 			_speed = Vector2(v.x, v.z).length()
 			_push(gp)
 		return
+	_mind_flight(delta)
 	var g := 1.0 if on_ground() else 0.0
 	if _hist.is_empty() or Vector3(_hist[0].x, _hist[0].y, _hist[0].z).distance_to(gp) > JUMP:
 		_hist.resize(HIST_N)
@@ -421,6 +431,14 @@ func _remember(delta: float) -> void:
 		if _gnd[0] != g:
 			_gnd[0] = g
 			_gdirty = true
+			if g == 0.0:
+				# (it left the ground a moment before that is known (on_ground): what was born since then was born in
+				# the air, up to 0.7 m of it, and a mark meant for the ground hung there)
+				var up = get_parent().get("_air")
+				for i in range(1, HIST_N):
+					if up == null or (i - 1) * HIST_DT + _frac >= float(up):
+						break
+					_gnd[i] = 0.0
 	_push(gp)
 
 
@@ -428,7 +446,20 @@ func _remember(delta: float) -> void:
 # pose: on everyone's copy of everyone). No rig (the Wardrobe, tools, tests' stand-ins): on the ground.
 func on_ground() -> bool:
 	var a = get_parent().get("_air")
-	return a == null or float(a) < 0.15
+	return not _aloft and (a == null or float(a) < 0.15)
+
+
+# Somebody else flying level goes neither up nor down, and their rig takes that for the ground (as it takes the moment
+# before they start to fall when they stop): from the first beat of the wings they are in the air until the rig has said
+# "on the ground" for a little while without them.
+func _mind_flight(delta: float) -> void:
+	if get_parent().get("flying") == true:
+		_aloft = true
+		_down = 0.0
+	elif _aloft:
+		var a = get_parent().get("_air")
+		_down = _down + delta if a == null or float(a) <= 0.0 else 0.0
+		_aloft = _down < 0.15
 
 
 func _push(gp: Vector3) -> void:
@@ -561,6 +592,16 @@ float aura_speed(float ago) {
 	float f = clamp(1.0 + (ago - hist_frac) / 0.1, 1.0, 62.0);
 	int i = int(f);
 	return length(hist[i].xz - hist[i + 1].xz) / 0.1;
+}
+// how the body went `ago` seconds back, up and down too: m/s, along the axes it had then (-z the way it faced)
+vec3 aura_went(float ago) {
+	int i = ago <= hist_frac ? 0 : int(clamp(1.0 + (ago - hist_frac) / 0.1, 1.0, 62.0));
+	vec3 v = (hist[i].xyz - hist[i + 1].xyz) / 0.1;
+	if (i == 0) {
+		v = mix((hist[1].xyz - hist[2].xyz) / 0.1, (hist[0].xyz - hist[1].xyz) / max(hist_frac, 1e-3), clamp(hist_frac / 0.1, 0.0, 1.0));
+	}
+	float w = aura_was(ago).w;
+	return vec3(v.x * cos(w) - v.z * sin(w), v.y, v.x * sin(w) + v.z * cos(w));
 }
 float aura_g(int i) {
 	return dot(hist_g[i / 4], vec4(equal(ivec4(i % 4), ivec4(0, 1, 2, 3))));

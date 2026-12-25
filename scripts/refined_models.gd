@@ -8,6 +8,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const Potting = preload("res://scripts/potting.gd")
 const Flora = preload("res://scripts/flora.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -113,6 +114,10 @@ static func _script_for(id: String) -> GDScript:
 		_land = load("res://scripts/finish_land.gd")
 	if _land.BUILDERS.has(id):
 		return _land
+	if id == "medieval/tent":   # (a pavilion with colors and a condition to choose: Dec 23)
+		return _late("finish_tent")
+	if id.begins_with("yard/"):   # (the privacy fence's gates: Dec 23)
+		return _late("privacy_gate") if _late("privacy_gate").BUILDERS.has(id) else null
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
 			_village_a = load("res://scripts/refined_village_a.gd")
@@ -225,6 +230,10 @@ static func styles(id: String) -> Array:
 		return load("res://scripts/refined_graveyard.gd").post_style_names()   # (the post's wood or iron too: Sara, Dec 7)
 	if id in LANTERN_STYLED and has(id):
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
+	if id == "medieval/tent" and has(id):
+		return _late("finish_tent").styles()   # (its colors by its condition, Dec 23)
+	if id.begins_with("yard/") and has(id):
+		return _late("privacy_gate").styles()   # (the fence's: its style by its wood)
 	return []
 
 
@@ -240,6 +249,8 @@ static func build(id: String) -> Node3D:
 # Stand it on the ground, centred over the origin, the way the catalog's offset stands the KayKit models (their
 # rows, extending and footprints all count on it). Moves the parts, and any flame spots with them.
 static func _stand(root: Node3D) -> void:
+	if root.has_meta("stood"):
+		return   # (stands where it was built: a gate, whatever sticks out of it)
 	var box := AABB()
 	var first := true
 	var inv := root.transform.affine_inverse()
@@ -499,7 +510,7 @@ static func _hydrant(root: Node3D, _id: String) -> void:
 				P.into(steel, Transform3D(Basis(x_ax, x_ax.cross(y_ax) * -1.0, y_ax), p), func(tt: SurfaceTool):
 					CP._ring(tt, Vector3.ZERO, 0.0095, 0.0028, silver.darkened(0.22), 10, 5))
 		# the maker's plate on the back of the barrel
-		P.sb(body, Vector3(0, 0.55, -0.2), Vector3(0.12, 0.05, 0.012), 0.004, red.darkened(0.15), Basis(), 1)
+		P.sb(body, Vector3(0, 0.55, -0.2), Vector3(0.12, 0.05, 0.012), 0.0, red.darkened(0.15), Basis(), 1)
 		P.sb(steel, Vector3(0, 0.55, -0.2065), Vector3(0.1, 0.012, 0.004), 0.001, silver, Basis(), 1)
 		return [CP._end(body, true), CP._end(steel, true)])
 	_put(root, parts[0], _paint(Color.WHITE, 0.3, 0.15))
@@ -542,9 +553,10 @@ static func _dumpster(root: Node3D, _id: String) -> void:
 			for z: float in [-0.4, 0.4]:
 				CP._box(st, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), green.darkened(0.3))
 		# rust streaks and dents (darker patches)
+		var rust := CP._begin()   # (Dec 24: a part of its own, so the Clean look can leave it off)
 		for k in 6:   # rust running down from the lip
 			var x := -w * 0.45 + w * 0.9 * CP._h(k * 7.1)
-			CP._box(st, Vector3(x, top - 0.15 - 0.1 * CP._h(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * CP._h(k), 0.2 + 0.2 * CP._h(k * 1.7), 0.004), Color(0.3, 0.2, 0.1))
+			CP._box(rust, Vector3(x, top - 0.15 - 0.1 * CP._h(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * CP._h(k), 0.2 + 0.2 * CP._h(k * 1.7), 0.004), Color(0.3, 0.2, 0.1))
 		var lids := CP._begin()
 		var black := Color(0.08, 0.08, 0.09)
 		for sx: float in [-1.0, 1.0]:
@@ -557,10 +569,11 @@ static func _dumpster(root: Node3D, _id: String) -> void:
 				var c := Vector3(sx * (w * 0.5 - 0.2), 0.0, sz * (d * 0.5 - 0.25))
 				CP._box(wheels, c + Vector3(0, 0.16, 0), Vector3(0.1, 0.08, 0.1), Color(0.3, 0.3, 0.32))
 				CP._tube(wheels, [c + Vector3(-0.03, 0.07, 0), c + Vector3(0.03, 0.07, 0)], [0.07, 0.07], Color(0.05, 0.05, 0.05), 10)
-		return [CP._end(st, false), CP._end(lids, false), CP._end(wheels, false)])
+		return [CP._end(st, false), CP._end(lids, false), CP._end(wheels, false), CP._end(rust, false)])
 	_put(root, parts[0], _paint(Color.WHITE, 0.55, 0.5))
 	_put(root, parts[1], _paint(Color.WHITE, 0.7, 0.0))
 	_put(root, parts[2], _paint(Color.WHITE, 0.6, 0.3), false)
+	_put(root, parts[3], _paint(Color.WHITE, 0.55, 0.5), false).set_meta("weather_only", true)   # (Models._own_look)
 
 
 # A park bench: five slatted boards (three on the seat, two on the back) on two cast-iron ends with scrolls,
@@ -599,8 +612,8 @@ static func _park_bench(root: Node3D, _id: String) -> void:
 				CP._ring(iron, Vector3(x, 0.56 - 0.01 * k, 0.2), 0.045 - 0.009 * k, 0.008, ic, 10, 4)
 			CP._tube(iron, [Vector3(x - 0.05, 0.02, 0.26), Vector3(x + 0.05, 0.02, 0.26)], [0.02, 0.02], ic, 5)   # feet
 			CP._tube(iron, [Vector3(x - 0.05, 0.02, -0.22), Vector3(x + 0.05, 0.02, -0.22)], [0.02, 0.02], ic, 5)
-		return [CP._end(wood, false), CP._end(iron, true)])
-	_put(root, parts[0], CP._vmat("wood", 0.8))
+		return [Grain.lay(CP._end(wood, false)), CP._end(iron, true)])
+	_put(root, parts[0], Grain.material(0.8))
 	_put(root, parts[1], _paint(Color.WHITE, 0.5, 0.6))
 
 
@@ -806,11 +819,11 @@ static func _wheelbarrow(root: Node3D, _id: String) -> void:
 			CP._tube(wood, [wc + Vector3(0, sin(a0), cos(a0)) * 0.33, wc + Vector3(0, sin(a1), cos(a1)) * 0.33], [0.035, 0.035], plank.darkened(0.1), 6)
 			CP._tube(iron, [wc + Vector3(0, sin(a0), cos(a0)) * 0.37, wc + Vector3(0, sin(a1), cos(a1)) * 0.37], [0.018, 0.018], ic, 5)
 		CP._tube(iron, [wc + Vector3(-0.2, 0, 0), wc + Vector3(0.2, 0, 0)], [0.02, 0.02], ic, 6)   # axle
-		return [CP._end(wood, false), CP._end(iron, false)])
+		return [Grain.lay(CP._end(wood, false)), CP._end(iron, false)])
 	var holder := Node3D.new()
 	holder.position.z = -0.12   # (centred on the KayKit one's footprint)
 	root.add_child(holder)
-	_put(holder, parts[0], CP._vmat("wood", 0.85))
+	_put(holder, parts[0], Grain.material(0.85))
 	_put(holder, parts[1], _paint(Color.WHITE, 0.6, 0.6))
 
 
@@ -869,18 +882,31 @@ void fragment() {
 		float kd = length(dm / vec2(1.7, 1.0)) / kr;
 		float has = step(0.72, wg_h(cell + 1.9));
 		float y = g.y + has * sign(dm.y) * kr * 1.6 * exp(-kd * 0.45);
-		float wander = (wg_n(vec2(g.x * 0.45, g.y * 2.0)) - 0.5) * 0.03;
-		float line = 0.5 + 0.5 * sin((y + wander) * 6.2832 / 0.016 + wg_n(vec2(g.x * 0.3, y * 9.0)) * 3.0);
-		line = smoothstep(0.5, 0.97, line);
+		// the board is sawn out of a trunk: its years lie round a heart that runs a little way under the face and not quite along it,
+		// so they come to the surface as long arches in the middle of the board and as lines toward its edges, near together in lean
+		// years and wide apart in fat ones (Dec 24; they were lines ruled 16 mm apart, and every timber looked like corduroy)
+		float wander = (wg_n(vec2(g.x * 0.45, g.y * 2.0)) - 0.5) * 0.045 + (wg_n(vec2(g.x * 1.7, g.y * 7.0)) - 0.5) * 0.009;
+		float under = 0.012 + 0.15 * wg_n(vec2(g.x * 0.42, seed * 5.0)) + 0.012 * wg_n(vec2(g.x * 2.3, seed * 3.0));
+		float off = y - g.y + UV.y - 0.03 - 0.24 * wg_h(vec2(seed, 9.0)) + wander;
+		float years = length(vec2(off, under)) / 0.0125;
+		years += 3.4 * wg_n(vec2(years * 0.21, seed)) + 1.3 * wg_n(vec2(years * 0.6, seed + 4.0));
+		float yr = fract(years);
+		float px = max(fwidth(UV.y), fwidth(UV.x) * 0.1);
+		float near = 1.0 - smoothstep(0.0035, 0.0095, px);
+		float line = smoothstep(0.35, 0.86, yr) * (1.0 - smoothstep(0.9, 1.0, yr));
+		line *= 0.35 + 0.65 * wg_h(vec2(floor(years), seed));
+		line = mix(0.2, line, near);                          // (years closer than a pixel melt into their own shade)
 		float broad = wg_n(vec2(g.x * 0.25, y * 11.0));         // wide bands of early and late wood
-		col = pale * (0.93 + 0.12 * broad);
-		col = mix(col, pale * vec3(0.7, 0.56, 0.42), line * (0.35 + 0.35 * broad));
-		col *= 0.97 + 0.05 * wg_n(vec2(g.x * 60.0, g.y * 400.0));   // the pores
+		col = pale * (0.9 + 0.17 * broad);
+		col = mix(col, pale * vec3(0.66, 0.52, 0.39), line * (0.5 + 0.35 * broad));
+		float fibre = wg_n(vec2(g.x * 5.0, g.y * 330.0)) * 0.6 + wg_n(vec2(g.x * 11.0 + 3.0, g.y * 800.0)) * 0.4;
+		col *= 1.0 + 0.16 * (fibre - 0.5) * (1.0 - smoothstep(0.001, 0.003, px));   // the fibres
+		col *= 0.93 + 0.13 * wg_n(vec2(g.x * 0.9 + 11.0, g.y * 3.0));               // light and dark along the board
 		float in_knot = has * (1.0 - smoothstep(0.75, 1.0, kd));
-		vec3 knot = mix(vec3(0.3, 0.16, 0.08), vec3(0.55, 0.33, 0.17), 0.5 + 0.5 * sin(kd * 10.0));
+		vec3 knot = pale * mix(vec3(0.36, 0.24, 0.19), vec3(0.64, 0.48, 0.38), 0.5 + 0.5 * sin(kd * 10.0));   // (of the wood's own color: they glowed orange in gray boards)
 		col = mix(col, pale * vec3(0.78, 0.6, 0.42), has * exp(-max(kd - 1.0, 0.0) * 1.4) * 0.6);
 		col = mix(col, knot, in_knot);
-		bump = line * 0.0003 - in_knot * 0.0006;
+		bump = (line * 0.0004 + (fibre - 0.5) * 0.00018 * (1.0 - smoothstep(0.001, 0.003, px))) * near - in_knot * 0.0006;
 	} else {
 		// the sawn end: growth rings round a heart somewhere below or beside the board, and the saw's marks
 		vec2 heart = vec2((wg_h(vec2(seed, 2.0)) - 0.5) * 0.3, -0.03 - wg_h(vec2(seed, 5.0)) * 0.12);

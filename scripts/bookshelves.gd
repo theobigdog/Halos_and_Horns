@@ -24,8 +24,10 @@ const HL = preload("res://scripts/holy_lights.gd")
 const DD = preload("res://scripts/demon_den.gd")
 const DS = preload("res://scripts/den_skull.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Books = preload("res://scripts/book_set.gd")
+const Finish = preload("res://scripts/finish2_b17.gd")
 
 const STYLES := ["holy", "hell", "plain", "modern", "medieval"]
 const KINDS := {"holy": "flutter", "hell": "chomp", "plain": "secret", "modern": "topple", "medieval": "rattle"}   # (PropAnims)
@@ -105,6 +107,7 @@ static func make(type_name: String) -> Node3D:
 	var root := Node3D.new()
 	for e: Array in d["parts"]:
 		_put(root, e, d["shift"])
+	Finish.shelf_back(root, type_name, d["shift"])   # (Dec 23: what it is like behind)
 	for act: Dictionary in d["acts"]:
 		var g := Node3D.new()
 		g.name = "Act_" + str(act["name"])
@@ -145,7 +148,7 @@ static func material(bucket: String) -> Material:
 		"Cloth2", "Gilt2": return Books._materials()[bucket.left(-1)]   # (a moving book's own: the same cloth)
 		"eyes": return load("res://scripts/hell_gate.gd").material("sign")   # (its colours lit from inside, steady)
 		"Cover": return RM._paint(Color.WHITE, 0.55, 0.0)
-		"wood": return CP._vmat("wood", 0.72)
+		"wood": return Grain.material(0.72)
 		"lacquer": return RM._paint(Color.WHITE, 0.36, 0.0)
 		"steel": return RM._paint(Color.WHITE, 0.5, 0.4)
 		"fang": return HL.material("wax_white")   # (smooth ivory: the skulls' bone has growth lines, stripes on a thing this small)
@@ -173,7 +176,7 @@ static func _build(t: String) -> Dictionary:
 		_: _plain(c)
 	var parts := []
 	for e: Array in k.done()["parts"]:
-		parts.append([e[0], e[1]])
+		parts.append([e[0], Grain.lay(e[1]) if e[0] == "wood" else e[1]])   # (its grain along every board and shelf)
 	if c["style"] == "modern":   # (paperbacks: smooth card, not cloth)
 		b["Cover"] = b["Cloth"]
 		b.erase("Cloth")
@@ -295,7 +298,7 @@ static func _sub(nm: String, pivot: Vector3, k, b := {}) -> Dictionary:
 	var parts := []
 	if k != null:
 		for e: Array in k.done()["parts"]:
-			parts.append([e[0], e[1]])
+			parts.append([e[0], Grain.lay(e[1]) if e[0] == "wood" else e[1]])
 	for m in b:
 		var mesh: ArrayMesh = (b[m] as SurfaceTool).commit()
 		if mesh.get_surface_count() > 0:
@@ -900,29 +903,29 @@ static func _holy(c: Dictionary) -> void:
 	_box(c, "marble", Vector3(0, 0.06, 0.004), Vector3(W * 2.0 + 0.09, 0.05, D + 0.062), Color(0.97, 0.96, 0.94), 0.01)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			k.blob(g, Vector3(sx * (W - 0.02), 0.0185, sz * (D * 0.5 - 0.02) + 0.004), Vector3(0.034, 0.0185, 0.034), GOLD, 7, 14)
+			k.blob(g, Vector3(sx * (W - 0.02), 0.0185, sz * (D * 0.5 - 0.02) + 0.004), Vector3(0.034, 0.0185, 0.034), GOLD, 5, 12)
 	for s: float in [-1.0, 1.0]:
 		_box(c, "lacquer", Vector3(s * (W - st * 0.5 - 0.012), (H + 0.085) * 0.5, -0.012), Vector3(st, H - 0.085, D - 0.05), IVORY, 0.004)
 		# a fluted column at the front corner: base, shaft, a gilt capital
 		var p := Vector3(s * (W - 0.018), 0.085, D * 0.5 - 0.022)
 		var ch := H - 0.085
-		k.lathe(g, [[0.0, 0.0, GOLD], [0.031, 0.0, null, true], [0.031, 0.01], [0.025, 0.016], [0.029, 0.024], [0.023, 0.034, null, true], [0.0, 0.034]], 18, p)
+		k.lathe(g, [[0.0, 0.0, GOLD], [0.031, 0.0, null, true], [0.031, 0.01], [0.025, 0.016], [0.029, 0.024], [0.023, 0.034, null, true], [0.0, 0.034]], 16, p)
 		k.lathe(k.st("lacquer"), [[0.0, 0.03, IVORY], [0.021, 0.03, null, true, 0.09], [0.019, ch - 0.05, null, false, 0.09], [0.0, ch - 0.05, null, true]], 40, p, func(a: float) -> float: return absf(sin(a * 5.0)) - 1.0)
-		k.lathe(g, [[0.0, ch - 0.056, GOLD], [0.02, ch - 0.056], [0.0235, ch - 0.05], [0.02, ch - 0.044, null, true], [0.022, ch - 0.03], [0.032, ch - 0.01], [0.033, ch, null, true], [0.0, ch]], 18, p)
-	# the back: one ivory panel, a gilt line round it
-	_box(c, "lacquer", Vector3(0, (H + 0.085) * 0.5, -D * 0.5 + 0.0245), Vector3(W * 2.0 - 0.05, H - 0.086, 0.012), IVORY_D, 0.002)
+		k.lathe(g, [[0.0, ch - 0.056, GOLD], [0.02, ch - 0.056], [0.0235, ch - 0.05], [0.02, ch - 0.044, null, true], [0.022, ch - 0.03], [0.032, ch - 0.01], [0.033, ch, null, true], [0.0, ch]], 16, p)
+	# the back: one ivory panel (what it is like from behind: finish2_b17.gd `shelf_back`)
+	_box(c, "lacquer", Vector3(0, (H + 0.085) * 0.5, -D * 0.5 + 0.0245), Vector3(W * 2.0 - 0.05, H - 0.086, 0.012), IVORY_D, 0.0)
 	# the entablature: an ivory beam, gilt beads along it, a marble top
 	_box(c, "lacquer", Vector3(0, H + 0.024, 0.0), Vector3(W * 2.0 + 0.03, 0.05, D + 0.014), IVORY, 0.006)
-	for i in 17:
-		k.blob(g, Vector3(-W + 0.02 + (W * 2.0 - 0.04) * i / 16.0, H + 0.024, D * 0.5 + 0.007), Vector3(0.008, 0.008, 0.005), GOLD, 3, 8)
+	for i in 15:
+		k.blob(g, Vector3(-W + 0.02 + (W * 2.0 - 0.04) * i / 14.0, H + 0.024, D * 0.5 + 0.007), Vector3(0.008, 0.008, 0.005), GOLD, 3, 7)
 	_box(c, "marble", Vector3(0, H + 0.06, 0.004), Vector3(W * 2.0 + 0.09, 0.028, D + 0.062), Color(0.97, 0.96, 0.94), 0.009)
 	k.bar(g, Vector3(-W - 0.02, H + 0.0445, D * 0.5 + 0.009), Vector3(W + 0.02, H + 0.0445, D * 0.5 + 0.009), 0.0055, GOLD, 8)
 	if tall:
 		# a halo standing on the top between two wings, a star in it
 		var hc := Vector3(0, H + 0.225, 0)
-		k.torus(g, hc, Vector3.BACK, 0.115, 0.013, GOLD, 40, 8)
+		k.torus(g, hc, Vector3.BACK, 0.115, 0.013, GOLD, 33, 7)
 		HL._star(k, g, hc, Vector3.RIGHT, Vector3.UP, 0.078, GOLD)
-		k.lathe(g, [[0.0, 0.0, GOLD], [0.06, 0.0, null, true], [0.055, 0.012], [0.026, 0.02], [0.018, 0.04], [0.0, 0.045]], 20, Vector3(0, H + 0.073, 0))
+		k.lathe(g, [[0.0, 0.0, GOLD], [0.06, 0.0, null, true], [0.055, 0.012], [0.026, 0.02], [0.018, 0.04], [0.0, 0.045]], 18, Vector3(0, H + 0.073, 0))
 		for sx: float in [-1.0, 1.0]:
 			HL._wing(k, g, hc + Vector3(sx * 0.115, -0.05, 0), Vector3(sx, 0.18, 0), Vector3.UP, 0.42, GOLD)
 	else:

@@ -54,6 +54,7 @@ func values() -> Dictionary:
 		"dash_travel": Skills.dash_speed_mult(), "dash_reach": Skills.dash_hit_reach(), "dash_damage": float(Skills.dash_damage()),
 		"melee_damage": float(Skills.melee_damage()), "word_stun": Skills.word_stun(), "word_range": Skills.word_range(),
 		"vacuum_time": Skills.vacuum_time(), "vacuum_lock": Skills.vacuum_lockout(), "teleport_range": Skills.teleport_range(),
+		"blind_hold": Skills.blind_hold(), "blind_fade": Skills.blind_fade(), "scald_time": Skills.scald_time(),
 		"fear_time": Skills.fear_time(), "stomp_damage": float(Skills.stomp_damage(0.0, Skills.STOMP_BASE_HEIGHT)),
 		"burst_radius": PowerUps.burst_radius(), "heal_amount": PowerUps.heal_amount(), "vanish_time": PowerUps.vanish_time(),
 		"pu_sense": PowerUps.duration("sense"), "pu_quick_run": PowerUps.duration("quick_run"),
@@ -74,7 +75,7 @@ func _run() -> void:
 		check(SetAuras.full_set(o, b["team"]) == id, "%s's matching set is a full set of the %ss" % [id, b["team"]])
 		check(SetBonuses.set_of(o, b["team"]) == id, "...and gives %s's bonus" % id)
 		check(SetAuras.AURAS.has(id), "...and has an aura (the same sets)")
-	check(teams["angel"] == 18 and teams["demon"] == 12, "Ted's 24 sets and the six new angels: 18 angels, 12 demons (%d, %d)" % [teams["angel"], teams["demon"]])
+	check(teams["angel"] == 19 and teams["demon"] == 12, "Ted's 24 sets, the six angels of Dec 22 and the Master Crafter: 19 angels, 12 demons (%d, %d)" % [teams["angel"], teams["demon"]])
 
 	var base := values()
 	check(near(base["cd_fire"], 2.0) and near(base["dash_damage"], 20.0) and near(base["vanish_time"], 6.5),
@@ -189,6 +190,36 @@ func _run() -> void:
 	stub.player.scare(Vector3.ZERO, 999.0)
 	check(near(stub.player.feared, Skills.FEAR_TIME), "set bonuses off: no more than the plain length (%.2f)" % stub.player.feared)
 	GameRules.current = GameRules.standard()
+
+	# ---- Blinding Powder, as the angel gets it (Dec 23, the Master Crafter): the host works out both lengths and sends them, so
+	# the angel's own game must come out at the host's numbers whatever list it has itself ----
+	var blind_ways := {"in practice": stub.player.blind, "the host's own angel": func(hold: float, fade: float): net.blind_player(1, hold, fade),
+			"a joined player": net.s_blind}
+	for rule in [1.0, 2.0]:
+		GameRules.current["blind_hold"] = rule
+		GameRules.current["blind_fade"] = rule
+		for c in [[[], 1.0], [["TheoAngel"], 0.75], [["TheoAngel", "Harpist"], 0.75]]:
+			SetBonuses.set_active(c[0])
+			var hold := Skills.blind_hold()
+			var fade := Skills.blind_fade()
+			check(near(hold, Skills.BLIND_HOLD * rule * c[1]) and near(fade, Skills.BLIND_FADE * rule * c[1]),
+					"Blinding Powder (rule x%.0f), sets %s: %.2f s of white, %.2f s to come back" % [rule, str(c[0]), hold, fade])
+			SetBonuses.set_active([])   # (the angel's game hasn't heard of the set)
+			for w in blind_ways:
+				stub.player.blinded = 0.0
+				blind_ways[w].call(hold, fade)
+				check(near(stub.player.blinded, hold + fade) and near(stub.player.blind_fade, fade),
+						"...%s: blinded for the host's %.2f s, not one of its own (%.2f)" % [w, hold + fade, stub.player.blinded])
+	GameRules.current = GameRules.standard()
+	GameRules.current["set_bonuses"] = false
+	SetBonuses.active = ["TheoAngel"]
+	check(near(Skills.blind_hold(), Skills.BLIND_HOLD) and near(Skills.blind_fade(), Skills.BLIND_FADE), "set bonuses off: Blinding Powder blinds for its plain length")
+	GameRules.current = GameRules.standard()
+	SetBonuses.set_active(["TheoAngel"])
+	check(SetBonuses.rows() == [["angel", "Master Crafter", SetBonuses.BONUSES["TheoAngel"]["text"]]], "the Tab roster names it (%s)" % str(SetBonuses.rows()))
+	# (Liquid Fire goes through the same helpers, so a set could change it with one line; none does)
+	check(near(Skills.scald_regen(), Skills.SCALD_REGEN) and SetBonuses.BONUSES.values().all(func(b): return not b.get("mult", {}).has("scald_time") and not b.get("mult", {}).has("scald_slow")),
+			"no set changes Liquid Fire")
 	stub.player.free()
 	net.free()
 	stub.free()

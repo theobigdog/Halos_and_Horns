@@ -209,7 +209,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 d = normalize(op);
-	float ndv = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float ndv = min(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.0);     // (a hair over 1 by rounding, and pow() below is no number)
 	float fr = pow(1.0 - ndv, 1.8);
 	float th = 0.5 + 0.3 * sin(3.0 * d.x + 2.0 * d.y + TIME * 1.3 + 1.5 * sin(4.0 * d.z - TIME * 0.9))
 			+ 0.2 * sin(5.0 * d.y - 3.0 * d.z + TIME * 0.7 + sin(3.0 * d.x + TIME * 0.5)) - 0.32 * d.y;

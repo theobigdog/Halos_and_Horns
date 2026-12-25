@@ -42,7 +42,7 @@ const MAX_LINK := 9999
 const RATE := 0.35            # s between two goes at one trigger (the host's check, and our own)
 const PLATE_REARM := 0.25     # s off a plate before stepping on again counts again
 const SKIP_KINDS := ["fuse", "rocket", "frost"]   # E actions a link never runs (they belong to a demon in the prop)
-const DOOR_MODELS := ["dungeon/wall_door", "dungeon/wall_door_scaffold", "dungeon/wall_door_double", "dungeon/wall_cell_door"]
+const DOOR_MODELS := ["dungeon/wall_door", "dungeon/wall_door_scaffold", "dungeon/wall_door_double", "dungeon/wall_cell_door", "yard/privacy_gate_push"]
 
 static var links := {}        # link -> {"count": int, "triggers": [trigger nodes], "targets": [{"p", "nodes"} or {"p", "prop"}]}
 static var hint := ""         # what X would do now, for main's HUD ("" = nothing in reach)

@@ -16,9 +16,10 @@
 #   look 2  "Cleaver & Brimstone": charcoal stone, ember orange, glowing orange letters;
 #   look 3  "Meat Your Maker": flesh-pink render, maroon trim.
 # Bld materials: only other kinds' (MusicStore 300+, HouseKit 400+, the HollowBuildings set). Dressing materials: the
-# house kit's (K.dmat), the bakery's (its kitchen kit's metals, "wood", and "food": the meat and the blood are food
-# colours with GLAZE in their alpha, a wet sheen) and the halo café's "hc_glow" / "hc_steam" (the letters' and embers'
-# steady glow, the chimney's slow smoke). No shader of its own.
+# house kit's (K.dmat), the bakery's (its kitchen kit's metals, "wood", and "food": the blood is a food color with GLAZE
+# in its alpha, a wet sheen), the halo café's "hc_glow" / "hc_steam" (the letters' and embers' steady glow, the
+# chimney's slow smoke) and fine_kit.gd's "x_" substances (the meat: butcher_meat.gd). One shader of its own: the
+# display glass (SHOW_GLASS).
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -27,6 +28,8 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const IN = preload("res://scripts/butcher_shop_inside.gd")
+const FK = preload("res://scripts/fine_kit.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceiling, cornice, lamps: Dec 24)
 const LET = preload("res://scripts/butcher_lettering.gd")
 
 const W := 12.0
@@ -67,25 +70,25 @@ const CHUTE_PLATE := "DELIVERIES  -  IMP-SIZED ONLY"
 
 # The look's colours and materials. HB: hollow_buildings.gd (passed in: it preloads this script).
 static func pal(look: int, HB) -> Dictionary:
-	var c := {"base_m": HB.STONE, "in_m": HB.PLASTER, "floor_m": K.TILE, "metal": DK.IRON, "light": Color(1.0, 0.55, 0.4),
+	var c := {"base_m": HB.STONE, "in_m": B9.SMOKED, "floor_m": K.TILE, "metal": DK.IRON, "light": Color(1.0, 0.55, 0.4),
 		"letter_m": "hc_glow", "steam": Color("#4a4240"), "glass_frame": Color(0.13, 0.12, 0.12), "counter_m": MS.PAINT_CLEAN}
 	match look:
 		1:
-			c.merge({"wall_m": MS.PAINT_CLEAN, "wall": Color("#7a1c1c"), "trim": Color("#e8dcc4"), "coping": Color("#e8dcc4"), "base": Color("#4a3a34"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#7a1c1c"), "trim": Color("#e8dcc4"), "coping": Color("#e8dcc4"), "base": Color("#4a3a34"),
 				"inner": Color("#efe3cc"), "tile": Color("#f1e8d6"), "rail": Color("#8e1b1b"), "skirt": Color("#5a1414"), "ceil": Color("#e9dcc6"),
 				"floor": Color("#efe6d6", 0.3), "roof": Color("#3a3432"), "step": Color("#9a8a7a"), "door": Color("#8e1b1b"), "frame": Color("#e8dcc4"),
 				"board": Color("#efe4cf"), "border": Color("#8e1b1b"), "letter_m": "gloss", "letter": Color("#a01818"), "ink": Color("#5a1010"),
 				"awn": [Color("#efe4cf"), Color("#8e1b1b")], "counter": Color("#8e1b1b"), "shade": Color("#8e1b1b"), "light": Color(1.0, 0.82, 0.68),
 				"brick": Color("#5a1e1a"), "enamel": Color("#efe4cf"), "chalk_bg": Color("#1d1a19"), "chalk": Color("#f3e8d6"), "chalk_frame": Color("#8e1b1b")}, true)
 		2:
-			c.merge({"wall_m": HB.STONE, "wall": Color("#3b3633"), "trim": Color("#c4521c"), "coping": Color("#2a2624"), "base": Color("#262220"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#4a423d"), "trim": Color("#c4521c"), "coping": Color("#2a2624"), "base": Color("#262220"),
 				"inner": Color("#4a4240"), "tile": Color("#2e2a29"), "rail": Color("#c4521c"), "skirt": Color("#1a1716"), "ceil": Color("#2e2928"),
 				"floor": Color("#5a524e", 0.35), "roof": Color("#262220"), "step": Color("#4a4441"), "door": Color("#c4521c"), "frame": Color("#2a2523"),
 				"board": Color("#1d1a19"), "border": Color("#c4521c"), "letter": Color(1.0, 0.5, 0.16), "ink": Color("#e07a3a"),
 				"awn": [Color("#1d1a19"), Color("#c4521c")], "counter": Color("#2a2523"), "shade": Color("#c4521c"), "light": Color(1.0, 0.62, 0.35),
 				"brick": Color("#3a2a24"), "enamel": Color("#2a2523"), "chalk_bg": Color("#141212"), "chalk": Color("#f0d6c0"), "chalk_frame": Color("#c4521c")}, true)
 		3:
-			c.merge({"wall_m": MS.PAINT_CLEAN, "wall": Color("#d27a8a"), "trim": Color("#5a1020"), "coping": Color("#5a1020"), "base": Color("#4a2a30"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#d27a8a"), "trim": Color("#5a1020"), "coping": Color("#5a1020"), "base": Color("#4a2a30"),
 				"inner": Color("#f6dfe2"), "tile": Color("#f4cfd5"), "rail": Color("#5a1020"), "skirt": Color("#5a1020"), "ceil": Color("#f8e8ea"),
 				"floor": Color("#f2d2d8", 0.45), "roof": Color("#3a2a2e"), "step": Color("#9a7a80"), "door": Color("#5a1020"), "frame": Color("#f6dfe2"),
 				"board": Color("#5a1020"), "border": Color("#f4cfd5"), "letter_m": "gloss", "letter": Color("#f8e8ea"), "ink": Color("#5a1020"),
@@ -147,7 +150,7 @@ static func build(b, look: int, HB) -> void:
 	for d: Dictionary in dd:
 		DK.collide(b, d)
 	# the ceiling, the flat roof over it, the floor
-	b.ab(HB.PLASTER, Vector3(-HW + T, CEIL, -HD + T), Vector3(HW - T, H, HD - T), c["ceil"])
+	b.ab(B9.SMOKE_BOARDS, Vector3(-HW + T, CEIL, -HD + T), Vector3(HW - T, H, HD - T), c["ceil"])
 	b.ab(MS.PAINT, Vector3(-HW + T, H, -HD + T), Vector3(HW - T, H + 0.06, HD - T), c["roof"])
 	b.ab(c["floor_m"], Vector3(-HW + T, 0.0, -HD + T), Vector3(HW - T, FLOOR, HD - T), c["floor"])
 	# the doorsteps
@@ -190,7 +193,7 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Array) -> void:
 	b.shell(K.TILE, iw + 0.03, id + 0.03, FLOOR + 0.02, TILE_TOP, K.bands(op, 0.12, dd, -1, DK, 2), Color(tile.r, tile.g, tile.b, 1.0), tile, null, false, 0.033, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.045, id + 0.045, TILE_TOP - 0.035, TILE_TOP + 0.025, K.bands(op, 0.18, dd, -1, DK, 4, 0.14), c["rail"], c["rail"], null, false, 0.0775, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.05, id + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dd, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.04, id + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["rail"], c["rail"], null, false, 0.045, false)
+	# (the cornice under the ceiling is finish2_b9.gd's)
 
 
 # The awning: [side, from, to] along the wall (u), over the shopfront and the door.
@@ -234,11 +237,17 @@ static func dress(root: Node3D, look: int) -> void:
 		_back(k, c)
 		IN.dress(k, look, c)
 		_cache[look] = commit(k)
-	var mi := MeshInstance3D.new()
-	mi.name = "Dressing"
-	mi.mesh = _cache[look]
-	mi.set_meta("no_collide", true)
-	root.add_child(mi)
+	for part: String in _cache[look]:
+		var mi := MeshInstance3D.new()
+		mi.name = part
+		mi.mesh = _cache[look][part]
+		mi.set_meta("no_collide", true)
+		if part == "Meat":
+			mi.set_meta("clean", true)   # (models.gd _add_grime: no dirt blotches over food)
+		elif part == "Glass":
+			mi.set_meta("no_grime", true)   # (nor over glass: they were the gray haze in front of the meat: Ted, Dec 23)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
@@ -246,12 +255,17 @@ static func dress(root: Node3D, look: int) -> void:
 const UV_BUCKETS := ["hc_steam"]
 
 
-# Buckets into one mesh: the house kit's materials, the bakery's metals and food, the halo café's glow and steam.
-static func commit(k: Dictionary) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
+# Buckets into three meshes (dress() says how they differ): "Dressing", the house kit's materials, the bakery's metals and food,
+# the halo café's glow and steam; "Meat", fine_kit.gd's substances; "Glass".
+static func commit(k: Dictionary) -> Dictionary:
+	var out := {}
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else "Dressing")
+		if not out.has(part):
+			out[part] = ArrayMesh.new()
+		var mesh: ArrayMesh = out[part]
 		var st: SurfaceTool = k[m]
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)
@@ -261,7 +275,32 @@ static func commit(k: Dictionary) -> ArrayMesh:
 			st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
-	return mesh
+	return out
+
+
+# The display glass (the case, the two shop windows, the smokehouse door), one sheet a pane: next to nothing straight on, the
+# sky and a soft streak on it at a slant. The house kit's glass is a gray sheet at 0.16, and its panes are boxes, so two of them.
+const SHOW_GLASS := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float face = abs(dot(normalize(NORMAL), VIEW));
+	float fres = pow(1.0 - clamp(face, 0.0, 1.0), 4.0);
+	float s = fract((lp.x + lp.z * 0.7 + lp.y * 0.55) * 0.42);
+	float streak = smoothstep(0.1, 0.16, s) * smoothstep(0.32, 0.26, s) + 0.6 * smoothstep(0.36, 0.38, s) * smoothstep(0.43, 0.41, s);
+	ALBEDO = vec3(0.86, 0.92, 0.95);
+	ALPHA = clamp(0.016 + 0.025 * streak + 0.26 * fres, 0.0, 0.3);
+	ROUGHNESS = 0.04;
+	SPECULAR = 0.6;
+}
+"""
+
+
+# For fx_warmup.gd.
+static func materials() -> Array:
+	return [material("show_glass")]
 
 
 static func CS() -> GDScript:
@@ -307,7 +346,7 @@ static func _glazing(k: Dictionary, win: Array, c: Dictionary, words: String) ->
 	for i in n:
 		var u := lerpf(u0, u1, float(i + 1) / (n + 1))
 		P.hbox(steel, at.call(u, (y0 + 0.06 + transom - 0.025) * 0.5), Vector3(0.05, transom - 0.025 - y0 - 0.06, 0.07), frame, bas)
-	P.hbox(K.s(k, "glass"), at.call(um, (y0 + y1) * 0.5), Vector3(u1 - u0 - 0.1, y1 - y0 - 0.1, 0.012), Color.WHITE, bas)
+	IN._pane(K.s(k, "show_glass"), at.call(um, (y0 + y1) * 0.5), u1 - u0 - 0.1, y1 - y0 - 0.1, along)
 	if words == "":
 		return
 	var ink := Color("#f0e2c8") if c["letter_m"] == "gloss" else Color(c["letter"]).lightened(0.25)
@@ -325,12 +364,13 @@ static func _sign(k: Dictionary, look: int, c: Dictionary) -> void:
 	var name: String = NAMES[look]
 	var h := minf(0.48, (SIGN[1] - SIGN[0] - 0.6) / maxf(LET.width(name), 0.1))
 	letters(K.s(k, c["letter_m"]), name, Transform3D(Basis(), Vector3(mid, y, face - 0.002)), h, c["letter"])
-	# crossed bones at both ends of the board
+	# crossed bones at both ends of the board (dark red ones on a cream board, where bone itself didn't show)
+	var pale: bool = Color(c["board"]).get_luminance() > 0.5
 	for sx: float in [-1.0, 1.0]:
 		var bc := Vector3(mid + sx * 4.83, (SIGN[2] + SIGN[3]) * 0.5, face + 0.04)
 		for a: float in [0.62, -0.62]:
 			var d := Vector3(cos(a), sin(a), 0.0) * 0.27
-			bone(K.s(k, "gloss"), bc - d, bc + d, 0.032, Color("#efe4cc") if a > 0.0 else Color("#e4d6ba"))
+			bone(K.s(k, "gloss"), bc - d, bc + d, 0.032, (Color("#8e1b1b") if pale else Color("#efe4cc")) if a > 0.0 else (Color("#7a1616") if pale else Color("#e4d6ba")))
 	# a blood-red line under the board
 	P.hbox(K.s(k, "hc_glow" if c["letter_m"] == "hc_glow" else "gloss"), Vector3(mid, SIGN[2] - 0.11, HD + 0.075), Vector3(SIGN[1] - SIGN[0] + 0.2, 0.02, 0.02),
 			Color(0.9, 0.18, 0.1) if c["letter_m"] == "hc_glow" else Color(c["border"]))
@@ -574,8 +614,12 @@ static func material(m: String) -> Material:
 			out = HC().material(m)
 		"steel", "polished", "chrome", "iron", "china", "wood", "food", "led_blue":
 			out = load("res://scripts/bakery.gd")._mat(m)   # (the kitchen kit's metals, its wood and food, as the bakery has them)
+		"show_glass":
+			out = ShaderMaterial.new()
+			out.shader = Shader.new()
+			out.shader.code = SHOW_GLASS
 		_:
-			out = K.dmat(m)
+			out = FK.material(m) if FK.owns(m) else K.dmat(m)
 	_mats[m] = out
 	return out
 

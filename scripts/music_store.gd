@@ -262,14 +262,17 @@ void fragment() {
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.03, px)));
+		vec3 bent = abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.03, px));
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """

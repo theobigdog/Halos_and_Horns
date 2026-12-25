@@ -1,15 +1,16 @@
 # The hellish butcher shop's inside (butcher_shop.gd is the building; its header says what it is). build() gives the
 # fittings their boxes (collision and the flicker check see them), dress() their fine work. Plan (x right, +z to the
 # street; the outer walls' inner faces at x +-5.75, z +-5.25, fixtures' backs 3.5 cm off them):
-#   the shop      the meat case across the room (curved glass, closed glass at the back: cartoon steaks, bangers, a ham,
-#                 ribs, chops, mince and devil wings on white trays, a price card each), the butcher-block till counter
-#                 beside it with the register and a hanging dial scale over it; the two sealed window displays (hams
-#                 and sausage strings on a rail, behind glass); the chalk menu and a magnetic knife strip on the
-#                 partition; the cuts chart (a horned pig) on the right wall, a bench under the right casement, a
-#                 "take a number" post; red pendant lamps;
+#   the shop      the meat case across the room (curved glass, closed glass at the back: steaks, bangers, a ham, ribs,
+#                 chops, mince and devil wings on white trays, a price card each: butcher_meat.gd draws them), the
+#                 butcher-block till counter beside it with the register and a hanging dial scale over it; the two
+#                 sealed window displays (hams, sausage strings and a side of bacon on a rail, a pig's head on a
+#                 platter, behind glass); the chalk menu and a magnetic knife strip on the partition; the cuts chart (a
+#                 horned pig) on the right wall, a bench under the right casement, a "take a number" post; red pendant
+#                 lamps;
 #   the partition a tiled wall at PZ with an open doorway (ARCH) and the butcher's pass-through hatch over a steel ledge
 #                 (HATCH: demons only, 0.83 m clear over the ledge);
-#   the cutting room  the brick smokehouse on the left wall (sausages hanging behind its glass door, embers glowing in its
+#   the cutting room  the brick smokehouse on the left wall (meat hanging behind its glass door, embers glowing in its
 #                 firebox; its stack goes up through the roof), the mincer on a steel bench and the delivery chute in the
 #                 back wall, the band saw, the two-door refrigerator and the hand sink on the right wall, the three-bowl
 #                 sink against the partition, two butcher blocks (a cleaver sunk in one), a meat rail overhead with
@@ -26,6 +27,9 @@ const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const BK = preload("res://scripts/bakery_kitchen.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
+const BM = preload("res://scripts/butcher_meat.gd")   # (the meat)
+const FK = preload("res://scripts/fine_kit.gd")
+const FF = preload("res://scripts/fine_food.gd")
 
 const FLOOR := 0.15
 const CEIL := 3.7
@@ -80,11 +84,9 @@ const MENU_B := [["HOUSE RULES", "ALL CUTS ARE FINAL", "NO REFUNDS. EVER.", "WE 
 		["HOT TIPS", "EVERYTHING IS", "FLAME-GRILLED.", "EVERYTHING.", "NO VEGANS (YET)"],
 		["TODAY", "MEAT YOUR MAKER", "(HE'S DOWNSTAIRS)", "SAUSAGE O'CLOCK", "IS ALL DAY"]]
 const CUTS := ["SINLOIN", "BRIMSKET", "BELLY", "DEVILLED HAM"]
-const FOOD_RAW := Color(0.78, 0.2, 0.22, 0.875)    # (food colours: GLAZE, a wet sheen)
-const FAT := Color(0.96, 0.88, 0.8, 0.875)
-const BONE := Color(0.96, 0.94, 0.88, 0.0)
-const CURED := Color(0.72, 0.32, 0.22, 0.875)
-const BANGER := Color(0.78, 0.46, 0.4, 0.875)
+# What hangs in the two windows, left to right as the street sees it: [what, how it is turned (0 faces the street), ...].
+const HANG := [[["raw", 0.3], ["links", 0.15, "fresh"], ["net", 0.6], ["links", -0.2, "smoked"], ["flitch", -0.35], ["links", 0.1, "pale"], ["cooked", 2.75]],
+		[["links", 0.2, "smoked"], ["raw", 2.9], ["links", -0.15, "fresh"], ["net", -0.4]]]
 
 
 static func BS() -> GDScript:
@@ -178,7 +180,7 @@ static func _partition(b, HB, c: Dictionary) -> void:
 	var core := [HB._op(ARCH[0], ARCH[1], FLOOR, ARCH[2], "hole"), HB._op(HATCH[0], HATCH[1], HATCH[2], HATCH[3], "hole")]
 	# (its ends stop just short of the walls' lining, its tiles, rail and skirting run into the walls' own at heights
 	# a few mm off theirs: none of their faces lies in a plane of the walls' trim)
-	b.wall(HB.PLASTER, 0, PZ, -5.738, 5.738, FLOOR, CEIL + 0.01, PT, core, c["inner"])
+	b.wall(c["in_m"], 0, PZ, -5.738, 5.738, FLOOR, CEIL + 0.01, PT, core, c["inner"])
 	var wide := [HB._op(ARCH[0], float(ARCH[1]) + 0.06, FLOOR, float(ARCH[2]) + 0.03, "hole"), HB._op(HATCH[0], float(HATCH[1]) + 0.06, float(HATCH[2]) - 0.03, HATCH[3], "hole")]
 	var tile: Color = c["tile"]
 	b.wall(K.TILE, 0, PZ, -5.745, 5.745, FLOOR + 0.025, TILE_TOP - 0.005, PT + 0.034, wide, Color(tile.r, tile.g, tile.b, 1.0), false)
@@ -209,8 +211,6 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	for i in BLOCKS.size():
 		_block(k, BLOCKS[i], i)
 	_rail(k)
-	for l: Vector3 in LAMPS:
-		_lamp(k, l, c)
 	_blood(k)
 
 
@@ -252,7 +252,7 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	for j in range(1, 9):
 		var a := PI * 0.5 * j / 8.0
 		prof.append(Vector2(float(ARC[0]) + cos(a) * float(ARC[2]), float(ARC[1]) + sin(a) * float(ARC[2])))
-	var glass := K.s(k, "glass")
+	var glass := K.s(k, "show_glass")
 	for i in prof.size() - 1:
 		var pa: Vector2 = prof[i]
 		var pb: Vector2 = prof[i + 1]
@@ -274,7 +274,7 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 		var px0 := lerpf(x0, x1, float(i) / n)
 		var px1 := lerpf(x0, x1, float(i + 1) / n) + (0.04 if i < n - 1 else 0.0)
 		var pz := zb + (0.004 if i % 2 == 0 else 0.022)
-		P.hbox(glass, Vector3((px0 + px1) * 0.5, (CASE_LO + CASE_HI) * 0.5, pz), Vector3(px1 - px0, CASE_HI - CASE_LO - 0.01, 0.006), Color.WHITE)
+		_pane(glass, Vector3((px0 + px1) * 0.5, (CASE_LO + CASE_HI) * 0.5, pz), px1 - px0, CASE_HI - CASE_LO - 0.01)
 	var iron := K.s(k, "iron")
 	var bc := Color(0.14, 0.13, 0.13)
 	for x: float in [x0, x1]:
@@ -291,93 +291,119 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	for i in 9:
 		var hx := lerpf(x0 + 0.3, x1 - 0.3, i / 8.0)
 		for sx: float in [-1.0, 1.0]:
-			CS().horn(gloss, Vector3(hx + sx * 0.04, 0.64, float(CASE[3]) + 0.016), Vector3(sx * 0.5, 1.0, 0.2), Vector3(-sx, 0.3, 0.0), 0.1, 0.016,
-					Color("#d9cdb5"), Color("#2a1a16"))
+			BM.horn(FK.s(k, "x_bone"), Vector3(hx + sx * 0.04, 0.64, float(CASE[3]) + 0.016), Vector3(sx * 0.5, 1.0, 0.2), Vector3(-sx, 0.3, 0.0), 0.1, 0.018,
+					Color("#e6dac2"), Color("#2a1a16"), 5, 6)
 
 
-# The meat on the case's deck, seven groups on white trays, each with its price card on a pick.
+# A pane of the shop's display glass, w x h, its middle at c, across x (or across z).
+static func _pane(st: SurfaceTool, c: Vector3, w: float, h: float, along := Vector3.RIGHT) -> void:
+	var u := along * w * 0.5
+	var v := Vector3.UP * h * 0.5
+	CP._quad(st, c - u - v, c + u - v, c + u + v, c - u + v, Color.WHITE, along.cross(Vector3.UP))
+
+
+# The meat on the case's deck, seven groups on enamel trays (butcher_meat.gd), each with its price card on a pick.
 static func _meats(k: Dictionary) -> void:
-	var food := K.s(k, "food")
-	var china := K.s(k, "china")
-	var y := CASE_LO + 0.002
 	var x0: float = CASE[0] + 0.12
 	var x1: float = CASE[1] - 0.12
 	var w := (x1 - x0) / 7.0
 	for i in 7:
-		var cx := x0 + w * (i + 0.5)
-		var cz := 0.9
-		P.hbox(china, Vector3(cx, y + 0.008, cz), Vector3(w - 0.06, 0.016, 0.62), Color(0.97, 0.97, 0.95))
-		var at := Vector3(cx, y + 0.016, cz)
+		var tray := Vector3(x0 + w * (i + 0.5), CASE_LO + 0.002, 0.88)
+		BM.tray(k, tray, w - 0.035, 0.7)
+		var at := tray + Vector3(0, 0.0065, 0)
 		match i:
-			0:
-				_steak(food, at + Vector3(-0.1, 0, -0.1), 0.3, 1.35)
-				_steak(food, at + Vector3(0.12, 0.004, 0.12), -0.5, 1.25)
-			1:
-				for j in 5:
-					var z := cz - 0.22 + j * 0.11
-					P.tube(food, [Vector3(cx - 0.24, at.y + 0.028, z), Vector3(cx, at.y + 0.03, z + 0.01 * (j % 2)), Vector3(cx + 0.24, at.y + 0.028, z)], 0.028, BANGER, 8)
-			2:
-				P.into(food, Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis(Vector3.UP, 0.2), at + Vector3(-0.2, 0.15, 0.0)), func(t: SurfaceTool) -> void:
-					_ham(t, 1.2))
-			3:
-				_ribs(food, at + Vector3(0, 0, -0.05), 0.15)
-			4:
+			0:   # (three T-bones, each leaning on the next)
 				for j in 3:
-					_chop(food, at + Vector3(-0.15 + j * 0.15, j * 0.002, -0.05 + 0.06 * (j % 2)), 0.4 - j * 0.3)
+					var lean: float = [0.2, 0.17, 0.0][j]
+					BM.tbone(k, Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.UP, [0.25, 0.1, -0.12][j]), at + Vector3(-0.155 + j * 0.15, sin(lean) * 0.15 + 0.001, 0.02 - 0.03 * j)), 0.31, 0.37, 0.042, 0.13 + j * 0.21)
+			1:   # (five bangers and two on top of them)
+				for j in 7:
+					var top := j > 4
+					var x := -0.186 + j * 0.093 if not top else -0.09 + (j - 5) * 0.14
+					var y := 0.041 if not top else 0.108
+					var ang := 0.05 * sin(j * 2.9) if not top else [0.22, -0.3][j - 5] as float
+					var d := Vector3(sin(ang), 0.0, cos(ang)) * (0.19 + 0.008 * sin(j * 4.0))
+					var c := at + Vector3(x, y, 0.0)
+					BM.links(k, [c - d, c + d], 0.042, BM.FRESH if j != 6 else BM.SMOKED, 0.13 * j, Vector3.UP, Vector3(0.012 * (1.0 if j % 2 == 0 else -1.0), 0, 0), 9)
+			2:   # (a glazed ham, cut, a little devil's horns on it; two slices off it)
+				var hb := Basis(Vector3.UP, 0.62) * Basis(Vector3.BACK, -PI * 0.5)
+				var hc := at + Vector3(0.04, 0.152, -0.06)
+				BM.leg(k, Transform3D(hb, hc + hb * Vector3(0, 0.23, 0)), "cooked", 0.46, 0.13, 0.37, true, 24, 0.0)
+				for sx: float in [-1.0, 1.0]:
+					BM.horn(FK.s(k, "x_moist"), hc + Basis(Vector3.UP, 0.62) * Vector3(-0.055, 0.079, sx * 0.042), Vector3(0.0, 1.0, sx * 0.5), Vector3(0.0, 0.3, -sx), 0.07, 0.014, BM.HORN, BM.HORN_ROOT)
+				BM.round_slice(k, Transform3D(Basis(Vector3.UP, 0.5), at + Vector3(0.12, 0.0005, 0.155)), 0.095, 0.009, Color(0.9, 0.5, 0.46), 0.3)
+				BM.round_slice(k, Transform3D(Basis(Vector3.UP, 1.1) * Basis(Vector3.BACK, 0.09), at + Vector3(0.21, 0.0125, 0.175)), 0.095, 0.009, Color(0.92, 0.53, 0.49), 0.7)
+			3:
+				BM.rack(k, Transform3D(Basis(Vector3.UP, 0.08), at + Vector3(0, 0, -0.03)), 0.56, 0.38)
+			4:   # (three chops, fanned)
+				for j in 3:
+					var lean: float = [0.16, 0.13, 0.0][j]
+					BM.chop(k, Transform3D(Basis(Vector3.UP, 0.32 - j * 0.3) * Basis(Vector3.BACK, lean), at + Vector3(-0.17 + j * 0.16, sin(lean) * 0.1 + 0.001, -0.07 + 0.025 * (j % 2))), 1.25, 0.2 + j * 0.23)
 			5:
-				P.blob(food, at, Vector3(0.22, 0.09, 0.2), Color(0.8, 0.34, 0.36, 0.875), 0.28, 1.7, Color(0.86, 0.42, 0.42, 0.875), 6)
-			6:
-				for j in 6:
-					var a := TAU * j / 6.0
-					P.blob(food, at + Vector3(cos(a) * 0.14, 0.0, sin(a) * 0.14), Vector3(0.07, 0.04, 0.045), Color(0.78, 0.2, 0.06, 0.25), 0.15, j, Color(0.9, 0.36, 0.1, 0.25), 5)
-		_card(k, Vector3(cx, y + 0.16, cz + 0.33), CARDS[i])
+				BM.mince(k, Transform3D(Basis(), at), 0.215, 0.125)
+				for j in 3:
+					var a := 0.4 + j * 2.1
+					FF.leaf(k, at + Vector3(0.0, 0.123, 0.0), Vector3(cos(a), 0.45, sin(a)).normalized(), Vector3.UP, 0.075, 0.055, Color(0.26, 0.54, 0.13, 0.3), 0.9, 0.3, 0.008, 3, 4, 0.2 * j)
+			6:   # (hot wings in a heap: three little drumsticks, two on top of them, a flat to each side)
+				for j in 5:
+					var top := j > 2
+					var p := Vector3(-0.1 + j * 0.1, 0.0, 0.02 - 0.03 * (j % 2)) if not top else Vector3(-0.055 + (j - 3) * 0.105, 0.062, -0.045)
+					BM.drumette(k, Transform3D(Basis(Vector3.UP, [-0.35, 0.06, 0.4, 0.3, -0.2][j]) * Basis(Vector3.RIGHT, 0.2 if top else 0.0), at + p), 0.11 * j, 1.3)
+				BM.flat_joint(k, Transform3D(Basis(Vector3.UP, -0.75), at + Vector3(-0.225, 0.0, 0.0)), 0.6, 1.3)
+				BM.flat_joint(k, Transform3D(Basis(Vector3.UP, 0.95), at + Vector3(0.225, 0.0, -0.03)), 0.8, 1.3)
+		_card(k, Vector3(tray.x, tray.y + 0.085, tray.z + 0.375), CARDS[i])
 
 
-# A T-bone steak lying flat at `at` (its foot), turned yaw, scaled s: a slab of red meat with a rim of fat, the bone's T on top.
-static func _steak(st: SurfaceTool, at: Vector3, yaw: float, s: float) -> void:
-	var pts := []
-	for p: Vector2 in P.circle(0.13 * s, 0.06, yaw * 3.0, 16):
-		pts.append(Vector2(p.x * 1.25, p.y).rotated(yaw))
-	P.slab(st, pts, at.y, at.y + 0.035 * s, FOOD_RAW, Vector3(at.x, 0, at.z), FAT)
-	var bas := Basis(Vector3.UP, -yaw)
-	P.hbox(st, at + Vector3(0, 0.037 * s, 0) + bas * Vector3(0.02, 0, 0), Vector3(0.025, 0.006, 0.2) * s, BONE, bas)
-	P.hbox(st, at + Vector3(0, 0.037 * s, 0) + bas * Vector3(0.02, 0, -0.05 * s), Vector3(0.16, 0.006, 0.022) * s, BONE, bas)
-
-
-# A ham's lathe: the round cured leg, the knuckle tapering to a white bone knob (standing on its foot, 0.46 tall at s 1).
-static func _ham(st: SurfaceTool, s: float) -> void:
-	P.lathe(st, [[0.0, 0.0, CURED.darkened(0.1)], [0.08 * s, 0.01 * s], [0.13 * s, 0.08 * s], [0.15 * s, 0.17 * s, CURED], [0.13 * s, 0.27 * s],
-			[0.08 * s, 0.34 * s], [0.045 * s, 0.37 * s, BONE], [0.035 * s, 0.41 * s], [0.045 * s, 0.44 * s], [0.0, 0.46 * s]], Vector3.ZERO, 11)
-
-
-# A rack of ribs: a rounded slab of meat, bone ends standing out of its front edge.
-static func _ribs(st: SurfaceTool, at: Vector3, yaw: float) -> void:
-	var pts := []
-	for p: Vector2 in P.round_rect(0.5, 0.34, 0.08, 3):
-		pts.append(p.rotated(yaw))
-	P.slab(st, pts, at.y, at.y + 0.06, Color(0.62, 0.2, 0.14, 0.875), Vector3(at.x, 0, at.z), Color(0.5, 0.16, 0.12, 0.875))
-	var bas := Basis(Vector3.UP, -yaw)
-	for j in 6:
-		var u := -0.2 + j * 0.08
-		P.tube(st, [at + bas * Vector3(u, 0.028, 0.1), at + bas * Vector3(u, 0.028, 0.22)], 0.014, BONE, 6)
-
-
-# A lamb chop: a round eye of meat, its fat, a bone handle with a paper frill.
-static func _chop(st: SurfaceTool, at: Vector3, yaw: float) -> void:
-	var pts := []
-	for p: Vector2 in P.circle(0.085, 0.08, yaw, 12):
-		pts.append(p)
-	P.slab(st, pts, at.y, at.y + 0.03, FOOD_RAW, Vector3(at.x, 0, at.z), FAT)
-	var dir := Vector3(sin(yaw), 0.0, cos(yaw))
-	P.tube(st, [at + Vector3(0, 0.015, 0) + dir * 0.05, at + Vector3(0, 0.02, 0) + dir * 0.17], 0.009, BONE, 6)
-	P.tube(st, [at + Vector3(0, 0.02, 0) + dir * 0.15, at + Vector3(0, 0.02, 0) + dir * 0.19], 0.016, Color(0.98, 0.98, 0.96, 0.0), 8)
-
-
-# A price card on a pick: white card, the price in red.
+# A price card on a pick at a tray's front edge, leaning back: white, a red line round it, the price in red.
 static func _card(k: Dictionary, at: Vector3, txt: String) -> void:
-	P.hbox(K.s(k, "paint"), at, Vector3(0.2, 0.06, 0.004), Color(0.98, 0.97, 0.94))
-	DK.tube(K.s(k, "iron"), [at + Vector3(0, -0.03, -0.004), at + Vector3(0, -0.14, -0.004)], 0.003, Color(0.2, 0.2, 0.2), 4)
-	CS().text(K.s(k, "gloss"), txt, Transform3D(Basis(), at + Vector3(0, -0.009, 0.0025)), 0.02, 0.18, Color("#a01818"))
+	var bas := Basis(Vector3.RIGHT, -0.35)
+	P.hbox(K.s(k, "gloss"), at, Vector3(0.216, 0.066, 0.003), Color("#a01818"), bas)
+	P.hbox(K.s(k, "paint"), at, Vector3(0.206, 0.056, 0.0044), Color(0.98, 0.97, 0.94), bas)
+	DK.tube(K.s(k, "iron"), [at + bas * Vector3(0, -0.03, -0.0035), at + Vector3(0, -0.084, 0.0)], 0.003, Color(0.2, 0.2, 0.2), 4)
+	_text(K.s(k, "gloss"), txt, Transform3D(bas, at + bas * Vector3(0, -0.01, 0.0032)), 0.021, 0.186, Color("#a01818"))
+
+
+static var _lines := {}
+
+
+# Small lettering: computer_shop.gd's flat text with half the corners on its curves (too small to tell apart, and a fifth fewer
+# triangles: the meat needs them).
+static func _text(st: SurfaceTool, txt: String, xf: Transform3D, h: float, fit: float, col: Color, align := 0) -> void:
+	var cap := _line("H")
+	var y0: float = (cap[0] as Rect2).position.y
+	var tall := maxf((cap[0] as Rect2).size.y, 0.0001)
+	var box: Rect2 = _line(txt)[0]
+	var tris: PackedVector2Array = _line(txt)[1]
+	var wide := box.size.x / tall * h
+	var sx := minf(1.0, fit / maxf(wide, 0.001))
+	var mid := box.get_center().x
+	for i in range(0, tris.size() - 2, 3):
+		var p := []
+		for j in 3:
+			var q: Vector2 = tris[i + j]
+			p.append(xf * Vector3(((q.x - mid) / tall * h - float(align) * wide * 0.5) * sx, (q.y - y0) / tall * h, 0.0))
+		CP._tri(st, p[0], p[1], p[2], col, xf.basis.z)
+
+
+# [the box round a line's letters, their triangles], in the font's own units.
+static func _line(txt: String) -> Array:
+	if not _lines.has(txt):
+		var tm := TextMesh.new()
+		tm.text = txt
+		tm.depth = 0.0
+		tm.font_size = 64
+		tm.curve_step = 8.0
+		tm.font = ThemeDB.fallback_font
+		var arr := tm.get_mesh_arrays()
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var out := PackedVector2Array()
+		var box := Rect2(v[order[0]].x, v[order[0]].y, 0.0, 0.0)
+		for i in order:
+			out.append(Vector2(v[i].x, v[i].y))
+			box = box.expand(out[out.size() - 1])
+		_lines[txt] = [box, out]
+	return _lines[txt]
 
 
 # The till counter's top (end-grain butcher block) and front (three panels, a small horned skull each), the register.
@@ -393,8 +419,8 @@ static func _counter(k: Dictionary, c: Dictionary) -> void:
 		var px0: float = p[0]
 		var px1: float = p[1]
 		P.hbox(gloss, Vector3((px0 + px1) * 0.5, 0.52, zf), Vector3(px1 - px0, 0.56, 0.014), Color(c["counter"]).lightened(0.12))
-		CS().horn(gloss, Vector3((px0 + px1) * 0.5 - 0.05, 0.62, zf + 0.008), Vector3(-0.5, 1.0, 0.2), Vector3(1.0, 0.3, 0.0), 0.12, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
-		CS().horn(gloss, Vector3((px0 + px1) * 0.5 + 0.05, 0.62, zf + 0.008), Vector3(0.5, 1.0, 0.2), Vector3(-1.0, 0.3, 0.0), 0.12, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		for sx: float in [-1.0, 1.0]:
+			BM.horn(FK.s(k, "x_bone"), Vector3((px0 + px1) * 0.5 + sx * 0.05, 0.62, zf + 0.008), Vector3(sx * 0.5, 1.0, 0.2), Vector3(-sx, 0.3, 0.0), 0.12, 0.022, Color("#e6dac2"), Color("#2a1a16"), 5, 6)
 	# the register: a black iron till, keys toward the butcher, the amount shown both ways, a drawer
 	var iron := K.s(k, "iron")
 	var r := Vector3(1.375, CTR_TOP, 0.75)
@@ -434,62 +460,42 @@ static func _scale(k: Dictionary, c: Dictionary) -> void:
 		DK.tube(iron, [SCALE + Vector3(0, -0.19, 0), pan + Vector3(cos(a) * 0.19, 0.07, sin(a) * 0.19)], 0.004, dark, 4)
 
 
-# The window displays (sealed behind glass): a board, the glass, a rail under the valance with hams and sausage strings
-# on S-hooks, a little placard.
+# The window displays (sealed behind glass): a board, the glass, a rail under the valance with hams, sausage strings and a side
+# of bacon on S-hooks (HANG), a pig's head on a platter, a little placard.
 static func _displays(k: Dictionary, c: Dictionary) -> void:
-	var food := K.s(k, "food")
 	var steel := K.s(k, "steel")
 	for d in DISPLAYS.size():
 		var dx0: float = DISPLAYS[d][0]
 		var dx1: float = DISPLAYS[d][1]
-		P.hbox(K.s(k, "glass"), Vector3((dx0 + dx1) * 0.5, (SHOW_Y + SHOW_TOP) * 0.5, DZ), Vector3(dx1 - dx0 - 0.02, SHOW_TOP - SHOW_Y - 0.01, 0.01), Color.WHITE)
+		_pane(K.s(k, "show_glass"), Vector3((dx0 + dx1) * 0.5, (SHOW_Y + SHOW_TOP) * 0.5, DZ), dx1 - dx0 - 0.02, SHOW_TOP - SHOW_Y - 0.01)
 		var ry := SHOW_TOP - 0.16
 		var rz := 4.9
 		DK.tube(steel, [Vector3(dx0 + 0.08, ry, rz), Vector3(dx1 - 0.08, ry, rz)], 0.016, Color(0.72, 0.73, 0.75), 8)
-		var n := int(floor((dx1 - dx0 - 0.3) / 0.62))
-		for i in n:
-			var x := lerpf(dx0 + 0.3, dx1 - 0.3, (i + 0.5) / n)
-			var foot := Vector3(x, ry - 0.016, rz)
-			var low := _s_hook(steel, foot)
-			if (i + d) % 2 == 0:
-				DK.tube(K.s(k, "paint"), [low, low + Vector3(0, -0.1, 0)], 0.005, Color("#d9c9a0"), 4)
-				P.lathe(food, [[0.0, 0.0, Color(0.95, 0.93, 0.86, 0.0)], [0.045, 0.0], [0.04, 0.04], [0.0, 0.05]], low + Vector3(0, -0.16, 0), 10)
-				P.into(food, Transform3D(Basis(Vector3.RIGHT, PI), low + Vector3(0, -0.12, 0)), func(t: SurfaceTool) -> void:
-					_ham(t, 1.1))
-			else:
-				_links(food, low, 9, 0.3 + 0.1 * (i % 2))
+		var hung: Array = HANG[d]
+		for i in hung.size():
+			var x := lerpf(dx0 + 0.3, dx1 - 0.3, (i + 0.5) / hung.size())
+			var low := _s_hook(steel, Vector3(x, ry - 0.016, rz))
+			var yaw: float = hung[i][1]
+			var sd := 0.1 + 0.17 * i + 0.4 * d
+			var xf := Transform3D(Basis(Vector3.UP, yaw), low)
+			match hung[i][0]:
+				"links":
+					BM.links(k, BM.drop(low, 7, 0.148, 0.105, yaw), 0.0285, {"fresh": BM.FRESH, "smoked": BM.SMOKED, "pale": BM.PALE}[hung[i][2]], sd, xf.basis.z)
+				"flitch":
+					BM.flitch(k, xf.translated_local(Vector3(0, -0.012, 0)), 0.27, 0.52, 0.06, sd)
+				"net":
+					BM.leg(k, xf, "net", 0.44 + 0.03 * d, 0.142, sd, false)
+				_:
+					BM.leg(k, xf, hung[i][0], 0.49 - 0.03 * d, 0.15, sd)
 		# a placard on the board, to the street
 		var pl := Vector3(dx1 - 0.5 if d == 0 else dx0 + 0.5, SHOW_Y + 0.22, 4.75)
 		P.hbox(K.s(k, "paint"), pl, Vector3(0.62, 0.3, 0.02), Color(c["chalk_bg"]), Basis(Vector3.RIGHT, -0.2))
 		DK.tube(K.s(k, "iron"), [pl + Vector3(0, -0.1, -0.03), Vector3(pl.x, SHOW_Y + 0.002, pl.z - 0.09)], 0.008, Color(0.15, 0.14, 0.14), 6)
 		var bas := Basis(Vector3.RIGHT, -0.2)
-		CS().text(K.s(k, "gloss"), "FRESH FROM" if d == 0 else "HAND-CURED", Transform3D(bas, pl + bas * Vector3(0, 0.05, 0.012)), 0.06, 0.55, Color(c["chalk"]))
-		CS().text(K.s(k, "gloss"), "THE PIT" if d == 0 else "IN BRIMSTONE", Transform3D(bas, pl + bas * Vector3(0, -0.06, 0.012)), 0.06, 0.55, Color(1.0, 0.45, 0.25))
-		_pig_head(k, Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else -0.3), SHOW_Y + 0.002, 4.85), 0.2 if d == 0 else -0.2)
-
-
-# The window display's centrepiece: a grinning pink pig's head on a platter, little red devil's horns, an apple in its
-# mouth, parsley round it. Built facing +z, standing on `at`, turned yaw.
-static func _pig_head(k: Dictionary, at: Vector3, yaw: float) -> void:
-	var xf := Transform3D(Basis(Vector3.UP, yaw), at)
-	var pink := Color(0.95, 0.62, 0.64)
-	P.into(K.s(k, "china"), xf, func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, 0.0, Color(0.97, 0.96, 0.93)], [0.2, 0.0], [0.27, 0.025], [0.28, 0.035], [0.26, 0.03], [0.19, 0.012], [0.0, 0.012]], Vector3.ZERO, 18))
-	P.into(K.s(k, "gloss"), xf, func(t: SurfaceTool) -> void:
-		P.blob(t, Vector3(0, 0.012, -0.02), Vector3(0.17, 0.15, 0.16), pink, 0.04, 2.0, pink.lightened(0.06), 7)
-		P.into(t, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.12, 0.1)), func(t2: SurfaceTool) -> void:
-			P.lathe(t2, [[0.0, 0.0, pink.darkened(0.05)], [0.075, 0.0], [0.075, 0.07], [0.07, 0.08, pink.darkened(0.12)], [0.0, 0.08]], Vector3.ZERO, 12))
-		for sx: float in [-1.0, 1.0]:
-			P.blob(t, Vector3(sx * 0.025, 0.1, 0.175), Vector3(0.012, 0.018, 0.008), Color(0.35, 0.12, 0.14), 0.0, 0.0, Color(-1, 0, 0), 4)
-			P.hbox(t, Vector3(sx * 0.065, 0.2, 0.125), Vector3(0.045, 0.01, 0.01), Color(0.2, 0.08, 0.08), Basis(Vector3.BACK, sx * 0.35) * Basis(Vector3.RIGHT, -0.5))
-			HC().plate(t, [Vector2(-0.05, 0.0), Vector2(0.05, 0.0), Vector2(sx * 0.03, 0.11)], Transform3D(Basis(Vector3.BACK, -sx * 0.5) * Basis(Vector3.RIGHT, -0.4),
-					Vector3(sx * 0.11, 0.24, -0.03)), 0.012, pink.darkened(0.06))
-			CS().horn(t, Vector3(sx * 0.06, 0.285, -0.01), Vector3(sx * 0.4, 1.0, 0.1), Vector3(-sx, 0.3, 0.0), 0.11, 0.022, Color(0.25, 0.04, 0.04), Color(0.82, 0.1, 0.08))
-		P.blob(t, Vector3(0, 0.03, 0.17), Vector3(0.055, 0.05, 0.05), Color(0.8, 0.08, 0.06), 0.03, 1.0, Color(0.9, 0.2, 0.1), 6)
-		P.hbox(t, Vector3(0, 0.135, 0.205), Vector3(0.006, 0.02, 0.006), Color(0.35, 0.22, 0.1))
-		for i in 5:
-			var a := PI * 0.15 + TAU * 0.7 * i / 4.0
-			P.blob(t, Vector3(cos(a) * 0.21, 0.012, sin(a) * 0.21), Vector3(0.035, 0.022, 0.035), Color(0.22, 0.55, 0.18), 0.3, i, Color(0.3, 0.65, 0.22), 4))
+		_text(K.s(k, "gloss"), "FRESH FROM" if d == 0 else "HAND-CURED", Transform3D(bas, pl + bas * Vector3(0, 0.05, 0.012)), 0.06, 0.55, Color(c["chalk"]))
+		_text(K.s(k, "gloss"), "THE PIT" if d == 0 else "IN BRIMSTONE", Transform3D(bas, pl + bas * Vector3(0, -0.06, 0.012)), 0.06, 0.55, Color(1.0, 0.45, 0.25))
+		# (both pigs grin at the street, each turned a little towards the door)
+		BM.pig(k, Transform3D(Basis(Vector3.UP, 0.2 if d == 0 else -0.3), Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else 0.15), SHOW_Y + 0.002, 4.85)), 0.2 + 0.5 * d)
 
 
 # An S-hook hung from a rail at `top`: returns its lower crook.
@@ -500,20 +506,6 @@ static func _s_hook(st: SurfaceTool, top: Vector3) -> Vector3:
 		pts.append(top + Vector3(0.0, -t * 0.13, 0.025 * sin(t * TAU)))
 	DK.tube(st, pts, 0.006, Color(0.7, 0.71, 0.73), 5)
 	return top + Vector3(0, -0.13, 0)
-
-
-# A string of sausage links hanging in a loop from `top`: n plump links, each its own rounded tube, pinched at the twists.
-static func _links(st: SurfaceTool, top: Vector3, n: int, sag: float) -> void:
-	var pts := []
-	for i in n + 1:
-		var t := float(i) / n
-		var x := (t - 0.5) * 0.36
-		pts.append(top + Vector3(x, -0.02 - sag * (1.0 - pow(2.0 * t - 1.0, 2.0)) - absf(x) * 0.2, 0.0))
-	for i in n:
-		var a: Vector3 = pts[i]
-		var b: Vector3 = pts[i + 1]
-		var d := (b - a)
-		P.tube(st, [a + d * 0.08, (a + b) * 0.5, b - d * 0.08], 0.022, BANGER.darkened(0.04 * (i % 2)), 6)
 
 
 # The chalk menu on the partition, over the hatch: a framed board, two columns with their titles.
@@ -539,9 +531,9 @@ static func _board(k: Dictionary, look: int, c: Dictionary) -> void:
 	for col: Array in cols:
 		var lines: Array = col[0]
 		var cx: float = col[1]
-		CS().text(K.s(k, "gloss"), lines[0], Transform3D(Basis(), Vector3(cx, y1 - 0.16, face)), 0.1, col[2], title)
+		_text(K.s(k, "gloss"), lines[0], Transform3D(Basis(), Vector3(cx, y1 - 0.16, face)), 0.1, col[2], title)
 		for i in range(1, lines.size()):
-			CS().text(paint, lines[i], Transform3D(Basis(), Vector3(cx, y1 - 0.2 - i * 0.14, face)), 0.06, col[2], chalk)
+			_text(paint, lines[i], Transform3D(Basis(), Vector3(cx, y1 - 0.2 - i * 0.14, face)), 0.06, col[2], chalk)
 	# a chalk pitchfork doodle in the corner
 	var dc := Color(chalk).darkened(0.1)
 	P.hbox(paint, Vector3(x1 - 0.22, y0 + 0.2, face), Vector3(0.012, 0.26, 0.002), dc, Basis(Vector3.BACK, 0.4))
@@ -587,7 +579,7 @@ static func _chart(k: Dictionary, c: Dictionary) -> void:
 		P.hbox(paint, at.call(sx * (w * 0.5 + 0.02), 0.0, -0.016), Vector3(0.04, y1 - y0, 0.032), Color(c["chalk_frame"]), bas)
 	var n := bas.z
 	var ink := Color(0.2, 0.08, 0.07)
-	CS().text(K.s(k, "gloss"), "KNOW YOUR CUTS", Transform3D(bas, at.call(0.0, 0.4, 0.0015)), 0.09, w - 0.2, Color("#8e1b1b"))
+	_text(K.s(k, "gloss"), "KNOW YOUR CUTS", Transform3D(bas, at.call(0.0, 0.4, 0.0015)), 0.09, w - 0.2, Color("#8e1b1b"))
 	var pink := Color(0.93, 0.6, 0.64)
 	var gloss := K.s(k, "gloss")
 	var right := bas.x
@@ -621,7 +613,7 @@ static func _chart(k: Dictionary, c: Dictionary) -> void:
 			var p: Vector3 = at.call(lx, ly, 0.0055)
 			CP._quad(gloss, p - right * 0.004, p + right * 0.004, p + right * 0.004 - up * 0.04, p - right * 0.004 - up * 0.04, ink, n)
 	for i in 4:
-		CS().text(K.s(k, "gloss"), CUTS[i], Transform3D(bas, at.call(-0.33 + i * 0.22, -0.43, 0.0015)), 0.035, 0.2, ink)
+		_text(K.s(k, "gloss"), CUTS[i], Transform3D(bas, at.call(-0.33 + i * 0.22, -0.43, 0.0015)), 0.035, 0.2, ink)
 
 
 # A flat oval (a fan), lying on a surface: c its middle, rx, ry its half sizes along right and up.
@@ -647,13 +639,13 @@ static func _bench_and_ticket(k: Dictionary, c: Dictionary) -> void:
 		P.lathe(st, [[0.0, 0.0, Color(c["shade"])], [0.12, 0.0], [0.12, 0.1], [0.0, 0.1]], Vector3.ZERO, 20))
 	for sg: float in [1.0, -1.0]:
 		var bas := Basis() if sg > 0.0 else Basis(Vector3.UP, PI)
-		CS().text(K.s(k, "paint"), "TAKE A", Transform3D(bas, t + Vector3(0, 1.33, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
-		CS().text(K.s(k, "paint"), "NUMBER", Transform3D(bas, t + Vector3(0, 1.28, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
+		_text(K.s(k, "paint"), "TAKE A", Transform3D(bas, t + Vector3(0, 1.33, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
+		_text(K.s(k, "paint"), "NUMBER", Transform3D(bas, t + Vector3(0, 1.28, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
 	P.hbox(K.s(k, "paint"), t + Vector3(0, 1.18, 0.06), Vector3(0.06, 0.04, 0.03), Color(0.97, 0.96, 0.92))
 	P.hbox(K.s(k, "paint"), t + Vector3(0, 1.47, 0), Vector3(0.34, 0.07, 0.012), Color(0.1, 0.09, 0.09))
 	DK.tube(iron, [t + Vector3(0, 1.4, 0), t + Vector3(0, 1.435, 0)], 0.006, dark, 6)
 	for sg: float in [1.0, -1.0]:
-		CS().text(K.s(k, "hc_glow"), "NOW SERVING: 666", Transform3D(Basis() if sg > 0.0 else Basis(Vector3.UP, PI), t + Vector3(0, 1.458, sg * 0.0065)),
+		_text(K.s(k, "hc_glow"), "NOW SERVING: 666", Transform3D(Basis() if sg > 0.0 else Basis(Vector3.UP, PI), t + Vector3(0, 1.458, sg * 0.0065)),
 				0.03, 0.3, Color(1.0, 0.35, 0.15))
 
 
@@ -669,20 +661,25 @@ static func _smoker(k: Dictionary, c: Dictionary) -> void:
 	var iron := K.s(k, "iron")
 	var dark := Color(0.08, 0.07, 0.07)
 	P.hbox(K.s(k, "paint"), Vector3(sx0 + 0.04, (SMOKE_LO + SMOKE_HI) * 0.5, mz), Vector3(0.02, SMOKE_HI - SMOKE_LO, sz1 - sz0), Color(0.12, 0.08, 0.07))
-	var food := K.s(k, "food")
 	var steel := K.s(k, "steel")
 	for bx: float in [-5.4, -4.95]:
 		DK.tube(steel, [Vector3(bx, SMOKE_HI - 0.12, sz0), Vector3(bx, SMOKE_HI - 0.12, sz1)], 0.012, Color(0.3, 0.29, 0.28), 6)
-		for i in 3:
-			var z := lerpf(sz0 + 0.2, sz1 - 0.2, i / 2.0)
-			var low := Vector3(bx, SMOKE_HI - 0.135, z)
-			if (i + int(bx < -5.0)) % 2 == 0:
-				_links(food, low, 7, 0.22)
+		var front := bx > -5.0
+		for i in (3 if front else 2):
+			var low := Vector3(bx, SMOKE_HI - 0.135, lerpf(sz0 + 0.2, sz1 - 0.2, i / 2.0 if front else 0.27 + 0.46 * i))
+			var yaw: float = PI * 0.5 + 0.25 * sin(i * 2.6 + bx)
+			var xf := Transform3D(Basis(Vector3.UP, yaw), low)
+			var sd := 0.21 * i + (0.5 if front else 0.0)
+			if front and i != 1:
+				BM.links(k, BM.drop(low, 6, 0.125, 0.09, yaw), 0.0255, BM.SMOKED if i == 0 else BM.DARK, sd, xf.basis.z)
+			elif front:
+				BM.leg(k, xf, "cooked", 0.4, 0.115, sd, true, 18, 0.05)
+			elif i == 0:
+				BM.leg(k, xf, "net", 0.42, 0.115, sd, false, 18, 0.05)
 			else:
-				P.into(food, Transform3D(Basis(Vector3.RIGHT, PI), low + Vector3(0, -0.04, 0)), func(t: SurfaceTool) -> void:
-					_ham(t, 0.8))
+				BM.flitch(k, xf.translated_local(Vector3(0, -0.012, 0)), 0.24, 0.5, 0.055, sd)
 	# the glass door in its frame
-	P.hbox(K.s(k, "glass"), Vector3(fx + 0.025, (SMOKE_LO + SMOKE_HI) * 0.5, mz), Vector3(0.008, SMOKE_HI - SMOKE_LO - 0.02, sz1 - sz0 - 0.02), Color.WHITE)
+	_pane(K.s(k, "show_glass"), Vector3(fx + 0.025, (SMOKE_LO + SMOKE_HI) * 0.5, mz), sz1 - sz0 - 0.02, SMOKE_HI - SMOKE_LO - 0.02, Vector3.BACK)
 	for e: Array in [[SMOKE_LO + 0.03, sz1 - sz0 + 0.06, 0.06], [SMOKE_HI - 0.03, sz1 - sz0 + 0.06, 0.06]]:
 		P.hbox(iron, Vector3(fx + 0.025, e[0], mz), Vector3(0.04, e[2], e[1]), dark)
 	for z: float in [sz0, sz1]:
@@ -797,18 +794,6 @@ static func _rail(k: Dictionary) -> void:
 	for i in n:
 		var x := x0 + 0.25 + i * (x1 - x0 - 0.5) / maxf(n - 1, 1)
 		_s_hook(steel, Vector3(x, y - 0.025, z))
-
-
-# A pendant lamp: a deep enamel shade in the look's red (black inside), a bulb glowing under it, the cord to a rose.
-static func _lamp(k: Dictionary, l: Vector3, c: Dictionary) -> void:
-	var at := Vector3(l.x, LAMP_Y, l.z)
-	var shade: Color = c["shade"]
-	# (both profiles run from the bottom up, inside to outside: the lathe faces then point out)
-	P.lathe(K.s(k, "gloss"), [[0.0, 0.2, Color(0.1, 0.09, 0.09)], [0.04, 0.2], [0.15, 0.07], [0.19, 0.0, shade], [0.2, 0.0], [0.16, 0.08],
-			[0.05, 0.22], [0.04, 0.26], [0.0, 0.26]], at, 14)
-	P.lathe(K.s(k, "hc_glow"), [[0.0, 0.07, Color(1.0, 0.8, 0.6)], [0.03, 0.08], [0.05, 0.12], [0.04, 0.18], [0.0, 0.2]], at, 10)
-	DK.tube(K.s(k, "iron"), [at + Vector3(0, 0.26, 0), Vector3(l.x, CEIL - 0.02, l.z)], 0.006, Color(0.1, 0.09, 0.09), 6)
-	P.lathe(K.s(k, "iron"), [[0.0, CEIL - 0.026, Color(0.1, 0.09, 0.09)], [0.05, CEIL - 0.026], [0.06, CEIL - 0.004], [0.0, CEIL - 0.004]], Vector3(l.x, 0, l.z), 12)
 
 
 # The blood: splashes on the floors (a trail of drops to a drain), the walls by the saw and the smokehouse, under the

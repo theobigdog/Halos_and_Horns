@@ -39,6 +39,8 @@ const LK = preload("res://scripts/holy_houses/lantern_kit.gd")
 const CW = preload("res://scripts/cobweb.gd")
 const HH = preload("res://scripts/holy_houses.gd")
 const RM = preload("res://scripts/refined_models.gd")
+const B12 = preload("res://scripts/finish2_b12.gd")
+const HC = preload("res://scripts/house_cottage.gd")
 
 const HW := 3.5
 const HD := 3.0
@@ -1001,6 +1003,7 @@ uniform vec3 tint = vec3(0.92, 0.75, 0.42);
 varying vec3 lp;
 varying vec3 ln;
 %LIB%
+%REED%
 float rag(float a) { return 1.0 + 0.18 * sin(3.0 * a + 1.3) + 0.1 * sin(5.0 * a + 0.4) + 0.06 * sin(9.0 * a + 2.1); }
 float hole_d(vec4 h) {
 	if (lp.z * h.w < 0.05) return 9.0;
@@ -1021,13 +1024,13 @@ void fragment() {
 	int mode;
 	vec3 base;
 	if (walkin) {
-		mode = n0.y < -0.2 ? 3 : (abs(n0.y) < 0.2 ? 2 : 0);
+		mode = COLOR.a < 0.7 ? 3 : (COLOR.a < 0.85 ? 2 : (COLOR.a < 0.95 ? 1 : 0));   // (finish2_b12.gd: UNDER, ENDS, COMBED, SLOPE)
 		base = tint;
 	} else {
 		mode = COLOR.a > 0.75 ? 0 : (COLOR.a > 0.25 ? 1 : 2);
 		base = COLOR.rgb;
 	}
-	vec2 sq = mode == 1 ? vec2(q.y, q.x) : q;
+	vec2 sq = mode == 1 && !walkin ? vec2(q.y, q.x) : q;
 	float fadef = smoothstep(0.003, 0.012, px);
 	float stem = vn(vec2(sq.x * 140.0, sq.y * 5.0)) * 0.55 + vn(vec2(sq.x * 380.0, sq.y * 12.0)) * 0.45;
 	stem = mix(stem, 0.5, fadef);
@@ -1043,28 +1046,32 @@ void fragment() {
 		if (hell) col *= 0.35;
 		height = lath * 0.006;
 	} else if (mode == 2) {
-		float s = vn(q * 90.0) * 0.6 + vn(q * 30.0) * 0.4;
-		col = base * (0.5 + 0.45 * s);
-		height = s * 0.006;
+		vec2 e = ends12(q, px);
+		col = base * e.x * (hell ? 0.8 : 1.12);
+		height = e.y;
 	} else {
-		float clump = vn(vec2(sq.x * 9.0, floor(sq.y / 0.32) * 1.7));
+		float clump = vn(vec2(sq.x * 9.0, 1.7));
 		// bundles: long streaks down the slope a hand wide, each its own shade (seen from afar as the straw's grain)
 		float bund = vn(vec2(sq.x * 7.0, sq.y * 0.45)) * 0.6 + vn(vec2(sq.x * 22.0, sq.y * 1.2)) * 0.4;
 		float butt = 1.0;
+		vec4 reed = vec4(1.0, 0.0, 0.5, 0.0);
 		if (walkin && mode == 0) {
-			float fy = fract((sq.y + (bund - 0.5) * 0.06) / 0.32);
-			butt = smoothstep(0.0, hell ? 0.25 : 0.14, fy);
+			reed = reed12(q, px, hell ? 0.0 : 0.6);
+			stem = 0.5;   // (the bundles have stems of their own)
 		}
 		if (!hell) {
 			// combed: fine straight stems, soft even courses, bundles a breath apart in shade
 			col = base * (0.84 + 0.22 * stem) * (0.86 + 0.26 * bund) * (0.97 + 0.04 * clump) * (0.9 + 0.1 * butt);
 			col = mix(col, col * vec3(1.06, 1.02, 0.9), smoothstep(0.55, 0.85, bund) * 0.5);
 			height = stem * 0.005 + bund * 0.006 + butt * 0.01 - (1.0 - butt) * 0.008;
+			col *= reed.x;
+			height += reed.y;
 			rough = 0.6;
 			spec = 0.42;
 		} else {
 			col = base * (0.6 + 0.5 * stem) * (0.7 + 0.55 * bund) * (0.85 + 0.25 * clump) * (0.82 + 0.18 * butt);
-			height = stem * 0.01 + bund * 0.015 + butt * 0.012;
+			height = stem * 0.01 + bund * 0.015 + butt * 0.012 + reed.y;
+			col *= reed.x;
 			// rotted furrows where the water ran down
 			float fur = smoothstep(0.62, 0.86, vn(vec2(sq.x * 2.4, sq.y * 0.22 + 3.0)) * 0.75 + vn(vec2(sq.x * 9.0, sq.y * 0.6)) * 0.25);
 			col *= 1.0 - 0.6 * fur;
@@ -1348,7 +1355,7 @@ static func _code(src: String) -> String:
 	for i in HOLES.size():
 		var h: Array = HOLES[i]
 		holes += "const vec4 HOLE%d = vec4(%.3f, %.3f, %.3f, %.1f);\n" % [i, h[0], h[1], h[2], h[3]]
-	return src.replace("%LIB%", LIB).replace("%SOOT%", SOOT_LIB).replace("%GENS%", _gen_soot()).replace("%GENC%", _gen_crack()).replace("%HOLES%", holes)
+	return src.replace("%LIB%", LIB).replace("%REED%", B12.REED).replace("%SOOT%", SOOT_LIB).replace("%GENS%", _gen_soot()).replace("%GENC%", _gen_crack()).replace("%HOLES%", holes)
 
 
 static var _shaders := {}
@@ -1383,6 +1390,10 @@ static func adjust(root: Node3D, hv: bool, look: int) -> void:
 			(n as MultiMeshInstance3D).visible = false    # (the base's flowers: ours are drawn per theme)
 		elif n is MeshInstance3D:
 			var mi: MeshInstance3D = n
+			if nm.begins_with("Loose_"):   # (stray straws, of this roof's own straw)
+				var own: Color = STRAW[look] if hv else ROT[look]
+				mi.mesh = HC.straws(own.lightened(0.12) if hv else own.lightened(0.05), false)
+				continue
 			if nm.begins_with("Ornament"):
 				if "Smoke" in nm:
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -102,7 +102,18 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
-		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall"]   # (Dec 23)
+		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
+		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
+		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
+		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
+		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
+		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
+		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale",   # (tropical_fruit.gd)
+		"medieval/tent#1", "medieval/tent#2",   # (Dec 23: #1 is a model's second style; weathered and tattered)
+		"yard/privacy_gate_shut", "yard/privacy_gate_shut#5", "yard/privacy_gate_shut#10", "yard/privacy_gate_shut#15", "yard/privacy_gate_shut#20",
+		"yard/privacy_gate_open", "yard/privacy_gate_push", "yard/privacy_gate_push#5", "yard/privacy_gate_push#10", "yard/privacy_gate_push#15", "yard/privacy_gate_push#20",
+		"charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump",   # (Dec 24: ash_wood.gd, sculpted meshes)
+		"stone_tree", "stone_pillar_leaning", "slab_mound_small", "slab_mound_large", "slab_ledge_low", "slab_ledge_mid", "slab_ledge_high"]   # (Dec 24: ash_rock.gd)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -110,11 +121,22 @@ const PROPS := [
 		"prop:med_bucket", "prop:med_sack", "prop:med_apples", "prop:med_casks", "prop:med_rope", "prop:med_jar",
 		"prop:med_workbench", "prop:med_candles", "prop:med_banner", "prop:med_tankard", "prop:med_scarecrow", "prop:med_churn",
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
+		"prop:outhouse_prop_timber", "prop:outhouse_prop_holy", "prop:outhouse_prop_garden", "prop:outhouse_prop_boat",   # (Dec 23)
+		"prop:outhouse_prop_pine", "prop:outhouse_prop_green", "prop:outhouse_prop_yellow", "prop:outhouse_prop_barn",   # (Dec 24)
+		"prop:fruit_watermelon", "prop:fruit_watermelon_cut", "prop:fruit_watermelon_giant", "prop:fruit_pineapple_big", "prop:fruit_bananas_yellow",
+		"prop:fruit_bananas_green", "prop:fruit_coconut_pile", "prop:fruit_crate", "prop:fruit_bowl", "prop:fruit_banana_giant",   # (Dec 23: tropical_fruit.gd)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
+		"prop:acre_cross", "prop:acre_obelisk", "prop:acre_tablet_halo", "prop:acre_tablet_horns", "prop:acre_urn", "prop:acre_leaf_heap",
+		"prop:acre_lamp", "prop:acre_basket",   # (Dec 23: acre_props.gd)
+		"prop:beach_lounger", "prop:beach_surfboard", "prop:beach_ring", "prop:beach_cooler", "prop:beach_towels", "prop:beach_basket",   # (Dec 23: beach_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
 		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)
+		# (Dec 24: pool_props.gd; #1: folded, flat)
+		"prop:pool_deck_natural", "prop:pool_sling_blue", "prop:pool_sling_red#1", "prop:pool_lounger_teak", "prop:pool_lounger_white#1", "prop:pool_lounger_leaves", "prop:pool_lawn_green",
+		"prop:pool_ducky_yellow", "prop:pool_ducky_devil", "prop:pool_ducky_angel", "prop:pool_float_yellow", "prop:pool_float_pink", "prop:pool_ring_candy",
+		"prop:pool_ring_donut", "prop:pool_ring_wave", "prop:pool_ball_sunset", "prop:pool_mattress_rainbow", "prop:pool_noodles",
 		# (Dec 20: the tools, tool_props.gd)
 		"prop:tool_axe_felling", "prop:tool_axe_medieval", "prop:tool_axe_maul", "prop:tool_axe_block", "prop:tool_hammer_claw",
 		"prop:tool_hammer_sledge", "prop:tool_hammer_smith", "prop:tool_hammer_mallet", "prop:tool_pickaxe", "prop:tool_pickaxe_medieval",
@@ -251,7 +273,7 @@ func _run() -> void:
 	var t_all := Time.get_ticks_msec()
 	for kind in kinds:
 		var seen_geo := {}
-		for look in looks:
+		for look in (looks if kind != "outhouse" or looks != [0, 1, 2, 3] else range(HB.Outhouse.LOOKS.size())):   # (twelve, nine of them shapes of their own: Dec 24)
 			var t0 := Time.get_ticks_msec()
 			var b: Node3D
 			if kind.begins_with("prop:"):
@@ -262,6 +284,10 @@ func _run() -> void:
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]
 				b = GroundBlock.make(rk, Vector3(ROW_LENGTHS[look], rs.y, rs.z), Color.WHITE, 0, kind.ends_with("+rough"))
 				_fill(b)
+			elif "#" in kind:
+				Models.set_style({"style": int(kind.get_slice("#", 1))})
+				b = Models.make_structure(kind.get_slice("#", 0), Vector3.ONE, look)
+				Models.set_style({})
 			else:
 				b = Models.make_structure(kind, Vector3.ONE, look) if "/" in kind else HB.make(kind, look)
 			under = kind in UNDER_KINDS
@@ -809,7 +835,7 @@ func _flat_seen(p: Vector3, n: Vector3) -> bool:
 # Closed from below so far: the village buildings built by refined_village_a/b.gd (their shared `sole`). Still open
 # underneath (Dec 17, not fixed): the town buildings A-H, the crypt, refined_village_c's walls and fences, the dungeon's
 # walls and rubble, the coin hoard. Add a kind here once it is closed.
-const UNDER_KINDS := ["medieval/tent", "medieval/building_well_blue", "medieval/building_home_A_blue",
+const UNDER_KINDS := ["medieval/tent", "medieval/tent#1", "medieval/tent#2", "medieval/building_well_blue", "medieval/building_home_A_blue",
 		"medieval/building_home_B_blue", "medieval/building_church_blue", "medieval/building_tavern_blue",
 		"medieval/building_market_blue", "medieval/building_barracks_blue", "medieval/building_blacksmith_blue",
 		"medieval/building_archeryrange_blue", "medieval/building_castle_blue", "medieval/building_tower_A_blue",

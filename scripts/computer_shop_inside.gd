@@ -14,17 +14,20 @@
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
+const DG = preload("res://scripts/display_goods.gd")
+const DC = preload("res://scripts/display_curios.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 
 const FLOOR := 0.15
 const XI := 4.675        # where a fixture's back stands (x)
 const ZI := 3.675        # ...and on the back wall (z)
 const WALL_X := 4.724    # the linings' finished faces
 const WALL_Z := 3.724
-const CEIL := 3.7
+const CEIL := 3.745   # (up into the ceiling's boards)
 const COUNTER := [-1.7, 1.3, -2.45, -1.85]    # x0, x1, z0 (the staff's side), z1 (the customers')
 const COUNTER_TOP := 1.1
 const SERVER := [-4.675, -3.2, -3.675, -2.75, 2.55]   # the server wall's surround: x0, x1, z0, z1, top
@@ -111,7 +114,8 @@ static func build(b, look: int, HB) -> void:
 	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.025, 1.15, bz0 + 0.08), Vector3(XI + 0.005, 2.15, bz1 - 0.08), Color(c["accent"]).lerp(Color.WHITE, 0.55) if look != 1 else Color("#3a2522"))
 	b.ab(HB.TIMBER, Vector3(XI - 0.3, 2.3, bz0 + 0.06), Vector3(XI + 0.01, 2.335, bz1 - 0.06), c["top"])
 	# ---- the trophy shelf: a back panel in the look's accent, two shelves
-	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.1))
+	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.012, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.55))   # (behind the boards: finish2_b10.gd)
+	b.solid(Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI - 0.012, 2.6, TROPHY[1]))
 	for sy: float in TROPHY[2]:
 		b.ab(c["top_m"], Vector3(XI - 0.34, sy - 0.035, TROPHY[0] + 0.06), Vector3(XI - 0.03, sy, TROPHY[1] - 0.06), c["top"])
 	# ---- the sandbox's pedestal: a plinth, a column, a cap the case stands on
@@ -212,19 +216,15 @@ static func _server(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 		P.hbox(steel, Vector3(mid, RACK_TOP - 0.02, zf), Vector3(wd - 0.01, 0.03, 0.02), fc)
 		for sx: float in [-1.0, 1.0]:
 			P.hbox(steel, Vector3(mid + sx * (wd * 0.5 - 0.02), (FLOOR + 0.085 + RACK_TOP - 0.005) * 0.5, zf), Vector3(0.03, RACK_TOP - FLOOR - 0.12, 0.022), fc)
-		P.hbox(K.s(k, "glass"), Vector3(mid, (FLOOR + 0.115 + RACK_TOP - 0.035) * 0.5, zf), Vector3(wd - 0.07, RACK_TOP - FLOOR - 0.15, 0.006), Color.WHITE)
+		DG.slab(k, Vector3(mid, (FLOOR + 0.115 + RACK_TOP - 0.035) * 0.5, zf), Vector3(wd - 0.07, RACK_TOP - FLOOR - 0.15, 0.006))
 		DK.tube(steel, [Vector3(rx1 - 0.06, 1.0, zf + 0.012), Vector3(rx1 - 0.06, 1.0, zf + 0.04), Vector3(rx1 - 0.06, 1.3, zf + 0.04), Vector3(rx1 - 0.06, 1.3, zf + 0.012)], 0.008, Color(0.7, 0.7, 0.72), 6)
 	# the header's name
 	var hx: float = (s[0] + s[1]) * 0.5
 	CS.text(K.s(k, "gloss"), SERVER_TITLE[look], Transform3D(Basis(), Vector3(hx, (RACK_TOP + 0.03 + float(s[4])) * 0.5 - 0.055, float(s[3]) - 0.0075)), 0.11, float(s[1]) - float(s[0]) - 0.2, c["ink"])
 	match look:
 		0:   # the cloud: soft puffs heaped on the surround, a gilt halo over them, little sky-blue lights in it
-			var puffs := K.s(k, "paint")
 			var top: float = s[4]
-			for p: Array in [[Vector3(-4.38, top + 0.12, -3.3), Vector3(0.36, 0.26, 0.36)], [Vector3(-3.85, top + 0.16, -3.25), Vector3(0.42, 0.32, 0.4)],
-					[Vector3(-3.4, top + 0.1, -3.3), Vector3(0.3, 0.22, 0.34)], [Vector3(-4.1, top + 0.34, -3.35), Vector3(0.3, 0.24, 0.3)],
-					[Vector3(-3.62, top + 0.36, -3.38), Vector3(0.28, 0.22, 0.28)]]:
-				P.blob(puffs, p[0] - Vector3(0, (p[1] as Vector3).y * 0.9, 0), p[1], Color(0.98, 0.98, 0.97), 0.06, (p[0] as Vector3).x * 3.0, Color(1, 1, 1), 6)
+			F10.cloud_heap(F10.bags(k), s[0], s[1], s[2], s[3], top, Color(0.98, 0.98, 0.97))
 			CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(12.0)), Vector3(-3.92, top + 0.82, -3.3)), 0.3, 0.025, Color("#d8b65e"), 28, 8)
 		1:   # horns out of the surround's top corners, an ember line along the header
 			for sx: float in [-1.0, 1.0]:
@@ -264,10 +264,7 @@ static func _feature(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	# (the title stands 2 cm off the wall: at 2 mm it was inside the lining and never showed; dark on the plain walls)
 	CS.text(K.s(k, "gloss"), FEATURE_TITLE[look], Transform3D(Basis(), Vector3(mid, fy1 + 0.16, -WALL_Z + 0.02)), 0.13, fx1 - fx0, c["ink"] if look == 0 else c["skirt"])
 	if look == 0:   # clouds along the screen's foot, a halo over the title
-		var puffs := K.s(k, "paint")
-		for i in 5:
-			var x := lerpf(fx0 + 0.15, fx1 - 0.15, i / 4.0)
-			P.blob(puffs, Vector3(x, fy0 - 0.2, -ZI + 0.12), Vector3(0.2 + 0.04 * (i % 2), 0.13, 0.11), Color(0.98, 0.98, 0.97), 0.05, x * 4.0, Color(1, 1, 1), 6)
+		F10.cloud_bank(F10.bags(k), fx0 - 0.02, fx1 + 0.02, fy0 - 0.17, -WALL_Z, Color(0.98, 0.98, 0.97))
 		CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(mid, fy1 + 0.48, -ZI + 0.2)), 0.18, 0.016, Color("#d8b65e"), 24, 6)
 
 
@@ -317,24 +314,23 @@ static func _bench(k: Dictionary, look: int, c: Dictionary, _CS) -> void:
 		P.hbox(K.s(k, "iron"), Vector3(XI - 0.13, 2.25, bz), Vector3(0.22, 0.09, 0.012), Color(0.2, 0.2, 0.21))
 
 
-# The trophy shelf: brackets, a warm light under each shelf, the plaque over it.
+# The trophy shelf: its framed boards, brackets and plate (finish2_b10.gd), a warm light under each shelf, the words over it.
 static func _trophy(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	var z0: float = TROPHY[0]
 	var z1: float = TROPHY[1]
 	var metal := "gilt" if look == 0 else ("iron" if look == 1 else "brass")
 	var mc := Color("#d8b65e") if look == 0 else (Color(0.16, 0.15, 0.14) if look == 1 else Color(0.78, 0.66, 0.4))
 	for sy: float in TROPHY[2]:
-		for bz: float in [z0 + 0.2, z1 - 0.2]:
-			P.hbox(K.s(k, metal), Vector3(XI - 0.16, sy - 0.07, bz), Vector3(0.24, 0.07, 0.014), mc)
 		P.hbox(K.s(k, "cs_led"), Vector3(XI - 0.1, sy - 0.0365, (z0 + z1) * 0.5), Vector3(0.03, 0.003, z1 - z0 - 0.3), Color(1.0, 0.9, 0.72, 1.0))
 	var pl := Vector3(XI - 0.03 - 0.012, 2.77, (z0 + z1) * 0.5)
 	var bas := Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)   # (facing into the room, -x)
-	P.hbox(K.s(k, metal), pl, Vector3(1.5, 0.24, 0.024), mc, bas)
+	F10.display_shelf(F10.bags(k), XI - 0.012, z0, z1, 1.25, 2.6, TROPHY[2], z0 + 0.06, z1 - 0.06, 0.34, 0.035, Color(c["accent"]).darkened(0.1), c["fix"], mc, look == 1, pl + Vector3(-0.012, 0, 0), Vector3(1.5, 0.24, 0.024), WALL_X + 0.002 - XI + 0.012)
+	P.hbox(K.s(k, metal), pl, Vector3(1.483, 0.223, 0.024), mc, bas)
 	CS.text(K.s(k, "gloss"), TROPHY_TITLE[look], Transform3D(bas, pl + Vector3(-0.0125, -0.05, 0)), 0.1, 1.38,
 			Color(0.12, 0.1, 0.08) if look != 1 else Color("#d8431f"))
 	if look == 1:   # (a little pitchfork crest over "Hall of Gloat")
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
 
 
 # The sandbox: a glass case (a brass-edged base, four panes, a lid) holding a tiny timber sandbox with sand heaped in
@@ -352,33 +348,11 @@ static func _sandbox(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	for cx: float in [-1.0, 1.0]:
 		for cz: float in [-1.0, 1.0]:
 			P.hbox(brass, Vector3(pc.x + cx * hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + cz * hd), Vector3(0.014, ht - 0.04, 0.014), bc)
-	var glass := K.s(k, "glass")
-	P.hbox(glass, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + hd), Vector3(hw * 2.0 - 0.016, ht - 0.042, 0.004), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z - hd), Vector3(hw * 2.0 - 0.016, ht - 0.042, 0.004), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x + hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.004, ht - 0.042, hd * 2.0 - 0.016), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x - hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.004, ht - 0.042, hd * 2.0 - 0.016), Color.WHITE)
-	# the little sandbox: four boards round a heap of sand
-	var wood := Color(0.72, 0.52, 0.32)
-	var sb := Vector3(pc.x, y0 + 0.04, pc.z)
-	var bw := 0.17
-	var bd := 0.12
-	var paint := K.s(k, "paint")
-	P.hbox(paint, sb + Vector3(0, 0.025, bd), Vector3(bw * 2.0 + 0.02, 0.05, 0.016), wood)
-	P.hbox(paint, sb + Vector3(0, 0.025, -bd), Vector3(bw * 2.0 + 0.02, 0.05, 0.016), wood)
-	P.hbox(paint, sb + Vector3(bw, 0.025, 0), Vector3(0.016, 0.048, bd * 2.0 - 0.016), wood.darkened(0.08))
-	P.hbox(paint, sb + Vector3(-bw, 0.025, 0), Vector3(0.016, 0.048, bd * 2.0 - 0.016), wood.darkened(0.08))
-	P.blob(K.s(k, "sand"), sb + Vector3(0.02, -0.02, 0), Vector3(bw - 0.01, 0.06, bd - 0.01), Color(0.86, 0.74, 0.52), 0.12, 2.0, Color(0.9, 0.79, 0.57), 6)
-	# the duck: body, head, beak, two eyes
-	var duck := Vector3(pc.x - 0.04, y0 + 0.12, pc.z + 0.01)
-	var yellow := Color(1.0, 0.82, 0.12)
-	P.blob(paint, duck, Vector3(0.045, 0.03, 0.035), yellow, 0.0, 0.0, yellow, 6)
-	P.blob(paint, duck + Vector3(0.03, 0.045, 0), Vector3(0.024, 0.024, 0.024), yellow, 0.0, 0.0, yellow, 6)
-	P.blob(paint, duck + Vector3(0.056, 0.06, 0), Vector3(0.014, 0.006, 0.012), Color(0.98, 0.5, 0.12), 0.0, 0.0, Color(0.98, 0.5, 0.12), 5)
-	for sz: float in [-1.0, 1.0]:
-		P.blob(K.s(k, "gloss"), duck + Vector3(0.042, 0.072, sz * 0.012), Vector3(0.0045, 0.0045, 0.0045), Color(0.05, 0.05, 0.05), 0.0, 0.0, Color(0.05, 0.05, 0.05), 4)
-	# the spade, stuck in the heap
-	DK.tube(K.s(k, "paint"), [sb + Vector3(0.1, 0.03, -0.04), sb + Vector3(0.11, 0.15, -0.05)], 0.005, Color(0.2, 0.45, 0.85), 6)
-	P.hbox(K.s(k, "steel"), sb + Vector3(0.098, 0.035, -0.038), Vector3(0.035, 0.05, 0.004), Color(0.7, 0.72, 0.74), Basis(Vector3.FORWARD, 0.08))
+	for e: float in [-1.0, 1.0]:   # (clear show glass: Dec 23)
+		DG.slab(k, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + hd * e), Vector3(hw * 2.0 - 0.014, ht - 0.042, 0.0))
+		DG.slab(k, Vector3(pc.x + hw * e, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.0, ht - 0.042, hd * 2.0 - 0.014))
+	# the little sandbox, the duck and the spade in it (made again, finer, in the same place: display_curios.gd, Dec 23)
+	DC.duck_sandbox(DC.tool(k), Transform3D(Basis(), Vector3(pc.x, y0 + 0.04, pc.z)))
 	# the plaque on the pedestal's room side (-z)
 	var pl := Vector3(pc.x, 0.68, pc.z - 0.23 - 0.006)
 	var bas := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)

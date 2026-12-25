@@ -1454,8 +1454,11 @@ void vertex() {
 }
 
 void fragment() {
-	float u = UV.x;
-	float v = UV.y;
+	// (kept inside the wing, Dec 23: seen edge on, a triangle can touch a corner of a pixel and miss its middle, and
+	// anti-aliasing then reads UV far off its end. The edge's blue went below zero there and pow() of that is no
+	// number: one bad pixel, which the glow blew up into a white flash)
+	float u = clamp(UV.x, 0.0, 1.0);
+	float v = clamp(UV.y, 0.0, 1.0);
 	float s = v * 2.0 - 1.0;
 	// veins: long ones from the root out to the edge, an uneven ladder of cross veins between them
 	float nv = lobe > 0.5 ? 5.0 : 6.0;
@@ -1747,8 +1750,10 @@ void fragment() {
 			// (shaded down her cleavage as every women's skin is: cleave_ao, Dec 7)
 			// (a touch deeper than the figure's own: on her warmer skin the plain shade hardly showed beside the Pegasus
 			// Maiden's)
-			float cao = cleave_ao(rp);
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cao * mix(1.0, cao, 0.6);
+			// (her collarbones' shade counts once: it is in cleave_ao too)
+			float bones = bone_ao(rp);
+			float cao = cleave_ao(rp) / bones;
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cao * mix(1.0, cao, 0.6) * bones;
 			// (the fill eases to her head's neutral one up her chest, so there is no step at her neck)
 			back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.45, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, ax)));
 			rough = 0.55;
@@ -1893,8 +1898,9 @@ void fragment() {
 		rough = 0.45;
 	} else if (P == 6) {
 		// a leaf: lighter toward its tip, a midrib, side veins, gilded edges
-		float s = UV.x * 2.0 - 1.0;
-		float t = UV.y;
+		// (s and t held to the leaf here and below: see the wings' shader)
+		float s = clamp(UV.x, 0.0, 1.0) * 2.0 - 1.0;
+		float t = clamp(UV.y, 0.0, 1.0);
 		float vein = exp(-s * s * 90.0) * smoothstep(1.0, 0.6, t);
 		float side_v = pow(abs(sin((t * 7.0 - abs(s) * 2.0) * 3.1416)), 12.0) * 0.4 * (1.0 - abs(s));
 		c = mix(leaf_col, leaf_light_col, t * 0.5 + abs(s) * 0.25 + 0.15 * vcol.g);
@@ -1907,8 +1913,8 @@ void fragment() {
 		spec = 0.35;
 	} else if (P == 7) {
 		// gilded leaf armour: verdigris-green metal, raised veins, a gold rim; a glint sweeps across now and then
-		float s = UV.x * 2.0 - 1.0;
-		float t = UV.y;
+		float s = clamp(UV.x, 0.0, 1.0) * 2.0 - 1.0;
+		float t = clamp(UV.y, 0.0, 1.0);
 		float vein, rim, glint;
 		if (vcol.b > 0.5) {
 			// the bracer: rows of leaf scales pointing to the wrist
@@ -1939,8 +1945,8 @@ void fragment() {
 		// petals: deep at the root, pale at the tip; veins, a pearly sheen, the upper layers edged in gold,
 		// and dewdrops on some of their tips that twinkle
 		float layer = vcol.r * 2.0;
-		float s = UV.x * 2.0 - 1.0;
-		float t = UV.y;
+		float s = clamp(UV.x, 0.0, 1.0) * 2.0 - 1.0;
+		float t = clamp(UV.y, 0.0, 1.0);
 		vec3 root;
 		vec3 tip;
 		if (vcol.b > 0.5) {
@@ -1992,12 +1998,12 @@ void fragment() {
 		rough = mix(0.42, 0.3, gedge);
 		spec = 0.45;
 	} else if (P == 9) {
-		float s = UV.x * 2.0 - 1.0;
+		float s = clamp(UV.x, 0.0, 1.0) * 2.0 - 1.0;
 		vec3 base = mix(vec3(0.74, 0.58, 1.0), vec3(1.0, 0.6, 0.8), vcol.r);
 		vec3 tipc = mix(vec3(0.99, 0.95, 1.0), vec3(1.0, 0.92, 0.95), vcol.r);
 		c = mix(base, tipc, smoothstep(0.0, 0.75, UV.y));
 		c *= 0.93 + 0.07 * sin(s * 18.0);
-		c = mix(c, vec3(0.62, 0.42, 0.85), exp(-s * s * 60.0) * (1.0 - UV.y) * 0.45);
+		c = mix(c, vec3(0.62, 0.42, 0.85), exp(-s * s * 60.0) * (1.0 - clamp(UV.y, 0.0, 1.0)) * 0.45);
 		emit = pow(c, vec3(2.2)) * 0.08;
 		back = c * 0.4;
 		rough = 0.55;
@@ -2023,7 +2029,7 @@ void fragment() {
 		spec = 0.6;
 	} else if (P == 12) {
 		// a bellflower: lilac outside, glowing from within toward its mouth
-		c = mix(bell_col * 0.8, mix(bell_col, vec3(1.0), 0.5), UV.y * UV.y);
+		c = mix(bell_col * 0.8, mix(bell_col, vec3(1.0), 0.5), min(UV.y * UV.y, 1.0));
 		float pulse = 0.72 + 0.28 * sin(TIME * 1.6 + rp.x * 20.0);
 		emit = pow(glow_col, vec3(2.2)) * smoothstep(0.45, 1.0, UV.y) * (FRONT_FACING ? 0.25 : 0.9) * pulse;
 		back = c * 0.5;

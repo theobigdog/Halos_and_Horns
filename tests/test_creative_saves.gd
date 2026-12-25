@@ -619,8 +619,7 @@ func _behind_times() -> Array:
 
 # How many strings of Christmas lights hang on a piece.
 func strings_on(i: int) -> int:
-	var M = MapData.Models
-	return ed.nodes[i].find_children("*", "MultiMeshInstance3D", true, false).filter(func(n): return M._bulb_mat != null and n.material_override == M._bulb_mat).size()
+	return ed.nodes[i].find_children("Lights", "MeshInstance3D", true, false).size()
 
 
 # Snow hangs Christmas lights on trees and buildings: on those that are there already too, and they go with it.

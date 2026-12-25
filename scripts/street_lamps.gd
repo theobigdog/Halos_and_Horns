@@ -143,7 +143,7 @@ static func _post(k, iron: Array, trim: Array, look: int) -> void:
 		for i in 8:
 			var a := TAU * (i + 0.5) / 8.0
 			var d := Vector3(cos(a), 0, sin(a))
-			FT._taper(k, s, [d * 0.15 + Vector3(0, 0.12, 0), d * 0.205 + Vector3(0, 0.17, 0), d * 0.225 + Vector3(0, 0.235, 0), d * 0.215 + Vector3(0, 0.29, 0)], [0.02, 0.016, 0.009, 0.0], c, 8)
+			FT._taper(k, s, [d * 0.15 + Vector3(0, 0.12, 0), d * 0.205 + Vector3(0, 0.17, 0), d * 0.225 + Vector3(0, 0.235, 0), d * 0.215 + Vector3(0, 0.29, 0)], [0.02, 0.016, 0.009, 0.0], c, 6)
 	k.cyl_shape(Vector3(0, 0.055, 0), 0.215, 0.15)
 	k.cyl_shape(Vector3(0, 0.42, 0), 0.115, 0.6)
 	k.cyl_shape(Vector3(0, 1.56, 0), 0.062, 1.76)
@@ -173,7 +173,7 @@ static func _hub(k, iron: Array, trim: Array, look: int, on: bool, face: float) 
 	if look == 4:
 		for turn: float in [face, face + PI]:   # (between two arms)
 			var bs := Basis(Vector3.UP, turn)
-			FT._skull(k, Transform3D(bs, bs * Vector3(0, y + 0.12, 0.085)), EMBER, 0.3)
+			FT._skull(k, Transform3D(bs, bs * Vector3(0, y + 0.12, 0.085)), EMBER, 0.3, 0)
 	k.cyl_shape(Vector3(0, y + 0.13, 0), 0.075, 0.26)
 
 

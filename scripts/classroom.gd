@@ -21,6 +21,7 @@ const DK = preload("res://scripts/door_kit.gd")
 const XS = preload("res://scripts/angel_school_extras.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const Fliers = preload("res://scripts/angel_school_fliers.gd")
+const B13 = preload("res://scripts/finish2_b13.gd")
 
 const W := 12.0
 const D := 10.0
@@ -312,9 +313,7 @@ static func build(b, look: int, HB) -> void:
 	b.ab(HB.CHECKER, Vector3(-hw + T, SLAB, -hd + T), Vector3(ST_X[1], F2, ST_TOP), stone)   # the landing
 	b.ab(HB.PLANKS, Vector3(PX, SLAB, -hd + T), Vector3(hw - T, F2, zi), Color("#efe2c8"))  # the angels' classroom
 	b.ab(HB.PLASTER, Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, CEIL + 0.15, zi), PLASTER)   # the ceiling upstairs
-	# the ceilings downstairs (looks only: under the floors above)
-	b.ab(HB.PLASTER, Vector3(ST_X[1] + 0.01, SLAB - 0.04, -hd + T + 0.02), Vector3(hw - T - 0.02, SLAB - 0.012, zi - 0.02), PLASTER, false)
-	b.ab(HB.PLASTER, Vector3(-hw + T + 0.02, SLAB - 0.04, -hd + T + 0.02), Vector3(ST_X[1] - 0.01, SLAB - 0.012, ST_TOP - 0.01), PLASTER, false)
+	# (the ceilings downstairs, coffers under the floors above, are finish2_b9.gd's: looks only)
 	# ---- the stairs: marble, a brass nosing on every tread, solid down to the floor
 	var rise := (F2 - F1) / (ST_N + 1)
 	for i in range(1, ST_N + 1):
@@ -369,19 +368,7 @@ static func build(b, look: int, HB) -> void:
 		for z: float in PDOORS:
 			pops.append(HB._op(z, PDOOR_W, y0, y0 + PDOOR_T, "hole"))
 		b.wall(HB.PLASTER, 1, PX, -hd + T, zi, y0, y1, PT, pops, PLASTER if fl == 1 else Color(SKYWALL[look]))
-	# ---- inside the outer walls: plaster over a painted wainscot, a floor at a time
-	var ws := Color(WAINSCOT[look])
-	var sky := Color(SKYWALL[look])
-	for side: String in ["front", "back", "right", "left"]:
-		for fl in [1, 2]:
-			var y0 := F1 if fl == 1 else F2
-			var y1 := SLAB - 0.04 if fl == 1 else CEIL
-			_lining(b, HB, side, y0 + 0.01, y1 - 0.01, 0.012, 0.006, _band_ops(HB, side, fl, 0.06, 0), HB.PLASTER, PLASTER if fl == 1 else sky)
-			_lining(b, HB, side, y0 - 0.02, y0 + 0.9, 0.036, 0.002, _band_ops(HB, side, fl, 0.09, 1), HB.TRIM, ws if fl == 1 else Color.WHITE.lerp(gold, 0.15))
-	for fl in [1, 2]:   # the wainscot on both faces of the hall wall, into the classroom doors' casings
-		var y0 := F1 if fl == 1 else F2
-		for sx: float in [-1.0, 1.0]:
-			b.wall(HB.TRIM, 1, PX + sx * (PT * 0.5 + 0.018), -hd + T + 0.05, zi - 0.05, y0 - 0.02, y0 + 0.9, 0.036, _band_ops(HB, "hall", fl, 0.0, 0, int(sx)), ws if fl == 1 else Color.WHITE.lerp(gold, 0.15), false)
+	# (what lines the rooms, plaster over a painted wainscot, is finish2_b13.gd's school_walls(): looks only)
 	for d: Dictionary in doors(look):
 		DK.collide(b, d)
 	# the stairwell between the floors' linings: plaster on the left and front walls, a marble fascia on the floor's edge
@@ -450,23 +437,6 @@ static func _band(b, HB, side: String, y0: float, y1: float, out: float, col: Co
 		"left": b.ab(m, Vector3(-hw - out + 0.003, y0, -hd + 0.075), Vector3(-hw + 0.06, y1, PZ - 0.38), col, false)
 
 
-# A lining on the inside face of an outer wall, cut round its openings, let `embed` into the wall (each lining a
-# different depth, so no two backs lie in one plane).
-static func _lining(b, HB, side: String, y0: float, y1: float, th: float, embed: float, ops: Array, m: int, col: Color) -> void:
-	var at := _wall_at(side)
-	var inner: float = float(at[1]) - float(at[4]) * T * 0.5   # the wall's inside face
-	var c := inner - float(at[4]) * (th * 0.5 - embed)
-	var a0: float = at[2]
-	var a1: float = at[3]
-	if at[0] == 0:
-		a0 = -W * 0.5 + T + 0.004 + embed   # (the two linings' ends a few mm apart)
-		a1 = W * 0.5 - T - 0.004 - embed
-	else:   # (the side linings stop short of the front's and back's, which run into the corners)
-		a0 = -D * 0.5 + T + th + 0.008
-		a1 = FZ - T - th - 0.008
-	b.wall(m, at[0], c, a0, a1, y0, y1, th, ops, col, false)
-
-
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
@@ -492,6 +462,13 @@ static func dress(root: Node3D, look: int) -> void:
 			st.generate_normals()
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
+		B13.join(mesh, B13.school(look, load("res://scripts/classroom.gd"), INS, load("res://scripts/hollow_buildings.gd")), material.bind(low))   # (walls, desks, cushions, halo lamps)
+		var moved := []   # (the fliers and the clouds: their shaders place them; an open book's pages are thinner than the gap it looks for)
+		for s in names.size():
+			if String(names[s]).begins_with("ax_") or names[s] in ["paper", "tex_papers"]:
+				moved.append(s)
+		mesh = B13.settle(mesh, [[F1, -W * 0.5 + T, W * 0.5 - T, -D * 0.5 + T, D * 0.5], [F2, PX, W * 0.5 - T, -D * 0.5 + T, FZ - T],
+				[F2, ST_X[1], PX, -D * 0.5 + T, FZ - T], [F2, -W * 0.5 + T, ST_X[1], -D * 0.5 + T, ST_TOP]], moved)
 		_cache[key] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
@@ -572,7 +549,6 @@ static func material(m: String, low: bool) -> Material:
 		"globe": return _shader(INS.GLOBE_SHADER, "globe")
 		"sky": return _shader(INS.SKY_SHADER, "sky")
 		"banner": return _shader(INS.BANNER_SHADER, "banner")
-		"cloud": return _shader(INS.CLOUD_SHADER, "cloud")
 		"pages": return _shader(INS.PAGES_SHADER, "pages")
 		"soil": return _shader(INS.SOIL_SHADER, "soil")
 		"border": return _shader(INS.BORDER_SHADER, "border")

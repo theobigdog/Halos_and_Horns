@@ -227,6 +227,7 @@ var _light_flicker: SpinBox
 var _look_pick: OptionButton
 var _car_lights: CheckBox
 var _weather_pick: OptionButton
+var _sky_pick: OptionButton
 var _backdrop_pick: OptionButton
 var _cycle_pick: OptionButton
 var _light_angle: SpinBox
@@ -644,9 +645,9 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
-	if t == "building" and str(p["kind"]) in ["wet_street", "light_string"]:   # (nothing solid in them to click)
+	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass", "beach_foam"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
-	HollowBuildings.Plants.pickable(n)   # (hedges and water plants too: brush.gd leaves them no body to click)
+	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)
 	if t in ["building", "model"]:
 		_wet_changed()
@@ -1474,7 +1475,7 @@ func _back_to_file(which: int) -> bool:
 
 
 # The settings the ground, the walls and what is past them are made from (_rebuild_ground).
-const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "time", "cycle"]
+const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "snowed", "mood", "time", "cycle"]
 
 
 # Online, undo only puts back the things we changed in that step (touched), leaving everyone else's work alone.
@@ -1500,6 +1501,8 @@ func set_setting(key: String, value) -> void:
 	_begin_change("setting:" + key)
 	map[key] = value
 	map = MapData.clean(map)
+	if key == "sky":
+		_sync_settings()
 	if key == "size" and not map["terrain"].is_empty():
 		# (template hills are made again to fit, from the same seed; hand-shaped land is kept and carried on past
 		# its old edge. Whatever stands on it moves with it.)
@@ -3863,7 +3866,7 @@ func _shared_view(m: Dictionary) -> Dictionary:
 		ps[p.get("id", "")] = p.duplicate(true)
 	var st := {}
 	for k in MapData.SETTING_KEYS:
-		st[k] = m.get(k, false if k == "snowed" else [])   # ([]: a square map has no outline)
+		st[k] = m.get(k, false if k == "snowed" else "" if k in ["sky", "mood"] else [])   # ([]: a square map has no outline)
 	return {"pieces": ps, "settings": st}
 
 
@@ -3971,8 +3974,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 				if v == null:
 					continue
 				map[op["k"]] = v
-				if op["k"] == "outline" and v.is_empty():
-					map.erase("outline")   # (square)
+				if op["k"] in ["outline", "sky", "mood"] and v.is_empty():
+					map.erase(op["k"])   # (square; the usual sky, the game's own light)
 				settings = true
 				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather", "snowed"]:
 					ground = true
@@ -4005,6 +4008,9 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 		_apply_synced(clean_op)
 	if map["weather"] != "snow" or map.get("snowed") == false:
 		map.erase("snowed")   # (as MapData.clean has it)
+	for k in ["sky", "mood"]:
+		if map.get(k) == "":
+			map.erase(k)
 	dirty = true
 	if rebuild:
 		_rebuild_changed()
@@ -4056,9 +4062,9 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 	for key in touched:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
-			map[k] = old.get(k, [])
-			if k == "outline" and map[k].is_empty():
-				map.erase(k)   # (square)
+			map[k] = old.get(k, "" if k in ["sky", "mood"] else [])
+			if k in ["outline", "sky", "mood"] and map[k].is_empty():
+				map.erase(k)   # (square; the usual sky; the game's own light)
 			if k in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 				ground = true
 			continue
@@ -4793,6 +4799,14 @@ func _build_ui() -> void:
 	_weather_pick.item_selected.connect(func(i): set_setting("weather", MapData.WEATHERS[i]))
 	_weather_pick.focus_mode = Control.FOCUS_NONE
 	_drawer_row(sky_box, "Weather:").add_child(_weather_pick)
+	_sky_pick = OptionButton.new()
+	_sky_pick.add_item("The usual")
+	for sn: String in MapData.SKIES:
+		_sky_pick.add_item(main.graphics.BrightDays.NAMES[sn])
+	_sky_pick.tooltip_text = "The day's colors: the usual lavender, or a deep blue sky with heaped clouds. Dusk and night stay as they are."
+	_sky_pick.item_selected.connect(func(i): set_setting("sky", "" if i == 0 else MapData.SKIES[i - 1]))
+	_sky_pick.focus_mode = Control.FOCUS_NONE
+	_drawer_row(sky_box, "Sky:").add_child(_sky_pick)
 	_backdrop_pick = OptionButton.new()
 	for bn in Backdrop.NAMES:
 		_backdrop_pick.add_item(bn)
@@ -5051,12 +5065,18 @@ func _build_ui() -> void:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.AcrePieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.AcrePieces.cats(bk)
+		elif HollowBuildings.DayPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.DayPieces.cats(bk)
 		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
 			bcats = HollowBuildings.WinterPieces.cats(bk)
 		elif HollowBuildings.NeonSigns.has(bk):
 			bcats = ["Signs", "Street/Road", "Lighting"]
 		elif HollowBuildings.WetStreet.has(bk):
 			bcats = ["Ground", "Street/Road"]
+		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.UndercroftPieces.cats(bk)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])
@@ -6428,12 +6448,15 @@ func _sync_settings() -> void:
 		_terrain_pick.select(Terrain.BIOMES.keys().find(str(map["terrain"].get("biome", ""))) + 1)
 	_time_pick.select(MapData.TIMES.find(map["time"]))
 	_weather_pick.select(MapData.WEATHERS.find(map["weather"]))
+	_sky_pick.select(MapData.SKIES.find(map.get("sky", "")) + 1)
 	_backdrop_pick.select(MapData.BACKDROPS.find(map["backdrop"]))
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	if not active():
 		return   # (saved by itself under another name during Test play: the round keeps its own weather, and its rooms dry)
+	main.graphics.mood = map.get("mood", "")
 	main.graphics.set_time_of_day(map["time"])
 	main.graphics.snowed = map.get("snowed", false)
+	main.graphics.sky = map.get("sky", "")
 	main.graphics.set_weather(map["weather"])
 	main.graphics.set_roofs(null, 0.0)   # (being built: nothing is felt out yet)
 	main.graphics.set_day_cycle(map["cycle"])
@@ -7341,6 +7364,10 @@ var _style_checks := []        # per part: its CheckBoxes
 # [[part's name, [its options]], ...] for a model whose styles are made of parts, or [] (one plain list).
 # `count`: how many styles the model has; the parts must make exactly that many, or it's a plain list after all.
 func _style_parts(id: String, count: int) -> Array:
+	if id == "medieval/tent" and count > 0:
+		return load("res://scripts/finish_tent.gd").parts_of()   # (its colors and its condition: Dec 23)
+	if id.begins_with("yard/") and count > 0:
+		return load("res://scripts/privacy_gate.gd").parts_of()   # (the fence's styles and woods)
 	if not id.begins_with("halloween/"):
 		return []   # (only the lanterns and lantern posts so far)
 	var L = load("res://scripts/lanterns.gd")
@@ -8037,7 +8064,7 @@ func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
 var _terrain_pick: OptionButton
 # Scenery and weather that suit each kind of land (set when that land is first picked; change them after if you like).
 const _TERRAIN_SCENERY := {"meadow": ["hills", ""], "highlands": ["mountains", ""], "snowfield": ["mountains", "snow"],
-		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"]}
+		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"], "autumn": ["hills", ""]}
 
 
 func set_terrain(biome: String, reroll := false) -> void:

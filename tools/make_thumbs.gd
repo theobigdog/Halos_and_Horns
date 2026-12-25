@@ -19,6 +19,9 @@ const PART := {"building_volley_net": AABB(Vector3(2.5, 0.0, -0.4), Vector3(2.5,
 	"building_volley_gym": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
 	"building_light_string": AABB(Vector3(-0.55, 0.0, -0.06), Vector3(1.1, 0.22, 0.12))}
 
+# Small things in a big box, drawn this many times larger for the picture (leaves coming down were a few specks; Dec 24).
+const BIGGER := {"building_leaf_fall": 6.0}
+
 var vp: SubViewport
 var cam: Camera3D
 var stage: Node3D
@@ -82,6 +85,8 @@ func _run() -> void:
 		stage.add_child(node)
 		for g in node.find_children("Glow*", "MeshInstance3D", true, false):
 			g.visible = false   # (an adding glow has no background to add to here: it came out a black square)
+		if BIGGER.has(job[0]):
+			_bigger(node, BIGGER[job[0]])
 		_frame(node, PART.get(job[0], AABB()))
 		for f in 3:
 			await process_frame
@@ -182,6 +187,14 @@ func _special(kind: String) -> Node3D:
 			arrow.rotation.z = PI
 			root.add_child(arrow)
 	return root
+
+
+func _bigger(node: Node3D, by: float) -> void:
+	for mi: MultiMeshInstance3D in node.find_children("*", "MultiMeshInstance3D", true, false):
+		var st := SurfaceTool.new()
+		st.append_from(mi.multimesh.mesh, 0, Transform3D(Basis.from_scale(Vector3.ONE * by), Vector3.ZERO))
+		mi.multimesh = mi.multimesh.duplicate()
+		mi.multimesh.mesh = st.commit()
 
 
 # Point the camera at it from up and to the side, close enough to fill the picture.

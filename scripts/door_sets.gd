@@ -148,7 +148,7 @@ static func _wall(k: Dictionary, sp: Array) -> void:
 		var hx := side * (rd - GAP)
 		for y: float in _hinge_heights(str(leaf[1]), y1):
 			rod(iron, Vector3(hx, y - 0.085, FACE), Vector3(hx, y + 0.08, FACE), 0.009, M.IRON.lightened(0.08))
-			P.sb(iron, Vector3(hx + side * 0.03, y - 0.072, FACE + 0.006), Vector3(0.075, 0.018, 0.05), 0.004, M.IRON, Basis(), 1)
+			P.sb(iron, Vector3(hx + side * 0.03, y - 0.072, FACE + 0.006), Vector3(0.075, 0.018, 0.05), 0.0, M.IRON, Basis(), 1)
 
 
 # The oak stop round the opening, just inside the dressed stones, behind where the leaf shuts.
@@ -297,7 +297,7 @@ static func _oak(k: Dictionary, hx: float, dir: float, w: float, sp: Array, gate
 	var l0 := 0.09
 	var l1 := w - 0.09
 	for y: float in hs:
-		P.sb(wood, at.call((l0 + l1) * 0.5, y, -0.0985), Vector3(l1 - l0, 0.15, 0.037), 0.008, oak.lightened(0.03), Basis(), 1)
+		P.sb(wood, at.call((l0 + l1) * 0.5, y, -0.0985), Vector3(l1 - l0, 0.15, 0.037), 0.0, oak.lightened(0.03), Basis(), 1)
 	for j in hs.size() - 1:
 		var ya: float = hs[j] + 0.085
 		var yb: float = hs[j + 1] - 0.085
@@ -310,7 +310,7 @@ static func _oak(k: Dictionary, hx: float, dir: float, w: float, sp: Array, gate
 		P.hbox(iron, at.call(reach * 0.5, y, -0.0135), Vector3(reach, 0.06, 0.014), ir)
 		P.hbox(iron, at.call(reach + 0.035, y, -0.0135), Vector3(0.07, 0.07, 0.014), ir, Basis(Vector3.BACK, PI * 0.25))
 		for s in int(reach / 0.16):
-			P.sb(iron, at.call(0.09 + s * 0.16, y, -0.0055), Vector3(0.022, 0.022, 0.012), 0.004, ir.lightened(0.12), Basis(Vector3.BACK, PI * 0.25), 1)
+			P.sb(iron, at.call(0.09 + s * 0.16, y, -0.0055), Vector3(0.022, 0.022, 0.012), 0.0, ir.lightened(0.12), Basis(Vector3.BACK, PI * 0.25), 1)
 	if gate:
 		# studs in rows between the straps, one on each plank
 		for j in hs.size() - 1:
@@ -318,7 +318,7 @@ static func _oak(k: Dictionary, hx: float, dir: float, w: float, sp: Array, gate
 			for i in n:
 				var u := w * (i + 0.5) / n
 				if u > 0.06 and u < w - 0.05:
-					P.sb(iron, at.call(u, ys, -0.012), Vector3(0.04, 0.04, 0.02), 0.006, ir.lightened(0.08), Basis(Vector3.BACK, PI * 0.25), 1)
+					P.sb(iron, at.call(u, ys, -0.012), Vector3(0.04, 0.04, 0.02), 0.0, ir.lightened(0.08), Basis(Vector3.BACK, PI * 0.25), 1)
 	# a ring to pull on each face, on its rose, by the latch edge
 	var hu := w - (0.1 if gate else 0.16)
 	var hy := 1.3 if gate else 1.02
@@ -345,18 +345,18 @@ static func _bars(k: Dictionary, hx: float, dir: float, w: float, sp: Array) -> 
 	var fb := 0.05   # flat bar, across
 	var ft := 0.022  # and thick
 	var h := y1 - y0
-	P.sb(iron, at.call(fb * 0.5, y0 + h * 0.5, zc), Vector3(fb, h, ft), 0.004, ir, Basis(), 1)
-	P.sb(iron, at.call(w - fb * 0.5, y0 + h * 0.5, zc), Vector3(fb, h, ft), 0.004, ir, Basis(), 1)
-	var rails := [y0 + fb * 0.5, 0.55, 1.08, 1.6, y1 - fb * 0.5]
+	P.sb(iron, at.call(fb * 0.5, y0 + h * 0.5, zc), Vector3(fb, h, ft), 0.0, ir, Basis(), 1)
+	P.sb(iron, at.call(w - fb * 0.5, y0 + h * 0.5, zc), Vector3(fb, h, ft), 0.0, ir, Basis(), 1)
+	var rails := [y0 + fb * 0.5 + 0.001, 0.55, 1.08, 1.6, y1 - fb * 0.5 - 0.001]   # (1 mm in: level with the uprights' ends they flickered)
 	for y: float in rails:
-		P.sb(iron, at.call(w * 0.5, y, zc), Vector3(w - 2.0 * fb + 0.004, fb, ft * 0.9), 0.004, ir.lightened(0.03), Basis(), 1)
+		P.sb(iron, at.call(w * 0.5, y, zc), Vector3(w - 2.0 * fb + 0.004, fb, ft * 0.9), 0.0, ir.lightened(0.03), Basis(), 1)
 	var nb := 7
 	for i in nb:
 		var u := fb + (w - 2.0 * fb) * (i + 1.0) / (nb + 1.0)
 		rod(iron, at.call(u, y0 + fb * 0.8, zc), at.call(u, y1 - fb * 0.8, zc), 0.0145, ir.lightened(0.07), 10)
 		for y: float in rails.slice(1, rails.size() - 1):   # (rivet heads where they pass through the rails)
 			for f: float in [1.0, -1.0]:
-				P.sb(iron, at.call(u, y, zc + f * 0.013), Vector3(0.026, 0.026, 0.01), 0.004, ir.lightened(0.12), Basis(), 1)
+				P.sb(iron, at.call(u, y, zc + f * 0.013), Vector3(0.026, 0.026, 0.01), 0.0, ir.lightened(0.12), Basis(), 1)
 	for y: float in _hinge_heights("bars", sp[1]):
 		rod(iron, Vector3(0, y - 0.065, 0), Vector3(0, y + 0.065, 0), KNUCKLE, ir.lightened(0.05))
 		P.hbox(iron, at.call(0.05, y, -0.025), Vector3(0.1, 0.09, 0.016), ir, Basis(Vector3.UP, dir * 0.45))
@@ -365,4 +365,4 @@ static func _bars(k: Dictionary, hx: float, dir: float, w: float, sp: Array) -> 
 	P.sb(iron, at.call(lu, 1.08, zc - 0.045), Vector3(0.17, 0.22, 0.06), 0.01, ir.darkened(0.15), Basis(), 2)
 	DK._keyplate(iron, at.call(lu, 1.07, zc + 0.011), Vector3(dir, 0, 0), Vector3.UP, Vector3.BACK, 0.05, -0.06, 0.08, 0.01, ir)
 	P.tube(iron, P.arc(at.call(lu - 0.11, 0.98, zc + 0.03), Vector3.RIGHT, Vector3.UP, 0.05, 0.0, TAU, 18), 0.008, ir.lightened(0.14), 8)
-	P.sb(iron, at.call(lu - 0.11, 1.03, zc + 0.02), Vector3(0.03, 0.03, 0.02), 0.006, ir.lightened(0.1), Basis(), 2)
+	P.sb(iron, at.call(lu - 0.11, 1.043, zc + 0.019), Vector3(0.03, 0.06, 0.022), 0.006, ir.lightened(0.1), Basis(), 2)   # (its staple up on the rail: it hung in the air)

@@ -31,7 +31,9 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/computer_shop_inside.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (its ceilings: Dec 24)
 const SR = preload("res://scripts/shop_roofs.gd")
 
 const W := 10.0
@@ -41,6 +43,7 @@ const PARAPET := 0.75
 const T := 0.25
 const FLOOR := 0.15
 const CEIL := 3.7       # the ceiling's underside
+const RECESS := 0.042   # how far up its boards lie between the beams
 # The roof (Dec 14: each shop a roof of its own): a box-profile metal skillion rising from behind the front parapet to
 # the back, over the sides and back by OH. Its top surface is ROOF_Y0 at the parapet's back face, climbing ROOF_PITCH
 # a metre toward the back (first guesses). Solar panels on it face the street (hell: cooling units), a dish at the back.
@@ -49,7 +52,7 @@ const ROOF_PITCH := 0.18
 const ROOF_TH := 0.14
 const OH := 0.28
 # the roof's metal per look (alpha under 0.5: box-profile sheet)
-const ROOF_COL := [Color("#e3e5e6", 0.3), Color("#2f2a29", 0.3), Color("#5f7d96", 0.3), Color("#7f8f6a", 0.3)]
+const ROOF_COL := [Color("#e3e5e6", 0.3), Color("#625b59", 0.3), Color("#5f7d96", 0.3), Color("#7f8f6a", 0.3)]
 # [side, u, width, sill, head, 0 shut / 1 thrown wide open] (house_kit's window list)
 const DISPLAY := ["front", -1.9, 4.6, 0.6, 2.6, 0]   # the shop window: one big fixed pane
 const SIDE_WIN := ["left", -1.95, 1.2, 1.0, 2.4, 1]   # a casement thrown wide (a way out)
@@ -128,7 +131,9 @@ static func build(b, look: int, HB) -> void:
 	K.window_collide(b, W, D, SIDE_WIN)
 	DK.collide(b, dd)
 	# the ceiling (the roof is over it)
-	b.ab(MS.PAINT_CLEAN, Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, H, hd - T), c["ceil"])
+	# (what you see: boards 4 cm up in it between beams, finish2_b9.gd's; the office's tiles are where it was)
+	b.solid(Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, H, hd - T))
+	b.ab(B9.PAINTED + look, Vector3(-hw + T, CEIL + (0.0 if look == 2 else RECESS), -hd + T), Vector3(hw - T, H, hd - T), c["ceil"], false, Vector3.ZERO)
 	# the floor and the doorstep
 	b.ab(c["floor_m"], Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, hd - T), c["floor"])
 	HB._step(b, DOOR[0], hd, 2.4, c["step"])
@@ -183,7 +188,6 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Dictionary) -> v
 	var dk := [dd]
 	b.shell(c["in_m"], W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, CEIL - 0.004, K.bands(op, 0.06, dk, -1, DK, 2), c["inner"], c["trim"], null, false, 0.012, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dk, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["skirt"], c["skirt"], null, false, 0.045, false)
 
 
 # ---------------------------------------------------------------- the dressing
@@ -207,12 +211,14 @@ static func dress(root: Node3D, look: int) -> void:
 			_: _outside_plain(k, c)
 		_roof_kit(k, look, c)
 		IN.dress(k, look, c)
+		F10.take_clouds(k, "computer_shop%d" % look)
 		_cache[look] = commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	F10.hang_clouds(mi, "computer_shop%d" % look)
 	var warm: Color = [Color(1.0, 0.96, 0.88), Color(1.0, 0.62, 0.42), Color(0.95, 0.97, 1.0), Color(1.0, 0.92, 0.8)][look]
 	K.light(root, Vector3(-2.0, 3.25, 0.9), warm, 0.7, 6.0)
 	K.light(root, Vector3(2.0, 3.25, 0.6), warm, 0.65, 6.0)
@@ -227,6 +233,9 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		if m == F10.BAGS:   # (finish2_b10.gd's own: normals and materials of theirs)
+			F10.put(mesh, k[m])
+			continue
 		var st: SurfaceTool = k[m]
 		if m == "cs_screen" or m == "cs_flame" or m == "cs_solar":
 			st.commit(mesh)   # (normals and UVs set as drawn)
@@ -319,8 +328,8 @@ static func _outside_plain(k: Dictionary, c: Dictionary) -> void:
 		power_icon(K.s(k, "cs_led"), face, 0.13, Color(c["ink"], 1.0))
 
 
-# On the roof: a dish on a mast at the back corner; solar panels flush on the slope facing the street (hell: two
-# cooling units with a red glow down in their fans, steady).
+# On the roof: a dish on a mast at the back corner; solar panels flush on the slope facing the street (hell: three
+# pairs, and two cooling units with a red glow down in their fans, steady).
 static func _roof_kit(k: Dictionary, look: int, c: Dictionary) -> void:
 	var hd := D * 0.5
 	var hw := W * 0.5
@@ -343,13 +352,12 @@ static func _roof_kit(k: Dictionary, look: int, c: Dictionary) -> void:
 			# the fan's shroud, and the fan turning over a red glow under its grille (fan_top: Dec 15, was still)
 			P.lathe(iron, [[0.36, 0.0, Color(0.12, 0.11, 0.11)], [0.36, 0.06], [0.33, 0.06], [0.33, 0.0]], Vector3(x, y + 0.945, z), 20)
 			fan_top(k, Vector3(x, y + 0.956, z), 0.33, Color(0.2, 0.18, 0.18), true)
-		return
 	var bas := Basis(Vector3.RIGHT, up, down)
 	var steel := K.s(k, "steel")
 	var cells := uv_st(k, "cs_solar")
 	for row in 2:
-		for i in 5:
-			var x := -3.2 + i * 1.12
+		for i in (5 if look != 1 else 3):   # (hell has its cooling units on the left half)
+			var x := (-3.2 if look != 1 else 0.78) + i * 1.12
 			var zc := 2.55 - row * 1.78
 			var at := Vector3(x, roof_y(zc), zc) + up * 0.075
 			P.hbox(steel, at, Vector3(1.04, 0.04, 1.68), metal, bas)

@@ -9,6 +9,7 @@ extends RefCounted
 const ClassicProps = preload("res://scripts/classic_props.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 const EvilFlora = preload("res://scripts/evil_flora.gd")
+const Palms = preload("res://scripts/palms.gd")
 
 # (Sara, Nov 28: "add fall color options for the deciduous trees", with pictures of yellow, orange and red ones
 # and a bare winter tree. The first four keep their numbers: maps store a look as its place in this list.)
@@ -36,7 +37,7 @@ static var _cache := {}
 #   park_round   a slim street tree: a few big round faceted clumps on a forked trunk, dotted with little fruit
 #   park_oval    a slim street tree with a tall oval crown of pointed olive leaves
 #   arborvitae   a tall narrow evergreen flame, green to the ground (the conifers' skirts, drawn in tight)
-#   palm         a leaning ringed trunk, a crown of arching fronds, coconuts under it
+#   palm...      a leaning ringed trunk, a crown of arching fronds, coconuts under it; seven shapes (palms.gd)
 # How each leafy kind is dressed: leaves per clump, leaf size, which card, how much smaller the dark clump inside
 # is than the reach of the leaves (0: none), and the trunk you bump into [radius, height].
 const SPEC := {
@@ -48,8 +49,9 @@ const SPEC := {
 }
 const SIZES := {"oak": Vector3(6.4, 7.2, 6.4), "birch": Vector3(3.6, 8.4, 3.6), "maple": Vector3(5.6, 7.0, 5.6),
 		"park_round": Vector3(4.2, 5.6, 4.2), "park_oval": Vector3(2.8, 7.4, 2.8), "arborvitae": Vector3(1.7, 5.6, 1.7),
-		"palm": Vector3(6.4, 7.2, 6.4)}
-const EVERGREEN := ["arborvitae", "palm"]   # one look: the seasons pass them by
+		"palm": Vector3(6.4, 7.2, 6.4), "palm_curl": Vector3(6.2, 8.6, 6.0), "palm_swept": Vector3(6.8, 7.1, 6.0), "palm_low": Vector3(8.4, 4.9, 5.6),
+		"palm_pair": Vector3(8.0, 7.1, 5.6), "palm_tall": Vector3(5.6, 10.8, 5.6), "palm_young": Vector3(3.2, 1.9, 3.2)}
+const EVERGREEN := ["arborvitae", "palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young"]   # one look: the seasons pass them by
 # a maple's own colours by look (its autumn is the reason to plant one)
 const MAPLE_LEAVES := [
 	[Color(0.2, 0.42, 0.12), Color(0.15, 0.34, 0.1), Color(0.28, 0.48, 0.14)],
@@ -91,9 +93,12 @@ static func make(kind: String, look: int) -> Node3D:
 	bark.material_override = bm
 	if kind == "birch":
 		bark.material_override = _birch_bark()
-	root.add_child(bark)
 	var spots: Array = g["crown"]
-	var thin := look == 3 or look == 7   # (late autumn and winter: no leafy mass)
+	var thin := look == 3 or look == 7   # (late autumn and winter: no leafy mass, the boughs and twigs show: finish2_b19.gd, below)
+	if thin:
+		bark.free()
+	else:
+		root.add_child(bark)
 	if not thin:
 		var cl := MeshInstance3D.new()
 		cl.mesh = _clumps(kind, look, spots)
@@ -111,7 +116,9 @@ static func make(kind: String, look: int) -> Node3D:
 	var leaves: Array = MAPLE_LEAVES[look] if kind == "maple" else LEAVES[look]
 	if kind == "park_oval" and look < 2:
 		leaves = [Color(0.36, 0.42, 0.14), Color(0.28, 0.34, 0.1), Color(0.5, 0.54, 0.22)]   # (olive, like the picture)
-	if look != 7:
+	if thin:
+		load("res://scripts/finish2_b19.gd").bare(root, kind, look, leaves, spec["card"], spots)
+	else:
 		ClassicProps._foliage(root, "tree_%s_%d" % [kind, look], spots, spots.size() * per, spec["leaf"], leaves, 500 + look * 7 + hash(kind) % 90, spec["card"])
 	spots = g["crown"]
 	if look == 1:
@@ -167,23 +174,26 @@ static func _fallen(root: Node3D, key: String, reach: float, count: int, size: f
 	root.add_child(mmi)
 
 
-# The arborvitae and the palm: evergreen, one look, built from classic_props' shapes.
+# The arborvitae and the palms: evergreen, one look. (The palms are palms.gd's, trunk, solids and all.)
 static func _make_evergreen(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Tree"
 	var CP := ClassicProps
-	var land: GDScript = load("res://scripts/finish_land.gd")
-	var fine := kind == "palm"   # (Dec 23: the palm is built there; its body is still the one below)
-	if fine:
-		land._palm(root)
-	elif not _cache.has("ever_" + kind):
+	if Palms.PALMS.has(kind):
+		Palms.build(root, kind)
+		var trunk_body := StaticBody3D.new()
+		trunk_body.collision_layer = 1
+		Palms.solids(kind, trunk_body)
+		root.add_child(trunk_body)
+		return root
+	if not _cache.has("ever_" + kind):
 		var trunk := CP._begin()
 		var green := CP._begin()
 		var nuts := CP._begin()
 		var spots := []
 		_arborvitae(trunk, green, spots)
 		_cache["ever_" + kind] = [CP._end(trunk, true), CP._end(green, kind == "arborvitae"), CP._end(nuts, true), spots]
-	var parts: Array = _cache["ever_" + kind] if not fine else []
+	var parts: Array = _cache["ever_" + kind]
 	var mats := [CP._vmat("wood", 0.95), CP._vmat("plant", 0.85, -1.0, true), CP._vmat("wood", 0.8)]
 	var names := ["Trunk", "Green", "Coconuts"]
 	for k in mini(parts.size(), 3):
@@ -201,10 +211,10 @@ static func _make_evergreen(kind: String) -> Node3D:
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.55 if kind == "arborvitae" else 0.24
-	cyl.height = 4.6 if kind == "arborvitae" else 5.2
+	cyl.radius = 0.55
+	cyl.height = 4.6
 	cs.shape = cyl
-	cs.position = Vector3(0.0 if kind == "arborvitae" else 0.35, cyl.height * 0.5, 0)
+	cs.position = Vector3(0, cyl.height * 0.5, 0)
 	body.add_child(cs)
 	var crown := ClassicProps.crown_collider(root, root)
 	if crown != null:
@@ -244,20 +254,12 @@ static func _arborvitae(trunk: SurfaceTool, green: SurfaceTool, spots: Array) ->
 			spots.append([out * r * 0.88 + Vector3.UP * (0.1 + t * (h - 0.3)), 0.24, (Vector3.UP + out * 0.32).normalized()])
 
 
-# Where a palm's coconuts hang (their middles, in the tree's own space). Sara: they "should fall off the tree
-# when impacted". So in a game they are real loose props (main.gd hangs a "coconut" on each spot and takes the
-# tree's own painted-on ones away): a blessing, a kick or a blast that reaches one knocks it down like any other
-# prop, and a demon can hide as one. Creative and the palette show the tree's own.
-const PALM_TOP := Vector3(1.05, 5.3, 0.0)
-
-
-static func coconut_spots() -> Array:
-	var crown := PALM_TOP + Vector3(0, 0, 0.06 * sin(4.0))
-	var out := []
-	for k in 4:
-		var a := TAU * k / 4.0 + 0.4
-		out.append(crown + Vector3(cos(a) * 0.3, -0.44 - 0.1 * (k % 2), sin(a) * 0.3))
-	return out
+# Where a palm's coconuts hang (their middles, in the tree's own space). They "should fall off the tree when
+# impacted" (Nov 28). So in a game they are real loose props (main.gd hangs a "fruit_coconut_green" on each spot and
+# takes the tree's own away): a blessing, a kick or a blast that reaches one knocks it down like any other prop.
+# Creative and the palette show the tree's own.
+static func coconut_spots(kind := "palm") -> Array:
+	return Palms.spots(kind)
 
 
 # Birch bark (Sara, Nov 28: "more of a birch tree look (white with smaller dark speckles)"; it had big dark bands

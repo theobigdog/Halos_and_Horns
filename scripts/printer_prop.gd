@@ -15,6 +15,7 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const B18 = preload("res://scripts/finish2_b18.gd")
 
 const ID := "printer_hp"
 const SIZE := Vector3(0.5, 0.415, 0.47)
@@ -64,18 +65,22 @@ static func make(_type_name := ID) -> Node3D:
 		var names: Array = k.keys()
 		names.sort()
 		for n: String in names:
-			_cache.append([n, CP._end(k[n], true)])
+			_cache.append([n, B18.end(k[n])])
 	for e: Array in _cache:
 		var n: String = e[0]
 		var mi := MeshInstance3D.new()
 		mi.name = n.get_slice(":", 0) + n.get_slice(":", 1).capitalize().replace(" ", "")
 		mi.mesh = e[1]
 		mi.material_override = material(n.get_slice(":", 1))
+		if B18.owns(n.get_slice(":", 1)):
+			B18.dress(mi)
 		root.add_child(mi)
 	return root
 
 
 static func material(n: String) -> Material:
+	if B18.owns(n):
+		return B18.material(n)
 	if _mats.has(n):
 		return _mats[n]
 	var m: Material
@@ -113,56 +118,8 @@ static func _sb(st: SurfaceTool, c: Vector3, s: Vector3, r: float, col: Color, b
 # ---------------------------------------------------------------- the printer
 
 static func _build(k: Dictionary) -> void:
-	var pl := _s(k, "Body:plastic")
-	var tr := _s(k, "Trim:trim")
-	# rubber feet
-	var rb := _s(k, "Feet:rubber")
-	for sx: float in [-0.2, 0.2]:
-		for sz: float in [-0.18, 0.18]:
-			P.lathe(rb, [[0.0, 0.0, DARK], [0.022, 0.0], [0.022, 0.009], [0.0, 0.009]], Vector3(sx, 0, sz), 12)
-	# the paper cassette: its housing, the drawer front standing a little proud, a handle recess, a paper-level window
-	_sb(pl, Vector3(0, 0.055, -0.005), Vector3(0.5, 0.092, 0.45), 0.014, GREY)
-	_sb(pl, Vector3(0, 0.055, 0.226), Vector3(0.45, 0.08, 0.02), 0.008, SHELL_D)
-	P.hbox(tr, Vector3(0, 0.077, 0.2365), Vector3(0.15, 0.015, 0.004), DARK)
-	P.hbox(tr, Vector3(-0.17, 0.042, 0.2365), Vector3(0.045, 0.013, 0.003), DARK)
-	P.hbox(tr, Vector3(-0.178, 0.042, 0.2385), Vector3(0.014, 0.009, 0.002), PAPER)   # (the stack, about a third full)
-	# the main body
-	_sb(pl, Vector3(0, 0.215, -0.01), Vector3(0.5, 0.232, 0.44), 0.03, SHELL, Basis(), 4)
-	# the front access door: seams round it and a finger pull along its top
-	for y: float in [0.122, 0.307]:
-		P.hbox(tr, Vector3(0, y, 0.2108), Vector3(0.43, 0.003, 0.003), SEAM)
-	for x: float in [-0.215, 0.215]:
-		P.hbox(tr, Vector3(x, 0.2145, 0.2108), Vector3(0.003, 0.188, 0.003), SEAM)
-	P.hbox(tr, Vector3(0, 0.292, 0.2108), Vector3(0.13, 0.012, 0.004), DARK)
-	_letters(_s(k, "Letters:trim"), Vector3(-0.1, 0.2, 0.209))
-	# the power button and its light
-	var pwr := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.175, 0.17, 0.209))
-	P.into(tr, pwr, func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, 0.0, TRAY], [0.02, 0.0], [0.02, 0.004], [0.017, 0.008, DARK], [0.0, 0.009]], Vector3.ZERO, 16))
-	P.into(tr, pwr * Transform3D(Basis(), Vector3(0, 0.0092, 0)), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0062, 0.0, SHELL_D], [0.0078, 0.0], [0.0078, 0.0006], [0.0062, 0.0006]], Vector3.ZERO, 12))
-	# side vents
-	for sx: float in [-1.0, 1.0]:
-		for i in 6:
-			P.hbox(tr, Vector3(sx * 0.2505, 0.17 + i * 0.019, -0.06), Vector3(0.003, 0.008, 0.16), TRAY)
-	# the raised back the page comes out of, its slot
-	_sb(pl, Vector3(0, 0.37, -0.125), Vector3(0.5, 0.09, 0.21), 0.03, SHELL, Basis(), 4)
-	P.hbox(tr, Vector3(SHEET_X, 0.353, -0.0195), Vector3(0.27, 0.014, 0.004), DARK)
-	P.hbox(tr, Vector3(SHEET_X, 0.3635, -0.018), Vector3(0.29, 0.006, 0.008), SHELL_D)   # (a lip over the slot)
-	# the output tray, set into the top, and its flip-up paper stop
-	P.hbox(tr, Vector3(SHEET_X, 0.3345, 0.09), Vector3(0.31, 0.006, 0.21), TRAY)
-	P.hbox(tr, Vector3(SHEET_X, 0.349, 0.192), Vector3(0.11, 0.028, 0.004), TRAY, Basis(Vector3.RIGHT, -0.35))
-	# the control panel, tilted toward whoever stands in front
-	var pan := Transform3D(Basis(Vector3.RIGHT, 0.18), Vector3(0.18, 0.335, 0.095))   # (a wedge: its back foot sunk in the top)
-	_sb(tr, pan * Vector3.ZERO, Vector3(0.11, 0.06, 0.2), 0.012, TRAY, pan.basis)
-	var sc := _s(k, "Screen:screen")
-	P.hbox(sc, pan * Vector3(0, 0.0305, -0.045), Vector3(0.075, 0.003, 0.05), LCD, pan.basis)
-	P.hbox(sc, pan * Vector3(-0.012, 0.0318, -0.05), Vector3(0.04, 0.001, 0.005), Color(0.25, 0.42, 0.36), pan.basis)   # (a line of text)
-	P.hbox(sc, pan * Vector3(-0.004, 0.0318, -0.036), Vector3(0.055, 0.001, 0.005), Color(0.25, 0.42, 0.36), pan.basis)
-	for b: Array in [[-0.028, GO], [0.0, SHELL], [0.028, STOP]]:
-		var at := pan * Transform3D(Basis(), Vector3(float(b[0]), 0.0295, 0.03))
-		P.into(tr, at, func(t: SurfaceTool) -> void:
-			P.lathe(t, [[0.0, 0.0, b[1]], [0.0095, 0.0], [0.0095, 0.004], [0.007, 0.0065], [0.0, 0.007]], Vector3.ZERO, 14))
+	load("res://scripts/finish2_b18_gear.gd").printer(k, func(z: float) -> void: _letters(_s(k, "Letters:trim"), Vector3(-0.1, 0.2, z)))   # (the machine: Dec 23)
+	var pan := Transform3D(Basis(Vector3.RIGHT, 0.18), Vector3(0.18, 0.335, 0.095))   # (the control panel)
 	var lamp := pan * Transform3D(Basis(), Vector3(0.0, 0.0295, 0.072))
 	P.into(_s(k, "Led:led"), lamp, func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.0, 0.0, LED], [0.0055, 0.0], [0.0055, 0.002], [0.0035, 0.0045], [0.0, 0.005]], Vector3.ZERO, 10))

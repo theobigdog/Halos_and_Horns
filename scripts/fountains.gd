@@ -605,41 +605,8 @@ static func _parasol(y0: float, h: float, r_out: float, y_end: float, seg := 24)
 
 # A horned skull (local: facing +z, the middle of its head at the origin, about 0.45 m wide at sc 1), its lower jaw
 # hanging open. Eyes glow. Returns where its mouth is, in xf.
-static func _skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
-	var b: SurfaceTool = k.st("bone")
-	var g: SurfaceTool = k.st("glow")
-	var x := xf * Transform3D(Basis.from_scale(Vector3.ONE * sc), Vector3.ZERO)
-	_blob(k, b, x, Vector3(0, 0.06, -0.06), Vector3(0.2, 0.19, 0.23), BONE, 10, 14)
-	_blob(k, b, x, Vector3(0, 0.08, 0.1), Vector3(0.19, 0.055, 0.08), BONE, 6, 12)
-	_blob(k, b, x, Vector3(0, -0.07, 0.11), Vector3(0.13, 0.09, 0.13), BONE, 8, 12)
-	for sx: float in [-1.0, 1.0]:
-		_blob(k, b, x, Vector3(0.13 * sx, -0.02, 0.07), Vector3(0.06, 0.05, 0.08), BONE, 5, 8)
-		_blob(k, b, x, Vector3(0.075 * sx, 0.01, 0.152), Vector3(0.062, 0.05, 0.036), SOCKET, 5, 8)
-		_blob(k, g, x, Vector3(0.075 * sx, 0.01, 0.17), Vector3(0.036, 0.03, 0.035), eye, 5, 8)
-		# horns from the temples: out, up, back and curling forward at the tip
-		var hp := [Vector3(0.15, 0.12, -0.02), Vector3(0.28, 0.19, -0.06), Vector3(0.4, 0.31, -0.09), Vector3(0.46, 0.47, -0.06),
-				Vector3(0.45, 0.62, 0.02), Vector3(0.39, 0.72, 0.11), Vector3(0.32, 0.76, 0.18)]
-		var pts := []
-		for p: Vector3 in hp:
-			pts.append(x * Vector3(p.x * sx, p.y, p.z))
-		_taper(k, b, pts, [0.075 * sc, 0.068 * sc, 0.058 * sc, 0.046 * sc, 0.034 * sc, 0.02 * sc, 0.0], HORN, 9)
-		# the jaw's sides, from under the cheeks down to the open jaw
-		_taper(k, b, [x * Vector3(0.12 * sx, -0.06, -0.01), x * Vector3(0.11 * sx, -0.2, 0.01), x * Vector3(0.09 * sx, -0.29, 0.06)],
-				[0.032 * sc, 0.03 * sc, 0.03 * sc], BONE, 6)
-	_blob(k, b, x, Vector3(0, -0.04, 0.226), Vector3(0.03, 0.04, 0.02), SOCKET, 4, 8)
-	_blob(k, b, x, Vector3(0, -0.3, 0.07), Vector3(0.11, 0.035, 0.12), BONE, 6, 12)
-	# teeth: fangs at the corners of the upper jaw, smaller ones between, pegs up from the lower jaw
-	for i in 7:
-		var tx := -0.09 + i * 0.03
-		var tz := 0.11 + 0.11 * sqrt(maxf(1.0 - pow(tx / 0.125, 2.0), 0.0))
-		var fang := i == 1 or i == 5
-		var ln := 0.1 if fang else 0.055
-		_taper(k, b, [x * Vector3(tx, -0.13, tz - 0.01), x * Vector3(tx, -0.13 - ln * 0.6, tz), x * Vector3(tx, -0.13 - ln, tz + 0.004)],
-				[0.016 * sc, 0.012 * sc, 0.0], BONE, 5)
-		if i % 2 == 0:
-			var lz := 0.07 + 0.1 * sqrt(maxf(1.0 - pow(tx / 0.115, 2.0), 0.0))
-			_taper(k, b, [x * Vector3(tx, -0.28, lz - 0.01), x * Vector3(tx, -0.24, lz), x * Vector3(tx, -0.22, lz)], [0.013 * sc, 0.009 * sc, 0.0], BONE, 5)
-	return x * Vector3(0, -0.2, 0.17)
+static func _skull(k, xf: Transform3D, eye: Color, sc := 1.0, cut := -1) -> Vector3:
+	return load("res://scripts/finish2_b16.gd").horned_skull(k, xf, eye, sc, cut)   # (Dec 24: sculpted, with a back to it)
 
 
 # A standing angel in marble with golden wings, halo and a golden ewer she pours from (local: facing +z, feet at
@@ -1035,6 +1002,7 @@ const STONE_SHADER := """
 shader_type spatial;
 uniform int mode = 0;
 uniform vec3 tint = vec3(1.0);
+uniform float clean = 0.0;   // the Clean look: no lichen, no cracks, bronze still brown
 varying vec3 lp;
 varying vec3 ln;
 void vertex() {
@@ -1058,6 +1026,18 @@ float n3(vec3 p) {
 float fbm(vec3 p) {
 	return n3(p) * 0.5 + n3(p * 2.03 + 11.0) * 0.27 + n3(p * 4.1 + 23.0) * 0.15 + n3(p * 8.3 + 5.0) * 0.08;
 }
+// (mode 7, finish2_b16.gd's horned skull: its UVs say where on the skull this is)
+vec3 tilt(vec3 nn, vec3 v, float h) {
+	vec3 dx = dFdx(v); vec3 dy = dFdy(v);
+	vec3 r1 = cross(dy, nn); vec3 r2 = cross(nn, dx);
+	float det = dot(dx, r1);
+	return normalize(abs(det) * nn - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+// a seam between two plates of a skull: d how far off its line, s how far along it; it wanders like a river (0..1)
+float seam(float d, float s, float px) {
+	d += 0.021 * sin(s * 31.0 + 2.2 * sin(s * 13.0)) + 0.012 * sin(s * 83.0 + 1.7 * sin(s * 29.0));
+	return (1.0 - smoothstep(0.005, 0.013 + px, abs(d))) * min(1.0, 0.012 / (px + 0.001));
+}
 void fragment() {
 	vec3 base = pow(clamp(COLOR.rgb, vec3(0.0), vec3(1.0)), vec3(2.2)) * pow(max(tint, vec3(0.0)), vec3(2.2));
 	float n = fbm(lp * 3.0);
@@ -1069,7 +1049,7 @@ void fragment() {
 		base *= 0.84 + 0.3 * n;
 		base *= 0.93 + 0.1 * n3(lp * 45.0);
 		float lichen = smoothstep(0.6, 0.74, fbm(lp * 1.7 + 4.0)) * smoothstep(0.1, 0.8, ln.y + 0.3);
-		base = mix(base, base * vec3(0.8, 0.9, 0.55), lichen * 0.6);
+		base = mix(base, base * vec3(0.8, 0.9, 0.55), lichen * 0.6 * (1.0 - clean));
 	} else if (mode == 1) {     // white marble, grey veins, polished
 		float wv = fbm(lp * 1.1 + vec3(7.0, 2.0, 5.0));
 		float v = abs(fract(dot(lp, vec3(0.55, 0.4, 0.3)) + wv * 2.4) - 0.5);
@@ -1084,7 +1064,7 @@ void fragment() {
 		float c = abs(fbm(lp * 2.2 + 9.0) - 0.5);
 		float crack = 1.0 - smoothstep(0.0, 0.013, c);
 		float ember = 1.0 - COLOR.a;
-		base *= 1.0 - crack * 0.7;
+		base *= 1.0 - crack * 0.7 * (1.0 - clean * COLOR.a);   // (Clean: whole stone, but for the cracks it burns in)
 		emit = vec3(1.0, 0.22, 0.03) * crack * ember * (0.65 + 0.35 * sin(TIME * 1.6 + lp.y * 3.0 + lp.x)) * 2.2;
 		rough = 0.7 - 0.25 * n;
 	} else if (mode == 3) {     // gold
@@ -1099,7 +1079,7 @@ void fragment() {
 	} else if (mode == 5) {     // bronze going green
 		metal = 0.5;
 		rough = 0.42 + 0.2 * n;
-		float verd = smoothstep(0.5, 0.72, fbm(lp * 5.0) + max(ln.y, 0.0) * 0.15);
+		float verd = smoothstep(0.5, 0.72, fbm(lp * 5.0) + max(ln.y, 0.0) * 0.15) * (1.0 - clean);
 		base = mix(base, pow(vec3(0.33, 0.58, 0.48), vec3(2.2)), verd * 0.8);
 		metal *= 1.0 - verd * 0.8;
 		rough = mix(rough, 0.8, verd);
@@ -1108,10 +1088,69 @@ void fragment() {
 		base *= 0.25;
 		rough = 0.6;
 	} else {                    // bone and horn
-		base *= 0.85 + 0.25 * n;
-		base *= 0.9 + 0.12 * n3(lp * 60.0);
-		rough = 0.62;
+		float big = fbm(lp * 9.0 + 3.0);
+		float w = length(fwidth(lp)) + 0.00001;
+		float hh = 0.0;
+		rough = 0.68;
+		if (UV.x > 30.0) {      // horn: rings of growth, close at the foot, worn off toward the tip; fibers along it
+			float f = UV.y;
+			float a = (UV.x - 40.0) * 6.28318;
+			vec3 c = vec3(cos(a), sin(a), 0.0);
+			float ph = pow(f, 0.8) * 17.0 + 0.5 * n3(c * 1.5 + vec3(0.0, 0.0, f * 6.0));
+			float t = fract(ph);
+			float px = fwidth(ph);
+			float worn = 1.0 - smoothstep(0.55, 0.85, f);
+			float ring = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.82, 1.0, t)) * (1.0 - smoothstep(0.3, 0.9, px));
+			float fib = n3(vec3(c.xy * 13.0, f * 7.0));
+			base *= mix(1.0, 0.55 + 0.75 * ring, worn);
+			base *= 0.72 + 0.56 * fib;
+			base = mix(base, base * vec3(1.35, 1.1, 0.85), smoothstep(0.5, 0.75, big) * 0.6);
+			hh = ring * worn * w * 1.6 + fib * w * 0.35;
+			rough = 0.42 + 0.25 * (1.0 - ring) * worn;
+		} else {
+			float pore = smoothstep(0.66, 0.84, n3(lp * 430.0)) * (1.0 - smoothstep(0.0007, 0.002, w));
+			base *= 0.86 + 0.24 * n;
+			base = mix(base, base * vec3(0.72, 0.55, 0.36), smoothstep(0.46, 0.74, big) * 0.7);   // tea-colored stains
+			base = mix(base, base * 1.12, (1.0 - smoothstep(0.3, 0.56, big)) * 0.5);
+			base *= 1.0 - pore * 0.28;
+			hh = -pore * 0.00025;
+			if (UV.x > 5.0) {   // the braincase: its plates and their seams, a crack, the rough patch the neck held on to
+				vec2 q = UV - vec2(14.0);
+				float x = abs(q.x);
+				float px = length(fwidth(q));
+				float s = 0.0;
+				if (q.y > -0.42 && q.y < 0.84) { s = max(s, seam(q.x, q.y + 3.0, px)); }                        // along the crown
+				if (x < 1.62) { s = max(s, seam(q.y - 0.82 + 0.105 * x * x, q.x + 9.0, px)); }                    // across it, ear to ear
+				if (x < 1.2) { s = max(s, seam((q.y + 0.41 + 0.3 * x) * 0.95, q.x * 1.05 + 5.0, px)); }            // the roof shape at the back
+				float r = length(vec2(x - 1.7, (q.y + 0.2) / 1.6));
+				if (x < 1.75) { s = max(s, seam(r - 0.5, atan(q.y + 0.2, x - 1.7) * 0.5 + 2.0, px) * 0.75); }      // the scale over the ear
+				vec2 cq = q - vec2(0.34, 0.12);
+				float run = cq.x * 0.55 + cq.y * 0.83;
+				float off = cq.x * 0.83 - cq.y * 0.55 + 0.09 * (n3(vec3(run * 6.0, 1.0, 4.0)) - 0.5) + 0.03 * (n3(vec3(run * 23.0, 7.0, 2.0)) - 0.5);
+				float wide = 0.016 * (1.0 - smoothstep(0.0, 0.62, abs(run))) + 0.05 * (1.0 - smoothstep(0.0, 0.11, length(cq * vec2(1.0, 0.7)) + 0.03 * n3(vec3(q * 22.0, 3.0))));
+				float ck = wide > 0.001 ? 1.0 - smoothstep(wide * 0.6, wide + px, abs(off)) : 0.0;
+				float neck = (1.0 - smoothstep(-1.25, -0.85, q.y)) * (1.0 - smoothstep(0.9, 1.5, x));
+				float pits = smoothstep(0.52, 0.75, n3(vec3(q * 26.0, 1.0))) * neck * (1.0 - smoothstep(0.02, 0.06, px));
+				base *= 1.0 - s * 0.72;
+				base = mix(base, vec3(0.012, 0.007, 0.005), ck * 0.93);
+				base *= 1.0 - pits * 0.35;
+				hh -= s * 0.0011 + ck * 0.002 + pits * 0.0008;
+			}
+			rough = 0.7 - 0.16 * (1.0 - smoothstep(0.3, 0.55, big));
+		}
+		NORMAL = tilt(NORMAL, VERTEX, hh * (1.0 - smoothstep(0.004, 0.02, w)));
 	}
+	rough *= 1.0 - 0.45 * clean;   // (scrubbed and polished)
+	base *= 1.0 + 0.1 * clean;
+#ifdef LOOK
+	// (look_layer.gd: what the look lays on. The stone itself is smooth here, so the layer brings its own bump)
+	vec3 col = pow(max(base, vec3(0.0)), vec3(1.0 / 2.2));
+	float height = 0.0;
+	float px = max(length(dFdx(lk_lp)), length(dFdy(lk_lp)));
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, px, col, height, rough, spec, metal);
+	base = pow(max(col, vec3(0.0)), vec3(2.2));
+	NORMAL = lk_bump(VERTEX, NORMAL, dFdx(VERTEX), dFdy(VERTEX), dFdx(height), dFdy(height), px);
+#endif
 	ALBEDO = base;
 	ROUGHNESS = rough;
 	METALLIC = metal;

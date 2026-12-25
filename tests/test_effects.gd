@@ -554,5 +554,35 @@ func _run() -> void:
 	else:
 		check(false, "the editor opened for the Creative checks")
 
+	# ---- the Master Crafter's blessing (Dec 23): a look of its own, wired everywhere a blessing is ----
+	var Blessings = load("res://scripts/blessings.gd")
+	var Projectile = load("res://scripts/projectile.gd")
+	var CircuitBlock = load("res://scripts/circuit_block.gd")
+	var Characters = load("res://scripts/characters.gd")
+	check("circuit_block" in Blessings.names() and Characters.own_trail("TheoAngel", "angel") == "circuit_block"
+			and Characters.TRAILS["angel"].any(func(t): return t[0] == "circuit_block"), "the Circuit Block is a blessing in the Wardrobe, and the Master Crafter's own")
+	var style: int = Projectile.LOOKS["circuit_block"]["style"]
+	check(Projectile.LOOKS.values().filter(func(l): return l["style"] == style).size() == 1 and Projectile.RIBBON_SHADER.contains("style == %d)" % style),
+			"...with a ribbon no other blessing has")
+	var shot = Projectile.new()
+	shot.kind = "circuit_block"
+	shot.visual_only = true
+	main.add_child(shot)
+	shot.set_physics_process(false)
+	var stone: Mesh = CircuitBlock.mesh()
+	check(shot.find_children("*", "MeshInstance3D", true, false).any(func(m): return m.mesh == stone), "...thrown, it is the block")
+	var arrays := stone.surface_get_arrays(0)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var inside_out := 0
+	for i in range(0, at.size(), 3):
+		if (at[i + 2] - at[i]).cross(at[i + 1] - at[i]).dot(facing[i]) <= 0.0:
+			inside_out += 1
+	check(at.size() > 0 and at.size() / 3 <= 6000 and inside_out == 0, "...of %d triangles, every one facing out (%d don't)" % [at.size() / 3, inside_out])
+	check(stone.get_aabb().size.length() < 0.36 and CircuitBlock.light_line_count() <= CircuitBlock.LIGHT_LINES,
+			"...hand-sized (%s), its lines of light (%d) all fitting the shader" % [stone.get_aabb().size, CircuitBlock.light_line_count()])
+	check(not CircuitBlock.BLOCK_SHADER.contains("instance uniform") and not CircuitBlock.SHAPES.contains("instance uniform"), "...no per-instance numbers in its shaders")
+	shot.free()
+
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

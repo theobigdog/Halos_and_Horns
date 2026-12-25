@@ -24,6 +24,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const DD = preload("res://scripts/demon_den.gd")
 const CD = preload("res://scripts/chapel_dress.gd")
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the display stands: Dec 24)
 const MX = preload("res://scripts/merch_display.gd")   # (the haloes for sale behind the checkout, Ted, Dec 14)
 
 const W := 10.0
@@ -256,19 +257,29 @@ static func _checkout(b) -> void:
 	b.ab(HB.TIMBER, Vector3(x0, COUNTER_TOP - 0.06, z0), Vector3(x1, COUNTER_TOP, z1 + 0.04), Color("#b8946a"))
 
 
-# A tiered display stand: three white steps, each edged in gilt (every step a place for a prop).
+# A tiered display stand: three white steps, each edged in gilt (every step a place for a prop). What you stand things on and
+# bump into, and its plinth; the joinery is finish2_b11.gd's (_fine).
+static func _tiers() -> Array:
+	return [[STAND.x, STAND.y, 0.5], [STAND.x - 0.34, STAND.y - 0.24, 0.78], [STAND.x - 0.66, STAND.y - 0.46, 1.02]]
+
+
 static func _stand(b, c: Vector2) -> void:
 	var HB = load("res://scripts/hollow_buildings.gd")
-	var tiers := [[STAND.x, STAND.y, 0.5], [STAND.x - 0.34, STAND.y - 0.24, 0.78], [STAND.x - 0.66, STAND.y - 0.46, 1.02]]
 	var y0 := FLOOR + 0.08
 	b.ab(HB.TIMBER, Vector3(c.x - STAND.x * 0.5 + 0.05, FLOOR, c.y - STAND.y * 0.5 + 0.05), Vector3(c.x + STAND.x * 0.5 - 0.05, y0, c.y + STAND.y * 0.5 - 0.05), IVORY.darkened(0.3), false)
-	for t: Array in tiers:
+	for t: Array in _tiers():
 		var hx: float = t[0] * 0.5
 		var hz: float = t[1] * 0.5
-		var top: float = t[2]
-		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx, y0, c.y - hz), Vector3(c.x + hx, top, c.y + hz), IVORY)
-		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx - 0.008, top - 0.032, c.y - hz - 0.008), Vector3(c.x + hx + 0.008, top - 0.008, c.y + hz + 0.008), GOLD, false)
-		y0 = top - 0.02
+		b.solid(Vector3(c.x - hx, y0, c.y - hz), Vector3(c.x + hx, t[2], c.y + hz))
+		y0 = float(t[2]) - 0.02
+
+
+static func _fine() -> Dictionary:
+	var k := {}
+	for i in STANDS.size():
+		var c: Vector2 = STANDS[i]
+		F2.tier_stand(k, Vector3(c.x, FLOOR, c.y), _tiers(), FLOOR + 0.08, IVORY, GOLD, 0.07 + 0.23 * i)
+	return k
 
 
 # Produce bins down the right wall: each a stand with two slatted crates, the back one higher, tipped to the room.
@@ -314,6 +325,7 @@ static func _scale_table(b, hw2: float) -> void:
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
+static var _stands: ArrayMesh = null
 static var _signs := {}
 
 
@@ -335,7 +347,6 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			_baskets(k, look, Vector3(bk.x, FLOOR, bk.y))
 		_chains(k, kd)
 		_heaven(k, kd)
-		_lamps(k)
 		_outside(k, look)
 		_outside_heaven(kd)
 		# haloes for sale on velvet boards behind the checkout, under the high shelves between their brackets (Ted,
@@ -362,6 +373,9 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			# ("ch_*": the chapel's own shader, so the relics' stars twinkle as the chapel's do)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else (MX.material(m) if m.begins_with("mx_") else K.dmat(m)))
 		_cache[look] = mesh
+	if _stands == null:
+		_stands = F2.mesh(_fine())
+	F2.inside(root, _stands)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
@@ -715,14 +729,27 @@ static func _scale(k: Dictionary) -> void:
 	var face := at + Vector3(0, 0.36, 0.0)
 	var fb := Basis(Vector3.UP, -PI * 0.5)   # (the dial faces the shop: -x)
 	P.into(gloss, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, -0.04, en], [0.14, -0.04], [0.15, -0.02], [0.15, 0.03], [0.13, 0.04, Color(0.98, 0.97, 0.93)], [0.0, 0.04]], Vector3.ZERO, 24))
-	for i in 12:   # (the ticks and the needle, on the face)
-		var a := TAU * i / 12.0
-		P.hbox(gloss, face + fb * Vector3(cos(a) * 0.11, sin(a) * 0.11, 0.042), Vector3(0.006, 0.02, 0.003), Color(0.1, 0.1, 0.1), fb * Basis(Vector3.BACK, a + PI * 0.5))
-	P.hbox(gloss, face + fb * Vector3(0.03, 0.03, 0.046), Vector3(0.006, 0.1, 0.003), Color(0.8, 0.1, 0.08), fb * Basis(Vector3.BACK, -0.75))
+		P.lathe(t, [[0.0, -0.045, en], [0.115, -0.045], [0.138, -0.036], [0.148, -0.018], [0.15, 0.0], [0.15, 0.028]], Vector3.ZERO, 40)
+		P.lathe(t, [[0.137, 0.0365, Color(0.98, 0.97, 0.93)], [0.0, 0.0365]], Vector3.ZERO, 40))
+	P.into(steel, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:   # (a bright bezel round the dial)
+		P.lathe(t, [[0.1505, 0.022, Color(0.74, 0.75, 0.77)], [0.1555, 0.027], [0.1555, 0.037], [0.149, 0.0425], [0.139, 0.042], [0.1355, 0.036]], Vector3.ZERO, 40))
+	for i in 60:   # (the ticks, long at every fifth, and the tapered needle on its hub)
+		var a := TAU * i / 60.0
+		var ln := 0.022 if i % 5 == 0 else 0.009
+		var wd := 0.0025 if i % 5 == 0 else 0.0011
+		var d := Vector3(cos(a), sin(a), 0)
+		var s := Vector3(-sin(a), cos(a), 0) * wd
+		var o := Vector3(0, 0, 0.0375)
+		CP._quad(gloss, face + fb * (d * 0.128 + s + o), face + fb * (d * 0.128 - s + o), face + fb * (d * (0.128 - ln) - s + o), face + fb * (d * (0.128 - ln) + s + o), Color(0.1, 0.1, 0.1), fb * Vector3.BACK)
+	var nd := Vector3(0.68, 0.73, 0)
+	var ns := Vector3(-nd.y, nd.x, 0)
+	for e: float in [-1.0, 1.0]:
+		CP._tri(gloss, face + fb * (nd * 0.118 + Vector3(0, 0, 0.0395)), face + fb * (nd * -0.034 + Vector3(0, 0, 0.0425)), face + fb * (nd * -0.03 + ns * 0.0055 * e + Vector3(0, 0, 0.0392)), Color(0.8, 0.1, 0.08), fb * (Vector3.BACK + ns * e))
+	P.into(steel, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0125, 0.0366, Color(0.74, 0.75, 0.77)], [0.012, 0.044], [0.0075, 0.0475], [0.0, 0.0482]], Vector3.ZERO, 18))
 	# the pan
-	P.lathe(steel, [[0.0, 0.48, Color(0.75, 0.76, 0.78)], [0.2, 0.5], [0.24, 0.56], [0.23, 0.565], [0.19, 0.51], [0.0, 0.495]], at, 24, Vector2(1.0, 0.8))
-	DK.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
+	P.lathe(steel, [[0.0, 0.48, Color(0.75, 0.76, 0.78)], [0.12, 0.483], [0.185, 0.496], [0.216, 0.52], [0.234, 0.553], [0.2425, 0.558], [0.2435, 0.5645], [0.236, 0.567], [0.2275, 0.561], [0.209, 0.527], [0.18, 0.505], [0.12, 0.493], [0.0, 0.49]], at, 44, Vector2(1.0, 0.8))
+	DK.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 14)
 
 
 # A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, their sides a grid
@@ -972,22 +999,9 @@ static func _outside_heaven(kd: Dictionary) -> void:
 			_wing(g, c + Vector3(wx * 0.085, -0.05, 0.0), wx, 0.25, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, false, false)
 
 
-# Pendant lamps: an ivory enamel shade on a cord, a gilt ring round its rim, a bulb under it.
-static func _ring(c: Vector3, r: float) -> Array:
-	var out := []
-	for i in 21:
-		var a := TAU * i / 20.0
-		out.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
-	return out
-
-
-static func _lamps(k: Dictionary) -> void:
-	var gloss := K.s(k, "gloss")
-	for at: Vector3 in [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]:
-		DK.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
-		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.93, 0.9, 0.82), Color(0.99, 0.97, 0.92))
-		P.tube(K.s(k, "gilt"), _ring(at + Vector3(0, -0.262, 0), 0.232), 0.008, GOLD, 5)
-		P.blob(K.s(k, "bulb"), at + Vector3(0, -0.26, 0), Vector3(0.045, 0.06, 0.045), Color(1, 0.9, 0.7))
+# Where the hanging lamps hang, 4 mm under their shades' tops (finish2_b9.gd draws them, and the goosenecks' shades outside).
+static func lamp_spots() -> Array:
+	return [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]
 
 
 # Outside: gutters and downpipes, gooseneck lamps over the name board, a meter box, a lamp over the back door.
@@ -1011,8 +1025,6 @@ static func _outside(k: Dictionary, look: int) -> void:
 		var base := Vector3(x, 4.17, hd + 0.17)
 		P.hbox(iron, base, Vector3(0.1, 0.12, 0.02), Color(0.12, 0.2, 0.16))
 		DK.tube(iron, [base, base + Vector3(0, 0.12, 0.1), base + Vector3(0, 0.08, 0.36), base + Vector3(0, -0.02, 0.44)], 0.014, Color(0.12, 0.2, 0.16), 6)
-		P.into(gloss, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(28.0)), base + Vector3(0, -0.04, 0.46)), func(t: SurfaceTool) -> void:
-			K.shade(t, Vector3.ZERO, 0.03, 0.14, 0.13, Color(0.12, 0.2, 0.16), Color(0.95, 0.94, 0.88)))
 	# a meter box on the right wall
 	P.hbox(gloss, Vector3(hw + 0.07, 1.5, 1.6), Vector3(0.12, 0.5, 0.36), Color(0.6, 0.62, 0.6))
 	P.lathe(K.s(k, "glass"), [[0.0, 0.0, Color.WHITE], [0.08, 0.0], [0.08, 0.04], [0.0, 0.06]], Vector3(hw + 0.13, 1.55, 1.6), 12)

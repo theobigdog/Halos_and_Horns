@@ -24,9 +24,10 @@ const CoffeeCup = preload("res://scripts/coffee_cup.gd")   # (the Night-shift Gu
 const ChromeWheel = preload("res://scripts/chrome_wheel.gd")   # (Heaven's Road Captain's wheel, Dec 22)
 const MirrorBall = preload("res://scripts/mirror_ball.gd")   # (the Disco Angel's mirror ball, Dec 22)
 const Snowball = preload("res://scripts/snowball.gd")   # (the Snow Angel's snowball, Dec 22)
+const CircuitBlock = preload("res://scripts/circuit_block.gd")   # (the Master Crafter's wired stone, Dec 23)
 
 const Brush = preload("res://scripts/brush.gd")
-var _free_of_brush := -1   # 1: thrown from inside a hedge or a big bush, and not out of it yet (-1: not looked)
+var _free_of_brush := -1   # 1: thrown from inside a big bush, and not out of it yet (-1: not looked)
 const DAMAGE := 25
 const GameRules = preload("res://scripts/game_rules.gd")
 const LIFETIME := 3.0
@@ -92,7 +93,7 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() and book:
 		hit = _book_sweep(from, to)   # a big book: it hits anything it brushes, not just dead center
-	# A hedge or a big bush (brush.gd, Dec 20): it flies in, so nobody is safe inside one, but it doesn't come out the
+	# A big bush (brush.gd, Dec 20): it flies in, so nobody is safe inside one, but it doesn't come out the
 	# far side. One thrown from inside gets out. (Flowers, grass and small plants never stop anything.)
 	var space := get_world_3d().direct_space_state
 	if _free_of_brush < 0:
@@ -274,6 +275,7 @@ const LOOKS := {
 	"chrome_wheel": {"w": 0.26, "len": 2.2, "style": 22, "tail": Color(0.62, 0.65, 0.7), "motes": 14.0},
 	"mirror_ball": {"w": 0.34, "len": 2.6, "style": 23, "tail": Color(0.72, 0.66, 1.0), "motes": 14.0},
 	"snowball": {"w": 0.26, "len": 2.4, "style": 24, "tail": Color(0.66, 0.85, 1.0), "motes": 18.0},
+	"circuit_block": {"w": 0.36, "len": 2.8, "style": 25, "tail": Color(0.42, 0.02, 0.03), "motes": 18.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -325,6 +327,7 @@ func _build_look() -> void:
 		"chrome_wheel": ChromeWheel.make(self)
 		"mirror_ball": MirrorBall.make(self)
 		"snowball": Snowball.make(self)
+		"circuit_block": CircuitBlock.make(self)
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -846,6 +849,8 @@ func _process(delta: float) -> void:
 			MirrorBall.spin(self, dir)
 		"snowball":
 			Snowball.spin(self, dir)
+		"circuit_block":
+			CircuitBlock.spin(self, dir)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -1099,6 +1104,8 @@ func _trail_mote(p: Vector3) -> void:
 			MirrorBall.mote(self, parent, p)
 		"snowball":
 			Snowball.mote(self, parent, p)
+		"circuit_block":
+			CircuitBlock.mote(self, parent, p)
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -1454,6 +1461,8 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 			MirrorBall.impact(self, parent, pos, n, on_demon, count)
 		"snowball":
 			Snowball.impact(self, parent, pos, n, on_demon, count)
+		"circuit_block":
+			CircuitBlock.impact(self, parent, pos, n, on_demon, count)
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -2829,6 +2838,34 @@ void fragment() {
 		float flake = step(0.5, rnd) * (1.0 - smoothstep(0.05, 0.1, length(f) * (1.0 + 0.55 * abs(sin(fa * 3.0)))));
 		c = mix(mix(vec3(0.93, 0.97, 1.0), col2.rgb, clamp(t * 0.8 + abs(v) * 0.35, 0.0, 1.0)), vec3(1.0), flake);
 		a = (wide * (0.26 + 0.24 * lump) + exp(-v * v * 6.0) * 0.2 * (1.0 - t)) * smoothstep(0.03, 0.18, t) + flake * 0.85;
+	} else if (style == 25) {
+		// Master Crafter (circuit_block.gd): the circuit it lays in the air: five lit lines, each jogging aside at 45 degrees and
+		// ending in a round stud, on a thin dark red haze. They lie still in the band; the light runs back along them, slowly
+		vec2 q = vec2(t * 2.8, v * 0.18 * (1.0 - 0.55 * t));     // (metres)
+		// each line: how far aside it starts and ends, where it jogs, where it stops
+		vec4 ln[5] = vec4[5](vec4(0.0, 0.05, 0.62, 2.3), vec4(-0.035, -0.095, 0.26, 1.25), vec4(0.04, 0.115, 0.16, 0.95),
+				vec4(0.05, 0.012, 1.0, 1.7), vec4(0.0, -0.055, 0.95, 1.95));
+		float px = fwidth(v) * 0.18;
+		float ink = 0.0;
+		float lit = 0.0;
+		for (int i = 0; i < 5; i++) {
+			vec4 l = ln[i];
+			float from = i > 2 ? l.z - 0.02 : 0.0;                    // (the last two branch off the first)
+			vec2 jog = vec2(abs(l.y - l.x), l.y - l.x);
+			float k = clamp(dot(q - vec2(l.z, l.x), jog) / dot(jog, jog), 0.0, 1.0);
+			float d = length(q - vec2(min(q.x, l.z), l.x));           // (straight, aside, straight again: the nearest of the three)
+			d = min(d, length(q - vec2(l.z, l.x) - jog * k));
+			d = min(d, length(q - vec2(max(q.x, l.z + jog.x), l.y)));
+			float w = max(0.0052, px * 0.7);
+			float line = (1.0 - smoothstep(w, w + max(px, 0.002), d)) * step(from, q.x) * step(q.x, l.w);
+			float stud = 1.0 - smoothstep(0.013, 0.013 + max(px, 0.003), length(q - vec2(l.w, l.y)));
+			float on = max(line, stud);
+			ink = max(ink, on);
+			lit = max(lit, on + exp(-d * d * 3500.0) * 0.4 * step(from, q.x) * step(q.x, l.w));
+		}
+		float run = exp(-pow((fract(q.x * 0.55 - TIME * 0.75) - 0.5) * 5.0, 2.0));
+		c = mix(mix(col.rgb, col2.rgb, smoothstep(0.0, 0.8, t)), vec3(0.95, 0.13, 0.07), ink * (0.2 + 0.6 * run) * (1.0 - 0.6 * t));
+		a = exp(-v * v * 3.4) * 0.16 + lit * (0.72 + 0.28 * run) * smoothstep(0.02, 0.07, t);
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;

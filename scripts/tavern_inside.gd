@@ -10,6 +10,7 @@ const TV = preload("res://scripts/tavern.gd")
 const RV = preload("res://scripts/refined_village_a.gd")
 const K = preload("res://scripts/house_kit.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const FY := TV.FY
 const F2 := TV.F2
@@ -62,52 +63,22 @@ static func collide(b) -> void:
 
 # ---------------------------------------------------------------- the look
 
-static func dress(kv: Dictionary, kh: Dictionary, look: int) -> void:
+static func dress(kv: Dictionary, _kh: Dictionary, _look: int) -> void:
 	_partitions(kv)
 	_bar(kv)
-	_tables(kv)
 	_hearth(kv)
 	_kitchen(kv)
 	_stair(kv)
-	_upstairs(kv, kh, look)
+	_upstairs(kv)
 
 
-# A lime face with openings (RV._face), its reveals `depth` deep.
-# (Dec 20, the flicker check: a doorway's reveals lay in the floor's plane and the stair's or wall's plane at its ends.
-# A face with an opening at its foot runs 1 cm on into the floor, and an opening at an end stops 1 cm short of it.)
-static func _wall_face(kv: Dictionary, o: Vector3, u: Vector3, len: float, hgt: float, holes: Array, depth: float) -> void:
-	const E := 0.01
-	var y0 := -E if holes.any(func(h: Array) -> bool: return float(h[2]) <= 0.0) else 0.0
-	var hs := holes.map(func(h: Array) -> Array:
-		return [maxf(float(h[0]), E), minf(float(h[1]), len - E), y0 if float(h[2]) <= 0.0 else h[2], h[3], h[4]])
-	RV._face(RV._s(kv, "lime"), o, u, Vector3.UP, [Vector2(0, y0), Vector2(len, y0), Vector2(len, hgt), Vector2(0, hgt)], hs, depth,
-			Color(0.93, 0.9, 0.84, 0.05))
-
-
+# (The walls themselves, inner faces and partitions, their timber and trim: finish2_b14.gd, Dec 24.)
 static func _partitions(kv: Dictionary) -> void:
-	# the kitchen's: from the stair's side to the right wall, an opening at each end, a beam over each
+	# over each opening of the kitchen's partition, a beam
 	var x0 := TV.SX1
 	var x1 := TV.HW - TV.T
-	var L := x1 - x0
-	var h := TV.F2 - 0.06 - FY
-	var ops := [[0.0, -2.0 - x0, 0.0, 2.45, 0], [3.15 - x0, L, 0.0, 2.45, 0]]
-	_wall_face(kv, Vector3(x0, FY, TV.P0_Z + 0.06), Vector3.RIGHT, L, h, ops, 0.06)
-	var mir := ops.map(func(o: Array) -> Array: return [L - float(o[1]), L - float(o[0]), o[2], o[3], 0])
-	_wall_face(kv, Vector3(x1, FY, TV.P0_Z - 0.06), Vector3.LEFT, L, h, mir, 0.06)
-	RV._poly(RV._s(kv, "lime"), [Vector3(x0, FY + 2.45, TV.P0_Z - 0.06), Vector3(x0, FY + 2.45, TV.P0_Z + 0.06),
-			Vector3(x0, FY + h, TV.P0_Z + 0.06), Vector3(x0, FY + h, TV.P0_Z - 0.06)], Color(0.93, 0.9, 0.84, 0.05), Vector3.LEFT)
 	for e: Array in [[x0, -2.0], [3.15, x1]]:
 		RV._beam(kv, Vector3(e[0], FY + 2.52, TV.P0_Z + 0.09), Vector3(e[1], FY + 2.52, TV.P0_Z + 0.09), 0.16, 0.06, Vector3.BACK, RV.OAK_D, 500.0 + float(e[0]))
-	# upstairs: the landing's (two doorways for DoorKit's doors) and the one between the guest rooms
-	var hz := TV.HD - TV.T
-	var h2 := TV.CEIL2 - F2
-	var dz: float = TV.ROOM_DOOR_Z
-	var d_ops := [[hz - dz - 0.5, hz - dz + 0.5, 0.0, 2.3, 0], [hz + dz - 0.5, hz + dz + 0.5, 0.0, 2.3, 0]]
-	_wall_face(kv, Vector3(TV.P1_X - 0.06, F2, -hz), Vector3.BACK, hz * 2.0, h2, d_ops, 0.06)
-	_wall_face(kv, Vector3(TV.P1_X + 0.06, F2, hz), Vector3.FORWARD, hz * 2.0, h2, d_ops, 0.06)
-	var l2 := x1 - TV.P1_X - 0.06
-	_wall_face(kv, Vector3(TV.P1_X + 0.06, F2, TV.P2_Z + 0.06), Vector3.RIGHT, l2, h2, [], 0.06)
-	_wall_face(kv, Vector3(x1, F2, TV.P2_Z - 0.06), Vector3.LEFT, l2, h2, [], 0.06)
 
 
 # The bar: a boarded counter with an oak top and a foot rail, three hand pumps, kegs lying on a stillage behind it, each
@@ -138,10 +109,12 @@ static func _bar(kv: Dictionary) -> void:
 	# the hand pumps: a turned brass base, a long oak handle leaning toward the barman, a knob
 	for x: float in [1.25, 2.05, 2.85]:
 		var at := Vector3(x, top + 0.015, (z0 + z1) * 0.5 - 0.05)
-		P.lathe(ir, [[0.0, 0.0, brass], [0.06, 0.0], [0.06, 0.02], [0.035, 0.04], [0.03, 0.12], [0.045, 0.14], [0.0, 0.15]], at, 12)
-		RV._rod(pl, at + Vector3(0, 0.14, 0), at + Vector3(0, 0.5, -0.1), 0.022, Color(0.3, 0.2, 0.13, 0.8), 8)
-		P.blob(pl, at + Vector3(0, 0.5, -0.1), Vector3(0.035, 0.05, 0.035), Color(0.82, 0.78, 0.7, 0.8))
-		RV._rod(ir, at + Vector3(0, 0.08, 0.03), at + Vector3(0, 0.05, 0.12), 0.012, brass, 6)
+		# (rounder, Dec 23: beads turned on the base, a collar where the handle goes in, the handle swelling to a china knob)
+		P.lathe(ir, [[0.0, 0.0, brass], [0.06, 0.0], [0.0635, 0.004], [0.0635, 0.012], [0.059, 0.018], [0.048, 0.026], [0.038, 0.038], [0.033, 0.055], [0.0305, 0.085], [0.0315, 0.108], [0.0375, 0.112], [0.0395, 0.118], [0.0375, 0.124], [0.035, 0.127], [0.043, 0.136], [0.0425, 0.143], [0.032, 0.151], [0.0, 0.156]], at, 26)
+		P.into(pl, Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0, 0.36, -0.1).normalized())), at + Vector3(0, 0.14, 0)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0175, 0.0, Color(0.3, 0.2, 0.13, 0.8)], [0.0185, 0.06], [0.0235, 0.17], [0.0245, 0.24], [0.0195, 0.31], [0.0165, 0.332], [0.0215, 0.336], [0.0215, 0.343], [0.017, 0.348],
+				[0.021, 0.35, Color(0.82, 0.78, 0.7, 0.8)], [0.031, 0.366], [0.0355, 0.389], [0.0325, 0.409], [0.0215, 0.424], [0.0, 0.43]], Vector3.ZERO, 20))
+		DK.tube(ir, [at + Vector3(0, 0.08, 0.03), at + Vector3(0, 0.083, 0.07), at + Vector3(0, 0.077, 0.1), at + Vector3(0, 0.052, 0.12), at + Vector3(0, 0.03, 0.123)], 0.0115, brass, 14)
 	# the stillage: two rails on legs, the kegs lying on it heads toward the bar, each tapped
 	var sy := FY + KEG_Y - 0.3
 	for z: float in [STILL[2] + 0.12, STILL[3] - 0.08]:
@@ -159,54 +132,27 @@ static func _bar(kv: Dictionary) -> void:
 		RV._rod(ir, Vector3(x, FY + 1.8, -1.52), Vector3(x, FY + 2.03, -1.34), 0.01, RV.IRON, 5)
 
 
-# The great tun's tap (RV._tap) at scale s, its head at `at`, facing +z.
+# A keg's tap, its head at `at`, facing +z (Dec 24: the great tun's tap shrunk to a third was 1,260 triangles each): an oak
+# bung, a turned brass barrel, the key through it with an oak grip, the spout bending down to a flared mouth. s: its size.
 static func _small_tap(kv: Dictionary, at: Vector3, s: float) -> void:
-	var xf := Transform3D(Basis().scaled(Vector3.ONE * s), at)
-	for m: String in ["planks", "iron"]:
-		P.into(RV._s(kv, m), xf, func(t: SurfaceTool) -> void:
-			var k2 := {"planks": P.begin(), "iron": P.begin()}
-			k2[m] = t
-			RV._tap(k2, Vector3.ZERO))
-
-
-# Trestle tables and benches, and the little table with two stools by the hearth.
-static func _tables(kv: Dictionary) -> void:
+	var br := RV._s(kv, "iron")
 	var pl := RV._s(kv, "planks")
-	var j := 0
-	for t: Array in TABLES:
-		var c := Vector3(t[0], FY, t[1])
-		var ax := Vector3.RIGHT if t[2] else Vector3.BACK
-		var ac := Vector3.BACK if t[2] else Vector3.RIGHT
-		var bas := Basis(ax, Vector3.UP, ax.cross(Vector3.UP))
-		for k in 3:   # (the top: three boards)
-			var o := ac * (k - 1) * 0.265
-			RV._beam(kv, c + o + Vector3.UP * 0.735 - ax * 0.8, c + o + Vector3.UP * 0.735 + ax * 0.8, 0.26, 0.05, Vector3.UP, RV.OAK.lightened(0.04 * k), 600.0 + j * 10 + k)
-		for sg: float in [-1.0, 1.0]:   # (trestles: a leg pair on a foot, a stretcher)
-			var e := c + ax * sg * 0.6
-			P.hbox(pl, e + Vector3.UP * 0.035, Vector3(0.08, 0.07, 0.7) * Vector3(1, 1, 1) if t[2] else Vector3(0.7, 0.07, 0.08), WOOD.darkened(0.1))
-			P.hbox(pl, e + Vector3.UP * 0.39, Vector3(0.07, 0.64, 0.1) if t[2] else Vector3(0.1, 0.64, 0.07), WOOD)
-			P.hbox(pl, e + Vector3.UP * 0.68, Vector3(0.08, 0.06, 0.62) if t[2] else Vector3(0.62, 0.06, 0.08), WOOD.darkened(0.06))
-		RV._beam(kv, c - ax * 0.62 + Vector3.UP * 0.3, c + ax * 0.62 + Vector3.UP * 0.3, 0.08, 0.05, Vector3.UP, RV.OAK_D, 610.0 + j)
-		# the benches either side
-		for sg: float in [-1.0, 1.0]:
-			var bc := c + ac * sg * 0.6
-			RV._beam(kv, bc + Vector3.UP * 0.425 - ax * 0.75, bc + Vector3.UP * 0.425 + ax * 0.75, 0.3, 0.05, Vector3.UP, RV.OAK.darkened(0.05), 620.0 + j * 10 + sg)
-			for se: float in [-0.6, 0.6]:
-				P.hbox(pl, bc + ax * se + Vector3.UP * 0.2, Vector3(0.05, 0.4, 0.26) if t[2] else Vector3(0.26, 0.4, 0.05), WOOD.darkened(0.08))
-		j += 1
-	# the small table: a square top on four legs, two stools
-	var c3 := Vector3(T3.x, FY, T3.z)
-	for k in 3:
-		RV._beam(kv, c3 + Vector3(-0.4, 0.735, (k - 1) * 0.265), c3 + Vector3(0.4, 0.735, (k - 1) * 0.265), 0.26, 0.05, Vector3.UP, RV.OAK.lightened(0.03 * k), 640.0 + k)
-	for sx: float in [-0.32, 0.32]:
-		for sz: float in [-0.32, 0.32]:
-			RV._beam(kv, c3 + Vector3(sx, 0.0, sz), c3 + Vector3(sx, 0.71, sz), 0.06, 0.06, Vector3.BACK, RV.OAK_D, 645.0 + sx + sz * 3.0)
-	for sx: float in [-0.75, 0.75]:
-		var s := c3 + Vector3(sx, 0, 0)
-		P.lathe(pl, [[0.0, 0.44, WOOD], [0.17, 0.44], [0.17, 0.48], [0.0, 0.48]], s, 16)
-		for a in 3:
-			var d := Vector3(cos(TAU * a / 3.0), 0, sin(TAU * a / 3.0))
-			RV._rod(pl, s + d * 0.15, s + d * 0.1 + Vector3.UP * 0.44, 0.022, WOOD.darkened(0.1), 6)
+	var brass := Color(0.66, 0.5, 0.26)
+	var oak := Color(0.45, 0.32, 0.21, 0.8)
+	var along := Basis(Vector3.RIGHT, PI * 0.5)
+	var z := func(p: Array) -> Array: return p.map(func(e: Array) -> Array: return [float(e[0]) * s, float(e[1]) * s] + e.slice(2))
+	P.into(pl, Transform3D(along, at), func(t: SurfaceTool) -> void:
+		P.lathe(t, z.call([[0.21, 0.0, Color(0.5, 0.37, 0.25, 0.8)], [0.2, 0.06], [0.12, 0.1], [0.0, 0.1]]), Vector3.ZERO, 12))
+	P.into(br, Transform3D(along, at + Vector3(0, 0, 0.1 * s)), func(t: SurfaceTool) -> void:
+		P.lathe(t, z.call([[0.1, 0.0, brass], [0.1, 0.06], [0.064, 0.09], [0.06, 0.23], [0.098, 0.28], [0.1, 0.36], [0.066, 0.42], [0.05, 0.48]]), Vector3.ZERO, 10))
+	var kc := at + Vector3(0, 0, 0.42 * s)
+	P.into(br, Transform3D(Basis(), kc + Vector3(0, -0.15 * s, 0)), func(t: SurfaceTool) -> void:
+		P.lathe(t, z.call([[0.0, -0.02, brass], [0.045, 0.0], [0.04, 0.05], [0.04, 0.22], [0.062, 0.25], [0.036, 0.3], [0.036, 0.35]]), Vector3.ZERO, 8))
+	P.into(pl, Transform3D(Basis(Vector3.RIGHT, -0.22), kc + Vector3(0, 0.19 * s, 0)), func(t: SurfaceTool) -> void:
+		P.lathe(t, z.call([[0.028, 0.0, oak], [0.042, 0.24], [0.034, 0.3], [0.058, 0.36], [0.0, 0.43]]), Vector3.ZERO, 8))
+	P.tube(br, [Vector3(0, 0, 0.55), Vector3(0, -0.01, 0.61), Vector3(0, -0.05, 0.66), Vector3(0, -0.12, 0.685), Vector3(0, -0.24, 0.69)].map(func(p: Vector3) -> Vector3: return at + p * s), 0.044 * s, brass, 8)
+	P.into(br, Transform3D(Basis(Vector3.RIGHT, PI), at + Vector3(0, -0.2, 0.69) * s), func(t: SurfaceTool) -> void:
+		P.lathe(t, z.call([[0.044, 0.0, brass], [0.062, 0.09], [0.04, 0.095, Color(0.06, 0.04, 0.02)], [0.0, 0.05]]), Vector3.ZERO, 9))
 
 
 # The hearth: a rubble breast with an opening, a dressed lintel, a fire of logs on iron dogs glowing in it, a crane
@@ -230,8 +176,7 @@ static func _hearth(kv: Dictionary) -> void:
 	# the lintel: one dressed stone, proud of the breast
 	P.hbox(st, Vector3(bx0 - 0.02, oy + 0.13, (bz0 + bz1) * 0.5), Vector3(0.1, 0.26, ozi - ozo + 0.5), Color(0.66, 0.63, 0.58, RV.DRESSED))
 	P.hbox(st, Vector3(bx0 - 0.06, oy + 0.3, (bz0 + bz1) * 0.5), Vector3(0.2, 0.07, bz1 - bz0 + 0.1), Color(0.62, 0.6, 0.56, RV.DRESSED))
-	# upstairs the breast carries on through the front guest room
-	RV._prism(st, [Vector2(bx0, bz0), Vector2(bx1, bz0), Vector2(bx1, bz1), Vector2(bx0, bz1)], F2, TV.CEIL2, rub, false, false)
+	# (upstairs the breast carries on through the front guest room: finish2_b14.gd, Dec 24)
 	# the fire: iron dogs, three logs, embers and flames
 	var ir := RV._s(kv, "iron")
 	var fc := Vector3(bx1 - 0.48, FY + 0.04, (bz0 + bz1) * 0.5)
@@ -282,11 +227,7 @@ static func _kitchen(kv: Dictionary) -> void:
 	for x: float in [1.33, 2.47]:
 		P.hbox(st, Vector3(x, (sy0 + sy1) * 0.5, -3.475), Vector3(0.06, sy1 - sy0, 0.42), dr)
 	RV._poly(st, [Vector3(1.36, sy0 + 0.061, -3.265), Vector3(2.44, sy0 + 0.061, -3.265), Vector3(2.44, sy0 + 0.061, -3.685), Vector3(1.36, sy0 + 0.061, -3.685)], Color(0.3, 0.29, 0.27, RV.DRESSED), Vector3.UP)
-	# shelves on the left wall (bare)
-	for y: float in [0.5, 1.0, 1.5]:
-		P.hbox(pl, Vector3(-4.585, FY + y - 0.015, -2.775), Vector3(0.33, 0.03, 1.65), WOOD)
-	for z: float in [-3.58, -1.97]:
-		P.hbox(pl, Vector3(-4.585, FY + 0.8, z), Vector3(0.33, 1.6, 0.03), WOOD.darkened(0.08))
+	# (the shelves on the left wall, bare: finish2_b14.gd)
 	# the flour barrel
 	TV.cask(kv, Vector3(3.9, FY + 0.4, -3.2), Vector3.UP, 0.8, 0.33, 0.29, 24, Color(0.5, 0.37, 0.25), 720.0, [0.12, 0.3, 0.7, 0.88])
 	# the cellar's trapdoor: boards in a frame, iron straps, a ring
@@ -312,72 +253,23 @@ static func _stair(kv: Dictionary) -> void:
 	var x := TV.SX1
 	var a := Vector3(x + 0.004, TV.nose(TV.ST_Z) - 0.06, TV.ST_Z)
 	var c := Vector3(x + 0.004, TV.nose(TV.ST_TOP) - 0.06, TV.ST_TOP)
-	var up := (c - a).normalized().cross(Vector3.RIGHT).normalized() * -1.0
 	RV._beam(kv, a, c, 0.3, 0.04, Vector3.RIGHT, RV.OAK_D, 800.0)
 	# under it, upright boards to the floor
 	var pts := [Vector3(x + 0.012, FY, TV.ST_Z), Vector3(x + 0.012, FY, TV.ST_TOP), Vector3(x + 0.012, TV.nose(TV.ST_TOP) - 0.19, TV.ST_TOP),
 			Vector3(x + 0.012, TV.nose(TV.ST_Z) - 0.19, TV.ST_Z)]
 	RV._poly(RV._s(kv, "planks"), pts, Color(0.42, 0.31, 0.21, 0.2), Vector3.RIGHT)
-	# balusters, two a tread, and the handrail over them
-	var pl := RV._s(kv, "planks")
-	var rail := 0.92
-	for i in range(1, TV.ST_N + 1):
-		var za := TV.ST_Z - TV.ST_RUN * (i - 1)
-		for f: float in [0.3, 0.75]:
-			var z := za - TV.ST_RUN * f
-			if i == 1 and f < 0.5:
-				continue   # (the newel stands there)
-			var y0 := FY + TV._rise() * i
-			var y1 := TV.nose(z) + rail - 0.04
-			P.hbox(pl, Vector3(x - 0.07, (y0 + y1) * 0.5, z), Vector3(0.04, y1 - y0, 0.04), WOOD.darkened(0.05))
-	var nw := TV.newel()
-	RV._beam(kv, Vector3(nw.x, TV.nose(nw.z) + rail, nw.z), Vector3(nw.x, TV.nose(TV.ST_TOP + 0.05) + rail, TV.ST_TOP + 0.05), 0.08, 0.06, up, RV.OAK_D, 801.0)
-	P.lathe(pl, [[0.0, 0.0, WOOD.darkened(0.1)], [0.07, 0.0], [0.07, 0.25], [0.05, 0.3], [0.05, 0.85], [0.065, 0.9], [0.065, 1.05], [0.04, 1.1], [0.0, 1.12]], nw, 12)
+	# (balusters, handrail and newel: finish2_b14.gd, Dec 24)
 
 
-# Upstairs: in each guest room a boarded bed with a straw mattress, blanket and pillow, a chest at its foot; on the
-# landing a bench under the front window and a peg rail between the doors.
-static func _upstairs(kv: Dictionary, kh: Dictionary, look: int) -> void:
-	var pl := RV._s(kv, "planks")
-	var cl := K.s(kh, "cloth")
+# Upstairs: the iron on the chests at the beds' feet. (The beds, the chests' boards, the landing's bench and the peg rail:
+# finish2_b14.gd, Dec 24.)
+static func _upstairs(kv: Dictionary) -> void:
 	for i in 2:
-		var bd: Array = BEDS[i]
-		var x0: float = bd[0]
-		var x1: float = bd[1]
-		var z0: float = bd[2]
-		var z1: float = bd[3]
-		var head := z0 if i == 0 else z1
-		var foot := z1 if i == 0 else z0
 		var sg := 1.0 if i == 0 else -1.0
-		var cx := (x0 + x1) * 0.5
-		# the frame: corner posts, side rails, a tall headboard, a low footboard
-		for x: float in [x0 + 0.04, x1 - 0.04]:
-			for e: Array in [[head + sg * 0.04, 1.0], [foot - sg * 0.04, 0.6]]:
-				RV._beam(kv, Vector3(x, F2, e[0]), Vector3(x, F2 + float(e[1]), e[0]), 0.08, 0.08, Vector3.BACK, RV.OAK_D, 900.0 + i * 10 + x + float(e[1]))
-			RV._beam(kv, Vector3(x, F2 + 0.3, head + sg * 0.08), Vector3(x, F2 + 0.3, foot - sg * 0.08), 0.16, 0.04, Vector3.RIGHT * (1.0 if x > cx else -1.0), RV.OAK, 905.0 + i * 10 + x)
-		RV._beam(kv, Vector3(x0 + 0.08, F2 + 0.68, head + sg * 0.04), Vector3(x1 - 0.08, F2 + 0.68, head + sg * 0.04), 0.5, 0.03, Vector3.BACK * sg, RV.OAK, 910.0 + i)
-		RV._beam(kv, Vector3(x0 + 0.08, F2 + 0.42, foot - sg * 0.04), Vector3(x1 - 0.08, F2 + 0.42, foot - sg * 0.04), 0.3, 0.03, Vector3.BACK * sg, RV.OAK, 911.0 + i)
-		var mz := (head + foot) * 0.5
-		var ml := absf(foot - head) - 0.2
-		P.sb(cl, Vector3(cx, F2 + 0.42, mz), Vector3(x1 - x0 - 0.12, 0.16, ml), 0.05, Color("#d8cba6"))
-		P.sb(cl, Vector3(cx, F2 + 0.47, mz + sg * 0.22), Vector3(x1 - x0 - 0.06, 0.12, ml - 0.42), 0.05, Color(BLANKET[look]))
-		P.sb(cl, Vector3(cx, F2 + 0.54, head + sg * 0.32), Vector3(x1 - x0 - 0.3, 0.1, 0.3), 0.045, Color("#efe8da"))
-		# the chest: boards, iron bands and corners, a hasp
 		var ch: Array = CHESTS[i]
 		var cc := Vector3((float(ch[0]) + float(ch[1])) * 0.5, F2, (float(ch[2]) + float(ch[3])) * 0.5)
 		var cs := Vector3(float(ch[1]) - float(ch[0]), 0.5, float(ch[3]) - float(ch[2]))
-		P.hbox(pl, cc + Vector3.UP * 0.21, Vector3(cs.x, 0.42, cs.z), Color(0.44, 0.31, 0.2, 0.8))
-		P.hbox(pl, cc + Vector3.UP * 0.46, Vector3(cs.x + 0.02, 0.08, cs.z + 0.02), Color(0.4, 0.28, 0.18, 0.8))
 		var ir := RV._s(kv, "iron")
 		for x: float in [-cs.x * 0.3, cs.x * 0.3]:
 			P.hbox(ir, cc + Vector3(x, 0.25, 0), Vector3(0.05, 0.5 + 0.012, cs.z + 0.03), RV.IRON)
 		P.hbox(ir, cc + Vector3(0, 0.38, sg * (cs.z * 0.5 + 0.012)), Vector3(0.06, 0.12, 0.01), RV.IRON)
-	# the landing: a bench under the front window, a peg rail on the partition
-	var bc := Vector3(-2.2, F2, 3.51)
-	RV._beam(kv, bc + Vector3(-0.7, 0.425, 0), bc + Vector3(0.7, 0.425, 0), 0.38, 0.05, Vector3.UP, RV.OAK, 950.0)
-	for x: float in [-0.58, 0.58]:
-		P.hbox(pl, bc + Vector3(x, 0.2, 0), Vector3(0.05, 0.4, 0.34), WOOD.darkened(0.08))
-	var px := TV.P1_X - 0.06
-	P.hbox(pl, Vector3(px - 0.015, F2 + 1.7, 0.0), Vector3(0.03, 0.1, 1.6), WOOD)
-	for k in 5:
-		RV._rod(pl, Vector3(px - 0.03, F2 + 1.7, -0.6 + k * 0.3), Vector3(px - 0.13, F2 + 1.74, -0.6 + k * 0.3), 0.014, WOOD.darkened(0.15), 6)

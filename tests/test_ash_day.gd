@@ -10,6 +10,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const AshStone = preload("res://scripts/ash_stone.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
 const HIGH_TRIS := 42000   # (the budget is "about 40k" and "about 20k")
 const LOW_TRIS := 21000
 const JUMP := 1.18            # m a plain jump clears (5.6 m/s against 13.2 m/s2)
@@ -39,6 +40,7 @@ func _go() -> void:
 	await _pieces()
 	await _notches()
 	_pillars()
+	await _forest()
 	_flags()
 	print("%d passed, %d failed" % [passes, fails])
 	print("ALL PASSED" if fails == 0 else "FAILED")
@@ -175,6 +177,23 @@ func _pieces() -> void:
 					if fits and out[0] >= 0.99:
 						free += 1
 				check(spots.size() >= 4 and free == spots.size(), "the stone tree: %d of %d hollows take a whole angel and have a way out" % [free, spots.size()])
+			if kind == "charred_hollow":
+				# a small demon stands in the split trunk and walks out of its front; an angel is too wide for the split
+				var at: Vector3 = AshStone.hollows(kind)[0]
+				var got := []
+				for who: Array in [[0.231, 1.122], [0.35, 1.7]]:
+					var cap := CapsuleShape3D.new()
+					cap.radius = who[0]
+					cap.height = who[1]
+					var sq := PhysicsShapeQueryParameters3D.new()
+					sq.shape = cap
+					sq.collision_mask = 1
+					sq.transform = Transform3D(Basis(), Vector3(at.x, float(who[1]) * 0.5 + 0.04, at.z))
+					var fits := space.intersect_shape(sq).is_empty()
+					sq.motion = Vector3(0, 0, 3.0)
+					got.append([fits, space.cast_motion(sq)[0]])
+				check(got[0][0] and got[0][1] >= 0.99, "the split trunk: a small demon fits inside and can walk out (%s)" % [got[0]])
+				check(got[1][1] < 0.9, "the split trunk: an angel can't walk in or out of it (%s)" % [got[1]])
 			n.free()
 	Graphics.quality = 2
 	check(LEDGES["slab_ledge_low"] < JUMP and LEDGES["slab_ledge_mid"] - LEDGES["slab_ledge_low"] < JUMP and LEDGES["slab_ledge_mid"] > JUMP
@@ -211,24 +230,45 @@ func _notches() -> void:
 		told.append("%s x%.1f: %d %s" % [c[0], c[1], held.size(), held.map(func(p: Vector3) -> Vector3: return (p / float(c[1])).snapped(Vector3.ONE * 0.01))])
 		piece.free()
 		await physics_frame
-	ground.free()
 	print("held fast on the mounds: ", all)
 	check(all <= 4, "40 people running about on each of three mounds for 45 s: %d of them ended up held fast (4 at most). %s" % [all, told])
+	# (Dec 24: hopping inside the split trunk they hung themselves on the solid of a branch nobody can see in there)
+	var trunk: Node3D = HollowBuildings.make("charred_hollow", 0)
+	root.add_child(trunk)
+	var room: Vector3 = AshStone.hollows("charred_hollow")[0]
+	var hung: Array = await _walk_about(Vector3.ONE * 1.5, 40, 1800, [0.231, 1.122], Vector3(room.x, 0.05, room.z))
+	trunk.free()
+	check(hung.is_empty(), "40 small demons hopping about in the split trunk for 30 s: %d of them ended up held fast %s" % [hung.size(), hung.slice(0, 4)])
+	# the same among the roots and splinters of the burnt trees (Dec 24)
+	all = 0
+	told = []
+	for kind: String in ["charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump"]:
+		var piece: Node3D = HollowBuildings.make(kind, 0)
+		root.add_child(piece)
+		var held: Array = await _walk_about(HollowBuildings.size(kind), 30, 1800)
+		all += held.size()
+		told.append("%s: %d %s" % [kind, held.size(), held.map(func(p: Vector3) -> Vector3: return p.snapped(Vector3.ONE * 0.01))])
+		piece.free()
+		await physics_frame
+	ground.free()
+	print("held fast at the burnt trees: ", all)
+	check(all <= 4, "30 people running about at each of the five burnt trees for 30 s: %d of them ended up held fast (4 at most). %s" % [all, told])
 
 
 # Where they were held (hardly moving for 2.5 s, and unable to: unstick.gd); each starts afresh then.
-func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
+# from: they start here and not round about, and once they're 2.5 m off.
+func _walk_about(sz: Vector3, n: int, ticks: int, who := [0.35, 1.7], from := Vector3.INF) -> Array:
 	var Unstick := load("res://scripts/unstick.gd")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var reach := maxf(sz.x, sz.z) * 0.5 + 1.0
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.35
-	cap.height = 1.7
-	var sits := Transform3D(Basis(), Vector3.UP * 0.85)
+	cap.radius = who[0]
+	cap.height = who[1]
+	var sits := Transform3D(Basis(), Vector3.UP * cap.height * 0.5)
 	var start := func(c: CharacterBody3D) -> void:
 		var a := rng.randf() * TAU
-		c.global_position = Vector3(cos(a) * reach, 0.05, sin(a) * reach)
+		c.global_position = from if from != Vector3.INF else Vector3(cos(a) * reach, 0.05, sin(a) * reach)
 		c.velocity = Vector3.ZERO
 	var them := []
 	for i in n:
@@ -237,7 +277,7 @@ func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
 		c.floor_max_angle = deg_to_rad(50.0)
 		var cs := CollisionShape3D.new()
 		cs.shape = cap
-		cs.position.y = 0.85
+		cs.position.y = cap.height * 0.5
 		c.add_child(cs)
 		root.add_child(c)
 		start.call(c)
@@ -246,6 +286,8 @@ func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
 	for t in ticks:
 		for s: Dictionary in them:
 			var c: CharacterBody3D = s["body"]
+			if from != Vector3.INF and c.global_position.distance_to(from) > 2.5:
+				start.call(c)
 			if s["left"] <= 0:
 				s["left"] = rng.randi_range(15, 80)
 				var to := Vector3(rng.randf_range(-0.5, 0.5) * sz.x, 0, rng.randf_range(-0.5, 0.5) * sz.z) - c.global_position
@@ -291,6 +333,70 @@ func _pillars() -> void:
 			n += 1
 			near = minf(near, MapEdge.FACE - edge.past(MapData.vec(p["pos"]).x, MapData.vec(p["pos"]).z))
 	check(n >= 12 and near > 2.35, "the island's %d leaning pillars stand clear of its wall (%.2f m from the nearest one's middle)" % [n, near])
+
+
+# The island's dead forest (Ted, Dec 24): it is there, nobody can move it by accident in Creative, and it stands in nobody's way:
+# no prop and no start in a trunk, and every spot of the path free for an angel.
+func _forest() -> void:
+	var m: Dictionary = MapData.load_file("res://maps/ash_island.json")
+	var count := {}
+	var loose := []
+	var trees := []
+	for p: Dictionary in m["pieces"]:
+		if (p["type"] == "prop") == p.get("locked", false):
+			loose.append(p)
+		var kind: String = p.get("kind", "")
+		if kind.begins_with("charred"):
+			count[kind] = int(count.get(kind, 0)) + 1
+			var piece: Node3D = HollowBuildings.make(kind, 0)
+			piece.position = MapData.vec(p["pos"])
+			piece.rotation_degrees = MapData.vec(p["rot"])
+			piece.scale = MapData.vec(p["size"])
+			root.add_child(piece)
+			trees.append(piece)
+	check(count.size() == 5 and trees.size() >= 30, "the dead forest stands on the island: %s" % [count])
+	check(loose.is_empty(), "everything on the island is locked but its props, and those are loose (%d pieces are not so: %s)" % [loose.size(), loose.slice(0, 3)])
+	await physics_frame
+	await physics_frame
+	var space := root.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = 1
+	var angel := CapsuleShape3D.new()
+	angel.radius = 0.35
+	angel.height = 1.7
+	var bad := []
+	var path := 0
+	for p: Dictionary in m["pieces"]:
+		var at: Vector3 = MapData.vec(p["pos"])
+		if p["type"] == "prop":
+			var d: Vector3 = PropLib.dims(p["prop"])
+			var box := BoxShape3D.new()
+			box.size = d
+			q.shape = box
+			q.transform = Transform3D(Basis.from_euler(MapData.vec(p.get("rot", [0, 0, 0])) * PI / 180.0), at + Vector3.UP * (d.y * 0.5 + 0.02))
+			if not space.intersect_shape(q, 1).is_empty():
+				bad.append("%s at %s" % [p["prop"], at])
+		elif p["type"] in ["angel_spawn", "demon_spawn"]:
+			q.shape = angel
+			q.transform = Transform3D(Basis(), at + Vector3.UP * 0.9)
+			if not space.intersect_shape(q, 1).is_empty():
+				bad.append("%s at %s" % [p["type"], at])
+		elif p["type"] == "ground" and int(p["look"]) == GroundBlock.KINDS.keys().find("lava_flags"):
+			var rows: PackedStringArray = str(p["cells"]).split("/")
+			var cell: float = p["cell"]
+			q.shape = angel
+			for j in rows.size():
+				for i in rows[j].length():
+					if rows[j][i] == "0":
+						continue
+					path += 1
+					var o := Vector3((i + 0.5 - rows[j].length() * 0.5) * cell, 0.95, (j + 0.5 - rows.size() * 0.5) * cell)
+					q.transform = Transform3D(Basis(), at + o)
+					if not space.intersect_shape(q, 1).is_empty():
+						bad.append("the path at %s" % (at + o))
+	check(path > 500 and bad.is_empty(), "no prop, no start and none of the path's %d spots is inside a tree (%s)" % [path, bad.slice(0, 5)])
+	for t: Node3D in trees:
+		t.free()
 
 
 func _flags() -> void:

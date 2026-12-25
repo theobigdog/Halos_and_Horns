@@ -67,7 +67,7 @@ static func make(type_name: String) -> Node3D:
 		"jack_o_lantern_scary": _jack(root, 1)
 		"jack_o_lantern_goofy": _jack(root, 2)
 		"tnt_crate": _tnt(root)
-		"dynamite_bundle": _dynamite(root, Vector3.ZERO, true)
+		"dynamite_bundle": load("res://scripts/finish2_b18_gear.gd").dynamite(root)   # (Dec 23)
 		"powder_keg": _keg(root)
 		"rocking_chair": _rocking_chair(root)
 		"weaponrack_armed": _weapon_rack(root)
@@ -237,26 +237,6 @@ static func _fuse_line(root: Node3D, pts: Array) -> void:
 		_align_y(seg, b - a)
 	root.set_meta("fuse_tip", pts[pts.size() - 1])
 	root.set_meta("fuse_base", pts[0])
-
-
-# Six red sticks, taped together, with a curly fuse.
-static func _dynamite(root: Node3D, at: Vector3, fuse: bool) -> void:
-	var paper := _mat(STICK_RED, "cloth", 0.7)
-	var cap := _mat(Color(0.85, 0.8, 0.68), "cloth")
-	var tape := _mat(Color(0.3, 0.24, 0.18), "leather")
-	for i in 6:
-		var x := (float(i % 3) - 1.0) * 0.095
-		var z := (float(i / 3) - 0.5) * 0.095
-		_add(root, _cyl(0.046, 0.046, 0.4, 12), paper, at + Vector3(x, 0.2, z))
-		_add(root, _cyl(0.04, 0.046, 0.012, 12), cap, at + Vector3(x, 0.406, z))
-	for y in [0.1, 0.3]:
-		_add(root, _box(Vector3(0.3, 0.045, 0.2)), tape, at + Vector3(0.0, y, 0.0))
-	if fuse:
-		var pts := []
-		for k in 9:
-			var u := k / 8.0
-			pts.append(at + Vector3(0.02 + 0.05 * sin(u * 7.0), 0.41 + 0.09 * u, 0.04 * cos(u * 7.0)))
-		_fuse_line(root, pts)
 
 
 static func _tnt(root: Node3D) -> void:
@@ -466,34 +446,7 @@ static func _rocking_chair(root: Node3D) -> void:
 	var chair := Node3D.new()
 	chair.position.y = -ROCK_R
 	rocker.add_child(chair)
-	var wood := _mat(Color(0.55, 0.33, 0.18), "wood")
-	var dark := _mat(Color(0.4, 0.23, 0.12), "wood")
-	var cushion := _mat(Color(0.62, 0.16, 0.14), "cloth")
-	# the rockers: arcs made of short pieces
-	for x in [-0.28, 0.28]:
-		for k in 10:
-			var a := lerpf(-0.36, 0.36, (k + 0.5) / 10.0)
-			var p := Vector3(x, ROCK_R - cos(a) * ROCK_R + 0.03, sin(a) * ROCK_R)
-			_add(chair, _box(Vector3(0.05, 0.05, ROCK_R * 0.075)), dark, p, Vector3(-a, 0.0, 0.0))
-	# legs, seat, arms, back
-	for x in [-0.27, 0.27]:
-		for z in [-0.25, 0.25]:
-			_add(chair, _cyl(0.025, 0.025, 0.42, 8), wood, Vector3(x, 0.27, z))
-	_add(chair, _box(Vector3(0.62, 0.05, 0.58)), wood, Vector3(0.0, 0.48, 0.0))
-	_add(chair, _box(Vector3(0.54, 0.06, 0.5)), cushion, Vector3(0.0, 0.535, 0.02))
-	for x in [-0.31, 0.31]:
-		_add(chair, _box(Vector3(0.06, 0.04, 0.64)), wood, Vector3(x, 0.74, -0.005))   # (its back end in the leaning post)
-		_add(chair, _cyl(0.02, 0.02, 0.26, 8), wood, Vector3(x, 0.61, 0.24))
-	var back := Node3D.new()
-	back.position = Vector3(0.0, 0.5, -0.27)
-	back.rotation.x = -0.2
-	chair.add_child(back)
-	for x in [-0.28, 0.28]:
-		_add(back, _cyl(0.028, 0.028, 0.6, 8), wood, Vector3(x, 0.3, 0.0))
-	for k in 5:
-		_add(back, _cyl(0.014, 0.014, 0.54, 6), wood, Vector3(-0.18 + k * 0.09, 0.335, 0.0))
-	_add(back, _box(Vector3(0.66, 0.08, 0.05)), dark, Vector3(0.0, 0.62, 0.0))
-	_add(back, _box(Vector3(0.56, 0.04, 0.04)), dark, Vector3(0.0, 0.07, 0.0))
+	load("res://scripts/finish2_b17.gd").rocking_chair(chair, ROCK_R)   # (Dec 23)
 
 
 # ---------- the armed weapon rack ----------

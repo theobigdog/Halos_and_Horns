@@ -1163,7 +1163,7 @@ void vertex() {
 
 const VEIL_F := """
 void fragment() {
-	float facing = abs(dot(NORMAL, VIEW));
+	float facing = min(abs(dot(NORMAL, VIEW)), 1.0);
 	float fr = pow(1.0 - facing, 2.0);
 	vec3 c;
 	vec3 emit = vec3(0.0);
@@ -1222,7 +1222,7 @@ void fragment() {
 	float n = 7.0 + pv.x * 5.0;
 	float w = across * n + (n3(vec3(pv.x * 5.0, panel * 3.1, 0.5)) - 0.5) * 0.6;
 	float ray = 1.0 - smoothstep(0.0, 0.12, abs(fract(w) - 0.5) * 2.0 - 0.7);
-	float facing = abs(dot(NORMAL, VIEW));
+	float facing = min(abs(dot(NORMAL, VIEW)), 1.0);
 	float fr = pow(1.0 - facing, 2.0);
 	float edge = 1.0 - smoothstep(0.0, 0.25, thin);
 	float shim = 0.5 + 0.5 * sin(TIME * 2.0 - pv.x * 9.0 + panel);

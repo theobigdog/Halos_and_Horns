@@ -47,10 +47,14 @@ const FAMILIES := {
 	"building:volley_net": "Volleyball net", "building:volley_sand": "Volleyball net", "building:volley_gym": "Volleyball net",   # (Dec 22)
 	"building:firepit_stone": "Backyard fire pit", "building:firepit_paver": "Backyard fire pit", "building:firepit_bowl": "Backyard fire pit",
 	"building:lamp_post_1": "Cast-iron lamp post", "building:lamp_post_2": "Cast-iron lamp post", "building:lamp_post_3": "Cast-iron lamp post", "building:lamp_post_5": "Cast-iron lamp post",
+	"prop:sport_beachball": "Beach ball",   # (Dec 24: two more in pool_props.gd)
 	"prop:sport_volleyball": "Volleyball", "prop:sport_volleyball_color": "Volleyball",   # (Dec 22)
 	"prop:yard_birdhouse_cedar": "Birdhouse", "prop:yard_birdhouse_barn": "Birdhouse", "prop:yard_birdhouse_cottage": "Birdhouse",
 	"prop:yard_umbrella_red": "Beach umbrella", "prop:yard_umbrella_blue": "Beach umbrella", "prop:yard_umbrella_yellow": "Beach umbrella", "prop:yard_umbrella_rainbow": "Beach umbrella",
 	"prop:yard_chair_black": "Folding chair", "prop:yard_chair_white": "Folding chair", "prop:yard_chair_red": "Folding chair", "prop:yard_chair_blue": "Folding chair",
+	"prop:outhouse_prop": "Outhouse", "prop:outhouse_prop_red": "Outhouse", "prop:outhouse_prop_white": "Outhouse", "prop:outhouse_prop_hell": "Outhouse",   # (outhouse.gd PROPS: Dec 23)
+	"prop:outhouse_prop_timber": "Outhouse", "prop:outhouse_prop_holy": "Outhouse", "prop:outhouse_prop_garden": "Outhouse", "prop:outhouse_prop_boat": "Outhouse",
+	"prop:outhouse_prop_pine": "Outhouse", "prop:outhouse_prop_green": "Outhouse", "prop:outhouse_prop_yellow": "Outhouse", "prop:outhouse_prop_barn": "Outhouse",   # (Dec 24)
 	"prop:tool_axe_felling": "Axe", "prop:tool_axe_medieval": "Axe", "prop:tool_axe_maul": "Axe", "prop:tool_axe_block": "Axe",
 	"prop:tool_hammer_claw": "Hammer", "prop:tool_hammer_sledge": "Hammer", "prop:tool_hammer_smith": "Hammer", "prop:tool_hammer_mallet": "Hammer",
 	"prop:tool_pickaxe": "Pickaxe", "prop:tool_pickaxe_medieval": "Pickaxe", "prop:tool_chisel": "Chisel", "prop:tool_chisel_roll": "Chisel",
@@ -63,6 +67,14 @@ const FAMILIES := {
 	"prop:bookshelf_low_medieval": "Bookshelf, low", "prop:bookcase_tall_medieval": "Bookcase, tall",
 	"prop:bookshelf_low_holy": "Bookshelf, low", "prop:bookcase_tall_holy": "Bookcase, tall",
 	"prop:bookshelf_low_hell": "Bookshelf, low", "prop:bookcase_tall_hell": "Bookcase, tall",
+	# (Dec 23: palms.gd, tropical_fruit.gd)
+	"building:palm": "Palm tree", "building:palm_curl": "Palm tree", "building:palm_swept": "Palm tree", "building:palm_low": "Palm tree",
+	"building:palm_pair": "Palm tree", "building:palm_tall": "Palm tree", "building:palm_young": "Palm tree",
+	"building:coconut": "Coconut", "building:fruit_coconut_green": "Coconut", "building:fruit_coconut_brown": "Coconut", "building:fruit_coconut_shelled": "Coconut", "building:fruit_coconut_half": "Coconut", "building:fruit_coconut_green_half": "Coconut",
+	"building:fruit_banana": "Banana", "building:fruit_banana_green": "Banana", "building:fruit_banana_hand": "Banana", "building:fruit_banana_hand_green": "Banana",
+	"building:fruit_mango": "Mango", "building:fruit_mango_cut": "Mango",
+	"prop:fruit_bananas_yellow": "Bunch of bananas", "prop:fruit_bananas_green": "Bunch of bananas",
+	"prop:fruit_watermelon": "Watermelon", "prop:fruit_watermelon_cut": "Watermelon", "prop:fruit_watermelon_giant": "Watermelon",
 }
 
 
@@ -70,6 +82,8 @@ const FAMILIES := {
 static func family(kind: String) -> String:
 	if FAMILIES.has(kind):
 		return FAMILIES[kind]
+	if kind.begins_with("prop:pool_"):   # (Dec 24: the list there says)
+		return load("res://scripts/pool_props.gd").family(kind.substr(5))
 	if kind.begins_with("building:"):
 		var k := kind.substr(9)
 		if HolyHouses.KINDS.has(k):

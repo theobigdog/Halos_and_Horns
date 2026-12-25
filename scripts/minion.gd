@@ -126,7 +126,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			_hop_timer = randf_range(2.5, 6.0)
 		_stuck_time = _stuck_time + delta if is_on_wall() else 0.0
-	# (pushing through a bush or a hedge, it's as slow as its owner would be)
+	# (pushing through a bush, it's as slow as its owner would be)
 	var brush: float = 1.0 - Brush.loss_at(get_world_3d().direct_space_state, _shape.shape, _shape.global_transform)
 	velocity.x *= brush
 	velocity.z *= brush

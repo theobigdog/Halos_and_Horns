@@ -1218,7 +1218,7 @@ void fragment() {
 		rough = 0.85;
 		spec = 0.25;
 		if (boot > 0.0) {
-			float sheen = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+			float sheen = pow(1.0 - min(abs(dot(NORMAL, VIEW)), 1.0), 2.0);
 			vec3 bc = mix(boot_col, boot_hi_col, 0.15 + 0.5 * sheen) * (0.9 + 0.12 * n3(p * 500.0));
 			float strap = (1.0 - smoothstep(0.009, 0.012, abs(p.y - 0.13 - 0.25 * max(p.z + 0.02, 0.0)))) * step(p.y, 0.2);
 			bc = mix(bc, ribbon_col * 0.9, strap);
@@ -1258,14 +1258,14 @@ void fragment() {
 		rough = 0.3;
 	} else if (abs(part - 16.0) < 0.5) {
 		// ---- the belt: worn leather, stitched along both edges
-		float sheen = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+		float sheen = pow(1.0 - min(abs(dot(NORMAL, VIEW)), 1.0), 2.0);
 		c = leather_col * (0.8 + 0.3 * n3(p * 300.0)) + sheen * 0.08;
 		float edge = 1.0 - smoothstep(0.003, 0.0045, abs(abs(uvv.y - 0.5) - 0.36));
 		c = mix(c, stitch_col * 0.7, edge * step(0.5, fract(uvv.x * 260.0)));
 		rough = 0.55;
 		spec = 0.4;
 	} else if (abs(part - 17.0) < 0.5) {
-		float sheen = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.5);
+		float sheen = pow(1.0 - min(abs(dot(NORMAL, VIEW)), 1.0), 1.5);
 		c = mix(ribbon_dark_col, ribbon_col * 1.1, 0.45 + 0.55 * sheen);
 		rough = 0.3;
 		spec = 0.6;

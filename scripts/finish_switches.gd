@@ -1477,7 +1477,7 @@ uniform float rough_cut = 0.86;
 const float R = 0.15;
 varying vec3 obj;
 varying vec3 onr;
-varying vec3 wpos;
+varying flat vec3 wpos;   // (flat: on a quarter metre the seed below flipped from pixel to pixel)
 NOISE
 void vertex() {
 	obj = VERTEX;

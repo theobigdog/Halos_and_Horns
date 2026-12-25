@@ -171,12 +171,18 @@ static func names(kind: String) -> Array:
 		return HB.TreeOfLife.looks(kind)
 	if kind in HB.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 		return HB.AshStone.looks(kind)
+	if HB.AcrePieces.has(kind):   # (Dec 23)
+		return HB.AcrePieces.looks(kind)
+	if HB.DayPieces.has(kind):   # (Dec 23)
+		return HB.DayPieces.looks(kind)
 	if HB.WinterPieces.has(kind):   # (Dec 23)
 		return HB.WinterPieces.looks(kind)
 	if HB.NeonSigns.has(kind):
 		return HB.NeonSigns.looks(kind)
 	if HB.WetStreet.has(kind):
 		return HB.WetStreet.looks(kind)
+	if HB.UndercroftPieces.has(kind):   # (Dec 23)
+		return HB.UndercroftPieces.looks(kind)
 	return FALLBACK
 
 

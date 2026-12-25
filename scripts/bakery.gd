@@ -24,6 +24,9 @@ const Graphics = preload("res://scripts/graphics.gd")
 const K = preload("res://scripts/bakery_kitchen.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceilings, lamps: Dec 24)
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the hanging pans: Dec 24)
+const DG = preload("res://scripts/display_goods.gd")   # (what is on show, and the clear glass over it: Dec 23)
 
 const W := 13.0
 const D := 12.0
@@ -212,7 +215,7 @@ static func build(b, look: int, HB) -> void:
 	# the partition between shop and bakery: a carved arch (cut in fine steps that never come inside the curve:
 	# the stone lining covers them), and a glazed window where the plain doorway was (Ted, Dec 6)
 	b.true_arch = true
-	b.wall(HB.PLASTER, 0, 0.0, -hw + T, hw - T, FLOOR, H - 0.29, 0.2,
+	b.wall(B9.WALL, 0, 0.0, -hw + T, hw - T, FLOOR, H - 0.29, 0.2,
 			[HB._op(ARCH[0], ARCH[1], FLOOR, ARCH[2], "arch"), HB._op(VIEW[0], VIEW[1], VIEW[2], VIEW[3], "hole")], Color("#f6efe6"), true)
 	b.true_arch = false
 	_arch(b, HB)
@@ -234,10 +237,10 @@ static func build(b, look: int, HB) -> void:
 			b.cbox(at + Vector3(0, 0.24, 0), Vector3(0.46, 0.48, 0.46))
 			b.cbox(at - f * 0.2 + Vector3(0, 0.7, 0), Vector3(0.06, 0.44, 0.4) if absf(f.x) > 0.5 else Vector3(0.4, 0.44, 0.06))
 	# inside: kept plaster over a painted wainscot with a chair rail, a boarded ceiling, a beam across each room
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
+	b.shell(B9.WALL, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, HK.bands(ops, 0.1, dks, -1, DK, 1), wall.lightened(0.42), trim, null, false, 0.036, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.006, HK.bands(ops, 0.36, dks, -1, DK, 2, 0.112), trim, trim, null, false, 0.06, false)   # (its top clear of the window stools', 1.016)
-	b.ab(HB.PLANKS, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
+	b.ab(B9.PINE, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
 	for z: float in [-3.0, 3.0]:
 		b.ab(HB.TIMBER, Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1), Color("#8a6444"), false)
 		b.solid(Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1))
@@ -492,6 +495,7 @@ static func cakie_spot() -> Vector3:
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
+static var _pans: ArrayMesh = null
 static var _mats := {}
 
 
@@ -545,6 +549,8 @@ static func _tex(path: String) -> Texture2D:
 static func _mat(m: String) -> Material:
 	if _mats.has(m):
 		return _mats[m]
+	if DG.owns(m):
+		return DG.material(m)
 	var out: Material
 	match m:
 		"glass":
@@ -689,7 +695,6 @@ static func dress(root: Node3D, look: int) -> void:
 		_coves(k)
 		_cafe(k)
 		_pictures(k, look)
-		_lamps(k)
 		var mesh := ArrayMesh.new()
 		var names: Array = k.keys()
 		names.sort()
@@ -701,6 +706,11 @@ static func dress(root: Node3D, look: int) -> void:
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
 			mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
 		_cache[look] = mesh
+	if _pans == null:
+		var fine := {}
+		F2.hung_pans(fine, POT_RACK, 2.6)
+		_pans = F2.mesh(fine)
+	F2.inside(root, _pans)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
@@ -760,14 +770,13 @@ static func _awning(k: Dictionary, look: int) -> void:
 	for i in n:
 		var col := stripe if i % 2 == 0 else CREAM
 		col.a = float(i % 2)
-		for sub in 2:
-			var xa := x0 + i * wd + sub * wd * 0.5
-			var xb := xa + wd * 0.5
-			for s in 5:
-				var f0 := s / 5.0
-				var f1 := (s + 1) / 5.0
-				_tq(st, at.call(xa, f0), at.call(xb, f0), at.call(xb, f1), at.call(xa, f1), Vector2(xa, f0 * slope), Vector2(xb, f0 * slope),
-						Vector2(xb, f1 * slope), Vector2(xa, f1 * slope), col, Vector3.UP)
+		var xa := x0 + i * wd
+		var xb := xa + wd   # (one strip across: the sag bends 0.4 mm in a stripe's width. Dec 24, triangles for the pans)
+		for s in 5:
+			var f0 := s / 5.0
+			var f1 := (s + 1) / 5.0
+			_tq(st, at.call(xa, f0), at.call(xb, f0), at.call(xb, f1), at.call(xa, f1), Vector2(xa, f0 * slope), Vector2(xb, f0 * slope),
+					Vector2(xb, f1 * slope), Vector2(xa, f1 * slope), col, Vector3.UP)
 		# the valance: a scallop hanging from the front edge
 		var top0: Vector3 = at.call(x0 + i * wd, 1.0)
 		var top1: Vector3 = at.call(x0 + (i + 1) * wd, 1.0)
@@ -1262,7 +1271,7 @@ static func _floor_tiles(k: Dictionary) -> void:
 
 # Glass: the shop windows, the window through to the bakery, the window displays' screens and sides.
 static func _glazing(k: Dictionary) -> void:
-	var g := _s(k, "glass")
+	var g := DG.tool(k, "show_glass")
 	var hd := D * 0.5
 	var zc := hd - T * 0.5
 	for o: Array in [[-3.7, 3.6], [4.0, 3.0]]:
@@ -1284,7 +1293,7 @@ static func _glazing(k: Dictionary) -> void:
 # The glass case (Ted, Dec 6: "display case items bigger, better res, several of each grouped with little sign +
 # price"). Two decks of goods in ten groups, each on a doily on a china tray, a tent card in front of each.
 static func _case_goods(k: Dictionary) -> void:
-	var glass := _s(k, "glass")
+	var glass := DG.tool(k, "show_glass")
 	var x0: float = CASE[0] + 0.01
 	var x1: float = CASE[1] - 0.03
 	var z0: float = CASE[2] + 0.02
@@ -1301,7 +1310,7 @@ static func _case_goods(k: Dictionary) -> void:
 		for z: float in [z0 + 0.04, z1 - 0.04]:
 			P.tube(brass, [Vector3(x, y0, z), Vector3(x, CASE_SHELF - 0.004, z)], 0.008, Color(0.86, 0.68, 0.3), 6, 2)   # (its foot on the case)
 	P.tube(brass, [Vector3(x0 + 0.4, y0 + 0.03, z0 - 0.004), Vector3(x0 + 0.7, y0 + 0.03, z0 - 0.004)], 0.007, Color(0.86, 0.68, 0.3), 6)   # (a door pull)
-	var food := _s(k, "food")
+	var food := DG.tool(k)
 	var china := _s(k, "china")
 	var cards := _t(k, "atlas")
 	# [kind, width, card], the lower deck then the upper
@@ -1320,7 +1329,7 @@ static func _case_goods(k: Dictionary) -> void:
 		for gr: Array in groups:
 			var w: float = gr[1]
 			var c := Vector3(x + w * 0.5, y, (z0 + z1) * 0.5 - 0.02)
-			BG.tray(china, c, w - 0.04, z1 - z0 - 0.14)
+			DG.tray(food, china, c, w - 0.04, z1 - z0 - 0.14)
 			BG.group(food, String(gr[0]), c + Vector3(0, 0.012, 0), w - 0.1, z1 - z0 - 0.24, x)
 			_card(cards, Vector3(c.x, y + 0.012, z1 - 0.05), int(gr[2]))
 			x += w + gap
@@ -1344,7 +1353,7 @@ static func _card(st: SurfaceTool, at: Vector3, i: int) -> void:
 # stands; right, a macaron tower, a donut stand and a stack of the shop's cake boxes.
 static func _window_goods(k: Dictionary, look: int) -> void:
 	var hd := D * 0.5
-	var food := _s(k, "food")
+	var food := DG.tool(k)
 	var china := _s(k, "china")
 	var brass := _s(k, "brass")
 	var zc := hd - T - 0.48
@@ -1362,15 +1371,14 @@ static func _plinth(k: Dictionary) -> void:
 	var c := ISLAND + Vector3(0, 0.92 - FLOOR, 0)
 	var china := _s(k, "china")
 	P.lathe(china, [[0.16, 0.0, Color(0.97, 0.97, 0.96)], [0.16, 0.015], [0.04, 0.03], [0.035, 0.1], [0.3, 0.11], [0.3, 0.125], [0.0, 0.125]], c, 22)
-	var food := _s(k, "food")
-	BG.tiered(food, Vector3(c.x, c.y + 0.125, c.z))
-	var glass := _s(k, "glass")
+	DG.tiered(DG.tool(k), Vector3(c.x, c.y + 0.125, c.z))
+	var glass := DG.tool(k, "show_glass")
 	var prof := []
-	for i in 8:
-		var a := PI * 0.5 * i / 7.0
+	for i in 5:
+		var a := PI * 0.5 * i / 4.0
 		prof.append([0.31 * cos(a), c.y + 0.125 + 0.5 * sin(a)])
 	prof.append([0.0, c.y + 0.63])
-	CP._lathe(glass, prof, 22, CP._flat(Color.WHITE), Vector3(c.x, 0, c.z))
+	CP._lathe(glass, prof, 20, CP._flat(Color.WHITE), Vector3(c.x, 0, c.z))
 	P.lathe(brass_or(k), [[0.0, 0.0, Color(0.86, 0.68, 0.3)], [0.03, 0.0], [0.035, 0.02], [0.02, 0.04], [0.025, 0.055], [0.0, 0.07]], Vector3(c.x, c.y + 0.62, c.z), 10)
 
 
@@ -1384,7 +1392,7 @@ static func brass_or(k: Dictionary) -> SurfaceTool:
 # name plate, a candy-cane crank on its side, a cherry on top, a roll of receipt paper.
 static func _register(k: Dictionary) -> void:
 	var c := Vector3((CASE[1] - 1.9) * 0.5 - 0.02, 1.03, (CASE[2] + CASE[3]) * 0.5 - 0.12)
-	BG.register(_s(k, "food"), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
+	BG.register(_s(k, "food"), DG.tool(k), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
 
 
 # Over the back counter: the chalk menu in a wooden frame. Its shelf stays bare (Quirky, Dec 7: nothing built onto a
@@ -1409,10 +1417,10 @@ static func _back_wall(k: Dictionary, _look: int) -> void:
 static func _oven(k: Dictionary) -> void:
 	var iron := _s(k, "iron")
 	var brass := _s(k, "brass")
-	var glass := _s(k, "glass")
+	var glass := DG.tool(k, "show_glass")
 	var cham := _s(k, "chamber")
 	var atlas := _t(k, "atlas")
-	var warm := _s(k, "food_warm")
+	var warm := DG.tool(k, "goods_warm")
 	var steel := _s(k, "steel")
 	var z: float = OVEN[2]
 	var zw := z - 0.3   # (the front wall's back face)
@@ -1441,10 +1449,10 @@ static func _oven(k: Dictionary) -> void:
 		P.grp0(cham)
 		# what is baking: two big scored loaves at the front, a tray of croissants behind them
 		for j in 2:
-			BG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j * 2 - 1) + i * 0.4), Vector3(cx - 0.26 + j * 0.52, yb + 0.002, zw - 0.2)), j + i * 3, 0.5)
-		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.92, 0.36), 0.0)
+			DG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j * 2 - 1) + i * 0.4), Vector3(cx - 0.26 + j * 0.52, yb + 0.002, zw - 0.2)), 0.18, 0.094, 0.115, j + i * 3, 0.6, 8, 8)
+		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.92, 0.36), 0.0, 4)
 		for j in 3:
-			BG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.7), Vector3(cx - 0.29 + j * 0.29, yb + 0.006, zb + 0.22)))
+			DG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.7), Vector3(cx - 0.29 + j * 0.29, yb + 0.006, zb + 0.22)), j, true)
 		# the face plate: four cast bars meeting square round the mouth, a rivet at each corner
 		var m := 0.1
 		var pz := z + 0.012
@@ -1531,13 +1539,16 @@ static func _peels(k: Dictionary) -> void:
 # proofing cabinet, the range under its hood, a bare steel prep table, the spiral mixer by the one-door refrigerator,
 # the ingredient bins with a small tub on each, two rolling racks of sheet pans by the oven, the three-bowl sink under
 # the window, the hand sink, the pot rack over the island, floor drains, two bare shelves.
+const POT_RACK := Vector3(-0.6, 2.25, -2.4)
+
 static func _kit(k: Dictionary) -> void:
 	var hw := W * 0.5
 	var steel := _s(k, "steel")
 	var back := -D * 0.5 + T + 0.03
 	K._place(k, K.xf_at(Vector3(-5.55, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 1.3, 2))
 	K._place(k, K.xf_at(Vector3(-5.82, FLOOR, -0.51), Vector3.FORWARD), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 0.75, 1))
-	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "glass", "food", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
+	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
+	K.proofer_goods(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK))
 	K._place(k, K.xf_at(Vector3(-1.25, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome"], func(kk: Dictionary) -> void: K.range_(kk))
 	var hood_y := FLOOR + 1.95
 	K._place(k, K.xf_at(Vector3(-1.25, hood_y, back + 0.5), Vector3.BACK), ["steel", "iron"], func(kk: Dictionary) -> void: K.hood(kk, H - 0.29 - hood_y - 0.48))
@@ -1552,7 +1563,7 @@ static func _kit(k: Dictionary) -> void:
 		K._place(k, K.xf_at(Vector3(float(e[0]), FLOOR, -5.39), Vector3.BACK), ["steel"], func(kk: Dictionary) -> void: K.rolling_rack(kk, e[1]))
 	K._place(k, K.xf_at(Vector3(5.894, FLOOR, -3.2), Vector3.LEFT), ["polished"], func(kk: Dictionary) -> void: K.sink(kk, 2.5, 0.86))   # (Dec 16: 4 cm lower, so the bigger x1.1 demon still fits out of the window over it crouched)
 	K._place(k, K.xf_at(Vector3(-1.95, FLOOR, -0.102), Vector3.FORWARD), ["polished"], func(kk: Dictionary) -> void: K.hand_sink(kk))
-	K._place(k, Transform3D(Basis(), Vector3(-0.6, 2.25, -2.4)), ["steel"], func(kk: Dictionary) -> void: K.pot_rack(kk, 2.6, H - 0.29 - 2.25))
+	F2.rack_frame(steel, POT_RACK, 2.6, H - 0.29 - POT_RACK.y, K.SS, K.SS_D)   # (its pans: dress())
 	for at: Vector3 in DRAINS:
 		K._place(k, Transform3D(Basis(), at + Vector3(0, 0.001 - DIP, 0)), ["steel", "iron"], func(kk: Dictionary) -> void: K.drain(kk))
 	# two bare shelves on the right wall by the partition, on brackets
@@ -1718,8 +1729,8 @@ static func _wall_things(k: Dictionary) -> void:
 			P.lathe(t, [[0.0085, 0.0, Color(0.86, 0.68, 0.3)], [0.0072, 0.036], [0.0115, 0.05], [0.0105, 0.058], [0.0, 0.062]], Vector3.ZERO, 6))
 	var ap := _t(k, "apron")
 	var FinB = load("res://scripts/finish_banners.gd")
-	FinB.apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)    # a baker's navy butcher stripe, pink frill
-	FinB.apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)    # pink gingham, cream frill
+	FinB.apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4, true)    # a baker's navy butcher stripe, pink frill
+	FinB.apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1, true)    # pink gingham, cream frill
 	var cb := Vector3(xw + 0.006, 1.6, -4.25)
 	P.hbox(wood, cb, Vector3(0.006, 0.31, 0.23), Color(0.55, 0.36, 0.2))
 	P.hbox(chrome, cb + Vector3(0.006, 0.135, 0), Vector3(0.012, 0.03, 0.09), CHROME_C)
@@ -1764,6 +1775,9 @@ static func _coves(k: Dictionary) -> void:
 	var tile := _s(k, "gloss")
 	var paint := _s(k, "paint")
 	var qc := Color(0.74, 0.42, 0.32)
+	var corners := []
+	for cz: float in [-z, -p, p, z]:
+		corners.append_array([Vector3(-x, y, cz), Vector3(x, y, cz)])
 	for r: Array in [
 			[tile, Vector3(-x, y, -z), Vector3(-4.81, y, -z), Vector3.BACK], [tile, Vector3(-3.19, y, -z), Vector3(OVEN[0] + 0.002, y, -z), Vector3.BACK],
 			[tile, Vector3(OVEN[1] - 0.002, y, -z), Vector3(x, y, -z), Vector3.BACK],
@@ -1772,7 +1786,7 @@ static func _coves(k: Dictionary) -> void:
 			[paint, Vector3(-x, y, z), Vector3(-0.76, y, z), Vector3.FORWARD], [paint, Vector3(1.36, y, z), Vector3(x, y, z), Vector3.FORWARD],
 			[paint, Vector3(-x, y, p), Vector3(-x, y, z), Vector3.RIGHT], [paint, Vector3(x, y, p), Vector3(x, y, z), Vector3.LEFT],
 			[paint, Vector3(-x, y, p), Vector3(-0.688, y, p), Vector3.BACK], [paint, Vector3(1.688, y, p), Vector3(x, y, p), Vector3.BACK]]:
-		K.cove(r[0], r[1], r[2], r[3], qc if r[0] == tile else CREAM.darkened(0.03))
+		K.cove(r[0], r[1], r[2], r[3], qc if r[0] == tile else CREAM.darkened(0.03), true, 0.07, 0.14, 0.012, corners)
 
 
 # Café tables and bistro chairs in the shop (CAFE).
@@ -1852,19 +1866,8 @@ static func _pictures(k: Dictionary, look: int) -> void:
 			art.add_vertex(c + side * hw * v[0] + Vector3.UP * hh * v[1])
 
 
-# Pendant lamps: a fluted glass shade on a cord, a warm bulb.
-static func _lamps(k: Dictionary) -> void:
-	var paint := _s(k, "paint")
-	var bulb := _s(k, "bulb")
-	var brass := _s(k, "brass")
-	for at: Vector3 in [Vector3(-4.3, 0, 2.1), Vector3(-1.2, 0, 4.0), Vector3(1.9, 0, 3.0), Vector3(4.6, 0, 4.0), Vector3(-3.6, 0, -2.4), Vector3(2.6, 0, -2.4)]:   # (the kitchen's first hangs clear of the pot rack)
-		var top := H - 0.29
-		var y := 2.75
-		P.tube(paint, [Vector3(at.x, top, at.z), Vector3(at.x, y + 0.3, at.z)], 0.006, Color(0.12, 0.12, 0.12), 4, 0)   # (ceiling to shade)
-		P.lathe(brass, [[0.0, top - 0.04, Color(0.86, 0.68, 0.3)], [0.05, top - 0.04], [0.05, top - 0.01]], Vector3(at.x, 0, at.z), 8)
-		P.lathe(paint, [[0.0, y + 0.26, CREAM], [0.04, y + 0.25], [0.2, y + 0.005], [0.22, y], [0.2, y + 0.06], [0.05, y + 0.26], [0.0, y + 0.3]],
-				Vector3(at.x, 0, at.z), 10)
-		P.lathe(bulb, [[0.0, y - 0.02, Color.WHITE], [0.035, y - 0.01], [0.05, y + 0.03], [0.03, y + 0.09]], Vector3(at.x, 0, at.z), 8)   # (only its foot shows under the shade)
+# The hanging lamps (x, z), drawn with the moldings by finish2_b9.gd; the kitchen's first hangs clear of the pot rack.
+const LAMPS := [[-4.3, 2.1], [-1.2, 4.0], [1.9, 3.0], [4.6, 4.0], [-3.6, -2.4], [2.6, -2.4]]
 
 
 # The aprons' cloth (Ted, Dec 9: more "floury"): COLOR the cloth as seen (COLOR.a how much flour settled there), UV
@@ -2027,13 +2030,16 @@ void fragment() {
 	EMISSION = emit;
 	ROUGHNESS = rough;
 	SPECULAR = 0.3;
-	if (height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	{
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(height) * r1 + dFdy(height) * r2));
+		vec3 bent = abs(det) * NORMAL - sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """

@@ -138,7 +138,7 @@ func _ready() -> void:
 	_aura_text.add_theme_font_size_override("font_size", 15)
 	aura.add_child(_aura_text)
 	var hint := Label.new()
-	hint.text = "Drag to turn  ·  wheel to zoom"
+	hint.text = "Drag to turn, down for a top view  ·  wheel zooms to cursor"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.6)
 	left.add_child(hint)
@@ -931,10 +931,23 @@ func _delete_preset(n: String) -> void:
 
 # The big preview (the Wardrobe's, and the shrine's: Sara, Dec 7, asked for "the same larger image" there): a character
 # in a world of its own. It turns only when you drag it (Ted, Nov 24: "I'd like to control where I'm looking"):
-# left/right turns the character, up/down looks from higher or lower, the wheel zooms.
+# left/right turns the character, down looks from higher (as far as straight down on it), up from lower. The wheel
+# zooms in on whatever is under the cursor, and back out to the whole body (Dec 23).
 class Preview extends SubViewportContainer:
 	const Chars = preload("res://scripts/characters.gd")
 	const BodyBuilder = preload("res://scripts/body_builder.gd")
+	const HOME := Vector3(0, 1.05, 0)   # what the whole-body view looks at
+	const TILT := 0.15                  # ...from this much above level (radians)
+	const LOWEST := -0.35
+	const NEAREST := 0.5                # metres from the camera to what it looks at
+	const FURTHEST := 5.5
+	const NOTCH := 0.84                 # one notch of the wheel: this much of the distance is left
+	const DRAG := Vector2(0.012, 0.006)   # radians a pixel: right turns it to the right, down looks from higher
+	const EASE := 14.0                  # how quickly the picture follows the wheel (per second)
+	# The body's trunk with its arms, for the camera to stay out of: a column this wide, up to `_top`. Wings and tails
+	# reach past it.
+	const COLUMN := 0.42
+	const ROOM := 0.12                  # ...and this far outside it
 	var model: Node3D
 	var _next: Node3D       # the look being built to replace it
 	var _view: SubViewport
@@ -943,15 +956,29 @@ class Preview extends SubViewportContainer:
 	var _shown := ""
 	var _stand: TextureRect   # the look's picture, on show the moment it is clicked until its body is ready (Dec 10)
 	var spares := true        # false: no spare body of each look shown built behind it (the Wardrobe: body_builder.gd)
+	# The view asked for, and the one on show, which eases to it. The aim is in the character's own space, so what you
+	# zoomed in on stays in the middle while you turn it.
 	var _yaw := 0.0
-	var _pitch := 0.15
-	var _dist := 4.1
+	var _pitch := TILT
+	var _dist := 4.1        # from the camera to the aim
+	var _aim := HOME
+	var _yaw_on := 0.0
+	var _pitch_on := TILT
+	var _dist_on := 4.1
+	var _aim_on := HOME
+	var _whole := 4.1       # the distance of the whole-body view
+	var _out := 4.1         # zooming out, the aim is home again here (where zooming in began)
 	var _dragging := false
+	var _points := PackedVector3Array()   # points all over the character, in its own space (_find_points)...
+	var _points_of := 0     # ...of this model...
+	var _top := 1.78        # ...and how high the middle of it goes: a head, a hat, horns
+	var _look_again := 0    # frames until a new body is checked for being where we're looking
+	var _reset: Button      # "Reset view", there while the view is any other
 
 	func _init() -> void:
 		stretch = true
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
-		tooltip_text = "Drag to turn it round (up and down to look from above or below); mouse wheel to zoom"
+		tooltip_text = "Drag sideways to turn the character, down for a bird's-eye view, up to look from below.\nThe wheel zooms in on what's under the cursor, and back out to the whole body."
 		gui_input.connect(_on_input)
 		visibility_changed.connect(func(): _dragging = false)
 		_view = SubViewport.new()
@@ -981,6 +1008,21 @@ class Preview extends SubViewportContainer:
 		_stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_stand.visible = false
 		_view.add_child(_stand)
+		_reset = Button.new()
+		_reset.text = "Reset view"
+		_reset.tooltip_text = "Back to the whole body, from the front"
+		_reset.focus_mode = Control.FOCUS_NONE
+		_reset.mouse_filter = Control.MOUSE_FILTER_PASS   # (the wheel still zooms over it)
+		_reset.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		_reset.add_theme_font_size_override("font_size", 13)
+		_reset.modulate = Color(1, 1, 1, 0.75)
+		_reset.visible = false
+		_reset.pressed.connect(reset_view)
+		add_child(_reset)
+		_reset.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+		_reset.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_reset.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		set_process(false)
 		_place_camera()
 
 	# This team's character in this outfit (built again only when it changes), facing the way it was turned. Built in
@@ -999,7 +1041,7 @@ class Preview extends SubViewportContainer:
 		_next = BodyBuilder.body(role, outfit, 1.7, Callable(), true, spares)
 		_next.set("wings_open", true)   # (Ted, Dec 20: demons' wings out and open here, "so you can see what they're supposed to look like")
 		_stage.add_child(_next)
-		_next.rotation.y = _yaw
+		_next.rotation.y = _yaw_on
 		var ready := str(_next.get("pending")) == ""
 		if not ready:
 			_next.body_ready.connect(_show_next.bind(_next), CONNECT_ONE_SHOT)
@@ -1017,7 +1059,8 @@ class Preview extends SubViewportContainer:
 			_stand.visible = false
 
 	func _picture(t: Texture2D) -> bool:
-		return t != null and t.get_width() > 8   # (not a blank one still being drawn)
+		return t != null and t.get_width() > 8 \
+				and _aim.distance_to(HOME) < 0.25 and _pitch < 0.6   # (not a blank one still being drawn, nor zoomed in or seen from above: it's the whole body from the front)
 
 	func _show_next(m: Node3D) -> void:
 		if m != _next:
@@ -1027,23 +1070,38 @@ class Preview extends SubViewportContainer:
 		model = m
 		_next = null
 		model.visible = true
-		model.rotation.y = _yaw
+		model.rotation.y = _yaw_on
 		_stand.visible = false
+		_look_again = 3   # (the view is kept, but not on a wing or a hat this one hasn't got: checked once it is posed)
+		set_process(true)
 
 	# The picture about where the body will stand: its height about the body's, its middle on the body's.
 	func _place_stand() -> void:
 		var vs := Vector2(_view.size)
 		if vs.y < 2.0:
 			return
-		var h := vs.y * clampf(0.8 * 4.1 / _dist, 0.3, 1.6)
-		var mid := _cam.unproject_position(Vector3(0, 1.0, 0)) if _cam.is_inside_tree() else vs * 0.5
+		var mid := Vector3(0, 1.0, 0)
+		var h := vs.y * clampf(0.8 * 4.1 / maxf(-(_cam.transform.affine_inverse() * mid).z, 0.1), 0.3, 6.0)
 		_stand.size = Vector2(h * 0.8, h)
-		_stand.position = mid - _stand.size * 0.5
+		_stand.position = (_cam.unproject_position(mid) if _cam.is_inside_tree() else vs * 0.5) - _stand.size * 0.5
 
-	# How far the camera stands (the wheel still zooms from there).
+	# How far the camera stands for the whole body (the wheel still zooms from there).
 	func set_distance(d: float) -> void:
+		_whole = d
+		_out = d
 		_dist = d
+		_dist_on = d
 		_place_camera()
+
+	# Back to the whole body, from the front.
+	func reset_view() -> void:
+		_yaw_on = wrapf(_yaw_on, -PI, PI)   # (the short way round)
+		_yaw = 0.0
+		_pitch = TILT
+		_dist = _whole
+		_aim = HOME
+		_out = _whole
+		_changed()
 
 	func clear() -> void:
 		if is_instance_valid(model):
@@ -1060,25 +1118,191 @@ class Preview extends SubViewportContainer:
 			var mb: InputEventMouseButton = event
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				_dragging = mb.pressed
-			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-				_dist = maxf(_dist - 0.25, 1.4)
-				_place_camera()
-				_place_stand()
-			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				_dist = minf(_dist + 0.25, 5.5)
-				_place_camera()
-				_place_stand()
+			elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				var by := mb.factor if mb.factor > 0.0 else 1.0   # (a smooth wheel sends parts of a notch)
+				_zoom(by if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -by, mb.position)
 		elif event is InputEventMouseMotion and _dragging:
 			var mm: InputEventMouseMotion = event
-			_yaw += mm.relative.x * 0.012
-			_pitch = clampf(_pitch + mm.relative.y * 0.006, -0.35, 1.1)
-			if is_instance_valid(model):
-				model.rotation.y = _yaw
-			if is_instance_valid(_next):
-				_next.rotation.y = _yaw
-			_place_camera()
+			_yaw_on += mm.relative.x * DRAG.x
+			_pitch_on = clampf(_pitch_on + mm.relative.y * DRAG.y, LOWEST, PI / 2)
+			_yaw = _yaw_on   # (turning isn't eased, but for Reset view: a drag or the wheel stops that where it has got to)
+			_pitch = _pitch_on
+			_changed()
 
+	func _changed() -> void:
+		_reset.visible = absf(wrapf(_yaw, -PI, PI)) > 0.01 or absf(_pitch - TILT) > 0.01 or absf(_dist - _whole) > 0.01 or _aim.distance_to(HOME) > 0.01
+		_show_view()
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		if _look_again > 0:
+			_look_again -= 1
+			if _look_again == 0 and _aim != HOME:
+				_look_at_it()
+		var s := 1.0 - exp(-EASE * delta)
+		if absf(_dist - _dist_on) + _aim.distance_to(_aim_on) + absf(_yaw - _yaw_on) + absf(_pitch - _pitch_on) < 0.002:
+			s = 1.0
+			set_process(_look_again > 0)
+		# (all by the same share: that keeps the spot under the cursor still on the way, too)
+		_dist_on = lerpf(_dist_on, _dist, s)
+		_aim_on = _aim_on.lerp(_aim, s)
+		_yaw_on = lerpf(_yaw_on, _yaw, s)
+		_pitch_on = lerpf(_pitch_on, _pitch, s)
+		_show_view()
+
+	func _show_view() -> void:
+		if is_instance_valid(model):
+			model.rotation.y = _yaw_on
+		if is_instance_valid(_next):
+			_next.rotation.y = _yaw_on
+		_place_camera()
+		if _stand.visible:
+			_place_stand()
+
+	# (its parents are all at the origin; the picture's up is worked out from the tilt, so straight down doesn't flip it)
 	func _place_camera() -> void:
-		var focus := Vector3(0, 1.05, 0)
-		var at := focus + Vector3(0, sin(_pitch), -cos(_pitch)) * _dist
-		_cam.transform = Transform3D(Basis.looking_at(focus - at, Vector3.UP), at)   # (its parents are all at the origin)
+		var up := Vector3(0, cos(_pitch_on), sin(_pitch_on))
+		var back := Vector3(0, sin(_pitch_on), -cos(_pitch_on))
+		_cam.transform = Transform3D(Basis(Vector3.LEFT, up, back), _aim_on.rotated(Vector3.UP, _yaw_on) + back * _stands(_aim_on, _dist_on))
+
+	# How far from this aim (the character's own space) the camera stands: `dist`, or more where that is inside the body
+	# (the face you zoomed in on, seen from behind).
+	func _stands(aim: Vector3, dist: float) -> float:
+		return maxf(dist, _room(aim))
+
+	# The way from an aim out of the body toward the camera, as it is turned now. Turning something at the end of a wing
+	# round behind the body, the camera is out there before the body comes between them.
+	func _room(aim: Vector3) -> float:
+		var a := aim.rotated(Vector3.UP, _yaw_on)
+		var r := COLUMN + ROOM
+		var level := maxf(cos(_pitch_on), 0.0001)
+		var side := absf(a.x)
+		var out := (a.z + sqrt(maxf(r * r - side * side, 0.0))) / level * (1.0 - smoothstep(r, r + 0.25, side))
+		var rise := sin(_pitch_on)
+		if rise > 0.0001:
+			out = minf(out, (_top + ROOM - a.y) / rise)   # (over the top of it)
+		elif rise < -0.0001:
+			out = minf(out, (a.y + ROOM) / -rise)   # (under the feet)
+		return maxf(out, 0.0)
+
+	# Zooming in, the camera and the aim both go toward the spot under the cursor by the same share, which leaves
+	# everything on that line of sight where it is in the picture, however far off the spot is taken to be. Zooming out
+	# goes back the way it came, wherever the cursor is: the aim is home again at `_out`.
+	func _zoom(notches: float, at: Vector2) -> void:
+		_yaw = _yaw_on
+		_pitch = _pitch_on
+		var from := _stands(_aim_on, _dist_on)   # (what is on show, which may still be on its way)
+		var to := _stands(_aim, _dist) * pow(NOTCH, notches)
+		if notches < 0.0:
+			_dist = minf(to, FURTHEST)
+			_aim = HOME + (_aim_on - HOME) * clampf((_out - _dist) / maxf(_out - from, 0.001), 0.0, 1.0)
+		else:
+			if _aim_on.distance_to(HOME) < 0.001:
+				_out = maxf(from, _whole)
+			to = maxf(to, minf(NEAREST, from))
+			var spot := _spot(at)
+			var near: Vector3 = spot[0]
+			var wide: float = spot[1]
+			var aim := func(d: float) -> Vector3:
+				var k := d / from
+				return near + (_aim_on - near) * k * lerpf(1.0, k, wide)
+			if _room(aim.call(to)) > to:   # (as near as the body lets it)
+				var clear := maxf(from, to)
+				for i in 12:
+					var mid := (to + clear) * 0.5
+					if _room(aim.call(mid)) > mid:
+						to = mid
+					else:
+						clear = mid
+				to = clear
+			_dist = to
+			_aim = aim.call(to)
+		_changed()
+
+	# The spot of the character under the cursor (its own space), and how wide of it the cursor is: 0 on it, up to 1 well
+	# off it, when it's the nearest part of the character, which then comes to the middle. It is the middle of what's
+	# there, a head or a halo, not its near side, so that is what it turns about.
+	func _spot(at: Vector2) -> Array:
+		var half := tan(deg_to_rad(_cam.fov) * 0.5)
+		var vs := Vector2(maxf(size.x, 1.0), maxf(size.y, 1.0))
+		var ray := Vector3((at.x / vs.x * 2.0 - 1.0) * half * vs.x / vs.y, (1.0 - at.y / vs.y * 2.0) * half, -1.0).normalized()
+		var dir := (_cam.transform.basis * ray).rotated(Vector3.UP, -_yaw_on)
+		var eye := _cam.transform.origin.rotated(Vector3.UP, -_yaw_on)
+		var best := INF
+		var p := Vector3.INF
+		var along := 0.0
+		var line := []   # (how far along the points right on the line are)
+		for q in _find_points():
+			var t := (q - eye).dot(dir)
+			if t < 0.05:
+				continue
+			var off := (eye + dir * t).distance_to(q)
+			if off < 0.06:
+				line.append(t)
+			var score := t + off * 3.0 if off < 0.06 * t else 1000.0 + off / t   # (on the line: the nearest; else the least off it)
+			if score < best:
+				best = score
+				p = q
+				along = t
+		if p == Vector3.INF:
+			return [HOME, 0.0]   # (no body yet)
+		var on := eye + dir * along
+		var hit := 0.06 * along
+		var wide := on.distance_to(p)
+		if wide > hit:
+			return [p + (on - p).limit_length(hit), clampf(wide / hit - 1.0, 0.0, 1.0)]
+		var back: float = line.filter(func(t): return t < along + 0.35).reduce(func(a, b): return maxf(a, b), along)
+		return [eye + dir * (along + back) * 0.5, 0.0]
+
+	# A new body is on show where we had zoomed in: if there's nothing of it there, the nearest part of it.
+	func _look_at_it() -> void:
+		var near := Vector3.INF
+		for q in _find_points():
+			if q.distance_squared_to(_aim) < near.distance_squared_to(_aim):
+				near = q
+		if near != Vector3.INF:
+			_aim = near + (_aim - near).limit_length(0.2 * _dist)
+			_changed()
+
+	# Points all over the character as it stands (its own space): some 2,000 of its meshes' own, carried by its bones. Read
+	# back from the graphics card, so only once a body, when the wheel is first used on it.
+	func _find_points() -> PackedVector3Array:
+		if not is_instance_valid(model) or str(model.get("pending")) != "":
+			return PackedVector3Array()
+		if _points_of == model.get_instance_id():
+			return _points
+		_points_of = model.get_instance_id() if _look_again == 0 else 0   # (just put on: not posed yet, so not kept)
+		_points = PackedVector3Array()
+		var parts := model.find_children("*", "MeshInstance3D", true, false).filter(func(mi): return mi.visible and mi.mesh != null)
+		var each := clampi(2400 / maxi(parts.size(), 1), 60, 400)
+		var home := model.global_transform.affine_inverse()
+		for mi: MeshInstance3D in parts:
+			var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
+			var at := home * (sk.global_transform if sk != null else mi.global_transform)
+			var poses: Array[Transform3D] = []
+			if sk != null:
+				for k in mi.skin.get_bind_count():
+					var bone := mi.skin.get_bind_bone(k) if mi.skin.get_bind_bone(k) >= 0 else sk.find_bone(mi.skin.get_bind_name(k))
+					poses.append(at * sk.get_bone_global_pose(maxi(bone, 0)) * mi.skin.get_bind_pose(k))
+			for s in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(s)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				if v.is_empty():
+					continue
+				var bones = a[Mesh.ARRAY_BONES] if sk != null else null
+				var weights = a[Mesh.ARRAY_WEIGHTS] if sk != null else null
+				var n: int = bones.size() / v.size() if bones != null else 0
+				for i in range(0, v.size(), maxi(v.size() * mi.mesh.get_surface_count() / each, 1)):
+					if n == 0:
+						_points.append(at * v[i])
+						continue
+					var p := Vector3.ZERO
+					for j in range(i * n, i * n + n):
+						if weights[j] > 0.0:
+							p += (poses[bones[j]] * v[i]) * weights[j]
+					_points.append(p)
+		_top = 1.78
+		for q in _points:
+			if q.y > _top and Vector2(q.x, q.z).length() < 0.2:
+				_top = q.y
+		return _points

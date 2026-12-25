@@ -23,7 +23,8 @@ vec3 bump_normal(vec3 nrm, vec3 vtx, float height, float px) {
 	vec3 r2 = cross(nrm, dpx);
 	float det = dot(dpx, r1);
 	vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-	return normalize(abs(det) * nrm - grad * (1.0 - smoothstep(0.008, 0.03, px)));
+	vec3 bent = abs(det) * nrm - grad * (1.0 - smoothstep(0.008, 0.03, px));
+	return dot(bent, bent) > 0.0 ? normalize(bent) : nrm;
 }
 """ + G.LIB + WoodGrain.GLSL + MossGL.LIB
 
@@ -437,7 +438,7 @@ void fragment() {
 			vec3 t = normalize(cross(NORMAL, abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 			vec3 bt = cross(NORMAL, t);
 			NORMAL = normalize(NORMAL * nrm_t.z + t * nrm_t.x * 1.4 - bt * nrm_t.y * 1.4);
-		} else if (height != 0.0) {
+		} else {   // (for every pixel, the flat ones too: where only some of a 2 x 2 block took slopes, lines broke into dashes)
 			NORMAL = bump_normal(NORMAL, VERTEX, height, px);
 		}
 	}
@@ -699,7 +700,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	if (detail && height != 0.0) {
+	if (detail) {   // (for every pixel, the flat ones too: where only some of a 2 x 2 block took slopes, lines broke into dashes)
 		NORMAL = bump_normal(NORMAL, VERTEX, height, px);
 	}
 }

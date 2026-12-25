@@ -26,6 +26,7 @@ const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
@@ -1034,7 +1035,8 @@ func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
-				s_doors.rpc_id(id, DoorLeaf.open_list(get_tree())))
+				s_doors.rpc_id(id, DoorLeaf.open_list(get_tree()))
+				swing_list.rpc_id(id, SwingGate.states(get_tree())))   # (after it: which way those that swing either way went)
 		# (powerables: which links are switched, at the same moment: power_links.gd)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -1070,6 +1072,9 @@ func _host_door(id: int, at: Vector3) -> void:
 	if t - float(d.get_meta("net_at", -100.0)) < 0.35:
 		return
 	d.set_meta("net_at", t)
+	if d.has_method("worked"):   # (a gate that swings either way: away from them; it tells everyone itself)
+		d.worked(main.player.global_position if id == 1 else rec["pos"])
+		return
 	d.toggle()
 	for other in _client_ids():
 		s_door.rpc_id(other, d.key(), d.open)
@@ -1085,6 +1090,42 @@ func s_door(at: Vector3, open: bool) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_doors(list: Array) -> void:
 	DoorLeaf.apply_list(get_tree(), list)
+
+
+# ---------- gates that swing away from whoever pushes them (Dec 23, swing_gate.gd): the host says which way ----------
+# (Where the gate stands and which way it goes is all anyone is sent: never who or what pushed it. Their names sort after
+# s_kicked, which an older game still has to understand.)
+func on_local_swing(at: Vector3) -> void:   # (never the host's: swing_gate.gd leaned)
+	if main.in_online_round() and not is_host:
+		swing_ask.rpc_id(1, at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func swing_ask(at: Vector3) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
+		return
+	var g = DoorLeaf.find(get_tree(), at)
+	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
+		g.pushed_from(peers[id]["pos"], id)
+
+
+func say_swing(at: Vector3, way: int, only := 0, but := 0) -> void:
+	for other in _client_ids():
+		if other != but and only in [0, other]:
+			swing_set.rpc_id(other, at, way)
+
+
+@rpc("authority", "call_remote", "reliable")
+func swing_set(at: Vector3, way: int) -> void:
+	var g = DoorLeaf.find(get_tree(), at)
+	if g != null and g.has_method("pushed_from"):
+		g.go(way)
+
+
+@rpc("authority", "call_remote", "reliable")
+func swing_list(list: Array) -> void:
+	SwingGate.put(get_tree(), list)
 
 
 # ---------- powerables (X on a switch, touching a plate): the host says, everyone sees the same ----------
@@ -1490,6 +1531,30 @@ func solo_keep() -> void:
 	_solo_waiting.clear()
 
 
+# One of their team's starts, by chance, with no team-mate standing on it. (Dec 24: somebody who joined could be put on the
+# very spot where an angel stood waiting. Each game then pushes its own body out of the other, both the same way, and the two
+# slid to the edge of the map.) Team-mates only: where you land must not tell of a demon hiding there.
+const START_ROOM := 1.2   # m between two middles
+
+func _free_start(id: int) -> Vector3:
+	var role: String = peers[id]["role"]
+	var spots := range(8)
+	spots.shuffle()
+	var best := Vector3.ZERO
+	var most := -1.0
+	for i: int in spots:
+		var at: Vector3 = main.spawn_point(role, i)
+		var room := START_ROOM
+		for other in peers:
+			if other != id and peers[other]["in_round"] and peers[other]["role"] == role:
+				var there: Vector3 = peers[other]["pos"]
+				room = minf(room, Vector2(at.x - there.x, at.z - there.z).length())
+		if room > most:
+			most = room
+			best = at
+	return best
+
+
 func _add_late_joiner(id: int, role := "angel") -> void:
 	var rec: Dictionary = peers[id]
 	rec["role"] = role   # late joiners hunt (unless they're joining a solo demon's round)
@@ -1501,7 +1566,7 @@ func _add_late_joiner(id: int, role := "angel") -> void:
 	_xp_join(rec)   # (unlocks: a late joiner's XP counts from now)
 	rec["stamina"] = THROW_STAMINA_MAX
 	rec["stamina_time"] = now()
-	_place(rec, main.spawn_point(role, randi() % 4))
+	_place(rec, _free_start(id))
 	_send_round_start(id)
 	var props_now: Array = main.prop_state()
 	s_prop_state.rpc_id(id, props_now[0], props_now[1])
@@ -1997,7 +2062,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
 	var problem := ""
 	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
-		problem = "out of bounds"
+		problem = "out of bounds %s" % _short(pos)
 	else:
 		# (Custom rules can make everyone faster: the allowance grows with them)
 		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
@@ -2815,7 +2880,7 @@ func _catch(id: int, how := "") -> void:
 	rec["health"] = DEMON_HEALTH
 	rec["stamina"] = THROW_STAMINA_MAX
 	rec["stamina_time"] = now()
-	_place(rec, main.spawn_point("angel", randi() % 4))
+	_place(rec, _free_start(id))
 	var by: int = rec.get("last_hit_by", 0)
 	_xp_caught(by, id)   # (unlocks)
 	var by_name: String = peers[by]["name"] if peers.has(by) else ""
@@ -3078,7 +3143,7 @@ func blind_player(id: int, hold: float, fade: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_blind(hold: float, fade: float) -> void:
-	print("[net] blinded!")
+	print("[net] blinded! (%.2f s, then %.2f s to come back)" % [hold, fade])
 	main.player.blind(clampf(hold, 0.0, 5.0), clampf(fade, 0.0, 10.0))
 
 

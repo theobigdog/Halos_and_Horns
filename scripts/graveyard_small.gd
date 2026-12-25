@@ -65,8 +65,9 @@ float n3(vec3 p) {
 	vec3 i = floor(p);
 	vec3 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+	vec3 j = floor(i + 1.5);   // (not i + 1.0: rounded another way than the neighbour's own i, h3 jumps, worst along 0: see fine_shaders.gd)
+	return mix(mix(mix(h3(i), h3(vec3(j.x, i.yz)), f.x), mix(h3(vec3(i.x, j.y, i.z)), h3(vec3(j.xy, i.z)), f.x), f.y),
+			mix(mix(h3(vec3(i.xy, j.z)), h3(vec3(j.x, i.y, j.z)), f.x), mix(h3(vec3(i.x, j.yz)), h3(j), f.x), f.y), f.z);
 }
 float fbm(vec3 p) {
 	return n3(p) * 0.55 + n3(p * 2.03 + 7.1) * 0.3 + n3(p * 4.1 + 3.7) * 0.15;
@@ -130,7 +131,9 @@ void fragment() {
 		// scar, the pale ground spot it grew on and earth on its underside, waxy
 		float v = UV.y;
 		float a = UV.x * 6.28318;
-		float streak = n3(vec3(UV.x * 260.0, v * 7.0, 0.0)) * 0.6 + n3(vec3(UV.x * 610.0, v * 13.0, 3.0)) * 0.4;
+		// (laid round a ring, not along UV.x: that starts again where the skin meets itself, a dotted line down one groove)
+		vec2 rd = vec2(cos(a), sin(a));
+		float streak = n3(vec3(rd * 41.4, v * 7.0)) * 0.6 + n3(vec3(rd * 97.0, v * 13.0 + 3.0)) * 0.4;
 		col *= 0.86 + 0.24 * streak;
 		col *= 0.9 + 0.14 * n3(lp * 9.0);
 		float freck = smoothstep(0.82, 0.9, n3(lp * 170.0)) * 0.5;
@@ -144,7 +147,10 @@ void fragment() {
 		col = mix(col, vec3(0.3, 0.23, 0.15), earth * 0.6);
 		rough = 0.38 + 0.16 * streak + 0.4 * scar + 0.3 * earth;
 		spec = 0.55 - 0.3 * scar;
-		height = streak * 0.0008 + scar * cork * 0.002 + freck * 0.0004;
+		// (what runs by faster than the pixels has no slope to show: down a groove's wall seen edge-on it came out as black dashes)
+		vec2 rw = fwidth(rd);
+		float pw = length(fwidth(lp));
+		height = streak * 0.0008 * (1.0 - smoothstep(0.002, 0.009, max(rw.x, rw.y))) + (scar * cork * 0.002 + freck * 0.0004) * (1.0 - smoothstep(0.0012, 0.004, pw));
 	} else if (mode == 2) {
 		// pumpkin flesh: COLOR.a 1 = the scraped inside (fibres, a few seeds left), under 1 = a fresh cut wall
 		// (UV.y 0 at the outside: the skin's band, then the flesh). Lit, the candle shines through it.
@@ -166,7 +172,7 @@ void fragment() {
 		// the stalk: woody ridges along it (UV.x round, UV.y along), dry and corky, its cut end pale
 		float along = UV.y;
 		float rid = 0.5 + 0.5 * cos(UV.x * 6.28318 * 18.0 + n3(lp * 40.0) * 3.0);
-		float g = n3(vec3(UV.x * 90.0, along * 12.0, 0.0));
+		float g = n3(vec3(cos(UV.x * 6.28318) * 14.3, sin(UV.x * 6.28318) * 14.3, along * 12.0));   // (round a ring: no seam)
 		col *= (0.8 + 0.3 * g) * (0.88 + 0.16 * rid);
 		float corky = smoothstep(0.55, 0.75, n3(lp * 120.0)) * 0.6;
 		col = mix(col, vec3(0.6, 0.55, 0.42), corky);
@@ -194,14 +200,23 @@ void fragment() {
 	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * (mode == 5 ? 2.4 : 1.6);
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	SPECULAR = spec;
-	if (height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	{
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
+		// (nor steeper than a dent can be; and in a sharp groove the smoothed normal can lie flat along the facet: det goes
+		// through 0 there and the slope flips from side to side)
+		float hold = min(1.0, abs(det) * 0.6 / max(length(dFdx(height) * r1 + dFdy(height) * r2), 1e-14));
+		hold *= smoothstep(0.15, 0.5, abs(det) / max(length(cross(dpx, dpy)), 1e-14));
+		r1 *= hold;
+		r2 *= hold;
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
@@ -413,6 +428,7 @@ class Pk:
 		return Vector2(prof * float(amp[k]), prof)
 
 	func at(a: float, v: float) -> Vector3:
+		a = wrapf(a, -PI, PI)   # (where the skin meets itself both edges are the very same points: a hair apart, the dark inside showed as a dashed line)
 		var th := PI * clampf(v, 0.0, 1.0)
 		var sn := sin(th)
 		var lb := lobe(a)

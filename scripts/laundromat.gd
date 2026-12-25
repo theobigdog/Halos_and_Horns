@@ -25,6 +25,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/laundromat_inside.gd")
 const SR = preload("res://scripts/shop_roofs.gd")
 
@@ -42,7 +43,7 @@ const RIDGE := Y_EDGE + HW * PITCH_R      # the ridge's top surface (x = 0)
 const VENT_Z := 3.0                      # the ridge ventilator runs z -VENT_Z..VENT_Z
 const LOUVRE_Y := H + 1.3                # the round louvre in the front gable
 # the iron per look (alpha: how much rust): rusted, painted rust-orange, night blue, white
-const ROOF_COL := [Color("#5d524d", 0.22), Color("#b0703a", 0.3), Color("#3b4656", 0.0), Color("#eceef0", 0.0)]
+const ROOF_COL := [Color("#5d524d", 0.22), Color("#b0703a", 0.3), Color("#6d7c93", 0.07), Color("#eceef0", 0.0)]
 const T := 0.25
 const FLOOR := 0.15
 const CEIL := 3.55      # the ceiling's underside
@@ -87,7 +88,7 @@ static func pal(look: int, HB) -> Dictionary:
 				"suds": 1, "scorch": 0.5, "cracks": 1.0, "face": Color("#f1e6c8"), "hands": Color("#4a3020"),
 				"note_bg": Color("#f2e6c4"), "note_ink": Color("#6b3a1a"), "display": Color(1.0, 0.45, 0.12)}
 		2:
-			return {"wall_m": MS.PLASTERW, "wall": Color("#2b2533"), "trim": Color("#15131a"), "base_m": HB.STONE, "base": Color("#1f1d24"),
+			return {"wall_m": MS.BRICK_CLEAN, "wall": Color("#3d3350"), "trim": Color("#15131a"), "base_m": HB.STONE, "base": Color("#1f1d24"),
 				"in_m": HB.PLASTER, "inner": Color("#2e2440"), "skirt": Color("#15131a"), "ceil": Color("#1b1722"),
 				"floor_m": K.TILE, "floor": Color("#e6e4ea", 0.1), "roof": Color("#4a4650"), "step": Color("#55525a"),
 				"door": Color("#15131a"), "frame": Color("#15131a"), "metal": Color(0.75, 0.76, 0.78), "board": Color("#0e0d12"),
@@ -231,6 +232,9 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		if m == F10.BAGS:   # (finish2_b10.gd's own: normals and materials of theirs)
+			F10.put(mesh, k[m])
+			continue
 		var st: SurfaceTool = k[m]
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)

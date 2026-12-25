@@ -26,6 +26,8 @@ const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
+const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
+const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -87,6 +89,7 @@ static func _build() -> Dictionary:
 	for id in ["halloween/lantern_standing", "halloween/lantern_standing_victorian", "halloween/lantern_standing_gothic",
 			"halloween/lantern_standing_carriage"]:
 		t[id] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.3, 0.0)], "flame": 1.4}   # (flames of their own: lanterns.gd)
+	t["acre_lamp"] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.92, 0.0)], "flame": 1.4}   # (Dec 23: a flame and a globe of its own, acre_props.gd)
 	t["halloween/bench_decorated"] = {"kind": "light", "on": false, "at": [Vector3(-0.44, 0.62, 0.0)], "flame": 1.4}
 	# Chests and trunks: the lid lifts a crack and drops shut.
 	for id in ["dungeon/chest", "dungeon/chest_gold"]:
@@ -162,7 +165,8 @@ static func _build() -> Dictionary:
 			t[id] = {"kind": ToolProps.act(id)}
 	for id: String in MedievalProps.SPECS:   # (Dec 21)
 		t[id] = {"kind": MedievalProps.act(id), "on": true}   # ("on": the candle stand is lit to begin with)
-	t[Outhouse.PROP] = {"kind": "o_peek"}   # (Dec 21: the door opens, a demon peeks out, the door slams)
+	for p: Array in Outhouse.PROPS:
+		t[p[0]] = {"kind": "o_peek"}   # (Dec 21: the door opens, a demon peeks out, the door slams)
 	for id: String in SportsProps.SPECS:   # (Dec 21: the basketball bounces, the bikes ring and honk)
 		if SportsProps.act(id) != "":
 			t[id] = {"kind": SportsProps.act(id)}
@@ -170,6 +174,11 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": SandboxProps.act(id)}
 	for id: String in YardProps.SPECS:   # (Dec 22: the birdhouse's bird...)
 		t[id] = {"kind": YardProps.act(id)}
+	for id: String in TropicalFruit.SPECS:   # (Dec 23: the pineapple hulas...)
+		if TropicalFruit.act(id) != "":
+			t[id] = {"kind": TropicalFruit.act(id)}
+	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
+		t[id] = {"kind": PoolProps.act(id)}
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
@@ -192,7 +201,8 @@ static func can_animate(type_name: String) -> bool:
 # Kinds that stay the way they were left (a lit candle, an open oven, a messy table): a prop placed on a map
 # can start the round in either state (Ted, Nov 26), set in Creative. Everything starts "off".
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
-		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade", "y_fold"]
+		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade", "y_fold",
+		"p_fold", "p_lounge"]   # (Dec 24: pool_props.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -221,6 +231,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
 		"blood": return "bloody" if n % 2 == 1 else "clean"
 		"y_shade", "y_fold": return YardProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
+		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
 
@@ -244,7 +255,9 @@ static func is_rocket(type_name: String) -> bool:
 
 
 static func verb(type_name: String) -> String:
-	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), "")))))))
+	if PoolProps.VERBS.has(kind(type_name)):   # (Dec 24)
+		return PoolProps.VERBS[kind(type_name)]
+	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), TropicalFruit.VERBS.get(kind(type_name), ""))))))))
 
 
 # Called on every prop visual as it's built: things that look different from the start (a lit candle gets

@@ -36,6 +36,8 @@ const KINDS := {
 	"chrome_wheel": {"label": "Heaven's Road Captain", "color": Color(0.77, 0.8, 0.84)},
 	"mirror_ball": {"label": "Disco Angel", "color": Color(1.0, 0.48, 0.88)},
 	"snowball": {"label": "Snow Angel", "color": Color(0.66, 0.89, 1.0)},
+	# (Dec 23: his own: a block of dark stone wired with lit red crystal, circuit_block.gd)
+	"circuit_block": {"label": "Master Crafter", "color": Color(1.0, 0.2, 0.14)},
 }
 
 

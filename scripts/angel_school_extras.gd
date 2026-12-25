@@ -68,7 +68,10 @@ static func clock(k: Dictionary, at: Vector3, n: Vector3, gold := GOLD) -> void:
 		var d := side * sin(a) + up * cos(a)
 		var ln := 0.31 if j % 2 == 0 else 0.255
 		var base: Vector3 = L.call(0.0, 0.0, 0.014) + d * 0.19
-		K._point(gilt, base, d.cross(n).normalized() * (0.021 if j % 2 == 0 else 0.016), n * 0.007, base + d * (ln - 0.19), gold, 4)
+		var wide := d.cross(n).normalized() * (0.021 if j % 2 == 0 else 0.016)
+		K._flat(gilt)   # (two facets with a ridge: its back is to the wall, its foot under the bezel)
+		for s: float in [-1.0, 1.0]:
+			K._t(gilt, base + wide * s, base + d * (ln - 0.19), base + n * 0.007, gold, n * 0.021 + wide * s * 0.3, Vector2(0, 0.3), Vector2(0, 1), Vector2(0, 0.3))
 	K._ring(gilt, L.call(0.0, 0.0, 0.035), side, up, 0.205, 0.02, gold, 20, 4)
 	# the hands, blued steel, at ten past ten: the hour's with a little halo near its tip, the minute's long and slim
 	var blue := Color(0.08, 0.12, 0.3)
@@ -119,7 +122,7 @@ static func harp_seat(k: Dictionary, at: Vector3, yaw: float, gold := GOLD) -> v
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var pts := [L.call(sx * 0.2, 0.43, sz * 0.14), L.call(sx * 0.238, 0.3, sz * 0.178), L.call(sx * 0.205, 0.14, sz * 0.15), L.call(sx * 0.214, -0.002, sz * 0.16)]
-			K._sweep(gilt, pts, [0.024, 0.027, 0.013, 0.021], 5, gold, {"side": b * Vector3(sx, 0, sz).normalized()})
+			K._sweep(gilt, pts, [0.024, 0.027, 0.013, 0.021], 5, gold, {"side": b * Vector3(sx, 0, sz).normalized(), "open": true})
 	# the cushion, its gold cord along the foot, four buttons
 	var cl := K._st(k, "cloth")
 	var sky := Color("#9fc6ee")
@@ -128,7 +131,7 @@ static func harp_seat(k: Dictionary, at: Vector3, yaw: float, gold := GOLD) -> v
 	var cord := []
 	for e: Array in [[-0.225, -0.198], [0.225, -0.198], [0.256, -0.167], [0.256, 0.167], [0.225, 0.198], [-0.225, 0.198], [-0.256, 0.167], [-0.256, -0.167], [-0.225, -0.198]]:
 		cord.append(L.call(e[0], 0.452, e[1]))
-	K._sweep(K._st(k, "ch_gold"), cord, cord.map(func(_q: Vector3) -> float: return 0.0065), 3, gold)
+	K._sweep(K._st(k, "ch_gold"), cord, cord.map(func(_q: Vector3) -> float: return 0.0065), 3, gold, {"open": true})
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			K._blob(K._st(k, "ch_gold"), L.call(sx * 0.12, 0.524, sz * 0.09), Vector3(0.011, 0.005, 0.011), gold, {"lat": 2, "lon": 4})
@@ -239,9 +242,29 @@ static func holy_book(k: Dictionary, at: Vector3, yaw := 0.0, tilt := 0.0, gold 
 # A twinkling star of light (the chapel's own, "ch_star") at `at`, r to the tips of its side rays; with `hang`,
 # a fine gilt wire runs from its top up that far over its middle (to the ceiling it hangs from).
 static func halo_star(k: Dictionary, at: Vector3, r: float, hang := 0.0, gold := GOLD) -> void:
-	CD._starburst(K._st(k, "ch_star"), at, r, STAR, Basis(Vector3.UP, 0.4), true)
+	var st := K._st(k, "ch_star")
+	var bas := Basis(Vector3.UP, 0.4)
+	CD._needles(st, at, r, bas)
+	for ax: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:   # (ChapelDress._starburst's rays, without the bases they hide in one another)
+		var x := bas * ax
+		var y := bas * Vector3(ax.z, ax.x, ax.y)
+		for sg: float in [-1.0, 1.0]:
+			_ray(st, at, y * r * 0.2, x.cross(y) * r * 0.2, at + x * sg * r * (1.0 if ax != Vector3.UP else 1.2), 4)
+	for i in 8:
+		var d := bas * Vector3(1.0 if i & 4 else -1.0, 1.0 if i & 2 else -1.0, 1.0 if i & 1 else -1.0).normalized()
+		var u := d.cross(bas.y).normalized()
+		_ray(st, at, u * r * 0.2, d.cross(u) * r * 0.2, at + d * r * 0.56, 3)
 	if hang > r * 1.2:
 		K._sweep(K._st(k, "ch_gilt"), [at + Vector3.UP * r * 1.1, at + Vector3.UP * hang], [0.0022, 0.0022], 3, gold, {"open": true})
+
+
+# One of its rays: K._point without the base.
+static func _ray(st: SurfaceTool, c: Vector3, ax: Vector3, az: Vector3, tip: Vector3, sides: int) -> void:
+	K._flat(st)
+	for i in sides:
+		var p := c + ax * cos(TAU * i / sides) + az * sin(TAU * i / sides)
+		var q := c + ax * cos(TAU * (i + 1) / sides) + az * sin(TAU * (i + 1) / sides)
+		K._t(st, p, q, tip, STAR, (p + q) * 0.5 - c, Vector2(0, 0.3), Vector2(0, 0.3), Vector2(0, 1))
 
 
 # ---------------------------------------------------------------- the fliers

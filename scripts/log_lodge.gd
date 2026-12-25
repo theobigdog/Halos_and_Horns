@@ -781,7 +781,7 @@ static func log_material(look: int) -> ShaderMaterial:
 	if _log_shader == null:
 		var c := Finish.log_shader()
 		c = c.replace("obj = VERTEX;", VERTEX).replace("onr = NORMAL;", "").replace("wpos = MODEL_MATRIX[3].xyz;", "")
-		c = c.replace("varying vec3 wpos;", "varying vec3 wpos;\nvarying flat vec3 ax;\nvarying flat vec3 ay;\nvarying float chk;\nuniform vec3 chink_col = vec3(0.86, 0.82, 0.74);\nuniform float ember = 0.0;")
+		c = c.replace("varying flat vec3 wpos;", "varying flat vec3 wpos;\nvarying flat vec3 ax;\nvarying flat vec3 ay;\nvarying float chk;\nuniform vec3 chink_col = vec3(0.86, 0.82, 0.74);\nuniform float ember = 0.0;")
 		c = c.replace("	if (part > 0.25) {", "	vec3 emit = vec3(0.0);\n	if (chk > 0.5) {" + CHINKING + "	} else if (part > 0.25) {")
 		c = c.replace("MODEL_NORMAL_MATRIX * normalize(n - slope)", "MODEL_NORMAL_MATRIX * (mat3(ax, ay, cross(ax, ay)) * normalize(n - slope))")
 		c = c.replace("	SPECULAR = spec;", "	SPECULAR = spec;\n	EMISSION = emit;")

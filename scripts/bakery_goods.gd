@@ -6,6 +6,7 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const DG = preload("res://scripts/display_goods.gd")   # (the goods on show, Dec 23)
 
 const ICING := 1.0     # buttercream, fondant (soft, sugary, not shiny)
 const GLAZE := 0.875   # poured glaze, ganache (a wet sheen)
@@ -190,8 +191,8 @@ static func _box(st: SurfaceTool, xf: Transform3D, c: Vector3, s: Vector3, col: 
 
 
 # A soft box through xf (kitchen_parts' sb, which only works in place).
-static func _sb(st: SurfaceTool, xf: Transform3D, c: Vector3, s: Vector3, r: float, col: Color, bas := Basis()) -> void:
-	P.into(st, xf, func(t: SurfaceTool) -> void: P.sb(t, c, s, r, col, bas))
+static func _sb(st: SurfaceTool, xf: Transform3D, c: Vector3, s: Vector3, r: float, col: Color, bas := Basis(), n := 3) -> void:
+	P.into(st, xf, func(t: SurfaceTool) -> void: P.sb(t, c, s, r, col, bas, n))
 
 
 # A picture from the 1024 px atlas on a flat rectangle (centre, half right, half up, facing n) into a UV bucket.
@@ -367,32 +368,6 @@ static func macaron(st: SurfaceTool, xf: Transform3D, shell: Color, fill: Color,
 
 # ---------------------------------------------------------------- the case's goods
 
-# A china tray (centre on the deck, full size).
-static func tray(st: SurfaceTool, c: Vector3, w: float, d: float) -> void:
-	var hx := w * 0.5
-	var hz := d * 0.5
-	var o := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
-	var i := [Vector3(-hx + 0.012, 0, -hz + 0.012), Vector3(hx - 0.012, 0, -hz + 0.012), Vector3(hx - 0.012, 0, hz - 0.012), Vector3(-hx + 0.012, 0, hz - 0.012)]
-	var y0 := c.y + 0.006
-	var y1 := c.y + 0.016
-	var y2 := c.y + 0.012
-	P.grp(st)
-	CP._quad(st, c + (i[0] as Vector3) + Vector3(0, y2 - c.y, 0), c + (i[1] as Vector3) + Vector3(0, y2 - c.y, 0), c + (i[2] as Vector3) + Vector3(0, y2 - c.y, 0), c + (i[3] as Vector3) + Vector3(0, y2 - c.y, 0), Color(0.99, 0.94, 0.95), Vector3.UP)
-	for f in 4:
-		var g := (f + 1) % 4
-		var oa: Vector3 = c + (o[f] as Vector3)
-		var ob: Vector3 = c + (o[g] as Vector3)
-		var ia: Vector3 = c + (i[f] as Vector3)
-		var ib: Vector3 = c + (i[g] as Vector3)
-		var out := ((o[f] as Vector3) + (o[g] as Vector3)) * 0.5
-		P.grp(st)
-		CP._quad(st, Vector3(oa.x, c.y, oa.z), Vector3(ob.x, c.y, ob.z), Vector3(ob.x, y0, ob.z), Vector3(oa.x, y0, oa.z), WHITE, out)
-		P.grp(st)
-		CP._quad(st, Vector3(oa.x, y0, oa.z), Vector3(ob.x, y0, ob.z), Vector3(ib.x, y1, ib.z), Vector3(ia.x, y1, ia.z), WHITE, out + Vector3.UP * 0.5)
-		CP._quad(st, Vector3(ia.x, y1, ia.z), Vector3(ib.x, y1, ib.z), Vector3(ib.x, y2, ib.z), Vector3(ia.x, y2, ia.z), WHITE.darkened(0.02), -out + Vector3.UP * 0.2)
-	P.grp0(st)
-
-
 # A group of one kind of goodie on its tray (c: the tray's top, w x d the room on it), several of them.
 # seed: anything, to vary them.
 static func group(st: SurfaceTool, kind: String, c: Vector3, w: float, d: float, seed: float) -> void:
@@ -406,73 +381,52 @@ static func group(st: SurfaceTool, kind: String, c: Vector3, w: float, d: float,
 			for j in nz:
 				out.append(Vector3(c.x + (i - (nx - 1) * 0.5) * w / nx, y, c.z + (j - (nz - 1) * 0.5) * d / nz))
 		return out
+	# (Dec 23: the goods are display_goods.gd's, finer; st is its "goods" bucket)
+	var three: Array = _three(c, y, w, d)
 	match kind:
 		"cupcake":
-			var at: Array = _three(c, y, w, d)
-			for i in at.size():
-				cupcake(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.75), at[i]), [0, 3, 6][i], 12)
+			for i in three.size():
+				DG.cupcake(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.75), three[i]), [0, 3, 6][i], 16, true)
 		"tart":
-			for p: Vector3 in _three(c, y, w, d):
-				tart(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p), rng.randi())
+			for p: Vector3 in three:
+				DG.tart(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.5), p), rng.randi() % 50)
 		"eclair":
-			var cols := [_c(0.28, 0.15, 0.08, GLAZE), _c(0.62, 0.42, 0.26, GLAZE), _c(0.97, 0.72, 0.8, GLAZE)]
+			var cols := [Color(0.29, 0.15, 0.08), Color(0.7, 0.45, 0.25), Color(0.98, 0.68, 0.78)]
 			var at: Array = grid.call(1, 3)
 			for i in at.size():
-				eclair(st, Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.1, 0.1)).scaled(Vector3.ONE * 1.5), (at[i] as Vector3) + Vector3(0.03 * (i - 1), 0, 0)), cols[i], i)
+				DG.eclair(st, Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.1, 0.1)).scaled(Vector3.ONE * 1.6), (at[i] as Vector3) + Vector3(0.03 * (i - 1), 0, 0)), cols[i], i)
 		"slice":
-			var at: Array = _three(c, y, w, d)
-			for i in at.size():
-				slice(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * 1.2), (at[i] as Vector3) + Vector3(0, 0, -0.06)), i % 2)
+			for i in three.size():
+				DG.slice(st, Transform3D(Basis(Vector3.UP, 0.45 + rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * 1.2), (three[i] as Vector3) + Vector3(0, 0, -0.03)), i % 2)
 		"bar":
-			for p: Vector3 in grid.call(3, 2):
-				lemon_bar(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)).scaled(Vector3.ONE * 1.3), p))
+			var at: Array = grid.call(3, 2)
+			for i in at.size():
+				DG.lemon_bar(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)).scaled(Vector3.ONE * 1.3), at[i]), i)
 		"donut":
-			var glazes := [_c(0.97, 0.62, 0.74, GLAZE), _c(0.3, 0.16, 0.09, GLAZE), _c(0.98, 0.95, 0.88, GLAZE)]
-			var at: Array = _three(c, y, w, d)
-			for i in at.size():
-				donut(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at[i]), 0.095, glazes[i % 3], i != 1, i, 7, 11)
+			var glazes := [Color(0.98, 0.58, 0.72), Color(0.3, 0.16, 0.09), Color(0.99, 0.955, 0.88)]
+			for i in three.size():
+				DG.donut(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), three[i]), 0.095, glazes[i % 3], i != 1, i, 20)
 		"croissant":
-			for p: Vector3 in _three(c, y, w, d):
-				croissant(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * 1.45), p))
+			for i in three.size():
+				DG.croissant(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.35, 0.35)).scaled(Vector3.ONE * 1.5), three[i]), i)
 		"roll":
-			for p: Vector3 in _three(c, y, w, d):
-				cinnamon_roll(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p))
+			for i in three.size():
+				DG.cinnamon_roll(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.4), three[i]), i)
 		"puff":
-			for p: Vector3 in _three(c, y, w, d):
-				cream_puff(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.6), p))
+			for i in three.size():
+				DG.cream_puff(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.6), three[i]), i)
 		"macaron":
-			var shells := [[_c(0.97, 0.66, 0.76, CRUST), _c(0.98, 0.93, 0.9, ICING)], [_c(0.72, 0.88, 0.62, CRUST), _c(0.98, 0.95, 0.88, ICING)],
-					[_c(0.8, 0.7, 0.95, CRUST), _c(0.4, 0.22, 0.14, GLAZE)], [_c(0.99, 0.88, 0.52, CRUST), _c(0.99, 0.96, 0.85, ICING)]]
-			var at: Array = [Vector3(c.x - w * 0.22, y, c.z - d * 0.25), Vector3(c.x + w * 0.22, y, c.z - d * 0.25), Vector3(c.x - w * 0.22, y, c.z + d * 0.25), Vector3(c.x + w * 0.22, y, c.z + d * 0.25)]
-			for i in at.size():
+			var shells := [[Color(0.98, 0.62, 0.74), Color(0.99, 0.94, 0.91)], [Color(0.7, 0.88, 0.58), Color(0.99, 0.96, 0.88)],
+					[Color(0.78, 0.66, 0.95), Color(0.44, 0.25, 0.16)], [Color(0.99, 0.86, 0.46), Color(0.99, 0.96, 0.85)]]
+			for i in 4:
 				var sh: Array = shells[(i + s) % shells.size()]
-				var p: Vector3 = at[i]
-				macaron(st, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, 0.3).scaled(Vector3.ONE * 1.6), p + Vector3(0, 0.012, 0)), sh[0], sh[1])
+				var p := Vector3(c.x + w * (0.2 if i % 2 == 1 else -0.2), y, c.z + d * (0.22 if i > 1 else -0.22))
+				DG.macaron(st, Transform3D((Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, 0.3)).scaled(Vector3.ONE * 1.6), p + Vector3(0, 0.016, 0)), sh[0], sh[1], 14, 0, 0.2 * i)
 
 
 # Three of a kind on a tray: two at the back, one in front.
 static func _three(c: Vector3, y: float, w: float, d: float) -> Array:
 	return [Vector3(c.x - w * 0.24, y, c.z - d * 0.22), Vector3(c.x + w * 0.24, y, c.z - d * 0.22), Vector3(c.x, y, c.z + d * 0.24)]
-
-
-# A fruit tart: a fluted pastry shell, vanilla custard, strawberries, blueberries and a slice of kiwi, glazed.
-static func tart(st: SurfaceTool, xf: Transform3D, seed: int) -> void:
-	var shell := _c(0.86, 0.62, 0.32, CRUST)
-	var cust := _c(0.99, 0.9, 0.62, ICING)
-	_rev(st, xf, [[0.0, 0.0], [0.05, 0.0], [0.058, 0.004], [0.064, 0.022], [0.059, 0.027], [0.054, 0.024], [0.0, 0.025]], 16,
-			func(i: int, _j: int) -> Color: return cust if i >= 5 else shell,
-			func(i: int, j: int) -> float: return 1.0 + ((0.045 if j % 2 == 0 else -0.01) if i >= 2 and i <= 4 else 0.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	_rev(st, Transform3D(xf.basis * Basis(Vector3.RIGHT, 0.25), xf * Vector3(0.0, 0.03, 0.0)), [[0.0, -0.002], [0.019, -0.002], [0.02, 0.0], [0.019, 0.002], [0.0, 0.003]], 9,
-			func(i: int, _j: int) -> Color: return _c(0.55, 0.75, 0.25, GLOSS) if i == 1 or i == 2 else (_c(0.75, 0.86, 0.45, GLOSS) if i == 0 else _c(0.45, 0.68, 0.2, GLOSS)))
-	for i in 2:
-		var a := PI * i + 0.6
-		var bas := Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, 0.5)
-		_egg(st, Transform3D(xf.basis * bas, xf * Vector3(cos(a) * 0.036, 0.034, sin(a) * 0.036)), Vector3.ZERO, Vector3(0.016, 0.009, 0.013), _c(0.85, 0.1, 0.14, GLOSS), 3, 7, _c(0.95, 0.55, 0.5, GLOSS))
-	for i in 4:
-		var a := TAU * i / 4.0 + 0.2
-		_egg(st, xf, Vector3(cos(a) * 0.042, 0.031, sin(a) * 0.042) + Vector3(rng.randf_range(-0.004, 0.004), 0, rng.randf_range(-0.004, 0.004)), Vector3.ONE * 0.0075, _c(0.2, 0.22, 0.45, GLOSS), 3, 5)
 
 
 # An eclair: a long choux finger, glazed on top, a drizzle of white across it.
@@ -485,55 +439,6 @@ static func eclair(st: SurfaceTool, xf: Transform3D, glaze: Color, seed: int) ->
 		var x := (0.017 if i % 2 == 0 else -0.017)
 		pts.append(xf * Vector3(x, 0.0415 - absf(x) * 0.35, z))
 	_tube(st, pts, 0.0016, _c(0.98, 0.96, 0.92, ICING), 4)
-
-
-# A wedge of layer cake, its point to the front (+z): layers of sponge and cream, iced round the back, a rosette.
-static func slice(st: SurfaceTool, xf: Transform3D, kind: int) -> void:
-	var sp := _c(0.36, 0.2, 0.12, SPONGE) if kind == 0 else _c(0.96, 0.84, 0.58, SPONGE)
-	var cr := _c(0.97, 0.93, 0.86, ICING) if kind == 0 else _c(0.97, 0.68, 0.76, ICING)
-	var ice := _c(0.3, 0.16, 0.09, GLAZE) if kind == 0 else _c(0.98, 0.96, 0.92, ICING)
-	var layers := [[sp, 0.03], [cr, 0.01], [sp, 0.03], [cr, 0.01], [sp, 0.03], [ice, 0.008]]
-	var rr := 0.13
-	var half := 0.38
-	var segs := 5
-	var arc := func(k: int, y: float) -> Vector3:
-		var a := lerpf(-half, half, float(k) / segs)
-		return Vector3(sin(a) * rr, y, -cos(a) * rr + rr * 0.55)
-	var tip := func(y: float) -> Vector3: return Vector3(0, y, rr * 0.55)
-	var y := 0.0
-	P.grp(st)
-	for L: Array in layers:
-		var col: Color = L[0]
-		var y1: float = y + float(L[1])
-		for sd: int in [0, segs]:   # the two cut faces
-			var e0: Vector3 = arc.call(sd, y)
-			var e1: Vector3 = arc.call(sd, y1)
-			var out := (e0 - (tip.call(y) as Vector3)).cross(Vector3.UP) * (-1.0 if sd == 0 else 1.0)
-			CP._quad(st, xf * (tip.call(y) as Vector3), xf * e0, xf * e1, xf * (tip.call(y1) as Vector3), col, xf.basis * out)
-		for k in segs:   # the iced back
-			var a0: Vector3 = arc.call(k, y)
-			var a1: Vector3 = arc.call(k + 1, y)
-			var b1: Vector3 = arc.call(k + 1, y1)
-			var b0: Vector3 = arc.call(k, y1)
-			CP._quad(st, xf * a0, xf * a1, xf * b1, xf * b0, ice if kind == 0 else _c(0.98, 0.96, 0.92, ICING), xf.basis * ((a0 + a1) * 0.5 - Vector3(0, y, rr * 0.55)))
-		y = y1
-	for k in segs:
-		CP._tri(st, xf * (tip.call(y) as Vector3), xf * (arc.call(k, y) as Vector3), xf * (arc.call(k + 1, y) as Vector3), ice, xf.basis * Vector3.UP)
-	P.grp0(st)
-	# a rosette on the back of the top and a berry on it
-	var rp := Vector3(0, y, -rr * 0.25)
-	_rev(st, Transform3D(xf.basis, xf * rp), [[0.012, -0.003], [0.02, 0.004], [0.017, 0.013], [0.008, 0.02], [0.0, 0.022]], 15, cr if kind == 1 else _c(0.97, 0.93, 0.86, ICING),
-			func(i: int, j: int) -> float: return 1.0 + (0.14 * cos(TAU * 5.0 * j / 15.0) if i > 0 and i < 4 else 0.0), 0.8)
-	if kind == 0:
-		_egg(st, xf, rp + Vector3(0, 0.026, 0), Vector3(0.009, 0.009, 0.009), _c(0.72, 0.03, 0.08, GLOSS), 4, 8)
-	else:
-		_egg(st, xf, rp + Vector3(0, 0.026, 0), Vector3(0.011, 0.012, 0.011), _c(0.85, 0.1, 0.14, GLOSS), 4, 8, _c(0.3, 0.55, 0.2, GLOSS))
-
-
-# A lemon bar: shortbread under lemon curd, dusted with sugar.
-static func lemon_bar(st: SurfaceTool, xf: Transform3D) -> void:
-	_box(st, xf, Vector3(0, 0.011, 0), Vector3(0.08, 0.022, 0.08), _c(0.9, 0.7, 0.42, CRUST))
-	_box(st, xf, Vector3(0, 0.0335, 0), Vector3(0.08, 0.023, 0.08), _c(0.99, 0.85, 0.32, GLOSS), _c(0.99, 0.96, 0.86, MATT))
 
 
 # A donut lying flat (its underside at y = 0): ring radius r, glaze over its top with drips down its outside, a
@@ -626,84 +531,21 @@ static func croissant(st: SurfaceTool, xf: Transform3D) -> void:
 		P.grp0(t))
 
 
-# A cinnamon roll: a coil of dough, the cinnamon swirl showing on top, drizzled with white icing.
-static func cinnamon_roll(st: SurfaceTool, xf: Transform3D) -> void:
-	var dough := _c(0.86, 0.6, 0.32, CRUST)
-	var h := 0.042
-	_rev(st, xf, [[0.0, 0.0], [0.06, 0.0], [0.067, 0.012], [0.065, 0.034], [0.054, h], [0.0, h + 0.004]], 14, dough,
-			func(i: int, j: int) -> float: return 1.0 + (0.05 * float(j) / 16.0 if i >= 1 else 0.0))
-	var sp := []
-	for k in 18:
-		var a := k * 0.78
-		var rad := 0.006 + 0.0021 * a
-		sp.append(xf * Vector3(cos(a) * rad, h + 0.0035 - rad * 0.06, sin(a) * rad))
-	_tube(st, sp, 0.0035 * xf.basis.get_scale().x, _c(0.48, 0.24, 0.1, CRUST), 3)
-	var dr := []
-	for k in 7:
-		var z := -0.045 + k * 0.015
-		dr.append(xf * Vector3(0.04 if k % 2 == 0 else -0.04, h + 0.002 + 0.006 * (1.0 - absf(z) / 0.05), z))
-	_tube(st, dr, 0.0025 * xf.basis.get_scale().x, _c(0.99, 0.97, 0.93, GLAZE), 3)
-
-
-# A cream puff: a crisp choux bun split round its middle, piped cream showing, its lid dusted with sugar.
-static func cream_puff(st: SurfaceTool, xf: Transform3D) -> void:
-	var choux := _c(0.84, 0.58, 0.28, CRUST)
-	_egg(st, xf, Vector3(0, 0.02, 0), Vector3(0.045, 0.02, 0.045), choux, 3, 10, choux.darkened(0.06), 0.12, 1.0, 0.85)
-	_rev(st, xf, [[0.03, 0.022], [0.046, 0.026], [0.047, 0.034], [0.03, 0.038]], 15, _c(0.99, 0.97, 0.92, ICING),
-			func(i: int, j: int) -> float: return 1.0 + (0.08 * cos(TAU * 5.0 * j / 15.0) if i == 1 or i == 2 else 0.0), 0.3)
-	_egg(st, xf, Vector3(0, 0.038, 0), Vector3(0.04, 0.022, 0.04), choux, 4, 10, _c(0.97, 0.95, 0.9, CRUST), 0.14, 2.0, 0.25)
-
-
 # ---------------------------------------------------------------- the shop windows and the plinth
 
 # A china cake stand: a foot, a stem with a gilded collar, a plate whose top is at.y + h, radius r.
 static func stand(china: SurfaceTool, brass: SurfaceTool, at: Vector3, r: float, h: float) -> void:
-	P.lathe(china, [[0.0, 0.0, WHITE], [r * 0.5, 0.0], [r * 0.12, h * 0.4], [r * 0.12, h - 0.03], [r, h - 0.012],
-			[r * 1.02, h], [0.0, h]], at, 16)
+	P.lathe(china, [[r * 0.5, 0.0, WHITE], [r * 0.12, h * 0.4], [r * 0.12, h - 0.03]], at, 16)
+	P.lathe(china, [[r * 0.11, h - 0.031, WHITE], [r, h - 0.012], [r * 1.02, h], [0.0, h]], at, 24)
 	P.lathe(brass, [[r * 0.13, h * 0.5 - 0.012, GOLD], [r * 0.17, h * 0.5], [r * 0.13, h * 0.5 + 0.012]], at, 10)
-	P.lathe(brass, [[r * 1.021, h - 0.012, GOLD], [r * 1.035, h - 0.004], [r * 1.021, h + 0.0015]], at, 16)
+	P.lathe(brass, [[r * 1.021, h - 0.012, GOLD], [r * 1.035, h - 0.004], [r * 1.021, h + 0.0015]], at, 24)
 
 
 # A cake on its stand for the window: naked sponge layers with cream between (kind 0 vanilla and berries, 1
 # chocolate with a ganache drip and cherries), its top heaped with fruit.
 static func stand_cake(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, kind: int) -> void:
 	stand(china, brass, at, 0.2, 0.2)
-	var y := 0.2
-	var sp := _c(0.94, 0.8, 0.55, SPONGE) if kind == 0 else _c(0.36, 0.2, 0.12, SPONGE)
-	var cr := _c(0.98, 0.95, 0.9, ICING) if kind == 0 else _c(0.97, 0.9, 0.82, ICING)
-	var r := 0.15
-	var prof := [[0.0, y], [r - 0.004, y]]
-	var cols := [sp, sp]
-	var yy := y
-	for i in 3:
-		prof.append([r, yy + 0.008])
-		cols.append(sp)
-		prof.append([r + 0.002, yy + 0.04])
-		cols.append(cr)
-		yy += 0.045
-		prof.append([r + 0.004, yy + 0.008])
-		cols.append(cr if i < 2 else (cr if kind == 0 else _c(0.28, 0.15, 0.08, GLAZE)))
-		yy += 0.01
-	prof.append([r - 0.012, yy + 0.008])
-	prof.append([0.0, yy + 0.01])
-	cols.append(cols[cols.size() - 1])
-	cols.append(cols[cols.size() - 1])
-	_rev(food, Transform3D(Basis(), at), prof, 13, func(i: int, _j: int) -> Color: return cols[i])
-	var top := yy + 0.01
-	if kind == 1:   # the ganache running down
-		for i in 6:
-			var a := TAU * i / 6.0 + 0.2
-			var o := Vector3(cos(a), 0, sin(a))
-			var drop := 0.025 + 0.03 * float((i * 7) % 3)
-			_tube(food, [at + o * (r + 0.006) + Vector3(0, top - 0.004, 0), at + o * (r + 0.007) + Vector3(0, top - drop, 0)], 0.008, _c(0.28, 0.15, 0.08, GLAZE), 5)
-	for i in 4:
-		var a := TAU * i / 4.0 + 0.4
-		var p := at + Vector3(cos(a) * 0.09, top + 0.01, sin(a) * 0.09)
-		if kind == 0:
-			_egg(food, Transform3D.IDENTITY, p, Vector3(0.017, 0.019, 0.017), _c(0.84, 0.1, 0.14, GLOSS), 3, 7, _c(0.3, 0.55, 0.2, GLOSS))
-		else:
-			_egg(food, Transform3D.IDENTITY, p, Vector3(0.014, 0.013, 0.014), _c(0.62, 0.02, 0.07, GLOSS), 3, 7)
-	rose(food, Transform3D(Basis(), at + Vector3(0, top, 0)), 0.05, _c(0.98, 0.95, 0.9, ICING) if kind == 1 else _c(0.97, 0.7, 0.78, ICING))
+	DG.layer_cake(food, Transform3D(Basis(Vector3.UP, 0.4 + kind), at + Vector3(0, 0.2, 0)), kind)
 
 
 const TOWER_LIFT := 0.1   # how much taller the cupcake tower's foot is, to clear the window's inside ledge
@@ -725,10 +567,12 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 		var r: float = t[0]
 		var y: float = t[1]
 		var nc: int = t[2]
-		# a scalloped china plate with a gilded edge, a gilded collar on the post
+		# a round china plate with a gilded edge, a gilded collar on the post (Dec 23: it was scalloped, 12 waves on 20 to 36
+		# sides, which only showed as corners)
+		var sides: int = [32, 26, 22][ti]
 		var plate := P.begin()
-		CP._lathe(plate, [[0.04, y - 0.025], [r, y], [r * 1.01, y + 0.014], [0.0, y + 0.012]], 18,
-				CP._flat(WHITE), at, func(i: int, a: float) -> float: return 1.0 + (0.03 * cos(a * 12.0) if i >= 1 else 0.0))
+		CP._lathe(plate, [[0.04, y - 0.025], [r, y], [r * 1.01, y + 0.014], [0.0, y + 0.012]], sides,
+				CP._flat(WHITE), at)
 		var arr := plate.commit_to_arrays()
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		P.grp(china)
@@ -737,8 +581,7 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 			china.add_vertex(v)
 		P.grp0(china)
 		var rim := P.begin()
-		CP._lathe(rim, [[r * 1.012, y + 0.002], [r * 1.022, y + 0.008], [r * 1.012, y + 0.015]], 18, CP._flat(GOLD), at,
-				func(_i: int, a: float) -> float: return 1.0 + 0.03 * cos(a * 12.0))
+		CP._lathe(rim, [[r * 1.012, y + 0.002], [r * 1.022, y + 0.008], [r * 1.012, y + 0.015]], sides, CP._flat(GOLD), at)
 		var ra := rim.commit_to_arrays()
 		var rv: PackedVector3Array = ra[Mesh.ARRAY_VERTEX]
 		P.grp(brass)
@@ -750,19 +593,20 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 		for i in nc:
 			var a := TAU * (i + 0.5 * (ti % 2)) / nc
 			var cr := r - (0.075 if nc < 7 else 0.085)
-			cupcake(food, Transform3D(Basis(Vector3.UP, -a + 1.0).scaled(Vector3.ONE * 1.5), at + Vector3(cos(a) * cr, y + 0.012, sin(a) * cr)), i + look + ti, 8)
-	cupcake(food, Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3.ONE * 2.3), at + Vector3(0, 0.99, 0)), look * 2 + 3, 12)
+			DG.cupcake(food, Transform3D(Basis(Vector3.UP, -a + 1.0).scaled(Vector3.ONE * 1.5), at + Vector3(cos(a) * cr, y + 0.013, sin(a) * cr)), i + look + ti, 12 - ti)
+	DG.cupcake(food, Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3.ONE * 2.3), at + Vector3(0, 0.99, 0)), look * 2 + 3, 16, true)
 
 
 # A macaron tower: a cone of macarons in rings, every colour, standing on their edges, a sugar rose on top.
-static func macaron_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, lod := 1) -> void:
-	P.lathe(china, [[0.25, 0.0, WHITE], [0.26, 0.015], [0.25, 0.025], [0.0, 0.025]], at, 20)
-	P.lathe(brass, [[0.255, 0.003, GOLD], [0.265, 0.012], [0.255, 0.022]], at, 20)
+static func macaron_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3) -> void:
+	P.lathe(china, [[0.25, 0.0, WHITE], [0.26, 0.015], [0.25, 0.025], [0.0, 0.025]], at, 26)
+	P.lathe(brass, [[0.255, 0.003, GOLD], [0.265, 0.012], [0.255, 0.022]], at, 26)
 	var r0 := 0.2
 	var r1 := 0.04
 	var y0 := 0.025
 	var y1 := 0.74
-	P.lathe(china, [[r0 - 0.03, y0, Color(0.96, 0.9, 0.88)], [r1 - 0.015, y1 - 0.02], [0.0, y1 - 0.01]], at, 12)
+	DG._turn(food, Transform3D(Basis(), at), DG.CREAM + 0.4, [[r0 - 0.03, y0, Color(0.99, 0.93, 0.92, 0.9)], [r1 - 0.015, y1 - 0.02], [0.0, y1 - 0.01]], 16, Callable(),
+			func(v: float, f: float) -> Vector2: return Vector2(f * 12.0 + v * 5.0, 0.5))   # (the cone, piped in ridges)
 	var shells := [[_c(0.97, 0.66, 0.76, CRUST), _c(0.98, 0.93, 0.9, ICING)], [_c(0.72, 0.88, 0.62, CRUST), _c(0.98, 0.95, 0.88, ICING)],
 			[_c(0.8, 0.7, 0.95, CRUST), _c(0.98, 0.93, 0.96, ICING)], [_c(0.99, 0.88, 0.52, CRUST), _c(0.99, 0.96, 0.85, ICING)],
 			[_c(0.62, 0.8, 0.97, CRUST), _c(0.98, 0.97, 0.95, ICING)], [_c(0.55, 0.33, 0.22, CRUST), _c(0.35, 0.2, 0.12, GLAZE)]]
@@ -781,10 +625,10 @@ static func macaron_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 			var side := Vector3.UP.cross(o).normalized()
 			var bas := Basis(side, up, side.cross(up)).scaled(Vector3.ONE * 1.7)
 			var sh: Array = shells[(k + ri) % shells.size()]
-			macaron(food, Transform3D(bas, at + o * (r + 0.006) + Vector3(0, y, 0)), sh[0], sh[1], lod, lod == 0)
+			DG.macaron(food, Transform3D(bas, at + o * (r + 0.004) + Vector3(0, y, 0)), sh[0], sh[1], 11, 1, fposmod(k * 0.13, 0.9))
 			k += 1
-	macaron(food, Transform3D(Basis().scaled(Vector3.ONE * 1.5), at + Vector3(0, y1 - 0.01, 0)), shells[0][0], shells[0][1], lod)
-	rose(food, Transform3D(Basis(), at + Vector3(0, y1 + 0.03, 0)), 0.05, _c(0.98, 0.78, 0.84, ICING))
+	DG.macaron(food, Transform3D(Basis().scaled(Vector3.ONE * 1.5), at + Vector3(0, y1 - 0.01, 0)), shells[0][0], shells[0][1], 16)
+	DG.rose(food, Transform3D(Basis(), at + Vector3(0, y1 + 0.034, 0)), 0.05, Color(0.98, 0.76, 0.83))
 
 
 # A sugar rose: five-petalled rings of piped icing round a bud.
@@ -826,53 +670,9 @@ static func donut_stand(food: SurfaceTool, k: Dictionary, at: Vector3) -> void:
 			var hole := r - 2.0 * small
 			var c := peg + Vector3(0, -(hole + 0.007), 0.035)
 			var bas := Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, i * 1.1)
-			donut(food, Transform3D(bas, c - bas * Vector3(0, small, 0)), r, glazes[i], i % 2 == 0, i + 20, 7, 12)
+			DG.donut(food, Transform3D(bas, c - bas * Vector3(0, small, 0)), r, glazes[i], i % 2 == 0, i + 20, 14, 6)
 			i += 1
 	P.lathe(brass, [[0.0, 0.0, GOLD], [0.02, 0.0], [0.03, 0.02], [0.0, 0.04]], at + Vector3(0, 0.04 + h, -0.1), 8)
-
-
-# The cake on the plinth: three tiers of white fondant with pink beaded borders and swags, sugar roses on top
-# and tumbling down the front.
-static func tiered(food: SurfaceTool, at: Vector3) -> void:
-	var fond := _c(0.98, 0.96, 0.93, ICING)
-	var pink := _c(0.97, 0.66, 0.76, ICING)
-	var tiers := [[0.24, 0.13], [0.17, 0.11], [0.11, 0.09]]
-	var y := 0.0
-	var xf := Transform3D(Basis(), at)
-	for t: Array in tiers:
-		var r: float = t[0]
-		var h: float = t[1]
-		_rev(food, xf, [[0.0, y], [r, y + 0.006], [r, y + h - 0.01], [r - 0.012, y + h], [0.0, y + h + 0.001]], 24, fond)
-		_beads(food, xf, r, y + 0.005, 0.011, pink, 36 if r > 0.2 else 27)
-		var n := int(TAU * r / 0.13)
-		for i in n:   # swags of piping round the side
-			var a0 := TAU * i / n
-			var a1 := TAU * (i + 1) / n
-			var pts := []
-			for s in 5:
-				var f := s / 4.0
-				var a := lerpf(a0, a1, f)
-				pts.append(at + Vector3(cos(a) * (r + 0.004), y + h - 0.025 - sin(f * PI) * h * 0.3, sin(a) * (r + 0.004)))
-			_tube(food, pts, 0.0045, pink, 3)
-		y += h
-	_beads(food, xf, 0.11 - 0.012, y - 0.002, 0.008, pink, 21)
-	for sp: Array in [[Vector3(0, y, 0), 0.07], [Vector3(0.12, 0.13, 0.2), 0.055]]:
-		var p: Vector3 = sp[0]
-		rose(food, Transform3D(Basis(Vector3.RIGHT, 0.35 if p.z > 0.1 else 0.0), at + p + Vector3(0, 0.004, 0)), sp[1],
-				_c(0.92, 0.42, 0.56, ICING) if p.z < 0.15 else _c(0.98, 0.8, 0.85, ICING))
-
-
-# A border of piped beads round a tier: a rolled ring whose radius swells and pinches.
-static func _beads(st: SurfaceTool, xf: Transform3D, r: float, y: float, s: float, col: Color, n: int) -> void:
-	var nb := n / 3
-	var prof := []
-	for k in 4:
-		var t := PI * k / 3.0 - PI * 0.5
-		prof.append([r + cos(t) * s * 0.6, y + sin(t) * s])
-	_rev(st, xf, prof, n, col, func(i: int, j: int) -> float:
-		if i == 0 or i == 3:
-			return 1.0
-		return 1.0 + (s * 0.6 / r) * (absf(cos(PI * nb * j / n)) - 0.6) * 1.4)
 
 
 # ---------------------------------------------------------------- the till
@@ -881,16 +681,16 @@ static func _beads(st: SurfaceTool, xf: Transform3D, r: float, y: float, s: floa
 # between, the key deck a slope of pink fondant with macaron keys and an eclair for the long key, a ganache
 # readout box with the price flag popped up over it, the shop's name plate on its back, a candy-cane crank on
 # its side, a cherry on top, a roll of receipt paper. Its keys face -z (the clerk).
-static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, c: Vector3, bas: Basis) -> void:
+static func register(food: SurfaceTool, goods: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, c: Vector3, bas: Basis) -> void:
 	var xf := Transform3D(bas, c)
 	var sponge := _c(0.9, 0.68, 0.38, SPONGE)
 	var cream := _c(0.98, 0.95, 0.88, ICING)
 	var pink := _c(0.97, 0.7, 0.79, ICING)
 	_sb(food, xf, Vector3(0, 0.065, 0), Vector3(0.5, 0.13, 0.42), 0.025, _c(0.99, 0.9, 0.9, ICING))   # (fondant over the sponge)
-	_sb(food, xf, Vector3(0, 0.143, 0), Vector3(0.515, 0.03, 0.435), 0.014, cream)
+	_sb(food, xf, Vector3(0, 0.143, 0), Vector3(0.515, 0.03, 0.435), 0.014, cream, Basis(), 2)
 	# the drawer front and its chocolate-bar handle
-	_sb(food, xf, Vector3(0, 0.066, -0.212), Vector3(0.42, 0.09, 0.02), 0.008, sponge.darkened(0.08))
-	_sb(food, xf, Vector3(0, 0.07, -0.228), Vector3(0.17, 0.036, 0.016), 0.005, _c(0.32, 0.17, 0.1, GLAZE))
+	_sb(food, xf, Vector3(0, 0.066, -0.212), Vector3(0.42, 0.09, 0.02), 0.008, sponge.darkened(0.08), Basis(), 1)
+	_sb(food, xf, Vector3(0, 0.07, -0.228), Vector3(0.17, 0.036, 0.016), 0.005, _c(0.32, 0.17, 0.1, GLAZE), Basis(), 1)
 	for i in 4:
 		_box(food, xf, Vector3(-0.06 + i * 0.04, 0.07, -0.238), Vector3(0.034, 0.028, 0.008), _c(0.36, 0.2, 0.12, GLAZE), _c(0.38, 0.21, 0.12, GLAZE), true)
 	# the key deck: a wedge of fondant, piped rope round its top edges
@@ -919,10 +719,7 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 	CP._quad(food, xf * B, xf * Bf, xf * Ct, xf * C, pink, bas * Vector3.RIGHT)
 	P.grp0(food)
 	for e: Array in [[Af, Bf], [Bf, Ct], [Ct, Dt], [Dt, Af], [A + Vector3(0, 0.01, -0.004), B + Vector3(0, 0.01, -0.004)]]:
-		var pts := []
-		for s in 7:
-			pts.append(xf * (e[0] as Vector3).lerp(e[1], s / 6.0))
-		_tube(food, pts, 0.011, cream, 5, true, 1.0, Vector3.ZERO, 0.22, 5, 1.4)
+		DG.rope(goods, xf, e[0], e[1], 0.011, cream)
 	# the keys: macarons in rows on the slope, an eclair for the long one
 	var slope_n := Vector3(0, zb - zf, -(yt - yf)).normalized()
 	var along := (Dt - Af).normalized()
@@ -936,17 +733,14 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 			var p := Af.lerp(Dt, 0.22 + row * 0.27) + Vector3(-0.14 + col * 0.093, 0, 0) - along * 0.0 + Vector3(x1 * 0.0, 0, 0)
 			p.x = -0.14 + col * 0.093
 			var kc: Array = key_cols[(row + col) % 4]
-			macaron(food, Transform3D(bas * kb.scaled(Vector3.ONE * 0.62), xf * (p + slope_n * 0.002)), kc[0], kc[1], 1, false)
+			DG.macaron(goods, Transform3D(bas * kb.scaled(Vector3.ONE * 0.62), xf * (p + slope_n * 0.002)), kc[0], kc[1], 10, 1, 0.1 * col)
 	var ep := Af.lerp(Dt, 0.22)
 	ep.x = 0.095
 	eclair(food, Transform3D(bas * kb * Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 0.7), xf * (ep + slope_n * 0.001 - kb * Vector3(0, 0.012, 0))), _c(0.3, 0.16, 0.09, GLAZE), 3)
 	# the readout: a box of ganache along the back, the price flag up over it (seen from both sides)
 	var gan := _c(0.3, 0.16, 0.09, GLAZE)
-	_sb(food, xf, Vector3(0, 0.39, 0.15), Vector3(0.3, 0.12, 0.1), 0.02, gan)
-	var rope := []
-	for s in 7:
-		rope.append(xf * Vector3(-0.15 + s * 0.05, 0.452, 0.15))
-	_tube(food, rope, 0.009, cream, 5, true, 1.0, Vector3.ZERO, 0.22, 5, 1.4)
+	_sb(food, xf, Vector3(0, 0.39, 0.15), Vector3(0.3, 0.12, 0.1), 0.02, gan, Basis(), 2)
+	DG.rope(goods, xf, Vector3(-0.15, 0.452, 0.15), Vector3(0.15, 0.452, 0.15), 0.009, cream)
 	_box(paint, xf, Vector3(0, 0.53, 0.15), Vector3(0.25, 0.125, 0.016), GOLD, GOLD, true)
 	for sg: float in [-1.0, 1.0]:
 		# (its right runs the other way on the back, so the price reads true from the till too: Quirky, Dec 7)
@@ -962,7 +756,7 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 	# the crank: a candy cane on the right side, red and white
 	var hub := Vector3(x1 + 0.012, 0.25, 0.06)
 	P.into(food, Transform3D(bas * Basis(Vector3.FORWARD, PI * 0.5), xf * hub), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, -0.012, cream], [0.04, -0.012], [0.042, 0.0], [0.03, 0.012], [0.0, 0.014]], Vector3.ZERO, 14))
+		P.lathe(t, [[0.0, -0.012, cream], [0.04, -0.012], [0.042, 0.0], [0.03, 0.012], [0.0, 0.014]], Vector3.ZERO, 10))
 	var cane := []
 	var stripes := []
 	for s in 7:
@@ -972,11 +766,11 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 		cane.append(xf * (hub + Vector3(0.03, -0.035 - s * 0.028, -s * 0.012)))
 	for s in cane.size():
 		stripes.append(_c(0.85, 0.08, 0.12, GLOSS) if s % 2 == 0 else _c(0.98, 0.97, 0.95, GLOSS))
-	_tube(food, cane, 0.011, stripes, 6)
+	_tube(food, cane, 0.011, stripes, 5)
 	# the receipt roll on its left: paper on a spindle, a curl of it out over the top
 	var rc := Vector3(x0 - 0.035, 0.31, 0.12)
 	P.into(paint, Transform3D(bas * Basis(Vector3.FORWARD, PI * 0.5), xf * rc), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, -0.035, Color(0.98, 0.97, 0.93)], [0.035, -0.035], [0.036, 0.0], [0.035, 0.035], [0.0, 0.035]], Vector3.ZERO, 14)
+		P.lathe(t, [[0.0, -0.035, Color(0.98, 0.97, 0.93)], [0.035, -0.035], [0.036, 0.0], [0.035, 0.035], [0.0, 0.035]], Vector3.ZERO, 11)
 		P.lathe(t, [[0.0, -0.045, GOLD], [0.01, -0.045], [0.01, 0.045], [0.0, 0.045]], Vector3.ZERO, 8))
 	var strip := []
 	for s in 6:
@@ -1052,7 +846,7 @@ static func sprinkle_fill(food: SurfaceTool, at: Vector3, r: float, h: float, ki
 
 
 # A sheet pan: a rolled rim round a shallow tray (size: x and z before it turns by yaw).
-static func sheet_pan(st: SurfaceTool, at: Vector3, size: Vector2, yaw: float) -> void:
+static func sheet_pan(st: SurfaceTool, at: Vector3, size: Vector2, yaw: float, rolled := 6) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), at)
 	var hx := size.x * 0.5
 	var hz := size.y * 0.5
@@ -1078,7 +872,7 @@ static func sheet_pan(st: SurfaceTool, at: Vector3, size: Vector2, yaw: float) -
 	var rim := []
 	for f in 5:
 		rim.append(xf * ((top[f % 4] as Vector3) - Vector3(signf(top[f % 4].x) * 0.002, -0.002, signf(top[f % 4].z) * 0.002)))
-	_tube(st, rim, 0.0055, col.lightened(0.05), 6, false)
+	_tube(st, rim, 0.0055, col.lightened(0.05), rolled, false)
 
 
 # ---------------------------------------------------------------- bread

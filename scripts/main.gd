@@ -417,6 +417,7 @@ func _ready() -> void:
 		title_screen.build_stage()
 		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
 		while not title_screen.built() and Time.get_ticks_msec() < limit:
+			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
 			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
@@ -478,6 +479,7 @@ func _boot_step(done: float, until: float, what: String) -> void:
 # sounds made in the background (taunts, effects) carry on behind the menu (Dec 18: this used to wait up to 8 s for them).
 func _finish_loading() -> void:
 	print("boot: ready at %d ms" % (Time.get_ticks_msec() - _boot_ms))
+	var screen := loading
 	if loading != null:
 		loading.finish()
 		loading = null
@@ -486,6 +488,8 @@ func _finish_loading() -> void:
 			title_screen.reveal()
 	var token := _map_token
 	while title_screen != null and not title_screen.built():   # (one lot of new shaders at a time)
+		await get_tree().process_frame
+	while is_instance_valid(screen):   # (reading the map takes a second or two in one go: it stopped the fade halfway)
 		await get_tree().process_frame
 	if _map_later != "" and token == _map_token:
 		_map_work()
@@ -579,6 +583,7 @@ func _map_work() -> void:
 		return
 	var t := Time.get_ticks_msec()
 	var made := {}
+	_made_lots.append(made)
 	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
 	var n := 0
 	while n < m["pieces"].size():
@@ -1358,10 +1363,10 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
 					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if p["kind"] == "palm":
+				if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
-					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
-						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false, true])
+					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
+						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
 				if p["kind"] == "bakery":
 					# (Ted, Dec 3: a Cakie lives under every bakery's floor, below the map. A demon can only
 					# copy it, by looking down through the floor (player._aim_prop); fixed, never possessed, never settled)
@@ -1374,8 +1379,10 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
+	graphics.mood = map_data.get("mood", "")
 	graphics.set_time_of_day(map_data["time"])
 	graphics.snowed = map_data.get("snowed", false)
+	graphics.sky = map_data.get("sky", "")
 	graphics.set_weather(map_data["weather"])
 	if graphics.snowed:
 		graphics.SnowedLook.cover(world_root)
@@ -1501,7 +1508,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			hb.position = pos
 			hb.rotation = MapData.rot_rad(p)
-			if p["kind"] == "palm" and hb.has_node("Coconuts"):
+			if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
 				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -1569,6 +1576,25 @@ func _premade_node(number: int, p: Dictionary) -> Node3D:
 		_premade.erase(number)
 		return e[1]
 	return _piece_node(p, map_data.get("terrain", {}))
+
+
+var _made_lots := []   # each _map_work's `made`: empty once its pieces are on the map (or dropped)
+
+
+# The game is closing: what was made ahead and never got into the scene belongs to nobody, and is freed here.
+# Why it matters (Dec 23: eight crashes in three days as the game closed, all but two of them right after an update, which
+# closes it in its first minute, while the map is being made behind the menu): a node left over keeps its instance in the
+# RenderingServer. The engine then frees the meshes first and the instances after, and each instance signs itself off
+# from the mesh it used, which is gone: the same memory freed twice (c0000374). Only the released engine: a debug build
+# signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
+func _free_unplaced() -> void:
+	OffMain.let_go()
+	for made in _made_lots:
+		_free_made(made)
+	for n in _ahead:
+		if is_instance_valid(n) and n.get_parent() == null:   # (_draw_ahead's are in the scene: they go with it)
+			n.free()
+	_ahead.clear()
 
 
 static func _free_made(made: Dictionary) -> void:
@@ -2007,7 +2033,44 @@ func _random_spot(reach := 0.75) -> Vector3:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
+	if PROP_COUNT == 0:   # (so it's one of Practice's demons)
+		var by := _spot_by_a_prop(reach)
+		if by != Vector3.INF:
+			return by
 	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
+
+
+# Beside one of the map's own props, on the same floor, clear of everything: where a practice demon hides on a map with floor laid wall to wall
+# (Dec 23, The Undercroft: a floor tile counts as something in the way above, and all three stood in the very middle of the map, in the floor).
+# INF: nowhere. Nobody else's screen has to come to the same answer: online there are no such demons.
+func _spot_by_a_prop(reach: float) -> Vector3:
+	var beside := PLACED_PROPS.filter(func(e: Array) -> bool: return e[1].y < 0.6 + terrain_height(Vector2(e[1].x, e[1].z)))
+	if beside.is_empty() or not is_inside_tree():
+		return Vector3.INF
+	var space := world_root.get_world_3d().direct_space_state
+	var solid := CylinderShape3D.new()
+	solid.radius = reach
+	solid.height = 0.9
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = solid
+	ask.collision_mask = WORLD_LAYER
+	for _attempt in 80:
+		var e: Array = beside[rng.randi_range(0, beside.size() - 1)]
+		var p: Vector3 = e[1] + Vector3.RIGHT.rotated(Vector3.UP, rng.randf_range(0, TAU)) * (reach + _reach(e[0]) + 0.15)
+		var at := Vector2(p.x, p.z)
+		if not EDGE.within(p.x, p.z, reach + 0.5) or at.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) < 5.0 + reach or at.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) < 3.0 + reach \
+				or used_spots.any(func(u: Array) -> bool: return at.distance_to(u[0]) < reach + u[1]) \
+				or PLACED_PROPS.any(func(o: Array) -> bool: return absf(o[1].y - p.y) < 2.0 and at.distance_to(Vector2(o[1].x, o[1].z)) < reach + _reach(o[0])):
+			continue
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.5, WORLD_LAYER))
+		if floor_hit.is_empty() or floor_hit["normal"].y < 0.95:
+			continue
+		p.y = floor_hit["position"].y
+		ask.transform.origin = p + Vector3.UP * 0.56   # (a hand's breadth over the floor: a dirt floor isn't quite flat)
+		if space.intersect_shape(ask, 1).is_empty():
+			used_spots.append([at, reach])
+			return p
+	return Vector3.INF
 
 
 # Is a spot on a court, or nearer than `room` to it? (`court`: its entry in `structures`)
@@ -3586,6 +3649,7 @@ func _exit_tree() -> void:
 	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
 	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
 	preload("res://scripts/bg_tasks.gd").finish_all()
+	_free_unplaced()   # (after them: a task may have been making one)
 	ClosingLog.step("waiting for the body builder (at work: %s)" % Bodies.BodyBuilder.working())
 	Characters.release()
 	ClosingLog.step("our own waits are over: the last nodes leave")
@@ -6121,7 +6185,7 @@ func _check_pools(delta: float) -> void:
 				player.blind(Skills.blind_hold(), Skills.blind_fade())
 			elif net:
 				net.blind_player(e[0], Skills.blind_hold(), Skills.blind_fade())
-			print("[decider] blinding powder went off")
+			print("[decider] blinding powder went off (%.2f s, then %.2f s to come back)" % [Skills.blind_hold(), Skills.blind_fade()])
 
 
 func _in_puddle(feet: Vector3, p: Dictionary) -> bool:
@@ -7202,11 +7266,7 @@ func _round_sting(message: String) -> void:
 # of the slider gets properly quiet, the middle sounds about as before.
 func _apply_volumes() -> void:
 	Music.set_volume(_music_volume * _music_volume)
-	var idx := AudioServer.get_bus_index(Sfx.BUS)
-	if idx != -1:
-		var gain := _sound_volume * _sound_volume
-		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(gain, 0.00001)))
-		AudioServer.set_bus_mute(idx, _sound_volume <= 0.001)
+	Sfx.set_volume(_sound_volume * _sound_volume)
 
 
 # ---------- command line (automated testing) ----------

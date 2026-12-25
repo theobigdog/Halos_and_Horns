@@ -8,6 +8,9 @@ extends SceneTree
 const Characters = preload("res://scripts/characters.gd")
 const SetAuras = preload("res://scripts/set_auras.gd")
 const Effects = preload("res://scripts/effects.gd")
+const SetBonuses = preload("res://scripts/set_bonuses.gd")
+const SaraSet = preload("res://scripts/sara/sara_set.gd")
+const Minion = preload("res://scripts/minion.gd")
 
 var failures := 0
 
@@ -64,7 +67,7 @@ func _trails_and_ground() -> void:
 	var w = walker()
 	root.add_child(w)
 	var rs := GDScript.new()
-	rs.source_code = "extends Node3D\nvar _air := 0.0\n"   # (character_rig.gd's: seconds off the ground)
+	rs.source_code = "extends Node3D\nvar _air := 0.0\nvar flying := false\n"   # (character_rig.gd's: seconds off the ground)
 	rs.reload()
 	var rig: Node3D = rs.new()
 	w.add_child(rig)
@@ -91,6 +94,36 @@ func _trails_and_ground() -> void:
 	var was := _was(hist, frac, 0.5)
 	check(Vector3(was.x, was.y, was.z).distance_to(born) < 0.15 and Vector3(was.x, was.y, was.z).distance_to(w.global_position as Vector3) > 2.5,
 			"running, a sprite born 0.5 s ago stays where the body was then (%.2f m behind), left behind in world space" % Vector3(was.x, was.y, was.z).distance_to(w.global_position))
+	# (Dec 23) up off the ground: known only 0.15 s later, and nothing born in between counts as born on the ground
+	rig._air = 0.0
+	for i in 60:
+		w.position += Vector3(0.1, 0.0, 0.0)
+		au.step(1.0 / 60.0)
+	for i in 10:
+		rig._air += 1.0 / 60.0
+		w.position += Vector3(0.1, 0.09, 0.0)
+		au.step(1.0 / 60.0)
+	var g2: PackedVector4Array = mat.get_shader_parameter("hist_g")
+	var frac2 := float(mat.get_shader_parameter("hist_frac"))
+	check(_ground(g2, frac2, 0.02) == 0.0 and _ground(g2, frac2, 0.05) == 0.0 and _ground(g2, frac2, 0.3) == 1.0,
+			"a jump counts from where it left the ground, not from when that is known")
+	# somebody else flying level: their rig says "on the ground" (it goes neither up nor down), their wings don't
+	rig._air = 0.0
+	rig.flying = true
+	for i in 60:
+		w.position += Vector3(0.1, 0.0, 0.0)
+		au.step(1.0 / 60.0)
+	g2 = mat.get_shader_parameter("hist_g")
+	frac2 = float(mat.get_shader_parameter("hist_frac"))
+	check(_ground(g2, frac2, 0.0) == 0.0 and _ground(g2, frac2, 0.8) == 0.0,
+			"flying level is in the air, whatever the rig makes of it: no ground marks in the sky")
+	rig.flying = false
+	for i in 6:
+		au.step(1.0 / 60.0)
+	check(not au.on_ground(), "...and still a moment after the wings stop")
+	for i in 6:
+		au.step(1.0 / 60.0)
+	check(au.on_ground(), "...until it has stood on the ground for a little while")
 	# ground marks: the shader drops any sprite marked ground = 1 born where the body was in the air
 	var code: String = SetAuras.SHADER
 	check(code.contains("fade *= mix(1.0, aura_ground(max(gago, 0.0)), ground);"),
@@ -99,7 +132,7 @@ func _trails_and_ground() -> void:
 	check(fiend.contains("patch = (0.36") and fiend.contains("ground = 1.0;"), "the Prismatic Fiend's oil slicks are ground marks laid flat")
 	var ground_auras := ["PrismaticFiend", "PegasusKnight", "ElementalWater", "Alchemist", "PrismaticSeraph", "InfernalDragon",
 			"TheoDemon", "RainbowKeeper", "VeiledWarden", "LanternGuide", "SquirrelAngel", "BogBrute", "VenomDemon", "MagmaGolem",
-			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel"]
+			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel", "SaraDemon", "TheoAngel"]
 	var no_ground := ground_auras.filter(func(a): return not SetAuras.material(a).shader.code.contains("ground = 1.0;"))
 	check(no_ground.is_empty(), "every aura with marks on the ground (slicks, prints, puddles, rings, splats) gates them %s" % str(no_ground))
 	check(SetAuras.material("SugarwingSeraph").shader.code.contains("aura_ground(tt)") and SetAuras.material("PegasusKnight").shader.code.contains("aura_ground(tl)"),
@@ -120,7 +153,88 @@ func _trails_and_ground() -> void:
 	w.free()
 
 
+# The owner-only pair (Dec 23), on the sets themselves: drawn in every game, listed in none but the owner's, never a
+# giveaway, a decoy just like any other set's, and nothing about it sent.
+func _owner_only_pair() -> void:
+	for role in ["angel", "demon"]:
+		var id: String = SaraSet.TALL_BODY[role]
+		var o: Dictionary = SaraSet.tall_outfit(role)
+		SaraSet.force_owned = false
+		var sent := Characters.clean_outfit(o, role)
+		check(sent == o and SetAuras.aura_of(sent, role) == id, "%s: every game draws its aura, from the outfit it is sent anyway" % id)
+		check(not SetAuras.qualifying(role).any(func(e): return e[0] == id), "...and only its owner's lists the set")
+		check(SetBonuses.set_of(o, role) == "", "...with no team bonus, so no name in the Tab list")
+		check(SetAuras.aura_of(SaraSet.outfit(role), role) == "", "...the classic look is another set: none")
+		var w = walker()
+		root.add_child(w)
+		var body := Characters.build(role, o, 1.7)
+		w.add_child(body)
+		await process_frame
+		var au = body.get_node_or_null("SetAura")
+		check(au != null and au.aura == id, "%s: the body the game builds wears it" % id)
+		if au == null:
+			w.free()
+			continue
+		var sprites := au.get_node("Sprites") as MultiMeshInstance3D
+		var shown := func() -> bool:
+			au.step(0.016)
+			return sprites.visible
+		check(shown.call(), "...and shows it in body form")
+		var giveaways := []
+		for f in [["possessed_type", "crate", ""], ["form", "barrel", ""], ["vanish_time", 4.0, 0.0], ["_vanished", true, false]]:
+			w.set(f[0], f[1])
+			if shown.call():
+				giveaways.append(f[0])
+			w.set(f[0], f[2])
+			if not shown.call():
+				giveaways.append("not back after " + str(f[0]))
+		body.visible = false
+		if shown.call():
+			giveaways.append("a hidden body")
+		check(giveaways.is_empty(), "...never disguised (ours or a remote one), invisible, vanished or hidden, and back at once after %s" % str(giveaways))
+		w.free()
+		var was := Effects.quality
+		var parts: Array = SetAuras.spec_of(id)["parts"]
+		var counts := []
+		for q in [2, 0]:
+			Effects.quality = q
+			var lone := Node3D.new()
+			SetAuras.dress(lone, o, role)
+			root.add_child(lone)
+			await process_frame
+			counts.append((lone.get_node("SetAura/Sprites") as MultiMeshInstance3D).multimesh.instance_count)
+			lone.free()
+		Effects.quality = was
+		check(counts[0] == parts.reduce(func(a, b): return a + b) and counts[1] < counts[0] * 0.6 and counts[1] > counts[0] * 0.5,
+				"...Low graphics draws about half of it (%s sprites)" % str(counts))
+	# a decoy wears what its owner wears: this set's aura shows on one exactly when another set's does
+	var seen := {}
+	for t in ["SaraDemon", "FrostDemon"]:
+		SaraSet.force_owned = true
+		var o: Dictionary = set_of(t, "demon")
+		var got := []
+		for form in ["", "crate"]:
+			var m = Minion.new()
+			m.outfit = o
+			m.form = form
+			root.add_child(m)
+			await process_frame
+			var aus: Array = m.find_children("SetAura", "", true, false)
+			got.append(aus.size())
+			for a in aus:
+				a.step(0.016)
+				got.append(a.get_node("Sprites").visible)
+			m.free()
+		seen[t] = got
+	check(seen["SaraDemon"] == seen["FrostDemon"] and seen["SaraDemon"] == [1, true, 0],
+			"a decoy of it behaves as every other set's: the aura on a body, none on a prop %s" % str(seen))
+	var talks := ["res://scripts/set_auras.gd", "res://scripts/auras/fairy_ring.gd", "res://scripts/auras/smoldering.gd"].filter(
+			func(f): return FileAccess.get_file_as_string(f).contains("rpc") or FileAccess.get_file_as_string(f).contains("multiplayer"))
+	check(talks.is_empty(), "nothing in an aura's code sends anything %s" % str(talks))
+
+
 func _run() -> void:
+	SaraSet.force_owned = true   # (that set is listed only in its owner's game)
 	# ---- who qualifies ----
 	var angels: Array = SetAuras.qualifying("angel").map(func(e): return e[0])
 	var demons: Array = SetAuras.qualifying("demon").map(func(e): return e[0])
@@ -128,7 +242,7 @@ func _run() -> void:
 	print("demons with a full set: ", ", ".join(SetAuras.qualifying("demon").map(func(e): return e[1])))
 	for t in ["StormSeraph", "GlassSaint", "RisingPhoenix", "PegasusKnight", "PrismaticSeraph", "LanternGuide", "Alchemist",
 			"SquirrelAngel", "DoomHerald", "VeiledWarden", "Harpist", "MoonPriestess", "NightGuardian", "RoadCaptain", "DiscoAngel",
-			"SnowAngel"]:
+			"SnowAngel", "TheoAngel"]:
 		check(t in angels, "%s's matching set is a full set" % t)
 	for t in ["MagmaGolem", "DeepLure", "PrismaticFiend", "FoxfireSwindler", "ElementalWater", "BogBrute", "SkunkDemon",
 			"FrostDemon", "VenomDemon", "LanternGhost", "InfernalDragon"]:
@@ -245,6 +359,7 @@ func _run() -> void:
 			"the shader moves each sprite to where the body was when it was born")
 	w.free()
 	await _trails_and_ground()
+	await _owner_only_pair()
 	# no player round it: only in the Wardrobe's preview
 	var lone := Node3D.new()
 	root.add_child(lone)
@@ -269,7 +384,7 @@ func _run() -> void:
 	check(body2.get_node_or_null("SetAura") == null, "and not the same outfit with another flame")
 	body2.free()
 	# ---- Dec 17: the two new blessings make full sets; the Rainbow Keeper's ribbon only with hers ----
-	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"]]:
+	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"], ["TheoAngel", "circuit_block"]]:
 		check(Characters.own_trail(e[0], "angel") == e[1] and SetAuras.aura_of(set_of(e[0], "angel"), "angel") == e[0],
 				"%s's own blessing %s makes her matching set a full set with an aura" % e)
 	var rk := Characters.build("angel", set_of("RainbowKeeper", "angel"), 1.7)

@@ -47,7 +47,8 @@ const SHOWPIECE_TRIANGLES := 60000
 const SHOWPIECES := ["building tavern", "building log_lodge", "building computer_shop", "building pawn_shop", "building forge", "building laundromat", "building crooked_crypt", "building cloister", "building lighthouse", "building darkhouse", "building halo_cafe", "building butcher_shop", "building cottage", "building townhouse", "building shop", "building music", "building bakery",
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin",
-		"building carousel"]   # (Ted, Dec 15: 60k for the carousel)
+		"building carousel",   # (Ted, Dec 15: 60k for the carousel)
+		"building beach_bar", "building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 # (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
 const BAKERY_TRIANGLES := 77000
@@ -58,7 +59,9 @@ const ModelSmooth = preload("res://scripts/model_smooth.gd")
 # still at Godot's default detail are noted in `defaults`.
 func triangles(n: Node, defaults: Array, label: String) -> int:
 	var total := 0
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+	# (perf.gd split_inside: a mesh that is all inside is drawn as "<name>Inside", its own node stays, hidden: not counted twice)
+	var twin: bool = n is MeshInstance3D and not (n as MeshInstance3D).visible and n.get_parent() != null and n.get_parent().has_node(str(n.name) + "Inside")
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and not twin:
 		var m: Mesh = (n as MeshInstance3D).mesh
 		total += m.get_faces().size() / 3
 		if (m is SphereMesh and (m as SphereMesh).radial_segments >= 64) or (m is TorusMesh and (m as TorusMesh).rings >= 64):
@@ -197,7 +200,7 @@ func _run() -> void:
 		var b := mesh_box(n)
 		if n.find_children("*", "MeshInstance3D", true, false).is_empty():
 			broken.append(id)
-		elif absf(b.position.y) > 0.05 or absf(b.get_center().x) > 0.05 or absf(b.get_center().z) > 0.05:
+		elif absf(b.position.y) > 0.05 or absf(b.get_center().x) > 0.05 or absf(b.get_center().z) > 0.05 and id != "yard/privacy_gate_open":   # (its posts are; the leaf stands out behind)
 			off_centre.append(id)
 		n.free()
 	check(broken.is_empty(), "every model loads and has something to see %s" % [broken.slice(0, 5)])
@@ -347,7 +350,7 @@ func _run() -> void:
 	# a palm's coconuts are real loose props in a game (Sara, Nov 28: they fall when something hits them)
 	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "palm", "pos": [10, 0, 10], "rot": [0, 90, 0]}]}))
 	await frames(2)
-	var n42_nuts: Array = main.PLACED_PROPS.filter(func(pp): return pp[0] == "coconut")
+	var n42_nuts: Array = main.PLACED_PROPS.filter(func(pp): return pp[0] == "fruit_coconut_green")
 	var n42_world_palm: Array = main.world_root.find_children("Tree", "Node3D", true, false)
 	check(n42_nuts.size() == 4 and n42_nuts.all(func(pp): return pp[1].y > 4.0 and Vector2(pp[1].x - 10.0, pp[1].z - 10.0).length() < 1.8)
 			and n42_world_palm.size() == 1 and not (n42_world_palm[0] as Node).has_node("Coconuts"),
@@ -359,10 +362,55 @@ func _run() -> void:
 	var mm: MeshInstance3D = mossy.find_children("*", "MeshInstance3D", true, false)[0]
 	check(int((mm.material_overlay as ShaderMaterial).get_shader_parameter("look")) == 2 and MapData.clean({"pieces": [{"type": "model", "model": "dungeon/wall", "pos": [0, 0, 0], "look": 99}]})["pieces"][0]["look"] == MapData.LOOKS - 1,
 		"structures can have a look (mossy, charred...), kept in range")
+	# (Dec 24: Clean kept a piece's own moss and cracks, Icy showed no ice, blood on green was black: look_layer.gd)
+	var ll: GDScript = load("res://scripts/look_layer.gd")
+	var as_is := Models.instance("dungeon/wall")
+	var scrubbed := Models.instance("dungeon/wall", Vector3.ONE, 1)
+	var own_plain: ShaderMaterial = (as_is.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override
+	var own_clean: ShaderMaterial = (scrubbed.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override
+	var own_mossy: ShaderMaterial = mm.material_override
+	check(own_clean != own_plain and own_clean.shader == own_plain.shader and float(own_clean.get_shader_parameter("cond")) == ll.CLEAN_COND
+			and ll.lays(own_mossy) and not ll.lays(own_plain) and own_plain.get_shader_parameter("cond") in [null, 0.0],
+			"Clean turns off the dirt a wall's own shader draws, Mossy grows in its joints, and a plain wall keeps the shared material")
+	Models.tint(mossy, Color(0.8, 0.2, 0.2), 2)
+	check((mm.material_override as ShaderMaterial).get_shader_parameter("lk_tint") == Color(0.8, 0.2, 0.2) and int((mm.material_overlay as ShaderMaterial).get_shader_parameter("look")) == 2,
+			"a mossy wall that is given a color keeps its moss, and the color goes under it")
+	as_is.free()
+	scrubbed.free()
+	var bins := []
+	for lk in [1, 6]:
+		bins.append(Models.instance("city/dumpster", Vector3.ONE, lk))
+	var rust_of := func(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false).filter(func(c): return c.has_meta("weather_only"))
+	var bin_mi: MeshInstance3D = bins[1].find_children("*", "MeshInstance3D", true, false)[0]
+	check(rust_of.call(bins[0]).size() == 1 and not rust_of.call(bins[0])[0].visible and rust_of.call(bins[1])[0].visible
+			and (bin_mi.material_overlay as ShaderMaterial).shader == ll.layer_shader() and "blend_mix" in ll.LAYER_SHADER,
+			"a clean dumpster has no rust, and an icy one has frost laid over its paint, not a tint")
+	for b in bins:
+		b.free()
+	check(not "instance uniform" in ll.LAYER_SHADER and not "TIME" in ll.LAYER_SHADER, "what a look lays on is the same for everybody, every time")
 	mossy.free()
 	var cross := Models.instance("city/road_crossing_end")
 	check(Models.has("city/road_crossing_end") and (cross.get_child_count() > 6 or load("res://scripts/refined_models.gd").has("city/road_crossing_end")), "there's a road with the crosswalk at one end (rebuilt roads paint their own: Dec 6)")
 	cross.free()
+	# ...and one in plain asphalt with no other lines, the same size as all the other street pieces (Dec 23)
+	const PLAIN_X := "city/road_crossing_plain"
+	var streets: Array = load("res://scripts/refined_city.gd").PIECES.keys()
+	check(PLAIN_X in streets and streets.all(func(s): return Models.entry(s)["size"] == Models.entry(PLAIN_X)["size"] and Models.entry(s)["offset"] == Models.entry(PLAIN_X)["offset"]),
+			"there's a crosswalk on plain asphalt, the size of the %d other street pieces" % (streets.size() - 1))
+	# ...as flat as the straight road's asphalt, out to all four edges: no curbs, drawn or solid (Dec 24)
+	var x_solid := Models.faces(PLAIN_X)
+	var st_solid := Models.faces("city/road_straight")
+	var asphalt_y := Models._height_at(st_solid, Vector2(0.0, 0.7))
+	var edge_spots: Array = [Vector2(4.12, 0.7), Vector2(4.3, 0.7), Vector2(4.49, 0.7), Vector2(-4.12, 0.7), Vector2(-4.3, 0.7), Vector2(-4.49, 0.7)]
+	check(edge_spots.all(func(at): return Models._height_at(st_solid, at) > asphalt_y + 0.05)
+			and edge_spots.all(func(at): return is_equal_approx(Models._height_at(x_solid, at), asphalt_y))
+			and Array(x_solid).all(func(v): return v.y < asphalt_y + 0.001),
+			"...as flat as a straight road's asphalt where that one has its curbs: nothing to trip over")
+	var x_drawn: AABB = load("res://scripts/refined_city.gd")._road_mesh(7).get_aabb()
+	check(x_drawn.position.is_equal_approx(Vector3(-4.5, 0.0, -4.5)) and x_drawn.size.is_equal_approx(Vector3(9.0, 0.315, 9.0)),
+			"...and it's drawn without them, the whole tile wide (%s)" % x_drawn.size)
+	var plain_map := MapData.clean({"pieces": [{"type": "model", "model": PLAIN_X, "pos": [9, 0, 18], "rot": [0, 90, 0]}]})
+	check(plain_map["pieces"].any(func(q): return q.get("model", "") == PLAIN_X and is_equal_approx(q.get("rot", [0, 0, 0])[1], 90.0)), "...and a map keeps it")
 	var car := Models.car_lights("city/car_sedan")
 	check(car.find_children("*", "SpotLight3D", true, false).size() == 2, "cars can have their lights on (a beam from each headlamp)")
 	car.free()
@@ -1414,6 +1462,14 @@ func _run() -> void:
 	var n29_cmesh: Mesh = (n29_chapel.get_node("Mesh") as MeshInstance3D).mesh
 	for n29_j in n29_cmesh.get_surface_count():
 		n29_cm.append((n29_cmesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
+	# (the font's water, still and falling, is a mesh of its own since Dec 24: finish2_b14.gd)
+	var n29_wet := []
+	var n29_water := n29_chapel.get_node_or_null("Finish/FinishWater") as MeshInstance3D
+	if n29_water != null:
+		for n29_j in n29_water.mesh.get_surface_count():
+			n29_wet.append(n29_water.mesh.surface_get_material(n29_j))
+	var n29_b14 := load("res://scripts/finish2_b14.gd")
+	var n29_flows: bool = n29_b14.material("i_marble") in n29_wet and n29_b14.material("x_glass") in n29_wet and n29_water.get_aabb().get_center().distance_to(Vector3(-2.85, 1.25, 4.85)) < 0.3
 	# (third look: the leaves, their ironwork, the chandelier, the relics, the finial and the rose's ring are fine
 	# work in nodes of their own, as the Den's dressing is: chapel_dress.gd)
 	var n29_fine := []
@@ -1428,7 +1484,7 @@ func _run() -> void:
 				n29_fmats.append(n29_fmat)
 				n29_fine.append(n29_fmat.get_shader_parameter("mode"))
 	var n29_doors := n29_chapel.get_node_or_null("Doors") as MeshInstance3D
-	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
+	check(n29_leaves == 2 and n29_font and n29_flows and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
 			and n29_doors != null and n29_doors.mesh.surface_get_material(0) != null and n29_fine.size() == 8 and n29_chapel.get_node_or_null("Candles") is OmniLight3D
 			and n29_chapel.get_node_or_null("StarLight") is OmniLight3D and n29_statue
 			and is_equal_approx((n29_chapel.get_node("Candles") as OmniLight3D).light_specular, 0.0),
@@ -1671,11 +1727,11 @@ func _run() -> void:
 		for n42_look in 8:
 			var n42_t: Node3D = HollowBuildings.make(n42_k, n42_look)
 			var n42_shapes := n42_t.find_children("*", "CollisionShape3D", true, false).filter(func(c): return c.name != "Crown").size()   # (one; hell's trees one per stretch of trunk and limb: Ted, Dec 2)
-			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and (n42_shapes == 1 or ((n42_k.begins_with("evil_tree") or n42_k.begins_with("swing_oak")) and n42_shapes >= 5)):
+			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and (n42_shapes == 1 or ((n42_k.begins_with("evil_tree") or n42_k.begins_with("swing_oak") or n42_k.begins_with("palm")) and n42_shapes >= 5)):
 				n42_built += 1
 			n42_t.free()
-	check(HollowBuildings.TREES.size() == 12 and n42_built == 12 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
-			"seven kinds of tree in eight seasons (and three of hell's in its fires), the first four where old maps have them (%d built)" % n42_built)
+	check(HollowBuildings.TREES.size() == 18 and n42_built == 18 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
+			"seven kinds of tree in eight seasons (six more palms, and three of hell's in its fires), the first four where old maps have them (%d built)" % n42_built)
 	var n42_red: Node3D = HollowBuildings.make("maple", 6)
 	var n42_bare: Node3D = HollowBuildings.make("oak", 7)
 	var n42_green: Node3D = HollowBuildings.make("oak", 0)
@@ -1713,7 +1769,7 @@ func _run() -> void:
 	var n42_palm: Node3D = HollowBuildings.make("palm", 0)
 	check(n42_palm.has_node("Coconuts") and n42_Trees.coconut_spots().size() == 4, "a palm has coconuts under its crown")
 	var n42_nut := Node3D.new()
-	load("res://scripts/classic_props.gd").make("coconut", n42_nut)
+	n42_nut.add_child(load("res://scripts/tropical_fruit.gd").make("fruit_coconut_green"))
 	var n42_one: MeshInstance3D = n42_nut.find_children("*", "MeshInstance3D", true, false)[0]
 	var n42_four: MeshInstance3D = n42_palm.get_node("Coconuts")
 	check(n42_four.mesh.get_faces().size() == n42_one.mesh.get_faces().size() * 4 and n42_four.material_override == n42_one.material_override,

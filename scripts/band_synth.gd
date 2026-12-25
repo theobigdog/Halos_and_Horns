@@ -29,8 +29,10 @@ const KEY_PARTS := {9: "key1", 16: "key2", 23: "key3"}   # white keys that go do
 
 
 static func g_synth(k: Dictionary) -> void:
-	_stand(k)
-	_case(k)
+	var Gear: GDScript = load("res://scripts/finish2_b18_gear.gd")   # (the stand, the case and its back: Dec 23)
+	Gear.synth_stand(k)
+	Gear.synth_case(k)
+	Gear.synth_back(k)
 	_keyboard(k)
 	_wheels(k)
 	_panel(k)
@@ -79,20 +81,6 @@ static func _prism(st: SurfaceTool, x0: float, x1: float, zf: float, zb: float, 
 		var mid: Vector3 = ((q[0] as Vector3) + (q[2] as Vector3)) * 0.5
 		CP._quad(st, q[0], q[1], q[2], q[3], col.darkened(float(q[4])), mid - c)
 	P.grp0(st)
-
-
-static func _case(k: Dictionary) -> void:
-	var paint := B._s(k, "paint")
-	var wood := B._s(k, "wood")
-	# under the keys, and the raised back the panel slopes up on
-	_prism(paint, -W * 0.5, W * 0.5, D * 0.5, 0.04, Y0, Y0 + 0.058, Y0 + 0.058, CASE)
-	_prism(paint, -W * 0.5, W * 0.5, 0.04, -D * 0.5, Y0, Y0 + 0.1, Y0 + 0.17, CASE)
-	# a strip behind the keys, the walnut cheeks
-	P.hbox(paint, Vector3(0.0, Y0 + 0.09, 0.045), Vector3(W, 0.02, 0.012), CASE.lightened(0.05))
-	for sx: float in [-1.0, 1.0]:
-		var x := sx * (W * 0.5 + 0.015)
-		_prism(wood, x - 0.015, x + 0.015, D * 0.5 + 0.004, 0.06, Y0, Y0 + 0.095, Y0 + 0.11, WALNUT)
-		_prism(wood, x - 0.015, x + 0.015, 0.06, -D * 0.5 - 0.004, Y0, Y0 + 0.11, Y0 + 0.19, WALNUT.darkened(0.05))
 
 
 # ---------------------------------------------------------------- keys and wheels

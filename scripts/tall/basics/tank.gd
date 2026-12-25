@@ -55,9 +55,15 @@ static func top(sk: Skeleton3D, prefix: String, skin_hex: String, opts: Dictiona
 	var c = Cut.on(sk)
 	var nl = _scoop(c, o["neck"])
 	var key := "%s %s" % [c.kind, str(o)]
+	if c.kind == "woman":
+		F.use_bones(1.0)      # (its scoop bares the collarbones, the straps lie over them)
+	else:
+		M.use_bones(DB.BONES if c.kind == "demon_starter" else 1.0)
 	if not _cache.has(key):
 		_cache[key] = _mesh(c, o, nl)
 	_skin(sk, prefix, skin_hex, c, o)
+	F.use_bones()
+	M.use_bones(0.0)
 	K.put(sk, prefix + "Cloth", _cache[key], Cloth.look_mat(o, Cloth.col(o["stitch"], Cloth.col(o["cloth"]).darkened(0.2))))
 	Fit.attach(sk, prefix)
 
@@ -173,7 +179,7 @@ static func _shoulder(b, sh, side: float, tint: Color, fix: Array, weave, hole: 
 			func(_i: int) -> float: return Cloth.P_WASH)
 	for i in rows.size():
 		for j in sides + 1:
-			fix.append([base + i * (sides + 1) + j, Cut.arm_nrm(tab, xs[i], j % sides) if not tab.is_empty() else _root_n(side, xs[i], TAU * j / sides), 1.0])
+			fix.append([base + i * (sides + 1) + j, Cut.arm_nrm(tab, xs[i], j % sides) if not tab.is_empty() else _root_n(side, xs[i], TAU * j / sides, true), 1.0])
 
 
 # The woman's shoulder. In front, the bend her arm's root sets out with (tall_figure.gd's _foot) jumps twice within a hand's
@@ -199,19 +205,19 @@ static func _bend(phi: float) -> Vector3:
 
 
 # (her left side)
-static func _flare(x: float, phi: float) -> Vector3:
+static func _flare(x: float, phi: float, over := false) -> Vector3:
 	var s := clampf((x - F.ARM_X0) / (F.ARM_JOIN - F.ARM_X0), 0.0, 1.0)
 	var foot: Array = F._foot(phi)
 	var l0: float = foot[3] * F.FOOT_LEAVE
 	var s2 := s * s
 	var s3 := s2 * s
-	return F._flare(s, phi) + (_bend(phi) - (foot[6] as Vector3)) * l0 * l0 * (0.5 * s2 - 1.5 * s3 + 1.5 * s3 * s - 0.5 * s3 * s2)
+	return F._boned(F._flare(s, phi) + (_bend(phi) - (foot[6] as Vector3)) * l0 * l0 * (0.5 * s2 - 1.5 * s3 + 1.5 * s3 * s - 0.5 * s3 * s2), 1.0, over)
 
 
-static func _root_n(side: float, x: float, phi: float) -> Vector3:
+static func _root_n(side: float, x: float, phi: float, over := false) -> Vector3:
 	var x0 := clampf(x - 0.0006, F.ARM_X0, F.ARM_JOIN)
 	var x1 := clampf(x + 0.0006, F.ARM_X0, F.ARM_JOIN)
-	var n := (_flare(x, phi + 0.01) - _flare(x, phi - 0.01)).cross(_flare(x1, phi) - _flare(x0, phi)).normalized()
+	var n := (_flare(x, phi + 0.01, over) - _flare(x, phi - 0.01, over)).cross(_flare(x1, phi, over) - _flare(x0, phi, over)).normalized()
 	var s := (x - F.ARM_X0) / (F.ARM_JOIN - F.ARM_X0)
 	if n.dot((F._foot(phi)[1] as Vector3) * (1.0 - s) + Vector3(0.0, cos(phi), sin(phi)) * s) < 0.0:
 		n = -n
@@ -221,9 +227,9 @@ static func _root_n(side: float, x: float, phi: float) -> Vector3:
 static func _root(c, side: float, x: float, phi: float, d := 0.0) -> Vector3:
 	if c.kind != "woman" or x >= F.ARM_JOIN:
 		return c.arm(side, x, phi, d)
-	var p := _flare(x, phi)
+	var p := _flare(x, phi, d != 0.0)
 	p.x *= side
-	return p + _root_n(side, x, phi) * d if d != 0.0 else p
+	return p + _root_n(side, x, phi, true) * d if d != 0.0 else p
 
 
 # The binding round an armhole: along the outer of the cut edges (the body's cloth runs on under the shoulder's).
@@ -343,10 +349,10 @@ static func _skin(sk: Skeleton3D, prefix: String, skin_hex: String, c, o: Dictio
 	var got: Array = _bare[key]
 	match c.kind:
 		"man":
-			c._put_skin(sk, prefix + "Skin", got[0], "man", skin_hex)
+			c._put_skin(sk, prefix + "Skin", got[0], "man_bones", skin_hex)
 		"woman":
-			c._put_skin(sk, prefix + "Bare", got[1], "woman_neck", skin_hex)
-			c._put_skin(sk, prefix + "Skin", got[0], "woman", skin_hex)
+			c._put_skin(sk, prefix + "Bare", got[1], "woman_bones_neck", skin_hex)
+			c._put_skin(sk, prefix + "Skin", got[0], "woman_bones", skin_hex)
 		"angel_starter":
 			K.put(sk, prefix + "Skin", got[0], AB.material("basics", skin_hex))
 		"demon_starter":
@@ -384,6 +390,7 @@ static func _skin_meshes(c, hole: Array, neck: Array) -> Array:
 		"demon_starter":
 			b.group()
 			b.paint(Color(1, 1, 1, 0.6), DB.P_SKIN)
+			b.set_meta("bones", true)
 			M.torso(b, 40, 0.0, 0.0, from, M.TOP_Y, false)
 			for side: float in [-1.0, 1.0]:
 				b.group()
@@ -412,8 +419,9 @@ static func _skin_meshes(c, hole: Array, neck: Array) -> Array:
 					break
 				for j: int in e[3]:
 					var k: int = e[1] + i * e[3] + j
-					v[k] = _root(c, e[4], e[2][i], TAU * j / e[3])
-					nrm[k] = _root_n(e[4], e[2][i], TAU * j / e[3])
+					var phi: float = e[5][j] if e.size() > 5 else TAU * j / e[3]      # (more columns where the collarbone runs out)
+					v[k] = _root(c, e[4], e[2][i], phi)
+					nrm[k] = _root_n(e[4], e[2][i], phi)
 		arr[Mesh.ARRAY_VERTEX] = v
 		arr[Mesh.ARRAY_NORMAL] = nrm
 	# (left out: what lies well inside the cloth's edges; more of it is kept under an armhole, where one sees in)

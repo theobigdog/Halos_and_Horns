@@ -70,27 +70,31 @@ static func _halo(kd: Dictionary, kind: String, c: Vector3, board: float) -> Vec
 	match kind:
 		"seraph":   # gold, a sunburst of long and short rays, six sapphires
 			st.set_uv2(Vector2(METAL, 0.45))
-			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.013, GOLD, 32, 6)
+			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.013, GOLD, 48, 10)
 			for j in 24:
 				var a := TAU * (j + 0.5) / 24.0
 				var dir := Vector3(cos(a), sin(a), 0)
 				var ln := 0.042 if j % 2 == 0 else 0.024
 				DD._point(st, c + dir * (R + 0.008), dir.cross(Vector3.BACK) * (0.009 if j % 2 == 0 else 0.006), Vector3(0, 0, 0.004), c + dir * (R + 0.008 + ln), GOLD.lightened(0.1), 4)
+			st.set_uv2(Vector2(METAL, 0.45))
+			for j in 6:   # (a gold collar round each stone)
+				var a := TAU * j / 6.0 + PI * 0.5
+				DD._ring(st, c + Vector3(cos(a), sin(a), 0) * R + Vector3(0, 0, 0.0112), Vector3.RIGHT, Vector3.UP, 0.0112, 0.0022, GOLD, 16, 5)
 			st.set_uv2(Vector2(GEM, 0.35))
 			for j in 6:
 				var a := TAU * j / 6.0 + PI * 0.5
-				DD._blob(st, c + Vector3(cos(a), sin(a), 0) * R + Vector3(0, 0, 0.011), Vector3(0.011, 0.011, 0.007), Color(0.12, 0.3, 0.95), {"lat": 3, "lon": 8})
+				_gem(st, c + Vector3(cos(a), sin(a), 0) * R + Vector3(0, 0, 0.0105), 0.0108, 0.0085, Color(0.12, 0.3, 0.95))
 			peg.call(c + Vector3(0, R - 0.013, 0))
 			return c - Vector3(0, R + 0.013, 0)
 		"double":   # two white-gold rings, one in the other, blazing
 			st.set_uv2(Vector2(METAL, 0.95))
-			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.011, Color(1.0, 0.94, 0.74), 32, 6)
-			DD._ring(st, c + Vector3(0, 0, 0.004), Vector3.RIGHT, Vector3.UP, R * 0.72, 0.008, Color(1.0, 0.97, 0.86), 28, 6)
+			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.011, Color(1.0, 0.94, 0.74), 48, 10)
+			DD._ring(st, c + Vector3(0, 0, 0.004), Vector3.RIGHT, Vector3.UP, R * 0.72, 0.008, Color(1.0, 0.97, 0.86), 40, 9)
 			peg.call(c + Vector3(0, R - 0.011, 0))
 			return c - Vector3(0, R + 0.011, 0)
 		"starry":   # silver, seven pale blue stars round its top
 			st.set_uv2(Vector2(METAL, 0.3))
-			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.01, Color(0.86, 0.88, 0.92), 32, 6)
+			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.01, Color(0.86, 0.88, 0.92), 48, 10)
 			st.set_uv2(Vector2(METAL, 0.6))
 			for j in 7:
 				var a := lerpf(PI * 0.08, PI * 0.92, j / 6.0)
@@ -99,41 +103,41 @@ static func _halo(kd: Dictionary, kind: String, c: Vector3, board: float) -> Vec
 			return c - Vector3(0, R + 0.01, 0)
 		"classic":   # a plain, thick gold ring, glowing
 			st.set_uv2(Vector2(METAL, 0.6))
-			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.016, Color(1.0, 0.8, 0.3), 32, 8)
+			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R, 0.016, Color(1.0, 0.8, 0.3), 48, 12)
 			peg.call(c + Vector3(0, R - 0.016, 0))
 			return c - Vector3(0, R + 0.016, 0)
 		"pearl":   # rose gold strung with pearls
 			st.set_uv2(Vector2(METAL, 0.2))
-			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R * 0.95, 0.008, Color(0.93, 0.62, 0.52), 32, 6)
+			DD._ring(st, c, Vector3.RIGHT, Vector3.UP, R * 0.95, 0.008, Color(0.93, 0.62, 0.52), 48, 8)
 			st.set_uv2(Vector2(PEARL, 0.05))
 			for j in 18:
 				var a := TAU * (j + 0.5) / 18.0
-				DD._blob(st, c + Vector3(cos(a), sin(a), 0) * R * 0.95 + Vector3(0, 0, 0.008), Vector3.ONE * 0.0105, Color(0.96, 0.93, 0.9), {"lat": 4, "lon": 7})
+				DD._blob(st, c + Vector3(cos(a), sin(a), 0) * R * 0.95 + Vector3(0, 0, 0.008), Vector3.ONE * 0.0105, Color(0.96, 0.93, 0.9), {"lat": 7, "lon": 12})
 			peg.call(c + Vector3(0, R * 0.95 - 0.008, 0))
 			return c - Vector3(0, R * 0.95 + 0.012, 0)
 		"preloved":   # tarnished brass, dented and out of round, hanging crooked
 			st.set_uv2(Vector2(TARNISH, 0.06))
 			var pts := []
 			var radii := []
-			for j in 29:
-				var a := TAU * j / 28.0 + PI * 0.5
+			for j in 41:
+				var a := TAU * j / 40.0 + PI * 0.5
 				var rr := R * (1.0 - 0.09 * exp(-pow((a - 3.6) * 3.0, 2.0)) + 0.025 * sin(a * 2.0))
 				pts.append(c + Vector3(cos(a) * rr, sin(a) * rr * 0.97, 0.008 * sin(a * 3.0)))
 				radii.append(0.011)
-			DD._sweep(st, pts, radii, 6, Color(0.72, 0.56, 0.3), {"open": true})
+			DD._sweep(st, pts, radii, 10, Color(0.72, 0.56, 0.3), {"open": true})
 			peg.call(c + Vector3(0, R - 0.011, 0))
 			return c - Vector3(0, R * 0.96 + 0.011, 0)
 		"glowstick":   # a neon green glow stick bent round, its ends in a white plastic joiner
 			st.set_uv2(Vector2(PLASTIC, 1.0))
 			var pts := []
 			var radii := []
-			for j in 27:
-				var a := lerpf(-PI * 0.5 + 0.12, PI * 1.5 - 0.12, j / 26.0)
+			for j in 43:
+				var a := lerpf(-PI * 0.5 + 0.12, PI * 1.5 - 0.12, j / 42.0)
 				pts.append(c + Vector3(cos(a), sin(a), 0) * R)
 				radii.append(0.0085)
-			DD._sweep(st, pts, radii, 7, Color(0.55, 1.0, 0.25))
+			DD._sweep(st, pts, radii, 10, Color(0.55, 1.0, 0.25))
 			st.set_uv2(Vector2(PLASTIC, 0.0))
-			DD._sweep(st, [c + Vector3(-0.022, -R, 0), c + Vector3(0.022, -R, 0)], [0.012, 0.012], 8, Color(0.95, 0.95, 0.92))
+			DD._sweep(st, [c + Vector3(-0.022, -R, 0), c + Vector3(0.022, -R, 0)], [0.012, 0.012], 14, Color(0.95, 0.95, 0.92))
 			peg.call(c + Vector3(0, R - 0.0085, 0))
 			return c - Vector3(0, R + 0.012, 0)
 		"tinsel":   # magenta tinsel on a wire ring, strands standing out all round
@@ -157,11 +161,11 @@ static func _halo(kd: Dictionary, kind: String, c: Vector3, board: float) -> Vec
 			st.set_uv2(Vector2(PLASTIC, 0.0))
 			var arc := []
 			var ar := []
-			for j in 15:
-				var a := lerpf(-0.25, PI + 0.25, j / 14.0)
+			for j in 25:
+				var a := lerpf(-0.25, PI + 0.25, j / 24.0)
 				arc.append(hb + Vector3(cos(a) * 0.085, sin(a) * 0.075, 0))
 				ar.append(0.006)
-			DD._sweep(st, arc, ar, 6, Color(0.08, 0.08, 0.09), {"squash": Vector2(1.0, 1.6)})
+			DD._sweep(st, arc, ar, 9, Color(0.08, 0.08, 0.09), {"squash": Vector2(1.0, 1.6)})
 			var coil := []
 			var cr := []
 			for j in 41:
@@ -170,9 +174,31 @@ static func _halo(kd: Dictionary, kind: String, c: Vector3, board: float) -> Vec
 				cr.append(0.0018)
 			DD._sweep(st, coil, cr, 4, Color(0.75, 0.76, 0.78))
 			st.set_uv2(Vector2(PLASTIC, 0.35))
-			DD._ring(st, hb + Vector3(0, 0.155, 0), Vector3.RIGHT, Vector3(0, 0.42, 0.91).normalized(), 0.07, 0.008, Color(1.0, 0.86, 0.15), 28, 6)
+			DD._ring(st, hb + Vector3(0, 0.155, 0), Vector3.RIGHT, Vector3(0, 0.42, 0.91).normalized(), 0.07, 0.008, Color(1.0, 0.86, 0.15), 40, 9)
 			peg.call(hb + Vector3(0, 0.07, 0))
 			return hb + Vector3(0, -0.02, 0)
+
+
+# A cut stone facing +z, its girdle at c: a table, a crown of flat facets.
+static func _gem(st: SurfaceTool, c: Vector3, r: float, h: float, col: Color) -> void:
+	DD._flat(st)
+	var at := func(k: float, z: float, a: float) -> Vector3: return c + Vector3(cos(a) * r * k, sin(a) * r * k, z * h)
+	for j in 8:
+		var a := TAU * j / 8.0
+		var m := a + TAU / 16.0
+		var e := a + TAU / 8.0
+		var t0: Vector3 = at.call(0.56, 1.0, a)
+		var t1: Vector3 = at.call(0.56, 1.0, e)
+		var g0: Vector3 = at.call(1.0, 0.2, a)
+		var g1: Vector3 = at.call(1.0, 0.2, e)
+		var k: Vector3 = at.call(0.86, 0.68, m)
+		var o := Vector3(cos(m), sin(m), 0)
+		DD._t(st, at.call(0.0, 1.0, 0.0), t0, t1, col.lightened(0.1), Vector3.BACK)
+		DD._t(st, t0, t1, k, col.lightened(0.28), o + Vector3.BACK * 2.0)
+		DD._t(st, t0, g0, k, col, o + Vector3.BACK)
+		DD._t(st, t1, k, g1, col.darkened(0.25), o + Vector3.BACK)
+		DD._t(st, g0, g1, k, col.lightened(0.12), o + Vector3.BACK * 0.5)
+	DD._grp(st)
 
 
 # A five-pointed star, flat with a low ridge front and back, its middle at c, turned `turn` about z.
@@ -463,7 +489,9 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		float hx = dFdx(height);
@@ -471,7 +499,8 @@ void fragment() {
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2));
+		vec3 bent = abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2);
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """

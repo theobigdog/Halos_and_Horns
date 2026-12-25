@@ -188,7 +188,6 @@ const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flower
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
-const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
 const CurbRun = preload("res://scripts/curb_run.gd")   # (the curb, any length and round corners: Dec 22)
 const PrivacyFence = preload("res://scripts/privacy_fence.gd")   # (the privacy fence: Dec 22)
 const BorderSolids = preload("res://scripts/border_solids.gd")   # (the rows of houses are solid as drawn: Dec 22)
@@ -214,13 +213,14 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_curb": Vector3(2, 0.45, 0.45), "edge_privacy": PrivacyFence.DEFAULT}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
+const HEDGE_STEP := 0.2   # m: a hedge taller than this isn't stepped up onto like a curb: you jump it (solid as a tree: Ted, Dec 23)
 const BORDERS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
 		"border_trees", "border_houses", "border_cliff", "hedge_tall_blossom", "border_clouds", "border_pearly", "hedge_tall_thorn", "border_obsidian", "border_bones",
 		"border_cottages"]
 const HEAVEN_BORDERS := ["hedge_tall_blossom", "border_clouds", "border_pearly"]   # (world_border_heaven.gd)
 const HELL_BORDERS := ["hedge_tall_thorn", "border_obsidian", "border_bones"]      # (world_border_hell.gd)
 # Nothing to bump into, and nothing rests on them: foam and clouds (Dec 21). Their box is on no layer in a game and only
-# for clicking in Creative (metas "pick_only", as the hedges', and "soft": what is placed or dropped there goes through).
+# for clicking in Creative (metas "pick_only", as a bush's, and "soft": what is placed or dropped there goes through).
 const SOFT := ["foam_falls", "foam_suds", "cloud_white", "cloud_sunset", "cloud_storm"]
 const FoamBank = preload("res://scripts/foam_bank.gd")
 const CloudBank = preload("res://scripts/cloud_bank.gd")
@@ -1354,14 +1354,64 @@ void rock_top(vec2 p, out vec3 c, out float h) {
 	h = f * 0.03 + smoothstep(0.0, 0.08, cr.y) * 0.02;
 }
 
+// ---- an autumn meadow (Dec 23, the map Restless Acre): straw and olive, and leaves lying on it in drifts ----
+// One leaf in most squares of a grid `size` m wide, turned any way, pointed at both ends with a wavy rim and a pale rib; it stays inside its
+// square, so no neighbors need asking. Each row of squares is slid along by its own amount and the grid lies at an angle (`turn`), or the
+// leaves would lie in lines. Returns how much of it covers this point.
+float leaf_lying(vec2 p, mat2 turn, float size, float seed, float px, out vec3 lc) {
+	vec2 g = turn * p / size + seed;
+	float slide = h2(vec2(floor(g.y) * 1.3, seed + 3.3)) * 5.0;
+	g.x += slide;
+	vec2 i = floor(g);
+	float lots = 0.1 + 0.75 * smoothstep(0.34, 0.8, n2(((i + 0.5 - vec2(slide, 0.0) - seed) * size) * turn * 0.3 + 50.0));   // (more of them in the drifts)
+	float r1 = h2(i + seed);
+	float r2 = h2(i + seed + 17.3);
+	float r3 = h2(i * 1.7 + seed + 5.1);
+	lc = r2 < 0.3 ? lin(vec3(0.6, 0.23, 0.09)) : r2 < 0.55 ? lin(vec3(0.84, 0.43, 0.12)) : r2 < 0.78 ? lin(vec3(0.84, 0.6, 0.2)) : lin(vec3(0.42, 0.26, 0.14));
+	lc *= 0.75 + 0.5 * r1;
+	if (r3 > lots) { return 0.0; }
+	vec2 f = g - i - 0.5 - (vec2(r1, r2) - 0.5) * 0.36;
+	float a = r3 / max(lots, 0.01) * 6.283;
+	f = vec2(cos(a) * f.x + sin(a) * f.y, cos(a) * f.y - sin(a) * f.x);
+	float u = f.x / 0.31;
+	float w = 0.17 * (1.0 - u * u) * (1.0 + 0.3 * u) * (0.8 + 0.2 * abs(sin(u * 5.5 + r1)));
+	float soft = 0.012 + px / size;
+	lc *= 1.0 + 0.35 * (1.0 - smoothstep(0.004, 0.018 + soft * 0.5, abs(f.y)));
+	return smoothstep(-soft * 0.5, soft * 0.5, w - abs(f.y)) * step(abs(u), 1.0);
+}
+
+void autumn_top(vec2 p, out vec3 c, out float h) {
+	// (the meadow's blades and its lighter patches, grass_top(), without its clover and flowers: they'd be painted over)
+	float bl = h2(floor(p * 55.0)) * 0.5 + h2(floor(p * 23.0 + 0.5)) * 0.3 + n2(p * 9.0) * 0.2;
+	h = bl * 0.004;
+	float l = mix(0.095, 0.2, smoothstep(0.25, 0.77, n2(p * 0.45))) * (0.8 + 0.38 * bl);
+	float dry = smoothstep(0.3, 0.68, fbm(p * 0.22 + 31.0));
+	c = mix(lin(vec3(0.43, 0.36, 0.18)), lin(vec3(0.63, 0.45, 0.22)), dry) * (0.5 + 3.4 * l);
+	c = mix(c, lin(vec3(0.27, 0.2, 0.13)), smoothstep(0.62, 0.8, fbm(p * 0.5 + 77.0)) * 0.6);     // damp, bare places
+	float px = px_m(p);
+	float near = 1.0 - smoothstep(0.02, 0.05, px);        // (further off than that: their own average)
+	float lots = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm(p * 0.3 + 50.0));
+	c = mix(c, lin(vec3(0.62, 0.36, 0.14)), lots * 0.42 * (1.0 - near));
+	if (near > 0.0) {
+		vec2 at = p + (vec2(n2(p * 1.1), n2(p * 1.1 + 40.0)) - 0.5) * 0.3;
+		for (int k = 0; k < 3; k++) {
+			mat2 turn = k == 0 ? mat2(vec2(0.825, 0.565), vec2(-0.565, 0.825)) : k == 1 ? mat2(vec2(-0.416, 0.909), vec2(-0.909, -0.416)) : mat2(vec2(-0.936, -0.351), vec2(0.351, -0.936));
+			vec3 lc;
+			float m = leaf_lying(at, turn, k == 0 ? 0.24 : k == 1 ? 0.19 : 0.21, float(k) * 31.0, px, lc);
+			c = mix(c, lc, m * near);
+			h += m * near * 0.006;
+		}
+	}
+}
+
 // biome b (terrain.gd _BIOME_ID), the water's level, at p, height y, slope s0 (1 - the normal's y); em: its glow
 void land_top(int b, float wat, vec2 p, float y, float s0, out vec3 c, out float h, out vec3 em) {
 	float s = s0 + (n2(p * 0.7) - 0.5) * 0.06;     // (a ragged line where one surface gives way to the next)
 	float wob = (fbm(p * 0.35) - 0.5) * 0.6;
 	vec3 c2; float h2v;
 	em = vec3(0.0);
-	if (b == 0 || b == 6 || b == 7) {        // meadow, lakeside, river
-		grass_top(p, c, h);
+	if (b == 0 || b == 6 || b == 7 || b == 8) {        // meadow, lakeside, river, autumn meadow
+		if (b == 8) { autumn_top(p, c, h); } else { grass_top(p, c, h); }
 		soil_top(p, p.x, c2, h2v, false);
 		float bare = smoothstep(0.14, 0.24, s);
 		c = mix(c, c2, bare); h = mix(h, h2v, bare);
@@ -2681,7 +2731,7 @@ static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0, variant 
 		if _mats.size() > 400:   # (dragging the colour picker makes one per colour passed through)
 			_mats.clear()
 		var m := ShaderMaterial.new()
-		m.shader = _shader(q == 0)
+		m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0)
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))
@@ -3398,19 +3448,8 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		cs.free()
 		_add_shapes(body, solid)
 	root.add_child(body)
-	if Brush.is_hedge(kind):   # (Dec 20: you push your way through a hedge; its box is only for Creative to click)
-		body.collision_layer = 0
-		body.collision_mask = 0
-		body.set_meta("pick_only", true)
-		var z: Area3D
-		if solid.is_empty():
-			z = Brush.box_zone(Brush.DENSE[kind], size)
-		else:
-			z = Brush.zone(Brush.DENSE[kind], solid[0], Vector3.ZERO, Vector3(maxf(size.x, size.z), size.y, size.z))
-			if z != null:
-				_add_shapes(z, solid.slice(1))
-		if z != null:
-			root.add_child(z)
+	if "hedge" in kind and size.y > HEDGE_STEP:
+		body.set_meta("no_step", true)   # (player.gd _try_step_up)
 	if kind in SOFT:
 		body.collision_layer = 0
 		body.collision_mask = 0
@@ -3498,7 +3537,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				xf.append(Transform3D(turn * b, turn * Vector3(x + l / 2.0, hh * 0.27, rng.randf_range(-1.0, 1.0) * (thick - w) * 0.5)))
 				cols.append(_vary(base, rng, 0.18))
 				x += l * 0.9
-			out.append([_multi(_rock(q == 0 or len > 60.0), xf, cols), _stones_mat(), shadow])   # (a very long run: the lighter stone)
+			out.append([_multi(load("res://scripts/finish2_b16.gd").edge_mesh(_rock(q == 0 or len > 60.0), true), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("rocks"), shadow])   # (a very long run: the lighter stone)
 		"edge_fence":
 			# pointed pickets a hand high, two rails behind them and a stake every metre or so
 			var pitch := 0.085
@@ -3556,7 +3595,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				var b := Basis(Vector3.BACK, PI / 4.0 + rng.randf_range(-0.03, 0.03)) * Basis.from_scale(Vector3(bl, bt, thick * rng.randf_range(0.95, 1.0)))
 				xf.append(Transform3D(turn * b, turn * Vector3(x0 + i * pitch, tall - reach, 0.0)))
 				cols.append(_vary(base, rng, 0.16))
-			out.append([_multi(_unit_box(), xf, cols), _edge_mat("brick"), shadow])
+			out.append([_multi(_unit_box(), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("brick"), shadow])
 		"edge_stone":
 			# squared kerb stones, each a different length, a thin joint between
 			var x := -len / 2.0
@@ -3568,7 +3607,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				xf.append(Transform3D(turn * b, turn * Vector3(x + l / 2.0, 0.0, 0.0)))
 				cols.append(_vary(base, rng, 0.1))
 				x += l
-			out.append([_multi(_kerb(), xf, cols), _stones_mat(), shadow])
+			out.append([_multi(load("res://scripts/finish2_b16.gd").edge_mesh(_kerb()), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("curb"), shadow])
 		"edge_hedge":
 			# (Ted, Dec 13: a ribbed, lumpy hedge with leafy shoots rooted into it: flora_hedge.gd)
 			out.append_array(load("res://scripts/flora_hedge.gd").parts(len, tall, thick, base, rng, q, turn, shadow))
@@ -3896,7 +3935,7 @@ static func _timber_mat() -> StandardMaterial3D:
 static func border_keep_clear(p: Dictionary) -> Array:
 	var keys := KINDS.keys()
 	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
-	if not kind in BORDERS and kind != PrivacyFence.KIND:
+	if not kind in BORDERS and kind != PrivacyFence.KIND and kind != "edge_hedge":
 		return []
 	if RunBend.bends(p):
 		var MD = load("res://scripts/map_data.gd")

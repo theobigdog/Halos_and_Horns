@@ -142,7 +142,7 @@ func _run() -> void:
 
 	# ---- too small to be a disguise (Ted, Dec 20): the coin, the key and everything their size is scenery now ----
 	var sm_in_scatter := PropLib.SMALL.filter(func(t): return t in PropLib.scatter_names() or PropLib.in_palette(t))
-	check(PropLib.SMALL.size() == 12 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
+	check(PropLib.SMALL.size() == 26 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
 	var sm_bad := []
 	for t: String in PropLib.SMALL:
 		var pc := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2], "rot": [0, 30, 0], "scale": 2.0}]})["pieces"][0] as Dictionary
@@ -166,12 +166,12 @@ func _run() -> void:
 	check(bk_ok, "...and an old map's single book placed as a structure still loads as one, the same size")
 	bk_node.free()
 	bk_was.free()
-	main._spawn_prop("coconut", Vector3(-24, 0.5, 16), Vector3.ZERO)
+	main._spawn_prop("fruit_coconut_green", Vector3(-24, 0.5, 16), Vector3.ZERO)
 	var sm_nut: Node = main.props[main.props.size() - 1]
 	load("res://scripts/power_links.gd").round_start(main)
-	check(sm_nut.get_meta("no_possess", false) and sm_nut.get_meta("no_copy", false) and not main.copy_allowed("coconut", 99), "a palm's loose coconut can't be possessed or copied")
+	check(sm_nut.get_meta("no_possess", false) and sm_nut.get_meta("no_copy", false) and not main.copy_allowed("fruit_coconut_green", 99), "a palm's loose coconut can't be possessed or copied")
 	# ---- A coconut hung in a palm stays up until something hits it, then drops (Sara, Nov 28) ----
-	main._spawn_prop("coconut", Vector3(-24, 4.8, 14), Vector3.ZERO)
+	main._spawn_prop("fruit_coconut_green", Vector3(-24, 4.8, 14), Vector3.ZERO)
 	var nut: StaticBody3D = main.props[main.props.size() - 1]
 	await frames(30)
 	check(is_equal_approx(nut.global_position.y, 4.8), "a coconut hung in a palm stays put")

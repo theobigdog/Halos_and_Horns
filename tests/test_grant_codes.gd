@@ -40,6 +40,7 @@ func _run() -> void:
 	_pieces_only()
 	_old_ids()
 	_later()
+	_grown_set()
 	Unlocks.force_all = null
 	print("test_grant_codes: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -158,6 +159,37 @@ func _later() -> void:
 	Progress.data()["code_items"].clear()   # (as a code used before Dec 16 left it: nothing remembered)
 	check(Unlocks.redeem_code(code, pub)[0] and Unlocks.owns_id(later), "pasting a used code again picks up what it missed")
 	Unlocks._ids.erase(later)
+
+
+# A set that got rarer and gained a blessing of its own after people had it (the Master Crafter, Dec 23): its old code,
+# the pieces already owned and a saved look all still work; the blessing, and with it the aura and the bonus, come from a
+# new code (or a voucher).
+func _grown_set() -> void:
+	var c := "TheoAngel"
+	var own := Unlocks.set_items("angel", c).filter(func(i): return not str(i).contains(":skin:"))   # (his skin is a plain card anyone may have)
+	var pieces := Unlocks.set_items("angel", c).filter(func(i): return not str(i).contains(":trail:"))   # (what his code gave until then)
+	var LootTable = load("res://scripts/loot_table.gd")
+	check(own.size() == 5 and own.all(func(i): return LootTable.tier_of(i) >= 3), "%s: every piece of the set is Epic or Legendary %s" % [c, own])
+	for how in ["an old code", "a save from before"]:
+		_fresh()
+		if how == "an old code":
+			check(Unlocks.redeem_code(_code(pieces), pub)[0], "%s: a code naming the pieces alone is still taken" % c)
+		else:
+			var secret := Crypto.new().generate_random_bytes(32)
+			var old := Progress.data().duplicate(true)
+			old["owned"].append_array(pieces)
+			var back := Progress.unseal(Progress.seal(old, secret), secret)
+			Progress.data()["owned"].clear()
+			Progress.data()["owned"].append_array(back["owned"])
+		check(pieces.all(func(i): return Unlocks.owns_id(i)), "%s, %s: head, upper, lower, halo and skin are owned" % [c, how])
+		var look := _set_outfit("angel", c)
+		look["trail"] = "holy_light"   # (a look saved then: the set with one of the everyday blessings)
+		check(Characters.clean_outfit(look, "angel") == look, "...a look saved with them still reads the same")
+		var worn := Characters.own_outfit(look, "angel")
+		check(["head", "upper", "lower", "crown", "skin"].all(func(s): return worn[s] == look[s]), "...and goes on whole (%s)" % _diff(look, worn))
+		check(not Unlocks.owns_id("angel:trail:circuit_block"), "...the new blessing isn't theirs yet")
+	check(Unlocks.redeem_code(_code(Unlocks.set_items("angel", c), "new"), pub)[0]
+			and SetAuras.aura_of(Characters.own_outfit(_set_outfit("angel", c), "angel"), "angel") == c, "%s: a new --sets code brings the blessing and the aura" % c)
 
 
 func _diff(a: Dictionary, b: Dictionary) -> String:

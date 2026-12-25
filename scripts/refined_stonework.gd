@@ -57,7 +57,7 @@ uniform int mode = 0;     // 0 flagstones, 1 earth, 2 boards (along x), 3 leaves
 uniform float cond = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-varying float org;
+varying flat float org;   // (flat: a smooth one is rounded per pixel, and the dice below turned that into speckled boards and flags)
 """ + M.G.LIB + M.MZ.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
@@ -109,6 +109,9 @@ void fragment() {
 	float fk = 1.0 - smoothstep(0.0015, 0.005, px);   // (sub-pixel relief sparkles in a low sun: refined_masonry.gd)
 	float height = 0.0;
 	float rough = 0.92;
+	float spec = 0.28;
+	float metal = 0.0;
+	float cav = 0.0;                            // 1 down in a joint
 	float pr = max(-cond, 0.0);                 // pristine (heaven)
 	float dc = max(cond, 0.0);                  // decrepit (hell)
 	float keep = 1.0 - step(cond, -0.01);       // 0 in heaven: no weather, no damage
@@ -132,6 +135,7 @@ void fragment() {
 			face = mix(smoothstep(0.006, 0.02 + px, d + chip), 0.9, smoothstep(0.01, 0.04, px));
 			height += face * 0.012 + smoothstep(0.01, 0.12, d) * 0.006;
 		}
+		cav = 1.0 - face;
 		// (Ted, Dec 6: "too cartoony": flags of one stone, a little warmer or cooler each, mottled, never a new colour)
 		vec3 stone = col * (0.86 + 0.24 * id) * (0.82 + 0.28 * n) * (0.92 + 0.14 * fine);
 		stone *= mix(vec3(1.0), vec3(0.95, 0.98, 1.03), smoothstep(0.55, 1.0, fract(id * 7.3)) * 0.7);
@@ -174,7 +178,7 @@ void fragment() {
 		col = mix(col, col * 0.62, smoothstep(0.56, 0.75, vn(q * 2.7 + org + 8.0)) * 0.7);   // damp
 		height = n * 0.012 + peb * 0.012 + (peb2 * 0.004 + fine * 0.004) * fk;
 		float mh;   // (Dec 14: fuzzy, moss_glsl.gd)
-		vec4 mz = moss_fuzz(q + org, smoothstep(0.55, 0.9, vn(q * 2.1 + org + 21.0) + 0.1 * fine), px, vec3(0.15, 0.19, 0.08), vec3(0.26, 0.29, 0.12), mh);
+		vec4 mz = moss_fuzz(q + org, smoothstep(0.55, 0.9, vn(q * 2.1 + org + 21.0) + 0.1 * fine) * keep, px, vec3(0.15, 0.19, 0.08), vec3(0.26, 0.29, 0.12), mh);
 		col = mix(col, mz.rgb, mz.a * 0.6);
 		height += mh * 0.6;
 	} else if (mode == 2) {
@@ -203,6 +207,7 @@ void fragment() {
 			col = mix(col, charred(vec2(q.x * 0.5, q.y * 1.6), grain), char_of(q + org) * 0.85 * cond);
 		}
 		height = gap * 0.008 + grain * 0.002 * fk + smoothstep(0.004, 0.03, d) * 0.002;
+		cav = 1.0 - gap;
 		rough = mix(0.78, 0.4, pr);
 	} else {
 		col *= 0.75 + 0.4 * vn(q * 16.0);
@@ -210,10 +215,17 @@ void fragment() {
 	}
 	float dust = (mode == 0 && COLOR.a < 0.9) ? 1.0 : 0.0;   // (a broken flag's pieces down in its hole)
 	col = mix(col, vec3(0.42, 0.37, 0.3) * (0.8 + 0.4 * n), dust * 0.3 * (0.5 + fine));
+	rough = mix(rough, 1.0, dust);
+	spec = 0.28 - 0.2 * dust;
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = mix(rough, 1.0, dust);
-	SPECULAR = 0.28 - 0.2 * dust;
-	if (height != 0.0) {
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	{
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
@@ -221,7 +233,8 @@ void fragment() {
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
 		grad *= min(1.0, abs(det) * 0.55 / max(length(grad), 1e-12));
-		NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.035, px)));
+		vec3 bent = abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.035, px));
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """

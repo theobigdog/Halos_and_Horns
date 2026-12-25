@@ -282,7 +282,7 @@ float h1(float n) { return fract(n * 0.7548 + n * n * 0.2113 + 0.13); }
 void fragment() {
 	float pid = floor(UV.x);
 	vec2 p = vec2(fract(UV.x), UV.y);
-	float fres = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
+	float fres = pow(1.0 - min(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.0), 3.0);
 	vec2 q = (p - vec2(0.5, 0.45)) * vec2(1.7, 1.5);
 	float lit = exp(-dot(q, q) * 2.6);
 	float a = 0.07 + 0.35 * fres;

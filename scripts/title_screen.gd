@@ -46,6 +46,7 @@ func _ready() -> void:
 	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # (as the loading screen draws it)
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_still)
 	# the right side darkens behind the menu, the edges a touch everywhere
@@ -120,6 +121,11 @@ func build_stage() -> void:
 # Is the 3D set ready to be drawn?
 func built() -> bool:
 	return _built
+
+
+# How far it is, 0..1 (the last of it is the set's first draw).
+func progress() -> float:
+	return 1.0 if _built else float(stage.parts_in) / (TitleStage.PARTS + 1) if stage != null else 0.0
 
 
 # The menu waits no longer for the set: it comes up over the splash picture (main.gd TITLE_WAIT).

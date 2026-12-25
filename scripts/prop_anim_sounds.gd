@@ -90,6 +90,12 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"s_pat": buf = _ball_pat(rng)   # (Dec 22: the volleyball)
 			"s_bell": buf = _bike_bell()
 			"s_honk": buf = _bulb_honk(rng)
+			"f_clop": buf = _hollow(rng, 640.0, 26.0)   # (Dec 23: tropical_fruit.gd: coconut halves, a ripe melon, a pip)
+			"f_clip": buf = _hollow(rng, 860.0, 32.0)
+			"f_melon": buf = _hollow(rng, 128.0, 13.0)
+			"f_pip": buf = _hollow(rng, 1450.0, 75.0)
+			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
+				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
@@ -120,7 +126,9 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
-	for s in ["s_bounce", "s_pat", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
+	for s in load("res://scripts/pool_sounds.gd").ALL:   # (Dec 24)
+		get_sound(s)
+	for s in ["s_bounce", "s_pat", "s_bell", "s_honk", "f_clop", "f_clip", "f_melon", "f_pip"]:   # (Dec 21: sports_props.gd; Dec 23: tropical_fruit.gd)
 		get_sound(s)
 
 
@@ -1232,6 +1240,19 @@ static func _ball_pat(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.16)
 		ph += TAU * (300.0 - 90.0 * minf(t / 0.07, 1.0)) / RATE
 		b[i] = (lp * 0.9 * exp(-t * 110.0) + sin(ph) * 0.6 * exp(-t * 38.0) + sin(ph * 2.4) * 0.14 * exp(-t * 70.0)) * minf(t / 0.0015, 1.0)
+	return b
+
+
+# Something round and hollow, knocked once: the air in it at `hz`, dying away at `decay`, and the knock itself.
+static func _hollow(rng: RandomNumberGenerator, hz: float, decay: float) -> PackedFloat32Array:
+	var b := _new(0.42 if hz < 300.0 else 0.2)
+	var lp := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), clampf(hz / 2400.0, 0.05, 0.6))
+		ph += TAU * hz * (1.0 + 0.22 * exp(-t * decay * 2.2)) / RATE
+		b[i] = (sin(ph) * 0.8 * exp(-t * decay) + sin(ph * 2.71) * 0.22 * exp(-t * decay * 2.0) + lp * 0.7 * exp(-t * 160.0)) * minf(t / 0.001, 1.0)
 	return b
 
 

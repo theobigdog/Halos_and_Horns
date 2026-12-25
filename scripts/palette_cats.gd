@@ -55,6 +55,7 @@ const WORDS := [
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",
 			"wall_straight", "wall_corner_a", "wall_corner_b", "catapult", "target", "weaponrack"], ["Castle"]],
+	[["fruit_"], ["Food"]],   # (Dec 23: tropical_fruit.gd)
 ]
 
 # Whole-pack extras: everything from the Halloween pack is graveyard-ish, the dungeon pack is the dungeon.
@@ -102,14 +103,20 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = ["Tools"] + (["Castle"] if load("res://scripts/tool_props.gd").medieval(name) else [])   # (Dec 20: only these, whatever words their names hold)
 	if name.begins_with("med_"):
 		out = load("res://scripts/medieval_props.gd").cats(name)   # (Dec 21)
-	if name == "outhouse_prop":
+	if name.begins_with("outhouse_prop"):
 		out = ["Buildings"]   # (Dec 21: outhouse.gd)
 	if name.begins_with("sport_"):
 		out = load("res://scripts/sports_props.gd").cats(name)   # (Dec 21)
 	if name.begins_with("winter_"):
 		out = load("res://scripts/winter_props.gd").cats(name)   # (Dec 23)
+	if name.begins_with("acre_"):
+		out = load("res://scripts/acre_props.gd").cats(name)   # (Dec 23)
+	if name.begins_with("beach_"):
+		out = load("res://scripts/beach_props.gd").cats(name)   # (Dec 23)
 	if name.begins_with("yard_"):
 		out = load("res://scripts/yard_props.gd").cats(name)   # (Dec 22)
+	if name.begins_with("pool_"):
+		out = load("res://scripts/pool_props.gd").cats(name)   # (Dec 24)
 	if name == "pot":
 		out = ["Kitchen"]
 	if name in ["bed_floor"]:

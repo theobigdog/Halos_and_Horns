@@ -18,7 +18,7 @@
 #                a twelve-sided iron CAGE (a low stone wall, bars, a few smoked shards of what glass was left) with an
 #                open doorway onto the gallery; an iron onion dome with spikes, two great horns and a crooked spire
 #                ringed with thorns (where the lighthouse has its halo); a railing of iron posts with spiked tips
-#   the heart    on the column, in an iron cradle: a dark heart with live veins (DK_HEART, a slow, gentle beat), and
+#   the heart    on the column, in an iron cradle: a dark heart with live veins (finish2_b13.gd HEART, a slow, gentle beat), and
 #                one dim light in it (no specular, no fog, no shadows)
 #   the beam     a sweeping cone out of the heart, tipped down to rake the ground round the tower (TILT, H_HALF, V_HALF,
 #                RANGE), turning once every PERIOD seconds by the WALL CLOCK (as rides.gd's rides do: the same angle on
@@ -50,6 +50,7 @@ const DD = preload("res://scripts/demon_den.gd")
 const DenSkull = preload("res://scripts/den_skull.gd")
 const StoneGlsl = preload("res://scripts/stone_glsl.gd")
 const MossGlsl = preload("res://scripts/moss_glsl.gd")
+const B13 = preload("res://scripts/finish2_b13.gd")   # (the heart, its shader and its cradle)
 
 const LOOKS := ["Darkhouse (festering basalt, blood ooze)", "Darkhouse (bile-green rot)",
 	"Darkhouse (charred bone-ash, embers)", "Darkhouse (the black vigil, lit)"]
@@ -573,9 +574,7 @@ static func _made(look: int) -> Array:
 		_deck(k, pl)
 		_lantern(k, kd, pl, rng)
 		DK.draw(k, front_door(look))
-		var hk := {}
-		_heart(hk, pl)
-		_cache[look] = [RV._finish(k) + _den_finish(kd), _den_finish(hk), _beam_mesh()]
+		_cache[look] = [RV._finish(k) + _den_finish(kd), [["dk_heart", B13.heart_mesh()]], _beam_mesh()]
 	return _cache[look]
 
 
@@ -1030,17 +1029,7 @@ static func _stair(k: Dictionary, kd: Dictionary, pl: Dictionary, rng: RandomNum
 	for y: float in [PL + 2.0, PL + 4.0, PL + 6.0, GAL - 0.6]:
 		DD._lathe(ir, [[COL_R - 0.01, y], [COL_R + 0.035, y + 0.01], [COL_R + 0.035, y + 0.07], [COL_R - 0.01, y + 0.08]], Vector3.ZERO, 24, ic)
 	# the cradle: a cup on the column, and five claws reaching up round the heart
-	DD._lathe(ir, [[COL_R - 0.01, GAL + 0.74], [0.36, GAL + 0.76], [0.48, GAL + 0.9], [0.5, GAL + 0.96], [0.0, GAL + 0.98]], Vector3.ZERO, 24, ic)
-	for i in 5:
-		var a := TAU * i / 5.0 + 0.3
-		var cpts := []
-		var cr := []
-		for j in 8:
-			var u := float(j) / 7.0
-			var r := 0.46 + 0.22 * sin(u * PI * 0.8) - 0.25 * u * u
-			cpts.append(_p(r, a + 0.15 * u, GAL + 0.92 + u * 0.95))
-			cr.append(lerpf(0.045, 0.008, u))
-		DD._sweep(ir, cpts, cr, 6, ic, {"hard": true})
+	B13.cradle(ir, GAL, COL_R, ic)
 
 
 # ---- the gallery deck: its floor (the stairwell open from OPEN0 round to the stair's end), underside, rim, the well's
@@ -1200,23 +1189,6 @@ static func _lantern(k: Dictionary, kd: Dictionary, pl: Dictionary, rng: RandomN
 		DD._point(ir, base + Vector3.UP * 1.08, Vector3.RIGHT * 0.03, Vector3.BACK * 0.03, base + Vector3.UP * 1.3, ic, 4)
 	for y: float in [GAL + 1.04, GAL + 0.55]:
 		DD._ring(ir, Vector3(0, y, 0), Vector3.RIGHT, Vector3.BACK, RAIL_R, 0.03, ic, 72, 6)
-
-
-# ---- the heart (it turns with the beam): three swollen lobes with stubs of vessels, in DK_HEART
-
-static func _heart(hk: Dictionary, pl: Dictionary) -> void:
-	var st := DD._st(hk, "dk_heart")
-	var c := Color(0.08, 0.03, 0.035)
-	DD._blob(st, Vector3(-0.13, 0.1, 0.0), Vector3(0.3, 0.3, 0.28), c, {"lat": 8, "lon": 14, "lump": 0.07, "seed": 1.0})
-	DD._blob(st, Vector3(0.14, 0.12, 0.02), Vector3(0.28, 0.29, 0.27), c, {"lat": 8, "lon": 14, "lump": 0.07, "seed": 2.3})
-	DD._blob(st, Vector3(0.0, -0.18, 0.0), Vector3(0.3, 0.38, 0.27), c, {"lat": 8, "lon": 14, "lump": 0.08, "seed": 4.1,
-		"def": func(d: Vector3) -> float: return 1.0 - 0.35 * maxf(0.0, -d.y) * (1.0 - absf(d.y))}, Basis(Vector3.BACK, 0.25))
-	for e: Array in [[Vector3(-0.08, 0.32, 0.0), Vector3(-0.12, 0.62, -0.05), 0.09], [Vector3(0.12, 0.34, -0.04), Vector3(0.22, 0.58, -0.12), 0.07],
-			[Vector3(0.0, 0.3, 0.1), Vector3(0.05, 0.5, 0.24), 0.06]]:
-		var a: Vector3 = e[0]
-		var b: Vector3 = e[1]
-		var r: float = e[2]
-		DD._sweep(st, [a, (a + b) * 0.5 + Vector3(0.02, 0.0, 0.02), b], [r, r * 0.95, r * 0.85], 8, c, {})
 
 
 # The beam: an elliptical cone out of the heart along AXIS (UV.x 0 at the heart, 1 at RANGE; UV.y round it).
@@ -1519,57 +1491,22 @@ void fragment() {
 	EMISSION = pow(emit, vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	SPECULAR = spec;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
 
 # The heart: wet, nearly black, veins lit from inside; it beats slowly and gently (~0.4 a second, a quarter up and down).
-const DK_HEART := """
-shader_type spatial;
-render_mode diffuse_burley;
-uniform vec3 vein = vec3(0.95, 0.08, 0.06);
-uniform float glow = 0.6;
-varying vec3 lp;
-float hh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float nn(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void vertex() { lp = VERTEX; }
-void fragment() {
-	float g = nn(lp * 9.0);
-	vec3 w = vec3(nn(lp * 2.5 + 3.0), nn(lp * 2.5 + 7.0), nn(lp * 2.5 + 11.0)) - 0.5;
-	float v1 = 1.0 - smoothstep(0.0, 0.035, abs(nn(lp * 4.0 + w * 1.2) - 0.5));
-	float v2 = (1.0 - smoothstep(0.0, 0.025, abs(nn(lp * 10.0 + w * 2.0 + 5.0) - 0.5))) * 0.55;
-	float veins = max(v1, v2) * smoothstep(0.3, 0.6, nn(lp * 1.6 + 2.0) + 0.2);
-	float beat = 0.8 + 0.2 * (0.5 + 0.5 * sin(TIME * 2.5));
-	vec3 col = vec3(0.07, 0.025, 0.03) * (0.7 + 0.6 * g);
-	col = mix(col, vein * 0.35, veins * 0.6);
-	ALBEDO = pow(col, vec3(2.2));
-	ROUGHNESS = 0.22 + 0.2 * g;
-	SPECULAR = 0.6;
-	EMISSION = pow(vein, vec3(2.2)) * glow * veins * beat;
-	float hgt = g * 0.004 + veins * 0.002;
-	vec3 dpx = dFdx(VERTEX);
-	vec3 dpy = dFdy(VERTEX);
-	vec3 r1 = cross(dpy, NORMAL);
-	vec3 r2 = cross(NORMAL, dpx);
-	float det = dot(dpx, r1);
-	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
-}
-"""
-
 # How squarely a line of sight crosses the beam (both beam shaders): 1 through its middle, 0 along its outline, so its
 # sides fade to nothing. Worked out in the beam's own cross-section, so it is the same seen from the side, from under
 # it or nearly end-on, and the near and the far wall agree. (The angle to the wall alone never took the strength to 0,
@@ -1688,7 +1625,7 @@ static func material(m: String, look := 0) -> Material:
 		out = sm
 	elif m == "dk_heart" or m.begins_with("dk_heart_"):
 		var sm := ShaderMaterial.new()
-		sm.shader = _shader("dk_heart", DK_HEART)
+		sm.shader = _shader("dk_heart", B13.HEART)
 		var flame := m == "dk_heart_flame"
 		sm.set_shader_parameter("vein", _v3(Color(1.0, 0.45, 0.1) if flame and look != 1 else pl["vein"]))
 		sm.set_shader_parameter("glow", float(pl["heart_glow"]))

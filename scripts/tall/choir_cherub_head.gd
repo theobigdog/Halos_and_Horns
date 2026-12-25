@@ -399,7 +399,8 @@ static func _neck_build() -> ArrayMesh:
 			var rj := r
 			if not round.is_empty():
 				var tr := _round_at(round, a)
-				rj = maxf(r - 0.004, tr + 0.0016) if y >= 1.9 else tr - 0.004
+				# (and where her chest flares, under it, as woman_face.gd's: over another outfit's bare chest it stood out as a patch)
+				rj = maxf(r - 0.004, tr + 0.0016 - 3.0 * maxf(tr - r, 0.0))
 			ring.append(Vector3(cos(a) * rj, y, sin(a) * rj * 1.05 - 0.006 + 0.012 * t))
 		rings.append(ring)
 	b.tube(rings, false)

@@ -6,7 +6,7 @@
 # tie beams, an inglenook with a cast-iron stove, a built-in dresser (empty shelves: maps stock them), a window seat.
 # Every window is glazed; the back and left casements stand wide open, the right one open square (a standing demon runs
 # out of each: Ted, Dec 7, note 3), the front one (over the window box) shut. The front door is DoorKit's (door()).
-# Loose straws stick out of the thatch here and there (_wisps: Ted, Dec 7, note 4).
+# Loose straws stick out of the thatch here and there (straws(): Ted, Dec 7, note 4).
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -14,6 +14,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const Fine = preload("res://scripts/finish2_b15.gd")
 
 const W := 7.0
 const D := 6.0
@@ -29,6 +30,8 @@ const DOOR := [-1.3, 1.7, 2.65]
 # [side, u, width, bottom, top, state]: 0 shut, 1 wide open, 2 ajar
 const WINDOWS := [["front", 1.6, 1.3, 1.0, 2.2, 0], ["back", 0.0, 1.4, 1.0, 2.2, 1], ["left", 0.0, 1.2, 1.0, 2.2, 1],
 		["right", 0.3, 1.2, 1.0, 2.2, 2]]
+const B9 = preload("res://scripts/finish2_b9.gd")   # (its plaster and the rail over it: Dec 24)
+const B12 = preload("res://scripts/finish2_b12.gd")   # (the thatch: its slopes, shader, ridge coat and loose straws)
 # the thatch: pitch, thickness, eave overhang, verge overhang, the half-hips' pitch, how far below the ridge they start
 const PITCH := 0.9
 const TH := 0.36
@@ -84,6 +87,16 @@ static func build(b, look: int, HB) -> void:
 	b.ab(HB.BOARDS, Vector3(1.6 - 0.75, 0.72, hd + 0.06), Vector3(1.6 + 0.75, 0.88, hd + 0.32), Color(SHUT[look]).darkened(0.1), false)
 
 
+# A slope of thatch: what you bump into is the plain slab, what is drawn is soft at the edges (finish2_b12.gd).
+static func _slope(b, pts: Array, col: Color, soft: Array, seed: int) -> void:
+	B12.thatch_slope(b, K.THATCH, pts, TH, col, soft, seed)
+	var nrm: Vector3 = ((pts[1] as Vector3) - pts[0]).cross((pts[2] as Vector3) - pts[0]).normalized()
+	nrm *= signf(nrm.y)
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = PackedVector3Array(pts + pts.map(func(p: Vector3) -> Vector3: return p - nrm * TH))
+	b.shapes.append([sh, Transform3D()])
+
+
 # The front door (DoorKit, the same in build() and dress()): a stable door of two ledged-and-braced leaves, each cut
 # in two, hung on strap hinges and pintles in a heavy oak frame standing proud of the render and the linings, opening
 # in and propped right back against the front wall.
@@ -95,9 +108,25 @@ static func door(look: int) -> Dictionary:
 	return DK.make(sp)
 
 
-# Ted's errant straws (Dec 7, note 4): thin stems sticking out of the thatch here and there, in little tufts, mostly
-# along the eaves where thatch frays; a fixed seed, so every cottage frays the same.
-static func _wisps(k: Dictionary, look: int) -> void:
+# The place s metres down a slope from the ridge's line, h over the thatch (sz 1 the front slope, -1 the back), and that
+# slope's normal.
+static func on_slope(s: float, x: float, sz: float, h: float) -> Vector3:
+	var sl := sqrt(1.0 + PITCH * PITCH)
+	return Vector3(x, float(roof()["ridge"]) - s * PITCH / sl, sz * s / sl) + slope_normal(sz) * h
+
+
+static func slope_normal(sz: float) -> Vector3:
+	return Vector3(0, 1, sz * PITCH) / sqrt(1.0 + PITCH * PITCH)
+
+
+# Ted's errant straws (Dec 7, note 4): stems sticking out of the thatch, thick along the eaves and verges where it frays,
+# a few all over the slopes; a fixed seed, so every cottage frays the same. (finish2_b12.gd draws the blades; the holy and
+# hellish cottages call this with straw of their own.) coat: along the foot of the ridge's scalloped coat too.
+static var _straws := {}
+static func straws(base: Color, coat: bool) -> ArrayMesh:
+	var key := "%s|%s" % [base.to_html(), coat]
+	if _straws.has(key):
+		return _straws[key]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 40417
 	var r := roof()
@@ -108,44 +137,51 @@ static func _wisps(k: Dictionary, look: int) -> void:
 	var yc: float = r["yc"]
 	var zc: float = r["zc"]
 	var xr: float = r["xr"]
-	var st := K.s(k, "paint")
-	var base := Color(STRAW[look])
-	var sl := sqrt(1.0 + PITCH * PITCH)
+	var out := []
 	var hl := sqrt(1.0 + HIP * HIP)
-	var tuft := func(root: Vector3, n: Vector3, down: Vector3, side: Vector3, reach: float) -> void:
-		for j in rng.randi_range(2, 4):
-			var at := root + side * rng.randf_range(-0.035, 0.035) + down * rng.randf_range(-0.03, 0.03) - n * 0.03
-			var dir := (down * rng.randf_range(0.5, 1.0) + n * rng.randf_range(0.2, 0.75) + side * rng.randf_range(-0.35, 0.35)).normalized()
-			var ln := rng.randf_range(0.5, 1.0) * reach + 0.03
-			var col := base.lightened(rng.randf_range(0.0, 0.22)) if rng.randf() < 0.7 else base.darkened(rng.randf_range(0.05, 0.2))
-			P.tube(st, [at, at + dir * ln], rng.randf_range(0.0018, 0.0028), col, 3)
+	# n: which way its surface looks, down: down that surface, flat: which way the blade's flat looks
+	var blade := func(at: Vector3, n: Vector3, down: Vector3, side: Vector3, lift: float, len: float) -> void:
+		var dir := (down + n * rng.randf_range(0.3, 1.0) * lift + side * rng.randf_range(-0.42, 0.42)).normalized()
+		var col := base.lightened(rng.randf_range(0.0, 0.2)) if rng.randf() < 0.6 else base.darkened(rng.randf_range(0.05, 0.28))
+		out.append([at - n * 0.012, dir, n, len * rng.randf_range(0.55, 1.2), rng.randf_range(0.0055, 0.0085), col])
 	for sz: float in [-1.0, 1.0]:
-		var n := Vector3(0, 1, sz * PITCH) / sl
-		var down := Vector3(0, -PITCH, sz) / sl
-		# on the slope
-		for i in 26:
-			var az := rng.randf_range(0.4, ze - 0.15)
+		var n := slope_normal(sz)
+		var down := Vector3(0, -PITCH, sz) / sqrt(1.0 + PITCH * PITCH)
+		for i in 330:   # over the slope: lying nearly flat on it
+			var az := sqrt(rng.randf_range(0.5, (ze - 0.1) * (ze - 0.1)))
 			var y := R - az * PITCH
 			var xm := X if y <= yc else lerpf(X, xr, (y - yc) / (R - yc))
-			tuft.call(Vector3(rng.randf_range(-xm + 0.12, xm - 0.12), y, sz * az), n, down, Vector3.RIGHT, 0.1)
-		# frayed along the eave's edge, hanging down out of the cut
-		for i in 34:
-			var x := lerpf(-X + 0.1, X - 0.1, (i + rng.randf_range(0.1, 0.9)) / 34.0)
-			if rng.randf() < 0.3:
-				continue
-			tuft.call(Vector3(x, E - 0.12, sz * (ze - 0.05)), Vector3(0, -0.4, sz).normalized(), Vector3(0, -1, sz * 0.5).normalized(), Vector3.RIGHT, 0.12)
+			blade.call(Vector3(rng.randf_range(-xm + 0.12, xm - 0.12), y, sz * az), n, down, Vector3.RIGHT, 0.3, 0.12)
+		for i in 520:   # the eave: out of the roll and out of the cut
+			var x := lerpf(-X + 0.05, X - 0.05, (i + rng.randf()) / 520.0)
+			var t := rng.randf()
+			var at := Vector3(x, E, sz * ze) - n * (0.05 + 0.27 * t) - down * (0.045 - 0.02 * t)
+			blade.call(at, (n * (1.0 - t) + down * 0.8).normalized(), (down * (1.0 - 0.6 * t) + Vector3.DOWN * (0.25 + 0.6 * t)).normalized(), Vector3.RIGHT, 0.22, 0.1)
+		if coat:
+			for i in 230:   # the foot of the ridge's coat
+				var x := rng.randf_range(-xr + 0.05, xr - 0.05)
+				blade.call(on_slope(rng.randf_range(0.97, 1.12), x, sz, 0.03), n, down, Vector3.RIGHT, 0.25, 0.09)
 	for sx: float in [-1.0, 1.0]:
 		var n := Vector3(sx * HIP, 1, 0) / hl
 		var down := Vector3(sx, -HIP, 0) / hl
-		for i in 7:
-			var y := rng.randf_range(yc + 0.08, R - 0.25)
-			var zm := zc * (R - y) / (R - yc) - 0.1
-			tuft.call(Vector3(sx * (X - (y - yc) / HIP), y, rng.randf_range(-zm, zm)), n, down, Vector3.BACK, 0.09)
-		# and along the verges under the half-hips
-		for i in 8:
-			var z := lerpf(-ze + 0.15, ze - 0.15, (i + rng.randf_range(0.1, 0.9)) / 8.0)
-			var y := maxf(E, R - absf(z) * PITCH) - 0.16
-			tuft.call(Vector3(sx * (X - 0.04), y, z), Vector3(sx, -0.3, 0).normalized(), Vector3(sx * 0.5, -1, 0).normalized(), Vector3.BACK, 0.1)
+		for i in 60:
+			var y := rng.randf_range(yc + 0.05, R - 0.25)
+			var zm := zc * (R - y) / (R - yc) - 0.08
+			blade.call(Vector3(sx * (X - (y - yc) / HIP), y, rng.randf_range(-zm, zm)), n, down, Vector3.BACK, 0.3, 0.11)
+		for i in 170:   # the half-hip's own eave
+			var z := lerpf(-zc, zc, (i + rng.randf()) / 170.0)
+			var t := rng.randf()
+			blade.call(Vector3(sx * X, yc, z) - n * (0.05 + 0.27 * t) - down * 0.04, (n * (1.0 - t) + down * 0.8).normalized(), (down * (1.0 - 0.6 * t) + Vector3.DOWN * (0.3 + 0.6 * t)).normalized(), Vector3.BACK, 0.22, 0.1)
+		for sz: float in [-1.0, 1.0]:   # and the verges under it
+			var ns := slope_normal(sz)
+			var ds := Vector3(0, -PITCH, sz) / sqrt(1.0 + PITCH * PITCH)
+			for i in 130:
+				var az := lerpf(zc + 0.05, ze - 0.05, (i + rng.randf()) / 130.0)
+				var t := rng.randf()
+				var at := Vector3(sx * (X - 0.03), R - az * PITCH, sz * az) - ns * (0.05 + 0.27 * t)
+				blade.call(at, (ns * (1.0 - t) + Vector3(sx, 0, 0)).normalized(), (ds + Vector3(sx * rng.randf_range(0.1, 0.8), -0.2, 0)).normalized(), Vector3.BACK, 0.25, 0.1)
+	_straws[key] = B12.straws(out)
+	return _straws[key]
 
 
 # The thatch: two main slopes (hexagons, cut back at the ends for the half-hips), two half-hips, the straw ridge;
@@ -163,14 +199,33 @@ static func _roof(b, look: int, HB) -> void:
 	var zc: float = r["zc"]
 	var xr: float = r["xr"]
 	for sz: float in [-1.0, 1.0]:
-		K.prism(b, K.THATCH, [Vector3(-X, E, sz * ze), Vector3(X, E, sz * ze), Vector3(X, yc, sz * zc), Vector3(xr, R, 0.0),
-				Vector3(-xr, R, 0.0), Vector3(-X, yc, sz * zc)], TH, straw)
+		_slope(b, [Vector3(-X, E, sz * ze), Vector3(X, E, sz * ze), Vector3(X, yc, sz * zc), Vector3(xr, R, 0.0),
+				Vector3(-xr, R, 0.0), Vector3(-X, yc, sz * zc)], straw, [true, true, false, false, false, true], 1 if sz > 0.0 else 4)
 	for sx: float in [-1.0, 1.0]:
-		K.prism(b, K.THATCH, [Vector3(sx * X, yc, zc), Vector3(sx * X, yc, -zc), Vector3(sx * xr, R, 0.0)], TH, straw.darkened(0.03))
-	# the ridge: a thick roll of straw along the top, its ends over the half-hips
+		_slope(b, [Vector3(sx * X, yc, zc), Vector3(sx * X, yc, -zc), Vector3(sx * xr, R, 0.0)], straw.darkened(0.03), [true, false, false], 7 if sx > 0.0 else 9)
+	# the ridge: a thick roll of straw along the top, its ends over the half-hips; below it on each slope a dressed coat cut in
+	# scallops (the holy and hellish cottages lay their own: built with K.shut_all)
 	var rl := xr + 0.12
-	K.prism(b, K.THATCH, [Vector3(-rl, R - 0.47, 0.5), Vector3(-rl, R - 0.36, 0.6), Vector3(-rl, R + 0.16, 0.34), Vector3(-rl, R + 0.25, 0.0),
-			Vector3(-rl, R + 0.16, -0.34), Vector3(-rl, R - 0.36, -0.6), Vector3(-rl, R - 0.47, -0.5)], rl * 2.0, straw.lightened(0.08), false, Vector3.LEFT)
+	var roll := [Vector2(0.5, -0.47), Vector2(0.6, -0.36), Vector2(0.585, -0.2), Vector2(0.53, -0.05), Vector2(0.44, 0.08), Vector2(0.31, 0.18), Vector2(0.16, 0.235), Vector2(0.0, 0.25)]
+	var rc := straw.lightened(0.08)
+	for i in roll.size() - 1:
+		for sz: float in [-1.0, 1.0]:
+			var p: Vector2 = roll[i]
+			var q: Vector2 = roll[i + 1]
+			var nn := Vector3(0, p.x - q.x, sz * (q.y - p.y)).normalized()
+			b.quad(K.THATCH, Vector3(-rl, R + p.y, sz * p.x), Vector3(rl, R + p.y, sz * p.x), Vector3(rl, R + q.y, sz * q.x), Vector3(-rl, R + q.y, sz * q.x), nn,
+					Color(rc.darkened(0.2 if i == 0 else 0.0), B12.ENDS if i == 0 else B12.COMBED))
+	var face: Array = roll.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y))
+	face.reverse()
+	face = roll + face.slice(1)
+	for sx: float in [-1.0, 1.0]:
+		b._face += 1
+		b._in_quad = true
+		for t: Array in B12.cut_up(PackedVector2Array(face)):
+			b.tri(K.THATCH, Vector3(sx * rl, R + t[0].y, t[0].x), Vector3(sx * rl, R + t[1].y, t[1].x), Vector3(sx * rl, R + t[2].y, t[2].x), Vector3(sx, 0, 0), Color(rc, B12.ENDS))
+		b._in_quad = false
+	if not K.shut_all:
+		B12.ridge_coat(b, K.THATCH, on_slope, slope_normal, xr - 0.04, straw.lightened(0.05))
 	# gable walls up under the thatch (their tops buried in it), and the infill over the long walls
 	var tvh := TH * sqrt(1.0 + HIP * HIP)
 	var top := yc + (OHG + T) * HIP - tvh + 0.04   # (the hip's underside over the wall's inside face)
@@ -221,6 +276,20 @@ static func _roof(b, look: int, HB) -> void:
 	var bx1: float = BREAST[1]
 	var bz0: float = BREAST[2]
 	var bz1: float = BREAST[3]
+	if not K.shut_all:
+		# (drawn stone by stone in finish2_b15.gd: here only what you bump into, and the stack from inside the thatch up)
+		b.solid(Vector3(bx0, FLOOR, bz0), Vector3(2.3, 1.05, bz1))
+		b.solid(Vector3(2.95, FLOOR, bz0), Vector3(bx1, 1.05, bz1))
+		b.solid(Vector3(2.3, FLOOR, bz0), Vector3(2.95, 1.05, -2.42))
+		b.solid(Vector3(bx0, 1.05, bz0), Vector3(bx1, 2.4, bz1))
+		var s0 := R - tv + 0.2
+		K.prism(b, K.FIELD, [Vector3(STACK[0], s0 + STACK[2] * PITCH, STACK[2]), Vector3(STACK[0], s0 + STACK[3] * PITCH, STACK[3]), Vector3(STACK[0], STACK[4], STACK[3]),
+				Vector3(STACK[0], STACK[4], STACK[2])], STACK[1] - STACK[0], fs, false, Vector3.LEFT)
+		b.solid(Vector3(STACK[0], 2.4, STACK[2]), Vector3(STACK[1], STACK[4], STACK[3]))
+		b.ab(K.FIELD, Vector3(STACK[0] - 0.06, STACK[4], STACK[2] - 0.06), Vector3(STACK[1] + 0.06, STACK[4] + 0.1, STACK[3] + 0.06), fs.darkened(0.15))
+		b.solid(Vector3(bx0 - 0.05, 1.05, bz1), Vector3(bx1 - 0.01, 1.27, bz1 + 0.12))
+		b.solid(Vector3(bx0 - 0.05, FLOOR, bz1), Vector3(bx1, FLOOR + 0.04, bz1 + 0.55))
+		return
 	b.ab(K.FIELD, Vector3(bx0, FLOOR, bz0), Vector3(2.3, 1.05, bz1), fs)
 	b.ab(K.FIELD, Vector3(2.95, FLOOR, bz0), Vector3(bx1, 1.05, bz1), fs)
 	b.ab(K.FIELD, Vector3(2.3, FLOOR, bz0), Vector3(2.95, 1.05, -2.42), fs.darkened(0.3))
@@ -239,7 +308,7 @@ static func _inside(b, look: int, HB, op: Dictionary) -> void:
 	# linings: lime plaster, beadboard to the dado, a dado rail, a skirting; each runs 2 mm into the door's frame posts
 	# (which stand 5 cm proud of the plaster, prouder than any of them: Ted, Dec 7, note 5A)
 	var dk := [door(look)]
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
+	b.shell(B9.WALL, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.0, K.bands(op, 0.1, dk, -1, DK, 2), wall.lightened(0.3), trim, null, false, 0.036, false)
 	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, K.bands(op, 0.12, dk, -1, DK, 3, 0.14), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.13, K.bands(op, 0.14, dk, -1, DK, 4), WOOD_DARK, trim, null, false, 0.065, false)
@@ -278,7 +347,6 @@ static func dress(root: Node3D, look: int) -> void:
 			K.window(k, W, D, w, CREAM, Vector2i(2, 3))
 			_shutters_open(k, w, Color(SHUT[look]))
 		DK.draw(k, door(look))
-		_wisps(k, look)
 		_stove(k)
 		_roof_bits(k, look)
 		_outside(k, look)
@@ -300,6 +368,9 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[ck]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	B12.put(root, {"x_straw": straws(Color(STRAW[look]), not K.shut_all)}, "Loose_")
+	if not K.shut_all:
+		Fine.cottage(root, {"stove": STOVE, "breast": BREAST, "stack": STACK, "under": float(roof()["ridge"]) - float(roof()["tv"]), "pitch": PITCH})
 	K.light(root, Vector3(0.0, 2.55, 0.2), Color(1.0, 0.84, 0.62), 0.75, 6.0)
 
 
@@ -334,10 +405,15 @@ static func _shutters_open(k: Dictionary, win: Array, col: Color) -> void:
 
 
 # The cast-iron stove in the inglenook, its pipe up into the breast, a kettle shelf of stone.
+const STOVE := Vector3(2.625, FLOOR, -2.1)
+
+
 static func _stove(k: Dictionary) -> void:
+	var c := STOVE
+	if not K.shut_all:   # (finish2_b15.gd draws it)
+		return
 	var iron := K.s(k, "iron")
 	var brass := K.s(k, "brass")
-	var c := Vector3(2.625, FLOOR, -2.1)
 	var ic := Color(0.09, 0.09, 0.1)
 	P.hbox(iron, c + Vector3(0, 0.36, 0), Vector3(0.52, 0.5, 0.42), ic)
 	P.hbox(iron, c + Vector3(0, 0.64, 0), Vector3(0.58, 0.05, 0.48), ic.lightened(0.05))
@@ -358,13 +434,25 @@ static func _roof_bits(k: Dictionary, look: int) -> void:
 	var hz := K.s(k, "paint")
 	var hc := Color("#8a6a42")
 	for sz: float in [-1.0, 1.0]:
-		for y_z: Vector2 in [Vector2(R - 0.33, 0.585), Vector2(R + 0.02, 0.47)]:
-			var z := sz * y_z.y + sz * 0.012
-			DK.tube(hz, [Vector3(-xr + 0.05, y_z.x, z), Vector3(xr - 0.05, y_z.x, z)], 0.014, hc, 5)
+		for y_z: Vector2 in [Vector2(R - 0.31, 0.597), Vector2(R + 0.02, 0.485)]:
+			var z := sz * y_z.y + sz * 0.006
+			DK.tube(hz, [Vector3(-xr + 0.05, y_z.x, z), Vector3(xr - 0.05, y_z.x, z)], 0.013, hc, 6)
 		var n := int((xr * 2.0) / 0.32)
-		for i in n:
-			var x := -xr + 0.1 + i * 0.32
-			DK.tube(hz, [Vector3(x, R - 0.33, sz * 0.597), Vector3(x + 0.16, R + 0.02, sz * 0.482), Vector3(x + 0.32, R - 0.33, sz * 0.597)], 0.011, hc.darkened(0.1), 4)
+		for i in n:   # (bent hazel staples over the upper rod)
+			var x := -xr + 0.2 + i * 0.32
+			DK.tube(hz, [Vector3(x, R - 0.05, sz * 0.535), Vector3(x + 0.012, R + 0.02, sz * 0.512), Vector3(x + 0.02, R + 0.1, sz * 0.425)], 0.007, hc.darkened(0.15), 5)
+		if K.shut_all:
+			continue
+		# the coat below: two rods along it, crossed spars between them
+		var w := xr - 0.24
+		for s: float in [0.66, 0.92]:
+			DK.tube(hz, [on_slope(s, -w, sz, 0.047), on_slope(s, w, sz, 0.047)], 0.011, hc, 6)
+		var m := 17
+		for i in m:
+			var xa := lerpf(-w + 0.05, w - 0.05, float(i) / m)
+			var xb := lerpf(-w + 0.05, w - 0.05, float(i + 1) / m)
+			DK.tube(hz, [on_slope(0.668, xa, sz, 0.046), on_slope(0.912, xb, sz, 0.043)], 0.0075, hc.darkened(0.1), 5)
+			DK.tube(hz, [on_slope(0.668, xb, sz, 0.046), on_slope(0.79, (xa + xb) * 0.5, sz, 0.057), on_slope(0.912, xa, sz, 0.043)], 0.0075, hc.lightened(0.04), 5)
 	# a pair of terracotta chimney pots
 	var pots := K.s(k, "paint")
 	for i in 2:

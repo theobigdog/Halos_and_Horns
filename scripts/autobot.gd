@@ -201,6 +201,12 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
+	if options.has("gate-probe"):   # (tests/test_gate_net.sh)
+		if _gate_probe == null:
+			_gate_probe = load("res://tests/gate_probe.gd").new()
+			_gate_probe.main = main
+		_gate_probe.step(p)
+		return
 	if options.has("comeback-probe"):
 		_comeback_probe(p)
 		return
@@ -260,6 +266,7 @@ func _physics_process(delta: float) -> void:
 
 # --comeback-probe: twice a second, what this game's player is, what it sees of everybody else, and (the host) what it has
 # down for the others.
+var _gate_probe: RefCounted
 var _probe_at := 0.0
 
 func _comeback_probe(p) -> void:

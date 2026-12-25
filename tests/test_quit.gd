@@ -14,6 +14,7 @@ const PieceCache = preload("res://scripts/piece_cache.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const ClosingLog = preload("res://scripts/closing_log.gd")
+const OffMain = preload("res://scripts/off_main.gd")
 
 var failures := 0
 var _sh: Shader
@@ -63,7 +64,7 @@ func _watchdog(limit_ms: int) -> void:
 
 func _run() -> void:
 	var dog := Thread.new()
-	dog.start(_watchdog.bind(180000))   # (three real games start and close in here)
+	dog.start(_watchdog.bind(270000))   # (four real games start and close in here)
 	_sh = Shader.new()
 	_sh.code = "shader_type spatial;\nuniform float a;\nvoid fragment() { ALBEDO = vec3(a); }\n"
 
@@ -141,6 +142,7 @@ func _run() -> void:
 	check(direct.is_empty(), "no background task that quitting doesn't know of%s" % ("" if direct.is_empty() else ": " + ", ".join(direct)))
 
 	await _closing()
+	await _nothing_left()
 
 	# every way out of the game goes through main.close_game
 	var plain := []
@@ -205,6 +207,29 @@ func _closing() -> void:
 			OS.kill(pids[how])
 	check(ClosingLog.last_time().size() <= 2 and not FileAccess.file_exists(ClosingLog.DIR.path_join("%d.txt" % pids["plain"])), "the file of the one that closed is gone")
 	OS.set_environment("HH_CLOSING_LOG", "")
+
+
+# A node nobody frees crashes the released game at the very end of closing (main._free_unplaced says why). The debug engine
+# only warns, so it is the nodes left over that are counted.
+func _nothing_left() -> void:
+	var one := Node3D.new()
+	var two := [Node3D.new(), Node3D.new()]
+	OffMain._made = {1: [one], 2: [two], 3: []}
+	OffMain.let_go()
+	check(not is_instance_valid(one) and not is_instance_valid(two[0]) and not is_instance_valid(two[1]) and OffMain._made.is_empty(),
+			"what a worker made and nobody came for is freed")
+	var to := ProjectSettings.globalize_path("user://test_quit_left.txt")
+	DirAccess.remove_absolute(to)
+	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"-s", "res://tests/closing_child.gd", "--", "making", to])
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 90000 and OS.is_process_running(pid):
+		await create_timer(0.2, true, false, true).timeout
+	var said := FileAccess.get_file_as_string(to) if FileAccess.file_exists(to) else "(it never closed)"
+	check(said.contains(" made, 0 left") and not said.begins_with("0 made"), "closed with its map half made, the game leaves no node behind (%s)" % said)
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+	DirAccess.remove_absolute(to)
 
 
 func _wipe() -> void:

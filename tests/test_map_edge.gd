@@ -130,7 +130,7 @@ func _isle() -> void:
 	for q in [0, 2]:
 		Graphics.quality = q
 		var n: Node3D = Backdrop.make("ash_day", 42.0, "Isle", 0.0, Color("6b625e"), e)
-		for part in ["River", "Rim", "Banks", "BankGrass", "IsleFloor", "Ground"]:
+		for part in ["River", "Rim", "Banks", "Rocks", "BankGrass", "IsleFloor", "Ground"]:
 			check(n.has_node(part), "the island has its %s (quality %d)" % [part, q])
 		check(n.find_children("*", "CollisionObject3D", true, false).is_empty(), "...looks only")
 		var poke := 0
@@ -140,6 +140,12 @@ func _isle() -> void:
 				if v.y > 0.12 and e.past(v.x, v.z) < MapEdge.FACE - 0.08:
 					poke += 1
 					where[part] = where.get(part, 0) + 1
+		for mi: MeshInstance3D in n.get_node("Rocks").get_children():
+			for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var w := mi.transform * v
+				if w.y > 0.14 and e.past(w.x, w.z) < MapEdge.FACE - 0.08:
+					poke += 1
+					where["Rocks"] = where.get("Rocks", 0) + 1
 		check(poke == 0, "...nothing of it stands on the play area (%s)" % where)
 		n.free()
 		var land: Node3D = Backdrop.make("ash_day", 42.0, "Isle", 43.5, Color("6b625e"), e)

@@ -106,11 +106,13 @@ const BACK_Y := 1.618       # the top's top edge round her back
 static func _figure() -> void:
 	F.use_cup(F.CUP_C)
 	F.use_open(V_Y, 0.15, 1.0, _front_line, SPAN)
+	F.use_bones(0.0)      # (fur: no collarbones in it)
 
 
 static func _reset_figure() -> void:
 	F.use_cup(F.CUP_C)
 	F.use_open(-1.0)
+	F.use_bones()
 
 
 static func _front_line(ax: float) -> float:

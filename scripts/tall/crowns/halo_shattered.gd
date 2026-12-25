@@ -294,7 +294,7 @@ void fragment() {
 	vec3 c;
 	vec3 glow;
 	if (pt < 0.5) {
-		float near = UV2.x;                                          // to the break
+		float near = max(UV2.x, 0.0);                                // to the break (below zero, read off a piece seen edge on, its glow was endless)
 		float side = floor(UV2.y + 0.5);                             // 0 the upper rim, 1 the inside, 2 the lower rim, 3 the outer face
 		float arc = UV.x * TAU * 0.158;
 		float y = rp.y;

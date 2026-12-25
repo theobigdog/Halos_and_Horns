@@ -138,6 +138,7 @@ func _run() -> void:
 	_flight()
 	await _floating()
 	_edge()
+	_free_starts()
 	await _bodies()
 	await _seen()
 	await _late()
@@ -367,6 +368,32 @@ func _edge() -> void:
 	someone("angel", Vector3(line - 1.0, 0, 0))
 	hand_over(func(_t: float) -> Vector3: return Vector3(line + 0.45, 0, 0), 1.0, at_once, thin)
 	check(not net.cheat_log.is_empty(), "...and an angel who says he's a %s is" % thin)
+
+
+# Whoever comes in during the round, or is caught, starts where no team-mate stands: two in one spot slid to the map's edge.
+func _free_starts() -> void:
+	someone("angel", Vector3.ZERO)
+	var others := {}
+	for i in 5:
+		var rec: Dictionary = net._new_record("Waiting %d" % i)
+		rec["role"] = "angel"
+		rec["in_round"] = true
+		rec["pos"] = main.spawn_point("angel", i)
+		others[i + 1] = rec
+	net.peers.merge(others)
+	var nearest := INF
+	for go in 60:
+		var at: Vector3 = net._free_start(0)
+		for i in others:
+			nearest = minf(nearest, at.distance_to(others[i]["pos"]))
+	check(nearest > 1.0, "somebody who joins starts clear of the five angels who stand waiting (%.2f m)" % nearest)
+	# (demons on five of the starts: any of the eight may still come up, or it would tell of them)
+	for i in others:
+		others[i]["role"] = "demon"
+	var seen := {}
+	for go in 400:
+		seen[net._free_start(0)] = true
+	check(seen.size() == 8, "...and a demon hiding at the start makes no difference to where (%d of 8)" % seen.size())
 
 
 # ---- What everybody else is told about a body: nothing that says whose it is (hiding who's a demon isn't the point: they'd
@@ -694,6 +721,43 @@ func _told() -> void:
 	net.c_door(door.key())
 	check(door.open, "...and for nobody who isn't in the round")
 	door.free()
+	# gates that swing away from whoever pushes them
+	var stands: Node3D = load("res://scripts/models.gd").make_structure("yard/privacy_gate_push")
+	stands.position = Vector3(24, 0, 26)
+	main.add_child(stands)
+	load("res://scripts/power_links.gd").round_start(main)
+	main.net = net     # (nothing here waits for a frame)
+	var gate: Node = load("res://scripts/door_leaf.gd").find(self, stands.position)
+	net.peers[8]["in_round"] = true
+	net.peers[8]["pos"] = Vector3(24, 0, 27)
+	wire.sender = 99
+	net.swing_ask(gate.key())
+	check(gate.way == 0, "a gate doesn't open for nobody")
+	wire.sender = 8
+	net.peers[8]["in_round"] = false
+	net.swing_ask(gate.key())
+	net.peers[8]["in_round"] = true
+	net.peers[8]["pos"] = Vector3(24, 0, 31)
+	net.swing_ask(gate.key())
+	net.swing_ask(Vector3(NAN, 0, 0))
+	net.swing_ask(Vector3(INF, 0, 26))
+	check(gate.way == 0, "...nor for somebody who isn't in the round, or is 5 m away, or asks for nonsense")
+	net.peers[8]["pos"] = Vector3(24, 0, 25)
+	wire.sent.clear()
+	net.swing_ask(gate.key())
+	check(gate.way == 0 and wire.sent.filter(func(m): return m[1] == "swing_set").map(func(m): return m[0]) == [8], "...who walks into it is told at once")
+	net.swing_ask(gate.key())
+	gate._physics_process(0.2)
+	var told: Array = wire.sent.filter(func(m): return m[1] == "swing_set")
+	check(told.map(func(m): return m[0]).count(8) == 1 and told.size() == net._client_ids().size(), "...and all the others once, when they see them get there (%d)" % told.size())
+	check(gate.way == -1, "...it opens away from where the HOST has them")
+	check(told.all(func(m): return m[2].size() == 2 and m[2][0] == gate.key() and m[2][1] == -1), "...and everyone is told where it is and which way, and not who")
+	wire.sent.clear()
+	for i in 20:
+		net.swing_ask(gate.key())
+	check(wire.sent.is_empty(), "...asking again and again does nothing more")
+	main.net = null
+	stands.free()
 	# claims of a hit
 	wire.sender = 2
 	net.looked = 0

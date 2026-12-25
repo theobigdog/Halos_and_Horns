@@ -58,6 +58,7 @@ const P_TAIL := 8.0       # UV2.x along it (0 root .. 1 the spade's point)
 
 # Her outfit's lines (model space at rest)
 const NECK_V := [1.8, 0.085, 2.0]   # the tee's scoop (as F.use_open: its bottom, half width, shape)
+const BARE_X := 0.072               # how far out it bares her collarbones (F.use_bones)
 const JK_TOP := 1.885      # the lapels' tops
 const JK_HEM := 1.425      # the jacket's hem (cropped at her waist)
 const TEE_HEM := 1.335     # the tee's hem (cropped)
@@ -86,9 +87,11 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 	var tail := Sway.ensure_bones(sk)   # (before the first K.put makes the skin)
 	F.use_cup(F.CUP_C)
 	F.use_open(-1.0)
+	F.use_bones(1.0, BARE_X)
 	_add(sk, slot, role, skin_hex, tail)
 	F.use_cup(F.CUP_C)
 	F.use_open(-1.0)
+	F.use_bones()
 
 
 static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String, tail: bool) -> void:
@@ -1123,7 +1126,7 @@ static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> 
 		var ox := []
 		for y in [1.4, 1.5, 1.6, 1.7, 1.8, 1.89]:
 			ox.append("%.4f" % open_x(y))
-		_cache["code"] = SHADER.replace("$OX", ", ".join(ox)).replace("$NL_Y0", "%.4f" % NECK_V[0]) \
+		_cache["code"] = F.bone_code() + SHADER.replace("$OX", ", ".join(ox)).replace("$NL_Y0", "%.4f" % NECK_V[0]) \
 				.replace("$NL_W", "%.4f" % NECK_V[1]).replace("$NL_P", "%.4f" % NECK_V[2]).replace("$NECK_Y", "%.4f" % F.NECK_Y) \
 				.replace("$JK_HEM", "%.4f" % JK_HEM).replace("$TEE_HEM", "%.4f" % TEE_HEM).replace("$JEAN_TOP", "%.4f" % JEAN_TOP) \
 				.replace("$CUFF_X", "%.4f" % CUFF_X).replace("$BOOT_TOP", "%.4f" % BOOT_TOP)
@@ -1317,7 +1320,7 @@ vec3 skin(vec3 p, inout vec3 back, inout float rough, inout float spec) {
 	back = mix(skin_col * vec3(0.55, 0.25, 0.2) * 0.4, vec3(0.42, 0.3, 0.3), smoothstep(1.7, 1.9, p.y) * (1.0 - smoothstep(0.14, 0.22, abs(p.x))));
 	rough = 0.48;
 	spec = 0.4;
-	return skin_col * (0.98 + 0.03 * n3(p * 140.0));
+	return skin_col * (0.98 + 0.03 * n3(p * 140.0)) * bone_ao(p);
 }
 
 // Denim: a twill (diagonal ribs), faded down the front of each thigh and across the knees, darker in the creases;

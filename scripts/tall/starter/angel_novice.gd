@@ -8,6 +8,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
+const M = preload("res://scripts/tall/tall_figure_m.gd")
 const AH = preload("res://scripts/tall/starter/angel_head.gd")
 
 const NAME := "AngelNovice"
@@ -49,11 +50,11 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			pal["skin"] = skin
 			AH.add(sk, role, "soft", pal)
 		"upper":
-			K.put(sk, "Novice_Upper", _upper(), AB.material("novice", skin, {"trim": "#e8e2d2"}))
-			K.put(sk, "Novice_Sleeves", _sleeves(), AB.material("novice", skin, {"trim": "#e8e2d2"}, true))
+			K.put(sk, "Novice_Upper", _upper(), AB.material("novice", skin, {"trim": "#e8e2d2", "bones": true}))
+			K.put(sk, "Novice_Sleeves", _sleeves(), AB.material("novice", skin, {"trim": "#e8e2d2", "bones": true}, true))
 		"lower":
-			K.put(sk, "Novice_Lower", _lower(), AB.material("novice", skin, {"trim": "#e8e2d2"}))
-			K.put(sk, "Novice_Skirt", _skirt(), AB.material("novice", skin, {"trim": "#e8e2d2"}, true))
+			K.put(sk, "Novice_Lower", _lower(), AB.material("novice", skin, {"trim": "#e8e2d2", "bones": true}))
+			K.put(sk, "Novice_Skirt", _skirt(), AB.material("novice", skin, {"trim": "#e8e2d2", "bones": true}, true))
 
 
 static func hull() -> PackedVector3Array:
@@ -74,6 +75,7 @@ static func _upper() -> ArrayMesh:
 	if _cache.has("upper"):
 		return _cache["upper"]
 	var b := K.Bag.new()
+	M.use_bones()      # (the V bares his collarbones)
 	AB.upper_skin(b, LINEN, NECKLINE, 0.0055, CUFF)
 	AB.hem_roll(b, AB.UPPER_HEM + 0.002, AB.UPPER_D, 0.0042, LINEN)
 	# the wrap-over's edge: a fold of linen down the left side of the V (the right crossing over it)
@@ -113,6 +115,7 @@ static func _upper() -> ArrayMesh:
 			path.append(AB.torso_out(maxf(y, AB.CROTCH_Y + 0.05), AB.front_a(maxf(y, 1.0), x0 + 0.01 * t), 0.024 + 0.006 * t))
 		b.round_tube(path, Vector3.FORWARD, 7, func(t: float) -> float: return 0.0048 * (1.0 + 0.5 * smoothstep(0.86, 1.0, t)))
 	var m := AB.true_normals(b, b.commit())
+	M.use_bones(0.0)
 	_cache["upper"] = m
 	return m
 

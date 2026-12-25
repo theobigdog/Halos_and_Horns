@@ -322,12 +322,13 @@ static func _walk(b, HB, s: int, pl: Dictionary) -> void:
 	# the ceiling: boards painted deep blue (gilt stars on them: dress()), cream beams across at every pair of columns
 	# and the corners, a long beam down the middle (its top a little up into the boards)
 	var cu := OI + 0.02 if long else w - 0.02
-	_sb(b, HB.PLANKS, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06, pl["ceil"])
-	var beam: Color = pl["beam"]
+	_scb(b, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06)   # (what you see of it all: finish2_b9.gd)
+	if pl["ivy"]:   # (its roof has gaps: the boards' upper side, 2 cm over the painted one)
+		_sb(b, HB.PLANKS, s, -cu, cu, w - 0.02, OI + 0.02, CEIL + 0.02, CEIL + 0.06, pl["ceil"], false, Vector3.ZERO)
 	for u: float in _beam_us():
-		_sb(b, HB.TIMBER, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL, beam)
+		_scb(b, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL)
 	var lu := OI + 0.01 if long else LONG_D - 0.08
-	_sb(b, HB.TIMBER, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01, beam.darkened(0.04))
+	_scb(b, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01)
 	# the bench (broken at the gate and the chapter room's door)
 	var bu := [[-OI + 0.55, OI - 0.55]] if long else [[-AC + 0.4, AC - 0.4]]
 	if s == 0 or s == 2:
@@ -399,11 +400,11 @@ static func _garth(b, HB, pl: Dictionary, trim: Color, dressed: Color) -> void:
 		var x1 := c.x + 0.9
 		var z0 := CZ + c.y - 0.9
 		var z1 := CZ + c.y + 0.9
-		var kc: Color = dressed.darkened(0.08)
-		b.ab(HB.DRESSED, Vector3(x0, 0.0, z0), Vector3(x1, 0.32, z0 + 0.12), kc)
-		b.ab(HB.DRESSED, Vector3(x0, 0.0, z1 - 0.12), Vector3(x1, 0.32, z1), kc)
-		b.ab(HB.DRESSED, Vector3(x0, 0.0, z0 + 0.12), Vector3(x0 + 0.12, 0.32, z1 - 0.12), kc)
-		b.ab(HB.DRESSED, Vector3(x1 - 0.12, 0.0, z0 + 0.12), Vector3(x1, 0.32, z1 - 0.12), kc)
+		# (the edging's four sides: drawn by finish2_b14.gd, with the soil and the herbs, Dec 24)
+		b.solid(Vector3(x0, 0.0, z0), Vector3(x1, 0.32, z0 + 0.12))
+		b.solid(Vector3(x0, 0.0, z1 - 0.12), Vector3(x1, 0.32, z1))
+		b.solid(Vector3(x0, 0.0, z0 + 0.12), Vector3(x0 + 0.12, 0.32, z1 - 0.12))
+		b.solid(Vector3(x1 - 0.12, 0.0, z0 + 0.12), Vector3(x1, 0.32, z1 - 0.12))
 		b.solid(Vector3(x0 + 0.12, 0.0, z0 + 0.12), Vector3(x1 - 0.12, 0.26, z1 - 0.12))
 	# the fountain: an octagonal plinth, a basin of blessed water (frozen in the snow), its column and bowl in dress()
 	var c3 := Vector3(0.0, 0.0, CZ)
@@ -568,31 +569,21 @@ static func _room(b, HB, pl: Dictionary, trim: Color, dressed: Color, plinth: Co
 		b.ab(HB.DRESSED, Vector3(minf(xa, xb), FY, zbi + 0.45), Vector3(maxf(xa, xb), btop - 0.07, zf - 0.6), bench)
 		var xc := sx * (hx - 0.49)
 		b.ab(HB.CARVED, Vector3(minf(xa, xc) + (0.004 if sx < 0.0 else 0.0), btop - 0.07, zbi + 0.49), Vector3(maxf(xa, xc) - (0.004 if sx > 0.0 else 0.0), btop, zf - 0.6), bench.lightened(0.08), false, Vector3.ZERO)
-	# the abbot's seat: raised, a tall back, gilt edges and finials
-	b.ab(HB.DRESSED, Vector3(-0.62, FY, zbi), Vector3(0.62, FY + 0.12, zbi + 0.8), bench.lightened(0.05))
-	b.ab(HB.MARBLE, Vector3(-0.5, FY + 0.12, zbi), Vector3(0.5, FY + 0.6, zbi + 0.58), Color("#f1ede4").darkened(0.06))
-	b.ab(HB.MARBLE, Vector3(-0.5, FY + 0.6, zbi), Vector3(0.5, WIN_B - 0.05, zbi + 0.12), Color("#f1ede4"))
+	# the abbot's seat, the lectern and two reading desks: what you bump into and stand on (drawn by finish2_b14.gd, Dec 24;
+	# their desks slope: a book is a prop, so none lies on them)
+	b.solid(Vector3(-0.62, FY, zbi), Vector3(0.62, FY + 0.12, zbi + 0.8))
+	b.solid(Vector3(-0.5, FY + 0.12, zbi), Vector3(0.5, FY + 0.6, zbi + 0.58))
+	b.solid(Vector3(-0.5, FY + 0.6, zbi), Vector3(0.5, WIN_B - 0.05, zbi + 0.12))
 	for sx: float in [-1.0, 1.0]:
-		b.ab(HB.MARBLE, Vector3(sx * 0.5 - 0.06, FY + 0.13, zbi + 0.01), Vector3(sx * 0.5 + 0.06, FY + 0.88, zbi + 0.6), Color("#f1ede4").darkened(0.02))
-		b.ab(HB.GOLD, Vector3(sx * 0.5 - 0.045, FY + 0.88, zbi + 0.03), Vector3(sx * 0.5 + 0.045, FY + 0.98, zbi + 0.135), gold, false, Vector3.ZERO)
-	b.ab(HB.GOLD, Vector3(-0.44, FY + 0.58, zbi + 0.58), Vector3(0.44, FY + 0.605, zbi + 0.6), gold, false, Vector3.ZERO)
-	b.ab(HB.GOLD, Vector3(-0.505, WIN_B - 0.06, zbi + 0.03), Vector3(0.505, WIN_B - 0.035, zbi + 0.125), gold, false, Vector3.ZERO)
-	# the lectern: a stepped base, a carved post, a sloping desk with a gilt lip (bare: a book is a prop)
+		b.solid(Vector3(sx * 0.5 - 0.06, FY + 0.13, zbi + 0.01), Vector3(sx * 0.5 + 0.06, FY + 0.88, zbi + 0.6))
 	var lc := Vector3(0.0, 0.0, CZ - 10.2)
-	b.ab(HB.DRESSED, lc + Vector3(-0.38, FY, -0.38), lc + Vector3(0.38, FY + 0.1, 0.38), dressed)
-	b.ab(HB.CARVED, lc + Vector3(-0.1, FY + 0.1, -0.1), lc + Vector3(0.1, 1.08, 0.1), trim)
-	b.ab(HB.GOLD, lc + Vector3(-0.115, 0.98, -0.115), lc + Vector3(0.115, 1.01, 0.115), gold, false, Vector3.ZERO)
-	_desk(b, HB, lc + Vector3(0.0, 1.08, 0.0), 0.62, 0.46, 0.5, Color("#6b4428"), gold)
-	# two reading desks
+	b.solid(lc + Vector3(-0.38, FY, -0.38), lc + Vector3(0.38, FY + 0.1, 0.38))
+	b.solid(lc + Vector3(-0.1, FY + 0.1, -0.1), lc + Vector3(0.1, 1.08, 0.1))
+	_desk(b, lc + Vector3(0.0, 1.08, 0.0), 0.62, 0.46, 0.5)
 	for sx: float in [-1.0, 1.0]:
 		var dc := Vector3(sx * 2.1, FY, CZ - 10.6)
-		var oak := Color("#7a5232")
-		for lx: float in [-0.48, 0.48]:
-			HB._timber(b, dc + Vector3(lx - 0.05, 0.0, -0.22), dc + Vector3(lx + 0.05, 0.08, 0.22), oak.darkened(0.1))
-			HB._timber(b, dc + Vector3(lx - 0.035, 0.08, -0.035), dc + Vector3(lx + 0.035, 0.86, 0.035), oak)
-		HB._timber(b, dc + Vector3(-0.445, 0.2, -0.03), dc + Vector3(0.445, 0.27, 0.03), oak.darkened(0.06))
 		b.solid(dc + Vector3(-0.52, 0.0, -0.24), dc + Vector3(0.52, 0.86, 0.24))
-		_desk(b, HB, dc + Vector3(0.0, 0.86, 0.0), 1.1, 0.5, 0.36, oak, gold)
+		_desk(b, dc + Vector3(0.0, 0.86, 0.0), 1.1, 0.5, 0.36)
 	# bare shelving either side of the door, against the cloister wall
 	var sh_oak := Color("#6e4a2e")
 	for sx: float in [-1.0, 1.0]:
@@ -625,15 +616,8 @@ static func _room(b, HB, pl: Dictionary, trim: Color, dressed: Color, plinth: Co
 			HB._beam(b, Vector3(sx * 0.08, top + 0.12, tz), Vector3(sx * 1.6, und.call(1.6) - drop - 0.06, tz), wood, Vector2(0.1 if sx > 0.0 else 0.092, 0.11))
 
 
-# A sloping desk top on `at` (the middle of its foot): w wide, deep, rising `rise` m towards the back, a gilt lip.
-static func _desk(b, HB, at: Vector3, w: float, deep: float, rise: float, col: Color, gold: Color) -> void:
-	var tilt := atan2(rise * 0.4, deep)
-	var bas := Basis(Vector3.RIGHT, tilt)
-	var c := at + Vector3(0.0, rise * 0.2 + 0.03, 0.0)
-	b.box(HB.PLANKS, c, Vector3(w, 0.04, deep / cos(tilt)), col, false, bas)
-	b.box(HB.PLANKS, c + Vector3(0.0, -0.06, 0.0), Vector3(w - 0.08, 0.08, deep * 0.8), col.darkened(0.15), false)
-	var lip := c + bas * Vector3(0.0, 0.03, deep * 0.5 / cos(tilt) - 0.015)
-	b.box(HB.GOLD, lip, Vector3(w + 0.012, 0.05, 0.022), gold, false, bas)
+# A sloping desk top on `at` (the middle of its foot): w wide, deep, rising `rise` m towards the back: what you stand on.
+static func _desk(b, at: Vector3, w: float, deep: float, rise: float) -> void:
 	b.solid(at + Vector3(-w * 0.5, -0.02, -deep * 0.5), at + Vector3(w * 0.5, rise * 0.4 + 0.08, deep * 0.5))
 
 
@@ -723,8 +707,6 @@ static func dress(root: Node3D, look: int) -> void:
 		_halo(sts, HB, Vector3(0.0, 4.15, CZ + O + 0.06), 0.36, 0.035, pl["gold"])
 		if pl["ivy"]:
 			_ivy(sts, rng)
-		if pl["snow"]:
-			_snow(sts, HB)
 		var mesh := ArrayMesh.new()
 		var keys: Array = sts.keys()
 		keys.sort()
@@ -751,11 +733,13 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[key]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds, _ivies if pal(look)["ivy"] else [])   # (the herb beds, the weeds, the ivy, the abbot's seat, the desks)
+	load("res://scripts/finish2_b19_weather.gd").cloister(root, look)   # (the snow with its drifts and icicles; the ivy's mass and the moss: Dec 24)
 	_tufts(root, look)
 	var bell := ChapelBell.new()
 	bell.name = "Bell"
 	bell.solid = true
-	bell.segments = 20
+	bell.segments = 16
 	bell.gilt = true
 	bell.position = Vector3(0.0, BELL_Y, CZ + (OI + O) * 0.5)
 	bell.scale = Vector3.ONE * BELL_S
@@ -822,7 +806,8 @@ static func _st(sts: Dictionary, m: int) -> SurfaceTool:
 
 # A turned part round `c` (prof: [r, y] from the bottom up), `sides` round, smooth across the sides. uv: round the
 # part and up it, as the builder's stone wants. cols: one colour, or one per profile point.
-static func lathe(st: SurfaceTool, c: Vector3, prof: Array, sides: int, col, phase := 0.0) -> void:
+# (`open`, Dec 24: ends that something else covers are left out, bits: 1 the first step, 2 the last)
+static func lathe(st: SurfaceTool, c: Vector3, prof: Array, sides: int, col, phase := 0.0, open := 0) -> void:
 	var n := prof.size()
 	var nrm: Array = []
 	for i in n:
@@ -833,7 +818,7 @@ static func lathe(st: SurfaceTool, c: Vector3, prof: Array, sides: int, col, pha
 	for i in n - 1:
 		var p0: Vector2 = prof[i]
 		var p1: Vector2 = prof[i + 1]
-		if p0.distance_to(p1) < 0.0001:
+		if p0.distance_to(p1) < 0.0001 or (i == 0 and open & 1 != 0) or (i == n - 2 and open & 2 != 0):
 			continue
 		var c0: Color = col[i] if col is Array else col
 		var c1: Color = col[i + 1] if col is Array else col
@@ -841,7 +826,7 @@ static func lathe(st: SurfaceTool, c: Vector3, prof: Array, sides: int, col, pha
 			var a0 := phase + TAU * (k + 0.5) / sides   # (half a step round: no seam on the axes)
 			var a1 := phase + TAU * (k + 1.5) / sides
 			var q := [[p0, a0, nrm[i], c0], [p1, a0, nrm[i + 1], c1], [p1, a1, nrm[i + 1], c1], [p0, a1, nrm[i], c0]]
-			for idx: int in [0, 2, 1, 0, 3, 2]:   # (clockwise seen from outside: Godot's front)
+			for idx: int in ([0, 2, 1] if p0.x < 0.0001 else ([0, 3, 2] if p1.x < 0.0001 else [0, 2, 1, 0, 3, 2])):   # (clockwise seen from outside: Godot's front; at a point one triangle, not two)
 				var e: Array = q[idx]
 				var pp: Vector2 = e[0]
 				var ang: float = e[1]
@@ -878,14 +863,14 @@ static func _columns(sts: Dictionary, HB, pl: Dictionary) -> void:
 	var base := [Vector2(0.0, y0 - 0.01), Vector2(0.125, y0 - 0.01), Vector2(0.126, y0 + 0.02), Vector2(0.118, y0 + 0.045), Vector2(0.1, y0 + 0.06), Vector2(0.106, y0 + 0.075),
 		Vector2(0.098, y0 + 0.095), Vector2(0.092, y0 + 0.11), Vector2(0.0, y0 + 0.11)]
 	var shaft := [Vector2(0.0, y0 + 0.1), Vector2(0.092, y0 + 0.1), Vector2(0.09, 1.6), Vector2(0.084, 2.27), Vector2(0.0, 2.27)]
-	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.098, 2.262), Vector2(0.101, 2.276), Vector2(0.098, 2.29), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
+	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.1, 2.266), Vector2(0.1, 2.286), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
 	for s in 4:
 		for k in 4:
 			for cs: float in [-1.0, 1.0]:
 				var c := pt(s, support_u(k) + cs * 0.165, AC, 0.0)
-				lathe(cv, c, base, 12, stone)
-				lathe(cv, c, shaft, 12, stone.lightened(0.04))
-				lathe(gd, c, neck, 12, gold)
+				lathe(cv, c, base, 12, stone, 0.0, 3)
+				lathe(cv, c, shaft, 12, stone.lightened(0.04), 0.0, 3)
+				lathe(gd, c, neck, 12, gold, 0.0, 3)
 				_capital(cv, c, stone)
 
 
@@ -953,43 +938,15 @@ static func _bosses(sts: Dictionary, HB, pl: Dictionary) -> void:
 			spots.append(pt(s, u, LONG_D, 0.0))
 		spots.append(pt(s, LONG_D, LONG_D, 0.0))
 	for p: Vector3 in spots:
-		lathe(gd, p, _rev(gold_rim), 12, gold)
-		lathe(pa, p, _rev(blue_ring), 12, blue)
-		lathe(gd, p, _rev(knop), 12, gold.lightened(0.08))
-	# gilt stars on the boards, four in each bay either side of the long beam
-	for s in 4:
-		var long := s % 2 == 0
-		var us: Array = _beam_us()
-		var bays: Array = []
-		for i in us.size() - 1:
-			bays.append([us[i], us[i + 1]])
-		if long:
-			bays.append([-OI, -AC])
-			bays.append([AC, OI])
-		for bay: Array in bays:
-			var um := (float(bay[0]) + float(bay[1])) * 0.5
-			var half := (float(bay[1]) - float(bay[0])) * 0.5
-			for du: float in [-0.45, 0.45]:
-				if absf(du) > half - 0.25:
-					continue
-				for dd: float in [5.58, 6.84]:
-					_star(gd, pt(s, um + du, dd, CEIL - 0.007), 0.085, gold)
+		lathe(gd, p, _rev(gold_rim), 12, gold, 0.0, 3)
+		lathe(pa, p, _rev(blue_ring), 12, blue, 0.0, 3)
+		lathe(gd, p, _rev(knop), 12, gold.lightened(0.08), 0.0, 2)
 
 
 static func _rev(p: Array) -> Array:   # (a profile written top-down, turned to climb so its faces look out)
 	var out := p.duplicate()
 	out.reverse()
 	return out
-
-
-static func _star(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
-	var pts: Array = []
-	for k in 8:
-		var a := TAU * k / 8.0
-		var rr := r if k % 2 == 0 else r * 0.32
-		pts.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr))
-	for k in 8:
-		_tri(st, c, pts[k], pts[(k + 1) % 8], col)   # (facing down)
 
 
 # The fountain's column and bowl, a gilt orb on top under a halo.
@@ -1031,8 +988,8 @@ static func _disc(st: SurfaceTool, c: Vector3, r: float, sides: int, col: Color)
 # A gilt ring (a torus): flat (lying level) or upright facing +z.
 static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: Color, flat := false) -> void:
 	var st := _st(sts, HB.GOLD)
-	var seg := 28
-	var sides := 8
+	var seg := 28 if r > 0.2 else 24
+	var sides := 8 if r > 0.2 else 6
 	for i in seg:
 		for j in sides:
 			var q: Array = []
@@ -1050,6 +1007,10 @@ static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: C
 				st.add_vertex(q[idx][0])
 
 
+static var _weeds := []   # [place, radius, height, color] each, of the lawn drawn last
+static var _ivies := []   # [place, along the wall, out of it, radius, how far it stands out, color, the plant's foot] each, of the ivy drawn last
+
+
 # The lawn, the beds' soil, the herbs in them. (Ted, Dec 14: the lawn "looks flat and bright green": it is drawn as the
 # game's own grass blocks draw grass now (GARDEN_SHADER mode 0), the look's "lawn" colour a tint over it and its alpha
 # how plainly the mowing stripes show, with the grass blocks' own tufts on it (_tufts). Snowbound: snow.)
@@ -1057,26 +1018,27 @@ static func _lawn(sts: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -
 	var g := AC - AT * 0.5
 	var lawn := _st(sts, SNOW if pl["snow"] else LAWN)
 	_box(lawn, Vector3(-g + 0.003, 0.0, CZ - g + 0.003), Vector3(g - 0.003, GY, CZ + g - 0.003), pl["lawn"])
-	var soil := _st(sts, SOIL)
-	var leaf := _st(sts, LEAF)
+	var gone := _st({}, LEAF)   # (the beds' old tufts: finish2_b14.gd grows them now; they still draw their lots, so ivy and weeds stay where they were)
 	var herbs: Array = [[Color("#8a9a7a"), Color("#7a6a9a")], [Color("#4e6e3a"), Color("#5a7a3a")], [Color("#c8d2d8"), Color("#b8c4cc")]][int(pl["herb"])]
 	for c: Vector2 in _beds():
 		var x0 := c.x - 0.78
 		var z0 := CZ + c.y - 0.78
-		_box(soil, Vector3(x0, 0.0, z0), Vector3(x0 + 1.56, 0.26, z0 + 1.56), pl["soil"])
 		for i in 3:
 			for j in 3:
 				var hc: Color = herbs[(i + j) % 2]
 				hc = hc.darkened(rng.randf_range(-0.08, 0.12))
 				var p := Vector3(x0 + 0.27 + i * 0.51 + rng.randf_range(-0.05, 0.05), 0.25, z0 + 0.27 + j * 0.51 + rng.randf_range(-0.05, 0.05))
-				_tuft(leaf, p, rng.randf_range(0.16, 0.22), rng.randf_range(0.26, 0.4), hc, herbs[(i + j + 1) % 2], rng)
-	if int(pl["herb"]) == 1:   # (overgrown: weeds along the low walls' feet)
+				_tuft(gone, p, rng.randf_range(0.16, 0.22), rng.randf_range(0.26, 0.4), hc, herbs[(i + j + 1) % 2], rng)
+	_weeds = []
+	if int(pl["herb"]) == 1:   # (overgrown: weeds along the low walls' feet; finish2_b14.gd grows them, this draws the lots)
 		for s in 4:
 			for k in 9:
 				var u := -3.9 + k * 0.97 + rng.randf_range(-0.2, 0.2)
 				if absf(u) < 0.75:
 					continue
-				_clump(leaf, pt(s, u, g - 0.08, GY - 0.01), Vector3.UP, rng.randf_range(0.1, 0.18), rng.randf_range(0.15, 0.35), Color("#4f6e2e").darkened(rng.randf_range(0.0, 0.2)), rng)
+				var w := [pt(s, u, g - 0.08, GY - 0.01), rng.randf_range(0.1, 0.18), rng.randf_range(0.15, 0.35), Color("#4f6e2e").darkened(rng.randf_range(0.0, 0.2))]
+				_clump(gone, w[0], Vector3.UP, w[1], w[2], w[3], rng)
+				_weeds.append(w)
 
 
 # A herb: a low leafy cushion with a sheaf of narrow pointed leaves and flower spikes (tipped in `tip`) rising out of it.
@@ -1163,7 +1125,8 @@ static func _tri_out(st: SurfaceTool, a: Vector3, b2: Vector3, c: Vector3, centr
 
 # Overgrown: ivy climbing the outer walls, the corner piers and a few of the arcade's supports.
 static func _ivy(sts: Dictionary, rng: RandomNumberGenerator) -> void:
-	var st := _st(sts, LEAF)
+	var gone := _st({}, LEAF)   # (its old clumps: finish2_b14.gd hangs leaves there now)
+	_ivies = []
 	var spots: Array = []   # [foot, along, out, height, width]
 	for s in 4:
 		var a: Array = ax(s)
@@ -1186,48 +1149,9 @@ static func _ivy(sts: Dictionary, rng: RandomNumberGenerator) -> void:
 			var spread := wide * (0.35 + 0.65 * (1.0 - t)) * 0.5
 			var p := foot + along * rng.randf_range(-spread, spread) + Vector3.UP * (y + 0.05) - out * 0.03
 			var col := Color("#3c5e28").lerp(Color("#5a7a30"), rng.randf()).darkened(rng.randf_range(0.0, 0.2))
-			_clump(st, p, out, rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.12), col, rng)
-
-
-# Snowbound: snow on the roofs, the copings, the low walls' copings, the cote and the room's roof.
-static func _snow(sts: Dictionary, HB) -> void:
-	var st := _st(sts, SNOW)
-	var white := Color("#f2f4f8")
-	var sl := sqrt(1.0 + PITCH * PITCH)
-	var tv := RT * sl
-	for s in 4:
-		# on a walk's roof: over the courses, stopping a little short of the eave
-		var lift := tv + 0.085
-		var ds := [EAVE_D + 0.06, OI]
-		var bot: Array = []
-		for d: float in [ds[0], ds[0], ds[1], ds[1]]:
-			bot.append(d)
-		var q := [pt(s, -ds[0], ds[0], _under(ds[0]) + lift), pt(s, ds[0], ds[0], _under(ds[0]) + lift), pt(s, ds[1], ds[1], _under(ds[1]) + lift), pt(s, -ds[1], ds[1], _under(ds[1]) + lift)]
-		_slab(st, q, 0.07, white)
-		# the parapet's coping and the low wall's
-		var long := s % 2 == 0
-		var u1 := O + 0.04 if long else OI + 0.08
-		var cop := [[-u1, u1]]
-		if s == 2:
-			cop = [[-u1, -2.4], [2.4, u1]]
-		for cu: Array in cop:
-			_box(st, pt(s, cu[0], OI - 0.04, OW_TOP + 0.12).min(pt(s, cu[1], O + 0.04, OW_TOP + 0.19)), pt(s, cu[0], OI - 0.04, OW_TOP + 0.12).max(pt(s, cu[1], O + 0.04, OW_TOP + 0.19)), white)
-		var ue := AC - CP
-		var mid := span() * 0.5
-		for sg: float in [-1.0, 1.0]:
-			var a0 := pt(s, sg * (ue - 0.0), AC - AT * 0.5 - 0.02, DC)
-			var a1 := pt(s, sg * (mid + 0.02), AC + AT * 0.5 + 0.02, DC + 0.05)
-			_box(st, a0.min(a1), a0.max(a1), white)
-	# the chapter room's roof slopes
-	var half := RX
-	var zf := CZ - OI - 0.04
-	var zb := CZ + RZ1 - ROH + 0.08
-	for sg: float in [-1.0, 1.0]:
-		var nrm := Vector3(sg * RP, 1.0, 0.0).normalized()
-		var lift := 0.2 / nrm.y + 0.08
-		var e := Vector3(sg * (half + ROH - 0.08), RE - (ROH - 0.08) * RP + lift, 0.0)
-		var r := Vector3(sg * 0.12, RE + (half - 0.12) * RP + lift, 0.0)
-		_slab(st, [Vector3(e.x, e.y, zb), Vector3(r.x, r.y, zb), Vector3(r.x, r.y, zf), Vector3(e.x, e.y, zf)], 0.08, white)
+			var w := [p, along, out, rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.12), col, foot]
+			_clump(gone, p, out, w[3], w[4], col, rng)
+			_ivies.append(w)
 
 
 # A slab of snow on four corners (a flat quad), `th` thick, straight up.

@@ -247,7 +247,7 @@ const KINDS := {
 	"sconce_medieval_mirror": "Medieval wall sconce (candle and tin reflector)",
 	# (Ted, Dec 20: too small to be a disguise: small_things.gd)
 	"apple": "Apple",
-	"coconut": "Coconut",
+	"coconut": "Coconut, giant",   # (23 cm across, out of its husk; the life-size ones: tropical_fruit.gd)
 	"sandbox_sifter": "Sand sifter",
 	"sandbox_shovel": "Toy shovel",
 	# (Dec 22: the ash daylight pieces, ash_stone.gd: a great tree of stacked stone, slabs, a pillar, flame-grass)
@@ -261,9 +261,34 @@ const KINDS := {
 	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
 	"wet_street": "Rain-wet shine (lay it over a street)",
 	"log_lodge": "Log Cabin (walk-in)",   # (Dec 23: log_lodge.gd, log_lodge_inside.gd)
+	# (Dec 23: more shapes of palm: palms.gd)
+	"palm_curl": "Palm tree, corkscrew", "palm_swept": "Palm tree, windswept", "palm_low": "Palm tree, blown over", "palm_pair": "Palm tree, pair",
+	"palm_tall": "Palm tree, tall", "palm_young": "Palm tree, young",
+	# (Dec 23: fruit too small to be a disguise: tropical_fruit.gd, small_things.gd)
+	"fruit_coconut_green": "Coconut, green", "fruit_coconut_brown": "Coconut, brown, in its husk", "fruit_coconut_shelled": "Coconut, out of its husk", "fruit_coconut_half": "Coconut, cut in half", "fruit_coconut_green_half": "Coconut, green, cut in half",
+	"fruit_watermelon_slice": "Watermelon, a slice", "fruit_pineapple": "Pineapple", "fruit_mango": "Mango", "fruit_mango_cut": "Mango, cut in cubes",
+	"fruit_banana": "Banana, yellow", "fruit_banana_green": "Banana, green", "fruit_banana_hand": "Bananas, a yellow hand", "fruit_banana_hand_green": "Bananas, a green hand",
+	"fruit_banana_scale": "A banana for size comparison",
+	# (Dec 24: Ash Island's burnt trees: ash_stone.gd, ash_wood.gd; labels as in its KINDS)
+	"charred_snag": "Charred tree: tall snag", "charred_leaning": "Charred tree: leaning, bare limbs", "charred_hollow": "Charred tree: split trunk (hollow)",
+	"charred_fallen": "Charred tree: fallen trunk", "charred_stump": "Charred tree: stump with roots",
+	"table_tomb": "Table tomb", "leaf_fall": "Falling autumn leaves", "mourning_angel": "Mourning statue", "dry_grass": "Dry autumn grass (patch)",   # (Dec 23: acre_pieces.gd)
+	# (Dec 23: the dungeon's columns, vaults, archways, stair, hearth: undercroft_pieces.gd; labels as in its KINDS)
+	"uc_arch": "Round archway in a wall", "uc_crawl": "Crawl hole in a wall (demons only)", "uc_column": "Stone column", "uc_column_tall": "Stone column, tall",
+	"uc_vault": "Vaulted ceiling bay", "uc_stair": "Great stone stair", "uc_hearth": "Great hearth (burning)", "uc_wine_rack": "Wine rack",
+	"uc_niche": "Candle niche (for a wall)", "uc_door_arch": "Stepped portal in a wall", "uc_runner": "Long carpet, faded red",
+	# (Dec 23: the maps Cloud Nine and The Last Resort: day_pieces.gd; labels as in their KINDS)
+	"glory_rotunda": "Golden-domed rotunda (open pavilion)", "glory_cupola": "Golden cupola (small open turret)",
+	"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)",
+	"garden_wall": "Marble garden wall", "garden_steps": "Marble steps", "gilt_balustrade": "Golden balustrade", "garden_pier": "Marble pier with a golden finial",
+	"cumulus_bank": "Cloud bank (long, low)", "cumulus_tower": "Cloud tower (tall heap)", "cumulus_puff": "Cloud puff (small)",
+	"beach_bar": "Beach bar, Sin & Tonic (walk-in)",   # (Dec 24: beach_bar.gd)
+	"resort_hotel": "Resort hotel (open lobby, terrace up a stair)", "resort_pool": "Resort pool (wade in)",
+	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack", "beach_foam": "Sea foam (lay it on the water)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
-const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
+const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
+		"palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young"]
 const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_oneway", "sign_noparking",
 		"sign_crossing", "sign_deadend", "sign_railroad", "sign_demons"]
 const RoadSigns = preload("res://scripts/road_signs.gd")
@@ -307,7 +332,10 @@ const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the 
 const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
 const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
 const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
+const DayPieces = preload("res://scripts/day_pieces.gd")   # (Dec 23: marble, clouds and beach things)
 const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
+const UndercroftPieces = preload("res://scripts/undercroft_pieces.gd")   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
+const AcrePieces = preload("res://scripts/acre_pieces.gd")   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -317,7 +345,9 @@ static func scalable(kind: String) -> bool:
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
-		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind)
+		or AcrePieces.has(kind) \
+		or UndercroftPieces.has(kind) \
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -334,6 +364,9 @@ const DemonStore = preload("res://scripts/demon_store.gd")
 const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the first four buildings' detail pass)
 const HouseShop = preload("res://scripts/house_shop.gd")
 const HouseCottage = preload("res://scripts/house_cottage.gd")
+const Finish2B9 = preload("res://scripts/finish2_b9.gd")
+const Finish2B12 = preload("res://scripts/finish2_b12.gd")
+const Finish2B12s = preload("res://scripts/finish2_b12s.gd")
 const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
 const HouseBarn = preload("res://scripts/house_barn.gd")
 const Tavern = preload("res://scripts/tavern.gd")
@@ -596,7 +629,7 @@ void fragment() {
 				base = vec3(0.19, 0.115, 0.06) * (0.85 + 0.3 * h21(vec2(rowb, 5.0))) * wgb.x;
 				base = mix(base, base * 0.3, gapb * 0.8);
 				rough = 0.85;
-				height = -gapb * 0.004;
+				height = -gapb * 0.004 * (1.0 - smoothstep(0.003, 0.012, max(fwidth(uv.x), fwidth(uv.y))));
 			} else {
 			vec2 cell = vec2(0.36, 0.3);
 			vec2 b = uv / cell;
@@ -704,15 +737,20 @@ void fragment() {
 		} else if (mode == 16) {
 			// white marble, polished (the altar): soft grey clouds, grey veins and a few fine gold ones
 			vec2 w = uv;
+			float pw = max(fwidth(uv.x), fwidth(uv.y));   // (how much stone one pixel spans: a vein thinner than that fades out)
+			float near = 1.0 - smoothstep(0.003, 0.014, pw);
 			float v1 = 1.0 - smoothstep(0.0, 0.07, abs(vn(w * 3.1 + vn(w * 7.0) * 1.3) - 0.5));
-			float v2 = 1.0 - smoothstep(0.0, 0.03, abs(vn(w * 8.0 + 17.0 + vn(w * 19.0) * 0.9) - 0.5));
-			float v3 = (1.0 - smoothstep(0.0, 0.018, abs(vn(w * 5.0 + 41.0 + vn(w * 23.0) * 0.5) - 0.5))) * smoothstep(0.5, 0.7, vn(w * 1.7 + 9.0));
+			// (the veins come and go along their way: whole ones closed into rings, like the lines on a map)
+			float come = vn(w * 1.3 + 23.0);
+			v1 = mix(v1 * (0.3 + 0.7 * smoothstep(0.3, 0.6, come)), 0.15, smoothstep(0.02, 0.07, pw));
+			float v2 = (1.0 - smoothstep(0.0, 0.05, abs(vn(w * 8.0 + 17.0 + vn(w * 19.0) * 0.9) - 0.5))) * near * smoothstep(0.62, 0.3, come);
+			float v3 = (1.0 - smoothstep(0.0, 0.018, abs(vn(w * 5.0 + 41.0 + vn(w * 23.0) * 0.5) - 0.5))) * smoothstep(0.5, 0.7, vn(w * 1.7 + 9.0)) * near;
 			base *= 0.9 + 0.12 * vn(w * 2.0) + 0.04 * vn(w * 30.0);
 			base = mix(base, base * vec3(0.55, 0.57, 0.66), v1 * 0.7);
 			base = mix(base, base * vec3(0.72, 0.72, 0.78), v2 * 0.45);
 			base = mix(base, base * vec3(0.95, 0.72, 0.36), v3 * 0.7);
 			rough = 0.16 + 0.1 * n;
-			height = -(v1 * 0.0006 + v3 * 0.0004);
+			height = -(v1 * 0.0006 + v3 * 0.0004) * (1.0 - smoothstep(0.002, 0.008, pw));
 		} else if (mode == 17) {
 			// the altar's frontal (Ted, Nov 29: "something angelic and beautiful"): midnight-blue velvet
 			// sewn with stars, a border of gold braid, and in the middle a pair of white wings spread either
@@ -1198,14 +1236,19 @@ void fragment() {
 	SPECULAR = 0.3;
 	METALLIC = metal;
 	EMISSION = emit;
-	if (detail && height != 0.0) {
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes. So never move these four into the branch.)
+	float hgx = dFdx(height);
+	float hgy = dFdy(height);
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	if (detail && (hgx != 0.0 || hgy != 0.0)) {
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 grad = sign(det) * (hgx * r1 + hgy * r2);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
@@ -1276,12 +1319,18 @@ static func size(kind: String) -> Vector3:
 		return SandPile.size(kind)
 	if kind in AshStone.KINDS:
 		return AshStone.size(kind)
+	if AcrePieces.has(kind):
+		return AcrePieces.size(kind)
 	if WinterPieces.has(kind):
 		return WinterPieces.size(kind)
+	if DayPieces.has(kind):
+		return DayPieces.size(kind)
 	if NeonSigns.has(kind):
 		return NeonSigns.size(kind)
 	if WetStreet.has(kind):
 		return WetStreet.size(kind)
+	if UndercroftPieces.has(kind):
+		return UndercroftPieces.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1351,12 +1400,18 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return SandPile.make(kind, look)
 	if kind in AshStone.KINDS:
 		return AshStone.make(kind, look)
+	if AcrePieces.has(kind):
+		return AcrePieces.make(kind, look)
 	if WinterPieces.has(kind):
 		return WinterPieces.make(kind, look)
+	if DayPieces.has(kind):
+		return DayPieces.make(kind, look)
 	if NeonSigns.has(kind):
 		return NeonSigns.make(kind, look)
 	if WetStreet.has(kind):
 		return WetStreet.make(kind, look)
+	if UndercroftPieces.has(kind):
+		return UndercroftPieces.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1387,6 +1442,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		DemonDen.dress(root, clampi(look, 0, 3))
 	if kind == "chapel":   # (door leaves and their ironwork, the chandelier, the relics, the finial, the rose's ring)
 		ChapelDress.dress(root, clampi(look, 0, 3), _mat(BOARDS, Graphics.quality <= 0))
+		load("res://scripts/finish2_b14.gd").chapel(root)   # (its pews and its font, Dec 24)
 	if kind == "ruin":
 		RuinHouse.dress(root, clampi(look, 0, 3))
 	if kind == "cottage" and Graphics.quality > 0:   # (what grows in its window box)
@@ -1442,6 +1498,10 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		HaloCafe.dress(root, look)
 	if kind == "butcher_shop":
 		ButcherShop.dress(root, look)
+	if kind == "dumpster_open":
+		Finish2B12.dumpster(root, clampi(look, 0, 3), _c(DUMPSTER_PAINT[clampi(look, 0, 3)]))
+	Finish2B9.hang(root, kind, look)   # (moldings, coffers, painted beams, hanging lamps: Dec 24)
+	Finish2B12s.hang(root, kind, look)   # (windows, vents, meters and pipes on the shops' backs: Dec 24)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -1479,8 +1539,8 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind):
+			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true
@@ -1595,6 +1655,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, "m%d" % int(m))
+	mesh = Finish2B9.unbury(mesh, kind)
 	var sz := Vector3(2.0 * maxf(absf(b.lo.x), absf(b.hi.x)), b.hi.y, 2.0 * maxf(absf(b.lo.z), absf(b.hi.z)))
 	RoofSolids.add(kind, look, b.shapes)   # (eaves, cornices, awnings and ridges that were only drawn: Dec 20)
 	var out := {"mesh": mesh, "shapes": b.shapes, "size": sz, "marks": b.marks}
@@ -1603,6 +1664,10 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= Finish2B9.WALL:   # (upper walls and ceilings: Dec 24)
+		return Finish2B9.shell_material(m, low)
+	if m == HouseKit.THATCH:   # (the straw roofs: finish2_b12.gd)
+		return Finish2B12.thatch()
 	if m >= HouseKit.THATCH and m < HouseKit.THATCH + 100:
 		return HouseKit.material(m, low)
 	if m >= DemonSchool.BRICK:
@@ -1734,6 +1799,7 @@ class Bld:
 	var shapes: Array = []
 	var grain := Vector3.ZERO   # TIMBER: the way the wood grain runs (set while a beam is drawn)
 	var grain_off := Vector2.ZERO   # ...and where in the grain this beam starts (so no two look alike)
+	var _walling := false   # (a wall is being drawn: its pieces' grain has to run on from one to the next)
 	var lo := Vector3(INF, INF, INF)
 	var hi := Vector3(-INF, -INF, -INF)
 	# For the flicker check (coplanar_faces): every triangle drawn, with which face it belongs to.
@@ -1798,6 +1864,11 @@ class Bld:
 	# A box (centre, full size), optionally rotated; collide adds a BoxShape3D.
 	func box(m: int, c: Vector3, s: Vector3, col: Color, collide := true, bas := Basis()) -> void:
 		var auto_grain := (m == TIMBER or m == MusicStore.PAINT) and grain == Vector3.ZERO
+		# (the clean paint's grain went level across everything: over the shops' upright window boards and posts, and
+		# across shelves and sills that run front to back. Its boards and posts get theirs along them; its walls, in
+		# pieces round their openings, and everything that lies left to right were right already)
+		if m == MusicStore.PAINT_CLEAN and not _walling and grain == Vector3.ZERO:
+			auto_grain = s.y > maxf(s.x, s.z) or (s.z > maxf(s.x, s.y) and maxf(s.x, s.y) < 0.6)
 		if auto_grain:   # (the grain runs along the longest side, from a spot in it of this piece's own)
 			var k := 0 if s.x >= s.y and s.x >= s.z else (1 if s.y >= s.z else 2)
 			grain = (bas.x if k == 0 else (bas.y if k == 1 else bas.z)).normalized()
@@ -1863,6 +1934,7 @@ class Bld:
 		var sorted := ops.duplicate()
 		sorted.sort_custom(func(p, q): return p["u"] < q["u"])
 		var cur := a0
+		_walling = true
 		for op in sorted:
 			var u0: float = op["u"] - op["w"] * 0.5
 			var u1: float = op["u"] + op["w"] * 0.5
@@ -1883,6 +1955,7 @@ class Bld:
 					wl(m, axis, c, op["u"] + ext, u1, ya, yb, th, col, collide)
 			cur = u1
 		wl(m, axis, c, cur, a1, y0, y1, th, col, collide)
+		_walling = false
 
 	# Trim around openings: jambs, lintel, sills, shutters, arch stones.
 	func frames(axis: int, c: float, out: float, th: float, ops: Array, trim: Color, shut = null, mat := TRIM) -> void:
@@ -2266,78 +2339,29 @@ static func _gate(b: Bld, look: int, arched: bool, open: bool, leaves := true) -
 # the same green, the front and back leaning in toward the bottom, six ribs, the darker lip round the top, black
 # plastic lids with two ribs each, fork pockets, casters, rust running down from the lip. The left lid hangs
 # down the back from its hinges; the right one is shut (solid: stand on it, or hide under it).
-# (refined_models.gd _dumpster is the shut one: keep the two alike. Drawn with the plain painted material, not
-# IRON: iron's rust blotches made it look like camouflage next to the shut one's clean paint.)
+# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. refined_models.gd _dumpster is
+# the shut one, still in clean paint.)
 const DUMPSTER_PAINT := ["#17532d", "#2f4a6a", "#6a3a2a", "#4a4a4a"]
 
 
-static func _dumpster(b: Bld, look: int) -> void:
-	var paint := _c(DUMPSTER_PAINT[clampi(look, 0, 3)])
-	var rib := paint.darkened(0.12)
-	var lip := paint.darkened(0.2)
-	var black := _c("#141416")
+static func _dumpster(b: Bld, _look: int) -> void:
+	# (what one sees is finish2_b12.gd dumpster(), put on in make(): dented plate, moulded lids, casters, bags. This is what
+	# is solid: the floor, four straight walls round the leaning plates, the shut lid)
 	var w := 2.4
 	var d := 1.45
 	var y0 := 0.2      # its floor (it stands on wheels)
 	var top := 1.25
 	var t := 0.05
-	var hgt := top - y0
-	var lean := atan(0.1 / hgt)   # front and back come in 10 cm at the bottom
-	# floor and end walls (solid: you stand inside)
-	b.ab(PLASTER, Vector3(-w * 0.5, y0 - 0.06, -d * 0.5 + 0.1), Vector3(w * 0.5, y0, d * 0.5 - 0.1), paint.darkened(0.25))
+	b.cbox(Vector3(0, y0 - 0.03, 0), Vector3(w, 0.06, d - 0.2))
 	for sx in [-1.0, 1.0]:
-		b.ab(PLASTER, Vector3(sx * w * 0.5 - (t if sx > 0.0 else 0.0), y0, -d * 0.5 + 0.03), Vector3(sx * w * 0.5 + (0.0 if sx > 0.0 else t), top, d * 0.5 - 0.03), paint)
-	# front and back: leaning plates with ribs (what you see), and a straight wall each to stop you
+		b.cbox(Vector3(sx * (w * 0.5 - t * 0.5), (y0 + top) * 0.5, 0), Vector3(t, top - y0, d - 0.06))
 	for sz in [-1.0, 1.0]:
-		var tilt := Basis(Vector3.RIGHT, -sz * lean)
-		var mid := Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.05 - t * 0.5))
-		b.box(PLASTER, mid, Vector3(w - 0.01, hgt / cos(lean), t), paint, false, tilt)
-		b.cbox(Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.06)), Vector3(w, hgt, 0.08))
-		for k in 6:
-			var x := -w * 0.5 + w * (k + 0.5) / 6.0
-			b.box(PLASTER, mid + Vector3(x, 0, sz * 0.04), Vector3(0.07, hgt - 0.1, 0.07), rib, false, tilt)
-	# the lip round the top (open in the middle), and rust running down the front from it
-	for sz in [-1.0, 1.0]:
-		b.box(PLASTER, Vector3(0, top + 0.02, sz * (d * 0.5 + 0.005)), Vector3(w + 0.08, 0.06, 0.09), lip, false)
-	for sx in [-1.0, 1.0]:
-		b.box(PLASTER, Vector3(sx * (w * 0.5 + 0.005), top + 0.02, 0), Vector3(0.09, 0.06, d + 0.08), lip, false)
-	for k in 6:
-		var rx := -w * 0.45 + w * 0.9 * _dh(k * 7.1)
-		b.box(PLASTER, Vector3(rx, top - 0.15 - 0.1 * _dh(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * _dh(float(k)), 0.2 + 0.2 * _dh(k * 1.7), 0.004), _c("#4d331a"), false)
-	for sx in [-1.0, 1.0]:   # fork pockets on the ends
-		for z in [-0.4, 0.4]:
-			b.box(PLASTER, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), paint.darkened(0.3), false)
-	# wheels (casters)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var c := Vector3(sx * (w * 0.5 - 0.2), 0.0, sz * (d * 0.5 - 0.25))
-			b.ab(PLASTER, c + Vector3(-0.05, 0.1, -0.05), c + Vector3(0.05, y0 - 0.06, 0.05), _c("#4d4d52"), false)
-			b.box(PLASTER, c + Vector3(0, 0.07, 0), Vector3(0.05, 0.14, 0.14), _c("#0d0d0d"), false)
-	# the right lid, shut: sloping a touch to the front like the shut dumpster's, two ribs across it
-	var shut := Basis(Vector3.RIGHT, -0.08)
-	b.box(PLASTER, Vector3(w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), black, true, shut)
-	for z in [-0.35, 0.35]:
-		b.box(PLASTER, Vector3(w * 0.25, top + 0.15 - z * 0.08, z), Vector3(w * 0.5 - 0.2, 0.03, 0.08), black.lightened(0.05), false, shut)
-	# the left lid, thrown back: hanging down the back from the hinges, its ribs showing
-	var hang := Basis(Vector3.RIGHT, 0.07)
-	var lc := Vector3(-w * 0.25, top + 0.06 - (d + 0.04) * 0.5, -d * 0.5 - 0.09)
-	b.box(PLASTER, lc, Vector3(w * 0.5 - 0.03, d + 0.04, 0.08), black, false, hang)
-	for yy in [-0.35, 0.35]:
-		b.box(PLASTER, lc + Vector3(0, yy, -0.05), Vector3(w * 0.5 - 0.2, 0.08, 0.03), black.lightened(0.05), false, hang)
-	for hx in [-w * 0.42, -w * 0.08]:   # the hinge knuckles
-		b.box(PLASTER, Vector3(hx, top + 0.07, -d * 0.5 - 0.04), Vector3(0.12, 0.07, 0.1), _c("#333338"), false)
-	# trash: bags and a box in the bottom (bags are knee-high: room to crouch in among them)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 33
-	for k in 6:
-		var p := Vector3(rng.randf_range(-0.85, 0.85), y0 + 0.16, rng.randf_range(-0.3, 0.3))
-		var bag := Vector3(rng.randf_range(0.36, 0.5), rng.randf_range(0.28, 0.36), rng.randf_range(0.32, 0.45))
-		b.box(BOARDS, p, bag, _c("#151517").lightened(0.05 * (k % 3)), false, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25)))
-	b.box(PLANKS, Vector3(0.7, y0 + 0.2, 0.25), Vector3(0.45, 0.4, 0.35), _c("#a07a4a"), false, Basis(Vector3.UP, 0.4))
-
-
-static func _dh(x: float) -> float:
-	return fposmod(sin(x * 12.9898) * 43758.5453, 1.0)
+		b.cbox(Vector3(0, (y0 + top) * 0.5, sz * (d * 0.5 - 0.06)), Vector3(w, top - y0, 0.08))
+	b.cbox(Vector3(w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), Basis(Vector3.RIGHT, -0.08))
+	# (a kind has a mesh of its own: a plate shut away inside the floor; and the size it always had)
+	b.ab(PLASTER, Vector3(-1.0, 0.155, -0.5), Vector3(1.0, 0.185, 0.5), _c("#333338"), false)
+	b.lo = Vector3(-1.28, 0.0, -0.907)
+	b.hi = Vector3(1.28, 1.4494, 0.775)
 
 
 # A pane of stained glass filling an arched window opening (in the wall's middle): its head a true half round.
@@ -2583,10 +2607,9 @@ static func _chapel(b: Bld, look: int) -> void:
 		for sx in [-1.0, 1.0]:
 			var x0: float = sx * 0.85
 			var x1: float = sx * 3.0
-			b.ab(PLANKS, Vector3(minf(x0, x1), FLOOR + 0.4, z - 0.25), Vector3(maxf(x0, x1), FLOOR + 0.48, z + 0.25), _c(WOOD))
-			b.ab(PLANKS, Vector3(minf(x0, x1), FLOOR + 0.48, z + 0.2), Vector3(maxf(x0, x1), FLOOR + 1.0, z + 0.28), _c(WOOD))
-			for x in [x0, x1]:
-				b.ab(TIMBER, Vector3(x - 0.05, FLOOR, z - 0.25), Vector3(x + 0.05, FLOOR + 1.0, z + 0.28), wood, false)
+			# (what you sit on and bump into; drawn, shaped ends and all, by finish2_b14.gd, Dec 24)
+			b.solid(Vector3(minf(x0, x1), FLOOR + 0.4, z - 0.25), Vector3(maxf(x0, x1), FLOOR + 0.48, z + 0.25))
+			b.solid(Vector3(minf(x0, x1), FLOOR + 0.48, z + 0.2), Vector3(maxf(x0, x1), FLOOR + 1.0, z + 0.28))
 	# The roof's timbers: four trusses, in line with the buttresses and clear of the windows. Each is a tie beam
 	# on a stone corbel and a knee brace at either wall (Ted, Nov 29: the beams "just sort of end there"), a
 	# king post up to the ridge, a rafter under each slope and a strut from the post's foot to each rafter.
@@ -2629,17 +2652,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	# By the door on the left: water runs from a golden spout under a halo on a marble slab into a marble basin.
 	var fx := -hx
 	var wz := 4.85
-	var water := _c("#7fd0ff")
-	b.ab(MARBLE, Vector3(fx, FLOOR, wz - 0.5), Vector3(fx + 0.07, 2.3, wz + 0.5), marble.darkened(0.08), false)
-	# (its halo and spout: chapel_dress.gd)
-	b.ab(WATER, Vector3(fx + 0.255, 1.03, wz - 0.03), Vector3(fx + 0.295, 1.5, wz + 0.03), water, false, Vector3.ZERO)
-	b.ab(MARBLE, Vector3(fx + 0.08, 0.86, wz - 0.41), Vector3(fx + 0.7, 0.94, wz + 0.41), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz - 0.42), Vector3(fx + 0.72, 1.08, wz - 0.35), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz + 0.35), Vector3(fx + 0.72, 1.08, wz + 0.42), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.65, 0.94, wz - 0.34), Vector3(fx + 0.71, 1.07, wz + 0.34), marble, false)
-	b.quad(WATER, Vector3(fx + 0.07, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz + 0.35), Vector3(fx + 0.07, 1.03, wz + 0.35), Vector3.UP, water)
-	b.ab(MARBLE, Vector3(fx + 0.22, FLOOR + 0.1, wz - 0.17), Vector3(fx + 0.56, 0.86, wz + 0.17), marble.darkened(0.1), false)
-	b.ab(DRESSED, Vector3(fx + 0.1, FLOOR, wz - 0.3), Vector3(fx + 0.68, FLOOR + 0.1, wz + 0.3), dressed, false)
+	# (its halo and spout: chapel_dress.gd; slab, basin, stem and water: finish2_b14.gd, Dec 24)
 	b.cbox(Vector3(fx + 0.4, 0.62, wz), Vector3(0.66, 0.94, 0.84))
 	# ---- the statue (Ted, Dec 1: "something fun in the 'empty' corner across from the water basin... a statue
 	# or other sculpture"). Across the door from the font: a marble plinth, a gold band round it; the gilded

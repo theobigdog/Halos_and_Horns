@@ -1667,7 +1667,7 @@ void vertex() {
 
 const VEIL_F := """
 void fragment() {
-	float facing = abs(dot(NORMAL, VIEW));
+	float facing = min(abs(dot(NORMAL, VIEW)), 1.0);
 	float fr = pow(1.0 - facing, 2.0);
 	vec3 c;
 	float a;

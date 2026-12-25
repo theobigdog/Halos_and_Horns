@@ -334,11 +334,11 @@ TOOTH = V(0.83, 0.75, 0.55)
 DIRT = V(0.20, 0.18, 0.168)      # ash and black mud packed between the bones of the heap
 
 
-def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None, far=0):
+def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None, far=0, smooth=0.75):
     """skins and colours a bone piece. size: how big its details are (m); soot: how far up from the ground it's sooty"""
     if far:
         bone(name + "_far", clay.coarser(far), size, soot, floor)
-    v, nrm, f, at = skin(clay, floor, 0.75, 400 if clay.h < 0.1 else 20)
+    v, nrm, f, at = skin(clay, floor, smooth, 400 if clay.h < 0.1 else 20)
     q = np.stack([map_coordinates(clay.Q[..., c], np.round(v).T, order=0, mode="nearest") for c in range(4)], -1)
     o = openness(v, nrm, at, clay.h, [(0.06 * size, 0.8), (0.16 * size, 1.0), (0.4 * size, 1.0), (0.9 * size, 0.7)])
     p = clay.lo + v * clay.h
@@ -669,9 +669,41 @@ def skull_into(cl, M, T, s=1.0, hollow=True, horns=True, solid=False):
 
 def make_skull():
     s = 1.12
-    cl = Clay((-3.9, -0.5, -3.3), (3.9, 6.4, 3.3), 0.052)
-    skull_into(cl, rot_x(-0.07) @ rot_z(0.035), V(0, 0.02, 0.0), s)
-    bone("bone_skull", cl, size=1.0, soot=0.9, floor=-0.3, extra={"trimesh": True})
+    cl = Clay((-3.9, -0.5, -3.3), (3.9, 6.4, 3.3), 0.038)
+    M, T = rot_x(-0.07) @ rot_z(0.035), V(0, 0.02, 0.0)
+    skull_into(cl, M, T, s)
+
+    # what you see from inside it (Dec 23)
+    def P(x, y, z):
+        return T + M @ (V(x, y, z) * s)
+
+    def E(c, r, B=np.eye(3), k=0.05, cutit=False, pw=2.0):
+        cl.egg(P(*c), V(*r) * s, M @ B, k=k * s, cutit=cutit, pw=pw)
+
+    def S(pts, wa, wb, wide=(0, 1, 0), k=0.05, cutit=False, pw=2.0):
+        cl.sweep([P(*p) for p in pts], np.asarray(wa) * s, np.asarray(wb) * s, M @ V(*wide), k=k * s, cutit=cutit, pw=pw)
+
+    for x in (-1, 1):
+        # the back end of the row of teeth: it was a ball. A joint now: two knuckles, a groove between, a waist behind them,
+        # and a buttress running up from it into the wall
+        E((x * 0.89, 0.44, 0.37), (0.115, 0.135, 0.13), k=0.05)
+        E((x * 1.03, 0.52, 0.40), (0.085, 0.12, 0.115), k=0.05)
+        S([(x * 0.985, 0.70, 0.40), (x * 0.965, 0.55, 0.27), (x * 0.95, 0.38, 0.27), (x * 0.95, 0.30, 0.42)], [0.030, 0.036, 0.034, 0.02], [0.05, 0.06, 0.055, 0.03], (1, 0, 0), k=0.035, cutit=True)
+        S([(x * 0.80, 0.36, 0.60), (x * 0.94, 0.33, 0.60), (x * 1.08, 0.42, 0.60)], [0.05, 0.05, 0.04], [0.045, 0.04, 0.03], (0, 0, 1), k=0.06, cutit=True)
+        S([(x * 0.95, 0.60, 0.50), (x * 0.97, 0.84, 0.56), (x * 0.99, 1.08, 0.63)], [0.085, 0.06, 0.03], [0.085, 0.06, 0.03], (0, 0, 1), k=0.10)
+        # the socket's rim, seen from behind: a lip of bone round the hole
+        ring = [(x * (0.62 + math.cos(a) * 0.318), 1.70 + math.sin(a) * 0.268, 0.44 - 0.12 * math.cos(a) - 0.13 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)]
+        S(ring, [0.05] * 33, [0.05] * 33, (0, 0, 1), k=0.09)
+        E((x * 0.62, 1.70, 0.62), (0.262, 0.212, 0.6), rot_y(x * 0.25), k=0.05, cutit=True)
+        # little holes where the nerves ran, and the groove that leads to one
+        for hx, hy, hz, r in [(0.30, 1.36, 0.62, 0.050), (0.43, 1.25, 0.62, 0.034), (0.22, 2.05, 0.46, 0.036)]:
+            E((x * hx, hy, hz), (r, r * 1.25, 0.13), k=0.025, cutit=True)
+        S([(x * 0.30, 1.32, 0.605), (x * 0.36, 1.05, 0.598), (x * 0.52, 0.82, 0.61)], [0.036, 0.034, 0.01], [0.034, 0.032, 0.01], (1, 0, 0), k=0.03, cutit=True)
+        # shallow troughs the blood vessels left, forking up the inside of the side wall
+        S([(x * 0.985, 1.14, -0.25), (x * 0.99, 1.35, -0.32), (x * 0.98, 1.78, -0.42), (x * 0.86, 2.24, -0.55)], [0.042, 0.040, 0.034, 0.008], [0.042, 0.040, 0.034, 0.008], (0, 0, 1), k=0.03, cutit=True)
+        S([(x * 0.99, 1.35, -0.32), (x * 1.0, 1.64, -0.75), (x * 0.95, 1.98, -1.10)], [0.036, 0.032, 0.008], [0.036, 0.032, 0.008], (0, 0, 1), k=0.03, cutit=True)
+        S([(x * 0.98, 1.62, -0.38), (x * 0.90, 1.98, -0.14), (x * 0.74, 2.20, -0.02)], [0.032, 0.030, 0.008], [0.032, 0.030, 0.008], (0, 0, 1), k=0.03, cutit=True)
+    bone("bone_skull", cl, size=1.0, soot=0.9, floor=-0.3, extra={"trimesh": True}, smooth=1.03)   # (as far as on the coarser grid it had: what you bump into was made from that one)
 
 
 # A great long bone, a thigh: the round head on its neck, the big knob beside it, a bowed shaft with a ridge down its
@@ -818,8 +850,9 @@ def wood(name, clay, trunk, soot=0.5, floor=-0.3, extra=None, heart=None, ash=0.
 
 
 # A crack with fire in it, down a trunk: a groove along pts (on the surface), `w` half as wide, going `deep` m in; marks
-# how deep in it each spot is (UV2.y) for the shader to light.
-def fissure(cl, pts, w, deep, inward, broken=0.0, seed=3.0):
+# how deep in it each spot is (UV2.y) for the shader to light. clear: how far each spot of the clay is from an opening; the
+# groove stops 0.2 m short of it (one beside the low way in had come out the other side: you saw daylight through its fire).
+def fissure(cl, pts, w, deep, inward, broken=0.0, seed=3.0, clear=None):
     pts = np.asarray(pts, dtype=np.float64)
     n = len(pts)
     u = np.linspace(0, 1, n)
@@ -846,6 +879,8 @@ def fissure(cl, pts, w, deep, inward, broken=0.0, seed=3.0):
         best = np.where(near, d, best)
         g = np.clip(0.5 + dep / deep * 1.1, 0, 1) * np.clip(1.6 - rest / np.maximum(half + 0.10, 1e-3), 0, 1)
         glow = np.maximum(glow, np.where(ww[i] > 0.015, g, 0))
+    if clear is not None:
+        best = np.maximum(best, 0.2 - clear[s])
     cl.cut(best, s, 0.05)
     cl.Q[(*s, 3)] = np.maximum(cl.Q[(*s, 3)], glow)
 
@@ -1039,6 +1074,7 @@ def make_stump():
         fk = [q0, q0 + V(math.cos(an), -0.1, math.sin(an)) * 0.9, q0 + V(math.cos(an) * 1.9, -q0[1] + 0.02, math.sin(an) * 1.9)]
         round_wood(cl, spline(fk, 7), np.linspace(rs[j] * 0.75, 0.09, 7), k=0.25, ridges=4, seed=i)
     # fire deep in the cracks: long wandering splits down the outside, a few inside
+    clear = np.minimum(np.minimum(back, door), np.maximum(rad - st_in(Y), 0.0))
     rng = np.random.default_rng(3)
     for a, y0, y1, w in [(40, 0.5, 2.5, 0.17), (104, 5.2, 10.0, 0.16), (141, 0.3, 5.6, 0.2), (185, 3.4, 9.6, 0.17), (225, 0.6, 4.6, 0.18), (247, 5.4, 10.4, 0.15), (-52, 0.4, 6.4, 0.2), (-22, 5.8, 9.4, 0.15), (68, 1.0, 5.2, 0.15), (-95, 3.6, 8.0, 0.16)]:
         ys = np.linspace(y0, y1, 16)
@@ -1053,7 +1089,7 @@ def make_stump():
         r = np.minimum(r, st_out(ys) + 1.3)
         r = np.convolve(np.pad(r, 1, mode="edge"), [0.25, 0.5, 0.25], "valid")
         inw = np.stack([-np.cos(an), np.zeros(16), -np.sin(an)], -1)
-        fissure(cl, np.stack([np.cos(an) * r, ys, np.sin(an) * r], -1), w, 0.62, inw)
+        fissure(cl, np.stack([np.cos(an) * r, ys, np.sin(an) * r], -1), w, 0.62, inw, clear=clear)
 
     # the heart of it still burning: cracks across the floor and up the inside of the walls (what lights it in there)
     for line, w in [([(-1.9, -0.9), (-1.0, -0.5), (-0.3, 0.15), (0.5, 0.1), (1.2, 0.7), (1.9, 0.8)], 0.15), ([(-0.35, 0.1), (-0.5, 0.9), (-0.1, 1.7)], 0.10), ([(0.4, 0.1), (0.8, -0.8), (0.6, -1.7)], 0.11)]:

@@ -1191,9 +1191,11 @@ void fragment() {
 	float glow = 0.35;
 	if (pt > 0.5) {
 		// the points: brighter toward their tips, a glint running round the ring
-		col = mix(gold_col, light_col, uvv.y * 0.7);
+		// (held to the point: read off its end, seen edge on, the color went below zero, and pow() of that is no number)
+		float tipward = clamp(uvv.y, 0.0, 1.0);
+		col = mix(gold_col, light_col, tipward * 0.7);
 		float ang = atan(lp.z, lp.x);
-		glow = 0.3 + 0.45 * uvv.y * (0.6 + 0.4 * sin(ang * 3.0 - TIME * 2.2));
+		glow = 0.3 + 0.45 * tipward * (0.6 + 0.4 * sin(ang * 3.0 - TIME * 2.2));
 	}
 	ALBEDO = pow(col, vec3(2.2));
 	METALLIC = 0.3;

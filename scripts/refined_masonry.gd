@@ -12,6 +12,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const G = preload("res://scripts/stone_glsl.gd")
@@ -52,7 +53,7 @@ render_mode diffuse_burley;
 uniform float cond = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-varying vec3 shift;   // where the piece stands, along its own axes: one bond of stone runs on from piece to piece
+varying flat vec3 shift;   // where the piece stands, along its own axes: one bond of stone runs on from piece to piece (flat, Dec 23: on a wall at an odd metre the rounding of it flipped from pixel to pixel, in stripes)
 """ + G.LIB + MZ.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
@@ -120,6 +121,7 @@ void fragment() {
 	// before it gets that small, and no bump may tip the surface more than about 30 degrees)
 	float fk = 1.0 - smoothstep(0.0015, 0.005, px);
 	float height = fine * 0.003 * fk;
+	float cav = 0.0;                            // 1 down in a joint
 	if (COLOR.a > 0.3) {
 		// (the colour's alpha: 1 a wall; 0.75 courses at every height; 0.5 one piece of stone: refined_stonework.gd)
 		bool wallk = COLOR.a > 0.9;
@@ -144,6 +146,7 @@ void fragment() {
 		if (!rows) { d = 1.0; id = 0.2; }
 		float chip = (fine - 0.5) * 0.008 + (vn(q * 13.0) - 0.5) * 0.012;
 		float face = mix(smoothstep(0.004, 0.016 + px, d + chip), 0.88, smoothstep(0.008, 0.035, px));
+		cav = 1.0 - face;
 		// (Ted, Dec 6: "too cartoony". Blocks of one stone differ a little in tone and warmth, never by a whole colour
 		// as the old beige and blue ones did; each is mottled at three sizes and weathered darker toward its arrises)
 		vec3 stone = col * (0.82 + 0.3 * id) * (0.82 + 0.28 * n) * (0.92 + 0.14 * fine);
@@ -221,9 +224,15 @@ void fragment() {
 	} else {
 		col *= (0.8 + 0.3 * n) * (0.9 + 0.16 * fine);
 	}
+	float rough = mix(0.92, 0.5, pr);
+	float spec = mix(0.25, 0.45, pr);
+	float metal = 0.0;
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = mix(0.92, 0.5, pr);
-	SPECULAR = mix(0.25, 0.45, pr);
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, NORMAL);
@@ -242,7 +251,7 @@ static var _mats := {}
 static func _mat(m: String) -> Material:
 	match m:
 		"stone": pass
-		"wood": return CP._vmat("wood", 0.8)
+		"wood": return Grain.material(0.8)
 		"iron": return RM._paint(Color.WHITE, 0.5, 0.55)
 		_: return RM.dungeon()._mat(m)   # (what stands on the shelves)
 	if not _mats.has("stone"):
@@ -288,7 +297,7 @@ static func _books(k: Dictionary, x0: float, x1: float, y: float, zf: float, see
 		var at := func(p: Vector3) -> Vector3: return o + bas * (p + Vector3(t * 0.5, 0, 0))
 		for sx: float in [-1.0, 1.0]:   # the boards
 			P.hbox(cloth, at.call(Vector3(sx * (t * 0.5 - 0.0022), h * 0.5, -dep * 0.5 - 0.004)), Vector3(0.0044, h, dep - 0.008), col.darkened(0.04), bas)
-		P.sb(cloth, at.call(Vector3(0, h * 0.5, -0.006)), Vector3(t + 0.002, h, 0.012), minf(0.005, t * 0.15), col, bas, 1)   # the spine, rounded
+		P.sb(cloth, at.call(Vector3(0, h * 0.5, -0.006)), Vector3(t - 0.002, h - 0.004, 0.012), 0.0, col, bas, 1)   # the spine
 		P.hbox(paper, at.call(Vector3(0, h * 0.5, -dep * 0.5 - 0.002)), Vector3(t - 0.0105, h - 0.014, dep - 0.016), Color(0.86, 0.81, 0.68), bas)   # the pages
 		for f: float in [0.13, 0.87]:   # gilt bands
 			P.hbox(gold, at.call(Vector3(0, h * f, 0.0006)), Vector3(t * 0.82, 0.005, 0.0026), Color(0.8, 0.62, 0.24), bas)
@@ -310,6 +319,8 @@ static func _piece(root: Node3D, id: String) -> void:
 		for m: String in k:
 			if k[m] is SurfaceTool:
 				var mesh := CP._end(k[m], true)
+				if m == "wood":
+					mesh = Grain.lay(mesh)   # (its grain along every tread, beam and board)
 				if mesh.get_surface_count() > 0:
 					out.append([m, mesh])
 		return out)
@@ -573,7 +584,7 @@ static func _bars(k: Dictionary, w: float, y0: float, y1: float, cols: int, rows
 		for i in cols:
 			var x := lerpf(-r, r, (i + 1.0) / (cols + 1.0))
 			if absf(x) < hw - 0.03:
-				P.sb(st, Vector3(x, y, 0), Vector3(0.066, 0.066, 0.066), 0.01, IRON.darkened(0.12), Basis(), 1)
+				P.sb(st, Vector3(x, y, 0), Vector3(0.066, 0.066, 0.066), 0.0, IRON.darkened(0.12), Basis(), 1)
 
 
 # An oak door filling an arched opening: planks cut to the arch on a solid core, straps, studs, a ring on both faces.
@@ -597,12 +608,12 @@ static func _door(k: Dictionary, w: float, y1: float) -> void:
 		_slab(wood, pts, -0.062, 0.062, 0.009, OAK.darkened(0.09 * (i * 2 % 3)))
 	for sg: float in [-1.0, 1.0]:
 		for y: float in [0.46, 1.48]:
-			P.sb(iron, Vector3(-0.1, y, sg * 0.068), Vector3(w - 0.24, 0.085, 0.018), 0.006, IRON, Basis(), 1)
-			P.sb(iron, Vector3(w * 0.5 - 0.2, y, sg * 0.067), Vector3(0.075, 0.075, 0.018), 0.006, IRON, Basis(Vector3.BACK, PI * 0.25), 1)
+			P.sb(iron, Vector3(-0.1, y, sg * 0.068), Vector3(w - 0.24, 0.085, 0.018), 0.0, IRON, Basis(), 1)
+			P.sb(iron, Vector3(w * 0.5 - 0.2, y, sg * 0.067), Vector3(0.075, 0.075, 0.018), 0.0, IRON, Basis(Vector3.BACK, PI * 0.25), 1)
 			for i in 6:
 				P.sb(iron, Vector3(-w * 0.5 + 0.1 + i * (w - 0.42) / 5.0, y, sg * 0.079), Vector3(0.03, 0.03, 0.014), 0.0, IRON.lightened(0.1), Basis(Vector3.BACK, PI * 0.25), 1)
-		P.sb(iron, Vector3(w * 0.5 - 0.15, 1.0, sg * 0.066), Vector3(0.12, 0.2, 0.014), 0.006, IRON, Basis(), 1)
-		P.tube(iron, P.arc(Vector3(w * 0.5 - 0.15, 0.97, sg * 0.092), Vector3.RIGHT, Vector3.UP, 0.075, 0.0, TAU, 12), 0.012, IRON.lightened(0.12), 5)
+		P.sb(iron, Vector3(w * 0.5 - 0.15, 1.0, sg * 0.066), Vector3(0.12, 0.2, 0.014), 0.0, IRON, Basis(), 1)
+		P.tube(iron, P.arc(Vector3(w * 0.5 - 0.15, 0.97, sg * 0.083), Vector3.RIGHT, Vector3.UP, 0.075, 0.0, TAU, 12), 0.012, IRON.lightened(0.12), 5)
 
 
 # A timber frame against the wall: posts standing on the plinth (let down into its slope), a head beam up under the
@@ -720,7 +731,7 @@ static func _build(k: Dictionary, id: String) -> void:
 				for i in 16:
 					var sx := fposmod(sin(i * 91.7) * 4375.5, 1.0)
 					var sg := 1.0 if i % 2 == 0 else -1.0
-					P.sb(st, Vector3(lerpf(-1.2, 1.2, sx), 0.045, sg * (0.38 + 0.03 * fposmod(sx * 7.0, 1.0))), Vector3.ONE * (0.03 + 0.04 * fposmod(sx * 13.0, 1.0)), 0.01, Color(STONE, 0.0), Basis(Vector3(1, 1, 0).normalized(), i * 1.3), 1)
+					P.sb(st, Vector3(lerpf(-1.2, 1.2, sx), 0.045, sg * (0.38 + 0.03 * fposmod(sx * 7.0, 1.0))), Vector3.ONE * (0.03 + 0.04 * fposmod(sx * 13.0, 1.0)), 0.0, Color(STONE, 0.0), Basis(Vector3(1, 1, 0).normalized(), i * 1.3), 1)
 		"wall_half": _run(st, r, 0.0, 1.5)
 		"wall_half_endcap": _run(st, r, -1.5, 0.0)
 		"wall_endcap": _run(st, r, 0.0, 0.8)
@@ -852,7 +863,7 @@ static func _build(k: Dictionary, id: String) -> void:
 			_run(st, r, -1.5, 1.5)
 			var rd = RM.dungeon()
 			for y: float in [0.98, 1.72]:
-				rd.g_shelf(k, Transform3D(Basis(), Vector3(0, y - 0.27, HALF + 0.231)), 1.5, 0.46)   # (its back on the wall)
+				rd.g_shelf(k, Transform3D(Basis(), Vector3(0, y - 0.269, HALF + 0.231)), 1.5, 0.46)   # (its back on the wall, its top 0.1 mm over the books' feet)
 			# a row of books (the last leaning on the rest); a small trunk; bottles
 			_books(k, -0.66, -0.02, 1.75, HALF + 0.43, 3)
 			_books(k, 0.16, 0.72, 1.01, HALF + 0.43, 11)

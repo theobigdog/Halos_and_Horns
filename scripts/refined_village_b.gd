@@ -707,6 +707,8 @@ void fragment() {
 	float height = 0.0;
 	float rough = 0.9;
 	float spec = 0.3;
+	float metal = 0.0;
+	float cav = 0.0;                            // 1 down in a joint or under a slate's tail
 	float pr = max(-cond, 0.0);                 // pristine (heaven)
 	float dc = max(cond, 0.0);                  // decrepit (hell)
 	float keep = 1.0 - step(cond, -0.01);       // 0 in heaven: no weather at all
@@ -725,8 +727,8 @@ void fragment() {
 		float gone = smoothstep(0.0, 0.003 + px, chip) * keep;
 		// heaven: fish-scale slates, the tail rounded so the course below shows between them
 		float under2 = 0.0;
-		if (cond < -0.01) {
-			float lim = 1.0 - 0.32 * pow(2.0 * fx - 1.0, 2.0);
+		if (cond < -0.8) {   // (not the Clean look, -0.6: that is this same roof, new)
+			float lim = 1.0 - 0.32 * (2.0 * fx - 1.0) * (2.0 * fx - 1.0);
 			under2 = smoothstep(lim - 0.025, lim + 0.025, f);
 		}
 		float face = smoothstep(0.0015, 0.0035 + px, d) * (1.0 - gone);
@@ -754,7 +756,8 @@ void fragment() {
 		height = f * 0.004 * face + grain * 0.0008 * fade - gone * 0.003 + mzh * 0.85 * face;
 		rough = mix(0.76 - 0.1 * id + moss * 0.2, 0.22 + 0.1 * id, pr);
 		spec = mix(0.34, 0.6, pr);
-		if (cond < -0.01) {
+		cav = max(1.0 - face, 1.0 - smoothstep(0.0, 0.16, 1.0 - f)) * 0.9;
+		if (cond < -0.8) {
 			col = mix(col, s * 0.5, under2 * face);
 			height -= under2 * 0.004;
 		}
@@ -816,6 +819,7 @@ void fragment() {
 			col = mix(col, mzf.rgb, moss * 0.8);
 			col *= 0.92 + 0.16 * mix(0.5, n2, fade);
 			height = n2 * 0.01 - seam * 0.01 - crk * 0.004 + mzh * 0.8;
+			cav = max(seam, crk);
 			rough = 0.88 - lich * 0.1 + moss * 0.1;
 			spec = 0.3;
 		}
@@ -858,6 +862,9 @@ void fragment() {
 		rough = mix(0.93, 0.6, pr);
 		spec = mix(0.2, 0.4, pr);
 	}
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;

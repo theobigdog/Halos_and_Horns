@@ -1,0 +1,6815 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "hills",
+ "ceiling": 26.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#5a4a2e",
+ "mood": "harvest_moon",
+ "name": "Restless Acre",
+ "pieces": [
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.12,
+    26.5
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -5.2,
+    0.12,
+    -27.0
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "locked": true,
+   "look": 41,
+   "pos": [
+    0.0,
+    0.0,
+    -31.5
+   ],
+   "size": [
+    64.0,
+    3.0,
+    0.7
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 41,
+   "pos": [
+    -31.5,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    62.3,
+    3.0,
+    0.7
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 41,
+   "pos": [
+    31.5,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    62.3,
+    3.0,
+    0.7
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 41,
+   "pos": [
+    -16.825,
+    0.0,
+    31.5
+   ],
+   "size": [
+    30.35,
+    3.0,
+    0.7
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 41,
+   "pos": [
+    16.825,
+    0.0,
+    31.5
+   ],
+   "size": [
+    30.35,
+    3.0,
+    0.7
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "model": "halloween/arch_gate",
+   "pos": [
+    0.0,
+    0.0,
+    31.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.05,
+    1.05,
+    1.05
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    0.0,
+    0.0,
+    -36.6
+   ],
+   "size": [
+    76.0,
+    8.5,
+    2.3
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    -36.6,
+    0.0,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    63.0,
+    8.5,
+    2.3
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    36.6,
+    0.0,
+    -9.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    47.0,
+    8.5,
+    2.3
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 12,
+   "pos": [
+    0.0,
+    -0.06,
+    39.0
+   ],
+   "size": [
+    3.2,
+    0.12,
+    14.0
+   ],
+   "type": "ground",
+   "wear": 2
+  },
+  {
+   "color": "#a9a59c",
+   "edge": 0.3,
+   "locked": true,
+   "look": 12,
+   "pos": [
+    0.0,
+    -0.075,
+    19.0
+   ],
+   "size": [
+    3.2,
+    0.12,
+    24.0
+   ],
+   "smooth": 0.3,
+   "type": "ground",
+   "wear": 1
+  },
+  {
+   "color": "#a9a59c",
+   "edge": 0.3,
+   "locked": true,
+   "look": 12,
+   "pos": [
+    0.0,
+    -0.075,
+    -17.3
+   ],
+   "size": [
+    3.2,
+    0.12,
+    21.0
+   ],
+   "smooth": 0.3,
+   "type": "ground",
+   "wear": 1
+  },
+  {
+   "cell": 0.5,
+   "cells": "0000000000000000000000000000/0000000000000000000000000000/0000000001111111111000000000/0000000111111111111110000000/0000001111111111111111000000/0000011111111111111111100000/0000111111111111111111110000/0001111111111111111111111000/0001111111100000011111111000/0011111110000000000111111100/0011111110000000000111111100/0011111100000000000011111100/0011111100000000000011111100/0011111100000000000011111100/0011111100000000000011111100/0011111100000000000011111100/0011111100000000000011111100/0011111110000000000111111100/0011111110000000000111111100/0001111111100000011111111000/0001111111111111111111111000/0000111111111111111111110000/0000011111111111111111100000/0000001111111111111111000000/0000000111111111111110000000/0000000001111111111000000000/0000000000000000000000000000/0000000000000000000000000000",
+   "color": "#a9a59c",
+   "edge": 0.3,
+   "locked": true,
+   "look": 12,
+   "pos": [
+    0.0,
+    -0.068,
+    1.5
+   ],
+   "size": [
+    14.0,
+    0.12,
+    14.0
+   ],
+   "smooth": 0.8,
+   "type": "ground",
+   "wear": 1
+  },
+  {
+   "color": "#a9a59c",
+   "edge": 0.3,
+   "locked": true,
+   "look": 12,
+   "pos": [
+    -6.6,
+    -0.082,
+    20.0
+   ],
+   "size": [
+    10.4,
+    0.12,
+    2.4
+   ],
+   "smooth": 0.3,
+   "type": "ground",
+   "wear": 1
+  },
+  {
+   "edge": 0.5,
+   "locked": true,
+   "look": 2,
+   "pos": [
+    0.0,
+    -0.056,
+    12.2
+   ],
+   "size": [
+    58.0,
+    0.12,
+    2.3
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "edge": 0.5,
+   "locked": true,
+   "look": 2,
+   "pos": [
+    0.0,
+    -0.056,
+    -8.9
+   ],
+   "size": [
+    58.0,
+    0.12,
+    2.3
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "edge": 0.5,
+   "locked": true,
+   "look": 2,
+   "pos": [
+    29.2,
+    -0.056,
+    1.6
+   ],
+   "size": [
+    2.2,
+    0.12,
+    21.0
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "edge": 0.5,
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -29.2,
+    -0.056,
+    1.6
+   ],
+   "size": [
+    2.2,
+    0.12,
+    21.0
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "edge": 0.5,
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.0,
+    -0.056,
+    -11.0
+   ],
+   "size": [
+    2.6,
+    0.12,
+    3.4
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "kind": "chapel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.5,
+    0.0,
+    20.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wayside_shrine",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.8,
+    0.0,
+    23.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffc777",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -20.5,
+    3.2,
+    20.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -12.0,
+    2.6,
+    20.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -26.5,
+    0.0,
+    27.6
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    0.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.0,
+    27.9
+   ],
+   "prop": "acre_cross",
+   "rot": [
+    0.0,
+    3.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.0,
+    27.4
+   ],
+   "prop": "halloween/gravemarker_A",
+   "rot": [
+    0.0,
+    357.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.0,
+    27.8
+   ],
+   "prop": "acre_tablet_halo",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.0,
+    27.7
+   ],
+   "prop": "halloween/grave_A_destroyed",
+   "rot": [
+    0.0,
+    354.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "table_tomb",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.6,
+    0.0,
+    28.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_dead_large",
+   "pos": [
+    -29.2,
+    0.0,
+    14.6
+   ],
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -25.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -19.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_broken",
+   "pos": [
+    -16.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -10.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -7.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -25.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -22.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -16.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -13.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -7.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_broken",
+   "pos": [
+    -27.0,
+    0.0,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -27.0,
+    0.0,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -27.0,
+    0.0,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -27.0,
+    0.0,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -6.0,
+    0.0,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -6.0,
+    0.0,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -6.0,
+    0.0,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    -6.0,
+    0.0,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    -27.0,
+    0.0,
+    -6.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    -6.0,
+    0.0,
+    -6.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    -27.0,
+    0.0,
+    9.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    -6.0,
+    0.0,
+    9.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "mourning_angel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.5,
+    0.0,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -21.373,
+    0.0,
+    -4.5
+   ],
+   "prop": "acre_urn",
+   "rot": [
+    0.0,
+    2.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.247,
+    0.0,
+    -4.5
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    1.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -18.247,
+    0.0,
+    -3.05
+   ],
+   "rot": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -14.931,
+    0.0,
+    -4.5
+   ],
+   "prop": "acre_tablet_halo",
+   "rot": [
+    0.0,
+    3.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.632,
+    0.0,
+    -4.5
+   ],
+   "prop": "halloween/gravemarker_A",
+   "rot": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -11.632,
+    0.0,
+    -3.05
+   ],
+   "rot": [
+    0.0,
+    -3.3,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -8.396,
+    0.0,
+    -4.5
+   ],
+   "prop": "acre_cross",
+   "rot": [
+    0.0,
+    6.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.713,
+    0.0,
+    0.4
+   ],
+   "prop": "acre_tablet_halo",
+   "rot": [
+    0.0,
+    6.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -24.713,
+    0.0,
+    1.85
+   ],
+   "rot": [
+    0.0,
+    2.6,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -21.265,
+    0.0,
+    0.4
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.758,
+    0.0,
+    0.05
+   ],
+   "prop": "acre_tablet_halo",
+   "rot": [
+    0.0,
+    6.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/floor_dirt_grave",
+   "pos": [
+    -11.758,
+    -1.13,
+    2.15
+   ],
+   "type": "model"
+  },
+  {
+   "cell": 0.25,
+   "cells": "1111111111111/1111111111111/1111111111111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111111111111/1111111111111/1111111111111",
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    -11.758,
+    -0.07,
+    2.15
+   ],
+   "size": [
+    3.9,
+    0.12,
+    4.2
+   ],
+   "smooth": 0.5,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -8.408,
+    0.0,
+    0.4
+   ],
+   "prop": "halloween/gravemarker_A",
+   "rot": [
+    0.0,
+    2.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -8.408,
+    0.0,
+    1.85
+   ],
+   "rot": [
+    0.0,
+    -1.3,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -24.754,
+    0.0,
+    5.3
+   ],
+   "prop": "halloween/grave_B",
+   "rot": [
+    0.0,
+    6.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.409,
+    0.0,
+    4.95
+   ],
+   "prop": "acre_tablet_halo",
+   "rot": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/floor_dirt_grave",
+   "pos": [
+    -21.409,
+    -1.13,
+    7.05
+   ],
+   "type": "model"
+  },
+  {
+   "cell": 0.25,
+   "cells": "1111111111111/1111111111111/1111111111111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111111111111/1111111111111/1111111111111",
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    -21.409,
+    -0.07,
+    7.05
+   ],
+   "size": [
+    3.9,
+    0.12,
+    4.2
+   ],
+   "smooth": 0.5,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -17.981,
+    0.0,
+    5.3
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    1.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.996,
+    0.0,
+    5.3
+   ],
+   "prop": "acre_urn",
+   "rot": [
+    0.0,
+    357.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -14.996,
+    0.0,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    0.7,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -11.643,
+    0.0,
+    5.3
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    6.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    -11.643,
+    0.0,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    -1.5,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_dead_large",
+   "pos": [
+    -25.4,
+    0.0,
+    -4.4
+   ],
+   "rot": [
+    0.0,
+    335.9,
+    0.0
+   ],
+   "size": [
+    1.25,
+    1.25,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "maple",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -8.0,
+    0.0,
+    6.9
+   ],
+   "rot": [
+    0.0,
+    229.8,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    7.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    10.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    16.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    19.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    25.5,
+    0.0,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    7.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    13.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    16.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    22.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_broken",
+   "pos": [
+    25.5,
+    0.0,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    6.0,
+    0.0,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    6.0,
+    0.0,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    6.0,
+    0.0,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_broken",
+   "pos": [
+    6.0,
+    0.0,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    27.0,
+    0.0,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    27.0,
+    0.0,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_broken",
+   "pos": [
+    27.0,
+    0.0,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence",
+   "pos": [
+    27.0,
+    0.0,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    6.0,
+    0.0,
+    -6.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    27.0,
+    0.0,
+    -6.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    6.0,
+    0.0,
+    9.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/fence_pillar",
+   "pos": [
+    27.0,
+    0.0,
+    9.0
+   ],
+   "size": [
+    1.25,
+    1.1,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "mourning_angel",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    16.5,
+    0.0,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    11.475,
+    0.0,
+    -4.5
+   ],
+   "prop": "halloween/grave_A_destroyed",
+   "rot": [
+    0.0,
+    354.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.965,
+    0.0,
+    -4.5
+   ],
+   "prop": "acre_tablet_horns",
+   "rot": [
+    0.0,
+    353.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    14.965,
+    0.0,
+    -3.05
+   ],
+   "rot": [
+    0.0,
+    -0.7,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    17.994,
+    0.0,
+    -4.5
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    356.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.298,
+    0.0,
+    -4.85
+   ],
+   "prop": "acre_obelisk",
+   "rot": [
+    0.0,
+    5.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/floor_dirt_grave",
+   "pos": [
+    21.298,
+    -1.13,
+    -2.75
+   ],
+   "type": "model"
+  },
+  {
+   "cell": 0.25,
+   "cells": "1111111111111/1111111111111/1111111111111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111111111111/1111111111111/1111111111111",
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    21.298,
+    -0.07,
+    -2.75
+   ],
+   "size": [
+    3.9,
+    0.12,
+    4.2
+   ],
+   "smooth": 0.5,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    24.545,
+    0.0,
+    -4.5
+   ],
+   "prop": "halloween/grave_A",
+   "rot": [
+    0.0,
+    356.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.409,
+    0.0,
+    0.4
+   ],
+   "prop": "halloween/gravemarker_B",
+   "rot": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.678,
+    0.0,
+    0.05
+   ],
+   "prop": "acre_obelisk",
+   "rot": [
+    0.0,
+    1.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/floor_dirt_grave",
+   "pos": [
+    11.678,
+    -1.13,
+    2.15
+   ],
+   "type": "model"
+  },
+  {
+   "cell": 0.25,
+   "cells": "1111111111111/1111111111111/1111111111111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111111111111/1111111111111/1111111111111",
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    11.678,
+    -0.07,
+    2.15
+   ],
+   "size": [
+    3.9,
+    0.12,
+    4.2
+   ],
+   "smooth": 0.5,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    21.449,
+    0.0,
+    0.4
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.633,
+    0.0,
+    0.4
+   ],
+   "prop": "acre_obelisk",
+   "rot": [
+    0.0,
+    5.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    24.633,
+    0.0,
+    1.85
+   ],
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    8.26,
+    0.0,
+    5.3
+   ],
+   "prop": "acre_tablet_horns",
+   "rot": [
+    0.0,
+    356.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    8.26,
+    0.0,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    -1.4,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    11.715,
+    0.0,
+    5.3
+   ],
+   "prop": "halloween/gravemarker_B",
+   "rot": [
+    0.0,
+    355.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 24,
+   "pos": [
+    11.715,
+    0.0,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "size": [
+    1.05,
+    0.34,
+    2.1
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    14.721,
+    0.0,
+    5.3
+   ],
+   "prop": "acre_obelisk",
+   "rot": [
+    0.0,
+    6.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.083,
+    0.0,
+    4.95
+   ],
+   "prop": "halloween/grave_A_destroyed",
+   "rot": [
+    0.0,
+    353.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/floor_dirt_grave",
+   "pos": [
+    18.083,
+    -1.13,
+    7.05
+   ],
+   "type": "model"
+  },
+  {
+   "cell": 0.25,
+   "cells": "1111111111111/1111111111111/1111111111111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111000001111/1111111111111/1111111111111/1111111111111",
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.083,
+    -0.07,
+    7.05
+   ],
+   "size": [
+    3.9,
+    0.12,
+    4.2
+   ],
+   "smooth": 0.5,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    21.458,
+    0.0,
+    5.3
+   ],
+   "prop": "acre_tablet_horns",
+   "rot": [
+    0.0,
+    353.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_dead_large",
+   "pos": [
+    7.6,
+    0.0,
+    -4.4
+   ],
+   "rot": [
+    0.0,
+    64.9,
+    0.0
+   ],
+   "size": [
+    1.25,
+    1.25,
+    1.25
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "oak",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    25.0,
+    0.0,
+    6.9
+   ],
+   "rot": [
+    0.0,
+    1.6,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "swing_oak",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "cell": 0.5,
+   "cells": "0000000000000000/0000001111000000/0000111111110000/0001111111111000/0011111111111100/0011111111111100/0111111111111110/0111111111111110/0111111111111110/0111111111111110/0011111111111100/0011111111111100/0001111111111000/0000111111110000/0000001111000000/0000000000000000",
+   "locked": true,
+   "look": 32,
+   "pos": [
+    0.0,
+    -0.06,
+    1.5
+   ],
+   "size": [
+    8.0,
+    0.12,
+    8.0
+   ],
+   "smooth": 0.8,
+   "type": "ground"
+  },
+  {
+   "pos": [
+    4.417,
+    0.0,
+    3.107
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.0,
+    4.521
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.816,
+    0.0,
+    -3.129
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "edge": 0.6,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    -20.0,
+    -0.08,
+    -19.9
+   ],
+   "size": [
+    18.0,
+    0.12,
+    18.0
+   ],
+   "smooth": 0.6,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -20.0,
+    0.0,
+    -28.4
+   ],
+   "size": [
+    17.9,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -18.3,
+    0.0,
+    -21.6
+   ],
+   "size": [
+    14.5,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -26.8,
+    0.0,
+    -18.2
+   ],
+   "size": [
+    4.3,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -14.9,
+    0.0,
+    -18.2
+   ],
+   "size": [
+    7.7,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -21.7,
+    0.0,
+    -14.8
+   ],
+   "size": [
+    7.7,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -26.8,
+    0.0,
+    -11.4
+   ],
+   "size": [
+    4.3,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -14.9,
+    0.0,
+    -11.4
+   ],
+   "size": [
+    7.7,
+    2.3,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -28.5,
+    0.0,
+    -19.9
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    16.2,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -25.1,
+    0.0,
+    -23.3
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -21.7,
+    0.0,
+    -26.7
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -21.7,
+    0.0,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    9.4,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -18.3,
+    0.0,
+    -23.3
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -14.9,
+    0.0,
+    -26.7
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -14.9,
+    0.0,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -11.5,
+    0.0,
+    -23.3
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 39,
+   "pos": [
+    -11.5,
+    0.0,
+    -13.1
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    2.6,
+    2.28,
+    0.86
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    -19.15,
+    0.0,
+    -19.9
+   ],
+   "prop": "halloween/shrine_candles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ff8a4a",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -19.66,
+    1.7,
+    -19.9
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -26.8,
+    0.0,
+    -26.53
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    308.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.2,
+    0.0,
+    -26.36
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    276.7,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.14,
+    0.0,
+    -16.16
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    255.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.2,
+    0.0,
+    -19.9
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    216.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    0.0,
+    -22.96
+   ],
+   "prop": "halloween/gravemarker_B",
+   "rot": [
+    0.0,
+    145.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.0,
+    -16.5
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    311.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    0.0,
+    -13.1
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    154.9,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.94,
+    0.0,
+    -12.93
+   ],
+   "prop": "halloween/pumpkin_yellow",
+   "rot": [
+    0.0,
+    102.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.0,
+    -26.7
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    247.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "crooked_crypt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    0.0,
+    -20.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wayside_shrine",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    9.6,
+    0.0,
+    -13.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff6a35",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    18.0,
+    4.6,
+    -20.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "table_tomb",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.6,
+    0.0,
+    -21.4
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "table_tomb",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    27.2,
+    0.0,
+    -18.0
+   ],
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_dead_large",
+   "pos": [
+    9.4,
+    0.0,
+    -28.4
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_dead_medium",
+   "pos": [
+    28.8,
+    0.0,
+    -14.6
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "evil_tree_med",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.6,
+    0.0,
+    -26.6
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    25.6,
+    0.0,
+    -21.0
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    0.0,
+    -24.0
+   ],
+   "prop": "halloween/coffin_decorated",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.6,
+    0.0,
+    -20.0
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    0.0,
+    -17.2
+   ],
+   "prop": "halloween/coffin_decorated",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.4,
+    0.0,
+    -12.2
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.3,
+    0.0,
+    -11.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.7,
+    0.0,
+    -11.9
+   ],
+   "type": "building"
+  },
+  {
+   "edge": 0.8,
+   "locked": true,
+   "look": 1,
+   "pos": [
+    18.2,
+    -0.08,
+    21.6
+   ],
+   "size": [
+    18.0,
+    0.12,
+    12.4
+   ],
+   "smooth": 1.0,
+   "type": "ground"
+  },
+  {
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.2,
+    -0.02,
+    16.8
+   ],
+   "size": [
+    15.6,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.4,
+   "type": "ground"
+  },
+  {
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.2,
+    -0.02,
+    19.2
+   ],
+   "size": [
+    15.6,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.4,
+   "type": "ground"
+  },
+  {
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.2,
+    -0.02,
+    21.6
+   ],
+   "size": [
+    15.6,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.4,
+   "type": "ground"
+  },
+  {
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.2,
+    -0.02,
+    24.0
+   ],
+   "size": [
+    15.6,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.4,
+   "type": "ground"
+  },
+  {
+   "edge": 0.4,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.2,
+    -0.02,
+    26.4
+   ],
+   "size": [
+    15.6,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.4,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 17,
+   "pos": [
+    8.6,
+    0.0,
+    16.9
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    0.6,
+    0.12
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 17,
+   "pos": [
+    8.6,
+    0.0,
+    24.4
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    6.4,
+    0.6,
+    0.12
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 17,
+   "pos": [
+    13.4,
+    0.0,
+    15.0
+   ],
+   "size": [
+    6.0,
+    0.6,
+    0.12
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 17,
+   "pos": [
+    23.6,
+    0.0,
+    15.0
+   ],
+   "size": [
+    8.0,
+    0.6,
+    0.12
+   ],
+   "type": "ground"
+  },
+  {
+   "kind": "outhouse",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    28.6,
+    0.0,
+    28.4
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    18.2,
+    0.0,
+    20.4
+   ],
+   "prop": "med_scarecrow",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    18.2,
+    2.8,
+    22.6
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    11.172,
+    0.1,
+    16.837
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    337.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.598,
+    0.1,
+    16.693
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    223.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.827,
+    0.1,
+    16.753
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    107.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.64,
+    0.1,
+    16.832
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    329.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.329,
+    0.1,
+    16.675
+   ],
+   "prop": "halloween/pumpkin_yellow",
+   "rot": [
+    0.0,
+    134.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "fern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.689,
+    0.0,
+    16.722
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    25.08,
+    0.1,
+    16.888
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    252.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.145,
+    0.1,
+    19.078
+   ],
+   "prop": "halloween/pumpkin_yellow_small",
+   "rot": [
+    0.0,
+    234.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.331,
+    0.1,
+    19.333
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    338.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.869,
+    0.1,
+    19.237
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    284.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.385,
+    0.1,
+    19.091
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    312.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.05,
+    0.1,
+    19.195
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    179.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.17,
+    0.1,
+    19.222
+   ],
+   "prop": "halloween/pumpkin_yellow",
+   "rot": [
+    0.0,
+    358.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.884,
+    0.1,
+    19.268
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    139.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.072,
+    0.1,
+    21.67
+   ],
+   "prop": "halloween/pumpkin_yellow_small",
+   "rot": [
+    0.0,
+    202.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.633,
+    0.1,
+    21.546
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    197.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.833,
+    0.1,
+    21.554
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    104.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "fern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.477,
+    0.0,
+    21.747
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    20.288,
+    0.1,
+    21.603
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    90.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.755,
+    0.1,
+    21.743
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    348.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.937,
+    0.1,
+    21.7
+   ],
+   "prop": "halloween/pumpkin_yellow",
+   "rot": [
+    0.0,
+    174.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.194,
+    0.1,
+    23.982
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    215.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.172,
+    0.1,
+    24.117
+   ],
+   "prop": "halloween/pumpkin_yellow_small",
+   "rot": [
+    0.0,
+    126.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.518,
+    0.1,
+    23.862
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    248.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "fern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.856,
+    0.0,
+    23.949
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    20.136,
+    0.1,
+    24.046
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.722,
+    0.1,
+    24.004
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    67.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.105,
+    0.1,
+    23.957
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    63.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.423,
+    0.1,
+    26.34
+   ],
+   "prop": "halloween/pumpkin_yellow",
+   "rot": [
+    0.0,
+    317.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.511,
+    0.1,
+    26.402
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    54.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "fern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.374,
+    0.0,
+    26.533
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    17.59,
+    0.1,
+    26.31
+   ],
+   "prop": "halloween/pumpkin_yellow_small",
+   "rot": [
+    0.0,
+    184.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.33,
+    0.1,
+    26.307
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    22.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "fern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.796,
+    0.0,
+    26.329
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    25.009,
+    0.1,
+    26.275
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    308.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.8,
+    0.0,
+    16.2
+   ],
+   "prop": "halloween/pumpkin_orange_jackolantern",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.9,
+    0.0,
+    26.6
+   ],
+   "prop": "halloween/pumpkin_yellow_jackolantern",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.0,
+    19.4
+   ],
+   "prop": "jack_o_lantern_grin",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.5,
+    0.0,
+    20.7
+   ],
+   "prop": "jack_o_lantern_scary",
+   "rot": [
+    0.0,
+    255.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.4,
+    0.0,
+    14.0
+   ],
+   "prop": "jack_o_lantern_goofy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.6,
+    0.0,
+    16.4
+   ],
+   "prop": "halloween/pumpkin_orange_jackolantern",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    0.0,
+    20.2
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.0,
+    21.8
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.4,
+    0.0,
+    28.4
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "medieval/wheelbarrow",
+   "pos": [
+    24.6,
+    0.0,
+    13.2
+   ],
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "size": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -3.6,
+    0.0,
+    27.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -3.6,
+    2.2,
+    27.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    2.5,
+    0.0,
+    22.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    2.5,
+    2.2,
+    22.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -2.5,
+    0.0,
+    16.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -2.5,
+    2.2,
+    16.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    2.5,
+    0.0,
+    10.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    2.5,
+    2.2,
+    10.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -2.5,
+    0.0,
+    -5.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -2.5,
+    2.2,
+    -5.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    2.5,
+    0.0,
+    -11.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    2.5,
+    2.2,
+    -11.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -2.5,
+    0.0,
+    -17.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -2.5,
+    2.2,
+    -17.8
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    2.5,
+    0.0,
+    -24.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    2.5,
+    2.2,
+    -24.2
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -10.8,
+    0.0,
+    17.8
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -10.8,
+    2.2,
+    17.8
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -28.0,
+    0.0,
+    10.9
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -28.0,
+    2.2,
+    10.9
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    28.0,
+    0.0,
+    10.9
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    28.0,
+    2.2,
+    10.9
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -16.5,
+    0.0,
+    11.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -16.5,
+    2.2,
+    11.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    16.4,
+    0.0,
+    11.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    16.4,
+    2.2,
+    11.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -10.0,
+    0.0,
+    -10.6
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -10.0,
+    2.2,
+    -10.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    27.9,
+    0.0,
+    -7.4
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    27.9,
+    2.2,
+    -7.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    12.4,
+    0.0,
+    -10.6
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    12.4,
+    2.2,
+    -10.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -28.0,
+    0.0,
+    -7.4
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb45e",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -28.0,
+    2.2,
+    -7.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -11.6,
+    0.0,
+    17.4
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.0,
+    0.0,
+    25.6
+   ],
+   "prop": "halloween/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.6,
+    0.0,
+    20.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.7,
+    0.0,
+    21.8
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.8,
+    0.0,
+    22.0
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.2,
+    0.0,
+    27.6
+   ],
+   "prop": "halloween/shrine",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.0,
+    0.0,
+    16.2
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.0,
+    0.0,
+    -13.4
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.6,
+    0.0,
+    5.2
+   ],
+   "prop": "halloween/lantern_standing_victorian",
+   "rot": [
+    0.0,
+    224.1,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.0,
+    0.2
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    61.7,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.0,
+    5.4
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    304.9,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    0.0,
+    0.4
+   ],
+   "prop": "halloween/lantern_standing_carriage",
+   "rot": [
+    0.0,
+    154.1,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.0,
+    6.0
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    261.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.2,
+    0.0,
+    -12.9
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    356.2,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.8,
+    0.0,
+    -12.9
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    241.4,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.4,
+    0.0,
+    -9.8
+   ],
+   "prop": "halloween/lantern_standing_victorian",
+   "rot": [
+    0.0,
+    205.6,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    0.0,
+    14.2
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    270.6,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.4,
+    0.0,
+    8.9
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    223.6,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.3,
+    0.0,
+    -6.2
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    240.5,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.4,
+    0.0,
+    -14.6
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    48.5,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    0.0,
+    -21.0
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    104.5,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.0,
+    18.2
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    206.8,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.0,
+    0.0,
+    13.9
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    306.8,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    0.0,
+    13.8
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    157.9,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.4,
+    0.0,
+    -10.4
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    116.1,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.4,
+    0.0,
+    -10.3
+   ],
+   "prop": "acre_lamp",
+   "rot": [
+    0.0,
+    279.6,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.0,
+    27.6
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    133.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.0,
+    0.0,
+    14.4
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    331.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.9,
+    0.0,
+    -11.0
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    27.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    0.0,
+    14.0
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    72.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.0,
+    25.6
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    292.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.2,
+    0.0,
+    -27.6
+   ],
+   "prop": "acre_leaf_heap",
+   "rot": [
+    0.0,
+    32.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.0,
+    0.0,
+    19.6
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    191.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.6,
+    0.0,
+    24.6
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    194.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.0,
+    14.2
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    313.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.6,
+    0.0,
+    15.0
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.0,
+    25.6
+   ],
+   "prop": "acre_urn",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    0.0,
+    -14.6
+   ],
+   "prop": "acre_obelisk",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.692,
+    0.0,
+    -0.143
+   ],
+   "prop": "tool_spade",
+   "rot": [
+    0.0,
+    30.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.928,
+    0.0,
+    4.378
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    199.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.472,
+    0.0,
+    1.988
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    187.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.97,
+    0.0,
+    4.832
+   ],
+   "prop": "tool_spade_medieval",
+   "rot": [
+    0.0,
+    80.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.086,
+    0.0,
+    0.759
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    153.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.442,
+    0.0,
+    -2.598
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    269.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.01,
+    0.0,
+    -19.023
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    111.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.48,
+    0.0,
+    -23.541
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    357.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.981,
+    0.0,
+    -17.259
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    120.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.631,
+    0.0,
+    -17.588
+   ],
+   "prop": "halloween/candle_triple",
+   "rot": [
+    0.0,
+    355.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.165,
+    0.0,
+    16.085
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    104.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.314,
+    0.0,
+    15.888
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    129.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.861,
+    0.0,
+    15.968
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    208.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.333,
+    0.0,
+    -19.364
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    217.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.664,
+    0.0,
+    -16.707
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    95.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.6,
+    0.0,
+    4.9
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.3,
+    0.0,
+    4.4
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.6,
+    0.0,
+    4.4
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.8,
+    0.0,
+    3.4
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.0,
+    0.0,
+    -20.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "evil_fingers",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.0,
+    0.0,
+    -13.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "amount": 0.5,
+   "kind": "haunting",
+   "locked": true,
+   "pos": [
+    16.5,
+    0.4,
+    2.0
+   ],
+   "scale": 0.75,
+   "type": "effect"
+  },
+  {
+   "amount": 0.7,
+   "kind": "ghosts",
+   "locked": true,
+   "pos": [
+    -14.8,
+    0.1,
+    1.6
+   ],
+   "type": "effect"
+  },
+  {
+   "kind": "demon_eyes",
+   "locked": true,
+   "pos": [
+    -12.0,
+    1.0,
+    -26.8
+   ],
+   "type": "effect"
+  },
+  {
+   "kind": "oak",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    5.4,
+    0.0,
+    25.4
+   ],
+   "rot": [
+    0.0,
+    115.8,
+    0.0
+   ],
+   "size": [
+    1.05,
+    1.05,
+    1.05
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "maple",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -5.8,
+    0.0,
+    24.6
+   ],
+   "rot": [
+    0.0,
+    223.9,
+    0.0
+   ],
+   "size": [
+    1.05,
+    1.05,
+    1.05
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "oak",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -4.9,
+    0.0,
+    14.7
+   ],
+   "rot": [
+    0.0,
+    298.9,
+    0.0
+   ],
+   "size": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "maple",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    5.2,
+    0.0,
+    18.4
+   ],
+   "rot": [
+    0.0,
+    167.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "birch",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -28.9,
+    0.0,
+    28.7
+   ],
+   "rot": [
+    0.0,
+    307.7,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "oak",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -7.2,
+    0.0,
+    -13.6
+   ],
+   "rot": [
+    0.0,
+    90.6,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "maple",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -8.2,
+    0.0,
+    -21.4
+   ],
+   "rot": [
+    0.0,
+    305.8,
+    0.0
+   ],
+   "size": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "maple",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    5.6,
+    0.0,
+    -14.8
+   ],
+   "rot": [
+    0.0,
+    188.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "birch",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    28.9,
+    0.0,
+    -9.9
+   ],
+   "rot": [
+    0.0,
+    71.8,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "oak",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    28.4,
+    0.0,
+    -26.6
+   ],
+   "rot": [
+    0.0,
+    157.5,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "birch",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -29.6,
+    0.0,
+    -9.9
+   ],
+   "rot": [
+    0.0,
+    270.9,
+    0.0
+   ],
+   "size": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "leaf_fall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "leaf_fall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.0,
+    0.0,
+    22.0
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    0.9,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "leaf_fall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.4,
+    0.0,
+    -17.0
+   ],
+   "size": [
+    0.8,
+    0.9,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffa24a",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    2.2,
+    3.4,
+    4.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffa24a",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    -2.6,
+    3.4,
+    -0.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "edge": 1.2,
+   "locked": true,
+   "look": 32,
+   "pos": [
+    18.0,
+    -0.08,
+    -20.4
+   ],
+   "size": [
+    17.0,
+    0.1,
+    14.5
+   ],
+   "smooth": 1.5,
+   "type": "ground"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -29.505,
+    0.0,
+    30.303
+   ],
+   "rot": [
+    0.0,
+    226.1,
+    0.0
+   ],
+   "size": [
+    0.845,
+    0.98236,
+    0.71018
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -29.178,
+    0.0,
+    -30.087
+   ],
+   "rot": [
+    0.0,
+    202.3,
+    0.0
+   ],
+   "size": [
+    0.73122,
+    0.89153,
+    0.92244
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.392,
+    0.0,
+    -29.428
+   ],
+   "rot": [
+    0.0,
+    338.3,
+    0.0
+   ],
+   "size": [
+    1.1491,
+    0.92545,
+    0.87455
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    29.993,
+    0.0,
+    -29.375
+   ],
+   "rot": [
+    0.0,
+    148.0,
+    0.0
+   ],
+   "size": [
+    1.06749,
+    0.94535,
+    0.74695
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.78,
+    0.0,
+    29.952
+   ],
+   "rot": [
+    0.0,
+    240.6,
+    0.0
+   ],
+   "size": [
+    1.05093,
+    0.89558,
+    0.62617
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.907,
+    0.0,
+    -26.455
+   ],
+   "rot": [
+    0.0,
+    323.4,
+    0.0
+   ],
+   "size": [
+    1.21825,
+    0.99751,
+    0.61944
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    30.664,
+    0.0,
+    -26.542
+   ],
+   "rot": [
+    0.0,
+    37.2,
+    0.0
+   ],
+   "size": [
+    1.1113,
+    0.99878,
+    0.98633
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.39,
+    0.0,
+    -30.18
+   ],
+   "rot": [
+    0.0,
+    192.7,
+    0.0
+   ],
+   "size": [
+    1.00925,
+    0.8476,
+    0.74184
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.326,
+    0.0,
+    -23.941
+   ],
+   "rot": [
+    0.0,
+    210.8,
+    0.0
+   ],
+   "size": [
+    0.71692,
+    0.99896,
+    0.75803
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.469,
+    0.0,
+    -23.809
+   ],
+   "rot": [
+    0.0,
+    129.6,
+    0.0
+   ],
+   "size": [
+    0.85691,
+    0.99693,
+    0.65434
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    29.784,
+    0.0,
+    -21.15
+   ],
+   "rot": [
+    0.0,
+    228.7,
+    0.0
+   ],
+   "size": [
+    0.74146,
+    0.85939,
+    0.97535
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -17.614,
+    0.0,
+    -30.269
+   ],
+   "rot": [
+    0.0,
+    2.3,
+    0.0
+   ],
+   "size": [
+    1.17154,
+    0.89285,
+    0.82409
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    29.812,
+    0.0,
+    -18.289
+   ],
+   "rot": [
+    0.0,
+    90.9,
+    0.0
+   ],
+   "size": [
+    0.93,
+    0.9006,
+    0.8543
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.846,
+    0.0,
+    30.328
+   ],
+   "rot": [
+    0.0,
+    61.7,
+    0.0
+   ],
+   "size": [
+    0.81396,
+    0.82408,
+    0.80118
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    30.641,
+    0.0,
+    -15.428
+   ],
+   "rot": [
+    0.0,
+    236.1,
+    0.0
+   ],
+   "size": [
+    1.16871,
+    0.9518,
+    0.96548
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.997,
+    0.0,
+    29.975
+   ],
+   "rot": [
+    0.0,
+    247.3,
+    0.0
+   ],
+   "size": [
+    1.02105,
+    0.94525,
+    0.85972
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.69,
+    0.0,
+    30.162
+   ],
+   "rot": [
+    0.0,
+    240.3,
+    0.0
+   ],
+   "size": [
+    1.05799,
+    0.82193,
+    0.86691
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.053,
+    0.0,
+    -9.935
+   ],
+   "rot": [
+    0.0,
+    154.2,
+    0.0
+   ],
+   "size": [
+    0.73169,
+    0.80312,
+    0.65637
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.992,
+    0.0,
+    30.144
+   ],
+   "rot": [
+    0.0,
+    25.5,
+    0.0
+   ],
+   "size": [
+    0.97771,
+    0.93881,
+    0.79391
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.819,
+    0.0,
+    -30.494
+   ],
+   "rot": [
+    0.0,
+    348.8,
+    0.0
+   ],
+   "size": [
+    0.92261,
+    0.80786,
+    0.61182
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.934,
+    0.0,
+    -7.083
+   ],
+   "rot": [
+    0.0,
+    202.8,
+    0.0
+   ],
+   "size": [
+    1.04151,
+    0.93643,
+    0.76881
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.948,
+    0.0,
+    -30.15
+   ],
+   "rot": [
+    0.0,
+    164.1,
+    0.0
+   ],
+   "size": [
+    0.87606,
+    0.8205,
+    0.98904
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.501,
+    0.0,
+    -30.171
+   ],
+   "rot": [
+    0.0,
+    210.9,
+    0.0
+   ],
+   "size": [
+    0.80893,
+    0.87986,
+    0.7216
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.452,
+    0.0,
+    -30.405
+   ],
+   "rot": [
+    0.0,
+    21.3,
+    0.0
+   ],
+   "size": [
+    0.73422,
+    0.93691,
+    0.93143
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.913,
+    0.0,
+    -30.519
+   ],
+   "rot": [
+    0.0,
+    173.4,
+    0.0
+   ],
+   "size": [
+    0.7602,
+    0.94392,
+    0.96721
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.077,
+    0.0,
+    -30.404
+   ],
+   "rot": [
+    0.0,
+    136.6,
+    0.0
+   ],
+   "size": [
+    1.24482,
+    0.98159,
+    0.8854
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.186,
+    0.0,
+    -30.314
+   ],
+   "rot": [
+    0.0,
+    80.2,
+    0.0
+   ],
+   "size": [
+    0.78602,
+    0.92827,
+    0.96967
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.907,
+    0.0,
+    10.038
+   ],
+   "rot": [
+    0.0,
+    250.8,
+    0.0
+   ],
+   "size": [
+    0.975,
+    0.90971,
+    0.63115
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.366,
+    0.0,
+    30.406
+   ],
+   "rot": [
+    0.0,
+    217.2,
+    0.0
+   ],
+   "size": [
+    1.22823,
+    0.98677,
+    0.75902
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -30.004,
+    0.0,
+    12.663
+   ],
+   "rot": [
+    0.0,
+    308.4,
+    0.0
+   ],
+   "size": [
+    1.09281,
+    0.96826,
+    0.60391
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.419,
+    0.0,
+    30.163
+   ],
+   "rot": [
+    0.0,
+    308.7,
+    0.0
+   ],
+   "size": [
+    0.75143,
+    0.92058,
+    0.66307
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    14.968,
+    0.0,
+    -30.368
+   ],
+   "rot": [
+    0.0,
+    250.1,
+    0.0
+   ],
+   "size": [
+    1.04665,
+    0.84647,
+    0.73063
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.934,
+    0.0,
+    15.455
+   ],
+   "rot": [
+    0.0,
+    75.6,
+    0.0
+   ],
+   "size": [
+    1.14491,
+    0.9834,
+    0.78938
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    29.74,
+    0.0,
+    15.549
+   ],
+   "rot": [
+    0.0,
+    237.6,
+    0.0
+   ],
+   "size": [
+    0.79142,
+    0.88069,
+    0.76906
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.586,
+    0.0,
+    30.032
+   ],
+   "rot": [
+    0.0,
+    159.7,
+    0.0
+   ],
+   "size": [
+    0.73142,
+    0.80973,
+    0.90011
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.824,
+    0.0,
+    -30.51
+   ],
+   "rot": [
+    0.0,
+    237.6,
+    0.0
+   ],
+   "size": [
+    1.0974,
+    0.85773,
+    0.61349
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    21.361,
+    0.0,
+    30.361
+   ],
+   "rot": [
+    0.0,
+    81.5,
+    0.0
+   ],
+   "size": [
+    1.01892,
+    0.94156,
+    0.9813
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.692,
+    0.0,
+    -30.152
+   ],
+   "rot": [
+    0.0,
+    348.6,
+    0.0
+   ],
+   "size": [
+    1.07016,
+    0.80469,
+    0.66962
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.581,
+    0.0,
+    21.139
+   ],
+   "rot": [
+    0.0,
+    81.5,
+    0.0
+   ],
+   "size": [
+    0.91242,
+    0.88274,
+    0.60262
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.22,
+    0.0,
+    21.042
+   ],
+   "rot": [
+    0.0,
+    343.5,
+    0.0
+   ],
+   "size": [
+    0.79138,
+    0.95053,
+    0.99162
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.052,
+    0.0,
+    30.111
+   ],
+   "rot": [
+    0.0,
+    295.4,
+    0.0
+   ],
+   "size": [
+    1.07545,
+    0.84541,
+    0.81002
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.943,
+    0.0,
+    -30.135
+   ],
+   "rot": [
+    0.0,
+    27.0,
+    0.0
+   ],
+   "size": [
+    1.0746,
+    0.8778,
+    0.78783
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.801,
+    0.0,
+    23.667
+   ],
+   "rot": [
+    0.0,
+    359.9,
+    0.0
+   ],
+   "size": [
+    1.13959,
+    0.83391,
+    0.89753
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.356,
+    0.0,
+    23.708
+   ],
+   "rot": [
+    0.0,
+    353.2,
+    0.0
+   ],
+   "size": [
+    1.18864,
+    0.80134,
+    0.88087
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    27.196,
+    0.0,
+    30.376
+   ],
+   "rot": [
+    0.0,
+    28.0,
+    0.0
+   ],
+   "size": [
+    1.21157,
+    0.92097,
+    0.94274
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.565,
+    0.0,
+    -30.456
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "size": [
+    0.98109,
+    0.95484,
+    0.81885
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -30.272,
+    0.0,
+    26.606
+   ],
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "size": [
+    0.84974,
+    0.88409,
+    0.76685
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.577,
+    0.0,
+    26.498
+   ],
+   "rot": [
+    0.0,
+    27.2,
+    0.0
+   ],
+   "size": [
+    0.97568,
+    0.95191,
+    0.60033
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    28.834,
+    0.0,
+    -30.359
+   ],
+   "rot": [
+    0.0,
+    358.3,
+    0.0
+   ],
+   "size": [
+    1.04637,
+    0.80554,
+    0.80189
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -30.157,
+    0.0,
+    29.159
+   ],
+   "rot": [
+    0.0,
+    281.9,
+    0.0
+   ],
+   "size": [
+    0.99706,
+    0.99885,
+    0.83629
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    30.157,
+    0.0,
+    29.599
+   ],
+   "rot": [
+    0.0,
+    354.8,
+    0.0
+   ],
+   "size": [
+    1.2104,
+    0.949,
+    0.6179
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.839,
+    0.0,
+    6.253
+   ],
+   "rot": [
+    0.0,
+    277.7,
+    0.0
+   ],
+   "size": [
+    1.01581,
+    0.98921,
+    0.93107
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.945,
+    0.0,
+    6.692
+   ],
+   "rot": [
+    0.0,
+    288.9,
+    0.0
+   ],
+   "size": [
+    0.91494,
+    0.93249,
+    0.66542
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    25.722,
+    0.0,
+    5.711
+   ],
+   "rot": [
+    0.0,
+    294.2,
+    0.0
+   ],
+   "size": [
+    0.92213,
+    0.9636,
+    0.84293
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    24.242,
+    0.0,
+    7.341
+   ],
+   "rot": [
+    0.0,
+    73.6,
+    0.0
+   ],
+   "size": [
+    1.18472,
+    0.96251,
+    0.76567
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.726,
+    0.0,
+    25.389
+   ],
+   "rot": [
+    0.0,
+    185.5,
+    0.0
+   ],
+   "size": [
+    0.72912,
+    0.8881,
+    0.81596
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.258,
+    0.0,
+    24.734
+   ],
+   "rot": [
+    0.0,
+    321.0,
+    0.0
+   ],
+   "size": [
+    0.76682,
+    0.9495,
+    0.78888
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -4.977,
+    0.0,
+    24.314
+   ],
+   "rot": [
+    0.0,
+    11.4,
+    0.0
+   ],
+   "size": [
+    0.93243,
+    0.88633,
+    0.9368
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.377,
+    0.0,
+    14.208
+   ],
+   "rot": [
+    0.0,
+    261.8,
+    0.0
+   ],
+   "size": [
+    1.22275,
+    0.82228,
+    0.88004
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.014,
+    0.0,
+    19.362
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "size": [
+    0.73592,
+    0.93346,
+    0.82199
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -29.126,
+    0.0,
+    27.733
+   ],
+   "rot": [
+    0.0,
+    253.9,
+    0.0
+   ],
+   "size": [
+    0.74315,
+    0.83572,
+    0.60573
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -28.29,
+    0.0,
+    28.485
+   ],
+   "rot": [
+    0.0,
+    51.2,
+    0.0
+   ],
+   "size": [
+    0.76451,
+    0.9971,
+    0.72768
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.605,
+    0.0,
+    -14.484
+   ],
+   "rot": [
+    0.0,
+    69.2,
+    0.0
+   ],
+   "size": [
+    1.00897,
+    0.98186,
+    0.66583
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.145,
+    0.0,
+    -21.228
+   ],
+   "rot": [
+    0.0,
+    129.9,
+    0.0
+   ],
+   "size": [
+    0.74985,
+    0.97994,
+    0.97922
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.783,
+    0.0,
+    -20.878
+   ],
+   "rot": [
+    0.0,
+    355.4,
+    0.0
+   ],
+   "size": [
+    0.7542,
+    0.91178,
+    0.65705
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    29.039,
+    0.0,
+    -25.668
+   ],
+   "rot": [
+    0.0,
+    262.9,
+    0.0
+   ],
+   "size": [
+    0.71634,
+    0.89179,
+    0.61005
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    28.612,
+    0.0,
+    -26.51
+   ],
+   "rot": [
+    0.0,
+    38.9,
+    0.0
+   ],
+   "size": [
+    0.84722,
+    0.87263,
+    0.87801
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -29.651,
+    0.0,
+    -10.968
+   ],
+   "rot": [
+    0.0,
+    105.7,
+    0.0
+   ],
+   "size": [
+    0.70139,
+    0.83449,
+    0.74455
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.038,
+    0.0,
+    -5.45
+   ],
+   "rot": [
+    0.0,
+    190.1,
+    0.0
+   ],
+   "size": [
+    0.86729,
+    0.92526,
+    0.61293
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.387,
+    0.0,
+    8.532
+   ],
+   "rot": [
+    0.0,
+    328.2,
+    0.0
+   ],
+   "size": [
+    1.07192,
+    0.99917,
+    0.95341
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -13.569,
+    0.0,
+    -5.302
+   ],
+   "rot": [
+    0.0,
+    107.8,
+    0.0
+   ],
+   "size": [
+    0.78327,
+    0.8072,
+    0.66553
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -14.245,
+    0.0,
+    8.196
+   ],
+   "rot": [
+    0.0,
+    98.1,
+    0.0
+   ],
+   "size": [
+    0.85086,
+    0.93702,
+    0.62025
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.472,
+    0.0,
+    -5.597
+   ],
+   "rot": [
+    0.0,
+    300.5,
+    0.0
+   ],
+   "size": [
+    1.00377,
+    0.85754,
+    0.90826
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.724,
+    0.0,
+    8.272
+   ],
+   "rot": [
+    0.0,
+    259.8,
+    0.0
+   ],
+   "size": [
+    1.06094,
+    0.83806,
+    0.9638
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.621,
+    0.0,
+    -5.488
+   ],
+   "rot": [
+    0.0,
+    59.4,
+    0.0
+   ],
+   "size": [
+    1.10452,
+    0.96959,
+    0.63397
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    20.695,
+    0.0,
+    8.41
+   ],
+   "rot": [
+    0.0,
+    28.9,
+    0.0
+   ],
+   "size": [
+    1.02371,
+    0.86158,
+    0.71024
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.305,
+    0.0,
+    -5.694
+   ],
+   "rot": [
+    0.0,
+    210.6,
+    0.0
+   ],
+   "size": [
+    0.93464,
+    0.95248,
+    0.7653
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dry_grass",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.044,
+    0.0,
+    8.305
+   ],
+   "rot": [
+    0.0,
+    297.7,
+    0.0
+   ],
+   "size": [
+    1.20864,
+    0.90518,
+    0.90601
+   ],
+   "type": "building"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 32.0,
+ "terrain": {
+  "biome": "autumn",
+  "h": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "n": 71,
+  "seed": 0,
+  "shaped": true,
+  "step": 1.0
+ },
+ "time": "night",
+ "wall_color": "#5c5b5e",
+ "weather": "fog"
+}
