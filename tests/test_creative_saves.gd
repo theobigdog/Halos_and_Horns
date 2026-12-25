@@ -729,6 +729,7 @@ func _mirrors() -> void:
 # One thing about a piece changed: undo and redo draw it again, and leave the piece beside it.
 func _one_key() -> void:
 	_shaky["building firepit_stone0"] = true   # (its fire flickers by the clock)
+	_shaky["building hot_tub0"] = true   # (its light goes slowly through the colors, and holds each for a while: drawn twice, it may look the same)
 	for t: Array in [["ground:paving", "round", 50], ["ground:paving", "round", [0, 100, 0, 40]], ["ground:asphalt", "crop", [0.5, 0, 0, 1.0]], ["ground:edge_privacy", "style", 7],
 			["ground:marble", "style", 1], ["model:city/road_straight", "color", "#446688"], ["building:cottage", "look", 2], ["building:wet_street", "look", 3], ["building:firepit_stone", "fire", "out"], ["building:hot_tub", "tub_lights", "dusk"], ["ice", "round", 100]]:
 		ed.new_map()
