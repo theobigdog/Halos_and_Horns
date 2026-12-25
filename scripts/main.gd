@@ -399,10 +399,6 @@ func _ready() -> void:
 		title_screen.main = self
 		add_child(title_screen)
 		title_screen.build_stage()
-		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
-		while not title_screen.built() and Time.get_ticks_msec() < limit:
-			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
-			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
 	_handle_command_line()
@@ -429,10 +425,8 @@ var booted := false
 var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
 var title_screen: CanvasLayer = null # the title screen's backdrop and logo (never headless)
 var _boot_ms := 0
-# How long the loading screen waits for the title's 3D set (ms). Then the menu comes up over the splash picture and the set
-# fades in when it's ready. After an update, or with the graphics card's own cache gone, that takes 20 to 35 s: no use waiting.
-const TITLE_WAIT := 6000
-const TITLE_WAIT_COLD := 1500
+# The loading screen does not wait for the title's 3D set (Dec 25: it did, for up to 6 s of every start): the menu comes up over
+# the splash picture, which is that same set, and the set fades in when it's ready (title_screen.gd).
 
 
 # A loading screen is up (or gone). The main thread has little else to do, so it answers the worker for most of a frame
@@ -508,6 +502,13 @@ func _map_can_wait() -> bool:
 
 func map_pending() -> bool:
 	return _map_later != ""
+
+
+# The menu, with something still on its way that somebody may want any moment, or with somebody at it.
+const LATER_MS := 5000          # (a first guess) looks are only built for later after this long without input
+func _busy_menu() -> bool:
+	return mode == "menu" and _map_can_wait() and (map_pending() or title_screen != null and not title_screen.built() or FxWarmup.busy
+			or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms < LATER_MS)
 
 
 func _tick_map_later() -> void:
@@ -666,6 +667,7 @@ func _draw_ahead() -> void:
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
 var _map_screen: CanvasLayer = null
+const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no longer than this for the effects
 
 func _when_map_ready(go: Callable) -> void:
 	if _map_screen != null:
@@ -678,7 +680,9 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = true
 		if title_screen != null:
 			title_screen.hold(true)
-		while (_map_later != "" or FxWarmup.busy) and mode == "menu":
+		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
+		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
+		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == "menu":
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == "menu":
@@ -3760,9 +3764,12 @@ func _warm_looks() -> void:
 		list.append([team, outfits[team]])
 	for p in wardrobe_presets:
 		list.append([p["team"], Characters.own_outfit(p["outfit"], p["team"])])   # (stored as saved: worn as owned)
-	for team in ["angel", "demon"]:
-		for m in Characters.matching_sets(team):
-			list.append([team, m[1]])
+	# (Dec 25: the stock sets come ready built with the game now. Each was still drawn once behind the menu, half a minute and more of
+	# stops on every start, and their pipelines filled the graphics card's cache until it had to be emptied: every start cold again.)
+	if Characters.PieceCache._index().is_empty():
+		for team in ["angel", "demon"]:
+			for m in Characters.matching_sets(team):
+				list.append([team, m[1]])
 	for team in ["angel", "demon"]:
 		for s in Characters.options("skin", team):
 			var o: Dictionary = outfits[team].duplicate()
@@ -4700,7 +4707,8 @@ func _process(delta: float) -> void:
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
-	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY)
+	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
+	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
