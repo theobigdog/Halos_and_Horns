@@ -1,0 +1,14801 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "none",
+ "ceiling": 8.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#241d1c",
+ "mood": "well_done",
+ "name": "Well Done",
+ "pieces": [
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -23.92
+   ],
+   "size": [
+    8.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -11.25,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.0,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.55,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.4,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.55,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.0,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.25,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -23.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.4,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -21.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.8,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -8.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.92,
+    0.02,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -23.85
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -22.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -17.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    2.4,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -8.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.92,
+    0.02,
+    -1.35
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.81,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.42,
+    -21.0
+   ],
+   "size": [
+    8.0,
+    1.0,
+    2.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -8.0,
+    4.25,
+    -21.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    0.0,
+    4.25,
+    -21.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    8.0,
+    4.25,
+    -21.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.42,
+    -16.5
+   ],
+   "size": [
+    8.0,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.42,
+    -7.5
+   ],
+   "size": [
+    8.0,
+    1.0,
+    5.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -8.0,
+    4.25,
+    -11.25
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -8.0,
+    4.25,
+    -3.75
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    4.25,
+    -11.25
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    4.25,
+    -3.75
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    8.0,
+    4.25,
+    -11.25
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    8.0,
+    4.25,
+    -3.75
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -18.0,
+    0.02,
+    -23.92
+   ],
+   "size": [
+    4.0,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.25,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -21.0,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -15.75,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.5,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.92,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -23.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.4,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -21.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.8,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.4,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -18.0,
+    4.42,
+    -16.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    5.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -21.0,
+    3.8,
+    -21.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -21.0,
+    3.8,
+    -16.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -21.0,
+    3.8,
+    -11.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    3.8,
+    -21.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    3.8,
+    -16.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    3.8,
+    -11.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.25,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    0.5,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -21.0,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -15.75,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    2.5,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.25,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.5,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -15.0,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.75,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.92,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -18.0,
+    3.12,
+    -4.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -21.0,
+    2.5,
+    -6.75
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -21.0,
+    2.5,
+    -2.25
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    2.5,
+    -6.75
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    2.5,
+    -2.25
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.0,
+    0.02,
+    -23.92
+   ],
+   "size": [
+    4.0,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    16.0,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.6667,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    21.5,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.5,
+    0.02,
+    -9.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.3333,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    12.08,
+    0.02,
+    -23.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.1,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    12.08,
+    0.02,
+    -22.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    12.08,
+    0.02,
+    -17.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    2.4,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    12.08,
+    0.02,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    12.08,
+    0.02,
+    -9.75
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.92,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    1.2033,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.0,
+    3.62,
+    -16.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    5.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    15.0,
+    3.45,
+    -21.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    15.0,
+    3.45,
+    -16.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    15.0,
+    3.45,
+    -11.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    21.0,
+    3.45,
+    -21.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    21.0,
+    3.45,
+    -16.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#a9d4ff",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    21.0,
+    3.45,
+    -11.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    2.6667,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    21.5,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    1.0,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.5,
+    0.02,
+    -8.92
+   ],
+   "size": [
+    0.3333,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.75,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.0,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    20.25,
+    0.02,
+    -0.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.5,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.08,
+    0.02,
+    -7.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.08,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.08,
+    0.02,
+    -1.35
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.92,
+    0.02,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.21,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.62,
+    -4.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    15.0,
+    2.45,
+    -4.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd2a4",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    21.0,
+    2.45,
+    -4.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -11.25,
+    0.02,
+    0.08
+   ],
+   "size": [
+    0.5,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.0,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -5.55,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.3,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    0.08
+   ],
+   "size": [
+    2.4,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.55,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.3,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    9.0,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.25,
+    0.02,
+    0.08
+   ],
+   "size": [
+    0.5,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.5,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.625,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.75,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    9.75,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.625,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.25,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.92,
+    0.02,
+    0.95
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.6333,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.92,
+    0.02,
+    4.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.92,
+    0.02,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9333,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.92,
+    0.02,
+    11.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.92,
+    0.02,
+    14.05
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.6333,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.32,
+    7.5
+   ],
+   "size": [
+    8.0,
+    1.0,
+    5.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.75,
+    0.02,
+    0.08
+   ],
+   "size": [
+    0.5,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.0,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.0,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.25,
+    0.02,
+    0.08
+   ],
+   "size": [
+    2.5,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    13.8,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    18.0,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    22.2,
+    0.02,
+    14.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.08,
+    0.02,
+    0.95
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.6333,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.08,
+    0.02,
+    4.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.08,
+    0.02,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9333,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.08,
+    0.02,
+    11.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.08,
+    0.02,
+    14.05
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.6333,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    23.92,
+    0.02,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    1.3867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    18.0,
+    3.92,
+    7.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    5.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -5.25,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.5,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    15.08
+   ],
+   "size": [
+    2.0,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.25,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.5,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    23.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.42,
+    0.02,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.42,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.42,
+    0.02,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.42,
+    0.02,
+    16.35
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.42,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.42,
+    0.02,
+    22.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.4867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    4.22,
+    19.5
+   ],
+   "size": [
+    5.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.75,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.5,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.75,
+    0.02,
+    23.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.92,
+    0.02,
+    17.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.92,
+    0.02,
+    21.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.92,
+    0.02,
+    23.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.58,
+    0.02,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.58,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.58,
+    0.02,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.75,
+    3.12,
+    19.5
+   ],
+   "size": [
+    1.5,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.875,
+    0.02,
+    15.08
+   ],
+   "size": [
+    0.25,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    9.75,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.0,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    13.425,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.45,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    18.0,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.6,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    22.2,
+    0.02,
+    15.08
+   ],
+   "size": [
+    1.2,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.75,
+    0.02,
+    23.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.5,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.58,
+    0.02,
+    16.35
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.58,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.58,
+    0.02,
+    22.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    23.92,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.5867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.75,
+    4.52,
+    19.5
+   ],
+   "size": [
+    5.5,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    0.02,
+    23.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.92,
+    0.02,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.08,
+    0.02,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.08,
+    0.02,
+    17.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.08,
+    0.02,
+    21.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.08,
+    0.02,
+    23.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    6.32,
+    18.0
+   ],
+   "size": [
+    4.0,
+    1.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.25,
+    0.02,
+    0.08
+   ],
+   "size": [
+    2.5,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -15.0,
+    0.02,
+    0.08
+   ],
+   "size": [
+    1.0,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.75,
+    0.02,
+    0.08
+   ],
+   "size": [
+    0.5,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.55,
+    0.02,
+    11.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.9667,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.6,
+    0.02,
+    11.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.05,
+    0.02,
+    11.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.1,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.92,
+    0.02,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -12.08,
+    0.02,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    0.9333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.92,
+    0.02,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    0.98,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.92,
+    0.02,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.1867,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -19.55,
+    0.02,
+    12.08
+   ],
+   "size": [
+    2.9667,
+    0.98,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -13.6,
+    0.02,
+    12.08
+   ],
+   "size": [
+    1.0,
+    0.98,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.05,
+    0.02,
+    12.08
+   ],
+   "size": [
+    0.1,
+    0.98,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    3.02,
+    0.08
+   ],
+   "size": [
+    4.0,
+    1.18,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.92,
+    3.02,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    1.18,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    6.32,
+    6.0
+   ],
+   "size": [
+    4.0,
+    1.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -23.25,
+    2.907,
+    0.75
+   ],
+   "repeat2": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -23.25,
+    2.907,
+    2.25
+   ],
+   "repeat2": 2,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -18.75,
+    2.907,
+    0.75
+   ],
+   "repeat": 5,
+   "repeat2": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -18.75,
+    2.907,
+    2.25
+   ],
+   "repeat": 5,
+   "repeat2": 2,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -22.5,
+    2.907,
+    4.5
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -22.5,
+    2.907,
+    10.5
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#3a2418",
+   "locked": true,
+   "pos": [
+    -21.9,
+    2.69,
+    7.6
+   ],
+   "size": [
+    0.24,
+    0.22,
+    8.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a2418",
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.69,
+    7.6
+   ],
+   "size": [
+    0.24,
+    0.22,
+    8.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a2418",
+   "locked": true,
+   "pos": [
+    -14.1,
+    2.69,
+    7.6
+   ],
+   "size": [
+    0.24,
+    0.22,
+    8.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -12.0,
+    2.87,
+    6.75
+   ],
+   "size": [
+    0.36,
+    0.34,
+    10.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.87,
+    12.0
+   ],
+   "size": [
+    12.0,
+    0.34,
+    0.36
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -12.0,
+    6.4,
+    6.0
+   ],
+   "size": [
+    0.44,
+    0.5,
+    12.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -18.0,
+    6.4,
+    12.0
+   ],
+   "size": [
+    12.0,
+    0.5,
+    0.44
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -12.0,
+    3.22,
+    12.0
+   ],
+   "size": [
+    0.5,
+    6.4,
+    0.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#b98a3a",
+   "locked": true,
+   "pos": [
+    -12.0,
+    3.22,
+    12.0
+   ],
+   "size": [
+    0.56,
+    0.24,
+    0.56
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -22.5,
+    2.85,
+    1.5
+   ],
+   "size": [
+    0.12,
+    0.33,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -21.0,
+    2.85,
+    3.0
+   ],
+   "size": [
+    3.12,
+    0.33,
+    0.12
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#d8b8a6",
+   "locked": true,
+   "model": "restaurant/floor_kitchen",
+   "pos": [
+    -10.5,
+    -0.36,
+    -22.5
+   ],
+   "repeat": 8,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "color": "#d8b8a6",
+   "locked": true,
+   "model": "restaurant/floor_kitchen",
+   "pos": [
+    13.5,
+    -0.36,
+    -7.5
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -22.5,
+    -0.093,
+    -22.5
+   ],
+   "repeat": 4,
+   "repeat2": 5,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -22.5,
+    -0.093,
+    -7.5
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -22.5,
+    -0.093,
+    1.5
+   ],
+   "repeat": 4,
+   "repeat2": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    18.0,
+    -0.08,
+    -16.5
+   ],
+   "size": [
+    12.0,
+    0.1,
+    15.0
+   ],
+   "type": "ground"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -10.5,
+    -0.093,
+    1.5
+   ],
+   "repeat": 8,
+   "repeat2": 5,
+   "type": "model"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    13.5,
+    -0.093,
+    1.5
+   ],
+   "repeat": 4,
+   "repeat2": 5,
+   "type": "model"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    8.25,
+    -0.093,
+    15.75
+   ],
+   "repeat": 11,
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "color": "#f0d2c4",
+   "locked": true,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -11.25,
+    -0.093,
+    15.75
+   ],
+   "repeat": 3,
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    0.0,
+    -0.08,
+    19.5
+   ],
+   "size": [
+    15.0,
+    0.1,
+    9.0
+   ],
+   "style": 5,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    -18.0,
+    -0.08,
+    18.0
+   ],
+   "size": [
+    12.0,
+    0.1,
+    12.0
+   ],
+   "style": 5,
+   "type": "ground"
+  },
+  {
+   "kind": "wd_oven",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.0,
+    0.02,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_oven",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -3.0,
+    0.02,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_oven",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_oven",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    3.0,
+    0.02,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_oven",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    6.0,
+    0.02,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -6.0,
+    1.22,
+    -16.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    0.0,
+    1.22,
+    -16.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    6.0,
+    1.22,
+    -16.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -9.75,
+    0.02,
+    -15.08
+   ],
+   "size": [
+    1.5,
+    0.963,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    0.02,
+    -15.08
+   ],
+   "size": [
+    1.5,
+    0.963,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -9.75,
+    0.02,
+    -17.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    0.963,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    0.02,
+    -17.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    0.963,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#3a201a",
+   "locked": true,
+   "pos": [
+    -11.17,
+    1.47,
+    -16.5
+   ],
+   "size": [
+    1.62,
+    2.88,
+    2.66
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a201a",
+   "locked": true,
+   "pos": [
+    -8.33,
+    1.47,
+    -16.5
+   ],
+   "size": [
+    1.62,
+    2.88,
+    2.66
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a201a",
+   "locked": true,
+   "pos": [
+    -9.75,
+    1.89,
+    -16.5
+   ],
+   "size": [
+    1.22,
+    2.04,
+    2.66
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a201a",
+   "locked": true,
+   "pos": [
+    9.75,
+    1.47,
+    -16.5
+   ],
+   "size": [
+    4.46,
+    2.88,
+    2.66
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "look": 25,
+   "pos": [
+    -9.75,
+    0.0,
+    -16.5
+   ],
+   "size": [
+    1.2,
+    0.1,
+    2.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    -11.25,
+    2.907,
+    -17.25
+   ],
+   "repeat": 3,
+   "repeat2": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    8.25,
+    2.907,
+    -17.25
+   ],
+   "repeat": 3,
+   "repeat2": 2,
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -9.75,
+    0.52,
+    -16.5
+   ],
+   "range": 2.2,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/ladder_iron",
+   "pos": [
+    -8.0,
+    0.02,
+    -14.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/stairs_wood",
+   "pos": [
+    8.9,
+    0.02,
+    -20.24
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "wd_range",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -7.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -2.6,
+    2.02,
+    -7.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    2.6,
+    2.02,
+    -7.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -3.85,
+    0.945,
+    -8.02
+   ],
+   "prop": "restaurant/pot_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.75,
+    0.945,
+    -6.98
+   ],
+   "prop": "restaurant/pot_A_stew",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    0.945,
+    -8.03
+   ],
+   "prop": "restaurant/pot_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.55,
+    0.945,
+    -8.0
+   ],
+   "prop": "restaurant/pan_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.55,
+    0.945,
+    -6.98
+   ],
+   "prop": "restaurant/pot_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.6,
+    0.945,
+    -6.95
+   ],
+   "prop": "restaurant/pan_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.65,
+    0.945,
+    -8.0
+   ],
+   "prop": "restaurant/pot_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.65,
+    0.945,
+    -6.98
+   ],
+   "prop": "restaurant/pot_B_stew",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.85,
+    0.945,
+    -8.05
+   ],
+   "prop": "restaurant/pan_006",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.85,
+    0.945,
+    -6.95
+   ],
+   "prop": "restaurant/pot_large",
+   "type": "prop"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    -3.85,
+    1.47,
+    -8.02
+   ],
+   "scale": 0.7,
+   "type": "effect"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    0.55,
+    1.47,
+    -6.98
+   ],
+   "scale": 0.7,
+   "type": "effect"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    2.65,
+    1.47,
+    -6.98
+   ],
+   "scale": 0.7,
+   "type": "effect"
+  },
+  {
+   "kind": "power_wheel_medieval",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.0,
+    1.27,
+    -0.17
+   ],
+   "power": 1,
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "fire",
+   "locked": true,
+   "pos": [
+    -3.3,
+    0.97,
+    -7.5
+   ],
+   "power": 1,
+   "power_start": "off",
+   "scale": 1.1,
+   "type": "effect"
+  },
+  {
+   "kind": "fire",
+   "locked": true,
+   "pos": [
+    -1.1,
+    0.97,
+    -7.5
+   ],
+   "power": 1,
+   "power_start": "off",
+   "scale": 1.1,
+   "type": "effect"
+  },
+  {
+   "kind": "fire",
+   "locked": true,
+   "pos": [
+    1.1,
+    0.97,
+    -7.5
+   ],
+   "power": 1,
+   "power_start": "off",
+   "scale": 1.1,
+   "type": "effect"
+  },
+  {
+   "kind": "fire",
+   "locked": true,
+   "pos": [
+    3.3,
+    0.97,
+    -7.5
+   ],
+   "power": 1,
+   "power_start": "off",
+   "scale": 1.1,
+   "type": "effect"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 3.4,
+   "flicker": 7.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    1.9,
+    -7.5
+   ],
+   "power": 1,
+   "power_start": "off",
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -5.05,
+    0.02,
+    -11.7
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.8,
+    0.02,
+    -11.7
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.8,
+    0.02,
+    -11.7
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.05,
+    0.02,
+    -11.7
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.5,
+    0.775,
+    -11.33
+   ],
+   "prop": "restaurant/cuttingboard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.35,
+    0.85,
+    -11.33
+   ],
+   "prop": "restaurant/food_ingredient_carrot_pieces",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.775,
+    -12.0
+   ],
+   "prop": "restaurant/bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.16,
+    0.775,
+    -11.25
+   ],
+   "prop": "restaurant/food_ingredient_onion",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.47,
+    0.775,
+    -11.3
+   ],
+   "prop": "restaurant/food_ingredient_tomato",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.8,
+    0.775,
+    -11.2
+   ],
+   "prop": "restaurant/food_ingredient_tomato",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    0.775,
+    -12.0
+   ],
+   "prop": "restaurant/cuttingboard",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    0.85,
+    -12.0
+   ],
+   "prop": "restaurant/food_ingredient_onion_rings",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.7,
+    0.775,
+    -12.16
+   ],
+   "prop": "restaurant/food_ingredient_lettuce",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    0.775,
+    -11.3
+   ],
+   "prop": "restaurant/cuttingboard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    0.85,
+    -11.3
+   ],
+   "prop": "restaurant/food_ingredient_steak",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.775,
+    -11.35
+   ],
+   "prop": "restaurant/food_ingredient_steak_pieces",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.2,
+    0.775,
+    -12.1
+   ],
+   "prop": "restaurant/pan_006",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    0.775,
+    -12.15
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.75,
+    0.775,
+    -12.15
+   ],
+   "prop": "restaurant/jar_B_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.775,
+    -12.0
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.775,
+    -11.2
+   ],
+   "prop": "restaurant/cuttingboard",
+   "rot": [
+    0.0,
+    184.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.85,
+    -11.2
+   ],
+   "prop": "restaurant/food_ingredient_steak",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.3,
+    0.775,
+    -11.9
+   ],
+   "prop": "cheese_grater",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.1,
+    0.775,
+    -11.25
+   ],
+   "prop": "restaurant/food_ingredient_cheese",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    0.02,
+    -11.9
+   ],
+   "prop": "restaurant/crate_carrots",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.3,
+    0.02,
+    -13.12
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.3,
+    0.444,
+    -13.12
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.02,
+    -11.9
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.444,
+    -11.9
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.1,
+    0.02,
+    -12.9
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.2,
+    0.02,
+    -10.5
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "color": "#c9b8ac",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A_backsplash",
+   "pos": [
+    -11.05,
+    0.02,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#c9b8ac",
+   "locked": true,
+   "model": "restaurant/kitchencounter_sink_backsplash",
+   "pos": [
+    -11.05,
+    0.02,
+    -8.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#c9b8ac",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B_backsplash",
+   "pos": [
+    -11.05,
+    0.02,
+    -6.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#c9b8ac",
+   "locked": true,
+   "model": "restaurant/kitchencabinet_half",
+   "pos": [
+    -11.42,
+    1.77,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#c9b8ac",
+   "locked": true,
+   "model": "restaurant/kitchencabinet_half",
+   "pos": [
+    -11.42,
+    1.77,
+    -6.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/shelf_papertowel_decorated",
+   "pos": [
+    -11.62,
+    1.62,
+    -8.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -10.95,
+    0.775,
+    -10.0
+   ],
+   "prop": "restaurant/pot_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.35,
+    0.775,
+    -9.25
+   ],
+   "prop": "restaurant/jar_C_large",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.35,
+    0.775,
+    -6.2
+   ],
+   "prop": "restaurant/jar_D_large",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.3,
+    0.775,
+    -6.65
+   ],
+   "prop": "restaurant/jar_D_medium",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.8,
+    0.775,
+    -6.5
+   ],
+   "prop": "restaurant/bowl_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.02,
+    -14.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.474,
+    -14.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.928,
+    -14.2
+   ],
+   "prop": "restaurant/crate_lettuce",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.92,
+    0.02,
+    -9.4
+   ],
+   "prop": "restaurant/stove_multi",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/extractorhood",
+   "pos": [
+    11.25,
+    2.02,
+    -9.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    10.92,
+    0.02,
+    -7.85
+   ],
+   "prop": "restaurant/stove_multi",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/extractorhood",
+   "pos": [
+    11.25,
+    2.02,
+    -7.85
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    10.75,
+    0.95,
+    -9.35
+   ],
+   "prop": "restaurant/pan_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.7,
+    0.95,
+    -7.7
+   ],
+   "prop": "restaurant/pot_A",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    10.7,
+    1.32,
+    -7.7
+   ],
+   "scale": 0.6,
+   "type": "effect"
+  },
+  {
+   "pos": [
+    11.0,
+    0.02,
+    -1.25
+   ],
+   "prop": "restaurant/fridge_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.95,
+    0.02,
+    -14.0
+   ],
+   "prop": "restaurant/oven",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.0,
+    1.535,
+    -14.0
+   ],
+   "prop": "restaurant/lid_large",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.9,
+    0.02,
+    -6.4
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.65,
+    0.02,
+    -10.55
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.55,
+    0.02,
+    -2.95
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.3,
+    0.02,
+    -2.95
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.3,
+    0.02,
+    -2.95
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.55,
+    0.02,
+    -2.95
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.1,
+    0.775,
+    -3.25
+   ],
+   "prop": "restaurant/food_burger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.15,
+    0.775,
+    -2.5
+   ],
+   "prop": "restaurant/food_burger",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.38,
+    0.775,
+    -2.85
+   ],
+   "prop": "restaurant/food_dinner",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.695,
+    0.775,
+    -2.6
+   ],
+   "prop": "restaurant/plate_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.695,
+    0.841,
+    -2.6
+   ],
+   "prop": "restaurant/plate_small",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.695,
+    0.907,
+    -2.6
+   ],
+   "prop": "restaurant/plate_small",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.1,
+    0.775,
+    -2.75
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.05,
+    0.775,
+    -3.0
+   ],
+   "prop": "restaurant/pan_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.02,
+    0.775,
+    -2.95
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.29,
+    0.775,
+    -2.95
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.57,
+    0.775,
+    -2.9
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.53,
+    0.775,
+    -2.8
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.53,
+    0.841,
+    -2.8
+   ],
+   "prop": "restaurant/plate",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.53,
+    0.907,
+    -2.8
+   ],
+   "prop": "restaurant/plate",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.53,
+    0.973,
+    -2.8
+   ],
+   "prop": "restaurant/plate",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.33,
+    0.775,
+    -2.75
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.33,
+    0.841,
+    -2.75
+   ],
+   "prop": "restaurant/plate",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.33,
+    0.907,
+    -2.75
+   ],
+   "prop": "restaurant/plate",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.06,
+    0.775,
+    -3.1
+   ],
+   "prop": "restaurant/bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.06,
+    0.879,
+    -3.1
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.2,
+    0.775,
+    -3.4
+   ],
+   "prop": "restaurant/ketchup",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.95,
+    0.775,
+    -3.45
+   ],
+   "prop": "restaurant/mustard",
+   "type": "prop"
+  },
+  {
+   "kind": "wd_sign",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -4.75,
+    1.87,
+    -0.16
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.1,
+    1.1,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.1,
+    1.97,
+    -0.17
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/shelf_papertowel_decorated",
+   "pos": [
+    7.0,
+    1.62,
+    -0.3
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "hook_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.83,
+    1.97,
+    -2.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    2.07,
+    -14.8
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -10.9,
+    0.02,
+    -1.35
+   ],
+   "prop": "restaurant/lid_A",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.95,
+    0.02,
+    -2.7
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.02,
+    -4.6
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.02,
+    -21.0
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.35,
+    0.02,
+    -21.0
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.2,
+    0.02,
+    -21.0
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.9,
+    0.775,
+    -20.75
+   ],
+   "prop": "bakery_rolling_pin",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.72,
+    0.775,
+    -21.05
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.86,
+    0.775,
+    -21.3
+   ],
+   "prop": "bakery_loaf",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.1,
+    0.775,
+    -21.35
+   ],
+   "prop": "bakery_loaf",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.3,
+    0.775,
+    -20.6
+   ],
+   "prop": "bakery_baguette",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.25,
+    0.775,
+    -20.82
+   ],
+   "prop": "bakery_baguette",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.775,
+    -21.3
+   ],
+   "prop": "bakery_croissants",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.45,
+    0.775,
+    -21.3
+   ],
+   "prop": "pie_cherry",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.775,
+    -20.65
+   ],
+   "prop": "bakery_buns",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.7,
+    0.775,
+    -20.55
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -6.6,
+    0.02,
+    -23.33
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.0,
+    0.02,
+    -23.33
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -7.32,
+    0.265,
+    -23.35
+   ],
+   "prop": "bakery_loaf",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.89,
+    0.265,
+    -23.33
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.64,
+    1.065,
+    -23.35
+   ],
+   "prop": "bakery_buns",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.58,
+    1.065,
+    -23.33
+   ],
+   "prop": "bakery_croissants",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.57,
+    1.065,
+    -23.31
+   ],
+   "prop": "pie_cherry",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.33,
+    1.865,
+    -23.35
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.82,
+    1.865,
+    -23.33
+   ],
+   "prop": "bakery_loaf",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.57,
+    2.665,
+    -23.35
+   ],
+   "prop": "restaurant/pot_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.28,
+    0.265,
+    -23.35
+   ],
+   "prop": "bakery_buns",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.71,
+    0.265,
+    -23.33
+   ],
+   "prop": "bakery_loaf",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.21,
+    1.065,
+    -23.35
+   ],
+   "prop": "pie_cherry",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.77,
+    1.065,
+    -23.33
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.27,
+    1.865,
+    -23.35
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.78,
+    1.865,
+    -23.33
+   ],
+   "prop": "restaurant/bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.03,
+    2.665,
+    -23.35
+   ],
+   "prop": "restaurant/lid_large",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/door_B",
+   "pos": [
+    -0.62,
+    0.02,
+    -23.6
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "restaurant/door_B",
+   "pos": [
+    0.62,
+    0.02,
+    -23.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.02,
+    -23.3
+   ],
+   "prop": "stand_mixer",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.4,
+    0.02,
+    -21.1
+   ],
+   "prop": "stand_mixer",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.02,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.184,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.348,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.512,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    16.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.95,
+    0.02,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.95,
+    0.184,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    192.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.95,
+    0.348,
+    -23.1
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.3,
+    0.02,
+    -23.3
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.35,
+    0.02,
+    -18.7
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.35,
+    0.02,
+    -23.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.35,
+    0.474,
+    -23.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.95,
+    0.02,
+    -23.25
+   ],
+   "prop": "restaurant/crate_buns",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "scale": 0.75,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.9,
+    0.02,
+    -20.6
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.1,
+    0.02,
+    -23.4
+   ],
+   "prop": "med_churn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.15,
+    0.02,
+    -20.95
+   ],
+   "prop": "donut_tower",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.05,
+    0.02,
+    -21.6
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "kind": "wd_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.83,
+    2.74,
+    -22.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.14,
+    20.6
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -7.6,
+    0.14,
+    -19.9
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "pos": [
+    -11.0,
+    3.025,
+    -17.1
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.0,
+    3.509,
+    -17.1
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.9,
+    3.025,
+    -15.8
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.0,
+    3.025,
+    -15.7
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.7,
+    3.025,
+    -17.2
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    3.025,
+    -17.0
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.45,
+    3.025,
+    -15.95
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.5,
+    3.025,
+    -16.9
+   ],
+   "prop": "restaurant/lid_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.5,
+    3.025,
+    -15.9
+   ],
+   "prop": "med_cauldron",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.5,
+    3.025,
+    -16.6
+   ],
+   "prop": "restaurant/crate_carrots",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.4,
+    3.025,
+    -17.1
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.6,
+    3.025,
+    -16.2
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.7,
+    3.025,
+    -15.9
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.2,
+    3.025,
+    -15.8
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.2,
+    3.025,
+    -16.9
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.2,
+    3.779,
+    -16.9
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.0,
+    3.025,
+    -15.6
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.3,
+    0.02,
+    -18.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.4773,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.2,
+    0.02,
+    -16.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    2.5,
+    1.4773,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.6,
+    0.02,
+    -23.33
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/ladder_iron",
+   "pos": [
+    -18.2,
+    0.02,
+    -12.3
+   ],
+   "size": [
+    1.2,
+    1.31,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/ladder_iron",
+   "pos": [
+    -22.75,
+    0.02,
+    -13.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.31,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -23.32,
+    0.265,
+    -14.43
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.265,
+    -16.16
+   ],
+   "prop": "restaurant/crate_onions",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.28,
+    0.265,
+    -18.02
+   ],
+   "prop": "restaurant/crate_carrots",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    0.265,
+    -19.83
+   ],
+   "prop": "restaurant/crate_onions",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.265,
+    -21.56
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    1.18,
+    -14.023
+   ],
+   "prop": "restaurant/jar_A_large",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    1.18,
+    -15.207
+   ],
+   "prop": "restaurant/jar_A_large",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    1.18,
+    -17.397
+   ],
+   "prop": "restaurant/jar_B_large",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    1.18,
+    -18.582
+   ],
+   "prop": "restaurant/jar_B_medium",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    1.18,
+    -20.773
+   ],
+   "prop": "restaurant/jar_C_large",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    1.18,
+    -21.957
+   ],
+   "prop": "restaurant/jar_C_medium",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    2.095,
+    -14.42
+   ],
+   "prop": "restaurant/pot_A",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    2.095,
+    -16.23
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    2.095,
+    -19.82
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    2.095,
+    -21.63
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    3.01,
+    -14.655
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.28,
+    3.01,
+    -19.145
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    3.01,
+    -21.405
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.32,
+    3.925,
+    -14.585
+   ],
+   "prop": "restaurant/lid_large",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    3.925,
+    -16.895
+   ],
+   "prop": "restaurant/crate_buns",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.28,
+    3.925,
+    -19.155
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    0.265,
+    -13.417
+   ],
+   "prop": "restaurant/crate_tomatoes",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.265,
+    -15.222
+   ],
+   "prop": "restaurant/crate_lettuce",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.18,
+    0.265,
+    -17.157
+   ],
+   "prop": "restaurant/crate_tomatoes",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    0.265,
+    -19.042
+   ],
+   "prop": "restaurant/crate_cheese",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    1.18,
+    -13.035
+   ],
+   "prop": "restaurant/jar_D_large",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    1.18,
+    -14.345
+   ],
+   "prop": "restaurant/jar_D_medium",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    1.18,
+    -16.785
+   ],
+   "prop": "restaurant/jar_A_large",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    1.18,
+    -18.095
+   ],
+   "prop": "restaurant/ketchup",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.18,
+    1.18,
+    -19.355
+   ],
+   "prop": "restaurant/mustard",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    2.095,
+    -13.407
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    2.095,
+    -15.292
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    2.095,
+    -19.032
+   ],
+   "prop": "restaurant/pot_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    3.01,
+    -15.222
+   ],
+   "prop": "fruit_crate",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.22,
+    3.01,
+    -19.042
+   ],
+   "prop": "restaurant/bowl_small",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    3.925,
+    -15.282
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.18,
+    3.925,
+    -17.167
+   ],
+   "prop": "restaurant/lid_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.07,
+    0.265,
+    -23.35
+   ],
+   "prop": "restaurant/crate_ham",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.64,
+    0.265,
+    -23.33
+   ],
+   "prop": "restaurant/crate_buns",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.08,
+    0.265,
+    -23.31
+   ],
+   "prop": "restaurant/crate_ham",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.14,
+    1.065,
+    -23.35
+   ],
+   "prop": "fruit_pineapple_big",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.58,
+    1.065,
+    -23.33
+   ],
+   "prop": "fruit_bowl",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.07,
+    1.065,
+    -23.31
+   ],
+   "prop": "fruit_watermelon",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.08,
+    1.865,
+    -23.35
+   ],
+   "prop": "restaurant/jar_B_large",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.57,
+    1.865,
+    -23.33
+   ],
+   "prop": "restaurant/jar_D_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.14,
+    1.865,
+    -23.31
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.07,
+    2.665,
+    -23.35
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.0,
+    0.02,
+    -11.4
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    -10.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.68,
+    0.02,
+    -9.7
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.87,
+    0.02,
+    -9.72
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.25,
+    0.02,
+    -10.5
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.4,
+    0.02,
+    -9.75
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.02,
+    -10.0
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.534,
+    -10.0
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.02,
+    -17.0
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    0.02,
+    -15.9
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.02,
+    -23.0
+   ],
+   "prop": "restaurant/crate",
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    0.02,
+    -14.6
+   ],
+   "prop": "med_apples",
+   "type": "prop"
+  },
+  {
+   "kind": "dust",
+   "locked": true,
+   "pos": [
+    -20.6,
+    1.52,
+    -16.5
+   ],
+   "scale": 1.2,
+   "type": "effect"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.02,
+    -4.6
+   ],
+   "prop": "dungeon/table_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.02,
+    -3.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.3,
+    0.02,
+    -5.8
+   ],
+   "prop": "dungeon/chair",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.4,
+    0.02,
+    -4.5
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.9,
+    0.02,
+    -4.7
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.775,
+    -4.35
+   ],
+   "prop": "restaurant/food_stew",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.8,
+    0.775,
+    -4.9
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.92,
+    0.775,
+    -4.1
+   ],
+   "prop": "restaurant/papertowel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.05,
+    0.02,
+    -4.2
+   ],
+   "prop": "furniture/couch_pillows",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.02,
+    -4.1
+   ],
+   "prop": "furniture/table_low",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.405,
+    -3.8
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    0.02,
+    -8.0
+   ],
+   "prop": "restaurant/fridge_A_decorated",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    -5.95
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.15,
+    0.02,
+    -7.7
+   ],
+   "prop": "furniture/bed_single_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.2,
+    0.02,
+    -1.2
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.02,
+    -8.3
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.95,
+    0.865,
+    -8.35
+   ],
+   "prop": "restaurant/crate_buns",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "scale": 0.6,
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "furniture/shelf_B_large_decorated",
+   "pos": [
+    -23.7,
+    1.77,
+    -4.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keyring_hanging",
+   "pos": [
+    -12.25,
+    1.62,
+    -6.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_small_A",
+   "pos": [
+    -18.3,
+    1.72,
+    -8.8
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_medium",
+   "pos": [
+    -16.4,
+    1.92,
+    -8.8
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.2,
+    0.02,
+    -4.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.0,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -23.5,
+    0.02,
+    -1.6
+   ],
+   "prop": "bookcase_tall_hell",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.4,
+    1.77,
+    -0.18
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.65,
+    1.77,
+    -0.18
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.9,
+    1.77,
+    -0.18
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.15,
+    1.77,
+    -0.18
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.4,
+    1.77,
+    -0.18
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    -19.4,
+    0.88,
+    -0.45
+   ],
+   "prop": "apron_bakers_stripe",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    -17.9,
+    0.88,
+    -0.45
+   ],
+   "prop": "apron_bakers_gingham",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    -16.4,
+    0.88,
+    -0.45
+   ],
+   "prop": "apron_bakers_stripe",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.3,
+    0.02,
+    -0.75
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.02,
+    -0.7
+   ],
+   "prop": "dungeon/trunk_medium_B",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.3,
+    0.58,
+    -0.75
+   ],
+   "prop": "dungeon/trunk_small_A",
+   "rot": [
+    0.0,
+    188.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    0.02,
+    -6.5
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.3,
+    0.02,
+    -8.3
+   ],
+   "prop": "med_bucket",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.02,
+    -8.1
+   ],
+   "prop": "furniture/chair_stool_wood",
+   "type": "prop"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.0,
+    0.02,
+    -16.58
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.2,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.0,
+    0.02,
+    -16.42
+   ],
+   "size": [
+    2.0,
+    1.2,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.6,
+    0.02,
+    -23.32
+   ],
+   "size": [
+    2.0,
+    1.0,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.3,
+    0.02,
+    -18.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.3,
+    0.02,
+    -12.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    17.0,
+    0.02,
+    -9.68
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.1
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    16.63,
+    0.265,
+    -23.34
+   ],
+   "prop": "restaurant/crate_steak",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.56,
+    0.265,
+    -23.32
+   ],
+   "prop": "restaurant/crate_ham",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.62,
+    0.265,
+    -23.3
+   ],
+   "prop": "restaurant/crate_steak",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.31,
+    1.065,
+    -23.34
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.87,
+    1.065,
+    -23.32
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.81,
+    1.065,
+    -23.34
+   ],
+   "prop": "restaurant/food_ingredient_steak",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.62,
+    1.865,
+    -23.34
+   ],
+   "prop": "restaurant/crate_cheese",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.56,
+    1.865,
+    -23.3
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.63,
+    2.665,
+    -23.34
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.62,
+    2.665,
+    -23.3
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    0.265,
+    -20.07
+   ],
+   "prop": "restaurant/crate_ham",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    0.265,
+    -17.08
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    1.065,
+    -20.14
+   ],
+   "prop": "restaurant/food_ingredient_cheese",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.3,
+    1.065,
+    -18.58
+   ],
+   "prop": "restaurant/food_ingredient_cheese",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    1.065,
+    -17.07
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    1.865,
+    -20.08
+   ],
+   "prop": "restaurant/crate_lettuce",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    1.865,
+    -17.14
+   ],
+   "prop": "restaurant/crate_carrots",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    2.665,
+    -19.695
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    0.265,
+    -13.695
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.3,
+    0.265,
+    -11.515
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    1.065,
+    -14.14
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.3,
+    1.065,
+    -12.58
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    1.065,
+    -11.07
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.32,
+    1.865,
+    -14.08
+   ],
+   "prop": "fruit_crate",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    1.865,
+    -11.14
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.3,
+    2.665,
+    -11.515
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.095,
+    0.265,
+    -9.66
+   ],
+   "prop": "restaurant/crate_lettuce",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.915,
+    0.265,
+    -9.68
+   ],
+   "prop": "restaurant/crate_cheese",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.54,
+    1.065,
+    -9.66
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    186.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.98,
+    1.065,
+    -9.68
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.48,
+    1.865,
+    -9.66
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.97,
+    1.865,
+    -9.68
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.095,
+    2.665,
+    -9.66
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "color": "#9aa3ab",
+   "locked": true,
+   "pos": [
+    18.0,
+    3.38,
+    -19.2
+   ],
+   "size": [
+    7.0,
+    0.07,
+    0.07
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    15.2,
+    3.5,
+    -19.2
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    18.0,
+    3.5,
+    -19.2
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    20.8,
+    3.5,
+    -19.2
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    20.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    2.74,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#9aa3ab",
+   "locked": true,
+   "pos": [
+    18.0,
+    3.38,
+    -13.4
+   ],
+   "size": [
+    7.0,
+    0.07,
+    0.07
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    15.2,
+    3.5,
+    -13.4
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    18.0,
+    3.5,
+    -13.4
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#7d868e",
+   "locked": true,
+   "pos": [
+    20.8,
+    3.5,
+    -13.4
+   ],
+   "size": [
+    0.05,
+    0.24,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    20.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    2.74,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    16.31,
+    2.29,
+    -19.2
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    18.31,
+    2.29,
+    -19.2
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    19.0,
+    2.29,
+    -19.51
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    90.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    15.0,
+    2.29,
+    -13.71
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    90.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    17.0,
+    2.29,
+    -13.71
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    90.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    20.31,
+    2.29,
+    -13.4
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.3,
+    0.02,
+    -18.6
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.3,
+    0.534,
+    -18.6
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.3,
+    1.048,
+    -18.6
+   ],
+   "prop": "restaurant/crate_ham",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.02,
+    -17.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.534,
+    -17.2
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.02,
+    -9.95
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    0.02,
+    -15.2
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.02,
+    -15.7
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    -15.75
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.02,
+    -22.9
+   ],
+   "prop": "snowman_demon",
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.3,
+    0.02,
+    -15.8
+   ],
+   "prop": "med_bucket",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    -17.4
+   ],
+   "prop": "restaurant/crate_cheese",
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "oval": true,
+   "pos": [
+    18.4,
+    0.02,
+    -20.9
+   ],
+   "size": [
+    4.6,
+    0.06,
+    2.4
+   ],
+   "type": "ice"
+  },
+  {
+   "kind": "wd_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.83,
+    2.74,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "amount": 0.6,
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    13.0,
+    0.12,
+    -12.0
+   ],
+   "scale": 1.2,
+   "type": "effect"
+  },
+  {
+   "amount": 0.5,
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    21.5,
+    0.12,
+    -10.2
+   ],
+   "type": "effect"
+  },
+  {
+   "pos": [
+    23.05,
+    0.02,
+    -6.6
+   ],
+   "prop": "restaurant/kitchentable_sink_large",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.05,
+    0.02,
+    -4.35
+   ],
+   "prop": "restaurant/kitchentable_sink_large",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.05,
+    0.02,
+    -2.45
+   ],
+   "prop": "restaurant/kitchentable_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.0,
+    0.775,
+    -2.4
+   ],
+   "prop": "restaurant/dishrack_plates",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.02,
+    -5.0
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.02,
+    -3.5
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.775,
+    -5.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.841,
+    -5.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.907,
+    -5.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.973,
+    -5.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    1.039,
+    -5.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    351.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.775,
+    -5.2
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.841,
+    -5.2
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.907,
+    -5.2
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.75,
+    0.775,
+    -5.3
+   ],
+   "prop": "restaurant/bowl_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.75,
+    0.889,
+    -5.3
+   ],
+   "prop": "restaurant/bowl_dirty",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.775,
+    -4.0
+   ],
+   "prop": "restaurant/bowl_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.25,
+    0.889,
+    -4.0
+   ],
+   "prop": "restaurant/bowl_dirty",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.45,
+    0.775,
+    -3.3
+   ],
+   "prop": "restaurant/dishrack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.95,
+    0.02,
+    -2.2
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.3,
+    0.775,
+    -4.4
+   ],
+   "prop": "restaurant/pan_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    14.6,
+    0.02,
+    -8.33
+   ],
+   "size": [
+    1.2,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    13.73,
+    0.265,
+    -8.35
+   ],
+   "prop": "restaurant/pot_large",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.46,
+    0.265,
+    -8.33
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.36,
+    1.065,
+    -8.35
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.62,
+    1.065,
+    -8.33
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.83,
+    1.065,
+    -8.31
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.72,
+    1.865,
+    -8.35
+   ],
+   "prop": "restaurant/bowl",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.53,
+    1.865,
+    -8.33
+   ],
+   "prop": "restaurant/bowl_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.73,
+    2.665,
+    -8.35
+   ],
+   "prop": "restaurant/pot_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.46,
+    2.665,
+    -8.33
+   ],
+   "prop": "restaurant/lid_A",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    18.4,
+    0.02,
+    -8.33
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    18.43,
+    0.265,
+    -8.35
+   ],
+   "prop": "restaurant/dishrack",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.36,
+    1.065,
+    -8.35
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.42,
+    1.065,
+    -8.33
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.67,
+    1.865,
+    -8.35
+   ],
+   "prop": "restaurant/lid_large",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.18,
+    1.865,
+    -8.33
+   ],
+   "prop": "restaurant/pan_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.68,
+    2.665,
+    -8.35
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.4,
+    0.02,
+    -0.75
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.5,
+    0.02,
+    -0.7
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.7,
+    0.02,
+    -0.95
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    0.02,
+    -0.7
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    0.02,
+    -1.0
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    0.02,
+    -7.0
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.1,
+    0.02,
+    -2.2
+   ],
+   "prop": "restaurant/crate",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.1,
+    0.444,
+    -2.2
+   ],
+   "prop": "restaurant/crate",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    22.9,
+    1.02,
+    -6.6
+   ],
+   "scale": 0.8,
+   "type": "effect"
+  },
+  {
+   "kind": "steam",
+   "locked": true,
+   "pos": [
+    22.9,
+    1.02,
+    -4.35
+   ],
+   "scale": 0.8,
+   "type": "effect"
+  },
+  {
+   "kind": "bubbles",
+   "locked": true,
+   "pos": [
+    22.9,
+    0.97,
+    -5.5
+   ],
+   "scale": 0.7,
+   "type": "effect"
+  },
+  {
+   "color": "#8d5b4c",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A",
+   "pos": [
+    -2.25,
+    0.02,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#8d5b4c",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B",
+   "pos": [
+    -0.75,
+    0.02,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#8d5b4c",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B",
+   "pos": [
+    0.75,
+    0.02,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#8d5b4c",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A",
+   "pos": [
+    2.25,
+    0.02,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -2.5,
+    0.775,
+    -0.3
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.6,
+    0.775,
+    0.25
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.6,
+    0.775,
+    -0.2
+   ],
+   "prop": "restaurant/food_burger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.35,
+    0.775,
+    0.3
+   ],
+   "prop": "restaurant/food_stew",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.2,
+    0.775,
+    -0.25
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.2,
+    0.775,
+    0.2
+   ],
+   "prop": "restaurant/food_vegetableburger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.35,
+    0.775,
+    -0.45
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_sign",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.64,
+    0.16
+   ],
+   "size": [
+    1.12,
+    1.12,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff4a30",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    0.0,
+    4.32,
+    1.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    2.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    5.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    8.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    11.6
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.02,
+    4.0
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.035,
+    0.02,
+    4.0
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.775,
+    0.775,
+    4.0
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.02,
+    2.535
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.775,
+    3.275
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.965,
+    0.02,
+    4.0
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    83.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.225,
+    0.775,
+    4.0
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.02,
+    5.465
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.775,
+    4.725
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.02,
+    4.4
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.02,
+    5.865
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.775,
+    5.125
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.965,
+    0.02,
+    4.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    279.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.225,
+    0.775,
+    4.4
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.02,
+    2.935
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    353.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.775,
+    3.675
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.035,
+    0.02,
+    4.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.775,
+    0.775,
+    4.4
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.02,
+    9.6
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.02,
+    11.065
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.775,
+    10.325
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.235,
+    0.02,
+    9.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    279.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.975,
+    0.775,
+    9.6
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.02,
+    8.135
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    353.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.775,
+    8.875
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.165,
+    0.02,
+    9.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.425,
+    0.775,
+    9.6
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.02,
+    9.8
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.165,
+    0.02,
+    9.8
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.425,
+    0.775,
+    9.8
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.02,
+    8.335
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.775,
+    9.075
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.235,
+    0.02,
+    9.8
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    83.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.975,
+    0.775,
+    9.8
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.02,
+    11.265
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.775,
+    10.525
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    7.2
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    8.29
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.775,
+    7.55
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    6.11
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.775,
+    6.85
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.02,
+    10.4
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.02,
+    11.49
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.775,
+    10.75
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.02,
+    9.31
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.775,
+    10.05
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    0.775,
+    4.0
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.775,
+    4.4
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    0.775,
+    9.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.775,
+    9.8
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.81,
+    0.775,
+    4.69
+   ],
+   "prop": "dungeon/bottle_C_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.12,
+    0.775,
+    3.78
+   ],
+   "prop": "dungeon/bottle_A_labeled_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.05,
+    0.775,
+    9.15
+   ],
+   "prop": "dungeon/bottle_B_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.14,
+    0.775,
+    7.0
+   ],
+   "prop": "dungeon/bottle_A_labeled_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.04,
+    0.775,
+    7.3
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.05,
+    0.775,
+    10.22
+   ],
+   "prop": "restaurant/menu",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.65,
+    0.775,
+    10.4
+   ],
+   "prop": "dungeon/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.38,
+    0.775,
+    10.46
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "kind": "uc_hearth",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.22,
+    0.02,
+    6.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -9.5,
+    0.02,
+    4.5
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.02,
+    7.7
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    245.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.3,
+    0.02,
+    6.1
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.3,
+    0.775,
+    6.1
+   ],
+   "prop": "dungeon/bottle_C_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.0,
+    0.02,
+    14.35
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.7,
+    0.775,
+    14.35
+   ],
+   "prop": "cake_tiered",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.2,
+    0.02,
+    14.35
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.58,
+    0.775,
+    14.35
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.8,
+    0.775,
+    14.35
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.0,
+    0.02,
+    12.4
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.09,
+    0.02,
+    12.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.35,
+    0.775,
+    12.4
+   ],
+   "prop": "restaurant/food_stew",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.91,
+    0.02,
+    12.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    99.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.65,
+    0.775,
+    12.4
+   ],
+   "prop": "restaurant/food_stew",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.0,
+    0.775,
+    12.98
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.75,
+    0.02,
+    1.7
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.75,
+    0.02,
+    7.2
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.412,
+    0.02,
+    14.3
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.75,
+    0.02,
+    1.7
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.75,
+    0.02,
+    7.2
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.413,
+    0.02,
+    14.3
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    11.82,
+    2.97,
+    7.0
+   ],
+   "prop": "cutlery_fork",
+   "rot": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "fixed": true,
+   "pos": [
+    11.82,
+    2.97,
+    8.0
+   ],
+   "prop": "cutlery_knife",
+   "rot": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.55,
+    0.02,
+    0.75
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.55,
+    0.775,
+    0.75
+   ],
+   "prop": "cupcake_giant",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.55,
+    0.02,
+    0.75
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.55,
+    0.775,
+    0.75
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.6,
+    3.57,
+    4.0
+   ],
+   "size": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    -5.6,
+    3.32,
+    4.0
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.6,
+    3.57,
+    4.0
+   ],
+   "size": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    5.6,
+    3.32,
+    4.0
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.6,
+    3.57,
+    10.6
+   ],
+   "size": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    -5.6,
+    3.32,
+    10.6
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.6,
+    3.57,
+    10.6
+   ],
+   "size": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    5.6,
+    3.32,
+    10.6
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.83,
+    1.87,
+    1.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.83,
+    1.87,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.2,
+    1.87,
+    14.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.2,
+    1.87,
+    14.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.85,
+    1.87,
+    0.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.85,
+    1.87,
+    0.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_B",
+   "pos": [
+    11.8,
+    1.62,
+    14.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_medium",
+   "pos": [
+    -11.8,
+    1.52,
+    9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.25,
+    0.02,
+    1.58
+   ],
+   "size": [
+    0.5,
+    1.7667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -10.42,
+    0.02,
+    0.75
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.7667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -10.42,
+    3.22,
+    1.58
+   ],
+   "size": [
+    0.5,
+    6.4,
+    0.5
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "wd_opening",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -11.92,
+    3.02,
+    0.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.76,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    -11.25,
+    5.38,
+    0.75
+   ],
+   "size": [
+    1.72,
+    0.12,
+    1.72
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#ff7a35",
+   "energy": 0.7,
+   "locked": true,
+   "pos": [
+    -11.25,
+    1.62,
+    0.75
+   ],
+   "range": 2.4,
+   "type": "light"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -12.0,
+    3.02,
+    3.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.1667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -12.0,
+    3.02,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.1667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -12.0,
+    3.02,
+    10.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.1667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -13.72,
+    3.02,
+    12.0
+   ],
+   "size": [
+    0.98,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.4,
+    3.02,
+    12.0
+   ],
+   "size": [
+    1.06,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -21.0,
+    3.02,
+    3.12
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.62,
+    3.02,
+    1.55
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.95,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.02,
+    4.2
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.02,
+    5.665
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.775,
+    4.925
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.135,
+    3.02,
+    4.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    279.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.875,
+    3.775,
+    4.2
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.065,
+    3.02,
+    4.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    83.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.325,
+    3.775,
+    4.2
+   ],
+   "prop": "restaurant/plate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.02,
+    9.2
+   ],
+   "prop": "restaurant/table_round_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.135,
+    3.02,
+    9.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.875,
+    3.775,
+    9.2
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.02,
+    7.735
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.775,
+    8.475
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.065,
+    3.02,
+    9.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    83.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.325,
+    3.775,
+    9.2
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.775,
+    4.2
+   ],
+   "prop": "dungeon/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    3.775,
+    9.2
+   ],
+   "prop": "dungeon/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.95,
+    3.775,
+    9.85
+   ],
+   "prop": "dungeon/bottle_A_labeled_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.02,
+    6.85
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.02,
+    8.36
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    3.02,
+    6.7
+   ],
+   "prop": "restaurant/chair_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    3.02,
+    8.5
+   ],
+   "prop": "restaurant/chair_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.8,
+    3.02,
+    6.8
+   ],
+   "prop": "restaurant/chair_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.8,
+    3.02,
+    8.4
+   ],
+   "prop": "restaurant/chair_A",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.02,
+    5.0
+   ],
+   "prop": "restaurant/chair_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.02,
+    10.2
+   ],
+   "prop": "restaurant/chair_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.775,
+    6.7
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.775,
+    7.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    3.775,
+    8.6
+   ],
+   "prop": "restaurant/food_dinner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.0,
+    3.02,
+    0.42
+   ],
+   "prop": "bookcase_tall_hell",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.6,
+    3.02,
+    0.42
+   ],
+   "prop": "bookcase_tall_hell",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.2,
+    3.02,
+    10.9
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    3.02,
+    0.6
+   ],
+   "prop": "furniture/cabinet_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.28,
+    3.775,
+    0.6
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.51,
+    3.775,
+    0.6
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    3.02,
+    10.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    4.77,
+    6.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    4.77,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.3,
+    4.77,
+    0.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.0,
+    4.22,
+    6.4
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -18.0,
+    5.22,
+    6.4
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_A",
+   "pos": [
+    -23.8,
+    4.52,
+    7.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/stairs_narrow",
+   "pos": [
+    -21.0,
+    0.02,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.5,
+    0.02,
+    6.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.5,
+    0.02,
+    8.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.5,
+    0.02,
+    3.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.5,
+    0.02,
+    6.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.5,
+    0.02,
+    8.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.0,
+    0.02,
+    5.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    0.02,
+    5.9
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.02,
+    11.3
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.02,
+    11.3
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.02,
+    10.9
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.35,
+    0.02,
+    11.3
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.4,
+    0.02,
+    11.3
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.02,
+    7.6
+   ],
+   "prop": "dungeon/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.4,
+    0.02,
+    7.7
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.8,
+    0.02,
+    7.9
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.775,
+    7.7
+   ],
+   "prop": "dungeon/bottle_C_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.02,
+    7.6
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.42,
+    0.02,
+    0.9
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.45,
+    0.02,
+    0.95
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.02,
+    0.95
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_candles",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    1.52,
+    3.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_medieval_candles",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    1.52,
+    10.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_medieval_candles",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.17,
+    1.52,
+    11.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.9,
+   "locked": true,
+   "pos": [
+    -16.0,
+    2.22,
+    3.0
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.9,
+   "locked": true,
+   "pos": [
+    -20.6,
+    2.22,
+    7.6
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -14.6,
+    2.22,
+    9.2
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "kind": "uc_stair",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.0,
+    0.02,
+    14.76
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -18.0,
+    0.02,
+    22.9
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.0,
+    0.02,
+    21.3
+   ],
+   "prop": "furniture/table_low",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.6,
+    0.405,
+    21.3
+   ],
+   "prop": "furniture/book_set",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.5,
+    0.405,
+    21.4
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.02,
+    21.2
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.02,
+    21.5
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    23.3
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.8,
+    0.02,
+    23.3
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.55,
+    0.02,
+    18.4
+   ],
+   "prop": "bookcase_tall_hell",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.55,
+    0.02,
+    19.7
+   ],
+   "prop": "bookcase_tall_hell",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.2,
+    0.02,
+    16.6
+   ],
+   "prop": "furniture/cactus_medium_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.75,
+    0.02,
+    18.3
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.02,
+    13.4
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.775,
+    13.4
+   ],
+   "prop": "dungeon/trunk_medium_C",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.0,
+    3.72,
+    19.8
+   ],
+   "size": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -18.0,
+    3.42,
+    19.4
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.0,
+    0.02,
+    19.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    1.87,
+    15.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.83,
+    1.87,
+    21.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.17,
+    1.87,
+    16.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.0,
+    1.87,
+    23.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.0,
+    1.87,
+    23.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_B",
+   "pos": [
+    -18.0,
+    1.57,
+    23.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#7a3b30",
+   "locked": true,
+   "model": "restaurant/door_B",
+   "pos": [
+    -0.62,
+    0.02,
+    23.62
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#7a3b30",
+   "locked": true,
+   "model": "restaurant/door_B",
+   "pos": [
+    0.62,
+    0.02,
+    23.62
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#b98a3a",
+   "locked": true,
+   "pos": [
+    0.0,
+    2.22,
+    23.72
+   ],
+   "size": [
+    2.7,
+    0.16,
+    0.24
+   ],
+   "type": "block"
+  },
+  {
+   "pos": [
+    3.25,
+    0.02,
+    16.1
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_sign",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    6.15,
+    0.57,
+    15.17
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -5.6,
+    0.02,
+    23.2
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.02,
+    23.2
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.7,
+    0.02,
+    19.4
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    272.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.7,
+    0.02,
+    23.3
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    0.02,
+    23.3
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.75,
+    0.02,
+    21.6
+   ],
+   "prop": "furniture/cactus_medium_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.75,
+    0.02,
+    21.6
+   ],
+   "prop": "furniture/cactus_medium_A",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.2,
+    0.02,
+    16.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -6.7,
+    0.02,
+    19.4
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    21.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    18.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    15.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.0,
+    2.57,
+    19.6
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -4.0,
+    2.22,
+    19.6
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.0,
+    2.57,
+    19.6
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    4.0,
+    2.22,
+    19.6
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.33,
+    1.87,
+    17.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.33,
+    1.87,
+    17.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.33,
+    1.87,
+    22.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.33,
+    1.87,
+    22.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.4,
+    1.82,
+    15.18
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.65,
+    1.82,
+    15.18
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.85,
+    1.82,
+    15.18
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_coat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.1,
+    1.82,
+    15.18
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.02,
+    16.0
+   ],
+   "prop": "dungeon/trunk_large_B",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.775,
+    16.0
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    97.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.02,
+    16.0
+   ],
+   "prop": "dungeon/trunk_large_C",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.7,
+    0.02,
+    15.8
+   ],
+   "prop": "dungeon/trunk_medium_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.7,
+    0.58,
+    15.8
+   ],
+   "prop": "dungeon/trunk_small_B",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.02,
+    18.6
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.775,
+    18.9
+   ],
+   "prop": "dungeon/trunk_small_C",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.775,
+    18.3
+   ],
+   "prop": "dungeon/trunk_small_A",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.9,
+    0.02,
+    23.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    0.83,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -9.03,
+    0.265,
+    23.42
+   ],
+   "prop": "dungeon/trunk_medium_C",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.76,
+    0.265,
+    23.4
+   ],
+   "prop": "dungeon/trunk_small_A",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.96,
+    1.24,
+    23.42
+   ],
+   "prop": "dungeon/trunk_small_B",
+   "rot": [
+    0.0,
+    186.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.82,
+    1.24,
+    23.4
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.02,
+    2.215,
+    23.42
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.2,
+    0.02,
+    21.9
+   ],
+   "prop": "furniture/chair_stool_wood",
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -9.75,
+    2.92,
+    19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.67,
+    1.82,
+    17.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.83,
+    1.82,
+    23.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A",
+   "pos": [
+    21.0,
+    0.02,
+    3.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B",
+   "pos": [
+    21.0,
+    0.02,
+    5.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A",
+   "pos": [
+    21.0,
+    0.02,
+    6.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B",
+   "pos": [
+    21.0,
+    0.02,
+    8.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_A",
+   "pos": [
+    21.0,
+    0.02,
+    9.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#6b3a30",
+   "locked": true,
+   "model": "restaurant/kitchencounter_straight_B",
+   "pos": [
+    21.0,
+    0.02,
+    11.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.35,
+    0.62
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.55,
+    0.02,
+    4.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    23.55,
+    0.02,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.55,
+    0.02,
+    10.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#47261a",
+   "locked": true,
+   "pos": [
+    23.55,
+    2.22,
+    7.5
+   ],
+   "size": [
+    0.5,
+    0.1,
+    9.4
+   ],
+   "type": "block"
+  },
+  {
+   "pos": [
+    23.5,
+    2.275,
+    4.6
+   ],
+   "prop": "dungeon/bottle_A_labeled_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.5,
+    2.275,
+    7.4
+   ],
+   "prop": "dungeon/bottle_C_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.5,
+    2.275,
+    10.2
+   ],
+   "prop": "dungeon/bottle_B_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    1.04,
+    4.0
+   ],
+   "prop": "dungeon/bottle_A_labeled_brown",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.8,
+    1.04,
+    5.1
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    1.04,
+    7.0
+   ],
+   "prop": "dungeon/bottle_C_green",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.85,
+    1.04,
+    8.3
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    1.04,
+    9.4
+   ],
+   "prop": "restaurant/bowl_small",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.05,
+    1.04,
+    10.7
+   ],
+   "prop": "dungeon/bottle_B_brown",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    3.75
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.78,
+    0.02,
+    5.25
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    6.75
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.78,
+    0.02,
+    8.25
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    9.75
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.78,
+    0.02,
+    11.25
+   ],
+   "prop": "restaurant/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.02,
+    1.35
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.5,
+    0.02,
+    1.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.02,
+    13.9
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.2,
+    0.02,
+    13.9
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    1.04,
+    6.0
+   ],
+   "prop": "restaurant/bowl_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.02,
+    6.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.55,
+    0.02,
+    6.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.65,
+    0.02,
+    6.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.775,
+    6.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    200.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.6,
+    0.02,
+    12.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.55,
+    0.02,
+    12.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.65,
+    0.02,
+    12.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.6,
+    0.775,
+    12.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    114.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    3.8
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    4.75
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    2.85
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.775,
+    3.8
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    169.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.02,
+    8.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.02,
+    9.55
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.02,
+    7.65
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.775,
+    8.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    251.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    1.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.55,
+    0.02,
+    1.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.65,
+    0.02,
+    1.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.775,
+    1.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    63.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.3,
+    0.775,
+    6.92
+   ],
+   "prop": "dungeon/bottle_A_labeled_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.6,
+    0.775,
+    12.95
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.9,
+    0.02,
+    14.2
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "furniture/shelf_B_small_decorated",
+   "pos": [
+    23.68,
+    2.44,
+    5.45
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/shelf_B_small_decorated",
+   "pos": [
+    23.68,
+    2.44,
+    9.55
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    12.75,
+    0.02,
+    7.5
+   ],
+   "prop": "band_synth",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "neon_sign",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.17,
+    2.22,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff5aa8",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    13.2,
+    2.72,
+    7.5
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    2.32,
+    3.6
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    16.0,
+    2.02,
+    3.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    2.32,
+    11.4
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    16.0,
+    2.02,
+    11.4
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    21.6,
+    2.62,
+    4.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    21.6,
+    2.62,
+    10.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.9,
+    1.87,
+    0.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.6,
+    1.87,
+    0.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.0,
+    1.87,
+    14.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.8,
+    1.87,
+    14.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.83,
+    1.87,
+    2.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.83,
+    1.87,
+    12.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_A",
+   "pos": [
+    18.3,
+    1.57,
+    0.2
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "wd_stage",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.1,
+    0.02,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    22.5,
+    0.445,
+    17.6
+   ],
+   "prop": "band_harpsichord",
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.445,
+    19.3
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.5,
+    0.445,
+    21.2
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.7,
+    0.445,
+    21.3
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.6,
+    0.445,
+    20.1
+   ],
+   "prop": "band_trumpet",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    0.445,
+    18.6
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.2,
+    0.02,
+    22.4
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.2,
+    0.02,
+    23.35
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.2,
+    0.02,
+    21.45
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.2,
+    0.775,
+    22.4
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    317.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    17.0
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    17.95
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    16.05
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.65,
+    0.02,
+    17.0
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.775,
+    17.0
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    63.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.02,
+    22.2
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.02,
+    23.15
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.02,
+    21.25
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.85,
+    0.02,
+    22.2
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.775,
+    22.2
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    90.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    20.9
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    21.85
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    19.95
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.05,
+    0.02,
+    20.9
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.775,
+    20.9
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    169.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    0.02,
+    17.2
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    0.02,
+    18.15
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    0.02,
+    16.25
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    360.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    0.775,
+    17.2
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    344.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.3,
+    0.02,
+    23.2
+   ],
+   "prop": "furniture/cactus_medium_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.02,
+    15.8
+   ],
+   "prop": "furniture/cactus_medium_B",
+   "type": "prop"
+  },
+  {
+   "kind": "power_lever_floor_medieval",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.2,
+    0.02,
+    23.0
+   ],
+   "power": 2,
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "disco_ball",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.4,
+    4.5,
+    19.5
+   ],
+   "power": 2,
+   "power_start": "off",
+   "type": "building"
+  },
+  {
+   "kind": "notes",
+   "locked": true,
+   "pos": [
+    22.0,
+    1.72,
+    19.5
+   ],
+   "power": 2,
+   "power_start": "off",
+   "scale": 1.3,
+   "type": "effect"
+  },
+  {
+   "always": true,
+   "color": "#ff4d6a",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    19.6,
+    3.9,
+    18.2
+   ],
+   "power": 2,
+   "power_start": "off",
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd27a",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    19.6,
+    3.9,
+    20.8
+   ],
+   "power": 2,
+   "power_start": "off",
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    21.2,
+    1.42,
+    19.5
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.8,
+    2.82,
+    19.5
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb070",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    11.8,
+    2.52,
+    19.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.67,
+    1.87,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.67,
+    1.87,
+    22.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.2,
+    1.87,
+    23.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.6,
+    1.87,
+    23.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_modern_shade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.4,
+    1.87,
+    15.17
+   ],
+   "size": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_B",
+   "pos": [
+    14.4,
+    1.57,
+    23.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.4,
+    1.4
+   ],
+   "type": "model"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 24.6,
+ "terrain": {},
+ "time": "night",
+ "wall_color": "#2c2321",
+ "weather": "clear"
+}
