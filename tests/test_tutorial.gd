@@ -148,7 +148,7 @@ func _buttons(under: Node, text: String) -> Array:
 func _menu() -> void:
 	var all: Array = main.menu_panel.find_children("*", "Button", true, false).map(func(b): return b.text)
 	var at := all.find("Tutorial (skills and power-ups)")
-	check(at >= 0 and all.find("Practice (single player)") == at + 1, "the menu has it, right above Practice")
+	check(at >= 0 and all.find("Practice (single player)") == at + 2, "the menu has it, right above Practice (the Lore beside it)")
 	check(_buttons(main.menu_panel, "?").size() == 4 and _buttons(main.lobby_panel, "?").size() == 4 and _buttons(main.shrine_panel, "?").size() == 2,
 			"a \"?\" beside every skill picker: menu, lobby and shrine")
 	_buttons(main.menu_panel, "Tutorial (skills and power-ups)")[0].pressed.emit()

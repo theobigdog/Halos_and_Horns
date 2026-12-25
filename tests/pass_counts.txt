@@ -49,6 +49,7 @@ kitchen 29 11
 lava_swamp 41 25
 lobby_ready 71 49
 locks 51 22
+lore 33 30
 low_ceiling 18 28
 map_edge 240 48
 map_later 14 44

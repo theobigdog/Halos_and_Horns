@@ -852,6 +852,18 @@ func open_tutorial(start := "") -> void:
 	_refresh_mouse()
 
 
+# The Lore book (lore_screen.gd; Dec 25), from the main menu. It is kept where the Tutorial is, only ever one of the two:
+# so all that waits for the Tutorial to close, or closes it, does the same for this.
+func open_lore() -> void:
+	if tutorial != null:
+		return
+	tutorial = load("res://scripts/lore_screen.gd").open(hud_layer)
+	tutorial.closed.connect(_tutorial_closed)
+	if title_screen != null:
+		title_screen.hold(true)
+	_refresh_mouse()
+
+
 func close_tutorial() -> void:
 	if tutorial != null:
 		tutorial.close()
@@ -2734,7 +2746,11 @@ func _build_menu() -> void:
 	name_edit = _field(box, "Your name", "Name")
 	name_edit.text_changed.connect(func(_t): if _settings_loaded: _save_settings())   # (kept between games and updates)
 	_build_loadout(box)
-	_button(box, "Tutorial (skills and power-ups)", open_tutorial)
+	var read := HBoxContainer.new()   # (side by side: another row, and the menu no longer fits a 1080 screen)
+	read.add_theme_constant_override("separation", 8)
+	box.add_child(read)
+	_button(read, "Tutorial (skills and power-ups)", open_tutorial).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
 	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
