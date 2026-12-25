@@ -1708,6 +1708,53 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	return i
 
 
+# Creative opens a map (editor.open_shown): the same, behind a loading screen of its own, till warm_done.
+func warm_map(m: Dictionary) -> Dictionary:
+	var made := {}
+	_made_lots.append(made)
+	_map_screen = LoadingScreen.new()
+	add_child(_map_screen)
+	set_process_unhandled_input(false)
+	OffMain.serve_ms = 14.0
+	Models.entry("")
+	var n := 0
+	while n < m["pieces"].size() and not _closing and editor.active():
+		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
+		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map")
+		n = got if got is int else m["pieces"].size()
+	_map_screen.step(0.95, "map")
+	for i in 3:
+		await get_tree().process_frame   # (the bar gets there: the last of it takes a moment)
+	return made
+
+
+func warm_done(made: Dictionary) -> void:
+	_free_made(made)
+	OffMain.serve_ms = 3.0
+	set_process_unhandled_input(true)
+	for i in 2:
+		await get_tree().process_frame
+	if _map_screen != null:
+		_map_screen.finish()
+		_map_screen = null
+
+
+func _warm_lot(pieces: Array, terrain: Dictionary, festive: bool, from: int, made: Dictionary) -> int:
+	var was := Models.festive
+	Models.festive = festive
+	var i := from
+	var until := Time.get_ticks_msec() + 200
+	while i < pieces.size() and not BgTasks.stopping and Time.get_ticks_msec() < until:
+		var p: Dictionary = pieces[i]
+		i += 1
+		if p["type"] in MADE_AHEAD:
+			made[i] = [p, _piece_node(p, terrain)]
+			if p["type"] == "building":
+				HollowBuildings.size(p["kind"])
+	Models.festive = was
+	return i
+
+
 # Ted's #28 (Dec 12): building a big map the first time (nothing cached yet) can take longer than the connection
 # waits; a frozen game sent nothing and was dropped back to the menu. Called from long loops: at most every 100 ms
 # it services the connection without acting on anything (the relay holds what came in; ENet only queues packets).

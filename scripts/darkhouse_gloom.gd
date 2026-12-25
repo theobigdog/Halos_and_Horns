@@ -308,6 +308,7 @@ var _carry := -1.0
 
 
 static func make() -> MultiMeshInstance3D:
+	_light_now()
 	var g: MultiMeshInstance3D = load("res://scripts/darkhouse_gloom.gd").new()
 	g.name = "Gloom"
 	g.multimesh = _mesh()
@@ -369,6 +370,13 @@ static func _pass(blend: String, body: String, looks: String) -> ShaderMaterial:
 # From Graphics._apply_look: the look's own light, and the weather's. A clear or cloudy noon is 1; night, NIGHT_KEEP.
 static func set_light(t: Dictionary, w: Dictionary, hell: bool) -> void:
 	_day = day_of(t, w, hell)
+
+
+# (this script may be read, and one built, after the look was set)
+static func _light_now() -> void:
+	var l: Array = load("res://scripts/graphics.gd").gloom_light
+	if not l.is_empty():
+		set_light(l[0], l[1], l[2])
 
 
 static func day_of(t: Dictionary, w: Dictionary, hell: bool) -> float:

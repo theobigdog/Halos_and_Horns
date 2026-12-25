@@ -88,12 +88,13 @@ static func piece(p: Dictionary, make: Callable) -> Variant:
 	var was := {}
 	if not _tried.has(k):
 		_tried[k] = true
-		_read(k)
 		was = _sizes()
+		_read(k)
+		var had := _sizes()
 		var t := Time.get_ticks_usec()
 		var node = make.call()
-		if (Time.get_ticks_usec() - t) / 1000.0 >= SLOW_MS:
-			_keep(k, was)
+		if (Time.get_ticks_usec() - t) / 1000.0 >= SLOW_MS and _sizes() != had:   # (what was read is kept with what was missing, Dec 25: the file
+			_keep(k, was)                                                        # used to hold the new alone, and the rest was made again next time)
 		return node
 	return make.call()
 

@@ -29,6 +29,7 @@
 extends Node
 
 const MapData = preload("res://scripts/map_data.gd")
+const MapCache = preload("res://scripts/map_cache.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -473,7 +474,11 @@ func _rebuild_all() -> void:
 	nodes.clear()
 	_boxes.clear()
 	for i in map["pieces"].size():
-		nodes.append(_make_node(map["pieces"][i], i))
+		var p: Dictionary = map["pieces"][i]
+		if p["type"] in main.MADE_AHEAD:   # (kept on disk as a round's are)
+			nodes.append(MapCache.piece(p, _make_node.bind(p, i)))
+		else:
+			nodes.append(_make_node(p, i))
 
 
 # After pieces were taken out or put back: each piece keeps the node that was made from just that piece, and only the rest
@@ -3655,6 +3660,33 @@ func save() -> bool:
 var _waited_for := ""
 
 
+# Opened from the list: a big map's pieces are made once on a worker first, behind the loading screen (Dec 25: the game stood
+# still for up to half a minute). open() then finds everything they are made of there, and does the rest as always.
+var _opening := false
+
+func opening() -> bool:
+	return _opening
+
+
+func open_shown(file_path: String) -> void:
+	if _opening:
+		return
+	var m := MapData.load_file(file_path) if DisplayServer.get_name() != "headless" and not (online and not hosting) and locked_note(file_path) == "" else {}
+	if m.get("pieces", []).size() < SHOWN_FROM:
+		open(file_path)
+		return
+	_opening = true
+	process_mode = Node.PROCESS_MODE_DISABLED   # (nothing of Creative's makes pieces or takes a key meanwhile)
+	var made: Dictionary = await main.warm_map(m)
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if active() and not testing:
+		open(file_path)
+	await main.warm_done(made)
+	_opening = false
+
+const SHOWN_FROM := 40   # (a first guess) a map of fewer pieces is there at once
+
+
 func open(file_path: String) -> bool:
 	if online and not hosting:
 		return false
@@ -4782,7 +4814,7 @@ func _build_ui() -> void:
 		var p = _open_pick.get_item_metadata(idx)
 		if p is String and p != "":
 			_close_drawers()
-			open(p)
+			open_shown(p)
 		_open_pick.select(0))
 	_drawer_row(file_box, "Open:").add_child(_open_pick)
 	_shared_check = CheckBox.new()
