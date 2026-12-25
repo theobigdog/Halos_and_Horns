@@ -540,12 +540,11 @@ static func bone(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color) 
 			P.blob(st, kc - Vector3.UP * r * 1.15, Vector3(r * 1.15, r * 1.15, r * 1.15), col, 0.0, 0.0, Color(-1, 0, 0), 5)
 
 
-# A splash and a handprint by the shop door. (No blood runs or drips anywhere on this shop: Ted, Dec 19, "Remove all the
+# A handprint by the shop door. (No blood runs or drips anywhere on this shop: Ted, Dec 19, "Remove all the
 # blood drips".)
 static func _facade_blood(k: Dictionary) -> void:
 	var blood := BB.bucket(k)
 	BB.hand(blood, Vector3(DOOR[0] + float(DOOR[1]) * 0.5 + 0.42, 1.3, HD), Vector3.RIGHT, Vector3.UP, 1.0, BB.BRICK, 0.3, 2)
-	BB.lay(blood, BB.BURST, Vector3(DOOR[0] - float(DOOR[1]) * 0.5 - 0.55, 0.76, HD), Vector3.LEFT, Vector3.UP, 0.56, BB.BRICK, {"dry": 0.45, "flip": true, "lift": 1})
 
 
 # A round flat piece (8 or 14 sides).
