@@ -560,7 +560,12 @@ static func origin_height(type_name: String, b: Basis) -> float:
 # same all round has none, so it doesn't spin about for nothing. A new prop: face it along +z, or put it in here.
 const FRONT_TURN := {   # degrees from +z
 	"medieval/flag_blue": 90, "medieval/flag_green": 90, "medieval/flag_red": 90, "medieval/flag_yellow": 90,   # (the cloth flies along z)
+	"pokey_cactus": 180,   # (AIMED: its back to you)
 }
+# What shoots straight out of its front (Ted, Dec 24: "facing away from the player POV, so that while running and holding
+# shift, you can aim the cactus gun"): with Shift held it keeps facing where you look, whichever way you go, and a copy of one
+# starts out facing that way (player.gd). One you take over stays as it stood, and no real one is turned: only you turn yours.
+const AIMED := ["pokey_cactus"]
 const ALL_ROUND := [
 		"barrel", "lamp", "pumpkin", "pot", "apple", "pickle", "flower_pot_geraniums", "flower_vase_roses",
 		"flower_bucket_tulips", "trash_can", "snowball", "snowball_bare", "snowball_small", "snowball_big", "coconut",
@@ -601,6 +606,10 @@ static func front(type_name: String):
 	if id in ALL_ROUND:
 		return null
 	return deg_to_rad(float(FRONT_TURN.get(id, 0)))
+
+
+static func aimed(type_name: String) -> bool:
+	return base_type(type_name) in AIMED
 
 
 # Half its width across the narrow way (what it tips over on).
