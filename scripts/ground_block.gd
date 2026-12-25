@@ -3427,9 +3427,10 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = size
+	var wall := size if kind != "border_trees" else Vector3(size.x, BorderSolids.under_crowns(size.y), size.z)   # (its crowns are solid as drawn: below)
+	shape.size = wall
 	cs.shape = shape
-	cs.position.y = size.y / 2.0
+	cs.position.y = wall.y / 2.0
 	if kind == PrivacyFence.KIND:   # (solid post by post and bay by bay)
 		cs.free()
 		root.add_child(body)
@@ -3439,9 +3440,9 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 			PrivacyFence.build(root, body, size, color, variant, bent)
 		return root
 	var houses: bool = kind in BorderSolids.KINDS   # (solid house by house: border_solids.gd)
-	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() and not houses else []
+	var solid: Array = RunBend.shapes(bent, wall.y, size.z) if not bent.is_empty() and not houses else []
 	if takes_bend(kind) and not houses:
-		root.set_meta("run", [size, bent])   # (drape.gd: on hills its solid lies on the land, as it does)
+		root.set_meta("run", [wall, bent])   # (drape.gd: on hills its solid lies on the land, as it does)
 	if solid.is_empty() and not houses:
 		body.add_child(cs)
 	else:
@@ -3470,7 +3471,7 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		_edge_cache[key] = _build_edging(kind, size, color, q, rough, false, at) if bent.is_empty() else RunBend.warp_parts(kind, _build_edging(kind, size, color, q, rough, true), bent)
 		if houses:
 			BorderSolids.shape(_edge_cache[key], bent)
-	_add_parts(root, BorderSolids.fill(root, body, _edge_cache[key]) if houses else _edge_cache[key])
+	_add_parts(root, BorderSolids.fill(root, body, _edge_cache[key]) if houses else (BorderSolids.crowns(body, _edge_cache[key], bent) if kind == "border_trees" else _edge_cache[key]))
 	if kind == CurbRun.KIND:
 		CurbRun.dress(root, color, wear)
 	if kind in SOFT:
