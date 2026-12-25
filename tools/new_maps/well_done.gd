@@ -515,8 +515,6 @@ func _freezer() -> void:
 	for sg: float in [-1.0, 1.0]:
 		k.b("wd_wall", 18.0, -16.5 + sg * 0.08, 0.0 if sg > 0.0 else 180.0, {"loose": true, "look": COLD, "size": [2.0, 1.2, 1.0]})
 	k.take(18.0, -16.5, 6.0, 0.4, 0.0, "the cold store's inner wall")
-	for x: float in [14.97, 21.03]:   # its two ends in steel
-		_block(x, F + 1.79, -16.5, 0.09, 3.58, 0.38, "#d3dbe2")
 	B("wd_rack", 18.6, -23.32, 0, {"look": 2, "size": [2.0, 1.0, 1.1]})
 	B("wd_rack", 23.3, -18.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
 	B("wd_rack", 23.3, -12.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
@@ -698,6 +696,8 @@ func _wine() -> void:
 		B("uc_wine_rack", -12.5, z, 270, {"look": 1 if z > 8.0 else 0})
 	B("uc_wine_rack", -18.0, 5.3, 0)
 	B("uc_wine_rack", -18.0, 5.9, 180, {"look": 1})
+	B("uc_wine_rack", -15.6, 5.3, 0, {"look": 1})
+	B("uc_wine_rack", -15.6, 5.9, 180)
 	P("med_casks", -22.6, 11.3, 180)
 	P("med_casks", -20.8, 11.3, 180)
 	P("dungeon/keg", -18.6, 10.9, 180)
@@ -709,6 +709,14 @@ func _wine() -> void:
 	P("dungeon/barrel_small", -18.42, 0.9, 0)
 	P("dungeon/barrel_small", -17.45, 0.95, 40)
 	P("dungeon/box_small", -13.0, 0.95, 8)
+	P("dungeon/bottle_A_labeled_green", -20.75, 7.75, 40, 0.755)   # somebody is trying the bad year
+	P("med_tankard", -20.35, 7.4, 200, 0.755)
+	P("dungeon/box_large", -13.1, 10.7, 6)
+	P("dungeon/box_small", -13.1, 10.7, 24, 1.13)
+	P("dungeon/box_small", -14.6, 11.2, 344)
+	P("fruit_crate", -23.3, 2.3, 90)
+	P("med_casks", -15.6, 2.4, 0)
+	P("med_handcart", -18.0, 2.9, 80)
 	for e: Array in [[-23.83, 3.8, 90.0], [-23.83, 10.6, 90.0], [-15.2, 11.83, 180.0], [-12.17, 11.0, 270.0]]:
 		if e[1] < 11.5:
 			B("sconce_medieval_candles", e[0], e[1], e[2], {"y": 1.5, "size": [1.2, 1.2, 1.2]})
@@ -777,6 +785,9 @@ func _cloaks() -> void:
 	B("wd_rack", -9.9, 23.4, 180, {"look": 0, "size": [1.2, 0.83, 0.9]})
 	_shelf(-9.9, 23.4, 180, 2.19, [["dungeon/trunk_medium_C", "dungeon/trunk_small_B"], ["winter_present_box", "dungeon/trunk_small_B"], ["winter_present_tall", ""]], 3.6)
 	P("furniture/chair_stool_wood", -8.2, 21.9, 0)
+	P("weaponrack_armed", -11.35, 20.6, 90)                  # what the guests hand in at the door
+	P("yard_umbrella_red", -11.4, 22.0, 0)
+	P("winter_present_round", -8.3, 16.0, 20, 0.755)
 	k.light(-9.75, F + 2.9, 19.5, AMBER, 7.0, 1.7)
 	for e: Array in [[-7.67, 17.0, 270.0], [-11.83, 23.0, 90.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.8, "size": [1.3, 1.3, 1.3]})
@@ -837,6 +848,12 @@ func _lounge() -> void:
 			P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
 		if e[1] > 19.0:
 			P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
+	P("med_tankard", 13.6, 16.8, 30, 0.755)
+	P("dungeon/bottle_A_labeled_brown", 14.05, 17.15, 210, 0.755)
+	P("med_tankard", 9.85, 17.5, 250, 0.755)
+	P("furniture/couch_pillows", 17.0, 23.05, 180)
+	P("furniture/table_low", 17.0, 21.75, 0)
+	P("restaurant/plate_dirty", 17.3, 21.75, 0, 0.385)
 	P("furniture/cactus_medium_B", 23.2, 15.8, 0)
 	# the show: pull the cord by the stage
 	B("power_lever_floor_medieval", 19.2, 23.0, 200, {"power": 2})

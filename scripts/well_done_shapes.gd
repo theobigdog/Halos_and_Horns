@@ -92,16 +92,17 @@ static func _mould(st: SurfaceTool, w: float, y: float, prof: Array, col: Color,
 		F.run(st, all, s[0], s[1], col, Transform3D(Basis(), Vector3(0, y, HT)), true, seed)
 
 
-# Behind, on top and at the ends: plain plaster.
-static func _rest(k: Dictionary, w: float, h: float, hole: Rect2) -> void:
+# Behind, on top and at the ends: plain plaster (a cold store's ends: steel).
+static func _rest(k: Dictionary, w: float, h: float, hole: Rect2, steel := false) -> void:
 	var st := FK.s(k, "x_room")
 	_band(st, w, 0.0, h, -HT, PLASTER, hole, 1.0, Color(-1, 0, 0), true)
+	var ends := FK.s(k, "x_steel") if steel else st
 	for sg: float in [-1.0, 1.0]:
-		FK.grp(st)
+		FK.grp(ends)
 		var q := []
 		for e: Array in [[-HT, 0.0], [HT, 0.0], [HT, h], [-HT, h]]:
-			q.append([Vector3(sg * w * 0.5, e[1], e[0]), PLASTER, Vector2(e[0], e[1])])
-		FK.quad(st, q[0], q[1], q[2], q[3], Vector3(sg, 0, 0))
+			q.append([Vector3(sg * w * 0.5, e[1], e[0]), al(STEEL, 0.05) if steel else PLASTER, Vector2(e[0], e[1])])
+		FK.quad(ends, q[0], q[1], q[2], q[3], Vector3(sg, 0, 0))
 	FK.grp(st)
 	var t := []
 	for e: Array in [[-0.5, -HT], [0.5, -HT], [0.5, HT], [-0.5, HT]]:
@@ -146,7 +147,7 @@ static func _clear_of(x: float, half: float, hole: Rect2, frame: float) -> bool:
 # ---------------------------------------------------------------- the four rooms
 
 static func wall(k: Dictionary, w: float, h: float, look: int, hole := Rect2()) -> void:
-	_rest(k, w, h, hole)
+	_rest(k, w, h, hole, look == 2)
 	var fr: float = [0.13, 0.21, 0.15, 0.2][look] if hole.size != Vector2.ZERO else 0.0
 	var out := Rect2(hole.position.x - fr, hole.position.y, hole.size.x + fr * 2.0, hole.size.y + fr) if fr > 0.0 else Rect2()
 	match look:

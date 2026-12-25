@@ -7223,36 +7223,6 @@
    "type": "building"
   },
   {
-   "color": "#d3dbe2",
-   "locked": true,
-   "pos": [
-    14.97,
-    1.81,
-    -16.5
-   ],
-   "size": [
-    0.09,
-    3.58,
-    0.38
-   ],
-   "type": "block"
-  },
-  {
-   "color": "#d3dbe2",
-   "locked": true,
-   "pos": [
-    21.03,
-    1.81,
-    -16.5
-   ],
-   "size": [
-    0.09,
-    3.58,
-    0.38
-   ],
-   "type": "block"
-  },
-  {
    "kind": "wd_rack",
    "locked": true,
    "look": 2,
@@ -10960,6 +10930,33 @@
    "type": "building"
   },
   {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.6,
+    0.02,
+    5.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.6,
+    0.02,
+    5.9
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
    "pos": [
     -22.6,
     0.02,
@@ -11079,6 +11076,113 @@
    "rot": [
     0.0,
     8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.75,
+    0.775,
+    7.75
+   ],
+   "prop": "dungeon/bottle_A_labeled_green",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.35,
+    0.775,
+    7.4
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    0.02,
+    10.7
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    1.15,
+    10.7
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.02,
+    11.2
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    344.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    2.3
+   ],
+   "prop": "fruit_crate",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.02,
+    2.4
+   ],
+   "prop": "med_casks",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.0,
+    0.02,
+    2.9
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    80.0,
     0.0
    ],
    "type": "prop"
@@ -12105,6 +12209,43 @@
     21.9
    ],
    "prop": "furniture/chair_stool_wood",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.35,
+    0.02,
+    20.6
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.4,
+    0.02,
+    22.0
+   ],
+   "prop": "yard_umbrella_red",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.3,
+    0.775,
+    16.0
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -13324,6 +13465,80 @@
     360.0,
     0.0
    ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.775,
+    16.8
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.05,
+    0.775,
+    17.15
+   ],
+   "prop": "dungeon/bottle_A_labeled_brown",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.85,
+    0.775,
+    17.5
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    23.05
+   ],
+   "prop": "furniture/couch_pillows",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    21.75
+   ],
+   "prop": "furniture/table_low",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.3,
+    0.405,
+    21.75
+   ],
+   "prop": "restaurant/plate_dirty",
    "type": "prop"
   },
   {
