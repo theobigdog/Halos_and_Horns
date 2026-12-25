@@ -10,13 +10,11 @@
 # Each is ONE MultiMesh of quads moved and drawn by one shader (no particles, no instance uniforms, no script per
 # frame: a tween runs the material's `age` from 0 to 1, then the node frees itself). Nothing goes over the glow
 # threshold and nothing pulses: each piece fades in and out once. Instance data: INSTANCE_CUSTOM = (kind, random,
-# random, place in its group 0..1), from fixed-seed RNGs (never the global one). Sounds are synthesized here, each with
-# its own fixed-seed RandomNumberGenerator, cached, and made in the background at startup by fx_warmup.gd.
+# random, place in its group 0..1), from fixed-seed RNGs (never the global one). Its two sounds are files (sfx.gd).
 extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
 const Skills = preload("res://scripts/skills.gd")
-const RATE := Sfx.RATE
 
 const BEAM_LIFE := 0.75
 const QUENCH_LIFE := 1.1
@@ -29,7 +27,6 @@ const EMBERS := [6, 10, 14]
 
 static var _shader: Shader
 static var _mms := {}
-static var _cache := {}
 
 
 const SHADER := """
@@ -352,8 +349,7 @@ static func _play_quench(parent: Node, at: Vector3) -> void:
 
 static func _play(parent: Node, stream: AudioStream, at: Vector3, unit: float, reach: float, db: float) -> void:
 	var v := AudioStreamPlayer3D.new()
-	v.bus = Sfx.BUS
-	v.stream = stream
+	Sfx.put(v, stream)
 	v.unit_size = unit
 	v.max_distance = reach
 	v.volume_db = db
@@ -382,110 +378,9 @@ static func warm_node() -> Node3D:
 # ---------- sounds ----------
 
 static func cast_sound() -> AudioStream:
-	if not _cache.has("cast"):
-		_cache["cast"] = _make_cast()
-	return _cache["cast"]
+	return Sfx.file("neutralize_cast")
 
 
 static func quench_sound() -> AudioStream:
-	if not _cache.has("quench"):
-		_cache["quench"] = _make_quench()
-	return _cache["quench"]
+	return Sfx.file("neutralize_quench")
 
-
-static func _svf_f(hz: float) -> float:
-	return 2.0 * sin(PI * clampf(hz, 20.0, 3500.0) / RATE)
-
-
-static func _lp_a(hz: float) -> float:
-	return 1.0 - exp(-TAU * hz / RATE)
-
-
-static func _to_wav(buf: PackedFloat32Array, gain: float) -> AudioStreamWAV:
-	var n := buf.size()
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var s := buf[i] * gain
-		if absf(s) > 0.7:   # soft knee above 0.7: rounds off the odd peak, never a hard clip
-			s = signf(s) * (0.7 + 0.29 * tanh((absf(s) - 0.7) / 0.29))
-		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	return wav
-
-
-# The pulse: a soft push of air, a spray-like hiss sweeping down (holy water thrown), and a cool, glassy major chord
-# that rings out under it.
-static func _make_cast() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1412
-	var n := int(RATE * 1.15)
-	var buf := PackedFloat32Array()
-	buf.resize(n)
-	var lp := 0.0
-	var bp_low := 0.0
-	var bp_band := 0.0
-	var chord := [659.26, 830.61, 987.77, 1318.51]
-	var phases := []
-	for c in chord.size() * 2 + 1:
-		phases.append(rng.randf() * TAU)
-	var a_lp := _lp_a(260.0)
-	for i in n:
-		var t := float(i) / RATE
-		var noise := rng.randf() * 2.0 - 1.0
-		# the push of air
-		lp += a_lp * (noise - lp)
-		var push := lp * 2.6 * minf(t / 0.012, 1.0) * exp(-t / 0.11)
-		# the spray: band-passed noise sweeping 3.2 kHz -> 0.9 kHz
-		var fc := lerpf(3200.0, 900.0, clampf(t / 0.7, 0.0, 1.0))
-		var ff := _svf_f(fc)
-		var high := noise - bp_low - 1.1 * bp_band
-		bp_band += ff * high
-		bp_low += ff * bp_band
-		var spray := bp_band * 0.55 * minf(t / 0.03, 1.0) * exp(-t / 0.34)
-		# the chord: each note twice, a hair apart, gliding up into tune at the start
-		var glide := lerpf(0.97, 1.0, clampf(t / 0.09, 0.0, 1.0))
-		var env := minf(t / 0.018, 1.0) * exp(-t / 0.42)
-		var ring := 0.0
-		for j in chord.size():
-			var hz: float = chord[j] * glide
-			ring += sin(TAU * hz * t + phases[j * 2]) + 0.7 * sin(TAU * (hz + 1.6) * t + phases[j * 2 + 1])
-		# (a faint bell overtone that dies quickly: glass, not organ)
-		ring += 0.5 * sin(TAU * chord[0] * 2.76 * glide * t + phases[chord.size() * 2]) * exp(-t / 0.12)
-		buf[i] = push + spray + ring * 0.055 * env
-	return _to_wav(buf, 0.9)
-
-
-# On a demon: water on embers. A crackling sizzle, a steamy hiss trailing off, and a low groan of fire dying away.
-static func _make_quench() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1414
-	var n := int(RATE * 1.25)
-	var buf := PackedFloat32Array()
-	buf.resize(n)
-	var lp_a := _lp_a(2400.0)
-	var lp := 0.0
-	var crack := 0.0
-	var crack_lp := 0.0
-	var groan_phase := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var noise := rng.randf() * 2.0 - 1.0
-		lp += lp_a * (noise - lp)
-		var hiss := (noise - lp) * 0.42 * minf(t / 0.015, 1.0) * exp(-t / 0.42)
-		# crackles: little pops, thick at first and thinning out
-		if rng.randf() < 0.0045 * exp(-t / 0.35):
-			crack = rng.randf_range(0.5, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0)
-		crack *= 0.985
-		crack_lp += 0.35 * (crack - crack_lp)
-		var pops := (crack - crack_lp) * 0.9
-		# the groan: 140 Hz falling to 55 Hz, a soft, slightly wobbling buzz
-		var hz := lerpf(140.0, 55.0, clampf(t / 0.85, 0.0, 1.0)) * (1.0 + 0.015 * sin(TAU * 5.0 * t))
-		groan_phase += TAU * hz / RATE
-		var groan := (sin(groan_phase) + 0.45 * sin(groan_phase * 2.0) + 0.2 * sin(groan_phase * 3.0)) \
-				* minf(t / 0.04, 1.0) * exp(-t / 0.33) * 0.32
-		buf[i] = hiss + pops + groan
-	return _to_wav(buf, 0.85)

@@ -430,7 +430,7 @@ func set_pose(t: Transform3D) -> void:
 
 
 func play_taunt(taunt_name: String) -> void:
-	_voice.stream = Taunts.stream(taunt_name)
+	Sfx.put(_voice, Taunts.stream(taunt_name))
 	_voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	_voice.play()
 

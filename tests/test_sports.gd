@@ -106,7 +106,7 @@ func _props() -> void:
 			if _shown(a) != rest:
 				astray.append(t)
 			for s: Array in SP.sounds(kind):
-				if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= T:
+				if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= T:
 					silent.append("%s %s" % [t, s])
 		a.free()
 		b.free()

@@ -1,6 +1,6 @@
 # The thrown blessings' sounds, one set per kind (blessings.gd KINDS, plus "book" for Holy Scripture and
-# "vacuum" for the Vacuum Orb). Synthesized in code like everything else (sfx.gd); each made once and
-# cached. Each sound uses its own RandomNumberGenerator with a fixed seed, never the global randf().
+# "vacuum" for the Vacuum Orb, whose throw nothing plays). Synthesized here, but for the book's two and the orb
+# landing, which are files (sfx.gd); each made once and cached. Each sound uses its own RandomNumberGenerator with a fixed seed, never the global randf().
 #   throw(kind):  a short whoosh with character as it leaves the angel's hand (~0.25-0.45 s).
 #   impact(kind): where it lands on something that isn't a demon (~0.2-0.55 s).
 # Players throw constantly, so everything is short, soft-edged and mostly below ~3 kHz (the SFX bus
@@ -12,8 +12,7 @@ extends RefCounted
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := Sfx.RATE
 
-# Loudness targets: the loudest 50 ms of each sound (RMS) is set to these. For scale, Sfx.hit_sound()
-# measures about 0.032; throws play another -4 dB down in main.gd, so they sit a little under it.
+# Loudness targets: the loudest 50 ms of each sound (RMS) is set to these. Throws play another -4 dB down in main.gd, so they sit a little under it.
 const THROW_LOUD := 0.04
 const IMPACT_LOUD := 0.042
 const MAX_PEAK := 0.25
@@ -37,7 +36,7 @@ static func impact(kind: String) -> AudioStream:
 	return _cache[key]
 
 
-static func _make_throw(kind: String) -> AudioStreamWAV:
+static func _make_throw(kind: String) -> AudioStream:
 	match kind:
 		"holy_light":
 			return _light_throw()
@@ -50,7 +49,7 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 		"choir":
 			return _choir_throw()
 		"book":
-			return _book_throw()
+			return Sfx.file("throw_book")
 		"vacuum":
 			return _vacuum_throw()
 		"sara_pixie":
@@ -96,7 +95,7 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 	return _light_throw()
 
 
-static func _make_impact(kind: String) -> AudioStreamWAV:
+static func _make_impact(kind: String) -> AudioStream:
 	match kind:
 		"holy_light":
 			return _light_impact()
@@ -109,9 +108,9 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 		"choir":
 			return _choir_impact()
 		"book":
-			return _book_impact()
+			return Sfx.file("impact_book")
 		"vacuum":
-			return _vacuum_impact()
+			return Sfx.file("impact_vacuum")
 		"sara_pixie":
 			return _pixie_impact()
 		"stained_glass":
@@ -529,34 +528,6 @@ static func _choir_impact() -> AudioStreamWAV:
 
 # ---------- Holy Scripture: a heavy glowing book ----------
 
-# A heavy page-flap "whoomp": a deep air push and a low swell, with pages riffling as it tumbles.
-static func _book_throw() -> AudioStreamWAV:
-	var b := _buf(0.42)
-	var rng := _rng(7601)
-	_noise(b, rng, 0.0, 0.42, 160.0, 380.0, 0.9, 1.0, 0.05, 1.5, 1)    # the whoomp of air
-	_noise(b, rng, 0.0, 0.36, 500.0, 800.0, 1.0, 0.35, 0.05, 1.6, 0, 9.0, 0.7)   # covers flapping
-	_partial(b, 0.0, 95.0, 0.5, 7.0, 0.04, 0.7, 6.0)                    # weight
-	for k in 12:   # pages riffling
-		var at := 0.04 + k * 0.022 + rng.randf_range(-0.004, 0.004)
-		_tick(b, rng, at, rng.randf_range(1400.0, 2400.0), 0.22 * (1.0 - k / 13.0), 700.0, 0.15)
-	return _to_wav(b, THROW_LOUD)
-
-
-# A weighty thud, then a flutter of pages settling.
-static func _book_impact() -> AudioStreamWAV:
-	var b := _buf(0.55)
-	var rng := _rng(7602)
-	_partial(b, 0.0, 130.0, 1.0, 11.0, 0.0015, 0.5, 25.0)   # the thud, sagging in pitch
-	_partial(b, 0.0, 260.0, 0.45, 18.0, 0.0015, 0.6, 30.0)
-	_noise(b, rng, 0.0, 0.2, 450.0, 200.0, 1.0, 1.0, 0.002, 2.5, 1)   # the slam's body
-	_tick(b, rng, 0.0, 900.0, 0.6, 300.0, 0.2)
-	for k in 14:   # pages flapping down, slowing
-		var at := 0.05 + 0.33 * pow(k / 14.0, 1.3) + rng.randf_range(-0.006, 0.006)
-		_tick(b, rng, at, rng.randf_range(1300.0, 2300.0), 0.28 * (1.0 - k / 16.0), 600.0, 0.12)
-	_noise(b, rng, 0.04, 0.4, 1600.0, 1000.0, 1.0, 0.15, 0.03, 1.5, 0, 22.0, 0.8, 12.0)
-	return _to_wav(b, IMPACT_LOUD)
-
-
 # ---------- Vacuum Orb: a heavenly swirling orb ----------
 
 # A deep airy hum-swoosh: a low warm hum rising a little, with swirling air around it.
@@ -568,15 +539,6 @@ static func _vacuum_throw() -> AudioStreamWAV:
 	_partial(b, 0.0, 220.0, 0.18, 6.0, 0.06, 1.25, 5.0)
 	_noise(b, rng, 0.0, 0.45, 350.0, 1100.0, 0.6, 0.8, 0.07, 1.4, 0, 8.0, 0.55, 14.0)
 	return _to_wav(b, THROW_LOUD)
-
-
-# A short soft pop (the vortex has its own sounds).
-static func _vacuum_impact() -> AudioStreamWAV:
-	var b := _buf(0.2)
-	var rng := _rng(7702)
-	_partial(b, 0.0, 340.0, 0.8, 22.0, 0.002, 0.35, 45.0)
-	_noise(b, rng, 0.0, 0.08, 900.0, 500.0, 1.0, 0.4, 0.002, 2.5)
-	return _to_wav(b, IMPACT_LOUD * 0.7)
 
 
 # ---------- Pixie Dust: a fairy's spark ----------

@@ -119,7 +119,7 @@ func _sound_prop(t: String, kit: GDScript, cat: String, within := 0.02) -> void:
 	if _shown(a) != rest:
 		wrong.append("E doesn't end as it began")
 	for s: Array in kit.sounds(kind):
-		if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= T:
+		if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= T:
 			wrong.append("sound %s" % [s])
 	a.free()
 	b.free()
@@ -275,7 +275,7 @@ func _toggles(t: String, cat: String, family: String) -> void:
 		if YP.toggle_sounds(kind, way).is_empty():
 			wrong.append("no sound")
 		for s: Array in YP.toggle_sounds(kind, way):
-			if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= 1.0:
+			if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= 1.0:
 				wrong.append("sound %s" % [s])
 		var last := YP.ease_of(kind, way, 0.0)
 		for i in range(1, 51):

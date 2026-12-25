@@ -232,8 +232,7 @@ func _impact_sound(pos: Vector3) -> void:
 	if stream == null:
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = stream
-	p.bus = Sfx.BUS
+	Sfx.put(p, stream)
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)

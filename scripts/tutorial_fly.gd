@@ -38,7 +38,6 @@ func _set_up() -> void:
 	loud = -8.5
 	angel = cast("angel", ANGEL_FROM, -PI / 2)
 	demon = cast("demon", DEMON_FROM, -PI / 2)
-	FlySound.warm()
 	_fire = put(Node3D.new(), DEMON_FROM)
 	_flames = Effects.fly_flames()
 	_fire.add_child(_flames)

@@ -195,7 +195,7 @@ func _medieval() -> void:
 			if _shown(a) != rest:
 				astray.append(t)
 			for s: Array in Medieval.sounds(kind):
-				if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= T:
+				if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= T:
 					silent.append("%s %s" % [t, s])
 		a.free()
 		b.free()
@@ -264,7 +264,7 @@ func _outhouse_prop(look: int) -> void:
 	check(_shown(a) == rest and not acts["Head"].visible, "...and it ends exactly as it began, the demon gone, the door shut")
 	var silent := []
 	for s: Array in OH.sounds(kind):
-		if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= T:
+		if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= T:
 			silent.append(s)
 	check(silent.is_empty(), "...and every sound it makes is there %s" % [silent])
 	a.free()
@@ -454,7 +454,7 @@ func _tools() -> void:
 			if _shown(a) != rest:
 				astray.append(t)
 			for s: Array in Tools.sounds(kind):
-				if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= T:
+				if Sounds.get_sound(s[1]).get_length() < 0.02 or float(s[0]) >= T:
 					silent.append("%s %s" % [t, s])
 		a.free()
 		b.free()

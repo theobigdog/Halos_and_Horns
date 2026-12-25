@@ -23,7 +23,6 @@ var _rings := []               # the orb's two turning rings
 var _rune_mats := []
 var _motes := []               # [multimesh, index, base, speed, phase, drift]
 
-static var _chime: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -37,8 +36,6 @@ func build() -> void:
 	if _made:
 		return
 	_made = true
-	if _chime == null:
-		_chime = Sfx.voice([[1047, 1047, 0.25, 0.8, 0.0], [1319, 1319, 0.25, 0.7, 0.0], [1568, 1568, 0.6, 0.6, 0.0]], 0.18, 0.0, 0.01, 0.01)
 	var dais := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
@@ -94,7 +91,6 @@ func build() -> void:
 	add_child(sign)
 
 	_voice = AudioStreamPlayer3D.new()
-	_voice.bus = Sfx.BUS
 	_voice.unit_size = 12.0
 	_voice.max_distance = 120.0
 	_voice.position.y = 1.5
@@ -861,7 +857,7 @@ func _move_motes() -> void:
 # Someone started swapping here: light it up for everyone to see and hear.
 func flare() -> void:
 	_glow = SWAP_TIME + 0.5
-	_voice.stream = _chime
+	Sfx.put(_voice, Sfx.file("shrine_chime"))
 	_voice.play()
 
 

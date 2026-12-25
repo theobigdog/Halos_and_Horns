@@ -134,12 +134,11 @@ func _ready() -> void:
 
 static func _say(on: Node3D, stream: AudioStream, db: float, pitch: float) -> void:
 	var v := AudioStreamPlayer3D.new()
-	v.bus = Sfx.BUS
 	v.unit_size = 6.0
 	v.max_distance = 60.0
 	v.volume_db = db
 	v.pitch_scale = pitch
-	v.stream = stream
+	Sfx.put(v, stream)
 	on.add_child(v)
 	v.play()
 

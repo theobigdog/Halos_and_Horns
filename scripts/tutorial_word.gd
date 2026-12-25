@@ -29,7 +29,6 @@ func _set_up() -> void:
 	loud = -8.0
 	angel = cast("angel", HERE + Vector3(-2.6, 0.0, 0.0), -PI / 2 - 0.2)
 	demon = cast("demon", UNDER, PI / 2)
-	FlySound.warm()
 	_wings = FlySound.new()
 	_wings.setup(true)
 	_stage.add_child(_wings)

@@ -164,11 +164,10 @@ func _ready() -> void:
 
 func _voice(stream: AudioStream, db: float) -> AudioStreamPlayer3D:
 	var v := AudioStreamPlayer3D.new()
-	v.bus = Sfx.BUS
 	v.unit_size = 6.0
 	v.max_distance = 45.0
 	v.volume_db = db
-	v.stream = stream
+	Sfx.put(v, stream)
 	add_child(v)
 	v.play()
 	return v

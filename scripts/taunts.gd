@@ -1,8 +1,8 @@
 # Taunts: key 1 plays a random taunt (never the signature), key 2 plays your
 # signature taunt. Angels are female (giggles, sing-song), demons are male
 # (grunts, chuckles) - the reverse of Witch It, on purpose.
-# Placeholder synthesized voices for now; real recorded clips replace them later,
-# and eventually players pick their signature taunt in the wardrobe.
+# Most are finished files (sfx.gd), a few are still made in code; eventually players
+# pick their signature taunt in the wardrobe.
 extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
@@ -10,7 +10,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const AngelTaunts = preload("res://scripts/angel_taunts.gd")
 const DemonTaunts = preload("res://scripts/demon_taunts.gd")
 
-# The taunts themselves are synthesized in angel_taunts.gd / demon_taunts.gd (Sara's list, Nov 25: holy trumpet,
+# The taunts themselves come from angel_taunts.gd / demon_taunts.gd (Sara's list, Nov 25: holy trumpet,
 # heavenly laugh, angel choir, come-here whistle; maniacal laugh, over-here whistle, deep nyah-nyah, low wolf
 # whistle, "Ooover heeere!"). Key -> label shown on screen.
 const TAUNTS := {"angel": AngelTaunts.TAUNTS, "demon": DemonTaunts.TAUNTS}
@@ -52,14 +52,14 @@ static var _lock := Mutex.new()
 static var _warming := false
 
 
-static func stream(full_name: String) -> AudioStreamWAV:
+static func stream(full_name: String) -> AudioStream:
 	_lock.lock()
-	var have: AudioStreamWAV = _cache.get(full_name)
+	var have: AudioStream = _cache.get(full_name)
 	_lock.unlock()
 	if have:
 		return have
 	var parts := full_name.split(":")
-	var made: AudioStreamWAV = AngelTaunts.make(parts[1]) if parts[0] == "angel" else DemonTaunts.make(parts[1])
+	var made: AudioStream = AngelTaunts.make(parts[1]) if parts[0] == "angel" else DemonTaunts.make(parts[1])
 	_lock.lock()
 	if not _cache.has(full_name):
 		_cache[full_name] = made
@@ -68,7 +68,7 @@ static func stream(full_name: String) -> AudioStreamWAV:
 	return made
 
 
-# Each taunt takes up to half a second to synthesize, and the first one used to be made right when it played,
+# A taunt made in code takes up to half a second, and the first one used to be made right when it played,
 # stalling the game (playtest, Nov 26). This makes them all in the background as the game starts.
 static func warm_up() -> void:
 	if _warming:

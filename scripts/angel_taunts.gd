@@ -8,6 +8,7 @@
 # Noise comes from a RandomNumberGenerator with a fixed seed per sound, never the global one.
 extends RefCounted
 
+const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 const PEAK := 0.708   # -3 dBFS
 const TABLE := 1024   # wavetable length
@@ -35,61 +36,27 @@ const VOWELS := {
 const PENTA := [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3]   # C6 major pentatonic
 
 
-static func make(key: String) -> AudioStreamWAV:
+static func make(key: String) -> AudioStream:
 	match key:
 		"trumpet":
-			return _trumpet()
+			return Sfx.file("angel_trumpet_a")
 		"laugh":
-			return _laugh()
+			return Sfx.file("angel_laugh_b")
 		"choir":
 			return _choir()
 		"whistle":
-			return _whistle_call()
+			return Sfx.file("angel_whistle_a")
 		"giggle":
 			return _giggle()
 		"sing_song":
-			return _sing_song()
+			return Sfx.file("angel_sing_song_a")
 		"signature":
-			return _signature()
+			return Sfx.file("angel_signature_a")
 	push_error("angel_taunts: unknown taunt '%s'" % key)
 	return _giggle()
 
 
 # ---------- the taunts ----------
-
-# A short triumphant fanfare: G4-C5-E5 pickups into a held G5 with a C-E-G chord under it, a vibrato
-# blooming on the long note, a few glints of bells, in a big hall.
-static func _trumpet() -> AudioStreamWAV:
-	var buf := _new_buf(2.2)
-	var rng := _rng(1101)
-	_brass(buf, 0.0, 0.12, 392.0, 0.9)
-	_brass(buf, 0.14, 0.12, 523.25, 0.95)
-	_brass(buf, 0.28, 0.12, 659.26, 1.0)
-	_brass(buf, 0.42, 0.95, 783.99, 1.0, 0.25)
-	_brass(buf, 0.42, 0.95, 659.26, 0.5, 0.3)
-	_brass(buf, 0.42, 0.95, 523.25, 0.42, 0.35)
-	_sparkle(buf, rng, 0.5, 0.8, 6, 0.1)
-	_reverb(buf, 0.5, 0.84, 0.3)
-	return _finish(buf)
-
-
-# An airy, sparkly "ha-ha-ha-ha-haaa": falling breathy syllables, an echo, bells and lots of hall.
-static func _laugh() -> AudioStreamWAV:
-	var buf := _new_buf(2.4)
-	var rng := _rng(2202)
-	var tops := [900.0, 850.0, 810.0, 770.0]
-	var amps := [0.85, 1.0, 0.9, 0.8]
-	for k in tops.size():
-		var f: float = tops[k]
-		_sing(buf, rng, {"at": k * 0.18, "h": 0.04, "dur": 0.11, "f0": f * 1.04, "f1": f * 0.9,
-				"va": "a", "vb": "e", "breath": 0.45, "tilt": 1.4, "amp": amps[k], "attack": 0.015})
-	_sing(buf, rng, {"at": 0.74, "h": 0.04, "dur": 0.42, "f0": 790.0, "f1": 560.0, "curve": 1.6,
-			"va": "a", "breath": 0.45, "tilt": 1.4, "amp": 0.85, "vib": 0.02, "release": 0.18})
-	_echo(buf, 0.21, 0.3)
-	_sparkle(buf, rng, 0.1, 1.2, 9, 0.09)
-	_reverb(buf, 0.7, 0.86, 0.25)
-	return _finish(buf)
-
 
 # A short choir "aaaah" swelling in and out: G4 C5 E5 G5, two slightly detuned singers per note,
 # each with her own vibrato, ending on a soft bell.
@@ -111,16 +78,6 @@ static func _choir() -> AudioStreamWAV:
 	return _finish(buf)
 
 
-# A two-note "come here!" whistle: a quick scoop up to A6, then a slide down to about E6.
-static func _whistle_call() -> AudioStreamWAV:
-	var buf := _new_buf(1.5)
-	var rng := _rng(4404)
-	_whistle(buf, rng, 0.0, 0.26, 1250.0, 1760.0, 1.0, 0.35)
-	_whistle(buf, rng, 0.34, 0.5, 1760.0, 1300.0, 1.0, 2.0)
-	_reverb(buf, 0.28, 0.8, 0.35)
-	return _finish(buf)
-
-
 # "Hee-hee-hee-hee": quick bright breathy syllables, each falling a little.
 static func _giggle() -> AudioStreamWAV:
 	var buf := _new_buf(1.4)
@@ -136,41 +93,6 @@ static func _giggle() -> AudioStreamWAV:
 			"va": "i", "vb": "e", "breath": 0.3, "tilt": 1.2, "amp": 0.75, "release": 0.08})
 	_sparkle(buf, rng, 0.15, 0.6, 4, 0.06)
 	_reverb(buf, 0.35, 0.82, 0.3)
-	return _finish(buf)
-
-
-# The teasing "la-la-la-la-laaa" (G5 E5 A5 G5 E5), sung sweetly, with a harp plucking along.
-static func _sing_song() -> AudioStreamWAV:
-	var buf := _new_buf(2.3)
-	var rng := _rng(6606)
-	var notes := [783.99, 659.26, 880.0, 783.99, 659.26]
-	var durs := [0.22, 0.22, 0.16, 0.2, 0.5]
-	var at := 0.0
-	for k in notes.size():
-		var last := k == notes.size() - 1
-		_sing(buf, rng, {"at": at, "dur": durs[k], "f0": notes[k], "f1": notes[k] * (0.985 if last else 1.0),
-				"va": "u", "vb": "a", "vt": 0.06, "breath": 0.12, "tilt": 1.2, "amp": 1.0,
-				"vib": 0.025 if last else 0.01, "attack": 0.03, "release": 0.15 if last else 0.05})
-		_pluck(buf, at, notes[k] * 0.5, 0.3)
-		at += durs[k] + 0.02
-	_reverb(buf, 0.4, 0.83, 0.3)
-	return _finish(buf)
-
-
-# The signature: a confident "ha-HA!" and a harp glissando up into a sparkle.
-static func _signature() -> AudioStreamWAV:
-	var buf := _new_buf(2.0)
-	var rng := _rng(7707)
-	_sing(buf, rng, {"at": 0.0, "h": 0.045, "dur": 0.12, "f0": 620.0, "f1": 680.0, "va": "a",
-			"breath": 0.25, "tilt": 1.1, "amp": 0.7, "attack": 0.015})
-	_sing(buf, rng, {"at": 0.24, "h": 0.03, "dur": 0.32, "f0": 960.0, "f1": 820.0, "curve": 1.3,
-			"va": "a", "breath": 0.2, "tilt": 0.95, "amp": 1.0, "vib": 0.015, "release": 0.1})
-	var gliss := [523.25, 587.33, 659.26, 783.99, 880.0, 1046.5, 1174.7, 1318.5]
-	for k in gliss.size():
-		_pluck(buf, 0.5 + k * 0.045, gliss[k], 0.28)
-	_bell(buf, 0.86, 2093.0, 0.16, 3.5)
-	_sparkle(buf, rng, 0.88, 0.35, 4, 0.08)
-	_reverb(buf, 0.4, 0.83, 0.3)
 	return _finish(buf)
 
 
@@ -282,79 +204,6 @@ static func _read(tab: PackedFloat32Array, ph: float) -> float:
 	return lerpf(tab[i], tab[i + 1], x - i)
 
 
-# FM brass (carrier = modulator): the brightness follows the loudness like a real horn, a small pitch
-# scoop and a breathy "t" at the start, and vibrato that blooms after vib_delay on long notes.
-static func _brass(buf: PackedFloat32Array, at: float, dur: float, hz: float, amp: float, vib_delay := 0.3) -> void:
-	var start := int(at * RATE)
-	var n := int(dur * RATE)
-	var p1 := 0.0
-	var p2 := 0.0
-	var tick := 0.0
-	var rng := _rng(int(hz * 10.0) + start)
-	for j in n:
-		var idx := start + j
-		if idx >= buf.size():
-			break
-		var t := float(j) / RATE
-		var env := sin(minf(t / 0.035, 1.0) * PI * 0.5) * (0.8 + 0.25 * exp(-t * 14.0))
-		env *= sin(minf((dur - t) / 0.07, 1.0) * PI * 0.5)
-		var index := 0.5 + 2.6 * pow(env, 1.5)
-		var vibr := 0.008 * smoothstep(vib_delay, vib_delay + 0.25, t) * sin(TAU * 5.3 * t)
-		var f := hz * (1.0 - 0.03 * exp(-t * 40.0)) * (1.0 + vibr)
-		p1 += TAU * f / RATE
-		p2 += TAU * f * 1.003 / RATE
-		var s := sin(p1 + index * sin(p1)) + sin(p2 + index * 0.9 * sin(p2))
-		tick = lerpf(tick, rng.randf_range(-1.0, 1.0), 0.3)
-		buf[idx] += (s * 0.5 * env + tick * 0.25 * exp(-t * 60.0)) * amp
-
-
-# A whistled note gliding from fa to fb (curve shapes the glide): a near-pure tone, a breathy
-# narrow band of noise around it, a puff of air at the start, a slight wobble.
-static func _whistle(buf: PackedFloat32Array, rng: RandomNumberGenerator, at: float, dur: float,
-		fa: float, fb: float, amp: float, curve: float) -> void:
-	var start := int(at * RATE)
-	var n := int(dur * RATE)
-	var ph := 0.0
-	var low := 0.0
-	var band := 0.0
-	var air := 0.0
-	for j in n:
-		var idx := start + j
-		if idx >= buf.size():
-			break
-		var t := float(j) / RATE
-		var u := t / dur
-		var f := fa * pow(fb / fa, pow(u, curve))
-		f *= 1.0 + 0.006 * smoothstep(0.05, 0.2, t) * sin(TAU * 6.0 * t)
-		ph += f / RATE
-		ph -= floorf(ph)
-		var white := rng.randf_range(-1.0, 1.0)
-		var fcoef := 2.0 * sin(PI * f / RATE)
-		low += fcoef * band
-		var high := white - low - band * 0.3
-		band += fcoef * high
-		air = lerpf(air, white, 0.25)
-		var env := sin(minf(t / 0.03, 1.0) * PI * 0.5) * sin(minf((dur - t) / 0.07, 1.0) * PI * 0.5)
-		var tone := sin(TAU * ph) + 0.04 * sin(2.0 * TAU * ph)
-		buf[idx] += (tone * 0.9 + band * 0.12 + air * 0.3 * exp(-t * 25.0)) * env * amp
-
-
-# A harp-ish pluck: a few harmonics, higher ones dying faster.
-static func _pluck(buf: PackedFloat32Array, at: float, hz: float, amp: float) -> void:
-	var start := int(at * RATE)
-	var n := int(1.2 * RATE)
-	var kmax := mini(6, int(9000.0 / hz))
-	for j in n:
-		var idx := start + j
-		if idx >= buf.size():
-			break
-		var t := float(j) / RATE
-		var s := 0.0
-		for k in range(1, kmax + 1):
-			s += sin(TAU * hz * k * t) / pow(k, 1.4) * exp(-t * (2.5 + 1.8 * k))
-		buf[idx] += s * minf(t / 0.003, 1.0) * amp
-
-
 # A small glassy bell: inharmonic partials, quick attack, exponential decay.
 static func _bell(buf: PackedFloat32Array, at: float, hz: float, amp: float, decay: float) -> void:
 	var start := int(at * RATE)
@@ -382,13 +231,6 @@ static func _sparkle(buf: PackedFloat32Array, rng: RandomNumberGenerator, at: fl
 
 
 # ---------- effects + output ----------
-
-# Feedback echo.
-static func _echo(buf: PackedFloat32Array, delay: float, gain: float) -> void:
-	var d := int(delay * RATE)
-	for i in range(d, buf.size()):
-		buf[i] += buf[i - d] * gain
-
 
 # A small mono Freeverb: six damped comb filters into four all-passes, mixed back in at `wet`.
 # room is the comb feedback (0.84 is roughly a one-second tail).

@@ -223,8 +223,7 @@ const LOUDNESS := -7.0   # everything the vacuum plays, this much quieter (playt
 
 func _sound(stream: AudioStream, db: float, play: bool) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
-	p.bus = Sfx.BUS
-	p.stream = stream
+	Sfx.put(p, stream)
 	p.volume_db = db + LOUDNESS
 	p.unit_size = 10.0
 	p.max_distance = 90.0

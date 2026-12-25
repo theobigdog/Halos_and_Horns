@@ -48,7 +48,6 @@ func _set_up() -> void:
 	var angel_x := PUNCH_AT - Skills.dash_hit_reach() - DASH_SPEED * Skills.dash_speed_mult() * into - 6.0 * FIRST
 	angel = cast("angel", Vector3(angel_x, 0.0, Z), -PI / 2)
 	demon = cast("demon", Vector3(demon_x, 0.0, Z), -PI / 2)
-	FlySound.warm()
 	_wings = FlySound.new()
 	_wings.setup(true)
 	_stage.add_child(_wings)
@@ -101,6 +100,7 @@ func _press() -> void:
 	_left = DASH_TIME
 	angel.rotation.y = toward(angel.position, demon.position)
 	Effects.sparkle_trail(_fx, w(angel.position + MIDDLE), w(angel.position + MIDDLE + _dash * DASH_TRAIL))
+	SkillFx.show(self, "dash", [w(angel.position + MIDDLE)])
 	# (the fist is all the way out in the middle of the "burst": as he gets there, by the wall's clock as bodies move)
 	var until := (chest.distance_to(there) - Skills.dash_hit_reach()) / (DASH_SPEED * Skills.dash_speed_mult())
 	if going(demon):

@@ -23,4 +23,12 @@ horns, wings and skin colours on top of them are made in code for this game.
 The Tutorial's two narrators are nobody's real voice: they were made with an AI voice model (Qwen3-TTS VoiceDesign, by
 Alibaba's Qwen team) from a written description, and finished with effects made for this game.
 
-Everything else (the classic props, characters, effects, music and sounds) is made in code for this game.
+## Sounds
+
+Most sound effects are made for this game, in code or with its own tools (`tools/sound_lab`). Two of them (the angels' laugh and
+one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, all
+**CC0 1.0** (public domain): the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian Studios, and
+"Frankensnare" by Karoryfer Samples. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
+`assets/band/README.txt`.
+
+Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

@@ -2823,7 +2823,7 @@ func taunt(signature: bool) -> bool:
 	var taunt_name: String = Taunts.signature(role) if signature else Taunts.pick_random(role, last_taunt)
 	if not signature:
 		last_taunt = taunt_name
-	voice.stream = Taunts.stream(taunt_name)
+	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	voice.play()
 	_taunt_cooldown = TAUNT_COOLDOWN
@@ -2834,7 +2834,7 @@ func taunt(signature: bool) -> bool:
 # The host made us taunt (we sat still too long as a demon). The host tells everyone else.
 func forced_taunt(taunt_name: String) -> void:
 	last_taunt = taunt_name
-	voice.stream = Taunts.stream(taunt_name)
+	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	voice.play()
 	_taunt_cooldown = TAUNT_COOLDOWN

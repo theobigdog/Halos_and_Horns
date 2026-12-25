@@ -21,7 +21,8 @@
 #
 # Sounds (Ted, Dec 14: "way too loud... quietly and brief, and less jarring"): a lever a soft click, a plate a soft
 # click-thunk, a button almost nothing, a pull a small click (the bell pull a faint muffled bell), a wheel a quiet
-# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS), levels measured against the doors' and
+# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS; the bell pull's is a
+# file, sfx.gd), levels measured against the doors' and
 # the E actions' quiet sounds (peak and loudest-50-ms RMS, with each player's volume_db).
 extends Node3D
 
@@ -421,15 +422,14 @@ func _play() -> void:
 		return
 	if _snd == null:
 		_snd = AudioStreamPlayer3D.new()
-		_snd.bus = Sfx.BUS
 		_snd.unit_size = 4.0
 		_snd.max_distance = 24.0
 		add_child(_snd)
 	var nm := _sound_name()
 	if not _sounds.has(nm):
-		_sounds[nm] = _make_sound(nm)
+		_sounds[nm] = Sfx.file("switch_pull_o") if nm == "pull_o" else _make_sound(nm)
 	_snd.position = to_local(reach_point())
-	_snd.stream = _sounds[nm]
+	Sfx.put(_snd, _sounds[nm])
 	_snd.volume_db = sound_db(nm)
 	_snd.pitch_scale = 0.95 + 0.1 * fposmod(key().x * 0.37 + key().z * 0.61, 1.0)
 	_snd.play()
@@ -469,9 +469,6 @@ static func _make_sound(nm: String) -> AudioStreamWAV:
 		"pull_m":
 			_knock(b, 0.0, [2100.0, 3300.0], 320.0, 1.0, 2400.0, rng)
 			_knock(b, 0.33, [1800.0], 320.0, 0.5, 2400.0, rng)
-		"pull_o":
-			_knock(b, 0.0, [1300.0], 300.0, 0.25, 2000.0, rng)
-			_bell(b, 0.02, 760.0, 1.0)
 		"wheel_m":
 			_hiss(b, 0.0, 0.66, 0.8, 1200.0, 3600.0, rng)
 			_squeak(b, 0.05, 0.6, 1450.0, 34.0, 0.7, rng)
@@ -540,18 +537,6 @@ static func _grit(b: PackedFloat32Array, at: float, secs: float, loud: float, rn
 		var u := float(j) / (secs * RATE)
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.15)
 		b[i0 + j] += lp * loud * 2.5 * sin(u * PI) * (0.6 + 0.4 * rng.randf())
-
-
-# A faint bell somewhere off: a few partials, the bright ones dying first, muffled.
-static func _bell(b: PackedFloat32Array, at: float, hz: float, loud: float) -> void:
-	var i0 := int(at * RATE)
-	var parts := [[1.0, 1.0, 4.5], [2.0, 0.35, 7.0], [2.4, 0.22, 9.0], [3.0, 0.12, 12.0]]
-	for j in b.size() - i0:
-		var t := float(j) / RATE
-		var s := 0.0
-		for p: Array in parts:
-			s += sin(TAU * hz * float(p[0]) * t) * float(p[1]) * exp(-t * float(p[2]))
-		b[i0 + j] += s * loud * 0.6 * minf(t / 0.004, 1.0)
 
 
 # A hiss: noise between lo and hi Hz, swelling and dying over the turn.

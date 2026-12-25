@@ -371,7 +371,7 @@ func _ready() -> void:
 	_voice.max_distance = 70.0
 	_voice.volume_db = WHOOSH_DB
 	add_child(_voice)
-	_voice.stream = FireSounds.whoosh()
+	Sfx.put(_voice, FireSounds.whoosh())
 	_voice.play()
 	_burn_voice = AudioStreamPlayer3D.new()
 	_burn_voice.bus = Sfx.BUS
@@ -460,9 +460,9 @@ func _light_up() -> void:
 
 	_light.position = center + Vector3.UP * 0.9
 	_light.omni_range = 6.0
-	_voice.stream = FireSounds.ignite()
+	Sfx.put(_voice, FireSounds.ignite())
 	_voice.play()
-	_burn_voice.stream = FireSounds.burn()
+	Sfx.put(_burn_voice, FireSounds.burn())
 	_burn_voice.volume_db = BURN_DB
 	_burn_voice.play()
 	_update_fire()

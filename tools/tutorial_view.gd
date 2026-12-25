@@ -15,6 +15,7 @@
 # Runs at 30 frames a second by the wall clock: the bodies time their moves by it.
 extends SceneTree
 
+const Sfx = preload("res://scripts/sfx.gd")
 const FPS := 30.0
 var _log: Array = []
 var _clock := 0.0
@@ -123,8 +124,12 @@ func _film(card, vp: SubViewport, cut: Rect2i) -> void:
 	var f := FileAccess.open(_film_to, FileAccess.WRITE)
 	var rec: AudioEffectRecord = null
 	if _wav_to != "":
+		AudioServer.add_bus(1)   # (the clips' two channels, joined for the recording: a channel can only send to one before it)
+		AudioServer.set_bus_name(1, "film")
+		for bus: String in Sfx.CLIP_BUSES:
+			AudioServer.set_bus_send(AudioServer.get_bus_index(bus), "film")
 		rec = AudioEffectRecord.new()
-		AudioServer.add_bus_effect(AudioServer.get_bus_index("Clips"), rec)
+		AudioServer.add_bus_effect(1, rec)
 		rec.set_recording_active(true)
 	var n := 0
 	var left := [int(_arg("loops", "1"))]
@@ -149,8 +154,9 @@ func _film(card, vp: SubViewport, cut: Rect2i) -> void:
 	if rec != null:
 		rec.set_recording_active(false)
 		rec.get_recording().save_to_wav(_wav_to)
-		var bus := AudioServer.get_bus_index("Clips")
-		AudioServer.remove_bus_effect(bus, AudioServer.get_bus_effect_count(bus) - 1)
+		for i in 2:
+			AudioServer.set_bus_send(AudioServer.get_bus_index(Sfx.CLIP_BUSES[i]), [Sfx.BUS, Sfx.BRIGHT_BUS][i])
+		AudioServer.remove_bus(AudioServer.get_bus_index("film"))
 	print("film %dx%d, %d frames, %d late, took %.2f s for %.2f s" % [cut.size.x, cut.size.y, n, late, (Time.get_ticks_usec() - began) / 1000000.0, n / FPS])
 	for l in _log:
 		print("sound %s %.3f" % [l[0], l[1]])
