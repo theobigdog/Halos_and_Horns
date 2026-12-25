@@ -5140,6 +5140,8 @@ func _build_ui() -> void:
 			bcats = ["Ground", "Street/Road"]
 		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
 			bcats = HollowBuildings.UndercroftPieces.cats(bk)
+		elif HollowBuildings.WellDonePieces.has(bk):   # (Dec 25)
+			bcats = HollowBuildings.WellDonePieces.cats(bk)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])

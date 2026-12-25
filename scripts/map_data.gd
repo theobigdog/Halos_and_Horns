@@ -30,7 +30,8 @@ const FORMAT := 1
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
-		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json"]
+		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
+		"res://maps/well_done.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -577,7 +578,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") or str(p["kind"]).begins_with("dc_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or HollowBuildings.WellDonePieces.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") or str(p["kind"]).begins_with("dc_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if HollowBuildings.Outhouse.has(p["kind"]):   # (more than four looks, and all of them: Dec 23)

@@ -290,6 +290,10 @@ const KINDS := {
 	"dc_bookcase": "Giant bookcase (climb the books)", "dc_track": "Giant toy railway track", "dc_train": "Giant toy train", "dc_mobile": "Giant nursery mobile (hangs from a ceiling)",
 	"yard_garage": "Garage, open (walk through)", "folding_table": "Folding table (yard sale)", "sale_sign": "Lawn sign (yard sale)", "clothes_rack": "Clothes rack (yard sale)",   # (Dec 25: everything_must_go_pieces.gd)
 	"sale_banner": "Banner over a street (Everything Must Go)", "tree_house": "Tree house on stilts (climb up)", "trampoline": "Trampoline (put a bouncy pad in it)", "tube_man": "Dancing tube man",
+	# (Dec 25: the map Well Done, a restaurant and its kitchen: well_done_pieces.gd; labels as in its KINDS)
+	"wd_wall": "Wall facing (kitchen, dining room, freezer, storeroom)", "wd_opening": "Doorway or low hatch in a wall facing",
+	"wd_ceiling": "Ceiling (kitchen, dining room, freezer, storeroom)", "wd_oven": "Great oven (run through)",
+	"wd_range": "Great range under a copper hood", "wd_rack": "Storage rack", "wd_sign": "Restaurant sign", "wd_stage": "Small stage with a curtain",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -340,6 +344,7 @@ const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
 const DayPieces = preload("res://scripts/day_pieces.gd")   # (Dec 23: marble, clouds and beach things)
 const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
 const UndercroftPieces = preload("res://scripts/undercroft_pieces.gd")   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
+const WellDonePieces = preload("res://scripts/well_done_pieces.gd")   # (Dec 25: a restaurant's walls, ovens, range, stage)
 const AcrePieces = preload("res://scripts/acre_pieces.gd")   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 
 
@@ -352,6 +357,7 @@ static func scalable(kind: String) -> bool:
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
+		or WellDonePieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind)   # (Dec 24: made again at its size, never stretched)
 const Trees = preload("res://scripts/trees.gd")
@@ -1337,6 +1343,8 @@ static func size(kind: String) -> Vector3:
 		return WetStreet.size(kind)
 	if UndercroftPieces.has(kind):
 		return UndercroftPieces.size(kind)
+	if WellDonePieces.has(kind):
+		return WellDonePieces.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1418,6 +1426,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return WetStreet.make(kind, look)
 	if UndercroftPieces.has(kind):
 		return UndercroftPieces.make(kind, look)
+	if WellDonePieces.has(kind):
+		return WellDonePieces.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1556,7 +1566,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

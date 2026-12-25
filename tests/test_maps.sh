@@ -32,5 +32,6 @@ play res://maps/cloud_nine.json "Cloud Nine" clouds
 play res://maps/last_resort.json "The Last Resort" resort
 play res://maps/day_care.json "Cherub Day Care" nursery
 play res://maps/everything_must_go.json "Everything Must Go" yardsale
+play res://maps/well_done.json "Well Done" welldone
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
 exit $fails
