@@ -266,6 +266,7 @@ static func _m() -> Node:
 # starts.
 static func round_start(main: Node) -> void:
 	_main = weakref(main)
+	_began = Time.get_ticks_msec() / 1000.0
 	load("res://scripts/prop_library.gd").guard_small(main.props)   # (a palm's coconuts: too small to be)
 	for id in links:
 		var L: Dictionary = links[id]
@@ -576,26 +577,74 @@ static func _playing(main: Node) -> bool:
 			and not (main.editor != null and main.editor.active())
 
 
-# A plate felt someone (power_triggers.gd): our own player stepping onto it sets it off.
+# A plate felt something (power_triggers.gd): our own player stepping onto it sets it off, and so does a prop that is knocked
+# onto it.
+# Fair play (Dec 24). It used to be our own player alone. A demon who looked like a crate, shoved onto a plate, opened the door
+# it worked; a real crate shoved onto it only held it down. So: whatever is moved onto a plate sets it off, once: a real prop
+# or a practice bot by the host's say (who has them on time), somebody disguised by their own game (`net._host_power` waits
+# the moment the others see them late). And taking over a prop that lies on one doesn't: nothing has moved there.
 static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	var main := _m()
-	if main == null or body != main.player:
+	if main == null:
 		return
 	var t := Time.get_ticks_msec() / 1000.0
+	var step: Array = plate._steps.get_or_add(body.get_instance_id(), [-100.0, -100.0])
 	if not entered:
-		plate._left_at = t
+		step[0] = t
 		return
-	if not _playing(main) or not links.has(plate.link):
+	if not links.has(plate.link):
 		return
-	if t - plate._left_at < PLATE_REARM and t - plate._fired_at < 2.0:
+	var ours: bool = body == main.player
+	if ours:
+		if not _playing(main) or t - _form_at < TAKEN_OVER:
+			return
+	elif not _in_play(main) or not main.is_authority() or not _being_moved(main, body):
+		return
+	if t - step[0] < PLATE_REARM and t - step[1] < 2.0:
 		return   # (a wobble at its edge, not a new step)
-	plate._fired_at = t
-	fire(plate)
+	step[1] = t
+	if ours:
+		fire(plate)
+	elif t - float(plate.get_meta("used_at", -100.0)) >= RATE:
+		plate.set_meta("used_at", t)
+		if main.net != null and main.in_online_round():
+			main.net.prop_on_plate(plate)
+		else:
+			host_fire(plate)
+
+
+const TAKEN_OVER := 0.4       # s after our disguise changes in which a plate doesn't count us as stepping onto it (first guess)
+const SETTLING := 8.0         # s into a round in which a prop that falls into place by itself sets nothing off (main: looks at 0.25, 2 and 5 s)
+static var _form := ""
+static var _form_at := -100.0
+static var _began := -100.0
+
+
+static func _in_play(main: Node) -> bool:
+	return main.mode != "menu" and int(main.state) in [1, 2] and not (main.editor != null and main.editor.active())
+
+
+# A real prop, or a practice bot disguised as one, that something has set going (not one the map has standing there, or that
+# falls into place as the round starts).
+static func _being_moved(main: Node, body: Node) -> bool:
+	var k := body.get_node_or_null("Knock")
+	if k != null and not k.resting:
+		return k._path.is_empty() or Time.get_ticks_msec() / 1000.0 - _began > SETTLING
+	for v in main._vortices.values():
+		if is_instance_valid(v) and v._pulls.any(func(p: Array) -> bool: return is_same(p[0], body)):
+			return true
+	return false
 
 
 class Runner extends Node:
 	var main: Node
 	var _left := 0.0
+
+	func _physics_process(_delta: float) -> void:
+		var mod = load("res://scripts/power_links.gd")
+		if main.player != null and main.player.possessed_type != mod._form:
+			mod._form = main.player.possessed_type
+			mod._form_at = Time.get_ticks_msec() / 1000.0
 
 	func _process(delta: float) -> void:
 		_left -= delta
@@ -817,8 +866,9 @@ static func _sync_starts(ed, box: VBoxContainer) -> void:
 	var rows := []
 	for k: int in which:
 		var nm: String = ed.piece_name(ed.piece(k))
-		names[nm] = int(names.get(nm, 0)) + 1
-		rows.append([k, nm if names[nm] == 1 else "%s (%d)" % [nm, names[nm]]])
+		var short := nm.get_slice(" (", 0)   # (the panel is narrow: "Wall with door (opens: E)")
+		names[short] = int(names.get(short, 0)) + 1
+		rows.append([k, short if names[short] == 1 else "%s %d" % [short, names[short]], nm])
 	var sig := str([ed.selected, rows])
 	if col.get_meta("sig", "") != sig:
 		col.set_meta("sig", sig)
@@ -830,8 +880,12 @@ static func _sync_starts(ed, box: VBoxContainer) -> void:
 			_make_starts(ed, col, rows)
 	for r: Array in rows:
 		var p: Dictionary = ed.piece(r[0])
-		(col.get_node("Scroll/List").find_child("Start%d" % r[0], true, false) as Button).text = str(starts(p)[start_now(p)][0]).capitalize()
+		(col.get_node("Scroll/List").find_child("Start%d" % r[0], true, false) as Button).text = _capital(str(starts(p)[start_now(p)][0]))
 	col.visible = not which.is_empty()
+
+
+static func _capital(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 
 static func _make_starts(ed, col: VBoxContainer, rows: Array) -> void:
@@ -845,7 +899,7 @@ static func _make_starts(ed, col: VBoxContainer, rows: Array) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = mini(rows.size(), 5) * 34.0
+	scroll.custom_minimum_size.y = mini(rows.size(), 8) * 35.0
 	col.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.name = "List"
@@ -864,7 +918,7 @@ static func _make_starts(ed, col: VBoxContainer, rows: Array) -> void:
 			nm.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			nm.focus_mode = Control.FOCUS_NONE
 			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			nm.tooltip_text = "%s: a blue box shows which one it is. Click to select it" % r[1]
+			nm.tooltip_text = "%s: a blue box shows which one it is. Click to select it" % r[2]
 			nm.mouse_entered.connect(func() -> void: ed.pointed = k)
 			nm.mouse_exited.connect(func() -> void: if ed.pointed == k: ed.pointed = -1)
 			nm.pressed.connect(func() -> void: ed.select(k))

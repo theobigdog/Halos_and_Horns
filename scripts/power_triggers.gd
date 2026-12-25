@@ -6,7 +6,8 @@
 #   levers (wall and floor), push buttons, pull cords, wheels: a player in reach looking at one presses X ("power")
 #   pressure plates: touching the plate's face. The floor plate is stood on, the wall plate bumped into, the ceiling
 #                    plate hit with your head; a plate turned to any angle works along its own face (a thin Touch
-#                    area just in front of the face: whatever stands against the face is in it).
+#                    area just in front of the face: whatever stands against the face is in it). A prop that is knocked
+#                    onto one sets it off too, as a disguise does (power_links.gd plate_touched).
 #
 # Each kind comes modern and medieval; "look" 0..3 is its finish (Creative's Colors 1-4). Wall kinds: the back is
 # the -z face at z = 0, facing +z, from y = 0 up (as hooks.gd). Floor kinds stand on y = 0. Ceiling kinds hang from
@@ -84,8 +85,7 @@ var _rest := Transform3D.IDENTITY
 var _tw: Tween
 var _snd: AudioStreamPlayer3D
 var _touching := {}        # (plates) bodies standing against the face
-var _fired_at := -100.0    # (plates) when our own player last set it off here
-var _left_at := -100.0     # (plates) when our own player last stepped off
+var _steps := {}           # (plates) who has been on it: instance id -> [when they last stepped off, when they last set it off]
 
 
 static func mode_of(k: String) -> String:
@@ -214,9 +214,43 @@ static func _lamp_mat(lit: bool) -> Material:
 
 func _ready() -> void:
 	var area := get_node_or_null("Mount/Touch") as Area3D
+	set_physics_process(area != null)
 	if area != null:
 		area.body_entered.connect(_on_touch.bind(true))
 		area.body_exited.connect(_on_touch.bind(false))
+		_face = area.get_child(0) as CollisionShape3D
+		_feel = PhysicsShapeQueryParameters3D.new()
+		_feel.shape = _face.shape
+		_feel.collision_mask = 1
+		_feel.exclude = [(get_node("Mount/Body") as CollisionObject3D).get_rid()]
+
+
+# (plates) An Area3D feels nobody but players: a loose prop, and a practice bot who looks like one, is a StaticBody3D, and one
+# of those that is moved never enters it. So a disguise held a plate down and the real thing didn't (found Dec 24). They are
+# looked for here, 30 times a second.
+var _feel: PhysicsShapeQueryParameters3D
+var _face: CollisionShape3D
+var _on_it := {}            # instance id -> true
+var _felt := 0
+
+func _physics_process(_delta: float) -> void:
+	_felt += 1
+	if _felt % 2 != 0:
+		return
+	_feel.transform = _face.global_transform   # (a plate may be set in its place after it joins the map)
+	var now := {}
+	for hit in get_world_3d().direct_space_state.intersect_shape(_feel, 16):
+		var body = hit["collider"]
+		if body is StaticBody3D and (body.is_in_group("prop") or body.is_in_group("demon")):
+			now[body.get_instance_id()] = true
+			if not _on_it.has(body.get_instance_id()):
+				_on_touch(body, true)
+	for id in _on_it:
+		if not now.has(id):
+			_touching.erase(id)
+			_steps.get_or_add(id, [-100.0, -100.0])[0] = Time.get_ticks_msec() / 1000.0
+			_plate_pose()
+	_on_it = now
 
 
 func key() -> Vector3:
@@ -237,10 +271,9 @@ func verb() -> String:
 
 
 func _on_touch(body: Node, entered: bool) -> void:
-	if not (body.is_in_group("snow_walker") or body.is_in_group("demon") or body.is_in_group("prop")):
+	if entered and not (body.is_in_group("snow_walker") or body.is_in_group("demon") or body.is_in_group("prop")):
 		return   # (people and props: not the floor it lies on)
-	# (a real prop lying on a plate holds it down too, as a disguise does: only our own player sets it off,
-	# power_links.plate_touched)
+	# (a real prop lying on a plate holds it down too, as a disguise does. What sets it off: power_links.plate_touched)
 	if entered:
 		_touching[body.get_instance_id()] = true
 	else:
@@ -342,12 +375,15 @@ func _spring() -> void:
 	tw.tween_method(_set_t, 1.0, 0.0, 0.3 if mode != "pull" else 0.45)
 
 
-# A plate stays down while anyone stands against it.
+# A plate stays down while anything stands against it, and a moment longer.
+const UP_AFTER := 0.25      # s (first guess; more than remote_player.gd INTERP_DELAY)
 func _plate_pose() -> void:
 	if mode != "plate" or not is_inside_tree():
 		return
 	var want := 0.0 if _touching.is_empty() else 1.0
 	var tw := _new_tween()
+	if want < 0.5:
+		tw.tween_interval(UP_AFTER)   # (a demon takes over a prop that lies on it: the prop is gone a moment before they are seen there)
 	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_method(_set_t, _t, want, 0.14 if want > 0.5 else 0.3)
 

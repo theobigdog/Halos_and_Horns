@@ -6,9 +6,14 @@
 # copy toward that, so everyone sees the same door. A door is known by where it stands (`key()`), which comes from
 # the map, so it is the same on every screen without numbering anything.
 #
-# Nobody is ever shut inside a leaf: before each step of a swing the leaf's next place is checked against every
-# player (and practice bot) near it, and if it would push further into anyone it waits there until they move
-# (closing or opening). A leaf already overlapping someone (they stood there as the map loaded) may still move away.
+# Nobody is ever shut inside a leaf: before each step of a swing the leaf's next place is checked against everything
+# near it, and if it would push further into anyone it waits there until they move (closing or opening). A leaf already
+# overlapping someone (they stood there as the map loaded) may still move away.
+#
+# Fair play (Dec 24). It used to wait for people only: it stopped at a demon who looked like a crate and went straight
+# through a real one, so working a door found demons. Now it stops at real props and disguises by one measure
+# (`_prop_shapes`), and the host gives what stops it a push, a prop and a disguise by the same code (main.bump, knock.gd): a
+# crate in the way slides aside. What it met is never said to anybody.
 extends Node3D
 
 const Bodies = preload("res://scripts/bodies.gd")
@@ -48,6 +53,7 @@ func toggle() -> void:
 
 func set_open(o: bool, snap := false) -> void:
 	open = o
+	_pushes = 0
 	if snap:
 		_t = 1.0 if o else 0.0
 		_pose(_t)
@@ -64,11 +70,13 @@ func _physics_process(delta: float) -> void:
 			_t = want
 			_pose(_t)
 		_was_moving = false
+		_look_left = 0   # (the next swing looks round afresh)
 		return
 	var nt := move_toward(_t, want, delta / SWING)
 	if _blocked(nt):
 		if not _waited:
 			_waited = true
+		_push(delta)
 		return   # (someone is in its way: it waits for them)
 	_waited = false
 	if not _was_moving:
@@ -94,7 +102,9 @@ func _blocked(t: float) -> bool:
 	if not is_inside_tree():
 		return false
 	var who := _walkers()
-	if who.is_empty():
+	var what := _prop_shapes()
+	_met = []
+	if who.is_empty() and what.is_empty():
 		return false
 	var e_now := _t * _t * (3.0 - 2.0 * _t)
 	var e_next := t * t * (3.0 - 2.0 * t)
@@ -106,11 +116,123 @@ func _blocked(t: float) -> bool:
 			var next := _press(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_next)), l[2], l[3], w)
 			if next > 0.0 and next > now + 0.0005:
 				return true
+		for w: Array in what:
+			var next := _into(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_next)), l[2], l[3], w[0], w[1])
+			if next > -CLEAR and next > _into(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_now)), l[2], l[3], w[0], w[1]) + 0.0005:
+				_met = [w[2], body]
+				return true
 	return false
 
 
-# Everyone near: [feet, radius, height].
-func _walkers() -> Array:
+# (first guesses) How hard a leaf pushes what it meets (m/s), how often, and how many times a swing.
+const PUSH := 2.8
+const PUSH_EVERY := 0.35
+const PUSH_MOST := 4
+var _met := []              # [what stopped it, which leaf], if that was a prop or a disguise
+var _pushes := 0
+var _push_left := 0.0
+
+
+# The host (or practice): what stops the leaf goes the way the leaf is going.
+func _push(delta: float) -> void:
+	_push_left -= delta
+	if _met.is_empty() or _push_left > 0.0 or _pushes >= PUSH_MOST:
+		return
+	var main: Node = load("res://scripts/power_links.gd")._m()
+	if main == null or not main.is_authority() or not is_instance_valid(_met[0]) or not load("res://scripts/power_links.gd")._in_play(main):
+		return
+	_pushes += 1
+	_push_left = PUSH_EVERY
+	var leaf: Node3D = _met[1]
+	var way := leaf.global_basis.z.normalized()
+	way = way * signf(way.dot((_met[0] as Node3D).global_position - leaf.global_position))
+	var type := str(_met[0].get_meta("prop_type")) if _met[0].has_meta("prop_type") else form_of(_met[0])
+	main.bump(_met[0], Vector3(way.x, 0.0, way.z) * PUSH * load("res://scripts/prop_library.gd").shove_mass(type), null)
+
+
+# Everything prop-shaped near that a leaf mustn't run into: [its collision shape, where that is, whose]. A real prop, a disguised
+# player on this screen or another's, and a practice bot all have the very same one (PropLib.make_shape), turned as they are
+# seen to lie. By their real corners: measured any smaller, the leaf touches a disguise's box, and that player is pushed out
+# of its way, which no real crate is.
+# (Which props are near is looked over 10 times a second; where those are, every step.)
+const PROPS_NEAR := 4.0
+const PROPS_LOOK := 6       # steps
+const CLEAR := 0.02         # m the leaf stops short of them
+var _near := []
+var _look_left := 0
+
+
+func _prop_shapes() -> Array:
+	var here := middle()
+	_look_left -= 1
+	if _look_left <= 0:
+		_look_left = PROPS_LOOK
+		_near = get_tree().get_nodes_in_group("prop").filter(func(n: Node) -> bool: return n is Node3D and _by(n, here, PROPS_NEAR + 2.0))
+	var out := []
+	for n in _near:
+		if is_instance_valid(n) and n.is_inside_tree() and n.is_in_group("prop") and _by(n, here, PROPS_NEAR):
+			_add_shape(out, n)
+	var seen := {}
+	for g in ["snow_walker", "demon"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if n is Node3D and not seen.has(n) and form_of(n) != "" and _by(n, here, PROPS_NEAR):
+				seen[n] = true
+				_add_shape(out, n)
+	return out
+
+
+static func _by(n: Node3D, here: Vector3, far: float) -> bool:
+	var off := n.global_position - here
+	return absf(off.x) <= far and absf(off.y) <= far and absf(off.z) <= far
+
+
+static func _add_shape(out: Array, n: Node3D) -> void:
+	for c in n.get_children():
+		if c is CollisionShape3D and c.shape != null:
+			if not c.disabled:
+				out.append([c.shape, c.global_transform, n])
+			return
+
+
+# How far a leaf (its box: centre c, half size h, in the space xf) is into such a shape (a box, or a cylinder): the least it
+# would have to move to come clear. <= 0: clear, by about that much.
+static func _into(xf: Transform3D, c: Vector3, h: Vector3, shape: Shape3D, at: Transform3D) -> float:
+	var mine := xf.basis.orthonormalized()
+	var its := at.basis.orthonormalized()
+	var mid := xf * c
+	var off := at.origin - mid
+	var ways := [mine.x, mine.y, mine.z]
+	var box := shape is BoxShape3D
+	if box:
+		ways += [its.x, its.y, its.z]
+		for i in 3:
+			for j in 3:
+				ways.append(mine[i].cross(its[j]))
+	else:
+		# (a cylinder: along it, and from its middle line to the nearest of the leaf)
+		ways.append(its.y)
+		var q := mine.inverse() * off
+		var near := mid + mine * Vector3(clampf(q.x, -h.x, h.x), clampf(q.y, -h.y, h.y), clampf(q.z, -h.z, h.z))
+		var out := at.origin - near
+		ways.append(out - its.y * out.dot(its.y))
+	var least := INF
+	for w: Vector3 in ways:
+		if w.length_squared() < 0.0001:
+			continue
+		var u := w.normalized()
+		var reach := h.x * absf(u.dot(mine.x)) + h.y * absf(u.dot(mine.y)) + h.z * absf(u.dot(mine.z))
+		if box:
+			var e: Vector3 = (shape as BoxShape3D).size * 0.5
+			reach += e.x * absf(u.dot(its.x)) + e.y * absf(u.dot(its.y)) + e.z * absf(u.dot(its.z))
+		else:
+			var up := absf(u.dot(its.y))
+			reach += float(shape.get("height")) * 0.5 * up + float(shape.get("radius")) * sqrt(maxf(1.0 - up * up, 0.0))
+		least = minf(least, reach - absf(off.dot(u)))
+	return least
+
+
+# Everyone near in a body of their own: [feet, radius, height]. (`disguised`: whoever looks like a prop too: swing_gate.gd)
+func _walkers(disguised := false) -> Array:
 	var out := []
 	var here := global_position
 	var seen := {}
@@ -120,20 +242,25 @@ func _walkers() -> Array:
 				continue
 			seen[n] = true
 			var at: Vector3 = (n as Node3D).global_position
-			if at.distance_to(here) > 5.0:
+			if at.distance_to(here) > 5.0 or (not disguised and form_of(n) != ""):
 				continue
 			var d := dims(n)
 			out.append([at, d.x, d.y])
 	return out
 
 
-# A body's radius and height: a disguise is the prop's size, a body its role's.
-static func dims(n: Object) -> Vector2:
-	var form := ""
+# The prop somebody is disguised as ("": none).
+static func form_of(n: Object) -> String:
 	for f in ["possessed_type", "form", "prop_type"]:   # (us, somebody else, a practice bot)
 		var v = n.get(f)
 		if v is String and v != "":
-			form = v
+			return v
+	return ""
+
+
+# A body's radius and height: a disguise is the prop's size, a body its role's.
+static func dims(n: Object) -> Vector2:
+	var form := form_of(n)
 	if form != "":
 		var PropLib = load("res://scripts/prop_library.gd")   # (loaded here: the prop library loads a great deal)
 		if PropLib.TYPES.has(form):
