@@ -352,7 +352,7 @@ func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty :=
 	if root == null:
 		_build_scene()
 		_build_ui()
-	root.visible = true
+	_awake(true)
 	ui.visible = true
 	camera.current = true
 	_rebuild_ground()
@@ -380,13 +380,20 @@ func sleep() -> void:
 	_clip.clear()
 	if _speed_save_at > 0:
 		_save_fly_speed()
-	root.visible = false
+	_awake(false)
 	ui.visible = false
+
+
+# Asleep, our copy of the map is out of the world altogether, not just out of sight: it stood there in every test play, on top
+# of the real one, and what is only solid to be clicked on (walk-through plants, foam, water one wades in) was in the way (Dec 25).
+func _awake(on: bool) -> void:
+	root.visible = on
+	root.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 func wake() -> void:
 	testing = false
-	root.visible = true
+	_awake(true)
 	ui.visible = true
 	camera.current = true
 	_rebuild_ground()

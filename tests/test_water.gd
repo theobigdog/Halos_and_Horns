@@ -92,6 +92,7 @@ func _run() -> void:
 	await _others()
 	await _many()
 	await _in_a_map()
+	await _from_creative()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
 	quit(1 if failures > 0 else 0)
@@ -553,4 +554,40 @@ func _in_a_map() -> void:
 		middle += int(e[1].length() < 0.01)
 	check(middle < 6 and main.start_spots("angel").size() >= 17, "a map all under water: its props aren't heaped up in the middle (%d there), and everybody has a start (%d)" % [middle, main.start_spots("angel").size()])
 	main.load_map(MapData.clean({"size": 40, "pieces": []}))
+	await frames(3)
+
+
+# A test play from Creative (its own copy of the map used to stay solid on top of the tested one, and one walked on the water).
+func _from_creative() -> void:
+	var soft: int = main.GroundBlock.KINDS.keys().find(main.GroundBlock.SOFT[0])
+	var m := MapData.clean({"size": 40, "random_props": 0, "pieces": [{"type": "water", "pos": [0, 0.03, 0], "size": [10, 0.06, 10], "depth": 2.0, "wade": true},
+			{"type": "water", "pos": [10, 0.03, 0], "size": [10, 0.06, 10], "depth": 2.0, "wade": true}, {"type": "ground", "look": soft, "pos": [-12, 0, 0], "size": [6, 0.8, 6]}]})
+	main.open_editor()
+	await frames(5)
+	main.editor.map = m
+	main.editor._rebuild_ground()
+	main.editor._rebuild_all()
+	await frames(5)
+	var clicked := PhysicsRayQueryParameters3D.create(Vector3(10, 5, 2), Vector3(10, -1, 2), 1)   # (clear of the start markers in the middle)
+	var there := func() -> Dictionary: return main.get_viewport().find_world_3d().direct_space_state.intersect_ray(clicked)
+	check(absf(there.call().get("position", Vector3.ZERO).y - 2.0) < 0.01, "in Creative the water one wades in can be clicked, at its surface (%s)" % [there.call().get("position")])
+	main.editor.test_role = "demon"
+	main.editor.test_play()
+	await frames(10)
+	main._start_hunting()
+	put(Vector3(0, 2.4, 3))
+	await frames(120)
+	check(absf(player.global_position.y - 0.03) < 0.02 and absf(Deep.depth_at(self, player.global_position) - 1.97) < 0.02, "in a test play from there one sinks to its bed (%.2f)" % player.global_position.y)
+	player.test_input = {"dir": Vector2.ZERO, "jump_held": true}
+	await frames(120)
+	check(player.global_position.y > 0.8, "...and swims up (%.2f)" % player.global_position.y)
+	put(Vector3(-12, 1.5, 0))
+	await frames(60)
+	check(player.global_position.y < 0.05, "...foam is no floor there either (%.2f)" % player.global_position.y)
+	var worlds: Array = Deep.waded(self)
+	check(worlds.size() == 2 and worlds.all(func(w: Node) -> bool: return main.world_root.is_ancestor_of(w)) and worlds[0].body_no == worlds[1].body_no, "...only the tested map's own water counts (%d sheets, one water)" % worlds.size())
+	main.back_to_editor()
+	await frames(10)
+	check(absf(there.call().get("position", Vector3.ZERO).y - 2.0) < 0.01, "back in Creative it can be clicked again")
+	main.editor.leave()
 	await frames(3)

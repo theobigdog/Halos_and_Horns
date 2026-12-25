@@ -59,7 +59,7 @@ static func tick(tree: SceneTree, delta: float) -> void:
 		r[2] += delta
 	while not rings.is_empty() and rings[0][2] > LASTS:   # (the oldest is always first)
 		_gone(rings.pop_front())
-	var waters := tree.get_nodes_in_group(&"wade_water")
+	var waters: Array = load("res://scripts/water_deep.gd").waded(tree)
 	_look -= delta
 	if _look <= 0.0:
 		_look = LOOK_AGAIN

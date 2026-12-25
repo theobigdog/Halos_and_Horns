@@ -290,6 +290,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and is_inside_tree():
 		_inv = global_transform.affine_inverse()
 		_again(get_tree())
+	elif (what == NOTIFICATION_DISABLED or what == NOTIFICATION_ENABLED) and is_inside_tree():
+		_again(get_tree())
 
 
 static var _asked := false
@@ -306,7 +308,7 @@ static func _again(tree: SceneTree) -> void:
 
 # Finds out which sheets touch, numbers the bodies of water they make, and draws again those it changes something for.
 static func join_up(tree: SceneTree) -> void:
-	var all := tree.get_nodes_in_group(GROUP).filter(func(w: Node) -> bool: return w.is_inside_tree() and not w.is_queued_for_deletion())
+	var all := tree.get_nodes_in_group(GROUP).filter(func(w: Node) -> bool: return w.is_inside_tree() and w.can_process() and not w.is_queued_for_deletion())
 	var no := []
 	var cuts := []
 	for i in all.size():
@@ -416,9 +418,14 @@ func under(p: Vector3) -> float:
 static func depth_at(tree: SceneTree, feet: Vector3) -> float:
 	var most := 0.0
 	if tree != null and tree.has_group(WADED):
-		for w in tree.get_nodes_in_group(WADED):
+		for w in waded(tree):
 			most = maxf(most, w.under(feet))
 	return most
+
+
+# All the water one wades in. (Not Creative's own copy of the map, asleep while it is being tested: editor.gd _awake)
+static func waded(tree: SceneTree) -> Array:
+	return tree.get_nodes_in_group(WADED).filter(func(w: Node) -> bool: return w.can_process())
 
 
 # How deep in the water something this tall floats.
