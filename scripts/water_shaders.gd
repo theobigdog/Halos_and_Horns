@@ -18,30 +18,68 @@ float vn(vec2 p) {
 }
 """
 
+# How much water there is along the line of sight, from the spot drawn (lp) to where it comes out again (the piece's own box), or
+# to what stands in it (the depth buffer, as the land's lakes read it). From under water: all the way from the eye to the spot.
+const _PATH := """
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float top_y = 1.0;   // its surface and its floor, over the piece's own spot
+uniform float bed_y = 0.0;
+varying vec3 lp;
+varying flat vec3 cam;
+varying flat vec4 reach;
+float ahead(float d, float lo, float hi, float at) {   // how far till it leaves by this pair of sides
+	return abs(d) < 1e-5 ? 1e6 : ((d > 0.0 ? hi : lo) - at) / d;
+}
+float water_ahead(vec3 ld, vec2 suv, mat4 inv_proj, float far) {
+	float path = min(ahead(ld.y, bed_y, top_y, lp.y), min(ahead(ld.x, -reach.x, reach.z, lp.x), ahead(ld.z, -reach.y, reach.w, lp.z)));
+	vec4 there = inv_proj * vec4(suv * 2.0 - 1.0, textureLod(depth_tex, suv, 0.0).r, 1.0);
+	return clamp(min(path, length(there.xyz / there.w) - far), 0.0, 60.0);
+}
+bool within() {   // (is the eye in it?)
+	return cam.x > -reach.x && cam.x < reach.z && cam.z > -reach.y && cam.z < reach.w && cam.y < top_y && cam.y > bed_y;
+}
+"""
+
+# Drawn first (its priority is one lower): what the water swallows of the light from below, red before green before blue. It
+# multiplies what is there, so white sand turns turquoise and then blue the deeper it lies. A thin sheet has none.
+const SWALLOW := """
+shader_type spatial;
+render_mode blend_mul, depth_draw_never, cull_disabled, unshaded, fog_disabled, shadows_disabled;
+uniform float haze = 0.0;    // the weather's fog (its density: water_deep.gd): what is lost in it is not swallowed twice
+""" + _PATH + """
+void vertex() {
+	lp = VERTEX;
+	cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	reach = vec4(UV, UV2);
+}
+void fragment() {
+	if (!FRONT_FACING && !within()) {
+		discard;
+	}
+	float far = length(VERTEX);
+	float path = FRONT_FACING ? water_ahead(normalize(lp - cam), SCREEN_UV, INV_PROJECTION_MATRIX, far) : far;
+	ALBEDO = mix(max(exp(-path * vec3(0.90, 0.27, 0.20)), vec3(0.07, 0.19, 0.25)), vec3(1.0), 1.0 - exp(-far * haze));
+}
+"""
+
 # UV: how far the water reaches toward -x and -z, UV2: toward +x and +z (m, from the piece's own middle). COLOR.r: which body of
 # water it is, n / 255. The surface's own waves are water_sheet.gd's, so a deep river looks like the thin one.
 const SURFACE := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled;
 
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float flow = 0.0;    // 0 gently rippling .. 1 a roaring river
 uniform float calm = 0.0;    // 1: a mirror
-uniform float top_y = 1.0;   // its surface and its floor, over the piece's own spot
-uniform float bed_y = 0.0;
 uniform float thin = 0.0;    // 1: the old thin sheet's colors: not seen into
 uniform int rings = 0;       // the ripples now: x, z, age (s), strength; how wide what made it is, which water, 0, 0
 uniform vec4 ring[32];
 uniform vec4 ring2[32];
 
 varying vec3 wp;
-varying vec3 lp;
 varying flat vec3 wn;
-varying flat vec3 cam;
-varying flat vec4 reach;
 varying flat float body;
 varying flat vec2 fdir;
-""" + _NOISE + """
+""" + _PATH + _NOISE + """
 float waves(vec2 p) {
 	float t = TIME;
 	if (flow > 0.0) {
@@ -69,26 +107,15 @@ void vertex() {
 	fdir = length(fx) > 1e-5 ? normalize(fx) : vec2(1.0, 0.0);
 }
 
-float ahead(float d, float lo, float hi, float at) {   // how far along the line of sight till it leaves by this pair of sides
-	return abs(d) < 1e-5 ? 1e6 : ((d > 0.0 ? hi : lo) - at) / d;
-}
-
 void fragment() {
-	bool within = cam.x > -reach.x && cam.x < reach.z && cam.z > -reach.y && cam.z < reach.w && cam.y < top_y && cam.y > bed_y;
-	if (!FRONT_FACING && !within) {
+	if (!FRONT_FACING && !within()) {
 		discard;   // (the far side of it, from outside)
 	}
 	float top = smoothstep(0.6, 0.9, abs(wn.y));
 	float far = length(VERTEX);
 	float px = length(fwidth(wp.xz));
 	vec3 ld = normalize(lp - cam);
-	// how much water there is along the line of sight: to where it comes out again, or to what stands in it
-	float path = min(ahead(ld.y, bed_y, top_y, lp.y), min(ahead(ld.x, -reach.x, reach.z, lp.x), ahead(ld.z, -reach.y, reach.w, lp.z)));
-	vec4 there = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_tex, SCREEN_UV, 0.0).r, 1.0);
-	path = clamp(min(path, length(there.xyz / there.w) - far), 0.0, 60.0);
-	if (!FRONT_FACING) {
-		path = far;   // (the eye is under water: all the way from it to here)
-	}
+	float path = FRONT_FACING ? water_ahead(ld, SCREEN_UV, INV_PROJECTION_MATRIX, far) : far;
 
 	// the surface: its own waves (none on a mirror), and the ripples of whoever wades
 	float h = 0.5;
@@ -119,7 +146,7 @@ void fragment() {
 		float ph = (r - front) * 27.0;
 		wet += s * cos(ph);
 		g += d / max(r, 0.02) * s * (-sin(ph) * 0.42 - cos(ph) * x / w * 0.03);
-		froth += ring[i].w * (1.0 - smoothstep(0.0, 0.5, age)) * (1.0 - smoothstep(0.0, 0.16 + age * 0.5, abs(r - ring2[i].x * 0.9)));
+		froth = max(froth, ring[i].w * (1.0 - smoothstep(0.0, 0.6, age)) * (1.0 - smoothstep(0.0, 0.10 + age * 0.35, abs(r - ring2[i].x - age * 0.3))));
 	}
 	g *= top;
 	wet *= top * fine;
@@ -128,10 +155,10 @@ void fragment() {
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float edge = pow(1.0 - face, 3.0);
 
-	// clear where it is shallow, deep blue-green the further you look into it
-	float murk = 1.0 - exp(-path * 0.62);
-	vec3 col = mix(vec3(0.20, 0.52, 0.57), vec3(0.035, 0.19, 0.27), 1.0 - exp(-path * 0.75));
-	float a = mix(0.17, 0.92, murk);
+	// clear where it is shallow, a deep blue-green veil the further you look into it (on top of what it swallows: SWALLOW)
+	float murk = 1.0 - exp(-path * 0.34);
+	vec3 col = mix(vec3(0.24, 0.58, 0.62), vec3(0.05, 0.27, 0.36), 1.0 - exp(-path * 0.7));
+	float a = mix(0.12, 0.70, murk);
 	vec3 sheet = mix(vec3(0.10, 0.33, 0.43), vec3(0.15, 0.42, 0.51), smoothstep(0.2, 0.65, h));
 	col = mix(col + (h - 0.5) * vec3(0.05, 0.09, 0.09) * top, sheet, thin);
 	a = mix(a, 0.74, thin);
@@ -150,9 +177,9 @@ void fragment() {
 	col *= 1.0 - clamp(-wet * 0.55, 0.0, 0.45);
 	a = clamp(a + abs(wet) * 0.35, 0.0, 0.96);
 	float lace = vn(wp.xz * 17.0 + body) * 0.6 + vn(wp.xz * 41.0) * 0.4;
-	froth = smoothstep(0.34, 0.75, clamp(froth, 0.0, 1.0) * (0.45 + 0.9 * lace)) * top * (0.35 + 0.65 * fine);
-	col = mix(col, vec3(0.90, 0.95, 0.96), froth * 0.85);
-	a = max(a, froth * 0.85);
+	froth = smoothstep(0.30, 0.72, clamp(froth, 0.0, 1.0) * (0.15 + 1.35 * lace)) * top * (0.35 + 0.65 * fine);
+	col = mix(col, vec3(0.88, 0.94, 0.95), froth * 0.7);
+	a = max(a, froth * 0.7);
 
 	if (!FRONT_FACING) {
 		// from under water: clear straight up, a silvery lid further off; its sides are only haze
@@ -198,6 +225,7 @@ vec4 stone(vec2 p, float size, float some) {
 			}
 			float id2 = hv(c + ivec2(57, 13));
 			float id3 = hv(c + ivec2(5, 91));
+			float who = hv(c + ivec2(23, 7));   // (the same all over it: its color goes by this)
 			vec2 d = vec2(float(x), float(y)) + 0.5 + (vec2(id2, id3) - 0.5) * 0.6 - f;
 			float t = id3 * 6.283;
 			d = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * d;
@@ -206,7 +234,7 @@ vec4 stone(vec2 p, float size, float some) {
 			float h = 1.0 - dot(q, q) * (0.85 + 0.3 * vn(vec2(id, id2) * 40.0 + q * 1.4));
 			if (h > best.x) {
 				vec2 s = q / r;
-				best = vec4(h, id / some, mat2(vec2(cos(t), -sin(t)), vec2(sin(t), cos(t))) * s);
+				best = vec4(h, who, mat2(vec2(cos(t), -sin(t)), vec2(sin(t), cos(t))) * s);
 			}
 		}
 	}
@@ -246,8 +274,9 @@ void fragment() {
 	float drift = smoothstep(0.42, 0.66, vn(p * 0.55 + 41.0));
 	vec4 s1 = stone(p, 0.21, 0.12 + 0.55 * drift);
 	vec4 s2 = stone(p + 3.7, 0.085, 0.16 + 0.5 * drift);
-	float big = smoothstep(0.0, 0.16, s1.x);
-	float small = smoothstep(0.0, 0.2, s2.x) * (1.0 - big);
+	float big = smoothstep(0.0, 0.16 + px * 6.0, s1.x) * (1.0 - smoothstep(0.05, 0.14, px));   // (too small to see, they only shimmer)
+	float small = smoothstep(0.0, 0.2 + px * 12.0, s2.x) * (1.0 - big) * (1.0 - smoothstep(0.02, 0.055, px));
+	col *= 1.0 - 0.14 * drift * smoothstep(0.03, 0.12, px);
 	float id = mix(s2.y, s1.y, step(0.01, s1.x));
 	vec3 rock = mix(vec3(0.47, 0.45, 0.42), vec3(0.70, 0.66, 0.58), fract(id * 7.3));
 	rock = mix(rock, vec3(0.55, 0.38, 0.29), step(0.72, fract(id * 13.7)) * 0.75);

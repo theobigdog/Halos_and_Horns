@@ -8,10 +8,10 @@
 #   "wade"   true: no solid surface. You sink to its bed and wade; left out: you walk on it, as always
 #   "bare"   true: no bed of its own: whatever lies under it is its floor (a pool of the builder's own tiles)
 #
-# How it is drawn. ONE material per setting, no per-instance values. What one piece alone needs is in its mesh: how far the
-# water reaches each way (UV, UV2) and which body of water it belongs to (COLOR). It works out how far a line of sight goes
-# through the water, from the water's own box and from what stands in it (the depth buffer, as the land's lakes do), and that
-# gives its color and how clear it is. Nothing bends what is behind it, and it is the same on every graphics setting: whoever
+# How it is drawn (water_shaders.gd). ONE material per setting (two passes), no per-instance values. What one piece alone needs is
+# in its mesh: how far the water reaches each way (UV, UV2) and which body of water it belongs to (COLOR). It works out how far a
+# line of sight goes through the water, from its own box and from what stands in it (the depth buffer, as the land's lakes do), and
+# that gives its color and how clear it is. Nothing bends what is behind it, and it is the same on every graphics setting: whoever
 # stands in it has to be as easy to see on Low as on High. Sheets of one level that touch are one body of water: no sides
 # between them, and ripples run on from one into the next.
 #
@@ -53,6 +53,8 @@ var _flow := 0
 var _inv := Transform3D.IDENTITY
 var _cuts := [[], [], [], []]      # per side (-z, +x, +z, -x): the stretches where more water stands against it, [from, to, how high its bed is]
 var _mesh: MeshInstance3D
+var bed: MeshInstance3D            # (null: it has none)
+var surface: ShaderMaterial        # what draws its surface (water_ripples.gd tells it of the ripples)
 
 
 static func make(sz: Vector3, flow := 0, how_deep := THIN, wades := false, no_bed := false, outline = null) -> StaticBody3D:
@@ -94,18 +96,18 @@ func _build(sz: Vector2, flow: int, how_deep: float, wades: bool, no_bed: bool, 
 	_mesh = MeshInstance3D.new()
 	_mesh.name = "Water"
 	_mesh.material_override = material(_flow, depth, wade, has_bed())
+	surface = _mesh.material_override.next_pass if _mesh.material_override.next_pass != null else _mesh.material_override
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.mesh = _water_mesh()
 	add_child(_mesh)
 	if has_bed():
-		var bed := MeshInstance3D.new()
+		bed = MeshInstance3D.new()
 		bed.name = "Bed"
 		bed.mesh = _bed_mesh()
 		bed.material_override = bed_material(_flow < 0)
 		bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(bed)
 	set_notify_transform(true)
-	set_process(wade)
 	process_priority = 100   # (after everybody has been put where they are drawn)
 
 
@@ -123,7 +125,27 @@ func _solid(to: StaticBody3D, y0: float, y1: float) -> void:
 
 
 func _process(delta: float) -> void:
-	Ripples.tick(get_tree(), delta)
+	if wade:
+		Ripples.tick(get_tree(), delta)
+	_weather(get_viewport())
+
+
+# How thick the weather's fog is, for what the water swallows (water_shaders.gd SWALLOW): a look at it twice a second.
+static var _looked := -1000
+static var _haze := 0.0
+
+static func _weather(vp: Viewport) -> void:
+	if Time.get_ticks_msec() - _looked < 500 or vp == null:
+		return
+	_looked = Time.get_ticks_msec()
+	var w := vp.find_world_3d()
+	var env: Environment = w.environment if w != null else null
+	var now := env.fog_density if env != null and env.fog_enabled else 0.0
+	if now != _haze:
+		_haze = now
+		for m: ShaderMaterial in _mats.values():
+			if m.next_pass != null:
+				m.set_shader_parameter("haze", now)
 
 
 # ---------------------------------------------------------------- the mesh
@@ -138,8 +160,19 @@ func _outline(inset: float) -> PackedVector2Array:   # (clockwise, seen from abo
 			var n := (Vector2(a.y, -a.x) + Vector2(b.y, -b.x))
 			out.append(pts[i] - (n.normalized() * inset if n.length() > 0.01 else Vector2.ZERO))
 		return out
-	var h := size * 0.5 - Vector2.ONE * inset
-	return PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	# (right up to the edge where it goes on in the next one, or a line of what lies below shows between the two)
+	var i: Array = range(4).map(func(k: int) -> float: return 0.0 if _goes_on(k) else inset)
+	var h := size * 0.5
+	return PackedVector2Array([Vector2(-h.x + i[3], -h.y + i[0]), Vector2(h.x - i[1], -h.y + i[0]), Vector2(h.x - i[1], h.y - i[2]), Vector2(-h.x + i[3], h.y - i[2])])
+
+
+# Does more water stand against most of this side?
+func _goes_on(side: int) -> bool:
+	var long := size.x if side % 2 == 0 else size.y
+	var met := 0.0
+	for c: Array in _cuts[side]:
+		met += minf(c[1], long) - maxf(c[0], 0.0)
+	return met > long * 0.5
 
 
 class Sheet:
@@ -204,7 +237,6 @@ func _water_mesh() -> ArrayMesh:
 			var way := (q - p).normalized()
 			var from := 0.0
 			var all := p.distance_to(q)
-			var met := 0.0
 			for c: Array in _cuts[i]:
 				var a := clampf(c[0], 0.0, all)
 				var b := clampf(c[1], 0.0, all)
@@ -213,10 +245,9 @@ func _water_mesh() -> ArrayMesh:
 				a = maxf(a, from)
 				s.side(p + way * from, p + way * a, foot, top())
 				s.side(p + way * a, p + way * b, foot, clampf(c[2], foot, top()))
-				met += b - a
 				from = b
 			s.side(p + way * from, q, foot, top())
-			if met > all * 0.5:
+			if _goes_on(i):
 				ends[i] = ENDLESS   # (it goes on in the next one)
 	return s.done(Vector2(ends[3], ends[0]), Vector2(ends[1], ends[2]), Color(body_no / 255.0, 0.0, 0.0))
 
@@ -298,6 +329,8 @@ static func join_up(tree: SceneTree) -> void:
 			all[i].body_no = names[no[i]]
 			all[i]._cuts = sides
 			all[i]._mesh.mesh = all[i]._water_mesh()
+			if all[i].bed != null:
+				all[i].bed.mesh = all[i]._bed_mesh()
 
 
 static func _corners(w, from: Transform3D) -> PackedVector2Array:
@@ -395,11 +428,12 @@ static func leap(v: float, deep: float, pull: float) -> float:
 
 static var _mats := {}
 static var _shader: Shader
+static var _swallow_shader: Shader
 static var _bed_shader: Shader
 
 
-static func material(flow: int, how_deep: float, wades: bool, bed: bool) -> ShaderMaterial:
-	var key := "%d|%.2f|%s|%s" % [flow, how_deep, wades, bed]
+static func material(flow: int, how_deep: float, wades: bool, bedded: bool) -> ShaderMaterial:
+	var key := "%d|%.2f|%s|%s" % [flow, how_deep, wades, bedded]
 	if not _mats.has(key):
 		if _shader == null:
 			_shader = Shader.new()
@@ -409,9 +443,21 @@ static func material(flow: int, how_deep: float, wades: bool, bed: bool) -> Shad
 		m.set_shader_parameter("flow", maxi(flow, 0) / 10.0)
 		m.set_shader_parameter("calm", 1.0 if flow < 0 else 0.0)
 		m.set_shader_parameter("top_y", how_deep - DOWN)
-		m.set_shader_parameter("bed_y", 0.0 if bed else -DOWN)
+		m.set_shader_parameter("bed_y", 0.0 if bedded else -DOWN)
 		m.set_shader_parameter("thin", 1.0 if how_deep <= THIN + 0.001 else 0.0)
 		m.set_shader_parameter("rings", 0)
+		if how_deep > THIN + 0.001:
+			if _swallow_shader == null:
+				_swallow_shader = Shader.new()
+				_swallow_shader.code = load("res://scripts/water_shaders.gd").SWALLOW
+			var first := ShaderMaterial.new()
+			first.shader = _swallow_shader
+			first.render_priority = -1
+			first.set_shader_parameter("top_y", how_deep - DOWN)
+			first.set_shader_parameter("bed_y", 0.0 if bedded else -DOWN)
+			first.set_shader_parameter("haze", _haze)
+			first.next_pass = m
+			m = first
 		_mats[key] = m
 	return _mats[key]
 

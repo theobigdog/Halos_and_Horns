@@ -179,6 +179,8 @@ func _one_water() -> void:
 	check(tris.call(b) == 2 + 4 + 2, "no sides between them but under the shallower one's bed (%d triangles)" % tris.call(b))
 	check(tris.call(a) == 2 + 6 + 4, "...only where the other one ends (%d)" % tris.call(a))
 	check(tris.call(d) == 10, "one that stands alone has all four (%d)" % tris.call(d))
+	var bed_b: AABB = b.bed.mesh.get_aabb()
+	check(absf(bed_b.size.x - 4.0) < 0.001 and bed_b.size.z < 3.999 - 2.0 + 0.001, "...and the bed runs on to the next one's without a gap (%.3f, %.3f)" % [bed_b.size.x, bed_b.size.z])
 	b.queue_free()
 	await frames(3)
 	check(tris.call(a) == 10 and a.body_no != c.body_no, "take the middle one away and they are two again")
@@ -487,7 +489,7 @@ func _many() -> void:
 			c.global_position.x += 0.08
 		await physics_frame
 	check(Ripples.rings.size() == Ripples.MOST, "never more than %d at once (%d)" % [Ripples.MOST, Ripples.rings.size()])
-	var m: ShaderMaterial = made[0].get_node("Water").material_override
+	var m: ShaderMaterial = made[0].surface
 	check(m.get_shader_parameter("rings") == Ripples.MOST and (m.get_shader_parameter("ring") as PackedVector4Array).size() == load("res://scripts/water_shaders.gd").RINGS,
 			"...and the shader is told of them all")
 	var t0 := Time.get_ticks_usec()

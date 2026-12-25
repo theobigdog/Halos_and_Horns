@@ -32,6 +32,7 @@ static var made := 0               # how many so far (tests)
 static var log: Array = []         # (tests: every one, with what made it, while `keep`)
 static var keep := false
 
+static var _tell := OS.has_feature("editor") and "--ripple-log" in OS.get_cmdline_user_args()   # (tests/test_water_net.sh; never in a released game)
 static var _clock := 0.0
 static var _frame := -1
 static var _seen := {}             # instance id -> what we know of it
@@ -232,6 +233,8 @@ static func _ring(water, at: Vector3, strength: float, r: float, by: Node) -> vo
 		rings.pop_front()
 	if keep:
 		log.append([_clock, by, at, strength, r])
+	if _tell:
+		print("ripple %.2f %s %s %.2f %.2f %.2f" % [Time.get_ticks_msec() / 1000.0, "real" if by.is_in_group("prop") else "player", measure(by)[2] if not measure(by).is_empty() else "-", strength, at.x, at.z])
 
 
 # Every material of water one wades in is told of them all: the shader picks its own by the number of its water.
@@ -249,7 +252,7 @@ static func _show(waters: Array) -> void:
 		b[i] = Vector4(r[4], r[5], 0.0, 0.0)
 	var told := {}
 	for w in waters:
-		var m: ShaderMaterial = w._mesh.material_override
+		var m: ShaderMaterial = w.surface
 		if told.has(m):
 			continue
 		told[m] = true

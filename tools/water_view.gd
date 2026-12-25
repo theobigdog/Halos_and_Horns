@@ -254,6 +254,13 @@ func shot_block() -> void:   # (standing free on the lawn: its sides, one square
 	look(Vector3(1.5, 3.4, 23.0), Vector3(2.0, 0.5, 14.0), 60.0)
 
 
+func shot_shallow() -> void:   # (a beach's edge: the bed under it, 10 to 40 cm)
+	for i in 4:
+		water(Vector3(-6.0 + i * 4.0, 2.66, 4.6), Vector2(3.6, 4.2), {"depth": 0.1 + i * 0.1, "wade": true, "flow": 0 if i % 2 else -1})
+	walker("demon", "", Vector3(4.6, 2.66, 3.2), Vector3(6.2, 2.66, 5.2), 2.5)
+	look(Vector3(0.2, 6.4, 11.4), Vector3(0, 2.6, 4.2), 62.0)
+
+
 func shot_under() -> void:   # (the eye under water)
 	pools()
 	prop("crate", Vector3(6.9, 0.03, -1.0), 0.4)
