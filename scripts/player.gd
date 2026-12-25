@@ -1277,7 +1277,10 @@ func _face_home(delta: float, held: bool, input_dir: Vector2) -> void:
 		return
 	var going := Vector2(velocity.x, velocity.z)
 	var left := 0.0
-	if input_dir != Vector2.ZERO and going.length() > HOME_MOVING:
+	if PropLib.aimed(possessed_type):   # (it shoots: it keeps facing where you look, whichever way it goes)
+		_home_left = 0.0
+		left = wrapf(rotation.y + pivot.rotation.y - float(front) - shown_yaw(), -PI, PI)
+	elif input_dir != Vector2.ZERO and going.length() > HOME_MOVING:
 		_home_left = 0.0
 		left = wrapf(atan2(-going.x, -going.y) - float(front) - shown_yaw(), -PI, PI)
 	else:
@@ -2691,6 +2694,10 @@ func force_possess(type_name: String) -> void:
 	_leave_possessed()
 	possessed_type = type_name
 	_apply_form()
+	if PropLib.aimed(type_name):   # (it shoots out of its front: that points where you look, not at you, if there is room to stand so)
+		var away := pivot.rotation.y - float(PropLib.front(type_name))
+		if _pose_clear(Basis(Vector3.UP, rotation.y + away), global_position):
+			visual_root.rotation.y = wrapf(away, -PI, PI)
 	Effects.transform_poof(get_parent(), global_position, maxf(PropLib.height(type_name), Bodies.height_for(role)))
 	form_changed.emit()
 
