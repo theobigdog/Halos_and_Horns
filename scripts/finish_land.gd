@@ -742,7 +742,7 @@ static func _fern(b: Bag, at: Vector3, s: float, rng: RandomNumberGenerator, out
 
 # ---------------------------------------------------------------- putting it together
 
-# made: {"granite" / "sandstone" / "turf": Bag, "cards": Bag, "crown": spots, "timber": ArrayMesh, "core": ArrayMesh}
+# made: {"granite" / "sandstone" / "turf": Bag, "cards": Bag, "timber": ArrayMesh, "core": ArrayMesh}
 static func _build(root: Node3D, id: String, make: Callable, at := Transform3D.IDENTITY, bounds := true) -> void:
 	var made: Array = RM._cached("fl_" + id, func() -> Array:
 		var k := {}
@@ -794,11 +794,6 @@ static func _build(root: Node3D, id: String, make: Callable, at := Transform3D.I
 			mi.visible = m != "unseen"
 			if mt in ["granite", "sandstone", "turf", "ashlar", "quarried"]:
 				mi.set_meta("clean", true)   # (its wear is in its own shader: no blotches on top; looks, colour and snow still settle)
-	for e: Array in made:
-		if e[0] == "crown":
-			for c in root.get_children():
-				if c is MultiMeshInstance3D and c.name == "Needles":
-					c.set_meta("crown", e[1])
 	if bounds:
 		_village()._bounds(root, id)
 
@@ -1503,9 +1498,9 @@ static func _conifer(k: Dictionary, wood: SurfaceTool, core: SurfaceTool, at: Ve
 		var d := Vector3(cos(a), 0, sin(a))
 		var lc: Color = (cols[1] as Color)
 		_stand_card(b, "leader", at + Vector3(0, h * 0.8, 0), d, Vector3.UP, h * 0.11, h * 0.225, lc, 1.0, (Vector3.UP * 0.6 + Vector3(-d.z, 0, d.x)).normalized(), 0.3, 0.25, 0.0)
-	if full or bump != null:   # what you bump into: the boughs' own outline (they are cards, and hang where nothing collides)
+	if full or bump != null:   # what you bump into: the boughs' own outline (they are cards, and hang where nothing collides), with a perch in the topmost ones
 		var body := bump if bump != null else P.begin()
-		CP._lathe(body, [[0.0, h * 0.13], [w * 0.44, h * 0.13], [w * 0.41, h * 0.24], [w * 0.1, h * 0.86], [0.0, h]], 10, func(_i, _a): return cols[2] as Color, at)
+		CP._lathe(body, [[0.0, h * 0.13], [w * 0.44, h * 0.13], [w * 0.41, h * 0.24], [w * 0.1, h * 0.86], [w * 0.065, h * 0.91], [0.0, h * 0.915]], 10, func(_i, _a): return cols[2] as Color, at)
 		if bump == null:
 			k["unseen"] = CP._end(body, false)
 	# the shade inside: dark skirts well under the boughs
@@ -1530,11 +1525,7 @@ static func _pine(root: Node3D, id: String) -> void:
 		var core := CP._begin()
 		_conifer(k, wood, core, Vector3.ZERO, s.y, minf(s.x, s.z) * 1.06, pal, hash(id) % 1000, true)
 		k["core"] = CP._end(core, true)
-		k["timber"] = wood.commit()
-		# (the leafy mass you can land on is the old tree's, so it is where it was)
-		var spots := []
-		load("res://scripts/refined_trees.gd")._conifer(CP._begin(), CP._begin(), Vector3.ZERO, s.y, minf(s.x, s.z) * 1.05, pal, hash(id) % 1000, spots)
-		k["crown"] = spots)
+		k["timber"] = wood.commit())
 
 
 # A grove of them, each tree where the old one stood and as tall. Maps plant groves by the dozen, so each is a light one.
@@ -1545,10 +1536,6 @@ static func _grove(root: Node3D, id: String) -> void:
 		wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var core := CP._begin()
 		var body := P.begin()
-		var spots := []
-		var old := load("res://scripts/refined_trees.gd")
-		var a := CP._begin()
-		var b := CP._begin()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
 		var count := int(s.x * s.z / 4.2)
@@ -1564,11 +1551,9 @@ static func _grove(root: Node3D, id: String) -> void:
 			var h := s.y * clampf(centre, 0.55, 1.0) * rng.randf_range(0.85, 1.0)
 			var sd := rng.randi() % 1000
 			_conifer(k, wood, core, p, h, h * 0.46, "green", sd, false, body)
-			old._conifer(a, b, p, h, h * 0.42, "green", sd, spots, false)
 		k["core"] = CP._end(core, true)
 		k["timber"] = wood.commit()
-		k["unseen"] = CP._end(body, false)
-		k["crown"] = spots)
+		k["unseen"] = CP._end(body, false))
 
 
 # ---------------------------------------------------------------- mountains

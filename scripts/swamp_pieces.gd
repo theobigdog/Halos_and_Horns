@@ -66,6 +66,19 @@ static func mesh(kind: String, low := false) -> ArrayMesh:
 	return _load(kind + ("_low" if low else "_high"))
 
 
+# What you bump into and stand on. The two tall trees' limbs were one block each from trunk to tip, and you stood up to 7 m over a crooked
+# one (Dec 24): they are solid as drawn now, by the plainer mesh, so the same on every graphics setting.
+static func solids(kind: String) -> Array:
+	if not kind in ["swamp_tree_snag", "swamp_tree_split"]:
+		return _load(kind + "_solid").get_meta("shapes")
+	if not _res.has(kind + "_drawn"):
+		var s := ConcavePolygonShape3D.new()
+		s.backface_collision = true
+		s.set_faces(mesh(kind, true).get_faces())
+		_res[kind + "_drawn"] = s
+	return [_res[kind + "_drawn"]]
+
+
 static func size(kind: String) -> Vector3:
 	var b := mesh(kind).get_aabb()
 	return Vector3(maxf(b.end.x, -b.position.x) * 2.0, b.end.y, maxf(b.end.z, -b.position.z) * 2.0)
@@ -85,7 +98,7 @@ static func make(kind: String, look := 0) -> Node3D:
 	body.name = "Body"
 	body.collision_layer = 1
 	root.add_child(body)
-	for s: Shape3D in _load(kind + "_solid").get_meta("shapes"):
+	for s: Shape3D in solids(kind):
 		var cs := CollisionShape3D.new()
 		cs.shape = s
 		body.add_child(cs)

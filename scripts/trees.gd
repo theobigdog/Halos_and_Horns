@@ -105,22 +105,15 @@ static func make(kind: String, look: int) -> Node3D:
 		cl.material_override = ClassicProps.clump_mat()
 		root.add_child(cl)
 	# Leafy shoots rooted in the clumps (Nov 28: single leaves were a fuzz floating off them). Late autumn has
-	# no clumps to root them in, so what leaves are left hang in bunches at the ends of the branches. Winter
-	# has none at all.
+	# no clumps to root them in: the leaves it has kept hang on its twigs. Winter has none at all.
 	var per: int = spec["per"]
-	if look == 3:
-		spots = []
-		for k in int(g["tips"]):
-			spots.append([g["crown"][k][0], float(g["crown"][k][1]) * 0.4])
-		per = maxi(per / 6, 5)
 	var leaves: Array = MAPLE_LEAVES[look] if kind == "maple" else LEAVES[look]
 	if kind == "park_oval" and look < 2:
 		leaves = [Color(0.36, 0.42, 0.14), Color(0.28, 0.34, 0.1), Color(0.5, 0.54, 0.22)]   # (olive, like the picture)
 	if thin:
-		load("res://scripts/finish2_b19.gd").bare(root, kind, look, leaves, spec["card"], spots)
+		load("res://scripts/finish2_b19.gd").bare(root, kind, look, leaves, spec["card"])
 	else:
 		ClassicProps._foliage(root, "tree_%s_%d" % [kind, look], spots, spots.size() * per, spec["leaf"], leaves, 500 + look * 7 + hash(kind) % 90, spec["card"])
-	spots = g["crown"]
 	if look == 1:
 		ClassicProps._foliage(root, "tree_%s_bloom" % kind, spots, spots.size() * 60, 0.24, [Color(1.0, 0.8, 0.88), Color(1.0, 0.97, 0.97)], 909, "petal")
 	if kind == "park_round" and not thin:   # little orange fruit dotted over it

@@ -21,6 +21,7 @@
 extends RefCounted
 
 const RunBend = preload("res://scripts/run_bend.gd")
+const Crowns = preload("res://scripts/tree_crowns.gd")
 
 const KINDS := ["border_houses", "border_cottages"]
 const GUARD_LAYER := 2       # (main.gd BOUNDS_LAYER)
@@ -248,6 +249,31 @@ static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 	return parts.slice(0, -1)
 
 
+# The tree line (border_trees): a solid wall of trunks and undergrowth up to here, and over it the crowns, solid as they are drawn (one
+# box to the top of the tallest tree until Dec 24: you stood up to 6 m over the leaves). The crowns reach down to it, so
+# there is no hollow in the leaves to stand in unseen.
+static func under_crowns(tall: float) -> float:
+	return minf(Crowns.LOW + 0.3, tall)
+
+
+# Hangs those crowns on it (the parts end with ["crowns", their leaf clumps]), and gives back the parts there are to draw.
+static func crowns(body: StaticBody3D, parts: Array, bent: Array) -> Array:
+	var e: Array = parts[-1]
+	if e.size() < 3:      # (once for every copy of it)
+		var w = null if bent.is_empty() else RunBend.Warp.new(bent)
+		var spots := []
+		for s: Array in e[1]:
+			if (s[0] as Vector3).y + float(s[2]) > Crowns.LOW + 0.4:
+				spots.append([s[0] if w == null else w.p3(s[0]), s[1], s[2]])
+		e.append(Crowns.shell(spots, Crowns.GAP, true))
+	if e[2] != null:
+		var cs := CollisionShape3D.new()
+		cs.name = "Crown"
+		cs.shape = e[2]
+		body.add_child(cs)
+	return parts.slice(0, -1)
+
+
 # Any other edging or border on hilly land (drape.gd): one closed skin with an outline every LENGTH m of its run, each lying on
 # the land under it, and filled (_fill_up): a skin has no inside.
 static func lie(root: Node3D, by: Callable) -> void:
@@ -271,7 +297,15 @@ static func lie(root: Node3D, by: Callable) -> void:
 				p.append(v + by.call(v))
 	var body := root.get_node("Body")
 	for c in body.get_children():
-		c.free()
+		if c.name != "Crown":
+			c.free()
+			continue
+		var up := (c.shape as ConcavePolygonShape3D).get_faces()      # (the tree line's crowns: each point goes up or down with the land under it)
+		for i in up.size():
+			up[i] += by.call(up[i])
+		c.shape = ConcavePolygonShape3D.new()      # (a new one: the old is shared by every copy of the row)
+		c.shape.backface_collision = true
+		c.shape.set_faces(up)
 	var cs := CollisionShape3D.new()
 	cs.shape = _skin(p, 4)
 	body.add_child(cs)

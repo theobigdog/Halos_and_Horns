@@ -215,9 +215,8 @@ static func materials() -> Array:
 	return [bark_mat(0), twig_mat(), leaf_mat("spray")]
 
 
-# The tree's wood, and in late autumn (look 3) the leaves it has kept. `old`: the clumps trees.gd hung them on (its crown's solid shape is
-# made of them, and stays as it was).
-static func bare(root: Node3D, kind: String, look: int, leaves: Array, card: String, old: Array) -> void:
+# The tree's wood, and in late autumn (look 3) the leaves it has kept: what you can land on up there is those bunches, not the air between them.
+static func bare(root: Node3D, kind: String, look: int, leaves: Array, card: String) -> void:
 	if not _cache.has("bare_" + kind):
 		var gr := Grower.new()
 		gr.grow(BARE[kind])
@@ -240,14 +239,15 @@ static func bare(root: Node3D, kind: String, look: int, leaves: Array, card: Str
 		_cache[key] = _kept(kind, got[2], leaves, card)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Leaves"
-	mmi.multimesh = _cache[key]
+	mmi.multimesh = _cache[key][0]
 	mmi.material_override = leaf_mat(card)
-	mmi.set_meta("crown", old)
+	mmi.set_meta("crown", _cache[key][1])
+	mmi.set_meta("crown_gap", 0.0)
 	root.add_child(mmi)
 
 
 # The last leaves: bunches of them here and there in the crown, whole boughs bare between them. Each card's stalk starts on a twig.
-static func _kept(kind: String, ends: Array, cols: Array, card: String) -> MultiMesh:
+static func _kept(kind: String, ends: Array, cols: Array, card: String) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("kept" + kind)
 	var maple := card == "maple"
@@ -275,7 +275,31 @@ static func _kept(kind: String, ends: Array, cols: Array, card: String) -> Multi
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 		mm.set_instance_color(i, tints[i])
-	return mm
+	return [mm, _bunches(xfs, float(BARE[kind]["leaf"]))]
+
+
+# Where those leaves hang, as round clumps ([middle, reach]) for ClassicProps.crown_collider.
+static func _bunches(xfs: Array, leaf: float) -> Array:
+	var cells := {}
+	for xf: Transform3D in xfs:
+		var at := xf.origin + xf.basis.y * leaf * 0.5
+		var cell := (at / 0.7).floor()
+		if not cells.has(cell):
+			cells[cell] = []
+		cells[cell].append(at)
+	var out := []
+	for cell in cells:
+		var all: Array = cells[cell]
+		if all.size() < 3:      # (a leaf or two hold nobody)
+			continue
+		var mid := Vector3.ZERO
+		for at: Vector3 in all:
+			mid += at / all.size()
+		var far := 0.0
+		for at: Vector3 in all:
+			far = maxf(far, at.distance_to(mid))
+		out.append([mid, clampf(far + leaf * 0.35, 0.3, 0.7)])
+	return out
 
 
 # What the wood is collected in: tubes of bark, or strips that turn (twigs).

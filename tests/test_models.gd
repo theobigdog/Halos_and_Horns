@@ -1146,7 +1146,7 @@ func _run() -> void:
 		ed.undo()
 	check(ed.map["pieces"].size() == n_moat - 1, "...and undo takes the moat away again")
 	# (Ted, Dec 6: "Can we make it so that we can land on top of the bushy part of the tree?")
-	for tid in ["building:oak", "model:medieval/tree_single_B", "model:medieval/trees_A_large"]:
+	for tid in ["building:oak", "building:birch", "model:medieval/tree_single_B"]:   # (every other tree, and what is under you there: test_tree_tops.gd)
 		var tree: Node3D = HollowBuildings.make(tid.get_slice(":", 1), 0) if tid.begins_with("building") else Models.make_structure(tid.get_slice(":", 1))
 		main.world_root.add_child(tree)
 		tree.position = Vector3(-30, 0, 30)
@@ -1156,8 +1156,7 @@ func _run() -> void:
 		var low_clear := not ray_hits(Vector3(-33.5, 1.0, 30), Vector3(-31.5, 1.0, 30))
 		check(crowns.size() == 1 and not hit.is_empty() and (hit["position"] as Vector3).y > 3.0,
 			"%s: you land on top of its leaves (%s m up)" % [tid, str((hit["position"] as Vector3).y) if not hit.is_empty() else "nothing"])
-		if tid != "model:medieval/trees_A_large":   # (a clump, with trunks all about)
-			check(low_clear, "...and still walk in under its crown")
+		check(low_clear, "...and still walk in under its crown")
 		tree.queue_free()
 		await frames(2)
 	# (Ted, Dec 6: nobody could walk up stairs_wall_right: its side wall's top was taken for the climb)
