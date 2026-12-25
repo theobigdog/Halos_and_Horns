@@ -124,6 +124,9 @@ func _play(path: String) -> void:
 		if p["type"] in ["prop", "shrine", "angel_spawn", "demon_spawn"] and not main.EDGE.within(p["pos"][0], p["pos"][2], 0.0):
 			out.append(p["type"])
 	check(out.is_empty(), "...nothing to hide as, and no start, past its edge (%s)" % [out])
+	if path.get_file() == "restless_acre.json":
+		await ticks(3)
+		_wall_on_the_edge()
 	var doors := _doors()
 	check(doors[1].is_empty(), "...none of its %d doors is walled up (E would be offered there, and nothing would come of it) %s" % [doors[0], doors[1]])
 	await _shrine()
@@ -405,3 +408,61 @@ func _build(path: String) -> void:
 			check(called.size() == 2 and called[0] == title and called[1] != title, "......the two can be told apart (%s)" % ", ".join(PackedStringArray(called)))
 		DirAccess.remove_absolute(mine)
 		await ticks(1)
+
+
+# Restless Acre's stone wall stands on the map's edge all the way round (Ted, Dec 25: there was a strip one could walk in between the two): what
+# stops a player, the stones they see and the map's own invisible wall are one line, and at the gate nobody gets past the leaves.
+func _wall_on_the_edge() -> void:
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().find_world_3d().direct_space_state
+	var line: float = main.MAP_HALF + main.EDGE.FACE
+	var stones := []   # the drawn walls and gate: [triangles, the way into them]
+	for body: Node in main.world_root.find_children("Body", "StaticBody3D", true, false):
+		var piece := body.get_parent() as Node3D
+		if piece == null or maxf(absf(piece.global_position.x), absf(piece.global_position.z)) < main.MAP_HALF - 1.0 or maxf(absf(piece.global_position.x), absf(piece.global_position.z)) > main.MAP_HALF + 2.0:
+			continue
+		for mi: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh != null and mi.mesh.get_aabb().size.y > 1.0:
+				stones.append([mi.mesh.generate_triangle_mesh(), mi.global_transform.affine_inverse()])
+	var gaps := []       # the solid wall is not on the line
+	var unseen := []     # the stones are not where the solid is
+	var behind := []     # something small fits between the wall and the edge
+	var felt := 0
+	var ball := SphereShape3D.new()
+	ball.radius = 0.1
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = ball
+	ask.collision_mask = 1
+	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var along := side.cross(Vector3.UP)
+		for i in range(-128, 129):
+			var a := i * 0.25
+			for y: float in [0.6, 1.2, 1.8, 2.4]:
+				var from := side * (line - 0.45) + along * a + Vector3(0, y, 0)
+				var spot := (side * line + along * a + Vector3(0, y, 0)).snapped(Vector3.ONE * 0.01)
+				# room for something small right against the edge, with the wall between it and the map?
+				ask.transform = Transform3D(Basis(), side * (line - 0.12) + along * a + Vector3(0, y, 0))
+				if space.intersect_shape(ask, 1).is_empty() and not space.intersect_ray(PhysicsRayQueryParameters3D.create(ask.transform.origin, ask.transform.origin - side * 1.6, 1)).is_empty():
+					behind.append(spot)
+				if side == Vector3.BACK and absf(a) < 1.7:   # (the gate: its piers stand a little proud of the wall)
+					continue
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 1.2, 1))
+				felt += 1
+				if hit.is_empty() or hit["collider"].name == &"MapWall" or absf((hit["position"] as Vector3).dot(side) - line) > 0.05:
+					gaps.append(spot)
+				var seen := INF
+				for s: Array in stones:
+					var h: Dictionary = (s[0] as TriangleMesh).intersect_ray(s[1] * from, (s[1] as Transform3D).basis * side)
+					if not h.is_empty():
+						seen = minf(seen, ((s[1] as Transform3D).affine_inverse() * (h["position"] as Vector3)).dot(side))
+				if absf(seen - line) > 0.06:
+					unseen.append(spot)
+	var slits := []      # daylight between the gate's posts and the wall
+	for i in range(62, 95):
+		for a: float in [i * 0.02, i * -0.02]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(a, 0.8, line - 1.0), Vector3(a, 0.8, line + 1.0), 1))
+			if hit.is_empty() or hit["collider"].name == &"MapWall":
+				slits.append(snappedf(a, 0.01))
+	check(slits.is_empty(), "...no slit beside its gate %s" % [slits])
+	check(felt > 4000 and gaps.is_empty(), "...its wall is solid right at the edge, all the way round: %d of %d spots are not %s" % [gaps.size(), felt, gaps.slice(0, 4)])
+	check(unseen.is_empty(), "......and so are the stones one sees: %d are not %s" % [unseen.size(), unseen.slice(0, 4)])
+	check(behind.is_empty(), "......nothing fits behind it, nor behind the gate: %d spots %s" % [behind.size(), behind.slice(0, 4)])

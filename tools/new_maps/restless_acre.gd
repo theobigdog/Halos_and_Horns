@@ -8,6 +8,9 @@ extends SceneTree
 
 const Terrain = preload("res://scripts/terrain.gd")
 const HALF := 32.0
+const EDGE := HALF + 0.5      # where everybody is stopped (map_edge.gd FACE)
+const FACE := EDGE - 0.02     # the wall's inside face: a hair before it, so the edge's shimmer stays behind the stones
+const WALL := 0.7             # how thick it is
 const FENCE := 3.0            # a fence panel's length
 const WARM := "#ffb45e"
 const STRAW := "#ffb878"        # (the long grass has dried off)
@@ -94,21 +97,24 @@ func _tree(kind: String, x: float, z: float, look: int, scale := 1.0) -> void:
 
 # ---------------------------------------------------------------- the pieces
 
+# The wall's inside face is the map's edge itself, all the way round (Ted, Dec 25: a strip 0.65 m wide was left behind it, and one could walk in
+# there). Its flat side faces in: on the side with the buttresses its solid stands 0.2 m in front of the stones. The gate's leaves are on the line too.
 func _walls() -> void:
-	var e := HALF - 0.5
-	_line("border_wall", -HALF, -e, HALF, -e, 3.0, 0.7)
-	_line("border_wall", -e, -e + 0.35, -e, e - 0.35, 3.0, 0.7)
-	_line("border_wall", e, -e + 0.35, e, e - 0.35, 3.0, 0.7)
-	_line("border_wall", -HALF, e, -1.65, e, 3.0, 0.7)
-	_line("border_wall", 1.65, e, HALF, e, 3.0, 0.7)
-	k.m("halloween/arch_gate", 0, e, 180, {"loose": true, "size": [1.05, 1.05, 1.05]})
+	var out := FACE + WALL       # its outside face
+	var e := FACE + WALL * 0.5   # its middle
+	_line("border_wall", out, -e, -out, -e, 3.0, WALL)
+	_line("border_wall", -e, -FACE, -e, FACE, 3.0, WALL)
+	_line("border_wall", e, FACE, e, -FACE, 3.0, WALL)
+	_line("border_wall", -out, e, -1.5, e, 3.0, WALL)   # (its ends run into the gate's posts: no slit between them)
+	_line("border_wall", 1.5, e, out, e, 3.0, WALL)
+	k.m("halloween/arch_gate", 0, EDGE, 180, {"loose": true, "size": [1.05, 1.05, 1.05]})
 
 
 # What is seen over the wall: woods on three sides, rough grass under them, the lane going on past the gate.
 func _outside() -> void:
 	for t: Array in [[-HALF - 6.0, -36.6, HALF + 6.0, -36.6], [-36.6, -33.0, -36.6, 30.0], [36.6, -33.0, 36.6, 14.0]]:
 		_line("border_trees", t[0], t[1], t[2], t[3], 8.5, 2.3)   # (thin enough for one row of trees: only their tops show over the wall)
-	k.g("crazy", 0, 39.0, 3.2, 14.0, {"y": -0.06, "wear": 2})
+	k.g("crazy", 0, 39.25, 3.2, 13.5, {"y": -0.06, "wear": 2})
 
 
 # Straw left standing where nobody mows: along the walls, round the trees' feet, behind the stones.
@@ -117,7 +123,7 @@ func _lawn() -> void:
 	var at := []
 	for i in 22:
 		var s := -29.4 + 2.8 * i
-		at.append_array([[s, 30.2], [s, -30.3], [-30.3, s], [30.3, s]])
+		at.append_array([[s, 31.5], [s, -31.5], [-31.5, s], [31.5, s]])
 	for t: Vector2 in trees:
 		for a in 2:
 			at.append([t.x + k.rng.randf_range(-1.1, 1.1), t.y + k.rng.randf_range(-1.1, 1.1)])
@@ -145,7 +151,7 @@ func _paved(x: float, z: float) -> bool:
 func _paths() -> void:
 	var P := {"edge": 0.5, "smooth": 0.6}
 	var crazy := {"y": -0.075, "wear": 1, "color": "#a9a59c", "edge": 0.3, "smooth": 0.3}   # (sunk into the grass, its rim broken: not a slab laid on top)
-	k.g("crazy", 0, 19.0, 3.2, 24.0, crazy)                          # the gate to the oak
+	k.g("crazy", 0, 19.75, 3.2, 25.5, crazy)                         # the gate to the oak
 	k.g("crazy", 0, -17.3, 3.2, 21.0, crazy)                         # the oak to the north wall
 	_disc("crazy", 0, 1.5, 6.2, 3.2, -0.068, {"edge": 0.3, "wear": 1, "color": "#a9a59c"})               # round the oak
 	k.g("crazy", -6.6, 20, 10.4, 2.4, crazy.merged({"y": -0.082}, true))      # to the chapel's door
