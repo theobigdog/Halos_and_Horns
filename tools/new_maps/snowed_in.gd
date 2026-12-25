@@ -497,7 +497,7 @@ const THINGS := {
 		["halloween/lantern_standing_victorian", -3.6, 0.0, -11.6, 28], ["bench", 5.6, 0.0, -12.0, 270]],
 	"in the tavern": [
 		["barrel", -1.56, 0.6, -21.01, 90], ["med_casks", -1.66, 0.6, -18.75, 90], ["dungeon/stool", 2.77, 0.6, -19.35, 0], ["dungeon/barrel_small", 1.07, 0.6, -21.18, 0],
-		["bench", 1.93, 0.6, -22.08, 180], ["crate", -1.11, 0.6, -23.33, 0], ["dungeon/stool", 2.1, 0.6, -20.7, 0], ["med_sack", 4.89, 0.0, -15.7, 0],
+		["bench", 1.93, 0.6, -22.08, 180], ["crate", -1.11, 0.6, -23.33, 0], ["dungeon/stool", 2.1, 0.6, -20.7, 0], ["med_sack", 6.9, 0.0, -15.2, 0],
 		["dungeon/bottle_B_green", 4.93, 0.6, -21.75, 90], ["dungeon/candle_triple", 5.69, 0.0, -24.37, 180], ["restaurant/jar_A_medium", -1.26, 0.6, -19.93, 270]],
 	"in the west cottage": [
 		["bookshelf_low_plain", -21.73, 0.15, -14.99, 138], ["rocking_chair", -22.03, 0.15, -17.43, 48], ["med_sack", -22.87, 0.15, -16.85, 48],
