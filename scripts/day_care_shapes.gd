@@ -805,7 +805,14 @@ static func _book(k: RefCounted, xf: Transform3D, t: float, h: float, d: float, 
 			for e in [i, i + 1]:
 				var a: float = PI * e / 6.0
 				tri.append([xf * Vector3(t * 0.5 - cos(a) * t * 0.5, y, hd - 0.01 + sin(a) * t * 0.13), bs * Vector3(0, signf(y - 0.1), 0), Color(col, 0.6), Vector2.ZERO])
-			k.tri("linen", tri[0], tri[1], tri[2])
+			if y > 0.1:
+				k.tri("linen", tri[0], tri[1], tri[2])
+			else:
+				k.tri("linen", tri[0], tri[2], tri[1])
+	var ins := []   # (its inside, seen past the pages' ends)
+	for e: Array in [[t - C * 0.5, 0.0], [C * 0.5, 0.0], [C * 0.5, h], [t - C * 0.5, h]]:
+		ins.append([xf * Vector3(e[0], e[1], hd - 0.032), bs * Vector3.FORWARD, Color(col.darkened(0.25), 1.0), Vector2(e[1], e[0])])
+	k.quad("linen", ins[0], ins[1], ins[2], ins[3])
 	for y: float in [0.13, 0.2, 0.8, 0.87]:   # gilt bands, and a picture between them
 		var pts := []
 		for i in 5:

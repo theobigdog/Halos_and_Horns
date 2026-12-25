@@ -59,7 +59,7 @@ float feather(vec2 p) {
 }
 void fragment() {
 	vec3 c = COLOR.rgb;
-	float a = COLOR.a;
+	float a = clamp(COLOR.a, 0.0, 1.0);
 	float sd = UV2.y * 91.7;
 	vec2 q = UV;
 	float pw = max(length(dFdx(lp)), length(dFdy(lp)));
@@ -76,11 +76,13 @@ void fragment() {
 		float chew = fb(lp * 17.0 + sd) * 0.7 + n3(lp * 70.0 + sd) * 0.3 * seen(70.0, pw);
 		float here = smoothstep(0.5, 0.68, n3(lp * 0.8 + sd * 1.7));      // (only in places, where one takes hold of it)
 		float bare = smoothstep(0.0, 0.06, e * 1.3 + chew * 0.42 - 1.44) * here * (mode == 0 ? 1.0 : 0.0);
-		float rubbed = smoothstep(0.55, 1.0, e) * 0.45;
+		float afar = smoothstep(0.005, 0.016, pw);      // (an eased edge under a pixel wide: lit from the side it was a white dotted line)
+		float rubbed = smoothstep(0.55, 1.0, e) * 0.45 * (1.0 - afar);
 		vec3 wood = vec3(0.86, 0.69, 0.47) * (0.86 + 0.2 * n3(vec3(q.x * 5.0, q.y * 60.0, sd)));
 		c *= 0.955 + 0.09 * soft_;
 		c = mix(c, min(c * 1.12 + 0.03, vec3(1.0)), rubbed);
 		c = mix(c, wood, bare * 0.75);
+		if (mode == 9) { c *= 1.0 - 0.3 * afar * smoothstep(0.5, 0.9, e); }
 		h -= bare * 0.004;
 		float scuff = smoothstep(0.66, 0.78, n3(vec3(q.x * 1.6, q.y * 13.0, sd + 9.0))) * smoothstep(0.55, 0.75, n3(lp * 2.3 + sd));
 		c = mix(c, c * 0.9, scuff * 0.4 * seen(13.0, pw));
@@ -192,8 +194,8 @@ void fragment() {
 	} else if (mode == 7) {   // a book's cloth cover, rubbed pale at its corners
 		float weave = sin(lp.x * 330.0) * sin(lp.y * 330.0 + lp.z * 330.0) * seen(60.0, pw);
 		float e = 1.0 - a;
-		float chew = fb(lp * 8.0 + sd);
-		float rub = smoothstep(0.75, 1.1, e * 0.75 + chew);
+		float chew = fb(lp * 15.0 + sd);
+		float rub = smoothstep(0.95, 1.2, e * 0.5 + chew);
 		c *= 0.92 + 0.13 * fb(lp * 1.6 + sd) + 0.04 * weave;
 		c = mix(c, mix(c, vec3(0.86, 0.81, 0.72), 0.6), rub);
 		h = weave * 0.0006 - rub * 0.002;
@@ -208,7 +210,7 @@ void fragment() {
 	NORMAL = bump(nn, VERTEX, h);
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
-	SPECULAR = spec * smoothstep(0.02, 0.35, dot(nn, VIEW));   // (far off, an eased edge is one pixel, seen from its side: it glittered)
+	SPECULAR = spec * smoothstep(0.02, 0.35, dot(nn, VIEW));
 	EMISSION = pow(clamp(glow, 0.0, 1.0), vec3(2.2)) * 1.5;
 }
 """
