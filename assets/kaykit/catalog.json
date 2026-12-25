@@ -10706,5 +10706,24 @@
 0.0
 ],
 "extra": "built"
-}
+},
+{
+"id": "city/road_crossing_plain_end",
+"path": "res://assets/kaykit/city/road_straight_crossing.gltf",
+"label": "Road crossing (plain asphalt, at the end)",
+"cat": "Town",
+"kind": "structure",
+"scale": 4.5,
+"size": [
+9.0,
+0.45,
+9.0
+],
+"offset": [
+-0.0,
+-0.0,
+-0.0
+ ],
+ "extra": "built"
+ }
 ]

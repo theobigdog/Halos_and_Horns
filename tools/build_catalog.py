@@ -111,6 +111,9 @@ def main():
             extra = dict(e)
             extra.update({"id": "city/road_crossing_plain", "label": "Road crossing (plain asphalt)", "extra": "built"})
             out.append(extra)
+            extra = dict(extra)
+            extra.update({"id": "city/road_crossing_plain_end", "label": "Road crossing (plain asphalt, at the end)"})   # (Dec 24)
+            out.append(extra)
         # vehicles built in code (vehicles.gd; Sara, Nov 27): pickup, motorcycle, bus, ambulance, fire truck
         if e["id"] == "city/car_sedan":
             for vid, vlabel, vsize in [("city/car_pickup", "Pickup truck", [2.4, 2.1, 4.9]), ("city/car_motorcycle", "Motorcycle", [0.7, 1.1, 2.1]),
