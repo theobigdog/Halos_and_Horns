@@ -165,7 +165,6 @@ func _take_over() -> void:
 	var n := 0
 	var wrong := []
 	var walled := []
-	main.time_left = 600.0   # (five ticks a prop: on a map with a lot of them the hiding time ran out in here)
 	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
 		var want := MapData.vec(piece["pos"])
 		var prop: Node3D = null
@@ -179,6 +178,7 @@ func _take_over() -> void:
 			continue
 		var at := prop.global_position
 		var yaw := prop.rotation.y
+		main.time_left = main.HIDE_TIME   # (five steps a prop: past 360 props the hiding time ran out in here, and the hunt was already on)
 		if _walled_in(prop):
 			walled.append("%s at %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1)])
 		main.player.teleport_to(at + Vector3(0, 3.0, 0))
