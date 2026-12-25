@@ -199,7 +199,7 @@ func _castle() -> void:
 	things([["sandbox_excavator", -18.6, -11.4, 200.0], ["sandbox_dump_truck", -19.2, -9.8, 250.0], ["sandbox_dump_truck", -14.1, -5.2, 20.0], ["sandbox_excavator", -20.6, -10.6, 90.0], ["sandbox_pail", -20.9, -4.4], ["sandbox_pail", -14.6, -9.4],
 		["sport_basketball", -19.2, -16.4], ["sport_beachball", -20.3, -19.8], ["band_snare", -19.3, -18.2], ["tool_paint_red", -14.9, -3.7], ["tool_paint_white", -14.1, -3.9], ["furniture/book_set", -18.4, -13.0, 120.0],
 		["sandbox_sandcastle", -20.7, -0.4], ["sport_beachball", -16.4, 0.9], ["beach_basket", -18.7, 0.4, 20.0], ["pool_ducky_yellow", -13.7, 0.8, 80.0], ["pool_ducky_yellow", -14.4, 0.9, 85.0], ["winter_present_tall", -20.8, -17.6, 10.0],
-		["furniture/chair_stool", -20.2, -15.6], ["sandbox_pail", -8.4, -5.6], ["sarge_penguin", -8.2, -13.6, 120.0], ["plush_raccoon", -7.7, -6.4, 330.0]])
+		["furniture/chair_stool", -20.2, -15.6], ["sandbox_pail", -8.4, -5.6], ["sarge_penguin", -6.9, -12.0, 120.0], ["plush_raccoon", -7.7, -6.4, 330.0]])
 
 
 # --- north: story time. A ring of stools round the rocking chair, the cherubs' own shelves, music
