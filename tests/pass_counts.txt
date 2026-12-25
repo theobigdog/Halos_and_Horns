@@ -4,7 +4,7 @@ auras 425 53
 band 82 51
 basics 28 184
 battleground 40 14
-body_pack 11 34
+body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
@@ -86,8 +86,9 @@ set_bonuses 289 15
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 86 29
-skills 260 225
+skills 274 173
 snow_and_rain 441 22
+sounds 24 12
 sports 18 22
 stack_net.sh 11 44
 stack_net.sh:relay 11 63
@@ -101,7 +102,7 @@ tutorial 46 49
 unlocks 119 11
 volley 70 45
 walls 3 34
-wardrobe 38 144
+wardrobe 38 75
 wardrobe_tiers 7 14
 wardrobe_view 27 10
 water 130 30
