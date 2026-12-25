@@ -15,8 +15,6 @@ const PROPS := [["crate", Vector3(0.35, 0, 0.0), 0.1], ["crate", Vector3(0.38, 0
 		["pumpkin", Vector3(-3.9, 0, -1.6), 0.9]]
 const LOW := 0.3                             # what the hit leaves it (1: as much as it started with)
 
-static var _chime: AudioStreamWAV
-
 var demon: Node3D
 var angel: Node3D
 var _bar: Dictionary
@@ -26,8 +24,6 @@ var _healed := false
 func _set_up() -> void:
 	length = 5.9
 	loud = 4.0
-	if _chime == null:                       # (main.gd's "powerup": what the one who takes it hears)
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 	demon = cast("demon", START, PI / 2)
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 
@@ -77,7 +73,7 @@ func _duck() -> void:
 func _heal() -> void:
 	_healed = true
 	take()
-	_play_at(_chime, w(demon.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
 	demon.crouching = false
 	_bar["value"] = minf(LOW + PowerUps.heal_amount(), PowerUps.MAX_HEALTH)
 	pop(demon, "+%d" % roundi(PowerUps.heal_amount() * 100.0), "good", 1.6)

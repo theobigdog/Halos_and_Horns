@@ -37,17 +37,24 @@ static func hide(root: Node) -> void:
 # our own gets its turn in the engine's thread pool once every one of them has at least been started (no time at all when
 # the pipeline cache had them), and then a moment for the last. `view` isn't drawn meanwhile: drawing a world shares its
 # work out over that same pool, and stood still behind the pipelines in it.
-static func settle(view: SubViewport) -> void:
+# `most_ms`: wait no longer than this (0: as long as it takes). Pipelines go first in that pool, our job last: with twenty
+# bodies being built, somebody looking at the Tutorial's turning wheel sat there for 27 s (Dec 24).
+static func settle(view: SubViewport, most_ms := 0) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
+	var none := view == null
 	for i in 3:
 		await tree.process_frame   # (what was just put in is asked for as it is first drawn round)
+	if not none and not is_instance_valid(view):
+		return
 	var began := Time.get_ticks_msec()
 	var id := BgTasks.add(func(): pass, "pipelines caught up")   # (which waits for it as the game closes: not here as well)
 	if view != null:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	while not WorkerThreadPool.is_task_completed(id):
+	var enough := false
+	while not enough and not WorkerThreadPool.is_task_completed(id):
 		await tree.process_frame
-	if Time.get_ticks_msec() - began > 200:
+		enough = most_ms > 0 and Time.get_ticks_msec() - began > most_ms
+	if not enough and Time.get_ticks_msec() - began > 200:
 		_cold = true
 		await tree.create_timer(0.5).timeout
 	if is_instance_valid(view):
@@ -57,13 +64,16 @@ static func settle(view: SubViewport) -> void:
 # Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. `known`: this PC has drawn
 # them before, so their pipelines come off the disk: no turn in the thread pool is waited for (at start-up that queue is full
 # of sounds and bodies being made: 2 s). If one is missing after all, `pace` notices.
-static func reveal(roots: Array, view: SubViewport, known := false) -> void:
+static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0) -> void:
 	_cold = fresh
+	var none := view == null
 	if known:
 		for i in 3:
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	else:
-		await settle(view)
+		await settle(view, most_ms)
+	if not none and not is_instance_valid(view):
+		return   # (its window was closed meanwhile)
 	var seen := {}
 	var firsts := []   # one of each look first: the rest share its pipelines and come at once after it
 	var rest := []
@@ -89,21 +99,24 @@ static func reveal(roots: Array, view: SubViewport, known := false) -> void:
 			n[0] = 4
 			await (Engine.get_main_loop() as SceneTree).process_frame
 		else:
-			await pace(n, view)
+			await pace(n, view, most_ms)
+		if not none and not is_instance_valid(view):
+			return
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)
 	for i in rest.size():
 		if is_instance_valid(rest[i]):
 			_show(rest[i])
 		if i % 64 == 63:
 			await (Engine.get_main_loop() as SceneTree).process_frame
-	if _cold:
-		await settle(view)   # (and the quicker versions the engine swaps in: made in that pool as well)
+	if _cold and (none or is_instance_valid(view)):
+		await settle(view, most_ms)   # (and the quicker versions the engine swaps in: made in that pool as well)
 
 
 # Two frames (what was just put in or shown is drawn in between), and how many may go together next, in n[0]: twice as
 # many while the frames are quick, one again after a slow one, and then the background gets to catch up.
-static func pace(n: Array, view: SubViewport) -> void:
+static func pace(n: Array, view: SubViewport, most_ms := 0) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
+	var none := view == null
 	await tree.process_frame
 	var t := Time.get_ticks_msec()
 	await tree.process_frame
@@ -115,7 +128,8 @@ static func pace(n: Array, view: SubViewport) -> void:
 	n[0] = 1
 	if took > STALL_MS:
 		_cold = true
-		await settle(view)
+		if none or is_instance_valid(view):
+			await settle(view, most_ms)
 
 
 static func _show(g: GeometryInstance3D) -> void:

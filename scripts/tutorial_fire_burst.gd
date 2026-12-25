@@ -18,8 +18,6 @@ const PROPS := [["crate", Vector3(-1.5, 0, -2.5), 0.3], ["barrel", Vector3(2.3, 
 const RUNS := 1.05                           # the demon makes for the power-up
 const CAM_Z := 10.4                          # far enough off that the ring lies in front of the camera
 
-static var _chime: AudioStreamWAV
-
 var demon: Node3D
 var angels: Array = []
 var _burst_at := -1.0                        # when it went off, else -1
@@ -29,8 +27,6 @@ var _smokes := 0
 func _set_up() -> void:
 	length = 6.3
 	loud = 4.5
-	if _chime == null:                       # (main.gd's "powerup": what the one who takes it hears)
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 	demon = cast("demon", START, PI)
 	angels.clear()
 	for h in HUNTERS:
@@ -70,7 +66,7 @@ func _gloat() -> void:
 func _go_off() -> void:
 	_burst_at = t
 	take()
-	_play_at(_chime, w(demon.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
 	var at := GEM + Vector3.UP * PowerUps.REST_HEIGHT
 	SkillFx.show(self, "fire_burst", [w(at)])
 	if PowerUps.burst_radius() < CAM_Z - GEM.z - 1.0:   # (a Custom rule's could reach behind the camera)

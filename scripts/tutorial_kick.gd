@@ -14,8 +14,6 @@ const SECOND := 5.75                          # (over the kick's cooldown after 
 const PROPS := [["crate", Vector3(-1.5, 0, -1.9), 0.3], ["pumpkin", Vector3(-0.3, 0, -2.2), 0.9], ["barrel", Vector3(2.6, 0, -2.0), 0.0],
 		["crate", Vector3(3.7, 0, -2.3), -0.2]]
 
-static var _tink: AudioStreamWAV              # what a round plays to whoever lands a hit (main.gd "hit")
-
 var angel: Node3D
 var demon: Node3D
 var _barrel: Loose
@@ -25,8 +23,6 @@ var _slow_until := 0.0
 func _set_up() -> void:
 	length = 7.9
 	loud = 12.0
-	if _tink == null:
-		_tink = Sfx.hit_sound()
 	angel = cast("angel", HERE, -PI / 2 - 0.15)
 	demon = cast("demon", FROM, PI / 2)
 
@@ -74,7 +70,7 @@ func _boot(who: Node3D) -> void:
 	press("skill", HERE + Vector3(0.1, 2.6, 0.0), 0.3)   # (over his head: beside it the number comes up)
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 0.75), Vector3.RIGHT)
 	SkillFx.show(self, "kick", [w(who.position + Vector3.UP * 0.6)])
-	_play_at(_tink, w(who.position), 1.0)
+	_play_at(Sfx.game("hit"), w(who.position), 1.0)
 	flinch(who)
 	pop(who, "-%d" % roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")))
 	if who == demon:

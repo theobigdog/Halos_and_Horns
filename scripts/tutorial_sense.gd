@@ -16,9 +16,6 @@ const PROPS := [["barrel", Vector3(-3.35, 0, -0.75), 0.4], ["crate", Vector3(-2.
 		["crate", Vector3(3.35, 0, -1.2), -0.2], ["hay", Vector3(5.3, 0, -1.25), 0.15]]
 const TOOT_EVERY := 0.8                      # (main.gd _update_sense_bubble)
 
-static var _toot: AudioStreamWAV
-static var _chime: AudioStreamWAV
-
 var angel: Node3D
 var demon: Node3D
 var _barrel: Loose
@@ -36,9 +33,6 @@ func _set_up() -> void:
 	demon = cast("demon", DEMON_AT, PI + 0.4)
 	_aura = Aura.new()
 	angel.add_child(_aura)
-	if _toot == null:                        # (main.gd's "sense" and "powerup")
-		_toot = Sfx.voice([[784, 784, 0.09, 1.0, 0.02], [988, 988, 0.09, 1.0, 0.02], [1175, 1175, 0.22, 1.0, 0.0]], 0.24, 0.0, 0.03, 0.03)
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 
 
 func _play() -> Array:
@@ -68,7 +62,7 @@ func _hide() -> void:
 # It's ours: the aura everyone sees, and the cherub over our head (main.gd _update_sense_bubble and fx "sense_cherub").
 func _take() -> void:
 	take()
-	_play_at(_chime, w(angel.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(angel.position + Vector3.UP), 1.0)
 	_wear("sense")
 	_cherub = SenseCherub.new()
 	angel.add_child(_cherub)
@@ -145,6 +139,6 @@ func _tick(_delta: float) -> void:
 	_bubble.scale = Vector3.ONE * Skills.CHERUB_RADIUS * (0.6 + 0.4 * absf(sin(t * 3.0)))
 	if near and t >= _next_toot:
 		_next_toot = t + TOOT_EVERY
-		_play_at(_toot, w(angel.position + Vector3.UP * 2.2), 1.0)
+		_play_at(Sfx.game("sense"), w(angel.position + Vector3.UP * 2.2), 1.0)
 		if not going(angel):
 			pop(angel.position + Vector3(1.0, 2.2, 0.0), "Toot!", "angel", 0.75)

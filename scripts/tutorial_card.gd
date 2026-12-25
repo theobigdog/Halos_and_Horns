@@ -104,7 +104,7 @@ static func theme_at(times: float) -> Theme:
 
 # A letter's size, that many times bigger. Rounded down where it's small: up would be so much wider that a line more is needed.
 static func letters(px: float, times: float) -> int:
-	return floori(px * times) if times < 0.8 else roundi(px * times)
+	return maxi(1, floori(px * times) if times < 0.8 else roundi(px * times))
 
 
 func _label(text: String, px: float) -> Label:
@@ -166,19 +166,26 @@ func _exit_tree() -> void:
 		AudioServer.set_bus_volume_db(idx, 0.0)
 
 
+# What a clip is drawn in (fx_warmup.gd draws both gardens ahead in one like it, a tiny one: these settings decide what the
+# graphics card has to make ready).
+static func clip_view(px: Vector2i) -> SubViewport:
+	var v := SubViewport.new()
+	v.own_world_3d = true
+	v.size = px
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(Graphics.quality, 0, 2)]
+	v.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	v.positional_shadow_atlas_size = 0
+	return v
+
+
 # The live clip, with the keys, the height mark and the rest drawn over it at the screen's own sharpness.
 func _make_clip() -> Control:
 	var frame := Control.new()
 	frame.custom_minimum_size = CLIP * k
 	frame.clip_contents = true
-	view = SubViewport.new()
-	view.own_world_3d = true
 	# (as many pixels as it covers, up to as many as a round has on such a screen)
 	var px := clampf(k * get_viewport().get_screen_transform().get_scale().x, 0.8, ([720.0, 900.0, 1080.0][clampi(Graphics.quality, 0, 2)]) / CLIP.y)
-	view.size = Vector2i((CLIP * px).round())
-	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(Graphics.quality, 0, 2)]
-	view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	view.positional_shadow_atlas_size = 0
+	view = clip_view(Vector2i((CLIP * px).round()))
 	view.audio_listener_enable_3d = true   # (the effects' own sounds, heard from the clip's camera)
 	add_child(view)
 	stage = Clips.stage(id)
@@ -336,7 +343,7 @@ func _process(delta: float) -> void:
 # A key as it looks on the keyboard.
 static func draw_key(on: CanvasItem, at: Vector2, text: String, h: float, down := 0.0, glow := Color.TRANSPARENT, sharp := 0.0) -> float:
 	var f := TitleArt.ui_font()
-	var px := int(h * 0.5)
+	var px := maxi(1, int(h * 0.5))
 	var w := maxf(f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + h * 0.7, h)
 	var side := StyleBoxFlat.new()
 	side.set_corner_radius_all(int(h * 0.2))
@@ -363,7 +370,7 @@ class KeyCap extends Control:
 	var _down := 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(maxf(TitleArt.ui_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(high * 0.5)).x + high * 0.7, high), high)
+		custom_minimum_size = Vector2(maxf(TitleArt.ui_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(1, int(high * 0.5))).x + high * 0.7, high), high)
 
 	func _process(delta: float) -> void:
 		var stage: Node3D = find_parent_stage()

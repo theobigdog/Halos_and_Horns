@@ -23,8 +23,6 @@ const SLOW := 0.5                            # (the clip runs this fast during a
 const PROPS := [["crate", Vector3(-1.9, 0, -1.7), 0.3], ["barrel", Vector3(0.9, 0, -1.9), 0.0], ["pumpkin", Vector3(2.4, 0, -1.4), 0.9]]
 const ICON := 0.2                            # an icon's height, as a part of the picture's
 
-static var _chime: AudioStreamWAV
-
 var angel: Node3D
 var demon: Node3D
 var _aura: Node3D
@@ -64,8 +62,6 @@ func _set_up() -> void:
 		_icons[id] = HudPicture.new()
 		_icons[id].show_picture(icon)
 		add_child(_icons[id])                # (over the clip's picture, under its marks)
-	if _chime == null:                       # (main.gd's "powerup")
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 
 
 func _play() -> Array:
@@ -99,7 +95,7 @@ func _play() -> Array:
 func _take() -> void:
 	_taken = true
 	take()
-	_play_at(_chime, w(angel.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(angel.position + Vector3.UP), 1.0)
 	_wear("quick_skills")
 	for id in SLOTS:
 		_left[id] = 0.0                      # (player.gd apply_powerup: all of them, right now)
@@ -172,7 +168,7 @@ func _smite(at: Vector3) -> void:
 func _hurt(damage: int, up := 1.5) -> void:
 	_health -= damage
 	pop(demon.position + Vector3.UP * up, "-%d" % damage, "demon", 1.0)
-	_play_at(Sfx.hit_sound(), w(demon.position), 1.0)
+	_play_at(Sfx.game("hit"), w(demon.position), 1.0)
 	if _health > 0:
 		act(demon, ["Hit_A", "Hit_B"], 0.5)
 		return
@@ -182,8 +178,8 @@ func _hurt(damage: int, up := 1.5) -> void:
 	var b := DemonBlast.new()
 	_fx.add_child(b)
 	b.global_position = w(demon.position)
-	_play_at(Sfx.caught_sound(), w(demon.position), 1.0, -8.0)
-	_play_at(Sfx.boom_sound(), w(demon.position), 1.0, -12.0)
+	_play_at(Sfx.game("caught"), w(demon.position), 1.0, -8.0)
+	_play_at(Sfx.game("boom"), w(demon.position), 1.0, -12.0)
 	_blast_props(w(demon.position), 4.5, 7.0)
 
 

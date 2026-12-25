@@ -47,6 +47,7 @@ static func sounds() -> void:
 	var kinds: Array = Blessings.names() + ["book", "vacuum"]
 	if not "sara_pixie" in kinds:
 		kinds.append("sara_pixie")   # (Pixie Dust: a blessing not in the everyday list)
+	var skill_fx: GDScript = load("res://scripts/skill_fx.gd")
 	var neut: GDScript = load("res://scripts/neutralize_fx.gd")   # (the Hatred Neutralizer's pulse and quench, Dec 14)
 	preload("res://scripts/bg_tasks.gd").add(func():
 		# (only the pure _make functions run here; the caches are filled back on the main thread)
@@ -67,6 +68,7 @@ static func sounds() -> void:
 		made.append([_kept, "smite", _make_smite_bell()])
 		made.append([neut._cache, "cast", neut._make_cast()])
 		made.append([neut._cache, "quench", neut._make_quench()])
+		made.append([skill_fx._voices, "word", skill_fx._make_word()])   # (Holy Word's choir: Dec 24)
 		_store.call_deferred(made))
 
 
@@ -317,6 +319,33 @@ const WARM_SCRIPTS := [
 	"res://scripts/tall/drip_fx.gd",
 	"res://scripts/tall/frost_trail.gd",
 	"res://scripts/tall/rainbow_trail.gd",
+	"res://scripts/tutorial_screen.gd",   # (the Tutorial: its first opening compiled all of this, half a second)
+	"res://scripts/tutorial_cherub.gd",
+	"res://scripts/tutorial_dash.gd",
+	"res://scripts/tutorial_fast_hatred.gd",
+	"res://scripts/tutorial_fear.gd",
+	"res://scripts/tutorial_fire.gd",
+	"res://scripts/tutorial_fire_burst.gd",
+	"res://scripts/tutorial_fly.gd",
+	"res://scripts/tutorial_heal.gd",
+	"res://scripts/tutorial_kick.gd",
+	"res://scripts/tutorial_leap.gd",
+	"res://scripts/tutorial_minion.gd",
+	"res://scripts/tutorial_neutralize.gd",
+	"res://scripts/tutorial_possess.gd",
+	"res://scripts/tutorial_pour.gd",
+	"res://scripts/tutorial_powder.gd",
+	"res://scripts/tutorial_quick_run.gd",
+	"res://scripts/tutorial_quick_skills.gd",
+	"res://scripts/tutorial_quick_throw.gd",
+	"res://scripts/tutorial_round_angel.gd",
+	"res://scripts/tutorial_round_demon.gd",
+	"res://scripts/tutorial_scripture.gd",
+	"res://scripts/tutorial_sense.gd",
+	"res://scripts/tutorial_teleport.gd",
+	"res://scripts/tutorial_vacuum.gd",
+	"res://scripts/tutorial_vanish.gd",
+	"res://scripts/tutorial_word.gd",
 ]
 static var _shaders_started := false
 static var loading := false   # (its scripts loading on other threads: main.close_game waits for them)
@@ -376,6 +405,33 @@ static func shaders(camera: Camera3D) -> void:
 	await tree.process_frame
 	view.queue_free()
 	busy = false
+	await _tutorial(tree)
+
+
+# The Tutorial's two gardens and their sky, drawn once in a tiny view like its cards', each in a quiet moment of the
+# menus: at the first opening they stopped the game twice for 1.6 s (measured cold on Ted's PC, Dec 24).
+static func _tutorial(tree: SceneTree) -> void:
+	var bb: GDScript = load("res://scripts/body_builder.gd")
+	for team in ["angel", "demon"]:
+		while not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < int(bb.quiet_ms):
+			await tree.process_frame
+		var t := Time.get_ticks_msec()
+		var stage: Node3D = load("res://scripts/tutorial_stage.gd").new()
+		if stage._drawn.has(team):   # (somebody opened it already)
+			stage.free()
+			continue
+		stage.team = team
+		var view: SubViewport = load("res://scripts/tutorial_card.gd").clip_view(Vector2i(32, 18))
+		view.name = "TutorialFirstDraw"
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		view.add_child(stage)
+		tree.root.add_child(view)
+		while not stage.ready_to_play:
+			await tree.process_frame
+		for i in 4:
+			await tree.process_frame
+		view.queue_free()
+		print("[fx] the Tutorial's %s garden drawn once, out of sight (%d ms)" % [team, Time.get_ticks_msec() - t])
 
 
 static func _draw_all(camera: Camera3D) -> void:

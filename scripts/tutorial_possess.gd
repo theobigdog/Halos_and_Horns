@@ -59,7 +59,7 @@ func _play() -> Array:
 func _climb_in() -> void:
 	press("skill", KEY_AT, 0.6)
 	Effects.sparkle_trail(_fx, w(demon.position), w(BARREL))
-	_play_at(Sfx.possess_sound(), w(BARREL), 1.0)
+	_play_at(Sfx.game("possess"), w(BARREL), 1.0)
 	demon.visible = false
 	_name["at"] = demon.position + Vector3.UP * head_of(demon)
 	_name["who"] = null

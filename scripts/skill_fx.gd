@@ -25,15 +25,12 @@ const Sfx = preload("res://scripts/sfx.gd")
 const KINDS := ["hit_blast", "teleport", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
 		"stomp", "smite", "word", "neutralize", "neutralized", "struck"]
 
-static var _word_voice: AudioStreamWAV
-static var _shriek_voice: AudioStreamWAV
+static var _voices := {}        # made at first use, or in the background before (fx_warmup.gd sounds())
 
 
-# The Fear skill's shriek (main.gd's "fear" sound).
-static func shriek() -> AudioStreamWAV:
-	if _shriek_voice == null:
-		_shriek_voice = Sfx.voice([[260, 880, 0.12, 1.0, 0.0], [880, 640, 0.25, 1.0, 0.0], [640, 150, 0.45, 0.9, 0.0]], 0.28, 0.7, 0.08, 0.06)
-	return _shriek_voice
+# Holy Word: a short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
+static func _make_word() -> AudioStreamWAV:
+	return Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
 
 
 static func show(on: Node, kind: String, args: Array) -> void:
@@ -133,10 +130,9 @@ static func _word(parent: Node, from: Vector3, span: Vector3) -> void:
 		var at := from + span * (float(i + 1) / steps)
 		puffs.tween_callback(func(): Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
 		puffs.tween_interval(0.018)
-	if _word_voice == null:
-		# A short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
-		_word_voice = Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
-	_ring(parent, _word_voice, from, 10.0, 80.0)
+	if not _voices.has("word"):
+		_voices["word"] = _make_word()
+	_ring(parent, _voices["word"], from, 10.0, 80.0)
 
 
 # Holy Scripture landing: a pillar of light, a golden shockwave, props flying, and a deep church-bell BONG.

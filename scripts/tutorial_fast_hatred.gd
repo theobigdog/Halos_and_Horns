@@ -25,8 +25,6 @@ const HOVER := 1.75                          # how high it flies
 # The way a frightened angel runs: [seconds since, radians off straight away] (player.gd rolls dice for it)
 const SCATTER := [[0.0, -0.45], [0.35, 0.35], [0.75, 0.1], [1.1, 0.4]]
 
-static var _chime: AudioStreamWAV
-
 var demon: Node3D
 var angel: Node3D
 var _with: Node3D                            # what goes with the demon at its real size: aura, flames, wing beats
@@ -45,8 +43,6 @@ var _feared := -1.0                          # seconds since the shriek, else -1
 func _set_up() -> void:
 	length = 7.5
 	loud = -10.5                              # (a take-off this near the camera is a roar)
-	if _chime == null:                       # (main.gd's "powerup": what the one who takes it hears)
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 	demon = cast("demon", START, -PI / 2)
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 	# (as remote_player.gd puts them on: beside the body, which is scaled)
@@ -97,7 +93,7 @@ func _play() -> Array:
 # The power-up is on the demon: everybody sees its aura (main.gd, remote_player.gd).
 func _taken() -> void:
 	take()
-	_play_at(_chime, w(demon.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
 	_surging = true
 	_wear("fast_hatred")
 

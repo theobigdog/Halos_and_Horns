@@ -24,8 +24,6 @@ const PERCH := Vector3(5.95, 3.0, Z)         # the demon's place on it
 const FLUTTER := 2.45                        # when it flies up there...
 const FLUTTER_TIME := 0.85                   # ...and how long that takes
 
-static var _tink: AudioStreamWAV              # what a round plays to whoever lands a hit (main.gd "hit")
-
 var angel: Node3D
 var demon: Node3D
 var _wings: Node3D                           # the sound of its flight
@@ -43,8 +41,6 @@ var _mid := 0.0                              # the camera's middle, following th
 func _set_up() -> void:
 	length = 7.3
 	loud = -8.5
-	if _tink == null:
-		_tink = Sfx.hit_sound()
 	# (the first punch lands a quarter of a second into the dash: everybody starts where that works out)
 	var into := 0.24
 	var run := PropLib.speed("")
@@ -119,7 +115,7 @@ func _punch() -> void:
 	_left = 0.0
 	var away := Vector3(_dash.x, 0.0, _dash.z).normalized()
 	SkillFx.show(self, "hit_blast", [w(demon.position + MIDDLE)])
-	_play_at(_tink, w(demon.position), 1.0)
+	_play_at(Sfx.game("hit"), w(demon.position), 1.0)
 	stop(demon)
 	flinch(demon)
 	pop(demon, "-%d" % Skills.dash_damage())

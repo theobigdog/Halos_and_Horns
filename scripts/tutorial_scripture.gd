@@ -16,8 +16,6 @@ const THERE := Vector3(3.5, 0.0, 0.25)       # where the angel runs to when it h
 const PROPS := [["crate", Vector3(0.2, 0, -0.75), 0.12], ["crate", Vector3(1.2, 0, -0.7), -0.1], ["barrel", Vector3(2.2, 0, -0.9), 0.0],
 		["pumpkin", Vector3(5.6, 0, 0.9), 0.9], ["crate", Vector3(6.1, 0, -2.5), 0.4]]
 
-static var _tink: AudioStreamWAV              # what a round plays to whoever lands a hit (main.gd "hit")
-
 var angel: Node3D
 var demon: Node3D
 var _book: Projectile
@@ -28,8 +26,6 @@ var _solid: StaticBody3D                     # the demon as the book finds it (a
 func _set_up() -> void:
 	length = 5.6
 	loud = -8.0
-	if _tink == null:
-		_tink = Sfx.hit_sound()
 	angel = cast("angel", HERE, -PI / 2)
 	demon = cast("demon", Vector3(START_X, 0.0, RUN), -PI / 2)
 
@@ -84,7 +80,7 @@ func _land(at: Vector3) -> void:
 	_solid.queue_free()
 	SkillFx.show(self, "smite", [w(at)])
 	SkillFx.show(self, "hit_blast", [w(at)])
-	_play_at(_tink, w(at), 1.0)
+	_play_at(Sfx.game("hit"), w(at), 1.0)
 	var off := Vector3(demon.position.x - at.x, 0.0, demon.position.z - at.z)
 	var smite := roundi(lerpf(Skills.SMITE_DAMAGE, Skills.SMITE_MIN_DAMAGE, minf(off.length() / Skills.smite_radius(), 1.0)) * GameRules.f("smite_damage"))
 	stop(demon)

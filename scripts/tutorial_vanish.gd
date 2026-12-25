@@ -16,8 +16,6 @@ const AWAY := Vector3(3.6, 0.0, 0.5)         # where the demon turns up again
 const PROPS := [["barrel", Vector3(4.6, 0, -0.5), 0.0], ["crate", Vector3(3.7, 0, -1.2), 0.3], ["pumpkin", Vector3(-2.6, 0, -1.7), 0.9],
 		["crate", Vector3(-3.7, 0, -1.9), -0.2]]
 
-static var _chime: AudioStreamWAV
-
 var demon: Node3D
 var angel: Node3D
 var _ghost := false
@@ -28,8 +26,6 @@ var _label: Dictionary
 func _set_up() -> void:
 	length = 8.6
 	loud = 4.0
-	if _chime == null:                       # (main.gd's "powerup": what the one who takes it hears)
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 	demon = cast("demon", START, -PI / 2)
 	angel = cast("angel", ANGEL_FROM, -PI / 2)
 
@@ -75,7 +71,7 @@ static func _gone_for() -> float:
 func _vanish() -> void:
 	_gone_at = t
 	take()
-	_play_at(_chime, w(demon.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
 	_ghostly(true)
 	go(demon, Vector3(-0.6, 0.0, 1.7), PropLib.speed(""))   # (out of the way of the angel running on)
 

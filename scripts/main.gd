@@ -2667,6 +2667,7 @@ func _build_menu() -> void:
 	if DisplayServer.get_name() != "headless":
 		menu_panel.theme = TitleArt.menu_theme()
 	var box: VBoxContainer = parts[1]
+	box.add_theme_constant_override("separation", 8)   # (not 10: with the Tutorial's button it no longer fit a 1080 screen without scrolling)
 	var title := Label.new()
 	title.text = "MAIN MENU"
 	title.add_theme_font_size_override("font_size", 15)
@@ -7688,6 +7689,7 @@ func _build_sounds() -> void:
 	Sfx.setup_bus()
 	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20)
 	var streams: Dictionary = await OffMain.run(_sound_streams, "game sounds")
+	Sfx.game_sounds.merge(streams)   # (the Tutorial's clips play the same ones)
 	for kind in Blessings.names():
 		streams["throw_" + kind] = null   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
 	for sound_name in streams:
@@ -7710,22 +7712,10 @@ func _build_sounds() -> void:
 
 # The game's own sounds (a worker builds them: _build_sounds).
 static func _sound_streams() -> Dictionary:
-	return {
-		"hit": Sfx.hit_sound(),
-		"caught": Sfx.caught_sound(),
-		"boom": Sfx.boom_sound(),
-		"timpani": Sfx.timpani_sound(),
-		"distress": Sfx.distress_sound(),
-		"possess": Sfx.possess_sound(),
-		# Cherub Sense alarm: the cherub's little horn fanfare.
-		"sense": Sfx.voice([[784, 784, 0.09, 1.0, 0.02], [988, 988, 0.09, 1.0, 0.02], [1175, 1175, 0.22, 1.0, 0.0]], 0.24, 0.0, 0.03, 0.03),
-		"bounce": Sfx.voice([[180, 520, 0.16, 0.9, 0.0], [520, 380, 0.12, 0.5, 0.0]], 0.18, 0.0, 0.02, 0.02),
-		"powerup": Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02),
-		# Fear: a hellish shriek.
-		"fear": Sfx.voice([[260, 880, 0.12, 1.0, 0.0], [880, 640, 0.25, 1.0, 0.0], [640, 150, 0.45, 0.9, 0.0]], 0.28, 0.7, 0.08, 0.06),
-		# We got hit (as a demon): a gravelly grunt.
-		"hurt": Sfx.voice([[240, 150, 0.16, 1.0, 0.0], [150, 120, 0.08, 0.6, 0.0]], 0.3, 0.75, 0.06, 0.04),
-	}
+	var out := {}
+	for sound_name in Sfx.GAME:
+		out[sound_name] = Sfx.make(sound_name)
+	return out
 
 
 func _play(sound_name: String) -> void:

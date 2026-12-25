@@ -18,9 +18,6 @@ const SHOVE := 0.05                          # (main.gd BLESSING_SHOVE: a blessi
 const BLAST_RADIUS := 4.5                    # (main.gd's too: what a catch does to the props round it)
 const BLAST_SHOVE := 7.0
 
-static var _boom: AudioStreamWAV
-static var _saved: AudioStreamWAV
-
 var angel: Node3D
 var demon: Node3D
 var friend: Node3D                           # the caught demon, on the other side now
@@ -36,9 +33,6 @@ func _set_up() -> void:
 	angel = cast("angel", START, -PI / 2)
 	demon = cast("demon", DEMON_AT, PI + 0.4)
 	friend = cast("angel", START + Vector3(-0.6, 0.0, -0.5), -PI / 2)
-	if _boom == null:                        # (main.gd's "boom" and "caught")
-		_boom = Sfx.boom_sound()
-		_saved = Sfx.caught_sound()
 
 
 func _play() -> Array:
@@ -133,8 +127,8 @@ func _caught() -> void:
 	var bang := DemonBlast.new()
 	_fx.add_child(bang)
 	bang.global_position = w(at)
-	_play_at(_boom, w(at), 1.0, -8.0)         # (softer than in a round: nobody opened this to be startled)
-	_play_at(_saved, w(at), 1.0, -4.0)
+	_play_at(Sfx.game("boom"), w(at), 1.0, -8.0)         # (softer than in a round: nobody opened this to be startled)
+	_play_at(Sfx.game("caught"), w(at), 1.0, -4.0)
 	_shake_near(w(at), 0.35, 16.0)
 	_blast_props(w(at), BLAST_RADIUS, BLAST_SHOVE)
 

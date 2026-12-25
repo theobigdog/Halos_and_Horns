@@ -135,6 +135,44 @@ static func throw_sound(kind: String) -> AudioStreamWAV:
 	return tone([[784.0, 1.0]], 0.4, 0.08, 0.05)
 
 
+# The sounds a round plays to whoever they concern, by name, each made once: main.gd makes all of them on a worker while the
+# game starts; the Tutorial's clips ask for one at a time (made on the spot, a catch's two took a third of a second).
+const GAME := ["hit", "caught", "boom", "timpani", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
+static var game_sounds := {}
+
+
+static func game(what: String) -> AudioStreamWAV:
+	if not game_sounds.has(what):
+		game_sounds[what] = make(what)
+	return game_sounds[what]
+
+
+static func make(what: String) -> AudioStreamWAV:
+	match what:
+		"hit":
+			return hit_sound()
+		"caught":
+			return caught_sound()
+		"boom":
+			return boom_sound()
+		"timpani":
+			return timpani_sound()
+		"distress":
+			return distress_sound()
+		"possess":
+			return possess_sound()
+		"sense":      # Cherub Sense alarm: the cherub's little horn fanfare.
+			return voice([[784, 784, 0.09, 1.0, 0.02], [988, 988, 0.09, 1.0, 0.02], [1175, 1175, 0.22, 1.0, 0.0]], 0.24, 0.0, 0.03, 0.03)
+		"bounce":
+			return voice([[180, 520, 0.16, 0.9, 0.0], [520, 380, 0.12, 0.5, 0.0]], 0.18, 0.0, 0.02, 0.02)
+		"powerup":
+			return voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
+		"fear":       # Fear: a hellish shriek.
+			return voice([[260, 880, 0.12, 1.0, 0.0], [880, 640, 0.25, 1.0, 0.0], [640, 150, 0.45, 0.9, 0.0]], 0.28, 0.7, 0.08, 0.06)
+	# "hurt": we got hit (as a demon): a gravelly grunt.
+	return voice([[240, 150, 0.16, 1.0, 0.0], [150, 120, 0.08, 0.6, 0.0]], 0.3, 0.75, 0.06, 0.04)
+
+
 static func hit_sound() -> AudioStreamWAV:
 	# soft bell "tink" - still clear enough to notice
 	return tone([[1046.0, 0.5], [1568.0, 0.25]], 0.5, 0.12, 0.008, 4.0)

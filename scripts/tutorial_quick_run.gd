@@ -14,8 +14,6 @@ const GEM_AT := 1.05                         # when it gets to the power-up
 const TRACK := [["hay", -29.5, -2.6], ["crate", -24.5, -2.7], ["pumpkin", -19.8, -2.5], ["barrel", -14.0, -2.6],
 		["pumpkin", -9.5, -2.1], ["hay", -3.6, -2.5], ["barrel", 1.5, -2.3], ["crate", 6.6, -2.6], ["pumpkin", 11.4, -2.2], ["crate", 16.5, -2.5], ["barrel", 21.5, -2.3], ["hay", 27.0, -2.5]]
 
-static var _chime: AudioStreamWAV
-
 var angel: Node3D
 var friend: Node3D
 var demon: Node3D
@@ -36,8 +34,6 @@ func _set_up() -> void:
 	demon = cast("demon", Vector3(FROM + 4.7, 0.0, 0.5), -PI / 2)
 	_aura = Aura.new()
 	angel.add_child(_aura)
-	if _chime == null:                       # (main.gd's "powerup")
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 
 
 # More lawn and hedge to either side, the same pieces as the garden's own.
@@ -76,7 +72,7 @@ func _pace(who: Node3D, sprinting: bool) -> float:
 func _take() -> void:
 	_taken = true
 	take()
-	_play_at(_chime, w(angel.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(angel.position + Vector3.UP), 1.0)
 	_wear("quick_run")
 
 
@@ -98,7 +94,7 @@ func _swing() -> void:
 	_bars[demon]["to"] = t
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 1.1), Vector3.RIGHT)
 	SkillFx.show(self, "hit_blast", [w(demon.position + Vector3.UP * 0.5)])
-	_play_at(Sfx.hit_sound(), w(demon.position), 1.0)
+	_play_at(Sfx.game("hit"), w(demon.position), 1.0)
 	pop(demon, "-%d" % Skills.melee_damage(), "demon", 0.55)
 	if _hits < 3:
 		return
@@ -110,8 +106,8 @@ func _swing() -> void:
 	var b := DemonBlast.new()
 	_fx.add_child(b)
 	b.global_position = w(demon.position)
-	_play_at(Sfx.caught_sound(), w(demon.position), 1.0, -4.0)
-	_play_at(Sfx.boom_sound(), w(demon.position), 1.0, -8.0)
+	_play_at(Sfx.game("caught"), w(demon.position), 1.0, -4.0)
+	_play_at(Sfx.game("boom"), w(demon.position), 1.0, -8.0)
 	_blast_props(w(demon.position), 4.5, 7.0)
 
 

@@ -22,8 +22,6 @@ const OUT_AFTER := 2                         # so many hits and it gives up hidi
 const CAUGHT_AFTER := 5                      # ...and so many and it is caught
 const SHOVE := 0.05                          # (main.gd BLESSING_SHOVE: a blessing nudges the prop it hits)
 
-static var _chime: AudioStreamWAV
-
 var angel: Node3D
 var demon: Node3D
 var _barrel: Loose
@@ -56,8 +54,6 @@ func _set_up() -> void:
 	shape.position.y = Bodies.height_for("demon") / 2.0
 	_target.add_child(shape)
 	put(_target, Vector3(0, -50, 0))
-	if _chime == null:                       # (main.gd's "powerup")
-		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 
 
 func _play() -> Array:
@@ -90,7 +86,7 @@ func _hide() -> void:
 func _take() -> void:
 	_taken = true
 	take()
-	_play_at(_chime, w(angel.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("powerup"), w(angel.position + Vector3.UP), 1.0)
 	_wear("quick_throw")
 
 
@@ -162,7 +158,7 @@ func _hurt(at: Vector3) -> void:
 	_hits += 1
 	SkillFx.show(self, "hit_blast", [w(at)])
 	puff_at(w(at), Color(0.9, 0.15, 0.1, 0.8), 1.0)
-	_play_at(Sfx.hit_sound(), w(at), 1.0)
+	_play_at(Sfx.game("hit"), w(at), 1.0)
 	_next_hit = t + 0.28                     # (one after the other, so that one sees it run)
 	var beside: Vector2 = [Vector2(-0.8, 0.45), Vector2(0.15, 1.05), Vector2(-0.9, 0.5), Vector2(0.3, 0.5), Vector2(0.6, 0.9)][(_hits - 1) % 5]
 	pop(at + Vector3(beside.x, beside.y, 0.0), "-%d" % Projectile.blessing_damage(), "demon", 0.8)
@@ -205,8 +201,8 @@ func _caught() -> void:
 	var b := DemonBlast.new()
 	_fx.add_child(b)
 	b.global_position = w(at)
-	_play_at(Sfx.caught_sound(), w(at), 1.0, -7.0)
-	_play_at(Sfx.boom_sound(), w(at), 1.0, -11.0)
+	_play_at(Sfx.game("caught"), w(at), 1.0, -7.0)
+	_play_at(Sfx.game("boom"), w(at), 1.0, -11.0)
 	_blast_props(w(at), 4.5, 7.0)
 	_shake_near(w(at), 0.4, 16.0)
 

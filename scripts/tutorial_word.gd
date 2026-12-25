@@ -16,8 +16,6 @@ const TAKE_OFF := 0.55
 const RISE := 0.8
 const PRESS := 2.75
 
-static var _tink: AudioStreamWAV              # what a round plays to whoever lands a hit (main.gd "hit")
-
 var angel: Node3D
 var demon: Node3D
 var _wings: Node3D                           # the sound of its flight
@@ -29,8 +27,6 @@ var _down := false
 func _set_up() -> void:
 	length = 6.2
 	loud = -8.0
-	if _tink == null:
-		_tink = Sfx.hit_sound()
 	angel = cast("angel", HERE + Vector3(-2.6, 0.0, 0.0), -PI / 2 - 0.2)
 	demon = cast("demon", UNDER, PI / 2)
 	FlySound.warm()
@@ -92,7 +88,7 @@ func _shout() -> void:
 func _strike() -> void:
 	_struck = true
 	SkillFx.show(self, "struck", [w(demon.position)])
-	_play_at(_tink, w(demon.position), 1.0)
+	_play_at(Sfx.game("hit"), w(demon.position), 1.0)
 	demon.flying = false
 	_burn(false)
 	act(demon, "Hit_B", 0.5)

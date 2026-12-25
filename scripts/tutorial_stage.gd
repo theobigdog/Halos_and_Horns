@@ -34,6 +34,7 @@ const Cherub = preload("res://scripts/cherub.gd")
 const Vortex = preload("res://scripts/vortex.gd")
 const Fire = preload("res://scripts/fire.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 const FAR := Vector3(2000.0, 0.0, 2000.0)
 # A jump, as player.gd works it out: gravity x tuning "gravity_scale", and "fall_multiplier" more on the way down.
@@ -64,6 +65,8 @@ void sky() {
 
 const BUS := "Clips"                     # every sound of a clip goes through it (to the game's SFX), so the voice can be heard
 
+static var _sky_shader: Shader
+static var _drawn := {}                  # the gardens and other scenery this run has drawn before (see _ready)
 static var try_floor := []               # (tools/tutorial_view.gd: other ground kinds, to look at)
 
 signal pressed(key: String, mark: Dictionary)   # a key went down in the clip (the card's own key goes down with it)
@@ -116,15 +119,34 @@ func _ready() -> void:
 	_stage.add_child(cam)
 	cam.current = true
 	shot(Vector3(0, 2.5, 9.9), Vector3(0, 1.15, 0))
-	# (a piece a frame: the hedge alone takes a third of a second the first time)
-	for piece in _scenery() + _more_scenery():
+	# (A piece a frame: the hedge alone takes a third of a second the first time. And what the graphics card hasn't drawn
+	# before is shown bit by bit, behind the card's turning wheel, first_draw.gd: in one go, a team's garden stopped the game
+	# twice for 1.6 s. fx_warmup.gd mostly has both gardens drawn before anybody opens the Tutorial.)
+	var garden := _scenery()
+	var extra := _more_scenery()
+	var new_ones: Array = []
+	for i in garden.size() + extra.size():
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return   # (closed again already)
-		_stage.add_child(piece.call())
+		var piece: Node3D = (garden[i] if i < garden.size() else extra[i - garden.size()]).call()
+		_stage.add_child(piece)
+		if not _drawn.has(team if i < garden.size() else (get_script() as Script).resource_path):
+			FirstDraw.hide(piece)
+			new_ones.append(piece)
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
+	if not new_ones.is_empty() and DisplayServer.get_name() != "headless":
+		var view := get_viewport() as SubViewport
+		var mode := view.render_target_update_mode if view != null else SubViewport.UPDATE_ALWAYS
+		await FirstDraw.reveal(new_ones, view, false, 800)
+		if not is_inside_tree():
+			return
+		if view != null:
+			view.render_target_update_mode = mode
+	_drawn[team] = true
+	_drawn[(get_script() as Script).resource_path] = true
 	_set_up()
 	AudioServer.get_bus_effect(setup_bus(), 0).volume_db = loud
 	_furnished = true
@@ -165,8 +187,10 @@ func _light() -> void:
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
 	var holy := team == "angel"
-	sm.shader = Shader.new()
-	sm.shader.code = SKY
+	if _sky_shader == null:
+		_sky_shader = Shader.new()
+		_sky_shader.code = SKY
+	sm.shader = _sky_shader
 	sm.set_shader_parameter("low", Color(1.0, 0.87, 0.66) if holy else Color(0.62, 0.3, 0.24))
 	sm.set_shader_parameter("high", Color(0.3, 0.53, 0.9) if holy else Color(0.13, 0.06, 0.13))
 	sm.set_shader_parameter("cloud", Color(1.0, 0.97, 0.9) if holy else Color(0.24, 0.1, 0.13))
@@ -585,7 +609,7 @@ func _too_low(_where: Vector3) -> void:
 
 
 func _shriek(where: Vector3) -> void:
-	_play_at(SkillFx.shriek(), where, 1.0, -4.0)
+	_play_at(Sfx.game("fear"), where, 1.0, -4.0)
 
 
 static func setup_bus() -> int:

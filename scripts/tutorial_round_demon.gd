@@ -15,8 +15,6 @@ const COPY := 1.55                           # the click
 const UP := 7.5                              # the clock is at nothing
 const SHOVE := 0.05                          # (main.gd BLESSING_SHOVE: a blessing nudges the prop it hits)
 
-static var _won: AudioStreamWAV
-
 var angel: Node3D
 var demon: Node3D
 var _model: Loose                            # the barrel it copies
@@ -30,8 +28,6 @@ func _set_up() -> void:
 	loud = 10.0
 	angel = cast("angel", Vector3(8.0, 0.0, 1.5), PI / 2)
 	demon = cast("demon", START, -PI / 2)
-	if _won == null:
-		_won = Sfx.caught_sound()
 
 
 func _play() -> Array:
@@ -93,7 +89,7 @@ func _throw_at(what: Loose) -> void:
 func _time_up() -> void:
 	marks.clear()
 	stop(angel)
-	_play_at(_won, w(_barrel.position), 0.8)
+	_play_at(Sfx.game("caught"), w(_barrel.position), 0.8)
 
 
 func _step_out() -> void:
