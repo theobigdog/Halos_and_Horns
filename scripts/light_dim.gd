@@ -36,7 +36,7 @@ static func takes(p: Dictionary) -> bool:
 		"model":
 			return Models.has(str(p.get("model", ""))) and Models.is_lit(str(p.get("model", "")))
 		"building":
-			return str(p.get("kind", "")) in HollowBuildings.HOLY_LIGHTS or str(p.get("kind", "")) in HollowBuildings.UndercroftPieces.LIGHTS
+			return str(p.get("kind", "")) in HollowBuildings.HOLY_LIGHTS or HollowBuildings.is_of(str(p.get("kind", "")), "UndercroftPieces") and str(p.get("kind", "")) in HollowBuildings.UndercroftPieces.LIGHTS
 	return false
 
 

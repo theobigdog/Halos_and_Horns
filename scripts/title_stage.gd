@@ -7,6 +7,7 @@
 extends Node3D
 
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const MapCache = preload("res://scripts/map_cache.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -147,17 +148,22 @@ func build_set() -> void:
 	await _beat("ground")
 	add_child(await OffMain.run(func(): return Backdrop.make("hills", 40.0, "splash", 0.0), "title hills"))
 	await _beat("backdrop")
-	var chapel: Node3D = await OffMain.run(func(): return HollowBuildings.make("chapel", 0), "title chapel")
+	var chapel: Node3D = await OffMain.run(_building.bind("chapel"), "title chapel")
 	chapel.position = CHAPEL_AT
 	chapel.rotation_degrees.y = CHAPEL_YAW
 	add_child(chapel)
 	await _beat("chapel")
-	var den: Node3D = await OffMain.run(func(): return HollowBuildings.make("den", 0), "title den")
+	var den: Node3D = await OffMain.run(_building.bind("den"), "title den")
 	den.position = DEN_AT
 	den.rotation_degrees.y = DEN_YAW
 	add_child(den)
 	await _beat("den")
 
+
+
+# (what it took to make is kept on disk as a map piece's is, and shared with the maps': Dec 25, two seconds and more of every start)
+static func _building(kind: String) -> Node3D:
+	return MapCache.piece({"type": "building", "kind": kind}, func(): return HollowBuildings.make(kind, 0))
 
 # The ground under the set (off the main thread: not in the tree yet).
 static func _make_ground() -> Node3D:

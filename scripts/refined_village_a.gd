@@ -541,6 +541,7 @@ void fragment() {
 }
 """
 static var _mats := {}
+static var _shaders := {}   # seen from both sides or not -> the shader
 
 
 static func _mat(m: String) -> Material:
@@ -558,10 +559,13 @@ static func _mat(m: String) -> Material:
 		bm.shader = bsh
 		out = bm
 	elif MODES.has(m):
-		var sh := Shader.new()
-		sh.code = SHADER if m != "canvas" else SHADER.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;")
+		var two := m == "canvas"
+		if not _shaders.has(two):   # (one for them all, Dec 25: each copy took the main thread 50 to 80 ms, and as much again for its look)
+			var sh := Shader.new()
+			sh.code = SHADER if not two else SHADER.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;")
+			_shaders[two] = sh
 		var sm := ShaderMaterial.new()
-		sm.shader = sh
+		sm.shader = _shaders[two]
 		sm.set_shader_parameter("mode", MODES[m])
 		if m == "lime":
 			sm.set_shader_parameter("clean", true)

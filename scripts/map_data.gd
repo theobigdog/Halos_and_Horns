@@ -193,7 +193,10 @@ static func _name_in(path: String) -> String:
 	var was: Array = _names.get(path, [])
 	if not was.is_empty() and was[0] == at and was[1] == size:
 		return was[2]
-	var called := str(load_file(path).get("name", ""))
+	# (only its name, Dec 25: the list read and checked every piece of every map, half a second and more of each start)
+	var text := read_text(path)
+	var raw = JSON.parse_string(text) if text != "" and text.length() <= MAX_BYTES else null
+	var called := _text(raw.get("name"), "Untitled map", 40) if raw is Dictionary else ""   # (as clean gives it)
 	if called != "" and absf(Time.get_unix_time_from_system() - at) > 3.0:
 		_names[path] = [at, size, called]
 	return called
@@ -578,12 +581,12 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or HollowBuildings.WellDonePieces.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") or str(p["kind"]).begins_with("dc_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.is_of(p["kind"], "NeonSigns") or HollowBuildings.is_of(p["kind"], "WellDonePieces") or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") or str(p["kind"]).begins_with("dc_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
-			if HollowBuildings.Outhouse.has(p["kind"]):   # (more than four looks, and all of them: Dec 23)
+			if HollowBuildings.is_of(p["kind"], "Outhouse"):   # (more than four looks, and all of them: Dec 23)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
-			if HollowBuildings.DayPieces.has(p["kind"]) and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
+			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DanceFloor.LOOKS.size() - 1.0, 0.0))
@@ -595,9 +598,9 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
-			if HollowBuildings.Firepit.has(p["kind"]) and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
+			if HollowBuildings.is_of(p["kind"], "Firepit") and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
 				c["fire"] = p["fire"]   # a fire pit that is out, or lit from dusk to dawn (Dec 22; firepit.gd)
-			if HollowBuildings.HotTub.has(p["kind"]):   # its lights, their color, its jets (Dec 25; hot_tub.gd)
+			if HollowBuildings.is_of(p["kind"], "HotTub"):   # its lights, their color, its jets (Dec 25; hot_tub.gd)
 				for tub: Array in [["tub_lights", HollowBuildings.HotTub.clean_lights(p.get("tub_lights"))], ["tub_color", HollowBuildings.HotTub.clean_color(p.get("tub_color"))], ["tub_jets", HollowBuildings.HotTub.clean_jets(p.get("tub_jets"))]]:
 					if tub[1] != "":
 						c[tub[0]] = tub[1]

@@ -395,10 +395,6 @@ func _ready() -> void:
 		title_screen.main = self
 		add_child(title_screen)
 		title_screen.build_stage()
-		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
-		while not title_screen.built() and Time.get_ticks_msec() < limit:
-			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
-			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
 	_handle_command_line()
@@ -425,10 +421,8 @@ var booted := false
 var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
 var title_screen: CanvasLayer = null # the title screen's backdrop and logo (never headless)
 var _boot_ms := 0
-# How long the loading screen waits for the title's 3D set (ms). Then the menu comes up over the splash picture and the set
-# fades in when it's ready. After an update, or with the graphics card's own cache gone, that takes 20 to 35 s: no use waiting.
-const TITLE_WAIT := 6000
-const TITLE_WAIT_COLD := 1500
+# The loading screen does not wait for the title's 3D set (Dec 25: it did, for up to 6 s of every start): the menu comes up over
+# the splash picture, which is that same set, and the set fades in when it's ready (title_screen.gd).
 
 
 # A loading screen is up (or gone). The main thread has little else to do, so it answers the worker for most of a frame
@@ -504,6 +498,13 @@ func _map_can_wait() -> bool:
 
 func map_pending() -> bool:
 	return _map_later != ""
+
+
+# The menu, with something still on its way that somebody may want any moment, or with somebody at it.
+const LATER_MS := 5000          # (a first guess) looks are only built for later after this long without input
+func _busy_menu() -> bool:
+	return mode == "menu" and _map_can_wait() and (map_pending() or title_screen != null and not title_screen.built() or FxWarmup.busy
+			or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms < LATER_MS)
 
 
 func _tick_map_later() -> void:
@@ -612,8 +613,13 @@ func _map_work() -> void:
 func _read_editor() -> void:
 	if _map_hurry:
 		await get_tree().create_timer(5.0).timeout
+	# (first the building scripts nobody has asked for yet, one at a time on a worker: its palette asks them all)
+	for part: String in HollowBuildings.PARTS:
+		if mode != "menu" or _closing:
+			return
+		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
 	if _editor_gd == null and mode == "menu" and not _closing:
-		_editor_gd = load("res://scripts/editor.gd")
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)
@@ -662,6 +668,7 @@ func _draw_ahead() -> void:
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
 var _map_screen: CanvasLayer = null
+const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no longer than this for the effects
 
 func _when_map_ready(go: Callable) -> void:
 	if _map_screen != null:
@@ -674,7 +681,9 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = true
 		if title_screen != null:
 			title_screen.hold(true)
-		while (_map_later != "" or FxWarmup.busy) and mode == "menu":
+		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
+		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
+		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == "menu":
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == "menu":
@@ -1521,7 +1530,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
 					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
+				if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
 						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
@@ -1667,7 +1676,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			hb.position = pos
 			hb.rotation = MapData.rot_rad(p)
-			if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
+			if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
 				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -1689,7 +1698,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
 			if p.has("fire"):
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
-			HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
+			if HollowBuildings.is_of(p["kind"], "HotTub"):
+				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -1778,6 +1788,53 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 			made[i] = [p, _piece_node(p, terrain)]
 			if p["type"] == "building":
 				HollowBuildings.size(p["kind"])   # (asked as it goes in; some kinds build their first look to know it)
+	Models.festive = was
+	return i
+
+
+# Creative opens a map (editor.open_shown): the same, behind a loading screen of its own, till warm_done.
+func warm_map(m: Dictionary) -> Dictionary:
+	var made := {}
+	_made_lots.append(made)
+	_map_screen = LoadingScreen.new()
+	add_child(_map_screen)
+	set_process_unhandled_input(false)
+	OffMain.serve_ms = 14.0
+	Models.entry("")
+	var n := 0
+	while n < m["pieces"].size() and not _closing and editor.active():
+		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
+		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map")
+		n = got if got is int else m["pieces"].size()
+	_map_screen.step(0.95, "map")
+	for i in 3:
+		await get_tree().process_frame   # (the bar gets there: the last of it takes a moment)
+	return made
+
+
+func warm_done(made: Dictionary) -> void:
+	_free_made(made)
+	OffMain.serve_ms = 3.0
+	set_process_unhandled_input(true)
+	for i in 2:
+		await get_tree().process_frame
+	if _map_screen != null:
+		_map_screen.finish()
+		_map_screen = null
+
+
+func _warm_lot(pieces: Array, terrain: Dictionary, festive: bool, from: int, made: Dictionary) -> int:
+	var was := Models.festive
+	Models.festive = festive
+	var i := from
+	var until := Time.get_ticks_msec() + 200
+	while i < pieces.size() and not BgTasks.stopping and Time.get_ticks_msec() < until:
+		var p: Dictionary = pieces[i]
+		i += 1
+		if p["type"] in MADE_AHEAD:
+			made[i] = [p, _piece_node(p, terrain)]
+			if p["type"] == "building":
+				HollowBuildings.size(p["kind"])
 	Models.festive = was
 	return i
 
@@ -3702,9 +3759,12 @@ func _warm_looks() -> void:
 		list.append([team, outfits[team]])
 	for p in wardrobe_presets:
 		list.append([p["team"], Characters.own_outfit(p["outfit"], p["team"])])   # (stored as saved: worn as owned)
-	for team in ["angel", "demon"]:
-		for m in Characters.matching_sets(team):
-			list.append([team, m[1]])
+	# (Dec 25: the stock sets come ready built with the game now. Each was still drawn once behind the menu, half a minute and more of
+	# stops on every start, and their pipelines filled the graphics card's cache until it had to be emptied: every start cold again.)
+	if Characters.PieceCache._index().is_empty():
+		for team in ["angel", "demon"]:
+			for m in Characters.matching_sets(team):
+				list.append([team, m[1]])
 	for team in ["angel", "demon"]:
 		for s in Characters.options("skin", team):
 			var o: Dictionary = outfits[team].duplicate()
@@ -4651,7 +4711,8 @@ func _process(delta: float) -> void:
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
-	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY)
+	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
+	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()

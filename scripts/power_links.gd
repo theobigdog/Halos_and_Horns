@@ -99,9 +99,9 @@ static func what_switches(p: Dictionary) -> String:
 				return "spins / stops"
 			if kind == "dance_floor":
 				return "lights up / goes dark"
-			if HollowBuildings.Firepit.has(kind):
+			if HollowBuildings.is_of(kind, "Firepit"):
 				return "burns / goes out"
-			if HollowBuildings.HotTub.has(kind):
+			if HollowBuildings.is_of(kind, "HotTub"):
 				return "bubbles and shines / goes quiet"
 			if kind in HollowBuildings.HOLY_LIGHTS:
 				return "on / off"
@@ -147,10 +147,10 @@ static func starts(p: Dictionary) -> Array:
 				return [["spinning", START, ""], ["still", START, "off"]]
 			if kind == "dance_floor":
 				return [["lit up", START, ""], ["dark", START, "off"]]
-			if HollowBuildings.Firepit.has(kind):
+			if HollowBuildings.is_of(kind, "Firepit"):
 				return range(HollowBuildings.Firepit.FIRES.size()).map(func(i: int) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
-			if HollowBuildings.HotTub.has(kind):   # (its lights have a row of their own)
+			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
@@ -187,7 +187,7 @@ static func mark(root: Node, p: Dictionary) -> void:
 
 # A piece with a trigger built into it (a hot tub's panel: Dec 25): it is on a link of its own even when nobody linked it.
 static func _own_button(p: Dictionary) -> bool:
-	return str(p.get("type", "")) == "building" and HollowBuildings.HotTub.has(str(p.get("kind", "")))
+	return str(p.get("type", "")) == "building" and HollowBuildings.is_of(str(p.get("kind", "")), "HotTub")
 
 
 static func _close(root: Node, n: int) -> void:
@@ -490,9 +490,9 @@ static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 				_disco(nd, not on)
 			elif kind == "dance_floor":
 				_dance(nd, not on)
-			elif HollowBuildings.Firepit.has(kind):
+			elif HollowBuildings.is_of(kind, "Firepit"):
 				HollowBuildings.Firepit.flip(nd, on)
-			elif HollowBuildings.HotTub.has(kind):
+			elif HollowBuildings.is_of(kind, "HotTub"):
 				HollowBuildings.HotTub.flip(nd, on)
 		if doors:
 			for d in _with_children(nd):

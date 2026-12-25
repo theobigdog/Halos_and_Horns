@@ -307,57 +307,155 @@ const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae"
 		"palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young"]
 const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_oneway", "sign_noparking",
 		"sign_crossing", "sign_deadend", "sign_railroad", "sign_demons"]
-const RoadSigns = preload("res://scripts/road_signs.gd")
-const Curbs = preload("res://scripts/curbs.gd")
+static var RoadSigns: GDScript:
+	get:
+		if RoadSigns == null:
+			RoadSigns = load("res://scripts/road_signs.gd")
+		return RoadSigns
+static var Curbs: GDScript:
+	get:
+		if Curbs == null:
+			Curbs = load("res://scripts/curbs.gd")
+		return Curbs
 const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
 	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
 	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
-const Hooks = preload("res://scripts/hooks.gd")
-const RoofSolids = preload("res://scripts/roof_solids.gd")
-const Plants = preload("res://scripts/plants.gd")
+static var Hooks: GDScript:
+	get:
+		if Hooks == null:
+			Hooks = load("res://scripts/hooks.gd")
+		return Hooks
+static var RoofSolids: GDScript:
+	get:
+		if RoofSolids == null:
+			RoofSolids = load("res://scripts/roof_solids.gd")
+		return RoofSolids
+static var Plants: GDScript:
+	get:
+		if Plants == null:
+			Plants = load("res://scripts/plants.gd")
+		return Plants
 # What grows in the ground (Ted, Dec 2: never a disguise): plants.gd
 const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", "fern", "evil_grass", "evil_fingers", "evil_weed", "evil_eyes",
 		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large",
 		"evil_grass_tall", "evil_grass_giant", "flowers_roses_climbing", "flowers_rose_bush", "flowers_wild", "flowers_lavender", "flowers_sunflowers", "flowers_hollyhocks", "flowers_bed_round", "divine_lilies", "divine_gilded_bush", "divine_cloud_blossom", "divine_halo_flowers", "divine_feather_fern", "divine_starbells",
 		"flowers_roses_red", "flowers_roses_pink", "flowers_roses_white", "flowers_roses_yellow", "flowers_rose_arch"]
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
-const SmallThings = preload("res://scripts/small_things.gd")
-const Waterfall = preload("res://scripts/waterfall.gd")
+static var SmallThings: GDScript:
+	get:
+		if SmallThings == null:
+			SmallThings = load("res://scripts/small_things.gd")
+		return SmallThings
+static var Waterfall: GDScript:
+	get:
+		if Waterfall == null:
+			Waterfall = load("res://scripts/waterfall.gd")
+		return Waterfall
 const WATERFALLS := ["waterfall"]
-const Playground = preload("res://scripts/playground.gd")
+static var Playground: GDScript:
+	get:
+		if Playground == null:
+			Playground = load("res://scripts/playground.gd")
+		return Playground
 const PLAYGROUND := ["fountain", "picnic_table", "slide", "swingset", "jungle_gym", "rope_swing", "monkey_bars",
 		"fountain_small_neutral", "fountain_small_holy", "fountain_small_evil", "fountain_medium_neutral", "fountain_medium_holy",
 		"fountain_medium_evil", "fountain_large_neutral", "fountain_large_holy", "fountain_large_evil"]
 # Every fountain: what takes the "dry" key and Creative's "Flowing" box (fountain.gd, fountains.gd set_flowing)
 const FOUNTAINS := ["fountain", "fountain_small_neutral", "fountain_small_holy", "fountain_small_evil", "fountain_medium_neutral",
 		"fountain_medium_holy", "fountain_medium_evil", "fountain_large_neutral", "fountain_large_holy", "fountain_large_evil"]
-const Rides = preload("res://scripts/rides.gd")
+static var Rides: GDScript:
+	get:
+		if Rides == null:
+			Rides = load("res://scripts/rides.gd")
+		return Rides
 const RIDES := ["merry_go_round", "carousel"]
-const Disco = preload("res://scripts/disco.gd")
-const DanceFloor = preload("res://scripts/dance_floor.gd")
+static var Disco: GDScript:
+	get:
+		if Disco == null:
+			Disco = load("res://scripts/disco.gd")
+		return Disco
+static var DanceFloor: GDScript:
+	get:
+		if DanceFloor == null:
+			DanceFloor = load("res://scripts/dance_floor.gd")
+		return DanceFloor
 const PARTY := ["disco_ball", "disco_ball_stand", "dance_floor"]
-const LogCabin = preload("res://scripts/log_cabin.gd")
+static var LogCabin: GDScript:
+	get:
+		if LogCabin == null:
+			LogCabin = load("res://scripts/log_cabin.gd")
+		return LogCabin
 const LOGS := ["cabin_log_1", "cabin_log_2", "cabin_log_3", "cabin_log_4", "cabin_log_6", "sandbox"]   # (never scalable: the notches)
-const SandPile = preload("res://scripts/sand_pile.gd")
+static var SandPile: GDScript:
+	get:
+		if SandPile == null:
+			SandPile = load("res://scripts/sand_pile.gd")
+		return SandPile
 const SANDPILES := ["sand_pile"]
-const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables: kinds power_*, never scalable)
-const AshStone = preload("res://scripts/ash_stone.gd")
-const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the decorated tree, strings of lights)
-const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
-const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
-const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
-const DayPieces = preload("res://scripts/day_pieces.gd")   # (Dec 23: marble, clouds and beach things)
-const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
-const UndercroftPieces = preload("res://scripts/undercroft_pieces.gd")   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
-const WellDonePieces = preload("res://scripts/well_done_pieces.gd")   # (Dec 25: a restaurant's walls, ovens, range, stage)
-const AcrePieces = preload("res://scripts/acre_pieces.gd")   # (Dec 23: the table tomb, falling leaves, the mourning statue)
+static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable)
+	get:
+		if PowerTriggers == null:
+			PowerTriggers = load("res://scripts/power_triggers.gd")
+		return PowerTriggers
+static var AshStone: GDScript:
+	get:
+		if AshStone == null:
+			AshStone = load("res://scripts/ash_stone.gd")
+		return AshStone
+static var WinterPieces: GDScript:   # (Dec 23: the decorated tree, strings of lights)
+	get:
+		if WinterPieces == null:
+			WinterPieces = load("res://scripts/winter_pieces.gd")
+		return WinterPieces
+static var NeonSigns: GDScript:   # (Dec 23)
+	get:
+		if NeonSigns == null:
+			NeonSigns = load("res://scripts/neon_signs.gd")
+		return NeonSigns
+static var WetStreet: GDScript:   # (Dec 23)
+	get:
+		if WetStreet == null:
+			WetStreet = load("res://scripts/wet_street.gd")
+		return WetStreet
+static var LogLodge: GDScript:   # (Dec 23)
+	get:
+		if LogLodge == null:
+			LogLodge = load("res://scripts/log_lodge.gd")
+		return LogLodge
+static var DayPieces: GDScript:   # (Dec 23: marble, clouds and beach things)
+	get:
+		if DayPieces == null:
+			DayPieces = load("res://scripts/day_pieces.gd")
+		return DayPieces
+static var SnowCaps: GDScript:   # (Dec 23)
+	get:
+		if SnowCaps == null:
+			SnowCaps = load("res://scripts/snow_caps.gd")
+		return SnowCaps
+static var UndercroftPieces: GDScript:   # (Dec 23: the dungeon's columns, vaults, archways, stair, hearth)
+	get:
+		if UndercroftPieces == null:
+			UndercroftPieces = load("res://scripts/undercroft_pieces.gd")
+		return UndercroftPieces
+static var WellDonePieces: GDScript:   # (Dec 25: a restaurant's walls, ovens, range, stage)
+	get:
+		if WellDonePieces == null:
+			WellDonePieces = load("res://scripts/well_done_pieces.gd")
+		return WellDonePieces
+static var AcrePieces: GDScript:   # (Dec 23: the table tomb, falling leaves, the mourning statue)
+	get:
+		if AcrePieces == null:
+			AcrePieces = load("res://scripts/acre_pieces.gd")
+		return AcrePieces
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
+	if use_owners and Owners.OF.has(kind):
+		return Owners.SCALABLE.has(kind)
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
@@ -368,57 +466,253 @@ static func scalable(kind: String) -> bool:
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
-const Trees = preload("res://scripts/trees.gd")
-const SwingOak = preload("res://scripts/swing_oak.gd")
-const HolyLights = preload("res://scripts/holy_lights.gd")
-const ChapelBell = preload("res://scripts/chapel_bell.gd")
-const DemonDen = preload("res://scripts/demon_den.gd")
-const ChapelButtress = preload("res://scripts/chapel_buttress.gd")
-const ChapelDress = preload("res://scripts/chapel_dress.gd")
-const RuinHouse = preload("res://scripts/ruin_house.gd")
-const MusicStore = preload("res://scripts/music_store.gd")
-const Bakery = preload("res://scripts/bakery.gd")
-const Classroom = preload("res://scripts/classroom.gd")
-const DemonSchool = preload("res://scripts/demon_school.gd")
-const DemonStore = preload("res://scripts/demon_store.gd")
-const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the first four buildings' detail pass)
-const HouseShop = preload("res://scripts/house_shop.gd")
-const HouseCottage = preload("res://scripts/house_cottage.gd")
-const Finish2B9 = preload("res://scripts/finish2_b9.gd")
-const Finish2B12 = preload("res://scripts/finish2_b12.gd")
-const Finish2B12s = preload("res://scripts/finish2_b12s.gd")
-const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
-const HouseBarn = preload("res://scripts/house_barn.gd")
-const Tavern = preload("res://scripts/tavern.gd")
-const ComputerShop = preload("res://scripts/computer_shop.gd")
-const WaysideShrine = preload("res://scripts/wayside_shrine.gd")
-const PawnShop = preload("res://scripts/pawn_shop.gd")
-const BrimstoneForge = preload("res://scripts/brimstone_forge.gd")
-const CloudHouses = preload("res://scripts/cloud_houses.gd")
-const Laundromat = preload("res://scripts/laundromat.gd")
-const CrookedCrypt = preload("res://scripts/crooked_crypt.gd")
-const Cloister = preload("res://scripts/cloister.gd")
-const PearlyCheckpoint = preload("res://scripts/pearly_checkpoint.gd")
-const HellGate = preload("res://scripts/hell_gate.gd")   # (Dec 20)
-const Lighthouse = preload("res://scripts/lighthouse.gd")
-const Darkhouse = preload("res://scripts/darkhouse.gd")   # (Dec 15)
-const HaloCafe = preload("res://scripts/halo_cafe.gd")
-const ButcherShop = preload("res://scripts/butcher_shop.gd")
-const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
-const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
-const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
-const VolleyNet = preload("res://scripts/volley_net.gd")   # (Dec 22)
-const NetCourts = preload("res://scripts/net_courts.gd")   # (Dec 25: tennis, badminton, pickleball, table tennis)
-const NetGear = preload("res://scripts/net_gear.gd")   # (Dec 25: the umpire's chair)
-const HotTub = preload("res://scripts/hot_tub.gd")   # (Dec 25)
-const Firepit = preload("res://scripts/firepit.gd")   # (Dec 22)
-const BoneBridge = preload("res://scripts/bone_bridge.gd")
-const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
-const TreeOfLife = preload("res://scripts/tree_of_life.gd")
-const HolyHouses = preload("res://scripts/holy_houses.gd")   # (Dec 17: heavenly / hellish versions of the village and town buildings)
+static var Trees: GDScript:
+	get:
+		if Trees == null:
+			Trees = load("res://scripts/trees.gd")
+		return Trees
+static var SwingOak: GDScript:
+	get:
+		if SwingOak == null:
+			SwingOak = load("res://scripts/swing_oak.gd")
+		return SwingOak
+static var HolyLights: GDScript:
+	get:
+		if HolyLights == null:
+			HolyLights = load("res://scripts/holy_lights.gd")
+		return HolyLights
+static var ChapelBell: GDScript:
+	get:
+		if ChapelBell == null:
+			ChapelBell = load("res://scripts/chapel_bell.gd")
+		return ChapelBell
+static var DemonDen: GDScript:
+	get:
+		if DemonDen == null:
+			DemonDen = load("res://scripts/demon_den.gd")
+		return DemonDen
+static var ChapelButtress: GDScript:
+	get:
+		if ChapelButtress == null:
+			ChapelButtress = load("res://scripts/chapel_buttress.gd")
+		return ChapelButtress
+static var ChapelDress: GDScript:
+	get:
+		if ChapelDress == null:
+			ChapelDress = load("res://scripts/chapel_dress.gd")
+		return ChapelDress
+static var RuinHouse: GDScript:
+	get:
+		if RuinHouse == null:
+			RuinHouse = load("res://scripts/ruin_house.gd")
+		return RuinHouse
+static var MusicStore: GDScript:
+	get:
+		if MusicStore == null:
+			MusicStore = load("res://scripts/music_store.gd")
+		return MusicStore
+static var Bakery: GDScript:
+	get:
+		if Bakery == null:
+			Bakery = load("res://scripts/bakery.gd")
+		return Bakery
+static var Classroom: GDScript:
+	get:
+		if Classroom == null:
+			Classroom = load("res://scripts/classroom.gd")
+		return Classroom
+static var DemonSchool: GDScript:
+	get:
+		if DemonSchool == null:
+			DemonSchool = load("res://scripts/demon_school.gd")
+		return DemonSchool
+static var DemonStore: GDScript:
+	get:
+		if DemonStore == null:
+			DemonStore = load("res://scripts/demon_store.gd")
+		return DemonStore
+static var HouseKit: GDScript:   # (Ted, Dec 6: the first four buildings' detail pass)
+	get:
+		if HouseKit == null:
+			HouseKit = load("res://scripts/house_kit.gd")
+		return HouseKit
+static var HouseShop: GDScript:
+	get:
+		if HouseShop == null:
+			HouseShop = load("res://scripts/house_shop.gd")
+		return HouseShop
+static var HouseCottage: GDScript:
+	get:
+		if HouseCottage == null:
+			HouseCottage = load("res://scripts/house_cottage.gd")
+		return HouseCottage
+static var Finish2B9: GDScript:
+	get:
+		if Finish2B9 == null:
+			Finish2B9 = load("res://scripts/finish2_b9.gd")
+		return Finish2B9
+static var Finish2B12: GDScript:
+	get:
+		if Finish2B12 == null:
+			Finish2B12 = load("res://scripts/finish2_b12.gd")
+		return Finish2B12
+static var Finish2B12s: GDScript:
+	get:
+		if Finish2B12s == null:
+			Finish2B12s = load("res://scripts/finish2_b12s.gd")
+		return Finish2B12s
+static var HouseTownhouse: GDScript:
+	get:
+		if HouseTownhouse == null:
+			HouseTownhouse = load("res://scripts/house_townhouse.gd")
+		return HouseTownhouse
+static var HouseBarn: GDScript:
+	get:
+		if HouseBarn == null:
+			HouseBarn = load("res://scripts/house_barn.gd")
+		return HouseBarn
+static var Tavern: GDScript:
+	get:
+		if Tavern == null:
+			Tavern = load("res://scripts/tavern.gd")
+		return Tavern
+static var ComputerShop: GDScript:
+	get:
+		if ComputerShop == null:
+			ComputerShop = load("res://scripts/computer_shop.gd")
+		return ComputerShop
+static var WaysideShrine: GDScript:
+	get:
+		if WaysideShrine == null:
+			WaysideShrine = load("res://scripts/wayside_shrine.gd")
+		return WaysideShrine
+static var PawnShop: GDScript:
+	get:
+		if PawnShop == null:
+			PawnShop = load("res://scripts/pawn_shop.gd")
+		return PawnShop
+static var BrimstoneForge: GDScript:
+	get:
+		if BrimstoneForge == null:
+			BrimstoneForge = load("res://scripts/brimstone_forge.gd")
+		return BrimstoneForge
+static var CloudHouses: GDScript:
+	get:
+		if CloudHouses == null:
+			CloudHouses = load("res://scripts/cloud_houses.gd")
+		return CloudHouses
+static var Laundromat: GDScript:
+	get:
+		if Laundromat == null:
+			Laundromat = load("res://scripts/laundromat.gd")
+		return Laundromat
+static var CrookedCrypt: GDScript:
+	get:
+		if CrookedCrypt == null:
+			CrookedCrypt = load("res://scripts/crooked_crypt.gd")
+		return CrookedCrypt
+static var Cloister: GDScript:
+	get:
+		if Cloister == null:
+			Cloister = load("res://scripts/cloister.gd")
+		return Cloister
+static var PearlyCheckpoint: GDScript:
+	get:
+		if PearlyCheckpoint == null:
+			PearlyCheckpoint = load("res://scripts/pearly_checkpoint.gd")
+		return PearlyCheckpoint
+static var HellGate: GDScript:   # (Dec 20)
+	get:
+		if HellGate == null:
+			HellGate = load("res://scripts/hell_gate.gd")
+		return HellGate
+static var Lighthouse: GDScript:
+	get:
+		if Lighthouse == null:
+			Lighthouse = load("res://scripts/lighthouse.gd")
+		return Lighthouse
+static var Darkhouse: GDScript:   # (Dec 15)
+	get:
+		if Darkhouse == null:
+			Darkhouse = load("res://scripts/darkhouse.gd")
+		return Darkhouse
+static var HaloCafe: GDScript:
+	get:
+		if HaloCafe == null:
+			HaloCafe = load("res://scripts/halo_cafe.gd")
+		return HaloCafe
+static var ButcherShop: GDScript:
+	get:
+		if ButcherShop == null:
+			ButcherShop = load("res://scripts/butcher_shop.gd")
+		return ButcherShop
+static var GallowsStocks: GDScript:
+	get:
+		if GallowsStocks == null:
+			GallowsStocks = load("res://scripts/gallows_stocks.gd")
+		return GallowsStocks
+static var Outhouse: GDScript:   # (Dec 21)
+	get:
+		if Outhouse == null:
+			Outhouse = load("res://scripts/outhouse.gd")
+		return Outhouse
+static var Hoops: GDScript:   # (Dec 21: basketball hoops)
+	get:
+		if Hoops == null:
+			Hoops = load("res://scripts/hoops.gd")
+		return Hoops
+static var VolleyNet: GDScript:   # (Dec 22)
+	get:
+		if VolleyNet == null:
+			VolleyNet = load("res://scripts/volley_net.gd")
+		return VolleyNet
+static var NetCourts: GDScript:   # (Dec 25: tennis, badminton, pickleball, table tennis)
+	get:
+		if NetCourts == null:
+			NetCourts = load("res://scripts/net_courts.gd")
+		return NetCourts
+static var NetGear: GDScript:   # (Dec 25: the umpire's chair)
+	get:
+		if NetGear == null:
+			NetGear = load("res://scripts/net_gear.gd")
+		return NetGear
+static var HotTub: GDScript:   # (Dec 25)
+	get:
+		if HotTub == null:
+			HotTub = load("res://scripts/hot_tub.gd")
+		return HotTub
+static var Firepit: GDScript:   # (Dec 22)
+	get:
+		if Firepit == null:
+			Firepit = load("res://scripts/firepit.gd")
+		return Firepit
+static var BoneBridge: GDScript:
+	get:
+		if BoneBridge == null:
+			BoneBridge = load("res://scripts/bone_bridge.gd")
+		return BoneBridge
+static var SwampPieces: GDScript:   # (Dec 22: the lava swamp's stump, bones and burnt trees)
+	get:
+		if SwampPieces == null:
+			SwampPieces = load("res://scripts/swamp_pieces.gd")
+		return SwampPieces
+static var TreeOfLife: GDScript:
+	get:
+		if TreeOfLife == null:
+			TreeOfLife = load("res://scripts/tree_of_life.gd")
+		return TreeOfLife
+static var HolyHouses: GDScript:   # (Dec 17: heavenly / hellish versions of the village and town buildings)
+	get:
+		if HolyHouses == null:
+			HolyHouses = load("res://scripts/holy_houses.gd")
+		return HolyHouses
 const CLOUD_HOUSES := ["cloud_cottage", "cloud_villa", "cloud_tower"]
 # Creative's Appearance names and Color row label for a kind (Ted, Dec 14): the table is building_looks.gd.
-const BuildingLooks = preload("res://scripts/building_looks.gd")
+static var BuildingLooks: GDScript:
+	get:
+		if BuildingLooks == null:
+			BuildingLooks = load("res://scripts/building_looks.gd")
+		return BuildingLooks
 static func look_names(kind: String) -> Array:
 	return BuildingLooks.names(kind)
 static func color_label(kind: String) -> String:
@@ -1283,7 +1577,36 @@ static var _cache := {}
 
 # ---------------------------------------------------------------- public API
 
-static func size(kind: String) -> Vector3:
+# The building scripts are read when something of theirs is first asked for (Dec 25: all 70 of them, with what they need, were a good
+# third of the wait before the menu). So the start, and a map being read, must not go asking each of them in turn whether a
+# kind is theirs: building_owners.gd says so (tools/make_building_owners.gd writes it). A kind it doesn't know yet is found the long way.
+const Owners = preload("res://scripts/building_owners.gd")
+const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for Bld below: the test checks them)
+const MUSIC_PAINT_CLEAN := 307
+const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
+	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
+	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
+	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
+	"PearlyCheckpoint", "HellGate", "Lighthouse", "Darkhouse", "HaloCafe", "ButcherShop", "GallowsStocks", "Outhouse", "Hoops",
+	"VolleyNet", "NetCourts", "NetGear", "HotTub", "Firepit", "BoneBridge", "SwampPieces", "TreeOfLife", "HolyHouses", "BuildingLooks"]   # (every script read when first asked for: main._read_editor)
+static var use_owners := true   # (tests/test_building_owners.gd compares the two ways)
+
+
+# Is this kind made by that script ("DayPieces"...)?
+static func is_of(kind: String, part: String) -> bool:
+	if use_owners and Owners.OF.has(kind):
+		return Owners.OF[kind] == part
+	return _part(part).KINDS.has(kind) if part != "DayPieces" else DayPieces.has(kind)
+
+
+static func _part(part: String) -> GDScript:
+	return (load("res://scripts/hollow_buildings.gd") as GDScript).get(part)
+
+
+# (as _other; null: built here)
+static func _other_size(kind: String) -> Variant:
 	if kind in PowerTriggers.KINDS:   # (powerables)
 		return PowerTriggers.size(kind)
 	if kind in PLANTS:
@@ -1362,13 +1685,22 @@ static func size(kind: String) -> Vector3:
 		return UndercroftPieces.size(kind)
 	if WellDonePieces.has(kind):
 		return WellDonePieces.size(kind)
+	return null
+
+
+static func size(kind: String) -> Vector3:
+	if use_owners and Owners.OF.get(kind, "") != "":
+		return DanceFloor.size() if kind == "dance_floor" else _part(Owners.OF[kind]).size(kind)
+	if not (use_owners and Owners.OF.get(kind) == ""):
+		var other = _other_size(kind)
+		if other != null:
+			return other
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
 
-# `sign`: the words on a building that carries a name board (the corner shop's; null = its own default name,
-# "" = a blank board). A map piece's "sign" key.
-static func make(kind: String, look: int = 0, sign = null) -> Node3D:
+# What another script makes, asked one after the other (null: built here).
+static func _other(kind: String, look: int) -> Node3D:
 	if kind in PowerTriggers.KINDS:   # (powerables)
 		return PowerTriggers.make(kind, look)
 	if kind in PLANTS:
@@ -1418,7 +1750,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	if kind in CURBS:
 		# (Sara, Nov 28: curbs take a colour and a condition, like the street pieces: the same wear looks, and
 		# Creative tints them the way it tints a structure)
-		var curb := Curbs.make(kind)
+		var curb: Node3D = Curbs.make(kind)
 		load("res://scripts/models.gd")._add_grime(curb, look)
 		return curb
 	if kind in HOOKS:
@@ -1451,6 +1783,25 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return UndercroftPieces.make(kind, look)
 	if WellDonePieces.has(kind):
 		return WellDonePieces.make(kind, look)
+	return null
+
+
+# `sign`: the words on a building that carries a name board (the corner shop's; null = its own default name,
+# "" = a blank board). A map piece's "sign" key.
+static func make(kind: String, look: int = 0, sign = null) -> Node3D:
+	if use_owners and Owners.OF.has(kind) and Owners.OF[kind] != "":
+		var by := _part(Owners.OF[kind])
+		if Owners.OF[kind] in ["Plants", "SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
+			var plain: Node3D = by.make(kind)
+			if Owners.OF[kind] == "Curbs":
+				load("res://scripts/models.gd")._add_grime(plain, look)   # (as in _other)
+			return plain
+		var made: Node3D = by.make(kind, look)
+		return RoofSolids.onto(made, kind, look) if Owners.OF[kind] in ["CloudHouses", "HolyHouses", "PearlyCheckpoint", "HellGate"] else made
+	if not (use_owners and Owners.OF.get(kind) == ""):
+		var other := _other(kind, look)
+		if other != null:
+			return other
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1552,7 +1903,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	Finish2B9.hang(root, kind, look)   # (moldings, coffers, painted beams, hanging lamps: Dec 24)
 	Finish2B12s.hang(root, kind, look)   # (windows, vents, meters and pipes on the shops' backs: Dec 24)
 	if b["marks"].has("bell"):
-		var bell := ChapelBell.new()
+		var bell: Node3D = ChapelBell.new()
 		bell.name = "Bell"
 		bell.position = b["marks"]["bell"]
 		# (Sara, Nov 27: at full size in the first cote it hung into the roofline, so it was shrunk to 0.72.
@@ -1573,11 +1924,15 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # Returns [[where, material a, material b, overlap m2], ...].
 # A sports court's floor: how high its flat part lies (0: this kind has none), and whether a spot (x, z from its middle) is on it.
 static func court_floor(kind: String) -> float:
-	return NetCourts.floor_y(kind) if NetCourts.has(kind) else VolleyNet.floor_y(kind)
+	if is_of(kind, "NetCourts"):
+		return NetCourts.floor_y(kind)
+	return VolleyNet.floor_y(kind) if is_of(kind, "VolleyNet") else 0.0
 
 
 static func on_court(kind: String, at: Vector2, s := Vector3.ONE) -> bool:
-	return NetCourts.on_floor(kind, at, s) if NetCourts.has(kind) else VolleyNet.on_floor(kind, at, s)
+	if is_of(kind, "NetCourts"):
+		return NetCourts.on_floor(kind, at, s)
+	return is_of(kind, "VolleyNet") and VolleyNet.on_floor(kind, at, s)
 
 
 # Every window a walk-in kind draws open (Ted, Dec 7: "any slightly open window must let a demon run out"):
@@ -1921,11 +2276,11 @@ class Bld:
 
 	# A box (centre, full size), optionally rotated; collide adds a BoxShape3D.
 	func box(m: int, c: Vector3, s: Vector3, col: Color, collide := true, bas := Basis()) -> void:
-		var auto_grain := (m == TIMBER or m == MusicStore.PAINT) and grain == Vector3.ZERO
+		var auto_grain := (m == TIMBER or m == MUSIC_PAINT) and grain == Vector3.ZERO
 		# (the clean paint's grain went level across everything: over the shops' upright window boards and posts, and
 		# across shelves and sills that run front to back. Its boards and posts get theirs along them; its walls, in
 		# pieces round their openings, and everything that lies left to right were right already)
-		if m == MusicStore.PAINT_CLEAN and not _walling and grain == Vector3.ZERO:
+		if m == MUSIC_PAINT_CLEAN and not _walling and grain == Vector3.ZERO:
 			auto_grain = s.y > maxf(s.x, s.z) or (s.z > maxf(s.x, s.y) and maxf(s.x, s.y) < 0.6)
 		if auto_grain:   # (the grain runs along the longest side, from a spot in it of this piece's own)
 			var k := 0 if s.x >= s.y and s.x >= s.z else (1 if s.y >= s.z else 2)
@@ -2715,7 +3070,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	# ---- the statue (Ted, Dec 1: "something fun in the 'empty' corner across from the water basin... a statue
 	# or other sculpture"). Across the door from the font: a marble plinth, a gold band round it; the gilded
 	# angel that stands on it is chapel_dress.gd's.
-	var px2 := ChapelDress.STATUE.x
+	var px2: float = ChapelDress.STATUE.x
 	b.ab(DRESSED, Vector3(px2 - 0.36, FLOOR, wz - 0.36), Vector3(px2 + 0.36, FLOOR + 0.1, wz + 0.36), dressed, false)
 	b.ab(MARBLE, Vector3(px2 - 0.3, FLOOR + 0.1, wz - 0.3), Vector3(px2 + 0.3, FLOOR + 0.2, wz + 0.3), marble, false)
 	b.ab(MARBLE, Vector3(px2 - 0.24, FLOOR + 0.2, wz - 0.24), Vector3(px2 + 0.24, 0.92, wz + 0.24), marble.darkened(0.1), false)
