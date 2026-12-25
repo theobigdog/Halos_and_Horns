@@ -25,7 +25,7 @@ const SPECS := {
 	"sport_tricycle": ["Tricycle (child's)", Vector3(0.895, 0.74, 0.654), "s_honk", ["Playground", "Street/Road"]],
 	# (Dec 25: for the net courts: net_gear.gd)
 	"sport_tennis_ball": ["Tennis ball (big)", Vector3(0.379, 0.381, 0.379), "s_bounce", ["Playground", "Party"]],
-	"sport_pickleball": ["Pickleball (big)", Vector3(0.339, 0.342, 0.342), "s_bounce", ["Playground", "Party"]],
+	"sport_pickleball": ["Pickleball (big)", Vector3(0.369, 0.372, 0.372), "s_bounce", ["Playground", "Party"]],
 	"sport_shuttlecock": ["Shuttlecock (big)", Vector3(0.35, 0.453, 0.35), "s_shuttle", ["Playground", "Party"]],
 	"sport_ball_basket": ["Basket of tennis balls", Vector3(0.434, 0.87, 0.381), "", ["Playground"]],
 	"sport_ball_machine": ["Tennis ball machine", Vector3(0.568, 0.825, 0.681), "s_launch", ["Playground"]],

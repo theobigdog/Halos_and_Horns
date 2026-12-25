@@ -142,7 +142,7 @@ func _run() -> void:
 
 	# ---- too small to be a disguise (Ted, Dec 20): the coin, the key and everything their size is scenery now ----
 	var sm_in_scatter := PropLib.SMALL.filter(func(t): return t in PropLib.scatter_names() or PropLib.in_palette(t))
-	check(PropLib.SMALL.size() == 26 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
+	check(PropLib.SMALL.size() == 31 and sm_in_scatter.is_empty(), "nothing the size of a coin is scattered, given to a bot or offered as a prop %s" % [sm_in_scatter])
 	var sm_bad := []
 	for t: String in PropLib.SMALL:
 		var pc := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2], "rot": [0, 30, 0], "scale": 2.0}]})["pieces"][0] as Dictionary

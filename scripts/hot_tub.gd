@@ -282,6 +282,19 @@ class Way:
 		var d := (b - a).normalized()
 		return [a + d * (s - at[i]), Vector2(d.y, -d.x)]
 
+	# (its way out turning smoothly from one stretch into the next: what is laid along it, a hand wide, never folds over itself)
+	func soft(s: float) -> Array:
+		s = fposmod(s, all)
+		var n := pts.size()
+		var i := clampi(at.bsearch(s, false) - 1, 0, n - 1)
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		var out := func(j: int) -> Vector2:
+			var d := (pts[(j + 1) % n] - pts[posmod(j - 1, n)]).normalized()
+			return Vector2(d.y, -d.x)
+		var f := (s - at[i]) / maxf(a.distance_to(b), 0.00001)
+		return [a.lerp(b, f), ((out.call(i) as Vector2).lerp(out.call((i + 1) % n), f)).normalized()]
+
 	# How far round it the point nearest this one is.
 	func near(p: Vector2) -> float:
 		var best := INF
@@ -656,7 +669,7 @@ static func _cabinet(k: Dictionary, _out: Dictionary, plan: Plan, d: Dictionary,
 			var hh := h - cope - 0.03
 			F.board(st, Vector3(c.x, 0.03 + hh * 0.5, c.y + z), Vector3(way.all / n - 0.005 * ks, hh, 0.026 * ks), _tone(col, MS._h(i * 3.0, 0.2), 0.3), 1, 0.004 * ks, 0.0, Basis(Vector3.UP.cross(o), Vector3.UP, o), MS._h(i * 7.0, 0.4) * 0.98)
 		# a base rail, and the coping: long boards bent round the corners
-		_strip(FK.s(k, "x_plastic"), plan, z, 0.0, 1.0, [[-0.004, 0.0], [-0.004, 0.05], [0.03, 0.05], [0.03, 0.0]], Color(0.1, 0.09, 0.085, 0.2), 0.5, false)
+		_strip(FK.s(k, "x_plastic"), plan, z, 0.0, 1.0, [[-0.004, 0.0], [-0.004, 0.05], [0.02, 0.05], [0.02, 0.0]], Color(0.1, 0.09, 0.085, 0.2), 0.5, false)
 		_coping(k, plan, d, TIMBER[look], func(i: int) -> Color: return _tone(col.lightened(0.05), MS._h(i * 5.0, 0.7), 0.2), 1.1, cope, 0.0025, true)
 	else:
 		var cols: Array = ROCK[look]
@@ -709,16 +722,16 @@ static func _stone(st: SurfaceTool, way: Way, s: float, z: float, y: float, off:
 			var core := Vector3(clampf(p.x, -h.x + r, h.x - r), clampf(p.y, -h.y + r, h.y - r), clampf(p.z, -h.z + r, h.z - r))
 			var q := core + (p - core).normalized() * r
 			q.z *= 1.0 + 0.09 * (sin(q.x * 47.0 + seed * 20.0) * cos(q.y * 39.0) + 0.6 * sin(q.y * 61.0 + q.x * 23.0 + seed * 9.0))
-			var at := way.spot(s + q.x)
+			var at := way.soft(s + q.x)
 			var g: Vector2 = (at[0] as Vector2) + (at[1] as Vector2) * (off + q.z)
 			return [Vector3(g.x, y + q.y, g.y + z), col, Vector2(a, b)]
 		var facing := Vector3.ZERO
 		facing[ax] = sg
 		for i in cu.size() - 1:
 			for j in cw.size() - 1:
-				var m := way.spot(s + (((cu[i] + cu[i + 1]) * 0.5 * h.x) if u == 0 else (((cw[j] + cw[j + 1]) * 0.5 * h.x) if w == 0 else sg * h.x)))
+				var m := way.soft(s + (((cu[i] + cu[i + 1]) * 0.5 * h.x) if u == 0 else (((cw[j] + cw[j + 1]) * 0.5 * h.x) if w == 0 else sg * h.x)))
 				var o := Vector3(m[1].x, 0, m[1].y)
-				FK.quad(st, pt.call(cu[i], cw[j]), pt.call(cu[i + 1], cw[j]), pt.call(cu[i + 1], cw[j + 1]), pt.call(cu[i], cw[j + 1]), Basis(Vector3.UP.cross(o), Vector3.UP, o) * facing)
+				FK.quad(st, pt.call(cu[i], cw[j]), pt.call(cu[i + 1], cw[j]), pt.call(cu[i + 1], cw[j + 1]), pt.call(cu[i], cw[j + 1]), Basis(o.cross(Vector3.UP), Vector3.UP, o) * facing)
 
 
 static func _coping(k: Dictionary, plan: Plan, d: Dictionary, bucket: String, col: Callable, long: float, thick: float, gap: float, wood: bool) -> void:
@@ -746,10 +759,8 @@ static func _strip(st: SurfaceTool, plan: Plan, z: float, u0: float, u1: float, 
 	stops.append(u1 * base.all)
 	var rows := []
 	for s: float in stops:
-		var a := base.spot(s)
+		var a := base.soft(s)
 		var nrm: Vector2 = a[1]
-		if s > stops[0] and s < stops[-1]:   # (between two of the outline's stretches: the way between their two)
-			nrm = ((base.spot(s - 0.001)[1] as Vector2) + (base.spot(s + 0.001)[1] as Vector2)).normalized()
 		var row := []
 		for e: Array in sec:
 			var q: Vector2 = (a[0] as Vector2) - nrm * float(e[0])
@@ -810,15 +821,16 @@ static func _steps(k: Dictionary, out: Dictionary, plan: Plan, d: Dictionary, lo
 		if look in WOOD:
 			var col: Color = WOOD[look]
 			var tt := minf(0.034, rise * 0.3)
+			var low := tt if i > 0 else 0.0   # (an upper step stands on the frame of the one under it, behind its tread)
 			var st := FK.s(k, TIMBER[look])
 			var boards := 2
 			var td := (tread + 0.02 * ks) / boards
 			for b in boards:
 				F.board(st, Vector3(0, y - tt * 0.5, front - td * (b + 0.5)), Vector3(w + 0.03 * ks, tt, td - 0.005 * ks), _tone(col.lightened(0.04), MS._h(i * 5.0 + b * 3.0, 0.3), 0.25), 0, 0.004 * ks, 0.006 * ks, Basis(), MS._h(i * 3.0 + b, 0.5) * 0.98)
 			# the riser, and the closed sides
-			F.board(st, Vector3(0, y - tt - (rise - tt) * 0.5 - 0.001, front - 0.032 * ks), Vector3(w - 0.004, rise - tt - 0.003, 0.02 * ks), _tone(col.darkened(0.08), MS._h(i * 9.0, 0.1), 0.2), 0, 0.003 * ks, 0.0, Basis(), MS._h(i * 9.0, 0.6) * 0.98)
+			F.board(st, Vector3(0, y - tt - (rise - tt + low) * 0.5 - 0.001, front - 0.032 * ks), Vector3(w - 0.004, rise - tt - 0.003 + low, 0.02 * ks), _tone(col.darkened(0.08), MS._h(i * 9.0, 0.1), 0.2), 0, 0.003 * ks, 0.0, Basis(), MS._h(i * 9.0, 0.6) * 0.98)
 			for sx: float in [-1.0, 1.0]:
-				F.board(st, Vector3(sx * (w * 0.5 - 0.011 * ks), y - tt - (rise - tt) * 0.5 - 0.001, (back + front - 0.045 * ks) * 0.5), Vector3(0.022 * ks, rise - tt - 0.003, front - 0.045 * ks - back), _tone(col.darkened(0.05), MS._h(i * 9.0 + sx, 0.2), 0.2), 2, 0.003 * ks, 0.0, Basis(), MS._h(i * 4.0 + sx, 0.8) * 0.98)
+				F.board(st, Vector3(sx * (w * 0.5 - 0.011 * ks), y - tt - (rise - tt + low) * 0.5 - 0.001, (back + front - 0.045 * ks) * 0.5), Vector3(0.022 * ks, rise - tt - 0.003 + low, front - 0.045 * ks - back), _tone(col.darkened(0.05), MS._h(i * 9.0 + sx, 0.2), 0.2), 2, 0.003 * ks, 0.0, Basis(), MS._h(i * 4.0 + sx, 0.8) * 0.98)
 		else:
 			var cols: Array = ROCK[look]
 			var tt := minf(0.055, rise * 0.4)
@@ -827,16 +839,17 @@ static func _steps(k: Dictionary, out: Dictionary, plan: Plan, d: Dictionary, lo
 			for b in slabs:   # (flat stones to step on)
 				FK.chunk(st, Vector3((b + 0.5) / slabs * (w + 0.03 * ks) - (w + 0.03 * ks) * 0.5, y - tt * 0.5, front + 0.012 * ks - (tread + 0.012 * ks) * 0.5), Vector3((w + 0.03 * ks) / slabs - 0.006 * ks, tt, tread + 0.012 * ks), 0.012 * ks, _tone(cols[2], MS._h(i * 5.0 + b * 3.0, 0.3), 0.22), Basis(), MS._h(i * 3.0 + b, 0.5), 2, 0.006)
 			var blocks := maxi(roundi(w / 0.3), 1)
-			var bh := rise - tt - 0.004
+			var low := tt if i > 0 else 0.0   # (see the wooden ones)
+			var bh := rise - tt - 0.004 + low
 			for b in blocks:
 				var hs := MS._h(i * 7.0 + b * 5.0, 0.9)
-				FK.chunk(st, Vector3((b + 0.5) / blocks * w - w * 0.5, y - tt - rise * 0.5 + tt * 0.5, front - 0.06 * ks), Vector3(w / blocks - 0.006 * ks, bh, 0.1 * ks), 0.018 * ks, _tone(cols[int(hs * 2.99)], hs, 0.2), Basis(), hs, 2, 0.02)
+				FK.chunk(st, Vector3((b + 0.5) / blocks * w - w * 0.5, y - tt - (rise - tt + low) * 0.5, front - 0.06 * ks), Vector3(w / blocks - 0.006 * ks, bh, 0.1 * ks), 0.018 * ks, _tone(cols[int(hs * 2.99)], hs, 0.2), Basis(), hs, 2, 0.02)
 			var deep := front - 0.112 * ks - back
 			var ns := clampi(roundi(deep / 0.3), 1, 3)
 			for sx: float in [-1.0, 1.0]:
 				for b in ns:
 					var hs := MS._h(i * 3.0 + b * 7.0 + sx, 0.4)
-					FK.chunk(st, Vector3(sx * (w * 0.5 - 0.05 * ks), y - tt - rise * 0.5 + tt * 0.5, back + deep * (b + 0.5) / ns), Vector3(0.1 * ks, bh, deep / ns - 0.006 * ks), 0.018 * ks, _tone(cols[int(hs * 2.99)], hs, 0.2), Basis(), hs, 2, 0.02)
+					FK.chunk(st, Vector3(sx * (w * 0.5 - 0.05 * ks), y - tt - (rise - tt + low) * 0.5, back + deep * (b + 0.5) / ns), Vector3(0.1 * ks, bh, deep / ns - 0.006 * ks), 0.018 * ks, _tone(cols[int(hs * 2.99)], hs, 0.2), Basis(), hs, 2, 0.02)
 
 
 # Everything set into it (the middle of the tub on the origin): nozzles, light lenses, head rests, drain, panel.
@@ -878,24 +891,25 @@ static func _fittings(k: Dictionary, out: Dictionary, plan: Plan, d: Dictionary)
 		var c := Vector3(w * 0.5 + 0.03 + minf(room * 0.5, 0.24), h - 0.055 - 0.15, zf + 0.018)
 		FK.chunk(FK.s(k, "x_plastic"), c, Vector3(0.32, 0.2, 0.045), 0.014, Color(0.075, 0.078, 0.085, 0.5), Basis(), 0.4, 4)
 		var fz := c.z + 0.0225
-		FK.chunk(FK.s(k, "x_steel"), Vector3(c.x, c.y, fz), Vector3(0.292, 0.172, 0.004), 0.0018, Color(0.2, 0.205, 0.215, 0.35), Basis(), 0.5, 2)
-		FK.chunk(FK.s(k, "x_plastic"), Vector3(c.x - 0.068, c.y + 0.03, fz + 0.003), Vector3(0.126, 0.068, 0.006), 0.003, Color(0.012, 0.018, 0.022, 0.8), Basis(), 0.6, 2)
-		_digits(k, "104", Vector3(c.x - 0.068, c.y + 0.03, fz + 0.0066), 0.04)
+		var fp := fz + 0.005   # (the steel plate's own face)
+		FK.chunk(FK.s(k, "x_steel"), Vector3(c.x, c.y, fz + 0.002), Vector3(0.292, 0.172, 0.006), 0.0018, Color(0.2, 0.205, 0.215, 0.35), Basis(), 0.5, 2)
+		FK.chunk(FK.s(k, "x_plastic"), Vector3(c.x - 0.068, c.y + 0.03, fp + 0.001), Vector3(0.126, 0.068, 0.006), 0.003, Color(0.012, 0.018, 0.022, 0.8), Basis(), 0.6, 2)
+		_digits(k, "104", Vector3(c.x - 0.068, c.y + 0.03, fp + 0.0072), 0.04, 0.0072)
 		for i in 3:
-			MS._turn(FK.s(k, ["t_blue", "t_green", "t_amber"][i]), Transform3D(MS._to(Vector3.BACK), Vector3(c.x - 0.11 + i * 0.042, c.y - 0.045, fz + 0.001)), [[0.008, 0.0, Color.WHITE], [0.007, 0.004], [0.0, 0.0055]], 12)
-			FK.chunk(FK.s(k, "x_plastic"), Vector3(c.x - 0.11 + i * 0.042, c.y - 0.066, fz + 0.0022), Vector3(0.026, 0.0035, 0.0016), 0.0006, Color(0.72, 0.74, 0.76, 0.3), Basis(), 0.5, 2)
-		out["button"] = Transform3D(Basis(), Vector3(c.x + 0.075, c.y - 0.06, fz + 0.001) + dz)
+			MS._turn(FK.s(k, ["t_blue", "t_green", "t_amber"][i]), Transform3D(MS._to(Vector3.BACK), Vector3(c.x - 0.112 + i * 0.034, c.y - 0.045, fp - 0.001)), [[0.008, 0.0, Color.WHITE], [0.007, 0.004], [0.0, 0.0055]], 12)
+			FK.chunk(FK.s(k, "x_plastic"), Vector3(c.x - 0.112 + i * 0.034, c.y - 0.066, fp + 0.0012), Vector3(0.026, 0.0035, 0.0056), 0.0006, Color(0.72, 0.74, 0.76, 0.3), Basis(), 0.5, 2)
+		out["button"] = Transform3D(Basis(), Vector3(c.x + 0.075, c.y - 0.06, fp - 0.001) + dz)
 
 
 # Lit figures in seven strokes, each `t` high.
-static func _digits(k: Dictionary, txt: String, mid: Vector3, t: float) -> void:
+static func _digits(k: Dictionary, txt: String, mid: Vector3, t: float, deep: float) -> void:
 	var on := {"0": "abcdef", "1": "bc", "4": "bcfg"}
 	var seg := {"a": [0.0, 0.5, true], "b": [0.25, 0.25, false], "c": [0.25, -0.25, false], "d": [0.0, -0.5, true], "e": [-0.25, -0.25, false], "f": [-0.25, 0.25, false], "g": [0.0, 0.0, true]}
 	for i in txt.length():
 		var x := mid.x + (i - (txt.length() - 1) * 0.5) * t * 0.8
 		for s: String in on[txt[i]]:
 			var e: Array = seg[s]
-			FK.chunk(FK.s(k, "t_cyan"), Vector3(x + float(e[0]) * t, mid.y + float(e[1]) * t, mid.z), Vector3(t * 0.4, t * 0.1, 0.0012) if e[2] else Vector3(t * 0.1, t * 0.4, 0.0012), 0.0005, Color.WHITE, Basis(), 0.3, 2)
+			FK.chunk(FK.s(k, "t_cyan"), Vector3(x + float(e[0]) * t, mid.y + float(e[1]) * t, mid.z), Vector3(t * 0.4, t * 0.1, deep) if e[2] else Vector3(t * 0.1, t * 0.4, deep), 0.0005, Color.WHITE, Basis(), 0.3, 2)
 
 
 # ---------------------------------------------------------------- bubbles and steam (meshes their shaders move)

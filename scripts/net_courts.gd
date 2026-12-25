@@ -583,8 +583,8 @@ static func _pong(k: Dictionary, shapes: Array, kind: String, look: int, s: Vect
 		FK.chunk(_s(k, "x_steel"), Vector3(0, y + nh, 0), Vector3(w * 2.0, 0.012, 0.02), 0.005, STEEL, Basis(), 0.45, 3)
 	else:
 		_sheet(k, w, y + 0.006, y + nh, y + nh, 0.007)
-		FK.chunk(_s(k, "x_cloth"), Vector3(0, y + nh - 0.0075, 0), Vector3(w * 2.0, 0.015, 0.006), 0.0025, WHITE, Basis(), 0.3, 2)
-		FK.chunk(_s(k, "x_cloth"), Vector3(0, y + 0.009, 0), Vector3(w * 2.0, 0.008, 0.004), 0.0015, Color(0.12, 0.13, 0.2, 0.3), Basis(), 0.35, 2)
+		FK.chunk(_s(k, "x_cloth"), Vector3(0, y + nh - 0.0075, 0), Vector3(w * 2.0, 0.015, 0.0076), 0.0025, WHITE, Basis(), 0.3, 2)
+		FK.chunk(_s(k, "x_cloth"), Vector3(0, y + 0.009, 0), Vector3(w * 2.0, 0.008, 0.0074), 0.0015, Color(0.12, 0.13, 0.2, 0.3), Basis(), 0.35, 2)
 		for sx: float in [-1.0, 1.0]:
 			var c := Vector3(sx * (h.x + out - 0.012), y, 0)
 			_rod(k, "x_paint", [c + Vector3(0, 0.0, 0) if not full else c + Vector3(0, -0.02, 0), c + Vector3(0, nh + 0.001, 0)], 0.0062, post, 12)
@@ -619,6 +619,13 @@ static func _face(h: Vector2, y: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	CP._quad(st, Vector3(-h.x, y, -h.y), Vector3(h.x, y, -h.y), Vector3(h.x, y, h.y), Vector3(-h.x, y, h.y), Color.WHITE, Vector3.UP)
+	# (thicker than paint, down into the board under it: two faces a hair apart flicker from afar)
+	var c := [Vector3(-h.x, y, -h.y), Vector3(h.x, y, -h.y), Vector3(h.x, y, h.y), Vector3(-h.x, y, h.y)]
+	for i in 4:
+		var a: Vector3 = c[i]
+		var b: Vector3 = c[(i + 1) % 4]
+		CP._quad(st, a, b, b + Vector3.DOWN * 0.012, a + Vector3.DOWN * 0.012, Color.WHITE, Vector3(a.x + b.x, 0, a.z + b.z))
+	CP._quad(st, c[0] + Vector3.DOWN * 0.012, c[1] + Vector3.DOWN * 0.012, c[2] + Vector3.DOWN * 0.012, c[3] + Vector3.DOWN * 0.012, Color.WHITE, Vector3.DOWN)
 	return CP._end(st, false)
 
 
@@ -627,7 +634,7 @@ static func _hall_table(k: Dictionary, shapes: Array, look: int, h: Vector2, y: 
 	var t := 0.025
 	var edge: Color = [Color(0.08, 0.2, 0.4, 0.35), Color(0.09, 0.27, 0.19, 0.35)][look]
 	for sz: float in [-1.0, 1.0]:   # (the two boards, a hair's gap where they meet under the net)
-		FK.chunk(_s(k, "x_plastic"), Vector3(0, y - t * 0.5 - 0.0006, sz * (h.y * 0.5 + 0.0012)), Vector3(h.x * 2.0, t - 0.001, h.y - 0.0024), 0.002, edge, Basis(), 0.3 + sz * 0.05, 2)
+		FK.chunk(_s(k, "x_plastic"), Vector3(0, y - t * 0.5 - 0.0023, sz * (h.y * 0.5 - 0.0008)), Vector3(h.x * 2.0 - 0.008, t - 0.0045, h.y - 0.0064), 0.002, edge, Basis(), 0.3 + sz * 0.05, 2)
 	_solid(shapes, Vector3(0, y - 0.035, 0), Vector3(h.x * 2.0, 0.07, h.y * 2.0))
 	var steel := Color(0.16, 0.17, 0.19, 0.4)
 	var ax := h.x - 0.035
@@ -670,7 +677,7 @@ static func _hall_table(k: Dictionary, shapes: Array, look: int, h: Vector2, y: 
 static func _park_table(k: Dictionary, shapes: Array, _look: int, h: Vector2, y: float) -> ArrayMesh:
 	var t := minf(0.09, y * 0.3)
 	var col := Color(0.6, 0.605, 0.6)
-	FK.chunk(_s(k, "p_paver"), Vector3(0, y - t * 0.5 - 0.0007, 0), Vector3(h.x * 2.0, t, h.y * 2.0), 0.012, col, Basis(), 0.3, 3)
+	FK.chunk(_s(k, "p_paver"), Vector3(0, y - t * 0.5 - 0.0045, 0), Vector3(h.x * 2.0, t, h.y * 2.0), 0.012, col, Basis(), 0.3, 3)
 	_solid(shapes, Vector3(0, y - t * 0.5, 0), Vector3(h.x * 2.0, t, h.y * 2.0))
 	for sz: float in [-1.0, 1.0]:
 		var z := sz * h.y * 0.55

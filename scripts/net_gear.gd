@@ -18,7 +18,7 @@ const DARK := Color(0.09, 0.09, 0.1, 0.3)
 const STEEL := Color(0.72, 0.73, 0.75, 0.25)
 const PICKLE := Color(0.93, 0.86, 0.13, 0.4)
 const TENNIS_R := 0.19       # (a real one is 0.033)
-const PICKLE_R := 0.17       # (0.037)
+const PICKLE_R := 0.185      # (0.037)
 const BALL := 0.0335
 
 const SMALL := ["sport_racket_tennis", "sport_racket_badminton", "sport_paddle_pickle", "sport_paddle_pong", "sport_ball_can"]
@@ -538,18 +538,29 @@ static func _bench(k: Dictionary) -> void:
 	var line := []
 	for e: Array in [[-0.318, 0.6], [-0.312, 0.7], [-0.309, 0.8], [-0.3, 0.858], [-0.272, 0.8665], [-0.22, 0.856], [-0.208, 0.8], [-0.191, 0.72], [-0.174, 0.64], [-0.154, 0.55]]:
 		line.append(Vector2(e[0], e[1]))
-	MS._sheet(_s(k, "x_towel"), line.size() - 1, 10, func(i: int, j: int) -> Array:
-		var v := j / 10.0
+	# (one closed cloth, 5 mm thick: its section goes down the outside and back up the inside)
+	var spot := func(i: int, v: float, inner: bool) -> Vector3:
 		var hang := absf(i - 4.5) / 4.5
-		var fold := 0.007 * sin(v * 13.0 + 0.8) * hang
-		var col := Color(0.93, 0.93, 0.9) if not (i in [1, 8]) else Color(0.16, 0.36, 0.66)
-		return [Vector3(0.24 + v * 0.36 + 0.012 * sin(i * 0.9) * (v - 0.5), line[i].y, line[i].x + absf(fold) * (1.0 if i > 4 else -1.0)), col, Vector2(v, i / 9.0)], func(p: Vector3) -> Vector3: return Vector3(0, 0.2 if p.y > 0.85 else 0.0, 1.0 if p.z > -0.25 - (p.y - 0.8) * 0.2 else -1.0), 0.4)
-	MS._sheet(_s(k, "x_towel"), line.size() - 1, 10, func(i: int, j: int) -> Array:   # (its other side, 5 mm in)
-		var v := j / 10.0
-		var hang := absf(i - 4.5) / 4.5
-		var fold := 0.007 * sin(v * 13.0 + 0.8) * hang
-		var in_z := -0.004 if i > 5 else (0.004 if i < 4 else 0.0)
-		return [Vector3(0.24 + v * 0.36 + 0.012 * sin(i * 0.9) * (v - 0.5), line[i].y - (0.004 if i in [3, 4, 5] else 0.0), line[i].x + absf(fold) * (1.0 if i > 4 else -1.0) + in_z), Color(0.88, 0.88, 0.85), Vector2(v, i / 9.0)], func(p: Vector3) -> Vector3: return Vector3(0, -0.2 if p.y > 0.845 else 0.0, -1.0 if p.z > -0.25 - (p.y - 0.8) * 0.2 else 1.0), 0.5)
+		var fold := absf(0.007 * sin(v * 13.0 + 0.8) * hang) * (1.0 if i > 4 else -1.0)
+		var in_z := 0.0 if not inner else (-0.005 if i > 5 else (0.005 if i < 4 else 0.0))
+		return Vector3(0.24 + v * 0.36 + 0.012 * sin(i * 0.9) * (v - 0.5), (line[i] as Vector2).y - (0.005 if inner and i in [3, 4, 5] else 0.0), (line[i] as Vector2).x + fold + in_z)
+	var st := _s(k, "x_towel")
+	var m := line.size()
+	FK.grp(st, 0.4)
+	for i in m - 1:
+		var d: Vector2 = (line[i + 1] as Vector2) - (line[i] as Vector2)   # (z, y)
+		var out := Vector3(0, d.x, -d.y)
+		for c in [0, 1]:
+			for q in 10:
+				var corner := func(a: int, b: int) -> Array: return [spot.call(i + a, (q + b) / 10.0, c == 1), (Color(0.93, 0.93, 0.9) if not (i + a in [1, 8]) else Color(0.16, 0.36, 0.66)) if c == 0 else Color(0.88, 0.88, 0.85), Vector2((q + b) / 10.0, (i + a) / 9.0)]
+				FK.quad(st, corner.call(0, 0), corner.call(1, 0), corner.call(1, 1), corner.call(0, 1), out if c == 0 else -out)
+		for e: float in [0.0, 1.0]:
+			var w := Color(0.9, 0.9, 0.87)
+			FK.quad(st, [spot.call(i, e, false), w, Vector2.ZERO], [spot.call(i + 1, e, false), w, Vector2.DOWN], [spot.call(i + 1, e, true), w, Vector2.ONE], [spot.call(i, e, true), w, Vector2.RIGHT], Vector3(e * 2.0 - 1.0, 0, 0))
+	for i: int in [0, m - 1]:
+		for q in 10:
+			var w := Color(0.9, 0.9, 0.87)
+			FK.quad(st, [spot.call(i, q / 10.0, false), w, Vector2.ZERO], [spot.call(i, (q + 1) / 10.0, false), w, Vector2.DOWN], [spot.call(i, (q + 1) / 10.0, true), w, Vector2.ONE], [spot.call(i, q / 10.0, true), w, Vector2.RIGHT], Vector3.DOWN)
 	# the bottle
 	MS._turn(_s(k, "x_plastic"), MS._at(Vector3(-0.47, 0.449, 0.03)), [[0.0, 0.0, Color(0.13, 0.42, 0.72, 0.7)], [0.032, 0.0], [0.036, 0.005], [0.036, 0.07], [0.032, 0.085], [0.032, 0.105], [0.036, 0.12], [0.036, 0.165], [0.03, 0.182], [0.028, 0.184, DARK], [0.03, 0.186], [0.03, 0.202], [0.026, 0.206], [0.011, 0.208], [0.011, 0.222, PALE], [0.013, 0.224], [0.012, 0.236], [0.0, 0.239]], 26, 0.5)
 
@@ -673,7 +684,7 @@ static func _chair(kind: String, look: int) -> Array:
 		var w := lerpf(0.33, 0.27, u) * 2.0 - t - 0.004
 		_wood(k, sb, Vector3(0, y - 0.014, z - 0.02), Vector3(w, 0.028, 0.15), 0.006, sc.darkened(0.04 * (i % 2)), Basis(), 0.35 + i * 0.1)
 		for g in 3:   # (grip strips)
-			FK.chunk(_s(k, "x_plastic"), Vector3(0, y + 0.0005, z + 0.03 - g * 0.045), Vector3(w - 0.07, 0.004, 0.014), 0.0015, DARK, Basis(), 0.5, 2)
+			FK.chunk(_s(k, "x_plastic"), Vector3(0, y + 0.0015, z + 0.03 - g * 0.045), Vector3(w - 0.07, 0.006, 0.014), 0.0015, DARK, Basis(), 0.5, 2)
 		solid.call(Vector3(0, y - 0.014, z - 0.02), Vector3(w, 0.03, 0.15))
 	# the seat's slats, the back's, a tray for the score card, a clip and a pencil on it
 	bar.call(Vector3(-0.27, SEAT - 0.045, 0.24), Vector3(0.27, SEAT - 0.045, 0.24), 0.036, 0.04, fb, fc, false)
@@ -684,12 +695,12 @@ static func _chair(kind: String, look: int) -> Array:
 	var lean := Basis(Vector3.RIGHT, -0.138)
 	for i in 4:
 		var y := SEAT + 0.2 + i * 0.115
-		_wood(k, sb, Vector3(0, y, -0.245 - (y - SEAT) * 0.139 + 0.006), Vector3(0.6, 0.09, 0.022), 0.007, sc.lightened(0.05 * MS._h(i * 5.0)), lean, 0.4 + i * 0.1)
+		_wood(k, sb, Vector3(0, y, -0.245 - (y - SEAT) * 0.139 + 0.0115), Vector3(0.6, 0.09, 0.022), 0.007, sc.lightened(0.05 * MS._h(i * 5.0)), lean, 0.4 + i * 0.1)
 	solid.call(Vector3(0, SEAT + 0.31, -0.28), Vector3(0.6, 0.62, 0.05), lean)
 	_wood(k, sb, Vector3(0.292, SEAT + 0.279, 0.12), Vector3(0.24, 0.016, 0.3), 0.005, sc.lightened(0.08), Basis(), 0.7)
-	FK.chunk(_s(k, "x_plastic"), Vector3(0.292, SEAT + 0.2885, 0.11), Vector3(0.165, 0.002, 0.22), 0.0008, Color(0.95, 0.95, 0.92, 0.1), Basis(Vector3.UP, 0.05), 0.5, 2)
-	FK.chunk(_s(k, "x_steel"), Vector3(0.292, SEAT + 0.293, 0.02), Vector3(0.07, 0.009, 0.022), 0.003, STEEL, Basis(Vector3.UP, 0.05), 0.5, 2)
-	_tube(k, "x_paint", [Vector3(0.25, SEAT + 0.293, 0.19), Vector3(0.33, SEAT + 0.293, 0.15)], 0.0036, Color(0.93, 0.7, 0.1, 0.4), "", 6)
+	FK.chunk(_s(k, "x_plastic"), Vector3(0.292, SEAT + 0.289, 0.11), Vector3(0.165, 0.005, 0.22), 0.0008, Color(0.95, 0.95, 0.92, 0.1), Basis(Vector3.UP, 0.05), 0.5, 2)
+	FK.chunk(_s(k, "x_steel"), Vector3(0.292, SEAT + 0.2955, 0.02), Vector3(0.07, 0.009, 0.022), 0.003, STEEL, Basis(Vector3.UP, 0.05), 0.5, 2)
+	_tube(k, "x_paint", [Vector3(0.25, SEAT + 0.295, 0.19), Vector3(0.33, SEAT + 0.295, 0.15)], 0.0036, Color(0.93, 0.7, 0.1, 0.4), "", 6)
 	var meshes := []
 	var names := k.keys()
 	names.sort()
