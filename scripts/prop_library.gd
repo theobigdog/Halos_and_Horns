@@ -562,9 +562,9 @@ const FRONT_TURN := {   # degrees from +z
 	"medieval/flag_blue": 90, "medieval/flag_green": 90, "medieval/flag_red": 90, "medieval/flag_yellow": 90,   # (the cloth flies along z)
 	"pokey_cactus": 180,   # (AIMED: its back to you)
 }
-# What shoots straight out of its front (Ted, Dec 24: "facing away from the player POV, so that while running and holding
-# shift, you can aim the cactus gun"): with Shift held it keeps facing where you look, whichever way you go, and a copy of one
-# starts out facing that way (player.gd). One you take over stays as it stood, and no real one is turned: only you turn yours.
+# What shoots straight out of its front (Dec 24): its shooting side points away from you, so it can be aimed. With Shift held
+# it keeps facing where you look, whichever way you go, and a copy of one starts out facing that way (player.gd). One you take
+# over stays as it stood, and no real one is turned: only you turn yours.
 const AIMED := ["pokey_cactus"]
 const ALL_ROUND := [
 		"barrel", "lamp", "pumpkin", "pot", "apple", "pickle", "flower_pot_geraniums", "flower_vase_roses",
