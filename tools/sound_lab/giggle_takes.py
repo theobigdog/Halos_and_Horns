@@ -1,6 +1,7 @@
 """The giggles' takes, performed by the voice model on the graphics card: giggle_takes.py <folder> <seed> <takes each> [idea starts...] -> <folder>/takes/<idea>_<seed>_<n>.wav.
 Files only: nothing is played. The voices are made up from these descriptions, grown women at their natural pitch: nobody's own (Qwen3-TTS VoiceDesign, Apache-2.0).
-Seed 1 with 10 takes made the first ideas (up to squeal_a), seed 2 with 13 the SHORT ones (name those). giggles.py makes giggles of them."""
+Seed 1 with 10 takes made the first ideas (up to squeal_a), seed 2 with 13 the SHORT ones (name those). giggles.py makes giggles of them.
+The snort of giggle d is from fr_b (seed 1), performed in French: its snorts are the small ones."""
 import os, sys, time
 os.environ['HF_HUB_OFFLINE'] = '1'
 import numpy as np, soundfile as sf, torch
@@ -36,14 +37,16 @@ IDEAS.update({
  'tease_d': ('Tee-hee!', 'A grown woman with a clear warm mezzo voice, pretending to be innocent. A soft, cheeky tee-hee with a real t, then a tiny breath of laughter.' + TEASE),
  'escape_c': ('Mm-mm. Pff, ha ha ha ha!', 'A grown woman in her late twenties, clear bright mezzo voice, holding a giggle in with closed lips for a moment, then it pops out of her.' + SHORT),
  'impish_c': ('Ooh-hoo-hoo-hoo!', 'A grown woman with a rich, clear mezzo voice, impish and gleeful, rounded lips, bouncing, the last one swoops down.' + SHORT),
+ 'fr_b': ('Hn hn hn, grrr, ha ha ha !', 'A grown woman in her thirties with a clear bright mezzo voice, a naughty snicker through her nose, one short snore-like snort in the middle, then helpless laughter.' + END),
 })
+LANGUAGE = {'fr_b': 'French'}
 os.chdir(sys.argv[1]); os.makedirs('takes', exist_ok=True); seed, each, only = int(sys.argv[2]), int(sys.argv[3]), tuple(sys.argv[4:]) or ('',)
 t0 = time.time(); jobs = [(k, n) for k in IDEAS if k.startswith(only) for n in range(each) if not os.path.exists(f'takes/{k}_{seed}_{n}.wav')]
 tts = Qwen3TTSModel.from_pretrained(r'C:\devtools\voicegen\models\Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='cuda:0', dtype=torch.bfloat16, attn_implementation='sdpa')
 print('loaded after %.0f s, %d to make' % (time.time() - t0, len(jobs)), flush=True)
 for k in range(0, len(jobs), 34):
     part = jobs[k:k + 34]; torch.manual_seed(1000 * seed + k)
-    wavs, sr = tts.generate_voice_design(text=[IDEAS[i][0] for i, _ in part], language='English', instruct=[IDEAS[i][1] for i, _ in part], max_new_tokens=64)   # (64 steps = 5 s)
+    wavs, sr = tts.generate_voice_design(text=[IDEAS[i][0] for i, _ in part], language=[LANGUAGE.get(i, 'English') for i, _ in part], instruct=[IDEAS[i][1] for i, _ in part], max_new_tokens=64)   # (64 steps = 5 s)
     for (i, n), w in zip(part, wavs): sf.write(f'takes/{i}_{seed}_{n}.wav', np.asarray(w, dtype=np.float32), sr)
     print('%d after %.0f s' % (k + len(part), time.time() - t0), flush=True)
 print('done, gpu peak GB %.1f' % (torch.cuda.max_memory_allocated() / 1e9), flush=True)

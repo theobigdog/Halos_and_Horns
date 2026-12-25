@@ -23,7 +23,7 @@ const TAUNTS := {
 	"sing_song": "La-la-la-la-laaa",
 }
 # The ones that were performed more than once: a different one each time (taunts.gd picks, and says which in the taunt's name).
-const TAKES := {"giggle": ["a", "b", "c", "d", "e", "f"]}
+const TAKES := {"giggle": ["a", "b", "c", "d", "e", "f", "g"]}
 const SIGNATURE_LABEL := "Ha-HA!"
 
 # Female vowel formants: [centre Hz, bandwidth Hz, gain]
