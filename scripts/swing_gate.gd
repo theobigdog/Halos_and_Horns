@@ -213,7 +213,7 @@ func _in_way() -> bool:
 
 # Everything near that it mustn't run into: people, disguises and loose props, all as [its foot, its radius, its height].
 func _things() -> Array:
-	var out := _walkers()
+	var out := _walkers(true)
 	var here := middle()
 	var PropLib = load("res://scripts/prop_library.gd")
 	for n: Node in get_tree().get_nodes_in_group("prop"):
