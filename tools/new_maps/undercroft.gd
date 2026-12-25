@@ -501,7 +501,7 @@ func _treasury() -> void:
 	P("dungeon/chest_gold", 1.9, -25.4, 0)
 	P("dungeon/chest_gold", 4.6, -22.0, 270)
 	P("dungeon/chest", 4.5, -16.5, 270)
-	P("dungeon/chest_gold", -4.6, -20.6, 80)
+	P("dungeon/chest_gold", -4.6, -21.3, 80)
 	P("weapon_shield_heater", 1.5, -18.0)
 	P("dungeon/trunk_large_C", 2.4, -16.4, 180)
 	P("med_candles", -1.0, -18.9)
@@ -540,26 +540,27 @@ func _guard() -> void:
 
 func _cells() -> void:
 	# four pairs of cells: the pallets against the wall that is left between the two of each
+	# (What is loose stays out of the doors' way, here and in every room: a door stops at it, and shoves. test_builtin_maps.gd swings them all.)
 	D("bed_frame", 21.25, -9.95, 90)
 	D("bed_floor", 21.25, -2.05, 90)
-	P("dungeon/bed_frame", 21.25, 2.05, 90)
 	D("bed_floor", 21.25, 3.95, 90)
 	D("bed_frame", 21.25, 9.95, 90)
-	for q: Array in [["med_bucket", 22.9, -11.1], ["dungeon/stool", 20.5, -8.1], ["halloween/skull", 22.8, -5.0], ["dungeon/box_small", 22.5, -0.85],
-			["halloween/ribcage", 22.9, 0.9], ["halloween/bone_C", 22.9, 5.0], ["dungeon/barrel_small", 20.5, 8.2], ["dungeon/chair", 22.9, 11.0]]:
+	for q: Array in [["med_bucket", 22.9, -11.1], ["dungeon/stool", 21.7, -8.3], ["halloween/skull", 22.8, -5.0], ["dungeon/box_small", 22.5, -0.85],
+			["halloween/ribcage", 22.9, 0.9], ["halloween/bone_C", 22.9, 5.0], ["dungeon/barrel_small", 21.7, 8.2], ["dungeon/chair", 22.9, 11.0]]:
 		P(q[0], q[1], q[2])
 	# lock-ups: a cage and stocks
 	k.b("pillory_cage", 14.0, -9.6, 90, {"loose": true, "look": 3})
 	k.take(14.0, -9.6, 1.2, 2.4)
 	k.b("stocks", 14.2, 9.0, 90, {"loose": true, "look": 3})
 	k.take(14.2, 9.0, 1.4, 2.6)
+	P("dungeon/bed_frame", 15.65, 4.45, 0)
 	P("med_cage", 13.7, -5.6)
 	P("tool_tongs_rack", 15.2, 11.0, 180)
 	# the warder's lobby
 	D("table_medium", 14.2, 1.4)
 	P("dungeon/chair", 13.1, 0.5, 90)
 	P("dungeon/keyring", 14.2, 1.4, -1, 0.77)
-	P("dungeon/trunk_medium_C", 13.4, -1.9, 0)
+	P("dungeon/trunk_medium_C", 15.75, 0.0, 270)
 	for t: Array in [[18.93, 0.0, 270], [16.9, -4.6, 90], [16.9, 4.6, 90], [18.93, 9.0, 270], [18.93, -9.0, 270], [12.4, -6.0, 90], [12.4, 7.5, 90]]:
 		torch(t[0], t[1], t[2], 1.75, 6.5, 1.8)
 	for z in [-9.0, -3.0, 3.0, 9.0]:
@@ -569,7 +570,7 @@ func _cells() -> void:
 func _tunnel() -> void:   # dug from the cells by hand and never found: props of raw timber, spoil, a cart
 	D("rubble_half", 26.2, -9.3, 270)
 	D("rubble_stone", 26.4, 9.2, 270, {"size": [0.7, 0.6, 0.6]})
-	P("tool_pickaxe_medieval", 25.0, -8.6, -1.0, 0.05)
+	P("tool_pickaxe_medieval", 25.4, -3.3, -1.0, 0.05)
 	P("med_bucket", 24.9, -5.0)
 	P("halloween/lantern_standing", 26.1, -4.9)
 	P("med_sack", 26.1, 1.0)
@@ -601,10 +602,10 @@ func _bunks() -> void:
 	for x in [15.4, 18.4, 21.4, 24.4]:
 		D("bed_frame" if x != 21.4 else "bed_decorated", x, 19.2, 0)
 	D("bed_frame", 22.6, 14.1, 0)
-	P("dungeon/bed_frame", 14.2, 14.3, 0)
+	P("dungeon/bed_frame", 14.6, 14.3, 0)
 	P("dungeon/trunk_large_A", 16.9, 19.7, 180)
 	P("dungeon/trunk_large_B", 23.0, 19.7, 180)
-	P("dungeon/trunk_medium_A", 13.8, 19.8, 180)
+	P("dungeon/trunk_medium_A", 14.3, 19.8, 180)
 	D("table_medium_tablecloth", 18.4, 15.6)
 	P("dungeon/candle_triple", 18.4, 15.6, -1, 0.77)
 	P("dungeon/chair", 17.1, 15.9, 90)
