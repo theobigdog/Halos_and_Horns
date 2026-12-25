@@ -847,7 +847,7 @@ static func _blood(k: Dictionary, look: int) -> void:
 	BB.lay(st, BB.BURST, Vector3(-tx, 1.0, -3.2), Vector3.BACK, Vector3.UP, 0.36, BB.TILE, {"dry": 0.4, "creep": 1, "flip": true, "lift": 2})
 	var back := PZ - PT * 0.5 - 0.021
 	var prints := BB.print_bucket(k)
-	var lift := 1.0 if look == 2 else 0.35   # (black tiles)
+	var lift := 1.0 if look == 2 else 0.65   # (black tiles)
 	BB.hand(prints, Vector3(2.35, 1.2, back), l, Vector3.UP, 1.0, BB.TILE, 9.0, lift)
 	BB.hand(prints, Vector3(tx, 1.15, 1.55), Vector3.BACK, Vector3.UP, 1.0, BB.TILE, -6.0, lift)
 	BB.hand(prints, Vector3(-4.2, 1.25, back), l, Vector3.UP, 0.9, BB.TILE, 3.0, lift)

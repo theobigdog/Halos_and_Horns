@@ -62,7 +62,7 @@ const NAMES := ["PRIME EVIL", "THE DEVIL'S CUT", "CLEAVER & BRIMSTONE", "MEAT YO
 const GLASS_WORDS := ["QUALITY MEATS  -  SINFUL PRICES", "BUTCHERS TO THE DAMNED SINCE FOREVER", "FRESH CUTS  -  HOT COALS  -  NO REFUNDS",
 		"HAND-CUT IN THE NINTH CIRCLE"]
 const SIDE_WORDS := ["TODAY: HELLFIRE BANGERS", "TODAY: DEVILLED HAM", "TODAY: BRIMSTONE BRISKET", "TODAY: SINNER'S SAUSAGE"]
-const PRINT_LIFT := [0.85, 0.0, 0.0, 0.35]   # (how much lighter the prints dried: black brick, oxblood, soot, pink)
+const PRINT_LIFT := [0.85, 0.0, 0.0, 0.65]   # (how much lighter the prints dried: black brick, oxblood, soot, pink)
 const BACK_PLATE := "STAFF ONLY. YES, THAT'S BLOOD."
 const CHUTE_PLATE := "DELIVERIES  -  IMP-SIZED ONLY"
 
