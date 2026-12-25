@@ -74,7 +74,7 @@ const CHAPTERS := [
 			"- \"Like when you say, here, hold this a minute.\"",
 			"- \"Didn't see who took it. I had my eyes shut. Small hands, though. Sticky.\"",
 			"And one more thing, which she has never told the other angels. They all wake up counting. Quietly, under their breath. They get to about seven, notice that they're doing it, and stop."],
-		"notes": [["demon", "So where does it go, all that flying?"], ["angel", "South, I think. My feathers always lean south."]]},
+		"notes": [["demon", "So where does it go, all that flying?"], ["angel", "East, I think. My feathers always lean east."]]},
 
 	{"id": "rules", "title": "The Writing on the Wall",
 		"page": [
