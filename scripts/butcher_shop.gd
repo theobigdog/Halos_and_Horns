@@ -1,6 +1,6 @@
 # The hellish butcher shop (hollow_buildings.gd kind "butcher_shop"; Ted, Dec 16: "a hellish butcher shop, with blood
 # stains and all kinds of fun stuff... basically like the Bakery, but a hell-version and a Butcher"). Cartoon-gory, not
-# grim: the blood is bright, glossy and splashy, the jokes are on the signs. 12 x 11 m, two rooms like the bakery's:
+# grim: the blood is dark and wet (butcher_blood.gd: Dec 24), the jokes are on the signs. 12 x 11 m, two rooms like the bakery's:
 # the shop out front, the cutting room behind a tiled partition (an open doorway, and the butcher's pass-through hatch:
 # demons only, see below). Flat-roofed behind a parapet; on it a giant cleaver sunk in a chopping block, horns at the
 # corners, iron spikes, the smokehouse chimney smoking. Out front: a striped awning, two shop windows (sealed window
@@ -16,10 +16,9 @@
 #   look 2  "Cleaver & Brimstone": charcoal stone, ember orange, glowing orange letters;
 #   look 3  "Meat Your Maker": flesh-pink render, maroon trim.
 # Bld materials: only other kinds' (MusicStore 300+, HouseKit 400+, the HollowBuildings set). Dressing materials: the
-# house kit's (K.dmat), the bakery's (its kitchen kit's metals, "wood", and "food": the blood is a food color with GLAZE
-# in its alpha, a wet sheen), the halo café's "hc_glow" / "hc_steam" (the letters' and embers' steady glow, the
-# chimney's slow smoke) and fine_kit.gd's "x_" substances (the meat: butcher_meat.gd). One shader of its own: the
-# display glass (SHOW_GLASS).
+# house kit's (K.dmat), the bakery's (its kitchen kit's metals and "wood"), the halo café's "hc_glow" / "hc_steam" (the letters' and embers' steady glow, the
+# chimney's slow smoke) and fine_kit.gd's "x_" substances (the meat: butcher_meat.gd). Two shaders of its own: the
+# display glass (SHOW_GLASS) and the blood (butcher_blood.gd).
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -31,6 +30,7 @@ const IN = preload("res://scripts/butcher_shop_inside.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceiling, cornice, lamps: Dec 24)
 const LET = preload("res://scripts/butcher_lettering.gd")
+const BB = preload("res://scripts/butcher_blood.gd")   # (every splash, smear and handprint: Dec 24)
 
 const W := 12.0
 const D := 11.0
@@ -58,8 +58,6 @@ const AWN_OUT := 1.0    # this far out
 const CREST := Vector3(0.0, TOP, HD - 0.2)              # the chopping block's foot on the front coping
 const CHIMNEY := Vector3(-5.25, 0.0, -4.2)               # the smokehouse's stack (x, z), 0.7 square
 const CH_TOP := TOP + 0.9
-const BLOOD := Color(0.8, 0.05, 0.07, 0.875)             # cartoon blood (a food colour: GLAZE)
-const BLOOD_DK := Color(0.6, 0.03, 0.05, 0.875)
 const NAMES := ["PRIME EVIL", "THE DEVIL'S CUT", "CLEAVER & BRIMSTONE", "MEAT YOUR MAKER"]
 const GLASS_WORDS := ["QUALITY MEATS  -  SINFUL PRICES", "BUTCHERS TO THE DAMNED SINCE FOREVER", "FRESH CUTS  -  HOT COALS  -  NO REFUNDS",
 		"HAND-CUT IN THE NINTH CIRCLE"]
@@ -247,22 +245,26 @@ static func dress(root: Node3D, look: int) -> void:
 		elif part == "Glass":
 			mi.set_meta("no_grime", true)   # (nor over glass: they were the gray haze in front of the meat: Ted, Dec 23)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif part == "Blood":   # (quads that are mostly nothing: dirt, or a chosen color, would show them as squares)
+			mi.set_meta("no_grime", true)
+			mi.set_meta("extra", true)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
 
-const UV_BUCKETS := ["hc_steam"]
+const UV_BUCKETS := ["hc_steam", "blood"]
 
 
-# Buckets into three meshes (dress() says how they differ): "Dressing", the house kit's materials, the bakery's metals and food,
-# the halo café's glow and steam; "Meat", fine_kit.gd's substances; "Glass".
+# Buckets into four meshes (dress() says how they differ): "Dressing", the house kit's materials, the bakery's metals and wood,
+# the halo café's glow and steam; "Meat", fine_kit.gd's substances; "Glass"; "Blood" (butcher_blood.gd).
 static func commit(k: Dictionary) -> Dictionary:
 	var out := {}
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
-		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else "Dressing")
+		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else ("Blood" if m == "blood" else "Dressing"))
 		if not out.has(part):
 			out[part] = ArrayMesh.new()
 		var mesh: ArrayMesh = out[part]
@@ -300,7 +302,7 @@ void fragment() {
 
 # For fx_warmup.gd.
 static func materials() -> Array:
-	return [material("show_glass")]
+	return [material("show_glass"), material("blood")]
 
 
 static func CS() -> GDScript:
@@ -352,8 +354,9 @@ static func _glazing(k: Dictionary, win: Array, c: Dictionary, words: String) ->
 	var ink := Color("#f0e2c8") if c["letter_m"] == "gloss" else Color(c["letter"]).lightened(0.25)
 	var st := K.s(k, "gloss")
 	var p: Vector3 = at.call(um, (transom + y1) * 0.5 - 0.06)
-	CS().text(st, words, Transform3D(bas, p), 0.12, u1 - u0 - 0.4, ink)
-	CS().text(st, words, Transform3D(Basis(Vector3.UP, PI) * bas, p), 0.12, u1 - u0 - 0.4, ink)
+	# (4.5 mm off the glass, each side: in its own plane the letters flickered)
+	CS().text(st, words, Transform3D(bas, p + out * 0.0045), 0.12, u1 - u0 - 0.4, ink)
+	CS().text(st, words, Transform3D(Basis(Vector3.UP, PI) * bas, p - out * 0.0045), 0.12, u1 - u0 - 0.4, ink)
 
 
 # The name board's solid capitals (butcher_lettering.gd).
@@ -441,25 +444,25 @@ static func _crest(k: Dictionary, c: Dictionary) -> void:
 	var bark := Color("#4a3222")
 	var end := Color("#c79a66")
 	P.lathe(wood, [[0.0, 0.0, bark], [0.46, 0.0], [0.5, 0.05], [0.5, 0.56], [0.47, 0.6, end], [0.42, 0.62], [0.0, 0.62]], at, 24)
-	# its growth rings, a hair over the top
+	# its growth rings, 2 mm over the top (under the blood)
 	for r: float in [0.12, 0.22, 0.32]:
-		CS().torus(wood, Transform3D(Basis(), at + Vector3(0, 0.621, 0)), r, 0.006, end.darkened(0.25), 24, 4)
-	splat(K.s(k, "food"), at + Vector3(0.12, 0.624, 0.08), Vector3.RIGHT, Vector3.BACK, Vector3.UP, 0.13, 31)   # (small enough that its drops land on the block)
+		CS().torus(wood, Transform3D(Basis(), at + Vector3(0, 0.616, 0)), r, 0.006, end.darkened(0.25), 24, 4)
+	var blood := BB.bucket(k)
+	BB.lay(blood, BB.POOL_B, at + Vector3(0.05, 0.622, 0.14), Vector3.RIGHT, Vector3.FORWARD, 0.27, BB.WOOD, {"dry": 0.4, "creep": 1})   # (the whole of it on the flat of the block)
 	# the cleaver: a steel blade, its edge sunk 12 cm in the block, its heel to the right with the handle
 	var tilt := Basis(Vector3.BACK, 0.1)
 	var o := at + Vector3(-0.05, 0.62 - 0.12, 0.0)
 	var xf := Transform3D(tilt, o)
 	var blade := [Vector2(-0.65, 0.0), Vector2(0.62, 0.0), Vector2(0.65, 0.04), Vector2(0.65, 0.66), Vector2(-0.58, 0.66), Vector2(-0.65, 0.58)]
 	HC().plate(K.s(k, "steel"), blade, xf, 0.05, Color(0.82, 0.83, 0.85))
-	var blood := K.s(k, "food")
 	var right := tilt * Vector3.RIGHT
 	var upv := tilt * Vector3.UP
 	for sg: float in [1.0, -1.0]:
 		var n := Vector3.BACK * sg
 		# the hanging hole near the spine, a dark disc each side
-		_dot(K.s(k, "iron"), xf * Vector3(-0.42, 0.52, sg * 0.0265), right, upv, n, 0.07, Color(0.08, 0.07, 0.07))
-		# blood splashed on the blade
-		splat(blood, xf * Vector3(-0.1 + 0.2 * sg, 0.3, sg * 0.027), right, upv, n, 0.12, 40 + int(sg))
+		_dot(K.s(k, "iron"), xf * Vector3(-0.42, 0.52, sg * 0.0285), right, upv, n, 0.07, Color(0.08, 0.07, 0.07))
+		# blood along its edge, over the block
+		BB.lay(blood, BB.WIPE, xf * Vector3(-0.06 * sg, 0.225, sg * 0.025), right * sg, upv, Vector2(0.34, 0.17), BB.STEEL, {"dry": 0.3 + 0.1 * sg})
 	# the handle: a steel bolster, a wooden grip with three rivets
 	var steel := K.s(k, "steel")
 	var h0 := xf * Vector3(0.65, 0.56, 0.0)
@@ -501,14 +504,14 @@ static func _smoke(k: Dictionary, foot: Vector3, w: float, h: float, tint: Color
 				Color(tint.r, tint.g, tint.b, phase))
 
 
-# Out back: a plate by the door, the chute's steel frame and its plate, blood by both (a handprint, a splash and its
-# runs down the wall by the chute).
+# Out back: a plate by the door, the chute's steel frame and its plate, blood by both (a handprint, a splash on the wall by
+# the chute).
 static func _back(k: Dictionary, c: Dictionary) -> void:
 	var z := -HD - 0.004
 	var bas := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
 	var plate_at := Vector3(BACK[0] + 1.0, 1.55, z)
 	P.hbox(K.s(k, "paint"), plate_at - Vector3(0, 0, 0.004), Vector3(0.72, 0.16, 0.008), Color("#1d1615"))
-	CS().text(K.s(k, "gloss"), BACK_PLATE, Transform3D(bas, plate_at + Vector3(0, -0.02, -0.0085)), 0.04, 0.66, Color("#e2552a"))
+	CS().text(K.s(k, "gloss"), BACK_PLATE, Transform3D(bas, plate_at + Vector3(0, -0.02, -0.012)), 0.04, 0.66, Color("#e2552a"))
 	# the chute: a steel angle round its mouth and a plate over it
 	var steel := K.s(k, "steel")
 	var sc := Color(0.55, 0.56, 0.58)
@@ -520,12 +523,10 @@ static func _back(k: Dictionary, c: Dictionary) -> void:
 	P.hbox(steel, Vector3(cx, float(CHUTE[2]) + 0.03, zo), Vector3(CHUTE[1] + 0.12, 0.06, 0.04), sc)
 	var cp := Vector3(cx, float(CHUTE[2]) + 0.2, z)
 	P.hbox(K.s(k, "paint"), cp - Vector3(0, 0, 0.004), Vector3(0.7, 0.14, 0.008), Color("#d8cbb0"))
-	CS().text(K.s(k, "gloss"), CHUTE_PLATE, Transform3D(bas, cp + Vector3(0, -0.018, -0.0085)), 0.036, 0.64, Color("#7a1414"))
-	var food := K.s(k, "food")
-	var n := Vector3.FORWARD
-	var r := Vector3.LEFT
-	splat(food, Vector3(cx + 0.62, 0.55, z - 0.002), r, Vector3.UP, n, 0.16, 51)
-	handprint(food, Vector3(BACK[0] - 0.75, 1.2, z - 0.002), r, Vector3.UP, n, 1.0, 7)
+	CS().text(K.s(k, "gloss"), CHUTE_PLATE, Transform3D(bas, cp + Vector3(0, -0.018, -0.012)), 0.036, 0.64, Color("#7a1414"))
+	var blood := BB.bucket(k)
+	BB.lay(blood, BB.BURST, Vector3(cx + 0.87, 0.76, -HD), Vector3.LEFT, Vector3.UP, 0.56, BB.BRICK, {"dry": 0.6})
+	BB.hand(blood, Vector3(BACK[0] - 0.75, 1.2, -HD), Vector3.LEFT, Vector3.UP, 1.0, BB.BRICK, 0.4, 1)
 
 
 # A cartoon bone from a to b: a round shaft, two knobs at each end.
@@ -542,62 +543,18 @@ static func bone(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color) 
 # A splash and a handprint by the shop door. (No blood runs or drips anywhere on this shop: Ted, Dec 19, "Remove all the
 # blood drips".)
 static func _facade_blood(k: Dictionary) -> void:
-	var food := K.s(k, "food")
-	var face := HD + 0.006
-	handprint(food, Vector3(DOOR[0] + float(DOOR[1]) * 0.5 + 0.42, 1.3, face), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 1.0, 21)
-	splat(food, Vector3(DOOR[0] - float(DOOR[1]) * 0.5 - 0.55, 0.62, face), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.17, 22)
+	var blood := BB.bucket(k)
+	BB.hand(blood, Vector3(DOOR[0] + float(DOOR[1]) * 0.5 + 0.42, 1.3, HD), Vector3.RIGHT, Vector3.UP, 1.0, BB.BRICK, 0.3, 2)
+	BB.lay(blood, BB.BURST, Vector3(DOOR[0] - float(DOOR[1]) * 0.5 - 0.55, 0.76, HD), Vector3.LEFT, Vector3.UP, 0.56, BB.BRICK, {"dry": 0.45, "flip": true, "lift": 1})
 
 
-# ---------------------------------------------------------------- cartoon blood
-
-# A splash of blood lying flat on a surface: c its middle (lifted a few mm off the surface by the caller), right and up
-# along it, n out of it; r about its radius. A wobbly round blot and a few drops flung round it. One-sided.
-static func splat(st: SurfaceTool, c: Vector3, right: Vector3, up: Vector3, n: Vector3, r: float, seed: int, col := BLOOD) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var m := 18
-	var ph := rng.randf() * TAU
-	var pts := []
-	for i in m:
-		var a := TAU * i / m
-		var kk := 1.0 + 0.16 * sin(a * 3.0 + ph) + 0.1 * sin(a * 5.0 - ph * 1.3) + 0.07 * sin(a * 8.0 + ph * 2.0)
-		pts.append(c + (right * cos(a) + up * sin(a)) * r * kk)
-	for i in m:
-		CP._tri(st, c, pts[i], pts[(i + 1) % m], col, n)
-	for j in rng.randi_range(3, 6):
-		var a := rng.randf() * TAU
-		var d := r * rng.randf_range(1.25, 1.9)
-		_dot(st, c + (right * cos(a) + up * sin(a)) * d + n * 0.0005, right, up, n, r * rng.randf_range(0.07, 0.18), col)
-
-
-# A round drop lying flat (8 sides).
+# A round flat piece (8 or 14 sides).
 static func _dot(st: SurfaceTool, c: Vector3, right: Vector3, up: Vector3, n: Vector3, r: float, col: Color) -> void:
 	var m := 8 if r < 0.04 else 14
 	for i in m:
 		var a0 := TAU * i / m
 		var a1 := TAU * (i + 1) / m
 		CP._tri(st, c, c + (right * cos(a0) + up * sin(a0)) * r, c + (right * cos(a1) + up * sin(a1)) * r, col, n)
-
-
-# A bloody handprint, flat (s: its size, 1 a big hand): the palm, four fingers and a thumb.
-static func handprint(st: SurfaceTool, c: Vector3, right: Vector3, up: Vector3, n: Vector3, s: float, _seed: int, col := BLOOD) -> void:
-	var m := 14
-	for i in m:
-		var a0 := TAU * i / m
-		var a1 := TAU * (i + 1) / m
-		CP._tri(st, c, c + (right * cos(a0) * 0.052 + up * sin(a0) * 0.06) * s, c + (right * cos(a1) * 0.052 + up * sin(a1) * 0.06) * s, col, n)
-	var lift := n * 0.0004
-	for f: Array in [[-0.034, 0.05, 0.05, -0.12], [-0.012, 0.058, 0.064, -0.03], [0.012, 0.058, 0.068, 0.03], [0.034, 0.05, 0.056, 0.12]]:
-		var base := c + (right * float(f[0]) + up * float(f[1])) * s + lift
-		var dir := (up * cos(float(f[3])) + right * sin(float(f[3]))).normalized()
-		_finger(st, base, dir, right, n, float(f[2]) * s, 0.0085 * s, col)
-	_finger(st, c + (right * 0.045 - up * 0.01) * s + lift, (right * 0.85 + up * 0.5).normalized(), right, n, 0.05 * s, 0.009 * s, col)
-
-
-static func _finger(st: SurfaceTool, base: Vector3, dir: Vector3, right: Vector3, n: Vector3, len: float, w: float, col: Color) -> void:
-	var side := n.cross(dir).normalized() * w
-	CP._quad(st, base - side, base + side, base + dir * len + side, base + dir * len - side, col, n)
-	_dot(st, base + dir * len + n * 0.0003, side.normalized(), dir, n, w, col)
 
 
 # ---------------------------------------------------------------- materials
@@ -614,6 +571,8 @@ static func material(m: String) -> Material:
 			out = HC().material(m)
 		"steel", "polished", "chrome", "iron", "china", "wood", "food", "led_blue":
 			out = load("res://scripts/bakery.gd")._mat(m)   # (the kitchen kit's metals, its wood and food, as the bakery has them)
+		"blood":
+			out = BB.material()
 		"show_glass":
 			out = ShaderMaterial.new()
 			out.shader = Shader.new()

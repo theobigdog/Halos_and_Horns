@@ -15,7 +15,7 @@
 #                 back wall, the band saw, the two-door refrigerator and the hand sink on the right wall, the three-bowl
 #                 sink against the partition, two butcher blocks (a cleaver sunk in one), a meat rail overhead with
 #                 empty S-hooks, floor drains.
-# Blood everywhere it's funny: splashes on the floor, the blocks and the walls, runs, handprints. Nothing loose a player
+# Blood everywhere it's funny: splashes on the floor, the blocks and the walls, handprints (no runs). Nothing loose a player
 # can reach is built in: the meat is behind glass, the blocks, bench, counter and ledge are bare for the map's props
 # (Ted's Market rule).
 extends RefCounted
@@ -30,6 +30,7 @@ const BG = preload("res://scripts/bakery_goods.gd")
 const BM = preload("res://scripts/butcher_meat.gd")   # (the meat)
 const FK = preload("res://scripts/fine_kit.gd")
 const FF = preload("res://scripts/fine_food.gd")
+const BB = preload("res://scripts/butcher_blood.gd")   # (the blood)
 
 const FLOOR := 0.15
 const CEIL := 3.7
@@ -223,22 +224,24 @@ static func _frames(k: Dictionary, c: Dictionary) -> void:
 	var hx1: float = float(HATCH[0]) + float(HATCH[1]) * 0.5
 	var y0: float = float(HATCH[2]) + LEDGE
 	var y1: float = HATCH[3]
-	for x: float in [hx0 - 0.025, hx1 + 0.025]:
-		P.hbox(steel, Vector3(x, (y0 + y1 + 0.05) * 0.5, PZ), Vector3(0.05, y1 - y0 + 0.05, d), sc)
-	P.hbox(steel, Vector3(HATCH[0], y1 + 0.025, PZ), Vector3(hx1 - hx0 + 0.1, 0.05, d), sc)
+	# (every board reaches 4 mm into its opening: flush with the wall's cut edge, the plaster flickered through it, Dec 24.
+	# The heads lie on the jambs, not in them.)
+	for x: float in [hx0 - 0.023, hx1 + 0.023]:
+		P.hbox(steel, Vector3(x, (y0 + y1 - 0.004) * 0.5, PZ), Vector3(0.054, y1 - y0 - 0.004, d), sc)
+	P.hbox(steel, Vector3(HATCH[0], y1 + 0.023, PZ), Vector3(hx1 - hx0 + 0.1, 0.054, d), sc)
 	var trim: Color = c["rail"]
 	var ax0: float = float(ARCH[0]) - float(ARCH[1]) * 0.5
 	var ax1: float = float(ARCH[0]) + float(ARCH[1]) * 0.5
 	var paint := K.s(k, "paint")
-	for x: float in [ax0 - 0.04, ax1 + 0.04]:
-		P.hbox(paint, Vector3(x, (FLOOR + float(ARCH[2]) + 0.08) * 0.5, PZ), Vector3(0.08, float(ARCH[2]) - FLOOR + 0.08, PT + 0.1), trim)
-	P.hbox(paint, Vector3(ARCH[0], float(ARCH[2]) + 0.04, PZ), Vector3(ax1 - ax0 + 0.16, 0.08, PT + 0.1), trim)
+	for x: float in [ax0 - 0.038, ax1 + 0.038]:
+		P.hbox(paint, Vector3(x, (FLOOR + float(ARCH[2]) - 0.004) * 0.5, PZ), Vector3(0.084, float(ARCH[2]) - FLOOR - 0.004, PT + 0.1), trim)
+	P.hbox(paint, Vector3(ARCH[0], float(ARCH[2]) + 0.038, PZ), Vector3(ax1 - ax0 + 0.16, 0.084, PT + 0.1), trim)
 	# a sign over the doorway, both sides
 	for sg: float in [1.0, -1.0]:
 		var z := PZ + sg * (PT * 0.5 + 0.012)
 		var bas := Basis() if sg > 0.0 else Basis(Vector3.UP, PI)
 		P.hbox(paint, Vector3(ARCH[0], float(ARCH[2]) + 0.3, z - sg * 0.006), Vector3(1.2, 0.2, 0.012), Color("#1d1615"))
-		CS().text(K.s(k, "gloss"), "CUTTING ROOM" if sg > 0.0 else "SHOP  (SMILE!)", Transform3D(bas, Vector3(ARCH[0], float(ARCH[2]) + 0.28, z + sg * 0.0005)),
+		CS().text(K.s(k, "gloss"), "CUTTING ROOM" if sg > 0.0 else "SHOP  (SMILE!)", Transform3D(bas, Vector3(ARCH[0], float(ARCH[2]) + 0.28, z + sg * 0.004)),
 				0.09, 1.1, Color("#e2552a"))
 
 
@@ -273,7 +276,7 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	for i in n:
 		var px0 := lerpf(x0, x1, float(i) / n)
 		var px1 := lerpf(x0, x1, float(i + 1) / n) + (0.04 if i < n - 1 else 0.0)
-		var pz := zb + (0.004 if i % 2 == 0 else 0.022)
+		var pz := zb + (0.0 if i % 2 == 0 else 0.028)   # (clear of the frame's tube, front and back)
 		_pane(glass, Vector3((px0 + px1) * 0.5, (CASE_LO + CASE_HI) * 0.5, pz), px1 - px0, CASE_HI - CASE_LO - 0.01)
 	var iron := K.s(k, "iron")
 	var bc := Color(0.14, 0.13, 0.13)
@@ -358,9 +361,12 @@ static func _meats(k: Dictionary) -> void:
 static func _card(k: Dictionary, at: Vector3, txt: String) -> void:
 	var bas := Basis(Vector3.RIGHT, -0.35)
 	P.hbox(K.s(k, "gloss"), at, Vector3(0.216, 0.066, 0.003), Color("#a01818"), bas)
-	P.hbox(K.s(k, "paint"), at, Vector3(0.206, 0.056, 0.0044), Color(0.98, 0.97, 0.94), bas)
-	DK.tube(K.s(k, "iron"), [at + bas * Vector3(0, -0.03, -0.0035), at + Vector3(0, -0.084, 0.0)], 0.003, Color(0.2, 0.2, 0.2), 4)
-	_text(K.s(k, "gloss"), txt, Transform3D(bas, at + bas * Vector3(0, -0.01, 0.0032)), 0.021, 0.186, Color("#a01818"))
+	for sg: float in [1.0, -1.0]:   # (its white, 3.4 mm off the red: any closer and the two take turns)
+		var m := at + bas.z * sg * 0.0049
+		CP._quad(K.s(k, "paint"), m - bas.x * 0.103 - bas.y * 0.028, m + bas.x * 0.103 - bas.y * 0.028, m + bas.x * 0.103 + bas.y * 0.028, m - bas.x * 0.103 + bas.y * 0.028,
+				Color(0.98, 0.97, 0.94), bas.z * sg)
+	DK.tube(K.s(k, "iron"), [at + bas * Vector3(0, -0.03, -0.0085), at + Vector3(0, -0.084, 0.0)], 0.003, Color(0.2, 0.2, 0.2), 4)
+	_text(K.s(k, "gloss"), txt, Transform3D(bas, at + bas * Vector3(0, -0.01, 0.0084)), 0.021, 0.186, Color("#a01818"))
 
 
 static var _lines := {}
@@ -433,8 +439,8 @@ static func _counter(k: Dictionary, c: Dictionary) -> void:
 	P.hbox(iron, r + Vector3(0, 0.3, 0.02), Vector3(0.24, 0.12, 0.08), Color(0.12, 0.11, 0.11))
 	for sg: float in [1.0, -1.0]:
 		var bas := Basis() if sg > 0.0 else Basis(Vector3.UP, PI)
-		P.hbox(K.s(k, "hc_glow"), r + Vector3(0, 0.305, 0.02 + sg * 0.041), Vector3(0.18, 0.06, 0.002), Color(0.2, 0.05, 0.04))
-		CS().text(K.s(k, "hc_glow"), "666", Transform3D(bas, r + Vector3(0, 0.285, 0.02 + sg * 0.0425)), 0.04, 0.16, Color(1.0, 0.35, 0.15))
+		P.hbox(K.s(k, "hc_glow"), r + Vector3(0, 0.305, 0.02 + sg * 0.0415), Vector3(0.18, 0.06, 0.005), Color(0.2, 0.05, 0.04))
+		CS().text(K.s(k, "hc_glow"), "666", Transform3D(bas, r + Vector3(0, 0.285, 0.02 + sg * 0.048)), 0.04, 0.16, Color(1.0, 0.35, 0.15))
 
 
 # The hanging dial scale over the counter: a chain from a hook in the ceiling, the round dial (a red needle), the pan
@@ -446,12 +452,12 @@ static func _scale(k: Dictionary, c: Dictionary) -> void:
 	var fz := Basis(Vector3.RIGHT, PI * 0.5)
 	P.into(K.s(k, "gloss"), Transform3D(fz, SCALE + Vector3(0, 0, -0.05)), func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.0, 0.0, Color(c["shade"])], [0.18, 0.0], [0.185, 0.03], [0.18, 0.1], [0.16, 0.1, Color(0.97, 0.96, 0.92)], [0.0, 0.1]], Vector3.ZERO, 28))
-	var face := SCALE.z + 0.052
+	var face := SCALE.z + 0.053
 	for i in 12:
 		var a := TAU * i / 12.0
 		P.hbox(K.s(k, "paint"), Vector3(SCALE.x + cos(a) * 0.13, SCALE.y + sin(a) * 0.13, face), Vector3(0.008, 0.025, 0.002), Color(0.1, 0.1, 0.1),
 				Basis(Vector3.BACK, a - PI * 0.5))
-	P.hbox(K.s(k, "gloss"), SCALE + Vector3(0.03, 0.05, 0.054), Vector3(0.008, 0.13, 0.003), Color(0.85, 0.1, 0.08), Basis(Vector3.BACK, -0.6))
+	P.hbox(K.s(k, "gloss"), SCALE + Vector3(0.03, 0.05, 0.057), Vector3(0.008, 0.13, 0.003), Color(0.85, 0.1, 0.08), Basis(Vector3.BACK, -0.6))
 	CS().text(K.s(k, "gloss"), "SOULS", Transform3D(Basis(), SCALE + Vector3(0, -0.07, 0.054)), 0.025, 0.1, Color(0.6, 0.1, 0.08))
 	var pan := SCALE + Vector3(0, -0.5, 0)
 	P.lathe(K.s(k, "steel"), [[0.0, 0.0, Color(0.75, 0.76, 0.78)], [0.12, 0.0], [0.19, 0.05], [0.2, 0.07], [0.185, 0.07], [0.11, 0.015], [0.0, 0.015]], pan, 20)
@@ -492,10 +498,10 @@ static func _displays(k: Dictionary, c: Dictionary) -> void:
 		P.hbox(K.s(k, "paint"), pl, Vector3(0.62, 0.3, 0.02), Color(c["chalk_bg"]), Basis(Vector3.RIGHT, -0.2))
 		DK.tube(K.s(k, "iron"), [pl + Vector3(0, -0.1, -0.03), Vector3(pl.x, SHOW_Y + 0.002, pl.z - 0.09)], 0.008, Color(0.15, 0.14, 0.14), 6)
 		var bas := Basis(Vector3.RIGHT, -0.2)
-		_text(K.s(k, "gloss"), "FRESH FROM" if d == 0 else "HAND-CURED", Transform3D(bas, pl + bas * Vector3(0, 0.05, 0.012)), 0.06, 0.55, Color(c["chalk"]))
-		_text(K.s(k, "gloss"), "THE PIT" if d == 0 else "IN BRIMSTONE", Transform3D(bas, pl + bas * Vector3(0, -0.06, 0.012)), 0.06, 0.55, Color(1.0, 0.45, 0.25))
+		_text(K.s(k, "gloss"), "FRESH FROM" if d == 0 else "HAND-CURED", Transform3D(bas, pl + bas * Vector3(0, 0.05, 0.014)), 0.06, 0.55, Color(c["chalk"]))
+		_text(K.s(k, "gloss"), "THE PIT" if d == 0 else "IN BRIMSTONE", Transform3D(bas, pl + bas * Vector3(0, -0.06, 0.014)), 0.06, 0.55, Color(1.0, 0.45, 0.25))
 		# (both pigs grin at the street, each turned a little towards the door)
-		BM.pig(k, Transform3D(Basis(Vector3.UP, 0.2 if d == 0 else -0.3), Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else 0.15), SHOW_Y + 0.002, 4.85)), 0.2 + 0.5 * d)
+		BM.pig(k, Transform3D(Basis(Vector3.UP, 0.2 if d == 0 else -0.3), Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else 0.15), SHOW_Y + 0.008, 4.85)), 0.2 + 0.5 * d)
 
 
 # An S-hook hung from a rail at `top`: returns its lower crook.
@@ -524,7 +530,7 @@ static func _board(k: Dictionary, look: int, c: Dictionary) -> void:
 		P.hbox(paint, Vector3(x, (y0 + y1) * 0.5, z + 0.023), Vector3(0.05, y1 - y0, 0.046), fr)
 	var chalk: Color = c["chalk"]
 	var title := Color("#ff8a5a")
-	var face := z + 0.0255
+	var face := z + 0.028
 	var mid := (x0 + x1) * 0.6
 	P.hbox(paint, Vector3(mid, (y0 + y1) * 0.5 - 0.04, face), Vector3(0.012, y1 - y0 - 0.25, 0.002), Color(chalk).darkened(0.2))
 	var cols := [[MENU_A, (x0 + mid) * 0.5, mid - x0 - 0.2], [MENU_B[look], (mid + x1) * 0.5, x1 - mid - 0.2]]
@@ -541,14 +547,13 @@ static func _board(k: Dictionary, look: int, c: Dictionary) -> void:
 		P.hbox(paint, Vector3(x1 - 0.17 + (i - 1) * 0.035 - 0.05, y0 + 0.34 + 0.0, face), Vector3(0.01, 0.07, 0.002), dc, Basis(Vector3.BACK, 0.4))
 
 
-# The magnetic knife strip behind the counter: a black bar, two cleavers and three knives on it (their tips bloody).
+# The magnetic knife strip behind the counter: a black bar, two cleavers and three knives on it (blood along three edges).
 static func _knives(k: Dictionary) -> void:
 	var z := PZ + PT * 0.5 + 0.006
 	var y: float = KNIVES[2]
 	P.hbox(K.s(k, "iron"), Vector3((KNIVES[0] + KNIVES[1]) * 0.5, y, z + 0.012), Vector3(KNIVES[1] - KNIVES[0], 0.05, 0.024), Color(0.1, 0.1, 0.1))
 	var steel := K.s(k, "steel")
 	var wood := K.s(k, "wood")
-	var food := K.s(k, "food")
 	for i in 5:
 		var x := lerpf(KNIVES[0] + 0.15, KNIVES[1] - 0.15, i / 4.0)
 		var cleaver := i == 1 or i == 3
@@ -557,7 +562,7 @@ static func _knives(k: Dictionary) -> void:
 		P.hbox(steel, Vector3(x, y + bl * 0.5 - 0.06, z + 0.03), Vector3(bw, bl, 0.006), Color(0.8, 0.81, 0.83))
 		P.hbox(wood, Vector3(x - (bw * 0.5 - 0.02 if cleaver else 0.0), y - 0.13, z + 0.032), Vector3(0.03, 0.14, 0.022), Color("#3a2216"))
 		if i % 2 == 0:
-			P.hbox(food, Vector3(x, y + bl - 0.08, z + 0.0335), Vector3(bw * 0.9, 0.05, 0.001), BS().BLOOD)
+			BB.lay(BB.bucket(k), BB.WIPE, Vector3(x, y + bl - 0.13, z + 0.033), Vector3.UP, Vector3.LEFT, Vector2(0.07, 0.02), BB.STEEL, {"dry": 0.45})
 
 
 # The cuts chart on the right wall: a framed board, "KNOW YOUR CUTS", a fat cartoon pig with little horns (a devil's
@@ -568,61 +573,74 @@ static func _chart(k: Dictionary, c: Dictionary) -> void:
 	var w: float = CHART[1]
 	var y0: float = CHART[2]
 	var y1: float = CHART[3]
-	var o := Vector3(WALL_X + 0.035, (y0 + y1) * 0.5, cz)   # (the wall's face, the board's middle)
+	var o := Vector3(WALL_X - 0.021, (y0 + y1) * 0.5, cz)   # (the board's face, its middle: it stands on the plaster at x 5.72)
 	var at := func(u: float, v: float, d: float) -> Vector3:
 		return o + bas * Vector3(u, v, d)
 	var paint := K.s(k, "paint")
 	P.hbox(paint, at.call(0.0, 0.0, -0.012), Vector3(w, y1 - y0, 0.024), Color("#efe3c8"), bas)
-	for e: Array in [[0.0, (y1 - y0) * 0.5, w + 0.08, 0.04], [0.0, -(y1 - y0) * 0.5, w + 0.08, 0.04]]:
-		P.hbox(paint, at.call(e[0], e[1], -0.016), Vector3(e[2], e[3], 0.032), Color(c["chalk_frame"]), bas)
-	for sx: float in [-1.0, 1.0]:
-		P.hbox(paint, at.call(sx * (w * 0.5 + 0.02), 0.0, -0.016), Vector3(0.04, y1 - y0, 0.032), Color(c["chalk_frame"]), bas)
+	for sg: float in [-1.0, 1.0]:   # (the frame, 8 mm proud of the board)
+		P.hbox(paint, at.call(0.0, sg * (y1 - y0) * 0.5, -0.008), Vector3(w + 0.08, 0.04, 0.032), Color(c["chalk_frame"]), bas)
+		P.hbox(paint, at.call(sg * (w * 0.5 + 0.02), 0.0, -0.008), Vector3(0.04, y1 - y0 - 0.04, 0.032), Color(c["chalk_frame"]), bas)
 	var n := bas.z
 	var ink := Color(0.2, 0.08, 0.07)
-	_text(K.s(k, "gloss"), "KNOW YOUR CUTS", Transform3D(bas, at.call(0.0, 0.4, 0.0015)), 0.09, w - 0.2, Color("#8e1b1b"))
+	_text(K.s(k, "gloss"), "KNOW YOUR CUTS", Transform3D(bas, at.call(0.0, 0.4, 0.004)), 0.09, w - 0.2, Color("#8e1b1b"))
 	var pink := Color(0.93, 0.6, 0.64)
 	var gloss := K.s(k, "gloss")
 	var right := bas.x
 	var up := bas.y
-	# the body, the head, the snout
-	_oval(gloss, at.call(0.05, -0.02, 0.002), right, up, n, 0.42, 0.22, pink)
-	_oval(gloss, at.call(-0.43, 0.08, 0.003), right, up, n, 0.16, 0.15, pink)
-	_oval(gloss, at.call(-0.56, 0.05, 0.004), right, up, n, 0.065, 0.05, pink.darkened(0.15))
+	# the pig, bottom to top: the legs, the body, the head, the ears, the horns (little red ones), the snout. One flat layer: each
+	# piece is cut out of the ones under it.
+	var parts := []
+	for lx: float in [-0.22, -0.08, 0.2, 0.34]:
+		parts.append([PackedVector2Array([Vector2(lx - 0.035, -0.34), Vector2(lx + 0.035, -0.34), Vector2(lx + 0.035, -0.2), Vector2(lx - 0.035, -0.2)]), pink.darkened(0.05)])
+	parts.append([_oval(0.05, -0.02, 0.42, 0.22), pink])
+	parts.append([_oval(-0.43, 0.08, 0.16, 0.15), pink])
+	for e: Array in [[-0.37, 0.2, -0.3], [-0.47, 0.21, 0.15]]:
+		parts.append([PackedVector2Array([Vector2(e[0] - 0.04, e[1]), Vector2(e[0] + 0.04, e[1]), Vector2(e[0] + e[2] * 0.1, e[1] + 0.09)]), pink.darkened(0.08)])
+	for e: Array in [[-0.4, 0.22, 0.3], [-0.5, 0.2, -0.3]]:
+		parts.append([PackedVector2Array([Vector2(e[0] - 0.02, e[1]), Vector2(e[0] + 0.02, e[1]), Vector2(e[0] + e[2] * 0.06, e[1] + 0.08)]), Color(0.75, 0.08, 0.06)])
+	parts.append([_oval(-0.56, 0.05, 0.065, 0.05), pink.darkened(0.15)])
+	for i in parts.size():
+		var left := [parts[i][0]]
+		for j in range(i + 1, parts.size()):
+			var cut := []
+			for piece: PackedVector2Array in left:
+				cut.append_array(Geometry2D.clip_polygons(piece, parts[j][0]))
+			left = cut
+		for piece: PackedVector2Array in left:
+			_flat(gloss, piece, at, 0.004, parts[i][1], n)
+	# on it: the nostrils, an eye, the dashed lines
 	for d: float in [-0.02, 0.02]:
-		_oval(gloss, at.call(-0.56 + d, 0.05, 0.005), right, up, n, 0.01, 0.014, ink)
-	_oval(gloss, at.call(-0.44, 0.14, 0.004), right, up, n, 0.018, 0.022, ink)
-	for e: Array in [[-0.37, 0.2, -0.3], [-0.47, 0.21, 0.15]]:   # the ears
-		var b0: Vector3 = at.call(e[0], e[1], 0.0045)
-		CP._tri(gloss, b0 - right * 0.04, b0 + right * 0.04, b0 + (up * 0.09 + right * float(e[2]) * 0.1), pink.darkened(0.08), n)
-	for e: Array in [[-0.4, 0.22, 0.3], [-0.5, 0.22, -0.3]]:   # the horns, little red ones
-		var b1: Vector3 = at.call(e[0], e[1], 0.006)
-		CP._tri(gloss, b1 - right * 0.02, b1 + right * 0.02, b1 + up * 0.08 + right * float(e[2]) * 0.06, Color(0.75, 0.08, 0.06), n)
-	for lx: float in [-0.22, -0.08, 0.2, 0.34]:   # the legs
-		var lb: Vector3 = at.call(lx, -0.2, 0.0015)
-		CP._quad(gloss, lb - right * 0.035, lb + right * 0.035, lb + right * 0.035 - up * 0.14, lb - right * 0.035 - up * 0.14, pink.darkened(0.05), n)
+		_flat(gloss, _oval(-0.56 + d, 0.05, 0.01, 0.014), at, 0.008, ink, n)
+	_flat(gloss, _oval(-0.44, 0.14, 0.018, 0.022), at, 0.008, ink, n)
 	var tail := []
 	for j in 9:
 		var a := j / 8.0 * TAU * 1.2
 		tail.append(at.call(0.48 + 0.05 * (j / 8.0) + 0.03 * cos(a), 0.06 + 0.03 * sin(a), 0.006))
 	DK.tube(gloss, tail, 0.008, pink.darkened(0.1), 6)
-	# the dashed lines and the cuts' names
 	for i in 3:
 		var lx := -0.22 + i * 0.2
 		for j in 6:
-			var ly := 0.17 - j * 0.07
-			var p: Vector3 = at.call(lx, ly, 0.0055)
+			var p: Vector3 = at.call(lx, 0.17 - j * 0.07, 0.008)
 			CP._quad(gloss, p - right * 0.004, p + right * 0.004, p + right * 0.004 - up * 0.04, p - right * 0.004 - up * 0.04, ink, n)
 	for i in 4:
-		_text(K.s(k, "gloss"), CUTS[i], Transform3D(bas, at.call(-0.33 + i * 0.22, -0.43, 0.0015)), 0.035, 0.2, ink)
+		_text(K.s(k, "gloss"), CUTS[i], Transform3D(bas, at.call(-0.33 + i * 0.22, -0.43, 0.004)), 0.035, 0.2, ink)
 
 
-# A flat oval (a fan), lying on a surface: c its middle, rx, ry its half sizes along right and up.
-static func _oval(st: SurfaceTool, c: Vector3, right: Vector3, up: Vector3, n: Vector3, rx: float, ry: float, col: Color) -> void:
+# An oval's outline, its middle at x, y.
+static func _oval(x: float, y: float, rx: float, ry: float) -> PackedVector2Array:
 	var m := 20 if maxf(rx, ry) > 0.05 else 10
+	var out := PackedVector2Array()
 	for i in m:
-		var a0 := TAU * i / m
-		var a1 := TAU * (i + 1) / m
-		CP._tri(st, c, c + right * cos(a0) * rx + up * sin(a0) * ry, c + right * cos(a1) * rx + up * sin(a1) * ry, col, n)
+		out.append(Vector2(x + cos(TAU * i / m) * rx, y + sin(TAU * i / m) * ry))
+	return out
+
+
+# A flat piece of the chart, d over its board.
+static func _flat(st: SurfaceTool, shape: PackedVector2Array, at: Callable, d: float, col: Color, n: Vector3) -> void:
+	var ids := Geometry2D.triangulate_polygon(shape)
+	for i in range(0, ids.size() - 2, 3):
+		CP._tri(st, at.call(shape[ids[i]].x, shape[ids[i]].y, d), at.call(shape[ids[i + 1]].x, shape[ids[i + 1]].y, d), at.call(shape[ids[i + 2]].x, shape[ids[i + 2]].y, d), col, n)
 
 
 # The bench under the right casement (padded red seat on black legs) and the "take a number" post.
@@ -639,13 +657,13 @@ static func _bench_and_ticket(k: Dictionary, c: Dictionary) -> void:
 		P.lathe(st, [[0.0, 0.0, Color(c["shade"])], [0.12, 0.0], [0.12, 0.1], [0.0, 0.1]], Vector3.ZERO, 20))
 	for sg: float in [1.0, -1.0]:
 		var bas := Basis() if sg > 0.0 else Basis(Vector3.UP, PI)
-		_text(K.s(k, "paint"), "TAKE A", Transform3D(bas, t + Vector3(0, 1.33, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
-		_text(K.s(k, "paint"), "NUMBER", Transform3D(bas, t + Vector3(0, 1.28, sg * 0.0505)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
+		_text(K.s(k, "paint"), "TAKE A", Transform3D(bas, t + Vector3(0, 1.33, sg * 0.054)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
+		_text(K.s(k, "paint"), "NUMBER", Transform3D(bas, t + Vector3(0, 1.28, sg * 0.054)), 0.035, 0.2, Color(0.97, 0.94, 0.88))
 	P.hbox(K.s(k, "paint"), t + Vector3(0, 1.18, 0.06), Vector3(0.06, 0.04, 0.03), Color(0.97, 0.96, 0.92))
 	P.hbox(K.s(k, "paint"), t + Vector3(0, 1.47, 0), Vector3(0.34, 0.07, 0.012), Color(0.1, 0.09, 0.09))
 	DK.tube(iron, [t + Vector3(0, 1.4, 0), t + Vector3(0, 1.435, 0)], 0.006, dark, 6)
 	for sg: float in [1.0, -1.0]:
-		_text(K.s(k, "hc_glow"), "NOW SERVING: 666", Transform3D(Basis() if sg > 0.0 else Basis(Vector3.UP, PI), t + Vector3(0, 1.458, sg * 0.0065)),
+		_text(K.s(k, "hc_glow"), "NOW SERVING: 666", Transform3D(Basis() if sg > 0.0 else Basis(Vector3.UP, PI), t + Vector3(0, 1.458, sg * 0.01)),
 				0.03, 0.3, Color(1.0, 0.35, 0.15))
 
 
@@ -690,12 +708,12 @@ static func _smoker(k: Dictionary, c: Dictionary) -> void:
 	P.into(K.s(k, "gloss"), Transform3D(Basis(Vector3.BACK, -PI * 0.5), dial), func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.0, 0.0, Color(0.15, 0.14, 0.14)], [0.1, 0.0], [0.1, 0.03], [0.085, 0.035, Color(0.97, 0.95, 0.9)], [0.0, 0.035]], Vector3.ZERO, 20))
 	var tb := Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)   # (reads from the room: along -z, facing +x)
-	CS().text(K.s(k, "gloss"), "666", Transform3D(tb, dial + Vector3(0.037, -0.03, 0)), 0.03, 0.12, Color("#a01818"))
-	P.hbox(K.s(k, "gloss"), dial + Vector3(0.038, 0.03, 0.02), Vector3(0.002, 0.07, 0.008), Color(0.85, 0.1, 0.08), Basis(Vector3.RIGHT, 0.7))
+	CS().text(K.s(k, "gloss"), "666", Transform3D(tb, dial + Vector3(0.0385, -0.03, 0)), 0.03, 0.12, Color("#a01818"))
+	P.hbox(K.s(k, "gloss"), dial + Vector3(0.0425, 0.03, 0.02), Vector3(0.002, 0.07, 0.008), Color(0.85, 0.1, 0.08), Basis(Vector3.RIGHT, 0.7))
 	# the firebox: an iron door, its grille, the embers behind
 	var fy := 0.42
 	P.hbox(iron, Vector3(fx + 0.012, fy, mz), Vector3(0.024, 0.46, 0.7), dark)
-	P.hbox(K.s(k, "hc_glow"), Vector3(fx + 0.026, fy + 0.03, mz), Vector3(0.002, 0.2, 0.5), Color(0.95, 0.3, 0.08))
+	P.hbox(K.s(k, "hc_glow"), Vector3(fx + 0.026, fy + 0.03, mz), Vector3(0.004, 0.2, 0.5), Color(0.95, 0.3, 0.08))
 	for i in 7:
 		P.hbox(iron, Vector3(fx + 0.032, fy + 0.03, mz - 0.24 + i * 0.08), Vector3(0.012, 0.22, 0.022), dark)
 	P.hbox(iron, Vector3(fx + 0.032, fy + 0.15, mz), Vector3(0.012, 0.022, 0.52), dark)
@@ -734,7 +752,7 @@ static func _saw(k: Dictionary, c: Dictionary) -> void:
 	P.hbox(steel, o + Vector3(0, 1.32, 0.0), Vector3(0.012, 0.76, 0.03), Color(0.9, 0.9, 0.92))
 	P.hbox(gloss, o + Vector3(0, 1.62, -0.03), Vector3(0.08, 0.4, 0.08), red.darkened(0.15))
 	P.hbox(K.s(k, "iron"), o + Vector3(0.24, 1.1, -0.09), Vector3(0.12, 0.08, 0.05), Color(0.1, 0.1, 0.1))
-	BS().splat(K.s(k, "food"), o + Vector3(0.1, 0.962, 0.05), Vector3.RIGHT, Vector3.BACK, Vector3.UP, 0.08, 71)
+	BB.lay(BB.bucket(k), BB.POOL_B, o + Vector3(0.1, 0.96, 0.05), Vector3.RIGHT, Vector3.FORWARD, 0.22, BB.STEEL, {"dry": 0.15})
 
 
 # The kitchen kit (the bakery's): the two-door refrigerator, the three-bowl sink against the partition, the hand sink,
@@ -742,7 +760,8 @@ static func _saw(k: Dictionary, c: Dictionary) -> void:
 static func _kitchen(k: Dictionary) -> void:
 	BK._place(k, BK.xf_at(Vector3(WALL_X - 0.4, FLOOR, FRIDGE_Z), Vector3.LEFT), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: BK.fridge(kk, 1.3, 2))
 	BK._place(k, BK.xf_at(Vector3(SINK_X, FLOOR, PZ - PT * 0.5 - 0.035 - 0.33), Vector3.FORWARD), ["polished"], func(kk: Dictionary) -> void: BK.sink(kk, 1.8))
-	BK._place(k, BK.xf_at(Vector3(WALL_X + 0.015, FLOOR, HAND_Z), Vector3.LEFT), ["polished"], func(kk: Dictionary) -> void: BK.hand_sink(kk))
+	# (its splashback 8 mm out of the tiles: it stood behind them)
+	BK._place(k, BK.xf_at(Vector3(WALL_X - 0.003, FLOOR, HAND_Z), Vector3.LEFT), ["polished"], func(kk: Dictionary) -> void: BK.hand_sink(kk))
 	for d: Vector3 in DRAINS:
 		BK._place(k, Transform3D(Basis(), d + Vector3(0, 0.004, 0)), ["steel", "iron"], func(kk: Dictionary) -> void: BK.drain(kk))
 
@@ -756,14 +775,14 @@ static func _block(k: Dictionary, at: Vector3, i: int) -> void:
 	for j in 6:
 		var x := -0.65 + (j + 0.5) * 1.3 / 6.0
 		P.hbox(wood, at + Vector3(x, (ty + top) * 0.5 - at.y, 0), Vector3(1.3 / 6.0 - 0.002, top - ty, 0.8), Color("#c09060") if j % 2 == 0 else Color("#a87848"))
-	P.hbox(wood, at + Vector3(0, (ty + top) * 0.5 - at.y, 0), Vector3(1.29, top - ty - 0.006, 0.79), Color("#5a3a22"))   # (its core: nothing shows through the glue lines)
+	P.hbox(wood, at + Vector3(0, (ty + top) * 0.5 - at.y, 0), Vector3(1.29, top - ty - 0.01, 0.79), Color("#5a3a22"))   # (its core: nothing shows through the glue lines)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			P.hbox(wood, at + Vector3(sx * 0.55, (ty - at.y) * 0.5, sz * 0.3), Vector3(0.12, ty - at.y, 0.12), Color("#5a3a22"))
 	P.hbox(wood, at + Vector3(0, 0.2, 0), Vector3(1.0, 0.03, 0.5), Color("#6a4628"))
-	var food := K.s(k, "food")
-	BS().splat(food, at + Vector3(0.25 - 0.4 * i, top - at.y + 0.003, 0.1), Vector3.RIGHT, Vector3.BACK, Vector3.UP, 0.13, 81 + i)
-	BS().splat(food, at + Vector3(-0.35 + 0.6 * i, top - at.y + 0.003, -0.18), Vector3.RIGHT, Vector3.BACK, Vector3.UP, 0.07, 91 + i)
+	var blood := BB.bucket(k)
+	BB.lay(blood, BB.POOL_B, at + Vector3(0.25 - 0.4 * i, top - at.y, 0.1), Vector3.RIGHT, Vector3.FORWARD, 0.35, BB.WOOD, {"dry": 0.2, "creep": 2, "flip": false})
+	BB.lay(blood, BB.POOL, at + Vector3(-0.35 + 0.62 * i, top - at.y, -0.18 - 0.05 * i), Vector3.LEFT, Vector3.BACK, 0.18, BB.WOOD, {"dry": 0.4, "creep": 2})
 	if i != 0:
 		return
 	# the cleaver sunk in it
@@ -775,7 +794,7 @@ static func _block(k: Dictionary, at: Vector3, i: int) -> void:
 	var right := tilt * Vector3.RIGHT
 	P.tube(wood, [h0, h0 + right * 0.2], 0.02, Color("#3a2216"), 10)
 	for sg: float in [1.0, -1.0]:
-		BS().splat(food, xf * Vector3(-0.05, 0.08, sg * 0.0065), right, tilt * Vector3.UP, Vector3.BACK * sg, 0.05, 101 + int(sg))
+		BB.lay(blood, BB.WIPE, xf * Vector3(-0.03 * sg, 0.08, sg * 0.006), right * sg, tilt * Vector3.UP, Vector2(0.14, 0.05), BB.STEEL, {"dry": 0.3})
 
 
 # The meat rail across the cutting room: a steel tube on hangers from the ceiling, empty S-hooks along it.
@@ -796,35 +815,41 @@ static func _rail(k: Dictionary) -> void:
 		_s_hook(steel, Vector3(x, y - 0.025, z))
 
 
-# The blood: splashes on the floors (a trail of drops to a drain), the walls by the saw and the smokehouse, under the
-# hatch, on the case and the counter; handprints on the partition and the right wall. Cartoon red, wet.
+# The blood (butcher_blood.gd: splashes and smears, never a run or a drip): on the floors (one dragged, one trodden, a trail of
+# drops to a drain), the walls by the saw and the smokehouse, the case, the counter and the hatch's ledge; handprints on the
+# partition and the right wall. Every face below is the REAL one: looks-only boxes stand 4 mm out of their numbers.
 static func _blood(k: Dictionary) -> void:
-	var st := K.s(k, "food")
-	var B = BS()
-	var fy := FLOOR + 0.004
-	var i := 0
-	for f: Array in [[-3.6, 0.0, 0.2], [-0.9, -0.15, 0.14], [1.2, 1.9, 0.1], [-2.3, 0.25, 0.1], [-2.7, -2.0, 0.24], [-1.3, -3.6, 0.18],
-			[0.5, -2.1, 0.16], [2.0, -3.7, 0.2], [3.2, -4.2, 0.15], [4.6, -1.6, 0.09]]:
-		B.splat(st, Vector3(f[0], fy, f[1]), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, f[2], 200 + i)
-		i += 1
-	# a trail of drops from the block to the drain
+	var st := BB.bucket(k)
+	var r := Vector3.RIGHT
+	var l := Vector3.LEFT
+	var turn := func(a: float) -> Vector3: return Vector3(cos(a), 0.0, -sin(a))
+	# [shape, x, z, the way it was thrown or dragged, half its cell, how dry, mirrored] (clear of the drains: iron and blood in one plane)
+	for f: Array in [[BB.DRAG, -3.6, 0.0, 0.05, 0.56, 0.35, false], [BB.POOL_B, -0.68, -0.13, 0.3, 0.38, 0.25, false],
+			[BB.TRODDEN, 1.2, 1.9, 1.2, 0.31, 0.5, false], [BB.POOL, -2.7, -2.0, -0.12, 0.66, 0.1, false], [BB.DRAG, -1.3, -3.6, 3.0, 0.47, 0.3, true],
+			[BB.POOL_B, 0.5, -2.1, 2.9, 0.43, 0.2, false], [BB.POOL, 1.85, -3.62, 3.3, 0.54, 0.15, false], [BB.POOL_B, 3.2, -4.17, 0.2, 0.42, 0.15, true],
+			[BB.POOL_B, 4.6, -1.6, 2.2, 0.25, 0.5, false]]:
+		var along: Vector3 = turn.call(f[3])
+		var across := Vector3.UP.cross(along) * (-1.0 if f[6] else 1.0)
+		BB.lay(st, f[0], Vector3(f[1], FLOOR, f[2]), along, across, f[4], BB.TILE, {"dry": f[5], "flip": f[6], "creep": 1 if f[0] in [BB.DRAG, BB.TRODDEN] else 2})
+	# a trail of drops from the block to the drain, each thrown the way it was carried
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 666
-	var a := Vector3(-1.5, fy, -2.4)
-	var b := Vector3(DRAINS[0].x, fy, DRAINS[0].z)
+	var a := Vector3(-1.5, FLOOR, -2.4)
+	var b := Vector3(DRAINS[0].x - 0.24, FLOOR, float(DRAINS[0].z) - 0.09)
+	var way := (b - a).normalized()
 	for j in 9:
-		var p := a.lerp(b, (j + 0.5) / 9.0) + Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05))
-		B._dot(st, p, Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, rng.randf_range(0.018, 0.04), B.BLOOD)
+		var p := a.lerp(b, (j + 0.5) / 9.0) + Vector3.UP.cross(way) * rng.randf_range(0.03, 0.06) * (1.0 if j % 2 == 0 else -1.0) + way * rng.randf_range(-0.012, 0.012)
+		BB.drop(st, p, way, Vector3.UP.cross(way), rng.randf_range(0.018, 0.034), [8, 0, 13, 9, 4, 10, 1, 15, 11][j], BB.TILE, 0.3)
 	# walls: by the saw (back wall), beside the smokehouse (left wall), by the hatch
-	var bz := -WALL_Z - 0.019   # (the tiles' face)
-	B.splat(st, Vector3(3.95, 1.25, bz), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.17, 301)
-	var lx := -WALL_X + 0.019
-	B.splat(st, Vector3(lx, 1.05, -3.2), Vector3.BACK, Vector3.UP, Vector3.RIGHT, 0.13, 302)
+	var tx := WALL_X - 0.007   # (the tiles' faces)
+	var tz := WALL_Z - 0.007
+	BB.lay(st, BB.BURST, Vector3(3.95, 1.0, -tz), r, Vector3.UP, 0.42, BB.TILE, {"dry": 0.35, "creep": 1, "lift": 2})
+	BB.lay(st, BB.BURST, Vector3(-tx, 1.0, -3.2), Vector3.BACK, Vector3.UP, 0.36, BB.TILE, {"dry": 0.4, "creep": 1, "flip": true, "lift": 2})
 	var back := PZ - PT * 0.5 - 0.021
-	B.handprint(st, Vector3(2.35, 1.2, back), Vector3.LEFT, Vector3.UP, Vector3.FORWARD, 1.0, 11)
-	B.handprint(st, Vector3(WALL_X - 0.019, 1.15, 1.55), Vector3.BACK, Vector3.UP, Vector3.LEFT, 1.0, 12)
-	B.handprint(st, Vector3(-4.2, 1.25, back), Vector3.LEFT, Vector3.UP, Vector3.FORWARD, 0.9, 13)
-	# the case's and the counter's fronts, the hatch's ledge
-	B.splat(st, Vector3(-2.0, 0.38, float(CASE[3]) + 0.004), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.09, 303)
-	B.handprint(st, Vector3(0.75, 0.62, float(CTR[3]) + 0.017), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.9, 14)
-	B.splat(st, Vector3(float(HATCH[0]) + 0.3, float(HATCH[2]) + LEDGE + 0.003, PZ + 0.05), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.08, 304)
+	BB.hand(st, Vector3(2.35, 1.2, back), l, Vector3.UP, 1.0, BB.TILE)
+	BB.hand(st, Vector3(tx, 1.15, 1.55), Vector3.BACK, Vector3.UP, 1.0, BB.TILE)
+	BB.hand(st, Vector3(-4.2, 1.25, back), l, Vector3.UP, 0.9, BB.TILE)
+	# the case's and the counter's fronts (the counter's panel stands 14 mm out), the hatch's ledge
+	BB.lay(st, BB.BURST, Vector3(-2.0, 0.36, CASE[3]), r, Vector3.UP, 0.27, BB.STEEL, {"dry": 0.35, "lift": 3})
+	BB.hand(st, Vector3(0.75, 0.62, float(CTR[3]) + 0.014), r, Vector3.UP, 0.9, BB.STEEL)
+	BB.lay(st, BB.POOL_B, Vector3(float(HATCH[0]) + 0.3, float(HATCH[2]) + LEDGE, PZ + 0.05), r, Vector3.FORWARD, 0.2, BB.STEEL, {"dry": 0.3})
