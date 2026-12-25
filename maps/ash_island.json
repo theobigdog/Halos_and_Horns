@@ -4594,11 +4594,6 @@
     -0.02,
     -27.527
    ],
-   "rot": [
-    0.0,
-    0.0,
-    0.0
-   ],
    "size": [
     1.36,
     1.36,
@@ -11955,12 +11950,5144 @@
     1.674
    ],
    "type": "building"
+  },
+  {
+   "kind": "rowing_boat",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    14.6,
+    0.03,
+    22.3
+   ],
+   "rot": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "rowing_boat",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -32.7,
+    0.03,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "medieval/tent",
+   "pos": [
+    5.6,
+    0.03,
+    -20.2
+   ],
+   "rot": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "style": 35,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/tent",
+   "pos": [
+    2.6,
+    0.03,
+    -12.4
+   ],
+   "rot": [
+    0.0,
+    -12.0,
+    0.0
+   ],
+   "style": 35,
+   "type": "model"
+  },
+  {
+   "kind": "firepit_stone",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -5.2,
+    0.03,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "dungeon/rubble_wood",
+   "pos": [
+    -14.6,
+    0.03,
+    -19.4
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "bone_rib",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.0,
+    0.03,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "size": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "bone_rib",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.3,
+    0.03,
+    0.9
+   ],
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "medieval/wheelbarrow",
+   "pos": [
+    21.2,
+    0.03,
+    1.7
+   ],
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/wheelbarrow",
+   "pos": [
+    5.2,
+    0.03,
+    9.9
+   ],
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "halloween/fence_broken",
+   "pos": [
+    5.0,
+    0.03,
+    7.7
+   ],
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "halloween/fence_broken",
+   "pos": [
+    -31.0,
+    0.03,
+    14.9
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "halloween/post_skull",
+   "pos": [
+    -8.2,
+    0.03,
+    -13.4
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "halloween/post_skull",
+   "pos": [
+    6.9,
+    0.03,
+    -28.0
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 3,
+   "model": "halloween/post_skull",
+   "pos": [
+    -24.9,
+    0.03,
+    -7.6
+   ],
+   "rot": [
+    0.0,
+    150.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    9.84,
+    0.03,
+    21.376
+   ],
+   "prop": "medieval/flag_red",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.863,
+    0.03,
+    20.825
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    65.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.641,
+    0.03,
+    19.932
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    327.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.72,
+    0.03,
+    20.394
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.75,
+    0.93,
+    20.388
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.164,
+    0.03,
+    21.455
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.143,
+    0.03,
+    21.548
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    22.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.805,
+    0.03,
+    20.475
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.76,
+    0.1,
+    19.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.613,
+    0.03,
+    20.019
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.526,
+    0.03,
+    18.972
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    206.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.645,
+    0.03,
+    18.457
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    312.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.5,
+    0.03,
+    -20.3
+   ],
+   "prop": "dungeon/bed_frame",
+   "rot": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.6,
+    0.03,
+    -18.9
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.8,
+    0.03,
+    -18.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    334.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.9,
+    0.03,
+    -20.9
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    123.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.0,
+    0.03,
+    -22.6
+   ],
+   "prop": "dungeon/table_medium_broken",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.574,
+    0.03,
+    -20.372
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    88.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.9,
+    0.03,
+    -23.9
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    106.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.529,
+    0.03,
+    -21.454
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.894,
+    0.03,
+    -19.741
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    33.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.02,
+    0.03,
+    -17.8
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    294.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.03,
+    -24.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.5,
+    0.03,
+    -22.4
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    22.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.64,
+    0.03,
+    4.376
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    184.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.682,
+    0.1,
+    3.362
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    98.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.9,
+    0.03,
+    1.0
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    14.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.03,
+    3.3
+   ],
+   "prop": "med_cauldron",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.2,
+    0.03,
+    2.3
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    328.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.28,
+    0.06,
+    4.8
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.28,
+    0.96,
+    4.8
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.03,
+    0.9
+   ],
+   "prop": "dungeon/table_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.78,
+    0.9
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.24,
+    0.03,
+    2.0
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    184.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.238,
+    0.03,
+    1.542
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.252,
+    0.03,
+    0.443
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    304.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.44,
+    0.03,
+    4.5
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    83.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.3,
+    0.03,
+    1.6
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    86.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.3,
+    0.03,
+    0.9
+   ],
+   "prop": "tool_axe_block",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.28,
+    0.03,
+    18.4
+   ],
+   "prop": "tool_tongs_rack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.1,
+    0.03,
+    16.0
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    163.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.04,
+    0.03,
+    18.6
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    306.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.857,
+    0.03,
+    19.352
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    121.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.789,
+    0.03,
+    16.342
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.789,
+    0.93,
+    16.342
+   ],
+   "prop": "tool_box_medieval",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.9,
+    0.03,
+    16.2
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.764,
+    0.03,
+    16.355
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.03,
+    14.6
+   ],
+   "prop": "medieval/weaponrack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.859,
+    0.03,
+    15.868
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    63.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.671,
+    0.03,
+    16.346
+   ],
+   "prop": "tool_hammer_sledge",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.03,
+    17.1
+   ],
+   "prop": "tool_anvil",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.4,
+    0.03,
+    20.52
+   ],
+   "prop": "tool_axe_block",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -31.115,
+    0.03,
+    15.485
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -30.4,
+    0.03,
+    16.0
+   ],
+   "prop": "acre_tablet_horns",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.943,
+    0.03,
+    18.852
+   ],
+   "prop": "halloween/gravemarker_A",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.118,
+    0.03,
+    19.512
+   ],
+   "prop": "halloween/gravemarker_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.4,
+    0.03,
+    16.9
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.6,
+    0.03,
+    15.8
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.24,
+    0.03,
+    16.024
+   ],
+   "prop": "acre_cross",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.706,
+    0.03,
+    17.841
+   ],
+   "prop": "tool_spade_medieval",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.602,
+    0.03,
+    17.26
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    355.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -31.479,
+    0.03,
+    16.693
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.345,
+    0.03,
+    11.143
+   ],
+   "prop": "halloween/grave_B",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.6,
+    0.06,
+    12.4
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    186.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.96,
+    0.03,
+    9.8
+   ],
+   "prop": "acre_cross",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.457,
+    0.03,
+    11.748
+   ],
+   "prop": "halloween/gravemarker_B",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.8,
+    0.06,
+    11.0
+   ],
+   "prop": "halloween/gravemarker_A",
+   "rot": [
+    0.0,
+    143.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.4,
+    0.03,
+    12.12
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.606,
+    0.03,
+    13.341
+   ],
+   "prop": "halloween/skull_candle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.929,
+    0.03,
+    13.946
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    344.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    0.03,
+    11.8
+   ],
+   "prop": "acre_tablet_horns",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.526,
+    0.03,
+    8.711
+   ],
+   "prop": "tool_spade_medieval",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.0,
+    0.03,
+    8.8
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.52,
+    0.03,
+    12.694
+   ],
+   "prop": "halloween/candle_triple",
+   "rot": [
+    0.0,
+    302.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.03,
+    1.0
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.03,
+    2.2
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    0.03,
+    2.0
+   ],
+   "prop": "tool_pickaxe_medieval",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.526,
+    0.03,
+    0.089
+   ],
+   "prop": "tool_pickaxe_medieval",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.888,
+    0.1,
+    3.689
+   ],
+   "prop": "tool_hammer_sledge",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.562,
+    0.03,
+    0.958
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    326.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.462,
+    0.03,
+    0.842
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    47.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.896,
+    0.03,
+    0.05
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.896,
+    0.93,
+    0.05
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.288,
+    0.03,
+    2.111
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.0,
+    0.03,
+    0.8
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.537,
+    0.03,
+    -0.101
+   ],
+   "prop": "medieval/projectile_catapult",
+   "rot": [
+    0.0,
+    190.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.1,
+    -0.4
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.111,
+    0.03,
+    5.242
+   ],
+   "prop": "tnt_crate",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.011,
+    0.03,
+    5.742
+   ],
+   "prop": "tnt_crate",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    0.03,
+    -2.0
+   ],
+   "prop": "tnt_crate",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.394,
+    0.03,
+    5.741
+   ],
+   "prop": "powder_keg",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.141,
+    0.03,
+    6.468
+   ],
+   "prop": "powder_keg",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.129,
+    0.03,
+    6.746
+   ],
+   "prop": "powder_keg",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    0.03,
+    -1.32
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.814,
+    1.155,
+    -1.256
+   ],
+   "prop": "dynamite_bundle",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.4,
+    0.03,
+    7.3
+   ],
+   "prop": "dynamite_bundle",
+   "rot": [
+    0.0,
+    153.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.526,
+    0.03,
+    7.628
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.8,
+    0.03,
+    6.38
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    256.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.6,
+    0.884,
+    -1.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.3,
+    0.884,
+    -3.8
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    311.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.226,
+    1.784,
+    -7.172
+   ],
+   "prop": "medieval/flag_red",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.8,
+    1.784,
+    -7.4
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    14.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.8,
+    1.784,
+    -6.4
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    274.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.6,
+    1.784,
+    -5.0
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    215.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.3,
+    1.784,
+    -4.8
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.274,
+    1.784,
+    -4.228
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    342.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.0,
+    0.884,
+    3.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    255.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.884,
+    5.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.743,
+    1.784,
+    0.748
+   ],
+   "prop": "medieval/flag_red",
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    1.784,
+    1.2
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    125.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    1.784,
+    2.4
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    102.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.4,
+    1.784,
+    3.2
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.0,
+    1.784,
+    3.4
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    137.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.8,
+    0.03,
+    -21.8
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.385,
+    0.03,
+    -17.647
+   ],
+   "prop": "dungeon/chest",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.602,
+    0.03,
+    -16.86
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.279,
+    0.03,
+    -16.769
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.4,
+    0.03,
+    -21.6
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.52,
+    0.03,
+    -23.4
+   ],
+   "prop": "med_workbench",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.9,
+    0.03,
+    -20.6
+   ],
+   "prop": "tool_box_medieval",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.2,
+    0.03,
+    -21.9
+   ],
+   "prop": "bookshelf_low_hell",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.2,
+    0.03,
+    -23.0
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.362,
+    0.03,
+    -16.201
+   ],
+   "prop": "med_cage",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.1,
+    0.03,
+    -18.9
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.826,
+    0.03,
+    -16.372
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    346.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.243,
+    0.03,
+    -19.052
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    320.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.6,
+    0.03,
+    -20.1
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    218.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.352,
+    0.03,
+    -14.875
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.03,
+    -21.6
+   ],
+   "prop": "dungeon/table_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    0.03,
+    -25.2
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    197.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.72,
+    0.03,
+    -24.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.252,
+    0.03,
+    -12.925
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.357,
+    0.03,
+    -13.364
+   ],
+   "prop": "evil_pot_watchers",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.03,
+    -13.9
+   ],
+   "prop": "evil_pot_watchers",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.782,
+    0.1,
+    -11.938
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.3,
+    0.03,
+    -10.6
+   ],
+   "prop": "evil_pot_gnasher",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.082,
+    0.03,
+    -12.812
+   ],
+   "prop": "med_banner",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.085,
+    0.03,
+    -12.915
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -30.085,
+    0.03,
+    -21.515
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    329.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.2,
+    0.03,
+    -22.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.079,
+    0.03,
+    -11.407
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -30.106,
+    0.03,
+    -9.059
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.159,
+    0.03,
+    -8.732
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.3,
+    0.03,
+    -7.6
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.9,
+    0.03,
+    -10.8
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    119.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.012,
+    0.03,
+    -12.789
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.0,
+    0.03,
+    -7.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    219.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.8,
+    0.03,
+    -31.6
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.4,
+    0.03,
+    -32.4
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    326.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.6,
+    0.03,
+    -30.4
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    291.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    0.03,
+    -30.2
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.915,
+    0.03,
+    -33.247
+   ],
+   "prop": "halloween/skull_candle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.0,
+    0.03,
+    -32.0
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.3,
+    0.03,
+    -28.9
+   ],
+   "prop": "evil_pot_gnasher",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.4,
+    0.03,
+    -29.4
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.994,
+    0.03,
+    -11.659
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.03,
+    -34.4
+   ],
+   "prop": "med_banner",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.915,
+    0.03,
+    -27.485
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.8,
+    0.03,
+    -27.6
+   ],
+   "prop": "bookshelf_low_hell",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.6,
+    0.03,
+    -35.0
+   ],
+   "prop": "med_throne",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.64,
+    0.03,
+    7.9
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.194,
+    0.03,
+    7.059
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    5.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.0,
+    0.03,
+    7.0
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    119.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.16,
+    0.03,
+    8.3
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.6,
+    0.03,
+    8.02
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.7,
+    0.03,
+    6.9
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.485,
+    0.03,
+    8.615
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.679,
+    0.03,
+    7.093
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    132.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.994,
+    0.03,
+    6.759
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -31.942,
+    0.1,
+    6.707
+   ],
+   "prop": "outhouse_prop_hell",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -30.72,
+    0.1,
+    8.4
+   ],
+   "prop": "dungeon/bed_frame",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.259,
+    0.03,
+    8.332
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.6,
+    0.03,
+    7.2
+   ],
+   "prop": "tool_saw_bow",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.638,
+    0.03,
+    6.842
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    303.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.2,
+    0.03,
+    8.4
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    304.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.03,
+    2.0
+   ],
+   "prop": "tool_axe_block",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.6,
+    0.03,
+    3.4
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.3,
+    0.03,
+    3.6
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.073,
+    0.03,
+    2.65
+   ],
+   "prop": "tool_saw_bow",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.118,
+    0.1,
+    2.865
+   ],
+   "prop": "dungeon/table_medium",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.03,
+    3.38
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    168.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.8,
+    0.03,
+    1.8
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    90.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.84,
+    0.1,
+    0.4
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.573,
+    0.03,
+    -1.55
+   ],
+   "prop": "tool_axe_block",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    0.03,
+    -12.6
+   ],
+   "prop": "dungeon/table_medium",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.342,
+    0.78,
+    -12.235
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.658,
+    0.78,
+    -12.965
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.03,
+    -12.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.8,
+    0.03,
+    -11.3
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.7,
+    0.03,
+    -13.0
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.985,
+    0.03,
+    -11.285
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.03,
+    -12.9
+   ],
+   "prop": "dungeon/bed_frame",
+   "rot": [
+    0.0,
+    168.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.011,
+    0.03,
+    -11.258
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    0.03,
+    -13.48
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.5,
+    0.03,
+    -12.0
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    95.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.03,
+    -12.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.185,
+    0.03,
+    -11.747
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.8,
+    0.03,
+    -11.0
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    230.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.2,
+    0.03,
+    2.8
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.0,
+    0.03,
+    1.4
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    320.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.52,
+    0.03,
+    -5.6
+   ],
+   "prop": "evil_pot_gnasher",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.6,
+    0.03,
+    -8.4
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.667,
+    0.03,
+    -7.047
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.806,
+    0.03,
+    -7.859
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    61.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    0.03,
+    0.4
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    324.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.675,
+    0.03,
+    -0.284
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.398,
+    0.06,
+    -1.14
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.685,
+    0.03,
+    -3.085
+   ],
+   "prop": "med_cauldron",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.357,
+    0.03,
+    -20.452
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.378,
+    0.03,
+    -20.615
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.312,
+    0.03,
+    -20.118
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.312,
+    0.93,
+    -20.118
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.348,
+    0.03,
+    -19.943
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    152.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.418,
+    0.03,
+    -21.238
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    310.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.915,
+    0.03,
+    -19.047
+   ],
+   "prop": "dungeon/chest",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.918,
+    0.03,
+    -20.865
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    72.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    32.0,
+    0.03,
+    -9.8
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    32.6,
+    0.03,
+    -8.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    31.609,
+    0.03,
+    -10.988
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    38.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    31.4,
+    0.03,
+    -8.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.952,
+    0.03,
+    8.85
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.212,
+    0.03,
+    9.318
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.709,
+    0.03,
+    8.688
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    319.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.711,
+    0.03,
+    10.458
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    332.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.2,
+    0.884,
+    11.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    20.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    0.884,
+    12.4
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.8,
+    1.784,
+    16.6
+   ],
+   "prop": "med_banner",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    1.784,
+    15.2
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    20.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.8,
+    1.784,
+    14.6
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.605,
+    0.03,
+    18.975
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.315,
+    0.03,
+    17.215
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    230.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.363,
+    0.03,
+    19.725
+   ],
+   "prop": "medieval/weaponrack",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.19,
+    0.03,
+    19.023
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    178.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    0.1,
+    20.4
+   ],
+   "prop": "tool_tongs_rack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    0.03,
+    14.8
+   ],
+   "prop": "tool_grindstone",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.0,
+    0.03,
+    17.4
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    73.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.537,
+    0.03,
+    18.099
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    35.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    28.36,
+    0.03,
+    22.0
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.8,
+    0.1,
+    21.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.762,
+    0.03,
+    23.358
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    342.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.03,
+    35.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.93,
+    35.0
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    55.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.794,
+    0.03,
+    34.941
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    27.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    0.03,
+    36.0
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.485,
+    0.03,
+    34.315
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    263.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.6,
+    0.03,
+    29.72
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    0.03,
+    28.8
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    317.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.212,
+    0.06,
+    27.082
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.03,
+    26.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.6,
+    0.03,
+    24.6
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    186.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.279,
+    0.03,
+    33.721
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    56.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.479,
+    0.03,
+    22.231
+   ],
+   "prop": "tool_spade_medieval",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.638,
+    0.03,
+    21.758
+   ],
+   "prop": "halloween/gravemarker_B",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.5,
+    0.03,
+    20.0
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.03,
+    19.2
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.03,
+    20.3
+   ],
+   "prop": "halloween/candle_triple",
+   "rot": [
+    0.0,
+    25.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.896,
+    0.03,
+    20.95
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    105.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    0.03,
+    22.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.926,
+    0.03,
+    21.289
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    206.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.72,
+    0.03,
+    22.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.4,
+    0.884,
+    20.0
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.6,
+    0.884,
+    18.9
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    127.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.3,
+    0.03,
+    -22.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    359.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.7,
+    0.03,
+    -23.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.087,
+    0.03,
+    -22.768
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.318,
+    0.03,
+    -22.812
+   ],
+   "prop": "dungeon/table_medium",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.115,
+    0.03,
+    -21.515
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    46.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.215,
+    0.03,
+    -21.415
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    138.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.962,
+    0.03,
+    -15.401
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.815,
+    0.03,
+    -12.915
+   ],
+   "prop": "powder_keg",
+   "rot": [
+    0.0,
+    260.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.838,
+    0.03,
+    -23.242
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    30.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.6,
+    0.03,
+    -5.6
+   ],
+   "prop": "med_cage",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    0.03,
+    -4.2
+   ],
+   "prop": "med_cage",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.742,
+    0.03,
+    -7.093
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.7,
+    0.03,
+    -3.4
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.4,
+    0.03,
+    -5.2
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.904,
+    0.1,
+    -8.55
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    110.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.2,
+    0.1,
+    -9.8
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.03,
+    -2.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.84,
+    0.03,
+    -7.2
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.0,
+    0.03,
+    -1.8
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.096,
+    0.03,
+    -25.45
+   ],
+   "prop": "halloween/coffin_decorated",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.6,
+    0.03,
+    -27.0
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.8,
+    0.03,
+    -24.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.015,
+    0.03,
+    -25.971
+   ],
+   "prop": "evil_pot_gnasher",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.68,
+    0.03,
+    -28.0
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    10.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.03,
+    -23.6
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -30.32,
+    0.03,
+    -19.4
+   ],
+   "prop": "med_throne",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.6,
+    0.03,
+    -28.6
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.0,
+    0.03,
+    -18.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    0.03,
+    -18.6
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    86.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.2,
+    0.03,
+    -17.2
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    111.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.03,
+    -16.88
+   ],
+   "prop": "tool_pickaxe_medieval",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.03,
+    -15.6
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    221.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.806,
+    0.03,
+    -18.459
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.03,
+    -13.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.6,
+    0.03,
+    -12.6
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    214.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.238,
+    0.03,
+    -14.399
+   ],
+   "prop": "medieval/projectile_catapult",
+   "rot": [
+    0.0,
+    268.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.857,
+    0.03,
+    -12.252
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.526,
+    0.03,
+    -15.628
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    83.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.884,
+    -18.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    9.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.104,
+    0.884,
+    -20.05
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.2,
+    1.784,
+    -17.4
+   ],
+   "prop": "dungeon/chest",
+   "rot": [
+    0.0,
+    220.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.2,
+    1.784,
+    -16.2
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.4,
+    1.784,
+    -32.6
+   ],
+   "prop": "halloween/skull",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.8,
+    1.784,
+    -32.8
+   ],
+   "prop": "halloween/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.2,
+    1.784,
+    -16.6
+   ],
+   "prop": "dungeon/chest",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    28.856,
+    1.784,
+    -14.625
+   ],
+   "prop": "outhouse_prop_hell",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.03,
+    11.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    37.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.9,
+    0.03,
+    12.2
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    38.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.515,
+    0.03,
+    12.315
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.515,
+    0.93,
+    12.315
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.2,
+    0.03,
+    10.9
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.648,
+    0.03,
+    13.725
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.685,
+    0.03,
+    12.515
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.16,
+    0.03,
+    13.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    246.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.03,
+    9.6
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.126,
+    0.03,
+    11.972
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.085,
+    0.884,
+    19.647
+   ],
+   "prop": "halloween/grave_B",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.041,
+    0.03,
+    10.468
+   ],
+   "prop": "halloween/grave_A",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.03,
+    16.8
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    0.03,
+    18.0
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    281.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.952,
+    0.03,
+    15.675
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    34.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.8,
+    0.03,
+    5.4
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.28,
+    0.03,
+    7.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    24.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.2,
+    0.03,
+    7.2
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    10.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.68,
+    0.03,
+    8.0
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    278.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.515,
+    0.03,
+    26.285
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.64,
+    0.03,
+    26.0
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    257.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.4,
+    0.03,
+    17.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    137.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.24,
+    0.03,
+    16.0
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -32.057,
+    0.03,
+    -3.748
+   ],
+   "prop": "dungeon/table_medium_broken",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -32.512,
+    0.03,
+    -2.611
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    150.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -32.852,
+    0.03,
+    -1.743
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    257.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    33.2,
+    0.03,
+    0.2
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    31.945,
+    0.03,
+    -0.364
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    285.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    33.0,
+    0.03,
+    14.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    30.635,
+    0.1,
+    17.325
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.082,
+    0.06,
+    15.135
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.1,
+    13.6
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    170.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.926,
+    0.03,
+    14.428
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.918,
+    0.1,
+    -10.012
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.041,
+    0.03,
+    -7.532
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    81.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.382,
+    0.06,
+    -4.665
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.1,
+    -3.4
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.6,
+    0.03,
+    -8.6
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.2,
+    0.03,
+    -7.6
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    183.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.655,
+    0.03,
+    -6.457
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.515,
+    0.06,
+    -7.485
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    158.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.1,
+    -16.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.78,
+    0.1,
+    -17.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    10.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    0.1,
+    13.8
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.1,
+    10.0
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    100.2,
+    0.0
+   ],
+   "type": "prop"
   }
  ],
  "random_props": 30,
+ "saved_at": 0,
+ "saved_by": "",
  "size": 42.0,
  "terrain": {},
  "time": "day",
  "wall_color": "#7d726c",
  "weather": "cloudy"
-}
+}
