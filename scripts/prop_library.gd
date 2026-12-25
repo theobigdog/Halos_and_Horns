@@ -34,6 +34,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
+const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -86,6 +87,7 @@ static func _build_types() -> Dictionary:
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
 	out.merge(TikiTorch.types())   # (Dec 24)
+	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -293,7 +295,7 @@ static func with_color(type_name: String, color) -> String:
 	if typeof(color) != TYPE_STRING or not Color.html_is_valid(str(color)) or not TYPES.has(plain) or not colourable(plain):
 		return plain
 	var hex := Color.html(str(color)).to_html(false).to_lower()
-	if hex == "ffffff":
+	if hex == "ffffff" and not TYPES[plain].get("white", false):   # (a white wheelie bin is one)
 		return plain
 	var key := "%s^%s" % [plain, hex]
 	if not TYPES.has(key):
@@ -311,6 +313,8 @@ static func color_of(type_name: String) -> String:
 
 
 static func own_color(type_name: String) -> Color:
+	if base_type(type_name) == "wheelie_bin":
+		return TownProps.own_color("wheelie_bin")
 	return ExtraProps.PotionProps.own_color(base_type(type_name))
 
 
@@ -571,7 +575,7 @@ const AIMED := ["pokey_cactus"]
 const ALL_ROUND := [
 		"barrel", "lamp", "pumpkin", "pot", "apple", "pickle", "flower_pot_geraniums", "flower_vase_roses",
 		"flower_bucket_tulips", "trash_can", "snowball", "snowball_bare", "snowball_small", "snowball_big", "coconut",
-		"beehive", "cake_layer", "cake_tiered", "cupcake_giant", "pie_cherry", "donut_tower", "bakery_macarons",
+		"beehive", "beehive_hanging", "town_bin", "cake_layer", "cake_tiered", "cupcake_giant", "pie_cherry", "donut_tower", "bakery_macarons",
 		"party_disco_ball", "sandbox_sifter", "sandbox_funnel", "weapon_shield_round", "band_snare", "band_tambourine",
 		"city/trash_A", "city/trash_B", "dungeon/barrel_large", "dungeon/barrel_small", "dungeon/bottle_A_brown",
 		"dungeon/bottle_A_green", "dungeon/bottle_B_brown", "dungeon/bottle_B_green", "dungeon/bottle_C_brown",
@@ -774,7 +778,10 @@ static func make_visual(type_name: String) -> Node3D:
 		return make_visual(type_name.left(-1))   # (fixed in place: looks the same)
 	if "^" in type_name:
 		var cv := make_visual(type_name.get_slice("^", 0))
-		ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
+		if base_type(type_name) == "wheelie_bin":   # (Dec 25)
+			TownProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))
+		else:
+			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv
 	if "#" in type_name:
 		var sv := make_visual(type_name.get_slice("#", 0))
@@ -859,6 +866,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var ttv := TikiTorch.make(type_name)
 		PropAnims.dress(ttv, type_name)
 		return ttv
+	if TownProps.has(type_name):   # (Dec 25: town_props.gd)
+		var twv := TownProps.make(type_name)
+		PropAnims.dress(twv, type_name)
+		return twv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)
