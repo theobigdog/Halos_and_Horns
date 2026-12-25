@@ -36,7 +36,7 @@ match() {
 		host_arg="--host-relay"; net="--relay=127.0.0.1:$RPORT"
 	fi
 	bot() { local log=$1; shift; timeout 190 "$GODOT" --headless -- --join=$join $net --autobot --comeback-probe=$OVEN --quit-after-round "$@" > "$OUT/$log.log" 2>&1 & }
-	timeout 200 "$GODOT" --headless -- $host_arg $net --name=Abe --autobot --comeback-probe=$OVEN --autostart=4 --hide=5 --hunt=$hunt --hurt=Dan \
+	timeout 200 "$GODOT" --headless -- $host_arg $net --any-copy --name=Abe --autobot --comeback-probe=$OVEN --autostart=4 --hide=5 --hunt=$hunt --hurt=Dan \
 		--quit-after-round --roles=Abe:angel,Ben:angel,Cal:demon,Dan:$([ $n = 3 ] && echo angel || echo demon) > "$OUT/host.log" 2>&1 &
 	local host=$!
 	if [ -n "$relay" ]; then

@@ -29,7 +29,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	NET="$NET --relay=127.0.0.1:$RELAY_PORT"
 fi
 
-timeout 330 "$GODOT" --headless -- $HOST_ARG $NET --name=Abe --autobot --give-sense --sure-drops ${BEN_SKILLS:+--sure-pools} --autostart=5 --hide=14 --hunt=150 --quit-after-round --skills=possess,fear 	--roles=Abe:demon,Ava:angel,Ben:demon,Cal:angel,Dee:demon > "$OUT/host.log" 2>&1 &
+timeout 330 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --name=Abe --autobot --give-sense --sure-drops ${BEN_SKILLS:+--sure-pools} --autostart=5 --hide=14 --hunt=150 --quit-after-round --skills=possess,fear 	--roles=Abe:demon,Ava:angel,Ben:demon,Cal:angel,Dee:demon > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
 if [ -n "$RELAY_PID" ]; then

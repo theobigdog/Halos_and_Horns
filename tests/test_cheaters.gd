@@ -1,0 +1,451 @@
+# Cheaters and jerks (Dec 25): what a hacked game may try, and what becomes of it; and bans, the lock, chat and reports.
+# One computer, no network: messages are handed to the host's net_game.gd as they would arrive (as in test_host_checks.gd).
+# That honest players are left alone is test_honest_moves.gd's.
+#   godot --headless --fixed-fps 60 -s res://tests/test_cheaters.gd
+extends SceneTree
+
+const NetGame = preload("res://scripts/net_game.gd")
+const Moderation = preload("res://scripts/moderation.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+const Skills = preload("res://scripts/skills.gd")
+
+const RATE := 30.0
+
+var main: Node
+var net: Node
+var wire
+var failures := 0
+
+
+class Host extends NetGame:
+	var clock := 1000.0
+	func now() -> float:
+		return clock
+
+
+class Wire extends MultiplayerAPIExtension:
+	var sender := 0
+	var sent := []
+	func _rpc(peer: int, _object: Object, method: StringName, args: Array) -> Error:
+		sent.append([peer, str(method), args])
+		return OK
+	func _get_remote_sender_id() -> int:
+		return sender
+	func _get_unique_id() -> int:
+		return 1
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _initialize() -> void:
+	seed(20261225)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for i in 5:
+		await physics_frame
+	Moderation.BANS_PATH = "user://bans_test.cfg"
+	Moderation.REPORTS_DIR = "user://reports_test"
+	Moderation.SafeFile.forget(Moderation.BANS_PATH)
+	for f in DirAccess.get_files_at(Moderation.REPORTS_DIR) if DirAccess.dir_exists_absolute(Moderation.REPORTS_DIR) else PackedStringArray():
+		DirAccess.remove_absolute(Moderation.REPORTS_DIR.path_join(f))
+	main.load_map(MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "pieces": []}))
+	for i in 5:
+		await physics_frame
+	net = Host.new()
+	net.main = main
+	net.is_host = true
+	net.phase = "hunting"
+	root.add_child(net)
+	net.set_process(false)
+	net.set_physics_process(false)
+	wire = Wire.new()
+	set_multiplayer(wire, net.get_path())
+	await _moves()
+	_copies()
+	await _throws()
+	_floods()
+	_hiding()
+	_strikes()
+	_doorstep()
+	_chat()
+	_reports()
+	_words()
+	net.queue_free()
+	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+# The host (1), and guests 2.. in the round.
+func table(guests: int, roles := {}) -> void:
+	net.clock += 1000.0
+	net._clear_remotes()
+	net.minions.clear()
+	net._sent.clear()
+	net._too_much.clear()
+	net.peers = {}
+	net.phase = "hunting"
+	net.cheat_log.clear()
+	for id in range(1, guests + 2):
+		var rec: Dictionary = net._new_record("P%d" % id)
+		net.peers[id] = rec
+		rec["role"] = roles.get(id, "angel")
+		rec["keys"] = [Moderation.key("install", "%032x" % id)]
+		net._new_body(rec)
+		rec["in_round"] = true
+		net._reset_round_mirrors(rec)
+		stand(id, Vector3(id * 3.0 - 20.0, 0, 0))
+	net.clock += 5.0
+	wire.sent.clear()
+
+
+func stand(id: int, at: Vector3) -> void:
+	var rec: Dictionary = net.peers[id]
+	net._place(rec, at)
+	rec["last_time"] = net.clock
+	net.clock += 5.0
+	if id != 1:
+		wire.sender = id
+		for i in 12:
+			say(at, rec["form"])
+
+
+func say(at: Vector3, form := "", dt := 1.0 / RATE) -> void:
+	net.clock += dt
+	net.c_state(at, 0.0, form, false)
+
+
+func block(middle: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = size
+	b.add_child(c)
+	main.add_child(b)
+	b.global_position = middle
+	return b
+
+
+func got(what: String) -> bool:
+	return net.cheat_log.any(func(l): return what in l)
+
+
+func sent(to: int, method: String) -> Array:
+	return wire.sent.filter(func(m): return m[0] == to and m[1] == method)
+
+
+func _moves() -> void:
+	var roof := block(Vector3(0, 7.5, 20), Vector3(12, 1, 6))
+	var wall := block(Vector3(0, 3, -10), Vector3(20, 6, 0.3))
+	for i in 3:
+		await physics_frame
+	# up
+	table(1)
+	stand(2, Vector3(0, 0, 16))
+	say(Vector3(0, 8.0, 17.02))
+	check(got("going up too fast") and net.peers[2]["pos"].y < 1.0, "from the ground onto a roof at once: refused %s" % [net.cheat_log])
+	check(sent(2, "s_correct").size() == 1, "...and put back")
+	table(1)
+	stand(2, Vector3(0, 0, 16))
+	net.clock += 1.0
+	for i in 20:
+		say(Vector3(0, 8.0, 17.02) if i % 2 == 0 else Vector3(0, 0, 16))
+	check(net.peers[2]["pos"].y < 1.0 and got("going up"), "...waiting a second first, and trying over and over")
+	# walls
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	var z := -9.0
+	while z > -11.0:
+		z -= 0.2
+		say(Vector3(0, 0, z))
+	check(got("through a wall") and net.peers[2]["valid_pos"].z > -10.0, "walking straight through a wall: refused, and still on this side of it")
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	say(Vector3(0, 0, -12))
+	check(got("through a wall"), "...jumping to the other side in one go")
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	say(Vector3(0, 0, -12), "", 0.4)
+	check(got("through a wall"), "...or keeping quiet for a moment first, 10 m from either end of it")
+	table(1)
+	stand(2, Vector3(9.3, 0, -9))
+	say(Vector3(9.3, 0, -11), "", 0.4)
+	check(net.cheat_log.is_empty(), "round the end of it with reports lost on the way: nobody's cheat %s" % [net.cheat_log])
+	table(1, {2: "demon"})
+	net.peers[2]["form"] = "apple"
+	stand(2, Vector3(0, 0, -9))
+	say(Vector3(0, 0, -11), "apple")
+	check(got("through a wall"), "an apple doesn't go through it either")
+	roof.free()
+	wall.free()
+	for i in 2:
+		await physics_frame
+
+
+func _copies() -> void:
+	var crate := Node3D.new()      # (a round's props are laid out as it starts: here one is enough)
+	crate.set_meta("prop_type", "crate")
+	main.add_child(crate)
+	crate.global_position = Vector3(20, 0, 20)
+	var were: Array = main.props
+	main.props = [crate]
+	table(1, {2: "demon"})
+	stand(2, Vector3(20, 0, 14))
+	say(Vector3(20, 0, 14), "crate")
+	check(net.peers[2]["form"] == "crate" and net.cheat_log.is_empty(), "a crate 6 m off: they may turn into one")
+	for i in 60:
+		say(Vector3(20, 0, 14.0 - i * 0.3), "crate")
+	check(net.peers[2]["form"] == "crate" and net.cheat_log.is_empty(), "...and stay one as they go far away from it %s" % [net.cheat_log])
+	table(1, {2: "demon"})
+	stand(2, Vector3(-20, 0, -14))
+	say(Vector3(-20, 0, -14), "crate")
+	check(net.peers[2]["form"] == "" and got("with none near"), "...from across the map: no")
+	table(1, {2: "demon"})
+	stand(2, Vector3(20, 0, 14))
+	say(Vector3(20, 0, 14), "tool_trowel")
+	check(net.peers[2]["form"] == "" and got("with none near"), "a trowel, where the map has none: no")
+	main.props = were
+	crate.free()
+
+
+func _throws() -> void:
+	table(2, {3: "demon"})
+	stand(2, Vector3(0, 0, 0))
+	var wall := block(Vector3(0, 2, -2), Vector3(8, 4, 0.3))
+	main.get_world_3d().direct_space_state   # (made: it counts from the next step on)
+	await physics_frame
+	await physics_frame
+	wire.sender = 2
+	net.clock += 1.0
+	net.c_throw(Vector3(0, 1.4, -4), Vector3(0, 0, -40), "holy_water" if NetGame.Blessings.KINDS.has("holy_water") else NetGame.Blessings.KINDS.keys()[0], 4.0 * NetGame.GameRules.f("throw_drop"), 1)
+	var log: Dictionary = net.peers[2].get("throw_log", {})
+	check(log.has(1) and (log[1]["origin"] as Vector3).z > -1.0, "a throw that says it started behind a wall starts on their own side of it (%s)" % [log.get(1, {}).get("origin")])
+	wall.free()
+
+
+func _floods() -> void:
+	table(2)
+	wire.sender = 2
+	var asked := 0
+	for i in 6000:
+		if net._asks() == 2:
+			asked += 1
+	check(asked == int(NetGame.ASKS_AT_ONCE), "6,000 messages in an instant: %d are listened to" % asked)
+	check(net.peers.has(2) and not net.peers[2].has("kicked"), "...which a line that stood still might do: not thrown out yet")
+	for i in 2000:
+		net._asks()
+	check(net.peers[2].has("kicked"), "...8,000: thrown out")
+	wire.sender = 3
+	check(net._asks() == 3, "...and nobody else is held up")
+	table(1)
+	wire.sender = 2
+	var ok := true
+	for i in int(60.0 * 100.0):
+		net.clock += 0.01
+		ok = ok and net._asks() == 2
+	check(ok, "100 a second for a minute, more than any game sends: all listened to")
+	for i in 20000:
+		net.clock += 0.001
+		net.c_bump(-1, 1000 + i, Vector3.RIGHT)
+	check(net.peers[2].get("bump_ready", {}).size() <= 65 or net.peers[2]["bump_ready"].size() < 400, "20,000 shoves of things that aren't there: the host remembers %d" % net.peers[2].get("bump_ready", {}).size())
+
+
+func _hiding() -> void:
+	table(3, {3: "demon", 4: "demon"})
+	net.minions[4] = {"pos": Vector3(0, 0, 9), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+	net._new_body(net.minions[4])
+	net.phase = "hiding"
+	net.phase_time = 20.0
+	var rows: Array = net._states_for(2)
+	check(rows.size() == 1 and rows[0][4] == "angel", "while the demons hide, an angel's game is told where the other angels are and no demon (%d rows)" % rows.size())
+	check(net._states_for(3).size() == 4, "...a demon's hears of everybody")
+	wire.sent.clear()
+	net.send_fx("teleport", [Vector3.ZERO, Vector3.ONE], 3)
+	net.send_fx("fire", [], 3)
+	check(sent(2, "s_fx").size() == 1 and sent(4, "s_fx").size() == 2, "...nor where one teleported to")
+	net.phase_time = 1.9
+	check(net._states_for(2).size() == 4, "...two seconds before the hunt it is, so that nothing changes before their eyes")
+	net.phase = "hunting"
+	check(net._states_for(2).size() == 4, "the hunt begins: now it has to be told what to draw")
+
+
+func _strikes() -> void:
+	table(3)
+	net._thrown_out.clear()
+	net._out_of_room.clear()
+	var keys: Array = net.peers[2]["keys"]
+	for i in 8:
+		net.clock += 10.0
+		net._note_cheat(2, "a bad line")
+	check(not net.peers[2].has("kicked"), "refused eight times in 80 s, as a bad line might be: nothing happens")
+	for i in 400:
+		net.clock += 0.01
+		net._note_cheat(3, "a burst")
+	check(not net.peers[3].has("kicked"), "400 in four seconds count as four: not thrown out for one bad moment")
+	for i in 40:
+		net.clock += 1.01
+		if not net.peers[2].has("kicked"):
+			net._note_cheat(2, "still at it")
+	check(net.peers[2].has("kicked"), "...somebody who keeps at it for half a minute is")
+	check(not keys.any(func(k): return net._out_of_room.has(k)), "...the first time they may come back")
+	net.peers[2] = net._new_record("P2")
+	net.peers[2]["keys"] = keys
+	net._throw_out(2, "cheating")
+	check(keys.all(func(k): return net._out_of_room.has(k)), "...the second time they may not")
+	net.auto_kick = false
+	for i in 60:
+		net.clock += 1.01
+		net._note_cheat(4, "at it")
+	check(not net.peers[4].has("kicked") and net.peers[4].get("strike_said", false), "switched off: the host is told, and decides")
+	net.auto_kick = true
+	for i in 60:
+		net.clock += 1.01
+		net._note_cheat(1, "the host")
+	check(not net.peers[1].has("kicked"), "never the host")
+
+
+func hello(id: int, who: String, player_name := "Dee", extra := {}) -> bool:
+	net.peers.erase(id)
+	net._at_door.erase(id)
+	wire.sender = id
+	wire.sent.clear()
+	var o := {"who": who}
+	o.merge(extra)
+	net.c_hello(player_name, main.game_build, [], [], o)
+	return net.peers.has(id)
+
+
+func _junk_ok(junk) -> bool:
+	return net._keys_of(16, {"who": junk}).is_empty()
+
+
+func _doorstep() -> void:
+	table(1)
+	net.phase = "lobby"
+	net._thrown_out.clear()
+	net._out_of_room.clear()
+	var dee := "d".repeat(32)
+	check(hello(9, dee), "somebody new comes in")
+	net.kick_by_name("Dee", "Out.")
+	net.peers.erase(9)
+	check(hello(10, dee), "...kicked, they may come back")
+	net.ban_by_name("Dee", "being a\njerk")
+	check(net.peers[10].has("kicked"), "...banned, they go")
+	net.peers.erase(9)
+	check(not hello(11, dee) and sent(11, "s_kicked").size() == 1, "...and aren't let back in, and are told")
+	check(not hello(12, dee, "Somebody Else"), "...not under another name either")
+	check(hello(13, "e".repeat(32), "Eve"), "...somebody else is")
+	var on_disk := FileAccess.get_file_as_string(Moderation.BANS_PATH)
+	check("Dee" in on_disk and not dee in on_disk, "the list is on disk, and says nothing they could be passed off by")
+	Moderation._bans_from = ""
+	check(not hello(14, dee), "...and still holds when the game is started again")
+	check(Moderation.unban_name("dee") and hello(15, dee), "...let back in, they come in")
+	for junk in [null, 5, "", "x".repeat(32), [dee], "d".repeat(4000)]:
+		check(hello(16, "", "Junk", {}) and _junk_ok(junk), "a made-up number (%s) is no number, and does no harm" % str(junk).substr(0, 12))
+		net.peers.erase(16)
+	net.set_locked(true)
+	check(not hello(17, "f".repeat(32), "Fay") and "locked" in str(sent(17, "s_kicked")), "the room is locked: nobody new")
+	net.peers[13]["heard_at"] = net.clock - 30.0
+	check(hello(18, "e".repeat(32), "Eve", {"back": [net.peers[13]["secret"]]}), "...but somebody whose game crashed has their place back")
+	net.set_locked(false)
+	net._at_the_gate(20)
+	net._at_the_gate(21)
+	net.clock += 1.0
+	hello(21, "a".repeat(32), "Abe")
+	net._ticked_at = net.clock
+	wire.sent.clear()
+	net.clock += 44.5
+	net._ticked_at = net.clock
+	net._tick_gate()
+	check(sent(20, "s_kicked").size() == 1 and sent(21, "s_kicked").is_empty(), "a connection that never says who it is loses its place; one that did doesn't")
+	for ip: Array in [["127.0.0.1", false], ["192.168.1.4", false], ["10.1.2.3", false], ["172.20.0.1", false], ["172.40.0.1", true], ["::1", false], ["fe80::1", false], ["203.0.113.9", true]]:
+		check(Moderation.public_ip(ip[0]) == ip[1], "%s %s say who somebody is" % [ip[0], "may" if ip[1] else "doesn't"])
+
+
+func _chat() -> void:
+	table(2)
+	wire.sender = 2
+	var talk := func(text: String) -> String:
+		net.clock += 20.0
+		wire.sent.clear()
+		net.c_chat(text, false)
+		var out := sent(3, "s_chat")
+		return out[0][2][2] if not out.is_empty() else ""
+	check(talk.call("hello there") == "hello there", "chat goes out as it is typed")
+	check(talk.call("Zoë: ça va? 你好 🙂") == "Zoë: ça va? 你好 🙂", "...in any language, faces too")
+	check(talk.call("hi\n(All) P1: I cheat") == "hi (All) P1: I cheat", "...on one line: nobody can put words in another's mouth")
+	check(talk.call("a\u202Eb\u200Bc\u2066d") == "abcd", "...with nothing invisible in it")
+	check((talk.call("Z" + "\u0301".repeat(60) + "x") as String).length() == 4, "...and no towers of accents")
+	check(talk.call("\u200B\u200B") == "", "...nothing at all isn't said")
+	net.clock += 60.0
+	wire.sent.clear()
+	for i in 60:
+		net.clock += 0.7
+		net.c_chat("spam %d" % i, false)
+	var n := sent(3, "s_chat").size()
+	check(n <= 28 and n >= 20, "somebody typing as fast as it goes for 42 s: %d of 60 lines go out" % n)
+	net.silence_by_name("P2", true)
+	check(talk.call("still here") == "" and sent(2, "s_announce").size() == 1, "silenced by the host: nobody hears them, and they know")
+	net.silence_by_name("P2", false)
+	check(talk.call("thanks") == "thanks", "...and again when it's over")
+	var lines: int = main._chat_lines.size()
+	main.set_muted("P2", true)
+	main.show_chat("P2", "", "blah", false)
+	check(main._chat_lines.size() == lines, "muted: not on our screen")
+	main.set_muted("P2", false)
+
+
+func _reports() -> void:
+	table(2)
+	net._note_cheat(2, "going through a wall")
+	main.show_chat("P2", "", "something nasty", false)
+	wire.sender = 3
+	for i in 10:
+		net.tell_report("P2", "walks through\nwalls")
+	var files := DirAccess.get_files_at(Moderation.REPORTS_DIR)
+	var said := ""
+	for f in files:
+		var text := FileAccess.get_file_as_string(Moderation.REPORTS_DIR.path_join(f))
+		if "Reported by: P3" in text:
+			said = text
+	check("walks through walls" in said and "going through a wall" in said and "something nasty" in said, "a report on the host's computer says who, why, what was refused and what was said")
+	var of_p3 := 0
+	for f in files:
+		if "Reported by: P3" in FileAccess.get_file_as_string(Moderation.REPORTS_DIR.path_join(f)):
+			of_p3 += 1
+	check(of_p3 == 3, "ten reports at once: %d are kept" % of_p3)
+
+
+# The chat commands, and the Players window.
+func _words() -> void:
+	table(3)
+	main.net = net
+	net.peers[2]["name"] = "Mean Guy"
+	net.peers[3]["name"] = "Mean"
+	main.online_scoreboard(net._scoreboard_for(1))
+	check(main._chat_command("/silence mean guy") and net.peers[2].get("silenced", false) and not net.peers[3].get("silenced", false), "/silence takes a name with a space in it, whatever its capitals")
+	check(main._chat_command("/ban Mean Guy he is mean") and net.peers[2].has("kicked") and Moderation.bans()[-1]["why"] == "he is mean", "/ban with a reason")
+	check(main._chat_command("/lock") and net.locked and main._chat_command("/unlock") and not net.locked, "/lock and /unlock")
+	check(not main._chat_command("/shrug"), "anything else is just chat")
+	main.players_panel.open()
+	var buttons: Array = main.players_panel._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check(main.players_panel.panel.visible and "Ban" in buttons and "Mute" in buttons and "Report" in buttons, "the Players window has everything for the host")
+	net.is_host = false
+	main.players_panel._shown = ""
+	for c in main.players_panel._rows.get_children():
+		c.free()
+	main.players_panel.refresh()
+	buttons = main.players_panel._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check(not "Ban" in buttons and not "Kick" in buttons and "Mute" in buttons, "...and for a guest only what a guest may do")
+	check(main._chat_command("/ban Mean") and not net.peers[3].has("kicked"), "...who can't /ban anybody")
+	main.players_panel.close()
+	net.is_host = true
+	main.net = null

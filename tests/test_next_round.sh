@@ -26,7 +26,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	NET="--relay=127.0.0.1:$RPORT"
 fi
 BOT="--autobot --still --random-looks --play-rounds=3 --ready-from=2 --quit-after-round"
-timeout 240 "$GODOT" --headless -- $HOST_ARG $NET --name=Abe $BOT --autostart=3 --hide=3 --hunt=4 --next-round=10 \
+timeout 240 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --name=Abe $BOT --autostart=3 --hide=3 --hunt=4 --next-round=10 \
 	--roles=Abe:angel,Ben:demon,Cal:demon > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
