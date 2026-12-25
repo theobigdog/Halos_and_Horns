@@ -71,6 +71,7 @@ const SlimeTrail = preload("res://scripts/slime_trail.gd")
 const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
 const Knock = preload("res://scripts/knock.gd")
+const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
@@ -1452,6 +1453,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	await _build_map(sliced)
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
+	_map_built_at = Engine.get_physics_frames()
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.mood = map_data.get("mood", "")
 	graphics.set_time_of_day(map_data["time"])
@@ -2486,8 +2488,8 @@ func _next_props() -> Array:
 	return _ahead_of
 
 
-# The kinds of props (and bots) a round with this seed scatters, [[kind], ...]: the same draws as _reset_round_props and
-# start_round, nothing made. Only to have them made ahead: a wrong guess would cost a moment, nothing else.
+# The kinds of props (and bots) a round with this seed scatters and where, [[kind, spot], ...]: the same draws as
+# _reset_round_props and start_round, nothing made. To have them made ahead, and to start nobody inside one (round_starts).
 func _scattered(seed_value: int) -> Array:
 	var was := [rng.seed, rng.state, used_spots]
 	rng.seed = seed_value
@@ -2495,9 +2497,9 @@ func _scattered(seed_value: int) -> Array:
 	var out := []
 	for i in PROP_COUNT + BOT_COUNT:
 		var t := PropLib.scatter_pick(rng)
-		_random_spot(_reach(t))
+		var at := _random_spot(_reach(t))
 		rng.randf_range(0, TAU)
-		out.append([t])
+		out.append([t, Vector2(at.x, at.z)])
 	rng.seed = was[0]
 	rng.state = was[1]
 	used_spots = was[2]
@@ -2555,16 +2557,30 @@ func _reset_round_props(seed_value: int) -> void:
 	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
 
 
-# Spread players out around a spawn point so they don't stack.
+# Where a team starts: a spot of their own for each (start_spots.gd), found once for a map, a start and a body size.
+var _starts := {}            # role -> [what they were found for, the spots]
+var _map_built_at := 0       # (physics step the map was finished in: its walls can be felt from the next but one)
+
+func start_spots(for_role: String) -> Array[Vector3]:
+	var of := [_map_built_at, ANGEL_SPAWN if for_role == "angel" else DEMON_SPAWN, Bodies.scale_for(for_role)]
+	if _starts.has(for_role) and _starts[for_role][0] == of:
+		return _starts[for_role][1]
+	var t := Time.get_ticks_usec()
+	var spots := StartSpots.find(self, for_role)
+	if Engine.get_physics_frames() >= _map_built_at + 2:
+		_starts[for_role] = [of, spots]
+		print("[starts] %s: %d spots (%.1f ms)" % [for_role, spots.size(), (Time.get_ticks_usec() - t) / 1000.0])
+	return spots
+
+
 func spawn_point(for_role: String, index: int) -> Vector3:
-	var base := ANGEL_SPAWN if for_role == "angel" else DEMON_SPAWN
-	var offsets := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5),
-			Vector3(0, 0, -1.5), Vector3(1.5, 0, 1.5), Vector3(-1.5, 0, 1.5), Vector3(1.5, 0, -1.5)]
-	var at: Vector3 = base + offsets[index % offsets.size()]
-	if EDGE.shaped():   # (a start by the edge: nobody begins in the wall or past it)
-		var to: Vector2 = EDGE.pull_in(Vector2(at.x, at.z), 0.5)
-		at = Vector3(to.x, at.y, to.y)
-	return at
+	var spots := start_spots(for_role)
+	return spots[index % spots.size()]
+
+
+# A start for each of these ("angel" / "demon"), no two the same, clear of what a round with this seed scatters about.
+func round_starts(roles: Array, seed_value: int) -> Array[Vector3]:
+	return StartSpots.deal(self, roles, _scattered(seed_value).slice(0, PROP_COUNT).map(func(e: Array) -> Array: return [e[1], _reach(e[0])]))
 
 
 func _spawn_bot(type_name: String, pos: Vector3) -> void:
