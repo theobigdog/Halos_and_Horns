@@ -131,8 +131,9 @@ void fragment() {
 		col = mix(col, rime, cover * 0.85);
 		float spark = smoothstep(0.93, 0.985, h3(floor(vec3(UV * 260.0, 1.0)))) * seen(130.0, w) * cover;
 		glow = vec3(0.6, 0.8, 1.0) * (0.035 * cover + spark * 0.35 * pow(clamp(n3(vec3(UV * 40.0, 0.0) + rv * 5.0), 0.0, 1.0), 3.0) * 4.0);
-		vec2 g = vec2(n3(vec3(UV * 60.0, 1.0)) - 0.5, n3(vec3(UV * 60.0, 5.0)) - 0.5) * cover * seen(60.0, w);
-		nn = tip(nn, VERTEX, UV, g * 0.5);
+		float f1 = n3(vec3(UV * 34.0, 1.0));      // (soft lumps: the slope of one height, not two noises that know nothing of each other)
+		vec2 g = vec2(n3(vec3(UV * 34.0 + vec2(0.35, 0.0), 1.0)) - f1, n3(vec3(UV * 34.0 + vec2(0.0, 0.35), 1.0)) - f1) * cover * seen(34.0, w);
+		nn = tip(nn, VERTEX, UV, g * 0.6);
 		rough = mix(0.22, 0.75, cover);
 		spec = 0.5;
 	} else if (mode == 3) {                // firebrick that glows (alpha: how hot)
@@ -185,8 +186,12 @@ void fragment() {
 }
 """
 
+# The walls, the ceilings and all that is large get a shader each. fine_kit.gd's holds some hundred and fifty substances one after
+# another: a small thing can afford that, a wall across the whole screen on a built-in graphics chip cannot. The text is the same,
+# with every other substance cut out of it.
+const LARGE := ["x_room", "x_damask", "x_stave", "x_lacquer", "x_boards", "x_glaze", "x_gilt", "x_steel"]
+
 static var _mats := {}
-static var _sh := {}
 
 
 static func owns(b: String) -> bool:
@@ -194,19 +199,31 @@ static func owns(b: String) -> bool:
 
 
 static func material(b: String) -> Material:
-	if FK.owns(b):
+	if FK.owns(b) and not b in LARGE:
 		return FK.material(b)
 	if not _mats.has(b):
-		var two := b == "w_velvet"
-		if not _sh.has(two):
-			var sh := Shader.new()
-			sh.code = CODE.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back")
-			_sh[two] = sh
+		var two := b == "w_velvet" or b in FK.THIN
 		var m := ShaderMaterial.new()
-		m.shader = _sh[two]
-		m.set_shader_parameter("mode", MODES[b])
+		m.shader = Shader.new()
+		m.shader.code = _alone(CODE if MODES.has(b) else FS.SOLID, int(MODES[b] if MODES.has(b) else FK.MODES[b])) \
+				.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back")
 		_mats[b] = m
 	return _mats[b]
+
+
+# A shader of many modes with one of them left in: `mode` a constant, the other modes' branches empty.
+static func _alone(code: String, mode: int) -> String:
+	var branch := RegEx.create_from_string("^\\t(?:\\} else )?if \\(mode == (\\d+)\\) \\{$")
+	var out := PackedStringArray()
+	var drop := false
+	for line: String in code.replace("uniform int mode = 0;", "const int mode = %d;" % mode).split("\n"):
+		if line.begins_with("\t}") or line.begins_with("\tif ("):
+			var m := branch.search(line.get_slice("//", 0).strip_edges(false, true))
+			drop = m != null and int(m.get_string(1)) != mode
+			out.append(line)
+		elif not drop:
+			out.append(line)
+	return "\n".join(out)
 
 
 static func dress(mi: MeshInstance3D, b: String) -> void:
@@ -221,4 +238,4 @@ static func dress(mi: MeshInstance3D, b: String) -> void:
 
 # (fx_warmup.gd: one of each shader made here)
 static func materials() -> Array:
-	return MODES.keys().map(material)
+	return (MODES.keys() + LARGE).map(material)
