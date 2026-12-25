@@ -12,10 +12,12 @@
 #   Vertex colour r says what a face is: 1 asphalt, 0 kerb, 0.5 the cut sides and bottom.
 # city/road_crossing_end paints its own zebra where models.gd's _add_crosswalk puts its stripes (same places), so
 # it looks right whether or not models.gd still adds them. city/road_crossing_plain (Dec 23) is the straight
-# crossing's stripes and nothing else: no lane or edge lines, and no kerbs or gutters either (Dec 24), so it can lie
-# in plain asphalt: a flat slab 0.315 m tall, asphalt to all four edges. (Its catalog height stays the others' 0.45,
-# so a street set to one height in Creative keeps its asphalt level.) Its wheel tracks and stains fade out before its
-# edges: the asphalt ground block it meets has none.
+# crossing's stripes and nothing else: no lane or edge lines, so it can lie in plain asphalt;
+# city/road_crossing_plain_end (Dec 24) has them at its +z end, as far from it as the other crossing's end has its own.
+# Each comes two ways, the map piece's "style" (CURBS): 0, as it comes, a flat slab 0.315 m tall, asphalt to all four
+# edges, no kerbs or gutters; 1, with the straight road's kerbs and gutters down both sides, drawn and solid.
+# (Their catalog height is the others' 0.45 either way, so a street set to one height in Creative keeps its asphalt
+# level.) Their wheel tracks and stains fade out before the edges that have no kerb: the asphalt ground block has none.
 extends RefCounted
 
 const RM = preload("res://scripts/refined_models.gd")
@@ -32,6 +34,7 @@ const BUILDERS := {
 	"city/road_tsplit": "_road",
 	"city/road_crossing_end": "_road",
 	"city/road_crossing_plain": "_road",
+	"city/road_crossing_plain_end": "_road",
 	"city/box_A": "_box_a",
 	"city/box_B": "_box_b",
 	"city/trash_A": "_trash",
@@ -45,7 +48,9 @@ const BUILDERS := {
 
 const PIECES := {"city/road_straight": 0, "city/road_straight_crossing": 1, "city/road_corner": 2,
 		"city/road_corner_curved": 3, "city/road_junction": 4, "city/road_tsplit": 5, "city/road_crossing_end": 6,
-		"city/road_crossing_plain": 7}
+		"city/road_crossing_plain": 7, "city/road_crossing_plain_end": 8}
+const PLAIN := 7         # from this one on: the crosswalks on plain asphalt
+const CURBS := ["No curbs", "Curbs on both sides"]   # ...and their two ways (Models.styles)
 const HALF := 4.5        # half the tile
 const EDGE := 4.05       # where the asphalt meets the kerb's chamfer (x or z)
 const TOPE := 4.185      # where the chamfer meets the kerb's flat top
@@ -56,10 +61,15 @@ const CH := 0.135        # the chamfer, across and down
 static var _mats := {}
 
 
+static func styles(id: String) -> Array:
+	return CURBS if int(PIECES.get(id, 0)) >= PLAIN else []
+
+
 static func _road(root: Node3D, id: String) -> void:
 	var k: int = PIECES[id]
-	var mesh: ArrayMesh = RM._cached("city_road_%d" % k, func() -> Array: return [_road_mesh(k)])[0]
-	var mi := RM._put(root, mesh, _road_mat(k))
+	var curbs := k < PLAIN or RM.style == 1
+	var mesh: ArrayMesh = RM._cached("city_road_%d%s" % [k, "" if curbs else "_flat"], func() -> Array: return [_road_mesh(k, curbs)])[0]
+	var mi := RM._put(root, mesh, _road_mat(k, curbs))
 	mi.name = "Road"
 	# (no grime overlay: it seeds its stains per piece, so every join showed as a step in the dirt. The shader
 	# draws its own stains and snow in world metres instead. Creative's Colour still works: Models.tint)
@@ -67,7 +77,7 @@ static func _road(root: Node3D, id: String) -> void:
 
 
 # The kerb runs of each piece: [the road-edge line (at ROAD_Y), the top edge beside it (at KERB_Y), the corners that
-# close the kerb's flat top off at the tile's edge]. (x across, y = z along.) None for the crosswalk on plain asphalt.
+# close the kerb's flat top off at the tile's edge]. (x across, y = z along.)
 static func _runs(k: int) -> Array:
 	var runs := []
 	var side := func(sx: float) -> Array:   # a straight kerb down one whole side
@@ -78,7 +88,7 @@ static func _runs(k: int) -> Array:
 				[Vector2(s.x * HALF, s.y * TOPE), Vector2(s.x * TOPE, s.y * TOPE), Vector2(s.x * TOPE, s.y * HALF)],
 				[Vector2(s.x * HALF, s.y * HALF)]]
 	match k:
-		0, 1, 6:
+		0, 1, 6, 7, 8:
 			runs = [side.call(1.0), side.call(-1.0)]
 		2, 3:
 			# the outside of the bend: down the -x side, round, along the -z side (corner: r 1.203 round
@@ -105,13 +115,13 @@ static func _runs(k: int) -> Array:
 
 
 # The asphalt's outline: the edge lines of the runs joined round the tile (without kerbs: the whole tile).
-static func _asphalt(k: int) -> PackedVector2Array:
+static func _asphalt(k: int, curbs := true) -> PackedVector2Array:
+	if not curbs:
+		return PackedVector2Array([Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(HALF, HALF), Vector2(-HALF, HALF)])
 	var pts := PackedVector2Array()
 	match k:
-		0, 1, 6:
+		0, 1, 6, 7, 8:
 			pts = [Vector2(-EDGE, -HALF), Vector2(EDGE, -HALF), Vector2(EDGE, HALF), Vector2(-EDGE, HALF)]
-		7:
-			pts = [Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(HALF, HALF), Vector2(-HALF, HALF)]
 		2, 3:
 			var e: Array = _runs(k)[0][0]
 			for p in e:
@@ -157,15 +167,15 @@ static func _flat(st: SurfaceTool, poly: PackedVector2Array, y: float, col: Colo
 		tops.append([a, b, c])
 
 
-static func _road_mesh(k: int) -> ArrayMesh:
+static func _road_mesh(k: int, curbs := true) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tops := []   # every upward face, for the cut sides round the tile
 	var asph := Color(1, 0, 0)
 	var kerb := Color(0, 0, 0)
 	var side := Color(0.5, 0, 0)
-	_flat(st, _asphalt(k), ROAD_Y, asph, tops)
-	for run: Array in _runs(k):
+	_flat(st, _asphalt(k, curbs), ROAD_Y, asph, tops)
+	for run: Array in (_runs(k) if curbs else []):
 		var e: Array = run[0]
 		var t: Array = run[1]
 		# the chamfer, one quad per step of the edge
@@ -204,8 +214,9 @@ static func _road_mesh(k: int) -> ArrayMesh:
 	return st.commit()
 
 
-static func _road_mat(k: int) -> ShaderMaterial:
-	if not _mats.has(k):
+static func _road_mat(k: int, curbs := true) -> ShaderMaterial:
+	var key := k if curbs else -1 - k
+	if not _mats.has(key):
 		load("res://scripts/models.gd").grime_material()   # (registers the snow_cover / grime_amount globals)
 		if not _mats.has("shader"):
 			var sh := Shader.new()
@@ -214,6 +225,7 @@ static func _road_mat(k: int) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = _mats["shader"]
 		m.set_shader_parameter("piece", k)
+		m.set_shader_parameter("curbs", curbs)
 		var gb = load("res://scripts/ground_block.gd")
 		if gb.ai_textures:
 			var dir: String = gb.AI_DIR
@@ -222,15 +234,16 @@ static func _road_mat(k: int) -> ShaderMaterial:
 			m.set_shader_parameter("cc_col", load(dir + "concrete.png"))
 			m.set_shader_parameter("cc_h", load(dir + "concrete_h.png"))
 			m.set_shader_parameter("ai_tile", float(gb.AI["asphalt"][1]))
-		_mats[k] = m
-	return _mats[k]
+		_mats[key] = m
+	return _mats[key]
 
 
 const ROAD_SHADER := """
 shader_type spatial;
 render_mode cull_back;
 
-uniform int piece = 0;          // 0 straight, 1 crossing, 2 corner, 3 curved corner, 4 junction, 5 T, 6 crossing end, 7 crossing on plain asphalt
+uniform int piece = 0;          // 0 straight, 1 crossing, 2 corner, 3 curved corner, 4 junction, 5 T, 6 crossing end, 7 crossing on plain asphalt, 8 the same at its end
+uniform bool curbs = true;      // (7 and 8 come without kerbs too)
 // the asphalt ground kind's AI picture (GroundBlock.AI) and the AI concrete for the kerb; ai_tile = 0: none
 uniform sampler2D ai_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ai_h : filter_linear_mipmap, repeat_enable;
@@ -311,14 +324,15 @@ void layout(vec2 p, out float dw, out float dy, out float kd, out float ka) {
 	float W = 0.09;
 	dw = 1000.0; dy = 1000.0; kd = 1000.0; ka = 0.5;   // (0.5: no joint on the little corner posts)
 	if (piece == 0 || piece == 1 || piece >= 6) {
-		if (piece != 7) {   // (the crosswalk on plain asphalt has no kerbs)
+		if (curbs) {
 			kd = 4.05 - abs(p.x);
 			ka = p.y + 4.5;
 		}
-		if (piece == 1 || piece == 7) {
+		if (piece == 1 || piece >= 7) {
+			float at = piece == 8 ? 2.7 : 0.0;   // (the stripes' middle: at the end, 0.45 m of asphalt left past them)
 			if (piece == 1) dy = min(min(seg(p, vec2(-2.7, -4.5), vec2(-2.7, -1.95)), seg(p, vec2(2.7, -4.5), vec2(2.7, -1.95))),
 					min(seg(p, vec2(-2.7, 1.95), vec2(-2.7, 4.5)), seg(p, vec2(2.7, 1.95), vec2(2.7, 4.5)))) - W;
-			for (int i = 0; i < 6; i++) { dw = min(dw, boxd(p, vec2(-3.375 + 1.35 * float(i), 0.0), vec2(0.315, 1.35))); }
+			for (int i = 0; i < 6; i++) { dw = min(dw, boxd(p, vec2(-3.375 + 1.35 * float(i), at), vec2(0.315, 1.35))); }
 		} else {
 			float lim = piece == 6 ? 0.84 : 4.5;
 			dy = min(seg(p, vec2(-2.7, -4.5), vec2(-2.7, lim)), seg(p, vec2(2.7, -4.5), vec2(2.7, lim))) - W;
@@ -457,7 +471,7 @@ void fragment() {
 		// tyre tracks along a straight road: a little darker and smoother where the wheels run
 		if (piece == 0 || piece == 1 || piece >= 6) {
 			float ax = abs(p.x);
-			float ends = piece == 7 ? 1.0 - smoothstep(2.0, 4.3, abs(p.y)) : 1.0;
+			float ends = piece >= 7 ? 1.0 - smoothstep(2.0, 4.3, abs(p.y)) : 1.0;
 			float trk = (1.0 - smoothstep(0.18, 0.32, abs(ax - 0.62))) + (1.0 - smoothstep(0.18, 0.32, abs(ax - 2.08)));
 			trk *= ends * (0.6 + 0.4 * fbm(vec2(p.x * 3.0, wp.z * 0.4 + wp.x * 0.4)));
 			c *= 1.0 - 0.07 * trk;
@@ -496,7 +510,7 @@ void fragment() {
 		// show up on pieces be random and less frequent": a cover still sits where it always did on its tile, but only
 		// a random half of those tiles keep one, from the tile's own third die: about one tile in five, was two in five)
 		float th3 = h2(floor(tile / 9.0 + 0.5) + vec2(23.7, 5.3));
-		if (th2 < 0.4 && th3 < 0.45 && piece != 1 && piece != 7) {
+		if (th2 < 0.4 && th3 < 0.45 && piece != 1 && piece < 7) {
 			vec2 mc = piece == 4 ? vec2(1.5, -1.6) : (piece == 2 || piece == 3) ? vec2(1.6, 1.5) : vec2(th2 < 0.2 ? 1.35 : -1.35, -2.4 + th2 * 6.0);
 			manhole(p - mc, c, h, rough);
 		}
@@ -524,7 +538,7 @@ void fragment() {
 	}
 	// stains (as the grime overlay's, but in world metres, so they run on across the joins) and snow lying on top
 	float blot = smoothstep(0.35, 0.8, fbm(wp.xz * 0.3 + wp.y + 13.0));
-	if (piece == 7 && kind > 0.75) { blot *= 1.0 - smoothstep(2.0, 4.3, max(abs(op.x), abs(op.z))); }   // (the asphalt ground block has none)
+	if (piece >= 7 && kind > 0.75) { blot *= 1.0 - smoothstep(2.0, 4.3, max(curbs ? 0.0 : abs(op.x), abs(op.z))); }   // (the asphalt ground block has none)
 	c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), blot * 0.3 * grime_amount);
 	float sn = smoothstep(0.35, 0.75, wn.y + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
 	c = mix(c, vec3(0.85, 0.88, 0.95), sn);

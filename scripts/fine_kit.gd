@@ -46,6 +46,7 @@ const MODES := {
 	"x_jungle": 175, "x_lemons": 176, "x_yarn": 177,   # (Dec 24: pool_chairs.gd)
 	"x_damask": 65, "x_galloon": 66, "x_stitch": 67, "x_bullion": 68, "x_boards": 69,   # (finish_banners.gd)
 	"x_sausage": 90, "x_rind": 91, "x_net": 92, "x_mince": 93, "x_gammon": 94,   # (butcher_meat.gd)
+	"x_bamboo": 46,   # (Dec 24: tiki_torch.gd)
 	"x_ashlar": 85,   # (outhouse_looks.gd: finish_switches.gd's dressed stone; UV.x its dirt)
 }
 const THIN := ["x_leaf", "x_cloth", "x_straw", "x_damask", "x_galloon", "x_stitch", "x_bullion", "x_awning", "x_strap"]   # (seen from both sides)

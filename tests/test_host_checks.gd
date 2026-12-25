@@ -143,6 +143,7 @@ func _run() -> void:
 	await _seen()
 	await _late()
 	_told()
+	await _plates()
 	_shrine()
 	_building()
 	net.queue_free()
@@ -770,6 +771,63 @@ func _told() -> void:
 	# names
 	net.peers[2]["name"] = "Ben"
 	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
+
+
+# A plate answers whoever steps on it as late as the others see them get there, and a prop knocked onto it at once (Dec 24):
+# both as they are seen to touch it. A lever at once.
+func _plates() -> void:
+	const Power = preload("res://scripts/power_links.gd")
+	const Triggers = preload("res://scripts/power_triggers.gd")
+	var wire := Wire.new()
+	_ten(wire)
+	main.net = net
+	var was := [main.mode, main.state, Power.links]
+	main.mode = "online"
+	main.state = main.State.HUNTING
+	var plate: Node3D = Triggers.make("power_plate_modern")
+	var lever: Node3D = Triggers.make("power_lever_floor_modern")
+	for tr in [plate, lever]:
+		tr.link = 1
+		main.add_child(tr)
+	plate.position = Vector3(24, 0, 30)
+	lever.position = Vector3(24, 0, 34)
+	Power.links = {1: {"count": 0, "triggers": [plate, lever], "targets": []}}
+	var told := func() -> Array: return wire.sent.filter(func(m): return m[1] == "s_power")
+	net.peers[8]["pos"] = Vector3(24, 0, 34)
+	wire.sender = 8
+	wire.sent.clear()
+	net.c_power(lever.key())
+	check(told.call().size() == net._client_ids().size() and Power.links[1]["count"] == 1, "a lever: everyone is told at once")
+	net.clock += 1.0
+	net.peers[8]["pos"] = Vector3(24, 0, 30)
+	wire.sent.clear()
+	net.c_power(plate.key())
+	var early: int = told.call().size()
+	var from := Time.get_ticks_msec()
+	var steps := 0
+	while told.call().is_empty() and steps < 60:
+		steps += 1
+		await physics_frame
+	var late := steps / 60.0
+	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "a plate somebody steps on: as late as they are seen there (%.2f s)" % late)
+	check(told.call().all(func(m): return m[2] == [1, 2, plate.key()]), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
+	net.clock += 1.0
+	wire.sent.clear()
+	net.prop_on_plate(plate)
+	check(told.call().size() == net._client_ids().size() and told.call()[0][2] == [1, 3, plate.key()], "a prop knocked onto it: at once, and told the very same way")
+	net.clock += 1.0
+	net.peers[8]["pos"] = Vector3(24, 0, 12)
+	wire.sent.clear()
+	net.c_power(plate.key())
+	for i in 15:
+		await physics_frame
+	check(told.call().is_empty(), "somebody 18 m off sets nothing off")
+	Power.links = was[2]
+	main.mode = was[0]
+	main.state = was[1]
+	main.net = null
+	plate.free()
+	lever.free()
 
 
 func _shrine() -> void:

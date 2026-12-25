@@ -927,7 +927,9 @@ func start_round(by_itself := false) -> void:
 		_reset_round_mirrors(rec)
 		rec["throws"] = 0
 		rec["hits"] = 0
-		_place(rec, main.spawn_point(rec["role"], i))
+	var starts: Array = main.round_starts(ids.map(func(id: int) -> String: return peers[id]["role"]), round_seed)   # (one each)
+	for i in ids.size():
+		_place(peers[ids[i]], starts[i])
 	phase = "hiding"
 	phase_time = 3.0 if test_round else hide_time   # (a test round from Creative skips the wait)
 	looks = _looks()   # (before the host's own copies of everyone are made: built once, in the right look)
@@ -1145,6 +1147,12 @@ func c_power(at: Vector3) -> void:
 		_host_power(multiplayer.get_remote_sender_id(), at)
 
 
+# The host: a prop was knocked onto a plate.
+func prop_on_plate(plate: Node3D) -> void:
+	if is_host:
+		_power_now(plate)
+
+
 func _host_power(id: int, at: Vector3) -> void:
 	if not peers.has(id) or not at.is_finite():
 		return
@@ -1158,6 +1166,18 @@ func _host_power(id: int, at: Vector3) -> void:
 	if t - float(tr.get_meta("net_at", -100.0)) < PowerLinks.RATE * 0.8:
 		return
 	tr.set_meta("net_at", t)
+	if tr.is_switch():
+		_power_now(tr)
+		return
+	# (a plate: everyone sees whoever stepped on it that much late, but a knocked prop on time. It must answer both as they
+	# are seen to touch it, or it would tell a disguise from a real one)
+	var this_round := round_seed
+	get_tree().create_timer(SwingGate.SEEN_LATE).timeout.connect(func() -> void:
+		if is_instance_valid(tr) and is_host and round_seed == this_round and main.in_online_round():
+			_power_now(tr))
+
+
+func _power_now(tr: Node3D) -> void:
 	var n: int = PowerLinks.host_fire(tr)
 	for other in _client_ids():
 		s_power.rpc_id(other, int(tr.link), n, tr.key())
@@ -1538,12 +1558,14 @@ const START_ROOM := 1.2   # m between two middles
 
 func _free_start(id: int) -> Vector3:
 	var role: String = peers[id]["role"]
-	var spots := range(8)
-	spots.shuffle()
-	var best := Vector3.ZERO
+	var spots: Array = main.start_spots(role)
+	var near := spots.slice(0, 8)   # (these first: nothing is scattered there)
+	near.shuffle()
+	var best: Vector3 = near[0]
 	var most := -1.0
-	for i: int in spots:
-		var at: Vector3 = main.spawn_point(role, i)
+	for at: Vector3 in near + spots.slice(8):
+		if most >= START_ROOM:
+			break
 		var room := START_ROOM
 		for other in peers:
 			if other != id and peers[other]["in_round"] and peers[other]["role"] == role:

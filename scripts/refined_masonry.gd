@@ -355,7 +355,9 @@ static func _run(st: SurfaceTool, d: Vector3, a: float, b: float, bare := false,
 			if bare:
 				P.grp(st)
 				CP._quad(st, d * a + Vector3.UP * HI - n * HALF, d * b + Vector3.UP * HI - n * HALF, d * b + Vector3.UP * HI + n * HALF, d * a + Vector3.UP * HI + n * HALF, col, Vector3.DOWN)
-		elif bare:
+		else:
+			_sole(st, d, a, b)
+		if part == FOOT and bare:
 			P.grp(st)
 			CP._quad(st, d * a + Vector3.UP * LO - n * HALF, d * b + Vector3.UP * LO - n * HALF, d * b + Vector3.UP * LO + n * HALF, d * a + Vector3.UP * LO + n * HALF, col, Vector3.UP)
 	if not bare:
@@ -364,6 +366,14 @@ static func _run(st: SurfaceTool, d: Vector3, a: float, b: float, bare := false,
 			CP._quad(st, d * a + Vector3.UP * LO + n * sg * HALF, d * b + Vector3.UP * LO + n * sg * HALF, d * b + Vector3.UP * HI + n * sg * HALF, d * a + Vector3.UP * HI + n * sg * HALF, STONE, n * sg)
 		_end_face(st, d, a, -d)
 		_end_face(st, d, b, d)
+
+
+# The underside of the plinth. A wall is hollow: built up on another one, it showed a line of sky from below, over the
+# worn edge of the wall it stands on and out through its own far side (a keep's stair well, Dec 24).
+static func _sole(st: SurfaceTool, d: Vector3, a: float, b: float) -> void:
+	var n := d.cross(Vector3.UP) * float(FOOT[0][1])
+	P.grp(st)
+	CP._quad(st, d * a - n, d * b - n, d * b + n, d * a + n, DARK, Vector3.DOWN)
 
 
 static func _end_face(st: SurfaceTool, d: Vector3, at: float, out: Vector3, y0 := LO, y1 := HI) -> void:
@@ -387,6 +397,7 @@ static func _post(st: SurfaceTool) -> void:
 						STONE if j == 1 else DARK, o * Vector3(0, float(p[1]) - float(q[1]), float(q[0]) - float(p[0])))
 	P.grp(st)
 	CP._quad(st, Vector3(-0.34, 3.0, -0.34), Vector3(0.34, 3.0, -0.34), Vector3(0.34, 3.0, 0.34), Vector3(-0.34, 3.0, 0.34), DARK.lightened(0.05), Vector3.UP)
+	_sole(st, Vector3.RIGHT, -float(FOOT[0][1]), float(FOOT[0][1]))
 
 
 # Just the post's plinth and coping (a barred corner).
@@ -404,6 +415,7 @@ static func _post_bare(st: SurfaceTool) -> void:
 		CP._quad(st, Vector3(-HALF, y, -HALF), Vector3(HALF, y, -HALF), Vector3(HALF, y, HALF), Vector3(-HALF, y, HALF), DARK, Vector3.UP if part == FOOT else Vector3.DOWN)
 	P.grp(st)
 	CP._quad(st, Vector3(-0.34, 3.0, -0.34), Vector3(0.34, 3.0, -0.34), Vector3(0.34, 3.0, 0.34), Vector3(-0.34, 3.0, 0.34), DARK.lightened(0.05), Vector3.UP)
+	_sole(st, Vector3.RIGHT, -float(FOOT[0][1]), float(FOOT[0][1]))
 
 
 # The waist of a straight wall from x0 to x1 with a hole (an outline in x, y; it may run off the bottom) cut
@@ -676,6 +688,7 @@ static func _raked(st: SurfaceTool, d: Vector3, a: float, b: float, y0: float, y
 			CP._quad(st, d * a + Vector3.UP * float(p[0]) + n * sg * float(p[1]), d * end + Vector3.UP * float(p[0]) + n * sg * float(p[1]), d * end + Vector3.UP * float(q[0]) + n * sg * float(q[1]), d * a + Vector3.UP * float(q[0]) + n * sg * float(q[1]), DARK, n * sg + Vector3.UP * (float(p[1]) - float(q[1])))
 		P.grp(st)
 		CP._quad(st, d * end + Vector3.UP * float(p[0]) - n * float(p[1]), d * end + Vector3.UP * float(p[0]) + n * float(p[1]), d * end + Vector3.UP * float(q[0]) + n * float(q[1]), d * end + Vector3.UP * float(q[0]) - n * float(q[1]), DARK, d)
+	_sole(st, d, a, end)
 	P.grp(st)
 	CP._quad(st, d * a + Vector3.UP * LO - n * HALF, d * end + Vector3.UP * LO - n * HALF, d * end + Vector3.UP * LO + n * HALF, d * a + Vector3.UP * LO + n * HALF, DARK.lightened(0.05), Vector3.UP)
 	for sg: float in [-1.0, 1.0]:

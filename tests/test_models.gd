@@ -406,11 +406,49 @@ func _run() -> void:
 			and edge_spots.all(func(at): return is_equal_approx(Models._height_at(x_solid, at), asphalt_y))
 			and Array(x_solid).all(func(v): return v.y < asphalt_y + 0.001),
 			"...as flat as a straight road's asphalt where that one has its curbs: nothing to trip over")
-	var x_drawn: AABB = load("res://scripts/refined_city.gd")._road_mesh(7).get_aabb()
+	var x_drawn: AABB = load("res://scripts/refined_city.gd")._road_mesh(7, false).get_aabb()
 	check(x_drawn.position.is_equal_approx(Vector3(-4.5, 0.0, -4.5)) and x_drawn.size.is_equal_approx(Vector3(9.0, 0.315, 9.0)),
 			"...and it's drawn without them, the whole tile wide (%s)" % x_drawn.size)
 	var plain_map := MapData.clean({"pieces": [{"type": "model", "model": PLAIN_X, "pos": [9, 0, 18], "rot": [0, 90, 0]}]})
 	check(plain_map["pieces"].any(func(q): return q.get("model", "") == PLAIN_X and is_equal_approx(q.get("rot", [0, 0, 0])[1], 90.0)), "...and a map keeps it")
+	check(plain_map["pieces"].all(func(q): return not q.has("style")), "...with no word about curbs: a map made before there was a choice stays flat")
+	# ...and with curbs for whoever wants them: a style of the piece, the straight road's own curbs, drawn and solid. The
+	# one with its stripes at the end comes both ways too, and lines up with every street piece it can meet (Dec 24)
+	const PLAIN_END := "city/road_crossing_plain_end"
+	var ref_models = load("res://scripts/refined_models.gd")
+	var straight_drawn: AABB = load("res://scripts/refined_city.gd")._road_mesh(0).get_aabb()
+	for xid: String in [PLAIN_X, PLAIN_END]:
+		check(Models.styles(xid) == ["No curbs", "Curbs on both sides"], "%s comes without curbs or with them" % xid)
+		var kept := MapData.clean({"pieces": [{"type": "model", "model": xid, "pos": [9, 0, 18], "style": 1}, {"type": "model", "model": xid, "pos": [18, 0, 18]}]})
+		check(kept["pieces"].filter(func(q): return int(q.get("style", 0)) == 1).size() == 1, "...and a map keeps which")
+		var flat := Models.faces(xid)
+		var flat_shape := Models._shape(xid, Vector3.ONE)
+		check(Array(flat).all(func(v): return v.y < asphalt_y + 0.001) and is_equal_approx(Models._height_at(flat, Vector2(4.49, 4.4)), asphalt_y), "...flat as it comes")
+		Models.set_style({"style": 1})
+		var curbed := Models.faces(xid)
+		var curbed_shape := Models._shape(xid, Vector3.ONE)
+		var node := Models.instance(xid)
+		Models.set_style({})
+		check(ref_models.style == 0 and curbed == st_solid and curbed != flat and Models.faces(xid) == flat, "...with curbs its solid is the straight road's, and the flat one is still flat")
+		check(curbed_shape != flat_shape and Models._shape(xid, Vector3.ONE) == flat_shape, "...each keeping its own shape")
+		var drawn := AABB()
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			drawn = mi.get_aabb() if drawn.size == Vector3.ZERO else drawn.merge(mi.get_aabb())
+		check(drawn.position.is_equal_approx(straight_drawn.position) and drawn.size.is_equal_approx(straight_drawn.size), "...drawn that way, the straight road's size (%s)" % drawn.size)
+		node.free()
+	check(Models.styles("city/road_straight").is_empty() and Models.styles("city/road_crossing_end").is_empty(), "the other street pieces have no such choice: they always had curbs")
+	# side by side, the ends of every two pieces meet at one height all the way across: no step, no gap, no curb cut off
+	for ends: Array in [["city/road_straight", 1], ["city/road_crossing_end", 1], [PLAIN_X, 1], [PLAIN_X, 0]]:
+		Models.set_style({"style": ends[1]})
+		var other := Models.faces(ends[0])
+		var mine := Models.faces(PLAIN_END)
+		Models.set_style({})
+		var worst := 0.0
+		for side: float in [-1.0, 1.0]:
+			for i in 45:
+				var x := -4.4 + 0.2 * float(i)
+				worst = maxf(worst, absf(Models._height_at(mine, Vector2(x, 4.499 * side)) - Models._height_at(other, Vector2(x, -4.499 * side))))
+		check(worst < 0.001, "the one with its stripes at the end meets %s%s without a step at either end (%.4f)" % [ends[0], " with curbs" if ends[1] == 1 else "", worst])
 	var car := Models.car_lights("city/car_sedan")
 	check(car.find_children("*", "SpotLight3D", true, false).size() == 2, "cars can have their lights on (a beam from each headlamp)")
 	car.free()

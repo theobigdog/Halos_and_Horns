@@ -1,7 +1,8 @@
 # The volleyball nets (Dec 22; volley_net.gd): a ball thrown at the net drops off it on its own side and none lies on the
 # tape; a rolling one, a demon and a ducking angel go under; an angel on foot is stopped, or walks round the stanchion;
 # both courts are walked onto from every side; what stands on a court stands on its floor, and no random prop stands sunk in
-# one; and a throw, the crosshair and the camera go through the net, a knocked crate doesn't.
+# one; and a throw, the crosshair and the camera go through the net, a knocked crate doesn't. At any size (Dec 24): nothing
+# is stretched, its box is what the size says, and all of the above goes by the net and the floor as they are then.
 #   godot --headless --fixed-fps 60 -s res://tests/test_volley.gd
 extends SceneTree
 
@@ -107,6 +108,9 @@ func _run() -> void:
 	await _scatter()
 	await _throws()
 	await _bodies()
+	_made_to_size()
+	for e: Array in [["volley_net", 0, Vector3(1.5, 1.3, 1)], ["volley_net", 2, Vector3(0.6, 0.8, 1.4)], ["volley_sand", 1, Vector3(1.4, 1.2, 1.5)], ["volley_gym", 0, Vector3(0.6, 0.8, 0.7)]]:
+		await _played_at_size(e[0], e[1], e[2])
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -338,3 +342,147 @@ func _bodies() -> void:
 			bad.append("%s %s" % [t, n.global_position])
 		gone(n)
 	check(bad.is_empty(), "...and a rolling ball rolls under it %s" % [bad])
+
+
+# ---------------------------------------------------------------- at another size than 1 (Dec 24)
+
+func _box_of(n: Node3D, xf: Transform3D, out: Array) -> void:
+	xf = xf * n.transform
+	if n is MeshInstance3D:
+		out.append(xf * (n as MeshInstance3D).get_aabb())
+	for c in n.get_children():
+		if c is Node3D:
+			_box_of(c, xf, out)
+
+
+# What a piece is made of, for "the same as before".
+func _made_of(n: Node3D) -> Array:
+	var out := []
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		out.append([str(mi.name), mi.mesh, mi.material_override])
+	for cs: CollisionShape3D in n.find_children("*", "CollisionShape3D", true, false):
+		out.append([str(cs.get_parent().name), cs.shape, cs.transform])
+	return out
+
+
+func _made_to_size() -> void:
+	for kind: String in VN.KINDS:
+		check(HB.scalable(kind), "%s can be resized in Creative" % kind)
+		var m: Dictionary = MapData.clean({"size": 60, "pieces": [{"type": "building", "kind": kind, "pos": [0, 0, 0], "size": [1.5, 1.2, 0.8]}, {"type": "building", "kind": kind, "pos": [0, 0, 20]}]})
+		var sizes: Array = m["pieces"].filter(func(p: Dictionary) -> bool: return p.get("kind", "") == kind).map(func(p: Dictionary) -> bool: return p.has("size") and MapData.vec(p["size"]).is_equal_approx(Vector3(1.5, 1.2, 0.8)))
+		check(sizes.count(true) == 1 and sizes.size() == 2, "...a map keeps its size, and one without stays without")
+		var bad := []
+		for look: int in ([0, 2] if kind == "volley_net" else [0]):
+			var one: Node3D = HB.make(kind, look)
+			var was := _made_of(one)
+			var unit: Vector3 = VN._built(kind, look)[2]
+			for s: Vector3 in [Vector3(0.25, 0.25, 0.25), Vector3(0.6, 0.8, 0.7), Vector3(1.5, 1.3, 1.5), Vector3(1, 1, 2), Vector3(3, 1, 1), Vector3(4, 4, 4)]:
+				one.scale = s
+				var boxes := []
+				_box_of(one, Transform3D(), boxes)
+				var box: AABB = boxes[0]
+				for b: AABB in boxes:
+					box = box.merge(b)
+				var got := Vector3(maxf(-box.position.x, box.end.x) * 2.0, box.end.y, maxf(-box.position.z, box.end.z) * 2.0)
+				var want := unit * s
+				if kind == "volley_net" and look == 0:
+					want.z = unit.z   # (padded posts have nothing fore and aft to go by it)
+				if absf(got.x - want.x) > 0.2 or absf(got.y - want.y) > 0.02 or (absf(got.z - want.z) > 0.2 and s.z > 0.3):
+					bad.append("%s %d at %s: box %s, not %s" % [kind, look, s, got, want])
+				# nothing stretched: every part as big in the world as it was made, whole squares in the net, posts and lines as ever
+				for n: Node3D in one.find_children("*", "MeshInstance3D", true, false) + one.find_children("*", "StaticBody3D", true, false):
+					var real: Vector3 = (one.transform * (n.get_parent() as Node3D).transform * n.transform).basis.get_scale() if n.get_parent() != one else one.scale
+					if not real.is_equal_approx(Vector3.ONE):
+						bad.append("%s at %s: %s is stretched %s" % [kind, s, n.name, real])
+						break
+				var net: MeshInstance3D = one.find_children("Mesh", "MeshInstance3D", true, false)[0]
+				var wide := net.get_aabb().size.x + 0.04 - 0.1
+				var deep := net.get_aabb().size.y + 0.05
+				if absf(wide * 5.0 - roundf(wide * 5.0)) > 0.01 or absf(deep * 10.0 - roundf(deep * 10.0)) > 0.01:
+					bad.append("%s at %s: a net of %.3f x %.3f m has part squares" % [kind, s, wide + 0.1, deep])
+				var posts := 0
+				for cs: CollisionShape3D in one.find_children("*", "CollisionShape3D", true, false):
+					if cs.shape is BoxShape3D and cs.get_parent().name == "Body":
+						var wd: Vector3 = (cs.shape as BoxShape3D).size
+						posts += 1 if (is_equal_approx(wd.x, 0.23) or is_equal_approx(wd.x, 0.096) or is_equal_approx(wd.x, 0.09)) and is_equal_approx(wd.x, wd.z) else 100
+				if posts != (2 if VN.beach(kind, look) else 4):
+					bad.append("%s at %s: posts of another thickness" % [kind, s])
+				if kind != "volley_net":
+					var paint: ShaderMaterial = one.find_children("Sand*" if kind == "volley_sand" else "Gym*", "MeshInstance3D", true, false)[0].material_override
+					if not (paint.get_shader_parameter("court") * 2.0 as Vector2).is_equal_approx(VN.dims(kind, look, s)["court"]):
+						bad.append("%s at %s: the lines aren't round the court" % [kind, s])
+			one.scale = Vector3.ONE
+			if _made_of(one) != was or one.find_child("Fit", true, false) != null or not one.has_meta("hoop") or not one.is_in_group("hoop"):
+				bad.append("%s %d: back at size 1 it isn't what it was" % [kind, look])
+			one.free()
+		check(bad.is_empty(), "%s: at any size its box is what the size says, and nothing in it is stretched %s" % [kind, bad])
+	check(VN._sized.size() <= VN.KEPT and VN._cache.size() <= VN.KEPT + 11, "...and no more than %d sizes are kept (%d)" % [VN.KEPT, VN._sized.size()])
+
+
+func _played_at_size(kind: String, look: int, s: Vector3) -> void:
+	await start([{"type": "building", "kind": kind, "look": look, "pos": [0, 0, 0], "size": [s.x, s.y, s.z]}])
+	var name := "%s at %s" % [kind, s]
+	var d: Dictionary = VN.dims(kind, look, s)
+	var fl := VN.floor_y(kind)
+	var top: float = fl + float(d["top"])
+	var deep: float = d["deep"]
+	var w: float = d["w"]
+	var bad := []
+	for t: String in BALLS:
+		var r := PropLib.half_width(t)
+		for side: float in [1.0, -1.0]:
+			for x: float in [0.0, w - 0.4]:   # (out to the end of a wider net, and no further than that of a narrower one)
+				var n := loose(t, Vector3(x, top - deep * 0.45, side * 2.0), Vector3(0, 0.0, -side * 14.0))
+				var through := false
+				var nearest := INF
+				for i in 130:
+					await physics_frame
+					var c := n.global_position + Vector3.UP * PropLib.height(t) * 0.5
+					if c.y > top - deep and absf(c.x) < w:
+						nearest = minf(nearest, c.z * side)
+						through = through or c.z * side < r * 0.5
+				if through or n.global_position.y > fl + 0.2 or nearest > r + 0.1:
+					bad.append("%s from %.0f at x %.1f: %s, nearest %.2f" % [t, side, x, n.global_position, nearest])
+				gone(n)
+		# over it, a hand's breadth above the tape, and beside it, past the post: nothing in the way
+		for at: Vector3 in [Vector3(0.3, top + r + 0.45, 1.5), Vector3(float(d["px"]) + r + 0.5, top - deep * 0.5, 1.5)]:
+			if kind == "volley_net" and look >= 2 and at.x > 1.0:
+				continue   # (its guy lines are there to see; a ball goes by them)
+			var n := loose(t, at, Vector3(0, 0, -16))
+			await frames(40)
+			if n.global_position.z > -1.0:
+				bad.append("%s stopped by nothing at %s: %s" % [t, at, n.global_position])
+			gone(n)
+		var on_tape := loose(t, Vector3(w * 0.6, top + 0.7, 0.01))
+		await frames(200)
+		if on_tape.global_position.y > fl + 0.2:
+			bad.append("%s lies on the tape: %s" % [t, on_tape.global_position])
+		gone(on_tape)
+	check(bad.is_empty(), "%s: a ball is stopped by the net there is, goes over it and round it, and none stays on the tape %s" % [name, bad])
+	# feet: the net's foot is `under` up; a demon is under it if he is lower, an angel is stopped if she is higher
+	var under: float = float(d["top"]) - deep
+	player.set_role("angel")
+	var to: Vector3 = await walk(Vector3(0.6, fl + 0.05, 1.6), Vector2(0, -1), 60)
+	check((to.z > 0.0) == (under < player.BODY_HEIGHT), "...the net's foot is %.2f m up: an angel on foot %s (%s)" % [under, "is stopped" if under < player.BODY_HEIGHT else "walks under it", to])
+	to = await walk(Vector3(float(d["px"]) + 0.65, fl + 0.05, 1.6), Vector2(0, -1), 60)
+	check(to.z < -1.0, "...and gets by round the post (%s)" % to)
+	player.set_role("demon")
+	if kind == "volley_net":
+		return
+	var h: Vector2 = d["half"]
+	bad = []
+	for e: Array in [[Vector3(0.6, 0.05, h.y + 2.0), Vector2(0, -1)], [Vector3(0.6, 0.05, -h.y - 2.0), Vector2(0, 1)],
+			[Vector3(h.x + 2.0, 0.05, h.y * 0.5), Vector2(-1, 0)], [Vector3(-h.x - 2.0, 0.05, h.y * 0.5), Vector2(1, 0)]]:
+		to = await walk(e[0], e[1], 50)
+		if absf(to.x) > h.x or absf(to.z) > h.y or absf(to.y - fl) > 0.03:
+			bad.append("from %s: %s" % [e[0], to])
+	check(bad.is_empty(), "...its floor is as high as ever, and walked onto from every side %s" % [bad])
+	bad = []
+	main.rng.seed = 7
+	for i in 1500:
+		main.used_spots.clear()
+		var at: Vector3 = main._random_spot(0.3)
+		if absf(at.x) < h.x and absf(at.z) < h.y:
+			bad.append(at.snappedf(0.01))
+	check(bad.is_empty(), "...of 1500 random spots none is on it (%d: %s)" % [bad.size(), bad.slice(0, 3)])
+	check(VN.on_floor(kind, h - Vector2.ONE * 0.1, s) and not VN.on_floor(kind, h + Vector2.ONE * 0.1, s) and not VN.on_floor(kind, Vector2(0.0, h.y + 0.1), s), "...and whoever asks is told where its floor ends")

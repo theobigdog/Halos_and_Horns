@@ -491,6 +491,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["group"] = grp   # pieces grouped together in Creative (selected and changed as one)
 		if typeof(p.get("power")) in [TYPE_INT, TYPE_FLOAT] and int(p["power"]) >= 1 and int(p["power"]) <= 9999:
 			c["power"] = int(p["power"])   # its powerables link (Ted, Dec 10: power_links.gd; Creative's Ctrl + L)
+			if typeof(p.get("power_start")) == TYPE_STRING and p["power_start"] in ["on", "off"]:
+				c["power_start"] = p["power_start"]   # ...and how it starts each round (left out: as it comes; Dec 24, power_links.gd START)
 		if typeof(p.get("locked")) == TYPE_BOOL and p["locked"]:
 			c["locked"] = true   # Creative won't move, turn, resize or delete it until unticked (Sara, Dec 13)
 		var rot := _vec(p.get("rot"), -360.0, 360.0, Vector3.ZERO)
