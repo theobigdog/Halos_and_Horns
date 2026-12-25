@@ -125,7 +125,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -672,6 +672,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 	if t in ["model", "building"]:
 		n.set_meta("festive", Models.festive)
 	_boxes[i] = _local_box(n)
+	PowerLinks.show_start(n, p)
 	if p.get("locked", false) == true:
 		_locks_changed()
 	return n
@@ -3307,6 +3308,12 @@ func _draw_lines() -> void:
 		_tab_balls[k].scale = Vector3.ONE * rr
 		(_tab_balls[k].material_override as StandardMaterial3D).albedo_color = c
 		_line(t[2], t[2] + outward * rr * 3.0, c)
+	# What the mouse is on in the list of what a trigger switches (power_links.gd)
+	if pointed >= 0 and pointed < nodes.size() and is_instance_valid(nodes[pointed]):
+		var pb: AABB = _boxes.get(pointed, AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)).grow(0.08)
+		var px: Transform3D = nodes[pointed].global_transform
+		for e in [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]]:
+			_line(px * pb.get_endpoint(e[0]), px * pb.get_endpoint(e[1]), Color(0.3, 0.8, 1.0))
 	# What the other builders have selected, in their colour
 	for peer in claims:
 		var j := index_of(claims[peer])
@@ -3322,6 +3329,7 @@ func _draw_lines() -> void:
 		_lines.surface_end()
 
 
+var pointed := -1          # (power_links.gd: a piece the mouse is on in an inspector's list)
 var _lines_open := false   # (an ImmediateMesh must not be ended with nothing in it)
 
 
