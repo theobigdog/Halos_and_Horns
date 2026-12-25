@@ -78,9 +78,31 @@ the list of Creative's keys. **Ctrl +** / **Ctrl -** change the text size anywhe
 
 ## Fair play
 
-The host is the referee. It decides every hit, checks movement for speed hacks and out-of-bounds tricks, mirrors
-stamina and Hatred, checks every skill against your loadout and cooldowns, and limits spam. No angel's game is
-ever told who a disguised demon is.
+The host is the referee. It decides every hit, checks movement (speed, going up, walking through walls, leaving the map),
+mirrors stamina and Hatred, checks every skill against your loadout and cooldowns, only lets a demon copy a prop that is
+near it, and limits how much anyone may send. While the demons hide, no angel's game is told where they are. No angel's game
+is ever told which player a disguised demon is.
+
+Somebody the host has to refuse again and again is kicked. The second time, they can't come back to that room. The host can
+switch that off.
+
+**Players** (in the lobby, or Esc in a round), or typed in the chat:
+
+| Who | What |
+| --- | --- |
+| Everyone | Mute (`/mute Name`), report (`/report Name why`) |
+| Host | Silence (`/silence Name`), kick (`/kick Name`), ban (`/ban Name why`, `/unban Name`), lock the room (`/lock`, `/unlock`) |
+
+A report is a text file in the game's `reports` folder: one on the reporter's computer, and one on the host's with what the
+host saw. Nothing is sent anywhere else.
+
+**What this can't do:**
+
+- During the hunt an angel's game has to be told where the props to draw are, disguised demons included, so a hacked game can
+  still pick them out. Nor can it tell a very good aim from an aimbot.
+- A ban goes by a number the game makes up for itself (and by address when hosting directly). Somebody determined can get a
+  new one. Steam accounts will fix that. Until then: lock the room.
+- The host's own game is trusted. Don't play with a host you don't trust.
 
 ## Developers
 

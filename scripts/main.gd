@@ -282,6 +282,9 @@ func _ready() -> void:
 		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
 	if DisplayServer.get_name() == "headless":
 		SETTINGS_PATH = "user://settings_headless.cfg"
+		NetGame.Moderation.BANS_PATH = "user://bans_headless.cfg"
+		NetGame.Moderation.ID_PATH = "user://player_id_headless.txt"
+		NetGame.Moderation.REPORTS_DIR = "user://reports_headless"
 		SafeFile.forget(SETTINGS_PATH)
 	elif ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()) and not OS.has_feature("template"):
 		# A windowed tool run that loads the game (the render tools): it reads a copy of your settings and saves only to
@@ -371,6 +374,8 @@ func _ready() -> void:
 	_build_lobby()
 	_build_wardrobe()
 	_build_shrine_panel()
+	players_panel = load("res://scripts/players_panel.gd").new()
+	players_panel.setup(self)
 	get_viewport().size_changed.connect(_fit_panels)
 	_build_chat()
 	_build_lobby_chat()
@@ -735,11 +740,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
 		_close_rules()
 		return
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and players_panel.panel.visible:
+		players_panel.close()
+		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 		pause_panel.visible = not pause_panel.visible
 		# (a test round from Creative: a way back to building, offline or as the host online)
 		_back_to_editor.visible = (mode == "practice" and editor != null and editor.testing) 				or (mode == "online" and net != null and net.is_host and net.test_round)
 		_switch_side.visible = mode == "practice"
+		_players_button.visible = mode == "online"
 		_stop_round_button.visible = _can_stop_round()
 		_switch_side.text = "Switch to the %s" % ("demons" if role == "angel" else "angels")
 		_refresh_mouse()
@@ -755,7 +764,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # The mouse is free whenever a menu or panel is open; otherwise it steers.
 func _any_panel_open() -> bool:
-	return menu_panel.visible or pause_panel.visible or lobby_panel.visible \
+	return menu_panel.visible or pause_panel.visible or lobby_panel.visible or (players_panel != null and players_panel.panel.visible) \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
 			or tutorial != null or settings_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
@@ -1251,12 +1260,80 @@ func _send_chat(text: String) -> void:
 	_close_chat()
 	if text == "":
 		return
-	# Host only: "/kick Name" removes someone mid-round.
-	if text.begins_with("/kick ") and net and net.is_host:
-		net.kick_by_name(text.trim_prefix("/kick ").strip_edges(), "The host kicked you.")
+	if text.begins_with("/") and net and _chat_command(text):
 		return
 	if net:
 		net.send_chat(text, chat_team_only)
+
+
+# Typed in the chat. Everybody: /mute, /unmute, /report Name why. The host: /kick, /ban, /unban, /silence, /unsilence, /lock,
+# /unlock. (Names can have spaces, so for the two that take a reason the longest name that fits is the one meant.)
+func _chat_command(text: String) -> bool:
+	var word := text.get_slice(" ", 0).to_lower()
+	var rest := text.substr(word.length()).strip_edges()
+	var who := ""
+	for row in scoreboard_rows:
+		var n: String = row[0]
+		if (rest.to_lower() == n.to_lower() or rest.to_lower().begins_with(n.to_lower() + " ")) and n.length() > who.length():
+			who = n
+	var why := rest.substr(who.length()).strip_edges() if who != "" else ""
+	var said := ""
+	match word:
+		"/mute", "/unmute":
+			if who != "":
+				set_muted(who, word == "/mute")
+				said = "%s is %s." % [who, "muted for you" if word == "/mute" else "no longer muted"]
+		"/report":
+			if who != "":
+				said = report_player(who, why)
+		"/kick", "/ban", "/unban", "/silence", "/unsilence", "/lock", "/unlock":
+			if not net.is_host:
+				said = "Only the host can do that."
+			elif word == "/lock" or word == "/unlock":
+				net.set_locked(word == "/lock")
+				said = "The room is locked: nobody new can join." if net.locked else "The room is open again."
+			elif word == "/unban":
+				said = "%s may come back." % rest if NetGame.Moderation.unban_name(rest) else "Nobody called %s is banned." % rest
+			elif word == "/ban":
+				said = net.ban_by_name(who if who != "" else rest, why)
+			elif who != "" and word == "/kick":
+				net.kick_by_name(who, "The host kicked you.")
+				said = "Kicked %s." % who
+			elif who != "":
+				net.silence_by_name(who, word == "/silence")
+				said = "%s %s." % [who, "is silenced" if word == "/silence" else "may chat again"]
+		_:
+			return false
+	host_note(said if said != "" else "Nobody called \"%s\" is here." % rest)
+	return true
+
+
+# A line only we see, in the chat.
+func host_note(text: String) -> void:
+	print("[note] " + text)
+	_chat_line(text, Color(0.75, 0.9, 1.0))
+
+
+var muted := {}   # names whose chat and taunts we don't want, till the game is closed
+
+func set_muted(who: String, on: bool) -> void:
+	if on:
+		muted[who] = true
+	else:
+		muted.erase(who)
+
+
+# -> what to tell whoever reported.
+func report_player(who: String, why: String) -> String:
+	if net == null:
+		return ""
+	why = NetGame.Moderation.clean_text(why)
+	if net.is_host:
+		net.send_report(who, why)
+		return "Saved a report about %s in the game's reports folder." % who
+	var path := NetGame.Moderation.write_report(who, name_edit.text, why, ["Room: %s, map: %s, version %s" % [_room_code if _room_code != "" else "direct", map_data.get("name", "?"), game_version]])
+	net.send_report(who, why)
+	return "Told the host about %s%s" % [who, ", and saved a report in the game's reports folder." if path != "" else "."]
 
 
 # Big news for everyone (who redeemed whom): shown in gold in the chat area.
@@ -1274,19 +1351,27 @@ func announce(text: String) -> void:
 
 # Called by the network for every chat line we're allowed to see.
 func show_chat(sender: String, sender_role: String, text: String, team_only: bool) -> void:
-	var lbl := _make_label(chat_font_size)
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.custom_minimum_size.x = 520
-	lbl.text = "%s %s: %s" % ["(Team Only)" if team_only else "(All)", sender, text]
+	var line := "%s %s: %s" % ["(Team Only)" if team_only else "(All)", sender, text]
+	NetGame.Moderation.heard(line)   # (kept for a report, muted or not)
+	if muted.has(sender):
+		return
 	var color := Color(1, 1, 1)
 	if sender_role == "angel":
 		color = Color(1.0, 0.92, 0.6)
 	elif sender_role == "demon":
 		color = Color(1.0, 0.55, 0.5)
+	print("[chat] " + line)
+	_chat_line(line, color)
+
+
+func _chat_line(text: String, color: Color) -> void:
+	var lbl := _make_label(chat_font_size)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.custom_minimum_size.x = 520
+	lbl.text = text
 	lbl.add_theme_color_override("font_color", color)
 	chat_box.add_child(lbl)
-	_lobby_chat_line(lbl.text, color)
-	print("[chat] " + lbl.text)
+	_lobby_chat_line(text, color)
 	_chat_lines.append([lbl, 12.0])
 	while _chat_lines.size() > 8:
 		_chat_lines[0][0].queue_free()
@@ -2801,6 +2886,7 @@ func _build_pause_menu() -> void:
 	# and keep the room. Two clicks, as leaving: it stops everybody's round.)
 	_stop_round_button = _button(box, "End the round: back to the lobby", _try_stop_round)
 	_stop_round_button.visible = false
+	_players_button = _button(box, "Players (mute, report...)", func(): players_panel.open())
 	_button(box, "Settings & controls", open_settings)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
@@ -2824,6 +2910,8 @@ func _build_pause_menu() -> void:
 	pause_panel.visible = false
 
 
+var _players_button: Button
+var players_panel                # players_panel.gd: mute, report, and for the host kick, ban and lock
 var _pause_code_row: HBoxContainer
 var _pause_code_label: Label
 
@@ -2904,7 +2992,8 @@ func close_settings() -> void:
 func _still_wanted(panel: Control) -> bool:
 	if panel == lobby_panel:
 		return state == State.LOBBY and mode == "online" and not building_online
-	return true
+	# (the paused menu, over a round that has ended meanwhile: the lobby is where one is now)
+	return panel != pause_panel or not _still_wanted(lobby_panel)
 
 
 func _settings_closed() -> void:
@@ -3159,7 +3248,11 @@ func _build_lobby() -> void:
 			net.start_building())
 	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
 	_button(box, "Wardrobe", _open_wardrobe)
-	_button(box, "Settings & controls", open_settings)
+	var pair := HBoxContainer.new()   # (side by side: another row, and the lobby no longer fits a 1080 screen)
+	pair.add_theme_constant_override("separation", 8)
+	box.add_child(pair)
+	_button(pair, "Players (mute, report...)", func(): players_panel.open()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(pair, "Settings & controls", open_settings).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Leave", func(): _show_menu(""))
 	lobby_panel.visible = false
 	# Quests, left of the main menu and the lobby (Ted, Dec 14): shows and places itself (quest_panel.gd).
@@ -3749,6 +3842,8 @@ func _show_menu(message: String) -> void:
 			_open_remembered_map()
 	mode = "menu"
 	state = State.LOBBY
+	if players_panel != null:
+		players_panel.panel.visible = false
 	player.net_mode = ""
 	player.frozen = true
 	player.set_role("demon")
@@ -3781,6 +3876,7 @@ func _deal_starters() -> void:
 func _hide_menus() -> void:
 	close_tutorial()
 	close_settings()
+	players_panel.panel.visible = false
 	menu_panel.visible = false
 	pause_panel.visible = false
 	lobby_panel.visible = false
@@ -3796,6 +3892,8 @@ func _make_net() -> void:
 	net.name = "Net"     # must be the same path on every computer
 	net.main = self
 	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
+	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
+	net.guests_build = bool(_settings.get_value("host", "guests_build", true))
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -4656,7 +4754,7 @@ func online_lobby(names: Array, host_phase: String) -> void:
 			lobby_info.text = "\n".join(lines)
 	else:
 		lobby_info.text = _guest_lobby_info(host_phase)
-	lobby_panel.visible = true
+	lobby_panel.visible = not players_panel.panel.visible   # (the Players window goes back to it when it closes)
 	_refresh_mouse()
 
 
@@ -4693,6 +4791,7 @@ func _lobby_lines(names: Array) -> Array:
 
 func online_scoreboard(rows: Array) -> void:
 	scoreboard_rows = rows
+	players_panel.refresh()
 	if lobby_panel.visible and state == State.LOBBY:
 		_fill_lobby_players()
 	if scoreboard_panel.visible:
@@ -4700,6 +4799,7 @@ func online_scoreboard(rows: Array) -> void:
 
 
 func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: String, seconds: float) -> void:
+	players_panel.panel.visible = false
 	if shrine_panel.visible:
 		_close_shrine()
 	_reset_round_props(seed_value)
@@ -7166,6 +7266,10 @@ func _handle_command_line() -> void:
 			net.hide_time = float(args["hide"])
 		if net and args.has("hunt"):
 			net.hunt_time = float(args["hunt"])
+		if net and args.has("any-copy"):   # tests: bots that turn into props that aren't there
+			net.any_copy = true
+		if net and args.has("all-seen"):   # tests: an angel who watches disguises while the demons hide
+			net.all_seen = true
 		if net and args.has("idle"):
 			net.idle_limit = float(args["idle"])
 		if args.has("map"):   # e.g. --map=res://tests/test_map.json
