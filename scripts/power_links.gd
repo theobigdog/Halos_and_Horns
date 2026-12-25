@@ -225,7 +225,7 @@ static func built(main: Node) -> void:
 				id = own
 				own -= 1
 			for nd in m[1]:
-				var bt := HollowBuildings.HotTub.button(nd)
+				var bt: Node3D = HollowBuildings.HotTub.button(nd)
 				if bt != null:
 					bt.link = id
 					_link(id)["triggers"].append(bt)
