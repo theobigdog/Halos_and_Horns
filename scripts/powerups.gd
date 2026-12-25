@@ -21,6 +21,7 @@ const Skills = preload("res://scripts/skills.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const GameRules = preload("res://scripts/game_rules.gd")   # (each power-up can be switched off: Ted, Nov 26)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: Dec 17)
+const PowerUpLooks = preload("res://scripts/powerup_looks.gd")   # (a cut stone for each kind: Dec 24)
 
 const ANGEL_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run"]
 const DEMON_KINDS := ["fast_hatred", "fire_burst", "heal", "heal", "vanish"]   # (healing turns up twice as often)
@@ -230,22 +231,8 @@ func show_item(id: int, kind: String, pos: Vector3, from: Vector3 = pos, left :=
 	if items.has(id) and is_instance_valid(items[id]):
 		return   # (told twice: somebody who has just come in hears of a new one both ways)
 	var n := Node3D.new()
-	var angel := kind in ANGEL_KINDS
-	var color: Color = Color(1.0, 0.88, 0.35) if angel else {"heal": Color(0.3, 0.9, 0.35), "vanish": Color(0.6, 0.35, 0.95)}.get(kind, Color(0.9, 0.15, 0.1))
-	var gem := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.28
-	s.height = 0.56
-	s.radial_segments = 6       # chunky and gem-like
-	s.rings = 3
-	gem.mesh = s
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.emission_enabled = true
-	m.emission = color
-	m.emission_energy_multiplier = 2.0
-	gem.material_override = m
-	n.add_child(gem)
+	var color := PowerUpLooks.color_of(kind)
+	n.add_child(PowerUpLooks.make(kind))   # (the first child: _process blinks it)
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.omni_range = 3.0
