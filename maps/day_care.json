@@ -1,0 +1,5779 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "none",
+ "ceiling": 15.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#e9e2ee",
+ "mood": "nap_time",
+ "name": "Cherub Day Care",
+ "pieces": [
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.5,
+    0.0,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -16.5,
+    14.113,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.5,
+    0.0,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -16.5,
+    14.113,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.5,
+    0.0,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -16.5,
+    14.113,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.5,
+    0.0,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -16.5,
+    14.113,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -5.5,
+    0.0,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -5.5,
+    14.113,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -5.5,
+    0.0,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -5.5,
+    14.113,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -5.5,
+    0.0,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -5.5,
+    14.113,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -5.5,
+    0.0,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -5.5,
+    14.113,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    5.5,
+    0.0,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    5.5,
+    14.113,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    5.5,
+    0.0,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    5.5,
+    14.113,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    5.5,
+    0.0,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    5.5,
+    14.113,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    5.5,
+    0.0,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    5.5,
+    14.113,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.5,
+    0.0,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.5,
+    14.113,
+    -16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.5,
+    0.0,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.5,
+    14.113,
+    -5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.5,
+    0.0,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.5,
+    14.113,
+    5.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.5,
+    0.0,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.5,
+    14.113,
+    16.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.5,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -5.5,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.5,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.5,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    22.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    22.0,
+    0.113,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.0,
+    0.113,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    22.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -16.5,
+    0.113,
+    22.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -5.5,
+    0.113,
+    22.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.5,
+    0.113,
+    22.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.5,
+    0.113,
+    22.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -22.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.0,
+    0.113,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.0,
+    0.113,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#f6eee0",
+   "locked": true,
+   "pos": [
+    -22.42,
+    7.113,
+    -22.42
+   ],
+   "size": [
+    0.8,
+    14.8,
+    0.8
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#f6eee0",
+   "locked": true,
+   "pos": [
+    -22.42,
+    7.113,
+    22.42
+   ],
+   "size": [
+    0.8,
+    14.8,
+    0.8
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#f6eee0",
+   "locked": true,
+   "pos": [
+    22.42,
+    7.113,
+    -22.42
+   ],
+   "size": [
+    0.8,
+    14.8,
+    0.8
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#f6eee0",
+   "locked": true,
+   "pos": [
+    22.42,
+    7.113,
+    22.42
+   ],
+   "size": [
+    0.8,
+    14.8,
+    0.8
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_B",
+   "pos": [
+    -21.88,
+    6.513,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.6,
+    3.6,
+    3.6
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_A",
+   "pos": [
+    -21.88,
+    6.513,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.6,
+    3.6,
+    3.6
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_B",
+   "pos": [
+    21.88,
+    6.513,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.4,
+    3.4,
+    3.4
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/pictureframe_large_A",
+   "pos": [
+    -16.5,
+    6.513,
+    -21.88
+   ],
+   "size": [
+    3.6,
+    3.6,
+    3.6
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "cumulus_bank",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.0,
+    -1.087,
+    34.0
+   ],
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_bank",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    -1.087,
+    37.0
+   ],
+   "rot": [
+    0.0,
+    182.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_bank",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    16.0,
+    -1.087,
+    33.5
+   ],
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_tower",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.0,
+    -1.087,
+    48.0
+   ],
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_tower",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    26.0,
+    -1.087,
+    45.0
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "size": [
+    1.9,
+    1.9,
+    1.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_tower",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -30.0,
+    -1.087,
+    46.0
+   ],
+   "rot": [
+    0.0,
+    150.0,
+    0.0
+   ],
+   "size": [
+    1.8,
+    1.8,
+    1.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_puff",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.0,
+    -1.087,
+    28.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_puff",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.0,
+    -1.087,
+    28.0
+   ],
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "size": [
+    1.8,
+    1.8,
+    1.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cumulus_puff",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.0,
+    -1.087,
+    28.0
+   ],
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_A",
+   "pos": [
+    0.0,
+    0.113,
+    0.0
+   ],
+   "size": [
+    7.4,
+    1.4,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "carousel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_mobile",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    14.113,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "size": [
+    1.25,
+    1.25,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.0,
+    0.113,
+    -9.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.0,
+    0.113,
+    9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.0,
+    0.113,
+    -9.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.0,
+    0.113,
+    9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.0,
+    0.113,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.0,
+    0.113,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    8.296,
+    0.113,
+    8.543
+   ],
+   "rot": [
+    0.0,
+    22.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.543,
+    0.113,
+    5.296
+   ],
+   "rot": [
+    0.0,
+    67.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.543,
+    0.113,
+    -5.296
+   ],
+   "rot": [
+    0.0,
+    112.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    8.296,
+    0.113,
+    -8.543
+   ],
+   "rot": [
+    0.0,
+    157.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -8.296,
+    0.113,
+    -8.543
+   ],
+   "rot": [
+    0.0,
+    202.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.543,
+    0.113,
+    -5.296
+   ],
+   "rot": [
+    0.0,
+    247.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.543,
+    0.113,
+    5.296
+   ],
+   "rot": [
+    0.0,
+    292.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_track",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -8.296,
+    0.113,
+    8.543
+   ],
+   "rot": [
+    0.0,
+    337.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_train",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.3,
+    0.313,
+    -9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_train",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -0.95,
+    0.313,
+    -9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_train",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -6.15,
+    0.313,
+    -8.95
+   ],
+   "rot": [
+    0.0,
+    181.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_train",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -1.6,
+    0.313,
+    9.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -5.0,
+    1.173,
+    -9.2
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    1.173,
+    -8.55
+   ],
+   "prop": "winter_present_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.6,
+    1.173,
+    -9.4
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.8,
+    1.173,
+    -8.6
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    1.173,
+    -8.8
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    1.173,
+    -9.1
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.4,
+    1.173,
+    9.15
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.3,
+    1.173,
+    8.8
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.4,
+    1.173,
+    9.2
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.15,
+    1.173,
+    8.6
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    323.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.4,
+    0.15,
+    3.0
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    148.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.1,
+    0.15,
+    -2.4
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.3,
+    0.15,
+    -3.3
+   ],
+   "prop": "band_tambourine",
+   "rot": [
+    0.0,
+    0.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.6,
+    0.15,
+    -3.3
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.2,
+    0.15,
+    -2.4
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    290.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    0.15,
+    3.0
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.4,
+    0.15,
+    5.3
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.6,
+    0.15,
+    5.5
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.2,
+    0.15,
+    5.0
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    165.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.2,
+    0.15,
+    5.2
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    0.15,
+    4.6
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.4,
+    0.15,
+    5.7
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.2,
+    0.15,
+    -5.2
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    95.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.2,
+    0.15,
+    -5.2
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    255.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.2,
+    0.113,
+    0.6
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.6,
+    0.113,
+    2.2
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.3,
+    0.113,
+    1.6
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.8,
+    0.113,
+    -4.6
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.9,
+    0.113,
+    -4.6
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.113,
+    5.2
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.2,
+    0.113,
+    -5.4
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    39.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.9,
+    0.113,
+    -6.4
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    16.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -16.7,
+    0.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.7,
+    2.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    -4.7,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -16.7,
+    4.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    2.3,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.3,
+    0.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    3.7,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -8.3,
+    2.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    -1.3,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -16.7,
+    0.113,
+    -11.2
+   ],
+   "rot": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -16.7,
+    2.113,
+    -11.2
+   ],
+   "rot": [
+    0.0,
+    -4.7,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -8.3,
+    0.113,
+    -11.2
+   ],
+   "rot": [
+    0.0,
+    3.7,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -8.3,
+    2.113,
+    -11.2
+   ],
+   "rot": [
+    0.0,
+    -1.3,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -17.25,
+    6.113,
+    -19.6
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.15,
+    6.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -12.5,
+    0.113,
+    -11.2
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -16.8,
+    0.113,
+    -17.55
+   ],
+   "rot": [
+    0.0,
+    1.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.8,
+    0.113,
+    -15.43
+   ],
+   "rot": [
+    0.0,
+    -2.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -16.8,
+    0.113,
+    -13.31
+   ],
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -13.78,
+    0.113,
+    -17.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.8,
+    2.113,
+    -14.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -8.3,
+    0.113,
+    -17.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -8.3,
+    0.113,
+    -13.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -8.3,
+    2.113,
+    -15.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -8.4,
+    2.613,
+    -17.3
+   ],
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -12.4,
+    0.113,
+    -19.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -12.5,
+    2.113,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "size": [
+    1.06,
+    0.5,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -12.7,
+    2.363,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "size": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.5,
+    0.113,
+    -2.0
+   ],
+   "rot": [
+    0.0,
+    -2.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -14.4,
+    2.113,
+    -2.0
+   ],
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -9.4,
+    0.113,
+    -2.0
+   ],
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.5,
+    2.113,
+    -2.0
+   ],
+   "rot": [
+    0.0,
+    -4.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -11.95,
+    4.113,
+    -2.0
+   ],
+   "size": [
+    1.13,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -16.6,
+    0.113,
+    -2.2
+   ],
+   "rot": [
+    0.0,
+    -6.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -19.65,
+    0.113,
+    -2.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.75,
+    2.113,
+    -2.3
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.7,
+    0.113,
+    -1.4
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -7.9,
+    0.113,
+    -2.6
+   ],
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "size": [
+    0.75,
+    0.75,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.5,
+    0.113,
+    -7.6
+   ],
+   "rot": [
+    0.0,
+    14.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.4,
+    0.113,
+    -5.0
+   ],
+   "rot": [
+    0.0,
+    -12.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -19.0,
+    0.113,
+    -5.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -15.6,
+    0.113,
+    -7.9
+   ],
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -5.4,
+    0.113,
+    -10.9
+   ],
+   "rot": [
+    0.0,
+    33.0,
+    0.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -5.6,
+    0.113,
+    -13.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -20.4,
+    0.113,
+    -13.2
+   ],
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.3,
+    2.113,
+    -13.3
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -10.9,
+    0.113,
+    -14.2
+   ],
+   "prop": "sandbox_sandcastle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.0,
+    0.113,
+    -15.2
+   ],
+   "prop": "sandbox_sandcastle",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.5,
+    0.113,
+    -13.2
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    62.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.9,
+    0.113,
+    -13.8
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    6.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.7,
+    0.113,
+    -12.8
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.113,
+    -16.8
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    0.113,
+    -15.0
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.1,
+    0.113,
+    -17.8
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.7,
+    4.113,
+    -11.1
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.3,
+    4.113,
+    -11.2
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.0,
+    3.313,
+    -11.2
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.8,
+    4.613,
+    -2.0
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.113,
+    -11.4
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.2,
+    0.113,
+    -9.8
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.1,
+    0.113,
+    -5.2
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.113,
+    -10.6
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    0.113,
+    -4.4
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    52.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.113,
+    -9.4
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    85.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.2,
+    0.113,
+    -16.4
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    160.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.3,
+    0.113,
+    -19.8
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    264.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.3,
+    0.113,
+    -18.2
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    0.113,
+    -3.7
+   ],
+   "prop": "tool_paint_red",
+   "rot": [
+    0.0,
+    119.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.1,
+    0.113,
+    -3.9
+   ],
+   "prop": "tool_paint_white",
+   "rot": [
+    0.0,
+    262.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.4,
+    0.113,
+    -13.0
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.7,
+    0.113,
+    -0.4
+   ],
+   "prop": "sandbox_sandcastle",
+   "rot": [
+    0.0,
+    337.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.4,
+    0.113,
+    0.9
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    9.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.7,
+    0.113,
+    0.4
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.7,
+    0.113,
+    0.8
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    0.113,
+    0.9
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.113,
+    -17.6
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    0.113,
+    -15.6
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    64.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.113,
+    -5.6
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    287.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.9,
+    0.113,
+    -12.0
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.7,
+    0.113,
+    -6.4
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "dc_bookcase",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.0,
+    0.113,
+    -16.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_rectangle_stripes_A",
+   "pos": [
+    -3.0,
+    0.113,
+    -15.6
+   ],
+   "size": [
+    2.4,
+    1.0,
+    3.4
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -3.0,
+    0.14,
+    -18.0
+   ],
+   "prop": "rocking_chair",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.005,
+    0.14,
+    -15.743
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    102.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.615,
+    0.14,
+    -14.846
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    128.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.899,
+    0.14,
+    -14.223
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    154.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    0.14,
+    -14.0
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.101,
+    0.14,
+    -14.223
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    206.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.385,
+    0.14,
+    -14.846
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    232.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.995,
+    0.14,
+    -15.743
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    258.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.1,
+    0.14,
+    -18.3
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.9,
+    0.14,
+    -17.7
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.9,
+    0.113,
+    -20.7
+   ],
+   "prop": "bookshelf_low_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.9,
+    0.113,
+    -20.9
+   ],
+   "prop": "bookshelf_low_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.95,
+    0.113,
+    -12.6
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.0,
+    0.113,
+    -18.9
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.2,
+    0.113,
+    -16.8
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.4,
+    0.113,
+    -15.4
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    0.113,
+    -17.9
+   ],
+   "prop": "band_tambourine",
+   "rot": [
+    0.0,
+    93.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.4,
+    0.113,
+    -12.9
+   ],
+   "prop": "furniture/table_small",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    0.113,
+    -12.2
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.3,
+    0.113,
+    -12.5
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    19.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.0,
+    0.113,
+    -14.3
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    50.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.2,
+    0.913,
+    -16.3
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.5,
+    0.413,
+    -19.65
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    3.503,
+    -15.7
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    3.503,
+    -15.7
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    6.353,
+    -14.5
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    6.353,
+    -17.2
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    6.353,
+    -16.1
+   ],
+   "prop": "honey_pot",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.0,
+    9.213,
+    -16.9
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    9.213,
+    -19.3
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    110.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    9.213,
+    -20.0
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "dc_crib",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.9,
+    0.113,
+    -15.7
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_crib",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    17.8,
+    0.113,
+    -13.24
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    4.9,
+    3.563,
+    -17.75
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    13.35,
+    3.563,
+    -15.29
+   ],
+   "size": [
+    0.78,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    13.3,
+    0.113,
+    -17.35
+   ],
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.3,
+    2.113,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    -14.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    13.2,
+    0.113,
+    -19.2
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "look": 5,
+   "pos": [
+    13.3,
+    0.113,
+    -11.2
+   ],
+   "type": "bouncy"
+  },
+  {
+   "pos": [
+    7.35,
+    0.113,
+    -19.6
+   ],
+   "prop": "pool_mattress_blue",
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.73,
+    0.231,
+    -19.6
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.45,
+    0.113,
+    -19.6
+   ],
+   "prop": "pool_mattress_lime",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.07,
+    0.231,
+    -19.6
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.35,
+    0.113,
+    -17.25
+   ],
+   "prop": "pool_mattress_lime",
+   "rot": [
+    0.0,
+    87.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.73,
+    0.231,
+    -17.25
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.45,
+    0.113,
+    -17.25
+   ],
+   "prop": "pool_mattress_rainbow",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.07,
+    0.231,
+    -17.25
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.35,
+    0.113,
+    -14.9
+   ],
+   "prop": "pool_mattress_rainbow",
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.73,
+    0.231,
+    -14.9
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.35,
+    0.113,
+    -12.55
+   ],
+   "prop": "pool_mattress_blue",
+   "rot": [
+    0.0,
+    87.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.73,
+    0.231,
+    -12.55
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.45,
+    0.113,
+    -12.55
+   ],
+   "prop": "pool_mattress_lime",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.07,
+    0.231,
+    -12.55
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.7,
+    0.113,
+    -20.5
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    0.113,
+    -16.2
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.9,
+    0.113,
+    -13.2
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.5,
+    0.113,
+    -14.4
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.113,
+    -11.4
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.113,
+    -17.4
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.3,
+    0.113,
+    -17.6
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.3,
+    0.113,
+    -17.2
+   ],
+   "prop": "winter_present_tall",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    0.113,
+    -17.0
+   ],
+   "prop": "winter_present_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.5,
+    0.113,
+    -15.2
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.113,
+    -13.0
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.113,
+    -12.0
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    0.113,
+    -10.4
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.6,
+    0.113,
+    -9.6
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.113,
+    -14.4
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.0,
+    3.563,
+    -18.9
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.3,
+    3.563,
+    -17.0
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.9,
+    3.563,
+    -16.3
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.3,
+    3.563,
+    -15.7
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    3.563,
+    -14.74
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    310.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.3,
+    3.563,
+    -14.44
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    285.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.4,
+    3.563,
+    -13.64
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.8,
+    3.563,
+    -16.64
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.3,
+    0.113,
+    -20.4
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.9,
+    0.113,
+    -20.7
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.4,
+    0.113,
+    -20.8
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.7,
+    0.113,
+    -19.4
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.2,
+    0.113,
+    -21.2
+   ],
+   "prop": "bookshelf_low_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    0.113,
+    -7.0
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.3,
+    0.113,
+    -1.6
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.9,
+    0.113,
+    -2.9
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.113,
+    -4.2
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    0.113,
+    -6.2
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    220.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    0.113,
+    -2.0
+   ],
+   "prop": "winter_present_tall",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.113,
+    -7.6
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.4,
+    0.113,
+    -0.2
+   ],
+   "prop": "furniture/chair_stool",
+   "rot": [
+    0.0,
+    317.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "furniture/table_medium",
+   "pos": [
+    11.0,
+    0.113,
+    8.2
+   ],
+   "size": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/chair_A",
+   "pos": [
+    11.4,
+    0.113,
+    13.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/chair_stool",
+   "pos": [
+    7.4,
+    0.113,
+    14.2
+   ],
+   "size": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/chair_A",
+   "pos": [
+    6.0,
+    0.113,
+    5.0
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    5.0,
+    0.113,
+    15.2
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.0,
+    2.413,
+    13.0
+   ],
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "size": [
+    0.38,
+    0.38,
+    0.38
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    11.0,
+    3.863,
+    7.4
+   ],
+   "prop": "furniture/table_low",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    3.863,
+    8.6
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.6,
+    3.863,
+    8.6
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.7,
+    3.863,
+    6.3
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.4,
+    3.863,
+    6.3
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.4,
+    3.863,
+    6.0
+   ],
+   "prop": "cake_layer",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.7,
+    3.863,
+    5.6
+   ],
+   "prop": "cupcake_giant",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    3.863,
+    10.2
+   ],
+   "prop": "cupcake_giant",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    3.863,
+    10.0
+   ],
+   "prop": "cupcake_giant",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    3.863,
+    8.0
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.0,
+    3.863,
+    8.0
+   ],
+   "prop": "fruit_bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    3.863,
+    5.2
+   ],
+   "prop": "bakery_macarons",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    3.863,
+    5.0
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    13.0,
+    0.113,
+    9.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.0,
+    1.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    13.2,
+    0.143,
+    9.0
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.3,
+    0.143,
+    10.8
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.5,
+    0.143,
+    10.0
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.6,
+    0.143,
+    10.9
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.113,
+    5.3
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.6,
+    0.113,
+    5.8
+   ],
+   "prop": "bakery_macarons",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.9,
+    0.113,
+    6.4
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    0.113,
+    6.0
+   ],
+   "prop": "fruit_bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.113,
+    4.6
+   ],
+   "prop": "cupcake_giant",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.4,
+    0.113,
+    7.4
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.4,
+    0.113,
+    8.8
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.2,
+    0.113,
+    1.6
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.3,
+    0.113,
+    2.0
+   ],
+   "prop": "cake_layer",
+   "type": "prop"
+  },
+  {
+   "kind": "dc_bookcase",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.1,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.75,
+    3.743,
+    11.45
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -3.9
+   ],
+   "size": [
+    1.0,
+    0.6,
+    0.6
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/armchair_pillows",
+   "pos": [
+    15.4,
+    0.113,
+    17.2
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "size": [
+    4.6,
+    4.6,
+    4.6
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#fff0d4",
+   "locked": true,
+   "model": "furniture/lamp_standing",
+   "pos": [
+    10.3,
+    0.113,
+    19.2
+   ],
+   "size": [
+    6.0,
+    6.0,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    19.7,
+    0.413,
+    11.0
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.413,
+    13.4
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    3.503,
+    9.5
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.6,
+    3.503,
+    9.6
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.8,
+    6.353,
+    8.3
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    6.353,
+    10.9
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.9,
+    9.213,
+    10.9
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    9.213,
+    13.3
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    290.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.113,
+    16.6
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.7,
+    0.113,
+    17.6
+   ],
+   "prop": "furniture/pillow_B",
+   "rot": [
+    0.0,
+    110.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.8,
+    0.113,
+    20.8
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.9,
+    0.113,
+    21.1
+   ],
+   "prop": "winter_present_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.2,
+    0.113,
+    17.0
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.9,
+    0.113,
+    20.9
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    0.113,
+    20.9
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    0.113,
+    21.3
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.113,
+    16.2
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "dc_toy_chest",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.0,
+    0.113,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -13.727,
+    0.903,
+    18.536
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.576,
+    0.903,
+    18.111
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.919,
+    0.903,
+    16.768
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.626,
+    0.903,
+    15.778
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.394,
+    0.903,
+    13.869
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.717,
+    0.903,
+    14.434
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    195.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.475,
+    0.903,
+    15.354
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.677,
+    0.903,
+    16.626
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.98,
+    0.903,
+    11.889
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -8.4,
+    0.113,
+    18.4
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -6.7,
+    0.113,
+    17.6
+   ],
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.7,
+    2.113,
+    18.6
+   ],
+   "rot": [
+    0.0,
+    62.0,
+    0.0
+   ],
+   "size": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -20.3,
+    0.113,
+    9.9
+   ],
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -18.6,
+    0.113,
+    9.2
+   ],
+   "rot": [
+    0.0,
+    -20.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dc_block",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -4.6,
+    0.113,
+    13.6
+   ],
+   "rot": [
+    0.0,
+    62.0,
+    0.0
+   ],
+   "size": [
+    0.75,
+    0.75,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -9.6,
+    0.113,
+    10.6
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.6,
+    0.113,
+    7.4
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.113,
+    13.4
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.8,
+    0.113,
+    12.2
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.113,
+    14.6
+   ],
+   "prop": "band_tambourine",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.113,
+    9.9
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.113,
+    8.4
+   ],
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.113,
+    7.2
+   ],
+   "prop": "winter_present_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.6,
+    0.113,
+    7.0
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    0.113,
+    11.2
+   ],
+   "prop": "band_snare",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.113,
+    12.0
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.113,
+    20.8
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.113,
+    19.8
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.9,
+    0.113,
+    18.6
+   ],
+   "prop": "honey_pot",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.113,
+    2.0
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.113,
+    8.4
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.25,
+    0.113,
+    0.8
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "slide",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.0,
+    0.113,
+    14.0
+   ],
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -3.6,
+    0.113,
+    18.4
+   ],
+   "prop": "tool_paint_red",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.9,
+    0.113,
+    18.9
+   ],
+   "prop": "tool_paint_white",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.113,
+    19.3
+   ],
+   "prop": "tool_paint_white",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.3,
+    0.113,
+    19.4
+   ],
+   "prop": "tool_paint_red",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.7,
+    0.113,
+    19.6
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.6,
+    0.113,
+    18.6
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.4,
+    0.113,
+    20.6
+   ],
+   "prop": "furniture/table_low",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.113,
+    20.2
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.0,
+    0.113,
+    20.7
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    0.113,
+    20.6
+   ],
+   "prop": "fruit_bowl",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.0,
+    0.113,
+    12.2
+   ],
+   "prop": "sandbox_pail",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.2,
+    0.113,
+    11.6
+   ],
+   "prop": "sandbox_sandcastle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    0.113,
+    11.9
+   ],
+   "prop": "sandbox_pail",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.2,
+    0.113,
+    17.4
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.2,
+    0.113,
+    20.6
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.1,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.7,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_bucket_tulips",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.1,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.7,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_bucket_tulips",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.9,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.3,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_bucket_tulips",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    5.513,
+    21.25
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    5.513,
+    21.2
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.4,
+    5.513,
+    21.2
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.3,
+    0.113,
+    -22.5
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.9,
+    0.113,
+    -22.6
+   ],
+   "prop": "pool_ducky_yellow",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.113,
+    -16.4
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.113,
+    16.4
+   ],
+   "prop": "pool_ducky_angel",
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ffd79a",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    20.2,
+    3.4,
+    -5.6
+   ],
+   "power": 1,
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#b9a2ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    13.3,
+    1.9,
+    -20.0
+   ],
+   "power": 1,
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "kind": "power_lever_floor_medieval",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    21.2,
+    0.113,
+    -8.2
+   ],
+   "power": 1,
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    10.3,
+    9.6,
+    19.2
+   ],
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.0,
+    2.713,
+    11.55
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffcf8e",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    11.6,
+    2.2,
+    9.6
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffcfa8",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    8.9,
+    1.9,
+    -16.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#cbb6ff",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    17.8,
+    1.9,
+    -13.4
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffbf73",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -5.5,
+    1.3,
+    -22.9
+   ],
+   "range": 4.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffbf73",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -22.9,
+    1.3,
+    -16.5
+   ],
+   "range": 4.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffbf73",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    22.9,
+    1.3,
+    16.5
+   ],
+   "range": 4.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -17.4,
+    0.233,
+    4.4
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    17.6,
+    0.233,
+    -3.4
+   ],
+   "type": "demon_spawn"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 24.0,
+ "terrain": {},
+ "time": "day",
+ "wall_color": "#d8c9ea",
+ "weather": "clear"
+}
