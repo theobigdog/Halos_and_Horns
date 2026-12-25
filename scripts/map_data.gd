@@ -29,7 +29,7 @@ const FORMAT := 1
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
-		"res://maps/cloud_nine.json", "res://maps/last_resort.json"]
+		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
