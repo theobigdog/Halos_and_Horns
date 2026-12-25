@@ -75,6 +75,79 @@ func _hold(dir: Vector2, shift: bool, n: int) -> float:
 	return most
 
 
+# E, and how far (degrees, flat) the spine's way is off the way you look, seen from the cactus, over its whole flight.
+func _shot_off(dir: Vector2, shift: bool) -> float:
+	player._anim_cd = 0.0
+	player.test_input = {"dir": dir, "run": shift}
+	if not player.try_animate():
+		return 999.0
+	var dart := player.visual_root.get_child(player.visual_root.get_child_count() - 1).find_child("Dart*", true, false) as Node3D
+	var first := Vector3.INF
+	var last := Vector3.INF
+	for i in 60:
+		await frames(1)
+		await process_frame
+		var at: Vector3 = dart.global_position - player.global_position
+		if first == Vector3.INF:
+			if dart.global_transform.basis.y.normalized().y < 0.2:   # (it lies level: it is on its way)
+				first = at
+				last = at
+		elif dart.visible and Vector2(at.x - first.x, at.z - first.z).length() > Vector2(last.x - first.x, last.z - first.z).length():
+			last = at
+		if not dart.visible:
+			break
+	if first == Vector3.INF or last.distance_to(first) < 3.0:
+		return 999.0
+	var view: Vector3 = Basis(Vector3.UP, player.rotation.y + player.pivot.rotation.y) * Vector3.FORWARD
+	return rad_to_deg(Vector2(last.x - first.x, last.z - first.z).angle_to(Vector2(view.x, view.z)))
+
+
+# The Pokey Cactus shoots out of its front, so it faces away from you (Ted, Dec 24; PropLib.AIMED).
+func _aimed() -> void:
+	const C := "pokey_cactus"
+	for body: Array in [[0.0, 0.0], [0.9, 1.1], [-2.0, -2.6]]:
+		player.test_input = {}
+		player.unpossess()
+		player.global_position = ORG + Vector3(0, 0.05, 0)
+		player.rotation.y = body[0]
+		player.pivot.rotation.y = body[1]
+		player.force_possess(C)
+		await frames(3)
+		var off: float = absf(await _shot_off(Vector2.ZERO, false))
+		check(off < 3.0, "a cactus you copy shoots where you look, standing (%.1f degrees off)" % off)
+		await frames(70)
+	for w: Array in [[Vector2(0, -1), "forward"], [Vector2(-1, 0), "left"], [Vector2(1, 0), "right"], [Vector2(0.7, 0.7), "back at a slant"]]:
+		await _be(C, 2.0)
+		player.pivot.rotation.y = 0.8
+		await _hold(w[0], true, 50)
+		var off: float = absf(await _shot_off(w[0], true))
+		check(off < 3.0 and player.velocity.length() > 2.0, "...running %s with Shift too (%.1f degrees off)" % [w[1], off])
+		await frames(70)
+	await _be(C, 2.0)
+	await _hold(Vector2.ZERO, true, 60)
+	player.rotate_y(0.7)   # (what look() does with Shift held)
+	var off: float = absf(await _shot_off(Vector2.ZERO, true))
+	check(off < 3.0, "...and standing with Shift, turned with the mouse (%.1f degrees off)" % off)
+	await frames(70)
+	# as every prop: without Shift it stays at the angle it has while you look round, and one taken over stays as it stood
+	var was: float = player.shown_yaw()
+	player.pivot.rotation.y += 1.0
+	await _hold(Vector2(0, -1), false, 30)
+	check(absf(wrapf(player.shown_yaw() - was, -PI, PI)) < 0.001, "...without Shift it keeps its angle while you look round")
+	player.test_input = {}
+	player.become_possessed(C, ORG + Vector3(0, 0.05, 0), 1.3, -1)
+	await frames(20)
+	check(absf(wrapf(player.shown_yaw() - 1.3, -PI, PI)) < 0.001, "a real cactus you take over stays as it stood")
+	var plain := PropLib.make_visual(C)
+	check(plain.transform.is_equal_approx(Transform3D.IDENTITY), "...and the real ones on a map are not turned")
+	plain.free()
+	player.unpossess()
+	player.rotation.y = 0.3
+	player.pivot.rotation.y = 1.0
+	player.force_possess(GRAVE)
+	check(is_zero_approx(player.visual_root.rotation.y), "any other prop you copy still starts out square to you")
+
+
 func _run() -> void:
 	await frames(5)
 	main.start_practice()
@@ -146,6 +219,8 @@ func _run() -> void:
 		if not PropLib.TYPES.has(t):
 			lost.append(t)
 	check(lost.is_empty(), "every prop in the tables is one (%s)" % ", ".join(lost))
+
+	await _aimed()
 
 	# ---- never into a wall, and it still squeezes through gaps ----
 	await _be("furniture/couch", 0.0)

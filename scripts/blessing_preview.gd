@@ -51,6 +51,7 @@ func _ready() -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	preload("res://scripts/graphics.gd").close_holes(env)   # (a Radeon left holes in what stands here)
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
