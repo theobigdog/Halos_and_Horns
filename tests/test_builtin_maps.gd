@@ -165,6 +165,7 @@ func _take_over() -> void:
 	var n := 0
 	var wrong := []
 	var walled := []
+	main.time_left = 600.0   # (five ticks a prop: on a map with a lot of them the hiding time ran out in here)
 	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
 		var want := MapData.vec(piece["pos"])
 		var prop: Node3D = null

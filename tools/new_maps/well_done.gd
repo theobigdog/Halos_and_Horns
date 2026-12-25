@@ -244,7 +244,7 @@ func _plan() -> void:
 	_side(false, -24.0, 0, 12, 90.0, 3.54, DINING, F + UP, false)
 	_ceiling(-24, 0, -12, 12, 6.3, DINING)
 	for e: Array in [[0.0, 3.0, -24.0, -22.5, "small"], [0.0, 3.0, -19.5, -12.0, "small"], [3.0, 12.0, -24.0, -12.0, "large"]]:
-		_tiles(e[2], e[0], e[3], e[1], "dungeon/floor_wood_%s" % e[4], F + UP, {"color": "#f0d2c4"})
+		_tiles(e[2], e[0], e[3], e[1], "dungeon/floor_wood_%s" % e[4], F + UP, {"look": 1})
 		_tiles(e[2], e[0], e[3], e[1], "dungeon/floor_wood_%s" % e[4], F + UP - 0.226, {"flip": true})
 	for x: float in [-21.9, -18.0, -14.1]:
 		_block(x, F + 2.67, 7.6, 0.24, 0.22, 8.6, "#3a2418")
@@ -257,16 +257,16 @@ func _plan() -> void:
 	for e: Array in [[-22.5, 1.5, 0.12, 3.0], [-21.0, 3.0, 3.12, 0.12]]:     # the edge of the hole for the back stair
 		_block(e[0], F + UP - 0.17, e[1], e[2], 0.33, e[3], "#47261a")
 	# the floors
-	_tiles(-12, -24, 12, 0, "restaurant/floor_kitchen", F, {"color": "#d8b8a6"})
-	_tiles(12, -9, 24, 0, "restaurant/floor_kitchen", F, {"color": "#d8b8a6"})
+	_tiles(-12, -24, 12, 0, "restaurant/floor_kitchen", F)
+	_tiles(12, -9, 24, 0, "restaurant/floor_kitchen", F)
 	_tiles(-24, -24, -12, -9, "dungeon/floor_wood_large", F)
 	_tiles(-24, -9, -12, 0, "dungeon/floor_wood_large", F)
 	_tiles(-24, 0, -12, 12, "dungeon/floor_wood_large", F)
 	k.g("marble", 18, -16.5, 12, 15, {"y": F - 0.1, "thick": 0.1, "style": 0})
-	_tiles(-12, 0, 12, 15, "dungeon/floor_wood_large", F, {"color": "#f0d2c4"})
-	_tiles(12, 0, 24, 15, "dungeon/floor_wood_large", F, {"color": "#f0d2c4"})
-	_tiles(7.5, 15, 24, 24, "dungeon/floor_wood_small", F, {"color": "#f0d2c4"})
-	_tiles(-12, 15, -7.5, 24, "dungeon/floor_wood_small", F, {"color": "#f0d2c4"})
+	_tiles(-12, 0, 12, 15, "dungeon/floor_wood_large", F, {"look": 1})
+	_tiles(12, 0, 24, 15, "dungeon/floor_wood_large", F, {"look": 1})
+	_tiles(7.5, 15, 24, 24, "dungeon/floor_wood_small", F, {"look": 1})
+	_tiles(-12, 15, -7.5, 24, "dungeon/floor_wood_small", F, {"look": 1})
 	k.g("marble", 0, 19.5, 15, 9, {"y": F - 0.1, "thick": 0.1, "style": 5})
 	k.g("marble", -18, 18, 12, 12, {"y": F - 0.1, "thick": 0.1, "style": 5})
 
@@ -322,27 +322,19 @@ func _kitchen() -> void:
 		P("restaurant/kitchentable_A_large", x, -11.7, 0)
 	var t := 0.755
 	P("restaurant/cuttingboard", -5.5, -11.33, 0, t)
-	P("restaurant/food_ingredient_carrot_pieces", -5.35, -11.33, 30, t + 0.075)
 	P("restaurant/bowl", -4.4, -12.0, 0, t)
-	P("restaurant/food_ingredient_onion", -4.16, -11.25, 40, t)
-	P("restaurant/food_ingredient_tomato", -3.47, -11.3, 0, t)
 	P("restaurant/food_ingredient_tomato", -2.8, -11.2, 70, t)
 	P("restaurant/cuttingboard", -2.6, -12.0, 175, t)
 	P("restaurant/food_ingredient_onion_rings", -2.6, -12.0, 10, t + 0.075)
 	P("restaurant/food_ingredient_lettuce", -5.7, -12.16, 180, t)
 	P("restaurant/cuttingboard", 2.5, -11.3, 0, t)
 	P("restaurant/food_ingredient_steak", 2.4, -11.3, 20, t + 0.075)
-	P("restaurant/food_ingredient_steak_pieces", 3.4, -11.35, 60, t)
 	P("restaurant/pan_006", 2.2, -12.1, 100, t)
-	P("restaurant/jar_A_medium", 3.3, -12.15, 180, t)
-	P("restaurant/jar_B_medium", 3.75, -12.15, 180, t)
 	P("restaurant/food_ingredient_ham", 5.2, -12.0, 10, t)
 	P("restaurant/cuttingboard", 5.2, -11.2, 184, t)
 	P("restaurant/food_ingredient_steak", 5.2, -11.2, 0, t + 0.075)
-	P("cheese_grater", 4.3, -11.9, 30, t)
 	P("restaurant/food_ingredient_cheese", 4.1, -11.25, 180, t)
 	# crates under and beside them
-	pile(["restaurant/crate_carrots"], -7.4, -11.9, 90, 0.0, {"scale": 0.7})
 	pile(["restaurant/crate", "restaurant/crate_potatoes"], -7.3, -13.12, 86, 0.0, {"scale": 0.7})
 	pile(["restaurant/crate", "restaurant/crate_steak"], 7.4, -11.9, 90, 0.0, {"scale": 0.7})
 	P("med_bucket", 1.1, -12.9, 40)
@@ -354,10 +346,8 @@ func _kitchen() -> void:
 		D("restaurant/kitchencabinet_half", -11.42, -9.6 + 3.0 * i, 90, {"y": 1.75, "color": "#c9b8ac"})
 	D("restaurant/shelf_papertowel_decorated", -11.62, -8.1, 90, {"y": 1.6})
 	P("restaurant/pot_B", -10.95, -10.0, 0, 0.755)
-	P("restaurant/jar_C_large", -11.35, -9.25, 90, 0.755)
-	P("restaurant/jar_D_large", -11.35, -6.2, 90, 0.755)
-	P("restaurant/jar_D_medium", -11.3, -6.65, 90, 0.755)
-	P("restaurant/bowl_small", -10.8, -6.5, 0, 0.755)
+	D("restaurant/jar_C_large", -11.35, -9.25, 90, {"y": 0.755})
+	D("restaurant/jar_D_large", -11.35, -6.2, 90, {"y": 0.755})
 	pile(["restaurant/crate", "restaurant/crate", "restaurant/crate_lettuce"], -11.2, -14.2, 92, 0.0, {"scale": 0.75})
 	# the east wall: stoves under a hood, the fridge in the corner
 	for z: float in [-9.4, -7.85]:
@@ -368,33 +358,25 @@ func _kitchen() -> void:
 	k.fx("steam", 10.7, F + 1.3, -7.7, {"scale": 0.6})
 	P("restaurant/fridge_A", 11.0, -1.25, 270)
 	P("restaurant/oven", 10.95, -14.0, 270)
-	P("restaurant/lid_large", 11.0, -14.0, 260, 1.515)
+	P("restaurant/pot_large", 11.0, -14.0, 260, 1.515)
 	P("trash_can", 9.9, -6.4, 0)
 	P("fire_extinguisher", 11.65, -10.55, 270)
 	# by the pass: plates stacked and waiting, a table to put them up on
 	for x: float in [-8.55, -6.3, 6.3, 8.55]:
 		P("restaurant/kitchentable_A_large", x, -2.95, 0)
-	P("restaurant/food_burger", -9.1, -3.25, 0, t)
-	P("restaurant/food_burger", -9.15, -2.5, 90, t)
-	P("restaurant/food_dinner", -8.38, -2.85, 180, t)
-	pile(["restaurant/plate_small", "restaurant/plate_small", "restaurant/plate_small"], -7.695, -2.6, 0, t)
+	P("restaurant/food_burger", -9.3, -3.32, 0, t)
+	P("restaurant/food_burger", -9.3, -2.57, 90, t)
+	P("restaurant/food_dinner", -8.55, -3.0, 180, t)
 	P("dungeon/plate_stack", 8.1, -2.75, 0, t)
 	P("restaurant/pan_B", 9.05, -3.0, 0, t)
-	for e: Array in [[-7.02, -2.95], [-6.29, -2.95], [5.57, -2.9]]:
+	for e: Array in [[-7.79, -2.62], [-7.02, -2.95], [-5.6, -2.8], [5.57, -2.9], [6.4, -2.8]]:
 		P("dungeon/plate_stack", e[0], e[1], 0, t)
-	pile(["restaurant/plate", "restaurant/plate", "restaurant/plate", "restaurant/plate"], -5.53, -2.8, 0, t)
-	pile(["restaurant/plate", "restaurant/plate", "restaurant/plate"], 6.33, -2.75, 0, t)
-	pile(["restaurant/bowl", "restaurant/bowl"], 7.06, -3.1, 0, t)
-	P("restaurant/ketchup", 6.2, -3.4, 0, t)
-	P("restaurant/mustard", 5.95, -3.45, 0, t)
 	B("wd_sign", -4.75, -0.16, 180, {"look": 3, "y": 1.85, "size": [1.1, 1.1, 1.0]})
 	B("hook_rail", 5.1, -0.17, 180, {"y": 1.95, "size": [1.7, 1.7, 1.7]})
 	D("restaurant/shelf_papertowel_decorated", 7.0, -0.3, 180, {"y": 1.6})
 	for x: float in [-9.75, 9.75]:
 		B("hook_rail", x, -14.8, 0, {"y": 2.05, "size": [1.7, 1.7, 1.7]}) if x > 0.0 else B("hook_rail", -11.83, -2.6, 90, {"y": 1.95, "size": [1.7, 1.7, 1.7]})
-	P("restaurant/lid_A", -10.9, -1.35, 40)
 	P("restaurant/pot_large", -10.95, -2.7, 92)
-	P("restaurant/chair_stool", 7.6, -4.6, 0)
 
 
 func _bakehouse() -> void:
@@ -402,31 +384,25 @@ func _bakehouse() -> void:
 	for x: float in [-3.6, -1.35, 3.2]:
 		P("restaurant/kitchentable_A_large", x, -21.0, 0)
 	var t := 0.755
-	P("bakery_rolling_pin", -3.9, -20.75, 12, t)
 	P("flour_sack", -2.72, -21.05, 176, t)
 	P("bakery_loaf", -1.86, -21.3, 0, t)
-	P("bakery_loaf", -1.1, -21.35, 90, t)
 	P("bakery_baguette", -1.3, -20.6, 4, t)
-	P("bakery_baguette", -1.25, -20.82, 356, t)
 	P("bakery_croissants", 2.6, -21.3, 0, t)
 	P("pie_cherry", 3.45, -21.3, 0, t)
 	P("bakery_buns", 2.6, -20.65, 180, t)
 	P("bread_basket", 3.7, -20.55, 8, t)
 	for e: Array in [[-6.6, 1], [5.0, 1]]:
 		B("wd_rack", e[0], -23.33, 0, {"look": e[1]})
-	_shelf(-6.6, -23.33, 0.0, 2.64, [["bakery_loaf", "bread_basket"], ["bakery_buns", "bakery_croissants", "pie_cherry"], ["flour_sack", "bakery_loaf"], ["restaurant/pot_A"]])
-	_shelf(5.0, -23.33, 0.0, 2.64, [["bakery_buns", "bakery_loaf"], ["pie_cherry", "bread_basket"], ["restaurant/bowl", "restaurant/bowl"], ["restaurant/lid_large"]])
+	_shelf(-6.6, -23.33, 0.0, 2.64, [["flour_sack", "bread_basket"], ["bakery_buns", "bakery_loaf", "pie_cherry"], ["bakery_loaf", "bakery_buns"], ["restaurant/pot_large"]])
+	_shelf(5.0, -23.33, 0.0, 2.64, [["flour_sack", ""], ["pie_cherry", "bread_basket"], ["bakery_buns", "bakery_loaf"], ["restaurant/crate"]])
 	for x: float in [-0.62, 0.62]:
 		D("restaurant/door_B", x, -23.6, 0)
 	P("stand_mixer", -4.6, -23.3, 0)
 	P("stand_mixer", 0.4, -21.1, 0)
-	pile(["flour_sack", "flour_sack", "flour_sack", "flour_sack"], -9.9, -23.1, 5)
-	pile(["flour_sack", "flour_sack", "flour_sack"], -8.95, -23.1, 185)
+	pile(["flour_sack", "flour_sack", "flour_sack"], -9.9, -23.1, 5)
+	pile(["flour_sack", "flour_sack"], -8.95, -23.1, 185)
 	P("med_sack", -11.3, -23.3, 20)
-	P("med_sack", -11.35, -18.7, 60)
 	pile(["restaurant/crate", "restaurant/crate"], 2.35, -23.2, 4, 0.0, {"scale": 0.75})
-	pile(["restaurant/crate_buns"], -1.95, -23.25, 88, 0.0, {"scale": 0.75})
-	P("honey_pot", 6.9, -20.6, 0)
 	P("med_churn", 7.1, -23.4, 0)
 	P("donut_tower", 1.15, -20.95, 0)
 	P("trash_can", 7.05, -21.6, 0)
@@ -451,7 +427,10 @@ func _shelf(x: float, z: float, yaw: float, h: float, rows: Array, w := 3.0, mor
 				m["scale"] = 0.55
 			elif s.z > 0.8 and s.x < s.z:
 				turn_ += 90.0
-			P(ids[j], x + at.x, z + at.y, fposmod(turn_, 360.0), float(tops[i]) + 0.005, m)
+			if "/jar_" in ids[j] or "/lid_" in ids[j] or ids[j] in ["restaurant/ketchup", "restaurant/mustard"]:
+				D(ids[j], x + at.x, z + at.y, fposmod(turn_, 360.0), {"y": float(tops[i]) + 0.005})   # (nothing to hide as: they fill the shelf)
+			else:
+				P(ids[j], x + at.x, z + at.y, fposmod(turn_, 360.0), float(tops[i]) + 0.005, m)
 
 
 # Over the ovens: what nobody has a place for.
@@ -459,16 +438,12 @@ func _loft() -> void:
 	var y := UP + 0.005
 	pile(["restaurant/crate", "restaurant/crate_potatoes"], -11.0, -17.1, 3, y, {"scale": 0.8})
 	P("dungeon/barrel_small", -10.9, -15.8, 0, y)
-	P("dungeon/barrel_small", -10.0, -15.7, 40, y)
 	P("med_sack", -8.7, -17.2, 30, y)
 	P("restaurant/pot_large", -4.5, -17.0, 12, y)
 	P("restaurant/pot_large", -4.45, -15.95, 5, y)
-	P("restaurant/lid_large", -1.5, -16.9, 0, y)
 	P("med_cauldron", -1.5, -15.9, 0, y)
 	P("restaurant/crate_carrots", 1.5, -16.6, 90, y, {"scale": 0.8})
 	P("med_sack", 4.4, -17.1, 100, y)
-	P("med_sack", 4.6, -16.2, 10, y)
-	P("dungeon/box_small", 7.7, -15.9, 12, y)
 	P("dungeon/box_small", 11.2, -15.8, 30, y)
 	pile(["dungeon/box_small", "dungeon/box_small"], 11.2, -16.9, 4, y)
 	P("med_casks", 6.0, -15.6, 180, y)
@@ -484,26 +459,24 @@ func _pantry() -> void:
 	var h := 3.9
 	_shelf(-23.3, -18.0, 90, h, [["restaurant/crate_potatoes", "restaurant/crate_onions", "restaurant/crate_carrots", "restaurant/crate_onions", "restaurant/crate_potatoes"],
 			["restaurant/jar_A_large", "restaurant/jar_A_large", "", "restaurant/jar_B_large", "restaurant/jar_B_medium", "", "restaurant/jar_C_large", "restaurant/jar_C_medium"],
-			["restaurant/pot_A", "flour_sack", "", "restaurant/pot_large", "restaurant/crate"],
+			["restaurant/pot_large", "flour_sack", "", "restaurant/pot_large", "restaurant/crate"],
 			["dungeon/box_small", "", "restaurant/crate", "dungeon/box_small"],
-			["restaurant/lid_large", "restaurant/crate_buns", "flour_sack", ""]], 9.0)
+			["", "restaurant/crate_buns", "flour_sack", ""]], 9.0)
 	_shelf(-18.2, -16.2, 90, h, [["restaurant/crate_tomatoes", "restaurant/crate_lettuce", "restaurant/crate_tomatoes", "restaurant/crate_cheese"],
 			["restaurant/jar_D_large", "restaurant/jar_D_medium", "", "restaurant/jar_A_large", "restaurant/ketchup", "restaurant/mustard"],
-			["restaurant/bowl", "dungeon/plate_stack", "", "restaurant/pot_B"],
-			["", "fruit_crate", "", "restaurant/bowl_small"],
-			["", "restaurant/crate", "restaurant/lid_A", ""]], 7.5)
-	_shelf(-16.6, -23.33, 0, 2.64, [["restaurant/crate_ham", "restaurant/crate_buns", "restaurant/crate_ham"], ["fruit_pineapple_big", "fruit_bowl", "fruit_watermelon"], ["restaurant/jar_B_large", "restaurant/jar_D_large", "bread_basket"], ["dungeon/box_small", "", ""]], 4.5)
+			["restaurant/crate_potatoes", "dungeon/plate_stack", "", "restaurant/pot_B"],
+			["", "fruit_crate", "", "dungeon/box_small"],
+			["", "restaurant/crate", "", ""]], 7.5)
+	_shelf(-16.6, -23.33, 0, 2.64, [["restaurant/crate_ham", "restaurant/crate_buns", "restaurant/crate_ham"], ["fruit_crate", "", "bread_basket"], ["restaurant/jar_B_large", "restaurant/jar_D_large", "restaurant/jar_A_large"], ["dungeon/box_small", "", ""]], 4.5)
 	# the floor: barrels and sacks by the south wall, a sack truck's load by the door
 	P("dungeon/barrel_large", -23.0, -11.4, 0)
 	P("dungeon/barrel_small", -23.3, -10.0, 50)
 	P("med_sack", -18.68, -9.7, 185)
 	P("med_sack", -17.87, -9.72, 176)
-	P("med_sack", -18.25, -10.5, 95)
 	P("med_casks", -13.4, -9.75, 180)
 	pile(["restaurant/crate", "restaurant/crate_potatoes"], -16.0, -10.0, 4, 0.0, {"scale": 0.85})
 	P("dungeon/box_large", -13.0, -17.0, 8)
 	P("dungeon/box_small", -13.1, -15.9, 30)
-	P("restaurant/crate", -13.0, -23.0, 0, 0.0, {"scale": 0.8})
 	P("med_apples", -14.9, -14.6, 0)
 	k.fx("dust", -20.6, F + 1.5, -16.5, {"scale": 1.2})
 
@@ -514,17 +487,13 @@ func _staff() -> void:
 	for e: Array in [[-18.2, -3.4, 180.0], [-18.3, -5.8, 0.0], [-19.4, -4.5, 90.0], [-16.9, -4.7, 262.0]]:
 		P("dungeon/chair", e[0], e[1], e[2])
 	P("restaurant/food_stew", -18.6, -4.35, 0, 0.755)
-	P("restaurant/plate_dirty", -17.8, -4.9, 0, 0.755)
-	P("restaurant/papertowel", -17.92, -4.1, 0, 0.755)
 	P("furniture/couch_pillows", -23.05, -4.2, 90)
 	P("furniture/table_low", -21.2, -4.1, 90)
-	P("furniture/book_set", -21.2, -3.8, 80, 0.385)
 	P("restaurant/fridge_A_decorated", -13.1, -8.0, 270)
 	P("furniture/lamp_standing", -23.3, -5.95, 0)
 	P("furniture/bed_single_A", -23.15, -7.7, 0)
 	P("rocking_chair", -14.2, -1.2, 215)
 	P("med_workbench", -16.0, -8.3, 0)
-	P("restaurant/crate_buns", -15.95, -8.35, 4, 0.845, {"scale": 0.6})
 	D("furniture/shelf_B_large_decorated", -23.7, -4.2, 90, {"y": 1.75})
 	D("dungeon/keyring_hanging", -12.25, -6.4, 270, {"y": 1.6})
 	D("furniture/pictureframe_small_A", -18.3, -8.8, 0, {"y": 1.7, "size": [1.5, 1.5, 1.5]})
@@ -539,8 +508,6 @@ func _staff() -> void:
 	P("dungeon/trunk_medium_B", -20.4, -0.7, 170)
 	P("dungeon/trunk_small_A", -21.3, -0.75, 188, 0.56)
 	P("trash_can", -13.1, -6.5, 0)
-	P("med_bucket", -14.3, -8.3, 0)
-	P("furniture/chair_stool_wood", -18.2, -8.1, 0)
 
 
 func _freezer() -> void:
@@ -552,10 +519,10 @@ func _freezer() -> void:
 	B("wd_rack", 23.3, -18.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
 	B("wd_rack", 23.3, -12.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
 	B("wd_rack", 17.0, -9.68, 180, {"look": 2, "size": [1.5, 1.0, 1.1]})
-	_shelf(18.6, -23.32, 0, 2.64, [["restaurant/crate_steak", "restaurant/crate_ham", "restaurant/crate_steak"], ["restaurant/food_ingredient_ham", "restaurant/food_ingredient_ham", "", "restaurant/food_ingredient_steak"], ["restaurant/crate_cheese", "", "restaurant/crate"], ["dungeon/box_small", "", "dungeon/box_small"]], 6.0)
-	_shelf(23.3, -18.6, 270, 2.64, [["restaurant/crate_ham", "", "restaurant/crate_steak"], ["restaurant/food_ingredient_cheese", "restaurant/food_ingredient_cheese", "restaurant/food_ingredient_ham"], ["restaurant/crate_lettuce", "", "restaurant/crate_carrots"], ["restaurant/crate", ""]], 4.5)
-	_shelf(23.3, -12.6, 270, 2.64, [["restaurant/crate_steak", "restaurant/crate"], ["restaurant/bowl", "cake_layer", "cake_layer"], ["fruit_crate", "", "beach_cooler"], ["", "restaurant/crate"]], 4.5)
-	_shelf(17.0, -9.68, 180, 2.64, [["restaurant/crate_lettuce", "restaurant/crate_cheese"], ["restaurant/bowl", "cake_layer", ""], ["restaurant/food_ingredient_ham", "restaurant/food_ingredient_ham", ""], ["dungeon/box_small", ""]], 4.5)
+	_shelf(18.6, -23.32, 0, 2.64, [["restaurant/crate_steak", "restaurant/crate_ham", "restaurant/crate_steak", "restaurant/crate"], ["cake_layer", "", "restaurant/food_ingredient_ham", "restaurant/food_ingredient_ham"], ["restaurant/crate_cheese", "restaurant/crate", "", "restaurant/crate"], ["", "dungeon/box_small", "restaurant/crate", ""]], 6.0)
+	_shelf(23.3, -18.6, 270, 2.64, [["restaurant/crate_ham", "", "restaurant/crate_steak"], ["restaurant/food_ingredient_ham", "", "cake_layer"], ["restaurant/crate_lettuce", "restaurant/crate_cheese", "restaurant/crate_carrots"], ["restaurant/crate", "", "restaurant/crate"]], 4.5)
+	_shelf(23.3, -12.6, 270, 2.64, [["restaurant/crate_steak", "restaurant/crate", "restaurant/crate_ham"], ["cake_layer", "", "restaurant/food_ingredient_ham"], ["fruit_crate", "", "beach_cooler"], ["", "restaurant/crate", "dungeon/box_small"]], 4.5)
+	_shelf(17.0, -9.68, 180, 2.64, [["restaurant/crate_lettuce", "restaurant/crate_cheese", "restaurant/crate_steak"], ["restaurant/crate_ham", "", "restaurant/crate"], ["beach_cooler", "", "restaurant/crate_steak"], ["", "restaurant/crate", ""]], 4.5)
 	# the meat rail: a steel bar under the ceiling each side of the wall, hooks on it, some with a ham
 	for z: float in [-19.2, -13.4]:
 		_block(18.0, F + 3.36, z, 7.0, 0.07, 0.07, "#9aa3ab")
@@ -567,15 +534,12 @@ func _freezer() -> void:
 		var side := Vector2(0.31, 0.0).rotated(-deg_to_rad(90.0 * (int(e[0]) % 2)))   # (it stands on its flank: tipped up, that is beside the hook)
 		P("restaurant/food_ingredient_ham", e[0] + side.x, e[1] + side.y, 0, 2.27, {"fixed": true})
 		k.pieces[-1]["rot"] = [0, 90 * (int(e[0]) % 2), 90]
-	pile(["restaurant/crate", "restaurant/crate", "restaurant/crate_ham"], 13.3, -18.6, 5, 0.0, {"scale": 0.85})
+	pile(["restaurant/crate", "restaurant/crate_ham"], 13.3, -18.6, 5, 0.0, {"scale": 0.85})
 	pile(["restaurant/crate", "restaurant/crate_steak"], 13.2, -17.2, 92, 0.0, {"scale": 0.85})
 	P("dungeon/barrel_large", 13.2, -9.95, 0)
 	P("dungeon/barrel_small", 13.0, -15.2, 0)
 	P("beach_cooler", 16.0, -15.7, 4)
-	P("beach_cooler", 17.0, -15.75, 176)
 	P("snowman_demon", 22.9, -22.9, 225)
-	P("med_bucket", 21.3, -15.8, 0)
-	P("restaurant/crate_cheese", 19.7, -17.4, 0, 0.0, {"scale": 0.8})
 	k.pieces.append({"type": "ice", "pos": [18.4, F, -20.9], "size": [4.6, 0.03, 2.4], "oval": true})
 	B("wd_sign", 11.83, -12.0, 270, {"look": 2, "y": 2.72})
 	k.fx("steam", 13.0, F + 0.1, -12.0, {"scale": 1.2, "amount": 0.6})
@@ -591,21 +555,19 @@ func _dishes() -> void:
 	P("restaurant/dishrack_plates", 23.0, -2.4, 90, t)
 	P("restaurant/kitchentable_A_large", 18.0, -5.0, 0)
 	P("restaurant/kitchentable_A_large", 18.0, -3.5, 0)
-	pile(["restaurant/plate_dirty", "restaurant/plate_dirty", "restaurant/plate_dirty", "restaurant/plate_dirty", "restaurant/plate_dirty"], 17.25, -5.3, 0, t)
-	pile(["restaurant/plate_dirty", "restaurant/plate_dirty", "restaurant/plate_dirty"], 18.0, -5.2, 0, t)
-	pile(["restaurant/bowl_dirty", "restaurant/bowl_dirty"], 18.75, -5.3, 0, t)
-	pile(["restaurant/bowl_dirty", "restaurant/bowl_dirty"], 17.25, -4.0, 0, t)
+	pile(["restaurant/plate_dirty", "restaurant/plate_dirty", "restaurant/plate_dirty"], 17.25, -5.3, 0, t)
+	P("restaurant/plate_dirty", 18.0, -5.2, 0, t)
+	P("restaurant/bowl_dirty", 18.75, -5.25, 0, t)
+	P("restaurant/bowl_dirty", 17.25, -3.9, 0, t)
 	P("restaurant/dishrack", 18.45, -3.3, 90, t)
 	P("restaurant/pot_large", 17.95, -2.2, 4, 0.0)
-	P("restaurant/pan_A", 18.3, -4.4, 90, t)
 	B("wd_rack", 14.6, -8.33, 0, {"look": 1, "size": [1.2, 1.0, 1.0]})
-	_shelf(14.6, -8.33, 0, 2.64, [["restaurant/pot_large", "restaurant/pot_large"], ["dungeon/plate_stack", "dungeon/plate_stack", "dungeon/plate_stack"], ["restaurant/bowl", "restaurant/bowl_small"], ["restaurant/pot_A", "restaurant/lid_A"]], 3.6)
+	_shelf(14.6, -8.33, 0, 2.64, [["restaurant/pot_large", "restaurant/pot_large", "restaurant/pot_large"], ["dungeon/plate_stack", "dungeon/plate_stack", "dungeon/plate_stack"], ["restaurant/pot_B", "restaurant/pan_A", ""], ["restaurant/pot_large", "", "restaurant/crate"]], 3.6)
 	B("wd_rack", 18.4, -8.33, 0, {"look": 1, "size": [1.0, 1.0, 1.0]})
-	_shelf(18.4, -8.33, 0, 2.64, [["restaurant/dishrack"], ["dungeon/plate_stack", "dungeon/plate_stack", ""], ["restaurant/lid_large", "restaurant/pan_B"], ["dungeon/box_small", ""]], 3.0)
+	_shelf(18.4, -8.33, 0, 2.64, [["restaurant/dishrack"], ["dungeon/plate_stack", "dungeon/plate_stack", ""], ["restaurant/lid_large", "restaurant/pot_B"], ["dungeon/box_small", ""]], 3.0)
 	P("wheelie_bin", 23.4, -0.75, 200)
 	P("wheelie_bin", 22.5, -0.7, 170)
 	P("trash_bag_pile", 20.7, -0.95, 180)
-	P("trash_can", 19.4, -0.7, 0)
 	P("trash_can", 13.0, -1.0, 0)
 	P("med_bucket", 21.4, -7.0, 30)
 	pile(["restaurant/crate", "restaurant/crate"], 13.1, -2.2, 0, 0.0, {"scale": 0.7})
@@ -648,35 +610,28 @@ func _dining() -> void:
 		B("uc_runner", 0, 2.6 + 3.0 * i, 0, {"look": 0 if i in [1, 2] else 1})
 	var t := 0.755
 	# set tables, big and small, none of them quite in line; two parties at dinner, one gone, the rest laid
-	_table(-4.5, 4.0, "restaurant/table_round_B", [90, 180, 270, 0], "restaurant/food_dinner")
-	_table(4.5, 4.4, "restaurant/table_round_B", [0, 90, 180, 270], "restaurant/plate")
-	_table(-4.7, 9.6, "restaurant/table_round_B", [0, 90, 180, 270], "restaurant/plate")
-	_table(4.7, 9.8, "restaurant/table_round_B", [90, 180, 270, 0], "restaurant/plate_dirty")
+	_table(-4.5, 4.0, "restaurant/table_round_B", [90, 180, 270], "restaurant/food_dinner")
+	_table(4.5, 4.4, "restaurant/table_round_B", [90, 180, 270], "restaurant/plate")
+	_table(-4.7, 9.6, "restaurant/table_round_B", [0, 90, 270], "restaurant/plate")
+	_table(4.7, 9.8, "restaurant/table_round_B", [90, 180, 270], "restaurant/plate_dirty")
 	_table(8.6, 7.2, "dungeon/table_medium_tablecloth", [0, 180], "restaurant/plate")
 	_table(-9.2, 10.4, "dungeon/table_medium_tablecloth", [0, 180], "restaurant/plate")
 	for e: Array in [[-4.5, 4.0], [4.5, 4.4], [-4.7, 9.6], [4.7, 9.8]]:
 		P("dungeon/candle_triple", e[0], e[1], 20, t)
-	P("dungeon/bottle_C_green", -3.81, 4.69, 0, t)
 	P("dungeon/bottle_A_labeled_brown", 5.12, 3.78, 0, t)
-	P("dungeon/bottle_B_green", 4.05, 9.15, 0, t)
 	P("dungeon/bottle_A_labeled_green", 9.14, 7.0, 0, t)
 	P("restaurant/menu", 8.04, 7.3, 180, t)
-	P("restaurant/menu", -4.05, 10.22, 0, t)
-	P("dungeon/candle_triple", -8.65, 10.4, 0, t)
-	P("med_tankard", 5.38, 10.46, 0, t)
 	# the hearth under the balcony, two armchairs at it; the sweet trolley; a dresser with the good plates
 	B("uc_hearth", -11.22, 6.2, 90)
 	P("med_throne", -9.5, 4.5, 300)
 	P("med_throne", -9.4, 7.7, 245)
 	P("furniture/table_small", -9.3, 6.1, 0)
-	P("dungeon/bottle_C_brown", -9.3, 6.1, 0, t)
+	P("med_tankard", -9.3, 6.1, 0, t)
 	P("furniture/cabinet_medium", 6.0, 14.35, 180)
 	P("cake_tiered", 5.7, 14.35, 0, t)
 	P("furniture/cabinet_medium", -6.2, 14.35, 180)
 	P("dungeon/plate_stack", -6.58, 14.35, 0, t)
-	P("furniture/lamp_table", -5.8, 14.35, 0, t)
 	_table(9.0, 12.4, "dungeon/table_medium_tablecloth", [90, 270], "restaurant/food_stew")
-	P("med_tankard", 9.0, 12.98, 0, t)
 	for x: float in [-1.75, 1.75]:
 		P("med_candles", x, 1.7, 0)
 		P("med_candles", x, 7.2, 0)
@@ -712,23 +667,19 @@ func _balcony() -> void:
 	B("gilt_balustrade", -22.4, 12.0, 0, {"look": 2, "y": y, "size": [1.06, 1.0, 1.0]})
 	B("gilt_balustrade", -21.0, 3.12, 0, {"look": 2, "y": y})
 	B("gilt_balustrade", -22.62, 1.55, 90, {"look": 2, "y": y, "size": [0.95, 1.0, 1.0]})
-	_table(-14.6, 4.2, "restaurant/table_round_B", [0, 90, 270], "restaurant/plate", y, "dungeon/chair")
-	_table(-14.6, 9.2, "restaurant/table_round_B", [90, 180, 270], "restaurant/food_dinner", y, "dungeon/chair")
+	_table(-14.6, 4.2, "restaurant/table_round_B", [0, 180], "restaurant/plate", y, "dungeon/chair")
+	_table(-14.6, 9.2, "restaurant/table_round_B", [90, 270], "restaurant/food_dinner", y, "dungeon/chair")
 	for z: float in [4.2, 9.2]:
 		P("dungeon/candle_triple", -14.6, z, 0, y + 0.755)
-	P("dungeon/bottle_A_labeled_brown", -13.95, 9.85, 0, y + 0.755)
 	P("dungeon/table_medium_tablecloth", -20.9, 6.85, 0, y)
 	P("dungeon/table_medium_tablecloth", -20.9, 8.36, 0, y)
-	for e: Array in [[-22.0, 6.7, 90.0], [-22.0, 8.5, 90.0], [-19.8, 6.8, 270.0], [-19.8, 8.4, 262.0], [-20.9, 5.0, 0.0], [-20.9, 10.2, 180.0]]:
+	for e: Array in [[-22.0, 6.7, 90.0], [-22.0, 8.5, 90.0], [-19.8, 6.8, 270.0], [-19.8, 8.4, 262.0]]:
 		P("restaurant/chair_A", e[0], e[1], e[2], y)
 	for e: Array in [["restaurant/food_dinner", 6.7], ["dungeon/candle_triple", 7.6], ["restaurant/food_dinner", 8.6]]:
 		P(e[0], -20.9, e[1], 0, y + 0.755)
 	P("bookcase_tall_hell", -19.0, 0.42, 0, y)
 	P("bookcase_tall_hell", -17.6, 0.42, 0, y)
 	P("med_candles", -23.2, 10.9, 0, y)
-	P("furniture/cabinet_medium", -14.9, 0.6, 0, y)
-	P("dungeon/plate_stack", -15.28, 0.6, 0, y + 0.755)
-	P("furniture/lamp_table", -14.51, 0.6, 0, y + 0.755)
 	k.b("uc_runner", -18.0, 10.36, 0, {"loose": true, "look": 1, "y": y})
 	for e: Array in [[-23.83, 6.2, 90.0], [-23.83, 9.4, 90.0], [-16.3, 0.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": y + 1.75, "size": [1.3, 1.3, 1.3]})
@@ -749,11 +700,9 @@ func _wine() -> void:
 	P("med_casks", -20.8, 11.3, 180)
 	P("dungeon/keg", -18.6, 10.9, 180)
 	P("dungeon/barrel_small", -17.35, 11.3, 0)
-	P("dungeon/barrel_small", -16.4, 11.3, 60)
 	P("dungeon/table_small", -20.6, 7.6, 0)
 	P("dungeon/stool", -21.4, 7.7, 0)
 	P("dungeon/stool", -19.8, 7.9, 0)
-	P("dungeon/bottle_C_green", -20.5, 7.7, 0, 0.755)
 	P("dungeon/barrel_large", -15.4, 7.6, 0)
 	P("dungeon/barrel_small", -18.42, 0.9, 0)
 	P("dungeon/barrel_small", -17.45, 0.95, 40)
@@ -770,7 +719,6 @@ func _stairs() -> void:
 	B("uc_stair", -18.0, 14.76, 0, {"look": 1})
 	P("bench", -18.0, 22.9, 180)
 	P("furniture/table_low", -18.0, 21.3, 0)
-	P("furniture/book_set", -17.6, 21.3, 0, 0.385)
 	P("dungeon/candle_triple", -18.5, 21.4, 30, 0.385)
 	P("med_throne", -20.6, 21.2, 100)
 	P("med_throne", -15.4, 21.5, 260)
@@ -820,15 +768,12 @@ func _cloaks() -> void:
 	for x: float in [-11.4, -10.65, -8.85, -8.1]:
 		B("hook_coat", x, 15.18, 0, {"y": 1.8, "size": [1.6, 1.6, 1.6]})
 	P("dungeon/trunk_large_B", -11.2, 16.0, 88)
-	P("dungeon/trunk_medium_A", -11.2, 16.0, 97, 0.755)
 	P("dungeon/trunk_large_C", -8.4, 16.0, 180)
 	P("dungeon/trunk_medium_B", -9.7, 15.8, 4)
-	P("dungeon/trunk_small_B", -9.7, 15.8, 20, 0.56)
 	P("dungeon/trunk_large_A", -11.2, 18.6, 90)
 	P("dungeon/trunk_small_C", -11.2, 18.9, 90, 0.755)
-	P("dungeon/trunk_small_A", -11.2, 18.3, 70, 0.755)
 	B("wd_rack", -9.9, 23.4, 180, {"look": 0, "size": [1.2, 0.83, 0.9]})
-	_shelf(-9.9, 23.4, 180, 2.19, [["dungeon/trunk_medium_C", "dungeon/trunk_small_A"], ["dungeon/trunk_small_B", "winter_present_box"], ["winter_present_tall", ""]], 3.6)
+	_shelf(-9.9, 23.4, 180, 2.19, [["dungeon/trunk_medium_C", "dungeon/trunk_small_B"], ["winter_present_box", "dungeon/trunk_small_B"], ["winter_present_tall", ""]], 3.6)
 	P("furniture/chair_stool_wood", -8.2, 21.9, 0)
 	k.light(-9.75, F + 2.9, 19.5, AMBER, 7.0, 1.7)
 	for e: Array in [[-7.67, 17.0, 270.0], [-11.83, 23.0, 90.0]]:
@@ -842,25 +787,19 @@ func _bar() -> void:
 	for z: float in [4.2, 7.5, 10.8]:
 		B("uc_wine_rack", 23.55, z, 270, {"look": 0 if z != 7.5 else 1})
 	_block(23.55, F + 2.2, 7.5, 0.5, 0.1, 9.4, "#47261a")
-	for i in 3:
-		P(["dungeon/bottle_A_labeled_green", "dungeon/bottle_C_brown", "dungeon/bottle_B_green"][i], 23.5, 4.6 + 2.8 * i, 0, 2.255)
 	var t := 1.02
-	for e: Array in [["dungeon/bottle_A_labeled_brown", 21.0, 4.0], ["med_tankard", 20.8, 5.1], ["dungeon/bottle_C_green", 21.0, 7.0], ["med_tankard", 20.85, 8.3], ["restaurant/bowl_small", 21.0, 9.4], ["dungeon/bottle_B_brown", 21.05, 10.7]]:
+	for e: Array in [["dungeon/bottle_A_labeled_brown", 21.0, 4.0], ["med_tankard", 20.8, 5.1], ["med_tankard", 20.85, 8.3], ["dungeon/bottle_A_labeled_brown", 21.05, 10.7]]:
 		P(e[0], e[1], e[2], 100, t)
 	for i in 6:
 		P("restaurant/chair_stool", 19.7 + 0.08 * (i % 2), 3.75 + 1.5 * i, 0)
 	P("dungeon/keg", 22.9, 1.35, 270)
 	P("dungeon/barrel_small", 21.5, 1.0, 0)
 	P("dungeon/box_small", 23.2, 13.9, 6)
-	P("dungeon/barrel_small", 22.2, 13.9, 0)
-	pile(["restaurant/bowl_small"], 21.0, 6.0, 0, 1.02)
-	for e: Array in [[14.6, 6.6], [16.6, 12.6], [17.0, 3.8], [17.6, 8.6], [13.6, 1.6]]:
+	for e: Array in [[14.6, 6.4], [16.6, 12.4], [17.2, 8.8], [15.2, 2.0]]:
 		P("restaurant/table_round_A_small", e[0], e[1], 0)
 		for a: float in ([0.0, 180.0] if e[0] > 16.8 else [90.0, 270.0]):
 			P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
 		P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
-	P("dungeon/bottle_A_labeled_green", 14.3, 6.92, 0, 0.755)
-	P("restaurant/menu", 16.6, 12.95, 20, 0.755)
 	P("med_candles", 12.9, 14.2, 0)
 	for i in 5:
 		D(["dungeon/shelf_small_candles", "furniture/shelf_B_small_decorated"][i % 2], 23.68, 3.4 + 2.05 * i, 270, {"y": 2.42}) if i % 2 == 1 else null
@@ -890,15 +829,12 @@ func _lounge() -> void:
 	P("band_snare", 21.7, 21.3, 270, y)
 	P("band_trumpet", 21.6, 20.1, 200, y)
 	P("band_accordion", 21.4, 18.6, 250, y)
-	for e: Array in [[10.2, 22.4], [13.6, 17.0], [13.8, 22.2], [17.0, 20.9], [10.4, 17.2]]:
+	for e: Array in [[10.2, 22.4], [13.8, 16.9], [14.4, 22.0], [17.0, 19.4], [10.0, 17.4]]:
 		P("restaurant/table_round_A_small", e[0], e[1], 0)
-		for a: float in [0.0, 180.0, 270.0]:
-			if a < 200.0 or e[0] > 13.0:
-				P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
-		P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
-	
-	
-	P("furniture/cactus_medium_B", 8.3, 23.2, 0)
+		for a: float in [0.0, 180.0]:
+			P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
+		if e[1] > 19.0:
+			P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
 	P("furniture/cactus_medium_B", 23.2, 15.8, 0)
 	# the show: pull the cord by the stage
 	B("power_lever_floor_medieval", 19.2, 23.0, 200, {"power": 2})

@@ -3312,8 +3312,8 @@
    "type": "building"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_small",
    "pos": [
     -23.25,
@@ -3340,8 +3340,8 @@
    "type": "model"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_small",
    "pos": [
     -18.75,
@@ -3370,8 +3370,8 @@
    "type": "model"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_large",
    "pos": [
     -22.5,
@@ -3565,7 +3565,6 @@
    "type": "block"
   },
   {
-   "color": "#d8b8a6",
    "locked": true,
    "model": "restaurant/floor_kitchen",
    "pos": [
@@ -3578,7 +3577,6 @@
    "type": "model"
   },
   {
-   "color": "#d8b8a6",
    "locked": true,
    "model": "restaurant/floor_kitchen",
    "pos": [
@@ -3642,8 +3640,8 @@
    "type": "ground"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_large",
    "pos": [
     -10.5,
@@ -3655,8 +3653,8 @@
    "type": "model"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_large",
    "pos": [
     13.5,
@@ -3668,8 +3666,8 @@
    "type": "model"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_small",
    "pos": [
     8.25,
@@ -3681,8 +3679,8 @@
    "type": "model"
   },
   {
-   "color": "#f0d2c4",
    "locked": true,
+   "look": 1,
    "model": "dungeon/floor_wood_small",
    "pos": [
     -11.25,
@@ -4347,48 +4345,11 @@
   },
   {
    "pos": [
-    -5.35,
-    0.85,
-    -11.33
-   ],
-   "prop": "restaurant/food_ingredient_carrot_pieces",
-   "rot": [
-    0.0,
-    30.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -4.4,
     0.775,
     -12.0
    ],
    "prop": "restaurant/bowl",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -4.16,
-    0.775,
-    -11.25
-   ],
-   "prop": "restaurant/food_ingredient_onion",
-   "rot": [
-    0.0,
-    40.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -3.47,
-    0.775,
-    -11.3
-   ],
-   "prop": "restaurant/food_ingredient_tomato",
    "type": "prop"
   },
   {
@@ -4472,20 +4433,6 @@
   },
   {
    "pos": [
-    3.4,
-    0.775,
-    -11.35
-   ],
-   "prop": "restaurant/food_ingredient_steak_pieces",
-   "rot": [
-    0.0,
-    60.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     2.2,
     0.775,
     -12.1
@@ -4494,34 +4441,6 @@
    "rot": [
     0.0,
     100.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    3.3,
-    0.775,
-    -12.15
-   ],
-   "prop": "restaurant/jar_A_medium",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    3.75,
-    0.775,
-    -12.15
-   ],
-   "prop": "restaurant/jar_B_medium",
-   "rot": [
-    0.0,
-    180.0,
     0.0
    ],
    "type": "prop"
@@ -4565,20 +4484,6 @@
   },
   {
    "pos": [
-    4.3,
-    0.775,
-    -11.9
-   ],
-   "prop": "cheese_grater",
-   "rot": [
-    0.0,
-    30.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     4.1,
     0.775,
     -11.25
@@ -4589,21 +4494,6 @@
     180.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -7.4,
-    0.02,
-    -11.9
-   ],
-   "prop": "restaurant/crate_carrots",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "scale": 0.7,
    "type": "prop"
   },
   {
@@ -4799,55 +4689,34 @@
    "type": "prop"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_C_large",
    "pos": [
     -11.35,
     0.775,
     -9.25
    ],
-   "prop": "restaurant/jar_C_large",
    "rot": [
     0.0,
     90.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_D_large",
    "pos": [
     -11.35,
     0.775,
     -6.2
    ],
-   "prop": "restaurant/jar_D_large",
    "rot": [
     0.0,
     90.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -11.3,
-    0.775,
-    -6.65
-   ],
-   "prop": "restaurant/jar_D_medium",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -10.8,
-    0.775,
-    -6.5
-   ],
-   "prop": "restaurant/bowl_small",
-   "type": "prop"
+   "type": "model"
   },
   {
    "pos": [
@@ -5025,7 +4894,7 @@
     1.535,
     -14.0
    ],
-   "prop": "restaurant/lid_large",
+   "prop": "restaurant/pot_large",
    "rot": [
     0.0,
     260.0,
@@ -5094,18 +4963,18 @@
   },
   {
    "pos": [
-    -9.1,
+    -9.3,
     0.775,
-    -3.25
+    -3.32
    ],
    "prop": "restaurant/food_burger",
    "type": "prop"
   },
   {
    "pos": [
-    -9.15,
+    -9.3,
     0.775,
-    -2.5
+    -2.57
    ],
    "prop": "restaurant/food_burger",
    "rot": [
@@ -5117,51 +4986,14 @@
   },
   {
    "pos": [
-    -8.38,
+    -8.55,
     0.775,
-    -2.85
+    -3.0
    ],
    "prop": "restaurant/food_dinner",
    "rot": [
     0.0,
     180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -7.695,
-    0.775,
-    -2.6
-   ],
-   "prop": "restaurant/plate_small",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -7.695,
-    0.841,
-    -2.6
-   ],
-   "prop": "restaurant/plate_small",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -7.695,
-    0.907,
-    -2.6
-   ],
-   "prop": "restaurant/plate_small",
-   "rot": [
-    0.0,
-    355.0,
     0.0
    ],
    "type": "prop"
@@ -5186,6 +5018,15 @@
   },
   {
    "pos": [
+    -7.79,
+    0.775,
+    -2.62
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
     -7.02,
     0.775,
     -2.95
@@ -5195,9 +5036,9 @@
   },
   {
    "pos": [
-    -6.29,
+    -5.6,
     0.775,
-    -2.95
+    -2.8
    ],
    "prop": "dungeon/plate_stack",
    "type": "prop"
@@ -5213,131 +5054,11 @@
   },
   {
    "pos": [
-    -5.53,
+    6.4,
     0.775,
     -2.8
    ],
-   "prop": "restaurant/plate",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -5.53,
-    0.841,
-    -2.8
-   ],
-   "prop": "restaurant/plate",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -5.53,
-    0.907,
-    -2.8
-   ],
-   "prop": "restaurant/plate",
-   "rot": [
-    0.0,
-    355.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -5.53,
-    0.973,
-    -2.8
-   ],
-   "prop": "restaurant/plate",
-   "rot": [
-    0.0,
-    11.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    6.33,
-    0.775,
-    -2.75
-   ],
-   "prop": "restaurant/plate",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    6.33,
-    0.841,
-    -2.75
-   ],
-   "prop": "restaurant/plate",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    6.33,
-    0.907,
-    -2.75
-   ],
-   "prop": "restaurant/plate",
-   "rot": [
-    0.0,
-    355.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    7.06,
-    0.775,
-    -3.1
-   ],
-   "prop": "restaurant/bowl",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    7.06,
-    0.879,
-    -3.1
-   ],
-   "prop": "restaurant/bowl",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    6.2,
-    0.775,
-    -3.4
-   ],
-   "prop": "restaurant/ketchup",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    5.95,
-    0.775,
-    -3.45
-   ],
-   "prop": "restaurant/mustard",
+   "prop": "dungeon/plate_stack",
    "type": "prop"
   },
   {
@@ -5436,20 +5157,6 @@
   },
   {
    "pos": [
-    -10.9,
-    0.02,
-    -1.35
-   ],
-   "prop": "restaurant/lid_A",
-   "rot": [
-    0.0,
-    40.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -10.95,
     0.02,
     -2.7
@@ -5460,15 +5167,6 @@
     92.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    7.6,
-    0.02,
-    -4.6
-   ],
-   "prop": "restaurant/chair_stool",
    "type": "prop"
   },
   {
@@ -5500,20 +5198,6 @@
   },
   {
    "pos": [
-    -3.9,
-    0.775,
-    -20.75
-   ],
-   "prop": "bakery_rolling_pin",
-   "rot": [
-    0.0,
-    12.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -2.72,
     0.775,
     -21.05
@@ -5537,20 +5221,6 @@
   },
   {
    "pos": [
-    -1.1,
-    0.775,
-    -21.35
-   ],
-   "prop": "bakery_loaf",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -1.3,
     0.775,
     -20.6
@@ -5559,20 +5229,6 @@
    "rot": [
     0.0,
     4.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -1.25,
-    0.775,
-    -20.82
-   ],
-   "prop": "bakery_baguette",
-   "rot": [
-    0.0,
-    356.0,
     0.0
    ],
    "type": "prop"
@@ -5651,7 +5307,12 @@
     0.265,
     -23.35
    ],
-   "prop": "bakery_loaf",
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -5688,7 +5349,7 @@
     1.065,
     -23.33
    ],
-   "prop": "bakery_croissants",
+   "prop": "bakery_loaf",
    "rot": [
     0.0,
     3.0,
@@ -5716,10 +5377,10 @@
     1.865,
     -23.35
    ],
-   "prop": "flour_sack",
+   "prop": "bakery_loaf",
    "rot": [
     0.0,
-    85.0,
+    355.0,
     0.0
    ],
    "type": "prop"
@@ -5730,7 +5391,7 @@
     1.865,
     -23.33
    ],
-   "prop": "bakery_loaf",
+   "prop": "bakery_buns",
    "type": "prop"
   },
   {
@@ -5739,12 +5400,13 @@
     2.665,
     -23.35
    ],
-   "prop": "restaurant/pot_A",
+   "prop": "restaurant/pot_large",
    "rot": [
     0.0,
     3.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -5753,19 +5415,10 @@
     0.265,
     -23.35
    ],
-   "prop": "bakery_buns",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    5.71,
-    0.265,
-    -23.33
-   ],
-   "prop": "bakery_loaf",
+   "prop": "flour_sack",
    "rot": [
     0.0,
-    355.0,
+    90.0,
     0.0
    ],
    "type": "prop"
@@ -5804,7 +5457,7 @@
     1.865,
     -23.35
    ],
-   "prop": "restaurant/bowl",
+   "prop": "bakery_buns",
    "rot": [
     0.0,
     355.0,
@@ -5818,7 +5471,7 @@
     1.865,
     -23.33
    ],
-   "prop": "restaurant/bowl",
+   "prop": "bakery_loaf",
    "type": "prop"
   },
   {
@@ -5827,7 +5480,7 @@
     2.665,
     -23.35
    ],
-   "prop": "restaurant/lid_large",
+   "prop": "restaurant/crate",
    "rot": [
     0.0,
     3.0,
@@ -5913,20 +5566,6 @@
   },
   {
    "pos": [
-    -9.9,
-    0.512,
-    -23.1
-   ],
-   "prop": "flour_sack",
-   "rot": [
-    0.0,
-    16.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -8.95,
     0.02,
     -23.1
@@ -5955,20 +5594,6 @@
   },
   {
    "pos": [
-    -8.95,
-    0.348,
-    -23.1
-   ],
-   "prop": "flour_sack",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -11.3,
     0.02,
     -23.3
@@ -5977,20 +5602,6 @@
    "rot": [
     0.0,
     20.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -11.35,
-    0.02,
-    -18.7
-   ],
-   "prop": "med_sack",
-   "rot": [
-    0.0,
-    60.0,
     0.0
    ],
    "type": "prop"
@@ -6023,30 +5634,6 @@
     0.0
    ],
    "scale": 0.75,
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -1.95,
-    0.02,
-    -23.25
-   ],
-   "prop": "restaurant/crate_buns",
-   "rot": [
-    0.0,
-    88.0,
-    0.0
-   ],
-   "scale": 0.75,
-   "type": "prop"
-  },
-  {
-   "pos": [
-    6.9,
-    0.02,
-    -20.6
-   ],
-   "prop": "honey_pot",
    "type": "prop"
   },
   {
@@ -6151,20 +5738,6 @@
   },
   {
    "pos": [
-    -10.0,
-    3.025,
-    -15.7
-   ],
-   "prop": "dungeon/barrel_small",
-   "rot": [
-    0.0,
-    40.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -8.7,
     3.025,
     -17.2
@@ -6209,15 +5782,6 @@
    "pos": [
     -1.5,
     3.025,
-    -16.9
-   ],
-   "prop": "restaurant/lid_large",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -1.5,
-    3.025,
     -15.9
    ],
    "prop": "med_cauldron",
@@ -6248,34 +5812,6 @@
    "rot": [
     0.0,
     100.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.6,
-    3.025,
-    -16.2
-   ],
-   "prop": "med_sack",
-   "rot": [
-    0.0,
-    10.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    7.7,
-    3.025,
-    -15.9
-   ],
-   "prop": "dungeon/box_small",
-   "rot": [
-    0.0,
-    12.0,
     0.0
    ],
    "type": "prop"
@@ -6505,88 +6041,94 @@
    "type": "prop"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_A_large",
    "pos": [
     -23.32,
     1.18,
     -14.023
    ],
-   "prop": "restaurant/jar_A_large",
    "rot": [
     0.0,
     96.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_A_large",
    "pos": [
     -23.3,
     1.18,
     -15.207
    ],
-   "prop": "restaurant/jar_A_large",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_B_large",
    "pos": [
     -23.32,
     1.18,
     -17.397
    ],
-   "prop": "restaurant/jar_B_large",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_B_medium",
    "pos": [
     -23.3,
     1.18,
     -18.582
    ],
-   "prop": "restaurant/jar_B_medium",
    "rot": [
     0.0,
     96.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_C_large",
    "pos": [
     -23.32,
     1.18,
     -20.773
    ],
-   "prop": "restaurant/jar_C_large",
    "rot": [
     0.0,
     96.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_C_medium",
    "pos": [
     -23.3,
     1.18,
     -21.957
    ],
-   "prop": "restaurant/jar_C_medium",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
    "pos": [
@@ -6594,12 +6136,13 @@
     2.095,
     -14.42
    ],
-   "prop": "restaurant/pot_A",
+   "prop": "restaurant/pot_large",
    "rot": [
     0.0,
     85.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -6687,21 +6230,6 @@
     96.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -23.32,
-    3.925,
-    -14.585
-   ],
-   "prop": "restaurant/lid_large",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -6794,74 +6322,79 @@
    "type": "prop"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_D_large",
    "pos": [
     -18.22,
     1.18,
     -13.035
    ],
-   "prop": "restaurant/jar_D_large",
    "rot": [
     0.0,
     96.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_D_medium",
    "pos": [
     -18.2,
     1.18,
     -14.345
    ],
-   "prop": "restaurant/jar_D_medium",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_A_large",
    "pos": [
     -18.22,
     1.18,
     -16.785
    ],
-   "prop": "restaurant/jar_A_large",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/ketchup",
    "pos": [
     -18.2,
     1.18,
     -18.095
    ],
-   "prop": "restaurant/ketchup",
    "rot": [
     0.0,
     96.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/mustard",
    "pos": [
     -18.18,
     1.18,
     -19.355
    ],
-   "prop": "restaurant/mustard",
    "rot": [
     0.0,
     93.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
    "pos": [
@@ -6869,12 +6402,13 @@
     2.095,
     -13.407
    ],
-   "prop": "restaurant/bowl",
+   "prop": "restaurant/crate_potatoes",
    "rot": [
     0.0,
     85.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -6925,7 +6459,7 @@
     3.01,
     -19.042
    ],
-   "prop": "restaurant/bowl_small",
+   "prop": "dungeon/box_small",
    "rot": [
     0.0,
     96.0,
@@ -6946,20 +6480,6 @@
     0.0
    ],
    "scale": 0.55,
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -18.18,
-    3.925,
-    -17.167
-   ],
-   "prop": "restaurant/lid_A",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
@@ -7003,24 +6523,10 @@
     1.065,
     -23.35
    ],
-   "prop": "fruit_pineapple_big",
+   "prop": "fruit_crate",
    "rot": [
     0.0,
     6.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -16.58,
-    1.065,
-    -23.33
-   ],
-   "prop": "fruit_bowl",
-   "rot": [
-    0.0,
-    3.0,
     0.0
    ],
    "type": "prop"
@@ -7031,7 +6537,7 @@
     1.065,
     -23.31
    ],
-   "prop": "fruit_watermelon",
+   "prop": "bread_basket",
    "rot": [
     0.0,
     6.0,
@@ -7040,41 +6546,44 @@
    "type": "prop"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_B_large",
    "pos": [
     -18.08,
     1.865,
     -23.35
    ],
-   "prop": "restaurant/jar_B_large",
    "rot": [
     0.0,
     355.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_D_large",
    "pos": [
     -16.57,
     1.865,
     -23.33
    ],
-   "prop": "restaurant/jar_D_large",
-   "type": "prop"
+   "type": "model"
   },
   {
+   "locked": true,
+   "model": "restaurant/jar_A_large",
    "pos": [
     -15.14,
     1.865,
     -23.31
    ],
-   "prop": "bread_basket",
    "rot": [
     0.0,
     355.0,
     0.0
    ],
-   "type": "prop"
+   "type": "model"
   },
   {
    "pos": [
@@ -7137,20 +6646,6 @@
    "rot": [
     0.0,
     176.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -18.25,
-    0.02,
-    -10.5
-   ],
-   "prop": "med_sack",
-   "rot": [
-    0.0,
-    95.0,
     0.0
    ],
    "type": "prop"
@@ -7225,16 +6720,6 @@
     30.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -13.0,
-    0.02,
-    -23.0
-   ],
-   "prop": "restaurant/crate",
-   "scale": 0.8,
    "type": "prop"
   },
   {
@@ -7328,24 +6813,6 @@
   },
   {
    "pos": [
-    -17.8,
-    0.775,
-    -4.9
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -17.92,
-    0.775,
-    -4.1
-   ],
-   "prop": "restaurant/papertowel",
-   "type": "prop"
-  },
-  {
-   "pos": [
     -23.05,
     0.02,
     -4.2
@@ -7368,20 +6835,6 @@
    "rot": [
     0.0,
     90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -21.2,
-    0.405,
-    -3.8
-   ],
-   "prop": "furniture/book_set",
-   "rot": [
-    0.0,
-    80.0,
     0.0
    ],
    "type": "prop"
@@ -7439,21 +6892,6 @@
     -8.3
    ],
    "prop": "med_workbench",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -15.95,
-    0.865,
-    -8.35
-   ],
-   "prop": "restaurant/crate_buns",
-   "rot": [
-    0.0,
-    4.0,
-    0.0
-   ],
-   "scale": 0.6,
    "type": "prop"
   },
   {
@@ -7748,24 +7186,6 @@
    "type": "prop"
   },
   {
-   "pos": [
-    -14.3,
-    0.02,
-    -8.3
-   ],
-   "prop": "med_bucket",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -18.2,
-    0.02,
-    -8.1
-   ],
-   "prop": "furniture/chair_stool_wood",
-   "type": "prop"
-  },
-  {
    "kind": "wd_wall",
    "locked": true,
    "look": 2,
@@ -7883,7 +7303,7 @@
   },
   {
    "pos": [
-    16.63,
+    16.38,
     0.265,
     -23.34
    ],
@@ -7893,7 +7313,7 @@
   },
   {
    "pos": [
-    18.56,
+    17.81,
     0.265,
     -23.32
    ],
@@ -7908,7 +7328,7 @@
   },
   {
    "pos": [
-    20.62,
+    19.37,
     0.265,
     -23.3
    ],
@@ -7918,9 +7338,38 @@
   },
   {
    "pos": [
+    20.88,
+    0.265,
+    -23.34
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
     16.31,
     1.065,
     -23.34
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.38,
+    1.065,
+    -23.3
    ],
    "prop": "restaurant/food_ingredient_ham",
    "rot": [
@@ -7932,9 +7381,9 @@
   },
   {
    "pos": [
-    17.87,
+    20.81,
     1.065,
-    -23.32
+    -23.34
    ],
    "prop": "restaurant/food_ingredient_ham",
    "rot": [
@@ -7946,21 +7395,7 @@
   },
   {
    "pos": [
-    20.81,
-    1.065,
-    -23.34
-   ],
-   "prop": "restaurant/food_ingredient_steak",
-   "rot": [
-    0.0,
-    3.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.62,
+    16.37,
     1.865,
     -23.34
    ],
@@ -7975,45 +7410,51 @@
   },
   {
    "pos": [
-    20.56,
+    17.88,
     1.865,
-    -23.3
+    -23.32
    ],
    "prop": "restaurant/crate",
-   "rot": [
-    0.0,
-    355.0,
-    0.0
-   ],
    "scale": 0.55,
    "type": "prop"
   },
   {
    "pos": [
-    16.63,
-    2.665,
+    20.87,
+    1.865,
     -23.34
+   ],
+   "prop": "restaurant/crate",
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.81,
+    2.665,
+    -23.32
    ],
    "prop": "dungeon/box_small",
    "rot": [
     0.0,
-    3.0,
+    6.0,
     0.0
    ],
    "type": "prop"
   },
   {
    "pos": [
-    20.62,
+    19.37,
     2.665,
     -23.3
    ],
-   "prop": "dungeon/box_small",
+   "prop": "restaurant/crate",
    "rot": [
     0.0,
     3.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -8052,24 +7493,10 @@
     1.065,
     -20.14
    ],
-   "prop": "restaurant/food_ingredient_cheese",
+   "prop": "restaurant/food_ingredient_ham",
    "rot": [
     0.0,
     276.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    23.3,
-    1.065,
-    -18.58
-   ],
-   "prop": "restaurant/food_ingredient_cheese",
-   "rot": [
-    0.0,
-    273.0,
     0.0
    ],
    "type": "prop"
@@ -8080,7 +7507,7 @@
     1.065,
     -17.07
    ],
-   "prop": "restaurant/food_ingredient_ham",
+   "prop": "cake_layer",
    "rot": [
     0.0,
     276.0,
@@ -8105,6 +7532,21 @@
   },
   {
    "pos": [
+    23.3,
+    1.865,
+    -18.57
+   ],
+   "prop": "restaurant/crate_cheese",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
     23.28,
     1.865,
     -17.14
@@ -8122,7 +7564,22 @@
    "pos": [
     23.32,
     2.665,
-    -19.695
+    -20.07
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.28,
+    2.665,
+    -17.08
    ],
    "prop": "restaurant/crate",
    "rot": [
@@ -8137,7 +7594,7 @@
    "pos": [
     23.32,
     0.265,
-    -13.695
+    -14.07
    ],
    "prop": "restaurant/crate_steak",
    "rot": [
@@ -8152,7 +7609,7 @@
    "pos": [
     23.3,
     0.265,
-    -11.515
+    -12.64
    ],
    "prop": "restaurant/crate",
    "rot": [
@@ -8165,28 +7622,29 @@
   },
   {
    "pos": [
-    23.32,
-    1.065,
-    -14.14
+    23.28,
+    0.265,
+    -11.08
    ],
-   "prop": "restaurant/bowl",
+   "prop": "restaurant/crate_ham",
    "rot": [
     0.0,
-    276.0,
+    270.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
    "pos": [
-    23.3,
+    23.32,
     1.065,
-    -12.58
+    -14.14
    ],
    "prop": "cake_layer",
    "rot": [
     0.0,
-    273.0,
+    276.0,
     0.0
    ],
    "type": "prop"
@@ -8197,7 +7655,7 @@
     1.065,
     -11.07
    ],
-   "prop": "cake_layer",
+   "prop": "restaurant/food_ingredient_ham",
    "rot": [
     0.0,
     276.0,
@@ -8237,7 +7695,7 @@
    "pos": [
     23.3,
     2.665,
-    -11.515
+    -12.64
    ],
    "prop": "restaurant/crate",
    "rot": [
@@ -8250,7 +7708,21 @@
   },
   {
    "pos": [
-    18.095,
+    23.28,
+    2.665,
+    -11.08
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.47,
     0.265,
     -9.66
    ],
@@ -8265,7 +7737,7 @@
   },
   {
    "pos": [
-    15.915,
+    17.04,
     0.265,
     -9.68
    ],
@@ -8280,30 +7752,47 @@
   },
   {
    "pos": [
+    15.48,
+    0.265,
+    -9.7
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
     18.54,
     1.065,
     -9.66
    ],
-   "prop": "restaurant/bowl",
+   "prop": "restaurant/crate_ham",
    "rot": [
     0.0,
     186.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
    "pos": [
-    16.98,
+    15.47,
     1.065,
-    -9.68
+    -9.7
    ],
-   "prop": "cake_layer",
+   "prop": "restaurant/crate",
    "rot": [
     0.0,
-    183.0,
+    186.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -8312,7 +7801,7 @@
     1.865,
     -9.66
    ],
-   "prop": "restaurant/food_ingredient_ham",
+   "prop": "beach_cooler",
    "rot": [
     0.0,
     175.0,
@@ -8322,30 +7811,32 @@
   },
   {
    "pos": [
-    16.97,
+    15.54,
     1.865,
-    -9.68
+    -9.7
    ],
-   "prop": "restaurant/food_ingredient_ham",
+   "prop": "restaurant/crate_steak",
    "rot": [
     0.0,
-    180.0,
+    175.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
    "pos": [
-    18.095,
+    17.04,
     2.665,
-    -9.66
+    -9.68
    ],
-   "prop": "dungeon/box_small",
+   "prop": "restaurant/crate",
    "rot": [
     0.0,
-    183.0,
+    186.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -8803,21 +8294,6 @@
     0.534,
     -18.6
    ],
-   "prop": "restaurant/crate",
-   "rot": [
-    0.0,
-    5.0,
-    0.0
-   ],
-   "scale": 0.85,
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.3,
-    1.048,
-    -18.6
-   ],
    "prop": "restaurant/crate_ham",
    "rot": [
     0.0,
@@ -8891,20 +8367,6 @@
   },
   {
    "pos": [
-    17.0,
-    0.02,
-    -15.75
-   ],
-   "prop": "beach_cooler",
-   "rot": [
-    0.0,
-    176.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     22.9,
     0.02,
     -22.9
@@ -8915,25 +8377,6 @@
     225.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    21.3,
-    0.02,
-    -15.8
-   ],
-   "prop": "med_bucket",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    19.7,
-    0.02,
-    -17.4
-   ],
-   "prop": "restaurant/crate_cheese",
-   "scale": 0.8,
    "type": "prop"
   },
   {
@@ -9103,113 +8546,29 @@
   },
   {
    "pos": [
-    17.25,
-    0.973,
-    -5.3
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    11.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    17.25,
-    1.039,
-    -5.3
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    351.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     18.0,
     0.775,
     -5.2
    ],
    "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    18.0,
-    0.841,
-    -5.2
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    18.0,
-    0.907,
-    -5.2
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    355.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
    "pos": [
     18.75,
     0.775,
-    -5.3
+    -5.25
    ],
    "prop": "restaurant/bowl_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    18.75,
-    0.889,
-    -5.3
-   ],
-   "prop": "restaurant/bowl_dirty",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
    "pos": [
     17.25,
     0.775,
-    -4.0
+    -3.9
    ],
    "prop": "restaurant/bowl_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    17.25,
-    0.889,
-    -4.0
-   ],
-   "prop": "restaurant/bowl_dirty",
-   "rot": [
-    0.0,
-    7.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
@@ -9241,20 +8600,6 @@
    "type": "prop"
   },
   {
-   "pos": [
-    18.3,
-    0.775,
-    -4.4
-   ],
-   "prop": "restaurant/pan_A",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
    "kind": "wd_rack",
    "locked": true,
    "look": 1,
@@ -9272,7 +8617,7 @@
   },
   {
    "pos": [
-    13.73,
+    13.43,
     0.265,
     -8.35
    ],
@@ -9282,7 +8627,7 @@
   },
   {
    "pos": [
-    15.46,
+    14.56,
     0.265,
     -8.33
    ],
@@ -9292,6 +8637,16 @@
     355.0,
     0.0
    ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.82,
+    0.265,
+    -8.31
+   ],
+   "prop": "restaurant/pot_large",
    "scale": 0.55,
    "type": "prop"
   },
@@ -9339,11 +8694,11 @@
   },
   {
    "pos": [
-    13.72,
+    13.42,
     1.865,
     -8.35
    ],
-   "prop": "restaurant/bowl",
+   "prop": "restaurant/pot_B",
    "rot": [
     0.0,
     355.0,
@@ -9353,39 +8708,46 @@
   },
   {
    "pos": [
-    15.53,
+    14.63,
     1.865,
     -8.33
    ],
-   "prop": "restaurant/bowl_small",
+   "prop": "restaurant/pan_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
    "pos": [
-    13.73,
+    13.43,
     2.665,
     -8.35
    ],
-   "prop": "restaurant/pot_A",
+   "prop": "restaurant/pot_large",
    "rot": [
     0.0,
     3.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
    "pos": [
-    15.46,
+    15.82,
     2.665,
-    -8.33
+    -8.31
    ],
-   "prop": "restaurant/lid_A",
+   "prop": "restaurant/crate",
    "rot": [
     0.0,
-    6.0,
+    3.0,
     0.0
    ],
+   "scale": 0.55,
    "type": "prop"
   },
   {
@@ -9438,19 +8800,19 @@
    "type": "prop"
   },
   {
+   "locked": true,
+   "model": "restaurant/lid_large",
    "pos": [
     17.67,
     1.865,
     -8.35
    ],
-   "prop": "restaurant/lid_large",
    "rot": [
     0.0,
     355.0,
     0.0
    ],
-   "scale": 0.55,
-   "type": "prop"
+   "type": "model"
   },
   {
    "pos": [
@@ -9458,12 +8820,7 @@
     1.865,
     -8.33
    ],
-   "prop": "restaurant/pan_B",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
+   "prop": "restaurant/pot_B",
    "type": "prop"
   },
   {
@@ -9520,15 +8877,6 @@
     180.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    19.4,
-    0.02,
-    -0.7
-   ],
-   "prop": "trash_can",
    "type": "prop"
   },
   {
@@ -9872,57 +9220,11 @@
   },
   {
    "pos": [
-    -4.5,
-    0.02,
-    5.465
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -4.5,
-    0.775,
-    4.725
-   ],
-   "prop": "restaurant/food_dinner",
-   "type": "prop"
-  },
-  {
-   "pos": [
     4.5,
     0.02,
     4.4
    ],
    "prop": "restaurant/table_round_B",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.5,
-    0.02,
-    5.865
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.5,
-    0.775,
-    5.125
-   ],
-   "prop": "restaurant/plate",
    "type": "prop"
   },
   {
@@ -9934,7 +9236,7 @@
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    279.0,
+    270.0,
     0.0
    ],
    "type": "prop"
@@ -9957,7 +9259,7 @@
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    353.0,
+    9.0,
     0.0
    ],
    "type": "prop"
@@ -9980,7 +9282,7 @@
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    90.0,
+    83.0,
     0.0
    ],
    "type": "prop"
@@ -10051,29 +9353,6 @@
   },
   {
    "pos": [
-    -4.7,
-    0.02,
-    8.135
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    353.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -4.7,
-    0.775,
-    8.875
-   ],
-   "prop": "restaurant/plate",
-   "type": "prop"
-  },
-  {
-   "pos": [
     -6.165,
     0.02,
     9.6
@@ -10081,7 +9360,7 @@
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    90.0,
+    83.0,
     0.0
    ],
    "type": "prop"
@@ -10169,29 +9448,6 @@
     3.975,
     0.775,
     9.8
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.7,
-    0.02,
-    11.265
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.7,
-    0.775,
-    10.525
    ],
    "prop": "restaurant/plate_dirty",
    "type": "prop"
@@ -10364,29 +9620,11 @@
   },
   {
    "pos": [
-    -3.81,
-    0.775,
-    4.69
-   ],
-   "prop": "dungeon/bottle_C_green",
-   "type": "prop"
-  },
-  {
-   "pos": [
     5.12,
     0.775,
     3.78
    ],
    "prop": "dungeon/bottle_A_labeled_brown",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    4.05,
-    0.775,
-    9.15
-   ],
-   "prop": "dungeon/bottle_B_green",
    "type": "prop"
   },
   {
@@ -10410,33 +9648,6 @@
     180.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -4.05,
-    0.775,
-    10.22
-   ],
-   "prop": "restaurant/menu",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -8.65,
-    0.775,
-    10.4
-   ],
-   "prop": "dungeon/candle_triple",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    5.38,
-    0.775,
-    10.46
-   ],
-   "prop": "med_tankard",
    "type": "prop"
   },
   {
@@ -10498,7 +9709,7 @@
     0.775,
     6.1
    ],
-   "prop": "dungeon/bottle_C_brown",
+   "prop": "med_tankard",
    "type": "prop"
   },
   {
@@ -10545,15 +9756,6 @@
     14.35
    ],
    "prop": "dungeon/plate_stack",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -5.8,
-    0.775,
-    14.35
-   ],
-   "prop": "furniture/lamp_table",
    "type": "prop"
   },
   {
@@ -10609,15 +9811,6 @@
     12.4
    ],
    "prop": "restaurant/food_stew",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    9.0,
-    0.775,
-    12.98
-   ],
-   "prop": "med_tankard",
    "type": "prop"
   },
   {
@@ -11274,46 +10467,23 @@
   },
   {
    "pos": [
-    -13.135,
+    -14.6,
     3.02,
-    4.2
+    2.735
    ],
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    279.0,
+    9.0,
     0.0
    ],
    "type": "prop"
   },
   {
    "pos": [
-    -13.875,
+    -14.6,
     3.775,
-    4.2
-   ],
-   "prop": "restaurant/plate",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -16.065,
-    3.02,
-    4.2
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    83.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -15.325,
-    3.775,
-    4.2
+    3.475
    ],
    "prop": "restaurant/plate",
    "type": "prop"
@@ -11352,29 +10522,6 @@
   },
   {
    "pos": [
-    -14.6,
-    3.02,
-    7.735
-   ],
-   "prop": "dungeon/chair",
-   "rot": [
-    0.0,
-    9.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -14.6,
-    3.775,
-    8.475
-   ],
-   "prop": "restaurant/food_dinner",
-   "type": "prop"
-  },
-  {
-   "pos": [
     -16.065,
     3.02,
     9.2
@@ -11382,7 +10529,7 @@
    "prop": "dungeon/chair",
    "rot": [
     0.0,
-    83.0,
+    99.0,
     0.0
    ],
    "type": "prop"
@@ -11412,15 +10559,6 @@
     9.2
    ],
    "prop": "dungeon/candle_triple",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -13.95,
-    3.775,
-    9.85
-   ],
-   "prop": "dungeon/bottle_A_labeled_brown",
    "type": "prop"
   },
   {
@@ -11500,29 +10638,6 @@
   {
    "pos": [
     -20.9,
-    3.02,
-    5.0
-   ],
-   "prop": "restaurant/chair_A",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -20.9,
-    3.02,
-    10.2
-   ],
-   "prop": "restaurant/chair_A",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -20.9,
     3.775,
     6.7
    ],
@@ -11572,33 +10687,6 @@
     10.9
    ],
    "prop": "med_candles",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -14.9,
-    3.02,
-    0.6
-   ],
-   "prop": "furniture/cabinet_medium",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -15.28,
-    3.775,
-    0.6
-   ],
-   "prop": "dungeon/plate_stack",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -14.51,
-    3.775,
-    0.6
-   ],
-   "prop": "furniture/lamp_table",
    "type": "prop"
   },
   {
@@ -11894,20 +10982,6 @@
   },
   {
    "pos": [
-    -16.4,
-    0.02,
-    11.3
-   ],
-   "prop": "dungeon/barrel_small",
-   "rot": [
-    0.0,
-    60.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -20.6,
     0.02,
     7.6
@@ -11931,15 +11005,6 @@
     7.9
    ],
    "prop": "dungeon/stool",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -20.5,
-    0.775,
-    7.7
-   ],
-   "prop": "dungeon/bottle_C_green",
    "type": "prop"
   },
   {
@@ -12122,15 +11187,6 @@
     21.3
    ],
    "prop": "furniture/table_low",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -17.6,
-    0.405,
-    21.3
-   ],
-   "prop": "furniture/book_set",
    "type": "prop"
   },
   {
@@ -12867,20 +11923,6 @@
   },
   {
    "pos": [
-    -11.2,
-    0.775,
-    16.0
-   ],
-   "prop": "dungeon/trunk_medium_A",
-   "rot": [
-    0.0,
-    97.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -8.4,
     0.02,
     16.0
@@ -12909,20 +11951,6 @@
   },
   {
    "pos": [
-    -9.7,
-    0.58,
-    15.8
-   ],
-   "prop": "dungeon/trunk_small_B",
-   "rot": [
-    0.0,
-    20.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -11.2,
     0.02,
     18.6
@@ -12945,20 +11973,6 @@
    "rot": [
     0.0,
     90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -11.2,
-    0.775,
-    18.3
-   ],
-   "prop": "dungeon/trunk_small_A",
-   "rot": [
-    0.0,
-    70.0,
     0.0
    ],
    "type": "prop"
@@ -13004,7 +12018,7 @@
     0.265,
     23.4
    ],
-   "prop": "dungeon/trunk_small_A",
+   "prop": "dungeon/trunk_small_B",
    "rot": [
     0.0,
     175.0,
@@ -13018,7 +12032,7 @@
     1.24,
     23.42
    ],
-   "prop": "dungeon/trunk_small_B",
+   "prop": "winter_present_box",
    "rot": [
     0.0,
     186.0,
@@ -13032,7 +12046,7 @@
     1.24,
     23.4
    ],
-   "prop": "winter_present_box",
+   "prop": "dungeon/trunk_small_B",
    "rot": [
     0.0,
     183.0,
@@ -13309,33 +12323,6 @@
   },
   {
    "pos": [
-    23.5,
-    2.275,
-    4.6
-   ],
-   "prop": "dungeon/bottle_A_labeled_green",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    23.5,
-    2.275,
-    7.4
-   ],
-   "prop": "dungeon/bottle_C_brown",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    23.5,
-    2.275,
-    10.2
-   ],
-   "prop": "dungeon/bottle_B_green",
-   "type": "prop"
-  },
-  {
-   "pos": [
     21.0,
     1.04,
     4.0
@@ -13364,20 +12351,6 @@
   },
   {
    "pos": [
-    21.0,
-    1.04,
-    7.0
-   ],
-   "prop": "dungeon/bottle_C_green",
-   "rot": [
-    0.0,
-    100.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     20.85,
     1.04,
     8.3
@@ -13392,25 +12365,11 @@
   },
   {
    "pos": [
-    21.0,
-    1.04,
-    9.4
-   ],
-   "prop": "restaurant/bowl_small",
-   "rot": [
-    0.0,
-    100.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     21.05,
     1.04,
     10.7
    ],
-   "prop": "dungeon/bottle_B_brown",
+   "prop": "dungeon/bottle_A_labeled_brown",
    "rot": [
     0.0,
     100.0,
@@ -13511,27 +12470,9 @@
   },
   {
    "pos": [
-    22.2,
-    0.02,
-    13.9
-   ],
-   "prop": "dungeon/barrel_small",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    21.0,
-    1.04,
-    6.0
-   ],
-   "prop": "restaurant/bowl_small",
-   "type": "prop"
-  },
-  {
-   "pos": [
     14.6,
     0.02,
-    6.6
+    6.4
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
@@ -13540,7 +12481,7 @@
    "pos": [
     15.55,
     0.02,
-    6.6
+    6.4
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13554,7 +12495,7 @@
    "pos": [
     13.65,
     0.02,
-    6.6
+    6.4
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13568,7 +12509,7 @@
    "pos": [
     14.6,
     0.775,
-    6.6
+    6.4
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
@@ -13582,7 +12523,7 @@
    "pos": [
     16.6,
     0.02,
-    12.6
+    12.4
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
@@ -13591,7 +12532,7 @@
    "pos": [
     17.55,
     0.02,
-    12.6
+    12.4
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13605,7 +12546,7 @@
    "pos": [
     15.65,
     0.02,
-    12.6
+    12.4
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13619,7 +12560,7 @@
    "pos": [
     16.6,
     0.775,
-    12.6
+    12.4
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
@@ -13631,18 +12572,18 @@
   },
   {
    "pos": [
-    17.0,
+    17.2,
     0.02,
-    3.8
+    8.8
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
   },
   {
    "pos": [
-    17.0,
+    17.2,
     0.02,
-    4.75
+    9.75
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13654,9 +12595,9 @@
   },
   {
    "pos": [
-    17.0,
+    17.2,
     0.02,
-    2.85
+    7.85
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13668,83 +12609,32 @@
   },
   {
    "pos": [
-    17.0,
+    17.2,
     0.775,
-    3.8
+    8.8
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
     0.0,
-    169.0,
+    196.4,
     0.0
    ],
    "type": "prop"
   },
   {
    "pos": [
-    17.6,
+    15.2,
     0.02,
-    8.6
+    2.0
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
   },
   {
    "pos": [
-    17.6,
+    16.15,
     0.02,
-    9.55
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    17.6,
-    0.02,
-    7.65
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    360.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    17.6,
-    0.775,
-    8.6
-   ],
-   "prop": "dungeon/candle_triple",
-   "rot": [
-    0.0,
-    251.2,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.6,
-    0.02,
-    1.6
-   ],
-   "prop": "restaurant/table_round_A_small",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    14.55,
-    0.02,
-    1.6
+    2.0
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13756,9 +12646,9 @@
   },
   {
    "pos": [
-    12.65,
+    14.25,
     0.02,
-    1.6
+    2.0
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -13770,37 +12660,14 @@
   },
   {
    "pos": [
-    13.6,
+    15.2,
     0.775,
-    1.6
+    2.0
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
     0.0,
-    63.2,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    14.3,
-    0.775,
-    6.92
-   ],
-   "prop": "dungeon/bottle_A_labeled_green",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.6,
-    0.775,
-    12.95
-   ],
-   "prop": "restaurant/menu",
-   "rot": [
-    0.0,
-    20.0,
+    282.4,
     0.0
    ],
    "type": "prop"
@@ -14255,18 +13122,18 @@
   },
   {
    "pos": [
-    13.6,
+    13.8,
     0.02,
-    17.0
+    16.9
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
   },
   {
    "pos": [
-    13.6,
+    13.8,
     0.02,
-    17.95
+    17.85
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14278,9 +13145,9 @@
   },
   {
    "pos": [
-    13.6,
+    13.8,
     0.02,
-    16.05
+    15.95
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14292,9 +13159,32 @@
   },
   {
    "pos": [
-    12.65,
+    14.4,
     0.02,
-    17.0
+    22.0
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.02,
+    22.95
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.02,
+    21.05
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14306,79 +13196,14 @@
   },
   {
    "pos": [
-    13.6,
+    14.4,
     0.775,
-    17.0
+    22.0
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
     0.0,
-    63.2,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.8,
-    0.02,
-    22.2
-   ],
-   "prop": "restaurant/table_round_A_small",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.8,
-    0.02,
-    23.15
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.8,
-    0.02,
-    21.25
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    360.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    12.85,
-    0.02,
-    22.2
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    360.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    13.8,
-    0.775,
-    22.2
-   ],
-   "prop": "dungeon/candle_triple",
-   "rot": [
-    0.0,
-    90.6,
+    172.8,
     0.0
    ],
    "type": "prop"
@@ -14387,7 +13212,7 @@
    "pos": [
     17.0,
     0.02,
-    20.9
+    19.4
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
@@ -14396,7 +13221,7 @@
    "pos": [
     17.0,
     0.02,
-    21.85
+    20.35
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14410,21 +13235,7 @@
    "pos": [
     17.0,
     0.02,
-    19.95
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    360.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.05,
-    0.02,
-    20.9
+    18.45
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14438,7 +13249,7 @@
    "pos": [
     17.0,
     0.775,
-    20.9
+    19.4
    ],
    "prop": "dungeon/candle_triple",
    "rot": [
@@ -14450,18 +13261,18 @@
   },
   {
    "pos": [
-    10.4,
+    10.0,
     0.02,
-    17.2
+    17.4
    ],
    "prop": "restaurant/table_round_A_small",
    "type": "prop"
   },
   {
    "pos": [
-    10.4,
+    10.0,
     0.02,
-    18.15
+    18.35
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14473,9 +13284,9 @@
   },
   {
    "pos": [
-    10.4,
+    10.0,
     0.02,
-    16.25
+    16.45
    ],
    "prop": "restaurant/chair_B",
    "rot": [
@@ -14483,29 +13294,6 @@
     360.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    10.4,
-    0.775,
-    17.2
-   ],
-   "prop": "dungeon/candle_triple",
-   "rot": [
-    0.0,
-    344.8,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    8.3,
-    0.02,
-    23.2
-   ],
-   "prop": "furniture/cactus_medium_B",
    "type": "prop"
   },
   {
