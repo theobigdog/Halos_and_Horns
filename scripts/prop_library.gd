@@ -179,7 +179,7 @@ const RETIRED := {
 # coconuts are still loose (guard_small: they can't be possessed or copied).
 const SMALL := ["dungeon/coin", "dungeon/key", "dungeon/plate_small", "dungeon/candle_thin", "dungeon/candle_thin_lit", "halloween/candle_thin",
 		"halloween/bone_A", "restaurant/food_ingredient_tomato_slice",
-		"apple", "coconut", "sandbox_sifter", "sandbox_shovel"] + TropicalFruit.SMALL
+		"apple", "coconut", "sandbox_sifter", "sandbox_shovel"] + TropicalFruit.SMALL + SportsProps.SMALL
 
 
 static func is_small(type_name: String) -> bool:

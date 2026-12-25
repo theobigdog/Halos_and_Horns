@@ -23,10 +23,27 @@ const SPECS := {
 	"sport_beachball": ["Beach ball", Vector3(0.58, 0.58, 0.58), "", ["Playground", "Party"]],
 	"sport_bicycle": ["Bicycle", Vector3(1.755, 1.056, 0.619), "s_bell", ["Playground", "Street/Road"]],
 	"sport_tricycle": ["Tricycle (child's)", Vector3(0.895, 0.74, 0.654), "s_honk", ["Playground", "Street/Road"]],
+	# (Dec 25: for the net courts: net_gear.gd)
+	"sport_tennis_ball": ["Tennis ball (big)", Vector3(0.379, 0.381, 0.379), "s_bounce", ["Playground", "Party"]],
+	"sport_pickleball": ["Pickleball (big)", Vector3(0.369, 0.372, 0.372), "s_bounce", ["Playground", "Party"]],
+	"sport_shuttlecock": ["Shuttlecock (big)", Vector3(0.35, 0.453, 0.35), "s_shuttle", ["Playground", "Party"]],
+	"sport_ball_basket": ["Basket of tennis balls", Vector3(0.434, 0.87, 0.381), "", ["Playground"]],
+	"sport_ball_machine": ["Tennis ball machine", Vector3(0.568, 0.825, 0.681), "s_launch", ["Playground"]],
+	"sport_racket_bag": ["Racket bag", Vector3(0.421, 0.33, 0.927), "", ["Playground"]],
+	"sport_court_bench": ["Player's bench", Vector3(1.5, 0.866, 0.572), "", ["Playground", "Furniture"]],
+	"sport_racket_tennis": ["Tennis racket and ball", Vector3(0.672, 0.069, 0.488), "", ["Playground"]],
+	"sport_racket_badminton": ["Badminton racket and shuttlecock", Vector3(0.665, 0.07, 0.412), "", ["Playground"]],
+	"sport_paddle_pickle": ["Pickleball paddle and ball", Vector3(0.415, 0.075, 0.358), "", ["Playground"]],
+	"sport_paddle_pong": ["Table tennis bat and ball", Vector3(0.233, 0.041, 0.211), "", ["Playground", "Party"]],
+	"sport_ball_can": ["Can of tennis balls", Vector3(0.227, 0.139, 0.143), "", ["Playground"]],
 }
-const ROUND := ["sport_basketball", "sport_beachball", "sport_volleyball", "sport_volleyball_color"]
+const Gear = preload("res://scripts/net_gear.gd")
+const SMALL := Gear.SMALL   # (scenery, prop_library.gd SMALL)
+const ROUND := ["sport_basketball", "sport_beachball", "sport_volleyball", "sport_volleyball_color", "sport_tennis_ball", "sport_pickleball"]
 # How much of a fall's speed a light ball keeps (knock.gd: "bouncy"), its weight and its health. All first guesses.
-const BOUNCY := {"sport_beachball": [0.72, 0.3, 40], "sport_volleyball": [0.6, 0.45, 50], "sport_volleyball_color": [0.6, 0.45, 50]}
+const BOUNCY := {"sport_beachball": [0.72, 0.3, 40], "sport_volleyball": [0.6, 0.45, 50], "sport_volleyball_color": [0.6, 0.45, 50], "sport_shuttlecock": [0.35, 0.35, 45]}
+
+const OF_COURTS := ["sport_tennis_ball", "sport_pickleball", "sport_shuttlecock", "sport_ball_basket", "sport_ball_machine", "sport_racket_bag", "sport_court_bench"] + Gear.SMALL   # (whose shapes are net_gear.gd's)
 
 static var _cache := {}
 
@@ -96,7 +113,10 @@ static func make(id: String) -> Node3D:
 # [[bucket, part, mesh], ...], where the body goes (on the ground, centred), {part: [its transform, hidden?]}, size
 static func _put_together(id: String) -> Array:
 	var k := {}
-	load("res://scripts/sports_shapes.gd").build(id, k)
+	if id in OF_COURTS:
+		Gear.build(id, k)
+	else:
+		load("res://scripts/sports_shapes.gd").build(id, k)
 	var out := []
 	var names := k.keys()
 	names.sort()
@@ -139,8 +159,8 @@ const HOPS := [[0.06, 0.774], [0.834, 0.519], [1.353, 0.348], [1.701, 0.233], [1
 # The volleyball: popped up off a pair of hands, it hangs in the air (it falls half as fast), and dies in three hops.
 const FLOATS := [[0.08, 1.28], [1.36, 0.8], [2.16, 0.46], [2.62, 0.24]]
 const HIGH := {"s_bounce": 0.75, "s_float": 1.05}   # how high the first one goes, m
-const TIME := {"s_bounce": 2.35, "s_float": 3.05, "s_bell": 1.5, "s_honk": 1.8}
-const VERBS := {"s_bounce": "bounce", "s_float": "float up and bounce", "s_bell": "ring its bell", "s_honk": "honk its horn"}
+const TIME := {"s_bounce": 2.35, "s_float": 3.05, "s_bell": 1.5, "s_honk": 1.8, "s_shuttle": 2.6, "s_launch": 1.9}
+const VERBS := {"s_bounce": "bounce", "s_float": "float up and bounce", "s_bell": "ring its bell", "s_honk": "honk its horn", "s_shuttle": "fly up and tumble down", "s_launch": "shoot a ball"}
 
 
 # [when, sound (prop_anim_sounds.gd), dB]
@@ -160,6 +180,8 @@ static func sounds(kind: String) -> Array:
 			return out
 		"s_bell": return [[0.12, "s_bell", -10.0], [0.5, "s_bell", -11.0]]
 		"s_honk": return [[0.1, "s_honk", -9.0], [0.62, "s_honk", -10.0]]
+		"s_shuttle": return [[0.06, "s_pat", -8.0], [2.22, "s_pat", -17.0]]
+		"s_launch": return [[0.34, "s_pat", -5.0], [1.12, "s_bounce", -16.0]]
 	return []
 
 
@@ -208,9 +230,34 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var soft := kind == "s_float"
 			var sq := (0.1 if soft else 0.16) * hs.y
 			var spin := TAU * smoothstep(0.06, T - 0.25, t)   # (a whole turn: it ends lying just as it lay)
-			var r := VOLLEY_R if soft else BASKETBALL_R
+			var r := VOLLEY_R if soft else float({"sport_tennis_ball": Gear.TENNIS_R, "sport_pickleball": Gear.PICKLE_R}.get(id, BASKETBALL_R))
 			# (squashed against the floor: its foot stays put, so its middle drops)
 			acts["Ball"].transform = Transform3D(Basis().scaled(Vector3(1.0 + sq * 0.5, 1.0 - sq, 1.0 + sq * 0.5)) * Basis(Vector3.RIGHT, spin) * b.basis, b.origin + Vector3(0, hs.x - r * sq, 0))
+		"s_shuttle":   # hit up off the floor cork first, over at the top, down it floats as they do, a last tumble and it stands again
+			var b: Transform3D = rest.call("Ball")
+			var up := clampf((t - 0.06) / 0.5, 0.0, 1.0)
+			var down := clampf((t - 0.56) / 1.66, 0.0, 1.0)
+			var y := 1.25 * (1.0 - (1.0 - up) * (1.0 - up)) * (1.0 - (0.35 * down * down + 0.65 * down))
+			y += 0.07 * _hump(t, 2.22, 2.46)
+			var over := PI * smoothstep(0.45, 0.95, t) + PI * smoothstep(1.85, 2.46, t)
+			var wag := 0.22 * sin(t * 9.0) * smoothstep(0.7, 1.0, t) * (1.0 - smoothstep(1.7, 2.1, t))
+			acts["Ball"].transform = Transform3D(Basis(Vector3.RIGHT, over) * Basis(Vector3.BACK, wag) * Basis(Vector3.UP, TAU * 2.0 * smoothstep(0.06, 2.46, t)) * b.basis, b.origin + Vector3(0, y, 0))
+		"s_launch":   # a shudder, a kick back, and a ball out of the barrel: a long low hop, and it is gone
+			var shake := (1.0 - smoothstep(0.3, 0.36, t)) * smoothstep(0.0, 0.1, t)
+			var kick := _hump(t, 0.32, 0.5)
+			acts["Body"].transform = rest.call("Body") * Transform3D(Basis(Vector3.RIGHT, -0.03 * kick), Vector3(0.004 * sin(t * 90.0) * shake, 0.0, -0.02 * kick))
+			var ball: Node3D = acts["Shot"]
+			ball.visible = t > 0.33 and t < 1.7
+			if ball.visible:
+				var from: Transform3D = rest.call("Shot")
+				var u := t - 0.33
+				var hop := 0.79   # (s till it lands, from where the barrel is; then a lower one)
+				var y := from.origin.y + 2.0 * u - 4.9 * u * u * 0.62
+				var v := u - hop
+				if v > 0.0:
+					y = 0.045 + 1.6 * v - 4.9 * v * v * 0.62
+				var small := 1.0 - smoothstep(1.4, 1.7, t)
+				ball.transform = Transform3D(Basis(Vector3.RIGHT, u * 14.0).scaled(Vector3.ONE * maxf(small, 0.01)), Vector3(from.origin.x, maxf(y, 0.045), from.origin.z + u * 3.4))
 		"s_bell":   # the bars wag, the bell rings twice
 			acts["Steer"].transform = rest.call("Steer") * Transform3D(Basis(Vector3.UP, 0.22 * sin(t * 7.5) * ease), Vector3.ZERO)
 		"s_honk":   # the bulb squeezed twice; the front wheel rolls a little forward and back

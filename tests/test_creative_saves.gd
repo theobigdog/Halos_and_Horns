@@ -730,7 +730,7 @@ func _mirrors() -> void:
 func _one_key() -> void:
 	_shaky["building firepit_stone0"] = true   # (its fire flickers by the clock)
 	for t: Array in [["ground:paving", "round", 50], ["ground:paving", "round", [0, 100, 0, 40]], ["ground:asphalt", "crop", [0.5, 0, 0, 1.0]], ["ground:edge_privacy", "style", 7],
-			["ground:marble", "style", 1], ["model:city/road_straight", "color", "#446688"], ["building:cottage", "look", 2], ["building:wet_street", "look", 3], ["building:firepit_stone", "fire", "out"], ["ice", "round", 100]]:
+			["ground:marble", "style", 1], ["model:city/road_straight", "color", "#446688"], ["building:cottage", "look", 2], ["building:wet_street", "look", 3], ["building:firepit_stone", "fire", "out"], ["building:hot_tub", "tub_lights", "dusk"], ["ice", "round", 100]]:
 		ed.new_map()
 		var i: int = ed.place(t[0], Vector3(0, 0, 0))
 		var by: int = ed.place("block", Vector3(9, 0, 0))

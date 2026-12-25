@@ -86,10 +86,15 @@ func _props() -> void:
 		var size: Vector3 = PropLib.dims(t)
 		if box.size.distance_to(size) > 0.02 or absf(box.get_center().x) > 0.006 or absf(box.get_center().z) > 0.006 or absf(box.position.y) > 0.004:
 			off.append("%s %s, box %s" % [t, box, size])
-		if Targets.shows(PropLib.TYPES[t]) < 0.15 or PropLib.is_small(t):
+		if PropLib.is_small(t) and SP.Gear.SMALL.has(t):   # (scenery: a racket, a paddle, a can of balls)
+			if PropLib.in_palette(t):
+				small.append(t)
+		elif Targets.shows(PropLib.TYPES[t]) < 0.15 or PropLib.is_small(t):
 			small.append("%s %.3f" % [t, Targets.shows(PropLib.TYPES[t])])
 		var cats: Array = Cats.cats(t)
-		if not PropLib.in_palette(t) or cats != SP.cats(t) or not cats.all(func(c) -> bool: return Cats.ORDER.has(c)):
+		if PropLib.is_small(t):
+			pass
+		elif not PropLib.in_palette(t) or cats != SP.cats(t) or not cats.all(func(c) -> bool: return Cats.ORDER.has(c)):
 			unlisted.append("%s %s" % [t, cats])
 		var rest := _shown(a)
 		if rest != _shown(b):

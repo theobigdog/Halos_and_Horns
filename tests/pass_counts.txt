@@ -44,6 +44,7 @@ heads 8 233
 home_facing 30 24
 hoop_play 63 45
 host_checks 113 45
+hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
@@ -60,6 +61,7 @@ models 1662 198
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 13
+net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94

@@ -116,7 +116,8 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump",   # (Dec 24: ash_wood.gd, sculpted meshes)
 		"stone_tree", "stone_pillar_leaning", "slab_mound_small", "slab_mound_large", "slab_ledge_low", "slab_ledge_mid", "slab_ledge_high",   # (Dec 24: ash_rock.gd)
 		"dc_wall", "dc_block", "dc_crib", "dc_toy_chest", "dc_bookcase", "dc_track", "dc_train", "dc_mobile",   # (Dec 25: day_care_pieces.gd)
-		"yard_garage", "folding_table", "sale_sign", "clothes_rack", "sale_banner", "tree_house", "trampoline", "tube_man"]   # (Dec 25: everything_must_go_pieces.gd)
+		"yard_garage", "folding_table", "sale_sign", "clothes_rack", "sale_banner", "tree_house", "trampoline", "tube_man",   # (Dec 25: everything_must_go_pieces.gd)
+		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub"]   # (Dec 25: everything_must_go_pieces.gd)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -136,6 +137,7 @@ const PROPS := [
 		"prop:tiki_torch",   # (Dec 24)
 		"prop:town_grill", "prop:town_grill#1", "prop:town_bin", "prop:beehive_hanging", "prop:trash_can", "prop:trash_can#1", "prop:wheelie_bin",   # (Dec 25: town_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
+		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
 		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)
 		# (Dec 24: pool_props.gd; #1: folded, flat)
@@ -711,7 +713,8 @@ func _scan(b: Node3D) -> Array:
 # Two faces of one part (joined across shared edges) are not counted: one helper, one colour, alike either way.
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
 const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill", "volley_net", "volley_sand", "volley_gym",
-		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
+		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl",
+		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}

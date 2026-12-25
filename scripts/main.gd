@@ -1604,6 +1604,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
 			if p.has("fire"):
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
+			HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -1846,7 +1847,7 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+				if HollowBuildings.court_floor(p["kind"]) > 0.0:
 					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
 					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
 					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
@@ -2200,7 +2201,7 @@ func _flat_tops() -> Array:
 		_flats = []
 		_deeps = []
 		for p in _flats_of:
-			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+			if p["type"] == "building" and HollowBuildings.court_floor(p["kind"]) > 0.0:   # (a sports court's floor)
 				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
 				continue
@@ -2238,8 +2239,8 @@ func ground_height(at: Vector2) -> float:
 		var p: Dictionary = f[0]
 		if p["type"] == "building":   # (a volleyball court's floor)
 			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
-			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
-				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
+			if HollowBuildings.on_court(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
+				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.court_floor(p["kind"]), on.z)).y)
 			continue
 		var sz: Vector3 = f[1]
 		var xf: Transform3D = f[2]
