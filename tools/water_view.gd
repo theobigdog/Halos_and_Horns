@@ -105,10 +105,26 @@ func _measure(name: String) -> void:
 		var t := Time.get_ticks_usec()
 		await process_frame
 		_walk((Time.get_ticks_usec() - t) / 1e6)
+		_most_rings()
 		if f >= 40:
 			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
 	gpu.sort()
 	print("COST %-14s card %.3f ms (best %.3f), rings %d" % [name, gpu[gpu.size() / 2], gpu[0], Ripples.rings.size()])
+
+
+# The dearest it gets: as many rings as there can be, all in the water the first one walks through.
+func _most_rings() -> void:
+	for w: Node3D in get_nodes_in_group("wade_water"):
+		if movers.is_empty() or not stage.is_ancestor_of(w):
+			continue
+		var at := w.to_local(movers[0][0].global_position)
+		if absf(at.x) > w.size.x * 0.5 or absf(at.z) > w.size.y * 0.5:
+			continue
+		Ripples.rings.clear()
+		for i in Ripples.MOST:
+			var p: Vector3 = (movers[0][1] as Vector3).lerp(movers[0][2], float(i) / Ripples.MOST)
+			Ripples.rings.append([p.x, p.z, Ripples.LASTS * 0.95 * (1.0 - float(i) / Ripples.MOST), 1.0, 0.3, float(w.body_no)])
+		return
 
 
 # ---- things to put in it
