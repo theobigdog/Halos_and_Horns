@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "93d2c3a9e69debfe6da8a9772ce51d654b9d8dc3",
+	"crowns": "915fa4116f7e408b5efdd7f51866be1008acf489",
 	"res://scripts/tall/knight.gd": "d9129314eefaa03a6b0a4e754b55d8705ebaf60a",
 	"res://scripts/tall/knight_bare.gd": "cceb0c8ebb0f47db64b20a1e12fdf7d98ee1c9bf",
 	"res://scripts/tall/knight_amari.gd": "a04d91d32bfc95423789b5b6cbcbc7cd2f7eebe8",
@@ -74,7 +74,7 @@ const HASHES := {
 	"res://scripts/tall/night_guardian.gd": "f7ca2ffef2f5ca7b5e5936703bd071344a5891ad",
 	"res://scripts/tall/road_captain.gd": "e3b7a1dc345bc6aa6977213aafbc213f816a7af0",
 	"res://scripts/tall/disco_angel.gd": "f7a626b20ee5e8cfe4c148fdbe6802db7fc71675",
-	"res://scripts/tall/snow_angel.gd": "6c093419650a93e599606c785aeb28902c5ffc44",
+	"res://scripts/tall/snow_angel.gd": "0168fa4005cff7375447180d94022227a2378860",
 	"res://scripts/tall/ferret_witch.gd": "9dab0db3794da90f67ce8a923604829b2d1f2594",
 	"res://scripts/tall/vixen.gd": "eff94aab9b3cbd7736931eaa079ff7eaf7684acb",
 	"res://scripts/tall/friskers.gd": "5abea2aefe1a2e5b1b8643cea2af78b738a1fcff",
