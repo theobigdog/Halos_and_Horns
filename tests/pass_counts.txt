@@ -29,7 +29,7 @@ eaves 48 46
 edges 36 68
 effects 100 34
 faces 714 685
-fair_doors 47 24
+fair_doors 49 24
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23

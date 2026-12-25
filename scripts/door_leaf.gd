@@ -287,6 +287,30 @@ static func _press(xf: Transform3D, c: Vector3, h: Vector3, w: Array) -> float:
 	return best
 
 
+# Walled up: every leaf, shut, has its middle inside something solid that isn't its own wall. (Two gates of The Undercroft stood against bare
+# rock: nobody could see them, and E was offered there all the same. Dec 24.) Such a door isn't offered. Felt out once.
+var _walled := -1
+
+
+func walled_up() -> bool:
+	if _walled < 0 and is_inside_tree():
+		_walled = 1 if not leaves.is_empty() and leaves.all(_leaf_walled) else 0
+	return _walled == 1
+
+
+func _leaf_walled(l: Array) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = BoxShape3D.new()
+	q.shape.size = l[3]   # (half its width, height and thickness)
+	q.transform = global_transform * Transform3D(Basis(), (l[0] as Node3D).position) * Transform3D(Basis(), l[2])
+	q.collision_mask = 1
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 16):
+		var on: Node = hit["collider"]
+		if on is StaticBody3D and not on.is_in_group("prop") and not is_ancestor_of(on) and not on.is_ancestor_of(self):
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- finding doors
 
 static func all(tree: SceneTree) -> Array:
@@ -319,6 +343,8 @@ static func pick(tree: SceneTree, chest: Vector3, aim_point = null, aim_collider
 	for d in all(tree):
 		var mid: Vector3 = d.middle()
 		var dist := mid.distance_to(chest)
+		if dist > REACH + 0.8 or d.walled_up():
+			continue
 		if aim_point is Vector3 and (aim_point as Vector3).distance_to(mid) < 1.3 and dist <= REACH + 0.8:
 			return d
 		if not only_aimed and dist <= REACH and dist < bd:
