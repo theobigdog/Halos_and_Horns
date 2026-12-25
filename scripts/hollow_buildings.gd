@@ -294,6 +294,13 @@ const KINDS := {
 	"wd_wall": "Wall facing (kitchen, dining room, freezer, storeroom)", "wd_opening": "Doorway or low hatch in a wall facing",
 	"wd_ceiling": "Ceiling (kitchen, dining room, freezer, storeroom)", "wd_oven": "Great oven (run through)",
 	"wd_range": "Great range under a copper hood", "wd_rack": "Storage rack", "wd_sign": "Restaurant sign", "wd_stage": "Small stage with a curtain",
+	# (Dec 25: courts for net games, net_courts.gd; what lies about on them, net_gear.gd; labels as in their KINDS)
+	"tennis_court": "Tennis court", "tennis_net": "Tennis net (on its own feet)", "badminton_court": "Badminton court", "badminton_net": "Badminton net (on its own feet)",
+	"pickle_court": "Pickleball court", "pickle_net": "Pickleball net (on its own feet)", "pong_table": "Table tennis table", "pong_net": "Table tennis net (for any table)",
+	"umpire_chair": "Umpire's chair (climb up)",
+	"hot_tub": "Hot tub (get in)",   # (Dec 25: hot_tub.gd)
+	"sport_racket_tennis": "Tennis racket and ball", "sport_racket_badminton": "Badminton racket and shuttlecock", "sport_paddle_pickle": "Pickleball paddle and ball",
+	"sport_paddle_pong": "Table tennis bat and ball", "sport_ball_can": "Can of tennis balls",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -359,7 +366,8 @@ static func scalable(kind: String) -> bool:
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
-		or VolleyNet.has(kind)   # (Dec 24: made again at its size, never stretched)
+		or VolleyNet.has(kind) \
+		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -400,6 +408,9 @@ const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
 const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
 const VolleyNet = preload("res://scripts/volley_net.gd")   # (Dec 22)
+const NetCourts = preload("res://scripts/net_courts.gd")   # (Dec 25: tennis, badminton, pickleball, table tennis)
+const NetGear = preload("res://scripts/net_gear.gd")   # (Dec 25: the umpire's chair)
+const HotTub = preload("res://scripts/hot_tub.gd")   # (Dec 25)
 const Firepit = preload("res://scripts/firepit.gd")   # (Dec 22)
 const BoneBridge = preload("res://scripts/bone_bridge.gd")
 const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
@@ -1297,6 +1308,12 @@ static func size(kind: String) -> Vector3:
 		return Hoops.size(kind)
 	if VolleyNet.has(kind):
 		return VolleyNet.size(kind)
+	if NetCourts.has(kind):
+		return NetCourts.size(kind)
+	if NetGear.has(kind):
+		return NetGear.size(kind)
+	if HotTub.has(kind):
+		return HotTub.size(kind)
 	if Firepit.has(kind):
 		return Firepit.size(kind)
 	if Outhouse.has(kind):
@@ -1376,6 +1393,12 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return Hoops.make(kind, look)
 	if VolleyNet.has(kind):
 		return VolleyNet.make(kind, look)
+	if NetCourts.has(kind):
+		return NetCourts.make(kind, look)
+	if NetGear.has(kind):
+		return NetGear.make(kind, look)
+	if HotTub.has(kind):
+		return HotTub.make(kind, look)
 	if Firepit.has(kind):
 		return Firepit.make(kind, look)
 	if Outhouse.has(kind):
@@ -1548,6 +1571,15 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # Flicker check (tests/test_models.gd; Ted, Nov 26, again: "your eyes are better than mine"): places where two
 # faces facing the same way lie in (almost) one plane and overlap, which flicker as the camera moves.
 # Returns [[where, material a, material b, overlap m2], ...].
+# A sports court's floor: how high its flat part lies (0: this kind has none), and whether a spot (x, z from its middle) is on it.
+static func court_floor(kind: String) -> float:
+	return NetCourts.floor_y(kind) if NetCourts.has(kind) else VolleyNet.floor_y(kind)
+
+
+static func on_court(kind: String, at: Vector2, s := Vector3.ONE) -> bool:
+	return NetCourts.on_floor(kind, at, s) if NetCourts.has(kind) else VolleyNet.on_floor(kind, at, s)
+
+
 # Every window a walk-in kind draws open (Ted, Dec 7: "any slightly open window must let a demon run out"):
 # [the middle of the clear opening on its sill, out] in building space, from the kind's own `open_windows(look)`.
 static func open_windows(kind: String, look := 0) -> Array:
@@ -1565,7 +1597,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
+			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
 			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()

@@ -161,6 +161,12 @@ static func names(kind: String) -> Array:
 		return HB.Hoops.looks(kind)
 	if HB.VolleyNet.has(kind):   # (Dec 22)
 		return HB.VolleyNet.looks(kind)
+	if HB.NetCourts.has(kind):   # (Dec 25)
+		return HB.NetCourts.looks(kind)
+	if HB.NetGear.has(kind):
+		return HB.NetGear.looks(kind)
+	if HB.HotTub.has(kind):
+		return HB.HotTub.looks(kind)
 	if HB.Firepit.has(kind):
 		return HB.Firepit.looks(kind)
 	if kind in HB.BoneBridge.KINDS:

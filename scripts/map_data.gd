@@ -597,6 +597,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
 			if HollowBuildings.Firepit.has(p["kind"]) and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
 				c["fire"] = p["fire"]   # a fire pit that is out, or lit from dusk to dawn (Dec 22; firepit.gd)
+			if HollowBuildings.HotTub.has(p["kind"]):   # its lights, their color, its jets (Dec 25; hot_tub.gd)
+				for tub: Array in [["tub_lights", HollowBuildings.HotTub.clean_lights(p.get("tub_lights"))], ["tub_color", HollowBuildings.HotTub.clean_color(p.get("tub_color"))], ["tub_jets", HollowBuildings.HotTub.clean_jets(p.get("tub_jets"))]]:
+					if tub[1] != "":
+						c[tub[0]] = tub[1]
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
 			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:

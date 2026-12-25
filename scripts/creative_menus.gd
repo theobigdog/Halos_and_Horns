@@ -45,6 +45,8 @@ const FAMILIES := {
 	"building:cabin_log_4": "Cabin log", "building:cabin_log_6": "Cabin log",
 	"building:hoop_wall": "Basketball hoop", "building:hoop_pole": "Basketball hoop",   # (Dec 21: hoops.gd)
 	"building:volley_net": "Volleyball net", "building:volley_sand": "Volleyball net", "building:volley_gym": "Volleyball net",   # (Dec 22)
+	"building:tennis_court": "Tennis", "building:tennis_net": "Tennis", "building:badminton_court": "Badminton", "building:badminton_net": "Badminton",   # (Dec 25: net_courts.gd)
+	"building:pickle_court": "Pickleball", "building:pickle_net": "Pickleball", "building:pong_table": "Table tennis", "building:pong_net": "Table tennis",
 	"building:firepit_stone": "Backyard fire pit", "building:firepit_paver": "Backyard fire pit", "building:firepit_bowl": "Backyard fire pit",
 	"building:lamp_post_1": "Cast-iron lamp post", "building:lamp_post_2": "Cast-iron lamp post", "building:lamp_post_3": "Cast-iron lamp post", "building:lamp_post_5": "Cast-iron lamp post",
 	"prop:sport_beachball": "Beach ball",   # (Dec 24: two more in pool_props.gd)
