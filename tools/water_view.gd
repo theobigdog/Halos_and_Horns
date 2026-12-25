@@ -254,6 +254,17 @@ func shot_wading_wide() -> void:
 	look(Vector3(0.2, 5.4, 10.4), Vector3(0, 2.6, 4.2), 62.0)
 
 
+func shot_wide_sheet() -> void:   # (the same with the old sheet, and dry: for --measure)
+	shot_wading_wide()
+	get_nodes_in_group("wade_water").map(func(w: Node) -> void: w.free())
+	water(Vector3(0, 2.66, 4.6), Vector2(20, 4.6))
+
+
+func shot_wide_dry() -> void:
+	shot_wading_wide()
+	get_nodes_in_group("wade_water").map(func(w: Node) -> void: w.free())
+
+
 func shot_river_wading() -> void:
 	water(Vector3(0, 0.03, -18.5), Vector2(40, 5), {"flow": 3, "depth": 0.6, "wade": true})
 	walker("angel", "", Vector3(-3.0, 0.03, -19.5), Vector3(1.0, 0.03, -17.6), 4.0)

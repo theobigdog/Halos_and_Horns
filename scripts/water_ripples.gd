@@ -246,8 +246,13 @@ static func _show(waters: Array) -> void:
 	var b := PackedVector4Array()
 	a.resize(MOST)
 	b.resize(MOST)
+	var lo := Vector2(INF, INF)
+	var hi := -lo
 	for i in rings.size():
 		var r: Array = rings[i]
+		var far: Vector2 = Vector2.ONE * (r[4] + 0.4 + r[2] * (0.85 + 0.55 + 5.0))   # (as the shader has them run out; the last: the fastest river)
+		lo = lo.min(Vector2(r[0], r[1]) - far)
+		hi = hi.max(Vector2(r[0], r[1]) + far)
 		a[i] = Vector4(r[0], r[1], r[2], r[3])
 		b[i] = Vector4(r[4], r[5], 0.0, 0.0)
 	var told := {}
@@ -257,5 +262,6 @@ static func _show(waters: Array) -> void:
 			continue
 		told[m] = true
 		m.set_shader_parameter("rings", rings.size())
+		m.set_shader_parameter("ringed", Vector4(lo.x, lo.y, hi.x, hi.y) if not rings.is_empty() else Vector4.ZERO)
 		m.set_shader_parameter("ring", a)
 		m.set_shader_parameter("ring2", b)

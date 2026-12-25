@@ -74,6 +74,7 @@ uniform float thin = 0.0;    // 1: the old thin sheet's colors: not seen into
 uniform int rings = 0;       // the ripples now: x, z, age (s), strength; how wide what made it is, which water, 0, 0
 uniform vec4 ring[32];
 uniform vec4 ring2[32];
+uniform vec4 ringed = vec4(0.0);   // nothing of them is outside this: from x and z, to x and z
 
 varying vec3 wp;
 varying flat vec3 wn;
@@ -129,7 +130,9 @@ void fragment() {
 	float wet = 0.0;
 	float froth = 0.0;
 	float fine = 1.0 - smoothstep(0.05, 0.16, px);
-	for (int i = 0; i < rings; i++) {
+	vec2 out_of = max(ringed.xy - wp.xz, wp.xz - ringed.zw);
+	int some = max(out_of.x, out_of.y) < 0.0 ? rings : 0;
+	for (int i = 0; i < some; i++) {
 		if (abs(ring2[i].y - body) > 0.5) {
 			continue;
 		}
@@ -176,7 +179,7 @@ void fragment() {
 	col = mix(col, vec3(0.72, 0.88, 0.92), clamp(wet * 0.62, 0.0, 0.6));
 	col *= 1.0 - clamp(-wet * 0.55, 0.0, 0.45);
 	a = clamp(a + abs(wet) * 0.35, 0.0, 0.96);
-	float lace = vn(wp.xz * 17.0 + body) * 0.6 + vn(wp.xz * 41.0) * 0.4;
+	float lace = froth > 0.0 ? vn(wp.xz * 17.0 + body) * 0.6 + vn(wp.xz * 41.0) * 0.4 : 0.0;
 	froth = smoothstep(0.30, 0.72, clamp(froth, 0.0, 1.0) * (0.15 + 1.35 * lace)) * top * (0.35 + 0.65 * fine);
 	col = mix(col, vec3(0.88, 0.94, 0.95), froth * 0.7);
 	a = max(a, froth * 0.7);
@@ -210,7 +213,7 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
-// the nearest pebble: how high it stands here (0: none), which one, its slope
+// the nearest pebble: how high it stands here (0: none), a number of its own (the same all over it: its color), its slope
 vec4 stone(vec2 p, float size, float some) {
 	p /= size;
 	ivec2 i = ivec2(floor(p));
@@ -218,6 +221,10 @@ vec4 stone(vec2 p, float size, float some) {
 	vec4 best = vec4(0.0);
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
+			vec2 m = abs(vec2(float(x), float(y)) + 0.5 - f);
+			if (max(m.x, m.y) > 0.78) {
+				continue;   // (none from there reaches this far: most of the nine)
+			}
 			ivec2 c = i + ivec2(x, y);
 			float id = hv(c);
 			if (id > some) {
@@ -225,16 +232,18 @@ vec4 stone(vec2 p, float size, float some) {
 			}
 			float id2 = hv(c + ivec2(57, 13));
 			float id3 = hv(c + ivec2(5, 91));
-			float who = hv(c + ivec2(23, 7));   // (the same all over it: its color goes by this)
 			vec2 d = vec2(float(x), float(y)) + 0.5 + (vec2(id2, id3) - 0.5) * 0.6 - f;
 			float t = id3 * 6.283;
 			d = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * d;
 			vec2 r = vec2(0.24 + 0.2 * id2, 0.17 + 0.14 * id3);
 			vec2 q = d / r;
+			if (dot(q, q) > 1.18) {
+				continue;   // (beside it)
+			}
 			float h = 1.0 - dot(q, q) * (0.85 + 0.3 * vn(vec2(id, id2) * 40.0 + q * 1.4));
 			if (h > best.x) {
 				vec2 s = q / r;
-				best = vec4(h, who, mat2(vec2(cos(t), -sin(t)), vec2(sin(t), cos(t))) * s);
+				best = vec4(h, hv(c + ivec2(23, 7)), mat2(vec2(cos(t), -sin(t)), vec2(sin(t), cos(t))) * s);
 			}
 		}
 	}
@@ -260,7 +269,7 @@ void fragment() {
 	float px = length(fwidth(p));
 	float near = 1.0 - smoothstep(0.012, 0.05, px);
 	float broad = vn(p * 0.45) * 0.6 + vn(p * 1.3 + 7.0) * 0.4;
-	float grain = vn(p * 70.0) * 0.5 + vn(p * 160.0) * 0.5;
+	float grain = near > 0.0 ? vn(p * 70.0) * 0.5 + vn(p * 160.0) * 0.5 : 0.5;   // (what can't be seen from here isn't worked out)
 	vec3 col = mix(vec3(0.66, 0.57, 0.41), vec3(0.82, 0.74, 0.57), smoothstep(0.25, 0.75, broad));
 	col *= mix(1.0, 0.86 + 0.28 * grain, near);
 	// ribs the water has combed into the sand
@@ -272,8 +281,8 @@ void fragment() {
 	vec2 slope = vec2(0.94, 0.34) * cos(ph) * 0.16 * ribs;
 	// pebbles: big ones in drifts, small ones scattered
 	float drift = smoothstep(0.42, 0.66, vn(p * 0.55 + 41.0));
-	vec4 s1 = stone(p, 0.21, 0.12 + 0.55 * drift);
-	vec4 s2 = stone(p + 3.7, 0.085, 0.16 + 0.5 * drift);
+	vec4 s1 = px < 0.14 ? stone(p, 0.21, 0.12 + 0.55 * drift) : vec4(0.0);
+	vec4 s2 = px < 0.055 ? stone(p + 3.7, 0.085, 0.16 + 0.5 * drift) : vec4(0.0);
 	float big = smoothstep(0.0, 0.16 + px * 6.0, s1.x) * (1.0 - smoothstep(0.05, 0.14, px));   // (too small to see, they only shimmer)
 	float small = smoothstep(0.0, 0.2 + px * 12.0, s2.x) * (1.0 - big) * (1.0 - smoothstep(0.02, 0.055, px));
 	col *= 1.0 - 0.14 * drift * smoothstep(0.03, 0.12, px);
@@ -288,8 +297,11 @@ void fragment() {
 	slope = mix(slope, s2.zw * 0.09, small);
 	if (calm < 0.5) {
 		float t = TIME;
-		vec2 c = p * 1.7 + vec2(vn(p * 1.4 + t * 0.2), vn(p * 1.4 - t * 0.17 + 9.0)) * 0.9;
-		float web = smoothstep(0.55, 0.92, net(c, t * 0.9)) * (1.0 - smoothstep(0.05, 0.2, px));
+		float web = 0.0;
+		if (px < 0.2) {
+			vec2 c = p * 1.7 + vec2(vn(p * 1.4 + t * 0.2), vn(p * 1.4 - t * 0.17 + 9.0)) * 0.9;
+			web = smoothstep(0.55, 0.92, net(c, t * 0.9)) * (1.0 - smoothstep(0.05, 0.2, px));
+		}
 		col *= 0.92 + 0.42 * web;
 	}
 	float lid = step(0.5, up.y);
