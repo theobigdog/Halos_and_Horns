@@ -86,8 +86,10 @@ static func _mould(st: SurfaceTool, w: float, y: float, prof: Array, col: Color,
 	for p: Array in prof:
 		lo = minf(lo, p[1])
 		hi = maxf(hi, p[1])
+	var all := prof + [[prof[0][0], prof[0][1], prof[0][2] if prof[0].size() > 2 else 1.0, true]]   # (closed behind: a wall's top shows in Creative)
+	all[prof.size() - 1] = [prof[-1][0], prof[-1][1], prof[-1][2] if prof[-1].size() > 2 else 1.0, true]
 	for s: Array in _spans(w, y + lo, y + hi, hole):
-		F.run(st, prof, s[0], s[1], col, Transform3D(Basis(), Vector3(0, y, HT)), hole.size != Vector2.ZERO, seed)
+		F.run(st, all, s[0], s[1], col, Transform3D(Basis(), Vector3(0, y, HT)), true, seed)
 
 
 # Behind, on top and at the ends: plain plaster.
@@ -482,6 +484,13 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 	for e: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
 		q.append([Vector3(e.x * w, up + 0.22, e.y * d), al(Color(0.12, 0.11, 0.11), 1.0), e])
 	FK.quad(top, q[0], q[1], q[2], q[3], Vector3.UP)
+	for i in 4:
+		var p0: Vector3 = q[i][0]
+		var p1: Vector3 = q[(i + 1) % 4][0]
+		var side := []
+		for p: Vector3 in [Vector3(p0.x, up, p0.z), Vector3(p1.x, up, p1.z), p1, p0]:
+			side.append([p, al(Color(0.12, 0.11, 0.11), 1.0), Vector2(p.x + p.z, p.y)])
+		FK.quad(top, side[0], side[1], side[2], side[3], [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][i])
 
 
 # Where a ceiling's own lamps hang (x, z), and how far under its sheet they shine from.
@@ -823,7 +832,9 @@ static func _range_front(k: Dictionary, hx: float, hz: float, y: float) -> void:
 		F.board(FK.s(k, "w_lit"), Vector3(x, 0.375, hz + 0.042), Vector3(each - 0.62, 0.24, 0.005), Color(1.0, 0.34, 0.09, 0.62 if i != 1 else 0.3), 0, 0.001, 0.0)
 		for q: float in [-0.25, 0.25]:   # the bars you see through the glass
 			F.board(FK.s(k, "x_iron"), Vector3(x, 0.375 + q * 0.32, hz + 0.0462), Vector3(each - 0.64, 0.012, 0.003), IRON, 0, 0.0008, 0.0)
-		FK.sweep(s, [Vector3(x - each * 0.34, 0.6, hz + 0.04), Vector3(x - each * 0.34, 0.6, hz + 0.085), Vector3(x + each * 0.34, 0.6, hz + 0.085), Vector3(x + each * 0.34, 0.6, hz + 0.04)], [0.012, 0.014, 0.014, 0.012], al(BRASS, 0.8), 8)
+		FK.sweep(s, [Vector3(x - each * 0.36, 0.6, hz + 0.085), Vector3(x + each * 0.36, 0.6, hz + 0.085)], [0.014, 0.014], al(BRASS, 0.8), 7)
+		for sg: float in [-1.0, 1.0]:
+			FK.sweep(s, [Vector3(x + sg * each * 0.32, 0.6, hz + 0.04), Vector3(x + sg * each * 0.32, 0.6, hz + 0.08)], [0.011, 0.01], al(BRASS, 0.7), 5)
 		for sg: float in [-1.0, 1.0]:
 			F.board(s, Vector3(x + sg * (each * 0.5 - 0.17), 0.4, hz + 0.045), Vector3(0.045, 0.1, 0.02), al(BRASS, 0.6), 1, 0.004, 0.0)
 		for j in 4:   # (its knobs, plainer than fine_kit.gd's: there are 32)
@@ -875,6 +886,12 @@ static func _hood(k: Dictionary) -> void:
 				var away: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][side]
 				var up: Vector3 = (q[3][0] as Vector3) - q[0][0]
 				FK.quad(s, q[0], q[1], q[2], q[3], away * maxf(up.y, 0.01) - Vector3.UP * up.dot(away))
+	var last: Array = HOOD[-1]
+	var cap := []
+	for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		cap.append([Vector3(e.x * last[0], last[2], e.y * last[1]), al(DARK_STEEL, 0.1), e])
+	FK.grp(s)
+	FK.quad(s, cap[0], cap[1], cap[2], cap[3], Vector3.UP)
 	# the lip: a brass tube under, a brass band with rivets over
 	for z: float in [-1.0, 1.0]:
 		FK.sweep(s, [Vector3(-4.72, HOOD_LOW, z * 1.42), Vector3(4.72, HOOD_LOW, z * 1.42)], [0.034, 0.034], al(BRASS, 0.7), 10)
@@ -914,7 +931,15 @@ static func _hood(k: Dictionary) -> void:
 			FK.sweep(s, [at * Vector3(e[0] * 0.6, -0.13, 0.03), at * Vector3(e[0] * 1.5, -0.13 + e[1] * 0.45, 0.034), at * Vector3(e[0] * 1.1, -0.13 + e[1] * 1.0, 0.034), at * Vector3(e[0] * 1.35, -0.13 + e[1] * 1.5, 0.03)], [Vector2(0.012, 0.01), Vector2(e[2], 0.018), Vector2(e[2] * 0.55, 0.014), Vector2(0.004, 0.006)], al(BRASS, 0.8), 10, 0.0, at.basis.x)
 	# under it: filters in two rows, a lamp between every other pair
 	var y := HOOD_LOW + 0.03
-	_under(FK.s(k, "x_lacquer"), -4.6, 4.6, -1.3, 1.3, y + 0.13, al(Color(0.1, 0.095, 0.09), 0.9), 0.2)
+	_under(FK.s(k, "x_lacquer"), -4.7, 4.7, -1.4, 1.4, y + 0.13, al(Color(0.1, 0.095, 0.09), 0.9), 0.2)
+	for i in 4:   # the inside of its lip
+		var c4 := [Vector3(-4.69, 0, -1.39), Vector3(4.69, 0, -1.39), Vector3(4.69, 0, 1.39), Vector3(-4.69, 0, 1.39)]
+		var lip := []
+		for e: Array in [[i, HOOD_LOW], [(i + 1) % 4, HOOD_LOW], [(i + 1) % 4, y + 0.13], [i, y + 0.13]]:
+			var p: Vector3 = c4[e[0]] + Vector3(0, e[1], 0)
+			lip.append([p, al(COPPER.darkened(0.4), 0.3), Vector2(p.x + p.z, p.y)])
+		FK.grp(s)
+		FK.quad(s, lip[0], lip[1], lip[2], lip[3], [Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT][i])
 	for i in 8:
 		for z: float in [-0.62, 0.62]:
 			var c := Vector3(-3.95 + 1.13 * i, y + 0.07, z)
@@ -1007,7 +1032,7 @@ static func specials(k: Dictionary) -> void:
 	var wd := FK.s(k, "x_stave")
 	var xf := Transform3D(Basis(), Vector3(0, 0.95, 0.0))
 	F.board(FK.s(k, "x_boards"), xf * Vector3(0, 0, 0.012), Vector3(1.24, 1.84, 0.022), al(TIMBER_DARK, 0.5), 1, 0.002, 0.0)
-	F.mitred(wd, 1.3, 1.9, [[0.0, 0.0, 1.0], [0.0, 0.05, 0.4], [0.008, 0.058, 0.3], [0.05, 0.058, 1.0, true], [0.062, 0.05, 0.3], [0.066, 0.034, 0.5], [0.08, 0.03, 0.4, true], [0.086, 0.026, 0.4]], al(WALNUT, 1.0), xf)
+	F.mitred(wd, 1.3, 1.9, [[0.0, 0.0, 1.0], [0.0, 0.05, 0.4], [0.008, 0.058, 0.3], [0.05, 0.058, 1.0, true], [0.062, 0.05, 0.3], [0.066, 0.034, 0.5], [0.08, 0.03, 0.4, true], [0.086, 0.026, 0.4, true], [0.086, 0.0, 1.0, true], [0.0, 0.0, 1.0]], al(WALNUT, 1.0), xf)
 	FK.grp(FK.s(k, "w_slate"))
 	var q := []
 	for p: Vector2 in [Vector2(-0.565, -0.865), Vector2(0.565, -0.865), Vector2(0.565, 0.865), Vector2(-0.565, 0.865)]:
@@ -1101,7 +1126,22 @@ static func stage(k: Dictionary, look: int) -> void:
 				var a := lerpf(-1.25, 1.25, j / 10.0)
 				var v := i / 6.0
 				var r := 0.096 * (0.5 + 0.5 * sin(v * PI * 0.5)) * (1.0 + 0.05 * absf(cos(a * 7.0)))
-				return [Vector3(sin(a) * r, v * 0.13, cos(a) * r * 0.6 - v * v * 0.05 - 0.004), al(BRASS, 0.8), Vector2(a * 0.1, v * 0.13)], true))
+				return [Vector3(sin(a) * r, v * 0.13, cos(a) * r * 0.6 - v * v * 0.05 - 0.004), al(BRASS, 0.8), Vector2(a * 0.1, v * 0.13)], true)
+			var rim := []   # (up one end, along the top, down the other: the shell's thickness)
+			for i in 7:
+				rim.append([i / 6.0, -1.25])
+			for j in range(1, 11):
+				rim.append([1.0, lerpf(-1.25, 1.25, j / 10.0)])
+			for i in range(5, -1, -1):
+				rim.append([i / 6.0, 1.25])
+			for i in rim.size() - 1:
+				var e := []
+				for m: Array in [[rim[i], 0.1, 0.0], [rim[i + 1], 0.1, 0.0], [rim[i + 1], 0.096, 0.004], [rim[i], 0.096, 0.004]]:
+					var v: float = m[0][0]
+					var a: float = m[0][1]
+					var r: float = float(m[1]) * (0.5 + 0.5 * sin(v * PI * 0.5)) * (1.0 + 0.05 * absf(cos(a * 7.0)))
+					e.append([Vector3(sin(a) * r, v * 0.13, cos(a) * r * 0.6 - v * v * 0.05 - float(m[2])), al(BRASS, 0.8), Vector2(a * 0.1, v * 0.13)])
+				FK.quad(t, e[0], e[1], e[2], e[3], Vector3.LEFT if i < 6 else Vector3.UP if i < 16 else Vector3.RIGHT))
 		FK.into(FK.s(k, "w_lit"), Transform3D(Basis(), Vector3(x, STAGE_H + 0.055, z + 0.03)), func(t: SurfaceTool) -> void: FK.egg(t, Vector3(0.034, 0.05, 0.034), Color(1.0, 0.72, 0.38, 1.0), 6, 10))
 	# the frame over it: two gilt posts and a beam
 	for sg: float in [-1.0, 1.0]:
