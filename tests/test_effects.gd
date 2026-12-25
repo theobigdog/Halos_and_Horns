@@ -42,6 +42,34 @@ func prop(type_name: String, pos: Array, extra := {}) -> Dictionary:
 	return p
 
 
+# The power-ups on the field (powerup_looks.gd, Dec 24): each kind has a shape of its own, the size of the old ball, and is
+# what powerups.gd blinks (its first child).
+func _power_up_looks() -> void:
+	var looks = load("res://scripts/powerup_looks.gd")
+	var pu = load("res://scripts/powerups.gd")
+	var bad := []
+	var meshes := {}
+	for kind: String in looks.KINDS:
+		var mi: MeshInstance3D = looks.make(kind)
+		var tris := 0
+		var far := 0.0
+		for i in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(i)
+			tris += a[Mesh.ARRAY_INDEX].size() / 3
+			if mi.mesh.surface_get_material(i).shader.code != looks.SHINE:
+				for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+					far = maxf(far, v.length())
+		if tris > 6000 or far < 0.27 or far > 0.4 or meshes.has(mi.mesh):
+			bad.append("%s: %d triangles, reaches %.2f m" % [kind, tris, far])
+		meshes[mi.mesh] = kind
+		mi.free()
+	check(bad.is_empty() and meshes.size() == 8 and (pu.ANGEL_KINDS + pu.DEMON_KINDS).all(func(k): return k in looks.KINDS), "all eight power-ups have a shape of their own, under 6,000 triangles, as big as the old ball (%s)" % [bad])
+	main.powerups.show_item(901, "heal", Vector3(0, 0.45, 0))
+	var n: Node3D = main.powerups.items[901]
+	check(n.get_child(0) is MeshInstance3D and (n.get_child(0) as MeshInstance3D).mesh == meshes.find_key("heal"), "...and it is what blinks before one goes")
+	main.powerups.hide_item(901, false)
+
+
 func _run() -> void:
 	await frames(5)
 	# ---- drawn once behind the loading screen (fx_warmup.gd) ----
@@ -59,6 +87,12 @@ func _run() -> void:
 		await process_frame
 	check(warmup._kept.has("smite") and warmup.smite_bell() == warmup._kept["smite"] and warmup.smite_bell().data.size() > 50000,
 			"the smite's bell is made in the background with the other sounds, before anybody needs it (%.1f s)" % ((Time.get_ticks_msec() - asked) / 1000.0))
+	_power_up_looks()
+	# ---- a Radeon works out the normals on Low too (graphics.gd needs_normals: wood had black streaks) ----
+	check(Graphics.needs_normals(0, "AMD Radeon(TM) Graphics AMD") and Graphics.needs_normals(0, "AMD Radeon RX 6700 XT Advanced Micro Devices")
+			and not Graphics.needs_normals(1, "AMD Radeon(TM) Graphics AMD") and not Graphics.needs_normals(2, "AMD Radeon(TM) Graphics AMD")
+			and not Graphics.needs_normals(0, "NVIDIA GeForce RTX 4090 NVIDIA") and not Graphics.needs_normals(0, "Intel(R) Iris(R) Xe Graphics Intel"),
+			"only a Radeon, and only on Low and Potato, works out the normals before the colors")
 	# ---- effects: the map format ----
 	var cleaned: Dictionary = MapData.clean({"pieces": [
 			{"type": "effect", "pos": [1, 2, 3], "rot": [0, 90, 0], "kind": "fireflies", "scale": 99, "amount": 0.0, "color": "#ff0000"},

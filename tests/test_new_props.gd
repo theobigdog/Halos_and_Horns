@@ -36,6 +36,7 @@ func _run() -> void:
 	await _outhouse()
 	_books()
 	_choices()
+	_torch()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -526,3 +527,35 @@ func _gate() -> void:
 		check(fine, "look %d: every part has its material" % look)
 		g.free()
 		await physics_frame
+
+
+# The tiki torch (Dec 24): something to be, planted, that E or a power link lights and puts out like the other torches.
+func _torch() -> void:
+	var PropLib = load("res://scripts/prop_library.gd")
+	var PropAnims = load("res://scripts/prop_anims.gd")
+	var Cats = load("res://scripts/palette_cats.gd")
+	const T := "tiki_torch"
+	var d: Dictionary = PropLib.TYPES.get(T, {})
+	var a: Node3D = PropLib.make_visual(T)
+	var b: Node3D = PropLib.make_visual(T)
+	get_root().add_child(a)
+	get_root().add_child(b)
+	var n := triangles(a)
+	var box := AABB()
+	for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
+		if mi.visible:
+			box = mi.get_aabb() if box.size == Vector3.ZERO else box.merge(mi.get_aabb())
+	check(n > 3000 and n < 14000, "the tiki torch: %d triangles" % n)
+	check(d.get("shape", "") == "cylinder" and absf(box.end.y - float(d["height"])) < 0.012 and absf(box.position.y) < 0.005 and maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)) < float(d["radius"]) + 0.005,
+			"...stands on the ground, as high as its type says and no wider (%s)" % box)
+	check(PropLib.is_fixed(T) and not PropLib.is_small(T) and PropLib.in_palette(T) and Cats.cats(T) == ["Lighting", "Plants/landscaping", "Decorations"], "...planted, and listed with the lights and the garden %s" % [Cats.cats(T)])
+	var flame: MeshInstance3D = a.find_child("Flame", true, false)
+	check(PropAnims.TABLE[T]["kind"] == PropAnims.TABLE["dungeon/torch_lit"]["kind"] and PropAnims.can_animate(T) and flame != null and not flame.visible and _shown(a) == _shown(b), "...out as it comes, a real one and a disguise the same")
+	check((flame.material_override as ShaderMaterial).shader == load("res://scripts/flame_fx.gd").shader(), "...its fire is the game's own")
+	PropAnims.press(a, T, 1)
+	var lights := a.find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.is_visible_in_tree())
+	check(flame.visible and lights.size() == 1 and absf((lights[0] as Node3D).global_position.y - 1.84) < 0.1, "...E lights it: one flame, one light over the wick (%s)" % [lights.map(func(l: Node3D) -> Vector3: return l.global_position)])
+	PropAnims.press(a, T, 2)
+	check(not flame.visible and _shown(a) == _shown(b), "...and puts it out again, exactly as it was")
+	a.free()
+	b.free()

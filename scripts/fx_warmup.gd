@@ -547,7 +547,7 @@ static func _draw_all(camera: Camera3D) -> void:
 	# Keeper's rainbow trail)
 	for fx_path in ["res://scripts/tall/frost_trail.gd", "res://scripts/tall/drip_fx.gd", "res://scripts/tall/rainbow_trail.gd",
 			"res://scripts/foam_spray.gd", "res://scripts/set_auras.gd", "res://scripts/dragon_breath.gd",
-			"res://scripts/liquid_fire.gd", "res://scripts/blind_powder.gd"]:   # (Dec 18: the demons' two new skills) (Dec 16: the fire extinguisher's foam; full-set auras; the Infernal Dragon's breath)
+			"res://scripts/liquid_fire.gd", "res://scripts/blind_powder.gd", "res://scripts/powerup_looks.gd"]:   # (Dec 24: the power-ups on the field) (Dec 18: the demons' two new skills) (Dec 16: the fire extinguisher's foam; full-set auras; the Infernal Dragon's breath)
 		var w: Node3D = await OffMain.run(func(): return load(fx_path).warm_node(), "effect")   # (the auras' takes 0.8 s)
 		camera.add_child(w)
 		w.position = Vector3(0, 0, -0.3)

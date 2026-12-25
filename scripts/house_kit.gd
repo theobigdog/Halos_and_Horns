@@ -1792,6 +1792,7 @@ static func window_collide(b, w: float, d: float, win: Array, depth := 0.07) -> 
 		var lb: Basis = lf["lb"]
 		var pb := lb if lb.determinant() > 0.0 else Basis(lb.x, lb.y, -lb.z)
 		b.cbox((lf["o"] as Vector3) + lb.x * float(cm["lw"]) * 0.5 + Vector3.UP * float(cm["lh"]) * 0.5, Vector3(cm["lw"], cm["lh"], 0.05), pb)
+		b.shapes[-1].append("leaf")   # (hollow_buildings.gd make(): a body of its own, which the third-person camera looks through)
 
 
 # For the lead's escape test: [the middle of the clear opening on the sill (building space), out (unit)] for every

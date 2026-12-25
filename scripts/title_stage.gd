@@ -99,6 +99,7 @@ func _ready() -> void:
 	e.fog_density = 0.005
 	e.fog_sky_affect = 0.0
 	e.fog_light_color = Color(0.8, 0.58, 0.5)
+	preload("res://scripts/graphics.gd").close_holes(e)   # (a Radeon left holes in what stands here)
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()

@@ -33,6 +33,7 @@ const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
+const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -84,6 +85,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
+	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -560,7 +562,12 @@ static func origin_height(type_name: String, b: Basis) -> float:
 # same all round has none, so it doesn't spin about for nothing. A new prop: face it along +z, or put it in here.
 const FRONT_TURN := {   # degrees from +z
 	"medieval/flag_blue": 90, "medieval/flag_green": 90, "medieval/flag_red": 90, "medieval/flag_yellow": 90,   # (the cloth flies along z)
+	"pokey_cactus": 180,   # (AIMED: its back to you)
 }
+# What shoots straight out of its front (Dec 24): its shooting side points away from you, so it can be aimed. With Shift held
+# it keeps facing where you look, whichever way you go, and a copy of one starts out facing that way (player.gd). One you take
+# over stays as it stood, and no real one is turned: only you turn yours.
+const AIMED := ["pokey_cactus"]
 const ALL_ROUND := [
 		"barrel", "lamp", "pumpkin", "pot", "apple", "pickle", "flower_pot_geraniums", "flower_vase_roses",
 		"flower_bucket_tulips", "trash_can", "snowball", "snowball_bare", "snowball_small", "snowball_big", "coconut",
@@ -601,6 +608,10 @@ static func front(type_name: String):
 	if id in ALL_ROUND:
 		return null
 	return deg_to_rad(float(FRONT_TURN.get(id, 0)))
+
+
+static func aimed(type_name: String) -> bool:
+	return base_type(type_name) in AIMED
 
 
 # Half its width across the narrow way (what it tips over on).
@@ -844,6 +855,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var plv := PoolProps.make(type_name)
 		PropAnims.dress(plv, type_name)
 		return plv
+	if TikiTorch.has(type_name):   # (Dec 24)
+		var ttv := TikiTorch.make(type_name)
+		PropAnims.dress(ttv, type_name)
+		return ttv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

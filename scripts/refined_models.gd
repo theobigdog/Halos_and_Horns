@@ -230,6 +230,8 @@ static func styles(id: String) -> Array:
 		return load("res://scripts/refined_graveyard.gd").post_style_names()   # (the post's wood or iron too: Sara, Dec 7)
 	if id in LANTERN_STYLED and has(id):
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
+	if id.begins_with("city/road_") and has(id):
+		return _script_for(id).styles(id)   # (a crosswalk on plain asphalt: with curbs or without, Dec 24)
 	if id == "medieval/tent" and has(id):
 		return _late("finish_tent").styles()   # (its colors by its condition, Dec 23)
 	if id.begins_with("yard/") and has(id):
