@@ -74,6 +74,18 @@ func words(text: String, on: Callable, height: float, col: Color, o := {}) -> fl
 	return u * height
 
 
+# The same, printed on cloth: in the cloth's own two-sided material, and as still as the place on it.
+func printed(text: String, on: Callable, height: float, col: Color, o := {}) -> void:
+	var was := solid
+	var n := cloth.v.size()
+	solid = cloth
+	words(text, on, height, col, o)
+	solid = was
+	for i in range(n, cloth.v.size()):
+		cloth.c[i].a = 0.0
+		cloth.uv2[i] = Vector2.ONE
+
+
 # ---------------------------------------------------------------- walls
 
 # What is left of the rectangle u0..u1, y0..y1 once `holes` ([u0, u1, y0, y1], ...) are cut out: rectangles, side by side.
@@ -122,7 +134,7 @@ func siding(f: Callable, along: Vector3, out: Vector3, u0: float, u1: float, y0:
 				tilt = Basis(along, -0.055)
 			var b := Basis(along, tilt * out, along.cross(tilt * out).normalized())
 			var c: Color = col.darkened(0.05 * h(i, int(s[0] * 10.0) + 3))
-			board(f.call((s[0] + s[1]) * 0.5, y, 0.012), Vector3(s[1] - s[0], 0.018, step + 0.012), b, c, S.PAINT, 0.004, 8)
+			board(f.call((s[0] + s[1]) * 0.5, y, 0.012), Vector3(s[1] - s[0], 0.018, step + 0.012), b, c, S.PAINT, 0.004)
 
 
 # ---------------------------------------------------------------- a price tag: card with its corners cut, an eyelet, a loop of string
@@ -218,8 +230,8 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	float crease = 0.5 + 0.5 * sin(lp.y * 31.0 + 2.0 * sin(lp.x * 15.0 + lp.y * 3.0));
 	c *= 0.93 + 0.09 * crease * COLOR.a;
-	ALBEDO = pow(c, vec3(2.2));
-	BACKLIGHT = ALBEDO * 0.42;
+	ALBEDO = pow(c, vec3(2.2)) * 0.86;
+	BACKLIGHT = ALBEDO * 0.16;
 	ROUGHNESS = 0.55; SPECULAR = 0.35;
 }
 """

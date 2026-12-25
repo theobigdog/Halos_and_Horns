@@ -229,7 +229,7 @@ static func _bench(k: Pen) -> void:
 		k.tube([hk, hk + Vector3(-0.030, -0.004, 0), hk + Vector3(-0.034, 0.014, 0)], 0.0028, 4, STEEL, S.METAL, 2)
 
 
-# Steel shelves along the -x wall: boards at 0.42, 1.02, 1.62 and 2.12.
+# Steel shelves along the -x wall: boards at 0.42, 1.14 and 1.86.
 static func _shelves(k: Pen) -> void:
 	var x := -HX + 0.44
 	var z0 := -2.95
@@ -238,11 +238,11 @@ static func _shelves(k: Pen) -> void:
 	var along := Basis(Vector3.BACK, Vector3.UP, Vector3.BACK.cross(Vector3.UP))
 	for z: float in [z0 + 0.03, mid, z1 - 0.03]:
 		for dx: float in [-0.23, 0.23]:
-			k.board(Vector3(x + dx, 1.15, z), Vector3(2.10, 0.035, 0.035), Basis(Vector3.BACK, PI * 0.5), Color(0.36, 0.40, 0.45), S.PAINT, 0.003)
-			k.box(Vector3(x + dx, 1.15, z), Vector3(0.04, 2.10, 0.04))
-		for y: float in [0.42, 1.02, 1.62, 2.12]:
+			k.board(Vector3(x + dx, 0.99, z), Vector3(1.78, 0.035, 0.035), Basis(Vector3.BACK, PI * 0.5), Color(0.36, 0.40, 0.45), S.PAINT, 0.003)
+			k.box(Vector3(x + dx, 0.99, z), Vector3(0.036, 1.78, 0.036))
+		for y: float in [0.42, 1.14, 1.86]:
 			k.board(Vector3(x, y - 0.035, z), Vector3(0.44, 0.045, 0.02), Basis(), Color(0.36, 0.40, 0.45), S.PAINT, 0.002)
-	for y: float in [0.42, 1.02, 1.62, 2.12]:
+	for y: float in [0.42, 1.14, 1.86]:
 		for i in 3:
 			k.board(Vector3(x - 0.16 + i * 0.16, y - 0.0115, mid), Vector3(z1 - z0, 0.023, 0.157), along, PINE.darkened(0.06 + 0.10 * Pen.h(i, int(y * 10.0))), S.WOOD, 0.003, 0, PINE)
 		k.box(Vector3(x, y - 0.018, mid), Vector3(0.48, 0.036, z1 - z0))
@@ -393,13 +393,13 @@ static func _tube_man(k: Pen, look: int) -> void:
 	# the blower: a drum on feet, a grille on each side, its throat upward
 	k.board(Vector3(0, 0.05, 0), Vector3(0.96, 0.05, 0.80), Basis(), INK, S.PAINT, 0.010)
 	for sz: float in [-1.0, 1.0]:
-		k.lathe(Vector3(0, 0.36, sz * 0.16), [[0.0, 0.10], [0.055, 0.10], [0.070, 0.07], [0.070, 0.03], [0.25, 0.03], [0.255, 0.045], [0.285, 0.045], [0.30, 0.02], [0.30, -0.16]], 26, trim, S.PAINT, Pen.basis_y(Vector3(0, 0, sz)))
+		k.lathe(Vector3(0, 0.36, sz * 0.16), [[0.30, -0.16], [0.30, 0.02], [0.285, 0.045], [0.255, 0.045], [0.25, 0.03], [0.070, 0.03], [0.070, 0.07], [0.055, 0.10], [0.0, 0.10]], 26, trim, S.PAINT, Pen.basis_y(Vector3(0, 0, sz)))
 		for r: float in [0.11, 0.155, 0.20, 0.245]:
 			k.ring(Vector3(0, 0.36, sz * 0.212), Pen.basis_y(Vector3(0, 0, sz)), r, 0.0045, 24, 5, STEEL, S.METAL)
 		for i in 4:
 			var d := Vector3(cos(PI * i / 4.0), sin(PI * i / 4.0), 0) * 0.27
 			k.tube([Vector3(0, 0.36, sz * 0.218) + d, Vector3(0, 0.36, sz * 0.218) - d], 0.0045, 5, STEEL, S.METAL, 0)
-	k.lathe(Vector3(0, 0.50, 0), [[0.31, 0.0], [0.335, 0.10], [0.350, 0.12], [0.350, 0.17], [0.335, 0.18], [0.31, 0.10]], 26, INK, S.PAINT)
+	k.lathe(Vector3(0, 0.50, 0), [[0.0, 0.0], [0.31, 0.0], [0.335, 0.10], [0.350, 0.12], [0.350, 0.17], [0.335, 0.18], [0.31, 0.12], [0.0, 0.12]], 26, INK, S.PAINT)
 	k.tube([Vector3(0.40, 0.10, 0.20), Vector3(0.62, 0.02, 0.30), Vector3(0.95, 0.013, 0.22), Vector3(1.3, 0.013, 0.42)], 0.012, 6, INK, S.GLOSS)
 	k.box(Vector3(0, 0.34, 0), Vector3(0.72, 0.68, 0.66))
 	k.cyl(Vector3(0, 1.6, 0), 0.32, 2.0)

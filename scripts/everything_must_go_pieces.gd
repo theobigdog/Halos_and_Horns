@@ -3,7 +3,7 @@
 # house and tube man are in everything_must_go_big.gd. One mesh a kind and look, made once.
 # Prices stand on tables, signs and racks only, never on a prop: a prop with a tag would give away the disguise that has none.
 # Fronts: +z. Where one stands: garage floor 0.10, its workbench 0.94, its shelves; tables 0.775; tree house 2.4 up a stair; trampoline 0.70 (put a
-# bouncy pad in its middle, BED under its top: main.gd's own pads do the bouncing).
+# bouncy pad in its middle, 0.37 under its bed, out of sight: the pad does the bouncing).
 extends RefCounted
 
 const Pen = preload("res://scripts/yard_sale_pen.gd")
@@ -397,7 +397,7 @@ static func _banner(k: Pen, look: int) -> void:
 		var on := func(u: float, v: float, w: float) -> Array:
 			var q: Vector3 = place.call(u * z, 1.0 - v / 1.12)
 			return [q + Vector3(0, 0, z * (0.006 + w)), Vector3(0, 0, z)]
-		k.words("EVERYTHING MUST GO", func(u: float, v: float, w: float) -> Array: return on.call(u, v + 0.305, w), 0.54, cols[0], {"weight": 0.235, "gap": 0.22, "bounce": 0.5, "wide": 1.0, "fit": 6.9})
+		k.printed("EVERYTHING MUST GO", func(u: float, v: float, w: float) -> Array: return on.call(u, v + 0.305, w), 0.54, cols[0], {"weight": 0.215, "gap": 0.30, "bounce": 0.4, "wide": 1.0, "fit": 7.0})
 	k.box(Vector3(0, 4.28, 0), Vector3(7.5, 1.05, 0.10))
 	# the ropes, and a string of flags below
 	var top := []
@@ -406,7 +406,7 @@ static func _banner(k: Pen, look: int) -> void:
 		top.append(Vector3(x, 5.03 - 0.20 * (1.0 - x * x / 24.0), wave.call(x, 0.0) if absf(x) < hw else 0.0))
 	k.tube(top, 0.012, 6, HEMP, S.ROPE, 0)
 	for sx: float in [-1.0, 1.0]:
-		k.tube([Vector3(sx * 4.85, 3.66, 0), place.call(sx * hw, 1.0) + Vector3(0, 0.02, 0)], 0.010, 5, HEMP, S.ROPE, 0)
+		k.tube([Vector3(sx * 4.85, 3.66, 0), place.call(sx * hw, 1.0) + Vector3(0, 0.02, 0)], 0.010, 5, HEMP, S.ROPE, 3)
 	var low := []
 	var flags := 19
 	var dip := func(x: float) -> float: return 3.66 - 0.36 * (1.0 - x * x / 23.5)
