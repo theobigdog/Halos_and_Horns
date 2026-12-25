@@ -465,6 +465,7 @@ func _rebuild_ground() -> void:
 
 
 func _rebuild_all() -> void:
+	main.OffMain.wait()   # (the title's set still being built on a worker shares the building scripts' caches, as in main.load_map)
 	_locks_changed()
 	members.clear()
 	KeptShaders.of(nodes)
@@ -3679,7 +3680,7 @@ func open_shown(file_path: String) -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED   # (nothing of Creative's makes pieces or takes a key meanwhile)
 	var made: Dictionary = await main.warm_map(m)
 	process_mode = Node.PROCESS_MODE_INHERIT
-	if active() and not testing:
+	if active() and not testing and not main._closing:
 		open(file_path)
 	await main.warm_done(made)
 	_opening = false
