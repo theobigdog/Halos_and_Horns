@@ -47,7 +47,7 @@ const DRIVES := [[-16.0, -11.6, -1.0, 2.05], [1.2, -11.8, -1.0, 2.05], [-3.6, 5.
 
 func drive(x: float, z: float) -> bool:
 	for d: Array in DRIVES:
-		if absf(x - d[0]) < d[3] and z > d[1] and z < d[2] and street(x, z) > 0.0:
+		if absf(x - d[0]) < d[3] and z > d[1] and z < d[2] and street(x, z) > WALK - 0.5:   # (the sidewalk runs on across it)
 			return true
 	return false
 
@@ -87,10 +87,10 @@ func high(x: float, z: float) -> float:
 		return 0.20
 	if street(x, z) < 0.12:
 		return 0.02
-	if drive(x, z):
-		return 0.08
 	if street(x, z) < WALK:
 		return 0.13
+	if drive(x, z):
+		return 0.08
 	if walk(x, z):
 		return 0.07
 	if z < ALLEY:
@@ -136,7 +136,7 @@ func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, mo
 
 func _ground() -> void:
 	paint("asphalt", -0.10, 0.12, Rect2(-34, -10, 50, 22), func(x: float, z: float) -> bool: return street(x, z) < 0.9, {"smooth": 1.0, "color": "#8f9096"}, 0.5)
-	paint("sidewalk", -0.17, 0.30, Rect2(-34, -10, 52, 22), func(x: float, z: float) -> bool: return street(x, z) > 0.0 and street(x, z) < WALK and not drive(x, z), {"smooth": 1.0}, 0.25)
+	paint("sidewalk", -0.17, 0.30, Rect2(-34, -10, 52, 22), func(x: float, z: float) -> bool: return street(x, z) > 0.0 and street(x, z) < WALK, {"smooth": 1.0}, 0.25)
 	for d: Array in DRIVES:
 		paint("concrete", -0.04, 0.12, Rect2(d[0] - 2.5, d[1] - 0.5, 5.0, d[2] - d[1] + 1.0), func(x: float, z: float) -> bool: return drive(x, z), {"blend": false, "smooth": 1.0}, 0.25)
 	for i in WALKS.size():
@@ -368,7 +368,7 @@ func _demon() -> void:
 	row(["evil_pot_watchers", "evil_pot_gnasher", "evil_pot_watchers", "evil_pot_gnasher"], 7.2, 8.6, 7.2, 5.0, 0, 20)
 	row(["halloween/coffin", "halloween/coffin_decorated", "halloween/coffin"], -6.4, 6.4, -2.5, 6.4, 0, 2)
 	row(["halloween/gravestone", "halloween/gravemarker_A", "halloween/gravestone", "halloween/grave_B"], -7.0, 4.3, -2.5, 4.3, 0, 3)
-	row(["tnt_crate", "powder_keg", "tnt_crate"], -4.8, 8.6, -2.5, 8.75, 0, 8)
+	row(["powder_keg", "powder_keg", "tnt_crate"], -4.8, 8.6, -2.5, 8.75, 0, 8)
 	p("jack_o_lantern_grin", 0.25, 5.6, 5)
 	p("jack_o_lantern_scary", 2.4, 5.7, -10)
 	b("evil_tree_small", 5.4, 3.6, 30)
@@ -488,7 +488,7 @@ func _kids() -> void:
 	p("plush_raccoon", 4.3, 6.4, 0)
 	p("sarge_penguin", 4.3, 5.6, 10)
 	for e: Array in [["furniture/couch", 1.6, -2.3, 0, 0.0], ["furniture/table_medium", 0.0, 0.7, 0, 0.0], ["furniture/chair_A_wood", 1.2, 0.8, 270, 0.0], ["sport_beachball", 3.0, 2.5, 0, 0.0], ["furniture/bed_single_B", 1.7, -2.2, 90, 3.3], ["furniture/bed_single_A", -1.5, -2.2, 90, 3.3], ["plush_raccoon", 0.3, 1.0, 180, 3.3],
-			["bookshelf_low_modern", 0.6, 3.0, 180, 3.3], ["winter_present_box", 3.0, 0.8, 10, 3.3]]:
+			["winter_present_box", 3.0, 0.8, 10, 3.3]]:
 		p(e[0], e[1], e[2], e[3], 0.10 + e[4])
 	# the big back yard round the side: the tree house, the trampoline, the sand
 	home(20.0, 19.0, 0.0)
@@ -539,7 +539,7 @@ func _street() -> void:
 	for e: Array in [["wheelie_bin", -12.3, -3.4, 0], ["wheelie_bin", -26.6 + 4.6, 5.2, 180], ["city/trash_A", 4.0, 9.3, 180], ["city/bench", -16.6, 5.4, 180], ["city/bench", 14.3, 5.2, 285]]:
 		p(e[0], e[1], e[2], e[3])
 	# the way in: signs for whoever drives by, a table with coffee for the early ones
-	k.b("sale_sign", -24.0, -3.2, 90.0 + 180.0, {"look": 0, "pad": 0.0})
+	k.b("sale_sign", -24.0, -3.25, 10.0, {"look": 0, "pad": 0.0})
 	k.b("sale_sign", -2.3, 5.4, 270.0, {"look": 1, "pad": 0.0})
 	for e: Array in [["maple", -12.6, 8.4, 0.75], ["maple", 4.4, -9.4, 0.62], ["park_round", -29.4, 11.4, 0.9], ["park_round", 14.6, 9.4, 0.8], ["park_round", -12.5, -8.6, 0.8], ["birch", -29.4, -11.6, 0.9]]:
 		tree(e[0], e[1], e[2], 70.0 * e[1], e[3], 0.7)
