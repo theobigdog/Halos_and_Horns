@@ -189,7 +189,7 @@ def room(x, sec, size=8.0, damp=5000, pre=0.0, seed=1, low=120, early=1.0, sides
             i = int((d - np.linalg.norm(src - e)) / 343 * SR)
             if 0 < i < n: ir[i] += .82 ** b / d * (1 if (sum(w) % 2 == 0) else -1) * rng.uniform(.8, 1.1)
         ir = lowpass(ir, 7500, 1) * early
-        tail = np.zeros(n); edges = [low, 250, 500, 1000, 2000, 4000, 8000, 16000]
+        tail = np.zeros(n); edges = [low] + [h for h in (250, 500, 1000, 2000, 4000, 8000, 16000) if h > low * 1.2]
         for lo, hi in zip(edges, edges[1:]):
             mid = np.sqrt(lo * hi); rt = sec / (1 + (mid / damp) ** 1.5) * (1.0 if mid > 200 else .8)
             tail += bandpass(rng.standard_normal(n), lo, hi, 2) * 10 ** (-3 * t / rt) * np.sqrt(1000 / (hi - lo)) * (1 if mid < 1500 else (1500 / mid) ** .35)

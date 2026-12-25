@@ -258,7 +258,7 @@ def _():
 def _():
     rng = np.random.default_rng(7704); s = 1.6; hit = .42; t = T(s); n = len(t); k = np.clip(t / hit, 0, 1); a = np.where(t < hit, k ** 1.9 * np.clip(t / .03, 0, 1), np.exp(-np.maximum(t - hit, 0) / .02)); m = Mix(s)
     spin = 1 + .55 * np.sin(TAU * np.cumsum(4 + 26 * k ** 2) / SR)
-    fc = 2700 * 2 ** (-3.3 * k ** 1.4); m.layer(hiss(rng, s, [(fc, .22, a * spin), (fc * 1.7, .3, .4 * a * spin), (180, .7, .7 * a)]), -18)
+    fc = 2700 * 2 ** (-3.3 * k ** 1.4); m.layer(hiss(rng, s, [(fc, .22, a * spin), (fc * 1.7, .3, .4 * a * spin), (180, .7, .7 * a)]), -22.5)
     m.layer(boomer(s - hit, 105, 36, .06, .15, .9, at=1.0), -17, hit)
     af = np.clip(t - hit + .03, 0, None); m.layer(singers(rng, s, [293.7, 440, 587.3, 740], np.clip(af / .12, 0, 1) * np.exp(-af / .42), (('EH', 0), ('OO', 1)), each=2, breath=.1), -25)
     for b, f in enumerate((2349.3, 1975.5, 1760, 1480, 1174.7, 880)): m.layer(glint(.9, f, rng, .3), -29 - b * .4, hit + .03 + .06 * b)
