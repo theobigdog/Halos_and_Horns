@@ -61,6 +61,13 @@ const TUN_C := Vector3(0.0, DECK + 0.1 + 2.45, 0.35)
 const TUN_L := 7.6
 const TUN_RM := 2.45
 const TUN_RE := 2.25
+# outside: the casks stacked at the back (middles, x and y), the firewood (its outer corner, how long) and the open crate
+const BACK_CASKS := [[-3.4, 0.54], [-2.32, 0.54], [-2.86, 1.46]]
+const LOGS := Vector3(1.86, 0.0, HD + 0.6)
+const LOGS_RUN := 1.25
+const CRATE := Vector3(3.6, 0.0, HD + 0.7)
+const CRATE_SIZE := Vector3(0.75, 0.6, 0.7)
+const CRATE_YAW := 0.15
 
 const LIME := [Color(0.88, 0.85, 0.78), Color(0.9, 0.81, 0.62), Color(0.9, 0.79, 0.75), Color(0.8, 0.84, 0.86)]
 const DOOR_COL := ["#5a3a22", "#3f5a3a", "#6a2a22", "#2f4a62"]
@@ -165,7 +172,36 @@ static func build(b, look: int, HB) -> void:
 	b.ab(HB.PAVED, Vector3(bx0 - 0.55, FY, bz0 - 0.1), Vector3(bx0 + 0.02, FY + 0.04, bz1 + 0.1), Color("#6e6860"))
 	_partitions(b)
 	_stair(b, HB)
+	_outside_solids(b)
 	load("res://scripts/tavern_inside.gd").collide(b)
+
+
+# The casks, the logs and the crate outside, where _outside() draws them. They were only drawn: a demon sank into the
+# rack and the crate by the steps (Dec 24).
+static func _outside_solids(b) -> void:
+	for e: Array in BACK_CASKS:
+		_cask_solid(b, Vector3(e[0], e[1], -HD - 0.6), 0.98, 0.53, 0.47)
+	_cask_solid(b, Vector3(4.3, F2 - 0.28, HD + 0.59), 0.48, 0.18, 0.15)   # (the sign over the front)
+	b.solid(LOGS + Vector3(-0.03, 0.0, -0.47), LOGS + Vector3(LOGS_RUN + 0.03, 0.75, 0.01))
+	# (the crate is open: a floor and four sides, so what's in it is really in it)
+	var bas := Basis(Vector3.UP, CRATE_YAW)
+	var h := CRATE_SIZE * 0.5
+	b.cbox(CRATE + Vector3.UP * 0.025, Vector3(CRATE_SIZE.x, 0.05, CRATE_SIZE.z), bas)
+	for sg: float in [-1.0, 1.0]:
+		b.cbox(CRATE + bas * Vector3(0.0, h.y, sg * (h.z - 0.025)), Vector3(CRATE_SIZE.x, CRATE_SIZE.y, 0.05), bas)
+		b.cbox(CRATE + bas * Vector3(sg * (h.x - 0.025), h.y, 0.0), Vector3(0.05, CRATE_SIZE.y, CRATE_SIZE.z), bas)
+
+
+# A cask lying along z.
+static func _cask_solid(b, c: Vector3, length: float, belly: float, end: float) -> void:
+	var pts := PackedVector3Array()
+	for j in 12:
+		var a := TAU * j / 12.0
+		for e: Array in [[-0.5, end], [0.0, belly], [0.5, end]]:
+			pts.append(c + Vector3(cos(a) * float(e[1]), sin(a) * float(e[1]), length * float(e[0])))
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = pts
+	b.shapes.append([sh, Transform3D()])
 
 
 # A wall's boxes between y0 and y1 round its openings ([u, w, bottom, top]).
@@ -380,10 +416,10 @@ static func _outside(kv: Dictionary, look: int, rng: RandomNumberGenerator) -> v
 		RV._rod(ir, bp + Vector3(0, 0, dz), bp + Vector3(0, -0.3, dz), 0.008, RV.IRON, 4)
 	cask(kv, bp + Vector3(0, -0.48, 0.57), Vector3.BACK, 0.48, 0.18, 0.15, 24, Color(0.55, 0.4, 0.26), 66.0, [0.15, 0.85])
 	# casks stacked against the back, firewood and a crate by the steps
-	for e: Array in [[-3.4, 0.54], [-2.32, 0.54], [-2.86, 1.46]]:
+	for e: Array in BACK_CASKS:
 		cask(kv, Vector3(e[0], e[1], -HD - 0.6), Vector3.BACK, 0.98, 0.53, 0.47, 24, Color(0.47, 0.34, 0.23), 64.0 + float(e[0]))
-	RV._crate(kv, Vector3(3.6, 0.0, HD + 0.7), Vector3(0.75, 0.6, 0.7), 0.15, 71.0)
-	RV._firewood(kv, Vector3(1.86, 0.0, HD + 0.6), Vector3.RIGHT, Vector3.FORWARD, 1.25, 0.46, 4, 7)
+	RV._crate(kv, CRATE, CRATE_SIZE, CRATE_YAW, 71.0)
+	RV._firewood(kv, LOGS, Vector3.RIGHT, Vector3.FORWARD, LOGS_RUN, 0.46, 4, 7)
 
 
 # The deck: boards over the wall tops, a rail round its edge (open where the tun's head stands), the saddles, the tun,

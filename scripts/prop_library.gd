@@ -33,6 +33,7 @@ const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
+const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -84,6 +85,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
+	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -844,6 +846,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var plv := PoolProps.make(type_name)
 		PropAnims.dress(plv, type_name)
 		return plv
+	if TikiTorch.has(type_name):   # (Dec 24)
+		var ttv := TikiTorch.make(type_name)
+		PropAnims.dress(ttv, type_name)
+		return ttv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

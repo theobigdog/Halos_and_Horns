@@ -26,6 +26,14 @@
 # Online the host decides, as for doors: c_power(trigger's place) -> host checks reach and rate -> s_power(link,
 # count, trigger's place) to everyone; joiners get s_powers after s_round_start. The message says nothing about who.
 # Practice: straight here. Every round starts with every link off.
+#
+# HOW EACH THING STARTS (Dec 24: "an option to toggle the starting state for each item they trigger"): every target has a
+# start of its own (`starts`: what it can be, `start_now`: what it is), set in Creative's inspector: on the target itself, or
+# for each of them on any trigger of the link. A prop's is its "state", a ride's "still", a fountain's "dry", a fire pit's
+# "fire", as they always were. The rest (doors, effects, lamps, disco balls, dance floors) keep it in START, "on" or "off":
+# open, shown, lit, turning. Without it a thing starts as the map places it and switches as it always has. With it, the link's
+# count is still all that is sent: what a thing shows is its start, turned over by an odd count, so every screen works it out
+# from the map (`_turn`), a round starts there (`round_start`) and a joiner ends up where the host is.
 extends RefCounted
 
 const Triggers = preload("res://scripts/power_triggers.gd")
@@ -38,6 +46,7 @@ const Keybinds = preload("res://scripts/keybinds.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 
 const KEY := "power"
+const START := "power_start"   # "on" / "off": how a target starts each round (absent: as the map places it)
 const MAX_LINK := 9999
 const RATE := 0.35            # s between two goes at one trigger (the host's check, and our own)
 const PLATE_REARM := 0.25     # s off a plate before stepping on again counts again
@@ -104,6 +113,59 @@ static func what_switches(p: Dictionary) -> String:
 	return ""
 
 
+# For MapData.clean: a start to keep ("": none).
+static func clean_start(v) -> String:
+	return v if typeof(v) == TYPE_STRING and v in ["on", "off"] else ""
+
+
+# What a linked piece can start a round as: [[in words, the piece's key, its value], ...], the first as it comes (that key left
+# out). [] for one that has no two ways to be.
+static func starts(p: Dictionary) -> Array:
+	if is_trigger_piece(p) or what_switches(p) == "":
+		return []
+	match str(p.get("type", "")):
+		"prop":
+			var out := []
+			for n in PropAnims.state_count(str(p["prop"])):
+				out.append([PropAnims.state_name(str(p["prop"]), n), "state", n])
+			return out if out.size() > 1 else []
+		"model":
+			return [["shut", START, ""], ["open", START, "on"]]
+		"effect":
+			return [["shown", START, ""], ["hidden", START, "off"]]
+		"light":
+			return _lamp_starts(p.get("always", false) != true)
+		"building":
+			var kind := str(p.get("kind", ""))
+			if kind in HollowBuildings.RIDES:
+				return [["turning", "still", false], ["standing still", "still", true]]
+			if kind in HollowBuildings.FOUNTAINS:
+				return [["flowing", "dry", false], ["dry", "dry", true]]
+			if kind in ["disco_ball", "disco_ball_stand"]:
+				return [["spinning", START, ""], ["still", START, "off"]]
+			if kind == "dance_floor":
+				return [["lit up", START, ""], ["dark", START, "off"]]
+			if HollowBuildings.Firepit.has(kind):
+				return range(HollowBuildings.Firepit.FIRES.size()).map(func(i: int) -> Array:
+						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
+			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
+	return []
+
+
+static func _lamp_starts(from_dusk: bool) -> Array:
+	return [["on from dusk", START, ""], ["on", START, "on"], ["off", START, "off"]] if from_dusk else [["on", START, ""], ["off", START, "off"]]
+
+
+# Which of `starts` a piece has now.
+static func start_now(p: Dictionary) -> int:
+	var list := starts(p)
+	for i in list.size():
+		var v = p.get(list[i][1])
+		if v != null and (int(v) == int(list[i][2]) if list[i][1] == "state" else v == list[i][2]):
+			return i
+	return 0
+
+
 # ---------------------------------------------------------------- building the map (main.gd)
 
 # Called for every piece as main._build_map makes it, BEFORE its nodes go in: the nodes world_root gains until the
@@ -150,7 +212,9 @@ static func built(main: Node) -> void:
 					nd.link = id
 					_link(id)["triggers"].append(nd)
 		elif id > 0:
-			_link(id)["targets"].append({"p": p, "nodes": m[1]})
+			var t := {"p": p, "nodes": m[1], "start": _own_start(p)}
+			_link(id)["targets"].append(t)
+			_begin(t)
 	_marks = []
 	# Placed props are made fresh each round (main.PLACED_PROPS, in order): find each linked one's place there.
 	var taken := {}
@@ -177,21 +241,42 @@ static func _link(id: int) -> Dictionary:
 	return links[id]
 
 
+static func _own_start(p: Dictionary) -> String:
+	return clean_start(p.get(START)) if starts(p).any(func(e: Array) -> bool: return e[1] == START) else ""
+
+
+# A target with a start of its own put there, at once.
+static func _begin(t: Dictionary) -> void:
+	if str(t.get("start", "")) == "":
+		return
+	var on: bool = t["start"] == "on"
+	_put(t, on, false, true)
+	for nd in t["nodes"]:
+		if is_instance_valid(nd):
+			for d in _with_children(nd):
+				if d.is_in_group("door"):
+					d.set_open(on, true)
+
+
 static func _m() -> Node:
 	return _main.get_ref() if _main != null else null
 
 
-# A round starts (main._reset_round_props, after the props are made, on every machine): every link off.
+# A round starts (main._reset_round_props, after the props are made, on every machine): every link off, everything as it
+# starts.
 static func round_start(main: Node) -> void:
 	_main = weakref(main)
+	_began = Time.get_ticks_msec() / 1000.0
 	load("res://scripts/prop_library.gd").guard_small(main.props)   # (a palm's coconuts: too small to be)
 	for id in links:
 		var L: Dictionary = links[id]
 		if int(L["count"]) % 2 == 1:
 			for t: Dictionary in L["targets"]:
-				if not t.has("prop"):
+				if not t.has("prop") and t["start"] == "":
 					_flip(t, false, true)
 		L["count"] = 0
+		for t: Dictionary in L["targets"]:
+			_begin(t)
 		for tr in L["triggers"]:
 			if is_instance_valid(tr):
 				tr.set_thrown(false)
@@ -295,7 +380,7 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool) -> void:
 			if count != c0 and main != null:
 				_press_prop(main, int(t["prop"]), count)
 		elif (count - c0) % 2 != 0:
-			_flip(t, on, doors)
+			_turn(t, on, doors)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
 	if at == Vector3.INF:
 		return
@@ -334,6 +419,41 @@ static func _placed_state(type_name: String) -> int:
 	return int(digits) if digits != "" else 0
 
 
+# One target piece, its link's count now odd (`over`) or even.
+static func _turn(t: Dictionary, over: bool, doors: bool) -> void:
+	if t["start"] == "":
+		_flip(t, over, doors)
+	else:
+		_put(t, (t["start"] == "on") != over, doors)
+
+
+# A target with a start of its own: on or off, whatever the time of day. Its doors go the other way from where they stand
+# (somebody may have worked them by hand), as any linked door does. `at_once`: a lamp is on without warming up.
+static func _put(t: Dictionary, on: bool, doors: bool, at_once := false) -> void:
+	var p: Dictionary = t["p"]
+	var kind := str(p.get("kind", ""))
+	for nd in t["nodes"]:
+		if not is_instance_valid(nd):
+			continue
+		if p["type"] == "effect":
+			nd.visible = on
+			continue
+		if kind in ["disco_ball", "disco_ball_stand"]:
+			_disco(nd, on)
+		elif kind == "dance_floor":
+			_dance(nd, on)
+		for c in _with_children(nd):
+			if doors and c.is_in_group("door"):
+				c.set_open(not c.open)
+			elif c.get_script() == Lamp and c.light != null:
+				c.sensor = false
+				c._on = -1.0 if at_once else 0.0
+				c._last_e = -1.0
+				c.set_process(on)
+				if not on:
+					c.light.visible = false
+
+
 # One target piece's nodes, switched `on` (true: the other way from how the map placed it).
 static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 	var p: Dictionary = t["p"]
@@ -350,9 +470,7 @@ static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 			elif kind in HollowBuildings.FOUNTAINS:
 				HollowBuildings.Playground.set_flowing(nd, (p.get("dry", false) == true) == on)
 			elif kind in ["disco_ball", "disco_ball_stand"]:
-				nd.set_process(not on)
-				for l in nd.find_children("Spots", "OmniLight3D", true, false):
-					l.visible = not on
+				_disco(nd, not on)
 			elif kind == "dance_floor":
 				_dance(nd, not on)
 			elif HollowBuildings.Firepit.has(kind):
@@ -389,6 +507,12 @@ static func _lamp(l: Node, on: bool) -> void:
 		l._on = 0.0
 		l._last_e = -1.0
 		l.set_process(true)
+
+
+static func _disco(nd: Node, turning: bool) -> void:
+	nd.set_process(turning)
+	for l in nd.find_children("Spots", "OmniLight3D", true, false):
+		l.visible = turning
 
 
 static var _dark_floor: StandardMaterial3D
@@ -453,26 +577,74 @@ static func _playing(main: Node) -> bool:
 			and not (main.editor != null and main.editor.active())
 
 
-# A plate felt someone (power_triggers.gd): our own player stepping onto it sets it off.
+# A plate felt something (power_triggers.gd): our own player stepping onto it sets it off, and so does a prop that is knocked
+# onto it.
+# Fair play (Dec 24). It used to be our own player alone. A demon who looked like a crate, shoved onto a plate, opened the door
+# it worked; a real crate shoved onto it only held it down. So: whatever is moved onto a plate sets it off, once: a real prop
+# or a practice bot by the host's say (who has them on time), somebody disguised by their own game (`net._host_power` waits
+# the moment the others see them late). And taking over a prop that lies on one doesn't: nothing has moved there.
 static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	var main := _m()
-	if main == null or body != main.player:
+	if main == null:
 		return
 	var t := Time.get_ticks_msec() / 1000.0
+	var step: Array = plate._steps.get_or_add(body.get_instance_id(), [-100.0, -100.0])
 	if not entered:
-		plate._left_at = t
+		step[0] = t
 		return
-	if not _playing(main) or not links.has(plate.link):
+	if not links.has(plate.link):
 		return
-	if t - plate._left_at < PLATE_REARM and t - plate._fired_at < 2.0:
+	var ours: bool = body == main.player
+	if ours:
+		if not _playing(main) or t - _form_at < TAKEN_OVER:
+			return
+	elif not _in_play(main) or not main.is_authority() or not _being_moved(main, body):
+		return
+	if t - step[0] < PLATE_REARM and t - step[1] < 2.0:
 		return   # (a wobble at its edge, not a new step)
-	plate._fired_at = t
-	fire(plate)
+	step[1] = t
+	if ours:
+		fire(plate)
+	elif t - float(plate.get_meta("used_at", -100.0)) >= RATE:
+		plate.set_meta("used_at", t)
+		if main.net != null and main.in_online_round():
+			main.net.prop_on_plate(plate)
+		else:
+			host_fire(plate)
+
+
+const TAKEN_OVER := 0.4       # s after our disguise changes in which a plate doesn't count us as stepping onto it (first guess)
+const SETTLING := 8.0         # s into a round in which a prop that falls into place by itself sets nothing off (main: looks at 0.25, 2 and 5 s)
+static var _form := ""
+static var _form_at := -100.0
+static var _began := -100.0
+
+
+static func _in_play(main: Node) -> bool:
+	return main.mode != "menu" and int(main.state) in [1, 2] and not (main.editor != null and main.editor.active())
+
+
+# A real prop, or a practice bot disguised as one, that something has set going (not one the map has standing there, or that
+# falls into place as the round starts).
+static func _being_moved(main: Node, body: Node) -> bool:
+	var k := body.get_node_or_null("Knock")
+	if k != null and not k.resting:
+		return k._path.is_empty() or Time.get_ticks_msec() / 1000.0 - _began > SETTLING
+	for v in main._vortices.values():
+		if is_instance_valid(v) and v._pulls.any(func(p: Array) -> bool: return is_same(p[0], body)):
+			return true
+	return false
 
 
 class Runner extends Node:
 	var main: Node
 	var _left := 0.0
+
+	func _physics_process(_delta: float) -> void:
+		var mod = load("res://scripts/power_links.gd")
+		if main.player != null and main.player.possessed_type != mod._form:
+			mod._form = main.player.possessed_type
+			mod._form_at = Time.get_ticks_msec() / 1000.0
 
 	func _process(delta: float) -> void:
 		_left -= delta
@@ -565,7 +737,10 @@ static func unlink_selected(ed) -> void:
 		var q: Dictionary = ed.piece(k)
 		if q.has(KEY):
 			q.erase(KEY)
+			var as_it_comes := not q.erase(START)
 			ed.map["pieces"][k] = ed._cleaned_piece(q)
+			if not as_it_comes:
+				ed._refresh_piece(k)
 			n += 1
 	ed._after_change()
 	ed._sync_inspector()
@@ -654,6 +829,7 @@ static func editor_sync(ed) -> void:
 				text += "\nIn a game: X when you are close and looking at it."
 	lab.text = text
 	lab.visible = text != ""
+	_sync_starts(ed, box)
 	var lines = ed.root.get_node_or_null("PowerLines") if ed.root != null else null
 	if lines == null and ed.root != null:
 		lines = Lines.new()
@@ -662,6 +838,146 @@ static func editor_sync(ed) -> void:
 		ed.root.add_child(lines)
 	if lines != null:
 		lines.redraw()
+
+
+# The things whose start can be set from here: all that the selected trigger's link switches, or the selected thing itself
+# (but a prop's own "Starts" row says it already).
+static func _startable(ed) -> Array:
+	if ed.selected < 0 or ed.selected >= ed.map["pieces"].size():
+		return []
+	var p: Dictionary = ed.piece(ed.selected)
+	var id := link_of(p)
+	if id <= 0:
+		return []
+	if not is_trigger_piece(p):
+		return [ed.selected] if p["type"] != "prop" and not starts(p).is_empty() else []
+	return range(ed.map["pieces"].size()).filter(func(k: int) -> bool: return link_of(ed.piece(k)) == id and not starts(ed.piece(k)).is_empty())
+
+
+# A row for each: what it is (pointing at it marks it on the map, a click selects it), and a button with how it starts.
+static func _sync_starts(ed, box: VBoxContainer) -> void:
+	var col := box.get_node_or_null("PowerStarts") as VBoxContainer
+	if col == null:
+		col = VBoxContainer.new()
+		col.name = "PowerStarts"
+		box.add_child(col)
+	var which := _startable(ed)
+	var names := {}
+	var rows := []
+	for k: int in which:
+		var nm: String = ed.piece_name(ed.piece(k))
+		var short := nm.get_slice(" (", 0)   # (the panel is narrow: "Wall with door (opens: E)")
+		names[short] = int(names.get(short, 0)) + 1
+		rows.append([k, short if names[short] == 1 else "%s %d" % [short, names[short]], nm])
+	var sig := str([ed.selected, rows])
+	if col.get_meta("sig", "") != sig:
+		col.set_meta("sig", sig)
+		ed.pointed = -1
+		for c in col.get_children():
+			c.name = "Old"
+			c.queue_free()   # (one of its buttons may be the one just pressed)
+		if not rows.is_empty():
+			_make_starts(ed, col, rows)
+	for r: Array in rows:
+		var p: Dictionary = ed.piece(r[0])
+		(col.get_node("Scroll/List").find_child("Start%d" % r[0], true, false) as Button).text = _capital(str(starts(p)[start_now(p)][0]))
+	col.visible = not which.is_empty()
+
+
+static func _capital(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
+
+
+static func _make_starts(ed, col: VBoxContainer, rows: Array) -> void:
+	var from_trigger: bool = is_trigger_piece(ed.piece(ed.selected))
+	var head := Label.new()
+	head.name = "Head"
+	head.text = "How each one starts a round (click to change):" if from_trigger else "How it starts a round (click to change):"
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.custom_minimum_size.x = 200
+	col.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = mini(rows.size(), 8) * 35.0
+	col.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "List"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for r: Array in rows:
+		var k: int = r[0]
+		var row := HBoxContainer.new()
+		list.add_child(row)
+		if from_trigger:
+			var nm := Button.new()
+			nm.name = "Name%d" % k
+			nm.text = r[1]
+			nm.flat = true
+			nm.clip_text = true
+			nm.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			nm.focus_mode = Control.FOCUS_NONE
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nm.tooltip_text = "%s: a blue box shows which one it is. Click to select it" % r[2]
+			nm.mouse_entered.connect(func() -> void: ed.pointed = k)
+			nm.mouse_exited.connect(func() -> void: if ed.pointed == k: ed.pointed = -1)
+			nm.pressed.connect(func() -> void: ed.select(k))
+			row.add_child(nm)
+		var b := Button.new()
+		b.name = "Start%d" % k
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.x = 110
+		b.set_meta("piece", k)
+		b.tooltip_text = "How it is when a round begins. The trigger then switches it to the other way, and back"
+		b.pressed.connect(func() -> void: next_start(ed, [k]))
+		row.add_child(b)
+	if rows.size() > 1:
+		var all := Button.new()
+		all.name = "All"
+		all.text = "Change them all"
+		all.focus_mode = Control.FOCUS_NONE
+		all.pressed.connect(func() -> void: next_start(ed, rows.map(func(r: Array) -> int: return r[0])))
+		col.add_child(all)
+
+
+# These pieces each start the next way there is (one undo step).
+static func next_start(ed, which: Array) -> void:
+	if not ed._may_edit():
+		return
+	var mine := which.filter(func(k: int) -> bool: return k < ed.map["pieces"].size() and not starts(ed.piece(k)).is_empty() and ed._claimed_by_other(ed.piece_id(k)) == 0)
+	if mine.is_empty():
+		ed._say("Somebody else is working on that one.", 3.0)
+		return
+	ed._begin_change()
+	var said := ""
+	for k: int in mine:
+		var p: Dictionary = ed.piece(k)
+		var list := starts(p)
+		var e: Array = list[(start_now(p) + 1) % list.size()]
+		p[e[1]] = e[2]
+		ed.map["pieces"][k] = ed._cleaned_piece(p)
+		ed._refresh_piece(k)
+		said = "%s starts each round %s." % [ed.piece_name(p), e[0]]
+	ed._after_change()
+	ed._sync_inspector()
+	ed._say(said if mine.size() == 1 else "%d things changed how they start a round." % mine.size(), 3.0)
+
+
+# Creative shows a linked piece as it starts (editor._make_node; `n` holds what was made from the piece). A hidden effect keeps
+# its star and its name, to be found by.
+static func show_start(n: Node3D, p: Dictionary) -> void:
+	if link_of(p) <= 0 or _own_start(p) == "":
+		return
+	if p["type"] != "effect":
+		_begin({"p": p, "nodes": n.get_children(), "start": _own_start(p)})
+		return
+	for c in n.find_children("*", "", true, false):
+		if c.name in ["Sprites", "Glow"]:
+			c.visible = false
+		elif c.name == "NightOnly":
+			c.set_process(false)   # (it would show them again)
+		elif c.name == "Tag":
+			c.text += " (starts hidden)"
 
 
 class Lines extends MeshInstance3D:

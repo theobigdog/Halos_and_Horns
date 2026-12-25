@@ -117,10 +117,18 @@ func _play(path: String) -> void:
 		check(main.mode == "practice" and main.map_path == path and main.state == main.State.HIDING, "...a practice round starts as %s" % side)
 		check(pl.is_on_floor() and not main.lost_at(pl.global_position) and Vector2(pl.global_position.x, pl.global_position.z).distance_to(
 				Vector2(main.spawn_point(side, 0).x, main.spawn_point(side, 0).z)) < 0.5, "......standing at the start (%s)" % pl.global_position.snapped(Vector3.ONE * 0.01))
-		for i in 8:
+		# (a full lobby: a host and as many joined players as there may be)
+		var taken := []
+		var bad := []
+		var space: PhysicsDirectSpaceState3D = main.get_viewport().find_world_3d().direct_space_state
+		var body: CapsuleShape3D = load("res://scripts/bodies.gd").make_shape(side)
+		for i in NetGame.MAX_PLAYERS + 1:
 			var s: Vector3 = main.spawn_point(side, i)
-			if not main.EDGE.within(s.x, s.z, 0.4):
-				check(false, "......start %d is inside" % i)
+			if not main.EDGE.within(s.x, s.z, 0.4) or taken.any(func(t: Vector3) -> bool: return t.distance_to(s) < 0.7) \
+					or not load("res://scripts/unstick.gd").fits(space, body, Transform3D(Basis(), Vector3(0, body.height * 0.5, 0)), s):
+				bad.append(s.snapped(Vector3.ONE * 0.01))
+			taken.append(s)
+		check(bad.is_empty(), "......%d can start there, each in a clear spot of their own inside the map %s" % [NetGame.MAX_PLAYERS + 1, bad])
 		var lost := 0
 		var live := 0
 		for prop in main.props:

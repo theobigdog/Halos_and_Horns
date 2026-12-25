@@ -347,7 +347,8 @@ static func scalable(kind: String) -> bool:
 		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
-		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind)
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
+		or VolleyNet.has(kind)   # (Dec 24: made again at its size, never stretched)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -1425,10 +1426,20 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	body.name = "Body"
 	body.collision_layer = 1
 	root.add_child(body)
+	var leaves: StaticBody3D = null
 	for s in b["shapes"]:
 		var cs := CollisionShape3D.new()
 		cs.shape = s[0]
 		cs.transform = s[1]
+		if s.size() > 2:   # (a window's open leaf, house_kit.gd window_collide: as solid as the rest, but the camera looks through it)
+			if leaves == null:
+				leaves = StaticBody3D.new()
+				leaves.name = "Leaves"
+				leaves.collision_layer = 1
+				leaves.set_meta("see_through", true)
+				root.add_child(leaves)
+			leaves.add_child(cs)
+			continue
 		body.add_child(cs)
 	if b["marks"].has("glow"):   # the demon den's fire pit lights the room red
 		var glow := OmniLight3D.new()

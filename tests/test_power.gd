@@ -237,6 +237,8 @@ func _run() -> void:
 	await frames(5)
 	check(int(PowerLinks.links[1]["count"]) == 0 and not ride.still and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
 
+	await _starts()
+
 	# ---- Creative ----
 	main.open_editor()
 	await frames(5)
@@ -275,8 +277,166 @@ func _run() -> void:
 		check(PowerLinks.link_of(ed.piece(a)) == 0 and PowerLinks.link_of(ed.piece(b)) == 0 and PowerLinks.link_of(ed.piece(c)) == la, "Ctrl + Shift + L takes the selected pieces out")
 		var keys: Array = PowerLinks.editor_keys(ed)
 		check(keys.size() >= 1 and keys[0][0] == "Ctrl-L", "the shortcut bar offers Ctrl-L on a trigger")
+		await _starts_in_creative(ed)
 	else:
 		check(false, "the editor opened for the Creative checks")
 
 	print("test_power: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# How each thing a trigger switches starts a round (Dec 24: power_links.gd START, starts()).
+const DOOR := {"type": "model", "model": "dungeon/wall_door", "pos": [-10, 0, 24], "power": 1}
+
+
+func _doors_of(nodes: Array) -> Array:
+	var out := []
+	for nd in nodes:
+		for d in [nd] + nd.find_children("*", "", true, false):
+			if d.is_in_group("door"):
+				out.append(d)
+	return out
+
+
+# [door 1 open, door 2 open, effect shown, lamp 1 lit, lamp 2 lit, ride turning, disco turning, floor lit]
+func _shown() -> Array:
+	var L: Dictionary = PowerLinks.links[1]
+	var by := {}
+	for t: Dictionary in L["targets"]:
+		if t.has("nodes"):
+			by[t["p"]["type"] + str(float(t["p"]["pos"][0]))] = t["nodes"]
+	return [_doors_of(by["model-10.0"])[0].open, _doors_of(by["model-16.0"])[0].open, by["effect-2.0"][0].visible,
+			by["light2.0"][0].light.visible, by["light6.0"][0].light.visible, not by["building12.0"][0].still, by["building20.0"][0].is_processing(),
+			(by["building28.0"][0].get_node("FloorGlow") as Light3D).visible]
+
+
+func _starts() -> void:
+	var kept: Dictionary = MapData.clean({"pieces": [DOOR.merged({"power_start": "on"}), DOOR.merged({"power_start": "off"}), DOOR.merged({"power_start": "sideways"}),
+			DOOR.merged({"power_start": 1}), {"type": "effect", "kind": "sparkles", "pos": [0, 1, 0], "power_start": "off"}]})
+	check(kept["pieces"].slice(0, 5).map(func(p): return p.get("power_start", "")) == ["on", "off", "", "", ""],
+			"a map keeps how a linked thing starts, drops junk, and drops it from what isn't linked (%s)" % [kept["pieces"].slice(0, 5).map(func(p): return p.get("power_start", ""))])
+	check(MapData.clean(MapData.from_text(MapData.to_text(kept)))["pieces"].slice(0, 5) == kept["pieces"].slice(0, 5), "...and it saves and loads unchanged")
+	check(MapData.clean_piece(kept["pieces"][0].merged({"id": "a1"})).get("power_start") == "on", "...and goes to the others building along")
+	# each of them the other way from how it comes, and one of each kind left alone
+	var pieces := [
+		trig("power_lever_wall_modern", [0, 1.0, 10], 1),
+		trig("power_button_modern", [3, 1.0, 10], 1),
+		DOOR.merged({"power_start": "on"}),
+		DOOR.merged({"pos": [-16, 0, 24]}, true),
+		{"type": "effect", "kind": "sparkles", "pos": [-2, 1, 14], "power": 1, "power_start": "off"},
+		{"type": "light", "pos": [2, 2, 14], "always": true, "power": 1, "power_start": "off"},
+		{"type": "light", "pos": [6, 2, 14], "power": 1, "power_start": "on"},
+		{"type": "building", "kind": "merry_go_round", "pos": [12, 0, 24], "power": 1, "still": true},
+		{"type": "building", "kind": "disco_ball", "pos": [20, 4, 24], "power": 1, "power_start": "off"},
+		{"type": "building", "kind": "dance_floor", "pos": [28, 0, 24], "power": 1, "power_start": "off"},
+		{"type": "prop", "prop": "band_snare", "pos": [0, 0, 14], "power": 1, "state": 1},
+	]
+	var map: Dictionary = MapData.clean({"pieces": pieces, "time": "day"})
+	main.load_map(map)
+	main.role = "demon"
+	main.start_practice()
+	await frames(6)
+	var first := [true, false, false, false, true, false, false, false]
+	var other := first.map(func(v): return not v)
+	check(_shown() == first, "a round starts with each thing as its own start says: %s" % [_shown()])
+	var snare := -1
+	for t: Dictionary in PowerLinks.links[1]["targets"]:
+		if t.has("prop"):
+			snare = t["prop"]
+	check(snare >= 0 and prop_presses(snare) == 1, "...and the snare playing (%d)" % prop_presses(snare))
+	var lever := find_trigger("power_lever_wall_modern")
+	var button := find_trigger("power_button_modern")
+	PowerLinks.host_fire(lever)
+	await frames(3)
+	check(_shown() == other and prop_presses(snare) == 2, "the lever turns every one of them over: %s" % [_shown()])
+	PowerLinks.host_fire(button)
+	await frames(3)
+	check(_shown() == first and prop_presses(snare) == 3, "...and the button turns them back: %s" % [_shown()])
+	# somebody who joins now, and somebody who joins while it is switched: the map, a round start, then the host's counts
+	PowerLinks.host_fire(lever)
+	await frames(2)
+	for times in 2:
+		var told: Array = PowerLinks.states()
+		var doors: Array = load("res://scripts/door_leaf.gd").open_list(self)
+		var host_has := _shown()
+		main.load_map(map)
+		main.start_practice()
+		await frames(4)
+		check(_shown() == first, "(a joiner's own game first starts the round as the map says)")
+		load("res://scripts/door_leaf.gd").apply_list(self, doors)
+		PowerLinks.apply_states(told)
+		await frames(3)
+		check(_shown() == host_has, "a joiner sees what the host does, with the link at %s: %s" % [told.map(func(e): return e[1]), _shown()])
+		PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+		await frames(2)
+	# every new round starts there again, wherever the last one left things, a door worked by hand included
+	PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+	for t: Dictionary in PowerLinks.links[1]["targets"]:
+		if t["p"].get("power_start") == "on" and t["p"]["type"] == "model":
+			_doors_of(t["nodes"])[0].set_open(false, true)
+	main.start_practice()
+	await frames(4)
+	check(_shown() == first, "a new round starts as the first did: %s" % [_shown()])
+	# a dusk light told to be off stays off after dark; one told nothing follows the daylight as it always has
+	var Lamp = load("res://scripts/lamp.gd")
+	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "light", "pos": [2, 2, 14], "power": 1, "power_start": "off"},
+			{"type": "light", "pos": [6, 2, 14], "power": 1}], "time": "night"}))
+	main.start_practice()
+	await frames(6)
+	var lamps: Array = PowerLinks.links[1]["targets"].map(func(t): return t["nodes"][0].light.visible)
+	check(Lamp.darkness >= Lamp.DUSK and lamps == [false, true], "at night a lamp that starts off is off, its neighbor on (%s)" % [lamps])
+	PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+	await frames(6)
+	lamps = PowerLinks.links[1]["targets"].map(func(t): return t["nodes"][0].light.visible)
+	check(lamps == [true, false], "...and the lever swaps the two (%s)" % [lamps])
+
+
+func _start_button(ed, i: int) -> Button:
+	var list = ed._inspector.get_node_or_null("PowerStarts/Scroll/List")
+	return list.find_child("Start%d" % i, true, false) if list != null else null
+
+
+func _starts_in_creative(ed) -> void:
+	var lever: int = ed.place("building:power_lever_floor_modern", Vector3(-40, 0, 40))
+	var door: int = ed.place("model:dungeon/wall_door", Vector3(-44, 0, 40))
+	var fx: int = ed.place("effect", Vector3(-46, 0, 40))
+	var fx2: int = ed.place("effect", Vector3(-48, 0, 40))
+	var ride: int = ed.place("building:merry_go_round", Vector3(-54, 0, 40))
+	var wall: int = ed.place("model:medieval/wall_straight", Vector3(-58, 0, 44)) if load("res://scripts/models.gd").has("medieval/wall_straight") else -1
+	ed.select(lever)
+	for k in [door, fx, fx2, ride] + ([wall] if wall >= 0 else []):
+		ed.toggle_member(k)
+	PowerLinks.link_selected(ed)
+	ed.select(lever)
+	check(_start_button(ed, door) != null and _start_button(ed, door).text == "Shut" and _start_button(ed, fx).text == "Shown" and _start_button(ed, ride).text == "Turning"
+			and (wall < 0 or _start_button(ed, wall) == null), "the lever's panel lists each thing it switches with how it starts (Shut, Shown, Turning), and nothing it can't")
+	_start_button(ed, door).pressed.emit()
+	check(ed.piece(door).get("power_start") == "on" and _start_button(ed, door).text == "Open" and _doors_of([ed.nodes[door]])[0].open, "a click on the door's: it starts open, and Creative shows it open")
+	check(ed.piece(fx).get("power_start", "") == "", "...the others are left alone")
+	_start_button(ed, fx).pressed.emit()
+	var hidden: Node3D = ed.nodes[fx].find_child("Sprites", true, false)
+	check(ed.piece(fx).get("power_start") == "off" and not hidden.visible and (ed.nodes[fx].find_child("Marker", true, false) as Node3D).visible
+			and "starts hidden" in (ed.nodes[fx].find_child("Tag", true, false) as Label3D).text, "the effect starts hidden: Creative shows its star and says so")
+	_start_button(ed, ride).pressed.emit()
+	check(ed.piece(ride).get("still") == true and not ed.piece(ride).has("power_start"), "a ride's start is its own Turning box")
+	await frames(2)
+	ed.undo()
+	ed.select(lever)
+	check(not ed.piece(ride).has("still") and _start_button(ed, ride).text == "Turning" and _start_button(ed, door).text == "Open", "undo takes back one at a time")
+	(ed._inspector.get_node("PowerStarts/All") as Button).pressed.emit()
+	check(ed.piece(door).get("power_start", "") == "" and ed.piece(fx).get("power_start", "") == "" and ed.piece(fx2).get("power_start") == "off" and ed.piece(ride).get("still") == true,
+			"\"Change them all\" turns each over")
+	await frames(2)
+	ed.select(door)
+	check(_start_button(ed, door) != null and _start_button(ed, fx) == null, "the door's own panel has its own start only")
+	_start_button(ed, door).pressed.emit()
+	check(ed.piece(door).get("power_start") == "on", "...set there too")
+	# somebody else building changes it
+	if ed.piece_id(door) == "":
+		ed.piece(door)["id"] = "door1"
+	ed._synced = ed._shared_view(ed.map)
+	ed.apply_remote([{"o": "put", "id": ed.piece_id(door), "p": ed.piece(door).merged({"power_start": ""}, true)}])
+	check(not ed.piece(door).has("power_start") and not _doors_of([ed.nodes[door]])[0].open and _start_button(ed, door).text == "Shut", "another builder's change shows at once")
+	ed.select(fx2)
+	PowerLinks.unlink_selected(ed)
+	check(not ed.piece(fx2).has("power_start") and (ed.nodes[fx2].find_child("Sprites", true, false) as Node3D).visible, "taken out of the link, a thing is as it came")

@@ -463,6 +463,8 @@ static func _tv_walls(k: Dictionary, look: int) -> void:
 		var up: bool = e[1] == 1
 		var y0: float = TV.F2 if up else TV.FY
 		var hgt: float = (TV.CEIL2 if up else TV.F2 - 0.06) - y0
+		if side == "left" and not up:
+			hgt += 0.06   # (up to the next one's foot: no floor covers the joint in the stairwell, daylight came through; Dec 24)
 		var f: Array = TV._frame(side, y0)
 		var o: Vector3 = f[2]
 		var u: Vector3 = f[3]

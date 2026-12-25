@@ -4340,6 +4340,20 @@ void fragment() {
 		back = col * 0.25;
 		hh = weft * 0.0003 * k;
 	}
+	if (mode == 46) {                      // bamboo (u once round, v meters along; alpha 1 its waxy skin, 0 split: the pale fibers inside)
+		vec2 rd = cy.xy;
+		vec2 rf = rd * mix(8.0, 23.0, al);
+		float fk = 1.0 - smoothstep(0.3, 0.9, length(fwidth(rf)));   // (fades out as they get finer than a pixel)
+		float fi = mix(0.5, n3(vec3(rf, v * 6.0 + sd)), fk);
+		float mott = fb(vec3(rd * 1.7, v * 8.0) + sd);
+		float fleck = smoothstep(0.72, 0.8, n3(vec3(rd * 4.0, v * 42.0) + sd + 9.0)) * smoothstep(0.5, 0.62, n3(vec3(rd * 1.3, v * 5.0) + sd + 21.0));
+		col *= 0.74 + 0.24 * fi + 0.3 * mott;
+		col = mix(col, col * vec3(0.93, 1.02, 0.78), smoothstep(0.45, 0.7, n3(vec3(rd * 1.1, v * 3.2) + sd + 4.0)) * 0.5 * al);
+		col = mix(col, col * vec3(0.55, 0.42, 0.3), fleck * 0.6 * al);
+		rough = mix(0.74, 0.36, al) + 0.12 * mott;
+		spec = mix(0.2, 0.42, al);
+		hh = fi * mix(0.0004, 0.00018, al) * fk;
+	}
 	// ---- 175-177: printed cushions, the marimba chair's mallets (pool_chairs.gd)
 	if (mode == 175 || mode == 176) {      // canvas printed with leaves, with lemons (u, v metres over the sewn cloth, however it curves; alpha 1 the print, times COLOR; 0.5 plain, COLOR alone: the piping)
 		vec3 ink = print175(mode, UV, dFdx(UV), dFdy(UV));
