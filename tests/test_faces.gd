@@ -104,6 +104,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
+		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage",   # (Dec 25: well_done_pieces.gd)
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
 		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
 		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)

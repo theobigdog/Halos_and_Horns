@@ -21,6 +21,12 @@ const MOODS := {
 			"top": Color(0.085, 0.082, 0.14), "mid": Color(0.092, 0.084, 0.135), "horizon": Color(0.1, 0.085, 0.125), "ground": Color(0.06, 0.05, 0.075),
 			"cloud": Color(0.09, 0.08, 0.13), "ambient": 1.2, "fog": Color(0.045, 0.037, 0.055), "exposure": 1.1, "mist": Color(1.0, 0.85, 0.75), "stars": 0.0},
 		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
+	# Well Done (Dec 25), all indoors too: warm air and warm shade, so what no lamp reaches is dark brown and never blue. The cold store's blue is its own lamps.
+	"well_done": {"time": "any", "weather": "any",
+		"look": {"sun_rot": -62.0, "sun_color": Color(1.0, 0.86, 0.7), "sun_energy": 0.0, "fill": 0.12, "fill_color": Color(1.0, 0.86, 0.74),
+			"top": Color(0.15, 0.115, 0.1), "mid": Color(0.15, 0.112, 0.098), "horizon": Color(0.14, 0.1, 0.088), "ground": Color(0.095, 0.066, 0.056),
+			"cloud": Color(0.13, 0.1, 0.09), "ambient": 1.55, "fog": Color(0.06, 0.042, 0.036), "exposure": 1.1, "mist": Color(1.0, 0.9, 0.82), "stars": 0.0},
+		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 
 
