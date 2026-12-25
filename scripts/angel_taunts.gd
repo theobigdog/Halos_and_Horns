@@ -1,11 +1,11 @@
 # Angel taunts (Ted's wife's wish list, Nov 25): holy trumpets, an ethereal laugh, a choir "aaah",
-# a "come here" whistle, plus a giggle, a teasing sing-song and the "Ha-HA!" signature.
-# All synthesized here, no samples: female voices are additive formant synthesis (a glottal-ish
-# harmonic series shaped by vowel formants, read from small wavetables), with breath and "h" noise
-# through a band-pass filter, vibrato and a little pitch wander; trumpets are FM brass; harp and
-# bells are decaying sine partials; everything gets a small Freeverb-style reverb tail.
-# Each sound is mono 22050 Hz 16-bit, peak-normalised to about -3 dBFS. Callers cache the result.
-# Noise comes from a RandomNumberGenerator with a fixed seed per sound, never the global one.
+# a "come here" whistle, plus giggles, a teasing sing-song and the "Ha-HA!" signature.
+# All but the choir are finished files (assets/sfx). The choir is made here, no samples: female voices are
+# additive formant synthesis (a glottal-ish harmonic series shaped by vowel formants, read from small
+# wavetables), with breath noise through a band-pass filter, vibrato and a little pitch wander, then a
+# bell of decaying sine partials and a small Freeverb-style reverb tail.
+# It is mono 22050 Hz 16-bit, peak-normalised to about -3 dBFS. Callers cache the result.
+# Its noise comes from a RandomNumberGenerator with a fixed seed, never the global one.
 extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
@@ -22,21 +22,18 @@ const TAUNTS := {
 	"giggle": "Tee-hee-hee",
 	"sing_song": "La-la-la-la-laaa",
 }
+# The ones that were performed more than once: a different one each time (taunts.gd picks, and says which in the taunt's name).
+const TAKES := {"giggle": ["a", "b", "c", "d", "e", "f"]}
 const SIGNATURE_LABEL := "Ha-HA!"
 
 # Female vowel formants: [centre Hz, bandwidth Hz, gain]
 const VOWELS := {
 	"a": [[850.0, 90.0, 1.0], [1220.0, 110.0, 0.5], [2810.0, 170.0, 0.25], [3300.0, 250.0, 0.12]],
-	"e": [[600.0, 80.0, 1.0], [2000.0, 120.0, 0.4], [2800.0, 170.0, 0.25], [3300.0, 250.0, 0.12]],
-	"i": [[330.0, 60.0, 1.0], [2700.0, 140.0, 0.32], [3200.0, 190.0, 0.25], [3800.0, 250.0, 0.1]],
 	"o": [[520.0, 80.0, 1.0], [900.0, 100.0, 0.6], [2800.0, 170.0, 0.15], [3300.0, 250.0, 0.08]],
-	"u": [[380.0, 70.0, 1.0], [950.0, 100.0, 0.35], [2700.0, 170.0, 0.1], [3300.0, 250.0, 0.05]],
 }
 
-const PENTA := [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3]   # C6 major pentatonic
 
-
-static func make(key: String) -> AudioStream:
+static func make(key: String, take := "") -> AudioStream:
 	match key:
 		"trumpet":
 			return Sfx.file("angel_trumpet_a")
@@ -47,13 +44,13 @@ static func make(key: String) -> AudioStream:
 		"whistle":
 			return Sfx.file("angel_whistle_a")
 		"giggle":
-			return _giggle()
+			return Sfx.file("angel_giggle_%s" % (take if take in TAKES["giggle"] else "a"))
 		"sing_song":
 			return Sfx.file("angel_sing_song_a")
 		"signature":
 			return Sfx.file("angel_signature_a")
 	push_error("angel_taunts: unknown taunt '%s'" % key)
-	return _giggle()
+	return Sfx.file("angel_giggle_a")
 
 
 # ---------- the taunts ----------
@@ -78,39 +75,19 @@ static func _choir() -> AudioStreamWAV:
 	return _finish(buf)
 
 
-# "Hee-hee-hee-hee": quick bright breathy syllables, each falling a little.
-static func _giggle() -> AudioStreamWAV:
-	var buf := _new_buf(1.4)
-	var rng := _rng(5505)
-	var tops := [1060.0, 1010.0, 970.0, 920.0]
-	var amps := [0.9, 1.0, 0.9, 0.8]
-	for k in tops.size():
-		var f: float = tops[k]
-		_sing(buf, rng, {"at": k * 0.14, "h": 0.025, "dur": 0.08, "f0": f * 1.04, "f1": f * 0.93,
-				"va": "i", "vb": "e", "breath": 0.3, "tilt": 1.2, "amp": amps[k], "attack": 0.01,
-				"release": 0.035})
-	_sing(buf, rng, {"at": 0.56, "h": 0.025, "dur": 0.2, "f0": 950.0, "f1": 780.0, "curve": 1.5,
-			"va": "i", "vb": "e", "breath": 0.3, "tilt": 1.2, "amp": 0.75, "release": 0.08})
-	_sparkle(buf, rng, 0.15, 0.6, 4, 0.06)
-	_reverb(buf, 0.35, 0.82, 0.3)
-	return _finish(buf)
-
-
 # ---------- instruments ----------
 
-# One sung syllable added into buf. p keys (defaults): at (0) start s, h (0) "h" breath lead-in s,
-# dur voiced s, f0 / f1 (f0) start and end pitch Hz, curve (1) glide shape, detune (1) pitch factor,
+# One sung syllable added into buf. p keys (defaults): at (0) start s, dur s,
+# f0 / f1 (f0) start and end pitch Hz, detune (1) pitch factor,
 # va / vb (va) start and end vowel, vt (dur) vowel-change time, amp (1), breath (0.15) breathiness,
 # tilt (1.1) spectral tilt (higher = softer), vib (0.012) vibrato depth, vib_rate (5.6), vib_phase (0),
 # attack (0.025), release (0.06).
 static func _sing(buf: PackedFloat32Array, rng: RandomNumberGenerator, p: Dictionary) -> void:
 	var at: float = p.get("at", 0.0)
-	var h: float = p.get("h", 0.0)
 	var dur: float = p["dur"]
 	var det: float = p.get("detune", 1.0)
 	var f0a: float = p["f0"] * det
 	var f0b: float = p.get("f1", p["f0"]) * det
-	var curve: float = p.get("curve", 1.0)
 	var va: String = p.get("va", "a")
 	var vb: String = p.get("vb", va)
 	var vt: float = p.get("vt", dur)
@@ -132,7 +109,7 @@ static func _sing(buf: PackedFloat32Array, rng: RandomNumberGenerator, p: Dictio
 	var c0: float = (fa[0][0] + fa[1][0]) * 0.5   # where the breath noise sits (between F1 and F2)
 	var c1: float = (fb[0][0] + fb[1][0]) * 0.5
 	var start := int(at * RATE)
-	var n := int((h + dur) * RATE)
+	var n := int(dur * RATE)
 	var ph := rng.randf()
 	var low := 0.0
 	var band := 0.0
@@ -142,29 +119,21 @@ static func _sing(buf: PackedFloat32Array, rng: RandomNumberGenerator, p: Dictio
 		if idx >= buf.size():
 			break
 		var t := float(j) / RATE
-		var tv := t - h                      # time since the voice started
-		var mixv := smoothstep(0.0, vt, maxf(tv, 0.0))
-		# white noise through a band-pass: the "h" and the breathiness
+		var mixv := smoothstep(0.0, vt, t)
+		# white noise through a band-pass: the breathiness
 		var fc := lerpf(c0, c1, mixv)
 		var fcoef := 2.0 * sin(PI * fc / RATE)
 		low += fcoef * band
 		var high := rng.randf_range(-1.0, 1.0) - low - band * 1.2
 		band += fcoef * high
 		wander = lerpf(wander, rng.randf_range(-1.0, 1.0), 0.004)
-		var hamp := 0.0
-		if h > 0.0:
-			hamp = smoothstep(0.0, h * 0.7, t) * (1.0 - smoothstep(h, h + 0.05, t))
-		var s := band * hamp * amp * 1.8
-		if tv >= 0.0 and tv < dur:
-			var u := tv / dur
-			var env := sin(minf(tv / attack, 1.0) * PI * 0.5) * sin(minf((dur - tv) / release, 1.0) * PI * 0.5) * amp
-			var f := f0a * pow(f0b / f0a, pow(u, curve))
-			f *= 1.0 + vib * smoothstep(0.0, 0.25, tv) * sin(TAU * vib_rate * tv + vib_phase) + wander * 0.006
-			ph += f / RATE
-			ph -= floorf(ph)
-			var v := lerpf(_read(ta, ph), _read(tb, ph), mixv)
-			s += v * env * (1.0 + wander * 0.08) + band * breath * env * (0.5 + 0.5 * absf(v)) * 2.0
-		buf[idx] += s
+		var env := sin(minf(t / attack, 1.0) * PI * 0.5) * sin(minf((dur - t) / release, 1.0) * PI * 0.5) * amp
+		var f := f0a * pow(f0b / f0a, t / dur)
+		f *= 1.0 + vib * smoothstep(0.0, 0.25, t) * sin(TAU * vib_rate * t + vib_phase) + wander * 0.006
+		ph += f / RATE
+		ph -= floorf(ph)
+		var v := lerpf(_read(ta, ph), _read(tb, ph), mixv)
+		buf[idx] += v * env * (1.0 + wander * 0.08) + band * breath * env * (0.5 + 0.5 * absf(v)) * 2.0
 
 
 # One period of a vowel at pitch f0: harmonics falling off by 1/k^tilt, shaped by the vowel's formant
@@ -220,14 +189,6 @@ static func _bell(buf: PackedFloat32Array, at: float, hz: float, amp: float, dec
 			if f < 10000.0:
 				s += sin(TAU * f * t) * pt[1] * exp(-t * decay * pt[2])
 		buf[idx] += s * minf(t / 0.002, 1.0) * amp
-
-
-# A scatter of tiny high bells from the pentatonic scale.
-static func _sparkle(buf: PackedFloat32Array, rng: RandomNumberGenerator, at: float, span: float,
-		count: int, amp: float) -> void:
-	for k in count:
-		var hz: float = PENTA[rng.randi_range(0, PENTA.size() - 1)]
-		_bell(buf, at + span * (k + rng.randf() * 0.8) / count, hz, amp * (0.6 + 0.4 * rng.randf()), 6.0)
 
 
 # ---------- effects + output ----------

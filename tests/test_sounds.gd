@@ -19,7 +19,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const DIR := "res://assets/sfx/"
 const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught"]
 # still made in code
-const MADE_TAUNTS := ["angel:choir", "angel:giggle", "demon:nyah"]
+const MADE_TAUNTS := ["angel:choir", "demon:nyah"]
 const MADE_GAME := ["sense", "bounce"]
 
 var failures := 0
@@ -71,6 +71,8 @@ func _files() -> void:
 			code += FileAccess.get_file_as_string("res://scripts/" + f)
 	var put_together := {"door_wood_shut": "file(\"door_%s_shut\"", "door_iron_shut": "file(\"door_%s_shut\"", "stomp_1": "file(\"stomp_%d\"",
 			"stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
+	for t in Taunts.TAKES["angel"]["giggle"]:
+		put_together["angel_giggle_" + t] = "file(\"angel_giggle_%s\""
 	var unused := Sfx.FILES.filter(func(n): return not n in Sfx.GAME and not code.contains(put_together.get(n, "file(\"%s\")" % n)))
 	check(unused.is_empty(), "every one is played somewhere (not: %s)" % [unused])
 
@@ -78,11 +80,12 @@ func _files() -> void:
 func _who_gets_what() -> void:
 	for role in Taunts.TAUNTS:
 		var bad := []
-		for k in Taunts.TAUNTS[role].keys() + ["signature"]:
-			var s := Taunts.stream(role + ":" + k)
-			if s == null or s.get_length() < 0.2 or is_file(s) == ((role + ":" + k) in MADE_TAUNTS):
+		for k in Taunts.all(role):
+			var s := Taunts.stream(k)
+			if s == null or s.get_length() < 0.2 or is_file(s) == (k in MADE_TAUNTS):
 				bad.append(k)
 		check(bad.is_empty(), "the %s's taunts: files, but for the ones still made here (wrong: %s)" % [role, bad])
+	_giggles()
 	var off := Sfx.GAME.filter(func(n): return Sfx.game(n) == null or is_file(Sfx.game(n)) == (n in MADE_GAME))
 	check(off.is_empty(), "a round's own sounds the same (wrong: %s)" % [off])
 	var yelp := Sfx.game("distress") as AudioStreamRandomizer
@@ -94,6 +97,35 @@ func _who_gets_what() -> void:
 	check([VacuumSounds.open(), VacuumSounds.suck_loop(), VacuumSounds.caught_loop(), VacuumSounds.close(), NeutralizeFx.cast_sound(), NeutralizeFx.quench_sound(),
 			BlessingSounds.throw("book"), BlessingSounds.impact("book"), BlessingSounds.impact("vacuum"), PropAnimSounds.get_sound("ding")].all(is_file),
 			"the vortex, the Neutralizer, the book, the orb landing and the oven's bell are files")
+
+
+# The "Tee-hee-hee" is another giggle each time. Which one goes along in the taunt's name, so everyone hears the same.
+func _giggles() -> void:
+	var files := Sfx.FILES.filter(func(n): return n.begins_with("angel_giggle_"))
+	var came := {}
+	var before := ""
+	var last := ""
+	var again := 0
+	var wrong := []
+	for i in 3000:
+		var pick := Taunts.pick_random("angel", last)
+		if pick.begins_with("angel:giggle"):
+			again += int(pick == before or last.begins_with("angel:giggle"))
+			before = pick
+			came[Taunts.stream(pick)] = came.get(Taunts.stream(pick), 0) + 1
+		if not pick in Taunts.all("angel") or Taunts.label(pick) == "" or Taunts.stream(pick) != Taunts.stream(pick):
+			wrong.append(pick)
+		last = pick
+	check(came.size() == files.size() and files.all(func(n): return came.get(Sfx.file(n), 0) > 40),
+			"every one of the %d giggles comes up (%s times)" % [files.size(), came.values()])
+	check(again == 0 and wrong.is_empty(), "never the same one twice in a row, and each is a taunt the game knows (wrong: %s)" % [wrong])
+	check(Taunts.label("angel:giggle:b") == "Tee-hee-hee", "whichever it is, it says Tee-hee-hee")
+	# (what the host lets through)
+	var net: Node = load("res://scripts/net_game.gd").new()
+	check(["angel:giggle:a", "angel:choir", "angel:signature"].all(func(n): return net._valid_taunt("angel", n))
+			and not ["angel:giggle", "angel:giggle:z", "angel:giggle:a:a", "angel:choir:a", "demon:nyah", "", ":", "angel"].any(func(n): return net._valid_taunt("angel", n))
+			and not net._valid_taunt("", ":signature"), "the host lets a side's own taunts through, and nothing else")
+	net.free()
 
 
 func _channels() -> void:

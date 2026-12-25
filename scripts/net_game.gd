@@ -3269,10 +3269,7 @@ func angel_nodes() -> Array:
 
 
 func _valid_taunt(role: String, taunt_name: String) -> bool:
-	var parts := taunt_name.split(":")
-	if parts.size() != 2 or parts[0] != role:
-		return false
-	return parts[1] == "signature" or Taunts.TAUNTS[role].has(parts[1])
+	return Taunts.TAUNTS.has(role) and taunt_name in Taunts.all(role)
 
 
 # ---------- animated props (E) ----------
