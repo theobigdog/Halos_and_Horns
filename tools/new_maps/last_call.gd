@@ -141,20 +141,87 @@ func _walk(x0: float, z0: float, x1: float, z1: float) -> void:
 		k.pieces.append({"type": "sidewalk", "pos": [c.x, WALK - 0.3, c.y], "size": [s.x, 0.3, s.y]})   # (a slab is at least 0.3 m thick: map_data.gd)
 
 
-# Solid buildings all round, their fronts to the middle: [letter, x, z, yaw, what is behind the windows]
+# Solid buildings all round, their fronts to the middle, wall to wall, each row's ends let into the houses of the next: [letter, x, z, yaw, what is
+# behind the windows]
+const ROUND := [
+	# west end, then north (behind the lot, across the leg's end, behind the computer shop), east end, south
+	["F", -33, -30.6, 90, 8], ["C", -33, -23.4, 90, 0], ["E", -32.8, -16.2, 90, 11], ["D", -33, -8.1, 90, 1], ["F", -33, 0.0, 90, 0], ["H", -33, 9.0, 90, 10],
+	["B", -33, 17.1, 90, 0], ["G", -32.8, 25.2, 90, 4], ["A", -32.8, 32.4, 90, 0],
+	["F", -25.85, -33, 0, 0], ["D", -17.75, -33, 0, 1], ["G", -9.65, -32.8, 0, 9], ["H", -0.65, -33, 0, 10], ["F", 8.35, -33, 0, 0], ["A", 15.55, -32.8, 0, 6], ["C", 20.95, -33, 0, 1], ["B", 27.25, -33, 0, 0],
+	["E", 32.8, -31.3, 270, 2], ["D", 33, -23.2, 270, 0], ["G", 32.8, -15.1, 270, 11], ["F", 33, -6.1, 270, 1], ["H", 33, 2.9, 270, 10], ["E", 32.8, 11.9, 270, 7],
+	["C", 33, 19.1, 270, 0], ["H", 33, 26.3, 270, 0], ["C", 33, 33.5, 270, 0],
+	["B", -26.75, 33, 180, 1], ["A", -20.45, 32.8, 180, 7], ["B", -14.15, 33, 180, 0], ["A", -7.85, 32.8, 180, 5], ["A", -2.45, 32.8, 180, 11], ["B", 3.85, 33, 180, 1], ["A", 10.15, 32.8, 180, 3],
+	["B", 16.45, 33, 180, 0], ["A", 22.75, 32.8, 180, 8], ["C", 28.15, 33, 180, 0]]
+const WIDE := {"A": 5.4, "B": 7.2, "C": 5.4, "D": 7.2, "E": 9.0, "F": 9.0, "G": 9.0, "H": 9.0}
+
+
 func _buildings() -> void:
-	for q: Array in [
-			# west end, then north (behind the lot, across the leg's end, behind the computer shop), east end, south
-			["G", -32.8, -30.6, 90, 8], ["C", -33, -23.3, 90, 0], ["E", -32.8, -16.0, 90, 11], ["D", -33, -7.8, 90, 1], ["F", -33, 0.4, 90, 0], ["H", -33, 9.5, 90, 10],
-			["B", -33, 17.7, 90, 0], ["G", -32.8, 25.9, 90, 4], ["A", -32.8, 33.2, 90, 0],
-			["F", -25.2, -33, 0, 0], ["D", -17.0, -33, 0, 1], ["G", -8.8, -32.8, 0, 9], ["H", 0.3, -33, 0, 10], ["F", 9.4, -33, 0, 0], ["C", 16.7, -33, 0, 1], ["D", 23.1, -33, 0, 0],
-			["E", 32.8, -31.3, 270, 2], ["D", 33, -23.1, 270, 0], ["G", 32.8, -14.9, 270, 11], ["F", 33, -5.8, 270, 1], ["H", 33, 3.3, 270, 10], ["E", 32.8, 12.4, 270, 7],
-			["C", 33, 19.7, 270, 0], ["H", 33, 27.0, 270, 0], ["A", 32.8, 34.3, 270, 0],
-			["B", -26.4, 33, 180, 1], ["A", -20.0, 32.8, 180, 7], ["B", -13.7, 33, 180, 0], ["A", -7.3, 32.8, 180, 5], ["A", -1.9, 32.8, 180, 11], ["B", 4.5, 33, 180, 1], ["A", 10.8, 32.8, 180, 3],
-			["B", 17.1, 33, 180, 0], ["A", 23.4, 32.8, 180, 8], ["A", 28.8, 32.8, 180, 0]]:
+	for q: Array in ROUND:
 		M("building_%s_withoutBase" % q[0], q[1], q[2], q[3], {"lit": true, "inside": q[4]})
+	_backs()
 	M("building_A_withoutBase", 28.4, -3.3, 0, {"lit": true, "inside": 3})      # beside the demon store
-	M("building_D_withoutBase", 26.3, 18.6, 180, {"lit": true, "inside": 1})    # beside the pawn shop
+	M("building_D_withoutBase", 26.5, 18.6, 180, {"lit": true, "inside": 1})    # beside the pawn shop
+
+
+# Half a meter was left between the backs of those houses and the map's edge: a demon got in there and was stuck (Dec 24). Solid now, from inside
+# their back walls to past the edge, as high as the rim of the roof in front of it: nothing to fall into from up there either.
+const BACK := 35.7     # (under the rim of every kind of house)
+const PAST := 36.7
+
+
+func _backs() -> void:
+	for yaw: int in [90, 0, 270, 180]:
+		var out: float = -1.0 if yaw in [90, 0] else 1.0
+		var ns: bool = yaw in [0, 180]
+		var runs := []   # [from, to, how high, where it starts]
+		for q: Array in _row(yaw):
+			var c: float = q[1] if ns else q[2]
+			var w: float = WIDE[q[0]] * 0.5
+			if q[0] == "H":   # (its tower, on the left as you face the street, and the lower wing)
+				var turn: float = 1.0 if yaw in [0, 270] else -1.0
+				var cut: float = c + 0.9 * turn
+				runs.append([c - w, cut, 13.2 if turn > 0.0 else 10.05, BACK])
+				runs.append([cut, c + w, 10.05 if turn > 0.0 else 13.2, BACK])
+			else:
+				runs.append([c - w, c + w, _rim(q), BACK])
+		# the corners go with the north and south rows: from the end of the last house of the row beside, as high as the taller of the two
+		var ends := [_corner(90, out), _corner(270, out)] if ns else [_corner(yaw, -1.0), _corner(yaw, 1.0)]
+		if ns:
+			runs.push_front([-PAST, runs[0][0], maxf(runs[0][2], ends[0][1]), ends[0][0]])
+			runs.append([runs[-1][1], PAST, maxf(runs[-1][2], ends[1][1]), ends[1][0]])
+		else:
+			runs[0][0] = -ends[0][0]
+			runs[-1][1] = ends[1][0]
+		var one := []
+		for r: Array in runs:
+			if not one.is_empty() and one[-1][2] == r[2] and one[-1][3] == r[3]:
+				one[-1][1] = r[1]
+			else:
+				one.append(r)
+		for r: Array in one:
+			var mid := (float(r[0]) + float(r[1])) * 0.5
+			var long := float(r[1]) - float(r[0])
+			var deep: float = PAST - r[3]
+			var off: float = out * (PAST + r[3]) * 0.5
+			k.pieces.append({"type": "block", "pos": [mid if ns else off, r[2] * 0.5, off if ns else mid], "size": [long if ns else deep, r[2], deep if ns else long], "color": "#2a2a33"})
+
+
+# The houses that face `yaw`, west to east or north to south.
+func _row(yaw: int) -> Array:
+	var row := ROUND.filter(func(h: Array) -> bool: return h[3] == yaw)
+	var by := 1 if yaw in [0, 180] else 2
+	row.sort_custom(func(a: Array, b: Array) -> bool: return a[by] < b[by])
+	return row
+
+
+func _rim(q: Array) -> float:
+	return 6.9 if q[0] in ["A", "B"] else 10.05
+
+
+# The end of the west (90) or east (270) row, north (-1) or south (1): [how far out its last house's side wall is, how high its roof]
+func _corner(yaw: int, side: float) -> Array:
+	var q: Array = _row(yaw)[0 if side < 0.0 else -1]
+	return [absf(q[2]) + WIDE[q[0]] * 0.5 - 0.2, _rim(q)]
 
 
 func _shops() -> void:
@@ -321,7 +388,7 @@ func _lot() -> void:   # the back lot: wrecks, a demon bus that will not start
 	for w: Array in [["tool_box", -17.6, -24.4], ["trash_can", -22.0, -28.8], ["city/box_A", -16.6, -28.2], ["barrel", -28.2, -22.4], ["tnt_crate", -23.4, -22.0], ["tool_anvil", -16.8, -21.8],
 			["city/trash_A", -11.0, -28.4], ["crate", -7.2, -27.6], ["crate", -6.0, -27.0], ["trash_bag_pile", -28.0, -19.6], ["sport_basketball", -15.4, -23.0], ["wheelie_bin", -4.6, -28.6]]:
 		P(w[0], w[1], w[2])
-	k.b("hoop_pole", -14.4, -29.6, 0, {"loose": true, "look": 1})
+	k.b("hoop_pole", -15.2, -29.6, 0, {"loose": true, "look": 1})
 	M("streetlight_flicker", -23.4, -29.2, 90)
 	M("streetlight", -9.6, -24.0, 0)
 	for l: Array in [[-24.0, -24.0, CYAN], [-12.0, -25.4, WARM], [-17.0, -17.6, VIOLET]]:

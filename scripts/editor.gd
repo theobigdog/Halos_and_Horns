@@ -301,6 +301,8 @@ var _local_check: CheckBox
 # pickers on the right, padlocks over locked settings, effect names on or off (CreativeMenus, GroupedPick).
 const CreativeMenus = preload("res://scripts/creative_menus.gd")
 const GroupedPick = preload("res://scripts/grouped_pick.gd")
+const KeptShaders = preload("res://scripts/kept_shaders.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 var _top_bar: HFlowContainer
 var _drawers := []             # the drop-down drawers (PanelContainer), one per top-bar button
 var _drawer_buttons := []      # ...and their buttons
@@ -412,6 +414,7 @@ func leave() -> void:
 	for g in _ghosts.values():
 		g.queue_free()
 	_ghosts.clear()
+	KeptShaders.of(nodes)   # (or freeing them stands still until the graphics card is ready for them all: kept_shaders.gd)
 	for n in nodes:
 		if is_instance_valid(n):
 			n.free()
@@ -463,6 +466,7 @@ func _rebuild_ground() -> void:
 func _rebuild_all() -> void:
 	_locks_changed()
 	members.clear()
+	KeptShaders.of(nodes)
 	for n in nodes:
 		if is_instance_valid(n):
 			n.free()
@@ -494,6 +498,7 @@ func _rebuild_changed() -> void:
 		var same: Array = spare.get(JSON.stringify(p), [])
 		kept.append(null if same.is_empty() else same.pop_front())
 	for left in spare.values():
+		KeptShaders.of(left)
 		for n in left:
 			n.free()
 	var boxes := _boxes.duplicate()
@@ -3714,7 +3719,24 @@ func new_map() -> void:
 	_load_fly_speed()
 
 
+# A round's first frame needs pipelines that a map only just opened has standing in line behind hundreds of others: pressed right then, the
+# game stood still for a minute on a PC new to the map (Dec 25). So it waits here till they are through, and Creative goes on meanwhile.
+const READY_MS := 60000   # (a first guess) no longer than this
+var _readying := false
+
 func test_play() -> void:
+	if _readying:
+		return
+	if DisplayServer.get_name() != "headless":
+		_readying = true
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			if _readying:
+				_say("Getting this map ready to play. It takes longest the first time.", READY_MS / 1000.0))
+		await FirstDraw.settle(null, READY_MS)
+		_readying = false
+		if not active() or testing:
+			return   # (left Creative meanwhile, or a round began)
+		_say("", 0.0)
 	if online:
 		if hosting:
 			main.net.solo_role = test_role   # (when you're the only one building)

@@ -11,8 +11,8 @@ breath 23 8
 bright_days 57 22
 brush 34 37
 building.sh 14 98
-builtin_maps 368 115
-cache_guard 9 1
+builtin_maps 378 115
+cache_guard 12 1
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -29,7 +29,7 @@ eaves 48 46
 edges 36 68
 effects 100 34
 faces 714 685
-fair_doors 47 24
+fair_doors 49 24
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23

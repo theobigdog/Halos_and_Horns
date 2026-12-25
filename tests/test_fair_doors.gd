@@ -222,5 +222,18 @@ func _run() -> void:
 	await frames(60)
 	check(plate._t < 0.05, "...then up again")
 
+	await _walled()
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
+
+
+# A gate against bare rock can't open to anything: it isn't offered (The Undercroft's way in had two, Dec 24). One that hangs free is.
+func _walled() -> void:
+	main._show_menu("")
+	main.load_map(MapData.clean({"name": "Rock", "size": 45, "ceiling": 30, "random_props": 0, "pieces": [
+			{"type": "demon_spawn", "pos": [0, 0.1, 30]}, {"type": "angel_spawn", "pos": [0, 0.1, -30]},
+			{"type": "model", "model": "dungeon/wall_door_double", "pos": [0, 0, 0]}, {"type": "block", "pos": [0, 2, 1.6], "size": [6, 4, 3]},
+			{"type": "model", "model": "dungeon/wall_door_double", "pos": [12, 0, 0]}, {"type": "block", "pos": [12, 2, 4.0], "size": [6, 4, 3]}]}))
+	await frames(5)
+	check(DoorLeaf.find(self, Vector3.ZERO) != null and DoorLeaf.pick(self, Vector3(0, 1.2, -1.2)) == null, "a gate with its leaves in the rock is not offered")
+	check(DoorLeaf.pick(self, Vector3(12, 1.2, -1.2)) == DoorLeaf.find(self, Vector3(12, 0, 0)), "...one with room to open into is")
