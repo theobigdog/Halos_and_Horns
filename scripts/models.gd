@@ -1581,6 +1581,8 @@ static func make_structure(id: String, extra_scale := Vector3.ONE, look := 0) ->
 			(unit.shape as BoxShape3D).size = ab.size
 			unit.position = ab.get_center()
 			body.add_child(unit)
+	if id.begins_with("halloween/post"):   # (a post or lantern a hand wide: the third-person camera looks past it, player.gd _update_boom)
+		body.set_meta("see_through", true)
 	if is_ladder(id):
 		body.add_child(Ladders().marker(id, size(id), extra_scale))
 	if Brush.MODELS.has(id):   # (water plants and the wheat: pushed through, Dec 20)
