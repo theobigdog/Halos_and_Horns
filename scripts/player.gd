@@ -24,6 +24,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
+const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
 const Effects = preload("res://scripts/effects.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
@@ -751,7 +752,8 @@ func _physics_step(delta: float) -> void:
 				_mount_geo = {}
 		return
 	# Ladders (Ted, Dec 6): walk into one (or jump at it) to get on; off at the top, the bottom or a side.
-	var jump_held: bool = test_input.get("jump", false) if not test_input.is_empty() else (controls_active and Input.is_action_pressed("jump"))
+	var jump_held: bool = test_input.get("jump_held", test_input.get("jump", false)) if not test_input.is_empty() else (controls_active and Input.is_action_pressed("jump"))
+	_wet = DeepWater.depth_at(get_tree(), global_position)
 	if not _ladder.is_empty() and not _may_climb():
 		_let_go()
 	elif _ladder.is_empty() and _ladder_cool <= 0.0 and _may_climb():
@@ -783,6 +785,8 @@ func _physics_step(delta: float) -> void:
 				g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
 			velocity.y -= g * delta
 			_fall_speed = maxf(_fall_speed, -velocity.y)
+		if _wet > 0.0 and not flying and not hanging:
+			_swim(delta, jump_held and stunned <= 0.0, on_floor)
 		_rocket_left = maxf(_rocket_left - delta, 0.0)
 		if _rocket_burn > 0.0:   # (a rocket under us: straight up while it burns, whatever else is going on)
 			_rocket_burn -= delta
@@ -792,10 +796,13 @@ func _physics_step(delta: float) -> void:
 		# before landing. (Same jump either way.)
 		_coyote = tuning["coyote_time"] if on_floor else _coyote - delta
 		_jump_buffer = tuning["jump_buffer"] if want_jump else _jump_buffer - delta
-		if _jump_buffer > 0.0 and (on_floor or (_coyote > 0.0 and velocity.y <= 0.0)) and not flying:
+		if _jump_buffer > 0.0 and (_wet_jump(on_floor) if _wet > 0.0 else (on_floor or (_coyote > 0.0 and velocity.y <= 0.0))) and not flying:
 			# (a rule's "jump height" x2 means twice as high: the take-off speed goes up by its square root)
 			var jump_rule := sqrt(GameRules.f("angel_jump" if role == "angel" else "demon_jump"))
 			velocity.y = (Skills.LEAPER_JUMP * sqrt(GameRules.f("leap_jump")) if _is_leaper() else tuning["jump_velocity"]) * jump_rule
+			if _wet > 0.0:   # (as high over the water as you'd jump standing on it)
+				velocity.y = DeepWater.leap(velocity.y, _wet, gravity * tuning["gravity_scale"] * GameRules.f("gravity"))
+			_out_of_water = _wet > 0.0
 			_leaping = _is_leaper()
 			_jump_buffer = 0.0
 			_coyote = 0.0
@@ -1404,11 +1411,15 @@ var _rustle_left := 0.0
 
 func _push_through(delta: float) -> float:
 	var here := 0.0
-	if _pull_time <= 0.0 and _shove == null and _ladder.is_empty() and shape_node.shape != null:   # (a shove has its own way through: knock.gd)
+	var free := _pull_time <= 0.0 and _shove == null and _ladder.is_empty()   # (a shove has its own way through: knock.gd)
+	if free and shape_node.shape != null:
 		here = Brush.loss_at(get_world_3d().direct_space_state, shape_node.shape, shape_node.global_transform)
 	brushing = here if Vector2(velocity.x, velocity.z).length() > 10.0 else move_toward(brushing, here, delta * 6.0)   # (a dash is through it before it could ease in)
+	var wading := 1.0 - (DeepWater.loss(_wet, _form_height) if free else 0.0)
+	velocity.x *= wading
+	velocity.z *= wading
 	if brushing <= 0.0:
-		return 1.0
+		return wading
 	velocity.x *= 1.0 - brushing
 	velocity.z *= 1.0 - brushing
 	if brushing > Brush.THICK and not _stomping:
@@ -1425,7 +1436,35 @@ func _push_through(delta: float) -> float:
 		_rustle.volume_db = linear_to_db(clampf(brushing, 0.15, 0.7))
 		_rustle.pitch_scale = 1.25 - brushing * 0.5 + 0.15 * sin(global_position.x * 7.0 + global_position.z * 5.0)
 		_rustle.play()
-	return 1.0 - brushing
+	return (1.0 - brushing) * wading
+
+
+# Water you wade in (water_deep.gd, Dec 24). You sink to its bed and walk there, slower. Hold Jump and you swim up, and float
+# with your head out for as long as you hold it; press it again up there, or standing where your head is out, and you leap as
+# high as somebody standing on that water. Nobody drowns, and nobody is ever stuck in it.
+var _wet := 0.0               # how deep our feet are under water
+var _out_of_water := false    # leaping out of it: Jump, still held, doesn't hold us back
+
+
+func _swim(delta: float, up: bool, on_floor: bool) -> void:
+	_out_of_water = _out_of_water and velocity.y > 0.0
+	if _out_of_water or _stomping:
+		return
+	if up:
+		var to := clampf((_wet - DeepWater.floats_at(_form_height)) * 6.0, -DeepWater.SINK, DeepWater.SWIM_UP)
+		if not on_floor or to > 0.0:   # (off the bed too)
+			velocity.y = move_toward(velocity.y, to, 45.0 * delta)
+	elif velocity.y < -DeepWater.SINK:
+		velocity.y = move_toward(velocity.y, -DeepWater.SINK, 160.0 * delta)   # (a long fall ends softly)
+	_fall_speed = minf(_fall_speed, DeepWater.SINK)
+
+
+# May we leap from here? Standing with our head out, or floating.
+func _wet_jump(on_floor: bool) -> bool:
+	var floats := DeepWater.floats_at(_form_height)
+	if _wet > floats + 0.3:
+		return false   # (too deep: Jump swims up)
+	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
 func _fit_to_gaps(delta: float, moved: Vector3) -> void:
