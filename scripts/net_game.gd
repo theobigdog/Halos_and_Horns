@@ -29,6 +29,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
+const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the host works it out, Dec 13)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: the host works them out, Dec 17)
@@ -2346,12 +2347,15 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			return
 	if main.near_pad(pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
-	var excused: bool = flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
+	# (in water one wades in, holding Jump keeps them up: by the map's own water where the host has them, between its bed and
+	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
+	var wet := DeepWater.depth_at(get_tree(), pos)
+	var excused: bool = wet > 0.0 or flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
 			or Ladders.near(get_tree(), pos) or main.hangs_at(id, pos)
 	if excused or _has_ground_below(pos, remotes.get(rec["eid"])):
 		_landed(rec)
 		var up := highest_launch(rec)
-		rec["high_ok"] = pos.y + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop)
+		rec["high_ok"] = pos.y + wet + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
 	if rec["air_time"] > float_limit(rec):

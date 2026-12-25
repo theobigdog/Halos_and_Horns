@@ -239,6 +239,43 @@ func _run() -> void:
 	ed.set_value(wi, "flow", 7)
 	var wc: Dictionary = MapData.clean({"pieces": [ed.map["pieces"][wi], {"type": "water", "pos": [0, 0, 0], "flow": 99}, {"type": "water", "pos": [0, 0, 0]}]})
 	check(int(wc["pieces"][0]["flow"]) == 7 and int(wc["pieces"][1]["flow"]) == 10 and not wc["pieces"][2].has("flow"), "...kept in the map, 10 at most, and still water stays as it was")
+	# ...completely still, how deep it is, and whether one wades in it (Dec 24: water_deep.gd)
+	ed._water_flow.value = -1
+	check(int(ed.map["pieces"][wi].get("flow", 0)) == -1 and ed._water_flow_words.text.contains("Completely still"), "...its left end is completely still (%s)" % ed._water_flow_words.text)
+	check(ed._rows["water_depth"].visible and ed._rows["water_wade"].visible and ed._water_depth.value == 0 and not ed._water_wade.button_pressed and not ed._water_bed.visible,
+			"water has a Depth slider, at the thin sheet, and one walks on it")
+	ed._water_depth.value = 24
+	check(absf(float(ed.map["pieces"][wi].get("depth", 0.0)) - 1.2) < 0.001 and ed._water_depth.get_meta("said").text.contains("1.20 m") and ed._water_bed.visible,
+			"...1.20 m deep (%s)" % ed._water_depth.get_meta("said").text)
+	check(absf((ed._boxes[wi] as AABB).size.y - 1.2) < 0.02, "...its yellow box as high (%.2f m)" % (ed._boxes[wi] as AABB).size.y)
+	ed._water_wade.button_pressed = true
+	ed._water_bed.button_pressed = false
+	check(ed.map["pieces"][wi].get("wade", false) == true and ed.map["pieces"][wi].get("bare", false) == true, "...waded in, on whatever lies under it")
+	ed._water_bed.button_pressed = true
+	check(not ed.map["pieces"][wi].has("bare"), "...or on a bed of its own")
+	var wi2: int = ed.place("water", Vector3(8, 0, -20))
+	ed.select(wi2)
+	ed.members = [wi]
+	ed.set_value(wi2, "depth", 0.5)
+	check(absf(float(ed.map["pieces"][wi]["depth"]) - 0.5) < 0.001 and absf(float(ed.map["pieces"][wi2]["depth"]) - 0.5) < 0.001, "...set for every selected water at once")
+	ed.members = []
+	# (a click picks the water; what is placed goes through it, onto its bed)
+	var wi3: int = ed.place("water", Vector3(-60, 0, 60))
+	ed.set_value(wi3, "depth", 0.8)
+	ed.set_value(wi3, "wade", true)
+	await process_frame
+	await physics_frame
+	await physics_frame
+	ed.camera.global_position = Vector3(-59.7, 12, 60)
+	ed.camera.look_at(Vector3(-59.7, 0, 59.999))
+	var mid: Vector2 = ed.camera.unproject_position(Vector3(-59.7, 0.3, 60))
+	check(ed._piece_under(mid) == wi3 and absf(ed._place_point(mid).y - 0.03) < 0.02, "a click picks water one wades in, and a thing placed there lies on its bed (piece %d, %.2f m)" % [ed._piece_under(mid), ed._place_point(mid).y])
+	ed._water_depth.value = 0
+	ed.select(wi)
+	ed._water_depth.value = 0
+	ed._water_wade.button_pressed = false
+	ed._water_flow.value = 0
+	check(["flow", "depth", "wade", "bare"].all(func(k: String) -> bool: return not ed.map["pieces"][wi].has(k)), "...and all of it back: the old sheet, not a key more %s" % [ed.map["pieces"][wi].keys()])
 	# one Grass with a slider from moss to wildflowers (Dec 21: grass_growth.gd); the two older kinds load as they were
 	var GG = GroundBlock.GrassGrowth
 	var gri: int = ed.place("ground:grass", Vector3(-60, 0, -60))

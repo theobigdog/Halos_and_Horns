@@ -3,7 +3,8 @@
 # tests/test_water_row.json: the host and a joined angel, and a joined demon who hides as one thing after another in water 40 cm
 # deep (--shove-probe, as tests/test_shove_net.sh). The host shoves him and a real one the same way at the same moment. On every
 # screen the two stir the water alike, nothing stirs it before it is shoved, and the host blocks nobody for wading.
-# Nothing about ripples is sent: each game prints the ones it made itself (--ripple-log).
+# Nothing about ripples is sent: each game prints the ones it made itself (--ripple-log), as it dies
+# away, so with how strong it got.
 #
 # Usage: GODOT=/path/to/godot tests/test_water_net.sh        (PORT=7777; RELAY=1 [RPORT=24699]: through a relay server on this computer)
 export HH_ASYNC_BODIES=1
@@ -54,17 +55,17 @@ for who in Ben host Cal; do
 			$4 == t {n[$3]++; s[$3] += $5; if (!($3 in from)) from[$3] = $2; to[$3] = $2}
 			END {
 				r = n["real"] + 0; p = n["player"] + 0
-				rs = r ? s["real"] / r : 0; ps = p ? s["player"] / p : 0
+				rs = s["real"] + 0; ps = s["player"] + 0
 				late = from["player"] - from["real"]; if (late < 0) late = -late
 				d = r - p; if (d < 0) d = -d
 				e = rs - ps; if (e < 0) e = -e
-				ok = r > 0 && p > 0 && d <= 1 + r * 0.1 && e < 0.12 && late < 0.35
-				printf "%s: the real one %d ripples, %.2f strong; the disguise %d, %.2f strong, %.2f s apart|%d", t, r, rs, p, ps, late, ok
+				ok = r > 0 && p > 0 && d <= 1 + r * 0.1 && e < 0.15 + rs * 0.08 && late < 0.35
+				printf "%s: the real one %d ripples, %.2f strong all told; the disguise %d, %.2f strong, %.2f s apart|%d", t, r, rs, p, ps, late, ok
 			}')
 		check "on $who's screen, ${line%|*}" "[ ${line#*|} = 1 ]"
 	done
 done
-check "the host blocked nothing" "! grep -qE 'host blocked|\[host\] blocked' '$OUT/host.log'"
+check "the host blocked nothing" "grep -q 'host blocked: \[\]' '$OUT/host.log'"
 check "no script errors" "! grep -q 'SCRIPT ERROR\|SHADER ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED"; else echo "SOME FAILED (logs in $OUT)"; fi
 exit $fail

@@ -125,7 +125,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -158,6 +158,7 @@ var _ext_axis := 0             # pulling a tab: 0 = along the row, 1 = across (f
 var _ext_side := 1
 const EditorRun = preload("res://scripts/editor_run.gd")
 const EditorOutline = preload("res://scripts/editor_outline.gd")
+const DeepWater = preload("res://scripts/water_deep.gd")
 var outline := EditorOutline.new()   # round corners, and a side cropped off (Dec 22)
 var run := EditorRun.new()     # an edging or border being pulled round corners: straight, mitered, curved (Ted, Dec 21)
 var _corner_row: HBoxContainer
@@ -287,6 +288,9 @@ var _street_flicker_words: Label
 const STREET_LIGHTS := ["city/streetlight", "city/streetlight_flicker"]
 var _water_flow: HSlider
 var _water_flow_words: Label
+var _water_depth: HSlider
+var _water_wade: CheckBox
+var _water_bed: CheckBox
 var _grow_slider: HSlider    # grass: moss to wildflowers (key "grow")
 var _tempo_slider: HSlider   # a light-up dance floor's Speed (key "tempo")
 var _bright_slider: HSlider   # a lamp's Brightness (key "bright", light_dim.gd)
@@ -1588,12 +1592,16 @@ func _ray_hit(screen_pos: Vector2, pieces_only := false) -> Dictionary:
 	return soft
 
 
-# Foam and clouds: nothing is placed on them, and nothing dropped lands on them (GroundBlock.SOFT).
+# Foam and clouds: nothing is placed on them, and nothing dropped lands on them (GroundBlock.SOFT). Water one wades in too:
+# it goes down onto the bed.
 func _is_soft(n) -> bool:
 	return n is Node and (n as Node).has_meta("soft")
 
 
 func _stands_in(at: Vector3, body: Node3D) -> bool:
+	if body.get_parent().has_method("under"):   # (water one wades in: water_deep.gd)
+		var deep: float = body.get_parent().under(at)
+		return deep > 0.0 and deep < body.get_parent().depth - 0.05
 	var cs := body.get_child(0) as CollisionShape3D
 	var half: Vector3 = (cs.shape as BoxShape3D).size * 0.5
 	var l := cs.to_local(at)
@@ -1606,7 +1614,7 @@ func _soft_bodies() -> Array:
 	for i in mini(nodes.size(), map["pieces"].size()):   # (asked at every move of the mouse: only the foam and clouds are looked into)
 		var p := piece(i)
 		var n = nodes[i]
-		if p["type"] == "ground" and int(p.get("look", 0)) in soft and is_instance_valid(n):
+		if ((p["type"] == "ground" and int(p.get("look", 0)) in soft) or (p["type"] == "water" and p.get("wade", false) == true)) and is_instance_valid(n):
 			for b in (n as Node).find_children("*", "StaticBody3D", true, false):
 				if b.has_meta("soft"):
 					out.append((b as StaticBody3D).get_rid())
@@ -5662,13 +5670,13 @@ func _build_ui() -> void:
 	var flow_row := HBoxContainer.new()
 	_label(flow_row, "Flow")
 	_water_flow = HSlider.new()
-	_water_flow.min_value = 0
+	_water_flow.min_value = -1
 	_water_flow.max_value = 10
 	_water_flow.step = 1
 	_water_flow.custom_minimum_size.x = 120
 	_water_flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_water_flow.focus_mode = Control.FOCUS_NONE
-	_water_flow.tooltip_text = "0: a still sheet. Higher: it flows along its own x (turn it with R to aim the current), up to a roaring river"
+	_water_flow.tooltip_text = "Left end: completely still, a mirror. One step up: the faintest ripples. Higher: it flows along its own x (turn it with R to aim the current), up to a roaring river"
 	_water_flow.value_changed.connect(func(v):
 		_water_flow_words.text = flow_words(int(v))
 		if not _spin_sync:
@@ -5677,6 +5685,25 @@ func _build_ui() -> void:
 	_water_flow_words = _label(flow_row, "")
 	_inspector.add_child(flow_row)
 	_rows["water_flow"] = flow_row
+	# ...how deep it is, and whether players wade in it or walk on it (Dec 24: water_deep.gd)
+	_water_depth = _worded_slider("water_depth", "Depth", roundi(DeepWater.MOST / DEPTH_STEP), "depth", depth_words,
+			"Left end: a thin sheet. Further right: deeper, up to 2.5 m. The water grows upward from where it stands, so put it on the floor of a pool and fill it up",
+			func(v: int) -> float: return depth_of(v))
+	var wade_row := HBoxContainer.new()
+	_water_wade = CheckBox.new()
+	_water_wade.text = "Players wade in it"
+	_water_wade.focus_mode = Control.FOCUS_NONE
+	_water_wade.tooltip_text = "Ticked: players sink to the bottom and wade, a little slower, with ripples round them. Over their heads they hold Jump to swim up, and jump out. Nobody drowns. Unticked: they walk on top of it"
+	_water_wade.toggled.connect(func(on: bool) -> void: set_value(selected, "wade", on))
+	wade_row.add_child(_water_wade)
+	_water_bed = CheckBox.new()
+	_water_bed.text = "Sandy bottom"
+	_water_bed.focus_mode = Control.FOCUS_NONE
+	_water_bed.tooltip_text = "Ticked: a bottom of sand and pebbles of its own. Unticked: you see (and stand on) whatever lies under the water, like a pool's tiles"
+	_water_bed.toggled.connect(func(on: bool) -> void: set_value(selected, "bare", not on))
+	wade_row.add_child(_water_bed)
+	_inspector.add_child(wade_row)
+	_rows["water_wade"] = wade_row
 	# Grass, from moss to a field of wildflowers (Dec 21: grass_growth.gd), and how fast a light-up dance floor changes
 	_grow_slider = _worded_slider("grass_grow", "Growth", GroundBlock.GrassGrowth.STOPS.size() - 1, "grow", GroundBlock.GrassGrowth.stop_words,
 			"Left end: moss only, no blades of grass. Right end: tall grass full of wildflowers. In between: a kempt lawn (like a golf course), an ordinary lawn, then unkempt grass, then a meadow",
@@ -6103,10 +6130,24 @@ func _show_slider(sl: HSlider, v: int) -> void:
 	(sl.get_meta("said") as Label).text = " " + str((sl.get_meta("words") as Callable).call(v))
 
 
-# Water's flow in words (the slider's 0-10).
+# Water's depth: the slider's left end is the thin sheet it always was, then steps of DEPTH_STEP m from the least there is.
+const DEPTH_STEP := 0.05
+
+
+static func depth_of(v: int) -> float:
+	return snappedf(maxf(v * DEPTH_STEP, DeepWater.LEAST), DEPTH_STEP) if v > 0 else 0.0
+
+
+static func depth_words(v: int) -> String:
+	return "%.2f m" % depth_of(v) if v > 0 else "Thin sheet"
+
+
+# Water's flow in words (the slider's -1 to 10).
 static func flow_words(f: int) -> String:
-	if f <= 0:
-		return " Still"
+	if f < 0:
+		return " Completely still"
+	if f == 0:
+		return " Barely stirs"
 	return " " + ["Drifting", "Drifting", "Gentle", "Gentle", "Stream", "Stream", "River", "River", "Rapids", "Roaring"][clampi(f, 1, 10) - 1]
 
 
@@ -6677,7 +6718,7 @@ func _sync_inspector() -> void:
 			if not (_street_edits[k] as LineEdit).has_focus():
 				(_street_edits[k] as LineEdit).text = parts[k] if parts.size() > k else ""
 	if t in ["ice", "water"]:
-		_size_title.text = "Size (m; %s is always thin)" % t
+		_size_title.text = "Size (m; %s)" % ("ice is always thin" if t == "ice" else "Depth is below")
 	_look_label.text = "Kind" if t == "ground" else "Appearance"
 	_rows["wear"].visible = _wears(p)
 	_rough_row.visible = GroundBlock.takes_rough(GroundBlock.kind_of(p))
@@ -6727,6 +6768,12 @@ func _sync_inspector() -> void:
 		_water_flow.value = int(p.get("flow", 0))
 		_spin_sync = false
 		_water_flow_words.text = flow_words(int(p.get("flow", 0)))
+		_show_slider(_water_depth, roundi(float(p.get("depth", 0.0)) / DEPTH_STEP))
+		_water_wade.set_pressed_no_signal(p.get("wade", false) == true)
+		_water_bed.set_pressed_no_signal(p.get("bare", false) != true)
+		_water_bed.visible = p.has("depth")
+	_rows["water_depth"].visible = t == "water"
+	_rows["water_wade"].visible = t == "water"
 	var grow := GroundBlock.grow_of(p)   # (an older messy or meadow piece shows about where it stands, and changes only once this is moved)
 	_rows["grass_grow"].visible = grow >= 0
 	if grow >= 0:

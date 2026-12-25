@@ -33,6 +33,7 @@ const LEAST := 0.1                 # m (the depths: first guesses, but see above
 const MOST := 2.5
 const DOWN := 0.03                 # m: a sheet's underside is this far under its spot. (Its bed reaches from there up to the spot)
 const INSET := 0.004               # m: its sides stand this far in, or they'd share a plane with the pool's walls
+const SOLE := 0.008                # m: how far over its bed (or what lies under it) its own underside is drawn
 const TOUCH := 0.03                # m: sheets no further apart than this are one water
 const ENDLESS := 100000.0
 
@@ -89,6 +90,7 @@ func _build(sz: Vector2, flow: int, how_deep: float, wades: bool, no_bed: bool, 
 		pick.collision_layer = 0
 		pick.collision_mask = 0
 		pick.set_meta("pick_only", true)
+		pick.set_meta("soft", true)   # (...and what is placed or dropped there goes through, down to the bed: editor.gd _is_soft)
 		_solid(pick, -DOWN, top())
 		add_child(pick)
 	else:
@@ -188,6 +190,14 @@ class Sheet:
 		for i in range(1, pts.size() - 1):
 			ix.append_array([o, o + i, o + i + 1])
 
+	func sole(pts: PackedVector2Array, y: float) -> void:   # (it faces down)
+		var o := v.size()
+		for p in pts:
+			v.append(Vector3(p.x, y, p.y))
+			n.append(Vector3.DOWN)
+		for i in range(1, pts.size() - 1):
+			ix.append_array([o, o + i + 1, o + i])
+
 	func side(p: Vector2, q: Vector2, y0: float, y1: float) -> void:   # (p to q clockwise seen from above; it faces out)
 		if y1 - y0 < 0.0005 or p.distance_to(q) < 0.0005:
 			return
@@ -225,6 +235,8 @@ func _water_mesh() -> ArrayMesh:
 	var s := Sheet.new()
 	var foot := 0.0 if has_bed() else -DOWN
 	s.lid(_outline(0.0), top())
+	if depth > THIN + 0.001:
+		s.sole(_outline(0.0), foot + SOLE)   # (only there for an eye under water: what lies below is as blue as the sides then)
 	var pts := _outline(INSET)
 	var ends := [size.y * 0.5, size.x * 0.5, size.y * 0.5, size.x * 0.5]   # how far it reaches to each side
 	if plan != null:
@@ -269,6 +281,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if wade:
+		Ripples.clear()   # (another map, or Creative's test is over)
 	_again(get_tree())
 
 

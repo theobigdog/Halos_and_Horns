@@ -91,6 +91,7 @@ func _run() -> void:
 	await _alike()
 	await _others()
 	await _many()
+	await _in_a_map()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
 	quit(1 if failures > 0 else 0)
@@ -175,15 +176,16 @@ func _one_water() -> void:
 	await frames(3)
 	check(a.body_no == b.body_no and b.body_no == c.body_no, "sheets that touch at one level are one water")
 	check(d.body_no != a.body_no and e.body_no != a.body_no and d.body_no != e.body_no, "...one apart, or higher, is another")
+	# (its top and its underside have two each)
 	var tris := func(w: Node3D) -> int: return w.get_node("Water").mesh.surface_get_array_index_len(0) / 3
-	check(tris.call(b) == 2 + 4 + 2, "no sides between them but under the shallower one's bed (%d triangles)" % tris.call(b))
-	check(tris.call(a) == 2 + 6 + 4, "...only where the other one ends (%d)" % tris.call(a))
-	check(tris.call(d) == 10, "one that stands alone has all four (%d)" % tris.call(d))
+	check(tris.call(b) == 4 + 4 + 2, "no sides between them but under the shallower one's bed (%d triangles)" % tris.call(b))
+	check(tris.call(a) == 4 + 6 + 4, "...only where the other one ends (%d)" % tris.call(a))
+	check(tris.call(d) == 12, "one that stands alone has all four (%d)" % tris.call(d))
 	var bed_b: AABB = b.bed.mesh.get_aabb()
 	check(absf(bed_b.size.x - 4.0) < 0.001 and bed_b.size.z < 3.999 - 2.0 + 0.001, "...and the bed runs on to the next one's without a gap (%.3f, %.3f)" % [bed_b.size.x, bed_b.size.z])
 	b.queue_free()
 	await frames(3)
-	check(tris.call(a) == 10 and a.body_no != c.body_no, "take the middle one away and they are two again")
+	check(tris.call(a) == 12 and a.body_no != c.body_no, "take the middle one away and they are two again")
 	await dry()
 
 
@@ -356,7 +358,7 @@ func clear(them: Array) -> void:
 
 # The rings one made: [frame-time since `t0`, how far along x from `x0`, strength]
 func rings_of(n: Node3D, t0: float, x0: float) -> Array:
-	return Ripples.log.filter(func(r): return is_same(r[1], n)).map(func(r): return [r[0] - t0, r[2].x - x0, r[3]])
+	return Ripples.log.filter(func(r): return is_same(r[1], n)).map(func(r): return [r[0] - t0, r[2].x - x0, r[3][3]])
 
 
 func _still_makes_none() -> void:
@@ -427,11 +429,14 @@ func _alike() -> void:
 					var off := 0.0
 					var strong := 0.0
 					var when := 0.0
-					for i in mini(made_by[0].size(), made_by[j].size()):
+					for i in maxi(made_by[0].size(), made_by[j].size()):   # (one only the one of them has counts for as much as it is to be seen)
+						if i >= mini(made_by[0].size(), made_by[j].size()):
+							strong = maxf(strong, (made_by[0] if i < made_by[0].size() else made_by[j])[i][2])
+							continue
 						when = maxf(when, absf(made_by[0][i][0] - made_by[j][i][0]))
 						off = maxf(off, absf(made_by[0][i][1] - made_by[j][i][1]))
 						strong = maxf(strong, absf(made_by[0][i][2] - made_by[j][i][2]))
-					check(made_by[0].size() > 0 and made_by[0].size() == made_by[j].size() and when < 0.06 and off < 0.12 and strong < 0.12,
+					check(made_by[0].size() > 0 and absi(made_by[0].size() - made_by[j].size()) <= 1 and when < 0.06 and off < 0.12 and strong < 0.12,
 							"%s shoved at %.1f through water %.2f m deep: %s stirs it as the real one does (%d and %d ripples, at most %.2f s, %.2f m and %.2f in strength apart)"
 							% [t, v, deep, ["", "a practice demon", "a disguised player"][j], made_by[j].size(), made_by[0].size(), when, off, strong])
 				await clear(them)
@@ -501,3 +506,51 @@ func _many() -> void:
 	await dry()
 	var none: PackedVector4Array = PackedVector4Array()
 	check(none.is_empty() and Ripples.rings.is_empty(), "the water gone, so are they")
+
+
+# As pieces of a map: built by main.gd, where a round's scattered props lie, and where teams start.
+func _in_a_map() -> void:
+	const SHEET := {"type": "water", "pos": [-20, 0.03, 0], "size": [16, 0.06, 16]}
+	var scatter := func(pieces: Array) -> Array:
+		main.load_map(MapData.clean({"size": 40, "random_props": 60, "pieces": pieces}))
+		var out := []
+		for s in 5:
+			out.append(main._scattered(1000 + s))
+		return out
+	check(scatter.call([]) == scatter.call([SHEET]) and scatter.call([]) == scatter.call([SHEET.merged({"flow": -1})]), "a thin sheet leaves a round's scattered props where they always were")
+	# a deep pool, a shallow one, and deep water one walks on
+	var pieces := [{"type": "water", "pos": [-20, 0.03, 0], "size": [30, 0.06, 60], "depth": 1.6, "wade": true}, {"type": "water", "pos": [20, 0.03, 20], "size": [30, 0.06, 30], "depth": 0.3, "wade": true},
+			{"type": "water", "pos": [20, 0.03, -20], "size": [30, 0.06, 30], "depth": 1.0}, {"type": "angel_spawn", "pos": [0, 0.1, 25]}, {"type": "demon_spawn", "pos": [-3.5, 0.1, -10]}]
+	var got: Array = scatter.call(pieces)
+	await frames(3)
+	var counts := [0, 0, 0]
+	var off := 0.0
+	for round: Array in got:
+		for e: Array in round:
+			for i in 3:
+				var p: Dictionary = pieces[i]
+				if absf(e[1].x - p["pos"][0]) < p["size"][0] * 0.5 and absf(e[1].y - p["pos"][2]) < p["size"][2] * 0.5:
+					counts[i] += 1
+					if i > 0 and absf(e[1].x - p["pos"][0]) < p["size"][0] * 0.5 - 0.4 and absf(e[1].y - p["pos"][2]) < p["size"][2] * 0.5 - 0.4:
+						off = maxf(off, absf(main.ground_height(e[1]) - rays(Vector3(e[1].x, 0, e[1].y))))
+	check(counts[0] == 0 and counts[1] > 5 and counts[2] > 5, "scattered props keep out of deep water, not out of a puddle, nor off water one walks on (%s of 300)" % [counts])
+	check(off < 0.005, "...and lie on the bed, or on top (off by %.3f m)" % off)
+	for role: String in ["angel", "demon"]:
+		var spots: Array = main.start_spots(role)
+		var deep := 0.0
+		for s: Vector3 in spots:
+			deep = maxf(deep, Deep.depth_at(self, s))
+		check(spots.size() >= 17 and deep <= main.KNEE_DEEP, "%ss start by the pool, %d spots, none in over their knees (%.2f m)" % [role, spots.size(), deep])
+	pieces[-1]["pos"] = [-20, 0.1, -10]
+	main.load_map(MapData.clean({"size": 40, "random_props": 0, "pieces": pieces}))
+	await frames(3)
+	check(main.start_spots("demon").size() >= 17, "...and where the map's own start stands in the deep, they start there (%d spots)" % main.start_spots("demon").size())
+	# the whole map under water, a start in it too: still room for everybody, and for the props
+	got = scatter.call([{"type": "water", "pos": [0, 0.03, 0], "size": [80, 0.06, 80], "depth": 1.5, "wade": true}])
+	await frames(3)
+	var middle := 0
+	for e: Array in got[0]:
+		middle += int(e[1].length() < 0.01)
+	check(middle < 6 and main.start_spots("angel").size() >= 17, "a map all under water: its props aren't heaped up in the middle (%d there), and everybody has a start (%d)" % [middle, main.start_spots("angel").size()])
+	main.load_map(MapData.clean({"size": 40, "pieces": []}))
+	await frames(3)

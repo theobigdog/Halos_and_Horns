@@ -51,6 +51,9 @@ void vertex() {
 	lp = VERTEX;
 	cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	reach = vec4(UV, UV2);
+	if (NORMAL.y < -0.5 && !within()) {
+		VERTEX = vec3(0.0);   // (its underside: only for an eye in the water, and no work for any other)
+	}
 }
 void fragment() {
 	if (!FRONT_FACING && !within()) {
@@ -80,6 +83,7 @@ varying vec3 wp;
 varying flat vec3 wn;
 varying flat float body;
 varying flat vec2 fdir;
+varying flat float sole;
 """ + _PATH + _NOISE + """
 float waves(vec2 p) {
 	float t = TIME;
@@ -104,6 +108,10 @@ void vertex() {
 	cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	reach = vec4(UV, UV2);
 	body = COLOR.r * 255.0;
+	sole = NORMAL.y < -0.5 ? 1.0 : 0.0;
+	if (sole > 0.5 && !within()) {
+		VERTEX = vec3(0.0);   // (as in SWALLOW)
+	}
 	vec2 fx = (MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xz;
 	fdir = length(fx) > 1e-5 ? normalize(fx) : vec2(1.0, 0.0);
 }
@@ -112,7 +120,7 @@ void fragment() {
 	if (!FRONT_FACING && !within()) {
 		discard;   // (the far side of it, from outside)
 	}
-	float top = smoothstep(0.6, 0.9, abs(wn.y));
+	float top = smoothstep(0.6, 0.9, abs(wn.y)) * (1.0 - sole);
 	float far = length(VERTEX);
 	float px = length(fwidth(wp.xz));
 	vec3 ld = normalize(lp - cam);

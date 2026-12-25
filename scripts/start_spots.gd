@@ -13,6 +13,7 @@ extends RefCounted
 const Unstick = preload("res://scripts/unstick.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const DeepWater = preload("res://scripts/water_deep.gd")
 
 # (first guesses)
 const WIDE_STEP := 1.5    # m: a step of the first walk (where the old starts were: a spot to a step, and quick)...
@@ -35,6 +36,7 @@ static func find(main: Node, role: String) -> Array[Vector3]:
 	var body := Bodies.make_shape(role)
 	var rel := Transform3D(Basis(), Vector3(0.0, body.height * 0.5, 0.0))
 	var keep_off := _keep_off(main, base)
+	var deepest := maxf(main.KNEE_DEEP, DeepWater.depth_at(main.get_tree(), base) + 0.3)   # (nobody starts in over their knees, unless the start itself is in deep water)
 	var doors := []
 	for d in main.get_tree().get_nodes_in_group("door"):
 		for leaf in d.leaves:
@@ -43,7 +45,7 @@ static func find(main: Node, role: String) -> Array[Vector3]:
 	for look: Array in [[WIDE_STEP, [], [APART]], [STEP, [], [APART] + TIGHT], [STEP, doors, [APART] + TIGHT]]:   # (last through the doors too: a start in a small room)
 		if look[1].is_empty() and is_same(look[1], doors):
 			break
-		var ground := _walk(main, space, body, rel, base, look[0], look[1], keep_off)
+		var ground := _walk(main, space, body, rel, base, look[0], look[1], keep_off, deepest)
 		for gap: float in look[2]:
 			var out := _pick(ground, maxf(gap, body.radius * 2.0 + 0.1))
 			if out.size() > most.size():
@@ -56,7 +58,7 @@ static func find(main: Node, role: String) -> Array[Vector3]:
 
 
 # The good spots on the floor that can be walked to from the start: how far out (x, z) -> where the feet are.
-static func _walk(main: Node, space: PhysicsDirectSpaceState3D, body: Shape3D, rel: Transform3D, base: Vector3, step: float, skip: Array, keep_off: Array) -> Dictionary:
+static func _walk(main: Node, space: PhysicsDirectSpaceState3D, body: Shape3D, rel: Transform3D, base: Vector3, step: float, skip: Array, keep_off: Array, deepest: float) -> Dictionary:
 	var first := base
 	if not Unstick.fits(space, body, rel, base, skip):
 		var to = Unstick.way_out(space, body, rel, base, skip, main.EDGE)
@@ -74,7 +76,7 @@ static func _walk(main: Node, space: PhysicsDirectSpaceState3D, body: Shape3D, r
 		var at: Vector2i = line[looked][0]
 		var feet: Vector3 = line[looked][1]
 		looked += 1
-		if _good(main, space, body, rel, feet, skip, keep_off):
+		if _good(main, space, body, rel, feet, skip, keep_off, deepest):
 			found[Vector2(at) * step] = feet
 		for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var next := at + way
@@ -128,8 +130,10 @@ static func _keep_off(main: Node, base: Vector3) -> Array:
 	return out.filter(func(k: Array) -> bool: return Vector2(k[0].x - base.x, k[0].z - base.z).length() < FAR + float(k[1]) + 1.0)
 
 
-static func _good(main: Node, space: PhysicsDirectSpaceState3D, body: CapsuleShape3D, rel: Transform3D, feet: Vector3, skip: Array, keep_off: Array) -> bool:
+static func _good(main: Node, space: PhysicsDirectSpaceState3D, body: CapsuleShape3D, rel: Transform3D, feet: Vector3, skip: Array, keep_off: Array, deepest: float) -> bool:
 	if not Unstick.fits(space, body, rel, feet, skip):
+		return false
+	if DeepWater.depth_at(main.get_tree(), feet) > deepest:
 		return false
 	# ground right under it (not half over a ledge, nor on the way down from one), and dry
 	var down := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.5, feet + Vector3.DOWN * 0.35, Unstick.MASK, skip)
