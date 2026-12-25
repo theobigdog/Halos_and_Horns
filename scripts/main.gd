@@ -4497,7 +4497,8 @@ var _portal_ready := 0.0
 # Darkhouse beams (darkhouse.gd, Ted, Dec 15): OUR OWN angel caught in one is blinded for a moment, on this screen
 # only (dark_blind.gd). Nothing is sent; demons never are.
 func _tick_darkhouses() -> void:
-	if role == "angel" and state == State.HUNTING and is_instance_valid(player) and player.linger_left <= 0.0:
+	if role == "angel" and state == State.HUNTING and is_instance_valid(player) and player.linger_left <= 0.0 \
+			and get_tree().get_first_node_in_group("darkhouse_beam") != null:   # (asked first: without a darkhouse on the map its script is not read yet, and reading it stood the hunt still for 0.4 s)
 		HollowBuildings.Darkhouse.tick_blind(self, player)
 
 

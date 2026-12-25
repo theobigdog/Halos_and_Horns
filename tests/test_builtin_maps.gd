@@ -92,6 +92,17 @@ func _files() -> void:
 	check(presets >= 2, "(both builds were looked at)")
 
 
+# The building scripts that have been read so far (hollow_buildings.gd reads each when something of it is first asked for: that belongs in the
+# loading, for a big one takes half a second. Dec 25: every angel's hunt began with the darkhouse's, on maps without one).
+var _parts := PackedStringArray()
+func _read_already() -> Array:
+	if _parts.is_empty():
+		for m in RegEx.create_from_string("= load\\(\"(res://scripts/[a-z0-9_]+\\.gd)\"\\)").search_all(FileAccess.get_file_as_string("res://scripts/hollow_buildings.gd")):
+			_parts.append(m.get_string(1))
+		check(_parts.size() > 60, "(%d building scripts to watch)" % _parts.size())
+	return Array(_parts).filter(func(f: String) -> bool: return ResourceLoader.has_cached(f))
+
+
 # Every map file in there, in folders of its own as well.
 func _map_files(dir: String) -> Array:
 	var out := []
@@ -169,9 +180,13 @@ func _play(path: String) -> void:
 				check(met.is_empty(), "......its doors swing open and shut with none of the map's props in their way %s" % [met])
 		if side == "demon":
 			await _take_over()
+		var read := _read_already()
 		main.time_left = 0.0
 		await ticks(3)
 		check(main.state == main.State.HUNTING, "......the hunt begins")
+		await ticks(30)
+		var late := _read_already().filter(func(f: String) -> bool: return not f in read)
+		check(late.is_empty(), "......no building's script is read as it does, which stands the game still %s" % [late])
 		await _use_shrine(side)
 		if side == "angel":
 			for b in bots:
