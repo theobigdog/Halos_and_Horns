@@ -24,8 +24,8 @@ const MOODS := {
 	# Cherub Day Care: nap time. A low honey sun comes in at the windows and lies on the floor in bars; the room it doesn't reach is lilac, never black.
 	"nap_time": {"time": "day", "weather": "clear",
 		"look": {"sun_rot": -29.0, "sun_color": Color(1.0, 0.83, 0.56), "sun_energy": 2.4, "fill": 0.14, "fill_color": Color(0.74, 0.66, 1.0),
-			"top": Color(0.3, 0.36, 0.68), "mid": Color(0.56, 0.52, 0.78), "horizon": Color(1.0, 0.8, 0.62), "ground": Color(0.5, 0.42, 0.48),
-			"cloud": Color(1.0, 0.92, 0.86), "ambient": 0.85, "fog": Color(0.82, 0.68, 0.66), "exposure": 1.0, "mist": Color(1.0, 0.86, 0.66), "stars": 0.0},
+			"top": Color(0.42, 0.46, 0.7), "mid": Color(0.72, 0.66, 0.78), "horizon": Color(1.0, 0.84, 0.68), "ground": Color(0.5, 0.42, 0.48),
+			"cloud": Color(1.0, 0.92, 0.86), "ambient": 0.9, "fog": Color(0.86, 0.74, 0.7), "exposure": 1.07, "mist": Color(1.0, 0.86, 0.66), "stars": 0.0},
 		"sky": {"clouds": 0.55, "overcast": 0.0, "sun": 1.0, "fog": 0.6}},
 }
 

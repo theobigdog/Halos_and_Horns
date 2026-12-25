@@ -42,7 +42,7 @@ func _initialize() -> void:
 	_chest()
 	_windows()
 	_lights()
-	k.starts(Vector2(-18.2, 3.2), Vector2(17.6, -3.4))
+	k.starts(Vector2(-17.4, 4.4), Vector2(17.6, -3.4))
 	k.finished = true
 	k.save("day_care")
 	if "--ship" in OS.get_cmdline_user_args():
@@ -141,7 +141,7 @@ func _plaza() -> void:
 		["sandbox_dump_truck", 5.4, 3.0, 130.0], ["pool_ducky_yellow", 1.4, 5.3, 170.0], ["pool_ducky_yellow", 0.6, 5.5, 185.0], ["pool_ducky_angel", 2.2, 5.0, 165.0], ["furniture/pillow_A", -2.2, 5.2, 20.0],
 		["furniture/pillow_B", -3.0, 4.6, 60.0], ["furniture/book_set", -2.4, 5.7, 200.0], ["winter_present_round", -3.2, -5.2], ["sport_basketball", 3.2, -5.2]], RUG)
 	# between the rug and the rails
-	things([["sport_tricycle", 9.2, 0.6, 200.0], ["sport_tricycle", 9.6, 2.2, 160.0], ["sport_tricycle", -9.3, 1.6, 20.0], ["sandbox_excavator", -8.9, -2.8, 40.0], ["winter_present_box", 8.9, -4.6, 40.0], ["beach_basket", -8.4, 5.2, 130.0],
+	things([["sport_tricycle", 9.2, 0.6, 200.0], ["sport_tricycle", 9.6, 2.2, 160.0], ["sport_tricycle", -9.3, 1.6, 20.0], ["sandbox_excavator", -8.8, -4.6, 40.0], ["winter_present_box", 8.9, -4.6, 40.0], ["beach_basket", -8.4, 5.2, 130.0],
 		["furniture/chair_stool", 8.2, -5.4], ["furniture/chair_stool", 6.9, -6.4]])
 
 
@@ -175,18 +175,18 @@ func _castle() -> void:
 	block(5, c.x - 0.2, 2.25, c.y - 4.2, 2.0, 0.7)
 	# the bridge over the line
 	for q: Array in [[-14.5, 0, -2.0], [-14.4, 2, 5.0], [-9.4, 3, 3.0], [-9.5, 1, -4.0]]:
-		block(q[1], q[0], 0.0 if q[1] in [0, 3] else 2.0, -0.6, q[2])
-	block(6, -11.95, 4.0, -0.6, 0.0, 1.0, {"size": [1.13, 1.0, 1.0]})
-	block(2, -16.6, 0.0, -0.8, -6.0)
-	block(7, -19.65, 0.0, -0.8, 0.0)
-	block(0, -16.75, 2.0, -0.9, 20.0, 0.5)
-	block(1, -7.7, 0.0, 0.0, 30.0, 0.5)
-	block(3, -7.9, 0.0, -1.2, 8.0, 0.75)
+		block(q[1], q[0], 0.0 if q[1] in [0, 3] else 2.0, -2.0, q[2])
+	block(6, -11.95, 4.0, -2.0, 0.0, 1.0, {"size": [1.13, 1.0, 1.0]})
+	block(2, -16.6, 0.0, -2.2, -6.0)
+	block(7, -19.65, 0.0, -2.2, 0.0)
+	block(0, -16.75, 2.0, -2.3, 20.0, 0.5)
+	block(1, -7.7, 0.0, -1.4, 30.0, 0.5)
+	block(3, -7.9, 0.0, -2.6, 8.0, 0.75)
 	# what isn't built yet
-	block(1, -20.5, 0.0, -6.6, 14.0)
-	block(0, -17.2, 0.0, -4.7, -12.0)
-	block(4, -19.0, 0.0, -3.6)
-	block(6, -15.6, 0.0, -7.5, 8.0)
+	block(1, -20.5, 0.0, -7.6, 14.0)
+	block(0, -16.4, 0.0, -5.0, -12.0)
+	block(4, -19.0, 0.0, -5.0)
+	block(6, -15.6, 0.0, -7.9, 8.0)
 	block(3, -5.4, 0.0, -10.9, 33.0, 0.6)
 	block(4, -5.6, 0.0, -13.2, 0.0)
 	block(2, -20.4, 0.0, -13.2, 11.0)
@@ -195,10 +195,11 @@ func _castle() -> void:
 		["sandbox_dump_truck", -2.4, 0.4, 210.0], ["winter_present_flat", 2.4, -2.4, 15.0]])
 	things([["sarge_penguin", -16.7, -11.1, 180.0], ["pool_ducky_angel", -8.3, -11.2, 200.0]], 4.0)
 	things([["sarge_penguin", -12.0, -11.2, 185.0]], 3.2)
-	things([["plush_raccoon", -12.8, -0.6, 90.0]], 4.5)
-	things([["sandbox_excavator", -18.6, -11.4, 200.0], ["sandbox_dump_truck", -19.4, -9.2, 250.0], ["sandbox_dump_truck", -14.6, -4.4, 20.0], ["sandbox_excavator", -20.4, -10.4, 90.0], ["sandbox_pail", -20.9, -4.4], ["sandbox_pail", -14.6, -9.4],
-		["sport_basketball", -19.2, -16.4], ["sport_beachball", -20.3, -19.8], ["band_snare", -19.3, -18.2], ["tool_paint_red", -15.6, -3.2], ["tool_paint_white", -16.3, -3.5], ["furniture/book_set", -18.4, -13.0, 120.0],
-		["sandbox_sandcastle", -20.6, -2.9]])
+	things([["plush_raccoon", -12.8, -2.0, 90.0]], 4.5)
+	things([["sandbox_excavator", -18.6, -11.4, 200.0], ["sandbox_dump_truck", -19.2, -9.8, 250.0], ["sandbox_dump_truck", -14.1, -5.2, 20.0], ["sandbox_excavator", -20.6, -10.6, 90.0], ["sandbox_pail", -20.9, -4.4], ["sandbox_pail", -14.6, -9.4],
+		["sport_basketball", -19.2, -16.4], ["sport_beachball", -20.3, -19.8], ["band_snare", -19.3, -18.2], ["tool_paint_red", -14.9, -3.7], ["tool_paint_white", -14.1, -3.9], ["furniture/book_set", -18.4, -13.0, 120.0],
+		["sandbox_sandcastle", -20.7, -0.4], ["sport_beachball", -16.4, 0.9], ["beach_basket", -18.7, 0.4, 20.0], ["pool_ducky_yellow", -13.7, 0.8, 80.0], ["pool_ducky_yellow", -14.4, 0.9, 85.0], ["winter_present_tall", -20.8, -17.6, 10.0],
+		["furniture/chair_stool", -20.2, -15.6], ["sandbox_pail", -8.4, -5.6], ["sarge_penguin", -8.2, -13.6, 120.0], ["plush_raccoon", -7.7, -6.4, 330.0]])
 
 
 # --- north: story time. A ring of stools round the rocking chair, the cherubs' own shelves, music
@@ -281,7 +282,7 @@ func _reading() -> void:
 	piece("dc_bookcase", 1, CASE_B.x, CASE_B.y, 270.0)
 	piece("dc_block", 6, 16.75, 11.45, 0.0, TABLE - 0.12, {"rot": [0, 0, -3.9], "size": [1.0, 0.6, 0.6]})   # table to shelf
 	big("furniture/armchair_pillows", 15.4, 17.2, 200.0, 4.6)
-	big("furniture/lamp_standing", 10.3, 19.2, 0.0, 6.0)
+	big("furniture/lamp_standing", 10.3, 19.2, 0.0, 6.0, 0.0, {"color": "#fff0d4"})
 	things_at(CASE_B, 270.0, [["sport_beachball", 0.5, 0.4, 0.0], ["sarge_penguin", 2.9, 0.4, 0.0]], SHELF[0])
 	things_at(CASE_B, 270.0, [["pool_ducky_angel", -1.0, 0.5, 0.0], ["winter_present_flat", -0.9, -0.5, 0.0]], SHELF[1])
 	things_at(CASE_B, 270.0, [["band_snare", -2.2, 0.3, 0.0], ["plush_raccoon", 0.4, 0.5, 0.0]], SHELF[2])
@@ -305,7 +306,7 @@ func _chest() -> void:
 	block(5, -4.6, 0.0, 13.6, 62.0, 0.75)
 	things([["sport_basketball", -9.6, 10.6, 0.0], ["sport_beachball", -11.6, 7.4, 0.0], ["plush_raccoon", -8.6, 13.4, 140.0], ["sandbox_excavator", -10.8, 12.2, 100.0], ["band_tambourine", -9.4, 14.6, 0.0], ["pool_ducky_angel", -13.0, 9.9, 60.0],
 		["sandbox_dump_truck", -14.6, 8.4, 330.0], ["winter_present_round", -16.6, 7.2, 0.0], ["sport_tricycle", -19.6, 7.0, 120.0], ["band_snare", -7.4, 11.2, 0.0], ["sarge_penguin", -20.8, 12.0, 90.0], ["sport_beachball", -20.8, 20.8, 0.0],
-		["furniture/pillow_A", -18.6, 19.8, 45.0], ["honey_pot", -19.9, 18.6, 0.0], ["beach_basket", -20.9, 0.9, 90.0], ["furniture/chair_stool", -20.8, 8.4, 0.0], ["bookshelf_low_holy", -21.25, -1.6, 90.0]])
+		["furniture/pillow_A", -18.6, 19.8, 45.0], ["honey_pot", -19.9, 18.6, 0.0], ["beach_basket", -20.6, 2.0, 90.0], ["furniture/chair_stool", -20.8, 8.4, 0.0], ["bookshelf_low_holy", -21.25, 0.8, 90.0]])
 
 
 # --- the south side: the sun, paint and pots on the sills, a slide of their own
@@ -321,7 +322,7 @@ func _windows() -> void:
 	k.prop("plush_raccoon", -4.6, 21.2, 180.0, 5.4)
 	k.prop("sarge_penguin", 6.4, 21.2, 170.0, 5.4)
 	# the mouse holes' lodgers
-	things([["furniture/pillow_A", -6.8, -23.0, 90.0], ["honey_pot", -3.6, -23.0, 0.0], ["furniture/book_set", -23.2, -18.6, 90.0], ["honey_pot", 23.1, 18.6, 0.0]])
+	things([["furniture/pillow_A", -5.3, -22.5, 90.0], ["pool_ducky_yellow", -5.9, -22.6, 0.0], ["furniture/book_set", -22.6, -16.4, 90.0], ["pool_ducky_angel", 22.6, 16.4, 0.0]])
 
 
 # --- light: the sun does most of it (map_moods.gd, "nap_time"); the moon in its socket, the reading lamp, small ones where it is dark

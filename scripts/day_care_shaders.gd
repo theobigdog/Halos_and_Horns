@@ -9,7 +9,7 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const FS = preload("res://scripts/fine_shaders.gd")
 
-const MODES := {"paint": 0, "beech": 1, "paper": 2, "quilt": 3, "curtain": 4, "pages": 5, "glow": 6, "linen": 7, "felt": 8}
+const MODES := {"paint": 0, "beech": 1, "paper": 2, "quilt": 3, "curtain": 4, "pages": 5, "glow": 6, "linen": 7, "felt": 8, "gloss": 9}
 
 const CODE := """
 shader_type spatial;
@@ -68,14 +68,14 @@ void fragment() {
 	float rough = 0.6;
 	float spec = 0.4;
 	vec3 glow = vec3(0.0);
-	if (mode == 0) {          // enamel on wood: brush marks, a soft unevenness, worn to the wood along the edges, scuffed low down
+	if (mode == 0 || mode == 9) {   // (9: up where nobody wears it) enamel on wood: brush marks, a soft unevenness, worn to the wood along the edges, scuffed low down
 		float brush = n3(vec3(q.x * 2.2, q.y * 95.0, sd)) * seen(95.0, pw) + 0.6 * n3(vec3(q.x * 5.0, q.y * 37.0, sd + 4.0)) * seen(37.0, pw);
 		float soft_ = fb(lp * 0.9 + sd);
 		h = brush * 0.0011 + soft_ * 0.004;
 		float e = 1.0 - a;
-		float chew = fb(lp * 7.0 + sd) * 0.7 + n3(lp * 31.0 + sd) * 0.3 * seen(31.0, pw);
+		float chew = fb(lp * 17.0 + sd) * 0.7 + n3(lp * 70.0 + sd) * 0.3 * seen(70.0, pw);
 		float here = smoothstep(0.5, 0.68, n3(lp * 0.8 + sd * 1.7));      // (only in places, where one takes hold of it)
-		float bare = smoothstep(0.0, 0.05, e * 0.95 + chew * 0.5 - 1.13) * here;
+		float bare = smoothstep(0.0, 0.06, e * 1.3 + chew * 0.42 - 1.44) * here * (mode == 0 ? 1.0 : 0.0);
 		float rubbed = smoothstep(0.55, 1.0, e) * 0.45;
 		vec3 wood = vec3(0.86, 0.69, 0.47) * (0.86 + 0.2 * n3(vec3(q.x * 5.0, q.y * 60.0, sd)));
 		c *= 0.955 + 0.09 * soft_;
@@ -208,7 +208,7 @@ void fragment() {
 	NORMAL = bump(nn, VERTEX, h);
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
-	SPECULAR = spec;
+	SPECULAR = spec * smoothstep(0.02, 0.35, dot(nn, VIEW));   // (far off, an eased edge is one pixel, seen from its side: it glittered)
 	EMISSION = pow(clamp(glow, 0.0, 1.0), vec3(2.2)) * 1.5;
 }
 """

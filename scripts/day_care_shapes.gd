@@ -286,17 +286,17 @@ static func _lid(k: RefCounted) -> void:
 	for p: Vector2 in [Vector2(-x, -x), Vector2(x, -x), Vector2(x, x), Vector2(-x, x)]:
 		q.append([Vector3(p.x, 0.3, p.y), Vector3.DOWN, SKY.lightened(0.45), Vector2(p.x, 7.6 + p.y * 0.5 + p.y * 0.5)])
 	k.quad("paper", q[0], q[1], q[2], q[3])
-	flat(k, "paint", Vector3(-x, LID, -x), Vector3(W, 0, 0), Vector3(0, 0, W), CREAM, Vector3.UP)
+	flat(k, "gloss", Vector3(-x, LID, -x), Vector3(W, 0, 0), Vector3(0, 0, W), CREAM, Vector3.UP)
 	for s: float in [-1.0, 1.0]:
-		k.box("paint", Vector3(s * (x - 0.2), 0.225, 0), Vector3(0.4, 0.45, W), 0.05, WHITE, Basis(), 1)
-		k.box("paint", Vector3(0, 0.225, s * (x - 0.2)), Vector3(W - 0.8, 0.44, 0.4), 0.05, WHITE, Basis(), 1)
+		k.box("gloss", Vector3(s * (x - 0.2), 0.225, 0), Vector3(0.4, 0.45, W), 0.05, WHITE, Basis(), 1)
+		k.box("gloss", Vector3(0, 0.225, s * (x - 0.2)), Vector3(W - 0.8, 0.44, 0.4), 0.05, WHITE, Basis(), 1)
 	var c := (x - 0.4 + 0.2) * 0.5        # a coffer's middle; one beam each way between them
-	k.box("paint", Vector3(0, 0.235, 0), Vector3(0.4, 0.43, W - 0.8), 0.05, WHITE, Basis(), 1)
+	k.box("gloss", Vector3(0, 0.235, 0), Vector3(0.4, 0.43, W - 0.8), 0.05, WHITE, Basis(), 1)
 	for s: float in [-1.0, 1.0]:
-		k.box("paint", Vector3(s * c, 0.235, 0), Vector3(x - 0.6, 0.42, 0.4), 0.05, WHITE, Basis(), 1)
+		k.box("gloss", Vector3(s * c, 0.235, 0), Vector3(x - 0.6, 0.42, 0.4), 0.05, WHITE, Basis(), 1)
 		for t: float in [-1.0, 1.0]:
 			var h := (x - 0.6) * 0.5
-			k.frame("paint", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * c, 0.3, t * c)), Vector2(h + 0.01, h + 0.01), Vector2(h - 0.22, h - 0.22), 0.13, 0.05, CREAM)
+			k.frame("gloss", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * c, 0.3, t * c)), Vector2(h + 0.07, h + 0.07), Vector2(h - 0.22, h - 0.22), 0.13, 0.05, CREAM)
 	halo(k, "x_gilt", at(0, 0.02, 0), 0.34, 0.05, GOLD, 24)
 
 
@@ -473,7 +473,7 @@ static func _mouse_holes(k: RefCounted) -> void:
 	flat(k, "pages", Vector3(-dw, 0, z0), Vector3(0, 0, DEN.z), Vector3(0, dh, 0), Color(0.85, 0.78, 0.88), Vector3.RIGHT)
 	flat(k, "pages", Vector3(dw, 0, z0), Vector3(0, 0, DEN.z), Vector3(0, dh, 0), Color(0.85, 0.78, 0.88), Vector3.LEFT)
 	flat(k, "beech", Vector3(-dw, dh, z0), Vector3(2 * dw, 0, 0), Vector3(0, 0, DEN.z), BEECH.darkened(0.25), Vector3.DOWN)
-	flat(k, "beech", Vector3(-dw, BASE, -0.1), Vector3(2 * dw, 0, 0), Vector3(0, dh - BASE, 0), BEECH.darkened(0.2), Vector3.FORWARD)
+	flat(k, "beech", Vector3(-dw, BASE - 0.08, -0.112), Vector3(2 * dw, 0, 0), Vector3(0, dh - BASE + 0.08, 0), BEECH.darkened(0.2), Vector3.FORWARD)
 	face(k, "beech", -dw, HOLES[0] - 0.8, 0.0, BASE, -0.1, BEECH.darkened(0.2), Vector3.FORWARD)
 	face(k, "beech", HOLES[0] + 0.8, HOLES[1] - 0.8, 0.0, BASE, -0.1, BEECH.darkened(0.2), Vector3.FORWARD)
 	face(k, "beech", HOLES[1] + 0.8, dw, 0.0, BASE, -0.1, BEECH.darkened(0.2), Vector3.FORWARD)
@@ -613,7 +613,7 @@ static func _crib(k: RefCounted, look: int) -> void:
 		for face_: float in [-1.0, 1.0]:
 			var xf := Transform3D(Basis(Vector3.UP, PI * 0.5 * face_), Vector3(sx * hx + face_ * 0.135, up - 0.95 - (0.0 if head else 0.1), 0))
 			for sd: float in [-1.0, 1.0]:
-				wing(k, "paint", xf * Transform3D(Basis(), Vector3(sd * 0.32, -0.25, 0)), 1.7 if head else 1.3, sd, 0.06, SUN.lightened(0.25))
+				wing(k, "paint", xf * Transform3D(Basis(), Vector3(sd * 0.42, -0.25, 0)), 1.7 if head else 1.3, sd, 0.06, SUN.lightened(0.25))
 			halo(k, "x_gilt", xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.15, 0.04)), 0.38, 0.055, GOLD, 28)
 			k.frame("paint", xf * Transform3D(Basis(), Vector3(0, (y0 + BED) * 0.5 + 0.55 - up + 0.95, 0)), Vector2(w * 0.5 - 0.3, 0.42), Vector2(w * 0.5 - 0.44, 0.28), 0.05, 0.02, col)
 	# slats and the mattress on them
@@ -898,16 +898,18 @@ static func _track(k: RefCounted, look: int) -> void:
 			for p: Array in [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]]:
 				q.append([at_.call(e, p[0], p[1]), nrm, Color(BEECH, 0.3), Vector2(p[0], p[1])])
 			k.quad("beech", q[0], q[1], q[2], q[3])
-	# the peg that holds it to the next one, sunk in the middle: a disc and its neck, stained darker
+	# the peg that holds it to the next one, sunk in the middle: a disc and its neck, a dark line round them
 	var j0: Vector3 = at_.call(1.0, 0.0, TRACK_H + 0.003)
 	var d: Vector3 = (at_.call(1.0, 0.0, 0.0) - at_.call(0.96, 0.0, 0.0)).normalized()
 	var yaw := Basis(Vector3.UP, -Vector2(d.x, d.z).angle())
-	var peg := PackedVector2Array([Vector2(-0.05, 0.13), Vector2(-0.3, 0.13)])
-	for i in 15:
-		var a := lerpf(0.42, TAU - 0.42, i / 14.0)
-		peg.append(Vector2(-0.62, 0) + Vector2(cos(a), sin(a)) * 0.31)
-	peg.append_array([Vector2(-0.3, -0.13), Vector2(-0.05, -0.13)])
-	k.plate("beech", Transform3D(yaw * Basis(Vector3.RIGHT, -PI * 0.5), j0 - Vector3(0, 0.02, 0)), peg, 0.03, 0.01, Color(0.70, 0.47, 0.27))
+	for w: Array in [[0.022, 0.0, Color(0.36, 0.23, 0.14)], [0.0, 0.004, BEECH.darkened(0.1)]]:
+		var g: float = w[0]
+		var peg := PackedVector2Array([Vector2(-0.01, 0.13 + g), Vector2(-0.3, 0.13 + g)])
+		for i in 15:
+			var a := lerpf(0.42, TAU - 0.42, i / 14.0)
+			peg.append(Vector2(-0.62, 0) + Vector2(cos(a), sin(a)) * (0.31 + g))
+		peg.append_array([Vector2(-0.3, -0.13 - g), Vector2(-0.01, -0.13 - g)])
+		k.plate("beech", Transform3D(yaw * Basis(Vector3.RIGHT, -PI * 0.5), j0 - Vector3(0, 0.02 - float(w[1]), 0)), peg, 0.022, 0.002, w[2])
 
 
 static func _wheel(k: RefCounted, x: float, z: float, r: float, col: Color) -> void:
