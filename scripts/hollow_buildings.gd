@@ -285,6 +285,8 @@ const KINDS := {
 	"beach_bar": "Beach bar, Sin & Tonic (walk-in)",   # (Dec 24: beach_bar.gd)
 	"resort_hotel": "Resort hotel (open lobby, terrace up a stair)", "resort_pool": "Resort pool (wade in)",
 	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack", "beach_foam": "Sea foam (lay it on the water)",
+	"yard_garage": "Garage, open (walk through)", "folding_table": "Folding table (yard sale)", "sale_sign": "Lawn sign (yard sale)", "clothes_rack": "Clothes rack (yard sale)",   # (Dec 25: everything_must_go_pieces.gd)
+	"sale_banner": "Banner over a street (Everything Must Go)", "tree_house": "Tree house on stilts (climb up)", "trampoline": "Trampoline (put a bouncy pad in it)", "tube_man": "Dancing tube man",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
