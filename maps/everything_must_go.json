@@ -1295,7 +1295,7 @@
     1.864,
     -16.4
    ],
-   "prop": "dungeon/bottle_C_green",
+   "prop": "potion_jar_tall",
    "rot": [
     0.0,
     90.0,
@@ -1321,7 +1321,7 @@
    "pos": [
     -18.41,
     1.144,
-    -15.0
+    -15.3
    ],
    "prop": "med_tankard",
    "rot": [
@@ -1335,7 +1335,21 @@
    "pos": [
     -18.41,
     1.144,
-    -14.4
+    -14.85
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.41,
+    1.144,
+    -14.3
    ],
    "prop": "books",
    "rot": [
@@ -1377,9 +1391,9 @@
    "pos": [
     -18.41,
     0.424,
-    -14.8
+    -14.9
    ],
-   "prop": "med_rope",
+   "prop": "dungeon/trunk_small_A",
    "rot": [
     0.0,
     90.0,
@@ -1419,9 +1433,9 @@
    "pos": [
     -13.62,
     0.944,
-    -14.75
+    -14.8
    ],
-   "prop": "tool_tongs",
+   "prop": "tool_hammer_smith",
    "rot": [
     0.0,
     270.0,
@@ -1447,14 +1461,9 @@
    "pos": [
     -17.2,
     0.1,
-    -16.3
+    -16.4
    ],
-   "prop": "tool_grindstone",
-   "rot": [
-    0.0,
-    100.0,
-    0.0
-   ],
+   "prop": "dungeon/barrel_large",
    "type": "prop"
   },
   {
@@ -1548,34 +1557,25 @@
   },
   {
    "pos": [
-    -22.25,
+    -21.9,
     0.83,
-    -5.73
+    -5.72
    ],
-   "prop": "weapon_dagger",
+   "prop": "weapon_sword",
    "rot": [
     0.0,
-    4.0,
+    2.0,
     0.0
    ],
    "type": "prop"
   },
   {
    "pos": [
-    -21.35,
-    0.83,
-    -5.73
-   ],
-   "prop": "weapon_hatchet",
-   "type": "prop"
-  },
-  {
-   "pos": [
     -21.85,
     0.83,
-    -6.07
+    -6.06
    ],
-   "prop": "weapon_scimitar",
+   "prop": "weapon_sword",
    "rot": [
     0.0,
     180.0,
@@ -1596,28 +1596,23 @@
   },
   {
    "pos": [
-    -27.55,
+    -27.96,
     0.83,
-    -7.82
+    -8.0
    ],
-   "prop": "weapon_sword",
-   "rot": [
-    0.0,
-    2.0,
-    0.0
-   ],
+   "prop": "weapon_shield_heater",
    "type": "prop"
   },
   {
    "pos": [
-    -27.5,
+    -27.05,
     0.83,
-    -8.16
+    -8.0
    ],
-   "prop": "weapon_longsword",
+   "prop": "weapon_shield_round",
    "rot": [
     0.0,
-    180.0,
+    340.0,
     0.0
    ],
    "type": "prop"
@@ -1644,16 +1639,7 @@
   },
   {
    "pos": [
-    -22.05,
-    0.83,
-    -8.05
-   ],
-   "prop": "potion_vial_hex",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -21.6,
+    -21.97,
     0.83,
     -8.0
    ],
@@ -1662,11 +1648,20 @@
   },
   {
    "pos": [
-    -21.17,
+    -21.5,
     0.83,
-    -8.03
+    -8.05
    ],
-   "prop": "potion_vial_large",
+   "prop": "potion_jar_tall",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.13,
+    0.83,
+    -7.97
+   ],
+   "prop": "potion_jar_tall",
    "type": "prop"
   },
   {
@@ -1689,7 +1684,7 @@
     0.05,
     -10.1
    ],
-   "prop": "medieval/weaponrack",
+   "prop": "weaponrack_armed",
    "rot": [
     0.0,
     360.0,
@@ -1745,7 +1740,7 @@
     0.05,
     -9.9
    ],
-   "prop": "med_throne",
+   "prop": "med_dummy",
    "rot": [
     0.0,
     356.1,
@@ -1773,7 +1768,7 @@
     0.05,
     -8.65
    ],
-   "prop": "dungeon/chest",
+   "prop": "dungeon/trunk_large_A",
    "rot": [
     0.0,
     90.3,
@@ -1825,20 +1820,6 @@
   },
   {
    "pos": [
-    -23.45,
-    0.05,
-    -10.0
-   ],
-   "prop": "med_lectern",
-   "rot": [
-    0.0,
-    12.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     -28.8,
     0.05,
     -5.2
@@ -1857,7 +1838,7 @@
     0.05,
     -7.0
    ],
-   "prop": "medieval/flag_yellow",
+   "prop": "medieval/flag_red",
    "rot": [
     0.0,
     91.1,
@@ -1896,7 +1877,7 @@
     0.05,
     -21.0
    ],
-   "prop": "tool_axe_block",
+   "prop": "med_casks",
    "rot": [
     0.0,
     3.2,
@@ -1924,7 +1905,7 @@
     0.05,
     -22.9
    ],
-   "prop": "med_scarecrow",
+   "prop": "medieval/target",
    "rot": [
     0.0,
     200.0,
@@ -2103,7 +2084,7 @@
     0.424,
     -15.0
    ],
-   "prop": "city/trash_B",
+   "prop": "band_lute",
    "rot": [
     0.0,
     90.0,
@@ -2205,7 +2186,7 @@
     0.1,
     -16.6
    ],
-   "prop": "band_bassdrum",
+   "prop": "band_bass",
    "type": "prop"
   },
   {
@@ -2441,7 +2422,7 @@
     0.05,
     -6.6
    ],
-   "prop": "band_xylophone",
+   "prop": "band_snare",
    "rot": [
     0.0,
     3.3,
@@ -2469,7 +2450,7 @@
     0.05,
     -8.4
    ],
-   "prop": "band_bagpipes",
+   "prop": "band_bassdrum",
    "rot": [
     0.0,
     3.4,
@@ -2483,7 +2464,7 @@
     0.05,
     -8.4
    ],
-   "prop": "band_snare",
+   "prop": "band_tuba",
    "rot": [
     0.0,
     359.5,
@@ -2682,7 +2663,7 @@
     3.45,
     -13.7
    ],
-   "prop": "city/box_A",
+   "prop": "dungeon/trunk_medium_A",
    "rot": [
     0.0,
     30.0,
@@ -2740,7 +2721,7 @@
     0.05,
     -21.6
    ],
-   "prop": "pool_lawn_aqua",
+   "prop": "pool_lawn_orange",
    "rot": [
     0.0,
     26.5,
@@ -3099,7 +3080,7 @@
     0.05,
     -10.888
    ],
-   "prop": "apron_bakers_stripe",
+   "prop": "apron_bakers_gingham",
    "rot": [
     0.0,
     343.4,
@@ -3215,7 +3196,7 @@
     0.83,
     10.919
    ],
-   "prop": "fruit_bowl",
+   "prop": "donut_tower",
    "rot": [
     0.0,
     190.0,
@@ -3285,7 +3266,7 @@
     0.15,
     -16.309
    ],
-   "prop": "restaurant/kitchentable_A",
+   "prop": "furniture/table_medium",
    "rot": [
     0.0,
     339.0,
@@ -3295,11 +3276,11 @@
   },
   {
    "pos": [
-    12.212,
+    12.026,
     0.15,
-    -16.646
+    -16.718
    ],
-   "prop": "restaurant/chair_A",
+   "prop": "furniture/chair_A",
    "rot": [
     0.0,
     69.0,
@@ -3327,7 +3308,7 @@
     0.15,
     -18.361
    ],
-   "prop": "restaurant/crate_buns",
+   "prop": "flour_sack",
    "rot": [
     0.0,
     344.0,
@@ -3337,11 +3318,11 @@
   },
   {
    "pos": [
-    13.369,
-    0.91,
-    -16.309
+    13.555,
+    0.905,
+    -16.238
    ],
-   "prop": "bakery_rolling_pin",
+   "prop": "bakery_macarons",
    "rot": [
     0.0,
     4.0,
@@ -3452,7 +3433,7 @@
     0.05,
     -22.4
    ],
-   "prop": "honey_pot",
+   "prop": "flower_pot_geraniums",
    "type": "prop"
   },
   {
@@ -3461,7 +3442,7 @@
     0.05,
     -21.9
    ],
-   "prop": "yard_chair_red",
+   "prop": "yard_chair_white",
    "rot": [
     0.0,
     200.0,
@@ -3657,10 +3638,10 @@
     0.83,
     6.56
    ],
-   "prop": "halloween/ribcage",
+   "prop": "halloween/skull",
    "rot": [
     0.0,
-    270.0,
+    290.0,
     0.0
    ],
    "type": "prop"
@@ -3811,7 +3792,7 @@
     0.05,
     -1.5
    ],
-   "prop": "halloween/grave_B",
+   "prop": "halloween/gravemarker_A",
    "rot": [
     0.0,
     272.2,
@@ -3853,7 +3834,7 @@
     0.05,
     -1.5
    ],
-   "prop": "tnt_crate",
+   "prop": "powder_keg",
    "rot": [
     0.0,
     276.4,
@@ -3881,7 +3862,7 @@
     0.05,
     3.4
    ],
-   "prop": "jack_o_lantern_scary",
+   "prop": "jack_o_lantern_grin",
    "rot": [
     0.0,
     260.0,
@@ -4221,7 +4202,7 @@
     0.05,
     -14.167
    ],
-   "prop": "halloween/pumpkin_yellow",
+   "prop": "halloween/pumpkin_orange",
    "rot": [
     0.0,
     50.3,
@@ -4235,7 +4216,7 @@
     0.05,
     -14.133
    ],
-   "prop": "halloween/pumpkin_orange_small",
+   "prop": "jack_o_lantern_grin",
    "rot": [
     0.0,
     322.3,
@@ -4333,10 +4314,24 @@
     0.05,
     -9.4
    ],
-   "prop": "halloween/coffin",
+   "prop": "halloween/coffin_decorated",
    "rot": [
     0.0,
     100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.8,
+    0.05,
+    -7.4
+   ],
+   "prop": "pool_ducky_devil",
+   "rot": [
+    0.0,
+    40.0,
     0.0
    ],
    "type": "prop"
@@ -4541,7 +4536,7 @@
     0.83,
     8.3
    ],
-   "prop": "furniture/pictureframe_standing_B",
+   "prop": "furniture/pictureframe_standing_A",
    "rot": [
     0.0,
     180.0,
@@ -4683,7 +4678,7 @@
     0.05,
     10.4
    ],
-   "prop": "bookcase_tall_holy",
+   "prop": "bookcase_tall_plain",
    "rot": [
     0.0,
     179.6,
@@ -4711,7 +4706,7 @@
     0.05,
     10.4
    ],
-   "prop": "bookcase_tall_holy",
+   "prop": "bookcase_tall_plain",
    "rot": [
     0.0,
     179.7,
@@ -4725,7 +4720,7 @@
     0.05,
     12.0
    ],
-   "prop": "bookshelf_low_holy",
+   "prop": "bookshelf_low_plain",
    "rot": [
     0.0,
     179.9,
@@ -4823,7 +4818,7 @@
     0.05,
     12.1
    ],
-   "prop": "yard_birdhouse_barn",
+   "prop": "yard_birdhouse_cottage",
    "rot": [
     0.0,
     179.9,
@@ -4992,7 +4987,7 @@
     0.05,
     24.6
    ],
-   "prop": "furniture/armchair_pillows",
+   "prop": "furniture/armchair",
    "rot": [
     0.0,
     80.0,
@@ -5020,7 +5015,21 @@
     0.05,
     24.3
    ],
-   "prop": "med_bucket",
+   "prop": "flower_bucket_tulips",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.05,
+    26.0
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -5092,7 +5101,7 @@
     0.424,
     19.6
    ],
-   "prop": "beach_basket",
+   "prop": "sport_volleyball",
    "rot": [
     0.0,
     270.0,
@@ -5106,7 +5115,7 @@
     0.424,
     18.95
    ],
-   "prop": "sport_volleyball",
+   "prop": "sport_basketball",
    "rot": [
     0.0,
     270.0,
@@ -5162,7 +5171,7 @@
     1.144,
     17.8
    ],
-   "prop": "tool_nails",
+   "prop": "tool_box",
    "rot": [
     0.0,
     270.0,
@@ -5176,7 +5185,7 @@
     1.144,
     19.4
    ],
-   "prop": "winter_present_flat",
+   "prop": "winter_present_box",
    "rot": [
     0.0,
     270.0,
@@ -5190,7 +5199,7 @@
     1.864,
     18.0
    ],
-   "prop": "beach_towels",
+   "prop": "books",
    "rot": [
     0.0,
     270.0,
@@ -5204,7 +5213,7 @@
     0.944,
     19.6
    ],
-   "prop": "tool_drill",
+   "prop": "tool_hammer_smith",
    "rot": [
     0.0,
     90.0,
@@ -5326,7 +5335,7 @@
     0.05,
     10.9
    ],
-   "prop": "furniture/couch_pillows",
+   "prop": "furniture/couch",
    "rot": [
     0.0,
     180.0,
@@ -5382,7 +5391,7 @@
     0.05,
     11.1
    ],
-   "prop": "bookcase_tall_modern",
+   "prop": "bookcase_tall_plain",
    "rot": [
     0.0,
     180.0,
@@ -5396,7 +5405,7 @@
     0.465,
     9.2
    ],
-   "prop": "furniture/cactus_medium_A",
+   "prop": "flower_vase_roses",
    "rot": [
     0.0,
     180.0,
@@ -5541,7 +5550,7 @@
     0.15,
     18.9
    ],
-   "prop": "furniture/chair_B",
+   "prop": "furniture/chair_A",
    "rot": [
     0.0,
     30.0,
@@ -5569,7 +5578,7 @@
     0.15,
     15.9
    ],
-   "prop": "furniture/cabinet_medium",
+   "prop": "furniture/cabinet_small",
    "rot": [
     0.0,
     90.0,
@@ -5673,7 +5682,7 @@
     0.05,
     24.4
    ],
-   "prop": "pool_lounger_teak",
+   "prop": "pool_lounger_white",
    "rot": [
     0.0,
     8.1,
@@ -5701,7 +5710,7 @@
     0.05,
     23.7
    ],
-   "prop": "yard_umbrella_blue",
+   "prop": "yard_umbrella_yellow",
    "type": "prop"
   },
   {
@@ -5777,11 +5786,16 @@
   },
   {
    "pos": [
-    -12.35,
+    -12.4,
     0.83,
     22.52
    ],
-   "prop": "tool_drill_brace",
+   "prop": "tool_saw",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -5936,7 +5950,7 @@
     0.83,
     12.108
    ],
-   "prop": "sandbox_excavator",
+   "prop": "sandbox_dump_truck",
    "rot": [
     0.0,
     279.0,
@@ -6078,7 +6092,7 @@
     0.05,
     13.959
    ],
-   "prop": "pool_float_yellow",
+   "prop": "pool_ring_donut",
    "rot": [
     0.0,
     180.7,
@@ -6092,7 +6106,7 @@
     0.05,
     13.764
    ],
-   "prop": "pool_ring_donut",
+   "prop": "pool_float_pink",
    "rot": [
     0.0,
     183.9,
@@ -6106,7 +6120,7 @@
     0.05,
     13.569
    ],
-   "prop": "pool_ring_wave",
+   "prop": "pool_ring_donut",
    "rot": [
     0.0,
     174.9,
@@ -6176,7 +6190,7 @@
     0.15,
     19.198
    ],
-   "prop": "furniture/chair_A_wood",
+   "prop": "furniture/chair_A",
    "rot": [
     0.0,
     99.0,
@@ -6204,7 +6218,7 @@
     3.45,
     22.239
    ],
-   "prop": "furniture/bed_single_B",
+   "prop": "furniture/bed_single_A",
    "rot": [
     0.0,
     279.0,
@@ -6387,11 +6401,16 @@
   },
   {
    "pos": [
-    23.6,
+    24.7,
     0.05,
-    17.0
+    18.7
    ],
-   "prop": "pool_ball_sunset",
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -6405,11 +6424,16 @@
   },
   {
    "pos": [
-    28.6,
+    28.4,
     0.05,
     21.0
    ],
-   "prop": "pool_noodles",
+   "prop": "sandbox_dump_truck",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
    "type": "prop"
   },
   {
@@ -6418,7 +6442,7 @@
     0.05,
     23.4
    ],
-   "prop": "pool_mattress_rainbow",
+   "prop": "pool_mattress_blue",
    "rot": [
     0.0,
     80.0,
@@ -6496,11 +6520,11 @@
   },
   {
    "pos": [
-    27.05,
+    26.95,
     0.805,
-    27.6
+    27.65
    ],
-   "prop": "restaurant/jar_A_small",
+   "prop": "cupcake_giant",
    "type": "prop"
   },
   {
@@ -6509,7 +6533,7 @@
     0.05,
     26.9
    ],
-   "prop": "beach_ring",
+   "prop": "pool_ring_donut",
    "type": "prop"
   },
   {
@@ -6532,7 +6556,7 @@
     2.41,
     24.2
    ],
-   "prop": "furniture/pillow_B",
+   "prop": "plush_raccoon",
    "type": "prop"
   },
   {
@@ -6835,7 +6859,7 @@
     0.03,
     -28.7
    ],
-   "prop": "dungeon/table_medium_broken",
+   "prop": "rocking_chair",
    "rot": [
     0.0,
     20.0,
@@ -6849,7 +6873,7 @@
     0.03,
     -28.8
    ],
-   "prop": "outhouse_prop_garden",
+   "prop": "restaurant/fridge_A",
    "rot": [
     0.0,
     354.0,
@@ -6863,7 +6887,7 @@
     0.03,
     -28.7
    ],
-   "prop": "furniture/chair_C",
+   "prop": "furniture/chair_A",
    "rot": [
     0.0,
     60.0,
@@ -6875,9 +6899,9 @@
    "pos": [
     -3.0,
     0.03,
-    -26.9
+    -27.4
    ],
-   "prop": "med_wheel",
+   "prop": "furniture/lamp_standing",
    "rot": [
     0.0,
     15.0,
@@ -7145,7 +7169,7 @@
     0.05,
     27.9
    ],
-   "prop": "pool_sling_blue",
+   "prop": "pool_sling_red",
    "rot": [
     0.0,
     190.0,
@@ -7159,7 +7183,7 @@
     0.84,
     27.4
    ],
-   "prop": "fruit_watermelon_cut",
+   "prop": "bread_basket",
    "rot": [
     0.0,
     20.0,

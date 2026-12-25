@@ -21,6 +21,7 @@ const ALLEY := -25.4              # the back fences; the alley is north of them
 const LAWN := 0.05
 const TABLE := 0.780
 const TEA := 0.755
+const TEATABLE := 0.755
 
 var k: RefCounted
 var noise := FastNoiseLite.new()
@@ -250,30 +251,29 @@ func gate(x: float, z: float, yaw: float, wood: int) -> void:
 
 func _adventurer() -> void:
 	k.b("cottage", -23.2, -14.5, 0.0, {"look": 3})
-	garage(-16.0, -14.0, 0.0, 2, [["dungeon/bottle_C_green", -2.4, 2], ["potion_jar_squat", -1.8, 2], ["med_tankard", -1.0, 1], ["books", -0.4, 1], ["furniture/book_set", -2.3, 1], ["weapon_shield_round", -2.2, 0], ["med_rope", -0.8, 0], ["dungeon/candle_triple", -0.6, 2]],
-			[["tool_hammer_smith", -2.2, 0], ["tool_tongs", -0.75, 0]])
+	garage(-16.0, -14.0, 0.0, 2, [["potion_jar_tall", -2.4, 2], ["potion_jar_squat", -1.8, 2], ["med_tankard", -1.3, 1], ["med_tankard", -0.85, 1], ["books", -0.3, 1], ["furniture/book_set", -2.3, 1], ["weapon_shield_round", -2.2, 0], ["dungeon/trunk_small_A", -0.9, 0], ["dungeon/candle_triple", -0.6, 2]],
+			[["tool_hammer_smith", -2.2, 0], ["tool_hammer_smith", -0.8, 0]])
 	p("tool_anvil", 0.75, -1.9, 20)
-	p("tool_grindstone", -1.2, -2.3, 100)
+	p("dungeon/barrel_large", -1.2, -2.4, 0)
 	p("med_casks", 1.9, 1.5, 270)
 	p("med_handcart", -1.75, 1.9, 60)
 	home(-23.2, -5.0, 0.0)
 	says(7, 4.1, 0.0, 8)
 	table(1, -4.3, -0.9, 0, [["weapon_shield_round", -0.45, 0.0, 10], ["weapon_shield_heater", 0.46, 0.0, 0]])
-	table(2, 1.35, -0.9, 0, [["weapon_dagger", -0.4, 0.17, 4], ["weapon_hatchet", 0.5, 0.17, 0], ["weapon_scimitar", 0.0, -0.17, 180]])
-	table(1, -4.3, -3.0, 0, [["weapon_sword", -0.05, 0.18, 2], ["weapon_longsword", 0.0, -0.16, 180]])
-	table(2, 1.35, -3.0, 0, [["potion_jar_tall", -0.65, -0.05], ["potion_vial_hex", -0.2, -0.05], ["potion_jar_squat", 0.25, 0.0], ["potion_vial_large", 0.68, -0.03]])
-	row(["weaponrack_armed", "medieval/weaponrack", "weaponrack_armed"], -5.5, -5.1, -2.8, -5.1, 0, 2)
-	row(["med_dummy", "medieval/target", "med_throne"], 0.9, -5.0, 3.15, -4.9)
+	table(2, 1.35, -0.9, 0, [["weapon_sword", -0.05, 0.18, 2], ["weapon_sword", 0.0, -0.16, 180]])
+	table(1, -4.3, -3.0, 0, [["weapon_shield_heater", -0.46, 0.0, 0], ["weapon_shield_round", 0.45, 0.0, -20]])
+	table(2, 1.35, -3.0, 0, [["potion_jar_tall", -0.65, -0.05], ["potion_jar_squat", -0.12, 0.0], ["potion_jar_tall", 0.35, -0.05], ["potion_jar_tall", 0.72, 0.03]])
+	row(["weaponrack_armed", "weaponrack_armed", "weaponrack_armed"], -5.5, -5.1, -2.8, -5.1, 0, 2)
+	row(["med_dummy", "medieval/target", "med_dummy"], 0.9, -5.0, 3.15, -4.9)
 	# chests by size, down the side of the driveway
-	for e: Array in [["dungeon/chest_gold", -5.1], ["dungeon/chest", -3.65], ["dungeon/trunk_large_A", -2.3], ["dungeon/trunk_medium_A", -1.25], ["dungeon/trunk_small_A", -0.5]]:
+	for e: Array in [["dungeon/chest_gold", -5.1], ["dungeon/trunk_large_A", -3.65], ["dungeon/trunk_large_A", -2.3], ["dungeon/trunk_medium_A", -1.25], ["dungeon/trunk_small_A", -0.5]]:
 		p(e[0], 4.2, e[1], 90 + k.rng.randf_range(-2, 2))
-	p("med_lectern", -0.25, -5.0, 12)
-	row(["medieval/flag_red", "medieval/flag_yellow"], -5.6, -0.2, -5.6, -2.0, 90)
+	row(["medieval/flag_red", "medieval/flag_red"], -5.6, -0.2, -5.6, -2.0, 90)
 	# the back yard: a forge fire gone cold, wood to split
 	home(-22.0, -21.5, 0.0)
 	b("firepit_stone", 0.0, 0.6)
-	row(["med_cauldron", "tool_axe_block", "hay"], -3.2, -0.6, -1.5, 1.6, 30, 30)
-	p("med_scarecrow", 3.0, -1.4, 200)
+	row(["med_cauldron", "med_casks", "hay"], -3.2, -0.6, -1.5, 1.6, 30, 30)
+	p("medieval/target", 3.0, -1.4, 200)
 	p("hay", 4.6, -1.6, 85)
 	p("dungeon/barrel_large", 1.8, 1.9, 0)
 	tree("oak", -26.8, -21.8, 40, 0.8)
@@ -281,13 +281,13 @@ func _adventurer() -> void:
 
 func _band() -> void:
 	k.b("townhouse", -6.6, -15.6, 0.0, {"look": 2})
-	garage(1.2, -14.2, 0.0, 1, [["band_tambourine", -2.4, 1], ["books", -1.5, 1], ["band_accordion", -0.6, 1, 0], ["furniture/book_set", -2.3, 2], ["party_disco_ball", -1.1, 2], ["band_lute", -2.2, 0], ["city/trash_B", -0.8, 0]],
+	garage(1.2, -14.2, 0.0, 1, [["band_tambourine", -2.4, 1], ["books", -1.5, 1], ["band_accordion", -0.6, 1, 0], ["furniture/book_set", -2.3, 2], ["party_disco_ball", -1.1, 2], ["band_lute", -2.2, 0], ["band_lute", -0.8, 0]],
 			[["band_trumpet", -2.3, 0], ["band_violin", -1.0, 0]])
 	b("dance_floor", 0.0, 0.2, 0, {"scale": 0.58, "loose": true, "y": 0.0, "power": 1})
 	b("disco_ball", 0.0, 0.25, 0, {"loose": true, "y": 3.94, "power": 1})
 	b("power_lever_wall_modern", 2.68, 0.55, 270, {"loose": true, "y": 1.05, "power": 1})
 	p("furniture/couch", -2.0, 1.55, 90)
-	p("band_bassdrum", 0.9, -2.4, 0)
+	p("band_bass", 0.9, -2.4, 0)
 	p("band_synth", -0.9, -2.5, 0)
 	# one lawn, two sales: a picket fence down the middle, because they are not speaking
 	home(-7.6, -7.5, 0.0)
@@ -299,8 +299,8 @@ func _band() -> void:
 	row(["band_bassdrum", "band_snare", "band_guitar", "band_guitar"], -3.8, 0.9, -1.0, 0.9)
 	row(["band_synth", "band_tuba", "band_bass"], -3.6, -0.9, -1.1, -0.9)
 	table(4, -2.6, -2.7, 0, [["band_trumpet", -0.4, 0.05, 8], ["band_tambourine", 0.35, 0.05], ["band_tambourine", 0.72, -0.12]])
-	row(["band_guitar", "band_xylophone", "band_accordion"], 0.75, 0.9, 1.75 + 0.55, 0.9)
-	row(["band_bagpipes", "band_snare"], 0.9, -0.9, 2.1, -0.9)
+	row(["band_guitar", "band_snare", "band_accordion"], 0.75, 0.9, 1.75 + 0.55, 0.9)
+	row(["band_bassdrum", "band_tuba"], 0.9, -0.9, 2.1, -0.9)
 	table(2, 1.35, -2.7, 0, [["band_violin", -0.42, 0.0, 5], ["band_lute", 0.42, 0.0, -6]])
 	# the right side of the front walk: what neither of them wants
 	home(-2.4, -7.5, 0.0)
@@ -310,12 +310,12 @@ func _band() -> void:
 	# indoors: boxes, half packed
 	home(-6.6, -15.6, 0.0)
 	for e: Array in [["city/box_A", 0.4, -2.2, 15, 0.0], ["city/box_B", 1.4, -2.4, -20, 0.0], ["furniture/armchair", 2.2, 0.7, 250, 0.0], ["furniture/lamp_standing", 2.9, 1.9, 0, 0.0], ["furniture/table_low", 0.3, 0.6, 5, 0.0],
-			["furniture/bed_single_A", -1.5, -2.2, 90, 3.3], ["furniture/cabinet_small", 1.0, -2.6, 0, 3.3], ["band_guitar", 2.6, 0.2, 260, 3.3], ["city/box_A", -0.4, 1.9, 30, 3.3], ["books", 1.4, 2.3, 20, 3.3]]:
+			["furniture/bed_single_A", -1.5, -2.2, 90, 3.3], ["furniture/cabinet_small", 1.0, -2.6, 0, 3.3], ["band_guitar", 2.6, 0.2, 260, 3.3], ["dungeon/trunk_medium_A", -0.4, 1.9, 30, 3.3], ["books", 1.4, 2.3, 20, 3.3]]:
 		p(e[0], e[1], e[2], e[3], 0.10 + e[4])
 	# the back yard
 	home(-6.6, -22.5, 0.0)
 	b("picnic_table", 1.6, 0.4, 12)
-	row(["pool_lawn_orange", "pool_lawn_aqua"], -2.6, 0.6, -1.3, 0.9, 30, 20)
+	row(["pool_lawn_orange", "pool_lawn_orange"], -2.6, 0.6, -1.3, 0.9, 30, 20)
 	b("firepit_bowl", -2.2, -0.9)
 	p("beach_cooler", -3.7, 0.2, 60)
 	p("band_guitar", -0.4, -1.4, 10)
@@ -330,7 +330,7 @@ func _baker() -> void:
 	table(3, 0.7, 6.4, 0, [["pie_cherry", -0.45, 0.0], ["pie_cherry", 0.45, 0.0, 30]])
 	table(6, 3.0, 6.4, 0, [["bakery_croissants", -0.45, 0.0], ["bread_basket", 0.45, 0.0]])
 	row(["restaurant/oven", "restaurant/stove_single", "restaurant/fridge_A"], -5.6, 3.6 + 0.2, -2.2 + 0.1, 3.6 + 0.2, 0, 2)
-	row(["stand_mixer", "stand_mixer", "apron_bakers_stripe", "apron_bakers_gingham"], 1.2, 4.35, 3.8, 4.35, 0, 6)
+	row(["stand_mixer", "stand_mixer", "apron_bakers_gingham", "apron_bakers_gingham"], 1.2, 4.35, 3.8, 4.35, 0, 6)
 	p("cake_tiered", -1.0, 4.6)
 	p("flour_sack", 4.9, 4.9, 12)
 	p("flour_sack", 4.95, 4.87, 100, 0.165)
@@ -338,22 +338,22 @@ func _baker() -> void:
 	# lemonade across the street: the kids have a stand of their own
 	home(2.5, 11.4, 190.0)
 	says(15, -1.5, 0.9, 10)
-	table(3, 0.0, 0.4, 0, [["fruit_bowl", -0.5, 0.0], ["restaurant/jar_A_large", 0.1, 0.05], ["restaurant/jar_A_large", 0.6, -0.05]])
+	table(3, 0.0, 0.4, 0, [["donut_tower", -0.5, 0.0], ["restaurant/jar_A_large", 0.1, 0.05], ["restaurant/jar_A_large", 0.6, -0.05]])
 	p("yard_umbrella_yellow", 1.35, 0.1)
 	p("yard_chair_white", -0.3, -0.8, 5)
 	# indoors
 	home(12.5, -16.0, 339.0)
-	for e: Array in [["restaurant/kitchentable_A", 0.7, -0.6, 0], ["restaurant/chair_A", -0.5, -0.5, 90], ["flour_sack", 2.4, 1.6, 60], ["restaurant/crate_buns", -1.9, -1.8, 5]]:
+	for e: Array in [["furniture/table_medium", 0.7, -0.6, 0], ["furniture/chair_A", -0.7, -0.5, 90], ["flour_sack", 2.4, 1.6, 60], ["flour_sack", -1.9, -1.8, 5]]:
 		p(e[0], e[1], e[2], e[3], 0.10)
-	p("bakery_rolling_pin", 0.7, -0.6, 25, 0.86)
+	p("bakery_macarons", 0.9, -0.6, 25, 0.10 + TEATABLE)
 	# the garden behind: beehives, a rose arch
 	home(12.0, -22.8, 0.0)
 	b("flowers_rose_arch", -4.6, 1.3, 90)
 	row(["beehive", "beehive", "beehive"], -2.2, -1.2, 0.6, -1.2, 0, 10)
 	row(["yard_birdhouse_cottage", "flower_pot_geraniums"], 2.6, -1.3, 4.3, -1.2)
 	b("flowers_bed_round", 2.0, 0.9)
-	p("honey_pot", -0.8, 0.4)
-	p("yard_chair_red", 0.5, 0.9, 200)
+	p("flower_pot_geraniums", -0.8, 0.4)
+	p("yard_chair_white", 0.5, 0.9, 200)
 
 
 func _demon() -> void:
@@ -364,13 +364,13 @@ func _demon() -> void:
 	says(11, 0.1, 8.9, 0)
 	says(10, 3.4, 8.7, -6)
 	table(4, 5.0, 7.8, 0, [["halloween/skull", -0.52, 0.0, 10], ["halloween/skull", 0.2, 0.0, -14], ["dungeon/candle_triple", 0.72, 0.0]])
-	table(4, 5.0, 5.7, 0, [["potion_eye_jar", -0.6, 0.0], ["potion_eye_jar", -0.04, 0.0, 70], ["halloween/ribcage", 0.56, 0.0]])
+	table(4, 5.0, 5.7, 0, [["potion_eye_jar", -0.6, 0.0], ["potion_eye_jar", -0.04, 0.0, 70], ["halloween/skull", 0.56, 0.0, 20]])
 	row(["evil_pot_watchers", "evil_pot_gnasher", "evil_pot_watchers", "evil_pot_gnasher"], 7.2, 8.6, 7.2, 5.0, 0, 20)
 	row(["halloween/coffin", "halloween/coffin_decorated", "halloween/coffin"], -6.4, 6.4, -2.5, 6.4, 0, 2)
-	row(["halloween/gravestone", "halloween/gravemarker_A", "halloween/gravestone", "halloween/grave_B"], -7.0, 4.3, -2.5, 4.3, 0, 3)
-	row(["powder_keg", "powder_keg", "tnt_crate"], -4.8, 8.6, -2.5, 8.75, 0, 8)
+	row(["halloween/gravestone", "halloween/gravemarker_A", "halloween/gravestone", "halloween/gravemarker_A"], -7.0, 4.3, -2.5, 4.3, 0, 3)
+	row(["powder_keg", "powder_keg", "powder_keg"], -4.8, 8.6, -2.5, 8.75, 0, 8)
 	p("jack_o_lantern_grin", 0.25, 5.6, 5)
-	p("jack_o_lantern_scary", 2.4, 5.7, -10)
+	p("jack_o_lantern_grin", 2.4, 5.7, -10)
 	b("evil_tree_small", 5.4, 3.6, 30)
 	k.b("evil_bush_med", 20.4, -4.7, 0, {"loose": true})
 	says(14, -6.2, 8.8, 12)
@@ -384,11 +384,12 @@ func _demon() -> void:
 		b(e[0], e[1], e[2], 40.0 * e[1], {"pad": 0.0})
 	row(["halloween/lantern_standing_gothic", "med_cauldron", "med_cauldron", "halloween/lantern_standing_gothic"], 0.6, 2.6, 3.9, 2.6, 0, 8)
 	row(["med_cage", "med_cage", "med_cage"], 5.3, -0.2, 5.3, 3.4, 90, 4)
-	row(["halloween/pumpkin_orange", "halloween/pumpkin_yellow", "halloween/pumpkin_orange_small", "halloween/pumpkin_orange"], -7.2, 0.8, -4.6, 0.9, 0, 60)
+	row(["halloween/pumpkin_orange", "halloween/pumpkin_orange", "jack_o_lantern_grin", "halloween/pumpkin_orange"], -7.2, 0.8, -4.6, 0.9, 0, 60)
 	row(["bookcase_tall_hell", "bookcase_tall_hell"], 5.6, -3.1, 5.6, -1.9, 270, 2)
 	row(["city/box_A", "city/box_B"], 4.4, -3.4, 3.4, -3.6, 0, 30)
 	p("city/box_B", 4.4, -3.4, 25, 0.80)
-	p("halloween/coffin", 2.2, 5.6, 100)
+	p("halloween/coffin_decorated", 2.2, 5.6, 100)
+	p("pool_ducky_devil", -5.2, 7.6, 40)
 	b("hell_path_light", -3.4, 5.2)
 	b("hell_path_light", -1.2, 5.6)
 	b("evil_bush_large", -4.6, -2.4)
@@ -402,14 +403,14 @@ func _collector() -> void:
 	says(6, 6.0, 0.1, -8)
 	says(17, -5.6, 0.1, 8)
 	table(5, 4.2, -1.3, 0, [["books", -0.6, 0.0, 5], ["furniture/book_set", 0.0, 0.0], ["books", 0.6, 0.0, -8]])
-	table(5, 1.95 - 0.0, -1.3, 0, [["furniture/pictureframe_standing_A", -0.6, 0.0], ["furniture/pictureframe_standing_B", 0.0, 0.0], ["furniture/pictureframe_standing_A", 0.6, 0.0]])
+	table(5, 1.95 - 0.0, -1.3, 0, [["furniture/pictureframe_standing_A", -0.6, 0.0], ["furniture/pictureframe_standing_A", 0.0, 0.0], ["furniture/pictureframe_standing_A", 0.6, 0.0]])
 	table(5, -3.3, -1.3, 0, [["flower_vase_roses", -0.65, 0.0], ["furniture/lamp_table", 0.0, 0.0], ["flower_vase_roses", 0.65, 0.0]])
 	row(["flower_pot_geraniums", "flower_bucket_tulips", "flower_pot_geraniums", "flower_bucket_tulips"], -5.0, -1.2, -6.0, -3.9, 0, 10)
-	row(["bookcase_tall_holy", "bookcase_tall_plain", "bookcase_tall_holy"], 5.6, -3.4, 2.9 + 0.2, -3.4, 0, 0.5)
-	row(["bookshelf_low_holy", "bookshelf_low_plain"], 5.4, -5.0, 4.0 + 0.1, -5.0, 0, 0.5)
+	row(["bookcase_tall_plain", "bookcase_tall_plain", "bookcase_tall_plain"], 5.6, -3.4, 2.9 + 0.2, -3.4, 0, 0.5)
+	row(["bookshelf_low_plain", "bookshelf_low_plain"], 5.4, -5.0, 4.0 + 0.1, -5.0, 0, 0.5)
 	row(["furniture/lamp_standing", "furniture/lamp_standing"], 1.2, -3.5, 0.2, -3.5, 0, 0.5)
 	row(["rocking_chair", "rocking_chair"], -2.6, -3.7, -4.0, -3.7, 0, 3)
-	row(["yard_birdhouse_cedar", "yard_birdhouse_barn", "yard_birdhouse_cottage"], 2.4, -5.1, 0.2 + 0.2, -5.1, 0, 0.5)
+	row(["yard_birdhouse_cedar", "yard_birdhouse_cottage", "yard_birdhouse_cottage"], 2.4, -5.1, 0.2 + 0.2, -5.1, 0, 0.5)
 	row(["pot", "pot"], -2.6, -5.3, -4.2, -5.3)
 	# behind: roses, a bench, a fountain that works
 	home(-22.5, 25.0, 0.0)
@@ -417,16 +418,17 @@ func _collector() -> void:
 	for e: Array in [["flowers_roses_white", -2.0, -2.9], ["flowers_roses_yellow", -1.0, -3.0], ["flowers_roses_white", 2.2, -3.0], ["divine_lilies", 3.2, -2.9], ["flowers_lavender", -3.6, 2.2], ["flowers_lavender", -2.6, 2.4], ["flowers_hollyhocks", 4.6, 2.3], ["flowers_hollyhocks", 5.6, 2.0]]:
 		b(e[0], e[1], e[2], 0, {"pad": 0.0})
 	p("city/bench", 0.4, 2.3, 180)
-	p("furniture/armchair_pillows", -3.6, -0.4, 80)
+	p("furniture/armchair", -3.6, -0.4, 80)
 	p("yard_birdhouse_cedar", 3.1, 1.3, 30)
-	p("med_bucket", 2.9, -0.7)
+	p("flower_bucket_tulips", 2.9, -0.7)
+	p("pool_ducky_angel", 1.9, 1.0, 200)
 	tree("birch", -28.2, 26.2)
 
 
 func _living_room() -> void:
 	k.b("cottage", -10.5, 17.5, 180.0, {"look": 1})
-	garage(-3.6, 17.2, 180.0, 5, [["beach_basket", -2.4, 0], ["sport_volleyball", -1.75, 0], ["sport_basketball", -0.6, 0], ["tool_paint_red", -2.5, 2], ["tool_paint_white", -1.9, 2], ["tool_nails", -0.6, 1], ["winter_present_flat", -2.2, 1], ["beach_towels", -0.8, 2]],
-			[["tool_drill", -2.4, 0], ["tool_box", -1.3, 0]])
+	garage(-3.6, 17.2, 180.0, 5, [["sport_volleyball", -2.4, 0], ["sport_basketball", -1.75, 0], ["sport_basketball", -0.6, 0], ["tool_paint_red", -2.5, 2], ["tool_paint_white", -1.9, 2], ["tool_box", -0.6, 1], ["winter_present_box", -2.2, 1], ["books", -0.8, 2]],
+			[["tool_hammer_smith", -2.4, 0], ["tool_box", -1.3, 0]])
 	p("sport_bicycle", 1.55, 2.0, 80)
 	p("wheelie_bin", -2.2, 1.7, 90)
 	p("winter_sled", -0.9, -2.3, 80)
@@ -435,12 +437,12 @@ func _living_room() -> void:
 	says(2, 4.6, 0.3, -6)
 	says(16, 0.3, 0.35, 5)
 	b("furniture/rug_rectangle_A", 3.0, -2.6, 0, {"loose": true, "scale": 1.1})
-	p("furniture/couch_pillows", 3.0, -4.3, 0)
+	p("furniture/couch", 3.0, -4.3, 0)
 	p("furniture/table_low", 3.0, -2.6, 0, 0.035)
 	p("furniture/armchair", 4.9, -2.5, 270 + 180)
 	p("furniture/lamp_standing", 4.9, -4.3)
-	p("bookcase_tall_modern", 1.2, -4.5, 0)
-	p("furniture/cactus_medium_A", 3.0, -2.6, 0, 0.415)
+	p("bookcase_tall_plain", 1.2, -4.5, 0)
+	p("flower_vase_roses", 3.0, -2.6, 0, 0.415)
 	b("furniture/rug_oval_A", -3.4 + 0.2, -5.2, 0, {"loose": true})
 	p("furniture/bed_double_A", -3.3, -4.5, 180)
 	p("furniture/cabinet_small", -1.7 + 0.0, -5.2, 180)
@@ -452,9 +454,9 @@ func _living_room() -> void:
 	# indoors: all but gone
 	home(-10.5, 17.5, 180.0)
 	p("city/box_A", 1.6, 1.4, 20, 0.10)
-	p("furniture/chair_B", -1.2, -1.4, 210, 0.10)
+	p("furniture/chair_A", -1.2, -1.4, 210, 0.10)
 	p("books", -0.4, 0.6, 40, 0.10)
-	p("furniture/cabinet_medium", -2.2, 1.6, 270, 0.10)
+	p("furniture/cabinet_small", -2.2, 1.6, 270, 0.10)
 	# sold: down one side of the driveway, waiting for the pickup
 	home(-1.0, 8.0, 180.0)
 	says(3, 0.05, 1.3, -10)
@@ -465,14 +467,14 @@ func _living_room() -> void:
 	# behind
 	home(-8.0, 25.0, 0.0)
 	b("swingset", -2.6, 1.0, 90, {"loose": false})
-	row(["pool_lounger_teak", "pool_lounger_white"], 2.2, -0.6, 3.7, -0.4, 10, 5)
-	p("yard_umbrella_blue", 2.95, -1.3)
+	row(["pool_lounger_white", "pool_lounger_white"], 2.2, -0.6, 3.7, -0.4, 10, 5)
+	p("yard_umbrella_yellow", 2.95, -1.3)
 	p("sport_volleyball", 0.8, 1.4)
 	p("trash_can", 6.6, -2.4)
 	p("beach_cooler", 1.0, -1.0, 40)
 	p("furniture/armchair", 5.6, 1.5, 320)
 	# ...and his tools, which she has put out while he is not looking
-	table(4, -4.6, -2.3, 0, [["tool_saw", -0.25, 0.17, 3], ["tool_drill_brace", 0.25, -0.18, 0]])
+	table(4, -4.6, -2.3, 0, [["tool_saw", -0.25, 0.17, 3], ["tool_saw", 0.2, -0.18, 183]])
 	row(["tool_sawhorse", "tool_sawhorse"], -6.2, 1.8, -6.2, 3.2, 90, 3)
 	row(["tool_box", "tool_paint_white", "tool_paint_white", "tool_paint_red"], -6.7, -1.9, -6.7, 0.2, 90, 10)
 
@@ -481,13 +483,13 @@ func _kids() -> void:
 	k.b("townhouse", 9.0, 19.8, 189.0, {"look": 1})
 	home(9.0, 19.8, 189.0)   # (across: +x is west)
 	says(5, -1.0, 8.4, 4)
-	table(6, -2.9, 7.4, 0, [["sandbox_dump_truck", -0.5, 0.0, 90], ["sandbox_excavator", 0.45, 0.0, 90]])
+	table(6, -2.9, 7.4, 0, [["sandbox_dump_truck", -0.5, 0.0, 90], ["sandbox_dump_truck", 0.45, 0.0, 90]])
 	table(0, -5.3, 7.0, 0, [["pool_ducky_yellow", -0.65, 0.0], ["pool_ducky_devil", -0.2, 0.0], ["pool_ducky_angel", 0.25, 0.0], ["sandbox_pail", 0.68, 0.0]])
 	row(["sport_bicycle", "sport_bicycle", "sport_tricycle"], 0.9, 7.2, 3.3, 7.2 - 0.3, 80, 4)
-	row(["pool_float_pink", "pool_float_yellow", "pool_ring_donut", "pool_ring_wave"], -2.0, 5.4, -7.0, 5.2, 0, 15)
+	row(["pool_float_pink", "pool_ring_donut", "pool_float_pink", "pool_ring_donut"], -2.0, 5.4, -7.0, 5.2, 0, 15)
 	p("plush_raccoon", 4.3, 6.4, 0)
 	p("sarge_penguin", 4.3, 5.6, 10)
-	for e: Array in [["furniture/couch", 1.6, -2.3, 0, 0.0], ["furniture/table_medium", 0.0, 0.7, 0, 0.0], ["furniture/chair_A_wood", 1.2, 0.8, 270, 0.0], ["sport_beachball", 3.0, 2.5, 0, 0.0], ["furniture/bed_single_B", 1.7, -2.2, 90, 3.3], ["furniture/bed_single_A", -1.5, -2.2, 90, 3.3], ["plush_raccoon", 0.3, 1.0, 180, 3.3],
+	for e: Array in [["furniture/couch", 1.6, -2.3, 0, 0.0], ["furniture/table_medium", 0.0, 0.7, 0, 0.0], ["furniture/chair_A", 1.2, 0.8, 270, 0.0], ["sport_beachball", 3.0, 2.5, 0, 0.0], ["furniture/bed_single_A", 1.7, -2.2, 90, 3.3], ["furniture/bed_single_A", -1.5, -2.2, 90, 3.3], ["plush_raccoon", 0.3, 1.0, 180, 3.3],
 			["winter_present_box", 3.0, 0.8, 10, 3.3]]:
 		p(e[0], e[1], e[2], e[3], 0.10 + e[4])
 	# the big back yard round the side: the tree house, the trampoline, the sand
@@ -502,10 +504,10 @@ func _kids() -> void:
 	b("merry_go_round", 2.2, -1.9, 0, {"pad": 0.1})
 	p("sandbox_shovel", -3.9, -5.6, 40)
 	p("sport_tricycle", 0.9, -7.0, 120)
-	p("pool_ball_sunset", 3.6, -2.0)
+	p("pool_ducky_yellow", 4.7, -0.3, 60)
 	p("sport_beachball", 7.6, -1.6)
-	p("pool_noodles", 8.6, 2.0)
-	p("pool_mattress_rainbow", 9.0, 4.4, 80)
+	p("sandbox_dump_truck", 8.4, 2.0, 60)
+	p("pool_mattress_blue", 9.0, 4.4, 80)
 	# a tea party behind the oak: the guests have been waiting since Thursday
 	p("restaurant/table_round_A_small", 7.2, 8.4, 0)
 	p("plush_raccoon", 7.2, 7.1, 0)
@@ -514,10 +516,10 @@ func _kids() -> void:
 	p("furniture/chair_stool", 7.3, 9.7, 0)
 	p("restaurant/plate_small", 7.2, 8.0, 0, TEA)
 	p("restaurant/plate_small", 7.6, 8.6, 0, TEA)
-	p("restaurant/jar_A_small", 7.05, 8.6, 0, TEA)
-	p("beach_ring", 3.0, 7.9)
+	p("cupcake_giant", 6.95, 8.65, 0, TEA)
+	p("pool_ring_donut", 3.0, 7.9)
 	p("winter_sled", 8.6, 6.0, 20)
-	p("furniture/pillow_B", -1.0, 5.2, 0, 2.36)
+	p("plush_raccoon", -1.0, 5.2, 0, 2.36)
 
 
 func _street() -> void:
@@ -564,10 +566,10 @@ func _alley() -> void:
 	# what nobody wants
 	says(4, -2.0, 1.7, 200)
 	p("furniture/couch", -4.2, -0.6, 8)
-	p("dungeon/table_medium_broken", -1.9, -0.9, 20)
-	p("outhouse_prop_garden", 0.3, -1.0, -6)
-	p("furniture/chair_C", -5.9, -0.9, 60)
-	p("med_wheel", -3.0, 0.9, 15)
+	p("rocking_chair", -1.9, -0.9, 20)
+	p("restaurant/fridge_A", 0.3, -1.0, -6)
+	p("furniture/chair_A", -5.9, -0.9, 60)
+	p("furniture/lamp_standing", -3.0, 0.4, 15)
 	p("tool_paint_white", -5.0, 0.6)
 	p("trash_bag_pile", 2.6, -0.9, 200)
 	p("furniture/armchair", 6.4, -0.8, -12)
@@ -589,8 +591,8 @@ func _south() -> void:
 	home(7.0, 27.0, 0.0)
 	b("slide", -3.6, -0.3, 270)
 	b("picnic_table", 2.4, 0.4, 5)
-	row(["pool_sling_red", "pool_sling_blue"], 5.2, 0.6, 6.4, 0.9, 200, 10)
-	p("fruit_watermelon_cut", 2.4, 0.4, 20, 0.79)
+	row(["pool_sling_red", "pool_sling_red"], 5.2, 0.6, 6.4, 0.9, 200, 10)
+	p("bread_basket", 2.4, 0.4, 20, 0.79)
 	p("beach_cooler", 0.6, 1.0, 15)
 	p("pool_mattress_blue", 0.2, -1.6, 80)
 	p("tiki_torch", 4.2, -0.9)
