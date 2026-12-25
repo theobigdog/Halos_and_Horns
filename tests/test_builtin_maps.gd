@@ -107,6 +107,8 @@ func _play(path: String) -> void:
 		if p["type"] in ["prop", "shrine", "angel_spawn", "demon_spawn"] and not main.EDGE.within(p["pos"][0], p["pos"][2], 0.0):
 			out.append(p["type"])
 	check(out.is_empty(), "...nothing to hide as, and no start, past its edge (%s)" % [out])
+	var doors := _doors()
+	check(doors[1].is_empty(), "...none of its %d doors is walled up (E would be offered there, and nothing would come of it) %s" % [doors[0], doors[1]])
 	for side in ["angel", "demon"]:
 		main.role = side
 		main.start_practice()
@@ -149,6 +151,30 @@ func _play(path: String) -> void:
 	main._show_menu("")
 	await ticks(2)
 	check(main.map_path == path, "...back at the menu it is still the map Practice will play")
+
+
+# [how many doors open on E, where those are whose leaf hangs inside something solid when it is shut]
+func _doors() -> Array:
+	var walled := []
+	var doors: Array = main.world_root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.is_in_group("door"))
+	for d: Node3D in doors:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.collision_mask = 1
+		q.shape = BoxShape3D.new()
+		var own: Node = d   # (the wall it hangs in, which its hinge side touches)
+		while own.get_parent() != main.world_root:
+			own = own.get_parent()
+		var skip: Array[RID] = []
+		for b: Node in own.find_children("*", "CollisionObject3D", true, false) + [own]:
+			if b is CollisionObject3D:
+				skip.append(b.get_rid())
+		q.exclude = skip
+		for l: Array in d.leaves:
+			q.shape.size = (l[3] as Vector3) * 1.8   # (nine tenths of it: a leaf may touch its frame)
+			q.transform = (l[0] as Node3D).global_transform * Transform3D(Basis(), l[2])
+			if not d.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				walled.append(d.global_position.snapped(Vector3.ONE * 0.1))
+	return [doors.size(), walled]
 
 
 # A demon who takes over a prop that was put on the map ends up where it stood. (One standing against a ledge put them half

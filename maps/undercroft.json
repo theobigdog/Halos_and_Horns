@@ -2822,7 +2822,7 @@
   },
   {
    "locked": true,
-   "model": "dungeon/wall_door_double",
+   "model": "dungeon/wall_doorway",
    "pos": [
     -1.5,
     0.113,
@@ -2832,7 +2832,7 @@
   },
   {
    "locked": true,
-   "model": "dungeon/wall_door_double",
+   "model": "dungeon/wall_doorway",
    "pos": [
     1.5,
     0.113,

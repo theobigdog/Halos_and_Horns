@@ -11,7 +11,8 @@ const F := 0.113                 # top of the floor tiles
 const UP := 3.0                  # one floor to the next
 const T := {"w": "wall", "h": "wall_half", "d": "wall_door", "D": "wall_door_double", "o": "wall_open_scaffold", "c": "wall_cell_door", "g": "wall_gated",
 		"b": "wall_broken", "k": "wall_cracked", "v": "wall_window_open", "a": "wall_arched", "A": "wall_archedwindow_open", "G": "wall_archedwindow_gated",
-		"s": "wall_shelves", "S": "wall_scaffold", "e": "wall_window_closed"}
+		"s": "wall_shelves", "S": "wall_scaffold", "e": "wall_window_closed", "x": "wall_doorway"}   # (x: a shut door that is part of the stone, for where the
+		# rock is behind it. A door or gate that opens (d, D, c) offers E there all the same)
 const OWN := {"r": "uc_arch", "q": "uc_crawl", "P": "uc_door_arch"}   # (letters of the map's own pieces, as T above)
 const LOW := 4.62                # top of the rock, over the vaults of the lower floor
 const SPRING := 3.0              # where those vaults spring from, over the floor
@@ -125,7 +126,7 @@ func _run(along: String, x: float, z: float, row: String, y := 0.0) -> void:
 			else:
 				k.m("dungeon/" + T[c], mid.x, mid.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": y})
 			if y == 0.0:
-				if c in "doDcrq":   # (nobody stands in a doorway)
+				if c in "doDcrqx":   # (nobody stands in a doorway)
 					k.take(mid.x, mid.y, 2.4, 3.4, 0.0 if along == "x" else 90.0, "a doorway")
 				k.take(mid.x, mid.y, long, 1.0, 0.0 if along == "x" else 90.0, "a wall")
 				for e: Vector2 in [at, at + go * long]:
@@ -186,7 +187,7 @@ func _walls() -> void:
 	# way in
 	_run("z", -6, 15, "wdww")
 	_run("z", 6, 15, "wdww")
-	_run("x", -6, 27, "wDDw")
+	_run("x", -6, 27, "wxxw")
 	_run("x", -12, 18, "ww")
 	_run("x", -12, 21, "ww")
 	_run("x", 6, 18, "ww")
