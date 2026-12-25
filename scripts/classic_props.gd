@@ -10,6 +10,7 @@
 # prop_library.gd / extra_props.gd, standing on y = 0.
 extends RefCounted
 
+const Crowns = preload("res://scripts/tree_crowns.gd")   # (what you stand on up in a tree)
 const Surfaces = preload("res://scripts/surfaces.gd")
 const Grain = preload("res://scripts/board_grain.gd")
 
@@ -1156,39 +1157,39 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 	if key.begins_with("bush") and kind == "spray":   # (a bush's shoots are drawn in the shader, crisp at any size)
 		mmi.multimesh.mesh = load("res://scripts/flora.gd").shoot(size)
 	mmi.set_meta("crown", spots)   # (crown_collider: the leafy mass you can land on)
+	if kind == "sprig":
+		mmi.set_meta("crown_reach", 1.4)   # (sprigs lie along their bough, out past its spot)
 	root.add_child(mmi)
 
 
+const SINK := 0.88      # how high you stand in a clump, as a share of its size: your feet a hand's breadth down in the leaves, not on their tips (measured, Dec 24)
+
 # Something solid where a tree's leaves are (Ted, Dec 6: "Can we make it so that we can land on top of the bushy
-# part of the tree?"). Leaves are cards with nothing to stand on, and only the trunk was solid. This is one convex
-# shape round the leaf clumps high up in the crown (holder space), its underside kept above head height so you
+# part of the tree?"). Leaves are cards with nothing to stand on, and only the trunk was solid. This is a shell laid over
+# the leaf clumps high up in the crown (holder space; tree_crowns.gd), its underside kept above head height so you
 # still walk under a tree as before. Null for anything without leaves up there (bushes, hedges, flowers).
-const CROWN_LOW := 2.2
 static func crown_collider(node: Node, holder: Node3D) -> CollisionShape3D:
-	var pts := PackedVector3Array()
-	var dirs := [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.DOWN]
-	for a in [-1.0, 1.0]:
-		for b in [-1.0, 1.0]:
-			dirs.append(Vector3(a, 0.6, b).normalized())
-			dirs.append(Vector3(a, -0.5, b).normalized())
+	var spots := []
+	var gap: float = Crowns.GAP
+	var seen := {}       # (blossom and fruit hang on the leaves' own clumps)
 	for mmi in node.find_children("*", "MultiMeshInstance3D", true, false):
 		if not mmi.has_meta("crown"):
 			continue
 		var xf: Transform3D = holder.global_transform.affine_inverse() * (mmi as Node3D).global_transform if (mmi as Node3D).is_inside_tree() and holder.is_inside_tree() else _rel(mmi, holder)
+		gap = minf(gap, float(mmi.get_meta("crown_gap", gap)))      # (a tree with few leaves left: what is between two bunches of them is air)
+		var big := xf.basis.get_scale()
+		var wide := (big.x + big.z) * 0.5
 		for sp: Array in mmi.get_meta("crown"):
 			var c: Vector3 = xf * (sp[0] as Vector3)
-			# (a conifer's needles are many little sprigs: each counts for at least a quarter metre)
-			var r: float = maxf(float(sp[1]) * xf.basis.get_scale().x * 0.85, 0.25)
-			if c.y < CROWN_LOW + 0.4:
+			var r: float = maxf(float(sp[1]) * wide * float(mmi.get_meta("crown_reach", 0.95)), 0.25)
+			var spot := [c.snappedf(0.001), snappedf(r, 0.001), snappedf(r * big.y / wide * SINK, 0.001)]
+			if c.y + float(spot[2]) < Crowns.LOW + 0.4 or seen.has(spot):
 				continue
-			for d: Vector3 in dirs:
-				var q := c + d * r
-				q.y = maxf(q.y, CROWN_LOW)
-				pts.append(q)
-	if pts.size() < 8:
+			seen[spot] = true
+			spots.append(spot)
+	var shape: ConcavePolygonShape3D = Crowns.shell(spots, gap)
+	if shape == null:
 		return null
-	var shape := ConvexPolygonShape3D.new()
-	shape.points = pts
 	var cs := CollisionShape3D.new()
 	cs.name = "Crown"
 	cs.shape = shape
