@@ -89,6 +89,7 @@ func _run() -> void:
 	await _minions()
 	await _still_makes_none()
 	await _alike()
+	await _whatever_the_pictures()
 	await _others()
 	await _many()
 	await _in_a_map()
@@ -357,6 +358,19 @@ func clear(them: Array) -> void:
 	await frames(4)
 
 
+# Waits till none of them has moved for a quarter of a second (eight seconds at most).
+func stopped(them: Array) -> void:
+	var at := []
+	var still := 0
+	for i in 480:
+		var now := them.map(func(n): return n.global_position)
+		still = still + 1 if now == at else 0
+		at = now
+		if still > 15:
+			return
+		await frames(1)
+
+
 # The rings one made: [frame-time since `t0`, how far along x from `x0`, strength]
 func rings_of(n: Node3D, t0: float, x0: float) -> Array:
 	return Ripples.log.filter(func(r): return is_same(r[1], n)).map(func(r): return [r[0] - t0, r[2].x - x0, r[3][3]])
@@ -425,6 +439,7 @@ func _alike() -> void:
 				for n in them:
 					main.bump(n, Vector3(v, 0.0, 0.0), null)
 				await frames(240)
+				await stopped(them)   # (a pumpkin rolls on for longer, and a ring caught while it grows says nothing)
 				var made_by := them.map(func(n): return rings_of(n, t0, -14.0))
 				for j in [1, 2]:
 					var off := 0.0
@@ -442,6 +457,70 @@ func _alike() -> void:
 							% [t, v, deep, ["", "a practice demon", "a disguised player"][j], made_by[j].size(), made_by[0].size(), when, off, strong])
 				await clear(them)
 				await dry()
+
+
+# The same way gone, drawn in other pictures: a real prop is drawn where its last physics step left it, a disguise glides on
+# between two of them (player.gd _smooth, remote_player.gd), and no two screens draw as often. The rings lie on the way itself,
+# so they are the same ones. (They lay where the first picture past each mark showed the thing, and counted on from there: further
+# apart the bigger its steps, so a disguise made a ring more than the prop did. Found by tests/test_water_net.sh.)
+const PICTURES := ["60 steps a second", "gliding at 144 a second", "60 steps a second, seen 144 times", "30 a second", "about 45 a second, unevenly"]
+
+func _whatever_the_pictures() -> void:
+	for t: String in ["restaurant/fridge_A", "books", "crate"]:
+		for wet: bool in [true, false]:   # (from rest in the water; from the dry, in over its edge)
+			var worst := [0, 0.0, 0.0, 0.0]
+			var count := 0
+			var of := ""
+			water(Vector3(0, 0.03, 0), 30, 30, {"wade": true, "depth": 0.4})
+			var r := real(t, Vector3(-12.0 if wet else -15.7, 0.03, 0))
+			await frames(3)
+			for far in 12:   # (each stops 4 cm further on: somewhere just past a mark as well)
+				var made_by := []
+				for how in PICTURES.size():
+					made_by.append(_drawn(r, 4.5 + far * 0.043, how))
+				count += made_by[0].size()
+				for how in range(1, PICTURES.size()):
+					var a: Array = made_by[0]
+					var b: Array = made_by[how]
+					var was := worst.duplicate()
+					var sums := [0.0, 0.0]
+					for i in maxi(a.size(), b.size()):
+						sums[0] += a[i][2] if i < a.size() else 0.0
+						sums[1] += b[i][2] if i < b.size() else 0.0
+						if i >= mini(a.size(), b.size()):   # (one that only just began: it counts for as much as it is to be seen)
+							worst[3] = maxf(worst[3], (a if i < a.size() else b)[i][2])
+							continue
+						worst[1] = maxf(worst[1], absf(a[i][1] - b[i][1]))
+						worst[3] = maxf(worst[3], absf(a[i][2] - b[i][2]))
+					worst[0] = maxi(worst[0], absi(a.size() - b.size()))
+					worst[2] = maxf(worst[2], absf(sums[0] - sums[1]))
+					if worst != was:
+						of = PICTURES[how]
+			check(count > 40 and worst[0] <= 1 and worst[1] < 0.02 and worst[2] < 0.1 and worst[3] < 0.1,
+					"%s slides through water, %s, drawn in five ways: the same rings (at most %d more or fewer, %.2f m, %.2f in strength and %.2f all told apart; most when %s)"
+					% [t, "from rest" if wet else "in from the dry", worst[0], worst[1], worst[3], worst[2], of])
+			await clear([r])
+			await dry()
+
+
+# Slides `r` along x from `v` m/s to a stop, and has the ripples look at it as often as `how` (PICTURES) says.
+func _drawn(r: Node3D, v: float, how: int) -> Array:
+	const SLOWS := 5.0
+	var from := r.global_position
+	var t := -0.2
+	var n := 0
+	Ripples.clear()
+	Ripples.log.clear()
+	while t < v / SLOWS + 0.3:
+		var dt: float = [1.0 / 60.0, 1.0 / 144.0, 1.0 / 144.0, 1.0 / 30.0, [0.015, 0.031, 0.022, 0.019][n % 4]][how]
+		t += dt
+		n += 1
+		var at := clampf(floorf(t * 60.0 + 0.001) / 60.0 if how == 2 else t, 0.0, v / SLOWS)
+		r.global_position = from + Vector3(v * at - SLOWS * at * at * 0.5, 0.0, 0.0)
+		Ripples._frame = -1
+		Ripples.tick(self, dt)
+	r.global_position = from
+	return rings_of(r, 0.0, from.x)
 
 
 # On somebody else's screen (remote_player.gd), as fast as the network tells it.

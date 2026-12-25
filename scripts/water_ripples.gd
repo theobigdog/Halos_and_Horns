@@ -9,6 +9,10 @@
 #   - A centimeter more or less must never decide whether there is a ripple to be seen: something shoved comes to rest a hair
 #     sooner or later by whose screen it is, and by whether it is a disguise (found by tests/test_water_net.sh). So there is no
 #     line to cross: a new one is nothing at first and grows as what made it goes on, and the slower that is, the fainter.
+#   - Nor may it matter how often it is drawn: a shoved prop is drawn where its last physics step left it, a disguise glides on
+#     between two of them. So the rings lie on the way it went, each just so far on from the one before, also when that is
+#     between two pictures. (They lay where the first picture past the mark showed it, further apart the bigger its steps: the
+#     disguise, with its smaller ones, made one more in the same slide.)
 #   - It is measured where it is DRAWN, so other players' ripples come as late as they do (remote_player.gd INTERP_DELAY).
 #   - Something seen for the first time, or that has just changed into something else, starts from rest: a demon who takes a prop's
 #     place, or leaves one behind, stirs nothing.
@@ -57,7 +61,7 @@ static func tick(tree: SceneTree, delta: float) -> void:
 	_clock += delta
 	for r: Array in rings:
 		r[2] += delta
-	while not rings.is_empty() and rings[0][2] > LASTS:   # (the oldest is always first)
+	while not rings.is_empty() and rings[0][2] > LASTS:   # (the oldest is always first, give or take a picture)
 		_gone(rings.pop_front())
 	var waters: Array = load("res://scripts/water_deep.gd").waded(tree)
 	_look -= delta
@@ -175,10 +179,13 @@ static func _follow(n: Node3D, waters: Array) -> void:
 	s["seen"] = _clock
 	if mid.distance_to(s["mid"]) < TREMBLE:
 		return
+	var last: Vector3 = s["mid"]   # (from here to `mid` since the last picture it moved in, `then`)
 	s["mid"] = mid
 	# how fast: from where it was a tenth of a second ago, so it doesn't matter whether it glides or is told of 20 times a second
 	var was: Array = s["was"]
-	if _clock - float(was[-1][0]) > SPAN * 1.2:
+	var then := float(was[-1][0])
+	if _clock - then > SPAN * 1.2:
+		then = before_now
 		s["from"] = was[-1][1]   # (counted from where it lay, whichever picture its first ripple comes in)
 		s["since"] = before_now
 		s["rested"] = true
@@ -193,10 +200,7 @@ static func _follow(n: Node3D, waters: Array) -> void:
 	var before: float = s["under"]
 	s["under"] = under
 	if s.has("ring"):   # (its last one still grows)
-		var g: Array = s["ring"]
-		g[3] = maxf(g[3], g[6] * minf(Vector2(mid.x - g[0], mid.z - g[1]).length() / GROWS, 1.0))
-		if g[3] >= g[6]:
-			s.erase("ring")
+		_grow(s, mid)
 	var r: float = u[2]
 	var big := sqrt(clampf(r / 0.35, 0.12, 2.2))
 	if (under > 0.0) != (before > 0.0) and absf(speed.y) > SPLASH:
@@ -212,23 +216,69 @@ static func _follow(n: Node3D, waters: Array) -> void:
 		s["since"] = _clock
 		return
 	s["water"] = u[1]
-	var gone := Vector2(mid.x - s["from"].x, mid.z - s["from"].z).length()
-	var first: bool = s["rested"]
-	if gone < (STIR if first else EVERY + r * 0.25):
-		return
-	var over: float = u[3] - under   # how far it stands out of the water (below 0: it is under it altogether)
-	var seen := clampf(1.0 + over / 0.5, 0.0, 1.0) * clampf(under / 0.12, 0.35, 1.0)
-	# (as strong as it went fast on the way here, all in all: how fast it goes at this very moment is another thing from one
-	# picture to the next while it stops, and it stops in other pictures on other screens)
-	var fast := gone / maxf(_clock - float(s["since"]), 0.05)
-	var strength := (FIRST if first else clampf(fast / FULL, 0.16, 1.0) * smoothstep(CREEPS, STIRS, fast)) * big * seen
-	s["rested"] = false
-	if not first:
-		s["from"] = mid
-		s["since"] = _clock
-	if strength > 0.02:
-		s["ring"] = _ring(u[1], mid, strength, r, n)
-		s["ring"][3] = 0.0
+	if before <= 0.0:   # (in over the edge since the last picture: counted from there)
+		var dry := 0.0
+		var wet := 1.0
+		for i in 6:
+			var half := (dry + wet) * 0.5
+			if _under(last.lerp(mid, half), m, waters)[0] > 0.0:
+				wet = half
+			else:
+				dry = half
+		last = last.lerp(mid, wet)
+		then = lerpf(then, _clock, wet)
+		before = under
+		s["from"] = last
+		s["since"] = then
+	# Every mark it passed on the way from there to here
+	var a := last
+	var on := 0.0            # how much of that way is behind us
+	while true:
+		var first: bool = s["rested"]
+		var every := STIR if first else EVERY + r * 0.25
+		var k := _passes(s["from"], a, mid, every)
+		if k < 0.0:
+			return
+		on += (1.0 - on) * k
+		a = a.lerp(mid, k)
+		var at := lerpf(then, _clock, on)
+		var deep := lerpf(before, under, on)
+		var over: float = u[3] - deep   # how far it stands out of the water (below 0: it is under it altogether)
+		var seen := clampf(1.0 + over / 0.5, 0.0, 1.0) * clampf(deep / 0.12, 0.35, 1.0)
+		# (as strong as it went fast on the way here, all in all: how fast it goes at this very moment is another thing from one
+		# picture to the next while it stops, and it stops in other pictures on other screens)
+		var fast := every / maxf(at - float(s["since"]), 0.05)
+		var strength := (FIRST if first else clampf(fast / FULL, 0.16, 1.0) * smoothstep(CREEPS, STIRS, fast)) * big * seen
+		s["rested"] = false
+		if not first:
+			s["from"] = a
+			s["since"] = at
+		if strength > 0.02:
+			s["ring"] = _ring(u[1], a, strength, r, n)
+			s["ring"][2] = _clock - at
+			s["ring"][3] = 0.0
+			_grow(s, mid)
+
+
+# Its last ring is as strong as it has gone on from there: nothing at first, all it will be after GROWS.
+static func _grow(s: Dictionary, mid: Vector3) -> void:
+	var g: Array = s["ring"]
+	g[3] = maxf(g[3], g[6] * minf(Vector2(mid.x - g[0], mid.z - g[1]).length() / GROWS, 1.0))
+	if g[3] >= g[6]:
+		s.erase("ring")
+
+
+# How much of the way from `a` to `b` is gone when it is `far` from `from`, as the crow flies along the water (-1: it isn't yet at `b`).
+static func _passes(from: Vector3, a: Vector3, b: Vector3, far: float) -> float:
+	var f := Vector2(a.x - from.x, a.z - from.z)
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	if (f + d).length() < far:
+		return -1.0
+	var c := f.length_squared() - far * far
+	if c >= 0.0 or d.length_squared() < 0.0000001:
+		return 0.0   # (it is there already: how far apart they lie goes by how it lies)
+	var fd := f.dot(d)
+	return clampf((sqrt(fd * fd - d.length_squared() * c) - fd) / d.length_squared(), 0.0, 1.0)
 
 
 # [how far its lowest point is under water, which water, half its width, how tall it stands as it lies]
