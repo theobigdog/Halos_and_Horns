@@ -286,7 +286,7 @@ const KINDS := {
 	"resort_hotel": "Resort hotel (open lobby, terrace up a stair)", "resort_pool": "Resort pool (wade in)",
 	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack", "beach_foam": "Sea foam (lay it on the water)",
 	# (Dec 25: the map Cherub Day Care: day_care_pieces.gd; labels as in its KINDS)
-	"dc_wall": "Giant nursery wall", "dc_block": "Giant building block", "dc_crib": "Giant crib", "dc_toy_chest": "Giant toy chest (climb in)",
+	"dc_wall": "Giant nursery wall (and its floor, its ceiling)", "dc_block": "Giant building block", "dc_crib": "Giant crib", "dc_toy_chest": "Giant toy chest (climb in)",
 	"dc_bookcase": "Giant bookcase (climb the books)", "dc_track": "Giant toy railway track", "dc_train": "Giant toy train", "dc_mobile": "Giant nursery mobile (hangs from a ceiling)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]

@@ -243,7 +243,70 @@ const RAIL_PROF := [Vector2(4.02, 0.0), Vector2(4.06, 0.07), Vector2(4.14, 0.1),
 const CROWN_PROF := [Vector2(12.95, 0.0), Vector2(12.98, 0.09), Vector2(13.1, 0.11), Vector2(13.14, 0.17), Vector2(13.3, 0.22), Vector2(13.5, 0.34), Vector2(13.66, 0.54), Vector2(13.72, 0.62), Vector2(13.86, 0.66), Vector2(H, 0.66)]
 
 
+# The floor and the ceiling that go with it, W x W, both standing on y = 0: broad boards, and a sky painted between beams.
+const BOARD := 0.113
+const LID := 0.45
+
+
+static func _floor(k: RefCounted) -> void:
+	shell(k, "beech", Vector3(-W * 0.5, 0, -W * 0.5), Vector3(W * 0.5, BOARD - 0.024, W * 0.5), Color(0.30, 0.20, 0.14))
+	var n := 10
+	var w := W / n
+	for i in n:
+		var cuts := [-W * 0.5, [-1.3, 2.4, 0.2, -3.0, 3.4][i % 5], W * 0.5]
+		if i % 3 == 1:
+			cuts.insert(1, -4.1 if i % 2 else -4.4)
+		for j in cuts.size() - 1:
+			var a: float = cuts[j]
+			var b: float = cuts[j + 1]
+			var tone := 0.05 * sin(i * 2.4 + j * 1.9)
+			_board(k, a + 0.006, b - 0.006, -W * 0.5 + w * i + 0.006, -W * 0.5 + w * (i + 1) - 0.006, Color(0.80 + tone, 0.60 + tone, 0.40 + tone * 0.8))
+
+
+static func _board(k: RefCounted, x0: float, x1: float, z0: float, z1: float, col: Color) -> void:   # its top and its eased edges; it lies too close for more to show
+	k.next()
+	const R := 0.016
+	var at_ := func(x: float, z: float, up: bool, n: Vector3) -> Array:
+		var p := Vector2(clampf(x, x0 + R, x1 - R), clampf(z, z0 + R, z1 - R)) if up else Vector2(x, z)
+		return [Vector3(p.x, BOARD if up else BOARD - 0.024, p.y), n, Color(col, 1.0 if n == Vector3.UP else 0.25), Vector2(p.x, p.y)]
+	var c := [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
+	var top := []
+	for i in 4:
+		top.append(at_.call(c[i].x, c[i].y, true, Vector3.UP))
+	k.quad("beech", top[0], top[1], top[2], top[3])
+	for i in 4:
+		var d: Vector2 = (c[(i + 1) % 4] - c[i]).normalized()
+		var n := Vector3(d.y, 1.0, -d.x).normalized()
+		k.quad("beech", at_.call(c[i].x, c[i].y, false, n), at_.call(c[(i + 1) % 4].x, c[(i + 1) % 4].y, false, n), at_.call(c[(i + 1) % 4].x, c[(i + 1) % 4].y, true, n), at_.call(c[i].x, c[i].y, true, n))
+
+
+static func _lid(k: RefCounted) -> void:
+	var x := W * 0.5
+	var q := []
+	for p: Vector2 in [Vector2(-x, -x), Vector2(x, -x), Vector2(x, x), Vector2(-x, x)]:
+		q.append([Vector3(p.x, 0.3, p.y), Vector3.DOWN, SKY.lightened(0.45), Vector2(p.x, 7.6 + p.y * 0.5 + p.y * 0.5)])
+	k.quad("paper", q[0], q[1], q[2], q[3])
+	flat(k, "paint", Vector3(-x, LID, -x), Vector3(W, 0, 0), Vector3(0, 0, W), CREAM, Vector3.UP)
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", Vector3(s * (x - 0.2), 0.225, 0), Vector3(0.4, 0.45, W), 0.05, WHITE, Basis(), 1)
+		k.box("paint", Vector3(0, 0.225, s * (x - 0.2)), Vector3(W - 0.8, 0.44, 0.4), 0.05, WHITE, Basis(), 1)
+	var c := (x - 0.4 + 0.2) * 0.5        # a coffer's middle; one beam each way between them
+	k.box("paint", Vector3(0, 0.235, 0), Vector3(0.4, 0.43, W - 0.8), 0.05, WHITE, Basis(), 1)
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", Vector3(s * c, 0.235, 0), Vector3(x - 0.6, 0.42, 0.4), 0.05, WHITE, Basis(), 1)
+		for t: float in [-1.0, 1.0]:
+			var h := (x - 0.6) * 0.5
+			k.frame("paint", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * c, 0.3, t * c)), Vector2(h + 0.01, h + 0.01), Vector2(h - 0.22, h - 0.22), 0.13, 0.05, CREAM)
+	halo(k, "x_gilt", at(0, 0.02, 0), 0.34, 0.05, GOLD, 24)
+
+
 static func _wall(k: RefCounted, look: int) -> void:
+	if look == 6:
+		_lid(k)
+		return
+	if look == 7:
+		_floor(k)
+		return
 	var x := W * 0.5
 	var win := look in [1, 5]
 	var door := look == 2
@@ -659,7 +722,7 @@ static func _chest(k: RefCounted, look: int) -> void:
 	k.frame("paint", lid * at(0, 2.7, -0.012), Vector2(hx - 0.1, 2.55), Vector2(hx - 0.55, 2.1), 0.09, 0.035, WHITE)
 	k.plate("paint", lid * at(0.1, 2.75, -0.012), cloud(4.4), 0.07, 0.025, WHITE)
 	for q: Array in [[-3.0, 3.7, 0.42], [-2.35, 1.55, 0.3], [2.7, 3.9, 0.34], [3.1, 1.75, 0.45], [2.0, 1.1, 0.22]]:
-		k.plate("x_gilt", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, GOLD)
+		k.plate("paint", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, SUN)
 	for s: float in [-1.0, 1.0]:
 		k.rod("x_gilt", Vector3(s * (hx - 0.16), h + 0.1, 0.4), lid * Vector3(s * (hx - 0.16), 2.5, 0.02), 0.055, GOLD, 8)
 		k.turn("x_gilt", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 2.8 + 0.6, h + 0.12, -hz + 0.02)), [[0.0, 0.0], [0.13, 0.0], [0.13, 1.2], [0.0, 1.2]], 14, GOLD)
@@ -688,6 +751,7 @@ const ROWS := [
 const COVERS := [CORAL, SKY, MINT, SUN, PLUM, ROSE]
 const PILE_T := 0.5          # a lying book's thickness
 const PILE_D := 1.9
+const PILE_Z := 0.32          # pushed to the front, as books stand
 
 
 static func bay_x(i: int) -> float:       # a bay's left edge
@@ -714,9 +778,9 @@ static func _bookcase(k: RefCounted, look: int) -> void:
 		var x: float = bay_x(q[0]) + float(q[2])
 		for i in int(q[4]):
 			var turned := [0.03, -0.045, 0.02, -0.03][i % 4] as float
-			_book(k, Transform3D(Basis(Vector3.UP, turned) * Basis(Vector3.BACK, PI * 0.5), Vector3(x + float(q[3]), float(q[1]) + PILE_T * i, 0)), PILE_T - 0.004, float(q[3]) - 0.03, PILE_D, COVERS[(int(q[5]) + i * 2) % 6], i)
+			_book(k, Transform3D(Basis(Vector3.UP, turned) * Basis(Vector3.BACK, PI * 0.5), Vector3(x + float(q[3]), float(q[1]) + PILE_T * i, PILE_Z)), PILE_T - 0.004, float(q[3]) - 0.03, PILE_D, COVERS[(int(q[5]) + i * 2) % 6], i)
 	for q: Array in ROWS:
-		_book(k, Transform3D(Basis(Vector3.BACK, -float(q[5])), Vector3(bay_x(q[0]) + float(q[2]), q[1], 0.05)), float(q[3]) - 0.012, q[4], 1.75, COVERS[q[6]], int(q[6]))
+		_book(k, Transform3D(Basis(Vector3.BACK, -float(q[5])), Vector3(bay_x(q[0]) + float(q[2]), q[1], PILE_Z)), float(q[3]) - 0.012, q[4], 1.75, COVERS[q[6]], int(q[6]))
 
 
 # A book standing with its spine to +z: from x 0 to `t`, y 0 to `h`, `d` deep.
@@ -843,7 +907,7 @@ static func _track(k: RefCounted, look: int) -> void:
 		var a := lerpf(0.42, TAU - 0.42, i / 14.0)
 		peg.append(Vector2(-0.62, 0) + Vector2(cos(a), sin(a)) * 0.31)
 	peg.append_array([Vector2(-0.3, -0.13), Vector2(-0.05, -0.13)])
-	k.plate("beech", Transform3D(yaw * Basis(Vector3.RIGHT, -PI * 0.5), j0 - Vector3(0, 0.02, 0)), peg, 0.03, 0.01, BEECH.darkened(0.28))
+	k.plate("beech", Transform3D(yaw * Basis(Vector3.RIGHT, -PI * 0.5), j0 - Vector3(0, 0.02, 0)), peg, 0.03, 0.01, Color(0.70, 0.47, 0.27))
 
 
 static func _wheel(k: RefCounted, x: float, z: float, r: float, col: Color) -> void:

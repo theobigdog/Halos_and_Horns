@@ -10,7 +10,7 @@ const Shapes = preload("res://scripts/day_care_shapes.gd")
 const Mats = preload("res://scripts/day_care_shaders.gd")
 
 const KINDS := {
-	"dc_wall": "Giant nursery wall", "dc_block": "Giant building block", "dc_crib": "Giant crib", "dc_toy_chest": "Giant toy chest (climb in)",
+	"dc_wall": "Giant nursery wall (and its floor, its ceiling)", "dc_block": "Giant building block", "dc_crib": "Giant crib", "dc_toy_chest": "Giant toy chest (climb in)",
 	"dc_bookcase": "Giant bookcase (climb the books)", "dc_track": "Giant toy railway track", "dc_train": "Giant toy train", "dc_mobile": "Giant nursery mobile (hangs from a ceiling)",
 }
 const SIZES := {
@@ -18,7 +18,7 @@ const SIZES := {
 	"dc_bookcase": Vector3(9.6, 9.2, 2.7), "dc_track": Vector3(6.0, 0.2, 2.4), "dc_train": Vector3(5.2, 3.2, 2.2), "dc_mobile": Vector3(8.0, 4.7, 8.0),
 }
 const LOOKS := {
-	"dc_wall": ["Wallpaper", "Window, curtains open", "Door (shut)", "Two mouse holes (demons only)", "Moon night light", "Window, curtains drawn"],
+	"dc_wall": ["Wallpaper", "Window, curtains open", "Door (shut)", "Two mouse holes (demons only)", "Moon night light", "Window, curtains drawn", "Ceiling, a painted sky", "Floor boards"],
 	"dc_block": ["Cube, halo", "Cube, star", "Cube, moon", "Cube, cloud", "Pillar", "Arch", "Plank", "Ramp"],
 	"dc_crib": ["White, lilac quilt", "Mint, blue quilt"], "dc_toy_chest": ["Sky blue", "Rose"], "dc_bookcase": ["Cream", "Lilac"],
 	"dc_track": ["Straight", "Bend"], "dc_train": ["Engine", "Open wagon", "Flat wagon", "Guard's van"],
@@ -144,6 +144,10 @@ static func solids(kind: String, look := 0) -> Array:
 
 static func _wall(look: int) -> Array:
 	var x := Shapes.W * 0.5
+	if look == 6:
+		return [_box(-x, x, 0.0, Shapes.LID, -x, x)]
+	if look == 7:
+		return [_box(-x, x, 0.0, Shapes.BOARD, -x, x)]
 	var h := Shapes.H
 	var out := []
 	if look in [1, 5]:
@@ -259,9 +263,9 @@ static func _bookcase() -> Array:
 		out.append(_box(-4.79, 4.79, Shapes.CASE.y - 0.3, Shapes.CASE.y - 0.02, sz * (hz - 0.02), sz * (hz + 0.08)))
 	for q: Array in Shapes.PILES:
 		var x: float = Shapes.bay_x(q[0]) + float(q[2])
-		out.append(_box(x, x + float(q[3]), q[1], float(q[1]) + Shapes.PILE_T * int(q[4]), -Shapes.PILE_D * 0.5, Shapes.PILE_D * 0.5 + 0.04))
+		out.append(_box(x, x + float(q[3]), q[1], float(q[1]) + Shapes.PILE_T * int(q[4]), Shapes.PILE_Z - Shapes.PILE_D * 0.5, Shapes.PILE_Z + Shapes.PILE_D * 0.5 + 0.04))
 	for q: Array in Shapes.ROWS:
-		var xf := Transform3D(Basis(Vector3.BACK, -float(q[5])), Vector3(Shapes.bay_x(q[0]) + float(q[2]), q[1], 0.05))
+		var xf := Transform3D(Basis(Vector3.BACK, -float(q[5])), Vector3(Shapes.bay_x(q[0]) + float(q[2]), q[1], Shapes.PILE_Z))
 		out.append(_boxc(xf * Vector3(float(q[3]) * 0.5, float(q[4]) * 0.5, 0), Vector3(q[3], q[4], 1.75), xf.basis))
 	return out
 

@@ -115,7 +115,8 @@ func turn(mat: String, xf: Transform3D, prof: Array, n: int, col: Color) -> void
 			for e: Array in [[p0, n0, j, along, c0], [p1, n1, j, next_along, c1], [p1, n1, j + 1, next_along, c1], [p0, n0, j + 1, along, c0]]:
 				var a := TAU * (int(e[2]) % n) / n
 				var o := Vector3(cos(a), 0, sin(a))
-				q.append([xf * (o * e[0].x + Vector3.UP * e[0].y), nb * (o * e[1].y - Vector3.UP * e[1].x).normalized(), e[4], Vector2(e[3], TAU * r * float(e[2]) / n)])
+				var flat_ := absf(d.x) > 0.95   # (a lid or a foot: its grain runs straight across)
+				q.append([xf * (o * e[0].x + Vector3.UP * e[0].y), nb * (o * e[1].y - Vector3.UP * e[1].x).normalized(), e[4], Vector2(o.x, o.z) * e[0].x if flat_ else Vector2(e[3], TAU * r * float(e[2]) / n)])
 			quad(mat, q[0], q[1], q[2], q[3])
 		along = next_along
 
@@ -230,7 +231,7 @@ func plate(mat: String, xf: Transform3D, outline: PackedVector2Array, deep: floa
 				q.append([xf * Vector3(p.x, p.y, deep if sd > 0 else 0.0), n, col, p])
 			tri(mat, q[0], q[1], q[2])
 	var at := 0.0
-	var edge := Color(col, col.a * 0.35)
+	var edge := Color(col, col.a * (0.35 if deep < 0.4 else 0.8))
 	for i in m:
 		var j := (i + 1) % m
 		var n0: Vector2 = en[i]

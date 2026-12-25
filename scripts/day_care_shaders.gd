@@ -74,12 +74,13 @@ void fragment() {
 		h = brush * 0.0011 + soft_ * 0.004;
 		float e = 1.0 - a;
 		float chew = fb(lp * 7.0 + sd) * 0.7 + n3(lp * 31.0 + sd) * 0.3 * seen(31.0, pw);
-		float bare = smoothstep(0.98, 1.1, e * 0.72 + chew);
-		float rubbed = smoothstep(0.62, 1.05, e * 0.7 + chew) * 0.35;
+		float here = smoothstep(0.5, 0.68, n3(lp * 0.8 + sd * 1.7));      // (only in places, where one takes hold of it)
+		float bare = smoothstep(0.0, 0.05, e * 0.95 + chew * 0.5 - 1.13) * here;
+		float rubbed = smoothstep(0.55, 1.0, e) * 0.45;
 		vec3 wood = vec3(0.86, 0.69, 0.47) * (0.86 + 0.2 * n3(vec3(q.x * 5.0, q.y * 60.0, sd)));
 		c *= 0.955 + 0.09 * soft_;
 		c = mix(c, min(c * 1.12 + 0.03, vec3(1.0)), rubbed);
-		c = mix(c, wood, bare);
+		c = mix(c, wood, bare * 0.75);
 		h -= bare * 0.004;
 		float scuff = smoothstep(0.66, 0.78, n3(vec3(q.x * 1.6, q.y * 13.0, sd + 9.0))) * smoothstep(0.55, 0.75, n3(lp * 2.3 + sd));
 		c = mix(c, c * 0.9, scuff * 0.4 * seen(13.0, pw));
@@ -87,17 +88,18 @@ void fragment() {
 		spec = mix(0.42, 0.25, bare);
 	} else if (mode == 1) {   // beech or birch, lacquered: long quiet rings, short dark flecks, each board its own tone
 		q.y += sd * 3.1;
-		float warp = n3(vec3(q.x * 0.22, q.y * 0.8, sd)) * 1.5 + n3(vec3(q.x * 0.8, q.y * 3.0, sd + 3.0)) * 0.18;
-		float r = q.y * 3.1 + warp * 2.6;
-		float f = fract(r);
-		float late = smoothstep(0.15, 0.86, f) * (1.0 - smoothstep(0.88, 1.0, f));
-		late = mix(0.42, late, seen(5.0, pw));
+		float warp = n3(vec3(q.x * 0.16, q.y * 0.7, sd)) * 1.6 + n3(vec3(q.x * 0.7, q.y * 2.4, sd + 3.0)) * 0.22;
+		float r = q.y * 6.5 + warp * 3.4;
+		float f = abs(fract(r) - 0.5) * 2.0;
+		float late = (1.0 - smoothstep(0.1, 0.55, f)) * (0.25 + 0.75 * h3(vec3(floor(r), sd, 5.0)));   // (no two rings as dark as each other)
+		late = mix(0.22, late, seen(6.5, pw));
+		float broad = n3(vec3(q.x * 0.3, q.y * 1.7, sd + 11.0)) - 0.5;
 		float fine = n3(vec3(q.x * 3.0, q.y * 120.0, sd)) - 0.5;
-		float fleck = smoothstep(0.74, 0.86, n3(vec3(q.x * 7.0, q.y * 130.0, sd + 7.0))) * seen(100.0, pw);
-		c *= mix(1.03, 0.90, late) * (1.0 + 0.10 * fine * seen(120.0, pw)) * (0.93 + 0.14 * h3(vec3(sd, 1.0, 2.0)));
-		c = mix(c, c * vec3(0.66, 0.5, 0.38), fleck * 0.55);
+		float fleck = smoothstep(0.78, 0.9, n3(vec3(q.x * 9.0, q.y * 190.0, sd + 7.0))) * seen(150.0, pw);
+		c *= mix(1.02, 0.92, late) * (1.0 + 0.10 * broad + 0.10 * fine * seen(120.0, pw)) * (0.93 + 0.14 * h3(vec3(sd, 1.0, 2.0)));
+		c = mix(c, c * vec3(0.72, 0.58, 0.46), fleck * 0.3);
 		c = mix(c * vec3(0.92, 0.86, 0.78), c, smoothstep(0.0, 0.7, a));   // (hands have darkened the edges)
-		h = -late * 0.0007 * seen(5.0, pw) - fleck * 0.0012;
+		h = -fleck * 0.0008;
 		rough = 0.46 + 0.1 * late; spec = 0.4;
 	} else if (mode == 2) {   // wallpaper: clouds, feathers, moons, stars and halos in rows, each second row half a step on
 		float y = q.y;
