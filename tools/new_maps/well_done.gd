@@ -633,7 +633,7 @@ func _dining() -> void:
 	P("dungeon/plate_stack", -6.58, 14.35, 0, t)
 	_table(9.0, 12.4, "dungeon/table_medium_tablecloth", [90, 270], "restaurant/food_stew")
 	for x: float in [-1.75, 1.75]:
-		P("med_candles", x, 1.7, 0)
+		P("med_candles", x, 2.45, 0)   # (nearer the pass an angel gets stuck between it and them)
 		P("med_candles", x, 7.2, 0)
 		P("acre_urn", x * 1.95, 14.3, 0)
 	for e: Array in [["cutlery_fork", 7.0], ["cutlery_knife", 8.0]]:                         # the arms of the house
