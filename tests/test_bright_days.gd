@@ -87,7 +87,7 @@ func _day_only() -> void:
 		check(_light(s, "day", "rain") != own and g.sky_mat.get_shader_parameter("cumulus") < 0.4, "...rain hides its clouds")
 	check(_light("no such sky", "day") == plain, "a name it doesn't know changes nothing")
 	# a map with a light of its own as well (key "mood", map_moods.gd): the sky by day, the mood the rest of the time
-	for m: String in ["harvest_moon", "undercroft"]:
+	for m: String in ["harvest_moon", "undercroft", "well_done"]:
 		for t in ["day", "dusk", "night"]:
 			for e: String in ["fog", "clear"]:
 				g.mood = "" if t == "day" else m
