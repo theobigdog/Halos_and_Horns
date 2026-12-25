@@ -23,13 +23,15 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
+const WaterSheet = preload("res://scripts/water_sheet.gd")
 
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
-		"res://maps/cloud_nine.json", "res://maps/last_resort.json"]
+		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
+		"res://maps/well_done.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -491,6 +493,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["group"] = grp   # pieces grouped together in Creative (selected and changed as one)
 		if typeof(p.get("power")) in [TYPE_INT, TYPE_FLOAT] and int(p["power"]) >= 1 and int(p["power"]) <= 9999:
 			c["power"] = int(p["power"])   # its powerables link (Ted, Dec 10: power_links.gd; Creative's Ctrl + L)
+			if typeof(p.get("power_start")) == TYPE_STRING and p["power_start"] in ["on", "off"]:
+				c["power_start"] = p["power_start"]   # ...and how it starts each round (left out: as it comes; Dec 24, power_links.gd START)
 		if typeof(p.get("locked")) == TYPE_BOOL and p["locked"]:
 			c["locked"] = true   # Creative won't move, turn, resize or delete it until unticked (Sara, Dec 13)
 		var rot := _vec(p.get("rot"), -360.0, 360.0, Vector3.ZERO)
@@ -574,11 +578,13 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or HollowBuildings.WellDonePieces.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") or str(p["kind"]).begins_with("dc_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if HollowBuildings.Outhouse.has(p["kind"]):   # (more than four looks, and all of them: Dec 23)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
+			if HollowBuildings.DayPieces.has(p["kind"]) and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DanceFloor.LOOKS.size() - 1.0, 0.0))
 				var tempo := int(_num(p.get("tempo"), 0.0, HollowBuildings.DanceFloor.TEMPOS.size() - 1.0, HollowBuildings.DanceFloor.TEMPO))
@@ -633,9 +639,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if t == "ice" and typeof(p.get("oval")) == TYPE_BOOL and p["oval"]:
 				c["oval"] = true   # round, or longer one way: a pond's ice (Dec 23)
 			if t == "water":
-				var fl := int(_num(p.get("flow"), 0, 10, 0))
-				if fl > 0:
-					c["flow"] = fl   # still (0) .. a roaring river (10), along its own x (RL 27 note 6)
+				WaterSheet.clean(p, c)   # "flow" completely still (-1), rippling (0) .. a roaring river (10); "depth", "wade", "bare" (water_deep.gd)
 			GroundBlock.Outline.clean(p, c)
 		elif t in ["bouncy", "bouncy_once", "bouncy_super"]:
 			var pad_look := int(_num(p.get("look"), 0.0, {"bouncy": 7.0, "bouncy_once": 8.0, "bouncy_super": 11.0}[t], 0.0))

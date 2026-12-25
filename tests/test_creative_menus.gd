@@ -175,6 +175,7 @@ func _run() -> void:
 	ed.set_effect_names(false)
 	ed._fx_kind.pick("fireflies")
 	check(ed.map["pieces"][e1]["kind"] == "fireflies" and ed._fx_kind.group_of("fireflies") == "Nature", "an effect's kind comes from the grouped list (%s)" % ed.map["pieces"][e1]["kind"])
+	await _direction_lines(ed)
 	# the ground block's Kind, in groups
 	var gi: int = ed.place("ground", Vector3(-10, 0, -10))
 	ed.select(gi)
@@ -238,6 +239,43 @@ func _run() -> void:
 	ed.set_value(wi, "flow", 7)
 	var wc: Dictionary = MapData.clean({"pieces": [ed.map["pieces"][wi], {"type": "water", "pos": [0, 0, 0], "flow": 99}, {"type": "water", "pos": [0, 0, 0]}]})
 	check(int(wc["pieces"][0]["flow"]) == 7 and int(wc["pieces"][1]["flow"]) == 10 and not wc["pieces"][2].has("flow"), "...kept in the map, 10 at most, and still water stays as it was")
+	# ...completely still, how deep it is, and whether one wades in it (Dec 24: water_deep.gd)
+	ed._water_flow.value = -1
+	check(int(ed.map["pieces"][wi].get("flow", 0)) == -1 and ed._water_flow_words.text.contains("Completely still"), "...its left end is completely still (%s)" % ed._water_flow_words.text)
+	check(ed._rows["water_depth"].visible and ed._rows["water_wade"].visible and ed._water_depth.value == 0 and not ed._water_wade.button_pressed and not ed._water_bed.visible,
+			"water has a Depth slider, at the thin sheet, and one walks on it")
+	ed._water_depth.value = 24
+	check(absf(float(ed.map["pieces"][wi].get("depth", 0.0)) - 1.2) < 0.001 and ed._water_depth.get_meta("said").text.contains("1.20 m") and ed._water_bed.visible,
+			"...1.20 m deep (%s)" % ed._water_depth.get_meta("said").text)
+	check(absf((ed._boxes[wi] as AABB).size.y - 1.2) < 0.02, "...its yellow box as high (%.2f m)" % (ed._boxes[wi] as AABB).size.y)
+	ed._water_wade.button_pressed = true
+	ed._water_bed.button_pressed = false
+	check(ed.map["pieces"][wi].get("wade", false) == true and ed.map["pieces"][wi].get("bare", false) == true, "...waded in, on whatever lies under it")
+	ed._water_bed.button_pressed = true
+	check(not ed.map["pieces"][wi].has("bare"), "...or on a bed of its own")
+	var wi2: int = ed.place("water", Vector3(8, 0, -20))
+	ed.select(wi2)
+	ed.members = [wi]
+	ed.set_value(wi2, "depth", 0.5)
+	check(absf(float(ed.map["pieces"][wi]["depth"]) - 0.5) < 0.001 and absf(float(ed.map["pieces"][wi2]["depth"]) - 0.5) < 0.001, "...set for every selected water at once")
+	ed.members = []
+	# (a click picks the water; what is placed goes through it, onto its bed)
+	var wi3: int = ed.place("water", Vector3(-60, 0, 60))
+	ed.set_value(wi3, "depth", 0.8)
+	ed.set_value(wi3, "wade", true)
+	await process_frame
+	await physics_frame
+	await physics_frame
+	ed.camera.global_position = Vector3(-59.7, 12, 60)
+	ed.camera.look_at(Vector3(-59.7, 0, 59.999))
+	var mid: Vector2 = ed.camera.unproject_position(Vector3(-59.7, 0.3, 60))
+	check(ed._piece_under(mid) == wi3 and absf(ed._place_point(mid).y - 0.03) < 0.02, "a click picks water one wades in, and a thing placed there lies on its bed (piece %d, %.2f m)" % [ed._piece_under(mid), ed._place_point(mid).y])
+	ed._water_depth.value = 0
+	ed.select(wi)
+	ed._water_depth.value = 0
+	ed._water_wade.button_pressed = false
+	ed._water_flow.value = 0
+	check(["flow", "depth", "wade", "bare"].all(func(k: String) -> bool: return not ed.map["pieces"][wi].has(k)), "...and all of it back: the old sheet, not a key more %s" % [ed.map["pieces"][wi].keys()])
 	# one Grass with a slider from moss to wildflowers (Dec 21: grass_growth.gd); the two older kinds load as they were
 	var GG = GroundBlock.GrassGrowth
 	var gri: int = ed.place("ground:grass", Vector3(-60, 0, -60))
@@ -302,7 +340,7 @@ func _run() -> void:
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
 	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
-	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/road_crossing_plain", "look", false], ["model:city/bench", "look", true],
+	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/road_crossing_plain", "look", false], ["model:city/road_crossing_plain_end", "look", false], ["model:city/bench", "look", true],
 			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
 		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
 		ed.select(ri)
@@ -310,8 +348,17 @@ func _run() -> void:
 	# the crosswalk on plain asphalt lies beside the others in the lists (Dec 23)
 	var street_rows: Array = ed._palette_buttons.filter(func(e): return "road" in e[4] and "crossing" in e[4]).map(func(e): return [e[2], e[0].text.strip_edges()])
 	var plain_rows: Array = street_rows.filter(func(r): return "plain asphalt" in r[1].to_lower())
-	check(plain_rows.size() > 0 and plain_rows.all(func(r): return street_rows.any(func(o): return o[0] == r[0] and "at the end" in o[1].to_lower())),
+	check(plain_rows.size() > 0 and plain_rows.all(func(r): return street_rows.any(func(o): return o[0] == r[0] and "at the end" in o[1].to_lower() and not "plain" in o[1].to_lower())),
 			"the crosswalk on plain asphalt is listed wherever the other crosswalks are (%d lists)" % plain_rows.size())
+	check(plain_rows.size() % 2 == 0 and plain_rows.filter(func(r): return "at the end" in r[1].to_lower()).size() * 2 == plain_rows.size(), "...and so is the one with its stripes at the end")
+	# ...each with its curbs to choose, off as it comes (Dec 24)
+	for px: String in ["city/road_crossing_plain", "city/road_crossing_plain_end"]:
+		var pxi: int = ed.place("model:" + px, Vector3(-75, 0, -110))
+		ed.select(pxi)
+		check(ed._style_row.visible and ed._style_pick.item_count == 2 and ed._style_pick.selected == 0 and ed._style_pick.get_item_text(1) == "Curbs on both sides", "%s lets you choose its curbs" % px)
+		ed._style_pick.select(1)
+		ed._style_pick.item_selected.emit(1)
+		check(int(MapData.clean({"pieces": [ed.map["pieces"][pxi]]})["pieces"][0].get("style", 0)) == 1, "...and the map keeps them")
 	# ...but a color puts the wear over a road too, so the row comes with the color and goes with it
 	var rdi: int = ed.place("model:city/road_straight", Vector3(-75, 0, -90))
 	ed.select(rdi)
@@ -506,3 +553,87 @@ func _run() -> void:
 
 	print("\n%s: %d failure(s)" % ["FAILED" if failures else "ALL PASS", failures])
 	quit(1 if failures else 0)
+
+
+# Red, green and blue on a piece: its own +X, +Y and +Z (Dec 24, editor_axes.gd).
+func _direction_lines(ed) -> void:
+	var ax = ed._axes
+	ed.set_axes_everywhere(false)
+	ed.select(-1)
+	await _lines_done(ax)
+	check(ax.rows.size() == 1 and ax.rows[0][0] == -1 and ax.rows[0][1] == Transform3D.IDENTITY and is_equal_approx(ax.rows[0][2], 2.0), "nothing selected: only the middle of the map has direction lines, 2 m long")
+	var a: int = ed.place("prop:crate", Vector3(-20, 0, 5))
+	var b: int = ed.place("model:medieval/building_tavern_blue", Vector3(-30, 0, 5))
+	var c: int = ed.place("prop:bench", Vector3(-20, 0, 9))
+	ed.set_value(a, "rot", Vector3(0, 90, 0))
+	ed.select(a)
+	ed.toggle_member(b)
+	await _lines_done(ax)
+	var on: Array = ax.rows.slice(1).map(func(r): return r[0])
+	check(on == [a, b] and ax.rows[1][3], "...then one on each selected piece (%s)" % [on])
+	var way: Basis = ax.rows[1][1].basis
+	check(way.x.is_equal_approx(Vector3(0, 0, -1)) and way.y.is_equal_approx(Vector3.UP) and way.z.is_equal_approx(Vector3.RIGHT), "...turned with its piece (%s)" % [way])
+	check(ax.rows[1][2] >= 0.3 and ax.rows[1][2] < 1.0 and is_equal_approx(ax.rows[2][2], 2.0), "...as long as suits it: %.2f m on a crate, %.2f m on a tavern" % [ax.rows[1][2], ax.rows[2][2]])
+	# dragged by the mouse, they go along at once
+	ed.select(a)
+	await _lines_done(ax)
+	ed.begin("move")
+	ed.nodes[a].position = Vector3(-18, 1, 5)
+	await process_frame
+	await process_frame
+	check((ax.rows[1][1] as Transform3D).origin.is_equal_approx(Vector3(-18, 1, 5)), "...and move with it while it is dragged")
+	ed._end_drag(false)
+	# the View menu's switch: every piece there is, kept up to date
+	ed._axes_check.button_pressed = true
+	check(ax.everywhere and ed._pref("axes_everywhere", false) == true, "the View menu's switch is remembered")
+	check(await _lines_match(ed), "...and puts them on all %d pieces" % ed.map["pieces"].size())
+	ed.set_value(c, "pos", Vector3(-24, 0, 9))
+	check(await _lines_match(ed), "...they follow a move")
+	ed.undo()
+	check(await _lines_match(ed), "...and its undo")
+	ed.select(b)
+	ed.delete_selected()
+	check(await _lines_match(ed), "...a piece deleted")
+	ed.undo()
+	check(await _lines_match(ed), "...and put back")
+	ed.select(a)
+	ed.duplicate_selected()
+	ed._put_copy(Vector3(-26, 0, 20))
+	check(await _lines_match(ed), "...a copy put down")
+	var other: Dictionary = ed.piece(c).duplicate(true)
+	other["id"] = "theirs1"
+	other["pos"] = [-28.0, 0.0, 22.0]
+	ed._synced = ed._shared_view(ed.map)
+	ed.apply_remote([{"o": "put", "id": "theirs1", "p": other}])
+	check(await _lines_match(ed), "...another builder's piece")
+	other["rot"] = [0.0, 45.0, 0.0]
+	ed.apply_remote([{"o": "put", "id": "theirs1", "p": other}])
+	check(await _lines_match(ed), "...and them turning it")
+	ed.apply_remote([{"o": "del", "id": "theirs1"}])
+	check(await _lines_match(ed), "...and taking it away")
+	ed.root.visible = false
+	check(not ax.is_visible_in_tree() and main.world_root != null and main.world_root.find_child("DirectionLines", true, false) == null, "they hang under Creative: gone in a test play")
+	ed.root.visible = true
+	ed.set_axes_everywhere(false)
+	ed.select(-1)
+	await _lines_done(ax)
+	check(ax.rows.size() == 1, "switched off, they are gone again")
+
+
+func _lines_done(ax) -> void:
+	for i in 40:
+		await process_frame
+		if not ax.dirty and i > 1:
+			return
+
+
+# A mark on every piece, just where and how its node stands?
+func _lines_match(ed) -> bool:
+	await _lines_done(ed._axes)
+	var seen := {}
+	for r: Array in ed._axes.rows.slice(1):
+		var n: Node3D = ed.nodes[r[0]]
+		if seen.has(r[0]) or not (r[1] as Transform3D).is_equal_approx(n.global_transform.orthonormalized()):
+			return false
+		seen[r[0]] = true
+	return seen.size() == ed.map["pieces"].size() and seen.size() == ed.nodes.size()

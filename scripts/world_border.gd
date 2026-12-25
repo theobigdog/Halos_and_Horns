@@ -1222,6 +1222,7 @@ static func _trees(len: float, tall: float, thick: float, base: Color, own: bool
 			var sh: Array = shades[c[2]]
 			cols.append((sh[rng.randi() % sh.size()] as Color).lightened(0.08 * maxf(d.y, 0.0)))
 	_cards(out, Flora.shoot(0.3), Flora.material(), shadow, xf, cols, len, turn)
+	out.append(["crowns", (broad + conif).map(func(c: Array) -> Array: return [turn * (c[0] as Vector3), c[1], c[1]])])   # (what you land on: border_solids.gd)
 	return out
 
 

@@ -23,6 +23,8 @@ const SMALLEST := 0.66
 const MELEE_ROOM := 84.0
 const STEPS := 250.0         # a gauge moves in this many steps
 const HURT_TIME := 0.5       # s the heart flashes when health goes
+const HP_BIG := 78.0         # the health number's figures, on a screen 1080 high (first guess; it was 21)
+const HP_SMALL := 36.0       # ...and those of the full number after it
 const HORN := "M196 222 C126 240 52 204 46 130 C42 80 74 44 126 30"
 const TEAL := Color(0.25, 0.98, 0.78)
 const TEAL2 := Color(0.05, 0.62, 0.6)
@@ -214,6 +216,8 @@ func _slots(slots: Array, team: String) -> void:
 
 func _write(t: String, at: Vector2, px: float, c: Color, align := 0.5, outline := 0.24) -> void:
 	var fs := int(px)
+	if fs < 1:   # (a window the size of a stamp, as the tests have: nothing to read, and the font errors on it)
+		return
 	var w := FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := at - Vector2(w * align, 0)
 	if outline > 0.0:
@@ -221,10 +225,44 @@ func _write(t: String, at: Vector2, px: float, c: Color, align := 0.5, outline :
 	_text.draw_string(FONT, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
 
+# How much health is left, to be read without looking for it: what you have in big figures (gold over 100%, red when low),
+# what a full heart is in smaller ones after it. It stands on the ground line of the gauges, in the free corner between the
+# heart's tip and the tail, and is made smaller only if a long one (1000 / 1000) would come near the tail. (On a small window
+# with the biggest text there is no such corner: then it is written across the foot of the heart.)
+func health_number() -> Array:   # -> [[text, place, px, color], ...]
+	var u := unit()
+	var said: String = now["hp"]
+	var have := said.get_slice("/", 0).strip_edges()
+	var full := "/ " + said.get_slice("/", 1).strip_edges()
+	var at := Vector2(_heart_pic.position.x + _heart_pic.size.x * 0.83, _text.size.y - 40.0 * u)
+	var big := HP_BIG * u
+	var small := HP_SMALL * u
+	var wide := _wide(have, big) + big * 0.17 + _wide(full, small)
+	var end := _tail_pic.position.x - 16.0 * u
+	var room := end - at.x
+	if room < 100.0 * u:
+		at.x = _heart_pic.position.x + 6.0 * u
+		room = minf(_heart_pic.position.x + _heart_pic.size.x, end) - at.x
+	if wide > room:
+		big *= room / wide
+		small *= room / wide
+	var c := Color(1.0, 0.95, 0.93)
+	if now["health"] > 1.001:
+		c = Color(1.0, 0.86, 0.36)
+	elif now["health"] < 0.26:
+		c = Color(1.0, 0.42, 0.34)
+	return [[have, at, big, c], [full, at + Vector2(_wide(have, big) + big * 0.17, 0), small, c.lerp(Color(0.86, 0.8, 0.8), 0.45)]]
+
+
+static func _wide(t: String, px: float) -> float:
+	return FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x if px >= 1.0 else 0.0
+
+
 func _draw_text() -> void:
 	var u := unit()
 	if now["team"] == "demon" and now["health"] >= 0.0 and now["hp"] != "":
-		_write(now["hp"], _heart_pic.position + Vector2(_heart_pic.size.x * 0.5, _heart_pic.size.y + 24 * u), 21 * u, Color(1.0, 0.9, 0.88))
+		for w: Array in health_number():
+			_write(w[0], w[1], w[2], w[3], 0.0, 0.2)
 	var keys: Array = now["slots"]
 	for i in keys.size():
 		var pic: HudPicture = _icons[i][1]

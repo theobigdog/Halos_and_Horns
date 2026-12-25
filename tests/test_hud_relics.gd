@@ -159,7 +159,7 @@ func _demon() -> void:
 	main.mode = "online"
 	main.my_health = 0.7
 	hud()
-	check(r._heart_pic.visible and r.now["hp"] == "%d / %d" % [ceili(0.7 * main.PropLib.max_hp("")), main.PropLib.max_hp("")], "online: the heart, and the small number (%s)" % r.now["hp"])
+	check(r._heart_pic.visible and r.now["hp"] == "%d / %d" % [ceili(0.7 * main.PropLib.max_hp("")), main.PropLib.max_hp("")], "online: the heart, and its number (%s)" % r.now["hp"])
 	check(absf(level(r._heart, "blood") - (0.09 + 0.91 * 0.7)) < 0.005 and r._hurt == 0.0, "...at our health, and no flash just for appearing")
 	main.my_health = 0.5
 	hud()
@@ -245,8 +245,6 @@ func rects(size: Vector2, team: String) -> Dictionary:
 			var rc := Rect2(p[1].position, p[1].size)
 			if p[1] in [r._icons[0][1], r._icons[1][1], r._icons[2][1]]:
 				rc.size.y += 35.0 * r.unit()   # (its key)
-			if p[1] == r._heart_pic:
-				rc.size.y += 30.0 * r.unit()   # (its number)
 			out["part %d" % n] = rc
 	return out
 
@@ -274,7 +272,56 @@ func _layout() -> void:
 			if main.bonus_label.offset_top + 28.0 > main.taunt_label.offset_top:
 				bad.append("%s: +Hatred over the taunt" % size)
 	check(bad.is_empty(), "nothing overlaps or leaves the screen from 1024x576 to 5120x1440: %s" % [bad])
+	_health_number()
 	main.relics.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+# The health number (big, Dec 24): from 5 / 5 to 1000 / 1000 and over, on every screen at every text size, it stays big, on the
+# screen, and clear of the heart's drawing, the tail, the chat and the taunts.
+func _health_number() -> void:
+	var r = main.relics
+	var bad := []
+	var least := INF
+	var hp_was: String = r.now["hp"]
+	var health_was: float = r.now["health"]
+	var team_was: String = r.now["team"]
+	r.now["team"] = "demon"
+	for glass in [Vector2(1280, 720), Vector2(1366, 768), Vector2(1920, 1080), Vector2(1920, 1200), Vector2(2560, 1440), Vector2(3440, 1440), Vector2(5120, 1440), Vector2(3840, 2160)]:
+		for text: float in main.UI_SCALES:
+			r.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			r.size = glass / text
+			var u: float = r.unit()
+			var heart := Rect2(r._heart_pic.position, r._heart_pic.size)
+			for hp in [["5 / 5", 1.0], ["0 / 5", 0.0], ["100 / 100", 1.0], ["12 / 100", 0.12], ["888 / 1000", 0.888], ["1000 / 1000", 1.0], ["1500 / 1000", 1.5]]:
+				r.now["hp"] = hp[0]
+				r.now["health"] = hp[1]
+				var words: Array = r.health_number()
+				var box := Rect2()
+				for w in words:
+					var fs := int(w[2])
+					var line := Rect2(w[1] - Vector2(0, r.FONT.get_ascent(fs) * 0.74), Vector2(r.FONT.get_string_size(w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, r.FONT.get_ascent(fs) * 0.74)).grow(fs * 0.1)   # (its figures, and the dark edge round them)
+					box = line if w == words[0] else box.merge(line)
+				var at := "%s, text %s, %s" % [glass, text, hp[0]]
+				least = minf(least, words[0][2] * text / glass.y)
+				if not Rect2(Vector2.ZERO, r.size).encloses(box):
+					bad.append(at + ": off the screen")
+				if box.intersects(Rect2(r._tail_pic.position, r._tail_pic.size)):
+					bad.append(at + ": over the tail")
+				if box.position.y < r.size.y + main.chat_edit.offset_bottom:
+					bad.append(at + ": in the chat")
+				# (the heart runs to a point low down: how far out its right side is at the top of the figures, from its drawing)
+				var edge := 0.0
+				for i in 21:
+					var p: Vector2 = Vector2(176, 86).bezier_interpolate(Vector2(176, 130), Vector2(134, 160), Vector2(100, 190), i / 20.0) * heart.size.x / 200.0 + heart.position
+					if p.y >= box.position.y:
+						edge = maxf(edge, p.x)
+				if box.position.x < edge + 3.0 * u and r._tail_pic.position.x > heart.end.x + 80.0 * u:   # (nearer than that, the gauges themselves have no room)
+					bad.append(at + ": over the heart (%.0f, its side is at %.0f)" % [box.position.x, edge])
+	check(bad.is_empty(), "the health number touches nothing at any size, 5 / 5 to 1500 / 1000 (%d bad: %s)" % [bad.size(), bad.slice(0, 6)])
+	check(least > 0.04, "...and its figures are never under 4%% of the screen's height (%.1f%%)" % (least * 100.0))
+	r.now["hp"] = hp_was
+	r.now["health"] = health_was
+	r.now["team"] = team_was
 
 
 func _angel() -> void:

@@ -220,6 +220,7 @@ func _light() -> void:
 	e.fog_density = 0.72
 	e.fog_depth_begin = 11.0
 	e.fog_depth_end = 19.0
+	Graphics.close_holes(e)   # (a Radeon left holes in what stands here)
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()

@@ -55,7 +55,7 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2));   // (a colour carried past a sliver's edge could go below 0: a pixel of nothing, that the glow makes a white blot)
 	float n = n3(wp * 0.45);
 	if (detail > 0.5) {
 		// (the fine grain fades out before it gets smaller than a pixel: no shimmer far off)

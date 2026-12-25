@@ -994,6 +994,7 @@ class Preview extends SubViewportContainer:
 		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.environment.ambient_light_color = Color(0.8, 0.78, 0.85)
 		env.environment.ambient_light_energy = 0.8
+		preload("res://scripts/graphics.gd").close_holes(env.environment)   # (a Radeon left holes in what stands here)
 		_view.add_child(env)
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-35, -30, 0)

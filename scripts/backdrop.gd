@@ -1024,7 +1024,8 @@ const HAZE_FOG := """
 const PUFF_SHADER := """
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_disabled, shadows_disabled, ambient_light_disabled, alpha_to_coverage_and_one;
-// One cumulus billow on one square (two triangles) that always faces the camera: its lumpy round shape, its depth (so
+// One cumulus billow on one square (two triangles) that always faces the eye (the eye itself, not the way the camera looks: its
+// flat base was cut away or grew back as you tilted your view, Dec 24): its lumpy round shape, its depth (so
 // billows sink into each other like real ones) and its light are all worked out here, so there are no facets to see.
 // The lumps are noise over the billow's own directions in the world, so they stay put as the camera moves round. The
 // bottom is cut flat in the world (a cumulus's base) unless you're under it. The edge fades over a few hundredths of
@@ -1036,7 +1037,7 @@ uniform vec3 haze : source_color = vec3(0.85, 0.62, 0.62);
 uniform float haze_density = 0.0;
 varying vec3 cw;
 varying float rad;
-varying float cz;
+varying flat mat3 turn;                      // the square's own right, up and toward the eye, in the world
 varying vec4 tint;
 varying vec2 q;
 varying float thin;
@@ -1068,46 +1069,48 @@ void vertex() {
 	rad = length(MODEL_MATRIX[0].xyz);
 	tint = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
 	q = VERTEX.xy * 2.0;
-	vec3 cv = (VIEW_MATRIX * vec4(cw, 1.0)).xyz;
-	cz = cv.z;
-	VERTEX = cv + vec3(q * rad * 1.3, 0.0);   // (1.3: the lumps reach past the radius)
-	NORMAL = vec3(0.0, 0.0, 1.0);
+	vec3 to = CAMERA_POSITION_WORLD - cw;
+	to = length(to) > 0.001 ? normalize(to) : vec3(0.0, 0.0, 1.0);
+	vec3 right = cross(abs(to.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0), to);
+	right = normalize(right);
+	turn = mat3(right, cross(to, right), to);
+	VERTEX = (VIEW_MATRIX * vec4(cw + turn * vec3(q * rad * 1.3, 0.0), 1.0)).xyz;   // (1.3: the lumps reach past the radius)
+	NORMAL = normalize((VIEW_MATRIX * vec4(to, 0.0)).xyz);
 }
 void fragment() {
 	vec2 p = q * 1.3;   // in radii
 	float pl = length(p);
 	vec3 dv = normalize(vec3(p, sqrt(max(1.0 - pl * pl, 0.0))));
-	vec3 dw = (INV_VIEW_MATRIX * vec4(dv, 0.0)).xyz;
+	vec3 dw = turn * dv;
 	float l0 = lumps(dw);
-	// the outline: the lumps taken round the rim in the screen's plane (star-shaped, so never a hole inside it)
+	// the outline: the lumps taken round the rim in the square's plane (star-shaped, so never a hole inside it)
 	vec2 ed = pl > 1e-4 ? p / pl : vec2(1.0, 0.0);
-	float rr = 0.82 + 0.4 * lumps((INV_VIEW_MATRIX * vec4(ed, 0.0, 0.0)).xyz);
+	float rr = 0.82 + 0.4 * lumps(turn * vec3(ed, 0.0));
 	float inside = rr - pl;
 	if (inside <= 0.0) {
 		discard;
 	}
 	float h = sqrt(max(rr * rr - pl * pl, 0.0));
-	vec3 ow = (INV_VIEW_MATRIX * vec4(vec3(p, h) * rad, 0.0)).xyz;
+	vec3 ow = turn * (vec3(p, h) * rad);
 	float base = -0.3 * rad;
 	float under = step(CAMERA_POSITION_WORLD.y, cw.y + base);
 	float keep = max(smoothstep(0.0, 0.06 * rad, ow.y - base), under);
 	vec3 n = vec3(p, h);
 	if (detail > 0.5) {
 		float e = 0.06;
-		float gx = lumps(normalize(dw + INV_VIEW_MATRIX[0].xyz * e)) - l0;
-		float gy = lumps(normalize(dw + INV_VIEW_MATRIX[1].xyz * e)) - l0;
+		float gx = lumps(normalize(dw + turn[0] * e)) - l0;
+		float gy = lumps(normalize(dw + turn[1] * e)) - l0;
 		n -= vec3(gx, gy, 0.0) * 5.0;   // (stronger and the billows look crumbly, like popcorn)
 	}
-	n = normalize(n);
-	vec3 pv = vec3(VERTEX.xy, cz + h * rad);
+	vec3 nw = normalize(turn * n);
+	vec3 pv = VERTEX + (VIEW_MATRIX * vec4(turn[2] * h * rad, 0.0)).xyz;
 	if (pv.z > -0.05) {
 		discard;
 	}
 	vec4 clip = PROJECTION_MATRIX * vec4(pv, 1.0);
 	DEPTH = clip.z / clip.w;
-	NORMAL = n;
+	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	thin = 1.0 - h / rr;
-	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	float up = smoothstep(-0.8, 0.75, nw.y);
 	ALBEDO = tint.rgb * 0.95;
 	// the shade's own light: white on top, a little blue-grey underneath and deeper in the bank
@@ -1259,7 +1262,7 @@ shader_type spatial;
 render_mode specular_disabled;
 """ + HAZE_CODE + """
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));   // (vertex colours arrive as written)
+	ALBEDO = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2));   // (vertex colours arrive as written; past a sliver's edge they can go below 0: a pixel of nothing, that the glow makes a white blot)
 	ROUGHNESS = 1.0;
 """ + HAZE_FOG + """
 }

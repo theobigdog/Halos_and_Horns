@@ -8,6 +8,7 @@
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
+const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 
 const NEAR := 0.0003   # what still counts as touching, meters on the map
 const BIG := 20.0      # looked at as if life size were this much bigger: the engine's geometry helpers skip tiny triangles
@@ -127,6 +128,32 @@ func lots_in(node: Node3D, size: Vector3) -> Array:
 	return [lots.size(), parts.size()]
 
 
+# The volleyball pieces are made again at their size instead of being stretched: pulled with the mouse, taken back, and kept in the
+# saved map (what they are like at a size: test_volley.gd).
+func _made_anew() -> void:
+	var want := Vector3(1.5, 1.2, 0.7)
+	for kind: String in HollowBuildings.VolleyNet.KINDS:
+		var i: int = ed.place("building:" + kind, Vector3.ZERO)
+		ed.placing = ""
+		pull(i, want)
+		await process_frame
+		var p: Dictionary = ed.map["pieces"][i]
+		var got := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
+		var fit: Node3D = ed.nodes[i].find_child("Fit", true, false)
+		var drawn := fit.global_transform.basis.get_scale() if fit else Vector3.ZERO
+		check(got.is_equal_approx(want) and drawn.is_equal_approx(Vector3.ONE), "%s: pulled with the mouse to %s, and made anew at that size (its parts drawn at %s)" % [kind, got, drawn])
+		var saved: Dictionary = MapData.clean(JSON.parse_string(JSON.stringify(ed.map)))["pieces"][i]
+		check(saved.has("size") and MapData.vec(saved["size"]).is_equal_approx(want), "...a saved map keeps the size (%s)" % [saved.get("size")])
+		for n in 3:
+			ed.undo()
+		await process_frame
+		p = ed.map["pieces"][i]
+		fit = ed.nodes[i].find_child("Fit", true, false)
+		check((not p.has("size") or MapData.vec(p["size"]).is_equal_approx(Vector3.ONE)) and fit == null, "...and undo gives back the one it was (%s)" % [p.get("size", "no size")])
+		ed.select(i)
+		ed.delete_selected()
+
+
 func _run() -> void:
 	for f in 5:
 		await physics_frame
@@ -155,6 +182,7 @@ func _run() -> void:
 			ed.select(i)
 			ed.delete_selected()
 		check(ok, "%s holds together at every size (%s)" % [kind, "; ".join(said)])
+	await _made_anew()
 	print("%d failure(s)" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures else 0)

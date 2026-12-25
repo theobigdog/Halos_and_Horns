@@ -12,8 +12,8 @@
 # other trees (ClassicProps: dark clumps, leafy shoots rooted inside them), so it sits with them on a map.
 # Bark is its own shader: deep oak fissures between long corky plates, lichen, moss on the tops of limbs and up the
 # north... well, the +z side of the foot (BARK_SHADER). Collision: the trunk, the swing limb (capsules all along it,
-# so you can stand on it), the first stretch of each great limb, and the leafy crown (ClassicProps.crown_collider)
-# over the trunk side only, so nothing invisible hangs over the swing.
+# so you can stand on it), the first stretch of each great limb, and the leafy crown (ClassicProps.crown_collider:
+# only where there are leaves, and those over the swing begin well over a swinger's head).
 # 12,000 (bare) to about 38,000 triangles (in blossom, with the rope swing; STRUCTURE_TRIANGLES is 40,000). Origin: the foot of the trunk, the swing limb toward +x.
 extends RefCounted
 
@@ -115,7 +115,7 @@ static func make(kind: String, look := 0) -> Node3D:
 	bark.mesh = g["bark"]
 	bark.material_override = _bark_mat()
 	root.add_child(bark)
-	var main: Array = g["crown"]      # leafy clumps over the trunk side (the crown collider is made of these)
+	var main: Array = g["crown"]      # leafy clumps over the trunk side
 	var reach: Array = g["reach"]     # the swing limb's own, out past the swing
 	var thin := look == 3 or look == 7
 	if not thin:
@@ -134,14 +134,14 @@ static func make(kind: String, look := 0) -> Node3D:
 			spots_reach = []
 			per = 14
 		ClassicProps._foliage(root, "swing_oak_%d" % look, spots_main, spots_main.size() * per, 0.5, leaves, 611 + look * 7, "spray")
-		var crown := ClassicProps.crown_collider(root, root)   # (before the swing limb's leaves: none over the swing)
-		if crown != null:
-			root.set_meta("crown_shape", crown)
 		if not spots_reach.is_empty():
 			var outer := Node3D.new()
 			outer.name = "ReachLeaves"
 			root.add_child(outer)
 			ClassicProps._foliage(outer, "swing_oak_reach_%d" % look, spots_reach, spots_reach.size() * per, 0.5, leaves, 733 + look * 7, "spray")
+		var crown := ClassicProps.crown_collider(root, root)   # (all its leaves: those over the swing begin well over a swinger's head)
+		if crown != null:
+			root.set_meta("crown_shape", crown)
 	if look == 1:
 		ClassicProps._foliage(root, "swing_oak_bloom", main + reach, (main.size() + reach.size()) * 24, 0.24, [Color(1.0, 0.86, 0.9), Color(1.0, 0.97, 0.97)], 919, "petal")
 	if look in T.AUTUMN:
@@ -265,7 +265,7 @@ static func _grow() -> Dictionary:
 			near = minf(near, (cs[0] as Vector3).distance_to(c))
 		if near > 1.75:
 			crown.append([c, rng.randf_range(1.15, 1.35)])
-	# (a clump far out on the +x side belongs to the swing limb's reach: the crown collider leaves those out)
+	# (a clump far out on the +x side belongs to the swing limb's reach)
 	var keep := []
 	for s: Array in crown:
 		if (s[0] as Vector3).x > 1.6:

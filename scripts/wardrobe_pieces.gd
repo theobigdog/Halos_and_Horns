@@ -25,6 +25,12 @@ const STYLE := 1
 # Head pictures alone (Dec 11: framed from the chin up at one scale, outfit_thumbs.gd `chin_point`): bump when the way a
 # head card is framed changes (CHIN, HEAD_VIEW...), so only the head pictures are made again.
 const HEAD_STYLE := 3   # (3, Dec 16: chin found on the face's front silhouette, the neck dropped under a beard or beak)
+# Single pictures a change to how they are framed makes come out different, when all the others stay as they are (Dec 24:
+# outfit_thumbs.gd `shoot` frames a crown that came out cut, or a head whose hair pushed it aside, once more, and leaves
+# no strip of the skull's underside hanging below the dropped neck): bump one's number and only that one is made again.
+const RESHOT := {"demon-head-DeepLure": 1, "demon-crown-horns_foxfire": 1, "angel-head-TreetopperDerpy": 1, "angel-head-PegasusKnight": 1,
+		"demon-head-DemonBrawler": 1, "demon-head-DemonDerpy": 1, "demon-head-DemonScamp": 1, "demon-head-DemonTrickster": 1,
+		"demon-head-DemonCultist": 1}
 const PIECE_SLOTS := ["crown", "head", "upper", "lower"]
 # The parts of characters.gd that draw a tall body, and a crown (the rest of it is lists the lead edits every day: a
 # change there must not mark every picture stale).
@@ -230,6 +236,8 @@ static func source_hash(j: Dictionary) -> String:
 	var all := PackedStringArray(["style %d" % STYLE, "show %s" % show])
 	if show == "head":
 		all.append("head style %d" % HEAD_STYLE)
+	if RESHOT.has(j["id"]):
+		all.append("reshot %d" % RESHOT[j["id"]])
 	if role == "demon" and show in ["upper", "all"]:
 		all.append("wings open")   # (Dec 20: outfit_thumbs.gd shoot)
 	for n in names:

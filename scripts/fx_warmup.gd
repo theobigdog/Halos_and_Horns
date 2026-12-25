@@ -210,6 +210,7 @@ static func _materials() -> Array:
 	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	mats.append_array(load("res://scripts/undercroft_pieces.gd").materials())   # (the dungeon map's stone, bottles, hearth, Dec 23)
+	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
@@ -303,6 +304,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/day_pieces.gd",
 	"res://scripts/glory_dome.gd",
 	"res://scripts/cascade.gd",
+	"res://scripts/water_deep.gd",
 	"res://scripts/marble_garden.gd",
 	"res://scripts/cumulus.gd",
 	"res://scripts/beach_pieces.gd",
@@ -310,8 +312,10 @@ const WARM_SCRIPTS := [
 	"res://scripts/resort_hotel.gd",
 	"res://scripts/beach_bar.gd",
 	"res://scripts/beach_props.gd",
+	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
+	"res://scripts/well_done_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
@@ -547,7 +551,7 @@ static func _draw_all(camera: Camera3D) -> void:
 	# Keeper's rainbow trail)
 	for fx_path in ["res://scripts/tall/frost_trail.gd", "res://scripts/tall/drip_fx.gd", "res://scripts/tall/rainbow_trail.gd",
 			"res://scripts/foam_spray.gd", "res://scripts/set_auras.gd", "res://scripts/dragon_breath.gd",
-			"res://scripts/liquid_fire.gd", "res://scripts/blind_powder.gd"]:   # (Dec 18: the demons' two new skills) (Dec 16: the fire extinguisher's foam; full-set auras; the Infernal Dragon's breath)
+			"res://scripts/liquid_fire.gd", "res://scripts/blind_powder.gd", "res://scripts/powerup_looks.gd"]:   # (Dec 24: the power-ups on the field) (Dec 18: the demons' two new skills) (Dec 16: the fire extinguisher's foam; full-set auras; the Infernal Dragon's breath)
 		var w: Node3D = await OffMain.run(func(): return load(fx_path).warm_node(), "effect")   # (the auras' takes 0.8 s)
 		camera.add_child(w)
 		w.position = Vector3(0, 0, -0.3)

@@ -46,6 +46,7 @@ const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const OffMain = preload("res://scripts/off_main.gd")
+const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
@@ -71,6 +72,7 @@ const SlimeTrail = preload("res://scripts/slime_trail.gd")
 const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
 const Knock = preload("res://scripts/knock.gd")
+const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
@@ -1452,6 +1454,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	await _build_map(sliced)
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
+	_map_built_at = Engine.get_physics_frames()
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.mood = map_data.get("mood", "")
 	graphics.set_time_of_day(map_data["time"])
@@ -1720,6 +1723,7 @@ func _build_map(sliced := false) -> void:
 	var built := 0
 	FrameProbe.note("old world" if sliced else "")
 	if world_root:
+		KeptShaders.of([world_root])   # (or this waits for what the graphics card is still getting ready: kept_shaders.gd)
 		world_root.free()
 	if sliced:
 		FrameProbe.note("land")
@@ -1968,10 +1972,10 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	return body
 
 
-# A sheet of water: the ice's shape, but rippling and not slippery (water_sheet.gd).
+# Water: a sheet of the ice's shape, but rippling and not slippery (water_sheet.gd), or deep, waded in or completely still (water_deep.gd).
 static func make_water(p: Dictionary) -> StaticBody3D:
 	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
-	return WaterSheet.make(sz, int(p.get("flow", 0)), GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
+	return WaterSheet.from_piece(p, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 
 
 # A placed light: the light itself (no shadows: lots of them stay cheap), plus, in Creative only, a
@@ -2103,8 +2107,8 @@ func _random_spot(reach := 0.75) -> Vector3:
 		if ok:
 			var top := ground_height(p)
 			var y := stand_height(p, top)
-			if y > top + 0.03 and _attempt < 45:
-				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
+			if (y > top + 0.03 or _in_deep_water(p)) and _attempt < 45:
+				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on. Or on a pool's bed)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
 	if PROP_COUNT == 0:   # (so it's one of Practice's demons)
@@ -2189,16 +2193,29 @@ func terrain_height(at: Vector2) -> float:
 # for each map (load_map brings a new list of pieces).
 var _flats := []
 var _flats_of := []
+var _deeps := []           # ...and its water one wades in, deeper than this: [size, its inverse]
+const KNEE_DEEP := 0.5     # m (a first guess): the scatter looks for a drier spot first
 
 
 func _flat_tops() -> Array:
 	if not is_same(_flats_of, map_data["pieces"]):
 		_flats_of = map_data["pieces"]
 		_flats = []
+		_deeps = []
 		for p in _flats_of:
 			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
 				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
+				continue
+			if p["type"] == "water" and (p.has("depth") or p.get("wade", false) == true):   # (deep water: its bed, or its top where one walks on it)
+				var wet := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+				if p.get("wade", false) != true:
+					_flats.append([p, Vector3(float(p["size"][0]), float(p["depth"]) - 0.03, float(p["size"][2])), wet, wet.affine_inverse()])
+				else:
+					if float(p.get("depth", 0.0)) > KNEE_DEEP:
+						_deeps.append([MapData.vec(p["size"]), wet.affine_inverse()])
+					if p.has("depth") and p.get("bare", false) != true:
+						_flats.append([p, Vector3(float(p["size"][0]), 0.0, float(p["size"][2])), wet, wet.affine_inverse()])
 				continue
 			if not p["type"] in ["ground", "sidewalk"]:
 				continue
@@ -2209,13 +2226,22 @@ func _flat_tops() -> Array:
 	return _flats
 
 
+func _in_deep_water(at: Vector2) -> bool:
+	_flat_tops()
+	for d: Array in _deeps:
+		var on: Vector3 = d[1] * Vector3(at.x, 0.0, at.y)
+		if absf(on.x) < d[0].x * 0.5 + 0.5 and absf(on.z) < d[0].z * 0.5 + 0.5:
+			return true
+	return false
+
+
 func ground_height(at: Vector2) -> float:
 	var top := terrain_height(at)
 	for f in _flat_tops():
 		var p: Dictionary = f[0]
 		if p["type"] == "building":   # (a volleyball court's floor)
 			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
-			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z)):
+			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
 				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
 			continue
 		var sz: Vector3 = f[1]
@@ -2486,8 +2512,8 @@ func _next_props() -> Array:
 	return _ahead_of
 
 
-# The kinds of props (and bots) a round with this seed scatters, [[kind], ...]: the same draws as _reset_round_props and
-# start_round, nothing made. Only to have them made ahead: a wrong guess would cost a moment, nothing else.
+# The kinds of props (and bots) a round with this seed scatters and where, [[kind, spot], ...]: the same draws as
+# _reset_round_props and start_round, nothing made. To have them made ahead, and to start nobody inside one (round_starts).
 func _scattered(seed_value: int) -> Array:
 	var was := [rng.seed, rng.state, used_spots]
 	rng.seed = seed_value
@@ -2495,9 +2521,9 @@ func _scattered(seed_value: int) -> Array:
 	var out := []
 	for i in PROP_COUNT + BOT_COUNT:
 		var t := PropLib.scatter_pick(rng)
-		_random_spot(_reach(t))
+		var at := _random_spot(_reach(t))
 		rng.randf_range(0, TAU)
-		out.append([t])
+		out.append([t, Vector2(at.x, at.z)])
 	rng.seed = was[0]
 	rng.state = was[1]
 	used_spots = was[2]
@@ -2555,16 +2581,30 @@ func _reset_round_props(seed_value: int) -> void:
 	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
 
 
-# Spread players out around a spawn point so they don't stack.
+# Where a team starts: a spot of their own for each (start_spots.gd), found once for a map, a start and a body size.
+var _starts := {}            # role -> [what they were found for, the spots]
+var _map_built_at := 0       # (physics step the map was finished in: its walls can be felt from the next but one)
+
+func start_spots(for_role: String) -> Array[Vector3]:
+	var of := [_map_built_at, ANGEL_SPAWN if for_role == "angel" else DEMON_SPAWN, Bodies.scale_for(for_role)]
+	if _starts.has(for_role) and _starts[for_role][0] == of:
+		return _starts[for_role][1]
+	var t := Time.get_ticks_usec()
+	var spots := StartSpots.find(self, for_role)
+	if Engine.get_physics_frames() >= _map_built_at + 2:
+		_starts[for_role] = [of, spots]
+		print("[starts] %s: %d spots (%.1f ms)" % [for_role, spots.size(), (Time.get_ticks_usec() - t) / 1000.0])
+	return spots
+
+
 func spawn_point(for_role: String, index: int) -> Vector3:
-	var base := ANGEL_SPAWN if for_role == "angel" else DEMON_SPAWN
-	var offsets := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5),
-			Vector3(0, 0, -1.5), Vector3(1.5, 0, 1.5), Vector3(-1.5, 0, 1.5), Vector3(1.5, 0, -1.5)]
-	var at: Vector3 = base + offsets[index % offsets.size()]
-	if EDGE.shaped():   # (a start by the edge: nobody begins in the wall or past it)
-		var to: Vector2 = EDGE.pull_in(Vector2(at.x, at.z), 0.5)
-		at = Vector3(to.x, at.y, to.y)
-	return at
+	var spots := start_spots(for_role)
+	return spots[index % spots.size()]
+
+
+# A start for each of these ("angel" / "demon"), no two the same, clear of what a round with this seed scatters about.
+func round_starts(roles: Array, seed_value: int) -> Array[Vector3]:
+	return StartSpots.deal(self, roles, _scattered(seed_value).slice(0, PROP_COUNT).map(func(e: Array) -> Array: return [e[1], _reach(e[0])]))
 
 
 func _spawn_bot(type_name: String, pos: Vector3) -> void:

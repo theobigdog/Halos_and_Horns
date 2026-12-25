@@ -90,6 +90,7 @@ static func _build() -> Dictionary:
 			"halloween/lantern_standing_carriage"]:
 		t[id] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.3, 0.0)], "flame": 1.4}   # (flames of their own: lanterns.gd)
 	t["acre_lamp"] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.92, 0.0)], "flame": 1.4}   # (Dec 23: a flame and a globe of its own, acre_props.gd)
+	t["tiki_torch"] = {"kind": "light"}   # (Dec 24: its flame and where that goes are its own, tiki_torch.gd)
 	t["halloween/bench_decorated"] = {"kind": "light", "on": false, "at": [Vector3(-0.44, 0.62, 0.0)], "flame": 1.4}
 	# Chests and trunks: the lid lifts a crack and drops shut.
 	for id in ["dungeon/chest", "dungeon/chest_gold"]:

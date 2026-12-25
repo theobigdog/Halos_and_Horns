@@ -402,6 +402,7 @@ func _start() -> void:
 	# caught with it open
 	main.player.global_position = main.SHRINE_POS + Vector3(1, 0.2, 0)
 	await pause(0.1)
+	main.player.global_position = main.SHRINE_POS + Vector3(1, 0.2, 0)   # (again: somebody else stands there, and we slide off their head, on a busy PC out of reach)
 	main._try_open_shrine()
 	check(main.shrine_panel.visible, "(a demon at the shrine)")
 	main.online_you_were_caught(main.ANGEL_SPAWN)

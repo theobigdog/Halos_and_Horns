@@ -34,6 +34,20 @@ func _run() -> void:
 			"" if stale.is_empty() else "; re-bake: %s  (powershell -File tools/bake_wardrobe.ps1)" % ", ".join(stale)])
 	var orphans: Array = Pieces.orphans(every)
 	check(orphans.is_empty(), "no baked picture of something no longer listed%s" % ("" if orphans.is_empty() else " (re-bake removes: %s)" % ", ".join(orphans)))
+	# (Foxfire's horns were cut off at three sides of their card)
+	var cut := []
+	for j in every:
+		if j["show"] == "crown" and FileAccess.file_exists(Pieces.path(j["id"])):
+			var img := Image.load_from_file(ProjectSettings.globalize_path(Pieces.path(j["id"])))
+			img.convert(Image.FORMAT_RGBA8)
+			var most := 0.0
+			for x in img.get_width():
+				most = maxf(most, maxf(img.get_pixel(x, 0).a, img.get_pixel(x, img.get_height() - 1).a))
+			for y in img.get_height():
+				most = maxf(most, maxf(img.get_pixel(0, y).a, img.get_pixel(img.get_width() - 1, y).a))
+			if most > 0.2:
+				cut.append(j["id"])
+	check(cut.is_empty(), "every halo and pair of horns is whole on its card (cut off at its edge: %s)" % [cut])
 	var hers := ["sara", SaraSet.NAME.to_lower()] + SaraSet.TALL_BODY.values().map(func(s): return str(s).to_lower()) \
 			+ SaraSet.TALL_CROWN.values().map(func(s): return str(s).to_lower()) + [SaraSet.CROWN.to_lower()]
 	var leak := []

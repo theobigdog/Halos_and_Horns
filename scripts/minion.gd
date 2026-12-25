@@ -26,6 +26,7 @@ var life := Skills.minion_lifetime()
 var on_hit: Callable           # practice / host-owned: an angel's hit landed on it
 
 const Brush = preload("res://scripts/brush.gd")
+const DeepWater = preload("res://scripts/water_deep.gd")
 var _shape: CollisionShape3D
 var _has_target := false
 var _hop_timer := 3.0
@@ -62,9 +63,18 @@ func bounce(up_speed: float) -> bool:
 func jump() -> bool:
 	if not is_on_floor():
 		return false
-	velocity.y = jump_velocity
+	velocity.y = _hop_speed()
 	_hop_timer = randf_range(2.5, 6.0)
 	return true
+
+
+# (out of water as its owner would: player.gd)
+func _hop_speed() -> float:
+	return DeepWater.leap(jump_velocity, minf(DeepWater.depth_at(get_tree(), global_position), DeepWater.floats_at(_tall())), fall_gravity)
+
+
+func _tall() -> float:
+	return PropLib.height(form) if form != "" else Bodies.height_for("demon")
 
 
 func walk_to(point: Vector3) -> void:
@@ -124,7 +134,7 @@ func _physics_process(delta: float) -> void:
 		# People hop now and then while running about, and when something's in the way.
 		_hop_timer -= delta
 		if on_floor and (_hop_timer <= 0.0 or (is_on_wall() and _stuck_time > 0.15)):
-			velocity.y = jump_velocity
+			velocity.y = _hop_speed()
 			_hop_timer = randf_range(2.5, 6.0)
 		_stuck_time = _stuck_time + delta if is_on_wall() else 0.0
 	# (pushing through a bush, it's as slow as its owner would be)
@@ -133,6 +143,13 @@ func _physics_process(delta: float) -> void:
 	velocity.z *= brush
 	if brush < 1.0 - Brush.THICK:
 		velocity.y = maxf(velocity.y, -Brush.SINK)
+	var wet := DeepWater.depth_at(get_tree(), global_position)
+	if wet > 0.0:   # (...and wading)
+		var slow := 1.0 - DeepWater.loss(wet, _tall())
+		velocity.x *= slow
+		velocity.z *= slow
+		brush *= slow
+		velocity.y = maxf(velocity.y, -DeepWater.SINK)
 	move_and_slide()
 	velocity.x /= brush
 	velocity.z /= brush

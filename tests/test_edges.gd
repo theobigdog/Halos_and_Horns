@@ -5,6 +5,7 @@
 # never share a plane, posts evenly spread, one post a joint at every corner, nothing through it, flat or on hills.
 extends SceneTree
 
+const BorderSolids = preload("res://scripts/border_solids.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const RunBend = preload("res://scripts/run_bend.gd")
@@ -217,6 +218,17 @@ func _dips() -> void:
 			var p := piece(kind, how[0], (how[1] as Dictionary).merged({"rot": [0, 35, 0], "pos": [3, 0, -2]}))
 			var n: Node3D = GroundBlock.from_piece(p)
 			n.transform = Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+			# (the tree line's top is its crowns, no two spots alike: each must stand as high over the land as it does on flat ground)
+			var on_flat := []
+			if kind == "border_trees":
+				get_root().add_child(n)
+				await physics_frame
+				await physics_frame
+				for i in 80:
+					on_flat.append(top(n.get_world_3d().direct_space_state, n.transform * Vector3(lerpf(-12.9, 12.9, i / 79.0), 0, 0), 1))
+				get_root().remove_child(n)
+				await physics_frame
+			var full: float = d.y if on_flat.is_empty() else BorderSolids.under_crowns(d.y)      # (and it is full up to its crowns)
 			n.position.y += Terrain.height_at(hills, hs, n.position.x, n.position.z)
 			Drape.ground(n, n.transform, hills)
 			var body: StaticBody3D = n.get_node("Body")
@@ -241,17 +253,21 @@ func _dips() -> void:
 				var s := lerpf(-12.9, 12.9, i / 79.0)
 				var on := func(z: float) -> Vector3: return n.transform * ((w.p3(Vector3(s, 0, z)) as Vector3) if how[0].z < 20.0 else Vector3(z, 0, s))
 				var at: Vector3 = on.call(0.0)
-				var want := d.y      # (a thick one lies straight across from its one side to its other)
+				var want := 0.0      # (a thick one lies straight across from its one side to its other)
 				for side: float in [-0.5, 0.5]:
 					var foot: Vector3 = on.call(d.z * side)
 					want += Terrain.height_at(hills, hs, foot.x, foot.z) * 0.5
+				var land := want
+				if not on_flat.is_empty() and on_flat[i] > full + 0.05:      # (a crown rises with the land right under it, as its leaves do)
+					want = Terrain.height_at(hills, hs, at.x, at.z)
+				want += d.y if on_flat.is_empty() else on_flat[i]
 				worst = maxf(worst, absf(top(space, at, 1) - want))
 				if kind == "edge_curb":
 					worst = maxf(worst, absf(top(space, at, 8) - want))
 				if d.z >= 0.4 and d.y >= 1.0:      # (big enough to hold somebody: full, or unstick.gd wouldn't know they are in there)
 					var q := PhysicsPointQueryParameters3D.new()
 					q.collision_mask = 1
-					q.position = Vector3(at.x, want - d.y * 0.5, at.z)
+					q.position = Vector3(at.x, land + full * 0.5, at.z)
 					if space.intersect_point(q, 1).is_empty():
 						hollow.append([kind, how, snappedf(s, 0.001)])
 					filled += 1

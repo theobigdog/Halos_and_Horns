@@ -1922,6 +1922,8 @@ static func _sack(k: Dictionary, c: Vector3, r: float, seed: float) -> void:
 	P.blob(st, c, Vector3(r * 1.05, r * 0.66, r * 0.92), Color(0.6, 0.53, 0.4), 0.25, seed)
 	P.blob(st, c + UP * r * 1.15, Vector3(r * 0.32, r * 0.3, r * 0.3), Color(0.56, 0.49, 0.37), 0.3, seed + 1.0)
 	P.grp0(st)
+	# (cloth is pushed through, but a full sack is not: what you bump into, not drawn. Dec 24)
+	P.blob(_s(k, "unseen"), c, Vector3(r * 0.98, r * 0.62, r * 0.86), Color.WHITE, 0.0, 0.0, Color(-1, 0, 0), 5)
 
 
 # A spade (or a shovel) leaning from its blade at a toward its grip at b.

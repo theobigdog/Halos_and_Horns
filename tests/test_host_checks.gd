@@ -137,12 +137,14 @@ func _run() -> void:
 	_speed()
 	_flight()
 	await _floating()
+	await _in_water()
 	_edge()
 	_free_starts()
 	await _bodies()
 	await _seen()
 	await _late()
 	_told()
+	await _plates()
 	_shrine()
 	_building()
 	net.queue_free()
@@ -293,6 +295,39 @@ func thrown_up(from: Vector3, v: float, clock := at_once) -> Callable:
 		var down := maxf(t - v / g, 0.0)
 		var up := minf(t, v / g)
 		return Vector3(from.x, maxf(from.y + v * up - 0.5 * g * up * up - 0.5 * g * fall * down * down, 0.0), from.z)
+
+
+# Water one wades in (water_deep.gd, Dec 24): holding Jump keeps them up in it, and the host lets them for as long as IT has them
+# inside a sheet of its own map. Not over it, not beside it, not in water one walks on, and not where the map has none.
+func _in_water() -> void:
+	const MADE := {"type": "water", "size": [6, 0.06, 6], "depth": 2.5, "wade": true, "bare": true}
+	var wet: Node3D = main.make_water(MADE)
+	main.world_root.add_child(wet)
+	wet.global_position = Vector3(0, 12, 20)   # (no bed, and nothing under it for 12 m)
+	var walked: Node3D = main.make_water({"type": "water", "size": [6, 0.06, 6], "depth": 2.5})
+	main.world_root.add_child(walked)
+	walked.global_position = Vector3(12, 12, 20)
+	for i in 3:
+		await physics_frame
+	var top := 12.0 + 2.47
+	var bob := func(t: float) -> Vector3: return Vector3(sin(t) * 2.0, top - 1.2 + 0.05 * sin(t * 4.0), 20)
+	up_there("angel", bob.call(0.0))
+	check(not net._has_ground_below(bob.call(0.0), null) and caught_after(bob, 20.0) < 0.0, "swimming for 20 s, nothing under them: no floating %s" % [net.cheat_log])
+	var rec: Dictionary = net.peers[0]
+	var up: float = net.highest_launch(rec)
+	check(absf(rec["high_ok"] - (top + up * up / (2.0 * net._gravity()) + 0.5)) < 0.02, "...and a leap out of it counts from its surface (%.2f)" % rec["high_ok"])
+	for how: Array in [["half a metre over it", Vector3(0, top + 0.5, 20)], ["beside it", Vector3(3.3, top - 1.2, 20)], ["under it", Vector3(0, 11.4, 20)],
+			["the same way where the map has none", Vector3(-12, top - 1.2, 20)]]:
+		up_there("angel", how[1])
+		var took := caught_after(func(_t: float) -> Vector3: return how[1], 12.0)
+		check(took > 2.9 and took < 3.3, "hanging %s: pulled down after %.1f s" % [how[0], took])
+	check(preload("res://scripts/water_deep.gd").depth_at(self, Vector3(12, top - 1.2, 20)) == 0.0, "water one walks on is none to swim in")
+	wet.free()
+	up_there("angel", bob.call(0.0))
+	var gone := caught_after(bob, 12.0)
+	check(gone > 2.9 and gone < 3.8, "the water gone from the map, the very same swimming is floating, after %.1f s" % gone)
+	walked.free()
+	net._clear_remotes()
 
 
 # "Floating without flying": not somebody who stands on something, falls, or whose game or line stood still for a moment;
@@ -770,6 +805,63 @@ func _told() -> void:
 	# names
 	net.peers[2]["name"] = "Ben"
 	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
+
+
+# A plate answers whoever steps on it as late as the others see them get there, and a prop knocked onto it at once (Dec 24):
+# both as they are seen to touch it. A lever at once.
+func _plates() -> void:
+	const Power = preload("res://scripts/power_links.gd")
+	const Triggers = preload("res://scripts/power_triggers.gd")
+	var wire := Wire.new()
+	_ten(wire)
+	main.net = net
+	var was := [main.mode, main.state, Power.links]
+	main.mode = "online"
+	main.state = main.State.HUNTING
+	var plate: Node3D = Triggers.make("power_plate_modern")
+	var lever: Node3D = Triggers.make("power_lever_floor_modern")
+	for tr in [plate, lever]:
+		tr.link = 1
+		main.add_child(tr)
+	plate.position = Vector3(24, 0, 30)
+	lever.position = Vector3(24, 0, 34)
+	Power.links = {1: {"count": 0, "triggers": [plate, lever], "targets": []}}
+	var told := func() -> Array: return wire.sent.filter(func(m): return m[1] == "s_power")
+	net.peers[8]["pos"] = Vector3(24, 0, 34)
+	wire.sender = 8
+	wire.sent.clear()
+	net.c_power(lever.key())
+	check(told.call().size() == net._client_ids().size() and Power.links[1]["count"] == 1, "a lever: everyone is told at once")
+	net.clock += 1.0
+	net.peers[8]["pos"] = Vector3(24, 0, 30)
+	wire.sent.clear()
+	net.c_power(plate.key())
+	var early: int = told.call().size()
+	var from := Time.get_ticks_msec()
+	var steps := 0
+	while told.call().is_empty() and steps < 60:
+		steps += 1
+		await physics_frame
+	var late := steps / 60.0
+	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "a plate somebody steps on: as late as they are seen there (%.2f s)" % late)
+	check(told.call().all(func(m): return m[2] == [1, 2, plate.key()]), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
+	net.clock += 1.0
+	wire.sent.clear()
+	net.prop_on_plate(plate)
+	check(told.call().size() == net._client_ids().size() and told.call()[0][2] == [1, 3, plate.key()], "a prop knocked onto it: at once, and told the very same way")
+	net.clock += 1.0
+	net.peers[8]["pos"] = Vector3(24, 0, 12)
+	wire.sent.clear()
+	net.c_power(plate.key())
+	for i in 15:
+		await physics_frame
+	check(told.call().is_empty(), "somebody 18 m off sets nothing off")
+	Power.links = was[2]
+	main.mode = was[0]
+	main.state = was[1]
+	main.net = null
+	plate.free()
+	lever.free()
 
 
 func _shrine() -> void:

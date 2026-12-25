@@ -29,6 +29,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
+const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the host works it out, Dec 13)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: the host works them out, Dec 17)
@@ -927,7 +928,9 @@ func start_round(by_itself := false) -> void:
 		_reset_round_mirrors(rec)
 		rec["throws"] = 0
 		rec["hits"] = 0
-		_place(rec, main.spawn_point(rec["role"], i))
+	var starts: Array = main.round_starts(ids.map(func(id: int) -> String: return peers[id]["role"]), round_seed)   # (one each)
+	for i in ids.size():
+		_place(peers[ids[i]], starts[i])
 	phase = "hiding"
 	phase_time = 3.0 if test_round else hide_time   # (a test round from Creative skips the wait)
 	looks = _looks()   # (before the host's own copies of everyone are made: built once, in the right look)
@@ -1145,6 +1148,12 @@ func c_power(at: Vector3) -> void:
 		_host_power(multiplayer.get_remote_sender_id(), at)
 
 
+# The host: a prop was knocked onto a plate.
+func prop_on_plate(plate: Node3D) -> void:
+	if is_host:
+		_power_now(plate)
+
+
 func _host_power(id: int, at: Vector3) -> void:
 	if not peers.has(id) or not at.is_finite():
 		return
@@ -1158,6 +1167,18 @@ func _host_power(id: int, at: Vector3) -> void:
 	if t - float(tr.get_meta("net_at", -100.0)) < PowerLinks.RATE * 0.8:
 		return
 	tr.set_meta("net_at", t)
+	if tr.is_switch():
+		_power_now(tr)
+		return
+	# (a plate: everyone sees whoever stepped on it that much late, but a knocked prop on time. It must answer both as they
+	# are seen to touch it, or it would tell a disguise from a real one)
+	var this_round := round_seed
+	get_tree().create_timer(SwingGate.SEEN_LATE).timeout.connect(func() -> void:
+		if is_instance_valid(tr) and is_host and round_seed == this_round and main.in_online_round():
+			_power_now(tr))
+
+
+func _power_now(tr: Node3D) -> void:
 	var n: int = PowerLinks.host_fire(tr)
 	for other in _client_ids():
 		s_power.rpc_id(other, int(tr.link), n, tr.key())
@@ -1538,12 +1559,14 @@ const START_ROOM := 1.2   # m between two middles
 
 func _free_start(id: int) -> Vector3:
 	var role: String = peers[id]["role"]
-	var spots := range(8)
-	spots.shuffle()
-	var best := Vector3.ZERO
+	var spots: Array = main.start_spots(role)
+	var near := spots.slice(0, 8)   # (these first: nothing is scattered there)
+	near.shuffle()
+	var best: Vector3 = near[0]
 	var most := -1.0
-	for i: int in spots:
-		var at: Vector3 = main.spawn_point(role, i)
+	for at: Vector3 in near + spots.slice(8):
+		if most >= START_ROOM:
+			break
 		var room := START_ROOM
 		for other in peers:
 			if other != id and peers[other]["in_round"] and peers[other]["role"] == role:
@@ -2324,12 +2347,15 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			return
 	if main.near_pad(pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
-	var excused: bool = flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
+	# (in water one wades in, holding Jump keeps them up: by the map's own water where the host has them, between its bed and
+	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
+	var wet := DeepWater.depth_at(get_tree(), pos)
+	var excused: bool = wet > 0.0 or flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
 			or Ladders.near(get_tree(), pos) or main.hangs_at(id, pos)
 	if excused or _has_ground_below(pos, remotes.get(rec["eid"])):
 		_landed(rec)
 		var up := highest_launch(rec)
-		rec["high_ok"] = pos.y + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop)
+		rec["high_ok"] = pos.y + wet + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
 	if rec["air_time"] > float_limit(rec):
