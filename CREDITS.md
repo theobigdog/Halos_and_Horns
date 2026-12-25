@@ -18,4 +18,9 @@ The characters in `assets/kaykit_characters/` are also by Kay Lousberg, CC0: **K
 Adventurers 1.0** and **KayKit: Character Pack Skeletons 1.0** (licence files next to the models). The halos,
 horns, wings and skin colours on top of them are made in code for this game.
 
+## Voices
+
+The Tutorial's two narrators are nobody's real voice: they were made with an AI voice model (Qwen3-TTS VoiceDesign, by
+Alibaba's Qwen team) from a written description, and finished with effects made for this game.
+
 Everything else (the classic props, characters, effects, music and sounds) is made in code for this game.

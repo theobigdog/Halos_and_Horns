@@ -64,8 +64,9 @@ func _ready() -> void:
 	sb.set_corner_radius_all(roundi(16 * k))
 	sb.set_content_margin_all(SIDE * k)
 	add_theme_stylebox_override("panel", sb)
+	Sfx.setup_bus()   # (the preview tools have no main.gd to do it)
 	_speaker = AudioStreamPlayer.new()
-	_speaker.bus = Sfx.BUS
+	_speaker.bus = Sfx.VOICE_BUS
 	add_child(_speaker)
 	if Clips.is_rest(id):
 		add_child(_make_rest())

@@ -9,7 +9,10 @@ const BUS := "SFX"
 # The same room without the low-pass, for a recording that needs its highs (the band's trumpet: band_player.gd).
 # Everything done to one is done to both: the volume slider and mute (set_volume), and heal_bus.
 const BRIGHT_BUS := "SFX bright"
-const BUSES := [BUS, BRIGHT_BUS]
+# ...and one with nothing on it, for a voice that must be understood word for word (the Tutorial's narrators): the low-pass takes
+# the edge off every s, t and f, and their recordings have a room of their own.
+const VOICE_BUS := "Voice"
+const BUSES := [BUS, BRIGHT_BUS, VOICE_BUS]
 
 
 # Creates the SFX audio bus: a low-pass filter to remove harsh highs, then
@@ -58,6 +61,8 @@ static func _heal(idx: int, force: bool) -> bool:
 
 
 static func _add_effects(idx: int) -> void:
+	if AudioServer.get_bus_name(idx) == VOICE_BUS:
+		return
 	if AudioServer.get_bus_name(idx) != BRIGHT_BUS:
 		var lowpass := AudioEffectLowPassFilter.new()
 		lowpass.cutoff_hz = 3200.0

@@ -18,6 +18,8 @@ const EffectIcons = preload("res://scripts/effect_icons.gd")
 const HudRelics = preload("res://scripts/hud_relics.gd")   # (the gauges and skill icons on the play screen)
 const SkillIcon = preload("res://scripts/hud_skill_icon.gd")
 const SkillPictures = preload("res://scripts/skill_pictures.gd")
+const SkillFx = preload("res://scripts/skill_fx.gd")   # (what everyone sees and hears of a skill: the Tutorial's too)
+const HeatHaze = preload("res://scripts/heat_haze.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RelayProtocol = preload("res://relay/relay_protocol.gd")
 # Drew's relay server. (relay_protocol.gd names it saucer.drewburr.com, after his
@@ -97,26 +99,6 @@ const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks ke
 const GAME_CODENAME := "Power-ups"
 const HIDE_TIME := 30.0
 const HUNT_TIME := 180.0
-const HEAT_SHADER := """
-shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform float strength = 0.0;
-void fragment() {
-	float t = TIME;
-	vec2 uv = SCREEN_UV;
-	// Big slow swirls plus fast shimmer, like looking through a bonfire.
-	uv.x += strength * (0.025 * sin(uv.y * 9.0 + t * 3.1) + 0.008 * sin(uv.y * 47.0 + t * 17.0));
-	uv.y += strength * (0.02 * sin(uv.x * 7.0 - t * 2.3) + 0.008 * cos(uv.x * 39.0 + t * 13.0));
-	// Edges pulled in and out, like the view is breathing.
-	uv = mix(uv, vec2(0.5) + (uv - vec2(0.5)) * (1.0 + 0.06 * sin(t * 4.0)), strength);
-	vec3 c = textureLod(screen_tex, uv, strength * 1.5).rgb;
-	// Hot orange cast and a red glow creeping in from the edges.
-	float edge = smoothstep(0.35, 0.75, distance(SCREEN_UV, vec2(0.5)));
-	c = mix(c, c * vec3(1.35, 0.8, 0.45) + vec3(0.12, 0.03, 0.0), strength * 0.7);
-	c = mix(c, vec3(0.9, 0.25, 0.02), edge * strength * 0.55);
-	COLOR = vec4(c, 1.0);
-}
-"""
 const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
 const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
 const HUNT_CHOICES := [60.0, 120.0, 180.0, 240.0, 300.0]   # (Ted, Dec 9: "1,2,3,4,5 minutes")
@@ -491,6 +473,8 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	while is_instance_valid(screen):   # (reading the map takes a second or two in one go: it stopped the fade halfway)
 		await get_tree().process_frame
+	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
+		_offer_tutorial()
 	if _map_later != "" and token == _map_token:
 		_map_work()
 
@@ -527,7 +511,7 @@ func map_pending() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and not controls_panel.visible and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
+			and tutorial == null and not controls_panel.visible and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -725,6 +709,13 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if tutorial != null:
+		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
+	if _offer != null and _offer.visible:
+		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+			_answer_offer(false)
+			get_viewport().set_input_as_handled()
+		return
 	if mode == "editor":
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
 			_close_controls()
@@ -779,7 +770,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menu_panel.visible or pause_panel.visible or lobby_panel.visible \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
+			or tutorial != null or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -830,6 +821,87 @@ func _refresh_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
 
 
+# ---------- the Tutorial (Ted, Dec 23) ----------
+# Every skill and power-up in a short live scene, with a narrator (tutorial_screen.gd). From the main menu, from the "?"
+# beside a skill picker (menu, lobby, shrine), and offered once, at the very first start. It lies over whatever is open and
+# touches nothing of the round; when the round needs you (it begins, the shrine closes) it goes by itself.
+var tutorial: Control = null          # the screen, while it is open
+var tutorial_voice := true            # its narrator speaks (saved)
+var _offer: Control                   # the question at the very first start
+var _offer_due := false               # ...not answered yet (saved)
+
+
+# `start`: the skill or power-up to open at ("": the first page). (Not preloaded: it would make every start longer.)
+func open_tutorial(start := "") -> void:
+	if tutorial != null:
+		return
+	var picked := loadout.duplicate(true)
+	if shrine_panel.visible:
+		picked[role] = _shrine_pick.duplicate()   # (what key a skill is on: as picked so far)
+	tutorial = load("res://scripts/tutorial_screen.gd").open(hud_layer, start,
+			{"skills": picked, "voice": tutorial_voice, "team": role if mode != "menu" and state != State.LOBBY else "angel"}, outfits)
+	tutorial.closed.connect(_tutorial_closed)
+	tutorial.voice_changed.connect(func(on: bool):
+		tutorial_voice = on
+		_save_settings())
+	music.hushed = true
+	if title_screen != null:
+		title_screen.hold(true)   # (nobody sees it)
+	_refresh_mouse()
+
+
+func close_tutorial() -> void:
+	if tutorial != null:
+		tutorial.close()
+
+
+func _tutorial_closed() -> void:
+	tutorial = null
+	music.hushed = false
+	if title_screen != null:
+		title_screen.hold(false)
+	_refresh_mouse()
+
+
+# The very first start: would you like to see it? Skipping is as easy as saying yes, and it is never asked again.
+func _offer_tutorial() -> void:
+	if not _offer_due or _offer != null or mode != "menu":
+		return
+	_offer = ColorRect.new()
+	_offer.color = Color(0.02, 0.0, 0.03, 0.62)
+	_offer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud_layer.add_child(_offer)
+	var parts := _panel(440)
+	parts[0].theme = menu_panel.theme
+	parts[0].reparent(_offer, false)
+	var box: VBoxContainer = parts[1]
+	box.add_theme_constant_override("separation", 16)
+	for line in [["First time here?", 26], ["The Tutorial shows you every skill and power-up, a few seconds each. It stays in the main menu, so you can look any time.", 17]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.add_theme_font_size_override("font_size", line[1])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	for b in [["Show me", true], ["Skip", false]]:
+		var btn := _button(row, b[0], _answer_offer.bind(b[1]))
+		btn.custom_minimum_size.y = 52
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.size_flags_stretch_ratio = 1.0
+	_fit_panels.call_deferred()
+
+
+func _answer_offer(yes: bool) -> void:
+	_offer_due = false
+	_offer.visible = false
+	_save_settings()
+	if yes:
+		open_tutorial()
+
+
 # ---------- the shrine (swap skills mid-round) ----------
 # Stand at the shrine and press G. Picking takes as long as you like, but the
 # whole swap takes at least 3 seconds from pressing G: pick fast and you wait out
@@ -853,6 +925,7 @@ func _build_shrine_panel() -> void:
 		ob.item_selected.connect(func(i): _on_shrine_pick(slot, ob.get_item_metadata(i)))
 		_skill_icons_on(ob)
 		row.add_child(ob)
+		_ask_button(row, ob)
 		_shrine_buttons.append(ob)
 	# the look: the big picture of you as the Wardrobe has it (Sara, Dec 7: "the same larger image... that shows what
 	# you are currently wearing or will be when you select an option"), beside the looks to pick from
@@ -1007,6 +1080,7 @@ func _confirm_shrine() -> void:
 
 
 func _close_shrine() -> void:
+	close_tutorial()   # (opened from it: it is time to play again)
 	_shrine_done = false
 	shrine_panel.visible = false
 	_shrine_preview.clear()   # (no character standing about unseen)
@@ -2619,6 +2693,7 @@ func _build_menu() -> void:
 	name_edit = _field(box, "Your name", "Name")
 	name_edit.text_changed.connect(func(_t): if _settings_loaded: _save_settings())   # (kept between games and updates)
 	_build_loadout(box)
+	_button(box, "Tutorial (skills and power-ups)", open_tutorial)
 	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
 	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
@@ -3521,6 +3596,7 @@ func _build_loadout(parent: Control) -> void:
 			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ob.item_selected.connect(func(i): _on_loadout_pick(team, slot, ob.get_item_metadata(i)))
 			row.add_child(ob)
+			_ask_button(row, ob, team)
 			_loadout_buttons.append([team, slot, ob])
 		parent.add_child(row)
 	_sync_loadout_buttons()
@@ -3532,6 +3608,20 @@ const PICKER_ICON := 34
 func _skill_icons_on(ob: OptionButton) -> void:
 	ob.add_theme_constant_override("icon_max_width", PICKER_ICON)
 	ob.get_popup().add_theme_constant_override("icon_max_width", PICKER_ICON)
+
+
+# The "?" beside a skill picker: the Tutorial, at the skill picked there. (`team` "": the side you're on, at the shrine.)
+func _ask_button(row: Control, ob: OptionButton, team := "") -> void:
+	var b := Button.new()
+	b.text = "?"
+	b.custom_minimum_size = Vector2(30, 0)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "See this skill in action"
+	b.pressed.connect(func():
+		var side := team if team != "" else role
+		var id := str(ob.get_selected_metadata()) if ob.selected >= 0 else ""
+		open_tutorial(id if id != "" else Skills.for_team(side)[0]))
+	row.add_child(b)
 
 
 func _on_loadout_pick(team: String, slot: int, id: String) -> void:
@@ -3574,6 +3664,8 @@ func _load_settings() -> void:
 	if _settings.get_value("skills", "version", 1) < 2:
 		loadout["demon"] = Skills.DEFAULTS["demon"].duplicate()
 	_apply_loadout()
+	tutorial_voice = bool(_settings.get_value("tutorial", "voice", true))
+	_offer_due = bool(_settings.get_value("tutorial", "offer", not _settings.has_section("player")))   # (nothing saved yet: a first start)
 	var saved_keys := {}
 	if _settings.has_section("keys"):
 		for action in _settings.get_section_keys("keys"):
@@ -3711,6 +3803,8 @@ func _save_settings() -> void:
 	_settings.set_value("skills", "angel", loadout["angel"])
 	_settings.set_value("skills", "demon", loadout["demon"])
 	_settings.set_value("skills", "version", 2)
+	_settings.set_value("tutorial", "voice", tutorial_voice)
+	_settings.set_value("tutorial", "offer", _offer_due)
 	for a in Keybinds.ACTIONS:
 		_settings.set_value("keys", a[0], Keybinds.current(a[0]))
 	_settings.set_value("options", "music", _music_volume)
@@ -3772,6 +3866,7 @@ func _show_menu(message: String) -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	close_tutorial()
 	menu_status.text = message
 	menu_panel.visible = true
 	pause_panel.visible = false
@@ -3790,6 +3885,7 @@ func _deal_starters() -> void:
 
 
 func _hide_menus() -> void:
+	close_tutorial()
 	menu_panel.visible = false
 	pause_panel.visible = false
 	lobby_panel.visible = false
@@ -4562,9 +4658,9 @@ func _process(delta: float) -> void:
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY)
-	if state == State.LOBBY and _map_screen == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
+	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
@@ -4726,6 +4822,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	player.frozen = new_role == "angel" and state == State.HIDING
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
+	close_tutorial()   # (read in the lobby as the round began)
 	lobby_panel.visible = false
 	pause_panel.visible = false
 	_refresh_mouse()
@@ -5456,9 +5553,6 @@ func _is_flying(key: int, node: Node) -> bool:
 	return false
 
 
-static var _word_voice: AudioStreamWAV
-
-
 const LiquidFire = preload("res://scripts/liquid_fire.gd")
 const BlindPowder = preload("res://scripts/blind_powder.gd")
 const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
@@ -5520,29 +5614,6 @@ func online_neutralized() -> void:
 		_toast("HATRED NEUTRALIZED!", 1.4)
 
 
-# Everyone: Holy Word's shout. A golden ripple races down the line, and a choir booms one chord.
-func _word_fx(from: Vector3, span: Vector3) -> void:
-	var parent := _fx_parent()
-	var steps := 14
-	var puffs := parent.create_tween()   # (the round's: over with it)
-	for i in steps:
-		var at := from + span * (float(i + 1) / steps)
-		puffs.tween_callback(func(): Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
-		puffs.tween_interval(0.018)
-	if _word_voice == null:
-		# A short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
-		_word_voice = Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
-	var v := AudioStreamPlayer3D.new()
-	v.bus = Sfx.BUS
-	v.stream = _word_voice
-	v.unit_size = 10.0
-	v.max_distance = 80.0
-	parent.add_child(v)
-	v.global_position = from
-	v.play()
-	v.finished.connect(v.queue_free)
-
-
 # Host / practice: the Holy Scripture landed. Every demon close by is hurt (most in the middle), shoved
 # outward, and can't use skills for a moment; everyone sees the pillar of light and hears the bell.
 func _smite(user: Node3D, at: Vector3) -> void:
@@ -5567,49 +5638,6 @@ func _smite(user: Node3D, at: Vector3) -> void:
 		user.confirm_hit()
 	broadcast_fx("smite", [at])
 	print("[decider] holy scripture smote %d demon(s)" % hurt)
-
-
-# Everyone: the smite's pillar of light, a golden shockwave, props flying, and a deep church-bell BONG.
-func _smite_fx(at: Vector3) -> void:
-	var parent := _fx_parent()
-	var pillar := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.5
-	cyl.bottom_radius = 1.1
-	cyl.height = 16.0
-	cyl.radial_segments = 32
-	cyl.rings = 1
-	pillar.mesh = cyl
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.92, 0.55, 0.75)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.85, 0.4)
-	m.emission_energy_multiplier = 2.0
-	pillar.material_override = m
-	parent.add_child(pillar)
-	pillar.global_position = at + Vector3.UP * 8.0
-	var tw := pillar.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(pillar, "scale", Vector3(2.2, 1.0, 2.2), 0.7).set_ease(Tween.EASE_OUT)
-	tw.tween_property(m, "albedo_color:a", 0.0, 0.7)
-	tw.chain().tween_callback(pillar.queue_free)
-	for i in 12:   # a golden ring out to the edge of where it hurts
-		var a := TAU * i / 12.0
-		Effects.puff(parent, at + Vector3(cos(a), 0.3, sin(a)) * Skills.smite_radius() * 0.8, Color(1.0, 0.9, 0.5, 0.7), 1.4)
-	Effects.burst(parent, at + Vector3.UP * 0.5, Color(1.0, 0.95, 0.6), 40, 9.0, 0.8)
-	_blast_props(at, Skills.smite_radius() * 1.2, 6.0)
-	_shake_near(at, 0.4, 16.0)
-	var bell := AudioStreamPlayer3D.new()
-	bell.bus = Sfx.BUS
-	bell.stream = FxWarmup.smite_bell()
-	bell.unit_size = 12.0
-	bell.max_distance = 90.0
-	parent.add_child(bell)
-	bell.global_position = at + Vector3.UP
-	bell.play()
-	bell.finished.connect(bell.queue_free)
 
 
 # Host / practice: what a heat-seeking book flies at: the nearest demon or Minion ahead of it.
@@ -6328,23 +6356,17 @@ func puff_at(pos: Vector3, color: Color, size: float) -> void:
 	Effects.puff(_fx_parent(), pos, color, size)
 
 
+# (what a skill or a power-up shows and sounds like is skill_fx.gd's: the Tutorial shows the very same)
 func fx(kind: String, args: Array) -> void:
+	if kind in SkillFx.KINDS:
+		SkillFx.show(self, kind, args)
+		return
 	match kind:
 		"kaboom":
 			kaboom_fx(args[0])
 		"firework":
 			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
 				firework_fx(args[0], args[1])
-		"hit_blast":
-			var hb := DemonBlast.new()
-			hb.small = true
-			_fx_parent().add_child(hb)
-			hb.global_position = args[0]
-		"teleport":
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.8, Color(0.15, 0.02, 0.05, 0.85), 1.8)
-			Effects.puff(_fx_parent(), args[1] + Vector3.UP * 0.5, Color(0.15, 0.02, 0.05, 0.6), 0.9)
-			Effects.smoke(_fx_parent(), args[0] + Vector3.UP * 0.5, Color(0.2, 0.05, 0.08), 1.4)
-			Effects.smoke(_fx_parent(), args[1] + Vector3.UP * 0.3, Color(0.2, 0.05, 0.08), 0.8)
 		"bouncy_gone":
 			if bouncies.has(args[0]) and is_instance_valid(bouncies[args[0]]):
 				Effects.puff(_fx_parent(), bouncies[args[0]].global_position + Vector3.UP * 0.4, Color(1.0, 0.85, 0.4, 0.8), 1.0)
@@ -6355,14 +6377,6 @@ func fx(kind: String, args: Array) -> void:
 					float(args[4]) if args.size() > 4 else PowerUps.LIFETIME)
 		"powerup_gone":
 			powerups.hide_item(args[0], args[1])
-		"fire_burst":
-			for i in 10:
-				var a := TAU * i / 10.0
-				Effects.puff(_fx_parent(), args[0] + Vector3(cos(a), 0.3, sin(a)) * PowerUps.burst_radius() * 0.6, Color(1.0, 0.45, 0.05, 0.85), 2.2)
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.5, Color(1.0, 0.3, 0.0, 0.9), 3.5)
-			Effects.smoke(_fx_parent(), args[0] + Vector3.UP * 0.5, Color(0.25, 0.12, 0.08), 2.0)
-			_blast_props(args[0], PowerUps.burst_radius(), 6.0)
-			_shake_near(args[0], 0.4, 14.0)
 		"cherub":
 			var c := Cherub.new()
 			c.cherub_id = args[0]
@@ -6407,23 +6421,6 @@ func fx(kind: String, args: Array) -> void:
 			f.add_to_group("hellfire")   # (snow_tracks.gd: it melts the snow)
 			_fx_parent().add_child(f)
 			fires[args[0]] = f
-		"puddle":   # (Liquid Fire: one puddle of a trail)
-			var pud := LiquidFire.new()
-			pud.radius = clampf(float(args[1]), 0.2, 5.0)
-			pud.life_time = clampf(float(args[2]), 0.5, 30.0)
-			pud.serial = int(args[3])
-			pud.position = args[0]
-			_fx_parent().add_child(pud)
-		"powder":
-			var cloud := BlindPowder.new()
-			cloud.radius = clampf(float(args[1]), 0.2, 6.0)
-			cloud.life_time = clampf(float(args[2]), 0.5, 40.0)
-			cloud.position = args[0]
-			_fx_parent().add_child(cloud)
-		"powder_flash":
-			BlindPowder.flash(_fx_parent(), args[0])
-		"kick":
-			Effects.puff(_fx_parent(), args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
 		"knock":
 			_knock_here(int(args[0]), args[1])
 		"portal":
@@ -6445,53 +6442,6 @@ func fx(kind: String, args: Array) -> void:
 				r.add_child(c)
 				c.position.y = Bodies.height_for("angel") + SenseCherub.ABOVE_HEAD
 				print("[fx] a cherub over an angel's head")
-		"fear":
-			for i in 12:
-				var a := TAU * i / 12.0
-				Effects.puff(_fx_parent(), args[0] + Vector3(cos(a), 0.4, sin(a)) * Skills.fear_radius() * 0.5, Color(0.25, 0.0, 0.3, 0.7), 2.0)
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 1.0, Color(0.15, 0.0, 0.2, 0.85), 3.0)
-			if player.global_position.distance_to(args[0]) < 35.0:
-				_play("fear")
-		"minion_pop":
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
-			Effects.smoke(_fx_parent(), args[0] + Vector3.UP * 0.4, Color(0.3, 0.06, 0.1), 1.0)
-		"stomp":
-			var drop: float = float(args[1]) if args.size() > 1 else Skills.STOMP_BASE_HEIGHT
-			if drop < Skills.stomp_min_drop():
-				# too low to count (Ted, Nov 28: no hop-stomping): a scuff of dust and a dull thud
-				Effects.dust(_fx_parent(), args[0], 0.8, 8)
-				_play_at(StompSounds.landing(0.0), args[0], 1.25, -8.0)
-				if role == "angel" and is_instance_valid(player) and player.global_position.distance_to(args[0]) < 1.5 and state != State.ENDED:
-					_toast("Too low to stomp: come down %d m or more." % roundi(Skills.stomp_min_drop()), 1.5)
-			else:
-				# the higher it came from, the wider the ring, the harder the shove and shake, the bigger the bang
-				var reach := Skills.stomp_radius(drop)
-				var k := clampf(drop / Skills.STOMP_FULL_HEIGHT, 0.0, 1.0)
-				Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.2, Color(1.0, 1.0, 1.0, 0.75), reach * 1.2)
-				for i in 10:   # a shockwave ring out to the edge of where it hurts
-					var a := TAU * i / 10.0
-					Effects.puff(_fx_parent(), args[0] + Vector3(cos(a), 0.3, sin(a)) * reach * 0.8, Color(1.0, 0.97, 0.8, 0.6), 1.6)
-				Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.7, 0.6), 2.0)
-				Effects.dust(_fx_parent(), args[0], reach * 0.5, 24)
-				if Skills.stomp_prop_radius(drop) > 0.1:   # (prop bump reach: its own Custom rules, Dec 13)
-					_blast_props(args[0], Skills.stomp_prop_radius(drop), 5.0 + 5.0 * k)
-				_shake_near(args[0], 0.3 + 0.5 * k, 12.0 + 14.0 * k)
-				# a superhero landing (Sara, Nov 25: the timpani wasn't it): bigger drops land deeper and longer
-				_play_at(StompSounds.landing(k), args[0], 1.0, Skills.stomp_sound_db(drop))
-		"smite":
-			_smite_fx(args[0])
-		"word":
-			_word_fx(args[0], args[1])
-		"neutralize":   # (the Hatred Neutralizer's pulse, and the quench on whatever it caught: neutralize_fx.gd)
-			if args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
-				NeutralizeFx.beam(_fx_parent(), args[0], args[1], Effects.quality)
-		"neutralized":
-			if args.size() >= 2 and args[0] is Vector3:
-				NeutralizeFx.quench(_fx_parent(), args[0], clampf(float(args[1]), 0.3, 2.5), Effects.quality,
-						clampf(float(args[2]), 0.0, 1.0) if args.size() > 2 else 0.0)
-		"struck":
-			Effects.burst(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.6), 30, 7.0, 0.6)
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(1.0, 1.0, 0.85, 0.8), 1.6)
 		"book_steer":
 			# The host's book turned toward a demon: our copy follows the same curve.
 			var b = _books.get(str(args[0]))
@@ -6518,6 +6468,18 @@ func fx(kind: String, args: Array) -> void:
 			_set_prop_taken(args[0])
 		"prop_shell":
 			_make_shell(args[0], args[1], args[2])
+
+
+# What SkillFx tells us of: a stomp that came down from too low, for whoever did it...
+func _too_low(where: Vector3) -> void:
+	if role == "angel" and is_instance_valid(player) and player.global_position.distance_to(where) < 1.5 and state != State.ENDED:
+		_toast("Too low to stomp: come down %d m or more." % roundi(Skills.stomp_min_drop()), 1.5)
+
+
+# ...and the Fear skill's shriek, for whoever is near enough.
+func _shriek(where: Vector3) -> void:
+	if player.global_position.distance_to(where) < 35.0:
+		_play("fear")
 
 
 # Host: how the props differ from the fresh layout right now (taken by demons, or
@@ -7395,10 +7357,7 @@ func _build_hud() -> void:
 	heat_rect = ColorRect.new()
 	heat_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	heat_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var heat := ShaderMaterial.new()
-	heat.shader = Shader.new()
-	heat.shader.code = HEAT_SHADER
-	heat_rect.material = heat
+	heat_rect.material = HeatHaze.material()
 	heat_rect.visible = false
 	hud.add_child(heat_rect)
 

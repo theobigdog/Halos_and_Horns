@@ -4,9 +4,10 @@
 #      angels slow down and can't walk a straight line.
 #   3. Through the eyes of one of them: the whole view swims, and the demon laughs.
 # Who burns, for how long, how slowly and how crookedly they walk are the round's own rules (main._check_burning,
-# player.gd "burning"), and so is what a burning angel sees (main.HEAT_SHADER and the orange glow over it).
+# player.gd "burning"), and so is what a burning angel sees (heat_haze.gd and the orange glow over it).
 extends "res://scripts/tutorial_stage.gd"
 
+const HeatHaze = preload("res://scripts/heat_haze.gd")
 const DEMON_AT := Vector3(4.4, 0.0, 0.9)
 const SPOT := Vector3(-1.3, 0.0, -0.5)       # where the ball lands
 const PRESS := 0.95
@@ -39,10 +40,7 @@ func _set_up() -> void:
 	demon = cast("demon", DEMON_AT, toward(DEMON_AT, SPOT))
 	_sees = CanvasLayer.new()
 	add_child(_sees)
-	var swim := ShaderMaterial.new()
-	swim.shader = Shader.new()
-	swim.shader.code = load("res://scripts/main.gd").HEAT_SHADER
-	_heat = _over_all(swim)
+	_heat = _over_all(HeatHaze.material())
 	_glow = _over_all()
 
 

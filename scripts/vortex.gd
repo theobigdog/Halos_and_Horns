@@ -566,7 +566,7 @@ void fragment() {
 	vec3 blaze = vec3(1.7, 1.2, 0.45);   // (toned down Nov 25: in daylight it whited out the screen)
 	vec3 c = mix(calm, blaze, heat);
 	vec3 outc = c * (glow * (1.0 + 0.25 * heat) + rays) + vec3(2.0, 1.8, 1.4) * bolts;
-	outc += vec3(2.5, 2.3, 2.0) * flash * exp(-r * r * 4.0);
+	outc += vec3(2.5, 2.3, 2.0) * flash * exp(-r * r * 4.0) * smoothstep(1.0, 0.55, r);   // (nothing left at the edge of its square)
 	ALBEDO = outc * max(fade, flash);
 	ALPHA = 1.0;
 }

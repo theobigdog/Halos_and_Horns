@@ -239,7 +239,7 @@ func _over_with() -> void:
 	start("demon")
 	check(player.stunned == 0.0 and not player._struck_down, "stunned as a round ends: free to act in the next")
 	# the shout, with nothing left to puff up in
-	main._word_fx(Vector3(0, 1, 0), Vector3(0, 0, -8))
+	main.fx("word", [Vector3(0, 1, 0), Vector3(0, 0, -8)])
 	await frames(4)
 	start("demon")
 	await frames(30)

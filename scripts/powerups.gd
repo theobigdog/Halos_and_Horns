@@ -7,7 +7,8 @@
 # Demon power-ups: Hatred Surge, Fire Burst, Unholy Mending (healing) and
 # Invisibility (6.5 s where the angels get no trace of you at all).
 #
-# Angel power-ups: every redeemed demon drops one where it was caught. And so a
+# Angel power-ups: a redeemed demon drops one where it was caught, half the time
+# (ANGEL_CATCH_DROP), unless enough are lying about already. And so a
 # new or struggling angel isn't left with nothing, if nobody has found or hit a
 # demon for a while, one turns up near an angel.
 #

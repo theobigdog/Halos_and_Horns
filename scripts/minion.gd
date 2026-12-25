@@ -1,5 +1,6 @@
-# A demon's Minion: a decoy that looks exactly like the demon did when it was
-# made (its own body, or the prop it was disguised as) and moves by the same
+# A demon's Minion: a decoy. Made in the demon's own body it looks exactly like it;
+# made while disguised it is some loose kind of prop from this map, picked at random
+# (player.gd, main.random_map_prop_type), not the one its owner is. It moves by the same
 # rules a player does: same speed for that form, same gravity and jump, it bumps
 # into props and walls and can't fly or pass through anything.
 #

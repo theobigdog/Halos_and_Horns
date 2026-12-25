@@ -11,19 +11,19 @@ const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bo
 const SKILLS := {
 	# ---- angels ----
 	"dash": {"team": "angel", "label": "Flying Dash", "cooldown": 4.0,
-		"desc": "Dash any way you like, fist first: where you're looking (up into the air too), or the way your movement keys point. Run into a demon mid-dash and you punch it. Dash at the edge of a roof and you pull yourself up the last couple of meters. You keep the speed afterwards - until you turn. Wide, slow turns cost a little; a quick 180 or a strafe kills it."},
+		"desc": "Dash any way you like, fist first: where you're looking (up into the air too), or the way your movement keys point. Run into a demon mid-dash and you punch it. Dash at the edge of a roof and you pull yourself up the last couple of meters. You keep three quarters of the speed afterwards. It fades by itself, slower in the air than on the ground, and turning costs you more of it: a wide, slow turn a little, a quick 180 or a strafe the most."},
 	"cherub": {"team": "angel", "label": "Alarm Cherub", "cooldown": 10.0,
 		"desc": "Throw a cherub that stays for 9 seconds. It hovers there tooting its little horn; if a demon comes close it blasts the horn and shows its detection bubble. Hit it with a blessing to send it flying off to check further away."},
 	"vacuum": {"team": "angel", "label": "Vacuum Orb", "cooldown": 8.0,
 		"desc": "Throw into a pile of props: a vortex that sucks for 2.5 seconds, dragging props in and yanking any hidden demon back to its middle again and again, draining Hatred. Caught demons can't use skills until 2 seconds after it ends."},
 	"leap": {"team": "angel", "label": "Leap of Faith", "cooldown": 3.0,
-		"desc": "Having it picked makes all your jumps MUCH higher, and you steer hard in the air. Press its key while you're in the air to Cloud Stomp: slam straight down wherever you are and hurt every demon around where you land (most in the middle). The higher you came down from, the harder it hits, the wider it reaches and the louder it lands; from less than 3 m it does nothing."},
+		"desc": "Having it picked makes all your jumps MUCH higher, and you steer hard in the air. Press its key while you're in the air to Cloud Stomp: slam straight down wherever you are and hurt every demon around where you land (most in the middle), shove them outward and lock their skills for a second. The higher the top of your jump was, the harder it hits, the wider it reaches and the louder it lands; from less than 3 m it does nothing."},
 	"scripture": {"team": "angel", "label": "Holy Scripture", "cooldown": 7.0,   # (nerfed Nov 25: was 5)
 		"desc": "Hurl a heavy holy book that heat-seeks the nearest demon ahead of it (a Minion fools it too). Wherever it lands it SMITES: a pillar of holy light that hurts every demon within 4 m, knocks them back, locks their skills for a moment and scatters the props. Lob it into a suspicious pile! A direct hit hurts even more."},
 	"word": {"team": "angel", "label": "Holy Word", "cooldown": 8.0,
-		"desc": "Shout a holy word down your crosshair. Any demon it hits while flying (more than 2 m up) is struck out of the sky: it drops like a stone, can't fly again until it lands, and is stunned stiff for half a second."},
+		"desc": "Shout a holy word down your crosshair, up to 45 m away. Any demon it hits while flying (more than 2 m up) is struck out of the sky: it drops like a stone, can't fly again until it lands, and is stunned stiff for half a second."},
 	"kick": {"team": "angel", "label": "Holy Kick", "cooldown": 4.0,
-		"desc": "Boot a demon (or a demon-possessed prop) away from you, so it can't rush you up close."},
+		"desc": "Boot a demon, disguised or not, away from you for 20 damage, so it can't rush you up close. With no demon in reach, the nearest loose prop goes flying instead."},
 	# (Ted's wife, Dec 14: "a hatred neutralizer skill for angels that completely wipes out the demon's hatred... When an
 	# angel uses this new skill, he incurs a two second exhausted debuff". Numbers are first guesses.)
 	"neutralize": {"team": "angel", "label": "Hatred Neutralizer", "cooldown": 12.0,
@@ -34,13 +34,13 @@ const SKILLS := {
 	"fly": {"team": "demon", "label": "Fly", "cooldown": 0.0, "hold": true,
 		"desc": "Hold the key to rise, spending Hatred (about 5-6 seconds from full). Let go and you fall. No fall damage."},
 	"minion": {"team": "demon", "label": "Minion", "cooldown": 2.0, "hatred": 30.0,
-		"desc": "Press to quietly make a decoy of yourself (or the prop you're disguised as) where your crosshair is. Hold the key to steer it: it walks to the ground under your crosshair. It moves like a real player and bumps into things; hits on it look and sound like hits on a demon, but it's flimsy and pops after a hit or two (or 20 seconds). One at a time."},
+		"desc": "Press to quietly put a decoy where your crosshair is: a copy of you, or, while you're disguised, some other prop from this map. Hold the key to steer it: it walks to the ground under your crosshair. It moves like a real player and bumps into things; hits on it look and sound like hits on a demon, but it's flimsy and pops after a hit or two (or 20 seconds). One at a time."},
 	"teleport": {"team": "demon", "label": "Teleport", "cooldown": 12.5, "hatred": 60.0,
 		"desc": "Blink to where your crosshair points, up to 20 m away (further than that: as far as you can go that way). Very expensive."},
 	"fire": {"team": "demon", "label": "Hellfire", "cooldown": 2.0, "hatred": 35.0,
 		"desc": "Fling a fireball from your hands; where it lands, fire burns for 6 seconds and splashes out into a few more pools around it. Angels caught in it are slowed, stagger about and can barely see straight. Costs Hatred, and the fireball shows where it came from."},
 	"fear": {"team": "demon", "label": "Fear", "cooldown": 7.5, "hatred": 55.0,
-		"desc": "Let out a hellish shriek. Every angel within 10 m who can see you panics for 2 seconds: they run off in a blind scatter, away from you, and their aim shakes all over the place (they can still throw, swing and use skills, good luck hitting anything)."},
+		"desc": "Let out a hellish shriek. Every angel within 10 m panics for 2 seconds, whichever way they're looking, unless there's a wall between you: they run off in a blind scatter, away from you, and their aim shakes all over the place (they can still throw, swing and use skills, good luck hitting anything)."},
 	# (Ted, Dec 17: "The demon pours out liquid fire wherever they're standing, or running"; "a cloud of dust floating above
 	# the ground". Every number of both is a first guess.)
 	"pour": {"team": "demon", "label": "Liquid Fire", "cooldown": 9.0, "hatred": 40.0,
