@@ -196,6 +196,29 @@ func _moves() -> void:
 		stand(2, e[0])
 		say(e[1], "apple")
 		check(net.cheat_log.is_empty() != e[2], "an apple %s: %s %s" % [e[3], "refused" if e[2] else "fine", net.cheat_log])
+	# a table one ends up in the top of: out below is fine, out through the wall beside it is not, nor down through a floor
+	var top := block(Vector3(-12, 0.45, 5), Vector3(3, 0.1, 3))
+	var side := block(Vector3(-13.6, 1, 5), Vector3(0.1, 2, 3))
+	var story := block(Vector3(-12, 3.0, -5), Vector3(5, 0.2, 5))
+	await physics_frame
+	await physics_frame
+	for e: Array in [[Vector3(-12, 0.48, 5), Vector3(-12.1, 0.02, 5.1), false, "pushed out below a low table"], [Vector3(-13.3, 0.48, 5), Vector3(-13.9, 0.02, 5), true, "...and through the wall beside it"],
+			[Vector3(-12, 3.08, -5), Vector3(-12.1, 2.6, -5), true, "down through a floor"]]:
+		table(1, {2: "demon"})
+		net.peers[2]["form"] = "apple"
+		stand(2, e[0])
+		say(e[1], "apple")
+		check(net.cheat_log.is_empty() != e[2], "an apple %s: %s %s" % [e[3], "refused" if e[2] else "fine", net.cheat_log])
+	table(1)
+	stand(2, Vector3(0, 0, -9.3))
+	for i in 40:
+		say(Vector3(0, 0, -10.7))
+		for n in 30:
+			say(Vector3(0, 0, -9.3))
+	check(net.cheat_log.size() == 40 and net.peers[2]["valid_pos"].z > -10.0 and float(net.peers[2].get("strikes", 0.0)) <= 1.0, "pushed at the same wall for 40 s: refused every time (%d), and held against them once" % net.cheat_log.size())
+	top.free()
+	side.free()
+	story.free()
 	low.free()
 	step.free()
 	roof.free()

@@ -2352,7 +2352,9 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t
 	return true
 
 
-# (up only as far as a step and a jump go in that time)
+# (Up only as far as a step and a jump go in that time. Down through the top of something low as well: a long flat prop that ends up a
+# little in a lounger or a bench is pushed out below it by its own physics. Down there there is nothing to win, and no wall is passed.)
+const SQUEEZED := 1.0        # m: no further than this above the ground
 func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, passed: float, t: float) -> bool:
 	var up := pos.y - from.y
 	var fast := PAD_RISE if t < float(rec.get("bounce_until", 0.0)) else highest_launch(rec)
@@ -2361,7 +2363,10 @@ func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, pas
 	var a := from + Vector3.UP * mid
 	var b := pos + Vector3.UP * mid
 	var corner := Vector3(a.x, b.y, a.z) if up > 0.0 else Vector3(b.x, a.y, b.z)
-	return _open_way(a, corner) and _open_way(corner, b)
+	if _open_way(a, corner) and _open_way(corner, b):
+		return true
+	return up < 0.0 and _open_way(Vector3(a.x, b.y, a.z), b) \
+			and not main._ray(pos + Vector3.UP * 0.05, Vector3(pos.x, from.y - SQUEEZED, pos.z), [remotes.get(rec["eid"])]).is_empty()
 
 
 # (the host's own shoves and pulls go by another way on their screen, sometimes a little through things)
@@ -2439,6 +2444,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var dt := maxf(passed, 1.0 / SEND_RATE)
 	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
 	var problem := ""
+	var again := false
 	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
 		problem = "out of bounds %s" % _short(pos)
 	else:
@@ -2465,7 +2471,10 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		if problem == "" and _rose_too_fast(rec, pos, t, max_speed):
 			problem = "going up too fast (%.1f m, from %s)" % [pos.y - rec["valid_pos"].y, _short(rec["valid_pos"])]
 		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", passed, t):
-			problem = "going through a wall (from %s to %s)" % [_short(rec["valid_pos"]), _short(pos)]
+			problem = "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
+			# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
+			again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
+			rec["wall_at"] = rec["valid_pos"]
 	if problem != "":
 		if t < rec["grace_until"]:
 			return   # just after the host moved them: stale updates are expected, not cheating
@@ -2478,7 +2487,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				# the start (main._rescue_lost_player). Sending them back down there would leave them stuck under it.)
 				teleport_player(id, main.rescue_spot(rec["role"]))
 				return
-			_note_cheat(id, problem)
+			_note_cheat(id, problem, not again)
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Only demons can be props, and only real ones.
@@ -2829,14 +2838,15 @@ func _short(v: Vector3) -> String:
 	return "(%.1f, %.1f, %.1f)" % [v.x, v.y, v.z]
 
 
-func _note_cheat(id: int, what: String) -> void:
+func _note_cheat(id: int, what: String, counts := true) -> void:
 	var line := "%s: %s" % [peers[id]["name"], what]
 	cheat_log.append(line)
 	var refused: Array = peers[id].get_or_add("refused", [])
 	refused.append("[%s] %s" % [Time.get_time_string_from_system(), what])
 	if refused.size() > 100:
 		refused.pop_front()
-	_strike(id)
+	if counts:
+		_strike(id)
 	if cheat_log.size() > 1000:
 		cheat_log.pop_front()
 	print("[host] blocked " + line)
