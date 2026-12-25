@@ -227,8 +227,8 @@ static func _well_done() -> Array:
 		var s0 := p.group(Neon.WHITE, Vector4(1, 2.8, 0.0, 0.5))
 		var s1 := p.group(Neon.WHITE, Vector4(1, 2.8, 0.5, 0.5))
 		p.board(N.fillet([[-2.44, 0.05], [-2.44, 1.05], [-2.2, 1.3], [-0.72, 1.3], [-0.5, 1.47], [0.5, 1.47], [0.72, 1.3], [2.2, 1.3], [2.44, 1.05], [2.44, 0.05]], true, 0.07), Neon.FACE, Color(0.09, 0.035, 0.04), Neon.BRASS)
-		p.word("WELL", Vector2(-1.4, 0.44), 0.62, red, {"wide": 1.2, "gap": 0.26, "paint": Color(0.5, 0.09, 0.07), "brush": 0.17})
-		p.word("DONE", Vector2(1.42, 0.44), 0.62, red, {"wide": 1.2, "gap": 0.26, "paint": Color(0.5, 0.09, 0.07), "brush": 0.17})
+		p.word("WELL", Vector2(-1.36, 0.5), 0.52, red, {"wide": 1.02, "gap": 0.2, "paint": Color(0.5, 0.09, 0.07), "brush": 0.17})
+		p.word("DONE", Vector2(1.37, 0.5), 0.52, red, {"wide": 1.02, "gap": 0.2, "paint": Color(0.5, 0.09, 0.07), "brush": 0.17})
 		# the dish: a dome on a plate, a knob, steam
 		p.coat = 0.0085
 		p.fill(N.arc(Vector2(0, 0.62), Vector2(0.36, 0.34), 0, 180, 0.0, 0.13), Color(0.42, 0.3, 0.13))
@@ -236,10 +236,12 @@ static func _well_done() -> Array:
 		p.tube([Vector2(-0.47, 0.555), Vector2(0.47, 0.555)], warm)
 		p.tube([Vector2(-0.3, 0.49), Vector2(0.3, 0.49)], warm)
 		N.ring(p, Vector2(0, 1.02), 0.042, warm)
-		N.steam(p, Vector2(-0.07, 1.1), 0.28, s0, 1.0)
-		p.lift = 0.02
-		N.steam(p, Vector2(0.1, 1.1), 0.28, s1, -1.0)
-		p.lift = 0.0
+		for j in 3:   # three wisps, by turns
+			var wisp := []
+			for i in 9:
+				var t := i / 8.0
+				wisp.append(Vector2(-0.14 + 0.14 * j + 0.026 * sin(TAU * t) * (1.0 if j % 2 == 0 else -1.0), 1.1 + 0.05 * (j % 2) + 0.24 * t))
+			p.tube(wisp, s0 if j % 2 == 0 else s1)
 		# flames along the foot, two sets by turns, and a line under them
 		for i in 15:
 			var x := -2.1 + 0.3 * i
@@ -282,7 +284,7 @@ static func _turned(mid: Vector3, s: Vector3, b: Basis) -> Array:
 static func solids(kind: String, look: int, d: Vector3) -> Array:
 	var ht: float = Shapes.HT
 	match kind:
-		"wd_wall": return [_box(-d.x * 0.5, d.x * 0.5, 0.0, d.y, -ht, ht)]
+		"wd_wall": return [_box(-d.x * 0.5, d.x * 0.5, 0.0, d.y, -ht, ht)] + ([_box(-d.x * 0.5, d.x * 0.5, Shapes.PLATE_RAIL - 0.04, Shapes.PLATE_RAIL + 0.1, ht, ht + 0.28)] if look == 0 and d.y > Shapes.PLATE_RAIL + 0.9 else [])
 		"wd_opening":
 			var o: Rect2 = Shapes.hole(d.x, d.y, look >= 4)
 			var out := [_box(-d.x * 0.5, o.position.x, 0.0, d.y, -ht, ht), _box(o.end.x, d.x * 0.5, 0.0, d.y, -ht, ht), _box(o.position.x, o.end.x, o.end.y, d.y, -ht, ht)]

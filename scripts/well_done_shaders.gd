@@ -82,8 +82,9 @@ void fragment() {
 		float big = fb(vec3(u * 1.1, v * 1.6, 5.0));
 		vec3 brick = mix(vec3(0.44, 0.2, 0.135), vec3(0.3, 0.145, 0.11), h1) * (0.85 + 0.3 * grit);
 		vec3 wash = col * (0.86 + 0.14 * h2) * (0.92 + 0.12 * fb(vec3(u * 6.0, v * 9.0, h1 * 8.0)));
-		float worn = smoothstep(0.5, 0.62, n3(vec3(u * 9.0, v * 15.0, 3.0)) * 0.5 + big * 0.42 + h2 * 0.2 + (1.0 - al) * 0.45 - 0.05);
-		col = mix(wash, brick, worn * (1.0 - joint * 0.55));
+		float worn = fb(vec3(u * 2.1, v * 2.6, 3.0)) * 0.78 + h2 * 0.24 + (1.0 - al) * 0.5 + (n3(vec3(u * 34.0, v * 34.0, 7.0)) - 0.5) * 0.2;
+		worn = smoothstep(0.52, 0.8, worn);
+		col = mix(wash, mix(brick, wash, 0.22), worn * (0.85 - joint * 0.5));
 		col *= 1.0 - 0.3 * joint;
 		col *= mix(0.74, 1.0, smoothstep(0.0, 0.5, v + 0.12 * big));   // boots and mops
 		rough = 0.92;
