@@ -327,7 +327,7 @@ func _sauna(x: float, z: float, yaw: float) -> void:
 		for sz: float in [1.65, 1.35]:
 			_part(x, z, yaw, Vector3(sx, 1.12, sz), {"type": "building", "kind": "cabin_log_2", "look": wood}, 90.0 if sz > 1.5 else 270.0, Vector2(0.0, 90.0))
 	_plank_roof(x, z, yaw, 5.4, -2.35, 2.55, 2.49, 2.95, 2)
-	_part(x, z, yaw, Vector3(0, -0.07, 0), {"type": "block", "size": [3.72, 0.1, 2.72], "color": "#8a6440"})   # (a block: the game snows on floors of boards, indoors too)
+	_part(x, z, yaw, Vector3(0, -0.012, 0), {"type": "block", "size": [3.92, 0.1, 2.94], "color": "#8a6440"})   # (a block, its top 4 cm up: the game snows on floors of boards, indoors too)
 	_part(x, z, yaw, Vector3(1.25, 0.04, -0.75), {"type": "building", "kind": "firepit_stone", "look": 2, "size": [0.8, 1.1, 0.8]})
 	_part(x, z, yaw, Vector3(1.25, 2.9, -0.75), {"type": "cylinder", "size": [0.26, 1.3, 0.26], "color": "#34373c"})
 	var pot := _on(x, z, yaw, Vector3(1.25, 3.6, -0.75))
@@ -378,8 +378,8 @@ func _outhouses() -> void:
 
 const THINGS := {
 	"sauna": [
-		["bench", 18.32, 0.0, 0.98, 90], ["bench", 17.19, 0.0, 0.44, 0], ["med_bucket", 17.66, 0.0, 1.9, 40], ["dungeon/stool", 16.6, 0.0, 2.9, 65],
-		["med_bucket", 16.91, 0.0, 2.21, 200]],
+		["bench", 18.32, 0.04, 0.98, 90], ["bench", 17.19, 0.04, 0.44, 0], ["med_bucket", 17.66, 0.04, 1.9, 40], ["med_sack", 16.6, 0.04, 2.9, 65],
+		["med_bucket", 16.91, 0.04, 2.21, 200]],
 	"sauna yard": [
 		["dungeon/barrel_large", 14.6, 0.0, 4.4, 328], ["med_bucket", 14.2, 0.0, 5.4, 60], ["bench", 14.9, 0.0, -0.6, 270],
 		["halloween/lantern_standing", 14.91, 0.0, 0.64, 22], ["tool_axe_block", 16.4, 0.0, 5.0, 100], ["med_sack", 17.4, 0.0, 5.0, 10], ["barrel", 18.6, 0.0, 4.9, 207],
