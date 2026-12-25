@@ -172,9 +172,9 @@ func _fire(x: float, z: float) -> void:
 
 # Firs shoulder to shoulder round the outside: the hamlet's end.
 func _edge() -> void:
-	var e := HALF - 1.9
+	var e := HALF - 1.6   # (thick enough to fill to the edge: there was half a meter free behind the firs, and no way out of it)
 	for r: Array in [[-HALF, -e, HALF, -e], [-e, -HALF + 3.6, -e, HALF - 3.6], [e, -HALF + 3.6, e, HALF - 3.6], [-HALF, e, HALF, e]]:
-		_line("border_trees", r[0], r[1], r[2], r[3], 8.0, 3.8, "the firs")
+		_line("border_trees", r[0], r[1], r[2], r[3], 8.0, 4.4, "the firs")
 	for g: Array in [[0, -43.5, 104, 17], [0, 43.5, 104, 17], [-43.5, 0, 17, 70], [43.5, 0, 17, 70]]:   # (snow under and behind them: the scenery's own ground is bare)
 		k.g("grass", g[0], g[1], g[2], g[3], {"y": -0.11, "thick": 0.1, "grow": 0})
 
