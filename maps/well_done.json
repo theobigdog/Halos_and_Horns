@@ -7223,6 +7223,36 @@
    "type": "building"
   },
   {
+   "color": "#8f99a2",
+   "locked": true,
+   "pos": [
+    14.97,
+    1.81,
+    -16.5
+   ],
+   "size": [
+    0.09,
+    3.58,
+    0.38
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#8f99a2",
+   "locked": true,
+   "pos": [
+    21.03,
+    1.81,
+    -16.5
+   ],
+   "size": [
+    0.09,
+    3.58,
+    0.38
+   ],
+   "type": "block"
+  },
+  {
    "kind": "wd_rack",
    "locked": true,
    "look": 2,

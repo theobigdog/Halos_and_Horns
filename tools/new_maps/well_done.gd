@@ -515,6 +515,8 @@ func _freezer() -> void:
 	for sg: float in [-1.0, 1.0]:
 		k.b("wd_wall", 18.0, -16.5 + sg * 0.08, 0.0 if sg > 0.0 else 180.0, {"loose": true, "look": COLD, "size": [2.0, 1.2, 1.0]})
 	k.take(18.0, -16.5, 6.0, 0.4, 0.0, "the cold store's inner wall")
+	for x: float in [14.97, 21.03]:   # its two ends in steel
+		_block(x, F + 1.79, -16.5, 0.09, 3.58, 0.38, "#8f99a2")
 	B("wd_rack", 18.6, -23.32, 0, {"look": 2, "size": [2.0, 1.0, 1.1]})
 	B("wd_rack", 23.3, -18.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
 	B("wd_rack", 23.3, -12.6, 270, {"look": 2, "size": [1.5, 1.0, 1.1]})
