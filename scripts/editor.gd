@@ -39,6 +39,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables: Ctrl + L links triggers to what they switch)
 const EditorLocks = preload("res://scripts/editor_locks.gd")   # (padlocks over locked pieces, the Locked row: Ted, Dec 15)
+const EditorAxes = preload("res://scripts/editor_axes.gd")   # (red, green and blue: which way a piece's +X, +Y and +Z go)
 const Backdrop = preload("res://scripts/backdrop.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
@@ -65,7 +66,7 @@ const WHEEL_TURN := 15.0       # Shift + wheel turns this many degrees a notch (
 const ANGLE_STEP := 15.0
 const MAX_UNDO := 200
 const FLY_SPEED := 12.0
-const AXIS_COLORS := {"x": Color(1, 0.3, 0.3), "y": Color(0.4, 1, 0.4), "z": Color(0.4, 0.6, 1)}
+const AXIS_COLORS := {"x": Color(0.9, 0.03, 0.03), "y": Color(0.02, 0.7, 0.06), "z": Color(0.06, 0.22, 1)}   # (a deep green: a pale one read as the yellow box)
 
 var main
 var map := {}                  # the map being built (MapData format)
@@ -277,6 +278,8 @@ var _no_copy_check: CheckBox
 var _locked_check: CheckBox
 var _lock_row: PanelContainer
 var _lock_marks                # EditorLocks: a faint padlock over every locked piece / group
+var _axes                      # EditorAxes: the direction lines
+var _axes_check: CheckBox
 var _street_flicker_row: HBoxContainer
 var _street_flicker_check: CheckBox
 var _street_flicker_speed: HSlider
@@ -430,6 +433,10 @@ func _build_scene() -> void:
 	_lock_marks = EditorLocks.new()
 	_lock_marks.ed = self
 	root.add_child(_lock_marks)
+	_axes = EditorAxes.new()
+	_axes.ed = self
+	_axes.everywhere = bool(_pref("axes_everywhere", false))
+	root.add_child(_axes)
 
 
 # The ground and outer walls come from the game itself (same as in a real round).
@@ -1254,10 +1261,11 @@ func toggle_locked() -> void:
 	_say(("Locked %s in place (K unlocks)." if on else "Unlocked %s: it can be moved again.") % what, 3.0)
 
 
-# The lock marks (EditorLocks) are made again on their next turn.
+# The lock marks (EditorLocks) and the direction lines (EditorAxes) are made again on their next turn.
 func _locks_changed() -> void:
 	if _lock_marks != null:
 		_lock_marks.dirty = true
+		_axes.dirty = true
 
 
 # How many of the selected pieces are locked.
@@ -3250,11 +3258,7 @@ func _process(delta: float) -> void:
 
 func _draw_lines() -> void:
 	_lines.clear_surfaces()
-	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
-	# The middle of the map: 0, 0, 0
-	for a in ["x", "y", "z"]:
-		var d := {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[a] as Vector3
-		_line(Vector3.ZERO, d * 2.0, AXIS_COLORS[a])
+	_lines_open = false
 	if selected >= 0 and selected < nodes.size() and is_instance_valid(nodes[selected]):
 		var n: Node3D = nodes[selected]
 		var box: AABB = _boxes.get(selected, AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)).grow(0.05)
@@ -3314,10 +3318,17 @@ func _draw_lines() -> void:
 		var oc: Color = builders.get(peer, {}).get("color", Color.WHITE)
 		for e in [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]]:
 			_line(ox * ob.get_endpoint(e[0]), ox * ob.get_endpoint(e[1]), oc)
-	_lines.surface_end()
+	if _lines_open:
+		_lines.surface_end()
+
+
+var _lines_open := false   # (an ImmediateMesh must not be ended with nothing in it)
 
 
 func _line(a: Vector3, b: Vector3, c: Color) -> void:
+	if not _lines_open:
+		_lines_open = true
+		_lines.surface_begin(Mesh.PRIMITIVE_LINES)
 	_lines.surface_set_color(c)
 	_lines.surface_add_vertex(a)
 	_lines.surface_set_color(c)
@@ -4866,6 +4877,13 @@ func _build_ui() -> void:
 	_fx_names_check.button_pressed = effect_names
 	_fx_names_check.toggled.connect(func(on): set_effect_names(on))
 	_drawer_row(view_box, "").add_child(_fx_names_check)
+	_axes_check = CheckBox.new()
+	_axes_check.text = "Direction lines on every piece"
+	_axes_check.tooltip_text = "Red, green and blue: which way each piece's own +X, +Y and +Z go, as in the middle of the map. Off: only on what is selected"
+	_axes_check.focus_mode = Control.FOCUS_NONE
+	_axes_check.button_pressed = _axes.everywhere
+	_axes_check.toggled.connect(func(on): set_axes_everywhere(on))
+	_drawer_row(view_box, "").add_child(_axes_check)
 	bar.add_child(VSeparator.new())
 	# -- the ones used all the time: outlined
 	_save_button = _small_button(bar, "Save", func(): save())
@@ -6264,6 +6282,15 @@ func set_effect_names(on: bool) -> void:
 	if _fx_names_check:
 		_fx_names_check.set_pressed_no_signal(on)
 	_sync_fx_tags()
+
+
+# The direction lines on every piece, or only on what is selected (saved as an editor pref).
+func set_axes_everywhere(on: bool) -> void:
+	_axes.everywhere = on
+	_axes.dirty = true
+	_set_pref("axes_everywhere", on)
+	if _axes_check:
+		_axes_check.set_pressed_no_signal(on)
 
 
 func _sync_fx_tags() -> void:
