@@ -22,6 +22,7 @@ const ICE := "#a9d4ff"
 const AMBER := "#ffb070"         # the front of the house
 
 var k: RefCounted
+var ceilings := 0
 var gaps := []                   # openings: [along x?, the line, its middle on it, how wide the piece is, hatch?]
 var Shapes: GDScript = load("res://scripts/well_done_shapes.gd")
 
@@ -125,7 +126,9 @@ func _shell(x0: float, z0: float, x1: float, z1: float, h: float, look: int, ski
 
 
 func _ceiling(x0: float, z0: float, x1: float, z1: float, h: float, look: int, lamps := [8.0, 1.7]) -> void:
-	k.b("wd_ceiling", (x0 + x1) * 0.5, (z0 + z1) * 0.5, 0, {"loose": true, "look": look, "y": h, "size": [snappedf((x1 - x0) / 3.0, 0.0001), 1.0, snappedf((z1 - z0) / 3.0, 0.0001)]})
+	ceilings += 1 if look == DINING else 0   # (two rooms' beams share a wall: each room's a hair wider and higher than the last one's)
+	var hair := ceilings * 0.008 if look == DINING else 0.0
+	k.b("wd_ceiling", (x0 + x1) * 0.5, (z0 + z1) * 0.5, 0, {"loose": true, "look": look, "y": h + hair * 0.5, "size": [snappedf((x1 - x0 + hair) / 3.0, 0.0001), 1.0, snappedf((z1 - z0 + hair) / 3.0, 0.0001)]})
 	for p: Vector2 in Shapes.ceiling_lamps(x1 - x0, z1 - z0, look):
 		k.light((x0 + x1) * 0.5 + p.x, F + h - float(Shapes.LAMP_DROP[look]) - 0.12, (z0 + z1) * 0.5 + p.y, [WARM, AMBER, ICE, WARM][look], lamps[0], lamps[1])
 
@@ -204,7 +207,7 @@ func _plan() -> void:
 	_gap(true, -9.0, 21.5, 1.2, true)         # cold store, dish pit: demons
 	_gap(true, 0.0, -15.0, 1.8)               # staff room, wine
 	_gap(true, 0.0, 15.0, 1.8)                # dish pit, bar
-	_gap(true, 12.0, -13.6, 1.8)              # wine, stair hall
+	_gap(true, 12.0, -13.5, 1.8)              # wine, stair hall
 	_gap(false, -12.0, 13.5, 1.8)             # dining room, stair hall
 	_gap(false, 12.0, 4.0, 3.0)               # dining room, bar
 	_gap(false, 12.0, 11.0, 3.0)
@@ -245,9 +248,9 @@ func _plan() -> void:
 		_tiles(e[2], e[0], e[3], e[1], "dungeon/floor_wood_%s" % e[4], F + UP - 0.226, {"flip": true})
 	for x: float in [-21.9, -18.0, -14.1]:
 		_block(x, F + 2.67, 7.6, 0.24, 0.22, 8.6, "#3a2418")
-	_block(-12.0, F + UP - 0.15, 6.75, 0.36, 0.34, 10.5, "#47261a")          # the balcony's edge, the beams over it, the post at its corner
-	_block(-18.0, F + UP - 0.15, 12.0, 12.0, 0.34, 0.36, "#47261a")
-	_block(-12.0, F + 6.38, 6.0, 0.44, 0.5, 12.0, "#47261a", {"over": true})
+	_block(-12.0, F + UP - 0.15, 6.75, 0.37, 0.34, 10.5, "#47261a")          # the balcony's edge, the beams over it, the post at its corner
+	_block(-18.0, F + UP - 0.153, 12.0, 12.02, 0.34, 0.37, "#47261a")
+	_block(-12.0, F + 6.384, 6.0, 0.44, 0.5, 12.0, "#47261a", {"over": true})
 	_block(-18.0, F + 6.38, 12.0, 12.0, 0.5, 0.44, "#47261a", {"over": true})
 	_block(-12.0, F + 3.2, 12.0, 0.5, 6.4, 0.5, "#47261a")
 	_block(-12.0, F + 3.2, 12.0, 0.56, 0.24, 0.56, "#b98a3a")
@@ -726,7 +729,7 @@ func _balcony() -> void:
 	P("furniture/cabinet_medium", -14.9, 0.6, 0, y)
 	P("dungeon/plate_stack", -15.28, 0.6, 0, y + 0.755)
 	P("furniture/lamp_table", -14.51, 0.6, 0, y + 0.755)
-	k.b("uc_runner", -18.0, 10.5, 0, {"loose": true, "look": 1, "y": y})
+	k.b("uc_runner", -18.0, 10.36, 0, {"loose": true, "look": 1, "y": y})
 	for e: Array in [[-23.83, 6.2, 90.0], [-23.83, 9.4, 90.0], [-16.3, 0.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": y + 1.75, "size": [1.3, 1.3, 1.3]})
 	B("hell_chandelier", -18.0, 6.4, 0, {"y": 4.2, "size": [1.7, 1.7, 1.7]})
@@ -784,7 +787,7 @@ func _stairs() -> void:
 	k.b("uc_runner", -18.0, 19.1, 0, {"loose": true, "look": 0})
 	for e: Array in [[-23.83, 15.4, 90.0], [-23.83, 21.4, 90.0], [-12.17, 16.2, 270.0], [-20.0, 23.83, 180.0], [-16.0, 23.83, 180.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
-	D("furniture/pictureframe_large_B", -18.0, 23.8, 180, {"y": 1.55, "size": [1.7, 1.7, 1.7]})
+	D("furniture/pictureframe_large_B", -18.0, 23.76, 180, {"y": 1.55, "size": [1.7, 1.7, 1.7]})
 
 
 func _foyer() -> void:
@@ -908,4 +911,4 @@ func _lounge() -> void:
 	k.light(11.8, F + 2.5, 19.5, AMBER, 8.0, 2.0)
 	for e: Array in [[7.67, 16.6, 90.0], [7.67, 22.6, 90.0], [12.2, 23.83, 180.0], [16.6, 23.83, 180.0], [13.4, 15.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
-	D("furniture/pictureframe_large_B", 14.4, 23.8, 180, {"y": 1.55, "size": [1.4, 1.4, 1.4]})
+	D("furniture/pictureframe_large_B", 14.4, 23.77, 180, {"y": 1.55, "size": [1.4, 1.4, 1.4]})

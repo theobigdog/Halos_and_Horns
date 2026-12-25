@@ -441,7 +441,7 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 		var m := maxi(roundi(d / 0.9), 1)
 		for i in m:
 			var z := -d * 0.5 + d * (i + 0.5) / m
-			F.board(st, Vector3(0, up - 0.1, z), Vector3(w, 0.2, 0.09), al(TIMBER_DARK, 0.5), 0, 0.006, 0.012)
+			F.board(st, Vector3(0, up - 0.097, z), Vector3(w, 0.206, 0.09), al(TIMBER_DARK, 0.5), 0, 0.006, 0.012)
 	else:
 		_under(st, -w * 0.5, w * 0.5, -d * 0.5, d * 0.5, up, c, 0.3)
 	match look:
@@ -458,10 +458,10 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 			var nx := maxi(roundi(w / 3.0), 1)
 			var nz := maxi(roundi(d / 3.0), 1)
 			for i in nx + 1:
-				F.board(wd, Vector3(-w * 0.5 + w * i / nx, up - 0.13, 0), Vector3(0.24, 0.26, d), al(WALNUT, 1.0), 2, 0.01, 0.014)
+				F.board(wd, Vector3(-w * 0.5 + w * i / nx, up - 0.127, 0), Vector3(0.24, 0.266, d), al(WALNUT, 1.0), 2, 0.01, 0.014)
 			for j in nz + 1:
 				for i in nx:
-					F.board(wd, Vector3(-w * 0.5 + w * (i + 0.5) / nx, up - 0.12, -d * 0.5 + d * j / nz), Vector3(w / nx - 0.24, 0.236, 0.22), al(WALNUT, 1.0), 0, 0.008, 0.014)
+					F.board(wd, Vector3(-w * 0.5 + w * (i + 0.5) / nx, up - 0.117, -d * 0.5 + d * j / nz), Vector3(w / nx - 0.24, 0.244, 0.22), al(WALNUT, 1.0), 0, 0.008, 0.014)
 			for i in nx:
 				for j in nz:
 					var c0 := Vector3(-w * 0.5 + w * (i + 0.5) / nx, up, -d * 0.5 + d * (j + 0.5) / nz)
@@ -592,7 +592,7 @@ static func rack(k: Dictionary, w: float, h: float, d: float, look: int) -> void
 				FK.grp(fr, 0.1 * j)
 				var q := []
 				for e: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-					q.append([Vector3(e.x * (w - 0.03), y + 0.0015, e.y * (d - 0.05)), al(PANEL, 0.7), e * Vector2(w, d) + Vector2(0, j * 1.7)])
+					q.append([Vector3(e.x * (w - 0.03), y + 0.004, e.y * (d - 0.05)), al(PANEL, 0.7), e * Vector2(w, d) + Vector2(0, j * 1.7)])
 				FK.quad(fr, q[0], q[1], q[2], q[3], Vector3.UP)
 	# the ends braced, and a cross in the back of every other bay
 	var b2 := FK.s(k, "x_boards") if timber else FK.s(k, "x_steel")
@@ -631,10 +631,10 @@ static func oven(k: Dictionary, look: int) -> void:
 		for part: Array in [[0.0, 1.1, 1.0, 0.75], [1.1, my, 0.75, 0.5]]:
 			FK.grp(fi, 0.2)
 			var q := []
-			for p: Vector2 in [Vector2(-hz + 0.1, part[0]), Vector2(hz - 0.1, part[0]), Vector2(hz - 0.1, part[1]), Vector2(-hz + 0.1, part[1])]:
+			for p: Vector2 in [Vector2(-hz + 0.12, part[0]), Vector2(hz - 0.12, part[0]), Vector2(hz - 0.12, part[1]), Vector2(-hz + 0.12, part[1])]:
 				q.append([Vector3(sg * mx, p.y, p.x), Color(1, 1, 1, heat * (part[2] if p.y == part[0] else part[3])), Vector2(p.x, p.y)])
 			FK.quad(fi, q[0], q[1], q[2], q[3], Vector3(-sg, 0, 0))
-	_under(fi, -mx, mx, -hz + 0.1, hz - 0.1, my, Color(1, 1, 1, heat * 0.7), 0.4)
+	_under(fi, -mx, mx, -hz + 0.12, hz - 0.12, my, Color(1, 1, 1, heat * 0.7), 0.4)
 	# the floor: a bed of heat with iron bars over it, flush with the kitchen's
 	FK.grp(fi, 0.6)
 	var fq := []
@@ -1032,7 +1032,7 @@ static func specials(k: Dictionary) -> void:
 	var wd := FK.s(k, "x_stave")
 	var xf := Transform3D(Basis(), Vector3(0, 0.95, 0.0))
 	F.board(FK.s(k, "x_boards"), xf * Vector3(0, 0, 0.012), Vector3(1.24, 1.84, 0.022), al(TIMBER_DARK, 0.5), 1, 0.002, 0.0)
-	F.mitred(wd, 1.3, 1.9, [[0.0, 0.0, 1.0], [0.0, 0.05, 0.4], [0.008, 0.058, 0.3], [0.05, 0.058, 1.0, true], [0.062, 0.05, 0.3], [0.066, 0.034, 0.5], [0.08, 0.03, 0.4, true], [0.086, 0.026, 0.4, true], [0.086, 0.0, 1.0, true], [0.0, 0.0, 1.0]], al(WALNUT, 1.0), xf)
+	F.mitred(wd, 1.3, 1.9, [[0.0, 0.0, 1.0], [0.0, 0.05, 0.4], [0.008, 0.058, 0.3], [0.05, 0.058, 1.0, true], [0.062, 0.05, 0.3], [0.066, 0.034, 0.5], [0.08, 0.03, 0.4, true], [0.086, 0.026, 0.4, true], [0.086, 0.004, 1.0, true], [0.0, 0.004, 1.0]], al(WALNUT, 1.0), xf)
 	FK.grp(FK.s(k, "w_slate"))
 	var q := []
 	for p: Vector2 in [Vector2(-0.565, -0.865), Vector2(0.565, -0.865), Vector2(0.565, 0.865), Vector2(-0.565, 0.865)]:
