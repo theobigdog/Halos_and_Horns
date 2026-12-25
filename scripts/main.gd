@@ -617,8 +617,13 @@ func _map_work() -> void:
 func _read_editor() -> void:
 	if _map_hurry:
 		await get_tree().create_timer(5.0).timeout
+	# (first the building scripts nobody has asked for yet, one at a time on a worker: its palette asks them all)
+	for part: String in HollowBuildings.PARTS:
+		if mode != "menu" or _closing:
+			return
+		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
 	if _editor_gd == null and mode == "menu" and not _closing:
-		_editor_gd = load("res://scripts/editor.gd")
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)
@@ -1443,7 +1448,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
 					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
+				if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
 						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
@@ -1589,7 +1594,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			hb.position = pos
 			hb.rotation = MapData.rot_rad(p)
-			if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
+			if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
 				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -1853,7 +1858,7 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+				if HollowBuildings.is_of(p["kind"], "VolleyNet") and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
 					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
 					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
 					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
@@ -2207,7 +2212,7 @@ func _flat_tops() -> Array:
 		_flats = []
 		_deeps = []
 		for p in _flats_of:
-			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+			if p["type"] == "building" and HollowBuildings.is_of(p["kind"], "VolleyNet") and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
 				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
 				continue
@@ -2245,7 +2250,7 @@ func ground_height(at: Vector2) -> float:
 		var p: Dictionary = f[0]
 		if p["type"] == "building":   # (a volleyball court's floor)
 			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
-			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
+			if HollowBuildings.is_of(p["kind"], "VolleyNet") and HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z), MapData.vec(p["size"]) if p.has("size") else Vector3.ONE):
 				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
 			continue
 		var sz: Vector3 = f[1]

@@ -6,6 +6,7 @@ extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
+const Firepit = preload("res://scripts/firepit.gd")
 const Looks = preload("res://scripts/building_looks.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const Dim = preload("res://scripts/light_dim.gd")
@@ -64,7 +65,7 @@ func start(pieces: Array, time: String, role := "demon") -> void:
 
 
 func pits() -> Array:
-	return main.world_root.find_children("*", "Node3D", true, false).filter(func(n): return n is HB.Firepit.Pit)
+	return main.world_root.find_children("*", "Node3D", true, false).filter(func(n): return n is Firepit.Pit)
 
 
 func pit_at(x: float) -> Node3D:

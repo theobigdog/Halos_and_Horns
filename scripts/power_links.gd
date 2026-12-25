@@ -99,7 +99,7 @@ static func what_switches(p: Dictionary) -> String:
 				return "spins / stops"
 			if kind == "dance_floor":
 				return "lights up / goes dark"
-			if HollowBuildings.Firepit.has(kind):
+			if HollowBuildings.is_of(kind, "Firepit"):
 				return "burns / goes out"
 			if kind in HollowBuildings.HOLY_LIGHTS:
 				return "on / off"
@@ -145,7 +145,7 @@ static func starts(p: Dictionary) -> Array:
 				return [["spinning", START, ""], ["still", START, "off"]]
 			if kind == "dance_floor":
 				return [["lit up", START, ""], ["dark", START, "off"]]
-			if HollowBuildings.Firepit.has(kind):
+			if HollowBuildings.is_of(kind, "Firepit"):
 				return range(HollowBuildings.Firepit.FIRES.size()).map(func(i: int) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
@@ -473,7 +473,7 @@ static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 				_disco(nd, not on)
 			elif kind == "dance_floor":
 				_dance(nd, not on)
-			elif HollowBuildings.Firepit.has(kind):
+			elif HollowBuildings.is_of(kind, "Firepit"):
 				HollowBuildings.Firepit.flip(nd, on)
 		if doors:
 			for d in _with_children(nd):
