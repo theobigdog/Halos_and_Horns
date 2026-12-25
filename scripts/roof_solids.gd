@@ -5,12 +5,15 @@
 # A piece: x0, z0, x1, z1, the height at its four corners and its thickness, in 2.5 mm steps, two bytes each.
 extends RefCounted
 
+const LowSolids = preload("res://scripts/low_solids_list.gd")
+
 static var off := false   # (the tools': the building as it is without them)
 static var trial := {}    # (the tools': pieces to try in place of DATA's)
 static var _shapes := {}
 
 
 static func add(kind: String, look: int, shapes: Array) -> void:
+	LowSolids.add(kind, shapes)   # (what stands low down: by hand, so not switched off with the rest)
 	if off:
 		return
 	var key := kind if DATA.has(kind) else "%s:%d" % [kind, look]
