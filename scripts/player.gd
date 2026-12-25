@@ -43,7 +43,9 @@ const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15
 
 const ANGEL_SPEED := 6.0
 const DEMON_SPEED := 6.5
-const MOUSE_SENSITIVITY := 0.0025
+const MOUSE_SENSITIVITY := 0.0025   # (times mouse_speed)
+static var mouse_speed := 1.0        # Settings: 1 = as it always was (Creative goes by it too)
+static var invert_look := false      # Settings: up is down
 const PROJECTILE_SPEED := 80.0
 const PROJECTILE_GRAVITY := 4.0
 const WEAK_THROW_BELOW := 0.25    # under 25% blessing stamina, throws get slower and droop more
@@ -484,7 +486,13 @@ const LOOK_DOWN := -1.45
 const LOOK_UP := 1.55
 
 
+# A mouse movement as this player likes it (Settings: how fast, and which way is up).
+static func steered(mouse_move: Vector2) -> Vector2:
+	return mouse_move * Vector2(mouse_speed, -mouse_speed if invert_look else mouse_speed)
+
+
 func look(mouse_move: Vector2) -> void:
+	mouse_move = steered(mouse_move)
 	var turn: float = -mouse_move.x * MOUSE_SENSITIVITY
 	if linger_left > 0.0 or _free_looking():
 		pivot.rotation.y = wrapf(pivot.rotation.y + turn, -PI, PI)   # only the camera swings round
@@ -578,10 +586,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Taunts work even during the hiding period - trash talk is half the game.
 	if event.is_action_pressed("taunt_random"):
-		taunt(false)
-		return
-	if event.is_action_pressed("taunt_signature"):
-		taunt(true)
+		taunt()
 		return
 	if frozen:
 		return
@@ -2816,13 +2821,12 @@ func take_hit(damage: int, by: Node = null) -> bool:
 	return true
 
 
-# 1 = a random taunt (never the signature), 2 = your signature taunt.
-func taunt(signature: bool) -> bool:
+# A random one of our side's taunts (taunts.gd).
+func taunt() -> bool:
 	if _taunt_cooldown > 0.0:
 		return false
-	var taunt_name: String = Taunts.signature(role) if signature else Taunts.pick_random(role, last_taunt)
-	if not signature:
-		last_taunt = taunt_name
+	var taunt_name: String = Taunts.pick_random(role, last_taunt)
+	last_taunt = taunt_name
 	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	voice.play()

@@ -2363,8 +2363,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
 		if flying:
-			_yaw -= mm.relative.x * 0.004
-			_pitch = clampf(_pitch - mm.relative.y * 0.004, -1.55, 1.55)
+			var moved: Vector2 = main.Player.steered(mm.relative) if main != null else mm.relative
+			_yaw -= moved.x * 0.004
+			_pitch = clampf(_pitch - moved.y * 0.004, -1.55, 1.55)
 			camera.rotation = Vector3(_pitch, _yaw, 0)
 		elif _painting:
 			_paint_at(mm.position)
@@ -3230,7 +3231,7 @@ func _process(delta: float) -> void:
 	if _status_time <= 0.0 and status and drag == "" and status.text != "":
 		_show_status("")
 	# Flying about (Ted, Dec 10: E and Q no longer go up and down; Space and Ctrl do)
-	if not _typing() and drag == "":
+	if not _typing() and drag == "" and ui.visible:   # (not under Settings: W may be pressed there to be picked)
 		var move := Vector3.ZERO
 		if not Input.is_key_pressed(KEY_CTRL) or flying:
 			if Input.is_physical_key_pressed(KEY_W): move.z -= 1

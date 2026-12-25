@@ -508,10 +508,10 @@ func _run() -> void:
 			"a 5 x 4 floor is one batched draw per mesh, with 20 solid tiles")
 	floor_row.free()
 	# Settings: Show FPS
-	main._fps_pick.button_pressed = true
+	main.set_setting("show_fps", true)
 	await process_frame
 	check(main.fps_label.visible, "Show FPS puts the counter up")
-	main._fps_pick.button_pressed = false
+	main.set_setting("show_fps", false)
 
 	# ---- Graphics settings and music ----
 	for q in [0, 2, 1]:

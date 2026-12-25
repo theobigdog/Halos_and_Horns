@@ -174,11 +174,8 @@ var chat_team_only := false
 # Text size for everything (menus, HUD, Creative): the whole 2D layer is scaled. Settings, or Ctrl + / Ctrl - anywhere.
 const UI_SCALES := [0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5]
 var ui_scale := 1.0
-var _ui_scale_pick: OptionButton
 var _scroll_panels := []         # [ScrollContainer, its contents]: panels that scroll when too tall for the screen
 var chat_font_size := 22         # Settings: how big chat text is (each player picks their own; was 17)
-var _chat_size_pick: SpinBox
-var _fps_pick: CheckButton
 var fps_label: Label            # (Settings: "Show FPS", off by default; Ted, Nov 26)
 var _fps_tick := 0.0
 var lobby_chat: PanelContainer   # the lobby's own chat: a log and a box to type in
@@ -250,8 +247,6 @@ var _public_ip := ""
 var _room_code := ""          # the relay room code (the host's, or the one we joined with)
 var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
-var _settings_code_row: HBoxContainer
-var _settings_code_label: Label
 var _relay_override := ""     # --relay=HOST[:PORT]
 var _settings := ConfigFile.new()
 var ping_label: Label
@@ -265,7 +260,6 @@ var graphics: Graphics          # sky, lighting and the graphics quality setting
 var music: Music               # the soundtrack (music.gd)
 var _music_volume := 0.6
 var _sound_volume := 1.0
-var _quality_pick: OptionButton
 # Game rules (game_rules.gd): Standard, or the player's own Custom set (saved). The host's count online.
 var rules_custom := GameRules.standard()
 var rules_use_custom := false
@@ -279,8 +273,6 @@ var _solo_row: HBoxContainer
 var _solo_popup: Control          # host alone: someone joined mid-round
 var _solo_label: Label
 var _solo_until := 0.0
-var _music_slider: HSlider
-var _sound_slider: HSlider
 
 
 func _ready() -> void:
@@ -376,7 +368,6 @@ func _ready() -> void:
 	await _boot_step(0.6, 0.63, "menus")
 	_build_menu()
 	_build_pause_menu()
-	_build_controls()
 	_build_lobby()
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -513,7 +504,7 @@ func map_pending() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and not controls_panel.visible and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
+			and tutorial == null and settings_screen == null and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -713,20 +704,17 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if tutorial != null:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
+	if settings_screen != null:
+		return   # (the same: settings_screen.gd)
 	if _offer != null and _offer.visible:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 			_answer_offer(false)
 			get_viewport().set_input_as_handled()
 		return
 	if mode == "editor":
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-			_close_controls()
-			get_viewport().set_input_as_handled()
 		return   # Creative handles its own keys
 	if mode == "menu":
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-			_close_controls()
-		elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
+		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
 			_close_wardrobe()
 		return
 	if chat_edit.visible:
@@ -743,9 +731,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and shrine_panel.visible:
 		_close_shrine()
-		return
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and controls_panel.visible:
-		_close_controls()
 		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
 		_close_rules()
@@ -772,7 +757,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menu_panel.visible or pause_panel.visible or lobby_panel.visible \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
+			or tutorial != null or settings_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -2669,12 +2654,6 @@ func _fit_panels() -> void:
 func set_ui_scale(v: float, announce := false) -> void:
 	ui_scale = clampf(v, UI_SCALES[0], UI_SCALES[-1])
 	get_window().content_scale_factor = ui_scale
-	if _ui_scale_pick:
-		var best := 0
-		for i in UI_SCALES.size():
-			if absf(UI_SCALES[i] - ui_scale) < absf(UI_SCALES[best] - ui_scale):
-				best = i
-		_ui_scale_pick.select(best)
 	_fit_panels.call_deferred()
 	if announce:
 		_toast("Text size %d%%
@@ -2781,7 +2760,7 @@ func _build_menu() -> void:
 		var dir: int = d[0]
 		tb.pressed.connect(func(): _step_ui_scale(dir))
 		text_row.add_child(tb)
-	_button(box, "Settings & controls", _open_controls)
+	_button(box, "Settings & controls", open_settings)
 	_button(box, "Quit", close_game)
 	menu_status = Label.new()
 	menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2821,7 +2800,7 @@ func _build_pause_menu() -> void:
 	# and keep the room. Two clicks, as leaving: it stops everybody's round.)
 	_stop_round_button = _button(box, "End the round: back to the lobby", _try_stop_round)
 	_stop_round_button.visible = false
-	_button(box, "Settings & controls", _open_controls)
+	_button(box, "Settings & controls", open_settings)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
 	# to join later")
@@ -2892,238 +2871,30 @@ func _try_leave() -> void:
 	_show_menu("")
 
 
-# ---- Controls: rebind any action to any key or mouse button ----
-var controls_panel: PanelContainer
-var _bind_buttons := {}        # action -> its Button
-var _rebinding := ""           # action waiting for a key press
-var _controls_note: Label
+# ---------- Settings & Controls (settings_screen.gd; what is on its pages: settings_pages.gd) ----------
+# Over whatever it was opened from (the main menu, the lobby, a paused round, Creative), and back to that on closing. Only made
+# when it is opened; what was saved counts from the start (_load_settings).
+var settings_screen: Control = null
+var _settings_hid: Control     # the menu we hid while it is open
 
 
-func _build_controls() -> void:
-	var parts := _panel(560)
-	controls_panel = parts[0]
-	var solid := StyleBoxFlat.new()
-	solid.bg_color = Color(0.12, 0.12, 0.15, 0.97)
-	solid.set_corner_radius_all(6)
-	controls_panel.add_theme_stylebox_override("panel", solid)
-	var box: VBoxContainer = parts[1]
-	var title := Label.new()
-	title.text = "Settings & controls"
-	title.add_theme_font_size_override("font_size", 28)
-	box.add_child(title)
-	_build_options(box)
-	box.add_child(HSeparator.new())
-	var hint := Label.new()
-	hint.text = "Click a key, then press the key or mouse button you want. Esc cancels."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(hint)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(540, 420)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	var rows := VBoxContainer.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(rows)
-	# (Dec 21: the play screen no longer lists the keys, so everything it said is here; Esc is the one that can't be changed)
-	for a in [["", "Menu, settings, leave (always this key)"]] + Keybinds.ACTIONS:
-		var row := HBoxContainer.new()
-		var lbl := Label.new()
-		lbl.text = a[1]
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(lbl)
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(150, 34)
-		var action: String = a[0]
-		if action == "":
-			b.text = "Esc"
-			b.disabled = true
-			row.add_child(b)
-			rows.add_child(row)
-			continue
-		b.pressed.connect(func(): _start_rebind(action))
-		row.add_child(b)
-		rows.add_child(row)
-		_bind_buttons[action] = b
-	scroll.custom_minimum_size.y = 300
-	_controls_note = Label.new()
-	_controls_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_controls_note.add_theme_color_override("font_color", Color(1.0, 0.8, 0.5))
-	box.add_child(_controls_note)
-	_settings_code_row = HBoxContainer.new()
-	_settings_code_row.add_theme_constant_override("separation", 12)
-	_settings_code_label = Label.new()
-	_settings_code_label.add_theme_font_size_override("font_size", 22)
-	_settings_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_settings_code_row.add_child(_settings_code_label)
-	var copy := Button.new()
-	copy.text = "Copy"
-	copy.custom_minimum_size = Vector2(100, 36)
-	copy.pressed.connect(func():
-		DisplayServer.clipboard_set(_room_code)
-		_controls_note.text = "Room code copied: paste it into Discord.")
-	_settings_code_row.add_child(copy)
-	_settings_code_row.visible = false
-	box.add_child(_settings_code_row)
-	var bottom := HBoxContainer.new()
-	box.add_child(bottom)
-	var reset := Button.new()
-	reset.text = "Reset all to defaults"
-	reset.custom_minimum_size.y = 40
-	reset.pressed.connect(func():
-		Keybinds.setup({})
-		_controls_note.text = "Back to the default keys."
-		_refresh_controls()
-		_save_settings())
-	bottom.add_child(reset)
-	var done := Button.new()
-	done.text = "Done"
-	done.custom_minimum_size = Vector2(120, 40)
-	done.pressed.connect(_close_controls)
-	bottom.add_child(done)
-	controls_panel.visible = false
-
-
-# Music and sound volume, and graphics quality (top of the Settings & controls panel).
-func _build_options(box: VBoxContainer) -> void:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	box.add_child(grid)
-	var tl := Label.new()
-	tl.text = "Text size (everything)"
-	tl.tooltip_text = "Makes all the menus and writing bigger. Ctrl + and Ctrl - change it anywhere, Ctrl 0 puts it back."
-	grid.add_child(tl)
-	_ui_scale_pick = OptionButton.new()
-	for v in UI_SCALES:
-		_ui_scale_pick.add_item("%d%%" % roundi(v * 100.0))
-	_ui_scale_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui_scale_pick.tooltip_text = tl.tooltip_text
-	_ui_scale_pick.item_selected.connect(func(i): set_ui_scale(UI_SCALES[i]))
-	grid.add_child(_ui_scale_pick)
-	_music_slider = _volume_row(grid, "Music", func(v):
-		_music_volume = v
-		_apply_volumes())
-	_sound_slider = _volume_row(grid, "Sound effects", func(v):
-		_sound_volume = v
-		_apply_volumes())
-	var lbl := Label.new()
-	lbl.text = "Graphics"
-	grid.add_child(lbl)
-	_quality_pick = OptionButton.new()
-	for q in Graphics.PRESET_NAMES:   # (Potato, Low, Medium, High: Dec 14)
-		_quality_pick.add_item(q)
-	lbl.tooltip_text = "Potato: for integrated graphics and old laptops (no sun shadows or glow).\nLow, Medium, High: more detail, shadows and lighting each step up."
-	_quality_pick.tooltip_text = lbl.tooltip_text
-	_quality_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_quality_pick.item_selected.connect(func(i): graphics.apply_preset(i, true))
-	grid.add_child(_quality_pick)
-	load("res://scripts/perf.gd").settings_row(grid, _settings)   # (Render scale, for slower PCs: Dec 9 night)
-	var cl := Label.new()
-	cl.text = "Chat text size"
-	grid.add_child(cl)
-	_chat_size_pick = SpinBox.new()
-	_chat_size_pick.min_value = 12
-	_chat_size_pick.max_value = 40
-	_chat_size_pick.step = 1
-	_chat_size_pick.value_changed.connect(func(v): _set_chat_size(int(v)))
-	grid.add_child(_chat_size_pick)
-	var fl := Label.new()
-	fl.text = "Show FPS"
-	fl.tooltip_text = "Frames per second in the top left corner, with how many triangles and draw calls each frame takes
-(handy for spotting what slows the game down)."
-	grid.add_child(fl)
-	_fps_pick = CheckButton.new()
-	_fps_pick.tooltip_text = fl.tooltip_text
-	_fps_pick.toggled.connect(func(on): fps_label.visible = on)
-	grid.add_child(_fps_pick)
-	# A shared maps folder (Ted, Nov 25): pick a folder your cloud drive syncs with friends'
-	var shl := Label.new()
-	shl.text = "Shared maps folder"
-	shl.tooltip_text = "A folder that OneDrive, Dropbox, Google Drive or similar keeps in sync with your friends.
-Its maps show up next to yours, and Creative's \"Shared\" box saves there."
-	grid.add_child(shl)
-	var shrow := HBoxContainer.new()
-	shrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shared_label = Label.new()
-	_shared_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shared_label.clip_text = true
-	_shared_label.tooltip_text = shl.tooltip_text
-	shrow.add_child(_shared_label)
-	var pick := Button.new()
-	pick.text = "Choose..."
-	pick.pressed.connect(_choose_shared_dir)
-	shrow.add_child(pick)
-	var clear := Button.new()
-	clear.text = "None"
-	clear.pressed.connect(func():
-		_set_shared_dir("")
-		_save_settings())
-	shrow.add_child(clear)
-	grid.add_child(shrow)
-	_set_shared_dir(MapData.shared_dir)
-
-
-var _shared_label: Label
-
-
-func _set_shared_dir(dir: String) -> void:
-	MapData.shared_dir = dir.strip_edges()
-	if _shared_label:
-		_shared_label.text = MapData.shared_dir if MapData.shared_dir != "" else "(none)"
-		if MapData.shared_dir != "" and not MapData.has_shared():
-			_shared_label.text += "  (not found)"
-	if _map_pick:
-		refresh_map_list()
-
-
-func _choose_shared_dir() -> void:
-	var fd := FileDialog.new()
-	fd.access = FileDialog.ACCESS_FILESYSTEM
-	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	fd.title = "Pick the shared maps folder (one your cloud drive syncs)"
-	fd.use_native_dialog = true
-	if MapData.shared_dir != "":
-		fd.current_dir = MapData.shared_dir
-	fd.dir_selected.connect(func(d):
-		_set_shared_dir(d)
-		_save_settings()
-		fd.queue_free())
-	fd.canceled.connect(fd.queue_free)
-	add_child(fd)
-	fd.popup_centered_ratio(0.6)
-
-
-func _volume_row(grid: GridContainer, text: String, on_change: Callable) -> HSlider:
-	var lbl := Label.new()
-	lbl.text = text
-	grid.add_child(lbl)
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.01   # (fine steps: the quiet end matters most)
-	slider.custom_minimum_size.x = 260
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(on_change)
-	grid.add_child(slider)
-	return slider
-
-
-var _controls_hid: Control     # the menu we hid while Controls is open
-
-
-func _open_controls() -> void:
-	_settings_code_row.visible = net != null and _room_code != ""
-	_settings_code_label.text = "Room code:  %s" % _room_code
-	_controls_hid = menu_panel if menu_panel.visible else (pause_panel if pause_panel.visible else (lobby_panel if lobby_panel.visible else null))
-	if _controls_hid:
-		_controls_hid.visible = false
-	_rebinding = ""
-	_controls_note.text = ""
-	_refresh_controls()
-	controls_panel.visible = true
+# `page`: where to open it ("": where it was last). (Not preloaded: it would make every start longer.)
+func open_settings(page := "") -> void:
+	if settings_screen != null:
+		return
+	_settings_hid = null
+	for p: Control in [menu_panel, pause_panel, lobby_panel]:
+		if p.visible and _settings_hid == null:
+			_settings_hid = p
+			p.visible = false
+	settings_screen = load("res://scripts/settings_screen.gd").open(hud_layer, self, page)
+	settings_screen.closed.connect(_settings_closed)
 	_refresh_mouse()
+
+
+func close_settings() -> void:
+	if settings_screen != null:
+		settings_screen.close()
 
 
 # Closing the wardrobe or settings goes back to the menu it was opened from, unless that menu has gone
@@ -3135,31 +2906,114 @@ func _still_wanted(panel: Control) -> bool:
 	return true
 
 
-func _close_controls() -> void:
-	_rebinding = ""
-	controls_panel.visible = false
+func _settings_closed() -> void:
+	settings_screen = null
 	if mode == "editor" and editor != null and editor.active():
 		editor.ui.visible = true
 		hud_layer.visible = false
-	if _controls_hid and _still_wanted(_controls_hid):
-		_controls_hid.visible = true
-		_controls_hid = null
+	if _settings_hid and _still_wanted(_settings_hid):
+		_settings_hid.visible = true
+	_settings_hid = null
 	_save_settings()
 	_refresh_mouse()
 
 
-func _refresh_controls() -> void:
-	for action in _bind_buttons:
-		_bind_buttons[action].text = "..." if action == _rebinding else Keybinds.key_name(action)
+# One of the settings on its pages.
+func setting(id: String) -> Variant:
+	match id:
+		"graphics": return Graphics.preset_index()
+		"graphics_auto": return load("res://scripts/perf.gd").by_itself()
+		"render_scale": return load("res://scripts/perf.gd").render_scale
+		"fullscreen": return fullscreen
+		"show_fps": return fps_label.visible
+		"music": return _music_volume
+		"sound": return _sound_volume
+		"tutorial_voice": return tutorial_voice
+		"ui_scale": return ui_scale
+		"chat_size": return chat_font_size
+		"mouse_speed": return Player.mouse_speed
+		"invert_look": return Player.invert_look
+		"shared_maps": return MapData.shared_dir
+	push_error("no such setting: %s" % id)
+	return null
 
 
-func _start_rebind(action: String) -> void:
-	_rebinding = action
-	_controls_note.text = ""
-	_refresh_controls()
+# ...changed: it counts at once, and is saved when the screen closes.
+func set_setting(id: String, value: Variant) -> void:
+	match id:
+		"graphics": graphics.apply_preset(value, true)
+		"render_scale": load("res://scripts/perf.gd").set_render_scale(value, get_viewport())
+		"fullscreen": _set_fullscreen(value)
+		"show_fps": fps_label.visible = value
+		"music", "sound":
+			if id == "music":
+				_music_volume = value
+			else:
+				_sound_volume = value
+			_apply_volumes()
+		"tutorial_voice": tutorial_voice = value
+		"ui_scale": set_ui_scale(value)
+		"chat_size": _set_chat_size(int(value))
+		"mouse_speed": Player.mouse_speed = clampf(value, 0.1, 3.0)
+		"invert_look": Player.invert_look = value
+		"shared_maps":
+			_set_shared_dir(value)
+			_save_settings()
+		_: push_error("no such setting: %s" % id)
 
 
-# While waiting for a key: the next key or mouse button becomes the binding.
+func keys_changed() -> void:
+	_save_settings()
+
+
+func room_code() -> String:
+	return _room_code if net != null else ""
+
+
+func try_sound() -> void:
+	_play("powerup")   # (how loud is that?)
+
+
+# Without a frame, over the whole monitor. Only the real game, by hand, ever does it: not a test, a bot or a tool.
+var fullscreen := false
+var _window_was := Window.MODE_WINDOWED   # (a window that filled the screen does so again afterwards)
+
+
+func _set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	if not _map_can_wait():
+		return
+	var w := get_window()
+	if on != (w.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]):
+		if on:
+			_window_was = w.mode
+		w.mode = Window.MODE_FULLSCREEN if on else _window_was
+
+
+func _set_shared_dir(dir: String) -> void:
+	MapData.shared_dir = dir.strip_edges()
+	if _map_pick:
+		refresh_map_list()
+
+
+func choose_shared_maps() -> void:
+	var fd := FileDialog.new()
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	fd.title = "Pick the shared maps folder (one your cloud drive syncs)"
+	fd.use_native_dialog = true
+	if MapData.shared_dir != "":
+		fd.current_dir = MapData.shared_dir
+	fd.dir_selected.connect(func(d):
+		set_setting("shared_maps", d)
+		if settings_screen != null:
+			settings_screen.refresh()
+		fd.queue_free())
+	fd.canceled.connect(fd.queue_free)
+	add_child(fd)
+	fd.popup_centered_ratio(0.6)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventJoypadButton:
 		Bodies.BodyBuilder.last_input_ms = Time.get_ticks_msec()   # (first draws of looks wait for a quiet moment)
@@ -3179,30 +3033,6 @@ func _input(event: InputEvent) -> void:
 			_save_settings()
 			get_viewport().set_input_as_handled()
 			return
-	if _rebinding == "" or not controls_panel.visible:
-		return
-	if not (event is InputEventKey or event is InputEventMouseButton) or not event.pressed:
-		return
-	get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE:
-		_rebinding = ""
-		_refresh_controls()
-		return
-	var code := Keybinds.code_of(event)
-	if code == "":
-		return
-	# Whatever else used that key gives it up (except the practice-only skip, which
-	# shares Enter with chat on purpose).
-	var moved_from := []
-	for a in Keybinds.ACTIONS:
-		if a[0] != _rebinding and Keybinds.current(a[0]) == code and not (a[0] in ["skip_hiding", "chat_all"] and _rebinding in ["skip_hiding", "chat_all"]):
-			Keybinds.bind(a[0], "")
-			moved_from.append(a[1])
-	Keybinds.bind(_rebinding, code)
-	_controls_note.text = ("%s was also on that key; it's now unbound." % ", ".join(moved_from)) if not moved_from.is_empty() else ""
-	_rebinding = ""
-	_refresh_controls()
-	_save_settings()
 
 
 func _build_lobby() -> void:
@@ -3328,7 +3158,7 @@ func _build_lobby() -> void:
 			net.start_building())
 	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
 	_button(box, "Wardrobe", _open_wardrobe)
-	_button(box, "Settings & controls", _open_controls)
+	_button(box, "Settings & controls", open_settings)
 	_button(box, "Leave", func(): _show_menu(""))
 	lobby_panel.visible = false
 	# Quests, left of the main menu and the lobby (Ted, Dec 14): shows and places itself (quest_panel.gd).
@@ -3640,7 +3470,7 @@ func _build_loadout(parent: Control) -> void:
 		lbl.text = "Angel:" if team == "angel" else "Demon:"
 		lbl.custom_minimum_size.x = 64
 		row.add_child(lbl)
-		var keys: Array = ["Skill 1", "Skill 2"]   # (the keys are on the Controls screen)
+		var keys: Array = ["Skill 1", "Skill 2"]   # (the keys are in Settings)
 		for slot in 2:
 			var ob := OptionButton.new()
 			ob.add_item("%s: none" % keys[slot])
@@ -3728,13 +3558,16 @@ func _load_settings() -> void:
 		for action in _settings.get_section_keys("keys"):
 			saved_keys[action] = str(_settings.get_value("keys", action))
 	Keybinds.setup(saved_keys)
+	if _settings.has_section_key("keys", "taunt_signature"):
+		_settings.erase_section_key("keys", "taunt_signature")   # (the second taunt key, gone since Dec 25: keybinds.gd setup)
 	_music_volume = clampf(float(_settings.get_value("options", "music", 0.6)), 0.0, 1.0)
 	_sound_volume = clampf(float(_settings.get_value("options", "sound", 1.0)), 0.0, 1.0)
-	_music_slider.set_value_no_signal(_music_volume)
-	_sound_slider.set_value_no_signal(_sound_volume)
 	_apply_volumes()
+	Player.mouse_speed = clampf(float(_settings.get_value("options", "mouse_speed", 1.0)), 0.1, 3.0)
+	Player.invert_look = bool(_settings.get_value("options", "invert_look", false))
+	_set_fullscreen(bool(_settings.get_value("options", "fullscreen", false)))
+	load("res://scripts/perf.gd").use(_settings)
 	var q := Graphics.first_preset(_settings)   # (the saved one; on a first launch, picked for this PC: perf.gd)
-	_quality_pick.select(q)
 	graphics.apply_preset(q)
 	rules_custom = GameRules.clean(JSON.parse_string(str(_settings.get_value("rules", "custom", "{}"))))
 	if _settings.has_section_key("options", "hellfire_splashes") and not _settings.has_section_key("rules", "custom"):
@@ -3759,9 +3592,8 @@ func _load_settings() -> void:
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
 	_warm_looks.call_deferred()
-	_chat_size_pick.set_value_no_signal(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
-	_fps_pick.button_pressed = bool(_settings.get_value("options", "show_fps", false))
-	_set_chat_size(int(_chat_size_pick.value))
+	fps_label.visible = bool(_settings.get_value("options", "show_fps", false))
+	_set_chat_size(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
 
 
 var _settings_loaded := false
@@ -3870,7 +3702,10 @@ func _save_settings() -> void:
 	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
 	_settings.set_value("rules", "use_custom", rules_use_custom)
 	_settings.set_value("options", "chat_size", chat_font_size)
-	_settings.set_value("options", "show_fps", _fps_pick.button_pressed)
+	_settings.set_value("options", "show_fps", fps_label.visible)
+	_settings.set_value("options", "mouse_speed", Player.mouse_speed)
+	_settings.set_value("options", "invert_look", Player.invert_look)
+	_settings.set_value("options", "fullscreen", fullscreen)
 	_settings.set_value("options", "ui_scale", ui_scale)
 	_settings.set_value("options", "shared_maps", MapData.shared_dir)
 	if waiting_game != null:
@@ -3924,6 +3759,7 @@ func _show_menu(message: String) -> void:
 		round_root.free()
 		round_root = null
 	close_tutorial()
+	close_settings()
 	menu_status.text = message
 	menu_panel.visible = true
 	pause_panel.visible = false
@@ -3943,6 +3779,7 @@ func _deal_starters() -> void:
 
 func _hide_menus() -> void:
 	close_tutorial()
+	close_settings()
 	menu_panel.visible = false
 	pause_panel.visible = false
 	lobby_panel.visible = false
@@ -4273,8 +4110,7 @@ func online_build_end() -> void:
 
 func _back_from_building() -> void:
 	_keep_editor_view()
-	if controls_panel.visible:
-		_close_controls()
+	close_settings()
 	editor.leave()
 	building_online = false
 	mode = "online"
@@ -4292,8 +4128,8 @@ func leave_online_building() -> void:
 # Creative's Settings button: music, sound effects, graphics, keys, without leaving.
 func open_settings_from_editor() -> void:
 	editor.ui.visible = false
-	hud_layer.visible = true   # (the settings panel lives there)
-	_open_controls()
+	hud_layer.visible = true   # (the settings screen lives there)
+	open_settings()
 
 
 func leave_editor() -> void:
@@ -4880,6 +4716,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
 	close_tutorial()   # (read in the lobby as the round began)
+	close_settings()
 	lobby_panel.visible = false
 	pause_panel.visible = false
 	_refresh_mouse()
