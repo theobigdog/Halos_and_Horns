@@ -20,6 +20,7 @@ const ALLEY := -25.4              # the back fences; the alley is north of them
 
 const LAWN := 0.05
 const TABLE := 0.780
+const TEA := 0.755
 
 var k: RefCounted
 var noise := FastNoiseLite.new()
@@ -63,10 +64,10 @@ func paved(x: float, z: float) -> bool:
 const WALKS := [[Vector2(-24.5, -10.6), Vector2(-24.5, -4.0), 0.6], [Vector2(-4.6, -11.0), Vector2(-4.6, -4.0), 0.6], [Vector2(11.4, -12.0), Vector2(9.1, -7.0), 0.6],
 	[Vector2(21.6, 2.3), Vector2(14.6, 2.3), 0.7], [Vector2(-21.2, 13.4), Vector2(-21.2, 6.0), 0.6], [Vector2(-9.2, 13.8), Vector2(-9.2, 6.0), 0.6], [Vector2(6.8, 15.2), Vector2(6.8, 9.6), 0.6]]
 
-func walk(x: float, z: float) -> bool:
+func walk(x: float, z: float, less := 0.0) -> bool:
 	var p := Vector2(x, z)
 	for w: Array in WALKS:
-		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, w[0], w[1])) < w[2]:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, w[0], w[1])) < w[2] - less:
 			return true
 	return false
 
@@ -97,6 +98,14 @@ func high(x: float, z: float) -> float:
 	return LAWN
 
 
+# The demon's garden: cinders where he walked in from his gate and round his house, and the grass beside them withered.
+func cinders(x: float, z: float, more := 0.0) -> bool:
+	var p := Vector2(x, z)
+	var way := p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(24.0, -27.0), Vector2(21.0, -8.0))) - 3.1
+	var house := maxf(absf(x - 24.6) - 4.6, absf(z - 1.0) - 5.4)
+	return minf(way, house) < 1.3 * noise.get_noise_2d(x * 7.0, z * 7.0) + more
+
+
 # Whose grass it is: 0 the adventurer, 1 the band, 2 the baker, 3 the demon, 4 the collector, 5 the living room, 6 the kids
 func whose(x: float, z: float) -> int:
 	if x > 14.6 + 0.6 * noise.get_noise_2d(z * 6.0, 3.0) and z < 9.6 + 0.9 * noise.get_noise_2d(x * 6.0, 9.0) and (z > -9.5 or x > 18.6 + 0.8 * noise.get_noise_2d(z * 6.0, 7.0)):
@@ -104,6 +113,13 @@ func whose(x: float, z: float) -> int:
 	if z < C.y:
 		return 0 if x < -12.4 else (1 if x < 5.2 else 2)
 	return 4 if x < -15.4 else (5 if x < 0.4 else 6)
+
+
+# Lawn i's own grass; every second one (1, 3, 5) also runs in under its neighbours' edges, or bare ground shows where two meet.
+func grass_of(i: int, x: float, z: float) -> bool:
+	if whose(x, z) == i:
+		return true
+	return i % 2 == 1 and (whose(x - 0.5, z) == i or whose(x + 0.5, z) == i or whose(x, z - 0.5) == i or whose(x, z + 0.5) == i)
 
 
 func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, more := {}, cell := 0.5) -> void:
@@ -130,15 +146,16 @@ func _ground() -> void:
 		var box := Rect2(snappedf(c.x, 0.5) - 5.0, snappedf(c.y, 0.5) - 5.0, 10, 10)
 		paint(kind, -0.23 if kind == "sidewalk" else -0.05, 0.30 if kind == "sidewalk" else 0.12, box, func(x: float, z: float) -> bool: return walk(x, z) and street(x, z) > WALK - 0.15 and absf(x - c.x) < 4.5, {"smooth": 1.0}, 0.25)
 	# the lawns, each kept (or not) in its own way
-	var kinds := [["grass", 13, "#d8d69a"], ["grass", 10, "#d3d6a8"], ["grass", 6, "#dbeeb0"], ["hell_cinders", -1, ""], ["grass", 21, "#cdeaa4"], ["grass", 7, "#e2eab0"], ["grass", 9, "#e6e2a2"]]
+	var kinds := [["grass", 13, "#d8d69a"], ["grass", 10, "#d3d6a8"], ["grass", 6, "#dbeeb0"], ["grass", 11, "#ffc868"], ["grass", 21, "#cdeaa4"], ["grass", 7, "#e2eab0"], ["grass", 9, "#e6e2a2"]]
 	for i in kinds.size():
 		var more := {"smooth": 1.0}
 		if kinds[i][1] >= 0:
 			more["grow"] = kinds[i][1]
 			more["color"] = kinds[i][2]
 		var box: Rect2 = [Rect2(-34, -26, 22, 26), Rect2(-13, -26, 19, 26), Rect2(4, -26, 16, 26), Rect2(13, -34, 21, 45), Rect2(-34, 1, 20, 33), Rect2(-17, 1, 19, 33), Rect2(-1, 1, 35, 33)][i]
-		paint(kinds[i][0], -0.07, 0.12, box, func(x: float, z: float) -> bool:
-			return whose(x, z) == i and street(x, z) > 0.8 and (z > ALLEY or i == 3) and not walk(x, z) and not paved(x, z), more)
+		paint(kinds[i][0], -0.075 if i % 2 == 1 else -0.07, 0.12, box, func(x: float, z: float) -> bool:
+			return grass_of(i, x, z) and street(x, z) > 0.8 and (z > ALLEY or i == 3) and not walk(x, z, 0.3) and not paved(x, z) and not (i == 3 and cinders(x, z)), more)
+	paint("hell_cinders", -0.08, 0.12, Rect2(13, -34, 21, 45), func(x: float, z: float) -> bool: return whose(x, z) == 3 and street(x, z) > 0.8 and cinders(x, z, 0.6) and not walk(x, z, 0.3), {"smooth": 1.0})
 	paint("gravel", -0.09, 0.12, Rect2(-34, -34, 54, 10), func(x: float, z: float) -> bool: return z < ALLEY and whose(x, z) != 3, {"smooth": 1.0, "color": "#cfc4b2"})
 	# the island: a round bed with a curb of stones
 	k.g("grass", C.x, C.y, ISLAND * 2.0 - 0.3, ISLAND * 2.0 - 0.3, {"y": 0.0, "thick": 0.20, "round": 100, "grow": 6, "color": "#dbeeb0", "blend": false})
@@ -203,9 +220,9 @@ func garage(x: float, z: float, yaw: float, look: int, shelf: Array, bench: Arra
 		var q := w(s[0].x, s[0].y)
 		k.take(q.x, q.y, s[1], s[2], yaw, "a garage")
 	for s: Array in shelf:   # [id, how far along (-2.8 back .. -0.1 front), which board, turn]
-		p(s[0], -2.41, s[1], 90.0 + (float(s[3]) if s.size() > 3 else 0.0), [0.42, 1.14, 1.86][s[2]] + 0.004)
+		p(s[0], -2.41, s[1], 90.0 + (float(s[3]) if s.size() > 3 else 0.0), [0.32, 1.04, 1.76][s[2]] + 0.004)   # (its floor is 0.10 up)
 	for s: Array in bench:
-		p(s[0], 2.38, s[1], 270.0 + (float(s[2]) if s.size() > 2 else 0.0), 0.944 - 0.0)
+		p(s[0], 2.38, s[1], 270.0 + (float(s[2]) if s.size() > 2 else 0.0), 0.844)
 
 
 # A tree: its crown may hang over things, its trunk takes the room. In the map's own metres.
@@ -306,7 +323,7 @@ func _baker() -> void:
 	k.b("cottage", 12.5, -16.0, 339.0, {"look": 2})
 	home(12.5, -16.0, 339.0)
 	says(8, -4.0, 8.0, 10)
-	table(3, -5.0, 6.4, 0, [["cake_layer", -0.45, 0.0], ["cake_layer", 0.45, 0.0, 40]])
+	table(3, -5.0, 6.4, 0, [["cake_layer", -0.5, 0.0], ["bakery_macarons", 0.08, 0.05], ["cake_layer", 0.6, 0.0, 40]])
 	table(1, -2.7, 6.4, 0, [["cupcake_giant", -0.6, 0.0], ["cupcake_giant", 0.0, 0.0, 50], ["donut_tower", 0.6, 0.0]])
 	table(3, 0.7, 6.4, 0, [["pie_cherry", -0.45, 0.0], ["pie_cherry", 0.45, 0.0, 30]])
 	table(6, 3.0, 6.4, 0, [["bakery_croissants", -0.45, 0.0], ["bread_basket", 0.45, 0.0]])
@@ -360,15 +377,20 @@ func _demon() -> void:
 	b("hell_gate", 0.0, 0.0, 0, {"pad": 0.0})
 	home(24.0, -15.0, 0.0)
 	tree("evil_tree_med", 27.6, -12.6, 200, 0.9)
+	b("fountain_small_evil", -5.2, 6.0, 0)
+	for e: Array in [["evil_lily", -7.3, 3.4], ["evil_rose", -6.5, 3.4], ["evil_lily", -5.7, 3.4], ["evil_rose", -4.9, 3.4], ["evil_snapper", -7.3, 8.4], ["evil_toadstools", -6.5, 8.4], ["evil_snapper", -5.7, 8.4], ["evil_toadstools", -4.9, 8.4]]:
+		b(e[0], e[1], e[2], 40.0 * e[1], {"pad": 0.0})
+	row(["halloween/lantern_standing_gothic", "med_cauldron", "med_cauldron", "halloween/lantern_standing_gothic"], 0.6, 2.6, 3.9, 2.6, 0, 8)
+	row(["med_cage", "med_cage", "med_cage"], 5.3, -0.2, 5.3, 3.4, 90, 4)
+	row(["halloween/pumpkin_orange", "halloween/pumpkin_yellow", "halloween/pumpkin_orange_small", "halloween/pumpkin_orange"], -7.2, 0.8, -4.6, 0.9, 0, 60)
 	row(["bookcase_tall_hell", "bookcase_tall_hell"], 5.6, -3.1, 5.6, -1.9, 270, 2)
 	row(["city/box_A", "city/box_B"], 4.4, -3.4, 3.4, -3.6, 0, 30)
 	p("city/box_B", 4.4, -3.4, 25, 0.80)
 	p("halloween/coffin", 2.2, 5.6, 100)
-	p("med_cage", -4.4, 1.2, 20)
 	b("hell_path_light", -3.4, 5.2)
 	b("hell_path_light", -1.2, 5.6)
 	b("evil_bush_large", -4.6, -2.4)
-	b("evil_grass_giant", 5.6, 4.0)
+	b("evil_grass_giant", 5.7, 5.2)
 	p("outhouse_prop_hell", -4.2, -4.3, 90)
 
 
@@ -412,11 +434,11 @@ func _living_room() -> void:
 	says(16, 0.3, 0.35, 5)
 	b("furniture/rug_rectangle_A", 3.0, -2.6, 0, {"loose": true, "scale": 1.1})
 	p("furniture/couch_pillows", 3.0, -4.3, 0)
-	p("furniture/table_low", 3.0, -2.6, 0, 0.08)
+	p("furniture/table_low", 3.0, -2.6, 0, 0.035)
 	p("furniture/armchair", 4.9, -2.5, 270 + 180)
 	p("furniture/lamp_standing", 4.9, -4.3)
 	p("bookcase_tall_modern", 1.2, -4.5, 0)
-	p("furniture/cactus_medium_A", 3.0, -2.6, 0, 0.46)
+	p("furniture/cactus_medium_A", 3.0, -2.6, 0, 0.415)
 	b("furniture/rug_oval_A", -3.4 + 0.2, -5.2, 0, {"loose": true})
 	p("furniture/bed_double_A", -3.3, -4.5, 180)
 	p("furniture/cabinet_small", -1.7 + 0.0, -5.2, 180)
@@ -447,6 +469,10 @@ func _living_room() -> void:
 	p("trash_can", 6.6, -2.4)
 	p("beach_cooler", 1.0, -1.0, 40)
 	p("furniture/armchair", 5.6, 1.5, 320)
+	# ...and his tools, which she has put out while he is not looking
+	table(4, -4.6, -2.3, 0, [["tool_saw", -0.25, 0.17, 3], ["tool_drill_brace", 0.25, -0.18, 0]])
+	row(["tool_sawhorse", "tool_sawhorse"], -6.2, 1.8, -6.2, 3.2, 90, 3)
+	row(["tool_box", "tool_paint_white", "tool_paint_white", "tool_paint_red"], -6.7, -1.9, -6.7, 0.2, 90, 10)
 
 
 func _kids() -> void:
@@ -467,7 +493,7 @@ func _kids() -> void:
 	tree("swing_oak", 25.4, 23.4, 200, 1.0, 1.8)
 	b("tree_house", -1.0, 5.2, 60)
 	b("trampoline", 6.2, -5.0)
-	k.other({"type": "bouncy", "pos": [26.2, LAWN + Pieces.BED - 0.37, 14.0], "rot": [0, 0, 0], "look": 3})
+	k.other({"type": "bouncy", "pos": [26.2, LAWN + Pieces.BED - 0.37, 14.0], "rot": [0, 0, 0], "look": 0})
 	b("sandbox", -1.8, -5.0, 8)
 	p("sandbox_sandcastle", -2.0, -5.3, 20, 0.275)
 	p("sandbox_pail", -1.35, -4.6, 0, 0.275)
@@ -477,7 +503,16 @@ func _kids() -> void:
 	p("pool_ball_sunset", 3.6, -2.0)
 	p("sport_beachball", 7.6, -1.6)
 	p("pool_noodles", 8.6, 2.0)
-	p("pool_mattress_rainbow", 6.9, 8.4, 70)
+	p("pool_mattress_rainbow", 9.0, 4.4, 80)
+	# a tea party behind the oak: the guests have been waiting since Thursday
+	p("restaurant/table_round_A_small", 7.2, 8.4, 0)
+	p("plush_raccoon", 7.2, 7.1, 0)
+	p("sarge_penguin", 8.5, 8.6, 270)
+	p("furniture/chair_stool", 5.9, 8.5, 0)
+	p("furniture/chair_stool", 7.3, 9.7, 0)
+	p("restaurant/plate_small", 7.2, 8.0, 0, TEA)
+	p("restaurant/plate_small", 7.6, 8.6, 0, TEA)
+	p("restaurant/jar_A_small", 7.05, 8.6, 0, TEA)
 	p("beach_ring", 3.0, 7.9)
 	p("winter_sled", 8.6, 6.0, 20)
 	p("furniture/pillow_B", -1.0, 5.2, 0, 2.36)
@@ -571,7 +606,7 @@ func _edges() -> void:
 func _go() -> void:
 	noise.seed = 25
 	k = load("res://tools/new_maps/kit.gd").new("Everything Must Go", HALF, 1225, {"time": "day", "weather": "clear", "backdrop": "hills", "sky": "gold_morning",
-			"ground_color": "#8d9a5a", "wall_color": "#8d9a5a"})
+			"ground_color": "#6f8a45", "wall_color": "#6f8a45"})
 	garages = [[Vector2(-16.0, -14.0), 0.0], [Vector2(1.2, -14.2), 0.0], [Vector2(-3.6, 17.2), 180.0]]
 	k.floors = high
 	_ground()

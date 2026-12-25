@@ -230,9 +230,9 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	float crease = 0.5 + 0.5 * sin(lp.y * 31.0 + 2.0 * sin(lp.x * 15.0 + lp.y * 3.0));
 	c *= 0.93 + 0.09 * crease * COLOR.a;
-	ALBEDO = pow(c, vec3(2.2)) * 0.86;
-	BACKLIGHT = ALBEDO * 0.16;
-	ROUGHNESS = 0.55; SPECULAR = 0.35;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * mix(0.72, 0.64, smoothstep(0.45, 0.85, min(c.r, min(c.g, c.b))));   // (white nylon in the sun must not glow; at an edge a colour can come in a hair under 0, whose power is no number)
+	BACKLIGHT = ALBEDO * 0.12;
+	ROUGHNESS = 0.7; SPECULAR = 0.2;
 }
 """
 
