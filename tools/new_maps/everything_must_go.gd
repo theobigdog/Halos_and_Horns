@@ -57,7 +57,7 @@ func paved(x: float, z: float) -> bool:
 	for d: Array in DRIVES:
 		if absf(x - d[0]) < d[3] - 0.2 and z > d[1] and z < d[2]:
 			return true
-	return in_garage(x, z)
+	return in_garage(x, z, 0.2)   # (the lawn runs in under the slab's edge: no crack to fall down)
 
 
 # Front walks: [from, to, half as wide]
@@ -72,10 +72,10 @@ func walk(x: float, z: float, less := 0.0) -> bool:
 	return false
 
 
-func in_garage(x: float, z: float) -> bool:
+func in_garage(x: float, z: float, less := 0.0) -> bool:
 	for g: Array in garages:
 		var q := (Vector2(x, z) - (g[0] as Vector2)).rotated(deg_to_rad(g[1]))
-		if absf(q.x) < 2.85 and absf(q.y) < 3.2:
+		if absf(q.x) < 2.85 - less and absf(q.y) < 3.2 - less:
 			return true
 	return false
 
@@ -216,6 +216,8 @@ func row(ids: Array, x0: float, z0: float, x1: float, z1: float, yaw := 0.0, slo
 func garage(x: float, z: float, yaw: float, look: int, shelf: Array, bench: Array) -> void:
 	home(x, z, yaw)
 	b("yard_garage", 0, 0, 0, {"look": look, "loose": true, "y": -high(x, z)})
+	var step := w(0, -3.55)   # a doorstep at the back door
+	k.g("concrete", step.x, step.y, 1.5, 0.9, {"y": -0.05, "thick": 0.13, "yaw": yaw})
 	for s: Array in [[Vector2(-2.75, 0), 0.3, 6.4], [Vector2(2.75, -1.35), 0.3, 3.4], [Vector2(2.75, 2.6), 0.3, 1.2], [Vector2(-2.4, -1.45), 0.5, 3.0], [Vector2(2.4, -1.35), 0.6, 3.2]]:
 		var q := w(s[0].x, s[0].y)
 		k.take(q.x, q.y, s[1], s[2], yaw, "a garage")
