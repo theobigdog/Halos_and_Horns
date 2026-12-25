@@ -22,7 +22,7 @@ const SPECS := {
 	"fruit_coconut_pile": ["Pile of coconuts", Vector3(0.706, 0.572, 0.559), "f_clop"],
 	"fruit_crate": ["Crate of tropical fruit", Vector3(0.773, 0.51, 0.543), "f_toss"],
 	"fruit_bowl": ["Bowl of tropical fruit", Vector3(0.444, 0.397, 0.444), "f_carousel"],
-	"fruit_banana_giant": ["A banana for size comparison (big things)", Vector3(1.022, 0.187, 0.437), "f_stand"],
+	"fruit_banana_giant": ["Banana for size comparison", Vector3(1.022, 0.187, 0.437), "f_stand"],
 	# too small to be a disguise: scenery (small_things.gd)
 	"fruit_coconut_green": ["Coconut, green", Vector3(0.21, 0.28, 0.202), ""],
 	"fruit_coconut_brown": ["Coconut, brown, in its husk", Vector3(0.208, 0.28, 0.208), ""],
@@ -37,7 +37,7 @@ const SPECS := {
 	"fruit_banana_green": ["Banana, green", Vector3(0.196, 0.035, 0.084), ""],
 	"fruit_banana_hand": ["Bananas, a yellow hand", Vector3(0.216, 0.121, 0.215), ""],
 	"fruit_banana_hand_green": ["Bananas, a green hand", Vector3(0.252, 0.114, 0.201), ""],
-	"fruit_banana_scale": ["A banana for size comparison", Vector3(0.197, 0.036, 0.084), ""],
+	"fruit_banana_scale": ["Banana for size comparison, life size", Vector3(0.197, 0.036, 0.084), ""],
 }
 const SMALL := ["fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple",
 		"fruit_mango", "fruit_mango_cut", "fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale"]
