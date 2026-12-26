@@ -127,9 +127,9 @@ func step(p) -> void:
 			for id in main.net.peers:
 				print("movers-has %s at %s" % [main.net.peers[id]["name"], (main.net.peers[id]["pos"] as Vector3).snapped(Vector3.ONE * 0.01)])
 	elif main.role == "demon":
-		if _once("possess", t > 3.0):
+		if p.possessed_type == "" and t < 12.0 and _once("possess %d" % int(t * 2.0), t > 3.0):   # (asked again: a PC too busy missed the first)
 			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[1].global_position, 1)
-		if _once("rides", t > 5.0):
+		if _once("rides", t > 5.0 and (p.ride_at >= 0.0 or t > 12.5)):
 			print("movers-probe: %s is a %s, riding: %s" % [me, p.possessed_type, p.ride_at >= 0.0])
 		if not _done.has("decoy") and t > DECOY and t < DECOY + 6.0 and _free() and _once("decoy", true):
 			var r := the("conveyor_belt")
