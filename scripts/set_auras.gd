@@ -147,8 +147,6 @@ static func full_set(o: Dictionary, role: String) -> String:
 	if C.body_piece(str(o.get("upper", ""))) != h or C.body_piece(str(o.get("lower", ""))) != h:
 		return ""
 	var trail: String = C.own_trail(h, role)
-	if trail == "" and h == str(C.SaraSet.TALL_BODY.get(role, "")):
-		trail = str(C.SaraSet.TRAILS[role])   # (that set's trail is its own, in no list: Characters.OWN_TRAILS)
 	var worn := str(o.get("trail", ""))
 	if trail == "" or worn == "" or (worn != trail and worn != str(C.OLD_TRAILS.get(h, ""))):
 		return ""

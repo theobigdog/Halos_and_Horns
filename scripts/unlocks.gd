@@ -47,6 +47,7 @@ const STARTER_KITS := {
 }
 const CODE_TAG := "HHV1"
 const LootTable = preload("res://scripts/loot_table.gd")
+const LookBackups = preload("res://scripts/look_backups.gd")
 const STARTERS_KEPT := 2   # starter sets per team (Ted)
 
 static var force_all = null          # tests and the preview tool: true / false instead of asking the run
@@ -334,6 +335,31 @@ static func look_owned(o: Dictionary, role: String) -> bool:
 		if not owns(role, s, o.get(s, "")):
 			return false
 	return true
+
+
+# What a matching set (one of Characters.matching_sets) puts on over what you wear: the one place that says so, for the
+# Wardrobe's Sets tab and the shrine alike. A set with a blessing or flame of its own brings it (Characters.own_trail: its
+# aura and team bonus need it); one without keeps yours. Of a set you own, a crown, flame or color you don't own is swapped
+# as always (owned_outfit); a set whose body isn't yours comes back whole, for its locked card.
+static func set_look(set_outfit: Dictionary, role: String, worn: Dictionary) -> Dictionary:
+	var o := Characters.clean_outfit(set_outfit, role)
+	if Characters.own_trail(str(o["head"]), role) == "":
+		o["trail"] = worn.get("trail", o["trail"])
+	return owned_outfit(o, role, worn) if look_owned(o, role) else o
+
+
+# What one of your saved looks puts on, everywhere it is shown or worn: as it was saved, with what you don't own swapped.
+# A whole set saved while it still had another flame (Characters.OLD_TRAILS) burns with the set's own one now, if that is
+# yours (Ted, Dec 26: his Griefer look at the shrine still had the Green flame). A look saved since then says so ("v") and
+# keeps whatever flame was picked for it. The saved look itself is never changed.
+static func saved_look(p: Dictionary, role: String) -> Dictionary:
+	var o := Characters.own_outfit(p.get("outfit", {}), role)
+	if int(p.get("v", 1)) >= LookBackups.V:
+		return o
+	var h: String = load("res://scripts/set_auras.gd").full_set(o, role)
+	if h != "" and str(o["trail"]) == str(Characters.OLD_TRAILS.get(h, "")) and owns(role, "trail", Characters.own_trail(h, role)):
+		o["trail"] = Characters.own_trail(h, role)
+	return o
 
 
 # A Wardrobe card: is what it puts on (`wear`, the outfit after picking it) locked?

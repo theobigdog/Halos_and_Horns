@@ -796,7 +796,10 @@ const OLD_TRAILS := {"TheoDemon": "green"}
 
 # The blessing or flame of `head`'s own outfit ("" when it has none, or that one isn't in this game yet).
 static func own_trail(head: String, role: String) -> String:
-	var t: String = OWN_TRAILS.get(body_piece(head), "")
+	var h := body_piece(head)
+	if h == SaraSet.NAME or h == str(SaraSet.TALL_BODY.get(role, "")):
+		return str(SaraSet.TRAILS.get(role, ""))   # (the owner-only set's is in no list; only its owner's game ever asks)
+	var t: String = OWN_TRAILS.get(h, "")
 	return t if t != "" and TRAILS.get(role, []).any(func(e): return e[0] == t) else ""
 
 
