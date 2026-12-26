@@ -185,7 +185,7 @@ static func make(kind: String, look := 0) -> Node3D:
 		root.add_child(h)
 		var cs := CollisionShape3D.new()
 		var sh := ConcavePolygonShape3D.new()
-		sh.set_faces(_Models().faces(b["m"]))
+		sh.set_faces(_Models().solid_faces(b["m"]))
 		cs.shape = sh
 		body.add_child(cs)
 	root.add_child(body)
