@@ -17,10 +17,13 @@
 # No particles, no instance uniforms: meshes are built once per look and shared (ride_geo.gd material()).
 #
 # The belt and the wheel (Dec 25) have a `path` of their own, an object that says where a thing on them is at any time of
-# the RIDE'S OWN clock; every function here that knows the round deck asks it first. Its own clock (`own`) is the wall clock
-# less the time it has stood still: a stopped belt stays where it is and goes on from there (`switch`), where the two old
-# rides, stopped, stand at t = 0. All in the "Frame": a child that undoes the piece's scale, so a resized belt gets a longer
+# the RIDE'S OWN clock; every function here that knows the round deck asks it first. Its own clock (`own`) runs from the round's
+# start (`since`) less the time it has stood still: a stopped belt stays where it is and goes on from there (`switch`), where the
+# two old rides, stopped, stand at t = 0. All in the "Frame": a child that undoes the piece's scale, so a resized belt gets a longer
 # loop, never a wider belt or a stretched cabin.
+# WHICH CLOCK: every moment given to a function of the belt or the wheel is one of `host_now()`: the HOST's clock, on every screen.
+# (Two PCs' own clocks may be a second apart: 1.2 m of belt, and a demon who stands between two crates at home stands in one of them
+# elsewhere.) The two old rides stay on `now()`, this PC's own. `clock()` says it for either.
 extends Node3D
 
 const RideGeo = preload("res://scripts/ride_geo.gd")
@@ -40,6 +43,17 @@ static var preview_time := -1.0
 static var _offset := 0.0
 static var _synced_at := -1.0e9
 static var _clock_frame := -1
+
+# The belt's and the wheel's clock (host_now, below).
+const BEST_OF := 6       # how many of the last askings it goes by: the quickest of them
+const EASING := 0.05     # how much faster or slower than a real one it may run while it is put right
+const TRIP_MOST := 10.0  # s: an answer that took longer says nothing
+static var waiting := false      # we play in somebody else's game, and haven't been told their time yet: our belts stand
+static var round_zero := NAN     # when this round began. NAN: no round we were told of (each from when it came into the world); INF: we will be told
+static var _mine_from := NAN     # what makes this PC's ticks a time of day: read once, so it never jumps
+static var _trips := []          # the last answers: [there and back (s), how far the host's clock is ahead of ours]
+static var _shift := [0.0, 0.0, 0.0]   # [our clock when it was last put right, how far we were ahead then, how far we are to be]
+static var _clock_no := 0        # goes up when the clock jumps
 
 var period := 10.0
 var bob_period := 3.0
@@ -79,6 +93,78 @@ static func now() -> float:
 		_offset = Time.get_unix_time_from_system() - tk
 		_synced_at = tk
 	return tk + _offset
+
+
+# ---------------- one clock for the belts and the wheels, whoever looks (Dec 25)
+# The host's. Its own game and one on its own just read it: ticks since the start, made a time of day once, so it never jumps. A game
+# that joins asks for it now and then (net_game.gd sends; nothing about anybody is in it): what it had when it asked, what the host's
+# showed, what it has when the answer comes. Halfway there and back is when the host looked, give or take half the trip, so the
+# quickest of the last few answers is believed. The first is taken at once; after that the clock only runs a little faster or slower
+# till it is right: never a jump, never back.
+
+# This PC's clock, for the asking: `asked` and `answered` below.
+static func my_clock() -> float:
+	if preview_time >= 0.0:
+		return preview_time
+	var tk := Time.get_ticks_usec() / 1000000.0
+	if is_nan(_mine_from):
+		_mine_from = Time.get_unix_time_from_system() - tk
+	return tk + _mine_from
+
+
+static func host_now() -> float:
+	var t := my_clock()
+	return t + _ahead_at(t)
+
+
+static func _ahead_at(t: float) -> float:
+	return move_toward(_shift[1], _shift[2], EASING * maxf(t - _shift[0], 0.0))
+
+
+# We host, play alone, or have left somebody's game (false), or we have just joined one (true: our belts stand till its first answer).
+static func clock_starts(in_anothers_game: bool) -> void:
+	_trips = []
+	_shift = [0.0, 0.0, 0.0]
+	waiting = in_anothers_game
+	_clock_no += 1
+
+
+# One answer: `asked` and `answered` by my_clock(), `host` what the host's host_now() was in between.
+static func clock_measured(asked: float, host: float, answered: float) -> void:
+	var trip := answered - asked
+	if not (is_finite(asked) and is_finite(host) and is_finite(answered)) or trip < 0.0 or trip > TRIP_MOST:
+		return
+	var first := _trips.is_empty()
+	_trips.append([trip, host - (asked + answered) * 0.5])
+	if _trips.size() > BEST_OF:
+		_trips.pop_front()
+	var best: Array = _trips[0]
+	for a: Array in _trips:
+		if a[0] < best[0]:
+			best = a
+	var t := my_clock()
+	_shift = [t, best[1] if first else _ahead_at(t), best[1]]
+	if first:
+		waiting = false
+		_clock_no += 1
+
+
+# The clock this ride goes by.
+func clock() -> float:
+	return now() if path == null else host_now()
+
+
+# A round begins, by the host's clock (its host_now(), sent to everybody; a game on its own too), for every belt and wheel there is
+# and for those still to come into the world. INF: a round we joined, and haven't been told of yet: they stand where the map has them.
+# NAN: no round (Creative): each goes from when it came into the world.
+static func round_begins(tree: SceneTree, at := NAN) -> void:
+	round_zero = at
+	for r in _with_paths(tree):
+		r.begin()
+
+
+static func _with_paths(tree: SceneTree) -> Array:
+	return tree.get_nodes_in_group("rides").filter(func(r) -> bool: return r is Node3D and r.get("path") != null and (r as Node3D).is_inside_tree())
 
 
 static var _built := {}
@@ -192,8 +278,10 @@ func _fit() -> void:
 		_riders.clear()
 		_fresh.clear()
 		_scan_count = -1
+	if is_inside_tree():
+		begin()   # (what is on it is where the map has it: so from the start)
 	_posed = -INF
-	_pose(now())
+	_pose(clock())
 
 
 func _notification(what: int) -> void:
@@ -237,13 +325,13 @@ static func recolor(root: Node, color: Color) -> void:
 
 # Turning or standing still (Creative's "Turning" box; the map piece's "still": true). A still ride stands at its
 # t = 0 pose, so it's the same on every screen. Its bulbs still chase (lights, not motion).
-# The belt and the wheel stop where they are, and go on from there: at the moment `at` (wall clock; now, when it isn't said).
+# The belt and the wheel stop where they are, and go on from there: at the moment `at` (host_now(); now, when it isn't said).
 # Not on the map yet, they are as the map has them: `starts_still`.
 static func set_still(root, on: bool, at := -1.0) -> void:
 	if root is Node and root.get_script() == load("res://scripts/rides.gd"):
 		if root.path != null:
 			if root.is_inside_tree():
-				root.switch(not on, at if at >= 0.0 else now())
+				root.switch(not on, at if at >= 0.0 else host_now())
 			else:
 				root.starts_still = on
 				root.begin()
@@ -253,46 +341,89 @@ static func set_still(root, on: bool, at := -1.0) -> void:
 
 
 # ---------------- the belt's and the wheel's own time (Dec 25)
+# It counts from `since`, the round's start: at 0 everything on it is where the map put it. (From 1970, as the old rides, all that
+# doesn't fit through a hatch would stand at it in the very first frame, one inside the other.) Not known yet, it stands at 0.
 # How far a ride is `switched` (0: as the map has it, 1: the other way) moves over RAMP seconds after each switch, and all
-# there is to know is a mark: [when, the switched time up to then, how far switched then, which way it is going (0 or 1)].
-# A ride that starts turning has run (the wall clock less its switched time), one that starts still its switched time: so
+# there is to know is a mark: [since, when, the switched time up to then, how far switched then, which way it is going (0 or 1)].
+# A ride that starts turning has run (the time since the start less its switched time), one that starts still its switched time: so
 # one mark does for every ride on a lever, for those who join late too, and nothing jumps: only its speed changes.
 const RAMP := 0.8        # s from full speed to a stop, and back (a first guess)
 const MARKS := 8         # how many switches back it still knows: a step that began before one is worked out right
 
 var starts_still := false
-var _marks: Array = []
+var since := INF
+var _own_zero := false   # ...is just when it came into the world
+var _clock_was := -1     # (_clock_no then)
+var _marks: Array = []   # [when, switched time, how far, which way]
 
 
-# As the map has it (a round begins).
-func begin() -> void:
-	_marks = []
-	if path.has_method("way_ahead"):
-		path.walls = []
-	_posed = -INF
-	_pose(now())
+func _enter_tree() -> void:
+	if path != null:
+		begin()
 
 
-# Somebody pulled a lever at the moment `at` (wall clock): it runs from then on, or stops.
+# As the map has it, from the moment `at` on (host_now()); from the round's start, when that isn't said (round_begins). It may be in a
+# moment still to come: till then it stands. (`marks`: set_time_mark's.)
+func begin(at := NAN, marks := []) -> void:
+	_own_zero = is_nan(at) and is_nan(round_zero)
+	since = at if not is_nan(at) else (host_now() if _own_zero else round_zero)
+	_clock_was = _clock_no
+	_marks = marks
+	_new_for = FRESH_STEPS
+	_scan_in = 0.0
+	_changed(since if marks.is_empty() else float(marks[0][0]))
+
+
+# Does it stand because nobody has said yet when the round began, or what the time is?
+func unknown() -> bool:
+	return waiting or is_inf(since)
+
+
+# Somebody pulled a lever at the moment `at` (host_now()): it runs from then on, or stops.
 func switch(turning: bool, at: float) -> void:
 	var to := 1.0 if turning == starts_still else 0.0
 	if not _marks.is_empty():
 		at = maxf(at, float(_marks[-1][0]))
+	elif is_finite(since):
+		at = maxf(at, since)
 	if to == (float(_marks[-1][3]) if not _marks.is_empty() else 0.0):
 		return
 	var s := _switched(at)
 	_marks.append([at, s[0], s[1], to])
 	if _marks.size() > MARKS:
 		_marks.pop_front()
+	_changed(at)
 
 
-# The mark that says it all, and taking one over (someone who joins). Empty: never switched.
+# The mark that says it all, and taking one over (someone who joins). One number, only `since`: never switched.
 func time_mark() -> Array:
-	return _marks[-1].duplicate() if not _marks.is_empty() else []
+	return [since] + (_marks[-1] if not _marks.is_empty() else [])
 
 
 func set_time_mark(mark: Array) -> void:
-	_marks = [mark.duplicate()] if mark.size() == 4 else []
+	if not mark.size() in [1, 5] or not mark.all(func(v) -> bool: return typeof(v) in [TYPE_FLOAT, TYPE_INT] and is_finite(v)):
+		return
+	begin(mark[0], [[float(mark[1]), float(mark[2]), clampf(mark[3], 0.0, 1.0), clampf(mark[4], 0.0, 1.0)]] if mark.size() == 5 else [])
+
+
+# Its own time isn't what we thought, from the moment `after` on: what came to rest on it since then did so at another place of its path.
+func _changed(after: float) -> void:
+	_posed = -INF
+	_placed = -INF
+	if _frame == null:
+		return
+	_pose(clock())
+	for id in _riders:
+		var r: Array = _riders[id]
+		if not is_instance_valid(r[0]) or not r[0].has_meta("rides_from"):
+			continue
+		var from: Array = r[0].get_meta("rides_from")
+		var seat := _seat(r[0], from[0], own(from[1]), REST_SLACK) if from[1] > after else {}
+		if not seat.is_empty():
+			if seat.has("stop"):
+				seat["stop"] = r[1]["stop"]
+			r[1] = seat
+			r[2] = _late(r[0], seat)
 
 
 # [The switched time up to the moment t, how far switched it is then].
@@ -312,9 +443,11 @@ func _switched(t: float) -> Array:
 	return [m[1] + f * ramp + way * ramp * ramp / (2.0 * RAMP) + m[3] * (dt - ramp), f + way * ramp / RAMP]
 
 
-# The ride's own clock at a moment of the wall clock.
+# The ride's own clock at a moment of the host's.
 func own(t: float) -> float:
-	return _switched(t)[0] if starts_still else t - _switched(t)[0]
+	if unknown():
+		return 0.0
+	return _switched(t)[0] if starts_still else maxf(t - since, 0.0) - _switched(t)[0]
 
 
 func _process(delta: float) -> void:
@@ -324,7 +457,7 @@ func _process(delta: float) -> void:
 			_refit_in -= delta
 			if _refit_in < 0.0:
 				_fit()
-		_pose(t)
+		_pose(host_now())
 		_place_riders()   # (every frame too: a disguise glides, so a real prop mustn't step 60 times a second)
 	elif not still:
 		_pose(t)
@@ -337,8 +470,15 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if path != null:
+		if _own_zero and _clock_was != _clock_no:
+			begin()   # (the clock it began by isn't the one it goes by now)
+		if _new_for > 0:   # (what came into the world with it can't be found before the next physics step)
+			_new_for -= 1
+			if path.has_method("forget_walls"):
+				path.forget_walls()
 	if path != null or not still:
-		_pose(now())   # (the bodies too: where they are for this physics step)
+		_pose(clock())   # (the bodies too: where they are for this physics step)
 		if carries:
 			_carry_props(delta)
 
@@ -349,7 +489,7 @@ func _physics_process(delta: float) -> void:
 # NOW every step: from the wall clock alone, the same on every screen, no drift, nothing sent. A prop that gets knocked,
 # pulled by an orb or told where to rest (meta "moved_to", or a Knock node at work) stops riding and stays where it
 # landed: the host's rest spot is a world position and screens would disagree on which angle it was taken at.
-var _riders := {}            # prop instance id -> [prop, its origin in the ride's space, its basis (world, angle 0)]
+var _riders := {}            # prop instance id -> [prop, its origin in the ride's space, its basis (world, angle 0)]; on a path [prop, seat, how late (_late)]
 var _scan_in := 0.0
 var _scan_count := -1
 
@@ -366,7 +506,7 @@ func _carry_props(delta: float) -> void:
 		_find_riders(group)
 	if path != null:
 		if not _fresh.is_empty():
-			_set_off()
+			_find_stops()
 		_place_riders()
 		return
 	if _riders.is_empty():
@@ -413,62 +553,152 @@ func _find_riders(group: Array) -> void:
 # As on the deck: a rider's place is where the map put it, at own time 0, and where it is now follows from the ride's clock
 # alone. A belt also has walls in its way: `way_ahead` finds how far a body of that very shape can go before it would be in
 # one, and a rider never goes further, on any screen: it waits there (held_props), and the host is to tip it off.
+# One that was knocked and comes to rest on the ride rides on from there (came_to_rest): a disguise does.
 
 const FRESH_STEPS := 3
-var _fresh := {}              # those found just now, as in _riders
+const REST_SLACK := 0.03      # m off the floor under it that still is standing on it
+const LATE := 0.3             # s over which one that is a little behind is brought to where it should be (a first guess)
+const LATE_MOST := 0.6        # m: further off than that, it is put there at once
+var _new_for := 0             # physics steps till all of the map round it can be found
+var _fresh := {}              # ids of riders found just now, whose walls are to be looked for once more
 var _fresh_for := 0           # physics steps ago
+var _easing := false
 
 
 func _seat_riders(group: Array) -> void:
-	var to_ride := _frame.global_transform.affine_inverse()
 	for n in group:
 		var id: int = n.get_instance_id()
-		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or _fresh.has(id) or _no_longer_rides(n):
+		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or _no_longer_rides(n):
 			continue
-		var xf: Transform3D = to_ride * (n as Node3D).global_transform.orthonormalized()
-		var low := xf.origin.y - PropLib.origin_height(str(n.get_meta("prop_type", "")), (n as Node3D).global_transform.basis)
-		var seat: Dictionary = path.seat(xf, low, 0.0)
+		if n.has_meta("rides_from"):
+			if not unknown():
+				_rides_from(n)
+			continue
+		var seat := _seat(n, (n as Node3D).global_transform, 0.0, 0.2)
 		if not seat.is_empty():
-			_fresh[id] = [n, seat]
+			_find_stop(n, seat)
+			_riders[id] = [n, seat, []]
+			_placed = -INF
+			_fresh[id] = true
 			_fresh_for = 0
 
 
-# They set off a few steps later: a wall that came into the world with them can't be found before the next physics step.
-func _set_off() -> void:
+# Its seat, if it stands on this ride like `xf` at that own time ({}: it doesn't).
+func _seat(prop: Node, xf: Transform3D, o: float, slack: float) -> Dictionary:
+	var type := str(prop.get_meta("prop_type", ""))
+	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
+	var mid := Vector3.UP * (PropLib.height(type) * 0.5 if PropLib.TYPES.has(type) else 0.0)
+	return path.seat(here, here.origin.y - PropLib.origin_height(type, xf.basis), o, mid, slack)
+
+
+# How far they get is worked out once more a few steps later: a wall that came into the world with them can't be found before.
+func _find_stops() -> void:
 	_fresh_for += 1
 	if _fresh_for < FRESH_STEPS:
 		return
-	if path.has_method("way_ahead"):
-		path.walls = []   # (looked for again: the map may have been going up round it)
+	if path.has_method("forget_walls"):
+		path.forget_walls()   # (looked for again: the map may have been going up round it)
 	for id in _fresh:
-		var r: Array = _fresh[id]
-		if not is_instance_valid(r[0]) or _no_longer_rides(r[0]):
-			continue
-		if path.has_method("way_ahead"):
-			for cs in (r[0] as Node).get_children():
-				if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
-					r[1]["stop"] = minf(r[1]["stop"], path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, r[1], (cs as CollisionShape3D).shape, (cs as CollisionShape3D).transform))
-		_riders[id] = r
+		if _riders.has(id) and is_instance_valid(_riders[id][0]):
+			_find_stop(_riders[id][0], _riders[id][1])
 	_fresh.clear()
 	_placed = -INF
+
+
+# How far it gets from its seat before it is at a wall.
+func _find_stop(prop: Node3D, seat: Dictionary) -> void:
+	if not path.has_method("way_ahead"):
+		return
+	seat["stop"] = INF
+	for cs in prop.get_children():
+		if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
+			seat["stop"] = minf(seat["stop"], path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, seat, (cs as CollisionShape3D).shape, (cs as CollisionShape3D).transform))
+
+
+# It isn't quite where its seat is now (word of it took a moment): [since when, how far it is off, how it is turned], to be eased away.
+func _late(prop: Node3D, seat: Dictionary) -> Array:
+	var t := host_now()
+	var is_at := _frame.global_transform.affine_inverse() * prop.global_transform.orthonormalized()
+	var to: Transform3D = path.place(seat, own(t))
+	var off := is_at.origin - to.origin
+	var askew := (is_at.basis * to.basis.orthonormalized().inverse()).get_rotation_quaternion()
+	if off.length() > LATE_MOST or (off.length() < 0.0005 and askew.get_angle() < 0.001):
+		return []
+	return [t, off, askew]
 
 
 func _place_riders() -> void:
 	if _riders.is_empty() or not is_inside_tree():
 		return
-	var o := own(now())
-	if o == _placed:
-		return   # (it stands still, and so do they)
+	var t := host_now()
+	var o := own(t)
+	var stands := o == _placed and not _easing
 	_placed = o
+	_easing = false
 	var xf := _frame.global_transform
 	for id in _riders.keys():
 		var r: Array = _riders[id]
 		if not is_instance_valid(r[0]) or _no_longer_rides(r[0]):
 			if not is_instance_valid(r[0]):
 				_scan_in = 0.0   # (a new round's props: at once, not within a second)
+			else:
+				r[0].remove_meta("rides_from")
 			_riders.erase(id)
 			continue
-		(r[0] as Node3D).global_transform = xf * (path.place(r[1], o) as Transform3D)
+		if stands:
+			continue
+		var to: Transform3D = path.place(r[1], o)
+		if not r[2].is_empty():
+			var left := 1.0 - smoothstep(0.0, LATE, t - r[2][0])
+			if left > 0.0:
+				_easing = true
+				to = Transform3D(Basis(Quaternion.IDENTITY.slerp(r[2][2], left)) * to.basis, to.origin + (r[2][1] as Vector3) * left)
+			else:
+				r[2] = []
+		(r[0] as Node3D).global_transform = xf * to
+
+
+# A prop has come to rest, standing like `xf`, at the moment `at` (host_now(), of the host: it says so to everybody). On a belt or in a
+# cabin? Then it rides on from there, on every screen alike, however late that heard of it. True: it does; it isn't "moved_to" anywhere
+# then, but has a meta "rides_from", and whoever joins is told of it by rides_now. Call it before anything else moves the prop: how far
+# it is off is eased away. (Called again, for one that rides already, it goes by the later word.)
+static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: float) -> bool:
+	if not is_finite(at) or not xf.is_finite():
+		return false
+	var was = prop.get_meta("rides_from") if prop.has_meta("rides_from") else null
+	prop.set_meta("rides_from", [xf, at])
+	for r in _with_paths(tree):
+		if r.unknown() or r._rides_from(prop):   # (not known yet: _seat_riders does it, when it is)
+			for m in ["moved_to", "moved_basis"]:
+				if prop.has_meta(m):
+					prop.remove_meta(m)
+			return true
+	if was == null:
+		prop.remove_meta("rides_from")
+	else:
+		prop.set_meta("rides_from", was)
+	return false
+
+
+# For somebody who joins: how one that rides stands at the moment t: [xf, t], what came_to_rest wants ([]: it doesn't ride). Not where
+# and when it came to rest: a joiner knows only the last lever pulled (time_mark), and that may have been before.
+static func rides_now(tree: SceneTree, prop: Node, t: float) -> Array:
+	for r in _with_paths(tree):
+		if r._riders.has(prop.get_instance_id()):
+			return [r._frame.global_transform * (r.path.place(r._riders[prop.get_instance_id()][1], r.own(t)) as Transform3D), t]
+	return []
+
+
+func _rides_from(prop: Node3D) -> bool:
+	var from: Array = prop.get_meta("rides_from")
+	var seat := _seat(prop, from[0], own(from[1]), REST_SLACK)
+	if seat.is_empty():
+		return false
+	_find_stop(prop, seat)
+	_fresh.erase(prop.get_instance_id())
+	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat)]
+	_placed = -INF
+	return true
 
 
 # The props that wait at a wall they don't fit through: [[prop, for how many seconds of the ride's time]].
@@ -476,20 +706,70 @@ func held_props() -> Array:
 	var out := []
 	if path != null and path.has_method("held"):
 		for r: Array in _riders.values():
-			var s: float = path.held(r[1], own(now()))
+			var s: float = path.held(r[1], own(host_now()))
 			if s >= 0.0 and is_instance_valid(r[0]):
 				out.append([r[0], s])
 	return out
 
 
 # How far a body of this shape (where it is in the world) could be carried on from here before it would be in a wall (m
-# along the belt's middle; INF: it fits everywhere). The same question the real props are asked, for a player and the host.
-func way_ahead(shape: Shape3D, at: Transform3D) -> float:
+# along the belt's middle). INF: it meets none within `most` metres (all the way round, if that isn't said).
+func way_ahead(shape: Shape3D, at: Transform3D, most := INF) -> float:
 	if path == null or not path.has_method("way_ahead") or not is_inside_tree():
 		return INF
-	var to_ride := _frame.global_transform.affine_inverse()
-	var here := to_ride * at
-	return path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, path.seat_here(here), shape, Transform3D.IDENTITY)
+	var here := _frame.global_transform.affine_inverse() * at
+	return path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, path.seat_here(here), shape, Transform3D.IDENTITY, most)
+
+
+# A body standing on it (`fig`: the part it stands on) is taken from the moment t0 to t1, clock(), as far as the walls let it, however
+# long that was. `shape`, `rel`: its shape, and where that is on the body (a disguise: box_of; null: it goes through everything).
+# Gives back {"to": where its origin is then, "turn": how far it is turned about the upright (radians), "held": a wall holds it up,
+# "seat": for the next step}. Given its `before`, the last step's seat, a body that didn't move by itself goes on from exactly where
+# the ride had it: so it stays beside the real props for as long as it likes. `mid`: what it is turned about, on the body.
+func carry_body(body: Transform3D, shape: Shape3D, rel: Transform3D, fig: int, t0: float, t1: float, before := {}, mid := Vector3.ZERO) -> Dictionary:
+	if path == null:
+		return {"to": carry(body.origin, fig, t0, t1), "turn": turned(t0, t1), "held": false, "seat": {}}
+	var o0 := own(t0)
+	var o1 := own(t1)
+	if o0 == o1 or not is_inside_tree():
+		return {"to": body.origin, "turn": 0.0, "held": false, "seat": before}
+	var frame := _frame.global_transform
+	var k: Dictionary = path.seat_here(frame.affine_inverse() * body, o0, mid, fig)
+	path.stay(k, before)
+	var did: Array = path.step_on(k, o1, get_world_3d().direct_space_state, frame, shape, rel)
+	return {"to": (frame * (path.place(k, o1) as Transform3D)).origin, "turn": did[1], "held": did[0], "seat": k}
+
+
+# The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on
+# one. `xf`: where its origin is and how it is turned; `low`: its lowest point.
+static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float) -> Dictionary:
+	var mid := Vector3.UP * PropLib.height(type_name) * 0.5
+	var under := xf * mid
+	for r in _with_paths(tree):
+		var fig: int = r.path.floor_at(r._frame.global_transform.affine_inverse() * Vector3(under.x, low, under.z), r.own(t0), REST_SLACK)
+		if fig > -2:
+			var b := box_of(type_name)
+			return r.carry_body(xf, b[0], b[1], fig, t0, t1, {}, mid)
+	return {}
+
+
+# What a prop bumps into things with, and where that is from its foot: [shape, transform]. `pose`: how a disguise is turned and tipped
+# on its body. The same as the real prop's (main._spawn_prop), not the slimmer one a disguise is while it is shoved.
+static var _boxes := {}
+
+static func box_of(type_name: String, pose := Basis()) -> Array:
+	if not _boxes.has(type_name):
+		_boxes[type_name] = PropLib.make_shape(type_name)
+	return [_boxes[type_name], Transform3D(pose, Vector3.UP * PropLib.half_tall(type_name, pose))]
+
+
+# Where the ride under it has taken something by the moment t1 that was at `p` at t0 (host_now()): `p` itself off every belt and wheel.
+static func taken(tree: SceneTree, p: Vector3, t0: float, t1: float) -> Vector3:
+	for r in _with_paths(tree):
+		var on: int = r.part_at(p, t0)
+		if on > -2:
+			return r.carry(p, on, t0, t1)
+	return p
 
 
 # The way off it sideways (world space, level): outward from a belt's loop; none from a cabin.
@@ -499,7 +779,7 @@ func outward(p: Vector3) -> Vector3:
 	return _frame.global_transform.basis * (path.outward(_frame.global_transform.affine_inverse() * p) as Vector3)
 
 
-# How far what stands at `p` (part `fig`) is turned between two moments of the wall clock (radians about the upright): a
+# How far what stands at `p` (part `fig`) is turned between two moments of its clock() (radians about the upright): a
 # belt turns what is on it only in its bends, so it has to be asked where.
 func turned_at(p: Vector3, fig: int, t0: float, t1: float) -> float:
 	if path == null:
@@ -584,7 +864,7 @@ static func carried_velocity(tree: SceneTree, at: Vector3) -> Vector3:
 		if not (r is Node3D) or not r.get("carries") or r.still or not (r as Node3D).is_inside_tree():
 			continue
 		if r.path != null:
-			var tn := now()
+			var tn := host_now()
 			var on: int = r.part_at(at, tn)
 			if on < -1:
 				continue
@@ -600,15 +880,20 @@ static func carried_velocity(tree: SceneTree, at: Vector3) -> Vector3:
 
 
 # The host's speed check (net_game.c_state): how much faster than walking a player on a ride near `at` may seem to go
-# (m/s): the ride's edge speed plus a figure's rise, times its size. 0 away from every turning ride.
+# (m/s). A belt and a wheel: their real speed there, 0 beside them.
 static func carry_speed(tree: SceneTree, at: Vector3) -> float:
+	var best := deck_speed(tree, at)
+	for r in _with_paths(tree):
+		best = maxf(best, r.path.speed_at(r._frame.global_transform.affine_inverse() * at, r.own(host_now())))
+	return best
+
+
+# ...of the two old rides alone: the ride's edge speed plus a figure's rise, times its size. 0 away from every turning ride. (Near one
+# the host lets people go up and through things: its figures lift them. Never on a belt, which goes through the walls itself.)
+static func deck_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
 	for r in tree.get_nodes_in_group("rides"):
-		if not (r is Node3D) or not r.get("carries") or r.still:
-			continue
-		if r.path != null:
-			if (r as Node3D).is_inside_tree():
-				best = maxf(best, r.path.speed_at(r._frame.global_transform.affine_inverse() * at, r.own(now())))
+		if not (r is Node3D) or not r.get("carries") or r.still or r.path != null:
 			continue
 		var xf: Transform3D = (r as Node3D).global_transform
 		var k := maxf(xf.basis.get_scale().x, xf.basis.get_scale().z)
@@ -621,10 +906,18 @@ static func carry_speed(tree: SceneTree, at: Vector3) -> float:
 # How fast a ride near `at` may be lifting whoever is on it (m/s; 0: none does). Only a cabin of the wheel: a belt is level.
 static func rise_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
-	for r in tree.get_nodes_in_group("rides"):
-		if r is Node3D and r.get("path") != null and (r as Node3D).is_inside_tree():
-			best = maxf(best, r.path.rise_at(r._frame.global_transform.affine_inverse() * at, r.own(now())))
+	for r in _with_paths(tree):
+		best = maxf(best, r.path.rise_at(r._frame.global_transform.affine_inverse() * at, r.own(host_now())))
 	return best
+
+
+# Could somebody of this shape be there (`at`: the shape's own place in the world)? Not in the wall a belt goes through: not beside its
+# hatch, and not in it when they are too big. Everywhere else: yes, this looks nowhere but over the belts. `slack`: m, all round.
+static func could_be_here(tree: SceneTree, shape: Shape3D, at: Transform3D, slack := 0.05) -> bool:
+	for r in _with_paths(tree):
+		if r.path.has_method("fits") and not r.path.fits(r.get_world_3d().direct_space_state, r._frame.global_transform, r._frame.global_transform.affine_inverse() * at, shape, slack):
+			return false
+	return true
 
 
 # What of a ride with a path carries a body at `p` at that moment: a cabin's number, -1 the belt, -2 nothing.

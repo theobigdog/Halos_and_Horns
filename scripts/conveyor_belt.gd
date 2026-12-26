@@ -103,6 +103,10 @@ func outward(p: Vector3) -> Vector3:
 
 
 # ---------------------------------------------------------------- riding (rides.gd)
+# A rider's place, its seat: the point under (or in) its middle that it is carried and turned about is at `s` and `d`, `y` up, at
+# the own time `from`; `b`: how it is turned, with the belt's own turn there taken off; `m`: its middle, from its origin; and
+# `stop`: how many metres on it can get before a wall. Its middle, because that is what a disguise is turned about: a barrel lying
+# on its side has its origin at one end, and would go into a bend half a metre sooner or later than a demon who looks like it.
 
 func pose(own: float) -> void:
 	if _plates != null:
@@ -119,37 +123,69 @@ func turn(p: Vector3, _part: int, o0: float, o1: float) -> float:
 	return wrapf(yaw(s + SPEED * (o1 - o0)) - yaw(s), -PI, PI)
 
 
-# What stands on it at own time 0: its place (rides.gd _riders), {} when it isn't on the belt. `low`: its lowest point.
-# (Set down on the belt exactly: with a few cm of air under it, it would be let fall as the round starts, and stay behind.)
-func seat(xf: Transform3D, low: float, _own: float) -> Dictionary:
-	if absf(low - top) > 0.2 or absf(along(xf.origin).y) > HALF:
+# The seat of what stands on it at the own time `own`, {} when it isn't on the belt. `low`: its lowest point, and how far off the
+# belt that may be. (Set down on it exactly: with a few cm of air under it, it would be let fall as the round starts, and stay behind.)
+func seat(xf: Transform3D, low: float, own: float, mid := Vector3.ZERO, slack := 0.2) -> Dictionary:
+	if absf(low - top) > slack or absf(along(xf * mid).y) > HALF:
 		return {}
 	xf.origin.y += top - low
-	return seat_here(xf)
+	return seat_here(xf, own, mid)
 
 
-func seat_here(xf: Transform3D) -> Dictionary:
-	var a := along(xf.origin)
-	return {"s": a.x, "d": a.y, "y": xf.origin.y, "b": _stand(a.x).inverse() * xf.basis, "stop": INF}
+func seat_here(xf: Transform3D, own := 0.0, mid := Vector3.ZERO, _part := -1) -> Dictionary:
+	var at_mid := xf * mid
+	var a := along(at_mid)
+	return {"s": a.x, "d": a.y, "y": at_mid.y, "b": _stand(a.x).inverse() * xf.basis, "m": mid, "from": own, "stop": INF}
 
 
 func place(k: Dictionary, own: float) -> Transform3D:
-	return _place(k, minf(SPEED * own, k["stop"]))
+	return _place(k, minf(SPEED * (own - float(k["from"])), k["stop"]))
 
 
 func _place(k: Dictionary, gone: float) -> Transform3D:
 	var s: float = k["s"] + gone
-	return Transform3D(_stand(s) * (k["b"] as Basis), at(s, k["d"], k["y"]))
+	var b := _stand(s) * (k["b"] as Basis)
+	return Transform3D(b, at(s, k["d"], k["y"]) - b * (k["m"] as Vector3))
 
 
 # Waiting at a wall it doesn't fit through: for how long (s of the ride's time), or -1.
 func held(k: Dictionary, own: float) -> float:
-	return maxf(own - float(k["stop"]) / SPEED, -1.0) if own * SPEED >= float(k["stop"]) else -1.0
+	var over: float = own - float(k["from"]) - float(k["stop"]) / SPEED
+	return over if over >= 0.0 else -1.0
+
+
+# A body that is carried a step at a time (rides.gd carry_body), and hasn't moved by itself since: on from exactly where the belt
+# had it, not from where that came out in single precision. Once round, a disguise was 8 mm behind the goods beside it.
+func stay(k: Dictionary, before: Dictionary) -> void:
+	if before.has("s") and absf(wrapf(k["s"] - before["s"], -loop() * 0.5, loop() * 0.5)) < STAYS and absf(k["d"] - before["d"]) < STAYS:
+		k["s"] = before["s"]
+		k["d"] = before["d"]
+
+
+# The seat goes on to the own time `own`, or as far as a body of that shape gets. [does a wall hold it, how far it was turned]
+func step_on(k: Dictionary, own: float, space: PhysicsDirectSpaceState3D, world: Transform3D, shape: Shape3D, rel: Transform3D) -> Array:
+	var go: float = SPEED * (own - float(k["from"]))
+	var clear := INF
+	if go > 0.0 and shape != null:
+		var y: float = k["y"]
+		if k["m"] == Vector3.ZERO and absf(y - top) < 0.1:
+			k["y"] = top
+		clear = way_ahead(space, world, k, shape, rel, go)
+		k["y"] = y
+	var s0: float = k["s"]
+	k["s"] = fposmod(s0 + minf(go, clear), loop())
+	k["from"] = own
+	return [clear < go, wrapf(yaw(k["s"]) - yaw(s0), -PI, PI)]
 
 
 # -1: the belt carries a body at p; -2: it doesn't. (Up to a jump's height over it: it comes down where it would have.)
 func part_at(p: Vector3, _own: float) -> int:
 	return -1 if absf(along(p).y) <= HALF and p.y > top - 0.4 and p.y < top + 2.6 else -2
+
+
+# ...and exactly: does something whose lowest point is as high as p, under its middle, stand on it?
+func floor_at(p: Vector3, _own: float, slack: float) -> int:
+	return -1 if absf(p.y - top) <= slack and absf(along(p).y) <= HALF else -2
 
 
 # A body over the belt that has sunk into it a little is put back on it.
@@ -173,14 +209,25 @@ func rise_at(_p: Vector3, _own: float) -> float:
 
 
 # ---------------------------------------------------------------- the walls it goes through
-# Once: a box as wide and high as anything on a belt goes round the loop, and `walls` notes where something that never moves
-# is in its way. Then each body of a new shape or place is tried there, as it really is: how far can it go?
+# Once: a box as wide and high as anything on a belt goes round the loop, and notes where something that never moves is in its
+# way (wider and higher ones for bigger bodies, when one comes along). So a body away from every wall costs nothing. Near one it is
+# tried as it really is, at places FINE metres apart that are the belt's and not its own: a real prop, asked once for all the way
+# round, and a disguise like it, asked a step at a time, are tried at the very same places and so stop at the same one.
 
 const LOOK := 0.25            # m between two looks round the loop
-const PROBE := Vector3(0.35, 3.0, 2.8)   # (along, up, across)
-const FINE := 0.05            # m between two tries of a body
+const OUT := 0.7              # m: how far out from the middle line it looks goes in steps of this...
+const HIGH := 1.5             # ...and how high over the belt
+const FINE := 0.025           # m between two tries of a body (a corner that would only brush past another may be missed: by both alike)
+const CLOSE := 0.0001         # m: as close as that it knows where the wall is
+const GAP := 0.002            # m left before it (a player's body keeps 1 mm off a wall by itself: nearer, it would tremble there)
 const CLEAR := 0.015          # m it is held over the belt for it (what it stands on is no wall)
-var walls: Array = []         # for every LOOK metres: is there one?
+const STAYS := 0.001          # m
+var _walls := {}              # [steps out, steps up] -> [any walls?, for every LOOK metres: how many such cells on is the next, how many back the last]
+
+
+# (the map has changed, or is new)
+func forget_walls() -> void:
+	_walls.clear()
 
 
 # The same as the host's (net_game.gd _never_moves): people, props, doors and rides are no walls.
@@ -210,66 +257,148 @@ static func _in_wall(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParam
 	return false
 
 
-func _look_for_walls(space: PhysicsDirectSpaceState3D, world: Transform3D, skip: Array[RID]) -> void:
+func _look_for_walls(space: PhysicsDirectSpaceState3D, world: Transform3D, out: float, up: float, skip: Array[RID]) -> Array:
+	var key := Vector2i(maxi(2, ceili(out / OUT)), maxi(2, ceili(up / HIGH)))
+	if _walls.has(key):
+		return _walls[key]
+	var wide := key.x * OUT
+	var high := key.y * HIGH
 	var box := BoxShape3D.new()
-	box.size = PROBE
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
 	q.collision_mask = 1
 	var n := ceili(loop() / LOOK)
+	var there := PackedByteArray()
+	there.resize(n)
 	for i in n:
 		var s := loop() * i / n
-		q.transform = world * Transform3D(_stand(s), at(s, 0.0, top + CLEAR + PROBE.y * 0.5))
-		walls.append(_in_wall(space, q, skip))
+		# (out at the rim of a bend two looks are further apart)
+		var long := LOOK * (1.0 if is_zero_approx(fposmod(yaw(s), PI)) else 1.0 + wide / bend) + 0.1
+		box.size = Vector3(long, high, wide * 2.0)
+		q.transform = world * Transform3D(_stand(s), at(s, 0.0, top + CLEAR + high * 0.5))
+		there[i] = 1 if _in_wall(space, q, skip) else 0
+	var on := PackedInt32Array()
+	var back := PackedInt32Array()
+	if there.has(1):
+		on.resize(n)
+		back.resize(n)
+		var far := n
+		for i in n * 2:
+			far = 0 if there[i % n] else far + 1
+			back[i % n] = far
+		far = n
+		for i in range(n * 2 - 1, -1, -1):
+			far = 0 if there[i % n] else far + 1
+			on[i % n] = far
+	_walls[key] = [there.has(1), on, back]
+	return _walls[key]
 
 
-# How far (m along the middle line) the body whose place is `k` (seat, seat_here) can go; INF: all the way round.
-# `shape`, `rel`: its shape, and where that is on it.
-func way_ahead(space: PhysicsDirectSpaceState3D, world: Transform3D, k: Dictionary, shape: Shape3D, rel: Transform3D) -> float:
+# How far on (m along the middle line) the body in the seat `k` can go before it would be in a wall. INF: it doesn't meet one
+# within `most` metres (all the way round, when that isn't said). `shape`, `rel`: its shape, and where that is on it.
+func way_ahead(space: PhysicsDirectSpaceState3D, world: Transform3D, k: Dictionary, shape: Shape3D, rel: Transform3D, most := INF) -> float:
+	var half := _half(shape)
+	var b := (k["b"] as Basis) * rel.basis
+	var off := (k["b"] as Basis) * (rel.origin - (k["m"] as Vector3))
+	var wide := Vector3(absf(b.x.x) * half.x + absf(b.y.x) * half.y + absf(b.z.x) * half.z, absf(b.x.y) * half.x + absf(b.y.y) * half.y + absf(b.z.y) * half.z,
+			absf(b.x.z) * half.x + absf(b.y.z) * half.y + absf(b.z.z) * half.z)
+	var reach := Vector2(off.x, off.z).length() + Vector2(wide.x, wide.z).length()
 	var skip: Array[RID] = []
-	if walls.is_empty():
-		_look_for_walls(space, world, skip)
-	if not true in walls:
+	var looked := _look_for_walls(space, world, absf(k["d"]) + reach, float(k["y"]) + off.y + wide.y + CLEAR - top, skip)
+	if not looked[0]:
 		return INF
-	var near := ceili((_reach(shape) + Vector2(rel.origin.x, rel.origin.z).length() + PROBE.x) / LOOK)
+	var on: PackedInt32Array = looked[1]
+	var back: PackedInt32Array = looked[2]
+	var cell := loop() / on.size()
+	# (in a bend, what is nearer its middle than the line is further round)
+	var near := mini(ceili(reach / maxf(1.0 - maxf(reach - float(k["d"]), 0.0) / bend, 0.25) / cell) + 2, on.size())
+	var fine := loop() / ceili(loop() / FINE)
+	var s0 := fposmod(k["s"], loop())
+	var i := floori(s0 / fine) + 1
+	var far := minf(most, loop())
+	var was := 0.0
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.collision_mask = 1
-	var was := 0.0
-	for i in ceili(loop() / FINE) + 1:
-		var gone := i * FINE
-		var cell := int(fposmod(float(k["s"]) + gone, loop()) / loop() * walls.size())
-		var there := false
-		for j in range(-near, near + 1):
-			there = there or walls[posmod(cell + j, walls.size())]
-		if not there:
-			was = gone
+	while was < far:
+		var gone := i * fine - s0
+		var c := int(fposmod(s0 + gone, loop()) / cell) % on.size()
+		if on[c] > near and back[c] > near:   # (nothing near: on to where there may be)
+			i += maxi(int((on[c] - near - 1) * cell / fine), 1)
+			was = (i - 1) * fine - s0
 			continue
 		if _hits(space, world, k, gone, q, rel, skip):
-			for halving in 5:   # (to 2 mm)
+			if was == 0.0 and _hits(space, world, k, CLOSE, q, rel, skip):
+				return 0.0   # (at it already)
+			while gone - was > CLOSE:
 				var mid := (was + gone) * 0.5
 				if _hits(space, world, k, mid, q, rel, skip):
 					gone = mid
 				else:
 					was = mid
-			return was
+			return was if was < most else INF
 		was = gone
+		i += 1
 	return INF
 
 
 func _hits(space: PhysicsDirectSpaceState3D, world: Transform3D, k: Dictionary, gone: float, q: PhysicsShapeQueryParameters3D, rel: Transform3D, skip: Array[RID]) -> bool:
-	q.transform = world * _place(k, gone).translated(Vector3.UP * CLEAR) * rel
+	q.transform = world * _place(k, gone + GAP).translated(Vector3.UP * CLEAR) * rel
 	return _in_wall(space, q, skip)
 
 
-static func _reach(shape: Shape3D) -> float:
+# Could a body of this shape be here (`here`: its shape's own place), where the belt goes through a wall? Yes, wherever else it is.
+# `slack`: m all round that may be in the wall all the same (where somebody says they are is never quite where they are here).
+func fits(space: PhysicsDirectSpaceState3D, world: Transform3D, here: Transform3D, shape: Shape3D, slack: float) -> bool:
+	var half := _half(shape)
+	var tall := absf(here.basis.x.y) * half.x + absf(here.basis.y.y) * half.y + absf(here.basis.z.y) * half.z
+	var a := along(here.origin)
+	if absf(a.y) > HALF + 0.35 or here.origin.y - tall < top - 0.15 or here.origin.y - tall > top + 1.6:
+		return true
+	var skip: Array[RID] = []
+	var looked := _look_for_walls(space, world, absf(a.y) + half.length(), here.origin.y + tall - top, skip)
+	if not looked[0]:
+		return true
+	var on: PackedInt32Array = looked[1]
+	var back: PackedInt32Array = looked[2]
+	var c := int(fposmod(a.x, loop()) / loop() * on.size()) % on.size()
+	var near := ceili(half.length() / LOOK) + 2
+	if on[c] > near and back[c] > near:
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _slimmer(shape, slack)
+	q.collision_mask = 1
+	q.transform = world * here
+	return not _in_wall(space, q, skip)
+
+
+static func _slimmer(shape: Shape3D, by: float) -> Shape3D:
+	var out := shape.duplicate() as Shape3D
+	if out is BoxShape3D:
+		var sz := (out as BoxShape3D).size
+		(out as BoxShape3D).size = (sz - Vector3.ONE * by * 2.0).max(sz * 0.4)
+	elif out is CylinderShape3D:
+		var cyl := out as CylinderShape3D
+		cyl.radius = maxf(cyl.radius - by, cyl.radius * 0.4)
+		cyl.height = maxf(cyl.height - by * 2.0, cyl.height * 0.4)
+	elif out is CapsuleShape3D:
+		var cap := out as CapsuleShape3D
+		var tall := cap.height - by * 2.0
+		cap.radius = maxf(cap.radius - by, cap.radius * 0.4)
+		cap.height = maxf(tall, cap.radius * 2.0)
+	return out
+
+
+# How far a shape reaches from its middle along each of its axes.
+static func _half(shape: Shape3D) -> Vector3:
 	if shape is BoxShape3D:
-		return (shape as BoxShape3D).size.length() * 0.5
+		return (shape as BoxShape3D).size * 0.5
 	if shape is CylinderShape3D:
-		return Vector2((shape as CylinderShape3D).radius, (shape as CylinderShape3D).height * 0.5).length()
+		return Vector3((shape as CylinderShape3D).radius, (shape as CylinderShape3D).height * 0.5, (shape as CylinderShape3D).radius)
 	if shape is CapsuleShape3D:
-		return (shape as CapsuleShape3D).height * 0.5
-	return shape.get_debug_mesh().get_aabb().size.length()
+		return Vector3((shape as CapsuleShape3D).radius, (shape as CapsuleShape3D).height * 0.5, (shape as CapsuleShape3D).radius)
+	var box := shape.get_debug_mesh().get_aabb()
+	return box.position.abs().max(box.end.abs())
 
 
 # ---------------------------------------------------------------- solids

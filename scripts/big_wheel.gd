@@ -32,6 +32,7 @@ const TREAD := 0.28
 const FOOT_X := 4.2
 const FOOT_Z := 1.9
 const TOP_Z := 1.5           # the legs, at the axle
+const STAYS := 0.001         # m: somebody who moved less than that since the last step didn't move
 
 var radius := RADIUS
 var count := 10
@@ -88,22 +89,59 @@ func turn(_p: Vector3, _part: int, _o0: float, _o1: float) -> float:
 	return 0.0   # (its cabins stay upright)
 
 
-# What stands in a cabin (or on its roof) at own time 0: its place in it (rides.gd _riders), {} when it's in none.
-func seat(xf: Transform3D, low: float, own: float) -> Dictionary:
+# What stands in a cabin (or on its roof, its beam, the top of an end wall) at the own time `own`: its seat (rides.gd _riders), {}
+# when it's in none. `low`: its lowest point, and how far off the floor that may be; `mid`: its middle, from its origin.
+func seat(xf: Transform3D, low: float, own: float, mid := Vector3.ZERO, slack := 0.2) -> Dictionary:
+	var at_mid := xf * mid
 	for i in count:
-		var rel := xf.origin - pin(i, own)
-		if absf(rel.x) > CABIN.x * 0.5 or absf(rel.z) > CABIN.z * 0.5:
-			continue
-		for y: float in [-HANG, HEAD - HANG + ROOF.y]:
-			var off := low - pin(i, own).y - y
-			if absf(off) < 0.2:
-				rel.y -= off   # (set down exactly: rides.gd's belt says why)
-				return {"i": i, "at": rel, "b": xf.basis}
+		var rel := at_mid - pin(i, own)
+		var off := INF
+		for y: float in _floors(rel):
+			if absf(low - pin(i, own).y - y) < absf(off):
+				off = low - pin(i, own).y - y
+		if absf(off) <= slack:
+			xf.origin.y -= off   # (set down exactly: rides.gd's belt says why)
+			return seat_here(xf, own, mid, i)
 	return {}
 
 
+# The heights over its pin of what one can stand on in a cabin, there.
+static func _floors(rel: Vector3) -> Array:
+	var out := []
+	var x := absf(rel.x)
+	var z := absf(rel.z)
+	if x <= CABIN.x * 0.5 and z <= CABIN.z * 0.5:
+		out.append(-HANG)
+		if x >= CABIN.x * 0.5 - 0.08:
+			out.append(WALL - HANG)
+	if x <= ROOF.x * 0.5 and z <= ROOF.z * 0.5:
+		out.append(HEAD - HANG + ROOF.y)
+		if x <= 0.1:
+			out.append(0.07)
+	return out
+
+
+func seat_here(xf: Transform3D, own := 0.0, mid := Vector3.ZERO, part := 0) -> Dictionary:
+	return {"i": part, "at": xf * mid - pin(part, own), "b": xf.basis, "m": mid, "from": own}
+
+
 func place(k: Dictionary, own: float) -> Transform3D:
-	return Transform3D(k["b"], pin(k["i"], own) + (k["at"] as Vector3))
+	return Transform3D(k["b"], pin(k["i"], own) + (k["at"] as Vector3) - (k["b"] as Basis) * (k["m"] as Vector3))
+
+
+# (as conveyor_belt.gd's)
+func stay(k: Dictionary, before: Dictionary) -> void:
+	if before.get("i", -1) == k["i"]:
+		var a: Vector3 = k["at"]
+		var b: Vector3 = before["at"]
+		if Vector2(a.x - b.x, a.z - b.z).length() < STAYS:
+			k["at"] = Vector3(b.x, a.y, b.z)
+
+
+# Its seat goes on to the own time `own`. [a wall holds it: never; how far it was turned: not at all]
+func step_on(k: Dictionary, own: float, _space: PhysicsDirectSpaceState3D, _world: Transform3D, _shape: Shape3D, _rel: Transform3D) -> Array:
+	k["from"] = own
+	return [false, 0.0]
 
 
 # The cabin that carries a body at p, -2: none.
@@ -111,6 +149,15 @@ func part_at(p: Vector3, own: float) -> int:
 	for i in count:
 		var rel := p - pin(i, own)
 		if absf(rel.x) <= ROOF.x * 0.5 and absf(rel.z) <= ROOF.z * 0.5 and rel.y > -HANG - 0.3 and rel.y < 1.6:
+			return i
+	return -2
+
+
+# ...and exactly: the one that something stands on, whose lowest point is as high as p, under its middle.
+func floor_at(p: Vector3, own: float, slack: float) -> int:
+	for i in count:
+		var rel := p - pin(i, own)
+		if _floors(rel).any(func(y: float) -> bool: return absf(rel.y - y) <= slack):
 			return i
 	return -2
 

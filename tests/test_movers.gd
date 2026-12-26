@@ -6,8 +6,7 @@
 # is and goes on from there, and somebody who joins sees the same; what doesn't fit through a hatch waits at the wall; nothing
 # falls through; nobody is pressed into the ground.
 # The rides' clock is the test's own here (Rides.preview_time, one step a physics frame): the same run every time.
-# Not here yet, player.gd and the host have to learn it first: a disguise turning in a belt's bends, and stopping at a wall;
-# a too-big one being tipped off; what is knocked onto a belt riding on.
+# How a player's step, the host's checks, the clock and the levers use them: test_movers_riding.gd.
 extends SceneTree
 
 const ORG := Vector3(300, 0, 300)   # (well off the practice map)
@@ -292,7 +291,7 @@ func _stop_and_go() -> void:
 	await step(30)
 	check(crate.global_position == held_at, "set_still stops a belt on the map where it is")
 	r.begin()
-	check(r.own(clock) == clock and r.time_mark().is_empty(), "begin: as the map has it again")
+	check(r.own(clock) == 0.0 and r.time_mark() == [clock], "begin: as the map has it again, from now on")
 	# a ride the map has standing still: everything where the map put it, till somebody starts it
 	var asleep := ride("conveyor_belt", ORG + Vector3(0, 0, 100), 0.0, true)
 	var put := on_belt(asleep, 6.0, 0.2)
@@ -372,15 +371,16 @@ func _walls() -> void:
 	check(absf(up - (s_both - 0.1 - 0.1)) < 0.4 and up < s_both, "an angel standing up is held at the first hatch (%.2f m on)" % up)
 	check(down > s_both and down < s_small, "...crouching they pass it, and are held at the demons' (%.2f m on)" % down)
 	check(demon == INF, "a demon passes both")
-	# a belt that was running all along: what doesn't fit is at its wall from the first, not past it
+	# a belt that has long been running: what doesn't fit is at its wall from the first, not past it
 	var run_on := ride("conveyor_belt", ORG)
+	run_on.begin(clock - 100.0)
 	run_on.path.top = r.path.top
 	for p in [crate, bench_long, bench_wide, apple]:
 		away(p)
 	r.free()
 	var early := goods("bench", on_belt(run_on, 4.0), PI * 0.5)
 	await step(6)
-	check(sd(run_on, early.global_position).x < s_both and sd(run_on, early.global_position).x > 4.0 and run_on.held_props().size() == 1, "on a belt that has always run it waits there from the first (s %.2f)" % sd(run_on, early.global_position).x)
+	check(sd(run_on, early.global_position).x < s_both and sd(run_on, early.global_position).x > 4.0 and run_on.held_props().size() == 1, "on a belt that has long been running it waits there from the first (s %.2f)" % sd(run_on, early.global_position).x)
 	away(early)
 	run_on.free()
 	for b in main.world_root.get_children():
