@@ -2381,11 +2381,14 @@ const WALL_GAP := 0.12       # s between two reports: more than this and some ar
 const WALL_BLIND := 0.6      # s: longer, and nobody can say which way they came
 const LOW_WALL := 0.3        # m: anybody just steps over this much, and a flat prop may lie a little in the ground at the end of a fall
 
-func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float) -> bool:
+# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25.)
+func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float, pose := Transform3D.IDENTITY) -> bool:
 	var from: Vector3 = rec["valid_pos"]
 	if passed > WALL_BLIND or from.distance_to(pos) < 0.02 or form != rec.get("form", ""):
 		return false   # (changing shape may put you a step aside, over something low)
 	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(rec["role"])
+	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
+		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
 	var heights := [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
 	for h: float in heights:
 		if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
@@ -2518,7 +2521,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
 		if problem == "" and _rose_too_fast(rec, pos, t, max_speed):
 			problem = "going up too fast (%.1f m, from %s)" % [pos.y - rec["valid_pos"].y, _short(rec["valid_pos"])]
-		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", passed, t):
+		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", passed, t, pose):
 			problem = "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
 			# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
 			again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5

@@ -118,9 +118,9 @@ func stand(id: int, at: Vector3) -> void:
 			say(at, rec["form"])
 
 
-func say(at: Vector3, form := "", dt := 1.0 / RATE) -> void:
+func say(at: Vector3, form := "", dt := 1.0 / RATE, pose := Transform3D.IDENTITY) -> void:
 	net.clock += dt
-	net.c_state(at, 0.0, form, false)
+	net.c_state(at, 0.0, form, false, false, pose)
 
 
 func block(middle: Vector3, size: Vector3) -> StaticBody3D:
@@ -216,6 +216,21 @@ func _moves() -> void:
 		for n in 30:
 			say(Vector3(0, 0, -9.3))
 	check(net.cheat_log.size() == 40 and net.peers[2]["valid_pos"].z > -10.0 and float(net.peers[2].get("strikes", 0.0)) <= 1.0, "pushed at the same wall for 40 s: refused every time (%d), and held against them once" % net.cheat_log.size())
+	# saying "I lie on my side" is no way through a wall, only under what a lying one fits under
+	var beam := block(Vector3(20, 2.0, 5), Vector3(6, 2.6, 0.3))   # (from 0.7 m up)
+	await physics_frame
+	await physics_frame
+	var lies := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.2, 0))
+	for e: Array in [[Vector3(0, 0, -9.7), Vector3(0, 0, -10.3), lies, true, "lying, through a wall"], [Vector3(0, 0, 5.3), Vector3(0, 0, 4.7), lies, true, "lying, through a low wall"],
+			[Vector3(20, 0, 5.3), Vector3(20, 0, 4.7), lies, false, "lying, under a beam it fits under"],
+			[Vector3(0, 0, -9.7), Vector3(0, 0, -10.3), Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * 0.001, Vector3.ZERO), true, "with a pose shrunk to nothing, through a wall"],
+			[Vector3(0, 0, -9.7), Vector3(0, 0, -10.3), Transform3D(Basis() * NAN, Vector3.ZERO), true, "with a pose that is no number, through a wall"]]:
+		table(1, {2: "demon"})
+		net.peers[2]["form"] = "furniture/lamp_standing"
+		stand(2, e[0])
+		say(e[1], "furniture/lamp_standing", 1.0 / RATE, e[2])
+		check(net.cheat_log.is_empty() != e[3], "a lamp %s: %s %s" % [e[4], "refused" if e[3] else "fine", net.cheat_log])
+	beam.free()
 	top.free()
 	side.free()
 	story.free()

@@ -675,6 +675,14 @@ static func half_tall(type_name: String, b: Basis) -> float:
 	return absf(b.y.y) * float(d["height"]) * 0.5 + float(d["radius"]) * sqrt(maxf(0.0, 1.0 - b.y.y * b.y.y))
 
 
+# The box of a disguise as it is drawn: [shape, where it is]. `at`: its foot and facing, `pose`: player.prop_pose. (A round one's
+# look turns, its box doesn't: knock.gd.)
+static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -> Array:
+	var mid := pose * Vector3(0.0, height(type_name) * 0.5, 0.0)
+	var b := Basis() if TYPES[type_name].get("round", false) else pose.basis.orthonormalized()
+	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
+
+
 # The nearest way its box can lie flat on one face to a prop drawn turned like `b`: whichever of its own axes is
 # most nearly upright made exactly upright (or downright), turned about the upright as `b` is. How a disguise's
 # collision shape lies on other screens (remote_player.set_pose), so a shot at what you see hits what is there.

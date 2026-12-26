@@ -27,6 +27,7 @@ const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
+const Tipping = preload("res://scripts/tipping.gd")   # (a disguise goes over, and falls off what doesn't hold it up: Dec 25)
 const Effects = preload("res://scripts/effects.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Blessings = preload("res://scripts/blessings.gd")
@@ -326,12 +327,14 @@ func _apply_form() -> void:
 	_tumble = Basis()
 	_tip_left = 0.0
 	_pose_lift = 0.0
+	_tip.forget()
 	_fit = Basis()
 	_fit_on = false
 	_fit_turn = 0.0
 	_fit_shift = Vector3.ZERO
 	_stuck = 0.0
 	shape_node.basis = Basis()
+	_slim_by = 0.0
 	crouched = false
 	anim_presses = PropLib.state_of(possessed_type)   # (a prop placed lit / open: E goes on from there)
 	fuse_lit = false
@@ -377,6 +380,9 @@ func _apply_camera() -> void:
 		spring.position.x = 0.0
 		_set_boom(THIRD_PERSON_DISTANCE)
 		visual_root.visible = true
+		if is_inside_tree():   # (under a low roof from the first frame on, not from the next step)
+			_pivot_low = _roof_low()
+			pivot.position.y -= _pivot_low
 
 
 # The third-person camera keeps out of walls and hills by itself (Ted, Dec 3: "weird flicker"). The SpringArm
@@ -387,6 +393,7 @@ func _apply_camera() -> void:
 const BOOM_OUT := 5.0       # m/s back out (a first guess)
 const BOOM_IN := 20.0       # how quickly it pulls in (per second, as a share of the gap)
 const BOOM_BALL := 0.2      # the ball's radius (the spring's old margin)
+const CAM_OFF := 0.12       # m it stays off whatever is straight behind us
 var cam_back := THIRD_PERSON_DISTANCE   # how far back the camera wants to be
 var _boom_ball: SphereShape3D
 var _seen_through: Array[RID] = []   # window leaves between us and the camera (the crosshair looks through them too)
@@ -402,9 +409,12 @@ func _set_boom(length: float) -> void:
 # the room upstairs). Only that, so the view changes as little as it can (he hates a view that swings about near walls),
 # and only for something as wide as a floor: a prop hiding under a table or a cart keeps its view from above it.
 const ROOF_GAP := 0.26       # m the camera's point stays under it (more than BOOM_BALL, or the ball starts stuck)
-const ROOF_WIDE := 1.3       # m: it goes on this far to at least three sides
+const ROOF_WIDE := 1.3       # m: it goes on this far, or to a wall, to at least three sides, or to two that meet in a corner...
+const STAIR_FEEL := 0.35     # m: ...or it comes down to one side and goes up to the other: we're under some stairs
+const STAIR_RISE := 0.1
 const ROOF_BACK := 1.5       # m/s back up again
 var _pivot_low := 0.0        # how far the point is down now
+var _over_room := INF        # m it may still go up, trailing a step (_cam_lag)
 
 
 func _roof_low() -> float:
@@ -413,20 +423,54 @@ func _roof_low() -> float:
 	var space := get_world_3d().direct_space_state
 	var want := _pivot_base + _step_lift
 	var from := global_position + Vector3.UP * minf(_form_height * 0.5, want * 0.5)
-	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP), 1, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP + 0.5), 1, [get_rid()])
 	var hit := space.intersect_ray(q)
-	if hit.is_empty() or hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D or (hit["collider"] as Node).is_in_group("prop"):
+	_over_room = INF
+	if hit.is_empty() or _is_thing(hit["collider"]):
 		return 0.0
 	var roof: float = hit["position"].y
-	var sides := 0
-	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
-		q.from = Vector3(global_position.x, roof - 0.1, global_position.z) + d * ROOF_WIDE
+	if _wide_roof(space, q, roof):
+		_over_room = roof - global_position.y - minf(want, roof - global_position.y - ROOF_GAP) - ROOF_GAP
+		return clampf(want + ROOF_GAP - (roof - global_position.y), 0.0, want - _form_height * 0.5)
+	return 0.0
+
+
+# (Dec 25: close to a wall it only went on to two or three sides, and the view was above the ceiling again, and nothing could
+# be picked from up there. Now a wall it reaches counts as well as more roof.)
+func _wide_roof(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3D, roof: float) -> bool:
+	var under := Vector3(global_position.x, roof - 0.1, global_position.z)
+	var closed := []    # to each side in turn: does it go on, or end at a wall?
+	var goes_on := []
+	var high := []
+	for d: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
+		q.from = under
+		q.to = under + d * ROOF_WIDE
+		var wall := space.intersect_ray(q)
+		if not wall.is_empty() and _is_thing(wall["collider"]):
+			wall = {}
+		q.from = under + d * (ROOF_WIDE if wall.is_empty() else maxf(under.distance_to(wall["position"]) - 0.05, 0.0))
 		q.to = q.from + Vector3.UP * 0.5
-		if not space.intersect_ray(q).is_empty():
-			sides += 1
-	if sides < 3:
-		return 0.0
-	return clampf(want + ROOF_GAP - (roof - global_position.y), 0.0, want - _form_height * 0.5)
+		var on := not space.intersect_ray(q).is_empty()
+		goes_on.append(on and wall.is_empty())
+		closed.append(on)
+		q.from = under + d * STAIR_FEEL + Vector3.DOWN * 0.5
+		q.to = q.from + Vector3.UP * 1.5
+		var over := space.intersect_ray(q)
+		high.append(over["position"].y if not over.is_empty() else roof + 1.0)
+	if closed.count(true) >= 3:
+		return true
+	for i in 4:
+		var j := (i + 1) % 4
+		if closed[i] and closed[j] and (goes_on[i] or goes_on[j]):
+			return true
+		if high[i] < roof - STAIR_RISE and high[(i + 2) % 4] > roof + STAIR_RISE:
+			return true
+	return false
+
+
+# A prop or somebody, not a piece of the map.
+func _is_thing(c: Object) -> bool:
+	return c is CharacterBody3D or c is AnimatableBody3D or (c is Node and (c as Node).is_in_group("prop"))
 
 
 func _update_boom(delta: float) -> void:
@@ -435,7 +479,7 @@ func _update_boom(delta: float) -> void:
 		var low := _roof_low()
 		if low > 0.0 or _pivot_low > 0.0:
 			_pivot_low = low if low > _pivot_low else move_toward(_pivot_low, low, delta * ROOF_BACK)
-			if not pivot.top_level:
+			if not pivot.top_level and not (_cam_glide and _cam_glide.is_running()):   # (that is on its way there)
 				pivot.position.y = _pivot_base + _step_lift - _pivot_low
 	if cam_back <= 0.0 or not is_inside_tree():
 		spring.spring_length = cam_back
@@ -473,7 +517,32 @@ func _update_boom(delta: float) -> void:
 		q.exclude = [get_rid()] + _seen_through
 		r = space.cast_motion(q)
 	var target := cam_back * (r[0] if r.size() > 0 else 1.0)
-	var now := spring.spring_length
+	# (a sweep takes no notice of what it already touches where it starts: a thin prop flush against a wall saw the world from
+	# behind that wall. So a line as well, and it never eases: nobody looks from behind a wall, not for a frame. Dec 25)
+	var line := PhysicsRayQueryParameters3D.create(from, from + q.motion * (1.0 + CAM_OFF / cam_back), 1, q.exclude)
+	var hard := INF
+	for go in 4:
+		var hit := space.intersect_ray(line)
+		if hit.is_empty():
+			break
+		if (hit["collider"] as Object).has_meta("see_through"):
+			_seen_through.append(hit["rid"])
+			line.exclude = line.exclude + [hit["rid"]]
+			continue
+		var at := maxf(from.distance_to(hit["position"]) - CAM_OFF / maxf(absf(q.motion.normalized().dot(hit["normal"])), 0.3), 0.0)
+		target = minf(target, at)
+		if not _is_thing(hit["collider"]):
+			hard = at
+		break
+	if target > 0.0:
+		q.motion = Vector3.ZERO
+		if not space.intersect_shape(q, 1).is_empty():   # (touching something already: a much smaller ball too)
+			_boom_ball.radius = CAM_OFF * 0.6
+			q.motion = line.to - line.from
+			r = space.cast_motion(q)
+			target = minf(target, q.motion.length() * (r[0] if r.size() > 0 else 1.0))
+			_boom_ball.radius = BOOM_BALL
+	var now := minf(spring.spring_length, hard)
 	if target < now:
 		now = lerpf(now, target, minf(delta * BOOM_IN, 1.0))
 	else:
@@ -846,6 +915,8 @@ func _physics_step(delta: float) -> void:
 			speed *= RUN_MULTIPLIER
 		elif sneaking:
 			speed *= SNEAK_MULTIPLIER
+		if _tip.going != Vector2.ZERO:   # (going over: not much steering in that)
+			speed *= Tipping.STEER
 		# Accelerate toward the wanted speed instead of snapping to it: gives weight.
 		var target := Vector2(direction.x, direction.z) * speed
 		var rate: float
@@ -882,14 +953,28 @@ func _physics_step(delta: float) -> void:
 	var before_slide := velocity
 	var floored := is_on_floor()
 	var pos_before := global_position
-	_face_home(delta, _shove == null and (test_input.get("run", false) if not test_input.is_empty() else Input.is_action_pressed("run")) and controls_ok(), input_dir)
+	_face_home(delta, _shove == null and _kept_upright(), input_dir)
 	_sync_shape()
 	if hanging:
 		velocity = Vector3.DOWN * 0.5   # (only to feel whether there's a floor or a ride under us)
 	var brush := _push_through(delta)
 	var pushed := velocity
+	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
+	velocity += tips
 	HoopPlay.let_in(self, possessed_type, _hoops)
+	var rests := global_position
 	move_and_slide()
+	# (squeezed between a shelf and the board over it, the engine works us sideways a hair a step, for ever: a real one is still)
+	if possessed_type != "" and floored and is_on_floor() and _shove == null and not flying and Vector3(velocity.x, 0.0, velocity.z).length() < 0.01 \
+			and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO \
+			and global_position.distance_to(rests) < AT_REST:
+		global_position = rests
+	if tips != Vector3.ZERO:   # (that is not our own speed)
+		var own := pushed
+		if is_on_wall() and own.dot(get_wall_normal()) < 0.0:
+			own = own.slide(get_wall_normal())
+		velocity.x = own.x
+		velocity.z = own.z
 	if not _hoops.is_empty() and _shove == null and not hanging and HoopPlay.moved(self, possessed_type, pos_before, delta):   # (a shove's stand-in does it for us: knock.gd)
 		clear_dash()
 	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
@@ -942,7 +1027,8 @@ func _physics_step(delta: float) -> void:
 		throw_stamina = maxf(throw_stamina - Skills.fire_blessing_burn() * delta, 0.0)   # (0 unless the Custom rule is on: Ted, Dec 13)
 
 	blinded = maxf(blinded - delta, 0.0)
-	_update_prop_pose(delta, (test_input.get("run", false) if not test_input.is_empty() else Input.is_action_pressed("run")) and controls_ok())
+	_tip_step(delta)
+	_update_prop_pose(delta, _kept_upright())
 	_update_head_bob(delta, current.length())
 	_update_camera_juice(delta, input_dir)
 	_update_throw_stamina(delta)
@@ -1063,6 +1149,7 @@ func shove(impulse: Vector3) -> void:
 		return
 	if _shove == null:
 		clear_dash()
+		_slim(true)
 		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift)
 	_shove.hit(impulse)
 
@@ -1090,14 +1177,52 @@ func _end_shove(keep := false) -> void:
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
 	_lies_as_left = true
 	if keep:
+		_slim(false)
 		_carry_on(Vector2(going.x, going.z))
 
 
 # (somebody or something else now)
 func _forget_shove() -> void:
 	_end_shove()
+	_slim(false)
 	_let_go_through()
 	_lies_as_left = false
+
+
+# Going with a shove our own box is a little slimmer, till we move by ourselves: the real prop slides past the edge of a door
+# frame it is a few cm into (knock.gd OVERLAP_IN), and ours used to catch there, so a door shutting on a barrel left the real
+# one and a disguise in different places (Dec 24). What stops the prop stops its stand-in (shoved.gd), and that stops us.
+const SLIMMER := 0.07         # m, all round (knock.gd: OVERLAP_IN and the hair its sweep leaves)
+var _slim_by := 0.0
+
+
+func _slim(on: bool) -> void:
+	if possessed_type == "" or on == (_slim_by > 0.0):
+		return
+	_slim_by = 0.0
+	shape_node.shape = PropLib.make_shape(possessed_type)
+	if on:
+		var least := PropLib.dims(possessed_type)
+		_slim_by = minf(SLIMMER, minf(least.x, minf(least.y, least.z)) * 0.3)
+		if shape_node.shape is BoxShape3D:
+			(shape_node.shape as BoxShape3D).size -= Vector3.ONE * _slim_by * 2.0
+		else:
+			(shape_node.shape as CylinderShape3D).radius -= _slim_by
+			(shape_node.shape as CylinderShape3D).height -= _slim_by * 2.0
+	_sync_shape()
+
+
+# The box we are to a door swinging at us (door_leaf.gd): the prop's own, just as it is drawn, rocking and all, as a real one's is.
+func solid_shape() -> Array:
+	return PropLib.solid_shape(possessed_type, Transform3D(Basis(Vector3.UP, shown_yaw()), global_position), prop_pose())
+
+
+# The shell we just left (main._make_shell): we walk straight out of it, for as long as it is there.
+var _shells := []
+func let_past(b: PhysicsBody3D) -> void:
+	add_collision_exception_with(b)
+	_shells = _shells.filter(func(s) -> bool: return is_instance_valid(s))
+	_shells.append(b)
 
 
 func _let_go_through() -> void:
@@ -1126,9 +1251,11 @@ func _pull_step(delta: float) -> void:
 
 # Called when the host (or practice game) yanks us somewhere.
 # ---- Props that roll, tumble and get knocked over (Ted, Nov 27) ----
-# As a prop, moving about without Shift: round things (and anything lying on its side) roll the way you go,
-# riding up and down over their own lumps; things standing up slide. Shift (no sneaking in prop form) rights the
-# prop and keeps it upright while you move. Get shoved hard enough and you go over, like the real prop would.
+# As a prop, moving about without Shift or Ctrl: round things roll the way you go, riding up and down over their own lumps;
+# things standing up slide, and rock as they do: a tall one goes over (tipping.gd). Lying on its side, something round rolls
+# across its length and slides along it, and a box slides, as the real ones do (knock.gd). Shift (run) or Ctrl (slower) rights
+# the prop, turns its front to you (_face_home) and keeps it upright while you move: it slides, a ball too. Ctrl also holds it
+# where it would slide off (Dec 25). Get shoved hard enough and you go over, like the real prop would.
 # Only the look turns: the body underneath is the same, so steps, curbs and stairs still work. The pose goes to
 # everyone else with our position (net_game c_state), so they see the same. (Since Dec 14 the collision box does
 # turn with the prop's facing, and goes up on edge with it when it squeezes through a gap: _fit_to_gaps.)
@@ -1137,6 +1264,7 @@ var _tip_axis := Vector3.ZERO   # knocked over: turning about this axis...
 var _tip_left := 0.0            # ...this much more
 var _pose_lift := 0.0
 var _last_pose_pos := Vector3.ZERO
+var _tip := Tipping.new()
 static var _hulls := {}         # prop type -> some of its look's points (for what it rests on)
 
 
@@ -1159,6 +1287,23 @@ func prop_pose() -> Transform3D:
 
 func is_tipped() -> bool:
 	return _tumble.y.dot(Vector3.UP) < 0.7
+
+
+# Shift or Ctrl held: the prop is righted, faces home and slides. (Not a painting still on its wall, by Ctrl.)
+func _kept_upright() -> bool:
+	if possessed_type == "" or not controls_ok():
+		return false
+	var run_held: bool = test_input.get("run", false) if not test_input.is_empty() else Input.is_action_pressed("run")
+	return run_held or (sneaking and not hanging)
+
+
+# Does it rock, go over, or slide off what it stands on (tipping.gd)? Not while something else has it, nor with Ctrl held.
+func _tip_step(delta: float) -> void:
+	if _prop_visual() == null or _shove != null or hanging or flying or sneaking or _fit_on or _tip_left > 0.0 or _pull_time > 0.0 or not _ladder.is_empty() \
+			or _rocket_burn > 0.0 or _wet > _form_height * 0.5:
+		_tip.forget()
+		return
+	_tip.step(self, delta, _kept_upright(), _lies_as_left and _move_dir == Vector2.ZERO, _tumble, _ride_step)
 
 
 func _prop_visual() -> Node3D:
@@ -1187,47 +1332,113 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		_draw_prop_pose(v, centre)
 		if _shove.over:
 			_end_shove(_shove.keep)
+			_box_lies()
 		return
 	if _lies_as_left:   # (...and stays as it came to rest: the real one doesn't right itself either)
 		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
 			return
 		_lies_as_left = false
+		_slim(false)
 	_fit_turn = lerpf(_fit_turn, 0.0, minf(1.0, delta * 10.0))
 	if _fit_on or _unfit_ease > 0.0:
 		# squeezing through a gap on edge (its shape is turned too: _fit_to_gaps), or just back out and dropping flat
 		_unfit_ease = maxf(_unfit_ease - delta, 0.0)
 		_tip_left = 0.0
-		_tumble = _tumble.slerp(_fit if _fit_on else Basis(), minf(1.0, delta * 10.0)).orthonormalized()
-	elif steady:
+		_turn_to(_fit if _fit_on else Basis(), minf(1.0, delta * 10.0))
+	elif steady and _room_to_stand():
 		# right it, and keep it upright
 		_tip_left = 0.0
-		_tumble = _tumble.slerp(Basis(), minf(1.0, delta * 7.0)).orthonormalized()
+		_turn_to(Basis(), minf(1.0, delta * 7.0))
+	elif steady:
+		_turn_to(settled(possessed_type, _tumble), minf(1.0, delta * 7.0))   # (no room: it slides as it lies)
 	elif _tip_left > 0.0:
 		var step := minf(_tip_left, delta * 5.0)
 		_tumble = (Basis(_tip_axis, step) * _tumble).orthonormalized()
 		_tip_left -= step
+	elif _tip.busy() or _tip.just_fell:
+		_tumble = _tip.pose()
 	else:
 		var flat := Vector3(moved.x, 0.0, moved.z)
 		var dist := flat.length()
 		var round := bool(PropLib.TYPES.get(possessed_type, {}).get("round", false))
-		if dist > 0.001 and dist < 2.0 and (round or is_tipped()):
-			var local := visual_root.global_transform.basis.inverse() * (flat / dist)
+		var across := flat
+		if not round and is_tipped():   # (across its length only)
+			var along := (Basis(Vector3.UP, shown_yaw()) * Vector3(_tumble.y.x, 0.0, _tumble.y.z)).normalized()
+			across = flat - along * flat.dot(along) if Tipping.is_tube(possessed_type) else Vector3.ZERO
+		var rolled := across.length()
+		if dist < 2.0 and rolled > 0.001 and (round or is_tipped()):
+			var local := Basis(Vector3.UP, -shown_yaw()) * (across / rolled)
 			var axis := Vector3.UP.cross(Vector3(local.x, 0.0, local.z)).normalized()
-			var r := PropLib.half_width(possessed_type) if round else minf(PropLib.half_width(possessed_type), h * 0.5)
-			_tumble = (Basis(axis, dist / maxf(r, 0.05)) * _tumble).orthonormalized()
-		elif dist <= 0.001 and is_on_floor():
+			_tumble = (Basis(axis, rolled / maxf(PropLib.half_width(possessed_type), 0.05)) * _tumble).orthonormalized()
+			if not round:
+				_turn_to(settled(possessed_type, _tumble), minf(1.0, delta * 7.0))
+		elif (dist <= 0.001 or not round) and is_on_floor():
 			# (Ted, Nov 28: a barrel landed at an angle and stayed that way. Standing still, it comes to rest
 			# the way the real thing would: upright, or flat on its side.)
-			_tumble = _tumble.slerp(settled(possessed_type, _tumble), minf(1.0, delta * 7.0)).orthonormalized()
+			_turn_to(settled(possessed_type, _tumble), minf(1.0, delta * 7.0))
 	# rest on whatever part of it is lowest now (bumps and corners lift it as it goes over)
 	var lift := 0.0
 	if not _tumble.is_equal_approx(Basis()):
-		var low := INF
+		var low := Vector3.INF
 		for q in _hull(v):
-			low = minf(low, (_tumble * (q - centre) + centre).y)
-		lift = -low if low < INF else 0.0
-	_pose_lift = lerpf(_pose_lift, lift, minf(1.0, delta * 20.0))
+			var at := _tumble * (q - centre) + centre
+			if at.y < low.y:
+				low = at
+		lift = -low.y if low.y < INF else 0.0
+		# (over an edge it turns on that, and its far side hangs down past it; so it falls, and comes to the ground)
+		if _tip.edge != INF and _tip.busy():
+			_hangs = maxf(lift - _tip.lift(h), 0.0)
+		elif is_on_floor() and not _tip.off:
+			_hangs = maxf(_hangs - delta * 6.0, 0.0)
+		if _hangs > 0.0:
+			_hangs = minf(_hangs, _room_under(Basis(Vector3.UP, shown_yaw()) * low))
+			lift -= _hangs
+	else:
+		_hangs = 0.0
+	if not steady:
+		_box_lies()
+	var ease := 1.0 if _hangs > 0.0 else minf(1.0, delta * (45.0 if _tip.busy() else 20.0))
+	_pose_lift = lerpf(_pose_lift, lift, ease) if absf(_pose_lift - lift) > 0.0002 else lift
 	_draw_prop_pose(v, centre)
+
+
+var _hangs := 0.0             # m its far side hangs down past the edge it goes over on
+
+# How far below our foot the ground is, under that corner of it.
+func _room_under(corner: Vector3) -> float:
+	var from := Vector3(global_position.x + corner.x, global_position.y + 0.1, global_position.z + corner.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return maxf(global_position.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
+
+
+# Our own box lies the way we do, as it does on every other screen (remote_player.set_pose), once there is room for it to.
+func _box_lies() -> void:
+	if _fit_on:
+		return
+	var to := PropLib.lying(_tumble) if is_tipped() and not Tipping.is_round(possessed_type) else Basis()
+	if to.y.is_equal_approx(_fit.y) and (to.x.is_equal_approx(_fit.x) or Tipping.is_tube(possessed_type)):
+		return
+	if _pose_clear(Basis(Vector3.UP, shown_yaw()) * to, global_position):
+		_fit = to
+
+
+# Room for it to stand up here (a nudge aside does)? Its box stands at once; its look follows.
+func _room_to_stand() -> bool:
+	if _fit.is_equal_approx(Basis()):
+		return true
+	var up := Basis(Vector3.UP, shown_yaw())
+	if not _pose_clear(up, global_position) and not _nudge_for(up):
+		return false
+	_fit = Basis()
+	return true
+
+
+# (all the way at the last: easing alone never quite gets there, and a disguise at rest is still)
+func _turn_to(to: Basis, share: float) -> void:
+	_tumble = _tumble.slerp(to, share).orthonormalized()
+	if _tumble.x.distance_squared_to(to.x) + _tumble.y.distance_squared_to(to.y) < 0.000004:
+		_tumble = to
 
 
 func _draw_prop_pose(v: Node3D, centre: Vector3) -> void:
@@ -1266,19 +1477,34 @@ func lie_as(pose: Transform3D, pressed: int) -> void:
 # turns, box and all, so everyone sees it (net_game c_state) as they see any other turn; it never swings into a wall.
 const HOME_TURN := 9.0        # how briskly it swings round (a share of what's left a second...)
 const HOME_FASTEST := 7.0     # ...but never faster than this, radians a second (first guesses)
+const AT_REST := 0.0005       # m a step: a disguise standing still that is worked less far than this isn't moved at all
 const HOME_MOVING := 0.7      # m/s: slower than this is standing still
+const HOME_NUDGES := [0.02, 0.04, 0.08]   # m it steps aside for its corners as it turns beside a wall, a step (Dec 25: a mixer against one)...
+const HOME_ASIDE := 0.5       # ...and no further than this for one turn
+const HOME_BLOCKED := 0.12    # s with no room that way: it goes the other way round...
+const HOME_REST := 0.3        # ...and with none that way either, it feels again after this long
 var _home_left := 0.0         # standing: how far it still has to swing round to the camera
 var _home_held := false
+var _home_aside := 0.0        # how far it has stepped aside for this turn
+var _home_blocked := 0.0
+var _home_round := 0.0        # going the long way round: which way (1, -1; 0: the short way)
+var _home_rest := 0.0
 
 
 func _face_home(delta: float, held: bool, input_dir: Vector2) -> void:
 	var fresh := held and not _home_held
 	_home_held = held
+	_home_rest = maxf(_home_rest - delta, 0.0)
+	if fresh:
+		_home_aside = 0.0
+		_home_round = 0.0
+		_home_blocked = 0.0
+		_home_rest = 0.0
 	if not held or possessed_type == "" or _prop_visual() == null:
 		_home_left = 0.0
 		return
 	var front = PropLib.front(possessed_type)
-	if front == null or _fit_on or _stuck > 0.0:   # (squeezing through a gap has its own way to turn: _fit_to_gaps)
+	if front == null or _fit_on:   # (squeezing through a gap has its own way to turn: _fit_to_gaps)
 		_home_left = 0.0
 		return
 	var going := Vector2(velocity.x, velocity.z)
@@ -1295,16 +1521,72 @@ func _face_home(delta: float, held: bool, input_dir: Vector2) -> void:
 		left = _home_left
 	if absf(left) < 0.002:
 		_home_left = 0.0
+		_home_aside = 0.0
+		_home_round = 0.0
+		_home_blocked = 0.0
 		return
+	if _home_rest > 0.0 or (_stuck > 0.0 and _home_left == 0.0):   # (pushing into something: _fit_to_gaps turns it)
+		return
+	if _home_round != 0.0:
+		if absf(left) < 0.3:
+			_home_round = 0.0
+		elif signf(left) != _home_round:
+			left += TAU * _home_round
 	var turn := clampf(left * minf(1.0, delta * HOME_TURN), -HOME_FASTEST * delta, HOME_FASTEST * delta)
 	if absf(left) < 0.02:
 		turn = left
+	if not _turn_by(turn) and not _turn_by(turn * 0.35):
+		_home_blocked += delta
+		if _home_blocked > HOME_BLOCKED:
+			_home_blocked = 0.0
+			if _home_round == 0.0:   # (the other way round, then)
+				_home_round = -signf(turn)
+				_home_aside = 0.0
+			else:
+				_home_round = 0.0
+				_home_aside = 0.0
+				_home_rest = HOME_REST
+	else:
+		_home_blocked = 0.0
+
+
+# Turn our facing by that much if there is room to, a small step aside for our corners included.
+func _turn_by(turn: float) -> bool:
 	var b := Basis(Vector3.UP, shown_yaw() + turn) * _fit
-	if not _pose_clear(b, global_position) and _pose_clear(Basis(Vector3.UP, shown_yaw()) * _fit, global_position):   # (no room to turn that way here: it stays as it is)
-		return
+	if not _pose_clear(b, global_position) and _pose_clear(Basis(Vector3.UP, shown_yaw()) * _fit, global_position):
+		var from := global_position
+		if _home_aside >= HOME_ASIDE or not _nudge_for(b):
+			return false
+		_home_aside += from.distance_to(global_position)
 	visual_root.rotation.y = wrapf(visual_root.rotation.y + turn, -PI, PI)
 	if _home_left != 0.0:
 		_home_left -= turn
+	return true
+
+
+# Our box can't be turned like `b` right here, but a few cm aside it can? Then there we go: as we stand now we get there
+# without touching anything (so never through a wall or a prop), and there it is clear.
+func _nudge_for(b: Basis) -> bool:
+	var now := Basis(Vector3.UP, shown_yaw()) * _fit
+	for d: float in HOME_NUDGES:
+		for k in 16:
+			var move := Vector3(cos(TAU * k / 16.0), 0.0, sin(TAU * k / 16.0)) * d
+			if _pose_clear(b, global_position + move) and _slides(now, move):
+				global_position += move
+				return true
+	return false
+
+
+# Does our box, turned like `b`, get along `move` without running into anything? (At its foot: _ahead would step over a lip.)
+func _slides(b: Basis, move: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape_node.shape
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	q.motion = move
+	q.transform = Transform3D(b, global_position + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
+	var r := get_world_3d().direct_space_state.cast_motion(q)
+	return r.size() > 0 and r[0] >= 0.999
 
 
 # The nearest way a prop leaning like `b` can lie at rest. A ball rests any way up. A barrel (round, but not a
@@ -1393,7 +1675,7 @@ func _sync_shape() -> void:
 	if possessed_type == "":
 		return
 	var b := Basis(Vector3.UP, visual_root.rotation.y) * _fit
-	var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(possessed_type, b))
+	var xf := Transform3D(b, Vector3.UP * (PropLib.half_tall(possessed_type, b) - _slim_by))
 	if not shape_node.transform.is_equal_approx(xf):
 		shape_node.transform = xf
 
@@ -1545,8 +1827,9 @@ func _try_fit(dir: Vector3) -> bool:
 	yaws.append(along + PI * 0.5)
 	var tall_max := maxf(PropLib.height(possessed_type), FIT_TALL)
 	var found := []   # [score, how far, yaw, tip]
-	for tip: Basis in FIT_TIPS:
-		if PropLib.half_tall(possessed_type, tip) * 2.0 > tall_max + 0.001:
+	var down := not _fit_on and not _fit.is_equal_approx(Basis())   # (on its side already: only turned about)
+	for tip: Basis in [_fit] if down else FIT_TIPS:
+		if not down and PropLib.half_tall(possessed_type, tip) * 2.0 > tall_max + 0.001:
 			continue
 		for y: float in yaws:
 			var b := Basis(Vector3.UP, y) * tip
@@ -1583,7 +1866,7 @@ func _try_fit(dir: Vector3) -> bool:
 	if not tip.is_equal_approx(_fit):
 		_fit_hold = FIT_KEEP
 	_fit = tip
-	_fit_on = not tip.is_equal_approx(Basis())
+	_fit_on = not down and not tip.is_equal_approx(Basis())
 	_fit_shift = shift
 	_sync_shape()
 	return true
@@ -2168,8 +2451,15 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		_ride_on = _ride_at(pos + Vector3.UP * 0.2, 0.5)
 	# Keep looking where we were looking; only the prop keeps its own facing.
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
-	# And glide the camera over to the new prop instead of jumping there.
+	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
+	_last_pose_pos = pos
+	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
+	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
+	var between := get_world_3d().direct_space_state.intersect_ray(way) if is_inside_tree() and cam_from.distance_to(way.to) > 0.01 else {}
+	if not between.is_empty() and not _is_thing(between["collider"]):
+		form_changed.emit()
+		return
 	pivot.global_position = cam_from
 	_cam_glide = create_tween()
 	_cam_glide.tween_property(pivot, "position", cam_to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -2597,7 +2887,7 @@ func _update_camera_juice(delta: float, input_dir: Vector2) -> void:
 	_cam_lag = clampf(_cam_lag, -0.5, 0.5)
 	_cam_y = y
 	if not first_person[role]:
-		spring.position.y = _cam_lag
+		spring.position.y = minf(_cam_lag, maxf(_over_room, 0.0))   # (never up through a roof)
 	# Shake: random jitter that fades.
 	if _shake > 0.001:
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.15

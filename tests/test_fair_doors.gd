@@ -109,6 +109,7 @@ func _run() -> void:
 	main.start_practice()
 	await frames(5)
 	main._start_hunting()
+	main.time_left = 100000.0   # (the hunt mustn't end half way through)
 	for b in main.demon_targets():
 		b.queue_free()
 	player = main.player
@@ -138,19 +139,52 @@ func _run() -> void:
 				await physics_frame
 				for i in 3:
 					ways[i].append(doors[i]._t)
-			# (Where the door is till its first push, to the step. After that a player's body goes as shoved.gd has it, a hair wider
-			# than its prop: in a doorway one may jam where the other slips through, so there only that both were pushed.)
+			# (Where the door is till its first push, to the step; and where it and they end up, in the doorway too: Dec 25.)
 			var last := them.map(func(it: Node3D) -> Vector3: return middle_of(it, type) - Vector3(X[them.find(it)], 0, 0))
 			var went := last.map(func(v: Vector3) -> float: return Vector2(v.x - off.x, v.z - off.z).length())
 			var said := "a %s in the way of a door that %s: it stops at %d%%, pushes it aside and comes to %s" % [type, "shuts" if shut_on else "opens", roundi(float(ways[0][20]) * 100.0), doors.map(func(d) -> String: return "%d%%" % roundi(d._t * 100.0))]
 			check(apart(ways[0], ways[1], 2) < 0.03 and apart(ways[0].slice(0, 16), ways[2].slice(0, 16), 2) < 0.03 and went.min() > 0.1
-					and (shut_on or absf(doors[0]._t - doors[2]._t) < 0.05), "%s: a real one, a bot and a player (moved %s)" % [said, went.map(func(m: float) -> float: return snappedf(m, 0.01))])
-			if not shut_on:
+					and absf(doors[0]._t - doors[2]._t) < 0.05, "%s: a real one, a bot and a player (moved %s)" % [said, went.map(func(m: float) -> float: return snappedf(m, 0.01))])
+			if true:
 				check(Vector2(last[0].x - last[2].x, last[0].z - last[2].z).length() < 0.3 and Vector2(last[0].x - last[1].x, last[0].z - last[1].z).length() < 0.05, "...and they end up in the same place (%s)" % [last.map(func(v: Vector3) -> Vector3: return v.snapped(Vector3.ONE * 0.01))])
 			for it in [them[0], them[1]]:
 				it.free()
 			body_at(Vector3(X[2], 0, -8))
 			await frames(3)
+	for d in doors:
+		d.set_open(false, true)
+	# ---- shutting on something anywhere in the doorway, however it stands: a real one and a player end the same, door and all
+	# (they used to end apart, and that told them apart: Dec 25)
+	var differ := []
+	var most := 0.0
+	var tried := 0
+	for type: String in ["barrel", "crate", "dungeon/barrel_small", "lamp", "furniture/chair_A", "books"]:
+		for spot: Array in [[0.0, 0.15, 0.3], [0.2, 0.05, 1.1], [-0.25, 0.2, 0.0], [0.1, -0.1, 0.8], [-0.1, 0.3, 2.0]]:
+			var off := Vector3(spot[0], 0, signf(mid.z) * float(spot[1]))
+			for i in [0, 2]:
+				doors[i].set_open(true, true)
+			await frames(3)
+			var it := real(type, Vector3(X[0], 0, 0) + off, spot[2])
+			await hide_as(type, Vector3(X[2], 0, 0) + off, spot[2])
+			# (held by the frame itself from the start: no fair test)
+			if player.possessed_type == type and player.global_position.distance_to(Vector3(X[2], player.global_position.y, 0) + off) < 0.03:
+				tried += 1
+				for i in [0, 2]:
+					doors[i].set_open(false)
+				await frames(240)
+				var a := middle_of(it, type) - Vector3(X[0], 0, 0)
+				var b := middle_of(player, type) - Vector3(X[2], 0, 0)
+				var gap := Vector2(a.x - b.x, a.z - b.z).length()
+				var far := gap > 0.12 or absf(doors[0]._t - doors[2]._t) > 0.05
+				most = maxf(most, gap)
+				if far:
+					differ.append("%s %s: %.2f m apart, door %d%% / %d%%" % [type, spot, gap, roundi(doors[0]._t * 100.0), roundi(doors[2]._t * 100.0)])
+			it.free()
+			body_at(Vector3(X[2], 0, -8))
+			await frames(3)
+	for s in differ:
+		print("      ", s)
+	check(tried >= 15 and differ.is_empty(), "a door shut on something in its doorway: real one and player end alike in all %d (%.2f m apart at most)" % [tried, most])
 	for d in doors:
 		d.set_open(false, true)
 	# somebody in their own body: it waits, and pushes nobody
