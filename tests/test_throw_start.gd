@@ -10,6 +10,7 @@ const DUCK := 0.62
 const WALL_Z := -12.0        # a wall 6 cm thick, 3 m high, along x
 const OPEN := Vector3(12.0, 0.02, 12.0)
 const SHELF := Vector3(12.0, 0.0, -2.0)      # a slab 6 cm thick 1.3 m over the floor, 4 x 4 m
+const LOW_SHELF := Vector3(-13.0, 0.0, 4.0)   # the same, 0.8 m over the floor: only what lies down fits under it
 const STAIR := Vector3(-18.0, 0.02, 14.76)    # (where it stands in Well Done)
 
 var p
@@ -30,6 +31,7 @@ func _run() -> void:
 	main.load_map(MapData.clean({"name": "Thin walls", "size": 40, "pieces": [
 		{"type": "block", "pos": [0.0, 1.5, WALL_Z], "size": [12.0, 3.0, 0.06], "color": "#888888"},
 		{"type": "block", "pos": [SHELF.x, 1.33, SHELF.z], "size": [4.0, 0.06, 4.0], "color": "#888888"},
+		{"type": "block", "pos": [LOW_SHELF.x, 0.83, LOW_SHELF.z], "size": [4.0, 0.06, 4.0], "color": "#888888"},
 		{"type": "block", "pos": [0.0, 0.45, 14.0], "size": [6.0, 0.9, 0.3], "color": "#888888"}]}))
 	p = main.player
 	await _round("demon")
@@ -252,6 +254,23 @@ func _low_roof() -> void:
 	for id in ["pour", "powder", "fire"]:
 		use(id, Vector3.FORWARD)
 	check(main._puddles.values()[0]["pos"].y < 0.2 and main._powders.values()[0]["pos"].y < 1.25 and main._auth_fires.values()[0]["pos"].y < 1.25, "...the same disguised")
+	p.unpossess()
+	# a tall prop lying on its side under a lower one: it is as high as it lies (tipping.gd)
+	no_props()
+	stand(OPEN)
+	await ticks(2)
+	p.force_possess("bookcase_tall_modern")
+	p._tumble = Basis(Vector3.RIGHT, -PI / 2.0)
+	p._lies_as_left = true
+	p._box_lies()
+	stand(LOW_SHELF + Vector3(0, 0.02, 0))
+	await ticks(3)
+	clear_thrown()
+	for id in ["pour", "powder", "fire"]:
+		use(id, aim(0.0, -1.2))
+	check(p.possessed_type != "" and p.is_tipped() and p.global_position.distance_to(LOW_SHELF) < 0.3, "a tall bookcase lies under a slab at 0.8 m")
+	check(main._puddles.values()[0]["pos"].y < 0.2 and main._powders.values()[0]["pos"].y < 0.8 and main._auth_fires.values()[0]["pos"].y < 0.8,
+			"...its puddle %.2f, powder %.2f, Hellfire %.2f m up, none on top of it" % [main._puddles.values()[0]["pos"].y, main._powders.values()[0]["pos"].y, main._auth_fires.values()[0]["pos"].y])
 	p.unpossess()
 	await ticks(2)
 	# a minion sent in under it

@@ -271,7 +271,8 @@ func _ten(press: Callable, views: Dictionary, out: Dictionary) -> void:
 		var f := Engine.get_process_frames()
 		press.call()
 		var left := views.keys()
-		while Time.get_ticks_msec() - at < EVERY * 1000.0:
+		# (and eight frames at the least: on a busy PC one frame can take longer than all of EVERY, and nothing was looked at after it)
+		while Time.get_ticks_msec() - at < EVERY * 1000.0 or Engine.get_process_frames() - f < 8:
 			for w in left.duplicate():
 				if is_as(views[w].call(), on):
 					out[w].append(Engine.get_process_frames() - f)

@@ -21,14 +21,17 @@ const MASK := 1
 
 
 # How tall somebody stands just now, disguise and crouch and all: our own player, another's (remote_player.gd), a minion or a bot.
+# (A disguise on its side is as high as it lies: tipping.gd.)
 static func tall(who: Node) -> float:
 	var h = who.get("_form_height")
-	if h != null:
-		return h
-	for k: String in ["form", "prop_type"]:
+	for k: String in ["possessed_type", "form", "prop_type"]:
 		var form = who.get(k)
 		if form != null and str(form) != "":
-			return PropLib.height(form)
+			var pose = who.prop_pose() if who.has_method("prop_pose") else who.get("_pose_to")
+			var stands: float = h if h != null else PropLib.height(form)
+			return minf(stands, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0) if pose is Transform3D else stands
+	if h != null:
+		return h
 	return Bodies.height_for("angel" if str(who.get("role")) == "angel" else "demon") * (CROUCHED if ducked(who) else 1.0)
 
 
