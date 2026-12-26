@@ -757,7 +757,7 @@ static func _build(root: Node3D, id: String, make: Callable, at := Transform3D.I
 					mm.transform_format = MultiMesh.TRANSFORM_3D
 					mm.mesh = mesh
 					mm.instance_count = 1
-					mm.set_instance_transform(0, Transform3D.IDENTITY)
+					load("res://scripts/multi_fill.gd").fill(mm, [Transform3D.IDENTITY])
 					out.append([m, mm])
 				else:
 					out.append([m, mesh])

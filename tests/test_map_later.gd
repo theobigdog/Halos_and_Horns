@@ -112,6 +112,24 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
+	# A map picked or voted for that won't open: the one there stays (a lobby's guests have it too). With only a start's ground: the built-in one.
+	main._in_slices = true
+	main.load_map(all, a)
+	await frames(4)
+	main.change_map("user://maps/gone.json")
+	check(await until(func(): return not main.map_pending() and main._map_screen == null), "a map that won't open: the loading screen goes")
+	await frames(4)
+	check(main.map_path == a and str(_census()) == str(at_once), "...and the map that was there stays")
+	main._first_map(true)
+	await frames(4)
+	main.change_map("user://maps/gone.json")
+	check(await until(func(): return not main.map_pending() and main._map_screen == null), "the same as the game starts")
+	await frames(4)
+	check(main.map_path == here and str(_census()) == str(small), "...the small built-in map, in full")
+	main._in_slices = false
+	main.load_map(start, here)
+	await frames(4)
+
 	# A host's map arrives part way.
 	_pend(a)
 	await frames(3)

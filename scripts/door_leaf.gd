@@ -187,6 +187,9 @@ static func _by(n: Node3D, here: Vector3, far: float) -> bool:
 
 
 static func _add_shape(out: Array, n: Node3D) -> void:
+	if n.has_method("solid_shape"):   # (a disguised player, here or on another's screen: the prop's own box, as it is drawn)
+		out.append(n.solid_shape() + [n])
+		return
 	for c in n.get_children():
 		if c is CollisionShape3D and c.shape != null:
 			if not c.disabled:

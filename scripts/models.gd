@@ -81,7 +81,7 @@ float cell_edge(vec3 p) {
 void vertex() {
 	lp = VERTEX;
 	win = CUSTOM0.x;
-	vec3 o = floor(MODEL_MATRIX[3].xyz * 2.0 + 0.5);
+	vec3 o = still ? floor(MODEL_MATRIX[3].xyz * 2.0 + 0.5) : vec3(0.0);
 	seed = still ? fract(dot(o, vec3(0.1371, 0.2713, 0.1937)) + fract(o.x * 0.0618 + o.z * 0.0377)) * 10.0 : 3.7;
 }
 
@@ -231,7 +231,7 @@ static func grime_for(look: int, color := Color.WHITE, own := false, still := tr
 		m.set_shader_parameter("tint", color)
 		m.set_shader_parameter("own_cracks", 1.0 if own else 0.0)
 		m.set_shader_parameter("still", still)
-		m.next_pass = g.next_pass   # (snow on it too: set_snow keeps these in step)
+		m.next_pass = _snow_for(m)   # (snow on it too: set_snow keeps these in step)
 		_grimes[key] = m
 	return _grimes[key]
 
@@ -242,6 +242,7 @@ const SNOW_SHADER := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
 global uniform float snow_cover;
+uniform bool still = true;        // false: a prop: its patches of snow are its own, or they would crawl over it as it slides (Dec 25)
 varying float up;
 varying vec3 wp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -251,7 +252,7 @@ float n2(vec2 p) {
 }
 void vertex() {
 	up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wp = still ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX * length(MODEL_MATRIX[0].xyz) + vec3(3.7, 0.0, 8.1);
 }
 void fragment() {
 	float n = n2(wp.xz * 2.5) * 0.6 + n2(wp.xz * 9.0) * 0.4;
@@ -262,6 +263,7 @@ void fragment() {
 }
 """
 static var _snow_pass: ShaderMaterial
+static var _snow_loose: ShaderMaterial   # (the props')
 static var title_up := false      # the title screen's set is what shows: no snow lies on it (snow_cover is global, both worlds read it)
 static var festive := false       # snowy maps: Christmas lights on trees and buildings (set by graphics.gd)
 
@@ -275,11 +277,18 @@ static func set_snow(cover: float) -> void:
 			_snow_pass = ShaderMaterial.new()
 			_snow_pass.shader = sh
 			_snow_pass.render_priority = 2   # (always after the grime: their order used to flip as you moved)
+			_snow_loose = _snow_pass.duplicate()
+			_snow_loose.set_shader_parameter("still", false)
 		g.next_pass = _snow_pass
 	elif cover <= 0.0 and g.next_pass != null:
 		g.next_pass = null
 	for t in _grimes.values():
-		_last_pass(t).next_pass = g.next_pass
+		_last_pass(t).next_pass = _snow_for(t)
+
+
+# The snow that lies over a piece's overlay: a prop's is its own.
+static func _snow_for(m: ShaderMaterial) -> ShaderMaterial:
+	return _snow_loose if grime_material().next_pass != null and m.get_shader_parameter("still") == false else grime_material().next_pass
 
 
 # Graphics quality: grime on Medium and High, off on Low.
@@ -1489,8 +1498,7 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _baked_mesh(mi)
 		mm.instance_count = offsets.size()
-		for k in offsets.size():
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, turn), offsets[k]) * part[1])
+		load("res://scripts/multi_fill.gd").fill(mm, offsets.map(func(o): return Transform3D(Basis(Vector3.UP, turn), o) * part[1]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mi.material_override

@@ -13,6 +13,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 const RemotePlayer = preload("res://scripts/remote_player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const Projectile = preload("res://scripts/projectile.gd")
+const ThrowStart = preload("res://scripts/throw_start.gd")
 const Blessings = preload("res://scripts/blessings.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -358,6 +359,7 @@ func _come_in(id: int, hello: Dictionary) -> void:
 func _welcome(id: int) -> void:
 	send_map(id)
 	_broadcast_lobby()
+	vote.tell_open(id)
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
@@ -574,6 +576,7 @@ func _on_peer_disconnected(id: int) -> void:
 		return   # (it's our own line that has ended: everyone goes at once, and there's nobody to tell)
 	var rec: Dictionary = peers[id]
 	peers.erase(id)
+	vote.forget(id)
 	build_claims.erase(id)
 	build_cams.erase(id)
 	build_can.erase(id)
@@ -998,17 +1001,21 @@ func _next_on() -> bool:
 
 func _tick_next_round() -> void:
 	var kind := NEXT_OFF
+	vote.tick(_next_on())
 	if _next_on():
-		kind = NEXT_HELD if _start_by > 0.0 or main.map_pending() or _loaders(LOADERS_WAIT) > 0 else NEXT_COUNTING
+		kind = NEXT_HELD if _start_by > 0.0 or main.map_pending() or _loaders(LOADERS_WAIT) > 0 or vote.holds() else NEXT_COUNTING
 	elif phase == "lobby":
 		_nobody_ready()
 	if kind != NEXT_COUNTING:
 		_next_at = 0.0
 	else:
 		if _next_at <= 0.0:
-			_next_at = now() + auto_secs
+			_next_at = now() + vote.seconds(auto_secs)   # (a vote for the next map opens with it)
 		var all_ready := peers.values().all(func(rec): return rec.get("ready", false))
-		if all_ready or now() >= _next_at:
+		if vote.state == MapVote.OPEN:
+			if all_ready or now() >= _next_at - MapVote.CLOSES:
+				vote.close()
+		elif all_ready or now() >= _next_at:
 			print("[host] the next round starts by itself (%s)" % ("everyone is ready" if all_ready else "the time is up"))
 			_next_at = 0.0
 			main.start_online_round(true)
@@ -1049,6 +1056,53 @@ func set_next_round(on: bool, seconds: float) -> void:
 	auto_secs = seconds
 
 
+# ---------- the next map (Dec 25: map_vote.gd decides, vote_screen.gd shows it) ----------
+const MapVote = preload("res://scripts/map_vote.gd")
+var vote := MapVote.new()
+
+
+func _init() -> void:
+	vote.net = self
+
+
+# The host's setting (MapVote.PICK, VOTE, SURPRISE).
+func set_next_map(how: int) -> void:
+	if how != vote.how and vote.state != MapVote.NOT_YET:
+		vote.picked_by_hand()
+	vote.how = how
+
+
+func send_vote(card: int) -> void:
+	if is_host:
+		vote.cast(1, card)
+	elif multiplayer.multiplayer_peer:
+		vote_cast.rpc_id(1, card)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func vote_cast(card) -> void:
+	var id := _asks()
+	if not is_host or not peers.has(id) or typeof(card) != TYPE_INT or not _next_on():
+		return
+	vote.click(id, card, now())
+
+
+# (These three carry the cards and how many votes each has. Who voted for what is never sent to anybody.)
+@rpc("authority", "call_remote", "reliable")
+func s_vote_open(cards: Array, counts: Array) -> void:
+	main.online_vote_open(cards, counts)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_vote_count(counts: Array) -> void:
+	main.online_vote_count(counts)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_vote_done(card: int, end: int, counts: Array) -> void:
+	main.online_vote_done(card, end, counts)
+
+
 func send_ready(on: bool) -> void:
 	if is_host:
 		_set_ready(1, on)
@@ -1084,6 +1138,7 @@ func start_round(by_itself := false) -> void:
 		return
 	_after_round = false
 	_nobody_ready()
+	vote.reset()
 	round_seed = main.take_seed()
 	GameRules.current = main.active_rules()
 	_used_eids.clear()
@@ -1903,6 +1958,7 @@ func _back_to_lobby() -> void:
 	print("[host] back to the lobby")
 	phase = "lobby"
 	_gone.clear()
+	vote.reset()
 	_after_round = not test_round and not solo_round
 	for id in peers:
 		peers[id]["in_round"] = false
@@ -2011,6 +2067,7 @@ func _host_tick(delta: float) -> void:
 		me["yaw"] = main.player.shown_yaw()
 		if me.get("form", "") != main.player.possessed_type:
 			me["rocket_form"] = ""
+			me["form_at"] = now()
 		me["form"] = main.player.possessed_type
 		me["pose"] = main.player.prop_pose()
 		_record_history(1, me["pos"])
@@ -2324,11 +2381,14 @@ const WALL_GAP := 0.12       # s between two reports: more than this and some ar
 const WALL_BLIND := 0.6      # s: longer, and nobody can say which way they came
 const LOW_WALL := 0.3        # m: anybody just steps over this much, and a flat prop may lie a little in the ground at the end of a fall
 
-func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float) -> bool:
+# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25.)
+func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float, pose := Transform3D.IDENTITY) -> bool:
 	var from: Vector3 = rec["valid_pos"]
 	if passed > WALL_BLIND or from.distance_to(pos) < 0.02 or form != rec.get("form", ""):
 		return false   # (changing shape may put you a step aside, over something low)
 	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(rec["role"])
+	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
+		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
 	var heights := [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
 	for h: float in heights:
 		if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
@@ -2388,16 +2448,7 @@ func _open_way(from: Vector3, to: Vector3) -> bool:
 
 
 static func _never_moves(c: Object) -> bool:
-	if not c is StaticBody3D or c is AnimatableBody3D or c.has_method("take_hit"):
-		return false
-	var n := c as Node
-	for i in 6:
-		if n == null:
-			break
-		if n.is_in_group("prop") or n.is_in_group("door") or n.is_in_group("rides"):
-			return false
-		n = n.get_parent()
-	return true
+	return ThrowStart.never_moves(c)
 
 
 # A disguise is a copy of something they stand by: a prop of that kind, near enough to have aimed at. (A demon that says it is
@@ -2470,7 +2521,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
 		if problem == "" and _rose_too_fast(rec, pos, t, max_speed):
 			problem = "going up too fast (%.1f m, from %s)" % [pos.y - rec["valid_pos"].y, _short(rec["valid_pos"])]
-		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", passed, t):
+		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", passed, t, pose):
 			problem = "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
 			# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
 			again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
@@ -2522,6 +2573,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec.erase("shrine_at")   # (walked off: a swap starts over)
 	if form != rec.get("form", ""):
 		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
+		rec["form_at"] = t
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
@@ -2885,10 +2937,12 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 		return
 	# (A throw starts at their hand. One that says it started past a wall starts at their head instead, and hits the wall. An
 	# honest one can poke through a thin wall they hug, so it's nobody's cheat.)
-	var head: Vector3 = rec["pos"] + Vector3.UP * 1.3
-	if not _open_way(head, origin):
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var height := ThrowStart.tall(remotes[rec["eid"]]) if remotes.has(rec["eid"]) else 1.6
+	var head := ThrowStart.at(space, rec["pos"], height, 1.3)   # (under a low roof: under it)
+	if not ThrowStart.open(space, head, origin):
 		var by := [Vector3(origin.x, head.y, head.z), Vector3(head.x, head.y, origin.z)]   # (what we know of where they are is a moment old: round a corner is fine)
-		if not by.any(func(c): return _open_way(head, c) and _open_way(c, origin)):
+		if not by.any(func(c): return ThrowStart.open(space, head, c) and ThrowStart.open(space, c, origin)):
 			origin = head
 	# Mirror the blessing stamina so a hacked client can't throw endlessly.
 	# (A little slack for network timing.)
@@ -3156,7 +3210,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	var form := ""
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
-	var m := {"pos": main.ground_below(point + Vector3.UP), "yaw": rec["yaw"],
+	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
 		"form": form, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
 	_new_body(m)
 	minions[owner] = m
@@ -3676,26 +3730,76 @@ func on_local_animate(n: int) -> void:
 	_pressed = n > 0
 	if not main.in_online_round():
 		return
+	var as_what := str(main.player.possessed_type) if main.player.get("possessed_type") != null else ""
 	if is_host:
-		_host_animate(1, n)
+		_host_animate(1, n, as_what)
 	else:
-		c_animate.rpc_id(1, n)
+		c_animate.rpc_id(1, n, as_what)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_animate(n: int) -> void:
+func c_animate(n: int, as_what := "") -> void:
 	if is_host:
-		_host_animate(_asks(), n)
+		_host_animate(_asks(), n, as_what)
+
+
+# E on what stays as it was left (PropAnims.STATEFUL) may come as fast as the key goes, up to this many a second. What is
+# over isn't lost: the last of them counts, a moment later (_owe_anim), so no screen is left showing it the other way round.
+const FLIPS_A_SECOND := 25     # (first guess; their own game sends 20 at most)
+const ANIM_OWED := 1.5         # s a press is kept for (first guess)
+const FORM_SETTLE := 0.1       # s after a change of shape: till then the others may not have the new shape yet
+
+
+# A press that can't be shown just yet: too many at once, or their new shape isn't here (it comes another way than the press).
+func _owe_anim(id: int, n: int, as_what: String) -> void:
+	var rec: Dictionary = peers[id]
+	var owed: Array = rec.get("anim_owed", [])
+	rec["anim_owed"] = [n, as_what, owed[2] if not owed.is_empty() and owed[0] == n else now() + ANIM_OWED]
+	if owed.is_empty():
+		get_tree().create_timer(FORM_SETTLE).timeout.connect(_pay_anim.bind(id))
+
+
+func _pay_anim(id: int) -> void:
+	if not peers.has(id) or peers[id].get("anim_owed", []).is_empty():
+		return
+	var rec: Dictionary = peers[id]
+	var owed: Array = rec["anim_owed"]
+	if now() < float(owed[2]):
+		_host_animate(id, owed[0], owed[1])
+		if not rec.get("anim_owed", []).is_empty():
+			get_tree().create_timer(FORM_SETTLE).timeout.connect(_pay_anim.bind(id))
+		return
+	rec.erase("anim_owed")
+	_put_back_anim(id)
+
+
+# Refused for good: whoever pressed has it on their own screen already, so it goes back there to how everybody else sees it.
+func _put_back_anim(id: int) -> void:
+	var n := _anim_n(peers[id])
+	if id == 1:
+		_anim_put_back(n)
+	else:
+		s_prop_anim.rpc_id(id, peers[id]["eid"], -n)
+
+
+func _anim_put_back(n: int) -> void:
+	var p = main.player
+	if p == null or p.get("possessed_type") == null or p.possessed_type == "" or p.visual_root.get_child_count() == 0:
+		return
+	p.anim_presses = n
+	PropLib.PropAnims.put_back(p.visual_root.get_child(-1), p.possessed_type, n)
 
 
 # A disguised demon pressed E: show it on every other screen (by entity id, like a taunt: nothing new for an
 # angel's game to learn), and if it's an explosive, light the fuse.
-func _host_animate(id: int, n: int) -> void:
+# (`as_what`: the shape they pressed it as, "" if they didn't say)
+func _host_animate(id: int, n: int, as_what := "") -> void:
 	if not peers.has(id) or not peers[id]["in_round"]:
 		return
 	var rec: Dictionary = peers[id]
 	var form: String = rec.get("form", "")
 	if n == 0:   # (as new. Only after a press, so there are never more of these than of those)
+		rec.erase("anim_owed")
 		var was := _anim_n(rec)
 		if rec.get("fuse_form", "") == "":
 			rec["anim_n"] = 0
@@ -3703,13 +3807,23 @@ func _host_animate(id: int, n: int) -> void:
 				rec["rocket_form"] = ""   # (called off, as by any other change of shape)
 				_show_anim(id, 0)
 		return
-	if rec["role"] != "demon" or form == "" or not PropLib.PropAnims.can_animate(form):
+	if rec["role"] != "demon":
 		return
 	var t := now()
-	if t - rec.get("anim_at", -100.0) < PropLib.PropAnims.COOLDOWN * 0.8 or rec.get("fuse_form", "") != "":
+	if as_what != "" and PropLib.PropAnims.has_state(as_what) and (as_what != form or t - float(rec.get("form_at", -100.0)) < FORM_SETTLE):
+		_owe_anim(id, n, as_what)
+		return
+	if form == "" or not PropLib.PropAnims.can_animate(form):
+		return
+	if PropLib.PropAnims.has_state(form):
+		if _too_often(rec, "flips", FLIPS_A_SECOND):
+			_owe_anim(id, n, form)
+			return
+	elif t - rec.get("anim_at", -100.0) < PropLib.PropAnims.COOLDOWN * 0.8 or rec.get("fuse_form", "") != "":
 		return
 	if rec.get("rocket_form", "") != "" and t < rec.get("rocket_until", 0.0):
 		return   # (its rocket is already in the air)
+	rec.erase("anim_owed")
 	rec["anim_at"] = t
 	n = clampi(n, 1, 100000)
 	rec["anim_n"] = n
@@ -3765,7 +3879,9 @@ func _rocket_bang(id: int, serial: int) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_prop_anim(eid: int, n: int) -> void:   # (n: remote_player.gd play_anim)
 	print("[net] a prop animated")
-	if remotes.has(eid):
+	if eid == my_eid:   # (our own press: refused)
+		_anim_put_back(clampi(-n, 0, 100000))
+	elif remotes.has(eid):
 		remotes[eid].play_anim(clampi(n, -100000, 100000))
 
 
@@ -4290,6 +4406,7 @@ func s_affected(target: Vector3, hatred_drain: float, lockout: float, label: Str
 func tell_possessed(id: int, type_name: String, pos: Vector3, yaw: float, index: int) -> void:
 	var rec: Dictionary = peers[id]
 	rec["rocket_form"] = ""
+	rec["form_at"] = now()
 	rec["form"] = type_name
 	rec["yaw"] = yaw
 	_place(rec, pos)
@@ -4446,6 +4563,7 @@ func start_building() -> void:
 		return
 	phase = "building"
 	_after_round = false
+	vote.reset()
 	build_claims.clear()
 	build_cams.clear()
 	for id in peers:

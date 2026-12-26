@@ -20,8 +20,10 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
+const PieceCopies = preload("res://scripts/piece_copies.gd")
 
-const FORMAT := 3
+const FORMAT := 4
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
 
 # The dictionaries: script (without folder and .gd) -> its static vars. Only ones whose key says all
@@ -153,9 +155,10 @@ const NOTED := ["holy_houses", "holy_houses/cottage"]
 static var enabled := DisplayServer.get_name() != "headless" and not ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args())
 static var dir := "user://map_cache/"
 static var hits := 0          # (this run) pieces put back from disk...
-static var misses := 0        # ...and written to it
+static var misses := 0        # ...and written to it, by this game or by a copy of it
 static var why := {}          # what couldn't be kept: "script._var: reason" -> how many
 static var _tried := {}       # piece key -> true: read (or found missing) this run
+static var _took := {}        # short name -> what making the piece took, msec (this run, or the one that kept it)
 static var _version := ""
 static var _scripts := {}
 
@@ -173,9 +176,18 @@ static func piece(p: Dictionary, make: Callable, land := {}) -> Variant:
 	var had := _sizes()
 	var t := Time.get_ticks_usec()
 	var node = make.call()
-	if (Time.get_ticks_usec() - t) / 1000.0 >= SLOW_MS and _more(had, known):   # (what was read is kept with what was missing, Dec 25: the file
-		_keep(k, was)                                                        # used to hold the new alone, and the rest was made again next time)
+	var ms := (Time.get_ticks_usec() - t) / 1000.0
+	if ms >= SLOW_MS and _more(had, known):
+		_keep(k, was, maxf(ms, _took.get(short(k), 0.0)))   # (what was read is kept with what was missing, Dec 25: the file used to hold the
+		                                                    # new alone, and the rest was made again next time)
+	if not _took.has(short(k)):
+		_took[short(k)] = snappedf(ms, 0.1) if ms >= SLOW_MS else 0.0   # (or the note would be another text at every start)
 	return node
+
+
+# A piece's name in every build (its file's is another in each).
+static func short(k: String) -> String:
+	return k.sha1_text().left(12)
 
 
 # What the piece is, wherever it stands; a ground piece on hills with where it stands and the hills themselves (drape.gd).
@@ -205,8 +217,7 @@ static func version() -> String:
 	if _version == "":
 		var all := PackedStringArray([str(FORMAT), Engine.get_version_info()["string"]])
 		if OS.has_feature("template"):
-			var exe := OS.get_executable_path()
-			all.append("%s %d %d" % [ProjectSettings.get_setting("application/config/version", ""), FileAccess.get_size(exe), FileAccess.get_modified_time(exe)])
+			all.append(PieceCopies.build())
 		else:
 			_sources("res://scripts", all)
 		_version = "\n".join(all).sha1_text()
@@ -277,7 +288,9 @@ static func _name(n: String, v: String, x) -> String:
 
 # ---------------- writing ----------------
 
-static func _keep(k: String, was: Dictionary) -> void:
+static func _keep(k: String, was: Dictionary, ms: float) -> void:
+	if MultiFill.lost:
+		return
 	var w := {"res": [], "ids": {}, "no": {}, "on": {}}
 	var entries := []
 	for n: String in STORES:
@@ -291,11 +304,11 @@ static func _keep(k: String, was: Dictionary) -> void:
 			for x in d.keys().slice(from):
 				if not _entry(n, v, x, d, w, entries) and _wanted(n, x, d[x]):
 					w["no"][_name(n, v, x)] = true
-	if entries.is_empty() and w["no"].is_empty():
+	if entries.is_empty() and w["no"].is_empty() or w.has("lost"):
 		return
 	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
 		return
-	var body := var_to_bytes([entries, w["res"], w["no"]])
+	var body := var_to_bytes([entries, w["res"], w["no"], ms])
 	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
 	var p := _path(k)
 	var tmp := p + ".part%d" % OS.get_process_id()
@@ -475,6 +488,8 @@ static func _enc_res(o: Object, w: Dictionary):
 	elif o is ArrayMesh:
 		if o.get_blend_shape_count() > 0:
 			return {"@no": "blend shapes"}
+		if o.shadow_mesh != null:
+			return {"@no": "a shadow mesh"}
 		var surfaces := []
 		for s: Dictionary in o.get("_surfaces"):
 			var c := s.duplicate()
@@ -490,12 +505,18 @@ static func _enc_res(o: Object, w: Dictionary):
 			if me is Dictionary and me.has("@no"):
 				return me
 			surfaces.append([c, me])
-		e = {"mesh": surfaces, "name": o.resource_name}
+		e = {"mesh": surfaces, "name": o.resource_name, "box": o.custom_aabb}   # (the box: eyes in a bush that its shader moves about, peepers.gd)
 	elif o is MultiMesh:
+		var buf: PackedFloat32Array = o.buffer
+		if o.instance_count > 0 and buf.is_empty():
+			# (Without a window the engine only remembers places set whole: multi_fill.gd. The piece isn't kept at all, or
+			# what is noted as "can't be kept" would hold for the game too.)
+			w["lost"] = true
+			return {"@no": "a MultiMesh whose places are lost"}
 		var me = _enc(o.mesh, w)
 		if me is Dictionary and me.has("@no"):
 			return me
-		e = {"multi": [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, o.buffer], "of": me}
+		e = {"multi": [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, buf], "of": me}
 	elif o is Shape3D or o is PrimitiveMesh:
 		var vals := {}
 		for p in o.get_property_list():
@@ -512,6 +533,14 @@ static func _enc_res(o: Object, w: Dictionary):
 		e = {"image": [im.get_width(), im.get_height(), im.has_mipmaps(), im.get_format(), im.get_data()]}
 	else:
 		return {"@no": "a %s" % o.get_class()}
+	if not o is Material and not e.has("plain") and not o.get_meta_list().is_empty():   # (what a script has noted on it; a "plain" one's are among its properties)
+		var notes := {}
+		for n in o.get_meta_list():
+			var x = _enc(o.get_meta(n), w)
+			if x is Dictionary and x.has("@no"):
+				return x
+			notes[n] = x
+		e["notes"] = notes
 	w["ids"][id] = w["res"].size()
 	w["res"].append(e)
 	return {"@r": w["ids"][id]}
@@ -600,7 +629,11 @@ static func _read(k: String) -> Dictionary:
 		if data == null:
 			DirAccess.remove_absolute(p)   # (damaged: made again)
 			return {}
-	hits += 1
+	if PieceCopies.helped:
+		misses += 1   # (made by a copy just now: as new to this PC as what is made here, its shaders too. main.gd asks for that)
+	else:
+		hits += 1
+	_took[short(k)] = snappedf(data[3], 0.1)
 	var live := []        # the file's resources, as they are in this run
 	live.resize((data[1] as Array).size())
 	for e: Array in data[0]:
@@ -633,7 +666,7 @@ static func _load(p: String):
 	if f.get_buffer(16) != _sum(packed):
 		return null
 	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	if not data is Array or data.size() != 3:
+	if not data is Array or data.size() != 4:
 		return null
 	data.append(size)
 	return data
@@ -699,7 +732,7 @@ static func _reader() -> void:
 			_ahead.erase(p)   # (gone, or damaged: whoever asks for it finds out)
 		elif _ahead.has(p):   # (not dropped meanwhile)
 			_ahead[p] = data
-			_held += int(data[3])
+			_held += int(data[4])
 		_ahead_lock.unlock()
 
 
@@ -712,7 +745,7 @@ static func _take(p: String):
 		var begun := _ahead.has(p)
 		if got != null:
 			_ahead.erase(p)
-			_held -= int(got[3])
+			_held -= int(got[4])
 		elif not begun:
 			_todo.erase(p)
 		_ahead_lock.unlock()
@@ -742,11 +775,17 @@ static func note() -> void:
 	var files := _used.keys()
 	_ahead_lock.unlock()
 	files = files.filter(func(p): return FileAccess.file_exists(p)).map(func(p): return str(p).get_file())
-	var text := JSON.stringify({"version": version(), "files": files})
+	var text := JSON.stringify({"version": version(), "files": files, "build": PieceCopies.build(), "map": PieceCopies.map, "took": _took})
 	if not FileAccess.file_exists(dir + NOTE) or FileAccess.get_file_as_string(dir + NOTE) != text:
 		var f := FileAccess.open(dir + NOTE, FileAccess.WRITE)
 		if f != null:
 			f.store_string(text)
+
+
+# What the pieces of the last noted map took to make, whichever build made them (piece_copies.gd: the dearest first).
+static func took_before() -> Dictionary:
+	var was = JSON.parse_string(FileAccess.get_file_as_string(dir + NOTE)) if FileAccess.file_exists(dir + NOTE) else null
+	return was["took"] if was is Dictionary and was.get("took") is Dictionary else {}
 
 
 static func _match(v, e, live: Array) -> void:
@@ -809,6 +848,7 @@ static func _live(i: int, res: Array, live: Array):
 		o = ArrayMesh.new()
 		o.set("_surfaces", surfaces)
 		o.resource_name = e["name"]
+		o.custom_aabb = e["box"]
 	elif e.has("multi"):
 		var mesh = _dec(e["of"], res, live) if e["of"] != null else null
 		if mesh is Dictionary:
@@ -834,5 +874,10 @@ static func _live(i: int, res: Array, live: Array):
 			if v is Dictionary and v.has("@no"):
 				return null
 			o.set(n, v)
+	for n in e.get("notes", {}):
+		var v = _dec(e["notes"][n], res, live)
+		if v is Dictionary and v.has("@no"):
+			return null
+		o.set_meta(n, v)
 	live[i] = o
 	return o

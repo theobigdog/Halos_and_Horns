@@ -75,6 +75,7 @@ static func _fresh() -> void:
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
 	var FirstDraw := preload("res://scripts/first_draw.gd")
 	FirstDraw.fresh = new or not good
+	FirstDraw.bare = not good
 	if FirstDraw.fresh:
 		FirstDraw.forget_shown()
 

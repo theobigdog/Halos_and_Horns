@@ -982,11 +982,13 @@ static func window_box(root: Node3D, at: Vector3, len: float, seed: int) -> void
 		mm.use_colors = true
 		mm.mesh = bed_flower(kinds[k])
 		mm.instance_count = 9
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in 9:
 			var x := -len * 0.5 + len * (i * 3 + k + 0.5) / 27.0
 			var s := rng.randf_range(0.17, 0.23) * (1.25 if k == 2 else 1.0)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at + Vector3(x, 0, rng.randf_range(-0.06, 0.06))))
-			mm.set_instance_color(i, cols[k])
+			to.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at + Vector3(x, 0, rng.randf_range(-0.06, 0.06))))
+			to.set_instance_color(i, cols[k])
+		to.done()
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "WindowBox%d" % k
 		mi.multimesh = mm

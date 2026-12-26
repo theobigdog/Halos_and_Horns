@@ -79,7 +79,6 @@ func _run() -> void:
 	DH.preview_time = 0.0   # (the beam points along +x)
 	DH.reset_cooldown()
 	clear_blinds()
-	main.time_left = 0.0
 	for i in 30:
 		await frames(1)
 		if main.state == main.State.HUNTING:

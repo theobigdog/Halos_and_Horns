@@ -38,11 +38,6 @@ func _run() -> void:
 	main.role = "demon"
 	main.start_practice()
 	await frames(3)
-	main.time_left = 0.0
-	for i in 60:
-		await frames(1)
-		if main.state == main.State.HUNTING:
-			break
 	main.time_left = 9999.0
 	p = main.player
 	await _teleport()

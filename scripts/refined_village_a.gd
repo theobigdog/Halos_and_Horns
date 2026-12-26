@@ -1158,7 +1158,7 @@ static func put_sole(root: Node3D, mesh: ArrayMesh, at := Transform3D.IDENTITY) 
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = 1
-	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	load("res://scripts/multi_fill.gd").fill(mm, [Transform3D.IDENTITY])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = _mat("stone")

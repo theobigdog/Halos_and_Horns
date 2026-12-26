@@ -1,7 +1,9 @@
 # What you see of a roof holds you up, eaves, cornices, awnings and all (Ted, Dec 20: "Props are held up by the same things
 # demons are, overhangs included"; roof_solids.gd). Run:
 #   godot --headless --fixed-fps 60 -s res://tests/test_eaves.gd
-# Drops a loose prop, a demon and a disguise on an overhang of each building; checks every building's drawn roof against its
+# Drops a loose prop, a demon and a disguise on an overhang of each building. (Dec 25: a disguise with its middle past the edge
+# slides off, as a real prop does, unless its player holds Ctrl: tipping.gd. So Ctrl is held, and without it a disguise must
+# end just as a real prop put on the very spot it came down on.) Checks every building's drawn roof against its
 # solid one, so a changed roof says so (run tools/make_roof_solids.gd again); and that nobody is kept off a roof they
 # could cross, or out of a doorway under one.
 extends SceneTree
@@ -109,20 +111,41 @@ func _run() -> void:
 		await frames(90)
 		least.append(p.global_position.y - ORG.y)
 		p.global_position.y -= 60.0
-		for form: String in ["", "books"]:
+		var landed := Vector3.INF
+		var stays := false
+		for form: String in ["", "books", "books, let go"]:
 			if player.possessed_type != "":
 				player.unpossess()
-			player.test_input = {}
+			player.test_input = {"dir": Vector2.ZERO, "sneak": true} if form == "books" else {}
 			player.global_position = ORG + Vector3(0, 40, 0)
 			if form != "":
-				player.force_possess(form)
+				player.force_possess("books")
 			player.global_position = at
 			player.velocity = Vector3.ZERO
-			await frames(60)
-			least.append(player.global_position.y - ORG.y)
+			for i in 60:
+				await frames(1)
+				if form == "books, let go" and landed == Vector3.INF and player.is_on_floor():
+					landed = player.global_position
+			if form == "books, let go":
+				stays = player.global_position.y - ORG.y > float(s[2]) - 0.25
+			else:
+				least.append(player.global_position.y - ORG.y)
+		player.test_input = {}
 		player.unpossess()
 		player.global_position = ORG + Vector3(30, 0.1, 30)
 		check(least.all(func(y: float) -> bool: return y > float(s[2]) - 0.25), "%s: its overhang holds up a loose prop, a demon and a disguise (at %.2f, %.2f, %.2f m; it is at %.2f)" % [kind, least[0], least[1], least[2], s[2]])
+		var same := false
+		for by: float in [0.0, 0.015]:   # (right on the edge: tipping.gd OUT gives a disguise 1 cm there, so the real one is tried 1.5 cm further in too)
+			if landed == Vector3.INF or same:
+				break
+			main._spawn_prop("books", landed + Vector3.UP * 0.03 + ((at - landed) * Vector3(1, 0, 1)).limit_length(by), Vector3.ZERO)
+			p = main.props[main.props.size() - 1]
+			await frames(1)
+			main.knock_prop(p.get_meta("prop_index"), Vector3.ZERO)
+			await frames(90)
+			same = stays == (p.global_position.y - ORG.y > float(s[2]) - 0.25)
+			p.global_position.y -= 60.0
+		check(same, "%s: without Ctrl a disguise %s, and so does a real prop on the same spot" % [kind, "stays up there" if stays else "slides off the edge"])
 		# ---- the whole roof, as solid as it's drawn ----
 		var f := PackedVector3Array()
 		for ch in b.get_children():

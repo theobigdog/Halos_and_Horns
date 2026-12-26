@@ -251,7 +251,7 @@ static func _own_grain(m: Material) -> Material:
 
 
 static func _warp_multi(kind: String, mm: MultiMesh, w: Warp):
-	var buf := mm.buffer      # (one read, one write: a round builds its pieces on a worker thread)
+	var buf: PackedFloat32Array = load("res://scripts/multi_fill.gd").numbers(mm)      # (one read, one write: a round builds its pieces on a worker thread)
 	var n := mm.instance_count
 	if buf.is_empty() or n == 0:
 		return mm             # (nothing is drawn: a headless run)

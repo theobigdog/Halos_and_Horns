@@ -108,14 +108,16 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary, key := "") -> v
 			mm.use_custom_data = src.use_custom_data
 			mm.mesh = src.mesh
 			mm.instance_count = src.instance_count
-			for i in mm.instance_count:
-				var it := src.get_instance_transform(i)
-				it.origin += lift.call(xf * it.origin)
-				mm.set_instance_transform(i, it)
-				if mm.use_colors:
-					mm.set_instance_color(i, src.get_instance_color(i))
-				if mm.use_custom_data:
-					mm.set_instance_custom_data(i, src.get_instance_custom_data(i))
+			var b: PackedFloat32Array = load("res://scripts/multi_fill.gd").numbers(src)
+			var step := b.size() / maxi(mm.instance_count, 1)
+			for o in range(0, b.size(), maxi(step, 1)):
+				var at := Vector3(b[o + 3], b[o + 7], b[o + 11])
+				at += lift.call(xf * at)
+				b[o + 3] = at.x
+				b[o + 7] = at.y
+				b[o + 11] = at.z
+			if not b.is_empty():
+				mm.buffer = b
 			(c as MultiMeshInstance3D).multimesh = mm
 			now[c.get_index()] = mm
 		elif c is MeshInstance3D and c.name != "Block":
