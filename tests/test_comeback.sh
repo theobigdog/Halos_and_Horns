@@ -10,7 +10,7 @@
 #   MATCH 3: Dan is an angel this time: he crashes, and is back among the angels for their win.
 #
 # Usage: GODOT=/path/to/godot tests/test_comeback.sh        (PORT=7777; MATCH="1 2 3"; RELAY=1 [RPORT=24699]: through a relay
-#        server on this computer). About two minutes a match: a silent player is waited for, on purpose.
+#        server on this computer; STEAM=1 with HH_STEAM_PLUGIN: over Steam's own lines). About two minutes a match: a silent player is waited for, on purpose.
 # (bodies built in the background, as in the real game: without it a headless game stands still for seconds on each new look)
 export HH_ASYNC_BODIES=1
 set -u
@@ -34,12 +34,14 @@ match() {
 		relay=$!
 		sleep 2
 		host_arg="--host-relay"; net="--relay=127.0.0.1:$RPORT"
+	elif [ "${STEAM:-0}" = 1 ]; then
+		host_arg="--host-steam"; net="--steam=127.0.0.1:${RPORT:-24699}"
 	fi
 	bot() { local log=$1; shift; timeout 190 "$GODOT" --headless -- --join=$join $net --autobot --comeback-probe=$OVEN --quit-after-round "$@" > "$OUT/$log.log" 2>&1 & }
 	timeout 200 "$GODOT" --headless -- $host_arg $net --any-copy --name=Abe --autobot --comeback-probe=$OVEN --autostart=4 --hide=5 --hunt=$hunt --hurt=Dan \
 		--quit-after-round --roles=Abe:angel,Ben:angel,Cal:demon,Dan:$([ $n = 3 ] && echo angel || echo demon) > "$OUT/host.log" 2>&1 &
 	local host=$!
-	if [ -n "$relay" ]; then
+	if [ "$host_arg" != --host ]; then
 		has "$OUT/host.log" '\[room\] code' 60
 		join=$(grep -m1 -oE '\[room\] code [A-Z0-9]{5}' "$OUT/host.log" | awk '{print $3}')
 	else

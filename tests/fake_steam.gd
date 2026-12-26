@@ -69,6 +69,10 @@ func setLobbyData(lobby: int, key: String, value: String) -> bool:
 	return true
 
 
+func getLobbyData(lobby: int, key: String) -> String:
+	return world.lobbies[lobby].data.get(key, "") if world.lobbies.has(lobby) else ""
+
+
 func addRequestLobbyListStringFilter(key: String, value: String, how: int) -> void:
 	_filters[key] = [value, how]
 

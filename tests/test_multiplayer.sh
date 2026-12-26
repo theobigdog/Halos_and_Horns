@@ -7,6 +7,8 @@
 # Usage: GODOT=/path/to/godot tests/test_multiplayer.sh
 #        RELAY=1 GODOT=... tests/test_multiplayer.sh    the same match through a relay
 #                                                       server running on this computer
+#        STEAM=1 HH_STEAM_PLUGIN=... GODOT=... tests/test_multiplayer.sh    ...over Steam's own lines, by plain address
+#                                                       (Steam must be running: scripts/steam_peer.gd, steam_api.gd)
 # PORT=7831 / RELAY_PORT=24731: other ports, so several matches can run on one PC at once.
 # (bodies built in the background, as in the real game: without it a headless game stands still for seconds on each new look)
 export HH_ASYNC_BODIES=1
@@ -27,18 +29,21 @@ if [ "${RELAY:-0}" = 1 ]; then
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="$NET --relay=127.0.0.1:$RELAY_PORT"
+elif [ "${STEAM:-0}" = 1 ]; then
+	HOST_ARG="--host-steam"
+	NET="$NET --steam=127.0.0.1:$RELAY_PORT"
 fi
 
 timeout 330 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --name=Abe --autobot --give-sense --sure-drops ${BEN_SKILLS:+--sure-pools} --autostart=5 --hide=14 --hunt=150 --quit-after-round --skills=possess,fear 	--roles=Abe:demon,Ava:angel,Ben:demon,Cal:angel,Dee:demon > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
-if [ -n "$RELAY_PID" ]; then
+if [ "$HOST_ARG" != --host ]; then
 	for i in $(seq 90); do   # (up to 45 s: a cold start takes 15-20 s before the room opens)
 		JOIN=$(grep -m1 -oE '\[room\] code [A-Z0-9]{5}' "$OUT/host.log" | awk '{print $3}')
 		[ -n "$JOIN" ] && break
 		sleep 0.5
 	done
-	echo "relay room code: ${JOIN:-none}"
+	echo "room code: ${JOIN:-none}"
 fi
 for n in Ava Ben Cal Dee; do
 	extra=""
@@ -177,6 +182,9 @@ if grep -q 'now playing as angel' "$OUT/Late.log" 2>/dev/null; then
 fi
 if [ -n "$RELAY_PID" ]; then
 	check "the match went through the relay (room $JOIN)" "grep -q 'halos-and-horns room $JOIN opened' '$OUT/relay.log'"
+fi
+if [ "$HOST_ARG" = --host-steam ]; then
+	check "the match went over Steam's lines" "grep -q '\[steam\] room open' '$OUT/host.log'"
 fi
 if grep -q 'picked up sense\|picked up quick' "$OUT/host.log"; then
 	check "a power-up aura shows on other players' screens" "grep -q '\[aura\] angel (own body) shows' '$OUT'/*.log"

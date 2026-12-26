@@ -266,9 +266,13 @@ func _lobby_made(result: int, lobby: int) -> void:
 func _lobbies_found(lobbies: Array) -> void:
 	if _server or _lobby != 0 or not _asking:
 		return
+	# (only ones that say our code: this may be the answer to a search that was given up on)
+	var ours := lobbies.filter(func(l): return steam.getLobbyData(l, "code") == room_code)
+	if ours.is_empty() and not lobbies.is_empty():
+		return
 	_asking = false
-	if not lobbies.is_empty():
-		_lobby = lobbies[0]
+	if not ours.is_empty():
+		_lobby = ours[0]
 		_asked_at = Time.get_ticks_msec()
 		steam.joinLobby(_lobby)
 	elif Time.get_ticks_msec() - _opened_at >= look_for_ms:

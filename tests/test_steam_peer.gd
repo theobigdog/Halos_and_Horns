@@ -157,6 +157,7 @@ func _lobbies() -> void:
 	var ava := _player(w, 1002)
 	ava.steam.ready_at = Time.get_ticks_msec() + 2500   # (Steam has only just started: connecting now would fail)
 	ava.join(code)
+	ava._on_found([w.lobbies.keys()[-1]])   # (a late answer to some earlier search: ZZZZZ's lobby)
 	await _until([host, ava], func(): return _in(ava) and host._clients.size() == 1, 6000)
 	check(_in(ava) and host._clients.keys() == [ava.get_unique_id()], "a friend joins with the code, and both ends agree on their number")
 	var search: Dictionary = ava.steam.asked[0]
@@ -242,7 +243,9 @@ func _lobbies() -> void:
 	await _until([dropped], func(): return _in(dropped))
 	dropped = null   # (never closed)
 	check(not w.lobbies.values().any(func(l): return l.members.has(1010)), "a host that's thrown away leaves no lobby open behind it")
-	w.accounts.clear()   # (they hold each other)
+	for a: FakeSteam in w.accounts.values():   # (they hold each other)
+		a._news.clear()
+	w.accounts.clear()
 	w.lines.clear()
 	check(SteamPeer._no_ids("lost 76000000000000000 at 27016") == "lost # at 27016", "nobody's Steam id goes in the log")
 
