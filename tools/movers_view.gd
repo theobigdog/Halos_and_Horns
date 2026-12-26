@@ -6,6 +6,8 @@
 #   --shots=all, or some of SHOTS   --look=0..3, or "all" (each look's own picture)   --color=#336699   --low (Low graphics)
 #   --pos=x,y,z --at=x,y,z --fov=60 --only=belt|wheel|carousel --out=name   one picture from anywhere
 #   --scale=x,y,z   the piece's size
+#   --film=6        that many moments, 1/30 s apart, side by side, of --crop=x,y,w,h (in the 1600 x 1000 picture), three times as
+#                   big: does anything sparkle as it moves? Prints how much a pixel changes from one to the next, at --msaa=0..2
 #   --cost          no pictures: what the piece costs to draw from there, 1920 x 1080 (shown and hidden by turns, the middle
 #                   one of many). Add --gpu-index 1 before -s for the built-in graphics; compare with --shots=car_near
 extends SceneTree
@@ -206,6 +208,33 @@ func _tris(n: Node) -> int:
 	return t
 
 
+func _film(vp: SubViewport, many: int, crop: Rect2i, file: String) -> void:
+	var t0 := Rides.preview_time
+	var strip := Image.create_empty(crop.size.x * 3 * mini(many, 3), crop.size.y * 3 * ceili(many / 3.0), false, Image.FORMAT_RGB8)
+	var last: Image = null
+	var change := 0.0
+	for i in many:
+		Rides.preview_time = t0 + i / 30.0
+		for f in 4:
+			await process_frame
+		var img := vp.get_texture().get_image().get_region(crop)
+		img.convert(Image.FORMAT_RGB8)
+		if last != null:
+			var a := img.get_data()
+			var b := last.get_data()
+			var sum := 0
+			for k in a.size():
+				sum += absi(a[k] - b[k])
+			change += float(sum) / a.size()
+		last = img
+		var big: Image = img.duplicate()
+		big.resize(crop.size.x * 3, crop.size.y * 3, Image.INTERPOLATE_NEAREST)
+		strip.blit_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(i % 3, i / 3) * big.get_size())
+	Rides.preview_time = t0
+	strip.save_png(file)
+	print("change from one moment to the next: %.2f of 255; wrote %s" % [change / maxi(many - 1, 1), file])
+
+
 func _cost(vp: SubViewport, what: String) -> void:
 	var piece: Node3D = _room.get_child(0)
 	var took := [[], []]
@@ -235,7 +264,7 @@ func _go() -> void:
 	vp.size = Vector2i(1600, 1000)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][int(args.get("msaa", "2"))]
 	get_root().add_child(vp)
 	if args.has("cost"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -310,6 +339,10 @@ func _go() -> void:
 				await process_frame
 			if args.has("cost"):
 				await _cost(vp, "%s, look %d" % [s[0], look])
+				continue
+			if args.has("film"):
+				var r: PackedStringArray = str(args.get("crop", "600,300,260,170")).split(",")
+				await _film(vp, int(args["film"]), Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])), "res://tools/previews/movers_film_%s_%d.png" % [str(args.get("out", s[0])), look])
 				continue
 			var file := "res://tools/previews/movers_%s_%d.png" % [s[0], look]
 			vp.get_texture().get_image().save_png(file)
