@@ -9,7 +9,7 @@
 # THE DUCK: under something low (`room`, from character_rig.gd: how high the hair and the crown may come) the body goes
 # down further, into a squat with its back bent, as far as it takes and no further (`duck`, 0 .. 1). In a skirt it kneels:
 # the cloth goes only about halfway with the thighs, and a squat's came out through the front of every gown. (So there a
-# thigh never goes further forward than that body's own crouch takes it, ducked or not: `bends`.)
+# thigh never goes as far forward as that body's own crouch takes it, ducked or not: `bends`.)
 extends SkeletonModifier3D
 
 var amount := 0.0
@@ -42,6 +42,7 @@ const DUCK_BACK := 0.2
 # ...and how far each part of the back bends then, the head up again to look ahead (degrees)
 const DUCK_LEAN := {"hips": 24.0, "spine": 24.0, "chest": 14.0, "head": -46.0}
 const KNEEL_LEAN := {"hips": 0.0, "spine": 38.0, "chest": 24.0, "head": -46.0}
+const SKIRT := 0.7              # (that share of its own bends' thigh: at all of it a knee just showed)
 const TRUNK := ["hips", "spine", "chest", "head"]
 const STRETCH := 0.9999         # the most of its length a leg is stretched to
 
@@ -84,9 +85,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var thigh := hips * sk.get_bone_pose(l[0])
 		var shin := thigh * sk.get_bone_pose(l[1])
 		var foot := shin * sk.get_bone_pose(l[2])
-		var toes := foot * sk.get_bone_pose(l[3])
 		at.append([thigh, shin, foot])
-		sole = minf(sole, minf(minf((foot * (l[4] as Vector3)).y, (foot * (l[5] as Vector3)).y), (toes * (l[6] as Vector3)).y))
+		sole = minf(sole, _sole(sk, l, foot, 0.0))
 	# the trunk
 	var done := _bent(over, poses, duck)
 	var up := over
@@ -130,10 +130,10 @@ func _step(sk: Skeleton3D, l: Array, hips: Transform3D, thigh0: Transform3D, shi
 			# the knee down in front of it, the shin back along the floor, the foot up on its toes
 			knee = from + d.rotated(Vector3.RIGHT, past)
 			toes = clampf((past - 0.1) * 1.8, 0.0, 1.2)
-			var was := _sole(l, foot)
+			var was := _sole(sk, l, foot, 0.0)
 			foot.basis = Basis(Vector3.RIGHT, toes) * foot.basis
 			var x := foot.origin.x - knee.x
-			var y := foot.origin.y + was - _sole(l, foot) - knee.y
+			var y := foot.origin.y + was - _sole(sk, l, foot, toes) - knee.y
 			var z := sqrt(maxf(b * b - x * x - y * y, 0.0))
 			ankle = knee + Vector3(x, y, lerpf(z if ankle.z > knee.z else -z, -z, smoothstep(0.0, 0.2, past))).normalized() * b
 	var q_hips := hips.basis.get_rotation_quaternion()
@@ -146,9 +146,10 @@ func _step(sk: Skeleton3D, l: Array, hips: Transform3D, thigh0: Transform3D, shi
 		sk.set_bone_pose_rotation(l[3], sk.get_bone_pose_rotation(l[3]) * Quaternion(Vector3.RIGHT, -toes))
 
 
-# How high the heel and the ball of a foot are, the lower one.
-static func _sole(l: Array, foot: Transform3D) -> float:
-	return minf((foot * (l[4] as Vector3)).y, (foot * (l[5] as Vector3)).y)
+# How high the sole of a foot is at its lowest (heel, ball, the tip of the toes), the toes curled up by `curl`.
+static func _sole(sk: Skeleton3D, l: Array, foot: Transform3D, curl: float) -> float:
+	var toes := foot * sk.get_bone_pose(l[3]) * Transform3D(Basis(Vector3.RIGHT, -curl), Vector3.ZERO)
+	return minf(minf((foot * (l[4] as Vector3)).y, (foot * (l[5] as Vector3)).y), (toes * (l[6] as Vector3)).y)
 
 
 # The hips, spine, chest and head (skeleton space) crouched `amount` and ducked `d`.
@@ -210,7 +211,7 @@ func _duck_for(over: Transform3D, poses: Array) -> float:
 func _know(sk: Skeleton3D) -> void:
 	_for = sk
 	_kneels = bends != BENDS
-	_thigh = -deg_to_rad(float(bends["upperleg.l"][1])) if _kneels else 0.0
+	_thigh = -deg_to_rad(float(bends["upperleg.l"][1])) * SKIRT if _kneels else 0.0
 	_marks = PackedVector3Array()
 	_trunk = []
 	_over = []
