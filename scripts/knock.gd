@@ -162,8 +162,14 @@ func _edge_toward(flat_dir: Vector3) -> Array:
 	var best := flat_dir
 	var reach := _radius()
 	var best_dot := -2.0
-	for ax in [[basis.x, size.x], [basis.z, size.z]]:
+	var up := 1   # (which of its own ways is up: one lying on its side, or standing on its end, has others: Dec 26)
+	for i: int in [0, 2]:
+		if absf(basis[i].y) > absf(basis[up].y) + 0.01:
+			up = i
+	for ax in [[basis.x, size.x], [basis.y, size.y], [basis.z, size.z]]:
 		var v: Vector3 = ax[0]
+		if v == basis[up]:
+			continue
 		v.y = 0.0
 		if v.length() < 0.01:
 			continue
@@ -174,6 +180,36 @@ func _edge_toward(flat_dir: Vector3) -> Array:
 				best = v * s
 				reach = float(ax[1]) * 0.5
 	return [best, reach]
+
+
+# Which way a shove along `dir` takes it over ([way, reach], _edge_toward), [] if it stays up: there is no room, or nothing to go over.
+# Nothing is knocked onto its end (Dec 26: benches and bicycles stood on one end after a shove along their length; 397 of
+# the 910 ways to shove a box did that): where that is how it would land, it falls to the side instead if that is lower than it
+# stands, the way it was pushed a little toward, or else only rocks. (tipping.gd: a disguise that goes over by itself lies lower, too.)
+func _goes_over(dir: Vector3) -> Array:
+	var first := _edge_toward(dir)
+	if _lies_low(first[0]):
+		return first if _tip_clear(first) else []
+	var across := Vector3.UP.cross(first[0])
+	var side := _edge_toward(across if across.dot(dir) > -0.02 else -across)
+	for e: Array in [side, _edge_toward(-(side[0] as Vector3))]:
+		if _lies_low(e[0]) and _tip_clear(e):
+			return e
+	return []
+
+
+# Gone over that way, does it lie no higher than it stands now, and not on an end?
+func _lies_low(way: Vector3) -> bool:
+	if not PropLib.TYPES.has(type_name):
+		return true
+	var b := Basis(Vector3.UP.cross(way).normalized(), PI * 0.5) * basis
+	return PropLib.half_tall(type_name, b) <= PropLib.half_tall(type_name, basis) + 0.01 and not Settle.on_end(type_name, b)
+
+
+# The middle of what it stands on.
+func _foot_middle() -> Vector3:
+	var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
+	return Vector3(mid.x, pos.y - ground_offset, mid.z)
 
 
 func _height() -> float:
@@ -247,15 +283,17 @@ func hit(impulse: Vector3) -> void:
 		_flop_speed = 0.6
 	var flat := Vector3(dv.x, 0.0, dv.z)
 	var speed := flat.length()
-	if speed < 0.05 or tipped or _round() or _tilt > 0.0 or _flop > 0.0:
+	var stands_on_end := tipped and Settle.on_end(type_name, basis)
+	if speed < 0.05 or tipped and not stands_on_end or _round() or _tilt > 0.0 or _flop > 0.0:
 		return
 	# Tall, narrow things go over easily; squat, wide ones mostly wobble.
-	var tip_speed := clampf(TIP_BASE * (_radius() * 2.0) / _height(), 0.9, 6.0)
+	var tip_speed := clampf(TIP_BASE * (_radius() * 2.0) / _height(), 0.9, 6.0) if not stands_on_end else 0.9
 	# (Dec 20, Ted: the Odd Cadet synth by the music store's window "rolled through the wall, out the window": it
 	# tipped over toward the wall a hand's width away, and the fall itself never looked at the wall. A prop with no
 	# room to go over just rocks against what's in the way.)
-	if speed >= tip_speed and _tip_clear(_edge_toward(flat / speed)):
-		var edge := _edge_toward(flat / speed)
+	var over := _goes_over(flat / speed) if speed >= tip_speed else []
+	if not over.is_empty():
+		var edge := over
 		_tip_dir = edge[0]
 		_tip_reach = edge[1]
 		_tilt_vel = 2.0 + (speed - tip_speed) * 0.7
@@ -420,7 +458,7 @@ func step(delta: float) -> void:
 
 # The bottom edge it's falling over on (it moves along with the prop if it slides).
 func _update_pivot() -> void:
-	_pivot = Vector3(pos.x, pos.y - ground_offset, pos.z) + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
+	_pivot = _foot_middle() + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
 
 
 func _finish_tipping() -> void:
@@ -432,7 +470,7 @@ func _finish_tipping() -> void:
 	ground_offset = pos.y - _pivot.y
 	_tilt = 0.0
 	_tilt_vel = 0.0
-	tipped = true
+	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
 	_thump(0.8)
 	if main:
 		Effects.dust(main.fx_parent(), Vector3(pos.x, _pivot.y, pos.z), _height() * 0.5, 10)
@@ -447,7 +485,7 @@ func _apply() -> void:
 	elif _wobble != 0.0:
 		# rock on the bottom edge it's leaning toward
 		var lean := _wobble_dir if _wobble > 0.0 else -_wobble_dir
-		var edge := Vector3(pos.x, pos.y - ground_offset, pos.z) + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
+		var edge := _foot_middle() + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
 		var r := Basis(Vector3.UP.cross(lean).normalized(), absf(_wobble))
 		xf = Transform3D(r, edge - r * edge) * xf
 	prop.global_transform = xf
@@ -650,7 +688,7 @@ func _tip_clear(edge: Array) -> bool:
 	if not prop.is_inside_tree():
 		return true
 	var dir: Vector3 = edge[0]
-	var pivot := Vector3(pos.x, pos.y - ground_offset, pos.z) + dir * float(edge[1])
+	var pivot := _foot_middle() + dir * float(edge[1])
 	var axis := Vector3.UP.cross(dir).normalized()
 	if axis.length() < 0.5:
 		return true
