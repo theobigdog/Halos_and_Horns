@@ -1789,6 +1789,10 @@ static func _other(kind: String, look: int) -> Node3D:
 # `sign`: the words on a building that carries a name board (the corner shop's; null = its own default name,
 # "" = a blank board). A map piece's "sign" key.
 static func make(kind: String, look: int = 0, sign = null) -> Node3D:
+	return load("res://scripts/flat_solids.gd").mend(_make(kind, look, sign))   # (no round deck that a crate falls into: Dec 26)
+
+
+static func _make(kind: String, look: int, sign) -> Node3D:
 	if use_owners and Owners.OF.has(kind) and Owners.OF[kind] != "":
 		var by := _part(Owners.OF[kind])
 		if Owners.OF[kind] in ["Plants", "SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
