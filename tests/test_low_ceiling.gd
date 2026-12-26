@@ -45,6 +45,121 @@ func box(c: Vector3, s: Vector3) -> StaticBody3D:
 	return b
 
 
+# In a low room (Ted, Dec 25: "a problem with being up against a ceiling, and no longer being able to select props to change
+# into while up there"): against its walls and in its corners, as something tall, tiny or thin, looking every way there is,
+# as the view swings round and as the form changes, the camera is never outside it, nor in its walls, floor or ceiling. And
+# a prop right beside us can always be picked. The room's own walls end at its ceiling, as a house's do.
+func _low_room(p: Node) -> void:
+	var at: Vector3 = main.DEMON_SPAWN + Vector3(60, 80, 0)
+	const W := 2.6       # half as wide as it is inside
+	for tall: float in [2.4, 1.9]:
+		var made := [box(at + Vector3(0, -0.1, 0), Vector3(W * 2 + 0.4, 0.2, W * 2 + 0.4)), box(at + Vector3(0, tall + 0.1, 0), Vector3(W * 2 + 0.4, 0.2, W * 2 + 0.4))]
+		for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			made.append(box(at + d * (W + 0.1) + Vector3.UP * tall * 0.5, Vector3(0.2 if d.x != 0.0 else W * 2 + 0.4, tall, 0.2 if d.z != 0.0 else W * 2 + 0.4)))
+		await frames(2)
+		for t: String in ["lamp", "apple", "furniture/pictureframe_standing_A", "crate", "halloween/gravestone", ""]:
+			if t != "" and PropLib.height(t) > tall:
+				continue
+			var half: Vector2 = Vector2(PropLib.dims(t).x, PropLib.dims(t).z) * 0.5 if t != "" else Vector2(0.4, 0.4)
+			var out := 0
+			var worst := ""
+			var unpicked := []
+			for spot: Vector2 in [Vector2(0, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(0, 0)]:   # (against the back wall, in a corner, against the left one, in the middle)
+				for up: float in [0.0, 1.0]:   # (on the floor; and right up under the ceiling, on a shelf's end)
+					var foot: float = up * maxf(tall - (PropLib.height(t) if t != "" else 1.8) - 0.03, 0.0)
+					if up > 0.0 and foot < 0.2:
+						continue
+					var here := at + Vector3(spot.x * (W - half.x - 0.004), foot + 0.002, spot.y * (W - half.y - 0.004))
+					var stand := box(here + Vector3(0, -foot * 0.5 - 0.002, 0), Vector3(half.x * 2.0, foot, half.y * 2.0)) if foot > 0.0 else null
+					p.test_input = {}
+					p.unpossess()
+					p.velocity = Vector3.ZERO
+					p.global_position = at
+					p.rotation.y = 0.0
+					p.pivot.rotation = Vector3(-0.3, 0, 0)
+					await frames(3)
+					if t != "":
+						p.become_possessed(t, here, 0.0, -1)
+					else:
+						p.global_position = here
+					# (it glides there and eases in: that counts as well; then round and round, up and down, by fits and starts)
+					for i in 130:
+						if i >= 20:
+							p.pivot.rotation.y = (i - 20) * 0.11 if i < 90 else floorf((i - 90) / 5.0) * 2.1
+							p.pivot.rotation.x = -0.35 + 0.75 * sin(i * 0.23)
+						await frames(1)
+						await process_frame
+						var cam: Vector3 = p.camera.global_position - at
+						if absf(cam.x) > W - 0.02 or absf(cam.z) > W - 0.02 or cam.y > tall - 0.02 or cam.y < 0.02:
+							out += 1
+							worst = "%s, %d: %s" % [spot, i, cam.snapped(Vector3.ONE * 0.01)]
+					# a crate right beside it
+					if foot == 0.0:
+						var side := Vector3(-signf(spot.x) if spot.x != 0.0 else 1.0, 0, 0)
+						main._spawn_prop("crate", here + side * (half.x + 0.55), Vector3.ZERO)
+						var crate: Node3D = main.props[-1]
+						await frames(2)
+						var picked := false
+						for pitch: float in [-0.3, -0.6, -0.9, -1.2, 0.0]:
+							for off: float in [0.0, 0.25, -0.25, 0.5, -0.5]:
+								p.pivot.rotation = Vector3(pitch, atan2(-side.x, -side.z) + off, 0)
+								await frames(12)
+								p.force_update_transform()
+								var hit: Dictionary = p._aim_prop(p.spring.spring_length + p.POSSESS_REACH)
+								picked = picked or (not hit.is_empty() and hit["collider"] == crate)
+								if picked:
+									break
+							if picked:
+								break
+						if not picked:
+							unpicked.append(spot)
+						main.props.erase(crate)
+						crate.free()
+					if stand:
+						stand.free()
+					await frames(1)
+			check(out == 0, "%s in a room %.1f m high, at its walls and corners: the view stays inside (%d frames out%s)" % [t if t != "" else "the demon", tall, out, "; " + worst if worst != "" else ""])
+			check(unpicked.is_empty(), "...and a crate right beside it can be picked (not at %s)" % str(unpicked))
+		for b in made:
+			b.free()
+		await frames(1)
+
+
+# Under a flight of stairs, open below: the view stays under it too, crouched right in under the low end or further out.
+func _under_stairs(p: Node) -> void:
+	var at: Vector3 = main.DEMON_SPAWN + Vector3(90, 80, 0)
+	var made := [box(at + Vector3(0, -0.1, 0), Vector3(14, 0.2, 14))]
+	for i in 14:
+		made.append(box(at + Vector3(0, 0.3 + 0.2 * i, 1.6 - 0.28 * i), Vector3(2.4, 0.22, 0.32)))
+	await frames(2)
+	var over := 0
+	var n := 0
+	for t: String in ["apple", "crate", "barrel"]:
+		for z: float in [0.6, 0.0, -0.5]:
+			var roof: float = 0.3 + 0.2 * floorf((1.6 - z) / 0.28) - 0.11
+			if PropLib.height(t) > roof - 0.25:
+				continue
+			p.test_input = {}
+			p.unpossess()
+			p.global_position = at + Vector3(4, 0.05, 0)
+			p.rotation.y = 0.0
+			await frames(3)
+			p.become_possessed(t, at + Vector3(0.1, 0.005, z), 0.0, -1)
+			for i in 90:
+				p.pivot.rotation = Vector3(-0.25, i * 0.07, 0)
+				await frames(1)
+				await process_frame
+				if i > 20:
+					n += 1
+					# (is there a stair between the prop and where it is seen from?)
+					var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * PropLib.height(t) * 0.5, p.camera.global_position, 1, [p.get_rid()])
+					if not p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+						over += 1
+	check(n > 300 and over == 0, "under a flight of stairs it sees from under them (%d of %d looks had a stair between)" % [over, n])
+	for b in made:
+		b.free()
+
+
 func _run() -> void:
 	await frames(5)
 	main.start_practice()
@@ -173,5 +288,8 @@ func _run() -> void:
 	var rig2 = p.visual_root.get_child(p.visual_root.get_child_count() - 1)
 	check(p._pivot_low == 0.0 and rig2.low == 1.0, "in the open: the usual view and height")
 	floor_.free()
+	main.rescue_off = true   # (off the map, on purpose)
+	await _low_room(p)
+	await _under_stairs(p)
 	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
 	quit(1 if failures > 0 else 0)
