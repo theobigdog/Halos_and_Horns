@@ -2452,6 +2452,11 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
+	var on := _ride_at(pos + Vector3.UP * 0.2, 0.5)
+	if not on.is_empty() and on[0].path != null:   # (and rides on without a pause)
+		_ride_on = on
+		_ride_seat = {}
+		path_t = Rides.host_now()
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
 	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
@@ -2636,9 +2641,11 @@ func _ride_along() -> void:
 		if by.length() < 0.5:
 			_mantle_to += by
 			_mantle_from += by
-	elif _shove == null:   # (else what we go with is taken along, and we with it: shoved.gd)
+	elif _shove != null:   # (what we go with is taken along, and we with it: shoved.gd, went_along)
+		_ride_seat = {}
+	elif _pull_time <= 0.0:   # (pulled somewhere, the goods beside us don't go by the belt either: vortex.gd)
 		_ride_path(on[0], int(on[1]), host_t)
-	if _shove == null or on.is_empty() or on[0].path == null:
+	if _shove == null:
 		path_t = host_t
 	if not on.is_empty() and on[0].path == null:
 		if _mantle_time > 0.0:
@@ -2658,6 +2665,13 @@ func _ride_along() -> void:
 				if possessed_type != "":
 					turn_with(on[0].turned(_ride_t, t))
 	_ride_t = t
+
+
+# Going with a shove, what we go with was taken this far by the belt or the cabin under it, up to the moment `t` (Rides.host_now()).
+func went_along(by: Vector3, t: float) -> void:
+	_ride_step += by
+	global_position += by
+	path_t = t
 
 
 # The prop we are goes round with the deck; the camera does not.

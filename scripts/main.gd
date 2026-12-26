@@ -2688,6 +2688,7 @@ func _reset_round_props(seed_value: int) -> void:
 	_auth_fires.clear()
 	_clear_pools()
 	fires.clear()
+	_pushed_off.clear()
 	_possessions.clear()
 	rng.seed = seed_value
 	bouncies.clear()
@@ -4753,6 +4754,7 @@ func _process(delta: float) -> void:
 		_check_cherubs(delta)
 		_check_naughty(delta)
 		_check_pools(delta)
+		_check_belts(delta)
 		if state == State.HUNTING:
 			powerups.decider_tick(delta)
 			_check_sense(delta)
@@ -6503,7 +6505,7 @@ func fx(kind: String, args: Array) -> void:
 		"portal":
 			_portal_fx(int(args[0]))
 		"prop_rest":
-			_prop_rest_here(int(args[0]), args[1], float(args[2]))
+			_prop_rest_here(int(args[0]), args[1], float(args[2]), float(args[3]) if args.size() > 3 else -1.0)
 		"prop_fall":
 			_prop_fall_here(int(args[0]), args[1], float(args[2]))
 		"sense_cherub":
@@ -6560,14 +6562,19 @@ func _shriek(where: Vector3) -> void:
 
 
 # Host: how the props differ from the fresh layout right now (taken by demons, or
-# moved by vacuums), so someone joining mid-round sees the same thing as everyone.
+# moved by vacuums), so someone joining mid-round sees the same thing as everyone. (One that was knocked about and rides a belt now:
+# where it is at this moment, and which moment that is.)
 func prop_state() -> Array:
 	var gone := []
 	var moved := []
+	var now := Rides.host_now()
 	for i in props.size():
 		var prop = props[i]
+		var on: Array = Rides.rides_now(get_tree(), prop, now) if is_instance_valid(prop) and prop.has_meta("rides_from") else []
 		if not is_instance_valid(prop) or not prop.is_in_group("prop"):
 			gone.append(i)
+		elif not on.is_empty():
+			moved.append([i, on[0].origin, on[0].basis, prop.get_meta("ground_offset", 0.0), now])
 		elif prop.has_meta("moved_basis"):
 			moved.append([i, prop.get_meta("moved_to"), prop.get_meta("moved_basis"), prop.get_meta("ground_offset", 0.0)])
 		elif prop.has_meta("moved_to"):
@@ -6582,7 +6589,7 @@ func apply_prop_state(gone: Array, moved: Array) -> void:
 		var i := int(m[0])
 		if i >= 0 and i < props.size() and is_instance_valid(props[i]):
 			if m.size() >= 4:
-				_prop_rest_here(i, Transform3D(m[2], m[1]), float(m[3]))
+				_prop_rest_here(i, Transform3D(m[2], m[1]), float(m[3]), float(m[4]) if m.size() > 4 else -1.0)
 			else:
 				props[i].global_position = m[1]
 
@@ -6608,8 +6615,10 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	_stop_knock(prop)
 	if _blast_just(pos):
 		return   # (it blew up, or burst: nothing of it is left behind to fade away in the middle of that)
+	Rides.let_go(get_tree(), prop)
 	prop.global_position = pos
 	prop.rotation = Vector3(0.0, yaw, 0.0)   # back upright, even if it had been knocked over
+	Rides.came_to_rest(get_tree(), prop, prop.global_transform, Rides.host_now())   # (left on a belt it fades away on it)
 	prop.visible = true
 	for c in prop.get_children():
 		if c is CollisionShape3D:
@@ -6619,6 +6628,56 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	if player and prop is PhysicsBody3D and player.global_position.distance_to(pos) < 3.0:
 		player.let_past(prop)
 	Effects.dissolve(prop, 6.0)
+
+
+# ---------- too big for a hatch (Dec 25: rides.gd) ----------
+# What a belt takes to a wall it doesn't fit through waits there, and those behind it don't. So it is shoved off sideways: a real prop and a
+# demon who looks like one by the same push. Word of a demon takes a moment to come and the push a moment to get there, so real ones
+# aren't pushed the very moment either: each time after a wait of its own, and what the way there and back takes comes off a demon's,
+# with what the others see them late by. All first guesses.
+const PUSH_OFF := 4.0          # m/s at least, whatever it weighs (from the far side of the belt more: as far as it has to slide)
+const PUSH_OFF_AFTER := 0.25   # s it waits at least...
+const PUSH_OFF_SPREAD := 0.35  # ...and up to this much more
+const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on the others' screens (remote_player.gd INTERP_DELAY, and the relay)
+var _belts_in := 0.0
+var _pushed_off := {}          # who -> how often this round
+
+
+func _check_belts(delta: float) -> void:
+	_belts_in -= delta
+	if _belts_in > 0.0 or state not in [State.HIDING, State.HUNTING]:
+		return
+	_belts_in = 0.05
+	for r in Rides._with_paths(get_tree()):
+		for h: Array in r.held_props():
+			if h[0].is_in_group("prop"):   # (not what is left of one that somebody was)
+				_push_off(r, h[0], str(h[0].get_meta("prop_type", "")), h[1])
+		for h: Array in _held_disguises(r):
+			_push_off(r, h[0], h[1], h[2])
+
+
+# Who waits there as a prop: [[who, as what, for how long]].
+func _held_disguises(r: Node3D) -> Array:
+	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
+	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
+		out.append([player, player.possessed_type, player.ride_held + (SEEN_LATE if mode == "online" else 0.0)])
+	return out
+
+
+func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float) -> void:
+	var n: int = _pushed_off.get(who.get_instance_id(), 0)
+	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + n * 78.233) * 43758.5453, 1.0)
+	if PropLib.is_fixed(type_name) or waited < PUSH_OFF_AFTER + PUSH_OFF_SPREAD * at_random:
+		return
+	_pushed_off[who.get_instance_id()] = n + 1
+	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
+	var inward := n % 4 == 3
+	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward) + 0.1, 0.0) + 1.0))
+	var push: Vector3 = (r.outward(who.global_position) * (-speed if inward else speed) * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
+	if who.is_in_group("prop"):
+		knock_prop(int(who.get_meta("prop_index", -1)), push)
+	else:
+		_shove_disguise(who, push)
 
 
 # The vortex drags nearby props toward its middle (vortex.gd moves them every frame). Every computer runs the
@@ -6636,6 +6695,18 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 		near.append(prop)
 		prop.set_meta("moved_to", Vortex.final_position(center, prop.global_position))   # (for anyone joining later)
 	v.pull(near)
+	v.dropped = _vortex_dropped
+
+
+# ...and it has let go of one. On a belt it goes on by that, on every screen from the host's place and moment.
+func _vortex_dropped(prop: Node3D) -> void:
+	var t := Rides.host_now()
+	if not Rides.came_to_rest(get_tree(), prop, prop.global_transform, t):
+		return
+	var offset := PropLib.origin_height(str(prop.get_meta("prop_type", "")), prop.global_basis)
+	prop.set_meta("ground_offset", offset)
+	if is_authority():
+		prop_rested(int(prop.get_meta("prop_index")), prop.global_transform, offset, t)
 
 
 # ---------- loose props: shoving them about (see knock.gd) ----------
@@ -6811,13 +6882,14 @@ func _knock_here(index: int, impulse: Vector3) -> void:
 	Knock.on(self, props[index], index).hit(impulse)
 
 
-# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot.
-func prop_rested(index: int, xf: Transform3D, offset: float) -> void:
+# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot. (`at`: when, by Rides.host_now(): on a belt it
+# is somewhere else already as they hear of it.)
+func prop_rested(index: int, xf: Transform3D, offset: float, at := -1.0) -> void:
 	if net and net.is_host:
-		net.send_fx("prop_rest", [index, xf, offset], -1)
+		net.send_fx("prop_rest", [index, xf, offset, at], -1)
 
 
-func _prop_rest_here(index: int, xf: Transform3D, offset: float) -> void:
+func _prop_rest_here(index: int, xf: Transform3D, offset: float, at := -1.0) -> void:
 	if index < 0 or index >= props.size() or not is_instance_valid(props[index]):
 		return
 	var prop: StaticBody3D = props[index]
@@ -6825,9 +6897,11 @@ func _prop_rest_here(index: int, xf: Transform3D, offset: float) -> void:
 	if k and k.is_physics_processing():
 		k.set_physics_process(false)
 		k.queue_free()
+	prop.set_meta("ground_offset", offset)
+	if at >= 0.0 and Rides.came_to_rest(get_tree(), prop, xf, at):
+		return
 	prop.set_meta("moved_to", xf.origin)
 	prop.set_meta("moved_basis", xf.basis)
-	prop.set_meta("ground_offset", offset)
 	if prop.global_transform.origin.distance_to(xf.origin) < 0.01:
 		prop.global_transform = xf
 		return

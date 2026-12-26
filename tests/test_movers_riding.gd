@@ -160,6 +160,7 @@ func _run() -> void:
 	main.start_round()
 	await step(5)
 	main.rescue_off = true   # (off the map on purpose)
+	main._belts_in = INF     # (nor is anything shoved off a belt it waits on: test_movers_round.gd)
 	player = main.player
 	box(ORG + Vector3(0, -0.5, 0), Vector3(300, 1, 300))
 	_boxes.clear()
@@ -884,7 +885,7 @@ func _come_to_rest() -> void:
 	await clear_up([r, w, twin], [wide, keg, no, p, q, copy, good, beside, gone])
 
 
-# The game's own knocking (knock.gd as it is today, main told of the end as it will be).
+# The game's own knocking (knock.gd).
 func _knocked() -> void:
 	Rides.round_begins(self, clock)
 	var r := ride("conveyor_belt", ORG)
@@ -899,11 +900,10 @@ func _knocked() -> void:
 		if k == null or not k.is_physics_processing():
 			break
 	var lay := p.global_transform
-	check(p.has_meta("moved_to") and absf(sd(r, lay.origin).y) < Belt.HALF, "...and lies still on the belt when it is done, today")
-	var ok: bool = Rides.came_to_rest(self, p, lay, clock)
+	check(not p.has_meta("moved_to") and r._riders.has(p.get_instance_id()) and absf(sd(r, lay.origin).y) < Belt.HALF, "...and rides again when it is done")
 	var t := clock
 	await step(60)
-	check(ok and absf(ahead(r, sd(r, lay.origin).x, sd(r, p.global_position).x) - Belt.SPEED * (clock - t)) < 0.001, "...told so, it rides on (%.2f m in a second)" % p.global_position.distance_to(lay.origin))
+	check(absf(ahead(r, sd(r, lay.origin).x, sd(r, p.global_position).x) - Belt.SPEED * (clock - t)) < 0.001, "...on from there (%.2f m in a second)" % p.global_position.distance_to(lay.origin))
 	# knocked again
 	main.knock_prop(int(p.get_meta("prop_index")), Vector3(0.0, 1.0, 9.0))
 	await step(2)

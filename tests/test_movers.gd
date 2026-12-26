@@ -113,6 +113,7 @@ func _run() -> void:
 	main.start_round()
 	await step(5)
 	main.rescue_off = true   # (off the map on purpose)
+	main._belts_in = INF     # (nor is anything shoved off a belt it waits on: test_movers_round.gd)
 	player = main.player
 	box(ORG + Vector3(0, -0.5, 0), Vector3(200, 1, 200))
 	await _paths()

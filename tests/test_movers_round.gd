@@ -114,6 +114,10 @@ func _run() -> void:
 	await step(5)
 	await _starts()
 	await _levers()
+	await _too_big()
+	await _knocked()
+	await _others_hear()
+	await _taken_over()
 	Rides.preview_time = -1.0
 	print("test_movers_round: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -200,3 +204,245 @@ func _levers() -> void:
 	PowerLinks.host_fire(trigger("lever"))
 	await step(120)
 	check(main.props[0].global_position.distance_to(stood) > 1.5, "...till its lever is pulled")
+
+
+# ---------------------------------------------------------------- too big for the hatch
+
+# As a prop standing like `xf` (its foot).
+func be(kind: String, xf: Transform3D) -> void:
+	if player.possessed_type != "":
+		player.unpossess()
+	player.global_position = Vector3(0, 25, 12)
+	player.force_possess(kind)
+	player.rotation.y = 0.0
+	player.pivot.rotation.y = 0.0
+	player.visual_root.rotation.y = xf.basis.get_euler().y
+	player.velocity = Vector3.ZERO
+	player.teleport_to(xf.origin)
+	player.global_position = xf.origin
+
+
+func off_belt(p: Vector3) -> bool:
+	return the("conveyor_belt").part_at(p, clock) < -1
+
+
+func _too_big() -> void:
+	# from the far side of the belt too
+	map_with([["crate", 0.0, -0.6, 0.0], ["crate", -1.6, 0.6, 0.0]], 6.0, 0.8)
+	await round_as("demon")
+	await step(420)
+	var near: Array = main.props.slice(0, 2).map(func(p: Node3D) -> float: return sd(p.global_position).y)
+	check(near.all(func(d: float) -> bool: return d > Belt.EDGE + 0.1) and main.props.slice(0, 2).all(func(p: Node3D) -> bool: return p.global_position.y - float(p.get_meta("ground_offset", 0.0)) < 0.05), "wherever on the belt it waits, it ends up on the floor beside it (%.2f and %.2f m from its middle)" % near)
+	# two too tall for the hatch, and behind them one that fits
+	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -1.0, 0.0, 90.0], ["pot", -2.6, 0.0, 0.0]])
+	await round_as("demon")
+	var goods: Array = main.props.slice(0, 3)
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var came := [-1.0, -1.0]
+	var pushed := [-1.0, -1.0]
+	var off := [-1.0, -1.0]
+	for i in 540:
+		await step()
+		for h: Array in the("conveyor_belt").held_props():
+			var k: int = goods.find(h[0])
+			if k in [0, 1] and came[k] < 0.0:
+				came[k] = clock - h[1]
+		for k in 2:
+			var knock: Node = goods[k].get_node_or_null("Knock")
+			if pushed[k] < 0.0 and came[k] >= 0.0 and knock != null and knock.is_physics_processing():
+				pushed[k] = clock - came[k]
+			if off[k] < 0.0 and off_belt(goods[k].global_position):
+				off[k] = clock - came[k]
+	for k in 2:
+		check(pushed[k] >= main.PUSH_OFF_AFTER and pushed[k] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.1 and off[k] > 0.0 and off[k] < 2.0 and off_belt(goods[k].global_position),
+				"a %s too tall for the hatch is shoved off sideways after %.2f s, and off it is after %.2f s" % [["server_rack", "stand_mixer"][k], pushed[k], off[k]])
+	check(ahead(there, sd(goods[2].global_position).x) > 1.0 and not off_belt(goods[2].global_position), "...and what comes behind them and fits goes through")
+	# a demon who looks like one: the same
+	for kind: String in ["server_rack", "crate"]:
+		if kind == "crate":
+			map_with([], 1.2, 0.8)
+			await round_as("demon")
+		be(kind, on_belt(there - 1.4))
+		var waited := 0.0
+		var shoved := -1.0
+		var gone := -1.0
+		for i in 300:
+			await step()
+			waited = maxf(waited, player.ride_held)
+			if shoved < 0.0 and player._shove != null:
+				shoved = waited
+			if gone < 0.0 and off_belt(player.global_position):
+				gone = i * DT
+		check(shoved >= main.PUSH_OFF_AFTER and shoved < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.1 and gone > 0.0 and off_belt(player.global_position),
+				"a demon as a %s is shoved off just so (after %.2f s, off after %.2f s)" % [kind, shoved, gone])
+	# the group's rule: things are hardly knocked about
+	GameRules.current = GameRules.clean({"knock": 0.25})
+	be("crate", on_belt(there - 1.4))
+	await step(300)
+	check(off_belt(player.global_position), "by a rule that shoves are a quarter as hard, off it goes all the same")
+	GameRules.current = GameRules.standard()
+	player.unpossess()
+
+
+# ---------------------------------------------------------------- knocked about on it
+
+func knock_of(p: Node) -> Node:
+	var k := p.get_node_or_null("Knock")
+	return k if k != null and k.is_physics_processing() else null
+
+
+func rides(p: Node) -> bool:
+	return the("conveyor_belt")._riders.has(p.get_instance_id()) or the("big_wheel")._riders.has(p.get_instance_id())
+
+
+# The same shove on the belt as it runs and as it stands: how far it goes along the belt and across it, less what the belt did.
+func shoved_on(kind: String, push: Vector3, runs: bool, as_us := false) -> Array:
+	map_with([] if as_us else [[kind, -3.0, 0.0, 20.0]], 6.0, 6.0)
+	await round_as("demon")
+	var belt := the("conveyor_belt")
+	Rides.set_still(belt, not runs)
+	await step(60)
+	var who: Node3D = player if as_us else main.props[0]
+	if as_us:
+		be(kind, on_belt(sd(AT + Vector3(-3, 0, Belt.BEND)).x, 0.0, deg_to_rad(20.0) - belt.path.yaw(0.0)))
+		await step(10)
+	var from := sd(who.global_position)
+	var own: float = belt.own(clock)
+	if as_us:
+		main._shove_disguise(player, push * PropLib.shove_mass(kind))
+	else:
+		main.knock_prop(0, push * PropLib.shove_mass(kind))
+	var steps := 0
+	while steps < 400 and (steps < 3 or (player._shove != null if as_us else knock_of(who) != null)):
+		steps += 1
+		await step()
+	await step(2)
+	var to := sd(who.global_position)
+	return [ahead(from.x, to.x) - Belt.SPEED * (belt.own(clock) - own), to.y - from.y, steps, who]
+
+
+func _knocked() -> void:
+	for kind: String in ["crate", "wheelie_bin"]:
+		var stands: Array = await shoved_on(kind, Vector3(-1.4, 0, 0.1), false)
+		var runs: Array = await shoved_on(kind, Vector3(-1.4, 0, 0.1), true)
+		var p: Node3D = runs[3]
+		check(absf(stands[0]) > 0.1 and absf(stands[0] - runs[0]) < 0.02 and absf(stands[1] - runs[1]) < 0.02, "a %s knocked along a belt goes as far on it as on one that stands (%.2f m, %.2f m)" % [kind, stands[0], runs[0]])
+		check(rides(p) and p.has_meta("rides_from") and not p.has_meta("moved_to"), "...and rides on from there when it has come to rest")
+		var a: Array = await shoved_on(kind, Vector3(-1.4, 0, 0.1), true, true)
+		check(absf(a[0] - runs[0]) < 0.06 and absf(a[1] - runs[1]) < 0.06, "...a demon as a %s the same (%.2f m)" % [kind, a[0]])
+		var at := sd(player.global_position).x
+		await step(60)
+		check(absf(ahead(at, sd(player.global_position).x) - Belt.SPEED) < 0.03, "...who rides on as well (%.2f m in a second)" % ahead(at, sd(player.global_position).x))
+	# off the floor beside it, up onto it is too high; pushed on from its own end: a crate thrown on from above lands on it and rides
+	map_with([["crate", -2.0, 2.2, 0.0]], 6.0, 6.0)
+	await round_as("demon")
+	var c: Node3D = main.props[0]
+	c.global_position.y = 0.0
+	await step(5)
+	check(not rides(c), "a crate on the floor beside the belt doesn't ride")
+	main.knock_prop(0, Vector3(0, 6.5, -3.4) * PropLib.shove_mass("crate"))
+	await step(3)
+	for i in 300:
+		await step()
+		if knock_of(c) == null:
+			break
+	check(rides(c) and absf(c.global_position.y - Belt.TOP) < 0.8, "...thrown up onto it, it does (%s)" % c.global_position)
+	var was := sd(c.global_position).x
+	await step(60)
+	check(absf(ahead(was, sd(c.global_position).x) - Belt.SPEED) < 0.01, "...at the belt's speed")
+	main.knock_prop(0, Vector3(0, 0, 5.0) * PropLib.shove_mass("crate"))
+	await step(1)
+	check(absf(ahead(was, sd(c.global_position).x) - Belt.SPEED * 1.02) < 0.05, "...and knocked again it starts from where it is by then")
+	await step(200)
+	check(not rides(c) and c.has_meta("moved_to") and c.global_position.y - float(c.get_meta("ground_offset")) < 0.05, "...off it: it lies on the floor beside it (%s, %s)" % [c.global_position, c.get_meta("ground_offset")])
+	# in a cabin
+	var wheel := the("big_wheel")
+	var i := 0
+	var pin: Vector3 = wheel._frame.global_transform * wheel.path.pin(i, wheel.own(clock))
+	main._prop_rest_here(0, Transform3D(Basis(), Vector3(pin.x, pin.y - Wheel.HANG, pin.z)), PropLib.origin_height("crate", Basis()), clock)
+	await step(30)
+	check(rides(c), "a crate set down in a cabin rides there")
+	main.knock_prop(0, Vector3(0.6, 0, 0) * PropLib.shove_mass("crate"))
+	var low := 0.0
+	for k in 120:
+		await step()
+		pin = wheel._frame.global_transform * wheel.path.pin(i, wheel.own(clock))
+		low = maxf(low, absf(c.global_position.y - (pin.y - Wheel.HANG)))
+	check(rides(c) and low < 0.03, "...and knocked there it slides over the cabin's floor as that goes up (%.0f mm off it at most)" % (low * 1000.0))
+
+
+# ---------------------------------------------------------------- what the others hear of it
+
+func _others_hear() -> void:
+	map_with([["crate", -2.0, 0.0, 0.0], ["pot", 0.0, 0.0, 0.0], ["pot", 9.0, 0.0, 0.0]], 6.0, 6.0)
+	await round_as("demon")
+	await step(60)
+	main.knock_prop(0, Vector3(-1.0, 0, 0) * PropLib.shove_mass("crate"))
+	main.knock_prop(2, Vector3(0.5, 0, 0) * PropLib.shove_mass("pot"))
+	await step(200)
+	var c: Node3D = main.props[0]
+	var told: Array = main.prop_state()
+	var row: Array = told[1].filter(func(m: Array) -> bool: return m[0] == 0)[0] if not told[1].filter(func(m: Array) -> bool: return m[0] == 0).is_empty() else []
+	check(row.size() == 5 and row[4] == clock and (row[1] as Vector3).distance_to(c.global_position) < 0.001, "someone who joins is told where a crate that was knocked about rides now, and when that was (%d rows)" % told[1].size())
+	check(told[1].all(func(m: Array) -> bool: return m[0] != 1) and told[1].any(func(m: Array) -> bool: return m[0] == 2 and m.size() == 4), "...not of the one that rides where the map had it, and the one on the floor as ever")
+	# (the joiner: as the map has it, and 0.4 s later)
+	await step(24)
+	var here := c.global_transform
+	the("conveyor_belt")._riders.erase(c.get_instance_id())
+	c.remove_meta("rides_from")
+	main._stop_knock(c)
+	c.global_position = Vector3(-8, 0, 8)
+	main.apply_prop_state([], told[1])
+	await step(1)
+	var far := ahead(sd(here.origin).x, sd(c.global_position).x) - Belt.SPEED * DT
+	check(rides(c) and absf(far) < 0.001 and (c.global_basis * here.basis.inverse()).get_rotation_quaternion().get_angle() < 0.02, "...and has it where it is by now (%.2f mm off)" % (far * 1000.0))
+	# the host's word on where it came to rest, 0.12 s late, and a little off from what this screen made of it
+	var said := Transform3D(c.global_basis, c.global_position + Vector3(0.05, 0, 0.04))
+	var at := clock
+	await step(7)
+	var before := c.global_position
+	main._prop_rest_here(0, said, c.get_meta("ground_offset"), at)
+	await step(1)
+	check(c.global_position.distance_to(before) < 0.03, "the host's word on where it came to rest makes it glide there, not jump (%.0f mm)" % (c.global_position.distance_to(before) * 1000.0))
+	await step(30)
+	check(absf(ahead(sd(said.origin).x, sd(c.global_position).x) - Belt.SPEED * (clock - at)) < 0.002 and absf(sd(c.global_position).y - sd(said.origin).y) < 0.002, "...and there it is, as late as the word came")
+	# pulled about by an orb: let go on the belt, they ride
+	await step(60)
+	c.set_meta("test", true)
+	main.broadcast_fx("vortex", [c.global_position + Vector3(0.6, 0.2, 0.2), false, 1])
+	await step(30)
+	check(not rides(c), "an orb pulls it off")
+	for i in 300:
+		await step()
+		if rides(c):
+			break
+	var let_go := sd(c.global_position)
+	await step(30)
+	check(rides(c) and absf(let_go.y) < Belt.HALF and absf(ahead(let_go.x, sd(c.global_position).x) - Belt.SPEED * 0.5) < 0.005, "...and what it lets go of over the belt rides on (%.2f m in half a second)" % ahead(let_go.x, sd(c.global_position).x))
+
+
+# ---------------------------------------------------------------- somebody becomes one of the goods
+
+func _taken_over() -> void:
+	map_with([["crate", -2.0, 0.1, 15.0], ["crate", -0.6, 0.1, 15.0]], 6.0, 6.0)
+	await round_as("demon")
+	await step(40)
+	var p: Node3D = main.props[0]
+	var other: Node3D = main.props[1]
+	var gap: Vector3 = other.global_position - p.global_position
+	player.global_position = p.global_position + Vector3(0, 0, 2.0)
+	main._authority_possess(player, 1, 0)
+	await step(1)
+	check(player.possessed_type == "crate" and (other.global_position - player.global_position).distance_to(gap) < 0.012, "a crate on the belt that somebody becomes is where it was among the goods (%.1f mm)" % ((other.global_position - player.global_position).distance_to(gap) * 1000.0))
+	var first: Vector3 = other.global_position - player.global_position
+	var worst := 0.0
+	for i in 60:
+		await step()
+		worst = maxf(worst, (other.global_position - player.global_position).distance_to(first))
+	check(worst < 0.002, "...and rides on with them without a pause (%.1f mm)" % (worst * 1000.0))
+	main.authority_release(1, player.global_position, player.shown_yaw())
+	player.unpossess()
+	player.global_position = Vector3(0, 1, 9)
+	first = other.global_position - p.global_position
+	await step(60)
+	check(p.visible and (other.global_position - p.global_position).distance_to(first) < 0.002 and not off_belt(p.global_position), "...and what is left of it, when they go, fades away riding too")

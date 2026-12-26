@@ -143,6 +143,7 @@ func round_as(role: String) -> void:
 	await step(5)
 	main.time_left = 100000.0
 	main.rescue_off = true   # (off the map on purpose)
+	main._belts_in = INF     # (nor is anybody shoved off a belt they wait on: test_movers_round.gd)
 	player = main.player
 	player.frozen = false
 

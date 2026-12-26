@@ -62,6 +62,7 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 	_k.by_hand = true
 	_k.prop = _prop
 	_k.vel = _p.velocity
+	_k.rode_at = _p.path_t
 	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
 	_prop.add_child(_k)
 	_at = _p.global_position
@@ -93,6 +94,7 @@ func step(delta: float, ride: Vector3) -> void:
 		_p.velocity = Vector3.ZERO
 		return
 	_k.step(delta)
+	_p.went_along(_k.rode, _k.rode_at)   # (a belt under it, or a cabin's floor: we go where it goes)
 	var to: Vector3 = _k.shown().origin
 	var here := _p.global_position
 	var v := (Vector3(to.x - here.x, 0.0, to.z - here.z) / delta).limit_length(FASTEST)

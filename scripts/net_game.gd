@@ -2108,8 +2108,12 @@ func _relay_states() -> void:
 # Everybody's body as this viewer may see it, one row each. In the order of the bodies' numbers, which are random and new
 # every round: they used to go out in the order people had joined, so the third row was the third to join, disguised or
 # not, round after round (Dec 22). A minion's row is made just as a player's is (it had three things fewer in it).
+# Whoever rides a belt or a cabin is put where it has taken them by this very moment, and the row says which moment that is, one more
+# thing at its end: so everybody can draw them where they are among the goods by now, not where they were. The host's moment, the same
+# for all of them, not the one they told us: how far off somebody's clock is would tell who it is, round after round.
 func _states_for(viewer: int) -> Array:
 	var states := []
+	var moment := Rides.host_now()
 	# (the angels' screens are dark while the demons hide, but their games used to be told where everybody went all the same:
 	# a hacked one only had to look. Now they hear of the demons when the hunt begins. Dec 25)
 	var blind: bool = _kept_dark(viewer)
@@ -2121,8 +2125,14 @@ func _states_for(viewer: int) -> Array:
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
-		states.append([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
-				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))])
+		var row := [rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
+				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))]
+		var taken := _taken_on(rec, moment)
+		if not taken.is_empty():
+			row[1] = taken["to"]
+			row[2] = wrapf(rec["yaw"] + taken["turn"], -PI, PI)
+			row.append(moment)
+		states.append(row)
 	for owner in minions:
 		if owner != viewer and not blind:
 			var m: Dictionary = minions[owner]
@@ -2266,7 +2276,8 @@ func s_states(states: Array) -> void:
 		if st[0] == my_eid or _removed.has(st[0]):
 			continue
 		var r := _get_or_make_remote(st[0])
-		r.apply_state(st[1], st[2], st[3], st[4], float(st[9]) if st.size() > 9 and (st[9] is float or st[9] is int) else -1.0)
+		r.apply_state(st[1], st[2], st[3], st[4], float(st[9]) if st.size() > 9 and (st[9] is float or st[9] is int) else -1.0,
+				float(st[10]) if st.size() > 10 and st[10] is float and is_finite(st[10]) else -1.0)
 		r.set_aura(st[5] if st.size() > 5 else "")
 		r.set_flying(st.size() > 6 and st[6])
 		r.set_crouch(st.size() > 7 and st[7])
@@ -2494,6 +2505,43 @@ func _ridden(rec: Dictionary, p: Vector3, t0: float, t1: float) -> Vector3:
 	return Rides.brought(get_tree(), Transform3D(Basis(Vector3.UP, rec["yaw"]), p), solid[0], solid[1], t0, t1).get("to", p)
 
 
+# Host: who waits, as a prop, at a wall that `r` takes them to and they don't fit through: [[who, as what, for how long by the ride's
+# time, with what our push will take to get to them and to be seen]]. (main._check_belts. What their own game says they do isn't asked.)
+const HELD_NEAR := 0.03      # m from it still is waiting at it
+const HELD_TOLD := 1.0       # s from one push to the next look
+
+func held_disguises(r: Node3D) -> Array:
+	var out := []
+	for id in _client_ids():
+		var rec: Dictionary = peers[id]
+		var at: float = rec.get("ride_at", -1.0)
+		if not rec["in_round"] or rec.get("form", "") == "" or at < 0.0 or r.part_at(rec["pos"], at) < -1 or now() < float(rec.get("held_told", 0.0)):
+			rec.erase("held_from")
+			continue
+		var solid := _solid_of(rec)
+		if r.way_ahead(solid[0], Transform3D(Basis(Vector3.UP, rec["yaw"]), rec["pos"]) * (solid[1] as Transform3D), HELD_NEAR * 2.0) > HELD_NEAR:
+			rec.erase("held_from")
+			continue
+		var own: float = r.own(at)
+		if not rec.has("held_from"):
+			rec["held_from"] = own
+		if own > rec["held_from"] and remotes.has(rec["eid"]):
+			out.append([remotes[rec["eid"]], rec["form"], own - rec["held_from"] + clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
+	return out
+
+
+# Host: where a ride has taken them by the moment `t`: Rides.brought's answer ({}: they don't ride).
+func _taken_on(rec: Dictionary, t: float) -> Dictionary:
+	var at: float = rec.get("ride_at", -1.0)
+	if at < 0.0:
+		return {}
+	var asked := [t, at, rec["pos"], rec["yaw"]]
+	if rec.get("taken_on", [[]])[0] != asked:   # (once for everybody we tell)
+		var solid := _solid_of(rec)
+		rec["taken_on"] = [asked, Rides.brought(get_tree(), Transform3D(Basis(Vector3.UP, rec["yaw"]), rec["pos"]), solid[0], solid[1], at, t)]
+	return rec["taken_on"][1]
+
+
 # In the wall a belt goes through, or in a hatch that is too small for them, or through it since we last heard? (The straight way may
 # well be free there, low down.) Leaning over, a disguise lies some way in between: it is refused only where it wouldn't fit however it
 # lay. And where they were stuck already (they changed shape there), any way out is good.
@@ -2659,7 +2707,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["sent_back"] = false
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
-		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"])
+		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
 
@@ -4375,6 +4423,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 		return
 	var rec: Dictionary = peers[id]
 	rec["grace_until"] = maxf(rec["grace_until"], now() + 1.3)
+	rec["held_told"] = now() + HELD_TOLD
 	_landed(rec)
 	# (as far as it may slide or roll, if nothing stops it)
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
@@ -4432,6 +4481,10 @@ func tell_possessed(id: int, type_name: String, pos: Vector3, yaw: float, index:
 
 @rpc("authority", "call_remote", "reliable")
 func s_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> void:
+	var prop = main.props[index] if index >= 0 and index < main.props.size() else null
+	if is_instance_valid(prop) and not Rides.rides_now(get_tree(), prop, Rides.host_now()).is_empty():
+		pos = prop.global_position   # (a belt has taken it on since the host said so: where it was on our screen till now)
+		yaw = prop.rotation.y
 	main.player.become_possessed(type_name, pos, yaw, index)
 
 

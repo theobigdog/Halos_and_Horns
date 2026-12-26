@@ -15,6 +15,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const Rides = preload("res://scripts/rides.gd")
 
 # All first guesses, for the group to test.
 const GRAVITY := 16.0
@@ -71,6 +72,8 @@ var by_hand := false            # ...and whoever has it calls step() (shoved.gd)
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
+var rode := Vector3.ZERO        # how far a belt or a cabin under it took it in the last step...
+var rode_at := -1.0             # ...up to this moment of the host's clock (rides.gd; -1: not on its way yet)
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
 # leaning, or left leaning by something else, turns from _flop_from to _flop_to once it is on the ground.
@@ -222,6 +225,12 @@ func hit(impulse: Vector3) -> void:
 		# itself, ran on and dropped it.)
 		set_physics_process(false)
 		return
+	if not by_hand and (resting or rode_at < 0.0):
+		rode_at = Rides.host_now()
+		var on := Rides.rides_now(prop.get_tree(), prop, rode_at)
+		if not on.is_empty():   # (a belt has had it till now: on from where it is by now, not from where it came to rest)
+			pos = on[0].origin
+			basis = (on[0] as Transform3D).basis.orthonormalized()
 	resting = false
 	set_physics_process(not by_hand)
 	if disguise:
@@ -284,9 +293,11 @@ func step(delta: float) -> void:
 			return
 		_path = []
 		prop.global_transform = Transform3D(basis, pos)
+		rode_at = Rides.host_now()
 		_thump(0.5)
 		_settle(false)
 		return
+	_ride()
 	var flat := Vector3(vel.x, 0.0, vel.z)
 	var speed := flat.length()
 	var mid := Vector3(0.0, _height() * 0.5, 0.0)
@@ -418,6 +429,31 @@ func step(delta: float) -> void:
 		_settle()
 
 
+# On a belt, or in a cabin of the big wheel: whatever else it does there, it is taken along as far as the walls let it, and turned with
+# the bends (rides.gd carry_loose). So one that comes to rest there does it on the belt, and rides on without a jolt.
+func _ride() -> void:
+	var from := rode_at
+	rode_at = Rides.host_now()
+	rode = Vector3.ZERO
+	if from < 0.0:
+		return
+	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at)
+	if got.is_empty():
+		return
+	var mid := Vector3(0.0, _height() * 0.5, 0.0)
+	var was := pos + basis * mid
+	pos = got["to"]
+	if got["turn"] != 0.0:
+		var b := Basis(Vector3.UP, got["turn"])
+		basis = b * basis
+		vel = b * vel
+		_tip_dir = b * _tip_dir
+		_wobble_dir = b * _wobble_dir
+		_flop_from = b * _flop_from
+		_flop_to = b * _flop_to
+	rode = pos + basis * mid - was
+
+
 # The bottom edge it's falling over on (it moves along with the prop if it slides).
 func _update_pivot() -> void:
 	_pivot = Vector3(pos.x, pos.y - ground_offset, pos.z) + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
@@ -489,12 +525,16 @@ func _settle(tell := true) -> void:
 	_apply()
 	if by_hand:
 		return
-	prop.set_meta("moved_to", prop.global_position)
-	prop.set_meta("moved_basis", prop.global_transform.basis)
+	# (on a belt or in a cabin it rides on from here. Then everybody is told, after a fall they could work out for themselves as well:
+	# where it is hangs on when it came down)
+	var rides: bool = not disguise and Rides.came_to_rest(prop.get_tree(), prop, prop.global_transform, rode_at)
+	if not rides:
+		prop.set_meta("moved_to", prop.global_position)
+		prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
-	if main and main.is_authority() and tell and not disguise:
-		main.prop_rested(index, prop.global_transform, ground_offset)
-		if prop.has_meta("leans") and main.has_method("_settle_props"):
+	if main and main.is_authority() and (tell or rides) and not disguise:
+		main.prop_rested(index, prop.global_transform, ground_offset, rode_at)
+		if prop.has_meta("leans") and not rides and main.has_method("_settle_props"):
 			main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
 	# Leave the node (and its sound) for a moment, then tidy up, unless it got
 	# shoved again in the meantime.

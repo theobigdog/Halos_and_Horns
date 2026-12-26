@@ -13,6 +13,7 @@ const Bodies = preload("res://scripts/bodies.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
+const Rides = preload("res://scripts/rides.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
 var role := ""
@@ -46,7 +47,7 @@ var _has_state := false
 const INTERP_DELAY := 0.1
 const EXTRAPOLATE := 0.1      # s: nothing newer yet, carry on the way it was going for at most this long
 const EXTRAPOLATE_ACCEL := 30.0   # m/s^2: at most this much of a turn or a fall's speeding up carries on with it
-var _snaps := []          # [time it was true there (their clock), position, yaw, a disguise's roll or tip], oldest first
+var _snaps := []          # [time it was true there (their clock), position, yaw, a disguise's roll or tip, when they rode there (-1: not), on what (_by_now)], oldest first
 var _off := 0.0           # our clock minus theirs, as near as we can tell
 var _off_set := false
 var _off_shown := 0.0     # ...and the one the slide uses: it eases to _off (a sudden change of _off, when an update
@@ -169,7 +170,8 @@ static func _here() -> float:
 
 
 # `at`: when this was true, by the sender's clock (net_game.tick_time()); -1: not known (timed as it arrives).
-func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, at := -1.0) -> void:
+# `ride_at`: they stood there on a belt or in a cabin at this moment, Rides.host_now() (-1: they don't ride). See _by_now.
+func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, at := -1.0, ride_at := -1.0) -> void:
 	if _vanished and not snap:
 		if new_role == role and _here() - _vanished_at < VANISH_LATE:
 			return   # (it would show them again, standing where they vanished, till the time is up)
@@ -199,6 +201,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		var jump := _snaps.is_empty() or (_snaps[-1][1] as Vector3).distance_to(pos) > maxf(3.0, 40.0 * (at - float(_snaps[-1][0])))
 		if not _has_state or jump:
 			_snaps.clear()
+			_rides_by = -1.0
 			global_position = pos
 			rotation.y = yaw
 			if _visual:
@@ -208,9 +211,9 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 				_shape.disabled = false
 				visible = true
 		if not _snaps.is_empty() and absf(at - float(_snaps[-1][0])) <= 0.0001:
-			_snaps[-1] = [at, pos, yaw, _pose_to]   # (the same moment again: the newer word on it)
+			_snaps[-1] = [at, pos, yaw, _pose_to, ride_at, null]   # (the same moment again: the newer word on it)
 		else:
-			_snaps.append([at, pos, yaw, _pose_to])   # (set_pose, next, says if it has turned since)
+			_snaps.append([at, pos, yaw, _pose_to, ride_at, null])   # (set_pose, next, says if it has turned since)
 		while _snaps.size() > 20:
 			_snaps.pop_front()
 	if snap:
@@ -222,6 +225,8 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		form = new_form
 		role = new_role
 		_rebuild()
+	if snap:
+		_body_rides()
 
 
 # Host: this demon was caught while invisible. It's an angel now, and angels are never hidden.
@@ -281,6 +286,7 @@ func _rebuild() -> void:
 	_pose_to = Transform3D.IDENTITY
 	for s: Array in _snaps:
 		s[3] = _pose_to   # (how the last look lay isn't how this one does)
+		s[5] = null
 	add_child(_visual)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
@@ -305,13 +311,81 @@ func _on_body_ready(v: Node3D) -> void:
 	_visual.visible = not _vanished
 
 
+# ---- On a belt, or in a cabin of the big wheel (Dec 25: rides.gd) ----
+# The goods beside them go by the clock, so they are where they are now; a player is drawn as they were a moment ago, 10 to 30 cm of
+# belt behind: that would give a disguise away. So each update is taken on by the belt from its moment to now, as far as the walls let
+# that body, and only what they do by themselves is a moment old.
+const RIDES_IN := 0.25       # s it takes to go over to that as they step on, and back as they step off (a first guess)
+var _rides_by := -1.0        # how far over to it they are, 0..1; -1: not drawn yet since they turned up
+var _taken := Vector3.ZERO   # how much further it has them now...
+var _taken_turn := 0.0       # ...and turned
+
+
+# An update, taken on to now ([]: they stood on nothing that goes anywhere).
+func _by_now(s: Array) -> Array:
+	if s[4] < 0.0:
+		return []
+	if s[5] == null or not (s[5].is_empty() or (is_instance_valid(s[5][0]) and s[5][0].is_inside_tree())):
+		var solid := Rides.box_of(form, PropLib.lying((s[3] as Transform3D).basis)) if form != "" else Bodies.solid(role, _crouched())
+		s[5] = Rides.aboard(get_tree(), Transform3D(Basis(Vector3.UP, s[2]), s[1]), solid[0], solid[1], s[4])
+	if s[5].is_empty():
+		return []
+	var xf := Rides.aboard_now(s[5], Rides.host_now())
+	return [s[0], xf.origin, s[2] + wrapf(xf.basis.get_euler().y - s[2], -PI, PI), s[3]]
+
+
+func _crouched() -> bool:
+	return is_instance_valid(_visual) and _visual.get("crouching") == true
+
+
+# Host: the body itself, which hits are judged on, is where it is now as well.
+func _body_rides() -> void:
+	var to := _by_now(_snaps[-1]) if not _snaps.is_empty() else []
+	if not to.is_empty():
+		global_position = to[1]
+		rotation.y = to[2]
+
+
+# As _smoothed, and taken on by what they ride.
+func _shown(delta: float) -> Array:
+	var rt := _here() - _off_shown - INTERP_DELAY
+	var sm := _between(_snaps, rt)
+	var i := _snaps.size() - 1
+	while i > 0 and rt < float(_snaps[i - 1][0]):
+		i -= 1
+	var b := _by_now(_snaps[i])
+	var a := _by_now(_snaps[i - 1]) if i > 0 else b
+	if not b.is_empty() and not a.is_empty():
+		var with := [a, b] if i > 0 else [b]
+		if i > 1:
+			var c := _by_now(_snaps[i - 2])
+			if not c.is_empty():
+				with.push_front(c)
+		var to := _between(with, rt)
+		_taken = to[0] - sm[0]
+		_taken_turn = wrapf(to[1] - sm[1], -PI, PI)
+	elif not b.is_empty() or not a.is_empty():   # (just on it, or just off)
+		var at: Array = _snaps[i] if a.is_empty() else _snaps[i - 1]
+		var to := b if a.is_empty() else a
+		_taken = to[1] - at[1]
+		_taken_turn = wrapf(to[2] - at[2], -PI, PI)
+	var on := 0.0 if b.is_empty() else 1.0
+	_rides_by = on if _rides_by < 0.0 else move_toward(_rides_by, on, delta / RIDES_IN)
+	if _rides_by <= 0.0:
+		return sm
+	return [sm[0] + _taken * _rides_by, sm[1] + _taken_turn * _rides_by, sm[2]]
+
+
 # Where this player was INTERP_DELAY seconds ago (by their clock), between the two updates around then.
 func _smoothed() -> Array:
-	var rt := _here() - _off_shown - INTERP_DELAY
-	if _snaps.size() == 1 or rt <= _snaps[0][0]:
-		return [_snaps[0][1], _snaps[0][2], _snaps[0][3]]
-	var a: Array = _snaps[-2]
-	var b: Array = _snaps[-1]
+	return _between(_snaps, _here() - _off_shown - INTERP_DELAY)
+
+
+static func _between(snaps: Array, rt: float) -> Array:
+	if snaps.size() == 1 or rt <= snaps[0][0]:
+		return [snaps[0][1], snaps[0][2], snaps[0][3]]
+	var a: Array = snaps[-2]
+	var b: Array = snaps[-1]
 	if rt >= float(b[0]):
 		# nothing newer yet (a late update): carry on a moment the way it was going, speeding up as it was (a fall
 		# keeps falling faster), then hold
@@ -321,19 +395,19 @@ func _smoothed() -> Array:
 			return [b[1], b[2], b[3]]
 		var vel: Vector3 = ((b[1] as Vector3) - (a[1] as Vector3)) / span
 		var acc := Vector3.ZERO
-		if _snaps.size() >= 3:
-			var c: Array = _snaps[-3]
+		if snaps.size() >= 3:
+			var c: Array = snaps[-3]
 			var span0 := maxf(float(a[0]) - float(c[0]), 0.001)
 			acc = ((vel - ((a[1] as Vector3) - (c[1] as Vector3)) / span0) / (0.5 * (span + span0))).limit_length(EXTRAPOLATE_ACCEL)
 			vel += acc * span * 0.5   # (the slope between the last two was their middle's; now is at the last one)
 		return [(b[1] as Vector3) + vel * ahead + acc * (0.5 * ahead * ahead), b[2], b[3]]
-	for i in range(_snaps.size() - 1, 0, -1):
-		a = _snaps[i - 1]
-		b = _snaps[i]
+	for i in range(snaps.size() - 1, 0, -1):
+		a = snaps[i - 1]
+		b = snaps[i]
 		if rt >= a[0]:
 			var f: float = (rt - a[0]) / maxf(b[0] - a[0], 0.001)
 			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), (a[3] as Transform3D).interpolate_with(b[3], f)]
-	return [_snaps[-1][1], _snaps[-1][2], _snaps[-1][3]]
+	return [snaps[-1][1], snaps[-1][2], snaps[-1][3]]
 
 
 # Placed for every drawn picture (see INTERP_DELAY): the look only. The host's own copy keeps its body where the
@@ -342,7 +416,7 @@ func _process(delta: float) -> void:
 	if not _has_state or _snaps.is_empty():
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
-	var sm := _smoothed()
+	var sm := _shown(delta)
 	_pose = sm[2]
 	if snap:
 		if _visual:
@@ -363,6 +437,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if snap and _has_state:
+		_body_rides()
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:
@@ -420,6 +496,7 @@ func set_pose(t: Transform3D) -> void:
 		_pose_to = _on_the_ground(t)
 	if not _snaps.is_empty():
 		_snaps[-1][3] = _pose_to
+		_snaps[-1][5] = null
 	if form != "" and PropLib.TYPES.has(form) and _pose_to.basis.is_finite():
 		# (Dec 14) its box lies the way it is drawn (up on edge through a gap, knocked over), so a shot at what you
 		# see hits what is there: the host judges hits on this body

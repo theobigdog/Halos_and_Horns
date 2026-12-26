@@ -695,6 +695,13 @@ static func rides_now(tree: SceneTree, prop: Node, t: float) -> Array:
 	return []
 
 
+# It is somebody's now, or what is left when they went: no belt has it any more.
+static func let_go(tree: SceneTree, prop: Node) -> void:
+	for r in _with_paths(tree):
+		r._riders.erase(prop.get_instance_id())
+	prop.remove_meta("rides_from")
+
+
 # It lies where it was told to, till this screen knows the time it rides by. (Pulled away by an orb since then: it doesn't wait.)
 static func _waits(prop: Node) -> bool:
 	if not prop.has_meta("rides_from") or not prop.has_meta("moved_to"):
@@ -778,6 +785,30 @@ static func brought(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Trans
 	return {}
 
 
+# The same for somebody who is drawn picture after picture from one word of them: looked up once ([]: they stood on nothing), and put
+# where they are at any moment after it (aboard_now) without another look at the walls. As the goods are.
+const AHEAD := 3.0      # m: not heard of for longer than this takes, they stop there
+
+static func aboard(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transform3D, t0: float) -> Array:
+	for r in _with_paths(tree):
+		var on: int = r.part_at(xf.origin, t0)
+		if on > -2:
+			var frame: Transform3D = r._frame.global_transform
+			var seat: Dictionary = r.path.seat_here(frame.affine_inverse() * xf, r.own(t0), Vector3.ZERO, on)
+			if r.path.has_method("way_ahead"):
+				var y: float = seat["y"]
+				seat["y"] = r.path.top   # (a hair over it or under it, it is on it: conveyor_belt.gd step_on)
+				seat["stop"] = minf(r.path.way_ahead(r.get_world_3d().direct_space_state, frame, seat, shape, rel, AHEAD), AHEAD)
+				seat["y"] = y
+			return [r, seat, t0]
+	return []
+
+
+static func aboard_now(on: Array, t: float) -> Transform3D:
+	on[1]["from"] = on[0].own(on[2])   # (word of a lever may have come since)
+	return on[0]._frame.global_transform * (on[0].path.place(on[1], on[0].own(t)) as Transform3D)
+
+
 # The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on
 # one. `xf`: where its origin is and how it is turned; `low`: its lowest point.
 static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float) -> Dictionary:
@@ -815,6 +846,12 @@ func outward(p: Vector3) -> Vector3:
 	if path == null or not path.has_method("outward"):
 		return Vector3.ZERO
 	return _frame.global_transform.basis * (path.outward(_frame.global_transform.affine_inverse() * p) as Vector3)
+
+
+# How far that way (or `inward`) the middle of what stands at `p` has to go till no belt and no rail is under it (m).
+func to_edge(p: Vector3, inward := false) -> float:
+	var d: float = path.along(_frame.global_transform.affine_inverse() * p).y
+	return ConveyorBelt.EDGE + (d if inward else -d)
 
 
 # How far what stands at `p` (part `fig`) is turned between two moments of its clock() (radians about the upright): a
