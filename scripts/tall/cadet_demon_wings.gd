@@ -1,8 +1,10 @@
 # The demon cadet's wings (cadet_demon.gd), put together from audio gear: the arm and the four fingers are telescopic chrome
 # aerials (tubes that step thinner at every collar, a little ball on each tip), jointed with graphite pods; where a demon's
 # claw would be, a big amplifier knob on the back of the wrist and a small speaker on its front. The skin is plum speaker
-# cloth, stretched like an umbrella's with a scalloped, frayed edge, a patch and a rip sewn up with cable, and down each
-# panel between two fingers a glowing wire laid as a wave clipped square, traveling slowly outward.
+# cloth, stretched like an umbrella's with a scalloped, frayed edge, one mended tear by his side, and down each panel between
+# two fingers a glowing wire laid as a wave clipped flat, traveling slowly outward.
+# (No mark here may look like a letter or a sign: the wave is a low, even, flat-topped one that never turns back, every period
+# the same, and the mended tear one soft curve under a close row of equal stitches. Keep both that way.)
 # Built where they hang from (his back), +x out: wing_motion.gd beats them by their joints and wing_fold.gd shuts them down
 # his back as he stands. Surface 0 the cloth (UV: x along the fingers, y panel + across; UV2: the panel laid flat, in model
 # units, x from its middle line, y out from the wrist; COLOR.r light, g how far from the free edge, b how wide it is there),
@@ -130,10 +132,25 @@ static func _panel(s, A: Array, B: Array, id: float, side: float) -> void:
 			rows[i].append(Vector3(p.x * side, p.y, p.z))
 			uvs[i].append(Vector2(t, id + u * 0.999))
 			var o := Vector2(p.x - W.x, p.y - W.y)
-			uv2s[i].append(Vector2(o.dot(over), o.dot(axis)))
+			var out := o.dot(axis)
+			# (halfway between the two fingers all the way out, bowed as they are: neither may cover half of a wave)
+			var mid := (_beside(A, axis, over, out) + _beside(B, axis, over, out)) * 0.5 if not inner else 0.0
+			uv2s[i].append(Vector2(o.dot(over) - mid, out))
 			cols[i].append(Color(1.0 - 0.5 * exp(-t * 9.0), clampf((end - t) * long / 0.25, 0.0, 1.0), clampf(pa.distance_to(pb) / 0.6, 0.0, 1.0), 1))
 	s.group()
 	G.grid_c(s, rows, cols, func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1), false, uvs, uv2s)
+
+
+# How far to the side of a panel's axis a finger lies, `out` along that axis from the wrist.
+static func _beside(rib: Array, axis: Vector2, over: Vector2, out: float) -> float:
+	var last := Vector2.ZERO
+	for p: Vector3 in rib:
+		var o := Vector2(p.x - W.x, p.y - W.y)
+		var at := Vector2(o.dot(over), o.dot(axis))
+		if at.y >= out:
+			return lerpf(last.x, at.x, clampf((out - last.y) / maxf(at.y - last.y, 0.0001), 0.0, 1.0))
+		last = at
+	return last.x
 
 
 # ---------------- the hardware ----------------
@@ -268,18 +285,17 @@ varying vec3 rp;
 varying vec4 vc;
 varying flat float pid;
 void vertex() { rp = CUSTOM0.xyz; vc = COLOR; pid = floor(UV.y + 0.0005); }
-float seg(vec2 p, vec2 a, vec2 b) {
-	vec2 d = b - a;
-	return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
-}
-// how far p is from a wave clipped square (cadet_look.gd's wave() at shape 2, as a line of even width): x along it
+// how far p is from a wave clipped flat (above it more than 0, below it less), a true function of x that never turns back: long tops and bottoms (0.41 of a period
+// each), short leaning steps between them (two thirds as long at the full height), the corners rounded
 float clipped(vec2 p, float per, float amp, float ph) {
-	float x = fract(p.x / per - ph) * per;
-	float h = 0.032 * per;
-	float d = min(seg(vec2(x, p.y), vec2(-h, -amp), vec2(h, amp)), seg(vec2(x, p.y), vec2(h, amp), vec2(0.5 * per - h, amp)));
-	d = min(d, seg(vec2(x, p.y), vec2(0.5 * per - h, amp), vec2(0.5 * per + h, -amp)));
-	d = min(d, seg(vec2(x, p.y), vec2(0.5 * per + h, -amp), vec2(per - h, -amp)));
-	return min(d, seg(vec2(x, p.y), vec2(per - h, -amp), vec2(per + h, amp)));
+	float x = abs(fract(p.x / per - ph) - 0.5) * per - 0.25 * per;   // one step and half of the flats beside it; the rest mirrors
+	vec2 st = normalize(vec2(0.09 * per, 2.0 * amp));
+	float side = p.y * st.x - x * st.y;                              // to the step's own line, above it above 0
+	float r = min(0.4 * amp, 0.008);
+	float a = p.y - amp;
+	float f = min(max(a, side), -r) + length(max(vec2(a, side) + r, 0.0));
+	float b = p.y + amp;
+	return max(min(f, b), r) - length(max(r - vec2(f, b), 0.0));
 }
 void fragment() {
 	float across = clamp((UV.y - pid) / 0.999, 0.0, 1.0);
@@ -312,63 +328,57 @@ void fragment() {
 	c *= mix(1.0, 0.62, smoothstep(0.03, 0.0, rib) * (1.0 - in_pocket));
 	float hgt = th * 0.0011 * fine + 0.0025 * smoothstep(0.044, 0.03, rib) + 0.004 * fold;
 
-	// ---- mended: a patch on the panel by his side, a rip up from the edge
-	float ang = right > 0.5 ? 0.3 : -0.42;
-	vec2 pc = rx.xy - (right > 0.5 ? vec2(0.262, -0.045) : vec2(0.27, 0.0));
-	pc = vec2(pc.x * cos(ang) + pc.y * sin(ang), pc.y * cos(ang) - pc.x * sin(ang));
-	vec2 hs = right > 0.5 ? vec2(0.062, 0.076) : vec2(0.07, 0.058);
-	vec2 pb = abs(pc) - hs + 0.014;
-	float pd = length(max(pb, 0.0)) + min(max(pb.x, pb.y), 0.0) - 0.014 + 0.004 * (n3(rx * 55.0) - 0.5);
+	// ---- mended: on the panel by his side one tear, a single soft curve, drawn shut by a close row of equal stitches
+	float ang = right > 0.5 ? 0.3 : 0.2;
+	vec2 pc = q - (right > 0.5 ? vec2(0.158, 0.715) : vec2(0.15, 0.7));
+	pc = vec2(pc.x * cos(ang) + pc.y * sin(ang), pc.y * cos(ang) - pc.x * sin(ang));     // y along the tear
+	float half_ = right > 0.5 ? 0.088 : 0.077;
+	float k = pc.y / half_;
+	float bow = pc.x - 0.014 * (1.0 - k * k);                                       // across, from its curve
 	float on3 = step(2.5, pid);
-	float patch_ = smoothstep(0.0012, -0.0012, pd) * on3;
-	vec2 pg = pc / 0.017;
-	float pfine = clamp(1.5 - length(fwidth(pg)) * 1.5, 0.0, 1.0);
-	float rep = 0.5 + 0.5 * sin(pg.x * 6.2831853) * sin(pg.y * 6.2831853);
-	vec3 pcol = mix(wood_col * 1.25, light3_col * 0.42, 0.22) * mix(0.95, 0.7 + 0.6 * rep, pfine);
-	c = mix(c, pcol * (0.85 + 0.35 * cloud), patch_);
-	c *= mix(1.0, 0.45, smoothstep(0.012, 0.0, pd) * (1.0 - patch_) * on3);
-	hgt = mix(hgt, 0.004 + rep * 0.0008 * pfine, patch_);
-	// its stitches: short lengths of cable across its edge
-	bool upright = pb.x > pb.y;
-	vec2 st = upright ? vec2(pc.y, abs(pc.x) - hs.x) : vec2(pc.x, abs(pc.y) - hs.y);
-	float room = upright ? hs.y : hs.x;
-	float cell = clamp(floor(st.x / 0.033 + 0.5), -floor((room - 0.012) / 0.033), floor((room - 0.012) / 0.033)) * 0.033;
-	float sd = seg(vec2(st.x - cell, st.y), vec2(-0.004, -0.014), vec2(0.004, 0.013)) + (1.0 - on3);
-	// the rip: a slit up from the edge, widest there, laced shut (the leading panel of the right wing, the second of the left)
-	float here = step(abs(pid - (right > 0.5 ? 0.0 : 1.0)), 0.25);
-	float up = (right > 0.5 ? 0.978 : 1.05) - s;          // up from the middle of its scallop
-	float slit = q.x - 0.007 * sin(up * 40.0) - 0.008 * (n3(vec3(up * 60.0, 5.0, 1.0)) - 0.5);
-	float gape = 0.022 * smoothstep(0.165, 0.0, up) * (0.7 + 0.6 * n3(vec3(up * 50.0, 2.0, step(0.0, slit))));
-	float rip = mix(1.0, abs(slit) - gape + step(0.165, up), here);
-	float re = clamp(floor((up - 0.024) / 0.043), 0.0, 2.0);
-	float reach = 0.034 - 0.005 * re;
-	float tilt = (mod(re, 2.0) - 0.5) * 0.024;
-	sd = min(sd, seg(vec2(q.x, up - 0.024 - (re + 0.5) * 0.043), vec2(-reach, -tilt), vec2(reach, tilt)) + (1.0 - here));
-	float r0 = 0.0066;
-	float cable = smoothstep(r0 + 0.0007, r0 - 0.0007, sd);
+	float open_ = 0.0066 * sqrt(max(1.0 - k * k, 0.0));
+	float sa = max(fwidth(bow), 0.0008);
+	float tear = smoothstep(sa, -sa, abs(bow) - open_) * on3 * step(abs(k), 1.0);
+	float pucker = exp(-abs(bow) / 0.011) * smoothstep(1.12, 0.9, abs(k)) * on3;
+	float cell = pc.y / 0.011;
+	float row = (fract(cell) - 0.5) * 0.011;                                        // from the middle of the nearest stitch
+	float in_row = step(abs((floor(cell) + 0.5) * 0.011), half_ - 0.003) * on3;
+	float sd = length(vec2(max(abs(bow) - 0.0125, 0.0), row));
+	float r0 = 0.0026;
+	float ca = max(fwidth(pc.y) + fwidth(pc.x), 1e-5);
+	float sfine = clamp(1.5 - ca / 0.0045, 0.0, 1.0);
+	// (far off the row runs together into one quiet band)
+	float cable = mix(smoothstep(0.0165, 0.0125, abs(bow)) * 0.42, smoothstep(r0 + 0.5 * ca, r0 - 0.5 * ca, sd), sfine) * in_row;
 	float rnd_ = sqrt(max(1.0 - sd * sd / (r0 * r0), 0.0));
+	c *= 1.0 - 0.35 * pucker;
+	c = mix(c, c * 1.7 + 0.04, smoothstep(0.0045, 0.0015, abs(abs(bow) - open_ - 0.002)) * smoothstep(1.02, 0.9, abs(k)) * on3 * sfine);
+	c = mix(c, rubber_col * 0.35, tear);
+	hgt -= 0.002 * pucker;
 
 	// ---- the wave: a glowing wire along each panel between two fingers
-	// (a flat line at the wrist that grows into pulses on the way out, a little uneven, as a live signal is)
-	float amp = min(0.25 * w, 0.074) * smoothstep(0.24, 0.6, s) * (0.84 + 0.16 * sin(s * 7.0 - TIME * 0.49916 + pid * 2.0));
+	// (a flat line at the wrist, where the panel is narrow, that grows into its even waves on the way out)
+	float amp = 0.0262 * smoothstep(0.2, 0.48, s) + 0.0004;
+	// (and it dims away well before the edge, so no half period stands there cut off)
 	float ph = TIME * 0.25 + pid * 0.37;
-	float d = clipped(vec2(s, q.x), 0.2, amp, ph);
+	float sg = clipped(vec2(s, q.x), 0.205, amp, ph);
+	float d = abs(sg);
+	vec2 gr = vec2(clipped(vec2(s + 0.002, q.x), 0.205, amp, ph), clipped(vec2(s, q.x + 0.002), 0.205, amp, ph)) - sg;
 	// (its width as the cloth lies now, open or gathered: the distance measured on the drawn surface)
 	vec3 nn = normalize(NORMAL);
 	vec3 r1 = cross(dFdy(VERTEX), nn);
 	vec3 r2 = cross(nn, dFdx(VERTEX));
 	float det = dot(dFdx(VERTEX), r1);
-	float stretch = clamp(length(dFdx(d) * r1 + dFdy(d) * r2) / max(abs(det), 1e-9) * length(MODEL_MATRIX[0].xyz), 1.0, 4.0);
-	float aa = max(fwidth(d), 1e-5);
-	float hw = 0.0098 * stretch;
+	float stretch = clamp(length(gr.x * (dFdx(s) * r1 + dFdy(s) * r2) + gr.y * (dFdx(q.x) * r1 + dFdy(q.x) * r2)) / 0.002 / max(abs(det), 1e-9) * length(MODEL_MATRIX[0].xyz), 1.0, 4.0);
+	float aa = max(fwidth(sg), 1e-5);
+	float hw = 0.0088 * stretch;
 	float lw = max(hw, 0.7 * aa);
-	float on = smoothstep(0.16, 0.24, s) * mix(smoothstep(0.012, 0.06, edge), 1.0 - smoothstep(0.0, 0.03, s - (right > 0.5 ? 0.775 : 0.845)), here) * step(pid, 2.5);
+	float on = smoothstep(0.16, 0.24, s) * smoothstep(0.025, 0.15, edge) * step(pid, 2.5);
 	float line = (1.0 - smoothstep(lw - 0.7 * aa, lw + 0.7 * aa, d)) * on * min(1.0, 0.35 + 0.65 * hw / lw);
 	// (far off, where the wire is thinner than a pixel, it gives way to an even glow over the lane it runs in)
 	float far = smoothstep(0.022, 0.055, aa / stretch);
 	line *= 1.0 - 0.55 * far;
 	float lane = smoothstep(amp + 0.035, amp - 0.01, abs(q.x)) * on * far;
-	float halo = exp(-max(d - hw, 0.0) / (0.021 * stretch)) * on;
+	float halo = exp(-max(d - hw, 0.0) / (0.017 * stretch)) * on;
 	vec3 hot = mix(light_col, light2_col, smoothstep(0.3, 1.15, s));
 	float mid = 1.0 - smoothstep(0.0, 0.75 * lw, d);
 	vec3 wire = mix(hot, vec3(1.0, 0.93, 0.88), 0.42 * mid);
@@ -380,15 +390,13 @@ void fragment() {
 	float fray = mix(0.012, 0.004 + 0.028 * len, fine) + nick;
 	bool gone = edge < fray && s > 0.3;
 	bool gap = fine > 0.45 && edge < fray + 0.014 && abs(f.x) > 0.3 && s > 0.3;
-	if (rip < 0.0 && cable < 0.5) { gone = true; }
 	if (gone || gap) { discard; }
 	c = mix(c, c * 1.5 + 0.03, smoothstep(0.05, 0.01, edge) * 0.55);
-	c = mix(c, c * 1.4 + 0.03, here * smoothstep(0.009, 0.0, rip) * 0.6);
 	c *= vc.r;
 	c = mix(c, hot * 0.55, halo * 0.35);
 	c = mix(c, hot, line * 0.8);
-	c = mix(c, light3_col * (0.35 + 0.6 * rnd_), cable);
-	hgt = mix(hgt, 0.003 + 0.005 * rnd_, cable);
+	c = mix(c, mix(panel_hi_col, light3_col, 0.3) * mix(0.8, 0.55 + 0.5 * rnd_, sfine), cable);
+	hgt = mix(hgt, 0.002 + 0.002 * rnd_, cable * sfine);
 	hgt += 0.006 * line * mid * clamp(1.4 - aa * 160.0, 0.0, 1.0);
 	NORMAL = relief(VERTEX, nn, hgt * length(MODEL_MATRIX[0].xyz));
 	ALBEDO = lin(clamp(c, 0.0, 1.0));
@@ -396,8 +404,8 @@ void fragment() {
 	SPECULAR = mix(0.2, 0.45, cable);
 	RIM = 0.12 * (1.0 - cable);
 	RIM_TINT = 0.6;
-	BACKLIGHT = lin(mix(panel_hi_col, light_col, 0.25)) * 0.42 * (1.0 - patch_ * 0.7) * (1.0 - cable) * (1.0 - in_pocket * 0.5);
-	EMISSION = lin(wire) * line * 1.2 + lin(hot) * (halo * halo * 0.2 + lane * 0.24) + lin(light3_col) * cable * 0.2;
+	BACKLIGHT = lin(mix(panel_hi_col, light_col, 0.25)) * 0.42 * (1.0 - tear) * (1.0 - cable) * (1.0 - in_pocket * 0.5);
+	EMISSION = lin(wire) * line * 1.2 + lin(hot) * (halo * halo * 0.2 + lane * 0.24);
 }
 """
 

@@ -292,6 +292,9 @@ void fragment() {
 		c = mix(c, metal_dark_col, 0.18 * smoothstep(0.55, 0.3, wear) * calm);
 		// (the horn's own light on the chrome beside it)
 		e = lin(c) * 0.2 + lin(hot) * 0.05 * power * clamp(-rr.y * 0.6 + 0.2, 0.0, 1.0) * smoothstep(0.9, 0.78, t);
+		// (a little light of its own on the plugs, more toward their outline: from behind they stand against the sky)
+		float out_ = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		e += lin(metal_col) * (0.1 + 0.3 * out_ * out_) * smoothstep(0.86, 0.93, t);
 		rough = 0.27 + 0.1 * smoothstep(0.55, 0.3, wear);
 		metalness = 0.12;
 	} else if (pt < 4.5) {
