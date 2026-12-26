@@ -121,6 +121,8 @@ func step(p) -> void:
 					main.net._power_now(tr)
 		if _once("over", t > CHEAT - 0.5):
 			print("movers-probe: honest till here")
+		if t > CHEAT and main.net._host_stalled() and _once("stalled", true):
+			print("movers-probe: the host stood still at %.1f" % t)   # (then it takes everybody's word for two seconds: net_game.gd STALL)
 		if _once("rack", t > 40.0) or _once("cheats", t > TELL - 0.5):
 			for id in main.net.peers:
 				print("movers-has %s at %s" % [main.net.peers[id]["name"], (main.net.peers[id]["pos"] as Vector3).snapped(Vector3.ONE * 0.01)])

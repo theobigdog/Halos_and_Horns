@@ -278,13 +278,14 @@ func _too_big() -> void:
 	check(near.all(func(d: float) -> bool: return d > Belt.EDGE + 0.1) and main.props.slice(0, 2).all(func(p: Node3D) -> bool: return p.global_position.y - float(p.get_meta("ground_offset", 0.0)) < 0.05), "wherever on the belt it waits, it ends up on the floor beside it (%.2f and %.2f m from its middle)" % near)
 	# two too tall for the hatch, and behind them one that fits
 	# (far enough apart that the first lies where it lies before the next waits there: PUSH_NEXT)
-	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -1.8, 0.0, 90.0], ["pot", -3.2, 0.0, 0.0]])
+	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -2.1, 0.0, 90.0], ["pot", -3.5, 0.0, 0.0]])
 	await round_as("demon")
 	var goods: Array = main.props.slice(0, 3)
 	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
 	var came := [-1.0, -1.0]
 	var pushed := [-1.0, -1.0]
 	var off := [-1.0, -1.0]
+	var ways := [0, 0]   # how many ways were no good (no room there), a look, a twentieth of a second, each
 	for i in 540:
 		await step()
 		for h: Array in the("conveyor_belt").held_props():
@@ -293,13 +294,15 @@ func _too_big() -> void:
 				came[k] = clock - h[1]
 		for k in 2:
 			var knock: Node = goods[k].get_node_or_null("Knock")
+			if pushed[k] < 0.0 and main._pushed_off.has(goods[k].get_instance_id()):
+				ways[k] = maxi(ways[k], int(main._pushed_off[goods[k].get_instance_id()][3]))
 			if pushed[k] < 0.0 and came[k] >= 0.0 and knock != null and knock.is_physics_processing():
 				pushed[k] = clock - came[k]
 			if off[k] < 0.0 and off_belt(goods[k].global_position):
 				off[k] = clock - came[k]
 	for k in 2:
-		check(pushed[k] >= main.PUSH_OFF_AFTER and pushed[k] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.1 and off[k] > 0.0 and off[k] < 2.0 and off_belt(goods[k].global_position),
-				"a %s too tall for the hatch is shoved off sideways after %.2f s, and off it is after %.2f s" % [["server_rack", "stand_mixer"][k], pushed[k], off[k]])
+		check(pushed[k] >= main.PUSH_OFF_AFTER and pushed[k] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.1 + 0.05 * ways[k] and off[k] > 0.0 and off[k] < 2.0 and off_belt(goods[k].global_position),
+				"a %s too tall for the hatch is shoved off sideways after %.2f s (%d ways were no good), and off it is after %.2f s" % [["server_rack", "stand_mixer"][k], pushed[k], ways[k], off[k]])
 	check(ahead(there, sd(goods[2].global_position).x) > 1.0 and not off_belt(goods[2].global_position), "...and what comes behind them and fits goes through")
 	await _push_after_push()
 	# a demon who looks like one: the same
@@ -1163,7 +1166,7 @@ func _others_hear() -> void:
 # Somebody joins while a pot rides that was nudged on its crate: his props are all new, and the list of what moved comes in the same frame, before
 # his belt knows even the crate. (His game never looks for what hangs in the air, as the host's does: what it gets wrong stays so.)
 func _joins_a_stack() -> void:
-	for how: String in ["", ", the lever pulled twice before", ", and word of the levers comes a second later"]:
+	for how: String in ["", ", the lever pulled twice before", ", and word of the levers comes a second later", ", and what the time is he hears half a second later"]:
 		for where: String in ["on the belt", "in a cabin"]:
 			map_with([["crate", -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, ON]] if where == "on the belt" else [["crate", 9.0, 0.0, 0.0], ["pot", 9.0, 2.0, 0.0]], 20.0, 6.0)
 			await round_as("demon")
@@ -1185,20 +1188,23 @@ func _joins_a_stack() -> void:
 			var zero: float = Rides.round_zero
 			var told: Array = main.prop_state()
 			var levers: Array = PowerLinks.states()
+			Rides.waiting = "the time" in how
 			main._reset_round_props(main.rng.seed)
 			Rides.round_begins(self, zero)
 			for n in main.round_root.get_children():
 				if n is Timer:
 					n.free()
-			if not "later" in how:
+			if not "word of" in how:
 				PowerLinks.apply_states(levers)
 			main.apply_prop_state(told[0], told[1])
 			var worst := 0.0
 			for i in 200:
+				if i == 30:
+					Rides.waiting = false
 				await step()
-				if i == 60 and "later" in how:
+				if i == 60 and "word of" in how:
 					PowerLinks.apply_states(levers)
-				if i > (65 if "later" in how else 1):
+				if i > (65 if "word of" in how else (31 if "the time" in how else 1)):
 					worst = maxf(worst, on_top(main.props[1], main.props[0]).distance_to(was))
 			check(rides(main.props[0]) and rides(main.props[1]) and not main.props[1].has_meta("moved_to") and worst < 0.002,
 					"somebody joins while a pot rides %s on the crate it was nudged on%s: it does so for him (%.2f m off at most)" % [where, how, worst])

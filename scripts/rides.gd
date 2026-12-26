@@ -464,6 +464,9 @@ func _process(delta: float) -> void:
 			if _refit_in < 0.0:
 				_fit()
 		_pose(host_now())
+		if _looked_early and not unknown():   # (not at the next look, up to a second later: what they stand on goes from now on)
+			_looked_early = false
+			_find_riders(get_tree().get_nodes_in_group("prop"))
 		_place_riders()   # (every frame too: a disguise glides, so a real prop mustn't step 60 times a second)
 	elif not still:
 		_pose(t)
@@ -498,6 +501,7 @@ func _physics_process(delta: float) -> void:
 var _riders := {}            # prop instance id -> [prop, its origin in the ride's space, its basis (world, angle 0)]; on a path [prop, seat, how late (_late)]
 var _scan_in := 0.0
 var _scan_count := -1
+var _looked_early := false   # there were some whose place hangs on the time, and nobody had told us that yet
 
 
 func _carry_props(delta: float) -> void:
@@ -584,7 +588,9 @@ func _seat_riders(group: Array) -> void:
 		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or (_no_longer_rides(n) and not _waits(n)):
 			continue
 		if n.has_meta("rides_from"):
-			if not unknown() and not _rides_from(n, true):
+			if unknown():
+				_looked_early = true
+			elif not _rides_from(n, true):
 				left.append(n)
 			continue
 		var seat := _seat(n, (n as Node3D).global_transform, 0.0, REST_SLACK)

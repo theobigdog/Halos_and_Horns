@@ -97,7 +97,8 @@ check "the host refuses nothing while all are honest ($(grep -oE '\[host\] block
 check "...he who hangs in the air over the belt is refused ($(grep -oE '\[host\] blocked Cal: .*' "$OUT/cheats" | head -1 | tr -d '\r'))" "grep -q 'hanging' '$OUT/Cal.log' && grep -q '\[host\] blocked Cal: floating' '$OUT/cheats'"
 check "...and he who goes through the wall beside the hatch ($(grep -oE '\[host\] blocked Late: .*' "$OUT/cheats" | head -1 | tr -d '\r'))" "grep -q 'through the wall' '$OUT/Late.log' && grep -q '\[host\] blocked Late: .*through a wall' '$OUT/cheats'"
 at=$(grep -oE 'movers-has Late at \([-0-9.]*' "$OUT/host.log" | tail -1 | grep -oE '[-0-9.]*$')
-check "...to the host he never gets past it (${at:-?})" "awk 'BEGIN {exit !(\"${at:-9}\" + 0 < 1.45)}'"
+still=$(grep -oE 'the host stood still at .*' "$OUT/cheats" | head -1 | tr -d '\r')   # (net_game.gd STALL: then it takes everybody's word for a moment)
+check "...to the host he never gets past it (${at:-?}${still:+, but $still})" "[ -n '$still' ] || awk 'BEGIN {exit !(\"${at:-9}\" + 0 < 1.45)}'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED (logs in $OUT)"; else echo "SOME FAILED (logs in $OUT)"; fi
 exit $fail

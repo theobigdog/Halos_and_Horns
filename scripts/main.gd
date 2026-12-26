@@ -6876,7 +6876,7 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 # aren't pushed the very moment either: each time after a wait of its own, and what the way there and back takes comes off a demon's,
 # with what the others see them late by. All first guesses.
 const PUSH_OFF := 4.0          # m/s at least, whatever it weighs (from the far side of the belt more: as far as it has to slide)
-const PUSH_OFF_AFTER := 0.25   # s it waits at least...
+const PUSH_OFF_AFTER := 0.45   # s it waits at least (with less, a lone demon 200 ms away left visibly later than a real one)...
 const PUSH_OFF_SPREAD := 0.35  # ...and up to this much more
 const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on the others' screens (remote_player.gd INTERP_DELAY, and the relay)
 # Something lies there already (Dec 26: the second crate shoved off at a hatch ended up inside the first, or on top of it): which way does it go
