@@ -6,6 +6,9 @@ extends Node3D
 const LOOPING := ["Idle", "Walking_A", "Running_A", "Sprinting", "Jump_Idle", "Unarmed_Idle"]
 const SneakGait = preload("res://scripts/sneak_gait.gd")
 const TravelTurn = preload("res://scripts/travel_turn.gd")
+# (these two are small, but read as the first body came in they waited 0.2 s for whatever the workers were reading: Dec 26)
+const CrouchModifier = preload("res://scripts/crouch_modifier.gd")
+const MouthRig = preload("res://scripts/mouth_rig.gd")
 const Rides = preload("res://scripts/rides.gd")   # (what a turning deck carries a rider by: carried_velocity)
 # (all one cycle: they cross-fade in step. "Sprinting" only tall bodies have: scripts/run_gait.gd)
 const GAITS := ["Walking_A", "Running_A", "Sprinting", "Sneaking"]
@@ -131,7 +134,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
-		_crouch = load("res://scripts/crouch_modifier.gd").new()
+		_crouch = CrouchModifier.new()
 		if tall:
 			load("res://scripts/tall_rig.gd").crouch(_crouch, tall_body)
 		elif team == "demon":
@@ -143,7 +146,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 		_sk.add_child(_lean)
 		# a mouth that opens and closes standing about (scripts/mouth_rig.gd), if the body registered one
 		if _sk.has_meta("mouth") and not (_sk.get_meta("mouth") as Array).is_empty():
-			add_child(load("res://scripts/mouth_rig.gd").new(_sk.get_meta("mouth"), get_instance_id()))
+			add_child(MouthRig.new(_sk.get_meta("mouth"), get_instance_id()))
 	if wings:
 		_wm = WingMotion.new(self, wings)
 	_play("Idle", 0.0)

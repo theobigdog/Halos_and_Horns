@@ -668,7 +668,7 @@ static func _drawn_header() -> String:
 	return "#card " + RenderingServer.get_video_adapter_name()
 
 
-# (One body takes 0.1 to 0.2 s to hand over. The menu's first two came in the same frame, 0.45 s: Dec 26. Now the next one waits a frame.)
+# (Handing a body over can take 0.1 s, so two that are done at the same time do not share a frame.)
 const HAND_OVER_MS := 8
 
 static func _tick_inner() -> void:

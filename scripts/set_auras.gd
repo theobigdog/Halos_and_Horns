@@ -108,6 +108,7 @@ const BOX := AABB(Vector3(-1.4, -0.4, -1.4), Vector3(2.8, 3.0, 2.8))   # (rig me
 static var preview := false     # tools: show it with no player or Wardrobe round it
 static var _shaders := {}       # look -> Shader
 static var _mats := {}          # aura -> ShaderMaterial
+static var _lock := Mutex.new()   # for these two: the body builder's thread asks as well. Never held while the engine is asked for something
 static var _quad_mesh: QuadMesh
 
 var aura := ""
@@ -116,6 +117,7 @@ var _walker: Node = null
 var _stage := false
 var _found := false
 var _mat: ShaderMaterial          # this body's copy (its own trail)
+var _of: ShaderMaterial           # the aura's own (dress)
 var _hist := PackedVector4Array()  # [0] now, [i] (i - 1) * HIST_DT + _frac seconds ago: world position, yaw
 var _frac := 0.0
 var _speed := 0.0
@@ -187,6 +189,7 @@ static func dress(rig: Node3D, o: Dictionary, role: String) -> Node3D:
 	var n: Node3D = load("res://scripts/set_auras.gd").new()
 	n.name = "SetAura"
 	n.aura = a
+	n._of = material(a)   # (here, on the builder's thread: the engine reads its shader's text through, up to 0.2 s of the frame the body came in, Dec 26)
 	rig.add_child(n)
 	if a == "RainbowKeeper":
 		# (Ted, Dec 17: her ribbon of rainbow "only comes out with the full outfit": it's part of her aura now)
@@ -228,31 +231,44 @@ static func spec_of(a: String) -> Dictionary:
 
 
 static func material(a: String) -> ShaderMaterial:
-	if not _mats.has(a):
-		var spec: Dictionary = spec_of(a)
-		var look = int(spec.get("look", 0))
-		if spec.has("file"):
-			look = str(spec["file"])   # (an aura of its own: its branch is LOOK 100, its code in its own file)
-		if not _shaders.has(look):
-			var sh := Shader.new()
-			if look is String:
-				var cm: Dictionary = (load(look) as GDScript).get_script_constant_map()
-				sh.code = SHADER.replace("const int LOOK = 0;", "const int LOOK = 100;") \
-						.replace("// @HELPERS", str(cm.get("HELPERS", ""))) \
-						.replace("// @VERTEX", str(cm.get("VERTEX", ""))).replace("// @FRAGMENT", str(cm.get("FRAGMENT", "")))
-			else:
-				sh.code = SHADER.replace("const int LOOK = 0;", "const int LOOK = %d;" % look)
-			_shaders[look] = sh
-		var m := ShaderMaterial.new()
-		m.shader = _shaders[look]
-		m.render_priority = 1
-		var cols: Array = spec.get("colors", [])
-		if cols.size() > 0:
-			m.set_shader_parameter("col_a", Color(cols[0]))
-			m.set_shader_parameter("col_b", Color(cols[mini(1, cols.size() - 1)]))
-		m.set_shader_parameter("shape", float(spec.get("shape", 0)))
-		_mats[a] = m
-	return _mats[a]
+	var m: ShaderMaterial = _kept(_mats, a)
+	if m != null:
+		return m
+	var spec: Dictionary = spec_of(a)
+	var look = int(spec.get("look", 0))
+	if spec.has("file"):
+		look = str(spec["file"])   # (an aura of its own: its branch is LOOK 100, its code in its own file)
+	var sh: Shader = _kept(_shaders, look)
+	if sh == null:
+		sh = Shader.new()
+		if look is String:
+			var cm: Dictionary = (load(look) as GDScript).get_script_constant_map()
+			sh.code = SHADER.replace("const int LOOK = 0;", "const int LOOK = 100;") \
+					.replace("// @HELPERS", str(cm.get("HELPERS", ""))) \
+					.replace("// @VERTEX", str(cm.get("VERTEX", ""))).replace("// @FRAGMENT", str(cm.get("FRAGMENT", "")))
+		else:
+			sh.code = SHADER.replace("const int LOOK = 0;", "const int LOOK = %d;" % look)
+		sh = _kept(_shaders, look, sh)
+	m = ShaderMaterial.new()
+	m.shader = sh
+	m.render_priority = 1
+	var cols: Array = spec.get("colors", [])
+	if cols.size() > 0:
+		m.set_shader_parameter("col_a", Color(cols[0]))
+		m.set_shader_parameter("col_b", Color(cols[mini(1, cols.size() - 1)]))
+	m.set_shader_parameter("shape", float(spec.get("shape", 0)))
+	return _kept(_mats, a, m)
+
+
+# What `d` holds under `k`; if nothing, `new` from now on (two threads may have made it at once: the first one's stays).
+static func _kept(d: Dictionary, k: Variant, new: Resource = null) -> Resource:
+	_lock.lock()
+	var have: Resource = d.get(k)
+	if have == null and new != null:
+		d[k] = new
+		have = new
+	_lock.unlock()
+	return have
 
 
 static func _quad() -> QuadMesh:
@@ -311,7 +327,7 @@ func _ready() -> void:
 	_mmi = MultiMeshInstance3D.new()
 	_mmi.name = "Sprites"
 	_mmi.multimesh = mm
-	_mat = material(aura).duplicate()
+	_mat = (_of if _of != null else material(aura)).duplicate()
 	_mmi.material_override = _mat
 	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
