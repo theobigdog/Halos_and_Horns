@@ -464,7 +464,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] and not p.has("size"):
 				p["size"] = [float(p["scale"]), float(p["scale"]), float(p["scale"])]
 			t = "building"
-		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and (p["prop"] in PropLib.SMALL or p["prop"] in PropLib.HEAPED):   # (too small to be a disguise: scenery, Ted, Dec 20; or in a drift of snow, Dec 26)
+		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and (p["prop"] in PropLib.SMALL or p["prop"] in PropLib.HEAPED):   # (too small to be a disguise: scenery, Dec 20; or in a drift of snow, Dec 26)
 			p = p.duplicate()
 			var pk: String = p["prop"]
 			var k := float(p["scale"]) if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] else 1.0
