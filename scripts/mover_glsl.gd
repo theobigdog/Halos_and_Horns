@@ -97,18 +97,17 @@ float star(vec2 p, float r, float n) {
 }
 
 // The game's sign: a halo over a pair of horns, thick at their roots, joined to nothing. About 0.95 either way of (0, 0).
-const vec2 HORN[9] = { vec2(0.2600, -0.7600), vec2(0.5171, -0.6837), vec2(0.6741, -0.5642), vec2(0.7546, -0.4079),
-		vec2(0.7825, -0.2213), vec2(0.7813, -0.0107), vec2(0.7747, 0.2173), vec2(0.7864, 0.4564), vec2(0.8400, 0.7000) };
+float egg(vec2 p, float r, float flat_) {      // an ellipse r wide, r / flat_ high
+	float l = length(p * vec2(1.0, flat_));
+	return (l - r) * l / max(length(p * vec2(1.0, flat_ * flat_)), 0.001);
+}
 float emblem(vec2 p) {
 	float ring = abs(sd_ell(p - vec2(0.0, 0.5), vec2(0.38, 0.15))) - 0.077;
 	vec2 q = vec2(abs(p.x), p.y);
-	float d = 9.0;
-	for (int i = 0; i < 8; i++) {
-		vec2 e = HORN[i + 1] - HORN[i];
-		float t = clamp(dot(q - HORN[i], e) / dot(e, e), 0.0, 1.0);
-		d = min(d, length(q - HORN[i] - e * t) - 0.25 * pow(1.0 - (float(i) + t) / 8.0, 0.72));
-	}
-	return min(ring, max(d, -dot(q - HORN[0], vec2(0.9864, 0.1644))));
+	float root = -dot(q - vec2(0.26, -0.76), vec2(0.9864, 0.1644));
+	float up = max(q.y - 0.01, 0.0);
+	q.x -= 0.35 * up * up;       // (the tips lean out)
+	return min(ring, max(root, max(egg(q - vec2(0.1533, -0.02), 0.7786, 0.8), -egg(q - vec2(0.1394, 0.366), 0.559, 0.5486))) - 0.025);
 }
 
 // ---- what lies on a surface
@@ -598,7 +597,7 @@ void panel(inout Surf s, vec2 p, vec2 b, int design, float seed, float aa, float
 		s.h = mix(s.h, -0.004, k);
 		s.glow = vec3(k);     // (the coals are put in where the eye's line is known: below)
 		raised(s, abs(o) - 0.012, 0.004, 0.012, aa);
-		raised(s, emblem(p / 0.33) * 0.33, 0.003, 0.012, aa);
+		raised(s, emblem((p - vec2(0.0, 0.012)) / 0.29) * 0.29, 0.003, 0.012, aa);
 		raised(s, abs(e - 0.11) - 0.008, 0.003, 0.008, aa);
 		vec2 q = e == b.x - ap.x ? vec2(p.y, e) : vec2(p.x, e);
 		rivet(s, vec2(mod(q.x, 0.14) - 0.07, q.y - 0.055), 0.011, aa);

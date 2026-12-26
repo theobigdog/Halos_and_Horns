@@ -312,10 +312,9 @@ func _upright(g: G, pal: Array, s: float, inner: bool, i: int, own: float) -> vo
 			g.paint(pal[1], G.PAINT)
 			g.plate(on, Vector3(0.1, tall, SKIN - 0.008), 0.008)
 			var face := on.translated_local(Vector3(0, 0, SKIN - 0.008))
-			if i % 2 == 0 and tall > 0.2:   # a bearing's cap, its grease cup on top
-				g.paint(pal[2], G.PAINT)
-				g.turned(face, [Vector2(0.041, 0.0), Vector2(0.041, 0.01), Vector2(0.034, 0.016), Vector2(0.0, 0.02)], 12)
+			if i % 2 == 0 and tall > 0.2:   # a bearing's cap, its grease cup on top (steel: nobody should take it for a button)
 				g.paint(pal[5], G.STEEL)
+				g.turned(face, [Vector2(0.041, 0.0), Vector2(0.041, 0.01), Vector2(0.034, 0.016), Vector2(0.0, 0.02)], 12)
 				g.turned(face * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.036, 0.011)), [Vector2(0.007, 0.0), Vector2(0.007, 0.014), Vector2(0.0125, 0.017), Vector2(0.0125, 0.03), Vector2(0.0, 0.034)], 8)
 			g.paint(pal[5], G.STEEL)
 			for y in [-0.36, 0.36]:
@@ -700,15 +699,16 @@ void fragment() {
 		s.c *= mix(1.0, 1.0 + 0.3 * smoothstep(aa, -aa, rib) - 0.1, fine);
 		rivet(s, vec2(abs(sd.y) - half_width + 0.045, abs(q.x) - len * 0.28), 0.011, aa);
 #elif LOOK == 1
-		// enamel, a gilt line following the edge, a feather to either side
+		// enamel, a gilt line following the edge, a feather to either side (not beside the sign)
 		float rear = abs(f - 0.034) - 0.006;
 		raised(s, max(rear, abs(sd.y) - half_width + 0.05), 0.0015, 0.006, aa);
 		float fe = 9.0;
 		for (int i = 0; i < 3; i++) {
 			fe = min(fe, leaf(vec2(abs(sd.y) - 0.34, q.x * 1.0 + 0.045 - 0.045 * float(i)), 0.42 - 0.24 * float(i), 0.2 - 0.03 * float(i), 0.018));
 		}
-		inlay(s, max(fe, 0.02 - sg), mix(plate, edge, 0.8), aa);
-		inlay(s, max(abs(fe) - 0.002, 0.02 - sg), line, aa);
+		fe = signed_ ? 9.0 : fe;
+		inlay(s, fe, mix(plate, edge, 0.8), aa);
+		inlay(s, abs(fe) - 0.002, line, aa);
 #elif LOOK == 2
 		// a scale of hammered iron, riveted
 		iron(s, vec3(own, id), fine);
