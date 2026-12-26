@@ -505,8 +505,7 @@ static func dress(root: Node3D, look: int) -> void:
 
 static func _shader(code: String, key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats[key] = sm
@@ -561,8 +560,7 @@ static func material(m: String, low: bool) -> Material:
 static func _tex_mat(code: String, key: String, names: Array, low: bool) -> ShaderMaterial:
 	var k := "%s_%d" % [key, int(low)]
 	if not _mats.has(k):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("detail", not low)

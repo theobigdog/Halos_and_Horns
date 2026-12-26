@@ -642,8 +642,7 @@ static func _clean_thatch(m: ShaderMaterial) -> ShaderMaterial:
 		for l: String in m.shader.code.split("\n"):
 			if not ("vec3(0.42, 0.4, 0.36)" in l or "vec3(0.2, 0.26, 0.11)" in l):
 				lines.append(l)
-		var sh := Shader.new()
-		sh.code = "\n".join(lines)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of("\n".join(lines))
 		var c := m.duplicate() as ShaderMaterial
 		c.shader = sh
 		_thatch[key] = c
@@ -923,8 +922,7 @@ static func _mat(m: String) -> Material:
 	var out: Material
 	match m:
 		"glass_clear", "glass_stained", "glass_hell", "room_holy", "room_hell":
-			var sh := Shader.new()
-			sh.code = ROOM_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(ROOM_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			sm.set_shader_parameter("theme", 1 if m.ends_with("hell") else 0)
@@ -952,8 +950,7 @@ static func _mat(m: String) -> Material:
 		"lava":
 			out = RM._glow(Color(1.0, 0.3, 0.06), 2.2)
 		"stained", "cracks":
-			var sh := Shader.new()
-			sh.code = STAINED_SHADER if m == "stained" else CRACKS_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(STAINED_SHADER if m == "stained" else CRACKS_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			out = sm

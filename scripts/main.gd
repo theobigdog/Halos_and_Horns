@@ -49,6 +49,7 @@ const OffMain = preload("res://scripts/off_main.gd")
 const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
+const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const ClosingLog = preload("res://scripts/closing_log.gd")
@@ -409,6 +410,7 @@ func _ready() -> void:
 		get_viewport().disable_3d = title_screen != null and title_screen.showing()   # (the command line may have gone on)
 		_finish_loading()
 	booted = true
+	ShaderAhead.go(false)
 	boot_done.emit()
 
 
@@ -537,6 +539,8 @@ func _drop_map_later() -> void:
 		return
 	_map_later = ""
 	MapCache.drop()
+	ShaderAhead.go(false)
+	get_tree().create_timer(30.0).timeout.connect(ShaderAhead.drop)   # (another map is coming: it may want some of them)
 	_map_token += 1
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
@@ -569,6 +573,7 @@ func _map_work() -> void:
 	if m.is_empty() or path == map_path:   # (the built-in one, already here)
 		_map_later = ""
 		MapCache.drop()
+		ShaderAhead.note()
 		_read_editor()
 		return
 	var t := Time.get_ticks_msec()
@@ -616,6 +621,7 @@ func _map_work() -> void:
 		_free_ahead()
 	_map_later = ""
 	MapCache.note()
+	ShaderAhead.note()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
 
@@ -689,6 +695,7 @@ func _when_map_ready(go: Callable) -> void:
 		add_child(_map_screen)
 		_map_hurry = true
 		_loading_up(true)
+		ShaderAhead.go(true)
 		FxWarmup.under_screen = true
 		if title_screen != null:
 			title_screen.hold(true)
@@ -1770,6 +1777,7 @@ var _made_lots := []   # each _map_work's `made`: empty once its pieces are on t
 # signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
 func _free_unplaced() -> void:
 	OffMain.let_go()
+	ShaderAhead.drop()
 	for made in _made_lots:
 		_free_made(made)
 	for n in _ahead:

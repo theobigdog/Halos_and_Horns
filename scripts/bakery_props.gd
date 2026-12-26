@@ -243,20 +243,17 @@ static func material(n: String) -> Material:
 	var m: Material
 	match n:
 		"food":
-			var sh := Shader.new()
-			sh.code = FOOD_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FOOD_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
 		"grater":
-			var sh2 := Shader.new()
-			sh2.code = GRATER_SHADER
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(GRATER_SHADER)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			m = sm2
 		"food_warm":
-			var shw := Shader.new()
-			shw.code = FOOD_SHADER
+			var shw: Shader = load("res://scripts/shader_ahead.gd").of(FOOD_SHADER)
 			var smw := ShaderMaterial.new()
 			smw.shader = shw
 			smw.set_shader_parameter("warm", 1.0)

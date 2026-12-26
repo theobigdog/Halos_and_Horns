@@ -50,8 +50,7 @@ static func material(bucket: String) -> Material:
 		return RM._paint(Color.WHITE, 0.46, 0.22)
 	if not _own.has(bucket):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = {"patina": PATINA_SHADER, "pane": PANE_SHADER, "bulb": BULB_SHADER, "filament": FILAMENT_SHADER}[bucket]
+		m.shader = load("res://scripts/shader_ahead.gd").of({"patina": PATINA_SHADER, "pane": PANE_SHADER, "bulb": BULB_SHADER, "filament": FILAMENT_SHADER}[bucket])
 		if bucket == "pane":
 			m.render_priority = 1   # (over the bulb inside it)
 		_own[bucket] = m

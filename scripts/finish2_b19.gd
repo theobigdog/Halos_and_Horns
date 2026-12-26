@@ -170,8 +170,7 @@ void fragment() {
 
 static func _shader(name: String, code: String) -> Shader:
 	if not _cache.has(name):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_cache[name] = sh
 	return _cache[name]
 

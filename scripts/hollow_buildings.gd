@@ -2095,8 +2095,7 @@ static func _mat(m: int, low: bool) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {"))
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader
 	sm.set_shader_parameter("mode", m)

@@ -685,8 +685,7 @@ static var _clip_shader: Shader
 
 func _clip_mat(tex: Texture2D, cut: float, above: bool) -> ShaderMaterial:
 	if _clip_shader == null:
-		_clip_shader = Shader.new()
-		_clip_shader.code = CLIP
+		_clip_shader = load("res://scripts/shader_ahead.gd").of(CLIP)
 	var m := ShaderMaterial.new()
 	m.shader = _clip_shader
 	m.set_shader_parameter("tex", tex)
@@ -1544,8 +1543,7 @@ func _swarm(on: bool) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		var mat := ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = BEE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(BEE_SHADER)
 		mat.shader = sh
 		mmi.material_override = mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

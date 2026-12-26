@@ -83,8 +83,7 @@ static func material(n: String) -> Material:
 	match n:
 		"glaze": m = CP._vmat("glossy", 0.16)
 		"fuzz":
-			var sh := Shader.new()
-			sh.code = FUZZ
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FUZZ)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
@@ -103,8 +102,7 @@ static func material(n: String) -> Material:
 		"rack": m = CP._vmat("metal", 0.45, 0.35)
 		"plastic": m = CP._vmat("glossy", 0.35)
 		"led", "beacon":
-			var sh2 := Shader.new()
-			sh2.code = LED
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(LED)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			sm2.set_shader_parameter("beacon", n == "beacon")

@@ -553,16 +553,14 @@ static func _mat(m: String) -> Material:
 	elif m == "coal":
 		out = Smithy.coal_mat()
 	elif m == "beer":
-		var bsh := Shader.new()
-		bsh.code = BEER_SHADER
+		var bsh: Shader = load("res://scripts/shader_ahead.gd").of(BEER_SHADER)
 		var bm := ShaderMaterial.new()
 		bm.shader = bsh
 		out = bm
 	elif MODES.has(m):
 		var two := m == "canvas"
 		if not _shaders.has(two):   # (one for them all, Dec 25: each copy took the main thread 50 to 80 ms, and as much again for its look)
-			var sh := Shader.new()
-			sh.code = SHADER if not two else SHADER.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;")
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER if not two else SHADER.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;"))
 			_shaders[two] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _shaders[two]

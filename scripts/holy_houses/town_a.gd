@@ -790,8 +790,7 @@ static func shared_material(bucket: String) -> Material:
 		"own_glass1", "own_glass2":
 			m = load(TBP).glass_theme(int(bucket.right(1)))
 		"own_wood":
-			var sh := Shader.new()
-			sh.code = WOOD_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(WOOD_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
@@ -1179,8 +1178,7 @@ static func surface_mat(key: String, hv: bool, look: int, ops: Array, cracks: Ar
 		code = _rep(code, "\t\t// stepped cracks along the joints", SPALL + "\t\t// stepped cracks along the joints")
 		code = _rep(code, "dirty * step(0.35, fract(seed * 7.13));", "dirty * max(step(0.35, fract(seed * 7.13)), hellf);")
 		code = _rep(code, "\tALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));", DECAY + "\tALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));")
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_surf[sk] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _surf[sk]

@@ -67,11 +67,9 @@ static func put(mesh: ArrayMesh, all: Dictionary) -> void:
 static func material(m: String) -> Material:
 	if m == "b10_cloud" and not _mats.has(m):
 		var sm := ShaderMaterial.new()
-		sm.shader = Shader.new()
-		sm.shader.code = _cloud_code(false)
+		sm.shader = load("res://scripts/shader_ahead.gd").of(_cloud_code(false))
 		sm.next_pass = ShaderMaterial.new()
-		sm.next_pass.shader = Shader.new()
-		sm.next_pass.shader.code = _cloud_code(true)
+		sm.next_pass.shader = load("res://scripts/shader_ahead.gd").of(_cloud_code(true))
 		_mats[m] = sm
 	if not MODES.has(m) and not _mats.has(m):
 		return load("res://scripts/bakery.gd")._mat(KITCHEN[m]) if KITCHEN.has(m) else SW.material(m)

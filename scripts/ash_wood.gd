@@ -61,8 +61,7 @@ static func material(kind: String, look := 0, twigs := false) -> ShaderMaterial:
 static func _shader(low: bool, twigs: bool) -> Shader:
 	var key := "%s%s" % [low, twigs]
 	if not _shaders.has(key):
-		var s := Shader.new()
-		s.code = (BRANCH if twigs else WOOD).replace("#define CLOSE_UP", "" if low else "#define CLOSE_UP")
+		var s: Shader = load("res://scripts/shader_ahead.gd").of((BRANCH if twigs else WOOD).replace("#define CLOSE_UP", "" if low else "#define CLOSE_UP"))
 		_shaders[key] = s
 	return _shaders[key]
 

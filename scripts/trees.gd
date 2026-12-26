@@ -282,8 +282,7 @@ void fragment() {
 
 static func _birch_bark() -> ShaderMaterial:
 	if not _cache.has("birch_bark"):
-		var sh := Shader.new()
-		sh.code = BIRCH_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(BIRCH_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["birch_bark"] = m

@@ -1365,8 +1365,7 @@ static func _sm(key: String, src: String, params: Dictionary) -> ShaderMaterial:
 	if _shaders.has(ck):
 		return _shaders[ck]
 	if not _shaders.has("sh:" + key):
-		var sh := Shader.new()
-		sh.code = _code(src)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(_code(src))
 		_shaders["sh:" + key] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders["sh:" + key]
@@ -1446,8 +1445,7 @@ static func _clean(m: Material) -> Material:
 		for l: String in (m as ShaderMaterial).shader.code.split("\n"):
 			if not ("vec3(0.28, 0.34, 0.16)" in l or "vec3(0.32, 0.36, 0.22)" in l):
 				lines.append(l)
-		var sh := Shader.new()
-		sh.code = "\n".join(lines)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of("\n".join(lines))
 		var c := m.duplicate() as ShaderMaterial
 		c.shader = sh
 		_shaders[key] = c

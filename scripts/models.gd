@@ -131,8 +131,7 @@ static func grime_material() -> ShaderMaterial:
 	if _grime == null:
 		RenderingServer.global_shader_parameter_add("grime_amount", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0 if grime_on else 0.0)
 		RenderingServer.global_shader_parameter_add("snow_cover", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-		var sh := Shader.new()
-		sh.code = GRIME_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(GRIME_SHADER)
 		_grime = ShaderMaterial.new()
 		_grime.shader = sh
 		_grimes["0|ffffff|0|1"] = _grime
@@ -272,8 +271,7 @@ static func set_snow(cover: float) -> void:
 	RenderingServer.global_shader_parameter_set("snow_cover", 0.0 if title_up else cover)
 	if cover > 0.0 and g.next_pass == null:
 		if _snow_pass == null:
-			var sh := Shader.new()
-			sh.code = SNOW_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SNOW_SHADER)
 			_snow_pass = ShaderMaterial.new()
 			_snow_pass.shader = sh
 			_snow_pass.render_priority = 2   # (always after the grime: their order used to flip as you moved)
@@ -663,8 +661,7 @@ static var _green_shader: Shader
 
 static func _make_green(model: Node3D) -> void:
 	if _green_shader == null:
-		_green_shader = Shader.new()
-		_green_shader.code = GREEN_SHADER
+		_green_shader = load("res://scripts/shader_ahead.gd").of(GREEN_SHADER)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		for si in m.mesh.get_surface_count():
@@ -1387,10 +1384,8 @@ static func is_rug(id: String) -> bool:
 
 static func recolor(node: Node, color: Color) -> void:
 	if _recolor_shader == null:
-		_recolor_shader = Shader.new()
-		_recolor_shader.code = RECOLOR_SHADER
-		_recolor_vc = Shader.new()   # (the refined rugs: their pattern is in the vertex colours)
-		_recolor_vc.code = RECOLOR_SHADER.replace("texture(tex, UV).rgb", "COLOR.rgb")
+		_recolor_shader = load("res://scripts/shader_ahead.gd").of(RECOLOR_SHADER)
+		_recolor_vc = load("res://scripts/shader_ahead.gd").of(RECOLOR_SHADER.replace("texture(tex, UV).rgb", "COLOR.rgb"))   # (the refined rugs: their pattern is in the vertex colours)
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		if m.mesh == null:

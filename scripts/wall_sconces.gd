@@ -47,8 +47,7 @@ static func material(bucket: String) -> Material:
 		"flame_fire": return FlameFX.material("fire")
 	if not _own.has(bucket):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = OPAL if bucket == "opal" else LINEN
+		m.shader = load("res://scripts/shader_ahead.gd").of(OPAL if bucket == "opal" else LINEN)
 		_own[bucket] = m
 	return _own[bucket]
 

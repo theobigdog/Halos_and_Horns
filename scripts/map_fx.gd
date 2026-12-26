@@ -800,8 +800,7 @@ static func label(kind: String) -> String:
 # (one shader for the glowing kinds and the covering ones: its `additive` says which)
 static func _shader(_add := true) -> Shader:
 	if not _shaders.has(0):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("PEEPERS", Peepers.GLSL)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("PEEPERS", Peepers.GLSL))
 		_shaders[0] = sh
 	return _shaders[0]
 

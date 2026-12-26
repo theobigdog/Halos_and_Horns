@@ -579,8 +579,7 @@ static var _cache := {}
 static func materials() -> Array:
 	if _mats.is_empty():
 		for e: Array in [["backs", BACKS], ["wear", WEAR]]:
-			var sh := Shader.new()
-			sh.code = e[1]
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(e[1])
 			var m := ShaderMaterial.new()
 			m.shader = sh
 			_mats[e[0]] = m

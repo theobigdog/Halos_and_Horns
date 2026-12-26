@@ -1182,10 +1182,8 @@ static func _garden(mode: int, low: bool) -> ShaderMaterial:
 	if _gmats.has(key):
 		return _gmats[key]
 	if _gshader == null:
-		_gshader = Shader.new()
-		_gshader.code = GARDEN_SHADER
-		_gshader2 = Shader.new()   # (leaves: both sides drawn)
-		_gshader2.code = GARDEN_SHADER.replace("cull_back", "cull_disabled")
+		_gshader = load("res://scripts/shader_ahead.gd").of(GARDEN_SHADER)
+		_gshader2 = load("res://scripts/shader_ahead.gd").of(GARDEN_SHADER.replace("cull_back", "cull_disabled"))   # (leaves: both sides drawn)
 	var m := ShaderMaterial.new()
 	m.shader = _gshader2 if mode == LEAF - LAWN else _gshader
 	m.set_shader_parameter("mode", mode)

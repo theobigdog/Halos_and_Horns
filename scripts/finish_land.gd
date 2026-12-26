@@ -312,8 +312,7 @@ static func material(m: String) -> ShaderMaterial:
 	var kind := m.get_slice("|", 0)
 	var sh_key := "sh_" + ("stone" if kind in ["granite", "sandstone", "scree", "ashlar", "quarried"] else kind)
 	if not _mats.has(sh_key):
-		var sh := Shader.new()
-		sh.code = {"sh_stone": STONE_SHADER, "sh_turf": TURF_SHADER.replace("SOILC", "vec3(%f, %f, %f)" % [SOIL.r, SOIL.g, SOIL.b]), "sh_cards": CARD_SHADER}[sh_key]
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of({"sh_stone": STONE_SHADER, "sh_turf": TURF_SHADER.replace("SOILC", "vec3(%f, %f, %f)" % [SOIL.r, SOIL.g, SOIL.b]), "sh_cards": CARD_SHADER}[sh_key])
 		_mats[sh_key] = sh
 	sm.shader = _mats[sh_key]
 	match kind:
@@ -2458,8 +2457,7 @@ void fragment() {
 static func _palm_material(leaf: bool) -> ShaderMaterial:
 	var key := "palm_leaf" if leaf else "palm_trunk"
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = PALM_LEAF_SHADER if leaf else PALM_TRUNK_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PALM_LEAF_SHADER if leaf else PALM_TRUNK_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		if not leaf:
@@ -2639,8 +2637,7 @@ static func _puffballs(root: Node3D) -> void:
 		_puffs(b)
 		return [b.mesh()])
 	if not _mats.has("puff"):
-		var sh := Shader.new()
-		sh.code = PUFF_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PUFF_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats["puff"] = m

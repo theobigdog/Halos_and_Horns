@@ -1265,8 +1265,7 @@ static func _mat(b: String, clean := false) -> Material:
 	# (one Shader each for the solid parts and the glass; the clean look is the same shader with `clean` set)
 	var sk := "@glass" if glass else "@solid"
 	if not _mats.has(sk):
-		var sh := Shader.new()
-		sh.code = GLASS_SHADER if glass else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(GLASS_SHADER if glass else SHADER)
 		_mats[sk] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _mats[sk]

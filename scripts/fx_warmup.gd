@@ -77,8 +77,7 @@ static func _round_materials() -> Array:
 	mats.append(Fire._shader("tongue", Fire.TONGUE_SHADER))
 	for name in VORTEX_SHADERS:
 		if not Vortex._shaders.has(name):
-			var sh := Shader.new()
-			sh.code = Vortex._code(name)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(Vortex._code(name))
 			Vortex._shaders[name] = sh
 		var m := ShaderMaterial.new()
 		m.shader = Vortex._shaders[name]

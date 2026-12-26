@@ -353,8 +353,7 @@ static func material() -> ShaderMaterial:
 
 
 static func _pass(blend: String, body: String, looks: String) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = HEAD.replace("%BLEND%", blend).replace("%LOOKS%", looks) + body
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(HEAD.replace("%BLEND%", blend).replace("%LOOKS%", looks) + body)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.render_priority = 4   # (after glass, fire, water and clouds; before names and signs, 5 and 6: those stay readable)

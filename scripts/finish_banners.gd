@@ -776,8 +776,7 @@ static func _flying(b: String) -> Material:
 	if not _fly.has(b):
 		var m: ShaderMaterial = mat(b).duplicate()
 		if not _fly.has("@"):
-			var sh := Shader.new()
-			sh.code = m.shader.code.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", FLY.replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP)))
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(m.shader.code.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", FLY.replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP))))
 			_fly["@"] = sh
 		m.shader = _fly["@"]
 		_fly[b] = m

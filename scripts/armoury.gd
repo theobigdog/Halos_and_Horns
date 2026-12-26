@@ -619,8 +619,7 @@ void fragment() {
 static func _shader_mat(key: String, code: String, params := {}) -> ShaderMaterial:
 	if not _mats.has(key):
 		if not _mats.has("sh:" + code.left(60) + str(code.length())):
-			var sh := Shader.new()
-			sh.code = code.replace("NOISE", NOISE)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(code.replace("NOISE", NOISE))
 			_mats["sh:" + code.left(60) + str(code.length())] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["sh:" + code.left(60) + str(code.length())]

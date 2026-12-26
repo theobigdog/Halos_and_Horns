@@ -2721,8 +2721,7 @@ static func _mix() -> GDScript:
 static func _shader(low: bool) -> Shader:
 	var k := "low" if low else "full"
 	if not _shaders.has(k):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER)
 		_shaders[k] = sh
 	return _shaders[k]
 
@@ -3795,8 +3794,7 @@ static func _edge_mat(name: String) -> Material:
 	if _edge_mats.has(name):
 		return _edge_mats[name]
 	if name == "hedge":
-		var sh := Shader.new()
-		sh.code = PLANT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PLANT_SHADER)
 		var hm := ShaderMaterial.new()
 		hm.shader = sh
 		hm.set_shader_parameter("lumpy", 0.014)   # (metres here: the hedge is built at full size)
@@ -3894,8 +3892,7 @@ static func _head() -> SphereMesh:
 
 static func _tufts_mat() -> ShaderMaterial:
 	if _tuft_mat == null:
-		var sh := Shader.new()
-		sh.code = NatureLook.TUFT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(NatureLook.TUFT_SHADER)
 		_tuft_mat = ShaderMaterial.new()
 		_tuft_mat.shader = sh
 		_tuft_mat.set_shader_parameter("base_col", Color(0.36, 0.6, 0.2))
@@ -3904,8 +3901,7 @@ static func _tufts_mat() -> ShaderMaterial:
 
 static func _plants_mat() -> ShaderMaterial:
 	if _plant_mat == null:
-		var sh := Shader.new()
-		sh.code = PLANT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PLANT_SHADER)
 		_plant_mat = ShaderMaterial.new()
 		_plant_mat.shader = sh
 	return _plant_mat

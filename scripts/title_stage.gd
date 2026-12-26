@@ -81,8 +81,7 @@ func _ready() -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
-	sm.shader = Shader.new()
-	sm.shader.code = SKY_SHADER
+	sm.shader = load("res://scripts/shader_ahead.gd").of(SKY_SHADER)
 	sky.sky_material = sm
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky

@@ -164,8 +164,7 @@ static func material(n: String) -> Material:
 
 
 static func _shader(code: String) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = code
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	return sm
@@ -181,9 +180,8 @@ static func brew_material(murk: bool, color) -> ShaderMaterial:
 	if _brews.has(key):
 		return _brews[key]
 	if not _brew_shaders.has(murk):
-		var sh := Shader.new()
-		sh.code = BREW_SHADER if not murk else BREW_SHADER.replace("render_mode ", "render_mode blend_mix, depth_draw_opaque, ") \
-				.replace("//MURK", "ALPHA = clamp(0.3 + 0.4 * fres + 0.12 * sw + 0.4 * speck, 0.0, 0.88); EMISSION *= 0.35;")
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(BREW_SHADER if not murk else BREW_SHADER.replace("render_mode ", "render_mode blend_mix, depth_draw_opaque, ") \
+				.replace("//MURK", "ALPHA = clamp(0.3 + 0.4 * fres + 0.12 * sw + 0.4 * speck, 0.0, 0.88); EMISSION *= 0.35;"))
 		_brew_shaders[murk] = sh
 	var sm := ShaderMaterial.new()
 	sm.shader = _brew_shaders[murk]

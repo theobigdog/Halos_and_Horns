@@ -611,8 +611,7 @@ static func _mat(m: String) -> Material:
 		"led_amber": out = RM._glow(Color(1.0, 0.62, 0.15), 1.8)
 		"art":
 			var sm := ShaderMaterial.new()
-			sm.shader = Shader.new()
-			sm.shader.code = ART
+			sm.shader = load("res://scripts/shader_ahead.gd").of(ART)
 			out = sm
 		"sign", "atlas":
 			var s := StandardMaterial3D.new()
@@ -635,24 +634,20 @@ static func _mat(m: String) -> Material:
 			out = sm2
 		"cresting":
 			var sm6 := ShaderMaterial.new()
-			sm6.shader = Shader.new()
-			sm6.shader.code = CRESTING
+			sm6.shader = load("res://scripts/shader_ahead.gd").of(CRESTING)
 			out = sm6
 		"scales":
 			var sm4 := ShaderMaterial.new()
-			sm4.shader = Shader.new()
-			sm4.shader.code = SCALES
+			sm4.shader = load("res://scripts/shader_ahead.gd").of(SCALES)
 			out = sm4
 		"apron":
 			var sm5 := ShaderMaterial.new()
-			sm5.shader = Shader.new()
-			sm5.shader.code = load("res://scripts/finish_banners.gd").apron_code(APRON)
+			sm5.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/finish_banners.gd").apron_code(APRON))
 			sm5.set_shader_parameter("detail", Graphics.quality > 0)
 			out = sm5
 		"awning":
 			var sm3 := ShaderMaterial.new()
-			sm3.shader = Shader.new()
-			sm3.shader.code = AWNING
+			sm3.shader = load("res://scripts/shader_ahead.gd").of(AWNING)
 			sm3.set_shader_parameter("weave", _tex("res://assets/textures/bakery/canvas.png"))
 			out = sm3
 		_:
@@ -666,8 +661,7 @@ static var _stone: Shader
 
 static func _stone_shader() -> Shader:
 	if _stone == null:
-		_stone = Shader.new()
-		_stone.code = STONE
+		_stone = load("res://scripts/shader_ahead.gd").of(STONE)
 	return _stone
 
 

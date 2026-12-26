@@ -465,8 +465,7 @@ static var _cache := {}
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat
@@ -482,8 +481,7 @@ static var _night := 0.0
 
 static func sun_material(necks: Array) -> ShaderMaterial:
 	if _sun_mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_disabled, diffuse_burley;", "render_mode cull_disabled, diffuse_burley;\n#define SUN_TURN")
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_disabled, diffuse_burley;", "render_mode cull_disabled, diffuse_burley;\n#define SUN_TURN"))
 		_sun_mat = ShaderMaterial.new()
 		_sun_mat.shader = sh
 		var pv := PackedVector3Array()

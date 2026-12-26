@@ -113,8 +113,7 @@ static func material(kind: String) -> Material:
 			m.roughness = 0.9
 		_:
 			var sm := ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = _feather_code()
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(_feather_code())
 			sm.shader = sh
 			sm.set_shader_parameter("eye_l", _eye_u(-1.0))
 			sm.set_shader_parameter("eye_r", _eye_u(1.0))

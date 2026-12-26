@@ -54,8 +54,7 @@ static func material(glow := FIRE_GLOW) -> ShaderMaterial:
 	var key := glow.to_html(false)
 	if not _mats.has(key):
 		if not _mats.has("shader"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["shader"] = sh
 		var mt := ShaderMaterial.new()
 		mt.shader = _mats["shader"]

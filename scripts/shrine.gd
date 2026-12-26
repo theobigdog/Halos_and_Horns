@@ -385,8 +385,7 @@ func _d20(r: float) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = D20_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(D20_SHADER)
 	mat.shader = sh
 	mi.material_override = mat
 	n.add_child(mi)
@@ -526,8 +525,7 @@ func _build_ornaments() -> void:
 	rq.size = Vector2(2.24, 2.24)
 	rug.mesh = rq
 	var rug_mat := ShaderMaterial.new()
-	var rug_sh := Shader.new()
-	rug_sh.code = SIGIL_SHADER
+	var rug_sh: Shader = load("res://scripts/shader_ahead.gd").of(SIGIL_SHADER)
 	rug_mat.shader = rug_sh
 	rug_mat.set_shader_parameter("detail", preload("res://scripts/graphics.gd").quality > 0)
 	rug.material_override = rug_mat
@@ -706,8 +704,7 @@ static var _horn_cache := {}
 func _horn_mat() -> ShaderMaterial:
 	if not _horn_cache.has("mat"):
 		var m := ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = HORN_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(HORN_SHADER)
 		m.shader = sh
 		_horn_cache["mat"] = m
 	return _horn_cache["mat"]

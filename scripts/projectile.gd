@@ -1500,8 +1500,7 @@ static func _cached(key: String, make: Callable):
 
 static func _shader(key: String, code: String) -> Shader:
 	return _cached("shader_" + key, func():
-		var s := Shader.new()
-		s.code = code
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		return s)
 
 

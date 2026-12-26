@@ -733,8 +733,7 @@ static func materials() -> Array:
 static func pane_material(hell: bool) -> ShaderMaterial:
 	if not _pane_mats.has(hell):
 		var sm := ShaderMaterial.new()
-		sm.shader = Shader.new()
-		sm.shader.code = PANE
+		sm.shader = load("res://scripts/shader_ahead.gd").of(PANE)
 		sm.set_shader_parameter("light", Vector3(1.0, 0.34, 0.1) if hell else Vector3(1.0, 0.66, 0.3))
 		sm.set_shader_parameter("cloth", Vector3(0.45, 0.08, 0.05) if hell else Vector3(0.78, 0.3, 0.16))
 		_pane_mats[hell] = sm
@@ -785,8 +784,7 @@ static func log_material(look: int) -> ShaderMaterial:
 		c = c.replace("	if (part > 0.25) {", "	vec3 emit = vec3(0.0);\n	if (chk > 0.5) {" + CHINKING + "	} else if (part > 0.25) {")
 		c = c.replace("MODEL_NORMAL_MATRIX * normalize(n - slope)", "MODEL_NORMAL_MATRIX * (mat3(ax, ay, cross(ax, ay)) * normalize(n - slope))")
 		c = c.replace("	SPECULAR = spec;", "	SPECULAR = spec;\n	EMISSION = emit;")
-		_log_shader = Shader.new()
-		_log_shader.code = c
+		_log_shader = load("res://scripts/shader_ahead.gd").of(c)
 	var w: int = WOOD[look]
 	var sm := LogCabin.material(w).duplicate() as ShaderMaterial
 	sm.shader = _log_shader

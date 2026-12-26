@@ -360,8 +360,7 @@ static func _fire_mesh() -> ArrayMesh:
 
 static func _fire_mat() -> ShaderMaterial:
 	if _fires_mat == null:
-		var sh := Shader.new()
-		sh.code = FIRE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(FIRE_SHADER)
 		_fires_mat = ShaderMaterial.new()
 		_fires_mat.shader = sh
 	return _fires_mat

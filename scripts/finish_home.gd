@@ -2473,8 +2473,7 @@ static var _paintings := {}
 static func painting_material(scene: String) -> ShaderMaterial:
 	if not _paintings.has(scene):
 		if _painting == null:
-			_painting = Shader.new()
-			_painting.code = PAINTING
+			_painting = load("res://scripts/shader_ahead.gd").of(PAINTING)
 		var sm := ShaderMaterial.new()
 		sm.shader = _painting
 		sm.set_shader_parameter("scene", SCENES[scene][0])

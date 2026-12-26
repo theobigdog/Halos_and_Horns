@@ -474,8 +474,7 @@ static func _globals() -> void:
 static func _shader(low: bool) -> Shader:
 	var k := "low" if low else "full"
 	if not _shaders.has(k):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER)
 		_shaders[k] = sh
 	return _shaders[k]
 
@@ -635,8 +634,7 @@ static func _build_tufts(id: String, model: Node3D, cat_scale: float, q: int):
 	var gc := Color.from_hsv(lerpf(avg.h, 0.27, 0.7), avg.s * 0.72, avg.v * 0.8) if _kind(id) == TERRAIN else avg
 	var ck := gc.to_html(false)
 	if not _tuft_mats.has(ck):
-		var sh := Shader.new()
-		sh.code = TUFT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(TUFT_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh if _tuft_mats.is_empty() else (_tuft_mats.values()[0] as ShaderMaterial).shader
 		m.set_shader_parameter("base_col", gc)

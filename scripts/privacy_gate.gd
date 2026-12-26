@@ -408,8 +408,7 @@ static func material(style: int) -> ShaderMaterial:
 	var key := "%d|%s|%s" % [wood, nailed, plain]
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = Fence.SHADER.replace("own = INSTANCE_CUSTOM;", "own = CUSTOM0;")
+			_shader = load("res://scripts/shader_ahead.gd").of(Fence.SHADER.replace("own = INSTANCE_CUSTOM;", "own = CUSTOM0;"))
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("wood", wood)
@@ -459,8 +458,7 @@ static var _iron: ShaderMaterial
 
 static func iron_material() -> ShaderMaterial:
 	if _iron == null:
-		var s := Shader.new()
-		s.code = IRON
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(IRON)
 		_iron = ShaderMaterial.new()
 		_iron.shader = s
 	return _iron

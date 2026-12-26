@@ -615,8 +615,7 @@ void fragment() {
 
 static func lit_material() -> ShaderMaterial:
 	if _lit_mat == null:
-		var sh := Shader.new()
-		sh.code = LIT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LIT_SHADER)
 		_lit_mat = ShaderMaterial.new()
 		_lit_mat.shader = sh
 		_lit_mat.set_shader_parameter("night", _night)
@@ -712,8 +711,7 @@ static func _inside_mesh(windows: Array, broken: Dictionary, which: Dictionary, 
 
 static func inside_material() -> ShaderMaterial:
 	if _inside_mat == null:
-		var sh := Shader.new()
-		sh.code = INSIDE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(INSIDE_SHADER)
 		_inside_mat = ShaderMaterial.new()
 		_inside_mat.shader = sh
 		_inside_mat.set_shader_parameter("night", _night)

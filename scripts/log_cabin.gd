@@ -312,8 +312,7 @@ static func material(look: int) -> ShaderMaterial:
 	if _mats.has(look):
 		return _mats[look]
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = Finish.log_shader()
+		_shader = load("res://scripts/shader_ahead.gd").of(Finish.log_shader())
 	var w: Array = WOOD[look]
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader

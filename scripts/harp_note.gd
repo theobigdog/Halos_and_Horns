@@ -212,8 +212,7 @@ static func skin(st: SurfaceTool, rows: Array, part := 0) -> void:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = GOLD_SHADER
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(GOLD_SHADER)
 		m.shader = s
 		return m)
 

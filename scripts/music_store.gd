@@ -366,8 +366,7 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 	var key := m * 2 + int(low)
 	if not _mats.has(key):
 		if not _mats.has("sh"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["sh"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["sh"]
@@ -392,8 +391,7 @@ static func wd(col: Color, axis: int, boards := false) -> Color:
 
 static func _own(code: String, key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats[key] = sm
@@ -834,8 +832,7 @@ const DOOR_PAINT_VERTEX := "void vertex() { lp = VERTEX; ln = NORMAL; vec3 an = 
 static func door_paint(low: bool) -> ShaderMaterial:
 	var key := "door_paint_%d" % int(low)
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", DOOR_PAINT_VERTEX)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", DOOR_PAINT_VERTEX))
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("mode", PAINT - BRICKW)

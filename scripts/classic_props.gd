@@ -298,8 +298,7 @@ void fragment() {
 
 static func _snow_mat() -> ShaderMaterial:
 	if not _cache.has("snow_mat"):
-		var sh := Shader.new()
-		sh.code = SNOW_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SNOW_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["snow_mat"] = m
@@ -1023,8 +1022,7 @@ void fragment() {
 
 static func _leaf_shaded(key: String, tex: Texture2D, sway: float) -> ShaderMaterial:
 	if not _cache.has("leaf_shader"):
-		var sh := Shader.new()
-		sh.code = LEAF_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LEAF_SHADER)
 		_cache["leaf_shader"] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _cache["leaf_shader"]
@@ -1233,8 +1231,7 @@ static func clump_mat(leaf := 1.0, solid := false) -> ShaderMaterial:
 	var key := "clump_mat_%.2f_%d" % [leaf, int(solid)]
 	if not _cache.has(key):
 		if not _cache.has("clump_shader"):
-			var sh := Shader.new()
-			sh.code = CLUMP_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(CLUMP_SHADER)
 			_cache["clump_shader"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _cache["clump_shader"]

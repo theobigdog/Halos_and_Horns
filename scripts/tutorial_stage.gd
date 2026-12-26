@@ -189,8 +189,7 @@ func _light() -> void:
 	var sm := ShaderMaterial.new()
 	var holy := team == "angel"
 	if _sky_shader == null:
-		_sky_shader = Shader.new()
-		_sky_shader.code = SKY
+		_sky_shader = load("res://scripts/shader_ahead.gd").of(SKY)
 	sm.shader = _sky_shader
 	sm.set_shader_parameter("low", Color(1.0, 0.87, 0.66) if holy else Color(0.62, 0.3, 0.24))
 	sm.set_shader_parameter("high", Color(0.3, 0.53, 0.9) if holy else Color(0.13, 0.06, 0.13))

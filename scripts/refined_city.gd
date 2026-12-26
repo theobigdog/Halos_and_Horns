@@ -219,8 +219,7 @@ static func _road_mat(k: int, curbs := true) -> ShaderMaterial:
 	if not _mats.has(key):
 		load("res://scripts/models.gd").grime_material()   # (registers the snow_cover / grime_amount globals)
 		if not _mats.has("shader"):
-			var sh := Shader.new()
-			sh.code = ROAD_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(ROAD_SHADER)
 			_mats["shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["shader"]
@@ -620,8 +619,7 @@ static func _card_mat(m: String) -> Material:
 	if not _mats.has(key):
 		match m:
 			"card":
-				var sh := Shader.new()
-				sh.code = CARD_SHADER
+				var sh: Shader = load("res://scripts/shader_ahead.gd").of(CARD_SHADER)
 				var sm := ShaderMaterial.new()
 				sm.shader = sh
 				_mats[key] = sm

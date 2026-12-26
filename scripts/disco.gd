@@ -461,8 +461,7 @@ static func mirror_material(color: Color, structure: bool) -> ShaderMaterial:
 	if not _mats.has(key):
 		var sh: Shader = _mats.get("_shader")
 		if sh == null:
-			sh = Shader.new()
-			sh.code = MIRROR_SHADER
+			sh = load("res://scripts/shader_ahead.gd").of(MIRROR_SHADER)
 			_mats["_shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = sh
@@ -623,8 +622,7 @@ static func sparkle_stars(r: float) -> MultiMeshInstance3D:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _mats.has("stars"):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = STAR_SHADER
+		m.shader = load("res://scripts/shader_ahead.gd").of(STAR_SHADER)
 		_mats["stars"] = m
 	mmi.material_override = _mats["stars"]
 	return mmi

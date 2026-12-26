@@ -168,8 +168,7 @@ static func _material(kind: String, look: int) -> ShaderMaterial:
 		return _mats[key]
 	if _shader == null:
 		CloudBank.globals()
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var pic: Dictionary = _baked("picture")
 		var slices: Array[Image] = []
 		var n: int = pic["n"]

@@ -610,8 +610,7 @@ static func material(bucket: String) -> Material:
 	var m: Material
 	match bucket:
 		"own_wood":
-			var sh := Shader.new()
-			sh.code = _code(WOOD_SHADER)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(_code(WOOD_SHADER))
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
@@ -981,8 +980,7 @@ static func _sm(key: String, src: String, params: Dictionary) -> ShaderMaterial:
 	if _shaders.has(ck):
 		return _shaders[ck]
 	if not _shaders.has("sh:" + key):
-		var sh := Shader.new()
-		sh.code = _code(src)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(_code(src))
 		_shaders["sh:" + key] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders["sh:" + key]

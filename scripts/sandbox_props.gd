@@ -306,8 +306,7 @@ static func material(n: String) -> Material:
 	var m: Material
 	match n:
 		"sand":
-			var sh := Shader.new()
-			sh.code = SAND_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SAND_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm

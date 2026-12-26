@@ -345,8 +345,7 @@ func _exit_tree() -> void:
 
 func _mat(name: String) -> ShaderMaterial:
 	if not _shaders.has(name):
-		var sh := Shader.new()
-		sh.code = _code(name)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(_code(name))
 		_shaders[name] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[name]
