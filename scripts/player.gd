@@ -2647,6 +2647,8 @@ func _ride_along() -> void:
 				on = []
 		if put > PUT_THERE:
 			path_t = host_t
+	if _mantle_time > 0.0:   # (this step ends without a _ride_check: we go with what we pull ourselves up onto)
+		ride_at = -1.0 if on.is_empty() or on[0].path == null else host_t
 	if on.is_empty() or on[0].path == null:
 		_ride_seat = {}
 		ride_held = 0.0

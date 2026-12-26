@@ -486,7 +486,31 @@ func _on_the_wheel_yourself() -> void:
 	await step(80)
 	check(player.is_on_floor() and player.ride_at >= 0.0 and absf(player.global_position.y - _cabin(w, 1).y) < 0.03, "...a jump comes down in it again")
 	verdict("angel, in a cabin of the wheel")
-	await clear_up([w], [])
+	# pulling themselves up onto something: what the others are told of it is as of now, all the way
+	var roof: Array = await _pulled_up(_cabin(w, 1) + Vector3(0.3, Wheel.HEAD + Wheel.ROOF.y, 0))
+	check(roof == [40, 0], "...up onto its roof they ride all the way (%d steps of 40, %d with word of an earlier moment)" % roof)
+	var r := ride("conveyor_belt", ORG + Vector3(0, 0, 12))
+	var ledge := box(ORG + Vector3(0, 0.75, 12.0 + r.path.bend + 1.4), Vector3(8, 1.5, 0.8))
+	await step(4)
+	be("", on_belt(r, s_at(r, -2.0)))
+	await step(10)
+	var off_it: Array = await _pulled_up(ledge.global_position + Vector3(-1.5, 0.75, 0))
+	check(off_it[1] == 0 and player.ride_at < 0.0, "...from a belt up onto a ledge beside it they don't (%d steps riding, %d with word of an earlier moment)" % off_it)
+	await clear_up([w, r], [])
+
+
+# [steps riding, steps with word of an earlier moment]
+func _pulled_up(to: Vector3) -> Array:
+	player._mantle_from = player.global_position
+	player._mantle_to = to
+	player._mantle_total = 0.7
+	player._mantle_time = 0.7
+	var out := [0, 0]
+	for i in 40:
+		await step(1)
+		out[0] += 1 if player.ride_at == clock else 0
+		out[1] += 1 if player.ride_at >= 0.0 and player.ride_at != clock else 0
+	return out
 
 
 # ---------------------------------------------------------------- the hosts
