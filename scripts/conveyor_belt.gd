@@ -326,7 +326,7 @@ const PALETTE := [
 # the belt itself, per look: [plate, its worn edge, the line along either side, the emblem, light in the joints (0..1), gloss]
 const BELT := [
 	[Color(0.2, 0.205, 0.215), Color(0.34, 0.34, 0.35), Color(0.9, 0.68, 0.14), Color(0.9, 0.86, 0.74), 0.0, 0.1],
-	[Color(0.86, 0.87, 0.9), Color(0.97, 0.96, 0.92), Color(0.9, 0.72, 0.32), Color(0.88, 0.68, 0.26), 0.0, 0.55],
+	[Color(0.72, 0.76, 0.83), Color(0.9, 0.9, 0.88), Color(0.88, 0.68, 0.26), Color(0.84, 0.62, 0.2), 0.0, 0.55],
 	[Color(0.13, 0.115, 0.12), Color(0.27, 0.2, 0.18), Color(0.55, 0.1, 0.06), Color(0.72, 0.15, 0.07), 1.0, 0.35],
 	[Color(0.27, 0.245, 0.22), Color(0.42, 0.36, 0.3), Color(0.62, 0.52, 0.26), Color(0.6, 0.54, 0.42), 0.0, 0.05],
 ]

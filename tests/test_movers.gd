@@ -622,6 +622,30 @@ func _drops() -> void:
 					fell.append("%s in cabin %d: %.2f" % [form, k, over])
 	check(fell.is_empty() and dropped > tried * 0.8, "nothing falls through a cabin's floor (%d dropped of %d; %s)" % [dropped, tried, fell.slice(0, 4)])
 	player.unpossess()
+	# real props, let fall by the game's own shoving (knock.gd): on the running belt, and in the cabins of a wheel at rest
+	player.global_position = ORG + Vector3(60, 0.1, 0)
+	w.switch(false, clock)
+	await step(60)
+	var put := []
+	for i in 12:
+		var kind: String = ["apple", "crate", "barrel", "bench"][i % 4]
+		var s: float = r.path.loop() * (i + 0.3) / 12.0
+		put.append([goods(kind, on_belt(r, s) + Vector3.UP * 0.5, r.path.yaw(s)), ORG.y + r.path.top, "%s on the belt at s %.1f" % [kind, s]])
+	for k in mini(8, w.path.count):
+		var kind: String = ["apple", "crate", "barrel", "bench"][k % 4]
+		var c: Node3D = w._frame.get_node("Cabin%d" % k)
+		put.append([goods(kind, c.global_position + Vector3(0, -Wheel.HANG + 0.5, 0)), c.global_position.y - Wheel.HANG, "%s in cabin %d" % [kind, k]])
+	for l: Array in put:
+		main.knock_prop(int(l[0].get_meta("prop_index")), Vector3(0.0, 0.3, 0.0))
+	await step(300)
+	fell = []
+	for l: Array in put:
+		var knock: Node = l[0].get_node_or_null("Knock")
+		if (knock != null and knock.is_physics_processing()) or absf(l[0].global_position.y - float(l[1])) > 0.03:
+			fell.append("%s: %.2f" % [l[2], l[0].global_position.y - float(l[1])])
+	check(fell.is_empty(), "%d real props let fall come to rest on the belt and on the cabins' floors (%s)" % [put.size(), fell])
+	for l: Array in put:
+		away(l[0])
 	r.free()
 	w.free()
 	await step(2)

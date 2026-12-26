@@ -330,7 +330,7 @@ static func _beam(g: G, a: Vector3, b: Vector3, thick: float) -> void:
 			g.tri(b + f.x * o.x + f.z * o.y, b + f.x * p.x + f.z * p.y, b + f.x * q.x + f.z * q.y, f.y, f.y, f.y)
 
 
-# ---- the wheel: two rings, their inner hoops and lacing, spokes, the hub and its medallions (about the axle)
+# ---- the wheel: two rings, their inner hoops and lacing, spokes, the hub (about the axle)
 
 func _wheel_mesh() -> ArrayMesh:
 	var pal: Array = PALETTE[_look]
@@ -339,7 +339,7 @@ func _wheel_mesh() -> ArrayMesh:
 	var r0 := radius - RING.x * 0.5
 	var hoop := radius - 0.75
 	var tie := radius - 2.4       # (nothing goes across between the rings any further out: the cabins swing through there)
-	var segs := maxi(60, count * 6)
+	var segs := count * 9
 	for z in [-RING_Z, RING_Z]:
 		var out := signf(z)
 		g.xf = _facing(Vector3(0, 0, z))
@@ -353,7 +353,7 @@ func _wheel_mesh() -> ArrayMesh:
 		for r in [r0 + 0.02, r1 - 0.02]:
 			g.torus(r, 0.014, out * (t + 0.004), segs, 4)
 		g.paint(pal[4], G.PAINT)
-		g.torus(hoop, 0.032, 0.0, segs, 5)
+		g.torus(hoop, 0.032, 0.0, count * 6, 5)
 		g.torus(tie, 0.026, 0.0, 40, 5)
 		g.xf = Transform3D.IDENTITY
 		# lacing between ring and hoop, a pin's two spokes, the pin's boss
@@ -370,7 +370,7 @@ func _wheel_mesh() -> ArrayMesh:
 		for i in count:
 			var a := TAU * i / count - PI * 0.5
 			g.xf = _facing(_on(radius, a, z), out < 0.0)
-			g.lathe([Vector2(0.1, 0.04), Vector2(0.15, 0.04), Vector2(0.15, 0.07), Vector2(0.06, 0.09), Vector2(0.05, 0.13), Vector2(0.0, 0.14)], 10)
+			g.lathe([Vector2(0.1, 0.04), Vector2(0.15, 0.04), Vector2(0.15, 0.07), Vector2(0.06, 0.09), Vector2(0.05, 0.13), Vector2(0.0, 0.14)], 14)
 		g.xf = Transform3D.IDENTITY
 	g.paint(pal[5], G.PAINT)
 	for i in count:
@@ -391,8 +391,6 @@ func _wheel_mesh() -> ArrayMesh:
 		g.lathe([Vector2(0.84, z - 0.06), Vector2(0.88, z - 0.03), Vector2(0.88, z + 0.03), Vector2(0.84, z + 0.06)], 28)
 	g.paint(pal[2], pal[3])
 	g.lathe([Vector2(0.14, -TOP_Z - 0.3), Vector2(0.14, TOP_Z + 0.3)], 14)   # the axle, through the legs' heads
-	for back in [false, true]:
-		_medallion(g, pal, _facing(Vector3(0, 0, (TOP_Z + 0.26) * (-1.0 if back else 1.0)), back))
 	g.xf = Transform3D.IDENTITY
 	return g.commit()
 
@@ -415,7 +413,7 @@ static func _hoop_side(g: G, r: float, t: float, segs: int, outward: bool) -> vo
 		g.tri(pa - up, pb + up, pa + up, na, nb, na)
 
 
-# The hub's face, seen from all over the map: a sunburst round a disc, with a halo over a pair of horns on it.
+# The face before the hub, seen from all over the map: a sunburst round a disc, with a halo over a pair of horns on it.
 func _medallion(g: G, pal: Array, on: Transform3D) -> void:
 	g.xf = on
 	g.paint(pal[2], pal[3])
@@ -456,7 +454,7 @@ func _cabin_mesh() -> ArrayMesh:
 	var hz := CABIN.z * 0.5
 	var f := -HANG
 	# the floor: chequer plate in a gilt edge, a shallow belly under it
-	g.paint(pal[5], G.TREAD)
+	g.paint((pal[5] as Color).lerp(Color(0.3, 0.31, 0.33), 0.65), G.TREAD)
 	_flat(g, hx - 0.03, hz - 0.03, f, true)
 	g.paint(pal[2], pal[3])
 	_rim(g, [Vector2(-0.03, f), Vector2(-0.008, f), Vector2(0.0, f - 0.01), Vector2(0.0, f - 0.05), Vector2(-0.012, f - 0.06)], hx, hz)
@@ -576,7 +574,7 @@ func _canopy(g: G, pal: Array, y: float) -> void:
 			g.card(c, side, Vector3.UP, line, 0.01)
 
 
-# ---- what stands still: the legs, their feet, the deck and its stairs
+# ---- what stands still: the legs, their feet, the medallions, the deck and its stairs
 
 func _base_mesh() -> ArrayMesh:
 	var pal: Array = PALETTE[_look]
@@ -595,6 +593,8 @@ func _base_mesh() -> ArrayMesh:
 			_block(g, Vector3(x * FOOT_X, 0.0, z * FOOT_Z), Vector3(0.9, 0.22, 0.7))
 			g.paint(pal[2], G.STEEL)
 			_block(g, Vector3(x * FOOT_X, 0.219, z * FOOT_Z), Vector3(0.46, 0.03, 0.42))
+	for back in [0.0, PI]:   # (on the legs, not the wheel: it stays upright)
+		_medallion(g, pal, Transform3D(Basis(Vector3.UP, back), Vector3(0, axle(), 0)) * _facing(Vector3(0, 0, TOP_Z + 0.26)))
 	_deck(g, pal)
 	return g.commit()
 
