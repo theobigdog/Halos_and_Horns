@@ -64,6 +64,7 @@ func _run() -> void:
 	_states()
 	_keys()
 	_layout()
+	_map_name()
 	main.role = "angel"
 	main.loadout["angel"] = ["scripture", ""]
 	main.player.loadout = main.loadout.duplicate(true)
@@ -324,6 +325,43 @@ func _health_number() -> void:
 	r.now["team"] = team_was
 
 
+# The map and who made it, upper left (Ted, Dec 26): under "Disguised as...", short of the clock at any width, over the chat.
+func _map_name() -> void:
+	var l = main.map_name_label
+	var was: Dictionary = main.map_data
+	hud(40)
+	check(l.visible and l._name.text == "Playground" and not l._by.visible, "the map's name is there while we play, and the game's own maps name no maker (%s, %s)" % [l._name.text, l._by.text])
+	main.map_data = was.duplicate()
+	main.map_data["name"] = "The Extremely Long Barrel Boulevard Map Xx"
+	main.map_data["author"] = "Pip Who Has A Very Long Player Name Too X"
+	hud(40)
+	check(l._name.text == main.map_data["name"] and l._by.visible and l._by.text == "by " + main.map_data["author"], "somebody's own map: its name, and the player name saved in it")
+	var bad := []
+	for clock in [104.0, 130.0, 260.0, 480.0, 700.0, 1200.0, 2300.0]:
+		for above in [false, true]:
+			l.place(above, clock)
+			l.reset_size.call()
+			l.place(above, clock)
+			var box := Rect2(l.position, l.size)
+			if box.end.x > clock or box.position.x < 0.0:
+				bad.append("clock at %.0f: ends at %.0f" % [clock, box.end.x])
+			if above and box.position.y < main.disguise_label.position.y + main.disguise_label.get_combined_minimum_size().y - 1.0:
+				bad.append("over the disguise's line")
+			if box.end.y > 100.0:
+				bad.append("down to %.0f" % box.end.y)
+	check(bad.is_empty(), "...cut off before the clock, clear of the line above it, two small lines at most %s" % [bad])
+	main.player.possessed_type = "crate"
+	hud()
+	hud()
+	check(main.disguise_label.text != "" and l.position.y == l.UNDER, "disguised: it moves down a line")
+	main.player.possessed_type = ""
+	hud()
+	hud()
+	check(l.position.y == l.TOP, "...and up again")
+	main.map_data = was
+	hud(40)
+
+
 func _angel() -> void:
 	var r = main.relics
 	var p = main.player
@@ -357,10 +395,10 @@ func _angel() -> void:
 	check(main._hud_values() == before, "a demon hiding beside us changes nothing on them")
 	main.waiting_game.visible = true
 	hud()
-	check(not r.visible and not main.status_label.visible, "blindfolded, Whack-an-Imp has the screen to itself")
+	check(not r.visible and not main.status_label.visible and not main.map_name_label.visible, "blindfolded, Whack-an-Imp has the screen to itself")
 	main.waiting_game.visible = false
 	hud()
 	check(r.visible, "...and they're back when the hunt starts")
 	main.state = main.State.LOBBY
 	hud()
-	check(not r.visible, "gone in the lobby")
+	check(not r.visible and not main.map_name_label.visible, "gone in the lobby")
