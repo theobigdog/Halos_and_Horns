@@ -640,6 +640,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 					c[ck] = _color(p.get(ck), "#ffffff")
 			if p.get("night_only") == true and MapFx.has_night_only(c["kind"]):
 				c["night_only"] = true   # (S7: goes off only after dark)
+			if MapFx.flat({"flat": p.get("flat"), "kind": c["kind"]}):
+				c["flat"] = true   # (Dec 26: on the side of a hedge, not in the round about it)
 		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
 			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
 			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))

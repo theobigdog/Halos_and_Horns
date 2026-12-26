@@ -225,6 +225,27 @@ func _run() -> void:
 		var has: bool = hedge.get_children().any(func(q): return q is MeshInstance3D and (q as MeshInstance3D).material_override == Peep.material())
 		check(has, "%s has them too" % hk)
 		hedge.free()
+		# (Dec 26: eyes hung in the open gap between two hedges.) Bent or cut off for a corner, they stay among its leaves
+		var far := 0.0
+		for spec: Array in [[60.0, 0.0, 0.0], [0.0, 30.0, 30.0], [0.0, -45.0, 45.0], [-45.0, 20.0, -20.0]]:
+			var secs: Array = load("res://scripts/run_bend.gd").sections(6.0, 0.9, spec[0], spec[1], spec[2])
+			hedge = load("res://scripts/ground_block.gd").make(hk, Vector3(6, 2.4, 0.9), Color.WHITE, 0, false, secs)
+			var solid: Array = load("res://scripts/run_bend.gd").shapes(secs, 2.4, 0.9).map(func(sh: ConvexPolygonShape3D) -> PackedVector2Array:
+				var flat := PackedVector2Array()
+				for q: Vector3 in sh.points:
+					flat.append(Vector2(q.x, q.z))
+				return Geometry2D.convex_hull(flat))
+			for part in hedge.get_children().filter(func(q): return q is MeshInstance3D and (q as MeshInstance3D).material_override == Peep.material()):
+				for q: Vector3 in part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					var off := INF
+					for hull: PackedVector2Array in solid:
+						for j in hull.size() - 1:
+							off = minf(off, Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), hull[j], hull[j + 1]).distance_to(Vector2(q.x, q.z)))
+						if Geometry2D.is_point_in_polygon(Vector2(q.x, q.z), hull):
+							off = 0.0
+					far = maxf(far, off)
+			hedge.free()
+		check(far < 0.16, "...in a bend or at a mitred corner too: never more than a hand from the hedge itself (%.2f m)" % far)
 	Graphics.quality = 0
 	var bare: Node3D = Plants.make("evil_bush_large")
 	check(bare.get_node_or_null("Peepers") == null and Peep.hedge_part(6.0, 2.4, 0.9, true, 0, Basis()).is_empty(), "none on Low graphics")
