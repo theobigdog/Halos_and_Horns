@@ -1,0 +1,268 @@
+# The conveyor belt and the big wheel in a bare test room (Dec 25): the belt with goods on it and a wall across it, one hatch
+# for both teams (front lane) and one for demons only (back lane), an angel-sized and a demon-sized figure for scale; and the
+# wheel with its deck. Real props on both, riding by the rides' own code. Every picture in one go. Run hidden:
+#   tools\render_hidden.ps1 -s res://tools/movers_view.gd '--' --shots=belt,lane,close,wheel,deck,cabin --look=0
+# writes tools/previews/movers_<shot>_<look>.png, at the wall-clock moment --t=N (s, default 21).
+#   --shots=all, or some of SHOTS   --look=0..3, or "all" (each look's own picture)   --color=#336699   --low (Low graphics)
+#   --pos=x,y,z --at=x,y,z --fov=60 --only=belt|wheel --out=name   one picture from anywhere
+#   --scale=x,y,z   the piece's size
+extends SceneTree
+
+const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const Rides = preload("res://scripts/rides.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+const Graphics = preload("res://scripts/graphics.gd")
+
+# name: [which piece, camera, looking at, fov]
+const SHOTS := {
+	"belt": ["belt", Vector3(-2.2, 3.1, 10.2), Vector3(0.1, 0.9, 0), 50],
+	"side": ["belt", Vector3(-1.2, 1.15, 5.6), Vector3(-1.0, 0.55, 0), 50],
+	"lane": ["belt", Vector3(-3.0, 1.75, 1.75), Vector3(2.0, 1.05, 1.5), 60],
+	"small": ["belt", Vector3(4.4, 1.75, -1.75), Vector3(0.0, 1.05, -1.5), 60],
+	"close": ["belt", Vector3(-1.6, 1.45, 2.75), Vector3(-0.75, 0.55, 1.45), 48],
+	"bend": ["belt", Vector3(6.6, 2.3, 3.4), Vector3(3.9, 0.5, 0.2), 50],
+	"top": ["belt", Vector3(0, 13.0, 0.01), Vector3(0, 0, 0), 50],
+	"wheel": ["wheel", Vector3(-11.0, 5.0, 22.5), Vector3(-0.4, 8.6, 0), 55],
+	"front": ["wheel", Vector3(0, 7.5, 27.0), Vector3(0, 9.0, 0), 45],
+	"deck": ["wheel", Vector3(-4.6, 4.6, 8.6), Vector3(-0.3, 3.1, 1.2), 55],
+	"cabin": ["wheel", Vector3(0.62, 4.15, 0.62), Vector3(-0.9, 3.75, -2.0), 80],
+	"cabin_out": ["wheel", Vector3(1.6, 4.2, 4.3), Vector3(0, 3.8, 0), 45],
+	"under": ["wheel", Vector3(6.4, 1.7, 5.2), Vector3(0, 2.3, 0), 60],
+	"hub": ["wheel", Vector3(-3.0, 10.6, 7.5), Vector3(0, 11.65, 0.8), 45],
+}
+
+var _room: Node3D
+var _cam: Camera3D
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _v3(s: String) -> Vector3:
+	var p := s.split(",")
+	return Vector3(float(p[0]), float(p[1]), float(p[2]))
+
+
+func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m
+
+
+func _solid(c: Vector3, s: Vector3, col: Color) -> void:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	cs.shape.size = s
+	b.add_child(cs)
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.mesh.size = s
+	mi.material_override = _mat(col)
+	b.add_child(mi)
+	b.position = c
+	_room.add_child(b)
+
+
+# A loose prop, as main.gd _spawn_prop makes one: rides.gd finds it and takes it along.
+var _n := 0
+func _goods(kind: String, at: Vector3, turned: float) -> void:
+	var b := StaticBody3D.new()
+	b.add_to_group("prop")
+	b.set_meta("prop_type", kind)
+	b.set_meta("prop_index", _n)
+	_n += 1
+	b.add_child(PropLib.make_visual(kind))
+	var cs := CollisionShape3D.new()
+	cs.shape = PropLib.make_shape(kind)
+	cs.position.y = PropLib.height(kind) * 0.5
+	b.add_child(cs)
+	b.position = at
+	b.rotation.y = turned
+	_room.add_child(b)
+
+
+# A shop dummy, `tall` high, with a halo or horns: only for scale.
+func _dummy(at: Vector3, tall: float, angel: bool, turned := 0.0) -> void:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = turned
+	n.scale = Vector3.ONE * tall / 1.7
+	var skin := _mat(Color(0.86, 0.84, 0.8) if angel else Color(0.62, 0.22, 0.2))
+	var gold := _mat(Color(0.95, 0.78, 0.35) if angel else Color(0.2, 0.15, 0.15), 0.35)
+	var part := func(mesh: Mesh, p: Vector3, r := Vector3.ZERO, m: Material = skin) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = m
+		mi.position = p
+		mi.rotation = r
+		n.add_child(mi)
+	var limb := func(rad: float, long: float) -> CapsuleMesh:
+		var c := CapsuleMesh.new()
+		c.radius = rad
+		c.height = long
+		return c
+	var head := SphereMesh.new()
+	head.radius = 0.12
+	head.height = 0.27
+	part.call(head, Vector3(0, 1.56, 0))
+	part.call(limb.call(0.16, 0.62), Vector3(0, 1.14, 0))
+	for s in [-1.0, 1.0]:
+		part.call(limb.call(0.075, 0.86), Vector3(s * 0.1, 0.43, 0))
+		part.call(limb.call(0.05, 0.62), Vector3(s * 0.25, 1.08, 0), Vector3(0, 0, s * 0.16))
+		if not angel:
+			var horn := CylinderMesh.new()
+			horn.top_radius = 0.004
+			horn.bottom_radius = 0.032
+			horn.height = 0.16
+			part.call(horn, Vector3(s * 0.075, 1.7, 0), Vector3(0, 0, -s * 0.35), gold)
+	if angel:
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.11
+		ring.outer_radius = 0.14
+		part.call(ring, Vector3(0, 1.8, 0), Vector3(0.12, 0, 0), gold)
+	_room.add_child(n)
+
+
+func _belt_room(look: int, args: Dictionary) -> void:
+	var r: Node3D = HollowBuildings.make("conveyor_belt", look)
+	if args.has("scale"):
+		r.scale = _v3(args["scale"])
+	if args.has("color"):
+		Rides.recolor(r, Color(args["color"]))
+	_room.add_child(r)
+	var p = r.path
+	if not args.has("scale"):
+		var c := Color(0.78, 0.74, 0.68)
+		# a wall across it at x = 2, 1.1 m wide by 1.3 m clear in front, 0.55 m wide at the back
+		var h := 3.2
+		var t := 0.2
+		var front: float = p.bend
+		var top: float = p.top
+		_solid(Vector3(2, h * 0.5, front + 0.55 + 1.6), Vector3(t, h, 3.2), c)
+		_solid(Vector3(2, h * 0.5, 0.5 * (front - 0.55 - front + 0.275)), Vector3(t, h, 2.0 * front - 0.55 - 0.275), c)
+		_solid(Vector3(2, h * 0.5, -front - 0.275 - 1.6), Vector3(t, h, 3.2), c)
+		_solid(Vector3(2, (top + 1.3 + h) * 0.5, front), Vector3(t, h - top - 1.3, 1.1), c)
+		_solid(Vector3(2, (top + 1.3 + h) * 0.5, -front), Vector3(t, h - top - 1.3, 0.55), c)
+	# (put where they are at the clock's moment: at own time 0 they were elsewhere on the loop)
+	var gone: float = 1.2 * r.own(Rides.now())
+	for g: Array in [["crate", 0.7, 0.05, 0.2], ["barrel", 2.3, -0.1, 0.0], ["apple", 3.2, 0.4, 0.0], ["bench", 7.9, 0.0, 0.0], ["crate", 10.2, 0.0, 0.0], ["apple", 14.4, 0.2, 0.0],
+			["barrel", 21.2, 0.1, 0.0]]:
+		var s: float = float(g[1]) - gone
+		_goods(g[0], p.at(s, g[2], p.top), p.yaw(s) + float(g[3]))
+	_dummy(Vector3(-3.9, 0, 3.5), 1.7, true, 0.4)
+	_dummy(p.at(1.4, 0.0, p.top), 1.7 * 0.66, false, PI * 0.5)
+	_dummy(Vector3(-4.6, 0, 3.3), 1.7 * 0.66, false, 0.4)
+
+
+func _wheel_room(look: int, args: Dictionary) -> void:
+	var r: Node3D = HollowBuildings.make("big_wheel", look)
+	if args.has("scale"):
+		r.scale = _v3(args["scale"])
+	if args.has("color"):
+		Rides.recolor(r, Color(args["color"]))
+	_room.add_child(r)
+	var p = r.path
+	for g: Array in [[0, "crate", Vector3(-0.35, 0, -0.2)], [1, "barrel", Vector3(0.3, 0, 0.1)], [3, "bench", Vector3(0, 0, -0.2)], [9, "barrel", Vector3(-0.3, 0, 0)], [6, "crate", Vector3(0.2, 0, 0)]]:
+		if int(g[0]) < p.count:
+			_goods(g[1], p.pin(g[0], 0.0) + (g[2] as Vector3) + Vector3.DOWN * 2.25, 0.0)
+	_dummy(Vector3(-1.2, 2.6, 2.3), 1.7, true, 2.4)
+	_dummy(Vector3(3.9, 0, 3.6), 1.7, true, 0.3)
+	_dummy(Vector3(4.7, 0, 3.4), 1.7 * 0.66, false, 0.3)
+
+
+func _tris(n: Node) -> int:
+	var t := 0
+	for c in n.find_children("*", "GeometryInstance3D", true, false):
+		if c is MeshInstance3D and c.mesh != null:
+			t += c.mesh.get_faces().size() / 3
+		elif c is MultiMeshInstance3D:
+			t += c.multimesh.mesh.get_faces().size() / 3 * c.multimesh.instance_count
+	return t
+
+
+func _go() -> void:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if args.has("low"):
+		Graphics.quality = 0
+	Rides.preview_time = 1766700000.0 + float(args.get("t", "21"))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1600, 1000)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	get_root().add_child(vp)
+	var stage := Node3D.new()
+	vp.add_child(stage)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	var e := env.environment
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	e.sky.sky_material = ProceduralSkyMaterial.new()
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	e.glow_intensity = 0.4
+	e.ssao_enabled = true
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.shadow_enabled = true
+	sun.light_energy = 1.1
+	stage.add_child(sun)
+	var ground := MeshInstance3D.new()
+	ground.mesh = PlaneMesh.new()
+	ground.mesh.size = Vector2(200, 200)
+	ground.material_override = _mat(Color(0.55, 0.54, 0.52))
+	ground.position.y = -0.004
+	stage.add_child(ground)
+	_cam = Camera3D.new()
+	_cam.near = 0.05
+	stage.add_child(_cam)
+	_cam.current = true
+	var shots := []
+	if args.has("pos"):
+		shots.append([str(args.get("out", "own")), [str(args.get("only", "belt")), _v3(args["pos"]), _v3(args.get("at", "0,1,0")), float(args.get("fov", "60"))]])
+	else:
+		for nm: String in (SHOTS.keys() if args.get("shots", "all") == "all" else Array(str(args["shots"]).split(","))):
+			if SHOTS.has(nm):
+				shots.append([nm, SHOTS[nm]])
+	var looks: Array = range(4) if args.get("look", "0") == "all" else [int(args.get("look", "0"))]
+	for look: int in looks:
+		var built := ""
+		for s: Array in shots:
+			var shot: Array = s[1]
+			if built != shot[0]:
+				built = shot[0]
+				if _room != null:
+					_room.free()
+				_room = Node3D.new()
+				stage.add_child(_room)
+				_n = 0
+				var t0 := Time.get_ticks_msec()
+				if built == "belt":
+					_belt_room(look, args)
+				else:
+					_wheel_room(look, args)
+				print("%s, look %d: %d triangles, %d ms" % [built, look, _tris(_room.get_child(0)), Time.get_ticks_msec() - t0])
+				for f in 12:   # (its goods find their places, its shaders are made)
+					await process_frame
+			_cam.fov = shot[3]
+			_cam.position = shot[1]
+			if absf((shot[2] - shot[1] as Vector3).normalized().y) > 0.99:
+				_cam.look_at(shot[2], Vector3.FORWARD)
+			else:
+				_cam.look_at(shot[2])
+			for f in 14:
+				await process_frame
+			var file := "res://tools/previews/movers_%s_%d.png" % [s[0], look]
+			vp.get_texture().get_image().save_png(file)
+			print("wrote " + file)
+	quit()

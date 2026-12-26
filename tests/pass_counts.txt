@@ -63,6 +63,7 @@ maps.sh 48 569
 models 1662 198
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
+movers 90 55
 music 44 13
 net_courts 44 200
 new_props 224 20
