@@ -58,7 +58,7 @@ low_ceiling 18 28
 map_edge 240 48
 map_later 14 44
 map_moods 114 18
-map_same 17 358
+map_same 26 260
 maps.sh 48 569
 models 1662 198
 multiplayer.sh 40 57 varies
@@ -71,6 +71,7 @@ next_round.sh:relay 20 94
 over_fit 6 38
 paintings 22 22
 piece_cache 25 46
+piece_copies 36 55
 pool 108 10
 portals 34 106
 power 67 27
