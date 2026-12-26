@@ -463,6 +463,7 @@ static func cond_mat(m: Material, c: float) -> Material:
 		var cp := sm.duplicate() as ShaderMaterial
 		cp.set_shader_parameter("cond", c)
 		_conds[key] = cp
+		recipes[cp] = ["cond_mat", [m, c]]
 	return _conds[key]
 
 
@@ -633,6 +634,7 @@ static func _classify(s: Color) -> String:
 # house_kit.gd's thatch mixes fixed silver-grey and moss-green patches in its shader: on golden or charred straw they
 # read as blotches, so the themed thatch has those two lines left out (a copy of the material, same parameters).
 static var _thatch := {}
+static var recipes := {}   # a material of our own -> [the function here that gives it, what it was given]: map_cache.gd asks for it again so
 static func _clean_thatch(m: ShaderMaterial) -> ShaderMaterial:
 	var key := m.get_instance_id()
 	if not _thatch.has(key):
@@ -645,6 +647,7 @@ static func _clean_thatch(m: ShaderMaterial) -> ShaderMaterial:
 		var c := m.duplicate() as ShaderMaterial
 		c.shader = sh
 		_thatch[key] = c
+		recipes[c] = ["_clean_thatch", [m]]
 	return _thatch[key]
 
 

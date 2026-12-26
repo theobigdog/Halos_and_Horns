@@ -20,7 +20,7 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 
-const FORMAT := 1
+const FORMAT := 2
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
 
 # The dictionaries: script (without folder and .gd) -> its static vars. Only ones whose key says all
@@ -29,11 +29,11 @@ const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a fil
 const STORES := {
 	"refined_models": ["_cache"],
 	"hollow_buildings": ["_cache"],
-	"models": ["_faces", "_shapes"],
+	"models": ["_faces", "_shapes", "_stair_cache"],
 	"tavern": ["_cache"], "log_lodge": ["_cache"],
-	"ground_block": ["_edge_cache", "_extras", "_meshes"],
+	"ground_block": ["_edge_cache", "_extras", "_meshes", "_shaped", "_sieved"],
 	"privacy_fence": ["_cache"],
-	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn"],
+	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn", "_panes"],
 	"perf": ["_split_cache"],
 	"trees": ["_cache"],
 	"bakery": ["_cache"],
@@ -44,15 +44,75 @@ const STORES := {
 	"classic_props": ["_cache"],
 	"crooked_crypt": ["_cache", "_skull_cache", "_fine_cache"],
 	"chapel_dress": ["_cache"],
+	# (Dec 25, all that Battleground and its props make. tests/test_map_same.gd builds each twice, fresh and from disk, and looks
+	# at every script's dictionaries for something left out.)
+	"drape": ["_laid"],                          # the piece, its place, the land, the graphics settings
+	"bone_bridge": ["_cache", "_sizes"],         # kind, look, low; kind
+	"bookshelves": ["_built"],
+	"curbs": ["_cache"],
+	"demon_den": ["_cache"],
+	"edgings_holy": ["_meshes"],
+	"evil_flora": ["_BONES"],                    # kind: what a tree is solid along, noted as its mesh is built (so both or none)
+	"fine_kit": ["_built"],
+	"finish2_b12": ["_made"],
+	"finish2_b12s": ["_cache"],
+	"finish2_b14": ["_tavern"],
+	"finish2_b16": ["_edge_meshes", "_heads"],
+	"finish2_b19_cloud": ["_cache"],
+	"finish_street": ["_posts"],
+	"flame_fx": ["_meshes"],
+	"flora": ["_cache"],
+	"flora_graves": ["_meshes"],
+
+	"gallows_stocks": ["_built", "_sizes"],
+	"graveyard_bones": ["_made"],
+	"graveyard_small": ["_meshes"],
+	"graveyard_stone": ["_made"],
+	"holy_houses/cottage": ["_meshes"],
+	"holy_houses/market": ["_cache"],
+	"holy_houses/well": ["_ropes"],
+	"holy_lights": ["_built"],
+	"house_cottage": ["_cache", "_straws"],
+	"lanterns": ["_cache"],
+	"map_fx": ["_meshes"],
+	"peepers": ["_meshes"],
+	"potting": ["_meshes"],
+	"refined_village_c": ["_cache"],
+	"roof_solids": ["_shapes"],
+	"tree_crowns": ["_made"],                    # a hash of the leaf clumps
+	"tree_of_life": ["_cache"],
+	"world_border": ["_meshes"], "world_border_hell": ["_meshes"],
+	# the props
+	"bakery_props": ["_cache"],
+	"classic_look": ["_cache"],
+	"extra_props": ["_cache"],
+	"keepsake_props": ["_cache"],
+	"paintings": ["_canvas_meshes"],
+	"penguin_prop": ["_meshes"],
+	"sundry_props": ["_cache"],
+	"tool_props": ["_cache"],
+	"tropical_fruit": ["_cache"],
+	"winter_props": ["_cache"],
+	"yard_props": ["_cache"],
 }
-# Of this one only what these make (what the key starts with): vehicles.gd notes where the plates go as it builds, which a
-# kept mesh would skip. (home_, fb_, fl_: finish_home.gd, finish_banners.gd, finish_land.gd. What the hills write in their
-# survey as they build, only that build reads.)
-const REFINED := ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_"]
-# The ruin's walls settle where its heap of stones lies, for its dressing and its other looks too (ruin_house.gd `heap`):
-# kept alone, the stones drawn weren't the ones you bump into.
-const NOT := ["ruin_"]
-# Materials are never kept: an entry that holds one keeps its name, and the script is asked for it: [script, var, function].
+# Of these only what the key starts with:
+#   refined_models: vehicles.gd notes where the plates go as it builds, which a kept mesh would skip. (home_, fb_, fl_: finish_home.gd,
+#     finish_banners.gd, finish_land.gd.)
+#   refined_village_c: what the hills write in their survey as they build, only that build reads.
+const ONLY := {
+	"refined_models": ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_"],
+	"refined_village_c": ["bounds_", "lily_"],
+}
+# Of these not what it starts with:
+#   the ruin's walls settle where its heap of stones lies, for its dressing and its other looks too (ruin_house.gd `heap`): kept alone,
+#     the stones drawn weren't the ones you bump into;
+#   the sunflowers note where their heads turn as they are built (flora_garden.gd `sun_necks`).
+const NOT := {
+	"hollow_buildings": ["ruin_"],
+	"flora": ["flowers_sunflowers"],
+}
+# Materials are never kept: an entry that holds one keeps its name, and the script is asked for it: [script, var, function], and
+# where the name in its dictionary isn't what the function is given, how the one is read from the other (_args).
 const MATERIALS := [
 	["house_kit", "_dmats", "dmat"],
 	["refined_village_a", "_mats", "_mat"],
@@ -65,11 +125,25 @@ const MATERIALS := [
 	["border_rough", "_mats", "material"],
 	["privacy_fence", "_mats", "material"],
 	["finish2_b16", "_edges", "edge_material"],
+	["flame_fx", "_mats", "material"],
+	["fine_kit", "_mats", "material"],
+	["hollow_buildings", "_mats", "_mat", "twice"],
+	["finish2_b17", "_mats", "material"],
+	["finish2_b18", "_mats", "material"],
+	["finish2_b14", "_mats", "material"],
+	["finish_home", "_mats", "material"],
+	["den_crest", "_mats", "material", "low"],
+	["bone_bridge", "_mats", "lava_material", "lava"],
+	["chapel_dress", "_mats", "material", "low"],
+	["demon_den", "_mats", "part_material", "part low"],
 ]
-# ...or there is one of it, and a function that gives it.
+# ...or there is one of it, and a function that gives it (and what that is given).
 const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
 	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
-	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"]]
+	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"], ["peepers", "material"], ["finish2_b12", "thatch"],
+	["finish2_b16", "material", "n_rock"]]
+# ...or its script noted how it came by it: another's material with something changed. (Its `recipes`: material -> [function, what it was given])
+const NOTED := ["holy_houses", "holy_houses/cottage"]
 
 static var enabled := DisplayServer.get_name() != "headless" and not ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args())
 static var dir := "user://map_cache/"
@@ -81,30 +155,45 @@ static var _version := ""
 static var _scripts := {}
 
 
-static func piece(p: Dictionary, make: Callable) -> Variant:
+# `land`: the map's hills (its "terrain"), which bend its ground pieces.
+static func piece(p: Dictionary, make: Callable, land := {}) -> Variant:
 	if not enabled:
 		return make.call()
-	var k := key(p)
-	var was := {}
-	if not _tried.has(k):
-		_tried[k] = true
-		was = _sizes()
-		_read(k)
-		var had := _sizes()
-		var t := Time.get_ticks_usec()
-		var node = make.call()
-		if (Time.get_ticks_usec() - t) / 1000.0 >= SLOW_MS and _sizes() != had:   # (what was read is kept with what was missing, Dec 25: the file
-			_keep(k, was)                                                        # used to hold the new alone, and the rest was made again next time)
-		return node
-	return make.call()
+	var k := key(p, land)
+	if _tried.has(k):
+		return make.call()
+	_tried[k] = true
+	var was := _sizes()
+	var known := _read(k)
+	var had := _sizes()
+	var t := Time.get_ticks_usec()
+	var node = make.call()
+	if (Time.get_ticks_usec() - t) / 1000.0 >= SLOW_MS and _more(had, known):   # (what was read is kept with what was missing, Dec 25: the file
+		_keep(k, was)                                                        # used to hold the new alone, and the rest was made again next time)
+	return node
 
 
-# What the piece is, wherever it stands.
-static func key(p: Dictionary) -> String:
+# What the piece is, wherever it stands; a ground piece on hills with where it stands and the hills themselves (drape.gd).
+static func key(p: Dictionary, land := {}) -> String:
 	var q := p.duplicate()
-	for n in ["pos", "rot", "id", "group", "power", "by"]:
+	for n in ["id", "group", "power", "by"]:
 		q.erase(n)
+	if land.is_empty() or p.get("type", "") != "ground":
+		q.erase("pos")
+		q.erase("rot")
+	else:
+		q["land"] = _land(land)
 	return JSON.stringify([q, Graphics.quality, Models.smooth_on, Models.grime_on, Models.festive], "", true)
+
+
+static var _land_of := {}     # the hills last asked about...
+static var _land_is := ""     # ...as a short name
+
+static func _land(t: Dictionary) -> String:
+	if not is_same(t, _land_of) or _land_is == "":
+		_land_is = JSON.stringify([t.get("h", ""), t.get("n", 0), t.get("step", 0)]).sha1_text()
+		_land_of = t
+	return _land_is
 
 
 static func version() -> String:
@@ -138,34 +227,70 @@ static func _script(n: String) -> GDScript:
 	return _scripts[n]
 
 
+# Has anything read this script yet? (One no piece asked for has nothing to keep, and reading them all takes a second.)
+static func _there(n: String) -> bool:
+	return _scripts.has(n) or ResourceLoader.has_cached("res://scripts/%s.gd" % n)
+
+
 static func _sizes() -> Dictionary:
 	var out := {}
 	for n: String in STORES:
-		for v: String in STORES[n]:
-			out[n + "." + v] = (_script(n).get(v) as Dictionary).size()
+		if _there(n):
+			for v: String in STORES[n]:
+				out[n + "." + v] = (_script(n).get(v) as Dictionary).size()
 	return out
+
+
+# Is there anything new since `had` that may be worth a file, other than what the file says can't be kept (`known`)? (Dec 25: 21 of
+# Battleground's files were written again at every start for things that could never go in them.)
+static func _more(had: Dictionary, known: Dictionary) -> bool:
+	for n: String in STORES:
+		if not _there(n):
+			continue
+		for v: String in STORES[n]:
+			var d: Dictionary = _script(n).get(v)
+			var from: int = had.get(n + "." + v, 0)
+			if d.size() > from:
+				for x in d.keys().slice(from):
+					if _wanted(n, x, d[x]) and not known.has(_name(n, v, x)):
+						return true
+	return false
+
+
+static func _wanted(n: String, x, val) -> bool:
+	if val == null or val is Material or val is Shader:   # (asked for by name, never kept)
+		return false
+	return not (ONLY.has(n) and not ONLY[n].any(func(s): return str(x).begins_with(s))
+			or NOT.has(n) and NOT[n].any(func(s): return str(x).begins_with(s)))
+
+
+# An entry's name in any run (a mesh's instance id is another in the next).
+static func _name(n: String, v: String, x) -> String:
+	var id := _id_in(x)
+	return "%s.%s %s" % [n, v, x if id == 0 else "#" + str(x).substr(str(id).length())]
 
 
 # ---------------- writing ----------------
 
 static func _keep(k: String, was: Dictionary) -> void:
-	var w := {"res": [], "ids": {}}
+	var w := {"res": [], "ids": {}, "no": {}, "on": {}}
 	var entries := []
 	for n: String in STORES:
+		if not _there(n):
+			continue
 		for v: String in STORES[n]:
 			var d: Dictionary = _script(n).get(v)
-			var from: int = was[n + "." + v]
+			var from: int = was.get(n + "." + v, 0)
 			if d.size() <= from:
 				continue
 			for x in d.keys().slice(from):
-				if d[x] is Material or d[x] == null:
-					continue
-				_entry(n, v, x, d, w, entries)
-	if entries.is_empty():
+				if not _entry(n, v, x, d, w, entries) and _wanted(n, x, d[x]):
+					w["no"][_name(n, v, x)] = true
+	if entries.is_empty() and w["no"].is_empty():
 		return
 	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
 		return
-	var body := var_to_bytes([entries, w["res"]])
+	var body := var_to_bytes([entries, w["res"], w["no"]])
 	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
 	var p := _path(k)
 	var tmp := p + ".part%d" % OS.get_process_id()
@@ -195,18 +320,28 @@ static func _entry(n: String, v: String, x, d: Dictionary, w: Dictionary, entrie
 	for e in entries:
 		if e[0] == n and e[1] == v and typeof(e[3]) == typeof(x) and e[3] == x:
 			return true
-	if n == "refined_models" and not REFINED.any(func(s): return str(x).begins_with(s)) \
-			or n == "hollow_buildings" and NOT.any(func(s): return str(x).begins_with(s)):
+	if not _wanted(n, x, d[x]):
 		return false
+	var me := "%s.%s %s" % [n, v, x]
+	if w["on"].has(me):   # (being kept just now: something in it asked for its own mesh)
+		return false
+	w["on"][me] = true
+	var ok := _entry_of(n, v, x, d, w, entries)
+	w["on"].erase(me)
+	return ok
+
+
+static func _entry_of(n: String, v: String, x, d: Dictionary, w: Dictionary, entries: Array) -> bool:
 	# (a key that is a mesh's instance id, alone or leading a string, means nothing in another run: it is kept as "that mesh")
 	var id := _id_in(x)
 	var kk = x
 	if id != 0:
-		var at := _where(instance_from_id(id))
+		var at := _where(instance_from_id(id), w)
 		if at.is_empty() or not _entry(at[0], at[1], at[2], _script(at[0]).get(at[1]), w, entries) or not w["ids"].has(id):
 			_no(n, v, "about a mesh kept nowhere")
 			return false
 		kk = {"@id": w["ids"][id], "rest": str(x).substr(str(id).length()) if x is String else null}
+	_shared(d[x], w, entries)
 	var had: int = w["res"].size()
 	var val = _enc(d[x], w)
 	if val is Dictionary and val.has("@no"):
@@ -218,6 +353,20 @@ static func _entry(n: String, v: String, x, d: Dictionary, w: Dictionary, entrie
 		return false
 	entries.append([n, v, kk, x, val])
 	return true
+
+
+# What a MultiMesh draws may belong to another entry (a tuft, a bush: one for the whole map). That entry comes along, or every
+# file would bring a tuft of its own.
+static func _shared(v, w: Dictionary, entries: Array) -> void:
+	if v is MultiMesh:
+		if v.mesh is ArrayMesh and not w["ids"].has(v.mesh.get_instance_id()):
+			var at := _where(v.mesh, w)
+			if not at.is_empty():
+				_entry(at[0], at[1], at[2], _script(at[0]).get(at[1]), w, entries)
+	elif v is Array or v is Dictionary:
+		for x in (v if v is Array else v.values()):
+			if x is MultiMesh or x is Array or x is Dictionary:
+				_shared(x, w, entries)
 
 
 static func _no(n: String, v: String, because) -> void:
@@ -238,13 +387,15 @@ static func _id_in(x) -> int:
 	return id if is_instance_id_valid(id) else 0
 
 
-# The kept dictionary entry that holds this mesh: [script, var, key], or [].
-static func _where(o: Object) -> Array:
+# The kept dictionary entry that holds this mesh, other than one being kept just now: [script, var, key], or [].
+static func _where(o: Object, w: Dictionary) -> Array:
 	for n: String in STORES:
+		if not _there(n):
+			continue
 		for v: String in STORES[n]:
 			var d: Dictionary = _script(n).get(v)
 			for x in d:
-				if _holds(d[x], o):
+				if _holds(d[x], o) and not w["on"].has("%s.%s %s" % [n, v, x]):
 					return [n, v, x]
 	return []
 
@@ -337,6 +488,11 @@ static func _enc_res(o: Object, w: Dictionary):
 					return x
 				vals[p["name"]] = x
 		e = {"plain": o.get_class(), "vals": vals}
+	elif o.get_class() == "ImageTexture":   # (painted as it was built: a ragged edge, a leaf)
+		var im: Image = o.get_image()
+		if im == null or im.is_empty():
+			return {"@no": "an empty ImageTexture"}
+		e = {"image": [im.get_width(), im.get_height(), im.has_mipmaps(), im.get_format(), im.get_data()]}
 	else:
 		return {"@no": "a %s" % o.get_class()}
 	w["ids"][id] = w["res"].size()
@@ -348,10 +504,27 @@ static func _material_name(o: Material):
 	if o.resource_path.begins_with("res://"):
 		return {"file": o.resource_path}
 	for m: Array in MATERIALS:
+		if not _there(m[0]):
+			continue   # (nobody has asked it for one)
 		var d: Dictionary = _script(m[0]).get(m[1])
 		var x = d.find_key(o)
-		if x != null and _script(m[0]).call(m[2], x) == o:
-			return {"mat": [m[0], m[2], x]}
+		if x == null:
+			continue
+		var args := _args(x, m[3] if m.size() > 3 else "")
+		if not args.is_empty() and _script(m[0]).callv(m[2], args) == o:
+			return {"mat": [m[0], m[2], args]}
+	for n: String in NOTED:
+		if _there(n) and (_script(n).get("recipes") as Dictionary).has(o):
+			var how: Array = _script(n).get("recipes")[o]
+			if _script(n).callv(how[0], how[1]) != o:
+				continue
+			var args := []
+			for x in how[1]:
+				var me = {"@m": _material_name(x)} if x is Material else x
+				if x is Material and me["@m"] == null:
+					return null
+				args.append(me)
+			return {"noted": [n, how[0], args]}
 	if o is ShaderMaterial and o.get_shader_parameter("leaf") != null and o.get_shader_parameter("solid") != null:
 		var args := [float(o.get_shader_parameter("leaf")), bool(o.get_shader_parameter("solid"))]
 		if _script("classic_props").clump_mat(args[0], args[1]) == o:   # (a leafy mass)
@@ -361,21 +534,53 @@ static func _material_name(o: Material):
 		if _script("refined_models")._cache.has("paint_%s_%s_%s" % [args[0].to_html(), args[1], args[2]]) and _script("refined_models")._paint(args[0], args[1], args[2]) == o:
 			return {"args": ["refined_models", "_paint", args]}
 	for m: Array in ONE_MATERIAL:
-		if _script(m[0]).call(m[1]) == o:
+		if _there(m[0]) and _script(m[0]).callv(m[1], m.slice(2)) == o:
 			return {"one": m}
+	return null
+
+
+# What a material's function is given, from its name in the script's dictionary.
+static func _args(x, how: String) -> Array:
+	if how == "":
+		return [x]
+	if how == "twice":   # (the number twice, and one more in low detail)
+		return [int(x) / 2, int(x) % 2 == 1]
+	var s := str(x)
+	if how == "lava":
+		return [int(s.trim_prefix("lava_"))] if s.begins_with("lava_") else []
+	if how == "part low":
+		if not s.begins_with("part_"):
+			return []
+		s = s.trim_prefix("part_")
+	return [s.left(-2), s.ends_with("1")] if s.length() > 2 and s[-2] == "_" else []   # ("gold_0": what it is of, and whether low detail)
+
+
+# The material of that name, or null if this isn't one.
+static func _material(e: Dictionary):
+	if e.has("file"):
+		return load(e["file"])
+	if e.has("mat"):
+		return _script(e["mat"][0]).callv(e["mat"][1], e["mat"][2])
+	if e.has("args"):
+		return _script(e["args"][0]).callv(e["args"][1], e["args"][2])
+	if e.has("one"):
+		return _script(e["one"][0]).callv(e["one"][1], e["one"].slice(2))
+	if e.has("noted"):
+		return _script(e["noted"][0]).callv(e["noted"][1], (e["noted"][2] as Array).map(func(x): return _material(x["@m"]) if x is Dictionary and x.has("@m") else x))
 	return null
 
 
 # ---------------- reading ----------------
 
-static func _read(k: String) -> void:
+# Gives back the names of what can't be kept of this piece.
+static func _read(k: String) -> Dictionary:
 	var p := _path(k)
 	if not FileAccess.file_exists(p):
-		return
+		return {}
 	var data = _load(p)
 	if data == null:
 		DirAccess.remove_absolute(p)   # (damaged: made again)
-		return
+		return {}
 	hits += 1
 	var live := []        # the file's resources, as they are in this run
 	live.resize((data[1] as Array).size())
@@ -394,6 +599,7 @@ static func _read(k: String) -> void:
 		if v is Dictionary and v.has("@no"):
 			continue
 		d[x] = v
+	return data[2]
 
 
 static func _load(p: String):
@@ -408,7 +614,7 @@ static func _load(p: String):
 	if f.get_buffer(16) != _sum(packed):
 		return null
 	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	return data if data is Array and data.size() == 2 else null
+	return data if data is Array and data.size() == 3 else null
 
 
 static func _match(v, e, live: Array) -> void:
@@ -458,16 +664,8 @@ static func _live(i: int, res: Array, live: Array):
 	if live[i] != null:
 		return live[i]
 	var e: Dictionary = res[i]
-	var o = null
-	if e.has("file"):
-		o = load(e["file"])
-	elif e.has("mat"):
-		o = _script(e["mat"][0]).call(e["mat"][1], e["mat"][2])
-	elif e.has("args"):
-		o = _script(e["args"][0]).callv(e["args"][1], e["args"][2])
-	elif e.has("one"):
-		o = _script(e["one"][0]).call(e["one"][1])
-	elif e.has("mesh"):
+	var o = _material(e)
+	if e.has("mesh"):
 		var surfaces := []
 		for s: Array in e["mesh"]:
 			var c: Dictionary = s[0]
@@ -494,6 +692,9 @@ static func _live(i: int, res: Array, live: Array):
 		o.custom_aabb = m[5]
 		if m[3] > 0:
 			o.buffer = m[6]
+	elif e.has("image"):
+		var im: Array = e["image"]
+		o = ImageTexture.create_from_image(Image.create_from_data(im[0], im[1], im[2], im[3], im[4]))
 	elif e.has("plain"):
 		o = ClassDB.instantiate(e["plain"])
 		for n in e["vals"]:

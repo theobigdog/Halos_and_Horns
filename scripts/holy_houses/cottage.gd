@@ -1359,6 +1359,7 @@ static func _code(src: String) -> String:
 
 
 static var _shaders := {}
+static var recipes := {}   # a material of our own -> [the function here that gives it, what it was given]: map_cache.gd asks for it again so
 static func _sm(key: String, src: String, params: Dictionary) -> ShaderMaterial:
 	var ck := key + str(params)
 	if _shaders.has(ck):
@@ -1372,6 +1373,7 @@ static func _sm(key: String, src: String, params: Dictionary) -> ShaderMaterial:
 	for p: String in params:
 		m.set_shader_parameter(p, params[p])
 	_shaders[ck] = m
+	recipes[m] = ["_sm", [key, src, params]]
 	return m
 
 
@@ -1430,6 +1432,7 @@ static func _over(m: Material, mode: int) -> Material:
 		var c := m.duplicate() as Material
 		c.next_pass = _sm("over", OVERLAY_SHADER, {"mode": mode})
 		_shaders[key] = c
+		recipes[c] = ["_over", [m, mode]]
 	return _shaders[key]
 
 
@@ -1448,6 +1451,7 @@ static func _clean(m: Material) -> Material:
 		var c := m.duplicate() as ShaderMaterial
 		c.shader = sh
 		_shaders[key] = c
+		recipes[c] = ["_clean", [m]]
 	return _shaders[key]
 
 

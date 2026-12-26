@@ -1662,7 +1662,7 @@ func _add_puddles(half: float) -> void:
 # neither the tree nor this node, so a worker may do it (_warm_pieces).
 # (map_cache.gd puts back what the scripts made of it in an earlier run, or keeps what they make now.)
 static func _piece_node(p: Dictionary, terrain: Dictionary) -> Node3D:
-	return MapCache.piece(p, _make_piece.bind(p, terrain))
+	return MapCache.piece(p, _make_piece.bind(p, terrain), terrain)
 
 
 static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
@@ -1672,7 +1672,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
 			gb.position = pos
 			gb.rotation = MapData.rot_rad(p)
-			Drape.ground(gb, gb.transform, terrain)   # (lies on the hills: Dec 2)
+			Drape.ground(gb, gb.transform, terrain, MapCache.key(p, terrain) if MapCache.enabled else "")   # (lies on the hills: Dec 2)
 			return gb
 		"building":
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)

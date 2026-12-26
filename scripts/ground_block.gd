@@ -2172,8 +2172,10 @@ const MAX_CELLS := 160000      # (400 x 400 squares)
 const MAX_SMOOTH := 4.0
 const _FINE := 0.25            # the ragged edge is worked out on a grid this fine (metres)
 const _MAX_TEXELS := 250000
-static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras keep grid, texture, info]
+static var _shaped := {}       # key -> [mesh, collision rects (Rect2), texture, info]
 static var _shaped_mats := {}
+static var _keeps := {}        # key -> which extras stay (a Callable: not there when map_cache.gd put the shape back from disk)
+static var _sieved := {}       # key and what the extras were made from -> the extras that stayed
 
 
 static func from_piece(p: Dictionary, later := false) -> Node3D:
@@ -2253,7 +2255,9 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 		if _shaped.size() > 64:
 			_shaped.clear()
 			_shaped_mats.clear()
-		_shaped[key] = _build_shaped(kind, size, cells, cell, edge, smooth, straight, plan)
+			_keeps.clear()
+			_sieved.clear()
+		_shape_up(key, kind, size, cells, cell, edge, smooth, straight, plan)
 	var built: Array = _shaped[key]
 	var root := Node3D.new()
 	root.name = "GroundBlock"
@@ -2269,9 +2273,9 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	var mkey := "%s|%d|%s|%d|%d" % [key, 0 if q == 0 else 1, color.to_html(false), wear, variant]
 	if not _shaped_mats.has(mkey):
 		var m: ShaderMaterial = _mat(kind, q, color, wear, variant).duplicate()
-		if built[3] != null:
-			var info: Array = built[4]
-			m.set_shader_parameter("edge_map", built[3])
+		if built[2] != null:
+			var info: Array = built[3]
+			m.set_shader_parameter("edge_map", built[2])
 			m.set_shader_parameter("edge_w", maxf(edge, 0.1))
 			m.set_shader_parameter("jag", 1.0 if edge > 0.0 else 0.0)
 			m.set_shader_parameter("edge_lo", info[0])
@@ -2292,25 +2296,38 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 		body.add_child(cs)
 	root.add_child(body)
 	# the small extras (tufts, stones, plants), kept off the holes and out of the ragged edge
-	var keep: Callable = built[2]
-	var parts := []
-	for e in _get_extras(kind, size, q, variant, color):
-		var item: Array = e
-		if item[0] is MultiMesh:
-			var src: MultiMesh = item[0]
-			var xf := []
-			var cols := []
-			for i in src.instance_count:
-				var t := src.get_instance_transform(i)
-				if keep.call(t.origin):
-					xf.append(t)
-					cols.append(src.get_instance_color(i))
-			if xf.size() > 0:
-				parts.append([_multi(src.mesh, xf, cols), item[1], item[2]] + item.slice(3))
-		elif keep.call((item[3] as Transform3D).origin):
-			parts.append(item)
-	_add_parts(root, parts)
+	# (once for every copy of it, Dec 25: asking for each tuft's place was most of what a shaped piece took)
+	var skey := "%s|%d|%d|%s" % [key, q, variant, color.to_html()]
+	if not _sieved.has(skey):
+		if not _keeps.has(key):
+			_shape_up(key, kind, size, cells, cell, edge, smooth, straight, plan)
+		var keep: Callable = _keeps[key]
+		var parts := []
+		for e in _get_extras(kind, size, q, variant, color):
+			var item: Array = e
+			if item[0] is MultiMesh:
+				var src: MultiMesh = item[0]
+				var xf := []
+				var cols := []
+				for i in src.instance_count:
+					var t := src.get_instance_transform(i)
+					if keep.call(t.origin):
+						xf.append(t)
+						cols.append(src.get_instance_color(i))
+				if xf.size() > 0:
+					parts.append([_multi(src.mesh, xf, cols), item[1], item[2]] + item.slice(3))
+			elif keep.call((item[3] as Transform3D).origin):
+				parts.append(item)
+		_sieved[skey] = parts
+	_add_parts(root, _sieved[skey])
 	return root
+
+
+static func _shape_up(key: String, kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth: float, straight: int, plan) -> void:
+	var made := _build_shaped(kind, size, cells, cell, edge, smooth, straight, plan)
+	_keeps[key] = made.pop_at(2)
+	if not _shaped.has(key):
+		_shaped[key] = made
 
 
 static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth := 0.0, straight := 0, plan = null) -> Array:
