@@ -2920,7 +2920,7 @@ static func _mound_mesh(sz: Vector3) -> ArrayMesh:
 			var edge := i == 0 or j == 0 or i == nx or j == nz
 			st.set_uv(Vector2(z if sz.x >= sz.z else x, 0.0))
 			st.set_uv2(Vector2(sz.x, sz.z))
-			st.add_vertex(Vector3(x, 0.0 if edge else _mound_height(x, z, sz), z))
+			st.add_vertex(Vector3(x, -0.01 if edge else _mound_height(x, z, sz), z))   # (its rim in the ground: at 0 its corners lay flat in the lawn)
 	for j in nz:
 		for i in nx:
 			var a := j * (nx + 1) + i

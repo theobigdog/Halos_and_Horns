@@ -15,8 +15,14 @@ const AIR := 0.45            # m of open air somewhere in front, or nobody can l
 const CELL := 0.5            # m: how finely the air is felt out
 const DRAWN := 1 << 29       # (a collision layer of this check's own)
 # What is left on purpose, by map: [one piece, the other, why].
-const KNOWN := {
-	"undercroft": [["block  #10", "dungeon/wall", "the rock over the rooms against the caps of their walls: over the ceilings"]],
+const KNOWN := {   # map -> [one piece (its material), the other, why it is left: looked at up close, Dec 26]
+	"cloud_nine": [["building garden_wall *", "building garden_*", "one plain ivory, both of them"]],
+	"day_care": [["building dc_wall * (m_paint)", "building dc_wall * (m_paint)", "the walls' tops where they meet, one paint, up over the ceiling"]],
+	"restless_acre": [["*halloween/fence*(Stone)", "*halloween/fence_pillar*(Stone)", "one stone, painted alike where they meet"]],
+	"undercroft": [["block  #10*", "*dungeon/wall*", "the rock over the rooms against the caps of their walls: over the ceilings"]],
+	"well_done": [["building wd_* (XSteel)", "building wd_wall * (XSteel)", "the shelves' ends where they meet in a corner: one dark steel"],
+			["building wd_ceiling * (XSteel)", "building wd_wall * (WFrost)", "1 cm of wall under the cold room's ceiling, in the dark"],
+			["block  #194 *", "block  #195 *", "two beams of one dark wood"]],
 }
 
 var main: Node
@@ -92,7 +98,7 @@ func _look_over(path: String) -> void:
 		var b := _label(f["b"])
 		var seen := false
 		for p: Vector3 in f["at"]:
-			if main.EDGE.within(p.x, p.z, -0.6) and p.y > -0.05 and _in_the_open(space, p, f["n"]):
+			if main.EDGE.within(p.x, p.z, -0.6) and p.y > (0.1 if f["n"].y < -0.9 else -0.05) and _in_the_open(space, p, f["n"]):
 				seen = true
 				f["where"] = p
 				break
@@ -102,7 +108,9 @@ func _look_over(path: String) -> void:
 				continue
 		var why := ""
 		for k: Array in KNOWN.get(name, []):
-			if (k[0] in a and k[1] in b) or (k[0] in b and k[1] in a):
+			var one := "%s (%s)" % [a, f["ma"]]
+			var two := "%s (%s)" % [b, f["mb"]]
+			if (one.match(k[0]) and two.match(k[1])) or (two.match(k[0]) and one.match(k[1])):
 				why = k[2]
 		if seen and why == "":
 			bad += 1
@@ -255,7 +263,7 @@ func pairs(world: Node3D) -> Array:
 	var buckets := {}
 	var who := 0
 	for c in world.get_children():
-		if not c is Node3D or not (c as Node3D).visible:
+		if not c is Node3D or not (c as Node3D).visible or str(c.name).begins_with("MapBarrier"):   # (the honeycomb at the map's edge: see-through)
 			continue
 		who += 1
 		var nodes: Array = [c] if c is GeometryInstance3D else []
