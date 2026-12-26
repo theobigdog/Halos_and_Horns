@@ -172,7 +172,7 @@ func _facts() -> void:
 		for f in DirAccess.get_files_at(Art.DIR + dir):
 			if f.ends_with(".webp"):
 				pics.append(dir + f)
-	check(pics.size() == 32 + 12 + 24 or pics.size() == 32 + 24, "all the pictures (%d)" % pics.size())
+	check(pics.size() == 31 + 12 + 26 or pics.size() == 31 + 26, "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -285,7 +285,7 @@ func _beside(path: String) -> Vector2:
 func _mouse() -> void:
 	open({}, 3)
 	await arrive()
-	check(page._plates.get_child_count() == 4 and "3 maps" in words(page) and "5 maps" in words(page) and "4 maps" in words(page) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
+	check(page._plates.get_child_count() == 4 and "3 maps" in words(page) and "6 maps" in words(page) and "4 maps" in words(page) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
 	for k in ["cloud", "Halo Works", "Do Not Touch", "No Refunds", "idea", "Idea"]:
 		check(not k in words(page), "no word of \"%s\"" % k)
 	# the & is a letter: its two holes are sea
@@ -295,7 +295,7 @@ func _mouse() -> void:
 	await click(_screen("amp", Vector2(756, 409)))
 	check(page.land == "amp" and page.flying(), "a click on the &: off to the Human Heartland")
 	await arrive()
-	check(page._plates.get_child_count() == 5 and page.shelf.names().any(func(n): return n == "amp") and not page.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its five maps have their names, and only its pictures are there")
+	check(page._plates.get_child_count() == 6 and page.shelf.names().any(func(n): return n == "amp") and not page.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its six maps have their names, and only its pictures are there")
 	for m in page.maps_of("amp"):
 		var at: Dictionary = page._of[m["path"]]
 		check(page.at_point(page._on_screen("amp", at["at"].x, at["at"].y)) == m["path"], "%s can be clicked where it lies" % m["name"])
@@ -451,7 +451,7 @@ func _surprise() -> void:
 	await frames()
 	var d: Array = page.pages.dealt.duplicate()
 	check(d.size() == 3 and d.all(func(p): return p in MapData.BUILT_IN) and not MapData.BUILT_IN[0] in d, "three cards from the game's own maps, not the one we're on")
-	check("After this round, everybody votes." in words(page._over) and "12 maps" in words(page._over), "...and the words that go with it")
+	check("After this round, everybody votes." in words(page._over) and "13 maps" in words(page._over), "...and the words that go with it")
 	page.pages._take(0)
 	check(page.pages.chosen == -1, "a card still face down can't be taken")
 	await until(func(): return page.pages._on.all(func(c): return c.face_up()))
@@ -479,24 +479,24 @@ func _pot() -> void:
 	button("Choose the maps").pressed.emit()
 	await frames(3)
 	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 14 and "12 maps in the pot" in words(page._over), "every map with a check mark or without")
+	check(rows.size() == 15 and "13 maps in the pot" in words(page._over), "every map with a check mark or without")
 	rows[0].pressed.emit()
 	rows[-1].pressed.emit()
 	check(got.size() == 2 and got[1][1]["out"].size() == 1 and "user://maps/not_there_1.json" in got[1][1]["in"], "one out, a boat in: kept at once")
 	check("user://maps/away_on_the_shared_folder.json" in got[1][1]["in"], "...and a map that isn't here right now keeps its check mark")
-	for i in range(1, 10):
+	for i in range(1, 11):
 		rows[i].pressed.emit()
 	var kept: Dictionary = page.ask["pot"]
-	check(got[-1][1]["out"].size() == 10 and button("Deal from this list").disabled == false, "down to three")
-	rows[10].pressed.emit()
+	check(got[-1][1]["out"].size() == 11 and button("Deal from this list").disabled == false, "down to three")
+	rows[11].pressed.emit()
 	check("Three is the minimum" in words(page._over) and button("Deal from this list").disabled and page.ask["pot"] == kept, "fewer than three won't do")
 	button("Only what's in the game").pressed.emit()
-	check(got[-1][1]["out"].is_empty() and "12 maps in the pot" in words(page._over), "Only what's in the game")
+	check(got[-1][1]["out"].is_empty() and "13 maps in the pot" in words(page._over), "Only what's in the game")
 	button("Check all").pressed.emit()
-	check(got[-1][1]["in"].size() == 3 and "14 maps in the pot" in words(page._over), "Check all")
+	check(got[-1][1]["in"].size() == 3 and "15 maps in the pot" in words(page._over), "Check all")
 	button("Deal from this list").pressed.emit()
 	await frames()
-	check(page.over == "surprise" and "14 maps" in words(page._over), "...and the cards come from that")
+	check(page.over == "surprise" and "15 maps" in words(page._over), "...and the cards come from that")
 	page.close()
 	await frames()
 
