@@ -2650,6 +2650,8 @@ func _ride_along() -> void:
 	if on.is_empty() or on[0].path == null:
 		_ride_seat = {}
 		ride_held = 0.0
+		if _shove == null and not _went_through.is_empty():
+			_off_the_ride()
 	elif _mantle_time > 0.0:
 		var by: Vector3 = on[0].carry_body(Transform3D(global_basis, _mantle_to), shape_node.shape, shape_node.transform, int(on[1]), path_t, host_t)["to"] - _mantle_to
 		if by.length() < 0.5:
@@ -2735,6 +2737,18 @@ func _ride_through() -> void:
 		if c is PhysicsBody3D and not Rides.ConveyorBelt.is_wall(c) and not Rides.holds_up(c):
 			add_collision_exception_with(c)
 			_went_through.append(c)
+
+
+# Off it: what stands still of a ride is solid to us again. (The wheel's rings and its deck are one body: once round, and a disguise shoved
+# out onto the deck lay on it as the real one does till the shove was over, and then fell through.)
+func _off_the_ride() -> void:
+	for b in _went_through.duplicate():
+		var n: Node = b if is_instance_valid(b) else null
+		while n != null and not n.is_in_group("rides"):
+			n = n.get_parent()
+		if n != null and not _pinned_by.has(b):
+			remove_collision_exception_with(b)
+			_went_through.erase(b)
 
 
 func _not_in_way() -> Array[RID]:

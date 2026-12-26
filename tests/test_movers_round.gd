@@ -116,6 +116,7 @@ func _run() -> void:
 	await _levers()
 	await _too_big()
 	await _knocked()
+	await _off_the_wheel()
 	await _others_hear()
 	await _taken_over()
 	Rides.preview_time = -1.0
@@ -399,6 +400,45 @@ func _knocked() -> void:
 		pin = wheel._frame.global_transform * wheel.path.pin(i, wheel.own(clock))
 		low = maxf(low, absf(c.global_position.y - (pin.y - Wheel.HANG)))
 	check(rides(c) and low < 0.03, "...and knocked there it slides over the cabin's floor as that goes up (%.0f mm off it at most)" % (low * 1000.0))
+
+
+# Once round with the wheel and off its cabin onto the boarding deck, the real one and a disguise alike: what of the wheel it hung over on the
+# way (the rings go by a cabin's open side, and are one body with the deck) is solid to it again.
+func _off_the_wheel() -> void:
+	var ended := []
+	for as_us: bool in [false, true]:
+		map_with([["crate", 9.0, 0.0, 0.0]], 6.0, 6.0)
+		await round_as("demon")
+		var w := the("big_wheel")
+		await step(5)
+		var i := 0   # (the lowest cabin)
+		for k in w.path.count:
+			if w.path.pin(k, w.own(clock)).y < w.path.pin(i, w.own(clock)).y:
+				i = k
+		var at := Transform3D(Basis(), w._frame.global_transform * (w.path.pin(i, w.own(clock)) + Vector3(0, -Wheel.HANG, 0.62)))
+		var who: Node3D = player if as_us else main.props[0]
+		if as_us:
+			be("crate", at)
+		else:
+			main._prop_rest_here(0, at.translated(Vector3.UP * PropLib.origin_height("crate", Basis())), PropLib.origin_height("crate", Basis()), clock)
+		await step(20)
+		var up := false
+		for k in 900:
+			await step(1, 0.1)
+			var pin: Vector3 = w.path.pin(i, w.own(clock))
+			up = up or pin.y > w.path.axle()
+			if up and pin.y < w.path.axle() and pin.x > -0.08:
+				break
+		if as_us:
+			check(player.ride_at == clock and player._went_through.any(func(b) -> bool: return is_instance_valid(b) and w.is_ancestor_of(b)), "(a disguise in a cabin that has been round, past a ring)")
+			main._shove_disguise(player, Vector3(0, 0, 3.4) * PropLib.shove_mass("crate"))
+		else:
+			main.knock_prop(0, Vector3(0, 0, 3.4) * PropLib.shove_mass("crate"))
+		await step(240)
+		# (its middle: the shove has it over on its side)
+		ended.append(player.global_position + Vector3(0, 0.45, 0) if as_us else who.global_transform * Vector3(0, 0.45, 0))
+	check(absf(ended[0].y - 0.45 - Wheel.FLOOR_Y) < 0.02 and ended[1].distance_to(ended[0]) < 0.05, "shoved off a cabin onto the boarding deck, a real crate and a disguise both lie on it, at the same spot (%s and %s)" % ended)
+	player.unpossess()
 
 
 # ---------------------------------------------------------------- what the others hear of it
