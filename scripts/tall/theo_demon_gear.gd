@@ -81,34 +81,194 @@ static func held() -> Transform3D:
 	return _cache["held"]
 
 
-# The hold, and a cane that never goes through the floor: when he crouches, his wrist tips its foot out in front of him.
+# The hold. The cane is placed first, in the skeleton's own space, and the arm reaches for it (two bones to the wrist, the
+# hand turning with the cane), so his palm never leaves the pommel and the foot of the cane is where it should be:
+#   - standing, it stands on the ground beside him and stays there while he breathes; now and then he taps it: an easy lift,
+#     a moment's wait, down, a small bounce, still again (tap(), TAP_EVERY);
+#   - walking and sneaking it goes with his right foot, planted while that foot is; crouched, it leans out in front of him;
+#   - running, jumping, flying and dashing he carries it clear of the ground, its foot trailing;
+#   - throws, hits and punches leave it where it was; he lifts it to gloat ("Cheer"). Only when he falls or sits does the
+#     arm go back to the animation.
+# Everything is eased (each motion's share, then the cane itself), and what keeps it out of the floor lifts his hand by just
+# as much as it needs. (The guard before this, up to v0.20.1, turned the cane away to one side the moment its foot sank
+# 2 mm: twice in every breath it jumped 7 cm out and back.)
 class CaneHold extends "res://scripts/tall/lantern_guide_staff.gd".ArmHold:
 	const FLOOR := 0.004
+	const KEEPS := ["Throw", "Hit_", "Dash_Punch", "Unarmed_Melee", "1H_", "Interact", "Taunt", "Spellcast", "Cheer"]
+	const STAND := 0
+	const WALK := 1
+	const RUN := 2
+	const AIR := 3
+	const GLOAT := 4
+	const EASE_IN := 11.0             # how fast one motion's pose gives way to the next (1/s, two easings in a row)
+	const FOLLOW := 38.0              # ... and how closely the cane follows (1/s, the same)
+	const LET_GO := 4.5               # the arm to the animation and back (a share a second)
+	const OUT := Vector2(0.6, 0.8)    # (x, z) the way it leans when he crouches: out by his side and forward
+	const LEAN := 1.7                 # how far its foot goes out for every unit his chest sinks
+	const TAP_FIRST := 1.7            # seconds standing before the first tap
+	const TAP_EVERY := 5.2            # ... and from one to the next
+	const TAP_LIFT := 0.08            # his hand's share of the lift (model units)
+	const TAP_TURN := 0.23            # the wrist's: the cane tips forward this far (radians)
+
 	var top := Vector3.ZERO           # the pommel and the foot, as the hand is at rest
 	var foot := Vector3.ZERO
+	var _last := false
+	var _rests := {}
+	var _ids := {}
+	var _held := Transform3D()        # the hand at rest -> held space
+	var _p0 := Vector3.ZERO           # the pommel, and which way the cane points, in held space
+	var _d0 := Vector3.DOWN
+	var _len := 1.0
+	var _anim := ""
+	var _kind := STAND
+	var _keep := true
+	var _known := false
+	var _mix_a := PackedFloat32Array([1, 0, 0, 0, 0])
+	var _mix := PackedFloat32Array([1, 0, 0, 0, 0])
+	var _pa := Vector3.ZERO
+	var _p := Vector3.ZERO
+	var _da := Vector3.DOWN
+	var _d := Vector3.DOWN
+	var _since := 0.0                 # how long he has stood
+
+	# How far up the cane is, 0 to 1, t seconds into a tap (0 before and after).
+	static func tap(t: float) -> float:
+		if t <= 0.0 or t >= 1.36:
+			return 0.0
+		if t < 0.62:
+			return smoothstep(0.0, 0.62, t)
+		if t < 0.8:
+			return 1.0
+		if t < 1.0:
+			return 1.0 - pow((t - 0.8) / 0.2, 2.0)
+		if t < 1.2:
+			return 0.13 * sin(PI * (t - 1.0) / 0.2)
+		return 0.03 * sin(PI * (t - 1.2) / 0.16)
+
+	# ... and `since` seconds after he came to a stand.
+	static func tapping(since: float) -> float:
+		return tap(fposmod(since - TAP_FIRST, TAP_EVERY)) if since > TAP_FIRST else 0.0
+
+	func _look(sk: Skeleton3D) -> bool:
+		for n in ["chest", "hips", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "upperleg.r", "foot.r"]:
+			_ids[n] = sk.find_bone(n)
+			if _ids[n] < 0:
+				_ids = {}
+				return false
+		_rests = rests_of(sk)
+		_held = hand_map(rests_of(null), 1.0, wrist, fingers, palm, pole)
+		_p0 = _held * top
+		_len = _p0.distance_to(_held * foot)
+		_d0 = (_held * foot - _p0) / _len
+		return true
+
+	func _sort(a: String) -> void:
+		_anim = a
+		_keep = a == ""
+		for h: String in HOLDS + KEEPS:
+			_keep = _keep or a.begins_with(h)
+		if a.begins_with("Walking") or a.begins_with("Sneak"):
+			_kind = WALK
+		elif a.begins_with("Running") or a.begins_with("Sprint"):
+			_kind = RUN
+		elif a.begins_with("Jump") or a.begins_with("Dash"):
+			_kind = AIR
+		elif a.begins_with("Cheer") or a.begins_with("Taunt"):
+			_kind = GLOAT
+		elif a.contains("Idle") or a == "" or _kind == GLOAT:
+			_kind = STAND
+		# (a throw or a hit: whatever he was doing)
+
+	# Down onto the ground at `at` from a pommel at p (its height given by the cane's own length): [pommel, direction].
+	func _stood(p: Vector3, at: Vector3) -> Array:
+		var o := Vector2(at.x - p.x, at.z - p.z) / _len
+		o = o.limit_length(0.82)
+		var down := sqrt(1.0 - o.length_squared())
+		return [Vector3(p.x, at.y + _len * down, p.z), Vector3(o.x, -down, o.y)]
 
 	func _process_modification_with_delta(delta: float) -> void:
-		super(delta)
 		var sk := get_skeleton()
-		if sk == null or _w <= 0.001:
+		if sk == null:
 			return
-		var w := sk.find_bone("wrist.l")
-		var h := sk.find_bone("hand.l")
-		if w < 0 or h < 0:
+		if not _last:
+			# (after the crouch and the turn of his hips, which the rig adds once the body is built)
+			_last = true
+			if get_index() < get_parent().get_child_count() - 1:
+				get_parent().move_child.call_deferred(self, -1)
+		if _ids.is_empty() and not _look(sk):
 			return
-		for k in 4:       # (the wrist turns about itself, not about the pommel: the later passes take up the rest)
-			var at := sk.get_bone_global_pose(h) * sk.get_bone_global_rest(h).affine_inverse()
-			var a := at * top
-			var b := at * foot
-			if b.y >= FLOOR - 0.002:
-				return
-			var l := a.distance_to(b)
-			var c := clampf((a.y - FLOOR) / l, 0.25, 1.0)
-			var d := (b - a) / l
-			var out := Vector3(d.x + 0.45, 0.0, d.z + 0.6).normalized()
-			var q := Quaternion(d, (out * sqrt(1.0 - c * c) + Vector3.DOWN * c).normalized())
-			var g := Basis(Quaternion.IDENTITY.slerp(q, _w)) * sk.get_bone_global_pose(w).basis
-			sk.set_bone_pose_rotation(w, (sk.get_bone_global_pose(sk.get_bone_parent(w)).basis.inverse() * g).get_rotation_quaternion())
+		_holding()      # (finds the AnimationPlayer)
+		var a := String(_ap.assigned_animation) if _ap != null else ""
+		if a != _anim or not _known:
+			_sort(a)
+		var dt := clampf(delta, 0.0, 0.1)
+		_w = move_toward(_w, 1.0 if _keep else 0.0, dt * LET_GO) if _known else (1.0 if _keep else 0.0)
+		var e := 1.0 - exp(-dt * EASE_IN)
+		for i in 5:
+			var want := 1.0 if i == _kind else 0.0
+			_mix_a[i] = lerpf(_mix_a[i], want, e) if _known else want
+			_mix[i] = lerpf(_mix[i], _mix_a[i], e) if _known else want
+		# (a tap he is in the middle of as he sets off is not cut short: it fades with the standing)
+		var stands := _kind == STAND and _keep
+		_since = _since + dt if stands or tapping(_since) > 0.0 else 0.0
+
+		var chest := sk.get_bone_global_pose(_ids["chest"])
+		var chest_m := Transform3D(chest.basis.orthonormalized(), chest.origin) * (_rests["chest"] as Transform3D).affine_inverse()
+		var cq := chest_m.basis.get_rotation_quaternion()
+		var ride := chest_m * _p0
+		# his right foot, from where it hangs under its hip, for the walk
+		var hip := sk.get_bone_global_pose(_ids["upperleg.r"]).origin
+		var fr := sk.get_bone_global_pose(_ids["foot.r"]).origin
+		var step := Vector3(clampf((fr.x - hip.x) * 0.3, -0.03, 0.12), clampf((fr.y - 0.2) * 0.55, 0.0, 0.2), clampf(fr.z - hip.z + 0.03, -0.42, 0.42))
+		var sink := maxf(_p0.y - 0.075 - ride.y, 0.0)
+		var ground := Vector3(_p0.x + _d0.x * _len, FLOOR, _p0.z + _d0.z * _len) + Vector3(OUT.x, 0.0, OUT.y) * sink * LEAN
+		var p := Vector3.ZERO
+		var d := Vector3.ZERO
+		var on := _stood(Vector3(_p0.x, 0.0, _p0.z), ground)
+		p += on[0] * _mix[STAND]
+		d += on[1] * _mix[STAND]
+		on = _stood(Vector3(_p0.x + 0.045, 0.0, ride.z * 0.5 + _p0.z * 0.5 + step.z * 0.42), ground + Vector3(0.05, 0.0, 0.0) + step)
+		p += on[0] * _mix[WALK]
+		d += on[1] * _mix[WALK]
+		p += (ride + Vector3(0.05, 0.05, step.z * 0.2)) * _mix[RUN]
+		d += Vector3(0.12, -0.84, -0.5 + step.z * 0.35).normalized() * _mix[RUN]
+		p += (ride + Vector3(0.05, 0.03, 0.0)) * _mix[AIR]
+		d += cq * Vector3(0.16, -0.9, -0.34).normalized() * _mix[AIR]
+		p += chest_m * (_p0 + Vector3(0.1, 0.3, 0.16)) * _mix[GLOAT]
+		d += Vector3(0.3, -0.42, 0.85).normalized() * _mix[GLOAT]
+		d = d.normalized()
+		e = 1.0 - exp(-dt * FOLLOW)
+		_pa = _pa.lerp(p, e) if _known else p
+		_p = _p.lerp(_pa, e) if _known else p
+		_da = _da.slerp(d, e).normalized() if _known else d
+		_d = _d.slerp(_da, e).normalized() if _known else d
+		_known = true
+		if _w <= 0.001:
+			return
+
+		# the tap, on top (not eased: its own curve starts and stops softly)
+		var up := tapping(_since) * _mix[STAND]
+		p = _p + Vector3(0.0, TAP_LIFT * up, 0.0)
+		d = Quaternion(Vector3.RIGHT, -TAP_TURN * up) * _d
+		p.y += maxf(FLOOR - (p.y + d.y * _len), 0.0)
+		# the hand turns with the cane (and with his body, thrown forward in a dash), and the arm reaches
+		var body := Quaternion.IDENTITY.slerp(cq, _mix[AIR])
+		var q := body * Quaternion(_d0, (body.inverse() * d).normalized())
+		var back := chest_m.affine_inverse()
+		var w := back * (p + q * (wrist - _p0))
+		w -= back * sk.get_bone_global_pose(_ids["upperarm.l"]).origin - (_rests["upperarm.l"] as Transform3D).origin
+		var qb := cq.inverse() * q
+		var turns := deltas(_rests, 1.0, w, qb * fingers, qb * palm, pole)
+		var share := smoothstep(0.0, 1.0, _w)
+		var parent_b := (_rests["chest"] as Transform3D).basis
+		for c: String in CHAIN:
+			var n := c + ".l"
+			var gb := Basis(turns[n] as Quaternion) * (_rests[n] as Transform3D).basis
+			var bi: int = _ids[n]
+			sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp((parent_b.inverse() * gb).get_rotation_quaternion(), share))
+			parent_b = gb
+		# (a punch squashes both hands to fists: this one is round the cane, which hangs on it)
+		sk.set_bone_pose_scale(_ids["hand.l"], sk.get_bone_pose_scale(_ids["hand.l"]).lerp(Vector3.ONE, share))
 
 
 static func _cane_foot() -> Vector3:       # (in held space)
