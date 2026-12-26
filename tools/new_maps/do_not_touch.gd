@@ -308,7 +308,7 @@ func _rotunda() -> void:
 		k.light(a[0], UP + 2.2, a[1], WARM, 5.5, 0.7)
 	rope(-5.1, 3.6, 5.1, 3.6)   # (an odd number of bays: no post before the name plate)
 	rope(-5.1, -2.4, 5.1, -2.4)
-	k.b("mu_sign", 0, 11.835, 180, {"loose": true, "look": 0, "y": UP + 0.75})
+	k.b("mu_sign", 0, 11.765, 180, {"loose": true, "look": 0, "y": UP + 0.75})   # (hung before the pilaster there)
 	# urns and busts' places along the walls, some empty
 	for e: Array in [[-10.9, -6.0, 90, "acre_urn"], [-10.9, 6.0, 90, ""], [10.9, -6.0, 270, ""], [10.9, 6.0, 270, "acre_urn"], [-7.0, 11.0, 180, "med_jar"], [7.0, 11.0, 180, ""]]:
 		on(3 if e[3] != "acre_urn" else 1, e[0], e[1], e[2], e[3])
@@ -320,7 +320,7 @@ func _front_hall() -> void:
 	B("mu_doors", 0, 23.83, 180, {"look": 0})
 	B("mu_desk", 6.6, 18.6, 180)
 	B("power_button_modern", 5.1, 18.095, 180, {"y": 1.1, "power": 9})
-	k.starts(Vector2(-2.2, 20.4), Vector2(21.5, 19.0))
+	k.starts(Vector2(-3.4, 20.4), Vector2(21.5, 19.0))
 	# the queue to the desk
 	rope(1.2, 16.4, 8.8, 16.4)
 	rope(1.2, 14.9, 6.8, 14.9)
@@ -329,8 +329,8 @@ func _front_hall() -> void:
 		k.pieces.append({"type": "light", "pos": k._at(a[0], a[1], a[2]), "color": "#ff2a1c", "range": 9.0, "energy": 3.2, "always": true, "power": 9, "power_start": "off", "flicker": 6.0})
 	k.b("mu_bell", 11.76, 18.6, 270, {"loose": true, "y": 2.9, "power": 9})
 	k.b("mu_bell", 5.0, 11.76, 180, {"loose": true, "y": 2.9, "power": 9})
-	k.b("mu_sign", 6.6, 23.835, 180, {"loose": true, "look": 9, "y": 2.7})
-	k.b("mu_sign", -6.6, 23.835, 180, {"loose": true, "look": 1, "y": 2.7})
+	k.b("mu_sign", 7.5, 23.835, 180, {"loose": true, "look": 9, "y": 2.7})
+	k.b("mu_sign", -7.5, 23.835, 180, {"loose": true, "look": 1, "y": 2.7})
 	for x: float in [-9.0, -4.6]:
 		S("city/bench", x, 22.6, 180)
 	on(1, -8.4, 14.6, 0, "acre_urn")
@@ -429,6 +429,12 @@ func _store() -> void:
 
 
 # --- the clutter: what a museum has standing about, and what the day left behind
+# Heights of what things stand on, over the floor. Nothing lies on a chair, an armchair or a bench with a back: to the game those are whole boxes.
+const TABLE := 0.754             # the furniture sets' tables and cabinets
+const FORM := 0.379              # the plain bench (halloween/bench) and the low table
+const COUNTER := 1.104           # the ticket desk, the visitors' side
+const WORKTOP := 0.754           # ...and the staff's
+
 
 # A picture on a wall: (x, z) on the wall's face, its middle `up` over the floor; and its card beside it, which says nothing about it.
 func _pic(x: float, z: float, yaw: float, up: float, canvas: int, frame: int, picture: int, card := true, base := 0.0) -> void:
@@ -437,29 +443,46 @@ func _pic(x: float, z: float, yaw: float, up: float, canvas: int, frame: int, pi
 	var side := Vector2(1, 0).rotated(-deg_to_rad(yaw))
 	var at := Vector2(x, z) + out * (s.z * 0.5 + 0.012)
 	k.prop("painting", at.x, at.y, yaw, base + up - s.y * 0.5, {"canvas": canvas, "frame": frame, "picture": picture})
-	if card:
-		var c := Vector2(x, z) + side * (s.x * 0.5 + 0.32) + out * 0.011
+	if card:   # (on the balcony the pictures hang in niches, and the card on the raised field beside it)
+		var c := Vector2(x, z) + side * maxf(s.x * 0.5 + 0.32, 0.72 if base > 0.0 else 0.0) + out * (0.041 if base > 0.0 else 0.011)
 		k.b("mu_label", c.x, c.y, yaw, {"loose": true, "look": cards % 16, "y": base + 1.32})
 		cards += 7
 
 
-# Goods on shelves: rows from the bottom, each spread along `w` m; "": a gap.
-func _goods(x: float, z: float, yaw: float, tops: Array, rows: Array, w: float, more := {}) -> void:
+# One standing on the floor and leaning on the wall, whose face is at (x, z).
+func _lean(x: float, z: float, yaw: float, canvas: int, frame: int, picture: int, tilt := 9.0, base := 0.0) -> void:
+	var s: Vector3 = Pictures.outer(canvas, frame)
+	var t := deg_to_rad(tilt)
+	var at := Vector2(x, z) + Vector2(0, s.y * sin(t) + s.z * 0.5 * cos(t) + 0.02).rotated(-deg_to_rad(yaw))
+	k.prop("painting", at.x, at.y, yaw, base + s.z * 0.5 * sin(t) + 0.004, {"canvas": canvas, "frame": frame, "picture": picture})
+	k.pieces[-1]["rot"] = [-tilt, yaw, 0]
+
+
+# Goods on shelves: rows from the bottom, each spread along `w` m; "": a gap; "skull*0.6": that much of its size.
+func _goods(x: float, z: float, yaw: float, tops: Array, rows: Array, w: float) -> void:
 	for i in rows.size():
 		var ids: Array = rows[i]
 		var each := w / maxi(ids.size(), 1)
 		for j in ids.size():
 			if ids[j] == "":
 				continue
-			var at := Vector2(-w * 0.5 + each * (j + 0.5) + [0.03, -0.03, 0.01][(i + j) % 3], 0.015 * ((i * 3 + j) % 3 - 1)).rotated(-deg_to_rad(yaw))
-			var m: Dictionary = more.duplicate()
-			var s: Vector3 = k.size_of(ids[j])
-			var turn: float = yaw + [0.0, 6.0, -5.0, 3.0][(i + 2 * j) % 4]
-			if minf(s.x, s.z) > 0.84 and not m.has("scale"):
-				m["scale"] = 0.55
-			elif s.z > 0.8 and s.x < s.z:
-				turn += 90.0
-			P(ids[j], x + at.x, z + at.y, fposmod(turn, 360.0), float(tops[i]) + 0.005, m)
+			var id: String = ids[j].get_slice("*", 0)
+			var at := Vector2(-w * 0.5 + each * (j + 0.5) + [0.03, -0.03, 0.01][(i + j) % 3], 0.008 * ((i * 3 + j) % 3 - 1)).rotated(-deg_to_rad(yaw))
+			var s: Vector3 = k.size_of(id)
+			var turn: float = yaw + (0.0 if s.z > 0.42 else [0.0, 4.0, -3.0, 2.0][(i + 2 * j) % 4]) + (90.0 if s.z > 0.8 and s.x < s.z else 0.0)
+			P(id, x + at.x, z + at.y, fposmod(turn, 360.0), float(tops[i]) + 0.005, {"scale": float(ids[j].get_slice("*", 1))} if "*" in ids[j] else {})
+
+
+# A storage rack's load: rows from the bottom, [left bay, right bay]; a bay holds nothing, one thing or two ("this+that").
+func _rack(x: float, z: float, yaw: float, rows: Array) -> void:
+	var tops: Array = Racks.rack_tops(2.64)
+	for i in rows.size():
+		for bay in 2:
+			var ids: PackedStringArray = str(rows[i][bay]).split("+", false)
+			for j in ids.size():
+				var id: String = ids[j].get_slice("*", 0)
+				var at := Vector2(-0.74 + 1.48 * bay + (0.0 if ids.size() == 1 else -0.33 + 0.66 * j), 0.01 * ((i + j) % 3 - 1)).rotated(-deg_to_rad(yaw))
+				P(id, x + at.x, z + at.y, fposmod(yaw + [0.0, 3.0, -2.0][(i + j + bay) % 3], 360.0), float(tops[i]) + 0.005, {"scale": float(ids[j].get_slice("*", 1))} if "*" in ids[j] else {})
 
 
 # One on another.
@@ -469,8 +492,16 @@ func _pile(ids: Array, x: float, z: float, yaw: float, y := 0.0) -> void:
 		y += k.size_of(ids[i]).y + 0.004
 
 
+# A group: each [what, x, z, yaw] or [what, x, z, yaw, y] or [what, x, z, yaw, y, how large], y over `base`.
+func _group(them: Array, base := 0.0) -> void:
+	for e: Array in them:
+		P(e[0], e[1], e[2], fposmod(e[3], 360.0), base + (float(e[4]) if e.size() > 4 else 0.0), {"scale": e[5]} if e.size() > 5 else {})
+
+
 func _clutter() -> void:
+	_c_front()
 	_c_hall()
+	_c_balcony()
 	_c_paintings()
 	_c_modern()
 	_c_arms()
@@ -480,163 +511,204 @@ func _clutter() -> void:
 	_c_store()
 
 
+func _c_front() -> void:
+	_group([   # a pair of pots at the arch, a pair at the doors
+		["flower_pot_geraniums", -3.8, 12.75, 0, 0.0, 1.6], ["flower_pot_geraniums", 3.8, 12.75, 90, 0.0, 1.6], ["flower_pot_geraniums", -2.4, 23.25, 40, 0.0, 1.6], ["flower_pot_geraniums", 2.4, 23.25, 130, 0.0, 1.6],
+		# seats: two benches back to back in the middle of the west half, one along the wall
+		["city/bench", -6.6, 19.0, 0], ["city/bench", -6.6, 18.1, 180], ["city/bench", 7.8, 12.75, 0],
+		# the guest book
+		["med_lectern", 3.6, 21.9, 200],
+		# a school party's bench, a bin, and what the school party went home without
+		["town_bin", -6.8, 23.1, 0], ["sport_racket_bag", -10.6, 22.75, 12], ["plush_raccoon", -9.7, 21.85, 160], ["sport_basketball", -9.05, 21.55, 0],
+		# leaflets on a sideboard, the attendant's chair beside it
+		["furniture/cabinet_medium", -11.33, 20.65, 90], ["books", -11.35, 20.15, 85, TABLE], ["flower_vase_roses", -11.35, 21.2, 0, TABLE],
+		["furniture/chair_C", -11.3, 19.2, 90],
+		# the desk: flowers and leaflets for the visitors, the staff's things behind
+		["flower_vase_roses", 6.2, 18.05, 0, COUNTER], ["books", 8.28, 18.07, 176, COUNTER], ["furniture/book_set", 5.65, 18.47, 180, WORKTOP],
+		["furniture/chair_stool", 7.7, 19.45, 0], ["furniture/cabinet_small", 9.55, 18.6, 180], ["printer_hp", 9.55, 18.6, 0, TABLE], ["city/box_B", 9.6, 19.5, 100],
+		# left luggage: called for by nobody
+		["dungeon/trunk_large_C", 11.0, 23.05, 200], ["dungeon/trunk_medium_A", 11.25, 21.95, 268], ["dungeon/trunk_small_C", 10.1, 23.4, 175], ["dungeon/trunk_medium_B", 11.25, 21.1, 275], ["sport_racket_bag", 10.15, 22.2, 330],
+	])
+	for e: Array in [[-7.8, 12.155, 0, 5, 6], [7.8, 12.155, 0, 5, 2], [-4.5, 23.845, 180, 4, 11], [4.5, 23.845, 180, 4, 0]]:
+		_pic(e[0], e[1], e[2], 1.95, e[3], 0, e[4])
+
+
 func _c_hall() -> void:
-	# the front hall: benches with what people forgot on them, plants, umbrellas by the doors, the desk
-	P("yard_umbrella_red", 3.0, 23.2, 12)
-	P("yard_umbrella_blue", 3.5, 23.35, 200)
-	P("yard_umbrella_yellow", -2.7, 23.3, 80)
-	P("city/trash_A", 2.4, 22.9, 180)
-	P("city/trash_A", -11.3, 17.6, 90)
-	P("flower_pot_geraniums", -10.9, 23.1, 40)
-	P("flower_pot_geraniums", 10.9, 23.1, 0)
-	P("med_jar", -11.2, 13.2, 0)
-	P("med_jar", 11.2, 21.2, 0)
-	P("books", -9.3, 22.55, 170, 0.47)
-	P("sport_racket_bag", -5.4, 21.6, 70)
-	P("plush_raccoon", -4.2, 22.55, 190, 0.47)
-	P("winter_present_flat", 10.6, 19.6, 95)
-	P("flower_vase_roses", 5.0, 18.75, 0, 1.11)
-	P("books", 7.5, 18.7, 200, 1.11)
-	P("printer_hp", 8.2, 18.6, 0, 1.11)
-	P("furniture/chair_C", 7.2, 20.2, 185)
-	P("furniture/chair_stool", 5.6, 20.3, 0)
-	P("fire_extinguisher", 11.5, 22.4, 270)
-	P("med_lectern", -3.9, 13.0, 0)
-	P("sport_tricycle", -7.2, 18.6, 130)
-	# the great hall: benches round the beast, pots by the pillars
-	for e: Array in [[-6.6, 7.4, 0], [6.6, 7.4, 0], [-7.7, -4.8, 90], [7.7, -4.8, 270]]:
-		P("city/bench", e[0], e[1], e[2])
-	for e: Array in [[-9.0, 10.6], [9.0, 10.6], [-11.2, -9.4], [11.2, -9.4], [-11.2, 2.4], [11.2, -2.4]]:
-		P("evil_pot_watchers" if e[0] == -11.2 and e[1] > 0.0 else "flower_pot_geraniums", e[0], e[1])
-	P("furniture/book_single", 6.3, 7.35, 30, 0.47)
-	P("sandbox_pail", -5.2, 6.7, 0)
-	P("pool_ducky_yellow", 4.1, 4.4, 200)
-	P("fire_extinguisher", -11.6, -4.2, 90)
-	P("fire_extinguisher", 11.6, 4.2, 270)
-	P("city/trash_A", 2.6, 11.4, 180)
-	P("tool_level", -3.4, -2.0, 15)
-	P("tool_box", -2.6, -2.75, 0)
-	P("med_bucket", 3.0, -3.0, 0)
-	P("tool_brush", 3.7, -2.9, 65)
-	# up on the balcony: pictures all round, chairs for those who have had enough, a few things in storage
-	var y := UP
-	for e: Array in [[-6.0, 11.845, 180, 4, 0, 3], [-2.0, 11.845, 180, 3, 0, 5], [2.0, 11.845, 180, 4, 0, 11], [6.0, 11.845, 180, 5, 0, 6],
-			[-11.845, -5.0, 90, 4, 0, 12], [-11.845, 0.0, 90, 1, 2, 16], [-11.845, 5.0, 90, 4, 0, 9], [11.845, -5.0, 270, 4, 0, 13], [11.845, 0.0, 270, 1, 2, 20], [11.845, 5.0, 270, 4, 0, 21]]:
-		_pic(e[0], e[1], e[2], 1.75, e[3], e[4], e[5], true, y)
-	for e: Array in [["furniture/armchair", -10.9, 9.6, 100], ["furniture/chair_A_wood", 10.9, 10.7, 215], ["furniture/chair_A_wood", 9.9, 11.0, 185], ["med_jar", 11.2, -10.9, 0],
-			["acre_urn", -11.2, -11.0, 0], ["furniture/lamp_standing", -11.1, 10.9, 0], ["city/bench", 0.0, -11.2, 0], ["flower_pot_geraniums", -3.4, -11.3, 0], ["flower_pot_geraniums", 3.4, -11.3, 0],
-			["furniture/book_single", 0.4, -11.2, 20], ["dungeon/trunk_medium_A", 11.1, 2.6, 270], ["med_candles", -11.2, -7.6, 90], ["city/trash_A", 11.4, 7.6, 270]]:
-		P(e[0], e[1], e[2], e[3], y + (0.47 if e[0] == "furniture/book_single" else 0.0))
+	var chairs := [[4.0, 6.2, 180], [4.85, 6.2, 180], [5.7, 6.2, 180], [6.55, 6.2, 180], [7.4, 6.2, 180], [4.0, 7.3, 180], [4.85, 7.3, 180], [7.55, 7.45, 148]]
+	for e: Array in chairs:   # tonight's lecture, in two rows, one chair taken out of its place
+		P("yard_chair_blue", e[0], e[1], e[2])
+	_group([
+		["med_lectern", 5.7, 4.5, 0],
+		# benches to look at the beast from; the bins by two of them
+		["city/bench", -7.1, 6.8, 180], ["city/bench", -4.2, 6.8, 180], ["city/bench", -7.7, -4.8, 90], ["city/bench", 7.7, -4.8, 270], ["town_bin", -5.65, 7.0, 0],
+		# a pot either side of both side doors, jars in the corners
+		["flower_pot_geraniums", -11.3, -2.4, 0, 0.0, 1.6], ["flower_pot_geraniums", -11.3, 2.4, 60, 0.0, 1.6], ["flower_pot_geraniums", 11.3, -2.4, 30, 0.0, 1.6], ["flower_pot_geraniums", 11.3, 2.4, 100, 0.0, 1.6],
+		["med_jar", -11.2, 11.15, 0], ["med_jar", 11.2, 11.15, 0],
+		# somebody is cleaning the tail, and has a bone left over
+		["tool_box", -6.3, -3.35, 12], ["tool_brush", -5.2, -3.2, 70], ["halloween/bone_C", -5.15, -3.85, 8], ["tool_sawhorse", -3.6, -3.4, 4], ["med_bucket", -7.2, -2.7, 30],
+		# the cleaner's round, stopped half way along the east side
+		["wheelie_bin", 11.15, 8.3, 270], ["med_bucket", 10.2, 7.9, 60],
+		# behind the stairs: a bench on one side, the chairs that weren't wanted on the other
+		["city/bench", -7.05, -11.25, 0], ["yard_chair_blue", 7.15, -11.3, 0],
+		["city/box_A", 8.2, -11.2, 5],
+	])
+	for e: Array in [[-7.05, -11.845, 0, 4, 3], [7.05, -11.845, 0, 4, 21], [-11.845, -3.5, 90, 2, 1], [-11.845, 3.5, 90, 2, 8], [11.845, -3.5, 270, 2, 9], [11.845, 3.5, 270, 2, 7]]:
+		_pic(e[0], e[1], e[2], 1.95, e[3], 0, e[4])
+
+
+func _c_balcony() -> void:
+	# a portrait in every other niche, and a vase before every pilaster of the long sides
+	for e: Array in [[-3.45, 6], [3.45, 10], [6.9, 20]]:
+		_pic(-11.845, e[0], 90, 1.62, 1, 0, e[1], true, UP)
+	for e: Array in [[-3.45, 14], [3.45, 16], [-6.9, 23]]:
+		_pic(11.845, e[0], 270, 1.62, 1, 0, e[1], true, UP)
+	for e: Array in [[-3.75, -11.845, 0, 15], [3.75, -11.845, 0, 13]]:
+		_pic(e[0], e[1], e[2], 1.62, 1, 0, e[3], true, UP)
+	for sg: float in [-1.0, 1.0]:
+		for z: float in [-5.2, 5.2]:
+			P("med_jar" if z < 0.0 else "acre_urn", sg * 11.42, z, 90.0 if sg < 0.0 else 270.0, UP)
+	_group([
+		# west, over the paintings' door: two armchairs, a lamp and something to read
+		["furniture/armchair", -11.1, -1.2, 90], ["furniture/armchair", -11.1, 1.2, 90], ["furniture/table_small", -11.35, 0.0, 90], ["furniture/lamp_table", -11.35, 0.0, 90, TABLE],
+		# east: benches to look down from
+		["city/bench", 11.35, -1.05, 270], ["city/bench", 11.35, 1.05, 270],
+		# north, between the stairs' landings
+		["city/bench", 0.0, -11.3, 0], ["flower_pot_geraniums", -1.35, -11.45, 0], ["flower_pot_geraniums", 1.35, -11.45, 70],
+		# the café: a counter in the corner, three tables along the wall
+		["furniture/cabinet_medium", -9.6, 11.3, 180], ["donut_tower", -10.0, 11.3, 0, TABLE], ["bakery_macarons", -9.4, 11.3, 0, TABLE], ["restaurant/menu", -8.35, 11.4, 185],
+		["restaurant/table_round_A_small", -6.4, 11.1, 0], ["restaurant/chair_B", -7.35, 11.1, 90], ["restaurant/chair_B", -5.45, 11.1, 262], ["restaurant/plate_small", -6.6, 11.05, 0, TABLE],
+		["restaurant/table_round_A_small", -2.2, 11.1, 0], ["restaurant/chair_B", -3.15, 11.1, 95], ["restaurant/chair_B", -1.2, 10.95, 235], ["pie_cherry", -2.2, 11.1, 0, TABLE],
+		["restaurant/table_round_A_small", 2.2, 11.1, 0], ["restaurant/chair_B", 1.25, 11.1, 90], ["restaurant/chair_B", 3.15, 11.1, 270], ["flower_vase_roses", 1.9, 11.25, 0, TABLE],
+		["town_bin", 7.8, 11.35, 0],
+		# the north-east corner: a picture that is not up yet
+		["tool_box", 9.5, -10.7, 6], ["tool_level", 10.2, -10.2, 20],
+	], UP)
+	_lean(10.35, -11.79, 0, 1, 0, 12, 9.0, UP)
 
 
 func _c_paintings() -> void:
-	# the west wall under its lamps, the two walls across, the ends; one hook has nothing on it
-	for e: Array in [[-9.0, 4, 0, 3], [-6.7, 1, 0, 6], [-4.5, 4, 0, 0], [-2.2, 2, 2, 9], [0.0, 6, 0, 7], [2.2, 2, 2, 1], [4.5, 5, 0, 14], [6.8, 3, 0, 16], [9.0, 4, 0, 22], [11.0, 0, 1, 23]]:
+	# the west wall under its lamps, the two walls across, the ends
+	for e: Array in [[-9.0, 4, 0, 3], [-6.7, 1, 0, 6], [-4.5, 4, 0, 0], [0.0, 6, 0, 7], [4.5, 5, 0, 14], [6.8, 3, 0, 16], [9.0, 4, 0, 22]]:
 		_pic(-25.845, e[0], 90, 1.95, e[1], e[2], e[3])
 	for e: Array in [[-20.4, -5.155, 180, 4, 0, 10], [-17.7, -5.155, 180, 1, 0, 2], [-20.4, -4.845, 0, 2, 0, 8], [-17.8, -4.845, 0, 5, 0, 18],
-			[-20.3, 4.845, 180, 5, 0, 19], [-17.8, 4.845, 180, 2, 0, 12], [-20.4, 5.155, 0, 1, 0, 24], [-17.7, 5.155, 0, 4, 0, 11]]:
+			[-20.3, 4.845, 180, 5, 0, 19], [-17.8, 4.845, 180, 2, 0, 12], [-20.4, 5.155, 0, 1, 0, 24]]:
 		_pic(e[0], e[1], e[2], 1.8, e[3], e[4], e[5])
-	for e: Array in [[-24.0, -11.845, 0, 5, 0, 15], [-14.2, -11.845, 0, 2, 0, 4], [-19.4, 11.845, 180, 4, 0, 25], [-13.6, 11.845, 180, 1, 0, 17]]:
+	for e: Array in [[-24.0, -11.845, 0, 5, 0, 15], [-14.2, -11.845, 0, 2, 0, 4], [-20.0, 11.845, 180, 4, 0, 25],
+			[-12.155, -6.75, 270, 4, 0, 13], [-12.155, 6.75, 270, 4, 0, 21]]:
 		_pic(e[0], e[1], e[2], 1.9, e[3], e[4], e[5])
-	# somebody is copying the one in the middle, and has gone home
-	P("furniture/chair_stool_wood", -22.7, 0.4, 0)
-	P("med_lectern", -23.4, 0.1, 270)
-	P("tool_paint_white", -22.4, -0.6, 0)
-	P("tool_paint_red", -22.0, -0.2, 0)
-	P("tool_brush", -22.9, -0.9, 100)
-	P("tool_brush_medieval", -21.8, 0.4, 30)
-	k.prop("painting", -23.9, 1.4, 75, 0.0, {"canvas": 2, "frame": 3, "picture": 7})
-	P("halloween/bench", -19.0, -3.2, 0)
-	P("halloween/bench", -19.0, 3.2, 0)
-	P("books", -19.4, 0.0, 15, 0.42)
-	P("furniture/book_single", -18.6, 8.6, 200, 0.42)
-	P("flower_pot_geraniums", -25.3, -11.3, 0)
-	P("flower_pot_geraniums", -12.7, 11.3, 0)
-	P("fire_extinguisher", -12.4, -2.9, 270)
-	P("city/trash_A", -12.6, 3.1, 270)
-	P("furniture/chair_C", -25.2, 10.0, 90)
-	P("med_jar", -12.9, -11.2, 0)
+	# the one that was to go up today, under its place, and what it takes to hang a picture
+	_lean(-17.7, 5.155, 0, 4, 0, 11)
+	_group([["tool_box", -16.1, 6.1, 100], ["tool_level", -18.6, 6.3, 12], ["tool_nails", -16.7, 6.6, 0], ["furniture/chair_stool_wood", -19.0, 5.75, 0],
+		# the evening class is copying the big one in the middle, and has gone home
+		["furniture/chair_stool_wood", -22.9, -1.3, 0], ["furniture/chair_stool_wood", -22.5, 0.1, 0], ["furniture/chair_stool_wood", -22.9, 1.5, 0], ["tool_paint_white", -23.4, 0.75, 60],
+		["tool_brush_medieval", -23.3, -0.25, 70],
+		# benches, and what was forgotten on them
+		["halloween/bench", -19.0, 3.0, 0], ["books", -19.35, 0.0, 15, FORM],
+		# the attendants' chairs, bins, pots in the corners
+		["furniture/chair_C", -13.1, -11.1, 325], ["crate", -21.55, -11.25, 4], ["town_bin", -16.2, -11.3, 0], 
+		["flower_pot_geraniums", -25.4, -11.4, 0],
+	])
+	# one going out on loan, waiting for its crate to be nailed shut; and a copy done, under the real one
+	_lean(-22.75, -11.79, 0, 2, 2, 12)
+	_lean(-25.8, -0.55, 90, 2, 3, 7)
 
 
 func _c_modern() -> void:
 	# more plain things, shown with the greatest respect
 	for e: Array in [[1, -10.4, -19.0, 90, "wheelie_bin"], [4, 9.6, -20.6, 270, "trash_bag_pile"], [0, -6.6, -19.3, 90, "tool_tape"], [6, 6.7, -18.0, 270, "tool_drill"], [0, -2.2, -24.8, 0, "fruit_pineapple_big"],
-			[2, 2.4, -24.8, 0, "restaurant/ketchup"], [5, -10.3, -23.0, 90, "tool_spade"], [0, 10.6, -24.4, 0, "sport_basketball"]]:
+			[2, 2.4, -24.8, 0, "restaurant/ketchup"], [5, -10.3, -22.4, 90, "tool_spade"], [0, 10.6, -24.4, 0, "sport_basketball"]]:
 		on(e[0], e[1], e[2], e[3], e[4])
-	for i in 5:   # five chairs in a row: a work, or where the attendant's friends sit
-		P("restaurant/chair_B", 3.9 + 0.85 * i, -12.65, 180)
-	for i in 3:
-		P("med_bucket", -3.6 - 0.8 * i, -12.7, 0)
-	P("town_bin", -10.9, -12.9, 0)
-	P("fire_extinguisher", 11.5, -14.9, 270)
-	P("fire_extinguisher", -11.5, -16.7, 90)
-	P("furniture/chair_C", 11.2, -23.2, 270)
-	P("yard_umbrella_rainbow", -11.4, -25.3, 0)
-	P("tool_sawhorse", -6.6, -25.2, 4)
-	P("beach_ring", 6.6, -25.2, 0)
-	P("fruit_banana_giant", 3.6, -17.0, 40)
-	P("tool_box", -7.4, -14.0, 100)
-	for e: Array in [[-11.845, -21.4, 90, 3, 3, 1], [11.845, -17.2, 270, 5, 3, 9], [-8.9, -25.845, 0, 4, 3, 21], [8.6, -25.845, 0, 3, 3, 12]]:
+	# on the floor: five chairs for nobody; six buckets, the last of which has had enough; a pile of rings; bananas, all pointing at each other
+	for i in 5:
+		P("restaurant/chair_B", 3.7 + 1.0 * i, -12.7, 180)
+	for i in 6:
+		P("med_bucket", -3.6 - 1.0 * (i % 3) - (0.15 if i == 5 else 0.0), -12.7 - 0.9 * floorf(i / 3.0) - (0.25 if i == 5 else 0.0), 0 if i != 5 else 35)
+	_pile(["pool_ring_candy", "pool_ring_wave", "pool_ring_donut"], -5.4, -21.4, 0)
+	for i in 5:
+		var out := Vector2(0, 1.0).rotated(TAU * i / 5.0)
+		P("fruit_banana_giant", 6.2 + out.x, -21.0 + out.y, fposmod(rad_to_deg(-out.angle()), 360.0))
+	_group([
+		["bench", 0.0, -22.9, 0],
+		# the wall is being touched up, or this is a work as well
+		["tool_paint_white", 6.4, -25.3, 0], ["tool_brush", 6.5, -24.55, 100],
+	])
+	for e: Array in [[-11.845, -21.4, 90, 3, 3, 1], [11.845, -21.6, 270, 5, 3, 9], [-8.0, -25.845, 0, 4, 3, 21], [8.9, -25.845, 0, 3, 3, 12]]:
 		_pic(e[0], e[1], e[2], 1.75, e[3], e[4], e[5])
 
 
 func _c_arms() -> void:
-	for e: Array in [["weaponrack_armed", -25.2, -18.2, 90], ["weaponrack_armed", -22.0, -25.2, 0], ["medieval/weaponrack", -16.4, -25.2, 0], ["weaponrack_armed", -12.8, -22.4, 270],
-			["med_dummy", -16.6, -15.4, 200], ["med_dummy", -21.6, -21.0, 40], ["medieval/target", -13.2, -16.4, 270], ["medieval/target", -24.9, -13.1, 135],
-			["med_banner", -20.4, -25.3, 0], ["med_banner", -17.6, -25.3, 0], ["med_banner", -25.3, -16.4, 90], ["med_banner", -12.7, -20.8, 270],
-			["med_throne", -25.1, -25.0, 45], ["med_throne", -12.9, -25.1, 315], ["dungeon/chest", -24.8, -21.8, 90], ["dungeon/chest_gold", -13.1, -13.0, 230],
-			["med_wheel", -22.6, -13.0, 180], ["tool_grindstone", -23.8, -12.8, 180], ["tool_anvil", -21.0, -12.8, 180], ["weapon_quiver", -14.5, -14.0, 0],
-			["weapon_shield_round", -15.9, -20.9, 20], ["weapon_quiver", -25.4, -14.6, 90], ["dungeon/barrel_small", -14.0, -12.7, 0], ["med_candles", -15.3, -12.9, 180]]:
-		P(e[0], e[1], e[2], e[3])
+	_group([
+		# the armory along the west wall
+		["weaponrack_armed", -25.2, -19.2, 90], ["weaponrack_armed", -25.2, -17.0, 90], ["weaponrack_armed", -12.75, -22.0, 270], ["medieval/weaponrack", -15.9, -25.2, 0],
+		# the throne in its corner, a light either side, the treasure next to it
+		["med_throne", -25.05, -25.05, 45], ["med_candles", -25.35, -24.15, 90], ["med_candles", -24.15, -25.35, 0], ["dungeon/chest_gold", -22.5, -25.0, 0],
+		["med_banner", -21.0, -25.35, 0], ["med_banner", -17.0, -25.35, 0],
+		# two suits' stands guard the case
+		["med_dummy", -21.3, -20.9, 15], ["med_dummy", -16.7, -21.2, 345],
+		# the range: three targets, and where one shoots from
+		["medieval/target", -13.0, -16.1, 270], ["medieval/target", -13.0, -12.95, 262], ["bench", -16.9, -14.4, 90], ["weapon_quiver", -16.9, -13.2, 0], ["weapon_quiver", -16.9, -15.6, 40], ["weapon_longbow", -16.1, -14.3, 96],
+		# the smith's corner
+		["tool_grindstone", -25.3, -13.6, 80], ["tool_anvil", -25.0, -12.65, 0], ["tool_tongs_rack", -22.6, -12.5, 180],
+		["dungeon/chest", -25.05, -15.6, 90],
+	])
 	var y := float(Things.CASE_FLOOR[2]) + 0.004
-	P("weapon_scimitar", -18.3, -18.55, 0, y)
-	P("weapon_dagger", -19.0, -18.35, 8, y)
-	on(5, -16.0, -18.4, 90, "weapon_greatsword", 90.0)
+	P("weapon_scimitar", -18.15, -18.72, 0, y)
+	P("weapon_dagger", -18.3, -18.36, 4, y)
+	on(5, -16.0, -18.4, 90, "weapon_greatsword")
 	on(2, -22.6, -17.6, 90, "weapon_shield_heater")
 	on(5, -22.4, -23.2, 0, "weapon_poleaxe")
-	P("weapon_crossbow", -14.4, -24.0, 60, 0.905)
+	P("weapon_crossbow", -14.4, -24.0, 0, 0.905)
 
 
 func _c_lost() -> void:
-	for e: Array in [["halloween/ribcage", 16.2, -22.9, 40], ["halloween/skull", 20.9, -17.7, 210], ["halloween/bone_C", 17.0, -17.6, 70], ["halloween/bone_A", 19.6, -23.0, 10], ["halloween/bone_C", 15.8, -20.2, 130],
-			["acre_leaf_heap", 25.0, -25.0, 0], ["acre_leaf_heap", 13.2, -20.9, 80], ["fruit_coconut_pile", 24.9, -21.2, 0], ["pokey_cactus", 13.0, -25.2, 30], ["pokey_cactus", 25.2, -12.9, 200],
-			["evil_pot_gnasher", 13.0, -13.0, 45], ["furniture/cactus_medium_A", 23.4, -25.2, 0], ["furniture/cactus_medium_B", 15.6, -25.3, 0], ["pteranodon_jessique", 24.3, -15.6, 250],
-			["halloween/bench", 17.0, -13.4, 180], ["fire_extinguisher", 12.5, -16.8, 90], ["tool_pickaxe", 21.9, -21.6, 30], ["tool_brush", 21.2, -22.2, 100], ["tool_trowel", 20.6, -21.6, 0], ["med_bucket", 22.5, -22.6, 0],
-			["coconut", 24.2, -22.2, 0], ["snowball_bare", 12.9, -23.0, 0], ["dungeon/box_small", 25.1, -23.7, 5], ["halloween/skull", 25.1, -23.7, 160]]:
-		P(e[0], e[1], e[2], e[3], 0.8 if e[0] == "halloween/skull" and e[1] > 25.0 else 0.0)
+	_group([
+		# the jungle, as far as it is known: in the corners and along the north wall
+		["pokey_cactus", 12.95, -25.3, 20], ["furniture/cactus_medium_A", 13.0, -24.3, 0], ["acre_leaf_heap", 13.0, -22.9, 85], ["furniture/cactus_medium_B", 16.1, -25.35, 0], ["evil_pot_gnasher", 16.95, -25.4, 20],
+		["pokey_cactus", 25.1, -25.3, 350], ["pokey_cactus", 25.2, -12.75, 200],
+		# a nest, and somebody minding it
+		["acre_leaf_heap", 25.05, -16.0, 88], ["snowball_bare", 24.1, -15.25, 0], ["snowball_bare", 24.95, -15.0, 60], ["snowball_bare", 24.0, -16.35, 130], ["pteranodon_jessique", 22.7, -15.9, 75],
+		# the dig: one of them laid out as it was found, near enough
+		["halloween/skull", 21.5, -22.6, 270], ["halloween/ribcage", 22.4, -22.6, 90], ["halloween/bone_C", 22.4, -21.8, 80], ["halloween/bone_C", 22.4, -23.4, 100], ["halloween/bone_C", 23.4, -22.35, 6], ["halloween/bone_C", 23.4, -22.85, 354],
+		["tool_trowel", 21.3, -21.7, 30], ["tool_brush", 23.6, -21.5, 100], ["tool_pickaxe", 20.5, -23.6, 20], ["tool_box", 24.9, -22.0, 88], ["med_bucket", 24.6, -21.2, 0], ["halloween/lantern_standing", 20.7, -22.9, 0],
+		["crate", 25.2, -23.7, 4], ["halloween/skull", 25.2, -23.7, 250, 0.904],
+		# benches, the attendant
+		["halloween/bench", 16.4, -12.75, 180], ["halloween/bench", 17.4, -16.5, 180],
+	])
 	on(2, 20.8, -25.0, 0, "potion_eye_jar")
 	on(6, 25.0, -19.9, 270, "halloween/skull")
 	on(0, 13.0, -17.1, 90, "fruit_coconut_green")
 	var y := float(Things.CASE_FLOOR[1]) + 0.004
-	P("halloween/bone_A", 14.2, -14.6, 180, y)
+	P("halloween/bone_A", 14.15, -14.6, 180, y)
 	P("furniture/cactus_small_A", 15.1, -14.6, 0, y)
 
 
 func _c_everyday() -> void:
 	var b := 25.84 - 0.55 - 0.16
-	# last Tuesday's sitting room
-	for e: Array in [["furniture/armchair", b - 2.3, -9.0, 330, 0.0], ["furniture/table_low", b - 2.2, -7.4, 90, 0.0], ["furniture/lamp_standing", b - 0.6, -9.2, 0, 0.0], ["furniture/book_set", b - 2.2, -7.1, 80, 0.42],
-			["restaurant/bowl_small", b - 2.1, -7.8, 0, 0.42], ["furniture/pillow_A", b - 2.6, -6.1, 30, 0.0], ["flower_pot_geraniums", b - 0.45, -5.8, 0, 0.0], ["furniture/pictureframe_standing_A", b - 2.35, -8.05, 100, 0.42]]:
-		P(e[0], e[1], e[2], e[3], e[4])
-	# the kitchen
-	for e: Array in [["restaurant/oven", b - 1.1, -1.7, 270, 0.0], ["restaurant/table_round_A_small", b - 2.6, -3.0, 0, 0.0], ["restaurant/chair_A", b - 2.7, -4.0, 0, 0.0], ["restaurant/chair_A", b - 2.7, -2.0, 180, 0.0], ["restaurant/plate_small", b - 2.6, -3.0, 0, 0.8],
-			["stand_mixer", b - 0.6, -0.65, 270, 0.0], ["restaurant/pan_A", b - 1.0, -1.7, 200, 1.5]]:
-		P(e[0], e[1], e[2], e[3], e[4])
-	# the bedroom
-	for e: Array in [["furniture/cabinet_small", b - 0.6, 1.2, 270, 0.0], ["furniture/lamp_table", b - 0.6, 1.2, 0, 0.8], ["furniture/cabinet_medium", b - 2.5, 4.1, 180, 0.0], ["furniture/chair_A", b - 2.5, 0.9, 20, 0.0], ["books", b - 2.9, 4.1, 170, 0.8],
-			["pool_ducky_devil", b - 2.1, 4.1, 180, 0.8], ["plush_raccoon", b - 1.5, 2.2, 270, 0.8]]:
-		P(e[0], e[1], e[2], e[3], e[4])
-	# the music room
-	for e: Array in [["band_harpsichord", b - 1.0, 5.95, 0, 0.0], ["furniture/chair_stool", b - 1.0, 7.0, 0, 0.0], ["band_bass", b - 0.4, 8.9, 250, 0.0], ["furniture/lamp_standing", b - 2.8, 9.1, 0, 0.0], ["bookshelf_low_plain", b - 1.8, 9.35, 180, 0.0], ["band_violin", b - 1.8, 9.35, 185, 0.92],
-			["band_lute", b - 2.6, 6.9, 40, 0.0]]:
-		P(e[0], e[1], e[2], e[3], e[4])
-	var x := b - 0.24   # pictures on the sets' back walls
-	for e: Array in [[-7.5, 4, 1, 4], [-5.9, 0, 1, 5], [-3.1, 0, 1, 1], [2.5, 2, 1, 8], [8.2, 1, 1, 6]]:
+	_group([
+		# last Tuesday's sitting room
+		["furniture/armchair", b - 2.3, -6.13, 180], ["furniture/table_low", b - 2.25, -7.68, 90], ["furniture/lamp_standing", b - 0.65, -9.05, 0], ["furniture/book_set", b - 2.2, -7.2, 80, FORM],
+		# the kitchen
+		["restaurant/oven", b - 1.1, -1.35, 270], ["restaurant/table_round_A_small", b - 2.75, -2.5, 0], ["restaurant/chair_A", b - 2.8, -3.45, 0], ["restaurant/chair_A", b - 2.8, -1.5, 180], ["restaurant/plate_small", b - 2.85, -2.7, 0, TABLE], ["restaurant/ketchup", b - 2.5, -2.25, 0, TABLE],
+		# the bedroom
+		["furniture/cabinet_small", b - 0.62, 1.0, 270], ["furniture/lamp_table", b - 0.62, 1.0, 0, TABLE, 0.8], ["furniture/cabinet_medium", b - 2.4, 4.05, 180], ["books", b - 2.8, 4.05, 170, TABLE],
+		["plush_raccoon", b - 0.6, 3.7, 240],
+		# the music room
+		["band_harpsichord", b - 0.8, 6.05, 270], ["furniture/chair_stool", b - 1.85, 6.05, 0], ["band_bass", b - 0.45, 8.95, 262], ["bookshelf_low_plain", b - 2.2, 9.25, 180], ["band_violin", b - 2.2, 9.22, 182, 0.905], ["furniture/lamp_standing", b - 2.75, 6.0, 0],
+	])
+	var x := b - 0.155   # pictures on the sets' back walls
+	for e: Array in [[-7.5, 4, 1, 4], [2.5, 2, 1, 8], [7.9, 1, 1, 6]]:
 		_pic(x, e[0], 270, 1.75, e[1], e[2], e[3], false)
-	# the visitors' side
-	for e: Array in [["city/bench", 13.0, -6.4, 90], ["city/bench", 13.0, 6.6, 90], ["halloween/bench", 17.4, -5.0, 90], ["halloween/bench", 17.4, 5.0, 90], ["city/trash_A", 12.6, 3.4, 90], ["fire_extinguisher", 12.4, -3.0, 90],
-			["flower_pot_geraniums", 12.8, -11.2, 0], ["flower_pot_geraniums", 12.8, 11.0, 0], ["med_jar", 20.6, 11.3, 0], ["bookcase_tall_plain", 14.4, -11.6, 0], ["bookcase_tall_medieval", 15.7, -11.6, 0], ["furniture/chair_C", 23.7, -11.2, 330]]:
-		P(e[0], e[1], e[2], e[3])
+	# the visitors' side: chairs through the ages along the west wall, and bookcases at the end of it
+	var ages := ["dungeon/chair", "restaurant/chair_B", "furniture/chair_C", "restaurant/chair_A", "yard_chair_red"]
+	for i in ages.size():
+		P(ages[i], 12.75, -10.7 + 0.95 * i, 90)
+	_group([
+		["city/bench", 17.3, -5.0, 90], ["city/bench", 17.3, 5.0, 90],
+		["med_wheel", 12.75, 4.1, 90], ["rocking_chair", 13.0, 5.4, 90], ["sport_bicycle", 12.7, 8.4, 90],
+		["bookcase_tall_medieval", 13.3, -11.55, 0], ["bookcase_tall_plain", 14.6, -11.55, 0],
+		# the next room, still in its boxes
+		["city/box_A", 20.6, 11.2, 6], ["city/box_B", 20.3, 9.95, 340],
+	])
 	for e: Array in [[2, 15.4, 9.6, 180, "band_synth"], [3, 15.0, -8.8, 90, "furniture/lamp_table"], [0, 15.4, 2.6, 90, "restaurant/jar_A_large"], [1, 15.0, -2.6, 90, "sport_tricycle"], [2, 18.8, 11.2, 180, ""]]:
 		on(e[0], e[1], e[2], e[3], e[4])
 
@@ -645,37 +717,55 @@ func _c_shop() -> void:
 	var low: Array = Things.shelf_tops(1.9 * 0.8)
 	var high: Array = Things.shelf_tops(1.9)
 	# two islands, goods on both sides
-	_goods(-20.0, 16.27, 0, low, [["plush_raccoon", "plush_raccoon", "sarge_penguin", "sarge_penguin", "plush_raccoon"], ["pool_ducky_yellow", "pool_ducky_devil", "pool_ducky_angel", "pool_ducky_yellow", "pool_ducky_devil", "pool_ducky_angel"]], 4.0)
-	_goods(-20.0, 15.73, 180, low, [["sport_beachball", "sport_volleyball", "sport_basketball", "sport_beachball"], ["furniture/book_set", "furniture/book_single", "books", "furniture/book_set", ""]], 4.0)
-	_goods(-20.0, 19.67, 0, low, [["winter_present_box", "winter_present_round", "", "winter_present_box"], ["sandbox_pail", "sandbox_dump_truck", "sandbox_pail", "sandbox_excavator"]], 4.0, {"scale": 0.8})
-	_goods(-20.0, 19.13, 180, low, [["restaurant/jar_A_medium", "restaurant/jar_B_medium", "restaurant/jar_C_medium", "restaurant/jar_D_medium", ""], ["med_tankard", "med_tankard", "", "med_tankard", "med_tankard"]], 4.0)
+	_goods(-20.0, 16.3, 0, low, [["plush_raccoon", "plush_raccoon", "", "sarge_penguin", "sarge_penguin"], ["pool_ducky_yellow", "pool_ducky_devil", "pool_ducky_angel", "", "pool_ducky_yellow"]], 3.7)
+	_goods(-20.0, 15.7, 180, low, [["sport_basketball", "sport_volleyball", "sport_volleyball_color", "", ""], ["furniture/book_set", "furniture/book_set", "", "books"]], 3.7)
+	_goods(-20.0, 19.7, 0, low, [["", "winter_present_box*0.65", "winter_present_round*0.65", "winter_present_box*0.65", "winter_present_round*0.65"], ["sandbox_dump_truck*0.7", "sandbox_excavator*0.7", "", "sandbox_pail"]], 3.7)
+	_goods(-20.0, 19.1, 180, low, [["restaurant/jar_D_medium", "restaurant/jar_C_medium", "restaurant/jar_D_medium", ""], ["med_tankard", "med_tankard", "med_tankard", ""]], 3.7)
 	# the back wall
-	_goods(-24.0, 23.5, 180, high, [["furniture/pictureframe_standing_A", "furniture/pictureframe_standing_B", "furniture/pictureframe_standing_A"], ["flower_vase_roses", "", "flower_vase_roses"], ["party_disco_ball", "fruit_coconut_brown", "snowball_small"]], 2.4)
-	_goods(-21.4, 23.5, 180, high, [["halloween/skull", "halloween/skull"], ["dungeon/trunk_small_A", "dungeon/trunk_small_B", "dungeon/trunk_small_C"], ["halloween/candle_triple", "dungeon/candle", "halloween/candle_melted"]], 2.4, {"scale": 0.85})
-	_goods(-18.8, 23.5, 180, high, [["furniture/pillow_A", "furniture/pillow_B", "furniture/pillow_A"], ["potion_jar_tall", "potion_vial_hex", "potion_jar_tall"], ["sport_tennis_ball", "sport_tennis_ball", "sport_pickleball", "sport_tennis_ball"]], 2.4, {"scale": 0.8})
-	# the till, posters, the big ones on the floor
-	P("furniture/table_medium_long", -14.4, 21.8, 90)
-	P("printer_hp", -14.4, 22.4, 270, 0.81)
-	P("furniture/lamp_table", -14.4, 21.1, 0, 0.81, {"scale": 0.7})
-	P("furniture/chair_stool", -13.2, 21.8, 0)
-	for e: Array in [["sarge_penguin", -16.8, 14.0, 200], ["plush_raccoon", -24.9, 14.6, 90], ["yard_umbrella_red", -25.3, 20.9, 0], ["yard_umbrella_blue", -25.3, 21.4, 60], ["med_apples", -13.4, 12.9, 0],
-			["party_disco_ball", -17.0, 21.6, 0], ["bread_basket", -14.45, 21.75, 85], ["city/trash_A", -12.6, 13.4, 270], ["fire_extinguisher", -25.5, 18.0, 90], ["pteranodon_jessique", -16.4, 17.9, 210], ["beach_basket", -22.9, 21.7, 0], ["beach_basket", -22.9, 13.6, 90]]:
-		P(e[0], e[1], e[2], e[3], 0.81 if e[0] == "bread_basket" else 0.0)
-	for e: Array in [[-25.845, 16.6, 90, 1, 3, 6], [-25.845, 19.6, 90, 1, 3, 10], [-20.6, 12.155, 0, 2, 3, 0], [-19.0, 12.155, 0, 2, 3, 11]]:
+	_goods(-24.0, 23.51, 180, high, [["furniture/pictureframe_standing_A", "furniture/pictureframe_standing_B", "furniture/pictureframe_standing_A"], ["snowball_small", "", "snowball_small"], ["", "", "flower_vase_roses"]], 2.2)
+	_goods(-21.4, 23.51, 180, high, [["dungeon/trunk_small_A", "", "dungeon/trunk_small_C"], ["halloween/skull*0.6", "halloween/skull*0.6", ""], ["halloween/candle_triple", "", "dungeon/candle"]], 2.2)
+	_goods(-18.8, 23.51, 180, high, [["furniture/pillow_A", "furniture/pillow_B", ""], ["sport_tennis_ball", "", "sport_pickleball"], ["potion_jar_tall", "potion_vial_hex", ""]], 2.2)
+	_group([
+		# the till
+		["furniture/table_medium_long", -14.4, 21.8, 90], ["furniture/lamp_table", -14.4, 20.98, 0, TABLE, 0.7], ["restaurant/jar_D_small", -14.7, 22.45, 0, TABLE], ["pool_ducky_angel", -14.6, 21.6, 70, TABLE], ["furniture/chair_stool", -13.1, 21.8, 0],
+		["bookcase_tall_modern", -12.5, 19.6, 270],
+		# baskets at the way in, a bin
+		["beach_basket", -13.3, 12.6, 0], ["town_bin", -12.7, 13.55, 0],
+		# the summer corner, everything must go
+		["yard_umbrella_rainbow", -24.4, 19.0, 0], ["beach_ring", -24.9, 18.1, 0], ["sport_beachball", -23.9, 19.8, 0], ["beach_towels", -25.35, 19.7, 90],
+		# the large ones that nobody can carry home
+		["sarge_penguin", -17.9, 13.0, 15, 0.0, 2.0], ["plush_raccoon", -18.95, 12.95, 340, 0.0, 1.8],
+		# unpacking, left as it was at five o'clock
+		["city/box_A", -17.6, 21.7, 12], ["city/box_B", -16.4, 22.0, 330],
+		["bookcase_tall_modern", -25.6, 14.9, 90],
+	])
+	for e: Array in [[-25.845, 17.3, 90, 1, 3, 6], [-25.845, 22.0, 90, 1, 3, 10], [-20.3, 12.155, 0, 2, 3, 0]]:
 		_pic(e[0], e[1], e[2], 1.75, e[3], e[4], e[5], false)
 
 
 func _c_store() -> void:
-	var tops: Array = Racks.rack_tops(2.64)
-	_goods(15.6, 16.6, 0, tops, [["crate", "med_jar", "crate"], ["dungeon/trunk_medium_A", "", "dungeon/trunk_medium_C"], ["acre_basket", "books", "halloween/ribcage"], ["", "dungeon/box_small", ""]], 3.0)
-	_goods(19.4, 16.6, 0, tops, [["dungeon/box_small", "dungeon/barrel_small", "dungeon/box_small"], ["halloween/skull", "tool_box", ""], ["", "winter_present_box", "dungeon/trunk_small_B"], ["dungeon/box_small", "", "crate"]], 3.0)
-	_goods(16.0, 23.4, 180, tops, [["crate", "", "dungeon/box_small"], ["med_tankard", "furniture/lamp_table", "party_disco_ball"], ["furniture/book_set", "", "potion_jar_squat"], ["", "acre_basket", ""]], 3.0)
-	_pile(["crate", "crate"], 24.9, 13.2, 3)
-	_pile(["dungeon/box_large", "dungeon/box_small"], 24.9, 14.5, 12)
-	_pile(["crate", "crate", "crate"], 20.0, 23.2, 2)
-	_pile(["dungeon/box_small", "dungeon/box_small"], 21.2, 23.3, 9)
-	for e: Array in [["crate", 13.0, 19.6, 0], ["dungeon/barrel_large", 13.2, 21.4, 0], ["barrel", 14.0, 19.0, 0], ["med_handcart", 17.6, 20.0, 80], ["tool_sawhorse", 21.6, 21.6, 10], ["town_bin", 25.2, 20.4, 270], ["tool_box", 13.0, 18.3, 90],
-			["med_dummy", 20.6, 13.0, 20], ["acre_urn", 19.6, 13.1, 0], ["tool_hammer_claw", 18.9, 21.5, 30], ["weapon_shield_round", 13.1, 13.2, 40], ["dungeon/box_large", 18.2, 12.95, 5], ["trash_bag_pile", 22.9, 23.0, 200],
-			["hay", 17.8, 23.3, 85], ["fire_extinguisher", 25.5, 16.2, 270], ["med_rope", 14.7, 21.3, 30], ["furniture/chair_C", 23.9, 17.4, 200], ["wheelie_bin", 25.1, 19.3, 270], ["lamp", 12.9, 17.5, 0]]:
-		P(e[0], e[1], e[2], e[3])
-	k.prop("painting", 17.0, 13.0, 185, 0.0, {"canvas": 4, "frame": 0, "picture": 19})   # (leaning where nobody has to look at it)
+	_rack(15.6, 16.6, 0, [["dungeon/trunk_medium_A", "crate*0.7+crate*0.7"], ["halloween/skull*0.8+halloween/skull*0.8", ""], ["acre_basket", "books"], ["", "crate*0.7"]])
+	_rack(19.4, 16.6, 0, [["crate*0.7+crate*0.7", "acre_basket"], ["tool_box", "tool_paint_white"], ["winter_present_box", "party_disco_ball"], ["dungeon/trunk_medium_A", ""]])
+	_rack(16.0, 23.4, 180, [["dungeon/trunk_medium_C", "crate*0.7"], ["med_tankard", "restaurant/jar_C_large+restaurant/jar_B_large"], ["", "furniture/book_set"], ["crate*0.7", ""]])
+	# deliveries: by the loading door, along the south wall, in the pocket behind the big crates
+	_pile(["crate", "crate"], 25.15, 13.0, 3)
+	_pile(["crate"], 25.15, 14.1, 88)
+	_pile(["crate"], 18.7, 23.2, 2)
+	# and set down in the middle of the floor, for now
+	_pile(["crate", "crate"], 19.0, 19.9, 12)
+	_pile(["crate"], 18.0, 20.25, 356)
+	_pile(["city/box_A"], 20.0, 23.2, 5)
+	_pile(["city/box_A", "city/box_A"], 25.2, 20.6, 92)
+	_group([
+		["med_handcart", 22.9, 21.2, 200], ["barrel", 19.2, 18.7, 0],
+		# half unpacked, the straw still about
+		["restaurant/crate", 15.3, 20.6, 6], ["med_jar", 16.6, 20.3, 0], ["med_jar", 16.75, 21.2, 50], ["hay", 13.0, 20.9, 88],
+		# the bench where things get mended
+		["med_workbench", 12.62, 17.6, 90], ["tool_drill", 12.6, 17.2, 80, 0.844], ["dungeon/stool", 13.5, 17.7, 0], ["lamp", 12.7, 18.95, 0],
+		# out of fashion: what used to be on show
+		["acre_urn", 12.65, 12.7, 45], ["med_dummy", 18.2, 12.7, 0], ["acre_urn", 19.2, 12.7, 0],
+		["barrel", 13.2, 22.0, 0], ["fire_extinguisher", 25.5, 15.6, 270],
+	])
+	# pictures waiting for a wall
+	_lean(20.44, 14.6, 270, 4, 0, 19)
+	_lean(22.2, 23.845, 180, 6, 0, 12)
