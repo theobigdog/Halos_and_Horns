@@ -2,6 +2,7 @@
 #   tools\render_hidden.ps1 -s res://tools/rewards_view.gd '--' '--offer=angel:trail:holy_fire,demon:trail:magma,demon:trail:venom_flame' --out=C:/x/rewards
 #        --owned   the page of what you own instead (with some made-up copies)      --spares  only what you own more than once
 #        --trails  every blessing and flame, as Rewards cards, on two sheets          --secs=3  how long they burn before the picture
+#        --quests  the Quests panel by itself
 #        --low     as on Low graphics                                                 --cost    ...and how long a frame takes with them
 #        --size=1600x1000
 # Nothing is read from or written to anybody's progress (a tool's run keeps it in memory).
@@ -43,14 +44,36 @@ func _go() -> void:
 	d["level"] = 14
 	d["xp"] = 310
 	d["offer"] = Array(str(_args.get("offer", "angel:trail:holy_fire,demon:trail:magma,demon:head:Krampus")).split(","))
-	if _args.has("trails"):
+	if _args.has("quests"):
+		var q = load("res://scripts/quest_panel.gd").new()
+		q.position = Vector2(40, 40)
+		bg.add_child(q)
+		await _shoot("")
+	elif _args.has("trails"):
 		await _trails()
 	elif _args.has("owned"):
 		await _owned()
 	else:
-		var p = load("res://scripts/voucher_panel.gd").open_panel(bg)
-		await _shoot("")
-		p.queue_free()
+		load("res://scripts/voucher_panel.gd").level_bar().free()   # (its scripts loaded and the window settled: not what is timed)
+		for f in 60:
+			await process_frame
+		for again in 2:   # (the first time, and once more: what the first one had to make ready)
+			var was := Time.get_ticks_usec()
+			var p = load("res://scripts/voucher_panel.gd").open_panel(bg)
+			var long: Array[float] = []
+			while long.size() < 90:
+				await process_frame
+				var now := Time.get_ticks_usec()
+				long.append((now - was) / 1000.0)
+				was = now
+			long.sort()
+			if _args.has("cost"):
+				print("opened: the longest frames %.0f, %.0f and %.0f ms" % [long[-1], long[-2], long[-3]])
+			if again == 1:
+				await _shoot("")
+			_vp.remove_meta("rewards_panel")
+			p.free()
+			await process_frame
 	OS.kill(OS.get_process_id())
 
 
