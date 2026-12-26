@@ -13,6 +13,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 const RemotePlayer = preload("res://scripts/remote_player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const Projectile = preload("res://scripts/projectile.gd")
+const ThrowStart = preload("res://scripts/throw_start.gd")
 const Blessings = preload("res://scripts/blessings.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -2389,16 +2390,7 @@ func _open_way(from: Vector3, to: Vector3) -> bool:
 
 
 static func _never_moves(c: Object) -> bool:
-	if not c is StaticBody3D or c is AnimatableBody3D or c.has_method("take_hit"):
-		return false
-	var n := c as Node
-	for i in 6:
-		if n == null:
-			break
-		if n.is_in_group("prop") or n.is_in_group("door") or n.is_in_group("rides"):
-			return false
-		n = n.get_parent()
-	return true
+	return ThrowStart.never_moves(c)
 
 
 # A disguise is a copy of something they stand by: a prop of that kind, near enough to have aimed at. (A demon that says it is
@@ -2887,10 +2879,12 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 		return
 	# (A throw starts at their hand. One that says it started past a wall starts at their head instead, and hits the wall. An
 	# honest one can poke through a thin wall they hug, so it's nobody's cheat.)
-	var head: Vector3 = rec["pos"] + Vector3.UP * 1.3
-	if not _open_way(head, origin):
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var height := ThrowStart.tall(remotes[rec["eid"]]) if remotes.has(rec["eid"]) else 1.6
+	var head := ThrowStart.at(space, rec["pos"], height, 1.3)   # (under a low roof: under it)
+	if not ThrowStart.open(space, head, origin):
 		var by := [Vector3(origin.x, head.y, head.z), Vector3(head.x, head.y, origin.z)]   # (what we know of where they are is a moment old: round a corner is fine)
-		if not by.any(func(c): return _open_way(head, c) and _open_way(c, origin)):
+		if not by.any(func(c): return ThrowStart.open(space, head, c) and ThrowStart.open(space, c, origin)):
 			origin = head
 	# Mirror the blessing stamina so a hacked client can't throw endlessly.
 	# (A little slack for network timing.)
@@ -3158,7 +3152,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	var form := ""
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
-	var m := {"pos": main.ground_below(point + Vector3.UP), "yaw": rec["yaw"],
+	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
 		"form": form, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
 	_new_body(m)
 	minions[owner] = m

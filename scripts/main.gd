@@ -8,6 +8,7 @@ extends Node3D
 const PropLib = preload("res://scripts/prop_library.gd")
 const Player = preload("res://scripts/player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
+const ThrowStart = preload("res://scripts/throw_start.gd")   # (where what is thrown starts: never past a wall)
 const BotDemon = preload("res://scripts/bot_demon.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const FlySound = preload("res://scripts/fly_sound.gd")
@@ -4494,7 +4495,7 @@ func _tick_dashes() -> void:
 			if d == user or not is_instance_valid(d) or not d.has_method("take_hit"):
 				continue
 			var mid: Vector3 = d.global_position + Vector3.UP * 0.5
-			if chest.distance_to(mid) > Skills.dash_hit_reach():
+			if chest.distance_to(mid) > Skills.dash_hit_reach() or not _by_hand(user, d):
 				continue
 			if d.take_hit(Skills.dash_damage(), user):   # (its own Custom rule since Dec 13; was melee's)
 				if user.has_method("confirm_hit"):
@@ -5337,7 +5338,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
 	m.jump_velocity = player.tuning["jump_velocity"]
 	round_root.add_child(m)
-	m.global_position = ground_below(at + Vector3.UP * 1.0)
+	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
 	player.minion = m
 	if mode == "practice":
@@ -5431,7 +5432,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# Thrown from the angel's hands; where it ends up is up to physics.
 			_cherub_counter += 1
 			var flat := Vector3(dir.x, 0.0, dir.z).normalized()
-			var pos: Vector3 = user.global_position + Vector3.UP * 1.1 + flat * 1.2   # clear of the thrower
+			var pos := ThrowStart.of(user, 1.1 * _duck(user), flat * 1.2, 0.35, 1.05)   # clear of the thrower (and room for the whole cherub)
 			var vel: Vector3 = dir * Skills.CHERUB_THROW_SPEED + Vector3.UP * Skills.CHERUB_THROW_UP
 			_auth_cherubs[_cherub_counter] = {"pos": pos, "until": Time.get_ticks_msec() / 1000.0 + Skills.cherub_lifetime(),
 					"alarmed": false, "rested": false}
@@ -5441,10 +5442,13 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# Flung from the demon's hands; it lights wherever it comes down.
 			_fire_counter += 1
 			var flat := Vector3(dir.x, 0.0, dir.z).normalized()
-			var from: Vector3 = user.global_position + Vector3.UP * 1.3 + flat * 0.6
+			var from := ThrowStart.of(user, 1.3 * _duck(user), flat * 0.6)
 			var vel: Vector3 = dir * Skills.FIRE_THROW_SPEED + Vector3.UP * Skills.FIRE_THROW_UP
 			var flight := _fly_until_hit(from, vel, Skills.FIRE_GRAVITY, [user])
-			var spot := ground_below(flight[0] - vel.normalized() * 0.3)
+			# (looked for from 0.5 m over a spot a little way back, but never from above a roof it has flown in under)
+			var last: Vector3 = (vel + Vector3.DOWN * Skills.FIRE_GRAVITY * float(flight[1])).normalized()
+			var back: Vector3 = flight[0] - vel.normalized() * minf(0.3, from.distance_to(flight[0]))
+			var spot := ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, flight[0] - last * 0.05, back + Vector3.UP * 0.5))
 			var fr := Skills.FIRE_RADIUS * GameRules.f("fire_radius")
 			var fl := Skills.fire_lifetime()
 			broadcast_fx("fire", [_fire_counter, from, vel, spot, flight[1], fr, fl])
@@ -5463,7 +5467,8 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			print("[decider] liquid fire pouring")
 		"powder":
 			_pool_count += 1
-			var at := ground_below(user.global_position + Vector3.UP * 0.2, [user]) + Vector3.UP * Skills.POWDER_HEIGHT
+			var at := _floor_under(user)
+			at = ThrowStart.reach(get_world_3d().direct_space_state, at + Vector3.UP * 0.05, at + Vector3.UP * Skills.POWDER_HEIGHT)
 			if at.y < user.global_position.y - 1.0:
 				at.y = user.global_position.y + 0.3   # (left in mid-air, it hangs there)
 			_powders[_pool_count] = {"pos": at, "r": Skills.powder_radius(), "from": _now() + Skills.POWDER_ARM,
@@ -5525,13 +5530,15 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 		"neutralize":
 			_neutralize(user, origin, dir)
 		"scripture":
-			var book := _spawn_scripture(origin, dir, false)
+			var said := origin
+			origin = _honest_eye(user, origin)
+			var book := _spawn_scripture(origin, dir, false, _book_key(said))
 			book.shooter = user
 			book.on_impact = func(at: Vector3): _smite(user, at)
 			book.homing = func(at: Vector3, vel: Vector3): return _book_target(user, at, vel)
-			var key := _book_key(origin)
+			var key := _book_key(said)   # (what their own copy goes by)
 			book.on_steer = func(p: Vector3, v: Vector3): broadcast_fx("book_steer", [key, p, v])
-			broadcast_fx("scripture", [origin, dir], user_key)
+			broadcast_fx("scripture", [origin, dir] if origin == said else [origin, dir, key], user_key)
 		"kick":
 			broadcast_fx("boot", [_heard_at(user)], user_key)   # (before anything is decided: a miss sounds the same)
 			var c = _close_demon(user, dir, Skills.KICK_RANGE)
@@ -5566,6 +5573,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			broadcast_fx("stomp", [origin, drop])
 			print("[decider] cloud stomp hit %d demon(s) (from %.1f m up)" % [hurt, drop])
 		"vacuum":
+			origin = _honest_eye(user, origin)
 			var orb := _spawn_orb(origin, dir, false)   # (it bounces off bouncy pads: see _spawn_orb)
 			orb.shooter = user
 			orb.on_impact = _vacuum_at
@@ -5585,6 +5593,43 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			_authority_possess(user, user_key, index)
 
 
+# Ducked, the hand is as much lower as the head (throw_start.gd).
+func _duck(user: Node3D) -> float:
+	return ThrowStart.CROUCHED if ThrowStart.ducked(user) else 1.0
+
+
+# The floor somebody stands on, or has under them. (Not the top of the shelf a small disguise is under.)
+func _floor_under(user: Node3D) -> Vector3:
+	return ground_below(ThrowStart.of(user, 0.7) - Vector3.UP * 0.5, [user])
+
+
+# The orb and the book leave from the camera, up to 4 m behind the thrower, and the thrower's game says where that is. If no way
+# there is open from the thrower's own eyes, it leaves from those instead (the crosshair's line goes through them as well).
+func _honest_eye(user: Node3D, origin: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var eye := ThrowStart.of(user, ThrowStart.tall(user) * 0.9)
+	var over := ThrowStart.of(user, maxf(origin.y - user.global_position.y, 0.1))   # (as far up as the camera is)
+	for from: Vector3 in [eye, over, ThrowStart.of(user, ThrowStart.tall(user) + 0.45)]:   # (player.CAMERA_ABOVE_HEAD)
+		if ThrowStart.open(space, from, origin):
+			return origin
+	return eye
+
+
+# Can a hand, foot or fist get from us to this thing beside us? Not through a wall. (Any of three heights will do, so that what lies
+# on a shelf or behind a low ledge can be had as before. Practice's demons get shoved into walls: those can be hit in there.)
+func _by_hand(user: Node3D, thing: Node3D) -> bool:
+	var space := get_world_3d().direct_space_state
+	var to := thing.global_position
+	var h := ThrowStart.tall(thing) if not thing.has_meta("prop_type") else PropLib.height(str(thing.get_meta("prop_type")))
+	if ThrowStart.buried(space, to + Vector3.UP * h * 0.5):
+		return true
+	for up: float in [0.9, 1.5, 0.3]:
+		var from := ThrowStart.of(user, up)
+		if ThrowStart.open(space, from, to + Vector3.UP * h * 0.5) or ThrowStart.open(space, from, to + Vector3.UP * (h + 0.1)):
+			return true
+	return false
+
+
 func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3) -> void:
 	var d = _close_demon(user, dir, Skills.MELEE_RANGE)
 	if d and d.take_hit(Skills.melee_damage(), user):
@@ -5600,7 +5645,7 @@ func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3
 # within reach, roughly in front of you (within 45 degrees) and not behind a wall.
 func _close_demon(user: Node3D, dir: Vector3, reach: float):
 	var flat_dir := Vector2(dir.x, dir.z).normalized()
-	var me := user.global_position + Vector3.UP * 0.9
+	var me := ThrowStart.of(user, 0.9)
 	var best = null
 	var best_d := INF
 	for d in demon_targets():
@@ -5756,7 +5801,7 @@ func _book_key(origin: Vector3) -> String:
 	return str(origin.snapped(Vector3.ONE * 0.01))
 
 
-func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool) -> Projectile:
+func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool, key := "") -> Projectile:
 	var book := Projectile.new()
 	book.kind = "book"
 	book.book = true
@@ -5764,12 +5809,12 @@ func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool) -> Proje
 	book.gravity = Skills.SCRIPTURE_GRAVITY
 	book.visual_only = visual_only
 	_fx_parent().add_child(book)
-	book.global_position = origin + dir * 0.6
+	book.global_position = ThrowStart.reach(get_world_3d().direct_space_state, origin, origin + dir * 0.6)
 	book.velocity = dir * Skills.SCRIPTURE_SPEED + Vector3.UP * 3.0
 	for k in _books.keys():
 		if not is_instance_valid(_books[k]):
 			_books.erase(k)
-	_books[_book_key(origin)] = book
+	_books[key if key != "" else _book_key(origin)] = book
 	SkillFx.show(self, "book", [book.global_position])   # (heard as it leaves the hand: every copy of it once, on its own screen)
 	return book
 
@@ -5784,7 +5829,7 @@ func _spawn_orb(origin: Vector3, dir: Vector3, visual_only: bool) -> Projectile:
 	orb.bounces_on_pads = true
 	orb.visual_only = visual_only
 	_fx_parent().add_child(orb)
-	orb.global_position = origin + dir * 0.6
+	orb.global_position = ThrowStart.reach(get_world_3d().direct_space_state, origin, origin + dir * 0.6)
 	orb.velocity = dir * 22.0 + Vector3.UP * 2.0
 	return orb
 
@@ -5899,7 +5944,7 @@ func _vortex_fx(args: Array) -> void:
 # Yank a demon somewhere, drain Hatred, lock their skills.
 # Nothing solid (walls, blocks) between two people's heads?
 func _can_see(a: Node3D, b: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 1.2, b.global_position + Vector3.UP * 1.2)
+	var q := PhysicsRayQueryParameters3D.create(ThrowStart.of(a, 1.2), ThrowStart.of(b, 1.2))   # (under a low roof: from under it)
 	q.collision_mask = WORLD_LAYER
 	var skip := []
 	for n in [a, b]:
@@ -6245,7 +6290,7 @@ func _pour_tick(key: int) -> void:
 	var at: Vector3 = p["node"].global_position
 	if (p["last"] as Vector3).is_finite() and at.distance_to(p["last"]) < Skills.POUR_STEP:
 		return
-	var spot := ground_below(at + Vector3.UP * 0.2, [p["node"]])
+	var spot := _floor_under(p["node"])
 	if at.y - spot.y > Skills.POUR_MAX_DROP:
 		return
 	var r := Skills.pour_radius() * (Skills.POUR_FIRST if p["n"] == 0 else 1.0)
@@ -6474,6 +6519,10 @@ func fx(kind: String, args: Array) -> void:
 			c.cherub_id = args[0]
 			_fx_parent().add_child(c)
 			c.launch(args[1], args[2] if args.size() > 2 else Vector3.ZERO)
+			# (thrown right at a wall it starts inside its thrower, who mustn't push it on through)
+			for a in ([player] if player.role == "angel" else []) + (net.remotes.values() if net else []):
+				if is_instance_valid(a) and a.role == "angel" and Vector2(a.global_position.x - args[1].x, a.global_position.z - args[1].z).length() < 0.65:
+					c.add_collision_exception_with(a)
 			cherubs[args[0]] = c
 			if mode != "online" or (net and net.is_host):
 				c.on_kick = kick_cherub
@@ -6500,7 +6549,7 @@ func fx(kind: String, args: Array) -> void:
 		"orb":
 			_spawn_orb(args[0], args[1], true)
 		"scripture":
-			_spawn_scripture(args[0], args[1], true)
+			_spawn_scripture(args[0], args[1], true, str(args[2]) if args.size() > 2 else "")
 		"fire":
 			var f := Fire.new()
 			f.from = args[1]
@@ -7179,6 +7228,8 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 		# (the angle is signed: without absf, anything off to one side counted, all the way round behind you)
 		if d > 0.4 and rad_to_deg(absf(Vector2(flat.x, flat.z).angle_to(Vector2(off.x, off.z)))) > 50.0:
 			continue
+		if not _by_hand(user, prop):
+			continue
 		best = i
 		best_d = d
 	if best >= 0:
@@ -7186,7 +7237,7 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 		knock_prop(best, (flat * strength + Vector3.UP * strength * 0.3) * (PropLib.angel_shove(str(props[best].get_meta("prop_type", ""))) if by_angel else 1.0))
 	elif not _glass.is_empty():
 		# nothing to boot: a window within reach in front of us gets it instead
-		var chest := me + Vector3.UP * 1.1
+		var chest := ThrowStart.of(user, 1.1)
 		var q := PhysicsRayQueryParameters3D.create(chest, chest + dir.normalized() * (reach + 0.8))
 		q.collision_mask = WORLD_LAYER
 		if user is CollisionObject3D:

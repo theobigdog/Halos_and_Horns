@@ -23,6 +23,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const Projectile = preload("res://scripts/projectile.gd")
+const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
@@ -2916,10 +2917,11 @@ func _shoot() -> void:
 	var forward := -camera.global_transform.basis.z
 	# In third person, start the throw at the angel's hand height, not back at the camera.
 	# Either way, aim at whatever is under the crosshair.
-	var start := camera.global_position + forward * 0.6
+	var eye := camera.global_position - global_position
+	var start := ThrowStart.of(self, eye.y, Vector3(eye.x, 0.0, eye.z) + forward * 0.6)
 	var direction := forward
 	if not first_person[role]:
-		start = global_position + Vector3.UP * 1.4 + forward * 0.6
+		start = ThrowStart.of(self, 1.4 * (CROUCH_SHARE if crouched else 1.0), forward * 0.6)
 		var hit := _aim_ray(100.0)
 		var aim_point: Vector3 = hit["position"] if not hit.is_empty() else camera.global_position + forward * 100.0
 		direction = (aim_point - start).normalized()
