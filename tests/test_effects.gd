@@ -154,6 +154,9 @@ func _overdrive_flame() -> void:
 	check(look > 0 and Effects.NEW_FLAME_LOOK.values().count(look) == 1, "...a look of its own (LOOK %d)" % look)
 	var code: String = Effects._mat(key).shader.code
 	check(code.contains("const int LOOK = %d;" % look) and code.count("LOOK == %d" % look) >= 4, "...the shader draws it: the jet, the flames it sheds, its sparks, its colors")
+	# (its solid blocks light more than ragged flames: at 0.58 of their room, 0.95 of Hellfire's lit area at most, at 0.9 up to 1.25)
+	var block := code.get_slice("const float BLOCK_SIZE = ", 1).to_float()
+	check(block > 0.0 and block <= 0.58, "...its blocks no bigger than was measured to be fair under a disguise (%.2f)" % block)
 	check(FileAccess.get_file_as_string("res://scripts/fx_warmup.gd").contains("Effects.FLAME_LOOKS.values()"), "...the warm-up goes through every flame look, so this one too")
 	var motion: Dictionary = Effects.FlyFlames.MOTION
 	var lives := motion.keys().filter(func(k): return k != KIND).map(func(k): return motion[k][0])

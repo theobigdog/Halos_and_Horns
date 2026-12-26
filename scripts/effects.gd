@@ -435,9 +435,9 @@ void fragment() {
 # "aurora_fire" (Aurora): flames born green that turn teal, blue and violet as they rise, shimmering in curtains.
 # LOOK 13 "griefer_fire" (Dec 25, The Griefer's own): two fires in one, a deep violet one and a sour green one that
 # weaves round it, each darting past the other; now and then a flame curls its tip over, smug; grapes drop out of it.
-# LOOK 14 "overdrive_fire" (Dec 26, the demon synth cadet's own): a fire turned up until it clips: hot magenta going orange
-# toward its edges with a thin violet rim, its tongues cut off flat like a square wave, in steps that stand and then slide to
-# a new height, and a few small square sparks.
+# LOOK 14 "overdrive_fire" (Dec 26, the demon synth cadet's own): a fire turned up until it clips: the jet and the roots are
+# short columns in three steps, violet, hot magenta, orange, cut off flat like a square wave, the steps standing a while and then
+# sliding to a new height; it sheds small stepped blocks and a few square sparks.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -557,16 +557,13 @@ vec3 drive_ramp(float k) {
 	c = mix(c, vec3(1.15, 0.025, 0.3), smoothstep(0.54, 0.74, k));
 	return mix(c, vec3(1.6, 0.26, 0.62), smoothstep(0.92, 1.1, k));
 }
+const float BLOCK_SIZE = 0.58;   // how much of the jet's and the roots' room its columns take: solid blocks light more than ragged
+// flames do, and at 0.9 a disguise showed a quarter more lit area than with the first fire (measured)
 float whole_hash(vec2 c) {
 	uvec2 q = uvec2(ivec2(floor(c)) + 32768);
 	uint u = q.x * 1597334677u ^ q.y * 3812015801u;
 	u = (u ^ (u >> 15u)) * 2246822519u;
 	return float((u ^ (u >> 13u)) & 65535u) / 65535.0;
-}
-// a flight of steps, 0..1: level, then a short soft climb to the next one's own height
-float stair(float s, float key) {
-	float i = floor(s);
-	return mix(whole_hash(vec2(i, key)), whole_hash(vec2(i + 1.0, key)), smoothstep(0.36, 0.64, fract(s)));
 }
 // how far square pulses side by side reach at `x` (-1..1, `n` of them to each side), 0..1: each cut off flat, the middle ones
 // longest; each stands at one height, then slides to another
@@ -588,17 +585,31 @@ float soft_min(float p, float q, float k) {
 	return mix(q, p, m) - k * m * (1.0 - m);
 }
 // how deep inside a clipped tongue a point is (0 at its edge, in half widths). `p`: x -1..1 across it, y from its foot (0) on, in half
-// widths; `wide` how wide it is there, `uneven` how much of that its stepped sides take off (they run along it by `flow`); `tall` how
-// long it can be; `n`, `t`, `key`: its pulses
-float clipped(vec2 p, float wide, float uneven, float flow, float tall, float n, float t, float key) {
+// widths; `wide` how wide it is; `tall` how long it can be; `n`, `t`, `key`: its pulses
+float clipped(vec2 p, float wide, float tall, float n, float t, float key) {
 	const float NEAR = 0.03;
-	float sk = key + (p.x < 0.0 ? 11.0 : 23.0);
-	float w = wide * (1.0 - uneven + uneven * stair(p.y * 1.15 - flow, sk));
-	float dw = wide * uneven * (stair((p.y + NEAR) * 1.15 - flow, sk) - stair((p.y - NEAR) * 1.15 - flow, sk)) / (2.0 * NEAR);
-	float side = (w - abs(p.x)) / sqrt(1.0 + dw * dw);
 	float top = tall * pulses(p.x, n, t, key);
 	float dt = tall * (pulses(p.x + NEAR, n, t, key) - pulses(p.x - NEAR, n, t, key)) / (2.0 * NEAR);
-	return soft_min(side, (top - p.y) / sqrt(1.0 + dt * dt), 0.22);
+	return soft_min(wide - abs(p.x), (top - p.y) / sqrt(1.0 + dt * dt), 0.22);
+}
+// a level that stands a while, then slides to another, 0..1
+float level(float t, float key) {
+	float i = floor(t);
+	return mix(whole_hash(vec2(i, key)), whole_hash(vec2(i + 1.0, key)), smoothstep(0.35, 1.0, fract(t)));
+}
+// a column hanging from its root in three steps, each narrower than the last, the end cut off flat and more than half as wide as
+// the root; the steps of its two sides stand at different heights and slide. `p`, `wide`, `tall` as clipped()'s.
+// x: how deep inside it a point is, y: which step it is on, 0 the root's, 1, 2 the flat end's
+vec2 column(vec2 p, float wide, float tall, float t, float key) {
+	float r = smoothstep(-0.05, 0.05, p.x);
+	float top = tall * (0.7 + 0.3 * level(t, key));
+	float s1 = top * (0.3 + 0.18 * mix(level(t * 0.8, key + 5.0), level(t * 0.9 + 3.3, key + 9.0), r));
+	float s2 = top * (0.66 + 0.18 * mix(level(t * 0.9 + 1.7, key + 13.0), level(t * 0.8 + 5.1, key + 17.0), r));
+	float ax = abs(p.x);
+	float v = soft_min(wide - ax, s1 - p.y, 0.2);
+	v = max(v, soft_min(wide * 0.79 - ax, s2 - p.y, 0.2));
+	v = max(v, soft_min(wide * 0.58 - ax, top - p.y, 0.2));
+	return vec2(v, smoothstep(-0.07, 0.07, p.y - s1) + smoothstep(-0.07, 0.07, p.y - s2));
 }
 // (levels, not a slope: the heat of it in flat bands, soft between)
 float banded(float k) {
@@ -685,6 +696,12 @@ void vertex() {
 		along = s > 1e-3 ? along / s : -normalize(INV_VIEW_MATRIX[1].xyz);
 		vec3 side = normalize(cross(along, to_cam));
 		float l = max(len * s, sx * 0.9);
+		if (LOOK == 14) {
+			// (blocks, not blades: never much more than twice as long as they are wide)
+			float room = l * sx * BLOCK_SIZE;
+			sx = sqrt(room / 2.3);
+			l = room / sx;
+		}
 		uvv.y = UV.y * (1.0 + ROOT_PAD) - ROOT_PAD;     // (some of the quad stands above the root: room to lick up there)
 		wp = wc + side * (o.x * sx) + along * (uvv.y * l);
 		vsz = sx;
@@ -809,17 +826,16 @@ void fragment() {
 			h = mix(h, max(h, gv * 0.6 + 0.35 + (n3 - 0.5) * 0.25), sour);
 			a = max(a, smoothstep(0.0, 0.25, gv) * pw) * (1.0 - smoothstep(0.84, 0.98, y));
 		} else if (LOOK == 14) {
-			// square pulses side by side, cut off flat at their far ends, each at its own height; the steps of its sides run down it, and so do
-			// the steps of its heat: magenta at the root, orange at the flat ends. (No wider or longer: flat ends fill more than points
-			// do, and a disguise's fire may never light more of the screen than the first one did)
-			y = uvv.y + lick * (1.0 - smoothstep(0.0, 0.5, uvv.y));
-			float wide = mix(dat.z * 0.8, 0.88, smoothstep(0.0, 0.34, y));
-			v = clipped(vec2(x, y * vlong), wide, 0.24, tm * 2.4 + vkey, vlong * (0.55 + 0.45 * pw) * 0.9, mix(2.4, 1.5, little), tm * 1.3, vkey);
+			// a column in three clear steps, a color to each: violet at the root, hot magenta, orange round the flat end. (Its quad is
+			// short and wide: see vertex())
+			y = uvv.y - 0.03 + lick * 0.22 * (1.0 - smoothstep(0.0, 0.5, uvv.y));
+			vec2 cl = column(vec2(x, y * vlong), 0.9, vlong * (0.55 + 0.45 * pw) * 0.95, tm * 1.3, vkey);
+			v = cl.x;
 			a = smoothstep(0.0, 0.14, v) * pw;
-			float run = smoothstep(-0.35, 0.35, sin(y * vlong * 2.6 - tm * 7.0 + vkey)) - 0.5;
-			h = banded(min(v * 1.7, 1.12 - 1.05 * y / (0.55 + 0.45 * pw) + 0.16 * run));
+			h = min(v * 1.7, 0.82 - 0.4 * smoothstep(1.0, 2.0, cl.y));
+			hu = 1.0 - smoothstep(0.0, 1.0, cl.y);
 		}
-		a *= smoothstep(0.0, mix(0.3, 0.16, little), y);
+		a *= smoothstep(0.0, mix(LOOK == 14 ? 0.18 : 0.3, 0.16, little), y);
 	} else {
 		vec2 p = vec2(uvv.x - 0.5, 0.5 - uvv.y) * 2.0;     // -1..1, up is up
 		float age = dat.x;
@@ -1117,7 +1133,7 @@ void fragment() {
 					// out; its foot melts away. Soft while it is still in the jet, sharper as it leaves, violet as it goes
 					const float W = 0.55;
 					vec2 q = vec2(p.x, p.y + 0.9) / W;
-					v = clipped(q, 1.0 - 0.2 * age, 0.0, 0.0, 1.6 / W * (1.0 - 0.42 * age), 1.5, tt * 1.2, vkey);
+					v = clipped(q, 1.0 - 0.2 * age, 1.6 / W * (1.0 - 0.42 * age), 1.5, tt * 1.2, vkey);
 					h = banded(min(v * 1.7, 0.95 - 0.26 * q.y / (1.0 - 0.42 * age)) - 0.4 * smoothstep(0.35, 1.0, age));
 					soft = mix(0.45, 0.15, smoothstep(0.0, 0.3, age)) / max(smoothstep(0.0, 0.9, q.y), 0.05);
 				}
@@ -1167,7 +1183,7 @@ void fragment() {
 		glow = drop > 0.5 ? dglow : mix(0.05 + 0.33 * smoothstep(0.65, 1.25, h), 0.2 + 0.58 * smoothstep(0.45, 1.1, h), sour);
 	} else if (LOOK == 14) {
 		// (it mostly covers: added up, magenta and orange wash out to a pale pink)
-		col = drop > 0.5 ? dcol : drive_ramp(h);
+		col = drop > 0.5 ? dcol : mix(drive_ramp(h), mix(vec3(0.2, 0.02, 0.6), vec3(0.42, 0.05, 1.25), smoothstep(0.1, 0.5, h)), hu);
 		glow = drop > 0.5 ? dglow : 0.1 + 0.3 * smoothstep(0.5, 1.1, h);
 	} else if (LOOK >= 10) {
 		col = cyc_ramp(h, hu);
