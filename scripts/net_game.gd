@@ -3135,6 +3135,9 @@ func _path_clear(entry: Dictionary, t_hit: float, thrower: int, target: int) -> 
 		var tt := t_hit * i / steps - 0.03 * float(i == steps)
 		var p: Vector3 = entry["origin"] + entry["vel"] * tt + 0.5 * g * tt * tt
 		var hit: Dictionary = main._ray(prev, p, skip)
+		while not hit.is_empty() and DoorLeaf.just_shut(hit["collider"]):   # (it was still swinging where they threw)
+			skip.append(hit["collider"])
+			hit = main._ray(prev, p, skip)
 		if not hit.is_empty():
 			return false
 		prev = p
