@@ -90,10 +90,10 @@ func _voting() -> void:
 		_vote_step = 0
 		return
 	var want := str(options["vote"]).split(",")
-	if _vote_step < want.size() and Time.get_ticks_msec() / 1000.0 > _vote_at:
+	# (a card can't be picked before it has turned over: asked again until it is)
+	if _vote_step < want.size() and Time.get_ticks_msec() / 1000.0 > _vote_at and s.pick(int(want[_vote_step])):
 		_vote_at = Time.get_ticks_msec() / 1000.0 + 1.0
 		log_line("votes for card %s of %s" % [want[_vote_step], ", ".join(PackedStringArray(s.names()))])
-		s.pick(int(want[_vote_step]))
 		_vote_step += 1
 
 

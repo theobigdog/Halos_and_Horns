@@ -1083,9 +1083,7 @@ func vote_cast(card) -> void:
 	var id := _asks()
 	if not is_host or not peers.has(id) or typeof(card) != TYPE_INT or not _next_on():
 		return
-	var rec: Dictionary = peers[id]
-	if now() - float(rec.get("voted_at", -10.0)) >= MapVote.GAP and vote.cast(id, card):
-		rec["voted_at"] = now()
+	vote.click(id, card, now())
 
 
 # (These three carry the cards and how many votes each has. Who voted for what is never sent to anybody.)

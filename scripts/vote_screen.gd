@@ -125,16 +125,18 @@ func told(counts: Array) -> void:
 		_on[i].put_count(n[i])
 
 
-func pick(i: int) -> void:
+# Was it taken? (Not while the card is still face down.)
+func pick(i: int) -> bool:
 	var t := Time.get_ticks_msec() / 1000.0
 	if over or i < 0 or i >= _on.size() or i == mine or t < _click_after or main.net == null or not _on[i].face_up():
-		return
+		return false
 	_click_after = t + CLICK_GAP
 	mine = i
 	for j in _on.size():
 		_on[j].mine = j == i
 		_on[j].queue_redraw()
 	main.net.send_vote(i)
+	return true
 
 
 # How it ended. After a tie, or no votes, the draw: the host picked before it began, this only makes it exciting.
