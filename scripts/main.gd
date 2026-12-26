@@ -6875,8 +6875,9 @@ const PUSH_OFF := 4.0          # m/s at least, whatever it weighs (from the far 
 const PUSH_OFF_AFTER := 0.25   # s it waits at least...
 const PUSH_OFF_SPREAD := 0.35  # ...and up to this much more
 const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on the others' screens (remote_player.gd INTERP_DELAY, and the relay)
+const PUSH_WORKED := 1.0       # s off every belt: then it got there, and what is in its way the next time is another matter
 var _belts_in := 0.0
-var _pushed_off := {}          # who -> how often this round
+var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s)]
 
 
 func _check_belts(delta: float) -> void:
@@ -6884,7 +6885,15 @@ func _check_belts(delta: float) -> void:
 	if _belts_in > 0.0 or state not in [State.HIDING, State.HUNTING]:
 		return
 	_belts_in = 0.05
-	for r in Rides._with_paths(get_tree()):
+	var belts := Rides._with_paths(get_tree())
+	for id: int in _pushed_off:
+		var who := instance_from_id(id) as Node3D
+		var p: Array = _pushed_off[id]
+		var on := who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
+		p[2] = 0.0 if on else p[2] + 0.05
+		if p[2] > PUSH_WORKED:
+			p[1] = 0
+	for r in belts:
 		for h: Array in r.held_props():
 			if h[0].is_in_group("prop"):   # (not what is left of one that somebody was)
 				_push_off(r, h[0], str(h[0].get_meta("prop_type", "")), h[1])
@@ -6901,13 +6910,13 @@ func _held_disguises(r: Node3D) -> Array:
 
 
 func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float) -> void:
-	var n: int = _pushed_off.get(who.get_instance_id(), 0)
-	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + n * 78.233) * 43758.5453, 1.0)
+	var p: Array = _pushed_off.get(who.get_instance_id(), [0, 0, 0.0])
+	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(p[0]) * 78.233) * 43758.5453, 1.0)
 	if PropLib.is_fixed(type_name) or waited < PUSH_OFF_AFTER + PUSH_OFF_SPREAD * at_random:
 		return
-	_pushed_off[who.get_instance_id()] = n + 1
+	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0]
 	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
-	var inward := n % 4 == 3
+	var inward := int(p[1]) % 4 == 3
 	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward) + 0.1, 0.0) + 1.0))
 	var push: Vector3 = (r.outward(who.global_position) * (-speed if inward else speed) * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
 	if who.is_in_group("prop"):

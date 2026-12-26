@@ -288,6 +288,7 @@ func _too_big() -> void:
 		check(pushed[k] >= main.PUSH_OFF_AFTER and pushed[k] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.1 and off[k] > 0.0 and off[k] < 2.0 and off_belt(goods[k].global_position),
 				"a %s too tall for the hatch is shoved off sideways after %.2f s, and off it is after %.2f s" % [["server_rack", "stand_mixer"][k], pushed[k], off[k]])
 	check(ahead(there, sd(goods[2].global_position).x) > 1.0 and not off_belt(goods[2].global_position), "...and what comes behind them and fits goes through")
+	await _push_after_push()
 	# a demon who looks like one: the same
 	for kind: String in ["server_rack", "crate"]:
 		if kind == "crate":
@@ -313,6 +314,41 @@ func _too_big() -> void:
 	check(off_belt(player.global_position), "by a rule that shoves are a quarter as hard, off it goes all the same")
 	GameRules.current = GameRules.standard()
 	player.unpossess()
+
+
+# Outward, however often it gets back on; inward only when it didn't get off that way three times running.
+func _push_after_push() -> void:
+	map_with([["crate", 0.0, 0.0, 0.0]], 1.2, 0.8)
+	await round_as("demon")
+	var c: Node3D = main.props[0]
+	var lift: float = c.get_meta("ground_offset", 0.0)
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var went := []
+	for i in 6:
+		main._prop_rest_here(0, on_belt(there - 1.2).translated(Vector3.UP * lift), lift, clock)
+		await step(240)
+		went.append(snappedf(sd(c.global_position).y, 0.1))
+	check(went.all(func(d: float) -> bool: return d > Belt.HALF), "a crate that gets back onto the belt is shoved off outward every time (%s m from its middle)" % [went])
+	var wall := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	cs.shape.size = Vector3(5, 3, 0.2)
+	wall.add_child(cs)
+	main.world_root.add_child(wall)
+	wall.global_position = AT + Vector3(0.5, 1.5, Belt.BEND + 1.1)
+	await step(2)
+	main._prop_rest_here(0, on_belt(there - 1.2).translated(Vector3.UP * lift), lift, clock)
+	var pushes := 0
+	var was := false
+	for i in 1200:
+		await step()
+		var on := knock_of(c) != null
+		pushes += 1 if on and not was else 0
+		was = on
+		if off_belt(c.global_position) and not on:
+			break
+	check(pushes == 4 and sd(c.global_position).y < -Belt.HALF, "...and inward when a wall stops it three times running (%d pushes, %.2f m)" % [pushes, sd(c.global_position).y])
+	wall.free()
 
 
 # ---------------------------------------------------------------- knocked about on it
