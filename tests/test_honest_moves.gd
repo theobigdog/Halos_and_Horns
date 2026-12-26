@@ -97,7 +97,7 @@ func _about(m: String, role: String, secs: float) -> void:
 		if i % 40 == 0:
 			dir = Vector2.from_angle(randf() * TAU) if randf() < 0.6 else dir
 			p.pivot.rotation.y = randf() * TAU if randf() < 0.3 else p.pivot.rotation.y
-		p.test_input = {"dir": dir, "run": i % 600 < 450, "jump": i % 45 < 3, "fly": role == "demon" and i % 900 > 780 and p.hatred > 30.0, "sneak": false}
+		p.test_input = {"dir": dir, "run": i % 600 < 450, "jump": i % 45 < 3, "fly": role == "demon" and i % 900 > 780 and p.hatred > 30.0, "sneak": i % 700 > 560}
 		if role == "angel" and i % 200 == 199:
 			if p.use_skill(0):
 				for h in hosts:
@@ -176,7 +176,7 @@ func _tell() -> void:
 	ups += maxf(at.y - last.y, 0.0)
 	last = at
 	if tick % 2 == 1:
-		var word := [at, p.possessed_type, p.flying]
+		var word := [at, p.possessed_type, p.flying, p.prop_pose()]
 		held[0].append([clock] + word)
 		held[1].append([ceilf(clock * 10.0) / 10.0] + word)
 		if randf() < 0.004:
@@ -188,7 +188,7 @@ func _tell() -> void:
 		h.clock = clock
 		while not held[n].is_empty() and float(held[n][0][0]) <= clock:
 			var w: Array = held[n].pop_front()
-			h.c_state(w[1], 0.0, w[2], w[3])
+			h.c_state(w[1], 0.0, w[2], w[3], false, w[4])
 
 
 func _verdict(what: String) -> void:
