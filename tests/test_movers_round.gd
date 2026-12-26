@@ -127,6 +127,7 @@ func _run() -> void:
 	await _others_hear()
 	await _joins_a_stack()
 	await _pulled_off()
+	await _pulled_as_a_stack()
 	await _taken_over()
 	Rides.preview_time = -1.0
 	print("test_movers_round: %d failure(s)" % failures)
@@ -1124,6 +1125,26 @@ func _pulled_off() -> void:
 		check(not rides(p) and off_belt(p.global_position) and absf(foot) < 0.08, "a %s that an orb has pulled off the belt lies on the ground beside it (%.2f m over it)" % [kind, foot])
 		var row: Array = main.prop_state()[1].filter(func(m: Array) -> bool: return m[0] == 0)
 		check(row.size() == 1 and (row[0][1] as Vector3).distance_to(p.global_position) < 0.001, "...and that is where somebody who joins has it")
+
+
+# An orb takes a stack and lets go of it over the belt: whichever of them the map has first, they ride on as they stood, on every screen.
+func _pulled_as_a_stack() -> void:
+	for goods: Array in [[["crate", -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, ON]], [["pot", -3.0, 0.0, 0.0, ON], ["crate", -3.0, 0.0, 0.0]],
+			[["books", -3.0, 0.0, 0.0, 0.16 + ON], ["crate", -3.0, 0.0, 0.0, 0.16], ["flour_sack", -3.0, 0.0, 0.0]]]:
+		map_with(goods, 20.0, 6.0)
+		await round_as("demon")
+		await step(330)
+		var it: Array = main.props.slice(0, goods.size())
+		it.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.y < b.global_position.y)
+		var was := it.map(func(p: Node3D) -> Vector3: return on_top(p, it[0]))
+		main.broadcast_fx("vortex", [it[0].global_position + Vector3(0.5, 0.2, 0.0), false, 1])
+		await step(30)
+		var pulled := not it.any(rides)
+		await step(420)
+		var off := 0.0
+		for i in it.size():
+			off = maxf(off, on_top(it[i], it[0]).distance_to(was[i]))
+		check(pulled and it.all(rides) and off < 0.01, "an orb lets go of a stack over the belt (the map has it as %s): it rides on as it stood (%.2f m off)" % [goods.map(func(g: Array) -> String: return g[0]), off])
 
 
 # ---------------------------------------------------------------- somebody becomes one of the goods

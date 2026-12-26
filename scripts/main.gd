@@ -7070,6 +7070,10 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 			continue   # mid-slide: knock.gd has it
 		near.append(prop)
 		prop.set_meta("moved_to", Vortex.final_position(center, prop.global_position))   # (for anyone joining later)
+	# (the lowest first, as it lets go of them in that order: on a belt what stands on another then finds that riding. Dec 26: listed before
+	# it, it hung in the air there. An orb leaves all of them as high as they were)
+	var low := func(p: Node3D) -> float: return p.global_position.y - PropLib.origin_height(str(p.get_meta("prop_type", "")), p.global_basis)
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return low.call(a) < low.call(b))
 	v.pull(near)
 	v.dropped = _vortex_dropped
 
