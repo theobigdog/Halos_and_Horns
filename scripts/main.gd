@@ -6943,15 +6943,38 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 	v.dropped = _vortex_dropped
 
 
-# ...and it has let go of one. On a belt it goes on by that, on every screen from the host's place and moment.
+# ...and it has let go of one. On a belt it goes on by that, on every screen from the host's place and moment. Pulled off a belt it hangs as
+# high beside it as it stood, where a demon is set down on the ground: so there it falls, wherever the host has it (Dec 26; on a map with no
+# belt and no wheel nothing falls, as ever).
+var _let_go_at := []           # where it has let go of things in this very step
+
 func _vortex_dropped(prop: Node3D) -> void:
 	var t := Rides.host_now()
-	if not Rides.came_to_rest(get_tree(), prop, prop.global_transform, t):
+	var rides := Rides.came_to_rest(get_tree(), prop, prop.global_transform, t)
+	if not rides and Rides._with_paths(get_tree()).is_empty():
 		return
 	var offset := PropLib.origin_height(str(prop.get_meta("prop_type", "")), prop.global_basis)
-	prop.set_meta("ground_offset", offset)
-	if is_authority():
-		prop_rested(int(prop.get_meta("prop_index")), prop.global_transform, offset, t)
+	if rides or is_authority():
+		prop.set_meta("ground_offset", offset)
+	if not is_authority():
+		return
+	if not rides:
+		prop.set_meta("moved_to", prop.global_position)
+		prop.set_meta("moved_basis", prop.global_basis)
+		if _let_go_at.is_empty():
+			_settle_let_go.call_deferred()
+		_let_go_at.append(prop.global_position)
+	prop_rested(int(prop.get_meta("prop_index")), prop.global_transform, offset, t if rides else -1.0)
+
+
+# (one look does for all that lie near each other: _settle_props takes in 3 m)
+func _settle_let_go() -> void:
+	var looked := []
+	for p: Vector3 in _let_go_at:
+		if looked.all(func(q: Vector3) -> bool: return p.distance_to(q) > 2.5):
+			looked.append(p)
+			_settle_props(p)
+	_let_go_at.clear()
 
 
 # ---------- loose props: shoving them about (see knock.gd) ----------

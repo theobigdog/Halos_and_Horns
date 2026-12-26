@@ -118,6 +118,7 @@ func _run() -> void:
 	await _knocked()
 	await _off_the_wheel()
 	await _others_hear()
+	await _pulled_off()
 	await _taken_over()
 	Rides.preview_time = -1.0
 	print("test_movers_round: %d failure(s)" % failures)
@@ -547,6 +548,24 @@ func _others_hear() -> void:
 	var let_go := sd(c.global_position)
 	await step(30)
 	check(rides(c) and absf(let_go.y) < Belt.HALF and absf(ahead(let_go.x, sd(c.global_position).x) - Belt.SPEED * 0.5) < 0.005, "...and what it lets go of over the belt rides on (%.2f m in half a second)" % ahead(let_go.x, sd(c.global_position).x))
+
+
+# An orb beside the belt pulls goods off it: they lie on the ground there, as whoever is hiding does whom it has pulled about, and everybody
+# is told the same place.
+func _pulled_off() -> void:
+	for kind: String in ["pot", "crate"]:
+		map_with([[kind, -1.5, 0.0, 0.0], ["crate", 9.0, 0.0, 0.0]], 6.0, 6.0)
+		await round_as("demon")
+		await step(330)   # (past the looks at the start of a round: main._settle_props)
+		var p: Node3D = main.props[0]
+		main.broadcast_fx("vortex", [p.global_position + the("conveyor_belt").outward(p.global_position) * 2.4 + Vector3.DOWN * 0.3, false, 1])
+		await step(30)
+		check(not rides(p), "(an orb beside the belt has a %s)" % kind)
+		await step(480)
+		var foot: float = p.global_position.y - PropLib.origin_height(kind, p.global_basis)
+		check(not rides(p) and off_belt(p.global_position) and absf(foot) < 0.08, "a %s that an orb has pulled off the belt lies on the ground beside it (%.2f m over it)" % [kind, foot])
+		var row: Array = main.prop_state()[1].filter(func(m: Array) -> bool: return m[0] == 0)
+		check(row.size() == 1 and (row[0][1] as Vector3).distance_to(p.global_position) < 0.001, "...and that is where somebody who joins has it")
 
 
 # ---------------------------------------------------------------- somebody becomes one of the goods
