@@ -36,6 +36,19 @@ var _way := Vector3.ZERO
 var _going := Vector3.ZERO   # the way we were sent in this step
 
 
+# Its own box, slimmer (player.gd SLIMMER): what the body of whoever goes with a shove is like meanwhile. [the shape, by how much].
+static func slimmer(type_name: String, by: float) -> Array:
+	var shape := PropLib.make_shape(type_name)
+	var least := PropLib.dims(type_name)
+	by = minf(by, minf(least.x, minf(least.y, least.z)) * 0.3)
+	if shape is BoxShape3D:
+		(shape as BoxShape3D).size -= Vector3.ONE * by * 2.0
+	else:
+		(shape as CylinderShape3D).radius -= by
+		(shape as CylinderShape3D).height -= by * 2.0
+	return [shape, by]
+
+
 # `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised.
 func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float) -> void:
 	_p = player

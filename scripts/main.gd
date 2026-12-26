@@ -6885,8 +6885,8 @@ const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on th
 const PUSH_WAYS := [[0.0, 1.0], [0.7, 1.4], [0.45, 1.4], [0.6, 1.8], [0.85, 1.8], [0.3, 1.8], [1.2, 1.5], [1.1, 2.0], [0.6, 2.3], [PI, 1.0], [PI - 0.6, 1.2]]
 const PUSH_WORKED := 1.0       # s off every belt: then it got there, and what is in its way the next time is another matter
 var _belts_in := 0.0
-const PUSH_NEXT := 1.2         # s after one the next near it is: by then that one lies where it lies
-var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when, where]
+const PUSH_NEXT := 1.2         # s after one the next near it is, at least (and up to PUSH_OFF_SPREAD more): by then that one lies where it lies
+var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when, where, is there room that way]
 
 
 func _check_belts(delta: float) -> void:
@@ -6907,9 +6907,9 @@ func _check_belts(delta: float) -> void:
 			_fall_off(p)
 		for h: Array in r.held_props():
 			if h[0].is_in_group("prop") or h[0] is BotDemon:   # (not what is left of one that somebody was)
-				_push_off(r, h[0], Rides.type_of(h[0]), h[1])
+				_push_off(r, h[0], Rides.type_of(h[0]), h[1], 0.0)
 		for h: Array in _held_disguises(r):
-			_push_off(r, h[0], h[1], h[2])
+			_push_off(r, h[0], h[1], h[2], h[3])
 
 
 # What it stood on is gone: from where it is it falls as anything does that is shoved off something (knock.gd), and rides on where it lands.
@@ -6920,37 +6920,49 @@ func _fall_off(prop: Node) -> void:
 		_shove_disguise(prop, Vector3.ZERO)
 
 
-# Who waits there as a prop: [[who, as what, for how long]].
+# Who waits there as a prop: [[who, as what, for how long (with what comes next), how much sooner a push has to leave to be seen in time]].
 func _held_disguises(r: Node3D) -> Array:
 	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
+	var late := SEEN_LATE if mode == "online" else 0.0
 	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
-		out.append([player, player.possessed_type, player.ride_held + (SEEN_LATE if mode == "online" else 0.0)])
+		out.append([player, player.possessed_type, player.ride_held + late, late])
+	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.part_at(player.minion.global_position, player.minion.path_t) > -2:
+		out.append([player.minion, player.minion.form, player.minion.ride_held + late, late])
 	return out
 
 
-func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float) -> void:
-	var p: Array = _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO])
+func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float, sooner: float) -> void:
+	var p: Array = _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO, false])
 	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(p[0]) * 78.233) * 43758.5453, 1.0)
-	if PropLib.is_fixed(type_name) or waited < PUSH_OFF_AFTER + PUSH_OFF_SPREAD * at_random:
-		return
 	var t := Rides.host_now()
-	if _pushed_off.values().any(func(o: Array) -> bool: return absf(t - o[4]) < PUSH_NEXT and who.global_position.distance_to(o[5]) < 3.0):
+	var spread := PUSH_OFF_SPREAD * at_random
+	if PropLib.is_fixed(type_name) or _pushed_off.values().any(func(o: Array) -> bool:
+			return absf(t - o[4]) < PUSH_NEXT + spread - sooner and who.global_position.distance_to(o[5]) < 3.0):
+		return
+	var its_time := waited >= PUSH_OFF_AFTER + spread
+	if not its_time and p[6]:
 		return
 	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
 	var inward := int(p[1]) % 4 == 3
 	var w: Array = PUSH_WAYS[int(p[3]) % PUSH_WAYS.size()]
 	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward != (w[0] > PI * 0.5)) + 0.1, 0.0) + 1.0))
-	# (where will it lie? One way is looked at each time round, a twentieth of a second: to work it out takes some ms. No room anywhere: straight off)
+	# (where will it lie? While it waits one way is looked at each time round, a twentieth of a second: to work it out takes some ms. No room
+	# anywhere: straight off)
 	var beside := _lying_about(r, who)
 	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, w[0] if inward else -w[0])
 	var push: Vector3 = (way * (-speed if inward else speed) * w[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
 	if int(p[3]) < PUSH_WAYS.size() and not beside.is_empty() and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, _solid_of(who)[1], push)):
 		p[3] += 1
 		return
-	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t, who.global_position]
+	p[6] = true
+	if not its_time:
+		return
+	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t, who.global_position, false]
 	if who.is_in_group("prop"):
 		knock_prop(int(who.get_meta("prop_index", -1)), push)
-	else:
+	elif who is Minion:
+		who.shove(push)
+	elif net == null or not net.shove_minion(who, push):
 		_shove_disguise(who, push)
 
 
@@ -6959,8 +6971,10 @@ func _lying_about(r: Node3D, who: Node3D) -> Array:
 	var out := []
 	var others := props.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop"))
 	others.append_array(demon_targets())
-	if mode != "online" and player.possessed_type != "":
+	if mode != "online":
 		others.append(player)
+		if is_instance_valid(player.minion):
+			others.append(player.minion)
 	for o: Node3D in others:
 		if o != who and o.global_position.distance_squared_to(who.global_position) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
 			var solid := _solid_of(o)

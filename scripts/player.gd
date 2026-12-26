@@ -1202,13 +1202,9 @@ func _slim(on: bool) -> void:
 	_slim_by = 0.0
 	shape_node.shape = PropLib.make_shape(possessed_type)
 	if on:
-		var least := PropLib.dims(possessed_type)
-		_slim_by = minf(SLIMMER, minf(least.x, minf(least.y, least.z)) * 0.3)
-		if shape_node.shape is BoxShape3D:
-			(shape_node.shape as BoxShape3D).size -= Vector3.ONE * _slim_by * 2.0
-		else:
-			(shape_node.shape as CylinderShape3D).radius -= _slim_by
-			(shape_node.shape as CylinderShape3D).height -= _slim_by * 2.0
+		var slim := Shoved.slimmer(possessed_type, SLIMMER)
+		shape_node.shape = slim[0]
+		_slim_by = slim[1]
 	_sync_shape()
 
 

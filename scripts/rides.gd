@@ -1214,7 +1214,12 @@ static func carried_velocity(tree: SceneTree, at: Vector3) -> Vector3:
 # The host's speed check (net_game.c_state): how much faster than walking a player on a ride near `at` may seem to go
 # (m/s). A belt and a wheel: their real speed there, 0 beside them.
 static func carry_speed(tree: SceneTree, at: Vector3) -> float:
-	var best := deck_speed(tree, at)
+	return maxf(deck_speed(tree, at), path_speed(tree, at))
+
+
+# ...of a belt and a wheel alone (a minion rides nothing else).
+static func path_speed(tree: SceneTree, at: Vector3) -> float:
+	var best := 0.0
 	for r in with_paths(tree):
 		best = maxf(best, r.path.speed_at(r._frame.global_transform.affine_inverse() * at, r.own(host_now())))
 	return best

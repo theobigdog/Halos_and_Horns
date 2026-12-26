@@ -29,6 +29,13 @@ var seen := Callable() # what is measured once everything is where it is drawn
 var heard := Callable()   # ...and what before that, in each picture
 
 
+# A host by a clock of the test's own.
+class Clocked extends NetGame:
+	var clock := 1000.0
+	func now() -> float:
+		return clock
+
+
 class Wire extends MultiplayerAPIExtension:
 	var sender := 0
 	var sent := []       # [to, method, arguments]
@@ -242,7 +249,7 @@ func _run() -> void:
 	await _held_up()
 	await _in_a_cabin()
 	await _on_and_off()
-	_rows()
+	await _rows()
 	print("test_movers_seen: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -389,7 +396,7 @@ func _on_and_off() -> void:
 # What a row says of whoever rides: nothing about their clock.
 func _rows() -> void:
 	var r := ride("conveyor_belt", ORG)
-	host = NetGame.new()
+	host = Clocked.new()
 	host.main = main
 	host.is_host = true
 	host.phase = "hunting"
@@ -421,6 +428,62 @@ func _rows() -> void:
 	check(rows[3].size() == 11 and rows[4].size() == 11 and rows[3][10] == rows[4][10] and rows[3][10] == now, "two who ride, and say so by clocks a third of a second apart, are both told of by the host's moment")
 	check(absf(ahead(r, 3.5, sd(r, rows[3][1]).x) - 0.03 * Belt.SPEED) < 0.001 and absf(ahead(r, 5.0, sd(r, rows[4][1]).x) - 0.33 * Belt.SPEED) < 0.001, "...and are where the belt has them by then")
 	check(rows[5].size() == 10 and rows[1].size() == 10, "...a row about anybody else is as it was")
+	# a decoy's row is made as a player's is, and what its owner's game says of it is judged as strictly
+	var types: Array = PropLib.type_names()
+	host.minion_spawned(4, host.peers[4]["pos"], -1)
+	var m: Dictionary = host.minions[4]
+	m["form"] = "pot"
+	var word := func(p: Vector3, at: float) -> void:
+		wire.sender = 4
+		host.callv("c_minion_state", [p, 0.3, _here(), at].slice(0, 4 if m.has("ride_at") else 3))
+	host.clock += 0.2
+	word.call(on_belt(r, 5.2).origin, now - 0.05)
+	var its := func() -> Array: return host._states_for(2).filter(func(st: Array) -> bool: return st[0] == m["eid"])[0]
+	var row: Array = its.call()
+	check(row.size() == 11 and row.map(func(v) -> int: return typeof(v)) == rows[4].map(func(v) -> int: return typeof(v)) and row[10] == now
+			and absf(ahead(r, 5.2, sd(r, row[1]).x) - 0.05 * Belt.SPEED) < 0.001, "a decoy that rides is told of just as a player who does (%d and %d entries)" % [row.size(), rows[4].size()])
+	# (its owner's game says it runs along the belt, a little faster than it can: with the belt's own speed and no more)
+	var ran := []
+	for along: bool in [true, false]:
+		var pos: Vector3 = on_belt(r, 5.2).origin if along else ORG + Vector3(-12, 0, 14)
+		m["pos"] = pos
+		m.erase("room")
+		m.erase("room_at")
+		var from: Vector3 = pos
+		var s := 5.2
+		for i in 90:
+			host.clock += 1.0 / 30.0
+			s = wrapf(s + 0.8, 0.0, r.path.loop())
+			var to: Vector3 = on_belt(r, s).origin if along else from + Vector3(0.8, 0, 0)
+			var was: Vector3 = m["pos"]
+			word.call(to, now)
+			if m["pos"] == was:
+				s = wrapf(s - 0.8, 0.0, r.path.loop())
+			else:
+				from = m["pos"]
+				ran.append([along, 0.8])
+	var far := [0.0, 0.0]
+	for l: Array in ran:
+		far[0 if l[0] else 1] += l[1]
+	check(absf(far[0] - far[1] - (3.0 + host.ROOM_FOR) * Belt.SPEED) < 0.85 and far[1] > 5.0, "...on the belt the host lets it go as much faster as the belt goes, and no more (%.1f m in 3 s, %.1f m on the floor)" % far)
+	# held at a hatch: the host has it pushed off by its owner's game
+	hatch(r, 2.0, 0.3, 0.2)
+	await physics_frame
+	await physics_frame
+	r.path.forget_walls()
+	var there := on_belt(r, sd(r, ORG + Vector3(2.0 - 0.1 - PropLib.dims("pot").x * 0.5 - 0.01, 0, r.path.bend)).x)
+	m["pos"] = there.origin
+	m["yaw"] = there.basis.get_euler().y
+	m["ride_at"] = now
+	host.held_disguises(r)
+	Rides.preview_time += 0.4
+	m["ride_at"] = Rides.host_now()
+	var held: Array = host.held_disguises(r).filter(func(h: Array) -> bool: return h[0] == host.remotes.get(m["eid"]))
+	check(held.size() == 1 and held[0][1] == "pot" and held[0][2] > 0.35, "...waiting at a hatch the host sees it wait %s" % [held.map(func(h: Array) -> float: return h[2])])
+	wire.sent.clear()
+	if host.has_method("shove_minion") and not held.is_empty():
+		host.shove_minion(held[0][0], Vector3(0, 0, 4))
+	check(wire.sent.any(func(w: Array) -> bool: return w[0] == 4 and w[1] == "s_minion_shoved") and wire.sent.all(func(w: Array) -> bool: return w[0] == 4), "...and only its owner hears that it is pushed off")
 	Rides.preview_time = -1.0
 	host.free()
 	r.free()

@@ -2133,6 +2133,8 @@ func _host_tick(delta: float) -> void:
 	if minions.has(1) and is_instance_valid(main.player.minion):
 		minions[1]["pos"] = main.player.minion.global_position
 		minions[1]["yaw"] = main.player.minion.rotation.y
+		minions[1]["ride_at"] = main.player.minion.ride_at
+		minions[1]["pose"] = main.player.minion.prop_pose()
 		minions[1]["at"] = _own_time(minions[1])
 	for owner in minions.keys():
 		if now() > minions[owner]["until"]:
@@ -2182,21 +2184,26 @@ func _states_for(viewer: int) -> Array:
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
-		var row := [rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
-				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))]
-		var taken := _taken_on(rec, moment)
-		if not taken.is_empty():
-			row[1] = taken["to"]
-			row[2] = wrapf(rec["yaw"] + taken["turn"], -PI, PI)
-			row.append(moment)
-		states.append(row)
+		states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
+				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
 	for owner in minions:
 		if owner != viewer and not blind:
 			var m: Dictionary = minions[owner]
-			states.append([m["eid"], m["pos"], m["yaw"], m["form"], "demon", _minion_aura(owner), false, false,
-					null, float(m.get("at", -1.0))])
+			var pose: Transform3D = m.get("pose", Transform3D.IDENTITY)
+			states.append(_ridden_row([m["eid"], m["pos"], m["yaw"], m["form"], "demon", _minion_aura(owner), false, false,
+					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+# The row of whoever rides a belt or in a cabin says where that has them by now, and one thing more: the host's moment (a minion's as a player's).
+func _ridden_row(row: Array, rec: Dictionary, moment: float) -> Array:
+	var taken := _taken_on(rec, moment)
+	if not taken.is_empty():
+		row[1] = taken["to"]
+		row[2] = wrapf(rec["yaw"] + taken["turn"], -PI, PI)
+		row.append(moment)
+	return row
 
 
 # (they hear of them a moment before they can see: building a look, or an oven that swings open just then, would show who isn't
@@ -2363,7 +2370,7 @@ func _send_state() -> void:
 	var p = main.player
 	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time(), p.ride_at)
 	if is_instance_valid(p.minion):
-		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time())
+		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time(), p.minion.ride_at, p.minion.prop_pose())
 
 
 # ---------------- movement checks (host) ----------------
@@ -2562,10 +2569,11 @@ const HELD_TOLD := 1.0       # s from one push to the next look
 
 func held_disguises(r: Node3D) -> Array:
 	var out := []
-	for id in _client_ids():
-		var rec: Dictionary = peers[id]
+	for who in _client_ids().map(func(id: int) -> Array: return [id, peers[id]]) + minions.keys().filter(func(id: int) -> bool: return id != 1).map(func(id: int) -> Array: return [id, minions[id]]):
+		var id: int = who[0]
+		var rec: Dictionary = who[1]
 		var at: float = rec.get("ride_at", -1.0)
-		if not rec["in_round"] or rec.get("form", "") == "" or at < 0.0 or not r.on_its_floor(rec["pos"], at) or now() < float(rec.get("held_told", 0.0)):
+		if not rec.get("in_round", true) or rec.get("form", "") == "" or at < 0.0 or not r.on_its_floor(rec["pos"], at) or now() < float(rec.get("held_told", 0.0)):
 			rec.erase("held_from")
 			continue
 		var solid := _solid_of(rec)
@@ -2576,7 +2584,8 @@ func held_disguises(r: Node3D) -> Array:
 		if not rec.has("held_from"):
 			rec["held_from"] = own
 		if own > rec["held_from"] and remotes.has(rec["eid"]):
-			out.append([remotes[rec["eid"]], rec["form"], own - rec["held_from"] + clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
+			var late: float = clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
+			out.append([remotes[rec["eid"]], rec["form"], own - rec["held_from"] + late, late])
 	return out
 
 
@@ -3390,7 +3399,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
 	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
-		"form": form, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
+		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
 	_new_body(m)
 	minions[owner] = m
 	_send_looks()   # (the minion dresses like its owner)
@@ -3404,7 +3413,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_minion_state(pos: Vector3, yaw: float, at := -1.0) -> void:
+func c_minion_state(pos: Vector3, yaw: float, at := -1.0, ride_at := -1.0, pose := Transform3D.IDENTITY) -> void:
 	if not is_host:
 		return
 	var id := _asks()
@@ -3413,16 +3422,22 @@ func c_minion_state(pos: Vector3, yaw: float, at := -1.0) -> void:
 	var m: Dictionary = minions[id]
 	var t := now()
 	var flat := Vector2(pos.x - m["pos"].x, pos.z - m["pos"].z).length()
-	# Same speed limit as the form it copies (it's not allowed to be a cheat-mobile).
-	if flat > room_left(m, t, PropLib.speed(m["form"]) * 1.6, 1.0) or not _in_bounds(pos, m["form"]):
+	# Same speed limit as the form it copies (it's not allowed to be a cheat-mobile), and what a belt or the wheel does there.
+	var room := room_left(m, t, PropLib.speed(m["form"]) * 1.6 + Rides.path_speed(get_tree(), pos), 1.0)
+	var pushed: float = m.get("pushed", 0.0) if t < float(m.get("pushed_until", 0.0)) else 0.0
+	if flat > room + pushed or not _in_bounds(pos, m["form"]):
 		return
-	m["room"] -= flat
+	m["room"] -= minf(flat, room)
+	m["pushed"] = pushed - maxf(flat - room, 0.0)
+	m["ride_at"] = _ride_moment(ride_at, pos)
+	m["pose"] = _clean_pose(pose, m["form"])
 	m["last_time"] = t
 	m["pos"] = pos
 	m["yaw"] = yaw
 	m["at"] = body_time(m, at, t)
 	if remotes.has(m["eid"]):
-		remotes[m["eid"]].apply_state(pos, yaw, m["form"], "demon", m["at"])
+		remotes[m["eid"]].apply_state(pos, yaw, m["form"], "demon", m["at"], m["ride_at"])
+		remotes[m["eid"]].set_pose(m["pose"])
 
 
 # An angel hit a minion: same hit marker and sound as hitting a real demon, and
@@ -4550,6 +4565,26 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 		main.online_shoved(impulse)
 	else:
 		s_shoved.rpc_id(id, impulse)
+
+
+# The same for a minion at a hatch it is too big for (main._push_off): its owner's game has it. false: that is no minion.
+func shove_minion(node: Node3D, impulse: Vector3) -> bool:
+	var owner := _minion_owner(node.eid) if node is RemotePlayer else 0
+	if owner == 0:
+		return false
+	var m: Dictionary = minions[owner]
+	m["held_told"] = now() + HELD_TOLD
+	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(m["form"])
+	m["pushed"] = minf(kick * kick / (2.0 * main.Knock.ROLL_FRICTION), PUSH_MOST)
+	m["pushed_until"] = now() + main.Knock.MAX_TIME
+	s_minion_shoved.rpc_id(owner, impulse)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_minion_shoved(impulse: Vector3) -> void:
+	if impulse.is_finite() and is_instance_valid(main.player.minion):
+		main.player.minion.shove(impulse.limit_length(30.0))
 
 
 @rpc("authority", "call_remote", "reliable")

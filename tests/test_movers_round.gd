@@ -121,6 +121,7 @@ func _run() -> void:
 	await _bot()
 	await _over_the_edge()
 	await _off_one_after_another()
+	await _decoys()
 	await _others_hear()
 	await _pulled_off()
 	await _taken_over()
@@ -270,7 +271,8 @@ func _too_big() -> void:
 	var near: Array = main.props.slice(0, 2).map(func(p: Node3D) -> float: return sd(p.global_transform * Vector3(0, 0.45, 0)).y)   # (their middles)
 	check(near.all(func(d: float) -> bool: return d > Belt.EDGE + 0.1) and main.props.slice(0, 2).all(func(p: Node3D) -> bool: return p.global_position.y - float(p.get_meta("ground_offset", 0.0)) < 0.05), "wherever on the belt it waits, it ends up on the floor beside it (%.2f and %.2f m from its middle)" % near)
 	# two too tall for the hatch, and behind them one that fits
-	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -1.0, 0.0, 90.0], ["pot", -2.6, 0.0, 0.0]])
+	# (far enough apart that the first lies where it lies before the next waits there: PUSH_NEXT)
+	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -1.8, 0.0, 90.0], ["pot", -3.2, 0.0, 0.0]])
 	await round_as("demon")
 	var goods: Array = main.props.slice(0, 3)
 	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
@@ -749,6 +751,123 @@ func _off_one_after_another() -> void:
 		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03) and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
 				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground, none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
 		player.unpossess()
+
+
+# ---------------------------------------------------------------- a demon's decoy
+
+# Our minion, looking like `kind` ("": like us), its foot at `xf`, and in no mood to walk about.
+func decoy(kind: String, xf: Transform3D) -> Node3D:
+	main._spawn_my_minion(xf.origin, PropLib.type_names().find(kind))
+	var m: Node3D = player.minion
+	m.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+	m._fidget_timer = INF
+	m.life = INF
+	return m
+
+
+# Where a decoy's middle is, and how it is turned, as it is drawn.
+func drawn(m: Node3D) -> Transform3D:
+	return m.solid_shape()[1] if m.has_method("solid_shape") else m.global_transform.translated_local(Vector3(0, PropLib.height(m.form) * 0.5, 0))
+
+
+func _decoys() -> void:
+	# among goods: round the bend, past long frames, with a crate set down half in it (goods go through each other there)
+	map_with([["crate", -2.0, 0.1, 15.0], ["crate", 9.0, 0.0, 0.0]], 6.0, 6.0)
+	await round_as("demon")
+	player.global_position = Vector3(-9, 0, 9)
+	await step(40)
+	var real: Node3D = main.props[0]
+	var h := PropLib.height("crate")
+	var s: float = sd(real.global_position).x
+	var m := decoy("crate", on_belt(s - 1.5, 0.1, deg_to_rad(15.0)))
+	await step(30)
+	var gap := ahead(sd(m.global_position).x, sd(real.global_position).x)
+	main._prop_rest_here(1, on_belt(sd(m.global_position).x - 0.5, 0.2).translated(Vector3.UP * PropLib.origin_height("crate", Basis())), PropLib.origin_height("crate", Basis()), clock)
+	var off := [0.0, 0.0]
+	for i in 240:
+		await step(1, 0.5 if i in [100, 200] else DT)
+		var mine := sd(m.global_position)
+		var its := sd(real.global_position)
+		off[0] = maxf(off[0], Vector2(ahead(mine.x, its.x) - gap, mine.y - its.y).length())
+		var r := the("conveyor_belt")
+		off[1] = maxf(off[1], absf(wrapf(m.global_rotation.y - r.path.yaw(mine.x) - real.global_rotation.y + r.path.yaw(its.x), -PI, PI)))
+	check(absf(gap - 1.5) < 0.02 and off[0] < 0.004 and rides(main.props[1]) and m.get("ride_at") == clock, "a decoy that looks like a crate rides as the real one in front of it does (%.2f m behind it, %.1f mm off at most)" % [gap, off[0] * 1000.0])
+	check(off[1] < 0.004, "...turned as it is (%.2f deg off)" % rad_to_deg(off[1]))
+	# somebody standing on it goes along
+	player.global_position = m.global_position + Vector3.UP * (h + 0.02)
+	await step(10)
+	var stood_at := on_top(player, m)
+	await step(120)
+	check(player.ride_at == clock and on_top(player, m).distance_to(stood_at) < 0.01, "...and takes whoever stands on it along (%.0f mm off)" % (on_top(player, m).distance_to(stood_at) * 1000.0))
+	player.global_position = Vector3(-9, 0, 9)
+	# it can still walk off
+	m.walk_to(m.global_position + the("conveyor_belt").outward(m.global_position) * 2.5)
+	await step(90)
+	check(off_belt(m.global_position) and m.global_position.y < 0.02 and m.get("ride_at") == -1.0, "...and walks off it when it is sent somewhere")
+	# at a hatch it doesn't fit through: off it by the same push, to the same place
+	for kind: String in ["crate", "lamp"]:
+		h = PropLib.height(kind)
+		var ends := []
+		for as_decoy: bool in [false, true]:
+			map_with([[kind, 0.2, 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
+			await round_as("demon")
+			player.global_position = Vector3(-9, 0, 9)
+			var who: Node3D = main.props[0]
+			if as_decoy:
+				await step(5)
+				var at := on_belt(sd(who.global_position).x)
+				who.set_meta("moved_to", Vector3(0, -50, 0))
+				who.global_position.y = -50.0
+				who = decoy(kind, at)
+			var held := 0.0
+			var gone := -1.0
+			for i in 420:
+				await step()
+				held += DT if not off_belt(who.global_position) and gone < 0.0 and ahead(sd(who.global_position).x, sd(AT + Vector3(2, 0, Belt.BEND)).x) < 0.75 else 0.0
+				if gone < 0.0 and off_belt(who.global_position):
+					gone = held
+			ends.append([drawn(who) if as_decoy else who.global_transform * Transform3D(Basis(), Vector3(0, h * 0.5, 0)), gone])
+		var low: Array = ends.map(func(e: Array) -> float: return e[0].origin.y - PropLib.half_tall(kind, e[0].basis))
+		check(ends[0][1] > 0.0 and ends[1][1] > 0.0 and absf(ends[0][1] - ends[1][1]) < main.PUSH_OFF_SPREAD + 0.15 and low.all(func(y: float) -> bool: return absf(y) < 0.02)
+				and (ends[0][0].origin as Vector3).distance_to(ends[1][0].origin) < 0.04 and (ends[0][0].basis.y as Vector3).angle_to(ends[1][0].basis.y) < 0.03,
+				"a decoy %s is held at a hatch it is too big for, and shoved off there just as the real one: after %.2f and %.2f s, %.0f mm apart" % [kind, ends[1][1], ends[0][1], (ends[0][0].origin as Vector3).distance_to(ends[1][0].origin) * 1000.0])
+	# ...and stands up again as it goes on
+	m = player.minion
+	m.walk_to(m.global_position + Vector3(0, 0, 3.0))
+	await step(80)
+	check(drawn(m).basis.y.y > 0.99 and absf(drawn(m).origin.y - h * 0.5) < 0.03, "...and is up again as it goes on")
+	# in our own body it rides as we do, and beside a hatch it ends up on the ground
+	map_with([["crate", 9.0, 0.0, 0.0]], 1.2, 0.8)
+	await round_as("demon")
+	player.global_position = Vector3(-9, 0, 9)
+	var from := sd(AT + Vector3(-2.0, 0, Belt.BEND)).x
+	m = decoy("", on_belt(from))
+	await step(20)
+	var a: float = sd(m.global_position).x
+	await step(60)
+	check(absf(ahead(a, sd(m.global_position).x) - Belt.SPEED) < 0.01, "a decoy of our own body stands on the belt and goes with it (%.2f m in a second)" % ahead(a, sd(m.global_position).x))
+	await step(420)
+	check(off_belt(m.global_position) and m.global_position.y < 0.02 and m.global_position.x < 1.95, "...and at a hatch it doesn't fit through it is slid off, down beside it (%s)" % m.global_position.snapped(Vector3.ONE * 0.01))
+	# in a cabin
+	for kind: String in ["crate", ""]:
+		var w := the("big_wheel")
+		var i := 0
+		for k in w.path.count:
+			if w.path.pin(k, w.own(clock)).y < w.path.pin(i, w.own(clock)).y:
+				i = k
+		var floor_now := func() -> Vector3: return w._frame.global_transform * (w.path.pin(i, w.own(clock)) as Vector3) + Vector3.DOWN * Wheel.HANG
+		m = decoy(kind, Transform3D(Basis(), floor_now.call() + Vector3(0, 0.005, 0.1)))
+		await step(20)
+		var stood: Vector3 = m.global_position - floor_now.call()
+		var worst := 0.0
+		var top := 0.0
+		for k in 1500:
+			await step()
+			worst = maxf(worst, (m.global_position - floor_now.call() - stood).length())
+			top = maxf(top, m.global_position.y)
+		check(worst < 0.01 and top > 4.0, "a decoy %s rides in a cabin of the wheel, up to %.1f m (%.1f mm off)" % ["crate" if kind != "" else "of our own body", top, worst * 1000.0])
+	# the carousel doesn't take one along, as ever
+	m.pop()
 
 
 # ---------------------------------------------------------------- what the others hear of it
