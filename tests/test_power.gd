@@ -90,6 +90,8 @@ func _run() -> void:
 		trig("power_plate_ceiling_modern", [20, 2.6, 10], 2),
 		{"type": "effect", "kind": "sparkles", "pos": [22, 1, 14], "power": 2},
 		trig("power_lever_floor_medieval", [8, 0, 4]),
+		trig("power_button_modern", [30, 0, 10], 3),
+		trig("mu_bell", [30, 2, 14], 3),
 	]
 	main.load_map(MapData.clean({"pieces": pieces}))
 	main.role = "demon"
@@ -138,6 +140,24 @@ func _run() -> void:
 	await frames(100)
 	check(lamp.light.visible, "...the light warms up again")
 	check(int(L2["count"]) == 0, "the other link is untouched")
+
+	# ---- the alarm bell: rings when it is switched on, a few seconds, and says nothing when it is switched off ----
+	var bell: Node = get_first_node_in_group("alarm_bell")
+	var button := find_trigger("power_button_modern")
+	check(bell != null and button != null and not bell.is_processing(), "the alarm bell hangs there in silence")
+	if bell != null and button != null:
+		PowerLinks.host_fire(button)
+		await frames(3)
+		check(bell.is_processing(), "...its button makes it ring")
+		PowerLinks.host_fire(button)
+		await frames(3)
+		check(not bell.is_processing(), "...a second press stops it")
+		PowerLinks.host_fire(button)
+		var rang := 0
+		while rang < 700 and bell.is_processing() or rang < 3:
+			await frames(1)
+			rang += 1
+		check(rang > 300 and rang < 500, "...and left alone it stops by itself after some seconds (%d frames)" % rang)
 
 	# ---- plates by contact along their face ----
 	var player = main.player

@@ -20,7 +20,7 @@
 #   a door wall (door_sets.gd Door nodes): the doors open / shut
 #   placed light ("light"), and lamps inside a piece (holy_lights...): on / off
 #   ride: turning / still; fountain: flowing / dry; disco ball: spinning / still; dance floor: lit / dark
-#   effect: shown / hidden
+#   effect: shown / hidden; alarm bell: rings (a few seconds) / falls silent
 # A linked prop can't be possessed in a game (a possessed one would stop switching and give its demon away).
 #
 # Online the host decides, as for doors: c_power(trigger's place) -> host checks reach and rate -> s_power(link,
@@ -105,6 +105,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "bubbles and shines / goes quiet"
 			if kind in HollowBuildings.HOLY_LIGHTS:
 				return "on / off"
+			if kind == "mu_bell":
+				return "rings / falls silent"
 		"model":
 			if str(p.get("model", "")) in DOOR_MODELS:
 				return "opens / shuts"
@@ -152,6 +154,8 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
+			if kind == "mu_bell":   # (silent, always: it rings when it is switched on, for a few seconds)
+				return []
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
 
@@ -510,6 +514,8 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
 				HollowBuildings.Firepit.flip(nd, on)
 			elif HollowBuildings.is_of(kind, "HotTub"):
 				HollowBuildings.HotTub.flip(nd, on)
+			elif kind == "mu_bell":
+				nd.get_node("Alarm").set_on(on)
 		if doors:
 			for d in _with_children(nd):
 				if d.is_in_group("door"):

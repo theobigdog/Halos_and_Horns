@@ -27,7 +27,7 @@ const FILES := [
 	"dash", "kick", "word_a", "throw_book", "impact_book", "impact_vacuum",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
-	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding",
+	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell",
 	"mini_shine", "mini_combo", "mini_ouch",
 ]
 static var _files := {}

@@ -21,6 +21,8 @@ const CARDS := {
 			"A quiet street on yard-sale day. The whole house is out on the lawn, so a sofa on the grass is perfectly normal.", "The street", "The cul-de-sac"],
 	"last_call": ["the crossing", "72 m across", "Night", "Rain", "new",
 			"A rainy city street after midnight: neon, puddles, taxis and a night market.", "The night market", "The school bus"],
+	"museum": ["the long stroke, in the quietest park", "53 m across", "Closing time", "Indoors", "new",
+			"A museum at closing time. A mop bucket on a pedestal is exactly as suspicious as the vase next to it.", "The great hall", "Modern art"],
 	"restless": ["the bottom bowl", "64 m across", "Night", "Fog", "old",
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
