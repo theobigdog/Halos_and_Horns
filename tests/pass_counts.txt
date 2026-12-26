@@ -108,7 +108,7 @@ settings 62 21
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 86 29
-shrine_solid 18 15
+shrine_solid 32 40
 skills 274 206
 snow_and_rain 441 22
 sounds 28 17

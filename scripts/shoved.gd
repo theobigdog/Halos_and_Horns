@@ -66,8 +66,8 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 	_prop.add_child(_k)
 	_at = _p.global_position
 	if _p.is_on_floor():
-		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
-		var under: float = _k._floor_below()
+		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on, or the edge that holds its side)
+		var under: float = _k.floor_here()
 		_rise = _at.y - under
 		if _rise > 0.0 and _rise < RISE_MAX:
 			_k.pos.y -= _rise

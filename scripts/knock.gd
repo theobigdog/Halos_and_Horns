@@ -71,6 +71,10 @@ var by_hand := false            # ...and whoever has it calls step() (shoved.gd)
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
+var _off := 0.0                 # m/s: how fast it slides off an edge that holds only its side (0: it isn't)
+var _off_at := Vector3.INF
+var _nowhere := 0.0
+var _braced := false            # ...and something is in the way there: it stays, half over the edge
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
 # leaning, or left leaning by something else, turns from _flop_from to _flop_to once it is on the ground.
@@ -274,6 +278,7 @@ func hit(impulse: Vector3) -> void:
 	vel += dv
 	_still = 0.0
 	_life = 0.0
+	_braced = false
 	# (one leaning as prop_settle.gd left it, against a wall say, doesn't stand itself up: once it has slid off, the host
 	# settles it again)
 	if _flop <= 0.0 and _tilt <= 0.0 and PropLib.TYPES.has(type_name) and not PropLib.at_rest(type_name, basis) and not prop.has_meta("leans"):
@@ -371,6 +376,14 @@ func step(delta: float) -> void:
 	var floor_y := _floor_below()
 	var bottom := pos.y - ground_offset
 	vel.y -= GRAVITY * delta
+	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
+	var rim := []
+	if floor_y < bottom - _ledge():
+		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
+	elif vel.y <= 0.0 and _meets_a_curb():
+		rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
+	if not rim.is_empty():
+		floor_y = rim[0]
 	bottom += vel.y * delta
 	var on_ground := false
 	if bottom <= floor_y:
@@ -411,6 +424,8 @@ func step(delta: float) -> void:
 	elif not on_ground and bouncy(type_name) > 0.0:   # (a beach ball slows in the air)
 		vel.x *= 1.0 - BOUNCY_DRAG * delta
 		vel.z *= 1.0 - BOUNCY_DRAG * delta
+
+	_slide_off(rim[1] if on_ground and not rim.is_empty() else Vector3.ZERO, delta)
 
 	# Flopping onto the nearest face it can rest on, its lowest point kept on the floor all the way.
 	if _flop > 0.0 and on_ground:
@@ -713,6 +728,158 @@ func _in_way(c: Object) -> bool:
 # The map and props count; players, bots, minions and cherubs don't.
 static func _solid(c: Object) -> bool:
 	return c is StaticBody3D and not c is AnimatableBody3D and not c.has_method("take_hit")
+
+
+# Dec 26: it went by the floor under its middle alone, so one pushed out over an edge went straight down, into the side of the step
+# it had stood on (a chair in the shrine's plate), where a player disguised as one slides off clear of it (tipping.gd). Now any part
+# of its foot that is over something holds it up, and one held on one side only slides off the other way.
+const LEDGE := 0.06          # m its middle must have under it for that (less: cobbles, the lip of a slab; as tipping.gd UNEVEN_MOST)
+const RIM_OUT := 0.01        # m past the edge its middle may be, and it stays
+const RIM_STAIR := 0.3       # m: a step of the map's no deeper than this holds it as a stair does (tipping.gd STAIR), unless there is flat floor to go down to
+const RIM_HAIR := 0.4        # ...or it only just touches the step, with less than this share of half its foot: off it goes
+const RIM_FROM := 0.6        # m/s it starts to slide off at (as a disguise does by itself: tipping.gd OFF_FROM, OFF_MORE...)
+const RIM_MORE := 8.0        # m/s2
+const RIM_MOST := 2.0        # m/s (...and slower than its OFF_MOST: this one slides on a little where it lands)
+const RIM_STUCK := 0.25      # s of getting nowhere, and it stays there
+
+func _ledge() -> float:
+	return LEDGE * 0.4 if _round() else LEDGE
+
+
+# What holds its side up, from where its foot is (`from`) down to where it would be next (`to`), with the floor `under` its middle:
+# [how high that is, which way it slides off it (ZERO: it is held on both sides)], [] if nothing does. (`ahead`: only what is of the
+# map's and in front of it, going that way.)
+func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
+	var foot := _foot_points()
+	if foot.is_empty():
+		return []
+	var mid := _foot_middle()
+	var held := []
+	var top := -INF
+	var stair := false
+	for f: Array in foot:
+		if ahead != Vector3.ZERO and (f[0] as Vector3).dot(ahead) <= 0.0:
+			continue
+		# (each: where from its middle, and how far above the lowest point of the thing its underside is there)
+		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
+		var hit := _cast(at + Vector3.UP * (from + 0.05), at + Vector3.UP * (to - 0.01))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.6 or ahead != Vector3.ZERO and not _map_piece(hit["collider"]):
+			continue
+		var n: Vector3 = hit["normal"]
+		var off: Vector3 = f[0]
+		if absf(hit["position"].y + (n.x * off.x + n.z * off.z) / n.y - under) < LEDGE:
+			continue   # (a slope, which goes on down to under its middle: no edge)
+		var h: float = hit["position"].y - float(f[1])
+		if h <= from + 0.012:
+			held.append([f[0], h])
+			if h > top:
+				top = h
+				stair = _map_piece(hit["collider"])
+	if held.is_empty() or top - under < _ledge():
+		return []
+	var best := Vector3.ZERO
+	var most := -RIM_OUT
+	for i in 16:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0)
+		var last := -INF
+		for e: Array in held:
+			if e[1] > top - 0.03:
+				last = maxf(last, (e[0] as Vector3).dot(way))
+		if last < most:
+			most = last
+			best = way
+	if best != Vector3.ZERO and stair and top - under <= RIM_STAIR and not _round():   # (a ball rests on no edge)
+		var reach := 0.0
+		for f: Array in foot:
+			reach = maxf(reach, (f[0] as Vector3).dot(best))
+		if reach + most < reach * RIM_HAIR:
+			return [top, best]
+		for along: float in [-0.8, 0.0, 0.8]:   # (its foot, once it is clear of the step)
+			var at := Vector3(mid.x, under, mid.z) + best * (reach + most + reach * along)
+			var hit := _cast(at + Vector3.UP * (top - under + 0.05), at + Vector3.DOWN * LEDGE)
+			if hit.is_empty() or absf(hit["position"].y - under) > LEDGE:
+				return [top, Vector3.ZERO]
+	return [top, best]
+
+
+# Has its side, on the move, come into a low step of the map's (one low enough to go over: _sweep)? Up on it it goes, as a player
+# disguised as one does (shoved.gd _over_a_curb). (It went on along the floor till its middle was there, its side in the step, and
+# often stopped so: Dec 26.)
+func _meets_a_curb() -> bool:
+	if Vector2(vel.x, vel.z).length() < 0.05:
+		return false
+	var q := _box_query(basis, pos, 0.01, _ledge())
+	q.exclude = [prop.get_rid()]
+	for c: Dictionary in prop.get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if _map_piece(c["collider"]):
+			return true
+	return false
+
+
+# How high the floor is that it stands on now.
+func floor_here() -> float:
+	var under := _floor_below()
+	var rim := _rim(foot(), foot() - (_radius() if _round() or _lying_roller() else 0.02), under) if under < foot() - _ledge() else []
+	return under if rim.is_empty() else float(rim[0])
+
+
+# Points of its underside: [[from its middle, how far above its lowest point], ...]. ([]: it stands or lies askew, and goes by its middle)
+func _foot_points() -> Array:
+	var up := 1
+	for i: int in [0, 2]:
+		if absf(basis[i].y) > absf(basis[up].y):
+			up = i
+	if absf(basis[up].y) < 0.97 or not PropLib.TYPES.has(type_name):
+		return []
+	var out := []
+	var r := _radius()
+	if _round() or up == 1 and PropLib.TYPES[type_name].get("shape", "") == "cylinder":
+		# (a ball touches the edge somewhere up its side: rings close enough together that it can't drop far between two)
+		var rings := [0.2, 0.4, 0.55, 0.7, 0.8, 0.9, 0.97] if _round() else [0.5, 0.97]
+		var ways := 12 if _round() else 8
+		for n in rings.size():
+			var at: float = r * float(rings[n])
+			var raised := r - sqrt(r * r - at * at) if _round() else 0.0
+			for i in ways:
+				out.append([Vector3(at, 0.0, 0.0).rotated(Vector3.UP, TAU * (i + 0.5 * float(n % 2)) / ways), raised])
+		return out
+	var half := PropLib.dims(type_name) * 0.5 * 0.97
+	var a := (up + 1) % 3
+	var b := (up + 2) % 3
+	for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for v: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if u == 0.0 and v == 0.0:
+				continue
+			var at := basis[a] * u * half[a] + basis[b] * v * half[b]
+			var raised := 0.0
+			if _lying_roller():   # (its own length is its y)
+				var across := (u if a != 1 else v) * r * 0.95
+				raised = r - sqrt(r * r - across * across)
+			out.append([Vector3(at.x, 0.0, at.z), raised])
+	return out
+
+
+# Off the edge it goes, `way` (ZERO: it stands all right).
+func _slide_off(way: Vector3, delta: float) -> void:
+	if way == Vector3.ZERO or _braced or _tilt_vel > 0.0:
+		_off = 0.0
+		_nowhere = 0.0
+		return
+	if _off > 0.0:
+		_nowhere = _nowhere + delta if (pos - _off_at).dot(way) < _off * delta * 0.25 else maxf(_nowhere - delta, 0.0)
+	_off_at = pos
+	if _nowhere > RIM_STUCK:
+		_braced = true
+		vel.x = 0.0
+		vel.z = 0.0
+		return
+	var going := vel.dot(way)
+	if going < -0.05:   # (shoved the other way, back onto it: that wears off first)
+		_off = 0.0
+		_nowhere = 0.0
+		return
+	_off = minf(maxf(_off, RIM_FROM) + RIM_MORE * delta, RIM_MOST)
+	vel += way * maxf(_off - going, 0.0)
 
 
 func _floor_below() -> float:
