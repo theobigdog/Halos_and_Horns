@@ -1507,6 +1507,8 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, turn), offsets[k]) * part[1])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		if DisplayServer.get_name() == "headless":   # (for the tests: without a window the engine keeps no places for a MultiMesh)
+			mmi.set_meta("spots", offsets.map(func(o: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, turn), o) * part[1]))
 		mmi.material_override = mi.material_override
 		mmi.material_overlay = mi.material_overlay
 		mmi.set_meta("part", str(mi.name))   # (what it is made of: _surface_of)
