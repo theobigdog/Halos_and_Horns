@@ -2665,6 +2665,8 @@ func _ride_along() -> void:
 		_ride_seat = {}
 	elif _pull_time <= 0.0:   # (pulled somewhere, the goods beside us don't go by the belt either: vortex.gd)
 		_ride_path(on, host_t)
+	if _slid_off != null:
+		_off_its_rail(host_t - path_t)
 	if _shove == null:
 		path_t = host_t
 	if not on.is_empty() and on[0].path == null:
@@ -2738,8 +2740,22 @@ func _ride_path(on: Array, t: float) -> void:
 			turn_with(got["turn"])
 		if not _own_way():
 			_ride_through(on[2] if on.size() > 2 else 0, on.size() == 2 and not ride.on_its_floor(global_position, t))
-	elif ride_held > HELD_ON:   # (the goods behind us don't stop: off sideways, as fast as the belt goes)
-		move_and_collide(ride.outward(global_position) * Rides.ConveyorBelt.SPEED * clampf(t - path_t, 0.0, 0.1))
+	elif ride_held > HELD_ON:   # (the goods behind us don't stop: off sideways, as fast as the belt goes, and over its rail: _off_its_rail)
+		_slid_off = ride
+
+
+# A wall over a belt has us slid off it: on till we are past its rail and down beside it (Dec 26: we used to be left standing on that).
+# Till then we may walk off by ourselves, jump, or crouch and ride on through, as ever.
+var _slid_off: Node3D = null
+
+func _off_its_rail(delta: float) -> void:
+	var r := _slid_off
+	if not is_instance_valid(r) or possessed_type != "" or _own_way() or _mantle_time > 0.0 or _pull_time > 0.0 \
+			or not is_on_floor() or r.part_at(global_position, path_t) < -1 and r.to_edge(global_position) < -Bodies.solid(role)[0].radius - 0.05 \
+			or r.part_at(global_position, path_t) > -2 and ride_held <= HELD_ON:
+		_slid_off = null
+		return
+	move_and_collide(r.outward(global_position) * Rides.ConveyorBelt.SPEED * clampf(delta, 0.0, 0.1))
 
 
 # Riding as a prop without moving ourselves, nobody and nothing but a wall is in our way, nor pushes us aside: a real one goes by the clock

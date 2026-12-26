@@ -411,6 +411,40 @@ func _own_body(role: String) -> void:
 	check(legs.max() < 0.3, "...riding a belt it stands, and at a hatch that holds it up it doesn't walk on the spot (%.2f and %.2f m/s)" % legs)
 	check(sd(r, player.global_position).y > Belt.HALF and player.ride_at < 0.0 and player.global_position.x < ORG.x + 1.95, "...at a hatch too low to stand in we are held up, and then slid off beside it (we are %.2f m out from the belt's middle, %.2f m past the wall)" % [sd(r, player.global_position).y, player.global_position.x - ORG.x - 2.0])
 	verdict("%s, held at a hatch" % role)
+	# all the way down to the ground beside it, wherever across the belt we stood; and walking, or crouching, is ours at any time
+	var ends := []
+	for d: float in [-0.4, 0.0, 0.4]:
+		be("", on_belt(r, s_at(r, 1.0), d))
+		watch(role)
+		await step(300)
+		ends.append(player.global_position - ORG)
+		await step(60)
+		check(player.global_position.distance_to(ORG + ends[-1]) < 0.001, "(there we stay)")
+	check(ends.all(func(p: Vector3) -> bool: return p.y < 0.01 and p.x < 1.95), "...and stand on the ground beside it then, not on its rail (%s)" % [ends.map(func(p: Vector3) -> Vector3: return p.snapped(Vector3.ONE * 0.01))])
+	verdict("%s, slid off a belt" % role)
+	be("", on_belt(r, s_at(r, 1.0)))
+	watch(role)
+	for i in 200:
+		await step(1)
+		if sd(r, player.global_position).y > 0.75:
+			break
+	player.test_input = {"dir": Vector2(-1, 0)}
+	player.rotation.y = 0.0
+	player.pivot.rotation.y = 0.0
+	var on_rail: Vector3 = player.global_position
+	await step(20)
+	player.test_input = {}
+	check(on_rail.y > 0.4 and player.global_position.x < on_rail.x - 0.5 and absf(player.global_position.z - on_rail.z) < 0.35, "...on the rail we can walk off along it (%s)" % (player.global_position - on_rail).snapped(Vector3.ONE * 0.01))
+	be("", on_belt(r, s_at(r, 0.0)))
+	watch(role)
+	for i in 200:
+		await step(1)
+		if player.ride_held > player.HELD_ON + 0.1:
+			break
+	player.test_input = {"sneak": true}
+	await step(110)
+	check(player.global_position.x > ORG.x + 2.05 and player.global_position.y > 0.4, "...and crouch while it slides us, and ride through (%s)" % (player.global_position - ORG).snapped(Vector3.ONE * 0.01))
+	player.test_input = {}
 	be("", on_belt(r, s_at(r, 0.0)))
 	watch(role)
 	player.test_input = {"sneak": true}
