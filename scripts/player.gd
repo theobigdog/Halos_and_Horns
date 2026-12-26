@@ -333,6 +333,7 @@ func _apply_form() -> void:
 	_fit_shift = Vector3.ZERO
 	_stuck = 0.0
 	shape_node.basis = Basis()
+	_slim_by = 0.0
 	crouched = false
 	anim_presses = PropLib.state_of(possessed_type)   # (a prop placed lit / open: E goes on from there)
 	fuse_lit = false
@@ -1141,6 +1142,7 @@ func shove(impulse: Vector3) -> void:
 		return
 	if _shove == null:
 		clear_dash()
+		_slim(true)
 		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift)
 	_shove.hit(impulse)
 
@@ -1168,14 +1170,44 @@ func _end_shove(keep := false) -> void:
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
 	_lies_as_left = true
 	if keep:
+		_slim(false)
 		_carry_on(Vector2(going.x, going.z))
 
 
 # (somebody or something else now)
 func _forget_shove() -> void:
 	_end_shove()
+	_slim(false)
 	_let_go_through()
 	_lies_as_left = false
+
+
+# Going with a shove our own box is a little slimmer, till we move by ourselves: the real prop slides past the edge of a door
+# frame it is a few cm into (knock.gd OVERLAP_IN), and ours used to catch there, so a door shutting on a barrel left the real
+# one and a disguise in different places (Dec 24). What stops the prop stops its stand-in (shoved.gd), and that stops us.
+const SLIMMER := 0.07         # m, all round (knock.gd: OVERLAP_IN and the hair its sweep leaves)
+var _slim_by := 0.0
+
+
+func _slim(on: bool) -> void:
+	if possessed_type == "" or on == (_slim_by > 0.0):
+		return
+	_slim_by = 0.0
+	shape_node.shape = PropLib.make_shape(possessed_type)
+	if on:
+		var least := PropLib.dims(possessed_type)
+		_slim_by = minf(SLIMMER, minf(least.x, minf(least.y, least.z)) * 0.3)
+		if shape_node.shape is BoxShape3D:
+			(shape_node.shape as BoxShape3D).size -= Vector3.ONE * _slim_by * 2.0
+		else:
+			(shape_node.shape as CylinderShape3D).radius -= _slim_by
+			(shape_node.shape as CylinderShape3D).height -= _slim_by * 2.0
+	_sync_shape()
+
+
+# The box we are to a door swinging at us (door_leaf.gd): the prop's own, just as it is drawn, rocking and all, as a real one's is.
+func solid_shape() -> Array:
+	return PropLib.solid_shape(possessed_type, Transform3D(Basis(Vector3.UP, shown_yaw()), global_position), prop_pose())
 
 
 func _let_go_through() -> void:
@@ -1291,6 +1323,7 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
 			return
 		_lies_as_left = false
+		_slim(false)
 	_fit_turn = lerpf(_fit_turn, 0.0, minf(1.0, delta * 10.0))
 	if _fit_on or _unfit_ease > 0.0:
 		# squeezing through a gap on edge (its shape is turned too: _fit_to_gaps), or just back out and dropping flat
@@ -1605,7 +1638,7 @@ func _sync_shape() -> void:
 	if possessed_type == "":
 		return
 	var b := Basis(Vector3.UP, visual_root.rotation.y) * _fit
-	var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(possessed_type, b))
+	var xf := Transform3D(b, Vector3.UP * (PropLib.half_tall(possessed_type, b) - _slim_by))
 	if not shape_node.transform.is_equal_approx(xf):
 		shape_node.transform = xf
 

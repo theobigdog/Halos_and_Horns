@@ -429,6 +429,11 @@ func set_pose(t: Transform3D) -> void:
 			_shape.transform = xf
 
 
+# Its box to a door swinging at it (door_leaf.gd): as it is drawn, rocking and all, as a real one's is.
+func solid_shape() -> Array:
+	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose_to)
+
+
 func play_taunt(taunt_name: String) -> void:
 	if not _has_state and not snap:
 		# (an angel who waits out the hiding hears the demons giggle, but isn't told where they are: it comes from nowhere)
