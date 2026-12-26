@@ -311,11 +311,19 @@ func _disguise() -> void:
 	var kinds: Array = PropLib.CLASSIC.keys()
 	_prop_rng.randomize()
 	var pick: String = kinds[_prop_rng.randi() % kinds.size()]
-	var fresh := PropLib.make_visual(pick)
+	var made = await OffMain.run(func(): return PropLib.make_visual(pick), "title disguise")
+	if not made is Node3D:
+		return
+	var fresh: Node3D = made
 	fresh.visible = false
 	add_child(fresh)
 	_pumpkin.queue_free()
 	_pumpkin = fresh
+	if DisplayServer.get_name() != "headless" and not FirstDraw.known("title disguise"):   # (its first time on this PC: a moment for the background to make what it is drawn with)
+		await FirstDraw.settle(null, 5000, true)
+		if not is_instance_valid(demon):
+			return
+		FirstDraw.now_known("title disguise")
 	var tw := create_tween()
 	tw.tween_callback(func():
 		_poof(DEMON_SPOT)

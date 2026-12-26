@@ -506,7 +506,7 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 			return
 		FirstDraw.hide(rig)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		await FirstDraw.settle(null, 20000)
+		await FirstDraw.settle(null, 20000, true)
 		for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
 			if is_instance_valid(g):
 				FirstDraw._show(g)

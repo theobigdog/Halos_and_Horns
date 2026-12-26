@@ -621,7 +621,7 @@ func _map_work() -> void:
 				return
 	# Drawn once with the map as well (_draw_ahead) if this PC may not have their shaders yet: a new version, or a map
 	# mostly new to it. With them that takes a second behind the screen to save 0.07 s in the round.
-	if _map_screen == null or not (FirstDraw.fresh or MapCache.misses > MapCache.hits):
+	if _map_screen == null or _map_known():
 		_free_ahead()
 	_map_later = ""
 	MapCache.note()
@@ -695,10 +695,17 @@ func _draw_ahead() -> void:
 		FirstDraw.hide(c)
 	add_child(view)   # (the game's own world: it has none of its own)
 	cam.current = true
-	await FirstDraw.reveal(all, view, not (FirstDraw.fresh or MapCache.misses > MapCache.hits))
+	await FirstDraw.reveal(all, view, _map_known())
+	if is_instance_valid(view) and is_inside_tree():
+		FirstDraw.now_known("map " + map_path)
 	view.queue_free()
 	looks.queue_free()   # (and the looks in it)
 	_ahead.clear()
+
+
+# Has this PC drawn this map before (its pipelines come off the disk)?
+func _map_known() -> bool:
+	return MapCache.misses <= MapCache.hits and FirstDraw.known("map " + map_path)
 
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
@@ -3909,6 +3916,8 @@ func _save_settings() -> void:
 
 
 func _show_menu(message: String) -> void:
+	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
+		FirstDraw.now_known("map " + map_path)   # (just played on)
 	if net:
 		net.leave()
 		net.name = "NetOld"

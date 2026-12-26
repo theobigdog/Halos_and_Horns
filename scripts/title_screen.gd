@@ -104,7 +104,10 @@ func build_stage() -> void:
 	var chase: Node = load("res://scripts/title_chase.gd").new(main)   # (Dec 11: the angel chases the demon now and then)
 	stage.add_child(chase)
 	FirstDraw.hide(chase)
-	await FirstDraw.reveal([stage], _vp, not FirstDraw.fresh)
+	_known = FirstDraw.known("title")
+	await FirstDraw.reveal([stage], _vp, _known, 0, true)   # (its splash picture is up meanwhile)
+	if is_inside_tree():
+		FirstDraw.now_known("title")
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 	for rig in stage.find_children("*", "Node3D", true, false):   # (bodies still being made: each its own first draw)
 		if rig.has_signal("body_ready") and str(rig.get("pending")) != "":
@@ -212,11 +215,13 @@ func _place_logo(s: Vector2, right_edge: float) -> void:
 
 
 # A body has taken its stand-in's place: hidden till its pipelines are there (new ones, together, stopped a frame for 9 s).
+var _known := false   # (this PC has shown the whole set before)
+
 func _body_came(rig: Node3D) -> void:
-	if not FirstDraw.fresh:
+	if _known:
 		return
 	FirstDraw.hide(rig)
-	await FirstDraw.reveal([rig], _vp)
+	await FirstDraw.reveal([rig], _vp, false, 0, true)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 
 

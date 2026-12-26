@@ -21,6 +21,41 @@ static var _cold := false      # new pipelines are being made, not read from the
 static var _usual := 1000   # the quickest frame of late (msec): a PC busy with other things has long frames all the time
 
 
+# The sets this PC has shown all of since it last began without pipelines: "title", "map <file>". `fresh` alone calls everything known from the
+# second start on, also a title's set that the first one left for a round (or closed) before it stood: up to 48 new things went into one
+# frame, which took 12 s (Dec 25). A line each.
+const SHOWN := "user://drawn_sets.txt"
+static var shown_file := SHOWN   # (a test has its own)
+
+static func known(what: String) -> bool:
+	return not fresh and _shown().has(_line(what))
+
+
+static func now_known(what: String) -> void:
+	var all := _shown()
+	if all.has(_line(what)):
+		return
+	all.append(_line(what))
+	var f := FileAccess.open(shown_file, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(all.slice(-200)))
+
+
+# (cache_guard.gd: this run began without the last one's pipelines)
+static func forget_shown() -> void:
+	if FileAccess.file_exists(shown_file):
+		DirAccess.remove_absolute(shown_file)
+
+
+static func _shown() -> PackedStringArray:
+	return FileAccess.get_file_as_string(shown_file).split("\n", false) if FileAccess.file_exists(shown_file) else PackedStringArray()
+
+
+# (other graphics settings, other pipelines)
+static func _line(what: String) -> String:
+	return "%s | %d" % [what, preload("res://scripts/graphics.gd").quality]
+
+
 static func parts(root: Node) -> Array:
 	var out := root.find_children("*", "GeometryInstance3D", true, false)
 	if root is GeometryInstance3D:
@@ -40,7 +75,9 @@ static func hide(root: Node) -> void:
 # work out over that same pool, and stood still behind the pipelines in it.
 # `most_ms`: wait no longer than this (0: as long as it takes). Pipelines go first in that pool, our job last: with twenty
 # bodies being built, somebody looking at the Tutorial's turning wheel sat there for 27 s (Dec 24).
-static func settle(view: SubViewport, most_ms := 0) -> void:
+# `done`: not only started but finished, all of them (_all_made): where nobody is waiting for it. (Behind the loading screen of a map a
+# few seconds' stop is over sooner: with everything a new PC makes there, this took 33 s more. Dec 26)
+static func settle(view: SubViewport, most_ms := 0, done := false) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var none := view == null
 	for i in 3:
@@ -58,21 +95,40 @@ static func settle(view: SubViewport, most_ms := 0) -> void:
 	if not enough and Time.get_ticks_msec() - began > 200:
 		_cold = true
 		await tree.create_timer(0.5).timeout
+	if done and not enough:
+		await _all_made(began + (most_ms if most_ms > 0 else MADE_MS))
 	if is_instance_valid(view):
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+# Waits till no pipeline is being made any more (till `until`, msec, at most). One of the ground's takes 8 to 13 s on a PC whose graphics
+# driver never had it, and shown while it was still on its way the menu stood still for all that time (Dec 25 and 26: the 12 s freeze).
+const MADE_MS := 30000
+
+static func _all_made(until: int) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	while Time.get_ticks_msec() < until and not BgTasks.stopping and DisplayServer.get_name() != "headless":
+		var out := [false]
+		var id := BgTasks.add(BgTasks.look_round.bind(out), "pipelines made")
+		while not WorkerThreadPool.is_task_completed(id):
+			await tree.process_frame
+		if out[0]:
+			return
+		_cold = true
+		await tree.create_timer(0.1).timeout
 
 
 # Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. `known`: this PC has drawn
 # them before, so their pipelines come off the disk: no turn in the thread pool is waited for (at start-up that queue is full
 # of sounds and bodies being made: 2 s). If one is missing after all, `pace` notices.
-static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0) -> void:
+static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0, done := false) -> void:
 	_cold = fresh
 	var none := view == null
 	if known:
 		for i in 3:
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	else:
-		await settle(view, most_ms)
+		await settle(view, most_ms, done)
 	if not none and not is_instance_valid(view):
 		return   # (its window was closed meanwhile)
 	var seen := {}
