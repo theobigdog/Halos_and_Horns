@@ -186,7 +186,9 @@ var _lobby_chat_edit: LineEdit
 var _chat_lines := []           # [Label, seconds left on screen]
 var lobby_times: VBoxContainer   # host's round-length pickers
 var lobby_map_label: Label
-var _map_pick: OptionButton      # host: which map
+var _map_button: Button          # host: which map (its name and picture; opens the realm map)
+var _look_button: Button         # everybody else: the same, only to look
+var _menu_map: Button            # the main menu's
 var _kick_pick: OptionButton     # host: who to kick
 var _time_pick := {}            # picker label -> chosen index
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
@@ -430,9 +432,11 @@ var _boot_ms := 0
 # (off_main.gd). And physics stands still: it shares its sums out over the engine's thread pool and waited there behind
 # the pipelines being made, up to 6.5 s in one frame (Dec 20). Nobody is playing.
 var _still := false
+var _still_in := ""             # (the mode it began in)
 
 func _loading_up(on: bool) -> void:
 	_still = on
+	_still_in = mode
 	OffMain.serve_ms = 14.0 if on else 3.0
 	PhysicsServer3D.set_active(not on)
 
@@ -537,11 +541,12 @@ func _drop_map_later() -> void:
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
 
-func _map_work() -> void:
+# `want`: this map (change_map) instead of the remembered one.
+func _map_work(want := "") -> void:
 	var token := _map_token
 	_map_done = 0.0
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
-	var paths := [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
+	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
 	var texts := []
 	var reading := BgTasks.add(func():
 		for p in paths:
@@ -606,6 +611,7 @@ func _map_work() -> void:
 	if _map_screen == null or not (FirstDraw.fresh or MapCache.misses > MapCache.hits):
 		_free_ahead()
 	_map_later = ""
+	_show_map_names()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
 
@@ -674,6 +680,7 @@ const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no lo
 func _when_map_ready(go: Callable) -> void:
 	if _map_screen != null:
 		return   # (pressed twice)
+	var was := mode   # (the menu, or the lobby: change_map)
 	if _map_later != "":
 		_map_screen = LoadingScreen.new()
 		add_child(_map_screen)
@@ -684,10 +691,10 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
-		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == "menu":
+		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		if mode == "menu":
+		if mode == was:
 			await _draw_ahead()
 		_free_ahead()
 		_map_hurry = false
@@ -697,8 +704,8 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(false)
 		_map_screen.finish()
 		_map_screen = null
-		if mode != "menu":
-			return   # (joined a game meanwhile)
+		if mode != was:
+			return   # (joined a game meanwhile, or left the lobby)
 	go.call()
 
 
@@ -866,6 +873,143 @@ func open_lore() -> void:
 	if title_screen != null:
 		title_screen.hold(true)
 	_refresh_mouse()
+
+
+# ---------- the realm map, and which map comes next (Dec 25) ----------
+# Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
+# the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
+# vote (map_vote.gd on the host, vote_screen.gd shows it).
+const MapVote = preload("res://scripts/map_vote.gd")
+var vote_screen: Control = null
+var _next_map_pick: OptionButton      # the host's setting
+
+func open_maps() -> void:
+	if tutorial != null or _map_screen != null:
+		return
+	var host: bool = mode == "online" and net != null and net.is_host
+	tutorial = load("res://scripts/realm_map.gd").open(hud_layer, {"can_pick": host or mode == "menu", "room": mode == "online", "here": _shown_map(),
+			"here_name": str(map_data.get("name", "")), "home": str(_settings.get_value("maps", "home", "")),
+			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE})
+	tutorial.closed.connect(_tutorial_closed)
+	tutorial.picked.connect(pick_map)
+	tutorial.home_picked.connect(_make_home)
+	tutorial.pot_changed.connect(func(pot: Dictionary):
+		_settings.set_value("maps", "rotation", pot)
+		SafeFile.save_config(_settings, SETTINGS_PATH))
+	if title_screen != null:
+		title_screen.hold(true)
+	_refresh_mouse()
+
+
+func pick_map(path: String) -> void:
+	if mode == "menu":
+		_remember_map(path)
+		change_map(path, start_practice)
+	elif mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online:
+		_remember_map(path)
+		net.vote.picked_by_hand()
+		change_map(path)
+
+
+# What the vote or the surprise came to.
+func play_next_map(path: String, surprise := false) -> void:
+	if surprise:
+		_toast("Surprise! Next up: %s" % map_name(path), 4.0)
+	if path != map_path:
+		change_map(path)
+
+
+# Another map, built behind the loading screen a slice at a time: the line to the others stays alive (all at once, a big
+# one held the host's game still for seconds). `then`: once it is there.
+var _in_slices := false   # (a test asks for them)
+
+func change_map(path: String, then := Callable()) -> void:
+	var there := func():
+		if map_path != path:
+			_toast("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
+			return
+		if mode == "online" and net != null and net.is_host:
+			net.send_map_to_all()
+		_show_map_names()
+		if then.is_valid():
+			then.call()
+	if path != map_path or map_pending():
+		if _map_can_wait() or _in_slices:
+			_drop_map_later()
+			_map_later = "waiting"
+			_map_work(path)
+		else:   # (tests and tools, as at the start)
+			var m := MapData.load_file(path)
+			if not m.is_empty():
+				load_map(m, path)
+	_when_map_ready(there)
+
+
+func _make_home(path: String) -> void:
+	_settings.set_value("maps", "home", path)
+	SafeFile.save_config(_settings, SETTINGS_PATH)
+	_toast("Home map: %s" % map_name(path), 2.5)
+
+
+func map_name(path: String) -> String:
+	var called := MapData._name_in(path)
+	return called if called != "" else "?"
+
+
+# The map in use, or the one still on its way behind the menu.
+func _shown_map() -> String:
+	return map_path if not map_pending() else str(_settings.get_value("maps", "last", ""))
+
+
+func maps_in_the_pot() -> Array:
+	return MapVote.pot(MapVote.clean_rotation(_settings.get_value("maps", "rotation", {})), MapData.list_maps()).map(func(e): return e["path"])
+
+
+# The buttons that say which map it is.
+func _show_map_names() -> void:
+	if _map_button == null or _menu_map == null:
+		return
+	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
+	if not map_pending():
+		called = str(map_data.get("name", "?"))
+		if _settings_loaded and str(_settings.get_value("maps", "last", "")) == map_path:
+			_settings.set_value("maps", "last_name", called)
+	_menu_map.text = "Map" + (": " + called if called != "" else "")
+	if mode != "online":
+		return
+	_map_button.text = called
+	var notes := PackedStringArray()
+	if not map_data.get("author", "") in ["", "Halos & Horns"]:
+		notes.append("by " + map_data["author"])
+	if MapData.saved_note(map_data) != "":
+		notes.append("saved by " + MapData.saved_note(map_data))
+	_map_button.tooltip_text = "Pick another map" + ("\n%s: %s" % [called, ", ".join(notes)] if not notes.is_empty() else "")
+	if DisplayServer.get_name() != "headless":
+		load("res://scripts/realm_art.gd").thumb(map_path, func(t: Texture2D): _map_button.icon = t)
+
+
+func _next_map_picked() -> void:
+	if net and net.is_host:
+		net.set_next_map(_next_map_pick.selected)
+	if _settings_loaded:
+		_save_settings()
+
+
+# The vote, as the host tells it (net_game.gd s_vote_open, s_vote_count, s_vote_done; the host's own the same way).
+func online_vote_open(cards: Array, counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.close()
+	vote_screen = load("res://scripts/vote_screen.gd").open(self, hud_layer, cards, counts)
+
+
+func online_vote_count(counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.told(counts)
+
+
+func online_vote_done(card: int, end: int, counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.done(card, end, counts)
 
 
 func close_tutorial() -> void:
@@ -1433,18 +1577,6 @@ func _add_block(center: Vector3, size: Vector3, color: Color, rot := Vector3.ZER
 	return body
 
 
-# Host lobby: built-in maps and the player's own, with the current one selected.
-func refresh_map_list() -> void:
-	_maps_listed_at = Time.get_ticks_msec()
-	_map_pick.clear()
-	for entry in MapData.list_maps():
-		var by: String = entry.get("open_by", "")
-		_map_pick.add_item(entry["name"] + ("" if entry["built_in"] else (("  (shared; %s is building it)" % by if by != "" else "  (shared)") if entry.get("shared", false) else "  (yours)")))
-		_map_pick.set_item_metadata(_map_pick.item_count - 1, entry["path"])
-		if entry["path"] == map_path:
-			_map_pick.select(_map_pick.item_count - 1)
-
-
 # (Ted, Dec 2: "remember the last map you selected as a host, and just open that by default"): the last one picked in
 # the lobby, or the home map, or the first built-in one, whichever loads. Only for playing on: Creative still takes
 # a shared map's lock when you open it there, so nobody's building is disturbed.
@@ -1468,14 +1600,13 @@ func _remember_map(path: String) -> void:
 
 
 var _map_sig := ""    # what the lobby map's file held when it was loaded (MapData.disk_sig)
-var _maps_listed_at := -1000000
 
 
 # The lobby's map as its file is NOW (Ted, Dec 4: taking turns on a shared map, the lobby kept playing and
 # building the version it had loaded earlier, so nobody saw the other's changes). Before a round or Build
 # together, and as the lobby shows: if the file changed since it was loaded, load it again (and send it out).
 func _fresh_map() -> void:
-	if _map_sig == "" or map_path == "" or mode == "editor":
+	if _map_sig == "" or map_path == "" or mode == "editor" or map_pending():
 		return
 	var sig := MapData.disk_sig(map_path)
 	if sig == "" or sig == _map_sig:
@@ -2876,7 +3007,15 @@ func _build_menu() -> void:
 	box.add_child(read)
 	_button(read, "Tutorial (skills and power-ups)", open_tutorial).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
+	var play := HBoxContainer.new()
+	play.add_theme_constant_override("separation", 8)
+	box.add_child(play)
+	_button(play, "Practice (single player)", _when_map_ready.bind(start_practice)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_map = _button(play, "Map", open_maps)
+	_menu_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_map.custom_minimum_size.x = 196
+	_menu_map.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_menu_map.tooltip_text = "All the maps. Pick one, and Practice starts there."
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
 	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
@@ -3142,8 +3281,6 @@ func _set_fullscreen(on: bool) -> void:
 
 func _set_shared_dir(dir: String) -> void:
 	MapData.shared_dir = dir.strip_edges()
-	if _map_pick:
-		refresh_map_list()
 
 
 func choose_shared_maps() -> void:
@@ -3203,33 +3340,29 @@ func _build_lobby() -> void:
 	# Host only: how long the hiding and hunting phases last.
 	lobby_map_label = Label.new()
 	box.add_child(lobby_map_label)
+	_look_button = _button(box, "Look at all the maps", open_maps)
 	lobby_times = VBoxContainer.new()
 	box.add_child(lobby_times)
-	# Host: which map to play.
+	# Host: which map to play. (Its two buttons are the realm map's: open_maps.)
 	var map_row := HBoxContainer.new()
 	var map_lbl := Label.new()
 	map_lbl.text = "Map"
 	map_lbl.custom_minimum_size.x = 140
 	map_row.add_child(map_lbl)
-	_map_pick = OptionButton.new()
-	_map_pick.custom_minimum_size.x = 260
-	_map_pick.item_selected.connect(func(i):
-		var path: String = _map_pick.get_item_metadata(i)
-		var m := MapData.load_file(path)
-		if not m.is_empty():
-			load_map(m, path)
-			_remember_map(path)
-			if net and net.is_host:
-				net.send_map_to_all())
-	map_row.add_child(_map_pick)
+	_map_button = Button.new()
+	_map_button.custom_minimum_size = Vector2(260, 58)
+	_map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_map_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_map_button.expand_icon = true
+	_map_button.add_theme_constant_override("h_separation", 12)
+	_map_button.pressed.connect(open_maps)
+	map_row.add_child(_map_button)
 	var home := Button.new()
 	home.text = "Make home"
 	home.tooltip_text = "The game opens the last map you picked here. If that one is ever gone (deleted, renamed, the shared folder missing), it opens your home map instead."
 	home.focus_mode = Control.FOCUS_NONE
-	home.pressed.connect(func():
-		_settings.set_value("maps", "home", map_path)
-		SafeFile.save_config(_settings, SETTINGS_PATH)
-		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
+	home.pressed.connect(func(): _make_home(map_path))
 	map_row.add_child(home)
 	lobby_times.add_child(map_row)
 	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 2)   # 0:30
@@ -3254,6 +3387,19 @@ func _build_lobby() -> void:
 	_auto_secs_pick.value_changed.connect(func(_v): _next_round_picked())
 	next_row.add_child(_auto_secs_pick)
 	lobby_times.add_child(next_row)
+	var after_row := HBoxContainer.new()
+	var after_lbl := Label.new()
+	after_lbl.text = "Next map"
+	after_lbl.custom_minimum_size.x = 140
+	after_row.add_child(after_lbl)
+	_next_map_pick = OptionButton.new()
+	for words in ["I pick", "Everybody votes", "A surprise"]:   # (as MapVote.PICK, VOTE, SURPRISE)
+		_next_map_pick.add_item(words)
+	_next_map_pick.custom_minimum_size.x = 200
+	_next_map_pick.tooltip_text = "What everybody plays after this round. The vote needs %d or more players and the countdown above. Which maps are in the pot: Map, then Surprise me." % NetGame.NEXT_MIN_PLAYERS
+	_next_map_pick.item_selected.connect(func(_i): _next_map_picked())
+	after_row.add_child(_next_map_pick)
+	lobby_times.add_child(after_row)
 	var kick_row := HBoxContainer.new()
 	lobby_times.add_child(kick_row)
 	_kick_pick = OptionButton.new()
@@ -3743,8 +3889,10 @@ func _load_settings() -> void:
 	_auto_next_pick.set_pressed_no_signal(bool(_settings.get_value("host", "auto_next", true)))
 	_auto_secs_pick.set_value_no_signal(clampi(int(_settings.get_value("host", "auto_secs", NetGame.NEXT_SECS)), NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX))
 	_auto_secs_pick.editable = _auto_next_pick.button_pressed
+	_next_map_pick.select(clampi(int(_settings.get_value("host", "next_map", MapVote.VOTE)), 0, MapVote.SURPRISE))
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
+	_show_map_names.call_deferred()
 	_warm_looks.call_deferred()
 	fps_label.visible = bool(_settings.get_value("options", "show_fps", false))
 	_set_chat_size(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
@@ -3869,6 +4017,7 @@ func _save_settings() -> void:
 		_settings.set_value("options", "imp_best", waiting_game.best)
 	_settings.set_value("host", "auto_next", _auto_next_pick.button_pressed)
 	_settings.set_value("host", "auto_secs", int(_auto_secs_pick.value))
+	_settings.set_value("host", "next_map", _next_map_pick.selected)
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
@@ -3920,6 +4069,7 @@ func _show_menu(message: String) -> void:
 	close_tutorial()
 	close_settings()
 	menu_status.text = message
+	_show_map_names()
 	menu_panel.visible = true
 	pause_panel.visible = false
 	lobby_panel.visible = false
@@ -3955,6 +4105,7 @@ func _make_net() -> void:
 	net.name = "Net"     # must be the same path on every computer
 	net.main = self
 	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
+	net.set_next_map(_next_map_pick.selected)
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
 	net.guests_build = bool(_settings.get_value("host", "guests_build", true))
 	add_child(net)
@@ -4731,7 +4882,7 @@ func _tick_barrier() -> void:
 func _process(delta: float) -> void:
 	_update_fps(delta)
 	_tick_map_later()
-	if _still and mode != "menu":
+	if _still and mode != _still_in:
 		_loading_up(false)   # (joined a game from behind the loading screen: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
@@ -4815,8 +4966,9 @@ func online_lobby(names: Array, host_phase: String) -> void:
 	if is_host:
 		_fresh_map()
 	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
-	if is_host and (_map_pick.item_count == 0 or Time.get_ticks_msec() - _maps_listed_at > 15000):
-		refresh_map_list()   # (new maps and copies from the shared folder show up without restarting the game)
+	lobby_map_label.visible = not is_host   # (the host's button says it)
+	_look_button.visible = not is_host
+	_show_map_names()
 	lobby_start.visible = is_host
 	lobby_build.visible = is_host
 	lobby_times.visible = is_host
@@ -7411,6 +7563,7 @@ func _handle_command_line() -> void:
 		_times_given = args.has("hide") or args.has("hunt")
 		if net and args.has("next-round"):   # tests: seconds till the next round starts by itself, 0 = never
 			net.set_next_round(float(args["next-round"]) > 0.0, float(args["next-round"]))
+			net.set_next_map(int(args.get("next-map", "0")))   # (0: the host picks, 1: a vote, 2: a surprise)
 		if net and args.has("hide"):
 			net.hide_time = float(args["hide"])
 		if net and args.has("hunt"):

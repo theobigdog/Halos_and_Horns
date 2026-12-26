@@ -7,6 +7,7 @@
 # out of bounds once, and/or to fly forever (the host should refuse both).
 # tests/test_next_round.sh: --play-rounds=N (stay for N rounds before --quit-after-round), --ready-from=N (press Ready
 # between rounds, once N are over), --random-looks (three saved looks a team and the Wardrobe's random look switch on).
+# tests/test_map_vote_net.sh: --vote=1 (that card when there is a vote; "2,1": then the other instead).
 # tests/test_fall_net.sh: --drop-probe (a demon that flies up, lets go and falls, again and again),
 # --watch-falls (measures how smoothly everyone else's falls are drawn here), --fps=N (draw at most N a second).
 # tests/test_shove_net.sh: --shove-probe=crate:8.3,books:5.2 (the demon hides as each in turn; the host shoves him and the
@@ -74,6 +75,28 @@ func _between_rounds() -> void:
 			main.next_round.press()
 
 
+# --vote=N: card N (0 to 2) when there is a vote; "N,M": then M instead, a second later.
+var _vote_step := 0
+var _vote_at := 0.0
+
+var _on_map := ""
+
+func _voting() -> void:
+	if options.has("vote") and not main.map_pending() and str(main.map_data.get("name", "")) != _on_map:
+		_on_map = str(main.map_data.get("name", ""))
+		log_line("is on %s" % _on_map)
+	var s: Control = main.vote_screen
+	if s == null or s.over or not options.has("vote"):
+		_vote_step = 0
+		return
+	var want := str(options["vote"]).split(",")
+	if _vote_step < want.size() and Time.get_ticks_msec() / 1000.0 > _vote_at:
+		_vote_at = Time.get_ticks_msec() / 1000.0 + 1.0
+		log_line("votes for card %s of %s" % [want[_vote_step], ", ".join(PackedStringArray(s.names()))])
+		s.pick(int(want[_vote_step]))
+		_vote_step += 1
+
+
 func log_line(text: String) -> void:
 	print("BOT %s: %s" % [main.name_edit.text, text])
 
@@ -126,6 +149,7 @@ func _physics_process(delta: float) -> void:
 	_worn_time = _worn_time + delta if main.state in [main.State.HIDING, main.State.HUNTING] else 0.0
 	# Quit a couple of seconds after the round ends (--quit-after-round).
 	_between_rounds()
+	_voting()
 	if main.state == main.State.ENDED and not _logged_end:
 		_logged_end = true
 		_rounds_over += 1

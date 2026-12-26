@@ -1,0 +1,50 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+@font-face{font-family:R;src:url(../../assets/fonts/NewRocker-Regular.ttf)}
+body{margin:0;background:transparent;overflow:hidden}svg{position:absolute;left:0;top:0}i{font-family:R;position:absolute;left:-99px}</style>
+<i>&amp;</i><svg id="s"></svg>
+<script>
+// The borders of the realm maps' cards (Dec 25: "Love them"). make.mjs opens this page once for every picture in
+// assets/realms/frames: #<land>/<tall|wide|crest>. A frame is drawn round a card of W x H and reaches PAD outside it.
+const [LAND,KIND]=location.hash.slice(1).split("/"),PAD=40;
+const W=KIND==="wide"?500:340,H=KIND==="wide"?281:470,PH=KIND==="wide"?H:370,CREST=[260,170],Y0=KIND==="wide"?55:70,Y1=KIND==="wide"?90:190;
+const DEFS=`<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".22" stop-color="#e9b94a"/><stop offset=".45" stop-color="#9a6516"/><stop offset=".6" stop-color="#ffe590"/><stop offset=".82" stop-color="#c98a28"/><stop offset="1" stop-color="#7a4a10"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8fff0"/><stop offset=".25" stop-color="#4fc3a1"/><stop offset=".5" stop-color="#176a6b"/><stop offset=".65" stop-color="#8fead0"/><stop offset="1" stop-color="#0f4a5c"/></linearGradient>
+<linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d6a6c"/><stop offset=".25" stop-color="#33262b"/><stop offset=".5" stop-color="#120b10"/><stop offset=".68" stop-color="#5a4549"/><stop offset="1" stop-color="#1a1015"/></linearGradient>
+<linearGradient id="bone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d8"/><stop offset=".5" stop-color="#cfa67c"/><stop offset="1" stop-color="#5c1d18"/></linearGradient>
+<linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfdcf4"/></linearGradient>
+<filter id="glow" x="-60%" y="-250%" width="220%" height="600%"><feGaussianBlur stdDeviation="7"/></filter><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-opacity=".65"/></filter></defs>`;
+const rr=(o,r,a)=>`<rect x="${-o}" y="${-o}" width="${W+2*o}" height="${H+2*o}" rx="${r}" fill="none" ${a}/>`;
+const corners=f=>[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].map(([x,y,a,b])=>`<g transform="translate(${x} ${y}) scale(${a} ${b})">${f}</g>`).join("");
+const leaf=(r,l,w)=>`<path transform="rotate(${r})" d="M0 0C${l*.3} ${-w} ${l*.8} ${-w} ${l} 0C${l*.8} ${w} ${l*.3} ${w} 0 0Z"/>`;
+const curl=`<path d="M-9 74C-24 48-20 20-2 6M74-9C48-24 20-20 6-2" stroke="#4a2c08" stroke-width="10"/><path d="M-9 74C-24 48-20 20-2 6c14-10 26 6 14 14-8 5-14-3-9-8M74-9C48-24 20-20 6-2" stroke="url(#gold)" stroke-width="6"/>`;
+const band=(g,dark,line)=>rr(8,18,`stroke="${dark}" stroke-width="22"`)+rr(8,18,`stroke="url(#${g})" stroke-width="16"`)+rr(14,23,`stroke="${line}" stroke-width="1.6" opacity=".85"`)+rr(2,11,`stroke="${dark}" stroke-width="3"`)+rr(4,13,`stroke="${line}" stroke-width="1.2" opacity=".7"`);
+
+const OUT={},KEYS=["angel","amp","demon","harbor"];
+function card(i,pic,name,sub,col,frame,crest){OUT[KEYS[i]]={col,frame,crest}}
+// Holy Horizon
+const w1=[0,1,2,3,4].map(k=>`<g>${leaf(-200+k*-1*0+k*15-10,88-k*13,9)}</g>`).join("");
+const wing=`<g fill="url(#wing)" stroke="#8a6a2a" stroke-width="1.6">${[[-28,96],[-14,88],[0,76],[14,60],[28,44]].map(([a,l])=>leaf(a,l,9)).join("")}</g>`;
+card(0,"c_cloud1.webp","Cloud Nine","Holy Horizon","#ffd98a",band("gold","#4a2c08","#fffbe0")+`<g fill="none" stroke-linecap="round">${corners(curl)}</g>`,
+`<g transform="translate(16 2)">${wing}</g><g transform="translate(-16 2) scale(-1 1)">${wing}</g><ellipse cy="-24" rx="42" ry="13" fill="none" stroke="#ffe27a" stroke-width="12" opacity=".75" filter="url(#glow)"/><ellipse cy="-24" rx="40" ry="12" fill="none" stroke="#6b430c" stroke-width="11"/><ellipse cy="-24" rx="40" ry="12" fill="none" stroke="url(#gold)" stroke-width="7.5"/><circle r="15" cy="4" fill="url(#gold)" stroke="#4a2c08" stroke-width="2.5"/><path d="M0-6L2.6 1.4 10 4 2.6 6.6 0 14-2.6 6.6-10 4-2.6 1.4Z" fill="#fffbe6"/>`);
+// Human Heartland
+const lv=`<g fill="#3f9a4e" stroke="#0d3a35" stroke-width="2">${leaf(8,54,10)}${leaf(82,54,10)}${leaf(26,42,9)}${leaf(64,42,9)}</g><g transform="rotate(45)"><g fill="#8fd672" stroke="#0d3a35" stroke-width="2">${leaf(0,34,8)}</g></g><circle r="10" fill="#ff9d7a" stroke="#0d3a35" stroke-width="2.5"/><circle r="4" fill="#fff0c8"/>`;
+card(1,"c_resort1.webp","The Last Resort","Human Heartland","#a5f3d8",band("sea","#0a2f3c","#eafff8")+corners(`<g transform="translate(-9 -9)">${lv}</g>`),
+`<g fill="#3f9a4e" stroke="#0d3a35" stroke-width="2">${leaf(-14,82,11)}${leaf(14,70,10)}<g transform="scale(-1 1)">${leaf(-14,82,11)}${leaf(14,70,10)}</g></g><circle r="32" fill="#0a2f3c"/><circle r="29" fill="url(#sea)"/><circle r="22" fill="#0f4455" stroke="#eafff8" stroke-width="1.5"/><text y="13" text-anchor="middle" font-family="R" font-size="38" fill="#eafff8">&amp;</text>`);
+// Heinous Hellscape
+const cracks=`<g fill="none" stroke-linejoin="round"><g stroke="#ff5a14" stroke-width="7" opacity=".8" filter="url(#glow)"><path id="q" d="M-8 ${Y0}L-5 ${Y0+40}-12 ${Y0+70}-5 ${Y0+108}-11 ${Y0+146}M${W+8} ${Y1}L${W+5} ${Y1+42} ${W+12} ${Y1+72} ${W+5} ${Y1+110}${KIND==="wide"?"":` ${W+10} ${Y1+160}`}M60 ${H+8}L96 ${H+5} 124 ${H+12} 160 ${H+5} 200 ${H+10} 240 ${H+6}"/></g><g stroke="#ffb347" stroke-width="2.6"><path d="M-8 ${Y0}L-5 ${Y0+40}-12 ${Y0+70}-5 ${Y0+108}-11 ${Y0+146}M${W+8} ${Y1}L${W+5} ${Y1+42} ${W+12} ${Y1+72} ${W+5} ${Y1+110}${KIND==="wide"?"":` ${W+10} ${Y1+160}`}M60 ${H+8}L96 ${H+5} 124 ${H+12} 160 ${H+5} 200 ${H+10} 240 ${H+6}"/></g></g>`;
+const spike=`<path d="M-34-34L-10 34-2 20 6 6 20-2 34-10Z" fill="url(#iron)" stroke="#0a0508" stroke-width="2.5"/><path d="M-34-34L4 4" stroke="#a08a8a" stroke-width="1.5"/><circle r="6.5" cx="2" cy="2" fill="#ff7a26" stroke="#2a0a06" stroke-width="2.5"/>`;
+const horn=`<path d="M12 10C52 14 84-14 72-50C68-62 60-70 48-76C58-60 60-46 50-34C42-25 28-20 12-18Z" fill="url(#bone)" stroke="#25090a" stroke-width="2.8"/><path d="M27 10C32 0 31-12 26-20M45 5C48-6 45-18 39-26M61-8C60-20 56-28 50-34M71-27C68-36 63-42 57-46" stroke="#5c1d18" stroke-width="2" fill="none"/>`;
+card(2,"c_under1.webp","The Undercroft","Heinous Hellscape","#ff9a80",band("iron","#0a0508","#8d7375")+cracks+corners(spike),
+`<ellipse rx="54" ry="24" fill="#ff5a14" opacity=".55" filter="url(#glow)"/>${horn}<g transform="scale(-1 1)">${horn}</g><path d="M-24-20H24L18 14 0 28-18 14Z" fill="url(#iron)" stroke="#0a0508" stroke-width="3"/><path d="M0-12C10-2 12 4 6 14 5 8 2 6 0 4-2 8-5 9-5 14-12 6-8-2 0-12Z" fill="#ffb347"/>`);
+// Community Harbor
+const L=2*(W+H)+64;let rope=rr(8,18,`stroke="#2f1c0c" stroke-width="20"`)+rr(8,18,`stroke="#c99a5c" stroke-width="14.5"`)+`<g>`;for(const [x0,y0,dx,dy,n] of [[8,-8,1,0,W-16],[8,H+8,1,0,W-16],[-8,8,0,1,H-16],[W+8,8,0,1,H-16]])for(let t=0;t<=n;t+=11)rope+=`<path transform="translate(${x0+dx*t} ${y0+dy*t}) rotate(${dx?0:90})" d="M-5 7C-1 3 1-3 5-7" stroke="#6b4320" stroke-width="2.4" fill="none"/><path transform="translate(${x0+dx*t+dx*4} ${y0+dy*t+dy*4}) rotate(${dx?0:90})" d="M-4 5C-1 2 1-2 3-5" stroke="#f2d09a" stroke-width="1.6" fill="none"/>`;rope+="</g>";
+const knot=`<g transform="translate(-4 -4)"><circle r="21" fill="#0d3a63" stroke="#071c33" stroke-width="3"/><circle r="16" fill="#fff4e2"/><path d="M0-16A16 16 0 0 1 16 0H8A8 8 0 0 0 0-8ZM0 16A16 16 0 0 1-16 0H-8A8 8 0 0 0 0 8Z" fill="#ef7f63"/><circle r="8" fill="#0d3a63" stroke="#071c33" stroke-width="2"/></g>`;
+card(3,"c_battleground.webp","Battleground","Community Harbor","#ffc2a3",rope+corners(knot),
+`<path d="M-66 16C-58 4-46 2-40 12C-34 2-20 2-14 12C-8 2 8 2 14 12C20 2 34 2 40 12C46 2 58 4 66 16C50 27-50 27-66 16Z" fill="#3aa3d6" stroke="#071c33" stroke-width="2.5"/><path d="M-50 15Q-40 21-30 15M-10 16Q0 22 10 16M30 15Q40 21 50 15" stroke="#d6f3ff" stroke-width="2" fill="none"/><g transform="translate(0 -14) scale(3)"><path d="M0-14L8.5 1H-8.5Z" fill="#fff7e6" stroke="#0d3a63" stroke-width=".9"/><path d="M0-14L8.5 1H0Z" fill="#d9cdb8"/><path d="M-15-2L-8 6H8L15-2L0 2.6Z" fill="#fff7e6" stroke="#0d3a63" stroke-width=".9" stroke-linejoin="round"/></g>`);
+
+const o=OUT[LAND],size=KIND==="crest"?CREST:[W+2*PAD,H+2*PAD],svg=document.getElementById("s");
+svg.setAttribute("width",size[0]);svg.setAttribute("height",size[1]);
+svg.innerHTML=DEFS+(KIND==="crest"?`<g transform="translate(${CREST[0]/2} 100)">${o.crest}</g>`:`<g transform="translate(${PAD} ${PAD})">${KIND==="tall"?`<rect y="${PH-2}" width="${W}" height="3" fill="${o.col}" opacity=".8"/>`:""}${o.frame}</g>`);
+document.fonts.ready.then(()=>{window.READY=size});
+</script>

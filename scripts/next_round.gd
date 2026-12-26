@@ -24,6 +24,7 @@ var _title: Label
 var _clock: Label
 var _who: Label
 var _button: Button
+var _vote: Button            # back to the vote for the next map (vote_screen.gd), put aside
 var _line: Label             # the one-line version
 var _box: VBoxContainer
 var _margin: MarginContainer
@@ -59,6 +60,14 @@ func _ready() -> void:
 	_button.custom_minimum_size.y = 46
 	_button.pressed.connect(press)
 	_box.add_child(_button)
+	_vote = Button.new()
+	_vote.text = "Vote for the next map"
+	_vote.focus_mode = Control.FOCUS_NONE
+	_vote.custom_minimum_size.y = 40
+	_vote.pressed.connect(func():
+		if main.vote_screen != null:
+			main.vote_screen.come_back())
+	_box.add_child(_vote)
 	_line = Label.new()
 	_line.add_theme_font_size_override("font_size", 18)
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,7 +119,8 @@ func _process(_delta: float) -> void:
 
 
 func _wanted() -> bool:
-	return kind != OFF and main.mode == "online" and main.state == main.State.LOBBY and not main.building_online
+	return kind != OFF and main.mode == "online" and main.state == main.State.LOBBY and not main.building_online \
+			and not (main.vote_screen != null and main.vote_screen.visible)   # (it has a Ready button of its own)
 
 
 func refresh() -> void:
@@ -125,7 +135,8 @@ func refresh() -> void:
 	var full: bool = main.lobby_panel.visible and not (main.rules_panel != null and main.rules_panel.visible)
 	var screen := get_viewport_rect().size
 	var secs := ceili(seconds_left())
-	var now := "%s|%s|%s|%s|%s|%s|%s" % [kind, full, secs, screen, ready_names, waiting, main.lobby_names]
+	var vote: bool = main.vote_screen != null and not main.vote_screen.over
+	var now := "%s|%s|%s|%s|%s|%s|%s|%s" % [kind, full, secs, screen, ready_names, waiting, main.lobby_names, vote]
 	if now == _shown:
 		return
 	_shown = now
@@ -151,6 +162,7 @@ func refresh() -> void:
 		_button.text = "You're ready!  (click: not yet)" if mine else "Ready"
 		_button.tooltip_text = "When everybody is ready the round starts right away."
 		_button.set_pressed_no_signal(mine)
+		_vote.visible = vote
 		_box.custom_minimum_size.x = clampf((screen.x - main.lobby_panel.size.x) * 0.5 - 2.0 * MARGIN - 24.0, 200.0, WIDTH)
 	else:
 		add_theme_stylebox_override("panel", _slim)

@@ -1,0 +1,119 @@
+# What the realm map, Surprise me and the vote know of each map: its card's words and pictures, and its place on the big
+# pictures (assets/realms/realms.json, made with them). A new built-in map needs a line here, its two pictures and a place
+# there: tests/test_realm_map.gd says what is missing. A map without one still shows up, in the harbor.
+extends RefCounted
+
+const MapData = preload("res://scripts/map_data.gd")
+const PLACES := "res://assets/realms/realms.json"
+
+# Id (as in realms.json) -> [where on the drawing, size, time of day, sky, era, what it is, the words under its two pictures].
+# The pictures: assets/realms/cards/<id>_1.webp and _2 (from the game itself: tools/realm_cards.sh).
+const CARDS := {
+	"cloud_nine": ["a cloud of its own, right by her hem", "72 m across", "Morning", "Sunny", "any",
+			"A round garden in the sky, with marble paths, golden trees and a gate you have to queue for.", "The arrivals gate", "The cascade"],
+	"snowed_in": ["high on the left wing, because it's cold up there", "68 m across", "Dusk", "Snow", "old",
+			"A tiny mountain village under deep snow, with string lights and a frozen pond.", "The campfire", "The pond"],
+	"day_care": ["in her arms. Nap time is contagious", "44 m across, 14 m high", "Nap time", "Indoors", "new",
+			"A nursery built for giants. The blocks and cribs are huge, and you run around at mouse height.", "The carousel", "The slide"],
+	"playground": ["the top loop", "56 m across", "Day", "Clear", "new",
+			"The very first map: a small green field with big blocks. Great for trying out your worst ideas.", "The blocks", "The field"],
+	"yard_sale": ["the other side of the loop", "62 m across", "Saturday morning", "Sunny", "new",
+			"A quiet street on yard-sale day. The whole house is out on the lawn, so a sofa on the grass is perfectly normal.", "The street", "The cul-de-sac"],
+	"last_call": ["the crossing", "72 m across", "Night", "Rain", "new",
+			"A rainy city street after midnight: neon, puddles, taxis and a night market.", "The night market", "The school bus"],
+	"restless": ["the bottom bowl", "64 m across", "Night", "Fog", "old",
+			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
+	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
+			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
+	"well_done": ["the mouth", "49 m across", "Dinner time", "Indoors", "new",
+			"The kitchen of hell's best restaurant, with ovens you can run through and a walk-in freezer to cool off in.", "The kitchen", "The dining room"],
+	"undercroft": ["deep in the belly", "57 m across", "Torchlight", "Indoors", "old",
+			"The dungeon under a castle: a great hall, cells, a treasure room, and no dead ends to get cornered in.", "The great hall", "The treasure room"],
+	"lava_swamp": ["the chest, between his own ribs", "76 m across", "Red sky", "Hot", "any",
+			"A burnt swamp with giant ribs (guess whose), stepping stones, and a tree stump you can walk into.", "The ribs", "The burnt stump"],
+	"ash_island": ["the tip of the tail, which nearly fits back on", "84 m across", "Day", "Cloudy", "old",
+			"A gray island with one huge dead tree, a dark tower, and lava creeping between the rocks.", "The dead tree", "From above"],
+}
+enum { SPOT, SIZE, TIME, SKY, ERA, LINE, CAPTION }
+
+static var _doc := {}
+static var _heads := {}     # community maps: path -> [its time, what its file says of it]
+
+
+# realms.json, with every shape as points.
+static func doc() -> Dictionary:
+	if _doc.is_empty():
+		var raw = JSON.parse_string(FileAccess.get_file_as_string(PLACES))
+		if not raw is Dictionary:
+			return {}
+		for land in raw["lands"].values():
+			land["outline"] = land["outline"].map(_points)
+			for m in land["maps"] + land["ideas"] + land["open"]:
+				m["shape"] = m["shape"].map(_points)
+		raw["harbor"]["outline"] = raw["harbor"]["outline"].map(_points)
+		_doc = raw
+	return _doc
+
+
+static func _points(flat: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(0, flat.size() - 1, 2):
+		out.append(Vector2(flat[i], flat[i + 1]))
+	return out
+
+
+# A built-in map's place: {"id", "land", "at", "label", "shape"}, or {} if it has none.
+static func place(path: String) -> Dictionary:
+	var d := doc()
+	for land in d.get("lands", {}):
+		for m in d["lands"][land]["maps"]:
+			if m["path"] == path:
+				return {"id": m["id"], "land": land, "at": Vector2(m["at"][0], m["at"][1]),
+						"label": [float(m["label"][0]), float(m["label"][1]), str(m["label"][2])], "shape": m["shape"][0]}
+	return {}
+
+
+# In the middle of a line: no capital, but for a day of the week.
+static func _small(words: String) -> String:
+	return words if words.begins_with("Saturday") else words.to_lower()
+
+
+# A map as a card shows it: {"path", "name", "land", "under", "pic", "by"}. `path` "" with `by`: somebody else's community map.
+static func card(path: String, name: String, by := "") -> Dictionary:
+	var at := place(path) if path != "" else {}
+	if at.is_empty():
+		return {"path": path, "name": name, "land": "harbor", "by": by, "under": "Community Harbor" + (", by " + by if by != "" else ""), "pic": ""}
+	var words: Array = CARDS.get(at["id"], [])
+	var land: String = {"angel": "Holy Horizon", "amp": "Human Heartland", "demon": "Heinous Hellscape"}[at["land"]]
+	return {"path": path, "name": name, "land": at["land"], "by": "", "under": land + (", " + _small(words[TIME]) if not words.is_empty() else ""),
+			"pic": "cards/%s_1" % at["id"]}
+
+
+# What a community map's file says of itself. (All of it is read and parsed: `keep` what a background task has read.)
+static func head(path: String) -> Dictionary:
+	var at := FileAccess.get_modified_time(path)
+	var was: Array = _heads.get(path, [])
+	if was.is_empty() or was[0] != at:
+		was = [at, read_head(path)]
+		_heads[path] = was
+	return was[1]
+
+
+static func known(path: String) -> bool:
+	return _heads.has(path) and _heads[path][0] == FileAccess.get_modified_time(path)
+
+
+static func keep(path: String, at: int, what: Dictionary) -> void:
+	_heads[path] = [at, what]
+
+
+# {} if it can't be read. (May run on a background task: it touches nothing here.)
+static func read_head(path: String) -> Dictionary:
+	var text := MapData.read_text(path)
+	var raw = JSON.parse_string(text) if text != "" and text.length() <= MapData.MAX_BYTES else null
+	if not raw is Dictionary or not raw.get("pieces") is Array:
+		return {}
+	var half = raw.get("size")
+	return {"by": MapData._text(raw.get("author"), "", 40), "half": clampf(float(half) if typeof(half) in [TYPE_FLOAT, TYPE_INT] else 28.0, 5.0, 500.0),
+			"time": MapData._text(raw.get("time"), "day", 12), "weather": MapData._text(raw.get("weather"), "clear", 16), "pieces": raw["pieces"].size(),
+			"shrine": raw["pieces"].any(func(p): return p is Dictionary and str(p.get("type", "")) == "shrine")}

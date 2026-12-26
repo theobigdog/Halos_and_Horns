@@ -29,6 +29,9 @@ class Guest extends Node3D:
 	func map_pending() -> bool: return false
 	func load_map(m) -> void: map_data = m
 	func online_next_round(kind, seconds, names, loading) -> void: told.append([kind, seconds, names, loading])
+	func online_vote_open(_c, _n) -> void: pass
+	func online_vote_count(_n) -> void: pass
+	func online_vote_done(_c, _e, _n) -> void: pass
 	func online_round_start(_s, _r, _p, _ph, _t) -> void: rounds += 1
 	func online_lobby(_n, _p) -> void: pass
 	func online_scoreboard(_r) -> void: pass
@@ -131,6 +134,7 @@ func _run() -> void:
 	main._save_settings()
 	main.port_edit.text = str(port)
 	main.name_edit.text = "Abe"
+	main._next_map_pick.select(main.MapVote.PICK)   # (no vote in between: test_map_vote.gd has that)
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 600.0
