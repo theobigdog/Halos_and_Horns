@@ -14,7 +14,7 @@ static func code(kind: String, look: int) -> String:
 
 const HEAD := """
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
 #define LOOK %LOOK%
 
 uniform vec3 tint = vec3(1.0);
@@ -112,6 +112,7 @@ float emblem(vec2 p) {
 
 // ---- what lies on a surface
 struct Surf {
+	float full;    // how much of a pixel its open work may fill (below 1: lines thinner than a pixel, seen from far away)
 	vec3 c;        // color as seen
 	float gold;    // how much of it is the trim metal
 	float h;       // relief, m
@@ -790,6 +791,7 @@ void panel(inout Surf s, vec2 p, vec2 b, int design, float seed, float aa, float
 		worn(s, lp, 0.02, 0.7);
 #endif
 		s.cut = max(d, -9.0);
+		s.full = min(1.0, 0.021 / (aa * 0.75));   // (its lines never get thinner than a pixel: they grow fainter instead)
 		return;
 	}
 	if (design == LEG) {
@@ -1362,12 +1364,14 @@ void fragment() {
 	s.metal = 0.0;
 	s.glow = vec3(0.0);
 	s.cut = -1.0;
+	s.full = 1.0;
 	float f = COLOR.a;
 	float px = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));      // a pixel's size here, m
 	float aa = 0.6 * max(max(fwidth(UV.x), fwidth(UV.y)), 0.0002) + 0.0002;
 	float fine = smoothstep(0.007, 0.0015, px);                      // (small things fade before they shimmer)
 	float spec = 0.5;
 	float glass = 0.0;
+	float cover = 1.0;           // (how much of the pixel a cut-out fills: a hard edge sparkled from far away as the wheel turned)
 	float dull = 0.0;            // (a broad face of it)
 	float thin_open = OPEN_WORK ? (LOOK == 2 ? 0.03 : 0.014) : 0.0;
 	if (f > 0.955) {             // paint (just under 1: with a little light of its own)
@@ -1413,7 +1417,13 @@ void fragment() {
 		panel(s, UV, par.xy, int(par.z + 0.5), par.w, aa, fine);
 		// (small open work has no thickness: seen along its plane it thins away instead of ending in needles)
 		s.cut += thin_open * smoothstep(0.2, 0.06, abs(dot(normalize(NORMAL), normalize(VIEW))));
-		if (s.cut > 0.0) {
+		if (IN_SHADOW_PASS) {
+			cover = step(s.cut, 0.0);
+		} else {
+			cover = clamp(0.5 - s.cut / max(aa * 1.6667, 0.0004), 0.0, 1.0) * s.full;
+			cover = mix(cover, 0.55, s.full < 1.0 ? smoothstep(0.03, 0.07, px) : 0.0);   // (an even tone, once a scroll is a pixel or two)
+		}
+		if (cover < 0.02) {
 			discard;
 		}
 	} else if (f > 0.55) {       // wrought iron
@@ -1526,6 +1536,11 @@ void fragment() {
 	METALLIC = s.metal;
 	SPECULAR = spec;
 	EMISSION = emit;
+	// (the engine sharpens an edge again, (alpha - 0.52) / fwidth(alpha) + 0.5, but by no less than 0.0001: so `cover` comes through as it is)
+	ALPHA = 0.52 + (cover - 0.5) * 0.0001;
+	ALPHA_SCISSOR_THRESHOLD = 0.02;
+	ALPHA_ANTIALIASING_EDGE = 0.5;
+	ALPHA_TEXTURE_COORDINATE = UV * 0.001;
 }
 """
 
