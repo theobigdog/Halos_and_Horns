@@ -237,6 +237,9 @@ func _plan() -> void:
 	for e: Array in [[-17.0, -12.275, 180], [2.7, -12.275, 180], [21.0, -12.275, 180], [-12.275, 2.0, 270], [12.275, 2.0, 90], [-12.275, 17.5, 270], [12.275, 16.4, 90]]:
 		n += 1
 		_switch(n, e[0], e[1], e[2])
+	# over the doorways, what is behind them
+	for e: Array in [[-11.835, 0.0, 90, 5], [0.0, -11.835, 0, 6], [11.835, 0.0, 270, 8], [-11.835, -19.0, 90, 4], [11.835, -19.0, 270, 7], [-19.0, -11.835, 0, 4], [19.0, -11.835, 0, 7], [-12.165, 0.0, 270, 10], [12.165, 0.0, 90, 10]]:
+		k.b("mu_sign", e[0], e[1], e[2], {"loose": true, "look": e[3], "y": 3.05})
 	# floors
 	k.g("marble", 0, 0, 18, 18, {"y": F - 0.1, "thick": 0.1, "style": 1})
 	for e: Array in [[0.0, -10.5, 24.0, 3.0], [0.0, 10.5, 24.0, 3.0], [-10.5, 0.0, 3.0, 18.0], [10.5, 0.0, 3.0, 18.0]]:
@@ -304,7 +307,7 @@ func _rotunda() -> void:
 		k.light(a[0], UP + 2.2, a[1], WARM, 5.5, 0.7)
 	rope(-5.6, 3.6, 5.6, 3.6)
 	rope(-5.6, -2.4, 5.6, -2.4)
-	B("mu_sign", 0, 11.8, 180, {"look": 0, "y": 4.25 + 0.4})
+	k.b("mu_sign", 0, 11.835, 180, {"loose": true, "look": 0, "y": UP + 0.75})
 	# urns and busts' places along the walls, some empty
 	for e: Array in [[-10.9, -6.0, 90, "acre_urn"], [-10.9, 6.0, 90, ""], [10.9, -6.0, 270, ""], [10.9, 6.0, 270, "acre_urn"], [-7.0, 11.0, 180, "med_jar"], [7.0, 11.0, 180, ""]]:
 		on(3 if e[3] != "acre_urn" else 1, e[0], e[1], e[2], e[3])
@@ -315,7 +318,7 @@ func _rotunda() -> void:
 func _front_hall() -> void:
 	B("mu_doors", 0, 23.83, 180, {"look": 0})
 	B("mu_desk", 6.6, 18.6, 180)
-	B("power_button_modern", 5.1, 18.0, 180, {"y": 1.1, "power": 9})
+	B("power_button_modern", 5.1, 18.095, 180, {"y": 1.1, "power": 9})
 	k.starts(Vector2(-1.0, 20.4), Vector2(21.5, 19.0))
 	# the queue to the desk
 	rope(1.2, 16.4, 8.8, 16.4)
@@ -325,8 +328,8 @@ func _front_hall() -> void:
 		k.pieces.append({"type": "light", "pos": k._at(a[0], a[1], a[2]), "color": "#ff2a1c", "range": 9.0, "energy": 3.2, "always": true, "power": 9, "power_start": "off", "flicker": 6.0})
 	k.b("mu_bell", 11.76, 18.6, 270, {"loose": true, "y": 2.9, "power": 9})
 	k.b("mu_bell", 5.0, 11.76, 180, {"loose": true, "y": 2.9, "power": 9})
-	B("mu_sign", 6.6, 23.8, 180, {"look": 9, "y": 2.7})
-	B("mu_sign", -6.6, 23.8, 180, {"look": 1, "y": 2.7})
+	k.b("mu_sign", 6.6, 23.835, 180, {"loose": true, "look": 9, "y": 2.7})
+	k.b("mu_sign", -6.6, 23.835, 180, {"loose": true, "look": 1, "y": 2.7})
 	for x: float in [-9.0, -4.6]:
 		S("city/bench", x, 22.6, 180)
 	on(1, -8.4, 14.6, 0, "acre_urn")
@@ -389,7 +392,7 @@ func _everyday() -> void:
 				k.b("mu_wall", back - 1.7, z + sg * 2.2 + (0.08 if yaw == 0.0 else -0.08), yaw, {"loose": true, "look": HOME, "size": [1.1333, 0.9333, 1.0]})
 			k.take(back - 1.7, z + sg * 2.2, 3.4, 0.4, 0.0, "a set's side")
 		k.light(back - 1.8, F + 2.3, z, WARM, 4.4, 1.1)
-		rope(back - 3.9, z - 1.9, back - 3.9, z + 0.6)
+		rope(back - 3.9, z - 0.95, back - 3.9, z + 0.95)   # (a way in on either side of it)
 	S("furniture/couch", back - 1.0, -7.5, 270)
 	S("restaurant/fridge_A", back - 1.2, -3.6, 270)
 	S("furniture/bed_single_A", back - 1.5, 2.5, 270)
@@ -408,7 +411,7 @@ func _shop() -> void:
 			B("mu_shelf", -20.0, z + sg * 0.27, 0.0 if sg > 0.0 else 180.0, {"size": [2.0, 0.8, 1.0]})
 	for x: float in [-24.0, -21.4, -18.8]:
 		B("mu_shelf", x, 23.55, 180, {"size": [1.2, 1.0, 1.0]})
-	B("mu_sign", -11.8, 15.5, 90, {"look": 3, "y": 3.2})
+	k.b("mu_sign", -11.835, 15.5, 90, {"loose": true, "look": 3, "y": 3.1})
 
 
 func _store() -> void:
