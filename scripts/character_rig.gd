@@ -393,6 +393,9 @@ func _tight() -> bool:
 const DUCK_SOON := 0.4             # it looks this far ahead (seconds)
 const DUCK_FAR := Vector2(0.12, 2.6)   # ...but at least and at most so far (m)
 const DUCK_RISE := 0.15            # ...and up, on a jump
+const WINGS_AT := [Vector2(0.3, -0.4), Vector2(0.3, 0.4), Vector2(0.65, -0.4), Vector2(0.65, 0.4), Vector2(1.0, -0.4), Vector2(1.0, 0.4)]
+                                   # ...and up from the wings, so far behind the back and to a side (for a body of 1.7 m)
+const WINGS_STAY := 0.5            # what was seen over them counts until the body has gone this far on (m)
 const DUCK_STEP := 0.15            # a look up every so far (thinner than any wall over an opening)
 const DUCK_GAP := 0.03             # left between the hair or the crown and whatever is over it (m)
 const DUCK_SPEED := 2.0            # how fast it goes down and up (m/s; faster when it has to)
@@ -401,6 +404,8 @@ var _going := Vector2.ZERO         # the way it moves over the world, whatever m
 var _room := INF                   # how high over the feet the head may be drawn now (m; INF: nothing low about)
 var _room_v := 0.0
 var _wing_room := INF              # ...and the wings
+var _wing_lid := INF               # (what is over them where they trail behind the back, and where that was seen)
+var _wing_seen := Vector3.INF
 var _wings_low = null              # (wing_low.gd: lays them back for it)
 
 
@@ -412,7 +417,7 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 	var rise := up * DUCK_RISE   # (a jump goes on until the body itself is stopped)
 	var lid := _lid(feet, h, h * LOOK_TALLER + rise + 0.3, body)
 	var goal := minf(maxf(lid.x - rise, h * CROUCHED) - DUCK_GAP, top)
-	_wing_room = maxf(lid.x - rise, h * CROUCHED) - DUCK_GAP
+	_wing_room = maxf(_wing_lid - rise, h * CROUCHED) - DUCK_GAP
 	if _room == INF and goal < top:
 		_room = top * low   # (from as tall as it is drawn: it may have stood there)
 		_room_v = 0.0
@@ -477,6 +482,20 @@ func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vect
 		var y: float = hit["position"].y - feet.y
 		if y < out.x - 0.01:
 			out = Vector2(y, 0.0 if i < here else maxf(far * (i - here + 1.0) / n - 0.17 * s, 0.0) / maxf(pace, 0.5))
+	if _wm == null:
+		return out
+	var lid := INF
+	for w: Vector2 in WINGS_AT:
+		for soon: float in [0.0, far]:
+			q.from = feet + (side * w.y - ahead * w.x) * s + way * soon + Vector3.UP * from
+			q.to = q.from + Vector3.UP * (most - from)
+			var hit := space.intersect_ray(q)
+			if not (hit.is_empty() or hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D or (hit["collider"] as Node).is_in_group("prop")):
+				lid = minf(lid, hit["position"].y - feet.y)
+	lid = minf(lid, out.x)
+	if lid < INF or feet.distance_to(_wing_seen) > WINGS_STAY * s:
+		_wing_lid = lid
+		_wing_seen = feet
 	return out
 
 

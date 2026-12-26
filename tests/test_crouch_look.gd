@@ -3,7 +3,8 @@
 # to the next). For skins of both teams, with short and with tall crowns, in trousers and in gowns:
 #   - crouched and standing still both soles are on the floor, sneaking the lower one is;
 #   - on the way under an opening an angel can crouch through, facing any way, at any pace, nothing of the head or its crown
-#     is ever in the wall, nobody is drawn squashed, and the head never jumps from one picture to the next;
+#     is ever in the wall, nobody is drawn squashed, and the head never jumps from one picture to the next; the wings stay
+#     below it too, but for their tips;
 #   - beside a crate, a table and a wall it crouches as in the open, and under a loose prop too (only a disguise would tell);
 #   - standing again, everything is as it was.
 #   godot --headless --fixed-fps 60 -s res://tests/test_crouch_look.gd [-- --only=TallKnightAmari,Krampus]
@@ -31,6 +32,7 @@ class Drawn:
 	var _hull := PackedVector3Array()
 	var _crown := PackedVector3Array()
 	var _feet := []
+	var _wings := []       # [skeleton or mesh, bone (-1: none), point]
 
 	func _init(role: String, outfit: Dictionary, tree: SceneTree) -> void:
 		holder = AnimatableBody3D.new()
@@ -56,6 +58,9 @@ class Drawn:
 						p = p.get_parent()
 					for k in 8:
 						_crown.append(xf * m.get_aabb().get_endpoint(k))
+		if rig.wings != null:
+			for m: MeshInstance3D in rig.wings.find_children("*", "MeshInstance3D", true, false):
+				_feathers(m)
 		# (the sole at rest: under the heel, under the ball of the foot, under the toes' tip)
 		for s in ["l", "r"]:
 			var f := sk.find_bone("foot." + s)
@@ -68,6 +73,35 @@ class Drawn:
 		sk.skeleton_updated.connect(func() -> void:
 			if seen.is_valid():
 				seen.call())
+
+	func _feathers(m: MeshInstance3D) -> void:
+		var bones := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skin != null else null
+		for i in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(i)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			# (a demon's are shut when it crouches: a shape on the mesh)
+			var shut: PackedVector3Array = m.mesh.surface_get_blend_shape_arrays(i)[0][Mesh.ARRAY_VERTEX] if m.mesh.get_blend_shape_count() > 0 else PackedVector3Array()
+			var per := (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size() if bones != null else 0
+			for v in range(0, vs.size(), maxi(vs.size() / 60, 1)):
+				var p := vs[v]
+				if not shut.is_empty():
+					p = shut[v] if (m.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED else p + shut[v]
+				if per == 0:
+					_wings.append([m, -1, p])
+					continue
+				var most := v * per
+				for k in per:
+					if a[Mesh.ARRAY_WEIGHTS][v * per + k] > a[Mesh.ARRAY_WEIGHTS][most]:
+						most = v * per + k
+				var bind: int = a[Mesh.ARRAY_BONES][most]
+				var b := m.skin.get_bind_bone(bind)
+				_wings.append([bones, b if b >= 0 else bones.find_bone(m.skin.get_bind_name(bind)), m.skin.get_bind_pose(bind) * p])
+
+	func feathers() -> PackedVector3Array:
+		var out := PackedVector3Array()
+		for w: Array in _wings:
+			out.append((w[0] as Node3D).global_transform * ((w[0] as Skeleton3D).get_bone_global_pose(w[1]) * (w[2] as Vector3) if w[1] >= 0 else w[2] as Vector3))
+		return out
 
 	func at(crown: bool) -> PackedVector3Array:
 		return sk.global_transform * (sk.get_bone_global_pose(_head) * (_crown if crown else _hull))
@@ -165,7 +199,7 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 	check(s["low"] > -0.02 and s["high"] < 0.02, "...sneaking, the lower one is (%.1f to %.1f cm)" % [s["low"] * 100.0, s["high"] * 100.0])
 	# under the opening
 	for p: Array in PASSES:
-		var w := {"head": 0.0, "crown": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "low": INF}
+		var w := {"head": 0.0, "crown": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "low": INF, "wings": 0.0, "z": 0.0}
 		d.seen = Callable()
 		d.rig.rotation.y = deg_to_rad(p[1])
 		var far := maxf(1.8, float(p[0]) * 0.8)
@@ -176,6 +210,10 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 				for q in d.at(part == "crown"):
 					if absf(q.x) < WIDE * 0.5:
 						w[part] = maxf(w[part], minf(q.y - CLEAR, THICK * 0.5 - absf(q.z)))
+			for q in d.feathers():
+				if absf(q.x) < WIDE * 0.5 and absf(q.z) < THICK * 0.5 and q.y - CLEAR > w["wings"]:
+					w["wings"] = q.y - CLEAR
+					w["z"] = d.holder.global_position.z
 			var y := d.top()
 			if w["was"] > 0.0:
 				w["jump"] = maxf(w["jump"], absf(y - w["was"]))
@@ -187,6 +225,8 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 			await physics_frame
 		var how := "%s under a %.1f m opening at %.1f m/s, facing %d degrees off" % [who, CLEAR, p[0], p[1]]
 		check(w["head"] < 0.003 and w["crown"] < 0.003, "%s: head and crown never in the wall (%.1f, %.1f cm)" % [how, w["head"] * 100.0, w["crown"] * 100.0])
+		if not d._wings.is_empty():
+			check(w["wings"] < (0.06 if p[0] < 5.0 else 0.12), "...its wings below it (%.1f cm in it, %.1f m on)" % [w["wings"] * 100.0, -w["z"]])
 		# (as fast as that opening asks for: down in the time it takes to get there)
 		var may := 0.05 if p[0] < 5.0 else 0.1
 		check(w["jump"] < may and w["least"] > 0.999, "...it goes down for it and up again without a jump (%.1f cm in one picture at most; lowest %.2f m), and is not drawn squashed (x%.2f)" % [w["jump"] * 100.0, w["low"], w["least"]])
