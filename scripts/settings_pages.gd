@@ -88,7 +88,7 @@ const PAGES := {
 		{"head": "Practice only"},
 		{"key": "switch_role", "name": "Switch sides", "says": "Play on as the other team."},
 		{"key": "restart", "name": "Start over", "says": "A new round at once."},
-		{"key": "skip_hiding", "name": "Skip the wait", "says": "Begin the hunt without waiting."},
+		{"key": "skip_hiding", "name": "Skip the wait", "says": "Testing a map from Creative: begin the hunt without waiting."},
 	]},
 	"creative": {"name": "Creative", "says": "Building maps. These keys can't be changed; the box at the bottom of Creative shows the ones you can use at that moment.", "rows": [
 		{"set": "shared_maps", "name": "Shared maps folder", "kind": "folder", "says": "A folder that OneDrive, Dropbox or Google Drive keeps the same on your friends' PCs. Its maps show up next to yours."},

@@ -100,7 +100,7 @@ const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: Dec 13)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 
 const GAME_CODENAME := "Power-ups"
-const HIDE_TIME := 30.0
+const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
 const HUNT_TIME := 180.0
 const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
 const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
@@ -2812,6 +2812,7 @@ func _reset_round_props(seed_value: int) -> void:
 		round_root.free()
 	round_root = Node3D.new()
 	add_child(round_root)
+	_stop_settling()
 	_glass_broken.clear()   # (every window is whole again)
 	used_spots.clear()
 	props.clear()
@@ -4507,19 +4508,17 @@ func start_round() -> void:
 	player.frozen = role == "angel"
 	state = State.HIDING
 	time_left = HIDE_TIME
-	if editor != null and editor.testing:
-		time_left = 3.0   # testing a map from Creative: no waiting around (Nov 21)
 	blind_rect.visible = role == "angel"
 	if is_instance_valid(_eyes):
 		_eyes.free()
 	_ready_next_looks()
-	if role == "angel" and not _test_play():
-		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, so the hunt is on)
+	if not _test_play():
+		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, and nobody hunts a demon: the hunt is on)
 		_start_hunting()
 		_open_eyes()
 	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding"), HIDE_TIME)
-	else:
+	if role == "demon":
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting.", 5.0)
 
 
@@ -4553,7 +4552,7 @@ func _start_hunting() -> void:
 		_toast("The hunt is on!", 2.0)
 
 
-# An angel's Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
+# Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
 # the first look at them 0.25 s in; it was the hiding time that used to cover that).
 const EYES_SHUT := 0.45      # s (first guesses)
 const EYES_OPEN := 0.35
@@ -6945,8 +6944,19 @@ const SETTLE_GAP := 0.06
 const SETTLE_FRAME_MS := 4.0   # (worked out a little each frame: a map with a hundred loose props doesn't stall)
 const SETTLE_FIRST_MS := 40.0  # (but a whole map's look starts with a longer go, so a stack hung in the air comes down at once)
 var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
+var settle_share := 1.0        # (the tests: this much of that time, as on a PC busy with something else)
 var _settling: RefCounted = null
 var _settle_next := []         # (asked for again while one was at work)
+
+
+# (Dec 25: a new round's props are none of the last one's business. On a busy PC the last round's look was still at work as
+# the next began, a restart in Practice say: it goes by number, so it moved the new round's props, and as it only knew the
+# old bodies it took a new barrel's own body for a thing the barrel was stuck in, and slid two of Snowed In's 0.8 m)
+func _stop_settling() -> void:
+	if _settling != null:
+		_settling.stop = true
+	_settling = null
+	_settle_next.clear()
 
 
 func _settle_props(near := Vector3.INF) -> void:
@@ -6985,9 +6995,9 @@ func _settle_props(near := Vector3.INF) -> void:
 			was[i] = xf
 	if was.is_empty():
 		return
-	s.budget_ms = SETTLE_FRAME_MS
+	s.budget_ms = SETTLE_FRAME_MS * settle_share
 	if near == Vector3.INF:
-		s.first_ms = SETTLE_FIRST_MS
+		s.first_ms = SETTLE_FIRST_MS * settle_share
 	var sent := was.duplicate()   # (where each was last sent to: a prop that falls on again is told again, from there)
 	s.on_moved = func(i, m: Dictionary) -> void:
 		if not is_authority() or state not in [State.HIDING, State.HUNTING]:
@@ -7008,6 +7018,8 @@ func _settle_props(near := Vector3.INF) -> void:
 		sent[i] = m["to"]
 	_settling = s
 	await s.run(false)
+	if _settling != s:
+		return   # (stopped: another round has begun)
 	_settling = null
 	if not _settle_next.is_empty():
 		var again: Vector3 = _settle_next.pop_front()

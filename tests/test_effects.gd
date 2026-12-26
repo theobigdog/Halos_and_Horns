@@ -232,6 +232,21 @@ func _run() -> void:
 	Graphics.quality = was_q
 	check(not "instance uniform" in Peep.SHADER and MapFx.names().slice(-3) == ["demon_eyes", "little_wings", "little_halo"], "the three placeable ones come last in the list, so what older maps hold is as it was")
 
+	# ---- the last round's look at the props, still at work as the next round begins (Dec 25: on a busy PC it slid two of
+	# Snowed In's barrels 0.8 m along the floor: it goes by number, and found each stuck in a body it didn't know, its own new one) ----
+	main.load_map(MapData.clean({"pieces": [prop("barrel", [5, 0.5, 25]), prop("barrel", [9, 0.5, 25])]}))
+	main.role = "demon"
+	main.settle_share = 0.0001   # (as on a PC that busy: a step a frame)
+	main.start_practice()
+	for wait in 120:
+		if main._settling != null:
+			break
+		await frames(1)
+	var last_look = main._settling
+	main.start_practice()
+	check(last_look != null and last_look.stop and main._settling == null, "a new round stops the last one's look at the props")
+	main.settle_share = 1.0
+
 	# ---- props fall, flop and roll off as the round starts ----
 	var crate_h: float = PropLib.height("crate")
 	var pieces := [

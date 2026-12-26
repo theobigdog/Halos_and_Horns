@@ -167,7 +167,7 @@ func _play(path: String) -> void:
 		main.start_practice()
 		await ticks(90)
 		var pl: Node3D = main.player
-		check(main.mode == "practice" and main.map_path == path and main.state == (main.State.HUNTING if side == "angel" else main.State.HIDING), "...a practice round starts as %s%s" % [side, ", the hunt on at once" if side == "angel" else ""])
+		check(main.mode == "practice" and main.map_path == path and main.state == main.State.HUNTING, "...a practice round starts as %s, the hunt on at once" % side)
 		check(pl.is_on_floor() and not main.lost_at(pl.global_position) and Vector2(pl.global_position.x, pl.global_position.z).distance_to(
 				Vector2(main.spawn_point(side, 0).x, main.spawn_point(side, 0).z)) < 0.5, "......standing at the start (%s)" % pl.global_position.snapped(Vector3.ONE * 0.01))
 		# (a full lobby: a host and as many joined players as there may be)
@@ -202,10 +202,7 @@ func _play(path: String) -> void:
 		if side == "demon":
 			await _take_over()
 		var read := _read_already()
-		if side == "demon":
-			main.time_left = 0.0
-		else:
-			main._start_hunting()   # (again: it began as the round did, before anybody could look what is read)
+		main._start_hunting()   # (again: it began as the round did, before anybody could look what is read)
 		await ticks(3)
 		check(main.state == main.State.HUNTING, "......the hunt begins")
 		if side == "demon" and path.get_file() == "day_care.json":
@@ -383,7 +380,7 @@ func _take_over() -> void:
 			continue
 		var at := prop.global_position
 		var yaw := prop.rotation.y
-		main.time_left = main.HIDE_TIME   # (five steps a prop: past 360 props the hiding time ran out in here, and the hunt was already on)
+		main.time_left = main.HUNT_TIME   # (five steps a prop: on a big map the round would end in here)
 		if _walled_in(prop):
 			walled.append("%s at %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1)])
 		main.player.teleport_to(at + Vector3(0, 3.0, 0))

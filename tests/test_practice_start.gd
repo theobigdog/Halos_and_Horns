@@ -1,5 +1,5 @@
-# Practice as an angel: the hunt is on at once (Dec 25: there was a 30 s countdown with nothing to wait for).
-# A demon keeps the hiding time; a Creative test its 3 s; an online round its countdown.
+# Practice, as an angel or a demon: the hunt is on at once (Dec 25: there was a 30 s countdown with nothing to wait for).
+# A Creative test keeps its 3 s, an online round its countdown.
 #   godot --headless -s res://tests/test_practice_start.gd [-- --port=47866]
 extends "res://tests/test_seen_online.gd"
 
@@ -64,11 +64,27 @@ func _angel() -> void:
 func _demon() -> void:
 	main.role = "demon"
 	main.start_round()
-	await seconds(0.3)
-	check(main.state == main.State.HIDING and main.time_left > main.HIDE_TIME - 2.0 and not main.player.frozen and not main.blind_rect.visible, "a demon in Practice keeps the hiding time (%.0f s)" % main.time_left)
-	main.time_left = 0.0
+	var p = main.player
+	check(main.state == main.State.HUNTING and not p.frozen and not main.blind_rect.visible, "a demon in Practice: the hunt is on from the first moment")
+	check(is_instance_valid(main._eyes) and main._eyes.color.a == 1.0, "...it opens out of the dark")
+	await process_frame
+	await process_frame
+	check(not main.waiting_game.visible and main.relics.visible and main.status_label.visible, "...the gauges and the clock are there")
+	check("Hunting" in main.status_label.text and main.time_left > main.HUNT_TIME - 1.0, "...the clock runs from the whole hunt (%s)" % main.status_label.text)
+	check("Demon sandbox" in main.center_label.text, "...and says what to do (%s)" % main.center_label.text)
+	check(main.music._want == main.round_theme, "...to the hunt's music")
+	var prop: Node3D = null
+	for q in main.props:
+		if q.is_in_group("prop") and not q.get_meta("no_possess", false) and (prop == null or q.global_position.distance_to(p.global_position) < prop.global_position.distance_to(p.global_position)):
+			prop = q
+	p.teleport_to(prop.global_position + Vector3(0, 2.0, 0))
+	main._authority_possess(p, 0, prop.get_meta("prop_index"))
+	check(p.possessed_type == prop.get_meta("prop_type"), "...a prop can be possessed at once (%s)" % p.possessed_type)
+	await seconds(LATE + 0.2)
+	check(not is_instance_valid(main._eyes), "...the dark is gone after %.1f s" % LATE)
+	main.time_left = 0.01
 	await seconds(0.2)
-	check(main.state == main.State.HUNTING, "...then the hunt")
+	check(main.state == main.State.ENDED, "...and it ends as ever (%s)" % main.center_label.text.get_slice("\n", 0))
 	main.role = "angel"      # (as F2 does)
 	main.start_round()
 	check(main.state == main.State.HUNTING and not main.player.frozen, "switched to the angels: hunting at once")
@@ -82,6 +98,12 @@ func _creative() -> void:
 	main.editor.test_play()
 	await seconds(0.2)
 	check(main.editor.testing and main.role == "angel" and main.state == main.State.HIDING and main.time_left <= 3.0 and main.blind_rect.visible and main.player.frozen, "a Creative test as an angel keeps its 3 s")
+	main.back_to_editor()
+	await seconds(0.2)
+	main.editor.test_role = "demon"
+	main.editor.test_play()
+	await seconds(0.2)
+	check(main.editor.testing and main.role == "demon" and main.state == main.State.HIDING and main.time_left <= 3.0 and main.time_left > 2.0 and not main.player.frozen, "...and as a demon (%.1f s left)" % main.time_left)
 	main.back_to_editor()
 	await seconds(0.2)
 	main._show_menu("")
