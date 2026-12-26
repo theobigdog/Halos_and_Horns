@@ -78,7 +78,7 @@ const INDEX := {
 	"FoxfireSwindler": ["demon", "Foxfire Swindler", "horns_foxfire", "Ringed fox horns", "#c4461c"],
 	"Friskers": ["angel", "Friskers", "pawprint_halo", "Paw-print halo", "#efcaac"],
 	"Boop": ["angel", "Delivery Boy", "messenger_halo", "Special-delivery halo", "#e7b996"],
-	"Jess": ["demon", "Vintage Vixen", "horns_sass", "Sass horns", "#eec4a6"],
+	"Jess": ["demon", "Vintage Virago", "horns_sass", "Sass horns", "#eec4a6"],
 	"SysopSeraph": ["angel", "Sysop Seraph", "uptime_halo", "Uptime halo", "#eabb9a"],
 	"GloatImp": ["demon", "Trash-Talk Imp", "horns_gloat", "Headset horns", "#c9503f"],
 	"SugarwingSeraph": ["angel", "Sugarwing Seraph", "toque_halo", "Toque halo", "#efc6a6"],
