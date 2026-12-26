@@ -641,6 +641,20 @@ func _read_editor() -> void:
 		if mode != "menu" or _closing or _map_screen != null:
 			return
 		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
+	# (and what draws some of the props: they come with the props of the round, but in Creative any prop may be put down next)
+	for part: String in PROP_PARTS:
+		if mode != "menu" or _closing or _map_screen != null:
+			return
+		_prop_parts.append(await OffMain.run(func(): return load("res://scripts/%s.gd" % part), "prop scripts"))
+
+
+# The scripts that props' own scripts read when first asked for (acre_props.gd and so on), not before the menu.
+const PROP_PARTS := [
+	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
+	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
+	"pool_toys", "refined_city",
+]
+var _prop_parts := []   # (held, so they stay)
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)

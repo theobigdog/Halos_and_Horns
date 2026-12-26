@@ -29,7 +29,12 @@ extends Node3D
 const CP = preload("res://scripts/classic_props.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const Sfx = preload("res://scripts/sfx.gd")
-const Finish = preload("res://scripts/finish_switches.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Finish: GDScript:
+	get:
+		if Finish == null:
+			Finish = load("res://scripts/finish_switches.gd")
+		return Finish
 
 const KINDS := {
 	"power_lever_wall_modern": "Lever on a wall (modern, industrial)",

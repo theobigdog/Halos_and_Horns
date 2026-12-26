@@ -40,6 +40,7 @@ static func left(placed: Array, scatter: bool) -> Array:
 static func make(kinds: Array, ms: int) -> Array:
 	var out := []
 	var until := Time.get_ticks_msec() + ms
+	var _acts: GDScript = PropLib.PropAnims.Animator   # (what moves them at a press of E: read here, not at the first press)
 	while not kinds.is_empty() and Time.get_ticks_msec() < until:
 		var k: String = kinds.pop_front()
 		_made[_key(k)] = true

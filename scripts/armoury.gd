@@ -32,7 +32,12 @@
 # P.begin / P.into.
 extends RefCounted
 
-const FW = preload("res://scripts/fine_ware.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var FW: GDScript:
+	get:
+		if FW == null:
+			FW = load("res://scripts/fine_ware.gd")
+		return FW
 const CP = preload("res://scripts/classic_props.gd")
 const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
