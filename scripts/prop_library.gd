@@ -282,6 +282,12 @@ static func of_piece(p: Dictionary) -> String:
 	return key
 
 
+# The kind of prop a placed piece is in a game, with all that was set on it in Creative.
+static func placed(p: Dictionary) -> String:
+	return with_fixed(with_color(with_state(scaled(of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
+			bool(p.get("fixed", false)))
+
+
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
 # and test tubes "with adjustable colors when placing them") is its own type too, "<type>^rrggbb" (after any
 # @scale / #state, before a fixed "!"), registered when the map loads on every screen: a demon who possesses or copies

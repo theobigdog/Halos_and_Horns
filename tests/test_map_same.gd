@@ -1,6 +1,6 @@
 # A map comes out the same however it is built: at once on the main thread; its pieces made on a worker behind the
 # loading screen (main._map_work, Dec 20); with what map_cache.gd keeps on disk being written; with it read back; with only
-# half of it there; and with it damaged. Every node of the two worlds is compared in order: class, place, every
+# half of it there; with it damaged; and with what copies of the game made of it (piece_copies.gd, Dec 25). Every node of the two worlds is compared in order: class, place, every
 # mesh's vertices, every collision shape, every MultiMesh, the materials' shaders and values, and the numbers the game
 # keeps about the map (keep-clear spots, props, shrine). Then a round's props laid out on it, each kind made ahead or not
 # (props_ahead.gd, Dec 21). Meshes are kept for the whole run once made, so each way is
@@ -13,6 +13,7 @@ extends SceneTree
 const MapData = preload("res://scripts/map_data.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
+const PieceCopies = preload("res://scripts/piece_copies.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 # The rebuilt sets (finish_*.gd): between them every substance those files have, for a mesh off the disk asks for its material
 # by name when nothing has been built yet.
@@ -139,7 +140,10 @@ func _run() -> void:
 		var got := {}
 		var kept := false
 		_empty(DIR)
-		for w in ["once", "worker", "write", "read", "half", "damaged"]:
+		for w in ["once", "worker", "write", "read", "half", "damaged", "copied"]:
+			if w == "copied":
+				_empty(DIR)
+				await _copies(file)
 			if w == "half":
 				var i := 0
 				for n in DirAccess.get_files_at(DIR):
@@ -164,6 +168,8 @@ func _run() -> void:
 				check(kept, "%s: some of it kept on disk (%s)" % [str(file).get_file(), cache])
 			elif w == "read" and kept:   # (a map of nothing slow has nothing to keep)
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
+			elif w == "copied" and kept:
+				check(not cache.begins_with("0 "), "%s: the copies' files are read (%s)" % [str(file).get_file(), cache])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
 			if w == "read" and file == own:
@@ -173,7 +179,7 @@ func _run() -> void:
 		check(got["once"].size() > 20, "%s: built" % str(file).get_file())
 		if file.get_file().begins_with("catalog_"):
 			DirAccess.remove_absolute(file)
-		for w in ["worker", "write", "read", "half", "damaged"]:
+		for w in ["worker", "write", "read", "half", "damaged", "copied"]:
 			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w])
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
@@ -182,9 +188,17 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
+# Three copies of the game make what they can of this map, till they end by themselves.
+func _copies(file: String) -> void:
+	PieceCopies.launch(3, {"map": file, "quality": load("res://scripts/graphics.gd").quality, "cache": DIR, "longest": 900}, ["--path", ProjectSettings.globalize_path("res://")])
+	while PieceCopies.running() > 0:
+		await create_timer(0.2).timeout
+	PieceCopies.stop()
+
+
 # In a game of its own: the map built `how`, written down line by line.
 func _dump(how: String, into: String, file: String) -> void:
-	MapCache.enabled = how in ["write", "read", "half", "damaged"]
+	MapCache.enabled = how in ["write", "read", "half", "damaged", "copied"]
 	MapCache.dir = DIR
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
 	if how == "once":

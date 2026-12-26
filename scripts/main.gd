@@ -535,6 +535,7 @@ func _map_slice_over() -> bool:
 
 
 func _drop_map_later() -> void:
+	MapCache.PieceCopies.stop(booted)   # (they are at the map that was remembered)
 	if _map_later == "":
 		return
 	_map_later = ""
@@ -577,6 +578,7 @@ func _map_work() -> void:
 		_read_editor()
 		return
 	var t := Time.get_ticks_msec()
+	MapCache.PieceCopies.look(m, path)   # (a map this build has never made: copies of the game make a share, piece_copies.gd)
 	var made := {}
 	_made_lots.append(made)
 	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
@@ -716,6 +718,7 @@ func _when_map_ready(go: Callable) -> void:
 		_map_screen = null
 		if mode != "menu":
 			return   # (joined a game meanwhile)
+	MapCache.PieceCopies.stop()   # (the round has the processors to itself)
 	go.call()
 
 
@@ -1538,8 +1541,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_color(PropLib.with_state(PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
-					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))])
+			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))])
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
 				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
@@ -1801,10 +1803,11 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	var i := from
 	var until := Time.get_ticks_msec() + (600 if _map_hurry else 200)   # (between two lots the worker stands idle for a frame)
 	while i < pieces.size() and token == _map_token and _map_go and not BgTasks.stopping and Time.get_ticks_msec() < until:
-		var p: Dictionary = pieces[i]
+		var at := MapCache.PieceCopies.next(pieces, i, terrain)   # (one that a copy of the game is at just now comes last)
+		var p: Dictionary = pieces[at]
 		i += 1
 		if p["type"] in MADE_AHEAD:
-			made[i] = [p, _piece_node(p, terrain)]
+			made[at + 1] = [p, _piece_node(p, terrain)]
 			if p["type"] == "building":
 				HollowBuildings.size(p["kind"])   # (asked as it goes in; some kinds build their first look to know it)
 	Models.festive = was
@@ -3839,6 +3842,7 @@ func close_game() -> void:
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if _settings_loaded:
 		_save_settings()
+	MapCache.PieceCopies.stop()
 	BgTasks.stopping = true
 	Bodies.BodyBuilder.wind_down()
 	var saving := preload("res://scripts/cache_guard.gd").closing()   # (a pipeline cache save under way at quit: a hang)
