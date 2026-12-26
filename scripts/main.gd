@@ -531,6 +531,8 @@ func _tick_map_later() -> void:
 
 
 func _map_slice_over() -> bool:
+	if _map_later == "":
+		return false   # (Creative's ground, editor._rebuild_ground: only the menu's map is let go on by _tick_map_later)
 	return Time.get_ticks_usec() - _map_slice > (MAP_HURRY_US if _map_hurry else 6000)
 
 
@@ -538,9 +540,11 @@ func _drop_map_later() -> void:
 	if _map_later == "":
 		return
 	_map_later = ""
-	MapCache.drop()
 	ShaderAhead.go(false)
-	get_tree().create_timer(30.0).timeout.connect(ShaderAhead.drop)   # (another map is coming: it may want some of them)
+	get_tree().create_timer(30.0).timeout.connect(func():   # (another map is coming, or Creative, which mostly opens this very one: they may want some of them)
+		ShaderAhead.drop()
+		if _map_later == "":
+			MapCache.drop())
 	_map_token += 1
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
@@ -630,13 +634,13 @@ func _map_work() -> void:
 func _read_editor() -> void:
 	if _map_hurry:
 		await get_tree().create_timer(5.0).timeout
-	# (first the building scripts nobody has asked for yet, one at a time on a worker: its palette asks them all)
+	if _editor_gd == null and mode == "menu" and not _closing and _map_screen == null:
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
+	# (then the building scripts nobody has asked for yet, one at a time on a worker: a map opened there may want any of them)
 	for part: String in HollowBuildings.PARTS:
-		if mode != "menu" or _closing:
+		if mode != "menu" or _closing or _map_screen != null:
 			return
 		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
-	if _editor_gd == null and mode == "menu" and not _closing:
-		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)
@@ -1811,7 +1815,7 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	return i
 
 
-# Creative opens a map (editor.open_shown): the same, behind a loading screen of its own, till warm_done.
+# Creative opens a map (editor.open_shown): its own copies of the pieces, the same way, behind a loading screen of its own, till warm_done.
 func warm_map(m: Dictionary) -> Dictionary:
 	var made := {}
 	_made_lots.append(made)
@@ -1820,14 +1824,14 @@ func warm_map(m: Dictionary) -> Dictionary:
 	set_process_unhandled_input(false)
 	OffMain.serve_ms = 14.0
 	Models.entry("")
+	for p in m["pieces"]:
+		if p["type"] == "prop":
+			editor._prop_look(p)   # (a prop of its own size or color is put in prop_library.gd's table: not while a worker reads it)
 	var n := 0
 	while n < m["pieces"].size() and not _closing and editor.active():
 		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
-		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map")
+		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map", true)
 		n = got if got is int else m["pieces"].size()
-	_map_screen.step(0.95, "map")
-	for i in 3:
-		await get_tree().process_frame   # (the bar gets there: the last of it takes a moment)
 	return made
 
 
@@ -1846,14 +1850,12 @@ func _warm_lot(pieces: Array, terrain: Dictionary, festive: bool, from: int, mad
 	var was := Models.festive
 	Models.festive = festive
 	var i := from
-	var until := Time.get_ticks_msec() + 200
+	var until := Time.get_ticks_msec() + 600
 	while i < pieces.size() and not BgTasks.stopping and Time.get_ticks_msec() < until:
 		var p: Dictionary = pieces[i]
 		i += 1
-		if p["type"] in MADE_AHEAD:
-			made[i] = [p, _piece_node(p, terrain)]
-			if p["type"] == "building":
-				HollowBuildings.size(p["kind"])
+		if editor.ahead_of(p):
+			made[i] = [p, editor.made_kept(p, terrain)]
 	Models.festive = was
 	return i
 
@@ -2894,7 +2896,7 @@ func _build_menu() -> void:
 	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
-	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
+	_button(box, "Creative (build maps)", creative_pressed)   # (has a map of its own: no waiting for this one)
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
 	box.add_child(HSeparator.new())
 	_button(box, "Host a game", _when_map_ready.bind(_on_host_relay_pressed))
@@ -4179,6 +4181,41 @@ func _stand_under_view() -> void:
 	player.pivot.rotation.y = 0.0
 	player.pivot.rotation.x = clampf(_editor_view["pitch"], player.LOOK_DOWN, player.LOOK_UP)
 	_editor_view = {}
+
+
+# The menu's button. The first time, Creative's script is still to be read and its panels made: behind a loading screen.
+func creative_pressed() -> void:
+	if _map_screen != null:
+		return   # (pressed twice)
+	if editor != null or not _map_can_wait():
+		open_editor()
+		return
+	_map_screen = LoadingScreen.new()
+	add_child(_map_screen)
+	_drop_map_later()   # (Creative has a map of its own: the worker is wanted here)
+	_loading_up(true)
+	title_screen.hold(true)
+	_map_screen.step(0.5, "menus", 0.9)
+	if _editor_gd == null:
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
+	await get_tree().process_frame
+	FrameProbe.note("Creative: itself")
+	var made: Node = _editor_gd.new()
+	made.main = self
+	add_child(made)
+	await made.get_ready()
+	_loading_up(false)
+	title_screen.hold(false)
+	if mode == "menu" and editor == null and not _closing:
+		editor = made
+		open_editor()
+		FrameProbe.note("")
+		for i in 3:
+			await get_tree().process_frame   # (its first look, before anybody sees it)
+	elif editor != made:
+		made.queue_free()   # (joined a game meanwhile)
+	_map_screen.finish()
+	_map_screen = null
 
 
 func open_editor() -> void:

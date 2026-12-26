@@ -3,8 +3,9 @@
 # half of it there; and with it damaged. Every node of the two worlds is compared in order: class, place, every
 # mesh's vertices, every collision shape, every MultiMesh, the materials' shaders and values, and the numbers the game
 # keeps about the map (keep-clear spots, props, shrine). Then a round's props laid out on it, each kind made ahead or not
-# (props_ahead.gd, Dec 21). Meshes are kept for the whole run once made, so each way is
-# built in a game of its own (this script again, with --dump=).
+# (props_ahead.gd, Dec 21). Then Creative's own copy of it: opened in one go; a little at a time, its pieces made on a worker
+# (editor._open_slowly); with its files written and read; and from the files a round of the map left. Meshes are kept for the
+# whole run once made, so each way is built in a game of its own (this script again, with --dump=).
 #   godot --headless -s res://tests/test_map_same.gd                    (a map of its own, hills and all)
 #   godot --headless -s res://tests/test_map_same.gd -- <map.json> ...  (these too)
 #   godot --headless -s res://tests/test_map_same.gd -- --all           (every building kind and look, every model: ~10 min)
@@ -139,7 +140,9 @@ func _run() -> void:
 		var got := {}
 		var kept := false
 		_empty(DIR)
-		for w in ["once", "worker", "write", "read", "half", "damaged"]:
+		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read"]:
+			if w == "creative write":
+				_empty(DIR)
 			if w == "half":
 				var i := 0
 				for n in DirAccess.get_files_at(DIR):
@@ -152,17 +155,17 @@ func _run() -> void:
 			DirAccess.remove_absolute(to)
 			var said := []
 			OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/test_map_same.gd", "--",
-					"--dump=" + w, "--into=" + to, "--dir=" + DIR, file], said, true)
+					"--dump=" + w.replace(" ", "_"), "--into=" + to, "--dir=" + DIR, file], said, true)
 			var text := "\n".join(PackedStringArray(said))
 			if "SCRIPT ERROR" in text:
 				print(text.substr(text.find("SCRIPT ERROR"), 1200))
 			check(not "SCRIPT ERROR" in text, "%s: no script errors (%s)" % [str(file).get_file(), w])
 			var cache := str(said).get_slice("cache: ", 1).get_slice("written", 0)
-			if w == "write":
+			if w in ["write", "creative write"]:
 				kept = not cache.contains(", 0 ")
 			if w == "write" and file == own:
 				check(kept, "%s: some of it kept on disk (%s)" % [str(file).get_file(), cache])
-			elif w == "read" and kept:   # (a map of nothing slow has nothing to keep)
+			elif w in ["read", "creative round", "creative read"] and kept:   # (a map of nothing slow has nothing to keep)
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
@@ -175,6 +178,9 @@ func _run() -> void:
 			DirAccess.remove_absolute(file)
 		for w in ["worker", "write", "read", "half", "damaged"]:
 			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w])
+		check(got["creative once"].size() > 20, "%s: opened in Creative" % str(file).get_file())
+		for w in ["round", "worker", "write", "read"]:
+			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), "from a round's files" if w == "round" else w])
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
 	DirAccess.remove_absolute(DIR)
@@ -184,10 +190,19 @@ func _run() -> void:
 
 # In a game of its own: the map built `how`, written down line by line.
 func _dump(how: String, into: String, file: String) -> void:
-	MapCache.enabled = how in ["write", "read", "half", "damaged"]
+	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read"]
 	MapCache.dir = DIR
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
-	if how == "once":
+	if how.begins_with("creative"):
+		main.open_editor()
+		if how == "creative_once":
+			main.editor.open(file)
+		else:
+			await main.editor._open_slowly(file)
+		for i in 2:   # (waters that touch become one: water_deep.gd join_up)
+			await process_frame
+		main.editor.process_mode = Node.PROCESS_MODE_DISABLED
+	elif how == "once":
 		main.load_map(MapData.load_file(file), file)
 		main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
 	else:
@@ -199,13 +214,13 @@ func _dump(how: String, into: String, file: String) -> void:
 		while main.map_pending() and Time.get_ticks_msec() - t < 300000:
 			await process_frame
 			main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
-	if how != "once":
+	if how in ["worker", "write", "read", "half", "damaged"]:
 		for n: Node in PropsAhead.make(PropsAhead.left(main.PLACED_PROPS, true), 600000):   # (what the menus and the lobby do bit by bit)
 			n.free()
 	for i in 5:   # (the sky settles: the scenery takes its light from it)
 		await process_frame
 	var f := FileAccess.open(into, FileAccess.WRITE)
-	f.store_string("\n".join(_world()))
+	f.store_string("\n".join(_creative() if how.begins_with("creative") else _world()))
 	f.close()
 	print("cache: %d read, %d written" % [MapCache.hits, MapCache.misses])
 	var unworn := []
@@ -302,10 +317,37 @@ func _world() -> Array:
 	return out
 
 
+# Creative's: the ground, each piece as it stands there and what is noted about it (its box, what it was made from).
+func _creative() -> Array:
+	var out := []
+	var ed: Node = main.editor
+	_node(main.world_root, "", out)
+	out.append("%d pieces, %d nodes, %d boxes" % [ed.map["pieces"].size(), ed.nodes.size(), ed._boxes.size()])
+	for i in ed.nodes.size():
+		var n: Node3D = ed.nodes[i]
+		if ed.map["pieces"][i]["type"] == "shrine":   # (its runes pulse by the clock)
+			for m in n.find_children("*", "Node3D", true, false).filter(func(x): return "_rune_mats" in x).map(func(x): return x._rune_mats).reduce(func(a, b): return a + b, []):
+				m.emission_energy_multiplier = 1.0
+		var notes := []
+		for m in n.get_meta_list():
+			notes.append("%s=%s" % [m, var_to_str(n.get_meta(m)) if m != &"land" else hash(var_to_str(n.get_meta(m)))])
+		notes.sort()
+		var turns: bool = n.find_children("*", "", true, false).any(func(x): return x.has_method("_process"))
+		out.append("piece %d child %d box %s %s" % [i, n.get_index(), ed._boxes.get(i) if not turns else ed._boxes.has(i), notes])
+		_node(n, "piece", out)
+	var units := []
+	for k: String in ed._unit_sizes:
+		units.append("%s %s" % [k, ed._unit_sizes[k] if not k.begins_with("disco_ball") else ""])   # (it turns by the clock)
+	units.sort()
+	out.append("unit sizes %s" % [units])
+	out.append("camera %s selected %d dirty %s undo %d" % [ed.camera.transform, ed.selected, ed.dirty, ed._undo.size()])
+	return out
+
+
 # (`moving`: under something that animates itself by the clock: a swing, a mirror ball. Its parts' shapes and meshes still
 # count, where they are at that moment doesn't.)
 func _node(n: Node, path: String, out: Array, moving := false) -> void:
-	moving = moving or n.has_method("_process") or n.has_method("_physics_process")
+	moving = moving or n.has_method("_process") or n.has_method("_physics_process") or n.is_in_group("start_floater")
 	var line := "%s/%s" % [path, n.get_class()]
 	if n.get_script() != null:
 		line += "(%s)" % str(n.get_script().resource_path).get_file()
