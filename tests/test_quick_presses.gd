@@ -1,6 +1,5 @@
-# E on what stays as it was left (Dec 25; Ted: "Reaction time between when I, as a pumpkin, clicked e to toggle its lighting
-# effect, and when the effect actually toggled is a bit delayed. You should be able to hit e somewhat rapidly and it would
-# just flicker"): it shows within a frame or two, fast presses all count, and every screen ends up the same as the presser's.
+# E on what stays as it was left (Dec 25: a pumpkin's light came late, and hammering E should make it
+# flicker): it shows within a frame or two, fast presses all count, and every screen ends up the same as the presser's.
 #   godot --headless -s res://tests/test_quick_presses.gd [-- --port=47865]
 extends "res://tests/test_seen_online.gd"
 
@@ -96,11 +95,23 @@ func _alone() -> void:
 			while Time.get_ticks_msec() - at < EVERY * 1000.0:
 				await process_frame
 		check(shown == 10 and took.max() <= 1 and p.anim_presses == 10, "%s, alone: ten presses at 8 a second, %d of them shown, frames from press to light %s" % [form, shown, took])
+	# (the key's own way, player._unhandled_input, goes straight here; without a window there is no mouse to hold it with)
+	p.force_possess(PUMPKIN)
+	await pause(0.6)
+	var work := 0
+	for i in 20:
+		p._anim_cd = 0.0
+		var t := Time.get_ticks_usec()
+		p.try_door()
+		p.try_animate()
+		work = maxi(work, Time.get_ticks_usec() - t)
+	check(work < 4000, "the work done on a press: %.1f ms at most" % (work / 1000.0))
 	# the tricks that take a moment still do
 	p.force_possess("rocking_chair")
 	await pause(0.6)
 	check(p.try_animate() and not p.try_animate(), "a trick (the rocking chair) isn't started twice at once")
-	await pause(0.1)
+	for i in 6:
+		await physics_frame
 	check(not p.try_animate(), "...nor 0.1 s later")
 	p.unpossess()
 

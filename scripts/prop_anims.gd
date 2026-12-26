@@ -59,8 +59,8 @@ const FUSE_TIME := 1.5       # s from pressing E to the bang
 const KABOOM_RADIUS := 6.0   # m: angels this close are dazed
 const KABOOM_DAZE := 1.5     # s they can't move or throw
 const COOLDOWN := 0.5        # s between presses (the host allows a little less): the tricks, which take a moment to play
-# What stays as it was left (a light, a lid, a mess: STATEFUL) goes over as fast as the key does (Ted, Dec 25: "You should be
-# able to hit e somewhat rapidly and it would just flicker"): half a second between presses swallowed three in four of them.
+# What stays as it was left (a light, a lid, a mess: STATEFUL) goes over as fast as the key does (Dec 25: hammering E should
+# make a light flicker): half a second between presses swallowed most of them.
 const FLIP_COOLDOWN := 0.05  # s: quicker than any finger (first guess)
 
 # Firework rockets (Ted, Nov 29: "when triggered, the firework rocket immediately begins to shoot vertically
