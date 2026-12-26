@@ -330,8 +330,30 @@ func _by_now(s: Array) -> Array:
 		s[5] = Rides.aboard(get_tree(), Transform3D(Basis(Vector3.UP, s[2]), s[1]), solid[0], solid[1], s[4])
 	if s[5].is_empty():
 		return []
-	var xf := Rides.aboard_now(s[5], Rides.host_now())
+	var xf := Rides.aboard_now(s[5], _till_it_went(s, Rides.host_now()) if form != "" else Rides.host_now())
 	return [s[0], xf.origin, s[2] + wrapf(xf.basis.get_euler().y - s[2], -PI, PI), s[3]]
+
+
+# They look like a thing that stood on goods, and those are gone on this screen, before word comes that they fall (Dec 26: the belt under them
+# took them on till then, up to 0.3 m through the air, where a real one falls straight down). They go no further than they were as it went.
+var _it_went := -1.0         # when, by the host's clock (-1: it is there)
+
+func _till_it_went(s: Array, t: float) -> float:
+	var r: Node3D = s[5][0]
+	var seat: Dictionary = s[5][1]
+	if seat.has("on"):
+		if Rides.goods(get_tree(), instance_from_id(seat["on"])).is_empty():
+			if _it_went < 0.0:
+				_it_went = t
+			seat["till"] = minf(seat["till"], r.own(_it_went))
+		elif s[4] > _it_went:
+			_it_went = -1.0
+	elif _it_went >= 0.0:
+		if not r.on_its_floor(s[1], s[4]):
+			return minf(t, maxf(_it_went, s[4]))
+		if s[4] > _it_went:
+			_it_went = -1.0
+	return t
 
 
 # Does a wall hold them up there, as far as we have heard?

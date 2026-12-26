@@ -247,6 +247,7 @@ func _run() -> void:
 	await round_as("demon")
 	await _among_the_goods()
 	await _held_up()
+	await _comes_down()
 	await _in_a_cabin()
 	await _on_and_off()
 	await _rows()
@@ -327,6 +328,46 @@ func _held_up() -> void:
 	await go(2.5)
 	check(looked[0] > 3 and legs.max() < 0.3, "...in their own body they are seen standing there, not walking on the spot (%.2f and %.2f m/s)" % legs)
 	await clear_up([r])
+
+
+# What they stand on is shoved away: the others see them come down straight, as the real one does, and not taken along through the air.
+func _comes_down() -> void:
+	var r := ride("conveyor_belt", ORG)
+	var s: float = sd(r, ORG + Vector3(-2.0, 0, r.path.bend)).x
+	var on := Vector3.UP * PropLib.height("crate")
+	var low := goods("crate", on_belt(r, s))
+	var other := goods("crate", on_belt(r, s + 1.6))
+	var real := goods("pot", on_belt(r, s + 1.6).translated(on))
+	for i in 8:
+		await physics_frame
+	be("pot", Transform3D(low.global_transform.basis, low.global_position + on))
+	watch("demon")
+	await go(1.0)
+	for c: Node3D in [low, other]:
+		c.set_meta("moved_to", Vector3.ZERO)
+		c.global_position = ORG + Vector3(0, 0, -400)
+	main._fall_off(real)
+	var from := sd(r, player.global_position).x
+	var from_real := sd(r, real.global_position).x
+	var fell := [0.0, 0.0, 0.0]     # how far along the belt they are drawn at most while they come down
+	var n := [0, 0]
+	seen = func() -> void:
+		for k in 3:
+			var at: Vector3 = real.global_position if k == 2 else drawn(k).global_position
+			if at.y > r.global_position.y + r.path.top + 0.1 and at.y < r.global_position.y + r.path.top + on.y - 0.05:
+				fell[k] = maxf(fell[k], absf(ahead(r, from_real if k == 2 else from, sd(r, at).x)))
+				if k < 2:
+					n[k] += 1
+	await go(2.0)
+	seen = Callable()
+	var gap: float = ahead(r, from, from_real)
+	var apart := []
+	for k in 2:
+		apart.append(absf(ahead(r, sd(r, drawn(k).global_position).x, sd(r, real.global_position).x) - gap))
+	# (a few cm: the host may have sent on where they'd be by then, just before it heard that they fall)
+	check(n.min() > 5 and fell[2] < 0.03 and maxf(fell[0], fell[1]) < 0.08 and apart.max() < 0.03,
+			"the crate under them is shoved away: they are seen to come down %.0f and %.0f mm along the belt at most (a real one %.0f), and to ride on as far from that as before (%.0f and %.0f mm off)" % [fell[0] * 1000.0, fell[1] * 1000.0, fell[2] * 1000.0, apart[0] * 1000.0, apart[1] * 1000.0])
+	await clear_up([r, low, other, real])
 
 
 func _in_a_cabin() -> void:

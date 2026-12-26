@@ -1140,7 +1140,9 @@ var _lies_as_left := false     # we haven't moved since the last one
 
 
 # `impulse`: as knock.gd hit(). The host (or practice) decides it: main.bump.
-func shove(impulse: Vector3) -> void:
+# `drops`: the goods that we stood on, on a belt or in a cabin, are gone. Then we fall as a real one does (main.gd _fall_off), straight down and
+# with the little hop, till we are on the belt ourselves (Dec 26: the belt had us along with it already in the air).
+func shove(impulse: Vector3, drops := false) -> void:
 	if possessed_type == "" or _prop_visual() == null or PropLib.is_fixed(possessed_type) or _pull_time > 0.0:
 		return
 	if _own_way():
@@ -1150,7 +1152,7 @@ func shove(impulse: Vector3) -> void:
 	if _shove == null:
 		clear_dash()
 		_slim(true)
-		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift)
+		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift, drops)
 	_shove.hit(impulse)
 
 
@@ -2644,6 +2646,9 @@ func _ride_along() -> void:
 				on = []
 		if put > PUT_THERE:
 			path_t = host_t
+		elif _on_goods_as_one(on) and on[0].gone_from_under(on, global_position, path_t) and _ride_at(global_position + Vector3.UP * 0.2, 0.5).size() < 3:
+			_ride_through(0, true)   # (past what still has a side of us)
+			shove(Vector3.ZERO, true)
 	if _mantle_time > 0.0:   # (this step ends without a _ride_check: we go with what we pull ourselves up onto)
 		ride_at = -1.0 if on.is_empty() or on[0].path == null else host_t
 	if on.is_empty() or on[0].path == null:
@@ -2818,6 +2823,8 @@ func _ride_check() -> void:
 				if c.get_normal().y > 0.7 and on != [] and (possessed_type == "" or on[0].path == null):
 					_ride_on = on
 					break
+	elif _shove != null and _shove.in_the_air() and not was.is_empty() and is_instance_valid(was[0]) and was[0].path != null:
+		return   # (what we go with isn't taken along till it is down: nor are we, and the others are to know)
 	elif not was.is_empty() and is_instance_valid(was[0]) and not flying and velocity.y <= 0.5:
 		# (didn't jump, just lost the floor for a step: on a slow frame the deck moves further under the body between
 		# steps. Still over the ride, it keeps riding, or that step's turn is lost and a disguise falls behind; Dec 17)
@@ -2828,8 +2835,16 @@ func _ride_check() -> void:
 		var ahead: Vector3 = was[0].carry(global_position, int(was[1]), last, last + 0.1) - global_position if ride_held <= 0.0 else Vector3.ZERO
 		velocity.x += ahead.x / 0.1
 		velocity.z += ahead.z / 0.1
+	# (off those goods and not down on it yet: the next step sees whether they are gone from under us, and how we fall then)
+	if _ride_on.size() < 3 and velocity.y <= 0.5 and _on_goods_as_one(was) and not was[0].on_its_floor(global_position, path_t):
+		_ride_on = was
 	if not _ride_on.is_empty() and _ride_on[0].path != null:
 		ride_at = path_t
+
+
+# Do we stand, as a thing and without moving ourselves, on goods that ride?
+func _on_goods_as_one(on: Array) -> bool:
+	return on.size() > 2 and is_instance_valid(on[0]) and possessed_type != "" and _shove == null and _pull_time <= 0.0 and not PropLib.is_fixed(possessed_type) and not _own_way()
 
 
 func _ride_at(from: Vector3, down: float) -> Array:

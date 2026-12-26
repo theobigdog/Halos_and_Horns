@@ -813,6 +813,19 @@ func left_in_the_air() -> Array:
 	return out
 
 
+# The same for somebody who looks like a thing: are the goods they stood on (`on`: goods' answer) gone from under their middle by the moment `t`?
+func gone_from_under(on: Array, at: Vector3, t: float) -> bool:
+	var c := instance_from_id(on[2]) as Node
+	var now := goods(get_tree(), c) if c != null and _is_there(c) else []
+	if now.is_empty() or now[0] != self:
+		return true
+	var type := type_of(c)
+	for own_look: String in ["form", "possessed_type"]:   # (somebody who looks like one as well)
+		if c.get(own_look) is String and c.get(own_look) != "":
+			type = c.get(own_look)
+	return _top_under(type, _place(now[3], own(t)), _frame.global_transform.affine_inverse() * at, REST_SLACK) == -INF
+
+
 # ...and what stands on that prop, or on something on it.
 static func standing_on(tree: SceneTree, prop: Node) -> Array:
 	for r in with_paths(tree):

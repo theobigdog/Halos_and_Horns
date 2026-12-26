@@ -220,6 +220,9 @@ func _ride_along() -> void:
 			on = _ride_at(0.5)
 		if put > Player.PUT_THERE:
 			path_t = t
+		elif _on_goods_as_one(on) and on[0].gone_from_under(on, global_position, path_t) and _ride_at(0.5).size() < 3:
+			_ride_through(0, true)   # (it falls as a real one does: player.gd)
+			shove(Vector3.ZERO, true)
 	if on.is_empty() or _shove != null:   # (going with a shove, what we go with is taken along, and we with it: went_along)
 		_ride_seat = {}
 		_ride_waits = false
@@ -323,15 +326,21 @@ func _ride_check() -> void:
 		for i in get_slide_collision_count() if _ride_on.is_empty() and form == "" else 0:   # (half over its edge: a thing rides by its middle alone)
 			if get_slide_collision(i).get_normal().y > 0.7 and _ride_on.is_empty():
 				_ride_on = _ride_of(get_slide_collision(i).get_collider())
-	elif not was.is_empty() and is_instance_valid(was[0]):
+	elif not was.is_empty() and is_instance_valid(was[0]) and not (_shove != null and _shove.in_the_air()):
 		if velocity.y <= 0.5:
 			_ride_on = _ride_at(0.8)
 		elif form == "" and ride_held <= 0.0:   # (a hop off it keeps its speed)
 			var ahead: Vector3 = was[0].carry(global_position, int(was[1]), path_t, path_t + 0.1) - global_position
 			velocity.x += ahead.x / 0.1
 			velocity.z += ahead.z / 0.1
+	if _ride_on.size() < 3 and velocity.y <= 0.5 and _on_goods_as_one(was) and not was[0].on_its_floor(global_position, path_t):
+		_ride_on = was
 	if not _ride_on.is_empty():
 		ride_at = path_t
+
+
+func _on_goods_as_one(on: Array) -> bool:
+	return on.size() > 2 and is_instance_valid(on[0]) and form != "" and _shove == null and not PropLib.is_fixed(form) and not _walks
 
 
 func _ride_at(down: float) -> Array:
@@ -381,14 +390,14 @@ var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_p
 var _lift := 0.0                            # ...and how far that is raised
 
 
-func shove(impulse: Vector3) -> void:
+func shove(impulse: Vector3, drops := false) -> void:
 	if form == "" or PropLib.is_fixed(form) or _walks:
 		return
 	if _shove == null:
 		var slim := Shoved.slimmer(form, Player.SLIMMER)
 		_shape.shape = slim[0]
 		_shape.position.y -= slim[1]
-		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift)
+		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift, drops)
 	_shove.hit(impulse)
 
 

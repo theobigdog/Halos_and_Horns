@@ -124,6 +124,7 @@ func _run() -> void:
 	await _many_waiting()
 	_fair_turns()
 	await _belt_stops()
+	await _falls_alike()
 	await _decoys()
 	await _others_hear()
 	await _joins_a_stack()
@@ -928,6 +929,32 @@ func _belt_stops() -> void:
 			"the belt stops while three wait at a hatch: they are shoved off all the same, the one in the middle after %.2f s, a demon after %.2f, a decoy after %.2f" % gone)
 	check(waited[0] > 0.02 and waited[0] < main.PUSH_OFF_AFTER and waited.all(func(s: float) -> bool: return absf(s - waited[0]) < 0.03) and left == [10, 10, 10],
 			"...one that was only just there has waited %.3f s by the belt's own time, a demon %.3f, a decoy %.3f, and all stay till it runs again (%s)" % (waited + [left]))
+
+
+# What a pot stands on is shoved away: it falls straight down, hops a little and rides on from there, be it a real one, a demon or a decoy,
+# and however low that was.
+func _falls_alike() -> void:
+	for low: String in ["flour_sack", "books", "bench", "crate"]:
+		var said := []
+		for as_what: String in ["real", "demon", "decoy"]:
+			map_with([[low, -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, PropLib.height(low)]], 20.0, 6.0)
+			await round_as("demon")
+			await step(30)
+			var who := await _instead(main.props[1], as_what)
+			await step(20)
+			var from := sd(who.global_position).x
+			main._prop_rest_here(0, Transform3D(Basis(), Vector3(-8, 0, 12)), 0.0)
+			if as_what == "real":
+				main._fall_off(who)
+			var down := [-1.0, 0.0]
+			for i in 90:
+				await step()
+				if down[0] < 0.0 and who.global_position.y < Belt.TOP + 0.02:
+					down = [(i + 1) * DT, ahead(from, sd(who.global_position).x)]
+			said.append(down + [ahead(from, sd(who.global_position).x)])
+			player.unpossess()
+		var off := said.map(func(s: Array) -> float: return maxf(absf(s[0] - said[0][0]) * Belt.SPEED, maxf(absf(s[1] - said[0][1]), absf(s[2] - said[0][2]))))
+		check(said[0][0] > 0.1 and said[0][1] < 0.01 and off.max() < 0.025, "a pot whose %s is shoved away is down after %.2f s, %.2f m further on, and %.2f m on after 1.5 s; a demon %.2f, %.2f, %.2f, a decoy %.2f, %.2f, %.2f" % ([low] + said[0] + said[1] + said[2]))
 
 
 # A demon who becomes that prop where it is, or a decoy that looks like it in its place ("real": it itself).
