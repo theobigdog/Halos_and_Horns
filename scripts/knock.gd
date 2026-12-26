@@ -505,8 +505,8 @@ func _settle(tell := true) -> void:
 	prop.set_meta("moved_to", prop.global_position)
 	prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
-	if main and not disguise and main.get("held_up") != null:
-		main.held_up.rests(index)
+	if main and main.get("held_up") != null:
+		main.held_up.rests(prop)
 	if main and main.is_authority() and tell and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset)
 		if prop.has_meta("leans") and main.has_method("_settle_props"):

@@ -6964,6 +6964,15 @@ func _stop_settling() -> void:
 	_settle_next.clear()
 
 
+# Does a prop stay where it is, whatever goes from under it? (Fixed, made to hang, a palm's coconut, or on a hook)
+func stays_up(index: int) -> bool:
+	var prop: Node3D = props[index]
+	var type_name: String = prop.get_meta("prop_type", "")
+	return index < PLACED_PROPS.size() and PLACED_PROPS[index].size() > 4 and PLACED_PROPS[index][4] or PropLib.is_fixed(type_name) or PropLib.hangs(type_name) \
+			or not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
+			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))   # (until something knocks it down)
+
+
 func _settle_props(near := Vector3.INF, these := []) -> void:
 	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
 		return
@@ -6992,13 +7001,8 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 		var xf: Transform3D = prop.global_transform
 		if busy and k.has_method("heading") and k.heading() != null:
 			xf = k.heading()   # (on its way somewhere already: there)
-		var placed: bool = i < PLACED_PROPS.size()
-		var may: bool = (placed or i in these) and not busy and not (placed and PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]) \
-				and not PropLib.is_fixed(type_name) and not PropLib.hangs(type_name) \
-				and (i in these or these.is_empty() and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0))
-		if may and not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
-				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
-			may = false   # (hung on a hook: it stays until something knocks it down)
+		var may: bool = (i < PLACED_PROPS.size() or i in these) and not busy \
+				and (i in these or these.is_empty() and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0)) and not stays_up(i)
 		if busy and k.heading() == null:
 			s.ignore([prop.get_rid()])   # (sliding about: nothing to land on, nor to move. Nor is a disguise that does)
 			continue

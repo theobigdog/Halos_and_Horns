@@ -3,8 +3,10 @@
 # does when the real barrel goes, no sooner and no later. So both are looked after here by one measure.
 #
 # Host / practice only. Ten times a second: whoever looks like a prop and has moved, and every prop somebody has knocked
-# (knock.gd says so), "goes": whatever lay on it is watched till that is clear of it, or lies still again. Then, if it has
-# nothing under its middle (or only leant on it), main._settle_props works out how it falls, and every screen plays that.
+# (knock.gd says so), "goes": whatever lay on it is watched till that is clear of it, or lies still again. Then, with nothing
+# under it at all, down it comes, straight (knock.gd, let go rather than shoved: so does a practice bot, and a player hiding on
+# top of it does the same by themselves: player.gd _from_under). Where something still has an edge of it, or it only leant on what
+# went, main._settle_props works out how it falls, and every screen plays that.
 extends Node
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -15,10 +17,10 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const EVERY := 6             # physics steps between looks
 const MOVED := 0.02          # m, or MOVED_TURN radians: somebody has moved
 const MOVED_TURN := 0.04
-const ON := 0.06             # m above it: whatever is met there lies on it
+const ON := LookAlikes.ON    # m above it: whatever is met there lies on it
 const SLIM := 0.02           # m: what only touches its side doesn't
 const STILL := 0.25          # s without moving: it lies still
-const WAIT := 1.0            # s at most that a prop waits for what is going out from under it
+const WAIT := 3.0            # s at most that a prop waits for what is going out from under it (one that rocks and stays takes 1.6)
 const TAKEN := 1.5           # s at most till whoever took a prop over is seen standing there as it...
 const THERE := 1.5           # ...or this near (m): they may have moved off at once
 const FALLS := 6.0           # s at most that something falls: what it fell onto may have gone meanwhile
@@ -28,11 +30,11 @@ const AGAIN_IN := 8.0        # ...in so many s (none should creep on for ever)
 var main: Node
 var _tick := 0
 var _time := 0.0
-var _watch := {}             # prop index -> [when something under it last went, since when it has had nothing under its middle (-1)]
+var _watch := {}             # instance id -> [when something under it last went, since when it has had nothing under its middle (-1), who]
 var _who := {}               # instance id -> [who, type, where its middle was, when it last moved]
 var _taken := []             # [[type, where its middle was, who took it, till when], ...]
 var _gone := []              # [[where the middle of something was that went, when], ...]: the last FALLS s
-var _often := {}             # prop index -> [how often it was let down, since when]
+var _often := {}             # instance id -> [how often it was let down, since when]
 
 
 func _physics_process(delta: float) -> void:
@@ -56,17 +58,17 @@ func _on() -> bool:
 
 # A real prop is about to go from where it lies: knocked away, or falling as what held it up has gone.
 func goes(prop: Node3D) -> void:
-	if _on() and PropLib.TYPES.has(str(prop.get_meta("prop_type", ""))):
-		_left(str(prop.get_meta("prop_type")), _middle(prop), prop)
+	if _on() and _type(prop) != "":
+		_left(_type(prop), _middle(prop), prop)
 
 
-# A prop has come to rest: what it fell onto, or leans on, may have gone meanwhile.
-func rests(index: int) -> void:
-	if not _on() or index < 0 or index >= main.props.size() or not is_instance_valid(main.props[index]):
+# A prop (or a practice bot) has come to rest: what it fell onto, or leans on, may have gone meanwhile.
+func rests(prop: Node3D) -> void:
+	if not _on() or _type(prop) == "":
 		return
-	var at: Vector3 = main.props[index].global_position
-	if not main.props[index].has_meta("leans") or _gone.any(func(g: Array) -> bool: return at.distance_to(g[0]) < 3.0):
-		_watch[index] = [_time, -1.0]
+	var at := prop.global_position
+	if not prop.has_meta("leans") or _gone.any(func(g: Array) -> bool: return at.distance_to(g[0]) < 3.0):
+		_watch[prop.get_instance_id()] = [_time, -1.0, prop]
 
 
 # `user` takes this prop over: till they are seen as it, it still holds up what is on it.
@@ -89,9 +91,18 @@ func _moving(id: int) -> bool:
 	return _who.has(id) and _time - float(_who[id][3]) < STILL
 
 
-static func _middle(prop: Node3D) -> Transform3D:
-	var xf := prop.global_transform.orthonormalized()
-	return Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(str(prop.get_meta("prop_type"))) * 0.5, 0.0))
+# What it is: a loose prop's type, or a practice bot's, which knock.gd moves as well ("": neither).
+static func _type(n: Node) -> String:
+	var t := ""
+	if n.is_in_group("prop"):
+		t = str(n.get_meta("prop_type", ""))
+	elif n.has_method("lie_still"):
+		t = DoorLeaf.form_of(n)
+	return t if PropLib.TYPES.has(t) and not PropLib.is_fixed(t) else ""
+
+
+static func _middle(n: Node3D) -> Transform3D:
+	return LookAlikes.middle(n, _type(n))
 
 
 func _look_at_them() -> void:
@@ -138,17 +149,15 @@ func _left(type: String, mid: Transform3D, by: Node) -> void:
 			q.collision_mask = 1
 			for hit in main.round_root.get_world_3d().direct_space_state.intersect_shape(q, 24):
 				var on: Node = hit["collider"]
-				if skip.has(on) or not on.is_in_group("prop") or not on.has_meta("prop_index") or not (close or on.has_meta("leans")):
-					continue
-				var its := str(on.get_meta("prop_type", ""))
-				if not PropLib.TYPES.has(its) or PropLib.is_fixed(its):
+				var its := "" if skip.has(on) else _type(on)
+				if its == "" or not (close or on.has_meta("leans")):
 					continue
 				var at := _middle(on)
 				if at.origin.y - PropLib.half_tall(its, at.basis) < low + SLIM and not on.has_meta("leans"):
 					continue   # (beside it)
 				skip[on] = true
-				var i := int(on.get_meta("prop_index"))
-				_watch[i] = [_time, _watch[i][1] if _watch.has(i) else -1.0]
+				var i := on.get_instance_id()
+				_watch[i] = [_time, _watch[i][1] if _watch.has(i) else -1.0, on]
 				from.append([its, at])
 
 
@@ -165,9 +174,10 @@ func _let_down() -> void:
 	var fall := []
 	var busy = null   # (what is on the move: looked up once, if it is wanted)
 	for i: int in _watch.keys():
-		var p = main.props[i] if i < main.props.size() else null
-		if not is_instance_valid(p) or not p.is_in_group("prop"):
-			_watch.erase(i)
+		var p = _watch[i][2]
+		var type := _type(p) if is_instance_valid(p) and p.is_inside_tree() else ""
+		if type == "":
+			_watch.erase(i)   # (taken, caught or gone)
 			continue
 		var k: Node = p.get_node_or_null("Knock")
 		if k != null and k.is_physics_processing():
@@ -176,23 +186,30 @@ func _let_down() -> void:
 			continue
 		if busy == null:
 			busy = _on_the_move()
-		var type := str(p.get_meta("prop_type"))
 		var mid := _middle(p)
 		var under := _under(p, type, mid)
 		if under == HOLDS or under == SHELL:
 			_watch[i][1] = -1.0
-			if under == HOLDS and _time - float(_watch[i][0]) > STILL and not busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
+			if under == HOLDS and _time - float(_watch[i][0]) > STILL and not busy.any(func(e: Array) -> bool: return LookAlikes.under(type, mid, e)):
 				_watch.erase(i)
-				if p.has_meta("leans") and _once_more(i):
-					fall.append(i)
+				if p.has_meta("leans") and p.has_meta("prop_index") and _once_more(i):
+					fall.append(int(p.get_meta("prop_index")))
 			continue
 		if _watch[i][1] < 0.0:
 			_watch[i][1] = _time
-		if _time - float(_watch[i][1]) < WAIT and busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
+		if _time - float(_watch[i][1]) < WAIT and busy.any(func(e: Array) -> bool: return e[0] != p and LookAlikes.under(type, mid, e)):
 			continue   # (it is still going out from under it)
 		_watch.erase(i)
-		if _once_more(i):
-			fall.append(i)
+		if not _once_more(i):
+			continue
+		if not p.has_meta("prop_index"):
+			main.Knock.on(main, p, -1, true).hit(Vector3.ZERO)
+		elif main.stays_up(int(p.get_meta("prop_index"))):
+			continue
+		elif p.has_meta("leans") or _edge_on(p, type, mid):
+			fall.append(int(p.get_meta("prop_index")))
+		else:
+			main.knock_prop(int(p.get_meta("prop_index")), Vector3.ZERO)
 	if not fall.is_empty():
 		main._settle_props(Vector3.INF, fall)
 
@@ -218,11 +235,23 @@ func _under(p: Node3D, type: String, mid: Transform3D) -> int:
 	k.free()
 	if hit.is_empty():
 		for t: Array in _taken:
-			if _over(type, mid, [null, t[0], t[1]]):
+			if LookAlikes.under(type, mid, [null, t[0], t[1]]):
 				return HOLDS
 		return NOTHING
 	var on: Node = hit["collider"]
 	return SHELL if on.has_meta("prop_type") and not on.is_in_group("prop") else HOLDS
+
+
+# Does anything still have an edge of it?
+func _edge_on(p: Node3D, type: String, mid: Transform3D) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape(type, -SLIM)
+	q.transform = mid.translated(Vector3.DOWN * ON)
+	q.collision_mask = 1
+	q.exclude = [p.get_rid()]
+	if p.get_world_3d().direct_space_state.intersect_shape(q, 24).any(func(h: Dictionary) -> bool: return main.Knock._solid(h["collider"])):
+		return true
+	return LookAlikes.all(get_tree()).any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] != p and LookAlikes.under(type, mid, e))
 
 
 # Everything prop-shaped that is on the move: [who, type, where its middle is].
@@ -231,16 +260,9 @@ func _on_the_move() -> Array:
 	for p in main.props:
 		if is_instance_valid(p) and p.is_in_group("prop"):
 			var k: Node = p.get_node_or_null("Knock")
-			if k != null and k.is_physics_processing() and k.heading() == null:
-				out.append([p, str(p.get_meta("prop_type")), _middle(p)])
+			if k != null and k.is_physics_processing() and k.heading() == null and _type(p) != "":
+				out.append([p, _type(p), _middle(p)])
 	for e: Array in LookAlikes.all(get_tree()):
 		if is_instance_valid(e[0]) and _moving(e[0].get_instance_id()):
 			out.append(e)
 	return out
-
-
-# Is any of `e` right under this prop?
-static func _over(type: String, mid: Transform3D, e: Array) -> bool:
-	if absf(e[2].origin.x - mid.origin.x) > 6.0 or absf(e[2].origin.z - mid.origin.z) > 6.0 or not PropLib.TYPES.has(e[1]):
-		return false
-	return DoorLeaf._into(mid.translated(Vector3.DOWN * ON), Vector3.ZERO, PropLib.dims(type) * 0.5, PropLib.make_shape(e[1]), e[2]) > 0.0

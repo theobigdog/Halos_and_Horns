@@ -40,8 +40,7 @@ static func of(n: Node) -> Array:
 	if n.has_method("solid_shape"):
 		mid = n.solid_shape()[1]
 	else:
-		var xf: Transform3D = n.global_transform.orthonormalized()
-		mid = Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(form) * 0.5, 0.0))
+		mid = middle(n, form)
 	return [n, form, mid, PropLib.dims(form).length() * 0.5]
 
 
@@ -56,6 +55,20 @@ static func _unseen(n: Node) -> bool:
 static func stands(e: Array) -> Transform3D:
 	var mid: Transform3D = e[2]
 	return Transform3D(mid.basis, mid * Vector3(0.0, PropLib.height(e[1]) * -0.5, 0.0))
+
+
+# Is one of them (or a real prop: [any, type, where its middle is]) right under a prop of this type, whose middle is there?
+const ON := 0.06   # m between the two: it lies on it
+static func under(type: String, mid: Transform3D, e: Array) -> bool:
+	if absf(e[2].origin.x - mid.origin.x) > 6.0 or absf(e[2].origin.z - mid.origin.z) > 6.0 or not PropLib.TYPES.has(e[1]):
+		return false
+	return DoorLeaf._into(mid.translated(Vector3.DOWN * ON), Vector3.ZERO, PropLib.dims(type) * 0.5, PropLib.make_shape(e[1]), e[2]) > 0.0
+
+
+# The middle of a prop, or of anything else that stands as one does.
+static func middle(n: Node3D, type: String) -> Transform3D:
+	var xf := n.global_transform.orthonormalized()
+	return Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(type) * 0.5, 0.0))
 
 
 # The first of them a ray meets, as intersect_ray() tells it ({}: none). `me`: the prop that asks, or somebody's stand-in

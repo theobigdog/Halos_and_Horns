@@ -29,15 +29,18 @@ var passing := []            # bodies we went through, and mustn't be pushed off
 var _p: CharacterBody3D
 var _k: Node
 var _prop: StaticBody3D
+var _snap := 0.0             # how far down our body sticks to the ground by itself
 var _at := Vector3.ZERO      # where the last step left us
 var _rise := 0.0
 var _held := 0.0
 var _way := Vector3.ZERO
 
 
-# `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised.
-func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float) -> void:
+# `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised. `drops`: what we stood
+# on has just gone from under us.
+func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float, drops := false) -> void:
 	_p = player
+	_snap = _p.floor_snap_length
 	var facing := Basis(Vector3.UP, yaw)
 	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
 	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
@@ -65,7 +68,9 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
 	_prop.add_child(_k)
 	_at = _p.global_position
-	if _p.is_on_floor():
+	if drops:
+		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
+	elif _p.is_on_floor():
 		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
 		var under: float = _k._floor_below()
 		_rise = _at.y - under
@@ -178,6 +183,7 @@ func look() -> Array:
 
 
 func end() -> void:
+	_p.floor_snap_length = _snap
 	if is_instance_valid(_prop):
 		_prop.queue_free()
 	_prop = null

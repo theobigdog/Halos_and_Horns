@@ -39,6 +39,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
@@ -802,6 +803,8 @@ func _physics_step(delta: float) -> void:
 		var shake := Skills.FEAR_SHAKE * delta
 		rotation.y += shake * (sin(tt * 5.3 + _fear_phase.x) + 0.6 * sin(tt * 11.7 + _fear_phase.y))
 		pivot.rotation.x = clampf(pivot.rotation.x + shake * 0.6 * (sin(tt * 6.1 + _fear_phase.y) + 0.5 * sin(tt * 13.3 + _fear_phase.x)), LOOK_DOWN, LOOK_UP)
+	if not _from_under.is_empty():
+		_lie_over(delta)
 	if hanging:
 		# (let go for a key pressed since we took it over, or because something moved or shoved us)
 		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
@@ -1140,7 +1143,7 @@ var _lies_as_left := false     # we haven't moved since the last one
 
 
 # `impulse`: as knock.gd hit(). The host (or practice) decides it: main.bump.
-func shove(impulse: Vector3) -> void:
+func shove(impulse: Vector3, drops := false) -> void:
 	if possessed_type == "" or _prop_visual() == null or PropLib.is_fixed(possessed_type) or _pull_time > 0.0:
 		return
 	if _own_way():
@@ -1150,7 +1153,7 @@ func shove(impulse: Vector3) -> void:
 	if _shove == null:
 		clear_dash()
 		_slim(true)
-		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift)
+		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift, drops)
 	_shove.hit(impulse)
 
 
@@ -3308,10 +3311,44 @@ const TOUCHING := 0.04   # m: as good as touching
 
 func passed_by(thing: PhysicsBody3D) -> void:
 	if possessed_type == "" or thing == self or _pinned_by.has(thing) or global_position.distance_squared_to(thing.global_position) > 64.0 \
-			or not _meets(thing, TOUCHING) or _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
+			or not _meets(thing, TOUCHING):
 		return
+	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
+		if hanging or flying or _shove != null or _own_way() or not is_on_floor():
+			return
+		_from_under = [thing, 0.0]
+		hanging = true
+		_hang_at = global_position
+		_hang_walk = true
+		_hang_fly = true
 	add_collision_exception_with(thing)
 	_pinned_by[thing] = true
+
+
+# What we lie on is being knocked out from under us: [it, for how long (s)]. Whatever lies on a prop stays where it is till that is clear of
+# it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves. (The engine had us hop 0.3 m as it rocked under
+# us, and slide off to one side, and that told who we are.)
+const HeldUp = preload("res://scripts/held_up.gd")
+var _from_under := []
+
+func _lie_over(delta: float) -> void:
+	if not hanging:
+		_from_under = []
+		return
+	var it = _from_under[0]
+	_from_under[1] += delta
+	var type := _looks_like(it) if is_instance_valid(it) and it.is_inside_tree() else ""
+	var knock: Node = it.get_node_or_null("Knock") if type != "" else null
+	var clear: bool = type == "" or not LookAlikes.under(possessed_type, solid_shape()[1], [it, type, LookAlikes.middle(it, type)])
+	if not clear and knock != null and knock.is_physics_processing() and _from_under[1] < HeldUp.WAIT:
+		return
+	_from_under = []
+	hanging = false
+	if clear and not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+		shove(Vector3.ZERO, true)
+	elif is_instance_valid(it) and _pinned_by.has(it):   # (it still has an edge of us, or something else does: we stand on that, or slide off it: tipping.gd)
+		remove_collision_exception_with(it)
+		_pinned_by.erase(it)
 
 
 # Is it within `near` m of our box?

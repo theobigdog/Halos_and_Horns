@@ -40,6 +40,8 @@ func _run() -> void:
 # The target in each lane: [real, bot, player].
 func targets(t: String, x: float, turn := 0.0) -> Array:
 	var out := [real(t, Vector3(x, 0, LANES[0]), turn), bot(t, Vector3(x, 0, LANES[1]), turn)]
+	player.global_position = Vector3(x, 0.02, LANES[2])
+	await frames(3)   # (there first, and only then changed: a pumpkin put somewhere else has rolled there)
 	await hide_as(t, Vector3(x, 0, LANES[2]), turn)
 	out.append(player)
 	return out
@@ -63,14 +65,17 @@ func same(what: String, ways: Array, near := 0.12, end := 0.04) -> void:
 				% [what, WHO[j], off * 1000.0, ends * 1000.0, rad_to_deg(turned)])
 
 
-# How far `b` ever is from anywhere `a` was within LATE steps of then.
+# How far `b` ever is, two steps running, from anywhere `a` was within LATE steps of then. (A prop whose middle gets over a barrel
+# is up on it in that very step; a player takes two, shoved.gd FALL.)
 func on_the_way(a: Array, b: Array) -> float:
 	var most := 0.0
+	var before := 0.0
 	for i in a.size():
 		var least := INF
 		for k in range(maxi(i - LATE, 0), mini(i + LATE, a.size() - 1) + 1):
 			least = minf(least, ((a[k].origin - a[0].origin) - (b[i].origin - b[0].origin) as Vector3).length())
-		most = maxf(most, least)
+		most = maxf(most, minf(least, before))
+		before = least
 	return most
 
 
@@ -78,6 +83,16 @@ func on_the_way(a: Array, b: Array) -> float:
 func foot(n: Node3D) -> float:
 	var xf := drawn(n)
 	return xf.origin.y - PropLib.half_tall(str(n.get_meta("prop_type")), xf.basis)
+
+
+# (really gone: what the other suites put away far below the map would fall on and on, and keep the solver busy)
+func clear(them: Array) -> void:
+	for n in them:
+		if n == player:
+			player.unpossess()
+		else:
+			n.queue_free()
+	await frames(2)
 
 
 func let_go(them: Array) -> void:

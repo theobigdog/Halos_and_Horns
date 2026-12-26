@@ -361,7 +361,7 @@ func _in_the_way() -> void:
 		await frames(300)
 		stopped.append([drawn(first).origin.x - f0.x, drawn(there).origin.x - t0.x])
 		await clear([there, first])
-	check(stopped[0][0] < 2.1 and absf(stopped[0][0] - stopped[1][0]) < 0.1 and absf(stopped[0][1] - stopped[1][1]) < 0.1,
+	check(stopped[0][1] > 0.02 and absf(stopped[0][0] - stopped[1][0]) < 0.1 and absf(stopped[0][1] - stopped[1][1]) < 0.1,
 			"somebody disguised as a crate stops him as a crate stops the real one (%.2f m, real %.2f; the crate goes on %.2f, %.2f)" % [stopped[1][0], stopped[0][0], stopped[1][1], stopped[0][1]])
 	# a slope: he slides over it, and lies on it no further off it than he stood
 	await start({"size": 40, "pieces": [{"type": "block", "pos": [0, -1.2, 0], "size": [20, 2, 20], "rot": [0, 0, 12]}]})
