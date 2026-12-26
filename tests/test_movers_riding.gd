@@ -609,6 +609,29 @@ func _at_a_wall() -> void:
 	check(apart.is_empty(), "...and carried round bends to the demons' hatch, both stop at the same place, %.3f mm apart at most, or both go through (%d do) (not: %s)" % [stops.max(), went, apart])
 	check(unlike.is_empty(), "...never in the wall (%s)" % [unlike])
 	player.unpossess()
+	# lying on their side, as a knock may leave them: a real one is turned itself, a disguise's shape is turned on its body
+	apart = []
+	for tip: Basis in [Basis(Vector3.RIGHT, PI * 0.5), Basis(Vector3.BACK, PI * 0.5), Basis(Vector3.RIGHT, PI)]:
+		for kind: String in ["barrel", "bench", "crate", "med_stall", "furniture/couch", "weapon_lance", "restaurant/oven"]:
+			var foot := on_belt(r, 7.0, rng.randf_range(-0.2, 0.2), rng.randf_range(0.0, TAU))
+			var solid := Rides.box_of(kind, tip)
+			var b := foot.basis * tip
+			var real := goods(kind, Transform3D(b, foot * (solid[1] as Transform3D).origin - b * Vector3.UP * PropLib.height(kind) * 0.5))
+			var k: Dictionary = r._seat(real, real.global_transform, 0.0, 0.2)
+			r._find_stop(real, k)
+			var one := Body.new(foot, solid, 0.0)
+			r.since = 0.0
+			r.starts_still = false
+			for i in 1200:
+				one.go(r, (i + 1) * DT)
+				if one.held:
+					break
+			r.starts_still = true
+			var gone: float = ahead(r, 7.0, sd(r, one.at.origin).x) if one.held else INF
+			if is_inf(gone) != is_inf(k["stop"]) or (one.held and absf(gone - k["stop"]) > 0.0005):
+				apart.append("%s: %.4f, %.4f" % [kind, k["stop"], gone])
+			away(real)
+	check(apart.is_empty(), "...and so do they on their side, on an end and upside down (not: %s)" % [apart])
 	await clear_up([r], [])
 
 
