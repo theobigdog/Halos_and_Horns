@@ -70,14 +70,14 @@ func step(p) -> void:
 	_watch(t)
 	if main.net.is_host:
 		var mass: float = PropLib.shove_mass("crate")
-		if _once("knock onto", t > 6.0):
+		if _once("knock onto", t > 6.8):
 			_say_where("before the first knock")
 			for i: int in [0, 2]:
 				main.knock_prop(i, Vector3(1.8, 7.0, 0.0) * mass)
-		if _once("shove", t > 10.0) and _ben() != null:
+		if _once("shove", t > 10.7) and _ben() != null:
 			for n: Node3D in [main.props[1], _ben()]:
 				main.bump(n, Vector3(8.3, 0.0, 0.0), null)
-		if _once("knock into", t > 22.0):
+		if _once("knock into", t > 22.5):
 			_say_where("before the second")
 			for i: int in [3, 5]:
 				main.knock_prop(i, Vector3(6.0, 0.0, 0.0) * mass)
