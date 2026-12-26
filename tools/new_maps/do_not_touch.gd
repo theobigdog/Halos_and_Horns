@@ -261,7 +261,8 @@ func _boards(x0: float, z0: float, w: float, d: float, id: String, look: int) ->
 	var nz := roundi(d / s)
 	var kx := w / (nx * s)
 	var kz := d / (nz * s)
-	var p := {"type": "model", "model": id, "pos": [snappedf(x0 + s * kx * 0.5, 0.0001), snappedf(F - 0.113, 0.001), snappedf(z0 + s * kz * 0.5, 0.0001)], "repeat": nx, "repeat2": nz}
+	var p := {"type": "model", "model": id, "pos": [snappedf(x0 + s * kx * 0.5, 0.0001), snappedf(F - 0.113, 0.001), snappedf(z0 + s * kz * 0.5, 0.0001)],
+		"repeat": nx if kx >= kz else nz, "repeat2": nz if kx >= kz else nx}   # (a tile repeats along its longer side first: models.gd row_step)
 	if absf(kx - 1.0) > 0.001 or absf(kz - 1.0) > 0.001:
 		p["size"] = [snappedf(kx, 0.0001), 1.0, snappedf(kz, 0.0001)]
 	if look > 0:
@@ -305,8 +306,8 @@ func _rotunda() -> void:
 	for a: Array in [[-10.5, -10.5], [10.5, -10.5], [-10.5, 10.5], [10.5, 10.5], [-10.5, 0.0], [10.5, 0.0]]:
 		k.light(a[0], F + 2.9, a[1], WARM, 5.0, 0.7)
 		k.light(a[0], UP + 2.2, a[1], WARM, 5.5, 0.7)
-	rope(-5.6, 3.6, 5.6, 3.6)
-	rope(-5.6, -2.4, 5.6, -2.4)
+	rope(-5.1, 3.6, 5.1, 3.6)   # (an odd number of bays: no post before the name plate)
+	rope(-5.1, -2.4, 5.1, -2.4)
 	k.b("mu_sign", 0, 11.835, 180, {"loose": true, "look": 0, "y": UP + 0.75})
 	# urns and busts' places along the walls, some empty
 	for e: Array in [[-10.9, -6.0, 90, "acre_urn"], [-10.9, 6.0, 90, ""], [10.9, -6.0, 270, ""], [10.9, 6.0, 270, "acre_urn"], [-7.0, 11.0, 180, "med_jar"], [7.0, 11.0, 180, ""]]:
@@ -319,7 +320,7 @@ func _front_hall() -> void:
 	B("mu_doors", 0, 23.83, 180, {"look": 0})
 	B("mu_desk", 6.6, 18.6, 180)
 	B("power_button_modern", 5.1, 18.095, 180, {"y": 1.1, "power": 9})
-	k.starts(Vector2(-1.0, 20.4), Vector2(21.5, 19.0))
+	k.starts(Vector2(-2.2, 20.4), Vector2(21.5, 19.0))
 	# the queue to the desk
 	rope(1.2, 16.4, 8.8, 16.4)
 	rope(1.2, 14.9, 6.8, 14.9)
