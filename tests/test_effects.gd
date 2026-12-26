@@ -70,6 +70,147 @@ func _power_up_looks() -> void:
 	main.powerups.hide_item(901, false)
 
 
+# The synth cadet's blessing (Dec 26): a look of its own, wired everywhere a blessing is, and nothing but a look.
+func _synth_blessing() -> void:
+	const KIND := "synth_wave"
+	var Blessings = load("res://scripts/blessings.gd")
+	var Projectile = load("res://scripts/projectile.gd")
+	var SynthWave = load("res://scripts/synth_wave.gd")
+	var Sounds = load("res://scripts/blessing_sounds.gd")
+	var Characters = load("res://scripts/characters.gd")
+	check(KIND in Blessings.names() and Characters.own_trail("CadetAngel", "angel") == KIND and Characters.TRAILS["angel"].any(func(t): return t[0] == KIND),
+			"the synth wave is a blessing in the Wardrobe, and its cadet's own")
+	var style: int = Projectile.LOOKS[KIND]["style"]
+	check(Projectile.LOOKS.values().filter(func(l): return l["style"] == style).size() == 1 and Projectile.RIBBON_SHADER.contains("style == %d)" % style),
+			"...with a ribbon no other blessing has")
+	var shot = Projectile.new()
+	shot.kind = KIND
+	shot.visual_only = true
+	main.add_child(shot)
+	shot.set_physics_process(false)
+	var plain = Projectile.new()
+	check(shot.damage == plain.damage and shot.gravity == plain.gravity and shot.size == plain.size and shot.velocity == plain.velocity, "...it hits, falls and hurts as any other blessing")
+	plain.free()
+	var parts: Array = shot.find_children("*", "MeshInstance3D", true, false).map(func(m): return m.mesh)
+	check(parts.has(SynthWave.ball_mesh()) and parts.count(SynthWave.ring_mesh()) == 2, "...thrown, it is the ball of light in its two wave rings")
+	var tris := 0
+	for m: Mesh in [SynthWave.ball_mesh(), SynthWave.ring_mesh(), SynthWave.ring_mesh()]:
+		tris += m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+	check(tris <= 6000, "...of %d triangles" % tris)
+	var far := 0.0
+	for r: Array in SynthWave.RINGS:
+		far = maxf(far, float(r[0]) + float(r[1]))
+		check(is_equal_approx(r[2], roundf(r[2])), "...a ring's wave closes on itself (%s waves)" % r[2])
+	check(SynthWave.R * 2.0 <= 0.24 and far < 0.22, "...hand-sized (a ball %.2f m across, its rings reaching %.2f m out)" % [SynthWave.R * 2.0, far])
+	check([SynthWave.BALL_SHADER, SynthWave.RING_SHADER, SynthWave.SHAPES].all(func(c): return not c.contains("instance uniform")), "...no per-instance numbers in its shaders")
+	var before := main.get_child_count()
+	for normal in [Vector3.UP, Vector3.DOWN, Vector3.BACK]:
+		SynthWave.impact(shot, main, Vector3(0, 1, 0), normal, false, 1.0)
+	check(main.get_child_count() > before + 15, "...it lands on a floor, a ceiling and a wall (%d bits of light)" % (main.get_child_count() - before))
+	shot.free()
+	# its sounds: its own, as loud as the others, short, ending in silence
+	for way in ["throw", "impact"]:
+		var mine: AudioStreamWAV = Sounds.call(way, KIND)
+		var other: AudioStreamWAV = Sounds.call(way, "mirror_ball")
+		var a := _loudness(mine)
+		var b := _loudness(other)
+		check(mine.data != (Sounds.call(way, "holy_light") as AudioStreamWAV).data and mine.get_length() < 1.0 and mine.data.decode_s16(mine.data.size() - 2) == 0,
+				"...its %s is a sound of its own (%.2f s)" % [way, mine.get_length()])
+		check(a[0] <= b[0] * 1.5 and a[0] >= b[0] * 0.5 and a[1] <= Sounds.MAX_PEAK + 0.01, "...as loud as another blessing's (%.3f against %.3f, peak %.2f)" % [a[0], b[0], a[1]])
+
+
+# [the RMS of a sound's loudest 50 ms, its peak]
+func _loudness(s: AudioStreamWAV) -> Array:
+	var n := s.data.size() / 2
+	var wide := int(s.mix_rate * 0.05)
+	var win := 0.0
+	var best := 0.0
+	var top := 0.0
+	for i in n:
+		var v := s.data.decode_s16(i * 2) / 32768.0
+		top = maxf(top, absf(v))
+		win += v * v
+		if i >= wide:
+			var w := s.data.decode_s16((i - wide) * 2) / 32768.0
+			win -= w * w
+		best = maxf(best, win)
+	return [sqrt(best / wide), top]
+
+
+# The demon synth cadet's own flame (Dec 26): a flame like the others, in the lists, with a look of its own that is warmed up; no
+# bigger and no more of it than Hellfire, in the open or under a disguise. (The light it shows was measured in pictures.)
+func _overdrive_flame() -> void:
+	const KIND := "overdrive_flame"
+	var Effects = load("res://scripts/effects.gd")
+	var Characters = load("res://scripts/characters.gd")
+	var flames: Array = Characters.TRAILS["demon"]
+	var mine: Array = flames.filter(func(e): return e[0] == KIND)
+	check(mine.size() == 1 and Characters.own_trail("CadetDemon", "demon") == KIND, "the synth cadet's flame is in the demons' flames once, and the set brings it")
+	var hexes := flames.map(func(e): return str(e[2]).to_lower())
+	check(hexes.count(str(mine[0][2]).to_lower()) == 1, "...a color no other flame has: the players' code finds a flame's look by its color")
+	check(Effects._kind_of_tint(Characters.trail_color("demon", {"trail": KIND})) == KIND, "...its color finds its look")
+	var key: String = Effects.FLAME_LOOKS.get(KIND, "")
+	var look: int = Effects.NEW_FLAME_LOOK.get(key, -1)
+	check(look > 0 and Effects.NEW_FLAME_LOOK.values().count(look) == 1, "...a look of its own (LOOK %d)" % look)
+	var code: String = Effects._mat(key).shader.code
+	check(code.contains("const int LOOK = %d;" % look) and code.count("LOOK == %d" % look) >= 4, "...the shader draws it: the jet, the flames it sheds, its sparks, its colors")
+	check(FileAccess.get_file_as_string("res://scripts/fx_warmup.gd").contains("Effects.FLAME_LOOKS.values()"), "...the warm-up goes through every flame look, so this one too")
+	var motion: Dictionary = Effects.FlyFlames.MOTION
+	var lives := motion.keys().filter(func(k): return k != KIND).map(func(k): return motion[k][0])
+	var m: Array = motion.get(KIND, [])
+	check(m.size() == 7 and m[0] >= lives.min() and m[0] <= lives.max(), "...its flames last as long as other flames do")
+	check(m.size() == 7 and m[5] <= motion.keys().filter(func(k): return k != KIND).map(func(k): return motion[k][5]).max(), "...its sparks are no bigger than other flames' are")
+	var was: int = Effects.quality
+	for q in 3:
+		Effects.quality = q
+		for form in ["", "barrel"]:
+			var a := await _burning(KIND, form)
+			var b := await _burning("fire", form)
+			var where := "quality %d, %s" % [q, "in the open" if form == "" else "as a " + form]
+			check(a["quads"] == b["quads"] and a["quads"] > 0 and a["lights"] == b["lights"] and a["room"] == b["room"],
+					"%s: as many quads (%d), jet and little flames made as small for what it burns from %s, no more lights (%d) than Hellfire" % [where, a["quads"], a["room"], a["lights"]])
+			# (a tenth to spare: each one's size is drawn by chance)
+			check(a["wide"] > 0.0 and a["wide"] <= b["wide"] * 1.1, "%s: the flames it sheds are no bigger (%.2f, Hellfire's %.2f)" % [where, a["wide"], b["wide"]])
+			# (not against Hellfire's biggest: on Low so few fly in a second that it is luck. Their size is compared above)
+			check(a["spark"] > 0.0 and a["spark"] <= 0.09, "%s: its square sparks stay small (%.3f m)" % [where, a["spark"]])
+			if form != "":
+				check(a["room"][0] < 0.9, "%s: ...and trimmed, as every flame is under a solid disguise" % where)
+	Effects.quality = was
+	check(not FileAccess.get_file_as_string("res://scripts/effects.gd").contains("look == \"" + KIND), "...and nothing about its size is an exception of its own")
+
+
+# A flier burning this flame for a second, itself or disguised: what the fire is made of. (Read from the fire's own numbers: without a
+# screen a MultiMesh keeps nothing.)
+func _burning(kind: String, form: String) -> Dictionary:
+	var Effects = load("res://scripts/effects.gd")
+	var n := Node3D.new()
+	get_root().add_child(n)
+	n.position = Vector3(0, 30, 0)
+	var seen: Node3D = PropLib.make_visual(form) if form != "" else Node3D.new()
+	n.add_child(seen)
+	var f: CPUParticles3D = Effects.fly_flames()
+	n.add_child(f)
+	if form != "":
+		Effects.flame_body(f, func() -> Array: return [seen, form])
+	Effects.tint_flames(f, load("res://scripts/characters.gd").trail_color("demon", {"trail": kind}))
+	f.emitting = true
+	var wide := 0.0
+	var spark := 0.0
+	var fx = f.get_meta("fx")
+	for i in 60:
+		await process_frame
+		if fx._mm != null:
+			for e in fx._flames:
+				wide = maxf(wide, e[5] if e[0] < 1.0 else 0.0)
+			for e in fx._embers:
+				spark = maxf(spark, e[5] if e[0] < 1.0 else 0.0)
+	var out := {"quads": fx._mm.instance_count, "lights": n.find_children("*", "Light3D", true, false).size(), "wide": wide, "spark": spark,
+			"room": [snappedf(fx._trim, 0.001), snappedf(fx._spread, 0.001), fx._tongue_count()]}
+	n.queue_free()
+	await process_frame
+	return out
+
+
 func _run() -> void:
 	await frames(5)
 	# ---- drawn once behind the loading screen (fx_warmup.gd) ----
@@ -632,6 +773,9 @@ func _run() -> void:
 			"...hand-sized (%s), its lines of light (%d) all fitting the shader" % [stone.get_aabb().size, CircuitBlock.light_line_count()])
 	check(not CircuitBlock.BLOCK_SHADER.contains("instance uniform") and not CircuitBlock.SHAPES.contains("instance uniform"), "...no per-instance numbers in its shaders")
 	shot.free()
+
+	_synth_blessing()
+	await _overdrive_flame()
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

@@ -435,6 +435,9 @@ void fragment() {
 # "aurora_fire" (Aurora): flames born green that turn teal, blue and violet as they rise, shimmering in curtains.
 # LOOK 13 "griefer_fire" (Dec 25, The Griefer's own): two fires in one, a deep violet one and a sour green one that
 # weaves round it, each darting past the other; now and then a flame curls its tip over, smug; grapes drop out of it.
+# LOOK 14 "overdrive_fire" (Dec 26, the demon synth cadet's own): a fire turned up until it clips: hot magenta going orange
+# toward its edges with a thin violet rim, its tongues cut off flat like a square wave, in steps that stand and then slide to
+# a new height, and a few small square sparks.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -447,6 +450,8 @@ varying vec4 dat;
 varying vec3 tnt;
 varying float vdim;
 varying float vsz;
+varying flat float vkey;     // (a whole number of its own)
+varying flat float vlong;    // (the jet: how many times its half width it is long)
 NOISE
 // heat -> the trail colour's own deep shade, the colour, white-hot (HDR, so the hot part blooms)
 vec3 flame_ramp(float h, vec3 t) {
@@ -544,6 +549,62 @@ vec3 sour_ramp(float k) {
 	c = mix(c, vec3(0.42, 1.45, 0.02), smoothstep(0.3, 0.65, k));
 	return mix(c, vec3(1.25, 2.2, 0.16), smoothstep(0.85, 1.2, k));
 }
+// (Dec 26, the synth cadet's own: LOOK 14) heat -> a violet rim, orange, hot magenta, pale pink: cadet_look.gd's demon lights
+vec3 drive_ramp(float k) {
+	vec3 c = mix(vec3(0.05, 0.008, 0.16), vec3(0.3, 0.05, 0.62), smoothstep(-0.05, 0.14, k));
+	c = mix(c, vec3(1.4, 0.33, 0.02), smoothstep(0.1, 0.24, k));
+	c = mix(c, vec3(1.35, 0.07, 0.12), smoothstep(0.36, 0.52, k));
+	c = mix(c, vec3(1.15, 0.025, 0.3), smoothstep(0.54, 0.74, k));
+	return mix(c, vec3(1.6, 0.26, 0.62), smoothstep(0.92, 1.1, k));
+}
+float whole_hash(vec2 c) {
+	uvec2 q = uvec2(ivec2(floor(c)) + 32768);
+	uint u = q.x * 1597334677u ^ q.y * 3812015801u;
+	u = (u ^ (u >> 15u)) * 2246822519u;
+	return float((u ^ (u >> 13u)) & 65535u) / 65535.0;
+}
+// a flight of steps, 0..1: level, then a short soft climb to the next one's own height
+float stair(float s, float key) {
+	float i = floor(s);
+	return mix(whole_hash(vec2(i, key)), whole_hash(vec2(i + 1.0, key)), smoothstep(0.36, 0.64, fract(s)));
+}
+// how far square pulses side by side reach at `x` (-1..1, `n` of them to each side), 0..1: each cut off flat, the middle ones
+// longest; each stands at one height, then slides to another
+float pulses(float x, float n, float t, float key) {
+	float s = x * n;
+	float c = floor(s);
+	float reach[2];
+	for (int k = 0; k < 2; k++) {
+		float cc = c + float(k);
+		float tt = t + whole_hash(vec2(cc, key + 3.0)) * 9.0;
+		float i = floor(tt);
+		float lv = mix(whole_hash(vec2(cc + 40.0 * i, key)), whole_hash(vec2(cc + 40.0 * (i + 1.0), key)), smoothstep(0.35, 1.0, fract(tt)));
+		reach[k] = (1.0 - 0.5 * min(abs(cc / n), 1.0)) * (0.52 + 0.48 * lv);
+	}
+	return mix(reach[0], reach[1], smoothstep(0.38, 0.62, fract(s)));
+}
+float soft_min(float p, float q, float k) {
+	float m = clamp(0.5 + 0.5 * (q - p) / k, 0.0, 1.0);
+	return mix(q, p, m) - k * m * (1.0 - m);
+}
+// how deep inside a clipped tongue a point is (0 at its edge, in half widths). `p`: x -1..1 across it, y from its foot (0) on, in half
+// widths; `wide` how wide it is there, `uneven` how much of that its stepped sides take off (they run along it by `flow`); `tall` how
+// long it can be; `n`, `t`, `key`: its pulses
+float clipped(vec2 p, float wide, float uneven, float flow, float tall, float n, float t, float key) {
+	const float NEAR = 0.03;
+	float sk = key + (p.x < 0.0 ? 11.0 : 23.0);
+	float w = wide * (1.0 - uneven + uneven * stair(p.y * 1.15 - flow, sk));
+	float dw = wide * uneven * (stair((p.y + NEAR) * 1.15 - flow, sk) - stair((p.y - NEAR) * 1.15 - flow, sk)) / (2.0 * NEAR);
+	float side = (w - abs(p.x)) / sqrt(1.0 + dw * dw);
+	float top = tall * pulses(p.x, n, t, key);
+	float dt = tall * (pulses(p.x + NEAR, n, t, key) - pulses(p.x - NEAR, n, t, key)) / (2.0 * NEAR);
+	return soft_min(side, (top - p.y) / sqrt(1.0 + dt * dt), 0.22);
+}
+// (levels, not a slope: the heat of it in flat bands, soft between)
+float banded(float k) {
+	float s = k * 5.0;
+	return (floor(s) + smoothstep(0.25, 0.75, fract(s))) / 5.0;
+}
 // a flame whose tip curls over into a coil: x how far inside it (0 at its edge, 1 deep in), y 0 at its foot .. 1 at the
 // coil's very end. `wind`: how far it has wound itself up, 0..1
 vec2 curl_flame(vec2 p, float wind) {
@@ -606,6 +667,8 @@ void vertex() {
 	dat = INSTANCE_CUSTOM;
 	tnt = COLOR.rgb;
 	uvv = UV;
+	vkey = floor(dat.y * 997.0 + 0.5);
+	vlong = 1.0;
 	vec3 wc = MODEL_MATRIX[3].xyz;
 	float sx = length(MODEL_MATRIX[0].xyz);
 	vec3 to_cam = INV_VIEW_MATRIX[3].xyz - wc;
@@ -625,6 +688,7 @@ void vertex() {
 		uvv.y = UV.y * (1.0 + ROOT_PAD) - ROOT_PAD;     // (some of the quad stands above the root: room to lick up there)
 		wp = wc + side * (o.x * sx) + along * (uvv.y * l);
 		vsz = sx;
+		vlong = 2.0 * l / max(sx, 1e-4);
 		vdim = 1.0;
 	} else {
 		// a flame, a puff or an ember: facing the camera, standing upright, a flame leaning a little as it goes
@@ -635,6 +699,7 @@ void vertex() {
 		float sz = sx > 0.0 ? max(sx, px * 2.5) : 0.0;
 		vdim = sx > 0.0 ? (sx * sx) / (sz * sz) : 0.0;
 		float lean = ((dat.y - 0.5) * 0.7 + sin(TIME * 3.1 + dat.y * 20.0) * 0.2) * step(dat.w, 0.25) * (1.0 - dat.z);
+		lean *= LOOK == 14 ? 0.25 : 1.0;   // (a square wave stands level)
 		o = vec2(o.x * cos(lean) - o.y * sin(lean), o.x * sin(lean) + o.y * cos(lean));
 		wp = wc + (right * o.x - up * o.y) * sz;
 		vsz = sz;
@@ -743,6 +808,16 @@ void fragment() {
 			h += 0.06 - 0.22 * sour * (1.0 - smoothstep(0.1, 0.5, gv));   // (the green one's edge is darker, so it stands off the violet)
 			h = mix(h, max(h, gv * 0.6 + 0.35 + (n3 - 0.5) * 0.25), sour);
 			a = max(a, smoothstep(0.0, 0.25, gv) * pw) * (1.0 - smoothstep(0.84, 0.98, y));
+		} else if (LOOK == 14) {
+			// square pulses side by side, cut off flat at their far ends, each at its own height; the steps of its sides run down it, and so do
+			// the steps of its heat: magenta at the root, orange at the flat ends. (No wider or longer: flat ends fill more than points
+			// do, and a disguise's fire may never light more of the screen than the first one did)
+			y = uvv.y + lick * (1.0 - smoothstep(0.0, 0.5, uvv.y));
+			float wide = mix(dat.z * 0.8, 0.88, smoothstep(0.0, 0.34, y));
+			v = clipped(vec2(x, y * vlong), wide, 0.24, tm * 2.4 + vkey, vlong * (0.55 + 0.45 * pw) * 0.9, mix(2.4, 1.5, little), tm * 1.3, vkey);
+			a = smoothstep(0.0, 0.14, v) * pw;
+			float run = smoothstep(-0.35, 0.35, sin(y * vlong * 2.6 - tm * 7.0 + vkey)) - 0.5;
+			h = banded(min(v * 1.7, 1.12 - 1.05 * y / (0.55 + 0.45 * pw) + 0.16 * run));
 		}
 		a *= smoothstep(0.0, mix(0.3, 0.16, little), y);
 	} else {
@@ -868,6 +943,17 @@ void fragment() {
 					sour = 1.0;
 					a = exp(-r3 * 13.0) * 0.4 + exp(-r3 * 45.0);
 				}
+			} else if (LOOK == 14) {
+				// a small square spark, level, its corners a little soft; it doesn't twinkle. (Only some of them: a few are plenty)
+				drop = 1.0;
+				vec2 q = abs(p) - 0.36;
+				float d = length(max(q + 0.1, vec2(0.0))) + min(max(q.x, q.y) + 0.1, 0.0) - 0.1;
+				float body = 1.0 - smoothstep(-0.05, 0.05, d);
+				a = (body + exp(-max(d, 0.0) * 8.0) * 0.3 * (1.0 - body)) * step(rnd, 0.6) * smoothstep(0.0, 0.25, age);
+				dcol = mix(vec3(1.5, 0.4, 0.04), vec3(1.5, 0.06, 0.45), smoothstep(0.25, 0.35, rnd));
+				dcol = mix(dcol, vec3(1.8, 0.9, 1.1), body * smoothstep(0.05, 0.25, -d) * 0.6);
+				dglow = 0.45;
+				tw = 1.0;
 			}
 			if (HEARTS) {
 				a += (exp(-abs(p.x) * 16.0 - abs(p.y) * 2.6) + exp(-abs(p.y) * 16.0 - abs(p.x) * 2.6)) * 0.7;
@@ -1026,6 +1112,14 @@ void fragment() {
 						h = v * 0.72 + (1.0 - y) * 0.33 + 0.1 - age * 0.45 + (n3 - 0.5) * 0.2;
 						h -= 0.18 * exp(-pow((at - y) * 9.0, 2.0));   // (a dark seam where they pass)
 					}
+				} else if (LOOK == 14) {
+					// three square pulses rising side by side, the middle one tallest, cut off flat, their heights stepping down as it burns
+					// out; its foot melts away. Soft while it is still in the jet, sharper as it leaves, violet as it goes
+					const float W = 0.55;
+					vec2 q = vec2(p.x, p.y + 0.9) / W;
+					v = clipped(q, 1.0 - 0.2 * age, 0.0, 0.0, 1.6 / W * (1.0 - 0.42 * age), 1.5, tt * 1.2, vkey);
+					h = banded(min(v * 1.7, 0.95 - 0.26 * q.y / (1.0 - 0.42 * age)) - 0.4 * smoothstep(0.35, 1.0, age));
+					soft = mix(0.45, 0.15, smoothstep(0.0, 0.3, age)) / max(smoothstep(0.0, 0.9, q.y), 0.05);
 				}
 				a = smoothstep(0.0, soft, v) * fade * box * (LOOK == 9 ? 0.8 : 1.0);
 			}
@@ -1071,6 +1165,10 @@ void fragment() {
 		// (both mostly cover: added up, the two of them would wash each other out to a pale grey)
 		col = drop > 0.5 ? dcol : mix(grape_ramp(h), sour_ramp(h), sour);
 		glow = drop > 0.5 ? dglow : mix(0.05 + 0.33 * smoothstep(0.65, 1.25, h), 0.2 + 0.58 * smoothstep(0.45, 1.1, h), sour);
+	} else if (LOOK == 14) {
+		// (it mostly covers: added up, magenta and orange wash out to a pale pink)
+		col = drop > 0.5 ? dcol : drive_ramp(h);
+		glow = drop > 0.5 ? dglow : 0.1 + 0.3 * smoothstep(0.5, 1.1, h);
 	} else if (LOOK >= 10) {
 		col = cyc_ramp(h, hu);
 		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);
@@ -1100,19 +1198,19 @@ const SHADERS := {
 	"coin_fire": [FLY_FIRE_SHADER, 1], "bubble_fire": [FLY_FIRE_SHADER, 1], "swamp_fire": [FLY_FIRE_SHADER, 1],
 	"frost_fire": [FLY_FIRE_SHADER, 1], "venom_fire": [FLY_FIRE_SHADER, 1], "ghost_fire": [FLY_FIRE_SHADER, 1],
 	"chroma_fire": [FLY_FIRE_SHADER, 1], "aurora_fire": [FLY_FIRE_SHADER, 1], "dragon_fire": [FLY_FIRE_SHADER, 1],
-	"griefer_fire": [FLY_FIRE_SHADER, 1],
+	"griefer_fire": [FLY_FIRE_SHADER, 1], "overdrive_fire": [FLY_FIRE_SHADER, 1],
 }
 # (Dec 11, the type-shared flames: their LOOK in FLY_FIRE_SHADER; Dec 16: the Infernal Dragon's "dragonfire", 12;
-# Dec 25: The Griefer's own, 13)
+# Dec 25: The Griefer's own, 13; Dec 26: the demon synth cadet's, 14)
 const NEW_FLAME_LOOK := {"coin_fire": 4, "bubble_fire": 5, "swamp_fire": 6, "frost_fire": 7, "venom_fire": 8,
-	"ghost_fire": 9, "chroma_fire": 10, "aurora_fire": 11, "dragon_fire": 12, "griefer_fire": 13}
+	"ghost_fire": 9, "chroma_fire": 10, "aurora_fire": 11, "dragon_fire": 12, "griefer_fire": 13, "overdrive_fire": 14}
 # Flame kinds with a look of their own -> their material (FLY_FIRE_SHADER variants). The demon's wardrobe ids
 # (Characters.TRAILS["demon"]) for the outfits' own flames, plus the owner-only set's.
 const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prismatic_flame": "prismatic_fire",
 	"sara_hearts": "sara_hearts",
 	"coin_toss": "coin_fire", "bubble_spray": "bubble_fire", "swamp_gas": "swamp_fire", "frostfire": "frost_fire",
 	"venom_flame": "venom_fire", "ghostfire": "ghost_fire", "chroma_cycle": "chroma_fire", "aurora_flame": "aurora_fire",
-	"dragonfire": "dragon_fire", "griefer_flame": "griefer_fire"}
+	"dragonfire": "dragon_fire", "griefer_flame": "griefer_fire", "overdrive_flame": "overdrive_fire"}
 
 
 static func _mat(key: String) -> ShaderMaterial:
@@ -1489,6 +1587,7 @@ class FlyFlames extends Node3D:
 		"aurora_flame": [1.6, 1.6, 1.8, 0.0, 0.8, 1.6, 0.7],
 		"dragonfire": [1.25, 1.6, 2.0, 1.6, 1.05, 3.2, 0.75],   # (Dec 16) forked crimson tongues; shed scales fluttering down
 		"griefer_flame": [1.45, 1.2, 2.1, 4.0, 1.0, 2.7, 1.1],  # (Dec 25) two-colored tongues, some curling; falling grapes
+		"overdrive_flame": [1.35, 1.4, 2.0, 0.0, 0.9, 1.35, 0.8],  # (Dec 26) tongues clipped flat; a few square sparks
 	}
 
 	func _ready() -> void:

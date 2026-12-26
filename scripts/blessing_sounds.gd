@@ -92,6 +92,8 @@ static func _make_throw(kind: String) -> AudioStream:
 			return _snow_throw()
 		"circuit_block":
 			return _circuit_throw()
+		"synth_wave":
+			return _synth_throw()
 	return _light_throw()
 
 
@@ -151,6 +153,8 @@ static func _make_impact(kind: String) -> AudioStream:
 			return _snow_impact()
 		"circuit_block":
 			return _circuit_impact()
+		"synth_wave":
+			return _synth_impact()
 	return _light_impact()
 
 
@@ -1280,4 +1284,69 @@ static func _circuit_impact() -> AudioStreamWAV:
 		_partial(b, at, notes[k] * 2.0, amp * 0.4, 10.0, 0.006)
 		_partial(b, at, notes[k] * 3.0, amp * 0.14, 14.0, 0.005)
 	_buzz(b, rng, 0.06, 0.86, 116.0, 70.0, 0.085, 0.12, 1.5, 0.15)                      # the hum running down
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- The Oddest Cadet: a note of light ----------
+
+# One key of an old analog synthesizer: two oscillators a hair apart (`mellow` 0 all sawtooth .. 1 all triangle) and a soft one an
+# octave down, through a low-pass filter that starts open at `f0` and falls shut to `f1` (`sweep`: how fast, 1/s), `reso`: how much
+# the filter sings along (0..1). The note dies away at `decay` (1/s).
+static func _key(b: PackedFloat32Array, start: float, dur: float, hz: float, amp: float, decay: float, f0: float, f1: float,
+		sweep: float, reso: float, mellow := 0.0, attack := 0.004) -> void:
+	var n := b.size()
+	var i0 := int(start * RATE)
+	var len_n := mini(n - i0, int(dur * RATE))
+	var ph := [0.13, 0.61]
+	var sub := 0.0
+	var lo := 0.0
+	var band := 0.0
+	var damp := lerpf(1.4, 0.35, reso)
+	for j in len_n:
+		var t := float(j) / RATE
+		var src := 0.0
+		for v in 2:
+			var dt := hz * (1.0035 if v == 0 else 0.9965) / RATE
+			var p: float = ph[v] + dt
+			p -= floorf(p)
+			ph[v] = p
+			var saw := 2.0 * p - 1.0   # (polyBLEP, as _choir's)
+			if p < dt:
+				var x := p / dt
+				saw -= x + x - x * x - 1.0
+			elif p > 1.0 - dt:
+				var x := (p - 1.0) / dt
+				saw -= x * x + x + x + 1.0
+			src += lerpf(saw, 1.0 - 4.0 * absf(p - 0.5), mellow) * 0.5
+		sub += TAU * hz * 0.5 / RATE
+		src += sin(sub) * 0.35
+		var f := _svf_f(f1 + (f0 - f1) * exp(-t * sweep))
+		band += f * (src - lo - damp * band)
+		lo += f * band
+		var out := minf(float(len_n - j) / (RATE * 0.03), 1.0)
+		b[i0 + j] += lo * amp * sin(minf(t / attack, 1.0) * PI * 0.5) * exp(-t * decay) * out
+
+
+# A warm pluck: one low key, its filter snapping shut ("byow"), a quiet fifth above it, a breath of the air it goes through.
+static func _synth_throw() -> AudioStreamWAV:
+	var b := _buf(0.44)
+	var rng := _rng(9711)
+	_key(b, 0.0, 0.42, 196.0, 0.5, 8.5, 3000.0, 260.0, 17.0, 0.75)
+	_key(b, 0.03, 0.36, 293.7, 0.2, 11.0, 2400.0, 320.0, 20.0, 0.55)
+	_noise(b, rng, 0.0, 0.34, 520.0, 1000.0, 0.8, 0.12, 0.05, 1.7)
+	return _to_wav(b, THROW_LOUD)
+
+
+# Three soft keys going up (a second, then a fourth above that: ours, no tune), each ringing on under the next, the filter
+# opening gently with each; the last keeps a faint slow echo.
+static func _synth_impact() -> AudioStreamWAV:
+	var b := _buf(0.86)
+	var rng := _rng(9712)
+	_partial(b, 0.0, 98.0, 0.3, 20.0, 0.004, 0.8, 24.0)                                 # (where it lands: hardly a thud)
+	_noise(b, rng, 0.0, 0.1, 700.0, 420.0, 0.9, 0.2, 0.006, 2.0, 1)
+	var notes := [329.6, 370.0, 493.9]
+	for k in 3:
+		var at := 0.115 * k
+		_key(b, at, 0.62, notes[k], 0.36 + 0.03 * k, 8.4 - 2.0 * k, 1300.0 + 300.0 * k, 520.0, 6.0, 0.3, 0.75, 0.014)
+	_key(b, 0.46, 0.4, notes[2], 0.1, 7.0, 1000.0, 480.0, 6.0, 0.2, 0.9, 0.02)
 	return _to_wav(b, IMPACT_LOUD)
