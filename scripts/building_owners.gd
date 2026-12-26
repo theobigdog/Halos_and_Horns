@@ -357,6 +357,8 @@ const OF := {
 	"sport_paddle_pickle": "SmallThings",
 	"sport_paddle_pong": "SmallThings",
 	"sport_ball_can": "SmallThings",
+	"snowball": "SmallThings",
+	"snowball_big": "SmallThings",
 }
 
 const SCALABLE := {
@@ -614,4 +616,6 @@ const SCALABLE := {
 	"sport_paddle_pickle": true,
 	"sport_paddle_pong": true,
 	"sport_ball_can": true,
+	"snowball": true,
+	"snowball_big": true,
 }
