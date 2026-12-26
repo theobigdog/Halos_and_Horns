@@ -1,7 +1,7 @@
 # The rooms and the furniture of the map Do Not Touch, a museum at closing time: walls for seven kinds of room, the doorways, staff
 # hatches and vents in them, ceilings, a glass dome, columns, a dinosaur on its plinth, pedestals, glass cases, a queue rope, the
 # ticket desk, labels, signs, a shop shelf. "building" kinds, structures you can't be. Shapes, what is solid and surfaces:
-# museum_room.gd (the rooms), museum_dino.gd, museum_things.gd (the rest).
+# museum_room.gd and museum_stair.gd (the rooms), museum_dino.gd, museum_things.gd (the rest).
 #
 # A wall is ONE side of a wall, 15 cm thick, front +z, as well_done_pieces.gd's: two back to back, 16 cm apart, are a wall between
 # two rooms, each side its room's own. Origin: the bottom middle (a ceiling's and the dome's: the middle of its underside).
@@ -14,6 +14,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const WD = preload("res://scripts/well_done_shaders.gd")
 const Room = preload("res://scripts/museum_room.gd")
+const Stair = preload("res://scripts/museum_stair.gd")
 const Dino = preload("res://scripts/museum_dino.gd")
 const Things = preload("res://scripts/museum_things.gd")
 
@@ -23,14 +24,16 @@ const KINDS := {
 	"mu_column": "Museum column", "mu_dino": "Dinosaur skeleton on a plinth", "mu_pedestal": "Museum pedestal",
 	"mu_case": "Glass case (open at the back)", "queue_rope": "Queue rope on posts", "mu_desk": "Ticket desk",
 	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
+	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)",
 }
 const SIZES := {
 	"mu_wall": Vector3(3.0, 3.0, 0.15), "mu_opening": Vector3(3.0, 3.0, 0.15), "mu_hatch": Vector3(3.0, 3.0, 0.15), "mu_vent": Vector3(1.5, 3.0, 0.15),
 	"mu_ceiling": Vector3(3.0, 0.5, 3.0), "mu_dome": Room.DOME, "mu_column": Vector3(0.8, 4.0, 0.8), "mu_dino": Dino.SIZE,
 	"mu_pedestal": Vector3(0.7, 1.0, 0.7), "mu_case": Vector3(1.8, 2.1, 0.9), "queue_rope": Vector3(2.0, 1.0, 0.36), "mu_desk": Things.DESK,
 	"mu_label": Vector3(0.36, 0.24, 0.02), "mu_sign": Vector3(3.0, 1.0, 0.12), "mu_shelf": Vector3(2.0, 1.9, 0.5),
+	"mu_stair": Stair.STAIR, "mu_balcony": Vector3(3.0, 0.3, 3.0), "mu_doors": Stair.DOORS,
 }
-const FITTED := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "queue_rope", "mu_shelf"]   # (made again at their size)
+const FITTED := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "queue_rope", "mu_shelf", "mu_balcony"]   # (made again at their size)
 const FLAT := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent"]
 const KEPT := 110                                                    # sizes other than 1 kept ready
 
@@ -69,6 +72,8 @@ static func looks(kind: String) -> Array:
 		"mu_wall", "mu_opening", "mu_hatch", "mu_vent": return Room.ROOMS
 		"mu_ceiling": return Room.CEILINGS
 		"mu_column": return Room.COLUMNS
+		"mu_stair": return Stair.STAIR_LOOKS
+		"mu_doors": return Stair.DOOR_LOOKS
 	return Things.LOOKS.get(kind, [])
 
 
@@ -211,6 +216,15 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		"mu_column":
 			Room.column(k, look)
 			solid = Room.column_solids(look)
+		"mu_stair":
+			Stair.stair(k, look)
+			solid = Stair.stair_solids(look)
+		"mu_balcony":
+			Stair.balcony(k, d.x)
+			solid = Stair.balcony_solids(d.x)
+		"mu_doors":
+			Stair.doors(k, look)
+			solid = Stair.doors_solids(look)
 		"mu_dino":
 			Dino.build(k)
 			solid = Dino.solids()

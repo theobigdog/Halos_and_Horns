@@ -372,6 +372,9 @@ const OF := {
 	"mu_label": "MuseumPieces",
 	"mu_sign": "MuseumPieces",
 	"mu_shelf": "MuseumPieces",
+	"mu_stair": "MuseumPieces",
+	"mu_balcony": "MuseumPieces",
+	"mu_doors": "MuseumPieces",
 }
 
 const SCALABLE := {
@@ -644,4 +647,7 @@ const SCALABLE := {
 	"mu_label": true,
 	"mu_sign": true,
 	"mu_shelf": true,
+	"mu_stair": true,
+	"mu_balcony": true,
+	"mu_doors": true,
 }
