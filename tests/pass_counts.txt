@@ -32,10 +32,11 @@ eaves 70 38
 edges 36 68
 effects 104 34
 faces 774 685
-fair_doors 55 20
+fair_doors 99 25
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
+flat_faces 21 60
 flat_tv 40 11
 foam_cloud 61 43
 gameplay 167 30
@@ -75,6 +76,7 @@ net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94
+on_end 36 120
 over_fit 6 38
 paintings 22 22
 piece_cache 25 46
@@ -91,6 +93,7 @@ realm_map 164 67
 relay_drop 21 85
 resized 20 23
 resort_pool 15 25
+ribs 9 70
 ride_gait 22 40
 ride_props 27 113
 roofs 62 31
@@ -105,6 +108,7 @@ settings 62 21
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 86 29
+shrine_solid 18 15
 skills 274 206
 snow_and_rain 441 22
 sounds 28 17
@@ -122,6 +126,7 @@ town 38 8
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49
+underfoot 22 20
 unlocks 119 11
 volley 70 45
 walls 3 34

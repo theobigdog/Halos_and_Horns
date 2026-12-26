@@ -2586,7 +2586,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 	var wall := KinematicCollision3D.new()
 	var along := test_move(up_xf, ahead, wall)
 	if along:   # (pressed against a wall beside the step: up it along the wall; Dec 24, a curb under a window)
-		ahead = ahead.slide(Vector3(wall.get_normal().x, 0.0, wall.get_normal().z).normalized())
+		var beside := Vector3(wall.get_normal().x, 0.0, wall.get_normal().z)
+		ahead = ahead.slide(beside.normalized()) if beside.length() > 0.001 else Vector3.ZERO   # (held from above or below: no way along it)
 		if ahead.length() < 0.05 or test_move(up_xf, ahead):
 			return   # still blocked up there: too tall to step onto
 	var over := up_xf.translated(ahead)
