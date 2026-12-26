@@ -7,7 +7,9 @@
 # leg is solved from its hip to its foot, thigh and shin. The lower foot stands on the floor.
 #
 # THE DUCK: under something low (`room`, from character_rig.gd: how high the hair and the crown may come) the body goes
-# down further, into a squat with its back bent, as far as it takes and no further (`duck`, 0 .. 1).
+# down further, into a squat with its back bent, as far as it takes and no further (`duck`, 0 .. 1). In a skirt it kneels:
+# the cloth goes only about halfway with the thighs, and a squat's came out through the front of every gown. (So there a
+# thigh never goes further forward than that body's own crouch takes it, ducked or not: `bends`.)
 extends SkeletonModifier3D
 
 var amount := 0.0
@@ -39,6 +41,7 @@ const DUCK_DROP := 0.66
 const DUCK_BACK := 0.2
 # ...and how far each part of the back bends then, the head up again to look ahead (degrees)
 const DUCK_LEAN := {"hips": 24.0, "spine": 24.0, "chest": 14.0, "head": -46.0}
+const KNEEL_LEAN := {"hips": 0.0, "spine": 38.0, "chest": 24.0, "head": -46.0}
 const TRUNK := ["hips", "spine", "chest", "head"]
 const STRETCH := 0.9999         # the most of its length a leg is stretched to
 
@@ -49,6 +52,8 @@ var _trunk := []                # [bone, degrees forward at a full crouch] for e
 var _over := []                 # the bones over the hips, the root first
 var _legs := []                 # [thigh, shin, foot, toes, heel and ball (in the foot's space), toe tip (in the toes')]
 var _leg := 1.0                 # a leg's length
+var _kneels := false            # in a skirt (those bodies bring their own `bends`)
+var _thigh := 0.0               # ...and how far forward its crouch takes a thigh (rad)
 var _marks := PackedVector3Array()   # the top of the hair and the crown, in the head bone's space
 
 
@@ -116,27 +121,50 @@ func _step(sk: Skeleton3D, l: Array, hips: Transform3D, thigh0: Transform3D, shi
 	var c := clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0)
 	var knee := from + (way * c + out * sqrt(1.0 - c * c)) * a
 	var ankle := from + way * far
+	var toes := 0.0
+	if _kneels:
+		var d := knee - from
+		var d0 := shin0.origin - thigh0.origin
+		var past := atan2(d.z, -d.y) - _thigh * amount - maxf(atan2(d0.z, -d0.y), 0.0)
+		if past > 0.0:
+			# the knee down in front of it, the shin back along the floor, the foot up on its toes
+			knee = from + d.rotated(Vector3.RIGHT, past)
+			toes = clampf((past - 0.1) * 1.8, 0.0, 1.2)
+			var was := _sole(l, foot)
+			foot.basis = Basis(Vector3.RIGHT, toes) * foot.basis
+			var x := foot.origin.x - knee.x
+			var y := foot.origin.y + was - _sole(l, foot) - knee.y
+			var z := sqrt(maxf(b * b - x * x - y * y, 0.0))
+			ankle = knee + Vector3(x, y, lerpf(z if ankle.z > knee.z else -z, -z, smoothstep(0.0, 0.2, past))).normalized() * b
 	var q_hips := hips.basis.get_rotation_quaternion()
 	var q_thigh := Quaternion((shin0.origin - thigh0.origin).normalized(), (knee - from).normalized()) * thigh0.basis.get_rotation_quaternion()
 	var q_shin := Quaternion((foot0 - shin0.origin).normalized(), (ankle - knee).normalized()) * shin0.basis.get_rotation_quaternion()
 	sk.set_bone_pose_rotation(l[0], q_hips.inverse() * q_thigh)
 	sk.set_bone_pose_rotation(l[1], q_thigh.inverse() * q_shin)
 	sk.set_bone_pose_rotation(l[2], q_shin.inverse() * foot.basis.get_rotation_quaternion())
+	if toes > 0.0:
+		sk.set_bone_pose_rotation(l[3], sk.get_bone_pose_rotation(l[3]) * Quaternion(Vector3.RIGHT, -toes))
+
+
+# How high the heel and the ball of a foot are, the lower one.
+static func _sole(l: Array, foot: Transform3D) -> float:
+	return minf((foot * (l[4] as Vector3)).y, (foot * (l[5] as Vector3)).y)
 
 
 # The hips, spine, chest and head (skeleton space) crouched `amount` and ducked `d`.
 func _bent(over: Transform3D, poses: Array, d: float) -> Array:
 	var out := []
 	var up := over
+	var lean := KNEEL_LEAN if _kneels else DUCK_LEAN
 	for i in _trunk.size():
 		var p: Transform3D = poses[i]
 		var t: Transform3D = up * p
-		var turn: float = _trunk[i][1] * amount * bend + DUCK_LEAN[TRUNK[i]] * d
+		var turn: float = _trunk[i][1] * amount * bend + lean[TRUNK[i]] * d
 		if i == 0:
 			# (about the body's own side, whichever way the animation has turned the hips)
 			t.basis = Basis(Vector3.RIGHT, deg_to_rad(turn)) * t.basis
 			t.origin.y -= lerpf(hip_drop * amount, DUCK_DROP * _leg, d)
-			t.origin.z -= lerpf(BACK * amount, DUCK_BACK, d) * _leg
+			t.origin.z -= lerpf(0.0 if _kneels else BACK * amount, DUCK_BACK, d) * _leg
 		else:
 			t.basis = t.basis * Basis(Vector3.RIGHT, deg_to_rad(turn))
 		out.append(t)
@@ -181,6 +209,8 @@ func _duck_for(over: Transform3D, poses: Array) -> float:
 
 func _know(sk: Skeleton3D) -> void:
 	_for = sk
+	_kneels = bends != BENDS
+	_thigh = -deg_to_rad(float(bends["upperleg.l"][1])) if _kneels else 0.0
 	_marks = PackedVector3Array()
 	_trunk = []
 	_over = []

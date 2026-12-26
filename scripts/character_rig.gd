@@ -322,6 +322,10 @@ func _process(delta: float) -> void:
 	if _crouch:
 		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * 5.0)
 	_mind_your_head(pos, delta)
+	if _wm and (_wing_room < INF or _wings_low != null):
+		if _wings_low == null:
+			_wings_low = load("res://scripts/wing_low.gd").new(_wm._wings)
+		_wings_low.update(_wing_room, pos.y, delta)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
 		if (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
@@ -354,6 +358,7 @@ func _mind_your_head(feet: Vector3, delta: float) -> void:
 		body = body.get_parent()
 	if body == null or look == null or not is_inside_tree():
 		return
+	_wing_room = INF
 	if _crouch != null and (crouching or _crouch.amount > 0.0 or _room < INF):
 		_duck(feet, body as CollisionObject3D, look, delta)
 		return
@@ -395,6 +400,8 @@ const CROUCHED := 0.62             # (player.CROUCH_SHARE: how tall the body is 
 var _going := Vector2.ZERO         # the way it moves over the world, whatever moves it (smoothed)
 var _room := INF                   # how high over the feet the head may be drawn now (m; INF: nothing low about)
 var _room_v := 0.0
+var _wing_room := INF              # ...and the wings
+var _wings_low = null              # (wing_low.gd: lays them back for it)
 
 
 func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -> void:
@@ -405,6 +412,7 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 	var rise := up * DUCK_RISE   # (a jump goes on until the body itself is stopped)
 	var lid := _lid(feet, h, h * LOOK_TALLER + rise + 0.3, body)
 	var goal := minf(maxf(lid.x - rise, h * CROUCHED) - DUCK_GAP, top)
+	_wing_room = maxf(lid.x - rise, h * CROUCHED) - DUCK_GAP
 	if _room == INF and goal < top:
 		_room = top * low   # (from as tall as it is drawn: it may have stood there)
 		_room_v = 0.0
