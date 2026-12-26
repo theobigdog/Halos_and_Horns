@@ -996,6 +996,21 @@ func way_ahead(shape: Shape3D, at: Transform3D, most := INF) -> float:
 	return path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, path.seat_here(here), shape, Transform3D.IDENTITY, most)
 
 
+# Somebody who looks like a thing goes with it from the moment t0 to t1 (`got`: carry_body's answer; `solid`: its `shape` and `rel`) and had been
+# held up for `held` till then: for how long is it by t1? By the ride's own time, as for a real one (waited). Stopped, its time stands, and
+# who waits at a wall goes on waiting there (Dec 26: they began anew, and stayed on the belt when the real ones were shoved off it).
+func held_for(held: float, got: Dictionary, solid: Array, body: Transform3D, t0: float, t1: float) -> float:
+	var by := own(t1) - own(t0)
+	return held + by if got["held"] or by == 0.0 and held > 0.0 and at_wall(solid, body) else 0.0
+
+
+# Is a wall right in front of a body that stands like that?
+const AT_WALL := 0.03        # m
+
+func at_wall(solid: Array, body: Transform3D) -> bool:
+	return way_ahead(solid[0], body * (solid[1] as Transform3D), AT_WALL * 2.0) <= AT_WALL
+
+
 # A body standing on it (`fig`: the part it stands on) is taken from the moment t0 to t1, clock(), as far as the walls let it, however
 # long that was. `shape`, `rel`: its shape, and where that is on the body (a disguise: box_of; null: it goes through everything).
 # Gives back {"to": where its origin is then, "turn": how far it is turned about the upright (radians), "held": a wall holds it up,

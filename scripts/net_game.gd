@@ -2573,7 +2573,6 @@ func _ridden(rec: Dictionary, p: Vector3, t0: float, t1: float) -> Vector3:
 
 # Host: who waits, as a prop, at a wall that `r` takes them to and they don't fit through: [[who, as what, for how long by the ride's
 # time, how long our push will take to get to them and to be seen]]. (main._check_belts. What their own game says they do isn't asked.)
-const HELD_NEAR := 0.03      # m from it still is waiting at it
 const HELD_TOLD := 1.0       # s from one push to the next look
 const HELD_HEARD := 0.5      # s (a first guess)
 
@@ -2587,8 +2586,7 @@ func held_disguises(r: Node3D) -> Array:
 		if not rec.get("in_round", true) or rec.get("form", "") == "" or at < 0.0 or not r.on_its_floor(rec["pos"], at) or now() < float(rec.get("held_told", 0.0)):
 			since.erase(r.get_instance_id())
 			continue
-		var solid := _solid_of(rec)
-		if r.way_ahead(solid[0], Transform3D(Basis(Vector3.UP, rec["yaw"]), rec["pos"]) * (solid[1] as Transform3D), HELD_NEAR * 2.0) > HELD_NEAR:
+		if not r.at_wall(_solid_of(rec), Transform3D(Basis(Vector3.UP, rec["yaw"]), rec["pos"])):
 			since.erase(r.get_instance_id())
 			continue
 		var own: float = r.own(at)

@@ -243,11 +243,12 @@ func _ride_path(on: Array, t: float) -> void:
 	_ride_seat = got["seat"]
 	_ride_waits = got.get("waits", got["held"])
 	var its_floor: bool = ride.on_its_floor(global_position, t)
-	ride_held = ride_held + minf(t - path_t, 0.1) if got["held"] and (form == "" or on.size() == 2 and its_floor) else 0.0
 	if form == "":
+		ride_held = ride_held + minf(t - path_t, 0.1) if got["held"] else 0.0
 		if ride_held > Player.HELD_ON:
 			_slid_off = ride
 		return
+	ride_held = ride.held_for(ride_held, got, solid, global_transform, path_t, t) if on.size() == 2 and its_floor else 0.0
 	rotation.y += got["turn"]
 	if not _walks:
 		_ride_through(on[2] if on.size() > 2 else 0, on.size() == 2 and not its_floor)

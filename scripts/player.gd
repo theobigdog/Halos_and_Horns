@@ -2720,7 +2720,8 @@ func _taken_along(on: Array, from: Transform3D, solid: Array, t: float, seat := 
 
 func _ride_path(on: Array, t: float) -> void:
 	var ride: Node3D = on[0]
-	var got := _taken_along(on, global_transform, ride_solid(), t, _ride_seat)
+	var solid := ride_solid()
+	var got := _taken_along(on, global_transform, solid, t, _ride_seat)
 	var to: Vector3 = got["to"]
 	if possessed_type != "":
 		to = ride.lift_to_deck(to)
@@ -2729,14 +2730,15 @@ func _ride_path(on: Array, t: float) -> void:
 	_ride_seat = got["seat"]
 	_ride_waits = got.get("waits", got["held"])
 	# (as a prop on other goods it isn't shoved off yet: first those go on without it, and it comes down. As a real one: rides.gd held_props)
-	var counts: bool = got["held"] and (possessed_type == "" or on.size() == 2 and ride.on_its_floor(global_position, t))
-	ride_held = ride_held + minf(t - path_t, 0.1) if counts else 0.0
 	if possessed_type != "":
+		ride_held = ride.held_for(ride_held, got, solid, global_transform, path_t, t) if on.size() == 2 and ride.on_its_floor(global_position, t) else 0.0
 		if got["turn"] != 0.0:
 			turn_with(got["turn"])
 		if not _own_way():
 			_ride_through(on[2] if on.size() > 2 else 0, on.size() == 2 and not ride.on_its_floor(global_position, t))
-	elif ride_held > HELD_ON:   # (the goods behind us don't stop: off sideways, as fast as the belt goes, and over its rail: _off_its_rail)
+		return
+	ride_held = ride_held + minf(t - path_t, 0.1) if got["held"] else 0.0
+	if ride_held > HELD_ON:   # (the goods behind us don't stop: off sideways, as fast as the belt goes, and over its rail: _off_its_rail)
 		_slid_off = ride
 
 

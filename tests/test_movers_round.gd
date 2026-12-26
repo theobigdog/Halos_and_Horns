@@ -123,6 +123,7 @@ func _run() -> void:
 	await _off_one_after_another()
 	await _many_waiting()
 	_fair_turns()
+	await _belt_stops()
 	await _decoys()
 	await _others_hear()
 	await _joins_a_stack()
@@ -874,6 +875,76 @@ func _fair_turns() -> void:
 	var mean := func(a: Array) -> float: return a.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / a.size()
 	check(absf(mean.call(took[true]) - mean.call(took[false])) < 0.04, "a demon at a full hatch is seen to go as long after the one before as a real one is (%.2f and %.2f s, %d and %d of them)" % [mean.call(took[true]), mean.call(took[false]), took[true].size(), took[false].size()])
 	check(absf(mean.call(after[true]) - mean.call(after[false])) < 0.04, "...and who comes after a demon as long as who comes after a real one (%.2f and %.2f s)" % [mean.call(after[true]), mean.call(after[false])])
+
+
+# Somebody stops the belt while things wait at a hatch: what has waited long enough is shoved off all the same, one after another, and what has
+# only just come there stays till it runs again. A real one, a demon and a decoy alike.
+func _belt_stops() -> void:
+	var h := PropLib.height("lamp")
+	var gone := []
+	var waited := []
+	var left := []
+	for as_what: String in ["real", "demon", "decoy"]:
+		map_with([["lamp", 0.9, 0.0, 0.0], ["lamp", 0.1, 0.0, 0.0], ["lamp", -0.7, 0.0, 0.0]], 1.2, h - 0.1)
+		await round_as("demon")
+		main._belts_in = INF
+		await step(5)
+		var who := await _instead(main.props[1], as_what)
+		await step(150)   # (all three are there, and have been for longer than it takes)
+		PowerLinks.host_fire(trigger("lever"))
+		await step(60)
+		main._belts_in = 0.0
+		var after := -1.0
+		for i in 480:
+			await step()
+			if off_belt(who.global_position):
+				after = i * DT
+				break
+		gone.append(after)
+		await step(240)
+		left.append([main.props[0], who, main.props[2]].filter(func(w: Node3D) -> bool: return not off_belt(w.global_position)).size())
+		player.unpossess()
+		# it stops as one is just there
+		map_with([["lamp", 0.9, 0.0, 0.0]], 1.2, h - 0.1)
+		await round_as("demon")
+		await step(5)
+		who = await _instead(main.props[0], as_what)
+		var belt := the("conveyor_belt")
+		var there: float = 0.0
+		for i in 200:
+			there = belt.way_ahead(PropLib.make_shape("lamp"), Transform3D(Basis(), who.global_position + Vector3(0, h * 0.5, 0)), 3.0)
+			if there < Belt.SPEED * 0.27:
+				break
+			await step()
+		PowerLinks.host_fire(trigger("lever"))
+		await step(240)
+		waited.append(belt.held_props()[0][1] if as_what == "real" and not belt.held_props().is_empty() else (who.ride_held if as_what != "real" else -1.0))
+		left[-1] += 0 if off_belt(who.global_position) else 10
+		PowerLinks.host_fire(trigger("lever"))
+		await step(240)
+		left[-1] += 0 if off_belt(who.global_position) else 100
+		player.unpossess()
+	check(gone.all(func(s: float) -> bool: return s > 0.0) and gone.max() - gone.min() < main.PUSH_OFF_SPREAD * 2.0 + 0.1 and left.all(func(n: int) -> bool: return n % 10 == 0),
+			"the belt stops while three wait at a hatch: they are shoved off all the same, the one in the middle after %.2f s, a demon after %.2f, a decoy after %.2f" % gone)
+	check(waited[0] > 0.02 and waited[0] < main.PUSH_OFF_AFTER and waited.all(func(s: float) -> bool: return absf(s - waited[0]) < 0.03) and left == [10, 10, 10],
+			"...one that was only just there has waited %.3f s by the belt's own time, a demon %.3f, a decoy %.3f, and all stay till it runs again (%s)" % (waited + [left]))
+
+
+# A demon who becomes that prop where it is, or a decoy that looks like it in its place ("real": it itself).
+func _instead(prop: Node3D, as_what: String) -> Node3D:
+	if as_what == "demon":
+		player.global_position = prop.global_position + Vector3(0, 0, 2.5)
+		main._authority_possess(player, 1, int(prop.get_meta("prop_index")))
+		return player
+	if as_what == "decoy":
+		var there := prop.global_transform
+		var kind := str(prop.get_meta("prop_type"))
+		player.global_position = Vector3(-9, 0, 9)
+		prop.set_meta("moved_to", Vector3(0, -50, 0))
+		prop.global_position.y = -50.0
+		await step(2)
+		return decoy(kind, there.translated(Vector3.RIGHT * Belt.SPEED * 2 * DT))
+	return prop
 
 
 # ---------------------------------------------------------------- a demon's decoy
