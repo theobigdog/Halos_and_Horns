@@ -11,10 +11,11 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const HIDE := 42.0
 const THERE := Vector3(6, 0, 0)      # where Ben is first...
 const NEXT := Vector3(6, 0, 8)       # ...and then
+# (each from well before it happens: a guest's clock is a little behind the host's)
 const LOOKS := {                     # what -> [from, to (s into the round), {who: number of the prop, -1: Ben}]
-	"onto": [5.8, 9.6, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
-	"off": [9.8, 14.0, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
-	"into": [21.8, 26.0, {"real crate": 3, "disguise crate": 5, "real barrel": 4, "disguise barrel": -1}],
+	"onto": [5.4, 9.2, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
+	"off": [9.3, 14.0, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
+	"into": [21.2, 26.0, {"real crate": 3, "disguise crate": 5, "real barrel": 4, "disguise barrel": -1}],
 	"up": [26.2, 30.4, {"map crate": 7}],
 	"left": [30.6, 37.0, {"map crate": 7, "map barrel": -1}],
 }
@@ -83,8 +84,12 @@ func step(p) -> void:
 	elif main.role == "demon":
 		if _once("hide", t > 2.0):
 			p.force_possess("barrel")
-		if t > 2.5 and t < 5.5:
+		if t > 2.5 and t < 5.2:
 			_stand(p, "there", THERE)
+		if _once("up again", t > 14.2):   # (he lies on his side now, and the real one he is to be like stands)
+			p.unpossess()
+		if _once("hide again", t > 14.4):
+			p.force_possess("barrel")
 		elif t > 14.5 and t < 21.0:
 			_stand(p, "next", NEXT)
 		if _once("take", t > 26.5):

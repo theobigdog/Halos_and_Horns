@@ -21,8 +21,8 @@ const ON := LookAlikes.ON    # m above it: whatever is met there lies on it
 const SLIM := 0.02           # m: what only touches its side doesn't
 const STILL := 0.25          # s without moving: it lies still
 const WAIT := 3.0            # s at most that a prop waits for what is going out from under it (one that rocks and stays takes 1.6)
-const TAKEN := 1.5           # s at most till whoever took a prop over is seen standing there as it...
-const THERE := 1.5           # ...or this near (m): they may have moved off at once
+const TAKEN := 1.5           # s at most till whoever took a prop over is seen lying there as it, and still...
+const THERE := 0.5           # ...or has been this near (m) and is further off again: they moved off at once
 const FALLS := 6.0           # s at most that something falls: what it fell onto may have gone meanwhile
 const AGAIN := 4             # a prop is let down no more often than this...
 const AGAIN_IN := 8.0        # ...in so many s (none should creep on for ever)
@@ -32,7 +32,7 @@ var _tick := 0
 var _time := 0.0
 var _watch := {}             # instance id -> [when something under it last went, since when it has had nothing under its middle (-1), who]
 var _who := {}               # instance id -> [who, type, where its middle was, when it last moved]
-var _taken := []             # [[type, where its middle was, who took it, till when], ...]
+var _taken := []             # [[type, where its middle was, who took it, till when, how near they have been], ...]
 var _gone := []              # [[where the middle of something was that went, when], ...]: the last FALLS s
 var _often := {}             # instance id -> [how often it was let down, since when]
 
@@ -73,7 +73,9 @@ func rests(prop: Node3D) -> void:
 
 # `user` takes this prop over: till they are seen as it, it still holds up what is on it.
 func taken(prop: Node3D, user: Node3D) -> void:
-	_taken.append([str(prop.get_meta("prop_type")), _middle(prop), user, _time + TAKEN])
+	var type := str(prop.get_meta("prop_type", ""))   # (a fixed one as well)
+	if PropLib.TYPES.has(type):
+		_taken.append([type, LookAlikes.middle(prop, type), user, _time + TAKEN, INF])
 
 
 # Who holds things up as a prop does just now: [key, type, where that prop would be]. (Not on the move: nor does a real one.)
@@ -126,8 +128,14 @@ func _look_at_them() -> void:
 			_left(_who[id][1], _who[id][2], null)
 			_who.erase(id)
 	for t: Array in _taken.duplicate():
+		# (Online they come gliding a moment later, and while they are on the move the solver doesn't count them: till they lie still
+		# it is the prop itself that holds up what is on it. Dec 26: the crate on a barrel fell through whoever had taken that over.)
 		var now: Array = LookAlikes.of(t[2]) if is_instance_valid(t[2]) else []
-		if _time > float(t[3]) or (not now.is_empty() and now[1] == t[0] and now[2].origin.distance_to(t[1].origin) < THERE):
+		var off: float = now[2].origin.distance_to(t[1].origin) if not now.is_empty() and now[1] == t[0] else INF
+		var there: bool = off < MOVED * 2.0 and not _moving(t[2].get_instance_id())
+		var gone: bool = float(t[4]) < THERE and off > float(t[4]) + MOVED * 2.0
+		t[4] = minf(t[4], off)
+		if there or gone or _time > float(t[3]):
 			_taken.erase(t)
 			_left(t[0], t[1], null)
 

@@ -441,13 +441,18 @@ func _spared() -> void:
 			await frames(1)
 		check(ok and pose() == was and player.hanging, "%s hangs where it hung, with Ctrl as well" % hung)
 		player.test_input = {}
-	# flying, and a step up
+	# flying (in the open, and not frozen: it used to stand stuck in the crate above, and never took off)
+	await clear()
 	await be("lamp")
 	await frames(5)
 	player.loadout["demon"] = ["possess", "fly"]
 	player.hatred = 100.0
+	var froze: bool = player.frozen
+	player.frozen = false
+	var up: Dictionary = await keys(Vector2.ZERO, 10, {"fly": true})
 	var fly: Dictionary = await keys(F, 40, {"fly": true})
-	check(fly["lean"] < 0.001, "a lamp flying doesn't rock (%.3f)" % fly["lean"])
+	check(player.flying and player.global_position.y > 1.0 and up["lean"] < 0.001 and fly["lean"] < 0.001, "a lamp flying doesn't rock (%.3f, %.1f m up)" % [maxf(up["lean"], fly["lean"]), player.global_position.y])
+	player.frozen = froze
 	# carried by a floor that moves: that alone neither rocks nor slides it
 	await clear()
 	await be("lamp")

@@ -3314,7 +3314,8 @@ func passed_by(thing: PhysicsBody3D) -> void:
 			or not _meets(thing, TOUCHING):
 		return
 	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
-		if hanging or flying or _shove != null or _own_way() or not is_on_floor():
+		var knock: Node = thing.get_node_or_null("Knock")
+		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor():
 			return
 		_from_under = [thing, 0.0]
 		hanging = true

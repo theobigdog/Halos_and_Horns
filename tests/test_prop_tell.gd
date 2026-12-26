@@ -37,6 +37,12 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
+# (untimed: the whole suite takes longer than a hunt, and once a round is over nothing comes down any more)
+func start(map: Dictionary) -> void:
+	await super(map)
+	main.time_left = -1.0
+
+
 # The target in each lane: [real, bot, player].
 func targets(t: String, x: float, turn := 0.0) -> Array:
 	var out := [real(t, Vector3(x, 0, LANES[0]), turn), bot(t, Vector3(x, 0, LANES[1]), turn)]
@@ -115,6 +121,22 @@ func _into_it() -> void:
 			same("%s into a %s" % [m, t], ways.slice(0, 3))
 			same("...the %s" % t, ways.slice(3))
 			await clear(movers + them)
+	# ...and into a barrel that lies on its side: it was knocked over before
+	var lying := await targets("barrel", -10.0)
+	for n: Node3D in lying:
+		main.bump(n, Vector3(8.3, 0, 0), null)
+	await frames(150)
+	var crates := []
+	for n: Node3D in lying:
+		crates.append(real("crate", Vector3(drawn(n).origin.x - 1.6, 0, n.global_position.z)))
+	await frames(2)
+	var both := watch.bind(crates + lying, 300)
+	for r in crates:
+		main.knock_prop(r.get_meta("prop_index"), Vector3(6.0, 0, 0) * PropLib.shove_mass("crate"))
+	var went: Array = await both.call()
+	same("crate into a barrel lying down", went.slice(0, 3))
+	same("...the barrel", went.slice(3))
+	await clear(crates + lying)
 
 
 func _onto_it() -> void:
@@ -354,6 +376,37 @@ func _taken_over() -> void:
 	if not table:
 		check(foot(top) < 0.03, "a crate on the shell he leaves behind is down once that has faded (foot at %.2f)" % foot(top))
 	await clear([top, player])
+	for late: float in [0.0, 0.1, 0.2, 0.28, 0.5, 1.0]:
+		await _arrives(late)
+
+
+# Online the host sees whoever takes a barrel over arrive in it a while later, and only then stand still. The crate on it waits for that.
+func _arrives(late: float) -> void:
+	const AT := Vector3(10, 0, -12)
+	var tall := PropLib.height("barrel")
+	await start({"size": 40, "pieces": [{"type": "prop", "prop": "barrel", "pos": [10, 0, -12]}, {"type": "prop", "prop": "crate", "pos": [10, tall, -12]}]})
+	await frames(180)   # (the map's own: the look 0.3 s after somebody took one over is only for those)
+	var b := bot("barrel", AT + Vector3(0, 0, 8))
+	var it: Node3D = main.props[0]
+	var c: Node3D = main.props[1]
+	var was := drawn(c).origin.y
+	main.held_up.taken(it, b)
+	main.broadcast_fx("prop_taken", [it.get_meta("prop_index")])
+	create_timer(0.3).timeout.connect(func(): main._settle_props(AT))
+	var low := INF
+	for i in 150:
+		if i == int(late * 60.0):
+			b.global_position = AT
+		await physics_frame
+		low = minf(low, drawn(c).origin.y)
+	for i in 30:
+		b.global_position.z += 0.08
+		await physics_frame
+	await frames(90)
+	print("  one who is there %.2f s later: the crate went down %.2f, and is at %.2f once they have gone" % [late, was - low, foot(c)])
+	if not table:
+		check(was - low < 0.02 and foot(c) < 0.03, "taken over by one who gets there %.2f s later: the crate stays up till they go" % late)
+	await clear([b])
 
 
 # Nobody may find an invisible demon by what stops at him: it goes right on through.

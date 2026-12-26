@@ -76,7 +76,7 @@ for it in "onto real crate" "onto disguise crate" "off real crate" "off disguise
 		END {for (i = 16; i <= 18; i++) if (hi[i] - lo[i] > d) d = hi[i] - lo[i]; printf "%.3f", (n == 3 ? d : 99)}')
 	check "$it: in the same place on all three screens ($far m apart at most)" "awk 'BEGIN {exit !($far < 0.06)}'"
 done
-check "the host blocked nothing" "! grep -qE 'host blocked: ' '$OUT/host.log'"
+check "the host blocked nothing" "grep -q 'host blocked: \[\]' '$OUT/host.log' && ! grep -qE 'host blocked: .*[a-z]{3}' '$OUT/host.log'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED (logs in $OUT)"; else echo "SOME FAILED (logs in $OUT)"; fi
 exit $fail
