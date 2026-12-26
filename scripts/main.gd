@@ -6610,7 +6610,7 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	# Whoever just left it is standing inside it: let them walk straight out
 	# instead of being stuck until it fades. (Everyone else still bumps into it.)
 	if player and prop is PhysicsBody3D and player.global_position.distance_to(pos) < 3.0:
-		player.add_collision_exception_with(prop)
+		player.let_past(prop)
 	Effects.dissolve(prop, 6.0)
 
 
