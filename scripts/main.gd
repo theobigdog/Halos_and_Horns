@@ -7299,8 +7299,8 @@ func _knock_here(index: int, impulse: Vector3) -> void:
 	Knock.on(self, props[index], index).hit(impulse)
 
 
-# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot. (`at`: when, by Rides.host_now(): on a belt it
-# is somewhere else already as they hear of it.)
+# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot. (`at`: when, by Rides.host_now(), if it rides: on
+# a belt it is somewhere else already as they hear of it.)
 func prop_rested(index: int, xf: Transform3D, offset: float, at := -1.0) -> void:
 	if net and net.is_host:
 		net.send_fx("prop_rest", [index, xf, offset, at], -1)
@@ -7315,11 +7315,13 @@ func _prop_rest_here(index: int, xf: Transform3D, offset: float, at := -1.0) -> 
 		k.set_physics_process(false)
 		k.queue_free()
 	prop.set_meta("ground_offset", offset)
-	if at >= 0.0 and Rides.came_to_rest(get_tree(), prop, xf, at):
+	if at >= 0.0 and Rides.came_to_rest(get_tree(), prop, xf, at, true):
 		return
 	prop.set_meta("moved_to", xf.origin)
 	prop.set_meta("moved_basis", xf.basis)
-	if prop.global_transform.origin.distance_to(xf.origin) < 0.01:
+	if at < 0.0:   # (whatever this screen made of it: the host says that it doesn't ride)
+		prop.remove_meta("rides_from")
+	if at >= 0.0 or prop.global_transform.origin.distance_to(xf.origin) < 0.01:   # (it may ride in the next step: no gliding there)
 		prop.global_transform = xf
 		return
 	var tw := prop.create_tween()

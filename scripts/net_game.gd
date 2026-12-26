@@ -512,8 +512,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 	rec["stamina_time"] = now()
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	_send_round_start(id, was)
-	var props_now: Array = main.prop_state()
-	s_prop_state.rpc_id(id, props_now[0], props_now[1])
+	_send_props(id)
 	if old == 0:
 		_ensure_host_remote(id)
 		_send_rosters()
@@ -1845,12 +1844,22 @@ func _add_late_joiner(id: int, role := "angel") -> void:
 	rec["stamina_time"] = now()
 	_place(rec, _free_start(id))
 	_send_round_start(id)
-	var props_now: Array = main.prop_state()
-	s_prop_state.rpc_id(id, props_now[0], props_now[1])
+	_send_props(id)
 	_ensure_host_remote(id)
 	_send_rosters()
 	_broadcast_count()
 	get_tree().create_timer(1.0).timeout.connect(_catch_up.bind(id))
+
+
+# What has become of the goods. First how each belt's and big wheel's time went, if somebody has pulled its lever: where the goods on it are
+# hangs on that. (Dec 26: it came a second later with the other levers. Till then the real ones were somewhere else, and those that
+# somebody hides as were where they belong.)
+func _send_props(id: int) -> void:
+	var belts := PowerLinks.states().filter(func(e: Array) -> bool: return not (e[3] as Array).is_empty())
+	if not belts.is_empty():
+		s_powers.rpc_id(id, belts)
+	var props_now: Array = main.prop_state()
+	s_prop_state.rpc_id(id, props_now[0], props_now[1])
 
 
 # What somebody who came in mid-round can't have seen happen, after the same moment as the doors: their team's power-ups

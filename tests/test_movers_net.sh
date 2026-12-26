@@ -75,6 +75,11 @@ for who in Ben Cal Late; do
 	l=$(says $who 'movers-rack .*')
 	check "...and the rack that didn't fit lies where the host has it (${l:-?})" "echo '$l $rack' | awk '{exit !(NF == 8 && (\$2-\$6)^2 + (\$3-\$7)^2 + (\$4-\$8)^2 < 0.0009)}'"
 done
+# (Late has all new props, and the list of what moved comes before his belt knows any of them: from his first step on)
+for who in host Ben Cal Late; do
+	l=$(says $who 'movers-books .*')
+	check "for $who the books that were nudged on a riding crate ride on it, all the time (${l:-?})" "echo '$l' | awk '{exit !(\$9 > 300 && \$2 < 0.03)}'"
+done
 check "...beside the belt" "echo '$rack' | awk '{exit !(\$4 > 2.3 && \$3 < 1.1)}'"
 # (Ben's decoy rides for some three seconds before it is held up)
 for who in host Cal; do

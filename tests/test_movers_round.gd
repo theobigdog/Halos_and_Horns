@@ -125,6 +125,7 @@ func _run() -> void:
 	_fair_turns()
 	await _decoys()
 	await _others_hear()
+	await _joins_a_stack()
 	await _pulled_off()
 	await _taken_over()
 	Rides.preview_time = -1.0
@@ -1061,6 +1062,50 @@ func _others_hear() -> void:
 	var let_go := sd(c.global_position)
 	await step(30)
 	check(rides(c) and absf(let_go.y) < Belt.HALF and absf(ahead(let_go.x, sd(c.global_position).x) - Belt.SPEED * 0.5) < 0.005, "...and what it lets go of over the belt rides on (%.2f m in half a second)" % ahead(let_go.x, sd(c.global_position).x))
+
+
+# Somebody joins while a pot rides that was nudged on its crate: his props are all new, and the list of what moved comes in the same frame, before
+# his belt knows even the crate. (His game never looks for what hangs in the air, as the host's does: what it gets wrong stays so.)
+func _joins_a_stack() -> void:
+	for how: String in ["", ", the lever pulled twice before", ", and word of the levers comes a second later"]:
+		for where: String in ["on the belt", "in a cabin"]:
+			map_with([["crate", -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, ON]] if where == "on the belt" else [["crate", 9.0, 0.0, 0.0], ["pot", 9.0, 2.0, 0.0]], 20.0, 6.0)
+			await round_as("demon")
+			if where == "in a cabin":
+				await step(5)
+				var w := the("big_wheel")
+				var pin: Vector3 = w._frame.global_transform * w.path.pin(2, w.own(clock))
+				main._prop_rest_here(0, Transform3D(Basis(), pin + Vector3(0, -Wheel.HANG, 0)), 0.0, clock)
+				main._prop_rest_here(1, Transform3D(Basis(), pin + Vector3(0.1, -Wheel.HANG + ON, 0)), 0.0, clock)
+			await step(330)
+			if how != "":
+				PowerLinks.host_fire(trigger("lever"))
+				await step(240)
+				PowerLinks.host_fire(trigger("lever"))
+				await step(120)
+			main.knock_prop(1, Vector3(0.0, 0.5, 0.0))
+			await step(120)
+			var was := on_top(main.props[1], main.props[0])
+			var zero: float = Rides.round_zero
+			var told: Array = main.prop_state()
+			var levers: Array = PowerLinks.states()
+			main._reset_round_props(main.rng.seed)
+			Rides.round_begins(self, zero)
+			for n in main.round_root.get_children():
+				if n is Timer:
+					n.free()
+			if not "later" in how:
+				PowerLinks.apply_states(levers)
+			main.apply_prop_state(told[0], told[1])
+			var worst := 0.0
+			for i in 200:
+				await step()
+				if i == 60 and "later" in how:
+					PowerLinks.apply_states(levers)
+				if i > (65 if "later" in how else 1):
+					worst = maxf(worst, on_top(main.props[1], main.props[0]).distance_to(was))
+			check(rides(main.props[0]) and rides(main.props[1]) and not main.props[1].has_meta("moved_to") and worst < 0.002,
+					"somebody joins while a pot rides %s on the crate it was nudged on%s: it does so for him (%.2f m off at most)" % [where, how, worst])
 
 
 # An orb beside the belt pulls goods off it: they lie on the ground there, as whoever is hiding does whom it has pulled about, and everybody

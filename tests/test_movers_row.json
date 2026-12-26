@@ -12,6 +12,8 @@
 		{"type": "prop", "prop": "crate", "pos": [-1, 0.6, 1.5]},
 		{"type": "prop", "prop": "crate", "pos": [-3, 0.6, 1.5]},
 		{"type": "prop", "prop": "server_rack", "pos": [-2.8, 0.6, -1.5]},
+		{"type": "prop", "prop": "crate", "pos": [3.4, 0.6, -1.5]},
+		{"type": "prop", "prop": "books", "pos": [3.4, 1.5, -1.5]},
 		{"type": "block", "pos": [1.5, 1.5, 4.1], "size": [0.2, 3, 4]},
 		{"type": "block", "pos": [1.5, 1.5, 0.55], "size": [0.2, 3, 0.7]},
 		{"type": "block", "pos": [1.5, 2.5, 1.5], "size": [0.2, 1.2, 1.22]}

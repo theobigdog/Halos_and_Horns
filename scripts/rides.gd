@@ -900,8 +900,10 @@ func _place_riders() -> void:
 # cabin? Then it rides on from there, on every screen alike, however late that heard of it. True: it does; it isn't "moved_to" anywhere
 # then, but has a meta "rides_from", and whoever joins is told of it by rides_now. Call it before anything else moves the prop: how far
 # it is off is eased away. (Called again, for one that rides already, it goes by the later word.) False: it is to lie there, as ever,
-# "moved_to" that place. A screen that doesn't know the ride's time yet says so too, and takes it along when it does (_waits).
-static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: float) -> bool:
+# "moved_to" that place. A screen that doesn't know the ride's time yet says so too, and takes it along when it does (_waits). `sure`: the
+# host says that it rides. Then the same goes for whatever this screen can't find a place for yet: somebody who joins hears of a pot on
+# a crate before their belt knows even the crate (Dec 26: it hung in the air for them ever after).
+static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: float, sure := false) -> bool:
 	if not is_finite(at) or not xf.is_finite():
 		return false
 	var was = prop.get_meta("rides_from") if prop.has_meta("rides_from") else null
@@ -912,7 +914,7 @@ static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: flo
 			later = true
 		elif r._rides_from(prop):
 			return true
-	if later:
+	if later or sure:
 		return false   # (_seat_riders does it, when it is known)
 	if was == null:
 		prop.remove_meta("rides_from")
@@ -957,12 +959,13 @@ func _rides_from(prop: Node3D) -> bool:
 	var seat := _rest_seat(prop, prop.get_meta("rides_from"))
 	if seat.is_empty():
 		return false
+	var waited_for_it := _waits(prop)   # (it stood still where it was told to till now: at once to where it belongs)
 	for m in ["moved_to", "moved_basis"]:
 		if prop.has_meta(m):
 			prop.remove_meta(m)
 	_find_stop(prop, seat)
 	_fresh.erase(prop.get_instance_id())
-	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat)]
+	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat) if not waited_for_it else []]
 	_placed = -INF
 	return true
 

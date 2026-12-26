@@ -1,7 +1,8 @@
 # Testing only (tests/test_movers_net.sh, --movers-probe): what the bots of that match do on the conveyor belt of tests/test_movers_row.json,
 # by the round's own clock, and what each game sees of it.
 #   Ben, a demon who joined, becomes one of the two crates on the belt and stays it. Cal, an angel who joined, jumps on as the hunt begins,
-#   crouches through the hatch and stays on. The host knocks the other crate a little way along the belt. He pulls the lever, and again: the
+#   crouches through the hatch and stays on. The host knocks the other crate a little way along the belt, and nudges the books that ride on a
+#   third one. He pulls the lever, and again: the
 #   belt and the wheel stand for three seconds. Late joins after that. A server rack is too tall for the hatch: the host shoves it off. So is
 #   the decoy that looks like it, which Ben then sets down on the belt (his game carries it, the host pushes it off). Then
 #   Cal and Late cheat: he hangs in the air over the belt, and Late walks through the wall beside the hatch.
@@ -17,6 +18,7 @@ const HUNT := 44.0
 const GAP := 2.0             # m along the belt from Ben's crate to the real one in front of it: as the map has them
 const LAND := 0.8            # where along the belt Cal comes down
 const KNOCK := 20.5
+const NUDGE := 22.0
 const STOP := 24.0
 const RUN := 27.0
 const DECOY := 29.0          # (as soon after that as there is room for it)
@@ -29,6 +31,7 @@ var main
 var me := ""
 var _done := {}
 var _off := {}               # who -> [worst m, how many pictures, how many of them further off than 3 cm, where they belong, since when, where they are]
+var _books := [0.0, 0]         # the books on the third crate: how far off it at most, in how many pictures
 var _after: Node
 var _cheated := 0.0
 var _saw := 0.0
@@ -109,6 +112,8 @@ func step(p) -> void:
 	if main.net.is_host:
 		if _once("knock", t > KNOCK):
 			main.knock_prop(0, Vector3(1.2, 0, 0.2).rotated(Vector3.UP, the("conveyor_belt").path.yaw(_s(main.props[0].global_position).x)) * load("res://scripts/prop_library.gd").shove_mass("crate"))
+		if _once("nudge", t > NUDGE):
+			main.knock_prop(4, Vector3(0, 0.5, 0))
 		if _once("stop", t > STOP) or _once("run", t > RUN):
 			print("movers-probe: lever at %.1f" % t)
 			for tr in PowerLinks.all_triggers():
@@ -190,6 +195,10 @@ func _watch() -> void:
 	if _saw == 0.0:
 		_saw = Time.get_ticks_msec() / 1000.0
 	var crate := _s(main.props[0].global_position)
+	if t > STOP and t < TELL - 2.0 and Time.get_ticks_msec() / 1000.0 > _saw:   # (not in the picture before their first step: all goods are where the map has them)
+		var by: Vector3 = main.props[3].global_basis.orthonormalized().inverse() * (main.props[4].global_position - main.props[3].global_position)
+		_books[0] = maxf(_books[0], by.distance_to(Vector3(0, 0.9, 0)))
+		_books[1] += 1
 	for r in main.net.remotes.values():
 		if is_instance_valid(r) and r.visible and r._has_state:
 			_seen(t, "crate" if r.form == "crate" else ("Cal" if r.role == "angel" and r.global_position.y > 0.4 and absf(_s(r.global_position).y) < 0.5 else ""), (r._visual as Node3D).global_position if r.snap and r._visual else r.global_position, crate)
@@ -212,6 +221,7 @@ func _watch() -> void:
 		for who: String in _off:
 			print("movers-seen %s %.3f m off in %d pictures (%d over 3 cm)" % [who, _off[who][0], _off[who][1], _off[who][2]])
 			print("movers-gap %s %.3f %.3f" % [who, _off[who][5].x, _off[who][5].y])
+		print("movers-books %.3f m off their crate in %d pictures" % _books)
 		print("movers-rack %.2f %.2f %.2f" % [main.props[2].global_position.x, main.props[2].global_position.y, main.props[2].global_position.z])
 
 
@@ -221,7 +231,8 @@ func _lies(at: Transform3D) -> void:
 
 
 func _seen(t: float, who: String, at: Vector3, crate: Vector2) -> void:
-	if who == "" or t < 5.5 or Time.get_ticks_msec() / 1000.0 < _saw + 2.5 or (t > KNOCK - 0.3 and t < KNOCK + 2.0) or (who == "Cal" and (t > CHEAT - 1.0 or t < HIDE + 1.0)):
+	# (Late has it all from the start: how often the lever was pulled comes with the goods)
+	if who == "" or t < 5.5 or Time.get_ticks_msec() / 1000.0 < _saw + (0.3 if me == "Late" else 2.5) or (t > KNOCK - 0.3 and t < KNOCK + 2.0) or (who == "Cal" and (t > CHEAT - 1.0 or t < HIDE + 1.0)):
 		return
 	var a := _s(at)
 	var from := Vector2(_ahead(a.x, crate.x), a.y - crate.y)

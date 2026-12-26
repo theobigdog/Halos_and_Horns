@@ -550,7 +550,7 @@ func _settle(tell := true) -> void:
 		prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
 	if main and main.is_authority() and (tell or rides) and not disguise:
-		main.prop_rested(index, prop.global_transform, ground_offset, rode_at)
+		main.prop_rested(index, prop.global_transform, ground_offset, rode_at if rides else -1.0)
 		if prop.has_meta("leans") and not rides and main.has_method("_settle_props"):
 			main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
 	# Leave the node (and its sound) for a moment, then tidy up, unless it got
