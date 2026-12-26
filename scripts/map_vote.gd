@@ -41,11 +41,23 @@ var _news := false
 
 # ---------------------------------------------------------------- the pot
 
+# Maps of the game's own that stay out of the pot (Ted, Dec 26): picked by hand as ever, and a host may still put a check
+# mark on one, as on a community map.
+const RESTING := ["res://maps/playground.json"]
+
+
+static func in_pot(e: Dictionary, rotation: Dictionary) -> bool:
+	if e["built_in"] and not e["path"] in RESTING:
+		return not e["path"] in rotation.get("out", [])
+	return e["path"] in rotation.get("in", [])
+
+
 # The maps Surprise me and the vote may deal, from the host's list: {"out": built-in maps they took out, "in": community
-# maps they let in}. (Kept that way so that a new map of the game is in by itself.) `all`: what MapData.list_maps gives.
+# maps, and any of RESTING, they let in}. (Kept that way so that a new map of the game is in by itself.) `all`: what
+# MapData.list_maps gives.
 static func pot(rotation: Dictionary, all: Array) -> Array:
-	var out: Array = all.filter(func(e): return e["path"] in rotation.get("in", []) if not e["built_in"] else not e["path"] in rotation.get("out", []))
-	return out if out.size() >= FEWEST else all.filter(func(e): return e["built_in"])
+	var out: Array = all.filter(in_pot.bind(rotation))
+	return out if out.size() >= FEWEST else all.filter(in_pot.bind({}))
 
 
 static func clean_rotation(raw) -> Dictionary:
