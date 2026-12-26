@@ -2679,6 +2679,7 @@ func _reset_round_props(seed_value: int) -> void:
 		round_root.free()
 	round_root = Node3D.new()
 	add_child(round_root)
+	_stop_settling()
 	_glass_broken.clear()   # (every window is whole again)
 	used_spots.clear()
 	props.clear()
@@ -6791,8 +6792,19 @@ const SETTLE_GAP := 0.06
 const SETTLE_FRAME_MS := 4.0   # (worked out a little each frame: a map with a hundred loose props doesn't stall)
 const SETTLE_FIRST_MS := 40.0  # (but a whole map's look starts with a longer go, so a stack hung in the air comes down at once)
 var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
+var settle_share := 1.0        # (the tests: this much of that time, as on a PC busy with something else)
 var _settling: RefCounted = null
 var _settle_next := []         # (asked for again while one was at work)
+
+
+# (Dec 25: a new round's props are none of the last one's business. On a busy PC the last round's look was still at work as
+# the next began, a restart in Practice say: it goes by number, so it moved the new round's props, and as it only knew the
+# old bodies it took a new barrel's own body for a thing the barrel was stuck in, and slid two of Snowed In's 0.8 m)
+func _stop_settling() -> void:
+	if _settling != null:
+		_settling.stop = true
+	_settling = null
+	_settle_next.clear()
 
 
 func _settle_props(near := Vector3.INF) -> void:
@@ -6831,9 +6843,9 @@ func _settle_props(near := Vector3.INF) -> void:
 			was[i] = xf
 	if was.is_empty():
 		return
-	s.budget_ms = SETTLE_FRAME_MS
+	s.budget_ms = SETTLE_FRAME_MS * settle_share
 	if near == Vector3.INF:
-		s.first_ms = SETTLE_FIRST_MS
+		s.first_ms = SETTLE_FIRST_MS * settle_share
 	var sent := was.duplicate()   # (where each was last sent to: a prop that falls on again is told again, from there)
 	s.on_moved = func(i, m: Dictionary) -> void:
 		if not is_authority() or state not in [State.HIDING, State.HUNTING]:
@@ -6854,6 +6866,8 @@ func _settle_props(near := Vector3.INF) -> void:
 		sent[i] = m["to"]
 	_settling = s
 	await s.run(false)
+	if _settling != s:
+		return   # (stopped: another round has begun)
 	_settling = null
 	if not _settle_next.is_empty():
 		var again: Vector3 = _settle_next.pop_front()
