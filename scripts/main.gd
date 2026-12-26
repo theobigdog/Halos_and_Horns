@@ -330,10 +330,10 @@ func _ready() -> void:
 	Projectile.prop_hit = _on_blessing_hit_prop
 	Projectile.world_hit = _on_world_hit
 	await _boot_step(0.52, 0.55, "map")
-	load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
+	_first_map(_map_can_wait())
 	await _boot_step(0.55, 0.6, "player")
 	_build_hud()
-	await _build_sounds()
+	_build_sounds()
 	player = Player.new()
 	player.role = role
 	add_child(player)
@@ -569,12 +569,12 @@ func _map_work() -> void:
 			var got := MapData.from_text(texts[i])
 			if not got.is_empty():
 				return [got, paths[i]]
-		return [{}, ""], "remembered map", true)
+		return [MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0]], "remembered map", true)   # (none, or it is gone)
 	if token != _map_token:
 		return
 	var m: Dictionary = read[0]
 	var path: String = read[1]
-	if m.is_empty() or path == map_path:   # (the built-in one, already here)
+	if path == map_path:   # (already here)
 		_map_later = ""
 		MapCache.drop()
 		ShaderAhead.note()
@@ -706,6 +706,16 @@ func _draw_ahead() -> void:
 # Has this PC drawn this map before (its pipelines come off the disk)?
 func _map_known() -> bool:
 	return MapCache.misses <= MapCache.hits and FirstDraw.known("map " + map_path)
+
+
+# The small built-in map as the game starts. If the one to play on is made behind the menu anyway (`bare`), only its ground, sky and
+# spawns stand in for it till then (Dec 25: half a second of every start): the title's set covers it, and whoever wants to play waits.
+# It has no path, so _map_work makes this same map in full when that is the one to play on.
+func _first_map(bare: bool) -> void:
+	var m := MapData.load_file(MapData.BUILT_IN[0])
+	if bare:
+		m["pieces"] = m["pieces"].filter(func(p): return p["type"] in ["angel_spawn", "demon_spawn"])   # (its shrine alone took 0.2 s and more)
+	load_map(m, "" if bare else MapData.BUILT_IN[0])
 
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
@@ -3796,6 +3806,9 @@ var _settings_loaded := false
 # takes way too long... I want nearly instantaneous outfit changes"; piece_cache.gd): yours, your saved looks, every
 # stock set, and yours in every skin. Only built the first time (and after an update changed a skin).
 func _warm_looks() -> void:
+	# (Dec 25: all of it in one go was 0.3 s of every start. It waits for the menu, then asks for a few looks a frame)
+	while loading != null:
+		await get_tree().process_frame
 	var list := []
 	for team in ["angel", "demon"]:
 		list.append([team, outfits[team]])
@@ -3812,7 +3825,10 @@ func _warm_looks() -> void:
 			var o: Dictionary = outfits[team].duplicate()
 			o["skin"] = s[0]
 			list.append([team, o])
-	Bodies.warm(list)
+	for i in range(0, list.size(), 4):
+		Bodies.warm(list.slice(i, i + 4))
+		if DisplayServer.get_name() != "headless":
+			await get_tree().process_frame
 
 
 # Whatever closes the game (Quit, the window's X, the updater restarting it), what you chose is kept.
@@ -7807,15 +7823,13 @@ func _ping_color(ms: int) -> Color:
 
 func _build_sounds() -> void:
 	Sfx.setup_bus()
-	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20)
-	var streams: Dictionary = await OffMain.run(_sound_streams, "game sounds")
-	Sfx.game_sounds.merge(streams)   # (the Tutorial's clips play the same ones)
+	var names := Sfx.GAME.duplicate()
 	for kind in Blessings.names():
-		streams["throw_" + kind] = null   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
-	for sound_name in streams:
+		names.append("throw_" + kind)   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
+	for sound_name: String in names:
 		var asp := AudioStreamPlayer.new()
 		asp.max_polyphony = 4   # overlapping plays layer instead of cutting off
-		Sfx.put(asp, streams[sound_name])
+		Sfx.put(asp, null)
 		if sound_name.begins_with("throw_"):
 			asp.volume_db = -4.0   # throws happen constantly: keep them in the background
 		add_child(asp)
@@ -7826,6 +7840,12 @@ func _build_sounds() -> void:
 	_fly_sound.setup(false)
 	_fly_sound.source = func() -> bool: return is_instance_valid(player) and player.flying and mode != "menu"
 	add_child(_fly_sound)
+	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20. The start does not wait for them, Dec 26)
+	var streams: Dictionary = await OffMain.run(_sound_streams, "game sounds")
+	Sfx.game_sounds.merge(streams)   # (the Tutorial's clips play the same ones)
+	for sound_name: String in Sfx.GAME:
+		if _sounds[sound_name].stream == null:   # (_play may have been first)
+			Sfx.put(_sounds[sound_name], Sfx.game(sound_name))
 
 
 # The game's own sounds (a worker builds them: _build_sounds).
@@ -7838,8 +7858,8 @@ static func _sound_streams() -> Dictionary:
 
 func _play(sound_name: String) -> void:
 	var asp: AudioStreamPlayer = _sounds[sound_name]
-	if asp.stream == null and sound_name.begins_with("throw_"):
-		Sfx.put(asp, BlessingSounds.throw(sound_name.trim_prefix("throw_")))
+	if asp.stream == null:   # (not needed before)
+		Sfx.put(asp, BlessingSounds.throw(sound_name.trim_prefix("throw_")) if sound_name.begins_with("throw_") else Sfx.game(sound_name))
 	# A little random pitch each time so repeated sounds don't feel robotic.
 	asp.pitch_scale = randf_range(0.94, 1.06)
 	asp.play()

@@ -88,6 +88,30 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
+	# As a windowed start leaves it: only the built-in map's ground, till the last map is there.
+	main._first_map(true)
+	await frames(4)
+	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up the ground and the spawns only")
+	_pend(a)
+	check(await until(func(): return not main.map_pending()), "...and the last map takes its place")
+	await frames(4)
+	check(main.map_path == a and str(_census()) == str(at_once), "...the same world as built at once")
+	# No last map, or it is gone: the built-in one, in full.
+	main._first_map(false)
+	await frames(4)
+	var small := _census()
+	var small_pieces: int = main.map_data["pieces"].size()
+	check(main.map_path == here and small_pieces > 3, "the small built-in map at once (%d pieces)" % small_pieces)
+	for gone in ["", "user://maps/gone.json"]:
+		main._first_map(true)
+		await frames(4)
+		_pend(gone)
+		check(await until(func(): return not main.map_pending()), "nothing to remember (\"%s\")" % gone)
+		await frames(4)
+		check(main.map_path == here and main.map_data["pieces"].size() == small_pieces and str(_census()) == str(small), "...the small built-in map is made in full (%s)" % str(small))
+	main.load_map(start, here)
+	await frames(4)
+
 	# A host's map arrives part way.
 	_pend(a)
 	await frames(3)

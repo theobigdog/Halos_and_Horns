@@ -668,10 +668,14 @@ static func _drawn_header() -> String:
 	return "#card " + RenderingServer.get_video_adapter_name()
 
 
+# (One body takes 0.1 to 0.2 s to hand over. The menu's first two came in the same frame, 0.45 s: Dec 26. Now the next one waits a frame.)
+const HAND_OVER_MS := 8
+
 static func _tick_inner() -> void:
 	var later := []   # [rig, body] the builder's lock kept from being set up this frame
 	var i := 0
-	while i < _waiting.size():
+	var till := Time.get_ticks_msec() + (HAND_OVER_MS if DisplayServer.get_name() != "headless" else 1 << 40)
+	while i < _waiting.size() and Time.get_ticks_msec() < till:
 		var p = _waiting[i]
 		if not is_instance_valid(p) or str(p.pending) == "":
 			_waiting.remove_at(i)

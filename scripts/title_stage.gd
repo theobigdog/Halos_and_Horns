@@ -132,7 +132,7 @@ func _ready() -> void:
 	cam.current = true
 	_place_cam(0.0)
 	if not still:
-		_pumpkin = PropLib.make_visual("pumpkin")
+		_pumpkin = Node3D.new()   # (what he hides as is made when he does: _disguise. Dec 25: a pumpkin nobody ever saw, 0.2 s of every start)
 		_pumpkin.visible = false
 		add_child(_pumpkin)
 
