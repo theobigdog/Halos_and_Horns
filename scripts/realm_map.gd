@@ -1,4 +1,4 @@
-# The realm map (Ted, Dec 25): where one picks a map. Three lands on one painting: a click on one flies there, a click on a
+# The realm map (Dec 25): where one picks a map. Three lands on one painting: a click on one flies there, a click on a
 # map opens its card; the Community Harbor has everybody's own maps. From the main menu and the lobby (main.open_maps).
 #   var s := RealmMap.open(hud_layer, {"can_pick": the host or the main menu, "room": in a lobby, "here": the map in use (its
 #           path), "here_name": its name (a guest has no path), "home": the home map, "pot": the host's list (map_vote.gd pot),

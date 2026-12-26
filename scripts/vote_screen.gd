@@ -1,4 +1,4 @@
-# The vote for the next map (Ted, Dec 25), over the lobby while the countdown to the next round runs: three cards, how many
+# The vote for the next map (Dec 25), over the lobby while the countdown to the next round runs: three cards, how many
 # votes each has, the clock. Only a picture of what the host says (map_vote.gd): it sends the cards, the counts and how it
 # ended, and never who voted for what.
 #   main.vote_screen = VoteScreen.open(main, hud_layer, cards, counts)     null if the cards make no sense

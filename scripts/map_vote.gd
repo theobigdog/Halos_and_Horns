@@ -1,4 +1,4 @@
-# Which map comes next (Ted, Dec 25): the host picks it, everybody votes on three cards after a round, or it is a surprise.
+# Which map comes next (Dec 25): the host picks it, everybody votes on three cards after a round, or it is a surprise.
 # All of it is decided on the host (net_game.gd asks this each frame); the others are sent the cards and how many votes each
 # has, and say which one they want. NOBODY is ever told who voted for what, the host's own screen included.
 #

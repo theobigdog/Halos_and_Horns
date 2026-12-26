@@ -1,4 +1,4 @@
-# The realm map (Ted, Dec 25: realm_map.gd, realm_pages.gd, realm_data.gd): every map of the game has its place, its words and
+# The realm map (Dec 25: realm_map.gd, realm_pages.gd, realm_data.gd): every map of the game has its place, its words and
 # its pictures; at every size of window all of it can be read and pressed; the mouse and the keys get everywhere and back;
 # a guest can look but not pick; the harbor with no boats and with many; Surprise me; the pot; and it does in the game what
 # the drop-down list did.

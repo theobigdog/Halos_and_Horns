@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The vote for the next map (Ted, Dec 25), with whole copies of the game: a host and two guests play a round, and back in
+# The vote for the next map (Dec 25), with whole copies of the game: a host and two guests play a round, and back in
 # the lobby everybody gets three cards. A third guest comes in while they vote. One changes their mind; the card with the
 # most votes wins, everybody's game loads that map, and the next round is played there.
 #

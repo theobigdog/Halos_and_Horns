@@ -1055,7 +1055,7 @@ func set_next_round(on: bool, seconds: float) -> void:
 	auto_secs = seconds
 
 
-# ---------- the next map (Ted, Dec 25: map_vote.gd decides, vote_screen.gd shows it) ----------
+# ---------- the next map (Dec 25: map_vote.gd decides, vote_screen.gd shows it) ----------
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote := MapVote.new()
 

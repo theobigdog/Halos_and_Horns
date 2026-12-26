@@ -1,4 +1,4 @@
-# Which map comes next (Ted, Dec 25: map_vote.gd, vote_screen.gd): what is in the pot, the three cards, one vote a player that
+# Which map comes next (Dec 25: map_vote.gd, vote_screen.gd): what is in the pot, the three cards, one vote a player that
 # can be changed, only counts for everybody and never who voted for what, a tie, nobody voting, latecomers and leavers, the
 # host picking by hand after all, a surprise instead. The host is the real game; the guests are the real net_game.gd over
 # ENet on this computer, each under a stand-in for main.gd.

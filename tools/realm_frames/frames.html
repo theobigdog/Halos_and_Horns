@@ -3,7 +3,7 @@
 body{margin:0;background:transparent;overflow:hidden}svg{position:absolute;left:0;top:0}i{font-family:R;position:absolute;left:-99px}</style>
 <i>&amp;</i><svg id="s"></svg>
 <script>
-// The borders of the realm maps' cards (Ted, Dec 25: "Love them"). make.mjs opens this page once for every picture in
+// The borders of the realm maps' cards (Dec 25: "Love them"). make.mjs opens this page once for every picture in
 // assets/realms/frames: #<land>/<tall|wide|crest>. A frame is drawn round a card of W x H and reaches PAD outside it.
 const [LAND,KIND]=location.hash.slice(1).split("/"),PAD=40;
 const W=KIND==="wide"?500:340,H=KIND==="wide"?281:470,PH=KIND==="wide"?H:370,CREST=[260,170],Y0=KIND==="wide"?55:70,Y1=KIND==="wide"?90:190;

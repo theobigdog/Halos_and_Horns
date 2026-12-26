@@ -874,7 +874,7 @@ func open_lore() -> void:
 	_refresh_mouse()
 
 
-# ---------- the realm map, and which map comes next (Ted, Dec 25) ----------
+# ---------- the realm map, and which map comes next (Dec 25) ----------
 # Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
 # the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
 # vote (map_vote.gd on the host, vote_screen.gd shows it).
