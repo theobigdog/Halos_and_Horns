@@ -40,6 +40,7 @@ const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
@@ -1684,6 +1685,7 @@ func _sync_shape() -> void:
 # movement to show for it. Being moved out of a nook takes this (unstick.gd): somebody sitting still as a prop in one,
 # however tight, is hiding, not stuck.
 const STRUGGLE_FOR := 1.0
+const WRIGGLE_FOR := 0.3   # s of it, and a body held fast in a notch comes loose (unstick.gd wriggle; first guess)
 const STRUGGLE_REST := 3.0
 var _struggled := 0.0
 var _struggle_rest := 0.0
@@ -1708,6 +1710,8 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 	_struggle_rest = 0.0
 	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
+		if _struggled >= WRIGGLE_FOR and _shove == null and _ladder.is_empty() and Engine.get_physics_frames() % 6 == 0:
+			global_position += Unstick.wriggle(self, shape_node, move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y))
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
 
