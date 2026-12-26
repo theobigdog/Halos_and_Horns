@@ -3335,6 +3335,8 @@ func _lie_over(delta: float) -> void:
 	if not hanging:
 		_from_under = []
 		return
+	if _from_under.size() > 2:
+		return   # (_tip_off is at it)
 	var it = _from_under[0]
 	_from_under[1] += delta
 	var type := _looks_like(it) if is_instance_valid(it) and it.is_inside_tree() else ""
@@ -3342,11 +3344,29 @@ func _lie_over(delta: float) -> void:
 	var clear: bool = type == "" or not LookAlikes.under(possessed_type, solid_shape()[1], [it, type, LookAlikes.middle(it, type)])
 	if not clear and knock != null and knock.is_physics_processing() and _from_under[1] < HeldUp.WAIT:
 		return
+	if clear and not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+		_from_under = []
+		hanging = false
+		shove(Vector3.ZERO, true)
+	else:
+		_from_under.append(true)
+		_tip_off(_from_under)
+
+
+# ...but it has stopped half way, or something else has an edge of us: the real prop tips off as prop_settle.gd works it out, or stays. So do we.
+func _tip_off(asked: Array) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	var way: Dictionary = await game.fall_of(self) if game != null and game.has_method("fall_of") else {}
+	if not is_same(asked, _from_under) or not hanging:
+		return   # (moved off meanwhile, shoved, or somebody else now)
 	_from_under = []
 	hanging = false
-	if clear and not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+	var it = asked[0]
+	if not way.is_empty():
 		shove(Vector3.ZERO, true)
-	elif is_instance_valid(it) and _pinned_by.has(it):   # (it still has an edge of us, or something else does: we stand on that, or slide off it: tipping.gd)
+	if not way.is_empty() and _shove != null:
+		_shove.follow(way["keys"], way["offset"])
+	elif is_instance_valid(it) and _pinned_by.has(it):   # (we stand on it as ever)
 		remove_collision_exception_with(it)
 		_pinned_by.erase(it)
 

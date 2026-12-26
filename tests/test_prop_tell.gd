@@ -2,7 +2,7 @@
 # through a disguise, and came to rest on a real one, so a crate knocked onto a barrel told whether it was somebody).
 # The same three times side by side, the target a real prop, a practice bot disguised as one and a player disguised as one:
 #   1. shoved into it, 2. dropped on it, 3. sliding past, grazing it, 4. lying on it as it is shoved or blown away,
-#   5. in a pile of three; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one.
+#   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
@@ -28,7 +28,7 @@ func _run() -> void:
 		await _cost()
 		quit(0)
 		return
-	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles],
+	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
 			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
@@ -53,7 +53,7 @@ func head(what: String) -> void:
 
 # The numbers of the three, and (no --table) whether the other two went as the real one did: the way there within `near` m of
 # it, LATE steps sooner or later, and to the same place in the end, lying alike.
-func same(what: String, ways: Array, near := 0.12, end := 0.04) -> void:
+func same(what: String, ways: Array, near := 0.12, end := 0.04, turn := 0.12) -> void:
 	print("%-38s | %s" % [what, " | ".join(ways.map(func(w): return "%5.2f on, %5.2f up, %4.2f s" % [w[-1].origin.x - w[0].origin.x, w[-1].origin.y - w[0].origin.y, sum_up(w)[2]]))])
 	if table:
 		return
@@ -61,7 +61,7 @@ func same(what: String, ways: Array, near := 0.12, end := 0.04) -> void:
 		var off := on_the_way(ways[0], ways[j])
 		var ends := (ways[0][-1].origin - ways[0][0].origin as Vector3).distance_to(ways[j][-1].origin - ways[j][0].origin)
 		var turned: float = (ways[0][-1].basis.get_rotation_quaternion() as Quaternion).angle_to(ways[j][-1].basis.get_rotation_quaternion())
-		check(off < near and ends < end and turned < 0.12, "%s: with %s as with a real prop (at most %.0f mm apart on the way, %.0f mm in the end, turned %.0f degrees)"
+		check(off < near and ends < end and turned < turn, "%s: with %s as with a real prop (at most %.0f mm apart on the way, %.0f mm in the end, turned %.0f degrees)"
 				% [what, WHO[j], off * 1000.0, ends * 1000.0, rad_to_deg(turned)])
 
 
@@ -227,6 +227,34 @@ func _piles() -> void:
 		if not table:
 			check(top.all(func(r): return foot(r) < 1.0), "...and nothing hangs in the air (the books' foot at %s)" % [top.map(func(r): return "%.2f" % foot(r))])
 		await clear(low + top + (mid if hidden == "lowest" else them))
+
+
+# On something that is pushed and stops half way: off it tips, or stays, as the real one does. [the push, how far off its middle it stands]
+# (Over a barrel's round edge even two real ones put down 1 mm apart part ways: books 0.19 m, a pumpkin 0.66. No further than that, then.)
+func _half_way() -> void:
+	head("on something that stops half way")
+	for t: String in ["barrel", "crate"]:
+		for m: String in ["crate", "books", "pumpkin"]:
+			for how: Array in [[4.0, 0.0], [6.0, 0.0], [4.0, -0.25], [5.0, -0.25]]:
+				var at := Vector3(-10.0 + how[1], PropLib.height(t) + 0.003, 0)
+				var low := LANES.map(func(z): return real(t, Vector3(-10.0, 0, z)))
+				await frames(2)
+				var them := [real(m, at + Vector3(0, 0, LANES[0])), bot(m, at + Vector3(0, 0, LANES[1]))]
+				player.global_position = at + Vector3(0, 0.02, LANES[2])
+				await frames(3)
+				await hide_as(m, at + Vector3(0, 0, LANES[2]))
+				them.append(player)
+				await frames(20)
+				var watching := watch.bind(low + them, 240)
+				for n in low:
+					main.bump(n, Vector3(how[0], 0, 0), null)
+				var ways: Array = await watching.call()
+				var what := "%s, %.2f off, on a %s pushed %.0f" % [m, how[1], t, how[0]]
+				if t == "barrel" and m != "crate" and ways[3][-1].basis.get_rotation_quaternion().angle_to(ways[3][0].basis.get_rotation_quaternion()) > 0.1:
+					same(what, ways.slice(3), 1.2, 0.25 if m == "books" else 0.75, PI + 0.01)
+				else:
+					same(what, ways.slice(3))
+				await clear(low + them)
 
 
 # A crate lies on a demon who is a barrel. He isn't held by it, and once he has gone, down it comes, straight; not before.

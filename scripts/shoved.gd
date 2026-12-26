@@ -20,6 +20,7 @@ const FALL := 14.0           # ...and down
 const RISE_MAX := 0.6        # m our foot may stand above its (on a slope our near side holds us up; it goes by its middle)
 const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks for walls from there up)
 const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
+const STRAY := 0.3           # m: this far off a fall that was worked out for it, we carry on by ourselves
 const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
 
 var over := false            # it has come to rest, or something else has taken us somewhere...
@@ -83,6 +84,13 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 func hit(impulse: Vector3) -> void:
 	over = false
 	_k.hit(impulse)
+
+
+# Down the way prop_settle.gd worked out for it: [[seconds, Transform3D], ...].
+func follow(keys: Array, offset: float) -> void:
+	over = false
+	_k.follow(keys, offset)
+	_k.grounded = false
 
 
 # How fast it's going now (what we keep if we carry on by ourselves).
@@ -152,7 +160,9 @@ func after(delta: float) -> void:
 			_k.push_gate(gate, INF)
 	var to: Vector3 = _k.shown().origin
 	var off := Vector3(here.x - to.x, 0.0, here.z - to.z)
-	if not met and off.length() > 0.004:
+	if _k.heading() != null:
+		over = over or off.length() > STRAY   # (its way is worked out already: something of the map's keeps us from it)
+	elif not met and off.length() > 0.004:
 		_k.pos += off
 		if wall.length() > 0.01 and _k.vel.dot(wall) < 0.0:
 			_k.bounce_off(wall.normalized())   # (we're a little wider than it, some of us: it hadn't got there yet)

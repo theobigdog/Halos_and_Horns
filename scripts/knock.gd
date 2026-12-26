@@ -45,7 +45,7 @@ var _ball: SphereShape3D
 static var _thud: AudioStreamWAV
 
 var main: Node                  # main.gd (decides chain bumps and sends the resting spot)
-var prop: StaticBody3D
+var prop: PhysicsBody3D         # (held_up.gd asks for somebody disguised as one, too)
 var index := -1
 var type_name := ""
 var vel := Vector3.ZERO
@@ -209,7 +209,7 @@ func follow(keys: Array, offset: float) -> void:
 		prop.remove_meta("leans")
 	else:
 		prop.set_meta("leans", true)
-	set_physics_process(true)
+	set_physics_process(not by_hand)
 
 
 # It goes from where it lay: what lies on it may have nothing under it soon (held_up.gd).
@@ -491,7 +491,7 @@ func shown() -> Transform3D:
 
 # Its lowest point.
 func foot() -> float:
-	return pos.y - ground_offset
+	return pos.y - ground_offset if _path.is_empty() else prop.global_position.y - Settle.offset_of(type_name, prop.global_basis.orthonormalized())
 
 
 func _settle(tell := true) -> void:

@@ -203,7 +203,10 @@ func _let_down() -> void:
 		if not _once_more(i):
 			continue
 		if not p.has_meta("prop_index"):
-			main.Knock.on(main, p, -1, true).hit(Vector3.ZERO)
+			if _edge_on(p, type, mid):
+				_bot_tips(p)
+			else:
+				main.Knock.on(main, p, -1, true).hit(Vector3.ZERO)
 		elif main.stays_up(int(p.get_meta("prop_index"))):
 			continue
 		elif p.has_meta("leans") or _edge_on(p, type, mid):
@@ -212,6 +215,12 @@ func _let_down() -> void:
 			main.knock_prop(int(p.get_meta("prop_index")), Vector3.ZERO)
 	if not fall.is_empty():
 		main._settle_props(Vector3.INF, fall)
+
+
+func _bot_tips(bot: Node3D) -> void:
+	var way: Dictionary = await main.fall_of(bot)
+	if is_instance_valid(bot) and not way.is_empty():
+		main.Knock.on(main, bot, -1, true).follow(way["keys"], way["offset"])
 
 
 func _once_more(i: int) -> bool:

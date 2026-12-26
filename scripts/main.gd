@@ -7046,6 +7046,34 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 		_settle_props(again[0], again[1])
 
 
+# How would the real prop fall from where somebody disguised as one lies? As prop_settle.gd tells it: {"to", "offset", "keys"}; {}: it stays
+# (or they can't be seen). What they lay on has stopped half way out from under them (player.gd _lie_over, in their own game; held_up.gd).
+func fall_of(who: PhysicsBody3D) -> Dictionary:
+	var me: Array = HeldUp.LookAlikes.of(who)
+	if me.is_empty() or round_root == null or held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
+		return {}
+	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
+	s.edge = MAP_HALF + 0.5
+	s.outline = EDGE
+	for prop in props:
+		if not is_instance_valid(prop) or not prop.is_inside_tree() or not prop.is_in_group("prop") or not PropLib.TYPES.has(prop.get_meta("prop_type", "")) \
+				or absf(prop.global_position.x - who.global_position.x) > 8.0 or absf(prop.global_position.z - who.global_position.z) > 8.0:
+			continue
+		var k: Node = prop.get_node_or_null("Knock")
+		var busy: bool = k != null and k.is_physics_processing()
+		if busy and k.heading() == null:
+			s.ignore([prop.get_rid()])
+		else:
+			s.add(prop.get_instance_id(), prop.get_meta("prop_type"), k.heading() if busy else prop.global_transform, prop.get_rid(), false)
+	for e: Array in HeldUp.LookAlikes.all(get_tree()):
+		if is_instance_valid(e[0]) and e[0] != who:
+			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
+	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
+	s.budget_ms = SETTLE_FRAME_MS * settle_share
+	await s.run(false)
+	return s.moved.get("me", {})
+
+
 # Every screen: a prop falls the way the host worked out (prop_settle.gd), and lies there.
 func _prop_fall_here(index: int, path: PackedFloat32Array, offset: float) -> void:
 	if index < 0 or index >= props.size() or not is_instance_valid(props[index]) or not props[index].is_in_group("prop"):
