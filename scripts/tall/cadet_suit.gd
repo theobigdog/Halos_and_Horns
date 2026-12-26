@@ -1344,11 +1344,13 @@ void fragment() {
 			cut = max(lin(d1, 0.014), max(lin(d2, 0.01) * step(0.0, d1), lin(d3, 0.01) * step(0.0, d1) * step(d2, 0.0)));
 			p += step(0.0, d1) * vec2(0.05, 0.11) * (d2 > 0.0 ? 1.0 : -0.6);
 		}
-		float x = p.x * 1.25 - TIME * 0.13;
-		float amp = 0.52 + 0.1 * sin(TIME * 0.5);
+		// (the clipped wave: more turns and lower, and its line never runs on past its own corners, so it is always a wave)
+		float turns = shape > 1.5 ? 1.8 : 1.25;
+		float x = p.x * turns - TIME * 0.13;
+		float amp = (0.52 + 0.1 * sin(TIME * 0.5)) * (shape > 1.5 ? 0.78 : 1.0);
 		float w = cad_wave(x, shape) * amp;
-		float sl = (cad_wave(x + 0.004, shape) - cad_wave(x - 0.004, shape)) * amp / 0.008 * 1.25 * 0.5;
-		float d = abs(p.y - w) / sqrt(1.0 + sl * sl);
+		float sl = (cad_wave(x + 0.004, shape) - cad_wave(x - 0.004, shape)) * amp / 0.008 * turns * 0.5;
+		float d = max(abs(p.y - w) / sqrt(1.0 + sl * sl), abs(p.y) - amp);
 		float wide = max(0.05, length(fwidth(UV)) * 0.8);
 		float line = 1.0 - smoothstep(wide * 0.45, wide, d);
 		float halo = exp(-d / 0.17);

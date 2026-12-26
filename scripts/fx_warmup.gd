@@ -108,6 +108,8 @@ static func _materials() -> Array:
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
 	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
 	mats.append_array(load("res://scripts/tall/theo_demon.gd").materials())   # (The Griefer's coat, face, horns, cat and wings)
+	for set_file in ["cadet_angel", "cadet_demon"]:   # (The Oddest Cadets: suit, helmet and its visor, crown, wings: Dec 26)
+		mats.append_array(load("res://scripts/tall/%s.gd" % set_file).materials())
 	# (town buildings' window insides: one shader for every room kind, Dec 13)
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)
