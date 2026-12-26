@@ -176,7 +176,7 @@ void fragment() {
 	float k = pow(fres, 1.3) * 0.92 - h * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
 	// fade out softly where it meets the ground or a wall, instead of a hard cut
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	float soft = clamp((VERTEX.z - v.z / v.w) / 0.4, 0.0, 1.0);
+	float soft = clamp((VERTEX.z - v.z / v.w) / (laid > 0.5 ? 0.2 : 0.4), 0.0, 1.0);   // (laid: it is thinner, and ends at the ground of itself)
 	ALBEDO = fire_ramp(k) * heat;
 	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0)
 			* soft * (FRONT_FACING ? 1.0 : 0.4);
