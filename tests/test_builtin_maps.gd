@@ -36,7 +36,7 @@ func _go() -> void:
 	_files()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	while main.world_root == null or main.player == null or main._map_pick == null or not main._settings_loaded:
+	while main.world_root == null or main.player == null or main._map_button == null or not main._settings_loaded:
 		await process_frame
 	await ticks(5)
 	check(main.map_path == MapData.BUILT_IN[0], "the game starts on the Playground")
@@ -114,19 +114,12 @@ func _map_files(dir: String) -> Array:
 	return out
 
 
-# Picked in the lobby, then a practice round from each side.
+# Picked, then a practice round from each side.
 func _play(path: String) -> void:
 	var title := str(MapData.load_file(path)["name"])
-	main.refresh_map_list()
-	var at := -1
-	for i in main._map_pick.item_count:
-		if main._map_pick.get_item_metadata(i) == path:
-			at = i
-	check(at >= 0 and main._map_pick.get_item_text(at) == title, "%s: in the lobby's list" % title)
-	if at < 0:
-		return
-	main._map_pick.select(at)
-	main._map_pick.item_selected.emit(at)
+	check(MapData.list_maps().any(func(e): return e["path"] == path and e["name"] == title), "%s: in the list the realm map shows" % title)
+	main._remember_map(path)   # (main.pick_map does these two, and starts Practice by itself: test_realm_map.gd)
+	main.change_map(path)
 	await ticks(3)
 	check(main.map_path == path and main.map_data["name"] == title, "...picking it loads it")
 	check(main._remembered_map() == path, "...and the game remembers it")

@@ -55,6 +55,9 @@ class Guest extends Node3D:
 	func load_map(m) -> void: map_data = m
 	func fx(kind: String, args: Array) -> void: shown.append([kind, args])
 	func online_next_round(_k, _s, _n, _l) -> void: pass
+	func online_vote_open(_c, _n) -> void: pass
+	func online_vote_count(_n) -> void: pass
+	func online_vote_done(_c, _e, _n) -> void: pass
 	func online_round_start(_s, _r, _p, _ph, _t) -> void: pass
 	func online_lobby(_n, _p) -> void: pass
 	func online_scoreboard(_r) -> void: pass
