@@ -59,6 +59,7 @@ map_edge 240 48
 map_later 14 44
 map_moods 114 18
 map_same 17 358
+map_vote 71 60
 maps.sh 48 569
 models 1662 198
 multiplayer.sh 40 57 varies
@@ -78,6 +79,7 @@ prop_fit 47 32
 props 124 46
 push_gate 64 26
 quit 18 50
+realm_map 164 67
 relay_drop 21 85
 resized 20 23
 ride_gait 22 40
