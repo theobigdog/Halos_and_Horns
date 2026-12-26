@@ -396,6 +396,27 @@ func _others_hear() -> void:
 	await step(1)
 	var far := ahead(sd(here.origin).x, sd(c.global_position).x) - Belt.SPEED * DT
 	check(rides(c) and absf(far) < 0.001 and (c.global_basis * here.basis.inverse()).get_rotation_quaternion().get_angle() < 0.02, "...and has it where it is by now (%.2f mm off)" % (far * 1000.0))
+	# (the lever was pulled twice before the joiner came: he hears of that a second after the goods)
+	PowerLinks.host_fire(trigger("lever"))
+	await step(120)
+	PowerLinks.host_fire(trigger("lever"))
+	await step(90)
+	told = main.prop_state()
+	var levers: Array = PowerLinks.states()
+	var zero: float = Rides.round_zero
+	var belt := the("conveyor_belt")
+	belt._riders.erase(c.get_instance_id())
+	c.remove_meta("rides_from")
+	main._stop_knock(c)
+	PowerLinks.round_start(main)
+	Rides.round_begins(self, zero)
+	main.apply_prop_state([], told[1])
+	await step(60)
+	PowerLinks.apply_states(levers)
+	await step(60)
+	row = told[1].filter(func(m: Array) -> bool: return m[0] == 0)[0]
+	far = ahead(sd(row[1]).x, sd(c.global_position).x) - Belt.SPEED * (clock - float(row[4]))
+	check(rides(c) and absf(far) < 0.001, "...the same when the belt had stood still for a while before that, and he hears of it later (%.2f mm off)" % (far * 1000.0))
 	# the host's word on where it came to rest, 0.12 s late, and a little off from what this screen made of it
 	var said := Transform3D(c.global_basis, c.global_position + Vector3(0.05, 0, 0.04))
 	var at := clock
@@ -407,6 +428,7 @@ func _others_hear() -> void:
 	await step(30)
 	check(absf(ahead(sd(said.origin).x, sd(c.global_position).x) - Belt.SPEED * (clock - at)) < 0.002 and absf(sd(c.global_position).y - sd(said.origin).y) < 0.002, "...and there it is, as late as the word came")
 	# pulled about by an orb: let go on the belt, they ride
+	main._prop_rest_here(0, on_belt(9.0), PropLib.origin_height("crate", Basis()), clock)
 	await step(60)
 	c.set_meta("test", true)
 	main.broadcast_fx("vortex", [c.global_position + Vector3(0.6, 0.2, 0.2), false, 1])

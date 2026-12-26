@@ -2478,12 +2478,14 @@ static func _never_moves(c: Object) -> bool:
 # ("ride_at"; -1: they don't ride). The checks above allow for the ride's own speed and for no more: near one is no excuse.
 const RIDE_BEHIND := 0.6     # s a report may be older than now, by the clock they go by...
 const RIDE_AHEAD := 0.1      # ...and newer: theirs is only nearly ours
+const RIDE_STOOD := 2.0      # s at most that our own game's standing still, just now, is added to the first: what they said meanwhile has waited
 
 func _ride_moment(at, pos: Vector3) -> float:
 	if typeof(at) != TYPE_FLOAT or not is_finite(at) or at < 0.0:
 		return -1.0
 	var t := Rides.host_now()
-	at = clampf(at, t - RIDE_BEHIND, t + RIDE_AHEAD)
+	var stood := clampf(now() - _ticked_at, 0.0, RIDE_STOOD) if _ticked_at >= 0.0 else 0.0
+	at = clampf(at, t - RIDE_BEHIND - stood, t + RIDE_AHEAD)
 	for r in Rides._with_paths(get_tree()):
 		if r.part_at(pos, at) > -2:
 			return at

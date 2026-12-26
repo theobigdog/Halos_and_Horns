@@ -568,6 +568,12 @@ func _hosts_and_cheats(role: String) -> void:
 	hosts = []
 	var rec: Dictionary = h.peers[7]
 	h._place(rec, on.call(-3.0))
+	var spot: Vector3 = on.call(-3.0)
+	h._ticked_at = h.clock - 0.02
+	var late: float = clock - h._ride_moment(clock - 1.0, spot)
+	h._ticked_at = h.clock - 0.9
+	check(late < 0.65 and absf(clock - h._ride_moment(clock - 1.0, spot) - 1.0) < 0.001 and h._ride_moment(clock - 1.0, spot + Vector3(0, 0, 5)) < 0.0, "...a second ago isn't believed (%.2f s), but when it was the host's own game that stood still for so long" % late)
+	h._ticked_at = -1.0
 	for i in 30 * 8:
 		h.clock += 1.0 / 30.0
 		clock += 1.0 / 30.0

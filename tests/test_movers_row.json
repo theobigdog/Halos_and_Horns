@@ -1,0 +1,19 @@
+{
+	"name": "Belt and wheel",
+	"size": 60,
+	"ceiling": 40,
+	"random_props": 0,
+	"pieces": [
+		{"type": "angel_spawn", "pos": [-3, 0.1, 6.5]},
+		{"type": "demon_spawn", "pos": [-9, 0.1, 5]},
+		{"type": "building", "kind": "conveyor_belt", "pos": [0, 0, 0], "power": 1},
+		{"type": "building", "kind": "big_wheel", "pos": [0, 0, -18], "power": 1},
+		{"type": "building", "kind": "power_lever_floor_modern", "pos": [6, 0, 9], "power": 1},
+		{"type": "prop", "prop": "crate", "pos": [-1, 0.6, 1.5]},
+		{"type": "prop", "prop": "crate", "pos": [-3, 0.6, 1.5]},
+		{"type": "prop", "prop": "server_rack", "pos": [-2.8, 0.6, -1.5]},
+		{"type": "block", "pos": [1.5, 1.5, 4.1], "size": [0.2, 3, 4]},
+		{"type": "block", "pos": [1.5, 1.5, 0.55], "size": [0.2, 3, 0.7]},
+		{"type": "block", "pos": [1.5, 2.5, 1.5], "size": [0.2, 1.2, 1.22]}
+	]
+}
