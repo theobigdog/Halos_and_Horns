@@ -1794,6 +1794,7 @@ static func _stair_ramp(id: String, extra_scale: Vector3) -> CollisionShape3D:
 			knee + side + top, knee - side + top, high + side + top, high - side + top])
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = pts
+	shape.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	return cs
