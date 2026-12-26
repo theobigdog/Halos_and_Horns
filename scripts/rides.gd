@@ -584,7 +584,7 @@ func _seat_riders(group: Array) -> void:
 		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or (_no_longer_rides(n) and not _waits(n)):
 			continue
 		if n.has_meta("rides_from"):
-			if not unknown() and not _rides_from(n):
+			if not unknown() and not _rides_from(n, true):
 				left.append(n)
 			continue
 		var seat := _seat(n, (n as Node3D).global_transform, 0.0, REST_SLACK)
@@ -600,7 +600,7 @@ func _seat_riders(group: Array) -> void:
 			var seat := {} if n.has_meta("rides_from") else _seat_on_goods(n, n.global_transform, 0.0, 0.2, true)
 			if not seat.is_empty():
 				_take(n, seat)
-			if not seat.is_empty() or n.has_meta("rides_from") and _rides_from(n):
+			if not seat.is_empty() or n.has_meta("rides_from") and _rides_from(n, true):
 				left.erase(n)
 				more = true
 		if more:
@@ -973,17 +973,18 @@ static func _waits(prop: Node) -> bool:
 	return (prop.get_meta("rides_from")[0] as Transform3D).origin.is_equal_approx(prop.get_meta("moved_to")) and (k == null or not k.is_physics_processing())
 
 
-func _rides_from(prop: Node3D) -> bool:
+# `at_once`: it was only found now, by a later look (somebody joined, and it stood where it was told to till now): no gliding there, as what it
+# stands on didn't either.
+func _rides_from(prop: Node3D, at_once := false) -> bool:
 	var seat := _rest_seat(prop, prop.get_meta("rides_from"))
 	if seat.is_empty():
 		return false
-	var waited_for_it := _waits(prop)   # (it stood still where it was told to till now: at once to where it belongs)
 	for m in ["moved_to", "moved_basis"]:
 		if prop.has_meta(m):
 			prop.remove_meta(m)
 	_find_stop(prop, seat)
 	_fresh.erase(prop.get_instance_id())
-	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat) if not waited_for_it else []]
+	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat) if not at_once else []]
 	_placed = -INF
 	return true
 
