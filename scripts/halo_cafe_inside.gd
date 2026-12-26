@@ -223,7 +223,7 @@ static func _machine(k: Dictionary, c: Dictionary) -> void:
 	var gloss := K.s(k, "gloss")
 	var bcol: Color = c["brass"]
 	var turned := Transform3D(Basis(Vector3.UP, PI), o)
-	BK._place(k, turned, ["brass", "chrome", "gloss", "paint", "gilt"], func(kk: Dictionary) -> void: _works(kk, c))
+	BK._place(k, turned, ["brass", "chrome", "gloss", "paint"] + ([] if hell else ["gilt"]), func(kk: Dictionary) -> void: _works(kk, c))
 	for sx: float in [-1.0, 1.0]:
 		_steam(k, turned * Vector3(sx * 0.54, 0.11, 0.26), 0.26, 0.6, c["steam"], 0.3 + sx * 0.2)
 	# its back: the enamel panel in a brass bead
