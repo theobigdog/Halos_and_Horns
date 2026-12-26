@@ -36,6 +36,7 @@ func _run() -> void:
 	await _in_the_open()
 	await _thin_wall()
 	await _low_roof()
+	await _splashes()
 	await _props_dont_matter()
 	await _doors()
 	await _by_hand()
@@ -274,6 +275,75 @@ func _low_roof() -> void:
 	b.free()
 
 
+# ---- the smaller pools a Hellfire splashes into ----
+# Where they used to light, whatever stood in between: looked for from 3 m up.
+func old_splashes(spot: Vector3) -> Array:
+	var out := []
+	var n: int = load("res://scripts/game_rules.gd").splashes()
+	var turn := randf() * TAU
+	for i in n:
+		var a := turn + TAU * i / n + randf_range(-0.3, 0.3)
+		var far: float = randf_range(Skills.FIRE_SPLASH_MIN, Skills.FIRE_SPLASH_MAX) * load("res://scripts/game_rules.gd").f("blast")
+		out.append(main.ground_below(spot + Vector3(cos(a), 0.0, sin(a)) * far + Vector3.UP * 3.0))
+	return out
+
+
+func splashes(spot: Vector3) -> Array:
+	main._auth_fires.clear()
+	main._fire_splash(0, spot)
+	var out := []
+	for f in main._auth_fires.values():
+		out.append(f["pos"])
+	for q in main.find_children("*", "Node3D", true, false):
+		if is_instance_valid(q) and q.is_in_group("hellfire"):
+			q.free()
+	return out
+
+
+func _splashes() -> void:
+	await _round("demon")
+	var other := []
+	var old := 0
+	var n := 0
+	var moved := 0
+	for i in 60:
+		var by_wall := Vector3(-3.0 + i * 0.1, 0.0, WALL_Z + 0.5 + (i % 5) * 0.4)
+		seed(i)
+		var across := func(at: Vector3) -> bool:   # (round the wall's end is fine, and up on top of it)
+			return at.z < WALL_Z + 0.03 and at.y < 1.0 and absf(by_wall.lerp(at, (by_wall.z - WALL_Z) / (by_wall.z - at.z)).x) < 6.0
+		old += old_splashes(by_wall).filter(across).size()
+		seed(i)
+		var got := splashes(by_wall)
+		n += got.size()
+		other.append_array(got.filter(across))
+		seed(i)
+		var was := old_splashes(OPEN)
+		seed(i)
+		moved += int(splashes(OPEN) != was)
+	check(other.is_empty() and n == 180, "Hellfire's %d splashes beside the wall: none lights on its other side (%d did) %s" % [n, old, other])
+	check(old > 20 and moved == 0, "...and in the open every one lights where it always did")
+	var on_top := 0
+	var was_on_top := 0
+	for i in 40:
+		var under := SHELF + Vector3(-1.0 + (i % 5) * 0.5, 0.0, -1.0 + (i / 5) * 0.25)
+		seed(i)
+		was_on_top += old_splashes(under).filter(func(at: Vector3) -> bool: return at.y > 1.0).size()
+		seed(i)
+		on_top += splashes(under).filter(func(at: Vector3) -> bool: return at.y > 0.1).size()
+	check(on_top == 0 and was_on_top > 5, "...nor on top of the slab the fire is under (%d did)" % was_on_top)
+	# up onto something low, and over it, as ever
+	var low := Vector3(0.0, 0.0, 14.8)
+	var over := 0
+	var before := 0
+	for i in 40:
+		seed(i)
+		before += old_splashes(low).filter(func(at: Vector3) -> bool: return at.z < 13.8 and absf(at.x) < 3.0).size()
+		seed(i)
+		over += splashes(low).filter(func(at: Vector3) -> bool: return at.z < 13.8 and absf(at.x) < 3.0).size()
+	print("      over a wall 0.9 m high: %d of %d" % [over, before])
+	check(over == before, "...and they hop over a wall 0.9 m high as they did")
+
+
 # ---- the arch under the great stair, where it was found ----
 func _stairs() -> void:
 	main.load_map(MapData.load_file("res://maps/well_done.json"), "res://maps/well_done.json")
@@ -328,6 +398,18 @@ func _stairs() -> void:
 				seen.free()
 	check(bad.is_empty(), "ducked under the stair, %d throws of Hellfire: every one leaves from our side of the stone, and none lights on the steps above %s" % [n, bad.slice(0, 3)])
 	check(old > n / 20, "(...%d of them started in or past the stone before)" % old)
+	var past := []
+	var were := 0
+	var walled := func(a: Vector3, b: Vector3) -> bool:   # (at a blob's height, and a little higher)
+		return stone(a + Vector3.UP * 0.4, b + Vector3.UP * 0.4) and stone(a + Vector3.UP * 0.9, Vector3(b.x, a.y + 0.9, b.z))
+	stand(STAIR + Vector3(0, 0, 8.0))
+	for at: Vector3 in spots:
+		for i in 6:
+			seed(i)
+			were += old_splashes(at).filter(func(to: Vector3) -> bool: return walled.call(at, to)).size()
+			seed(i)
+			past.append_array(splashes(at).filter(func(to: Vector3) -> bool: return walled.call(at, to)))
+	check(past.is_empty() and were > 50, "...and its splashes stay under the stair or come out by the arch: none past the stone (%d of %d were) %s" % [were, spots.size() * 18, past.slice(0, 3)])
 	stand(OPEN)
 	clear_thrown()
 

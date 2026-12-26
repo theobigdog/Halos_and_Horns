@@ -126,6 +126,7 @@ const FIRE_LIFETIME := 6.0
 const FIRE_SPLASH_MIN := 2.5      # Hellfire splashes into extra pools (how many: Settings) this far out...
 const FIRE_SPLASH_MAX := 5.0
 const FIRE_SPLASH_HOP := 0.5      # ...each blob takes this long to hop there
+const FIRE_SPLASH_OFF_WALL := 0.4 # ...or lights this far short of the wall in its way (first guess)
 const FIRE_SLOW := 0.6            # angels in fire move at 60% speed
 const FIRE_BLESSING_BURN := 45.0  # blessing stamina burned per second while burning: only with the Custom rule "Hellfire
                                   # drains Blessing" on (Ted, Dec 13: off as standard; the Hatred and slowing stay)

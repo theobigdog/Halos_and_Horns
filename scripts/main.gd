@@ -5864,9 +5864,12 @@ func _fire_splash(owner: int, spot: Vector3) -> void:
 		var a := turn + TAU * i / n + randf_range(-0.3, 0.3)
 		var reach := randf_range(Skills.FIRE_SPLASH_MIN, Skills.FIRE_SPLASH_MAX) * GameRules.f("blast")
 		var to := ground_below(spot + Vector3(cos(a), 0.0, sin(a)) * reach + Vector3.UP * 3.0)
+		var from := spot + Vector3.UP * 0.4
+		if not _can_hop(from, to):   # (it was looked for from 3 m up: past a wall, or on top of the stair the fire is under. Dec 25)
+			var near := ThrowStart.reach(get_world_3d().direct_space_state, from, from + Vector3(cos(a), 0.0, sin(a)) * reach, Skills.FIRE_SPLASH_OFF_WALL)
+			to = ground_below(near + Vector3.DOWN * 0.5)
 		if absf(to.y - spot.y) > 3.0:
 			continue   # over a ledge or up a wall: skip that one
-		var from := spot + Vector3.UP * 0.4
 		var hop := Skills.FIRE_SPLASH_HOP
 		var vel := (to - from) / hop + Vector3.UP * 0.5 * Skills.FIRE_GRAVITY * hop
 		_fire_counter += 1
@@ -5875,6 +5878,15 @@ func _fire_splash(owner: int, spot: Vector3) -> void:
 		broadcast_fx("fire", [_fire_counter, from, vel, to, hop, fr, fl])
 		_auth_fires[_fire_counter] = {"owner": owner, "pos": to, "lit_at": _now() + hop,
 			"until": _now() + hop + fl, "r": fr}
+
+
+# Can a blob of fire get from here to there: up, across and down again, no higher than it flies or than where it lands?
+func _can_hop(from: Vector3, to: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var top := maxf(from.y + 0.7, to.y + 0.3)
+	var over := Vector3(from.x, top, from.z)
+	var there := Vector3(to.x, top, to.z)
+	return ThrowStart.open(space, from, over) and ThrowStart.open(space, over, there) and ThrowStart.open(space, there, to + Vector3.UP * 0.05)
 
 
 var _vortex_count := 0      # ids, so "vortex_caught" fx find the right vortex
