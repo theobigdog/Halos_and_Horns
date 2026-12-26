@@ -413,6 +413,11 @@ static func _better_to_do() -> bool:
 
 static func _warm_up(w: Array) -> void:
 	var PieceCache = Characters.PieceCache
+	# (the first time this reads what is known, run from source every skin's script as well: 0.6 s, 5 s on a busy disk. Not under _mx,
+	# which the main thread wants every frame. Dec 26)
+	Characters.build_lock.lock()
+	PieceCache._read_warm()
+	Characters.build_lock.unlock()
 	_mx.lock()
 	var done: bool = PieceCache.is_warm(w[3])
 	_mx.unlock()
