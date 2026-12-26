@@ -5,10 +5,13 @@ extends RefCounted
 
 const MOST := 150.0      # degrees
 const STEP := 10.0
-const EVERY := 11        # (of the mesh's points only every so many are looked at)
-const ROUND := 14        # ...and the outermost kept, this many ways round
+const EVERY := 23        # (of the mesh's points only every so many are looked at)
+const ROUND := 12        # ...and the outermost kept, this many ways round
+const OFTEN := 3         # (worked out every third frame)
 
 var back := 0.0          # how far they are laid back now (degrees)
+var _to := 0.0
+var _wait := 0
 var _wings: Array        # (wing_motion.gd's)
 var _edge := []          # per wing: [skeleton or mesh, bone (-1: none), point]
 
@@ -21,7 +24,14 @@ func _init(wings: Array) -> void:
 func update(room: float, floor_y: float, delta: float) -> void:
 	if room == INF and back <= 0.0:
 		return
-	back = lerpf(back, 0.0 if room == INF else _least(room, floor_y), minf(1.0, delta * 12.0))
+	_wait -= 1
+	if room == INF:
+		_to = 0.0
+		_wait = 0
+	elif _wait <= 0:
+		_wait = OFTEN
+		_to = _least(room, floor_y)
+	back = lerpf(back, _to, minf(1.0, delta * 12.0))
 	if back < 0.1:
 		back = 0.0
 	var turn := Basis(Vector3.LEFT, deg_to_rad(back))
