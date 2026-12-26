@@ -206,6 +206,10 @@ func _look(what: String, on: Node, apart := true) -> Array:
 	return bad
 
 
+func _scrolls(on: Node) -> bool:
+	return on.find_children("*", "ScrollContainer", true, false).any(func(c): return c.get_v_scroll_bar().max_value > c.size.y + 0.5 or c.get_v_scroll_bar().visible)
+
+
 func _fits(s: Array) -> void:
 	root.size = Vector2i(s[0], s[1])
 	root.content_scale_factor = s[2]
@@ -234,6 +238,8 @@ func _fits(s: Array) -> void:
 				bad.append("%s: the card sticks out %s" % [m["name"], card])
 			if button("Play this map") == null or not card.encloses(button("Play this map").get_global_rect()):
 				bad.append("%s: no way to play it" % m["name"])
+			if page._room().y > 680.0 and _scrolls(page._card):
+				bad.append("%s: its words don't all fit on the card" % m["name"])
 			for p in page._plates.get_children():
 				if p.get_global_rect().intersects(card):
 					bad.append("%s: %s lies under the card" % [m["name"], p.what])
@@ -247,6 +253,11 @@ func _fits(s: Array) -> void:
 		for c in page._over.get_children():
 			if c is Art.Pane and not root.get_visible_rect().encloses(c.get_global_rect()):
 				bad.append("%s: the page sticks out %s" % [which, c.get_global_rect()])
+		if which == "harbor" and page._room().y > 680.0:
+			var go := button("Play this map").get_global_rect()
+			for c in page._over.find_children("*", "ScrollContainer", true, false):
+				if c.is_ancestor_of(button("Play this map")) and not c.get_global_rect().encloses(go):
+					bad.append("harbor: the chosen boat's buttons are cut off %s" % go)
 		if which == "surprise" and page.pages._row.get_global_rect().intersects(page.pages._on[1].get_global_rect()):
 			bad.append("the cards lie over the buttons")
 	page.close()

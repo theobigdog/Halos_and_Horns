@@ -3352,6 +3352,7 @@ func _build_lobby() -> void:
 	_map_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_map_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_map_button.expand_icon = true
+	_map_button.add_theme_constant_override("h_separation", 12)
 	_map_button.pressed.connect(open_maps)
 	map_row.add_child(_map_button)
 	var home := Button.new()

@@ -25,6 +25,7 @@ const LEAST := Vector2(980, 620)               # laid out for at least this much
 const DRAWING := Rect2(0, 0, 1600, 900)        # what every place in realms.json is measured on
 const PARTS := {"_far": Rect2(-1000, -450, 3600, 1800), "": DRAWING, "_t": Rect2(0, -369, 1600, 571.4), "_b": Rect2(0, 697.6, 1600, 571.4),
 		"_l": Rect2(-733.3, 0, 935.7, 900), "_r": Rect2(1397.6, 0, 935.7, 900)}
+const LOW := 800.0                             # a window this low gets everything a size smaller
 const FLY := 1.15                              # seconds from the full map to a land, or back
 const FOG := 0.72                              # how thick the fog looks on the full map (1 once one is there)
 const BERTHS := [Vector2(852, 624), Vector2(640, 612), Vector2(1092, 600)]   # up to three boats lie before the harbor
@@ -826,7 +827,7 @@ func _words() -> void:
 	if land == "":
 		_title.put("Pick a land", roundi(clampf(w * 0.033, 28.0, 54.0)))
 		_line.text = "Or sail to the harbor for community maps." if can_pick() else "The host picks the map. You can look around, though."
-		_title.position = Vector2(roundf((w - _title.size.x) * 0.5), 68.0 if _room().y <= 760.0 else 72.0)
+		_title.position = Vector2(roundf((w - _title.size.x) * 0.5), 68.0 if _room().y <= LOW else 72.0)
 	else:
 		_title.put(Art.NAMES[land], roundi(clampf(w * 0.029, 28.0, 54.0)), land)
 		_line.text = Art.LINES[land]
@@ -853,7 +854,7 @@ func _make_card() -> void:
 	var at: Dictionary = _of[sel]
 	var words: Array = Data.CARDS.get(at["id"], [])
 	var wide := _card_wide()
-	var low := _room().y <= 760.0
+	var low := _room().y <= LOW
 	var slim := wide < 400.0
 	const EDGE := 20.0
 	var pane := Art.Pane.new()
@@ -866,7 +867,7 @@ func _make_card() -> void:
 	pic.crest = true
 	var pw := wide - 68.0
 	if low:
-		pw = minf(pw, 260.0)
+		pw = minf(pw, 260.0 if _room().y > 720.0 else 222.0)
 	pic.size = Vector2(pw, roundf(pw * Art.WIDE.y / Art.WIDE.x))
 	pic.position = Vector2(roundf((wide - pw) * 0.5), 38.0)
 	pane.add_child(pic)
@@ -917,7 +918,7 @@ func _make_card() -> void:
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			t.custom_minimum_size.x = wide - EDGE * 2.0
 			text.add_child(t)
-		text.add_child(facts([["Size", words[Data.SIZE]], ["Time of day", words[Data.TIME]], ["Sky", words[Data.SKY]]], low))
+		text.add_child(facts([["Size", words[Data.SIZE]], ["Time of day", words[Data.TIME]], ["Sky", words[Data.SKY]]], low, wide - EDGE * 2.0))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
@@ -936,12 +937,15 @@ func _make_card() -> void:
 	pane.size = Vector2(wide, top + high + foot)
 	pane.position = Vector2(_room().x - 22.0 - wide, 98.0)
 	# (the words' own height is only known for sure once they are laid out)
-	(func():
+	var fit := func():
 		if is_instance_valid(pane) and pane == _card:
-			high = minf(text.get_combined_minimum_size().y, most)
-			scroll.size.y = high
-			row.position.y = top + high + 14.0
-			pane.size.y = top + high + foot).call_deferred()
+			var tall := minf(ceilf(text.get_combined_minimum_size().y), most)
+			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if tall >= most else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+			scroll.size.y = tall
+			row.position.y = top + tall + 14.0
+			pane.size.y = top + tall + foot
+	text.minimum_size_changed.connect(func(): fit.call_deferred())
+	fit.call_deferred()
 	pane.modulate.a = 0.0
 	var t := pane.create_tween()
 	t.tween_property(pane, "modulate:a", 1.0, 0.25)
@@ -966,8 +970,16 @@ func _tag(sign: String, words: String) -> Control:
 	return p
 
 
-# Little boxes with a word and what it is, two in a row (a third has a row to itself).
-func facts(list: Array, low := false) -> Control:
+# Little boxes with a word and what it is, two in a row (a third has a row to itself); in a low window all three in one.
+# wide: the room there is. If each can have its words on one line, it does.
+func facts(list: Array, low := false, wide := 0.0) -> Control:
+	var pad := 9.0 if low else 11.0
+	var light: Font = Art.TitleArt.font(Art.TitleArt.UI_FONT_LIGHT_PATH)
+	var bold: Font = Art.TitleArt.ui_font()
+	var long := func(words: String, font: Font, px: int) -> float: return ceilf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + pad * 2.0 + 1.0
+	var needs := list.map(func(f): return maxf(long.call(f[0], light, 13), long.call(f[1], bold, 14)))
+	var least := list.map(func(f): return Array(f[1].split(" ")).reduce(func(most, w): return maxf(most, long.call(w, bold, 14)), long.call(f[0], light, 13)))   # (no word is broken in two)
+	var snug: bool = low and needs.reduce(func(a, b): return a + b, 7.0 * (list.size() - 1)) <= wide
 	var g := VBoxContainer.new()
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.add_theme_constant_override("separation", 7)
@@ -981,12 +993,15 @@ func facts(list: Array, low := false) -> Control:
 		var p := PanelContainer.new()
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.add_theme_stylebox_override("panel", Art.box(Color(1.0, 0.886, 0.667, 0.08), Color(0, 0, 0, 0), 0, 9, Vector2(11, 5 if low else 7)))
+		p.add_theme_stylebox_override("panel", Art.box(Color(1.0, 0.886, 0.667, 0.08), Color(0, 0, 0, 0), 0, 9, Vector2(pad, 5 if low else 7)))
+		if low:
+			p.custom_minimum_size.x = (needs if snug else least)[list.find(f)]
+			p.size_flags_stretch_ratio = 1.0 if snug else needs[list.find(f)]
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(Art.label(f[0], 13, Art.SOFT))
-		var what := Art.label(f[1], 14 if low else 15, Art.IVORY, true)
+		var what := Art.label(f[1].replace(", ", ",\n"), 14 if low else 15, Art.IVORY, true)
 		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(what)
 		p.add_child(v)
@@ -1043,7 +1058,7 @@ func _fit() -> void:
 	for c in [_all, _stage, _motes, _shade]:
 		c.size = room
 	_motes.scatter(land)
-	var tall := 104.0 if room.x > 1240.0 and room.y > 760.0 else 72.0
+	var tall := 104.0 if room.x > 1240.0 and room.y > LOW else 72.0
 	_logo.position = Vector2(18, 10)
 	_logo.size = Vector2(roundf(tall * Art.TitleArt.WORDMARK_ASPECT), tall)
 	_words()

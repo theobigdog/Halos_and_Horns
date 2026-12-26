@@ -216,6 +216,11 @@ func _vote(what: String) -> void:
 
 func _game(what: String) -> void:
 	await _wait(func(): return not on.map_pending(), 90.0)
+	if on.lobby_panel.visible:   # (the shot before this one)
+		on.mode = "menu"
+		on.set_process(true)
+		on.menu_panel.visible = true
+		on.lobby_panel.visible = false
 	match what.get_slice(":", 0):
 		"menu_map":
 			on.open_maps()
@@ -238,12 +243,6 @@ func _game(what: String) -> void:
 			await create_timer(0.4).timeout
 	on._fit_panels()
 	await create_timer(0.8).timeout
-	if what.begins_with("lobby"):
-		(func():
-			on.mode = "menu"
-			on.set_process(true)
-			on.menu_panel.visible = true
-			on.lobby_panel.visible = false).call_deferred()
 
 
 func _time() -> void:
@@ -272,7 +271,12 @@ func _time() -> void:
 		await create_timer(1.2).timeout
 		print("%s: %.0f MB, frames over 33 ms: %s" % [w, page.shelf.bytes() / 1048576.0, _long])
 		page.show_page("")
-	page.close()
-	page = null
-	await create_timer(0.5).timeout
-	print("closed: %.1f MB more than before" % ((int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) - before) / 1048576.0))
+	for again in 3:   # (what stays the first time: the letters of the page's own font sizes; it may not grow)
+		if again > 0:
+			page = RealmMap.open(root, _opts("full"))
+			await _wait(func(): return page.shelf.has_all(page._land_pictures("world")))
+			await create_timer(0.5).timeout
+		page.close()
+		page = null
+		await create_timer(0.5).timeout
+		print("closed: %.1f MB more than before" % ((int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) - before) / 1048576.0))

@@ -248,7 +248,7 @@ func _fit() -> void:
 	_all.size = size / _k
 	var w := _all.size.x
 	var h := _all.size.y
-	var low := h <= 760.0
+	var low := h <= 800.0
 	var y := 14.0 if low else maxf(26.0, h * 0.035)
 	_title.put("Round over. Where to next?", roundi(clampf(w * 0.04, 32, 34 if low else 58)))
 	_title.position = Vector2(roundf((w - _title.size.x) * 0.5), y)
@@ -263,7 +263,7 @@ func _fit() -> void:
 	_clock.position = Vector2(roundf((w - face) * 0.5), y)
 	y += face
 	var foot := (26.0 + 40.0 + 18.0 + 30.0) if low else (28.0 + 42.0 + 20.0 + 64.0)
-	var k := minf(1.15, minf((h - y - foot) / (470.0 + 28.0 + 108.0), (w - 40.0) / (3.0 * 396.0)))
+	var k := minf(1.5, minf((h - y - foot) / (470.0 + 28.0 + 108.0), (w - 40.0) / (3.0 * 396.0)))
 	lay(_on, w * 0.5, y + 108.0 * k, k)   # (the winner grows, horns and all)
 	y += (108.0 + 470.0 + 28.0) * k + (4.0 if low else 18.0)
 	_says.size = Vector2(w, 26)

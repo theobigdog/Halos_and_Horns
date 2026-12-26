@@ -84,7 +84,7 @@ func wants(fine: float) -> Dictionary:
 # A dark panel in the middle, as high as what is in it (it scrolls if that is too much), with a heading and Back.
 func _sheet(on: Control, wide: float, title: String, lead: String) -> VBoxContainer:
 	var room: Vector2 = map._room()
-	var low := room.y <= 760.0
+	var low: bool = room.y <= map.LOW
 	_veil(on, 0.55)
 	var w := minf(wide, room.x - 44.0)
 	var pane := Art.Pane.new()
@@ -295,7 +295,8 @@ func _harbor(on: Control) -> void:
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_theme_constant_override("separation", 12)
 	two.add_child(left)
-	var wide := minf((w - pad * 2.0 - 26.0) * 0.56, (room.y - 48.0 - pad * 2.0 - 300.0) * SEA.x / SEA.y)
+	var under := 340.0 if room.y <= map.LOW else 380.0   # (the heading, the button and the card of the chosen boat: all of it fits a low window)
+	var wide := minf((w - pad * 2.0 - 26.0) * 0.56, (room.y - 48.0 - pad * 2.0 - under) * SEA.x / SEA.y)
 	wide = maxf(wide, 380.0)
 	_pier = Harbor.new()
 	_pier.shelf = map.shelf
@@ -380,7 +381,7 @@ func _boat_card(wide: float) -> Control:
 	var head: Dictionary = Data.head(boat) if Data.known(boat) else {}
 	if not head.is_empty():
 		v.add_child(map.facts([["Size", "%d m across" % roundi(head["half"] * 2.0)], ["Time of day", str(head["time"]).capitalize()],
-				["Sky", SKIES.get(head["weather"], str(head["weather"]).capitalize())]], true))
+				["Sky", SKIES.get(head["weather"], str(head["weather"]).capitalize())]], true, wide - 32.0))
 	elif Data.known(boat):
 		v.add_child(_text("This file can't be read.", 14, Art.SOFT))
 	v.add_child(map._pick_row(boat))
@@ -435,7 +436,7 @@ func the_pot() -> Array:
 func _deal(on: Control) -> void:
 	_read_boats()
 	var room: Vector2 = map._room()
-	var low := room.y <= 760.0
+	var low: bool = room.y <= map.LOW
 	if dealt.is_empty():
 		_rng.randomize()
 		dealt = MapVote.deal(the_pot(), str(map.ask.get("here", "")), _rng)
@@ -465,7 +466,7 @@ func _deal(on: Control) -> void:
 	bar.position = Vector2(roundf((room.x - bar.size.x) * 0.5), y)
 	y += bar.size.y
 	var foot := 24.0 + 26.0 + 14.0 + 42.0 + (16.0 if low else 40.0)
-	var k := minf(1.15, minf((room.y - y - foot) / (470.0 + 28.0 + 108.0), (room.x - 40.0) / (3.0 * 396.0)))
+	var k := minf(1.5, minf((room.y - y - foot) / (470.0 + 28.0 + 108.0), (room.x - 40.0) / (3.0 * 396.0)))
 	for i in dealt.size():
 		var c: Dictionary = map.card_of(map.entry(dealt[i]))
 		var b := Art.Card.make(map.shelf, c["land"], c["name"], c["under"], c["pic"])
