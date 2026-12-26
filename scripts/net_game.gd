@@ -2563,9 +2563,10 @@ func _ridden(rec: Dictionary, p: Vector3, t0: float, t1: float) -> Vector3:
 
 
 # Host: who waits, as a prop, at a wall that `r` takes them to and they don't fit through: [[who, as what, for how long by the ride's
-# time, with what our push will take to get to them and to be seen]]. (main._check_belts. What their own game says they do isn't asked.)
+# time, how long our push will take to get to them and to be seen]]. (main._check_belts. What their own game says they do isn't asked.)
 const HELD_NEAR := 0.03      # m from it still is waiting at it
 const HELD_TOLD := 1.0       # s from one push to the next look
+const HELD_HEARD := 0.5      # s (a first guess)
 
 func held_disguises(r: Node3D) -> Array:
 	var out := []
@@ -2584,8 +2585,8 @@ func held_disguises(r: Node3D) -> Array:
 		var own: float = r.own(at)
 		var from: float = since.get_or_add(r.get_instance_id(), own)
 		if own > from and remotes.has(rec["eid"]):
-			var late: float = clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
-			out.append([remotes[rec["eid"]], rec["form"], own - from + late, late])
+			# (by now, not when we last heard of them: not heard of for longer than HELD_HEARD, they may be gone)
+			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
 	return out
 
 

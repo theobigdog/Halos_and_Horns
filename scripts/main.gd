@@ -6886,7 +6886,8 @@ const PUSH_WAYS := [[0.0, 1.0], [0.7, 1.4], [0.45, 1.4], [0.6, 1.8], [0.85, 1.8]
 const PUSH_WORKED := 1.0       # s off every belt: then it got there, and what is in its way the next time is another matter
 var _belts_in := 0.0
 const PUSH_NEXT := 1.2         # s after one the next near it is, at least (and up to PUSH_OFF_SPREAD more): by then that one lies where it lies
-var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when, where, is there room that way]
+const PUSH_NEAR := 3.0         # m: one hatch
+var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when it was seen to go, where, is there room that way, since when its turn is due]
 
 
 func _check_belts(delta: float) -> void:
@@ -6896,20 +6897,27 @@ func _check_belts(delta: float) -> void:
 	_belts_in = 0.05
 	var belts := Rides.with_paths(get_tree())
 	for id: int in _pushed_off:
-		var who := instance_from_id(id) as Node3D
 		var p: Array = _pushed_off[id]
+		if int(p[1]) == 0:
+			continue
+		var who := instance_from_id(id) as Node3D
 		var on := who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
 		p[2] = 0.0 if on else p[2] + 0.05
 		if p[2] > PUSH_WORKED:
 			p[1] = 0
+	var waiting := []
 	for r in belts:
 		for p: Node in r.left_in_the_air():
 			_fall_off(p)
 		for h: Array in r.held_props():
 			if h[0].is_in_group("prop") or h[0] is BotDemon:   # (not what is left of one that somebody was)
-				_push_off(r, h[0], Rides.type_of(h[0]), h[1], 0.0)
+				waiting.append([r, h[0], Rides.type_of(h[0]), h[1], 0.0])
 		for h: Array in _held_disguises(r):
-			_push_off(r, h[0], h[1], h[2], h[3])
+			waiting.append([r] + h)
+	var t := Rides.host_now()
+	var next := _whose_turn(waiting, t)
+	if not next.is_empty():
+		_push_off(next, t)
 
 
 # What it stood on is gone: from where it is it falls as anything does that is shoved off something (knock.gd), and rides on where it lands.
@@ -6920,44 +6928,88 @@ func _fall_off(prop: Node) -> void:
 		_shove_disguise(prop, Vector3.ZERO)
 
 
-# Who waits there as a prop: [[who, as what, for how long (with what comes next), how much sooner a push has to leave to be seen in time]].
+# Who waits there as a prop: [[who, as what, for how long by the ride's time, how much sooner a push has to leave to be seen in time]].
 func _held_disguises(r: Node3D) -> Array:
 	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
 	var late := SEEN_LATE if mode == "online" else 0.0
 	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
-		out.append([player, player.possessed_type, player.ride_held + late, late])
+		out.append([player, player.possessed_type, player.ride_held, late])
 	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.part_at(player.minion.global_position, player.minion.path_t) > -2:
-		out.append([player.minion, player.minion.form, player.minion.ride_held + late, late])
+		out.append([player.minion, player.minion.form, player.minion.ride_held, late])
 	return out
 
 
-func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float, sooner: float) -> void:
-	var p: Array = _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO, false])
-	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(p[0]) * 78.233) * 43758.5453, 1.0)
-	var t := Rides.host_now()
-	var spread := PUSH_OFF_SPREAD * at_random
-	if PropLib.is_fixed(type_name) or _pushed_off.values().any(func(o: Array) -> bool:
-			return absf(t - o[4]) < PUSH_NEXT + spread - sooner and who.global_position.distance_to(o[5]) < 3.0):
-		return
-	var its_time := waited >= PUSH_OFF_AFTER + spread
-	if not its_time and p[6]:
-		return
+# Whose turn is it to be looked at, of all who wait: [[ride, then as _held_disguises has them], ...]? One each time, however many there are
+# (Dec 26: each of them had its own try in the same picture, and with two dozen waiting that took up to 69 ms). At each hatch it is whoever
+# has been there longest, and between the hatches whoever has been waiting longest for a look. Real or not makes no difference, but that
+# a demon's push leaves as much sooner as it takes to be seen. [] when it is nobody's.
+func _whose_turn(waiting: Array, t: float) -> Array:
+	var all := waiting.filter(func(w: Array) -> bool: return not PropLib.is_fixed(w[2]))
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1]))
+	var went := _pushed_off.values().filter(func(p: Array) -> bool: return absf(t - p[4]) < PUSH_NEXT + PUSH_OFF_SPREAD)
+	var first := []
+	var turn := []
+	for w: Array in all:
+		var at: Vector3 = w[1].global_position
+		var p := _pushes_of(w[1])
+		var after := PUSH_NEXT + _spread(w[1]) - float(w[4])
+		var behind := first.any(func(f: Vector3) -> bool: return f.distance_to(at) < PUSH_NEAR)
+		if not behind:
+			first.append(at)
+		if behind or went.any(func(o: Array) -> bool: return t - o[4] < after and at.distance_to(o[5]) < PUSH_NEAR):
+			p[3] = 0   # (by its turn other things may lie there)
+			p[6] = false
+			p[7] = INF
+		elif p[6] and not _its_time(w, t):
+			p[7] = INF
+		else:
+			p[7] = minf(p[7], t)
+			if turn.is_empty() or p[7] < _pushes_of(turn[1])[7]:
+				turn = w
+	if not turn.is_empty():
+		_pushes_of(turn[1])[7] = t
+	return turn
+
+
+func _pushes_of(who: Node3D) -> Array:
+	return _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF])
+
+
+# (of its own, another each time)
+func _spread(who: Node3D) -> float:
+	return PUSH_OFF_SPREAD * fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(_pushes_of(who)[0]) * 78.233) * 43758.5453, 1.0)
+
+
+# Will it have waited long enough, by the ride's time, when a push that leaves now is seen?
+func _its_time(w: Array, t: float) -> bool:
+	return w[3] + w[0].own(t + w[4]) - w[0].own(t) >= PUSH_OFF_AFTER + _spread(w[1])
+
+
+func _has_pushed(w: Array, t: float) -> void:
+	var p := _pushes_of(w[1])
+	_pushed_off[w[1].get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t + w[4], w[1].global_position, false, INF]
+
+
+func _push_off(w: Array, t: float) -> void:
+	var r: Node3D = w[0]
+	var who: Node3D = w[1]
+	var type_name: String = w[2]
+	var p := _pushes_of(who)
 	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
 	var inward := int(p[1]) % 4 == 3
-	var w: Array = PUSH_WAYS[int(p[3]) % PUSH_WAYS.size()]
-	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward != (w[0] > PI * 0.5)) + 0.1, 0.0) + 1.0))
-	# (where will it lie? While it waits one way is looked at each time round, a twentieth of a second: to work it out takes some ms. No room
-	# anywhere: straight off)
+	var way_off: Array = PUSH_WAYS[int(p[3]) % PUSH_WAYS.size()]
+	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward != (way_off[0] > PI * 0.5)) + 0.1, 0.0) + 1.0))
+	# (where will it lie? One way is looked at each time it is its turn: to work it out takes some ms. No room anywhere: straight off)
 	var beside := _lying_about(r, who)
-	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, w[0] if inward else -w[0])
-	var push: Vector3 = (way * (-speed if inward else speed) * w[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
+	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, way_off[0] if inward else -way_off[0])
+	var push: Vector3 = (way * (-speed if inward else speed) * way_off[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
 	if int(p[3]) < PUSH_WAYS.size() and not beside.is_empty() and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, _solid_of(who)[1], push)):
 		p[3] += 1
 		return
 	p[6] = true
-	if not its_time:
+	if not _its_time(w, t):
 		return
-	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t, who.global_position, false]
+	_has_pushed(w, t)
 	if who.is_in_group("prop"):
 		knock_prop(int(who.get_meta("prop_index", -1)), push)
 	elif who is Minion:
@@ -6969,14 +7021,15 @@ func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float, sooner:
 # What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
 func _lying_about(r: Node3D, who: Node3D) -> Array:
 	var out := []
-	var others := props.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop"))
+	var at := who.global_position
+	var others := props.filter(func(p) -> bool: return is_instance_valid(p) and p.global_position.distance_squared_to(at) < 64.0 and p.is_in_group("prop"))
 	others.append_array(demon_targets())
 	if mode != "online":
 		others.append(player)
 		if is_instance_valid(player.minion):
 			others.append(player.minion)
 	for o: Node3D in others:
-		if o != who and o.global_position.distance_squared_to(who.global_position) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
+		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
 			var solid := _solid_of(o)
 			if not solid.is_empty():
 				out.append(solid)

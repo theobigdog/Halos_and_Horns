@@ -121,6 +121,8 @@ func _run() -> void:
 	await _bot()
 	await _over_the_edge()
 	await _off_one_after_another()
+	await _many_waiting()
+	_fair_turns()
 	await _decoys()
 	await _others_hear()
 	await _pulled_off()
@@ -751,6 +753,125 @@ func _off_one_after_another() -> void:
 		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03) and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
 				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground, none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
 		player.unpossess()
+
+
+# Forty lamps too tall for their hatches, ten at each of four belts and all there at once, among them a demon and a decoy: each time the
+# host looks, it works out for one of them at most where it would lie (that takes some ms, and many in one picture made it stall). Whose
+# turn it is goes by when they came there: so nobody is left waiting, and nothing shows who is who.
+func _many_waiting() -> void:
+	var h := PropLib.height("lamp")
+	var z: float = Belt.BEND
+	var pieces := []
+	var path := Belt.new()
+	var belts := [-20.0, -7.0, 6.0, 19.0]
+	for x: float in belts:
+		pieces.append({"type": "building", "kind": "conveyor_belt", "pos": [x, 0, 0]})
+		for w: Array in [[Vector3(2, 1.5, z + 1.6), Vector3(0.2, 3, 2)], [Vector3(2, 1.5, z - 0.95), Vector3(0.2, 3, 0.7)], [Vector3(2, Belt.TOP + h + 0.5, z), Vector3(0.2, 1.2, 1.22)]]:
+			pieces.append({"type": "block", "pos": [x + w[0].x, w[0].y, w[0].z], "size": [w[1].x, w[1].y, w[1].z]})
+	for i in 40:
+		var n := i % 10   # (room round the one that will be the decoy)
+		var spot: Vector3 = path.at(4.6 - n * 0.12 - (0.6 if n > 6 else 0.0) - (0.6 if n > 7 else 0.0), [0.0, 0.15, -0.15][i % 3], Belt.TOP)
+		pieces.append({"type": "prop", "prop": "lamp", "pos": [belts[i / 10] + spot.x, spot.y, spot.z], "rot": [0, 0, 0]})
+	main.load_map(MapData.clean({"size": 100, "ceiling": 40, "random_props": 0, "pieces": pieces}))
+	await round_as("demon")
+	main._belts_in = INF
+	await step(5)
+	var all: Array = main.props.slice(0, 40)
+	player.global_position = all[4].global_position + Vector3(0, 0, 2.5)
+	main._authority_possess(player, 1, 4)
+	var there: Transform3D = all[17].global_transform
+	all[17].set_meta("moved_to", Vector3(0, -50, 0))
+	all[17].global_position.y = -50.0
+	await step(2)
+	all[4] = player
+	all[17] = decoy("lamp", there)
+	var held := 0
+	for i in 400:
+		await step()
+		held = Rides.with_paths(self).reduce(func(n: int, r) -> int: return n + r.held_props().filter(func(h: Array) -> bool: return h[0].is_in_group("prop")).size(), 0) + int(player.ride_held > 0.0) + int(player.minion.ride_held > 0.0)
+		if held == 40:
+			break
+	var tries := [0, 0]   # now, at most
+	main.round_root.child_entered_tree.connect(func(n: Node) -> void: tries[0] += 1 if n is StaticBody3D and n.collision_layer == 0 else 0)
+	var went := [[], [], [], []]
+	var longest := 0.0
+	var on := func(w: Node3D) -> bool: return Rides.with_paths(self).any(func(r) -> bool: return r.part_at(w.global_position, clock) > -2)
+	for i in 1200:
+		await step(3)
+		tries[0] = 0
+		main._belts_in = 0.0
+		var t0 := Time.get_ticks_usec()
+		main._check_belts(0.05)
+		longest = maxf(longest, (Time.get_ticks_usec() - t0) / 1000.0)
+		main._belts_in = INF
+		tries[1] = maxi(tries[1], tries[0])
+		for k in 40:
+			if main._pushed_off.has(all[k].get_instance_id()) and main._pushed_off[all[k].get_instance_id()][0] > 0 and not k % 10 in went[k / 10]:
+				went[k / 10].append(k % 10)
+		if went.all(func(w: Array) -> bool: return w.size() == 10) and not all.any(on):
+			break
+	main._belts_in = 0.0
+	check(held == 40 and tries[1] == 1, "forty wait at four hatches: at each look the host works it out for one of them at most (%d waiting, %d at most; the longest look took %.1f ms)" % [held, tries[1], longest])
+	check(not all.any(on), "...and all of them are off in the end (%d left)" % all.filter(on).size())
+	check(went.all(func(w: Array) -> bool: return w == range(10)), "...at each hatch in the order they came there, the demon (4 in the first) and the decoy (7 in the second) as well (%s)" % [went])
+	player.unpossess()
+
+
+# The same rule for hundreds of them, some real and some demons far away, for whom a push has to leave sooner: nobody waits longer or shorter
+# for being a demon, nor for coming after one.
+class Always extends RefCounted:
+	func own(t: float) -> float:
+		return t
+
+
+func _fair_turns() -> void:
+	if not main.has_method("_whose_turn"):
+		check(false, "whose turn it is at a hatch")
+		return
+	main._pushed_off.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 26
+	var ride := Always.new()
+	var t := clock
+	var took := {true: [], false: []}    # (a demon?) how long after it came, or after the last one there went, it is seen to go...
+	var after := {true: [], false: []}   # ...and the one that comes after a demon, or after a real one
+	for turn in 60:
+		var here := []   # [who, hatch, when it came, how much sooner a push has to leave, from when on the host knows, how many looks it takes, seen to go]
+		for k in 40:
+			var n := Node3D.new()
+			main.add_child(n)
+			n.global_position = Vector3(500.0 + 50.0 * (k % 5), 0, 0)
+			var ping: float = rng.randf_range(0.02, 0.25) if rng.randf() < 0.4 else 0.0
+			var came: float = t + (k / 5) * 0.6 + rng.randf() * 0.3
+			here.append([n, k % 5, came, ping + main.SEEN_LATE if ping > 0.0 else 0.0, came + ping * 0.5 + (0.05 if ping > 0.0 else 0.0), rng.randi_range(0, 4), INF])
+		var last := [null, null, null, null, null]
+		while here.any(func(h: Array) -> bool: return h[6] == INF):
+			t += 0.05
+			var waits := here.filter(func(h: Array) -> bool: return h[4] <= t and h[6] == INF).map(func(h: Array) -> Array: return [ride, h[0], "crate", t - h[2], h[3]])
+			var w: Array = main._whose_turn(waits, t)
+			if w.is_empty():
+				continue
+			var h: Array = here.filter(func(o: Array) -> bool: return o[0] == w[1])[0]
+			if h[5] > 0:
+				h[5] -= 1
+				continue
+			main._pushes_of(w[1])[6] = true
+			if not main._its_time(w, t):
+				continue
+			main._has_pushed(w, t)
+			h[6] = t + h[3]
+			var before = last[h[1]]
+			if before != null and before[6] > h[2]:
+				took[h[3] > 0.0].append(h[6] - before[6])
+				after[before[3] > 0.0].append(h[6] - before[6])
+			last[h[1]] = h
+		for h: Array in here:
+			h[0].free()
+		main._pushed_off.clear()
+		t += 5.0
+	var mean := func(a: Array) -> float: return a.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / a.size()
+	check(absf(mean.call(took[true]) - mean.call(took[false])) < 0.04, "a demon at a full hatch is seen to go as long after the one before as a real one is (%.2f and %.2f s, %d and %d of them)" % [mean.call(took[true]), mean.call(took[false]), took[true].size(), took[false].size()])
+	check(absf(mean.call(after[true]) - mean.call(after[false])) < 0.04, "...and who comes after a demon as long as who comes after a real one (%.2f and %.2f s)" % [mean.call(after[true]), mean.call(after[false])])
 
 
 # ---------------------------------------------------------------- a demon's decoy
