@@ -1489,8 +1489,7 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _baked_mesh(mi)
 		mm.instance_count = offsets.size()
-		for k in offsets.size():
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, turn), offsets[k]) * part[1])
+		load("res://scripts/multi_fill.gd").fill(mm, offsets.map(func(o): return Transform3D(Basis(Vector3.UP, turn), o) * part[1]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mi.material_override

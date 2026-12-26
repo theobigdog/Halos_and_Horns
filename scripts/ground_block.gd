@@ -2309,11 +2309,12 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 				var src: MultiMesh = item[0]
 				var xf := []
 				var cols := []
+				var at: Array[Transform3D] = load("res://scripts/multi_fill.gd").places(src)
+				var tint: Array[Color] = load("res://scripts/multi_fill.gd").colors(src)
 				for i in src.instance_count:
-					var t := src.get_instance_transform(i)
-					if keep.call(t.origin):
-						xf.append(t)
-						cols.append(src.get_instance_color(i))
+					if keep.call(at[i].origin):
+						xf.append(at[i])
+						cols.append(tint[i])
 				if xf.size() > 0:
 					parts.append([_multi(src.mesh, xf, cols), item[1], item[2]] + item.slice(3))
 			elif keep.call((item[3] as Transform3D).origin):
@@ -3284,9 +3285,7 @@ static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf, cols)
 	return mm
 
 

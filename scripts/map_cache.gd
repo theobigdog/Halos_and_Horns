@@ -20,6 +20,7 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 const FORMAT := 4
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
@@ -278,6 +279,8 @@ static func _name(n: String, v: String, x) -> String:
 # ---------------- writing ----------------
 
 static func _keep(k: String, was: Dictionary) -> void:
+	if MultiFill.lost:
+		return
 	var w := {"res": [], "ids": {}, "no": {}, "on": {}}
 	var entries := []
 	for n: String in STORES:
@@ -291,7 +294,7 @@ static func _keep(k: String, was: Dictionary) -> void:
 			for x in d.keys().slice(from):
 				if not _entry(n, v, x, d, w, entries) and _wanted(n, x, d[x]):
 					w["no"][_name(n, v, x)] = true
-	if entries.is_empty() and w["no"].is_empty():
+	if entries.is_empty() and w["no"].is_empty() or w.has("lost"):
 		return
 	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
 		return
@@ -494,10 +497,16 @@ static func _enc_res(o: Object, w: Dictionary):
 			surfaces.append([c, me])
 		e = {"mesh": surfaces, "name": o.resource_name, "box": o.custom_aabb}   # (the box: eyes in a bush that its shader moves about, peepers.gd)
 	elif o is MultiMesh:
+		var buf: PackedFloat32Array = o.buffer
+		if o.instance_count > 0 and buf.is_empty():
+			# (Without a window the engine only remembers places set whole: multi_fill.gd. The piece isn't kept at all, or
+			# what is noted as "can't be kept" would hold for the game too.)
+			w["lost"] = true
+			return {"@no": "a MultiMesh whose places are lost"}
 		var me = _enc(o.mesh, w)
 		if me is Dictionary and me.has("@no"):
 			return me
-		e = {"multi": [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, o.buffer], "of": me}
+		e = {"multi": [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, buf], "of": me}
 	elif o is Shape3D or o is PrimitiveMesh:
 		var vals := {}
 		for p in o.get_property_list():

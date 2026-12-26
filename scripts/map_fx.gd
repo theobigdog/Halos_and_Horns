@@ -901,9 +901,11 @@ static func _multimesh(kind: String, n: int) -> MultiMesh:
 		mm.instance_count = n
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(kind)   # (its own numbers, never the game's: the same on every screen)
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in n:
-			mm.set_instance_transform(i, Transform3D.IDENTITY)
-			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+			to.set_instance_transform(i, Transform3D.IDENTITY)
+			to.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+		to.done()
 		_meshes[key] = mm
 	return _meshes[key]
 

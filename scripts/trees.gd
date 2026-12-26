@@ -148,6 +148,7 @@ static func _fallen(root: Node3D, key: String, reach: float, count: int, size: f
 		mm.use_colors = true
 		mm.mesh = ClassicProps._card(size, 1.0 if card == "maple" else 0.7)
 		mm.instance_count = count
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in count:
 			var a := rng.randf() * TAU
 			var d := reach * (0.12 + 0.95 * pow(rng.randf(), 0.7))
@@ -155,9 +156,10 @@ static func _fallen(root: Node3D, key: String, reach: float, count: int, size: f
 			var yax := Vector3(cos(head), 0, sin(head))
 			var xax := yax.cross(Vector3.UP)
 			var b := Basis(xax, yax, xax.cross(yax)).rotated(yax, rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * rng.randf_range(0.7, 1.15))
-			mm.set_instance_transform(i, Transform3D(b, Vector3(cos(a) * d, 0.02 + 0.03 * rng.randf(), sin(a) * d)))
+			to.set_instance_transform(i, Transform3D(b, Vector3(cos(a) * d, 0.02 + 0.03 * rng.randf(), sin(a) * d)))
 			var col: Color = cols[rng.randi() % cols.size()]
-			mm.set_instance_color(i, col.darkened(rng.randf_range(0.0, 0.25)))
+			to.set_instance_color(i, col.darkened(rng.randf_range(0.0, 0.25)))
+		to.done()
 		_cache["fall:" + key] = mm
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Fallen"
