@@ -36,6 +36,7 @@ const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chair
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
+const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
 const CLASSIC := {
 	"barrel": {"shape": "cylinder", "radius": 0.45, "height": 1.0, "label": "Barrel", "hp": 120, "speed": 5.0, "mass": 2.5},
@@ -792,6 +793,7 @@ static func make_visual(type_name: String) -> Node3D:
 		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
 		return v
 	var made := _make_plain(type_name)
+	StayPut.on(made, type_name)   # (no pattern of it asks where it stands: Dec 25)
 	if TYPES.get(type_name, {}).has("grown"):
 		made.scale = Vector3.ONE * float(TYPES[type_name]["grown"])   # (too small to find at its own size: GROWN)
 	return made

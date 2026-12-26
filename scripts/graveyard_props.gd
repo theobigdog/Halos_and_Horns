@@ -154,6 +154,8 @@ render_mode diffuse_burley;
 uniform int mode = 0;   // 0 timber (UV: metres along the grain, across it), 1 velvet
 uniform float wood_age = 0.75;
 varying vec3 lp;
+uniform bool still = true;   // false: a prop, which moves about: its pattern is its kind's, not its place's (stay_put.gd)
+uniform vec3 own_seed = vec3(0.0);
 varying vec3 wn;
 float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) {
@@ -170,7 +172,7 @@ void fragment() {
 	float rough = 0.8;
 	float spec = 0.35;
 	float height = 0.0;
-	vec3 seed = MODEL_MATRIX[3].xyz;
+	vec3 seed = still ? MODEL_MATRIX[3].xyz : own_seed;
 	if (mode == 0) {
 		// old timber: the shared grain along each board, silvered by the weather on what faces up and at the
 		// arrises, darker with grime low down and in the joints (the vertex colour's alpha: 1 open, less tucked in),
