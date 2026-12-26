@@ -558,6 +558,7 @@ func _drop_map_later() -> void:
 # `want`: this map (change_map) instead of the remembered one.
 func _map_work(want := "") -> void:
 	var token := _map_token
+	var given: Dictionary = _host_map if want == HOST_MAP else {}
 	_map_done = 0.0
 	_map_light = false
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
@@ -574,7 +575,7 @@ func _map_work(want := "") -> void:
 	var stay := want != "" and map_path != ""   # (one that won't open: the lobby stays on the map it has, which its guests have too)
 	var read: Array = await OffMain.run(func() -> Array:
 		for i in paths.size():
-			var got := MapData.from_text(texts[i])
+			var got: Dictionary = given if not given.is_empty() else MapData.from_text(texts[i])
 			if not got.is_empty():
 				return [got, paths[i]]
 		return [{}, ""] if stay else [MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0]], "remembered map", true)   # (none, or it is gone)
@@ -608,15 +609,15 @@ func _map_work(want := "") -> void:
 	_map_light = false
 	var t2 := Time.get_ticks_msec()
 	_premade = made
-	await load_map(m, path, true)
+	await load_map(m, path if given.is_empty() else "", true)   # (a guest has no file of it to play on or to build on)
 	_free_made(made)   # (none left, unless the build was dropped)
 	if token != _map_token:
 		return
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
 	_map_light = not FirstDraw.fresh
-	_next_seed = randi()
-	var sure := PLACED_PROPS + _scattered(_next_seed)
+	_next_seed = 0
+	var sure := _next_props()   # (a guest's seed comes from the host: the map's own only)
 	for scatter in [false, true]:
 		var kinds := PropsAhead.left(sure, scatter)
 		while not kinds.is_empty() and not (scatter and _map_hurry):
@@ -633,8 +634,12 @@ func _map_work(want := "") -> void:
 	if _map_screen == null or _map_known():
 		_free_ahead()
 	_map_later = ""
-	MapCache.note()
-	ShaderAhead.note()
+	if given.is_empty():
+		MapCache.note()
+		ShaderAhead.note()
+	else:   # (the next start makes this PC's own map: what that one took stays noted)
+		MapCache.drop()
+		ShaderAhead.drop()
 	_show_map_names()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
@@ -700,6 +705,8 @@ func _draw_ahead() -> void:
 	for i in _ahead.size():
 		_ahead[i].position = Vector3(i % 16 * 2.0 - 15.0, 20.0, i / 16 * 2.0 - 15.0)
 		looks.add_child(_ahead[i])
+	_ahead.clear()   # (the host may send a guest another map while this one is drawn: its looks are not these)
+	var drawn := _drawn_as()
 	var all := get_children().filter(func(c): return c != title_screen and c != _map_screen)
 	for c in all:
 		FirstDraw.hide(c)
@@ -707,15 +714,19 @@ func _draw_ahead() -> void:
 	cam.current = true
 	await FirstDraw.reveal(all, view, _map_known())
 	if is_instance_valid(view) and is_inside_tree():
-		FirstDraw.now_known("map " + map_path)
+		FirstDraw.now_known(drawn)
 	view.queue_free()
 	looks.queue_free()   # (and the looks in it)
-	_ahead.clear()
 
 
 # Has this PC drawn this map before (its pipelines come off the disk)?
 func _map_known() -> bool:
-	return MapCache.misses <= MapCache.hits and FirstDraw.known("map " + map_path)
+	return MapCache.misses <= MapCache.hits and FirstDraw.known(_drawn_as())
+
+
+# (a guest has only the name of the host's map)
+func _drawn_as() -> String:
+	return "map " + (map_path if map_path != "" else str(map_data.get("name", "")))
 
 
 # The small built-in map as the game starts. If the one to play on is made behind the menu anyway (`bare`), only its ground, sky and
@@ -747,10 +758,10 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
-		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
+		while (_map_later != "" or state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		if mode == was:
+		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_free_ahead()
 		_map_hurry = false
@@ -978,7 +989,7 @@ func play_next_map(path: String, surprise := false) -> void:
 
 # Another map, built behind the loading screen a slice at a time: the line to the others stays alive (all at once, a big
 # one held the host's game still for seconds). `then`: once it is there.
-var _in_slices := false   # (a test asks for them)
+var _in_slices := OS.has_environment("HH_IN_SLICES")   # (a test asks for them)
 
 func change_map(path: String, then := Callable()) -> void:
 	var there := func():
@@ -1000,6 +1011,45 @@ func change_map(path: String, then := Callable()) -> void:
 			if not m.is_empty():
 				load_map(m, path)
 	_when_map_ready(there)
+
+
+# A guest gets the host's map (net_game.s_map): made the same way, behind the loading screen. The copies (piece_copies.gd) read it from
+# a file of its own. `then`: once it is all there, unless another has come or we have left meanwhile.
+const HOST_MAP := "user://host_map.json"
+const FROM_HOST := "the host's"   # (what _map_later says of it)
+var _host_map := {}
+
+func take_map(m: Dictionary, text: String, then: Callable) -> void:
+	if not (_map_can_wait() or _in_slices):
+		load_map(m)
+		then.call()
+		return
+	_drop_map_later()
+	_map_later = FROM_HOST
+	_host_map = m
+	await get_tree().process_frame   # (a round under way comes right behind it: _host_map_now)
+	if _map_later == FROM_HOST and is_same(_host_map, m):
+		if mode == "online":
+			var f := FileAccess.open(HOST_MAP, FileAccess.WRITE)
+			if f != null:
+				f.store_string(text)
+				f.close()
+			_map_work(HOST_MAP)
+		else:
+			load_map(m)   # (still in Creative: Build together has ended)
+	while is_same(_host_map, m) and mode == "online" and (_map_later != "" or _map_screen != null):
+		if _map_screen == null:
+			await _when_map_ready(func(): pass)
+		else:   # (the screen of the one before it, which waits for this one too)
+			await get_tree().process_frame
+	if is_same(_host_map, m) and then.is_valid():
+		then.call()
+
+
+# Word of a round for a guest whose map isn't all there: the rest at once, before it. The host's next words meet a whole world.
+func _host_map_now() -> void:
+	if _map_later == FROM_HOST:
+		load_map(_host_map)
 
 
 func _make_home(path: String) -> void:
@@ -1035,6 +1085,7 @@ func _show_map_names() -> void:
 	if mode != "online":
 		return
 	_map_button.text = called
+	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
 	var notes := PackedStringArray()
 	if not map_data.get("author", "") in ["", "Halos & Horns"]:
 		notes.append("by " + map_data["author"])
@@ -4097,6 +4148,7 @@ func _show_menu(message: String) -> void:
 		net.name = "NetOld"
 		net.queue_free()
 		net = null
+	_host_map = {}
 	var was_building: bool = editor != null and (editor.active() or editor.testing)
 	if editor != null and editor.testing:
 		_keep_editor_map()   # (left from Test play: an autosave may have been made in it)
@@ -4112,7 +4164,8 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-		if _map_can_wait():
+	if was_building or _map_later == FROM_HOST:   # (the host's, half made, is nobody's now)
+		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"
 			_map_work()
@@ -4494,6 +4547,9 @@ func begin_building_host() -> void:
 
 
 func online_build_start(m: Dictionary, allowed: bool) -> void:
+	_drop_map_later()   # (the host's map may still be on its way: Creative has one of its own, made with the same scripts)
+	_host_map = {}
+	OffMain.wait()
 	_enter_editor_mode()
 	building_online = true
 	editor.enter_online(m, "", false, allowed)
@@ -4981,8 +5037,8 @@ func _tick_barrier() -> void:
 func _process(delta: float) -> void:
 	_update_fps(delta)
 	_tick_map_later()
-	if _still and mode != _still_in:
-		_loading_up(false)   # (joined a game from behind the loading screen: physics at once)
+	if _still and (mode != _still_in or state != State.LOBBY):
+		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
@@ -5064,7 +5120,6 @@ func online_lobby(names: Array, host_phase: String) -> void:
 	var is_host: bool = net != null and net.is_host
 	if is_host:
 		_fresh_map()
-	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
 	lobby_map_label.visible = not is_host   # (the host's button says it)
 	_look_button.visible = not is_host
 	_show_map_names()
@@ -5137,6 +5192,7 @@ func online_scoreboard(rows: Array) -> void:
 
 
 func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: String, seconds: float) -> void:
+	_host_map_now()
 	players_panel.panel.visible = false
 	if shrine_panel.visible:
 		_close_shrine()
@@ -5211,6 +5267,7 @@ func possessed_index_of(user_key: int) -> int:
 
 
 func online_phase(phase: String, seconds: float) -> void:
+	_host_map_now()
 	state = _phase_to_state(phase)
 	time_left = seconds
 	if state == State.HUNTING:
@@ -5312,6 +5369,7 @@ func online_caught_fx(pos: Vector3) -> void:
 
 
 func online_round_end(message: String) -> void:
+	_host_map_now()
 	state = State.ENDED
 	if player.linger_left > 0.0:
 		player.linger_go = false   # (the last demon, blown up: the round is over, but the look at it isn't cut short)

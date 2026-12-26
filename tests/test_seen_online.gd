@@ -52,7 +52,9 @@ class Guest extends Node3D:
 	func online_back(b: Dictionary) -> void: back = b
 	func in_online_round() -> bool: return true
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func fx(kind: String, args: Array) -> void: shown.append([kind, args])
 	func online_next_round(_k, _s, _n, _l) -> void: pass
 	func online_vote_open(_c, _n) -> void: pass

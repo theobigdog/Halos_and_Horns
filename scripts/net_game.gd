@@ -1542,10 +1542,17 @@ func s_map(packed: Array) -> void:
 	if m.is_empty():
 		push_warning("The host's map couldn't be read.")
 		return
-	var t := Time.get_ticks_msec()
+	_map_came = Time.get_ticks_msec()
 	if main.map_pending() or MapData.fingerprint(m) != map_print():   # (pending: only part built)
-		main.load_map(m)
-	print("[net] map: %s (%.1f s)" % [m["name"], (Time.get_ticks_msec() - t) / 1000.0])
+		main.take_map(m, text, _map_there)
+	else:
+		_map_there()
+
+
+var _map_came := 0   # (msec) when the host's last map came
+
+func _map_there() -> void:
+	print("[net] map: %s (%.1f s)" % [main.map_data["name"], (Time.get_ticks_msec() - _map_came) / 1000.0])
 	_say_map_ready()
 
 
@@ -1553,9 +1560,9 @@ func s_map(packed: Array) -> void:
 func _say_map_ready() -> void:
 	for i in 3:
 		await get_tree().process_frame
-	if is_inside_tree() and multiplayer.multiplayer_peer != null \
+	if is_inside_tree() and multiplayer.multiplayer_peer != null and not main.map_pending() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		c_map_ready.rpc_id(1)
+		c_map_ready.rpc_id(1)   # (pending: the host has sent another meanwhile, and that one is the one to be ready with)
 
 
 # A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):

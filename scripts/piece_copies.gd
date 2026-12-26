@@ -6,7 +6,7 @@
 # Only the build's own scripts ever make a piece, so nothing old can be left over.
 #
 #   start()     the game's side, from boot.gd: starts them, if there is a reason to
-#   look(m)     ...and from main._map_work: a map this PC has never built
+#   look(m)     ...and from main._map_work: a map this PC has never built (a guest: the host's)
 #   next(...)   main._warm_pieces: which piece now? (one that a copy is at just now comes last)
 #   stop()      a round begins, another map comes, the game closes
 #   work()      a copy's side: its whole life. boot.gd calls it instead of loading the game, so a copy has no player, no settings to
