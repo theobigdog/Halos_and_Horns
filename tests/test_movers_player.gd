@@ -402,7 +402,13 @@ func _own_body(role: String) -> void:
 	r.path.forget_walls()
 	be("", on_belt(r, s_at(r, 0.0)))
 	watch(role)
-	await step(260)
+	await step(20)
+	var legs := [player._rig._speed, INF]   # (how fast its legs go: riding, and held up there)
+	for i in 240:
+		await step(1)
+		if player.ride_held > player.HELD_ON - 0.1 and legs[1] == INF:
+			legs[1] = player._rig._speed
+	check(legs.max() < 0.3, "...riding a belt it stands, and at a hatch that holds it up it doesn't walk on the spot (%.2f and %.2f m/s)" % legs)
 	check(sd(r, player.global_position).y > Belt.HALF and player.ride_at < 0.0 and player.global_position.x < ORG.x + 1.95, "...at a hatch too low to stand in we are held up, and then slid off beside it (we are %.2f m out from the belt's middle, %.2f m past the wall)" % [sd(r, player.global_position).y, player.global_position.x - ORG.x - 2.0])
 	verdict("%s, held at a hatch" % role)
 	be("", on_belt(r, s_at(r, 0.0)))

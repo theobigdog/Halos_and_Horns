@@ -190,6 +190,7 @@ func watch(role: String) -> void:
 	var body: Node3D = host._get_or_make_remote(host.peers[PLAYER]["eid"])
 	body.snap = true
 	body.collision_layer = 0
+	body.add_collision_exception_with(player)   # (they are one and the same: only here do both stand in one world, one in the other)
 	for quirks in [[0.06, 0.0, 0.0], [0.1, 0.08, 0.1]]:   # [s there, up to so much more, how many get lost]
 		var g: Node = NetGame.new()
 		g.main = main
@@ -303,6 +304,21 @@ func _held_up() -> void:
 	await go(3.5)
 	check(past.max() < 0.006 and past.min() > -0.006, "held at a hatch, nobody sees them in the wall or short of it (%.1f, %.1f and %.1f mm from where a real one stands)" % [past[0] * 1000.0, past[1] * 1000.0, past[2] * 1000.0])
 	check(host.cheat_log.is_empty(), "...and the host has nothing against it %s" % [host.cheat_log.slice(0, 2)])
+	await clear_up([r])
+	# in their own body: they stand there, on the others' screens too
+	r = ride("conveyor_belt", ORG)
+	hatch(r, 2.0, 1.2, 0.8)
+	be("", on_belt(r, stop - 2.0))
+	watch("demon")
+	var legs := [0.0, 0.0]
+	var looked := [0]
+	seen = func() -> void:
+		if player.ride_held > player.HELD_ON - 0.12 and player.ride_held < player.HELD_ON:
+			looked[0] += 1
+			for k in 2:
+				legs[k] = maxf(legs[k], drawn(k)._visual._speed)
+	await go(2.5)
+	check(looked[0] > 3 and legs.max() < 0.3, "...in their own body they are seen standing there, not walking on the spot (%.2f and %.2f m/s)" % legs)
 	await clear_up([r])
 
 

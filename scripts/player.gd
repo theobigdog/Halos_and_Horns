@@ -2683,6 +2683,10 @@ func _ride_along() -> void:
 	_ride_t = t
 
 
+func ride_waits() -> bool:
+	return ride_held > 0.0
+
+
 # Going with a shove, what we go with was taken this far by the belt or the cabin under it, up to the moment `t` (Rides.host_now()).
 func went_along(by: Vector3, t: float) -> void:
 	_ride_step += by

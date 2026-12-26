@@ -334,6 +334,14 @@ func _by_now(s: Array) -> Array:
 	return [s[0], xf.origin, s[2] + wrapf(xf.basis.get_euler().y - s[2], -PI, PI), s[3]]
 
 
+# Does a wall hold them up there, as far as we have heard?
+func ride_waits() -> bool:
+	if _snaps.is_empty() or _by_now(_snaps[-1]).is_empty():
+		return false
+	var on: Array = _snaps[-1][5]
+	return on[0].path.has_method("held") and on[0].path.held(on[1], on[0].own(Rides.host_now())) >= 0.0
+
+
 func _crouched() -> bool:
 	return is_instance_valid(_visual) and _visual.get("crouching") == true
 
