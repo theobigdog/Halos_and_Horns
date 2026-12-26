@@ -119,6 +119,8 @@ func _run() -> void:
 	await _off_the_wheel()
 	await _stacks()
 	await _bot()
+	await _over_the_edge()
+	await _off_one_after_another()
 	await _others_hear()
 	await _pulled_off()
 	await _taken_over()
@@ -265,7 +267,7 @@ func _too_big() -> void:
 	map_with([["crate", 0.0, -0.6, 0.0], ["crate", -1.6, 0.6, 0.0]], 6.0, 0.8)
 	await round_as("demon")
 	await step(420)
-	var near: Array = main.props.slice(0, 2).map(func(p: Node3D) -> float: return sd(p.global_position).y)
+	var near: Array = main.props.slice(0, 2).map(func(p: Node3D) -> float: return sd(p.global_transform * Vector3(0, 0.45, 0)).y)   # (their middles)
 	check(near.all(func(d: float) -> bool: return d > Belt.EDGE + 0.1) and main.props.slice(0, 2).all(func(p: Node3D) -> bool: return p.global_position.y - float(p.get_meta("ground_offset", 0.0)) < 0.05), "wherever on the belt it waits, it ends up on the floor beside it (%.2f and %.2f m from its middle)" % near)
 	# two too tall for the hatch, and behind them one that fits
 	map_with([["server_rack", 0.6, 0.0, 0.0], ["stand_mixer", -1.0, 0.0, 90.0], ["pot", -2.6, 0.0, 0.0]])
@@ -675,6 +677,78 @@ func _comes_down(who: Node3D, shoved: bool) -> Array:
 			await step(60)
 			return [clock - 60 * DT - since, at, player.ride_at == clock if who == player else rides(who)]
 	return [-1.0, 0.0, false]
+
+
+# ---------------------------------------------------------------- over the edge of it
+
+# Too big for the hatch, it is pushed off: wherever on the belt it stood, it ends up lying on the ground beside it, and not with one end on
+# the rail and the rest in the air; a demon who looks like it at the very spot where the real one does.
+func _over_the_edge() -> void:
+	for kind: String in ["lamp", "crate", "barrel", "server_rack"]:
+		var h := PropLib.height(kind)
+		map_with([[kind, 1.2, 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
+		await round_as("demon")
+		await step(330)   # (the last look at what hangs, 5 s into the round, is past)
+		var real: Node3D = main.props[0]
+		for d: float in [-0.35, -0.28, -0.2, 0.0, 0.35] if kind == "lamp" else [-0.35, 0.2]:
+			var at := on_belt(sd(AT + Vector3(0.9, 0, Belt.BEND)).x, d)
+			var ends := []
+			for as_us: bool in [false, true]:
+				if as_us:
+					real.set_meta("moved_to", Vector3(0, -50, 0))
+					real.global_position.y = -50.0
+					be(kind, at)
+				else:
+					player.unpossess()
+					player.teleport_to(Vector3(0, 0, 15))
+					main._prop_rest_here(0, at, 0.0, clock)
+				var shoved := false
+				for i in 600:
+					await step()
+					var goes: bool = player._shove != null if as_us else knock_of(real) != null
+					if shoved and not goes:
+						break
+					shoved = shoved or goes
+				await step(75)   # (past the second that its knock.gd stays)
+				var lies: Transform3D = player.global_transform * (player.prop_pose() as Transform3D) if as_us else real.global_transform
+				ends.append([lies * Vector3(0, h * 0.5, 0), lies.basis.orthonormalized()])
+			var low: Array = ends.map(func(e: Array) -> float: return e[0].y - PropLib.half_tall(kind, e[1]))
+			var foot: float = ends[0][0].z - AT.z - Belt.BEND - Belt.EDGE - PropLib.half_tall(kind, Basis(Vector3.RIGHT, PI * 0.5) * ends[0][1])
+			check(low.all(func(y: float) -> bool: return absf(y) < 0.01) and foot > -0.01 and (ends[0][0] as Vector3).distance_to(ends[1][0]) < 0.03 and (ends[0][1].y as Vector3).angle_to(ends[1][1].y) < 0.02,
+					"a %s pushed off from %.2f m beside the middle line lies on the ground clear of the belt (%.2f m), a demon as one on the same spot (%.1f mm off)" % [kind, d, foot, (ends[0][0] as Vector3).distance_to(ends[1][0]) * 1000.0])
+	player.unpossess()
+
+
+# Several too big for the same hatch, one after another, a demon among them: each on the ground, and none in another.
+func _off_one_after_another() -> void:
+	for kind: String in ["crate", "lamp"]:
+		var h := PropLib.height(kind)
+		var goods := []
+		for i in 4:
+			goods.append([kind, 0.6 - i * 1.3, [0.0, 0.1, -0.2, 0.2][i], 0.0])
+		map_with(goods, 1.2, minf(h - 0.1, 1.3))
+		await round_as("demon")
+		player.global_position = main.props[1].global_position + Vector3(0, 0, 3.0)
+		main._authority_possess(player, 1, 1)
+		await step(780)
+		var all: Array = [main.props[0], player, main.props[2], main.props[3]]
+		var solid := []
+		for who in all:
+			solid.append(player.solid_shape() if who == player else PropLib.solid_shape(kind, who.global_transform, Transform3D.IDENTITY))
+		var inside := 0
+		var low := []
+		for i in 4:
+			low.append(snappedf(solid[i][1].origin.y - PropLib.half_tall(kind, solid[i][1].basis), 0.01))
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = BoxShape3D.new()
+			q.shape.size = PropLib.dims(kind) - Vector3.ONE * 0.16
+			q.transform = solid[i][1]
+			q.exclude = [all[i].get_rid()]
+			for hit in main.get_world_3d().direct_space_state.intersect_shape(q, 16):
+				inside += 1 if hit["collider"] in all else 0
+		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03) and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
+				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground, none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
+		player.unpossess()
 
 
 # ---------------------------------------------------------------- what the others hear of it

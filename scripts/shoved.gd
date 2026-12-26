@@ -33,6 +33,7 @@ var _at := Vector3.ZERO      # where the last step left us
 var _rise := 0.0
 var _held := 0.0
 var _way := Vector3.ZERO
+var _going := Vector3.ZERO   # the way we were sent in this step
 
 
 # `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised.
@@ -106,6 +107,7 @@ func step(delta: float, ride: Vector3) -> void:
 	elif not _p.is_on_floor():
 		v.y = maxf((foot - here.y) / delta, minf(_p.velocity.y, 0.0) - Knock.GRAVITY * delta)
 	_p.velocity = v
+	_going = Vector3(v.x, 0.0, v.z)
 	if _k.grounded:
 		_over_a_curb(Vector3(v.x, 0.0, v.z) * delta)
 
@@ -138,7 +140,9 @@ func after(delta: float) -> void:
 			continue
 		var other := c.get_collider()
 		if Knock._map_piece(other):
-			wall += Vector3(n.x, 0.0, n.z)
+			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
+			if not _k._edges or n.dot(_going) < 0.0:
+				wall += Vector3(n.x, 0.0, n.z)
 		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
 			met = true
 			_p.add_collision_exception_with(other)
@@ -149,7 +153,8 @@ func after(delta: float) -> void:
 			_k.push_gate(gate, INF)
 	var to: Vector3 = _k.shown().origin
 	var off := Vector3(here.x - to.x, 0.0, here.z - to.z)
-	if not met and off.length() > 0.004:
+	# (...but costs our body a few cm in that step, which the prop doesn't lose: no wall, so we catch up)
+	if not met and off.length() > (0.1 if _k._edges and wall == Vector3.ZERO else 0.004):
 		_k.pos += off
 		if wall.length() > 0.01 and _k.vel.dot(wall) < 0.0:
 			_k.bounce_off(wall.normalized())   # (we're a little wider than it, some of us: it hadn't got there yet)

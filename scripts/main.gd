@@ -6879,9 +6879,14 @@ const PUSH_OFF := 4.0          # m/s at least, whatever it weighs (from the far 
 const PUSH_OFF_AFTER := 0.25   # s it waits at least...
 const PUSH_OFF_SPREAD := 0.35  # ...and up to this much more
 const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on the others' screens (remote_player.gd INTERP_DELAY, and the relay)
+# Something lies there already (Dec 26: the second crate shoved off at a hatch ended up inside the first, or on top of it): which way does it go
+# instead? [how far from straight off, back the way the belt comes (radians; PI: to the other side), how much harder], the first that ends
+# in a free spot.
+const PUSH_WAYS := [[0.0, 1.0], [0.7, 1.4], [0.45, 1.4], [0.6, 1.8], [0.85, 1.8], [0.3, 1.8], [1.2, 1.5], [1.1, 2.0], [0.6, 2.3], [PI, 1.0], [PI - 0.6, 1.2]]
 const PUSH_WORKED := 1.0       # s off every belt: then it got there, and what is in its way the next time is another matter
 var _belts_in := 0.0
-var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s)]
+const PUSH_NEXT := 1.2         # s after one the next near it is: by then that one lies where it lies
+var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when, where]
 
 
 func _check_belts(delta: float) -> void:
@@ -6924,19 +6929,64 @@ func _held_disguises(r: Node3D) -> Array:
 
 
 func _push_off(r: Node3D, who: Node3D, type_name: String, waited: float) -> void:
-	var p: Array = _pushed_off.get(who.get_instance_id(), [0, 0, 0.0])
+	var p: Array = _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO])
 	var at_random := fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(p[0]) * 78.233) * 43758.5453, 1.0)
 	if PropLib.is_fixed(type_name) or waited < PUSH_OFF_AFTER + PUSH_OFF_SPREAD * at_random:
 		return
-	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0]
+	var t := Rides.host_now()
+	if _pushed_off.values().any(func(o: Array) -> bool: return absf(t - o[4]) < PUSH_NEXT and who.global_position.distance_to(o[5]) < 3.0):
+		return
 	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
 	var inward := int(p[1]) % 4 == 3
-	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward) + 0.1, 0.0) + 1.0))
-	var push: Vector3 = (r.outward(who.global_position) * (-speed if inward else speed) * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
+	var w: Array = PUSH_WAYS[int(p[3]) % PUSH_WAYS.size()]
+	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward != (w[0] > PI * 0.5)) + 0.1, 0.0) + 1.0))
+	# (where will it lie? One way is looked at each time round, a twentieth of a second: to work it out takes some ms. No room anywhere: straight off)
+	var beside := _lying_about(r, who)
+	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, w[0] if inward else -w[0])
+	var push: Vector3 = (way * (-speed if inward else speed) * w[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
+	if int(p[3]) < PUSH_WAYS.size() and not beside.is_empty() and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, _solid_of(who)[1], push)):
+		p[3] += 1
+		return
+	_pushed_off[who.get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t, who.global_position]
 	if who.is_in_group("prop"):
 		knock_prop(int(who.get_meta("prop_index", -1)), push)
 	else:
 		_shove_disguise(who, push)
+
+
+# What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
+func _lying_about(r: Node3D, who: Node3D) -> Array:
+	var out := []
+	var others := props.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop"))
+	others.append_array(demon_targets())
+	if mode != "online" and player.possessed_type != "":
+		others.append(player)
+	for o: Node3D in others:
+		if o != who and o.global_position.distance_squared_to(who.global_position) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
+			var solid := _solid_of(o)
+			if not solid.is_empty():
+				out.append(solid)
+	return out
+
+
+# Does it end on the ground, off the belt, and in none of `others`? (`ends`: knock.gd tried)
+func _room_there(r: Node3D, type_name: String, others: Array, ends: Array) -> bool:
+	var at: Transform3D = ends[0]
+	var out: Vector3 = at.basis.inverse() * r.outward(at.origin)
+	var half := (out.abs() * PropLib.dims(type_name)).dot(Vector3.ONE) * 0.5 - 0.04   # (how far it sticks out toward the belt)
+	if not ends[1] is Node or ends[1].is_in_group("prop") or minf(r.to_edge(at.origin), r.to_edge(at.origin, true)) > -half:
+		return false
+	return others.all(func(o: Array) -> bool: return not PropLib.boxes_meet(PropLib.dims(type_name), at, PropLib.dims(o[2]), o[1], 0.04))
+
+
+# What somebody or something looks like, as a thing: [its shape, its middle and how it is turned, what it is]; [] in their own body.
+func _solid_of(who: Node3D) -> Array:
+	var t: Variant = who.get("form") if who.get("form") != null else who.get("possessed_type")
+	if t == null:
+		t = Rides.type_of(who)
+	if not PropLib.TYPES.has(t):
+		return []
+	return (who.solid_shape() if who.has_method("solid_shape") else PropLib.solid_shape(t, who.global_transform, Transform3D.IDENTITY)) + [t]
 
 
 # The vortex drags nearby props toward its middle (vortex.gd moves them every frame). Every computer runs the
