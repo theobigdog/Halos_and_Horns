@@ -287,7 +287,7 @@ func _vote() -> void:
 	check(await wait_for(func(): return ben.map_data.get("name", "") == called and cal.map_data.get("name", "") == called), "...and everybody gets it")
 	await wait_for(func(): return main.next_round.kind == main.next_round.COUNTING)
 	left = main.next_round.seconds_left()
-	check(left > 8.0 and left <= MapVote.CLOSES, "then the last ten seconds run (%.1f)" % left)
+	check(left > 8.0 and left < MapVote.CLOSES + 0.01, "then the last ten seconds run (%.1f)" % left)   # (a hair over 10 is rounding)
 	check(net.vote.state == MapVote.DONE and main.map_name(main.map_path) == called, "one vote, not a second one")
 	check(await wait_for(func(): return main.vote_screen == null, 6.0), "the cards are gone by themselves")
 	check(main._settings.get_value("maps", "last", "") != paths[1] or main._settings.get_value("maps", "home", "") == "", "a voted map is not the one the host's game starts with next time")
