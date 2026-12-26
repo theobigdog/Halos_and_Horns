@@ -154,6 +154,20 @@ func _overdrive_flame() -> void:
 	check(look > 0 and Effects.NEW_FLAME_LOOK.values().count(look) == 1, "...a look of its own (LOOK %d)" % look)
 	var code: String = Effects._mat(key).shader.code
 	check(code.contains("const int LOOK = %d;" % look) and code.count("LOOK == %d" % look) >= 4, "...the shader draws it: the jet, the flames it sheds, its sparks, its colors")
+	# the shed blocks' four columns, through every pose and every slide between two: always stairs, up or down from one side to the other. (An
+	# inner column above those beside it makes a rude hand, one below them horns)
+	var poses: Array = []
+	for line in code.get_slice("STAIRS[8] = vec4[8](", 1).get_slice(";", 0).split("vec4(", false):
+		if line.contains(","):
+			poses.append(Array(line.get_slice(")", 0).split(",")).map(func(s): return s.to_float()))
+	var bad := 0
+	for i in poses.size():
+		for k in 101:
+			var s: Array = range(4).map(func(c): return lerpf(poses[i][c], poses[(i + 1) % poses.size()][c], k / 100.0))
+			var steps: Array = range(3).map(func(c): return s[c + 1] - s[c])
+			bad += int(steps.min() < -0.001 and steps.max() > 0.001)
+	check(poses.size() == 8 and poses.all(func(p): return p.size() == 4 and p.max() == 1.0 and p.min() <= 0.5) and bad == 0,
+			"...its shed blocks are stairs at every moment, never a tall middle or a dip (%d poses, %d bad moments)" % [poses.size(), bad])
 	# (its solid blocks light more than ragged flames: at 0.58 of their room, 0.95 of Hellfire's lit area at most, at 0.9 up to 1.25)
 	var block := code.get_slice("const float BLOCK_SIZE = ", 1).to_float()
 	check(block > 0.0 and block <= 0.58, "...its blocks no bigger than was measured to be fair under a disguise (%.2f)" % block)

@@ -565,32 +565,30 @@ float whole_hash(vec2 c) {
 	u = (u ^ (u >> 15u)) * 2246822519u;
 	return float((u ^ (u >> 13u)) & 65535u) / 65535.0;
 }
-// how far square pulses side by side reach at `x` (-1..1, `n` of them to each side), 0..1: each cut off flat, the middle ones
-// longest; each stands at one height, then slides to another
-float pulses(float x, float n, float t, float key) {
-	float s = x * n;
-	float c = floor(s);
-	float reach[2];
-	for (int k = 0; k < 2; k++) {
-		float cc = c + float(k);
-		float tt = t + whole_hash(vec2(cc, key + 3.0)) * 9.0;
-		float i = floor(tt);
-		float lv = mix(whole_hash(vec2(cc + 40.0 * i, key)), whole_hash(vec2(cc + 40.0 * (i + 1.0), key)), smoothstep(0.35, 1.0, fract(tt)));
-		reach[k] = (1.0 - 0.5 * min(abs(cc / n), 1.0)) * (0.52 + 0.48 * lv);
-	}
-	return mix(reach[0], reach[1], smoothstep(0.38, 0.62, fract(s)));
-}
+// how high each of a shed block's four columns stands, one pose after another, round and round. (Always stairs, up
+// or down from one side to the other, in the middle of a slide too: an inner column higher than those beside it makes a rude hand of
+// it, a lower one horns. So keep these and their order: tests/test_effects.gd walks the whole ring)
+const vec4 STAIRS[8] = vec4[8](
+	vec4(0.32, 0.66, 0.84, 1.00), vec4(1.00, 0.66, 0.48, 0.32), vec4(1.00, 0.84, 0.50, 0.32), vec4(0.32, 0.48, 0.82, 1.00),
+	vec4(0.50, 0.60, 0.90, 1.00), vec4(1.00, 0.90, 0.60, 0.50), vec4(1.00, 0.72, 0.60, 0.32), vec4(0.32, 0.60, 0.72, 1.00));
 float soft_min(float p, float q, float k) {
 	float m = clamp(0.5 + 0.5 * (q - p) / k, 0.0, 1.0);
 	return mix(q, p, m) - k * m * (1.0 - m);
 }
-// how deep inside a clipped tongue a point is (0 at its edge, in half widths). `p`: x -1..1 across it, y from its foot (0) on, in half
-// widths; `wide` how wide it is; `tall` how long it can be; `n`, `t`, `key`: its pulses
-float clipped(vec2 p, float wide, float tall, float n, float t, float key) {
-	const float NEAR = 0.03;
-	float top = tall * pulses(p.x, n, t, key);
-	float dt = tall * (pulses(p.x + NEAR, n, t, key) - pulses(p.x - NEAR, n, t, key)) / (2.0 * NEAR);
-	return soft_min(wide - abs(p.x), (top - p.y) / sqrt(1.0 + dt * dt), 0.22);
+// how deep inside a shed block a point is (0 at its edge, in half widths): four columns grown together, cut off flat, that stand a
+// moment, then ease past each other. (One solid outline, no lines between them: those made fingers.) `p`: x -1..1 across it, y from
+// its foot (0) on, in half widths; `wide` how wide it is; `tall` how long it can be; `t`, `key`: its poses
+float skyline(vec2 p, float wide, float tall, float t, float key) {
+	int i = int(floor(t)) + int(key);
+	vec4 top = tall * mix(STAIRS[i % 8], STAIRS[(i + 1) % 8], smoothstep(0.25, 1.0, fract(t)));
+	float hw = wide * 0.25;
+	float d = wide - abs(p.x);
+	for (int c = 0; c < 4; c++) {
+		float dx = max(abs(p.x - (float(c) * 2.0 - 3.0) * hw) - hw, 0.0);
+		float dy = top[c] - p.y;
+		d = soft_min(d, dx > 0.0 ? length(vec2(dx, max(dy, 0.0))) : dy, 0.12);
+	}
+	return d;
 }
 // a level that stands a while, then slides to another, 0..1
 float level(float t, float key) {
@@ -598,7 +596,7 @@ float level(float t, float key) {
 	return mix(whole_hash(vec2(i, key)), whole_hash(vec2(i + 1.0, key)), smoothstep(0.35, 1.0, fract(t)));
 }
 // a column hanging from its root in three steps, each narrower than the last, the end cut off flat and more than half as wide as
-// the root; the steps of its two sides stand at different heights and slide. `p`, `wide`, `tall` as clipped()'s.
+// the root; the steps of its two sides stand at different heights and slide. `p`, `wide`, `tall` as skyline()'s.
 // x: how deep inside it a point is, y: which step it is on, 0 the root's, 1, 2 the flat end's
 vec2 column(vec2 p, float wide, float tall, float t, float key) {
 	float r = smoothstep(-0.05, 0.05, p.x);
@@ -1129,11 +1127,11 @@ void fragment() {
 						h -= 0.18 * exp(-pow((at - y) * 9.0, 2.0));   // (a dark seam where they pass)
 					}
 				} else if (LOOK == 14) {
-					// three square pulses rising side by side, the middle one tallest, cut off flat, their heights stepping down as it burns
-					// out; its foot melts away. Soft while it is still in the jet, sharper as it leaves, violet as it goes
+					// a small equalizer: four columns side by side, uneven as stairs, easing up and down past each other, all of them lower as
+					// it burns out; its foot melts away. Soft while it is still in the jet, sharper as it leaves, violet as it goes
 					const float W = 0.55;
 					vec2 q = vec2(p.x, p.y + 0.9) / W;
-					v = clipped(q, 1.0 - 0.2 * age, 1.6 / W * (1.0 - 0.42 * age), 1.5, tt * 1.2, vkey);
+					v = skyline(q, 1.0 - 0.2 * age, 1.3 / W * (1.0 - 0.42 * age), tt * 0.9, vkey);
 					h = banded(min(v * 1.7, 0.95 - 0.26 * q.y / (1.0 - 0.42 * age)) - 0.4 * smoothstep(0.35, 1.0, age));
 					soft = mix(0.45, 0.15, smoothstep(0.0, 0.3, age)) / max(smoothstep(0.0, 0.9, q.y), 0.05);
 				}
