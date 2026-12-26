@@ -159,12 +159,14 @@ func clock() -> float:
 # NAN: no round (Creative): each goes from when it came into the world.
 static func round_begins(tree: SceneTree, at := NAN) -> void:
 	round_zero = at
-	for r in _with_paths(tree):
+	for r in _with_paths(tree, true):
 		r.begin()
 
 
-static func _with_paths(tree: SceneTree) -> Array:
-	return tree.get_nodes_in_group("rides").filter(func(r) -> bool: return r is Node3D and r.get("path") != null and (r as Node3D).is_inside_tree())
+# (Not Creative's own copy of the map while it sleeps, during a test play: it stands in the very same place, and carries nobody.)
+static func _with_paths(tree: SceneTree, asleep_too := false) -> Array:
+	return tree.get_nodes_in_group("rides").filter(func(r) -> bool:
+		return r is Node3D and r.get("path") != null and (r as Node3D).is_inside_tree() and (asleep_too or (r as Node3D).can_process()))
 
 
 static var _built := {}
@@ -559,6 +561,7 @@ const FRESH_STEPS := 3
 const REST_SLACK := 0.03      # m off the floor under it that still is standing on it
 const LATE := 0.3             # s over which one that is a little behind is brought to where it should be (a first guess)
 const LATE_MOST := 0.6        # m: further off than that, it is put there at once
+const PUT_RIGHT := 0.5        # s of its own time a body on it may be put right by (carry_body)
 var _new_for := 0             # physics steps till all of the map round it can be found
 var _fresh := {}              # ids of riders found just now, whose walls are to be looked for once more
 var _fresh_for := 0           # physics steps ago
@@ -715,6 +718,11 @@ func _rides_from(prop: Node3D) -> bool:
 	return true
 
 
+# Is that what carries its riders on a belt or in a cabin: the plates, a cabin's floor and sides? (Never in a rider's way.)
+static func holds_up(c: Object) -> bool:
+	return c is Node and (c as Node).has_meta("ride_carry")
+
+
 # The props that wait at a wall they don't fit through: [[prop, for how many seconds of the ride's time]].
 func held_props() -> Array:
 	var out := []
@@ -745,13 +753,29 @@ func carry_body(body: Transform3D, shape: Shape3D, rel: Transform3D, fig: int, t
 		return {"to": carry(body.origin, fig, t0, t1), "turn": turned(t0, t1), "held": false, "seat": {}}
 	var o0 := own(t0)
 	var o1 := own(t1)
+	# (word of a lever comes a moment late, and the goods beside it are put where they should have been by then: so is a body, by
+	# going on from the own time it was last taken to)
+	if absf(float(before.get("from", INF)) - o0) < PUT_RIGHT and not before.get("held", false):
+		o0 = before["from"]
 	if o0 == o1 or not is_inside_tree():
 		return {"to": body.origin, "turn": 0.0, "held": false, "seat": before}
 	var frame := _frame.global_transform
 	var k: Dictionary = path.seat_here(frame.affine_inverse() * body, o0, mid, fig)
 	path.stay(k, before)
 	var did: Array = path.step_on(k, o1, get_world_3d().direct_space_state, frame, shape, rel)
+	k["held"] = did[0]
 	return {"to": (frame * (path.place(k, o1) as Transform3D)).origin, "turn": did[1], "held": did[0], "seat": k}
+
+
+# Somebody else, last heard of standing like `xf` at the moment t0 (host_now(), of the host): how they stand at t1, taken along as far as the
+# walls let a body like that go (`shape`, `rel`: carry_body). {} when they stood on no belt and in no cabin then. The way round doesn't
+# matter: word of them may be ahead of what this screen's clock says.
+static func brought(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transform3D, t0: float, t1: float) -> Dictionary:
+	for r in _with_paths(tree):
+		var on: int = r.part_at(xf.origin, t0)
+		if on > -2:
+			return r.carry_body(xf, shape, rel, on, t0, t1)
+	return {}
 
 
 # The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on

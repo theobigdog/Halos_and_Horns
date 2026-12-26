@@ -517,7 +517,7 @@ func _side_by_side() -> void:
 	# stopped, nobody is moved at all
 	r.switch(false, clock)
 	await step(60)
-	b.t = clock
+	b.go(r, clock)
 	var was := b.at
 	await step(5)
 	b.go(r, clock)

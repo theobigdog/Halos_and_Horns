@@ -57,6 +57,7 @@ const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
+const Rides = preload("res://scripts/rides.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -2718,6 +2719,8 @@ func _reset_round_props(seed_value: int) -> void:
 		settle.autostart = true
 		settle.timeout.connect(func(): _settle_props())
 		round_root.add_child(settle)
+	# (every belt and big wheel is at its start when the round begins, on all screens alike: by the host's clock, net_game.gd s_round_start)
+	Rides.round_begins(get_tree(), net.ride_zero if mode == "online" and net != null else Rides.host_now())
 	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
 
 
@@ -3914,6 +3917,7 @@ func _show_menu(message: String) -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())
 	close_tutorial()
 	close_settings()
 	menu_status.text = message
@@ -4087,6 +4091,7 @@ func _enter_editor_mode() -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())   # (no round in Creative: a belt starts when it is put down)
 	mode = "editor"
 	state = State.LOBBY
 	player.frozen = true
@@ -4225,6 +4230,7 @@ func back_to_editor() -> void:
 	player.visual_root.visible = false
 	hud_layer.visible = false
 	editor.wake()
+	Rides.round_begins(get_tree())
 	_restore_build_view()
 	_refresh_mouse()
 
@@ -5063,6 +5069,7 @@ func online_back_to_lobby() -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())
 	player.end_linger(false)
 	player.frozen = true
 	online_lobby(lobby_names, "lobby")

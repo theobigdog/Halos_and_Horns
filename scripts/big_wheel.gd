@@ -79,6 +79,9 @@ func pose(own: float) -> void:
 		_spin.rotation.z = _turn(own)
 	for i in _cabins.size():
 		_cabins[i].position = pin(i, own)
+		if Engine.is_in_physics_frame() and _cabins[i].is_inside_tree():
+			# (or the floor under a rider is where it was a step ago, till this step is over: 12 mm too high on the way down)
+			_cabins[i].get_node("CabinBody").force_update_transform()
 
 
 func carry(p: Vector3, part: int, o0: float, o1: float) -> Vector3:

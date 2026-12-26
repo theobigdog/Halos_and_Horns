@@ -342,20 +342,32 @@ static func fire(tr: Node3D) -> void:
 
 
 # The host (or practice) says it happened: one more press of its link, here. Returns the link's new count.
-static func host_fire(tr: Node3D) -> int:
+# (`moment`: the host's clock then, Rides.host_now(): a belt and the big wheel stop and start by it, on every screen at the same place.)
+static func host_fire(tr: Node3D, moment := -1.0) -> int:
 	var L := _link(tr.link)
 	var n := int(L["count"]) + 1
-	_apply(tr.link, n, tr.key(), true)
+	_apply(tr.link, n, tr.key(), true, moment)
 	return n
 
 
 # s_power from the host.
-static func remote_set(link: int, count: int, at: Vector3) -> void:
-	_apply(link, clampi(count, 0, 1000000), at, true)
+static func remote_set(link: int, count: int, at: Vector3, moment := -1.0) -> void:
+	_apply(link, clampi(count, 0, 1000000), at, true, moment)
+
+
+# The belts and the big wheels on a link. They stop where they are and go on from there, so whether they run isn't all there is to know.
+static func _on_paths(link: int) -> Array:
+	var out := []
+	for t: Dictionary in links[link]["targets"]:
+		for nd in t.get("nodes", []):
+			if is_instance_valid(nd) and nd.get("path") != null and nd.has_method("time_mark"):
+				out.append(nd)
+	return out
 
 
 # Every link that isn't as the round started, for a joiner (s_powers): [link, count, [where each thrown lever or
-# wheel in it stands]] (two levers thrown leave the link off, so a link with count 0 can still be listed).
+# wheel in it stands], how its belts' time went (rides.gd time_mark; [] without any)] (two levers thrown leave the link off, so a link
+# with count 0 can still be listed).
 static func states() -> Array:
 	var out := []
 	for id in links:
@@ -364,7 +376,8 @@ static func states() -> Array:
 			if is_instance_valid(tr) and tr.on:
 				thrown.append(tr.key())
 		if int(links[id]["count"]) != 0 or not thrown.is_empty():
-			out.append([id, links[id]["count"], thrown])
+			var belts := _on_paths(id)
+			out.append([id, links[id]["count"], thrown, belts[0].time_mark() if not belts.is_empty() else []])
 	return out
 
 
@@ -372,10 +385,13 @@ static func states() -> Array:
 # where the host's stand, without a sound. (An entry of two, [link, count], is the v0.13 form: no lever positions.)
 static func apply_states(list: Array) -> void:
 	for e in list:
-		if not (e is Array and e.size() in [2, 3] and typeof(e[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(e[1]) in [TYPE_INT, TYPE_FLOAT]):
+		if not (e is Array and e.size() in [2, 3, 4] and typeof(e[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(e[1]) in [TYPE_INT, TYPE_FLOAT]):
 			continue
 		var link := int(e[0])
 		_apply(link, clampi(int(e[1]), 0, 1000000), Vector3.INF, false)
+		if e.size() > 3 and e[3] is Array and links.has(link):
+			for r in _on_paths(link):   # (stopped and started again it runs as at the start, and yet stands elsewhere)
+				r.set_time_mark(e[3])
 		if e.size() < 3 or not e[2] is Array or not links.has(link):
 			continue
 		var thrown: Array = (e[2] as Array).slice(0, 256).filter(func(v): return v is Vector3 and v.is_finite())
@@ -384,7 +400,7 @@ static func apply_states(list: Array) -> void:
 				tr.set_thrown(thrown.any(func(v: Vector3): return tr.key().distance_to(v) < 0.05))
 
 
-static func _apply(link: int, count: int, at: Vector3, doors: bool) -> void:
+static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1.0) -> void:
 	if not links.has(link):
 		return
 	var L: Dictionary = links[link]
@@ -397,7 +413,7 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool) -> void:
 			if count != c0 and main != null:
 				_press_prop(main, int(t["prop"]), count)
 		elif (count - c0) % 2 != 0:
-			_turn(t, on, doors)
+			_turn(t, on, doors, moment)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
 	if at == Vector3.INF:
 		return
@@ -437,9 +453,9 @@ static func _placed_state(type_name: String) -> int:
 
 
 # One target piece, its link's count now odd (`over`) or even.
-static func _turn(t: Dictionary, over: bool, doors: bool) -> void:
+static func _turn(t: Dictionary, over: bool, doors: bool, moment := -1.0) -> void:
 	if t["start"] == "":
-		_flip(t, over, doors)
+		_flip(t, over, doors, moment)
 	else:
 		_put(t, (t["start"] == "on") != over, doors)
 
@@ -472,7 +488,7 @@ static func _put(t: Dictionary, on: bool, doors: bool, at_once := false) -> void
 
 
 # One target piece's nodes, switched `on` (true: the other way from how the map placed it).
-static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
+static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
 	var p: Dictionary = t["p"]
 	var kind := str(p.get("kind", ""))
 	for nd in t["nodes"]:
@@ -483,7 +499,7 @@ static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 			continue
 		if p["type"] == "building":
 			if kind in HollowBuildings.RIDES:
-				HollowBuildings.Rides.set_still(nd, (p.get("still", false) == true) != on)
+				HollowBuildings.Rides.set_still(nd, (p.get("still", false) == true) != on, moment)
 			elif kind in HollowBuildings.FOUNTAINS:
 				HollowBuildings.Playground.set_flowing(nd, (p.get("dry", false) == true) == on)
 			elif kind in ["disco_ball", "disco_ball_stand"]:

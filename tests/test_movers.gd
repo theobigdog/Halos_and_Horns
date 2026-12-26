@@ -290,7 +290,7 @@ func _stop_and_go() -> void:
 	var held_at := crate.global_position
 	await step(30)
 	check(crate.global_position == held_at, "set_still stops a belt on the map where it is")
-	r.begin()
+	r.begin(clock)
 	check(r.own(clock) == 0.0 and r.time_mark() == [clock], "begin: as the map has it again, from now on")
 	# a ride the map has standing still: everything where the map put it, till somebody starts it
 	var asleep := ride("conveyor_belt", ORG + Vector3(0, 0, 100), 0.0, true)
