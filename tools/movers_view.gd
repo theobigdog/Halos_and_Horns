@@ -4,7 +4,7 @@
 #   tools\render_hidden.ps1 -s res://tools/movers_view.gd '--' --shots=belt,lane,close,wheel,deck,cabin --look=0
 # writes tools/previews/movers_<shot>_<look>.png, at the wall-clock moment --t=N (s, default 21).
 #   --shots=all, or some of SHOTS   --look=0..3, or "all" (each look's own picture)   --color=#336699   --low (Low graphics)
-#   --pos=x,y,z --at=x,y,z --fov=60 --only=belt|wheel --out=name   one picture from anywhere
+#   --pos=x,y,z --at=x,y,z --fov=60 --only=belt|wheel|carousel --out=name   one picture from anywhere
 #   --scale=x,y,z   the piece's size
 extends SceneTree
 
@@ -22,6 +22,12 @@ const SHOTS := {
 	"close": ["belt", Vector3(-1.6, 1.45, 2.75), Vector3(-0.75, 0.55, 1.45), 48],
 	"bend": ["belt", Vector3(6.6, 2.3, 3.4), Vector3(3.9, 0.5, 0.2), 50],
 	"top": ["belt", Vector3(0, 13.0, 0.01), Vector3(0, 0, 0), 50],
+	"beside": ["belt", Vector3(-2.3, 1.62, 3.35), Vector3(-1.7, 0.6, 1.5), 62],        # (somebody standing next to it)
+	"six": ["belt", Vector3(-3.2, 1.62, 8.3), Vector3(-1.4, 0.5, 1.5), 34],             # (...and from 6 m away)
+	"panel": ["belt", Vector3(-1.95, 0.62, 3.75), Vector3(-1.45, 0.3, 2.3), 52],
+	"panel2": ["belt", Vector3(0.15, 0.5, 3.3), Vector3(-0.25, 0.3, 2.3), 52],
+	"round": ["belt", Vector3(-5.9, 0.85, 2.3), Vector3(-4.6, 0.3, 0.9), 56],
+	"island": ["belt", Vector3(-1.9, 2.1, 0.35), Vector3(-0.2, 0.55, -0.1), 62],
 	"wheel": ["wheel", Vector3(-11.0, 5.0, 22.5), Vector3(-0.4, 8.6, 0), 55],
 	"front": ["wheel", Vector3(0, 7.5, 27.0), Vector3(0, 9.0, 0), 45],
 	"deck": ["wheel", Vector3(-4.6, 4.6, 8.6), Vector3(-0.3, 3.1, 1.2), 55],
@@ -29,6 +35,19 @@ const SHOTS := {
 	"cabin_out": ["wheel", Vector3(1.6, 4.2, 4.3), Vector3(0, 3.8, 0), 45],
 	"under": ["wheel", Vector3(6.4, 1.7, 5.2), Vector3(0, 2.3, 0), 60],
 	"hub": ["wheel", Vector3(-3.0, 10.6, 7.5), Vector3(0, 11.65, 0.8), 45],
+	"ceiling": ["wheel", Vector3(0.55, -1.0, 0.6), Vector3(-0.25, -0.05, -0.25), 80, 2],
+	"floor": ["wheel", Vector3(0.6, -0.55, 0.5), Vector3(-0.15, -2.25, -0.2), 75, 2],
+	"end": ["wheel", Vector3(-2.35, -1.0, 1.1), Vector3(-0.8, -1.45, 0.05), 50, 1],       # (a cabin's end wall, close)
+	"edge": ["wheel", Vector3(-0.9, 0.2, 2.6), Vector3(0, -0.25, 0.6), 55, 1],             # (its canopy and pin)
+	"rim": ["wheel", Vector3(-1.4, 0.9, 2.4), Vector3(-0.1, 0.1, 1.0), 50, 3],
+	"stairs": ["wheel", Vector3(-7.4, 1.65, 5.4), Vector3(-3.4, 1.35, 2.7), 58],
+	"boards": ["wheel", Vector3(1.5, 4.2, 3.1), Vector3(-0.4, 2.6, 1.7), 62],
+	"beneath": ["wheel", Vector3(1.7, 1.6, 4.4), Vector3(-0.5, 2.5, 1.6), 68],
+	"foot": ["wheel", Vector3(5.6, 1.3, 3.9), Vector3(4.0, 0.7, 1.9), 52],
+	"forty": ["wheel", Vector3(-17.0, 1.7, 36.5), Vector3(0, 9.0, 0), 34],
+	"car_near": ["carousel", Vector3(-2.6, 1.9, 7.2), Vector3(-0.6, 2.4, 3.4), 58],     # (what these two are measured against)
+	"car_board": ["carousel", Vector3(-1.2, 2.3, 6.9), Vector3(0.0, 3.9, 4.6), 42],
+	"car_deck": ["carousel", Vector3(0.3, 2.1, 4.4), Vector3(-1.6, 2.9, 0.4), 72],
 }
 
 var _room: Node3D
@@ -171,6 +190,10 @@ func _wheel_room(look: int, args: Dictionary) -> void:
 	_dummy(Vector3(4.7, 0, 3.4), 1.7 * 0.66, false, 0.3)
 
 
+func _carousel_room(look: int) -> void:
+	_room.add_child(HollowBuildings.make("carousel", look))
+
+
 func _tris(n: Node) -> int:
 	var t := 0
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
@@ -229,7 +252,7 @@ func _go() -> void:
 	if args.has("pos"):
 		shots.append([str(args.get("out", "own")), [str(args.get("only", "belt")), _v3(args["pos"]), _v3(args.get("at", "0,1,0")), float(args.get("fov", "60"))]])
 	else:
-		for nm: String in (SHOTS.keys() if args.get("shots", "all") == "all" else Array(str(args["shots"]).split(","))):
+		for nm: String in (SHOTS.keys().filter(func(k): return not k.begins_with("car_")) if args.get("shots", "all") == "all" else Array(str(args["shots"]).split(","))):
 			if SHOTS.has(nm):
 				shots.append([nm, SHOTS[nm]])
 	var looks: Array = range(4) if args.get("look", "0") == "all" else [int(args.get("look", "0"))]
@@ -247,6 +270,8 @@ func _go() -> void:
 				var t0 := Time.get_ticks_msec()
 				if built == "belt":
 					_belt_room(look, args)
+				elif built == "carousel":
+					_carousel_room(look)
 				else:
 					_wheel_room(look, args)
 				print("%s, look %d: %d triangles, %d ms" % [built, look, _tris(_room.get_child(0)), Time.get_ticks_msec() - t0])
