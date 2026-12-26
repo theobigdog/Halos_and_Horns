@@ -35,6 +35,7 @@ const Vortex = preload("res://scripts/vortex.gd")
 const Fire = preload("res://scripts/fire.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const OffMain = preload("res://scripts/off_main.gd")
 
 const FAR := Vector3(2000.0, 0.0, 2000.0)
 # A jump, as player.gd works it out: gravity x tuning "gravity_scale", and "fall_multiplier" more on the way down.
@@ -127,6 +128,7 @@ func _ready() -> void:
 	var new_ones: Array = []
 	for i in garden.size() + extra.size():
 		await get_tree().process_frame
+		await OffMain.idle()   # (the piece of the menu's map a worker is still at is made with the same scripts)
 		if not is_inside_tree():
 			return   # (closed again already)
 		var piece: Node3D = (garden[i] if i < garden.size() else extra[i - garden.size()]).call()
@@ -441,6 +443,7 @@ func prop(type_name: String, at: Vector3, yaw := 0.0) -> Loose:
 	var p := Loose.new()
 	p.prop_type = type_name
 	p.set_meta("prop_type", type_name)
+	OffMain.wait()   # (as above)
 	var look := PropLib.make_visual(type_name)
 	look.set_meta("built", look.transform)
 	p.add_child(look)

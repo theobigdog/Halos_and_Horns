@@ -42,7 +42,7 @@ const TRIMS := [
 	["user://shader_cache", 30, 512, 384],
 	["user://outfit_thumbs", 21, 64, 48],
 	["user://body_cache", 30, 512, 384],   # (built pieces of characters: piece_cache.gd)
-	["user://map_cache", 30, 256, 192],    # (the slow parts of map pieces: map_cache.gd)
+	["user://map_cache", 30, 768, 576],    # (the slow parts of map pieces: map_cache.gd. Battleground's are 160 MB.)
 ]
 
 static var pipeline_cap := PIPELINE_CAP   # (a test may lower it)

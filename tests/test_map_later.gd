@@ -175,6 +175,26 @@ func _run() -> void:
 	await frames(4)
 	check(main.mode == "menu" and main.map_data["name"] == "Later A" and not main.map_pending(), "...and leaving it brings the last map back (was building \"%s\")" % editing)
 
+	# While a worker is making a piece, the main thread keeps off the scripts it uses.
+	var ahead: GDScript = main.PropsAhead
+	var off: GDScript = main.OffMain
+	await until(func(): return not off.at_work(), 10000)
+	var none := func() -> int: return ahead._made.size()
+	ahead._list_for = main.PLACED_PROPS
+	ahead._list = ["crate", "barrel"]
+	ahead._made.clear()
+	ahead._next = 0
+	off._busy = 1   # (as if)
+	ahead.tick(main.PLACED_PROPS)
+	check(none.call() == 0, "no round prop is made ahead while a worker is at it")
+	create_timer(0.3).timeout.connect(func(): off._busy = 0)
+	var before := Engine.get_process_frames()
+	await off.idle()
+	check(not off.at_work() and Engine.get_process_frames() > before, "...the Tutorial waits for it, and frames go by")
+	ahead._next = 0
+	ahead.tick(main.PLACED_PROPS)
+	check(none.call() == 1, "...and after it they are made again")
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a))
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	quit(1 if failures else 0)

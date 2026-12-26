@@ -95,7 +95,7 @@ static func look(m: Dictionary, path: String) -> void:
 		return
 	var counts: Array = await load("res://scripts/off_main.gd").run(_there.bind(m), "what this map has", true)
 	if counts[1] >= FEW and counts[0] * 10 < counts[1] and _may():
-		launch(how_many())
+		launch(how_many(), {"map": path})   # (a voted map isn't the remembered one)
 
 
 # [how many kinds of this map's pieces have a file, how many kinds there are]
