@@ -91,28 +91,39 @@ func _run() -> void:
 	check(counted > 300 and bad_order.is_empty(), "every tab lists highest tier first, then by name (%d cards) %s" % [counted, bad_order.slice(0, 8)])
 	check(bad_frame.is_empty(), "every card's frame is its tier's colour on one plain background %s" % [bad_frame.slice(0, 8)])
 	check(any_swap and swaps_named, "a FULL OUTFIT SWAP card names the body it puts you in")
-	# (Dec 25: long hair went over a card's frame) Each picture stops where its own frame begins, as wide as the frame is drawn then.
+	# (Dec 25: long hair went over a card's frame) Each head stops where its own frame begins, as wide as the frame is drawn then.
 	w.team = "demon"
-	w._tabs.current_tab = 0
-	w._tabs.current_tab = w.SETS_TAB
-	await process_frame
-	await process_frame
 	var tested := {}
+	var tagged := 0   # (under a FULL OUTFIT SWAP tag the picture begins further down)
 	var over := []
-	for c in w._grids["sets"].get_children():
-		if not c is Button or not c.has_meta("tier") or tested.get(c.get_meta("tier"), 0) >= 3 or not c.is_visible_in_tree():
-			continue
-		tested[c.get_meta("tier")] = tested.get(c.get_meta("tier"), 0) + 1
-		for picked: bool in [false, true, false]:
-			c.set_pressed_no_signal(picked)
-			c.queue_redraw()
-			await process_frame
-			await process_frame
-			var sb: StyleBoxFlat = c.get_theme_stylebox("pressed" if picked else "normal")
-			var m = c.get_child(0).get_child(0).material
-			if m == null or m.get_shader_parameter("rim") != float(sb.border_width_left) or m.get_shader_parameter("card") != c.size or m.get_shader_parameter("rim") + m.get_shader_parameter("bend") != float(sb.corner_radius_top_left):
-				over.append([c.tooltip_text.get_slice("\n", 0), picked, m.get_shader_parameter("rim") if m else null, c.size])
-	check(tested.size() >= 4 and over.is_empty(), "each card's picture ends inside its own frame, picked or not (%s) %s" % [tested, over.slice(0, 5)])
+	for tab in [1]:
+		w._tabs.current_tab = 0
+		w._tabs.current_tab = tab
+		await process_frame
+		await process_frame
+		var here := {}
+		for c in w._grids[w.TABS[tab][0]].get_children():
+			if not c is Button or not c.has_meta("tier"):
+				continue
+			var pic: TextureRect = c.get_child(0).get_children().filter(func(n): return n is TextureRect)[0]
+			var kind := [c.get_meta("tier"), pic.position.y > 0.0]
+			here[kind] = here.get(kind, 0) + 1
+			if here[kind] > 2:
+				continue
+			tested[kind[0]] = true
+			tagged += int(kind[1])
+			for picked: bool in [false, true, false]:
+				c.set_pressed_no_signal(picked)
+				c.queue_redraw()
+				await process_frame
+				await process_frame
+				var sb: StyleBoxFlat = c.get_theme_stylebox("pressed" if picked else "normal")
+				var m = pic.material
+				if m == null or m.get_shader_parameter("rim") != float(sb.border_width_left) or m.get_shader_parameter("card") != c.size \
+						or m.get_shader_parameter("rim") + m.get_shader_parameter("bend") != float(sb.corner_radius_top_left) \
+						or m.get_shader_parameter("off") != pic.global_position - c.global_position:
+					over.append([c.tooltip_text.get_slice("\n", 0), picked, m.get_shader_parameter("off") if m else null, pic.position])
+	check(tested.size() >= 4 and tagged >= 2 and over.is_empty(), "each card's picture ends inside its own frame, picked or not (tiers %s, %d under a tag) %s" % [tested.keys(), tagged, over.slice(0, 5)])
 	w.queue_free()
 	await process_frame
 	quit(1 if failures > 0 else 0)
