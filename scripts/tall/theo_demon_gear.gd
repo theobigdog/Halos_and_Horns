@@ -1,7 +1,7 @@
 # The Griefer's gloves, cane, trousers, boots and belts (theo_demon.gd).
-#   - The cane is in his LEFT hand: throws, punches and cheers are the right hand's, and lantern_guide_staff.gd's ArmHold
-#     keeps the left one on the cane's pommel through standing, walking, running, sneaking and jumping, letting go only
-#     for a one-off action. The cane rides the hand, its foot by his own.
+#   - The cane is in his LEFT hand: throws, punches and cheers are the right hand's. CaneHold (below) places the cane for
+#     what he is doing and his arm reaches for it, so it stands on the ground and moves smoothly from one motion to the
+#     next; now and then, standing, he taps it. He lets go of the hold only to fall down or sit.
 #   - The trousers have no patches: plain pinstripes.
 #   - Two belts (a big square buckle; a slung one with four brass tubes), a chain at his right hip, a strap round his left
 #     thigh with two canisters.
