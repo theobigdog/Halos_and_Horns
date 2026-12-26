@@ -18,6 +18,7 @@ const Stair = preload("res://scripts/museum_stair.gd")
 const Dino = preload("res://scripts/museum_dino.gd")
 const Things = preload("res://scripts/museum_things.gd")
 const Alarm = preload("res://scripts/museum_alarm.gd")
+const Crates = preload("res://scripts/museum_crates.gd")
 
 const KINDS := {
 	"mu_wall": "Museum wall facing", "mu_opening": "Museum doorway", "mu_hatch": "Museum staff hatch (both teams, crouching)",
@@ -26,7 +27,7 @@ const KINDS := {
 	"mu_case": "Glass case (open at the back)", "queue_rope": "Queue rope on posts", "mu_desk": "Ticket desk",
 	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
 	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)",
-	"mu_bell": "Alarm bell (rings when a switch it is linked to is worked)",
+	"mu_bell": "Alarm bell (rings when a switch it is linked to is worked)", "mu_crates": "Shipping crates with a way through (both teams, crouching)",
 }
 const SIZES := {
 	"mu_wall": Vector3(3.0, 3.0, 0.15), "mu_opening": Vector3(3.0, 3.0, 0.15), "mu_hatch": Vector3(3.0, 3.0, 0.15), "mu_vent": Vector3(1.5, 3.0, 0.15),
@@ -34,7 +35,7 @@ const SIZES := {
 	"mu_pedestal": Vector3(0.7, 1.0, 0.7), "mu_case": Vector3(1.8, 2.1, 0.9), "queue_rope": Vector3(2.0, 1.0, 0.36), "mu_desk": Things.DESK,
 	"mu_label": Vector3(0.36, 0.24, 0.02), "mu_sign": Vector3(3.0, 1.0, 0.12), "mu_shelf": Vector3(2.0, 1.9, 0.5),
 	"mu_stair": Stair.STAIR, "mu_balcony": Vector3(3.0, 0.3, 3.0), "mu_doors": Stair.DOORS,
-	"mu_bell": Alarm.SIZE,
+	"mu_bell": Alarm.SIZE, "mu_crates": Crates.SIZE,
 }
 const FITTED := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "queue_rope", "mu_shelf", "mu_balcony"]   # (made again at their size)
 const FLAT := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent"]
@@ -256,6 +257,9 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		"mu_bell":
 			Alarm.build(k)
 			solid = Alarm.solids()
+		"mu_crates":
+			Crates.build(k)
+			solid = Crates.solids()
 		"mu_bell_hammer":
 			Alarm.hammer_parts(k)
 		_:

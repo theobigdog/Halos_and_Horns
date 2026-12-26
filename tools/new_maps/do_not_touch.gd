@@ -421,10 +421,7 @@ func _store() -> void:
 		B("wd_rack", x, 16.6, 0, {"look": 0})
 	B("wd_rack", 16.0, 23.4, 180, {"look": 0})
 	# the crate tunnel to the hatch: big crates either side and across the top
-	for z: float in [13.2, 14.7]:
-		for sg: float in [-1.0, 1.0]:
-			_block(22.5 + sg * 1.3, F + 0.75, z, 1.45, 1.5, 1.44, "#8a6238")
-		_block(22.5, F + 1.5 + 0.08, z, 2.6, 0.16, 1.44, "#77522e")
+	B("mu_crates", 22.5, 13.95)
 	S("crate", 24.9, 22.8, 4)
 	S("crate", 24.9, 21.7, 90)
 	S("barrel", 13.2, 23.0, 0)
