@@ -1,67 +1,191 @@
 # Wings under something low (Dec 26): they ride the back, and a back that bends down to go under an opening lifts them, so
-# they stood through whatever was overhead. They are laid back about the shoulders instead, just as far as they have to be
-# to stay below it (character_rig.gd, after wing_motion.gd has posed them).
+# they stood through whatever was overhead. A little too high, and they lean back about the shoulders. More than that, and
+# an angel's come down flat along the bent back in a low V, half folded, the tips behind (Ted, Dec 26: leaned further back,
+# "Amari looks like he is carrying his wings at his sides, and that they are not actually attached": the feathers next to
+# the body went right through it and hung out under the chest). character_rig.gd calls this after wing_motion.gd has posed
+# them; a demon's are shut flat down its back already and only lean.
 extends RefCounted
 
-const MOST := 150.0      # degrees
+const LEAN := 25.0       # the most an angel's lean back (degrees), before they lie down
+const MOST := 150.0      # ...and a demon's
 const STEP := 10.0
+# lying down: the shoulder's sweep and lift, the elbow (wing_motion.gd's P_*; the more sweep, the steeper the V)
+const LAID := [0.25, -0.4, 0.3]
+const WRIST := [1.3, 1.0, 0.7, 0.4]   # ...and the wrist, folded as far as keeps the hand's feathers off the neck
+const TIPS := Vector2(5.0, 95.0)   # how far the tips are lifted off the back then (degrees): as little as fits
+const WIDE := 0.55       # no wider than this to a side (m, on a body of 1.7: an opening is 1.1 wide): drawn in, the feathers over each other...
+const DRAWN := 0.72      # ...but no smaller than this
 const EVERY := 23        # (of the mesh's points only every so many are looked at)
 const ROUND := 12        # ...and the outermost kept, this many ways round
 const OFTEN := 3         # (worked out every third frame)
 
-var back := 0.0          # how far they are laid back now (degrees)
+var back := 0.0          # how far they lean back now (degrees)
+var laid := 0.0          # how far they lie down now (0..1)
+var tips := TIPS.x       # ...and their tips' lift (degrees)
 var _to := 0.0
+var _laid_to := 0.0
+var _tips_to := TIPS.x
 var _wait := 0
-var _wings: Array        # (wing_motion.gd's)
-var _edge := []          # per wing: [skeleton or mesh, bone (-1: none), point]
+var _wm                  # wing_motion.gd
+var _wings: Array        # (its)
+var _edge := []          # per wing: [skeleton or mesh, bone (-1: none), point], the outermost as it stands
+var _flat := []          # per wing, lying down: {"turn": the wing node's basis, "at": the outermost points about the shoulder}
 
 
-func _init(wings: Array) -> void:
-	_wings = wings
+func _init(wm) -> void:
+	_wm = wm
+	_wings = wm._wings
 
 
 # `room`: how high over `floor_y` they may reach (INF: nothing over them).
 func update(room: float, floor_y: float, delta: float) -> void:
-	if room == INF and back <= 0.0:
+	if room == INF and back <= 0.0 and laid <= 0.0:
 		return
 	_wait -= 1
 	if room == INF:
 		_to = 0.0
+		_laid_to = 0.0
 		_wait = 0
 	elif _wait <= 0:
 		_wait = OFTEN
-		_to = _least(room, floor_y)
-	back = lerpf(back, _to, minf(1.0, delta * 12.0))
+		if _edge.is_empty():
+			_know()
+		if _laid_to == 0.0:
+			_to = _least(_standing(), room, floor_y, 0.0, MOST)
+			if _to > LEAN and not _wm._demon():
+				_laid_to = 1.0
+				_to = LEAN
+		if _laid_to > 0.0:
+			_tips_to = _least(_lying(), room, floor_y, TIPS.x, TIPS.y)
+			if laid <= 0.0:
+				tips = _tips_to
+	var quick := minf(1.0, delta * 12.0)
+	back = lerpf(back, _to, quick)
+	laid = lerpf(laid, _laid_to, quick)
+	tips = lerpf(tips, _tips_to, quick)
 	if back < 0.1:
 		back = 0.0
+	if laid < 0.002:
+		laid = 0.0
 	var turn := Basis(Vector3.LEFT, deg_to_rad(back))
-	for w: Dictionary in _wings:
-		var n: Node3D = w["node"]
-		n.basis = turn * n.basis
-
-
-# The least turn with which they fit between the floor and the room, or fit best.
-func _least(room: float, floor_y: float) -> float:
-	if _edge.is_empty():
-		for w: Dictionary in _wings:
-			_edge.append(_outline(w))
-	# each point's height as the turn goes: a + b cos + c sin
-	var hs := PackedVector3Array()
 	for i in _wings.size():
 		var n: Node3D = _wings[i]["node"]
-		if not is_instance_valid(n):
-			return 0.0
-		var o := n.global_position
-		var ax := -(n.get_parent() as Node3D).global_basis.x.normalized()
+		n.basis = turn * n.basis
+		if laid > 0.0:
+			_lay(i, n)
+
+
+# One wing on its way down onto the back.
+func _lay(i: int, n: Node3D) -> void:
+	var w: Dictionary = _wings[i]
+	var to: Basis = Basis(Vector3.RIGHT, deg_to_rad(tips)) * (_flat[i]["turn"] as Basis)
+	var size := n.basis.get_scale().lerp(to.get_scale(), laid)
+	n.basis = Basis(n.basis.get_rotation_quaternion().slerp(to.get_rotation_quaternion(), laid)).scaled_local(size)
+	_joints(w, _flat[i]["wrist"], laid)
+
+
+func _joints(w: Dictionary, wrist: float, much: float) -> void:
+	var p: PackedFloat32Array = _wm._pose_of(LAID[0], LAID[1], 0.0, LAID[2], wrist, 0.0, _wm._pose[6])
+	var on: Array = []
+	if w["sk"] != null:
+		on = range(1, 6).map(func(b: int) -> Quaternion: return (w["sk"] as Skeleton3D).get_bone_pose_rotation(b))
+		_wm._set_joints(w["sk"], w["side"], _wm._joint_quats(w["axes"], p, _wm._shoulder(p), _wm._lags(), false))
+		for b in range(1, 6):
+			(w["sk"] as Skeleton3D).set_bone_pose_rotation(b, (on[b - 1] as Quaternion).slerp((w["sk"] as Skeleton3D).get_bone_pose_rotation(b), much))
+	elif w.has("chain"):
+		var ch: Dictionary = w["chain"]
+		on = ch["nodes"].map(func(s: Node3D) -> Basis: return s.basis)
+		_wm._turn_sections(ch, w["side"], _wm._joint_quats(ch["axes"], p, _wm._shoulder(p), _wm._lags(), false))
+		for k in 3:
+			(ch["nodes"][k] as Node3D).basis = (on[k] as Basis).slerp((ch["nodes"][k] as Node3D).basis, much)
+
+
+# The outermost points of the wings, as they stand and lying down.
+func _know() -> void:
+	var p: PackedFloat32Array = _wm._pose_of(LAID[0], LAID[1], 0.0, 0.0, 0.0)
+	var least := 1.0
+	for w: Dictionary in _wings:
+		var all := _points(w)
+		_edge.append(_outermost(w, all))
+		if _wm._demon():
+			_flat.append({})
+			continue
+		var n: Node3D = w["node"]
+		var was := n.basis
+		var turns := []
+		if w["sk"] != null:
+			turns = range(1, 6).map(func(b: int) -> Quaternion: return (w["sk"] as Skeleton3D).get_bone_pose_rotation(b))
+		elif w.has("chain"):
+			turns = w["chain"]["nodes"].map(func(s: Node3D) -> Basis: return s.basis)
+		n.basis = _wm._mirror_basis(_wm._shoulder(p), w["side"]) * (w["basis0"] as Basis)
+		var up := (n.get_parent() as Node3D).global_transform.affine_inverse()
+		var wrist := 0.0
+		for fold: float in WRIST:
+			wrist = fold
+			_joints(w, wrist, 1.0)
+			if not all.any(func(e: Array) -> bool: var v: Vector3 = up * _at(e); return v.x * w["side"] < 0.03 and v.y > n.position.y + 0.12):
+				break
+		var at := PackedVector3Array()
+		var far := 0.0
+		for e: Array in _outermost(w, all):
+			at.append(up * _at(e) - n.position)
+			far = maxf(far, absf((up * _at(e)).x))
+		# (its shoulder stays where it is, so what is drawn in is what is out from there)
+		var s := (n.get_parent() as Node3D).global_basis.get_scale().x
+		var wide: float = WIDE * _wm.rig.global_basis.get_scale().x / s
+		least = minf(least, clampf((wide - absf(n.position.x)) / maxf(far - absf(n.position.x), 0.01), DRAWN, 1.0))
+		_flat.append({"turn": n.basis, "at": at, "wrist": wrist})
+		n.basis = was
+		if w["sk"] != null:
+			for b in range(1, 6):
+				(w["sk"] as Skeleton3D).set_bone_pose_rotation(b, turns[b - 1])
+		elif w.has("chain"):
+			for k in 3:
+				(w["chain"]["nodes"][k] as Node3D).basis = turns[k]
+	for f: Dictionary in _flat:   # (both alike)
+		if not f.is_empty():
+			f["turn"] = (f["turn"] as Basis).scaled(Vector3.ONE * least)
+			f["at"] = Transform3D(Basis().scaled(Vector3.ONE * least), Vector3.ZERO) * (f["at"] as PackedVector3Array)
+
+
+# [the shoulder, the axis they lean back about, the outermost points from the shoulder], each wing, over the world.
+func _standing() -> Array:
+	var out := []
+	for i in _wings.size():
+		var n: Node3D = _wings[i]["node"]
+		var at := PackedVector3Array()
 		for e: Array in _edge[i]:
-			var d := _at(e) - o
+			at.append(_at(e) - n.global_position)
+		out.append([n.global_position, -(n.get_parent() as Node3D).global_basis.x.normalized(), at])
+	return out
+
+
+func _lying() -> Array:
+	var out := []
+	for i in _wings.size():
+		var n: Node3D = _wings[i]["node"]
+		var up: Basis = (n.get_parent() as Node3D).global_basis
+		var at := PackedVector3Array()
+		for p: Vector3 in _flat[i]["at"]:
+			at.append(up * p)
+		out.append([n.global_position, up.x.normalized(), at])
+	return out
+
+
+# The least turn (degrees, `from` .. `most`) with which they fit between the floor and the room, or fit best.
+func _least(wings: Array, room: float, floor_y: float, from: float, most: float) -> float:
+	# each point's height as the turn goes: a + b cos + c sin
+	var hs := PackedVector3Array()
+	for w: Array in wings:
+		var ax: Vector3 = w[1]
+		for d: Vector3 in w[2]:
 			var along := ax.y * ax.dot(d)
-			hs.append(Vector3(o.y - floor_y + along, d.y - along, ax.cross(d).y))
-	var best := 0.0
+			hs.append(Vector3((w[0] as Vector3).y - floor_y + along, d.y - along, ax.cross(d).y))
+	var best := from
 	var least := INF
 	var was := INF
-	for k in int(MOST / STEP) + 1:
-		var a := deg_to_rad(k * STEP)
+	for k in int((most - from) / STEP) + 1:
+		var a := deg_to_rad(from + k * STEP)
 		var hi := -INF
 		var lo := INF
 		for h in hs:
@@ -70,10 +194,10 @@ func _least(room: float, floor_y: float) -> float:
 			lo = minf(lo, y)
 		var off := maxf(hi - room, 0.0) + maxf(-lo, 0.0) * 0.5
 		if off <= 0.0:
-			return maxf(k * STEP - (STEP * (1.0 - was / (was + room - hi + 0.001)) if was < INF else 0.0), 0.0)
+			return maxf(from + k * STEP - (STEP * (1.0 - was / (was + room - hi + 0.001)) if was < INF else 0.0), from)
 		if off < least - 0.005:
 			least = off
-			best = k * STEP
+			best = from + k * STEP
 		was = off
 	return best
 
@@ -85,8 +209,8 @@ static func _at(e: Array) -> Vector3:
 	return sk.global_transform * (sk.get_bone_global_pose(e[1]) * (e[2] as Vector3))
 
 
-# The outermost points of a wing, seen from its side, as it is held now.
-static func _outline(w: Dictionary) -> Array:
+# Some of a wing's points: [skeleton or mesh, bone (-1: none), point].
+static func _points(w: Dictionary) -> Array:
 	var all := []
 	var n: Node3D = w["node"]
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
@@ -124,16 +248,25 @@ static func _outline(w: Dictionary) -> Array:
 				if b < 0:
 					b = sk.find_bone(mi.skin.get_bind_name(bind))
 				all.append([sk, b, mi.skin.get_bind_pose(bind) * vs[i]])
-	var to_side := (n.get_parent() as Node3D).global_transform.affine_inverse()
+	return all
+
+
+# The outermost of them as the wing is held now: seen from its side, and the furthest out.
+static func _outermost(w: Dictionary, all: Array) -> Array:
+	var to_side := ((w["node"] as Node3D).get_parent() as Node3D).global_transform.affine_inverse()
+	var ways := []
+	for k in ROUND:
+		ways.append(Vector3(0.0, cos(TAU * k / ROUND), sin(TAU * k / ROUND)))
+	ways.append(Vector3(w["side"], 0.0, 0.0))
 	var out := []
 	var far := []
-	out.resize(ROUND)
-	far.resize(ROUND)
+	out.resize(ways.size())
+	far.resize(ways.size())
 	far.fill(-INF)
 	for e: Array in all:
 		var p := to_side * _at(e)
-		for k in ROUND:
-			var d := p.y * cos(TAU * k / ROUND) + p.z * sin(TAU * k / ROUND)
+		for k in ways.size():
+			var d := p.dot(ways[k])
 			if d > far[k]:
 				far[k] = d
 				out[k] = e

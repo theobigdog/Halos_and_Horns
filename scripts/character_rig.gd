@@ -324,7 +324,7 @@ func _process(delta: float) -> void:
 	_mind_your_head(pos, delta)
 	if _wm and (_wing_room < INF or _wings_low != null):
 		if _wings_low == null:
-			_wings_low = load("res://scripts/wing_low.gd").new(_wm._wings)
+			_wings_low = load("res://scripts/wing_low.gd").new(_wm)
 		_wings_low.update(_wing_room, pos.y, delta)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
@@ -393,8 +393,10 @@ func _tight() -> bool:
 const DUCK_SOON := 0.4             # it looks this far ahead (seconds)
 const DUCK_FAR := Vector2(0.12, 2.6)   # ...but at least and at most so far (m)
 const DUCK_RISE := 0.15            # ...and up, on a jump
-const WINGS_AT := [Vector2(0.3, -0.4), Vector2(0.3, 0.4), Vector2(0.65, -0.4), Vector2(0.65, 0.4), Vector2(1.0, -0.4), Vector2(1.0, 0.4)]
+const WINGS_AT := [Vector2(-0.5, -0.45), Vector2(-0.5, 0.45), Vector2(0.3, -0.5), Vector2(0.3, 0.5), Vector2(0.65, -0.5), Vector2(0.65, 0.5), Vector2(1.0, -0.4), Vector2(1.0, 0.4)]
                                    # ...and up from the wings, so far behind the back and to a side (for a body of 1.7 m)
+const WINGS_HOLD := 0.7            # (the body stays down too for what is over them, up to so far behind)
+const WINGS_LEAD := 0.25           # (they reach so far ahead of the head: down that much sooner)
 const WINGS_STAY := 0.5            # what was seen over them counts until the body has gone this far on (m)
 const DUCK_STEP := 0.15            # a look up every so far (thinner than any wall over an opening)
 const DUCK_GAP := 0.03             # left between the hair or the crown and whatever is over it (m)
@@ -457,7 +459,9 @@ func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vect
 	var s := h / 1.7
 	var from := h * CROUCHED - 0.05 * s
 	var head := ahead * maxf(_crouch.front, 0.0) * _sk.global_basis.get_scale().z
-	var far := clampf(pace * DUCK_SOON, DUCK_FAR.x, DUCK_FAR.y) + 0.17 * s
+	var spread: bool = _wm != null and not _wm._demon()   # (a demon's are shut down its back)
+	var lead := (0.17 + (WINGS_LEAD if spread else 0.0)) * s
+	var far := clampf(pace * DUCK_SOON, DUCK_FAR.x, DUCK_FAR.y) + lead
 	var q := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1 | NET_LAYER, [body.get_rid()])
 	q.hit_back_faces = false
 	# (as far as there is no wall in the way)
@@ -481,17 +485,27 @@ func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vect
 			continue
 		var y: float = hit["position"].y - feet.y
 		if y < out.x - 0.01:
-			out = Vector2(y, 0.0 if i < here else maxf(far * (i - here + 1.0) / n - 0.17 * s, 0.0) / maxf(pace, 0.5))
+			out = Vector2(y, 0.0 if i < here else maxf(far * (i - here + 1.0) / n - lead, 0.0) / maxf(pace, 0.5))
 	if _wm == null:
 		return out
 	var lid := INF
+	var near := INF
 	for w: Vector2 in WINGS_AT:
 		for soon: float in [0.0, far]:
 			q.from = feet + (side * w.y - ahead * w.x) * s + way * soon + Vector3.UP * from
 			q.to = q.from + Vector3.UP * (most - from)
 			var hit := space.intersect_ray(q)
 			if not (hit.is_empty() or hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D or (hit["collider"] as Node).is_in_group("prop")):
+				# (not what is behind a wall)
+				q.to = q.from
+				q.from = feet + Vector3.UP * from
+				if not space.intersect_ray(q).is_empty():
+					continue
 				lid = minf(lid, hit["position"].y - feet.y)
+				if soon == 0.0 and spread and w.x < WINGS_HOLD:
+					near = minf(near, hit["position"].y - feet.y)
+	if near < out.x - 0.01:
+		out = Vector2(near, out.y if out.x < INF else 0.15)
 	lid = minf(lid, out.x)
 	if lid < INF or feet.distance_to(_wing_seen) > WINGS_STAY * s:
 		_wing_lid = lid

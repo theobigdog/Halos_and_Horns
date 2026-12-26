@@ -58,9 +58,6 @@ class Drawn:
 						p = p.get_parent()
 					for k in 8:
 						_crown.append(xf * m.get_aabb().get_endpoint(k))
-		if rig.wings != null:
-			for m: MeshInstance3D in rig.wings.find_children("*", "MeshInstance3D", true, false):
-				_feathers(m)
 		# (the sole at rest: under the heel, under the ball of the foot, under the toes' tip)
 		for s in ["l", "r"]:
 			var f := sk.find_bone("foot." + s)
@@ -98,10 +95,23 @@ class Drawn:
 				_wings.append([bones, b if b >= 0 else bones.find_bone(m.skin.get_bind_name(bind)), m.skin.get_bind_pose(bind) * p])
 
 	func feathers() -> PackedVector3Array:
+		if _wings.is_empty() and rig.wings != null:   # (not before it has been driven: wing_motion.gd gives them their joints then)
+			for m: MeshInstance3D in rig.wings.find_children("*", "MeshInstance3D", true, false):
+				_feathers(m)
 		var out := PackedVector3Array()
 		for w: Array in _wings:
 			out.append((w[0] as Node3D).global_transform * ((w[0] as Skeleton3D).get_bone_global_pose(w[1]) * (w[2] as Vector3) if w[1] >= 0 else w[2] as Vector3))
 		return out
+
+	# How far the wings reach in front of where they are fixed to the back, across the bent chest (m).
+	func through() -> float:
+		var chest := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("chest"))
+		var ahead := chest.basis.z.normalized()
+		var out := -INF
+		for q in feathers():
+			out = maxf(out, ahead.dot(q))
+		var root: float = rig._wm._wings.map(func(w: Dictionary) -> float: return ahead.dot((w["node"] as Node3D).global_position)).max()
+		return out - root
 
 	func at(crown: bool) -> PackedVector3Array:
 		return sk.global_transform * (sk.get_bone_global_pose(_head) * (_crown if crown else _hull))
@@ -149,6 +159,15 @@ func box(c: Vector3, s: Vector3, group := "") -> StaticBody3D:
 	root.add_child(b)
 	b.global_position = c
 	return b
+
+
+# A thin wall behind the back, and a low beam on its far side.
+func _nook(c: Vector3) -> Node3D:
+	var n := Node3D.new()
+	root.add_child(n)
+	box(c + Vector3(0, 1.5, 0.3), Vector3(3, 3, 0.04)).reparent(n)
+	box(c + Vector3(0, 1.45, 0.75), Vector3(3, 0.3, 0.6)).reparent(n)
+	return n
 
 
 func _run() -> void:
@@ -199,7 +218,7 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 	check(s["low"] > -0.02 and s["high"] < 0.02, "...sneaking, the lower one is (%.1f to %.1f cm)" % [s["low"] * 100.0, s["high"] * 100.0])
 	# under the opening
 	for p: Array in PASSES:
-		var w := {"head": 0.0, "crown": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "low": INF, "wings": 0.0, "z": 0.0}
+		var w := {"head": 0.0, "crown": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "low": INF, "wings": 0.0, "z": 0.0, "through": -INF}
 		d.seen = Callable()
 		d.rig.rotation.y = deg_to_rad(p[1])
 		var far := maxf(1.8, float(p[0]) * 0.8)
@@ -214,6 +233,8 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 				if absf(q.x) < WIDE * 0.5 and absf(q.z) < THICK * 0.5 and q.y - CLEAR > w["wings"]:
 					w["wings"] = q.y - CLEAR
 					w["z"] = d.holder.global_position.z
+			if absf(d.holder.global_position.z) < 0.3 and d.rig.wings != null:
+				w["through"] = maxf(w["through"], d.through())
 			var y := d.top()
 			if w["was"] > 0.0:
 				w["jump"] = maxf(w["jump"], absf(y - w["was"]))
@@ -225,8 +246,11 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 			await physics_frame
 		var how := "%s under a %.1f m opening at %.1f m/s, facing %d degrees off" % [who, CLEAR, p[0], p[1]]
 		check(w["head"] < 0.003 and w["crown"] < 0.003, "%s: head and crown never in the wall (%.1f, %.1f cm)" % [how, w["head"] * 100.0, w["crown"] * 100.0])
-		if not d._wings.is_empty():
+		if d.rig.wings != null:
 			check(w["wings"] < (0.06 if p[0] < 5.0 else 0.12), "...its wings below it (%.1f cm in it, %.1f m on)" % [w["wings"] * 100.0, -w["z"]])
+			if role == "angel":
+				# (Ted, Dec 26: "Amari looks like he is carrying his wings at his sides, and that they are not actually attached")
+				check(w["through"] < (0.12 if p[0] < 5.0 else 0.25), "...and on its back, no feather through the chest (%.1f cm in front of the shoulder blades)" % [w["through"] * 100.0])
 		# (as fast as that opening asks for: down in the time it takes to get there)
 		var may := 0.05 if p[0] < 5.0 else 0.1
 		check(w["jump"] < may and w["least"] > 0.999, "...it goes down for it and up again without a jump (%.1f cm in one picture at most; lowest %.2f m), and is not drawn squashed (x%.2f)" % [w["jump"] * 100.0, w["low"], w["least"]])
@@ -234,7 +258,7 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 	d.rig.rotation.y = 0.0
 	d.seen = Callable()
 	for t: Array in [["a crate", box(open + Vector3(0, 0.6, -0.95), Vector3(1.2, 1.2, 1.2))], ["a table", box(open + Vector3(0, 0.55, -0.8), Vector3(1.6, 0.08, 0.8))],
-			["a wall", box(open + Vector3(0, 1.5, -0.46), Vector3(3, 3, 0.2))], ["(under) a loose prop", box(open + Vector3(0, 1.5, 0), Vector3(1, 0.3, 1), "prop")]]:
+			["a wall", box(open + Vector3(0, 1.5, -0.46), Vector3(3, 3, 0.2))], ["a wall with something low behind it", _nook(open)], ["(under) a loose prop", box(open + Vector3(0, 1.5, 0), Vector3(1, 0.3, 1), "prop")]]:
 		d.holder.global_position = open
 		await frames(40)
 		s["top"] = 0.0
