@@ -37,6 +37,7 @@ var _ball: Node3D                 # the comet while it flies
 var _trail: Array[MeshInstance3D] = []
 var _dome: MeshInstance3D         # the ball of fire once lit
 var _core: MeshInstance3D
+var _body: MeshInstance3D         # ...and, where the ground is not flat and open, both of them and the flash in one (BODY_SHADER)
 var _tongues: MeshInstance3D
 var _embers: MeshInstance3D
 var _flash: MeshInstance3D
@@ -94,8 +95,8 @@ vec3 fire_ramp(float k) {
 """
 
 # What it lies on (fire_lay.gd): `lay` how high the ground is from the fire's middle (red) and the room above it (green), `lay_out` how far
-# the ground goes to every side. The ball is drawn in to the ground it has and flattened under what is above it; it is never cut, or one
-# would look into it. `laid` 0: flat open ground, or still in the air, and none of this is looked at.
+# the ground goes to every side. The fire is drawn in to the ground it has and flattened under what is above it. `laid` 0: flat open
+# ground, or still in the air, and none of this is looked at.
 const LAID := """
 uniform float laid = 0.0;
 uniform sampler2D lay : filter_linear, repeat_disable;
@@ -125,22 +126,6 @@ vec4 lay_on(vec3 w) {
 	vec2 g = lay_ground(d);
 	return vec4(lay_at.x + d.x, lay_at.y + g.r + lay_under(w.y - lay_at.y, g.g), lay_at.z + d.y, g.g);
 }
-// A corner of the ball put where it goes, and which way it faces there (it is clear toward its rim, wherever that has got to).
-void lay_ball_on(inout vec3 v, inout vec3 n, mat4 model) {
-	vec3 w = (model * vec4(v, 1.0)).xyz;
-	vec4 put = lay_on(w);
-	v = (inverse(model) * vec4(put.xyz, 1.0)).xyz;
-	vec3 sc = vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz));
-	vec3 f = n / sc;
-	vec2 d = put.xz - lay_at.xz;
-	f.xz /= clamp(length(d) / max(length(w.xz - lay_at.xz), 1e-4), 0.05, 1.0);
-	float q = (w.y - lay_at.y) / max(put.w - 0.1, 0.1);
-	f.y /= q <= 0.0 ? 0.08 : max(pow(1.0 + q * q * q * q, -1.25), 0.05);
-	float e = lay_reach / (lay_n - 1.0) * 0.5;
-	f.x -= f.y * (lay_ground(d + vec2(e, 0.0)).r - lay_ground(d - vec2(e, 0.0)).r) / (2.0 * e);
-	f.z -= f.y * (lay_ground(d + vec2(0.0, e)).r - lay_ground(d - vec2(0.0, e)).r) / (2.0 * e);
-	n = normalize(f * sc);
-}
 """
 
 # The roiling ball: a sphere pushed about by rising noise, its top stretched up into licks;
@@ -154,7 +139,6 @@ instance uniform float heat = 1.0;     // brightness (the ignition flash goes ab
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying vec3 obj;
 NOISE
-LAID
 void vertex() {
 	vec3 n = normalize(VERTEX);
 	float t = TIME + seed * 13.0;
@@ -163,9 +147,6 @@ void vertex() {
 	VERTEX += n * (d - 0.45) * 0.36;
 	VERTEX.y += up * up * up * (d - 0.2) * 0.9 * (1.0 - fade);
 	obj = VERTEX;
-	if (laid > 0.5) {
-		lay_ball_on(VERTEX, NORMAL, MODEL_MATRIX);
-	}
 }
 void fragment() {
 	float fres = abs(dot(NORMAL, VIEW));
@@ -176,7 +157,7 @@ void fragment() {
 	float k = pow(fres, 1.3) * 0.92 - h * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
 	// fade out softly where it meets the ground or a wall, instead of a hard cut
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	float soft = clamp((VERTEX.z - v.z / v.w) / (laid > 0.5 ? 0.2 : 0.4), 0.0, 1.0);   // (laid: it is thinner, and ends at the ground of itself)
+	float soft = clamp((VERTEX.z - v.z / v.w) / 0.4, 0.0, 1.0);
 	ALBEDO = fire_ramp(k) * heat;
 	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0)
 			* soft * (FRONT_FACING ? 1.0 : 0.4);
@@ -191,18 +172,119 @@ instance uniform float seed = 0.0;
 instance uniform float power = 1.0;
 varying vec3 obj;
 NOISE
-LAID
 void vertex() {
 	obj = VERTEX;
-	if (laid > 0.5) {
-		lay_ball_on(VERTEX, NORMAL, MODEL_MATRIX);
-	}
 }
 void fragment() {
 	float fres = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float f = fbm(obj * 3.0 + vec3(seed, -(TIME + seed * 9.0) * 2.5, 0.0));
 	vec3 c = mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(power * 0.5, 0.0, 1.0));
 	ALBEDO = c * pow(fres, 2.0) * (0.5 + f) * power;
+}
+"""
+
+# The ball and its glow on ground that is not flat and open. A shell cannot be bent over a stair or an edge without its own faces
+# showing (sheets with straight sides), so there is none: a box round the whole of it, and through every pixel the fire is felt out in steps,
+# as deep as the ground, the walls and the reach of the ground let it be, thinning out before each of them. How much of it lies on the
+# line of sight takes the place of how squarely one looks into the ball.
+const BODY_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, blend_premul_alpha, fog_disabled, shadows_disabled;
+instance uniform float seed = 0.0;
+instance uniform float fade = 0.0;
+instance uniform float heat = 1.0;
+instance uniform float power = 1.0;
+instance uniform vec3 ball = vec3(1.0, 0.85, 0.0);   // how wide and how high it is now (m), and how far its middle is off the ground
+instance uniform vec2 flash = vec2(1.0, 0.0);        // the flash as it lights: how far (m), how bright
+uniform int steps = 24;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+varying vec3 there;
+varying vec3 low;
+varying vec3 high;
+NOISE
+LAID
+// Where in the round ball a spot of the map is, from the ball's middle (lay_on's way back).
+vec3 lay_back(vec3 p) {
+	vec2 d = p.xz - lay_at.xz + vec2(1e-5, 0.0);
+	float out_to = textureLod(lay_out, vec2(atan(d.y, d.x) / 6.2831853 + 0.5 / lay_sides, 0.5), 0.0).r;
+	vec2 g = lay_ground(d);
+	// (not right at the middle, where all the sides meet: they drew a star there)
+	d /= mix(1.0, min(1.0, max(out_to, 0.2) / lay_ball), smoothstep(0.0, clamp(out_to * 0.5, 0.1, 0.4), length(d)));
+	float y = p.y - lay_at.y - g.r;
+	float q = min(y / max(g.g - 0.1, 0.1), 0.999);
+	q *= q;
+	return vec3(d.x, (y <= 0.0 ? y * 4.0 : y / sqrt(sqrt(1.0 - q * q))) - ball.z, d.y);
+}
+void vertex() {
+	there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	low = (MODEL_MATRIX * vec4(-0.5, -0.5, -0.5, 1.0)).xyz;
+	high = (MODEL_MATRIX * vec4(0.5, 0.5, 0.5, 1.0)).xyz;
+}
+void fragment() {
+	vec3 eye = CAMERA_POSITION_WORLD;
+	vec3 way = normalize(there - eye);
+	// from where the line of sight comes into the box to where it leaves it
+	vec3 a = (low - eye) / way;
+	vec3 b = (high - eye) / way;
+	vec3 lo = min(a, b);
+	vec3 hi = max(a, b);
+	float t0 = max(max(max(lo.x, lo.y), lo.z), 0.0);
+	float t1 = min(min(hi.x, hi.y), hi.z);
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	float solid = length(v.xyz / v.w);
+	if (min(t1, solid) <= t0) {
+		discard;
+	}
+	float t = TIME + seed * 13.0;
+	vec3 size = vec3(ball.x, ball.y, ball.x);
+	// its outline is pushed about by rising noise, and drawn up into licks (once for the whole line, where it goes nearest to the middle)
+	vec3 mid = lay_at + vec3(0.0, ball.z, 0.0);
+	vec3 e = (eye - mid) / size;
+	vec3 w = way / size;
+	vec3 n = normalize(e - w * dot(e, w) / dot(w, w) + vec3(1e-4));
+	float d = fbm(n * 2.6 + vec3(seed * 5.0, -t * 1.6, seed * 3.0));
+	float up = max(n.y, 0.0);
+	float edge = 1.0 + (d - 0.45) * 0.36 + up * up * up * (d - 0.2) * 0.9 * (1.0 - fade);
+	// up to whatever is solid, then on to the end (each half in steps of its own: they never jump past an edge, which showed as stripes)
+	float met = clamp(solid, t0, t1);
+	float bit = (met - t0) / float(steps);
+	float bit2 = (t1 - met) / float(steps / 2);
+	float much = 0.0;
+	float seen = 0.0;   // (before anything solid)
+	float hot = 0.0;
+	float burst = 0.0;
+	vec3 obj = vec3(0.0);
+	for (int i = 0; i < steps + steps / 2; i++) {
+		bool front = i < steps;
+		if (!front && bit2 < 0.001) {
+			break;
+		}
+		float long = front ? bit : bit2;
+		vec3 back = lay_back(eye + way * (front ? t0 + (float(i) + 0.5) * bit : met + (float(i - steps) + 0.5) * bit2));
+		vec3 u = back / size;
+		float r = length(u);
+		float here = (1.0 - smoothstep(0.75, 1.12, r / edge)) * long;
+		much += here;
+		seen += front ? here : 0.0;
+		obj += u * here;
+		hot += (1.0 - smoothstep(0.1, 0.72, r)) * long;
+		burst += (1.0 - smoothstep(0.4, 1.0, length(back) / flash.x)) * long;
+	}
+	obj /= max(much, 0.001);
+	// (its depth goes by the smooth lie of the ground, not by what is right behind it: every step of a stair would show in it as a straight
+	// band. What stands before all of it hides it, what stands in it hides it over a few centimeters.)
+	float deep = 1.0 - exp(-much / ball.x * 3.0);
+	float shown = smoothstep(0.0, 0.14, seen / ball.x);
+	float f = fbm(obj * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
+	float f2 = vnoise(obj * 6.5 + vec3(seed, -t * 4.0, 0.0));
+	float k = pow(1.0 - exp(-much / ball.x * 1.7), 1.3) * 0.95 - max(obj.y, 0.0) * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
+	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0) * smoothstep(0.0, 0.45, deep) * shown;
+	float glow = 1.0 - exp(-hot / ball.x);
+	vec3 c = mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(power * 0.5, 0.0, 1.0)) * glow * glow * power;
+	float blaze = 1.0 - exp(-burst / ball.x * 1.6);
+	c += mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(flash.y * 0.5, 0.0, 1.0)) * blaze * blaze * flash.y;
+	ALBEDO = fire_ramp(k) * heat * ALPHA + c * (0.5 + f) * shown;
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e4);   // (out of reach of every decal: they drew the scorch on the box's own floor, over the flames)
 }
 """
 
@@ -216,6 +298,7 @@ instance uniform float fade = 0.0;
 varying vec2 uvv;
 varying float sd;
 varying float ph;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 NOISE
 LAID
 void vertex() {
@@ -257,6 +340,10 @@ void fragment() {
 	float k = (1.0 - d) + (f2 - 0.5) * 0.45 - y * 0.15 - fade * 0.5;
 	ALBEDO = fire_ramp(0.35 + k * 0.55 - y * 0.15 - ph * 0.15);
 	ALPHA = smoothstep(0.0, 0.45, k) * (1.0 - smoothstep(0.55, 1.0, ph) * 0.6) * smoothstep(0.0, 0.3, y);
+	if (laid > 0.5) {   // (no straight cut where it stands into a wall)
+		vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_tex, SCREEN_UV, 0.0).r, 1.0);
+		ALPHA *= clamp((VERTEX.z - v.z / v.w) / 0.2, 0.0, 1.0);
+	}
 }
 """
 
@@ -328,7 +415,7 @@ static func _shader(key: String, code: String) -> ShaderMaterial:
 		sh.code = code.replace("NOISE", NOISE).replace("LAID", LAID)
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		m.render_priority = {"tongue": 1, "ember": 2}.get(key, 0)
+		m.render_priority = {"mark": -1, "tongue": 1, "ember": 2}.get(key, 0)
 		_cache[key] = m
 	return _cache[key]
 
@@ -359,14 +446,20 @@ func _lay_down() -> void:
 	_to_lay = false
 	var tex_lay: ImageTexture = lay.texture()
 	var sides: ImageTexture = lay.sides(get_world_3d())
-	var core_mat := _on_ground(_core.material_override, tex_lay, sides)
-	_core.material_override = core_mat
-	_flash.material_override = core_mat
-	_dome.material_override = _on_ground(_dome.material_override, tex_lay, sides)
+	var mat := _on_ground(_shader("body", BODY_SHADER), tex_lay, sides)
+	mat.set_shader_parameter("steps", [18, 22, 28][clampi(Effects.quality, 0, 2)])
+	_body = _mesh(_box(), mat)
+	var high: Vector2 = lay.heights()
+	var out := radius * BALL_OUT * 1.2
+	_body.scale = Vector3(out * 2.0, high.y - high.x + radius * 1.9 + 0.1, out * 2.0)
+	_body.position.y = high.x - 0.1 + _body.scale.y * 0.5
+	add_child(_body)
+	for mi: MeshInstance3D in [_dome, _core, _flash]:
+		mi.visible = false
 	_tongues.material_override = _on_ground(_tongues.material_override, tex_lay, sides)
 	if _embers:
 		_embers.material_override = _on_ground(_embers.material_override, tex_lay, sides)
-	for mi: MeshInstance3D in [_dome, _core, _flash, _tongues, _embers]:
+	for mi: MeshInstance3D in [_tongues, _embers]:
 		if mi != null:
 			mi.extra_cull_margin = 1.5
 
@@ -374,6 +467,12 @@ func _lay_down() -> void:
 # Do feet there burn? (main.gd, on top of how far and how high it reaches: not behind a wall, nor on the floor above.)
 func burns(feet: Vector3) -> bool:
 	return lay == null or lay.burns(feet)
+
+
+static func _box() -> BoxMesh:
+	if not _cache.has("box"):
+		_cache["box"] = BoxMesh.new()
+	return _cache["box"]
 
 
 static func _sphere(segments: int) -> SphereMesh:
@@ -490,6 +589,7 @@ func _ready() -> void:
 	# Make the burning shaders now, while it flies, so lighting up doesn't hitch.
 	_shader("tongue", TONGUE_SHADER)
 	_shader("ember", EMBER_SHADER)
+	_shader("body", BODY_SHADER)
 
 	# The comet: a flame shell round a hot core, and a tail of shrinking blobs along its arc.
 	_ball = Node3D.new()
@@ -665,7 +765,13 @@ func _update_fire() -> void:
 		_embers.scale = Vector3(size, size, size) / r
 		_embers.set_instance_shader_parameter("fade", dying)
 	var ft := clampf(_age / 0.45, 0.0, 1.0)
-	_flash.visible = ft < 1.0
+	if _body:
+		_body.set_instance_shader_parameter("fade", dying)
+		_body.set_instance_shader_parameter("heat", heat)
+		_body.set_instance_shader_parameter("power", (1.0 - dying) * heat)
+		_body.set_instance_shader_parameter("ball", Vector3(size, size * flat, _dome.position.y))
+		_body.set_instance_shader_parameter("flash", Vector2(r * lerpf(0.4, 1.5, sqrt(ft)), 2.5 * (1.0 - ft) * (1.0 - ft)))
+	_flash.visible = ft < 1.0 and _body == null
 	if _flash.visible:
 		_flash.scale = Vector3.ONE * r * lerpf(0.4, 1.5, sqrt(ft))
 		_flash.set_instance_shader_parameter("power", 2.5 * (1.0 - ft) * (1.0 - ft))

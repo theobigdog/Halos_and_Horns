@@ -73,6 +73,7 @@ static func _round_materials() -> Array:
 		mats.append(Effects._mat(key))
 	mats.append(Fire._shader("core", Fire.CORE_SHADER))
 	mats.append(Fire._shader("dome", Fire.DOME_SHADER))
+	mats.append(Fire._shader("body", Fire.BODY_SHADER))
 	mats.append(Fire._shader("ember", Fire.EMBER_SHADER))
 	mats.append(Fire._shader("tongue", Fire.TONGUE_SHADER))
 	for name in VORTEX_SHADERS:

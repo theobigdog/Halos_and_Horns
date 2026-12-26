@@ -199,6 +199,17 @@ func _go() -> void:
 	for i in 20:
 		await process_frame
 	check(made.all(func(n) -> bool: return is_instance_valid(n)), "both burn on all of them")
+	# (Dec 26: the ball bent over a stair or an edge showed its own faces, sheets with straight sides. There it has none now)
+	var bent := made.filter(func(n) -> bool: return n is Fire and n.lay != null and n.lay.bumpy())
+	check(bent.size() >= 2 and bent.all(func(f) -> bool: return f._body != null and not f._dome.visible and not f._core.visible and not f._flash.visible),
+			"Hellfire where the ground is not flat (%d of them) is no bent shell" % bent.size())
+	check(made.any(func(n) -> bool: return n is Fire and n._body == null and n._dome.visible), "...and in the open the ball it always was")
+	for spot: Vector3 in [mid, Vector3(0.1, 3, 2)]:
+		var far: PackedFloat32Array = fire_lay(spot).ways(world.get_world_3d())
+		var notch := INF
+		for k in far.size():
+			notch = minf(notch, far[k] / minf(far[k - 1], far[(k + 1) % far.size()]))
+		check(notch > 0.6, "it goes as far to every side as the ground does, without a notch (%.2f of what is beside it)" % notch)
 	var t0 := Time.get_ticks_usec()
 	Lay._kept.clear()
 	l = puddle_lay(mid)

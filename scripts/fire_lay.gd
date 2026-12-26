@@ -503,11 +503,33 @@ func ways(world: World3D) -> PackedFloat32Array:
 			go += bit
 		if go + bit > reach:
 			continue
-		# (the grid is coarse: from the last spot known, feel for the edge or the wall itself)
+		# (the grid is coarse: from the last spot known, feel for the edge or the wall itself. Steps go on, as from one corner of the grid to
+		# the next: a stair's way down ended at its first step, and the fire on it had a notch there)
 		go = maxf(go - bit, 0.0)
 		var p := Vector2(at.x, at.z) + d * go
-		var g := _down(Vector3(p.x, _h[there.call(p)] + 0.3, p.y), 0.8)
-		_ways[k] = go if g.is_empty() else go + bit * 4.0 * float(_end(p, p + d * bit * 4.0, g[0], g[1], bit * 4.0)[0])
+		var i: int = there.call(p)
+		var g := _down(Vector3(p.x, _h[i] + 0.3, p.y), 0.8)
+		if g.is_empty():
+			_ways[k] = go
+			continue
+		var from := Vector3(p.x, g[0], p.y)
+		var far := minf(go + bit * 3.0, reach)
+		for turn in 3:   # (a bit at a time, or a step after a step would be one too high to climb)
+			var next := minf(go + bit, far)
+			var q := Vector2(at.x, at.z) + d * next
+			var got := _step(from, _cap[i], q)
+			if got.is_empty():
+				far = next
+				break
+			go = next
+			from = Vector3(q.x, got[0], q.y)
+		while far - go > 0.03:
+			var mid := (go + far) * 0.5
+			if _step(from, _cap[i], Vector2(at.x, at.z) + d * mid).is_empty():
+				far = mid
+			else:
+				go = mid
+		_ways[k] = go
 	_space = null
 	_solid.clear()
 	return _ways
@@ -519,6 +541,23 @@ func sides(world: World3D) -> ImageTexture:
 	for k in SIDES:
 		img.set_pixel(k, 0, Color(w[k], 0.0, 0.0))
 	return ImageTexture.create_from_image(img)
+
+
+# The lowest and the highest of it, from the spot.
+func heights() -> Vector2:
+	var low := 0.0
+	var high := 0.0
+	if plane:
+		for i in 4:
+			var y := plane_y(at.x + (i % 2 * 2 - 1) * reach, at.z + (i / 2 * 2 - 1) * reach) - at.y
+			low = minf(low, y)
+			high = maxf(high, y)
+	else:
+		for h in _h:
+			if not is_nan(h):
+				low = minf(low, h - at.y)
+				high = maxf(high, h - at.y)
+	return Vector2(low, high)
 
 
 func texels() -> float:
