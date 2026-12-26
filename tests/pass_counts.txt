@@ -28,7 +28,7 @@ dec22_props 71 18
 demon_skills 27 25
 drop 29 29
 dungeon 24 13
-eaves 48 46
+eaves 70 38
 edges 36 68
 effects 104 34
 faces 774 685
@@ -126,7 +126,7 @@ unlocks 119 11
 volley 70 45
 walls 3 34
 wardrobe 38 75
-wardrobe_tiers 7 14
+wardrobe_tiers 8 12
 wardrobe_view 27 10
 water 130 30
 water_net.sh 17 60
