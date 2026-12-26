@@ -1036,10 +1036,7 @@ func _decoys() -> void:
 			var who: Node3D = main.props[0]
 			if as_decoy:
 				await step(5)
-				var at := on_belt(sd(who.global_position).x)
-				who.set_meta("moved_to", Vector3(0, -50, 0))
-				who.global_position.y = -50.0
-				who = decoy(kind, at)
+				who = await _instead(who, "decoy")
 			var held := 0.0
 			var gone := -1.0
 			for i in 420:
