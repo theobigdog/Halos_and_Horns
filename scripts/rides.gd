@@ -572,9 +572,14 @@ var _fresh_for := 0           # physics steps ago
 var _easing := false
 
 
+const REACH := 2.0            # m from its foot to its middle: more than any prop has (the tallest, an outhouse, is 2.73 m high)
+
 func _seat_riders(group: Array) -> void:
 	var left := []
+	var inv := _frame.global_transform.affine_inverse()
 	for n in group:
+		if n is Node3D and not path.in_reach(inv * (n as Node3D).global_position, REACH) and not n.has_meta("rides_from"):
+			continue
 		var id: int = n.get_instance_id()
 		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or (_no_longer_rides(n) and not _waits(n)):
 			continue

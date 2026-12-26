@@ -156,6 +156,11 @@ func part_at(p: Vector3, own: float) -> int:
 	return -2
 
 
+# Could something that is there be in a cabin at all? (conveyor_belt.gd)
+func in_reach(p: Vector3, far: float) -> bool:
+	return absf(p.z) <= ROOF.z * 0.5 + far and absf(p.x) <= radius + ROOF.x * 0.5 + far
+
+
 # ...and exactly: the one that something stands on, whose lowest point is as high as p, under its middle.
 func floor_at(p: Vector3, own: float, slack: float) -> int:
 	for i in count:

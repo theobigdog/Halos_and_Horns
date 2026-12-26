@@ -183,6 +183,11 @@ func part_at(p: Vector3, _own: float) -> int:
 	return -1 if absf(along(p).y) <= HALF and p.y > top - 0.4 and p.y < top + 2.6 else -2
 
 
+# Could something that is there (its foot, whichever way it lies) be on the belt at all? Nearly everything on a map isn't: rides.gd looks no closer.
+func in_reach(p: Vector3, far: float) -> bool:
+	return absf(p.z) <= bend + HALF + far and absf(p.x) <= run * 0.5 + bend + HALF + far
+
+
 # ...and exactly: does something whose lowest point is as high as p, under its middle, stand on it?
 func floor_at(p: Vector3, _own: float, slack: float) -> int:
 	return -1 if absf(p.y - top) <= slack and absf(along(p).y) <= HALF else -2
