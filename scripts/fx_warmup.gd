@@ -308,6 +308,8 @@ const WARM_SCRIPTS := [
 	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
+	"res://scripts/realm_map.gd",
+	"res://scripts/vote_screen.gd",
 	"res://scripts/well_done_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
@@ -399,6 +401,7 @@ static func shaders(camera: Camera3D) -> void:
 			ResourceLoader.load_threaded_get(path)   # (hands it over: load() finds it in the cache from now on)
 		loading = false
 	await _tutorial(tree)
+	await _realm_map(tree)
 	t = Time.get_ticks_msec()
 	await _draw_rest()
 	print("[fx] every effect drawn once, out of sight (over %d ms, in quiet moments of the menus)" % (Time.get_ticks_msec() - t))
@@ -557,6 +560,21 @@ static func _draw_rest() -> void:
 		await _turn(LONG_QUIET_MS)
 		var w: Node3D = await OffMain.run(func(): return load(path).warm_node(), "effect")   # (the auras' takes 0.8 s)
 		await _one(w, LONG_QUIET_MS)
+
+
+# The realm map's lettering and its lighthouse (realm_art.gd), drawn once the same way. Its pictures stay on the disk.
+static func _realm_map(tree: SceneTree) -> void:
+	await _turn(LONG_QUIET_MS)
+	var view := SubViewport.new()
+	view.name = "RealmMapFirstDraw"
+	view.size = Vector2i(64, 64)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.add_child(load("res://scripts/realm_art.gd").warm_node())
+	tree.root.add_child(view)
+	for i in 4:
+		await tree.process_frame
+	view.queue_free()
 
 
 # The Tutorial's two gardens and their sky, drawn once in a tiny view like its cards', each in a quiet moment of the

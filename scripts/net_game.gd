@@ -358,6 +358,7 @@ func _come_in(id: int, hello: Dictionary) -> void:
 func _welcome(id: int) -> void:
 	send_map(id)
 	_broadcast_lobby()
+	vote.tell_open(id)
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
@@ -574,6 +575,7 @@ func _on_peer_disconnected(id: int) -> void:
 		return   # (it's our own line that has ended: everyone goes at once, and there's nobody to tell)
 	var rec: Dictionary = peers[id]
 	peers.erase(id)
+	vote.forget(id)
 	build_claims.erase(id)
 	build_cams.erase(id)
 	build_can.erase(id)
@@ -998,17 +1000,21 @@ func _next_on() -> bool:
 
 func _tick_next_round() -> void:
 	var kind := NEXT_OFF
+	vote.tick(_next_on())
 	if _next_on():
-		kind = NEXT_HELD if _start_by > 0.0 or main.map_pending() or _loaders(LOADERS_WAIT) > 0 else NEXT_COUNTING
+		kind = NEXT_HELD if _start_by > 0.0 or main.map_pending() or _loaders(LOADERS_WAIT) > 0 or vote.holds() else NEXT_COUNTING
 	elif phase == "lobby":
 		_nobody_ready()
 	if kind != NEXT_COUNTING:
 		_next_at = 0.0
 	else:
 		if _next_at <= 0.0:
-			_next_at = now() + auto_secs
+			_next_at = now() + vote.seconds(auto_secs)   # (a vote for the next map opens with it)
 		var all_ready := peers.values().all(func(rec): return rec.get("ready", false))
-		if all_ready or now() >= _next_at:
+		if vote.state == MapVote.OPEN:
+			if all_ready or now() >= _next_at - MapVote.CLOSES:
+				vote.close()
+		elif all_ready or now() >= _next_at:
 			print("[host] the next round starts by itself (%s)" % ("everyone is ready" if all_ready else "the time is up"))
 			_next_at = 0.0
 			main.start_online_round(true)
@@ -1049,6 +1055,55 @@ func set_next_round(on: bool, seconds: float) -> void:
 	auto_secs = seconds
 
 
+# ---------- the next map (Ted, Dec 25: map_vote.gd decides, vote_screen.gd shows it) ----------
+const MapVote = preload("res://scripts/map_vote.gd")
+var vote := MapVote.new()
+
+
+func _init() -> void:
+	vote.net = self
+
+
+# The host's setting (MapVote.PICK, VOTE, SURPRISE).
+func set_next_map(how: int) -> void:
+	if how != vote.how and vote.state != MapVote.NOT_YET:
+		vote.picked_by_hand()
+	vote.how = how
+
+
+func send_vote(card: int) -> void:
+	if is_host:
+		vote.cast(1, card)
+	elif multiplayer.multiplayer_peer:
+		vote_cast.rpc_id(1, card)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func vote_cast(card) -> void:
+	var id := _asks()
+	if not is_host or not peers.has(id) or typeof(card) != TYPE_INT or not _next_on():
+		return
+	var rec: Dictionary = peers[id]
+	if now() - float(rec.get("voted_at", -10.0)) >= MapVote.GAP and vote.cast(id, card):
+		rec["voted_at"] = now()
+
+
+# (These three carry the cards and how many votes each has. Who voted for what is never sent to anybody.)
+@rpc("authority", "call_remote", "reliable")
+func s_vote_open(cards: Array, counts: Array) -> void:
+	main.online_vote_open(cards, counts)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_vote_count(counts: Array) -> void:
+	main.online_vote_count(counts)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_vote_done(card: int, end: int, counts: Array) -> void:
+	main.online_vote_done(card, end, counts)
+
+
 func send_ready(on: bool) -> void:
 	if is_host:
 		_set_ready(1, on)
@@ -1084,6 +1139,7 @@ func start_round(by_itself := false) -> void:
 		return
 	_after_round = false
 	_nobody_ready()
+	vote.reset()
 	round_seed = main.take_seed()
 	GameRules.current = main.active_rules()
 	_used_eids.clear()
@@ -1903,6 +1959,7 @@ func _back_to_lobby() -> void:
 	print("[host] back to the lobby")
 	phase = "lobby"
 	_gone.clear()
+	vote.reset()
 	_after_round = not test_round and not solo_round
 	for id in peers:
 		peers[id]["in_round"] = false
@@ -4446,6 +4503,7 @@ func start_building() -> void:
 		return
 	phase = "building"
 	_after_round = false
+	vote.reset()
 	build_claims.clear()
 	build_cams.clear()
 	for id in peers:

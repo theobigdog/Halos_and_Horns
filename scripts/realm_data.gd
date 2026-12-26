@@ -73,6 +73,11 @@ static func place(path: String) -> Dictionary:
 	return {}
 
 
+# In the middle of a line: no capital, but for a day of the week.
+static func _small(words: String) -> String:
+	return words if words.begins_with("Saturday") else words.to_lower()
+
+
 # A map as a card shows it: {"path", "name", "land", "under", "pic", "by"}. `path` "" with `by`: somebody else's community map.
 static func card(path: String, name: String, by := "") -> Dictionary:
 	var at := place(path) if path != "" else {}
@@ -80,7 +85,7 @@ static func card(path: String, name: String, by := "") -> Dictionary:
 		return {"path": path, "name": name, "land": "harbor", "by": by, "under": "Community Harbor" + (", by " + by if by != "" else ""), "pic": ""}
 	var words: Array = CARDS.get(at["id"], [])
 	var land: String = {"angel": "Holy Horizon", "amp": "Human Heartland", "demon": "Heinous Hellscape"}[at["land"]]
-	return {"path": path, "name": name, "land": at["land"], "by": "", "under": land + (", " + str(words[TIME]).to_lower() if not words.is_empty() else ""),
+	return {"path": path, "name": name, "land": at["land"], "by": "", "under": land + (", " + _small(words[TIME]) if not words.is_empty() else ""),
 			"pic": "cards/%s_1" % at["id"]}
 
 
