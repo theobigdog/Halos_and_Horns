@@ -21,6 +21,9 @@ const STILL := 0.25          # s without moving: it lies still
 const WAIT := 1.0            # s at most that a prop waits for what is going out from under it
 const TAKEN := 1.5           # s at most till whoever took a prop over is seen standing there as it...
 const THERE := 1.5           # ...or this near (m): they may have moved off at once
+const FALLS := 6.0           # s at most that something falls: what it fell onto may have gone meanwhile
+const AGAIN := 4             # a prop is let down no more often than this...
+const AGAIN_IN := 8.0        # ...in so many s (none should creep on for ever)
 
 var main: Node
 var _tick := 0
@@ -28,6 +31,8 @@ var _time := 0.0
 var _watch := {}             # prop index -> [when something under it last went, since when it has had nothing under its middle (-1)]
 var _who := {}               # instance id -> [who, type, where its middle was, when it last moved]
 var _taken := []             # [[type, where its middle was, who took it, till when], ...]
+var _gone := []              # [[where the middle of something was that went, when], ...]: the last FALLS s
+var _often := {}             # prop index -> [how often it was let down, since when]
 
 
 func _physics_process(delta: float) -> void:
@@ -36,10 +41,10 @@ func _physics_process(delta: float) -> void:
 	if _tick % EVERY != 0:
 		return
 	if not _on():
-		_watch.clear()
-		_who.clear()
-		_taken.clear()
+		for all in [_watch, _who, _taken, _gone, _often]:
+			all.clear()
 		return
+	_gone = _gone.filter(func(g: Array) -> bool: return _time - float(g[1]) < FALLS)
 	_look_at_them()
 	if not _watch.is_empty():
 		_let_down()
@@ -49,15 +54,18 @@ func _on() -> bool:
 	return main != null and main.round_root != null and main.is_authority() and main.state in [main.State.HIDING, main.State.HUNTING]
 
 
-# A real prop is about to be knocked away from where it lies.
+# A real prop is about to go from where it lies: knocked away, or falling as what held it up has gone.
 func goes(prop: Node3D) -> void:
 	if _on() and PropLib.TYPES.has(str(prop.get_meta("prop_type", ""))):
 		_left(str(prop.get_meta("prop_type")), _middle(prop), prop)
 
 
-# A prop has come to rest: somebody may have walked off meanwhile with what it fell onto.
+# A prop has come to rest: what it fell onto, or leans on, may have gone meanwhile.
 func rests(index: int) -> void:
-	if _on() and index >= 0 and index < main.props.size() and not main.props[index].has_meta("leans"):
+	if not _on() or index < 0 or index >= main.props.size() or not is_instance_valid(main.props[index]):
+		return
+	var at: Vector3 = main.props[index].global_position
+	if not main.props[index].has_meta("leans") or _gone.any(func(g: Array) -> bool: return at.distance_to(g[0]) < 3.0):
 		_watch[index] = [_time, -1.0]
 
 
@@ -115,6 +123,7 @@ func _look_at_them() -> void:
 
 # Whatever lay on (or leant on) a prop of this type there, and whatever lies on that, is watched from now on.
 func _left(type: String, mid: Transform3D, by: Node) -> void:
+	_gone.append([mid.origin, _time])
 	var from := [[type, mid]]
 	var skip := {}
 	if by != null:
@@ -141,12 +150,6 @@ func _left(type: String, mid: Transform3D, by: Node) -> void:
 				var i := int(on.get_meta("prop_index"))
 				_watch[i] = [_time, _watch[i][1] if _watch.has(i) else -1.0]
 				from.append([its, at])
-	# (and whatever is still falling onto it)
-	for i in main.props.size():
-		var p = main.props[i]
-		var k: Node = p.get_node_or_null("Knock") if is_instance_valid(p) else null
-		if k != null and k.heading() != null and (k.heading() as Transform3D).origin.distance_to(mid.origin) < 3.0:
-			_watch[i] = [_time, -1.0]
 
 
 static func _shape(type: String, more: float) -> Shape3D:
@@ -180,7 +183,7 @@ func _let_down() -> void:
 			_watch[i][1] = -1.0
 			if under == HOLDS and _time - float(_watch[i][0]) > STILL and not busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
 				_watch.erase(i)
-				if p.has_meta("leans"):
+				if p.has_meta("leans") and _once_more(i):
 					fall.append(i)
 			continue
 		if _watch[i][1] < 0.0:
@@ -188,9 +191,18 @@ func _let_down() -> void:
 		if _time - float(_watch[i][1]) < WAIT and busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
 			continue   # (it is still going out from under it)
 		_watch.erase(i)
-		fall.append(i)
+		if _once_more(i):
+			fall.append(i)
 	if not fall.is_empty():
 		main._settle_props(Vector3.INF, fall)
+
+
+func _once_more(i: int) -> bool:
+	var n: Array = _often.get(i, [0, _time])
+	if _time - float(n[1]) > AGAIN_IN:
+		n = [0, _time]
+	_often[i] = [n[0] + 1, n[1]]
+	return n[0] < AGAIN
 
 
 # What is under its middle: nothing, something that holds it, or the empty shell somebody left, which soon fades away.

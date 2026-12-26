@@ -6968,13 +6968,18 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
 		return
 	if _settling != null:
+		for n: Array in _settle_next:
+			if not these.is_empty() and not n[1].is_empty():
+				n[1].append_array(these)   # (all of these in one go)
+				return
 		if not [near, these] in _settle_next:
-			_settle_next.append([near, these])
+			_settle_next.append([near, these.duplicate()])
 		return
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5   # (the inner faces of the map's walls: _build_map)
 	s.outline = EDGE
 	var was := {}
+	var where := these.filter(func(i): return i < props.size() and is_instance_valid(props[i])).map(func(i): return props[i].global_position)
 	for i in props.size():
 		var prop = props[i]
 		if not is_instance_valid(prop) or not prop.is_inside_tree() or not prop.is_in_group("prop"):
@@ -6995,7 +7000,10 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
 			may = false   # (hung on a hook: it stays until something knocks it down)
 		if busy and k.heading() == null:
-			continue   # (sliding about: nothing to land on, nor to move)
+			s.ignore([prop.get_rid()])   # (sliding about: nothing to land on, nor to move. Nor is a disguise that does)
+			continue
+		if not may and not these.is_empty() and not where.any(func(w: Vector3) -> bool: return absf(w.x - xf.origin.x) < 8.0 and absf(w.z - xf.origin.z) < 8.0):
+			continue   # (nowhere near: its box in the world will do)
 		s.add(i, type_name, xf, prop.get_rid(), may)
 		if may:
 			was[i] = xf

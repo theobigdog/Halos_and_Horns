@@ -2453,6 +2453,9 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
+	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
+		if p is PhysicsBody3D:
+			passed_by(p)
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
 	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
@@ -3295,7 +3298,40 @@ func _slide_off_heads() -> void:
 			return
 
 
-var _pinned_by := {}   # bodies we're letting pass through because they were on our head
+var _pinned_by := {}   # bodies we're letting pass through because they were on our head (or a loose prop's: passed_by)
+
+
+# A loose prop on the move goes by the box of the prop we look like (look_alikes.gd), not by our body. Where the two still meet, a
+# corner that grazes us or one that has come to lie on our head, it mustn't push us, as it doesn't push the real prop: the engine
+# used to shove us out of its way, 10 m before a pumpkin (Dec 26). And we walk out from under it. (knock.gd, every step of it)
+const TOUCHING := 0.04   # m: as good as touching
+
+func passed_by(thing: PhysicsBody3D) -> void:
+	if possessed_type == "" or thing == self or _pinned_by.has(thing) or global_position.distance_squared_to(thing.global_position) > 64.0 \
+			or not _meets(thing, TOUCHING) or _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
+		return
+	add_collision_exception_with(thing)
+	_pinned_by[thing] = true
+
+
+# Is it within `near` m of our box?
+func _meets(thing: PhysicsBody3D, near: float) -> bool:
+	var t := _looks_like(thing)
+	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5,
+			shape_node.shape, shape_node.global_transform) > -near
+
+
+static func _looks_like(thing: Node) -> String:
+	var t := str(thing.get_meta("prop_type")) if thing.has_meta("prop_type") else DoorLeaf.form_of(thing)
+	return t if PropLib.TYPES.has(t) else ""
+
+
+# How low and how high it reaches (x, y).
+static func _reach_of(thing: Node3D) -> Vector2:
+	var t := _looks_like(thing)
+	var mid := thing.global_transform * Vector3(0.0, PropLib.height(t) * 0.5, 0.0)
+	var half := PropLib.half_tall(t, thing.global_basis)
+	return Vector2(mid.y - half, mid.y + half)
 
 
 func _is_someone(n: Object) -> bool:
@@ -3306,6 +3342,13 @@ func _is_someone(n: Object) -> bool:
 func _unpin() -> void:
 	for n in _pinned_by.keys():
 		if not is_instance_valid(n):
+			_pinned_by.erase(n)
+			continue
+		if n.has_meta("prop_type"):
+			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
+				continue   # (still going by, or lying on us, or we in it)
+			if not n in _went_through and not n in _shells:
+				remove_collision_exception_with(n)
 			_pinned_by.erase(n)
 			continue
 		var off: Vector3 = n.global_position - global_position

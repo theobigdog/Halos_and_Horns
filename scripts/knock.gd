@@ -186,6 +186,8 @@ func follow(keys: Array, offset: float) -> void:
 	if PropLib.is_fixed(type_name):
 		set_physics_process(false)
 		return
+	_leaves()
+	resting = false
 	_path = keys
 	_path_t = 0.0
 	vel = Vector3.ZERO
@@ -210,6 +212,12 @@ func follow(keys: Array, offset: float) -> void:
 	set_physics_process(true)
 
 
+# It goes from where it lay: what lies on it may have nothing under it soon (held_up.gd).
+func _leaves() -> void:
+	if (resting or _life == 0.0) and _path.is_empty() and not disguise and not by_hand and main and main.get("held_up") != null:
+		main.held_up.goes(prop)
+
+
 # Where a fall it is following ends (null: it isn't following one).
 func heading():
 	return null if _path.is_empty() else Transform3D(basis, pos)
@@ -223,12 +231,11 @@ func hit(impulse: Vector3) -> void:
 		# itself, ran on and dropped it.)
 		set_physics_process(false)
 		return
-	resting = false
-	set_physics_process(not by_hand)
 	if disguise:
 		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
-	elif not by_hand and main and main.get("held_up") != null:
-		main.held_up.goes(prop)   # (what lies on it may have nothing under it soon)
+	_leaves()
+	resting = false
+	set_physics_process(not by_hand)
 	if not _path.is_empty():   # (knocked while falling: on from where it is now)
 		_path = []
 		var now := prop.global_transform.orthonormalized()
@@ -276,6 +283,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()   # possessed or gone: a demon has it now
 		return
 	step(delta)
+	var us = main.get("player") if main else null
+	if us is CharacterBody3D and us.has_method(&"passed_by"):
+		us.passed_by(prop)   # (it doesn't push us, if we look like a prop: the real one wouldn't budge either)
 
 
 func step(delta: float) -> void:
