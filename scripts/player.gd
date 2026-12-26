@@ -977,8 +977,10 @@ func _physics_step(delta: float) -> void:
 		velocity.z = own.z
 	if not _hoops.is_empty() and _shove == null and not hanging and HoopPlay.moved(self, possessed_type, pos_before, delta):   # (a shove's stand-in does it for us: knock.gd)
 		clear_dash()
-	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
-		_try_step_up(pushed, delta)
+	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.05:
+		_slide_on(pushed, rests, delta)   # (however slow: stopped every step, we never get any faster)
+		if Vector2(pushed.x, pushed.z).length() > 0.5:
+			_try_step_up(pushed, delta)
 	velocity.x /= brush
 	velocity.z /= brush
 	if hanging:
@@ -2547,6 +2549,8 @@ var _struck_down := false
 # player) and there's room on top, step up onto it instead of stopping.
 func _try_step_up(wanted: Vector3, delta: float) -> void:
 	var blocker = null
+	var into := Vector3.ZERO   # level, into what is in the way
+	var under := []            # what we stand on
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		# (anything too steep to walk up counts: bevelled edges like the city roofs' rims meet the
@@ -2555,8 +2559,13 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		# move_and_slide and no step to us. A curb 10 cm high stopped everybody dead: Dec 24)
 		if c.get_normal().y < cos(floor_max_angle) + 0.001:
 			blocker = c.get_collider()
+			into = -Vector3(c.get_normal().x, 0.0, c.get_normal().z).normalized()
+		else:
+			under.append(c.get_collider())
 	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop") or (blocker as Node).has_meta("no_step"):
 		return   # props and players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
+	if (blocker as Node).has_meta("no_foothold") and not blocker in under:
+		return   # (a car's bumper, a hydrant's foot: run round it; on top of it you walk about as ever. models.gd)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
 	var xf := global_transform
@@ -2578,11 +2587,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 	if not test_move(over, Vector3.DOWN * (lift + 0.05), land):
 		return   # nothing to stand on
 	if land.get_normal().y < 0.7:
-		# the round bottom may have caught the edge itself: check straight down for flat ground instead
-		var q := PhysicsRayQueryParameters3D.create(over.origin, over.origin + Vector3.DOWN * (STEP_HEIGHT + 1.2))
-		q.exclude = [get_rid()]
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
+		# the round bottom may have caught the edge itself: look for flat ground further in instead
+		if not _flat_up_there(over.origin, into):
 			return   # nothing flat to stand on
 	var dest := over.origin + land.get_travel()
 	var rise := dest.y - global_position.y
@@ -2599,6 +2605,42 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 	velocity.x = wanted.x
 	velocity.z = wanted.z
 	_step_lift = maxf(_step_lift - rise, -STEP_HEIGHT)
+
+
+# Pressed at a slant against a flat side, the engine now and then stops us dead instead of letting us slide along it, for one step or
+# for good: one in which it feels the wall and not the floor is taken back whole, and our speed with it (floor_block_on_wall).
+# That was the other half of the jitter along cars (Dec 26). Then we go along the side by ourselves.
+func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
+	var flat := Vector3(pushed.x, 0.0, pushed.z)
+	if Vector2(global_position.x - rests.x, global_position.z - rests.z).length() > flat.length() * delta * 0.05:
+		return
+	# (now and then it forgets the floor instead and lets us 5 cm into it, and out again in the next step: a tremble)
+	if is_on_floor() and global_position.y < rests.y - 0.005 and global_position.y > rests.y - 0.12 and get_platform_velocity() == Vector3.ZERO:
+		global_position.y = rests.y
+	var n := Vector3(get_wall_normal().x, 0.0, get_wall_normal().z).normalized()
+	if n == Vector3.ZERO or flat.normalized().dot(-n) > cos(wall_min_slide_angle):
+		return   # (straight at it: that does stop us)
+	var on := flat.slide(n)
+	var step := on * delta + n * 0.002
+	var hit := move_and_collide(step, true)
+	if hit != null and hit.get_travel().length() < step.length() * 0.5:
+		return   # (a corner)
+	move_and_collide(step)
+	velocity.x = on.x
+	velocity.z = on.z
+
+
+# Is there flat ground over the edge our round bottom caught? Higher than where we stand: a look straight down alone (until
+# Dec 26) also found the old floor beside a bolt, a bumper or a lamp's foot, so they were "climbed" and slid off again up to
+# 20 times a second (Ted: "awful jitter ... when we run around them").
+func _flat_up_there(from: Vector3, into: Vector3) -> bool:
+	for far: float in [0.0, 0.12, 0.24, 0.36]:
+		var at := from + into * far
+		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), collision_mask, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7 and hit["position"].y > global_position.y + 0.02:
+			return true
+	return false
 
 
 # Riding the carousel (Dec 15, the map builder's note: "make it so players can get on the carousel"). Standing on a
