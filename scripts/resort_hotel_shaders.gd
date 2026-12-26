@@ -333,7 +333,7 @@ void fragment() {
 		float det = 1.0 - smoothstep(0.35, 1.1, aa);
 		vec2 c = floor(q);
 		vec2 mid = (c + 0.5) * 0.075;
-		vec2 at = mix(w, mid, det);             // (a picture made of whole tiles)
+		vec2 at = mix(w, mid, det) / (mode == 17 && tag > 0.0 ? tag : 1.0);   // (a picture made of whole tiles; tag: how big it is, 0: 1)
 		float r1 = h2(c + 200.0);
 		vec3 col = t1 * mix(0.78, 1.2, mix(0.5, r1, det));
 		col = mix(col, t0, step(0.9, r1) * det * 0.6);
@@ -359,7 +359,7 @@ void fragment() {
 		vec2 p = abs(fract(q) - 0.5);
 		col = mix(col, t0 * 0.7, smoothstep(0.43, 0.47, max(p.x, p.y)) * det * 0.55);
 		base = col * base;
-		float l = caustic(mode == 17 ? lp.xz : vec2(UV.x, UV.y * 2.0));
+		float l = mode == 16 && tag > 0.5 ? 0.0 : caustic(mode == 17 ? lp.xz : vec2(UV.x, UV.y * 2.0));   // (tag 1: a wall with no water at it)
 		emit = mix(base * l * 0.75, vec3(0.75, 0.16, 0.01) * l * 0.8, hot) * (1.0 - 0.8 * night * (1.0 - hot));
 		rough = 0.25;
 	} else if (mode == 18) {         // rim stones 0.8 m long

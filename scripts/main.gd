@@ -1700,6 +1700,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			if HollowBuildings.is_of(p["kind"], "HotTub"):
 				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
+			if p["kind"] == "resort_pool":
+				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
