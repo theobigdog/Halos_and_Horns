@@ -268,7 +268,7 @@ const KINDS := {
 	"fruit_coconut_green": "Coconut, green", "fruit_coconut_brown": "Coconut, brown, in its husk", "fruit_coconut_shelled": "Coconut, out of its husk", "fruit_coconut_half": "Coconut, cut in half", "fruit_coconut_green_half": "Coconut, green, cut in half",
 	"fruit_watermelon_slice": "Watermelon, a slice", "fruit_pineapple": "Pineapple", "fruit_mango": "Mango", "fruit_mango_cut": "Mango, cut in cubes",
 	"fruit_banana": "Banana, yellow", "fruit_banana_green": "Banana, green", "fruit_banana_hand": "Bananas, a yellow hand", "fruit_banana_hand_green": "Bananas, a green hand",
-	"fruit_banana_scale": "A banana for size comparison",
+	"fruit_banana_scale": "Banana for size comparison, life size",
 	# (Dec 24: Ash Island's burnt trees: ash_stone.gd, ash_wood.gd; labels as in its KINDS)
 	"charred_snag": "Charred tree: tall snag", "charred_leaning": "Charred tree: leaning, bare limbs", "charred_hollow": "Charred tree: split trunk (hollow)",
 	"charred_fallen": "Charred tree: fallen trunk", "charred_stump": "Charred tree: stump with roots",

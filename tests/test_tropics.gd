@@ -97,8 +97,8 @@ func _inside(cs: CollisionShape3D, at: Vector3) -> float:
 func _fruit() -> void:
 	var lists: Array = HB.SmallThings.KINDS.filter(func(k): return k.begins_with("fruit_"))
 	check(lists == Fruit.SMALL and Fruit.SMALL.all(func(id): return HB.KINDS.get(id, "") == Fruit.SPECS[id][0] and PropLib.is_small(id)), "the small fruit is scenery, under the same names")
-	var named := Fruit.SPECS.keys().filter(func(id): return Fruit.SPECS[id][0] == "A banana for size comparison")
-	check(named == ["fruit_banana_scale"], "there is one banana for size comparison")
+	var named := Fruit.SPECS.keys().filter(func(id): return Fruit.SPECS[id][0].begins_with("Banana for size comparison"))
+	check(named == ["fruit_banana_giant", "fruit_banana_scale"], "the banana for size comparison comes big and life size")
 	for id: String in Fruit.SPECS:
 		var v: Node3D = PropLib.make_visual(id)
 		var tris := triangles(v)
