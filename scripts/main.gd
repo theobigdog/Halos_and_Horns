@@ -100,7 +100,7 @@ const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: Dec 13)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 
 const GAME_CODENAME := "Power-ups"
-const HIDE_TIME := 30.0
+const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
 const HUNT_TIME := 180.0
 const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
 const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
@@ -4355,19 +4355,17 @@ func start_round() -> void:
 	player.frozen = role == "angel"
 	state = State.HIDING
 	time_left = HIDE_TIME
-	if editor != null and editor.testing:
-		time_left = 3.0   # testing a map from Creative: no waiting around (Nov 21)
 	blind_rect.visible = role == "angel"
 	if is_instance_valid(_eyes):
 		_eyes.free()
 	_ready_next_looks()
-	if role == "angel" and not _test_play():
-		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, so the hunt is on)
+	if not _test_play():
+		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, and nobody hunts a demon: the hunt is on)
 		_start_hunting()
 		_open_eyes()
 	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding"), HIDE_TIME)
-	else:
+	if role == "demon":
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting.", 5.0)
 
 
@@ -4401,7 +4399,7 @@ func _start_hunting() -> void:
 		_toast("The hunt is on!", 2.0)
 
 
-# An angel's Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
+# Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
 # the first look at them 0.25 s in; it was the hiding time that used to cover that).
 const EYES_SHUT := 0.45      # s (first guesses)
 const EYES_OPEN := 0.35

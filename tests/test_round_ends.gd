@@ -259,7 +259,7 @@ func _over_with() -> void:
 # An angel waiting for the hunt, as online (in Practice it is on at once: Dec 25).
 func hide_again() -> void:
 	main.state = main.State.HIDING
-	main.time_left = main.HIDE_TIME
+	main.time_left = 30.0
 
 
 # ---- the skill panel ----

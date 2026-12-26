@@ -11,7 +11,7 @@ breath 23 8
 bright_days 63 22
 brush 34 37
 building.sh 14 98
-builtin_maps 627 214
+builtin_maps 631 214
 cache_guard 12 1
 cheaters 91 17
 comeback.sh 29 352
@@ -28,7 +28,7 @@ drop 29 29
 dungeon 24 13
 eaves 48 46
 edges 36 68
-effects 103 34
+effects 104 34
 faces 774 685
 fair_doors 49 24
 fall_net.sh 6 57
