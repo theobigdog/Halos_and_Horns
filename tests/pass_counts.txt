@@ -55,7 +55,7 @@ hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
-lobby_ready 71 46
+lobby_ready 75 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
@@ -68,8 +68,8 @@ map_vote_net.sh 16 138
 map_vote_net.sh:relay 16 125
 maps.sh 48 569
 models 1662 198
-multiplayer.sh 40 57 varies
-multiplayer.sh:relay 41 72 varies
+multiplayer.sh 44 57 varies
+multiplayer.sh:relay 45 72 varies
 music 44 13
 net_courts 44 200
 new_props 224 20

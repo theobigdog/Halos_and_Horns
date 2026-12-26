@@ -586,6 +586,9 @@ func _on_peer_disconnected(id: int) -> void:
 	print("[host] %s left%s" % [rec["name"], "" if how in ["", "left", "?"] else " (%s)" % how])
 	if how.begins_with("connection lost"):
 		push_warning("[net] a player's connection was lost (%s) in the %s phase" % [how, phase])   # (a warning: the log is written out at once)
+	var pings := _pings_said(rec)
+	if pings != "":
+		print("[host] ping until then: " + pings)
 	_solo_waiting.erase(id)
 	var went := _how_gone(rec, how)
 	if rec["in_round"]:
@@ -1921,6 +1924,7 @@ func _end_round(message: String) -> void:
 		if peers[id]["throws"] > 0:
 			stats.append("%s %d throws/%d hits" % [peers[id]["name"], peers[id]["throws"], peers[id]["hits"]])
 	print("[host] joined players' throws: " + ", ".join(stats))
+	_log_pings()
 	phase = "ended"
 	phase_time = END_SCREEN_TIME
 	for owner in minions.keys():   # the round's over: no minions wandering about
@@ -1955,6 +1959,7 @@ func _check_round_over(went := "", side := "") -> void:
 
 
 func _back_to_lobby() -> void:
+	_log_pings()   # (a round the host stopped: nothing left to say after one that ended)
 	print("[host] back to the lobby")
 	phase = "lobby"
 	_gone.clear()
@@ -2034,6 +2039,7 @@ func _host_tick(delta: float) -> void:
 	_score_accum += delta
 	if _score_accum >= SCOREBOARD_RATE:
 		_score_accum = 0.0
+		_note_pings()
 		_send_scoreboards()
 	if phase in ["hiding", "hunting", "ended"]:   # (not "lobby" or "building")
 		var untimed := test_round and phase == "hunting"   # (a test hunt runs until Back to Creative: Ted, Dec 10)
@@ -4461,6 +4467,36 @@ func ping_to(id: int) -> int:
 	if ep == null:
 		return -1
 	return int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+
+
+# Everybody's ping goes in the host's log with each round (Dec 26: after a playtest with friends far away, nothing said what
+# theirs had been). Looked at once every SCOREBOARD_RATE s while a round is on. Through the relay the highest can be a
+# game that stood still for a moment, not the line; the average is the one to go by.
+func _note_pings() -> void:
+	if not phase in ["hiding", "hunting"]:
+		return
+	for id in _client_ids():
+		var ms := ping_to(id)
+		if ms < 0 or not peers[id]["in_round"]:
+			continue
+		var p: Array = peers[id].get_or_add("pings", [0, 0, ms, ms])   # how many, their sum, lowest, highest
+		p[0] += 1
+		p[1] += ms
+		p[2] = mini(p[2], ms)
+		p[3] = maxi(p[3], ms)
+
+
+# "Ben 212 ms (180 to 340)", and starts afresh; "" if nothing was measured.
+func _pings_said(rec: Dictionary) -> String:
+	var p: Array = rec.get("pings", [])
+	rec.erase("pings")
+	return "" if p.is_empty() else "%s %d ms (%d to %d)" % [rec["name"], roundi(float(p[1]) / p[0]), p[2], p[3]]
+
+
+func _log_pings() -> void:
+	var said := _client_ids().map(func(id): return _pings_said(peers[id])).filter(func(t): return t != "")
+	if not said.is_empty():
+		print("[host] pings this round, average (lowest to highest): " + ", ".join(said))
 
 
 # Our own ping to the host (the host itself has none).
