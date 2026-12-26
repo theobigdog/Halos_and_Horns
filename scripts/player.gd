@@ -961,7 +961,13 @@ func _physics_step(delta: float) -> void:
 	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
 	velocity += tips
 	HoopPlay.let_in(self, possessed_type, _hoops)
+	var rests := global_position
 	move_and_slide()
+	# (squeezed between a shelf and the board over it, the engine works us sideways a hair a step, for ever: a real one is still)
+	if possessed_type != "" and floored and is_on_floor() and _shove == null and not flying and Vector3(velocity.x, 0.0, velocity.z).length() < 0.01 \
+			and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO \
+			and global_position.distance_to(rests) < AT_REST:
+		global_position = rests
 	if tips != Vector3.ZERO:   # (that is not our own speed)
 		var own := pushed
 		if is_on_wall() and own.dot(get_wall_normal()) < 0.0:
@@ -1441,6 +1447,7 @@ func lie_as(pose: Transform3D, pressed: int) -> void:
 # turns, box and all, so everyone sees it (net_game c_state) as they see any other turn; it never swings into a wall.
 const HOME_TURN := 9.0        # how briskly it swings round (a share of what's left a second...)
 const HOME_FASTEST := 7.0     # ...but never faster than this, radians a second (first guesses)
+const AT_REST := 0.0005       # m a step: a disguise standing still that is worked less far than this isn't moved at all
 const HOME_MOVING := 0.7      # m/s: slower than this is standing still
 const HOME_NUDGES := [0.02, 0.04, 0.08]   # m it steps aside for its corners as it turns beside a wall, a step (Ted, Dec 25: a mixer against one)...
 const HOME_ASIDE := 0.5       # ...and no further than this for one turn

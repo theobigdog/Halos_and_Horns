@@ -1,6 +1,7 @@
 # A disguise slides with Ctrl, goes over without, and falls off what doesn't hold it (Ted, Dec 25; tipping.gd, player.gd). Run:
 #   godot --headless --fixed-fps 60 -s res://tests/test_tipping.gd            every fourth kind of prop
 #   ... -- --kinds=all        every kind there is (a few minutes)        -- --only=kinds,ctrl,...   some parts of it
+#   ... -- --maps=all         a copy in the place of real props on every map (else on two)
 extends SceneTree
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -138,9 +139,12 @@ func _run() -> void:
 	player = main.player
 	player.set_role("demon")
 	var all := false
+	var maps := ["restless_acre", "well_done"]
 	for a in OS.get_cmdline_user_args():
 		if a == "--kinds=all":
 			all = true
+		if a.begins_with("--maps="):
+			maps = Array(DirAccess.get_files_at("res://maps")).filter(func(f): return f.ends_with(".json")).map(func(f): return f.get_basename()) if a == "--maps=all" else Array(a.trim_prefix("--maps=").split(","))
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
 	await clear()
@@ -160,6 +164,9 @@ func _run() -> void:
 		await _others()
 	if part("kinds"):
 		await _kinds(1 if all else 4)
+	if part("maps"):
+		for m: String in maps:
+			await _on_map(m)
 	print("test_tipping: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -479,6 +486,61 @@ func _others() -> void:
 		check(worst < 0.02 and turned < 0.01, "%s going over an edge: others are shown just that (%.3f m, %.3f)" % [t, worst, turned])
 		player.test_input = {}
 	other.queue_free()
+
+
+# ---- on the maps: a copy put exactly where a real prop stands (on the ground, terrain, a shelf, another prop) stays there as
+# it does, and doesn't move a hair: nothing about what holds it up may tell the two apart
+func _on_map(m: String) -> void:
+	main.load_map(load("res://scripts/map_data.gd").load_file("res://maps/%s.json" % m))
+	main.role = "demon"
+	main.start_practice()
+	await frames(5)
+	main._start_hunting()
+	main.time_left = 100000.0
+	main.rescue_off = true
+	for b in main.demon_targets():
+		b.queue_free()
+	player = main.player
+	await frames(30)
+	var stand: Array = main.props.filter(func(p) -> bool: return is_instance_valid(p) and p.global_basis.y.y > 0.9995 and not PropLib.is_fixed(p.get_meta("prop_type")))
+	var n := 0
+	var fell := []
+	var crept := []
+	var every := maxi(1, stand.size() / 60)
+	for i in range(0, stand.size(), every):
+		var p: Node3D = stand[i]
+		var t: String = p.get_meta("prop_type")
+		var at := p.global_position
+		var yaw := p.global_rotation.y
+		p.collision_layer = 0
+		player.test_input = {}
+		player.unpossess()
+		player.velocity = Vector3.ZERO
+		player.global_position = at + Vector3.UP * 60.0
+		player.force_possess(t)
+		player.rotation.y = 0.0
+		player.visual_root.rotation.y = yaw
+		player.velocity = Vector3.ZERO
+		player.global_position = at + Vector3.UP * 0.01
+		player._sync_shape()
+		var off := false
+		var put := at
+		for k in 100:
+			await frames(1)
+			if k == 4:
+				put = player.global_position   # (pushed clear of what it touches: that is its body, as ever)
+			off = off or player._tip.off or player._tip.busy()
+		n += 1
+		if off:
+			fell.append("%s at %s, %.2f m from there" % [t, at.snapped(Vector3.ONE * 0.01), put.distance_to(player.global_position)])
+		elif player.is_on_floor() and not await still(40):   # (one half in a wall, as some real ones lie, hangs there: unstick.gd's)
+			crept.append("%s at %s" % [t, at.snapped(Vector3.ONE * 0.01)])
+		p.collision_layer = 1
+	for f in fell:
+		print("      fell: ", f)
+	for f in crept:
+		print("      crept: ", f)
+	check(n >= 20 and fell.is_empty() and crept.is_empty(), "%s: %d copies in real props' places stay put, still (%d fell off, %d crept)" % [m, n, fell.size(), crept.size()])
 
 
 # ---- a broad sample of all there is

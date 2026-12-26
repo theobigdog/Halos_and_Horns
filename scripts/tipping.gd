@@ -560,9 +560,7 @@ func room(p: CharacterBody3D, way: Vector2, a := 0.0) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.collision_mask = p.collision_mask
-	var skip: Array[RID] = [p.get_rid()]
-	for e in p.get_collision_exceptions():
-		skip.append(e.get_rid())
+	var skip := _let_past(p)
 	q.exclude = skip
 	var axis := Vector3.UP.cross(Vector3(way.x, 0.0, way.y)).normalized()
 	var flat := _reach(way)
@@ -579,6 +577,15 @@ func room(p: CharacterBody3D, way: Vector2, a := 0.0) -> bool:
 					and not (p.possessed_index >= 0 and on.get_meta("prop_index", -1) == p.possessed_index):
 				return false
 	return true
+
+
+# Itself, and whatever it is let through just now.
+static func _let_past(p: CharacterBody3D) -> Array[RID]:
+	var out: Array[RID] = [p.get_rid()]
+	for e in p.get_collision_exceptions():
+		if is_instance_valid(e):   # (one that is gone since still counts as one)
+			out.append(e.get_rid())
+	return out
 
 
 # ---------------------------------------------------------------- what holds it up
@@ -612,9 +619,7 @@ func _support(p: CharacterBody3D, sure: bool) -> Dictionary:
 	var yaw := Basis(Vector3.UP, p.shown_yaw())
 	var foot := p.global_position
 	var space := p.get_world_3d().direct_space_state
-	var skip: Array[RID] = [p.get_rid()]
-	for e in p.get_collision_exceptions():
-		skip.append(e.get_rid())
+	var skip := _let_past(p)
 	var q := PhysicsRayQueryParameters3D.new()
 	q.collision_mask = p.collision_mask
 	q.exclude = skip
