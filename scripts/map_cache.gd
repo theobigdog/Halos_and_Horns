@@ -19,8 +19,9 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 
-const FORMAT := 2
+const FORMAT := 3
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
 
 # The dictionaries: script (without folder and .gd) -> its static vars. Only ones whose key says all
@@ -88,6 +89,7 @@ const STORES := {
 	"extra_props": ["_cache"],
 	"keepsake_props": ["_cache"],
 	"paintings": ["_canvas_meshes"],
+	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"],   # the prop's name
 	"penguin_prop": ["_meshes"],
 	"sundry_props": ["_cache"],
 	"tool_props": ["_cache"],
@@ -100,7 +102,8 @@ const STORES := {
 #     finish_banners.gd, finish_land.gd.)
 #   refined_village_c: what the hills write in their survey as they build, only that build reads.
 const ONLY := {
-	"refined_models": ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_"],
+	"refined_models": ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_",
+			"t_", "g_", "arm_", "arrow_", "band_", "city_box_", "city_trash_", "tent_"],
 	"refined_village_c": ["bounds_", "lily_"],
 }
 # Of these not what it starts with:
@@ -128,6 +131,8 @@ const MATERIALS := [
 	["flame_fx", "_mats", "material"],
 	["fine_kit", "_mats", "material"],
 	["hollow_buildings", "_mats", "_mat", "twice"],
+	["music_store", "_mats", "material", "twice"],
+	["house_kit", "_mats", "material", "twice"],
 	["finish2_b17", "_mats", "material"],
 	["finish2_b18", "_mats", "material"],
 	["finish2_b14", "_mats", "material"],
@@ -138,7 +143,7 @@ const MATERIALS := [
 	["demon_den", "_mats", "part_material", "part low"],
 ]
 # ...or there is one of it, and a function that gives it (and what that is given).
-const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
+const ONE_MATERIAL := [["den_graffiti", "material"], ["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
 	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
 	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"], ["peepers", "material"], ["finish2_b12", "thatch"],
 	["finish2_b16", "material", "n_rock"]]
@@ -266,8 +271,8 @@ static func _wanted(n: String, x, val) -> bool:
 
 # An entry's name in any run (a mesh's instance id is another in the next).
 static func _name(n: String, v: String, x) -> String:
-	var id := _id_in(x)
-	return "%s.%s %s" % [n, v, x if id == 0 else "#" + str(x).substr(str(id).length())]
+	var about := _id_in(x)
+	return "%s.%s %s" % [n, v, x if about.size() < 3 else "%s#%s" % ["" if about[1] == null else about[1], "" if about[2] == null else about[2]]]
 
 
 # ---------------- writing ----------------
@@ -332,15 +337,16 @@ static func _entry(n: String, v: String, x, d: Dictionary, w: Dictionary, entrie
 
 
 static func _entry_of(n: String, v: String, x, d: Dictionary, w: Dictionary, entries: Array) -> bool:
-	# (a key that is a mesh's instance id, alone or leading a string, means nothing in another run: it is kept as "that mesh")
-	var id := _id_in(x)
+	# (a key that is a mesh's instance id, alone or in a string, means nothing in another run: it is kept as "that mesh")
+	var about := _id_in(x)
 	var kk = x
-	if id != 0:
-		var at := _where(instance_from_id(id), w)
+	if not about.is_empty():
+		var id: int = about[0]
+		var at := _where(instance_from_id(id), w) if id != 0 else []
 		if at.is_empty() or not _entry(at[0], at[1], at[2], _script(at[0]).get(at[1]), w, entries) or not w["ids"].has(id):
 			_no(n, v, "about a mesh kept nowhere")
 			return false
-		kk = {"@id": w["ids"][id], "rest": str(x).substr(str(id).length()) if x is String else null}
+		kk = {"@id": w["ids"][id], "front": about[1], "rest": about[2]}
 	_shared(d[x], w, entries)
 	var had: int = w["res"].size()
 	var val = _enc(d[x], w)
@@ -374,17 +380,28 @@ static func _no(n: String, v: String, because) -> void:
 	why[s] = why.get(s, 0) + 1
 
 
-static func _id_in(x) -> int:
-	var s := str(x)
-	if not (x is int or x is String) or s.length() < 16:
-		return 0
-	var i := 1 if s.begins_with("-") else 0
-	while i < s.length() and s[i] >= "0" and s[i] <= "9":
+# The mesh a key is about: [its instance id, what the key says before it, and after it (null: the key is the id itself)]. [] when it
+# is about none, [0] when it can't be told: a number as long as an id that is nobody's, or two of them.
+static func _id_in(x) -> Array:
+	if x is int:
+		return [] if absi(x) < 1000000000000000 else ([x, null, null] if is_instance_id_valid(x) else [0])
+	if not x is String or x.length() < 16 or x[0] == "[":   # ("[": a piece told whole, by key() above: its cells and its place are long numbers too)
+		return []
+	var out := []
+	var i := 0
+	while i < x.length():
+		var from := i
+		while i < x.length() and x[i] >= "0" and x[i] <= "9":
+			i += 1
+		if i - from >= 16 and not (from > 0 and x[from - 1] in ".abcdef") and not (i < x.length() and x[i] in ".abcdef"):   # (no decimals, no hashes)
+			if from > 0 and x[from - 1] == "-":
+				from -= 1
+			var id: int = x.substr(from, i - from).to_int()
+			if not out.is_empty() or not is_instance_id_valid(id):
+				return [0]
+			out = [id, x.left(from), x.substr(i)]
 		i += 1
-	if i < 16:
-		return 0
-	var id := s.left(i).to_int()
-	return id if is_instance_id_valid(id) else 0
+	return out
 
 
 # The kept dictionary entry that holds this mesh, other than one being kept just now: [script, var, key], or [].
@@ -544,7 +561,7 @@ static func _args(x, how: String) -> Array:
 	if how == "":
 		return [x]
 	if how == "twice":   # (the number twice, and one more in low detail)
-		return [int(x) / 2, int(x) % 2 == 1]
+		return [int(x) / 2, int(x) % 2 == 1] if x is int else []
 	var s := str(x)
 	if how == "lava":
 		return [int(s.trim_prefix("lava_"))] if s.begins_with("lava_") else []
@@ -575,12 +592,14 @@ static func _material(e: Dictionary):
 # Gives back the names of what can't be kept of this piece.
 static func _read(k: String) -> Dictionary:
 	var p := _path(k)
-	if not FileAccess.file_exists(p):
-		return {}
-	var data = _load(p)
+	var data = _take(p)
 	if data == null:
-		DirAccess.remove_absolute(p)   # (damaged: made again)
-		return {}
+		if not FileAccess.file_exists(p):
+			return {}
+		data = _load(p)
+		if data == null:
+			DirAccess.remove_absolute(p)   # (damaged: made again)
+			return {}
 	hits += 1
 	var live := []        # the file's resources, as they are in this run
 	live.resize((data[1] as Array).size())
@@ -591,7 +610,7 @@ static func _read(k: String) -> Dictionary:
 			var o = _live(int(x["@id"]), data[1], live)
 			if o == null:
 				continue
-			x = o.get_instance_id() if x["rest"] == null else str(o.get_instance_id()) + str(x["rest"])
+			x = o.get_instance_id() if x["rest"] == null else str(x["front"]) + str(o.get_instance_id()) + str(x["rest"])
 		if d.has(x):
 			_match(d[x], e[4], live)   # (made or read already: the entries about its meshes are about those)
 			continue
@@ -614,7 +633,120 @@ static func _load(p: String):
 	if f.get_buffer(16) != _sum(packed):
 		return null
 	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	return data if data is Array and data.size() == 3 else null
+	if not data is Array or data.size() != 3:
+		return null
+	data.append(size)
+	return data
+
+
+# ---------------- ahead of time (Dec 25) ----------------
+# The files the remembered map and its round's props took are noted once they are there (`note`), and the next start reads them on a
+# few threads while the game's own loading screen is up: they come out as plain numbers and lists, and only _read makes meshes
+# of them, one thread at a time as ever. Nothing hangs on it: a file no thread has got to is read when it is asked for, as
+# before, and what nobody asks for (another map, other settings) is dropped.
+# (Not the scripts that are read late: a script being read holds the engine's one lock for that, and cottage.gd loads another meanwhile:
+# two threads at it could wait for each other for good.)
+
+const NOTE := "ahead.json"
+const READERS := 2             # at the most: Godot gives such work about a third of the processors, and others want them too
+const HELD_MOST := 96 << 20    # bytes unpacked and waiting for whoever asks: the threads rest meanwhile
+
+static var _used := {}         # the files this run asked for
+static var _ahead := {}        # file -> what is in it; null while a thread is still reading it
+static var _todo := []         # files no thread has begun with
+static var _held := 0
+static var _readers := 0       # threads at it
+static var _ahead_lock := Mutex.new()   # for all five
+
+
+static func read_ahead() -> void:
+	if not enabled:
+		return
+	var f := FileAccess.open(dir + NOTE, FileAccess.READ)
+	var was = JSON.parse_string(f.get_as_text()) if f != null else null
+	if not was is Dictionary or not was.get("files") is Array or str(was.get("version")) != version():
+		return
+	_ahead_lock.lock()
+	_todo = (was["files"] as Array).map(func(n): return dir + str(n).get_file())
+	_ahead_lock.unlock()
+	_more_readers()
+
+
+static func _more_readers() -> void:
+	_ahead_lock.lock()
+	var n := 0
+	if not _todo.is_empty() and _held < HELD_MOST >> 1:
+		n = clampi((OS.get_processor_count() >> 2) - 1, 0, READERS) - _readers
+		_readers += maxi(n, 0)
+	_ahead_lock.unlock()
+	for i in n:
+		BgTasks.add(_reader, "kept pieces")
+
+
+static func _reader() -> void:
+	while true:
+		_ahead_lock.lock()
+		if BgTasks.stopping or _todo.is_empty() or _held > HELD_MOST:
+			_readers -= 1
+			_ahead_lock.unlock()
+			return
+		var p: String = _todo.pop_front()
+		_ahead[p] = null
+		_ahead_lock.unlock()
+		var data = _load(p)
+		_ahead_lock.lock()
+		if data == null:
+			_ahead.erase(p)   # (gone, or damaged: whoever asks for it finds out)
+		elif _ahead.has(p):   # (not dropped meanwhile)
+			_ahead[p] = data
+			_held += int(data[3])
+		_ahead_lock.unlock()
+
+
+# What was in it, or null: it was not read ahead. (Waits for a thread that is at it just now.)
+static func _take(p: String):
+	for i in 10000:   # (2 s at the most: then it is read here)
+		_ahead_lock.lock()
+		_used[p] = true
+		var got = _ahead.get(p)
+		var begun := _ahead.has(p)
+		if got != null:
+			_ahead.erase(p)
+			_held -= int(got[3])
+		elif not begun:
+			_todo.erase(p)
+		_ahead_lock.unlock()
+		if got != null or not begun:
+			if got != null:
+				_more_readers()
+			return got
+		OS.delay_usec(200)
+	return null
+
+
+# Nobody will ask for the rest.
+static func drop() -> void:
+	_ahead_lock.lock()
+	_todo.clear()
+	_ahead.clear()
+	_held = 0
+	_ahead_lock.unlock()
+
+
+# The remembered map and its round's props are there: what they took is noted for the next start.
+static func note() -> void:
+	drop()
+	if not enabled or not DirAccess.dir_exists_absolute(dir):
+		return
+	_ahead_lock.lock()
+	var files := _used.keys()
+	_ahead_lock.unlock()
+	files = files.filter(func(p): return FileAccess.file_exists(p)).map(func(p): return str(p).get_file())
+	var text := JSON.stringify({"version": version(), "files": files})
+	if not FileAccess.file_exists(dir + NOTE) or FileAccess.get_file_as_string(dir + NOTE) != text:
+		var f := FileAccess.open(dir + NOTE, FileAccess.WRITE)
+		if f != null:
+			f.store_string(text)
 
 
 static func _match(v, e, live: Array) -> void:

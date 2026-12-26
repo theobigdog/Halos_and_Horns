@@ -386,6 +386,7 @@ func _ready() -> void:
 	_load_settings()
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
+		MapCache.read_ahead()
 	else:
 		_open_remembered_map()
 	_show_menu("")
@@ -489,6 +490,7 @@ var _map_token := 0             # counts up when another map is loaded: the work
 var _roofs_asked := 0           # counts up when the roofs must be felt out again: a search under way stops
 var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
+var _map_light := false         # only the worker is at it, on a PC that has drawn the game before: it goes on while the mouse moves, as the title's set does
 var _map_done := 0.0            # how far it is, 0..1
 var _map_slice := 0             # when this frame's slice started (usec)
 var _map_rest := 0              # no slice before this (usec)
@@ -512,7 +514,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and settings_screen == null and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
+			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -534,6 +536,7 @@ func _drop_map_later() -> void:
 	if _map_later == "":
 		return
 	_map_later = ""
+	MapCache.drop()
 	_map_token += 1
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
@@ -541,6 +544,7 @@ func _drop_map_later() -> void:
 func _map_work() -> void:
 	var token := _map_token
 	_map_done = 0.0
+	_map_light = false
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
 	var texts := []
@@ -564,12 +568,14 @@ func _map_work() -> void:
 	var path: String = read[1]
 	if m.is_empty() or path == map_path:   # (the built-in one, already here)
 		_map_later = ""
+		MapCache.drop()
 		_read_editor()
 		return
 	var t := Time.get_ticks_msec()
 	var made := {}
 	_made_lots.append(made)
 	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
+	_map_light = not FirstDraw.fresh
 	var n := 0
 	while n < m["pieces"].size():
 		if not _map_go:
@@ -581,6 +587,7 @@ func _map_work() -> void:
 		if token != _map_token:
 			_free_made(made)
 			return
+	_map_light = false
 	var t2 := Time.get_ticks_msec()
 	_premade = made
 	await load_map(m, path, true)
@@ -589,6 +596,7 @@ func _map_work() -> void:
 		return
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
+	_map_light = not FirstDraw.fresh
 	_next_seed = randi()
 	var sure := PLACED_PROPS + _scattered(_next_seed)
 	for scatter in [false, true]:
@@ -597,7 +605,7 @@ func _map_work() -> void:
 			if not _map_go:
 				await _map_tick
 			if token == _map_token:
-				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 200), "round's props", true)
+				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 600 if _map_hurry else 200), "round's props", true)
 				_ahead.append_array(looks if looks is Array else [])
 			if token != _map_token:
 				_free_ahead()
@@ -607,6 +615,7 @@ func _map_work() -> void:
 	if _map_screen == null or not (FirstDraw.fresh or MapCache.misses > MapCache.hits):
 		_free_ahead()
 	_map_later = ""
+	MapCache.note()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
 
@@ -662,7 +671,7 @@ func _draw_ahead() -> void:
 		FirstDraw.hide(c)
 	add_child(view)   # (the game's own world: it has none of its own)
 	cam.current = true
-	await FirstDraw.reveal(all, view)
+	await FirstDraw.reveal(all, view, not (FirstDraw.fresh or MapCache.misses > MapCache.hits))
 	view.queue_free()
 	looks.queue_free()   # (and the looks in it)
 	_ahead.clear()
@@ -1782,7 +1791,7 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	var was := Models.festive
 	Models.festive = festive
 	var i := from
-	var until := Time.get_ticks_msec() + 200
+	var until := Time.get_ticks_msec() + (600 if _map_hurry else 200)   # (between two lots the worker stands idle for a frame)
 	while i < pieces.size() and token == _map_token and _map_go and not BgTasks.stopping and Time.get_ticks_msec() < until:
 		var p: Dictionary = pieces[i]
 		i += 1

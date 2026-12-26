@@ -64,6 +64,9 @@ func _own_map() -> Dictionary:
 	for k in ["ruin", "cottage", "disco_ball", "oak", "bone_bridge", "hell_well", "fountain", "butcher_shop"]:
 		put.call({"type": "building", "kind": k, "look": 1, "size": [1, 1, 1]})
 	put.call({"type": "building", "kind": "ruin", "look": 2, "size": [1, 1, 1]})
+	for e in [["hell_cottage", 0], ["hell_cottage", 1], ["holy_cottage", 1], ["demon_den", 0]]:   # (Dec 25: kept under another mesh's number, and with another script's materials)
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	put.call({"type": "model", "model": "halloween/tree_dead_large_decorated", "size": [1, 1, 1]})
 	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
 		put.call({"type": "building", "kind": k, "look": 1})
 	put.call({"type": "bouncy_super"})
@@ -315,6 +318,8 @@ func _node(n: Node, path: String, out: Array, moving := false) -> void:
 		line += " layers %d %d" % [n.collision_layer, n.collision_mask]
 	if n is CollisionShape3D:
 		line += " shape %s %s" % [_res(n.shape), n.disabled]
+		for m in n.get_meta_list():   # (what a border's solids are noted as: border_solids.gd, drape.gd)
+			line += " %s=%s" % [m, hash(var_to_bytes(n.get_meta(m)))]
 	if n is GeometryInstance3D and not moving:
 		line += " over %s %s cast %d" % [_res(n.material_override), _res(n.material_overlay), n.cast_shadow]
 	if n is MeshInstance3D:

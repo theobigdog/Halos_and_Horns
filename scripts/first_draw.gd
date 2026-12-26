@@ -12,7 +12,8 @@ extends RefCounted
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const SLOW_MS := 60        # a frame longer than this, and three times the usual, had to wait for something...
 const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at a time from there on
-const MOST := 8            # at most this many new things in one frame
+const MOST := 8            # at most this many new things in one frame...
+const MOST_KNOWN := 48     # ...or of things this PC has drawn before (Dec 25: at 8, two frames each, a second went by on nothing)
 const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or no waits
 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
@@ -99,7 +100,7 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 			n[0] = 4
 			await (Engine.get_main_loop() as SceneTree).process_frame
 		else:
-			await pace(n, view, most_ms)
+			await pace(n, view, most_ms, MOST_KNOWN if known else MOST)
 		if not none and not is_instance_valid(view):
 			return
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)
@@ -114,7 +115,7 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 
 # Two frames (what was just put in or shown is drawn in between), and how many may go together next, in n[0]: twice as
 # many while the frames are quick, one again after a slow one, and then the background gets to catch up.
-static func pace(n: Array, view: SubViewport, most_ms := 0) -> void:
+static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var none := view == null
 	await tree.process_frame
@@ -123,7 +124,7 @@ static func pace(n: Array, view: SubViewport, most_ms := 0) -> void:
 	var took := Time.get_ticks_msec() - t
 	_usual = mini(_usual + 1, maxi(took, 4))
 	if took <= maxi(SLOW_MS, _usual * 3):
-		n[0] = 1 if _cold else mini(n[0] * 2, MOST)   # (some still have to be made as they are drawn, 0.3-1 s each)
+		n[0] = 1 if _cold else mini(n[0] * 2, most)   # (some still have to be made as they are drawn, 0.3-1 s each)
 		return
 	n[0] = 1
 	if took > STALL_MS:
