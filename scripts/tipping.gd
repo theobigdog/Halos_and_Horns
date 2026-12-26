@@ -617,7 +617,7 @@ func _support(p: CharacterBody3D, sure: bool) -> Dictionary:
 			var along := absf(Vector2(lies.y.x, lies.y.z).normalized().dot(ax)) > 0.7
 			hi *= Vector2(1.0, 0.35) if along else Vector2(0.35, 1.0)
 		lo = -hi
-	var ay := ax.orthogonal()
+	var ay := Vector2(-ax.y, ax.x)   # (z, not Vector2.orthogonal()'s -z: a foot longer in front than behind is felt the right way round)
 	var yaw := Basis(Vector3.UP, p.shown_yaw())
 	var foot := p.global_position
 	var space := p.get_world_3d().direct_space_state

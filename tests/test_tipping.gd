@@ -156,6 +156,8 @@ func _run() -> void:
 		await _hold()
 	if part("still"):
 		await _still()
+	if part("drawn"):
+		await _drawn()
 	if part("room"):
 		await _room()
 	if part("spared"):
@@ -486,6 +488,40 @@ func _others() -> void:
 		check(worst < 0.02 and turned < 0.01, "%s going over an edge: others are shown just that (%.3f m, %.3f)" % [t, worst, turned])
 		player.test_input = {}
 	other.queue_free()
+
+
+# ---- as it is drawn, on the way down: on the floor all along (not floating, not sunk), and falling off something it never jumps
+func _drawn() -> void:
+	for t: String in ["furniture/lamp_standing", "halloween/gravestone", "lamp"]:
+		var worst := 0.0
+		var over := false
+		for way: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+			await be(t, Vector3(0, 0.02, 0))
+			await frames(12)
+			for i in 130:
+				player.test_input = {"dir": way if i < 40 else -way if i < 68 else Vector2.ZERO}
+				await frames(1)
+				if player.is_on_floor():
+					worst = maxf(worst, absf(low()))
+			over = over or player.is_tipped()
+		check(over and worst < 0.05, "%s: going over (%s) it is drawn on the floor all the way (%.3f m off it at most)" % [t, over, worst])
+	for off: Vector3 in [Vector3(0.1, 0, 0.12), Vector3(-0.2, 0, 0.05), Vector3(0.0, 0, -0.25)]:
+		await clear()
+		real("pumpkin", Vector3.ZERO)
+		await frames(3)
+		await be("hay", Vector3(0, PropLib.height("pumpkin") + 0.02, 0) + off)
+		var was := INF
+		var up := 0.0
+		var sunk := 0.0
+		var on_it: bool = player.global_position.y > PropLib.height("pumpkin") - 0.1
+		for i in 130:
+			await frames(1)
+			var y := player.global_position.y + low()
+			up = maxf(up, y - was)
+			sunk = maxf(sunk, -y)
+			was = y
+		check(on_it and player.global_position.y < 0.05 and up < 0.05 and sunk < 0.03, "hay coming off a pumpkin (%s): it only ever falls as it is drawn (up %.3f in a step, %.3f into the ground)" % [off, maxf(up, 0.0), sunk])
+	await clear()
 
 
 # ---- on the maps: a copy put exactly where a real prop stands (on the ground, terrain, a shelf, another prop) stays there as

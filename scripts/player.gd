@@ -1378,16 +1378,37 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 	# rest on whatever part of it is lowest now (bumps and corners lift it as it goes over)
 	var lift := 0.0
 	if not _tumble.is_equal_approx(Basis()):
-		var low := INF
+		var low := Vector3.INF
 		for q in _hull(v):
-			low = minf(low, (_tumble * (q - centre) + centre).y)
-		lift = -low if low < INF else 0.0
+			var at := _tumble * (q - centre) + centre
+			if at.y < low.y:
+				low = at
+		lift = -low.y if low.y < INF else 0.0
+		# (over an edge it turns on that, and its far side hangs down past it; so it falls, and comes to the ground)
 		if _tip.edge != INF and _tip.busy():
-			lift = _tip.lift(h)   # (over an edge: it turns on that, and its far side hangs down past it)
+			_hangs = maxf(lift - _tip.lift(h), 0.0)
+		elif is_on_floor() and not _tip.off:
+			_hangs = maxf(_hangs - delta * 6.0, 0.0)
+		if _hangs > 0.0:
+			_hangs = minf(_hangs, _room_under(Basis(Vector3.UP, shown_yaw()) * low))
+			lift -= _hangs
+	else:
+		_hangs = 0.0
 	if not steady:
 		_box_lies()
-	_pose_lift = lerpf(_pose_lift, lift, minf(1.0, delta * 20.0)) if absf(_pose_lift - lift) > 0.0002 else lift
+	var ease := 1.0 if _hangs > 0.0 else minf(1.0, delta * (45.0 if _tip.busy() else 20.0))
+	_pose_lift = lerpf(_pose_lift, lift, ease) if absf(_pose_lift - lift) > 0.0002 else lift
 	_draw_prop_pose(v, centre)
+
+
+var _hangs := 0.0             # m its far side hangs down past the edge it goes over on
+
+# How far below our foot the ground is, under that corner of it.
+func _room_under(corner: Vector3) -> float:
+	var from := Vector3(global_position.x + corner.x, global_position.y + 0.1, global_position.z + corner.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return maxf(global_position.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
 
 
 # Our own box lies the way we do, as it does on every other screen (remote_player.set_pose), once there is room for it to.
