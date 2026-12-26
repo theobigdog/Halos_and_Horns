@@ -21,7 +21,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 
-const FORMAT := 3
+const FORMAT := 4
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
 
 # The dictionaries: script (without folder and .gd) -> its static vars. Only ones whose key says all
@@ -475,6 +475,8 @@ static func _enc_res(o: Object, w: Dictionary):
 	elif o is ArrayMesh:
 		if o.get_blend_shape_count() > 0:
 			return {"@no": "blend shapes"}
+		if o.shadow_mesh != null:
+			return {"@no": "a shadow mesh"}
 		var surfaces := []
 		for s: Dictionary in o.get("_surfaces"):
 			var c := s.duplicate()
@@ -490,7 +492,7 @@ static func _enc_res(o: Object, w: Dictionary):
 			if me is Dictionary and me.has("@no"):
 				return me
 			surfaces.append([c, me])
-		e = {"mesh": surfaces, "name": o.resource_name}
+		e = {"mesh": surfaces, "name": o.resource_name, "box": o.custom_aabb}   # (the box: eyes in a bush that its shader moves about, peepers.gd)
 	elif o is MultiMesh:
 		var me = _enc(o.mesh, w)
 		if me is Dictionary and me.has("@no"):
@@ -512,6 +514,14 @@ static func _enc_res(o: Object, w: Dictionary):
 		e = {"image": [im.get_width(), im.get_height(), im.has_mipmaps(), im.get_format(), im.get_data()]}
 	else:
 		return {"@no": "a %s" % o.get_class()}
+	if not o is Material and not e.has("plain") and not o.get_meta_list().is_empty():   # (what a script has noted on it; a "plain" one's are among its properties)
+		var notes := {}
+		for n in o.get_meta_list():
+			var x = _enc(o.get_meta(n), w)
+			if x is Dictionary and x.has("@no"):
+				return x
+			notes[n] = x
+		e["notes"] = notes
 	w["ids"][id] = w["res"].size()
 	w["res"].append(e)
 	return {"@r": w["ids"][id]}
@@ -809,6 +819,7 @@ static func _live(i: int, res: Array, live: Array):
 		o = ArrayMesh.new()
 		o.set("_surfaces", surfaces)
 		o.resource_name = e["name"]
+		o.custom_aabb = e["box"]
 	elif e.has("multi"):
 		var mesh = _dec(e["of"], res, live) if e["of"] != null else null
 		if mesh is Dictionary:
@@ -834,5 +845,10 @@ static func _live(i: int, res: Array, live: Array):
 			if v is Dictionary and v.has("@no"):
 				return null
 			o.set(n, v)
+	for n in e.get("notes", {}):
+		var v = _dec(e["notes"][n], res, live)
+		if v is Dictionary and v.has("@no"):
+			return null
+		o.set_meta(n, v)
 	live[i] = o
 	return o
