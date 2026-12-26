@@ -1248,6 +1248,27 @@ static func now() -> float:
 	return tk + _offset
 
 
+# The moment the picture now being made shows (Ted, Dec 26: "the beam of darkness is a little jittery" as he runs). The
+# clock itself was read when the beam's turn came in a picture, and that is later by however long the physics step before it
+# took: in one picture in two or three on a fast screen, and longest while you run into things. 25 m out the beam goes 10 m/s,
+# so 5 ms late is 5 cm to and fro against the ground, which is drawn by even steps. So the beam goes on by the same even
+# steps (`delta`), and is only eased toward the clock, which keeps every screen's beam at the same angle.
+const CLOCK_EASE := 0.5      # of what it is off by, a second
+const CLOCK_JUMP := 0.25     # s off (a stall, a new map): set at once
+static var _shown := -1.0e9
+static var _shown_in := -1
+
+static func shown(delta: float) -> float:
+	if preview_time >= 0.0:
+		return preview_time
+	if Engine.get_process_frames() != _shown_in:
+		_shown_in = Engine.get_process_frames()
+		_shown += delta
+		var off := now() - _shown
+		_shown += off if absf(off) > CLOCK_JUMP else off * minf(CLOCK_EASE * delta, 1.0)
+	return _shown
+
+
 static func angle_at(t: float) -> float:
 	return TAU * fposmod(t, PERIOD) / PERIOD
 
@@ -1274,8 +1295,8 @@ func set_kind(kind: String) -> void:
 	rotation.y = angle_at(now())
 
 
-func _process(_delta: float) -> void:
-	rotation.y = angle_at(now())
+func _process(delta: float) -> void:
+	rotation.y = angle_at(shown(delta))
 
 
 # Is `head` (a point in the world) in this beam's cone, with nothing but people and props between? Only scenery
