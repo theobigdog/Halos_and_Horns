@@ -22,12 +22,15 @@ const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
+const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
+const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
 var e := {}
 var holder: Node3D
 var presses := 0
+var placed := 0       # the state its type says it was put on the map in (prop_anims.gd)
 var quiet := false    # (set_state: no sounds)
 var _built := false
 var _p := {}          # what each kind keeps between presses
@@ -114,6 +117,11 @@ func press(n: int) -> void:
 			_hum(odd)
 		"b_toss": _tool_act()
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
+		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
+		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
+			if _find_acts():
+				(_p["acts"]["Body"] as Node3D).set_meta("program", placed / 2)
+			_toggle_act(odd)
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
 			if YardProps.TOGGLES.has(e["kind"]):
@@ -367,8 +375,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id):
-		return [id]   # (town_props.gd: the same, Dec 25)
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id):
+		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -2537,6 +2545,10 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return PoolProps   # (Dec 24)
 	if TownProps.has(id):
 		return TownProps   # (Dec 25)
+	if Sandcastle.has(id):
+		return Sandcastle   # (Dec 25)
+	if FlatTV.has(id):
+		return FlatTV   # (Dec 25)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

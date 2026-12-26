@@ -100,6 +100,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
+			"c_flump", "c_glint", "v_on", "v_off": buf = load("res://scripts/home_sounds.gd").make(rng, sound_name)   # (Dec 25: sandcastle.gd, flat_tv.gd)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer", "b_fire"])
 		_lock.lock()
@@ -130,7 +131,7 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
-	for s in load("res://scripts/town_sounds.gd").ALL:   # (Dec 25)
+	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL:   # (Dec 25)
 		get_sound(s)
 	for s in load("res://scripts/pool_sounds.gd").ALL:   # (Dec 24)
 		get_sound(s)

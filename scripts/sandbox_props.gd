@@ -9,7 +9,7 @@
 #   sandbox_dump_truck    a toy dump truck: chunky tyres with treads, a cab with windows, a red tipper full of sand
 #   sandbox_excavator     a toy digger on tracks: the house, cab, counterweight, a bent boom on a ram, a bucket of sand
 #   sandbox_sandcastle    a sandcastle turned out of a mould: a keep with crenellations, four towers, walls, a gate,
-#                         shells pressed into it and a paper flag on a stick
+#                         shells pressed into it and a paper flag on a stick (sandcastle.gd: E lets it crumble and builds it again)
 # Built like potion_props.gd (kitchen_parts' kit): buckets named "Part:material", one MeshInstance each, named the
 # same on every copy. Every prop stands on its origin (the middle of its footprint, on the ground), front +z.
 # The sand is its own shader (SAND_SHADER, object space: grains, mottling, a damp look where COLOR.a < 1), which the
@@ -21,6 +21,7 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Castle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 
 # id: [label, "cylinder" r h | "box" size, lying (already on its side: it only slides)]
 const SPECS := {
@@ -106,11 +107,15 @@ static func types() -> Dictionary:
 		d["hp"] = int(clampf(20.0 + 100.0 * k, 30.0, 220.0))
 		d["speed"] = snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1)
 		d["mass"] = snappedf(clampf(2.3 * k, 0.3, 4.0) * 0.8, 0.1)   # (hollow plastic: a little lighter)
+		if id == Castle.ID:
+			d["shut"] = Castle.SHUT   # (one placed as a heap is low)
 		out[id] = d
 	return out
 
 
 static func make(type_name: String) -> Node3D:
+	if type_name == Castle.ID:
+		return Castle.make()   # (Dec 25: it crumbles)
 	var root := Node3D.new()
 	if not _cache.has(type_name):
 		var k := {}
@@ -122,7 +127,6 @@ static func make(type_name: String) -> Node3D:
 			"sandbox_funnel": _funnel(k)
 			"sandbox_dump_truck": _dump_truck(k)
 			"sandbox_excavator": _excavator(k)
-			"sandbox_sandcastle": _sandcastle(k)
 		var out := []
 		var names: Array = k.keys()
 		names.sort()
@@ -750,92 +754,6 @@ static func _excavator(k: Dictionary) -> void:
 	_spill(k, Vector3(0.1, 0.05, 0.11))
 	var sand := _s(k, "Sand:sand:Load")
 	P.blob(sand, Vector3(0.07, 0.03, 0.535), Vector3(0.055, 0.045, 0.06), SAND, 0.2, 2.1)
-
-
-# A sandcastle turned out of a mould (damp sand): a keep with mould rings and crenellations, four towers, walls
-# between them with a gate, shells pressed into it, a paper flag on a stick.
-static func _sandcastle(k: Dictionary) -> void:
-	var st := _s(k, "Castle:sand")
-	P.lathe(st, [[0.0, 0.0, SAND], [0.3, 0.0], [0.29, 0.02], [0.27, 0.045], [0.24, 0.06], [0.0, 0.065]], Vector3.ZERO, 40)
-	# the keep
-	P.lathe(st, [[0.0, 0.05, WET], [0.118, 0.05], [0.116, 0.06], [0.113, 0.12], [0.119, 0.126], [0.115, 0.2], [0.121, 0.206], [0.117, 0.28],
-			[0.112, 0.33], [0.0, 0.33]], Vector3(0, 0, 0), 32)
-	_merlons(st, Vector3(0, 0.33, 0), 0.094, 8, Vector3(0.045, 0.045, 0.04))
-	# four towers at the corners, walls between with their own merlons
-	var towers := [Vector3(-0.17, 0, -0.17), Vector3(0.17, 0, -0.17), Vector3(0.17, 0, 0.17), Vector3(-0.17, 0, 0.17)]
-	for t: Vector3 in towers:
-		P.lathe(st, [[0.0, 0.05, WET], [0.072, 0.05], [0.068, 0.12], [0.072, 0.126], [0.064, 0.21], [0.0, 0.21]], t, 22)
-		_merlons(st, t + Vector3(0, 0.21, 0), 0.05, 6, Vector3(0.032, 0.035, 0.03))
-	for i in 4:
-		var a: Vector3 = towers[i]
-		var b: Vector3 = towers[(i + 1) % 4]
-		var mid := (a + b) * 0.5
-		var along := (b - a).normalized()
-		var bas := Basis(along, Vector3.UP, along.cross(Vector3.UP))
-		P.grp(st)
-		P.hbox(st, mid + Vector3(0, 0.115, 0), Vector3(0.24, 0.13, 0.05), WET, bas)
-		for j in 3:
-			P.grp(st)
-			P.hbox(st, mid + along * (j - 1) * 0.07 + Vector3(0, 0.195, 0), Vector3(0.034, 0.03, 0.05), WET, bas)
-		P.grp0(st)
-	# the gate: a dark arched hollow pressed into the front wall
-	var gate := _s(k, "Gate:sand")
-	P.into(gate, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.05, 0.196)), func(t: SurfaceTool) -> void:
-		var arch := []
-		for i in 9:
-			var a := PI * i / 8.0
-			arch.append(Vector2(cos(a) * 0.03, -(0.055 + sin(a) * 0.03)))
-		arch.append(Vector2(-0.03, 0.0))
-		arch.append(Vector2(0.03, 0.0))
-		arch.reverse()
-		P.slab(t, arch, 0.0, 0.003, Color(0.42, 0.33, 0.22, 0.3)))
-	# windows: slots pressed into the keep
-	for a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
-		var dir := Vector3(sin(a), 0, cos(a))
-		P.grp(gate)
-		P.hbox(gate, dir * 0.114 + Vector3(0, 0.24, 0), Vector3(0.018, 0.045, 0.01), Color(0.42, 0.33, 0.22, 0.3), Basis(Vector3.UP, a))
-		P.grp0(gate)
-	# shells pressed in round the base and on the walls
-	var shells := _s(k, "Shells:shell")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2207
-	for i in 7:
-		var a := TAU * (i + rng.randf() * 0.5) / 7.0
-		var dir := Vector3(sin(a), 0, cos(a))
-		var at := dir * 0.27 + Vector3(0, 0.035, 0)
-		var col := SHELL.lerp(PINK, rng.randf_range(0.0, 0.35))
-		P.into(shells, Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.9), at), func(t: SurfaceTool) -> void:
-			_shell(t, 0.022, col))
-	# the flag: a stick from the keep's top, a pennant of paper
-	var stick := _s(k, "Stick:wood")
-	P.tube(stick, [Vector3(0, 0.3, 0), Vector3(0, 0.6, 0)], 0.005, Color(0.85, 0.72, 0.5), 8)
-	var flag := _s(k, "Flag:paper")
-	var fl := [Vector3(0, 0.595, 0), Vector3(0.11, 0.565, 0.005), Vector3(0, 0.525, 0)]
-	CP._tri(flag, fl[0], fl[1], fl[2], PINK, Vector3.BACK)
-
-
-static func _merlons(st: SurfaceTool, at: Vector3, r: float, n: int, s: Vector3) -> void:
-	for i in n:
-		var a := TAU * (i + 0.5) / n
-		var dir := Vector3(sin(a), 0, cos(a))
-		P.grp(st)
-		P.hbox(st, at + dir * r + Vector3(0, s.y * 0.5, 0), s, WET, Basis(Vector3.UP, a))
-	P.grp0(st)
-
-
-# A scallop shell (ribs fanning out), lying in its own x-z plane, its hinge at the origin.
-static func _shell(t: SurfaceTool, r: float, col: Color) -> void:
-	var ribs := 9
-	for i in ribs:
-		var a0 := lerpf(-1.1, 1.1, float(i) / ribs)
-		var a1 := lerpf(-1.1, 1.1, float(i + 1) / ribs)
-		var am := (a0 + a1) * 0.5
-		var p0 := Vector3(sin(a0) * r, 0.0, cos(a0) * r)
-		var p1 := Vector3(sin(a1) * r, 0.0, cos(a1) * r)
-		var pm := Vector3(sin(am) * r * 1.04, 0.006, cos(am) * r * 1.04)
-		var o := Vector3(0, 0.002, 0)
-		CP._tri(t, o, p0, pm, col, Vector3.UP)
-		CP._tri(t, o, pm, p1, col.darkened(0.08), Vector3.UP)
 
 
 const SAND_SHADER := """
