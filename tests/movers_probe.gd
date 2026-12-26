@@ -2,7 +2,8 @@
 # by the round's own clock, and what each game sees of it.
 #   Ben, a demon who joined, becomes one of the two crates on the belt and stays it. Cal, an angel who joined, jumps on as the hunt begins,
 #   crouches through the hatch and stays on. The host knocks the other crate a little way along the belt. He pulls the lever, and again: the
-#   belt and the wheel stand for three seconds. Late joins after that. A server rack is too tall for the hatch: the host shoves it off. Then
+#   belt and the wheel stand for three seconds. Late joins after that. A server rack is too tall for the hatch: the host shoves it off. So is
+#   the decoy that looks like it, which Ben then sets down on the belt (his game carries it, the host pushes it off). Then
 #   Cal and Late cheat: he hangs in the air over the belt, and Late walks through the wall beside the hatch.
 # Everybody's own clock is off by a second or so (--clock-off): the belt goes by the host's.
 extends RefCounted
@@ -18,6 +19,8 @@ const LAND := 0.8            # where along the belt Cal comes down
 const KNOCK := 20.5
 const STOP := 24.0
 const RUN := 27.0
+const DECOY := 29.0          # (as soon after that as there is room for it)
+const DECOY_LIES := 41.0
 const CHEAT := 44.0          # (all honest till then)
 const TELL := 56.0
 const HANG := 3.4            # m over the belt (up to 2.5 m over anything counts as standing on it, everywhere: net_game._has_ground_below)
@@ -121,6 +124,11 @@ func step(p) -> void:
 			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[1].global_position, 1)
 		if _once("rides", t > 5.0):
 			print("movers-probe: %s is a %s, riding: %s" % [me, p.possessed_type, p.ride_at >= 0.0])
+		if not _done.has("decoy") and t > DECOY and t < DECOY + 6.0 and _free() and _once("decoy", true):
+			var r := the("conveyor_belt")
+			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, r._frame.global_transform * (r.path.at(LAND, 0.0, Belt.TOP + 0.05) as Vector3), load("res://scripts/prop_library.gd").type_names().find("server_rack"))
+			p.minion._fidget_timer = INF
+			print("movers-probe: a decoy at %.1f" % t)
 	elif main.state == main.State.HUNTING and me == "Cal":
 		_ride(p, t)
 	elif main.state == main.State.HUNTING and me == "Late":
@@ -185,8 +193,18 @@ func _watch() -> void:
 	for r in main.net.remotes.values():
 		if is_instance_valid(r) and r.visible and r._has_state:
 			_seen(t, "crate" if r.form == "crate" else ("Cal" if r.role == "angel" and r.global_position.y > 0.4 and absf(_s(r.global_position).y) < 0.5 else ""), (r._visual as Node3D).global_position if r.snap and r._visual else r.global_position, crate)
+			if r.form == "server_rack":
+				var at: Vector3 = (r._visual as Node3D).global_position if r.snap and r._visual else r.global_position
+				if _ahead(_s(at).x, 5.0) < 1.0:
+					_done["decoy held"] = true
+				if r._rides_by >= 1.0 and not _done.has("decoy held"):   # (from when it is seen riding till it comes to the hatch)
+					_seen(t, "decoy", at, crate)
+				if _once("decoy lies", t > DECOY_LIES):
+					_lies(r.solid_shape()[1])
 	if main.player.possessed_type == "crate":
 		_seen(t, "crate", main.player.global_position, crate)
+	if is_instance_valid(main.player.minion) and _once("decoy lies", t > DECOY_LIES):
+		_lies(main.player.minion.solid_shape()[1])
 
 	if _once("tell", t > TELL - 2.0):
 		var unix := Time.get_unix_time_from_system()
@@ -195,6 +213,11 @@ func _watch() -> void:
 			print("movers-seen %s %.3f m off in %d pictures (%d over 3 cm)" % [who, _off[who][0], _off[who][1], _off[who][2]])
 			print("movers-gap %s %.3f %.3f" % [who, _off[who][5].x, _off[who][5].y])
 		print("movers-rack %.2f %.2f %.2f" % [main.props[2].global_position.x, main.props[2].global_position.y, main.props[2].global_position.z])
+
+
+# The decoy's middle, and which way it lies.
+func _lies(at: Transform3D) -> void:
+	print("movers-decoy %.2f %.2f %.2f %.2f" % [at.origin.x, at.origin.y, at.origin.z, at.basis.y.y])
 
 
 func _seen(t: float, who: String, at: Vector3, crate: Vector2) -> void:

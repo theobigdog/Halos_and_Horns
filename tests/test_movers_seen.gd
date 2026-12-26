@@ -466,20 +466,27 @@ func _rows() -> void:
 	for l: Array in ran:
 		far[0 if l[0] else 1] += l[1]
 	check(absf(far[0] - far[1] - (3.0 + host.ROOM_FOR) * Belt.SPEED) < 0.85 and far[1] > 5.0, "...on the belt the host lets it go as much faster as the belt goes, and no more (%.1f m in 3 s, %.1f m on the floor)" % far)
-	# held at a hatch: the host has it pushed off by its owner's game
+	# held at a hatch: the host has it pushed off by its owner's game, and a player as well (it asks for every belt and wheel of the map in turn)
 	hatch(r, 2.0, 0.3, 0.2)
+	var w := ride("big_wheel", ORG + Vector3(0, 0, -16))
 	await physics_frame
 	await physics_frame
 	r.path.forget_walls()
 	var there := on_belt(r, sd(r, ORG + Vector3(2.0 - 0.1 - PropLib.dims("pot").x * 0.5 - 0.01, 0, r.path.bend)).x)
-	m["pos"] = there.origin
-	m["yaw"] = there.basis.get_euler().y
-	m["ride_at"] = now
-	host.held_disguises(r)
+	var them: Dictionary = host.peers[3]
+	host._get_or_make_remote(them["eid"])
+	for rec: Dictionary in [m, them]:
+		rec["pos"] = there.origin
+		rec["yaw"] = there.basis.get_euler().y
+		rec["ride_at"] = Rides.host_now()
+	for ask in [r, w]:
+		host.held_disguises(ask)
 	Rides.preview_time += 0.4
 	m["ride_at"] = Rides.host_now()
-	var held: Array = host.held_disguises(r).filter(func(h: Array) -> bool: return h[0] == host.remotes.get(m["eid"]))
-	check(held.size() == 1 and held[0][1] == "pot" and held[0][2] > 0.35, "...waiting at a hatch the host sees it wait %s" % [held.map(func(h: Array) -> float: return h[2])])
+	them["ride_at"] = Rides.host_now()
+	var all: Array = host.held_disguises(w) + host.held_disguises(r)
+	var held: Array = all.filter(func(h: Array) -> bool: return h[0] == host.remotes.get(m["eid"]))
+	check(all.size() == 2 and held.size() == 1 and held[0][1] == "pot" and held[0][2] > 0.35, "...waiting at a hatch the host sees it wait, and a demon who looks like it (%d of them, %s s)" % [all.size(), all.map(func(h: Array) -> float: return h[2])])
 	wire.sent.clear()
 	if host.has_method("shove_minion") and not held.is_empty():
 		host.shove_minion(held[0][0], Vector3(0, 0, 4))
@@ -487,3 +494,4 @@ func _rows() -> void:
 	Rides.preview_time = -1.0
 	host.free()
 	r.free()
+	w.free()

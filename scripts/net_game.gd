@@ -2573,19 +2573,19 @@ func held_disguises(r: Node3D) -> Array:
 		var id: int = who[0]
 		var rec: Dictionary = who[1]
 		var at: float = rec.get("ride_at", -1.0)
+		var since: Dictionary = rec.get_or_add("held_from", {})   # ride -> when, by its own time (the wheel, asked next, knows nothing of who waits on the belt)
 		if not rec.get("in_round", true) or rec.get("form", "") == "" or at < 0.0 or not r.on_its_floor(rec["pos"], at) or now() < float(rec.get("held_told", 0.0)):
-			rec.erase("held_from")
+			since.erase(r.get_instance_id())
 			continue
 		var solid := _solid_of(rec)
 		if r.way_ahead(solid[0], Transform3D(Basis(Vector3.UP, rec["yaw"]), rec["pos"]) * (solid[1] as Transform3D), HELD_NEAR * 2.0) > HELD_NEAR:
-			rec.erase("held_from")
+			since.erase(r.get_instance_id())
 			continue
 		var own: float = r.own(at)
-		if not rec.has("held_from"):
-			rec["held_from"] = own
-		if own > rec["held_from"] and remotes.has(rec["eid"]):
+		var from: float = since.get_or_add(r.get_instance_id(), own)
+		if own > from and remotes.has(rec["eid"]):
 			var late: float = clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
-			out.append([remotes[rec["eid"]], rec["form"], own - rec["held_from"] + late, late])
+			out.append([remotes[rec["eid"]], rec["form"], own - from + late, late])
 	return out
 
 

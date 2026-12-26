@@ -38,7 +38,7 @@ if [ -n "$RELAY_PID" ]; then
 fi
 off=1.7
 for n in Ben Cal; do
-	timeout 130 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --movers-probe --clock-off=$off --quit-after-round > "$OUT/$n.log" 2>&1 &
+	timeout 130 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --movers-probe --clock-off=$off --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	off=-0.9
 	sleep 0.5
@@ -76,6 +76,17 @@ for who in Ben Cal Late; do
 	check "...and the rack that didn't fit lies where the host has it (${l:-?})" "echo '$l $rack' | awk '{exit !(NF == 8 && (\$2-\$6)^2 + (\$3-\$7)^2 + (\$4-\$8)^2 < 0.0009)}'"
 done
 check "...beside the belt" "echo '$rack' | awk '{exit !(\$4 > 2.3 && \$3 < 1.1)}'"
+# (Ben's decoy rides for some three seconds before it is held up)
+for who in host Cal; do
+	l=$(says $who 'movers-seen decoy .*')
+	check "on $who's screen Ben's decoy rides among the goods (${l:-not seen})" "echo '$l' | tr -d '(' | awk '{exit !(\$7 > 40 && \$9 * 20 <= \$7 && \$3 < 0.5)}'"
+done
+decoy=$(says host 'movers-decoy .*')
+for who in Ben Cal Late; do
+	l=$(says $who 'movers-decoy .*')
+	check "...and for $who it lies where the host has it, too tall for the hatch as well (${l:-?})" "echo '$l $decoy' | awk '{exit !(NF == 10 && (\$2-\$7)^2 + (\$3-\$8)^2 + (\$4-\$9)^2 < 0.0025 && (\$5-\$10)^2 < 0.01)}'"
+done
+check "...on the ground beside the belt (${decoy:-?})" "echo '$decoy' | awk '{exit !(\$4 > 2.3 && \$3 < 1.1 && \$3 > 0.1)}'"
 sed '/movers-probe: honest till here/,$d' "$OUT/host.log" > "$OUT/honest"; sed '1,/movers-probe: honest till here/d' "$OUT/host.log" > "$OUT/cheats"
 check "the host refuses nothing while all are honest ($(grep -oE '\[host\] blocked .*' "$OUT/honest" | head -2 | tr -d '\r' | tr '\n' ';'))" "[ -s '$OUT/cheats' ] && ! grep -q '\[host\] blocked' '$OUT/honest'"
 check "...he who hangs in the air over the belt is refused ($(grep -oE '\[host\] blocked Cal: .*' "$OUT/cheats" | head -1 | tr -d '\r'))" "grep -q 'hanging' '$OUT/Cal.log' && grep -q '\[host\] blocked Cal: floating' '$OUT/cheats'"

@@ -561,7 +561,7 @@ func _settle(tell := true) -> void:
 
 
 func _thump(loudness: float) -> void:
-	if _voice and not _voice.playing:
+	if _voice and _as == null and not _voice.playing:
 		_voice.volume_db = linear_to_db(clampf(loudness, 0.1, 1.0))
 		_voice.pitch_scale = randf_range(0.85, 1.15) / sqrt(PropLib.mass(type_name))
 		_voice.play()
