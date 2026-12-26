@@ -230,6 +230,8 @@ func _game(what: String) -> void:
 			on.menu_panel.visible = false
 			on.lobby_panel.visible = true
 			on.lobby_times.visible = what == "lobby"
+			on.lobby_start.visible = what == "lobby"
+			on.lobby_build.visible = what == "lobby"
 			on._look_button.visible = what != "lobby"
 			on.lobby_map_label.visible = what != "lobby"
 			on.mode = "online"
