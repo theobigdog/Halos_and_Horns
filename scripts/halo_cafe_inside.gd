@@ -100,7 +100,7 @@ static func build(b, look: int, HB, c: Dictionary) -> void:
 	b.solid(Vector3(cx0 + 0.03, CASE_SHELF - 0.006, -1.86), Vector3(cx1 - 0.03, CASE_SHELF + 0.006, -1.29))
 	# the espresso machine and its dome
 	b.solid(MACHINE + Vector3(-0.58, 0.0, -0.3), MACHINE + Vector3(0.58, 0.55, 0.3))
-	b.solid(MACHINE + Vector3(-0.23, 0.55, -0.31), MACHINE + Vector3(0.23, 0.98, 0.15))
+	b.solid(MACHINE + Vector3(-0.23, 0.55, -0.15), MACHINE + Vector3(0.23, 0.98, 0.31))
 	# the kitchen: the range and its backguard, the hood and its duct, the sinks, the bench, the refrigerator
 	b.solid(Vector3(RANGE_X - 0.45, FLOOR, -WALL_Z), Vector3(RANGE_X + 0.45, FLOOR + 0.9, -WALL_Z + 0.8))
 	b.solid(Vector3(RANGE_X - 0.45, FLOOR + 0.9, -WALL_Z), Vector3(RANGE_X + 0.45, FLOOR + 1.473, -WALL_Z + 0.26))
@@ -213,13 +213,55 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	P.hbox(K.s(k, "hc_glow"), Vector3((x0 + x1) * 0.5, CASE_HI - 0.02, float(ARC[0]) - 0.035), Vector3(x1 - x0 - 0.06, 0.012, 0.025), c["strip"])
 
 
-# The espresso machine (MACHINE its foot's middle, facing +z): a steel base with a drip tray and grate, a brass body
-# on four feet, an enamel front panel with two pressure gauges and a halo between them, three group heads with their
-# portafilters, a steam wand each side with its valve, a bare cup tray on top inside a gallery rail, a brass dome
-# with a finial, small wings and a halo floating over it (horns and bat wings in hell). Steam rises from both wands
-# and the finial (hc_steam).
+# The espresso machine (MACHINE its foot's middle). Whoever stands behind the counter works it (-z; it faced the customers until
+# Dec 26: _works, turned round); the customers see its back, an enamel panel with a halo on it, and over it a brass dome with a
+# finial, small wings and a halo floating over it (horns and bat wings in hell). Steam rises from both wands and the finial (hc_steam).
 static func _machine(k: Dictionary, c: Dictionary) -> void:
 	var o := MACHINE
+	var hell: bool = c["hell"]
+	var brass := K.s(k, "brass")
+	var gloss := K.s(k, "gloss")
+	var bcol: Color = c["brass"]
+	var turned := Transform3D(Basis(Vector3.UP, PI), o)
+	BK._place(k, turned, ["brass", "chrome", "gloss", "paint", "gilt"], func(kk: Dictionary) -> void: _works(kk, c))
+	for sx: float in [-1.0, 1.0]:
+		_steam(k, turned * Vector3(sx * 0.54, 0.11, 0.26), 0.26, 0.6, c["steam"], 0.3 + sx * 0.2)
+	# its back: the enamel panel in a brass bead
+	P.hbox(gloss, o + Vector3(0, 0.36, 0.274), Vector3(0.88, 0.24, 0.012), c["enamel"])
+	for sy: float in [-1.0, 1.0]:
+		P.hbox(brass, o + Vector3(0, 0.36 + sy * 0.12, 0.277), Vector3(0.9, 0.014, 0.018), bcol)
+		P.hbox(brass, o + Vector3(sy * 0.443, 0.36, 0.277), Vector3(0.014, 0.226, 0.018), bcol)
+	_emblem(k, o + Vector3(0, 0.36, 0.284), 1.6, hell)
+	# the dome, its finial, the halo (or horns) and wings
+	var dome := o + Vector3(0, 0.55, 0.08)
+	P.lathe(brass, [[0.0, 0.0, bcol], [0.22, 0.0], [0.22, 0.04], [0.2, 0.1], [0.15, 0.19], [0.08, 0.25], [0.04, 0.275], [0.035, 0.32],
+			[0.055, 0.34], [0.06, 0.37], [0.045, 0.4], [0.0, 0.42]], dome, 24)
+	var gold := Color("#d8b65e")
+	if hell:
+		for sx: float in [-1.0, 1.0]:
+			CS().horn(gloss, dome + Vector3(sx * 0.13, 0.17, 0.0), Vector3(sx * 0.7, 1.0, 0.1), Vector3(-sx, 0.3, 0.0), 0.24, 0.032, Color("#d9cdb5"), Color("#2a1a16"))
+			HC()._bat_wing(k, dome + Vector3(sx * 0.05, 0.15, 0.0), sx, 0.22)
+	else:
+		CS().torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(18.0)), dome + Vector3(0, 0.52, 0.0)), 0.11, 0.013, gold, 28, 6)
+		for sx: float in [-1.0, 1.0]:
+			HC()._wing(k, dome + Vector3(sx * 0.05, 0.14, 0.0), sx, 0.22, gold)
+	_steam(k, dome + Vector3(0, 0.42, 0.0), 0.2, 0.5, c["steam"], 0.71)
+
+
+# A halo (two horns in hell) standing out of a panel that faces +z.
+static func _emblem(k: Dictionary, at: Vector3, s: float, hell: bool) -> void:
+	if hell:
+		for sx: float in [-1.0, 1.0]:
+			CS().horn(K.s(k, "gloss"), at + Vector3(sx * 0.03 * s, 0.0, 0.0), Vector3(sx * 0.5, 1.0, 0.2), Vector3(-sx, 0.3, 0.0), 0.09 * s, 0.014 * s, Color("#d9cdb5"), Color("#2a1a16"))
+	else:
+		CS().torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), 0.05 * s, 0.008 * s, Color("#d8b65e"), 22, 6)
+
+
+# The side of it that is worked at, facing +z, its foot's middle at the origin: a steel base with a drip tray and grate, a brass body on
+# four feet, an enamel panel with two pressure gauges and a halo between them, three group heads with their portafilters, a steam wand each
+# side with its valve, a bare cup tray on top inside a gallery rail.
+static func _works(k: Dictionary, c: Dictionary) -> void:
+	var o := Vector3.ZERO
 	var hell: bool = c["hell"]
 	var brass := K.s(k, "brass")
 	var chrome := K.s(k, "chrome")
@@ -243,12 +285,7 @@ static func _machine(k: Dictionary, c: Dictionary) -> void:
 		P.into(chrome, Transform3D(fz, g), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.05, 0.0, cc], [0.05, 0.022], [0.042, 0.027], [0.037, 0.019, Color(0.97, 0.96, 0.92)], [0.0, 0.019]], Vector3.ZERO, 20))
 		P.hbox(K.s(k, "paint"), g + Vector3(sx * 0.006, 0.01, 0.021), Vector3(0.004, 0.032, 0.002), Color(0.75, 0.12, 0.1), Basis(Vector3.BACK, -sx * 0.5))
-	var emb := o + Vector3(0, 0.405, 0.16)
-	if hell:
-		for sx: float in [-1.0, 1.0]:
-			CS().horn(gloss, emb + Vector3(sx * 0.03, 0.0, 0.0), Vector3(sx * 0.5, 1.0, 0.2), Vector3(-sx, 0.3, 0.0), 0.09, 0.014, Color("#d9cdb5"), Color("#2a1a16"))
-	else:
-		CS().torus(K.s(k, "gilt"), Transform3D(fz, emb), 0.05, 0.008, Color("#d8b65e"), 22, 6)
+	_emblem(k, o + Vector3(0, 0.405, 0.16), 1.0, hell)
 	# the group heads and portafilters
 	for x: float in [-0.3, 0.0, 0.3]:
 		P.into(chrome, Transform3D(fz, o + Vector3(x, 0.24, 0.14)), func(t: SurfaceTool) -> void:
@@ -263,7 +300,6 @@ static func _machine(k: Dictionary, c: Dictionary) -> void:
 			P.lathe(t, [[0.0, 0.0, cc], [0.024, 0.0], [0.024, 0.03], [0.04, 0.04], [0.04, 0.07], [0.0, 0.075]], Vector3.ZERO, 14))
 		DK.tube(chrome, [o + Vector3(sx * 0.49, 0.3, 0.13), o + Vector3(sx * 0.49, 0.3, 0.2), o + Vector3(sx * 0.52, 0.25, 0.24), o + Vector3(sx * 0.54, 0.16, 0.26),
 				o + Vector3(sx * 0.54, 0.12, 0.26)], 0.008, cc, 8)
-		_steam(k, o + Vector3(sx * 0.54, 0.11, 0.26), 0.26, 0.6, c["steam"], 0.3 + sx * 0.2)
 	# the cup tray on top (bare), its gallery rail
 	P.hbox(chrome, o + Vector3(0, 0.545, -0.06), Vector3(1.0, 0.01, 0.36), cc)
 	var rail := [o + Vector3(-0.5, 0.6, -0.24), o + Vector3(0.5, 0.6, -0.24), o + Vector3(0.5, 0.6, 0.12), o + Vector3(-0.5, 0.6, 0.12), o + Vector3(-0.5, 0.6, -0.24)]
@@ -271,20 +307,6 @@ static func _machine(k: Dictionary, c: Dictionary) -> void:
 	for i in 4:
 		var p: Vector3 = rail[i]
 		DK.tube(chrome, [p + Vector3(0, -0.052, 0), p], 0.008, cc, 6)
-	# the dome, its finial, the halo (or horns) and wings
-	var dome := o + Vector3(0, 0.55, -0.08)
-	P.lathe(brass, [[0.0, 0.0, bcol], [0.22, 0.0], [0.22, 0.04], [0.2, 0.1], [0.15, 0.19], [0.08, 0.25], [0.04, 0.275], [0.035, 0.32],
-			[0.055, 0.34], [0.06, 0.37], [0.045, 0.4], [0.0, 0.42]], dome, 24)
-	var gold := Color("#d8b65e")
-	if hell:
-		for sx: float in [-1.0, 1.0]:
-			CS().horn(gloss, dome + Vector3(sx * 0.13, 0.17, 0.0), Vector3(sx * 0.7, 1.0, 0.1), Vector3(-sx, 0.3, 0.0), 0.24, 0.032, Color("#d9cdb5"), Color("#2a1a16"))
-			HC()._bat_wing(k, dome + Vector3(sx * 0.05, 0.15, 0.0), sx, 0.22)
-	else:
-		CS().torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(18.0)), dome + Vector3(0, 0.52, 0.0)), 0.11, 0.013, gold, 28, 6)
-		for sx: float in [-1.0, 1.0]:
-			HC()._wing(k, dome + Vector3(sx * 0.05, 0.14, 0.0), sx, 0.22, gold)
-	_steam(k, dome + Vector3(0, 0.42, 0.0), 0.2, 0.5, c["steam"], 0.71)
 
 
 # Two crossed cards of steam (hc_steam), standing on `foot`, w wide and h tall.
