@@ -251,6 +251,7 @@ var _room_code := ""          # the relay room code (the host's, or the one we j
 var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
 var _relay_override := ""     # --relay=HOST[:PORT]
+var _steam_way := ""          # --steam: rooms are on Steam instead ("on"), or by a plain address (a test on one PC)
 var _settings := ConfigFile.new()
 var ping_label: Label
 var scoreboard_panel: PanelContainer
@@ -4131,15 +4132,15 @@ func _on_host_pressed() -> void:
 	online_lobby(lobby_names, "lobby")
 
 
-# Hosting through the relay server: friends join with a room code, no port forwarding.
+# Hosting through the relay server (or Steam): friends join with a room code, no port forwarding.
 func _on_host_relay_pressed() -> void:
 	_save_settings()
 	_make_net()
 	_room_code = ""
 	var r := _relay_address()
-	var err: Error = net.host_relay(r[0], r[1], name_edit.text)
+	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), name_edit.text) if _steam_way != "" else net.host_relay(r[0], r[1], name_edit.text)
 	if err != OK:
-		_show_menu("Couldn't reach the relay server (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't reach the relay server (error %d)." % err)
 		return
 	mode = "online"
 	player.net_mode = "server"
@@ -4180,11 +4181,11 @@ func _on_join_pressed() -> void:
 	var err: Error
 	if code != "":
 		var r := _relay_address()
-		err = net.join_relay(r[0], r[1], code, name_edit.text)
+		err = net.join_steam(_steam_way.trim_prefix("on"), code, name_edit.text) if _steam_way != "" else net.join_relay(r[0], r[1], code, name_edit.text)
 	else:
 		err = net.join(address, _port(), name_edit.text)
 	if err != OK:
-		_show_menu("Couldn't start connecting (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't start connecting (error %d)." % err)
 		return
 	mode = "online"
 	player.net_mode = "client"
@@ -4977,9 +4978,9 @@ func online_lobby(names: Array, host_phase: String) -> void:
 		_solo_row.visible = names.size() < 2
 		_solo_pick.select(1 if net.solo_role == "angel" else 0)
 		_rules_summary.text = GameRules.summary(active_rules())
-		if net.using_relay():
+		if net.room_on() != "":
 			if _room_code == "":
-				lobby_info.text = "Opening a room on the relay server..."
+				lobby_info.text = "Opening a room on %s..." % ("the relay server" if net.room_on() == "relay" else net.room_on())
 			else:
 				lobby_info.text = "Room code:  %s\nFriends type it under Join a game. (It's copied, so you can paste it into Discord.)" % _room_code
 		else:
@@ -7526,6 +7527,9 @@ func _apply_volumes() -> void:
 #       godot -- --host-relay --relay=127.0.0.1 ...   then   --join=KX4PZ --relay=127.0.0.1
 # --host hosts directly and --host-relay through the relay server. --join takes an
 # address or a room code. --relay=HOST[:PORT] picks another relay server.
+# --steam: rooms (hosted and joined, the menu's buttons too) are on Steam, not the relay. --host-steam hosts one at once:
+#       godot -- --host-steam ...   then, on a PC with another Steam account,   --join=KX4PZ --steam
+# --steam=127.0.0.1:27916 (both ends): the same by a plain address, without the lobby: two games on one PC.
 
 func _handle_command_line() -> void:
 	var args := {}
@@ -7544,6 +7548,8 @@ func _handle_command_line() -> void:
 		port_edit.text = args["port"]
 	if args.has("relay"):
 		_relay_override = args["relay"]
+	if args.has("steam") or args.has("host-steam"):
+		_steam_way = "on" if args.get("steam", "true") == "true" else args["steam"]
 	if args.has("autobot"):
 		autobot = Autobot.new()
 		autobot.main = self
@@ -7567,8 +7573,8 @@ func _handle_command_line() -> void:
 		add_child(bb)
 	if args.has("practice"):
 		start_practice()
-	elif args.has("host") or args.has("host-relay"):
-		if args.has("host-relay"):
+	elif args.has("host") or args.has("host-relay") or args.has("host-steam"):
+		if args.has("host-relay") or args.has("host-steam"):
 			_on_host_relay_pressed()
 		else:
 			_on_host_pressed()

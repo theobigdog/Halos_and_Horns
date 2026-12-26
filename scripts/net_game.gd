@@ -21,7 +21,9 @@ const Effects = preload("res://scripts/effects.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const RoomPeer = preload("res://scripts/room_peer.gd")   # (what the next two have in common)
 const RelayPeer = preload("res://scripts/relay_peer.gd")
+const SteamPeer = preload("res://scripts/steam_peer.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
@@ -123,18 +125,30 @@ func join(address: String, port: int, player_name: String) -> Error:
 # code. main.online_room_code() gets the code once the relay has opened the room.
 func host_relay(relay_host: String, relay_port: int, player_name: String) -> Error:
 	var peer := RelayPeer.new()
-	var err := peer.host(relay_host, relay_port, MAX_PLAYERS - 1)
+	return _host_room(peer, peer.host(relay_host, relay_port, MAX_PLAYERS - 1), player_name,
+			"Couldn't reach the relay server. Check your internet connection.", "Lost the connection to the relay server.")
+
+
+# The same over Steam's relay (steam_peer.gd). `address`: by plain address instead, for tests on one PC.
+func host_steam(address: String, player_name: String) -> Error:
+	var peer := SteamPeer.new()
+	var err: Error = peer.host_at(address, MAX_PLAYERS - 1) if address != "" else peer.host(str(main.game_build), MAX_PLAYERS - 1)
+	return _host_room(peer, err, player_name, "Steam didn't open a room. Try again in a bit.", "Lost the connection to Steam.")
+
+
+var cant := ""   # why hosting or joining never even started ("" = nothing to add)
+
+func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String, lost: String) -> Error:
 	if err != OK:
+		cant = peer.refusal
 		return err
 	multiplayer.multiplayer_peer = peer
 	is_host = true
 	peer.room_opened.connect(func(code): main.online_room_code(code))
 	multiplayer.peer_connected.connect(_at_the_gate)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.connection_failed.connect(func(): main.online_disconnected(
-			_relay_trouble(peer, "Couldn't reach the relay server. Check your internet connection.")))
-	multiplayer.server_disconnected.connect(func(): main.online_disconnected(
-			_relay_trouble(peer, "Lost the connection to the relay server.")))
+	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(peer, no_room)))
+	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(peer, lost)))
 	peers[1] = _new_record(_clean_name(player_name))
 	peers[1]["outfits"] = _clean_outfits(main.worn_outfits())
 	_broadcast_lobby()
@@ -143,12 +157,22 @@ func host_relay(relay_host: String, relay_port: int, player_name: String) -> Err
 
 func join_relay(relay_host: String, relay_port: int, code: String, player_name: String) -> Error:
 	var peer := RelayPeer.new()
-	var err := peer.join(relay_host, relay_port, code)
+	return _join_room(peer, peer.join(relay_host, relay_port, code), code, player_name, "Couldn't reach the relay server. Check your internet connection.")
+
+
+func join_steam(address: String, code: String, player_name: String) -> Error:
+	var peer := SteamPeer.new()
+	return _join_room(peer, peer.join_at(address) if address != "" else peer.join(code), code, player_name,
+			"Couldn't get through to the host's game over Steam. Try again in a bit.")
+
+
+func _join_room(peer: RoomPeer, err: Error, code: String, player_name: String, cant_connect: String) -> Error:
 	if err != OK:
+		cant = peer.refusal
 		return err
 	multiplayer.multiplayer_peer = peer
 	_my_place.game = code
-	_client_signals(player_name, "Couldn't reach the relay server. Check your internet connection.")
+	_client_signals(player_name, cant_connect)
 	return OK
 
 
@@ -159,11 +183,11 @@ func _client_signals(player_name: String, cant_connect: String) -> void:
 	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, "The host left the game.")))
 
 
-# The relay's reason, when it gave one (wrong code, game full...).
+# The relay's reason (or Steam's), when it gave one (wrong code, game full...).
 static func _relay_trouble(peer, fallback: String) -> String:
-	if peer is RelayPeer and peer.refusal != "":
+	if peer is RoomPeer and peer.refusal != "":
 		return peer.refusal
-	if peer is RelayPeer and peer.ended != "":   # (what really ended it, not a guess: Dec 20)
+	if peer is RoomPeer and peer.ended != "":   # (what really ended it, not a guess: Dec 20)
 		return peer.ended
 	return fallback
 
@@ -185,12 +209,14 @@ func _exit_tree() -> void:
 	var peer = multiplayer.multiplayer_peer if is_inside_tree() else null
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_my_place.forget()
-	if peer is RelayPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+	if peer is RoomPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		peer.close()
 
 
-func using_relay() -> bool:
-	return multiplayer.multiplayer_peer is RelayPeer
+# What this game's room is on: "relay", "Steam", or "" (by address: no room, and no code).
+func room_on() -> String:
+	var peer = multiplayer.multiplayer_peer
+	return peer.place() if peer is RoomPeer else ""
 
 
 func leave() -> void:
@@ -552,7 +578,7 @@ func _as_they_were(id: int) -> Dictionary:
 func _how_gone(rec: Dictionary, relay_says: String) -> String:
 	if rec.has("kicked"):
 		return "kicked"
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		return "left" if relay_says == "left" else "lost"
 	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
 
@@ -581,7 +607,7 @@ func _on_peer_disconnected(id: int) -> void:
 	build_cams.erase(id)
 	build_can.erase(id)
 	var how := ""
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		how = multiplayer.multiplayer_peer.left_how(id)
 	print("[host] %s left%s" % [rec["name"], "" if how in ["", "left", "?"] else " (%s)" % how])
 	if how.begins_with("connection lost"):
@@ -786,7 +812,7 @@ func _throw_out(id: int, what: String) -> void:
 # What the host has seen of somebody, for a report.
 func _facts(id: int) -> Array:
 	var rec: Dictionary = peers[id]
-	var out := ["Room: %s, map: %s, version %s" % ["relay" if using_relay() else "direct", main.map_data.get("name", "?"), main.game_version],
+	var out := ["Room: %s, map: %s, version %s" % [room_on() if room_on() != "" else "direct", main.map_data.get("name", "?"), main.game_version],
 			"Ping: %d ms" % ping_to(id), "This round: %d throws, %d hits" % [rec["throws"], rec["hits"]], "Known by: %s" % ", ".join(rec.get("keys", [])),
 			"", "What the host refused of theirs:"]
 	var refused: Array = rec.get("refused", [])
@@ -1987,7 +2013,7 @@ var _quiet_said := 0
 
 func _tick_quiet() -> void:
 	var peer = multiplayer.multiplayer_peer
-	if not peer is RelayPeer or peer.quiet_ms() < QUIET_SAY_MS or Time.get_ticks_msec() - _quiet_said < 1000:
+	if not peer is RoomPeer or peer.quiet_ms() < QUIET_SAY_MS or Time.get_ticks_msec() - _quiet_said < 1000:
 		return
 	_quiet_said = Time.get_ticks_msec()
 	main.online_quiet(peer.quiet_ms() / 1000)
@@ -4450,9 +4476,9 @@ func s_fx(kind: String, args: Array) -> void:
 # ---------------- ping and the Tab roster ----------------
 
 # Round-trip time in milliseconds, as measured by the network library (or by
-# relay_peer.gd, through the relay).
+# room_peer.gd, through the relay or Steam).
 func ping_to(id: int) -> int:
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		return multiplayer.multiplayer_peer.ping_to(id)
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if enet == null:
