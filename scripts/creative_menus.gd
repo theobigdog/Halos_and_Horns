@@ -77,6 +77,7 @@ const FAMILIES := {
 	"building:fruit_mango": "Mango", "building:fruit_mango_cut": "Mango",
 	"prop:fruit_bananas_yellow": "Bunch of bananas", "prop:fruit_bananas_green": "Bunch of bananas",
 	"prop:fruit_watermelon": "Watermelon", "prop:fruit_watermelon_cut": "Watermelon", "prop:fruit_watermelon_giant": "Watermelon",
+	"prop:tv_flat_stand": "Flat screen TV", "prop:tv_flat_mounted": "Flat screen TV",   # (Dec 25: flat_tv.gd)
 }
 
 

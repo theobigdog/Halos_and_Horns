@@ -367,7 +367,9 @@ const TRAILS := {
 		["frostfire", "Frostfire", "#bfeaff"], ["venom_flame", "Venom", "#a8e01c"], ["ghostfire", "Ghostfire", "#a8ffe8"],
 		["chroma_cycle", "Chroma Cycle", "#ff60c0"], ["aurora_flame", "Aurora", "#40f0a0"],
 		# (Dec 16, Ted: the Infernal Dragon "will need to have a Flame color/effect added", so his full set has an aura)
-		["dragonfire", "Dragonfire", "#d23a1e"]],
+		["dragonfire", "Dragonfire", "#d23a1e"],
+		# (Dec 25, Ted: The Griefer's own flame, purple and green. Its name is written here and nowhere else.)
+		["griefer_flame", "Sour Grapes", "#8a3df0"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -784,8 +786,12 @@ const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt",
 	"TheoAngel": "circuit_block",
 	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
 	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
-	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "green",
+	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "griefer_flame",
 	"InfernalDragon": "dragonfire"}
+# What was a character's own before they got a new one: it still completes their set, so nobody who has the whole set loses
+# its aura and team bonus to an update, and the set wears it while its owner hasn't got the new one (Dec 25: The Griefer
+# burned with the Green flame until he got his own).
+const OLD_TRAILS := {"TheoDemon": "green"}
 
 
 # The blessing or flame of `head`'s own outfit ("" when it has none, or that one isn't in this game yet).

@@ -116,7 +116,8 @@ func _round(role: String) -> void:
 	main.role = role
 	main.start_round()
 	await physics_frame
-	main.time_left = 0.0
+	if main.state == main.State.HIDING:   # (an angel's hunt is on already)
+		main.time_left = 0.0
 	for i in 5:
 		await physics_frame
 	main.time_left = 100000.0

@@ -3,7 +3,7 @@
 # sans Skin (color) should have a unique aura effect"; then "remember to factor flame into the demon's auras"). Looks
 # only: no gameplay, no sound, no light.
 #   - **Who qualifies** (`full_set`): head, upper and lower all one character's, its own crown (Characters.set_crown:
-#     its CROWN, SET_CROWNS, "none" for BARE_CROWN), and its own blessing or flame (Characters.OWN_TRAILS). The skin
+#     its CROWN, SET_CROWNS, "none" for BARE_CROWN), and its own blessing or flame (Characters.OWN_TRAILS; OLD_TRAILS: the one before it). The skin
 #     colour is ignored. A character with no crown or no blessing/flame of its own has no full set.
 #   - **Which ones glow** (`AURAS`): one entry per character, so an angel's aura later is one line. `look` picks the
 #     shader's branch (0 is a plain one coloured by `colors`, `shape` 0 soft dot / 1 four-pointed glint: an entry
@@ -149,7 +149,8 @@ static func full_set(o: Dictionary, role: String) -> String:
 	var trail: String = C.own_trail(h, role)
 	if trail == "" and h == str(C.SaraSet.TALL_BODY.get(role, "")):
 		trail = str(C.SaraSet.TRAILS[role])   # (that set's trail is its own, in no list: Characters.OWN_TRAILS)
-	if trail == "" or str(o.get("trail", "")) != trail:
+	var worn := str(o.get("trail", ""))
+	if trail == "" or worn == "" or (worn != trail and worn != str(C.OLD_TRAILS.get(h, ""))):
 		return ""
 	# (its crown: the head's own set crown, or its first's for a variant head: Vesper wears the Angler's lure)
 	var crowns := [str(C.set_crown(head)), str(C.set_crown(h))].filter(func(c): return c != "")

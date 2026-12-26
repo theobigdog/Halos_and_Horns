@@ -8,6 +8,7 @@
 # --measure draws at 1920 x 1080 and prints, instead of a picture, what each shot costs: the graphics card's time a frame, draws, triangles.
 # --walk=x,z,x,z;... leaves the footprints of somebody who walked that way (a snowy map).
 # --parts with it: the first shot again and again, each time without one sort of thing, to see what that sort costs.
+# --plain leaves out the words over the shrine.
 # --low loads the map on Low from the start, as a player on Low has it. Compare maps with it on a card nothing else is using
 # (on a busy one the "best" frame comes nearest to the truth).
 extends SceneTree
@@ -70,6 +71,9 @@ func _go() -> void:
 					var side := (b - a).normalized().rotated(Vector3.UP, PI * 0.5) * 0.1
 					for n in int(a.distance_to(b) / 0.28):
 						t.stamp(a.move_toward(b, n * 0.28) + side * (1.0 if n % 2 else -1.0), 0.3)
+	if args.has("plain"):
+		for l: Label3D in world.find_children("*", "Label3D", true, false):
+			l.visible = l.billboard == BaseMaterial3D.BILLBOARD_DISABLED
 	cam = Camera3D.new()
 	cam.far = 4000.0
 	vp.add_child(cam)

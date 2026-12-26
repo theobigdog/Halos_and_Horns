@@ -83,7 +83,8 @@ func as_role(role: String) -> void:
 	main.role = role
 	main.start_practice()
 	await frames(5)
-	main.time_left = 0.0
+	if main.state == main.State.HIDING:   # (an angel's hunt is on already)
+		main.time_left = 0.0
 	await frames(5)
 	main.time_left = 99999.0
 	main.player.frozen = false

@@ -126,7 +126,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start", "tub_lights", "tub_color", "tub_jets"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start", "tub_lights", "tub_color", "tub_jets", "no_bars", "no_sign"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -208,6 +208,7 @@ var _broken_check: CheckBox
 var _lit_check: CheckBox
 var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
 var _tub_picks := {}           # a hot tub's lights, their color, its jets (Dec 25): key -> OptionButton
+var _pool_checks := {}        # a resort pool's bars and sign (Dec 25): key -> CheckBox (on: the map has no such key)
 var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
 var _motion_check: CheckBox
@@ -639,6 +640,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Firepit.set_fire(hbn, p["fire"])   # (its Fire row: Dec 22)
 			if HollowBuildings.is_of(p["kind"], "HotTub"):
 				HollowBuildings.HotTub.set_up(hbn, p)   # (its three rows: Dec 25)
+			if p["kind"] == "resort_pool":
+				load("res://scripts/resort_hotel_pool.gd").set_up(hbn, p)   # (its two boxes: Dec 25)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
 			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
@@ -5636,6 +5639,19 @@ func _build_ui() -> void:
 		_rows[tub[0]].visible = false
 		_inspector.add_child(_rows[tub[0]])
 		_tub_picks[tub[0]] = [tub_pick, tub[2]]
+	# A resort pool's bars and its sign (Dec 25)
+	_rows["pool"] = HBoxContainer.new()
+	_label(_rows["pool"], "With")
+	for off: Array in [["no_bars", "Bars", "The two rails at its end, down to the floor in a deep pool. Without them you climb out anywhere: Jump"], ["no_sign", "Lifeguard sign", "The sign on the far rim"]]:
+		var pool_check := CheckBox.new()
+		pool_check.text = off[1]
+		pool_check.tooltip_text = off[2]
+		pool_check.focus_mode = Control.FOCUS_NONE
+		pool_check.toggled.connect(func(on: bool): set_value(selected, off[0], not on))
+		_rows["pool"].add_child(pool_check)
+		_pool_checks[off[0]] = pool_check
+	_rows["pool"].visible = false
+	_inspector.add_child(_rows["pool"])
 	# A row of house or cottage backs, normal or run down (Ted, Dec 21)
 	_rough_row = HBoxContainer.new()
 	_label(_rough_row, "Look")
@@ -6773,6 +6789,9 @@ func _sync_inspector() -> void:
 	_rows["fire"].visible = HollowBuildings.Firepit.has(bkind)
 	if _rows["fire"].visible:
 		_fire_pick.select(maxi(HollowBuildings.Firepit.FIRES.find(str(p.get("fire", ""))), 0))
+	_rows["pool"].visible = bkind == "resort_pool"
+	for off: String in _pool_checks:
+		_pool_checks[off].set_pressed_no_signal(p.get(off, false) != true)
 	for tub_key: String in _tub_picks:
 		_rows[tub_key].visible = HollowBuildings.HotTub.has(bkind)
 		_tub_picks[tub_key][0].select(maxi((_tub_picks[tub_key][1] as Array).find(str(p.get(tub_key, ""))), 0))
