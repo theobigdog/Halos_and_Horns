@@ -31,6 +31,7 @@ const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
+const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -191,6 +192,7 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
 		t[id] = {"kind": PoolProps.act(id)}
+	t[CoffinDance.ID] = {"kind": CoffinDance.KIND}   # (Dec 26)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
@@ -290,6 +292,8 @@ static func is_rocket(type_name: String) -> bool:
 static func verb(type_name: String) -> String:
 	if Sandcastle.VERBS.has(kind(type_name)):   # (Dec 25)
 		return Sandcastle.VERBS[kind(type_name)]
+	if CoffinDance.VERBS.has(kind(type_name)):   # (Dec 26)
+		return CoffinDance.VERBS[kind(type_name)]
 	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)

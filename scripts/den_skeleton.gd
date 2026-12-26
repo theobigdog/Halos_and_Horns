@@ -304,22 +304,24 @@ static func _shin(st: SurfaceTool, knee: Vector3, ankle: Vector3, lat: Vector3, 
 
 # A whole leg from hip to knee to ankle, and the foot hanging limp off the ankle (droop: how far its toes
 # point down the line of the shin, radians). sx = +1 the +x leg, -1 the other.
-static func _leg(st: SurfaceTool, hip: Vector3, knee: Vector3, ankle: Vector3, sx: float, droop: float) -> void:
+# (shin and foot: where those go instead, for a leg in three parts that can move: coffin_dance.gd, Dec 26)
+static func _leg(st: SurfaceTool, hip: Vector3, knee: Vector3, ankle: Vector3, sx: float, droop: float, shin: SurfaceTool = null, foot: SurfaceTool = null) -> void:
 	var d1 := (knee - hip).normalized()
 	var d2 := (ankle - knee).normalized()
 	var f1 := -(d2 - d1 * d2.dot(d1)).normalized()   # (the knee only folds one way: the shin goes behind the thigh)
 	var f2 := (d1 - d2 * d1.dot(d2)).normalized()
 	_femur(st, hip, knee, d1.cross(f1) * -sx, f1)
-	_shin(st, knee, ankle, d2.cross(f2) * -sx, f2)
+	_shin(shin if shin != null else st, knee, ankle, d2.cross(f2) * -sx, f2)
 	var z := f2 * cos(droop) + d2 * sin(droop)
 	var y := f2 * sin(droop) - d2 * cos(droop)
-	_foot(st, Transform3D(Basis(y.cross(z), y, z), ankle + d2 * 0.012), -sx)
+	_foot(foot if foot != null else st, Transform3D(Basis(y.cross(z), y, z), ankle + d2 * 0.012), -sx)
 
 
 # An arm: the humerus from the shoulder to the elbow, then the two bones of the forearm to the wrist.
 # across = the way the thumb side of the wrist faces. head: draw the ball at the shoulder; lean: one point
 # fewer on the ulna, a coarser ball, no caps at the wrist (the maiden's budget).
-static func _arm(st: SurfaceTool, sh: Vector3, el: Vector3, wr: Vector3, across: Vector3, head := true, lean := false) -> void:
+# (fore: where the forearm goes instead, as _leg's shin)
+static func _arm(st: SurfaceTool, sh: Vector3, el: Vector3, wr: Vector3, across: Vector3, head := true, lean := false, fore: SurfaceTool = null) -> void:
 	var d1 := (el - sh).normalized()
 	var d2 := (wr - el).normalized()
 	var f := d2 - d1 * d2.dot(d1)   # (the elbow folds the forearm toward the arm's front)
@@ -330,6 +332,8 @@ static func _arm(st: SurfaceTool, sh: Vector3, el: Vector3, wr: Vector3, across:
 	if head:
 		K._blob(st, sh, Vector3(0.021, 0.021, 0.021), K.OLD_BONE, {"lat": 3, "lon": 4 if lean else 5}, Basis(hinge, d1, f))
 	_long(st, sh + d1 * 0.006, el - d1 * 0.006, 0.0105, P_HUMERUS, {"side": hinge, "bow": -f * 0.005, "flat1": Vector2(1.45, 0.6), "caps": 3})
+	if fore != null:
+		st = fore
 	var ac := (across - d2 * across.dot(d2)).normalized()
 	# the ulna (little-finger side: its thick hooked end is the point of the elbow) and the radius (thumb
 	# side: a small round head at the elbow, broad at the wrist)
@@ -462,7 +466,7 @@ static func _process(st: SurfaceTool, foot: Vector3, out: Vector3, reach: Vector
 
 
 # A run of n vertebrae along a curve from a (leaving along ta) to b (arriving along tb); x = across the body.
-static func _run(st: SurfaceTool, a: Vector3, ta: Vector3, b: Vector3, tb: Vector3, x: Vector3, n: int, r0: float, r1: float, proc: float, droop: float, wings: float) -> void:
+static func _run(st: SurfaceTool, a: Vector3, ta: Vector3, b: Vector3, tb: Vector3, x: Vector3, n: int, r0: float, r1: float, proc: float, droop: float, wings: float, each := []) -> void:
 	var ln := a.distance_to(b)
 	var c1 := a + ta * ln * 0.36
 	var c2 := b - tb * ln * 0.36
@@ -475,7 +479,7 @@ static func _run(st: SurfaceTool, a: Vector3, ta: Vector3, b: Vector3, tb: Vecto
 	for i in n:
 		var t := (i + 0.5) / n
 		var up := a.bezier_derivative(c1, c2, b, t).normalized()
-		_vert(st, a.bezier_interpolate(c1, c2, b, t), up, up.cross(x), lerpf(r0, r1, float(i) / maxi(n - 1, 1)), arc / n * 0.8, proc, droop, wings)
+		_vert(each[i] if each.size() == n else st, a.bezier_interpolate(c1, c2, b, t), up, up.cross(x), lerpf(r0, r1, float(i) / maxi(n - 1, 1)), arc / n * 0.8, proc, droop, wings)
 
 
 # ---------------------------------------------------------------- the rib cage
