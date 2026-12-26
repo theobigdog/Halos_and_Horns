@@ -6,6 +6,8 @@
 #   --shots=all, or some of SHOTS   --look=0..3, or "all" (each look's own picture)   --color=#336699   --low (Low graphics)
 #   --pos=x,y,z --at=x,y,z --fov=60 --only=belt|wheel|carousel --out=name   one picture from anywhere
 #   --scale=x,y,z   the piece's size
+#   --cost          no pictures: what the piece costs to draw from there, 1920 x 1080 (shown and hidden by turns, the middle
+#                   one of many). Add --gpu-index 1 before -s for the built-in graphics; compare with --shots=car_near
 extends SceneTree
 
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
@@ -204,6 +206,23 @@ func _tris(n: Node) -> int:
 	return t
 
 
+func _cost(vp: SubViewport, what: String) -> void:
+	var piece: Node3D = _room.get_child(0)
+	var took := [[], []]
+	for turn in 10:
+		piece.visible = turn % 2 == 0
+		for f in 26:
+			await process_frame
+			if f > 5:   # (the card answers a few frames late)
+				took[turn % 2].append(RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()))
+	piece.visible = true
+	for t: Array in took:
+		t.sort()
+	var on: float = took[0][took[0].size() / 2]
+	var off: float = took[1][took[1].size() / 2]
+	print("cost of %s: %.2f ms (%.2f with it, %.2f without)" % [what, on - off, on, off])
+
+
 func _go() -> void:
 	var args := {}
 	for a in OS.get_cmdline_user_args():
@@ -218,6 +237,10 @@ func _go() -> void:
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	get_root().add_child(vp)
+	if args.has("cost"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		vp.size = Vector2i(1920, 1080)
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 	var stage := Node3D.new()
 	vp.add_child(stage)
 	var env := WorldEnvironment.new()
@@ -285,6 +308,9 @@ func _go() -> void:
 			_cam.look_at(from + shot[2], Vector3.FORWARD if absf((shot[2] - shot[1] as Vector3).normalized().y) > 0.99 else Vector3.UP)
 			for f in 14:
 				await process_frame
+			if args.has("cost"):
+				await _cost(vp, "%s, look %d" % [s[0], look])
+				continue
 			var file := "res://tools/previews/movers_%s_%d.png" % [s[0], look]
 			vp.get_texture().get_image().save_png(file)
 			print("wrote " + file)
