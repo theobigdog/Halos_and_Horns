@@ -116,12 +116,12 @@ static func _bar(kv: Dictionary) -> void:
 				[0.021, 0.35, Color(0.82, 0.78, 0.7, 0.8)], [0.031, 0.366], [0.0355, 0.389], [0.0325, 0.409], [0.0215, 0.424], [0.0, 0.43]], Vector3.ZERO, 20))
 		# (the spout on the barman's side too: a swan neck, high enough for a tankard under it, over a little drip tray. It poured toward the
 		# customers, and lower than any mug, until Dec 26)
-		DK.tube(ir, [at + Vector3(0, 0.085, -0.028), at + Vector3(0, 0.1, -0.05), at + Vector3(0, 0.15, -0.068), at + Vector3(0, 0.215, -0.08), at + Vector3(0, 0.245, -0.104),
-				at + Vector3(0, 0.236, -0.133), at + Vector3(0, 0.205, -0.146), at + Vector3(0, 0.178, -0.148)], 0.0105, brass, 12)
-		P.lathe(ir, [[0.0, 0.0, Color(0.05, 0.04, 0.03)], [0.009, 0.0], [0.0105, -0.002, brass], [0.0145, 0.0], [0.0145, 0.01], [0.0105, 0.018]], at + Vector3(0, 0.17, -0.148), 12)
+		DK.tube(ir, [at + Vector3(0, 0.085, -0.028), at + Vector3(0, 0.1, -0.05), at + Vector3(0, 0.205, -0.078), at + Vector3(0, 0.245, -0.104),
+				at + Vector3(0, 0.236, -0.133), at + Vector3(0, 0.205, -0.146), at + Vector3(0, 0.178, -0.148)], 0.0105, brass, 10)
+		P.lathe(ir, [[0.0, 0.0, Color(0.05, 0.04, 0.03)], [0.009, 0.0], [0.0105, -0.002, brass], [0.0145, 0.0], [0.0145, 0.01], [0.0105, 0.018]], at + Vector3(0, 0.17, -0.148), 10)
 		P.hbox(ir, Vector3(x, top + 0.01, z0 + 0.055), Vector3(0.17, 0.012, 0.13), brass.darkened(0.25))
-		for i in 5:
-			P.hbox(ir, Vector3(x - 0.06 + i * 0.03, top + 0.0175, z0 + 0.055), Vector3(0.012, 0.003, 0.11), brass)
+		for i in 4:
+			load("res://scripts/bakery_kitchen.gd")._box_but(ir, Vector3(x - 0.057 + i * 0.038, top + 0.0175, z0 + 0.055), Vector3(0.015, 0.003, 0.11), brass, [Vector3.DOWN])
 	# the stillage: two rails on legs, the kegs lying on it heads toward the bar, each tapped
 	var sy := FY + KEG_Y - 0.3
 	for z: float in [STILL[2] + 0.12, STILL[3] - 0.08]:
