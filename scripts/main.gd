@@ -461,9 +461,11 @@ func _finish_loading() -> void:
 		if title_screen != null and title_screen.visible:
 			title_screen.reveal()
 	var token := _map_token
-	while title_screen != null and not title_screen.built():   # (one lot of new shaders at a time)
+	# (one lot of new shaders at a time: only a start without last run's waits for the title's set. Else the worker takes the map and
+	# the set turn about, and once somebody waits for the map it has the worker to itself: title_screen.paused)
+	while FirstDraw.fresh and not _map_hurry and title_screen != null and not title_screen.built():
 		await get_tree().process_frame
-	while is_instance_valid(screen):   # (reading the map takes a second or two in one go: it stopped the fade halfway)
+	while is_instance_valid(screen) and not _map_hurry:   # (the fade first)
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()

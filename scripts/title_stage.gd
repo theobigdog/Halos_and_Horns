@@ -224,6 +224,8 @@ static func ground_y(p: Vector3) -> float:
 	return h
 
 
+var waits := Callable()            # title_screen.gd: true while the next part must wait (somebody waits for the map, or plays)
+
 func _beat(what: String) -> void:
 	parts_in += 1
 	if not still:
@@ -231,6 +233,8 @@ func _beat(what: String) -> void:
 	FrameProbe.note("")
 	print("title stage: %s %d ms" % [what, Time.get_ticks_msec() - _beat_ms])
 	await get_tree().process_frame
+	while waits.is_valid() and waits.call():
+		await get_tree().process_frame
 	FrameProbe.note("title after " + what)
 	_beat_ms = Time.get_ticks_msec()
 
