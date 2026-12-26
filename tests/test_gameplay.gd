@@ -71,15 +71,10 @@ func _run() -> void:
 	check(main.role == "angel", "game starts on the angel side")
 	check(main.bots_left == 3, "3 bot demons spawned (got %d)" % main.bots_left)
 	check(get_nodes_in_group("prop").size() == 45, "45 props spawned")
-	check(player.frozen, "angel is frozen during the hiding period")
-	main.time_left = 0.0
-	for i in 30:   # (a slow frame can delay the switch a tick or two)
-		await frames(1)
-		if main.state == main.State.HUNTING:
-			break
-	await frames(2)
-	check(main.state == main.State.HUNTING, "hunting starts after the hiding period")
-	check(not player.frozen, "angel can move once hunting starts")
+	# (no 30 s of hiding for an angel in Practice: Dec 25. More of it in test_practice_start)
+	check(main.state == main.State.HUNTING, "the hunt is on at once")
+	check(not player.frozen, "...the angel can move")
+	check(not main.blind_rect.visible, "...and see")
 
 	var hits := [0]
 	player.hit_confirmed.connect(func(): hits[0] += 1)
@@ -357,7 +352,6 @@ func _run() -> void:
 	# ---- Angel: throw stamina + head bob ----
 	main.role = "angel"
 	main.start_round()
-	main.time_left = 0.0
 	await frames(3)
 	# Click as fast as possible for 4 seconds (try every frame), count throws per second.
 	var per_second := [0, 0, 0, 0]

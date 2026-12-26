@@ -256,10 +256,17 @@ func _over_with() -> void:
 	check(absf(player.pivot.position.y - player._pivot_base) < 0.15, "...and left alone it gets there")
 
 
+# An angel waiting for the hunt, as online (in Practice it is on at once: Dec 25).
+func hide_again() -> void:
+	main.state = main.State.HIDING
+	main.time_left = main.HIDE_TIME
+
+
 # ---- the skill panel ----
 func _panel() -> void:
 	main.role = "angel"
 	main.start_practice()
+	hide_again()
 	main.loadout = {"angel": ["cherub", "dash"], "demon": ["possess", "fly"]}
 	player.loadout = main.loadout.duplicate(true)
 	player.global_position = main.SHRINE_POS + Vector3(15, 0.5, 0)
@@ -271,6 +278,7 @@ func _panel() -> void:
 	check(main.state == main.State.HUNTING and not main.shrine_panel.visible and player.loadout["angel"] == ["vacuum", "dash"] and main.loadout["angel"] == ["vacuum", "dash"],
 			"the hunt starts over an open panel: it closes, and what was picked is yours (%s)" % "+".join(player.loadout["angel"]))
 	main.start_practice()
+	hide_again()
 	await frames(3)
 	main._try_open_shrine()
 	player.skill_cd = {"dash": 9.0}

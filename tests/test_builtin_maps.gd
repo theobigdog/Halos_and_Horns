@@ -103,6 +103,34 @@ func _read_already() -> Array:
 	return Array(_parts).filter(func(f: String) -> bool: return ResourceLoader.has_cached(f))
 
 
+# The day care's three metal bouncies (two of them asked for on Dec 25): on the floor, in nobody's way, and nothing over them.
+func _pads() -> void:
+	var pads: Array = main.map_data["pieces"].filter(func(p): return p["type"] == "bouncy")
+	check(pads.size() == 3 and pads.all(func(p): return int(p.get("look", 0)) == 5 and p.get("locked", false)), "......three metal bouncies, all locked")
+	var pl: Node3D = main.player
+	if pl.possessed_type != "":
+		pl.unpossess()
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().find_world_3d().direct_space_state
+	for p in pads:
+		var at: Vector3 = load("res://scripts/map_data.gd").vec(p["pos"])
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = CylinderShape3D.new()
+		q.shape.radius = 0.9
+		q.shape.height = 12.6
+		q.transform = Transform3D(Basis(), at + Vector3.UP * (0.45 + 6.3))
+		q.exclude = [pl.get_rid()]
+		var over := space.intersect_shape(q, 4).map(func(h): return str(h["collider"].name))
+		var props_by: Array = main.map_data["pieces"].filter(func(o): return o["type"] == "prop" and Vector2(o["pos"][0] - at.x, o["pos"][2] - at.z).length() < 1.2)
+		var starts := ["angel", "demon"].map(func(s): return Vector2(main.spawn_point(s, 0).x - at.x, main.spawn_point(s, 0).z - at.z).length())
+		pl.velocity = Vector3.ZERO
+		pl.global_position = at + Vector3.UP * 1.0
+		var high := 0.0
+		for i in 110:
+			await physics_frame
+			high = maxf(high, pl.global_position.y)
+		check(over.is_empty() and props_by.is_empty() and starts.min() > 5.0 and high > 10.0, "......the one at %s: clear to the ceiling %s, no prop on it, %.0f m from the nearest start, and it flings one %.1f m up" % [at.snapped(Vector3.ONE * 0.1), over, starts.min(), high])
+
+
 # Every map file in there, in folders of its own as well.
 func _map_files(dir: String) -> Array:
 	var out := []
@@ -146,7 +174,7 @@ func _play(path: String) -> void:
 		main.start_practice()
 		await ticks(90)
 		var pl: Node3D = main.player
-		check(main.mode == "practice" and main.map_path == path and main.state == main.State.HIDING, "...a practice round starts as %s" % side)
+		check(main.mode == "practice" and main.map_path == path and main.state == (main.State.HUNTING if side == "angel" else main.State.HIDING), "...a practice round starts as %s%s" % [side, ", the hunt on at once" if side == "angel" else ""])
 		check(pl.is_on_floor() and not main.lost_at(pl.global_position) and Vector2(pl.global_position.x, pl.global_position.z).distance_to(
 				Vector2(main.spawn_point(side, 0).x, main.spawn_point(side, 0).z)) < 0.5, "......standing at the start (%s)" % pl.global_position.snapped(Vector3.ONE * 0.01))
 		# (a full lobby: a host and as many joined players as there may be)
@@ -181,9 +209,14 @@ func _play(path: String) -> void:
 		if side == "demon":
 			await _take_over()
 		var read := _read_already()
-		main.time_left = 0.0
+		if side == "demon":
+			main.time_left = 0.0
+		else:
+			main._start_hunting()   # (again: it began as the round did, before anybody could look what is read)
 		await ticks(3)
 		check(main.state == main.State.HUNTING, "......the hunt begins")
+		if side == "demon" and path.get_file() == "day_care.json":
+			await _pads()
 		await ticks(30)
 		var late := _read_already().filter(func(f: String) -> bool: return not f in read)
 		check(late.is_empty(), "......no building's script is read as it does, which stands the game still %s" % [late])

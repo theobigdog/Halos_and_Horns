@@ -4356,8 +4356,14 @@ func start_round() -> void:
 	if editor != null and editor.testing:
 		time_left = 3.0   # testing a map from Creative: no waiting around (Nov 21)
 	blind_rect.visible = role == "angel"
+	if is_instance_valid(_eyes):
+		_eyes.free()
 	_ready_next_looks()
-	if role == "angel":
+	if role == "angel" and not _test_play():
+		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, so the hunt is on)
+		_start_hunting()
+		_open_eyes()
+	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding"), HIDE_TIME)
 	else:
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting.", 5.0)
@@ -4391,6 +4397,22 @@ func _start_hunting() -> void:
 		_toast("Find the %d demons hiding as props!" % bots_left, 3.0)
 	else:
 		_toast("The hunt is on!", 2.0)
+
+
+# An angel's Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
+# the first look at them 0.25 s in; it was the hiding time that used to cover that).
+const EYES_SHUT := 0.45      # s (first guesses)
+const EYES_OPEN := 0.35
+var _eyes: ColorRect
+
+func _open_eyes() -> void:
+	_eyes = blind_rect.duplicate()
+	_eyes.visible = true
+	blind_rect.add_sibling(_eyes)
+	var t := _eyes.create_tween()
+	t.tween_interval(EYES_SHUT)
+	t.tween_property(_eyes, "color:a", 0.0, EYES_OPEN)
+	t.tween_callback(_eyes.queue_free)
 
 
 # Testing a map from Creative on your own (Ted, Dec 10: "completely untimed... toggle whenever you want"): nothing
