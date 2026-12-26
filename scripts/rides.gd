@@ -1058,8 +1058,12 @@ static func aboard(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transf
 
 
 static func aboard_now(on: Array, t: float) -> Transform3D:
-	on[1]["from"] = on[0].own(on[2])   # (word of a lever may have come since)
-	return on[0]._frame.global_transform * on[0]._place(on[1], on[0].own(t))
+	var from: float = on[0].own(on[2])
+	on[1]["from"] = from   # (word of a lever may have come since)
+	# (a clock a little behind the host's, of somebody who just joined: who waits at a wall by the host's word doesn't wait short of it, as
+	# the real one beside them doesn't. Dec 26)
+	var waits: bool = on[0]._stops_at(on[1]) - from < REST_SLACK / ConveyorBelt.SPEED
+	return on[0]._frame.global_transform * on[0]._place(on[1], maxf(on[0].own(t), from) if waits else on[0].own(t))
 
 
 # The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on

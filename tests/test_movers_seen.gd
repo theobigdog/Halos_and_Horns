@@ -487,6 +487,11 @@ func _rows() -> void:
 	var all: Array = host.held_disguises(w) + host.held_disguises(r)
 	var held: Array = all.filter(func(h: Array) -> bool: return h[0] == host.remotes.get(m["eid"]))
 	check(all.size() == 2 and held.size() == 1 and held[0][1] == "pot" and held[0][2] > 0.35, "...waiting at a hatch the host sees it wait, and a demon who looks like it (%d of them, %s s)" % [all.size(), all.map(func(h: Array) -> float: return h[2])])
+	# (on a screen whose clock is still a little behind the host's, somebody who just joined: they wait where they wait, as a real one does)
+	var solid := Rides.box_of("pot")
+	var aboard := Rides.aboard(self, there, solid[0], solid[1], Rides.host_now())
+	var back := Rides.aboard_now(aboard, Rides.host_now() - 0.16).origin.distance_to(there.origin)
+	check(back < 0.002, "...and on a screen whose clock is 0.16 s behind they are seen at it, not short of it (%.0f mm)" % (back * 1000.0))
 	wire.sent.clear()
 	if host.has_method("shove_minion") and not held.is_empty():
 		host.shove_minion(held[0][0], Vector3(0, 0, 4))
