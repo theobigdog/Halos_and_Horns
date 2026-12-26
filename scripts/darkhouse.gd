@@ -1248,7 +1248,7 @@ static func now() -> float:
 	return tk + _offset
 
 
-# The moment the picture now being made shows (Ted, Dec 26: "the beam of darkness is a little jittery" as he runs). The
+# The moment the picture now being made shows (Dec 26: "the beam of darkness is a little jittery" as he runs). The
 # clock itself was read when the beam's turn came in a picture, and that is later by however long the physics step before it
 # took: in one picture in two or three on a fast screen, and longest while you run into things. 25 m out the beam goes 10 m/s,
 # so 5 ms late is 5 cm to and fro against the ground, which is drawn by even steps. So the beam goes on by the same even

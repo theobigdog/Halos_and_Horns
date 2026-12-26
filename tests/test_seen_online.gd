@@ -600,7 +600,7 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 			break
 	check(rec["pos"].distance_to(at) > 0.7 and net.cheat_log.is_empty(), "...and he plays on (%s)" % str(net.cheat_log))
 
-	# his game stands still (Ted, Dec 26: one hung in the air for 43 s, a target nobody was behind)
+	# his game stands still (Dec 26: one hung in the air for 43 s, a target nobody was behind)
 	left_on_disk(rec["secret"])
 	net._place(rec, at + Vector3.UP * 6.0)
 	crash(again)

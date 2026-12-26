@@ -1,7 +1,7 @@
 # Writes assets/model_solids.res: a plain solid shape for every structure of the model lists whose drawn one is far too fine to be bumped
 # into. A structure used to be solid triangle by triangle, just as drawn: a fire hydrant 7,484 of them (each bolt, each link of its
 # chains) within one arm's reach, a stack of crates 8,995. Every step of the physics looks at all of them again and again for a body that
-# touches it: up to 0.2 s for one step, and the game stood still that long (Ted, Dec 26: "awful jitter ... on most cars and the fire
+# touches it: up to 0.2 s for one step, and the game stood still that long (Dec 26: "awful jitter ... on most cars and the fire
 # hydrant when we run around them"). So: what is hidden inside goes, bits smaller than a bolt go, and the rest is thinned as far as it stays
 # within a couple of centimeters of what is drawn. Baked, so it is the same on every computer and costs nothing in play.
 # Run it again after adding or reshaping a structure, and commit the file (tests/test_light_solids.gd says when it is out of date):

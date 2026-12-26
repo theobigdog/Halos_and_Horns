@@ -441,7 +441,7 @@ func _silent(id: int) -> bool:
 	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
 
 
-# Somebody in the round whose game says nothing any more (Ted, Dec 26: one hung in the air over Last Call for 43 s, there to be
+# Somebody in the round whose game says nothing any more (Dec 26: one hung in the air over Last Call for 43 s, there to be
 # hit, till the relay gave up on him). After QUIET_FOR s they are set down on the ground under them; after LET_GO_AFTER s the
 # round goes on without them. Their place is kept, as for a crash: whoever joins again in the same round is who they were.
 const LET_GO_AFTER := 15.0       # s (a first guess: a game that builds something big can stand still for some seconds)

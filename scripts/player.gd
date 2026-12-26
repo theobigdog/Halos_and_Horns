@@ -2632,7 +2632,7 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 
 # Is there flat ground over the edge our round bottom caught? Higher than where we stand: a look straight down alone (until
 # Dec 26) also found the old floor beside a bolt, a bumper or a lamp's foot, so they were "climbed" and slid off again up to
-# 20 times a second (Ted: "awful jitter ... when we run around them").
+# 20 times a second (Dec 26: "awful jitter ... when we run around them").
 func _flat_up_there(from: Vector3, into: Vector3) -> bool:
 	for far: float in [0.0, 0.12, 0.24, 0.36]:
 		var at := from + into * far

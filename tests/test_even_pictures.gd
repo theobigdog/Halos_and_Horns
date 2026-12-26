@@ -1,4 +1,4 @@
-# What is drawn moves on by even steps, however long the physics took just before (Ted, Dec 26: the Darkhouse's beam "a little
+# What is drawn moves on by even steps, however long the physics took just before (Dec 26: the Darkhouse's beam "a little
 # jittery" as he runs; jitter in general). Real time, so without --fixed-fps:
 #   godot --headless -s res://tests/test_even_pictures.gd
 # A physics step that costs 5 ms, as one beside something solid may on a slow PC, at 144 pictures a second:

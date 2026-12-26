@@ -1,4 +1,4 @@
-# Running round a car or a hydrant, hugging it, looks smooth (Ted, Dec 26: "awful jitter that we see on most cars and the fire
+# Running round a car or a hydrant, hugging it, looks smooth (Dec 26: "awful jitter that we see on most cars and the fire
 # hydrant when we run around them").
 #   godot --headless --fixed-fps 144 -s res://tests/test_run_round.gd       (-- --only=car_taxi,firehydrant --role=demon --lean=0.7 --log)
 # A real player runs round each thing with the key held, turning as a player does, now and then into it, and what is drawn is
@@ -14,6 +14,7 @@ var main: Node
 var player: CharacterBody3D
 var failures := 0
 var probe: Probe
+var _fps := 60
 var _most := [0, 0.0, 0]   # hops, cm, steps all but stopped: the worst round of them all
 
 
@@ -108,7 +109,8 @@ func _run() -> void:
 			for lean: float in LEANS:
 				await _round_it(role, things[i], pieces[i]["pos"], lean, log)
 	check(_most[0] <= 8, "never more than 8 hops on the way round a thing (%d; it was 51)" % _most[0])
-	check(_most[1] <= 6.0, "what is drawn never sits more than 6 cm off its own even way (%.1f; it was 48)" % _most[1])
+	var most_cm := 6.0 * maxf(1.0, 60.0 / _fps)   # (just walking into something and stopping there is half a frame's walk: 5 cm at 60)
+	check(_most[1] <= most_cm, "what is drawn never sits more than %.0f cm off its own even way (%.1f; it was 48)" % [most_cm, _most[1]])
 	check(_most[2] <= 20, "along it, or leaning into it a little, nobody is held up for longer than a wheel sticking out does (%d steps)" % _most[2])
 	print("%d failed" % failures)
 	quit(1 if failures > 0 else 0)
@@ -199,6 +201,7 @@ func _touched() -> String:
 # How far each drawn spot lies off the middle of the ones 1/60 s before and after it, cm: [worst, rms] (0: a straight, even line).
 func _jerk(at: Array) -> Array:
 	var fps := maxi(int(round(1.0 / maxf(probe.ts[1] - probe.ts[0], 0.0001))), 1) if probe.ts.size() > 2 else 60
+	_fps = fps
 	var k := maxi(int(round(fps / 60.0)), 1)
 	var worst := 0.0
 	var sum := 0.0

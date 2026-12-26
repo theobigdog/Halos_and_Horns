@@ -1,4 +1,4 @@
-# The arm throws, the legs run on (Ted, Dec 26: shooting fast on the run "the legs sometimes look as if they stand still").
+# The arm throws, the legs run on (Dec 26: shooting fast on the run "the legs sometimes look as if they stand still").
 # "Throw" is an animation of the whole body, and it was played in place of the run for 0.45 s a throw: with throws up to
 # 10 a second the run never came back in between, and the body slid along with its legs planted. So on the move (and in
 # the air) character_rig.gd keeps the legs' own animation going, and this lays the throw over it from the hips up: the

@@ -967,7 +967,7 @@ func _building() -> void:
 	net.phase = "hunting"
 
 
-# Ted, Dec 26: a player whose game hung hung in the air for 43 s, a target nobody was behind. After QUIET_FOR they are on the
+# Dec 26: a player whose game hung hung in the air for 43 s, a target nobody was behind. After QUIET_FOR they are on the
 # ground, after LET_GO_AFTER the round goes on without them, and their place is kept.
 func _gone_silent() -> void:
 	var wire := Wire.new()
