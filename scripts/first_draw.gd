@@ -13,11 +13,16 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const SLOW_MS := 60        # a frame longer than this, and three times the usual, had to wait for something...
 const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at a time from there on
 const MOST := 8            # at most this many new things in one frame...
+const MOST_COLD := 4       # ...while new pipelines are being made, after CALM frames in a row that had to wait for none...
+const CALM := 4
 const MOST_KNOWN := 48     # ...or of things this PC has drawn before (Dec 25: at 8, two frames each, a second went by on nothing)
 const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or no waits
 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
+static var bare := false       # ...without any. (A new version has the old one's, and most of its shaders are the same: Dec 25, 347 looks of
+                               # Battleground one at a time were 12.6 s of the first round after an update, and nothing had to be made)
 static var _cold := false      # new pipelines are being made, not read from the cache on disk: one thing at a time
+static var _calm := 0          # frames in a row that had to wait for nothing
 static var _usual := 1000   # the quickest frame of late (msec): a PC busy with other things has long frames all the time
 
 
@@ -66,7 +71,8 @@ static func settle(view: SubViewport, most_ms := 0) -> void:
 # them before, so their pipelines come off the disk: no turn in the thread pool is waited for (at start-up that queue is full
 # of sounds and bodies being made: 2 s). If one is missing after all, `pace` notices.
 static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0) -> void:
-	_cold = fresh
+	_cold = bare
+	_calm = 0
 	var none := view == null
 	if known:
 		for i in 3:
@@ -124,9 +130,11 @@ static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST) -> voi
 	var took := Time.get_ticks_msec() - t
 	_usual = mini(_usual + 1, maxi(took, 4))
 	if took <= maxi(SLOW_MS, _usual * 3):
-		n[0] = 1 if _cold else mini(n[0] * 2, most)   # (some still have to be made as they are drawn, 0.3-1 s each)
+		_calm += 1
+		n[0] = 1 if _cold and _calm < CALM else mini(n[0] * 2, MOST_COLD if _cold else most)   # (some still have to be made as they are drawn, 0.3-1 s each)
 		return
 	n[0] = 1
+	_calm = 0
 	if took > STALL_MS:
 		_cold = true
 		if none or is_instance_valid(view):

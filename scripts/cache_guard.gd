@@ -74,6 +74,7 @@ static func _fresh() -> void:
 				var f := FileAccess.open(dir.path_join(n), FileAccess.READ)
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
 	preload("res://scripts/first_draw.gd").fresh = new or not good
+	preload("res://scripts/first_draw.gd").bare = not good
 
 
 # Returns what it did, for the log and the tests: "" (nothing), "rotated <name> <MB>", "fresh <name>".
