@@ -68,8 +68,7 @@ func round_as(role: String) -> void:
 	main.start_practice()
 	await step(3)
 	main.role = role
-	main.start_round()
-	main.time_left = 0.0
+	main.start_round()   # (the hunt is on at once: Dec 25)
 	await step(1)
 	main.time_left = 100000.0
 	main.rescue_off = true

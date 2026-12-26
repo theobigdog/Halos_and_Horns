@@ -137,10 +137,8 @@ func round_as(role: String) -> void:
 	main.start_practice()
 	await step(5)
 	main.role = role
-	main.start_round()
-	await step(1)
-	main.time_left = 0.0
-	await step(5)
+	main.start_round()   # (the hunt is on at once: Dec 25)
+	await step(6)
 	main.time_left = 100000.0
 	main.rescue_off = true   # (off the map on purpose)
 	main._belts_in = INF     # (nor is anybody shoved off a belt they wait on: test_movers_round.gd)

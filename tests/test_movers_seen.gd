@@ -141,10 +141,8 @@ func round_as(role: String) -> void:
 	for i in 5:
 		await physics_frame
 	main.role = role
-	main.start_round()
-	await physics_frame
-	main.time_left = 0.0
-	for i in 5:
+	main.start_round()   # (the hunt is on at once: Dec 25)
+	for i in 6:
 		await physics_frame
 	main.time_left = 100000.0
 	main.rescue_off = true
