@@ -58,7 +58,10 @@ const VERBS := {
 const FUSE_TIME := 1.5       # s from pressing E to the bang
 const KABOOM_RADIUS := 6.0   # m: angels this close are dazed
 const KABOOM_DAZE := 1.5     # s they can't move or throw
-const COOLDOWN := 0.5        # s between presses (the host allows a little less)
+const COOLDOWN := 0.5        # s between presses (the host allows a little less): the tricks, which take a moment to play
+# What stays as it was left (a light, a lid, a mess: STATEFUL) goes over as fast as the key does (Ted, Dec 25: "You should be
+# able to hit e somewhat rapidly and it would just flicker"): half a second between presses swallowed three in four of them.
+const FLIP_COOLDOWN := 0.05  # s: quicker than any finger (first guess)
 
 # Firework rockets (Ted, Nov 29: "when triggered, the firework rocket immediately begins to shoot vertically
 # into the air, peaks, and then explodes. If the demon is smart, and transforms back into demon form, after
@@ -215,6 +218,10 @@ static func has_state(type_name: String) -> bool:
 	return kind(type_name) in STATEFUL
 
 
+static func cooldown(type_name: String) -> float:
+	return FLIP_COOLDOWN if has_state(type_name) else COOLDOWN
+
+
 # How many states it has: 2 for on/off, more for the picture.
 static func state_count(type_name: String) -> int:
 	return PICTURES + 1 if kind(type_name) == "picture" else (2 if has_state(type_name) else 1)
@@ -249,6 +256,16 @@ static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 	var a := _animator(visual, type_name)
 	a.quiet = true
 	a.press(n)
+	a.quiet = false
+
+
+# Back to how it stands after n presses, 0 too, without a sound: a press the host refused (net_game.gd). On or off only.
+static func put_back(visual: Node3D, type_name: String, n: int) -> void:
+	if state_count(type_name) != 2 or not is_instance_valid(visual):
+		return
+	var a := _animator(visual, type_name)
+	a.quiet = true
+	a.press(maxi(n, 0))
 	a.quiet = false
 
 
