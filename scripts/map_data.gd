@@ -52,6 +52,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   model: a solid structure from the model catalog ("model": id, rot, "size": scale on each axis, 1 = normal,
 #          "repeat": how many copies end to end, for walls and fences dragged longer)
 #   building: "kind", "look", "size" (scalable kinds); a straight lava moat also takes "repeat" (sections end to end)
+#          (a resort pool: "no_bars": true, "no_sign": true, without them)
 #   bouncy_super: a bouncy pad that throws you much higher
 #   ice: a slippery sheet ("size": x and z; anyone running on it can slip and fall; "oval": true rounds it)
 #   light: a lamp (color, "range" in metres, "energy" brightness; "spot": true + "angle" for a spotlight)
@@ -604,6 +605,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 				for tub: Array in [["tub_lights", HollowBuildings.HotTub.clean_lights(p.get("tub_lights"))], ["tub_color", HollowBuildings.HotTub.clean_color(p.get("tub_color"))], ["tub_jets", HollowBuildings.HotTub.clean_jets(p.get("tub_jets"))]]:
 					if tub[1] != "":
 						c[tub[0]] = tub[1]
+			if p["kind"] == "resort_pool":   # without its bars, without its sign (Dec 25; resort_hotel_pool.gd)
+				for off: String in ["no_bars", "no_sign"]:
+					if typeof(p.get(off)) == TYPE_BOOL and p[off]:
+						c[off] = true
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
 			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:

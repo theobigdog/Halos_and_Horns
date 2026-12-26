@@ -148,6 +148,48 @@ func _aimed() -> void:
 	check(is_zero_approx(player.visual_root.rotation.y), "any other prop you copy still starts out square to you")
 
 
+# Standing (or lying) right against a wall, in a corner, or in among props, Shift and Ctrl turn it home all the same (Dec 25:
+# "Bakery Mixer does not auto-adjust when I press Shift"): it steps a few cm aside for its corners, or goes the other way round.
+# At every step its box is clear of everything, and nothing jumps.
+func _against(t: String, key: String, yaw: float, how: String) -> void:
+	await _be(t, yaw)
+	var b := Basis(Vector3.UP, yaw)
+	var half := Vector2(absf(b.x.x) * PropLib.dims(t).x + absf(b.z.x) * PropLib.dims(t).z, absf(b.x.z) * PropLib.dims(t).x + absf(b.z.z) * PropLib.dims(t).z) * 0.5
+	var put := []
+	match how:
+		"wall":
+			put.append(_slab(ORG + Vector3(0, 1.5, half.y + 0.105), Vector3(10, 3, 0.2)))
+		"corner":
+			put.append(_slab(ORG + Vector3(0, 1.5, half.y + 0.105), Vector3(10, 3, 0.2)))
+			put.append(_slab(ORG + Vector3(-half.x - 0.105, 1.5, 0), Vector3(0.2, 3, 10)))
+		"slot":   # (no wider than it is as it stands)
+			put.append(_slab(ORG + Vector3(0, 1.5, half.y + 0.105), Vector3(10, 3, 0.2)))
+			put.append(_slab(ORG + Vector3(0, 1.5, -half.y - 0.105), Vector3(10, 3, 0.2)))
+	player.pivot.rotation.y = 0.0
+	await frames(3)
+	var from := player.global_position
+	var inside := false
+	var jump := 0.0
+	var spin := 0.0
+	for i in 110:
+		var was := player.global_position
+		var faced: float = player.shown_yaw()
+		player.test_input = {"dir": Vector2.ZERO, key: true}
+		await frames(1)
+		inside = inside or not player._pose_clear(Basis(Vector3.UP, player.shown_yaw()) * player._fit, player.global_position)
+		jump = maxf(jump, was.distance_to(player.global_position))
+		spin = maxf(spin, absf(wrapf(player.shown_yaw() - faced, -PI, PI)))
+	var off := _off(Vector3.FORWARD)
+	var gone := Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+	if how == "slot":
+		check(not inside and gone < 0.02, "%s in a slot, %s: only as far as there is room, and never into the walls (%.0f degrees off)" % [t, key, off])
+	else:
+		check(off < 3.0 and not inside and jump < 0.1 and spin < 0.13, "%s against a %s, %s: its front to the camera (%.1f degrees off, %.2f m aside, at most %.2f m and %.2f rad a step%s)" % [t, how, key, off, gone, jump, spin, ", INTO THE WALL" if inside else ""])
+	for w: Node in put:
+		w.queue_free()
+	await frames(2)
+
+
 func _run() -> void:
 	await frames(5)
 	main.start_practice()
@@ -231,6 +273,37 @@ func _run() -> void:
 	check(player.global_position.x < ORG.x - 1.0 and absf(player.global_position.z - ORG.z) < 0.2, "a couch in a corridor its own width goes along it, not turned into the walls (%s)" % (player.global_position - ORG).snapped(Vector3.ONE * 0.01))
 	for w: Node in walls:
 		w.queue_free()
+
+	for t: String in ["stand_mixer", GRAVE, "furniture/couch", "furniture/book_single", "restaurant/oven"]:
+		for how: String in ["wall", "corner"]:
+			for yaw: float in [PI * 0.5, PI, -PI * 0.5, 0.7]:
+				await _against(t, "run" if yaw > 1.0 else "sneak", yaw, how)
+	await _against("furniture/couch", "sneak", PI * 0.5, "corner")
+	await _against("furniture/couch", "run", PI, "slot")
+	await _against("stand_mixer", "sneak", PI * 0.5, "slot")
+
+	# ---- Ctrl does what Shift does, at its own slower pace, and the mouse goes on looking round freely ----
+	await _be(GRAVE, 2.0)
+	player.pivot.rotation.y = 0.8
+	player.shoved(Vector3(3, 0, 1))
+	await frames(60)
+	for i in 90:
+		player.test_input = {"dir": Vector2.ZERO, "sneak": true}
+		await frames(1)
+	view = Basis(Vector3.UP, player.rotation.y + player.pivot.rotation.y) * Vector3.FORWARD
+	check(not player.is_tipped() and _off(view) < 3.0, "Ctrl stands a fallen gravestone up with its writing to your camera (%.1f degrees off)" % _off(view))
+	stood = player.shown_yaw()
+	for i in 30:
+		player.pivot.rotation.y += 0.02   # (what look() does without Shift)
+		await frames(1)
+	check(is_equal_approx(player.shown_yaw(), stood), "...and looking round with Ctrl held leaves it as it is")
+	for i in 60:
+		player.test_input = {"dir": Vector2(-1, 0), "sneak": true}
+		await frames(1)
+	check(_off(player.velocity) < 4.0 and not player.is_tipped(), "moving with Ctrl, its writing faces straight back (%.1f degrees off)" % _off(player.velocity))
+	var slow := Vector2(player.velocity.x, player.velocity.z).length()
+	await _hold(Vector2(-1, 0), false, 40)
+	check(slow < Vector2(player.velocity.x, player.velocity.z).length() * 0.7, "...at crouching speed (%.1f m/s)" % slow)
 
 	player.test_input = {}
 	player.unpossess()

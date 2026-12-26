@@ -8,6 +8,7 @@ extends Node3D
 const PropLib = preload("res://scripts/prop_library.gd")
 const Player = preload("res://scripts/player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
+const ThrowStart = preload("res://scripts/throw_start.gd")   # (where what is thrown starts: never past a wall)
 const BotDemon = preload("res://scripts/bot_demon.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const FlySound = preload("res://scripts/fly_sound.gd")
@@ -100,7 +101,7 @@ const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: Dec 13)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 
 const GAME_CODENAME := "Power-ups"
-const HIDE_TIME := 30.0
+const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
 const HUNT_TIME := 180.0
 const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
 const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
@@ -186,7 +187,9 @@ var _lobby_chat_edit: LineEdit
 var _chat_lines := []           # [Label, seconds left on screen]
 var lobby_times: VBoxContainer   # host's round-length pickers
 var lobby_map_label: Label
-var _map_pick: OptionButton      # host: which map
+var _map_button: Button          # host: which map (its name and picture; opens the realm map)
+var _look_button: Button         # everybody else: the same, only to look
+var _menu_map: Button            # the main menu's
 var _kick_pick: OptionButton     # host: who to kick
 var _time_pick := {}            # picker label -> chosen index
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
@@ -432,9 +435,11 @@ var _boot_ms := 0
 # (off_main.gd). And physics stands still: it shares its sums out over the engine's thread pool and waited there behind
 # the pipelines being made, up to 6.5 s in one frame (Dec 20). Nobody is playing.
 var _still := false
+var _still_in := ""             # (the mode it began in)
 
 func _loading_up(on: bool) -> void:
 	_still = on
+	_still_in = mode
 	OffMain.serve_ms = 14.0 if on else 3.0
 	PhysicsServer3D.set_active(not on)
 
@@ -546,12 +551,13 @@ func _drop_map_later() -> void:
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
 
-func _map_work() -> void:
+# `want`: this map (change_map) instead of the remembered one.
+func _map_work(want := "") -> void:
 	var token := _map_token
 	_map_done = 0.0
 	_map_light = false
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
-	var paths := [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
+	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
 	var texts := []
 	var reading := BgTasks.add(func():
 		for p in paths:
@@ -624,6 +630,7 @@ func _map_work() -> void:
 	_map_later = ""
 	MapCache.note()
 	ShaderAhead.note()
+	_show_map_names()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
 
@@ -692,6 +699,7 @@ const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no lo
 func _when_map_ready(go: Callable) -> void:
 	if _map_screen != null:
 		return   # (pressed twice)
+	var was := mode   # (the menu, or the lobby: change_map)
 	if _map_later != "":
 		_map_screen = LoadingScreen.new()
 		add_child(_map_screen)
@@ -703,10 +711,10 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
-		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == "menu":
+		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		if mode == "menu":
+		if mode == was:
 			await _draw_ahead()
 		_free_ahead()
 		_map_hurry = false
@@ -716,8 +724,8 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(false)
 		_map_screen.finish()
 		_map_screen = null
-		if mode != "menu":
-			return   # (joined a game meanwhile)
+		if mode != was:
+			return   # (joined a game meanwhile, or left the lobby)
 	MapCache.PieceCopies.stop()   # (the round has the processors to itself)
 	go.call()
 
@@ -886,6 +894,143 @@ func open_lore() -> void:
 	if title_screen != null:
 		title_screen.hold(true)
 	_refresh_mouse()
+
+
+# ---------- the realm map, and which map comes next (Dec 25) ----------
+# Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
+# the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
+# vote (map_vote.gd on the host, vote_screen.gd shows it).
+const MapVote = preload("res://scripts/map_vote.gd")
+var vote_screen: Control = null
+var _next_map_pick: OptionButton      # the host's setting
+
+func open_maps() -> void:
+	if tutorial != null or _map_screen != null:
+		return
+	var host: bool = mode == "online" and net != null and net.is_host
+	tutorial = load("res://scripts/realm_map.gd").open(hud_layer, {"can_pick": host or mode == "menu", "room": mode == "online", "here": _shown_map(),
+			"here_name": str(map_data.get("name", "")), "home": str(_settings.get_value("maps", "home", "")),
+			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE})
+	tutorial.closed.connect(_tutorial_closed)
+	tutorial.picked.connect(pick_map)
+	tutorial.home_picked.connect(_make_home)
+	tutorial.pot_changed.connect(func(pot: Dictionary):
+		_settings.set_value("maps", "rotation", pot)
+		SafeFile.save_config(_settings, SETTINGS_PATH))
+	if title_screen != null:
+		title_screen.hold(true)
+	_refresh_mouse()
+
+
+func pick_map(path: String) -> void:
+	if mode == "menu":
+		_remember_map(path)
+		change_map(path, start_practice)
+	elif mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online:
+		_remember_map(path)
+		net.vote.picked_by_hand()
+		change_map(path)
+
+
+# What the vote or the surprise came to.
+func play_next_map(path: String, surprise := false) -> void:
+	if surprise:
+		_toast("Surprise! Next up: %s" % map_name(path), 4.0)
+	if path != map_path:
+		change_map(path)
+
+
+# Another map, built behind the loading screen a slice at a time: the line to the others stays alive (all at once, a big
+# one held the host's game still for seconds). `then`: once it is there.
+var _in_slices := false   # (a test asks for them)
+
+func change_map(path: String, then := Callable()) -> void:
+	var there := func():
+		if map_path != path:
+			_toast("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
+			return
+		if mode == "online" and net != null and net.is_host:
+			net.send_map_to_all()
+		_show_map_names()
+		if then.is_valid():
+			then.call()
+	if path != map_path or map_pending():
+		if _map_can_wait() or _in_slices:
+			_drop_map_later()
+			_map_later = "waiting"
+			_map_work(path)
+		else:   # (tests and tools, as at the start)
+			var m := MapData.load_file(path)
+			if not m.is_empty():
+				load_map(m, path)
+	_when_map_ready(there)
+
+
+func _make_home(path: String) -> void:
+	_settings.set_value("maps", "home", path)
+	SafeFile.save_config(_settings, SETTINGS_PATH)
+	_toast("Home map: %s" % map_name(path), 2.5)
+
+
+func map_name(path: String) -> String:
+	var called := MapData._name_in(path)
+	return called if called != "" else "?"
+
+
+# The map in use, or the one still on its way behind the menu.
+func _shown_map() -> String:
+	return map_path if not map_pending() else str(_settings.get_value("maps", "last", ""))
+
+
+func maps_in_the_pot() -> Array:
+	return MapVote.pot(MapVote.clean_rotation(_settings.get_value("maps", "rotation", {})), MapData.list_maps()).map(func(e): return e["path"])
+
+
+# The buttons that say which map it is.
+func _show_map_names() -> void:
+	if _map_button == null or _menu_map == null:
+		return
+	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
+	if not map_pending():
+		called = str(map_data.get("name", "?"))
+		if _settings_loaded and str(_settings.get_value("maps", "last", "")) == map_path:
+			_settings.set_value("maps", "last_name", called)
+	_menu_map.text = "Map" + (": " + called if called != "" else "")
+	if mode != "online":
+		return
+	_map_button.text = called
+	var notes := PackedStringArray()
+	if not map_data.get("author", "") in ["", "Halos & Horns"]:
+		notes.append("by " + map_data["author"])
+	if MapData.saved_note(map_data) != "":
+		notes.append("saved by " + MapData.saved_note(map_data))
+	_map_button.tooltip_text = "Pick another map" + ("\n%s: %s" % [called, ", ".join(notes)] if not notes.is_empty() else "")
+	if DisplayServer.get_name() != "headless":
+		load("res://scripts/realm_art.gd").thumb(map_path, func(t: Texture2D): _map_button.icon = t)
+
+
+func _next_map_picked() -> void:
+	if net and net.is_host:
+		net.set_next_map(_next_map_pick.selected)
+	if _settings_loaded:
+		_save_settings()
+
+
+# The vote, as the host tells it (net_game.gd s_vote_open, s_vote_count, s_vote_done; the host's own the same way).
+func online_vote_open(cards: Array, counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.close()
+	vote_screen = load("res://scripts/vote_screen.gd").open(self, hud_layer, cards, counts)
+
+
+func online_vote_count(counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.told(counts)
+
+
+func online_vote_done(card: int, end: int, counts: Array) -> void:
+	if vote_screen != null:
+		vote_screen.done(card, end, counts)
 
 
 func close_tutorial() -> void:
@@ -1453,18 +1598,6 @@ func _add_block(center: Vector3, size: Vector3, color: Color, rot := Vector3.ZER
 	return body
 
 
-# Host lobby: built-in maps and the player's own, with the current one selected.
-func refresh_map_list() -> void:
-	_maps_listed_at = Time.get_ticks_msec()
-	_map_pick.clear()
-	for entry in MapData.list_maps():
-		var by: String = entry.get("open_by", "")
-		_map_pick.add_item(entry["name"] + ("" if entry["built_in"] else (("  (shared; %s is building it)" % by if by != "" else "  (shared)") if entry.get("shared", false) else "  (yours)")))
-		_map_pick.set_item_metadata(_map_pick.item_count - 1, entry["path"])
-		if entry["path"] == map_path:
-			_map_pick.select(_map_pick.item_count - 1)
-
-
 # (Ted, Dec 2: "remember the last map you selected as a host, and just open that by default"): the last one picked in
 # the lobby, or the home map, or the first built-in one, whichever loads. Only for playing on: Creative still takes
 # a shared map's lock when you open it there, so nobody's building is disturbed.
@@ -1488,14 +1621,13 @@ func _remember_map(path: String) -> void:
 
 
 var _map_sig := ""    # what the lobby map's file held when it was loaded (MapData.disk_sig)
-var _maps_listed_at := -1000000
 
 
 # The lobby's map as its file is NOW (Ted, Dec 4: taking turns on a shared map, the lobby kept playing and
 # building the version it had loaded earlier, so nobody saw the other's changes). Before a round or Build
 # together, and as the lobby shows: if the file changed since it was loaded, load it again (and send it out).
 func _fresh_map() -> void:
-	if _map_sig == "" or map_path == "" or mode == "editor":
+	if _map_sig == "" or map_path == "" or mode == "editor" or map_pending():
 		return
 	var sig := MapData.disk_sig(map_path)
 	if sig == "" or sig == _map_sig:
@@ -1720,6 +1852,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			if HollowBuildings.is_of(p["kind"], "HotTub"):
 				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
+			if p["kind"] == "resort_pool":
+				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -2700,6 +2834,7 @@ func _reset_round_props(seed_value: int) -> void:
 		round_root.free()
 	round_root = Node3D.new()
 	add_child(round_root)
+	_stop_settling()
 	_glass_broken.clear()   # (every window is whole again)
 	used_spots.clear()
 	props.clear()
@@ -2895,7 +3030,15 @@ func _build_menu() -> void:
 	box.add_child(read)
 	_button(read, "Tutorial (skills and power-ups)", open_tutorial).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(box, "Practice (single player)", _when_map_ready.bind(start_practice))
+	var play := HBoxContainer.new()
+	play.add_theme_constant_override("separation", 8)
+	box.add_child(play)
+	_button(play, "Practice (single player)", _when_map_ready.bind(start_practice)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_map = _button(play, "Map", open_maps)
+	_menu_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_map.custom_minimum_size.x = 196
+	_menu_map.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_menu_map.tooltip_text = "All the maps. Pick one, and Practice starts there."
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
 	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
@@ -3161,8 +3304,6 @@ func _set_fullscreen(on: bool) -> void:
 
 func _set_shared_dir(dir: String) -> void:
 	MapData.shared_dir = dir.strip_edges()
-	if _map_pick:
-		refresh_map_list()
 
 
 func choose_shared_maps() -> void:
@@ -3222,33 +3363,29 @@ func _build_lobby() -> void:
 	# Host only: how long the hiding and hunting phases last.
 	lobby_map_label = Label.new()
 	box.add_child(lobby_map_label)
+	_look_button = _button(box, "Look at all the maps", open_maps)
 	lobby_times = VBoxContainer.new()
 	box.add_child(lobby_times)
-	# Host: which map to play.
+	# Host: which map to play. (Its two buttons are the realm map's: open_maps.)
 	var map_row := HBoxContainer.new()
 	var map_lbl := Label.new()
 	map_lbl.text = "Map"
 	map_lbl.custom_minimum_size.x = 140
 	map_row.add_child(map_lbl)
-	_map_pick = OptionButton.new()
-	_map_pick.custom_minimum_size.x = 260
-	_map_pick.item_selected.connect(func(i):
-		var path: String = _map_pick.get_item_metadata(i)
-		var m := MapData.load_file(path)
-		if not m.is_empty():
-			load_map(m, path)
-			_remember_map(path)
-			if net and net.is_host:
-				net.send_map_to_all())
-	map_row.add_child(_map_pick)
+	_map_button = Button.new()
+	_map_button.custom_minimum_size = Vector2(260, 58)
+	_map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_map_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_map_button.expand_icon = true
+	_map_button.add_theme_constant_override("h_separation", 12)
+	_map_button.pressed.connect(open_maps)
+	map_row.add_child(_map_button)
 	var home := Button.new()
 	home.text = "Make home"
 	home.tooltip_text = "The game opens the last map you picked here. If that one is ever gone (deleted, renamed, the shared folder missing), it opens your home map instead."
 	home.focus_mode = Control.FOCUS_NONE
-	home.pressed.connect(func():
-		_settings.set_value("maps", "home", map_path)
-		SafeFile.save_config(_settings, SETTINGS_PATH)
-		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
+	home.pressed.connect(func(): _make_home(map_path))
 	map_row.add_child(home)
 	lobby_times.add_child(map_row)
 	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 2)   # 0:30
@@ -3273,6 +3410,19 @@ func _build_lobby() -> void:
 	_auto_secs_pick.value_changed.connect(func(_v): _next_round_picked())
 	next_row.add_child(_auto_secs_pick)
 	lobby_times.add_child(next_row)
+	var after_row := HBoxContainer.new()
+	var after_lbl := Label.new()
+	after_lbl.text = "Next map"
+	after_lbl.custom_minimum_size.x = 140
+	after_row.add_child(after_lbl)
+	_next_map_pick = OptionButton.new()
+	for words in ["I pick", "Everybody votes", "A surprise"]:   # (as MapVote.PICK, VOTE, SURPRISE)
+		_next_map_pick.add_item(words)
+	_next_map_pick.custom_minimum_size.x = 200
+	_next_map_pick.tooltip_text = "What everybody plays after this round. The vote needs %d or more players and the countdown above. Which maps are in the pot: Map, then Surprise me." % NetGame.NEXT_MIN_PLAYERS
+	_next_map_pick.item_selected.connect(func(_i): _next_map_picked())
+	after_row.add_child(_next_map_pick)
+	lobby_times.add_child(after_row)
 	var kick_row := HBoxContainer.new()
 	lobby_times.add_child(kick_row)
 	_kick_pick = OptionButton.new()
@@ -3762,8 +3912,10 @@ func _load_settings() -> void:
 	_auto_next_pick.set_pressed_no_signal(bool(_settings.get_value("host", "auto_next", true)))
 	_auto_secs_pick.set_value_no_signal(clampi(int(_settings.get_value("host", "auto_secs", NetGame.NEXT_SECS)), NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX))
 	_auto_secs_pick.editable = _auto_next_pick.button_pressed
+	_next_map_pick.select(clampi(int(_settings.get_value("host", "next_map", MapVote.VOTE)), 0, MapVote.SURPRISE))
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
+	_show_map_names.call_deferred()
 	_warm_looks.call_deferred()
 	fps_label.visible = bool(_settings.get_value("options", "show_fps", false))
 	_set_chat_size(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
@@ -3889,6 +4041,7 @@ func _save_settings() -> void:
 		_settings.set_value("options", "imp_best", waiting_game.best)
 	_settings.set_value("host", "auto_next", _auto_next_pick.button_pressed)
 	_settings.set_value("host", "auto_secs", int(_auto_secs_pick.value))
+	_settings.set_value("host", "next_map", _next_map_pick.selected)
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
@@ -3940,6 +4093,7 @@ func _show_menu(message: String) -> void:
 	close_tutorial()
 	close_settings()
 	menu_status.text = message
+	_show_map_names()
 	menu_panel.visible = true
 	pause_panel.visible = false
 	lobby_panel.visible = false
@@ -3975,6 +4129,7 @@ func _make_net() -> void:
 	net.name = "Net"     # must be the same path on every computer
 	net.main = self
 	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
+	net.set_next_map(_next_map_pick.selected)
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
 	net.guests_build = bool(_settings.get_value("host", "guests_build", true))
 	add_child(net)
@@ -4376,13 +4531,17 @@ func start_round() -> void:
 	player.frozen = role == "angel"
 	state = State.HIDING
 	time_left = HIDE_TIME
-	if editor != null and editor.testing:
-		time_left = 3.0   # testing a map from Creative: no waiting around (Nov 21)
 	blind_rect.visible = role == "angel"
+	if is_instance_valid(_eyes):
+		_eyes.free()
 	_ready_next_looks()
-	if role == "angel":
+	if not _test_play():
+		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, and nobody hunts a demon: the hunt is on)
+		_start_hunting()
+		_open_eyes()
+	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding"), HIDE_TIME)
-	else:
+	if role == "demon":
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting.", 5.0)
 
 
@@ -4414,6 +4573,22 @@ func _start_hunting() -> void:
 		_toast("Find the %d demons hiding as props!" % bots_left, 3.0)
 	else:
 		_toast("The hunt is on!", 2.0)
+
+
+# Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
+# the first look at them 0.25 s in; it was the hiding time that used to cover that).
+const EYES_SHUT := 0.45      # s (first guesses)
+const EYES_OPEN := 0.35
+var _eyes: ColorRect
+
+func _open_eyes() -> void:
+	_eyes = blind_rect.duplicate()
+	_eyes.visible = true
+	blind_rect.add_sibling(_eyes)
+	var t := _eyes.create_tween()
+	t.tween_interval(EYES_SHUT)
+	t.tween_property(_eyes, "color:a", 0.0, EYES_OPEN)
+	t.tween_callback(_eyes.queue_free)
 
 
 # Testing a map from Creative on your own (Ted, Dec 10: "completely untimed... toggle whenever you want"): nothing
@@ -4495,7 +4670,7 @@ func _tick_dashes() -> void:
 			if d == user or not is_instance_valid(d) or not d.has_method("take_hit"):
 				continue
 			var mid: Vector3 = d.global_position + Vector3.UP * 0.5
-			if chest.distance_to(mid) > Skills.dash_hit_reach():
+			if chest.distance_to(mid) > Skills.dash_hit_reach() or not _by_hand(user, d):
 				continue
 			if d.take_hit(Skills.dash_damage(), user):   # (its own Custom rule since Dec 13; was melee's)
 				if user.has_method("confirm_hit"):
@@ -4729,7 +4904,7 @@ func _tick_barrier() -> void:
 func _process(delta: float) -> void:
 	_update_fps(delta)
 	_tick_map_later()
-	if _still and mode != "menu":
+	if _still and mode != _still_in:
 		_loading_up(false)   # (joined a game from behind the loading screen: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
@@ -4813,8 +4988,9 @@ func online_lobby(names: Array, host_phase: String) -> void:
 	if is_host:
 		_fresh_map()
 	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
-	if is_host and (_map_pick.item_count == 0 or Time.get_ticks_msec() - _maps_listed_at > 15000):
-		refresh_map_list()   # (new maps and copies from the shared folder show up without restarting the game)
+	lobby_map_label.visible = not is_host   # (the host's button says it)
+	_look_button.visible = not is_host
+	_show_map_names()
 	lobby_start.visible = is_host
 	lobby_build.visible = is_host
 	lobby_times.visible = is_host
@@ -5338,7 +5514,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
 	m.jump_velocity = player.tuning["jump_velocity"]
 	round_root.add_child(m)
-	m.global_position = ground_below(at + Vector3.UP * 1.0)
+	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
 	player.minion = m
 	if mode == "practice":
@@ -5432,7 +5608,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# Thrown from the angel's hands; where it ends up is up to physics.
 			_cherub_counter += 1
 			var flat := Vector3(dir.x, 0.0, dir.z).normalized()
-			var pos: Vector3 = user.global_position + Vector3.UP * 1.1 + flat * 1.2   # clear of the thrower
+			var pos := ThrowStart.of(user, 1.1 * _duck(user), flat * 1.2, 0.35, 1.05)   # clear of the thrower (and room for the whole cherub)
 			var vel: Vector3 = dir * Skills.CHERUB_THROW_SPEED + Vector3.UP * Skills.CHERUB_THROW_UP
 			_auth_cherubs[_cherub_counter] = {"pos": pos, "until": Time.get_ticks_msec() / 1000.0 + Skills.cherub_lifetime(),
 					"alarmed": false, "rested": false}
@@ -5442,10 +5618,13 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# Flung from the demon's hands; it lights wherever it comes down.
 			_fire_counter += 1
 			var flat := Vector3(dir.x, 0.0, dir.z).normalized()
-			var from: Vector3 = user.global_position + Vector3.UP * 1.3 + flat * 0.6
+			var from := ThrowStart.of(user, 1.3 * _duck(user), flat * 0.6)
 			var vel: Vector3 = dir * Skills.FIRE_THROW_SPEED + Vector3.UP * Skills.FIRE_THROW_UP
 			var flight := _fly_until_hit(from, vel, Skills.FIRE_GRAVITY, [user])
-			var spot := ground_below(flight[0] - vel.normalized() * 0.3)
+			# (looked for from 0.5 m over a spot a little way back, but never from above a roof it has flown in under)
+			var last: Vector3 = (vel + Vector3.DOWN * Skills.FIRE_GRAVITY * float(flight[1])).normalized()
+			var back: Vector3 = flight[0] - vel.normalized() * minf(0.3, from.distance_to(flight[0]))
+			var spot := ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, flight[0] - last * 0.05, back + Vector3.UP * 0.5))
 			var fr := Skills.FIRE_RADIUS * GameRules.f("fire_radius")
 			var fl := Skills.fire_lifetime()
 			broadcast_fx("fire", [_fire_counter, from, vel, spot, flight[1], fr, fl])
@@ -5464,7 +5643,8 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			print("[decider] liquid fire pouring")
 		"powder":
 			_pool_count += 1
-			var at := ground_below(user.global_position + Vector3.UP * 0.2, [user]) + Vector3.UP * Skills.POWDER_HEIGHT
+			var at := _floor_under(user)
+			at = ThrowStart.reach(get_world_3d().direct_space_state, at + Vector3.UP * 0.05, at + Vector3.UP * Skills.POWDER_HEIGHT)
 			if at.y < user.global_position.y - 1.0:
 				at.y = user.global_position.y + 0.3   # (left in mid-air, it hangs there)
 			_powders[_pool_count] = {"pos": at, "r": Skills.powder_radius(), "from": _now() + Skills.POWDER_ARM,
@@ -5526,13 +5706,15 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 		"neutralize":
 			_neutralize(user, origin, dir)
 		"scripture":
-			var book := _spawn_scripture(origin, dir, false)
+			var said := origin
+			origin = _honest_eye(user, origin)
+			var book := _spawn_scripture(origin, dir, false, _book_key(said))
 			book.shooter = user
 			book.on_impact = func(at: Vector3): _smite(user, at)
 			book.homing = func(at: Vector3, vel: Vector3): return _book_target(user, at, vel)
-			var key := _book_key(origin)
+			var key := _book_key(said)   # (what their own copy goes by)
 			book.on_steer = func(p: Vector3, v: Vector3): broadcast_fx("book_steer", [key, p, v])
-			broadcast_fx("scripture", [origin, dir], user_key)
+			broadcast_fx("scripture", [origin, dir] if origin == said else [origin, dir, key], user_key)
 		"kick":
 			broadcast_fx("boot", [_heard_at(user)], user_key)   # (before anything is decided: a miss sounds the same)
 			var c = _close_demon(user, dir, Skills.KICK_RANGE)
@@ -5567,6 +5749,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			broadcast_fx("stomp", [origin, drop])
 			print("[decider] cloud stomp hit %d demon(s) (from %.1f m up)" % [hurt, drop])
 		"vacuum":
+			origin = _honest_eye(user, origin)
 			var orb := _spawn_orb(origin, dir, false)   # (it bounces off bouncy pads: see _spawn_orb)
 			orb.shooter = user
 			orb.on_impact = _vacuum_at
@@ -5586,6 +5769,43 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			_authority_possess(user, user_key, index)
 
 
+# Ducked, the hand is as much lower as the head (throw_start.gd).
+func _duck(user: Node3D) -> float:
+	return ThrowStart.CROUCHED if ThrowStart.ducked(user) else 1.0
+
+
+# The floor somebody stands on, or has under them. (Not the top of the shelf a small disguise is under.)
+func _floor_under(user: Node3D) -> Vector3:
+	return ground_below(ThrowStart.of(user, 0.7) - Vector3.UP * 0.5, [user])
+
+
+# The orb and the book leave from the camera, up to 4 m behind the thrower, and the thrower's game says where that is. If no way
+# there is open from the thrower's own eyes, it leaves from those instead (the crosshair's line goes through them as well).
+func _honest_eye(user: Node3D, origin: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var eye := ThrowStart.of(user, ThrowStart.tall(user) * 0.9)
+	var over := ThrowStart.of(user, maxf(origin.y - user.global_position.y, 0.1))   # (as far up as the camera is)
+	for from: Vector3 in [eye, over, ThrowStart.of(user, ThrowStart.tall(user) + 0.45)]:   # (player.CAMERA_ABOVE_HEAD)
+		if ThrowStart.open(space, from, origin):
+			return origin
+	return eye
+
+
+# Can a hand, foot or fist get from us to this thing beside us? Not through a wall. (Any of three heights will do, so that what lies
+# on a shelf or behind a low ledge can be had as before. Practice's demons get shoved into walls: those can be hit in there.)
+func _by_hand(user: Node3D, thing: Node3D) -> bool:
+	var space := get_world_3d().direct_space_state
+	var to := thing.global_position
+	var h := ThrowStart.tall(thing) if not thing.has_meta("prop_type") else PropLib.height(str(thing.get_meta("prop_type")))
+	if ThrowStart.buried(space, to + Vector3.UP * h * 0.5):
+		return true
+	for up: float in [0.9, 1.5, 0.3]:
+		var from := ThrowStart.of(user, up)
+		if ThrowStart.open(space, from, to + Vector3.UP * h * 0.5) or ThrowStart.open(space, from, to + Vector3.UP * (h + 0.1)):
+			return true
+	return false
+
+
 func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3) -> void:
 	var d = _close_demon(user, dir, Skills.MELEE_RANGE)
 	if d and d.take_hit(Skills.melee_damage(), user):
@@ -5601,7 +5821,7 @@ func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3
 # within reach, roughly in front of you (within 45 degrees) and not behind a wall.
 func _close_demon(user: Node3D, dir: Vector3, reach: float):
 	var flat_dir := Vector2(dir.x, dir.z).normalized()
-	var me := user.global_position + Vector3.UP * 0.9
+	var me := ThrowStart.of(user, 0.9)
 	var best = null
 	var best_d := INF
 	for d in demon_targets():
@@ -5757,7 +5977,7 @@ func _book_key(origin: Vector3) -> String:
 	return str(origin.snapped(Vector3.ONE * 0.01))
 
 
-func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool) -> Projectile:
+func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool, key := "") -> Projectile:
 	var book := Projectile.new()
 	book.kind = "book"
 	book.book = true
@@ -5765,12 +5985,12 @@ func _spawn_scripture(origin: Vector3, dir: Vector3, visual_only: bool) -> Proje
 	book.gravity = Skills.SCRIPTURE_GRAVITY
 	book.visual_only = visual_only
 	_fx_parent().add_child(book)
-	book.global_position = origin + dir * 0.6
+	book.global_position = ThrowStart.reach(get_world_3d().direct_space_state, origin, origin + dir * 0.6)
 	book.velocity = dir * Skills.SCRIPTURE_SPEED + Vector3.UP * 3.0
 	for k in _books.keys():
 		if not is_instance_valid(_books[k]):
 			_books.erase(k)
-	_books[_book_key(origin)] = book
+	_books[key if key != "" else _book_key(origin)] = book
 	SkillFx.show(self, "book", [book.global_position])   # (heard as it leaves the hand: every copy of it once, on its own screen)
 	return book
 
@@ -5785,7 +6005,7 @@ func _spawn_orb(origin: Vector3, dir: Vector3, visual_only: bool) -> Projectile:
 	orb.bounces_on_pads = true
 	orb.visual_only = visual_only
 	_fx_parent().add_child(orb)
-	orb.global_position = origin + dir * 0.6
+	orb.global_position = ThrowStart.reach(get_world_3d().direct_space_state, origin, origin + dir * 0.6)
 	orb.velocity = dir * 22.0 + Vector3.UP * 2.0
 	return orb
 
@@ -5820,9 +6040,12 @@ func _fire_splash(owner: int, spot: Vector3) -> void:
 		var a := turn + TAU * i / n + randf_range(-0.3, 0.3)
 		var reach := randf_range(Skills.FIRE_SPLASH_MIN, Skills.FIRE_SPLASH_MAX) * GameRules.f("blast")
 		var to := ground_below(spot + Vector3(cos(a), 0.0, sin(a)) * reach + Vector3.UP * 3.0)
+		var from := spot + Vector3.UP * 0.4
+		if not _can_hop(from, to):   # (it was looked for from 3 m up: past a wall, or on top of the stair the fire is under. Dec 25)
+			var near := ThrowStart.reach(get_world_3d().direct_space_state, from, from + Vector3(cos(a), 0.0, sin(a)) * reach, Skills.FIRE_SPLASH_OFF_WALL)
+			to = ground_below(near + Vector3.DOWN * 0.5)
 		if absf(to.y - spot.y) > 3.0:
 			continue   # over a ledge or up a wall: skip that one
-		var from := spot + Vector3.UP * 0.4
 		var hop := Skills.FIRE_SPLASH_HOP
 		var vel := (to - from) / hop + Vector3.UP * 0.5 * Skills.FIRE_GRAVITY * hop
 		_fire_counter += 1
@@ -5831,6 +6054,15 @@ func _fire_splash(owner: int, spot: Vector3) -> void:
 		broadcast_fx("fire", [_fire_counter, from, vel, to, hop, fr, fl])
 		_auth_fires[_fire_counter] = {"owner": owner, "pos": to, "lit_at": _now() + hop,
 			"until": _now() + hop + fl, "r": fr}
+
+
+# Can a blob of fire get from here to there: up, across and down again, no higher than it flies or than where it lands?
+func _can_hop(from: Vector3, to: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var top := maxf(from.y + 0.7, to.y + 0.3)
+	var over := Vector3(from.x, top, from.z)
+	var there := Vector3(to.x, top, to.z)
+	return ThrowStart.open(space, from, over) and ThrowStart.open(space, over, there) and ThrowStart.open(space, there, to + Vector3.UP * 0.05)
 
 
 var _vortex_count := 0      # ids, so "vortex_caught" fx find the right vortex
@@ -5900,7 +6132,7 @@ func _vortex_fx(args: Array) -> void:
 # Yank a demon somewhere, drain Hatred, lock their skills.
 # Nothing solid (walls, blocks) between two people's heads?
 func _can_see(a: Node3D, b: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 1.2, b.global_position + Vector3.UP * 1.2)
+	var q := PhysicsRayQueryParameters3D.create(ThrowStart.of(a, 1.2), ThrowStart.of(b, 1.2))   # (under a low roof: from under it)
 	q.collision_mask = WORLD_LAYER
 	var skip := []
 	for n in [a, b]:
@@ -6246,7 +6478,7 @@ func _pour_tick(key: int) -> void:
 	var at: Vector3 = p["node"].global_position
 	if (p["last"] as Vector3).is_finite() and at.distance_to(p["last"]) < Skills.POUR_STEP:
 		return
-	var spot := ground_below(at + Vector3.UP * 0.2, [p["node"]])
+	var spot := _floor_under(p["node"])
 	if at.y - spot.y > Skills.POUR_MAX_DROP:
 		return
 	var r := Skills.pour_radius() * (Skills.POUR_FIRST if p["n"] == 0 else 1.0)
@@ -6475,6 +6707,10 @@ func fx(kind: String, args: Array) -> void:
 			c.cherub_id = args[0]
 			_fx_parent().add_child(c)
 			c.launch(args[1], args[2] if args.size() > 2 else Vector3.ZERO)
+			# (thrown right at a wall it starts inside its thrower, who mustn't push it on through)
+			for a in ([player] if player.role == "angel" else []) + (net.remotes.values() if net else []):
+				if is_instance_valid(a) and a.role == "angel" and Vector2(a.global_position.x - args[1].x, a.global_position.z - args[1].z).length() < 0.65:
+					c.add_collision_exception_with(a)
 			cherubs[args[0]] = c
 			if mode != "online" or (net and net.is_host):
 				c.on_kick = kick_cherub
@@ -6501,7 +6737,7 @@ func fx(kind: String, args: Array) -> void:
 		"orb":
 			_spawn_orb(args[0], args[1], true)
 		"scripture":
-			_spawn_scripture(args[0], args[1], true)
+			_spawn_scripture(args[0], args[1], true, str(args[2]) if args.size() > 2 else "")
 		"fire":
 			var f := Fire.new()
 			f.from = args[1]
@@ -6633,7 +6869,7 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	# Whoever just left it is standing inside it: let them walk straight out
 	# instead of being stuck until it fades. (Everyone else still bumps into it.)
 	if player and prop is PhysicsBody3D and player.global_position.distance_to(pos) < 3.0:
-		player.add_collision_exception_with(prop)
+		player.let_past(prop)
 	Effects.dissolve(prop, 6.0)
 
 
@@ -6731,8 +6967,19 @@ const SETTLE_GAP := 0.06
 const SETTLE_FRAME_MS := 4.0   # (worked out a little each frame: a map with a hundred loose props doesn't stall)
 const SETTLE_FIRST_MS := 40.0  # (but a whole map's look starts with a longer go, so a stack hung in the air comes down at once)
 var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
+var settle_share := 1.0        # (the tests: this much of that time, as on a PC busy with something else)
 var _settling: RefCounted = null
 var _settle_next := []         # (asked for again while one was at work)
+
+
+# (Dec 25: a new round's props are none of the last one's business. On a busy PC the last round's look was still at work as
+# the next began, a restart in Practice say: it goes by number, so it moved the new round's props, and as it only knew the
+# old bodies it took a new barrel's own body for a thing the barrel was stuck in, and slid two of Snowed In's 0.8 m)
+func _stop_settling() -> void:
+	if _settling != null:
+		_settling.stop = true
+	_settling = null
+	_settle_next.clear()
 
 
 func _settle_props(near := Vector3.INF) -> void:
@@ -6771,9 +7018,9 @@ func _settle_props(near := Vector3.INF) -> void:
 			was[i] = xf
 	if was.is_empty():
 		return
-	s.budget_ms = SETTLE_FRAME_MS
+	s.budget_ms = SETTLE_FRAME_MS * settle_share
 	if near == Vector3.INF:
-		s.first_ms = SETTLE_FIRST_MS
+		s.first_ms = SETTLE_FIRST_MS * settle_share
 	var sent := was.duplicate()   # (where each was last sent to: a prop that falls on again is told again, from there)
 	s.on_moved = func(i, m: Dictionary) -> void:
 		if not is_authority() or state not in [State.HIDING, State.HUNTING]:
@@ -6794,6 +7041,8 @@ func _settle_props(near := Vector3.INF) -> void:
 		sent[i] = m["to"]
 	_settling = s
 	await s.run(false)
+	if _settling != s:
+		return   # (stopped: another round has begun)
 	_settling = null
 	if not _settle_next.is_empty():
 		var again: Vector3 = _settle_next.pop_front()
@@ -7180,6 +7429,8 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 		# (the angle is signed: without absf, anything off to one side counted, all the way round behind you)
 		if d > 0.4 and rad_to_deg(absf(Vector2(flat.x, flat.z).angle_to(Vector2(off.x, off.z)))) > 50.0:
 			continue
+		if not _by_hand(user, prop):
+			continue
 		best = i
 		best_d = d
 	if best >= 0:
@@ -7187,7 +7438,7 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 		knock_prop(best, (flat * strength + Vector3.UP * strength * 0.3) * (PropLib.angel_shove(str(props[best].get_meta("prop_type", ""))) if by_angel else 1.0))
 	elif not _glass.is_empty():
 		# nothing to boot: a window within reach in front of us gets it instead
-		var chest := me + Vector3.UP * 1.1
+		var chest := ThrowStart.of(user, 1.1)
 		var q := PhysicsRayQueryParameters3D.create(chest, chest + dir.normalized() * (reach + 0.8))
 		q.collision_mask = WORLD_LAYER
 		if user is CollisionObject3D:
@@ -7347,6 +7598,7 @@ func _handle_command_line() -> void:
 		_times_given = args.has("hide") or args.has("hunt")
 		if net and args.has("next-round"):   # tests: seconds till the next round starts by itself, 0 = never
 			net.set_next_round(float(args["next-round"]) > 0.0, float(args["next-round"]))
+			net.set_next_map(int(args.get("next-map", "0")))   # (0: the host picks, 1: a vote, 2: a surprise)
 		if net and args.has("hide"):
 			net.hide_time = float(args["hide"])
 		if net and args.has("hunt"):

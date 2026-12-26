@@ -1,7 +1,8 @@
 # The full-set aura of The Griefer (set_auras.gd). Looks only: no light, no sound, no gameplay. Built from his own look
 # (scripts/tall/theo_demon*.gd: green satin and purple, a green rose, horns whose tips glow green, calm green lightning) and
-# his own flame, the green flame (effects.gd FLY_FIRE_SHADER's usual fire tinted #5aff5a: flame_ramp):
-#   0  green flame licking up round his feet (the usual fire's tongue, in his green, through flame_ramp);
+# his own flame (effects.gd FLY_FIRE_SHADER, LOOK 13: a violet fire and a sour green one darting past each other):
+#   0  that flame licking up round his feet (the usual fire's tongue, born one of the two colors, the other shooting up
+#      through it);
 #   1  rifts: straight-edged tears in the air round him that run open along their length, gape a little to show the
 #      dark behind them rimmed in green light, hold, and seal again (they grow, they never flash);
 #   2  petals of his green rose turning over slowly as they drift up round him, a few of them purple;
@@ -14,12 +15,16 @@ const LABEL := "Rift walker"
 const PARTS := [12, 8, 14, 12]   # (46: flames, rifts, blocks, motes; first guesses, by eye)
 
 const HELPERS := """
-// the green flame's colours: effects.gd flame_ramp with his flame's tint (#5aff5a, as the flames pass it)
-vec3 td_flame_ramp(float h, vec3 t) {
-	vec3 deep = t * t * 0.85 + vec3(0.015);
-	vec3 c = mix(deep * 0.6, deep * 1.15, smoothstep(0.0, 0.3, h));
-	c = mix(c, t * 1.45, smoothstep(0.28, 0.62, h));
-	return mix(c, mix(t, vec3(1.0, 0.93, 0.72), 0.55) * 2.6, smoothstep(0.7, 1.05, h));
+// his flame's two fires: effects.gd grape_ramp and sour_ramp
+vec3 td_grape(float k) {
+	vec3 c = mix(vec3(0.018, 0.001, 0.05), vec3(0.085, 0.004, 0.24), smoothstep(0.0, 0.35, k));
+	c = mix(c, vec3(0.34, 0.018, 0.95), smoothstep(0.35, 0.75, k));
+	return mix(c, vec3(0.95, 0.16, 2.1), smoothstep(0.85, 1.25, k));
+}
+vec3 td_sour(float k) {
+	vec3 c = mix(vec3(0.012, 0.09, 0.004), vec3(0.1, 0.55, 0.012), smoothstep(0.0, 0.3, k));
+	c = mix(c, vec3(0.42, 1.45, 0.02), smoothstep(0.3, 0.65, k));
+	return mix(c, vec3(1.25, 2.2, 0.16), smoothstep(0.85, 1.2, k));
 }
 // his glow (his horn tips' green) from its deep edge to a pale-hot core, linear HDR
 vec3 td_glow(float k) {
@@ -30,7 +35,7 @@ vec3 td_glow(float k) {
 
 const VERTEX := """
 		if (part == 0) {
-			// tongues of green flame licking up round his feet
+			// tongues of his flame licking up round his feet
 			ground = 1.0;   // (out of / on the ground: none in the air)
 			P = mix(1.4, 2.0, s2); t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			float an = s1 * 6.2832 + (rnd - 0.5) * 0.6;
@@ -75,8 +80,12 @@ const FRAGMENT := """
 		if (part == 0) {
 			vec2 f = tongue(p, rnd, tm * (1.1 + 0.5 * rnd), age, 0.0);
 			a = smoothstep(0.0, 0.3, f.x);
-			col = td_flame_ramp(f.y, vec3(0.353, 1.0, 0.353));
-			glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, f.y);
+			float yy = (p.y + 0.9) / 1.75;
+			float at = age * 3.0 - 0.5 + (vnoise(vec3(p * 3.0 + rnd * 7.0, tm * 2.0)) - 0.5) * 0.7 - abs(p.x) * 0.5;
+			float past = smoothstep(yy - 0.05, yy + 0.07, at);   // (how far the second color has shot up through the first)
+			float sour = fract(rnd * 7.31) < 0.55 ? past : 1.0 - past;
+			col = mix(td_grape(f.y), td_sour(f.y), sour);
+			glow = mix(0.1, 0.2, sour) + 0.45 * smoothstep(0.5, 1.15, f.y);
 		} else if (part == 1) {
 			// a rift: a crack of straight segments (never a noise's level line), running open from its middle along its
 			// length, then gaping into a lens of darkness rimmed with green light; a faint green haze round it

@@ -28,6 +28,8 @@ const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
+const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
+const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 # kind -> what the hint says ("E: <verb>")
@@ -58,7 +60,10 @@ const VERBS := {
 const FUSE_TIME := 1.5       # s from pressing E to the bang
 const KABOOM_RADIUS := 6.0   # m: angels this close are dazed
 const KABOOM_DAZE := 1.5     # s they can't move or throw
-const COOLDOWN := 0.5        # s between presses (the host allows a little less)
+const COOLDOWN := 0.5        # s between presses (the host allows a little less): the tricks, which take a moment to play
+# What stays as it was left (a light, a lid, a mess: STATEFUL) goes over as fast as the key does (Dec 25: hammering E should
+# make a light flicker): half a second between presses swallowed most of them.
+const FLIP_COOLDOWN := 0.05  # s: quicker than any finger (first guess)
 
 # Firework rockets (Ted, Nov 29: "when triggered, the firework rocket immediately begins to shoot vertically
 # into the air, peaks, and then explodes. If the demon is smart, and transforms back into demon form, after
@@ -179,6 +184,9 @@ static func _build() -> Dictionary:
 	for id: String in TropicalFruit.SPECS:   # (Dec 23: the pineapple hulas...)
 		if TropicalFruit.act(id) != "":
 			t[id] = {"kind": TropicalFruit.act(id)}
+	t[Sandcastle.ID] = {"kind": "c_crumble"}   # (Dec 25)
+	for id: String in FlatTV.SPECS:   # (Dec 25)
+		t[id] = {"kind": "v_tv"}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
@@ -207,7 +215,8 @@ static func can_animate(type_name: String) -> bool:
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
 		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade", "y_fold",
 		"b_grill", "b_dent",   # (Dec 25: town_props.gd)
-		"p_fold", "p_lounge"]   # (Dec 24: pool_props.gd)
+		"p_fold", "p_lounge",   # (Dec 24: pool_props.gd)
+		"c_crumble", "v_tv"]   # (Dec 25: sandcastle.gd, flat_tv.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -215,8 +224,14 @@ static func has_state(type_name: String) -> bool:
 	return kind(type_name) in STATEFUL
 
 
-# How many states it has: 2 for on/off, more for the picture.
+static func cooldown(type_name: String) -> float:
+	return FLIP_COOLDOWN if has_state(type_name) else COOLDOWN
+
+
+# How many states it has: 2 for on/off, more for the picture and the TV (its program and on/off in one).
 static func state_count(type_name: String) -> int:
+	if kind(type_name) == "v_tv":
+		return FlatTV.state_count()
 	return PICTURES + 1 if kind(type_name) == "picture" else (2 if has_state(type_name) else 1)
 
 
@@ -237,6 +252,8 @@ static func state_name(type_name: String, n: int) -> String:
 		"blood": return "bloody" if n % 2 == 1 else "clean"
 		"y_shade", "y_fold": return YardProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
 		"b_grill", "b_dent": return TownProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 25)
+		"c_crumble": return Sandcastle.TOGGLES["c_crumble"][n % 2]   # (Dec 25)
+		"v_tv": return FlatTV.state_name(n)   # (Dec 25)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
@@ -252,6 +269,16 @@ static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 	a.quiet = false
 
 
+# Back to how it stands after n presses, 0 too, without a sound: a press the host refused (net_game.gd). On or off only.
+static func put_back(visual: Node3D, type_name: String, n: int) -> void:
+	if state_count(type_name) != 2 or not is_instance_valid(visual):
+		return
+	var a := _animator(visual, type_name)
+	a.quiet = true
+	a.press(maxi(n, 0))
+	a.quiet = false
+
+
 static func is_explosive(type_name: String) -> bool:
 	return kind(type_name) == "fuse"
 
@@ -261,6 +288,10 @@ static func is_rocket(type_name: String) -> bool:
 
 
 static func verb(type_name: String) -> String:
+	if Sandcastle.VERBS.has(kind(type_name)):   # (Dec 25)
+		return Sandcastle.VERBS[kind(type_name)]
+	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
+		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)
 		return TownProps.VERBS[kind(type_name)]
 	if PoolProps.VERBS.has(kind(type_name)):   # (Dec 24)
@@ -292,6 +323,8 @@ static func _animator(visual: Node3D, type_name: String) -> Node3D:
 	if a == null:
 		a = Animator.new()
 		a.name = "PropAnim"
+		if "#" in type_name:
+			a.placed = int(type_name.get_slice("#", 1).get_slice("!", 0).get_slice("^", 0).get_slice("@", 0))   # (how the map put it there: the TV's program, Dec 25)
 		a.setup(type_name.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), entry(type_name), visual)
 		visual.add_child(a)
 	return a

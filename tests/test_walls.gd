@@ -45,7 +45,8 @@ func _run() -> void:
 	main.start_practice()
 	for i in 20:
 		await physics_frame
-	main.time_left = 0.0
+	if main.state == main.State.HIDING:   # (an angel's hunt is on already)
+		main.time_left = 0.0
 	for i in 20:
 		await physics_frame
 	var p = main.player

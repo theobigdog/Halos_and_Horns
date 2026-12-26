@@ -1,7 +1,7 @@
 # The hotel of the map The Last Resort and its pool (Dec 23 2026): sun, stucco and painted tiles, run by heaven and hell together.
 #   resort_hotel  an open lobby with three arches, a stair up to a terrace with a diving board, two closed storeys and two turrets
 #                 (resort_hotel_build.gd)
-#   resort_pool   a kidney of glass tiles to wade in, behind a rim to sit on (resort_hotel_pool.gd)
+#   resort_pool   a kidney of glass tiles to wade or swim in, behind a rim to sit on; made again at its size (resort_hotel_pool.gd)
 # resort_hotel_shapes.gd holds the parts they are made of, resort_hotel_shaders.gd their paint. Each kind and look is built once.
 extends RefCounted
 
@@ -44,9 +44,16 @@ static func materials() -> Array:
 
 static func make(kind: String, look := 0) -> Node3D:
 	look = clampi(look, 0, (LOOKS[kind] as Array).size() - 1)
+	if kind == "resort_pool":
+		var pool := Pool.make(look)
+		var sync := CH.NightSync.new()
+		sync.name = "NightSync"
+		sync.mats = [(pool.get_node("Mesh") as MeshInstance3D).mesh.surface_get_material(0)]
+		pool.add_child(sync)
+		return pool
 	var key := "%s_%d" % [kind, look]
 	if not _built.has(key):
-		_built[key] = Pool.build(look) if kind == "resort_pool" else Build.build(look)
+		_built[key] = Build.build(look)
 	var d: Dictionary = _built[key]
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()
@@ -65,8 +72,6 @@ static func make(kind: String, look := 0) -> Node3D:
 		body.add_child(cs)
 	var ns := CH.NightSync.new()      # (lamps behind the panes after dark)
 	ns.name = "NightSync"
-	ns.mats = [(d["mesh"] as Mesh).surface_get_material(0)]
-	if kind == "resort_hotel":
-		ns.mats.append(CH.material("cloud"))
+	ns.mats = [(d["mesh"] as Mesh).surface_get_material(0), CH.material("cloud")]
 	root.add_child(ns)
 	return root
