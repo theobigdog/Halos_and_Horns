@@ -301,6 +301,12 @@ const KINDS := {
 	"hot_tub": "Hot tub (get in)",   # (Dec 25: hot_tub.gd)
 	"sport_racket_tennis": "Tennis racket and ball", "sport_racket_badminton": "Badminton racket and shuttlecock", "sport_paddle_pickle": "Pickleball paddle and ball",
 	"sport_paddle_pong": "Table tennis bat and ball", "sport_ball_can": "Can of tennis balls",
+	# (Dec 25: the map Do Not Touch, a museum: museum_pieces.gd; labels as in its KINDS)
+	"mu_wall": "Museum wall facing", "mu_opening": "Museum doorway", "mu_hatch": "Museum staff hatch (both teams, crouching)",
+	"mu_vent": "Museum vent (demons only)", "mu_ceiling": "Museum ceiling", "mu_dome": "Museum dome (glass, with its ceiling)",
+	"mu_column": "Museum column", "mu_dino": "Dinosaur skeleton on a plinth", "mu_pedestal": "Museum pedestal",
+	"mu_case": "Glass case (open at the back)", "queue_rope": "Queue rope on posts", "mu_desk": "Ticket desk",
+	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -444,6 +450,11 @@ static var WellDonePieces: GDScript:   # (Dec 25: a restaurant's walls, ovens, r
 		if WellDonePieces == null:
 			WellDonePieces = load("res://scripts/well_done_pieces.gd")
 		return WellDonePieces
+static var MuseumPieces: GDScript:   # (Dec 25: a museum's rooms, dome, dinosaur, pedestals, glass cases, queue rope)
+	get:
+		if MuseumPieces == null:
+			MuseumPieces = load("res://scripts/museum_pieces.gd")
+		return MuseumPieces
 static var AcrePieces: GDScript:   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 	get:
 		if AcrePieces == null:
@@ -463,6 +474,7 @@ static func scalable(kind: String) -> bool:
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
+		or MuseumPieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
@@ -1585,7 +1597,7 @@ const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for 
 const MUSIC_PAINT_CLEAN := 307
 const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
 	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
-	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
 	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
 	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
 	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
@@ -1685,6 +1697,8 @@ static func _other_size(kind: String) -> Variant:
 		return UndercroftPieces.size(kind)
 	if WellDonePieces.has(kind):
 		return WellDonePieces.size(kind)
+	if MuseumPieces.has(kind):
+		return MuseumPieces.size(kind)
 	return null
 
 
@@ -1783,6 +1797,8 @@ static func _other(kind: String, look: int) -> Node3D:
 		return UndercroftPieces.make(kind, look)
 	if WellDonePieces.has(kind):
 		return WellDonePieces.make(kind, look)
+	if MuseumPieces.has(kind):
+		return MuseumPieces.make(kind, look)
 	return null
 
 
@@ -1953,7 +1969,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

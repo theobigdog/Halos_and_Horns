@@ -588,6 +588,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
+			if HollowBuildings.is_of(p["kind"], "MuseumPieces"):   # (sixteen labels, eleven signs: Dec 25)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.MuseumPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DanceFloor.LOOKS.size() - 1.0, 0.0))
 				var tempo := int(_num(p.get("tempo"), 0.0, HollowBuildings.DanceFloor.TEMPOS.size() - 1.0, HollowBuildings.DanceFloor.TEMPO))
