@@ -542,6 +542,7 @@ func _on_map(m: String) -> void:
 	var n := 0
 	var fell := []
 	var crept := []
+	var sunk := 0
 	var every := maxi(1, stand.size() / 60)
 	for i in range(0, stand.size(), every):
 		var p: Node3D = stand[i]
@@ -559,6 +560,10 @@ func _on_map(m: String) -> void:
 		player.velocity = Vector3.ZERO
 		player.global_position = at + Vector3.UP * 0.01
 		player._sync_shape()
+		if not _room_there():   # (the map has this one part way into a wall or the ground: a body is pushed out of there, as ever)
+			sunk += 1
+			p.collision_layer = 1
+			continue
 		var off := false
 		var put := at
 		for k in 100:
@@ -576,7 +581,16 @@ func _on_map(m: String) -> void:
 		print("      fell: ", f)
 	for f in crept:
 		print("      crept: ", f)
-	check(n >= 20 and fell.is_empty() and crept.is_empty(), "%s: %d copies in real props' places stay put, still (%d fell off, %d crept)" % [m, n, fell.size(), crept.size()])
+	check(n >= 20 and fell.is_empty() and crept.is_empty(), "%s: %d copies in real props' places stay put, still (%d fell off, %d crept; %d left out: no room for a body)" % [m, n, fell.size(), crept.size(), sunk])
+
+
+func _room_there() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = player.shape_node.shape
+	q.transform = player.shape_node.global_transform.translated(Vector3.UP * 0.03)
+	q.collision_mask = player.collision_mask
+	q.exclude = [player.get_rid()]
+	return player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # ---- a broad sample of all there is

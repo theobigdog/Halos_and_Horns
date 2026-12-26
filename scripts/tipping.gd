@@ -39,6 +39,8 @@ const STILL_BACK := 0.3       # ...and coming back onto its foot slower than thi
 const STEER := 0.35           # share of your speed left while it goes over
 
 const FEEL := 0.03            # m: what is this near under its foot holds it up
+const UNEVEN := 0.12        # ...and for a bigger prop this share of half its foot (it would settle no further than a degree or two): cobbles, the lip of a slab
+const UNEVEN_MOST := 0.06   # m
 const STEEP := 1.2            # a slope, or stairs, as steep as this (50 degrees, player.floor_max_angle) hold it...
 const STAIR := 0.3            # m: ...a step down no deeper than this
 const DEEP := 0.9             # m: how far down it feels
@@ -629,6 +631,7 @@ func _support(p: CharacterBody3D, sure: bool) -> Dictionary:
 	var nx := 7 if size.x > 1.4 else 5
 	var ny := 7 if size.y > 1.4 else 5
 	var inset := (size * 0.1).min(Vector2.ONE * 0.012)
+	var feel := clampf((size.x + size.y) * 0.25 * UNEVEN, FEEL, UNEVEN_MOST)
 	var pts: Array[Vector2] = []
 	var high := PackedFloat32Array()
 	var sloped := []
@@ -655,7 +658,7 @@ func _support(p: CharacterBody3D, sure: bool) -> Dictionary:
 			var h := -INF
 			var tilt := false
 			var thing := false
-			var give := FEEL
+			var give := feel
 			if not hit.is_empty():
 				h = hit["position"].y - foot.y
 				tilt = hit["normal"].y < 0.985
