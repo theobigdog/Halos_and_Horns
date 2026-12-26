@@ -387,6 +387,7 @@ func _tight() -> bool:
 # it. Drawn shorter only for what is left when it is all the way down and still too tall.
 const DUCK_SOON := 0.4             # it looks this far ahead (seconds)
 const DUCK_FAR := Vector2(0.12, 2.6)   # ...but at least and at most so far (m)
+const DUCK_RISE := 0.15            # ...and up, on a jump
 const DUCK_STEP := 0.15            # a look up every so far (thinner than any wall over an opening)
 const DUCK_GAP := 0.03             # left between the hair or the crown and whatever is over it (m)
 const DUCK_SPEED := 2.0            # how fast it goes down and up (m/s; faster when it has to)
@@ -400,15 +401,18 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 	var unit := _sk.global_basis.get_scale().y / low
 	var h: float = load("res://scripts/bodies.gd").height_for(role)
 	var top: float = _crouch.tall * unit if _crouch.tall > 0.0 else h * LOOK_TALLER
-	var rise := clampf(_vel.y, 0.0, 10.0) * 0.05
+	var up := clampf(_vel.y, 0.0, 10.0)
+	var rise := up * DUCK_RISE   # (a jump goes on until the body itself is stopped)
 	var lid := _lid(feet, h, h * LOOK_TALLER + rise + 0.3, body)
-	var goal := minf(lid.x - rise - DUCK_GAP, top)
+	var goal := minf(maxf(lid.x - rise, h * CROUCHED) - DUCK_GAP, top)
 	if _room == INF and goal < top:
-		_room = top
+		_room = top * low   # (from as tall as it is drawn: it may have stood there)
 		_room_v = 0.0
 	if _room < INF:
-		var most := clampf((_room - goal) / maxf(lid.y - 0.05, 0.04), DUCK_SPEED, 9.0) if goal < _room else DUCK_SPEED
+		var most := clampf((_room - goal) / maxf(lid.y - 0.05, 0.04), DUCK_SPEED + up, 9.0 + up) if goal < _room else DUCK_SPEED
 		_room_v = move_toward(_room_v, clampf((goal - _room) * 22.0, -most, most), most * 14.0 * delta)
+		if goal < _room:
+			_room_v = minf(_room_v, maxf(-up, (goal - _room) / delta))   # (the feet come up: the head can stay where it is)
 		_room = minf(_room + _room_v * delta, top)
 	# all the way down and still too tall: the rest is drawn shorter. Standing up under a low ceiling: as standing there
 	var to := 1.0
@@ -416,7 +420,7 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 		if _room < INF and _crouch.least > 0.0:
 			to = clampf(_room / (_crouch.least * unit), LOW_LEAST, 1.0)
 	elif lid.x < INF:
-		to = clampf((lid.x - rise) / (h * LOOK_TALLER), LOW_LEAST, 1.0)
+		to = clampf((lid.x - up * 0.05) / (h * LOOK_TALLER), LOW_LEAST, 1.0)
 	_squash(look, move_toward(low, to, delta * 3.0))
 	if _room >= top - 0.004 and goal >= top - 0.004:
 		_room = INF

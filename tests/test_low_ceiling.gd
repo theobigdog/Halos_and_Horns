@@ -189,11 +189,17 @@ func _run() -> void:
 		var rig = p.visual_root.get_child(p.visual_root.get_child_count() - 1)
 		var sk: Skeleton3D = rig._sk
 		var head := sk.find_bone("head")
+		var tops: PackedVector3Array = load("res://scripts/crouch_modifier.gd").marks(sk, head)
 		# (how far the hair and horns stand over the head's bone: measured standing in the open)
 		var over := [0.0]
 		var drawn := [0.0]
 		sk.skeleton_updated.connect(func():
-			drawn[0] = (sk.global_transform * sk.get_bone_global_pose(head)).origin.y - UP + over[0] * rig.low)
+			var at := sk.global_transform * sk.get_bone_global_pose(head)
+			drawn[0] = at.origin.y - UP + over[0] * rig.low
+			if rig.crouching:   # (bent over: the hair and horns where they really are)
+				drawn[0] = -INF
+				for m in tops:
+					drawn[0] = maxf(drawn[0], (at * m).y - UP))
 		p.global_position = main.DEMON_SPAWN + Vector3.UP * 0.05
 		await frames(40)
 		await process_frame
