@@ -438,6 +438,10 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	var whole_pic: Texture2D = tex if slot in Characters.BODY_SLOTS and not fits else null   # (a FULL OUTFIT SWAP's)
 	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value, whole_pic), key, tier)
 	card.set_meta("value", value)   # (the cards are in tier order, not the options' order: Dec 17)
+	if slot in BEHIND_ON:
+		var pic: TextureRect = card.get_child(0).get_child(0)
+		card.draw.connect(_behind_frame.bind(card, pic))   # (drawn again each time it is hovered, picked or sized)
+		pic.item_rect_changed.connect(_behind_frame.bind(card, pic))   # (a FULL OUTFIT SWAP's tag comes in above it)
 	if tier != WardrobeTiers.NONE:
 		card.tooltip_text = "%s\n%s" % [o[1], WardrobeTiers.tier_name(tier)]
 	if live:
@@ -840,6 +844,46 @@ func _card(grid: GridContainer, tex: Texture2D, label: String, on: bool, act: Ca
 		_cards[key].append(tr)
 	grid.add_child(b)
 	return b
+
+
+# A card's picture ends where its frame begins (Dec 25: long hair went over the frame's edge, "can we make her hair
+# background, relative to the frame?"). The picture is the button's child, so it is drawn after the button's own frame:
+# rather than draw every frame twice, the picture leaves out what would lie on it.
+const BEHIND_ON := ["head"]   # (whose cards: the wings on the "upper" cards go over the frame as they always have)
+const BEHIND_FRAME := """shader_type canvas_item;
+uniform vec2 card;      // the whole card, px
+uniform float rim;      // how wide its frame is
+uniform float bend;     // its corners' radius, inside the frame
+uniform vec2 off;       // where on the card the picture begins
+varying vec2 at;
+void vertex() { at = VERTEX + off; }
+void fragment() {
+	vec2 q = abs(at - card * 0.5) - (card * 0.5 - rim - bend);
+	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - bend;
+	COLOR.a *= clamp(0.5 - d / max(fwidth(d), 0.0001), 0.0, 1.0);
+}"""
+static var _behind := {}     # [card's size, frame's width, where the picture begins] -> material: the cards share them
+
+static func _behind_frame(b: Button, tr: TextureRect) -> void:
+	var s := b.get_theme_stylebox({BaseButton.DRAW_PRESSED: "pressed", BaseButton.DRAW_HOVER: "hover", BaseButton.DRAW_HOVER_PRESSED: "hover_pressed"}.get(b.get_draw_mode(), "normal")) as StyleBoxFlat
+	if s == null:
+		return
+	var rim := float(s.border_width_top)
+	var off: Vector2 = tr.get_parent().position + tr.position
+	var what := [b.size, rim, off]
+	if not _behind.has(what):
+		if _behind.size() > 40:   # (a window being pulled to another size)
+			_behind.clear()
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new() if _behind.is_empty() else _behind.values()[0].shader
+		if _behind.is_empty():
+			m.shader.code = BEHIND_FRAME
+		m.set_shader_parameter("card", b.size)
+		m.set_shader_parameter("rim", rim)
+		m.set_shader_parameter("off", off)
+		m.set_shader_parameter("bend", maxf(s.corner_radius_top_left - rim, 0.0))
+		_behind[what] = m
+	tr.material = _behind[what]
 
 
 func _on_thumb(key: String, tex: Texture2D) -> void:

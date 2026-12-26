@@ -50,6 +50,8 @@ uniform sampler2D stone_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D wood_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D letters : filter_linear_mipmap, repeat_disable;
 uniform float clean = 0.0;   // the Clean look: no streaks, lichen or moss, new stone and timber
+uniform bool still = true;   // false: a prop, which moves about: its pattern is its kind's, not its place's (stay_put.gd)
+uniform vec3 own_seed = vec3(0.0);
 varying vec3 lp;
 varying vec3 ln;
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -73,7 +75,7 @@ void fragment() {
 	vec3 col = COLOR.rgb;
 	float rough = 0.9;
 	float h = 0.0;
-	vec3 seed = MODEL_MATRIX[3].xyz;
+	vec3 seed = still ? MODEL_MATRIX[3].xyz : own_seed;
 	vec2 sk = seed.xz * 0.37;
 	float dirty = 1.0 - clean;
 	float cav = 0.0;                            // 1 down in a cut or a split

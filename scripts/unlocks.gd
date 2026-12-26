@@ -313,6 +313,10 @@ static func owned_outfit(o: Dictionary, role: String, keep := {}) -> Dictionary:
 		var v = out.get(s, "")
 		if owns(role, s, v) or (s == "trail" and str(v) == Characters.locked_trail(out, role)):
 			continue   # (a blessing an outfit is never without comes with the piece that locks it: the Warden's orb)
+		var before := str(Characters.OLD_TRAILS.get(str(out["head"]), "")) if s == "trail" and str(v) == Characters.own_trail(str(out["head"]), role) else ""
+		if before != "" and owns(role, "trail", before):
+			out[s] = before   # (the set's new flame isn't yours yet: the one it had before, which still completes it)
+			continue
 		out[s] = keep[s] if keep.has(s) and owns(role, s, keep[s]) else home[s]
 	return out
 

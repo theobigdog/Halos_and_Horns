@@ -182,21 +182,40 @@ class Sheet:
 	var n := PackedVector3Array()
 	var ix := PackedInt32Array()
 
+	# An outline in triangles, clockwise seen from above: a fan, or cut up if it has a bay in it (a kidney: resort_hotel_pool.gd).
+	static func fan(pts: PackedVector2Array) -> PackedInt32Array:
+		var out := PackedInt32Array()
+		var bay := false
+		for i in pts.size():
+			bay = bay or (pts[i] - pts[i - 1]).cross(pts[(i + 1) % pts.size()] - pts[i]) < -1e-6
+		if bay:
+			out = Geometry2D.triangulate_polygon(pts)
+			for i in range(0, out.size(), 3):
+				if (pts[out[i + 1]] - pts[out[i]]).cross(pts[out[i + 2]] - pts[out[i]]) < 0.0:
+					var k := out[i + 1]
+					out[i + 1] = out[i + 2]
+					out[i + 2] = k
+		if out.is_empty():
+			for i in range(1, pts.size() - 1):
+				out.append_array([0, i, i + 1])
+		return out
+
 	func lid(pts: PackedVector2Array, y: float) -> void:
 		var o := v.size()
 		for p in pts:
 			v.append(Vector3(p.x, y, p.y))
 			n.append(Vector3.UP)
-		for i in range(1, pts.size() - 1):
-			ix.append_array([o, o + i, o + i + 1])
+		for i in fan(pts):
+			ix.append(o + i)
 
 	func sole(pts: PackedVector2Array, y: float) -> void:   # (it faces down)
 		var o := v.size()
 		for p in pts:
 			v.append(Vector3(p.x, y, p.y))
 			n.append(Vector3.DOWN)
-		for i in range(1, pts.size() - 1):
-			ix.append_array([o, o + i + 1, o + i])
+		var f := fan(pts)
+		for i in range(0, f.size(), 3):
+			ix.append_array([o + f[i], o + f[i + 2], o + f[i + 1]])
 
 	func side(p: Vector2, q: Vector2, y0: float, y1: float) -> void:   # (p to q clockwise seen from above; it faces out)
 		if y1 - y0 < 0.0005 or p.distance_to(q) < 0.0005:

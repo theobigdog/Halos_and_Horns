@@ -235,6 +235,9 @@ func _cribs() -> void:
 	block(0, 13.3, 2.0, -17.0, -14.0, 0.5)
 	block(1, 13.2, 0.0, -19.2, 30.0, 0.5)
 	k.other({"type": "bouncy", "pos": [13.3, F, -11.2], "rot": [0, 0, 0], "look": 5})
+	# (two more, Dec 25: out over the battlements from the castle's yard, and into the toy chest or up to the window sills)
+	k.other({"type": "bouncy", "pos": [-12.8, F, -14.9], "rot": [0, 0, 0], "look": 5})
+	k.other({"type": "bouncy", "pos": [-10.3, F, 13.6], "rot": [0, 0, 0], "look": 5})
 	# under the first: the nap mats, made up
 	var mats := ["pool_mattress_blue", "pool_mattress_rainbow", "pool_mattress_lime"]
 	for i in 4:

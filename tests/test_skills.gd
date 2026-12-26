@@ -522,8 +522,7 @@ func _run() -> void:
 
 	# ---- Angel tools vs the test demons ----
 	main.role = "angel"
-	main.start_round()
-	main.time_left = 0.0
+	main.start_round()   # (the hunt is on at once)
 	await frames(5)
 	player.loadout["angel"] = ["cherub", "vacuum"]
 	var bot = get_nodes_in_group("demon")[0]
