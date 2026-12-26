@@ -480,7 +480,7 @@ func _pot() -> void:
 	button("Choose the maps").pressed.emit()
 	await frames(3)
 	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 14 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Ted, Dec 26)")
+	check(rows.size() == 14 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Dec 26)")
 	var order: Array = (Art.LANDS + ["harbor"]).map(func(k): return page.maps_of(k).map(func(m): return m["path"])).reduce(func(a, b): return a + b, [])
 	rows.append(rows.pop_at(order.find("res://maps/playground.json")))   # (it last, the two boats before it)
 	rows[0].pressed.emit()

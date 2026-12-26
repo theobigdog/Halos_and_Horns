@@ -1146,7 +1146,7 @@ func _fill_shrine_looks() -> void:
 		if p.get("team") == role:
 			entries.append([unl.saved_look(p, role), null, ""])   # (saved looks are stored as saved: Dec 14)
 	for m in Characters.matching_sets(role):
-		var dressed: Dictionary = unl.set_look(m[1], role, worn[role])   # (as the Wardrobe's Sets tab: Ted, Dec 26)
+		var dressed: Dictionary = unl.set_look(m[1], role, worn[role])   # (as the Wardrobe's Sets tab: Dec 26)
 		if unl.look_owned(dressed, role):   # (unlocks, v0.13.0: the shrine only offers looks you own)
 			entries.append([dressed, null, m[0]])
 	for e in entries:
@@ -7712,7 +7712,7 @@ func _build_hud() -> void:
 	disguise_label.position = Vector2(16, 14)
 	disguise_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
 	hud.add_child(disguise_label)
-	map_name_label = load("res://scripts/hud_map_name.gd").new()   # (Ted, Dec 26: the map and its maker, small, under it)
+	map_name_label = load("res://scripts/hud_map_name.gd").new()   # (Dec 26: the map and its maker, small, under it)
 	hud.add_child(map_name_label)
 
 	controls_label = _make_label(18)

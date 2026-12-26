@@ -41,7 +41,7 @@ var _news := false
 
 # ---------------------------------------------------------------- the pot
 
-# Maps of the game's own that stay out of the pot (Ted, Dec 26): picked by hand as ever, and a host may still put a check
+# Maps of the game's own that stay out of the pot (Dec 26): picked by hand as ever, and a host may still put a check
 # mark on one, as on a community map.
 const RESTING := ["res://maps/playground.json"]
 

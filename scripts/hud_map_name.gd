@@ -1,4 +1,4 @@
-# The map's name, and who made it, small in the upper left corner while you play (Ted, Dec 26: "I want folks to know the
+# The map's name, and who made it, small in the upper left corner while you play (Dec 26: "I want folks to know the
 # names of these things"). Under "Disguised as..." while that is there, and never as far as the clock: a longer name ends
 # in "...". The maker is the player name saved in the map (Creative's "author", as on the map's vote card); the game's own
 # maps have none. Everybody on the map reads the same, so it says nothing about anybody.

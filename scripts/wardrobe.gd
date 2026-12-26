@@ -26,7 +26,7 @@
 # Ted, Dec 21: (1) a full set's effect written under the preview, only while every piece it needs is worn
 # (SetBonuses.describe, the same text the HUD and Tab roster use); (2) a Sets tab between Flame and Saved looks for the
 # built-in full sets, so Saved looks holds only your own looks (and the sets you add from Sets: "Add to my looks"), which
-# is what the random look each round picks from; (4) a small "x2" on a card when you own more than one of that item.
+# is what the random look each round picks from; (4) a small "x2" on a card says how many of that item you own.
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -442,9 +442,9 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	if live:
 		card.add_child(live)
 	var item := Unlocks.item_for(team, slot, o[0])   # (Ted, Dec 21: "a little number in a corner of the thumbnail to show how many you have")
-	var count := Unlocks.copies(item) if item != "" else 0
-	if count >= 2:
-		card.add_child(_count_tag(count, card.custom_minimum_size))
+	var count := Unlocks.copies(item) if item != "" else 0   # (Dec 26: "how many of each thing I own": from the first one)
+	if count >= 1:
+		card.add_child(WardrobeTiers.count_tag(count, card.custom_minimum_size))
 		_tip_count.call_deferred(card, count)   # (after the tooltip below is written)
 	if Unlocks.card_locked(team, slot, o[0], wear):   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
 		VoucherPanel.lock_card(card, _note, Unlocks.how_to_get(team, slot, o[0]))
@@ -607,7 +607,7 @@ func _fill_sets(grid: GridContainer) -> void:
 		sets.append([WardrobeTiers.set_tier(team, Characters.clean_outfit(m[1], team)), m[0], m])
 	for e in WardrobeTiers.sort(sets):
 		var m: Array = e[2]
-		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Ted, Dec 26)
+		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Dec 26)
 		var locked := not Unlocks.look_owned(o, team)
 		var card := _card(grid, _thumb(o, "body"), m[0], o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"), e[0])
 		card.tooltip_text = "Matching set: " + m[0] + ("\n%s (its pieces on average)" % WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "")   # (the card says just the name: Ted, Dec 10)
@@ -704,33 +704,6 @@ func _mine_tag() -> Control:
 func _tip_count(card: Control, n: int) -> void:
 	if is_instance_valid(card):
 		card.tooltip_text += "\nYou have %d of these" % n
-
-
-# How many of an item you have (Ted, Dec 21, for trading later): "x2" on a dark chip in the picture's bottom-right
-# corner, over the picture and clear of the name; only from 2 up.
-func _count_tag(n: int, card_size: Vector2) -> Control:
-	var tag := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.04, 0.06, 0.85)
-	sb.border_color = Color(1, 1, 1, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	tag.add_theme_stylebox_override("panel", sb)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = "x%d" % n if n < 100 else "x99+"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_child(l)
-	var w := 22.0 + 7.0 * l.text.length()
-	tag.custom_minimum_size = Vector2(w, 20)
-	tag.size = tag.custom_minimum_size
-	tag.position = Vector2(card_size.x - w - 8.0, card_size.y - (58.0 if card_size.y > 180.0 else 28.0))   # (above a name, when the card has one)
-	return tag
 
 
 # "A random one each round" (main.gd picks: _pick_look): the switch for the team shown, and what it has to pick from.

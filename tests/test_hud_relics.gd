@@ -325,7 +325,7 @@ func _health_number() -> void:
 	r.now["team"] = team_was
 
 
-# The map and who made it, upper left (Ted, Dec 26): under "Disguised as...", short of the clock at any width, over the chat.
+# The map and who made it, upper left (Dec 26): under "Disguised as...", short of the clock at any width, over the chat.
 func _map_name() -> void:
 	var l = main.map_name_label
 	var was: Dictionary = main.map_data

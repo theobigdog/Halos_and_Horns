@@ -169,7 +169,7 @@ func _rules() -> void:
 	check(paths.call({"out": ["in0", "in1", "in2"], "in": ["boat1"]}) == ["in3", "in4", "in5", "boat1"], "the host takes three out and lets a boat in")
 	check(paths.call({"out": ["in0", "in1", "in2", "in3"], "in": []}).size() == 6, "fewer than three left: all the game's own again")
 	check(paths.call("nonsense").size() == 6 and paths.call({"out": 5, "in": [7, "boat0"]}).size() == 7, "a broken list in the settings is no harm")
-	# (Ted, Dec 26: "Playground needs to be taken out of rotation")
+	# (Dec 26: "Playground needs to be taken out of rotation")
 	var real := MapData.list_maps().filter(func(m): return m["built_in"])
 	var dealt := func(r): return MapVote.pot(MapVote.clean_rotation(r), real).map(func(m): return m["path"])
 	check(real.size() == MapData.BUILT_IN.size() and dealt.call({}).size() == real.size() - 1 and not IN[0] in dealt.call({}), "the Playground is not in the pot, every other map of the game is (%d)" % dealt.call({}).size())
