@@ -73,6 +73,7 @@ var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
 var _off := 0.0                 # m/s: how fast it slides off an edge that holds only its side (0: it isn't)
 var _off_at := Vector3.INF
+var _off_way := Vector3.ZERO
 var _nowhere := 0.0
 var _braced := false            # ...and something is in the way there: it stays, half over the edge
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
@@ -736,10 +737,11 @@ static func _solid(c: Object) -> bool:
 const LEDGE := 0.06          # m its middle must have under it for that (less: cobbles, the lip of a slab; as tipping.gd UNEVEN_MOST)
 const RIM_OUT := 0.01        # m past the edge its middle may be, and it stays
 const RIM_STAIR := 0.3       # m: a step of the map's no deeper than this holds it as a stair does (tipping.gd STAIR), unless there is flat floor to go down to
-const RIM_HAIR := 0.4        # ...or it only just touches the step, with less than this share of half its foot: off it goes
+const RIM_HAIR := 0.4        # ...or it only just touches the step, with less than this share of half its foot: then a stair to go down to will do
 const RIM_FROM := 0.6        # m/s it starts to slide off at (as a disguise does by itself: tipping.gd OFF_FROM, OFF_MORE...)
 const RIM_MORE := 8.0        # m/s2
 const RIM_MOST := 2.0        # m/s (...and slower than its OFF_MOST: this one slides on a little where it lands)
+const RIM_LEFT := 0.4        # m/s of that it has left once it is clear (it doesn't go on over the next edge)
 const RIM_STUCK := 0.25      # s of getting nowhere, and it stays there
 
 func _ledge() -> float:
@@ -792,12 +794,11 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 		var reach := 0.0
 		for f: Array in foot:
 			reach = maxf(reach, (f[0] as Vector3).dot(best))
-		if reach + most < reach * RIM_HAIR:
-			return [top, best]
+		var hair := reach + most < reach * RIM_HAIR
 		for along: float in [-0.8, 0.0, 0.8]:   # (its foot, once it is clear of the step)
 			var at := Vector3(mid.x, under, mid.z) + best * (reach + most + reach * along)
-			var hit := _cast(at + Vector3.UP * (top - under + 0.05), at + Vector3.DOWN * LEDGE)
-			if hit.is_empty() or absf(hit["position"].y - under) > LEDGE:
+			var hit := _cast(at + Vector3.UP * (top - under + 0.05), at + Vector3.DOWN * RIM_STAIR)
+			if hit.is_empty() or absf(hit["position"].y - under) > (RIM_STAIR if hair else LEDGE):
 				return [top, Vector3.ZERO]
 	return [top, best]
 
@@ -862,12 +863,15 @@ func _foot_points() -> Array:
 # Off the edge it goes, `way` (ZERO: it stands all right).
 func _slide_off(way: Vector3, delta: float) -> void:
 	if way == Vector3.ZERO or _braced or _tilt_vel > 0.0:
+		if _off > 0.0 and not _round():
+			vel -= _off_way * maxf(minf(vel.dot(_off_way), _off) - RIM_LEFT, 0.0)
 		_off = 0.0
 		_nowhere = 0.0
 		return
 	if _off > 0.0:
 		_nowhere = _nowhere + delta if (pos - _off_at).dot(way) < _off * delta * 0.25 else maxf(_nowhere - delta, 0.0)
 	_off_at = pos
+	_off_way = way
 	if _nowhere > RIM_STUCK:
 		_braced = true
 		vel.x = 0.0
