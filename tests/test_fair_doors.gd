@@ -154,7 +154,7 @@ func _run() -> void:
 	for d in doors:
 		d.set_open(false, true)
 	# ---- shutting on something anywhere in the doorway, however it stands: a real one and a player end the same, door and all
-	# (Ted's own list, Dec 24: "33% / 0% open": that told them apart)
+	# (they used to end apart, and that told them apart: Dec 25)
 	var differ := []
 	var most := 0.0
 	var tried := 0

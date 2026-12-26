@@ -148,7 +148,7 @@ func _aimed() -> void:
 	check(is_zero_approx(player.visual_root.rotation.y), "any other prop you copy still starts out square to you")
 
 
-# Standing (or lying) right against a wall, in a corner, or in among props, Shift and Ctrl turn it home all the same (Ted, Dec 25:
+# Standing (or lying) right against a wall, in a corner, or in among props, Shift and Ctrl turn it home all the same (Dec 25:
 # "Bakery Mixer does not auto-adjust when I press Shift"): it steps a few cm aside for its corners, or goes the other way round.
 # At every step its box is clear of everything, and nothing jumps.
 func _against(t: String, key: String, yaw: float, how: String) -> void:

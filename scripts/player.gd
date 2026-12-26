@@ -1254,7 +1254,7 @@ func _pull_step(delta: float) -> void:
 # things standing up slide, and rock as they do: a tall one goes over (tipping.gd). Lying on its side, something round rolls
 # across its length and slides along it, and a box slides, as the real ones do (knock.gd). Shift (run) or Ctrl (slower) rights
 # the prop, turns its front to you (_face_home) and keeps it upright while you move: it slides, a ball too. Ctrl also holds it
-# where it would slide off (Ted, Dec 25). Get shoved hard enough and you go over, like the real prop would.
+# where it would slide off (Dec 25). Get shoved hard enough and you go over, like the real prop would.
 # Only the look turns: the body underneath is the same, so steps, curbs and stairs still work. The pose goes to
 # everyone else with our position (net_game c_state), so they see the same. (Since Dec 14 the collision box does
 # turn with the prop's facing, and goes up on edge with it when it squeezes through a gap: _fit_to_gaps.)
@@ -1478,7 +1478,7 @@ const HOME_TURN := 9.0        # how briskly it swings round (a share of what's l
 const HOME_FASTEST := 7.0     # ...but never faster than this, radians a second (first guesses)
 const AT_REST := 0.0005       # m a step: a disguise standing still that is worked less far than this isn't moved at all
 const HOME_MOVING := 0.7      # m/s: slower than this is standing still
-const HOME_NUDGES := [0.02, 0.04, 0.08]   # m it steps aside for its corners as it turns beside a wall, a step (Ted, Dec 25: a mixer against one)...
+const HOME_NUDGES := [0.02, 0.04, 0.08]   # m it steps aside for its corners as it turns beside a wall, a step (Dec 25: a mixer against one)...
 const HOME_ASIDE := 0.5       # ...and no further than this for one turn
 const HOME_BLOCKED := 0.12    # s with no room that way: it goes the other way round...
 const HOME_REST := 0.3        # ...and with none that way either, it feels again after this long

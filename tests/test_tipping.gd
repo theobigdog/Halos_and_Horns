@@ -1,4 +1,4 @@
-# A disguise slides with Ctrl, goes over without, and falls off what doesn't hold it (Ted, Dec 25; tipping.gd, player.gd). Run:
+# A disguise slides with Ctrl, goes over without, and falls off what doesn't hold it (Dec 25; tipping.gd, player.gd). Run:
 #   godot --headless --fixed-fps 60 -s res://tests/test_tipping.gd            every fourth kind of prop
 #   ... -- --kinds=all        every kind there is (a few minutes)        -- --only=kinds,ctrl,...   some parts of it
 #   ... -- --maps=all         a copy in the place of real props on every map (else on two)
@@ -492,6 +492,7 @@ func _others() -> void:
 
 # ---- as it is drawn, on the way down: on the floor all along (not floating, not sunk), and falling off something it never jumps
 func _drawn() -> void:
+	await clear()
 	for t: String in ["furniture/lamp_standing", "halloween/gravestone", "lamp"]:
 		var worst := 0.0
 		var over := false

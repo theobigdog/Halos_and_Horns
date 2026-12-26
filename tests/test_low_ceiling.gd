@@ -45,7 +45,7 @@ func box(c: Vector3, s: Vector3) -> StaticBody3D:
 	return b
 
 
-# In a low room (Ted, Dec 25: "a problem with being up against a ceiling, and no longer being able to select props to change
+# In a low room (Dec 25: "a problem with being up against a ceiling, and no longer being able to select props to change
 # into while up there"): against its walls and in its corners, as something tall, tiny or thin, looking every way there is,
 # as the view swings round and as the form changes, the camera is never outside it, nor in its walls, floor or ceiling. And
 # a prop right beside us can always be picked. The room's own walls end at its ceiling, as a house's do.

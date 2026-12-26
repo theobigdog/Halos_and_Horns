@@ -1,4 +1,4 @@
-# A disguise that goes over, and falls off what doesn't hold it up (Ted, Dec 25: "as a prop, you should be able to fall over
+# A disguise that goes over, and falls off what doesn't hold it up (Dec 25: "as a prop, you should be able to fall over
 # fairly easily if oriented top-heavy or side-heavy or whatever"; as a hay bale on a pumpkin: "I should fall right off").
 #
 # player.gd has one of these for the prop it looks like, and asks it once a physics step (_update_prop_pose). It works out
