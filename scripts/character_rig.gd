@@ -265,6 +265,7 @@ func _process(delta: float) -> void:
 		if _wm:
 			_wm._floor_y = pos.y
 	var seen := Vector2(move.x, move.z) / delta
+	_going = _going.lerp(seen, minf(1.0, delta * 20.0))
 	# (Sara, Dec 16: on the carousel a rider stood there "running". The deck carries you round, which is movement of the
 	# body but not of the legs: the gait is picked from the movement RELATIVE to what is carrying it. A rider standing
 	# still is idle, and one walking on the deck walks at their own pace, the way round or against it. The relative
@@ -319,11 +320,11 @@ func _process(delta: float) -> void:
 	if _wm:
 		_wm.update(delta, grounded, own, pos)
 	if _crouch:
-		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or low < 1.0) else 0.0, delta * 5.0)
+		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * 5.0)
 	_mind_your_head(pos, delta)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
-		if (flying or _air > 0.2) and low >= 1.0:   # (arms up in the air: not with a floor right over their head)
+		if (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
 			_play("Jump_Idle")
 		elif _speed > 0.4:
 			_pace(delta)
@@ -338,8 +339,7 @@ func _process(delta: float) -> void:
 # and if I jumped, most of my body would pop up"). The body that collides never went through; its look did: hair and
 # horns stand taller than it, a body crouched in the air was drawn standing, and a jump throws the arms up. So under a
 # low ceiling the look is squashed to fit, feet on the floor (standing in the Tavern: 15% shorter, hardly seen). Every
-# screen works this out by itself; nothing is sent. (Crouching lower instead was tried: a full crouch only brings the
-# head down 12 cm, and the look needs up to 60.)
+# screen works this out by itself; nothing is sent. (Standing. A crouching body goes down further instead: _duck.)
 const LOOK_TALLER := 1.18          # a look with its hair and horns, against the body that collides (demons' 1.0 to 1.3)
 const LOW_LEAST := 0.5
 const NET_LAYER := 1 << 22         # (hoop_play.gd: under a volleyball net too)
@@ -354,6 +354,9 @@ func _mind_your_head(feet: Vector3, delta: float) -> void:
 		body = body.get_parent()
 	if body == null or look == null or not is_inside_tree():
 		return
+	if _crouch != null and (crouching or _crouch.amount > 0.0 or _room < INF):
+		_duck(feet, body as CollisionObject3D, look, delta)
+		return
 	var h: float = load("res://scripts/bodies.gd").height_for(role) * LOOK_TALLER
 	var rise := clampf(_vel.y, 0.0, 10.0) * 0.05   # (on the way up: where the head will be in a moment)
 	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * h * 0.3, feet + Vector3.UP * (h + rise), 1 | NET_LAYER, [(body as CollisionObject3D).get_rid()])
@@ -361,12 +364,108 @@ func _mind_your_head(feet: Vector3, delta: float) -> void:
 	var want := 1.0
 	if not hit.is_empty() and not hit["collider"] is CharacterBody3D and not hit["collider"] is AnimatableBody3D and not (hit["collider"] as Node).is_in_group("prop"):
 		want = clampf((hit["position"].y - feet.y - rise) / h, LOW_LEAST, 1.0)
-	if want == low:
+	_squash(look, want if want < low else move_toward(low, want, delta * 3.0))
+
+
+func _squash(look: Node3D, to: float) -> void:
+	if to == low:
 		return
 	if low >= 1.0:
 		_tall_y = look.scale.y
-	low = want if want < low else move_toward(low, want, delta * 3.0)
+	low = to
 	look.scale.y = _tall_y * low
+
+
+# Under something low now (drawn shorter, or ducking).
+func _tight() -> bool:
+	return low < 1.0 or _room < INF
+
+
+# Crouched under something low (Dec 26: the head went into the wall over a hatch, the face out of its far side, and then the
+# whole body was a third shorter from one picture to the next). What is over the way the head goes is seen before the head
+# gets there, and the body goes down for it in time, deeper into its crouch (crouch_modifier.gd `room`), and up again behind
+# it. Drawn shorter only for what is left when it is all the way down and still too tall.
+const DUCK_SOON := 0.4             # it looks this far ahead (seconds)
+const DUCK_FAR := Vector2(0.12, 2.6)   # ...but at least and at most so far (m)
+const DUCK_STEP := 0.15            # a look up every so far (thinner than any wall over an opening)
+const DUCK_GAP := 0.03             # left between the hair or the crown and whatever is over it (m)
+const DUCK_SPEED := 2.0            # how fast it goes down and up (m/s; faster when it has to)
+const CROUCHED := 0.62             # (player.CROUCH_SHARE: how tall the body is that has to fit)
+var _going := Vector2.ZERO         # the way it moves over the world, whatever moves it (smoothed)
+var _room := INF                   # how high over the feet the head may be drawn now (m; INF: nothing low about)
+var _room_v := 0.0
+
+
+func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -> void:
+	var unit := _sk.global_basis.get_scale().y / low
+	var h: float = load("res://scripts/bodies.gd").height_for(role)
+	var top: float = _crouch.tall * unit if _crouch.tall > 0.0 else h * LOOK_TALLER
+	var rise := clampf(_vel.y, 0.0, 10.0) * 0.05
+	var lid := _lid(feet, h, h * LOOK_TALLER + rise + 0.3, body)
+	var goal := minf(lid.x - rise - DUCK_GAP, top)
+	if _room == INF and goal < top:
+		_room = top
+		_room_v = 0.0
+	if _room < INF:
+		var most := clampf((_room - goal) / maxf(lid.y - 0.05, 0.04), DUCK_SPEED, 9.0) if goal < _room else DUCK_SPEED
+		_room_v = move_toward(_room_v, clampf((goal - _room) * 22.0, -most, most), most * 14.0 * delta)
+		_room = minf(_room + _room_v * delta, top)
+	# all the way down and still too tall: the rest is drawn shorter. Standing up under a low ceiling: as standing there
+	var to := 1.0
+	if crouching:
+		if _room < INF and _crouch.least > 0.0:
+			to = clampf(_room / (_crouch.least * unit), LOW_LEAST, 1.0)
+	elif lid.x < INF:
+		to = clampf((lid.x - rise) / (h * LOOK_TALLER), LOW_LEAST, 1.0)
+	_squash(look, move_toward(low, to, delta * 3.0))
+	if _room >= top - 0.004 and goal >= top - 0.004:
+		_room = INF
+	if not crouching and _crouch.amount <= 0.0 and is_equal_approx(low, to) and _crouch.duck <= 0.0:
+		_room = INF   # (up: from here on as standing)
+		_crouch.room = INF
+		return
+	_crouch.room = minf(_room, 90.0) / low / unit
+
+
+# What is over the head and over the way it goes: how high over the feet the lowest of it is (INF: nothing up to `most`),
+# and in how many seconds it is there. Looked for from the top of the crouched body up: whatever starts lower can't be gone
+# under, and a look up from inside a wall or a crate finds nothing.
+func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vector2:
+	var space := get_world_3d().direct_space_state
+	var ahead := _sk.global_basis.z
+	ahead = Vector3(ahead.x, 0.0, ahead.z).normalized()
+	var side := ahead.cross(Vector3.UP)
+	var pace := _going.length()
+	var way := Vector3(_going.x, 0.0, _going.y) / pace if pace > 0.3 else ahead
+	var s := h / 1.7
+	var from := h * CROUCHED - 0.05 * s
+	var head := ahead * maxf(_crouch.front, 0.0) * _sk.global_basis.get_scale().z
+	var far := clampf(pace * DUCK_SOON, DUCK_FAR.x, DUCK_FAR.y) + 0.17 * s
+	var q := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1 | NET_LAYER, [body.get_rid()])
+	q.hit_back_faces = false
+	# (as far as there is no wall in the way)
+	q.from = feet + Vector3.UP * from
+	q.to = q.from + head + way * far
+	var wall := space.intersect_ray(q)
+	if not wall.is_empty():
+		far = maxf(((wall["position"] as Vector3) - q.from - head).dot(way), 0.0)
+	# the back, the middle, round the head; then along the way
+	var at := [Vector3.ZERO, ahead * -0.2 * s, head, head + ahead * 0.17 * s, head - way * 0.17 * s, head + side * 0.14 * s, head - side * 0.14 * s]
+	var here := at.size()
+	var n := ceili(far / DUCK_STEP)
+	for i in n:
+		at.append(head + way * far * (i + 1.0) / n)
+	var out := Vector2(INF, 0.0)
+	for i in at.size():
+		q.from = feet + (at[i] as Vector3) + Vector3.UP * from
+		q.to = feet + (at[i] as Vector3) + Vector3.UP * most
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D or (hit["collider"] as Node).is_in_group("prop"):
+			continue
+		var y: float = hit["position"].y - feet.y
+		if y < out.x - 0.01:
+			out = Vector2(y, 0.0 if i < here else maxf(far * (i - here + 1.0) / n - 0.17 * s, 0.0) / maxf(pace, 0.5))
+	return out
 
 
 # Which way the legs should run (see BACK_IN): the travel direction against the way the skeleton faces, the hips eased

@@ -1,0 +1,215 @@
+# How a crouching body is drawn (Dec 26: its feet hung 4 to 13 cm over the floor, more on the move; under a 1.3 m opening the
+# head went into the wall, the face came out of its far side, and then the whole body was a third shorter from one picture
+# to the next). For skins of both teams, with short and with tall crowns, in trousers and in gowns:
+#   - crouched and standing still both soles are on the floor, sneaking the lower one is;
+#   - on the way under an opening an angel can crouch through, facing any way, at any pace, nothing of the head or its crown
+#     is ever in the wall, nobody is drawn squashed, and the head never jumps from one picture to the next;
+#   - beside a crate, a table and a wall it crouches as in the open, and under a loose prop too (only a disguise would tell);
+#   - standing again, everything is as it was.
+#   godot --headless --fixed-fps 60 -s res://tests/test_crouch_look.gd [-- --only=TallKnightAmari,Krampus]
+extends SceneTree
+
+const Characters = preload("res://scripts/characters.gd")
+const CLEAR := 1.3         # the openings for both teams
+const THICK := 0.2
+const WIDE := 1.1
+const SKINS := ["TallKnightAmari", "SunPriestess", "GlassSaint", "DiscoAngel", "SnowAngel", "AngelNovice", "Krampus", "Hellhound", "ElementalEarth", "TallSkeletonMinion"]
+# [m/s, the way it faces against the way it goes (degrees)]: sneaking, sneaking on a belt, a dash's end
+const PASSES := [[2.7, 0.0], [2.7, 90.0], [2.7, 180.0], [4.5, 0.0], [10.0, 0.0]]
+
+var failures := 0
+var only := []
+
+
+# One body in the tree, and where its head, crown and soles are drawn (in the world), taken as the skeleton is posed.
+class Drawn:
+	var holder: AnimatableBody3D
+	var rig: Node3D
+	var sk: Skeleton3D
+	var seen := Callable()
+	var _head := -1
+	var _hull := PackedVector3Array()
+	var _crown := PackedVector3Array()
+	var _feet := []
+
+	func _init(role: String, outfit: Dictionary, tree: SceneTree) -> void:
+		holder = AnimatableBody3D.new()
+		holder.sync_to_physics = false
+		var cs := CollisionShape3D.new()
+		cs.shape = SphereShape3D.new()
+		holder.add_child(cs)
+		tree.root.add_child(holder)
+		rig = Characters.build(role, outfit, 1.7)
+		rig.scale = Vector3.ONE * preload("res://scripts/bodies.gd").scale_for(role)
+		holder.add_child(rig)
+		sk = rig._sk
+		_head = sk.find_bone("head")
+		_hull = Characters.tall_script(outfit["head"]).hull()
+		for a in sk.get_children():
+			if a is BoneAttachment3D and a.bone_name == "head":
+				for m: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
+					var xf := m.transform
+					var p := m.get_parent()
+					while p != a:
+						if p is Node3D:
+							xf = p.transform * xf
+						p = p.get_parent()
+					for k in 8:
+						_crown.append(xf * m.get_aabb().get_endpoint(k))
+		# (the sole at rest: under the heel, under the ball of the foot, under the toes' tip)
+		for s in ["l", "r"]:
+			var f := sk.find_bone("foot." + s)
+			var t := sk.find_bone("toes." + s)
+			var ankle := sk.get_bone_global_rest(f)
+			var ball := sk.get_bone_global_rest(t)
+			var l := ball.origin.z - ankle.origin.z
+			_feet.append([[f, ankle.affine_inverse() * Vector3(ball.origin.x, 0, ankle.origin.z - 0.35 * l)], [f, ankle.affine_inverse() * Vector3(ball.origin.x, 0, ball.origin.z)],
+					[t, ball.affine_inverse() * Vector3(ball.origin.x, 0, ball.origin.z + 0.6 * l)]])
+		sk.skeleton_updated.connect(func() -> void:
+			if seen.is_valid():
+				seen.call())
+
+	func at(crown: bool) -> PackedVector3Array:
+		return sk.global_transform * (sk.get_bone_global_pose(_head) * (_crown if crown else _hull))
+
+	func soles() -> Array:
+		return _feet.map(func(f: Array) -> float:
+			var y := INF
+			for p in f:
+				y = minf(y, (sk.global_transform * sk.get_bone_global_pose(p[0]) * (p[1] as Vector3)).y)
+			return y)
+
+	func top(crown := false) -> float:
+		var y := -INF
+		for p in at(crown):
+			y = maxf(y, p.y)
+		return y
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = Array(a.trim_prefix("--only=").split(","))
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func box(c: Vector3, s: Vector3, group := "") -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	cs.shape.size = s
+	b.add_child(cs)
+	if group != "":
+		b.add_to_group(group)
+	root.add_child(b)
+	b.global_position = c
+	return b
+
+
+func _run() -> void:
+	box(Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	# the wall with the opening, at x = 0
+	box(Vector3(0, CLEAR + 1.0, 0), Vector3(3.0, 2.0, THICK))
+	for x: float in [-1.0, 1.0]:
+		box(Vector3(x * (WIDE + 1.0) * 0.5, CLEAR * 0.5, 0), Vector3(1.0, CLEAR, THICK))
+	for role: String in ["angel", "demon"]:
+		for e: Array in Characters.matching_sets(role):
+			var who: String = e[1]["head"]
+			if who in (SKINS if only.is_empty() else only):
+				await _one(who, role, e[1])
+	preload("res://scripts/bg_tasks.gd").finish_all()
+	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+func _one(who: String, role: String, outfit: Dictionary) -> void:
+	var d := Drawn.new(role, outfit, self)
+	# standing, crouched, sneaking, in the open
+	var open := Vector3(20, 0, 20)
+	d.holder.global_position = open
+	await frames(30)
+	var tall := [0.0]
+	d.seen = func() -> void: tall[0] = d.top()
+	await frames(2)
+	var stood: float = tall[0]
+	d.rig.crouching = true
+	await frames(30)
+	var s := {"still": 0.0, "low": INF, "high": -INF, "top": 0.0}
+	d.seen = func() -> void:
+		for y: float in d.soles():
+			s["still"] = y if absf(y) > absf(s["still"]) else s["still"]
+		s["top"] = maxf(s["top"], d.top())
+	await frames(60)
+	var crouched: float = s["top"]
+	d.seen = Callable()
+	for i in 90:
+		d.holder.global_position.z -= 2.7 / 60.0
+		await physics_frame
+		if i == 30:
+			d.seen = func() -> void:
+				var y: float = d.soles().min()
+				s["low"] = minf(s["low"], y)
+				s["high"] = maxf(s["high"], y)
+	check(absf(s["still"]) < 0.012, "%s crouched, standing still: both soles on the floor (%.1f cm off at most)" % [who, s["still"] * 100.0])
+	check(s["low"] > -0.02 and s["high"] < 0.02, "...sneaking, the lower one is (%.1f to %.1f cm)" % [s["low"] * 100.0, s["high"] * 100.0])
+	# under the opening
+	for p: Array in PASSES:
+		var w := {"head": 0.0, "crown": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "low": INF}
+		d.seen = Callable()
+		d.rig.rotation.y = deg_to_rad(p[1])
+		var far := maxf(1.8, float(p[0]) * 0.8)
+		d.holder.global_position = Vector3(0, 0, far + 1.0)
+		await frames(20)
+		d.seen = func() -> void:
+			for part in ["head", "crown"]:
+				for q in d.at(part == "crown"):
+					if absf(q.x) < WIDE * 0.5:
+						w[part] = maxf(w[part], minf(q.y - CLEAR, THICK * 0.5 - absf(q.z)))
+			var y := d.top()
+			if w["was"] > 0.0:
+				w["jump"] = maxf(w["jump"], absf(y - w["was"]))
+			w["was"] = y
+			w["low"] = minf(w["low"], y)
+			w["least"] = minf(w["least"], d.rig.low)
+		while d.holder.global_position.z > -far:
+			d.holder.global_position.z -= float(p[0]) / 60.0
+			await physics_frame
+		var how := "%s under a %.1f m opening at %.1f m/s, facing %d degrees off" % [who, CLEAR, p[0], p[1]]
+		check(w["head"] < 0.003 and w["crown"] < 0.003, "%s: head and crown never in the wall (%.1f, %.1f cm)" % [how, w["head"] * 100.0, w["crown"] * 100.0])
+		# (as fast as that opening asks for: down in the time it takes to get there)
+		var may := 0.05 if p[0] < 5.0 else 0.1
+		check(w["jump"] < may and w["least"] > 0.999, "...it goes down for it and up again without a jump (%.1f cm in one picture at most; lowest %.2f m), and is not drawn squashed (x%.2f)" % [w["jump"] * 100.0, w["low"], w["least"]])
+	# beside things it can't go under, and under a loose prop, it crouches as in the open
+	d.rig.rotation.y = 0.0
+	d.seen = Callable()
+	for t: Array in [["a crate", box(open + Vector3(0, 0.6, -0.95), Vector3(1.2, 1.2, 1.2))], ["a table", box(open + Vector3(0, 0.55, -0.8), Vector3(1.6, 0.08, 0.8))],
+			["a wall", box(open + Vector3(0, 1.5, -0.46), Vector3(3, 3, 0.2))], ["(under) a loose prop", box(open + Vector3(0, 1.5, 0), Vector3(1, 0.3, 1), "prop")]]:
+		d.holder.global_position = open
+		await frames(40)
+		s["top"] = 0.0
+		s["least"] = INF
+		d.seen = func() -> void: s["least"] = minf(s["least"], d.top())
+		await frames(50)
+		d.seen = Callable()
+		check(s["least"] > crouched - 0.06 and d.rig.low == 1.0, "%s crouched beside %s: as in the open (%.2f m, there %.2f)" % [who, t[0], s["least"], crouched])
+		(t[1] as Node).free()
+	# up again
+	d.rig.crouching = false
+	await frames(40)
+	d.seen = func() -> void: tall[0] = d.top()
+	await frames(2)
+	check(absf(tall[0] - stood) < 0.02 and d.rig.low == 1.0, "...and stands up as tall as before (%.2f m)" % tall[0])
+	d.seen = Callable()
+	d.holder.queue_free()
+	await frames(1)

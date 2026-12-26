@@ -21,6 +21,7 @@ var duck := 0.0                 # how far down it went for that
 # how high they reach (skeleton units), as last posed: with no duck, and all the way down (known once `room` has been set)
 var tall := 0.0
 var least := 0.0
+var front := 0.0                # ...and how far ahead of the feet the head is
 
 # bone -> [local axis, degrees at a full crouch]
 const BENDS := {
@@ -93,6 +94,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		up = g
 	# the legs, from the hips to those feet
 	hips = done[0]
+	front = (done[-1] as Transform3D).origin.z
 	for i in _legs.size():
 		var foot: Transform3D = at[i][2]
 		foot.origin.y -= sole * amount
@@ -240,6 +242,17 @@ static func marks(sk: Skeleton3D, head: int) -> PackedVector3Array:
 				out.append(xf * box.get_endpoint(k))
 	var h := top - rest.origin.y
 	var inv := rest.affine_inverse()
+	# (of a crown only its outermost points: some are fifty small pieces)
+	if out.size() > 40:
+		var all := out
+		out = PackedVector3Array()
+		for k in 24:
+			var d := Vector3(cos(TAU * k / 8.0), [0.4, 1.2, 3.0][k / 8], sin(TAU * k / 8.0))
+			var best := all[0]
+			for v in all:
+				if v.dot(d) > best.dot(d):
+					best = v
+			out.append(best)
 	for q: Vector3 in [Vector3(0, h, 0.02), Vector3(0, h * 0.92, 0.1), Vector3(0, h * 0.7, 0.17), Vector3(0, h * 0.92, -0.1), Vector3(0, h * 0.7, -0.17)]:
 		out.append(inv * (rest.origin + q))
 	return out
