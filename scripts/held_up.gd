@@ -1,0 +1,234 @@
+# What lies on a prop, or on somebody disguised as one, when that goes (Dec 26). A crate used to be left hanging in the air
+# where the barrel under it had been knocked away; and one lying on a demon has to come down when they walk off, just as it
+# does when the real barrel goes, no sooner and no later. So both are looked after here by one measure.
+#
+# Host / practice only. Ten times a second: whoever looks like a prop and has moved, and every prop somebody has knocked
+# (knock.gd says so), "goes": whatever lay on it is watched till that is clear of it, or lies still again. Then, if it has
+# nothing under its middle (or only leant on it), main._settle_props works out how it falls, and every screen plays that.
+extends Node
+
+const PropLib = preload("res://scripts/prop_library.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
+
+# All first guesses.
+const EVERY := 6             # physics steps between looks
+const MOVED := 0.02          # m, or MOVED_TURN radians: somebody has moved
+const MOVED_TURN := 0.04
+const ON := 0.06             # m above it: whatever is met there lies on it
+const SLIM := 0.02           # m: what only touches its side doesn't
+const STILL := 0.25          # s without moving: it lies still
+const WAIT := 1.0            # s at most that a prop waits for what is going out from under it
+const TAKEN := 1.5           # s at most till whoever took a prop over is seen standing there as it...
+const THERE := 1.5           # ...or this near (m): they may have moved off at once
+
+var main: Node
+var _tick := 0
+var _time := 0.0
+var _watch := {}             # prop index -> [when something under it last went, since when it has had nothing under its middle (-1)]
+var _who := {}               # instance id -> [who, type, where its middle was, when it last moved]
+var _taken := []             # [[type, where its middle was, who took it, till when], ...]
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	_tick += 1
+	if _tick % EVERY != 0:
+		return
+	if not _on():
+		_watch.clear()
+		_who.clear()
+		_taken.clear()
+		return
+	_look_at_them()
+	if not _watch.is_empty():
+		_let_down()
+
+
+func _on() -> bool:
+	return main != null and main.round_root != null and main.is_authority() and main.state in [main.State.HIDING, main.State.HUNTING]
+
+
+# A real prop is about to be knocked away from where it lies.
+func goes(prop: Node3D) -> void:
+	if _on() and PropLib.TYPES.has(str(prop.get_meta("prop_type", ""))):
+		_left(str(prop.get_meta("prop_type")), _middle(prop), prop)
+
+
+# A prop has come to rest: somebody may have walked off meanwhile with what it fell onto.
+func rests(index: int) -> void:
+	if _on() and index >= 0 and index < main.props.size() and not main.props[index].has_meta("leans"):
+		_watch[index] = [_time, -1.0]
+
+
+# `user` takes this prop over: till they are seen as it, it still holds up what is on it.
+func taken(prop: Node3D, user: Node3D) -> void:
+	_taken.append([str(prop.get_meta("prop_type")), _middle(prop), user, _time + TAKEN])
+
+
+# Who holds things up as a prop does just now: [key, type, where that prop would be]. (Not on the move: nor does a real one.)
+func standing() -> Array:
+	var out := []
+	for e: Array in LookAlikes.all(get_tree()):
+		if is_instance_valid(e[0]) and not _moving(e[0].get_instance_id()):
+			out.append(["who %d" % e[0].get_instance_id(), e[1], LookAlikes.stands(e)])
+	for i in _taken.size():
+		out.append(["taken %d" % i, _taken[i][0], LookAlikes.stands([null, _taken[i][0], _taken[i][1]])])
+	return out
+
+
+func _moving(id: int) -> bool:
+	return _who.has(id) and _time - float(_who[id][3]) < STILL
+
+
+static func _middle(prop: Node3D) -> Transform3D:
+	var xf := prop.global_transform.orthonormalized()
+	return Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(str(prop.get_meta("prop_type"))) * 0.5, 0.0))
+
+
+func _look_at_them() -> void:
+	var here := {}
+	for e: Array in LookAlikes.all(get_tree()):
+		if not is_instance_valid(e[0]):
+			continue
+		var id: int = e[0].get_instance_id()
+		here[id] = true
+		var was: Array = _who.get(id, [])
+		if was.is_empty() or was[1] != e[1]:
+			if not was.is_empty():
+				_left(was[1], was[2], e[0])
+			_who[id] = [e[0], e[1], e[2], -INF]
+		elif (was[2] as Transform3D).origin.distance_to(e[2].origin) > MOVED \
+				or (was[2] as Transform3D).basis.get_rotation_quaternion().angle_to((e[2] as Transform3D).basis.get_rotation_quaternion()) > MOVED_TURN:
+			_left(was[1], was[2], e[0])
+			_who[id] = [e[0], e[1], e[2], _time]
+	for id: int in _who.keys():
+		if not here.has(id):   # (caught, somebody else now, or invisible)
+			_left(_who[id][1], _who[id][2], null)
+			_who.erase(id)
+	for t: Array in _taken.duplicate():
+		var now: Array = LookAlikes.of(t[2]) if is_instance_valid(t[2]) else []
+		if _time > float(t[3]) or (not now.is_empty() and now[1] == t[0] and now[2].origin.distance_to(t[1].origin) < THERE):
+			_taken.erase(t)
+			_left(t[0], t[1], null)
+
+
+# Whatever lay on (or leant on) a prop of this type there, and whatever lies on that, is watched from now on.
+func _left(type: String, mid: Transform3D, by: Node) -> void:
+	var from := [[type, mid]]
+	var skip := {}
+	if by != null:
+		skip[by] = true
+	while not from.is_empty():
+		var e: Array = from.pop_back()
+		var low: float = (e[1] as Transform3D).origin.y - PropLib.half_tall(e[0], (e[1] as Transform3D).basis)
+		for close: bool in [true, false]:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = _shape(e[0], -SLIM if close else SLIM)
+			q.transform = (e[1] as Transform3D).translated(Vector3.UP * (ON if close else 0.0))
+			q.collision_mask = 1
+			for hit in main.round_root.get_world_3d().direct_space_state.intersect_shape(q, 24):
+				var on: Node = hit["collider"]
+				if skip.has(on) or not on.is_in_group("prop") or not on.has_meta("prop_index") or not (close or on.has_meta("leans")):
+					continue
+				var its := str(on.get_meta("prop_type", ""))
+				if not PropLib.TYPES.has(its) or PropLib.is_fixed(its):
+					continue
+				var at := _middle(on)
+				if at.origin.y - PropLib.half_tall(its, at.basis) < low + SLIM and not on.has_meta("leans"):
+					continue   # (beside it)
+				skip[on] = true
+				var i := int(on.get_meta("prop_index"))
+				_watch[i] = [_time, _watch[i][1] if _watch.has(i) else -1.0]
+				from.append([its, at])
+	# (and whatever is still falling onto it)
+	for i in main.props.size():
+		var p = main.props[i]
+		var k: Node = p.get_node_or_null("Knock") if is_instance_valid(p) else null
+		if k != null and k.heading() != null and (k.heading() as Transform3D).origin.distance_to(mid.origin) < 3.0:
+			_watch[i] = [_time, -1.0]
+
+
+static func _shape(type: String, more: float) -> Shape3D:
+	var s := PropLib.make_shape(type)
+	if s is BoxShape3D:
+		s.size = (s.size + Vector3(more, 0.0, more) * 2.0).max(Vector3.ONE * 0.02)
+	else:
+		s.radius = maxf(s.radius + more, 0.01)
+	return s
+
+
+func _let_down() -> void:
+	var fall := []
+	var busy = null   # (what is on the move: looked up once, if it is wanted)
+	for i: int in _watch.keys():
+		var p = main.props[i] if i < main.props.size() else null
+		if not is_instance_valid(p) or not p.is_in_group("prop"):
+			_watch.erase(i)
+			continue
+		var k: Node = p.get_node_or_null("Knock")
+		if k != null and k.is_physics_processing():
+			if k.heading() == null:
+				_watch.erase(i)   # (knocked about itself: it looks where it lands)
+			continue
+		if busy == null:
+			busy = _on_the_move()
+		var type := str(p.get_meta("prop_type"))
+		var mid := _middle(p)
+		var under := _under(p, type, mid)
+		if under == HOLDS or under == SHELL:
+			_watch[i][1] = -1.0
+			if under == HOLDS and _time - float(_watch[i][0]) > STILL and not busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
+				_watch.erase(i)
+				if p.has_meta("leans"):
+					fall.append(i)
+			continue
+		if _watch[i][1] < 0.0:
+			_watch[i][1] = _time
+		if _time - float(_watch[i][1]) < WAIT and busy.any(func(e: Array) -> bool: return _over(type, mid, e)):
+			continue   # (it is still going out from under it)
+		_watch.erase(i)
+		fall.append(i)
+	if not fall.is_empty():
+		main._settle_props(Vector3.INF, fall)
+
+
+# What is under its middle: nothing, something that holds it, or the empty shell somebody left, which soon fades away.
+enum {NOTHING, HOLDS, SHELL}
+
+func _under(p: Node3D, type: String, mid: Transform3D) -> int:
+	var foot := mid.origin.y - PropLib.half_tall(type, mid.basis)
+	var from := Vector3(mid.origin.x, foot + 0.4, mid.origin.z)
+	var k: Node = main.Knock.new()   # (its own rays: the same floor as when it is knocked)
+	k.prop = p
+	k.type_name = type
+	var hit: Dictionary = k._cast(from, Vector3(from.x, foot - main.SETTLE_GAP, from.z))
+	k.free()
+	if hit.is_empty():
+		for t: Array in _taken:
+			if _over(type, mid, [null, t[0], t[1]]):
+				return HOLDS
+		return NOTHING
+	var on: Node = hit["collider"]
+	return SHELL if on.has_meta("prop_type") and not on.is_in_group("prop") else HOLDS
+
+
+# Everything prop-shaped that is on the move: [who, type, where its middle is].
+func _on_the_move() -> Array:
+	var out := []
+	for p in main.props:
+		if is_instance_valid(p) and p.is_in_group("prop"):
+			var k: Node = p.get_node_or_null("Knock")
+			if k != null and k.is_physics_processing() and k.heading() == null:
+				out.append([p, str(p.get_meta("prop_type")), _middle(p)])
+	for e: Array in LookAlikes.all(get_tree()):
+		if is_instance_valid(e[0]) and _moving(e[0].get_instance_id()):
+			out.append(e)
+	return out
+
+
+# Is any of `e` right under this prop?
+static func _over(type: String, mid: Transform3D, e: Array) -> bool:
+	if absf(e[2].origin.x - mid.origin.x) > 6.0 or absf(e[2].origin.z - mid.origin.z) > 6.0 or not PropLib.TYPES.has(e[1]):
+		return false
+	return DoorLeaf._into(mid.translated(Vector3.DOWN * ON), Vector3.ZERO, PropLib.dims(type) * 0.5, PropLib.make_shape(e[1]), e[2]) > 0.0

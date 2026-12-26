@@ -3677,6 +3677,12 @@ func _is_vanished(id: int) -> bool:
 	return peers.has(id) and now() < peers[id].get("vanish_until", 0.0)
 
 
+# Host: invisible just now? A knocked prop goes right through them then, on the host's screen too (look_alikes.gd), or where
+# it stopped would tell the angels.
+func is_unseen(node: Node) -> bool:
+	return is_host and _is_vanished(peer_of(node))
+
+
 @rpc("authority", "call_remote", "reliable")
 func s_vanish(eid: int, seconds: float) -> void:
 	if remotes.has(eid):

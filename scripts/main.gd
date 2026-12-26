@@ -75,6 +75,7 @@ const Music = preload("res://scripts/music.gd")
 const Knock = preload("res://scripts/knock.gd")
 const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
+const HeldUp = preload("res://scripts/held_up.gd")
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
 var map_path := ""
@@ -280,6 +281,8 @@ var _solo_until := 0.0
 
 func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
+	held_up.main = self
+	add_child(held_up)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
 	if ClosingLog.on():
 		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
@@ -6175,8 +6178,9 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	var from: Vector3 = user.global_position
 	authority_release(user_key, from, user.rotation.y)
 	_possessions[user_key] = index
+	held_up.taken(prop, user)   # (what stands on it stands on them now)
 	broadcast_fx("prop_taken", [index])
-	# (whatever was standing on it has nothing under it now)
+	# (whatever leant on it may have nothing to lean on now)
 	var was_at: Vector3 = prop.global_position
 	get_tree().create_timer(0.3).timeout.connect(func(): _settle_props(was_at))
 	broadcast_fx("sparkle", [from, prop.global_position])
@@ -6935,8 +6939,8 @@ func _shove_disguise(thing: Node, push: Vector3) -> void:
 # nothing, overhangs an edge or is well stuck into something falls, tips, slides out and leans the way it really would;
 # the host works out the whole fall and sends it ("prop_fall"), and every screen plays it (knock.gd follow).
 # Not touched: fixed props, things made to hang (PropLib.hangs), a palm's coconuts, what hangs on a hook, and the random
-# scatter (all of which are still there to land on). `near`: only props within 3 m of there (something they may have been
-# standing on has just gone).
+# scatter (all of which are still there to land on, and so is whoever is disguised as a prop: held_up.gd). `near`: only props
+# within 3 m of there (something they may have been standing on has just gone). `these`: only these, scattered ones too.
 # Creative's K ("Lock in place") only guards against moving a piece by accident while building: a locked prop falls like
 # any other (Ted, Dec 20: "physics applies to it as soon as the round starts. This is perfect"). "Fixed in place" is
 # what keeps one where it is, whatever happens to it.
@@ -6946,7 +6950,8 @@ const SETTLE_FIRST_MS := 40.0  # (but a whole map's look starts with a longer go
 var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
 var settle_share := 1.0        # (the tests: this much of that time, as on a PC busy with something else)
 var _settling: RefCounted = null
-var _settle_next := []         # (asked for again while one was at work)
+var _settle_next := []         # (asked for again while one was at work: [near, these])
+var held_up := HeldUp.new()    # what lies on a prop, or on somebody who looks like one, when that goes
 
 
 # (Dec 25: a new round's props are none of the last one's business. On a busy PC the last round's look was still at work as
@@ -6959,12 +6964,12 @@ func _stop_settling() -> void:
 	_settle_next.clear()
 
 
-func _settle_props(near := Vector3.INF) -> void:
+func _settle_props(near := Vector3.INF, these := []) -> void:
 	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
 		return
 	if _settling != null:
-		if not near in _settle_next:
-			_settle_next.append(near)
+		if not [near, these] in _settle_next:
+			_settle_next.append([near, these])
 		return
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5   # (the inner faces of the map's walls: _build_map)
@@ -6982,9 +6987,10 @@ func _settle_props(near := Vector3.INF) -> void:
 		var xf: Transform3D = prop.global_transform
 		if busy and k.has_method("heading") and k.heading() != null:
 			xf = k.heading()   # (on its way somewhere already: there)
-		var may: bool = i < PLACED_PROPS.size() and not busy and not (PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]) \
+		var placed: bool = i < PLACED_PROPS.size()
+		var may: bool = (placed or i in these) and not busy and not (placed and PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]) \
 				and not PropLib.is_fixed(type_name) and not PropLib.hangs(type_name) \
-				and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0)
+				and (i in these or these.is_empty() and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0))
 		if may and not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
 				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
 			may = false   # (hung on a hook: it stays until something knocks it down)
@@ -6995,8 +7001,10 @@ func _settle_props(near := Vector3.INF) -> void:
 			was[i] = xf
 	if was.is_empty():
 		return
+	for e: Array in held_up.standing():   # (whoever is disguised as a prop holds things up as that prop does)
+		s.add(e[0], e[1], e[2], RID(), false)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
-	if near == Vector3.INF:
+	if near == Vector3.INF and these.is_empty():
 		s.first_ms = SETTLE_FIRST_MS * settle_share
 	var sent := was.duplicate()   # (where each was last sent to: a prop that falls on again is told again, from there)
 	s.on_moved = func(i, m: Dictionary) -> void:
@@ -7022,8 +7030,8 @@ func _settle_props(near := Vector3.INF) -> void:
 		return   # (stopped: another round has begun)
 	_settling = null
 	if not _settle_next.is_empty():
-		var again: Vector3 = _settle_next.pop_front()
-		_settle_props(again)
+		var again: Array = _settle_next.pop_front()
+		_settle_props(again[0], again[1])
 
 
 # Every screen: a prop falls the way the host worked out (prop_settle.gd), and lies there.

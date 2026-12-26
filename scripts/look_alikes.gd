@@ -1,0 +1,98 @@
+# Everybody on this screen who looks like a loose prop, as the real props meet them (Dec 26: a crate knocked onto a barrel
+# came to rest on a real one and fell through a demon who looked like one, so it told who was hiding).
+#
+# A disguise's own body isn't what a real prop's is (it is a little slimmer, turns a step later, stands somewhere else on every
+# screen), so knock.gd's rays and prop_settle.gd don't go by it. They go by the box of the very prop it looks like, right
+# where it is drawn, as door_leaf.gd does: us, somebody else, a practice bot or a minion, all alike.
+# Nobody has to be told anything for this: it only uses what a screen shows anyway. Somebody invisible isn't there.
+extends RefCounted
+
+const PropLib = preload("res://scripts/prop_library.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
+
+static var _now := []        # everybody, as of...
+static var _at := -1         # ...this physics step
+
+
+# [who (may just have gone), the prop's type, where its middle is and how it lies, how far it reaches from there]
+static func all(tree: SceneTree) -> Array:
+	var step := Engine.get_physics_frames()
+	if step != _at:
+		_at = step
+		_now = []
+		var seen := {}
+		for g: StringName in [&"snow_walker", &"demon"]:
+			for n in tree.get_nodes_in_group(g):
+				if not seen.has(n):
+					seen[n] = true
+					var e := of(n)
+					if not e.is_empty():
+						_now.append(e)
+	return _now
+
+
+# The same for one of them ([]: they don't look like a prop, or can't be seen).
+static func of(n: Node) -> Array:
+	var form: String = DoorLeaf.form_of(n)
+	if form == "" or not n is Node3D or not n.is_inside_tree() or not PropLib.TYPES.has(form) or _unseen(n):
+		return []
+	var mid: Transform3D
+	if n.has_method("solid_shape"):
+		mid = n.solid_shape()[1]
+	else:
+		var xf: Transform3D = n.global_transform.orthonormalized()
+		mid = Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(form) * 0.5, 0.0))
+	return [n, form, mid, PropLib.dims(form).length() * 0.5]
+
+
+static func _unseen(n: Node) -> bool:
+	if n.get("_has_state") == false or n.get("_vanished") == true or float(n.get("vanish_time") if n.get("vanish_time") != null else 0.0) > 0.0:
+		return true
+	var net = n.get("net")
+	return net != null and net.has_method("is_unseen") and net.is_unseen(n)
+
+
+# Where that prop itself would be: its origin is the middle of its foot.
+static func stands(e: Array) -> Transform3D:
+	var mid: Transform3D = e[2]
+	return Transform3D(mid.basis, mid * Vector3(0.0, PropLib.height(e[1]) * -0.5, 0.0))
+
+
+# The first of them a ray meets, as intersect_ray() tells it ({}: none). `me`: the prop that asks, or somebody's stand-in
+# (shoved.gd): it doesn't meet itself. As with the engine's rays, one that starts inside a shape doesn't meet it.
+static func ray(me: Node3D, from: Vector3, to: Vector3) -> Dictionary:
+	var out := {}
+	var world := me.get_world_3d()
+	for e: Array in all(me.get_tree()):
+		var mid: Transform3D = e[2]
+		if Geometry3D.get_closest_point_to_segment(mid.origin, from, to).distance_to(mid.origin) > e[3] \
+				or not is_instance_valid(e[0]) or not e[0].is_inside_tree() or e[0] == me or e[0].is_ancestor_of(me) or e[0].get_world_3d() != world:
+			continue
+		var hit := _meets(e[1], mid.affine_inverse() * from, mid.affine_inverse() * to)
+		if not hit.is_empty():
+			to = mid * (hit[0] as Vector3)   # (whoever comes next has to be nearer)
+			out = {"position": to, "normal": mid.basis * (hit[1] as Vector3), "collider": e[0], "rid": RID(), "looks": e[1]}
+	return out
+
+
+# [where, the way it faces there], in the space of its middle; []: it goes by.
+static func _meets(form: String, a: Vector3, b: Vector3) -> Array:
+	var d := PropLib.dims(form)
+	if PropLib.TYPES[form]["shape"] == "box":
+		var box := AABB(d * -0.5, d)
+		var at = null if box.has_point(a) else box.intersects_segment(a, b)
+		if at == null:
+			return []
+		var n := Vector3.ZERO
+		var most := -INF
+		for i in 3:   # (the face it is on)
+			var out := absf(at[i]) - d[i] * 0.5
+			if out > most:
+				most = out
+				n = Vector3.ZERO
+				n[i] = signf(at[i])
+		return [at, n]
+	if absf(a.y) <= d.y * 0.5 and Vector2(a.x, a.z).length() <= d.x * 0.5:
+		return []
+	var got := Geometry3D.segment_intersects_cylinder(Vector3(a.x, -a.z, a.y), Vector3(b.x, -b.z, b.y), d.y, d.x * 0.5)   # (theirs lies along z)
+	return [] if got.is_empty() else [Vector3(got[0].x, got[0].z, -got[0].y), Vector3(got[1].x, got[1].z, -got[1].y)]
