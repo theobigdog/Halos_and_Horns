@@ -16,6 +16,7 @@ const LookBackups = preload("res://scripts/look_backups.gd")
 const GRIEFER := "TheoDemon"
 const OTHER := {"angel": "feather", "demon": "crimson"}   # a flame no set calls its own: what is worn before a pick
 
+var _u = load("res://scripts/unlocks.gd")   # (its newer functions, asked for as the test runs)
 var failures := 0
 var main
 
@@ -146,11 +147,11 @@ func _rules() -> void:
 	w.team = "demon"
 	w.open({"angel": Characters.default_outfit("angel"), "demon": whole("demon", GRIEFER, "green")}, [])
 	w._save_preset()
-	check(w.presets.size() == 1 and Unlocks.saved_look(w.presets[0], "demon")["trail"] == "green", "The Griefer saved with the Green flame from now on keeps it")
+	check(w.presets.size() == 1 and _u.saved_look(w.presets[0], "demon")["trail"] == "green", "The Griefer saved with the Green flame from now on keeps it")
 	w._save_preset()
 	check(w.presets.size() == 1, "...and is not saved twice")
 	var kept := LookBackups.clean(JSON.parse_string(JSON.stringify(w.presets)))
-	check(kept.size() == 1 and Unlocks.saved_look(kept[0], "demon")["trail"] == "green", "...also through the settings file and a backup")
+	check(kept.size() == 1 and _u.saved_look(kept[0], "demon")["trail"] == "green", "...also through the settings file and a backup")
 	w.visible = false
 	main.wardrobe_presets = []
 	# the owner-only set, by its set card and by a full outfit swap
@@ -158,7 +159,7 @@ func _rules() -> void:
 		var who: String = SaraSet.TALL_BODY[role]
 		var worn := Characters.default_outfit(role)
 		worn["trail"] = OTHER[role]
-		var o := Unlocks.set_look(SaraSet.tall_outfit(role), role, worn)
+		var o: Dictionary = _u.set_look(SaraSet.tall_outfit(role), role, worn)
 		check(o["trail"] == SaraSet.TRAILS[role] and SetAuras.aura_of(o, role) == who, "%s: the owner-only set brings its own, and its aura shows" % role)
 		var head := Characters.with_body(worn, "head", who, role)
 		check(head["upper"] == who and head["trail"] == SaraSet.TRAILS[role], "...so does its head, picked as a full outfit swap")
@@ -166,7 +167,7 @@ func _rules() -> void:
 	var none := true
 	for role in ["angel", "demon"]:
 		for m in Characters.matching_sets(role):
-			none = none and not SaraSet.worn(Unlocks.set_look(m[1], role, Characters.default_outfit(role)))
+			none = none and not SaraSet.worn(_u.set_look(m[1], role, Characters.default_outfit(role)))
 	check(none, "anybody else's sets have nothing of it")
 	SaraSet.force_owned = true
 	check(Characters.own_trail(GRIEFER, "demon") == own and Characters.own_trail("Krampus", "demon") == "", "one place says which flame is a set's own")
@@ -183,12 +184,12 @@ func _not_owned() -> void:
 	var worn := Characters.default_outfit("demon")
 	worn["trail"] = "crimson"
 	var set_card := whole("demon", GRIEFER, "griefer_flame")
-	check(Unlocks.set_look(set_card, "demon", worn)["trail"] == "crimson", "his flame not yet won, nor the Green one: his set keeps the flame you wear")
+	check(_u.set_look(set_card, "demon", worn)["trail"] == "crimson", "his flame not yet won, nor the Green one: his set keeps the flame you wear")
 	Unlocks.grant(["demon:trail:green"], false)
-	check(Unlocks.set_look(set_card, "demon", worn)["trail"] == "green", "...with the Green one: that one, as before")
+	check(_u.set_look(set_card, "demon", worn)["trail"] == "green", "...with the Green one: that one, as before")
 	var old := {"name": "Look 1", "team": "demon", "outfit": whole("demon", GRIEFER, "green")}
-	check(Unlocks.saved_look(old, "demon")["trail"] == "green", "...and the look saved with it keeps it")
+	check(_u.saved_look(old, "demon")["trail"] == "green", "...and the look saved with it keeps it")
 	Unlocks.grant(["demon:trail:griefer_flame"], false)
-	check(Unlocks.saved_look(old, "demon")["trail"] == "griefer_flame" and Unlocks.set_look(set_card, "demon", worn)["trail"] == "griefer_flame", "won: both burn with his own")
+	check(_u.saved_look(old, "demon")["trail"] == "griefer_flame" and _u.set_look(set_card, "demon", worn)["trail"] == "griefer_flame", "won: both burn with his own")
 	Progress.reset_memory()
 	Unlocks.force_all = null
