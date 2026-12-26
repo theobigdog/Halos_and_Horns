@@ -1037,7 +1037,7 @@ void panel(inout Surf s, vec2 p, vec2 b, int design, float seed, float aa, float
 		if (b.y < 0.42) {
 			hole = 9.0;
 		}
-		float w = max(0.009, aa * 0.7);
+		float w = clamp(aa * 0.7, 0.009, 0.013);
 		float a = atan(g.y, g.x);
 #if LOOK == 0
 		vec2 t = spun(p, 0.7854) / 0.085;
@@ -1169,7 +1169,7 @@ void panel(inout Surf s, vec2 p, vec2 b, int design, float seed, float aa, float
 	bool open = design == BAY_WINDOW || port;
 	float hole = 9.0;
 	float bars = 9.0;
-	float w = max(0.0075, aa * 0.7);
+	float w = clamp(aa * 0.7, 0.0075, 0.018);
 	vec2 o = vec2(port ? 0.22 : b.x - 0.1, b.y - 0.055 * u);     // half the opening
 #if LOOK == 0
 	groove(s, abs(sd_box(p, b - 0.03 * u, 0.03)) - 0.0, 0.006, 0.004, aa);
@@ -1300,7 +1300,7 @@ void panel(inout Surf s, vec2 p, vec2 b, int design, float seed, float aa, float
 		// (its mesh is torn away in a corner)
 		vec2 m = vec2(p.x + p.y, p.y - p.x) / 0.075;
 		vec2 f = abs(fract(m) - 0.5);
-		bars = (0.5 - max(f.x, f.y)) * 0.075 * 0.7071 - max(0.0035, aa * 0.6);
+		bars = (0.5 - max(f.x, f.y)) * 0.075 * 0.7071 - clamp(aa * 0.6, 0.0035, 0.009);
 		if (length(p - vec2(o.x * 0.75, -o.y * 0.6)) < 0.15 + 0.04 * n3(vec3(p * 30.0, seed))) {
 			bars = 9.0;
 		}
