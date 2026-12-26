@@ -455,9 +455,10 @@ func _stride(anim_name: String, crouched: float) -> float:
 	return lerpf(up, _measure(anim_name, true), crouched)
 
 
-# Worked out from the animation's own keys (no need to play it): the leg bones posed through one cycle, with what the
-# skeleton's modifiers do to them (a gown's shortened swing, the crouch). The mid-foot (between ankle and ball)
-# counts as planted while it is the lower foot and near its lowest; its mean speed backward then is the answer.
+# Worked out from the animation's own keys (no need to play it): the leg bones posed through one cycle, with what a
+# gown does to them (a shortened swing; the crouch leaves the feet where the animation has them). The mid-foot (between
+# ankle and ball) counts as planted while it is the lower foot and near its lowest (crouched, the lower one always stands:
+# crouch_modifier.gd); its mean speed backward then is the answer.
 # (asked for several times a frame. All that decides it is fixed once setup() has run, so each body keeps its answers)
 func _measure(anim_name: String, crouched: bool) -> float:
 	if _sk == null or anim == null or not anim.has_animation(anim_name):
@@ -471,15 +472,7 @@ func _measure(anim_name: String, crouched: bool) -> float:
 	for m in _sk.get_children():
 		if m is SkeletonModifier3D and m.get("keep") is Dictionary:
 			gown = {"keep": m.get("keep"), "crouched": m.get("crouched")}
-	var bends := {}
-	var bend := 1.0
-	var drop := 0.0
-	if crouched and _crouch:
-		bends = _crouch.bends
-		bend = _crouch.bend
-		drop = _crouch.hip_drop
-	var key := "%d|%s|%s|%s|%s|%.3f|%.3f" % [a.get_instance_id(), anim_name, str(_sk.get_bone_rest(_sk.find_bone("foot.l")).origin),
-		str(gown), str(bends), bend, drop]
+	var key := "%d|%s|%s|%s|%s" % [a.get_instance_id(), anim_name, str(_sk.get_bone_rest(_sk.find_bone("foot.l")).origin), str(gown), crouched]
 	if _strides.has(key):
 		mine[anim_name] = [a, _strides[key]]
 		return _strides[key]
@@ -512,8 +505,8 @@ func _measure(anim_name: String, crouched: bool) -> float:
 		var memo := {}
 		var pair := []
 		for e in ends:
-			var ball := _bone_at(a, e[1], time, pos_t, rot_t, gown, c, bends, bend, drop, memo).origin
-			pair.append(ball if at_ball else (_bone_at(a, e[0], time, pos_t, rot_t, gown, c, bends, bend, drop, memo).origin + ball) * 0.5)
+			var ball := _bone_at(a, e[1], time, pos_t, rot_t, gown, c, memo).origin
+			pair.append(ball if at_ball else (_bone_at(a, e[0], time, pos_t, rot_t, gown, c, memo).origin + ball) * 0.5)
 		feet.append(pair)
 	var low := INF
 	for p in feet:
@@ -526,7 +519,7 @@ func _measure(anim_name: String, crouched: bool) -> float:
 		for k in 2:
 			var p0: Vector3 = feet[i - 1][k]
 			var p1: Vector3 = feet[i][k]
-			if p1.y <= feet[i][1 - k].y and p1.y < low + down and p0.y < low + down:
+			if p1.y <= feet[i][1 - k].y and (crouched or (p1.y < low + down and p0.y < low + down)):
 				sum += (p0.z - p1.z) / dt   # (KayKit faces +Z: a planted foot moves to -Z)
 				count += 1
 	var speed := sum / count if count > 0 else 0.0
@@ -535,9 +528,8 @@ func _measure(anim_name: String, crouched: bool) -> float:
 	return _strides[key]
 
 
-# A bone's pose in skeleton space at `time` (the animation's keys, else the rest), with the gown's and crouch's changes.
-func _bone_at(a: Animation, b: int, time: float, pos_t: Dictionary, rot_t: Dictionary, gown: Dictionary, c: float,
-		bends: Dictionary, bend: float, drop: float, memo: Dictionary) -> Transform3D:
+# A bone's pose in skeleton space at `time` (the animation's keys, else the rest), with the gown's changes.
+func _bone_at(a: Animation, b: int, time: float, pos_t: Dictionary, rot_t: Dictionary, gown: Dictionary, c: float, memo: Dictionary) -> Transform3D:
 	if memo.has(b):
 		return memo[b]
 	var name := _sk.get_bone_name(b)
@@ -547,13 +539,9 @@ func _bone_at(a: Animation, b: int, time: float, pos_t: Dictionary, rot_t: Dicti
 	if not gown.is_empty() and (gown["keep"] as Dictionary).has(name):
 		var k: float = lerpf(gown["keep"][name], (gown["crouched"] as Dictionary).get(name, gown["keep"][name]), c)
 		q = rest.basis.get_rotation_quaternion().slerp(q, k)
-	if bends.has(name):
-		q = q * Quaternion(bends[name][0], deg_to_rad(bends[name][1] * bend))
-	if name == "hips":
-		p += Vector3.DOWN * drop
 	var local := Transform3D(Basis(q), p)
 	var parent := _sk.get_bone_parent(b)
-	var out := local if parent < 0 else _bone_at(a, parent, time, pos_t, rot_t, gown, c, bends, bend, drop, memo) * local
+	var out := local if parent < 0 else _bone_at(a, parent, time, pos_t, rot_t, gown, c, memo) * local
 	memo[b] = out
 	return out
 
