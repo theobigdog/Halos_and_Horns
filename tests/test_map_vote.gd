@@ -146,6 +146,7 @@ func _run() -> void:
 	main._times_given = true
 	await _vote()
 	await _comings_and_goings()
+	await _none_lost()
 	await _draws()
 	await _called_off()
 	await _surprise()
@@ -343,6 +344,44 @@ func _comings_and_goings() -> void:
 	check(await wait_for(func(): return net.vote.state != MapVote.OPEN, 3.0), "everybody ready: voting closes at once")
 	check(net.vote.chosen == net.vote.cards[0], "...with the votes there are")
 	await wait_for(func(): return main.map_path == net.vote.cards[0])
+
+
+# ---------------------------------------------------------------- no vote gets lost
+
+# As test_map_vote_net.sh plays it: a bot on the host votes as the cards come, one guest votes, one changes their mind, and
+# a latecomer votes too.
+func _none_lost() -> void:
+	await wait_for(func(): return main.vote_screen == null)
+	await a_round()
+	await all_told("open", func(_m): return true)
+	var s: Control = main.vote_screen
+	s.pick(2)
+	check(s.mine == -1 and net.vote.counts() == [0, 0, 0], "a card that is still face down can't be voted for, and the screen doesn't say so either")
+	var bot = load("res://scripts/autobot.gd").new()
+	bot.main = main
+	bot.options = {"vote": "0"}
+	guests[0].net.send_vote(1)
+	var till := Time.get_ticks_msec() + 3000
+	while net.vote.counts() != [1, 1, 0] and Time.get_ticks_msec() < till:
+		bot._voting()
+		await process_frame
+	check(net.vote.counts() == [1, 1, 0] and s.mine == 0, "a bot that votes as the cards come is counted (%s)" % [net.vote.counts()])
+	bot.free()
+	guests[1].net.send_vote(2)
+	guests[1].net.send_vote(1)   # (a slow line hands both over at once, however far apart the clicks were)
+	check(await wait_for(func(): return net.vote.counts() == [1, 2, 0], 2.0), "two clicks that arrive together: the last one counts (%s)" % [net.vote.counts()])
+	var dee: Guest = await join("Dee")
+	check(net.vote.state == MapVote.OPEN and net.vote.counts() == [1, 2, 0], "somebody joins and loads the map: every vote is still there")
+	dee.net.send_vote(1)
+	dee.net.send_ready(true)
+	check(await wait_for(func(): return net.vote.counts() == [1, 3, 0], 2.0), "...and theirs is added, ready or not")
+	guests[1].net.send_vote(0)
+	guests[1].net.send_vote(1)
+	net._next_at = net.now() + MapVote.CLOSES
+	check(await all_told("done", func(m): return m[1] == 1 and m[2] == MapVote.WON and m[3] == [1, 3, 0]), "all four are in the result (%s)" % [guests[0].last("done")])
+	var won: String = net.vote.chosen
+	await wait_for(func(): return main.map_path == won)
+	await leave(dee)
 
 
 # ---------------------------------------------------------------- a tie, and nobody

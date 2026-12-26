@@ -60,7 +60,9 @@ map_edge 240 48
 map_later 14 44
 map_moods 114 18
 map_same 17 358
-map_vote 71 60
+map_vote 77 83
+map_vote_net.sh 16 138
+map_vote_net.sh:relay 16 125
 maps.sh 48 569
 models 1662 198
 multiplayer.sh 40 57 varies

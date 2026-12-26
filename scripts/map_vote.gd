@@ -20,7 +20,7 @@ const CLOSES := 10.0               # voting ends with this long left on the coun
 const LEAST := 10.0                # and lasts at least this long (a countdown set shorter than both gets longer)
 const DRAW := 1.5                  # the draw after a tie, all of it
 const SHOW := 1.8                  # the winner stands there before the map starts to load
-const GAP := 0.2                   # one player's clicks: no closer together than this
+const GAP := 0.2                   # one player's clicks count no closer together than this; the last one always does
 const COUNTS_GAP := 0.1            # nor are the counts sent out more often
 
 enum { NOT_YET, OPEN, CLOSING, DONE }
@@ -31,6 +31,8 @@ var cards: Array = []              # the paths on the cards
 var chosen := ""                   # what comes next, while CLOSING
 var chance := RandomNumberGenerator.new()
 var _votes := {}                   # player -> card. It never leaves this script.
+var _next_click := {}              # player -> when the next one may count
+var _waiting := {}                 # player -> the last card they clicked sooner than that
 var _voted := false                # a vote has been held since the last round
 var _until := 0.0
 var _say_at := 0.0
@@ -75,7 +77,7 @@ static func deal(paths: Array, last: String, rng: RandomNumberGenerator) -> Arra
 
 func open(paths: Array) -> void:
 	cards = paths
-	_votes.clear()
+	_clear()
 	chosen = ""
 	state = OPEN
 	_news = false
@@ -89,8 +91,33 @@ func cast(id: int, card: int) -> bool:
 	return true
 
 
+# A click that came in over the network. One that follows too soon waits its turn, and only the last of those is kept: a
+# slow line may hand over two clicks at once, and the player's screen already shows the second.
+func click(id: int, card: int, at: float) -> void:
+	if state != OPEN or card < 0 or card >= cards.size():
+		return
+	_waiting[id] = card
+	_count_clicks(at)
+
+
+func _count_clicks(at: float) -> void:
+	for id in _waiting.keys():
+		if at >= _next_click.get(id, 0.0):
+			if cast(id, _waiting[id]):
+				_next_click[id] = at + GAP
+			_waiting.erase(id)
+
+
 func forget(id: int) -> void:
+	_waiting.erase(id)
+	_next_click.erase(id)
 	_news = _votes.erase(id) or _news
+
+
+func _clear() -> void:
+	_votes.clear()
+	_waiting.clear()
+	_next_click.clear()
 
 
 func counts() -> Array:
@@ -123,7 +150,7 @@ func call_off() -> void:
 	if state == OPEN or state == CLOSING:
 		_tell_done(CALLED_OFF, NOBODY, [])
 	state = DONE
-	_votes.clear()
+	_clear()
 
 
 # The host picked a map by hand after all, or switched the vote off.
@@ -155,6 +182,7 @@ func seconds(usual: float) -> float:
 # Every frame of the lobby. `on`: the countdown is there (running or held).
 func tick(on: bool) -> void:
 	var t: float = net.now()
+	_count_clicks(t)
 	if state == OPEN and not on:
 		call_off()
 		state = NOT_YET   # (too few players: with the third, it all begins again)
@@ -175,9 +203,10 @@ func tick(on: bool) -> void:
 
 
 func close() -> void:
+	_count_clicks(INF)   # (what is still waiting was clicked in time)
 	var won := result()
 	var n := counts()
-	_votes.clear()
+	_clear()
 	_voted = true
 	chosen = cards[won[0]]
 	state = CLOSING
