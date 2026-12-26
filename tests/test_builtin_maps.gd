@@ -343,10 +343,11 @@ func _doors() -> Array:
 	return [doors.size(), walled]
 
 
-# What stands in the way of the map's doors: they stop at a prop and shove it, and jam when it can't go anywhere (Dec 25: a cell
-# door came to 59% on a bed). [[the door, what it met]] (A test demon hiding there is not the map's doing.)
+# What stands in the way of the map's doors: they swing through it (Dec 26; before that a cell door jammed on a bed), which looks wrong
+# where the map itself put it there. [[the door, what it met]] (A test demon hiding there is not the map's doing.)
 func _swing() -> Array:
 	var out := []
+	var looked := 0
 	var doors := get_nodes_in_group("door").filter(func(n: Node) -> bool: return main.world_root.is_ancestor_of(n))
 	for to in [true, false]:
 		for d in doors:
@@ -354,10 +355,17 @@ func _swing() -> Array:
 		for i in 240:
 			await ticks(1)
 			for d in doors:
-				if not d._met.is_empty() and is_instance_valid(d._met[0]) and d._met[0].has_meta("prop_type") and not out.any(func(o: Array) -> bool: return o[0] == d):
-					out.append([d, d._met[0].get_meta("prop_type")])
+				if not d.has_method("_prop_shapes") or i % 3 != 0 or out.any(func(o: Array) -> bool: return o[0] == d):
+					continue
+				looked += 1
+				for w: Array in d._prop_shapes():
+					if w[2].has_meta("prop_type") and d.leaves.any(func(l: Array) -> bool: return d._into((l[0] as Node3D).global_transform, l[2], l[3], w[0], w[1]) > d.GRAZES):
+						out.append([d, w[2].get_meta("prop_type")])
+						break
 			if not doors.any(func(d: Node) -> bool: return d.is_moving()):
 				break
+	if not doors.is_empty() and looked == 0:
+		return [["no door was looked at"]]
 	return out.map(func(o: Array) -> Array: return [o[0].global_position.snapped(Vector3.ONE * 0.1), o[1]])
 
 
