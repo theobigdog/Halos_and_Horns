@@ -37,7 +37,7 @@ const MOODS := {
 	"closing_time": {"time": "any", "weather": "any",
 		"look": {"sun_rot": -64.0, "sun_color": Color(0.62, 0.74, 1.0), "sun_energy": 0.0, "fill": 0.06, "fill_color": Color(0.66, 0.76, 1.0),
 			"top": Color(0.1, 0.17, 0.36), "mid": Color(0.2, 0.32, 0.56), "horizon": Color(0.52, 0.52, 0.66), "ground": Color(0.11, 0.11, 0.14),
-			"cloud": Color(0.42, 0.46, 0.62), "ambient": 1.15, "fog": Color(0.05, 0.055, 0.075), "exposure": 1.08, "mist": Color(0.8, 0.86, 1.0), "stars": 0.35},
+			"cloud": Color(0.42, 0.46, 0.62), "ambient": 0.72, "fog": Color(0.05, 0.055, 0.075), "exposure": 1.08, "mist": Color(0.8, 0.86, 1.0), "stars": 0.35},
 		"sky": {"clouds": 0.4, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 

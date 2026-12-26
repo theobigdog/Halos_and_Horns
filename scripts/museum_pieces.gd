@@ -17,6 +17,7 @@ const Room = preload("res://scripts/museum_room.gd")
 const Stair = preload("res://scripts/museum_stair.gd")
 const Dino = preload("res://scripts/museum_dino.gd")
 const Things = preload("res://scripts/museum_things.gd")
+const Alarm = preload("res://scripts/museum_alarm.gd")
 
 const KINDS := {
 	"mu_wall": "Museum wall facing", "mu_opening": "Museum doorway", "mu_hatch": "Museum staff hatch (both teams, crouching)",
@@ -25,6 +26,7 @@ const KINDS := {
 	"mu_case": "Glass case (open at the back)", "queue_rope": "Queue rope on posts", "mu_desk": "Ticket desk",
 	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
 	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)",
+	"mu_bell": "Alarm bell (rings when a switch it is linked to is worked)",
 }
 const SIZES := {
 	"mu_wall": Vector3(3.0, 3.0, 0.15), "mu_opening": Vector3(3.0, 3.0, 0.15), "mu_hatch": Vector3(3.0, 3.0, 0.15), "mu_vent": Vector3(1.5, 3.0, 0.15),
@@ -32,6 +34,7 @@ const SIZES := {
 	"mu_pedestal": Vector3(0.7, 1.0, 0.7), "mu_case": Vector3(1.8, 2.1, 0.9), "queue_rope": Vector3(2.0, 1.0, 0.36), "mu_desk": Things.DESK,
 	"mu_label": Vector3(0.36, 0.24, 0.02), "mu_sign": Vector3(3.0, 1.0, 0.12), "mu_shelf": Vector3(2.0, 1.9, 0.5),
 	"mu_stair": Stair.STAIR, "mu_balcony": Vector3(3.0, 0.3, 3.0), "mu_doors": Stair.DOORS,
+	"mu_bell": Alarm.SIZE,
 }
 const FITTED := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "queue_rope", "mu_shelf", "mu_balcony"]   # (made again at their size)
 const FLAT := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent"]
@@ -82,6 +85,7 @@ static func cats(kind: String) -> Array:
 		"mu_dino": return ["Museum", "Nature"]
 		"queue_rope": return ["Museum", "Party"]
 		"mu_label", "mu_sign": return ["Museum", "Signs"]
+		"mu_bell": return ["Museum", "Powerables"]
 		"mu_pedestal", "mu_case", "mu_desk", "mu_shelf": return ["Museum", "Furniture"]
 	return ["Museum", "Fences/pillars/walls"]
 
@@ -124,7 +128,28 @@ static func make(kind: String, look := 0) -> Node3D:
 		root = Node3D.new()
 	root.name = kind.to_pascal_case()
 	_fill(root, kind, look, Vector3.ONE)
+	if kind == "mu_bell":
+		_works(root)
 	return root
+
+
+# The alarm bell's moving part and what rings it.
+static func _works(root: Node3D) -> void:
+	var arm := Node3D.new()
+	arm.name = "Hammer"
+	arm.position = Alarm.HINGE
+	for e: Array in _made("mu_bell_hammer", 0, Vector3.ONE)[0]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[1]
+		mi.set_meta("no_collide", true)
+		dress(mi, e[0])
+		arm.add_child(mi)
+	root.add_child(arm)
+	var works := Node3D.new()
+	works.set_script(Alarm)
+	works.name = "Alarm"
+	works.position = Alarm.GONG
+	root.add_child(works)
 
 
 static func fit(root: Fitted) -> void:
@@ -200,7 +225,7 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		var had: Array = _cache[key]
 		_guard.unlock()
 		return had
-	var d := _dims(kind, at)
+	var d := _dims(kind, at) if SIZES.has(kind) else Vector3.ONE
 	var k := {}
 	var solid := []
 	match kind:
@@ -228,6 +253,11 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		"mu_dino":
 			Dino.build(k)
 			solid = Dino.solids()
+		"mu_bell":
+			Alarm.build(k)
+			solid = Alarm.solids()
+		"mu_bell_hammer":
+			Alarm.hammer_parts(k)
 		_:
 			Things.build(k, kind, look, d)
 			solid = Things.solids(kind, look, d)
