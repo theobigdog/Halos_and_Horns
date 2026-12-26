@@ -6815,6 +6815,10 @@ func prop_state() -> Array:
 			moved.append([i, prop.get_meta("moved_to"), prop.get_meta("moved_basis"), prop.get_meta("ground_offset", 0.0)])
 		elif prop.has_meta("moved_to"):
 			moved.append([i, prop.get_meta("moved_to")])
+	if moved.any(func(m: Array) -> bool: return m.size() > 4):   # (what rides on other goods after those)
+		moved.sort_custom(func(a: Array, b: Array) -> bool:
+			var by := Rides.how_high(get_tree(), props[a[0]]) - Rides.how_high(get_tree(), props[b[0]])
+			return by < 0 or by == 0 and a[0] < b[0])
 	return [gone, moved]
 
 
@@ -6885,7 +6889,7 @@ func _check_belts(delta: float) -> void:
 	if _belts_in > 0.0 or state not in [State.HIDING, State.HUNTING]:
 		return
 	_belts_in = 0.05
-	var belts := Rides._with_paths(get_tree())
+	var belts := Rides.with_paths(get_tree())
 	for id: int in _pushed_off:
 		var who := instance_from_id(id) as Node3D
 		var p: Array = _pushed_off[id]
@@ -6894,11 +6898,19 @@ func _check_belts(delta: float) -> void:
 		if p[2] > PUSH_WORKED:
 			p[1] = 0
 	for r in belts:
+		for p: Node in r.left_in_the_air():
+			_fall_off(p)
 		for h: Array in r.held_props():
 			if h[0].is_in_group("prop"):   # (not what is left of one that somebody was)
 				_push_off(r, h[0], str(h[0].get_meta("prop_type", "")), h[1])
 		for h: Array in _held_disguises(r):
 			_push_off(r, h[0], h[1], h[2])
+
+
+# What it stood on is gone: from where it is it falls as anything does that is shoved off something (knock.gd), and rides on where it lands.
+func _fall_off(prop: Node) -> void:
+	if prop.is_in_group("prop"):
+		knock_prop(int(prop.get_meta("prop_index", -1)), Vector3.ZERO)
 
 
 # Who waits there as a prop: [[who, as what, for how long]].
@@ -6951,7 +6963,7 @@ var _let_go_at := []           # where it has let go of things in this very step
 func _vortex_dropped(prop: Node3D) -> void:
 	var t := Rides.host_now()
 	var rides := Rides.came_to_rest(get_tree(), prop, prop.global_transform, t)
-	if not rides and Rides._with_paths(get_tree()).is_empty():
+	if not rides and Rides.with_paths(get_tree()).is_empty():
 		return
 	var offset := PropLib.origin_height(str(prop.get_meta("prop_type", "")), prop.global_basis)
 	if rides or is_authority():
@@ -7095,6 +7107,8 @@ func _settle_props(near := Vector3.INF) -> void:
 		var may: bool = i < PLACED_PROPS.size() and not busy and not (PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]) \
 				and not PropLib.is_fixed(type_name) and not PropLib.hangs(type_name) \
 				and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0)
+		if may and Rides.how_high(get_tree(), prop) > 0:
+			may = false   # (it goes with the goods it stands on)
 		if may and not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
 				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
 			may = false   # (hung on a hook: it stays until something knocks it down)
@@ -7154,7 +7168,10 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 		return   # (Fixed in place: as good as a piece of the building, so nobody is even told)
 	if impulse.length() > 30.0:
 		impulse = impulse.limit_length(30.0)
+	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
 	broadcast_fx("knock", [index, impulse])
+	for p: Node in on_it:
+		_fall_off(p)
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:

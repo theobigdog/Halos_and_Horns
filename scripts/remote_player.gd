@@ -339,7 +339,16 @@ func ride_waits() -> bool:
 	if _snaps.is_empty() or _by_now(_snaps[-1]).is_empty():
 		return false
 	var on: Array = _snaps[-1][5]
-	return on[0].path.has_method("held") and on[0].path.held(on[1], on[0].own(Rides.host_now())) >= 0.0
+	return on[0].waited(on[1], on[0].own(Rides.host_now())) >= 0.0
+
+
+# To whoever stands on them: a prop that rides, as a real one is (Rides.goods). In their own body nobody can stand on them.
+func ridden_as_goods() -> Array:
+	if form == "" or _snaps.is_empty() or _by_now(_snaps[-1]).is_empty():
+		return []
+	var on: Array = _snaps[-1][5]
+	on[1]["from"] = on[0].own(on[2])
+	return [on[0], on[0]._part_of(on[1]), get_instance_id(), on[1]]
 
 
 func _crouched() -> bool:

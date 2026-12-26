@@ -437,7 +437,7 @@ func _ride() -> void:
 	rode = Vector3.ZERO
 	if from < 0.0:
 		return
-	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at)
+	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at, prop.get_instance_id())
 	if got.is_empty():
 		return
 	var mid := Vector3(0.0, _height() * 0.5, 0.0)

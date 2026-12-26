@@ -159,12 +159,12 @@ func clock() -> float:
 # NAN: no round (Creative): each goes from when it came into the world.
 static func round_begins(tree: SceneTree, at := NAN) -> void:
 	round_zero = at
-	for r in _with_paths(tree, true):
+	for r in with_paths(tree, true):
 		r.begin()
 
 
 # (Not Creative's own copy of the map while it sleeps, during a test play: it stands in the very same place, and carries nobody.)
-static func _with_paths(tree: SceneTree, asleep_too := false) -> Array:
+static func with_paths(tree: SceneTree, asleep_too := false) -> Array:
 	return tree.get_nodes_in_group("rides").filter(func(r) -> bool:
 		return r is Node3D and r.get("path") != null and (r as Node3D).is_inside_tree() and (asleep_too or (r as Node3D).can_process()))
 
@@ -415,15 +415,19 @@ func _changed(after: float) -> void:
 	if _frame == null:
 		return
 	_pose(clock())
-	for id in _riders:
-		var r: Array = _riders[id]
+	var low_first := _riders.values()
+	low_first.sort_custom(func(a: Array, b: Array) -> bool: return _deep(a[1]) < _deep(b[1]))
+	for r: Array in low_first:
 		if not is_instance_valid(r[0]) or not r[0].has_meta("rides_from"):
 			continue
+		_know_under(r[1])
 		var from: Array = r[0].get_meta("rides_from")
-		var seat := _seat(r[0], from[0], own(from[1]), REST_SLACK) if from[1] > after else {}
+		var seat := _rest_seat(r[0], from) if from[1] > after else {}
 		if not seat.is_empty():
 			if seat.has("stop"):
-				seat["stop"] = r[1]["stop"]
+				seat["stop"] = r[1].get("stop", INF)
+			elif seat.has("till"):
+				seat["till"] = seat["from"] + r[1].get("till", INF) - r[1]["from"]
 			r[1] = seat
 			r[2] = _late(r[0], seat)
 
@@ -569,21 +573,48 @@ var _easing := false
 
 
 func _seat_riders(group: Array) -> void:
+	var left := []
 	for n in group:
 		var id: int = n.get_instance_id()
 		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or (_no_longer_rides(n) and not _waits(n)):
 			continue
 		if n.has_meta("rides_from"):
-			if not unknown():
-				_rides_from(n)
+			if not unknown() and not _rides_from(n):
+				left.append(n)
 			continue
-		var seat := _seat(n, (n as Node3D).global_transform, 0.0, 0.2)
+		var seat := _seat(n, (n as Node3D).global_transform, 0.0, REST_SLACK)
 		if not seat.is_empty():
-			_find_stop(n, seat)
-			_riders[id] = [n, seat, []]
-			_placed = -INF
-			_fresh[id] = true
-			_fresh_for = 0
+			_take(n, seat)
+		elif path.part_at(_frame.global_transform.affine_inverse() * (n as Node3D).global_position, 0.0) > -2:
+			left.append(n)
+	# (then what stands on those, and on that in turn; and the lowest of what the map has a hand's breadth over the floor)
+	var more := true
+	while more and not left.is_empty():
+		more = false
+		for n: Node3D in left.duplicate():
+			var seat := {} if n.has_meta("rides_from") else _seat_on_goods(n, n.global_transform, 0.0, 0.2, true)
+			if not seat.is_empty():
+				_take(n, seat)
+			if not seat.is_empty() or n.has_meta("rides_from") and _rides_from(n):
+				left.erase(n)
+				more = true
+		if more:
+			continue
+		var low: Array = left.filter(func(n: Node3D) -> bool: return not n.has_meta("rides_from") and not _seat(n, n.global_transform, 0.0, 0.2).is_empty())
+		low.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.y < b.global_position.y)
+		if not low.is_empty():
+			_take(low[0], _seat(low[0], (low[0] as Node3D).global_transform, 0.0, 0.2))
+			left.erase(low[0])
+			more = true
+
+
+# (where the map has it)
+func _take(n: Node3D, seat: Dictionary) -> void:
+	_find_stop(n, seat)
+	_riders[n.get_instance_id()] = [n, seat, []]
+	_placed = -INF
+	_fresh[n.get_instance_id()] = true
+	_fresh_for = 0
 
 
 # Its seat, if it stands on this ride like `xf` at that own time ({}: it doesn't).
@@ -592,6 +623,197 @@ func _seat(prop: Node, xf: Transform3D, o: float, slack: float) -> Dictionary:
 	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
 	var mid := Vector3.UP * (PropLib.height(type) * 0.5 if PropLib.TYPES.has(type) else 0.0)
 	return path.seat(here, here.origin.y - PropLib.origin_height(type, xf.basis), o, mid, slack)
+
+
+# ---- What stands on something that rides (Dec 26: a pot on a crate, books on a sack of flour) ----
+# It goes with that, wherever on it it stands, as somebody does who stands there: _on_goods_now for them. Such a seat has `under`, the seat of
+# what it stands on (`on`: whose), `rel`, how it stands on it, and `till`: the moment of the ride's own time at which a wall holds it up itself.
+# (What it stands on may go through a hatch that it doesn't.) All of it worked out from the seats and the sizes of things, nothing from where
+# they happen to be drawn: so every screen, and one who joins late, has it the same.
+
+# Where the seat `k` is at the own time `o` (the ride's space).
+func _place(k: Dictionary, o: float) -> Transform3D:
+	if k.has("under"):
+		return _place(k["under"], minf(o, k["till"])) * (k["rel"] as Transform3D)
+	return path.place(k, o)
+
+
+# At what own time does a wall hold it up, or what it stands on? (INF: none does)
+func _stops_at(k: Dictionary) -> float:
+	return minf(k["till"], _stops_at(k["under"])) if k.has("under") else float(k["from"]) + float(k.get("stop", INF)) / ConveyorBelt.SPEED
+
+
+# For how long has a wall held it up, or what it stands on (s of the ride's time)? -1: none does.
+func waited(k: Dictionary, o: float) -> float:
+	var at := _stops_at(k)
+	return o - at if o >= at else -1.0
+
+
+# Does somebody whose foot is at `at` stand on the ride itself at that moment, not on goods on it, nor in the air over it?
+func on_its_floor(at: Vector3, t: float) -> bool:
+	return path.floor_at(_frame.global_transform.affine_inverse() * at, own(t), REST_SLACK) > -2
+
+
+func _deep(k: Dictionary) -> int:
+	return 1 + _deep(k["under"]) if k.has("under") else 0
+
+
+func _stands_on(k: Dictionary, id: int) -> bool:
+	return k.has("under") and (k["on"] == id or _stands_on(k["under"], id))
+
+
+# (what is under it may have a new seat by now)
+func _know_under(k: Dictionary) -> void:
+	if k.has("on") and _riders.has(k["on"]) and not _stands_on(_riders[k["on"]][1], k["on"]):
+		k["under"] = _riders[k["on"]][1]
+
+
+# (somebody who has become a prop goes by themselves: where it rode there is nothing now)
+static func _is_there(prop: Variant) -> bool:
+	return is_instance_valid(prop) and (prop.is_in_group("prop") or prop.visible)
+
+
+# What rides right under `p` (the ride's space: somebody's foot, a thing's lowest point under its middle) at the own time `o`: [id, seat, how
+# high its top is], [] for nothing. No higher over it than `slack`, no deeper in it than `deep` (what lies on a plate lies in its hollow).
+# `first`: only what is where the map had it. `but`: not that one, nor what stands on it.
+func _rides_under(p: Vector3, o: float, slack: float, deep := INF, first := false, but := 0) -> Array:
+	var best := []
+	for id: int in _riders:
+		var r: Array = _riders[id]
+		if id == but or not _is_there(r[0]) or first and r[0].has_meta("rides_from") or _stands_on(r[1], but):
+			continue
+		var type := str(r[0].get_meta("prop_type", "")) if r[0].has_meta("prop_type") else str(r[0].get("prop_type"))
+		if not PropLib.TYPES.has(type):
+			continue
+		var top := _top_under(type, _place(r[1], o), p, slack)
+		if top <= p.y + deep and top > (best[2] if not best.is_empty() else -INF):
+			best = [id, r[1], top]
+	return best
+
+
+# How high the top of a thing like that is, when it stands like `xf` right under `p` (-INF: it doesn't).
+static func _top_under(type: String, xf: Transform3D, p: Vector3, slack: float) -> float:
+	var size := PropLib.dims(type)
+	var mid := xf * Vector3(0, size.y * 0.5, 0)
+	if absf(p.x - mid.x) + absf(p.z - mid.z) > size.x + size.y + size.z:
+		return -INF
+	var top := mid.y + PropLib.half_tall(type, xf.basis)
+	if p.y > top + slack:
+		return -INF
+	var q := xf.affine_inverse() * Vector3(p.x, minf(p.y, top) - 0.005, p.z)
+	var across := absf(q.x) <= size.x * 0.5 and absf(q.z) <= size.z * 0.5
+	if PropLib.TYPES[type]["shape"] != "box":
+		across = Vector2(q.x, q.z).length() <= size.x * 0.5
+	return top if across and q.y >= 0.0 and q.y <= size.y else -INF
+
+
+# Its seat, if it stands like `xf` at that own time on something that rides ({}: it doesn't).
+func _seat_on_goods(prop: Node, xf: Transform3D, o: float, slack: float, first := false) -> Dictionary:
+	var type := str(prop.get_meta("prop_type", ""))
+	if not PropLib.TYPES.has(type):
+		return {}
+	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
+	var mid := here * Vector3(0, PropLib.height(type) * 0.5, 0)
+	var low := here.origin.y - PropLib.origin_height(type, xf.basis)
+	var under := _rides_under(Vector3(mid.x, low, mid.z), o, slack, INF, first, prop.get_instance_id())
+	if under.is_empty():
+		return {}
+	if low > under[2] + REST_SLACK:
+		here.origin.y -= low - under[2]   # (set down on it)
+	return {"on": under[0], "under": under[1], "rel": _place(under[1], o).affine_inverse() * here, "from": o, "till": INF}
+
+
+# Its seat from where it came to rest: [how it stood, when].
+func _rest_seat(prop: Node, from: Array) -> Dictionary:
+	var o := own(from[1])
+	var seat := _seat(prop, from[0], o, REST_SLACK)
+	return seat if not seat.is_empty() else _seat_on_goods(prop, from[0], o, REST_SLACK)
+
+
+# Whose foot is at `at` at that own time stands on goods, not on the ride itself? [id, seat, ...] or [].
+func _on_goods_now(at: Vector3, o: float) -> Array:
+	var p := _frame.global_transform.affine_inverse() * at
+	return [] if _riders.is_empty() or path.floor_at(p, o, REST_SLACK) > -2 else _rides_under(p, o, REST_SLACK, REST_SLACK)
+
+
+# What carries them at the moment `t`: those goods, or else what they were found to be on (player.gd _ride_at).
+func goods_under(at: Vector3, t: float, on: Array) -> Array:
+	var them := _on_goods_now(at, own(t))
+	return on if them.is_empty() else [self, _part_of(them[1]), them[0], them[1]]
+
+
+# How long a body in the ride's space may go on with the goods it stands on before a wall holds it up itself: the own time then, INF or
+# past `till` when none does.
+func _wall_for(here: Transform3D, o: float, shape: Shape3D, rel: Transform3D, till: float) -> float:
+	if shape == null or not path.has_method("way_ahead") or till <= o:
+		return INF
+	var most := (till - o) * ConveyorBelt.SPEED
+	var clear: float = path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, path.seat_here(here, o), shape, rel, most)
+	return o + clear / ConveyorBelt.SPEED if clear < most else INF
+
+
+# What carries whoever stands on the body `c`, if that is goods that ride (or a player who looks like them: nobody may feel the difference):
+# [ride, part, id, seat], as player.gd has it. []: nothing does.
+static func goods(tree: SceneTree, c: Object) -> Array:
+	if not c is Node:
+		return []
+	for r in with_paths(tree):
+		if r._riders.has(c.get_instance_id()) and not r._no_longer_rides(c):
+			var seat: Dictionary = r._riders[c.get_instance_id()][1]
+			return [r, r._part_of(seat), c.get_instance_id(), seat]
+	return c.ridden_as_goods() if c.has_method("ridden_as_goods") else []
+
+
+static func _part_of(k: Dictionary) -> int:
+	return _part_of(k["under"]) if k.has("under") else int(k.get("i", -1))
+
+
+# As carry_body, for a body that stands on goods (`on`: goods' answer): it goes wherever they go.
+func carry_on_goods(on: Array, body: Transform3D, shape: Shape3D, rel: Transform3D, t0: float, t1: float, before := {}) -> Dictionary:
+	var o0 := own(t0)
+	var o1 := own(t1)
+	if absf(float(before.get("from", INF)) - o0) < PUT_RIGHT and not before.get("held", false):
+		o0 = before["from"]
+	if o0 == o1 or not is_inside_tree():
+		return {"to": body.origin, "turn": 0.0, "held": false, "seat": before}
+	var frame := _frame.global_transform
+	var here := frame.affine_inverse() * body
+	var was := _place(on[3], o0)
+	var stands := was.affine_inverse() * here
+	if before.get("on", 0) == on[2] and (before["rel"] as Transform3D).origin.distance_to(stands.origin) < ConveyorBelt.STAYS:
+		stands.origin = (before["rel"] as Transform3D).origin   # (it hasn't moved by itself: conveyor_belt.gd stay)
+	var stop := _stops_at(on[3])
+	var till := _wall_for(here, o0, shape, rel, minf(o1, stop))
+	var held := till < o1
+	var to := _place(on[3], minf(o1, till))
+	return {"to": (frame * (to * stands)).origin, "turn": wrapf((to.basis * was.basis.inverse()).get_euler().y, -PI, PI), "held": held, "waits": held or stop < o1,
+			"seat": {"on": on[2], "rel": stands, "from": o1, "held": held}}
+
+
+# For the host: what stands on goods that are gone from under it (somebody has become them, they were shoved away, or went on through a hatch).
+func left_in_the_air() -> Array:
+	var out := []
+	var o := own(host_now())
+	for r: Array in _riders.values():
+		var k: Dictionary = r[1]
+		if not k.has("under") or not is_instance_valid(r[0]):
+			continue
+		var gone := not _riders.has(k["on"]) or not _is_there(_riders[k["on"]][0])
+		if not gone and o > k["till"]:
+			var at := _place(k, o) * Vector3(0, PropLib.height(str(r[0].get_meta("prop_type", ""))) * 0.5, 0)
+			var low: Transform3D = _place(k["under"], o)
+			gone = _top_under(str(_riders[k["on"]][0].get_meta("prop_type", "")), low, Vector3(at.x, low.origin.y + 1000.0, at.z), INF) == -INF
+		if gone:
+			out.append(r[0])
+	return out
+
+
+# ...and what stands on that prop, or on something on it.
+static func standing_on(tree: SceneTree, prop: Node) -> Array:
+	for r in with_paths(tree):
+		if r._riders.has(prop.get_instance_id()):
+			return r._riders.values().filter(func(o: Array) -> bool: return is_instance_valid(o[0]) and r._stands_on(o[1], prop.get_instance_id())).map(func(o: Array) -> Node: return o[0])
+	return []
 
 
 # How far they get is worked out once more a few steps later: a wall that came into the world with them can't be found before.
@@ -612,6 +834,13 @@ func _find_stops() -> void:
 func _find_stop(prop: Node3D, seat: Dictionary) -> void:
 	if not path.has_method("way_ahead"):
 		return
+	if seat.has("under"):
+		var here := _place(seat["under"], seat["from"]) * (seat["rel"] as Transform3D)
+		seat["till"] = INF
+		for cs in prop.get_children():
+			if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
+				seat["till"] = minf(seat["till"], _wall_for(here, seat["from"], (cs as CollisionShape3D).shape, (cs as CollisionShape3D).transform, seat["from"] + path.loop() / ConveyorBelt.SPEED))
+		return
 	seat["stop"] = INF
 	for cs in prop.get_children():
 		if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
@@ -622,7 +851,7 @@ func _find_stop(prop: Node3D, seat: Dictionary) -> void:
 func _late(prop: Node3D, seat: Dictionary) -> Array:
 	var t := host_now()
 	var is_at := _frame.global_transform.affine_inverse() * prop.global_transform.orthonormalized()
-	var to: Transform3D = path.place(seat, own(t))
+	var to := _place(seat, own(t))
 	var off := is_at.origin - to.origin
 	var askew := (is_at.basis * to.basis.orthonormalized().inverse()).get_rotation_quaternion()
 	if off.length() > LATE_MOST or (off.length() < 0.0005 and askew.get_angle() < 0.001):
@@ -650,7 +879,8 @@ func _place_riders() -> void:
 			continue
 		if stands:
 			continue
-		var to: Transform3D = path.place(r[1], o)
+		_know_under(r[1])
+		var to := _place(r[1], o)
 		if not r[2].is_empty():
 			var left := 1.0 - smoothstep(0.0, LATE, t - r[2][0])
 			if left > 0.0:
@@ -672,7 +902,7 @@ static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: flo
 	var was = prop.get_meta("rides_from") if prop.has_meta("rides_from") else null
 	prop.set_meta("rides_from", [xf, at])
 	var later := false
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		if r.unknown():
 			later = true
 		elif r._rides_from(prop):
@@ -689,15 +919,23 @@ static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: flo
 # For somebody who joins: how one that rides stands at the moment t: [xf, t], what came_to_rest wants ([]: it doesn't ride). Not where
 # and when it came to rest: a joiner knows only the last lever pulled (time_mark), and that may have been before.
 static func rides_now(tree: SceneTree, prop: Node, t: float) -> Array:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		if r._riders.has(prop.get_instance_id()):
-			return [r._frame.global_transform * (r.path.place(r._riders[prop.get_instance_id()][1], r.own(t)) as Transform3D), t]
+			return [r._frame.global_transform * r._place(r._riders[prop.get_instance_id()][1], r.own(t)), t]
 	return []
+
+
+# ...and on how many other things it stands: a joiner has to hear of those first.
+static func how_high(tree: SceneTree, prop: Node) -> int:
+	for r in with_paths(tree):
+		if r._riders.has(prop.get_instance_id()):
+			return r._deep(r._riders[prop.get_instance_id()][1])
+	return 0
 
 
 # It is somebody's now, or what is left when they went: no belt has it any more.
 static func let_go(tree: SceneTree, prop: Node) -> void:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		r._riders.erase(prop.get_instance_id())
 	prop.remove_meta("rides_from")
 
@@ -711,8 +949,7 @@ static func _waits(prop: Node) -> bool:
 
 
 func _rides_from(prop: Node3D) -> bool:
-	var from: Array = prop.get_meta("rides_from")
-	var seat := _seat(prop, from[0], own(from[1]), REST_SLACK)
+	var seat := _rest_seat(prop, prop.get_meta("rides_from"))
 	if seat.is_empty():
 		return false
 	for m in ["moved_to", "moved_basis"]:
@@ -730,12 +967,13 @@ static func holds_up(c: Object) -> bool:
 	return c is Node and (c as Node).has_meta("ride_carry")
 
 
-# The props that wait at a wall they don't fit through: [[prop, for how many seconds of the ride's time]].
+# The props that wait at a wall they don't fit through: [[prop, for how many seconds of the ride's time]]. (Not those that stand on others:
+# first what is under them goes on, or is shoved away, and they come down: left_in_the_air.)
 func held_props() -> Array:
 	var out := []
 	if path != null and path.has_method("held"):
 		for r: Array in _riders.values():
-			var s: float = path.held(r[1], own(host_now()))
+			var s := waited(r[1], own(host_now())) if not r[1].has("under") else -1.0
 			if s >= 0.0 and is_instance_valid(r[0]):
 				out.append([r[0], s])
 	return out
@@ -778,9 +1016,12 @@ func carry_body(body: Transform3D, shape: Shape3D, rel: Transform3D, fig: int, t
 # walls let a body like that go (`shape`, `rel`: carry_body). {} when they stood on no belt and in no cabin then. The way round doesn't
 # matter: word of them may be ahead of what this screen's clock says.
 static func brought(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transform3D, t0: float, t1: float) -> Dictionary:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		var on: int = r.part_at(xf.origin, t0)
 		if on > -2:
+			var goods_there: Array = r._on_goods_now(xf.origin, r.own(t0))
+			if not goods_there.is_empty():
+				return r.carry_on_goods([r, on, goods_there[0], goods_there[1]], xf, shape, rel, t0, t1)
 			return r.carry_body(xf, shape, rel, on, t0, t1)
 	return {}
 
@@ -790,10 +1031,17 @@ static func brought(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Trans
 const AHEAD := 3.0      # m: not heard of for longer than this takes, they stop there
 
 static func aboard(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transform3D, t0: float) -> Array:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		var on: int = r.part_at(xf.origin, t0)
 		if on > -2:
 			var frame: Transform3D = r._frame.global_transform
+			var goods_there: Array = r._on_goods_now(xf.origin, r.own(t0))
+			if not goods_there.is_empty():
+				var o: float = r.own(t0)
+				var here := frame.affine_inverse() * xf
+				var till: float = o + AHEAD / ConveyorBelt.SPEED
+				return [r, {"on": goods_there[0], "under": goods_there[1], "rel": r._place(goods_there[1], o).affine_inverse() * here, "from": o,
+						"till": minf(r._wall_for(here, o, shape, rel, till), till)}, t0]
 			var seat: Dictionary = r.path.seat_here(frame.affine_inverse() * xf, r.own(t0), Vector3.ZERO, on)
 			if r.path.has_method("way_ahead"):
 				var y: float = seat["y"]
@@ -806,19 +1054,23 @@ static func aboard(tree: SceneTree, xf: Transform3D, shape: Shape3D, rel: Transf
 
 static func aboard_now(on: Array, t: float) -> Transform3D:
 	on[1]["from"] = on[0].own(on[2])   # (word of a lever may have come since)
-	return on[0]._frame.global_transform * (on[0].path.place(on[1], on[0].own(t)) as Transform3D)
+	return on[0]._frame.global_transform * on[0]._place(on[1], on[0].own(t))
 
 
 # The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on
-# one. `xf`: where its origin is and how it is turned; `low`: its lowest point.
-static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float) -> Dictionary:
+# one, nor on goods that ride. `xf`: where its origin is and how it is turned; `low`: its lowest point; `id`: its own.
+static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float, id := 0) -> Dictionary:
 	var mid := Vector3.UP * PropLib.height(type_name) * 0.5
 	var under := xf * mid
-	for r in _with_paths(tree):
-		var fig: int = r.path.floor_at(r._frame.global_transform.affine_inverse() * Vector3(under.x, low, under.z), r.own(t0), REST_SLACK)
+	for r in with_paths(tree):
+		var p: Vector3 = r._frame.global_transform.affine_inverse() * Vector3(under.x, low, under.z)
+		var b := box_of(type_name)
+		var fig: int = r.path.floor_at(p, r.own(t0), REST_SLACK)
 		if fig > -2:
-			var b := box_of(type_name)
 			return r.carry_body(xf, b[0], b[1], fig, t0, t1, {}, mid)
+		var on: Array = r._rides_under(p, r.own(t0), REST_SLACK, REST_SLACK, false, id) if not r._riders.is_empty() and r.path.part_at(p, r.own(t0)) > -2 else []
+		if not on.is_empty():
+			return r.carry_on_goods([r, -1, on[0], on[1]], xf, b[0], b[1], t0, t1)
 	return {}
 
 
@@ -834,7 +1086,7 @@ static func box_of(type_name: String, pose := Basis()) -> Array:
 
 # Where the ride under it has taken something by the moment t1 that was at `p` at t0 (host_now()): `p` itself off every belt and wheel.
 static func taken(tree: SceneTree, p: Vector3, t0: float, t1: float) -> Vector3:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		var on: int = r.part_at(p, t0)
 		if on > -2:
 			return r.carry(p, on, t0, t1)
@@ -958,7 +1210,7 @@ static func carried_velocity(tree: SceneTree, at: Vector3) -> Vector3:
 # (m/s). A belt and a wheel: their real speed there, 0 beside them.
 static func carry_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := deck_speed(tree, at)
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		best = maxf(best, r.path.speed_at(r._frame.global_transform.affine_inverse() * at, r.own(host_now())))
 	return best
 
@@ -981,7 +1233,7 @@ static func deck_speed(tree: SceneTree, at: Vector3) -> float:
 # How fast a ride near `at` may be lifting whoever is on it (m/s; 0: none does). Only a cabin of the wheel: a belt is level.
 static func rise_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		best = maxf(best, r.path.rise_at(r._frame.global_transform.affine_inverse() * at, r.own(host_now())))
 	return best
 
@@ -989,7 +1241,7 @@ static func rise_speed(tree: SceneTree, at: Vector3) -> float:
 # Could somebody of this shape be there (`at`: the shape's own place in the world)? Not in the wall a belt goes through: not beside its
 # hatch, and not in it when they are too big. Everywhere else: yes, this looks nowhere but over the belts. `slack`: m, all round.
 static func could_be_here(tree: SceneTree, shape: Shape3D, at: Transform3D, slack := 0.05) -> bool:
-	for r in _with_paths(tree):
+	for r in with_paths(tree):
 		if r.path.has_method("fits") and not r.path.fits(r.get_world_3d().direct_space_state, r._frame.global_transform, r._frame.global_transform.affine_inverse() * at, shape, slack):
 			return false
 	return true

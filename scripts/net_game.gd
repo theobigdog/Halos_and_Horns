@@ -2534,7 +2534,7 @@ func _ride_moment(at, pos: Vector3) -> float:
 	var t := Rides.host_now()
 	var stood := clampf(now() - _ticked_at, 0.0, RIDE_STOOD) if _ticked_at >= 0.0 else 0.0
 	at = clampf(at, t - RIDE_BEHIND - stood, t + RIDE_AHEAD)
-	for r in Rides._with_paths(get_tree()):
+	for r in Rides.with_paths(get_tree()):
 		if r.part_at(pos, at) > -2:
 			return at
 	return -1.0
@@ -2565,7 +2565,7 @@ func held_disguises(r: Node3D) -> Array:
 	for id in _client_ids():
 		var rec: Dictionary = peers[id]
 		var at: float = rec.get("ride_at", -1.0)
-		if not rec["in_round"] or rec.get("form", "") == "" or at < 0.0 or r.part_at(rec["pos"], at) < -1 or now() < float(rec.get("held_told", 0.0)):
+		if not rec["in_round"] or rec.get("form", "") == "" or at < 0.0 or not r.on_its_floor(rec["pos"], at) or now() < float(rec.get("held_told", 0.0)):
 			rec.erase("held_from")
 			continue
 		var solid := _solid_of(rec)
@@ -2598,7 +2598,7 @@ func _taken_on(rec: Dictionary, t: float) -> Dictionary:
 const HATCH_LOOK := 0.3      # m between two looks along the way: less than any wall and body together
 
 func _too_big_there(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, passed: float, t: float) -> bool:
-	if Rides._with_paths(get_tree()).is_empty() or form != rec.get("form", "") or _carried_through(rec, t):
+	if Rides.with_paths(get_tree()).is_empty() or form != rec.get("form", "") or _carried_through(rec, t):
 		return false
 	var ways: Array = [Bodies.solid(rec["role"], sneaking)]
 	if form != "":

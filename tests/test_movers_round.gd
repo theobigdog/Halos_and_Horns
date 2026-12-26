@@ -43,7 +43,7 @@ func step(n := 1, each := DT) -> void:
 
 
 # A belt with a wall over it (a hatch `wide` by `high` in its near straight, 2 m along), a wheel, a lever for both, and `goods`:
-# [kind, x, z from the belt's middle line of the near straight, turned (degrees)].
+# [kind, x, z from the belt's middle line of the near straight, turned (degrees), how high over the belt (0)].
 func map_with(goods: Array, wide := 1.2, high := 1.3, still := false) -> void:
 	var top := Belt.TOP
 	var z: float = Belt.BEND
@@ -58,7 +58,7 @@ func map_with(goods: Array, wide := 1.2, high := 1.3, still := false) -> void:
 			[Vector3(2, top + high + 0.6, z), Vector3(0.2, 1.2, wide + 0.02)]]:
 		pieces.append({"type": "block", "pos": [w[0].x, w[0].y, w[0].z], "size": [w[1].x, w[1].y, w[1].z]})
 	for g: Array in goods:
-		pieces.append({"type": "prop", "prop": g[0], "pos": [g[1], top, z + g[2]], "rot": [0, g[3], 0]})
+		pieces.append({"type": "prop", "prop": g[0], "pos": [g[1], top + (g[4] if g.size() > 4 else 0.0), z + g[2]], "rot": [0, g[3], 0]})
 	main.load_map(MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "pieces": pieces}))
 
 
@@ -117,6 +117,7 @@ func _run() -> void:
 	await _too_big()
 	await _knocked()
 	await _off_the_wheel()
+	await _stacks()
 	await _others_hear()
 	await _pulled_off()
 	await _taken_over()
@@ -476,6 +477,157 @@ func _off_the_wheel() -> void:
 		ended.append(player.global_position + Vector3(0, 0.45, 0) if as_us else who.global_transform * Vector3(0, 0.45, 0))
 	check(absf(ended[0].y - 0.45 - Wheel.FLOOR_Y) < 0.02 and ended[1].distance_to(ended[0]) < 0.05, "shoved off a cabin onto the boarding deck, a real crate and a disguise both lie on it, at the same spot (%s and %s)" % ended)
 	player.unpossess()
+
+
+# ---------------------------------------------------------------- goods on goods
+
+const ON := 0.9   # (how high a crate is)
+
+# How `who` stands to `what`: [across the ground, by how much higher], in its own turn.
+func on_top(who: Node3D, what: Node3D) -> Vector3:
+	return what.global_basis.orthonormalized().inverse() * (who.global_position - what.global_position)
+
+
+# Two of the same stack on one belt, a real one on the first and a demon who looks like it on the second.
+func _stacks() -> void:
+	var wide := 20.0   # (no wall over the belt anywhere)
+	# they ride as they were stacked, all the way round, with a lever pulled and a long frame on the way; thin and thick alike
+	for s: Array in [["crate", "pot"], ["flour_sack", "books"]]:
+		var h := PropLib.height(s[0])
+		map_with([[s[0], -3.0, 0.0, 0.0], [s[1], -2.9, 0.1, 20.0, h], [s[0], 0.0, 0.0, 0.0], [s[1], 0.1, 0.1, 20.0, h]], wide, 6.0)
+		await round_as("demon")
+		await step(30)
+		var g: Array = main.props.slice(0, 4)
+		var stood := on_top(g[1], g[0])
+		check(stood.distance_to(Vector3(0.1, h, 0.1)) < 0.001 and rides(g[1]) and rides(g[3]), "%s on a %s ride with it as the map has them (%s)" % [s[1], s[0], stood])
+		player.global_position = g[3].global_position + Vector3(0, 0, 1.5)
+		main._authority_possess(player, 1, 3)
+		var off := [0.0, 0.0]
+		var turned := 0.0
+		for i in int(the("conveyor_belt").path.loop() / Belt.SPEED * 60.0) + 60:
+			if i in [300, 420]:
+				PowerLinks.host_fire(trigger("lever"))
+			await step(1, 0.25 if i % 200 == 150 else DT)
+			off[0] = maxf(off[0], on_top(g[1], g[0]).distance_to(stood))
+			off[1] = maxf(off[1], on_top(player, g[2]).distance_to(stood))
+			turned = maxf(turned, absf(wrapf((player.shown_yaw() - g[2].global_rotation.y) - (g[1].global_rotation.y - g[0].global_rotation.y), -PI, PI)))
+		check(off[0] < 0.002 and off[1] < 0.012 and rad_to_deg(turned) < 0.3 and player.ride_at == clock, "...once round: the real one %.1f mm off its place at most, a demon who became the other %.1f mm (%.2f deg)" % [off[0] * 1000.0, off[1] * 1000.0, rad_to_deg(turned)])
+		player.unpossess()
+	# knocked up onto a riding crate it stays there and rides on; so does a demon
+	map_with([["crate", -3.0, 0.0, 0.0], ["crate", 0.0, 0.0, 0.0], ["pot", 9.0, 0.0, 0.0]], wide, 6.0)
+	await round_as("demon")
+	await step(330)
+	var c: Array = main.props.slice(0, 3)
+	be("pot", c[1].global_transform.translated_local(Vector3(0.1, ON + 0.1, 0)))
+	await step(1)   # (it is in the air now)
+	c[2].global_transform = c[0].global_transform.translated_local(on_top(player, c[1]))
+	c[2].set_meta("ground_offset", 0.0)
+	main.knock_prop(2, Vector3(0, 0.5, 0))
+	main._shove_disguise(player, Vector3(0, 0.5, 0))
+	await step(120)
+	var both := [on_top(c[2], c[0]), on_top(player, c[1])]
+	check(rides(c[2]) and player.ride_at == clock and absf(both[0].y - ON) < 0.01 and both[0].distance_to(both[1]) < 0.02, "a pot that lands on a riding crate stays on it and rides on, a real one as a demon (%s and %s)" % both)
+	await step(300)
+	check(on_top(c[2], c[0]).distance_to(both[0]) < 0.001 and on_top(player, c[1]).distance_to(both[1]) < 0.004, "...round the bend as well")
+	# somebody who joins has it on its crate too
+	var told: Array = main.prop_state()
+	var was: Vector3 = c[2].global_position
+	var belt := the("conveyor_belt")
+	belt._riders.erase(c[2].get_instance_id())
+	c[2].remove_meta("rides_from")
+	c[2].global_position = Vector3(-8, 0, 8)
+	main.apply_prop_state([], told[1])
+	await step(1)
+	check(rides(c[2]) and c[2].global_position.distance_to(was) < Belt.SPEED * DT * 1.5 and on_top(c[2], c[0]).distance_to(both[0]) < 0.001, "...and for somebody who joins it is there")
+	player.unpossess()
+	# all of that on a belt that stands, and then somebody pulls the lever
+	map_with([["crate", -4.0, 0.0, 0.0], ["pot", -4.0, 0.0, 0.0, ON], ["crate", -2.0, 0.0, 0.0], ["pot", 9.0, 0.0, 0.0], ["crate", 0.0, 0.0, 0.0], ["pot", 0.0, 0.0, 0.0, ON]], wide, 6.0, true)
+	await round_as("demon")
+	await step(330)
+	var p: Array = main.props.slice(0, 6)
+	var stands := {}
+	p[3].global_transform = p[2].global_transform.translated_local(Vector3(0, ON + 0.2, 0))
+	main.knock_prop(3, Vector3(0, 0.5, 0))
+	player.global_position = p[5].global_position + Vector3(0, 0, 1.5)
+	main._authority_possess(player, 1, 5)
+	await step(120)
+	for pair: Array in [[p[1], p[0]], [p[3], p[2]], [player, p[4]]]:
+		stands[pair[0]] = on_top(pair[0], pair[1])
+	PowerLinks.host_fire(trigger("lever"))
+	await step(400)
+	var strayed := [[p[1], p[0]], [p[3], p[2]], [player, p[4]]].map(func(x: Array) -> float: return on_top(x[0], x[1]).distance_to(stands[x[0]]) * 1000.0)
+	check(p[0].global_position.distance_to(Vector3(-4, Belt.TOP, Belt.BEND)) > 3.0 and strayed.max() < 4.0 and absf((stands[p[3]] as Vector3).y - ON) < 0.01,
+			"on a belt that stood still, then the lever: a pot on a crate from the map, one knocked onto it and a demon who is one all go with theirs (%.1f, %.1f and %.1f mm off)" % strayed)
+	player.unpossess()
+	# the lower one is shoved away: what stood on it comes down on the belt and rides on, both alike
+	var ends := []
+	for as_us: bool in [false, true]:
+		map_with([["crate", 0.0, 0.0, 0.0], ["pot", 0.0, 0.0, 0.0, ON]], 1.2, 0.8)
+		await round_as("demon")
+		if as_us:
+			player.global_position = main.props[1].global_position + Vector3(0, 0, 1.5)
+			main._authority_possess(player, 1, 1)
+		ends.append(await _comes_down(player if as_us else main.props[1], true))
+	check(ends.all(func(e: Array) -> bool: return e[0] > 0.0 and e[2]) and absf(ends[0][0] - ends[1][0]) < 0.12 and absf(ends[0][1] - ends[1][1]) < 0.12,
+			"a crate shoved off at a hatch with a pot on it: that falls onto the belt and rides on (%.2f s, %.2f m), a demon as one just so (%.2f s, %.2f m)" % [ends[0][0], ends[0][1], ends[1][0], ends[1][1]])
+	# the lower one goes through a hatch that the upper one, on top of it, doesn't
+	ends.clear()
+	for as_us: bool in [false, true]:
+		map_with([["flour_sack", 0.0, 0.0, 0.0], ["crate", 0.0, 0.0, 0.0, 0.16]], 1.2, 1.0)
+		await round_as("demon")
+		if as_us:
+			player.global_position = main.props[1].global_position + Vector3(0, 0, 1.5)
+			main._authority_possess(player, 1, 1)
+		ends.append(await _comes_down(player if as_us else main.props[1], false))
+	check(ends.all(func(e: Array) -> bool: return e[0] > 0.0) and absf(ends[0][0] - ends[1][0]) < 0.12 and absf(ends[0][1] - ends[1][1]) < 0.12,
+			"what is on top too high for a hatch comes down there (%.2f s, %.2f m), a demon as one just so (%.2f s, %.2f m)" % [ends[0][0], ends[0][1], ends[1][0], ends[1][1]])
+	# somebody becomes the lower one
+	map_with([["crate", -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, ON]], wide, 6.0)
+	await round_as("demon")
+	await step(60)
+	player.global_position = main.props[0].global_position + Vector3(0, 0, 1.5)
+	main._authority_possess(player, 1, 0)
+	await step(90)
+	check(rides(main.props[1]) and absf(main.props[1].global_position.y - Belt.TOP) < 0.02, "somebody becomes the crate under a pot: that comes down and rides on")
+	player.unpossess()
+	# in a cabin
+	map_with([["crate", 9.0, 0.0, 0.0], ["pot", 9.0, 2.0, 0.0]], wide, 6.0)
+	await round_as("demon")
+	await step(5)
+	var wheel := the("big_wheel")
+	var pin: Vector3 = wheel._frame.global_transform * wheel.path.pin(2, wheel.own(clock))
+	main._prop_rest_here(0, Transform3D(Basis(), pin + Vector3(0, -Wheel.HANG, 0)), 0.0, clock)
+	main._prop_rest_here(1, Transform3D(Basis(), pin + Vector3(0.1, -Wheel.HANG + ON, 0)), 0.0, clock)
+	await step(400)
+	check(on_top(main.props[1], main.props[0]).distance_to(Vector3(0.1, ON, 0)) < 0.001, "...in a cabin as well (%s)" % on_top(main.props[1], main.props[0]))
+	# in our own body on a crate that rides
+	map_with([["crate", -3.0, 0.0, 0.0]], wide, 6.0)
+	await round_as("demon")
+	await step(30)
+	player.unpossess()
+	player.teleport_to(main.props[0].global_position + Vector3(0, ON, 0))
+	await step(30)
+	stood_at = on_top(player, main.props[0])
+	await step(300)
+	check(player.ride_at == clock and on_top(player, main.props[0]).distance_to(stood_at) < 0.01, "who stands on a crate on the belt goes with it (%.0f mm off)" % (on_top(player, main.props[0]).distance_to(stood_at) * 1000.0))
+
+
+var stood_at := Vector3.ZERO
+
+# When it is down on the belt (s after what it stood on, the first prop, was shoved away, if it was), how far along the belt it is from the
+# hatch then; and does it ride a second later?
+func _comes_down(who: Node3D, shoved: bool) -> Array:
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var since := clock
+	for i in 600:
+		await step()
+		if shoved and rides(main.props[0]):
+			since = clock
+		if who.global_position.y - (float(who.get_meta("ground_offset", 0.0)) if who != player else 0.0) < Belt.TOP + 0.06:
+			var at := ahead(there, sd(who.global_position).x)
+			await step(60)
+			return [clock - 60 * DT - since, at, player.ride_at == clock if who == player else rides(who)]
+	return [-1.0, 0.0, false]
 
 
 # ---------------------------------------------------------------- what the others hear of it
