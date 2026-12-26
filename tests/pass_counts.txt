@@ -71,12 +71,12 @@ models 1662 198
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 movers 91 60
-movers_net.sh 23 77
-movers_net.sh:relay 23 103
-movers_player 72 27
+movers_net.sh 29 76
+movers_net.sh:relay 29 83
+movers_player 103 32
 movers_riding 75 40
-movers_round 51 21
-movers_seen 15 47
+movers_round 103 39
+movers_seen 21 51
 music 44 13
 net_courts 44 200
 new_props 224 20
