@@ -2457,6 +2457,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	if not on.is_empty() and on[0].path != null:   # (and rides on without a pause)
 		_ride_on = on
 		_ride_seat = {}
+		_ride_left = pos
 		path_t = Rides.host_now()
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
@@ -2625,6 +2626,9 @@ var path_t := 0.0                # the moment, by that clock, that we were last 
 var ride_at := -1.0              # ...while we do ride (-1: we don't): sent with where we are, so that others see us among the goods
 var ride_held := 0.0             # s a wall has held us up by now
 var _ride_seat := {}
+var _ride_left := Vector3.ZERO   # where our last step left us
+const NUDGED := 0.02             # m: further from there than this when the next begins, something else has moved us: what is under us now?
+const PUT_THERE := 0.25          # ...and further than this it has put us there now (first guesses)
 
 
 func _ride_along() -> void:
@@ -2634,6 +2638,15 @@ func _ride_along() -> void:
 	var on: Array = _ride_on if _mantle_time <= 0.0 else _ride_at(_mantle_to + Vector3.UP * 0.3, 0.6)
 	if not on.is_empty() and (not is_instance_valid(on[0]) or flying):
 		on = []
+	# (a teleport, a portal, caught, the host's word: nowhere the belt would have taken us from there. Dec 26: up to 23 m off)
+	if _mantle_time <= 0.0 and not on.is_empty() and on[0].path != null:
+		var put := global_position.distance_to(_ride_left)
+		if put > NUDGED:
+			on = _ride_at(global_position + Vector3.UP * 0.2, 0.5)
+			if not on.is_empty() and on[0].path == null:
+				on = []
+		if put > PUT_THERE:
+			path_t = host_t
 	if on.is_empty() or on[0].path == null:
 		_ride_seat = {}
 		ride_held = 0.0
@@ -2736,6 +2749,7 @@ func _not_in_way() -> Array[RID]:
 func _ride_check() -> void:
 	var was := _ride_on
 	_ride_on = []
+	_ride_left = global_position
 	ride_at = -1.0
 	if not get_tree().has_group("rides"):
 		return

@@ -112,6 +112,7 @@ func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
 	await _starts()
+	await _again_while_riding()
 	await _levers()
 	await _too_big()
 	await _knocked()
@@ -147,6 +148,36 @@ func _starts() -> void:
 	main._show_menu("")
 	await step(3)
 	check(is_nan(Rides.round_zero) and not Rides.waiting, "...nor behind the menu")
+
+
+# Riding when the next round begins, on the same map, and its first step takes long (all of it is set up in that one).
+func _again_while_riding() -> void:
+	map_with([["pot", -2.0, 0.0, 0.0]], 6.0, 6.0)
+	await round_as("demon")
+	for how: String in ["Practice", "a game online"]:
+		var worst := 0.0
+		for kind: String in ["crate", ""]:
+			for each: float in [0.5, 2.0]:
+				if kind != "":
+					be(kind, on_belt(9.0))
+				else:
+					player.unpossess()
+					player.teleport_to(on_belt(9.0).origin)
+				await step(30)
+				if player.ride_at < 0.0:
+					check(false, "(it rode to begin with)")
+				var to: Vector3 = main.DEMON_SPAWN
+				if how == "Practice":
+					main.start_round()
+				else:
+					to = Vector3(6.5, 0.0, -1.0)
+					main.online_round_start(7, "demon", to, "hunting", 300.0)
+				player.frozen = false
+				await step(1, each)
+				worst = maxf(worst, Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length())
+				await step(3)
+				worst = maxf(worst, Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length())
+		check(worst < 0.02, "a new round in %s, for one who was riding, with a slow first step: at the start (%.2f m off at most)" % [how, worst])
 
 
 # ---------------------------------------------------------------- the levers

@@ -15,6 +15,7 @@ const Wheel = preload("res://scripts/big_wheel.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const NetGame = preload("res://scripts/net_game.gd")
+const Portal = preload("res://scripts/portal.gd")
 const DT := 1.0 / 60.0
 const LOW := 1.3        # m over the belt: a crouched angel fits, one who stands doesn't
 const TINY := 0.55      # ...for demons
@@ -169,6 +170,7 @@ func _run() -> void:
 	await step(5)
 	main.load_map(MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "pieces": []}))
 	await round_as("demon")
+	await _put_elsewhere()
 	await _beside_the_real_one()
 	await _in_the_way()
 	await _on_the_wheel()
@@ -181,6 +183,74 @@ func _run() -> void:
 	Rides.preview_time = -1.0
 	print("test_movers_player: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# ---------------------------------------------------------------- put somewhere else while riding
+
+# Whoever is moved by something else than the belt (a teleport, a portal, caught, the host's put-back) is there, and nowhere the belt would
+# have taken them from there, however long the next step is.
+func _put_elsewhere() -> void:
+	var r := ride("conveyor_belt", ORG, 0.4)
+	await step(5)
+	var spot := ORG + Vector3(6.5, 0.0, 1.0)      # (beyond a bend: whoever still counted as riding would go round it in a wide arc)
+	for how: String in ["a teleport", "a portal", "the host's put-back", "being caught", "an orb's pull"]:
+		var worst := 0.0
+		for kind: String in ["crate", ""]:
+			for each: float in [DT, 0.3, 1.0]:
+				if player.role != "demon":
+					await round_as("demon")
+				be(kind, on_belt(r, 1.0))
+				await step(20)
+				if player.ride_at < 0.0:
+					check(false, "%s: it rode to begin with" % how)
+				var to: Vector3 = await _put(how, spot)
+				await step(1, each)
+				worst = maxf(worst, Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length())
+				await step(2)
+				worst = maxf(worst, Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length())
+		check(worst < 0.02, "%s while riding: there you are, and stay, however long the next step is (%.2f m off at most)" % [how, worst])
+	# onto another place on the belt: it rides on from there
+	if player.role != "demon":
+		await round_as("demon")
+	be("crate", on_belt(r, 1.0))
+	await step(20)
+	main.online_correct(on_belt(r, 7.0, 0.3).origin)
+	await step(1, 0.3)
+	var went := ahead(r, 7.0, sd(r, player.global_position).x)
+	check(went > -0.02 and went < Belt.SPEED * 0.3 + 0.03, "put back to another place on the belt: no further than the belt goes in that time (%.2f m)" % went)
+	went = sd(r, player.global_position).x
+	await step(60)
+	check(absf(ahead(r, went, sd(r, player.global_position).x) - Belt.SPEED) < 0.03 and player.ride_at == clock, "...and it rides on from there")
+	await clear_up([r], [])
+
+
+# Gives back where that has put us.
+func _put(how: String, to: Vector3) -> Vector3:
+	match how:
+		"a teleport":
+			player.teleport_to(to)
+		"the host's put-back":
+			main.online_correct(to)
+		"being caught":
+			main.online_you_were_caught(to)
+		"an orb's pull":
+			player.pull_to(to)
+			for i in 90:
+				await step()
+				if player._pull_time <= 0.0:
+					break
+		"a portal":
+			var here: Vector3 = player.global_position
+			main.PORTALS = Portal.from_pieces([{"type": "portal", "pos": [here.x, here.y + 0.6, here.z], "rot": [0, 0, 0], "channel": 1, "way": 0, "radius": 1.2},
+					{"type": "portal", "pos": [to.x, 1.3, to.z], "rot": [0, 0, 0], "channel": 1, "way": 0, "radius": 1.2}])
+			main._portal_ready = 0.0
+			main._portal_block = -1
+			main._tick_portals()
+			main.PORTALS = []
+			check(player.global_position.distance_to(to) < 2.5, "(through the portal: %s)" % player.global_position)
+			player.clear_dash()
+	player.velocity = Vector3.ZERO
+	return player.global_position
 
 
 # ---------------------------------------------------------------- as a prop
