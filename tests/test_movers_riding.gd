@@ -844,12 +844,32 @@ func _come_to_rest() -> void:
 	var twin := ride("conveyor_belt", ORG + AWAY)
 	twin.begin(INF)
 	var copy := goods("crate", Transform3D(Basis(), ORG + AWAY + Vector3(0, 0, -30)))
-	var told: bool = Rides.came_to_rest(self, copy, (from[0] as Transform3D).translated(AWAY), from[1])
+	# ...and of others: one that lay on it as the map has it, one that came to rest beside it, and one an orb took away again
+	var good := goods("crate", on_belt(twin, 5.0))
+	var beside := goods("crate", Transform3D(Basis(), ORG + AWAY + Vector3(2.0, 0, -30)))
+	var gone := goods("crate", Transform3D(Basis(), ORG + AWAY + Vector3(4.0, 0, -30)))
+	await step(3)
+	var went_on: bool = twin._riders.has(good.get_instance_id())
+	var words := [[copy, (from[0] as Transform3D).translated(AWAY)], [good, on_belt(twin, 1.0)],
+		[beside, Transform3D(Basis(), ORG + AWAY + Vector3(0, 0, 9))], [gone, on_belt(twin, 3.0)]]
+	var told := false
+	for w2: Array in words:
+		told = Rides.came_to_rest(self, w2[0], w2[1], from[1]) or told
+		w2[0].set_meta("moved_to", (w2[1] as Transform3D).origin)   # (as main.gd does with whatever isn't said to ride)
+		w2[0].set_meta("moved_basis", (w2[1] as Transform3D).basis)
+		w2[0].global_transform = w2[1]
 	await step(5)
-	var waits: bool = not twin._riders.has(copy.get_instance_id())
+	var waits: bool = words.all(func(x): return not twin._riders.has(x[0].get_instance_id()) and x[0].global_transform.is_equal_approx(x[1]))
+	var off := Vector3(0, 0, -40) + ORG + AWAY
+	gone.set_meta("moved_to", off)
+	gone.global_position = off
+	await step(2)
 	twin.set_time_mark(began)
 	await step(30)
-	check(told and waits and copy.global_position.distance_to(p.global_position + AWAY) < 0.0005, "somebody who joins has it there as well, though they are told of it before they know when the round began")
+	check(went_on and not told and waits, "a screen that doesn't know when the round began lays what it is told of where it came to rest, on the belt or not")
+	check(twin._riders.has(good.get_instance_id()) and good.global_position.distance_to(on_belt(twin, 1.0).origin) > 0.5 and not good.has_meta("moved_to"), "...takes along what lies on the belt once it knows")
+	check(beside.global_position.distance_to(words[2][1].origin) < 0.0001 and gone.global_position == off and beside.has_meta("moved_to") and gone.has_meta("moved_to"), "...and leaves alone what lies beside it, and what an orb took away meanwhile")
+	check(copy.global_position.distance_to(p.global_position + AWAY) < 0.0005, "somebody who joins has it there as well, though they are told of it before they know when the round began")
 	# told again what it knows already (one mark, where it knew three): nothing stirs, though all of it came to rest before that mark
 	var stood := [p.global_position, q.global_position, wide.global_position]
 	r.set_time_mark(r.time_mark())
@@ -861,7 +881,7 @@ func _come_to_rest() -> void:
 	var lay := p.global_position
 	await step(30)
 	check(p.global_position == lay and not p.has_meta("rides_from"), "taken off by an orb it stays where that leaves it")
-	await clear_up([r, w, twin], [wide, keg, no, p, q, copy])
+	await clear_up([r, w, twin], [wide, keg, no, p, q, copy, good, beside, gone])
 
 
 # The game's own knocking (knock.gd as it is today, main told of the end as it will be).

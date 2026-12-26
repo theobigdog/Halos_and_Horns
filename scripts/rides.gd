@@ -568,7 +568,7 @@ var _easing := false
 func _seat_riders(group: Array) -> void:
 	for n in group:
 		var id: int = n.get_instance_id()
-		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or _no_longer_rides(n):
+		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(id) or (_no_longer_rides(n) and not _waits(n)):
 			continue
 		if n.has_meta("rides_from"):
 			if not unknown():
@@ -641,7 +641,7 @@ func _place_riders() -> void:
 		if not is_instance_valid(r[0]) or _no_longer_rides(r[0]):
 			if not is_instance_valid(r[0]):
 				_scan_in = 0.0   # (a new round's props: at once, not within a second)
-			else:
+			elif not _waits(r[0]):
 				r[0].remove_meta("rides_from")
 			_riders.erase(id)
 			continue
@@ -661,18 +661,21 @@ func _place_riders() -> void:
 # A prop has come to rest, standing like `xf`, at the moment `at` (host_now(), of the host: it says so to everybody). On a belt or in a
 # cabin? Then it rides on from there, on every screen alike, however late that heard of it. True: it does; it isn't "moved_to" anywhere
 # then, but has a meta "rides_from", and whoever joins is told of it by rides_now. Call it before anything else moves the prop: how far
-# it is off is eased away. (Called again, for one that rides already, it goes by the later word.)
+# it is off is eased away. (Called again, for one that rides already, it goes by the later word.) False: it is to lie there, as ever,
+# "moved_to" that place. A screen that doesn't know the ride's time yet says so too, and takes it along when it does (_waits).
 static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: float) -> bool:
 	if not is_finite(at) or not xf.is_finite():
 		return false
 	var was = prop.get_meta("rides_from") if prop.has_meta("rides_from") else null
 	prop.set_meta("rides_from", [xf, at])
+	var later := false
 	for r in _with_paths(tree):
-		if r.unknown() or r._rides_from(prop):   # (not known yet: _seat_riders does it, when it is)
-			for m in ["moved_to", "moved_basis"]:
-				if prop.has_meta(m):
-					prop.remove_meta(m)
+		if r.unknown():
+			later = true
+		elif r._rides_from(prop):
 			return true
+	if later:
+		return false   # (_seat_riders does it, when it is known)
 	if was == null:
 		prop.remove_meta("rides_from")
 	else:
@@ -689,11 +692,22 @@ static func rides_now(tree: SceneTree, prop: Node, t: float) -> Array:
 	return []
 
 
+# It lies where it was told to, till this screen knows the time it rides by. (Pulled away by an orb since then: it doesn't wait.)
+static func _waits(prop: Node) -> bool:
+	if not prop.has_meta("rides_from") or not prop.has_meta("moved_to"):
+		return false
+	var k := prop.get_node_or_null("Knock")
+	return (prop.get_meta("rides_from")[0] as Transform3D).origin.is_equal_approx(prop.get_meta("moved_to")) and (k == null or not k.is_physics_processing())
+
+
 func _rides_from(prop: Node3D) -> bool:
 	var from: Array = prop.get_meta("rides_from")
 	var seat := _seat(prop, from[0], own(from[1]), REST_SLACK)
 	if seat.is_empty():
 		return false
+	for m in ["moved_to", "moved_basis"]:
+		if prop.has_meta(m):
+			prop.remove_meta(m)
 	_find_stop(prop, seat)
 	_fresh.erase(prop.get_instance_id())
 	_riders[prop.get_instance_id()] = [prop, seat, _late(prop, seat)]
