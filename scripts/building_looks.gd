@@ -97,9 +97,12 @@ const COLOR_LABELS := {
 	"fountain_small_neutral": "Stone color", "fountain_small_holy": "Stone color", "fountain_small_evil": "Stone color",
 	"fountain_medium_neutral": "Stone color", "fountain_medium_holy": "Stone color", "fountain_medium_evil": "Stone color",
 	"fountain_large_neutral": "Stone color", "fountain_large_holy": "Stone color", "fountain_large_evil": "Stone color",
-	# rides: merry_go_round.gd "repaints the main wedges", carousel.gd "the roof's coloured stripes and the valance"
+	# rides: merry_go_round.gd "repaints the main wedges", carousel.gd "the roof's coloured stripes and the valance",
+	# conveyor_belt.gd "the side panels", big_wheel.gd "the cabins"
 	"merry_go_round": "Deck color",
 	"carousel": "Roof stripe color",
+	"conveyor_belt": "Side panel color",
+	"big_wheel": "Cabin color",
 	# disco.gd recolor: the spots it throws and the mirror tiles
 	"disco_ball": "Light color",
 	"disco_ball_stand": "Light color",

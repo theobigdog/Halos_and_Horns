@@ -301,6 +301,8 @@ const KINDS := {
 	"hot_tub": "Hot tub (get in)",   # (Dec 25: hot_tub.gd)
 	"sport_racket_tennis": "Tennis racket and ball", "sport_racket_badminton": "Badminton racket and shuttlecock", "sport_paddle_pickle": "Pickleball paddle and ball",
 	"sport_paddle_pong": "Table tennis bat and ball", "sport_ball_can": "Can of tennis balls",
+	# (Dec 25: rides that carry what is on them, conveyor_belt.gd and big_wheel.gd; labels as in rides.gd KINDS)
+	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -370,7 +372,7 @@ static var Rides: GDScript:
 		if Rides == null:
 			Rides = load("res://scripts/rides.gd")
 		return Rides
-const RIDES := ["merry_go_round", "carousel"]
+const RIDES := ["merry_go_round", "carousel", "conveyor_belt", "big_wheel"]
 static var Disco: GDScript:
 	get:
 		if Disco == null:
