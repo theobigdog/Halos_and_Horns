@@ -6901,8 +6901,8 @@ func _check_belts(delta: float) -> void:
 		for p: Node in r.left_in_the_air():
 			_fall_off(p)
 		for h: Array in r.held_props():
-			if h[0].is_in_group("prop"):   # (not what is left of one that somebody was)
-				_push_off(r, h[0], str(h[0].get_meta("prop_type", "")), h[1])
+			if h[0].is_in_group("prop") or h[0] is BotDemon:   # (not what is left of one that somebody was)
+				_push_off(r, h[0], Rides.type_of(h[0]), h[1])
 		for h: Array in _held_disguises(r):
 			_push_off(r, h[0], h[1], h[2])
 
@@ -6911,6 +6911,8 @@ func _check_belts(delta: float) -> void:
 func _fall_off(prop: Node) -> void:
 	if prop.is_in_group("prop"):
 		knock_prop(int(prop.get_meta("prop_index", -1)), Vector3.ZERO)
+	elif prop is BotDemon:
+		_shove_disguise(prop, Vector3.ZERO)
 
 
 # Who waits there as a prop: [[who, as what, for how long]].

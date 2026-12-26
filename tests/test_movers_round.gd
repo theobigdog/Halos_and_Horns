@@ -118,6 +118,7 @@ func _run() -> void:
 	await _knocked()
 	await _off_the_wheel()
 	await _stacks()
+	await _bot()
 	await _others_hear()
 	await _pulled_off()
 	await _taken_over()
@@ -634,6 +635,31 @@ func _stacks() -> void:
 
 
 var stood_at := Vector3.ZERO
+
+# A practice demon (they stay where they are: they get on the belt when something shoves them there).
+func _bot() -> void:
+	map_with([["crate", -3.0, 0.0, 0.0], ["crate", 9.0, 0.0, 0.0]], 1.2, 0.8)
+	await round_as("angel")
+	for b in get_nodes_in_group("demon"):
+		b.queue_free()
+	await step(30)
+	var real: Node3D = main.props[1]
+	real.global_transform = on_belt(sd(main.props[0].global_position).x + 1.2).translated(Vector3.UP * 0.1)
+	main.knock_prop(1, Vector3(0, 0.5, 0))
+	main._spawn_bot("crate", on_belt(sd(main.props[0].global_position).x - 1.2).origin + Vector3.UP * 0.1)
+	var bot: Node3D = get_nodes_in_group("demon").filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())[0]
+	bot.rotation.y = 0.0
+	main._shove_disguise(bot, Vector3(0, 0.5, 0))
+	await step(40)
+	var apart := ahead(sd(bot.global_position).x, sd(real.global_position).x)
+	await step(45)
+	check(rides(bot) and absf(ahead(sd(bot.global_position).x, sd(real.global_position).x) - apart) < 0.001 and absf(apart - 2.4) < 0.01, "a practice demon that a shove sets on the belt rides on it as a real crate does (%.1f mm)" % ((apart - 2.4) * 1000.0))
+	var off := false
+	for i in 600:
+		await step()
+		off = off or absf(sd(bot.global_position).y) > Belt.HALF and knock_of(bot) == null
+	check(off and absf((bot.global_transform * Vector3(0, ON * 0.5, 0)).y - ON * 0.5) < 0.02, "...and is shoved off it at a hatch that it doesn't fit through")
+	bot.queue_free()
 
 # When it is down on the belt (s after what it stood on, the first prop, was shoved away, if it was), how far along the belt it is from the
 # hatch then; and does it ride a second later?

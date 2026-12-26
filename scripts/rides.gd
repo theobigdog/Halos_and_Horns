@@ -617,9 +617,14 @@ func _take(n: Node3D, seat: Dictionary) -> void:
 	_fresh_for = 0
 
 
+# (a practice demon has it to itself: bot_demon.gd)
+static func type_of(prop: Node) -> String:
+	return str(prop.get_meta("prop_type")) if prop.has_meta("prop_type") else str(prop.get("prop_type"))
+
+
 # Its seat, if it stands on this ride like `xf` at that own time ({}: it doesn't).
 func _seat(prop: Node, xf: Transform3D, o: float, slack: float) -> Dictionary:
-	var type := str(prop.get_meta("prop_type", ""))
+	var type := type_of(prop)
 	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
 	var mid := Vector3.UP * (PropLib.height(type) * 0.5 if PropLib.TYPES.has(type) else 0.0)
 	return path.seat(here, here.origin.y - PropLib.origin_height(type, xf.basis), o, mid, slack)
@@ -682,7 +687,7 @@ func _rides_under(p: Vector3, o: float, slack: float, deep := INF, first := fals
 		var r: Array = _riders[id]
 		if id == but or not _is_there(r[0]) or first and r[0].has_meta("rides_from") or _stands_on(r[1], but):
 			continue
-		var type := str(r[0].get_meta("prop_type", "")) if r[0].has_meta("prop_type") else str(r[0].get("prop_type"))
+		var type := type_of(r[0])
 		if not PropLib.TYPES.has(type):
 			continue
 		var top := _top_under(type, _place(r[1], o), p, slack)
@@ -709,7 +714,7 @@ static func _top_under(type: String, xf: Transform3D, p: Vector3, slack: float) 
 
 # Its seat, if it stands like `xf` at that own time on something that rides ({}: it doesn't).
 func _seat_on_goods(prop: Node, xf: Transform3D, o: float, slack: float, first := false) -> Dictionary:
-	var type := str(prop.get_meta("prop_type", ""))
+	var type := type_of(prop)
 	if not PropLib.TYPES.has(type):
 		return {}
 	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
@@ -800,9 +805,9 @@ func left_in_the_air() -> Array:
 			continue
 		var gone := not _riders.has(k["on"]) or not _is_there(_riders[k["on"]][0])
 		if not gone and o > k["till"]:
-			var at := _place(k, o) * Vector3(0, PropLib.height(str(r[0].get_meta("prop_type", ""))) * 0.5, 0)
+			var at := _place(k, o) * Vector3(0, PropLib.height(type_of(r[0])) * 0.5, 0)
 			var low: Transform3D = _place(k["under"], o)
-			gone = _top_under(str(_riders[k["on"]][0].get_meta("prop_type", "")), low, Vector3(at.x, low.origin.y + 1000.0, at.z), INF) == -INF
+			gone = _top_under(type_of(_riders[k["on"]][0]), low, Vector3(at.x, low.origin.y + 1000.0, at.z), INF) == -INF
 		if gone:
 			out.append(r[0])
 	return out

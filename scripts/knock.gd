@@ -527,7 +527,7 @@ func _settle(tell := true) -> void:
 		return
 	# (on a belt or in a cabin it rides on from here. Then everybody is told, after a fall they could work out for themselves as well:
 	# where it is hangs on when it came down)
-	var rides: bool = not disguise and Rides.came_to_rest(prop.get_tree(), prop, prop.global_transform, rode_at)
+	var rides := Rides.came_to_rest(prop.get_tree(), prop, prop.global_transform, rode_at)
 	if not rides:
 		prop.set_meta("moved_to", prop.global_position)
 		prop.set_meta("moved_basis", prop.global_transform.basis)
