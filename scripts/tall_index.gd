@@ -74,6 +74,8 @@ const INDEX := {
 	"RoadCaptain": ["angel", "Heaven's Road Captain", "chrome_halo", "Chrome halo", "#e5c5af"],
 	"DiscoAngel": ["angel", "Disco Angel", "mirror_ball_halo", "Mirror-ball halo", "#a88067"],
 	"SnowAngel": ["angel", "Snow Angel", "snowflake_halo", "Snowflake halo", "#f8dfd3"],
+	"CadetAngel": ["angel", "The Oddest Cadet", "waveform_halo", "Waveform halo", "#e8bf9f"],
+	"CadetDemon": ["demon", "The Oddest Cadet", "horns_patch", "Patch-cable horns", "#b8281e"],
 	"FerretWitch": ["demon", "Ferret Witch", "horns_witch_hat", "Witch's hat", "#5a3c28"],
 	"FoxfireSwindler": ["demon", "Foxfire Swindler", "horns_foxfire", "Ringed fox horns", "#c4461c"],
 	"Friskers": ["angel", "Friskers", "pawprint_halo", "Paw-print halo", "#efcaac"],
