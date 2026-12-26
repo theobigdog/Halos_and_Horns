@@ -111,26 +111,11 @@ func ahead(a: float, b: float) -> float:
 func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
-	await _starts()
-	await _again_while_riding()
-	await _levers()
-	await _too_big()
-	await _knocked()
-	await _off_the_wheel()
-	await _stacks()
-	await _bot()
-	await _over_the_edge()
-	await _off_one_after_another()
-	await _many_waiting()
-	_fair_turns()
-	await _belt_stops()
-	await _falls_alike()
-	await _decoys()
-	await _others_hear()
-	await _joins_a_stack()
-	await _pulled_off()
-	await _pulled_as_a_stack()
-	await _taken_over()
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))   # (--only=_stacks,_decoys: just those)
+	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _many_waiting,
+			_fair_turns, _belt_stops, _falls_alike, _on_looks, _on_theirs, _decoys, _others_hear, _joins_a_stack, _pulled_off, _pulled_as_a_stack, _taken_over]:
+		if only.is_empty() or String(part.get_method()) in only[0].trim_prefix("--only=").split(","):
+			await part.call()
 	Rides.preview_time = -1.0
 	print("test_movers_round: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -601,8 +586,15 @@ func _stacks() -> void:
 	await step(60)
 	player.global_position = main.props[0].global_position + Vector3(0, 0, 1.5)
 	main._authority_possess(player, 1, 0)
+	var kept := 0.0
+	stood_at = on_top(main.props[1], main.props[0])
+	for i in 300:
+		await step()
+		kept = maxf(kept, absf(main.props[1].global_position.y - player.global_position.y - ON) + absf(ahead(sd(player.global_position).x, sd(main.props[1].global_position).x)))
+	check(rides(main.props[1]) and kept < 0.03, "somebody becomes the crate under a pot: that stays on them and rides on, round the bend as well (%.0f mm off at most)" % (kept * 1000.0))
+	player.global_position += Vector3(0, 0, 3.0)
 	await step(90)
-	check(rides(main.props[1]) and absf(main.props[1].global_position.y - Belt.TOP) < 0.02, "somebody becomes the crate under a pot: that comes down and rides on")
+	check(rides(main.props[1]) and absf(main.props[1].global_position.y - Belt.TOP) < 0.02, "...and when they are off it comes down and rides on")
 	player.unpossess()
 	# in a cabin
 	map_with([["crate", 9.0, 0.0, 0.0], ["pot", 9.0, 2.0, 0.0]], wide, 6.0)
@@ -960,19 +952,126 @@ func _falls_alike() -> void:
 		check(said[0][0] > 0.1 and said[0][1] < 0.01 and off.max() < 0.025, "a pot whose %s is shoved away is down after %.2f s, %.2f m further on, and %.2f m on after 1.5 s; a demon %.2f, %.2f, %.2f, a decoy %.2f, %.2f, %.2f" % ([low] + said[0] + said[1] + said[2]))
 
 
-# A demon who becomes that prop where it is, or a decoy that looks like it in its place ("real": it itself).
+# A pot comes to lie on a crate that rides: be that a real one, a demon, a decoy or a practice demon, it rides on there, stays when the crate waits at
+# a hatch, and comes down as soon and at the same place, whatever happens to the crate.
+func _on_looks() -> void:
+	for how: String in ["a lever pulled twice", "the crate knocked away", "the crate shoved off at a hatch", "a hatch too low for the pot"]:
+		var said := []
+		for as_what: String in ["real", "demon", "decoy", "bot"]:
+			map_with([["crate", -4.0, 0.0, 0.0], ["pot", 9.0, 0.0, 0.0, -Belt.TOP]], 0.7 if "shoved" in how else (1.2 if "low" in how else 20.0), 1.05 if "low" in how else 6.0)
+			await round_as("demon")
+			await step(30)
+			var pot: Node3D = main.props[1]
+			var under := await _instead(main.props[0], as_what)
+			await step(20)
+			pot.global_transform = _stands_like(under).translated_local(Vector3(0.12, ON + 0.12, 0.1))
+			pot.set_meta("ground_offset", 0.0)
+			main.knock_prop(1, Vector3(0, 0.5, 0))
+			await step(50)
+			var on := _on_it(pot, under)
+			var rode := rides(pot)
+			var way := []
+			var worst := 0.0
+			var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+			var due: float = ahead(sd(_stands_like(under).origin).x, there) / Belt.SPEED if "hatch" in how else 0.0   # (till it is at the wall: they don't all start at the very same spot)
+			if "knocked" in how:
+				var push := Vector3(0.6, 0.6, 5.0) * PropLib.shove_mass("crate")
+				if as_what == "real":
+					main.knock_prop(0, push)
+				elif as_what == "decoy":
+					under.shove(push)
+					for p: Node in Rides.standing_on(self, under):
+						main._fall_off(p)
+				else:
+					main._shove_disguise(under, push)
+			for i in 420:
+				if "lever" in how and i in [60, 150]:
+					PowerLinks.host_fire(trigger("lever"))
+				await step()
+				if "lever" in how:
+					worst = maxf(worst, _on_it(pot, under).distance_to(on))
+				if way.is_empty() and pot.global_position.y < Belt.TOP + 0.05:
+					way = [(i + 1) * DT - due, ahead(there, sd(pot.global_position).x)]
+			said.append([on, rode, worst, way, ahead(there, sd(pot.global_position).x), sd(pot.global_position).y, rides(pot)])
+			if as_what == "bot":
+				under.queue_free()
+			player.unpossess()
+		var real: Array = said[0]
+		var names := ["the real one", "a demon", "a decoy", "a practice demon"]
+		var told := range(4).map(func(k: int) -> String: return "%s: %s%s" % [names[k], ("%.0f mm" % (said[k][2] * 1000.0)) if "lever" in how else ("%.2f s, %.2f m, then %.2f m" % (said[k][3] + [said[k][4]]) if not said[k][3].is_empty() else "never"), "" if said[k][1] else ", did not ride"])
+		var alike := said.all(func(x: Array) -> bool: return x[1] and x[6] == real[6] and (x[0] as Vector3).distance_to(real[0]) < 0.03 and x[3].is_empty() == real[3].is_empty() \
+				and (x[3].is_empty() or absf(x[3][0] - real[3][0]) < (0.4 if "shoved" in how else 0.12) and absf(x[3][1] - real[3][1]) < (0.4 if "shoved" in how else 0.12)))
+		check(alike and (real[2] < 0.002 and said.all(func(x: Array) -> bool: return x[2] < 0.012) if "lever" in how else not real[3].is_empty()),
+				"a pot that comes to lie on a riding crate, then %s: %s" % [how, "; ".join(told)])
+
+
+# On an angel's screen: the host says that a pot lies on a crate that rides, and that is a demon far away. It lies there and rides on, as on the
+# real one beside it; also when word of it comes before they are to be seen there.
+func _on_theirs() -> void:
+	for late: bool in [false, true]:
+		map_with([["crate", -4.0, 0.0, 0.0], ["pot", 9.0, 0.0, 0.0, -Belt.TOP], ["pot", 10.0, 0.0, 0.0, -Belt.TOP]], 20.0, 6.0)
+		await round_as("angel")
+		await step(30)
+		var real: Node3D = main.props[0]
+		var them = load("res://scripts/remote_player.gd").new()
+		var at := on_belt(sd(real.global_position).x + 3.0)
+		at.basis = at.basis.orthonormalized()
+		if not late:
+			main.add_child(them)
+			for i in 20:
+				them.apply_state(at.origin, at.basis.get_euler().y, "crate", "demon", -1.0, clock)
+				await step(1)
+				at = Transform3D(Basis(Vector3.UP, them.global_rotation.y), them.global_position)
+		var on := Vector3(0.12, ON, 0.1)
+		main._prop_rest_here(1, _stands_like(real).translated_local(on), 0.0, clock)
+		main._prop_rest_here(2, at.translated_local(on), 0.0, clock)
+		if late:
+			var told := clock
+			await step(20)
+			main.add_child(them)
+			for i in 60:
+				them.apply_state(at.origin, at.basis.get_euler().y, "crate", "demon", -1.0, told)
+				await step(1)
+		var worst := [0.0, 0.0]
+		for i in 300:
+			if i % 2 == 0:
+				them.apply_state(them.global_position, them.global_rotation.y, "crate", "demon", -1.0, clock)
+			await step()
+			worst[0] = maxf(worst[0], _on_it(main.props[1], real).distance_to(on) * 1000.0)
+			worst[1] = maxf(worst[1], _on_it(main.props[2], them).distance_to(on) * 1000.0)
+		check(rides(main.props[1]) and rides(main.props[2]) and worst[0] < 2.0 and worst[1] < 15.0, "on an angel's screen a pot rides on somebody who looks like a crate as on a real one%s (%.1f and %.1f mm off at most)" % ([", also when it is told of the pot first" if late else ""] + [worst[1], worst[0]]))
+		them.queue_free()
+
+
+# How a thing stands, or somebody who looks like one: its origin, under its middle on its foot.
+func _stands_like(who: Node3D) -> Transform3D:
+	var e: Array = Rides.LookAlikes.of(who)
+	return who.global_transform.orthonormalized() if e.is_empty() else Rides.LookAlikes.stands(e)
+
+
+func _on_it(what: Node3D, under: Node3D) -> Vector3:
+	return _stands_like(under).affine_inverse() * what.global_position
+
+
+# A demon who becomes that prop where it is, or a decoy or a practice demon that looks like it in its place ("real": it itself).
 func _instead(prop: Node3D, as_what: String) -> Node3D:
 	if as_what == "demon":
 		player.global_position = prop.global_position + Vector3(0, 0, 2.5)
 		main._authority_possess(player, 1, int(prop.get_meta("prop_index")))
 		return player
-	if as_what == "decoy":
+	if as_what in ["decoy", "bot"]:
 		var there := prop.global_transform
 		var kind := str(prop.get_meta("prop_type"))
 		player.global_position = Vector3(-9, 0, 9)
 		prop.set_meta("moved_to", Vector3(0, -50, 0))
 		prop.global_position.y = -50.0
 		await step(2)
+		if as_what == "bot":
+			main._spawn_bot(kind, there.origin + Vector3.UP * 0.1)
+			var bot: Node3D = get_nodes_in_group("demon").filter(func(b: Node) -> bool: return b.has_method("lie_still") and not b.is_queued_for_deletion())[0]
+			bot.global_transform = there.translated(Vector3.UP * 0.1)
+			main._shove_disguise(bot, Vector3.ZERO)
+			return bot
 		return decoy(kind, there.translated(Vector3.RIGHT * Belt.SPEED * 2 * DT))
 	return prop
 

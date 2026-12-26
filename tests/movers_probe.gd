@@ -175,7 +175,8 @@ func _ride(p, t: float) -> void:
 
 func _through_the_wall(p, t: float) -> void:
 	var front := Vector3(0.7, 0, 5.0)
-	if t < CHEAT:
+	# (whoever has just come in is let move as they like for three seconds: on a busy PC he came that late, and was through it by then)
+	if t < CHEAT or _saw == 0.0 or Time.get_ticks_msec() / 1000.0 < _saw + 4.0:
 		return
 	if not _done.has("there"):
 		if _to(p, front, 0.1):

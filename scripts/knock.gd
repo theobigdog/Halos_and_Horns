@@ -40,12 +40,13 @@ const BOUNCY_MIN := 0.9          # m/s falling onto the floor and it bounces aga
 const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
+const LookAlikes = preload("res://scripts/look_alikes.gd")   # (Dec 26: whoever is disguised as a prop stops it as that prop does)
 const SOLID := 1 | HoopPlay.NET_LAYER   # the world, and a volleyball net
 var _ball: SphereShape3D
 static var _thud: AudioStreamWAV
 
 var main: Node                  # main.gd (decides chain bumps and sends the resting spot)
-var prop: StaticBody3D
+var prop: PhysicsBody3D         # (held_up.gd asks for somebody disguised as one, too)
 var index := -1
 var type_name := ""
 var vel := Vector3.ZERO
@@ -199,6 +200,8 @@ func follow(keys: Array, offset: float) -> void:
 	if PropLib.is_fixed(type_name):
 		set_physics_process(false)
 		return
+	_leaves()
+	resting = false
 	_path = keys
 	_path_t = 0.0
 	vel = Vector3.ZERO
@@ -220,7 +223,13 @@ func follow(keys: Array, offset: float) -> void:
 		prop.remove_meta("leans")
 	else:
 		prop.set_meta("leans", true)
-	set_physics_process(true)
+	set_physics_process(not by_hand)
+
+
+# It goes from where it lay: what lies on it may have nothing under it soon (held_up.gd).
+func _leaves() -> void:
+	if (resting or _life == 0.0) and _path.is_empty() and not disguise and not by_hand and main and main.get("held_up") != null:
+		main.held_up.goes(prop)
 
 
 # Where a fall it is following ends (null: it isn't following one).
@@ -238,6 +247,9 @@ func hit(impulse: Vector3) -> void:
 		return
 	_edges = not Rides.with_paths(prop.get_tree()).is_empty()
 	_edge_for = 0.0
+	if disguise:
+		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
+	_leaves()
 	if not by_hand and (resting or rode_at < 0.0):
 		rode_at = Rides.host_now()
 		var on := Rides.rides_now(prop.get_tree(), prop, rode_at)
@@ -246,8 +258,6 @@ func hit(impulse: Vector3) -> void:
 			basis = (on[0] as Transform3D).basis.orthonormalized()
 	resting = false
 	set_physics_process(not by_hand)
-	if disguise:
-		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
 	if not _path.is_empty():   # (knocked while falling: on from where it is now)
 		_path = []
 		var now := prop.global_transform.orthonormalized()
@@ -295,6 +305,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()   # possessed or gone: a demon has it now
 		return
 	step(delta)
+	var us = main.get("player") if main else null
+	if us is CharacterBody3D and us.has_method(&"passed_by"):
+		us.passed_by(prop)   # (it doesn't push us, if we look like a prop: the real one wouldn't budge either)
 
 
 func step(delta: float) -> void:
@@ -336,7 +349,7 @@ func step(delta: float) -> void:
 			n.y = 0.0
 			n = n.normalized() if n.length() > 0.01 else -flat / speed
 			var other: Object = hit["collider"]
-			if other is StaticBody3D and other.is_in_group("prop") and speed > CHAIN_SPEED:
+			if (hit.has("looks") or other is StaticBody3D and other.is_in_group("prop")) and speed > CHAIN_SPEED:
 				_shove_other(other, flat)
 			elif other is StaticBody3D and other.is_in_group(&"push_leaf"):
 				push_gate(other, speed)
@@ -454,7 +467,7 @@ func _ride() -> void:
 	rode = Vector3.ZERO
 	if from < 0.0:
 		return
-	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at, prop.get_instance_id())
+	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at, prop.get_instance_id(), [prop, prop.get_parent(), _as])
 	if got.is_empty():
 		return
 	var mid := Vector3(0.0, _height() * 0.5, 0.0)
@@ -531,7 +544,7 @@ func shown() -> Transform3D:
 
 # Its lowest point.
 func foot() -> float:
-	return pos.y - ground_offset
+	return pos.y - ground_offset if _path.is_empty() else prop.global_position.y - Settle.offset_of(type_name, prop.global_basis.orthonormalized())
 
 
 func _settle(tell := true) -> void:
@@ -549,6 +562,8 @@ func _settle(tell := true) -> void:
 		prop.set_meta("moved_to", prop.global_position)
 		prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
+	if main and main.get("held_up") != null and not rides:
+		main.held_up.rests(prop)
 	if main and main.is_authority() and (tell or rides) and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset, rode_at if rides else -1.0)
 		if prop.has_meta("leans") and not rides and main.has_method("_settle_props"):
@@ -603,7 +618,8 @@ func would_push() -> Node:
 	return found
 
 
-func _shove_other(other: StaticBody3D, flat: Vector3) -> void:
+# (`other`: a prop, or somebody disguised as one, who goes by the same push)
+func _shove_other(other: Node3D, flat: Vector3) -> void:
 	if _chained.has(other) or not (chain.is_valid() or (main and main.is_authority())):
 		return
 	_chained[other] = true
@@ -613,11 +629,20 @@ func _shove_other(other: StaticBody3D, flat: Vector3) -> void:
 		chain.call(other, push)
 	elif i >= 0:
 		main.knock_prop(i, push)
+	elif main._loose_form(other) != "":
+		main._shove_disguise(other, push)
 
 
-# A ray against the world: map pieces and other props, never players (they see
-# different positions on every screen) and never this prop itself.
+# A ray against the world: map pieces, other props and whoever is disguised as one (look_alikes.gd), never this prop
+# itself nor anybody in their own body. (A disguise on the move is a little further on on some screens than on others: where
+# the prop comes to rest is the host's to say, as ever.)
 func _cast(from: Vector3, to: Vector3) -> Dictionary:
+	var hit := _cast_solid(from, to)
+	var who := LookAlikes.ray(prop, from, to if hit.is_empty() else hit["position"], _as)
+	return hit if who.is_empty() else who
+
+
+func _cast_solid(from: Vector3, to: Vector3) -> Dictionary:
 	var space := prop.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to, SOLID)
 	var skip: Array[RID] = [prop.get_rid()]
@@ -731,7 +756,7 @@ func _in_way(c: Object) -> bool:
 	return _solid(c) and not (HoopPlay.is_ball(type_name) and (c as Node).name == &"Head" and (c as Node).get_parent().is_in_group(HoopPlay.GROUP))
 
 
-# The map and props count; players, bots, minions and cherubs don't.
+# The map and props count; players, bots, minions and cherubs don't (those who look like a prop: _cast).
 static func _solid(c: Object) -> bool:
 	return c is StaticBody3D and not c is AnimatableBody3D and not c.has_method("take_hit")
 
@@ -751,7 +776,7 @@ func _under() -> Dictionary:
 
 
 # How and where would a prop of that kind come to lie, that stands like `at` (its middle) and gets that shove? Worked out here and now, on a
-# stand-in, for the host to look before it shoves (main.gd _push_off). `who` gets it: not in its own way. [its middle, what it lies on].
+# stand-in, for the host to look before it shoves (main.gd _push_off). `who` gets it: not in its own way. [its middle, what it lies on, is that somebody's look].
 const TRY_FOR := 200            # steps
 static func tried(world: Node, who: CollisionObject3D, type: String, at: Transform3D, push: Vector3) -> Array:
 	var body := StaticBody3D.new()
@@ -772,7 +797,8 @@ static func tried(world: Node, who: CollisionObject3D, type: String, at: Transfo
 		k.step(1.0 / 60.0)
 		if k.resting:
 			break
-	var out := [k.shown(), k._under().get("collider")]
+	var on: Dictionary = k._under()
+	var out := [k.shown(), on.get("collider"), on.has("looks")]
 	body.free()
 	return out
 

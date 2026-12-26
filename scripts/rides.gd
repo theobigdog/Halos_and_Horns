@@ -32,6 +32,7 @@ const Carousel = preload("res://scripts/carousel.gd")
 const ConveyorBelt = preload("res://scripts/conveyor_belt.gd")
 const BigWheel = preload("res://scripts/big_wheel.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
 
 const KINDS := {"merry_go_round": "Merry-go-round (spins)", "carousel": "Carousel (turns; figures rise and fall)",
 	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)"}
@@ -635,7 +636,10 @@ static func type_of(prop: Node) -> String:
 
 # Its seat, if it stands on this ride like `xf` at that own time ({}: it doesn't).
 func _seat(prop: Node, xf: Transform3D, o: float, slack: float) -> Dictionary:
-	var type := type_of(prop)
+	return _seat_as(type_of(prop), xf, o, slack)
+
+
+func _seat_as(type: String, xf: Transform3D, o: float, slack: float) -> Dictionary:
 	var here: Transform3D = _frame.global_transform.affine_inverse() * xf.orthonormalized()
 	var mid := Vector3.UP * (PropLib.height(type) * 0.5 if PropLib.TYPES.has(type) else 0.0)
 	return path.seat(here, here.origin.y - PropLib.origin_height(type, xf.basis), o, mid, slack)
@@ -732,11 +736,79 @@ func _seat_on_goods(prop: Node, xf: Transform3D, o: float, slack: float, first :
 	var mid := here * Vector3(0, PropLib.height(type) * 0.5, 0)
 	var low := here.origin.y - PropLib.origin_height(type, xf.basis)
 	var under := _rides_under(Vector3(mid.x, low, mid.z), o, slack, INF, first, prop.get_instance_id())
+	if not first:
+		var looks := _looks_under(Vector3(mid.x, low, mid.z), o, INF, [prop])
+		if not looks.is_empty() and (under.is_empty() or looks[2] > under[2]):
+			return {"on": looks[0], "under": looks[1], "rel": _place(looks[1], o).affine_inverse() * here, "from": o, "till": INF}
 	if under.is_empty():
 		return {}
 	if low > under[2] + REST_SLACK:
 		here.origin.y -= low - under[2]   # (set down on it)
 	return {"on": under[0], "under": under[1], "rel": _place(under[1], o).affine_inverse() * here, "from": o, "till": INF}
+
+
+# ---- What lies on somebody who looks like a thing and rides (Dec 26: look_alikes.gd) ----
+# It rides as on the real thing. What is under it then is the seat that very thing would have there, found as it comes to lie on it and good
+# from then on, whatever they do next: when they go it comes down (left_in_the_air), as when the real one is taken away.
+const LOOKS_SLACK := 0.06     # m: they are drawn that near to where the real one would be
+
+# Who of them is right under `p`, as _rides_under says it: [id, seat, how high its top is]; [] for nobody. `but`: none of those.
+func _looks_under(p: Vector3, o: float, deep: float, but: Array) -> Array:
+	var best := []
+	var inv := _frame.global_transform.affine_inverse()
+	for e: Array in LookAlikes.all(get_tree()):
+		if not is_instance_valid(e[0]) or e[0] in but or _riders.has(e[0].get_instance_id()) or (inv * (e[2] as Transform3D).origin).distance_to(p) > 4.0:
+			continue
+		var seat := _looks_seat(e, but)
+		if seat.is_empty():
+			continue
+		var top := _top_under(e[1], _place(seat, o), p, LOOKS_SLACK)
+		if top <= p.y + deep and top > (best[2] if not best.is_empty() else -INF):
+			best = [e[0].get_instance_id(), seat, top, e[1]]
+	if not best.is_empty():
+		var box := box_of(best.pop_back())
+		_find_stop_of(best[1], [box])
+	return best
+
+
+# Where the thing they look like would ride, if it lay where they are drawn (by the moment they were last taken along to). {}: it wouldn't.
+func _looks_seat(e: Array, but := []) -> Dictionary:
+	var at = e[0].get("path_t")
+	var o := own(at if at is float and at > 0.0 else host_now())
+	var xf := LookAlikes.stands(e)
+	var seat := _seat_as(e[1], xf, o, LOOKS_SLACK)
+	if not seat.is_empty():
+		return seat
+	var here: Transform3D = _frame.global_transform.affine_inverse() * xf
+	var mid := here * Vector3(0, PropLib.height(e[1]) * 0.5, 0)
+	var foot := Vector3(mid.x, here.origin.y - PropLib.origin_height(e[1], xf.basis), mid.z)
+	var under := _rides_under(foot, o, LOOKS_SLACK, LOOKS_SLACK)
+	if under.is_empty() and but.size() < 4:
+		under = _looks_under(foot, o, LOOKS_SLACK, but + [e[0]])
+	return {} if under.is_empty() else {"on": under[0], "under": under[1], "rel": _place(under[1], o).affine_inverse() * here, "from": o, "till": INF}
+
+
+# Is one of them under its middle right now (host: rides it on), or on the way there, having just taken over what it stood on?
+func _kept_up(prop: Node, k: Dictionary, o: float) -> bool:
+	var type := type_of(prop)
+	var here := _place(k, o)
+	var mid := here * Vector3(0, PropLib.height(type) * 0.5, 0)
+	var foot := Vector3(mid.x, here.origin.y - PropLib.origin_height(type, here.basis), mid.z)
+	var inv := _frame.global_transform.affine_inverse()
+	for e: Array in LookAlikes.all(get_tree()):
+		if is_instance_valid(e[0]) and e[0] != prop and _top_under(e[1], inv * LookAlikes.stands(e), foot, LOOKS_SLACK * 2.0) > -INF:
+			k.erase("lent")
+			return true
+	return host_now() < float(k.get("lent", -INF))
+
+
+# Host: `user` takes this prop over, which rides: what stands on it stands on them from now on, and they are to be seen there within `till` s.
+static func lent(tree: SceneTree, prop: Node, user: Node, till: float) -> void:
+	for r in with_paths(tree):
+		for o: Array in r._riders.values():
+			if o[1].get("on", 0) == prop.get_instance_id():
+				o[1]["on"] = user.get_instance_id()
+				o[1]["lent"] = host_now() + till
 
 
 # Its seat from where it came to rest: [how it stood, when].
@@ -815,7 +887,9 @@ func left_in_the_air() -> Array:
 		if not k.has("under") or not is_instance_valid(r[0]):
 			continue
 		var gone := not _riders.has(k["on"]) or not _is_there(_riders[k["on"]][0])
-		if not gone and o > k["till"]:
+		if gone:
+			gone = not _kept_up(r[0], k, o)
+		elif o > k["till"]:
 			var at := _place(k, o) * Vector3(0, PropLib.height(type_of(r[0])) * 0.5, 0)
 			var low: Transform3D = _place(k["under"], o)
 			gone = _top_under(type_of(_riders[k["on"]][0]), low, Vector3(at.x, low.origin.y + 1000.0, at.z), INF) == -INF
@@ -837,11 +911,12 @@ func gone_from_under(on: Array, at: Vector3, t: float) -> bool:
 	return _top_under(type, _place(now[3], own(t)), _frame.global_transform.affine_inverse() * at, REST_SLACK) == -INF
 
 
-# ...and what stands on that prop, or on something on it.
+# ...and what stands on that prop, or on something on it. (Or on somebody who looks like one.)
 static func standing_on(tree: SceneTree, prop: Node) -> Array:
 	for r in with_paths(tree):
-		if r._riders.has(prop.get_instance_id()):
-			return r._riders.values().filter(func(o: Array) -> bool: return is_instance_valid(o[0]) and r._stands_on(o[1], prop.get_instance_id())).map(func(o: Array) -> Node: return o[0])
+		var them: Array = r._riders.values().filter(func(o: Array) -> bool: return is_instance_valid(o[0]) and r._stands_on(o[1], prop.get_instance_id()))
+		if not them.is_empty():
+			return them.map(func(o: Array) -> Node: return o[0])
 	return []
 
 
@@ -861,19 +936,22 @@ func _find_stops() -> void:
 
 # How far it gets from its seat before it is at a wall.
 func _find_stop(prop: Node3D, seat: Dictionary) -> void:
+	_find_stop_of(seat, prop.get_children().filter(func(cs: Node) -> bool: return cs is CollisionShape3D and cs.shape != null).map(func(cs: Node) -> Array: return [cs.shape, cs.transform]))
+
+
+# (`solid`: [[a shape, where it is on it], ...])
+func _find_stop_of(seat: Dictionary, solid: Array) -> void:
 	if not path.has_method("way_ahead"):
 		return
 	if seat.has("under"):
 		var here := _place(seat["under"], seat["from"]) * (seat["rel"] as Transform3D)
 		seat["till"] = INF
-		for cs in prop.get_children():
-			if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
-				seat["till"] = minf(seat["till"], _wall_for(here, seat["from"], (cs as CollisionShape3D).shape, (cs as CollisionShape3D).transform, seat["from"] + path.loop() / ConveyorBelt.SPEED))
+		for s: Array in solid:
+			seat["till"] = minf(seat["till"], _wall_for(here, seat["from"], s[0], s[1], seat["from"] + path.loop() / ConveyorBelt.SPEED))
 		return
 	seat["stop"] = INF
-	for cs in prop.get_children():
-		if cs is CollisionShape3D and (cs as CollisionShape3D).shape != null:
-			seat["stop"] = minf(seat["stop"], path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, seat, (cs as CollisionShape3D).shape, (cs as CollisionShape3D).transform))
+	for s: Array in solid:
+		seat["stop"] = minf(seat["stop"], path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, seat, s[0], s[1]))
 
 
 # It isn't quite where its seat is now (word of it took a moment): [since when, how far it is off, how it is turned], to be eased away.
@@ -1110,8 +1188,9 @@ static func aboard_now(on: Array, t: float) -> Transform3D:
 
 
 # The same for a prop that is being knocked about (knock.gd) and slides over a belt or a cabin's floor: {} when it doesn't stand on
-# one, nor on goods that ride. `xf`: where its origin is and how it is turned; `low`: its lowest point; `id`: its own.
-static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float, id := 0) -> Dictionary:
+# one, nor on goods that ride. `xf`: where its origin is and how it is turned; `low`: its lowest point; `id`: its own; `but`: whose
+# stand-in it is.
+static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low: float, t0: float, t1: float, id := 0, but := []) -> Dictionary:
 	var mid := Vector3.UP * PropLib.height(type_name) * 0.5
 	var under := xf * mid
 	for r in with_paths(tree):
@@ -1120,7 +1199,11 @@ static func carry_loose(tree: SceneTree, type_name: String, xf: Transform3D, low
 		var fig: int = r.path.floor_at(p, r.own(t0), REST_SLACK)
 		if fig > -2:
 			return r.carry_body(xf, b[0], b[1], fig, t0, t1, {}, mid)
-		var on: Array = r._rides_under(p, r.own(t0), REST_SLACK, REST_SLACK, false, id) if not r._riders.is_empty() and r.path.part_at(p, r.own(t0)) > -2 else []
+		if r.path.part_at(p, r.own(t0)) < -1:
+			continue
+		var on: Array = r._rides_under(p, r.own(t0), REST_SLACK, REST_SLACK, false, id)
+		if on.is_empty():
+			on = r._looks_under(p, r.own(t0), LOOKS_SLACK, but)
 		if not on.is_empty():
 			return r.carry_on_goods([r, -1, on[0], on[1]], xf, b[0], b[1], t0, t1)
 	return {}

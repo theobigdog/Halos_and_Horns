@@ -39,6 +39,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
@@ -802,6 +803,8 @@ func _physics_step(delta: float) -> void:
 		var shake := Skills.FEAR_SHAKE * delta
 		rotation.y += shake * (sin(tt * 5.3 + _fear_phase.x) + 0.6 * sin(tt * 11.7 + _fear_phase.y))
 		pivot.rotation.x = clampf(pivot.rotation.x + shake * 0.6 * (sin(tt * 6.1 + _fear_phase.y) + 0.5 * sin(tt * 13.3 + _fear_phase.x)), LOOK_DOWN, LOOK_UP)
+	if not _from_under.is_empty():
+		_lie_over(delta)
 	if hanging:
 		# (let go for a key pressed since we took it over, or because something moved or shoved us)
 		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
@@ -1140,8 +1143,8 @@ var _lies_as_left := false     # we haven't moved since the last one
 
 
 # `impulse`: as knock.gd hit(). The host (or practice) decides it: main.bump.
-# `drops`: the goods that we stood on, on a belt or in a cabin, are gone. Then we fall as a real one does (main.gd _fall_off), straight down and
-# with the little hop, till we are on the belt ourselves (Dec 26: the belt had us along with it already in the air).
+# `drops`: what we stood on has gone from under us, goods on a belt or in a cabin too. Then we fall as a real one does (held_up.gd, main.gd _fall_off),
+# straight down and with the little hop, till we are on the belt ourselves (Dec 26: the belt had us along with it already in the air).
 func shove(impulse: Vector3, drops := false) -> void:
 	if possessed_type == "" or _prop_visual() == null or PropLib.is_fixed(possessed_type) or _pull_time > 0.0:
 		return
@@ -2457,6 +2460,9 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		_ride_seat = {}
 		_ride_left = pos
 		path_t = Rides.host_now()
+	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
+		if p is PhysicsBody3D:
+			passed_by(p)
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
 	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
@@ -3477,7 +3483,96 @@ func _slide_off_heads() -> void:
 			return
 
 
-var _pinned_by := {}   # bodies we're letting pass through because they were on our head
+var _pinned_by := {}   # bodies we're letting pass through because they were on our head (or a loose prop's: passed_by)
+
+
+# A loose prop on the move goes by the box of the prop we look like (look_alikes.gd), not by our body. Where the two still meet, a
+# corner that grazes us or one that has come to lie on our head, it mustn't push us, as it doesn't push the real prop: the engine
+# used to shove us out of its way, 10 m before a pumpkin (Dec 26). And we walk out from under it. (knock.gd, every step of it)
+const TOUCHING := 0.04   # m: as good as touching
+
+func passed_by(thing: PhysicsBody3D) -> void:
+	if possessed_type == "" or thing == self or _pinned_by.has(thing) or global_position.distance_squared_to(thing.global_position) > 64.0 \
+			or not _meets(thing, TOUCHING):
+		return
+	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
+		var knock: Node = thing.get_node_or_null("Knock")
+		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() \
+				or not _ride_on.is_empty() and is_instance_valid(_ride_on[0]) and _ride_on[0].path != null:   # (it is the belt that has us, or _ride_along sees that our goods are gone)
+			return
+		_from_under = [thing, 0.0]
+		hanging = true
+		_hang_at = global_position
+		_hang_walk = true
+		_hang_fly = true
+	add_collision_exception_with(thing)
+	_pinned_by[thing] = true
+
+
+# What we lie on is being knocked out from under us: [it, for how long (s)]. Whatever lies on a prop stays where it is till that is clear of
+# it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves. (The engine had us hop 0.3 m as it rocked under
+# us, and slide off to one side, and that told who we are.)
+const HeldUp = preload("res://scripts/held_up.gd")
+var _from_under := []
+
+func _lie_over(delta: float) -> void:
+	if not hanging:
+		_from_under = []
+		return
+	if _from_under.size() > 2:
+		return   # (_tip_off is at it)
+	var it = _from_under[0]
+	_from_under[1] += delta
+	var type := _looks_like(it) if is_instance_valid(it) and it.is_inside_tree() else ""
+	var knock: Node = it.get_node_or_null("Knock") if type != "" else null
+	var clear: bool = type == "" or not LookAlikes.under(possessed_type, solid_shape()[1], [it, type, LookAlikes.middle(it, type)])
+	if not clear and knock != null and knock.is_physics_processing() and _from_under[1] < HeldUp.WAIT:
+		return
+	if clear and not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+		_from_under = []
+		hanging = false
+		shove(Vector3.ZERO, true)
+	else:
+		_from_under.append(true)
+		_tip_off(_from_under)
+
+
+# ...but it has stopped half way, or something else has an edge of us: the real prop tips off as prop_settle.gd works it out, or stays. So do we.
+func _tip_off(asked: Array) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	var way: Dictionary = await game.fall_of(self) if game != null and game.has_method("fall_of") else {}
+	if not is_same(asked, _from_under) or not hanging:
+		return   # (moved off meanwhile, shoved, or somebody else now)
+	_from_under = []
+	hanging = false
+	var it = asked[0]
+	if not way.is_empty():
+		shove(Vector3.ZERO, true)
+	if not way.is_empty() and _shove != null:
+		_shove.follow(way["keys"], way["offset"])
+	elif is_instance_valid(it) and _pinned_by.has(it):   # (we stand on it as ever)
+		remove_collision_exception_with(it)
+		_pinned_by.erase(it)
+
+
+# Is it within `near` m of our box?
+func _meets(thing: PhysicsBody3D, near: float) -> bool:
+	var t := _looks_like(thing)
+	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5,
+			shape_node.shape, shape_node.global_transform) > -near
+
+
+static func _looks_like(thing: Node) -> String:
+	var t := str(thing.get_meta("prop_type")) if thing.has_meta("prop_type") else DoorLeaf.form_of(thing)
+	return t if PropLib.TYPES.has(t) else ""
+
+
+# How low and how high it reaches (x, y).
+static func _reach_of(thing: Node3D) -> Vector2:
+	var t := _looks_like(thing)
+	var mid := thing.global_transform * Vector3(0.0, PropLib.height(t) * 0.5, 0.0)
+	var half := PropLib.half_tall(t, thing.global_basis)
+	return Vector2(mid.y - half, mid.y + half)
 
 
 func _is_someone(n: Object) -> bool:
@@ -3488,6 +3583,13 @@ func _is_someone(n: Object) -> bool:
 func _unpin() -> void:
 	for n in _pinned_by.keys():
 		if not is_instance_valid(n):
+			_pinned_by.erase(n)
+			continue
+		if n.has_meta("prop_type"):
+			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
+				continue   # (still going by, or lying on us, or we in it)
+			if not n in _went_through and not n in _shells:
+				remove_collision_exception_with(n)
 			_pinned_by.erase(n)
 			continue
 		var off: Vector3 = n.global_position - global_position
