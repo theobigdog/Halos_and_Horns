@@ -64,10 +64,11 @@ void sun(inout vec3 c, vec2 p, float s, float t, float w) {
 	w /= s;
 	float a = atan(p.y, p.x) + t * 0.35;
 	float r = length(p);
-	float ray = r - 0.082 - 0.018 * smoothstep(-0.25, 0.25, cos(a * 10.0));
-	ink(c, vec3(1.0, 0.66, 0.16), ray, w);
-	ink(c, vec3(1.0, 0.86, 0.36), r - 0.066, w);
-	ink(c, vec3(1.0, 0.97, 0.78), abs(oval(p - vec2(0.0, 0.112), vec2(0.058, 0.017))) - 0.0062, w);
+	float ray = abs(fract(a * 1.9099) - 0.5) * 0.5236 * r - (0.112 - r) * 0.42;     // (twelve of them, pointed)
+	ink(c, vec3(1.0, 0.70, 0.18), max(ray, 0.074 - r), w);
+	ink(c, vec3(1.0, 0.72, 0.22), r - 0.066, w);
+	ink(c, vec3(1.0, 0.86, 0.38), length(p - vec2(-0.004, 0.005)) - 0.058, w);
+	ink(c, vec3(1.0, 0.97, 0.78), abs(oval(p - vec2(0.0, 0.128), vec2(0.058, 0.017))) - 0.0062, w);
 }
 void little_flame(inout vec3 c, vec2 p, float s, float t, float w) {
 	p /= s;
@@ -85,10 +86,10 @@ void little_flame(inout vec3 c, vec2 p, float s, float t, float w) {
 void halo_rain(inout vec3 c, vec2 p, float s, float t, float w) {
 	p /= s;
 	w /= s;
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 5; i++) {
 		float f = float(i);
-		float k = fract(t * 0.55 + hash2(vec2(f, 3.0)));
-		vec2 at = vec2(-0.085 + 0.034 * f, -0.02 - 0.15 * k);
+		float k = fract(t * 0.40 + f * 0.618);
+		vec2 at = vec2(-0.082 + 0.041 * f, -0.02 - 0.15 * k);
 		wash(c, GOLD, abs(oval(turned(p - at, 0.5 * sin(t * 2.0 + f * 2.0)), vec2(0.017, 0.0075))) - 0.0028, w, smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.8, 1.0, k)));
 	}
 }
@@ -130,13 +131,13 @@ vec3 weather(vec2 p, float t, float w) {
 	puffy(c, st, 1.05 * s2, vec3(0.62, 0.60, 0.72), w);
 	little_flame(c, m - vec2(0.24, -0.16), 0.95, t, w);
 	// five days ahead, along the foot
-	float bar = box(p - vec2(0.0, -0.405), vec2(0.86, 0.075), 0.024);
+	float bar = box(p - vec2(-0.235, -0.405), vec2(0.625, 0.075), 0.024);
 	wash(c, vec3(0.06, 0.15, 0.36), bar, w, 0.88);
 	float day = floor(mod(t * 0.4, 5.0));
 	for (int i = 0; i < 5; i++) {
-		vec2 q = p - vec2(-0.64 + 0.32 * float(i), -0.405);
-		wash(c, vec3(1.0, 0.86, 0.45), abs(box(q, vec2(0.145, 0.060), 0.016)) - 0.003, w, float(i) == day ? 1.0 : 0.0);
-		wash(c, vec3(1.0), box(q, vec2(0.145, 0.060), 0.016), w, float(i) == day ? 0.22 : 0.08);
+		vec2 q = p - vec2(-0.725 + 0.245 * float(i), -0.405);
+		wash(c, vec3(1.0, 0.86, 0.45), abs(box(q, vec2(0.113, 0.060), 0.016)) - 0.003, w, float(i) == day ? 1.0 : 0.0);
+		wash(c, vec3(1.0), box(q, vec2(0.113, 0.060), 0.016), w, float(i) == day ? 0.22 : 0.08);
 		if (i == 0 || i == 2) { sun(c, q - vec2(i == 2 ? -0.035 : 0.0, -0.012), 0.44, t, w); }
 		if (i == 1 || i == 2) { puffy(c, q - vec2(i == 2 ? 0.035 : 0.0, -0.012), 0.55, vec3(1.0), w); }
 		if (i == 3) { halo_rain(c, q - vec2(0.0, 0.022), 0.5, t, w); puffy(c, q - vec2(0.0, 0.020), 0.5, vec3(1.0), w); }
@@ -326,10 +327,11 @@ vec3 cooking(vec2 p, float t, float w) {
 	for (int i = 0; i < 9; i++) {
 		float f = float(i) - 4.0;
 		float tall = 0.050 + 0.030 * noise2(vec2(f * 3.0, t * 4.5));
-		vec2 v = fr - vec2(f * 0.040 + 0.006 * sin(t * 7.0 + f * 2.0), 0.0);
-		float d = abs(v.x) - 0.021 * (1.0 - v.y / tall) * smoothstep(-0.02, 0.012, v.y);
-		ink(c, vec3(0.98, 0.42, 0.08), max(d, -v.y - 0.02), w);
-		ink(c, vec3(1.0, 0.84, 0.34), max(abs(v.x) - 0.011 * (1.0 - v.y / (tall * 0.62)), -v.y - 0.02), w);
+		vec2 v = fr - vec2(f * 0.040 + 0.16 * sin(t * 7.0 + f * 2.0) * max(fr.y, 0.0), 0.0);
+		float k1 = clamp(1.0 - v.y / tall, 0.0, 1.0);
+		float k2 = clamp(1.0 - v.y / (tall * 0.60), 0.0, 1.0);
+		ink(c, vec3(0.98, 0.42, 0.08), max(abs(v.x) - 0.036 * k1 * sqrt(1.02 - k1 * 0.62), v.y - tall), w);
+		ink(c, vec3(1.0, 0.84, 0.34), max(abs(v.x) - 0.019 * k2 * sqrt(1.02 - k2 * 0.62), v.y - tall * 0.60), w);
 	}
 	// the counter: a chopping board, two peppers, a tomato with little horns
 	vec3 wood = mix(vec3(0.34, 0.19, 0.12), vec3(0.46, 0.27, 0.16), noise2(p * vec2(3.0, 42.0)));
@@ -412,7 +414,7 @@ vec3 the_goal(vec2 p, float t, float w) {
 	wash(c, vec3(0.95), mouth, w, 0.62 * net / (1.0 + nw * 1.5));
 	// the keeper: an angel, and it guesses wrong
 	float dive = smoothstep(1.72, 2.4, t);
-	vec2 kp = p - vec2(mix(0.02 * sin(t * 3.0), -0.150, dive), 0.158 + 0.055 * sin(3.14159 * clamp(dive, 0.0, 1.0)) + 0.030 * dive);
+	vec2 kp = p - vec2(mix(0.02 * sin(t * 3.0), -0.085, dive), 0.158 + 0.055 * sin(3.14159 * clamp(dive, 0.0, 1.0)) + 0.030 * dive);
 	kp = turned(kp, 1.25 * dive);
 	vec2 kb = vec2(abs(kp.x), kp.y);
 	ink(c, vec3(0.90, 0.94, 1.0), min(oval(turned(kb - vec2(0.030, 0.092), 0.5), vec2(0.011, 0.040)), oval(turned(kb - vec2(0.036, 0.078), 0.95), vec2(0.009, 0.032))), w);
@@ -449,7 +451,7 @@ vec3 the_goal(vec2 p, float t, float w) {
 	ink(c, vec3(0.13, 0.13, 0.17), max(spots * br, disc(p - ball, br * 0.96)), w);
 	// the one who takes it: a demon from behind, in black and gold, a flame on its back
 	float run = clamp(t / 1.6, 0.0, 1.0);
-	vec2 me = mix(vec2(-0.58, -0.66), vec2(-0.150, -0.300), run * run * (3.0 - 2.0 * run));
+	vec2 me = mix(vec2(-0.58, -0.66), vec2(-0.200, -0.306), run * run * (3.0 - 2.0 * run));
 	float after = smoothstep(1.6, 2.1, t);
 	me += vec2(-0.02, 0.012) * after + vec2(0.0, 0.050 * abs(sin(t * 6.5)) * joy);
 	float big = mix(1.30, 1.0, run);

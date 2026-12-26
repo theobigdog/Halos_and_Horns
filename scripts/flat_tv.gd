@@ -27,7 +27,7 @@ const VERBS := {"v_tv": "turn it on / off"}
 const PROGRAMS := ["the weather", "the cooking show", "the goal", "static"]
 # what each throws on the room: one steady color (one that changed would need the clock)
 const LIGHT := [Color(0.62, 0.80, 1.0), Color(1.0, 0.60, 0.38), Color(0.66, 0.95, 0.62), Color(0.78, 0.82, 0.90)]
-const BRIGHT := 1.1      # (first guess)
+const BRIGHT := 0.8      # (first guess)
 
 static var _mats := {}
 
@@ -83,7 +83,7 @@ static func make(id: String) -> Node3D:
 	l.position = at + Vector3(0, H * 0.5, 0.03)
 	l.rotation.y = PI
 	l.spot_range = 4.5
-	l.spot_angle = 74.0
+	l.spot_angle = 84.0
 	l.spot_angle_attenuation = 0.7
 	l.spot_attenuation = 1.1
 	l.light_energy = 0.0
@@ -336,9 +336,16 @@ PICTURE
 void fragment() {
 	vec2 q = vec2((UV.x - 0.5) * 1.7778, 0.5 - UV.y);     // the picture: 1 high, 0 in its middle, y up
 	float w = max(fwidth(q.y), 0.0005);                 // how much of it one dot of ours covers
-	ALBEDO = vec3(0.012, 0.012, 0.015);
-	ROUGHNESS = 0.24;
-	SPECULAR = 0.5;
+	// dark glass, and in it the soft bright shape of a tall window or two, moving as one walks by (by the way it looks, not where it
+	// stands; lit like anything else, so a dark room has none)
+	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	float round_ = atan(r.x, r.z) * 2.0;
+	float pane = smoothstep(0.30, 0.62, sin(round_ * 2.0 + 0.9)) * (0.72 + 0.28 * smoothstep(0.02, 0.10, abs(sin(round_ + 0.45) - 0.7071)));
+	pane *= smoothstep(-0.42, -0.24, r.y) * (1.0 - smoothstep(0.22, 0.44, r.y));
+	float skim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = vec3(0.012, 0.012, 0.015) + vec3(0.070, 0.074, 0.082) * pane * (0.55 + skim) * (1.0 - 0.7 * on);
+	ROUGHNESS = 0.16;
+	SPECULAR = 0.6;
 	if (UV.x > 1.5) {
 		// the ring with the horns in the chin
 		ALBEDO = vec3(0.03);

@@ -148,8 +148,8 @@ func _programs() -> void:
 func _picture() -> void:
 	var code: String = TV.material().shader.code
 	check(code.count("void fragment()") == 1 and not "PICTURE\n" in code and not "sampler2D" in code, "its picture is worked out, no files")
-	var asks := ["MODEL_MATRIX", "INV_VIEW_MATRIX", "CAMERA_POSITION_WORLD", "instance uniform", "NODE_POSITION"].filter(func(w): return w in code)
-	check(asks.is_empty(), "it asks nothing but the clock: the real one and a disguise show the same moment %s" % [asks])
+	var asks := ["MODEL_MATRIX", "CAMERA_POSITION_WORLD", "instance uniform", "NODE_POSITION"].filter(func(w): return w in code)
+	check(asks.is_empty(), "it asks for the clock, never for where it stands: the real one and a disguise show the same moment %s" % [asks])
 	check(TV.materials().size() == 1 and "flat_tv.gd" in FileAccess.get_file_as_string("res://scripts/fx_warmup.gd"), "drawn once behind the menus")
 
 

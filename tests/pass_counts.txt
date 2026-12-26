@@ -34,6 +34,7 @@ fair_doors 49 24
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
+flat_tv 40 11
 foam_cloud 61 43
 gameplay 167 30
 gate_net.sh 27 78
@@ -80,11 +81,13 @@ push_gate 64 26
 quit 18 50
 relay_drop 21 85
 resized 20 23
+resort_pool 15 25
 ride_gait 22 40
 ride_props 27 113
 roofs 62 31
 round_ends 37 55
 rules 133 32
+sandcastle 45 17
 sara 25 32
 saves 62 20
 seen_online 68 79
@@ -100,6 +103,7 @@ sports 18 22
 stack_net.sh 11 44
 stack_net.sh:relay 11 63
 start_spots 21 41
+stay_put 25 47
 still.sh 6 78
 tent 18 19
 title_motion 24 53
