@@ -610,6 +610,27 @@ func _stacks() -> void:
 	stood_at = on_top(player, main.props[0])
 	await step(300)
 	check(player.ride_at == clock and on_top(player, main.props[0]).distance_to(stood_at) < 0.01, "who stands on a crate on the belt goes with it (%.0f mm off)" % (on_top(player, main.props[0]).distance_to(stood_at) * 1000.0))
+	# ...and on somebody who looks like one: how it goes under their feet must not tell anybody
+	var them = load("res://scripts/remote_player.gd").new()
+	main.add_child(them)
+	var spot: Vector3 = main.props[0].to_local(player.global_position)
+	var other := on_belt(sd(main.props[0].global_position).x + 3.0)
+	other.basis = other.basis.orthonormalized()
+	for i in 3:
+		them.apply_state(other.origin, other.basis.get_euler().y, "crate", "demon", -1.0, clock)
+		await step(1)
+		other = Transform3D(Basis(Vector3.UP, them.global_rotation.y), them.global_position)
+	player.teleport_to(them.to_global(spot))
+	await step(30)
+	stood_at = on_top(player, them)
+	var was_at: Vector3 = them.global_position
+	for i in 300:
+		if i % 2 == 0:
+			them.apply_state(them.global_position, them.global_rotation.y, "crate", "demon", -1.0, clock)
+		await step(1)
+	check(them.global_position.distance_to(was_at) > 2.0 and player.ride_at == clock and on_top(player, them).distance_to(stood_at) < 0.01,
+			"...on a demon who looks like one just so (%.0f mm off after %.1f m)" % [on_top(player, them).distance_to(stood_at) * 1000.0, them.global_position.distance_to(was_at)])
+	them.queue_free()
 
 
 var stood_at := Vector3.ZERO
