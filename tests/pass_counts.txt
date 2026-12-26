@@ -8,10 +8,10 @@ body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
-bright_days 63 22
+bright_days 69 20
 brush 34 37
 building.sh 14 98
-builtin_maps 627 214
+builtin_maps 678 228
 cache_guard 12 1
 cheaters 91 17
 comeback.sh 29 352
@@ -29,7 +29,7 @@ dungeon 24 13
 eaves 48 46
 edges 36 68
 effects 103 34
-faces 774 685
+faces 852 520
 fair_doors 49 24
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
@@ -57,10 +57,10 @@ lore 33 30
 low_ceiling 18 28
 map_edge 240 48
 map_later 14 44
-map_moods 114 18
+map_moods 139 18
 map_same 17 358
-maps.sh 48 569
-models 1662 198
+maps.sh 52 680
+models 1802 197
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 13
@@ -73,7 +73,7 @@ paintings 22 22
 piece_cache 25 46
 pool 108 10
 portals 34 106
-power 67 27
+power 71 31
 prop_fit 47 32
 props 124 46
 push_gate 64 26
