@@ -1216,6 +1216,14 @@ func solid_shape() -> Array:
 	return PropLib.solid_shape(possessed_type, Transform3D(Basis(Vector3.UP, shown_yaw()), global_position), prop_pose())
 
 
+# The shell we just left (main._make_shell): we walk straight out of it, for as long as it is there.
+var _shells := []
+func let_past(b: PhysicsBody3D) -> void:
+	add_collision_exception_with(b)
+	_shells = _shells.filter(func(s) -> bool: return is_instance_valid(s))
+	_shells.append(b)
+
+
 func _let_go_through() -> void:
 	for b in _went_through:
 		if is_instance_valid(b) and not _pinned_by.has(b):

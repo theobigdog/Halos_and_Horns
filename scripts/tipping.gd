@@ -579,12 +579,14 @@ func room(p: CharacterBody3D, way: Vector2, a := 0.0) -> bool:
 	return true
 
 
-# Itself, and whatever it is let through just now.
+# Itself, and whatever it is let through just now. (By the player's own lists: get_collision_exceptions() prints an error, each
+# time it is asked, for everybody on it who is gone since.)
 static func _let_past(p: CharacterBody3D) -> Array[RID]:
 	var out: Array[RID] = [p.get_rid()]
-	for e in p.get_collision_exceptions():
-		if is_instance_valid(e):   # (one that is gone since still counts as one)
-			out.append(e.get_rid())
+	for those: Array in [p._shells, p._went_through, p._pinned_by.keys(), p._hoops]:
+		for b in those:
+			if is_instance_valid(b):
+				out.append(b.get_rid())
 	return out
 
 

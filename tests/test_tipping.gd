@@ -442,7 +442,7 @@ func _spared() -> void:
 	# flying, and a step up
 	await be("lamp")
 	await frames(5)
-	player.loadout["demon"] = ["fly"]
+	player.loadout["demon"] = ["possess", "fly"]
 	player.hatred = 100.0
 	var fly: Dictionary = await keys(F, 40, {"fly": true})
 	check(fly["lean"] < 0.001, "a lamp flying doesn't rock (%.3f)" % fly["lean"])
