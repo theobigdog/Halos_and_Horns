@@ -6,6 +6,7 @@
 extends SceneTree
 
 const Characters = preload("res://scripts/characters.gd")
+const Cards = preload("res://tests/card_checks.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const Progress = preload("res://scripts/progress.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
@@ -18,6 +19,7 @@ const OTHER := {"angel": "feather", "demon": "crimson"}   # a flame no set calls
 
 var _u = load("res://scripts/unlocks.gd")   # (its newer functions, asked for as the test runs)
 var failures := 0
+var off_frame := []   # shrine cards whose picture reaches over their frame
 var main
 
 
@@ -40,6 +42,7 @@ func _run() -> void:
 	SaraSet.force_owned = true
 	_every_set()
 	_old_looks()
+	check(off_frame.is_empty(), "at the shrine, no card's picture reaches over its frame %s" % [off_frame.slice(0, 4)])
 	if not "--seen" in OS.get_cmdline_user_args():
 		_rules()
 		_not_owned()
@@ -66,6 +69,9 @@ func at_the_shrine(role: String, saved: Array) -> Array:
 	main.outfits[role] = Characters.default_outfit(role)
 	main.outfits[role]["trail"] = OTHER[role]
 	main._fill_shrine_looks()
+	for b in main._shrine_look.get_children():
+		b.draw.emit()   # (nothing is drawn while the test runs)
+	off_frame.append_array(main._shrine_look.get_children().map(func(b): return Cards.wrong(b)).filter(func(x): return x != ""))
 	var out := []
 	for b in main._shrine_look.get_children().slice(1):
 		b.pressed.emit()

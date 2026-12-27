@@ -1170,6 +1170,7 @@ func _fill_shrine_looks() -> void:
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tr.texture = outfit_thumbs.texture(role, shown, "body")
 		b.add_child(tr)
+		CardFrame.behind(b, tr)
 		var k: String = outfit_thumbs.key(role, shown, "body")
 		_shrine_cards[k] = tr
 		var pick = e[0]
@@ -2577,6 +2578,7 @@ var outfits := {"angel": Characters.default_outfit("angel"), "demon": Characters
 
 
 const Wardrobe = preload("res://scripts/wardrobe.gd")
+const CardFrame = preload("res://scripts/card_frame.gd")
 var wardrobe: PanelContainer
 var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit", "v"}] (LookBackups.clean, Unlocks.saved_look)
 var _wardrobe_hid: Control
