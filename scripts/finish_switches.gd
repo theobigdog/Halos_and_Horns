@@ -923,7 +923,6 @@ static func _plate_new(fixed: Dictionary, move: Dictionary, c: Dictionary, _lk: 
 		_socket_screw(move, _at(q.x * 0.326, 0.0426, q.y * 0.326, _h(q.x * 3.0 + q.y) * 1.0), 0.0105)
 
 
-# A block of dressed stone let into the wall, a border of nailheads and a moulding round a square stone button with an iron flower.
 # A service bell for a counter: a turned wooden foot, the cup hung over it on its stem with a gap to ring in, the button on top.
 static func _button_bell(fixed: Dictionary, move: Dictionary, lk: int) -> void:
 	var metal: String = ["x_gilt", "x_steel", "x_enamel", "x_iron"][lk]
@@ -944,6 +943,7 @@ static func _button_bell(fixed: Dictionary, move: Dictionary, lk: int) -> void:
 		FK.turn(st, FK.curve([[0.0075, -0.02, brass], [0.0075, 0.02], [0.009, 0.0225], [0.0185, 0.0245], [0.0205, 0.0285], [0.0185, 0.0325], [0.0105, 0.0355], [0.0, 0.0363]], 2), 24, 0.7))
 
 
+# A block of dressed stone let into the wall, a border of nailheads and a moulding round a square stone button with an iron flower.
 static func _button_old(fixed: Dictionary, move: Dictionary, c: Dictionary, mk: String) -> void:
 	var stone: Color = c["stone"]
 	var metal: Color = c["metal"]
