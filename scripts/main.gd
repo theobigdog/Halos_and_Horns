@@ -6429,7 +6429,7 @@ func _check_naughty(delta: float) -> void:
 			continue
 		for a in angel_nodes():
 			var off: Vector3 = a.global_position - f["pos"]
-			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, a.global_position):
 				award_hatred(f["owner"], Skills.fire_hatred() * 0.5, "an angel is roasting in your fire")
 
 
@@ -6514,7 +6514,13 @@ func _check_pools(delta: float) -> void:
 
 func _in_puddle(feet: Vector3, p: Dictionary) -> bool:
 	var off: Vector3 = feet - p["pos"]
-	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP
+	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP and LiquidFire.burns(self, p["pos"], p["r"], feet)
+
+
+# Is a Hellfire to be seen there, and not only near enough: not behind a wall, nor on the floor above (fire_lay.gd).
+func _fire_there(id: int, feet: Vector3) -> bool:
+	var f = fires.get(id)
+	return not is_instance_valid(f) or f.burns(feet)
 
 
 # Decider: is this spot inside a burning Hellfire pool?
@@ -6524,7 +6530,7 @@ func _in_lit_fire(pos: Vector3, t: float) -> bool:
 		if t < f["lit_at"] or t > f["until"]:
 			continue
 		var off: Vector3 = pos - f["pos"]
-		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, pos):
 			return true
 	return false
 
@@ -6540,7 +6546,7 @@ func _check_burning() -> void:
 			fires.erase(id)
 			continue
 		var off: Vector3 = me - f.global_position
-		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5:
+		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5 and f.burns(me):
 			player.burning = maxf(player.burning, Skills.fire_linger())
 
 

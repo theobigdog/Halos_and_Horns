@@ -1,7 +1,8 @@
 # One puddle of Liquid Fire (Ted, Dec 17: "The demon pours out liquid fire wherever they're standing, or running. This
 # leaves a puddle/trail of demon-fire"). main.gd decides where they go and who is standing in one; this is the look.
 # The molten surface is noise measured in WORLD metres, so the puddles of a trail share one pattern and run together.
-# Low flames lick up off it. No particles; materials and meshes are shared (per-puddle numbers are instance uniforms).
+# Low flames lick up off it. On ground that is not one plane (a kinked roof, a stair, a wall's top) the surface is a mesh cut
+# and folded to it (fire_lay.gd), and the flames stand where the ground is. No particles; materials and meshes are shared (per-puddle numbers are instance uniforms).
 # Sounds are Hellfire's own (fire_sounds.gd: already made at start-up), so there is nothing new to synthesize.
 extends Node3D
 
@@ -9,10 +10,16 @@ const Sfx = preload("res://scripts/sfx.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Fire = preload("res://scripts/fire.gd")
 const FireSounds = preload("res://scripts/fire_sounds.gd")
+const Lay = preload("res://scripts/fire_lay.gd")
+const Skills = preload("res://scripts/skills.gd")
 
 const GROW := 0.35        # seconds to spread out
 const COOL := 1.2         # ...and to crust over and go at the end
 const LIGHT_EVERY := 4    # only every 4th puddle of a trail has a lamp and a voice
+const SPREAD := 1.15      # (its ragged edge averages out at `radius`)
+const CELLS := 10
+const CUT_USEC := 1500    # so much of a frame goes to cutting its surface to the ground
+const FLAMES_UP := 0.85   # how high the flames go at most
 const POUR_DB := -17.0
 const BURN_DB := -21.0
 
@@ -24,6 +31,8 @@ var _pool: MeshInstance3D
 var _flames: MeshInstance3D
 var _light: OmniLight3D
 var _burn: AudioStreamPlayer3D
+var _lay: RefCounted      # what it lies on (fire_lay.gd)
+var _laid := false        # its surface is a mesh of its own, cut to that
 
 static var _cache := {}
 
@@ -33,6 +42,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, fog_disabled, shadows_disabled;
 instance uniform float grow = 1.0;
 instance uniform float cool = 0.0;     // 0 molten .. 1 crusted over and gone
+instance uniform float nearer = 0.0;   // m toward the eye (laid over real ground, which is drawn a little higher here and there than it is felt)
 varying vec3 wp;
 float h2(ivec2 p) {
 	uint n = uint(p.x) * 1597334677u ^ uint(p.y) * 3812015801u;
@@ -48,6 +58,10 @@ float vn(vec2 x) {
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	float far = length(v.xyz);
+	v.xyz *= 1.0 - min(nearer, far * 0.3) / max(far, 0.001);
+	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
 	vec2 q = wp.xz;
@@ -73,6 +87,14 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, fog_disabled, shadows_disabled;
 instance uniform float seed = 0.0;
 instance uniform float fade = 0.0;
+// where each of them stands (y: how high) and how much room is over it (w); w 0: wherever its own numbers put it, on flat ground
+instance uniform vec4 s0 = vec4(0.0);
+instance uniform vec4 s1 = vec4(0.0);
+instance uniform vec4 s2 = vec4(0.0);
+instance uniform vec4 s3 = vec4(0.0);
+instance uniform vec4 s4 = vec4(0.0);
+instance uniform vec4 s5 = vec4(0.0);
+instance uniform vec4 s6 = vec4(0.0);
 varying vec2 uvv;
 varying float sd;
 varying float ph;
@@ -87,8 +109,15 @@ void vertex() {
 	right = normalize(right + vec3(1e-4, 0.0, 0.0));
 	float grow = sin(3.14159 * p) * (1.0 - fade);
 	float sway = sin(TIME * 5.0 + s * 40.0 + UV.y * 3.0) * 0.07 * UV.y;
-	VERTEX = vec3(cos(ang) * r, 0.0, sin(ang) * r) + right * ((UV.x - 0.5) * (0.3 + s * 0.2) + sway)
-			+ vec3(0.0, UV.y * (0.34 + s * 0.42) * grow, 0.0);
+	int one = VERTEX_ID / 6;
+	vec4 put = one == 0 ? s0 : one == 1 ? s1 : one == 2 ? s2 : one == 3 ? s3 : one == 4 ? s4 : one == 5 ? s5 : s6;
+	vec3 foot = vec3(cos(ang) * r, 0.0, sin(ang) * r);
+	float high = (0.34 + s * 0.42) * grow;
+	if (put.w > 0.0) {
+		foot = put.xyz;
+		high = min(high, max(put.w - 0.06, 0.0));
+	}
+	VERTEX = foot + right * ((UV.x - 0.5) * (0.3 + s * 0.2) + sway) + vec3(0.0, UV.y * high, 0.0);
 	uvv = UV;
 	sd = s;
 	ph = p;
@@ -144,7 +173,15 @@ func _ready() -> void:
 	_flames.set_instance_shader_parameter("seed", fposmod(global_position.x * 1.7 + global_position.z * 2.9, 7.0))
 	add_child(_pool)
 	add_child(_flames)
-	basis = Fire._basis_up(_normal())
+	_lay = Lay.of(get_world_3d(), global_position, radius * SPREAD, -0.5, Skills.POUR_REACH_UP, FLAMES_UP, CELLS)
+	if _lay.found and not _lay.plane:
+		_laid = true
+		_pool.mesh = null
+		_pool.set_instance_shader_parameter("nearer", 0.05)
+	else:
+		basis = Fire._basis_up(_lay.normal if _lay.found and _lay.normal.y > 0.4 else Vector3.UP if _lay.found else _normal())
+	if _lay.bumpy():
+		_stand_flames()
 	# (each a hair higher than the one before, so a trail's puddles never fight over a pixel)
 	_pool.position.y = 0.03 + 0.002 * float(serial % 6)
 	_flames.position.y = 0.03
@@ -173,6 +210,22 @@ func _voice(stream: AudioStream, db: float) -> AudioStreamPlayer3D:
 	return v
 
 
+# Each flame on a spot of real ground, straight up, no higher than there is room.
+func _stand_flames() -> void:
+	_flames.basis = basis.inverse()
+	var arr := _flames.mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var seed: float = fposmod(global_position.x * 1.7 + global_position.z * 2.9, 7.0)
+	var taken := []
+	for i in mini(colors.size() / 6, 7):
+		var c := colors[i * 6]
+		var ang := c.g * TAU + seed * 3.0
+		var r := sqrt(c.b) * 0.72 * radius
+		var g: Vector4 = _lay.ground(cos(ang) * r, sin(ang) * r, taken)
+		_flames.set_instance_shader_parameter("s%d" % i, Vector4(g.x / radius, g.y, g.z / radius, maxf(g.w, 0.01)))
+	_flames.extra_cull_margin = 1.0
+
+
 func _normal() -> Vector3:
 	var at := global_position
 	var hit := get_world_3d().direct_space_state.intersect_ray(
@@ -184,10 +237,11 @@ func _normal() -> Vector3:
 func _update() -> void:
 	var g := clampf(_age / GROW, 0.0, 1.0)
 	var cool := clampf(1.0 - (life_time - _age) / COOL, 0.0, 1.0)
-	_pool.scale = Vector3(radius, 1.0, radius) * 1.15   # (its ragged edge averages out at `radius`)
+	if not _laid:
+		_pool.scale = Vector3(radius, 1.0, radius) * SPREAD
 	_pool.set_instance_shader_parameter("grow", lerpf(0.3, 1.0, 1.0 - (1.0 - g) * (1.0 - g)))
 	_pool.set_instance_shader_parameter("cool", cool)
-	_flames.scale = Vector3(radius, 1.0, radius) * lerpf(0.4, 1.0, g)
+	_flames.scale = Vector3(radius, 1.0, radius) * (1.0 if _lay.bumpy() else lerpf(0.4, 1.0, g))
 	_flames.set_instance_shader_parameter("fade", maxf(cool, 1.0 - g))
 	if _light:
 		var t := Time.get_ticks_msec() * 0.001 + serial
@@ -197,15 +251,23 @@ func _update() -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _laid and _pool.mesh == null:
+		_pool.mesh = _lay.mesh(get_world_3d(), 1.0 / SPREAD, CUT_USEC)   # (cut over the first few frames)
 	if _age >= life_time:
 		queue_free()
 		return
 	_update()
 
 
-# fx_warmup.gd: both shaders, tiny, as they are drawn in a game.
+# Do feet there burn in a puddle poured at `spot`? (main.gd's: how far and how high it reaches it has asked already.)
+static func burns(world: Node3D, spot: Vector3, r: float, feet: Vector3) -> bool:
+	return Lay.of(world.get_world_3d(), spot, r * SPREAD, -0.5, Skills.POUR_REACH_UP, FLAMES_UP, CELLS).burns(feet)
+
+
+# fx_warmup.gd: the shaders, tiny, as they are drawn in a game.
 static func warm_node() -> Node3D:
 	var n := Node3D.new()
+	n.add_child(_part(_disc(), Fire.mark_material()))   # (Hellfire's scorch where the ground ends)
 	n.add_child(_part(_disc(), _mat("pool")))
 	n.add_child(_part(_flame_mesh(), _mat("flame")))
 	n.scale = Vector3.ONE * 0.002

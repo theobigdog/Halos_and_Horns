@@ -293,6 +293,7 @@ static func build(b, look: int, _HB) -> void:
 	for x: float in [-0.8, 0.8]:
 		ramp.append_array([Vector3(x, 0.0, TER_R + 1.5), Vector3(x, PL, TER_R), Vector3(x, 0.0, zt), Vector3(x, PL, zt)])
 	_hull(b, Array(ramp))
+	b.shapes.back()[0].set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	for rk: Array in _rocks():
 		_hull(b, rk[3])
 	_wall_hulls(b)
@@ -322,6 +323,7 @@ static func build(b, look: int, _HB) -> void:
 	var tm := ConcavePolygonShape3D.new()
 	tm.set_faces(faces)
 	tm.backface_collision = true
+	tm.set_meta("ramp", true)
 	b.shapes.append([tm, Transform3D()])
 	var pts2 := []
 	for r: float in [COL_R, R_IN]:
