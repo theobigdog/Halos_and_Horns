@@ -15,7 +15,7 @@ building_owners 7 52
 builtin_maps 682 228
 cache_guard 12 1
 carried 20 104
-cheaters 103 13
+cheaters 130 13
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -50,7 +50,7 @@ ground_shapes 54 22
 heads 8 233
 home_facing 77 20
 honest_moves 72 173
-honest_things 223 149
+honest_things 235 200
 hoop_play 63 45
 host_checks 113 39
 hot_tub 16 60
@@ -92,7 +92,7 @@ portals 34 106
 power 71 31
 practice_start 39 106
 prop_fit 47 32
-prop_tell 391 90
+prop_tell 651 125
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
 props 124 46

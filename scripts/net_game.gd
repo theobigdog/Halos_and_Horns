@@ -4577,12 +4577,19 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 	var most: float = main.BUMP_MOST
 	if by_decoy and t > float(minions[id].get("pushed_until", 0.0)):   # (it walks: no faster than what it looks like does)
 		most = PropLib.speed(minions[id]["form"]) * main.Player.BUMP_SHARE
-	var passed := _passes_on(minions[id] if by_decoy else rec, push)
+	var giver: Dictionary = minions[id] if by_decoy else rec
+	var body: Node = (main.player.minion if by_decoy else main.player) if id == 1 else remotes.get(giver["eid"])
+	var ours := by_decoy and eid == int(rec["eid"]) or not by_decoy and eid == OWN_DECOY   # (they and their own decoy)
+	if ours and giver.get("sent", {}).get("ours", false):   # (each off the other and on and on, as their game may say: that way they'd get no faster)
+		giver.erase("sent")
+	var passed := _passes_on(giver, push)
 	if passed > most:
 		most = passed
 		push.y = 0.0
-	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22)
-	main.bump(thing, push, null if by_decoy else (main.player if id == 1 else remotes.get(rec["eid"])), most)
+	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22. And nobody shoves themselves)
+	_ours = ours
+	main.bump(thing, push, body, most)
+	_ours = false
 
 
 # How fast may a shove still have somebody going who looks like a prop? What they slide into gets as hard a push from them as from that prop
@@ -4590,6 +4597,8 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 # their game says: the host knows how it sent them off, and a prop loses speed as it goes, and most of it to whatever it hits.
 const SENT_SLACK := 1.0      # s till it is taken to slow down: it may be in the air, and it takes a while to get to them and back (first guess)
 const SENT_AHEAD := 0.9      # (a cosine) no further than this off the way it was sent: any other way it has come off something first
+const SENT_LATE := 0.6       # s: how long after a shove we may still hear of what they did before it (there and back over a slow line: first guess)
+var _ours := false           # the shove being given is between somebody and their own decoy: both ends of it are their game's word
 
 func _sent_off(rec: Dictionary, impulse: Vector3) -> void:
 	var form: String = rec["form"]
@@ -4597,9 +4606,15 @@ func _sent_off(rec: Dictionary, impulse: Vector3) -> void:
 	if form == "" or dv.length() < 0.05:
 		return
 	var going := _still_going(rec)
+	if _ours:   # (it counts by itself, not on top of what they had: else the two could work each other up)
+		if dv.length() > going:
+			rec["sent"] = {"v": dv, "turned": false, "slows": now() + SENT_SLACK, "form": form, "ours": true}
+		return
 	var turned: bool = going > 0.0 and rec["sent"]["turned"]
 	var v := dv.normalized() * (going + dv.length()) if turned or going <= 0.0 else (rec["sent"]["v"] as Vector2).normalized() * going + dv
-	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form}   # (turned: which way it goes by now is anybody's guess)
+	var before: Dictionary = rec.get("sent", {})
+	before.erase("before")
+	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form, "at": now(), "by": impulse, "before": before}   # (turned: which way it goes by now is anybody's guess)
 
 
 func _still_going(rec: Dictionary) -> float:
@@ -4616,6 +4631,16 @@ func _passes_on(rec: Dictionary, push: Vector3) -> float:
 	if going <= 0.0:
 		return 0.0
 	var s: Dictionary = rec["sent"]
+	# (shoved again just now: what they slid into before that reached them we may hear of only after it, and it took nothing from the new shove)
+	if not s.get("before", {}).is_empty() and now() - float(s["at"]) < SENT_LATE:
+		var then := {"form": rec["form"], "sent": s["before"]}
+		if Vector2(push.x, push.z).length() <= _passes_on(then.duplicate(true), push) + 0.1:
+			var most := _passes_on(then, push)
+			rec["sent"] = then["sent"]
+			_sent_off(rec, s["by"])
+			rec["sent"]["at"] = s["at"]
+			return most
+	s.erase("before")
 	var keeps: float = main.Knock.BOUNCY_WALL if main.Knock.bouncy(s["form"]) > 0.0 else main.Knock.WALL_BOUNCE
 	if not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD:
 		going *= keeps
