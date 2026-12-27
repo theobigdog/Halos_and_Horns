@@ -775,11 +775,12 @@ static var _fly := {}
 static func _flying(b: String) -> Material:
 	if not _fly.has(b):
 		var m: ShaderMaterial = mat(b).duplicate()
-		if not _fly.has("@"):
+		var sk := "@%d" % int(m.get_shader_parameter("mode"))   # (a cloth's shader draws that cloth only: fine_kit.gd `slim`)
+		if not _fly.has(sk):
 			var sh := Shader.new()
 			sh.code = m.shader.code.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", FLY.replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP)))
-			_fly["@"] = sh
-		m.shader = _fly["@"]
+			_fly[sk] = sh
+		m.shader = _fly[sk]
 		_fly[b] = m
 	return _fly[b]
 

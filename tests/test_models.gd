@@ -31,6 +31,15 @@ func check(cond: bool, what: String) -> void:
 		failures += 1
 
 
+# fine_kit.gd cuts fine_shaders.gd's one long shader down to the substance asked for. A material that borrows another one's draws nothing but its
+# vertex colors, and nothing says so: every rectangle rug was plain white from v0.20.1 to v0.20.2, and beds, books and bananas had lost their grain.
+func _draws_itself(m: Material) -> bool:
+	if not m is ShaderMaterial or m.shader == null or not "uniform vec4 dye" in m.shader.code:
+		return true   # (another kit's)
+	var mode := int(m.get_shader_parameter("mode"))
+	return ("mode == %d)" % mode) in m.shader.code or ("mode == %d " % mode) in m.shader.code
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
@@ -194,9 +203,12 @@ func _run() -> void:
 	check(props.size() > 200 and structures.size() > 200, "the catalog has lots of props (%d) and structures (%d)" % [props.size(), structures.size()])
 	var broken := []
 	var off_centre := []
+	var undrawn := []
 	for id in Models.ids():
 		var n := Models.instance(id)
 		root.add_child(n)
+		if n.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return not _draws_itself(m.material_override)):
+			undrawn.append(id)
 		var b := mesh_box(n)
 		if n.find_children("*", "MeshInstance3D", true, false).is_empty():
 			broken.append(id)
@@ -204,6 +216,26 @@ func _run() -> void:
 			off_centre.append(id)
 		n.free()
 	check(broken.is_empty(), "every model loads and has something to see %s" % [broken.slice(0, 5)])
+	var made_of := 0   # (the same for every substance of the files built on fine_kit.gd: buildings and props use them too)
+	for f: String in DirAccess.get_files_at("res://scripts"):
+		if not f.ends_with(".gd") or not "res://scripts/fine_kit.gd" in FileAccess.get_file_as_string("res://scripts/" + f):
+			continue
+		var s: GDScript = load("res://scripts/" + f)
+		var own = s.get_script_constant_map().get("MODES")
+		if own is Dictionary and s.get_script_method_list().any(func(d: Dictionary) -> bool: return d["name"] == "material"):
+			for b in own:
+				made_of += 1
+				if not _draws_itself(s.material(b)):
+					undrawn.append("%s %s" % [f, b])
+	for b in load("res://scripts/fine_kit.gd").MODES:
+		if not _draws_itself(load("res://scripts/fine_kit.gd").material(b)):
+			undrawn.append(b)
+	for e in load("res://scripts/finish2_b16.gd").EDGES:
+		if not _draws_itself(load("res://scripts/finish2_b16.gd").edge_material(e)):
+			undrawn.append("edging " + e)
+	if not _draws_itself(load("res://scripts/tool_props.gd").material("x_label")):
+		undrawn.append("a tool's label")
+	check(undrawn.is_empty() and made_of > 50, "every surface is drawn by a shader that has its substance in it (%d of the finished pieces' own) %s" % [made_of, undrawn.slice(0, 8)])
 	check(off_centre.is_empty(), "every model stands on the ground, centred %s" % [off_centre.slice(0, 5)])
 	check(PropLib.TYPES.has("halloween/coffin") and PropLib.TYPES.has("barrel"), "model props join the classic ones in the prop list")
 	var gs: Dictionary = PropLib.TYPES["halloween/gravestone"]
