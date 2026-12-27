@@ -37,12 +37,22 @@ func _run() -> void:
 			sent_out = c[6]
 			await _at_once(c[1], c[2], c[3], c[4], c[5])
 	sent_out = false
-	for part: Array in [["beside", _beside], ["into", _into_another], ["gate", _into_a_gate], ["walks", _walks_off], ["stays", _stays]]:
+	for part: Array in [["lossy", _words_lost], ["beside", _beside], ["into", _into_another], ["gate", _into_a_gate], ["walks", _walks_off], ["stays", _stays]]:
 		if wanted.call(part[0]):
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
 	quit(1 if failures > 0 else 0)
+
+
+# A line that loses every third word: it goes over to what their game says only when they lie still there. (It did as they came by the end of their way:
+# with the next word lost they went on past it, 14 cm, and came back.)
+func _words_lost() -> void:
+	var loses: float = games[1][4]
+	games[1][4] = 0.35
+	for i in 6:
+		await _at_once("a crate, by a blast, every third word lost (%d)" % (i + 1), "crate", Vector3(-4, 0, 0), 0.0, 1)
+	games[1][4] = loses
 
 
 # m: the furthest it is drawn from one picture to the next, past what it can have gone in that time.

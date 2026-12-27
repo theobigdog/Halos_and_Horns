@@ -482,7 +482,17 @@ func _between(snaps: Array, rt: float) -> Array:
 			var c: Array = snaps[-3]
 			var span0 := maxf(float(a[0]) - float(c[0]), 0.001)
 			acc = ((vel - ((a[1] as Vector3) - (c[1] as Vector3)) / span0) / (0.5 * (span + span0))).limit_length(EXTRAPOLATE_ACCEL)
+			# (What has braked stands: it doesn't go back the way it came, nor up from where it landed. Dec 27: with the next word late, a
+			# crate that had just come to rest went back 25 cm on others' screens, and there again. A real one never does.)
+			acc.y = minf(acc.y, 0.0)
+			var went := Vector3(vel.x, 0.0, vel.z)
+			var brakes := Vector3(acc.x, 0.0, acc.z)
 			vel += acc * span * 0.5   # (the slope between the last two was their middle's; now is at the last one)
+			var goes := Vector3(vel.x, 0.0, vel.z)
+			if brakes.dot(went) <= 0.0 and brakes != Vector3.ZERO:
+				var on := 0.0 if goes.dot(went) <= 0.0 else minf(ahead, -goes.dot(goes) / minf(goes.dot(brakes), -0.0001))   # s till it stands
+				var flat := goes * on + brakes * (0.5 * on * on)
+				return [Vector3(b[1].x + flat.x, b[1].y + vel.y * ahead + acc.y * (0.5 * ahead * ahead), b[1].z + flat.z), b[2], b[3]]
 		return [(b[1] as Vector3) + vel * ahead + acc * (0.5 * ahead * ahead), b[2], b[3]]
 	for i in range(snaps.size() - 1, 0, -1):
 		a = snaps[i - 1]
