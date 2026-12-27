@@ -93,7 +93,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(b)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_wood") as ShaderMaterial).shader   # (the one SOLID shader, already warmed up)
+		m.shader = FK.shader(MODES[b])
 		m.set_shader_parameter("mode", MODES[b])
 		_mats[b] = m
 	return _mats[b]

@@ -77,7 +77,7 @@ static func material(m: String) -> Material:
 		return load("res://scripts/bakery.gd")._mat(KITCHEN[m]) if KITCHEN.has(m) else SW.material(m)
 	if not _mats.has(m):
 		var s := ShaderMaterial.new()
-		s.shader = (FK.material("x_iron") as ShaderMaterial).shader   # (the shared one: nothing new to warm up)
+		s.shader = FK.shader(MODES[m])
 		s.set_shader_parameter("mode", MODES[m])
 		_mats[m] = s
 	return _mats[m]

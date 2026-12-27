@@ -748,10 +748,14 @@ const FLAG_LEN := 1.385
 const FLAG_NOTCH := 0.24
 const FLAG_Z := 0.6    # (where the cloth starts, 6 cm off the pole's middle)
 
-# The kit's own cloths, but swinging: each flag in its own time (by where it stands), more the further out from the pole,
-# small folds running along it. All that is sewn on moves with it, for it is worked out from the place alone.
+# The kit's own cloths, but swinging: each colour in its own time, more the further out from the pole, small folds running along
+# it. All that is sewn on moves with it, for it is worked out from the place on the cloth alone.
+# Never by where the flag stands (stay_put.gd): somebody can be in it, and the wind in its cloth would race or stop as it is carried
+# along. Two of a colour side by side swing together; that is the price.
 const FLY := """
-float fly(vec2 p, float ph) {
+uniform float ph = 0.0;
+uniform float grown = 0.0;
+float fly(vec2 p) {
 	float k = smoothstep(0.0, 0.45, p.x);
 	float o = (sin(TIME * 2.3 - p.x * 4.2 + ph) * 0.045 + sin(TIME * 3.7 - p.x * 7.0 + p.y * 2.5 + ph * 1.7) * 0.016) * k;
 	o += sin(p.x * 17.0 + p.y * 5.0 - TIME * 3.1 + ph) * 0.0075 * smoothstep(0.05, 0.6, p.x);
@@ -760,28 +764,72 @@ float fly(vec2 p, float ph) {
 void vertex() {
 	lp = VERTEX;
 	vec2 p = vec2(FLAGZ - VERTEX.z, FLAGTOP - VERTEX.y);
-	float ph = MODEL_MATRIX[3].x * 0.73 + MODEL_MATRIX[3].z * 1.31;
-	float o = fly(p, ph);
-	float du = (fly(p + vec2(0.01, 0.0), ph) - o) * 100.0;
-	float dv = (fly(p + vec2(0.0, 0.01), ph) - o) * 100.0;
+	float o = fly(p);
+	float du = (fly(p + vec2(0.01, 0.0)) - o) * 100.0;
+	float dv = (fly(p + vec2(0.0, 0.01)) - o) * 100.0;
 	VERTEX.x += o;
 	VERTEX.y -= p.x * p.x * 0.025;
 	NORMAL = normalize(vec3(NORMAL.x, NORMAL.y + NORMAL.x * dv, NORMAL.z + NORMAL.x * du));
 	ln = NORMAL;
+	VERTEX += NORMAL * grown;
 }"""
+const FLY_TIME := {"blue": 0.0, "green": 1.9, "red": 3.4, "yellow": 5.2}
 static var _fly := {}
 
+# The line round what you're about to become (player.gd _set_hover: its color and width), swinging with the cloth. The usual one stood
+# still, and swallowed half the emblem as the cloth swung through it.
+const RIM := """
+shader_type spatial;
+render_mode unshaded, cull_front;
+uniform vec3 color : source_color;
+varying vec3 lp;
+varying vec3 ln;
+void vertex() {}
+void fragment() { ALBEDO = color; }
+"""
+const RIM_COLOR := Color(1.0, 0.35, 0.1)
 
-static func _flying(b: String) -> Material:
-	if not _fly.has(b):
+
+static func _flying(b: String, colour: String) -> Material:
+	var key := b + " " + colour
+	if not _fly.has(key):
 		var m: ShaderMaterial = mat(b).duplicate()
-		if not _fly.has("@"):
+		var sk := "@%d" % int(m.get_shader_parameter("mode"))   # (a cloth's shader draws that cloth only: fine_kit.gd `slim`)
+		if not _fly.has(sk):
 			var sh := Shader.new()
-			sh.code = m.shader.code.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", FLY.replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP)))
-			_fly["@"] = sh
-		m.shader = _fly["@"]
-		_fly[b] = m
-	return _fly[b]
+			sh.code = _swung(m.shader.code)
+			_fly[sk] = sh
+		m.shader = _fly[sk]
+		m.set_shader_parameter("ph", FLY_TIME[colour])
+		_fly[key] = m
+	return _fly[key]
+
+
+static func rim(colour: String) -> Material:
+	var key := "rim " + colour
+	if not _fly.has(key):
+		if not _fly.has("@rim"):
+			var sh := Shader.new()
+			sh.code = _swung(RIM)
+			_fly["@rim"] = sh
+		var m := ShaderMaterial.new()
+		m.shader = _fly["@rim"]
+		m.set_shader_parameter("ph", FLY_TIME[colour])
+		m.set_shader_parameter("grown", 0.04)
+		m.set_shader_parameter("color", RIM_COLOR)
+		_fly[key] = m
+	return _fly[key]
+
+
+# A cloth's shader with FLY in place of its whole vertex(), whatever is in there. (It used to look for that function word for word, and
+# when a line was added to it, Dec 24, nothing was swapped any more: every flag stood still. tests/test_models.gd looks now.)
+static func _swung(code: String) -> String:
+	code = code.replace("\r", "")
+	var was := RegEx.create_from_string("(?m)^void vertex\\(\\) ?\\{(.*\\}$|[\\s\\S]*?^\\})").search(code)
+	if was == null:
+		push_error("finish_banners: no vertex() in the flag's cloth: it would stand still")
+		return code
+	return code.left(was.get_start()) + FLY.replace("\r", "").replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP)) + code.substr(was.get_end())
 
 
 static func flag(root: Node3D, id: String) -> void:
@@ -800,9 +848,12 @@ static func flag(root: Node3D, id: String) -> void:
 		for e: Array in made:
 			var b: String = e[0]
 			var cloth: bool = part != "pole"
-			var mi := RM._put(root, e[1], _flying(b) if cloth else mat(b), not b in SOFT and b != "x_rope")
+			var mi := RM._put(root, e[1], _flying(b, colour) if cloth else mat(b), not b in SOFT and b != "x_rope")
 			mi.name = ("Cloth" if b == "x_damask" else "Cloth_" + b) if cloth else "m_" + b
 			FK.dress(mi, b)
+			if cloth:
+				mi.set_meta("no_grime", true)   # (nothing laid over it: a layer lies still, and snow hung in the air where the cloth had been)
+				mi.set_meta("outline", rim(colour))
 
 
 static func _flagpole(k: Dictionary) -> void:
