@@ -258,6 +258,13 @@ func _build() -> void:
 	_all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_all.theme = TitleArt.menu_theme()
 	add_child(_all)
+	_make_frame("Settings & Controls")
+	_make_nav()
+	_show_page()
+
+
+# (report_screen.gd lies in the same one)
+func _make_frame(called: String) -> void:
 	var frame := Panel.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass := _box(Color(0.055, 0.04, 0.06, 0.965), Color(1.0, 0.8, 0.45, 0.5), 2.0, 20.0)
@@ -275,15 +282,13 @@ func _build() -> void:
 	scrolls.draw.connect(func(): TitleArt._lobby_frame(scrolls))
 	_put(_all, scrolls, Rect2(FRAME.position, FRAME.size / (0.62 * k)))
 	scrolls.scale = Vector2.ONE * 0.62 * k   # (drawn in whole pixels there: scaled, they stay clear of the buttons at any size)
-	var title := _word("Settings & Controls", 28, GOLD, TitleArt.logo_font())
+	var title := _word(called, 28, GOLD, TitleArt.logo_font())
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(_all, title, Rect2(NAV.position + Vector2(6, 0), Vector2(NAV.size.x - 6, 44)))
 	var line := ColorRect.new()
 	line.color = Color(1.0, 0.8, 0.45, 0.22)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put(_all, line, Rect2(NAV.end.x + 12.0, NAV.position.y, 1.5, NAV.size.y))
-	_make_nav()
-	_show_page()
 
 
 func _put(on: Control, c: Control, where: Rect2) -> void:
@@ -361,6 +366,8 @@ func _make_nav() -> void:
 			_put(b, dot, Rect2(NAV.size.x - 30, 0, 24, 48))
 			_nav[id] = [b, says, dot]
 			y += 51.0
+	if game != null and game.has_method("open_report"):   # (report.gd: for when something goes wrong)
+		_put(_all, _plain("Something wrong? Save a report", 15, game.open_report, SOFT), Rect2(NAV.position + Vector2(0, y + 12.0), Vector2(NAV.size.x, 36)))
 	var code: String = game.room_code() if game != null and game.has_method("room_code") else ""
 	if code != "":
 		var room := Panel.new()
