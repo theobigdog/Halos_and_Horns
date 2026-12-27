@@ -15,23 +15,23 @@ const PowerLinks = preload("res://scripts/power_links.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 
 const HIDE := 10.0           # (as test_decks_net.sh starts it: a guest isn't told how long the hunt was to be)
-const HUNT := 36.0
-const OUT := 2.7             # m from the carousel's middle to its two crates, between its drum and its figures...
+const HUNT := 37.0
+const OUT := 2.66            # m from the carousel's middle to its two crates, between its drum and its figures...
 const BEN := PI / 12.0       # ...and how far round it they are, as the map has them: each between two figures
 const CRATE := -PI / 12.0
-const KNOCK := 13.0
+const KNOCK := 13.0          # (the figure it slides past is up on its pole then)
 const LIES := KNOCK + 2.5    # (it has come to rest by then, on every screen)
-const STOP := 17.0
-const RUN := 20.0
-const SHOVE := 37.0
-const TELL := 43.0
+const STOP := 16.5
+const RUN := 19.5
+const SHOVE := 39.0          # (Late has seen Cal beside it for a while by then)
+const TELL := 44.5
 const CORNER := 0.64         # m from a crate's middle to its corners: turned too far or too little, those are off
 const PERIODS := {"carousel": Carousel.PERIOD, "merry_go_round": MerryGoRound.PERIOD}
 
 var main
 var me := ""
 var _done := {}
-var _off := {}               # who -> [worst m, how many pictures, how many of them further off than 3 cm, where they belong, where they are, how they are to be turned]
+var _off := {}               # who -> [worst m, how many pictures, how many of them further off than 3 cm, where they belong, where they were in each, how they are to be turned]
 var _lags := {"carousel": [], "merry_go_round": []}
 var _saw := 0.0
 var _cal_since := 0.0
@@ -105,7 +105,7 @@ func step(p) -> void:
 		return
 	if main.net.is_host:
 		if _once("knock", t > KNOCK):   # (away from Ben, and a little inward: past the next figure's legs)
-			var away := Vector3(sin(CRATE), 0.0, cos(CRATE)) * 2.3 - _dir(CRATE) * 0.35
+			var away := Vector3(sin(CRATE), 0.0, cos(CRATE)) * 2.0 - _dir(CRATE) * 0.3
 			main.knock_prop(0, _deck("carousel").global_basis * away * PropLib.shove_mass("crate"))
 		if _once("stop", t > STOP) or _once("run", t > RUN):
 			print("decks-probe: lever at %.1f" % t)
@@ -130,6 +130,8 @@ func _step_on(p, t: float) -> void:
 	var middle := the("merry_go_round").global_position
 	if _done.has("on"):
 		return
+	if _once("lost", t > 30.0):
+		print("decks-probe: Cal is still at %s" % p.global_position.snapped(Vector3.ONE * 0.01))
 	if not _done.has("off you go"):
 		if _to(p, middle + Vector3(0, 0, 2.8), 0.15) and (main.props[2].global_position - middle).normalized().z < -0.6:
 			_done["off you go"] = true
@@ -178,9 +180,10 @@ func _look(t: float) -> void:
 		if e[2] == "crate" and t > 5.5 and (t < KNOCK - 0.3 or t > LIES):
 			# (as the map has the two of them; after the knock the crate they go by lies somewhere else on the deck)
 			if t < KNOCK or not _off.has("Ben"):
-				_off.get_or_add("Ben", [0.0, 0, 0, _flat(_dir(BEN) - _dir(CRATE)) * OUT, Vector2.ZERO, BEN])
+				_off.get_or_add("Ben", [0.0, 0, 0, _flat(_dir(BEN) - _dir(CRATE)) * OUT, [], BEN])
 			if t > LIES and _once("Ben goes by it", true):
 				_off["Ben"][3] = _on("carousel", e[0]) - on
+				_off["Ben"][4] = []
 			_seen("Ben", _on("carousel", e[0]) - on, _turned("carousel", e[1]))
 		elif e[3] == "angel" and t > HIDE and t < SHOVE - 0.3 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
 			var at := _on("merry_go_round", e[0])
@@ -198,14 +201,20 @@ static func _flat(v: Vector3) -> Vector2:
 # `at`: where on the deck they are (Ben and Cal: from the crate they go by). Where they are first seen is where they belong, if it isn't known.
 func _seen(who: String, at: Vector2, turn := 0.0) -> void:
 	if not _off.has(who):
-		_off[who] = [0.0, 0, 0, at, at, turn]
+		_off[who] = [0.0, 0, 0, at, [], turn]
 	var o: Array = _off[who]
-	o[4] = at
+	o[4].append(at)
 	o[1] += 1
 	var by := maxf(at.distance_to(o[3]), absf(_quarter(turn - o[5])) * CORNER)
 	if by > 0.03:
 		o[2] += 1
 	o[0] = maxf(o[0], by)
+
+
+# (not the last picture's: a PC that runs four games may hang in just that one)
+static func _middle(all: Array) -> float:
+	all.sort()
+	return all[all.size() / 2]
 
 
 func _tell() -> void:
@@ -216,8 +225,7 @@ func _tell() -> void:
 			return
 		var first: float = all[0]
 		var by := all.map(func(l: float) -> float: return wrapf(l - first, -PERIODS[kind] * 0.5, PERIODS[kind] * 0.5))
-		by.sort()
-		var mid: float = by[by.size() / 2]
+		var mid := _middle(by)
 		lag[kind] = [fposmod(first + mid, PERIODS[kind]), by.filter(func(l: float) -> bool: return absf(l - mid) > 0.03).size()]
 	print("decks-lag carousel %.3f merry-go-round %.3f in %d pictures (%d and %d over 0.03 s)" % [lag["carousel"][0], lag["merry_go_round"][0], _lags["carousel"].size(),
 			lag["carousel"][1], lag["merry_go_round"][1]])
@@ -225,6 +233,6 @@ func _tell() -> void:
 	for who: String in _off:
 		var o: Array = _off[who]
 		print("decks-seen %s %.3f m off in %d pictures (%d over 3 cm)" % [who, o[0], o[1], o[2]])
-		print("decks-gap %s %.3f %.3f" % [who, o[4].x, o[4].y])
+		print("decks-gap %s %.3f %.3f" % [who, _middle(o[4].map(func(v: Vector2) -> float: return v.x)), _middle(o[4].map(func(v: Vector2) -> float: return v.y))])
 	var lies: Vector3 = main.props[2].global_transform * Vector3(0, PropLib.height("crate") * 0.5, 0)
 	print("decks-shoved %.3f %.3f %.3f" % [lies.x, lies.y, lies.z])

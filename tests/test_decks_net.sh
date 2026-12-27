@@ -26,7 +26,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 150 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --movers-probe --clock-off=0.4 --autostart=3 --hide=10 --hunt=36 \
+timeout 150 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --movers-probe --clock-off=0.4 --autostart=3 --hide=10 --hunt=37 \
 	--map=res://tests/test_decks_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -70,8 +70,8 @@ check "Ben became a crate on the carousel ($(says Ben 'decks-probe: Ben is a.*')
 check "Cal stepped onto the merry-go-round ($(says Cal 'decks-probe: Cal is.*'))" "grep -q 'decks-probe: Cal is on at' '$OUT/Cal.log'"
 lag=$(says host 'decks-lag .*'); rest=$(says host 'decks-gap crate .*'); shoved=$(says host 'decks-shoved .*')
 for who in host Ben Cal; do
-	stood=$(says $who 'decks-stood .*')
-	check "on $who's screen the lever stopped the carousel (it went on by ${stood:-?} rad)" "echo '$stood' | awk '{exit !(NF == 2 && \$2 < 0.002)}'"
+	stood=$(says $who 'decks-stood .*' | awk '{print $2}')
+	check "on $who's screen the lever stopped the carousel (it went on by ${stood:-?} rad)" "echo '$stood' | awk '{exit !(NF == 1 && \$1 < 0.002)}'"
 done
 for who in host Ben Cal Late; do
 	seen $who Ben "Ben is where a crate would be on the carousel, beside the real one, and turned as it would be"
@@ -88,8 +88,8 @@ for who in Ben Cal Late; do
 	same $who "gap crate" 4 "for $who the knocked crate rides where the host has it on the deck" 2
 	same $who "shoved" 4 "for $who the crate that was shoved off the merry-go-round lies where the host has it" 3
 done
-# (from 2.608, 0.699, where the map has it)
-check "...the knocked one some way off from where the map has it, between the drum and the rim (${rest:-?})" "echo '$rest' | awk '{d = sqrt((\$3 - 2.608) ^ 2 + (\$4 - 0.699) ^ 2); r = sqrt(\$3 ^ 2 + \$4 ^ 2); exit !(NF == 4 && d > 0.15 && d < 1.0 && r > 2.13 && r < 4.5)}'"
+# (from 2.569, 0.689, where the map has it)
+check "...the knocked one some way off from where the map has it, between the drum and the rim (${rest:-?})" "echo '$rest' | awk '{d = sqrt((\$3 - 2.569) ^ 2 + (\$4 - 0.689) ^ 2); r = sqrt(\$3 ^ 2 + \$4 ^ 2); exit !(NF == 4 && d > 0.15 && d < 1.0 && r > 2.13 && r < 4.5)}'"
 check "...the shoved one on the ground beside its rim (${shoved:-?})" "echo '$shoved' | awk '{exit !(NF == 4 && sqrt((\$2 - 8) ^ 2 + \$4 ^ 2) > 1.6 && \$3 > 0.4 && \$3 < 0.6)}'"
 check "the host refuses nothing ($(grep -oE '\[host\] blocked .*' "$OUT/host.log" | head -2 | tr -d '\r' | tr '\n' ';'))" "grep -q 'round over' '$OUT/host.log' && ! grep -q '\[host\] blocked' '$OUT/host.log'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
