@@ -294,9 +294,13 @@ static func _step(i: int) -> Vector3:
 # ---------------------------------------------------------------- the model
 # (its shapes and paint: big_wheel_model.gd)
 
-const Model = preload("res://scripts/big_wheel_model.gd")
+static var Model: GDScript:   # (read with the first one that is built: rides.gd is read before the menu)
+	get:
+		if Model == null:
+			Model = load("res://scripts/big_wheel_model.gd")
+		return Model
 
-static var _made := {}   # "look|radius" -> {the meshes}
+static var _made := {}   # "look|radius" -> {the meshes} (kept on disk: map_cache.gd)
 
 
 # Puts it all under `root`. Gives back how worn its paint is (rides.gd recolor).
@@ -305,9 +309,9 @@ func build(look: int, root: Node3D, tint) -> float:
 	var wear: float = Model.WEAR[_look]
 	var key := "%d|%.2f" % [_look, radius]
 	if not _made.has(key):
-		if _made.size() > 24:   # (pulled about in Creative: don't keep every size it ever had)
+		if _made.size() > 96:   # (pulled about in Creative: don't keep every size it ever had)
 			_made.clear()
-		var model := Model.new(self, _look)
+		var model: RefCounted = Model.new(self, _look)
 		_made[key] = {"base": model.base_mesh(), "wheel": model.wheel_mesh(), "cabin": model.cabin_mesh(), "lamps": model.lamps()}
 	var made: Dictionary = _made[key]
 	var base := MeshInstance3D.new()

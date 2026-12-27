@@ -251,8 +251,7 @@ static func material(bucket: String) -> Material:
 		var m := ShaderMaterial.new()
 		var key := bucket.rstrip("0123456789")
 		if not _mats.has("shader " + key):
-			var sh := Shader.new()
-			sh.code = NET_SHADER if key == "mesh" else COURT_LIB + (SAND_SHADER if key == "sand" else GYM_SHADER)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(NET_SHADER if key == "mesh" else COURT_LIB + (SAND_SHADER if key == "sand" else GYM_SHADER))
 			_mats["shader " + key] = sh
 		m.shader = _mats["shader " + key]
 		var i := int(bucket.trim_prefix(key)) if bucket != key else 0

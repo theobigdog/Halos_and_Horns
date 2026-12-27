@@ -429,8 +429,7 @@ void fragment() {
 
 static func _shader(key: String, code: String) -> ShaderMaterial:
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = code.replace("NOISE", NOISE).replace("LAID", LAID)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code.replace("NOISE", NOISE).replace("LAID", LAID))
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = {"mark": -1, "tongue": 1, "ember": 2}.get(key, 0)

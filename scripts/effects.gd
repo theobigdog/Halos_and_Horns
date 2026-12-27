@@ -1229,8 +1229,7 @@ const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prisma
 
 static func _mat(key: String) -> ShaderMaterial:
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = (SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of((SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE))
 		if key == "flash":    # a flash shines over everything, it isn't cut off by the ground
 			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
 		elif key == "sara_hearts":
@@ -2049,8 +2048,7 @@ static func _dissolve_mat(src: Material) -> ShaderMaterial:
 	if _cache.has(key):
 		return _cache[key]
 	if not _cache.has("dissolve_shader"):
-		var sh := Shader.new()
-		sh.code = DISSOLVE_SHADER.replace("NOISE", NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(DISSOLVE_SHADER.replace("NOISE", NOISE))
 		_cache["dissolve_shader"] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _cache["dissolve_shader"]

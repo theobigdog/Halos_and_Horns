@@ -88,6 +88,48 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
+	# As a windowed start leaves it: only the built-in map's ground, till the last map is there.
+	main._first_map(true)
+	await frames(4)
+	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up the ground and the spawns only")
+	_pend(a)
+	check(await until(func(): return not main.map_pending()), "...and the last map takes its place")
+	await frames(4)
+	check(main.map_path == a and str(_census()) == str(at_once), "...the same world as built at once")
+	# No last map, or it is gone: the built-in one, in full.
+	main._first_map(false)
+	await frames(4)
+	var small := _census()
+	var small_pieces: int = main.map_data["pieces"].size()
+	check(main.map_path == here and small_pieces > 3, "the small built-in map at once (%d pieces)" % small_pieces)
+	for gone in ["", "user://maps/gone.json"]:
+		main._first_map(true)
+		await frames(4)
+		_pend(gone)
+		check(await until(func(): return not main.map_pending()), "nothing to remember (\"%s\")" % gone)
+		await frames(4)
+		check(main.map_path == here and main.map_data["pieces"].size() == small_pieces and str(_census()) == str(small), "...the small built-in map is made in full (%s)" % str(small))
+	main.load_map(start, here)
+	await frames(4)
+
+	# A map picked or voted for that won't open: the one there stays (a lobby's guests have it too). With only a start's ground: the built-in one.
+	main._in_slices = true
+	main.load_map(all, a)
+	await frames(4)
+	main.change_map("user://maps/gone.json")
+	check(await until(func(): return not main.map_pending() and main._map_screen == null), "a map that won't open: the loading screen goes")
+	await frames(4)
+	check(main.map_path == a and str(_census()) == str(at_once), "...and the map that was there stays")
+	main._first_map(true)
+	await frames(4)
+	main.change_map("user://maps/gone.json")
+	check(await until(func(): return not main.map_pending() and main._map_screen == null), "the same as the game starts")
+	await frames(4)
+	check(main.map_path == here and str(_census()) == str(small), "...the small built-in map, in full")
+	main._in_slices = false
+	main.load_map(start, here)
+	await frames(4)
+
 	# A host's map arrives part way.
 	_pend(a)
 	await frames(3)
@@ -132,6 +174,26 @@ func _run() -> void:
 	await until(func(): return not main.map_pending(), 60000)
 	await frames(4)
 	check(main.mode == "menu" and main.map_data["name"] == "Later A" and not main.map_pending(), "...and leaving it brings the last map back (was building \"%s\")" % editing)
+
+	# While a worker is making a piece, the main thread keeps off the scripts it uses.
+	var ahead: GDScript = main.PropsAhead
+	var off: GDScript = main.OffMain
+	await until(func(): return not off.at_work(), 10000)
+	var none := func() -> int: return ahead._made.size()
+	ahead._list_for = main.PLACED_PROPS
+	ahead._list = ["crate", "barrel"]
+	ahead._made.clear()
+	ahead._next = 0
+	off._busy = 1   # (as if)
+	ahead.tick(main.PLACED_PROPS)
+	check(none.call() == 0, "no round prop is made ahead while a worker is at it")
+	create_timer(0.3).timeout.connect(func(): off._busy = 0)
+	var before := Engine.get_process_frames()
+	await off.idle()
+	check(not off.at_work() and Engine.get_process_frames() > before, "...the Tutorial waits for it, and frames go by")
+	ahead._next = 0
+	ahead.tick(main.PLACED_PROPS)
+	check(none.call() >= 1, "...and after it they are made again")   # (the menu may have made one more by then)
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a))
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])

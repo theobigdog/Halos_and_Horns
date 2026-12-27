@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "3a51a578f3195a71f99901083adb73250eb79279",
+	"crowns": "eca0d25a6d91d16fd7ce993fda15d0555e9c51ab",
 	"res://scripts/tall/knight.gd": "d9129314eefaa03a6b0a4e754b55d8705ebaf60a",
 	"res://scripts/tall/knight_bare.gd": "cceb0c8ebb0f47db64b20a1e12fdf7d98ee1c9bf",
 	"res://scripts/tall/knight_amari.gd": "a04d91d32bfc95423789b5b6cbcbc7cd2f7eebe8",
@@ -70,7 +70,7 @@ const HASHES := {
 	"res://scripts/tall/pan_trickster.gd": "1c1e0219acbe6f3cd4ccdc6f21f1c3adee94a5da",
 	"res://scripts/tall/rainbow_keeper.gd": "2f90525245592746cdfadae5860ce68e9d8e414b",
 	"res://scripts/tall/harpist.gd": "266d529d08c92b883e3e6068cda167f468f26dd7",
-	"res://scripts/tall/moon_priestess.gd": "84895cb90ea416805413e9963cbf134cde65a44a",
+	"res://scripts/tall/moon_priestess.gd": "06e33ca9669ada2492e5b554bc5c415a78979940",
 	"res://scripts/tall/night_guardian.gd": "f7ca2ffef2f5ca7b5e5936703bd071344a5891ad",
 	"res://scripts/tall/road_captain.gd": "e3b7a1dc345bc6aa6977213aafbc213f816a7af0",
 	"res://scripts/tall/disco_angel.gd": "f7a626b20ee5e8cfe4c148fdbe6802db7fc71675",

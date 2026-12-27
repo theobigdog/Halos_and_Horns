@@ -25,7 +25,9 @@ class Guest extends Node3D:
 	func worn_outfits() -> Dictionary: return outfits
 	func in_online_round() -> bool: return false
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func online_next_round(_k, _s, _n, _l) -> void: pass
 	func online_vote_open(cards, counts) -> void: votes.append(["open", cards, counts])
 	func online_vote_count(counts) -> void: votes.append(["count", counts])
@@ -294,7 +296,7 @@ func _vote() -> void:
 	check(await wait_for(func(): return ben.map_data.get("name", "") == called and cal.map_data.get("name", "") == called), "...and everybody gets it")
 	await wait_for(func(): return main.next_round.kind == main.next_round.COUNTING)
 	left = main.next_round.seconds_left()
-	check(left > 8.0 and left <= MapVote.CLOSES, "then the last ten seconds run (%.1f)" % left)
+	check(left > 8.0 and left < MapVote.CLOSES + 0.01, "then the last ten seconds run (%.1f)" % left)   # (a hair over 10 is rounding)
 	check(net.vote.state == MapVote.DONE and main.map_name(main.map_path) == called, "one vote, not a second one")
 	check(await wait_for(func(): return main.vote_screen == null, 6.0), "the cards are gone by themselves")
 	check(main._settings.get_value("maps", "last", "") != paths[1] or main._settings.get_value("maps", "home", "") == "", "a voted map is not the one the host's game starts with next time")

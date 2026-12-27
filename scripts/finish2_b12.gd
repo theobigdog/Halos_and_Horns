@@ -600,8 +600,7 @@ void fragment() {
 # The thatch's own material (hollow_buildings.gd _mat asks for it: house_kit.gd's THATCH), the same at every quality.
 static func thatch() -> ShaderMaterial:
 	if not _mats.has("thatch"):
-		var sh := Shader.new()
-		sh.code = THATCH_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(THATCH_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats["thatch"] = m
@@ -965,8 +964,7 @@ void fragment() {
 static func cloud_material(bucket: String) -> ShaderMaterial:
 	if not _mats.has(bucket):
 		if not _mats.has("cloud_houses"):
-			var sh := Shader.new()
-			sh.code = CLOUD_HOUSE_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(CLOUD_HOUSE_SHADER)
 			_mats["cloud_houses"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["cloud_houses"]
@@ -1694,8 +1692,7 @@ void fragment() {
 static func dump_material() -> ShaderMaterial:
 	if not _mats.has("dumpster"):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = DUMP_SHADER
+		m.shader = load("res://scripts/shader_ahead.gd").of(DUMP_SHADER)
 		_mats["dumpster"] = m
 	return _mats["dumpster"]
 

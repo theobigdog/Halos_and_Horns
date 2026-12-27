@@ -558,8 +558,7 @@ static func _ocean(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 	pm.subdivide_depth = 80
 	sea.mesh = pm
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = SEA_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SEA_SHADER)
 	m.shader = sh
 	m.set_shader_parameter("shore", shore)
 	m.set_shader_parameter("hole", _hole)
@@ -754,8 +753,7 @@ static func _city(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 	pyramid.radial_segments = 4
 	pyramid.rings = 1
 	var gable := PrismMesh.new()
-	var sh := Shader.new()
-	sh.code = TOWER_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(TOWER_SHADER)
 	var roof := _mat(Color(0.3, 0.3, 0.32), 0.8)
 	var stood := []   # [where, radius]
 	for i in 170:
@@ -934,8 +932,7 @@ static func _rainbow_valley(n: Node3D, half: float, rng: RandomNumberGenerator) 
 	pm.size = Vector2(124.0, 88.0)
 	water.mesh = pm
 	var wm := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = SEA_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SEA_SHADER)
 	wm.shader = sh
 	wm.set_shader_parameter("shore", 1.0e6)
 	wm.set_shader_parameter("deep", Vector3(0.05, 0.22, 0.3))
@@ -1326,8 +1323,7 @@ static func _billow_field(n: Node3D, name: String, puffs: Array, haze: Haze, haz
 	mmi.extra_cull_margin = 40.0   # (the squares turn to face you: the flat instances' box doesn't cover them)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = PUFF_SHADER.replace("//FOG", HAZE_FOG if far else "")
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(PUFF_SHADER.replace("//FOG", HAZE_FOG if far else ""))
 	m.shader = sh
 	m.set_shader_parameter("detail", 0.0 if _low() else 1.0)
 	mmi.material_override = m
@@ -1662,8 +1658,7 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 	fp.size = Vector2(2000, 2000)   # (past the mountains' foot, 900 m out: no edge to see)
 	farm.mesh = fp
 	var fm := ShaderMaterial.new()
-	var fsh := Shader.new()
-	fsh.code = FARM_SHADER
+	var fsh: Shader = load("res://scripts/shader_ahead.gd").of(FARM_SHADER)
 	fm.shader = fsh
 	fm.set_shader_parameter("seed", float(s % 1000))
 	fm.set_shader_parameter("low", 1.0 if low else 0.0)
@@ -1730,8 +1725,7 @@ static func _far_mountains(n: Node3D, rng: RandomNumberGenerator, s: int, haze: 
 	mi.name = "FarMountains"
 	mi.mesh = st.commit()
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = MOUNT_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(MOUNT_SHADER)
 	m.shader = sh
 	mi.material_override = m
 	n.add_child(mi)

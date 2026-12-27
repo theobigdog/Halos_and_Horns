@@ -90,8 +90,7 @@ static func _mat(m: String) -> Material:
 static func _vb(m: String) -> ShaderMaterial:
 	if not _mats.has(m):
 		if not _mats.has("vb"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["vb"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["vb"]
@@ -102,8 +101,7 @@ static func _vb(m: String) -> ShaderMaterial:
 
 static func _wheat_mat() -> ShaderMaterial:
 	if not _mats.has("wheat"):
-		var sh := Shader.new()
-		sh.code = WHEAT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(WHEAT_SHADER)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats["wheat"] = sm

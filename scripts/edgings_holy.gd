@@ -54,8 +54,7 @@ static func material(glow := FIRE_GLOW) -> ShaderMaterial:
 	var key := glow.to_html(false)
 	if not _mats.has(key):
 		if not _mats.has("shader"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["shader"] = sh
 		var mt := ShaderMaterial.new()
 		mt.shader = _mats["shader"]
@@ -78,9 +77,7 @@ static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf, cols)
 	return mm
 
 

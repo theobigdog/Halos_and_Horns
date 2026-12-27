@@ -137,8 +137,7 @@ void fragment() {
 
 static func _mat(key: String) -> ShaderMaterial:
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = POOL_SHADER if key == "pool" else FLAME_SHADER.replace("NOISE", Fire.NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(POOL_SHADER if key == "pool" else FLAME_SHADER.replace("NOISE", Fire.NOISE))
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = 0 if key == "pool" else 1

@@ -2232,8 +2232,7 @@ static var _halos := {}
 
 static func _halo_mat() -> ShaderMaterial:
 	if not _halos.has("mat"):
-		var sh := Shader.new()
-		sh.code = HALO_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(HALO_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_halos["mat"] = m
@@ -2436,8 +2435,7 @@ static func _angel_mat(skin: String) -> ShaderMaterial:
 	if not _wing_mats.has(key):
 		var cols: Array = WING_COLOURS.get(skin, WING_COLOURS["natural"])
 		if not _wing_mats.has("feather_shader"):
-			var sh := Shader.new()
-			sh.code = FEATHER_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FEATHER_SHADER)
 			_wing_mats["feather_shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _wing_mats["feather_shader"]

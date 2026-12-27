@@ -162,8 +162,7 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = GLASS if b == "mt_glass" else (HEAD + str(BODY[b]) + TAIL).replace("NOISE", FS.NOISE)
+		m.shader = load("res://scripts/shader_ahead.gd").of(GLASS if b == "mt_glass" else (HEAD + str(BODY[b]) + TAIL).replace("NOISE", FS.NOISE))
 		if b == "mt_glass":
 			m.render_priority = 2   # (after what stands in the case, glass bottles too)
 		_mats[b] = m

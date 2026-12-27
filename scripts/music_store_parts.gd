@@ -690,8 +690,7 @@ const DJ_MODES := ["dj_vinyl", "dj_strobe", "dj_led", "dj_screen", "dj_slip"]
 
 static func _sh(code: String, key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats[key] = sm
@@ -725,8 +724,7 @@ static func mat(m: String) -> Material:
 			return sm
 		"dj_vinyl", "dj_strobe", "dj_led", "dj_screen", "dj_slip":   # (one shader, a material per mode)
 			if not _mats.has("dj_shader"):
-				var sh := Shader.new()
-				sh.code = DJ_SHADER
+				var sh: Shader = load("res://scripts/shader_ahead.gd").of(DJ_SHADER)
 				_mats["dj_shader"] = sh
 			if not _mats.has(m):
 				var sm := ShaderMaterial.new()

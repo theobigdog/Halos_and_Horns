@@ -180,8 +180,7 @@ static var _shaders := {}
 
 static func shader(what: String) -> Shader:
 	if not _shaders.has(what):
-		var sh := Shader.new()
-		sh.code = {"glass": GLASS, "metal": METAL}[what].replace("SHARED", SHARED)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of({"glass": GLASS, "metal": METAL}[what].replace("SHARED", SHARED))
 		_shaders[what] = sh
 	return _shaders[what]
 

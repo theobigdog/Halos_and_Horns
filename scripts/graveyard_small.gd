@@ -228,8 +228,7 @@ const MODES := {"bone": 0, "rind": 1, "flesh": 2, "flesh_lit": 2, "stalk": 3, "w
 static func material(bucket: String) -> ShaderMaterial:
 	if not _mats.has(bucket):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("mode", MODES.get(bucket, 0))

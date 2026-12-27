@@ -517,8 +517,7 @@ static func light_line_count() -> int:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = BLOCK_SHADER.replace("LIGHT_LINES", str(LIGHT_LINES))
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(BLOCK_SHADER.replace("LIGHT_LINES", str(LIGHT_LINES)))
 		m.shader = s
 		m.set_shader_parameter("half_edge", HALF)
 		var ll := _light_lines()

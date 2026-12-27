@@ -880,6 +880,7 @@ static func _cheers(p: N.Pen) -> void:
 # ---------------------------------------------------------------- put together
 
 static var _built := {}
+static var _drawn := {}   # the same key -> what drawing it came to: [mesh, the light its tubes throw on the metal, the tubes' colors] (kept on disk: map_cache.gd)
 static var _guard := Mutex.new()
 
 
@@ -888,15 +889,18 @@ static func _parts(kind: String, look: int) -> Array:
 	var key := "%s:%d" % [kind, look]
 	_guard.lock()
 	if not _built.has(key):
-		var p := _draw(kind, look)
 		var rect := {"neon_sign": Rect2(-1.2, 0.0, 2.4, 1.0), "neon_blade": Rect2(-0.5, 0.0, 2.0, 2.4), "neon_arch": Rect2(-6.4, 0.3, 12.8, 6.9), "neon_wall": Rect2(-4.6, 0.2, 9.2, 4.8)}[kind] as Rect2
 		var texel: float = {"neon_sign": 0.025, "neon_blade": 0.025, "neon_arch": 0.08, "neon_wall": 0.06}[kind]
 		var soft: Array = {"neon_arch": [0.10, 0.26], "neon_wall": [0.09, 0.26]}.get(kind, [0.045, 0.13])
-		var pic := p.light_picture(rect, texel, soft[0], soft[1])
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p.metal.arrays())
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p.glass.arrays())
-		_built[key] = [mesh, S.material("metal", p.groups, pic, rect, pic.get_height() / 3), S.material("glass", p.groups)]
+		if not _drawn.has(key):
+			var p := _draw(kind, look)
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p.metal.arrays())
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, p.glass.arrays())
+			_drawn[key] = [mesh, p.light_picture(rect, texel, soft[0], soft[1]), p.groups]
+		var d: Array = _drawn[key]
+		var pic: ImageTexture = d[1]
+		_built[key] = [d[0], S.material("metal", d[2], pic, rect, pic.get_height() / 3), S.material("glass", d[2])]
 	var out: Array = _built[key]
 	_guard.unlock()
 	return out

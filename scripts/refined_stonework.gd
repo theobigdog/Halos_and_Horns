@@ -246,8 +246,7 @@ static func _mat(m: String) -> Material:
 	if m in ["flag", "earth", "planks", "leaf"]:
 		if not _mats.has(m):
 			if not _mats.has("shader"):
-				var sh := Shader.new()
-				sh.code = SHADER
+				var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 				_mats["shader"] = sh
 			var sm := ShaderMaterial.new()
 			sm.shader = _mats["shader"]

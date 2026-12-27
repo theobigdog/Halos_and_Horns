@@ -112,16 +112,14 @@ static func _mat(m: String) -> Material:
 	var out: Material
 	match m:
 		"land":
-			var sh := Shader.new()
-			sh.code = LAND_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(LAND_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			out = sm
 		"stone":
 			out = load("res://scripts/refined_masonry.gd")._mat("stone")
 		"wall":
-			var sh := Shader.new()
-			sh.code = WALL_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(WALL_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			out = sm
@@ -1630,8 +1628,7 @@ static func _lily(root: Node3D, id: String) -> void:
 		st.generate_normals()
 		_cache[key] = st.commit()
 	if not _mats.has("pad"):
-		var sh := Shader.new()
-		sh.code = PAD_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PAD_SHADER)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats["pad"] = sm

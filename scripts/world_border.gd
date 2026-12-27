@@ -392,8 +392,7 @@ static var _meshes := {}
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat
@@ -559,9 +558,7 @@ static func _cards(out: Array, mesh: Mesh, mat: Material, shadow: int, xf: Array
 		mm.use_colors = true
 		mm.mesh = mesh
 		mm.instance_count = (g as Array).size()
-		for j in (g as Array).size():
-			mm.set_instance_transform(j, tb * (xf[g[j]] as Transform3D))
-			mm.set_instance_color(j, cols[g[j]])
+		load("res://scripts/multi_fill.gd").fill(mm, (g as Array).map(func(j): return tb * (xf[j] as Transform3D)), (g as Array).map(func(j): return cols[j]))
 		out.append([mm, mat, shadow, DETAIL_END])
 
 
@@ -572,9 +569,7 @@ static func _multi(mesh: Mesh, xf: Array, cols: Array, turn: Basis) -> MultiMesh
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
 	var tb := Transform3D(turn, Vector3.ZERO)
-	for i in xf.size():
-		mm.set_instance_transform(i, tb * (xf[i] as Transform3D))
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf.map(func(t): return tb * (t as Transform3D)), cols)
 	return mm
 
 

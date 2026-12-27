@@ -1,0 +1,319 @@
+# The copies of the game that make a map's pieces after an update (piece_copies.gd, Dec 25): they fill the map cache with files the
+# game reads, touch nothing else of the player's, share the work, and end: when it is done, when they are told, when their time
+# is up, and when the game is gone, killed included. (That what they make is the same: tests/test_map_same.gd, "copied".)
+#   godot --headless -s res://tests/test_piece_copies.gd
+extends SceneTree
+
+const MapData = preload("res://scripts/map_data.gd")
+const MapCache = preload("res://scripts/map_cache.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
+const PieceCopies = preload("res://scripts/piece_copies.gd")
+var DIR := "user://map_cache_copies_%d/" % OS.get_process_id()
+var FILE := ProjectSettings.globalize_path("user://copies_test_map_%d.json" % OS.get_process_id())
+var HERE := PackedStringArray(["--path", ProjectSettings.globalize_path("res://")])
+
+var failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--game="):   # (the game that gets killed, below)
+			_game(a.trim_prefix("--game="))
+			return
+	_rules()
+	_scripts()
+	_places()
+	var m := MapData.empty_map("Copies")
+	var i := 0
+	for k in ["chapel", "tavern", "hell_cottage", "oak", "bone_bridge", "ruin", "gallows", "maple", "fountain", "hell_market"]:
+		m["pieces"].append({"type": "building", "kind": k, "look": 1, "size": [1, 1, 1], "pos": [i * 5 - 20, 0, 0], "rot": [0, 0, 0]})
+		i += 1
+	for id in ["dungeon/rubble_wood", "medieval/building_blacksmith_blue", "medieval/hills_A_trees", "city/car_taxi"]:
+		m["pieces"].append({"type": "model", "model": id, "size": [1, 1, 1], "pos": [i * 5 - 40, 0, 10], "rot": [0, 0, 0]})
+		i += 1
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	f.store_string(JSON.stringify(m))
+	f.close()
+	await _work()
+	_turns()
+	await _told_to_stop()
+	await _time_up()
+	await _game_killed()
+	DirAccess.remove_absolute(FILE)
+	_empty(DIR)
+	if DirAccess.dir_exists_absolute(PieceCopies.DIR):
+		DirAccess.remove_absolute(PieceCopies.DIR)
+	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
+	quit(1 if failures else 0)
+
+
+# Who gets any at all.
+func _rules() -> void:
+	check(not PieceCopies.is_copy(), "this is no copy")
+	check(not PieceCopies._may(), "a test starts none by itself")
+	check(PieceCopies.how_many(4, 32000) == 0 and PieceCopies.how_many(5, 32000) == 0, "none with fewer than 6 threads")
+	check(PieceCopies.how_many(16, 3000) == 0 and PieceCopies.how_many(16, 100) == 0, "none with little memory free")
+	check(PieceCopies.how_many(6, 32000) >= 1 and PieceCopies.how_many(6, 32000) < PieceCopies.how_many(16, 32000), "fewer on a small PC (%d, %d, %d, %d for 6, 8, 12, 16 threads)" %
+			[PieceCopies.how_many(6, 32000), PieceCopies.how_many(8, 32000), PieceCopies.how_many(12, 32000), PieceCopies.how_many(16, 32000)])
+	check(PieceCopies.how_many(64, 640000) == PieceCopies.MOST, "never more than %d" % PieceCopies.MOST)
+
+
+# What a game without a window answers differently, looked for in the scripts themselves: a copy can't notice most of it, and what it
+# keeps is what the player sees. A script named here has to be changed (the line says how) before its pieces are safe.
+func _scripts() -> void:
+	var codes := {}
+	_read("res://scripts", codes)
+	var MF := "multi_fill.gd"
+	# asked one by one, every place is zero, even of a MultiMesh that has them all
+	var asks := RegEx.create_from_string("\\.get_instance_(transform|color|custom_data)\\(")
+	check(_which(codes, func(n: String, code: String) -> bool: return n != MF and asks.search(code) != null).is_empty(),
+			"no script reads a MultiMesh place by place (MultiFill.places, .colors, .numbers do): %s" % [_found])
+	# told one by one, they are forgotten (the piece isn't kept then: slower, not wrong; but not if only some of them are: `buffer` set, then one changed)
+	var tells := RegEx.create_from_string("([\\w.]+)\\.set_instance_(transform|color|custom_data)\\(")
+	check(_which(codes, func(n: String, code: String) -> bool:
+		if n == MF or n in ONE_BY_ONE:
+			return false
+		for m in tells.search_all(code):
+			if RegEx.create_from_string("var %s\\b[^\\n]*(multi_fill\\.gd\"\\)|MultiFill)\\.of\\(" % m.get_string(1).replace(".", "\\.")).search(code) == null:
+				return true
+		return code.contains("multimesh_instance_set") or code.contains("multimesh_set_buffer")).is_empty(),
+			"no script new to this list fills a MultiMesh place by place (MultiFill.fill, or .of(mm) ... .done(); ONE_BY_ONE here if nothing of it is ever kept): %s" % [_found])
+	# a MultiMesh has no size
+	var sizes := RegEx.create_from_string("(multimesh|\\b(mm|multi)\\w*)\\.get_aabb\\(")
+	check(_which(codes, func(_n: String, code: String) -> bool: return sizes.search(code) != null).is_empty(),
+			"no script asks a MultiMesh for its box (go through its places): %s" % [_found])
+	# what makes meshes: the same with and without a window, on the thread it was asked on, and nothing the graphics card would have to draw first
+	var makes := func(code: String) -> bool: return code.contains("SurfaceTool.new") or code.contains("ArrayMesh.new") or code.contains("MultiMesh.new")
+	check(_which(codes, func(n: String, code: String) -> bool: return makes.call(code) and code.contains("\"headless\"") and not n in WINDOWLESS_KNOWN).is_empty(),
+			"no other script that makes meshes does something else without a window (or it never touches what is kept: WINDOWLESS_KNOWN here): %s" % [_found])
+	check(_which(codes, func(n: String, code: String) -> bool: return makes.call(code) and not n in THREADS_KNOWN and (code.contains("WorkerThreadPool.add")
+			or code.contains("Thread.new") or code.contains("BgTasks.add") or code.contains("OffMain.run"))).is_empty(),
+			"no other script that makes meshes hands work to another thread (without a window that loses meshes): %s" % [_found])
+	check(_which(codes, func(_n: String, code: String) -> bool: return makes.call(code) and (code.contains("get_texture().get_image(")
+			or code.contains("shader_get_parameter_default"))).is_empty(), "no script that makes meshes reads back what was drawn, or a shader's default: %s" % [_found])
+
+
+# MultiMeshes filled place by place that are never part of what is kept (map_cache.gd STORES): effects, what players wear, what moves by
+# itself, Creative, the scenery far off.
+const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "ash_day.gd", "backdrop.gd", "battleground_scenery.gd", "darkhouse_gloom.gd", "disco.gd",
+	"dragon_breath.gd", "editor_axes.gd", "editor_locks.gd", "effects.gd", "foam_spray.gd", "fx_warmup.gd", "graphics.gd", "hellscape.gd", "lava_swamp.gd",
+	"neutralize_fx.gd", "prop_animator.gd", "rides.gd", "sandcastle.gd", "set_auras.gd", "shrine.gd", "tall/basics/motes.gd", "tall/drip_fx.gd", "tall/frost_trail.gd",
+	"tall/plague_doctor_censer.gd", "tall/rainbow_trail.gd", "transform_fx.gd", "vortex.gd"]
+# (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself)
+const WINDOWLESS_KNOWN := ["chapel_bell.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd"]
+# (looked at: the pupils' sounds; reading files ahead, which only a game with a window does)
+const THREADS_KNOWN := ["angel_school_fliers.gd", "fx_warmup.gd", "map_cache.gd"]
+var _found := []
+
+func _which(codes: Dictionary, is_it: Callable) -> Array:
+	_found = codes.keys().filter(func(n: String) -> bool: return is_it.call(n, codes[n]))
+	return _found
+
+
+# Every script, without its comments.
+func _read(d: String, into: Dictionary) -> void:
+	for n in DirAccess.get_files_at(d):
+		if n.ends_with(".gd"):
+			var code := PackedStringArray()
+			for line in FileAccess.get_file_as_string(d.path_join(n)).split("\n"):
+				code.append(line.get_slice("#", 0))
+			into[d.path_join(n).trim_prefix("res://scripts/")] = "\n".join(code)
+	for n in DirAccess.get_directories_at(d):
+		_read(d.path_join(n), into)
+
+
+# A MultiMesh's places survive without a window, and one whose places are lost is never kept.
+func _places() -> void:
+	var at := [Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3(1, 2, 3)), Vector3(4, 5, 6)), Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(-1, 0.5, 9))]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = 2
+	MultiFill.fill(mm, at, [Color.RED, Color(0.1, 0.2, 0.3, 0.4)])
+	MultiFill.lost = false
+	var back := MultiFill.places(mm)
+	var cols := MultiFill.colors(mm)
+	check(back[0].is_equal_approx(at[0]) and back[1].is_equal_approx(at[1]) and cols[0] == Color.RED and cols[1].is_equal_approx(Color(0.1, 0.2, 0.3, 0.4)),
+			"places and colours read back as written")
+	check(not MultiFill.lost and mm.buffer.size() == 32, "nothing lost")
+	var w := {"res": [], "ids": {}, "no": {}, "on": {}}
+	check(not MapCache._enc(mm, w).has("@no") and not w.has("lost"), "such a MultiMesh is kept")
+	var bad := MultiMesh.new()
+	bad.transform_format = MultiMesh.TRANSFORM_3D
+	bad.mesh = BoxMesh.new()
+	bad.instance_count = 2
+	bad.set_instance_transform(0, at[0])
+	check(MapCache._enc([bad], w).has("@no") and w.has("lost"), "one filled place by place isn't")
+	MultiFill.places(bad)
+	check(MultiFill.lost, "...and reading it says so")
+	MultiFill.lost = false
+
+
+func _empty(d: String) -> void:
+	if DirAccess.dir_exists_absolute(d):
+		for n in DirAccess.get_files_at(d):
+			DirAccess.remove_absolute(d.path_join(n))
+		DirAccess.remove_absolute(d)
+
+
+# Everything in the user folder but what the copies may write (and the engine's own log of this run).
+func _others(d := "user://") -> Dictionary:
+	var out := {}
+	for n in DirAccess.get_files_at(d):
+		out[d.path_join(n)] = FileAccess.get_md5(d.path_join(n))
+	for n in DirAccess.get_directories_at(d):
+		if not n in ["piece_copies", "dev_logs", "logs", DIR.trim_prefix("user://").trim_suffix("/")]:
+			out.merge(_others(d.path_join(n)))
+	return out
+
+
+func _wait_for(what: Callable, seconds: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while not what.call():
+		if Time.get_ticks_msec() - t > seconds * 1000.0:
+			return false
+		await create_timer(0.1).timeout
+	return true
+
+
+func _files() -> PackedStringArray:
+	return DirAccess.get_files_at(DIR) if DirAccess.dir_exists_absolute(DIR) else PackedStringArray()
+
+
+func _work() -> void:
+	var before := _others()
+	var logs := DirAccess.get_files_at("user://dev_logs").size() if DirAccess.dir_exists_absolute("user://dev_logs") else 0
+	check(PieceCopies.launch(3, {"map": FILE, "quality": 1, "cache": DIR}, HERE) == 3, "three copies started")
+	var folder: String = PieceCopies._dir
+	check(await _wait_for(func(): return PieceCopies.running() == 0, 170.0), "they end by themselves when the work is done")
+	check(_others() == before, "nothing else in the player's folder was touched")
+	check((DirAccess.get_files_at("user://dev_logs").size() if DirAccess.dir_exists_absolute("user://dev_logs") else 0) == logs, "no log among the game's own")
+	var made := []
+	for n in DirAccess.get_files_at(folder):
+		if n.begins_with("said"):
+			made.append(FileAccess.get_file_as_string(folder.path_join(n)).get_slice(" of ", 0).get_slice(", ", 1).to_int())
+	check(made.size() == 3 and made.min() > 0 and made.reduce(func(a, b): return a + b) == DirAccess.get_directories_at(folder).size(),
+			"each made a share, and no piece twice (%s, %d pieces)" % [made, DirAccess.get_directories_at(folder).size()])
+	PieceCopies.stop()
+	check(not DirAccess.dir_exists_absolute(folder), "their folder is gone")
+	var files := _files()
+	check(files.size() > 20 and not Array(files).any(func(n): return n.contains(".part")), "%d files made, none half written" % files.size())
+	# read back here: every file is one the game asks for, whole, and its piece comes out of it
+	MapCache.enabled = true
+	MapCache.dir = DIR
+	load("res://scripts/graphics.gd").quality = 1
+	var asked := {}
+	var there := 0
+	var dear := []
+	for e: Array in PieceCopies.todo(MapData.load_file(FILE)):
+		var p: String = MapCache._path(e[1])
+		asked[p.get_file()] = true
+		if FileAccess.file_exists(p):
+			there += 1
+			if MapCache._load(p) == null:
+				check(false, "a whole file: %s" % str(e[1]).left(70))
+		elif e[3] is Dictionary:
+			dear.append(e)
+	# (known times: the dearest first, the quick ones not at all)
+	MapCache._took = {}
+	var all: Array = PieceCopies.todo(MapData.load_file(FILE))
+	var f := FileAccess.open(DIR + "ahead.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"took": {MapCache.short(all[5][1]): 9990.0, MapCache.short(all[6][1]): 0.0, MapCache.short(all[7][1]): 15000.0}}))
+	f.close()
+	var timed: Array = PieceCopies.todo(MapData.load_file(FILE))
+	check(timed[0][1] == all[7][1] and timed[1][1] == all[5][1] and timed.size() == all.size() - 1, "the dearest first, and none that is quick to make")
+	DirAccess.remove_absolute(DIR + "ahead.json")
+	check(there == files.size() and Array(files).all(func(n): return asked.has(n)), "all of them files the game asks for (%d of %d)" % [there, files.size()])
+	var Main = load("res://scripts/main.gd")
+	var slow := []
+	for e: Array in dear:   # (what has no file must be quick to make)
+		var t := Time.get_ticks_msec()
+		var n: Node = Main._make_piece(e[3], {})
+		if Time.get_ticks_msec() - t > 60:
+			slow.append([e[1].left(80), Time.get_ticks_msec() - t])
+		if n != null:
+			n.free()
+	print("      without a file: %d, slow ones among them: %s" % [dear.size(), slow])
+	MapCache.enabled = false
+
+
+func _told_to_stop() -> void:
+	_empty(DIR)
+	PieceCopies.launch(2, {"map": FILE, "quality": 1, "cache": DIR}, HERE)
+	var folder: String = PieceCopies._dir
+	var pids: Array = PieceCopies._pids.duplicate()
+	await _wait_for(func(): return not _files().is_empty(), 60.0)
+	check(PieceCopies.running() == 2, "at work")
+	PieceCopies.stop()
+	check(await _wait_for(func(): return pids.all(func(p): return not _alive(p)), 3.0), "told to stop, they are gone")
+	check(not DirAccess.dir_exists_absolute(folder), "and their folder with them")
+
+
+func _time_up() -> void:
+	PieceCopies.launch(1, {"map": FILE, "quality": 1, "cache": DIR, "longest": 1.0}, HERE)
+	check(await _wait_for(func(): return PieceCopies.running() == 0, 6.0), "one whose time is up ends itself")
+	PieceCopies.stop()
+
+
+# A game of its own starts two copies and is killed in the middle of it.
+func _game(into: String) -> void:
+	PieceCopies.launch(2, {"map": into + ".json", "quality": 1, "cache": into + "_cache/"}, HERE)
+	var f := FileAccess.open(into, FileAccess.WRITE)
+	f.store_string(JSON.stringify(PieceCopies._pids))
+	f.close()
+
+
+func _game_killed() -> void:
+	var into := ProjectSettings.globalize_path("user://copies_test_%d" % OS.get_process_id())
+	DirAccess.copy_absolute(FILE, into + ".json")
+	var game := OS.create_process(OS.get_executable_path(), ["--headless", "--path", HERE[1], "-s", "res://tests/test_piece_copies.gd", "--", "--game=" + into])
+	check(await _wait_for(func(): return DirAccess.dir_exists_absolute(into + "_cache") and DirAccess.get_files_at(into + "_cache").size() > 1, 90.0), "a game with two copies at work")
+	var pids: Array = JSON.parse_string(FileAccess.get_file_as_string(into)) if FileAccess.file_exists(into) else []
+	check(pids.size() == 2 and pids.all(func(p): return _alive(int(p))), "both alive (%s)" % [pids])
+	OS.kill(game)
+	check(await _wait_for(func(): return pids.all(func(p): return not _alive(int(p))), 3.0), "the game killed: its copies are gone too")
+	_empty(into + "_cache")
+	DirAccess.remove_absolute(into)
+	DirAccess.remove_absolute(into + ".json")
+
+
+# The order the game makes its pieces in: those a copy is at come last, and every one comes once.
+func _turns() -> void:
+	var pieces := []
+	for k in ["tavern", "oak", "tavern", "ruin", "maple", "gallows"]:
+		pieces.append({"type": "building", "kind": k, "pos": [0, 0, 0], "rot": [0, 0, 0]})
+	pieces.append({"type": "angel_spawn", "pos": [0, 0, 0]})
+	_empty(DIR)
+	MapCache.dir = DIR
+	check(range(7).map(func(i): return PieceCopies.next(pieces, i, {})) == range(7), "with no copies, the order they are in")
+	PieceCopies._pids = [OS.get_process_id()]
+	PieceCopies._dir = "user://copies_test_turns_%d/" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(PieceCopies._dir)
+	for i in [0, 3]:   # (a copy has both taverns, which are one piece, and the ruin)
+		PieceCopies._claim(MapCache._path(MapCache.key(pieces[i])).get_file())
+	check(range(7).map(func(i): return PieceCopies.next(pieces, i, {})) == [1, 4, 5, 6, 0, 2, 3], "what a copy is at comes last")
+	check(not PieceCopies._claim(MapCache._path(MapCache.key(pieces[1])).get_file()), "...and no copy takes what the game has begun")
+	PieceCopies._remove(PieceCopies._dir)
+	PieceCopies._pids = []
+	PieceCopies._dir = ""
+	PieceCopies._mine = {}
+
+
+# Is a process of that number running? (OS.is_process_running only knows this one's own.)
+func _alive(pid: int) -> bool:
+	var said := []
+	if OS.get_name() == "Windows":
+		OS.execute("tasklist", ["/NH", "/FI", "PID eq %d" % pid], said)
+		return str(said).contains(str(pid))
+	return OS.execute("kill", ["-0", str(pid)], said) == 0

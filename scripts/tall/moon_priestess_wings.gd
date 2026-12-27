@@ -34,6 +34,7 @@ static var _cache := {}
 static func wings(robe_pt: Callable) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
+	n.set_meta("hangs", 0.05)   # (under something low they hang behind her, whole: wing_low.gd)
 	var pal := {}
 	for key in PALETTE:
 		pal[key + "_col"] = Color(PALETTE[key])

@@ -219,8 +219,7 @@ var _params := {}
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
+		_shader = load("res://scripts/shader_ahead.gd").of(CODE)
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader
 	material = _mat

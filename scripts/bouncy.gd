@@ -403,8 +403,7 @@ static var _yy_mats := {}
 static func _yin_yang(mode := 0) -> ShaderMaterial:
 	if not _yy_mats.has(mode):
 		if _yy_shader == null:
-			_yy_shader = Shader.new()
-			_yy_shader.code = YIN_YANG
+			_yy_shader = load("res://scripts/shader_ahead.gd").of(YIN_YANG)
 		var m := ShaderMaterial.new()
 		m.shader = _yy_shader
 		m.set_shader_parameter("mode", mode)
@@ -455,8 +454,7 @@ static var _prism_mat: ShaderMaterial
 
 static func _prism() -> ShaderMaterial:
 	if _prism_mat == null:
-		var sh := Shader.new()
-		sh.code = PRISM
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PRISM)
 		_prism_mat = ShaderMaterial.new()
 		_prism_mat.shader = sh
 	return _prism_mat
@@ -525,8 +523,7 @@ static func _ground(kind: String) -> ShaderMaterial:
 			var helpers := src.substr(0, src.find("void vertex()"))
 			if low:
 				helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW")
-			var sh := Shader.new()
-			sh.code = helpers + GROUND_MAIN
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(helpers + GROUND_MAIN)
 			_ground_shaders[low] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _ground_shaders[low]

@@ -8,8 +8,17 @@ extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
-const Chairs = preload("res://scripts/pool_chairs.gd")
-const Toys = preload("res://scripts/pool_toys.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Chairs: GDScript:
+	get:
+		if Chairs == null:
+			Chairs = load("res://scripts/pool_chairs.gd")
+		return Chairs
+static var Toys: GDScript:
+	get:
+		if Toys == null:
+			Toys = load("res://scripts/pool_toys.gd")
+		return Toys
 
 const SEATS := ["Furniture", "Playground"]
 const TOYS := ["Playground", "Party"]
@@ -248,7 +257,7 @@ static func toggle(id: String, acts: Dictionary, u: float) -> void:
 		return
 	match act(id):
 		"p_fold":
-			var at := Chairs.sling_places(u)
+			var at: Dictionary = Chairs.sling_places(u)
 			for n: String in at:
 				acts[n].transform = at[n]
 			var mi: MeshInstance3D = acts["Canvas"]
@@ -257,11 +266,11 @@ static func toggle(id: String, acts: Dictionary, u: float) -> void:
 			if mi.mesh != m:
 				mi.mesh = m
 			if m == st[2]:
-				var w := Chairs.sling_weights(u)
+				var w: PackedFloat32Array = Chairs.sling_weights(u)
 				for i in w.size():
 					mi.set_blend_shape_value(i, w[i])
 		"p_lounge":
-			var at := Chairs.lounger_places(u)
+			var at: Dictionary = Chairs.lounger_places(u)
 			for n: String in at:
 				acts[n].transform = at[n]
 
@@ -299,7 +308,7 @@ static func _grip(hit: Array) -> Vector4:
 	var on: Vector3 = Chairs.back_place().affine_inverse() * (Chairs.slat_place(hit[0]) * Vector3(0, Chairs.STRIKE, Chairs.FACE + Chairs.YARN))
 	var side := -1.0 if int(hit[2]) == 0 else 1.0
 	var over := side * maxf(side * on.x * 0.42 + 0.05, 0.05) - on.x
-	var flat := Chairs.STICK * cos(HELD)
+	var flat: float = Chairs.STICK * cos(HELD)
 	return Vector4(on.x + over, on.y - sqrt(flat * flat - over * over), on.z + Chairs.STICK * sin(HELD), asin(over / flat))
 
 
@@ -336,10 +345,10 @@ static func mallet_at(hand: int, t: float) -> Array:
 		big = 1.0 + 2.6 * pow(minf(a, 1.0) - 1.0, 3.0) + 1.6 * pow(minf(a, 1.0) - 1.0, 2.0)
 		if b > 0.0:
 			big = 1.0 - 2.6 * pow(b, 3.0) + 1.6 * pow(b, 2.0)
-	var place := Chairs.back_place()
+	var place: Transform3D = Chairs.back_place()
 	var y := place.basis * to
 	var x := y.cross(place.basis.z).normalized()
-	var mid := place * (Vector3(hold.x, hold.y, hold.z) - to * Chairs.STICK * 0.5)   # (it grows and shrinks round its own middle)
+	var mid: Vector3 = place * (Vector3(hold.x, hold.y, hold.z) - to * Chairs.STICK * 0.5)   # (it grows and shrinks round its own middle)
 	var spark := _hump(t, float(COMES[hand]), float(COMES[hand]) + 0.36) + _hump(t, float(GOES[hand]), float(GOES[hand]) + 0.36)
 	return [Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * maxf(big, 0.001)), mid - y * Chairs.STICK * 0.5 * maxf(big, 0.001)), maxf(big, 0.0), spark]
 

@@ -42,7 +42,7 @@ const TRIMS := [
 	["user://shader_cache", 30, 512, 384],
 	["user://outfit_thumbs", 21, 64, 48],
 	["user://body_cache", 30, 512, 384],   # (built pieces of characters: piece_cache.gd)
-	["user://map_cache", 30, 256, 192],    # (the slow parts of map pieces: map_cache.gd)
+	["user://map_cache", 30, 768, 576],    # (the slow parts of map pieces: map_cache.gd. Battleground's are 160 MB.)
 ]
 
 static var pipeline_cap := PIPELINE_CAP   # (a test may lower it)
@@ -73,7 +73,11 @@ static func _fresh() -> void:
 			if _is_pipeline_cache(n):
 				var f := FileAccess.open(dir.path_join(n), FileAccess.READ)
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
-	preload("res://scripts/first_draw.gd").fresh = new or not good
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	FirstDraw.fresh = new or not good
+	FirstDraw.bare = not good
+	if FirstDraw.fresh:
+		FirstDraw.forget_shown()
 
 
 # Returns what it did, for the log and the tests: "" (nothing), "rotated <name> <MB>", "fresh <name>".

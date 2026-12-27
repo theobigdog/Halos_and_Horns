@@ -343,25 +343,24 @@ static func _front(b, look: int, HB) -> void:
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
-static var _fires_mesh: ArrayMesh = null
+static var _fires := {}   # 0 -> the one mesh
 static var _fires_mat: ShaderMaterial = null
 
 
 # The three fires' coals and logs (the same for every look; their grates are in the dressing).
 static func _fire_mesh() -> ArrayMesh:
-	if _fires_mesh == null:
+	if not _fires.has(0):
 		var st := P.begin()
 		_grate({}, st, FLOOR, 1.0, FIRE_Z[0])
 		_grate({}, st, F2, 1.0, FIRE_Z[0])
 		_grate({}, st, FLOOR, -1.0, FIRE_Z[1])
-		_fires_mesh = CP._end(st, true)
-	return _fires_mesh
+		_fires[0] = CP._end(st, true)
+	return _fires[0]
 
 
 static func _fire_mat() -> ShaderMaterial:
 	if _fires_mat == null:
-		var sh := Shader.new()
-		sh.code = FIRE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(FIRE_SHADER)
 		_fires_mat = ShaderMaterial.new()
 		_fires_mat.shader = sh
 	return _fires_mat

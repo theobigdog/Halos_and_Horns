@@ -70,15 +70,29 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 	return null
 
 
+# Is any run() work still going?
+static func at_work() -> bool:
+	_lock.lock()
+	var n := _busy
+	_lock.unlock()
+	return n > 0
+
+
 # Main thread, before building map pieces (or anything sharing their caches) itself: waits for any run() work.
 static func wait() -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
-	BgTasks.serve_until(func() -> bool:
-		_lock.lock()
-		var n := _busy
-		_lock.unlock()
-		return n > 0)
+	BgTasks.serve_until(at_work)
+
+
+# The same for something that can wait a few frames: the game moves on meanwhile (for IDLE_MS at most, then as `wait`).
+const IDLE_MS := 4000
+static func idle() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var until := Time.get_ticks_msec() + IDLE_MS
+	while at_work() and Time.get_ticks_msec() < until:
+		await tree.process_frame
+	wait()
 
 
 # The game is closing and every task is done (main._exit_tree, after BgTasks.finish_all): frees the nodes nobody came for.

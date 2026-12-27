@@ -50,6 +50,7 @@ const OffMain = preload("res://scripts/off_main.gd")
 const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
+const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const ClosingLog = preload("res://scripts/closing_log.gd")
@@ -337,10 +338,10 @@ func _ready() -> void:
 	Projectile.prop_hit = _on_blessing_hit_prop
 	Projectile.world_hit = _on_world_hit
 	await _boot_step(0.52, 0.55, "map")
-	load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
+	_first_map(_map_can_wait())
 	await _boot_step(0.55, 0.6, "player")
 	_build_hud()
-	await _build_sounds()
+	_build_sounds()
 	player = Player.new()
 	player.role = role
 	add_child(player)
@@ -394,6 +395,7 @@ func _ready() -> void:
 	_load_settings()
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
+		MapCache.read_ahead()
 	else:
 		_open_remembered_map()
 	_show_menu("")
@@ -416,6 +418,7 @@ func _ready() -> void:
 		get_viewport().disable_3d = title_screen != null and title_screen.showing()   # (the command line may have gone on)
 		_finish_loading()
 	booted = true
+	ShaderAhead.go(false)
 	boot_done.emit()
 
 
@@ -471,9 +474,11 @@ func _finish_loading() -> void:
 		if title_screen != null and title_screen.visible:
 			title_screen.reveal()
 	var token := _map_token
-	while title_screen != null and not title_screen.built():   # (one lot of new shaders at a time)
+	# (one lot of new shaders at a time: only a start without last run's waits for the title's set. Else the worker takes the map and
+	# the set turn about, and once somebody waits for the map it has the worker to itself: title_screen.paused)
+	while FirstDraw.fresh and not _map_hurry and title_screen != null and not title_screen.built():
 		await get_tree().process_frame
-	while is_instance_valid(screen):   # (reading the map takes a second or two in one go: it stopped the fade halfway)
+	while is_instance_valid(screen) and not _map_hurry:   # (the fade first)
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
@@ -497,6 +502,7 @@ var _map_token := 0             # counts up when another map is loaded: the work
 var _roofs_asked := 0           # counts up when the roofs must be felt out again: a search under way stops
 var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
+var _map_light := false         # only the worker is at it, on a PC that has drawn the game before: it goes on while the mouse moves, as the title's set does
 var _map_done := 0.0            # how far it is, 0..1
 var _map_slice := 0             # when this frame's slice started (usec)
 var _map_rest := 0              # no slice before this (usec)
@@ -520,7 +526,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and settings_screen == null and Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS))
+			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -535,13 +541,21 @@ func _tick_map_later() -> void:
 
 
 func _map_slice_over() -> bool:
+	if _map_later == "":
+		return false   # (Creative's ground, editor._rebuild_ground: only the menu's map is let go on by _tick_map_later)
 	return Time.get_ticks_usec() - _map_slice > (MAP_HURRY_US if _map_hurry else 6000)
 
 
 func _drop_map_later() -> void:
+	MapCache.PieceCopies.stop(booted)   # (they are at the map that was remembered)
 	if _map_later == "":
 		return
 	_map_later = ""
+	ShaderAhead.go(false)
+	get_tree().create_timer(30.0).timeout.connect(func():   # (another map is coming, or Creative, which mostly opens this very one: they may want some of them)
+		ShaderAhead.drop()
+		if _map_later == "":
+			MapCache.drop())
 	_map_token += 1
 	_map_tick.emit()   # (the work under way sees the new number and ends)
 
@@ -549,7 +563,9 @@ func _drop_map_later() -> void:
 # `want`: this map (change_map) instead of the remembered one.
 func _map_work(want := "") -> void:
 	var token := _map_token
+	var given: Dictionary = _host_map if want == HOST_MAP else {}
 	_map_done = 0.0
+	_map_light = false
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
 	var texts := []
@@ -561,24 +577,29 @@ func _map_work(want := "") -> void:
 		if token != _map_token:
 			return
 	Models.entry("")   # (its catalog, read here first: the worker reads it too)
+	var stay := want != "" and map_path != ""   # (one that won't open: the lobby stays on the map it has, which its guests have too)
 	var read: Array = await OffMain.run(func() -> Array:
 		for i in paths.size():
-			var got := MapData.from_text(texts[i])
+			var got: Dictionary = given if not given.is_empty() else MapData.from_text(texts[i])
 			if not got.is_empty():
 				return [got, paths[i]]
-		return [{}, ""], "remembered map", true)
+		return [{}, ""] if stay else [MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0]], "remembered map", true)   # (none, or it is gone)
 	if token != _map_token:
 		return
 	var m: Dictionary = read[0]
 	var path: String = read[1]
-	if m.is_empty() or path == map_path:   # (the built-in one, already here)
+	if m.is_empty() or path == map_path:   # (already here)
 		_map_later = ""
+		MapCache.drop()
+		ShaderAhead.note()
 		_read_editor()
 		return
 	var t := Time.get_ticks_msec()
+	MapCache.PieceCopies.look(m, path)   # (a map this build has never made: copies of the game make a share, piece_copies.gd)
 	var made := {}
 	_made_lots.append(made)
 	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
+	_map_light = not FirstDraw.fresh
 	var n := 0
 	while n < m["pieces"].size():
 		if not _map_go:
@@ -590,32 +611,40 @@ func _map_work(want := "") -> void:
 		if token != _map_token:
 			_free_made(made)
 			return
+	_map_light = false
 	var t2 := Time.get_ticks_msec()
 	_premade = made
-	await load_map(m, path, true)
+	await load_map(m, path if given.is_empty() else "", true)   # (a guest has no file of it to play on or to build on)
 	_free_made(made)   # (none left, unless the build was dropped)
 	if token != _map_token:
 		return
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
-	_next_seed = randi()
-	var sure := PLACED_PROPS + _scattered(_next_seed)
+	_map_light = not FirstDraw.fresh
+	_next_seed = 0
+	var sure := _next_props()   # (a guest's seed comes from the host: the map's own only)
 	for scatter in [false, true]:
 		var kinds := PropsAhead.left(sure, scatter)
 		while not kinds.is_empty() and not (scatter and _map_hurry):
 			if not _map_go:
 				await _map_tick
 			if token == _map_token:
-				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 200), "round's props", true)
+				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 600 if _map_hurry else 200), "round's props", true)
 				_ahead.append_array(looks if looks is Array else [])
 			if token != _map_token:
 				_free_ahead()
 				return
 	# Drawn once with the map as well (_draw_ahead) if this PC may not have their shaders yet: a new version, or a map
 	# mostly new to it. With them that takes a second behind the screen to save 0.07 s in the round.
-	if _map_screen == null or not (FirstDraw.fresh or MapCache.misses > MapCache.hits):
+	if _map_screen == null or _map_known():
 		_free_ahead()
 	_map_later = ""
+	if given.is_empty():
+		MapCache.note()
+		ShaderAhead.note()
+	else:   # (the next start makes this PC's own map: what that one took stays noted)
+		MapCache.drop()
+		ShaderAhead.drop()
 	_show_map_names()
 	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
 	_read_editor()
@@ -625,13 +654,27 @@ func _map_work(want := "") -> void:
 func _read_editor() -> void:
 	if _map_hurry:
 		await get_tree().create_timer(5.0).timeout
-	# (first the building scripts nobody has asked for yet, one at a time on a worker: its palette asks them all)
+	if _editor_gd == null and mode == "menu" and not _closing and _map_screen == null:
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
+	# (then the building scripts nobody has asked for yet, one at a time on a worker: a map opened there may want any of them)
 	for part: String in HollowBuildings.PARTS:
-		if mode != "menu" or _closing:
+		if mode != "menu" or _closing or _map_screen != null:
 			return
 		await OffMain.run(func(): return HollowBuildings._part(part), "building scripts")
-	if _editor_gd == null and mode == "menu" and not _closing:
-		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
+	# (and what draws some of the props: they come with the props of the round, but in Creative any prop may be put down next)
+	for part: String in PROP_PARTS:
+		if mode != "menu" or _closing or _map_screen != null:
+			return
+		_prop_parts.append(await OffMain.run(func(): return load("res://scripts/%s.gd" % part), "prop scripts"))
+
+
+# The scripts that props' own scripts read when first asked for (acre_props.gd and so on), not before the menu.
+const PROP_PARTS := [
+	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
+	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
+	"pool_toys", "refined_city",
+]
+var _prop_parts := []   # (held, so they stay)
 
 
 var _ahead := []   # looks of the round's props, made by _map_work, waiting to be drawn once (_draw_ahead)
@@ -667,15 +710,38 @@ func _draw_ahead() -> void:
 	for i in _ahead.size():
 		_ahead[i].position = Vector3(i % 16 * 2.0 - 15.0, 20.0, i / 16 * 2.0 - 15.0)
 		looks.add_child(_ahead[i])
+	_ahead.clear()   # (the host may send a guest another map while this one is drawn: its looks are not these)
+	var drawn := _drawn_as()
 	var all := get_children().filter(func(c): return c != title_screen and c != _map_screen)
 	for c in all:
 		FirstDraw.hide(c)
 	add_child(view)   # (the game's own world: it has none of its own)
 	cam.current = true
-	await FirstDraw.reveal(all, view)
+	await FirstDraw.reveal(all, view, _map_known())
+	if is_instance_valid(view) and is_inside_tree():
+		FirstDraw.now_known(drawn)
 	view.queue_free()
 	looks.queue_free()   # (and the looks in it)
-	_ahead.clear()
+
+
+# Has this PC drawn this map before (its pipelines come off the disk)?
+func _map_known() -> bool:
+	return MapCache.misses <= MapCache.hits and FirstDraw.known(_drawn_as())
+
+
+# (a guest has only the name of the host's map)
+func _drawn_as() -> String:
+	return "map " + (map_path if map_path != "" else str(map_data.get("name", "")))
+
+
+# The small built-in map as the game starts. If the one to play on is made behind the menu anyway (`bare`), only its ground, sky and
+# spawns stand in for it till then (Dec 25: half a second of every start): the title's set covers it, and whoever wants to play waits.
+# It has no path, so _map_work makes this same map in full when that is the one to play on.
+func _first_map(bare: bool) -> void:
+	var m := MapData.load_file(MapData.BUILT_IN[0])
+	if bare:
+		m["pieces"] = m["pieces"].filter(func(p): return p["type"] in ["angel_spawn", "demon_spawn"])   # (its shrine alone took 0.2 s and more)
+	load_map(m, "" if bare else MapData.BUILT_IN[0])
 
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
@@ -691,15 +757,16 @@ func _when_map_ready(go: Callable) -> void:
 		add_child(_map_screen)
 		_map_hurry = true
 		_loading_up(true)
+		ShaderAhead.go(true)
 		FxWarmup.under_screen = true
 		if title_screen != null:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
-		while (_map_later != "" or FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
+		while (_map_later != "" or state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		if mode == was:
+		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_free_ahead()
 		_map_hurry = false
@@ -711,6 +778,7 @@ func _when_map_ready(go: Callable) -> void:
 		_map_screen = null
 		if mode != was:
 			return   # (joined a game meanwhile, or left the lobby)
+	MapCache.PieceCopies.stop()   # (the round has the processors to itself)
 	go.call()
 
 
@@ -926,7 +994,7 @@ func play_next_map(path: String, surprise := false) -> void:
 
 # Another map, built behind the loading screen a slice at a time: the line to the others stays alive (all at once, a big
 # one held the host's game still for seconds). `then`: once it is there.
-var _in_slices := false   # (a test asks for them)
+var _in_slices := OS.has_environment("HH_IN_SLICES")   # (a test asks for them)
 
 func change_map(path: String, then := Callable()) -> void:
 	var there := func():
@@ -948,6 +1016,45 @@ func change_map(path: String, then := Callable()) -> void:
 			if not m.is_empty():
 				load_map(m, path)
 	_when_map_ready(there)
+
+
+# A guest gets the host's map (net_game.s_map): made the same way, behind the loading screen. The copies (piece_copies.gd) read it from
+# a file of its own. `then`: once it is all there, unless another has come or we have left meanwhile.
+const HOST_MAP := "user://host_map.json"
+const FROM_HOST := "the host's"   # (what _map_later says of it)
+var _host_map := {}
+
+func take_map(m: Dictionary, text: String, then: Callable) -> void:
+	if not (_map_can_wait() or _in_slices):
+		load_map(m)
+		then.call()
+		return
+	_drop_map_later()
+	_map_later = FROM_HOST
+	_host_map = m
+	await get_tree().process_frame   # (a round under way comes right behind it: _host_map_now)
+	if _map_later == FROM_HOST and is_same(_host_map, m):
+		if mode == "online":
+			var f := FileAccess.open(HOST_MAP, FileAccess.WRITE)
+			if f != null:
+				f.store_string(text)
+				f.close()
+			_map_work(HOST_MAP)
+		else:
+			load_map(m)   # (still in Creative: Build together has ended)
+	while is_same(_host_map, m) and mode == "online" and (_map_later != "" or _map_screen != null):
+		if _map_screen == null:
+			await _when_map_ready(func(): pass)
+		else:   # (the screen of the one before it, which waits for this one too)
+			await get_tree().process_frame
+	if is_same(_host_map, m) and then.is_valid():
+		then.call()
+
+
+# Word of a round for a guest whose map isn't all there: the rest at once, before it. The host's next words meet a whole world.
+func _host_map_now() -> void:
+	if _map_later == FROM_HOST:
+		load_map(_host_map)
 
 
 func _make_home(path: String) -> void:
@@ -983,6 +1090,7 @@ func _show_map_names() -> void:
 	if mode != "online":
 		return
 	_map_button.text = called
+	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
 	var notes := PackedStringArray()
 	if not map_data.get("author", "") in ["", "Halos & Horns"]:
 		notes.append("by " + map_data["author"])
@@ -1654,8 +1762,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_color(PropLib.with_state(PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
-					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))])
+			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))])
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
 				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
@@ -1794,7 +1901,7 @@ func _add_puddles(half: float) -> void:
 # neither the tree nor this node, so a worker may do it (_warm_pieces).
 # (map_cache.gd puts back what the scripts made of it in an earlier run, or keeps what they make now.)
 static func _piece_node(p: Dictionary, terrain: Dictionary) -> Node3D:
-	return MapCache.piece(p, _make_piece.bind(p, terrain))
+	return MapCache.piece(p, _make_piece.bind(p, terrain), terrain)
 
 
 static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
@@ -1804,7 +1911,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
 			gb.position = pos
 			gb.rotation = MapData.rot_rad(p)
-			Drape.ground(gb, gb.transform, terrain)   # (lies on the hills: Dec 2)
+			Drape.ground(gb, gb.transform, terrain, MapCache.key(p, terrain) if MapCache.enabled else "")   # (lies on the hills: Dec 2)
 			return gb
 		"building":
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
@@ -1837,6 +1944,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			if p["kind"] == "resort_pool":
 				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
+			HollowBuildings.size(p["kind"])   # (asked as it goes in: some kinds build their first look, or all, to know it, and what they built is kept with the piece)
 			return hb
 		"model":
 			var sc: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
@@ -1895,6 +2003,7 @@ var _made_lots := []   # each _map_work's `made`: empty once its pieces are on t
 # signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
 func _free_unplaced() -> void:
 	OffMain.let_go()
+	ShaderAhead.drop()
 	for made in _made_lots:
 		_free_made(made)
 	for n in _ahead:
@@ -1916,19 +2025,18 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	var was := Models.festive
 	Models.festive = festive
 	var i := from
-	var until := Time.get_ticks_msec() + 200
+	var until := Time.get_ticks_msec() + (600 if _map_hurry else 200)   # (between two lots the worker stands idle for a frame)
 	while i < pieces.size() and token == _map_token and _map_go and not BgTasks.stopping and Time.get_ticks_msec() < until:
-		var p: Dictionary = pieces[i]
+		var at := MapCache.PieceCopies.next(pieces, i, terrain)   # (one that a copy of the game is at just now comes last)
+		var p: Dictionary = pieces[at]
 		i += 1
 		if p["type"] in MADE_AHEAD:
-			made[i] = [p, _piece_node(p, terrain)]
-			if p["type"] == "building":
-				HollowBuildings.size(p["kind"])   # (asked as it goes in; some kinds build their first look to know it)
+			made[at + 1] = [p, _piece_node(p, terrain)]
 	Models.festive = was
 	return i
 
 
-# Creative opens a map (editor.open_shown): the same, behind a loading screen of its own, till warm_done.
+# Creative opens a map (editor.open_shown): its own copies of the pieces, the same way, behind a loading screen of its own, till warm_done.
 func warm_map(m: Dictionary) -> Dictionary:
 	var made := {}
 	_made_lots.append(made)
@@ -1937,14 +2045,14 @@ func warm_map(m: Dictionary) -> Dictionary:
 	set_process_unhandled_input(false)
 	OffMain.serve_ms = 14.0
 	Models.entry("")
+	for p in m["pieces"]:
+		if p["type"] == "prop":
+			editor._prop_look(p)   # (a prop of its own size or color is put in prop_library.gd's table: not while a worker reads it)
 	var n := 0
 	while n < m["pieces"].size() and not _closing and editor.active():
 		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
-		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map")
+		var got = await OffMain.run(_warm_lot.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, made), "Creative's map", true)
 		n = got if got is int else m["pieces"].size()
-	_map_screen.step(0.95, "map")
-	for i in 3:
-		await get_tree().process_frame   # (the bar gets there: the last of it takes a moment)
 	return made
 
 
@@ -1963,14 +2071,12 @@ func _warm_lot(pieces: Array, terrain: Dictionary, festive: bool, from: int, mad
 	var was := Models.festive
 	Models.festive = festive
 	var i := from
-	var until := Time.get_ticks_msec() + 200
+	var until := Time.get_ticks_msec() + 600
 	while i < pieces.size() and not BgTasks.stopping and Time.get_ticks_msec() < until:
 		var p: Dictionary = pieces[i]
 		i += 1
-		if p["type"] in MADE_AHEAD:
-			made[i] = [p, _piece_node(p, terrain)]
-			if p["type"] == "building":
-				HollowBuildings.size(p["kind"])
+		if editor.ahead_of(p):
+			made[i] = [p, editor.made_kept(p, terrain)]
 	Models.festive = was
 	return i
 
@@ -3021,7 +3127,7 @@ func _build_menu() -> void:
 	_menu_map.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_menu_map.tooltip_text = "All the maps. Pick one, and Practice starts there."
 	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
-	_button(box, "Creative (build maps)", open_editor)   # (has a map of its own: no waiting)
+	_button(box, "Creative (build maps)", creative_pressed)   # (has a map of its own: no waiting for this one)
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
 	box.add_child(HSeparator.new())
 	_button(box, "Host a game", _when_map_ready.bind(_on_host_relay_pressed))
@@ -3914,6 +4020,9 @@ var _settings_loaded := false
 # takes way too long... I want nearly instantaneous outfit changes"; piece_cache.gd): yours, your saved looks, every
 # stock set, and yours in every skin. Only built the first time (and after an update changed a skin).
 func _warm_looks() -> void:
+	# (Dec 25: all of it in one go was 0.3 s of every start. It waits for the menu, then asks for a few looks a frame)
+	while loading != null:
+		await get_tree().process_frame
 	var list := []
 	for team in ["angel", "demon"]:
 		list.append([team, outfits[team]])
@@ -3930,7 +4039,10 @@ func _warm_looks() -> void:
 			var o: Dictionary = outfits[team].duplicate()
 			o["skin"] = s[0]
 			list.append([team, o])
-	Bodies.warm(list)
+	for i in range(0, list.size(), 4):
+		Bodies.warm(list.slice(i, i + 4))
+		if DisplayServer.get_name() != "headless":
+			await get_tree().process_frame
 
 
 # Whatever closes the game (Quit, the window's X, the updater restarting it), what you chose is kept.
@@ -3980,6 +4092,7 @@ func close_game() -> void:
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if _settings_loaded:
 		_save_settings()
+	MapCache.PieceCopies.stop()
 	BgTasks.stopping = true
 	Bodies.BodyBuilder.wind_down()
 	var saving := preload("res://scripts/cache_guard.gd").closing()   # (a pipeline cache save under way at quit: a hang)
@@ -4035,11 +4148,14 @@ func _save_settings() -> void:
 
 
 func _show_menu(message: String) -> void:
+	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
+		FirstDraw.now_known("map " + map_path)   # (just played on)
 	if net:
 		net.leave()
 		net.name = "NetOld"
 		net.queue_free()
 		net = null
+	_host_map = {}
 	var was_building: bool = editor != null and (editor.active() or editor.testing)
 	if editor != null and editor.testing:
 		_keep_editor_map()   # (left from Test play: an autosave may have been made in it)
@@ -4055,7 +4171,8 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-		if _map_can_wait():
+	if was_building or _map_later == FROM_HOST:   # (the host's, half made, is nobody's now)
+		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"
 			_map_work()
@@ -4319,6 +4436,41 @@ func _stand_under_view() -> void:
 	_editor_view = {}
 
 
+# The menu's button. The first time, Creative's script is still to be read and its panels made: behind a loading screen.
+func creative_pressed() -> void:
+	if _map_screen != null:
+		return   # (pressed twice)
+	if editor != null or not _map_can_wait():
+		open_editor()
+		return
+	_map_screen = LoadingScreen.new()
+	add_child(_map_screen)
+	_drop_map_later()   # (Creative has a map of its own: the worker is wanted here)
+	_loading_up(true)
+	title_screen.hold(true)
+	_map_screen.step(0.5, "menus", 0.9)
+	if _editor_gd == null:
+		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
+	await get_tree().process_frame
+	FrameProbe.note("Creative: itself")
+	var made: Node = _editor_gd.new()
+	made.main = self
+	add_child(made)
+	await made.get_ready()
+	_loading_up(false)
+	title_screen.hold(false)
+	if mode == "menu" and editor == null and not _closing:
+		editor = made
+		open_editor()
+		FrameProbe.note("")
+		for i in 3:
+			await get_tree().process_frame   # (its first look, before anybody sees it)
+	elif editor != made:
+		made.queue_free()   # (joined a game meanwhile)
+	_map_screen.finish()
+	_map_screen = null
+
+
 func open_editor() -> void:
 	_enter_editor_mode()
 	var start: Dictionary = _editor_map if not _editor_map.is_empty() else MapData.empty_map()
@@ -4397,6 +4549,9 @@ func begin_building_host() -> void:
 
 
 func online_build_start(m: Dictionary, allowed: bool) -> void:
+	_drop_map_later()   # (the host's map may still be on its way: Creative has one of its own, made with the same scripts)
+	_host_map = {}
+	OffMain.wait()
 	_enter_editor_mode()
 	building_online = true
 	editor.enter_online(m, "", false, allowed)
@@ -4884,8 +5039,8 @@ func _tick_barrier() -> void:
 func _process(delta: float) -> void:
 	_update_fps(delta)
 	_tick_map_later()
-	if _still and mode != _still_in:
-		_loading_up(false)   # (joined a game from behind the loading screen: physics at once)
+	if _still and (mode != _still_in or state != State.LOBBY):
+		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
@@ -4968,7 +5123,6 @@ func online_lobby(names: Array, host_phase: String) -> void:
 	var is_host: bool = net != null and net.is_host
 	if is_host:
 		_fresh_map()
-	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
 	lobby_map_label.visible = not is_host   # (the host's button says it)
 	_look_button.visible = not is_host
 	_show_map_names()
@@ -5041,6 +5195,7 @@ func online_scoreboard(rows: Array) -> void:
 
 
 func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: String, seconds: float) -> void:
+	_host_map_now()
 	players_panel.panel.visible = false
 	if shrine_panel.visible:
 		_close_shrine()
@@ -5115,6 +5270,7 @@ func possessed_index_of(user_key: int) -> int:
 
 
 func online_phase(phase: String, seconds: float) -> void:
+	_host_map_now()
 	state = _phase_to_state(phase)
 	time_left = seconds
 	if state == State.HUNTING:
@@ -5216,6 +5372,7 @@ func online_caught_fx(pos: Vector3) -> void:
 
 
 func online_round_end(message: String) -> void:
+	_host_map_now()
 	state = State.ENDED
 	if player.linger_left > 0.0:
 		player.linger_go = false   # (the last demon, blown up: the round is over, but the look at it isn't cut short)
@@ -8295,15 +8452,13 @@ func _ping_color(ms: int) -> Color:
 
 func _build_sounds() -> void:
 	Sfx.setup_bus()
-	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20)
-	var streams: Dictionary = await OffMain.run(_sound_streams, "game sounds")
-	Sfx.game_sounds.merge(streams)   # (the Tutorial's clips play the same ones)
+	var names := Sfx.GAME.duplicate()
 	for kind in Blessings.names():
-		streams["throw_" + kind] = null   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
-	for sound_name in streams:
+		names.append("throw_" + kind)   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
+	for sound_name: String in names:
 		var asp := AudioStreamPlayer.new()
 		asp.max_polyphony = 4   # overlapping plays layer instead of cutting off
-		Sfx.put(asp, streams[sound_name])
+		Sfx.put(asp, null)
 		if sound_name.begins_with("throw_"):
 			asp.volume_db = -4.0   # throws happen constantly: keep them in the background
 		add_child(asp)
@@ -8314,6 +8469,12 @@ func _build_sounds() -> void:
 	_fly_sound.setup(false)
 	_fly_sound.source = func() -> bool: return is_instance_valid(player) and player.flying and mode != "menu"
 	add_child(_fly_sound)
+	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20. The start does not wait for them, Dec 26)
+	var streams: Dictionary = await OffMain.run(_sound_streams, "game sounds")
+	Sfx.game_sounds.merge(streams)   # (the Tutorial's clips play the same ones)
+	for sound_name: String in Sfx.GAME:
+		if _sounds[sound_name].stream == null:   # (_play may have been first)
+			Sfx.put(_sounds[sound_name], Sfx.game(sound_name))
 
 
 # The game's own sounds (a worker builds them: _build_sounds).
@@ -8326,8 +8487,8 @@ static func _sound_streams() -> Dictionary:
 
 func _play(sound_name: String) -> void:
 	var asp: AudioStreamPlayer = _sounds[sound_name]
-	if asp.stream == null and sound_name.begins_with("throw_"):
-		Sfx.put(asp, BlessingSounds.throw(sound_name.trim_prefix("throw_")))
+	if asp.stream == null:   # (not needed before)
+		Sfx.put(asp, BlessingSounds.throw(sound_name.trim_prefix("throw_")) if sound_name.begins_with("throw_") else Sfx.game(sound_name))
 	# A little random pitch each time so repeated sounds don't feel robotic.
 	asp.pitch_scale = randf_range(0.94, 1.06)
 	asp.play()

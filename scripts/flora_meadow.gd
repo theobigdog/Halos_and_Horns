@@ -149,16 +149,13 @@ static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf, cols)
 	return mm
 
 
 static func _tuft_mat() -> ShaderMaterial:
 	if not _cache.has("tuft_mat"):
-		var sh := Shader.new()
-		sh.code = NatureLook.TUFT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(NatureLook.TUFT_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("base_col", Color(0.36, 0.6, 0.2))   # (the plain grass block's own tufts)

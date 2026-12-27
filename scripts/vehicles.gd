@@ -971,7 +971,7 @@ static func _built(id: String, make: Callable) -> Array:
 	var t := clean_plate(str(p.get("plate", ""))) if str(p.get("model", "")) == id and has_plate(id) else ""
 	custom_plate = t if t != PLATES.get(id, "") else ""
 	var key := _key(id)
-	if not RM._cache.has(key):
+	if not RM._cache.has(key) or not _plate_spots.has(key):   # (map_cache.gd puts both back)
 		_plate_log = []
 		RM._cache[key] = make.call()
 		_plate_spots[key] = _plate_log

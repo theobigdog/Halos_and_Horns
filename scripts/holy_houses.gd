@@ -463,6 +463,7 @@ static func cond_mat(m: Material, c: float) -> Material:
 		var cp := sm.duplicate() as ShaderMaterial
 		cp.set_shader_parameter("cond", c)
 		_conds[key] = cp
+		recipes[cp] = ["cond_mat", [m, c]]
 	return _conds[key]
 
 
@@ -471,8 +472,13 @@ static func cond_mat(m: Material, c: float) -> Material:
 static var _panes := {}
 static func _pane_uv(src: ArrayMesh) -> ArrayMesh:
 	var key := src.get_instance_id()
-	if _panes.has(key):
-		return _panes[key]
+	if not _panes.has(key):
+		_panes[key] = _with_panes(src)
+	return _panes[key]
+
+
+# (cottage.gd and townhouse.gd ask for this one, about a mesh they throw away: a note about it would be a note about nothing.)
+static func _with_panes(src: ArrayMesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
 		var arrays := src.surface_get_arrays(si)
@@ -532,7 +538,6 @@ static func _pane_uv(src: ArrayMesh) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		out.add_surface_from_arrays(src.surface_get_primitive_type(si), arrays)
 		out.surface_set_name(si, src.surface_get_name(si))
-	_panes[key] = out
 	return out
 
 
@@ -633,6 +638,7 @@ static func _classify(s: Color) -> String:
 # house_kit.gd's thatch mixes fixed silver-grey and moss-green patches in its shader: on golden or charred straw they
 # read as blotches, so the themed thatch has those two lines left out (a copy of the material, same parameters).
 static var _thatch := {}
+static var recipes := {}   # a material of our own -> [the function here that gives it, what it was given]: map_cache.gd asks for it again so
 static func _clean_thatch(m: ShaderMaterial) -> ShaderMaterial:
 	var key := m.get_instance_id()
 	if not _thatch.has(key):
@@ -640,11 +646,11 @@ static func _clean_thatch(m: ShaderMaterial) -> ShaderMaterial:
 		for l: String in m.shader.code.split("\n"):
 			if not ("vec3(0.42, 0.4, 0.36)" in l or "vec3(0.2, 0.26, 0.11)" in l):
 				lines.append(l)
-		var sh := Shader.new()
-		sh.code = "\n".join(lines)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of("\n".join(lines))
 		var c := m.duplicate() as ShaderMaterial
 		c.shader = sh
 		_thatch[key] = c
+		recipes[c] = ["_clean_thatch", [m]]
 	return _thatch[key]
 
 
@@ -920,8 +926,7 @@ static func _mat(m: String) -> Material:
 	var out: Material
 	match m:
 		"glass_clear", "glass_stained", "glass_hell", "room_holy", "room_hell":
-			var sh := Shader.new()
-			sh.code = ROOM_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(ROOM_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			sm.set_shader_parameter("theme", 1 if m.ends_with("hell") else 0)
@@ -949,8 +954,7 @@ static func _mat(m: String) -> Material:
 		"lava":
 			out = RM._glow(Color(1.0, 0.3, 0.06), 2.2)
 		"stained", "cracks":
-			var sh := Shader.new()
-			sh.code = STAINED_SHADER if m == "stained" else CRACKS_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(STAINED_SHADER if m == "stained" else CRACKS_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			out = sm
@@ -1036,7 +1040,8 @@ static func _close_up(w: Node3D, wkind: String, hv: bool, look: int, body: Stati
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for bx: Array in boxes:
 		if (bx[1] - bx[0]).x > 0.01 and (bx[1] - bx[0]).y > 0.01 and (bx[1] - bx[0]).z > 0.01:
-			_liner_box(st, bx[0], bx[1])
+			if not _liners.has(wkind):
+				_liner_box(st, bx[0], bx[1])
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = bx[1] - bx[0]
@@ -1045,7 +1050,9 @@ static func _close_up(w: Node3D, wkind: String, hv: bool, look: int, body: Stati
 			body.add_child(cs)
 	var liner := MeshInstance3D.new()
 	liner.name = "Liner"
-	liner.mesh = st.commit()
+	if not _liners.has(wkind):   # (one for all houses of the kind, its first look with its doors shut: _slump notes what it makes of each)
+		_liners[wkind] = st.commit()
+	liner.mesh = _liners[wkind]
 	liner.material_override = _mat("room_holy" if hv else "room_hell")
 	liner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w.add_child(liner)

@@ -824,8 +824,7 @@ static func _rune_material(low: bool, still: bool) -> Material:
 
 static func _shader(key: String, code: String) -> Shader:
 	if not _mats.has("sh_" + key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats["sh_" + key] = sh
 	return _mats["sh_" + key]
 

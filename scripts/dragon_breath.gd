@@ -77,8 +77,7 @@ static func _quad() -> QuadMesh:
 
 static func material(col: Color) -> ShaderMaterial:
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	m.render_priority = 1

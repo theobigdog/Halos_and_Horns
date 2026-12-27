@@ -78,8 +78,7 @@ static func _round_materials() -> Array:
 	mats.append(Fire._shader("tongue", Fire.TONGUE_SHADER))
 	for name in VORTEX_SHADERS:
 		if not Vortex._shaders.has(name):
-			var sh := Shader.new()
-			sh.code = Vortex._code(name)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(Vortex._code(name))
 			Vortex._shaders[name] = sh
 		var m := ShaderMaterial.new()
 		m.shader = Vortex._shaders[name]
@@ -249,6 +248,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/ash_stone.gd",
 	"res://scripts/angel_school_extras.gd",
 	"res://scripts/angel_school_fliers.gd",
+	"res://scripts/big_wheel_model.gd",
 	"res://scripts/bone_bridge.gd",
 	"res://scripts/bookshelves.gd",
 	"res://scripts/brimstone_forge.gd",
@@ -382,7 +382,7 @@ static func shaders(camera: Camera3D) -> void:
 	var main = tree.get_first_node_in_group("main_game")
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built()):
+	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"

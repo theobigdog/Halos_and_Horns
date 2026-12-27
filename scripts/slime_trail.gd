@@ -93,8 +93,7 @@ var _last := {}            # node id -> where it last left a smear
 
 func _ready() -> void:
 	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = shader_code
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(shader_code)
 	mat.shader = sh
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.5, 0.5)

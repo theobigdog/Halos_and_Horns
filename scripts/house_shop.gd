@@ -325,7 +325,7 @@ static func _scale_table(b, hw2: float) -> void:
 # ---------------------------------------------------------------- the fine work
 
 static var _cache := {}
-static var _stands: ArrayMesh = null
+static var _stands := {}   # 0 -> the one mesh
 static var _signs := {}
 
 
@@ -373,9 +373,9 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			# ("ch_*": the chapel's own shader, so the relics' stars twinkle as the chapel's do)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else (MX.material(m) if m.begins_with("mx_") else K.dmat(m)))
 		_cache[look] = mesh
-	if _stands == null:
-		_stands = F2.mesh(_fine())
-	F2.inside(root, _stands)
+	if not _stands.has(0):
+		_stands[0] = F2.mesh(_fine())
+	F2.inside(root, _stands[0])
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]

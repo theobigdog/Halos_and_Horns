@@ -14,7 +14,12 @@
 extends RefCounted
 
 const Models = preload("res://scripts/models.gd")
-const Animator = preload("res://scripts/prop_animator.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Animator: GDScript:
+	get:
+		if Animator == null:
+			Animator = load("res://scripts/prop_animator.gd")
+		return Animator
 const Armoury = preload("res://scripts/armoury.gd")
 const Band = preload("res://scripts/band.gd")
 const BandMusic = preload("res://scripts/band_music.gd")
@@ -348,7 +353,7 @@ static func islands(id: String, holder: Node3D) -> Array:
 	var key := id
 	for c in holder.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
-		if not mi.mesh is ArrayMesh or mi.get_parent() is Animator:
+		if not mi.mesh is ArrayMesh or mi.get_parent().get_script() == Animator:
 			continue
 		parts.append(mi)
 		key += ":%d" % mi.mesh.get_instance_id()

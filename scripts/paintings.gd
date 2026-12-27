@@ -209,8 +209,7 @@ static func _picture_material(i: int) -> Material:
 	if _pic_mats.has(i):
 		return _pic_mats[i]
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CANVAS_SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(CANVAS_SHADER)
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader
 	sm.set_shader_parameter("art", picture_texture(i))

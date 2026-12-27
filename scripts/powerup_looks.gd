@@ -83,18 +83,15 @@ static func material(bucket: String, hue: Color) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		if bucket == "ghost":
 			if _ghost == null:
-				_ghost = Shader.new()
-				_ghost.code = GHOST.replace("NOISE", FS.NOISE)
+				_ghost = load("res://scripts/shader_ahead.gd").of(GHOST.replace("NOISE", FS.NOISE))
 			m.shader = _ghost
 		elif bucket == "shine":
 			if _shine == null:
-				_shine = Shader.new()
-				_shine.code = SHINE
+				_shine = load("res://scripts/shader_ahead.gd").of(SHINE)
 			m.shader = _shine
 		else:
 			if _solid == null:
-				_solid = Shader.new()
-				_solid.code = SOLID.replace("NOISE", FS.NOISE)
+				_solid = load("res://scripts/shader_ahead.gd").of(SOLID.replace("NOISE", FS.NOISE))
 			m.shader = _solid
 			m.set_shader_parameter("part", PARTS[bucket])
 		m.set_shader_parameter("hue", hue)

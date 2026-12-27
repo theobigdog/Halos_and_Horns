@@ -363,9 +363,8 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
 		var code: String = {"md_sand": SAND_CODE, "md_head": HEAD_CODE}.get(b, BONE_CODE)
-		m.shader.code = code.replace("NOISE", FS.NOISE).replace("IVORY", IVORY_CODE)
+		m.shader = load("res://scripts/shader_ahead.gd").of(code.replace("NOISE", FS.NOISE).replace("IVORY", IVORY_CODE))
 		_mats[b] = m
 	return _mats[b]
 

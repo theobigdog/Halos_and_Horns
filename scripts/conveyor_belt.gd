@@ -451,19 +451,23 @@ static func _body(nm: String, shapes: Array, carry_part: int) -> StaticBody3D:
 # ---------------------------------------------------------------- the model
 # (its shapes and paint: conveyor_model.gd)
 
-const Model = preload("res://scripts/conveyor_model.gd")
+static var Model: GDScript:   # (read with the first one that is built: rides.gd is read before the menu)
+	get:
+		if Model == null:
+			Model = load("res://scripts/conveyor_model.gd")
+		return Model
 
-static var _made := {}   # "look|run|bend|top" -> [the frame's mesh, the plates', what turns behind the openings (or null)]
+static var _made := {}   # (kept on disk: map_cache.gd) "look|run|bend|top" -> [the frame's mesh, the plates', what turns behind the openings (or null)]
 
 
 # Puts it all under `root`. Gives back how worn its paint is (rides.gd recolor).
 func build(look: int, root: Node3D, tint) -> float:
 	_look = clampi(look, 0, LOOKS.size() - 1)
 	var wear: float = Model.WEAR[_look]
-	var model := Model.new(self, _look, HALF, EDGE, ISLAND)
+	var model: RefCounted = Model.new(self, _look, HALF, EDGE, ISLAND)
 	var key := "%d|%.2f|%.2f|%.2f" % [_look, run, bend, top]
 	if not _made.has(key):
-		if _made.size() > 24:   # (pulled about in Creative: don't keep every size it ever had)
+		if _made.size() > 96:   # (pulled about in Creative: don't keep every size it ever had)
 			_made.clear()
 		_made[key] = [model.frame_mesh(), model.plates_mesh(), model.works_mesh()]
 	var base := MeshInstance3D.new()
