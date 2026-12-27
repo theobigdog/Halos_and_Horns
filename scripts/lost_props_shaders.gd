@@ -19,7 +19,7 @@ const KIND := {
 	"knit": 9,       # u stitches round, v rows; UV2.x the pattern (KNIT below), UV2.y how many stitches of the first row are drawn as one here
 	"marble": 10,    # glass, worked out from the way it faces: only for whole balls; UV2.x its own seed, UV2.y which sort
 	"cane": 11,      # polished wood: v along the grain
-	"felt": 12,
+	"felt": 12,      # UV2.x 1: a woolly ball
 	"mend": 13,      # a patch sewn on by hand: UV from its middle, UV2 half its size
 	"yarn": 14,
 	"cord": 15,      # u once round, v along; UV2.x its radius
@@ -61,8 +61,9 @@ float tri(vec2 p, float w, float h) { return max((abs(p.x) - w * (1.0 - p.y / h)
 float cloud(vec2 p) { return min(min(length(p + vec2(0.52, 0.02)) - 0.34, length(p - vec2(0.02, 0.2)) - 0.46), min(length(p - vec2(0.56, 0.0)) - 0.32, box(p + vec2(0.0, 0.16), vec2(0.72, 0.2), 0.18))); }
 
 float grain(vec2 q, float s) {
-	float a = n3(vec3(q.x * 4.5, q.y * 62.0 + n3(vec3(q.x * 3.0, q.y * 9.0, s)) * 5.0, s));
-	return a * 0.65 + 0.35 * n3(vec3(q.x * 19.0, q.y * 310.0, s + 9.0));
+	float a = fract(q.y * 46.0 + n3(vec3(q.x * 2.4, q.y * 6.0, s)) * 6.5 + n3(vec3(q.x * 9.0, q.y * 30.0, s + 4.0)) * 0.35);
+	float ring = smoothstep(0.25, 0.9, a) * (1.0 - smoothstep(0.93, 1.0, a));
+	return 0.24 + 0.46 * ring + 0.34 * n3(vec3(q.x * 15.0, q.y * 330.0, s + 9.0));
 }
 
 // what shiny things have to show: a bright sky above, tall windows round about, a warm floor
@@ -92,10 +93,10 @@ vec3 canopy(vec3 col, int k, vec2 q, float v, float px) {
 		col *= 1.0 - 0.27 * a - 0.27 * b;
 		col = mix(col, vec3(0.95, 0.8, 0.35), max(every(q.x, 0.11, 0.05, px), every(q.y + 0.055, 0.11, 0.05, px)) * 0.85);
 	} else {                                               // small clouds
-		vec2 g = vec2(0.15, 0.125);
+		vec2 g = vec2(0.19, 0.155);
 		float row = floor(q.y / g.y);
 		vec2 f = vec2(fract(q.x / g.x + 0.5 * mod(row, 2.0)) - 0.5, fract(q.y / g.y) - 0.5) * g;
-		col = mix(col, vec3(1.0, 0.97, 0.96), ins(cloud(f / 0.036) * 0.036, px) * step(0.12, q.y));
+		col = mix(col, vec3(1.0, 0.97, 0.96), ins(cloud(f / vec2(0.05, -0.05)) * 0.05, px) * step(0.12, q.y));
 	}
 	return col;
 }
@@ -191,13 +192,13 @@ vec4 sticker(int w, vec2 p, float px) {
 
 // where they were stuck: place, how much askew, how big; which. Six a side of the shell at most (which < 0: none)
 const vec4 STUCK[24] = vec4[24](
-	vec4(-0.062, 0.062, 0.14, 0.074), vec4(0.082, -0.066, -0.24, 0.076), vec4(0.292, 0.045, 0.3, 0.054), vec4(-0.29, -0.052, 1.45, 0.07),
-	vec4(-0.05, -0.02, -0.3, 0.085), vec4(0.28, -0.07, 0.2, 0.058), vec4(0.0), vec4(0.0),
+	vec4(-0.062, 0.062, 0.14, 0.074), vec4(0.082, -0.066, -0.24, 0.076), vec4(0.277, 0.05, 0.22, 0.046), vec4(-0.278, -0.055, -0.14, 0.06),
+	vec4(-0.072, 0.045, -0.2, 0.084), vec4(0.085, -0.085, 0.16, 0.072), vec4(0.0), vec4(0.0),
 	vec4(-0.2, 0.05, -0.16, 0.088), vec4(-0.055, -0.078, 0.2, 0.082), vec4(0.122, 0.05, -0.1, 0.086), vec4(0.235, -0.105, 0.3, 0.07),
 	vec4(0.15, 0.03, 0.22, 0.09), vec4(-0.18, -0.08, -0.12, 0.08), vec4(0.0), vec4(0.0),
 	vec4(-0.235, 0.035, 0.2, 0.08), vec4(0.236, -0.062, -0.18, 0.084), vec4(0.232, 0.092, 0.12, 0.06), vec4(-0.22, -0.115, -0.1, 0.062),
 	vec4(-0.24, 0.03, -0.22, 0.086), vec4(0.24, -0.03, 0.14, 0.078), vec4(0.0), vec4(0.0));
-const int WHICH[24] = int[24](1, 0, 5, 3, 4, 2, -1, -1, 0, 5, 1, 4, 2, 3, -1, -1, 2, 4, 3, 1, 0, 5, -1, -1);
+const int WHICH[24] = int[24](1, 0, 5, 2, 4, 3, -1, -1, 0, 5, 1, 4, 2, 3, -1, -1, 2, 4, 3, 1, 0, 5, -1, -1);
 
 // ---- knitting: the color of the stitch round p (stitches, rows)
 vec3 pattern(vec3 col, int k, vec2 p, float px) {
@@ -220,7 +221,7 @@ vec3 pattern(vec3 col, int k, vec2 p, float px) {
 		float row = floor(p.y / g.y);
 		vec2 f = (vec2(fract(p.x / g.x + 0.5 * mod(row, 2.0)), fract(p.y / g.y)) - 0.5) * g;
 		vec3 c = mix(col, vec3(0.97, 0.94, 0.88), ins(length(f) - 2.6, px));
-		vec2 h = vec2(abs(mod(p.x - 105.0 + 70.0, 140.0) - 70.0), abs(p.y - 25.0));   // (its heel: a wedge in the color of its toes, a pale row round it)
+		vec2 h = vec2(abs(mod(p.x - 98.0 + 70.0, 140.0) - 70.0), abs(p.y - 33.0));   // (its heel: a wedge in the color of its toes, a pale row round it)
 		float d = max(h.x * 0.45 + h.y - 14.0, h.x - 25.0);
 		c = mix(c, vec3(0.97, 0.94, 0.88), ins(d - 1.6, px));
 		return mix(c, vec3(0.93, 0.42, 0.34), ins(d, px));
@@ -244,7 +245,9 @@ vec4 glass(vec3 p, vec3 rd, vec3 col, float seed, int sort) {
 		return vec4(mix(c, col * 0.55, smoothstep(0.2, 0.0, abs(abs(fract(s) - 0.5) - 0.24) * 4.0) * 0.7), 1.0);
 	}
 	// what is seen through it, upside down and small
-	vec3 c = clear * mix(0.42, 0.95, smoothstep(-0.7, 0.7, (transpose(m) * far).y));
+	vec3 up = transpose(m) * far;
+	vec3 c = clear * mix(0.62, 1.12, smoothstep(-0.7, 0.7, up.y));
+	c += clear * 0.55 * pow(clamp(0.15 - (transpose(m) * p).y, 0.0, 1.0), 1.6);   // (the light it gathers at its foot)
 	if (sort == 2) {
 		float bub = smoothstep(0.62, 0.7, n3(far * 6.0 + seed * 50.0)) * 0.25;
 		return vec4(c * (0.75 + bub + 0.45 * pow(clamp(len * 0.5, 0.0, 1.0), 2.0)), 0.35);
@@ -308,11 +311,11 @@ void fragment() {
 		float a = grain(q, sd);
 		float h = 0.0004;
 		g.y = (grain(q + vec2(0.0, h), sd) - a) / h * 0.0004 * seen(310.0, w) * (1.0 - end);
-		vec3 bare = col * (1.12 - 0.36 * smoothstep(0.35, 0.88, a));
+		vec3 bare = col * (1.08 - 0.25 * smoothstep(0.35, 0.9, a) - 0.07 * n3(vec3(q * vec2(3.0, 9.0), sd)));
 		float ring = 0.5 + 0.5 * sin(length(q * vec2(0.6, 1.0) + vec2(0.05, 0.13)) * 1300.0 + n3(vec3(q * 50.0, sd)) * 3.0);
 		col = mix(bare, col * mix(0.68, 0.56 + 0.24 * ring, seen(200.0, w)), end);
 		float dirt = smoothstep(0.5, 0.85, n3(lp * 21.0 + sd));
-		col = mix(col, col * vec3(0.66, 0.58, 0.5), dirt * 0.45);
+		col = mix(col, col * vec3(0.7, 0.62, 0.54), dirt * 0.3);
 		col = mix(col, vec3(0.66, 0.15, 0.11) * (0.86 + 0.2 * n3(lp * 60.0)), paint * 0.92);
 		rough = 0.62; spec = 0.3;
 	} else if (kind == 1) {                                // ---- umbrella cloth
@@ -352,8 +355,8 @@ void fragment() {
 	} else if (kind == 2) {                                // ---- brass, steel
 		float m = n3(lp * 70.0) * 0.6 + n3(lp * 210.0) * 0.4;
 		float lum = dot(room(rv, 0.12), vec3(0.3, 0.5, 0.2));
-		col *= 0.36 + 0.8 * lum * lum + 0.1 * m;
-		col = mix(col, col * vec3(0.55, 0.47, 0.38), clamp(smoothstep(0.5, 0.8, m) * 0.5 + UV2.y * smoothstep(0.35, 0.6, m), 0.0, 0.85));
+		col *= 0.46 + 0.78 * lum * lum + 0.08 * m;
+		col = mix(col, col * vec3(0.55, 0.47, 0.38), clamp(smoothstep(0.55, 0.9, m) * 0.3 + UV2.y * 0.7 * smoothstep(0.4, 0.75, m), 0.0, 0.6));
 		col += col * rim * 0.4;
 		rough = 0.27 + 0.25 * m; spec = 0.6; metal = 0.25;
 	} else if (kind == 3) {                                // ---- plastic
@@ -366,13 +369,13 @@ void fragment() {
 		vec3 base = col;
 		col *= 0.86 + 0.2 * n3(lp * 11.0) + 0.1 * (a - 0.5);
 		// years of being carried: rubbed pale along its edges, scratched, a few dark marks
-		float wear = UV2.y * 0.75 + 0.42 * n3(lp * 34.0) + 0.3 * n3(lp * 120.0) - 0.62;
+		float wear = UV2.y * 0.62 + 0.4 * n3(lp * 26.0) + 0.3 * n3(lp * 120.0) - 0.64;
 		vec3 pale = mix(base, vec3(0.86, 0.73, 0.55), 0.62);
-		col = mix(col, pale, smoothstep(0.12, 0.42, wear) * 0.85);
+		col = mix(col, pale, smoothstep(0.1, 0.5, wear) * 0.72);
 		float sc = smoothstep(0.71, 0.78, n3(vec3(q.x * 26.0 + q.y * 31.0, q.y * 210.0 - q.x * 160.0, 4.0))) * smoothstep(0.55, 0.75, n3(vec3(q * 9.0, 2.0)));
 		float sc2 = smoothstep(0.72, 0.79, n3(vec3(q.x * 190.0 + q.y * 60.0, q.y * 21.0 - q.x * 12.0, 9.0))) * smoothstep(0.56, 0.76, n3(vec3(q * 8.0, 6.0)));
-		col = mix(col, pale, max(sc, sc2) * 0.6 * seen(120.0, w));
-		col *= 1.0 - 0.3 * smoothstep(0.66, 0.86, n3(lp * 17.0 + 7.0));
+		col = mix(col, pale, max(sc, sc2) * 0.45 * seen(120.0, w));
+		col *= 1.0 - 0.17 * smoothstep(0.62, 0.9, n3(lp * 17.0 + 7.0));
 		rough = 0.5; spec = 0.4;
 		if (UV2.x > 0.5) {
 			// a stitched border
@@ -391,9 +394,9 @@ void fragment() {
 				vec4 st = sticker(WHICH[i], lift, pq / s.w);
 				vec4 sh = sticker(WHICH[i], lift - vec2(0.03, 0.045), max(pq / s.w, 0.035));   // (the shadow under its edge)
 				col *= 1.0 - 0.35 * sh.a * (1.0 - st.a);
-				float worn = smoothstep(0.7, 0.76, n3(vec3(p * 3.1, float(i) + 11.0)) * 0.62 + n3(vec3(p * 15.0, float(i) + 3.0)) * 0.38);
+				float worn = smoothstep(0.76, 0.8, n3(vec3(p * 2.3, float(i) + 11.0)) * 0.7 + n3(vec3(p * 13.0, float(i) + 3.0)) * 0.3 + 0.07 * smoothstep(0.55, 1.1, length(p)));
 				vec3 paper = st.rgb * vec3(0.98, 0.95, 0.88) * (0.9 + 0.14 * n3(vec3(p * 9.0, 1.0)));
-				paper = mix(paper, vec3(0.86, 0.8, 0.68), max(sc, sc2) * 0.8 + 0.12);
+				paper = mix(paper, vec3(0.86, 0.8, 0.68), max(sc, sc2) * 0.5 + 0.1);
 				float on = st.a * (1.0 - worn);
 				col = mix(col, paper, on);
 				g3 *= 1.0 - 0.75 * on;
@@ -406,8 +409,8 @@ void fragment() {
 		float a = n3(lp * 420.0);
 		g3 = (vec3(n3((lp + vec3(h, 0.0, 0.0)) * 420.0), n3((lp + vec3(0.0, h, 0.0)) * 420.0), n3((lp + vec3(0.0, 0.0, h)) * 420.0)) - a) * 0.5 * seen(420.0, w);
 		vec3 base = col;
-		col *= 0.78 + 0.3 * n3(lp * 45.0) + 0.1 * a;
-		col = mix(col, mix(base, vec3(0.9, 0.74, 0.52), 0.55), smoothstep(0.25, 0.6, UV2.y * 0.7 + 0.5 * n3(lp * 90.0) - 0.2) * 0.7);
+		col *= 0.86 + 0.16 * n3(lp * 45.0) + 0.1 * a;
+		col = mix(col, mix(base, vec3(0.9, 0.74, 0.52), 0.55), smoothstep(0.1, 0.75, UV2.y * 0.7 + 0.3 * n3(lp * 90.0) + 0.25 * n3(lp * 210.0) - 0.25) * 0.42);
 		if (UV2.x > 0.0) {
 			float ed = UV2.x - abs(q.y);
 			col *= 1.0 - 0.35 * line(ed, 0.0048, 0.0014, pq);
@@ -432,10 +435,10 @@ void fragment() {
 		col *= mix(1.0, 0.84 + 0.28 * (0.5 + 0.25 * (sin(c.x * 3500.0) + sin(c.y * 3500.0))), f);
 		float h = 0.004;
 		float o = n3(lp * 23.0) + 0.5 * n3(lp * 51.0);           // (it is crumpled all over)
-		g3 = (vec3(n3((lp + vec3(h, 0.0, 0.0)) * 23.0) + 0.5 * n3((lp + vec3(h, 0.0, 0.0)) * 51.0), n3((lp + vec3(0.0, h, 0.0)) * 23.0) + 0.5 * n3((lp + vec3(0.0, h, 0.0)) * 51.0), n3((lp + vec3(0.0, 0.0, h)) * 23.0) + 0.5 * n3((lp + vec3(0.0, 0.0, h)) * 51.0)) - o) / h * 0.0105;
-		col *= 0.84 + 0.2 * o * 0.75;
-		col = mix(col, mix(base, WHITE, 0.42), smoothstep(0.3, 0.62, UV2.y * 0.7 + 0.5 * n3(lp * 60.0) - 0.15) * 0.5);
-		col = mix(col, col * vec3(0.72, 0.62, 0.5), smoothstep(0.58, 0.85, n3(lp * 13.0 + 5.0)) * 0.45);
+		g3 = (vec3(n3((lp + vec3(h, 0.0, 0.0)) * 23.0) + 0.5 * n3((lp + vec3(h, 0.0, 0.0)) * 51.0), n3((lp + vec3(0.0, h, 0.0)) * 23.0) + 0.5 * n3((lp + vec3(0.0, h, 0.0)) * 51.0), n3((lp + vec3(0.0, 0.0, h)) * 23.0) + 0.5 * n3((lp + vec3(0.0, 0.0, h)) * 51.0)) - o) / h * 0.0052;
+		col *= 0.92 + 0.08 * o;
+		col = mix(col, mix(base, WHITE, 0.42), smoothstep(0.2, 0.8, UV2.y * 0.75 + 0.35 * n3(lp * 60.0) + 0.15 * n3(lp * 190.0) - 0.2) * 0.3);
+		col = mix(col, col * vec3(0.72, 0.62, 0.5), smoothstep(0.55, 0.9, n3(lp * 13.0 + 5.0)) * 0.22);
 		col += col * rim * 0.25;
 		rough = 0.88; spec = 0.18;
 	} else if (kind == 8) {                                // ---- a zip: its tape, its teeth
@@ -466,7 +469,7 @@ void fragment() {
 		float fuzz = n3(vec3(s * vec2(9.0, 7.0), 3.0)) * 0.6 + n3(lp * 900.0) * 0.4;
 		if (k == 4) {                                       // ribbing: two up, two down
 			float r = 0.5 + 0.5 * sin(s.x * 1.5708);
-			c *= mix(0.86, 0.5 + 0.56 * smoothstep(0.1, 0.6, r), 1.0 - smoothstep(0.4, 1.2, ps));
+			c *= mix(0.9, 0.62 + 0.42 * smoothstep(0.05, 0.65, r), 1.0 - smoothstep(0.4, 1.2, ps));
 			g.x = -cos(s.x * 1.5708) * 0.5 * near;
 		}
 		c *= mix(0.88, 0.46 + 0.58 * yarn + 0.14 * (fuzz - 0.5), near);
@@ -481,10 +484,11 @@ void fragment() {
 		vec3 rd = normalize(lp - eye);
 		vec4 c = glass(p, rd, col, UV2.x, int(UV2.y + 0.5));
 		col = c.rgb;
-		glow = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2)) * 0.1;
+		glow = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2)) * 0.16;
 		float fr = 0.05 + 0.75 * pow(1.0 - clamp(dot(-rd, p), 0.0, 1.0), 4.0);
 		N = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(p, 0.0)).xyz);
-		col = mix(col, room(inv * reflect(-VIEW, N), 0.0), fr);
+		vec3 rm = room(inv * reflect(-VIEW, N), 0.0);
+		col = mix(col, rm, fr) + 0.5 * smoothstep(0.93, 0.98, rm.b);   // (windows, small and bright)
 		rough = 0.07; spec = 0.65;
 	} else if (kind == 11) {                               // ---- polished cane
 		float sd = UV2.y * 57.0;
@@ -495,7 +499,10 @@ void fragment() {
 		col = mix(col, room(rv, 0.25), 0.05 + 0.4 * rim);
 		rough = 0.33; spec = 0.45;
 	} else if (kind == 12) {                               // ---- felt
-		col *= 0.8 + 0.3 * n3(lp * 420.0) + 0.1 * n3(lp * 40.0);
+		if (UV2.x > 0.5) {                                // (a woolly ball: its cut ends)
+			float t = n3(lp * 400.0) * 0.6 + n3(lp * 900.0) * 0.4;
+			col *= 0.5 + 0.75 * t + 0.35 * rim;
+		} else { col *= 0.8 + 0.3 * n3(lp * 420.0) + 0.1 * n3(lp * 40.0); }
 		rough = 0.95; spec = 0.1;
 	} else if (kind == 13) {                               // ---- a patch, sewn on by hand
 		float a = every(q.x + 0.006, 0.024, 0.5, pq);
