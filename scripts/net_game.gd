@@ -2645,6 +2645,14 @@ func held_disguises(r: Node3D) -> Array:
 	return out
 
 
+# Host: how long till a push of ours gets to whoever that is, and we have seen it (s). 0: it is one of our own, or a real prop.
+func push_takes(node: Node3D) -> float:
+	if not node is RemotePlayer:
+		return 0.0
+	var owner := _minion_owner(node.eid)
+	return clampf(ping_to(owner if owner != 0 else peer_of(node)) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
+
+
 # Host: where a ride has taken them by the moment `t`: Rides.brought's answer ({}: they don't ride).
 func _taken_on(rec: Dictionary, t: float) -> Dictionary:
 	var at: float = rec.get("ride_at", -1.0)
