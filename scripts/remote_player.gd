@@ -15,6 +15,7 @@ const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
 const Rides = preload("res://scripts/rides.gd")
 const KnockHeard = preload("res://scripts/knock_heard.gd")
+const ShoveSeen = preload("res://scripts/shove_seen.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
 var role := ""
@@ -153,6 +154,7 @@ const VANISH_LATE := 0.5   # s: positions sent before the word that they vanishe
 
 func vanish(seconds := 7.0) -> void:
 	_vanished = true
+	_forget_going()
 	_vanish_left = seconds
 	_vanished_at = _here()
 	if _aura:
@@ -184,6 +186,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 	_target_pos = pos
 	_target_yaw = yaw
 	var here := _here()
+	_told_at = here
 	if at >= 0.0:
 		var lag := here - at
 		if not _off_set:
@@ -205,6 +208,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		var jump := _snaps.is_empty() or (_snaps[-1][1] as Vector3).distance_to(pos) > maxf(3.0, 40.0 * (at - float(_snaps[-1][0])))
 		if not _has_state or jump:
 			_snaps.clear()
+			_forget_going()
 			_rides_by = -1.0
 			global_position = pos
 			rotation.y = yaw
@@ -279,6 +283,7 @@ func _rebuild() -> void:
 	if _heard != null:
 		_heard.end()
 		_heard = null
+	_forget_going()
 	if role == "":
 		return
 	var h: float
@@ -519,11 +524,17 @@ func _process(delta: float) -> void:
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
 	var sm := _shown(delta)
 	_not_through(sm)
+	if _going != null:
+		sm = _going.drawn(delta, sm, _snaps)
+		if _going.over:
+			_forget_going()
+		if not snap:   # (what is seen of them is what is run into here, as it is of a real one)
+			_box_lies(sm[2] if _going != null else _pose_to)
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
 		if _heard == null:
 			_heard = KnockHeard.new(self, form)
-		_heard.drawn(_snaps, _drawn_at, Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * Vector3(0.0, PropLib.height(form) * 0.5, 0.0))
+		_heard.drawn(_snaps, _drawn_at, Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * Vector3(0.0, PropLib.height(form) * 0.5, 0.0), _going != null)
 	if snap:
 		if _visual:
 			_visual.top_level = true
@@ -563,11 +574,59 @@ func blown(push_at: Callable) -> void:
 		var push: Vector3 = push_at.call(_snaps[-1][1])
 		if push != Vector3.ZERO:
 			_heard.may_go(push.limit_length(30.0))   # (as main.gd _send_off)
+			sets_off(push.limit_length(30.0))
+
+
+# Shoved, they set off at once on this screen too, as a real prop does (shove_seen.gd: their own game's word comes later). null: they are drawn by that.
+var _going: RefCounted = null
+var _told_at := -INF         # when we last heard of them
+
+
+# How far from their middle is that? (INF: they look like no loose prop)
+func off_from(at: Vector3) -> float:
+	if _snaps.is_empty() or _vanished or form == "" or not PropLib.TYPES.has(form) or PropLib.is_fixed(form):
+		return INF
+	if _going != null and _going.making:
+		return _going.near(at)
+	var s: Array = _snaps[-1]
+	return (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * (Vector3.UP * PropLib.height(form) * 0.5)) as Vector3).distance_to(at)
+
+
+# ...and how far may it be to be them?
+func may_be_off() -> float:
+	return ShoveSeen.HERE_GOING if _going != null and _going.making else ShoveSeen.HERE
+
+
+func sets_off(push: Vector3) -> void:
+	if push == Vector3.ZERO or not _has_state or _vanished or _visual == null or not is_inside_tree():
+		return
+	if _going == null or not _going.making:
+		if not ShoveSeen.lies_still(_snaps):
+			return   # (on their own way: the shove only puts them off it)
+		_forget_going()
+		var going := ShoveSeen.new(self, form, _smoothed())
+		if not going.stands():
+			going.end()
+			return
+		_going = going
+	_going.hit(push)
+
+
+func heard_from() -> float:
+	return _here() - _told_at
+
+
+func _forget_going() -> void:
+	if _going != null:
+		_going.end()
+		_going = null
 
 
 func _physics_process(delta: float) -> void:
 	if snap and _has_state:
 		_body_rides()
+	if _going != null:
+		_going.step(delta)
 	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
@@ -630,15 +689,20 @@ func set_pose(t: Transform3D) -> void:
 	if form != "" and PropLib.TYPES.has(form) and _pose_to.basis.is_finite():
 		# (Dec 14) its box lies the way it is drawn (up on edge through a gap, knocked over), so a shot at what you
 		# see hits what is there: the host judges hits on this body
-		var b := PropLib.lying(_pose_to.basis)
-		var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(form, b))
-		if not _shape.transform.is_equal_approx(xf):
-			_shape.transform = xf
+		if _going == null or snap:
+			_box_lies(_pose_to)
+
+
+func _box_lies(pose: Transform3D) -> void:
+	var b := PropLib.lying(pose.basis)
+	var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(form, b))
+	if not _shape.transform.is_equal_approx(xf):
+		_shape.transform = xf
 
 
 # Its box to a door swinging at it (door_leaf.gd): as it is drawn, rocking and all, as a real one's is.
 func solid_shape() -> Array:
-	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose_to)
+	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose if _going != null and not snap else _pose_to)
 
 
 func play_taunt(taunt_name: String) -> void:

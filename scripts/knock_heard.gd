@@ -95,15 +95,16 @@ func _how_it_tips(from: Array) -> void:
 		me._asked = false
 
 
-# Another picture: they are drawn as they were at `now` (by their clock), `mid` is the middle of that.
-func drawn(snaps: Array, now: float, mid: Vector3) -> void:
+# Another picture: they are drawn as they were at `now` (by their clock), `mid` is the middle of that. (`heard`: that much of it has been heard
+# already, as they were set off by the word of the shove itself: shove_seen.gd)
+func drawn(snaps: Array, now: float, mid: Vector3, heard := false) -> void:
 	_pushes = _pushes.filter(func(p: Array) -> bool: return p[1] > _who._here())
 	for s: Array in snaps:
 		if _was.is_empty() or s[0] > _was[0] + 0.0001:
 			_on_to(s.duplicate())
 	while not _then.is_empty() and now >= _then[0][0]:
 		var e: Array = _then.pop_front()
-		if _who._vanished:
+		if _who._vanished or heard:
 			continue
 		if e[1] > 0.0:
 			if _voice == null:

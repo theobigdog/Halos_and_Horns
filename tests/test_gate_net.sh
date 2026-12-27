@@ -81,6 +81,7 @@ for who in host Ben Cal; do
 	check "...neither gate stirs before its crate has got there (drawn at ${r:-?} and ${d:-?})" "awk 'BEGIN {d = ${d:-9} - ${r:-0}; exit !(d < 0.2 && d > -0.2)}'"
 	line=$(same $who real decoy 0.06)
 	check "...and so does his minion, with him nowhere near (${line%|*})" "[ ${line#*|} = 1 ]"
+	check "...one that his minion walks into opens away from it" "grep -q 'gate-seen strolled way 1' '$OUT/$who.log' && ! grep -q 'gate-seen strolled way -1' '$OUT/$who.log'"
 	check "...a gate a joined demon walks into opens away from him" "grep -q 'gate-seen walked way 1' '$OUT/$who.log'"
 	check "...and comes back by itself" "grep -A99 'gate-seen walked way 1' '$OUT/$who.log' | grep -q 'gate-seen walked way 0'"
 	check "...one that somebody asked for from 6 m off stays shut" "! grep -q 'gate-seen far' '$OUT/$who.log'"
@@ -88,6 +89,7 @@ for who in host Ben Cal; do
 done
 check "Ben did ask" "grep -qE 'gate-probe: asking for one [5-9]' '$OUT/Ben.log'"
 check "...and his minion was knocked with him far off" "grep -qE 'gate-probe: knocked the decoy, [0-9]{2}' '$OUT/host.log'"
+check "...and walked through one, with him far off ($(grep -oE 'his minion (walks|got).*' "$OUT/Ben.log" | tr -d '\r' | tr '\n' ' '))" "grep -qE 'gate-probe: his minion walks, [0-9]{2}' '$OUT/Ben.log' && grep -qE 'gate-probe: his minion got to -[1-9]' '$OUT/Ben.log'"
 check "Cal got through" "grep -q 'gate-probe: Cal is through' '$OUT/Cal.log'"
 check "who comes later finds the gate that stands open as it stands ($(grep -oE 'gate-first .*' "$OUT/Late.log" | tr -d '\r'))" "grep -q 'gate-first held way -1 at -1.00' '$OUT/Late.log'"
 check "...as everyone who was there does" "grep -q 'gate-seen held way -1' '$OUT/Cal.log' && ! grep -q 'gate-seen held way 0' '$OUT'/*.log"

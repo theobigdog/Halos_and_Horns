@@ -5677,7 +5677,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.form = types[form_index] if form_index >= 0 and form_index < types.size() else ""
 	m.outfit = player.outfits["demon"]
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
-	m.jump_velocity = player.tuning["jump_velocity"]
+	m.jump_velocity = player.tuning["jump_velocity"] * sqrt(GameRules.f("demon_jump"))   # (as its owner jumps: player.gd)
 	round_root.add_child(m)
 	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
@@ -7636,6 +7636,16 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 		var at: Vector3 = solid[1].origin
 		net.shoved_there(at, push)
 		net.tell_shove(thing, at, push)
+
+
+# Is the middle of any loose prop no further from there than that?
+func prop_within(at: Vector3, far: float) -> bool:
+	for p in props:
+		if is_instance_valid(p) and p.is_in_group("prop") and p.global_position.distance_squared_to(at) < 25.0:
+			var solid := _solid_of(p)
+			if not solid.is_empty() and (solid[1].origin as Vector3).distance_to(at) <= far:
+				return true
+	return false
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:

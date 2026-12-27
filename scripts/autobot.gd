@@ -367,6 +367,8 @@ func _shove_probe(p) -> void:
 	if _shove_n < 0 or (_shove_from > 0.0 and now - _shove_from > SHOVE_FOR):
 		for who: String in _shove_seen:
 			print("shove-seen %d %s %s " % [_shove_n, list[_shove_n].split(":")[0], who], _shove_sums(_shove_seen[who]))
+		if not _shove_seen.is_empty():   # (how much later than the real one the disguise stirs)
+			print("shove-starts %d %s %.3f" % [_shove_n, list[_shove_n].split(":")[0], _shove_starts(_shove_seen["disguise"]) - _shove_starts(_shove_seen["real"])])
 		if _shove_n < 0 and main.net.is_host:   # (the first smite makes its bell, and everything stands still for that: not during a look)
 			main.broadcast_fx("smite", [Vector3(16.0, 0.0, 30.0)])
 		_shove_n += 1
@@ -423,6 +425,14 @@ func _shove_probe(p) -> void:
 		if _shove_from == 0.0 and seen.size() > 20:
 			seen.pop_front()   # (still settling after the last one)
 		seen.append([now, Transform3D(b, at)])
+
+
+# When it first stirred (INF: it never did).
+func _shove_starts(seen: Array) -> float:
+	for s: Array in seen:
+		if (s[1] as Transform3D).origin.distance_to((seen[0][1] as Transform3D).origin) > 0.005:
+			return s[0]
+	return INF
 
 
 # From when it first stirred: how far along the floor its middle got, how far up at most, how long until it was within 5 mm

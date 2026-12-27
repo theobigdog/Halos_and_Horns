@@ -11,6 +11,7 @@
 #   pass:     a fridge, Abe, Ben and Ben's decoy as fridges, each shoved into a crate as hard as an angel can: that goes as far
 #   own:      Abe's decoy walks into real books, Ben's into Ben, who looks like some
 #   plates:   then each of the two walks back, over a pressure plate
+#   edge:     Ben, a barrel, his decoy and Abe's walk to an edge and stop with their middle past it: down they go
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -18,7 +19,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Tell = preload("res://tests/tell_probe.gd")
 const Power = preload("res://scripts/power_links.gd")
 
-const HUNT := 61.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 68.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
 const X := -12.0
 const CRATES := [-3.0, -1.4]     # z of the real crate and of Abe's decoy...
 const BARRELS := [1.4, 3.0]      # ...of the real barrel and of Ben's
@@ -31,6 +32,8 @@ const FRIDGE := "restaurant/fridge_B"
 const WALK := [Vector3(-18, 0, 8), Vector3(-18, 0, 10.5), Vector3(-18, 0, 13), Vector3(-18, 0, 15.5)]      # Abe, his decoy, Ben, his: each 2.5 m from what he walks into
 const PASS := [Vector3(-16, 0, -10.5), Vector3(-16, 0, -13), Vector3(-16, 0, -15.5)]      # Abe, Ben and his decoy, beside the real one
 const OWN := [Vector3(-18, 0, 18.5), Vector3(-18, 0, 21), Vector3(-15.5, 0, 21)]          # Abe's decoy, Ben's, and Ben
+const EDGE := [Vector3(-3, 0.9, -11), Vector3(-3, 0.9, -13.5), Vector3(-3, 0.9, -16)]     # Ben, his decoy, Abe's: up on a block that ends at...
+const EDGE_X := -1.0
 const WALKS := 0.75          # s they walk
 const LOOKS := {             # what -> [from, to (s into the hunt), {who: number of the prop, or [form, near where]}]
 	"lies": [2.0, 7.0, {"real crate": 5}],
@@ -42,6 +45,7 @@ const LOOKS := {             # what -> [from, to (s into the hunt), {who: number
 			"real Ben": ["barrel", WALK[2]], "disguise Ben": ["barrel", WALK[3]], "real books": 8, "disguise books": 9}],
 	"pass": [44.5, 48.5, {"real fridge": 10, "Abe fridge": [FRIDGE, PASS[0]], "Ben fridge": [FRIDGE, PASS[1]], "decoy fridge": [FRIDGE, PASS[2]],
 			"real crate": 11, "Abe crate": 12, "Ben crate": 13, "decoy crate": 14}],
+	"edge": [63.0, 66.6, {"real Ben": ["barrel", EDGE[0]], "disguise Ben": ["barrel", EDGE[1]], "disguise Abe": ["barrel", EDGE[2]]}],
 	"own": [52.5, 56.5, {"real books": 15, "disguise books": ["books", OWN[2]]}],
 }
 const SWINGS := {"shuts": [17.5, 20.0], "opens": [20.9, 23.0]}
@@ -125,6 +129,7 @@ func _walkers(p, t: float, abe: bool) -> void:
 		_face(p, -PI / 2.0 if t < 41.0 else 0.0)
 	if _once("over the plates", t > 56.8) and is_instance_valid(p.minion):
 		p.minion.walk_to(Vector3(-21.6, 0, p.minion.global_position.z))
+	_to_the_edge(p, t, abe)
 	for from: float in [38.0, 53.5]:
 		if _once("off at %.0f" % from, t > from) and is_instance_valid(p.minion):
 			p.minion.walk_to(p.minion.global_position + Vector3(40, 0, 0))
@@ -134,6 +139,28 @@ func _walkers(p, t: float, abe: bool) -> void:
 					m.stop()
 					m._fidget_timer = INF)
 		if _once("stop at %.0f" % from, t > from + WALKS) and is_instance_valid(p.minion):
+			p.minion.stop()
+			p.minion._fidget_timer = INF
+
+
+func _to_the_edge(p, t: float, abe: bool) -> void:
+	if _once("up there", t > 60.9) and not abe:
+		p.force_possess("barrel")
+	if _once("decoys up there", t > 61.6):
+		_send_out(p, "barrel", EDGE[2 if abe else 1])
+	if t < 63.6:
+		return
+	var stops: float = EDGE_X + PropLib.half_width("barrel") * 0.5 - pow(PropLib.speed("barrel"), 2.0) / 70.0
+	if not abe and not _done.has("he stops"):
+		p.pivot.rotation.y = 0.0
+		if p.global_position.x < stops:
+			p.test_input = {"dir": Vector2(1, 0)}
+		else:
+			_done["he stops"] = true
+	if is_instance_valid(p.minion):
+		if _once("its walk", true):
+			p.minion.walk_to(p.minion.global_position + Vector3(40, 0, 0))
+		if p.minion.global_position.x > stops and _once("it stops", true):
 			p.minion.stop()
 			p.minion._fidget_timer = INF
 
@@ -190,7 +217,7 @@ func _host(p, t: float) -> void:
 
 # The later three: who is where, and the hard shove (an angel's, and he runs as fast as they can: 10 m/s).
 func _place_them(ben: int, cal: int, t: float) -> void:
-	for e: Array in [[33.8, WALK[0], WALK[2]], [41.2, PASS[0], PASS[1]], [48.8, Vector3(-10, 0, 14), OWN[2]]]:
+	for e: Array in [[33.8, WALK[0], WALK[2]], [41.2, PASS[0], PASS[1]], [48.8, Vector3(-10, 0, 14), OWN[2]], [60.4, Vector3(-3, 0.9, -18.5), EDGE[0]]]:
 		if _once("places at %.0f" % e[0], t > e[0]):
 			main.net.teleport_player(1, e[1])
 			main.net.teleport_player(ben, e[2])

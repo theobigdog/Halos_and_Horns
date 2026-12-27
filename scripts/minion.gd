@@ -17,7 +17,6 @@ const Skills = preload("res://scripts/skills.gd")
 
 var form := ""                 # prop type, or "" for a demon body
 var outfit := {}                 # its owner's demon outfit
-var speed := 6.5
 var fall_gravity := 13.0
 var jump_velocity := 5.6
 var steering := false          # the owner is holding the key
@@ -64,7 +63,6 @@ func _ready() -> void:
 	add_child(_look)
 	shape.position.y = h / 2.0
 	add_child(shape)
-	speed = PropLib.speed(form)
 
 
 func bounce(up_speed: float) -> bool:
@@ -136,6 +134,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		global_position = here
 		velocity = Vector3.ZERO
+		_tip.forget()
 		return
 	if _shove != null and _to_go() != Vector3.ZERO:
 		_own_way()
@@ -151,10 +150,10 @@ func _physics_process(delta: float) -> void:
 
 	var want := Vector3.ZERO
 	if _has_target:
-		want = _to_go().normalized() * speed
+		want = _to_go().normalized() * Player.demon_walk(form)
 		if want == Vector3.ZERO and not steering:
 			_has_target = false     # arrived after a wander
-	elif not steering:
+	elif not steering and not _tip.off and not _tip.busy():
 		_idle(delta)
 	_walks = want != Vector3.ZERO
 	if _walks:
@@ -163,13 +162,14 @@ func _physics_process(delta: float) -> void:
 	# Accelerate and stop like a player does (not an instant glide).
 	var flat := Vector2(velocity.x, velocity.z)
 	var goal := Vector2(want.x, want.z)
-	var rate := (45.0 if goal != Vector2.ZERO else 35.0) if on_floor else 12.0
+	var rate := (45.0 if goal != Vector2.ZERO else 35.0) if on_floor else 12.0 if goal != Vector2.ZERO else 0.0   # (in the air nothing slows it: player.gd)
 	flat = flat.move_toward(goal, rate * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
 
 	if flat.length() > 0.5:
-		rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta)
+		if _walks:   # (not as it slides off something: a box turned aside catches on the edge)
+			rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta)
 		# People hop now and then while running about, and when something's in the way.
 		_hop_timer -= delta
 		if on_floor and (_hop_timer <= 0.0 or (is_on_wall() and _stuck_time > 0.15)):
@@ -190,12 +190,21 @@ func _physics_process(delta: float) -> void:
 		brush *= slow
 		velocity.y = maxf(velocity.y, -DeepWater.SINK)
 	var pushed := velocity
+	var tips := _tip.push(rotation.y)
+	var was_at := global_position
+	velocity += tips
 	move_and_slide()
+	if tips != Vector3.ZERO:   # (that is not its own speed: player.gd)
+		var own := pushed.slide(get_wall_normal()) if is_on_wall() and pushed.dot(get_wall_normal()) < 0.0 else pushed
+		velocity.x = own.x
+		velocity.z = own.z
 	if on_floor and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:   # (up a step, or over something low, as its owner goes: Dec 27)
 		_step_lift = maxf(_step_lift - Player.step_onto(self, pushed, delta), -Player.STEP_HEIGHT)
 	velocity.x /= brush
 	velocity.z /= brush
 	_ride_check()
+	if _walks:
+		Player.push_gates(self, pushed, _bump_ready, true)
 	Player.run_into(self, pushed, _bump_ready)
 	_been_by()
 	# Never stand on anyone's head: hop off sideways (same as players do).
@@ -216,6 +225,68 @@ func _physics_process(delta: float) -> void:
 			velocity.z = away.z * 4.0
 			global_position += away * 0.06
 			break
+	_tip_step(delta, global_position - was_at)
+
+
+# ---------- its middle past the edge of what it stands on (Dec 27: it stayed up there) ----------
+# Then it slides off as its owner would, by the same code (tipping.gd): walking, upright, as they with Shift held; standing about it goes over
+# on the edge, and lies as it came down till it walks again. Nothing else rocks it. What a shove has put there, or a ride has, isn't touched.
+const Tipping = preload("res://scripts/tipping.gd")
+var _tip := Tipping.new()
+var _lies_as_left := false
+# (what tipping.gd asks of whoever it moves)
+var _move_dir: Vector2:
+	get: return Vector2.ONE if _walks else Vector2.ZERO
+var _fit: Basis:
+	get: return _shape.transform.basis
+var shape_node: CollisionShape3D:
+	get: return _shape
+var _pinned_by: Dictionary:
+	get: return _walks_by
+var possessed_index := -1
+var _shells := []
+var _hoops := []
+
+func shown_yaw() -> float:
+	return rotation.y
+
+func is_dashing() -> bool:
+	return false
+
+func hull() -> PackedVector3Array:
+	return Player.hull_of(form, _look, _look_built)
+
+func _not_us() -> Array[RID]:
+	return _not_in_way()
+
+
+func _tip_step(delta: float, moved: Vector3) -> void:
+	if form == "" or PropLib.is_fixed(form) or not _ride_on.is_empty() or DeepWater.depth_at(get_tree(), global_position) > _tall() * 0.5:
+		_tip.forget()
+		return
+	_tip.jolts = false
+	_tip.step(self, delta, _walks, _lies_as_left, _pose.basis)
+	if _lies_as_left or _walks:
+		return
+	var b := _tip.pose() if _tip.busy() or _tip.just_fell else Player.goes_on(form, _pose.basis, moved, rotation.y, is_on_floor(), delta)
+	if b == _pose.basis and _lift == 0.0 and b == Basis():
+		return
+	_lie_as(b, _tip.lifted(self, b, _tall(), _lift, delta))
+	_box_follows()
+
+
+# Our box lies the way we do once there is room for it to (player.gd _box_lies).
+func _box_follows() -> void:
+	var to := PropLib.lying(_pose.basis) if _pose.basis.y.y < 0.7 and not Tipping.is_round(form) else Basis()
+	if to.is_equal_approx(_fit):
+		return
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape
+	q.transform = global_transform * Transform3D(to, Vector3.UP * (PropLib.half_tall(form, to) + Player.FIT_LIFT))
+	q.collision_mask = collision_mask
+	q.exclude = _not_in_way()
+	if not get_world_3d().direct_space_state.intersect_shape(q, 8).any(func(h: Dictionary) -> bool: return h["collider"] is PhysicsBody3D and not h["collider"] is CharacterBody3D):
+		_shape.transform = Transform3D(to, Vector3.UP * PropLib.half_tall(form, to))
 
 
 # ---------- on a belt, or in a cabin of the big wheel (Dec 26) ----------
@@ -430,6 +501,7 @@ func shove(impulse: Vector3, drops := false) -> void:
 		velocity.z += dv.z
 		return
 	_under_us.forget()
+	_tip.forget()
 	if _shove == null:
 		var slim := Shoved.slimmer(form, Player.SLIMMER)
 		_shape.shape = slim[0]
@@ -537,6 +609,7 @@ func _shove_step(delta: float) -> void:
 	var look: Array = _shove.look()
 	_lie_as(Basis(Vector3.UP, -rotation.y) * (look[0] as Basis), look[1])
 	if _shove.over:
+		_lies_as_left = true
 		var rests: bool = _shove.rests()
 		var knocked: bool = _shove.knocked
 		_end_shove()
@@ -586,6 +659,7 @@ func _show() -> void:
 func _own_way() -> void:
 	if _shove != null:
 		_end_shove()
+	_lies_as_left = false
 	remove_meta("leans")
 	if not _went_through.is_empty():
 		_let_go_through()
