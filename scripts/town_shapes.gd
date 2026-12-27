@@ -672,36 +672,35 @@ static func _hive(k: Dictionary) -> void:
 	var u0 := 0.35
 	var at := _hive_wall(u0)
 	var lean := Basis(Vector3.RIGHT, PI * 0.5 + 0.24)   # (its axis straight out of the wall there)
-	var mid := Vector3(0, at.y, HIVE_WIDE * 0.945)
+	var mid := Vector3(0, at.y, at.x + 0.004)
 	FK.into(FK.s(k, "x_plastic"), Transform3D(lean, mid), func(t: SurfaceTool) -> void:
-		FK.disc(t, 0.052, 0.006, Color(0.035, 0.018, 0.008), 28, true, 0.2))
-	var lip := []
-	var fat := []
-	for i in 33:
+		FK.disc(t, 0.05, 0.0075, Color(0.035, 0.018, 0.008), 28, true, 0.2))
+	FK.sheet(straw, 32, 12, func(i: int, j: int) -> Array:   # (a ring of it, all round without a seam)
 		var a := TAU * (i % 32) / 32.0
-		lip.append(mid + lean * Vector3(cos(a) * 0.056, 0.004, sin(a) * 0.05))
-		fat.append(Vector2(0.0205, 0.0205))
-	FS._along_uv(straw, lip, fat, Color(0.9, 0.63, 0.24), 10, 0.5, lean * Vector3.UP, false)
+		var b := TAU * (j % 12) / 12.0
+		var r := 0.054 + 0.019 * cos(b)
+		return [mid + lean * Vector3(cos(a) * r, 0.004 + 0.021 * sin(b), sin(a) * r * 0.9), Color(0.9, 0.63, 0.24).darkened(0.3 * maxf(-cos(b), 0.0)), Vector2(i / 32.0 * 0.34, j / 12.0 * 0.12)], false, 0.5)
 	var top := 0.73
 	var crown := 0.575
+	var limb := 0.56   # (where the stub comes out)
 	# the stub: gnarled, thickest where it was sawn from its branch
 	var bark := Color(0.5, 0.38, 0.27)
-	var stub := [Vector3(0.0, crown - 0.045, 0.0), Vector3(0.002, crown + 0.02, 0.0), Vector3(0.006, crown + 0.06, 0.003), Vector3(0.004, crown + 0.1, 0.004), Vector3(-0.004, crown + 0.135, 0.001), Vector3(0.0, top - 0.012, 0.0), Vector3(0.0, top, 0.0)]
+	var stub := [Vector3(0.0, limb - 0.045, 0.0), Vector3(0.002, limb + 0.02, 0.0), Vector3(0.006, limb + 0.06, 0.003), Vector3(0.004, limb + 0.1, 0.004), Vector3(-0.004, limb + 0.135, 0.001), Vector3(0.0, top - 0.012, 0.0), Vector3(0.0, top, 0.0)]
 	var st := FK.s(k, "x_bark")
 	var wide := [0.03, 0.03, 0.0285, 0.029, 0.031, 0.036, 0.041]
 	FK.sweep(st, stub, wide, bark, 12, 0.3, Vector3.RIGHT, false)
 	FK.disc(FK.s(k, "x_rings"), 0.041, top - 0.0002, Color(0.72, 0.56, 0.36), 12, true, 0.3)
-	FK.sweep(st, [Vector3(0.02, crown + 0.092, 0.004), Vector3(0.05, crown + 0.106, 0.012), Vector3(0.085, crown + 0.102, 0.022), Vector3(0.108, crown + 0.112, 0.026)], [0.011, 0.0075, 0.0055, 0.0022], bark.lightened(0.06), 7, 0.6)
+	FK.sweep(st, [Vector3(0.02, limb + 0.092, 0.004), Vector3(0.05, limb + 0.106, 0.012), Vector3(0.085, limb + 0.102, 0.022), Vector3(0.108, limb + 0.112, 0.026)], [0.011, 0.0075, 0.0055, 0.0022], bark.lightened(0.06), 7, 0.6)
 	# a collar of it drawn up round the stub, and the cord that holds it
 	FK.into(FK.s(k, "s_stalk:Straw"), Transform3D(), func(t: SurfaceTool) -> void:
-		FK.turn(t, FK.curve([[0.085, crown - 0.004, Color(0.86, 0.58, 0.2)], [0.066, crown + 0.012], [0.046, crown + 0.02], [0.044, crown + 0.04], [0.05, crown + 0.054], [0.034, crown + 0.058]], 3), 22, 0.4))
+		FK.turn(t, FK.curve([[0.0, crown - 0.02, Color(0.86, 0.58, 0.2)], [0.07, crown - 0.002], [0.056, crown + 0.01], [0.045, crown + 0.02], [0.044, crown + 0.04], [0.05, crown + 0.054], [0.034, crown + 0.058], [0.0, crown + 0.056]], 3), 22, 0.4))
 	var cord := []
 	for i in 49:
 		var a := TAU * i / 14.0
 		cord.append(Vector3(cos(a) * 0.0475, crown + 0.012 + 0.024 * i / 48.0, sin(a) * 0.0475))
 	FS.rope(FK.s(k, "x_rope"), cord, 0.0046, Color(0.62, 0.5, 0.33), 5, 0.3, Vector3.UP)
 	# two leaves still on the twig
-	for e: Array in [[Vector3(0.105, crown + 0.111, 0.026), 0.35, 0.3], [Vector3(0.082, crown + 0.102, 0.021), -1.0, -0.35]]:
+	for e: Array in [[Vector3(0.105, limb + 0.111, 0.026), 0.35, 0.3], [Vector3(0.082, limb + 0.102, 0.021), -1.0, -0.35]]:
 		var bas := Basis(Vector3.UP, e[1]) * Basis(Vector3.BACK, e[2])
 		FK.into(FK.s(k, "x_leaf"), Transform3D(bas, e[0]), func(t: SurfaceTool) -> void:
 			FK.sheet(t, 6, 4, func(i: int, j: int) -> Array:

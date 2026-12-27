@@ -87,7 +87,7 @@ static func _cut(st: SurfaceTool, pts: Array, mid: Vector2, z0: float, z1: float
 		var out := Vector2(b.y - a.y, a.x - b.x)
 		if out.dot((a + b) * 0.5 - mid) < 0.0:
 			out = -out
-		if not round:
+		if not round or absf((a - (pts[(i + m - 1) % m] as Vector2)).angle_to(b - a)) > 0.5:   # (a corner in it stays a corner)
 			FK.grp(st)
 		var e := a.distance_to(b)
 		FK.quad(st, [Vector3(a.x, a.y, z0), col, Vector2(0, z0)], [Vector3(b.x, b.y, z0), col, Vector2(e, z0)], [Vector3(b.x, b.y, z1), col, Vector2(e, z1)], [Vector3(a.x, a.y, z1), col, Vector2(0, z1)], Vector3(out.x, out.y, 0))
@@ -274,7 +274,7 @@ static func _cuckoo(k: Dictionary) -> void:
 		_leaf(w, Vector3(sg * 0.15, 0.51, 0.149), -PI * 0.5 + sg * 0.3, 0.09, 0.022, wood)
 	# the dial
 	var at := Vector3(0, 0.507, 0.1465)
-	_ring(k, "x_wood", at - Vector3(0, 0, 0.008), [[0.102, 0.0], [0.102, 0.009], [0.096, 0.014], [0.088, 0.012], [0.084, 0.007]], dark, 40)
+	_ring(k, "x_wood", at - Vector3(0, 0, 0.008), [[0.0, 0.0], [0.102, 0.0], [0.102, 0.009], [0.096, 0.014], [0.088, 0.012], [0.084, 0.007]], dark, 40)
 	_dial(k, "cuckoo", at, 0.0855)
 	_hands(k, "x_bone", at, 0.08, "spade", Color(0.93, 0.89, 0.8), 1.2)
 	# doors and bird
@@ -324,9 +324,16 @@ static func _leaf(st: SurfaceTool, at: Vector3, ang: float, long: float, half: f
 		var w := half * pow(sin(PI * clampf(u * 0.93 + 0.05, 0.0, 1.0)), 0.75) * (1.0 + 0.13 * (1.0 if i % 2 else -1.0))
 		if i == 7:
 			w = 0.0
-		return [at + d * long * u + s * w * v + Vector3(0, 0, 0.011 * (1.0 - v * v) * (1.0 - 0.6 * u) - 0.004), col.darkened(0.22 if j == 3 else 0.0), Vector2(v * 0.03, u * long)], false, 0.3)
-	FK.sheet(st, 1, 1, func(i: int, j: int) -> Array:   # (its back, seen from the side only)
-		return [at + d * long * (0.1 + 0.8 * i) + s * half * (j - 0.5) + Vector3(0, 0, -0.0045), col.darkened(0.3), Vector2(j, i)], true, 0.3)
+		return [at + d * long * u + s * w * v + Vector3(0, 0, 0.011 * (1.0 - v * v) * (1.0 - 0.6 * u) - 0.004), col.darkened(0.22 if j == 3 else 0.0), Vector2(v * 0.03, u * long)], true, 0.3)
+	FK.sheet(st, 7, 1, func(i: int, j: int) -> Array:   # (its flat back, along the same edge)
+		var u := i / 7.0
+		var w := half * pow(sin(PI * clampf(u * 0.93 + 0.05, 0.0, 1.0)), 0.75) * (1.0 + 0.13 * (1.0 if i % 2 else -1.0)) if i < 7 else 0.0
+		return [at + d * long * u + s * w * (j * 2.0 - 1.0) + Vector3(0, 0, -0.004), col.darkened(0.3), Vector2(j, i)], false, 0.3)
+	var stalk := half * pow(sin(PI * 0.05), 0.75) * 0.87
+	FK.grp(st)
+	for j in 6:   # (and across its stalk's end)
+		var p := func(v: float) -> Array: return [at + s * stalk * v + Vector3(0, 0, 0.011 * (1.0 - v * v) - 0.004), col, Vector2.ZERO]
+		FK.tri(st, [at + Vector3(0, 0, -0.004), col, Vector2.ZERO], p.call(j / 3.0 - 1.0), p.call((j + 1) / 3.0 - 1.0), -d)
 
 
 static func _chain(st: SurfaceTool, top: Vector3, foot: float, r: float, col: Color) -> void:
@@ -353,14 +360,16 @@ static func _halo(k: Dictionary) -> void:
 			FK.grp(g, 0.1)
 			FK.tri(g, rib, tip, [at + d * 0.14 + s * sg * w + Vector3(0, 0, z), GOLD, Vector2(sg * w, 0.14)], Vector3.BACK)
 		FK.grp(g, 0.1)
-		FK.tri(g, [at + d * 0.14 - s * w + Vector3(0, 0, z - 0.0006), GOLD, Vector2.ZERO], [at + d * 0.14 + s * w + Vector3(0, 0, z - 0.0006), GOLD, Vector2.ZERO], [at + d * long + Vector3(0, 0, z - 0.0006), GOLD, Vector2.ZERO], Vector3.FORWARD)
-	_ring(k, "x_gilt", at, [[0.17, 0.0], [0.176, 0.03], [0.176, 0.045], [0.17, 0.056], [0.158, 0.06], [0.15, 0.054], [0.146, 0.04]], GOLD, 56)
-	_studs(k, "x_ware_china", at + Vector3(0, 0, 0.056), 0.163, 24, 0.0062, Color(0.97, 0.95, 0.92))
+		FK.tri(g, [at + d * 0.14 - s * w + Vector3(0, 0, z), GOLD, Vector2.ZERO], [at + d * 0.14 + s * w + Vector3(0, 0, z), GOLD, Vector2.ZERO], [at + d * long + Vector3(0, 0, z), GOLD, Vector2.ZERO], Vector3.FORWARD)
+		FK.grp(g, 0.1)   # (its root, inside the rim)
+		FK.tri(g, rib, [at + d * 0.14 - s * w + Vector3(0, 0, z), GOLD, Vector2.ZERO], [at + d * 0.14 + s * w + Vector3(0, 0, z), GOLD, Vector2.ZERO], -d)
+	_ring(k, "x_gilt", at, [[0.0, 0.0], [0.17, 0.0], [0.17, 0.0, null, true], [0.176, 0.03], [0.176, 0.045], [0.17, 0.056], [0.158, 0.06], [0.15, 0.054], [0.146, 0.04]], GOLD, 56)
+	_studs(k, "x_enamel", at + Vector3(0, 0, 0.056), 0.163, 24, 0.0062, Color(0.97, 0.95, 0.92))
 	var f := at + Vector3(0, 0, 0.0445)
 	_dial(k, "heaven", f, 0.1475)
 	_hands(k, "x_gilt", f, 0.135, "ray", Color(0.55, 0.36, 0.1, 0.0))
 	for sg: float in [-1.0, 1.0]:
-		_wing(FK.s(k, "x_ware_china"), at + Vector3(sg * 0.15, 0.0, 0.02), sg, 0.375, Color(0.97, 0.96, 0.94), 0.1)
+		_wing(FK.s(k, "x_enamel"), at + Vector3(sg * 0.15, 0.0, 0.02), sg, 0.375, Color(0.97, 0.96, 0.94), 0.1)
 	_hoop(g, at + Vector3(0, 0.315, 0.05), 0.095, 0.0085, GOLD, Basis(Vector3.RIGHT, 0.32) * Basis.from_scale(Vector3(1, 1, 0.42)), 40, 8)
 
 
@@ -377,9 +386,11 @@ static func _horns(k: Dictionary) -> void:
 		for sg: float in [-1.0, 1.0]:
 			var st := FK.s(k, "x_iron")
 			FK.grp(st, 0.1)
-			FK.tri(st, [at + d * 0.19 + Vector3(0, 0, 0.042), IRON, Vector2.ZERO], [at + d * long + Vector3(0, 0, 0.018), IRON, Vector2(0, 0.1)], [at + d * 0.19 + s * sg * 0.026 + Vector3(0, 0, 0.016), IRON, Vector2(0.03, 0)], Vector3(s.x * sg, s.y * sg, 1.0))
+			FK.tri(st, [at + d * 0.19 + Vector3(0, 0, 0.042), IRON, Vector2.ZERO], [at + d * long + Vector3(0, 0, 0.018), IRON, Vector2(0, 0.1)], [at + d * 0.19 + s * sg * 0.026 + Vector3(0, 0, 0.0158), IRON, Vector2(0.03, 0)], Vector3(s.x * sg, s.y * sg, 1.0))
 			FK.grp(st, 0.1)
-			FK.tri(st, [at + d * 0.19 + Vector3(0, 0, 0.002), IRON, Vector2.ZERO], [at + d * long + Vector3(0, 0, 0.0176), IRON, Vector2(0, 0.1)], [at + d * 0.19 + s * sg * 0.026 + Vector3(0, 0, 0.0156), IRON, Vector2(0.03, 0)], Vector3(s.x * sg, s.y * sg, -1.0))
+			FK.tri(st, [at + d * 0.19 + Vector3(0, 0, 0.002), IRON, Vector2.ZERO], [at + d * long + Vector3(0, 0, 0.018), IRON, Vector2(0, 0.1)], [at + d * 0.19 + s * sg * 0.026 + Vector3(0, 0, 0.0158), IRON, Vector2(0.03, 0)], Vector3(s.x * sg, s.y * sg, -1.0))
+			FK.grp(st, 0.1)   # (and its foot, inside the rim)
+			FK.tri(st, [at + d * 0.19 + Vector3(0, 0, 0.042), IRON, Vector2.ZERO], [at + d * 0.19 + Vector3(0, 0, 0.002), IRON, Vector2.ZERO], [at + d * 0.19 + s * sg * 0.026 + Vector3(0, 0, 0.0158), IRON, Vector2(0.03, 0)], -d)
 	_ring(k, "x_iron", at, [[0.0, 0.0], [0.205, 0.0], [0.205, 0.0, null, true], [0.216, 0.014], [0.216, 0.05], [0.208, 0.062], [0.208, 0.062, null, true], [0.183, 0.066], [0.183, 0.066, null, true], [0.176, 0.05], [0.174, 0.038]], IRON, 48)
 	_studs(k, "x_iron", at + Vector3(0, 0, 0.0635), 0.196, 12, 0.0095, IRON.lightened(0.12), PI / 12.0)
 	var f := at + Vector3(0, 0, 0.0405)
@@ -389,7 +400,7 @@ static func _horns(k: Dictionary) -> void:
 		var root := at + Vector3(sg * 0.11, 0.17, 0.045)
 		_horn(FK.s(k, "x_bone"), [root, root + Vector3(sg * 0.1, 0.05, 0.008), root + Vector3(sg * 0.19, 0.13, 0.014), root + Vector3(sg * 0.2, 0.225, 0.008), root + Vector3(sg * 0.14, 0.3, 0.0)], 0.046, Color(0.33, 0.12, 0.09), 12)
 		FK.into(FK.s(k, "x_iron"), Transform3D(Basis(Vector3.BACK, -sg * 1.05), root + Vector3(sg * 0.008, 0.004, 0)), func(t: SurfaceTool) -> void:   # (the cup it sits in)
-			FK.turn(t, [[0.05, -0.02, IRON], [0.056, 0.0], [0.056, 0.022], [0.05, 0.028], [0.044, 0.022]], 14))
+			FK.turn(t, [[0.0, -0.02, IRON], [0.05, -0.02], [0.056, 0.0], [0.056, 0.022], [0.05, 0.028], [0.044, 0.022], [0.0, 0.02]], 14))
 		# a chain each side of the blade, a hook on its end
 		var x := sg * 0.125
 		_chain(FK.s(k, "x_iron"), Vector3(x, 0.19, 0.035), 0.075, 0.0085, IRON.lightened(0.05))
@@ -490,7 +501,7 @@ static func _grandfather(k: Dictionary) -> void:
 			neck.append(Vector3(sg * lerpf(0.232, 0.052, u), top + 0.016 + 0.125 * smoothstep(0.1, 0.95, u), 0.125))
 			nr.append(Vector2(0.019, 0.016))
 		FK.sweep(w, neck, nr, dark, 8, 0.2, Vector3.UP)
-		_ring(k, "x_gilt", Vector3(sg * 0.05, top + 0.142, 0.139), [[0.026, -0.03], [0.026, 0.002], [0.018, 0.008], [0.009, 0.004], [0.0, 0.01]], BRASS, 18)
+		_ring(k, "x_gilt", Vector3(sg * 0.05, top + 0.142, 0.139), [[0.0, -0.03], [0.026, -0.03], [0.026, 0.002], [0.018, 0.008], [0.009, 0.004], [0.0, 0.01]], BRASS, 18)
 		var back := [Vector2(sg * 0.235, top - 0.001)]
 		for i in 15:
 			back.append(Vector2((neck[i] as Vector3).x, (neck[i] as Vector3).y))
@@ -533,7 +544,7 @@ static func _mantel(k: Dictionary) -> void:
 		var u := i / 8.0
 		half.append(Vector2(lerpf(0.245, 0.142, u), 0.092 + 0.103 * pow(u, 2.3)))
 	half.append_array(_arc(c, 0.155, 0.17, PI * 0.5, 16))
-	_cut(w, _mirrored(half), Vector2(0, 0.15), -0.066, 0.066, WALNUT, true, true)
+	_cut(w, _mirrored(half), Vector2(0, 0.064), -0.066, 0.066, WALNUT, true, true)
 	_ring(k, "x_gilt", Vector3(c.x, c.y, 0.0655), [[0.137, 0.0], [0.139, 0.01], [0.134, 0.02], [0.125, 0.0225], [0.117, 0.017], [0.114, 0.008]], BRASS, 48)
 	var f := Vector3(c.x, c.y, 0.0755)
 	_dial(k, "enamel", f, 0.1165)
@@ -650,7 +661,7 @@ static func _wheel(k: Dictionary, at: Vector3, r: float, teeth: int, seed: float
 
 # A pillar of white marble; on it a gilded clock with wings and a halo.
 static func _angel(k: Dictionary) -> void:
-	var st := FK.s(k, "x_ware_china")
+	var st := FK.s(k, "x_enamel")
 	var mar := FK.s(k, "x_stone")
 	FK.chunk(mar, Vector3(0, 0.035, 0), Vector3(0.42, 0.07, 0.42), 0.008, MARBLE)
 	FK.turn(mar, FK.curve([[0.0, 0.068, MARBLE], [0.185, 0.07], [0.196, 0.09], [0.185, 0.112], [0.165, 0.12], [0.163, 0.132], [0.172, 0.146], [0.16, 0.162], [0.142, 0.175]], 3), 32)
@@ -665,7 +676,7 @@ static func _angel(k: Dictionary) -> void:
 		FK.turn(t, FK.curve([[0.0, 0.0, GOLD], [0.12, 0.002], [0.12, 0.018], [0.075, 0.032], [0.05, 0.05], [0.06, 0.09], [0.0, 0.095]], 3), 28))
 	var z := 0.075
 	_ring(k, "x_gilt", c, [[0.0, -z], [0.16, -z], [0.16, -z, null, true], [0.178, -z + 0.008], [0.182, -z + 0.022], [0.172, -z + 0.034], [0.172, z - 0.034], [0.182, z - 0.022], [0.18, z - 0.006], [0.17, z], [0.158, z - 0.002], [0.152, z - 0.012]], GOLD, 56)
-	_studs(k, "x_ware_china", c + Vector3(0, 0, z - 0.0015), 0.17, 24, 0.0062, Color(0.97, 0.95, 0.92))
+	_studs(k, "x_enamel", c + Vector3(0, 0, z - 0.0015), 0.17, 24, 0.0062, Color(0.97, 0.95, 0.92))
 	var f := c + Vector3(0, 0, z - 0.0105)
 	_dial(k, "heaven", f, 0.1535)
 	_hands(k, "x_gilt", f, 0.14, "ray", Color(0.55, 0.36, 0.1, 0.0))
@@ -745,7 +756,7 @@ static func _coffin(k: Dictionary) -> void:
 		var root := Vector3(sg * 0.16, 1.77, 0.0)
 		_horn(FK.s(k, "x_bone"), [root, root + Vector3(sg * 0.09, 0.075, 0.01), root + Vector3(sg * 0.185, 0.13, 0.015), root + Vector3(sg * 0.235, 0.215, 0.01), root + Vector3(sg * 0.205, 0.31, 0.0)], 0.05, Color(0.33, 0.12, 0.09), 12)
 		FK.into(FK.s(k, "x_iron"), Transform3D(Basis(Vector3.BACK, -sg * 0.8), root), func(t: SurfaceTool) -> void:
-			FK.turn(t, [[0.056, -0.03, IRON], [0.061, 0.0], [0.061, 0.022], [0.054, 0.029], [0.047, 0.022]], 14))
+			FK.turn(t, [[0.0, -0.03, IRON], [0.056, -0.03], [0.061, 0.0], [0.061, 0.022], [0.054, 0.029], [0.047, 0.022], [0.0, 0.02]], 14))
 	for i in 5:
 		var h: float = [0.05, 0.08, 0.125, 0.08, 0.05][i]
 		FK.into(FK.s(k, "x_iron"), Transform3D(Basis(), Vector3(-0.09 + 0.045 * i, 1.778, 0.0)), func(t: SurfaceTool) -> void:
