@@ -246,6 +246,7 @@ func _spots(world: Node, graphics: Node) -> void:
 	for f in 30:
 		await process_frame
 	Engine.time_scale = 0.0
+	paused = true         # (lamps that flicker by the wall clock hold still too)
 	var name := str(args["map"]).get_file().get_basename()
 	var all: Array = JSON.parse_string(FileAccess.get_file_as_string(str(args["spots"])))
 	all = all.filter(func(p: Dictionary) -> bool: return p["map"] == name and p["seen"] and float(p["cm2"]) >= float(args.get("least", "0")))
@@ -271,11 +272,13 @@ func _spots(world: Node, graphics: Node) -> void:
 		far = maxf(far, 0.25)
 		var pics: Array[PackedByteArray] = []
 		var first: Image
-		for j in 7:
+		var rest: Array[PackedByteArray] = []      # (four more from one place: what jumps there too is a lamp, not a fight)
+		for j in 11:
 			var a := TAU * j / 7.0
 			cam.position = at + best * far
 			cam.look_at(at, Vector3.UP if absf(best.y) < 0.95 else Vector3.RIGHT)
-			cam.position += (cam.basis.x * cos(a) + cam.basis.y * sin(a) + cam.basis.z * sin(a * 2.0)) * 0.0001
+			if j < 7:
+				cam.position += (cam.basis.x * cos(a) + cam.basis.y * sin(a) + cam.basis.z * sin(a * 2.0)) * 0.0001
 			for f in 6 if j == 0 else 2:
 				await process_frame
 			await RenderingServer.frame_post_draw
@@ -283,7 +286,7 @@ func _spots(world: Node, graphics: Node) -> void:
 			img.convert(Image.FORMAT_RGB8)
 			if first == null:
 				first = img
-			pics.append(img.get_data())
+			(pics if j < 7 else rest).append(img.get_data())
 		var on := PackedByteArray()
 		on.resize(SIDE * SIDE)
 		var diff := PackedByteArray()
@@ -298,6 +301,10 @@ func _spots(world: Node, graphics: Node) -> void:
 					lo = mini(lo, x)
 					hi = maxi(hi, x)
 				most = maxi(most, hi - lo)
+				if hi - lo > 9:
+					for pic: PackedByteArray in rest:
+						if absi(pic[q + c] - rest[0][q + c]) > 4:
+							most = -999
 			if most > 9:
 				on[q / 3] = most
 				diff[q] = 255

@@ -691,8 +691,9 @@ static func _mound(kv: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -
 	# (the parapet: finish2_b14.gd)
 	# the front slit's sill and lintel (dressed, standing proud), its bars
 	var ir := RV._s(kv, "iron")
-	_blk(st, Vector3(SLIT[0] - 0.12, SLIT[2] - 0.12, PZ1 - 0.02), Vector3(SLIT[1] + 0.12, SLIT[2], PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
-	_blk(st, Vector3(SLIT[0] - 0.14, SLIT[3], PZ1 - 0.02), Vector3(SLIT[1] + 0.14, SLIT[3] + 0.16, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
+	# (its sill and its lintel stand 3 mm into the slit: flush with the wall's own edges, they flickered)
+	_blk(st, Vector3(SLIT[0] - 0.12, SLIT[2] - 0.12, PZ1 - 0.02), Vector3(SLIT[1] + 0.12, SLIT[2] + 0.003, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
+	_blk(st, Vector3(SLIT[0] - 0.14, SLIT[3] - 0.003, PZ1 - 0.02), Vector3(SLIT[1] + 0.14, SLIT[3] + 0.16, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
 	var ic: Color = pl["iron"]
 	for bar: Array in _bars():
 		var p0: Vector3 = bar[0]
