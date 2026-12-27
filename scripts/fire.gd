@@ -45,6 +45,8 @@ var _scorch: Decal
 var _mark: MeshInstance3D         # ...or, where the ground is not one open plane, a box it is drawn through
 var lay: RefCounted               # what it lies on (fire_lay.gd), once lit
 var _to_lay := false
+var _mats := {}                   # its own materials, that know what it lies on
+var _mats_made := false
 var _up := Vector3.UP             # the surface normal where it landed
 var _light: OmniLight3D
 var _voice: AudioStreamPlayer3D
@@ -63,7 +65,10 @@ const BALL_OUT := 1.17            # how far out the ball goes itself (x radius)
 const FLAMES_UP := 2.3            # how high the tongues go (x radius): any floor lower than that over it cuts them off
 const TRAIL_STEP := 0.014         # seconds between the comet's tail blobs
 
+const FEEL_FROM := 0.3            # seconds before it comes down its ground is felt out
+
 static var _cache := {}
+static var _felt_in := -1         # the last frame in which one of them felt out its ground
 
 
 # --- shaders ---------------------------------------------------------------------------------
@@ -126,6 +131,11 @@ vec4 lay_on(vec3 w) {
 	vec2 g = lay_ground(d);
 	return vec4(lay_at.x + d.x, lay_at.y + g.r + lay_under(w.y - lay_at.y, g.g), lay_at.z + d.y, g.g);
 }
+// how much of a flame is left there: none behind a wall that ends the fire
+float lay_in(vec2 d) {
+	float out_to = textureLod(lay_out, vec2(atan(d.y, d.x) / 6.2831853 + 0.5 / lay_sides, 0.5), 0.0).r;
+	return 1.0 - smoothstep(-0.12, 0.1, length(d) - out_to);
+}
 """
 
 # The roiling ball: a sphere pushed about by rising noise, its top stretched up into licks;
@@ -183,10 +193,12 @@ void fragment() {
 }
 """
 
-# The ball and its glow on ground that is not flat and open. A shell cannot be bent over a stair or an edge without its own faces
-# showing (sheets with straight sides), so there is none: a box round the whole of it, and through every pixel the fire is felt out in steps,
-# as deep as the ground, the walls and the reach of the ground let it be, thinning out before each of them. How much of it lies on the
-# line of sight takes the place of how squarely one looks into the ball.
+# The ball and its glow on ground that is not flat and open. A shell cannot be bent over a stair, an edge or under a ceiling without its own
+# faces showing (sheets with straight sides), so there is none: a box round the whole of it, and for every pixel how much of the ball lies on
+# the line of sight takes the place of how squarely one looks into it. That can be reckoned, without going along the line bit by bit (that cost
+# three times as much): the ball stands on the plane that comes nearest to the ground there, and a slanted ball is a ball again seen slanted.
+# Where walls, edges or something overhead end it, a few spots along the line tell how much of it is left, each stretch between two of them
+# taken as a slope, so that no spot shows.
 const BODY_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, blend_premul_alpha, fog_disabled, shadows_disabled;
@@ -196,111 +208,136 @@ instance uniform float heat = 1.0;
 instance uniform float power = 1.0;
 instance uniform vec3 ball = vec3(1.0, 0.85, 0.0);   // how wide and how high it is now (m), and how far its middle is off the ground
 instance uniform vec2 flash = vec2(1.0, 0.0);        // the flash as it lights: how far (m), how bright
-uniform int steps = 24;
+uniform int spots = 8;
+uniform vec3 lean = vec3(0.0);     // how the ground rises along x and z, and how high its plane is under the middle
+uniform float under = 0.1;         // so far below that plane the real ground goes
+uniform float ends = 0.0;          // 1: walls or edges end it somewhere
+uniform float roofs = 0.0;         // 1: something hangs in it
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying vec3 there;
-varying vec3 low;
-varying vec3 high;
 NOISE
 LAID
-// Where in the round ball a spot of the map is, from the ball's middle (lay_on's way back).
-vec3 lay_back(vec3 p) {
+const float SOFT = 0.35;
+// how much room is left at a spot: to the wall or the edge, and to what is overhead (none, or less than none: no fire)
+float left_at(vec3 p) {
 	vec2 d = p.xz - lay_at.xz + vec2(1e-5, 0.0);
-	float out_to = textureLod(lay_out, vec2(atan(d.y, d.x) / 6.2831853 + 0.5 / lay_sides, 0.5), 0.0).r;
-	vec2 g = lay_ground(d);
-	// (not right at the middle, where all the sides meet: they drew a star there)
-	d /= mix(1.0, min(1.0, max(out_to, 0.2) / lay_ball), smoothstep(0.0, clamp(out_to * 0.5, 0.1, 0.4), length(d)));
-	float y = p.y - lay_at.y - g.r;
-	float q = min(y / max(g.g - 0.1, 0.1), 0.999);
-	q *= q;
-	return vec3(d.x, (y <= 0.0 ? y * 4.0 : y / sqrt(sqrt(1.0 - q * q))) - ball.z, d.y);
+	float s = SOFT;
+	if (ends > 0.5) {
+		s = textureLod(lay_out, vec2(atan(d.y, d.x) / 6.2831853 + 0.5 / lay_sides, 0.5), 0.0).r - length(d) + SOFT * 0.4;
+	}
+	if (roofs > 0.5) {
+		vec2 g = lay_ground(d);
+		s = min(s, g.r + g.g - (p.y - lay_at.y));
+	}
+	return s;
+}
+float upto(float s) {
+	return s <= 0.0 ? 0.0 : s < SOFT ? s * s / (2.0 * SOFT) : s - SOFT * 0.5;
+}
+float between(float a, float b) {
+	return abs(b - a) < 0.002 ? clamp((a + b) * 0.5 / SOFT, 0.0, 1.0) : (upto(b) - upto(a)) / (b - a);
 }
 void vertex() {
 	there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	low = (MODEL_MATRIX * vec4(-0.5, -0.5, -0.5, 1.0)).xyz;
-	high = (MODEL_MATRIX * vec4(0.5, 0.5, 0.5, 1.0)).xyz;
 }
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 way = normalize(there - eye);
-	// from where the line of sight comes into the box to where it leaves it
-	vec3 a = (low - eye) / way;
-	vec3 b = (high - eye) / way;
-	vec3 lo = min(a, b);
-	vec3 hi = max(a, b);
-	float t0 = max(max(max(lo.x, lo.y), lo.z), 0.0);
-	float t1 = min(min(hi.x, hi.y), hi.z);
-	// ...and only as far out as there can be any of it now (its outline bulges to 1.34 at most)
-	float most = max(ball.x * 1.36, flash.y > 0.0 ? flash.x : 0.0);
-	vec2 o = eye.xz - lay_at.xz;
-	float qa = max(dot(way.xz, way.xz), 1e-6);
-	float qb = dot(o, way.xz);
-	float root = qb * qb - qa * (dot(o, o) - most * most);
-	if (root <= 0.0) {
-		discard;
-	}
-	root = sqrt(root);
-	t0 = max(t0, (-qb - root) / qa);
-	t1 = min(t1, (root - qb) / qa);
-	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	float solid = length(v.xyz / v.w);
-	if (min(t1, solid) <= t0) {
-		discard;
-	}
-	float t = TIME + seed * 13.0;
+	// the line of sight as the ball has it: from its middle, upright, and round
 	vec3 size = vec3(ball.x, ball.y, ball.x);
-	// its outline is pushed about by rising noise, and drawn up into licks (once for the whole line, where it goes nearest to the middle)
-	vec3 mid = lay_at + vec3(0.0, ball.z, 0.0);
-	vec3 e = (eye - mid) / size;
-	vec3 w = way / size;
-	float mid_way = -dot(e, w) / dot(w, w);
-	vec3 n = normalize(e + w * mid_way + vec3(1e-4));
-	float d = fbm(n * 2.6 + vec3(seed * 5.0, -t * 1.6, seed * 3.0));
+	vec3 e = eye - lay_at;
+	e.y -= lean.z + dot(lean.xy, e.xz) + ball.z;
+	vec3 w = way;
+	w.y -= dot(lean.xy, way.xz);
+	vec3 eb = e / flash.x;
+	vec3 wb = w / flash.x;
+	e /= size;
+	w /= size;
+	float ww = dot(w, w);
+	float mid = -dot(e, w) / ww;
+	vec3 n = e + w * mid;
+	float m2 = dot(n, n);
+	n = normalize(n + vec3(1e-4));
 	float up = max(n.y, 0.0);
-	float edge = 1.0 + (d - 0.45) * 0.36 + up * up * up * (d - 0.2) * 0.9 * (1.0 - fade);
-	// up to whatever is solid, then on to the end (each half in steps of its own: they never jump past an edge, which showed as stripes)
-	float met = clamp(solid, t0, t1);
-	float bit = (met - t0) / float(steps);
-	float bit2 = (t1 - met) / float(steps / 2);
-	float much = 0.0;
-	float seen = 0.0;   // (before anything solid)
-	float hot = 0.0;
-	float burst = 0.0;
-	vec3 obj = vec3(0.0);
-	for (int i = 0; i < steps + steps / 2; i++) {
-		bool front = i < steps;
-		if (!front && (bit2 < 0.001 || seen < 0.0001)) {   // (all of it behind something: not seen at all)
-			break;
-		}
-		float long = front ? bit : bit2;
-		vec3 back = lay_back(eye + way * (front ? t0 + (float(i) + 0.5) * bit : met + (float(i - steps) + 0.5) * bit2));
-		vec3 u = back / size;
-		float r = length(u);
-		float here = (1.0 - smoothstep(0.75, 1.12, r / edge)) * long;
-		much += here;
-		seen += front ? here : 0.0;
-		obj += u * here;
-		hot += (1.0 - smoothstep(0.1, 0.72, r)) * long;
-		burst += (1.0 - smoothstep(0.4, 1.0, length(back) / flash.x)) * long;
-	}
-	if (seen < 0.0001) {
+	up *= up * up;
+	float most = 1.34 + 0.8 * up;
+	float mid_b = -dot(eb, wb) / dot(wb, wb);
+	vec3 nb = eb + wb * mid_b;
+	float mb = flash.y > 0.0 ? dot(nb, nb) : 9.0;
+	if (m2 > most * most && mb > 1.0) {
 		discard;
 	}
-	obj /= max(much, 0.001);
+	// its outline is pushed about by rising noise, and drawn up into licks
+	float t = TIME + seed * 13.0;
+	float d = fbm(n * 2.6 + vec3(seed * 5.0, -t * 1.6, seed * 3.0));
+	float edge = 1.0 + (d - 0.45) * 0.36 + up * (d - 0.2) * 0.9 * (1.0 - fade);
+	float rim = 1.12 * edge;
+	float b2 = max(1.0 - m2 / (rim * rim), 0.0);
+	if (b2 <= 0.0 && mb > 1.0) {
+		discard;
+	}
+	// where it goes in and where it comes out, no lower than the ground
+	float half_way = b2 > 0.0 ? sqrt((rim * rim - m2) / ww) : 0.0;
+	if (mb < 1.0) {
+		half_way = max(half_way, sqrt((1.0 - mb) / dot(wb, wb)));
+	}
+	float t0 = mid - half_way;
+	float t1 = mid + half_way;
+	float whole = max(t1 - t0, 0.001);
+	float floor_y = -(ball.z + under) / ball.y;
+	float cross_t = (floor_y - e.y) / (abs(w.y) > 1e-5 ? w.y : w.y < 0.0 ? -1e-5 : 1e-5);
+	if (w.y < 0.0) {
+		t1 = min(t1, cross_t);
+	} else {
+		t0 = max(t0, cross_t);
+	}
+	t0 = max(t0, 0.0);
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_tex, SCREEN_UV, 0.0).r, 1.0);
+	float solid = length(v.xyz / v.w);
+	if (t1 <= t0 || solid <= t0) {
+		discard;
+	}
+	float much = t1 - t0;      // all of it on the line
+	float seen = min(t1, solid) - t0;      // ...and before anything solid
+	if (ends + roofs > 0.5) {
+		much = 0.0;
+		seen = 0.0;
+		float bit = (t1 - t0) / float(spots - 1);
+		float at = t0;
+		float s0 = left_at(eye + way * t0);
+		for (int i = 1; i < spots; i++) {
+			float s1 = left_at(eye + way * (at + bit));
+			much += between(s0, s1) * bit;
+			float part = clamp((solid - at) / bit, 0.0, 1.0);
+			seen += part > 0.0 ? between(s0, mix(s0, s1, part)) * bit * part : 0.0;
+			at += bit;
+			s0 = s1;
+		}
+		if (seen < 0.0001) {
+			discard;
+		}
+	}
+	float share = much / whole;
+	float long = 1.0 / (sqrt(ww) * ball.x);      // (a stretch of the round ball, as much of its width)
+	float m = sqrt(m2);
+	float thick = 1.87 * edge * pow(b2, 0.72 + 0.9 * smoothstep(0.6, 1.1, m / edge)) * long * share;
+	float hot = 0.82 * pow(max(1.0 - m2 / 0.5184, 0.0), 2.3) * long * share;
 	// (its depth goes by the smooth lie of the ground, not by what is right behind it: every step of a stair would show in it as a straight
 	// band. What stands before all of it hides it, what stands in it hides it over a few centimeters.)
-	float deep = 1.0 - exp(-much / ball.x * 3.0);
+	float deep = 1.0 - exp(-thick * 3.0);
 	float shown = smoothstep(0.0, 0.14, seen / ball.x);
-	// (its pattern sits there too, not at the middle of what was felt out: that jumps with every step, and with few of them it broke into shards)
-	vec3 at = e + w * max(mid_way, t0);
-	float f = fbm(at * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
-	float f2 = vnoise(at * 6.5 + vec3(seed, -t * 4.0, 0.0));
-	float k = pow(1.0 - exp(-much / ball.x * 1.7), 1.3) * 0.95 - max(obj.y, 0.0) * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
+	vec3 at_n = e + w * max(mid, t0);
+	float f = fbm(at_n * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
+	float f2 = vnoise(at_n * 6.5 + vec3(seed, -t * 4.0, 0.0));
+	float high_up = max(e.y + w.y * clamp(mid, t0, t1), 0.0);
+	float k = pow(1.0 - exp(-thick * 1.7), 1.3) * 0.95 - high_up * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
 	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0) * smoothstep(0.0, 0.45, deep) * shown;
-	float glow = 1.0 - exp(-hot / ball.x);
+	float glow = 1.0 - exp(-hot);
 	vec3 c = mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(power * 0.5, 0.0, 1.0)) * glow * glow * power;
-	float blaze = 1.0 - exp(-burst / ball.x * 1.6);
-	c += mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(flash.y * 0.5, 0.0, 1.0)) * blaze * blaze * flash.y;
+	if (mb < 1.0) {
+		float blaze = 1.0 - exp(-1.4 * pow(1.0 - mb, 1.3) * flash.x / ball.x * share * 1.6);
+		c += mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(flash.y * 0.5, 0.0, 1.0)) * blaze * blaze * flash.y;
+	}
 	ALBEDO = fire_ramp(k) * heat * ALPHA + c * (0.5 + f) * shown;
 	LIGHT_VERTEX = vec3(0.0, 0.0, 1e4);   // (out of reach of every decal: they drew the scorch on the box's own floor, over the flames)
 }
@@ -316,6 +353,7 @@ instance uniform float fade = 0.0;
 varying vec2 uvv;
 varying float sd;
 varying float ph;
+varying vec2 from_mid;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 NOISE
 LAID
@@ -347,6 +385,7 @@ void vertex() {
 		vec3 off = vec3(VERTEX.x - dir.x * 0.6, 0.0, VERTEX.z - dir.z * 0.6);
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(put.xyz, 1.0)).xyz + off;
 		VERTEX.y += (lay_under(at + high, put.w) - lay_under(at, put.w)) / up;
+		from_mid = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - lay_at.xz;
 	}
 }
 void fragment() {
@@ -360,7 +399,7 @@ void fragment() {
 	ALPHA = smoothstep(0.0, 0.45, k) * (1.0 - smoothstep(0.55, 1.0, ph) * 0.6) * smoothstep(0.0, 0.3, y);
 	if (laid > 0.5) {   // (no straight cut where it stands into a wall)
 		vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_tex, SCREEN_UV, 0.0).r, 1.0);
-		ALPHA *= clamp((VERTEX.z - v.z / v.w) / 0.2, 0.0, 1.0);
+		ALPHA *= clamp((VERTEX.z - v.z / v.w) / 0.2, 0.0, 1.0) * lay_in(from_mid);
 	}
 }
 """
@@ -460,20 +499,55 @@ static func mark_material() -> ShaderMaterial:
 func _on_ground(m: ShaderMaterial, tex: Texture2D, sides: Texture2D) -> ShaderMaterial:
 	var out: ShaderMaterial = m.duplicate()
 	out.render_priority = m.render_priority
-	for e: Array in [["laid", 1.0], ["lay", tex], ["lay_at", global_position], ["lay_reach", lay.reach],
-			["lay_n", lay.texels()], ["lay_out", sides], ["lay_sides", float(Lay.SIDES)], ["lay_ball", radius * BALL_OUT]]:
+	for e: Array in [["laid", 1.0], ["lay", tex], ["lay_at", lay.at], ["lay_reach", lay.reach],
+			["lay_n", lay.texels()], ["lay_out", sides], ["lay_sides", float(Lay.ALL_SIDES)], ["lay_ball", radius * BALL_OUT]]:
 		out.set_shader_parameter(e[0], e[1])
 	return out
 
 
-# Everything of it laid on that ground. (The frame after it lit: feeling it out took its own share of that one, and it is still too small to see.)
+# What is under the spot it comes down on is felt out while it flies, and one fire a frame: the splashes of a Hellfire come down all at once.
+func _feel_out(now := false) -> void:
+	# (the title draws its fires small, on a stage of its own: radius under half a meter)
+	if radius < 0.5 or not global_basis.get_scale().is_equal_approx(Vector3.ONE):
+		return
+	if not now and _felt_in == Engine.get_process_frames():
+		return
+	if lay == null:
+		_felt_in = Engine.get_process_frames()
+		lay = Lay.of(get_world_3d(), to, radius * LAY_OUT, -0.5, 1.5, radius * FLAMES_UP, LAY_CELLS)
+	elif not _mats_made:
+		_felt_in = Engine.get_process_frames()
+		_make_mats()
+
+
+# Its own copies of the materials, told what it lies on.
+func _make_mats() -> void:
+	_mats_made = true
+	if not lay.bumpy():
+		return
+	var tex: ImageTexture = lay.texture()
+	var sides: ImageTexture = lay.sides()
+	for key: String in ["body", "tongue", "ember"]:
+		_mats[key] = _on_ground(_shader(key, {"body": BODY_SHADER, "tongue": TONGUE_SHADER, "ember": EMBER_SHADER}[key]), tex, sides)
+	var ground: Array = lay.near_plane()
+	_mats["body"].set_shader_parameter("spots", [6, 8, 10][clampi(Effects.quality, 0, 2)])
+	_mats["body"].set_shader_parameter("lean", ground[0])
+	_mats["body"].set_shader_parameter("under", ground[1])
+	_mats["body"].set_shader_parameter("ends", 1.0 if lay.least_way() < radius * BALL_OUT * 1.2 else 0.0)
+	_mats["body"].set_shader_parameter("roofs", 1.0 if lay.roof() < lay.tall else 0.0)
+	if not lay.plane:
+		_mats["mark"] = lay.lay_down(mark_material())
+
+
+# Everything of it laid on that ground.
 func _lay_down() -> void:
 	_to_lay = false
-	var tex_lay: ImageTexture = lay.texture()
-	var sides: ImageTexture = lay.sides()
-	var mat := _on_ground(_shader("body", BODY_SHADER), tex_lay, sides)
-	mat.set_shader_parameter("steps", [12, 18, 24][clampi(Effects.quality, 0, 2)])
-	_body = _mesh(_box(), mat)
+	if not _mats_made:
+		_make_mats()
+	_tongues.material_override = _mats["tongue"]
+	if _embers:
+		_embers.material_override = _mats["ember"]
+	_body = _mesh(_box(), _mats["body"])
 	var high: Vector2 = lay.heights()
 	var out := radius * BALL_OUT * 1.2
 	_body.scale = Vector3(out * 2.0, high.y - high.x + radius * 1.9 + 0.1, out * 2.0)
@@ -481,12 +555,14 @@ func _lay_down() -> void:
 	add_child(_body)
 	for mi: MeshInstance3D in [_dome, _core, _flash]:
 		mi.visible = false
-	_tongues.material_override = _on_ground(_tongues.material_override, tex_lay, sides)
-	if _embers:
-		_embers.material_override = _on_ground(_embers.material_override, tex_lay, sides)
 	for mi: MeshInstance3D in [_tongues, _embers]:
 		if mi != null:
 			mi.extra_cull_margin = 1.5
+	if _mats.has("mark"):
+		_mark = _mesh(_box(), _mats["mark"])
+		_mark.scale = Vector3(radius * 2.1, high.y - high.x + 0.3, radius * 2.1)
+		_mark.position.y = (high.x + high.y) * 0.5
+		add_child(_mark)
 
 
 # Do feet there burn? (main.gd, on top of how far and how high it reaches: not behind a wall, nor on the floor above.)
@@ -697,11 +773,9 @@ func _light_up() -> void:
 		b.queue_free()
 	_trail.clear()
 	_up = _surface_normal()
-	# (the title draws its fires small, on a stage of its own: radius under half a meter)
-	if radius >= 0.5 and global_basis.get_scale().is_equal_approx(Vector3.ONE):
-		lay = Lay.of(get_world_3d(), global_position, radius * LAY_OUT, -0.5, 1.5, radius * FLAMES_UP, LAY_CELLS)
-		if lay.found:
-			_up = lay.normal
+	_feel_out(true)
+	if lay != null and lay.found:
+		_up = lay.normal
 	var bumpy: bool = lay != null and lay.bumpy()
 	var q := Effects.quality
 	var seg: int = [16, 24, 32][clampi(q, 0, 2)]
@@ -746,11 +820,6 @@ func _light_up() -> void:
 	if bumpy and not lay.plane:
 		_scorch.queue_free()
 		_scorch = null
-		_mark = _mesh(_box(), lay.lay_down(mark_material()))
-		var high: Vector2 = lay.heights()
-		_mark.scale = Vector3(r * 2.1, high.y - high.x + 0.3, r * 2.1)
-		_mark.position.y = (high.x + high.y) * 0.5
-		add_child(_mark)
 
 	_light.position = center + Vector3.UP * 0.9
 	_light.omni_range = 6.0
@@ -805,7 +874,9 @@ func _update_fire() -> void:
 	# halfway through the last second.)
 	var out := 1.0 - smoothstep(0.0, 0.5, dying)
 	var glow := 2.0 + 2.0 * maxf(0.0, 1.0 - _age)
-	if _mark:
+	if _scorch == null and _mark == null:
+		pass   # (the next frame)
+	elif _mark:
 		_mark.set_instance_shader_parameter("power", glow)
 		_mark.set_instance_shader_parameter("fade", 1.0 - out)
 		_mark.visible = out > 0.0
@@ -828,6 +899,8 @@ func _process(delta: float) -> void:
 		_place_comet(ft)
 		if t >= 1.0:
 			_light_up()
+		elif _travel_time - _travel < FEEL_FROM:
+			_feel_out()
 		return
 	if _to_lay:
 		_lay_down()

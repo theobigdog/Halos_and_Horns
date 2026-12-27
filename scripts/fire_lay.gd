@@ -24,7 +24,10 @@ const EXACT := 0.05       # how closely an edge is looked for
 const BESIDE := 0.3       # feet this far past the edge still burn
 const POST := 0.3         # what is narrower than this the fire goes round: there is no shadow behind it
 const OPEN := 9.0         # nothing above
+const FEW := 4            # so many spots of the grid
 const SIDES := 48         # to so many sides it is measured how far the ground goes
+const FINE := 4           # ...and so much finer where it jumps: at the end of a wall, the jamb of a door
+const ALL_SIDES := SIDES * FINE
 const KEEP_MS := 40000    # (the same fire is asked for by its look and by whoever decides who burns)
 
 enum {ON, WALL, EDGE}     # what ends it to one side: nothing, something in its way, or no more ground
@@ -49,6 +52,7 @@ var _lean := PackedVector2Array() # how the ground rises there along x and z
 var _link := PackedByteArray()    # from each corner to the next along x, and along z: can one get across? (0 not asked yet, 1 yes, 2 no)
 var _ways := PackedFloat32Array()
 var _ends := PackedByteArray()
+var _fine := PackedFloat32Array()   # the same to ALL_SIDES sides
 var _space: PhysicsDirectSpaceState3D
 var _query := PhysicsRayQueryParameters3D.new()
 var _solid := {}          # collider -> does it count
@@ -324,27 +328,11 @@ func _go_out() -> void:
 			_ends[k] = _ends[a]
 			continue
 		var d := Vector2.from_angle(TAU * k / SIDES)
-		var go := _on_grid(d, whole)
-		if go >= reach:
-			continue
-		var from := middle
-		var over := cap
-		if go > 0.0:
-			var p := Vector2(at.x, at.z) + d * go
-			var i := _nearest(d * go)
-			var top := _h[i]
-			for j: int in _beside(i):   # (it may be up on the next step)
-				top = maxf(top, _h[j]) if absf(_h[j] - _h[i]) < CLIMB else top
-			var g := _down(Vector3(p.x, top + minf(0.3, _cap[i] - 0.05), p.y), 1.2)
-			if g.is_empty():
-				go = 0.0
-			else:
-				from = Vector3(p.x, g[0], p.y)
-				over = _cap[i]
-		var end := _walk(from, over, d, reach - go)
-		_ways[k] = go + end[0]
+		var end := _out_to(d, whole)
+		_ways[k] = end[0]
 		_ends[k] = end[1]
 	_past_posts()
+	_refine(whole)
 	# (what was only got to round a corner is not in the fire)
 	for i in _h.size():
 		var d := _spot(i) - Vector2(at.x, at.z)
@@ -352,6 +340,63 @@ func _go_out() -> void:
 			_h[i] = NAN
 	for k in SIDES:
 		holes = holes or _ways[k] < reach
+
+
+# How far the ground goes to that side, and what ends it.
+func _out_to(d: Vector2, whole: PackedByteArray) -> Array:
+	var go := _on_grid(d, whole)
+	if go >= reach:
+		return [reach, ON]
+	var from := middle
+	var over := cap
+	if go > 0.0:
+		var p := Vector2(at.x, at.z) + d * go
+		var i := _nearest(d * go)
+		var top := _h[i]
+		for j: int in _beside(i):   # (it may be up on the next step)
+			top = maxf(top, _h[j]) if absf(_h[j] - _h[i]) < CLIMB else top
+		var g := _down(Vector3(p.x, top + minf(0.3, _cap[i] - 0.05), p.y), 1.2)
+		if g.is_empty():
+			go = 0.0
+		else:
+			from = Vector3(p.x, g[0], p.y)
+			over = _cap[i]
+	var end := _walk(from, over, d, reach - go)
+	return [go + end[0], end[1]]
+
+
+# Between two sides where it jumps, the place of the jump: halved twice. (Taken as a slope over the whole of it, a fire behind a door lapped a hand
+# wide over the jamb.)
+func _refine(whole: PackedByteArray) -> void:
+	_fine.resize(ALL_SIDES)
+	var bit := TAU / ALL_SIDES
+	for k in SIDES:
+		var a := _ways[k]
+		var b := _ways[(k + 1) % SIDES]
+		var straight: bool = _ends[k] != ON and _ends[k] == _ends[(k + 1) % SIDES] and maxf(a, b) < minf(a, b) * 1.6
+		for i in FINE:   # (a straight line through those two, or a slope)
+			_fine[k * FINE + i] = sin(bit * FINE) / (sin(bit * (FINE - i)) / a + sin(bit * i) / b) if straight and minf(a, b) > 0.01 else lerpf(a, b, float(i) / FINE)
+		if straight or absf(a - b) < 0.25:
+			continue
+		var lo := 0
+		var hi := FINE
+		var va := a
+		var vb := b
+		while hi - lo > 1:
+			var mid := (lo + hi) / 2
+			var got: float = _out_to(Vector2.from_angle(bit * (k * FINE + mid)), whole)[0]
+			_fine[k * FINE + mid] = got
+			if absf(got - va) < absf(got - vb):
+				lo = mid
+				va = got
+			else:
+				hi = mid
+				vb = got
+		for i in range(1, FINE):
+			if i < lo:
+				_fine[k * FINE + i] = lerpf(a, va, float(i) / lo)
+			elif i > hi:
+				_fine[k * FINE + i] = lerpf(vb, b, float(i - hi) / (FINE - hi))
 
 
 # How far one gets to that side over cells that are ground all round.
@@ -428,11 +473,11 @@ func _past_posts() -> void:
 
 # How far it goes in that direction (from the middle).
 func way(d: Vector2) -> float:
-	if _ways.is_empty():
+	if _fine.is_empty():
 		return reach
-	var a := fposmod(d.angle() / TAU * SIDES, SIDES)
-	var k := int(a) % SIDES
-	return lerpf(_ways[k], _ways[(k + 1) % SIDES], a - floorf(a))
+	var a := fposmod(d.angle() / TAU * ALL_SIDES, ALL_SIDES)
+	var k := int(a) % ALL_SIDES
+	return lerpf(_fine[k], _fine[(k + 1) % ALL_SIDES], a - floorf(a))
 
 
 func ways() -> PackedFloat32Array:
@@ -443,6 +488,44 @@ func ways() -> PackedFloat32Array:
 
 func bumpy() -> bool:
 	return found and (not plane or normal.y < 0.995 or cap < tall)
+
+
+# The lowest thing over it. (What hangs over no more than FEW spots, a lamp or a rail, the flames go round.)
+func roof() -> float:
+	if plane:
+		return cap
+	var over := []
+	for i in _h.size():
+		if not is_nan(_h[i]):
+			over.append(_cap[i])
+	over.sort()
+	return over[mini(FEW, over.size() - 1)] if not over.is_empty() else cap
+
+
+# The plane that comes nearest to the ground: [how it rises along x and z, and how high it is under the middle; how far below it the ground goes].
+func near_plane() -> Array:
+	if plane:
+		return [Vector3(-normal.x / normal.y, -normal.z / normal.y, middle.y - at.y), 0.1]
+	var sums := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # 1, x, z, xx, xz, zz, h, hx, hz
+	for i in _h.size():
+		if is_nan(_h[i]):
+			continue
+		var d := _spot(i) - Vector2(at.x, at.z)
+		var h := _h[i] - at.y
+		var w := maxf(1.15 - d.length() / reach, 0.0)
+		for e: Array in [[0, 1.0], [1, d.x], [2, d.y], [3, d.x * d.x], [4, d.x * d.y], [5, d.y * d.y], [6, h], [7, h * d.x], [8, h * d.y]]:
+			sums[e[0]] += w * e[1]
+	var mat := Basis(Vector3(sums[0], sums[1], sums[2]), Vector3(sums[1], sums[3], sums[4]), Vector3(sums[2], sums[4], sums[5]))
+	var got := Vector3(middle.y - at.y, 0.0, 0.0)
+	if absf(mat.determinant()) > 1e-6:
+		got = mat.inverse() * Vector3(sums[6], sums[7], sums[8])
+	got = Vector3(clampf(got.x, -0.3, 0.3), clampf(got.y, -1.2, 1.2), clampf(got.z, -1.2, 1.2))
+	var below := 0.0
+	for i in _h.size():
+		if not is_nan(_h[i]):
+			var d := _spot(i) - Vector2(at.x, at.z)
+			below = maxf(below, got.x + got.y * d.x + got.z * d.y - (_h[i] - at.y))
+	return [Vector3(got.y, got.z, got.x), below + 0.05]
 
 
 # What lies on the ground itself (Liquid Fire, Hellfire's scorch) is drawn onto whatever is seen there, through a box round it: the picture's
@@ -539,7 +622,7 @@ func lay_down(m: ShaderMaterial) -> ShaderMaterial:
 	out.render_priority = m.render_priority
 	var y := heights()
 	for e: Array in [["lay_cells", cells_texture()], ["lay_out", sides()], ["lay_at", at], ["lay_reach", reach], ["lay_n", 1.0 if plane else float(cells)],
-			["lay_sides", float(SIDES)], ["lay_least", least_way()], ["lay_steps", 1.0 if y.y - y.x > 0.03 else 0.0]]:
+			["lay_sides", float(ALL_SIDES)], ["lay_least", least_way()], ["lay_steps", 1.0 if y.y - y.x > 0.03 else 0.0]]:
 		out.set_shader_parameter(e[0], e[1])
 	return out
 
@@ -599,9 +682,9 @@ func _beside(i: int) -> Array:
 
 # How far it goes to every side, from +x by +z.
 func sides() -> ImageTexture:
-	var img := Image.create(SIDES, 1, false, Image.FORMAT_RH)
-	for k in SIDES:
-		img.set_pixel(k, 0, Color(reach if _ways.is_empty() else _ways[k], 0.0, 0.0))
+	var img := Image.create(ALL_SIDES, 1, false, Image.FORMAT_RH)
+	for k in ALL_SIDES:
+		img.set_pixel(k, 0, Color(reach if _fine.is_empty() else _fine[k], 0.0, 0.0))
 	return ImageTexture.create_from_image(img)
 
 

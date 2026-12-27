@@ -248,10 +248,40 @@ func _go() -> void:
 		await process_frame
 	check(made.all(func(n) -> bool: return is_instance_valid(n)), "both burn on all of them")
 	# (Dec 26: the ball bent over a stair or an edge showed its own faces, sheets with straight sides. There it has none now)
-	var bent := made.filter(func(n) -> bool: return n is Fire and n.lay != null and n.lay.bumpy())
-	check(bent.size() >= 2 and bent.all(func(f) -> bool: return f._body != null and not f._dome.visible and not f._core.visible and not f._flash.visible),
-			"Hellfire where the ground is not flat (%d of them) is no bent shell" % bent.size())
-	check(made.any(func(n) -> bool: return n is Fire and n._body == null and n._dome.visible), "...and in the open the ball it always was")
+	var how := []
+	for n in made:
+		if n is Fire:
+			how.append("no shell" if n._body != null and not n._dome.visible and not n._core.visible and not n._flash.visible else "the ball" if n._body == null and n._dome.visible else "?")
+	check(how == ["the ball", "no shell", "no shell", "no shell", "no shell"], "Hellfire in the open, on a wall's top, a roof, a stair and under a low floor: %s" % [how])
+	# --- three splashes at once: their ground is felt out one a frame, before they light, and they light when they always did
+	Lay._kept.clear()
+	var three := []
+	for k in 3:
+		var f := Fire.new()
+		f.from = mid + Vector3.UP
+		f.to = mid + Vector3(0.3 * k, 0, 0)
+		f.flight_time = 0.35
+		f.life_time = 0.5
+		world.add_child(f)
+		three.append(f)
+	var felt := 0
+	var most := 0
+	var early := 0
+	var lit := []
+	for i in 30:
+		await process_frame
+		var now: int = three.filter(func(f) -> bool: return f.lay != null).size()
+		most = maxi(most, now - felt)
+		felt = now
+		if early == 0 and three.all(func(f) -> bool: return f._mats_made):
+			early = i + 1
+		if lit.size() < 3:
+			lit = []
+			for f in three:
+				if f.is_lit():
+					lit.append(i + 1)
+	check(most == 1 and early > 0 and early < lit[0], "three splashes at once feel out their ground one a frame (%d at most), all done in frame %d" % [most, early])
+	check(lit.size() == 3 and lit[0] == lit[2] and absi(lit[0] - 21) <= 1, "...and light together, when they always did (frame %s of 21)" % [lit])
 	for spot: Vector3 in [mid, Vector3(0.1, 3, 2)]:
 		var far: PackedFloat32Array = fire_lay(spot).ways()
 		var notch := INF
