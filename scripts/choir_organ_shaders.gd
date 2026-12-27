@@ -174,8 +174,7 @@ static func material(b: String) -> Material:
 		var m: ShaderMaterial = MS.material(BOTH[b]).duplicate() if BOTH.has(b) else ShaderMaterial.new()
 		var code: String = m.shader.code.replace("cull_back", "cull_disabled") if BOTH.has(b) else \
 				"shader_type spatial;\nrender_mode diffuse_burley, cull_disabled;\n" + MS.FUNCS + MS.FRAG.replace("BODY", BODY[b])
-		m.shader = Shader.new()
-		m.shader.code = code
+		m.shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats[b] = m
 	return _mats[b]
 

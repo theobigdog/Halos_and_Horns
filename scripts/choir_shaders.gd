@@ -285,9 +285,9 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, %s;\n" % ("cull_disabled" if b in TWO else "cull_back") \
+		var code: String = "shader_type spatial;\nrender_mode diffuse_burley, %s;\n" % ("cull_disabled" if b in TWO else "cull_back") \
 				+ MS.FUNCS + (FEATHER if b in ["ch_plume", "ch_train", "ch_carpet"] else "") + (TRAIN if b in ["ch_train", "ch_carpet"] else "") + (CLOUDS if b == "ch_sky" else "") + (LINES if b in ["ch_boards", "ch_stage"] else "") + MS.FRAG.replace("BODY", BODY[b])
+		m.shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats[b] = m
 	return _mats[b]
 

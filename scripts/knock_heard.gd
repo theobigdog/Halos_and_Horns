@@ -27,6 +27,10 @@ const WAITS := 2.5          # s a shove waits to be seen: they hear of it first,
 const REACH := 0.7          # m from where it was to somebody it may be meant for
 const LONGEST := 0.5        # s without a word of them: nobody knows what they did meanwhile
 const STILL := 0.002        # m, and radians x 5: they lie still
+const RING_BY := 0.55       # s a knocked instrument waits to be seen to go, at most (as net_game.gd held_disguises has it for the worst line)
+const RING_LATE := 0.3      # ...and they may have gone so long before word of it comes
+const STIRS := 0.01         # m, and radians x 5: a shove that moves it less than that nobody sees...
+const STIRS_IN := 9         # ...steps
 
 var _who: Node3D            # remote_player.gd
 var _type := ""
@@ -50,6 +54,10 @@ var _tips := {}             # ...it may be this (_how_it_tips)
 var _asked := false
 var _then := []             # [[when it is to be heard, how loud (0: that is dust), where the dust rises, from its middle, and where that is], ...]
 var _voice: AudioStreamPlayer3D
+var _rings := []            # [[a knocked instrument (net_game.gd knocked_there), till when it waits (our clock), when it is to be heard (theirs; INF: they aren't seen to go yet), whether it may go at all has been looked at], ...]
+var _set_off := -INF        # when they last went, or got another shove on the way
+var _rung := true           # ...and that has been heard
+var _drawn := -INF          # the moment they are drawn at
 
 
 func _init(who: Node3D, type: String) -> void:
@@ -65,6 +73,59 @@ func may_go(push: Vector3) -> void:
 	if _pushes.size() > 8:
 		_pushes.pop_front()
 	_over_again()   # (word of it comes after they are seen to go)
+
+
+# They look like an instrument, and it is knocked (Dec 27). The word of it comes at once, but their own game has to hear of the shove first and then
+# we of them: a real one sounds as it goes, and they would have sounded a quarter of a second before they went. So it waits till they are seen to go.
+func rings(ring: Dictionary) -> void:
+	_rings.append([ring, _who._here() + RING_BY, INF, false])
+	if not _rung and _set_off > _drawn - RING_LATE:   # (they went already)
+		_goes_at(_set_off)
+
+
+# They went at that moment of theirs, or got another shove then.
+func _goes_at(t: float) -> void:
+	if absf(t - _set_off) > 0.001:
+		_rung = false
+	_set_off = t
+	for r: Array in _rings:
+		if r[2] == INF and not _rung:
+			r[2] = t
+			_rung = true
+			return
+
+
+func _ring() -> void:
+	for r: Array in _rings:
+		var ring: Dictionary = r[0]
+		if ring["heard"]:
+			continue
+		# (up against a wall, say, it won't be seen to go at all: the real one sounds at once all the same)
+		if r[2] == INF and not r[3] and ring["alone"] and _lay and _k == null and not _pushes.is_empty():
+			r[3] = true
+			if not _stirs(_pushes[-1][0]):
+				r[1] = -INF
+		if _drawn >= r[2] or r[2] == INF and _who._here() >= r[1] \
+				or ring["twins"].any(func(p: Array) -> bool: return is_instance_valid(p[0]) and not p[0].global_transform.is_equal_approx(p[1])):   # (it was the real one beside them)
+			ring["heard"] = true
+			ring["sound"].call()
+	_rings = _rings.filter(func(r: Array) -> bool: return not r[0]["heard"])
+
+
+# Lying as they do, would it be seen to go by that shove?
+func _stirs(push: Vector3) -> bool:
+	_stand_in(_was, false)
+	var from: Transform3D = _k.shown()
+	_gets(push)
+	var goes := false
+	for i in STIRS_IN:
+		_k.step(1.0 / Engine.physics_ticks_per_second)
+		var to: Transform3D = _k.shown()
+		if to.origin.distance_to(from.origin) > STIRS or to.basis.get_rotation_quaternion().angle_to(from.basis.get_rotation_quaternion()) > STIRS * 5.0:
+			goes = true
+			break
+	_free()
+	return goes
 
 
 # They set off, and only now it is known why: over all that once more.
@@ -101,6 +162,9 @@ func drawn(snaps: Array, now: float, mid: Vector3) -> void:
 	for s: Array in snaps:
 		if _was.is_empty() or s[0] > _was[0] + 0.0001:
 			_on_to(s.duplicate())
+	_drawn = now
+	if not _rings.is_empty():
+		_ring()
 	while not _then.is_empty() and now >= _then[0][0]:
 		var e: Array = _then.pop_front()
 		if _who._vanished:
@@ -120,6 +184,11 @@ func drawn(snaps: Array, now: float, mid: Vector3) -> void:
 
 func end() -> void:
 	_let_go()
+	for r: Array in _rings:   # (something else by now: what was knocked is heard)
+		if not r[0]["heard"]:
+			r[0]["heard"] = true
+			r[0]["sound"].call()
+	_rings = []
 	if is_instance_valid(_voice):
 		_voice.finished.connect(_voice.queue_free)   # (what is heard is heard to its end)
 		if not _voice.playing:
@@ -152,6 +221,8 @@ func _on_to(s: Array) -> void:
 		var lay: bool = _k.grounded and went.length() < SLOW
 		if not _goes_on(from[0], s, steps):
 			_let_go()
+			if lay:
+				_goes_at(from[0])
 			if lay and _tilts(from, s) > 0.01 or not lay and (_shoved or went.y < -HITS):
 				_look(from, s, steps, went)   # (come to rest over an edge it tips off that at once, slowly: player.gd _come_to_rest)
 			elif lay:
@@ -163,6 +234,7 @@ func _on_to(s: Array) -> void:
 		_still += 1
 	elif _lay:
 		_lay = false
+		_goes_at(from[0])
 		from[1] = at[0]
 		from[2] = at[1]
 		_sets_off(from, s, steps)
@@ -304,6 +376,7 @@ func _goes_on(t: float, s: Array, steps: int) -> bool:
 		_bump = []
 		_go(t, how[1], how[0], steps - how[1])
 		_seen(how[0])
+		_goes_at(t + float(how[1]) / Engine.physics_ticks_per_second)
 		return _still_at_it(s)
 	_go(t, 0, null, steps)
 	var flat := _apart(s) * Vector3(1, 0, 1)

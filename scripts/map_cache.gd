@@ -89,6 +89,7 @@ const STORES := {
 	# (Dec 26: the map Do Not Touch)
 	"museum_pieces": ["_cache"],                 # kind, look, size
 	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
+	"choir_pieces": ["_cache"], "choir_props": ["_cache"],   # (Dec 26: the map Choir Practice) the same; what it is
 	# (Dec 26: the other maps that come with the game, their big houses and shops first. "look": the key is the look alone; the detail,
 	# where a script asks for it, is in the file's name.)
 	"beach_bar": ["_built"],                     # look

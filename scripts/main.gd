@@ -6930,7 +6930,8 @@ func fx(kind: String, args: Array) -> void:
 		"knock":
 			_knock_here(int(args[0]), args[1])
 		"jingle":
-			Works.jingle(_fx_parent(), int(args[0]), args[1], int(args[2]))
+			if net == null or not net.knocked_there(int(args[0]), args[1], int(args[2])):   # (somebody disguised: heard as they are seen to go)
+				Works.jingle(_fx_parent(), int(args[0]), args[1], int(args[2]))
 		"shoved":
 			if net and args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
 				net.shoved_there(args[0], args[1])
@@ -7652,7 +7653,8 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 # screen for itself, somebody disguised as one in their own game alone, and a sound made there would tell the two apart. So whatever is
 # knocked comes here: a real one, a practice bot, a player, a minion, whoever or whatever knocked it. All that counts is what anybody can
 # see: which instrument it looks like and where its middle is, to half a meter. One "jingle" goes to everybody, the same words for all of
-# them, and says nothing of whom. The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
+# them, and says nothing of whom. Each screen plays it as it sees that one go: a real one at once, somebody disguised a moment later, as they are
+# drawn (net_game.gd knocked_there; Dec 27: it was heard before they went). The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
 # as what it lay on has gone (a shove of nothing), and an invisible demon don't; nor does anything while the demons hide, as the angels who
 # wait in the dark would hear where they are.
 const JINGLE_EVERY := 0.3    # s

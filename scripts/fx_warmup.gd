@@ -215,6 +215,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
 	mats.append_array(load("res://scripts/museum_pieces.gd").materials())   # (the museum map's walls, dome glass, bones, panes, Dec 25)
 	mats.append_array(load("res://scripts/choir_shaders.gd").materials())   # (the opera house map's velvet, felt, paper, painted sky, Dec 26)
+	mats.append_array(load("res://scripts/choir_organ_shaders.gd").materials())   # (its Great Organ's pipes, gilt and wood, Dec 27)
 	mats.append_array(load("res://scripts/choir_props.gd").materials())   # (its sheet music, stickers and striped box, Dec 26)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)

@@ -202,8 +202,7 @@ static func material(bucket: String) -> Material:
 		return WD.material(bucket)
 	if _paper == null:
 		_paper = ShaderMaterial.new()
-		_paper.shader = Shader.new()
-		_paper.shader.code = PAPER.replace("NOISE", FS.NOISE)
+		_paper.shader = load("res://scripts/shader_ahead.gd").of(PAPER.replace("NOISE", FS.NOISE))
 	return _paper
 
 

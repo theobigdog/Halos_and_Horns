@@ -4820,6 +4820,23 @@ func shoved_there(at: Vector3, push: Vector3) -> void:
 			r.shoved_there(at, push)
 
 
+# An instrument sounds there (main.gd _jingle: the same words, whoever it is). Is it somebody we see disguised as one? Then it is heard as they
+# are seen to go (knock_heard.gd rings): the word of it is here long before that. false: nobody's, or a real one's. That sounds at once, as it goes.
+func knocked_there(number: int, at: Vector3, take: int) -> bool:
+	var them := remotes.values().filter(func(r) -> bool: return is_instance_valid(r) and r.lies_there(at) and main.Works.number(r.form) == number)
+	if them.is_empty():
+		return false
+	var twins := []   # [a real one that lies there as well, where, ...]: it may be that one
+	for p in main.props:
+		if is_instance_valid(p) and p.is_in_group("prop") and p.global_position.distance_to(at) < 2.0 and main.Works.number(str(p.get_meta("prop_type", ""))) == number:
+			twins.append([p, p.global_transform])
+	var ring := {"heard": false, "alone": them.size() == 1 and twins.is_empty(), "twins": twins,
+			"sound": func() -> void: main.Works.jingle(main.fx_parent(), number, at, take)}
+	for r in them:
+		r.rings(ring)
+	return true
+
+
 # The same for somebody's minion: its owner's game has it. false: that is no minion of a joined player's.
 func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var owner := _minion_owner(node.eid) if node is RemotePlayer else 0
