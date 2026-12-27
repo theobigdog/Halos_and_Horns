@@ -93,14 +93,15 @@ func wheel_pad(x: float, z: float, more := 0.0) -> bool:
 	return absf(x - 1.0) < 8.4 + more and absf(z + 20.0) < 3.8 + more
 
 
-func high(x: float, z: float) -> float:
+func high(x: float, z: float) -> float:   # as it is laid: half-metre cells, no turf in the middle of the nine
 	if Vector2(x, z).length() < PLAZA_R:
 		return PLAZA
-	if in_tent(x, z) or wheel_pad(x, z):
-		return SAWDUST
-	if turf(x, z):
+	if wheel_pad(x, z):
+		return SAWDUST + 0.01
+	var c := Vector2(floorf(x * 2.0) * 0.5 + 0.25, floorf(z * 2.0) * 0.5 + 0.25)
+	if turf(c.x, c.y) and maxf(absf(c.x), absf(c.y)) < 31.0 and not (c.x > -8.5 and c.x < 9.0 and c.y > -9.0 and c.y < 9.5):
 		return TURF
-	return SAWDUST if sawdust(x, z) else DIRT
+	return SAWDUST if sawdust(c.x, c.y) else DIRT
 
 
 func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, more := {}, cell := 0.5) -> void:
@@ -797,7 +798,7 @@ func _gate() -> void:
 	k.b("nr_gate", 0, 30.72, 180, {"pad": 0.05, "loose": true})
 	k.take(0, 30.05, 9.2, 1.5, 0.0, "the gate")
 	for s: float in [-1.0, 1.0]:
-		home(s * 7.2, 27.4, 180.0 - s * 58.0)
+		home(s * 7.2, 27.4, 180.0 + s * 58.0)   # (their windows to the path, their doors away from it)
 		b("nr_kiosk", 0, 0, 0, {"look": 0, "pad": 0.05})
 		var q := w(0.0, 1.9)
 		k.light(q.x, 2.3, q.y, WARM, 5.0, 1.4)
@@ -849,7 +850,7 @@ func _lamps() -> void:
 		strand(a, c, 1)
 		strand(c, Vector3(s * 3.75, 5.9, 30.0), 1)
 		strand(a, Vector3(0, 4.45, 11.4), 3, 0.4)
-		strand(c, Vector3(-c.x, c.y, c.z), 1, 0.9)
+	strand(Vector3(-7.2, tall, 20.6), Vector3(7.2, tall, 20.6), 1, 0.9)
 	strand(Vector3(-7.0, tall, 13.2), Vector3(7.2, tall, 20.6), 0, 0.8)
 	# over the food court
 	var mid := Vector3(-18.4, 4.8, -2.4)
