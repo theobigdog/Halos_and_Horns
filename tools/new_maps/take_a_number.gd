@@ -255,7 +255,7 @@ func _plan() -> void:
 	_side(true, FRONT - 0.155, -21.0, 21.0, 0.0, LOW - 2.7, OVER, 2.7)
 	# the back half
 	for e: Array in [[true, -z, -x, x, 0.0], [false, -x, -z, line, 90.0], [false, x, -z, line, 270.0]]:
-		_side(e[0], e[1], e[2], e[3], e[4], HIGH, GRAY)
+		_side(e[0], e[1], e[2], e[3], e[4], HIGH if e[0] else HIGH - 0.002, GRAY)      # (where two walls meet, their tops not in one plane: they would flicker)
 	for i in 2:
 		_both(false, FILES[i], -z, -15.0, HIGH, GRAY, HIGH, GRAY)
 		_both(false, FILES[i], -15.0, DUCT_Z - 0.38, DECK - 0.15, GRAY, DECK - 0.15, GRAY)
@@ -386,7 +386,7 @@ func _deal(spots: Array, mess: Array, rest: String, group: int, y := 0.0) -> voi
 # An outer wall of windows: from a to b, looking in the way `inward` points.
 func _windows(along_x: bool, line: float, a: float, b: float, inward: float) -> void:
 	var yaw := (0.0 if inward > 0.0 else 180.0) if along_x else (90.0 if inward > 0.0 else 270.0)
-	_wall("tn_window" if has("tn_window") else "tn_wall", along_x, line, (a + b) * 0.5, b - a, yaw, LOW, STRIPE)
+	_wall("tn_window" if has("tn_window") else "tn_wall", along_x, line, (a + b) * 0.5, b - a, yaw, LOW if along_x else LOW + 0.003, STRIPE, 0.0 if along_x else -0.003)      # (two sills meet in a corner)
 
 
 func _front_row() -> void:
@@ -439,13 +439,13 @@ func _management() -> void:
 	var x0: float = FILES[0]
 	var x1: float = FILES[1]
 	_room(x0, -15.0, x1, BACK, HIGH - 0.02, -1, [3.6, 5.5, 1.3, 58.0], TUBE, true)
-	_glass(true, -15.0, x0, x1, HIGH - DECK - 0.04, DECK, 1)
+	_glass(true, -14.995, x0, x1, HIGH - DECK - 0.04, DECK, 1)      # (just before the ends of the walls under it)
 	for x: float in FILES:
 		_glass(false, x, -15.0, -10.62, HIGH - DECK - 0.04, DECK, 1)
 		_glass(false, x, -9.28, BACK, HIGH - DECK - 0.04, DECK, 1)
 		_glass(false, x, -10.62, -9.28, HIGH - DECK - 2.44, DECK + 2.4, 1)      # over the doorway
 		var out := -1.0 if x < 0.0 else 1.0
-		k.b("tn_deck", x + out * 0.1, -9.975, 0, {"loose": true, "y": DECK - 0.15, "size": [0.0667, 1.0, 0.55]})      # between the landing and the floor
+		k.b("tn_deck", x + out * 0.1, -9.975, 0, {"loose": true, "y": DECK - 0.152, "size": [0.0667, 1.0, 0.548]})      # between the landing and the floor, a hair under both
 		k.b("tn_glass", x + out * 0.95, -9.15, 0, {"loose": true, "look": 2, "y": DECK, "size": [0.5, 0.3667, 1.0]})      # the landing's open end
 		S(6, x + out * 0.09, DECK + 2.58, -9.95, 270.0 if x < 0.0 else 90.0)
 	# the duct, from one stair to the other: a grille that hangs open over the files, a hole up through the floor
