@@ -5,6 +5,7 @@ extends "res://tests/test_seen_online.gd"
 
 const BuiltIn = preload("res://scripts/map_data.gd")
 const LATE := 0.8      # s: the dark is gone (main.EYES_SHUT + EYES_OPEN)
+const Belt = preload("res://scripts/conveyor_belt.gd")
 
 
 func _initialize() -> void:
@@ -110,9 +111,16 @@ func _creative() -> void:
 	await seconds(0.2)
 
 
-# How much still falls into place once an angel can see, on every map that comes with the game.
-func _maps() -> void:
-	for path: String in BuiltIn.BUILT_IN:
+# Does a conveyor belt carry this prop right now?
+func _on_belt(prop: Node) -> bool:
+	return get_nodes_in_group("rides").any(func(r: Node) -> bool: return r.path != null and r.path.get_script() == Belt \
+			and r._riders.has(prop.get_instance_id()) and not r._no_longer_rides(prop))
+
+
+# How much still falls into place once an angel can see, on every map that comes with the game. (What a belt carries the whole while goes along
+# with it, as it should: of that only up and down counts.)
+func _maps(paths: Array = BuiltIn.BUILT_IN) -> void:
+	for path: String in paths:
 		main.load_map(BuiltIn.load_file(path), path)
 		main.role = "angel"
 		main.start_practice()
@@ -121,12 +129,19 @@ func _maps() -> void:
 		for prop in main.props:
 			if is_instance_valid(prop):
 				at[prop] = prop.global_position
+		var carried: Array = at.keys().filter(_on_belt)
 		await seconds(5.5)
+		carried = carried.filter(func(prop) -> bool: return is_instance_valid(prop) and _on_belt(prop))
 		var moved := []
 		for prop in at:
-			if is_instance_valid(prop) and prop.global_position.distance_to(at[prop]) > 0.05:
-				moved.append("%s %.2f m" % [prop.get_meta("prop_type"), prop.global_position.distance_to(at[prop])])
-		print("      %s: %d of %d props move after the dark is gone %s" % [path.get_file(), moved.size(), at.size(), moved.slice(0, 6)])
+			if not is_instance_valid(prop):
+				continue
+			var way: Vector3 = prop.global_position - at[prop]
+			if prop in carried:
+				way = Vector3(0, way.y, 0)
+			if way.length() > 0.05:
+				moved.append("%s %.2f m" % [prop.get_meta("prop_type"), way.length()])
+		print("      %s: %d of %d props move after the dark is gone %s, %d more ride a belt" % [path.get_file(), moved.size(), at.size(), moved.slice(0, 6), carried.size()])
 		check(moved.size() <= 2, "%s: what stood in the air is down before the angel sees it (%d still moving)" % [path.get_file(), moved.size()])
 	main._show_menu("")
 	await seconds(0.2)

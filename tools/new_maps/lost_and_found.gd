@@ -327,7 +327,10 @@ func group(them: Array, base := 0.0) -> void:
 		if not k.PropLib.TYPES.has(e[0]):
 			missing[e[0]] = int(missing.get(e[0], 0)) + 1
 			continue
-		S(e[0], e[1], e[2], e[3], base + (float(e[4]) if e.size() > 4 else 0.0), {"scale": e[5]} if e.size() > 5 else {})
+		var askew: bool = e.size() > 5 and e[5] is Array   # (its whole turn, not only the way it looks)
+		S(e[0], e[1], e[2], e[3], base + (float(e[4]) if e.size() > 4 else 0.0), {"scale": e[5]} if e.size() > 5 and not askew else {})
+		if askew:
+			k.pieces[-1]["rot"] = e[5]
 
 
 # A row: these things from one spot to another, all looking the same way but for a few degrees, as somebody sets things down who means to come back.
@@ -399,7 +402,7 @@ func _c_appetite() -> void:
 		# the birthday: a cake, the presents, and the guests that did come
 		["restaurant/kitchentable_A_large", 22.0, 15.6, 0], ["cake_layer", 22.0, 15.6, 0, TOP], ["restaurant/plate_dirty", 21.2, 15.9, 0, TOP], ["restaurant/plate_dirty", 22.8, 15.3, 0, TOP],
 		["restaurant/chair_B", 21.4, 14.5, 0], ["sarge_penguin", 22.7, 14.4, 350], ["restaurant/chair_B", 21.4, 16.75, 180], ["plush_raccoon", 22.7, 16.7, 190], ["restaurant/chair_B", 23.6, 15.6, 270],
-		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.8, 15.3, 48, 0.66],
+		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.725, 15.263, 0, 0.656, [18.7, 52.6, -16.3]],   # (askew on the others' bows, as it comes to rest: put there upright it tipped over as the hunt began)
 		# seconds: everything that had wheels or a handle got in line for the oven
 		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.25, 19.2, 0, TOP], ["restaurant/plate_dirty", 21.75, 19.3, 30, TOP], ["restaurant/plate_dirty", 21.35, 19.75, 60, TOP], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
 		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
