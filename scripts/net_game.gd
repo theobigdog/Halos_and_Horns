@@ -31,6 +31,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
+const Shoved = preload("res://scripts/shoved.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the host works it out, Dec 13)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: the host works them out, Dec 17)
@@ -480,13 +481,28 @@ func _set_down(id: int, rec: Dictionary) -> void:
 	if form != "" and PropLib.is_fixed(form):
 		return
 	var ground: Vector3 = main.ground_below(rec["pos"], [remotes.get(rec["eid"])])
-	if rec["pos"].y - ground.y < 0.3:
+	if rec["pos"].y - ground.y < 0.3 or _side_held(rec):
 		return
 	rec["flying"] = false
 	_place(rec, ground)
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(ground, rec["yaw"], form, rec["role"])
 	s_correct.rpc_id(id, ground)   # (their game hears of it should it wake up)
+
+
+# Somebody who looks like a prop and stands half over an edge, their middle past it: is their side still on it? The prop itself would stay
+# there then (knock.gd floor_here). (Their middle alone went down the step, into its side: Dec 26.)
+func _side_held(rec: Dictionary) -> bool:
+	var form: String = rec.get("form", "")
+	var r = remotes.get(rec["eid"])
+	if not is_instance_valid(r) or not PropLib.TYPES.has(form):
+		return false
+	var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
+	var mid := Vector3.UP * PropLib.height(form) * 0.5
+	var k := Shoved.stand_in(r, form, rec["pos"], rec["yaw"], pose.basis, (pose * mid - mid).y)
+	var held: bool = rec["pos"].y - k.floor_here() < 0.3
+	k.prop.free()
+	return held
 
 
 # Somebody came in with a secret whose owner was heard of a moment ago: a crash we can't have noticed yet, or a second

@@ -115,7 +115,7 @@ run_round 3 120
 sandcastle 45 17
 sara 25 32
 saves 62 20
-seen_online 71 79
+seen_online 73 100
 set_bonuses 289 15
 settings 62 21
 shove_net.sh 33 75
