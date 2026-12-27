@@ -180,6 +180,7 @@ void fragment() {
 	float a = UV.x * 6.2832;
 	float dust = fb2(vec2(cos(a), sin(a)) * 2.6 + vec2(at.y * 0.35, at.y * 0.2 - TIME * 0.045));
 	float s = pow(through, 1.7) * smoothstep(0.0, 0.55, UV.y) * (1.0 - 0.45 * smoothstep(0.75, 1.0, UV.y)) * (0.62 + 0.76 * dust);
+	s *= FRONT_FACING ? 1.25 : 0.4;   // (from inside, on the mountain's top, one sees only the far side: hardly any of it)
 	s *= smoothstep(0.6, 2.4, length(VERTEX));   // (not a sheet in one's face)
 	ALBEDO = vec3(1.0, 0.86, 0.6) * s * 0.17;
 }

@@ -146,7 +146,7 @@ static func _drawers(k: Dictionary, at: Vector3, room: Vector3, seed: int) -> vo
 	var pt := FK.s(k, "lf_lacquer")
 	var h := room.y - 0.03
 	var col: Color = [Color(0.27, 0.36, 0.31, 1.0), Color(0.36, 0.25, 0.17, 1.0), Color(0.25, 0.32, 0.42, 1.0)][seed % 3]
-	F.board(tb, at + Vector3(0, h * 0.5, 0), Vector3(room.x, h, room.z - 0.06), HONEY_DARK, 0, 0.01, 0.0)
+	F.board(tb, at + Vector3(0, h * 0.5, 0), Vector3(room.x, h, room.z - 0.06), HONEY_DARK, 1, 0.01, 0.0)
 	var nx := 4
 	var ny := 4
 	for sg: float in [-1.0, 1.0]:
@@ -319,7 +319,7 @@ static func stair(k: Dictionary) -> void:
 		for i in 5:
 			var t := (i + 0.12) / 4.24
 			F.board(tb, Vector3(sg * (hw - 0.035), STAIR.y * t + 0.45, hz - STAIR.z * t), Vector3(0.07, 0.95, 0.07), HONEY, 1, 0.008, 0.0)
-	Barn.face(pt, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -hz + 0.02)), Rect2(-hw + 0.07, 0.0, STAIR.x - 0.14, STAIR.y - 0.1), 0.0, RED, Vector2(4.0, 0.0), 0.3)
+	Barn.face(pt, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -hz + 0.02)), Rect2(-hw + 0.07, 0.0, STAIR.x - 0.14, STAIR.y - 0.03), 0.0, RED, Vector2(4.0, 0.0), 0.3)
 
 
 static func stair_solids() -> Array:
@@ -388,6 +388,7 @@ static func sign_board(k: Dictionary, look: int, h: float) -> void:
 	var col: Color = PAINTS[look]
 	for i in 3:
 		F.board(pt, Vector3(0.006 * ((i * 2) % 3 - 1), BOARD * (i + 0.5) / 3.0, 0), Vector3(w - 0.1, BOARD / 3.0 - 0.004, 0.05), col.lightened(0.03 * i), 0, 0.007, 0.0)
+	F.board(pt, Vector3(0, BOARD * 0.5, 0), Vector3(w - 0.14, BOARD - 0.03, 0.03), col.darkened(0.35), 0, 0.0, 0.0)   # (behind the joints between its boards)
 	for sg: float in [-1.0, 1.0]:
 		F.board(tb, Vector3(sg * (w * 0.5 - 0.05), BOARD * 0.5, 0), Vector3(0.1, BOARD + 0.06, 0.09), HONEY, 1, 0.01, 0.014)
 		_chain(k, Vector3(sg * (w * 0.5 - 0.3), BOARD, 0), h - BOARD)
