@@ -19,10 +19,10 @@ const THICK := 0.2
 const WIDE := 1.1
 const SKINS := ["TallKnightAmari", "MoonPriestess", "SunPriestess", "GlassSaint", "DiscoAngel", "SnowAngel", "AngelNovice", "Krampus", "Hellhound", "ElementalEarth", "TallSkeletonMinion"]
 # [m/s, the way it faces against the way it goes (degrees)]: sneaking, sneaking on a belt, a dash's end
+const PASSES := [[2.7, 0.0], [2.7, 90.0], [2.7, 180.0], [4.5, 0.0], [10.0, 0.0]]
 const WALK_UP := 45.0      # how fast somebody gets going (m/s2; player.gd ground_accel)
 # [m/s, the way it faces, does it stop right behind the wall]: on a belt, by itself
 const AT_WALL := [[1.2, 0.0, true], [2.7, 0.0, false], [2.7, 90.0, true]]
-const PASSES := [[2.7, 0.0], [2.7, 90.0], [2.7, 180.0], [4.5, 0.0], [10.0, 0.0]]
 
 var failures := 0
 var only := []
