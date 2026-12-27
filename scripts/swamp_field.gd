@@ -26,15 +26,19 @@ const KINDS := {
 	"backbone_road_west": "Backbone high road (long and level)",
 	"backbone_road_east": "Backbone high road (down to the ground)",
 	"backbone_road_skull": "Backbone high road (with four steps)",
+	"lava_tube_w": "Lava tube (thick blocks)",
+	"lava_tube_e": "Lava tube (thin flows)",
+	"lava_tube_n": "Lava tube (small columns)",
 }
 const KIT := {"basalt_hill": "basalt", "basalt_ring": "basalt", "basalt_tall": "basalt", "basalt_road": "basalt",    # whose pictures a kind wears
-		"backbone_road_west": "bone", "backbone_road_east": "bone", "backbone_road_skull": "bone"}
+		"backbone_road_west": "bone", "backbone_road_east": "bone", "backbone_road_skull": "bone", "lava_tube_w": "tube_w", "lava_tube_e": "tube_e", "lava_tube_n": "tube_n"}
 const SHAPES := {                # kinds whose looks are shapes, not colours: kind -> their names (a road: its stretches, in the order one walks them)
 	"backbone_road_west": ["By the stump, with a bend", "With three steps", "Between columns", "The far end"],
 	"backbone_road_east": ["From the broad end, on two posts", "The middle", "Down to the ground"],
 	"backbone_road_skull": ["By the columns", "With four steps"],
+	"lava_tube_w": ["As it fell in"], "lava_tube_e": ["As it fell in"], "lava_tube_n": ["As it fell in"],
 }
-const WALK_IN := []    # kinds one lives in: made to fit, so they can't be resized
+const WALK_IN := ["lava_tube_w", "lava_tube_e", "lava_tube_n"]    # kinds one lives in: made to fit, so they can't be resized
 const BASALT_LOOKS := ["Hot at the foot", "Gone cold", "Under ash"]
 # by look: [how much the cracks and the foot glow, how much more ash lies on it]
 const LOOK := [[1.0, 0.0], [0.0, 0.0], [0.6, 0.6]]

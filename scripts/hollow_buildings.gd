@@ -324,6 +324,7 @@ const KINDS := {
 	"basalt_hill": "Basalt columns (a hill to climb)", "basalt_ring": "Basalt columns (a ring with a hollow)", "basalt_tall": "Basalt columns (tall)",
 	"basalt_road": "Basalt columns (up to a road)",
 	"backbone_road_west": "Backbone high road (long and level)", "backbone_road_east": "Backbone high road (down to the ground)", "backbone_road_skull": "Backbone high road (with four steps)",
+	"lava_tube_w": "Lava tube (thick blocks)", "lava_tube_e": "Lava tube (thin flows)", "lava_tube_n": "Lava tube (small columns)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

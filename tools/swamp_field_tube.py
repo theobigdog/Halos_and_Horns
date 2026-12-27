@@ -220,7 +220,7 @@ class Tube(A.Piece):
     round the hollow (`plates`), its cracks run between them, and where it is torn each plate ends somewhere else.
     What differs from tube to tube: LOOK."""
     h = 0.032
-    tris, solid_tris, tex = 20000, 3500, 1024
+    tris, solid_tris, tex = 26000, 6000, 1280
     coarser = (2, 4, 6)
     shut = 0.03
     ao = 1.3
@@ -581,6 +581,9 @@ class Tube(A.Piece):
         J = J + 0.55 * relL * (1 - 0.7 * walk) + 0.8 * fine
         soft = torch.where(away, 1 - 0.7 * haunch, torch.ones_like(X))            # (where its neighbour's haunch goes on)
         J = J + 0.026 * L["sheet"] * fade * (1 - sm(0.002, 0.012, torch.minimum(t1.abs(), t2.abs()))) + L["joint"] * pit(eL, 0.014, 0.03) + 1.4 * rough
+        for x, h, z, wide_ in L.get("calm", ()):       # (one plate's end stood out here with a round lower rim: it looked like a drip)
+            g = torch.exp(-((((X - x) / wide_) ** 2 + ((Y - h) / (1.5 * wide_)) ** 2 + ((Z - z) / 0.5) ** 2) ** 2))
+            J = J + g * (0.07 + 0.10 * big + 1.4 * rough - J)
         lo_end, hi_end = z0 - Z, Z - z1
         # (inner joints: the walls run on into each other, the roof only as far as its own stretch)
         free = rise
@@ -796,8 +799,8 @@ class Tube(A.Piece):
         r = 0.39 + 0.09 * broad + 0.07 * mid + 0.16 * light + 0.12 * w[:, 4] + 0.10 * worn
         r = r + (0.34 + 0.34 * some) * sm(0.05, 0.40, bulge + 0.12 * light + 0.05 * mid) - 0.26 * sm(0.05, 0.6, -bulge)
         r = r - 0.05 * w[:, 5]
-        # the skin inside: dark and glassy, paler along the ledges' lips
-        g = 0.20 + 0.05 * broad + 0.07 * light + 0.22 * sm(0.08, 0.42, bulge) + 0.26 * w[:, 2] - 0.12 * sm(0.05, 0.6, -bulge)
+        # the skin inside: glassy, paler along the ledges' lips (as light as the rock outside: it is dark enough in there, and painted dark it was black)
+        g = 0.43 + 0.08 * broad + 0.05 * mid + 0.15 * light + 0.26 * sm(0.08, 0.42, bulge) + 0.26 * w[:, 2] - 0.12 * sm(0.05, 0.6, -bulge)
         r = r + (g - r) * ins
         ash = sm(0.60, 0.95, n1[:, 1] + 0.20 * mid + 0.10 * light) * (0.45 + 0.55 * sm(-0.4, 0.4, broad + 0.6 * mid)) * (1 - 0.75 * ins)
         # rust: thin runs down the outside; inside lines of it along the way the lava went
@@ -808,7 +811,7 @@ class Tube(A.Piece):
         r = r + 0.10 * ins * line
         # the ropes at the foot of the walls: glassy too, hardly any ash in here; and the shade where it all meets the ground
         toe = (1 - sm(1.20, 1.26, P[:, 0].abs())) * (P[:, 2].abs() < 5.05).float() * (1 - sm(0.13, 0.17, up)) * (1 - ins) * (1 - w[:, 6] * sm(0.10, 0.12, up))
-        r = r + (0.21 + 0.05 * broad + 0.08 * light + 0.30 * sm(0.05, 0.45, bulge) - 0.14 * sm(0.05, 0.6, -bulge) - r) * toe
+        r = r + (0.38 + 0.07 * broad + 0.14 * light + 0.30 * sm(0.05, 0.45, bulge) - 0.14 * sm(0.05, 0.6, -bulge) - r) * toe
         ash = ash * (1 - 0.72 * toe)
         r = r - 0.09 * torch.exp(-(up.clamp(min=0) / 0.06) ** 2)
         return torch.stack([r, ash, rust.clamp(0, 1), self.hot(P, up, bulge, ao)], -1)
@@ -833,7 +836,7 @@ class TubeEast(Tube):
     """a stack of thin flows: many sheets, big plates of them gone; the slab whole"""
     name, seed = "tube_e", 5200
     LOOK = dict(ledges=[(-0.70, 0.050, 0.16), (-0.28, 0.066, 0.26), (0.18, 0.040, 0.10), (0.56, 0.070, 0.20), (1.12, 0.046, 0.16)], bare=0.05, layers=(0.10, 0.22), plate=(0.46, 1.45), split=0.60, even=0.84, under=(1.9, 2.4), joint=0.2, sheet=1.0, chipped=(0.10, 0.03, 0.03, 0.27),
-                bumps=(0.026, 0.035), gone=(0.30, 0.36, 0.22), torn=0.26, slab=0, corner=(50, 36, 48, 40), lump=1, rubble=26, ropes=(0.80, 0.046), clear=[(6.8, -1.44), (6.51, -3.39)])
+                bumps=(0.026, 0.035), gone=(0.30, 0.36, 0.22), torn=0.26, slab=0, corner=(50, 36, 48, 40), lump=1, rubble=26, ropes=(0.80, 0.046), clear=[(6.8, -1.44), (6.51, -3.39)], calm=[(-1.47, 1.25, -5.0, 0.30)])
 
 
 class TubeNorth(Tube):

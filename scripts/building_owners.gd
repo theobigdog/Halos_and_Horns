@@ -422,6 +422,9 @@ const OF := {
 	"backbone_road_west": "SwampPieces",
 	"backbone_road_east": "SwampPieces",
 	"backbone_road_skull": "SwampPieces",
+	"lava_tube_w": "SwampPieces",
+	"lava_tube_e": "SwampPieces",
+	"lava_tube_n": "SwampPieces",
 }
 
 const SCALABLE := {

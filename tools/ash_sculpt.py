@@ -760,7 +760,7 @@ def chunks(n, k):
     return [slice(i, min(i + k, n)) for i in range(0, n, k)]
 
 
-AT_ONCE = 250000 if DEV == "cpu" else 2000000        # (a graphics card takes as long over a few places as over a million)
+AT_ONCE = 250000 if DEV == "cpu" else 800000         # (a graphics card takes as long over a few places as over a million; over 2 million it runs out of memory)
 
 
 def fields(pc, Ps):

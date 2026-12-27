@@ -6122,7 +6122,7 @@ static func walk_in_cats() -> Dictionary:
 		elif bk == "computer_shop" or bk == "pawn_shop" or bk == "laundromat" or bk == "cloister" or bk == "halo_cafe":
 			bcats = ["Buildings"]
 		elif HollowBuildings.SwampPieces.has(bk):   # (Dec 22: the lava swamp's stump, bones and burnt trees)
-			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") or bk.begins_with("basalt_") else ["Buildings", "Hell garden"]
+			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") or bk.begins_with("basalt_") or bk.begins_with("lava_tube_") else ["Buildings", "Hell garden"]
 		elif bk in HollowBuildings.PowerTriggers.KINDS:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)

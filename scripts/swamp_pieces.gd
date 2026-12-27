@@ -6,7 +6,7 @@
 #   bone_*             bones of something enormous: a rib, a rib cage you walk under, a rearing backbone, a horned skull you can
 #                      crawl into from behind, a heap.
 #   swamp_tree_*       burnt trees with fire in their cracks: a tall snag, a thick split trunk, a low rotted-out stump.
-#   basalt_*, backbone_road_*   what stands on the lava swamp's playing field (Dec 27): made and drawn another way, by swamp_field.gd
+#   basalt_*, backbone_road_*, lava_tube_*   what stands on the lava swamp's playing field (Dec 27): made and drawn another way, by swamp_field.gd
 # They're sculpted (tools/swamp_sculpt.py, then tools/swamp_bake.gd) and loaded from assets/swamp/ the first time a map has one.
 # Every corner carries a colour (alpha: how open it is) and CUSTOM0, where it is in its own part (bones: across, across, along in
 # metres, 0 bone / 1 horn / 2 tooth / 3 packed ash; wood: cos and sin round the trunk, half as long on a limb, 0 on a
@@ -36,6 +36,9 @@ const KINDS := {
 	"backbone_road_west": "Backbone high road (long and level)",
 	"backbone_road_east": "Backbone high road (down to the ground)",
 	"backbone_road_skull": "Backbone high road (with four steps)",
+	"lava_tube_w": "Lava tube (thick blocks)",
+	"lava_tube_e": "Lava tube (thin flows)",
+	"lava_tube_n": "Lava tube (small columns)",
 }
 const BONE_LOOKS := ["Aged ivory", "Smoke-stained", "Ash-gray", "Scorched by the lava"]
 const WOOD_LOOKS := ["Burning inside", "Gone cold", "Ashen, embers"]
