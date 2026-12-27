@@ -13,7 +13,7 @@ const PROPS := {
 const KINDS := {
 	"dc_wall": 0.18, "dc_crib": 0.12, "dc_toy_chest": 0.1, "dc_bookcase": 0.12, "dc_mobile": 0.06,
 	"dc_block": 0.035, "dc_track": 0.035, "dc_train": 0.035,   # (one number, or the train is off its rails: a block of 7 cm, an engine of 18)
-	"bone_rib": 0.06, "bone_ribcage": 0.06, "bone_spine": 0.06, "bone_skull": 0.06, "bone_heap": 0.06,   # (one body's)
+	"bone_rib": 0.05, "bone_ribcage": 0.045, "bone_spine": 0.06, "bone_skull": 0.03, "bone_heap": 0.05,   # (a rib of 26 cm, a rib cage 34 across, a skull of 21)
 	"evil_grass_giant": 0.4, "coconut": 0.5,
 }
 const UNDER := 0.75   # how far under life size they go

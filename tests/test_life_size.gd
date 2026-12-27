@@ -60,7 +60,7 @@ func _maps() -> void:
 	for kind: String in LifeSize.KINDS:
 		var k: float = LifeSize.KINDS[kind]
 		var got = _through({"type": "building", "kind": kind, "pos": [0, 0, 0], "size": [k, k, k]}).get("size", [1, 1, 1])
-		check(MapData.vec(got).is_equal_approx(Vector3.ONE * k), "%s: a map keeps it at life size (%s)" % [kind, got])
+		check(MapData.vec(got).is_equal_approx(Vector3.ONE * k), "%s: a map keeps it at life size (%s, %s m)" % [kind, got, (HollowBuildings.size(kind) * k).snapped(Vector3.ONE * 0.01)])
 	var same := true
 	for id: String in ["cutlery_fork", "med_tankard", "barrel", "beehive"]:
 		for i in range(5, 81):
@@ -73,7 +73,7 @@ func _maps() -> void:
 
 func _props() -> void:
 	var made := []
-	for t: String in ["cutlery_fork@0.17", "cutlery_fork@0.25", "cutlery_fork", "cupcake_giant@0.1"]:
+	for t: String in [PropLib.scaled("cutlery_fork", 0.17), PropLib.scaled("cutlery_fork", 0.25), "cutlery_fork", PropLib.scaled("cupcake_giant", 0.1)]:
 		var n := Node3D.new()
 		n.set_meta("prop_type", t)
 		made.append(n)
@@ -85,8 +85,8 @@ func _props() -> void:
 		var k := PropLib.snap_scale(LifeSize.PROPS[id], id)
 		var big: Node3D = PropLib.make_visual(id)
 		var small: Node3D = PropLib.make_visual("%s@%s" % [id, k])
-		var info: Dictionary = PropLib.info("%s@%s" % [id, k]) if PropLib.has_method("info") else {}
-		check(big != null and small != null, "%s@%s is drawn %s" % [id, k, info.get("size", info.get("height", ""))])
+		var d := PropLib.dims(id) * k
+		check(big != null and small != null, "%s@%s is drawn, %.0f x %.0f x %.0f cm" % [id, k, d.x * 100.0, d.y * 100.0, d.z * 100.0])
 		big.free()
 		small.free()
 

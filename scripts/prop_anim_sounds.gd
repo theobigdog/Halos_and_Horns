@@ -6,7 +6,6 @@ extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
-const FROM_FILES := {"ding": "prop_ding", "s_bell": "bicycle_bell", "s_honk": "bulb_horn"}   # (the oven's bell; the bicycle's bell and the tricycle's horn: Dec 26, tools/sound_lab/bike_bell_horn.py)
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -14,8 +13,10 @@ static var _warming := false
 
 
 static func get_sound(sound_name: String) -> AudioStream:
-	if FROM_FILES.has(sound_name):
-		return Sfx.file(FROM_FILES[sound_name])
+	match sound_name:   # (these are files: the oven's bell; the bicycle's and the tricycle's horn, tools/sound_lab/bike_bell_horn.py, Dec 26)
+		"ding": return Sfx.file("prop_ding")
+		"s_bell": return Sfx.file("bicycle_bell")
+		"s_honk": return Sfx.file("bulb_horn")
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
