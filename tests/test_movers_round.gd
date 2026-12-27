@@ -112,7 +112,7 @@ func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))   # (--only=_stacks,_decoys: just those)
-	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _many_waiting,
+	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _left_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _many_waiting,
 			_fair_turns, _belt_stops, _falls_alike, _on_looks, _on_theirs, _decoys, _others_hear, _joins_a_stack, _pulled_off, _pulled_as_a_stack, _taken_over]:
 		if only.is_empty() or String(part.get_method()) in only[0].trim_prefix("--only=").split(","):
 			await part.call()
@@ -315,6 +315,96 @@ func _too_big() -> void:
 	check(off_belt(player.global_position), "by a rule that shoves are a quarter as hard, off it goes all the same")
 	GameRules.current = GameRules.standard()
 	player.unpossess()
+
+
+# How long it waits to be pushed off hangs on which it is (main._spread) and on how often it has been already: as often as gives it that share of the most.
+func waits(who: Node3D, share: float) -> void:
+	var best := [2.0, 0]
+	for n in 400:
+		main._pushed_off[who.get_instance_id()] = [n, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+		var off: float = absf(main._spread(who) / main.PUSH_OFF_SPREAD - share)
+		if off < best[0]:
+			best = [off, n]
+	main._pushed_off[who.get_instance_id()] = [best[1], 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+
+
+# Pushed into what came up beside it, one stayed on the rail with that, for good (Dec 26: 1 time in 8, by how long the first had waited). A rail
+# doesn't carry what lies on it, and that isn't past it either.
+func _left_on_the_rail() -> void:
+	for demon: int in [-1, 0, 1]:
+		var ends := []
+		for share: float in [0.85, 0.92, 0.99]:
+			map_with([["crate", 0.0, -0.6, 0.0], ["crate", -1.6, 0.6, 0.0]], 6.0, 0.8)
+			await round_as("demon")
+			var both: Array = main.props.slice(0, 2)
+			if demon >= 0:
+				player.global_position = both[demon].global_position + Vector3(0, 0, 3.0)
+				main._authority_possess(player, 1, demon)
+				both[demon] = player
+			waits(both[0], share)
+			waits(both[1], 0.3)
+			await step(480)
+			for who: Node3D in both:
+				var solid: Array = main._solid_of(who)
+				ends.append([sd(solid[1].origin).y, solid[1].origin.y - PropLib.half_tall("crate", solid[1].basis)])
+		check(ends.all(func(e: Array) -> bool: return e[0] > Belt.EDGE + 0.1 and e[1] < 0.05), "two crates that got in each other's way at a hatch%s: on the floor beside it, both (%s m from its middle)"
+				% [["", ", the first a demon", ", the second a demon"][demon + 1], ends.map(func(e: Array) -> float: return snappedf(e[0], 0.01))])
+	player.unpossess()
+	# by itself, with its middle on the rail: how long does it lie there? In front of a hatch things have been pushed off at, and further along
+	map_with([["crate", -3.0, 0.0, 0.0], ["crate", -3.0, 0.0, 0.0, 1.0]], 6.0, 0.8)
+	await round_as("demon")
+	var belt := the("conveyor_belt")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var c: Node3D = main.props[0]
+	var far: Node3D = main.props[1]
+	var lift: float = PropLib.origin_height("crate", Basis())
+	var rail := func(s: float) -> Transform3D: return on_belt(s, 0.75).translated(Vector3.UP * (lift - Belt.LIP))
+	main._prop_rest_here(1, rail.call(there - 1.5 - main.PUSH_NEAR - 0.5), lift, -1.0)
+	main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+	player.global_position = Vector3(0, 0, 20)
+	await step(240)
+	var stood: Vector3 = far.global_position
+	check(absf(sd(c.global_position).y - 0.75) < 0.01, "a crate on the rail where nothing was ever pushed off lies there")
+	main._hatches.append([belt, on_belt(there - 1.0).origin])
+	var took := {}
+	for demon: bool in [false, true]:
+		for share: float in [0.1, 0.9]:
+			if demon:
+				main._prop_rest_here(0, Transform3D(Basis(), Vector3(0, lift, 22)), lift, -1.0)
+				be("crate", rail.call(there - 1.5).translated(Vector3.DOWN * lift))
+			else:
+				main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+			var who: Node3D = player if demon else c
+			for i in 60:   # (a real one glides to where it is told to rest)
+				await step()
+				if absf(sd(who.global_position).y - 0.75) < 0.001:
+					break
+			main._on_rail.clear()
+			waits(who, share)
+			var n := 0
+			while n < 200 and sd(who.global_position).y < 0.8:
+				await step()
+				n += 1
+			await step(120)
+			took[[demon, share]] = [n * DT, off_belt(who.global_position) and main._solid_of(who)[1].origin.y < 0.6]
+	check(took.values().all(func(t: Array) -> bool: return t[1] and t[0] > main.PUSH_OFF_AFTER and t[0] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.15)
+			and [0.1, 0.9].all(func(s: float) -> bool: return absf(took[[false, s]][0] - took[[true, s]][0]) < 0.07),
+			"one near a hatch is pushed on, off to the ground, a demon as soon as a real one (after %s s)" % [took.values().map(func(t: Array) -> float: return snappedf(t[0], 0.01))])
+	check(far.global_position.distance_to(stood) < 0.001, "...and the one further along lies where it lay")
+	# with the belt stopped they all wait
+	player.unpossess()
+	player.global_position = Vector3(0, 0, 20)
+	belt.switch(false, clock)
+	main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+	await step(180)
+	check(absf(sd(c.global_position).y - 0.75) < 0.01, "...and so does one near the hatch while the belt stands")
+	belt.switch(true, clock)
+	await step(180)
+	check(off_belt(c.global_position) and c.global_position.y < 0.6, "...till it goes again")
+	await step(120)
+	check(main._on_rail.is_empty(), "...and then nobody lies there")
+	await round_as("demon")
+	check(main._hatches.is_empty() and main._on_rail.is_empty(), "a new round knows nothing of the last one's")
 
 
 # Outward, however often it gets back on; inward only when it didn't get off that way three times running.

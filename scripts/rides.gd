@@ -674,6 +674,11 @@ func on_its_floor(at: Vector3, t: float) -> bool:
 	return path.floor_at(_frame.global_transform.affine_inverse() * at, own(t), REST_SLACK) > -2
 
 
+# Does a thing whose middle is at `mid` and whose lowest point is as high as `low` lie on a belt's rail?
+func on_its_rail(mid: Vector3, low: float) -> bool:
+	return path != null and path.has_method("rail_at") and path.rail_at(_frame.global_transform.affine_inverse() * Vector3(mid.x, low, mid.z))
+
+
 func _deep(k: Dictionary) -> int:
 	return 1 + _deep(k["under"]) if k.has("under") else 0
 
