@@ -221,7 +221,7 @@ vec3 pattern(vec3 col, int k, vec2 p, float px) {
 		float row = floor(p.y / g.y);
 		vec2 f = (vec2(fract(p.x / g.x + 0.5 * mod(row, 2.0)), fract(p.y / g.y)) - 0.5) * g;
 		vec3 c = mix(col, vec3(0.97, 0.94, 0.88), ins(length(f) - 2.6, px));
-		vec2 h = vec2(abs(mod(p.x - 98.0 + 70.0, 140.0) - 70.0), abs(p.y - 33.0));   // (its heel: a wedge in the color of its toes, a pale row round it)
+		vec2 h = vec2(abs(mod(p.x - 112.0 + 70.0, 140.0) - 70.0), abs(p.y - 33.0));   // (its heel: a wedge in the color of its toes, a pale row round it)
 		float d = max(h.x * 0.45 + h.y - 14.0, h.x - 25.0);
 		c = mix(c, vec3(0.97, 0.94, 0.88), ins(d - 1.6, px));
 		return mix(c, vec3(0.93, 0.42, 0.34), ins(d, px));
@@ -354,7 +354,7 @@ void fragment() {
 		rough = 0.62; spec = 0.3;
 	} else if (kind == 2) {                                // ---- brass, steel
 		float m = n3(lp * 70.0) * 0.6 + n3(lp * 210.0) * 0.4;
-		float lum = dot(room(rv, 0.12), vec3(0.3, 0.5, 0.2));
+		float lum = dot(room(rv, 0.22), vec3(0.3, 0.5, 0.2));
 		col *= 0.46 + 0.78 * lum * lum + 0.08 * m;
 		col = mix(col, col * vec3(0.55, 0.47, 0.38), clamp(smoothstep(0.55, 0.9, m) * 0.3 + UV2.y * 0.7 * smoothstep(0.4, 0.75, m), 0.0, 0.6));
 		col += col * rim * 0.4;
@@ -492,9 +492,9 @@ void fragment() {
 		rough = 0.07; spec = 0.65;
 	} else if (kind == 11) {                               // ---- polished cane
 		float sd = UV2.y * 57.0;
-		vec2 c = vec2(q.y, q.x * 0.08);
-		float a = grain(c * vec2(1.6, 1.0), sd);
-		col *= 1.14 - 0.5 * smoothstep(0.35, 0.9, a);
+		vec2 c = vec2(cos(q.x * TAU), sin(q.x * TAU));        // (round it with no seam: long soft streaks)
+		float a = n3(vec3(c * 1.7, q.y * 2.2 + sd)) * 0.55 + n3(vec3(c * 6.0, q.y * 5.0 + sd)) * 0.3 + n3(vec3(c * 17.0, q.y * 13.0 + sd)) * 0.15;
+		col *= 0.72 + 0.5 * a;
 		col = mix(col, col * vec3(0.62, 0.5, 0.42), smoothstep(0.55, 0.85, n3(lp * 19.0 + sd)) * 0.4);
 		col = mix(col, room(rv, 0.25), 0.05 + 0.4 * rim);
 		rough = 0.33; spec = 0.45;

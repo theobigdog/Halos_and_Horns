@@ -8,19 +8,19 @@ const Mats = preload("res://scripts/lost_props_shaders.gd")
 
 # id: [label, size (measured: built_size()), its palette sections]   (nothing under about 0.15 m2 seen from the side: prop_library.gd SMALL)
 const SPECS := {
-	"lost_umbrella_red": ["Umbrella (red)", Vector3(0.912, 0.857, 0.918), ["Decorations"]],
-	"lost_umbrella_yellow": ["Umbrella (yellow)", Vector3(0.912, 0.857, 0.918), ["Decorations"]],
-	"lost_umbrella_blue": ["Umbrella (blue)", Vector3(0.912, 0.857, 0.918), ["Decorations"]],
-	"lost_umbrella_green": ["Umbrella (green)", Vector3(0.912, 0.857, 0.918), ["Decorations"]],
-	"lost_umbrella_pink": ["Umbrella (pink)", Vector3(0.912, 0.857, 0.918), ["Decorations"]],
+	"lost_umbrella_red": ["Umbrella (red)", Vector3(1.067, 0.857, 0.836), ["Decorations"]],
+	"lost_umbrella_yellow": ["Umbrella (yellow)", Vector3(1.067, 0.857, 0.836), ["Decorations"]],
+	"lost_umbrella_blue": ["Umbrella (blue)", Vector3(1.067, 0.857, 0.836), ["Decorations"]],
+	"lost_umbrella_green": ["Umbrella (green)", Vector3(1.067, 0.857, 0.836), ["Decorations"]],
+	"lost_umbrella_pink": ["Umbrella (pink)", Vector3(1.067, 0.857, 0.836), ["Decorations"]],
 	"lost_suitcase_brown": ["Suitcase (brown)", Vector3(0.748, 0.546, 0.283), ["Furniture", "Decorations"]],
 	"lost_suitcase_teal": ["Suitcase (teal)", Vector3(0.748, 0.546, 0.266), ["Furniture", "Decorations"]],
 	"lost_suitcase_burgundy": ["Suitcase (burgundy)", Vector3(0.772, 0.546, 0.264), ["Furniture", "Decorations"]],
 	"lost_backpack_purple": ["Backpack", Vector3(0.444, 0.505, 0.361), ["Decorations"]],
 	"lost_backpack_olive": ["Rucksack", Vector3(0.435, 0.525, 0.365), ["Decorations"]],
-	"lost_socks_stripes": ["Rolled-up socks (stripes)", Vector3(0.453, 0.383, 0.41), ["Decorations"]],
-	"lost_socks_argyle": ["Rolled-up socks (argyle)", Vector3(0.453, 0.383, 0.41), ["Decorations"]],
-	"lost_socks_dots": ["Rolled-up socks (dots)", Vector3(0.453, 0.383, 0.41), ["Decorations"]],
+	"lost_socks_stripes": ["Rolled-up socks (stripes)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
+	"lost_socks_argyle": ["Rolled-up socks (argyle)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
+	"lost_socks_dots": ["Rolled-up socks (dots)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
 	"lost_marbles": ["Box of marbles", Vector3(0.461, 0.288, 0.403), ["Playground", "Decorations"]],
 }
 

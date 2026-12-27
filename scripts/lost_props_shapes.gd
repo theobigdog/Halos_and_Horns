@@ -460,7 +460,7 @@ static func pour(b: S.Bag, st: SurfaceTool) -> void:
 # ---------------------------------------------------------------- the umbrella left on the floor
 
 const HOOKED := -2.0      # which way the crook of a loose one is turned
-const AWAY := 2.35        # and which way it was set down
+const AWAY := -0.15       # and which way it was set down
 
 
 # Set down open: it leans on the crook and on the tips of two ribs.
@@ -718,7 +718,7 @@ static func daypack() -> S.Bag:
 	var web := M.ink("web", DARK)
 	var tooth := M.ink("metal", Color(0.86, 0.72, 0.42))
 	var pull := M.ink("cord", LIVELY)
-	stuffed(b, o, CUTS, [-1.0, -0.86, -0.68, -0.4, -0.1, 0.1, 0.28, 0.46, 0.64, 0.86, 1.0], [-1.0, -0.8, -0.35, 0.35, 0.8, 1.0], func(ax: int, sg: float, hi: float) -> Color:
+	stuffed(b, o, CUTS, [-1.0, -0.86, -0.68, -0.4, -0.12, 0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.8, 0.9, 1.0], [-1.0, -0.8, -0.35, 0.35, 0.8, 1.0], func(ax: int, sg: float, hi: float) -> Color:
 		return dark if hi < -0.68 or ax == 2 and sg < 0.0 else canvas)
 	# the zip
 	var path := _arch(o.h.x, o.h.y, 0.03, -0.15)
@@ -732,7 +732,7 @@ static func daypack() -> S.Bag:
 		var p1: Vector2 = edge[i + 1][0]
 		var stops := [0.0]
 		if absf(p.x - p1.x) < 1e-5:   # (in and out of every fold)
-			stops = [0.0, 0.14, 0.28, 0.42, 0.57, 0.71, 0.86]
+			stops = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 		elif absf(p.y - p1.y) < 1e-5 and p.y > 0.0:
 			stops = [0.0, 0.25, 0.5, 0.75]
 		for t: float in stops:
@@ -975,7 +975,7 @@ static func socks(which: String) -> S.Bag:
 	const N := 32
 	var d: Array = SOCKS[which]
 	var pat: int = M.KNIT[which]
-	var xf := along(Vector3(0.62, 0.72, 0.5), Vector3.ZERO)
+	var xf := along(Vector3(-0.62, 0.72, 0.5), Vector3.ZERO)
 	var lump := func(th: float, a: float) -> float:
 		var open := smoothstep(1.7, 2.45, th)
 		return 1.0 + (0.03 * sin(2.0 * a + 0.6) + 0.018 * sin(3.0 * a - 1.0 + th * 2.0)) * sin(th) + 0.022 * sin(7.0 * a + th) * open - 0.05 * exp(-pow((th - 1.02) / 0.2, 2.0)) * (0.5 + 0.5 * sin(a + 2.2))
