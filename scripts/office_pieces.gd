@@ -87,7 +87,7 @@ static func looks(kind: String) -> Array:
 static func cats(kind: String) -> Array:
 	match kind:
 		"tn_sign", "tn_board": return ["Office", "Signs"]
-		"tn_plant": return ["Office", "Nature"]
+		"tn_plant": return ["Office", "Plants/landscaping"]
 		"tn_counter", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_snack", "tn_complaints", "tn_small": return ["Office", "Furniture"]
 	return ["Office", "Fences/pillars/walls"]
 
