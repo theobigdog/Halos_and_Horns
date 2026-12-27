@@ -45,12 +45,12 @@ static func tent(k: Pen, look: int) -> void:
 	var hoop := []
 	for i in 20:
 		hoop.append(Vector3(cos(TAU * i / 20.0) * 0.62, 3.70, sin(TAU * i / 20.0) * 0.62))
-	k.bulbs(hoop, 0.33, Vector3.DOWN, 0.045, true)
+	k.bulbs(hoop, 0.33, Vector3.DOWN, 0.045, true, true)
 	# bulbs round the eave
 	var rim := []
 	for q: Vector2 in Pen.rect(HALF + 0.02, HALF + 0.02):
 		rim.append(Vector3(q.x, EAVE + 0.045, q.y))
-	k.bulbs(rim, 0.55, Vector3.UP, 0.036, true)
+	k.bulbs(rim, 0.55, Vector3.UP, 0.036, true, true)
 	k.finial(Vector3(0, POINT + 0.02, 0), 1.25, Pen.GOLD, c[0])
 	k.pennant(Vector3(0, POINT + 0.42, 0), 1.05, 1.0, c[0], c[1])
 
@@ -184,10 +184,12 @@ static func stage(k: Pen, look: int) -> void:
 	for i in 8:
 		var x := lerpf(x0 + 0.35, x1 - 0.35, i / 7.0)
 		k.lathe(Vector3(x, DECK, 1.86), [[0.0, 0.0], [0.09, 0.0], [0.10, 0.02], [0.0, 0.025]], 10, Pen.GOLD, S.METAL)
-		k.sheet(4, 8, func(a2: int, b2: int) -> Array:
-			var an := PI * b2 / 8.0
-			var v := a2 / 4.0
-			return [Vector3(x + cos(an) * (0.09 + 0.05 * v), DECK + 0.015 + 0.17 * v * (0.75 + 0.25 * sin(an)), 1.86 + sin(an) * (0.07 + 0.035 * v)), Pen.GOLD, Vector2(an * 0.1, v * 0.17)], Vector3.BACK, S.METAL)
+		for side: float in [1.0, -1.0]:   # (its back and its hollow, joined at the rim)
+			k.sheet(4, 8, func(a2: int, b2: int) -> Array:
+				var an := PI * b2 / 8.0
+				var v := a2 / 4.0
+				var thin := 0.0 if side > 0.0 else 0.007 * (1.0 - v) * sin(an)
+				return [Vector3(x + cos(an) * (0.09 + 0.05 * v), DECK + 0.015 + 0.17 * v * (0.75 + 0.25 * sin(an)), 1.86 + sin(an) * (0.07 + 0.035 * v) - thin), Pen.GOLD, Vector2(an * 0.1, v * 0.17)], Vector3(0, 0, side), S.METAL)
 		k.egg(Vector3(x, DECK + 0.075, 1.85), Vector3(0.042, 0.055, 0.042), 6, 8, Pen.a(Pen.BULB, 1.0), S.GLOW)
 	# the stair, up along the right side
 	var sx := x1 + 0.45
@@ -250,7 +252,7 @@ static func stage(k: Pen, look: int) -> void:
 			var v := a2 / 3.0 * 0.36 * (0.62 + 0.38 * pow(sin(PI * u), 0.7))
 			return [Vector3(u0 + w * u, front + 0.02 - v, 1.03 + 0.05 * v), Pen.a(c[i % 2] if a2 < 3 else c[2], 0.35 * v), Vector2(w * u, v), Vector2(1.0, 0.36 - v + 0.001)], Vector3.BACK, 0, k.cloth)
 	k.hull([Vector3(x0 - 0.1, back, -1.98), Vector3(x1 + 0.1, back, -1.98), Vector3(x0 - 0.1, front, 1.02), Vector3(x1 + 0.1, front, 1.02), Vector3(x0 - 0.1, back - 0.1, -1.98), Vector3(x1 + 0.1, back - 0.1, -1.98), Vector3(x0 - 0.1, front - 0.1, 1.02), Vector3(x1 + 0.1, front - 0.1, 1.02)])
-	k.bulbs([Vector3(x0 - 0.05, front + 0.05, 1.05), Vector3(x1 + 0.05, front + 0.05, 1.05)], 0.33, Vector3(0, 0.6, 1), 0.036)
+	k.bulbs([Vector3(x0 - 0.05, front + 0.05, 1.05), Vector3(x1 + 0.05, front + 0.05, 1.05)], 0.33, Vector3(0, 0.6, 1), 0.036, false, true)
 	k.sign(Transform3D(Basis(), Vector3(mid, front + 0.42, 1.06)), 3.4, 0.78, "TALENT SHOW", Pen.INK, Pen.GOLD, Pen.GOLD, true, "TALENT OPTIONAL")
 	for x: float in [x0 + 0.12, x1 - 0.12]:
 		k.finial(Vector3(x, front + 0.12, 0.80), 0.8, Pen.GOLD, c[0])

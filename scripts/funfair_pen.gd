@@ -88,7 +88,7 @@ static func ngon(n: int, apothem: float) -> Array:   # (its first side looks to 
 
 # A gold ball with two horns on a turned foot: what every point here ends in. Gives the height of its top.
 func finial(c: Vector3, s := 1.0, col := GOLD, horns := CRIMSON) -> void:
-	lathe(c, [[0.10 * s, -0.10 * s], [0.115 * s, 0.0], [0.05 * s, 0.05 * s], [0.045 * s, 0.10 * s], [0.075 * s, 0.13 * s], [0.0, 0.15 * s]], 14, col, S.METAL)
+	lathe(c, [[0.0, -0.10 * s], [0.10 * s, -0.10 * s], [0.115 * s, 0.0], [0.05 * s, 0.05 * s], [0.045 * s, 0.10 * s], [0.075 * s, 0.13 * s], [0.0, 0.15 * s]], 14, col, S.METAL)
 	egg(c + Vector3(0, 0.24 * s, 0), Vector3(0.12, 0.12, 0.12) * s, 9, 14, col, S.METAL)
 	for sx: float in [-1.0, 1.0]:
 		horn(c + Vector3(sx * 0.075 * s, 0.30 * s, 0), Vector3(sx, 0, 0), 0.24 * s, 0.040 * s, horns, 8)
@@ -107,8 +107,8 @@ func pennant(c: Vector3, tall: float, long: float, one: Color, two: Color) -> vo
 			return [c + Vector3(0.02 + long * u, tall - 0.21 + half * (1.0 - 2.0 * v) - 0.05 * u, 0.05 * sin(u * 5.0)), a(col, 0.9 * u), Vector2(long * u, v * 0.38), Vector2(1.0, 1.0)], Vector3.BACK, 0, cloth)
 
 
-# Bulbs along a line of places, `gap` metres apart or as near as fits, each in its little brass cup. out: which way they look.
-func bulbs(pts: Array, gap: float, out: Vector3, r := 0.034, closed := false, cols := [BULB]) -> void:
+# Bulbs along a line of places, `gap` metres apart or as near as fits, each in its little brass cup. out: which way they look. foot: the cups' undersides show.
+func bulbs(pts: Array, gap: float, out: Vector3, r := 0.034, closed := false, foot := false, cols := [BULB]) -> void:
 	var line := pts.duplicate()
 	if closed:
 		line.append(pts[0])
@@ -126,7 +126,7 @@ func bulbs(pts: Array, gap: float, out: Vector3, r := 0.034, closed := false, co
 				at_ = (line[q] as Vector3).lerp(line[q + 1], left / maxf(d, 0.0001))
 				break
 			left -= d
-		lathe(at_, [[r * 0.75, -0.004], [r * 0.72, r * 0.5]], 7, GOLD.darkened(0.3), S.METAL, basis_y(to))
+		lathe(at_, ([[0.0, -0.004]] if foot else []) + [[r * 0.75, -0.004], [r * 0.72, r * 0.5]], 7, GOLD.darkened(0.3), S.METAL, basis_y(to))
 		egg(at_ + to * r * 1.0, Vector3(r, r * 1.12, r), 5, 7, a(cols[i % cols.size()], 1.0), S.GLOW, basis_y(to), 0.0, 1)
 
 

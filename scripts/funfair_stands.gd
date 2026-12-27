@@ -67,7 +67,7 @@ static func stall(k: Pen, look: int) -> void:
 		for i in 2:
 			for r: float in [0.055, 0.095, 0.135]:
 				k.ring(Vector3(-1.21 + 0.38 * i, BENCH + 0.018, -0.90), Basis(), r, 0.009, 20, 5, Pen.a(Color(1.0, 0.36, 0.12), 0.9), S.GLOW)
-		k.lathe(Vector3(-1.02, 1.86, -0.93), [[0.60, 0.0], [0.60, 0.07], [0.20, 0.42], [0.13, 0.48], [0.13, 0.86], [0.0, 0.86]], 4, Color(0.62, 0.58, 0.55), S.METAL, Basis(Vector3.UP, PI * 0.25) * Basis.from_scale(Vector3(1, 1, 0.62)))
+		k.lathe(Vector3(-1.02, 1.86, -0.93), [[0.0, 0.36], [0.17, 0.36], [0.56, 0.06], [0.56, 0.0], [0.60, 0.0], [0.60, 0.07], [0.20, 0.42], [0.13, 0.48], [0.13, 0.86], [0.0, 0.86]], 4, Color(0.62, 0.58, 0.55), S.METAL, Basis(Vector3.UP, PI * 0.25) * Basis.from_scale(Vector3(1, 1, 0.62)))
 		k.box(Vector3(-1.02, 2.0, -0.93), Vector3(0.80, 0.30, 0.46))
 		for e: Array in [[0.05, ["SMALL $6", "LARGE $6"]], [0.98, ["SEE IT $1", "EAT IT $66"]]]:
 			var f := Transform3D(Basis(Vector3.BACK, 0.02), Vector3(e[0], 1.78, -1.14))
@@ -132,7 +132,7 @@ static func kiosk(k: Pen, look: int) -> void:
 	for q: Vector2 in Pen.ngon(8, KA + 0.20):
 		rim.append(Vector3(q.x, 2.76, q.y))
 	k.canopy(Pen.ngon(8, KA + 0.18), 2.72, 3.95, 2, c, 0.26, 0.96, 8)
-	k.bulbs(rim, 0.20, Vector3.UP, 0.030, true)
+	k.bulbs(rim, 0.20, Vector3.UP, 0.030, true, true)
 	k.finial(Vector3(0, 3.97, 0), 1.05, Pen.GOLD, c[0] if not shut else Pen.CRIMSON)
 	k.sign(Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3(0, 2.42, KA + 0.30)), 1.60, 0.46, "TICKETS", Pen.INK, Pen.GOLD, Pen.GOLD, not shut)
 
