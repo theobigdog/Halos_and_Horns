@@ -71,6 +71,9 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "halloween/tree_dead_large_decorated", "size": [1, 1, 1]})
 	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
 		put.call({"type": "building", "kind": k, "look": 1})
+	for e in [["mu_wall", 0, [4.6667, 1.7833, 1]], ["mu_opening", 6, [1.2, 1.5167, 1]], ["mu_case", 1, [1, 1, 1]], ["mu_sign", 5, [1, 1, 1]], ["mu_bell", 0, [1, 1, 1]],
+			["mu_dino", 0, [1, 1, 1]], ["wd_ceiling", 3, [1.5, 1, 1]], ["wd_sign", 0, [1, 1, 1]]]:   # (Dec 26: made again at their size, panes, letters, a moving part)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
 	put.call({"type": "bouncy_super"})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)

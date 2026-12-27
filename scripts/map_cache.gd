@@ -85,6 +85,9 @@ const STORES := {
 	"tree_crowns": ["_made"],                    # a hash of the leaf clumps
 	"tree_of_life": ["_cache"],
 	"world_border": ["_meshes"], "world_border_hell": ["_meshes"],
+	# (Dec 26: the map Do Not Touch)
+	"museum_pieces": ["_cache"],                 # kind, look, size
+	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
 	# the props
 	"bakery_props": ["_cache"],
 	"classic_look": ["_cache"],

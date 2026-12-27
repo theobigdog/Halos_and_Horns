@@ -63,7 +63,7 @@ low_ceiling 43 30
 map_edge 240 48
 map_later 14 44
 map_moods 139 18
-map_same 26 260
+map_same 44 884
 map_vote 77 83
 map_vote_net.sh 16 138
 map_vote_net.sh:relay 16 125

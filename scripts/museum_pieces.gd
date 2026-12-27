@@ -39,7 +39,8 @@ const SIZES := {
 }
 const FITTED := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "queue_rope", "mu_shelf", "mu_balcony"]   # (made again at their size)
 const FLAT := ["mu_wall", "mu_opening", "mu_hatch", "mu_vent"]
-const KEPT := 110                                                    # sizes other than 1 kept ready
+const KEPT := 110                                                    # sizes other than 1 kept ready: more than any one map has (Do Not Touch: 87), for
+                                                                     # map_cache.gd misses a new one that pushes an old one out
 
 static var _cache := {}
 static var _sized := []

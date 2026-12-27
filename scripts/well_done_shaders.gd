@@ -205,9 +205,8 @@ static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var two := b == "w_velvet" or b in FK.THIN
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = _alone(CODE if MODES.has(b) else FS.SOLID, int(MODES[b] if MODES.has(b) else FK.MODES[b])) \
-				.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back")
+		m.shader = load("res://scripts/shader_ahead.gd").of(_alone(CODE if MODES.has(b) else FS.SOLID, int(MODES[b] if MODES.has(b) else FK.MODES[b])) \
+				.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"))
 		_mats[b] = m
 	return _mats[b]
 
