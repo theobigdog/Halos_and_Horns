@@ -18,9 +18,9 @@ const MOODS := {
 	# Halo Works (Dec 26): the morning shift. A low gold sun through tall arched windows; the shade between is pale and warm, never dark.
 	"morning_shift": {"time": "day", "weather": "clear",
 		"look": {"sun_rot": -31.0, "sun_color": Color(1.0, 0.8, 0.52), "sun_energy": 4.6, "fill": 0.12, "fill_color": Color(1.0, 0.9, 0.76),
-			"top": Color(0.56, 0.62, 0.74), "mid": Color(0.86, 0.8, 0.72), "horizon": Color(1.0, 0.85, 0.64), "ground": Color(0.66, 0.56, 0.44),
+			"top": Color(0.3, 0.52, 0.86), "mid": Color(0.62, 0.76, 0.92), "horizon": Color(1.0, 0.85, 0.64), "ground": Color(0.66, 0.56, 0.44),
 			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.5, "fog": Color(0.95, 0.84, 0.68), "exposure": 1.05, "mist": Color(1.0, 0.9, 0.72), "stars": 0.0, "mirror": false, "mist_thick": 0.2},
-		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.12}},
+		"sky": {"clouds": 0.4, "overcast": 0.0, "sun": 1.0, "fog": 0.12}},
 	# The Undercroft: no sky at all, only fire. The shadows are a cold violet against it (it is the sky's colors that light them), and
 	# there is next to no haze, whatever the time and the weather are up in the castle.
 	"undercroft": {"time": "any", "weather": "any",
