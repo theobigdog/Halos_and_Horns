@@ -23,6 +23,8 @@ const LINE := 9.0                # waiting rooms | the front row
 const FILES := [-7.0, 8.0]       # cubicles | files | mail room
 const GLASS := 8.3               # waiting room 1 | 2 | 3
 const ROOMS := [-16.65, 0.0, 16.65]   # their middles
+const DUCT_Z := -12.6
+const DUCT_Y := 2.27             # its underside; its floor is 3 cm up
 const SHRINE := Vector2(-15.4, -12.3)
 # looks of walls
 const PUTTY := 0
@@ -173,21 +175,24 @@ func _glass(along_x: bool, line: float, a: float, b: float, h: float, y0 := 0.0,
 
 
 # A room's floor and ceiling, and its lamps: [every so many m, how far each shines, how bright, its cone].
-func _room(x0: float, z0: float, x1: float, z1: float, h: float, floor_look: int, lamps := [3.6, 7.0, 1.5, 58.0], color := TUBE) -> void:
+func _room(x0: float, z0: float, x1: float, z1: float, h: float, floor_look: int, lamps := [3.6, 7.0, 1.5, 58.0], color := TUBE, let_in := false) -> void:   # (floor_look -1: no floor)
 	var mid := Vector2(x0 + x1, z0 + z1) * 0.5
 	var s := Vector2(x1 - x0, z1 - z0)
-	if has("tn_floor"):
+	var style := 0 if let_in or h < 5.0 else 1
+	if floor_look < 0:
+		pass
+	elif has("tn_floor"):
 		k.b("tn_floor", mid.x, mid.y, 0, {"loose": true, "look": floor_look, "y": -F, "size": [snappedf(s.x / 3.0, 0.0001), 1.0, snappedf(s.y / 3.0, 0.0001)]})
 	else:
 		k.g("concrete", mid.x, mid.y, s.x, s.y, {"y": F - 0.1, "thick": 0.1, "color": ["#7d8084", "#b9b3a4", "#5e6266", "#c9c4b4"][floor_look]})
 	if has("tn_ceiling"):
-		k.b("tn_ceiling", mid.x, mid.y, 0, {"loose": true, "look": 0 if h < 5.0 else 1, "y": h, "size": [snappedf(s.x / 3.0, 0.0001), 1.0, snappedf(s.y / 3.0, 0.0001)]})
+		k.b("tn_ceiling", mid.x, mid.y, 0, {"loose": true, "look": style, "y": h, "size": [snappedf(s.x / 3.0, 0.0001), 1.0, snappedf(s.y / 3.0, 0.0001)]})
 	else:
 		_block(mid.x, F + h + 0.1, mid.y, s.x, 0.2, s.y, "#c8c6bd", {"top": true})
 	if lamps.is_empty():
 		return
 	if has("tn_ceiling"):   # (a light under each lamp the ceiling piece draws, but for those that gave up)
-		for l: Array in Room.lamps(s.x, s.y, 0 if h < 5.0 else 1):
+		for l: Array in Room.lamps(s.x, s.y, style):
 			if l[2]:
 				var from := Vector3(mid.x + l[0].x, F + h - 0.06 - float(l[1]), mid.y + l[0].y)
 				_beam(from, Vector3(from.x, 0.0, from.z), color, lamps[3], lamps[1], lamps[2])
@@ -240,7 +245,9 @@ func _plan() -> void:
 		_side(e[0], e[1], e[2], e[3], e[4], HIGH, GRAY)
 	for i in 2:
 		_both(false, FILES[i], -z, -15.0, HIGH, GRAY, HIGH, GRAY)
-		_both(false, FILES[i], -15.0, BACK, DECK - 0.15, GRAY, DECK - 0.15, GRAY)
+		_both(false, FILES[i], -15.0, DUCT_Z - 0.38, DECK - 0.15, GRAY, DECK - 0.15, GRAY)
+		_both(false, FILES[i], DUCT_Z - 0.38, DUCT_Z + 0.38, DUCT_Y, GRAY, DUCT_Y, GRAY)      # (the duct goes through over it)
+		_both(false, FILES[i], DUCT_Z + 0.38, BACK, DECK - 0.15, GRAY, DECK - 0.15, GRAY)
 	k.starts(Vector2(0.0, 16.6), Vector2(18.6, -14.6))
 
 
@@ -321,7 +328,10 @@ func _mess() -> Array:
 func _waiting() -> void:
 	for sg: float in [-1.0, 1.0]:
 		_glass(false, sg * GLASS, -1.4, 6.4, LOW)
-		_windows(false, sg * HALF.x, FRONT, LINE, -sg)
+		if sg < 0.0:
+			_windows(false, -HALF.x, FRONT, LINE, 1.0)
+	_windows(false, HALF.x, FRONT, 4.2, -1.0)      # (the EXIT stands in the wall past them)
+	_wall("tn_wall", false, HALF.x, 6.6, 4.8, 270.0, LOW, STRIPE)
 	var spots := []
 	for i in 3:
 		for sg: float in [-1.0, 1.0]:
@@ -396,7 +406,281 @@ func _stairs() -> void:
 		for i in n:
 			_block(x, F + DECK * (i + 0.5) / n, -16.4 + 5.6 * (i + 0.5) / n, 1.5, DECK / n + 0.02, 5.6 / n + 0.1, "#55595c")
 		_block(x, F + DECK - 0.1, -10.0, 1.5, 0.2, 1.7, "#55595c")
+	_management()
+
+
+# Upstairs: a ceiling of its own, glass on three sides, a doorway from each stair's landing, and the duct under its floor.
+func _management() -> void:
+	var x0: float = FILES[0]
+	var x1: float = FILES[1]
+	_room(x0, -15.0, x1, BACK, HIGH - 0.02, -1, [3.6, 5.5, 1.3, 58.0], TUBE, true)
+	_glass(true, -15.0, x0, x1, HIGH - DECK - 0.04, DECK, 1)
+	for x: float in FILES:
+		_glass(false, x, -15.0, -10.62, HIGH - DECK - 0.04, DECK, 1)
+		_glass(false, x, -9.28, BACK, HIGH - DECK - 0.04, DECK, 1)
+		_glass(false, x, -10.62, -9.28, HIGH - DECK - 2.44, DECK + 2.4, 1)      # over the doorway
+		var out := -1.0 if x < 0.0 else 1.0
+		k.b("tn_glass", x + out * 0.95, -9.15, 0, {"loose": true, "look": 2, "y": DECK, "size": [0.5, 0.3667, 1.0]})      # the landing's open end
+		S(6, x + out * 0.09, DECK + 2.58, -9.95, 270.0 if x < 0.0 else 90.0)
+	# the duct, from one stair to the other: a grille that hangs open over the files, a hole up through the floor
+	for e: Array in [[x0 - 0.16, -3.4, 0], [-3.4, -2.6, 1], [-2.6, 0.6, 0], [0.6, 1.4, 2], [1.4, x1 + 0.16, 0]]:
+		k.b("tn_duct", (e[0] + e[1]) * 0.5, DUCT_Z, 0, {"loose": true, "look": e[2], "y": DUCT_Y, "size": [snappedf((e[1] - e[0]) / 3.0, 0.0001), 1.0, 1.0]})
+
+
+# --- the furniture
+
+# A sign, a poster or the painting: its middle at y over the floor.
+func S(look: int, x: float, y: float, z: float, yaw: float, more := {}) -> void:
+	var q := {"loose": true, "look": look, "y": y}
+	q.merge(more, true)
+	k.b("tn_sign", x, z, yaw, q)
+
+
+# A piece of furniture that speaks for its floor (and complains when it stands in something but the wall behind it: a wall speaks for more than it is).
+func T(kind: String, x: float, z: float, yaw := 0.0, more := {}) -> void:
+	var q := {"pad": -0.015}
+	q.merge(more, true)
+	var walls: Array = k.taken.filter(func(t: Array) -> bool: return t[3] == "a wall")
+	k.taken = k.taken.filter(func(t: Array) -> bool: return t[3] != "a wall")
+	k.b(kind, x, z, yaw, q)
+	k.taken.append_array(walls)
+
+
+# Things on a desk (tn_small), `along` its front and `deep` from its middle.
+func D(look: int, desk: Array, along: float, deep := 0.0, turn := 0.0) -> void:
+	var a := deg_to_rad(float(desk[2]))
+	var at := Vector2(desk[0], desk[1]) + Vector2(cos(a), -sin(a)) * along + Vector2(sin(a), cos(a)) * deep
+	k.b("tn_small", at.x, at.y, fposmod(float(desk[2]) + 180.0 + turn, 360.0), {"loose": true, "look": look, "y": 0.75 + (float(desk[3]) if desk.size() > 3 else 0.0)})
+
+
+# A cubicle's wall from a to b.
+func _panel(a: Vector2, b: Vector2, look := 0) -> void:
+	var d := b - a
+	k.b("tn_cubicle", (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.0 if absf(d.x) > absf(d.y) else 90.0, {"loose": true, "look": look, "size": [snappedf(d.length() / 1.6, 0.0001), 1.0, 1.0]})
+	k.take((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, maxf(absf(d.x), 0.1), maxf(absf(d.y), 0.1), 0.0, "a wall")
+
+
+func _shelf(x: float, z: float, yaw: float, w: float, h: float) -> void:
+	T("tn_shelf", x, z, yaw, {"size": [snappedf(w / 3.0, 0.0001), snappedf(h / 5.4, 0.0001), 1.0]})
 
 
 func _clutter() -> void:
-	pass
+	_signs()
+	_entrance()
+	_snacks()
+	_complaints()
+	_cubicles()
+	_files()
+	_mail()
+	_boss()
+
+
+func _signs() -> void:
+	# the numbers: one large board over the middle of the counter, smaller ones over its ends, two for the clerks. Link 1: the button of the ticket machine
+	k.b("tn_board", 0.0, FRONT + 0.11, 0, {"loose": true, "y": 2.8, "power": 1})
+	for i: int in [0, 2]:
+		k.b("tn_board", ROOMS[i], FRONT + 0.07, 0, {"loose": true, "y": 3.05, "power": 1, "size": [0.62, 0.62, 0.62]})
+		k.b("tn_board", [-16.0, 0.0, 16.5][i], BACK - 0.11, 180, {"loose": true, "y": 3.4, "power": 1})
+	for i in 3:
+		var x: float = ROOMS[i]
+		for sg: float in [-1.0, 1.0]:
+			S(5, x + sg * 5.6, 3.3, FRONT + 0.02, 0)
+			S(1, x + sg * 4.9, 2.2, LINE - 0.18, 180)
+			k.b("tn_plant", x + sg * 1.9, 8.4, 40.0 + 70.0 * sg, {"loose": true})
+		S(0, x - 3.2, 1.95, LINE - 0.18, 180)
+		S(4, x + 3.2, 1.95, LINE - 0.18, 180)
+		k.b("tn_floor", x, (LINE + FRONT) * 0.5, 0, {"loose": true, "look": 4, "y": -F, "size": [0.7333, 1.0, snappedf((LINE - FRONT - 0.3) / 3.0, 0.0001)]})
+		k.b("tn_speaker", x + 0.0, LINE - 0.255, 180, {"loose": true, "y": 3.45, "power": 2})
+		S(2, x, 2.95, LINE + 0.9, 0)
+	S(9, -8.0, 2.95, 14.6, 90)
+	S(3, 8.0, 2.95, 14.6, 90)
+
+
+func _entrance() -> void:
+	T("tn_lift", 0.0, HALF.y - 0.155 - 0.07, 180)
+	T("tn_ticket", 2.6, 10.0, 0, {"power": 1})
+	k.b("power_button_modern", 3.3, LINE + 0.2, 0, {"loose": true, "y": 1.1, "power": 1})
+	S(10, 2.6, 2.75, 10.0, 0)
+	S(0, 5.2, 1.95, LINE + 0.18, 0)
+	S(4, -3.2, 1.95, LINE + 0.18, 0)
+	S(1, -5.4, 2.2, LINE + 0.18, 0)
+	for sg: float in [-1.0, 1.0]:
+		T("tn_plant", sg * 2.2, 20.1, 30.0 * sg)
+		S(1, sg * 5.2, 2.2, HALF.y - 0.18, 180)
+	k.b("tn_speaker", 0.0, LINE + 0.255, 0, {"loose": true, "y": 3.45, "power": 2})
+	# a short bit of rope for a queue nobody stands in
+	for z: float in [11.4, 12.6]:
+		T("queue_rope", 5.4, z, 0, {"size": [1.5, 1.0, 1.0]})
+	# where the EXIT comes out
+	k.b("tn_exit", -9.0 + 0.155 + 0.12, 18.0, 90, {"loose": true})
+	k.take(-8.2, 18.0, 1.8, 2.6, 0.0, "the way out")
+	k.pieces.append({"type": "portal", "pos": k._at(-9.0 + 0.30, F + 1.15, 18.0), "rot": [0, 90, 0], "radius": 1.05, "color": "#39c46a", "channel": 1, "way": 2})
+	k.b("tn_exit", HALF.x - 0.155 - 0.12, 6.0, 270, {"loose": true})
+	k.take(24.2, 6.0, 1.6, 2.6, 0.0, "the EXIT")
+	k.pieces.append({"type": "portal", "pos": k._at(HALF.x - 0.30, F + 1.15, 6.0), "rot": [0, 270, 0], "radius": 1.05, "color": "#39c46a", "channel": 1, "way": 1})
+	_deal([[-7.9, 10.0, 120, 0.12], [-6.7, 10.0, 0, 0.12], [-5.6, 10.0, 0, 0.12], [-4.5, 10.0, 0, 0.12], [-3.3, 10.1, 0, 0.12],
+			[-7.6, 11.6, 90, 0.2], [-5.6, 20.2, 180, 0.1], [-4.6, 20.2, 180, 0.1], [-6.7, 20.2, 180, 0.1], [4.0, 20.2, 180, 0.1], [5.0, 20.2, 180, 0.1], [6.0, 20.2, 180, 0.1], [7.1, 20.2, 180, 0.1],
+			[8.1, 18.8, 270, 0.12], [8.1, 17.6, 270, 0.12], [8.1, 11.4, 270, 0.12], [7.9, 10.1, 300, 0.12]],
+			[["office_plant", 3], ["trash_can", 2], ["file_box", 3], ["fire_extinguisher", 1], ["water_cooler", 1]], chair, 4)
+
+
+func _snacks() -> void:
+	for i in 3:
+		T("tn_snack", -23.9 + 1.12 * i, 9.6, 0)
+	P("restaurant/fridge_A", -23.8, 19.7, 90)
+	for e: Array in [[-13.6, 20.35], [-12.0, 20.35], [-10.4, 20.35]]:   # the kitchenette: desks nobody sits at
+		T("tn_desk", e[0], e[1], 180)
+	for e: Array in [[1, -13.9, 20.3], [5, -12.2, 20.3], [1, -11.7, 20.4], [5, -10.1, 20.35], [7, -13.2, 20.3]]:
+		k.b("tn_small", e[1], e[2], 180.0, {"loose": true, "look": e[0], "y": 0.75})
+	P("restaurant/jar_A_small", -11.0, 20.3, 180, 0.76)
+	S(0, -13.2, 1.95, LINE + 0.18, 0)
+	S(1, -11.0, 2.2, LINE + 0.18, 0)
+	S(4, -9.0 - 0.18, 1.95, 11.4, 270)
+	k.b("tn_speaker", -9.255, 17.6, 270, {"loose": true, "y": 3.45, "power": 2})
+	T("tn_plant", -24.1, 12.2, 10)
+	T("tn_plant", -9.9, 9.95, 200)
+	var spots := []
+	for e: Array in [[-21.0, 14.2, 0.2], [-16.7, 16.6, 0.9], [-20.8, 18.4, 0.5], [-12.6, 13.0, 1.3], [-12.4, 17.4, 0.0]]:      # small round tables, and what stands about them
+		P("restaurant/table_round_A_small", e[0], e[1], 0)
+		for i in 3:
+			var a: float = float(e[2]) + TAU * i / 3.0
+			spots.append([float(e[0]) + sin(a) * 1.12, float(e[1]) + cos(a) * 1.12, rad_to_deg(a) + 180.0, 0.08])
+	spots.append_array([[-24.0, 14.6, 90, 0.15], [-24.0, 15.9, 90, 0.15], [-24.1, 17.4, 90, 0.12], [-19.9, 9.95, 0, 0.12], [-18.7, 9.95, 0, 0.1], [-16.6, 20.1, 180, 0.12], [-17.9, 20.2, 180, 0.12], [-14.3, 10.0, 0, 0.12]])
+	_deal(spots, [["trash_can", 4], ["office_plant", 2], ["water_cooler", 3], ["file_box", 3], ["fire_extinguisher", 1]], chair, 4)
+
+
+func _complaints() -> void:
+	T("tn_complaints", 20.9, LINE + 0.155 + 0.25, 0)
+	for z: float in [11.7, 12.9, 14.1]:                             # a silly long rope for it
+		T("queue_rope", 20.4 + (0.6 if z == 12.9 else -0.6), z, 0, {"size": [3.0, 1.0, 1.0]})
+	S(3, 20.9, 3.1, 10.4, 0)
+	S(0, 18.4, 1.95, LINE + 0.18, 0)
+	S(4, 23.4, 1.95, LINE + 0.18, 0)
+	S(1, 11.6, 2.2, LINE + 0.18, 0)
+	S(5, 9.18, 2.4, 18.0, 90)
+	k.b("tn_speaker", 9.255, 11.4, 90, {"loose": true, "y": 3.45, "power": 2})
+	T("tn_plant", 24.2, 10.0, 100)
+	T("tn_plant", 10.0, 9.95, 10)
+	for i in 3:                                                     # tables to fill in forms at
+		var desk := [12.2 + 3.0 * i, 17.4, 0.0]
+		T("tn_desk", desk[0], desk[1], desk[2])
+		D(4, desk, -0.45, 0.05, 10.0)
+		D([6, 2, 4][i], desk, 0.05, 0.0, -8.0)
+		if i != 1:
+			P("furniture/book_set", float(desk[0]) + 0.5, 17.4, 5, 0.76)
+	_deal([[12.2, 16.5, 0, 0.12], [15.2, 16.5, 0, 0.12], [18.2, 16.5, 0, 0.12], [10.2, 19.9, 180, 0.12], [11.4, 20.1, 180, 0.12], [12.6, 20.1, 180, 0.12], [13.8, 20.1, 180, 0.12], [15.0, 20.1, 180, 0.12], [16.2, 20.1, 180, 0.12],
+			[17.4, 20.1, 180, 0.12], [20.4, 20.1, 180, 0.12], [21.6, 20.1, 180, 0.12], [22.8, 20.1, 180, 0.12], [24.1, 20.0, 200, 0.12], [24.1, 18.7, 270, 0.12], [24.1, 17.4, 270, 0.12], [24.1, 16.1, 270, 0.12],
+			[21.0, 17.2, 300, 0.3], [22.4, 16.0, 40, 0.25], [13.6, 14.2, 200, 0.3], [13.0, 11.6, 80, 0.3], [12.6, 10.0, 0, 0.12], [13.8, 10.0, 0, 0.12], [14.6, 12.8, 20, 0.3]],
+			[["file_box", 9], ["trash_can", 3], ["office_plant", 3], ["water_cooler", 1], ["fire_extinguisher", 1]], chair, 4)
+
+
+# --- behind the counter
+
+func _cubicles() -> void:
+	var desks := []
+	var spots := []
+	for i in 4:                                                     # along the west wall, open to the east
+		var z := -18.6 + 2.45 * i
+		if i > 0:
+			_panel(Vector2(-24.84, z - 1.225), Vector2(-22.6, z - 1.225), i % 2)
+		desks.append([-24.4, z, 270.0])
+		spots.append([-23.45, z, 270, 0.12])
+	_panel(Vector2(-24.84, -19.825), Vector2(-22.6, -19.825), 1)
+	_panel(Vector2(-24.84, -10.025), Vector2(-22.6, -10.025), 0)
+	for i in 4:                                                     # under the north wall, open to the south
+		var x := -18.4 + 2.4 * i
+		_panel(Vector2(x - 1.2, -20.84), Vector2(x - 1.2, -18.7), i % 2)
+		desks.append([x, -20.4, 180.0])
+		spots.append([x, -19.45, 180, 0.12])
+	_panel(Vector2(-10.0, -20.84), Vector2(-10.0, -18.7), 1)
+	for row: Array in [[-15.0, -16.9, 1.0], [-9.4, -7.4, -1.0]]:    # either side of the shrine, their backs to it; two of three leave a gap a demon fits through
+		var back: float = row[0]
+		var open: float = row[1]
+		for i in 3:
+			var x := -20.0 + 2.4 * i
+			_panel(Vector2(x, back), Vector2(x, open), i % 2)
+			var slim := i != 1
+			_panel(Vector2(x + 0.035, back), Vector2(x + (1.80 if slim else 2.365), back), (i + 1) % 2)
+			desks.append([x + (0.88 if slim else 1.2), back - float(row[2]) * 0.44, 0.0 if row[2] > 0.0 else 180.0])
+			spots.append([x + (0.95 if slim else 1.2), back - float(row[2]) * 1.38, 0 if row[2] > 0.0 else 180, 0.1])
+		_panel(Vector2(-12.8, back), Vector2(-12.8, open), 1)
+	for i in desks.size():
+		var d: Array = desks[i]
+		T("tn_desk", d[0], d[1], d[2], {"look": 1 if i % 5 != 3 else 0})
+		D([0, 2, 0, 4, 0][i % 5], d, 0.38, 0.0, 12.0)
+		if i % 3 == 0:
+			D([5, 1, 3, 6, 1][i / 3], d, 0.62, -0.2, 40.0)
+		if i % 5 == 3:
+			P(["printer_hp", "furniture/pictureframe_standing_B", "printer_hp"][i / 5], d[0], d[1], fposmod(float(d[2]) + 180.0, 360.0), 0.76)
+	# what stands in the aisles
+	spots.append_array([[-21.6, -20.2, 180, 0.12], [-20.6, -20.2, 180, 0.12], [-8.2, -20.32, 200, 0.05], [-9.3, -20.2, 180, 0.12], [-21.2, -13.6, 90, 0.35], [-21.4, -11.2, 60, 0.3], [-24.2, -9.2, 90, 0.12],
+			[-24.2, -8.0, 90, 0.12], [-24.2, -6.8, 90, 0.12], [-19.4, -5.7, 0, 0.12], [-16.9, -5.8, 0, 0.2], [-14.6, -5.7, 0, 0.12], [-10.6, -5.8, 0, 0.2], [-9.3, -5.7, 0, 0.12], [-8.2, -7.6, 270, 0.15],
+			[-11.4, -8.6, 300, 0.3], [-10.6, -11.6, 270, 0.3], [-11.5, -13.4, 200, 0.3], [-10.8, -15.6, 250, 0.3], [-8.0, -6.3, 270, 0.12]])
+	_deal(spots, [["office_chair", 15], ["file_box", 9], ["trash_can", 4], ["water_cooler", 2], ["fire_extinguisher", 1]], "office_plant", 2)
+	S(1, -24.82, 2.6, -8.0, 90)
+	S(0, -21.1, 2.4, -20.82, 0)
+	k.b("tn_speaker", -7.255, -20.0, 270, {"loose": true, "y": 4.2, "power": 2})
+
+
+func _files() -> void:
+	for i in 5:                                                     # up to the ceiling
+		_shelf(-5.3 + 2.9 * i, -20.51, 0, 2.88, 5.9)
+	for x: float in [-3.1, 4.1]:
+		_shelf(x, -16.4, 0, 4.8, 2.9)
+	for z: float in [-13.4, -11.0, -8.9]:                           # under Management
+		_shelf(-2.6, z, 0 if z < -12.0 else 180, 5.4, 2.7)
+		_shelf(4.0, z, 0 if z < -12.0 else 180, 4.4, 2.7)
+	S(8, -7.18, 2.75, -18.6, 270)
+	S(8, 8.18, 2.75, -18.6, 90)
+	S(7, 7.82, 2.75, -18.6, 270)
+	_deal([[-4.0, -19.5, 0, 0.15], [-1.4, -19.5, 0, 0.15], [0.6, -17.6, 40, 0.3], [2.6, -19.5, 0, 0.15], [5.2, -19.5, 0, 0.15], [0.5, -15.9, 90, 0.3],
+			[-6.2, -15.2, 90, 0.12], [-3.6, -14.7, 0, 0.3], [-0.6, -14.9, 0, 0.3], [2.9, -14.8, 0, 0.3], [5.6, -14.8, 0, 0.3], [-5.0, -12.2, 0, 0.12], [-0.6, -12.2, 0, 0.12], [3.6, -12.2, 0, 0.12],
+			[1.0, -10.0, 0, 0.12], [-4.4, -9.95, 0, 0.08], [5.0, -9.95, 0, 0.08], [-5.6, -7.4, 90, 0.3], [-3.0, -6.0, 180, 0.3], [-0.6, -7.2, 180, 0.3], [1.2, -5.8, 180, 0.2], [3.2, -7.1, 180, 0.3], [5.2, -5.9, 180, 0.2]],
+			[["office_chair", 5], ["city/box_B", 6], ["trash_can", 2], ["fire_extinguisher", 1]], "file_box", 3)
+
+
+func _mail() -> void:
+	for i in 3:
+		T("tn_pigeon", 11.4 + 2.42 * i, -20.61, 0)
+	for i in 2:                                                     # an island of them, back to back
+		T("tn_pigeon", 12.78, -14.4 + 2.42 * i, 270)
+		T("tn_pigeon", 13.22, -14.4 + 2.42 * i, 90)
+	for i in 3:
+		_shelf(24.5, -18.9 + 2.9 * i, 270, 2.88, 5.0)
+	var desks := []
+	for i in 3:                                                     # where it gets sorted, or was going to be
+		desks.append([17.4 + 1.62 * i, -8.9, 0.0])
+		T("tn_desk", desks[i][0], desks[i][1], 0)
+	P("printer_hp", 17.1, -8.9, 180, 0.76)
+	D(2, desks[1], -0.4, 0.0, 6.0)
+	D(4, desks[1], 0.3, 0.05, -10.0)
+	D(6, desks[2], 0.0, 0.0, 0.0)
+	P("furniture/book_set", 21.2, -8.9, 200, 0.76)
+	for e: Array in [[20.2, -20.0, 5], [21.4, -20.1, 352], [22.7, -20.1, 8]]:
+		P("city/box_A", e[0], e[1], e[2])
+	P("city/box_B", 21.35, -20.1, 20, 0.8)
+	P("wheelie_bin", 10.5, -8.2, 90)
+	P("wheelie_bin", 10.5, -6.0, 90)
+	P("server_rack", 24.1, -9.2, 270)
+	_deal([[9.6, -20.2, 180, 0.15], [18.6, -20.2, 0, 0.15], [11.0, -18.4, 30, 0.3], [14.0, -18.2, 60, 0.3], [16.4, -18.6, 20, 0.3], [11.5, -16.6, 60, 0.3], [11.4, -14.0, 90, 0.3], [11.3, -11.6, 90, 0.3], [14.6, -15.6, 270, 0.2],
+			[14.7, -13.4, 270, 0.25], [14.6, -11.2, 270, 0.2], [13.0, -9.9, 0, 0.15], [23.2, -18.6, 270, 0.2], [23.2, -16.4, 270, 0.2], [23.2, -13.8, 270, 0.2], [23.1, -11.4, 270, 0.2],
+			[17.4, -10.0, 0, 0.12], [19.0, -10.0, 0, 0.12], [20.7, -10.0, 0, 0.12], [16.0, -7.4, 20, 0.3], [18.6, -7.3, 160, 0.3], [20.8, -6.6, 200, 0.3], [13.2, -7.0, 180, 0.3], [14.6, -5.7, 180, 0.15], [17.0, -5.8, 180, 0.2], [19.0, -5.7, 180, 0.12]],
+			[["med_sack", 9], ["file_box", 6], ["office_chair", 4], ["trash_can", 1]], "city/box_B", 3)
+	k.b("tn_speaker", 8.255, -19.9, 90, {"loose": true, "y": 4.2, "power": 2})
+
+
+func _boss() -> void:
+	var y := DECK
+	var desk := [0.5, -7.4, 180.0, y]
+	k.b("tn_desk", 0.5, -7.4, 180, {"loose": true, "look": 2, "y": y, "size": [1.4, 1.0, 1.15]})
+	D(3, desk, 0.0, 0.1)
+	D(0, desk, -0.75)
+	D(4, desk, 0.7)
+	S(1, 0.5, y + 1.9, BACK - 0.02, 180)
+	S(5, -4.6, y + 2.0, BACK - 0.02, 180)
+	P(chair, 0.5, -6.3, 180, y)                                     # the manager waits too
+	for e: Array in [["office_chair", -0.3, -9.0, 10], ["office_chair", 1.4, -9.1, 340], ["furniture/couch", -3.4, -13.9, 0], ["furniture/lamp_standing", -5.4, -14.1, 0], ["bookcase_tall_plain", -4.2, -5.3, 180],
+			["bookcase_tall_plain", 4.4, -5.3, 180], ["bookcase_tall_plain", 5.6, -5.3, 180], ["furniture/cabinet_medium", 6.0, -13.9, 0], ["office_plant", 7.2, -6.0, 40], ["office_plant", -6.2, -6.0, 200],
+			["file_box", 3.4, -13.9, 12], ["file_box", 4.3, -13.8, 350], ["trash_can", 2.4, -7.0, 0], ["water_cooler", -2.6, -5.5, 180], ["office_chair", 4.2, -10.4, 100], ["file_box", -3.4, -9.8, 60]]:
+		P(e[0], e[1], e[2], e[3], y)
+	P("printer_hp", 6.0, -13.9, 0, y + 0.76)
