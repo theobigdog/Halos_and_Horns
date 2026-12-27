@@ -87,6 +87,7 @@ next_round.sh 20 84
 next_round.sh:relay 20 94
 on_end 36 120
 over_fit 6 38
+own_fade 17 15
 paintings 22 22
 piece_cache 25 46
 pool 108 10
