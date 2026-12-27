@@ -9,7 +9,7 @@ const Room = preload("res://scripts/office_room.gd")
 
 const COUNTERS := ["Plain", "Window, closed (go right)", "Flap (both teams, crouching)", "Document slot (demons only)", "Window, closed (go left)"]
 const CUBICLES := ["Cloth panel", "Cloth panel with papers pinned to it"]
-const DESKS := ["Bare", "With a computer", "The manager's"]
+const DESKS := ["Bare", "With a computer", "The manager's", "Low table with old magazines"]
 const SIGNS := ["Poster: your wait is important to us", "Dull painting: a gray sea", "Hanging sign: waiting room", "Complaints", "Form 1", "Please remain seated", "Management", "Mail room", "Files", "Snacks", "Take a number"]
 const EXITS := ["Door frame"]
 
@@ -229,6 +229,9 @@ static func cubicle(k: Pen, w: float, look: int) -> void:
 static func desk(k: Pen, look: int) -> void:
 	var s := DESK
 	var hx := s.x * 0.5
+	if look == 3:
+		_low_table(k)
+		return
 	var wood := LAMINATE if look < 2 else Color(0.34, 0.17, 0.10, 1.0)
 	k.board(Vector3(0, s.y - 0.018, 0), Vector3(s.x, 0.036, s.z), Basis(), wood.lightened(0.08), S.VARNISH, 0.008)
 	# pedestal of drawers on the right, a panel on the left, a modesty panel at the back (-z is where one sits, +z the front)
@@ -259,6 +262,32 @@ static func desk(k: Pen, look: int) -> void:
 		k.board(Vector3(0, s.y + 0.003, -0.08), Vector3(0.7, 0.006, 0.42), Basis(), Color(0.10, 0.24, 0.17, 1.0), S.GLOSS, 0.002)
 		k.bar(Vector3(0.0, s.y + 0.05, 0.27), Vector3(0.34, 0.075, 0.05), Room.ALU, S.METAL, 0.008)
 		k.words("MANAGEMENT", _on(0, s.y + 0.033, 0.2955), 0.034, INK, {"weight": 0.18, "gap": 0.22, "fit": 0.30})
+
+
+# The table in the middle of a waiting room: laminate on bent steel, and magazines everybody has read.
+static func _low_table(k: Pen) -> void:
+	var s := Vector3(DESK.x, 0.42, DESK.z)
+	var hx := s.x * 0.5
+	var hz := s.z * 0.5
+	k.board(Vector3(0, s.y - 0.018, 0), Vector3(s.x, 0.036, s.z), Basis(), LAMINATE.lightened(0.06), S.VARNISH, 0.008)
+	k.bar(Vector3(0, s.y - 0.018, hz), Vector3(s.x - 0.02, 0.03, 0.008), Room.ORANGE, S.GLOSS, 0.002)
+	k.bar(Vector3(0, s.y - 0.018, -hz), Vector3(s.x - 0.02, 0.03, 0.008), Room.ORANGE, S.GLOSS, 0.002)
+	for sg: float in [-1.0, 1.0]:
+		var x := sg * (hx - 0.14)
+		var z := hz - 0.07
+		k.tube([Vector3(x, s.y - 0.045, -z + 0.03), Vector3(x + sg * 0.03, 0.04, -z), Vector3(x + sg * 0.035, 0.016, -z + 0.03), Vector3(x + sg * 0.035, 0.016, z - 0.03), Vector3(x + sg * 0.03, 0.04, z), Vector3(x, s.y - 0.045, z - 0.03)], 0.014, 8, STEEL.lightened(0.15), S.METAL)
+		_solid(k, x - 0.05, x + 0.05, 0.0, s.y - 0.036, -z, z)
+	var covers := [Color(0.62, 0.20, 0.13, 1.0), Color(0.18, 0.34, 0.40, 1.0), Color(0.80, 0.64, 0.28, 1.0), Color(0.42, 0.46, 0.30, 1.0), Color(0.86, 0.82, 0.74, 1.0)]
+	var y := s.y
+	for i in 5:   # (a fan of three, two by themselves)
+		var c: Vector2 = [Vector2(-0.38, 0.02), Vector2(-0.33, 0.03), Vector2(-0.29, 0.01), Vector2(0.30, -0.14), Vector2(0.44, 0.16)][i]
+		var up := 0.006 * (i if i < 3 else 0) + 0.003
+		var b := Basis(Vector3.UP, [0.12, -0.16, -0.45, 1.25, 2.9][i])
+		k.bar(Vector3(c.x, y + up, c.y), Vector3(0.21, 0.006, 0.28), covers[i], S.GLOSS, 0.001, 0, b)
+		if i >= 2:   # a title and a picture nobody can make out
+			k.bar(Vector3(c.x, y + up + 0.0034, c.y) + b * Vector3(0, 0, -0.10), Vector3(0.17, 0.001, 0.035), PAPER, S.GLOSS, 0.0003, 0, b)
+			k.bar(Vector3(c.x, y + up + 0.0034, c.y) + b * Vector3(0, 0, 0.03), Vector3(0.15, 0.001, 0.14), covers[(i + 2) % 5].darkened(0.15), S.GLOSS, 0.0003, 0, b)
+	_solid(k, -hx, hx, s.y - 0.036, s.y, -hz, hz)
 
 
 # ---------------------------------------------------------------- shelves
@@ -303,13 +332,13 @@ static func shelf(k: Pen, w: float, h: float) -> void:
 					var c := CARD.lerp(CREAM, 0.25 * Pen.h(fill, n)).darkened(0.12 * Pen.h(fill + n, i))
 					var bh := 0.27 + 0.04 * Pen.h(fill, i + 3)
 					var z := d * 0.5 - 0.20 - 0.05 * Pen.h(n + i, fill)
-					k.bar(Vector3(x + bw * 0.5, ys[n] + bh * 0.5, z), Vector3(bw - 0.012, bh, 0.34), c, S.GLOSS, 0.005, 40)
-					k.bar(Vector3(x + bw * 0.5, ys[n] + bh - 0.03, z), Vector3(bw - 0.002, 0.06, 0.35), c.lightened(0.07), S.GLOSS, 0.005, 32)
+					k.bar(Vector3(x + bw * 0.5, ys[n] + bh * 0.5, z), Vector3(bw - 0.012, bh, 0.34), c, S.GLOSS, 0.005, 8)
+					k.bar(Vector3(x + bw * 0.5, ys[n] + bh - 0.03, z), Vector3(bw - 0.002, 0.06, 0.35), c.lightened(0.07), S.GLOSS, 0.005)
 					k.face_two(Vector3(x + bw * 0.5, ys[n] + bh * 0.42, z + 0.1722), 0.12, 0.075, Basis(), PAPER)
 					k.face_two(Vector3(x + bw * 0.5, ys[n] + bh * 0.46, z + 0.1737), 0.085, 0.008, Basis(), INK.lightened(0.3))
 				else:
 					var c: Color = [Color(0.17, 0.20, 0.24, 1.0), Color(0.50, 0.20, 0.13, 1.0), Color(0.24, 0.33, 0.29, 1.0)][fill % 3]
-					k.bar(Vector3(x + bw * 0.5, ys[n] + 0.158, d * 0.5 - 0.17), Vector3(bw - 0.004, 0.316, 0.28), c, S.GLOSS, 0.005, 40)
+					k.bar(Vector3(x + bw * 0.5, ys[n] + 0.158, d * 0.5 - 0.17), Vector3(bw - 0.004, 0.316, 0.28), c, S.GLOSS, 0.005, 8)
 					k.face_two(Vector3(x + bw * 0.5, ys[n] + 0.20, d * 0.5 - 0.0285), 0.045, 0.11, Basis(), PAPER)
 				x += bw + 0.008
 			_solid(k, x0 - 0.01, x0 + each - 0.05, ys[n], ys[n] + 0.3, -d * 0.5 + 0.02, d * 0.5 - 0.03)
@@ -518,4 +547,4 @@ static func _plank(k: Pen, text: String, w: float, col: Color, ink: Color, hung:
 		k.words(text, Pen.flat(Transform3D(b, b * Vector3(0, -0.052, 0.0185))), 0.105, ink, {"weight": 0.17, "gap": 0.24, "fit": w - 0.12})
 	if hung:
 		for sg: float in [-1.0, 1.0]:
-			k.tube([Vector3(sg * w * 0.42, 0.12, 0), Vector3(sg * w * 0.42, 0.40, 0)], 0.004, 5, Color(0.3, 0.3, 0.3, 1.0), S.METAL, 0)
+			k.tube([Vector3(sg * w * 0.42, 0.12, 0), Vector3(sg * w * 0.42, 1.25, 0)], 0.004, 5, Color(0.3, 0.3, 0.3, 1.0), S.METAL, 0)

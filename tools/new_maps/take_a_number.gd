@@ -234,6 +234,13 @@ func _plan() -> void:
 	_room(-x, -z, FILES[0], BACK, HIGH, 2, [4.4, 9.5, 2.0, 60.0])
 	_room(FILES[0], -z, FILES[1], -15.0, HIGH, 1, [4.4, 9.5, 1.6, 60.0])
 	_room(FILES[1], -z, x, BACK, HIGH, 1, [4.4, 9.5, 2.0, 60.0])
+	# the files under Management: a floor, and lamps by themselves under its deck
+	k.b("tn_floor", 0.5, (BACK - 15.0) * 0.5, 0, {"loose": true, "look": 1, "y": -F, "size": [5.0, 1.0, snappedf((15.0 + BACK) / 3.0, 0.0001)]})
+	for e: Array in [[-4.0, -14.55], [0.9, -14.3], [5.0, -14.55], [-4.6, -10.0], [0.9, -9.9], [5.4, -10.0], [-4.0, -6.5], [0.9, -6.5], [5.0, -6.5]]:
+		k.b("tn_ceiling", e[0], e[1], 0, {"loose": true, "y": DECK - 0.35, "size": [0.4, 1.0, 0.4]})
+		var l: Array = Room.lamps(1.2, 1.2, 0)[0]
+		var from := Vector3(e[0] + l[0].x, F + DECK - 0.42, e[1] + l[0].y)
+		_beam(from, Vector3(from.x, 0.0, from.z), TUBE, 66.0, 4.6, 1.5)
 	# between waiting rooms and front row, and in the front row
 	_both(true, LINE, -x, x, LOW, TILE, LOW, STRIPE)
 	_both(false, -9.0, LINE, z, LOW, PUTTY, LOW, TILE)
@@ -242,11 +249,12 @@ func _plan() -> void:
 	for sg: float in [-1.0, 1.0]:
 		var a := minf(sg * 21.0, sg * x)
 		_both(true, line, a, a + 4.0, LOW, STRIPE, HIGH, GRAY)
+		_wall("tn_wall", false, sg * x, (line + FRONT) * 0.5, FRONT - line, 90.0 if sg < 0.0 else 270.0, LOW, STRIPE)      # (the windows begin at FRONT)
 	# over the counter, down to the top of its glass
 	_side(true, BACK + 0.155, -21.0, 21.0, 180.0, HIGH - 2.7, OVER_GRAY, 2.7)
 	_side(true, FRONT - 0.155, -21.0, 21.0, 0.0, LOW - 2.7, OVER, 2.7)
 	# the back half
-	for e: Array in [[true, -z, -x, x, 0.0], [false, -x, -z, BACK, 90.0], [false, x, -z, BACK, 270.0]]:
+	for e: Array in [[true, -z, -x, x, 0.0], [false, -x, -z, line, 90.0], [false, x, -z, line, 270.0]]:
 		_side(e[0], e[1], e[2], e[3], e[4], HIGH, GRAY)
 	for i in 2:
 		_both(false, FILES[i], -z, -15.0, HIGH, GRAY, HIGH, GRAY)
@@ -340,7 +348,7 @@ func _waiting() -> void:
 	var spots := []
 	for i in 3:
 		for sg: float in [-1.0, 1.0]:
-			k.m("furniture/table_low", ROOMS[i] + sg * 4.7, 5.2, 0, {"loose": true})
+			k.b("tn_desk", ROOMS[i] + sg * 4.7, 5.2, 0, {"loose": true, "look": 3, "size": [1.1, 1.0, 1.3]})
 			k.take(ROOMS[i] + sg * 4.7, 5.2, 1.8, 1.1, 0.0, "a low table")
 		for e: Array in _spots(i):
 			spots.append([ROOMS[i] + float(e[0]), e[1], e[2], e[3]])
@@ -509,7 +517,7 @@ func _signs() -> void:
 		S(4, x + 3.2, 1.95, LINE - 0.18, 180)
 		k.b("tn_floor", x, (LINE + FRONT) * 0.5, 0, {"loose": true, "look": 4, "y": -F, "size": [0.7333, 1.0, snappedf((LINE - FRONT - 0.3) / 3.0, 0.0001)]})
 		k.b("tn_speaker", x + 0.0, LINE - 0.255, 180, {"loose": true, "y": 3.45, "power": 2})
-		S(2, x, 2.95, LINE + 0.9, 0)
+		S(2, x, 2.95 if i != 1 else 3.7, LINE + 0.9, 0)
 	S(9, -8.0, 2.95, 14.6, 90)
 	S(3, 8.0, 2.95, 14.6, 90)
 
@@ -518,7 +526,7 @@ func _entrance() -> void:
 	T("tn_lift", 0.0, HALF.y - 0.155 - 0.07, 180)
 	T("tn_ticket", 2.6, 10.0, 0, {"power": 1})
 	k.b("power_button_modern", 3.3, LINE + 0.2, 0, {"loose": true, "y": 1.1, "power": 1})
-	S(10, 2.6, 2.75, 10.0, 0)
+	S(10, 2.6, 2.95, 10.0, 0)
 	S(0, 5.2, 1.95, LINE + 0.18, 0)
 	S(4, -3.2, 1.95, LINE + 0.18, 0)
 	S(1, -5.4, 2.2, LINE + 0.18, 0)
@@ -571,7 +579,7 @@ func _complaints() -> void:
 	T("tn_complaints", 20.9, LINE + 0.155 + 0.25, 0)
 	for z: float in [11.7, 12.9, 14.1]:                             # a silly long rope for it
 		T("queue_rope", 20.4 + (0.6 if z == 12.9 else -0.6), z, 0, {"size": [3.0, 1.0, 1.0]})
-	S(3, 20.9, 3.1, 10.4, 0)
+	S(3, 20.9, 2.95, 10.4, 0)
 	S(0, 18.4, 1.95, LINE + 0.18, 0)
 	S(4, 23.4, 1.95, LINE + 0.18, 0)
 	S(1, 11.6, 2.2, LINE + 0.18, 0)
@@ -699,6 +707,26 @@ func _boss() -> void:
 	P(chair, 0.5, -6.3, 180, y)                                     # the manager waits too
 	for e: Array in [["office_chair", -0.3, -9.0, 10], ["office_chair", 1.4, -9.1, 340], ["furniture/couch", -3.4, -13.9, 0], ["furniture/lamp_standing", -5.4, -14.1, 0], ["bookcase_tall_plain", -4.2, -5.3, 180],
 			["bookcase_tall_plain", 4.4, -5.3, 180], ["bookcase_tall_plain", 5.6, -5.3, 180], ["furniture/cabinet_medium", 6.0, -13.9, 0], ["office_plant", 7.2, -6.0, 40], ["office_plant", -6.2, -6.0, 200],
-			["file_box", 3.4, -13.9, 12], ["file_box", 4.3, -13.8, 350], ["trash_can", 2.4, -7.0, 0], ["water_cooler", -2.6, -5.5, 180], ["office_chair", 4.2, -10.4, 100], ["file_box", -3.4, -9.8, 60]]:
+			["file_box", 3.4, -13.9, 12], ["file_box", 4.3, -13.8, 350], ["trash_can", 2.4, -7.0, 0], ["water_cooler", -2.6, -5.5, 180], ["file_box", -1.2, -12.0, 60]]:
 		P(e[0], e[1], e[2], e[3], y)
 	P("printer_hp", 6.0, -13.9, 0, y + 0.76)
+	# a table for meetings, and two more desks: everybody is back in 5 minutes
+	for i in 2:
+		k.b("tn_desk", 3.2 + 1.62 * i, -11.55, 180, {"loose": true, "y": y})
+		k.b("tn_desk", 3.2 + 1.62 * i, -10.78, 0, {"loose": true, "y": y})
+		P("office_chair", 3.2 + 1.62 * i, -12.75, 0, y)
+		P("office_chair", 3.4 + 1.5 * i, -9.6, 180, y)
+	D(3, [3.9, -11.2, 180.0, y], 0.0)
+	D(5, [4.6, -11.0, 180.0, y], 0.3)
+	D(4, [3.0, -11.2, 180.0, y], 0.2, 0.0, 20.0)
+	for e: Array in [[-3.2, -10.9, 180.0], [-4.9, -7.6, 90.0]]:
+		k.b("tn_desk", e[0], e[1], e[2], {"loose": true, "look": 1, "y": y})
+		D(3, [e[0], e[1], e[2], y], 0.4, 0.1)
+		D(1, [e[0], e[1], e[2], y], 0.65, -0.15)
+	P("office_chair", -3.2, -9.9, 180, y)
+	P("office_chair", -5.9, -7.6, 90, y)
+	k.b("tn_plant", 7.2, -14.3, 0, {"loose": true, "y": y})
+	k.b("tn_plant", -6.3, -14.3, 60, {"loose": true, "y": y})
+	for x: float in [-2.4, 3.2]:                                    # the same painting again, and what it is all about
+		S(1 if x < 0.0 else 0, x, y + 1.95, BACK - 0.02, 180)
+	k.b("tn_board", 0.5, -14.9, 0, {"loose": true, "y": y + 2.2, "power": 1, "size": [0.62, 0.62, 0.62]})

@@ -51,7 +51,7 @@ static func holes(w: float, h: float, what: String) -> Array:
 	match what:
 		"opening":
 			var hw := maxf(w * 0.5 - DOOR_SIDE, 0.2)
-			return [[-hw, hw, -0.01, minf(DOOR_H, h - 0.2)]]
+			return [[-hw, hw, -0.01, minf(DOOR_H if w < 3.5 else 3.2, h - 0.2)]]   # (a wide one is taller: from the entrance one sees the number board through it)
 		"hatch": return [[-HATCH.x * 0.5, HATCH.x * 0.5, -0.01, HATCH.y]]
 		"vent": return [[-VENT.x * 0.5, VENT.x * 0.5, -0.01, VENT.y]]
 		"window":
@@ -249,6 +249,10 @@ static func ceiling(k: Pen, w: float, d: float, look: int) -> void:
 	k.level("of_wall", -w * 0.5, w * 0.5, -d * 0.5, d * 0.5, 0.16, GRAY_LOW)   # (its back: no sun comes in from above)
 	for sg: float in [-1.0, 1.0]:                                               # the angle it lies on, along the walls
 		k.strip([Vector2(-0.004, 0.03), Vector2(-0.004, 0.0)], -w * 0.5, w * 0.5, ALU.lightened(0.3), S.GLOSS, Basis(Vector3.UP, 0.0 if sg < 0.0 else PI), Vector3(0, 0, sg * d * 0.5))
+	if w < 2.5:   # (a lamp by itself, hung under something: it has sides)
+		for sg: float in [-1.0, 1.0]:
+			k.face("of_wall", Vector3(-w * 0.5, 0, sg * d * 0.5), Vector3(w, 0, 0), Vector3(0, 0.2, 0), Vector3(0, 0, sg), GRAY)
+			k.face("of_wall", Vector3(sg * w * 0.5, 0, -d * 0.5), Vector3(0, 0, d), Vector3(0, 0.2, 0), Vector3(sg, 0, 0), GRAY)
 	for i in list.size():
 		var l: Array = list[i]
 		var c := Vector3(l[0].x, 0, l[0].y)
