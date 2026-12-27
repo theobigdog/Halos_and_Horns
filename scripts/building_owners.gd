@@ -379,6 +379,14 @@ const OF := {
 	"mu_crates": "MuseumPieces",
 	"conveyor_belt": "Rides",
 	"big_wheel": "Rides",
+	"nr_tent": "FunfairPieces",
+	"nr_canvas": "FunfairPieces",
+	"nr_stall": "FunfairPieces",
+	"nr_kiosk": "FunfairPieces",
+	"nr_striker": "FunfairPieces",
+	"nr_wagon": "FunfairPieces",
+	"nr_stage": "FunfairPieces",
+	"nr_gate": "FunfairPieces",
 }
 
 const SCALABLE := {
@@ -658,4 +666,12 @@ const SCALABLE := {
 	"mu_crates": true,
 	"conveyor_belt": true,
 	"big_wheel": true,
+	"nr_tent": true,
+	"nr_canvas": true,
+	"nr_stall": true,
+	"nr_kiosk": true,
+	"nr_striker": true,
+	"nr_wagon": true,
+	"nr_stage": true,
+	"nr_gate": true,
 }
