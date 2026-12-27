@@ -23,6 +23,8 @@ const CARDS := {
 			"A rainy city street after midnight: neon, puddles, taxis and a night market.", "The night market", "The school bus"],
 	"museum": ["the long stroke, in the quietest park", "53 m across", "Closing time", "Indoors", "new",
 			"A museum at closing time. A mop bucket on a pedestal is exactly as suspicious as the vase next to it.", "The great hall", "Modern art"],
+	"lost_found": ["at her feet, where everything ends up sooner or later", "56 m across", "Noon", "Indoors", "new",
+			"Heaven's lost property: a barn full of what nobody came back for, and one mountain of single socks. Climb it, or slide down it.", "Mount Sock", "Lost at Sea"],
 	"restless": ["the bottom bowl", "64 m across", "Night", "Fog", "old",
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",

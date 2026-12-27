@@ -186,7 +186,7 @@ func _mountain() -> void:
 	k.take(0, -1.0, 17.0, 16.0, 45.0, "Mount Sock")
 	k.take(0, 5.0, 3.2, 6.0, 0.0, "the slide's end")
 	# the umbrella road: from the deck's corner to the top, and down to the middle rack of Lost Youth
-	var at := [[9.35, -5.35, 4.85, 0], [7.1, -4.0, 5.7, 1], [4.95, -3.1, 6.55, 2], [2.75, -1.75, 7.35, 4], [-3.6, -0.3, 7.15, 3], [-6.55, 0.45, 6.15, 0], [-9.35, 1.15, 5.1, 1]]
+	var at := [[9.35, -5.35, 4.85, 0], [7.1, -4.0, 5.7, 1], [4.95, -3.1, 6.55, 2], [2.75, -1.75, 7.35, 4], [-2.85, -0.9, 7.25, 3], [-5.4, -0.25, 6.45, 0], [-7.95, 0.5, 5.65, 1], [-10.45, 1.25, 4.85, 2]]
 	for i in at.size():
 		var a: Array = at[i]
 		B("lf_umbrella", a[0], a[1], fposmod(i * 47.0, 360.0), {"look": a[3], "y": snappedf(float(a[2]) - 2.05, 0.01)})
@@ -249,7 +249,7 @@ func _big_things() -> void:
 	k.b("queue_rope", -4.6, 12.75, 0, {"loose": true})
 	# two sorting tables
 	k.b("folding_table", 18.9, -19.6, 0, {"loose": true})
-	k.b("folding_table", 26.9, -16.5, 90, {"loose": true})
+	k.b("folding_table", 26.9, -16.5, 90, {"look": 7, "loose": true})
 	# rugs: whatever was lost with a floor under it. Fixed, much larger than the ones one can be
 	rug("rug_rectangle_stripes_A", 0.0, 17.45, 0, 6, 2.7, 0.95)                    # the clerk's runner
 	rug("rug_oval_A", 7.5, 17.0, 0, 9, 1.35, 1.5)                                  # ...and the corner to wait in
@@ -382,8 +382,8 @@ func _c_sleep() -> void:
 		# somebody waits up in the corner
 		["rocking_chair", -26.5, 17.5, 70], ["furniture/lamp_standing", -27.3, 16.1, 90], ["furniture/cabinet_small", -27.4, 18.9, 90], ["restaurant/plate_dirty", -27.4, 18.9, 0, TOP],
 		# strayed: luggage at the foot of a bed, a board that needed a rest, a tricycle that was here first
-		["dungeon/trunk_medium_A", -24.0, 20.6, 182], ["lost_suitcase_teal", -22.6, 21.9, 175], ["lost_umbrella_yellow", -27.0, 20.3, 60], ["sport_tricycle", -19.3, 15.7, 35], ["beach_surfboard", -10.6, 16.9, 270], ["weapon_shield_heater", -11.9, 22.5, 0, BED],
-		["furniture/armchair", -11.4, 15.2, 235],
+		["dungeon/trunk_medium_A", -24.0, 20.6, 182], ["lost_suitcase_teal", -22.6, 21.9, 175], ["lost_umbrella_yellow", -27.0, 20.3, 60], ["sport_tricycle", -19.3, 15.7, 35], ["beach_surfboard", -10.6, 17.35, 270], ["weapon_shield_heater", -11.9, 22.5, 0, BED],
+		["furniture/armchair", -11.2, 16.0, 250],
 	])
 
 
@@ -567,8 +567,8 @@ func _c_claims() -> void:
 	shelf(l, 1, 1, 1, ["restaurant/plate_dirty", "restaurant/plate_dirty"])
 	shelf(l, 2, 0, 0, ["dungeon/trunk_medium_A", "city/box_B"])
 	shelf(r, 0, 1, 1, ["lost_marbles", "lost_marbles", "lost_marbles"])
-	shelf(r, 1, 0, 0, ["lost_socks_stripes", "lost_socks_argyle", "lost_socks_stripes"])
-	shelf(r, 2, 1, 0, ["lost_umbrella_blue"])
+	shelf(r, 1, 0, 0, ["lost_socks_stripes@180", "lost_socks_argyle@180", "lost_socks_stripes@180"])
+	shelf(r, 2, 1, 0, ["lost_umbrella_blue@180"])
 	group([
 		["lost_suitcase_burgundy", -1.55, 14.25, 0], ["sarge_penguin", -2.95, 13.75, 70], ["furniture/lamp_standing", -4.4, 13.6, 90], ["plush_raccoon", -5.85, 13.6, 90], ["barrel", -7.3, 13.6, 0],
 		["city/bench", 7.6, 13.0, 0], ["lost_umbrella_blue", 6.0, 13.0, 200], ["city/bench", -8.8, 16.3, 90],

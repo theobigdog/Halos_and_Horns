@@ -955,21 +955,21 @@ static func _flat_end(b: S.Bag, g: Array, n: Vector3) -> void:
 
 const BALL := 0.2          # how big a ball it is
 const STITCH := 0.0078     # from one row to the next; 140 stitches round its middle
-# pattern: main wool, the turned-over cuff, the toes
+# pattern: main wool, the turned-over cuff (the same wool, washed paler: a cuff of another color looks like a hat), the toes
 const SOCKS := {
-	"stripes": [Color(0.13, 0.42, 0.44), Color(0.93, 0.58, 0.14), Color(0.93, 0.58, 0.14)],
-	"argyle": [Color(0.27, 0.29, 0.36), Color(0.66, 0.2, 0.24), Color(0.66, 0.2, 0.24)],
-	"dots": [Color(0.52, 0.42, 0.72), Color(0.93, 0.42, 0.34), Color(0.93, 0.42, 0.34)],
+	"stripes": [Color(0.13, 0.42, 0.44), Color(0.17, 0.5, 0.52), Color(0.93, 0.58, 0.14)],
+	"argyle": [Color(0.27, 0.29, 0.36), Color(0.36, 0.385, 0.47), Color(0.72, 0.2, 0.22)],
+	"dots": [Color(0.52, 0.42, 0.72), Color(0.6, 0.5, 0.8), Color(0.93, 0.42, 0.34)],
 }
 
 
 # From the ball's own axis to where it lies: a little squashed, flat where it touches the floor.
 static func _lying(p: Vector3) -> Vector3:
-	return Vector3(p.x * 1.05, maxf(p.y * 0.91 + 0.181, 0.0), p.z * 0.99)
+	return Vector3(p.x * 1.12, maxf(p.y * 0.8 + 0.16, 0.0), p.z * 0.94)
 
 
 # Two socks laid together and rolled up from the toes, the cuff of the outer one turned back over the roll: a ball, a ribbed cuff round its mouth,
-# and in the mouth the last turn of the roll, one toe looking out of it, and the other sock's foot hanging out over the cuff.
+# and in the mouth the last turn of the roll, and both socks' feet hanging out of it over the cuff.
 static func socks(which: String) -> S.Bag:
 	var b := S.Bag.new()
 	const N := 32
@@ -1021,11 +1021,11 @@ static func socks(which: String) -> S.Bag:
 			row.append([on.call(e[0], float(e[1]) + 0.006 * sin(a * 2.0 + 1.0) * minf(float(e[0]) * 30.0, 1.0), a, 1.0), Color.WHITE, Vector2(62.0 * j / 16.0, float(e[0]) / STITCH), Vector2.ZERO])
 		g.append(row)
 	banded(b, g, func(i: int) -> Array: return [M.ink("knit", (d[0] as Color).darkened([0.4, 0.12, 0.12, 0.45, 0.6][i])), Vector2(1 if pat == 1 else 0, 1)])
-	# one toe, and a whole foot that came loose: without it the pair looks like a ball with a hat on
+	# both feet came loose, one to the front and one to the back: without them the pair looks like a ball with a hat on
 	var out := xf.basis.inverse() * Vector3(0.3, -0.5, 0.85)
 	out = Vector3(out.x, 0.0, out.z).normalized()
-	_toe(b, xf, out * -0.045 + Y * 0.16, out * -0.35 + Y, 0.25, d)
 	_foot(b, xf, out, d, pat)
+	_foot(b, xf, out.rotated(Y, 2.5), d, pat)
 	return b
 
 
@@ -1051,24 +1051,6 @@ static func _foot(b: S.Bag, xf: Transform3D, out: Vector3, d: Array, pat: int) -
 			row.append([_lying(xf * (out * at.x + Y * at.y + side * cos(a) * float(LINE[i][2]) - flat * sin(a) * float(LINE[i][3]))), Color.WHITE, Vector2(36.0 * j / N, run / STITCH), Vector2.ZERO])
 		g.append(row)
 	banded(b, g, func(i: int) -> Array: return [M.ink("knit", d[0] if i < 6 else d[2]), Vector2(pat if i < 6 else 0, 1.0 if i < 8 else 3.0)])
-
-
-# The toe of a sock looking out of the mouth: from `from` along `way` (both told by the ball's axis), its flat side turned by `turn`.
-static func _toe(b: S.Bag, xf: Transform3D, from: Vector3, way: Vector3, turn: float, d: Array) -> void:
-	const N := 14
-	var f := xf * along(way, from) * Transform3D(Basis(Y, turn), Vector3.ZERO)
-	var g := []
-	var prof := [[0.034, -0.05], [0.041, -0.01], [0.046, 0.028], [0.045, 0.046], [0.039, 0.063], [0.026, 0.077], [0.0, 0.083]]
-	var run := 0.0
-	for i in prof.size():
-		if i > 0:
-			run += Vector2(prof[i][0], prof[i][1]).distance_to(Vector2(prof[i - 1][0], prof[i - 1][1]))
-		var row := []
-		for j in N + 1:
-			var a := TAU * (j % N) / N
-			row.append([_lying(f * Vector3(cos(a) * float(prof[i][0]) * 1.12, prof[i][1], -sin(a) * float(prof[i][0]) * 0.7)), Color.WHITE, Vector2(30.0 * j / N, run / STITCH), Vector2.ZERO])
-		g.append(row)
-	banded(b, g, func(i: int) -> Array: return [M.ink("knit", d[0] if i < 1 else d[2]), Vector2(0, 1.0 if i < 5 else 3.0)])
 
 
 # ---------------------------------------------------------------- the box of marbles
