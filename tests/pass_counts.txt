@@ -120,7 +120,7 @@ ping_true 9 57
 pool 108 10
 portals 34 106
 power 76 31
-practice_start 42 128
+practice_start 45 128
 prop_fit 47 32
 prop_tell 834 105
 prop_tell_net.sh 44 81

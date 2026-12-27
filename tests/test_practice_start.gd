@@ -158,6 +158,6 @@ func _online() -> void:
 	var ben: Guest = await join("Ben")
 	net.forced_roles = {"Abe": "angel", "Ben": "demon"}
 	net.start_round()
-	await pause(0.5)
+	await seconds(0.5)   # (by the game's clock, as the time that is left: half a real second can be two of its own)
 	check(main.state == main.State.HIDING and main.player.frozen and main.blind_rect.visible and main.time_left > 2.0, "online an angel still waits blindfolded (%.1f s left)" % main.time_left)
 	check(await wait_for(func(): return main.state == main.State.HUNTING, 6.0) and not main.player.frozen and not main.blind_rect.visible and ben != null, "...till the time is up")
