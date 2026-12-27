@@ -506,7 +506,7 @@ static func arcade(k: Dictionary) -> void:
 	for e: Array in [[-0.27, -0.33], [0.27, -0.33], [-0.27, 0.18], [0.27, 0.18]]:
 		K.turned(k, BODY, K.face(Vector3(e[0], 0, e[1]), Y, Z), [[0.0, 0.0], [0.024, 0.0004], [0.024, 0.0060], [0.0200, 0.0090], [0.0090, 0.0100], [0.0085, 0.0420]], 14, K.DARK_STEEL, M, 0.5)
 	K.box(k, BODY, Vector3(0, 0.045, -0.075), Vector3(iw, 0.018, 0.600), 0.0, inner, P, 0.2)
-	K.box(k, BODY, Vector3(0, 0.880, -0.368), Vector3(iw, 1.660, 0.018), 0.0, inner, P, 0.25)
+	K.box(k, BODY, Vector3(0, 0.880, -0.2035), Vector3(iw, 1.660, 0.347), 0.0, inner, P, 0.25)      # (solid as far as the screen: it is shut)
 	K.box(k, BODY, Vector3(0, 1.704, -0.090), Vector3(iw, 0.018, 0.540), 0.0, inner, P, 0.3)
 	# the kick panel, and the coin door in it
 	K.box(k, BODY, Vector3(0, 0.406, 0.216), Vector3(iw, 0.722, 0.018), 0.0, inner, P, 0.35)
@@ -539,7 +539,7 @@ static func arcade(k: Dictionary) -> void:
 	var cp := Transform3D(Basis(X, -(PI * 0.5 - slope)), Vector3(0, 0.9290, 0.2680))
 	K.box(k, BODY, cp * Vector3(0, 0, -0.0110), Vector3(iw, 0.200, 0.018), 0.0, inner, P, 0.35, cp.basis)
 	K.box(k, BODY, Vector3(0, 0.8800, 0.3500), Vector3(iw, 0.066, 0.018), 0.0, inner, P, 0.35, Basis(X, 0.10))
-	K.box(k, BODY, Vector3(0, 0.8060, 0.2920), Vector3(iw, 0.016, 0.150), 0.0, inner, P, 0.25, Basis(X, -0.60))
+	K.box(k, BODY, Vector3(0, 0.80374, 0.28870), Vector3(iw, 0.016, 0.158), 0.0, inner, P, 0.25, Basis(X, -0.60))
 	K.box(k, BODY, Vector3(0, 0.9850, 0.1380), Vector3(iw, 0.012, 0.118), 0.0, inner, P, 0.25, Basis(X, 0.681))      # (shut between it and the screen)
 	var cs := cp * K.at(0, 0, -0.0016)
 	K.put(k, BODY, cs * K.at(0, 0.002, -0.0006), K.rr(iw - 0.006, 0.176, 0.006, 3), [[0.0, 0.0], [0.0, 0.0010], [0.0006, 0.0014]], Color(0.32, 0.075, 0.105), P, 0.7, {"bev": 0.0})
@@ -561,7 +561,7 @@ static func arcade(k: Dictionary) -> void:
 		K.words(k, BODY, cs * K.at(-0.045 + 0.090 * i, 0.0490, 0.0014), ["1 SINNER", "2 SINNERS"][i], 0.0060, 0.07, Color(1.0, 0.86, 0.60))
 	# the screen, leaning back in its hood
 	var tilt := atan2(0.140 - 0.046, 1.404 - 1.036)
-	var sc := Transform3D(Basis(X, -tilt), Vector3(0, 1.2230, 0.0560))
+	var sc := Transform3D(Basis(X, -tilt), Vector3(0, 1.2308, 0.0540))      # (its rim goes up into the hood)
 	K.put(k, BODY, sc * K.at(0, 0, -0.0200), SW._rect(iw - 0.001, 0.4300), [[0.0, 0.0], [0.0, 0.0180], [0.0560, 0.0180], [0.0720, 0.0060]], inner, P, 0.55, {"bev": 0.0})
 	K.screen(k, sc * K.at(0, 0, -0.0126), 0.4780, 0.2940, 5, 0.014, 0.03)
 	K.words(k, BODY, sc * K.at(0, -0.1980, -0.0014), "FIND THE ONE WITH HORNS. OR BE THE ONE WITH HORNS.", 0.0084, 0.52, Color(0.95, 0.74, 0.36))
@@ -569,13 +569,13 @@ static func arcade(k: Dictionary) -> void:
 		K.mark(k, BODY, sc * K.at(s * 0.2790, 0.150, -0.0019), 0.040, K.GOLD, K.EMBER, P, 0.6, 0.0008)
 	# over it: the hood's underside with the voice behind it, then the sign
 	var hd := K.face(Vector3(0, 1.4560, 0.1080), Vector3(0, -1.0, 0.20).normalized(), Z)
-	K.box(k, BODY, hd * Vector3(0, 0, -0.0090), Vector3(iw, 0.215, 0.016), 0.0, inner, P, 0.35, hd.basis)
+	K.box(k, BODY, hd * Vector3(0, -0.0060, -0.0090), Vector3(iw, 0.227, 0.016), 0.0, inner, P, 0.35, hd.basis)
 	for s: float in [-1.0, 1.0]:
 		K.put(k, BODY, hd * K.at(s * 0.170, 0.010, -0.0014), K.circle(0.0560, 20), [[0.0, 0.0], [0.0, 0.0012]], K.DARK_STEEL, K.H, 0.35, {"bev": 0.0, "metres": true})
 		K.turned(k, BODY, hd * K.at(s * 0.170, 0.010, -0.0014), [[0.0610, 0.0], [0.0600, 0.0024], [0.0575, 0.0030], [0.0555, 0.0014]], 20, K.STEEL, M, 0.6)
 	var lean := atan2(0.226 - 0.196, 1.690 - 1.500)
 	var mq := Transform3D(Basis(X, -lean), Vector3(0, 1.5960, 0.2020))
-	K.put(k, BODY, mq * K.at(0, 0, -0.0220), SW._rect(iw - 0.001, 0.2000), [[0.0, 0.0], [0.0, 0.0180], [0.0010, 0.0190]], inner, P, 0.5, {"bev": 0.0})
+	K.put(k, BODY, mq * K.at(0, -0.0010, -0.0220), SW._rect(iw - 0.001, 0.2120), [[0.0, 0.0], [0.0, 0.0180], [0.0010, 0.0190]], inner, P, 0.5, {"bev": 0.0})
 	var mf := mq * K.at(0, 0, -0.0030)
 	K.frame(k, BODY, mf, K.rr(iw - 0.004, 0.1960, 0.008, 3), 0.0260, 0.0044, 0.0040, K.GOLD, M, 0.7)
 	K.pane(k, LIT, mf * K.at(0, 0, 0.0012), iw - 0.056, 0.1440, Color(0.34, 0.09, 0.42), 0.4, 0.12)
