@@ -56,44 +56,55 @@ static func slimmer(type_name: String, by: float) -> Array:
 func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float, drops := false) -> void:
 	_p = player
 	_snap = _p.floor_snap_length
+	_k = stand_in(_p, type_name, _p.global_position, yaw, lean, lift)
+	_prop = _k.prop
+	_k.vel = _p.velocity
+	_k.rode_at = _p.path_t
+	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
+	_at = _p.global_position
+	if drops:
+		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
+	elif _p.is_on_floor():
+		_rise = risen(_k, _at.y)
+
+
+# The prop that somebody looks like whose foot is at `at`, for its own code to move.
+static func stand_in(who: Node3D, type_name: String, at: Vector3, yaw: float, lean: Basis, lift: float) -> Node:
 	var facing := Basis(Vector3.UP, yaw)
 	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
 	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
 	var mid := b * Vector3(0.0, PropLib.height(type_name) * 0.5, 0.0)
 	var stands := lift + PropLib.height(type_name) * 0.5 - mid.y   # (its foot where ours is, looking just as we do now)
-	_prop = StaticBody3D.new()
-	_prop.name = "ShovedAs"
-	_prop.collision_layer = 0
-	_prop.collision_mask = 0
-	_prop.top_level = true
-	_prop.set_meta("prop_type", type_name)
-	_prop.set_meta("ground_offset", stands)
+	var body := StaticBody3D.new()
+	body.name = "ShovedAs"
+	body.collision_layer = 0
+	body.collision_mask = 0
+	body.top_level = true
+	body.set_meta("prop_type", type_name)
+	body.set_meta("ground_offset", stands)
 	var look := Node3D.new()
 	look.set_meta("built", Transform3D.IDENTITY)
 	if round_one:
 		look.transform = Transform3D(lean.orthonormalized(), Vector3.ZERO)
-	_prop.add_child(look)
-	_p.add_child(_prop)
-	_prop.global_transform = Transform3D(b, _p.global_position + Vector3(-mid.x, stands, -mid.z))
-	_k = Knock.new()
-	_k.name = "Knock"
-	_k.by_hand = true
-	_k.prop = _prop
-	_k.vel = _p.velocity
-	_k.rode_at = _p.path_t
-	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
-	_prop.add_child(_k)
-	_at = _p.global_position
-	if drops:
-		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
-	elif _p.is_on_floor():
-		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
-		var under: float = _k.floor_here()   # (or the edge that holds its side)
-		_rise = _at.y - under
-		if _rise > 0.0 and _rise < RISE_MAX:
-			_k.pos.y -= _rise
-		else:
-			_rise = 0.0
+	body.add_child(look)
+	who.add_child(body)
+	body.global_transform = Transform3D(b, at + Vector3(-mid.x, stands, -mid.z))
+	var k := Knock.new()
+	k.name = "Knock"
+	k.by_hand = true
+	k.prop = body
+	body.add_child(k)
+	return k
+
+
+# Their foot is at `y`: standing on a slope, or half over an edge, the ground under its middle is what it slides on (or the edge that holds its
+# side). Down there it goes, by as much as this says.
+static func risen(k: Node, y: float) -> float:
+	var up: float = y - k.floor_here()
+	if up <= 0.0 or up >= RISE_MAX:
+		return 0.0
+	k.pos.y -= up
+	return up
 
 
 func hit(impulse: Vector3) -> void:
@@ -167,9 +178,9 @@ func after(delta: float) -> void:
 	for i in _p.get_slide_collision_count():
 		var c := _p.get_slide_collision(i)
 		var n := c.get_normal()
-		if absf(n.y) > 0.5:
-			continue
 		var other := c.get_collider()
+		if absf(n.y) > 0.5 and (_k.heading() == null or not (other.has_meta("prop_type") or Knock.LookAlikes.DoorLeaf.form_of(other) != "")):
+			continue   # (it holds us up; but on a way that was worked out for it we go over the edge of what still had one of us, as it does)
 		if Knock._map_piece(other):
 			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
 			if not _k._edges or n.dot(_going) < 0.0:
@@ -220,6 +231,6 @@ func look() -> Array:
 func end() -> void:
 	_p.floor_snap_length = _snap
 	if is_instance_valid(_prop):
-		_prop.queue_free()
+		_k.done_with()
 	_prop = null
 	_k = null

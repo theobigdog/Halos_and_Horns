@@ -1397,19 +1397,20 @@ func s_doors(list: Array) -> void:
 # ---------- gates that swing away from whoever pushes them (Dec 23, swing_gate.gd): the host says which way ----------
 # (Where the gate stands and which way it goes is all anyone is sent: never who or what pushed it. Their names sort after
 # s_kicked, which an older game still has to understand.)
-func on_local_swing(at: Vector3) -> void:   # (never the host's: swing_gate.gd leaned)
+func on_local_swing(at: Vector3, by_decoy := false) -> void:   # (never the host's: swing_gate.gd leaned)
 	if main.in_online_round() and not is_host:
-		swing_ask.rpc_id(1, at)
+		swing_ask.rpc_id(1, at, by_decoy)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func swing_ask(at: Vector3) -> void:
+func swing_ask(at: Vector3, by_decoy := false) -> void:
 	var id := _asks_few("swing", 20.0, 80.0)
 	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
 		return
 	var g = DoorLeaf.find(get_tree(), at)
-	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
-		g.pushed_from(peers[id]["pos"], id)
+	var who: Dictionary = minions.get(id, {}) if by_decoy else peers[id]
+	if g != null and g.has_method("pushed_from") and not who.is_empty() and g.near(who["pos"]):
+		g.pushed_from(who["pos"], id)
 
 
 func say_swing(at: Vector3, way: int, only := 0, but := 0) -> void:
@@ -2237,7 +2238,7 @@ func _states_for(viewer: int) -> Array:
 		var rec: Dictionary = peers[id]
 		if id == viewer or not rec["in_round"]:
 			continue
-		if peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and rec["role"] == "demon")):
+		if _hidden_from(viewer, id, blind):
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
@@ -2251,6 +2252,10 @@ func _states_for(viewer: int) -> Array:
 					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+func _hidden_from(viewer: int, id: int, blind: bool) -> bool:
+	return peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and peers[id]["role"] == "demon"))
 
 
 # The row of whoever rides a belt or in a cabin says where that has them by now, and one thing more: the host's moment (a minion's as a player's).
@@ -3469,7 +3474,8 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
 	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
-		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
+		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now(),
+		"pushed": 0.0, "pushed_until": 0.0}
 	_new_body(m)
 	minions[owner] = m
 	_send_looks()   # (the minion dresses like its owner)
@@ -3928,6 +3934,8 @@ func set_vanished(id: int, seconds: float) -> void:
 	# hacked game), and their copy of it disappears right away.
 	for viewer in peers:
 		if peers[viewer]["role"] != "angel":
+			if viewer != 1 and viewer != id:
+				s_vanish.rpc_id(viewer, rec["eid"], seconds, true)   # (their own side sees them still, but a door goes through them there too)
 			continue
 		if viewer == 1:
 			if remotes.has(rec["eid"]):
@@ -3948,9 +3956,13 @@ func is_unseen(node: Node) -> bool:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_vanish(eid: int, seconds: float) -> void:
+func s_vanish(eid: int, seconds: float, to_angels := false) -> void:
 	if remotes.has(eid):
-		remotes[eid].vanish(clampf(seconds, 0.0, PowerUps.vanish_time_most()))
+		seconds = clampf(seconds, 0.0, PowerUps.vanish_time_most())
+		if to_angels:
+			remotes[eid].unseen_for = seconds
+		else:
+			remotes[eid].vanish(seconds)
 
 
 func teleport_player(id: int, dest: Vector3) -> void:
@@ -4543,11 +4555,14 @@ func in_round_now() -> bool:
 
 # A player ran into a loose prop (prop >= 0) or a disguised demon (eid >= 0): the host checks they were
 # really right next to it, then shoves it.
-func request_bump(prop: int, eid: int, push: Vector3) -> void:
+# `by_decoy`: it wasn't they but their minion, going with a shove.
+const OWN_DECOY := -2        # (as eid: the one they sent out themselves. Nobody is told that one's number)
+
+func request_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host:
-		_bump(1, prop, eid, push)
+		_bump(1, prop, eid, push, by_decoy)
 	else:
-		c_bump.rpc_id(1, prop, eid, push)
+		c_bump.rpc_id(1, prop, eid, push, by_decoy)
 
 
 # A player went through portal i on their own screen: the host checks they are by it (or by where it leads) and
@@ -4584,17 +4599,21 @@ func _portal(id: int, i: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable")
-func c_bump(prop: int, eid: int, push: Vector3) -> void:
+func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host and push.is_finite():
-		_bump(_asks(), prop, eid, push)
+		_bump(_asks(), prop, eid, push, by_decoy)
 
 
-func _bump(id: int, prop: int, eid: int, push: Vector3) -> void:
+func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now():
 		return
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
 	var t := now()
+	if by_decoy:   # (only while something has it on the move: by itself it shoves nothing)
+		if not minions.has(id) or t > float(minions[id].get("pushed_until", 0.0)):
+			return
+		pos = minions[id]["pos"]
 	var key := "p%d" % prop if prop >= 0 else "e%d" % eid
 	var ready: Dictionary = rec.get("bump_ready", {})
 	if ready.size() > 64:   # (made-up numbers would fill the host's memory)
@@ -4614,12 +4633,16 @@ func _bump(id: int, prop: int, eid: int, push: Vector3) -> void:
 		thing = remotes[eid]
 	elif eid == my_eid:
 		thing = main.player
-	if thing == null or (thing as Node3D).global_position.distance_to(pos) > 3.5:
+	elif minions.has(1) and eid == minions[1]["eid"]:
+		thing = main.player.minion   # (the host's own)
+	elif eid == OWN_DECOY and minions.has(id):
+		thing = main.player.minion if id == 1 else remotes.get(minions[id]["eid"])
+	if not is_instance_valid(thing) or (thing as Node3D).global_position.distance_to(pos) > 3.5:
 		return   # nowhere near it
 	if id != 1:
 		print("[bump] player %d shoved %s" % [id, key])
 	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22)
-	main.bump(thing, push.limit_length(10.0), main.player if id == 1 else remotes.get(rec["eid"]))
+	main.bump(thing, push.limit_length(10.0), null if by_decoy else (main.player if id == 1 else remotes.get(rec["eid"])))
 
 
 # Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
@@ -4643,7 +4666,24 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 		s_shoved.rpc_id(id, impulse)
 
 
-# The same for a minion at a hatch it is too big for (main._push_off): its owner's game has it. false: that is no minion.
+# Something loose was shoved, there and so hard (main.gd _tell_shove, the same words for a real prop and for somebody who looks like one).
+# Whoever isn't told where somebody is (_states_for) doesn't hear of that one's shoves either.
+func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
+	var whose := peer_of(thing)
+	var is_minion: bool = whose == 0 and not thing.is_in_group("prop")
+	for id in _client_ids():
+		if peers[id]["in_round"] and not (whose != 0 and _hidden_from(id, whose, _kept_dark(id)) or is_minion and _kept_dark(id)):
+			s_fx.rpc_id(id, "shoved", [at, push])
+
+
+# ...and on every screen: is it anybody we see?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	for r in remotes.values():
+		if is_instance_valid(r):
+			r.shoved_there(at, push)
+
+
+# The same for somebody's minion: its owner's game has it. false: that is no minion of a joined player's.
 func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var owner := _minion_owner(node.eid) if node is RemotePlayer else 0
 	if owner == 0:
@@ -4651,8 +4691,7 @@ func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var m: Dictionary = minions[owner]
 	m["held_told"] = now() + HELD_TOLD
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(m["form"])
-	m["pushed"] = minf(kick * kick / (2.0 * main.Knock.ROLL_FRICTION), PUSH_MOST)
-	m["pushed_until"] = now() + main.Knock.MAX_TIME
+	_let_push(m, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
 	s_minion_shoved.rpc_id(owner, impulse)
 	return true
 

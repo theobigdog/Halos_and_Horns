@@ -15,7 +15,7 @@ building_owners 7 52
 builtin_maps 682 228
 cache_guard 12 1
 carried 20 104
-cheaters 96 12
+cheaters 103 13
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -25,6 +25,8 @@ creative_saves 186 179
 darkhouse 21 20
 darkhouse_day 65 24
 dec22_props 71 18
+decoy_net.sh 46 75
+decoy_net.sh:relay 46 95
 demon_skills 27 25
 drop 29 29
 dungeon 24 13
@@ -33,7 +35,7 @@ edges 36 68
 effects 105 48
 even_pictures 6 40
 faces 852 685
-fair_doors 99 25
+fair_doors 120 44
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
@@ -41,8 +43,8 @@ flat_faces 21 60
 flat_tv 40 11
 foam_cloud 61 43
 gameplay 167 30
-gate_net.sh 27 78
-gate_net.sh:relay 27 109
+gate_net.sh 31 78
+gate_net.sh:relay 31 109
 grant_codes 272 8
 griefer 44 7
 ground_pull 22 53
@@ -52,7 +54,7 @@ home_facing 77 20
 honest_moves 72 173
 honest_things 223 149
 hoop_play 63 45
-host_checks 126 39
+host_checks 130 48
 hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
@@ -76,7 +78,7 @@ movers_net.sh 33 75
 movers_net.sh:relay 33 82
 movers_player 103 32
 movers_riding 75 40
-movers_round 132 90
+movers_round 142 90
 movers_seen 22 54
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
@@ -94,11 +96,11 @@ portals 34 106
 power 71 31
 practice_start 39 106
 prop_fit 47 32
-prop_tell 321 60
+prop_tell 397 96
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
-props 124 46
-push_gate 64 26
+props 127 46
+push_gate 73 30
 quick_presses 44 39
 quit 18 50
 realm_map 170 67
@@ -134,6 +136,7 @@ still.sh 6 78
 tent 18 19
 throw_legs 115 60
 throw_start 41 37
+thuds 165 300
 tipping 335 107
 title_motion 24 53
 town 38 8

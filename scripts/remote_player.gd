@@ -14,6 +14,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
 const Rides = preload("res://scripts/rides.gd")
+const KnockHeard = preload("res://scripts/knock_heard.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
 var role := ""
@@ -145,6 +146,7 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var unseen_for := 0.0      # s: ...to the angels, and we are on their side: we see them, but nothing may stop at them (door_leaf.gd unseen)
 var _vanished_at := -INF
 const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
@@ -163,6 +165,8 @@ func vanish(seconds := 7.0) -> void:
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
+	else:
+		_let_us_by(true)
 
 
 static func _here() -> float:
@@ -244,6 +248,19 @@ func _unvanish() -> void:
 		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
+	_let_us_by(false)
+
+
+# The host's copy keeps its body (hits are judged by it), but an angel who hosts walks and looks right through it, as every other
+# angel does (Dec 27: they bumped into somebody who wasn't to be seen).
+func _let_us_by(on: bool) -> void:
+	if snap and net != null and is_instance_valid(net.main.player):
+		net.main.player.let_by(self, on)
+
+
+func _exit_tree() -> void:
+	if _vanished:
+		_let_us_by(false)
 
 
 func _rebuild() -> void:
@@ -259,6 +276,9 @@ func _rebuild() -> void:
 		if is_instance_valid(_visual):
 			_visual.queue_free()
 	_visual = null
+	if _heard != null:
+		_heard.end()
+		_heard = null
 	if role == "":
 		return
 	var h: float
@@ -404,6 +424,7 @@ func _body_rides() -> void:
 # As _smoothed, and taken on by what they ride.
 func _shown(delta: float) -> Array:
 	var rt := _picture(delta) - _off_shown - INTERP_DELAY
+	_drawn_at = rt
 	var sm := _between(_snaps, rt)
 	var i := _snaps.size() - 1
 	while i > 0 and rt < float(_snaps[i - 1][0]):
@@ -473,6 +494,10 @@ func _process(delta: float) -> void:
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
 	var sm := _shown(delta)
 	_pose = sm[2]
+	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
+		if _heard == null:
+			_heard = KnockHeard.new(self, form)
+		_heard.drawn(_snaps, _drawn_at, Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * Vector3(0.0, PropLib.height(form) * 0.5, 0.0))
 	if snap:
 		if _visual:
 			_visual.top_level = true
@@ -491,9 +516,33 @@ func _process(delta: float) -> void:
 			_old_visual.transform = _visual.transform
 
 
+# Looking like a loose prop they land, run into things and go over as one, and are heard to (knock_heard.gd).
+var _heard: RefCounted = null
+var _drawn_at := 0.0         # the moment they are drawn at, by their clock
+
+
+# Something loose has been shoved, from there (main.gd _tell_shove): was it them?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	if _heard != null and not _snaps.is_empty():
+		var mid := Vector3.UP * PropLib.height(form) * 0.5
+		for s: Array in _snaps.slice(-3):
+			if (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * mid)).distance_to(at) < KnockHeard.REACH:
+				_heard.may_go(push)
+				return
+
+
+# A blast, which every screen works out for itself (main.gd _blast_props).
+func blown(push_at: Callable) -> void:
+	if _heard != null and not _snaps.is_empty():
+		var push: Vector3 = push_at.call(_snaps[-1][1])
+		if push != Vector3.ZERO:
+			_heard.may_go(push.limit_length(30.0))   # (as main.gd _send_off)
+
+
 func _physics_process(delta: float) -> void:
 	if snap and _has_state:
 		_body_rides()
+	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:
