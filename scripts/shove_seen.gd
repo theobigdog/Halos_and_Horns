@@ -156,7 +156,7 @@ func drawn(delta: float, sm: Array, snaps: Array) -> Array:
 		pose.origin -= pose.basis * mid
 		_last = Transform3D(xf.basis, xf.origin)   # (about its middle)
 		_astray = _astray + delta if near(theirs * mid) > STRAY else 0.0
-		if not _goes_back(theirs, theirs * mid, snaps):
+		if not _goes_back(theirs, snaps):
 			if _voice != null and _voice.playing:
 				_voice.global_position = xf.origin
 			return [foot, _yaw, pose]
@@ -180,17 +180,23 @@ func drawn(delta: float, sm: Array, snaps: Array) -> Array:
 	return [sm[0], sm[1], p]
 
 
-func _goes_back(theirs: Transform3D, middle: Vector3, snaps: Array) -> bool:
+func _goes_back(theirs: Transform3D, snaps: Array) -> bool:
 	var stirred: bool = theirs.origin.distance_to(_from.origin) > STILL * 2.0 or _turned(theirs, _from) > STILL * 10.0
 	_set_off = _set_off or stirred
 	if not _set_off:
 		return _since > NEVER and float(snaps[-1][0]) - float(snaps[0][0]) > 0.0 and _who.heard_from() < STILL_FOR
-	if _k.resting and middle.distance_to(_last.origin) < CAUGHT_UP and _turned(theirs, _last) < CAUGHT_UP * 5.0:
+	# (the last two words as well: still on their way as they come by there, they'd go on past it if the next word is lost)
+	if _k.resting and snaps.size() > 1 and ([theirs, _look(snaps[-1]), _look(snaps[-2])] as Array).all(_at_the_end):
 		return true
 	if _astray > STRAY_FOR:
 		return true
 	# (theirs lies still by now, and is drawn so: that is where they are)
 	return _since > WORD_IN and lies_still(snaps) and _look(snaps[-1]).origin.distance_to(theirs.origin) < STILL
+
+
+# Lying like that, are they where we have them?
+func _at_the_end(lies: Transform3D) -> bool:
+	return (lies * (Vector3.UP * PropLib.height(_type) * 0.5)).distance_to(_last.origin) < CAUGHT_UP and _turned(lies, _last) < CAUGHT_UP * 5.0
 
 
 func end() -> void:
