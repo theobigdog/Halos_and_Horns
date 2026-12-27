@@ -100,7 +100,7 @@ func _house() -> void:
 		# east: a double bass that would not fit in the pit, its case, and somebody's supper
 		["band_bass", 17.5, 6.2, 270], ["choir_case", 17.5, 7.2, 268], ["choir_chair", 17.4, 8.2, 285], ["bread_basket", 17.0, 9.05, 12],
 		# at the back: programs on two low shelves, flowers beside them
-		["bookshelf_low_holy", -7.4, 15.6, 180], ["books", -7.55, 15.6, 176, SHELF], ["bookshelf_low_holy", 7.4, 15.6, 180], ["furniture/book_set", 7.3, 15.6, 184, SHELF],
+		["bookshelf_low_holy", -7.4, 15.6, 180], ["bookshelf_low_holy", 7.4, 15.6, 180],
 		["flower_pot_geraniums", -5.9, 15.5, 0, 0.0, 1.6], ["flower_pot_geraniums", 5.9, 15.5, 70, 0.0, 1.6],
 		# in the corners by the organ
 		["med_candles", -17.4, -1.35, 40], ["choir_case", -16.5, -1.6, 4], ["med_candles", 17.4, -1.35, 320], ["choir_harp", 16.2, -1.4, 340],
@@ -191,8 +191,8 @@ func _wings() -> void:
 func _lofts() -> void:
 	# nobody can see up here: that is what it is for
 	_group([
-		["rocking_chair", -17.9, -3.0, 135], ["med_tankard", -17.0, -2.7, 0], ["med_rope", -12.0, -2.9, 0], ["med_sack", -11.6, -5.2, 30],
-		["med_sack", 17.9, -5.2, 0], ["med_sack", 18.4, -4.5, 60], ["dungeon/barrel_small", 18.3, -2.7, 0], ["med_rope", 12.2, -2.9, 20], ["dungeon/stool", 14.4, -2.9, 0],
+		["rocking_chair", -17.9, -3.0, 135], ["med_tankard", -17.0, -2.7, 0], ["med_rope", -12.7, -4.1, 0], ["med_sack", -11.6, -5.2, 30],
+		["med_sack", 17.9, -5.2, 0], ["med_sack", 18.4, -4.5, 60], ["dungeon/barrel_small", 18.3, -2.7, 0], ["med_rope", 12.9, -4.2, 20], ["dungeon/stool", 14.4, -2.9, 0],
 	], UP)
 
 
@@ -204,7 +204,7 @@ func _foyer() -> void:
 		m.B("holy_candelabra", sg * 4.4, 24.2, 180)
 		m.B("queue_rope", sg * 13.4, 19.0, 0)
 		m.B("queue_rope", sg * 13.4, 22.0, 0)
-	for e: Array in [[-13.2, 24.845, 180, 4, 13], [-6.6, 24.845, 180, 5, 14], [6.6, 24.845, 180, 5, 17], [13.2, 24.845, 180, 4, 15], [-15.845, 17.6, 90, 5, 16], [15.845, 17.6, 270, 5, 6]]:
+	for e: Array in [[-14.4, 24.845, 180, 4, 13], [-8.0, 24.845, 180, 5, 14], [8.0, 24.845, 180, 5, 17], [14.4, 24.845, 180, 4, 15], [-15.845, 17.6, 90, 5, 16], [15.845, 17.6, 270, 5, 6]]:
 		_pic(e[0], e[1], e[2], 2.0, e[3], 4 if e[3] == 5 else 0, e[4])
 	_group([
 		# seats along the front wall
@@ -212,7 +212,7 @@ func _foyer() -> void:
 		["dungeon/table_small", -11.6, 24.2, 180], ["flower_vase_roses", -11.6, 24.2, 0, TABLE], ["flower_pot_geraniums", 14.9, 24.1, 0, 0.0, 1.6], ["flower_pot_geraniums", -14.9, 24.1, 40, 0.0, 1.6],
 		["acre_urn", -2.75, 24.2, 0], ["acre_urn", 2.75, 24.2, 0],
 		# under the stairs: programs, and a stand to read them at
-		["bookshelf_low_holy", -5.0, 18.35, 0], ["books", -5.0, 18.35, 3, SHELF], ["med_lectern", 5.0, 18.6, 0],
+		["bookshelf_low_holy", -5.0, 18.35, 0], ["med_lectern", 5.0, 18.6, 0],
 		# at the doors to the cloakroom and the box office
 		["restaurant/menu", 15.0, 18.7, 270], ["choir_hat_box", -15.2, 18.5, 0], ["choir_hat_box", -15.2, 18.5, 20, 0.384], ["med_candles", -15.3, 22.6, 90], ["med_candles", 15.3, 22.6, 270],
 	])
@@ -233,9 +233,9 @@ func _cloakroom() -> void:
 func _box_office() -> void:
 	_group([
 		# sold out since the beginning of time
-		["furniture/table_medium_long", 20.0, 20.4, 90], ["printer_hp", 20.0, 19.8, 270, TABLE], ["books", 20.05, 21.0, 262, TABLE], ["furniture/chair_stool", 21.4, 20.4, 0],
+		["furniture/table_medium_long", 20.0, 20.4, 90], ["printer_hp", 20.0, 19.8, 270, TABLE], ["books", 20.05, 21.0, 262, TABLE], ["med_tankard", 20.0, 20.4, 90, TABLE], ["furniture/chair_stool", 21.4, 20.4, 0],
 		["dungeon/chest_gold", 26.9, 24.1, 200], ["dungeon/box_small", 27.3, 22.3, 0], ["dungeon/box_small", 27.3, 21.5, 7], ["furniture/cabinet_medium", 27.3, 18.4, 270], ["furniture/lamp_table", 27.3, 18.7, 0, TABLE],
-		["choir_chair", 18.0, 24.2, 160], ["choir_chair", 17.0, 23.6, 90], ["bookcase_tall_holy", 24.6, 24.7, 180], ["med_tankard", 20.0, 20.4, 90, TABLE],
+		["choir_chair", 18.0, 24.2, 160], ["choir_chair", 17.0, 23.6, 90], ["bookcase_tall_holy", 24.6, 24.7, 180],
 	])
 
 
@@ -308,7 +308,7 @@ func _library() -> void:
 	for e: Array in [[-27.35, 1.95, 180], [-26.2, 1.95, 180], [-27.35, 2.37, 0], [-26.2, 2.37, 0], [-27.35, 10.8, 180], [-26.2, 10.8, 180], [-27.35, 11.22, 0], [-26.2, 11.22, 0], [-26.6, 15.65, 180], [-19.2, -1.6, 0]]:
 		_group([["bookcase_tall_holy", e[0], e[1], e[2]]])
 	_group([
-		["bookshelf_low_holy", -18.35, 6.9, 270], ["bookshelf_low_holy", -18.35, 8.05, 270], ["furniture/book_set", -18.35, 6.9, 268, SHELF],
+		["bookshelf_low_holy", -18.35, 6.9, 270], ["bookshelf_low_holy", -18.35, 8.05, 270],
 		# the reader's corner, and the editions nobody has put back
 		["dungeon/table_medium", -23.4, 13.3, 0], ["dungeon/table_medium", -21.85, 13.3, 0], ["books", -23.7, 13.1, 20, TABLE], ["books", -21.7, 13.6, 340, TABLE], ["med_tankard", -22.9, 13.0, 0, TABLE], ["choir_chair", -23.4, 12.1, 8], ["choir_chair", -21.8, 14.55, 184],
 		["rocking_chair", -19.3, 14.7, 225], ["furniture/lamp_standing", -18.75, 13.6, 0], ["books", -20.1, 14.0, 60],

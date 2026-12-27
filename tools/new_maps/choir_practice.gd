@@ -35,7 +35,7 @@ var Store: GDScript = load("res://scripts/well_done_shapes.gd")
 
 
 func _initialize() -> void:
-	k = load("res://tools/new_maps/kit.gd").new("Choir Practice", 28.7, 11, {"time": "dusk", "weather": "clear", "backdrop": "none", "mood": "well_done",
+	k = load("res://tools/new_maps/kit.gd").new("Choir Practice", 28.7, 11, {"time": "dusk", "weather": "clear", "backdrop": "none", "mood": "intermission",
 			"ceiling": 16, "ground_color": "#1c1712", "wall_color": "#241d17"})
 	k.floors = _level
 	_plan()

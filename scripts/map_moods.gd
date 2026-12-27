@@ -39,6 +39,12 @@ const MOODS := {
 			"top": Color(0.1, 0.17, 0.36), "mid": Color(0.2, 0.32, 0.56), "horizon": Color(0.52, 0.52, 0.66), "ground": Color(0.11, 0.11, 0.14),
 			"cloud": Color(0.42, 0.46, 0.62), "ambient": 0.72, "fog": Color(0.05, 0.055, 0.075), "exposure": 1.08, "mist": Color(0.8, 0.86, 1.0), "stars": 0.35},
 		"sky": {"clouds": 0.4, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
+	# Choir Practice (Dec 26): the opera house in its break, the house lights halfway up. Candle-warm air; what no lamp reaches is a soft olive brown, never black.
+	"intermission": {"time": "any", "weather": "any",
+		"look": {"sun_rot": -62.0, "sun_color": Color(1.0, 0.88, 0.7), "sun_energy": 0.0, "fill": 0.07, "fill_color": Color(1.0, 0.9, 0.74),
+			"top": Color(0.17, 0.145, 0.105), "mid": Color(0.17, 0.145, 0.108), "horizon": Color(0.155, 0.128, 0.094), "ground": Color(0.105, 0.085, 0.062),
+			"cloud": Color(0.14, 0.12, 0.09), "ambient": 1.7, "fog": Color(0.06, 0.05, 0.036), "exposure": 1.12, "mist": Color(1.0, 0.93, 0.8), "stars": 0.0},
+		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 
 
