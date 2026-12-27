@@ -73,6 +73,7 @@ locks 51 22
 lore 33 30
 low_ceiling 43 30
 map_edge 240 48
+map_faces 20 245
 map_later 29 69
 map_moods 139 18
 map_same 44 884
@@ -98,6 +99,7 @@ next_round.sh 20 84
 next_round.sh:relay 20 94
 on_end 36 120
 over_fit 6 38
+own_faces 20 193
 own_fade 17 15
 paintings 22 22
 piece_cache 25 46
