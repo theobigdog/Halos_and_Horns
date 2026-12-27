@@ -128,6 +128,9 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "halloween/coffin_decorated", "size": [1, 1, 1]})
 	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	for e in [["nr_tent", 0], ["nr_canvas", 0], ["nr_canvas", 15], ["nr_stall", 0], ["nr_stall", 6], ["nr_kiosk", 0], ["nr_striker", 0], ["nr_wagon", 0], ["nr_stage", 1], ["nr_gate", 0]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1]})   # (a fair's pieces, funfair_pieces.gd; a tent wall is made again at its length)
+	put.call({"type": "building", "kind": "nr_canvas", "look": 5, "size": [1.7, 0.8, 1]})
 	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
 	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys():
