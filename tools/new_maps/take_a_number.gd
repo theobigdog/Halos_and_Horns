@@ -722,8 +722,8 @@ func _boss() -> void:
 	P("printer_hp", 6.0, -13.9, 0, y + 0.76)
 	# a table for meetings, and two more desks: everybody is back in 5 minutes
 	for i in 2:
-		k.b("tn_desk", 3.2 + 1.62 * i, -11.55, 180, {"loose": true, "y": y})
-		k.b("tn_desk", 3.2 + 1.62 * i, -10.78, 0, {"loose": true, "y": y})
+		k.b("tn_desk", 3.2 + 1.62 * i, -11.55, 0, {"loose": true, "y": y})      # (back to back: one sits at a desk's -z side)
+		k.b("tn_desk", 3.2 + 1.62 * i, -10.78, 180, {"loose": true, "y": y})
 		P("office_chair", 3.2 + 1.62 * i, -12.75, 0, y)
 		P("office_chair", 3.4 + 1.5 * i, -9.6, 180, y)
 	D(3, [3.9, -11.2, 180.0, y], 0.0)
