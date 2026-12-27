@@ -241,7 +241,7 @@ func _sets_tab(w) -> void:
 			locked += 1 if str(c.tooltip_text).contains("Locked") or c.get_children().any(func(k): return k is Control and k.custom_minimum_size == Vector2(18, 22)) else 0
 	check(want_locked > 0 and locked == want_locked, "a fresh player: the sets they don't own are locked on Sets, as before (%d of %d)" % [locked, want_locked])
 	Unlocks.force_all = null
-	# (4) a count on a card from 2 up
+	# (4) a count on every card you own, from the first one
 	var d := Progress.data()
 	var item := Unlocks.item_for("demon", "crown", other)
 	var had_owned: bool = item in d["owned"]
@@ -256,7 +256,15 @@ func _sets_tab(w) -> void:
 		for l in c.find_children("*", "Label", true, false):
 			if str(l.text).begins_with("x") and str(l.text).substr(1).is_valid_int():
 				counted.append([c.get_meta("value"), l.text])
-	check(counted.size() == 1 and counted[0][0] == other and counted[0][1] == "x3", "a card shows how many you have, only from 2 up %s" % [counted])
+	check(counted.size() == 1 and counted[0][0] == other and counted[0][1] == "x3", "a card shows how many you have, and one you don't own shows no number %s" % [counted])
+	d["copies"].erase(item)
+	w._fill_tab()
+	counted = []
+	for c in w._grids["crown"].get_children():
+		for l in c.find_children("*", "Label", true, false):
+			if l.text == "x1":
+				counted.append(c.get_meta("value"))
+	check(counted == [other], "...a single one too: x1 %s" % [counted])
 	if not had_owned:
 		d["owned"].erase(item)
 	if had_copies == null:

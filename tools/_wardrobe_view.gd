@@ -1,6 +1,6 @@
 # Scratch tool: the wardrobe on its own, drawn off screen, every tab in turn (tools/previews/_s_wr<tab>.png, or
 # <out><team>_<tab>.png with --out=; --team=both draws each team's).
-#   tools/render_hidden.ps1 -s res://tools/_wardrobe_view.gd '--' --team=demon --tabs=0,1,6 [--out=_ag_x_]
+#   tools/render_hidden.ps1 -s res://tools/_wardrobe_view.gd '--' --team=demon --tabs=0,1,6 [--out=_ag_x_]   (--counts: as if you had 1 to 3 of some pieces)
 extends SceneTree
 
 
@@ -22,6 +22,16 @@ func _go() -> void:
 	bg.color = Color(0.35, 0.45, 0.6)
 	bg.size = Vector2(1600, 1000)
 	vp.add_child(bg)
+	if args.has("counts"):   # (in memory: a tool's run never touches anybody's progress)
+		var U = load("res://scripts/unlocks.gd")
+		var P = load("res://scripts/progress.gd")
+		P.reset_memory()
+		var i := 0
+		for it in U.every_item():
+			i += 1
+			if i % 3 != 0:
+				U.grant([it["id"]], false)
+				P.data()["copies"][it["id"]] = 1 + (i % 7) / 3
 	var w = load("res://scripts/wardrobe.gd").new()
 	vp.add_child(w)
 	var teams: Array = ["angel", "demon"] if args.get("team", "demon") == "both" else [args.get("team", "demon")]

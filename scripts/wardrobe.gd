@@ -26,7 +26,7 @@
 # Ted, Dec 21: (1) a full set's effect written under the preview, only while every piece it needs is worn
 # (SetBonuses.describe, the same text the HUD and Tab roster use); (2) a Sets tab between Flame and Saved looks for the
 # built-in full sets, so Saved looks holds only your own looks (and the sets you add from Sets: "Add to my looks"), which
-# is what the random look each round picks from; (4) a small "x2" on a card when you own more than one of that item.
+# is what the random look each round picks from; (4) a small "x2" on a card says how many of that item you own.
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -53,7 +53,7 @@ const SWAP_CYAN := Color(0.3, 1.0, 1.0)
 var main
 var team := "angel"
 var outfits := {}                # being edited: {"angel": {...}, "demon": {...}}
-var presets := []                # [{"name", "team", "outfit"}], saved in settings
+var presets := []                # [{"name", "team", "outfit", "v"}], saved in settings (LookBackups.clean)
 var on_done: Callable
 var thumbs                       # an OutfitThumbs (main's, or our own)
 
@@ -137,11 +137,6 @@ func _ready() -> void:
 	_aura_text.custom_minimum_size.x = 300   # (wraps at the preview's width: the column is as wide as the preview)
 	_aura_text.add_theme_font_size_override("font_size", 15)
 	aura.add_child(_aura_text)
-	var hint := Label.new()
-	hint.text = "Drag to turn, down for a top view  ·  wheel zooms to cursor"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate = Color(1, 1, 1, 0.6)
-	left.add_child(hint)
 	# Right: a tab for every slot, and the saved looks
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
@@ -249,7 +244,7 @@ func open(current: Dictionary, saved: Array) -> void:
 	for p in presets:   # (your saved looks are the only pictures drawn here: started now, ready by the time you look)
 		var r := str(p.get("team", ""))
 		if r in ["angel", "demon"]:
-			thumbs.warm(r, Characters.own_outfit(p.get("outfit", {}), r))
+			thumbs.warm(r, Unlocks.saved_look(p, r))
 	_fit()
 	_set_team(team)
 	_center.call_deferred()
@@ -447,9 +442,9 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	if live:
 		card.add_child(live)
 	var item := Unlocks.item_for(team, slot, o[0])   # (Ted, Dec 21: "a little number in a corner of the thumbnail to show how many you have")
-	var count := Unlocks.copies(item) if item != "" else 0
-	if count >= 2:
-		card.add_child(_count_tag(count, card.custom_minimum_size))
+	var count := Unlocks.copies(item) if item != "" else 0   # (Dec 26: "how many of each thing I own": from the first one)
+	if count >= 1:
+		card.add_child(WardrobeTiers.count_tag(count, card.custom_minimum_size))
 		_tip_count.call_deferred(card, count)   # (after the tooltip below is written)
 	if Unlocks.card_locked(team, slot, o[0], wear):   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
 		VoucherPanel.lock_card(card, _note, Unlocks.how_to_get(team, slot, o[0]))
@@ -586,7 +581,7 @@ func _fill_looks(grid: GridContainer) -> void:
 		if p.get("team") != team:
 			continue
 		mine += 1
-		var o: Dictionary = Characters.own_outfit(p["outfit"], team)
+		var o := Unlocks.saved_look(p, team)
 		var pname: String = p["name"]
 		var card := _card(grid, _thumb(o, "body"), "", o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
 		_build_ahead(card, o)
@@ -612,12 +607,8 @@ func _fill_sets(grid: GridContainer) -> void:
 		sets.append([WardrobeTiers.set_tier(team, Characters.clean_outfit(m[1], team)), m[0], m])
 	for e in WardrobeTiers.sort(sets):
 		var m: Array = e[2]
-		var o: Dictionary = Characters.clean_outfit(m[1], team)
-		if Characters.own_trail(str(o["head"]), team) == "":   # (a matching set dresses you; your colour stays, unless
-			o["trail"] = outfits[team].get("trail", o["trail"])  #  the set has a blessing of its own: Ted, Dec 9, note 5)
-		var locked := not Unlocks.look_owned(o, team)   # (unlocks: a set whose body you don't own is shown locked; one
-		if not locked:                                   #  you do own wears what you own for its crown, blessing, colour)
-			o = Unlocks.owned_outfit(o, team, outfits[team])
+		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Dec 26)
+		var locked := not Unlocks.look_owned(o, team)
 		var card := _card(grid, _thumb(o, "body"), m[0], o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"), e[0])
 		card.tooltip_text = "Matching set: " + m[0] + ("\n%s (its pieces on average)" % WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "")   # (the card says just the name: Ted, Dec 10)
 		card.set_meta("look", o)
@@ -636,7 +627,7 @@ func _in_looks(o: Dictionary) -> bool:
 	for p in presets:
 		if p.get("team") != team:
 			continue
-		var s: Dictionary = Characters.own_outfit(p.get("outfit", {}), team)
+		var s := Unlocks.saved_look(p, team)
 		if ["head", "upper", "lower", "crown"].all(func(k): return s.get(k) == o.get(k)):
 			return true
 	return false
@@ -681,7 +672,7 @@ func _add_set_to_looks() -> void:
 	var names := presets.map(func(p): return p["name"])
 	while ("Look %d" % n) in names:
 		n += 1
-	presets.append({"name": "Look %d" % n, "team": team, "outfit": (c.get_meta("look") as Dictionary).duplicate()})
+	presets.append({"name": "Look %d" % n, "team": team, "outfit": (c.get_meta("look") as Dictionary).duplicate(), "v": LookBackups.V})
 	thumbs.warm(team, Characters.own_outfit(c.get_meta("look"), team))
 	_note.text = "Added %s to Saved looks." % str(c.get_meta("set_name"))
 	_apply()
@@ -713,33 +704,6 @@ func _mine_tag() -> Control:
 func _tip_count(card: Control, n: int) -> void:
 	if is_instance_valid(card):
 		card.tooltip_text += "\nYou have %d of these" % n
-
-
-# How many of an item you have (Ted, Dec 21, for trading later): "x2" on a dark chip in the picture's bottom-right
-# corner, over the picture and clear of the name; only from 2 up.
-func _count_tag(n: int, card_size: Vector2) -> Control:
-	var tag := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.04, 0.06, 0.85)
-	sb.border_color = Color(1, 1, 1, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	tag.add_theme_stylebox_override("panel", sb)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = "x%d" % n if n < 100 else "x99+"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_child(l)
-	var w := 22.0 + 7.0 * l.text.length()
-	tag.custom_minimum_size = Vector2(w, 20)
-	tag.size = tag.custom_minimum_size
-	tag.position = Vector2(card_size.x - w - 8.0, card_size.y - (58.0 if card_size.y > 180.0 else 28.0))   # (above a name, when the card has one)
-	return tag
 
 
 # "A random one each round" (main.gd picks: _pick_look): the switch for the team shown, and what it has to pick from.
@@ -922,7 +886,7 @@ func _apply() -> void:
 # A look has a name inside (the settings keep one), never shown: "Look 7".
 func _save_preset() -> void:
 	for p in presets:
-		if p["team"] == team and Characters.own_outfit(p["outfit"], team) == outfits[team]:
+		if p["team"] == team and Unlocks.saved_look(p, team) == outfits[team]:
 			_note.text = "You've already got this look saved."
 			return
 	if presets.size() >= MAX_LOOKS:
@@ -932,7 +896,7 @@ func _save_preset() -> void:
 	var names := presets.map(func(p): return p["name"])
 	while ("Look %d" % n) in names:
 		n += 1
-	presets.append({"name": "Look %d" % n, "team": team, "outfit": outfits[team].duplicate()})
+	presets.append({"name": "Look %d" % n, "team": team, "outfit": outfits[team].duplicate(), "v": LookBackups.V})
 	_note.text = "Saved. It's in Saved looks, and at the shrine."
 	_apply()
 	_fill_tab()

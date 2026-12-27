@@ -138,7 +138,7 @@ func _run() -> void:
 	_drawing()
 	main.port_edit.text = str(port)
 	main.name_edit.text = "Abe"
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": []})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
 	main._next_map_pick.select(MapVote.VOTE)
 	main._on_host_pressed()
 	net = main.net
@@ -169,6 +169,13 @@ func _rules() -> void:
 	check(paths.call({"out": ["in0", "in1", "in2"], "in": ["boat1"]}) == ["in3", "in4", "in5", "boat1"], "the host takes three out and lets a boat in")
 	check(paths.call({"out": ["in0", "in1", "in2", "in3"], "in": []}).size() == 6, "fewer than three left: all the game's own again")
 	check(paths.call("nonsense").size() == 6 and paths.call({"out": 5, "in": [7, "boat0"]}).size() == 7, "a broken list in the settings is no harm")
+	# (Dec 26: "Playground needs to be taken out of rotation")
+	var real := MapData.list_maps().filter(func(m): return m["built_in"])
+	var dealt := func(r): return MapVote.pot(MapVote.clean_rotation(r), real).map(func(m): return m["path"])
+	check(real.size() == MapData.BUILT_IN.size() and dealt.call({}).size() == real.size() - 1 and not IN[0] in dealt.call({}), "the Playground is not in the pot, every other map of the game is (%d)" % dealt.call({}).size())
+	check(not IN[0] in dealt.call({"out": MapData.BUILT_IN.slice(2)}) and dealt.call({"out": MapData.BUILT_IN.slice(2)}).size() == real.size() - 1, "...nor when fewer than three are left")
+	check(IN[0] in dealt.call({"in": [IN[0]]}), "...unless the host puts a check mark on it")
+	check(real.any(func(m): return m["path"] == IN[0]), "...and it is still on the list to pick by hand")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var six: Array = paths.call({})
@@ -452,7 +459,7 @@ func _called_off() -> void:
 	var m := MapData.empty_map("Vote Boat")
 	m["author"] = "Pip"
 	MapData.save_file(m, mine)
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in [IN[0], IN[2]]), "in": [mine]})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in [IN[0], IN[2]]), "in": [mine, IN[0]]})
 	main.change_map(IN[1])
 	await a_round()
 	await all_told("open", func(_m): return true)
@@ -464,7 +471,7 @@ func _called_off() -> void:
 func _surprise() -> void:
 	main._next_map_pick.select(MapVote.SURPRISE)
 	main._next_map_picked()
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": []})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
 	var was: String = main.map_path
 	await a_round()
 	check(await wait_for(func(): return main.map_path != was) and main.map_path in IN, "\"A surprise\": another map from the pot is there after the round")
