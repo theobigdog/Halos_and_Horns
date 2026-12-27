@@ -44,6 +44,9 @@ func goes(it: Node3D) -> void:
 # had tipped over onto another, its middle past it, went on down a moment later; a demon who looked like it stayed up there, balanced.)
 func comes_to_rest(body: Node3D, type: String, mid: Transform3D, knocked: bool, held_up: Node) -> int:
 	forget()
+	if knocked and body.has_meta("leans") and not DoorLeaf.unseen(body):   # (knocked off what it leant on: knock.gd _settle)
+		asked = true
+		return TIPS
 	if DoorLeaf.unseen(body) or held_up._under(body, type, mid) != HeldUp.NOTHING:
 		return HOLDS
 	var now := Engine.get_physics_frames()

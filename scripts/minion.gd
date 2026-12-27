@@ -542,6 +542,7 @@ func _lie_as(turned: Basis, lift: float) -> void:
 func _own_way() -> void:
 	if _shove != null:
 		_end_shove()
+	remove_meta("leans")
 	if not _went_through.is_empty():
 		_let_go_through()
 	if _pose != Transform3D.IDENTITY:

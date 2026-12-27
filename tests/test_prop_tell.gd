@@ -646,7 +646,7 @@ func _lead(low: Array, how: Array) -> void:
 # his middle past it, where the real one goes on down a moment later; or slid off an edge of the map's that still had the real one by 2 cm.
 
 const EDGES := [[-12.0, 0.9], [-1.0, 0.45], [10.0, 1.5]]   # [x, how high]: a block 4 m deep up to there
-const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how far in from the edge, the gap to it, how far aside it is, another behind it (0: none), the push]
+const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how far in from the edge, the gap to it, how far aside it is, another behind it (0: none), the push (, another push 170 steps later: it is still tipping off then)]
 	[0, "barrel", "barrel", 0.235, 0.476, 0.134, 0.0, Vector3(6.9, 0, 0.38)],
 	[0, "barrel", "barrel", 0.605, 0.009, 0.267, 0.97, Vector3(7.23, 0, 0)],
 	[0, "crate", "barrel", 0.293, 0.497, 0.009, 0.0, Vector3(8.48, 0, 0.36)],
@@ -655,6 +655,7 @@ const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how 
 	[2, "crate", "barrel", 0.454, 0.026, -0.268, 0.0, Vector3(7.5, 0, -0.29)],
 	[1, "crate", "barrel", 0.377, 0.103, 0.088, 0.0, Vector3(9.36, 0, 1.12)],
 	[1, "crate", "crate", 0.605, 0.086, -0.138, 1.2, Vector3(9.92, 0, -0.29)],
+	[0, "barrel", "barrel", 0.438, 0.121, -0.388, 1.2, Vector3(8.9018, 0, -0.9151), Vector3(2.8, 0, -2.9)],
 ]
 
 func _off_an_edge() -> void:
@@ -683,10 +684,14 @@ func _off_an_edge() -> void:
 		them.append(player)
 		them.append(decoy(m, at + Vector3(0, 0, z[3])))
 		await frames(20)
-		var watching := watch.bind(them, 240)
+		var watching := watch.bind(them, 240 if c.size() < 9 else 170)
 		for n: Node3D in them:
 			main.bump(n, c[7], null)
-		same("%s off %.2f m, onto a %s" % [m, EDGES[c[0]][1], t], await watching.call(), 0.12, 0.04, 0.12, WHO + ["a decoy"])
+		same("%s off %.2f m, onto a %s" % [m, EDGES[c[0]][1], t], await watching.call(), 0.12, 0.04 if c.size() < 9 else 0.12, 0.12 if c.size() < 9 else 0.2, WHO + ["a decoy"])
+		if c.size() > 8:   # (a barrel tips off a barrel as prop_settle.gd works it out for each: a hair apart to begin with, some cm on the way)
+			for n: Node3D in them:
+				main.bump(n, c[8], null)
+			same("...and shoved again on its way down", await watch(them, 240), 0.12, 0.12, 0.2, WHO + ["a decoy"])
 		await clear(them + low)
 	if not table:
 		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)

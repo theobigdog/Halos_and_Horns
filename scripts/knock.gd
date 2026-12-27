@@ -315,6 +315,9 @@ func hit(impulse: Vector3) -> void:
 	set_physics_process(not by_hand)
 	if not _path.is_empty():   # (knocked while falling: on from where it is now)
 		_path = []
+		# (...and not as one that leans where that fall would have left it. Dec 27: two falls that end 3 degrees apart, one flat and one leaning, a real
+		# barrel and a demon who looks like it: shoved on the way, the one slid on as it hung there, the other righted itself and rolled off, 2 m)
+		prop.remove_meta("leans")
 		var now := prop.global_transform.orthonormalized()
 		pos = now.origin
 		basis = now.basis

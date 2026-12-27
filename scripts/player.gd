@@ -1253,6 +1253,7 @@ func _let_go_through() -> void:
 		if is_instance_valid(b) and not _pinned_by.has(b):
 			_feel(b)
 	_went_through.clear()
+	remove_meta("leans")
 
 
 # Stop any dash and drop its momentum (caught, yanked, moved by the host...).
@@ -1365,6 +1366,7 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
 			return
 		_lies_as_left = false
+		remove_meta("leans")
 		_slim(false)
 	_fit_turn = lerpf(_fit_turn, 0.0, minf(1.0, delta * 10.0))
 	if _fit_on or _unfit_ease > 0.0:

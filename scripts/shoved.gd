@@ -62,6 +62,7 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 	_snap = _p.floor_snap_length
 	_k = stand_in(_p, type_name, _p.global_position, yaw, lean, lift)
 	_prop = _k.prop
+	_lean_on(_p, _prop)
 	_k.vel = _p.velocity
 	_k.rode_at = _p.path_t
 	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
@@ -109,6 +110,15 @@ static func risen(k: Node, y: float) -> float:
 		return 0.0
 	k.pos.y -= up
 	return up
+
+
+# Left leaning by a fall that was worked out for it (knock.gd follow), it doesn't stand itself up when it is shoved again. We remember that as the real
+# one does, till we move by ourselves. (Dec 27: a barrel that lay across another slid on it; a demon who looked like it straightened up and rolled off.)
+static func _lean_on(from: Node, to: Node) -> void:
+	if from.has_meta("leans"):
+		to.set_meta("leans", true)
+	else:
+		to.remove_meta("leans")
 
 
 func hit(impulse: Vector3) -> void:
@@ -267,6 +277,7 @@ func look() -> Array:
 func end() -> void:
 	_p.floor_snap_length = _snap
 	if is_instance_valid(_prop):
+		_lean_on(_prop, _p)
 		_k.done_with()
 	_prop = null
 	_k = null

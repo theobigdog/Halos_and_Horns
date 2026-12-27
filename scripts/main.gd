@@ -7385,7 +7385,7 @@ func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary
 	var me: Array = HeldUp.LookAlikes.of(who)
 	if lay != null and not me.is_empty():
 		me = [me[0], me[1], lay, me[3]]
-	if me.is_empty() or round_root == null or held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
+	if me.is_empty() or round_root == null or not who.has_meta("leans") and held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
 		return {}
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5
