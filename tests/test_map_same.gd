@@ -83,6 +83,8 @@ func _own_map() -> Dictionary:
 	for e in [["resort_pool", 0, [1.3, 1, 0.8]], ["volley_sand", 1, [1.2, 1, 1]], ["tennis_court", 2, [0.9, 1, 1]], ["badminton_net", 1, [1, 1, 1]], ["uc_vault", 0, [1.25, 1, 1.25]]]:   # (made again at their size)
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
 	put.call({"type": "model", "model": "city/building_C_withoutBase", "size": [1, 1, 1], "sign": "Same Again", "letters": 2, "broken": true, "lit": true, "inside": 1})   # (words, glass and rooms of its own)
+	put.call({"type": "building", "kind": "wd_opening", "look": 8, "size": [1.2, 1, 1]})   # (Dec 27: the walk-in's door, and a counter seen from both sides)
+	put.call({"type": "model", "model": "restaurant/kitchencounter_straight_A", "size": [1, 1.35, 0.62], "color": "#6b3a30"})
 	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})
 	put.call({"type": "bouncy_super"})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
