@@ -113,10 +113,10 @@ static func counter(k: Pen, w: float, look: int) -> void:
 			gap = 0.12                                # (papers go under it; nothing else does)
 			for sg: float in [-1.0, 1.0]:
 				k.bar(Vector3(sg * 0.36, (y0 + top) * 0.5, PANE_Z), Vector3(0.03, top - y0, 0.04), STEEL, S.METAL, 0.004, 12)
-			k.lathe(Vector3(0, 1.52, PANE_Z), [[0.0, -0.012], [0.085, -0.012], [0.10, 0.0], [0.085, 0.012], [0.0, 0.012]], 20, STEEL, S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
+			k.lathe(Vector3(0, 1.52, PANE_Z), [[0.0, -0.012], [0.09, -0.012], [0.09, -0.012], [0.10, 0.0], [0.09, 0.012], [0.09, 0.012], [0.0, 0.012]], 20, STEEL, S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
 			for i in 7:
 				var d := Vector2.ZERO if i == 0 else Vector2.from_angle(TAU * i / 6.0) * 0.048
-				k.lathe(Vector3(d.x, 1.52 + d.y, PANE_Z + 0.0125), [[0.0, 0.0], [0.013, 0.0]], 8, DARK, S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
+				k.lathe(Vector3(d.x, 1.52 + d.y, PANE_Z + 0.013), [[0.013, 0.0], [0.0, 0.0]], 8, DARK, S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
 		k.pane(Vector3(cx, (y0 + gap + top) * 0.5, PANE_Z), l - 0.02, top - y0 - gap, Basis(), Pen.h(int(l * 40.0), 5))
 		k.pane_solid(Vector3(cx, (y0 + top) * 0.5, PANE_Z), Vector3(l, top - y0, 0.05))
 	for sg: float in [-1.0, 1.0]:
