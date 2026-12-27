@@ -66,8 +66,7 @@ var _flush_queued := false
 # graphics.gd: after every quality change (and once at start).
 static func apply(g: Node, q: int) -> void:
 	quality = q
-	if g.sun:
-		g.sun.directional_shadow_max_distance = SHADOW_DIST[q] if enabled else OLD_SHADOW_DIST
+	reach(g)
 	if _cfg != null:
 		render_scale = float(_cfg.get_value("options", "render_scale", render_scale))
 	_set_scale(g.get_viewport())
@@ -77,6 +76,12 @@ static func apply(g: Node, q: int) -> void:
 		g.add_child(_node)
 	elif _node.is_inside_tree():
 		_node.call("_retune")
+
+
+# How far the sun's shadows go: by quality, and at least as far as the map's mood asks for (map_moods.gd "reach").
+static func reach(g: Node) -> void:
+	if g.sun:
+		g.sun.directional_shadow_max_distance = maxf(SHADOW_DIST[clampi(g.quality, 0, 2)] if enabled else OLD_SHADOW_DIST, float(g.shadow_reach))
 
 
 static func _nearest_scale(s: float) -> float:

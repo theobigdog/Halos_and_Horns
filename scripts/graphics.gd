@@ -12,6 +12,8 @@ const QUALITY_NAMES := ["Low", "Medium", "High"]
 # laptops). It is quality 0 plus the `potato` flag, so everything that reads `quality` treats it as Low.
 const PRESET_NAMES := ["Potato", "Low", "Medium", "High"]
 static var potato := false
+var bare_sun := 1.0       # (map_moods.gd: the sun's share where nothing casts a shadow, and how far its shadows go at least)
+var shadow_reach := 0.0
 
 # The sky: heavenly lavender overhead, a hellish glow at the horizon, a soft sun
 # and slow drifting clouds. (A sky shader, so there are no image files.)
@@ -593,7 +595,10 @@ func _apply_look(t: Dictionary) -> void:
 		t = BrightDays.light(sky, t)
 	sun.rotation = Vector3(deg_to_rad(t["sun_rot"]), deg_to_rad(30), 0)
 	sun.light_color = t["sun_color"]
-	sun.light_energy = t["sun_energy"] * w["sun"]
+	bare_sun = float(t.get("bare_sun", 1.0))
+	shadow_reach = float(t.get("reach", 0.0))
+	sun.light_energy = t["sun_energy"] * w["sun"] * (bare_sun if potato and quality == 0 else 1.0)
+	load("res://scripts/perf.gd").reach(self)
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
 	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
@@ -684,7 +689,7 @@ func _tint_lean() -> void:
 		var c: Color = t[k] * Color.WHITE.lerp(m[k], s)
 		sky_mat.set_shader_parameter(k + "_color", Vector3(c.r, c.g, c.b))
 	sun.light_color = t["sun_color"] * Color.WHITE.lerp(m["sun"], s)
-	sun.light_energy = t["sun_energy"] * w["sun"] * lerpf(1.0, m["energy"], s)
+	sun.light_energy = t["sun_energy"] * w["sun"] * lerpf(1.0, m["energy"], s) * (bare_sun if potato and quality == 0 else 1.0)
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25) * lerpf(1.0, m["ambient"], s)
 	env.fog_light_color = t["fog"] * Color.WHITE.lerp(m["fog"], s)
 	env.fog_density = 0.0045 * w["fog"] * lerpf(1.0, m["haze"], s)
@@ -821,6 +826,8 @@ func apply_preset(i: int, by_hand := false) -> void:
 	i = clampi(i, 0, PRESET_NAMES.size() - 1)
 	potato = i == 0
 	apply(maxi(i - 1, 0))
+	if bare_sun < 1.0:   # (Potato's sun is weaker in a hall it would shine right into)
+		_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	load("res://scripts/perf.gd").preset_applied(i, by_hand)
 
 

@@ -3,6 +3,8 @@
 # A mood is made for one time of day and one weather ("any": all of them). When a round's rules set another time, or a map turns through
 # day and night, the game's own light comes back; under another weather the mood keeps its colors but the sky does as that weather says.
 # "look": any keys of Graphics.TIMES, and "fill_color" (the light in the shadows), "mist" (the light shafts' haze on High).
+# Also in "look", for a hall whose light is the sun's own: "reach", how far its shadows go at least, in meters (perf.gd's are shorter on Low and
+# Medium, and past them the sun shines through a roof); "bare_sun", what is left of the sun where nothing casts a shadow (Potato).
 # "sky": any keys of Graphics.WEATHER. New moods go at the end. First guesses, all of them.
 extends RefCounted
 
@@ -39,6 +41,14 @@ const MOODS := {
 			"top": Color(0.1, 0.17, 0.36), "mid": Color(0.2, 0.32, 0.56), "horizon": Color(0.52, 0.52, 0.66), "ground": Color(0.11, 0.11, 0.14),
 			"cloud": Color(0.42, 0.46, 0.62), "ambient": 0.72, "fog": Color(0.05, 0.055, 0.075), "exposure": 1.08, "mist": Color(0.8, 0.86, 1.0), "stars": 0.35},
 		"sky": {"clouds": 0.4, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
+	# Lost & Found (Dec 26): a great barn at noon. The sun stands almost overhead, comes in at the round skylight and the roof lights and lies in pools
+	# on the floor; what it doesn't reach is warm and dim, lit by timber and whitewash, never blue.
+	"lost_noon": {"time": "any", "weather": "any",
+		"look": {"sun_rot": -76.0, "sun_color": Color(1.0, 0.93, 0.78), "sun_energy": 3.4, "fill": 0.1, "fill_color": Color(1.0, 0.9, 0.76),
+			"top": Color(0.5, 0.46, 0.4), "mid": Color(0.52, 0.46, 0.38), "horizon": Color(0.56, 0.47, 0.37), "ground": Color(0.42, 0.34, 0.26),
+			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.8, "fog": Color(0.62, 0.54, 0.42), "exposure": 1.05, "mist": Color(1.0, 0.92, 0.76), "stars": 0.0,
+			"reach": 76.0, "bare_sun": 0.16},
+		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 1.0, "fog": 0.5}},
 }
 
 
