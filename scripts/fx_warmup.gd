@@ -184,6 +184,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/butcher_shop.gd").materials())   # (its display glass: Dec 23)
 	mats.append_array(load("res://scripts/fine_kit.gd").materials())   # (food, bottles, tableware close up: Dec 20)
 	mats.append(load("res://scripts/fine_kit.gd").material("x_cloth"))   # (cloth, straw, rope, clay: medieval_props.gd, Dec 21: the same shader)
+	mats.append(load("res://scripts/finish_banners.gd").rim("blue"))   # (the line round a flag you're about to become: Dec 26)
 	mats.append(load("res://scripts/tool_props.gd").material("x_label"))   # (the tools' print: Dec 20)
 	mats.append(load("res://scripts/extra_props.gd")._keg_mark()[1])   # (the powder keg's three brushed X's, Dec 21)
 	mats.append(load("res://scripts/tall/eq_halo.gd").material())   # (DJ Sqrltail_'s equalizer halo, Dec 13)

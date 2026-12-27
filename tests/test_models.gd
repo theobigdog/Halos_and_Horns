@@ -236,6 +236,26 @@ func _run() -> void:
 	if not _draws_itself(load("res://scripts/tool_props.gd").material("x_label")):
 		undrawn.append("a tool's label")
 	check(undrawn.is_empty() and made_of > 50, "every surface is drawn by a shader that has its substance in it (%d of the finished pieces' own) %s" % [made_of, undrawn.slice(0, 8)])
+	# the medieval flags: every cloth of them swings in the wind, all of one flag together (they stood still from Dec 24 to 26, and nothing said so)
+	var still_on := []   # (what is laid over a cloth has to swing with it: snow and the line round it once hung where the cloth wasn't)
+	for colour: String in ["blue", "green", "red", "yellow"]:
+		var fl := PropLib.make_visual("medieval/flag_" + colour)
+		var cloths := fl.find_children("Cloth*", "MeshInstance3D", true, false)
+		var times := {}
+		var swings := 0
+		for c: MeshInstance3D in cloths:
+			var m := c.material_override as ShaderMaterial
+			var body := m.shader.code.get_slice("void vertex() {", 1).get_slice("\n}", 0)
+			if m.shader.code.count("void vertex()") == 1 and "fly(" in body and "TIME" in m.shader.code and "VERTEX.x += o;" in body:
+				swings += 1
+			times[m.get_shader_parameter("ph")] = true
+			var line := c.get_meta("outline", null) as ShaderMaterial
+			if c.material_overlay != null or line == null or not "o = fly(p);" in line.shader.code or line.get_shader_parameter("ph") != m.get_shader_parameter("ph") \
+					or line.get_shader_parameter("color") != load("res://scripts/player.gd").OUTLINE_COLOR:
+				still_on.append("%s %s" % [colour, c.name])
+		check(cloths.size() == 4 and swings == 4 and times.size() == 1 and not times.has(null), "the %s flag's cloth, lace, stitching and cord all swing in the wind, together (%d of %d)" % [colour, swings, cloths.size()])
+		fl.free()
+	check(still_on.is_empty(), "nothing hangs still over a flag's swinging cloth, and the line round it swings along %s" % [still_on])
 	check(off_centre.is_empty(), "every model stands on the ground, centred %s" % [off_centre.slice(0, 5)])
 	check(PropLib.TYPES.has("halloween/coffin") and PropLib.TYPES.has("barrel"), "model props join the classic ones in the prop list")
 	var gs: Dictionary = PropLib.TYPES["halloween/gravestone"]

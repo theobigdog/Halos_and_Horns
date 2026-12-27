@@ -3109,7 +3109,7 @@ func _set_hover(prop: Node3D) -> void:
 func _apply_outline(node: Node, material: Material) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D:
-			child.material_overlay = material
+			child.material_overlay = child.get_meta("outline", material) if material else null   # (a flag's cloth swings, and its own line with it)
 		_apply_outline(child, material)
 
 
