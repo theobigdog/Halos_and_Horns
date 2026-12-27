@@ -203,7 +203,7 @@ static func glass(k: Pen, w: float, h: float, look: int) -> void:
 		var x := -hx + 0.04 + each * (i + 0.5)
 		k.pane(Vector3(x, (foot + 0.04 + h - 0.08) * 0.5, 0), each - 0.06, h - 0.12 - foot, Basis(), Pen.h(i, 2))
 		for y: float in [1.42, 1.50]:   # (two lines stuck on at eye height, so nobody walks into it)
-			k.face_two(Vector3(x, y, 0), each - 0.07, 0.03, Basis(), Color(0.86, 0.84, 0.78, 1.0))
+			k.face_two(Vector3(x, y, 0), each - 0.07, 0.03, Basis(), Color(0.86, 0.84, 0.78, 1.0), S.GLOSS, 0.0006)   # (off the pane, or they fight)
 	k.box(Vector3(0, (foot + 0.04) * 0.5, 0), Vector3(w, foot + 0.04, 0.1))
 	k.box(Vector3(0, h - 0.04, 0), Vector3(w, 0.08, 0.1))
 	k.pane_solid(Vector3(0, (foot + 0.04 + h - 0.08) * 0.5, 0), Vector3(w, h - 0.12 - foot, 0.08))
@@ -339,7 +339,7 @@ static func stair(k: Pen, look: int) -> void:
 	var slope := Vector3(0, STAIR.y, RUN - go) * 0.95
 	k.face("of_wall", Vector3(-hx + 0.05, low + 0.2, z0 + 0.3), Vector3(STAIR.x - 0.1, 0, 0), slope, Vector3(0, -RUN, STAIR.y).normalized(), Color(0.42, 0.44, 0.44, 0.3))
 	k.upright("of_wall", -hx + 0.05, hx - 0.05, low + 0.2 + slope.y, STAIR.y - 0.15, z0 + 0.3 + slope.z, Color(0.42, 0.44, 0.44, 0.3))   # (from there up to the landing's own)
-	k.upright("of_wall", -hx, hx, STAIR.y - 0.15, STAIR.y, -z0, Color(0.42, 0.44, 0.44, 0.3))
+	k.upright("of_wall", -hx + 0.05, hx - 0.05, STAIR.y - 0.15, STAIR.y, -z0, Color(0.42, 0.44, 0.44, 0.3))   # (between the strings' ends)
 	k.level("of_wall", -hx + 0.05, hx - 0.05, z0 + 0.3 + slope.z, -z0, STAIR.y - 0.15, Color(0.42, 0.44, 0.44, 0.3), [], -1.0)
 	# the rail
 	var top := func(z: float) -> float: return minf(0.1 + (z - z0) * STAIR.y / (RUN - go), STAIR.y)
