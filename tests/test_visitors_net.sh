@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What a host may count on, with five whole copies of the game (tests/visitors_bot.gd): visitors in Build together change nothing until
-# the host lets them, the first kick is 30 seconds and the second a ban, sitting still doesn't count, and a vote to kick somebody while
+# the host lets them, nor save a copy of the map, the first kick is 30 seconds and the second a ban, sitting still doesn't count, and a vote to kick somebody while
 # the host is away. The rules one by one, on one computer: test_host_rules.gd.
 #
 # Usage: GODOT=/path/to/godot tests/test_visitors_net.sh        (PORT=7777; RELAY=1 [RPORT=24699]: through a relay server on this computer)
@@ -42,6 +42,8 @@ check "...they read that the host can let them" "says ava \"Ava reads: You're lo
 check "...and what one's game sends all the same is refused by the host's" "says host 'on the map: false'"
 check "one click: she reads it, and builds" "says ava 'Ava reads: The host let you build.' && says host 'Ava built'"
 check "...leaves, comes back, and still may; the others don't" "says ava 'Ava is back | can edit: true' && says host 'Ava came back and built; Ben may build: false'"
+check "she can't save a copy of the map by that; the host lets her, and she can" "says ava 'Ava saves: false, false | Only the host can let you save a copy of this map.' && says ava 'Ava reads: The host let you save a copy of this map.' && says ava 'Ava saves: true, the same map: true'"
+check "...that map, not the next one" "says host 'another map; Ava may save it: false' && says ava 'Ava saves the next one: false, false'"
 check "the first kick: 30 seconds" "says ben 'The host kicked you. You can come back in 30 seconds.'"
 check "...too early: how many are left" "grep -qE 'You were kicked. You can come back in 2[0-9] seconds' '$OUT/ben.log'"
 check "...then back in, and the next kick is a ban" "says host 'Ben is back, the next kick is a ban: true'"

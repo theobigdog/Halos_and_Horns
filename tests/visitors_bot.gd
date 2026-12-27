@@ -3,6 +3,7 @@
 extends SceneTree
 
 const NetGame = preload("res://scripts/net_game.gd")
+const MapData = preload("res://scripts/map_data.gd")
 const BLOCK := {"type": "block", "pos": [3, 1, 3], "size": [1, 1, 1]}
 const LONGEST := 230.0
 
@@ -107,6 +108,11 @@ func _host() -> void:
 	await until("Ava gone", func(): return id_of("Ava") == 0)
 	await until("Ava's second block", func(): return has_piece("ava2"))
 	say("Ava came back and built; Ben may build: %s" % net.may_build(id_of("Ben")))
+	net.build_set_save(id_of("Ava"), true)
+	await until("Ava's third block", func(): return has_piece("ava3"))
+	main.editor.open("res://tests/test_map.json")   # (a map without a file of its own: another one)
+	await pause(1.5)
+	say("another map; Ava may save it: %s" % net.may_save(id_of("Ava")))
 	net.build_end()
 	# --- kicks
 	await pause(1.0)
@@ -161,7 +167,19 @@ func _ava() -> void:
 	join_again()
 	await until("Creative again", building)
 	say("Ava is back | can edit: %s" % main.editor.can_edit)
+	var ed = main.editor
+	var copy: String = MapData.user_path_for(ed.map["name"], false)
+	DirAccess.remove_absolute(copy)
+	say("Ava saves: %s, %s | %s" % [ed.save(), FileAccess.file_exists(copy), ed.status.text])
 	put("ava2")
+	await until("being let save", ed.may_keep)
+	say("Ava reads: %s" % ed.status.text)
+	say("Ava saves: %s, the same map: %s" % [ed.save(), MapData.load_file(copy).get("pieces", []).size() == ed.map["pieces"].size()])
+	DirAccess.remove_absolute(copy)
+	put("ava3")
+	await until("another map", func(): return not has_piece("ava1"))
+	await pause(0.5)
+	say("Ava saves the next one: %s, %s" % [ed.save(), FileAccess.file_exists(copy)])
 	await until("a round", main.in_online_round, 150.0)
 	var vote = main.net.kick_vote
 	await until("votes", func(): return vote.can, 120.0)

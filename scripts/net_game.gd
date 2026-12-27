@@ -5170,6 +5170,8 @@ func start_building() -> void:
 		if not build_can.has(id):
 			build_can[id] = _may_at_first(id)
 		_build_color(id)
+	if not is_same(main.map_data, _built):   # (else it is the one built last, whatever file it is in)
+		_map_opened(main.map_path)
 	main.begin_building_host()
 	for id in _client_ids():
 		_send_build_start(id)
@@ -5189,6 +5191,7 @@ func _build_color(id: int) -> int:
 func _send_build_start(id: int) -> void:
 	peers[id].erase("has_map")   # (Creative shows them a bare copy of the ground: the round's map must go again after)
 	s_build_start.rpc_id(id, pack_map(MapData.to_text(main.editor.map)), may_build(id))
+	_say_copy(id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -5207,6 +5210,7 @@ func build_end() -> void:
 	phase = "lobby"
 	build_claims.clear()
 	main.end_building_host()
+	_built = main.map_data
 	for id in _client_ids():
 		send_map(id)
 		s_build_end.rpc_id(id)
@@ -5421,9 +5425,11 @@ func build_reset() -> void:
 	if not is_host or phase != "building":
 		return
 	build_claims.clear()
+	_map_opened(main.editor.path)
 	var text := pack_map(MapData.to_text(main.editor.map))
 	for id in _client_ids():
 		s_build_map.rpc_id(id, text)
+		_say_copy(id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -5494,6 +5500,65 @@ func _build_let(id: int, allowed: bool) -> void:
 func s_build_can(allowed: bool) -> void:
 	if main.editor != null:
 		main.editor.set_can_edit(allowed)
+
+
+# ---- who may save a copy of the map that is built here (Ted, Dec 27: "per person, per map") ----
+# Only whom the host has let, with a click beside their name: building it isn't enough, nor is guests_build. A yes is for the map that is open
+# (it goes along when the host saves that one under another name) and holds till the room closes, known again as in _let_build.
+var _let_save := {}      # host: key, or the peer itself -> {the map's number: true}
+var _map_no := 0         # host: the number of the map that is open...
+var _map_nos := {}       # ...and those of the files opened in this room
+var _built = null        # host: the lobby's map, if it is the one built last
+
+
+func may_save(id: int) -> bool:
+	return id == 1 or peers.has(id) and _save_keys(id).any(func(k) -> bool: return _let_save.get(k, {}).has(_map_no))
+
+
+func _save_keys(id: int) -> Array:
+	return [id] + peers[id].get("keys", []).filter(func(k: String) -> bool: return not k.begins_with("ip:"))
+
+
+# Host: let someone save a copy of this map, or take that back.
+func build_set_save(id: int, allowed: bool) -> void:
+	if not is_host or not peers.has(id) or id == 1:
+		return
+	for k in _save_keys(id):
+		if allowed:
+			_let_save.get_or_add(k, {})[_map_no] = true
+		else:
+			_let_save.get(k, {}).erase(_map_no)
+	if phase == "building":
+		_say_copy(id)
+	print("[host] %s %s" % [peers[id]["name"], "can save a copy of this map" if allowed else "can't save a copy of this map"])
+
+
+# Host: another map is open. One without a file is new each time.
+func _map_opened(file: String) -> void:
+	_map_no = _map_nos.get(file, 0)
+	if _map_no == 0:
+		_map_no = 1 + RandomNumberGenerator.new().randi()
+		if file != "":
+			_map_nos[file] = _map_no
+
+
+# Host: the open map has been saved here. What its old file holds is another map from now on.
+func build_saved(file: String) -> void:
+	for f in _map_nos.keys():
+		if _map_nos[f] == _map_no:
+			_map_nos.erase(f)
+	_map_nos[file] = _map_no
+
+
+func _say_copy(id: int) -> void:
+	your_copy.rpc_id(id, _map_no, may_save(id))
+
+
+# (Named to come last, as still_here.)
+@rpc("authority", "call_remote", "reliable")
+func your_copy(no: int, allowed: bool) -> void:
+	if main.editor != null:
+		main.editor.host_lets_keep(no, allowed)
 
 
 # Where we're looking from (so the others see our marker).

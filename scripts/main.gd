@@ -4209,7 +4209,8 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-	if was_building or _map_later == FROM_HOST:   # (the host's, half made, is nobody's now)
+	# (the host's, half made, is nobody's now; nor does one built together stay behind the menu, if it isn't ours to keep)
+	if was_building or _map_later == FROM_HOST or editor != null and not editor.may_keep():
 		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"
@@ -4649,6 +4650,8 @@ func leave_editor() -> void:
 
 # Creative's map as it is now, for the next time it opens.
 func _keep_editor_map() -> void:
+	if not editor.may_keep():
+		return
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path
 	_editor_map["_base"] = editor._disk_sig   # (what its file held: coming back, a newer save is opened instead)
@@ -5485,12 +5488,14 @@ func online_disconnected(message: String) -> void:
 # menu freed Creative's map). Building together when the connection ends: the map is kept in memory, so
 # opening Creative carries on with it, unsaved changes and all (the host's Save still goes to the real file),
 # and a copy goes in the local maps folder, "<name> (rescued HH.MM)", never over anyone's map. A joiner's copy
-# is the host's map as last seen: worth keeping when it was the host that dropped.
+# is the host's map as last seen: worth keeping when it was the host that dropped, if the host had let them save one.
 func _rescue_building() -> String:
 	if editor == null or not building_online or editor.map.is_empty():
 		return ""
 	if not (editor.active() or editor.testing):
 		return ""
+	if not editor.may_keep():
+		return "\nThe map stays with the host."
 	var hosting: bool = editor.hosting
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path if hosting else ""

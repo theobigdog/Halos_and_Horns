@@ -1,5 +1,5 @@
 # What a host may count on (Dec 27): whoever joins Build together changes nothing until the host lets them, the first kick is 30 s and the
-# second a ban, and while the host is away the others can vote to kick somebody. One computer, no network: messages are handed to the
+# second a ban, while the host is away the others can vote to kick somebody, and nobody saves the host's map unless they are let. One computer, no network: messages are handed to the
 # host's net_game.gd as they would arrive (as in test_cheaters.gd). With whole copies of the game: test_visitors_net.sh.
 #   godot --headless --fixed-fps 60 -s res://tests/test_host_rules.gd
 extends SceneTree
@@ -76,6 +76,9 @@ func _run() -> void:
 	_vote_rules()
 	_vote_ends()
 	await _bar()
+	_who_may_save()
+	await _the_hosts_list()
+	await _every_way()
 	main.net = null
 	net.queue_free()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
@@ -89,8 +92,10 @@ func who(n: int) -> String:
 # The host (1, P1) and guests 2.. (P2..), all there for a while, in the lobby.
 func table(guests: int) -> void:
 	net.phase = "lobby"
-	for store in [net._sent, net._too_much, net.minions, net.build_can, net._let_build, net._clicked, net._back_at, net._thrown_out, net._out_of_room]:
+	for store in [net._sent, net._too_much, net.minions, net.build_can, net._let_build, net._clicked, net._back_at, net._thrown_out, net._out_of_room,
+			net._let_save, net._map_nos]:
 		store.clear()
+	net._built = null
 	net.guests_build = false
 	net.peers = {}
 	for id in range(1, guests + 2):
@@ -468,3 +473,279 @@ func _bar() -> void:
 	check(not _buttons().any(func(b): return b.text == "Vote to kick") and not main.players_panel._away.visible, "...and with the host there, no such button")
 	main.players_panel.close()
 	net.is_host = true
+
+
+# ---------------------------------------------------------------- who may save a copy of the host's map: the host's side
+
+func file_of(called: String) -> String:
+	return MapData.user_path_for(called, false)
+
+
+# Our maps folder: what is in each file.
+func folder() -> Dictionary:
+	var out := {}
+	for f in DirAccess.get_files_at(MapData.USER_DIR):
+		out[f] = FileAccess.get_md5(MapData.USER_DIR.path_join(f))
+	return out
+
+
+# What they were last told.
+func told(id: int) -> bool:
+	return sent(id, "your_copy")[-1][2][1]
+
+
+func _who_may_save() -> void:
+	for f in folder():
+		DirAccess.remove_absolute(MapData.USER_DIR.path_join(f))
+	table(3)
+	net.set_guests_build(true)
+	net.start_building()
+	var ed = main.editor
+	check(net.may_build(2) and [2, 3, 4].all(func(id): return not net.may_save(id) and not told(id)), "everybody may build: that lets nobody save a copy of the map")
+	net.build_set_can(2, true)
+	check(not net.may_save(2) and not told(2), "...nor does the click that lets one build")
+	wire.sent.clear()
+	net.build_set_save(2, true)
+	check(net.may_save(2) and told(2) and not net.may_save(3) and sent(3, "your_copy").is_empty(), "one click: that one may, and nobody else")
+	net.build_set_can(3, false)
+	net.build_set_save(3, true)
+	check(net.may_save(3) and not net.may_build(3), "one who only looks may be let as well")
+	net.build_set_save(3, false)
+	# this map
+	ed.set_setting("name", "Keep one")
+	check(ed.save() and net.may_save(2), "the host saves the map under a name: the yes stays")
+	ed.set_setting("name", "Keep two")
+	check(net.may_save(2) and ed.save() and ed.path == file_of("Keep two") and net.may_save(2), "...and renames it and saves it again: it stays")
+	ed.set_setting("size", 70)
+	check(ed.autosave() and net.may_save(2), "...so it does with an autosave")
+	wire.sent.clear()
+	ed.open(file_of("Keep one"))
+	check(sent(2, "s_build_map").size() == 1 and not net.may_save(2) and not told(2), "another map is opened: no, and they are told with it")
+	net.build_set_save(3, true)
+	ed.open(file_of("Keep two"))
+	check(net.may_save(2) and told(2) and not net.may_save(3), "the first one again: each has what they were let for that map")
+	ed.new_map()
+	check(not net.may_save(2) and not told(2), "a new map: no")
+	net.build_set_save(2, true)
+	ed.new_map()
+	check(not net.may_save(2), "...and the next new one: no")
+	# the lobby in between
+	ed.open(file_of("Keep two"))
+	net.build_end()
+	net.start_building()
+	check(net.may_save(2) and told(2), "back to the lobby, and the same map again: still yes")
+	net.build_end()
+	main.load_map(MapData.load_file(file_of("Keep one")), file_of("Keep one"))
+	net.start_building()
+	check(not net.may_save(2) and net.may_save(3), "another map is picked in the lobby: that one's")
+	net.build_end()
+	main.load_map(MapData.load_file(file_of("Keep two")), file_of("Keep two"))
+	net.start_building()
+	check(net.may_save(2) and not net.may_save(3), "...and the first one")
+	ed.open(MapData.BUILT_IN[0])
+	net.build_set_save(4, true)
+	net.build_end()
+	net.start_building()
+	check(net.may_save(4), "a map without a file of its own, and back from the lobby: still yes")
+	net.build_end()
+	main.load_map(MapData.load_file(file_of("Keep two")), file_of("Keep two"))
+	net.start_building()
+	check(net.may_save(2) and not net.may_save(4), "...and it is for that one only")
+	# them
+	goes(2)
+	check(hello(12, 2, "Other Name") and net.may_save(12) and told(12), "leaves and comes back, under another name too: still yes")
+	check(hello(13, 9) and not net.may_save(13) and not told(13), "somebody new: no")
+	net.build_set_save(12, false)
+	check(not net.may_save(12) and not told(12), "taken back")
+	goes(12)
+	check(hello(14, 2) and not net.may_save(14) and not told(14), "...and it stays so when they come back")
+	for id in [3, 4]:
+		net.peers[id]["keys"] = ["ip:house"]
+	net.build_set_save(3, true)
+	check(net.may_save(3) and not net.may_save(4), "two in one house: only the one clicked")
+	goes(3)
+	net.peers[23] = net._new_record("P3")
+	net.peers[23]["keys"] = ["ip:house"]
+	check(not net.may_save(23), "...and nobody is known again by an address")
+	net.build_end()
+	table(2)
+	net.start_building()
+	check(not net.may_save(2), "another room: no")
+
+
+# The Builders list, on the host's screen.
+func _the_hosts_list() -> void:
+	var ed = main.editor
+	for id in [2, 3]:
+		net.peers[id]["name"] = "WWWWWWWWWWWWWWW%d" % id   # (as long as a name can be)
+	var show := func() -> void:
+		net._build_cam_accum = 1.0
+		net._build_tick(0.0)
+		for i in 3:
+			await process_frame
+	var find := func(text: String) -> Array:
+		return ed._builders_box.find_children("*", "Button", true, false).filter(func(b): return b.text == text)
+	await show.call()
+	check(find.call("✖ View only").size() == 2 and find.call("✖ Can't save").size() == 2, "the Builders list: two switches a name, both off")
+	var edge: Rect2 = ed._right_panel.get_global_rect()
+	var parts: Array = ed._builders_box.find_children("*", "Button", true, false) + ed._builders_box.find_children("*", "Label", true, false)
+	check(parts.size() >= 7 and parts.all(func(c): return c.get_global_rect().position.x >= edge.position.x and c.get_global_rect().end.x <= edge.end.x and c.size.x >= c.get_minimum_size().x),
+			"...the longest names and both switches fit across the panel (%s in %s)" % [parts.map(func(c): return roundi(c.size.x)), roundi(edge.size.x)])
+	find.call("✖ Can't save")[1].button_pressed = true
+	check(net.may_save(3) and not net.may_save(2) and not net.may_build(3), "a click on the second: that one may save, and still only looks")
+	await show.call()
+	check(find.call("✔ Can save").size() == 1, "...and it shows")
+	ed.new_map()
+	await show.call()
+	check(find.call("✖ Can't save").size() == 2, "another map: both are off again")
+	check(ed._save_button.visible and ed._save_button.text == "Save" and ed._shared_check.visible and not ed._copy_line.visible, "the host's own Save is as ever")
+	net.build_end()
+
+
+# ---------------------------------------------------------------- ...and every way a guest's game has of keeping it
+
+# We build along on somebody's map.
+func guest_on(m: Dictionary, no: int, may: bool) -> void:
+	net.is_host = false
+	main.online_build_start(m, true)
+	net.your_copy(no, may)
+
+
+func _press_save() -> void:
+	var k := InputEventKey.new()
+	k.keycode = KEY_S
+	k.physical_keycode = KEY_S
+	k.ctrl_pressed = true
+	k.pressed = true
+	main.editor._key(k)
+
+
+func leave_buttons() -> Array:
+	main.editor.ask_leave()
+	var out: Array = main.editor._leave_buttons.get_children().map(func(b): return b.text)
+	main.editor._leave_holder.visible = false
+	return out
+
+
+func _every_way() -> void:
+	var ed = main.editor
+	var ours := MapData.clean(MapData.empty_map("Ours"))
+	ours["pieces"].append({"id": "mine", "type": "block", "pos": [1, 0.5, 1], "size": [2, 1, 1]})
+	var theirs := MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "name": "Theirs", "pieces": [{"id": "box", "type": "block", "pos": [8, 0.5, 4], "size": [1, 1, 1]}]})
+	var other := theirs.duplicate(true)
+	other["name"] = "Theirs too"
+	main._editor_map = {}
+	var before := folder()
+	# something of our own, to paste there
+	ed.enter(ours)
+	ed.select(ed.index_of("mine"))
+	ed.clip_copy()
+	guest_on(theirs, 5, false)
+	check(ed.can_edit and not ed.may_keep(), "a guest who may build, and wasn't let save the map")
+	ed.clip_paste()
+	check(ed.placing == ed.COPY, "...can paste a piece of their own into it")
+	var n: int = ed.map["pieces"].size()
+	ed._put_copy(Vector3(3, 0.5, 3))
+	check(ed.map["pieces"].size() == n + 1, "...and put it down")
+	check(not ed._save_button.visible and not ed._shared_check.visible and ed._copy_line.visible and ed._copy_line.text == ed.ONLY_HOST, "no Save button, and a line that says why (%s)" % ed._copy_line.text)
+	check(not ed.shortcuts().any(func(s): return s[0] == "Ctrl-S"), "...nor is the key among the shortcuts")
+	ed.dirty = true
+	ed._say("", 0.0)
+	check(not ed.save() and ed.status.text == ed.ONLY_HOST, "saving: no")
+	ed._say("", 0.0)
+	_press_save()
+	check(ed.status.text == ed.ONLY_HOST, "Ctrl + S: no")
+	check(not ed.autosave(), "autosave: no")
+	ed.save_on_closing()
+	check(not leave_buttons().any(func(t): return "Save" in t) and ed.ONLY_HOST in ed._leave_text.text, "leaving: no such button, and the same line")
+	ed._confirm = ""
+	ed._try_exit()
+	check(ed.ONLY_HOST in ed.status.text, "...the bar's Leave says it too")
+	main._keep_editor_map()
+	check(main._editor_map.is_empty(), "Creative remembers nothing of it")
+	check("stays with the host" in main._rescue_building() and main._editor_map.is_empty(), "the connection is lost: nothing of it is kept, and the menu says so")
+	check(folder() == before, "...and no file was written by any of that")
+	# Ctrl + C
+	ed.select(ed.index_of("box"))
+	ed.clip_copy()
+	check(not "another map" in ed.status.text, "Ctrl + C in the host's map: %s" % ed.status.text)
+	ed.clip_paste()
+	check(ed.placing == ed.COPY, "...can be pasted in it")
+	net.s_build_map(net.pack_map(MapData.to_text(other)))
+	net.your_copy(6, true)
+	check(ed.placing == "" and ed.map["name"] == "Theirs too" and ed.may_keep(), "the host opens another map, and lets us save that one: what we carried is gone")
+	ed.clip_paste()
+	check(ed.placing == "" and "stays there" in ed.status.text, "...and what was copied stays in the first one (%s)" % ed.status.text)
+	net.s_build_map(net.pack_map(MapData.to_text(theirs)))
+	net.your_copy(5, false)
+	ed.clip_paste()
+	check(ed.placing == ed.COPY, "...where it can be pasted again")
+	ed.leave()
+	check(not ed.may_keep() and not ed.save() and not ed.autosave(), "after leaving, the map is still not ours")
+	ed.save_on_closing()
+	ed.enter(ours)
+	ed.clip_paste()
+	check(ed.placing == "" and "stays there" in ed.status.text and ed.may_keep(), "in a map of our own: nothing of theirs to paste")
+	check(folder() == before, "...and still no file")
+	# let
+	guest_on(theirs, 5, false)
+	ed.select(ed.index_of("box"))
+	ed.clip_copy()
+	net.your_copy(5, true)
+	check(ed.status.text == ed.HOST_LETS and ed._copy_line.text == ed.HOST_LETS and ed._save_button.visible and ed._save_button.text == "Save a copy" and ed._shared_check.visible, "the host lets us: the button is there, and the line says so")
+	check(leave_buttons().has("Save a copy, then leave") and ed.shortcuts().any(func(s): return s[0] == "Ctrl-S"), "...with the other ways")
+	ed.set_can_edit(false)
+	check(ed._save_button.visible and ed.save() and MapData.load_file(file_of("Theirs")).get("pieces", []).size() == ed.map["pieces"].size(), "a copy is saved, by one who only looks as well")
+	ed.set_can_edit(true)
+	check("rescued" in main._rescue_building() and main._editor_map["name"] == "Theirs" and main._editor_map["_path"] == "", "the connection is lost: a copy is kept, as a map of our own")
+	main._editor_map = {}
+	ed.leave()
+	ed.enter(ours)
+	ed.clip_paste()
+	check(ed.placing == ed.COPY, "...and what was copied comes along")
+	# taken back, and the next map
+	guest_on(theirs, 5, true)
+	ed.ask_leave()
+	net.your_copy(5, false)
+	check("took that back" in ed.status.text and not ed.save() and not ed._leave_buttons.get_children().any(func(b): return "Save" in b.text), "taken back: no again, in the open window too")
+	ed._leave_holder.visible = false
+	before = folder()
+	net.your_copy(5, true)
+	ed.save()
+	other["name"] = "Theirs"
+	other["size"] = 90
+	net.s_build_map(net.pack_map(MapData.to_text(other)))
+	check(not ed.may_keep() and not ed.save(), "another map comes: no, before the host has said anything about it")
+	net.your_copy(6, false)
+	check(not ed.save() and MapData.load_file(file_of("Theirs"))["size"] == 60, "...and after")
+	net.your_copy(6, true)
+	check(not ed.save() and "Replace" in ed._save_button.text and MapData.load_file(file_of("Theirs"))["size"] == 60, "let save that one too, and it has the same name: we are asked before it replaces the other")
+	# done building, and we go
+	net.your_copy(6, false)
+	main.online_build_end()
+	main.load_map(theirs)
+	main.net = null
+	main._show_menu("")
+	check(main.map_data["name"] != "Theirs", "building has ended and we leave: the host's map doesn't stay behind our menu (%s)" % main.map_data["name"])
+	# the host's own ways
+	net.is_host = true
+	main.net = net
+	main.mode = "online"
+	net.phase = "building"
+	main._editor_map = {}
+	main.map_data = MapData.clean(ours)
+	main.map_path = ""
+	main.begin_building_host()
+	ed.dirty = true
+	check(ed.may_keep() and ed.autosave() and FileAccess.file_exists(file_of("Ours")), "the host's autosave")
+	ed.set_setting("size", 45)
+	check(ed.save() and MapData.load_file(file_of("Ours"))["size"] == 45, "...the host's save")
+	ed.set_setting("size", 50)
+	check("rescued" in main._rescue_building() and main._editor_map["_path"] == file_of("Ours") and main._editor_map["_dirty"], "...and what is kept when the host's connection is lost: as ever")
+	ed.save_on_closing()
+	var made := folder().keys().filter(func(f): return f.ends_with(".json") and not before.has(f))
+	check(made.size() == 3, "...with a file each (%s)" % ", ".join(made))
+	ed.leave()
+	main._editor_map = {}
+	for f in folder():
+		DirAccess.remove_absolute(MapData.USER_DIR.path_join(f))

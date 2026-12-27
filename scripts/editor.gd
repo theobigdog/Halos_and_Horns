@@ -189,6 +189,7 @@ var builders := {}             # other builders: peer -> {"name", "pos", "rot", 
 var _ghosts := {}              # peer -> their floating marker
 var _cam_accum := 0.0
 var _builders_box: VBoxContainer
+var _copy_line: Label      # a guest's: may they save a copy of the host's map?
 var _builders_sig := ""
 var _left_panel: Control
 var _new_button: Button
@@ -323,6 +324,7 @@ var _fx_names_check: CheckBox
 # weren't seeing each others' changes"), an unchanged map is opened fresh from the file; one with unsaved changes
 # is kept, and saving it then makes a copy rather than wiping theirs.
 func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty := false) -> void:
+	_off_this_map()
 	testing = false
 	map = MapData.clean(start_map)
 	path = start_path if MapData.is_saveable(start_path) else ""
@@ -3501,7 +3503,7 @@ func _autosave_tick(delta: float) -> void:
 
 
 func autosave() -> bool:
-	if not dirty or (online and not hosting):
+	if not dirty or (online and not hosting) or not may_keep():
 		return false
 	var was: String = map["name"]
 	var target := path
@@ -3520,13 +3522,7 @@ func autosave() -> bool:
 			_rename(was)
 		_say("Autosave: " + _not_saved(target), 8.0)
 		return false
-	path = target
-	_behind = false
-	_hold(path)
-	_saved_here = true
-	_remember_disk()
-	dirty = false
-	_refresh_open_list()
+	_saved_to(target)
 	if holder != "":
 		_say("%s has \"%s\" open too, so yours is autosaved as its own map: \"%s\"." % [holder, was, map["name"]], 10.0)
 	else:
@@ -3538,7 +3534,7 @@ func autosave() -> bool:
 # saved. Nothing is asked, and only the file is written: in the player's own folder (a copy of a shared map is of no use to
 # the others), where the Open list has it as "<name> (unsaved changes)".
 func save_on_closing() -> void:
-	if map.is_empty() or not dirty or (online and not hosting):
+	if map.is_empty() or not dirty or (online and not hosting) or not may_keep():
 		return
 	if _same_as_file():
 		dirty = false
@@ -3719,7 +3715,23 @@ func locked_note(file_path: String) -> String:
 			+ " (If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there, and the map frees itself within 4 minutes.)" % who)
 
 
+# The map is in this file now.
+func _saved_to(target: String) -> void:
+	path = target
+	_behind = false
+	_hold(path)
+	_saved_here = true
+	_remember_disk()
+	dirty = false
+	_refresh_open_list()
+	if online and hosting and main.net != null:
+		main.net.build_saved(path)
+
+
 func save() -> bool:
+	if not may_keep():
+		_say(ONLY_HOST, 6.0)
+		return false
 	var target := MapData.user_path_for(map["name"], shared_save)
 	if target != _held and locked_note(target) != "":
 		_say(locked_note(target) + " (Or save yours under another name.)", 9.0)
@@ -3734,13 +3746,7 @@ func save() -> bool:
 			_rename(was)
 			_say(_not_saved(copy), 8.0)
 			return false
-		path = copy
-		_behind = false
-		_hold(path)
-		_saved_here = true
-		_remember_disk()
-		dirty = false
-		_refresh_open_list()
+		_saved_to(copy)
 		_say("Someone else saved \"%s\"%s after you opened it, so yours is saved as its own map: \"%s\"" % [was, _by(theirs), map["name"]], 10.0)
 		return true
 	if target != path and FileAccess.file_exists(target) and _confirm != "save":
@@ -3754,13 +3760,7 @@ func save() -> bool:
 	if not MapData.save_file(map, target):
 		_say(_not_saved(target), 8.0)
 		return false
-	path = target
-	_behind = false
-	_hold(path)
-	_saved_here = true
-	_remember_disk()
-	dirty = false
-	_refresh_open_list()
+	_saved_to(target)
 	_say(("Saved to the shared folder: " if MapData.is_shared(target) else "Saved to ") + ProjectSettings.globalize_path(target), 5.0)
 	return true
 
@@ -3991,11 +3991,12 @@ func ask_leave() -> void:
 			shut.call()
 			save())
 	elif online:
-		_leave_text.text = "Leave the game?\n(Save a copy first if you want one.)"
-		_small_button(_leave_buttons, "Save a copy, then leave", func():
-			shut.call()
-			if save():
-				main.leave_online_building())
+		_leave_text.text = "Leave the game?\n(%s)" % _copy_note()
+		if may_keep():
+			_small_button(_leave_buttons, "Save a copy, then leave", func():
+				shut.call()
+				if save():
+					main.leave_online_building())
 		_small_button(_leave_buttons, "Leave", func():
 			shut.call()
 			main.leave_online_building())
@@ -4015,6 +4016,10 @@ func ask_leave() -> void:
 	_leave_holder.visible = true
 
 
+func _copy_note() -> String:
+	return "Save a copy first if you want one." if may_keep() else ONLY_HOST
+
+
 func _try_exit() -> void:
 	if online and hosting:
 		main.net.build_end()   # everyone back to the lobby, with the map ready to play
@@ -4022,7 +4027,7 @@ func _try_exit() -> void:
 	if online and _confirm != "exit":
 		_confirm = "exit"
 		_exit_button.text = "Leave the game?"
-		_say("This leaves the game. (Save a copy first if you want one.) Click again to leave.", 5.0)
+		_say("This leaves the game. (%s) Click again to leave." % _copy_note(), 5.0)
 		return
 	if not online and dirty and _confirm != "exit":
 		_confirm = "exit"
@@ -4050,6 +4055,7 @@ func enter_online(start_map: Dictionary, start_path: String, is_host: bool, allo
 	enter(start_map, start_path, "", unsaved)
 	online = true
 	hosting = is_host
+	_map_of = 0 if is_host else NOT_TOLD
 	_id_prefix = "p%d%s-" % [multiplayer.get_unique_id() % 1000000000, _rand_tag()]
 	MapData.ensure_ids(map, "m")
 	_synced = _shared_view(map)
@@ -4060,9 +4066,47 @@ func enter_online(start_map: Dictionary, start_path: String, is_host: bool, allo
 
 const LOOKING := "You're looking around. The host can let you build."
 
+
+# ---- whose map this is ----
+# In somebody else's Build together the map is theirs, and stays so after we have left. We keep a copy of it, or of a part of it, only if they
+# have let us: us, and this very map (Ted, Dec 27: "The rights to build are not enough"). Whatever keeps a map asks may_keep(): saving, autosave,
+# closing the game, a lost connection, Creative's memory of its last map, the menu behind it (main.gd), and Ctrl + C (_off_this_map).
+const ONLY_HOST := "Only the host can let you save a copy of this map."
+const HOST_LETS := "The host let you save a copy of this map."
+const NOT_TOLD := -1
+var _map_of := 0           # 0: ours. Else the host's, by its number in their room (NOT_TOLD: they are about to say)
+var _host_lets := false
+
+func may_keep() -> bool:
+	return _map_of == 0 or _host_lets
+
+
+# From the host, with each map and whenever they click.
+func host_lets_keep(no: int, allowed: bool) -> void:
+	if not online or hosting:
+		return
+	var news := _map_of == no and _host_lets != allowed
+	_map_of = no
+	_host_lets = allowed
+	_confirm = ""
+	_online_ui()
+	if leave_asked():
+		ask_leave()
+	if news:
+		_say(HOST_LETS if allowed else "The host took that back: you can't save a copy of this map any more.", 8.0)
+
+
+# Another map comes now. What Ctrl + C kept of this one is ours to take along only if the map is.
+func _off_this_map() -> void:
+	if may_keep() and not _kept.is_empty() and _kept["of"] == _map_of:
+		_kept["of"] = 0
+	_map_of = 0
+	_host_lets = false
+
+
 # Host: these have just come in, and can only look around so far.
 func visitors(names: Array) -> void:
-	_say("%s can look around, and change nothing. To let them build, click \"View only\" beside %s, under Builders." % [
+	_say("%s can look around, and change nothing. To let them build, click \"View only\" by %s, under Builders." % [
 			", ".join(names), "their name" if names.size() == 1 else "a name"], 15.0)
 
 
@@ -4170,6 +4214,13 @@ func _shared_reset() -> void:
 # From the host: the whole map, replaced (the host opened or started one).
 func load_shared(new_map: Dictionary) -> void:
 	_end_drag(false)
+	if placing == COPY:
+		placing = ""
+		_clip.clear()
+		_clear_preview()
+	_off_this_map()
+	_map_of = NOT_TOLD
+	path = ""   # (a copy we saved was of the one before)
 	map = MapData.clean(new_map)
 	MapData.ensure_ids(map, "m")
 	_synced = _shared_view(map)
@@ -4426,7 +4477,7 @@ func _make_ghost(who: String, color: Color) -> Node3D:
 func _refresh_builders_panel() -> void:
 	var sig := ""
 	for peer in builders:
-		sig += "%d:%s:%s;" % [peer, builders[peer]["name"], builders[peer]["can"]]
+		sig += "%d:%s:%s:%s;" % [peer, builders[peer]["name"], builders[peer]["can"], main.net.may_save(peer)]
 	if sig == _builders_sig:
 		return
 	_builders_sig = sig
@@ -4438,35 +4489,43 @@ func _refresh_builders_panel() -> void:
 	for peer in builders:
 		# A big green / red switch per builder (Wife's notes, Nov 21: the little checkbox was easy to miss)
 		var who: String = builders[peer]["name"]
-		var row := HBoxContainer.new()
-		var name_lbl := Label.new()
-		name_lbl.text = who
+		# (their name over the two switches: a long one has no room beside them)
+		var name_lbl := _label(_builders_box, who)
 		name_lbl.add_theme_color_override("font_color", builders[peer]["color"])
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name_lbl)
-		var sw := Button.new()
-		sw.toggle_mode = true
-		sw.focus_mode = Control.FOCUS_NONE
-		sw.custom_minimum_size = Vector2(120, 34)
-		var paint := func(on: bool) -> void:
-			sw.text = "✔ Can build" if on else "✖ View only"
-			for st in ["normal", "hover", "pressed", "hover_pressed"]:
-				var box := StyleBoxFlat.new()
-				box.bg_color = Color(0.15, 0.55, 0.25) if on else Color(0.6, 0.15, 0.15)
-				if st.begins_with("hover"):
-					box.bg_color = box.bg_color.lightened(0.15)
-				box.set_corner_radius_all(6)
-				box.set_border_width_all(2)
-				box.border_color = Color(1, 1, 1, 0.6)
-				sw.add_theme_stylebox_override(st, box)
-		sw.button_pressed = builders[peer]["can"]
-		paint.call(sw.button_pressed)
+		var row := HBoxContainer.new()
 		var pid: int = peer
-		sw.toggled.connect(func(on):
-			paint.call(on)
-			main.net.build_set_can(pid, on))
-		row.add_child(sw)
+		_switch(row, "✔ Can build", "✖ View only", builders[peer]["can"], func(on: bool): main.net.build_set_can(pid, on)).tooltip_text = \
+				"May %s change this map? One click, till the room closes" % who
+		_switch(row, "✔ Can save", "✖ Can't save", main.net.may_save(peer), func(on: bool): main.net.build_set_save(pid, on)).tooltip_text = \
+				"May %s save a copy of this map, to keep? One click, for this map only, till the room closes" % who
 		_builders_box.add_child(row)
+
+
+# A big switch, green when it is on and red when it is off.
+func _switch(row: Control, yes: String, no: String, now_on: bool, clicked: Callable) -> Button:
+	var sw := Button.new()
+	sw.toggle_mode = true
+	sw.focus_mode = Control.FOCUS_NONE
+	sw.custom_minimum_size = Vector2(120, 34)
+	sw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var paint := func(on: bool) -> void:
+		sw.text = yes if on else no
+		for st in ["normal", "hover", "pressed", "hover_pressed"]:
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(0.15, 0.55, 0.25) if on else Color(0.6, 0.15, 0.15)
+			if st.begins_with("hover"):
+				box.bg_color = box.bg_color.lightened(0.15)
+			box.set_corner_radius_all(6)
+			box.set_border_width_all(2)
+			box.border_color = Color(1, 1, 1, 0.6)
+			sw.add_theme_stylebox_override(st, box)
+	sw.button_pressed = now_on
+	paint.call(now_on)
+	sw.toggled.connect(func(on: bool):
+		paint.call(on)
+		clicked.call(on))
+	row.add_child(sw)
+	return sw
 
 
 func _online_ui() -> void:
@@ -4477,6 +4536,10 @@ func _online_ui() -> void:
 	_open_pick.visible = full
 	_test_button.visible = full
 	_save_button.text = _save_label()
+	_save_button.visible = may_keep()
+	_shared_check.visible = may_keep()
+	_copy_line.visible = online and not hosting
+	_copy_line.text = HOST_LETS if may_keep() else ONLY_HOST
 	_exit_button.text = _exit_label()
 	_left_panel.visible = can_edit
 	_builders_box.visible = online and hosting
@@ -5328,6 +5391,10 @@ func _build_ui(slow := false) -> void:
 	rcol.add_child(_inspector)
 	_builders_box = VBoxContainer.new()
 	rcol.add_child(_builders_box)
+	_copy_line = _label(rcol, "")
+	_copy_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_copy_line.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	_copy_line.visible = false
 	_insp_title = _label(_inspector, "")
 	# Locked in place (the map builder, Dec 13: "after you place a structure it can be locked in place and not accidentally
 	# moved"): a locked piece can't be dragged, turned, resized, extended or deleted until unlocked. Right under the
@@ -7442,9 +7509,10 @@ var _place_rotates := {}      # palette kind -> whether it can be turned (Shift 
 func shortcuts() -> Array:
 	var view := [["Hold right mouse", "adjust view"], ["Space", "up"], ["Ctrl", "down (holding right mouse)"],
 			["Shift", "fast movement"]]
-	var file := [["Ctrl-Z", "undo"], ["Ctrl-Y", "redo"], ["Ctrl-S", "save"]]
+	var saving := [["Ctrl-S", "save a copy" if online and not hosting else "save"]] if may_keep() else []
+	var file := [["Ctrl-Z", "undo"], ["Ctrl-Y", "redo"]] + saving
 	if online and not can_edit:
-		return view
+		return view + saving
 	if drag != "":
 		var out := []
 		if _grabbing:
@@ -7679,7 +7747,7 @@ var _clip_nudge := Vector3.ZERO
 var _clip_yaw := 0.0          # degrees the copy is turned round its main piece (Shift + wheel)
 
 
-var _kept := {}               # what Ctrl + C kept: {"clip", "at", "lift", "name"}; {} = nothing yet
+var _kept := {}               # what Ctrl + C kept: {"clip", "at", "lift", "name", "of" (whose map it is from: _map_of)}; {} = nothing yet
 
 
 func copy_selected() -> void:
@@ -7708,12 +7776,16 @@ func clip_copy() -> void:
 		_say("A map has just one of those.", 3.0)
 		return
 	_kept = got
-	_say("Copied %s. Ctrl-V pastes it, here or in another map." % (got["name"] if got["clip"].size() == 1 else "%d pieces" % got["clip"].size()), 4.0)
+	_kept["of"] = _map_of
+	_say("Copied %s. Ctrl-V pastes it, here%s." % [got["name"] if got["clip"].size() == 1 else "%d pieces" % got["clip"].size(), " or in another map" if may_keep() else ""], 4.0)
 
 
 func clip_paste() -> void:
 	if _kept.is_empty():
 		_say("Nothing copied yet: select something and press Ctrl-C first.", 3.0)
+		return
+	if not _kept["of"] in [0, _map_of]:
+		_say("What you copied belongs to a host's map, and stays there.", 5.0)
 		return
 	if not _may_edit():
 		return
