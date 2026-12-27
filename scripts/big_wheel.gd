@@ -352,9 +352,11 @@ func _bulbs(spots: Array) -> MultiMeshInstance3D:
 	mm.use_custom_data = true
 	mm.mesh = Model.G.bulb_mesh(0.05)
 	mm.instance_count = spots.size()
+	var to: RefCounted = load("res://scripts/multi_fill.gd").of(mm)   # (all in one go: without a window the engine forgets places given one by one)
 	for i in spots.size():
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY if spots[i][0].z > 0.0 else Basis(Vector3.UP, PI), spots[i][0]))   # (z: out of the wheel)
-		mm.set_instance_custom_data(i, Color(spots[i][1], spots[i][2], 0, 0))
+		to.set_instance_transform(i, Transform3D(Basis.IDENTITY if spots[i][0].z > 0.0 else Basis(Vector3.UP, PI), spots[i][0]))   # (z: out of the wheel)
+		to.set_instance_custom_data(i, Color(spots[i][1], spots[i][2], 0, 0))
+	to.done()
 	var out := MultiMeshInstance3D.new()
 	out.name = "Bulbs"
 	out.multimesh = mm
