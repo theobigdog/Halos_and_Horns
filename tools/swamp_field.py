@@ -218,6 +218,10 @@ class Basalt(Kit):
 
 A.PIECES.clear()
 A.PIECES.update({"basalt": Basalt})
+sys.modules.setdefault("swamp_field", sys.modules[__name__])      # (run on its own, or loaded: the others get this one, not a second copy)
+for _m in ("swamp_field_bone", "swamp_field_wood", "swamp_field_tube"):
+    if os.path.exists(os.path.join(HERE, _m + ".py")):
+        __import__(_m)
 
 
 def _sky_of(air, P, N, far, rays=48, ground=True):
