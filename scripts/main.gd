@@ -1094,7 +1094,7 @@ func _show_map_names() -> void:
 	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
 	if not map_pending():
 		called = str(map_data.get("name", "?"))
-		if _settings_loaded and str(_settings.get_value("maps", "last", "")) == map_path:
+		if _settings_loaded and map_path != "" and str(_settings.get_value("maps", "last", "")) == map_path:   # (a host's has none)
 			_settings.set_value("maps", "last_name", called)
 	_menu_map.text = "Map" + (": " + called if called != "" else "")
 	if mode != "online":
@@ -4188,6 +4188,7 @@ func _save_settings() -> void:
 func _show_menu(message: String) -> void:
 	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
 		FirstDraw.now_known("map " + map_path)   # (just played on)
+	var a_guest: bool = net != null and not net.is_host
 	if net:
 		net.leave()
 		net.name = "NetOld"
@@ -4209,8 +4210,9 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-	# (the host's, half made, is nobody's now; nor does one built together stay behind the menu, if it isn't ours to keep)
-	if was_building or _map_later == FROM_HOST or editor != null and not editor.may_keep():
+	# (a host's map was there to play or build on with them: our own last one stands behind the menu again, all of it or half made.
+	# To keep one there is "Save a copy", in Build together. With no file and nothing on its way, it is the host's)
+	if was_building or _map_later == FROM_HOST or a_guest and map_path == "" and _map_later == "":
 		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"

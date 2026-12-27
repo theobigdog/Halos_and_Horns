@@ -232,9 +232,13 @@ func _round() -> void:
 	# leaving and coming back in the middle of it
 	net.test_round = true   # (a round that doesn't end because one of the two has gone)
 	g._show_menu("")
+	check(g.mode == "menu" and g._map_later == "waiting" and g.round_root == null, "gone from a round: the menu, and his own map is on its way")
 	await _gone()
-	check(g.map_data["name"] == "Seventh" and not g.map_pending(), "gone from a round: the menu, with the map that was there")
-	g.load_map(MapData.load_file(mine), mine)
+	g._map_hurry = true   # (else it waits till the mouse is left alone)
+	await wait_for(func(): return not g.map_pending())
+	g._map_hurry = false
+	await pause(0.3)
+	check(g.map_path == mine and g.map_data["name"] == "The guest's own" and _clean(), "...the host's, which he only played on, is gone")
 	net._gone.clear()
 	_join(false)
 	await wait_for(func(): return g.state != g.State.LOBBY)

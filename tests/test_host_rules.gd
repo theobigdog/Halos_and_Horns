@@ -79,6 +79,7 @@ func _run() -> void:
 	_who_may_save()
 	await _the_hosts_list()
 	await _every_way()
+	await _only_played()
 	main.net = null
 	net.queue_free()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
@@ -611,6 +612,17 @@ func guest_on(m: Dictionary, no: int, may: bool) -> void:
 	net.your_copy(no, may)
 
 
+# We are in somebody's room, and their map has come.
+func in_their_room(m: Dictionary) -> void:
+	main._make_net()
+	main.mode = "online"
+	main.net.s_map(net.pack_map(MapData.to_text(m)))
+
+
+func at_the_menu() -> void:
+	main.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()   # (as a game has it that was never online)
+
+
 func _press_save() -> void:
 	var k := InputEventKey.new()
 	k.keycode = KEY_S
@@ -723,9 +735,9 @@ func _every_way() -> void:
 	# done building, and we go
 	net.your_copy(6, false)
 	main.online_build_end()
-	main.load_map(theirs)
-	main.net = null
+	in_their_room(theirs)
 	main._show_menu("")
+	at_the_menu()
 	check(main.map_data["name"] != "Theirs", "building has ended and we leave: the host's map doesn't stay behind our menu (%s)" % main.map_data["name"])
 	# the host's own ways
 	net.is_host = true
@@ -749,3 +761,60 @@ func _every_way() -> void:
 	main._editor_map = {}
 	for f in folder():
 		DirAccess.remove_absolute(MapData.USER_DIR.path_join(f))
+
+
+# ---------------------------------------------------------------- a map we only played on is the host's as well
+
+func _only_played() -> void:
+	main.mode = "menu"
+	main.building_online = false
+	var had = main._settings.get_value("maps", "last", null)
+	var own := file_of("Our last one")
+	MapData.save_file(MapData.clean(MapData.empty_map("Our last one")), own)
+	main._settings.set_value("maps", "last", own)
+	main.load_map(MapData.load_file(own), own)
+	main._editor_map = {}
+	var before := folder()
+	var theirs := MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "name": "Only played", "pieces": [{"id": "box", "type": "block", "pos": [8, 0.5, 4], "size": [1, 1, 1]}]})
+	for how in ["leave the lobby", "leave a round", "are kicked", "lose the connection"]:
+		in_their_room(theirs)
+		var there: bool = main.map_data["name"] == "Only played" and main.map_path == ""
+		match how:
+			"leave the lobby": main._show_menu("")
+			"leave a round":
+				main.state = main.State.HUNTING
+				main._show_menu("")
+			"are kicked": main.net.s_kicked("The host kicked you.")
+			"lose the connection": main.online_disconnected("The host left the game.")
+		at_the_menu()
+		check(there and main.mode == "menu" and main.net == null and main.map_path == own and main.map_data["name"] == "Our last one", "we played on the host's map and %s: our own last map is behind the menu again (%s)" % [how, main.map_data["name"]])
+		await process_frame
+	check(main._editor_map.is_empty() and folder() == before and not MapData.list_maps().any(func(e): return e["name"] == "Only played") and main._settings.get_value("maps", "last", "") == own,
+			"Creative remembers nothing of theirs, no file of it is among our maps, and the last map is still ours")
+	main.start_practice()
+	check(main.mode == "practice" and main.map_data["name"] == "Our last one", "Practice is on ours")
+	main._show_menu("")
+	main.mode = "online"
+	main.begin_building_host()
+	check(main.editor.map["name"] == "Our last one" and main.editor.path == own, "...and so is a Build together of our own")
+	main.editor.leave()
+	main.building_online = false
+	main.mode = "menu"
+	# nothing to bring back
+	var world: Node = main.world_root
+	main._make_net()
+	main.mode = "online"
+	main._show_menu("Couldn't connect.")
+	at_the_menu()
+	check(main.world_root == world and main.map_path == own, "gone before the host's map has come: ours was never away, and isn't made again")
+	await process_frame
+	main._make_net()
+	main.net.is_host = true
+	main.mode = "online"
+	main.load_map(theirs)
+	main._show_menu("")
+	at_the_menu()
+	check(main.map_data["name"] == "Only played", "a host's own way back: the menu has the map they were on, as ever")
+	await process_frame
+	DirAccess.remove_absolute(own)
+	main._settings.set_value("maps", "last", had)   # (null takes it out)

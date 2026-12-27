@@ -91,7 +91,8 @@ Whoever the host kicks can come back after 30 seconds. A second kick is a ban, w
 four or more players can vote to kick somebody (never the host): **Players**, *Vote to kick*.
 
 In **Build together**, whoever joins can look around and changes nothing until the host lets them build, with one click by their name.
-Saving a copy of the host's map takes a click of its own: for that person, and for that map only.
+Saving a copy of the host's map takes a click of its own: for that person, and for that map only. A map you played on in somebody's
+game stays with them too: when you leave, your own last map is back behind the menu.
 
 **Players** (in the lobby, or Esc in a round), or typed in the chat:
 
