@@ -72,6 +72,23 @@ func _go() -> void:
 	quit(1 if fails > 0 else 0)
 
 
+# (tests/test_own_faces.gd looks at each piece by itself with the same sums: these are what it does otherwise)
+func _known(map: String) -> Array:
+	return KNOWN.get(map, [])
+
+
+func _wanted(_piece: Node3D) -> bool:
+	return true
+
+
+func _apart(a: Array, b: Array) -> bool:   # [piece, normal, distance, box, corners, looks]
+	return a[0] != b[0]
+
+
+func _said() -> String:
+	return "no two pieces share a plane where it can be seen"
+
+
 func _look_over(path: String) -> void:
 	var t0 := Time.get_ticks_msec()
 	var m: Dictionary = MapData.load_file(path) if path.begins_with("res://") else MapData.clean(JSON.parse_string(FileAccess.get_file_as_string(path)))
@@ -107,7 +124,7 @@ func _look_over(path: String) -> void:
 			if not show_all:
 				continue
 		var why := ""
-		for k: Array in KNOWN.get(name, []):
+		for k: Array in _known(name):
 			var one := "%s (%s)" % [a, f["ma"]]
 			var two := "%s (%s)" % [b, f["mb"]]
 			if (one.match(k[0]) and two.match(k[1])) or (two.match(k[0]) and one.match(k[1])):
@@ -118,7 +135,7 @@ func _look_over(path: String) -> void:
 			known += 1
 		print("  %s %s: %.0f cm2 facing %s at %s: %s (%s) | %s (%s), %.2f mm apart%s" % ["FLICKER" if seen and why == "" else "known" if seen else "unseen", name, f["area"] * 10000.0,
 				f["n"].snapped(Vector3.ONE * 0.01), f.get("where", f["at"][0]).snapped(Vector3.ONE * 0.01), a, f["ma"], b, f["mb"], f["gap"] * 1000.0, "" if why == "" else " [%s]" % why])
-	check(bad == 0, "%s: no two pieces share a plane where it can be seen (%d do; %d known, %d out of sight; built in %.1f s, looked over in %.1f s)" % [name, bad, known, hidden,
+	check(bad == 0, "%s: %s (%d do; %d known, %d out of sight; built in %.1f s, looked over in %.1f s)" % [name, _said(), bad, known, hidden,
 			(t1 - t0) / 1000.0, (Time.get_ticks_msec() - t1) / 1000.0])
 
 
@@ -263,7 +280,7 @@ func pairs(world: Node3D) -> Array:
 	var buckets := {}
 	var who := 0
 	for c in world.get_children():
-		if not c is Node3D or not (c as Node3D).visible or str(c.name).begins_with("MapBarrier"):   # (the honeycomb at the map's edge: see-through)
+		if not c is Node3D or not (c as Node3D).visible or str(c.name).begins_with("MapBarrier") or not _wanted(c):   # (the honeycomb at the map's edge: see-through)
 			continue
 		who += 1
 		var nodes: Array = [c] if c is GeometryInstance3D else []
@@ -338,7 +355,7 @@ func _mat(g: GeometryInstance3D, bit: Array) -> String:
 
 
 func _meet(out: Dictionary, a: Array, b: Array) -> void:
-	if a[0] == b[0] or absf(a[2] - b[2]) > NEAR or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
+	if not _apart(a, b) or absf(a[2] - b[2]) > NEAR or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
 		return
 	var n: Vector3 = a[1]
 	var ax := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
