@@ -33,6 +33,7 @@ var near := NEAR             # (test_own_faces.gd asks for less)
 var slack := 0.0             # m: how far apart the triangles of one flat bit may lie; more than 0: each two are measured where they meet
 var _spots := []
 var _spots_file := ""
+var _asked := {}            # each known spot -> was it found? (over all maps every one must be: a test that sees less finds fewer first)
 var _ways: Array[Vector3] = []
 var _solids := {}            # mesh -> [its shape, its triangles]
 var _faces := {}             # body -> its mesh's triangles
@@ -57,6 +58,7 @@ func _initialize() -> void:
 
 func _go() -> void:
 	var maps := Array(MapData.BUILT_IN)
+	var whole := maps.size()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--maps="):
 			var want := a.substr(7).split(",")
@@ -71,9 +73,13 @@ func _go() -> void:
 	root.add_child(main)
 	while main.world_root == null or main.player == null or not main._settings_loaded:
 		await process_frame
+	_planted()
 	for path: String in maps:
 		await _look_over(path)
 	_drop_solid()
+	if maps.size() == whole:
+		for k: String in _asked:
+			check(_asked[k], "a known spot is still found: %s" % k)
 	if _spots_file != "":
 		FileAccess.open(_spots_file, FileAccess.WRITE).store_string(JSON.stringify(_spots, " "))
 	print("ALL PASSED" if fails == 0 else "FAILED")
@@ -92,6 +98,10 @@ func _wanted(_piece: Node3D) -> bool:
 
 func _apart(a: Array, b: Array) -> bool:   # [piece, normal, distance, box, corners, looks]
 	return a[0] != b[0]
+
+
+func _planted() -> void:
+	pass
 
 
 func _said() -> String:
@@ -134,10 +144,13 @@ func _look_over(path: String) -> void:
 				continue
 		var why := ""
 		for k: Array in _known(name):
+			_asked.get_or_add(str(k), false)
 			var one := "%s (%s)" % [a, f["ma"]]
 			var two := "%s (%s)" % [b, f["mb"]]
 			if (one.match(k[0]) and two.match(k[1])) or (two.match(k[0]) and one.match(k[1])):
 				why = k[2]
+				if seen:
+					_asked[str(k)] = true
 		if seen and why == "":
 			bad += 1
 		elif seen:

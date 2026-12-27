@@ -40,6 +40,39 @@ func _known(_map: String) -> Array:
 	return OWN.map(func(k: Array) -> Array: return ["%s (%s)" % [k[0], k[1]], "%s (%s)" % [k[0], k[2]], k[3]])
 
 
+# Two pieces made for this check, each of two lumps (one color, all within half a millimeter, numbered past STUFFS as late in a run): what
+# counts is how far apart the boards that lie over each other are, not the first ones of their lumps.
+func _planted() -> void:
+	check(_boards([-0.2, 0.15], [0.24, 0.2]) == 1, "planted: two boards 0.05 mm apart are found, their lumps' first ones 0.44 mm apart")
+	check(_boards([0.0, -0.1], [0.03, 0.2]) == 0, "planted: two boards 0.3 mm apart are left alone, their lumps' first ones 0.03 mm apart")
+
+
+# [the height in mm of a board off by itself, of one in the middle] for each of two colors: how many pairs are found?
+func _boards(one: Array, other: Array) -> int:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var number := STUFFS * 5
+	for lump: Array in [[one, Color(0.33, 0.33, 0.27), -1.0], [other, Color(0.33, 0.27, 0.27), 1.0]]:
+		for i in 2:
+			number += 1
+			for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+				st.set_color(lump[1])
+				st.set_uv2(Vector2(number, 0.0))
+				st.add_vertex(Vector3((0.0 if i == 1 else float(lump[2])) + c.x * 0.1, c.y * 0.1, float(lump[0][i]) * 0.001))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	st.set_material(m)
+	var world := Node3D.new()
+	var piece := MeshInstance3D.new()
+	piece.mesh = st.commit()
+	piece.transform = Transform3D(Basis.from_euler(Vector3(0.6, 0.14, 0.0)), Vector3(8.6, 2.73, -20.6))   # (where the outhouse stands)
+	world.add_child(piece)
+	root.add_child(world)
+	var n := pairs(world).size()
+	world.free()
+	return n
+
+
 func _said() -> String:
 	return "no piece has two faces of its own in one plane that differ and can be seen"
 
