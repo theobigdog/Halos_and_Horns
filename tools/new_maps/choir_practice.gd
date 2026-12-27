@@ -23,8 +23,9 @@ const BAND := 0.004              # a lower band ends this much under the upper o
 const CANDLE := "#ffe2be"
 const GOLDEN := "#ffd6a6"
 const PALE := "#fff0dc"
-const HOUSE_LIGHTS := 2          # links: 1 the curtain, 2 the house lights, 3 the organ
-const WIRED := false             # true once power_links.gd knows the curtain and the console: their lever and button go in then
+const CURTAIN := 1               # links
+const HOUSE_LIGHTS := 2
+const ORGAN := 3
 
 var k: RefCounted
 var gaps := []                   # openings: {x: runs along x?, line, mid, wide (its piece), what, up: in the upper band?, y: its floor}
@@ -310,7 +311,7 @@ func _floors() -> void:
 		side.call(9.0, 18.0, -2.0, 3.0, b)
 	# the pit and the trap room
 	_boards(-9, -2.08, 9, 3, PIT, "dungeon/floor_wood_small", 1)
-	_stone("pavers", -9, -14, 9, -2.08, PIT)
+	_stone("paving", -9, -14, 9, -2.08, PIT, {"wear": 5})
 	# the house: boards, a green carpet down the middle and round behind the seats
 	var wood := "dungeon/floor_wood_large"
 	_boards(-18, -2, -9, 3, HOUSE, wood)
@@ -334,7 +335,7 @@ func _floors() -> void:
 	_boards(19, -14, 28, -2, STAGE, "dungeon/floor_wood_small_dark")
 	_boards(-28, -25, -12, -14, STAGE, "dungeon/floor_wood_small")
 	_boards(-12, -25, 10, -14, STAGE, "dungeon/floor_wood_small_dark")
-	_stone("concrete", 10, -25, 28, -14, STAGE)
+	_stone("cobbles", 10, -25, 28, -14, STAGE)
 
 
 # --- the house
@@ -355,16 +356,16 @@ func _house() -> void:
 			B("choir_seats", sg * 9.75, 5.5 + 1.3 * i, 180, {"size": [1.5, 1.0, 1.0]})
 	# light: the chandelier, a lamp under the balcony in every other bay, a few candles in the boxes, and what the organ gets from the front
 	var on := {"power": HOUSE_LIGHTS}
-	_glow(0, 9.6, 7, 12.0, 2.6, CANDLE, on)
+	_glow(0, 9.6, 7, 12.5, 3.2, CANDLE, on)
 	_glow(0, 12.6, 7, 7.5, 1.6, PALE, on)
-	_beam(Vector3(0, 10.4, 7), Vector3(0, 0, 7), CANDLE, 62.0, 13.0, 2.6, on)
+	_beam(Vector3(0, 10.4, 7), Vector3(0, 0, 7), CANDLE, 62.0, 13.5, 3.2, on)
 	var n := 0
 	for e: Array in Room.balcony_bays():
 		n += 1
-		_beam(Vector3(e[0], UP - 0.4, float(e[1]) + 7.0), Vector3(e[0], 0, float(e[1]) + 7.0), GOLDEN, 60.0, 5.6, 1.3, on)
+		_beam(Vector3(e[0], UP - 0.4, float(e[1]) + 7.0), Vector3(e[0], 0, float(e[1]) + 7.0), GOLDEN, 60.0, 5.6, 2.0, on)
 	for sg: float in [-1.0, 1.0]:
 		for z: float in [0.0, 6.0, 12.5]:
-			_glow(sg * 16.2, 7.9, z, 5.0, 0.8, GOLDEN, on)
+			_glow(sg * 16.2, 7.9, z, 5.0, 1.0, GOLDEN, on)
 		_glow(sg * 6.0, 7.9, 14.4, 5.5, 0.8, GOLDEN, on)
 		_beam(Vector3(sg * 13.5, 6.6, 7.0), Vector3(sg * 10.6, 5.4, -2.0), GOLDEN, 34.0, 13.0, 3.4)
 		_beam(Vector3(sg * 5.0, 6.6, 12.4), Vector3(sg * 3.6, 9.6, -1.8), GOLDEN, 26.0, 18.0, 3.8)
@@ -378,39 +379,42 @@ func _stage() -> void:
 	k.take(0, -2.9, 1.6, 2.4, 0.0, "the prompter's box")
 	for sg: float in [-1.0, 1.0]:
 		k.take(sg * 9.2, -12.0, 5.0, 2.2, 0.0, "a stairwell")
-	A("choir_curtain", 0, STAGE, -3.9)
+	A("choir_curtain", 0, STAGE, -3.9, 0, {"power": CURTAIN})
 	A("choir_bridge", 0, UP - 0.2, -5.05)
 	# side drapes, and what is painted behind them: the sea at evening
 	for sg: float in [-1.0, 1.0]:
 		for z: float in [-7.0, -10.2]:
 			B("choir_drape", sg * 9.9, z)
-	# light: from the flies down, the footlights up
+	# light: the brightest place in the house. From the flies down, from the balcony's front onto the singers, the footlights up
 	for x: float in [-6.0, 0.0, 6.0]:
-		_beam(Vector3(x, 11.6, -7.4), Vector3(x * 0.8, STAGE, -8.6), PALE, 40.0, 13.0, 3.0)
-		_glow(x * 1.1, 3.1, -2.7, 3.4, 0.8, GOLDEN)
-	_glow(0, 6.2, -10.0, 9.0, 0.9, CANDLE)
-	_glow(0, 8.6, -7.6, 7.5, 0.6, "#a8c4d8")
+		_beam(Vector3(x, 11.6, -7.4), Vector3(x * 0.8, STAGE, -8.6), PALE, 46.0, 14.0, 12.0)
+		_glow(x * 1.1, 3.1, -2.7, 3.6, 1.1, GOLDEN)
+		_glow(x, 5.0, -8.6, 7.5, 2.8, CANDLE)
+	for sg: float in [-1.0, 1.0]:
+		_beam(Vector3(sg * 7.5, 7.4, 13.2), Vector3(sg * -2.5, STAGE + 0.8, -8.0), PALE, 22.0, 28.0, 9.0)
+	_glow(0, 8.8, -8.4, 9.0, 1.8, "#c4d4dc")
 
 
 func _trap() -> void:
 	for x: float in [-4.6, 4.6]:
 		for z: float in [-11.2, -5.4]:
-			_glow(x, 1.75, z, 5.2, 0.9, GOLDEN)
+			_glow(x, 1.75, z, 5.6, 2.2, CANDLE)
 	# the orchestra's place, lit by its own stands
-	A("choir_keys", -7.0, PIT, 0.5, 90)
+	A("choir_keys", -7.0, PIT, 0.5, 90, {"power": ORGAN})
 	k.take(-7.0, 0.5, 1.6, 2.8, 0.0, "the console")
 	for x: float in [-5.0, 0.0, 5.0]:
-		_glow(x, 1.7, 0.6, 4.4, 1.0, GOLDEN)
+		_glow(x, 1.7, 0.6, 4.6, 1.3, GOLDEN)
 
 
 func _wings() -> void:
 	for sg: float in [-1.0, 1.0]:
 		A("choir_loft", sg * 15.0, STAGE, -6.3, 0, {"look": 0 if sg < 0.0 else 1})
 		k.take(sg * 13.1, -8.3, 1.8, 5.2, 0.0, "a stair")
-		_beam(Vector3(sg * 15.6, 8.4, -10.6), Vector3(sg * 15.6, 0, -10.6), CANDLE, 52.0, 8.6, 2.4)
-		_glow(sg * 15.0, 5.4, -10.4, 6.0, 0.9, CANDLE)
-		_glow(sg * 15.6, 4.6, -4.0, 4.4, 0.8, GOLDEN)
-		_glow(sg * 15.0, 8.0, -4.2, 5.0, 0.9, GOLDEN)
+		_beam(Vector3(sg * 15.6, 8.4, -10.6), Vector3(sg * 15.6, 0, -10.6), CANDLE, 58.0, 9.4, 4.6)
+		_glow(sg * 15.0, 5.2, -10.4, 7.0, 2.7, CANDLE)
+		_glow(sg * 15.6, 4.5, -4.2, 5.0, 2.1, CANDLE)
+		_glow(sg * 15.0, 8.2, -4.4, 6.0, 1.9, CANDLE)
+		_glow(sg * 12.5, 9.6, -10.6, 7.5, 1.4, CANDLE)
 
 
 # --- the foyer
@@ -429,28 +433,28 @@ func _foyer() -> void:
 # --- the other rooms: their ceilings' lamps, and what belongs in the rough map
 
 func _dock() -> void:
-	_lamps(Store.ceiling_lamps(18.0, 11.0, 3), 10, -25, 28, -14, STAGE, 6.0, 1.9, 0.9, PALE)
+	_lamps(Store.ceiling_lamps(18.0, 11.0, 3), 10, -25, 28, -14, STAGE, 6.0, 2.8, 2.6, PALE)
 
 
 func _props_room() -> void:
-	_lamps(Store.ceiling_lamps(22.0, 11.0, 3), -12, -25, 10, -14, STAGE, 4.5, 1.5, 0.8)
+	_lamps(Store.ceiling_lamps(22.0, 11.0, 3), -12, -25, 10, -14, STAGE, 4.5, 3.0, 2.6)
 
 
 func _costumes() -> void:
-	_lamps(Store.ceiling_lamps(16.0, 11.0, 3), -28, -25, -12, -14, STAGE, 4.5, 1.5, 0.8)
+	_lamps(Store.ceiling_lamps(16.0, 11.0, 3), -28, -25, -12, -14, STAGE, 4.5, 2.4, 2.0)
 
 
 func _practice_rooms() -> void:
 	for i in 3:
-		_lamps(Room.ceiling_lamps(9.0, 4.0), -28, -14 + 4 * i, -19, -10 + 4 * i, STAGE, 3.5, 1.4, 0.5)
+		_lamps(Room.ceiling_lamps(9.0, 4.0), -28, -14 + 4 * i, -19, -10 + 4 * i, STAGE, 3.5, 1.6, 0.8)
 
 
 func _library() -> void:
-	_lamps(Room.ceiling_lamps(10.0, 18.0), -28, -2, -18, 16, HOUSE, 5.0, 1.7, 0.7, GOLDEN)
+	_lamps(Room.ceiling_lamps(10.0, 18.0), -28, -2, -18, 16, HOUSE, 5.0, 3.4, 2.7, CANDLE)
 
 
 func _instruments() -> void:
-	_lamps(Store.ceiling_lamps(9.0, 12.0, 3), 19, -14, 28, -2, STAGE, 4.0, 1.4, 0.7)
+	_lamps(Store.ceiling_lamps(9.0, 12.0, 3), 19, -14, 28, -2, STAGE, 4.0, 2.8, 2.3)
 
 
 func _tea_room() -> void:
@@ -458,25 +462,32 @@ func _tea_room() -> void:
 
 
 func _cloakroom() -> void:
-	_lamps(Store.ceiling_lamps(12.0, 9.0, 3), -28, 16, -16, 25, HOUSE, 4.0, 1.4, 0.7)
+	_lamps(Store.ceiling_lamps(12.0, 9.0, 3), -28, 16, -16, 25, HOUSE, 4.0, 2.0, 1.5)
 
 
 func _box_office() -> void:
-	_lamps(Store.ceiling_lamps(12.0, 9.0, 3), 16, 16, 28, 25, HOUSE, 4.0, 1.4, 0.7)
+	_lamps(Store.ceiling_lamps(12.0, 9.0, 3), 16, 16, 28, 25, HOUSE, 4.0, 2.0, 1.5)
 
 
-# Beside or over a doorway, what is behind it.
+# Over the doorways, what is behind them: [x, z (on the wall's face), yaw, sign, floor, how high over it, how far out (before a pipe)].
 func _signs() -> void:
 	A("choir_sign", 0, UP + 0.45, 16.22, 0, {"look": 0})
+	for e: Array in [[-18.845, -12.0, 90, 8, STAGE, 2.74, 0.1], [-18.845, -8.0, 90, 9, STAGE, 2.74, 0.1], [-18.845, -4.0, 90, 10, STAGE, 2.67, 0.1], [18.845, -8.0, 270, 7, STAGE, 2.74, 0.1],
+			[-15.5, -13.845, 0, 5, STAGE, 2.74, 0.1], [-5.5, -13.845, 0, 4, STAGE, 2.74, 0.1], [5.5, -13.845, 0, 4, STAGE, 2.74, 0.1], [14.5, -13.845, 0, 6, STAGE, 2.74, 0.1], [14.5, -14.155, 180, 16, STAGE, 2.74, 0.1],
+			[-17.845, 3.5, 90, 11, HOUSE, 3.24, 0.0], [-17.845, 11.5, 90, 11, HOUSE, 3.24, 0.0], [17.845, 3.5, 270, 12, HOUSE, 3.24, 0.0], [17.845, 11.5, 270, 12, HOUSE, 3.24, 0.0],
+			[-15.845, 20.5, 90, 13, HOUSE, 3.24, 0.0], [15.845, 20.5, 270, 14, HOUSE, 3.24, 0.0], [-12.5, 16.155, 0, 17, HOUSE, 3.22, 0.0], [12.5, 16.155, 0, 17, HOUSE, 3.22, 0.0],
+			[-3.6, 16.155, 0, 15, HOUSE, 2.75, 0.06], [3.6, 16.155, 0, 15, HOUSE, 2.75, 0.06]]:
+		var out := Vector2(0, float(e[6])).rotated(-deg_to_rad(e[2]))
+		A("choir_sign", float(e[0]) + out.x, float(e[4]) + float(e[5]), float(e[1]) + out.y, e[2], {"look": e[3]})
 
 
 # What the levers and the button switch: links 1 to 3.
 func _switches() -> void:
-	A("power_lever_wall_modern", 3.0 - 0.6, HOUSE + 1.1, 16.24, 0, {"power": HOUSE_LIGHTS})
+	A("power_lever_wall_modern", 3.0 - 0.6, HOUSE + 1.1, 16.24, 0, {"power": HOUSE_LIGHTS, "look": 3})
 	k.take(2.4, 16.3, 0.5, 0.5, 0.0, "a switch")
-	if WIRED:
-		A("power_lever_wall_modern", -18.76, STAGE + 1.1, -6.0, 90, {"power": 1})
-		k.take(-18.7, -6.0, 0.5, 0.5, 0.0, "a switch")
+	A("power_lever_wall_modern", -18.76, STAGE + 1.1, -6.0, 90, {"power": CURTAIN, "look": 1})
+	k.take(-18.7, -6.0, 0.5, 0.5, 0.0, "a switch")
+	A("power_button_medieval", -7.0 + 0.09, PIT + 0.9, 0.5 - 1.12, 90, {"power": ORGAN, "look": 3})   # (in the gilt frame on the console's front)
 
 
 # --- the clutter: props to hide as and small furniture, room by room, in a file of its own; --rough leaves all of it out

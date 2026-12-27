@@ -24,7 +24,10 @@ vec2 feather(vec2 p) {
 vec2 plume(vec2 q) {
 	float row = floor(q.y);
 	q.x += 0.5 * mod(row, 2.0);
-	return feather(vec2(fract(q.x) - 0.5, fract(q.y) - 0.5) * vec2(1.0, 1.12));
+	vec2 p = vec2(fract(q.x) - 0.5, fract(q.y) - 0.5) * vec2(1.0, 1.12);
+	vec2 f = feather(p);
+	f.x *= max(smoothstep(1.65, 1.25, abs(atan(p.x, p.y + 0.42))), step(abs(p.x), 0.014));   // (none point down: the row's edge would cut them)
+	return f;
 }
 """
 # A peacock's train: rows of the same feather, each row's tips over the feet of the one above it. z: how deep in another's shade.
@@ -43,6 +46,73 @@ vec3 train(vec2 q) {
 		shade = exp(-edge * 14.0);
 	}
 	return vec3(0.0, 0.0, 1.0);
+}
+"""
+
+# A dark line `w` wide at every `each`, x from the last one: as much of it as one point of the screen covers (`far` wide), so that a wall
+# of them seen from the side goes gray and not into rings.
+const LINES := """
+float line(float x, float each, float w, float far) {
+	float a = max(far, 0.0005);
+	float d = min(x, each - x);
+	float one = clamp((min(d + a * 0.5, w * 0.5) - max(d - a * 0.5, -w * 0.5)) / a, 0.0, 1.0);
+	return mix(one, w / each, smoothstep(each * 0.3, each * 0.7, far));
+}
+"""
+
+# Painted clouds: round puffs laid over each other, each lit from the middle of the picture, a gold edge there, its far side melting into
+# the ones before it. p: from the middle, in meters; w: how uneven the edges are here.
+const CLOUDS := """
+void puff(inout vec3 col, inout float full, vec2 p, vec2 c, float r, vec2 to, float w, float far) {
+	vec2 q = (p - c) / r;
+	float d = length(q) + w;
+	float t = dot(q, to);
+	float k = (1.0 - smoothstep(0.88 - far / r, 1.0 + far / r, d)) * smoothstep(-1.0, -0.35, t);
+	if (k > 0.0) {
+		float e = t + 1.4 * w;
+		vec3 c1 = mix(vec3(0.50, 0.55, 0.60), vec3(0.90, 0.80, 0.71), smoothstep(-0.9, 0.05, e));
+		c1 = mix(c1, vec3(1.0, 0.95, 0.84), smoothstep(0.0, 0.7, e));
+		c1 = mix(c1, vec3(1.0, 0.80, 0.42), smoothstep(0.70, 0.94, d) * smoothstep(0.1, 0.75, t) * 0.75);
+		col = mix(col, c1, k);
+		full = max(full, k);
+	}
+}
+float swell(float a) {
+	return 0.5 + 0.28 * sin(a * 3.0 + 1.0) + 0.22 * sin(a * 5.0 + 4.0);
+}
+// a bank of them all round the rim, five that float free before it
+void clouds(inout vec3 col, inout float full, vec2 p, float far) {
+	const vec3 FREE[5] = {vec3(0.35, 3.35, 1.05), vec3(1.62, 3.9, 0.85), vec3(2.75, 3.1, 0.8), vec3(3.95, 3.7, 1.1), vec3(5.25, 3.2, 0.85)};
+	const vec3 LOBE[9] = {vec3(-1.25, -0.02, 0.30), vec3(1.2, -0.05, 0.32), vec3(-0.85, 0.12, 0.42), vec3(0.8, 0.10, 0.42), vec3(-0.35, 0.36, 0.52), vec3(0.36, 0.28, 0.50),
+			vec3(-0.62, -0.08, 0.36), vec3(0.62, -0.08, 0.36), vec3(0.0, 0.05, 0.50)};
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float w = 0.20 * (fb2(p * 2.6) - 0.5) + 0.10 * (n2(p * 7.0) - 0.5) * seen(9.0, far);
+	for (int i = 0; i < 5; i++) {
+		vec2 out_ = vec2(cos(FREE[i].x), sin(FREE[i].x));
+		vec2 q = p - out_ * FREE[i].y;
+		if (dot(q, q) < 3.4) {
+			for (int j = 0; j < 9; j++) {
+				vec3 l = LOBE[j] * FREE[i].z;
+				puff(col, full, q, vec2(-out_.y, out_.x) * l.x - out_ * l.y, l.z, -out_, w, far);
+			}
+		}
+	}
+	float bank = r - 7.1 + 1.55 * swell(a) - 0.5 * w;
+	if (bank > -2.4) {
+		float k = smoothstep(-0.1, 0.35, bank);
+		col = mix(col, mix(vec3(0.90, 0.80, 0.71), vec3(0.50, 0.55, 0.60), smoothstep(0.0, 1.1, bank)), k);
+		full = max(full, k);
+		for (int l = 0; l < 3; l++) {
+			float n = 23.0 - 2.0 * float(l);
+			for (int o = 0; o < 3; o++) {
+				float id = mod(floor(a / TAU * n) + (o == 0 ? -1.0 : (o == 1 ? 1.0 : 0.0)), n);
+				float at = (id + 0.5 + 0.5 * (h2(vec2(id, float(l) + 1.0)) - 0.5)) / n * TAU;
+				vec2 out_ = vec2(cos(at), sin(at));
+				puff(col, full, p, out_ * (6.75 - 1.55 * swell(at) + 0.57 * float(l) + 0.45 * (h2(vec2(id, float(l) + 5.0)) - 0.5)), (0.62 + 0.05 * float(l)) * (0.75 + 0.6 * h2(vec2(id, float(l) + 9.0))), -out_, w, far);
+			}
+		}
+	}
 }
 """
 
@@ -134,12 +204,12 @@ const BODY := {
 	float x = u / 0.115;
 	float id = floor(x);
 	float f = fract(x) * 0.115;
-	float gr = 1.0 - smoothstep(0.002, 0.005 + far, f);
+	float gr = line(f, 0.115, 0.0035, far);
 	float bead = smoothstep(0.018, 0.012, abs(f - 0.014));
 	float g1 = (f < 0.0145 ? 1.0 : -1.0) * bead * step(0.004, f);
 	nn = tip(nn, VERTEX, UV, vec2(-g1 * 0.45, 0.0) * seen(60.0, far));
 	float grain = n2(vec2(u * 70.0 + 9.0 * n1(v * 0.8 + id * 3.1, id), v * 2.2 + id * 7.0));
-	col *= 0.93 + 0.1 * h2(vec2(id, 3.0)) + (0.07 + 0.22 * (1.0 - al)) * (grain - 0.5) * seen(60.0, far);
+	col *= 0.98 + 0.1 * (h2(vec2(id, 3.0)) - 0.5) * seen(8.0, far) + (0.07 + 0.22 * (1.0 - al)) * (grain - 0.5) * seen(60.0, far);
 	col *= 1.0 - 0.5 * gr;
 	rough = mix(0.5, 0.7, al);
 	spec = 0.3;
@@ -148,33 +218,26 @@ const BODY := {
 	"ch_sky": """
 	float r = length(UV);
 	float a = atan(v, u);
-	vec3 deep = vec3(0.10, 0.30, 0.37);
-	vec3 warm = vec3(0.98, 0.83, 0.55);
 	float ray = 0.5 + 0.5 * sin(a * 24.0 + 0.7 * sin(a * 5.0));
-	vec3 sky = mix(warm, mix(vec3(0.52, 0.70, 0.68), deep, smoothstep(2.6, 6.6, r)), smoothstep(0.5, 3.7, r + 0.35 * ray));
-	vec2 q = vec2(cos(a), sin(a)) * (r * 0.42);
-	float w1 = fb2(q * 1.3 + 5.0);
-	float cl = fb2(q * 1.55 + w1 * 1.6 + 11.0);
-	float bank = smoothstep(0.47, 0.60, cl + 0.10 * smoothstep(3.0, 6.0, r));
-	float lit = clamp((cl - fb2((q * (1.0 - 0.16 / max(r, 0.4))) * 1.55 + w1 * 1.6 + 11.0)) * 5.0 + 0.55, 0.0, 1.0);
-	vec3 cloud = mix(vec3(0.56, 0.58, 0.60), vec3(1.0, 0.93, 0.80), lit);
-	col = mix(sky, cloud, bank * 0.92) * col;
+	vec3 sky = mix(vec3(0.99, 0.84, 0.55), mix(vec3(0.50, 0.69, 0.69), vec3(0.08, 0.27, 0.36), smoothstep(2.6, 6.4, r)), smoothstep(0.5, 3.7, r + 0.35 * ray));
 	vec2 gi = floor(UV * 1.9);
 	vec2 sp = fract(UV * 1.9) - 0.5 - 0.5 * (vec2(h2(gi), h2(gi + 7.0)) - 0.5);
 	float sa = atan(sp.y, sp.x);
 	float st = 1.0 - smoothstep(-far * 1.9, far * 1.9, length(sp) - 0.085 * (0.3 + 0.7 * pow(abs(cos(sa * 2.0)), 4.0)));
-	col = mix(col, vec3(0.95, 0.77, 0.40), st * step(0.52, h2(gi + 3.0)) * (1.0 - bank) * smoothstep(2.6, 4.2, r) * 0.9);
-	col *= 0.93 + 0.1 * n2(UV * 30.0) * seen(30.0, far);
+	sky = mix(sky, vec3(0.95, 0.77, 0.40), st * step(0.52, h2(gi + 3.0)) * smoothstep(2.6, 4.2, r) * 0.9);
+	float full = 0.0;
+	clouds(sky, full, UV, far);
+	col = sky * col * (0.93 + 0.13 * fb2(UV * vec2(3.0, 5.0)));
 	glow = col * al * 0.35;
 	rough = 0.9;
 	spec = 0.12;
 """,
 	# Carpet: feathers in it, gold where alpha says so.
 	"ch_carpet": """
-	vec2 f = plume(UV / vec2(0.6, 0.72));
+	vec3 f = train(UV * vec2(1.0 / 0.6, 1.12 / 0.72));   // (two rows to 0.72 m)
 	float hide = smoothstep(0.02, 0.07, far);
 	float tuft = n2(UV * 190.0) * seen(190.0, far);
-	col *= 0.82 + 0.16 * fb2(UV * 1.7 + sd) + 0.14 * tuft;
+	col *= (0.82 + 0.16 * fb2(UV * 1.7 + sd) + 0.14 * tuft) * (1.0 - 0.45 * f.z * (1.0 - hide));
 	col = mix(col, vec3(0.70, 0.53, 0.25) * (0.85 + 0.2 * tuft), mix(f.x, 0.36, hide) * 0.55 * al);
 	col = mix(col, vec3(0.85, 0.80, 0.66), f.y * (1.0 - hide) * 0.5 * al);
 	rough = 0.97;
@@ -189,7 +252,7 @@ const BODY := {
 	float x = u + h2(vec2(id, 5.0)) * len;
 	float at = fract(x / len) * len;
 	float bid = floor(x / len) + id * 17.0;
-	float gap = max(1.0 - smoothstep(0.0015, 0.004 + far, min(f, 0.14 - f)), 1.0 - smoothstep(0.0015, 0.004 + far, min(at, len - at)));
+	float gap = max(line(f, 0.14, 0.005, far), 1.0 - smoothstep(0.0015, 0.004 + far, min(at, len - at)));
 	float grain = n2(vec2(u * 1.8 + bid * 3.0, v * 85.0 + 5.0 * n1(u * 0.6 + bid, bid)));
 	float scuff = smoothstep(0.52, 0.78, fb2(vec2(u * 1.1, v * 1.7) + 2.0));
 	col *= 0.84 + 0.26 * h2(vec2(bid, 2.0)) + 0.3 * (grain - 0.5) * seen(85.0, far);
@@ -223,7 +286,7 @@ static func material(b: String) -> Material:
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, %s;\n" % ("cull_disabled" if b in TWO else "cull_back") \
-				+ MS.FUNCS + (FEATHER if b in ["ch_plume", "ch_carpet", "ch_train"] else "") + (TRAIN if b == "ch_train" else "") + MS.FRAG.replace("BODY", BODY[b])
+				+ MS.FUNCS + (FEATHER if b in ["ch_plume", "ch_train", "ch_carpet"] else "") + (TRAIN if b in ["ch_train", "ch_carpet"] else "") + (CLOUDS if b == "ch_sky" else "") + (LINES if b in ["ch_boards", "ch_stage"] else "") + MS.FRAG.replace("BODY", BODY[b])
 		_mats[b] = m
 	return _mats[b]
 

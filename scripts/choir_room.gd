@@ -34,8 +34,8 @@ const DEEP := Color(0.03, 0.19, 0.24, 1.0)
 const PAINT := Color(0.075, 0.295, 0.36, 0.85)
 const GREEN_STONE := Color(0.1, 0.17, 0.155, 0.5)
 const MARBLE := Color(0.88, 0.85, 0.77, 0.0)
-const WALNUT := Color(0.37, 0.225, 0.14, 1.0)
-const WALNUT_DARK := Color(0.265, 0.155, 0.1, 1.0)
+const WALNUT := Color(0.375, 0.247, 0.165, 1.0)
+const WALNUT_DARK := Color(0.272, 0.172, 0.115, 1.0)
 const HONEY := Color(0.7, 0.55, 0.34, 1.0)
 const SAGE := Color(0.46, 0.56, 0.48, 0.9)
 const CREAM := Color(0.86, 0.83, 0.72, 0.9)
@@ -317,7 +317,7 @@ static func _practice(k: Dictionary, w: float, h: float, t: float, o: Rect2, bus
 	var dado := minf(1.15, t * 0.42)
 	var up := 0.01 if h > t else 0.0
 	R._face(wd, Rect2(-w * 0.5, 0.0, w, dado), o, HT, WALNUT_DARK)
-	R._face(FK.s(k, "ch_quilt"), Rect2(-w * 0.5, dado, w, h - dado), o, HT, HONEY)
+	R._face(FK.s(k, "ch_quilt"), Rect2(-w * 0.5, dado, w, h - dado), o, HT, HONEY, Vector2(maxi(roundi(w / 0.3), 1) * 0.3 / w, 1.0), Vector2(w * 0.5, 0.0))   # (whole diamonds, so that they run on)
 	_walnut(k, w, 0.0, dado, 0.6, busy)
 	R._mould(wd, w, t - 0.2, [[0.0, 0.0], [0.018, 0.0], [0.024, 0.05], [0.05, 0.11], [0.082, 0.14], [0.082, 0.16, true], [0.094, 0.168, true], [0.094, 0.2 + up, true], [0.0, 0.2 + up, true]], WALNUT)
 	R._mould(FK.s(k, "mr_gilt"), w, t - 0.215, [[0.0, -0.008], [0.01, -0.006], [0.01, 0.006], [0.0, 0.008]], R.GILT)
@@ -342,7 +342,7 @@ static func _library(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy
 	var tiers := [0.0, 0.95, t - 2.22, frieze] if t > 4.6 else ([0.0, t - 2.22, frieze] if t > 3.9 else [0.0, minf(0.95, t * 0.3), frieze])
 	var up := 0.01 if h > t else 0.0
 	R._face(wd, Rect2(-w * 0.5, 0.0, w, frieze), o, HT, WALNUT_DARK)
-	R._face(FK.s(k, "ch_train"), Rect2(-w * 0.5, frieze, w, h - frieze), o, HT, W.al(PEACOCK, 1.0), Vector2.ONE, Vector2(0.0, -frieze))
+	R._face(FK.s(k, "ch_train"), Rect2(-w * 0.5, frieze, w, h - frieze), o, HT, W.al(PEACOCK, 1.0), Vector2(maxi(roundi(w / 0.44), 1) * 0.44 / w, 1.0), Vector2(w * 0.5, -frieze))
 	for i in tiers.size() - 1:
 		_walnut(k, w, tiers[i], tiers[i + 1], 1.0 if i == 1 else 0.75, busy)
 	var g := FK.s(k, "mr_gilt")
@@ -548,15 +548,18 @@ static func dome(k: Dictionary) -> void:
 	var sky := FK.s(k, "ch_sky")
 	var rows := 14
 	FK.grp(sky, 0.0)
+	var along := [0.0]   # (how far each row is from the middle, over the curve: the picture isn't drawn out down the sides)
+	for i in range(rows - 1, -1, -1):
+		along.push_front(float(along[0]) + _shell_at(PI * 0.5 * i / rows).distance_to(_shell_at(PI * 0.5 * (i + 1) / rows)))
 	for i in rows:
 		var a0 := _shell_at(PI * 0.5 * i / rows)
 		var a1 := _shell_at(PI * 0.5 * (i + 1) / rows)
 		for j in SIDES:
 			var pts := []
-			for e: Array in [[a0, j], [a0, j + 1], [a1, j + 1], [a1, j]]:
+			for e: Array in [[a0, j, i], [a0, j + 1, i], [a1, j + 1, i + 1], [a1, j, i + 1]]:
 				var a := TAU * (int(e[1]) % SIDES) / SIDES
 				var p: Vector2 = e[0]
-				pts.append([Vector3(cos(a) * p.x, p.y, sin(a) * p.x), Color(1, 1, 1, 0.8), Vector2(cos(a), sin(a)) * p.x])
+				pts.append([Vector3(cos(a) * p.x, p.y, sin(a) * p.x), Color(1, 1, 1, 0.8), Vector2(cos(a), sin(a)) * float(along[e[2]])])
 			var m := TAU * (j + 0.5) / SIDES
 			FK.tri(sky, pts[0], pts[1], pts[2], Vector3(-cos(m), -1.2, -sin(m)))
 			if i < rows - 1:
