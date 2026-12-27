@@ -1,7 +1,7 @@
 # The surfaces of lost_barn.gd and lost_racks.gd: painted boards, sawn beams, planks, the warehouse's concrete floor with its painted
 # lanes, noon seen through a pane. One shader each with only its own substance in it: these are walls and floors, and they fill the screen.
 # UV in meters unless a surface says otherwise; COLOR as seen, its alpha as each one says; UV2.y a number of its own.
-# No textures, no particles, no instance uniforms.
+# No textures but the one with the marks painted on the floor (tools/make_lost_floor.py), no particles, no instance uniforms.
 extends RefCounted
 
 const WD = preload("res://scripts/well_done_shaders.gd")
@@ -9,7 +9,7 @@ const MS = preload("res://scripts/museum_room_shaders.gd")   # (its noise and it
 
 # Surfaces that are the kits' own.
 const SAME := {"lf_brass": "x_gilt", "lf_iron": "x_iron", "lf_lacquer": "x_lacquer", "lf_wood": "x_boards", "lf_canvas": "x_cloth", "lf_rope": "x_rope"}
-const NO_SHADOW := ["lf_sky", "lf_bulb", "lf_beam", "lf_floor", "lf_small"]
+const NO_SHADOW := ["lf_shell", "lf_sky", "lf_bulb", "lf_beam", "lf_floor", "lf_small"]
 const BOTH := ["lf_paint", "lf_roof"]                         # (their backs are toward the sun: they throw a shadow from either side)
 
 const BODY := {
@@ -111,18 +111,41 @@ const BODY := {
 	float cs = fwidth(cn) / max(far, 0.00001);   // (how steep: where the noise lies flat a crack would be a puddle)
 	float cr = abs(cn - 0.5) / max(cs, 0.3);
 	col *= 1.0 - 0.22 * (1.0 - smoothstep(0.001, 0.0025 + far * 0.8, cr)) * smoothstep(0.3, 0.6, cs) * smoothstep(0.6, 0.66, n2(p * 0.21 + 3.0)) * seen(30.0, far);
+	// the sea of Lost at Sea, rolled on in two blues, its beach, and dry land round the shrine; a worn linoleum in Lost Appetite
+	float wob = 0.42 * sin(p.y * 0.8 + 1.0) + 0.17 * sin(p.y * 2.1);
+	float sea = max(p.x + 16.1 + wob, p.y + 6.75 + 0.2 * sin(p.x * 1.3));
+	vec2 isle = p - vec2(-19.0, -15.0);
+	sea = max(sea, 2.35 + 0.13 * sin(atan(isle.y, isle.x) * 5.0) - length(isle));
+	float edge = 0.006 + far * 0.7;
+	float worn = smoothstep(0.24, 0.4, fb2(p * 2.3 + 90.0) * 0.72 + grit * 0.16 + 0.1);
+	float wet = (1.0 - smoothstep(-edge, edge, sea)) * worn;
+	float roll_ = n2(vec2(p.x * 0.9, p.y * 7.0) + 3.0);
+	vec3 water = mix(vec3(0.33, 0.62, 0.66), vec3(0.2, 0.43, 0.56), smoothstep(-0.95 - edge, -0.95 + edge, -sea - 1.9 - 0.3 * sin(p.y * 1.1 + p.x * 0.7))) * (0.88 + 0.2 * roll_);
+	col = mix(col, water, wet * 0.8);
+	float sand = max(max(p.x + 11.35 + 0.12 * sin(p.y * 1.7), p.y + 6.75), -sea);
+	col = mix(col, vec3(0.8, 0.66, 0.42) * (0.86 + 0.2 * mid_ + 0.12 * grit), (1.0 - smoothstep(-edge, edge, sand)) * worn * 0.62);
+	vec2 lp = p - vec2(19.3, 17.7);
+	float lino = max(abs(lp.x) - 6.9, abs(lp.y) - 4.5);
+	vec2 li = floor(lp / 0.6);
+	vec2 lf = abs(fract(lp / 0.6) - 0.5) * 0.6;
+	float tile = lino > -0.3 ? 2.0 : mod(li.x + li.y, 2.0);
+	float there = (1.0 - smoothstep(-edge, edge, lino)) * step(h2(li + 4.0), 0.972);
+	vec3 lc = tile > 1.5 ? vec3(0.42, 0.13, 0.1) : (tile > 0.5 ? vec3(0.66, 0.25, 0.16) : vec3(0.83, 0.78, 0.66));
+	lc *= (0.9 + 0.14 * h2(li + 9.0)) * (0.84 + 0.2 * big + 0.1 * mid_) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.004 + far * 0.6, 0.3 - max(lf.x, lf.y))) * seen(8.0, far));
+	col = mix(col, lc, there * 0.93);
+	shine = max(shine, there * 0.8);
 	// lanes, and arrows on them that never agree
 	float lane = 9.0;
 	lane = min(lane, max(abs(p.y - 10.75) - 0.045, abs(p.x) - 27.4));
 	lane = min(lane, max(abs(abs(p.x) - 10.75) - 0.045, abs(p.y - 2.5) - 8.25));
-	lane = min(lane, max(abs(p.y + 11.6) - 0.045, abs(p.x + 8.4) - 19.0));
+	lane = min(lane, max(abs(p.y + 11.6) - 0.045, abs(p.x + 0.05) - 10.65));
 	float ring_ = abs(length((p - vec2(0.0, -1.0)) * vec2(1.0, 1.06)) - 12.6) - 0.045;
 	ring_ = max(ring_, abs(p.x) - 10.7);
 	lane = min(lane, max(ring_, p.y - 10.7));
 	float arrow = 9.0;
 	for (int i = 0; i < 9; i++) {
-		vec3 a = vec3[](vec3(-19.0, 11.35, 0.0), vec3(-12.0, 11.35, 3.1416), vec3(17.0, 11.35, 3.1416), vec3(24.0, 11.35, 0.0), vec3(-4.0, 13.2, 1.5708), vec3(4.0, 13.2, -1.5708),
-			vec3(-10.05, 6.0, 1.5708), vec3(10.05, 3.0, -1.5708), vec3(-20.5, -10.6, 0.0))[i];
+		vec3 a = vec3[](vec3(-10.05, 9.4, 1.5708), vec3(-12.2, -11.6, 3.1416), vec3(17.0, 11.35, 3.1416), vec3(24.0, 11.35, 0.0), vec3(-8.9, 11.35, 3.1416), vec3(4.0, 13.2, -1.5708),
+			vec3(-10.05, 6.0, 1.5708), vec3(10.05, 3.0, -1.5708), vec3(10.05, -4.2, 1.5708))[i];
 		vec2 q = p - a.xy;
 		q = vec2(q.x * cos(a.z) + q.y * sin(a.z), -q.x * sin(a.z) + q.y * cos(a.z));
 		float shaft = max(abs(q.x + 0.3) - 0.5, abs(q.y) - 0.07);
@@ -130,9 +153,14 @@ const BODY := {
 		arrow = min(arrow, min(shaft, tip_));
 	}
 	float mark = min(lane, arrow);
+	vec2 told = texture(marks, p / vec2(56.0, 48.0) + 0.5).rg;   // (how far inside the paint, and which paint)
+	float stencil = (0.5 - told.r) * 0.24;
 	float kept = smoothstep(0.32, 0.46, fb2(p * 3.1 + 60.0) * 0.7 + grit * 0.18 + 0.12);
 	float on_ = (1.0 - smoothstep(-far * 0.5, 0.004 + far * 0.7, mark)) * kept;
 	col = mix(col, mix(vec3(0.87, 0.66, 0.16), vec3(0.88, 0.86, 0.79), step(arrow, lane)) * (0.92 + 0.12 * mid_), on_ * 0.82);
+	float ink = floor(told.g * 3.0 + 0.5);
+	vec3 ic = ink < 0.5 ? vec3(0.87, 0.66, 0.16) : (ink < 1.5 ? vec3(0.9, 0.88, 0.81) : (ink < 2.5 ? vec3(0.3, 0.52, 0.72) : vec3(0.68, 0.17, 0.12)));
+	col = mix(col, ic * (0.92 + 0.12 * mid_), (1.0 - smoothstep(-far * 0.4, 0.003 + far * 0.6, stencil)) * mix(kept, 1.0, 0.45) * 0.88);
 	float g_ = 1.0 - smoothstep(0.004, 0.008 + far * 0.8, joint);
 	col *= 1.0 - 0.36 * g_ * seen(12.0, far);
 	nn = tip(nn, VERTEX, UV, vec2(n2(p * 30.0 + 1.7) - n2(p * 30.0), n2(p * 30.0 + vec2(5.1, 1.2)) - n2(p * 30.0 + 3.0)) * 0.02 * seen(30.0, far));
@@ -186,6 +214,8 @@ void fragment() {
 }
 """
 
+const MARKS := "uniform sampler2D marks : filter_linear_mipmap_anisotropic, repeat_disable;\n"
+
 static var _mats := {}
 
 
@@ -195,13 +225,17 @@ static func owns(b: String) -> bool:
 
 static func material(b: String) -> Material:
 	b = b.trim_suffix("_small")
+	if b == "lf_shell":   # (the barn's outside: painted boards that throw no shadow)
+		b = "lf_paint"
 	if SAME.has(b):
 		return WD.material(SAME[b])
 	if not _mats.has(b):
 		var bare := {"lf_sky": [SKY, "unshaded, cull_disabled, shadows_disabled"], "lf_beam": [BEAM, "unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, fog_disabled"]}
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % (bare[b][1] if bare.has(b) else "diffuse_burley, cull_back") + MS.FUNCS + (bare[b][0] if bare.has(b) else MS.FRAG.replace("BODY", BODY[b]))
+		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % (bare[b][1] if bare.has(b) else "diffuse_burley, cull_back") + (MARKS if b == "lf_floor" else "") + MS.FUNCS + (bare[b][0] if bare.has(b) else MS.FRAG.replace("BODY", BODY[b]))
+		if b == "lf_floor":
+			m.set_shader_parameter("marks", load("res://assets/lost_found/floor_marks.res"))
 		_mats[b] = m
 	return _mats[b]
 

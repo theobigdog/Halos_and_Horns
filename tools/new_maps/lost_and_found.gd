@@ -238,14 +238,37 @@ func _signs() -> void:
 
 
 func _big_things() -> void:
-	k.b("rowing_boat", -23.4, -9.2, 62)
-	k.b("lifeguard_tower", -14.2, -9.3, 200)
-	k.b("surf_rack", -23.6, -18.6, 90)
+	k.b("rowing_boat", -22.6, -9.6, 78)
+	k.b("lifeguard_tower", -13.6, -8.6, 205)
+	k.b("surf_rack", -12.5, -19.6, 90)
+	B("lf_deck", -18.2, -7.55, 0, {"size": [1.5, 1.0, 0.45]})                    # a pier, out into the painted sea
+	k.b("beach_parasol", -14.7, -14.6, 0, {"look": 1, "loose": true})
+	k.b("sand_pile", -14.0, -17.9, 30, {"size": [0.46, 0.5, 0.46], "loose": true})
+	# the queue at the claims desk
+	k.b("queue_rope", -6.7, 12.75, 0, {"loose": true})
+	k.b("queue_rope", -4.6, 12.75, 0, {"loose": true})
+	# two sorting tables
+	k.b("folding_table", 18.9, -19.6, 0, {"loose": true})
+	k.b("folding_table", 26.9, -16.5, 90, {"loose": true})
+	# rugs: whatever was lost with a floor under it. Fixed, much larger than the ones one can be
+	rug("rug_rectangle_stripes_A", 0.0, 17.45, 0, 6, 2.7, 0.95)                    # the clerk's runner
+	rug("rug_oval_A", 7.5, 17.0, 0, 9, 1.35, 1.5)                                  # ...and the corner to wait in
+	rug("rug_oval_B", -21.7, 17.9, 0, 7, 1.6, 1.75)                                # Lost Sleep: ghost stories round a lantern
+	rug("rug_rectangle_A", -13.9, 17.9, 0, 10, 1.7, 1.75)                          # the pillow fight
+	rug("rug_oval_A", -26.4, 17.4, 90, 8, 1.1, 1.2)                                # the reading corner
+	rug("rug_rectangle_B", -23.3, -19.6, 12, 2, 1.55, 1.7)                         # Lost at Sea: a living room adrift
+	rug("rug_oval_B", 7.6, -21.9, 0, 4, 1.1, 0.9)                                  # Lost Way: somebody settled down here
+	rug("rug_rectangle_A", 22.1, 2.6, 90, 1, 2.2, 1.15)                            # Lost Battles: the battlefield
+	rug("rug_rectangle_B", 12.4, 17.4, 90, 8, 1.2, 1.1)                            # Lost Appetite: the corner for afterwards
 	# a wood of road signs
 	var kinds := ["sign_stop", "sign_yield", "sign_noentry", "sign_oneway", "sign_deadend", "sign_crossing", "sign_railroad", "sign_noparking", "sign_demons", "sign_speed"]
-	var spots := [[-9.6, -19.6], [-7.4, -17.6], [-9.9, -16.2], [-5.2, -19.2], [-6.7, -14.9], [-3.4, -17.0], [-1.3, -19.4], [-4.0, -14.0], [-0.9, -15.6], [1.1, -17.7], [2.0, -14.6], [3.6, -18.4], [-9.0, -13.4], [4.4, -15.6], [-1.6, -12.9], [-2.2, -21.0], [-7.6, -20.8]]
+	var spots := [[-9.6, -19.3], [-7.4, -17.8], [-10.0, -16.4], [-4.9, -19.6], [-6.7, -14.9], [-3.2, -16.6], [-1.5, -19.6], [-3.6, -14.0], [-1.1, -15.4], [1.3, -17.7], [2.2, -14.6], [4.0, -18.4], [-9.4, -13.2], [4.6, -15.6], [-1.9, -12.9], [-2.2, -21.6], [-7.6, -21.0]]
 	for i in spots.size():
 		k.b(kinds[i % 10], spots[i][0], spots[i][1], fposmod(i * 137.5, 360.0), {"look": i % 4 if kinds[i % 10] != "sign_speed" else i % 3, "pad": 0.2})
+
+
+func rug(id: String, x: float, z: float, yaw: float, style: int, wide: float, deep: float) -> void:
+	k.m("furniture/" + id, x, z, yaw, {"size": [wide, 0.7, deep], "style": style, "loose": true})
 
 
 func _lamps() -> void:
@@ -263,6 +286,7 @@ func _lamps() -> void:
 const FRONT := {"sport_tricycle": 270.0}
 const TOP := 0.76                # on a table or a bedside cabinet
 const BED := 0.5                 # on a bed
+const SORT := 0.8                # on a folding table
 
 # What lies on a rack. A rack is [x, z, yaw, look, width]; its bays count along its own x; `side` 1 is its front half, -1 its back half, 0 the middle.
 # An id may carry "*1.2" (a scale) and "@90" (turned).
@@ -334,50 +358,59 @@ func _clutter() -> void:
 	print("%d loose things of %d kinds; not made yet: %s" % [n, kinds.size(), missing])
 
 
-# Lost Sleep: a ward of beds nobody sleeps in, heads to the walls, a cabinet between every two and a pair of socks beside some.
+# Lost Sleep: a ward of beds nobody sleeps in, numbered, heads to the walls. In the middle nobody sleeps either.
 func _c_sleep() -> void:
 	for x: float in [-26.8, -24.0, -21.2, -18.4, -11.9]:
 		group([["furniture/bed_single_B", x, 22.6, 180]])
 	group([["furniture/bed_double_A", -15.0, 22.6, 180]])
-	for b: Array in [[-22.9, 0], [-20.5, 0], [-14.6, 0], [-12.4, 0]]:
-		group([["furniture/bed_single_B", b[0], 13.45, b[1]]])
-	for x: float in [-25.4, -22.6, -19.8, -16.9, -13.2]:
-		group([["furniture/cabinet_small", x, 23.4, 180]])
-	for x: float in [-21.7, -13.5]:
-		group([["furniture/cabinet_small", x, 12.6, 0]])
+	for x: float in [-22.9, -20.5, -14.9, -12.4]:
+		group([["furniture/bed_single_B", x, 13.45, 0]])
+	for x: float in [-25.4, -19.8, -13.2]:
+		group([["furniture/cabinet_small", x, 23.4, 180], ["furniture/lamp_table", x, 23.4, 180, TOP]])
+	for x: float in [-21.7, -13.65]:
+		group([["furniture/cabinet_small", x, 12.6, 0], ["furniture/lamp_table", x, 12.6, 0, TOP]])
 	group([
-		["furniture/lamp_table", -25.4, 23.4, 180, TOP], ["furniture/lamp_table", -19.8, 23.4, 180, TOP], ["furniture/lamp_table", -13.2, 23.4, 180, TOP], ["furniture/lamp_table", -21.7, 12.6, 0, TOP],
-		["plush_raccoon", -26.8, 22.9, 190, BED], ["pool_ducky_yellow", -15.4, 22.7, 160, BED], ["band_accordion", -20.5, 13.3, 20, BED],
-		["lost_socks_stripes", -25.7, 21.2, 40], ["lost_socks_argyle", -17.5, 21.6, 120], ["lost_socks_argyle", -19.6, 14.9, 10],
+		# tucked in: a surfboard's worth of ducks, somebody's accordion, a knight's shield
+		["plush_raccoon", -26.8, 22.9, 190, BED], ["pool_ducky_yellow", -15.6, 22.9, 175, BED], ["pool_ducky_yellow", -14.9, 22.8, 185, BED], ["band_accordion", -20.5, 13.2, 20, BED],
+		# socks beside the beds, where they were taken off
+		["lost_socks_stripes", -25.6, 21.4, 40], ["lost_socks_argyle", -17.2, 21.6, 120], ["lost_socks_argyle", -21.7, 14.4, 10], ["lost_socks_stripes", -13.7, 14.5, 80],
+		# ghost stories: a lantern on the rug, everybody round it, a pillow each
+		["halloween/lantern_standing", -21.7, 17.9, 0], ["plush_raccoon", -22.9, 17.2, 60], ["sarge_penguin", -21.7, 16.8, 0], ["pool_ducky_yellow", -20.5, 17.2, 300], ["plush_raccoon", -20.3, 18.4, 245], ["lost_backpack_purple", -22.9, 18.8, 120],
+		["furniture/pillow_A", -21.0, 19.2, 200], ["furniture/pillow_A", -22.2, 19.2, 160], ["lost_socks_stripes", -21.2, 18.7, 20],
+		# the pillow fight: one bed on the rug, pillows everywhere but on it
+		["furniture/bed_single_B", -13.9, 17.8, 90], ["furniture/pillow_A", -15.6, 17.0, 20], ["furniture/pillow_A", -15.3, 18.9, 75], ["furniture/pillow_A", -12.6, 16.9, 310], ["furniture/pillow_A", -13.3, 18.9, 200], ["furniture/pillow_A", -16.6, 18.1, 140],
 		# somebody waits up in the corner
-		["rocking_chair", -26.6, 17.4, 70], ["furniture/lamp_standing", -27.3, 16.1, 90], ["furniture/cabinet_small", -27.3, 18.6, 90],
-		# the pillow fight, and the bed it started from
-		["furniture/bed_single_B", -14.1, 18.2, 74], ["furniture/pillow_A", -16.6, 17.4, 20], ["furniture/pillow_A", -16.0, 19.3, 75], ["furniture/pillow_A", -18.0, 17.9, 310],
-		# two more in the middle, where there was still room
-		["furniture/bed_single_B", -22.7, 17.7, 0], ["furniture/bed_single_B", -20.1, 17.7, 0], ["furniture/cabinet_small", -21.4, 16.9, 0], ["furniture/lamp_table", -21.4, 16.9, 0, TOP],
-		# strayed
-		["furniture/armchair", -11.6, 15.6, 220], ["dungeon/trunk_medium_A", -24.0, 20.7, 182], ["sport_tricycle", -18.4, 19.4, 35], ["lost_umbrella_yellow", -24.8, 18.6, 60],
-		["beach_surfboard", -10.6, 17.2, 270], ["lost_suitcase_teal", -21.2, 20.6, 170], ["weapon_shield_round", -24.8, 16.4, 40], ["halloween/lantern_standing", -10.7, 21.6, 0],
+		["rocking_chair", -26.5, 17.5, 70], ["furniture/lamp_standing", -27.3, 16.1, 90], ["furniture/cabinet_small", -27.4, 18.9, 90], ["restaurant/plate_dirty", -27.4, 18.9, 0, TOP],
+		# strayed: luggage at the foot of a bed, a board that needed a rest, a tricycle that was here first
+		["dungeon/trunk_medium_A", -24.0, 20.6, 182], ["lost_suitcase_teal", -22.6, 21.9, 175], ["lost_umbrella_yellow", -27.0, 20.3, 60], ["sport_tricycle", -19.3, 15.7, 35], ["beach_surfboard", -10.6, 16.9, 270], ["weapon_shield_heater", -11.9, 22.5, 0, BED],
+		["furniture/armchair", -11.4, 15.2, 235],
 	])
 
 
-# Lost Appetite: a canteen where everybody got up and left. Two long tables, plates half full, the kitchen along the wall.
+# Lost Appetite: a canteen where everybody got up and left. A birthday nobody came to, a queue of plates, the kitchen along the wall.
 func _c_appetite() -> void:
-	for t: Array in [[14.6, 15.6], [21.8, 15.4]]:
-		group([["restaurant/kitchentable_A_large", t[0], t[1], 0], ["restaurant/chair_B", t[0] - 0.6, t[1] - 1.1, 4], ["restaurant/chair_B", t[0] + 0.65, t[1] - 1.2, 350], ["restaurant/chair_B", t[0] - 0.7, t[1] + 1.15, 172], ["restaurant/chair_B", t[0] + 0.8, t[1] + 1.35, 205],
-				["restaurant/food_burger", t[0] - 0.62, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] + 0.6, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] - 0.6, t[1] + 0.36, 0, TOP], ["restaurant/food_burger", t[0] + 0.62, t[1] + 0.36, 180, TOP]])
-	for t: Array in [[14.9, 19.4], [21.4, 19.3]]:
-		group([["restaurant/kitchentable_A_large", t[0], t[1], 0], ["restaurant/chair_B", t[0] - 0.55, t[1] - 1.1, 6], ["restaurant/chair_B", t[0] + 0.6, t[1] + 1.15, 176], ["restaurant/plate_dirty", t[0] - 0.55, t[1] - 0.3, 0, TOP], ["restaurant/plate_dirty", t[0] + 0.6, t[1] + 0.36, 0, TOP]])
+	# (dinner for eight, two of them never sat down)
+	for t: Array in [[15.4, 15.6], [15.5, 19.3]]:
+		group([["restaurant/kitchentable_A_large", t[0], t[1], 0], ["restaurant/chair_B", t[0] - 0.6, t[1] - 1.1, 4], ["restaurant/chair_B", t[0] - 0.7, t[1] + 1.15, 172], ["restaurant/chair_B", t[0] + 0.8, t[1] + 1.35, 205],
+				["restaurant/food_burger", t[0] - 0.62, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] + 0.6, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] - 0.6, t[1] + 0.36, 0, TOP]])
 	group([
-		# the kitchen
+		["restaurant/chair_B", 16.1, 14.4, 350], ["restaurant/food_burger", 16.0, 15.95, 180, TOP],
+		# the birthday: a cake, the presents, and the guests that did come
+		["restaurant/kitchentable_A_large", 22.0, 15.6, 0], ["cake_layer", 22.0, 15.6, 0, TOP], ["restaurant/plate_dirty", 21.2, 15.9, 0, TOP], ["restaurant/plate_dirty", 22.8, 15.3, 0, TOP],
+		["restaurant/chair_B", 21.4, 14.5, 0], ["sarge_penguin", 22.7, 14.4, 350], ["restaurant/chair_B", 21.4, 16.75, 180], ["plush_raccoon", 22.7, 16.7, 190], ["restaurant/chair_B", 23.6, 15.6, 270],
+		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.8, 15.3, 48, 0.66],
+		# seconds: everything that had wheels or a handle got in line for the oven
+		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.3, 19.3, 0, TOP], ["restaurant/plate_dirty", 21.3, 19.3, 30, TOP + 0.09], ["restaurant/plate_dirty", 21.3, 19.3, 60, TOP + 0.18], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
 		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
-		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["furniture/cabinet_small", 17.8, 23.4, 180], ["restaurant/plate_dirty", 17.8, 23.4, 180, TOP], ["restaurant/plate_dirty", 17.8, 23.4, 200, TOP + 0.09],
-		["wheelie_bin", 16.2, 23.4, 180], ["beach_cooler", 13.8, 23.4, 180],
+		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["wheelie_bin", 16.2, 23.4, 180], ["wheelie_bin", 15.4, 23.4, 176],
+		# picnic things that never got to the picnic
+		["beach_cooler", 13.8, 23.3, 180], ["lost_umbrella_yellow", 13.4, 21.9, 30],
 		# deliveries that came too late
-		["crate", 27.2, 13.6, 90], ["crate", 27.2, 14.6, 88], ["crate", 27.2, 14.1, 92, 0.91], ["barrel", 27.2, 16.0, 0], ["city/box_A", 27.2, 18.4, 90], ["beach_cooler", 14.8, 12.7, 0],
+		["crate", 27.2, 13.4, 90], ["crate", 27.2, 14.4, 88], ["crate", 27.2, 13.9, 92, 0.91], ["barrel", 27.2, 15.6, 0], ["barrel", 27.1, 16.65, 40], ["city/box_A", 27.2, 18.0, 90],
+		# the corner for afterwards
+		["furniture/armchair", 11.3, 16.6, 95], ["furniture/armchair", 11.4, 18.0, 80], ["furniture/lamp_standing", 11.0, 15.4, 90],
 		# strayed
-		["furniture/armchair", 25.0, 18.0, 250], ["weapon_shield_round", 11.0, 13.2, 45], ["furniture/bed_single_B", 11.5, 16.0, 90], ["beach_ring", 18.2, 17.4, 0], ["lost_suitcase_burgundy", 24.4, 13.0, 200], ["winter_present_box", 11.0, 21.2, 90],
-		["sarge_penguin", 14.9, 19.2, 170, TOP], ["furniture/lamp_standing", 27.2, 20.8, 270],
+		["weapon_shield_round", 13.9, 13.0, 45], ["beach_ring", 24.6, 18.2, 0], ["lost_suitcase_burgundy", 22.9, 12.9, 170], ["dungeon/trunk_medium_A", 11.2, 21.6, 90],
 	])
 
 
@@ -385,49 +418,40 @@ func _c_appetite() -> void:
 func _c_youth() -> void:
 	var a: Array = YOUTH_RACKS[0]
 	shelf(a, 0, 1, 1, ["sandbox_excavator", "sandbox_pail"])
-	shelf(a, 0, 1, -1, ["sandbox_pail", "pool_ducky_yellow"])
 	shelf(a, 0, 3, 1, ["plush_raccoon", "sarge_penguin", "plush_raccoon"])
 	shelf(a, 0, 3, -1, ["lost_marbles", "sport_basketball"])
-	shelf(a, 0, 5, 1, ["pool_ducky_yellow", "pool_ducky_yellow", "pool_ducky_yellow"])
-	shelf(a, 0, 5, -1, ["winter_present_box"])
 	shelf(a, 1, 0, 0, ["sport_tricycle", "sport_beachball"])
 	shelf(a, 1, 2, 1, ["band_xylophone", "sport_basketball"])
-	shelf(a, 1, 3, 0, ["sport_beachball", "winter_present_box"])
-	shelf(a, 1, 5, 0, ["city/box_A", "sarge_penguin"])
 	shelf(a, 2, 0, 0, ["winter_sled@0", "sport_beachball"])
 	shelf(a, 2, 2, 0, ["dungeon/trunk_medium_A", "winter_present_box"])
 	shelf(a, 2, 4, 0, ["winter_sled@0", "winter_sled@0"])
 	var b: Array = YOUTH_RACKS[1]
 	shelf(b, 0, 0, 1, ["sport_basketball", "sport_basketball", "sport_basketball"])
-	shelf(b, 0, 0, -1, ["lost_marbles", "lost_backpack_purple"])
 	shelf(b, 0, 1, 1, ["sarge_penguin", "sandbox_pail"])
-	shelf(b, 0, 1, -1, ["furniture/pillow_A", "restaurant/plate_dirty"])
 	shelf(b, 0, 4, 1, ["lost_marbles", "plush_raccoon"])
-	shelf(b, 0, 4, -1, ["sandbox_excavator", "lost_socks_stripes"])
 	shelf(b, 1, 0, 0, ["winter_present_box", "winter_present_box", "winter_present_box"])
 	shelf(b, 1, 2, 0, ["weapon_shield_heater@0", "sport_beachball"])
 	shelf(b, 1, 4, 0, ["band_bassdrum"])
-	shelf(b, 2, 0, 0, ["city/box_A", "city/box_B"])
 	shelf(b, 2, 2, 0, ["sport_bicycle"])
 	shelf(b, 2, 4, 0, ["lost_umbrella_blue"])
 	var c: Array = YOUTH_RACKS[2]
 	shelf(c, 0, 0, 1, ["pool_ducky_yellow", "sandbox_excavator"])
-	shelf(c, 0, 0, -1, ["sport_basketball", "sandbox_pail"])
 	shelf(c, 0, 3, 1, ["sport_basketball", "sarge_penguin"])
-	shelf(c, 0, 3, -1, ["winter_present_box", "lost_marbles"])
 	shelf(c, 0, 4, 1, ["cake_layer", "lost_marbles"])
-	shelf(c, 0, 4, -1, ["sport_basketball"])
 	shelf(c, 1, 1, 0, ["sport_tricycle", "sport_beachball"])
-	shelf(c, 1, 2, 0, ["sport_beachball", "lost_suitcase_teal"])
 	shelf(c, 1, 3, 0, ["winter_present_box"])
-	shelf(c, 1, 5, 0, ["winter_present_box", "crate"])
 	shelf(c, 2, 1, 0, ["furniture/armchair"])
 	shelf(c, 2, 3, 0, ["pool_mattress_blue"])
 	shelf(c, 2, 5, 0, ["city/box_B"])
-	row(["sport_tricycle", "sport_tricycle", "sport_bicycle", "", "", "winter_sled", "sport_tricycle"], -23.2, 11.25, -14.2, 11.25, 180)   # parked along the partition
+	# parked between the lines along the partition
 	group([
+		["sport_tricycle", -23.2, 11.4, 180], ["sport_tricycle", -21.7, 11.4, 186], ["pool_ducky_yellow", -20.2, 11.4, 180], ["sport_tricycle", -15.7, 11.4, 174], ["winter_sled", -14.75, 11.2, 180],
 		["dungeon/trunk_large_A", -12.3, 11.0, 180], ["pteranodon_father_sky", -26.6, -2.2, 90],
-		["city/box_A", -27.3, -5.0, 90], ["city/box_B", -27.3, -4.1, 82], ["sport_beachball", -27.3, 1.8, 0], ["restaurant/chair_B", -27.2, 3.4, 90], ["lost_suitcase_brown", -27.4, 4.3, 90],
+		# the road for small wheels: a digger, a digger, a hold-up
+		["sandbox_excavator", -21.6, 0.05, 262], ["sandbox_excavator", -18.4, -0.35, 170], ["sport_tricycle", -20.3, -1.5, 90], ["sarge_penguin", -22.6, -0.7, 0], ["sandbox_pail", -20.7, -0.7, 0], ["sandbox_pail", -20.1, -0.7, 60],
+		# hopscotch: somebody is about to jump, the others look on
+		["plush_raccoon", -12.9, 4.3, 270], ["sport_basketball", -14.7, 3.1, 0], ["sport_basketball", -16.2, 5.5, 0], ["lost_backpack_purple", -17.6, 3.1, 180], ["lost_marbles", -18.6, 5.5, 20], ["lost_socks_argyle", -15.4, 5.5, 60],
+		["city/box_A", -27.3, -5.0, 90], ["city/box_B", -27.3, -4.1, 82], ["sport_beachball", -27.3, 1.8, 0], ["restaurant/chair_B", -27.2, 3.4, 90],
 	])
 
 
@@ -437,10 +461,7 @@ func _c_battles() -> void:
 	shelf(a, 0, 0, 1, ["weapon_mace", "weapon_mace"])
 	shelf(a, 0, 0, -1, ["weapon_sword"])
 	shelf(a, 0, 3, 1, ["weapon_shield_heater@0", "weapon_shield_heater@0"])
-	shelf(a, 0, 3, -1, ["weapon_quiver", "sport_basketball"])
 	shelf(a, 0, 4, 1, ["weapon_quiver", "weapon_quiver"])
-	shelf(a, 0, 4, -1, ["weapon_sword"])
-	shelf(a, 1, 1, 0, ["weapon_shield_round", "weapon_shield_round"])
 	shelf(a, 1, 2, 1, ["weapon_sword"])
 	shelf(a, 1, 2, -1, ["furniture/pillow_A", "furniture/pillow_A"])
 	shelf(a, 1, 3, 0, ["dungeon/trunk_large_A"])
@@ -449,82 +470,95 @@ func _c_battles() -> void:
 	shelf(a, 2, 4, 0, ["barrel"])
 	var b: Array = FIGHT_RACKS[1]
 	shelf(b, 0, 1, 1, ["weapon_shield_heater@0", "weapon_quiver"])
-	shelf(b, 0, 1, -1, ["weapon_mace"])
 	shelf(b, 0, 3, 1, ["weapon_sword"])
-	shelf(b, 0, 3, -1, ["pool_ducky_yellow", "weapon_shield_heater@0"])
 	shelf(b, 0, 5, 1, ["weapon_mace", "weapon_quiver"])
 	shelf(b, 0, 5, -1, ["lost_backpack_purple"])
 	shelf(b, 1, 0, 0, ["weapon_shield_round", "weapon_shield_round"])
 	shelf(b, 1, 2, 1, ["weapon_sword"])
 	shelf(b, 1, 3, 0, ["crate", "winter_present_box"])
-	shelf(b, 1, 5, 0, ["restaurant/plate_dirty", "weapon_mace"])
 	shelf(b, 2, 1, 0, ["dungeon/trunk_medium_A", "weapon_shield_round"])
 	shelf(b, 2, 3, 0, ["furniture/armchair"])
 	shelf(b, 2, 5, 0, ["crate"])
 	var c: Array = FIGHT_RACKS[2]
 	shelf(c, 0, 0, 1, ["weapon_sword"])
-	shelf(c, 0, 0, -1, ["weapon_shield_heater@0"])
 	shelf(c, 0, 1, 1, ["weapon_quiver", "weapon_quiver", "weapon_quiver"])
 	shelf(c, 0, 1, -1, ["plush_raccoon"])
 	shelf(c, 0, 4, 1, ["weapon_shield_heater@0", "weapon_mace"])
-	shelf(c, 0, 4, -1, ["sport_basketball"])
 	shelf(c, 1, 0, 0, ["weapon_shield_round"])
 	shelf(c, 1, 2, 0, ["dungeon/trunk_large_A"])
-	shelf(c, 1, 4, 0, ["weapon_shield_round", "city/box_B"])
 	shelf(c, 2, 1, 0, ["barrel", "barrel"])
 	shelf(c, 2, 3, 0, ["dungeon/trunk_medium_A"])
 	shelf(c, 2, 5, 0, ["winter_sled@90"])
 	group([   # the standards along the east wall, the yard to practise in at the south end
 		["medieval/flag_red", 27.3, -2.9, 270], ["medieval/flag_blue", 27.3, -0.9, 270], ["medieval/flag_red", 27.3, 1.1, 270], ["medieval/flag_blue", 27.3, 3.1, 270], ["weaponrack_armed", 27.3, 5.0, 270], ["weaponrack_armed", 27.3, 6.6, 270], ["med_dummy", 27.2, 8.6, 262],
-		["medieval/target", 21.2, 11.1, 180], ["medieval/target", 22.9, 11.1, 176], ["med_dummy", 14.6, 11.0, 190], ["crate", 11.6, 9.9, 20],
-		["barrel", 27.2, -5.0, 200], ["city/bench", 23.4, -5.35, 0], ["furniture/pillow_A", 23.6, -4.5, 200], ["crate", 13.4, -5.2, 6], ["lost_backpack_purple", 24.8, -5.3, 20],
+		["medieval/target", 21.2, 11.1, 180], ["medieval/target", 22.9, 11.1, 176], ["med_dummy", 14.6, 11.0, 190], ["weapon_quiver", 22.1, 11.2, 180],
+		# the great battle on the rug: nine ducks against two penguins and a raccoon. It has been going on for years
+		["pool_ducky_yellow", 21.5, 4.6, 180], ["pool_ducky_yellow", 22.1, 4.5, 180], ["pool_ducky_yellow", 22.7, 4.6, 180], ["pool_ducky_yellow", 21.8, 5.3, 176], ["pool_ducky_yellow", 22.4, 5.3, 184], ["pool_ducky_yellow", 22.1, 6.1, 180, 0.0, 1.5],
+		["sarge_penguin", 21.6, 0.8, 0], ["sarge_penguin", 22.6, 0.8, 0], ["plush_raccoon", 22.1, 0.2, 0], ["weapon_shield_round", 22.1, 1.5, 0],
+		# those who crossed the line, and were asked to wait here
+		["city/bench", 23.4, -5.35, 0], ["lost_suitcase_brown", 24.8, -5.4, 8], ["lost_backpack_purple", 22.0, -5.4, 20], ["sport_beachball", 15.9, -4.9, 0], ["barrel", 27.2, -5.0, 200], ["crate", 13.4, -5.2, 6],
 	])
 
 
-# Lost at Sea: a beach without a sea. A row of ducks sets off for the boat.
+# Lost at Sea: a beach, and the sea painted on the floor. A row of ducks sets off, a living room is already far out.
 func _c_sea() -> void:
 	group([
-		["pool_ducky_yellow", -21.0, -8.9, 285, 0.0, 1.5], ["pool_ducky_yellow", -20.3, -8.8, 280], ["pool_ducky_yellow", -19.7, -8.65, 278], ["pool_ducky_yellow", -19.0, -8.6, 272], ["pool_ducky_yellow", -18.3, -8.7, 262], ["sarge_penguin", -17.5, -8.9, 255],
-		["beach_lounger", -13.6, -13.4, 300], ["beach_lounger", -13.3, -15.8, 292], ["beach_cooler", -12.3, -14.6, 290], ["lost_umbrella_yellow", -13.4, -11.9, 200], ["lost_backpack_purple", -12.1, -16.9, 260],
-		["beach_ring", -26.7, -12.4, 0], ["beach_ring", -26.6, -13.8, 0], ["pool_mattress_blue", -26.7, -20.2, 0], ["pool_mattress_blue", -25.8, -20.4, 6],
-		["sport_beachball", -20.3, -22.6, 0], ["sport_beachball", -17.7, -19.4, 0], ["sandbox_pail", -15.4, -10.8, 200], ["sandbox_pail", -16.3, -11.3, 60],
-		["barrel", -27.3, -6.9, 0], ["dungeon/trunk_large_A", -13.0, -20.6, 270], ["beach_cooler", -22.6, -22.9, 10],
-		# strayed: somebody's evening at home
-		["furniture/armchair", -18.6, -20.4, 20], ["furniture/lamp_standing", -19.9, -20.6, 0], ["furniture/cabinet_small", -17.4, -20.9, 10], ["restaurant/plate_dirty", -17.4, -20.9, 0, TOP], ["lost_socks_stripes", -18.9, -19.2, 70],
-		["lost_suitcase_brown", -14.1, -22.9, 5], ["weapon_shield_round", -24.6, -15.6, 0],
+		["pool_ducky_yellow", -20.6, -11.3, 278, 0.0, 1.5], ["pool_ducky_yellow", -19.6, -11.15, 276], ["pool_ducky_yellow", -18.9, -11.05, 272], ["pool_ducky_yellow", -18.2, -11.05, 268], ["pool_ducky_yellow", -17.4, -11.2, 262], ["pool_ducky_yellow", -16.4, -11.4, 262], ["sarge_penguin", -15.2, -11.7, 262],
+		# at the pier: what somebody meant to take along
+		["dungeon/trunk_medium_A", -16.8, -7.6, 90, 0.3], ["lost_suitcase_brown", -17.9, -7.35, 0, 0.3], ["halloween/lantern_standing", -20.1, -7.2, 0, 0.3],
+		# under the parasol
+		["beach_lounger", -14.0, -13.3, 280], ["beach_lounger", -14.0, -15.7, 272], ["beach_cooler", -12.7, -14.5, 270], ["lost_backpack_purple", -12.5, -13.0, 260], ["lost_socks_stripes", -12.7, -15.9, 200],
+		# the sand castle's building site
+		["sandbox_pail", -15.4, -18.4, 60], ["sandbox_pail", -12.8, -17.6, 0], ["sandbox_excavator", -15.3, -17.4, 100], ["sport_beachball", -12.4, -21.9, 0],
+		# adrift: somebody's evening at home
+		["furniture/armchair", -23.9, -19.7, 100], ["furniture/lamp_standing", -24.4, -18.6, 0], ["furniture/cabinet_small", -22.6, -20.3, 10], ["restaurant/plate_dirty", -22.6, -20.3, 0, TOP], ["plush_raccoon", -22.4, -18.9, 280],
+		["pool_mattress_blue", -25.9, -15.6, 70], ["beach_ring", -20.7, -21.9, 0], ["beach_ring", -26.5, -10.9, 0], ["weapon_shield_round", -26.6, -21.9, 0],
+		["barrel", -27.2, -6.9, 0], ["barrel", -26.15, -7.0, 40], ["dungeon/trunk_large_A", -16.0, -23.0, 0], ["beach_cooler", -22.6, -23.1, 10],
 	])
-	row(["beach_surfboard", "beach_surfboard", "beach_surfboard"], -27.4, -15.2, -27.4, -17.6, 90)
+	row(["beach_surfboard", "beach_surfboard"], -27.4, -12.6, -27.4, -13.8, 90)
 
 
-# Lost Way: what people carried when they took the wrong turn.
+# Lost Way: what people carried when they took the wrong turn, and the one who gave up and moved in.
 func _c_way() -> void:
 	group([
-		["sport_bicycle", -8.4, -18.9, 30], ["lost_backpack_purple", -5.9, -17.1, 40], ["halloween/lantern_standing", -7.2, -16.1, 0], ["halloween/lantern_standing", -2.7, -15.0, 40], ["halloween/lantern_standing", 0.6, -16.4, 80],
-		["dungeon/trunk_medium_A", -4.9, -15.6, 20], ["lost_suitcase_brown", 2.9, -16.8, 70], ["lost_suitcase_burgundy", 3.2, -13.3, 340], ["lost_umbrella_red", 1.5, -13.2, 30], ["lost_suitcase_teal", -6.2, -22.7, 175],
-		["furniture/bed_single_B", -4.2, -22.9, 90], ["sport_tricycle", -10.2, -14.6, 60], ["beach_cooler", 6.9, -22.9, 0], ["city/bench", 9.4, -12.8, 180], ["halloween/lantern_standing", 7.6, -12.6, 0], ["wheelie_bin", 10.3, -23.3, 180], ["outhouse_prop", 8.9, -19.8, 200],
-		["winter_sled", 0.3, -20.6, 70], ["furniture/lamp_standing", -8.0, -13.0, 0], ["crate", -10.2, -22.9, 95],
+		# the camp under the gallery, by the stair: a bed, a light, everything one needs
+		["furniture/bed_single_B", 6.6, -22.9, 90], ["halloween/lantern_standing", 8.6, -21.9, 0], ["dungeon/trunk_large_A", 9.1, -23.3, 0], ["lost_socks_argyle", 8.0, -22.5, 40], ["lost_backpack_purple", 5.2, -22.2, 160], ["outhouse_prop", 9.9, -19.8, 200],
+		# along the dashed path, each a little more lost than the last
+		["sport_bicycle", -9.5, -14.7, 20], ["halloween/lantern_standing", -7.9, -16.0, 0], ["lost_suitcase_teal", -4.4, -18.0, 70], ["dungeon/trunk_medium_A", -7.7, -19.3, 20], ["lost_umbrella_red", -5.6, -21.4, 200],
+		["halloween/lantern_standing", 0.3, -19.5, 40], ["lost_suitcase_burgundy", 0.8, -16.6, 340], ["lost_suitcase_brown", 4.2, -17.0, 70], ["halloween/lantern_standing", -2.5, -15.0, 80], ["lost_backpack_purple", 1.6, -13.5, 200],
+		# those who sat down to wait for somebody who knows the way
+		["city/bench", 8.6, -12.8, 180], ["furniture/lamp_standing", 7.2, -12.7, 0], ["sarge_penguin", 9.9, -12.9, 180],
+		["sport_tricycle", -10.2, -17.9, 60], ["crate", -10.2, -22.9, 95], ["winter_sled", -4.4, -23.0, 85], ["wheelie_bin", 10.3, -23.3, 180],
 	])
 
 
-# The sorting room: what came in last night, on the loop, in heaps and on the tables.
+# The sorting room: what came in last night, on the loop, on the tables, and in the bays where it belongs, more or less.
 func _c_sorting() -> void:
-	for e: Array in [["lost_suitcase_brown", 9.0, -14.5, 0], ["dungeon/trunk_medium_A", 12.6, -14.5, 0], ["lost_backpack_purple", 15.2, -14.5, 90], ["city/box_B", 17.6, -14.5, 0], ["lost_suitcase_teal", 20.4, -14.5, 10], ["lost_suitcase_burgundy", 18.2, -17.5, 0], ["lost_suitcase_teal", 15.6, -17.5, 80], ["city/box_B", 13.2, -17.5, 0], ["lost_suitcase_brown", 9.6, -17.5, 5]]:
+	for e: Array in [["lost_suitcase_brown", 9.0, -14.5, 0], ["dungeon/trunk_medium_A", 12.6, -14.5, 0], ["lost_backpack_purple", 15.2, -14.5, 90], ["city/box_B", 17.6, -14.5, 0], ["lost_suitcase_teal", 20.4, -14.5, 10], ["lost_suitcase_burgundy", 18.2, -17.5, 0],
+			["lost_suitcase_teal", 15.6, -17.5, 80], ["city/box_B", 13.2, -17.5, 0], ["lost_suitcase_brown", 7.6, -17.5, 5]]:
 		group([[e[0], e[1], e[2], e[3], 0.6]])
-	row(["lost_suitcase_teal", "lost_suitcase_burgundy", "lost_suitcase_brown", "lost_suitcase_teal"], 27.2, -22.6, 27.2, -19.2, 270)
-	row(["crate", "crate", "barrel", "barrel"], 12.0, -23.3, 15.2, -23.3, 0)
-	row(["wheelie_bin", "wheelie_bin", "wheelie_bin"], 27.4, -13.4, 27.4, -11.4, 270)
-	row(["city/box_A", "city/box_B", "city/box_A", "", "furniture/lamp_standing", "lost_backpack_purple"], 12.0, -6.9, 17.0, -6.8, 180)
 	group([
-		["dungeon/trunk_large_A", 25.2, -23.2, 0], ["dungeon/trunk_large_A", 23.9, -23.2, 4], ["dungeon/trunk_medium_A", 24.5, -23.2, 3, 0.76],
-		["city/box_A", 22.2, -23.3, 0], ["city/box_B", 21.2, -23.3, 8], ["crate", 12.5, -23.3, 4, 0.91],
-		["restaurant/kitchentable_A_large", 19.5, -20.6, 0], ["lost_socks_argyle", 18.8, -20.5, 0, TOP], ["lost_socks_stripes", 19.4, -20.8, 60, TOP], ["lost_marbles", 20.2, -20.5, 20, TOP],
-		["restaurant/kitchentable_A_large", 14.4, -10.0, 90], ["city/box_B", 14.4, -10.7, 84, TOP], ["lost_suitcase_burgundy", 14.4, -9.5, 95, TOP], ["restaurant/chair_B", 15.8, -9.8, 270], ["dungeon/trunk_medium_A", 14.5, -8.0, 170], ["crate", 18.9, -7.3, 4],
-		["restaurant/kitchentable_A_large", 26.8, -16.4, 90], ["city/box_B", 26.8, -17.0, 90, TOP], ["furniture/lamp_table", 26.9, -15.7, 270, TOP], ["restaurant/chair_B", 25.4, -16.4, 90],
-		["dungeon/trunk_large_A", 27.0, -7.3, 270], ["furniture/armchair", 23.2, -7.0, 180], ["barrel", 11.8, -9.9, 0], ["lost_umbrella_yellow", 22.6, -20.8, 200],
+		# NOT MINE
+		["city/box_A", 13.0, -7.0, 0], ["city/box_B", 14.1, -6.9, 6], ["crate", 13.0, -8.2, 4], ["dungeon/trunk_medium_A", 14.2, -8.1, 172],
+		# MAYBE MINE
+		["lost_suitcase_teal", 15.7, -6.75, 0], ["lost_suitcase_burgundy", 16.5, -6.75, 4], ["lost_suitcase_brown", 17.2, -7.2, 80], ["lost_backpack_purple", 15.8, -7.9, 20], ["lost_umbrella_blue", 16.8, -8.1, 200],
+		# MISC
+		["furniture/armchair", 22.7, -7.0, 180], ["furniture/lamp_standing", 23.9, -6.8, 0], ["sport_beachball", 23.8, -8.2, 0], ["barrel", 22.5, -8.3, 0],
+		# OTHER MISC (the same again)
+		["furniture/armchair", 25.5, -7.0, 180], ["furniture/lamp_standing", 26.7, -6.8, 0], ["sport_beachball", 26.6, -8.2, 0], ["barrel", 25.3, -8.3, 0],
+		# TODAY, TOMORROW, NEVER
+		["city/box_B", 13.6, -22.9, 8],
+		["crate", 17.6, -23.1, 0], ["crate", 18.5, -23.1, 5], ["barrel", 19.5, -23.1, 0], ["lost_suitcase_teal", 20.4, -22.7, 10],
+		["dungeon/trunk_large_A", 22.6, -23.1, 0], ["dungeon/trunk_medium_A", 22.6, -23.1, 3, 0.76], ["dungeon/trunk_large_A", 24.1, -23.1, 4], ["crate", 25.4, -23.1, 0], ["crate", 26.25, -23.2, 6], ["crate", 25.9, -23.1, 3, 0.91], ["city/box_A", 27.3, -23.2, 0], ["city/box_B", 27.0, -22.3, 90], ["lost_suitcase_burgundy", 23.9, -22.3, 175],
+		# the tables: one full of odd socks somebody pairs up, one for whatever rattles
+		["lost_socks_argyle", 18.2, -19.6, 0, SORT], ["lost_socks_stripes", 18.8, -19.55, 60, SORT], ["lost_socks_argyle", 19.4, -19.65, 130, SORT], ["restaurant/chair_B", 18.9, -18.75, 180],
+		["lost_marbles", 26.9, -17.0, 90, SORT], ["lost_marbles", 26.8, -16.52, 100, SORT], ["furniture/lamp_table", 27.0, -15.9, 270, SORT], ["restaurant/chair_B", 25.8, -16.5, 90],
+		["wheelie_bin", 27.4, -12.9, 270], ["wheelie_bin", 27.4, -11.9, 274],
+		["restaurant/kitchentable_A_large", 16.4, -11.2, 0], ["city/box_B", 15.8, -11.2, 4, TOP], ["lost_suitcase_burgundy", 16.9, -11.2, 5, TOP], ["restaurant/chair_B", 16.2, -12.3, 0],
 	])
 
 
-# The claims desk, the shelves behind it, and the bench where one waits.
+# The claims desk: things have got in line on the painted feet themselves. Behind it the clerk's corner, and what nobody ever asked for.
 func _c_claims() -> void:
 	var l: Array = CLAIM_RACKS[0]
 	var r: Array = CLAIM_RACKS[1]
@@ -534,11 +568,18 @@ func _c_claims() -> void:
 	shelf(l, 2, 0, 0, ["dungeon/trunk_medium_A", "city/box_B"])
 	shelf(r, 0, 1, 1, ["lost_marbles", "lost_marbles", "lost_marbles"])
 	shelf(r, 1, 0, 0, ["lost_socks_stripes", "lost_socks_argyle", "lost_socks_stripes"])
-	shelf(r, 2, 1, 0, ["city/box_A", "lost_umbrella_blue"])
+	shelf(r, 2, 1, 0, ["lost_umbrella_blue"])
 	group([
-		["restaurant/chair_B", -0.4, 17.1, 180], ["lost_backpack_purple", 2.5, 15.7, 180, 1.1], ["lost_socks_argyle", 0.9, 15.8, 185, 1.1], ["lost_umbrella_blue", -4.6, 17.2, 30],
-		["city/bench", -8.4, 13.4, 60], ["city/bench", 8.4, 13.4, 300], ["lost_suitcase_brown", -7.0, 12.9, 0], ["wheelie_bin", 9.4, 23.3, 200],
-		["lost_suitcase_burgundy", -9.3, 16.4, 90], ["dungeon/trunk_large_A", -9.2, 22.2, 90], ["furniture/armchair", 5.4, 19.2, 250], ["barrel", -3.7, 23.2, 0], ["furniture/lamp_standing", -4.4, 20.4, 90],
+		["lost_suitcase_burgundy", -1.55, 14.25, 0], ["sarge_penguin", -2.95, 13.75, 70], ["furniture/lamp_standing", -4.4, 13.6, 90], ["plush_raccoon", -5.85, 13.6, 90], ["barrel", -7.3, 13.6, 0],
+		["city/bench", 7.6, 13.0, 0], ["lost_umbrella_blue", 6.0, 13.0, 200], ["city/bench", -8.8, 16.3, 90],
+		["restaurant/chair_B", -0.4, 17.1, 180], ["lost_backpack_purple", 2.5, 15.7, 180, 1.1], ["lost_socks_argyle", 0.9, 15.8, 185, 1.1],
+		# the clerk's corner
+		["furniture/armchair", 8.3, 16.6, 235], ["rocking_chair", 6.7, 17.3, 110], ["furniture/cabinet_small", 9.4, 17.8, 270], ["furniture/lamp_table", 9.4, 17.8, 270, TOP], ["lost_socks_stripes", 7.5, 17.4, 20],
+		# nobody ever asked for these
+		["dungeon/trunk_large_A", -9.2, 22.6, 90], ["lost_suitcase_brown", -9.3, 21.5, 90], ["sport_bicycle", -4.6, 16.95, 85],
+		# KEEP CLEAR
+		["dungeon/trunk_large_A", -1.0, 22.4, 8], ["crate", 0.7, 22.7, 3], ["lost_suitcase_teal", 1.8, 22.2, 200],
+		["wheelie_bin", 9.4, 23.3, 200], ["barrel", 3.4, 23.3, 0],
 	])
 
 

@@ -135,6 +135,7 @@ static func barn(k: Dictionary, roof: bool) -> void:
 		_trusses(k)
 		_roof(k)
 		_eye(k)
+	_outside(k, roof)
 
 
 static func _walls(k: Dictionary, whole: bool) -> void:
@@ -236,35 +237,41 @@ static func _roof(k: Dictionary) -> void:
 			FK.quad(st, c.call(x0, a0), c.call(x1, a1), c.call(x1, b1), c.call(x0, b0), Vector3.DOWN)
 	FK.grp(st, 0.2)
 	# the nave, a round hole in the middle of it
-	var cut := sqrt(EYE_R * EYE_R - EYE.y * EYE.y)   # (where the hole's rim crosses the ridge)
 	var mid := 7.0
-	var xs := [-mid, -EYE_R]
+	_round_hole(EYE_R, NAVE, func(x0: float, x1: float, a0: float, b0: float, a1: float, b1: float) -> void: lay.call(false, x0, x1, a0, b0, a1, b1), mid)
+	# square lights: one in every bay of the aisles, and two in every bay of the nave but the middle one
+	for sg: float in [-1.0, 1.0]:
+		_lights(k, lay, true, sg, BAYS, -HX, HX, 18.0, NAVE, HZ)
+		_lights(k, lay, false, sg, NAVE_BAYS.slice(0, 3), -HX, -mid, NAVE_LIGHT, 0.0, NAVE)
+		_lights(k, lay, false, sg, NAVE_BAYS.slice(3), mid, HX, NAVE_LIGHT, 0.0, NAVE)
+
+
+# The two slopes of the nave from x -`far` to `far` and z -`deep` to `deep`, round a hole r across the skylight: lay(x0, x1, z from, to at x0, z from, to at x1),
+# each on one slope only.
+static func _round_hole(r: float, deep: float, lay: Callable, far: float) -> void:
+	var cut := sqrt(r * r - EYE.y * EYE.y)   # (where the hole's rim crosses the ridge)
+	var xs := [-far, -r]
 	for i in range(1, 24):
-		xs.append(-EYE_R * cos(PI * i / 24.0))
-	xs.append_array([EYE_R, mid, -cut, cut])
+		xs.append(-r * cos(PI * i / 24.0))
+	xs.append_array([r, far, -cut, cut])
 	xs.sort()
 	for i in xs.size() - 1:
 		var x0: float = xs[i]
 		var x1: float = xs[i + 1]
 		if x1 - x0 < 0.0005:
 			continue
-		var r0 := sqrt(maxf(EYE_R * EYE_R - x0 * x0, 0.0))
-		var r1 := sqrt(maxf(EYE_R * EYE_R - x1 * x1, 0.0))
-		if absf(x0 + x1) * 0.5 > EYE_R:
-			lay.call(false, x0, x1, -NAVE, 0.0, -NAVE, 0.0)
-			lay.call(false, x0, x1, 0.0, NAVE, 0.0, NAVE)
+		var r0 := sqrt(maxf(r * r - x0 * x0, 0.0))
+		var r1 := sqrt(maxf(r * r - x1 * x1, 0.0))
+		if absf(x0 + x1) * 0.5 > r:
+			lay.call(x0, x1, -deep, 0.0, -deep, 0.0)
+			lay.call(x0, x1, 0.0, deep, 0.0, deep)
 			continue
-		lay.call(false, x0, x1, -NAVE, EYE.y - r0, -NAVE, EYE.y - r1)
+		lay.call(x0, x1, -deep, EYE.y - r0, -deep, EYE.y - r1)
 		if absf(x0 + x1) * 0.5 > cut:
-			lay.call(false, x0, x1, minf(EYE.y + r0, 0.0), 0.0, minf(EYE.y + r1, 0.0), 0.0)
-			lay.call(false, x0, x1, 0.0, NAVE, 0.0, NAVE)
+			lay.call(x0, x1, minf(EYE.y + r0, 0.0), 0.0, minf(EYE.y + r1, 0.0), 0.0)
+			lay.call(x0, x1, 0.0, deep, 0.0, deep)
 		else:
-			lay.call(false, x0, x1, maxf(EYE.y + r0, 0.0), NAVE, maxf(EYE.y + r1, 0.0), NAVE)
-	# square lights: one in every bay of the aisles, and two in every bay of the nave but the middle one
-	for sg: float in [-1.0, 1.0]:
-		_lights(k, lay, true, sg, BAYS, -HX, HX, 18.0, NAVE, HZ)
-		_lights(k, lay, false, sg, NAVE_BAYS.slice(0, 3), -HX, -mid, NAVE_LIGHT, 0.0, NAVE)
-		_lights(k, lay, false, sg, NAVE_BAYS.slice(3), mid, HX, NAVE_LIGHT, 0.0, NAVE)
+			lay.call(x0, x1, maxf(EYE.y + r0, 0.0), deep, maxf(EYE.y + r1, 0.0), deep)
 
 
 # One slope's boards from x a to b and z near..far (on the side sg), with a light in the middle of each bay. Only its curb and the bar down its
@@ -355,25 +362,149 @@ static func _beam(k: Dictionary) -> void:
 			FK.quad(st, at.call(i, j / 4.0), at.call(i + 1, j / 4.0), at.call(i + 1, (j + 1) / 4.0), at.call(i, (j + 1) / 4.0), Vector3(cos(m), 0, sin(m)))
 
 
+# ---------------------------------------------------------------- the same barn from outside
+
+# Red boards, a slate roof, painted-on windows with noon in them: few large faces, for whoever puts the barn on a map and walks round it. It
+# throws no shadow (bucket lf_shell): the light inside comes past it, through the roof lights of the inside's own boards.
+const OUT := 0.4                         # how thick the walls are, their solids too
+const LIFT := 0.35                       # ...and the roof
+const JUT := 0.45                        # how far the roof stands out over them
+const SLATE := Color(0.33, 0.32, 0.335, 1.0)
+const TRIM := Color(0.9, 0.88, 0.82, 1.0)
+
+
+# The outside's section, from the ridge down one side to the ground: [z, y, color of the face from here to the next].
+static func _section() -> Array:
+	var a := NAVE + JUT
+	var ya := RIDGE - a * (RIDGE - SPRING) / NAVE + LIFT
+	var c := NAVE + 0.14
+	var line := func(z: float) -> float: return LEAN - (z - NAVE) * (LEAN - EAVES) / (HZ - NAVE) + LIFT
+	var e := HZ + OUT
+	return [[0.0, RIDGE + LIFT, SLATE], [a, ya, TRIM], [a, ya - 0.22, TRIM], [c, ya - 0.22, RED], [c, line.call(c), SLATE], [e + JUT, line.call(e + JUT), TRIM], [e + JUT, float(line.call(e + JUT)) - 0.22, TRIM],
+			[e, float(line.call(e + JUT)) - 0.22, RED], [e, -0.02, RED]]
+
+
+static func _outside(k: Dictionary, whole: bool) -> void:
+	var st := FK.s(k, "lf_shell")
+	var ex := HX + OUT
+	var ez := HZ + OUT
+	if not whole:   # walls only, their tops closed
+		for sg: float in [-1.0, 1.0]:
+			var xf := Transform3D(Basis(Vector3.UP, 0.0 if sg > 0.0 else PI), Vector3(0, 0, sg * ez))
+			face(st, xf, Rect2(-ex, -0.02, ex * 2.0, EAVES + 0.02), 0.0, RED, Vector2(40.0, 0.0), 0.1)
+			var gx := Transform3D(Basis(Vector3.UP, PI * 0.5 * sg), Vector3(sg * ex, 0, 0))
+			for z: Array in [[-ez, -NAVE, EAVES, LEAN], [-NAVE, 0.0, SPRING, RIDGE], [0.0, NAVE, RIDGE, SPRING], [NAVE, ez, LEAN, EAVES]]:
+				shape(st, gx, [Vector2(z[0], -0.02), Vector2(z[1], -0.02), Vector2(z[1], z[3]), Vector2(z[0], z[2])], 0.0, RED, Vector2(40.0, 0.0), 0.2)
+				var c := func(q: float, y: float, x: float) -> Array: return [Vector3(sg * x, y, q), TRIM, Vector2(q, x)]
+				FK.grp(st, 0.4)
+				FK.quad(st, c.call(z[0], z[2], HX), c.call(z[1], z[3], HX), c.call(z[1], z[3], ex), c.call(z[0], z[2], ex), Vector3.UP)
+			for q: float in [-NAVE, NAVE]:   # (the step where the nave begins)
+				var c2 := func(y: float, x: float) -> Array: return [Vector3(sg * x, y, q), TRIM, Vector2(x, y)]
+				FK.quad(st, c2.call(LEAN, HX), c2.call(SPRING, HX), c2.call(SPRING, ex), c2.call(LEAN, ex), Vector3(0, 0, signf(q)))
+			var t := func(x: float, z: float) -> Array: return [Vector3(x, EAVES, sg * z), TRIM, Vector2(x, z)]
+			FK.quad(st, t.call(-HX, HZ), t.call(HX, HZ), t.call(HX, ez), t.call(-HX, ez), Vector3.UP)
+		return
+	var sec := _section()
+	for sg: float in [-1.0, 1.0]:
+		var run := 0.0
+		for i in sec.size() - 1:
+			var p := Vector2(sec[i][0], sec[i][1])
+			var q := Vector2(sec[i + 1][0], sec[i + 1][1])
+			var n := Vector3(0, q.x - p.x, sg * (p.y - q.y)).normalized()
+			var len := p.distance_to(q)
+			var c := func(x: float, e: Vector2, at: float) -> Array: return [Vector3(x, e.y, sg * e.x), sec[i][2], Vector2(x + 40.0, at)]
+			FK.grp(st, 0.11 * i)
+			if i > 0:
+				FK.quad(st, c.call(-ex, p, run), c.call(ex, p, run), c.call(ex, q, run + len), c.call(-ex, q, run + len), n)
+			run += len
+		# the gable: under the aisle's roof, and under the nave's
+		var gx := Transform3D(Basis(Vector3.UP, PI * 0.5 * sg), Vector3(sg * ex, 0, 0))
+		for h: float in [-1.0, 1.0]:
+			var low := [Vector2(0, -0.02), Vector2(h * ez, -0.02), Vector2(h * ez, sec[7][1]), Vector2(h * sec[6][0], sec[6][1]), Vector2(h * sec[5][0], sec[5][1]), Vector2(h * sec[4][0], sec[4][1]), Vector2(0, sec[4][1])]
+			var high := [Vector2(0, sec[4][1]), Vector2(h * sec[4][0], sec[4][1]), Vector2(h * sec[3][0], sec[3][1]), Vector2(h * sec[2][0], sec[2][1]), Vector2(h * sec[1][0], sec[1][1]), Vector2(0, sec[0][1])]
+			shape(st, gx, [low[0], low[1], low[2], Vector2(0, low[2].y)], 0.0, RED, Vector2(40.0, 0.0), 0.2)
+			shape(st, gx, [Vector2(0, low[2].y), low[2], low[3], low[4], low[5], low[6]], 0.0, RED, Vector2(40.0, 0.0), 0.2)
+			shape(st, gx, high, 0.0, RED, Vector2(40.0, 0.0), 0.2)
+	# the nave's roof, round the skylight's hoop
+	_round_hole(EYE_R + 0.06, NAVE + JUT, func(x0: float, x1: float, a0: float, b0: float, a1: float, b1: float) -> void:
+		if maxf(b0 - a0, b1 - a1) > 0.001:
+			var c := func(x: float, z: float) -> Array: return [Vector3(x, RIDGE - absf(z) * (RIDGE - SPRING) / NAVE + LIFT, z), SLATE, Vector2(x + 40.0, absf(z))]
+			FK.grp(st, 0.05)
+			FK.quad(st, c.call(x0, a0), c.call(x1, a1), c.call(x1, b1), c.call(x0, b0), Vector3.UP), ex)
+	# the skylight's glass
+	var sky := FK.s(k, "lf_sky")
+	FK.grp(sky)
+	var pt := func(rr: float, i: int) -> Array: return [Vector3(EYE.x + cos(TAU * i / 48.0) * rr, lerpf(12.82, 12.2, rr / (EYE_R + 0.13)), EYE.y + sin(TAU * i / 48.0) * rr), Color(1, 1, 1, 0.6), Vector2(i / 3.0, rr * 0.6)]
+	for i in 48:
+		FK.tri(sky, pt.call(0.0, i), pt.call(EYE_R + 0.13, i), pt.call(EYE_R + 0.13, i + 1), Vector3.UP)
+	# windows and roof lights: a white frame painted on, noon in it
+	for sg: float in [-1.0, 1.0]:
+		var side := Transform3D(Basis(Vector3.UP, 0.0 if sg > 0.0 else PI), Vector3(0, 0, sg * ez))
+		for x: float in [-24.5, -17.5, -10.5, 10.5, 17.5, 24.5]:
+			_pane(k, side, Rect2(x - 0.75, 1.75, 1.5, 3.4), Vector2(3, 6))
+		var clere := Transform3D(side.basis, Vector3(0, 0, sg * (NAVE + 0.14)))
+		for x: float in [-24.5, -17.5, -10.5, 0.0, 10.5, 17.5, 24.5]:
+			_pane(k, clere, Rect2(x - 1.6, 8.38, 3.2, 0.6), Vector2(6, 1))
+		var gable := Transform3D(Basis(Vector3.UP, PI * 0.5 * sg), Vector3(sg * ex, 0, 0))
+		for r: Rect2 in [Rect2(-18.75, 1.65, 1.5, 3.4), Rect2(17.25, 1.65, 1.5, 3.4), Rect2(-1.2, 5.1, 2.4, 5.0), Rect2(-6.65, 5.1, 1.9, 4.0), Rect2(4.75, 5.1, 1.9, 4.0)]:
+			_pane(k, gable, r, Vector2(4, 7))
+		var slope := atan2(LEAN - EAVES, HZ - NAVE)
+		var on := Transform3D(side.basis * Basis(Vector3.RIGHT, slope - PI * 0.5), Vector3(0, roof_y(18.0) + LIFT, sg * 18.0))
+		for x: float in BAYS:
+			_pane(k, on, Rect2(x - 0.75, -1.6, 1.5, 3.2), Vector2(2, 4))
+		on = Transform3D(side.basis * Basis(Vector3.RIGHT, atan2(RIDGE - SPRING, NAVE) - PI * 0.5), Vector3(0, roof_y(NAVE_LIGHT) + LIFT, sg * NAVE_LIGHT))
+		for x: float in NAVE_BAYS:
+			_pane(k, on, Rect2(x - 0.75, -1.6, 1.5, 3.2), Vector2(2, 4))
+	# the great doors, shut
+	var south := Transform3D(Basis.IDENTITY, Vector3(0, 0, ez))
+	F.board(st, south * Vector3(0, 2.2, 0.04), Vector3(5.0, 4.44, 0.08), TRIM, 1, 0.0, 0.0)
+	for sg: float in [-1.0, 1.0]:
+		face(st, south, Rect2(-2.36 if sg < 0.0 else 0.06, 0.16, 2.3, 4.1), 0.1, RED.darkened(0.15), Vector2(40.0, 0.0), 0.6)
+		for y: float in [0.16, 2.05, 4.06]:
+			F.board(st, south * Vector3(sg * 1.21, y + 0.1, 0.12), Vector3(2.3, 0.2, 0.06), TRIM, 0, 0.0, 0.0)
+		for y: float in [0.36, 2.25]:
+			beam(st, south * Vector3(sg * 0.1, y, 0.12), south * Vector3(sg * 2.32, y + 1.76, 0.12), 0.05, 0.16, TRIM, 0.0)
+
+
+static func _pane(k: Dictionary, xf: Transform3D, r: Rect2, n: Vector2) -> void:
+	face(FK.s(k, "lf_shell"), xf, r.grow(0.14), 0.02, TRIM, Vector2(40.0, 0.0), 0.7)
+	var c := func(x: float, y: float) -> Array: return [xf * Vector3(lerpf(r.position.x, r.end.x, x), lerpf(r.position.y, r.end.y, y), 0.045), Color(1, 1, 1, 0.6), Vector2(x, y) * n + Vector2(r.position.x + 60.0, 9.0).floor() * 7.0]
+	var sky := FK.s(k, "lf_sky")
+	FK.grp(sky)
+	FK.quad(sky, c.call(0.0, 0.0), c.call(1.0, 0.0), c.call(1.0, 1.0), c.call(0.0, 1.0), xf.basis.z)
+
+
 static func barn_solids(whole: bool) -> Array:
 	var out := [_box(-HX, HX, -0.4, 0.02, -HZ, HZ)]
+	var under := EAVES if not whole else EAVES + 0.2
 	for sg: float in [-1.0, 1.0]:
-		out.append(_box(-HX - 0.4, HX + 0.4, -0.4, TOP, sg * HZ, sg * (HZ + 0.4)))
-		out.append(_box(sg * HX, sg * (HX + 0.4), -0.4, TOP, -HZ, HZ))
+		out.append(_box(-HX - OUT, HX + OUT, -0.4, under, sg * HZ, sg * (HZ + OUT)))
+		out.append(_box(sg * HX, sg * (HX + OUT), -0.4, under, -HZ, HZ))
+		for h: float in [-1.0, 1.0]:   # (the gable over that: under the aisle's roof, under the nave's)
+			var pts := []
+			for x: float in [sg * HX, sg * (HX + OUT)]:
+				pts.append_array([Vector3(x, under, 0), Vector3(x, under, h * HZ), Vector3(x, LEAN, h * NAVE), Vector3(x, LEAN, 0)])
+			out.append(_hull(pts))
+			pts = []
+			for x: float in [sg * HX, sg * (HX + OUT)]:
+				pts.append_array([Vector3(x, LEAN, 0), Vector3(x, LEAN, h * NAVE), Vector3(x, SPRING, h * NAVE), Vector3(x, RIDGE, 0)])
+			out.append(_hull(pts))
 		for x: float in POSTS:
 			out.append(_box(x - 0.16, x + 0.16, 0.32, SPRING if whole else 4.6, sg * NAVE - 0.16, sg * NAVE + 0.16))
 			out.append(_box(x - 0.25, x + 0.25, 0.0, 0.32, sg * NAVE - 0.25, sg * NAVE + 0.25))
 		if whole:
 			out.append(_box(-HX, HX, LEAN - 0.42, SPRING, sg * NAVE - 0.14, sg * NAVE + 0.14))
-			for z: Array in [[0.0, NAVE], [NAVE, HZ]]:
+			for q: Array in [[0.0, RIDGE, NAVE + JUT, RIDGE - (NAVE + JUT) * (RIDGE - SPRING) / NAVE], [NAVE, LEAN, HZ + OUT + JUT, LEAN - (HZ + OUT + JUT - NAVE) * (LEAN - EAVES) / (HZ - NAVE)]]:
 				var pts := []
-				for x: float in [-HX, HX]:
-					for q: float in z:
-						var y := roof_y(q) if q != NAVE or z[0] == 0.0 else LEAN
-						pts.append(Vector3(x, y if z[0] == 0.0 else (LEAN if q == NAVE else EAVES), sg * q))
-						pts.append(Vector3(x, TOP, sg * q))
+				for x: float in [-HX - OUT, HX + OUT]:
+					pts.append_array([Vector3(x, q[1], sg * q[0]), Vector3(x, q[1] + LIFT, sg * q[0]), Vector3(x, q[3], sg * q[2]), Vector3(x, q[3] + LIFT, sg * q[2])])
 				out.append(_hull(pts))
 	if whole:
+		var dome := [Vector3(EYE.x, 12.82, EYE.y)]
+		for i in 16:
+			for y: float in [11.4, 12.2]:
+				dome.append(Vector3(EYE.x + cos(TAU * i / 16.0) * (EYE_R + 0.13), y, EYE.y + sin(TAU * i / 16.0) * (EYE_R + 0.13)))
+		out.append(_hull(dome))
 		for x: float in POSTS:
 			out.append(_box(x - 0.12, x + 0.12, SPRING - 0.17, SPRING + 0.13, -NAVE, NAVE))
 			out.append(_box(x - 0.11, x + 0.11, SPRING + 0.13, RIDGE, -0.13, 0.13))
@@ -452,6 +583,9 @@ static func _boards(k: Dictionary, w: float, h: float, holes: Array, framed := f
 				spans = cut
 			for s: Vector2 in spans:
 				bar(tb, xf, Rect2(s.x, y[0], s.y - s.x, y[1]), HT, HT + float(y[2]), HONEY if y[0] > 0.0 else HONEY_DARK, true)
+				for sg: float in [-1.0, 1.0]:   # (closed where the wall ends)
+					if absf((s.y if sg > 0.0 else s.x) - sg * hw) < 0.001:
+						face(tb, xf * Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * hw, 0, 0)), Rect2(-HT - float(y[2]) if sg > 0.0 else HT, y[0], y[2], y[1]), 0.0, HONEY if y[0] > 0.0 else HONEY_DARK)
 	F.board(tb, Vector3(0, h - 0.05, 0), Vector3(w, 0.1, HT * 2.0 + 0.1), HONEY, 0, 0.01, 0.014)
 	for sg: float in [-1.0, 1.0]:   # its ends
 		var e := Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * hw, 0, 0))

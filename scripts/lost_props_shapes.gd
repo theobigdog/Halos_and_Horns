@@ -969,7 +969,7 @@ static func _lying(p: Vector3) -> Vector3:
 
 
 # Two socks laid together and rolled up from the toes, the cuff of the outer one turned back over the roll: a ball, a ribbed cuff round its mouth,
-# and in the mouth the last turn of the roll with both toes looking out.
+# and in the mouth the last turn of the roll, one toe looking out of it, and the other sock's foot hanging out over the cuff.
 static func socks(which: String) -> S.Bag:
 	var b := S.Bag.new()
 	const N := 32
@@ -1021,10 +1021,36 @@ static func socks(which: String) -> S.Bag:
 			row.append([on.call(e[0], float(e[1]) + 0.006 * sin(a * 2.0 + 1.0) * minf(float(e[0]) * 30.0, 1.0), a, 1.0), Color.WHITE, Vector2(62.0 * j / 16.0, float(e[0]) / STITCH), Vector2.ZERO])
 		g.append(row)
 	banded(b, g, func(i: int) -> Array: return [M.ink("knit", (d[0] as Color).darkened([0.4, 0.12, 0.12, 0.45, 0.6][i])), Vector2(1 if pat == 1 else 0, 1)])
-	# two toes
-	_toe(b, xf, Vector3(-0.042, 0.166, 0.004), Vector3(-0.35, 1.0, 0.2), 0.25, d)
-	_toe(b, xf, Vector3(0.05, 0.156, 0.004), Vector3(0.7, 1.0, 0.25), -0.3, d)
+	# one toe, and a whole foot that came loose: without it the pair looks like a ball with a hat on
+	var out := xf.basis.inverse() * Vector3(0.3, -0.5, 0.85)
+	out = Vector3(out.x, 0.0, out.z).normalized()
+	_toe(b, xf, out * -0.045 + Y * 0.16, out * -0.35 + Y, 0.25, d)
+	_foot(b, xf, out, d, pat)
 	return b
+
+
+# A sock's foot hanging out of the mouth toward `out` (told by the ball's axis), flat, over the cuff and down the ball.
+static func _foot(b: S.Bag, xf: Transform3D, out: Vector3, d: Array, pat: int) -> void:
+	const N := 14
+	# how far out, how high, half its width, half its thickness
+	const LINE := [[0.015, 0.115, 0.036, 0.022], [0.035, 0.175, 0.045, 0.026], [0.068, 0.218, 0.052, 0.027], [0.112, 0.236, 0.056, 0.027], [0.156, 0.222, 0.058, 0.028], [0.194, 0.188, 0.059, 0.029],
+		[0.222, 0.142, 0.059, 0.030], [0.238, 0.092, 0.056, 0.029], [0.244, 0.058, 0.047, 0.025], [0.245, 0.036, 0.030, 0.017], [0.245, 0.026, 0.0, 0.0]]
+	var side := Y.cross(out)
+	var g := []
+	var run := 0.0
+	for i in LINE.size():
+		var at := Vector2(LINE[i][0], LINE[i][1])
+		var was := Vector2(LINE[maxi(i - 1, 0)][0], LINE[maxi(i - 1, 0)][1])
+		var next := Vector2(LINE[mini(i + 1, LINE.size() - 1)][0], LINE[mini(i + 1, LINE.size() - 1)][1])
+		run += at.distance_to(was)
+		var way := (next - was).normalized()
+		var flat := side.cross(out * way.x + Y * way.y)
+		var row := []
+		for j in N + 1:
+			var a := TAU * (j % N) / N
+			row.append([_lying(xf * (out * at.x + Y * at.y + side * cos(a) * float(LINE[i][2]) - flat * sin(a) * float(LINE[i][3]))), Color.WHITE, Vector2(36.0 * j / N, run / STITCH), Vector2.ZERO])
+		g.append(row)
+	banded(b, g, func(i: int) -> Array: return [M.ink("knit", d[0] if i < 6 else d[2]), Vector2(pat if i < 6 else 0, 1.0 if i < 8 else 3.0)])
 
 
 # The toe of a sock looking out of the mouth: from `from` along `way` (both told by the ball's axis), its flat side turned by `turn`.
