@@ -620,6 +620,7 @@ func in_their_room(m: Dictionary) -> void:
 
 
 func at_the_menu() -> void:
+	await process_frame   # (the net we had is gone by then)
 	main.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()   # (as a game has it that was never online)
 
 
@@ -737,7 +738,7 @@ func _every_way() -> void:
 	main.online_build_end()
 	in_their_room(theirs)
 	main._show_menu("")
-	at_the_menu()
+	await at_the_menu()
 	check(main.map_data["name"] != "Theirs", "building has ended and we leave: the host's map doesn't stay behind our menu (%s)" % main.map_data["name"])
 	# the host's own ways
 	net.is_host = true
@@ -786,9 +787,8 @@ func _only_played() -> void:
 				main._show_menu("")
 			"are kicked": main.net.s_kicked("The host kicked you.")
 			"lose the connection": main.online_disconnected("The host left the game.")
-		at_the_menu()
+		await at_the_menu()
 		check(there and main.mode == "menu" and main.net == null and main.map_path == own and main.map_data["name"] == "Our last one", "we played on the host's map and %s: our own last map is behind the menu again (%s)" % [how, main.map_data["name"]])
-		await process_frame
 	check(main._editor_map.is_empty() and folder() == before and not MapData.list_maps().any(func(e): return e["name"] == "Only played") and main._settings.get_value("maps", "last", "") == own,
 			"Creative remembers nothing of theirs, no file of it is among our maps, and the last map is still ours")
 	main.start_practice()
@@ -797,24 +797,21 @@ func _only_played() -> void:
 	main.mode = "online"
 	main.begin_building_host()
 	check(main.editor.map["name"] == "Our last one" and main.editor.path == own, "...and so is a Build together of our own")
-	main.editor.leave()
-	main.building_online = false
-	main.mode = "menu"
+	main._show_menu("")
+	check(main.map_path == own and main.map_data["name"] == "Our last one" and not main.building_online, "...which is behind the menu after that, too")
 	# nothing to bring back
 	var world: Node = main.world_root
 	main._make_net()
 	main.mode = "online"
 	main._show_menu("Couldn't connect.")
-	at_the_menu()
+	await at_the_menu()
 	check(main.world_root == world and main.map_path == own, "gone before the host's map has come: ours was never away, and isn't made again")
-	await process_frame
 	main._make_net()
 	main.net.is_host = true
 	main.mode = "online"
 	main.load_map(theirs)
 	main._show_menu("")
-	at_the_menu()
+	await at_the_menu()
 	check(main.map_data["name"] == "Only played", "a host's own way back: the menu has the map they were on, as ever")
-	await process_frame
 	DirAccess.remove_absolute(own)
 	main._settings.set_value("maps", "last", had)   # (null takes it out)

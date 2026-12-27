@@ -29,6 +29,7 @@ class Ed extends RefCounted:
 	func apply_remote(ops: Array) -> void: got.append_array(ops)
 	func claim_denied(_p) -> void: pass
 	func set_can_edit(_a) -> void: pass
+	func host_lets_keep(_no, _may) -> void: pass
 
 
 # As much of main.gd as a guest's net_game.gd needs.

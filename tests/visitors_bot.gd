@@ -20,8 +20,8 @@ func _initialize() -> void:
 	# (every copy on this computer would be the same player otherwise)
 	NetGame.Moderation.ID_PATH = "user://player_id_visit_%s.txt" % bot
 	NetGame.Moderation.BANS_PATH = "user://bans_visit.cfg"
-	if FileAccess.file_exists(NetGame.Moderation.BANS_PATH) and bot == "host":
-		DirAccess.remove_absolute(NetGame.Moderation.BANS_PATH)
+	if bot == "host":
+		NetGame.Moderation.SafeFile.forget(NetGame.Moderation.BANS_PATH)   # (and its kept copy: a ban of the last run would count)
 	_play.call_deferred()
 
 
@@ -48,6 +48,7 @@ func _play() -> void:
 	create_timer(LONGEST).timeout.connect(func():
 		say("took too long")
 		quit(1))
+	await until("the game", func(): return main.booted)
 	await call("_" + bot)
 	say("done")
 	await pause(1.0)
