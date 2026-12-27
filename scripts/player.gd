@@ -42,6 +42,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const Unstick = preload("res://scripts/unstick.gd")
+const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
@@ -398,6 +399,7 @@ const BOOM_IN := 20.0       # how quickly it pulls in (per second, as a share of
 const BOOM_BALL := 0.2      # the ball's radius (the spring's old margin)
 const CAM_OFF := 0.12       # m it stays off whatever is straight behind us
 var cam_back := THIRD_PERSON_DISTANCE   # how far back the camera wants to be
+var own_fade := OwnFade.new()
 var _boom_ball: SphereShape3D
 var _seen_through: Array[RID] = []   # window leaves between us and the camera (the crosshair looks through them too)
 
@@ -750,6 +752,7 @@ func _physics_step(delta: float) -> void:
 		if linger_left <= 0.0 or (input_enabled and Input.is_action_just_pressed("jump")):
 			end_linger(linger_go)
 	_update_boom(delta)
+	own_fade.step(delta, _prop_visual() if visual_root.visible and not pivot.top_level else null, shape_node, camera, spring.spring_length / maxf(cam_back, 0.01), _ghost_on)
 	_throw_cooldown = maxf(_throw_cooldown - delta, 0.0)
 	if _flames.emitting != flying:
 		_flames.emitting = flying
