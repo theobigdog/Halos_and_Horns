@@ -242,11 +242,13 @@ func _box_office() -> void:
 # --- behind the stage
 
 func _dock() -> void:
-	# flats along the walls, none of them quite dry
+	# flats along the walls, none of them quite dry, and some in the middle that are
+	for e: Array in [[14.4, -20.6, 20, 0], [15.8, -17.9, 200, 5], [24.3, -20.9, 340, 1], [24.0, -18.0, 165, 4]]:
+		m.B("choir_scene", e[0], e[1], e[2], {"look": e[3]})
 	for e: Array in [[11.9, -24.3, 0, 4], [15.6, -24.3, 0, 5], [25.6, -24.3, 0, 3], [27.3, -20.6, 270, 0], [27.3, -16.7, 270, 1]]:
 		m.B("choir_scene", e[0], e[1], e[2], {"look": e[3]})
 	_group([
-		["tool_paint_white", 13.0, -22.9, 0], ["tool_brush", 12.2, -22.7, 80], ["tool_paint_white", 16.4, -22.8, 40], ["tool_paint_red", 26.3, -22.7, 0], ["tool_brush", 25.3, -22.6, 15], ["tool_paint_white", 25.7, -17.4, 0], ["tool_brush_medieval", 25.4, -18.3, 100],
+		["tool_paint_white", 13.0, -22.9, 0], ["tool_brush", 12.2, -22.7, 80], ["tool_paint_white", 16.4, -22.8, 40], ["tool_paint_red", 26.3, -22.7, 0], ["tool_brush", 25.3, -22.6, 15], ["tool_paint_white", 26.3, -18.0, 0], ["tool_brush_medieval", 26.2, -19.1, 95],
 		["med_workbench", 10.9, -16.4, 90], ["tool_plane", 10.9, -16.0, 80, 0.905], ["tool_box", 11.0, -17.75, 85], ["tool_sawhorse", 12.7, -16.2, 0], ["tool_sawhorse", 12.7, -17.5, 6], ["tool_saw", 13.9, -18.3, 60], ["tool_nails", 13.4, -15.6, 0],
 		["crate", 19.0, -24.2, 3], ["crate", 20.1, -24.25, 0], ["crate", 19.5, -24.2, 8, 0.904], ["dungeon/box_large", 22.4, -24.0, 0], ["dungeon/box_small", 22.45, -24.0, 12, 1.125], ["med_handcart", 17.6, -15.2, 100],
 		["med_rope", 20.4, -14.9, 0], ["dungeon/barrel_large", 25.9, -14.9, 0], ["barrel", 21.6, -14.7, 0], ["bench", 19.4, -15.0, 90],
@@ -276,8 +278,8 @@ func _props_room() -> void:
 
 
 func _costumes() -> void:
-	for e: Array in [[-25.6, -23.4, 0], [-22.6, -23.4, 0], [-19.6, -23.4, 0], [-24.2, -20.2, 0], [-21.2, -20.2, 0]]:
-		m.B("clothes_rack", e[0], e[1], e[2], {"look": 1 if e[0] in [-22.6, -24.2] else 2})
+	for e: Array in [[-25.6, -23.4, 0], [-22.6, -23.4, 0], [-19.6, -23.4, 0], [-24.2, -20.9, 0], [-21.2, -20.9, 0], [-22.7, -18.4, 0], [-15.8, -22.0, 90], [-24.0, -16.0, 90]]:
+		m.B("clothes_rack", e[0], e[1], e[2], {"look": 1 if e[0] in [-22.6, -24.2, -15.8] else 2})
 	_group([
 		# at the mirrors
 		["furniture/cabinet_medium", -27.35, -16.4, 90], ["furniture/lamp_table", -27.4, -16.75, 0, TABLE], ["choir_chair", -26.3, -16.4, 262], ["furniture/cabinet_medium", -27.35, -18.4, 90], ["choir_hat_box", -27.35, -18.6, 0, TABLE], ["choir_chair", -26.2, -18.5, 300],
@@ -303,15 +305,17 @@ func _practice_rooms() -> void:
 
 func _library() -> void:
 	# one song, in every edition
-	for e: Array in [[-27.65, 0.6, 90], [-27.65, 1.75, 90], [-27.65, 4.4, 90], [-27.65, 9.6, 90], [-27.65, 10.75, 90], [-27.65, 13.4, 90], [-26.6, 15.65, 180]]:
+	for e: Array in [[-27.35, 1.95, 180], [-26.2, 1.95, 180], [-27.35, 2.37, 0], [-26.2, 2.37, 0], [-27.35, 10.8, 180], [-26.2, 10.8, 180], [-27.35, 11.22, 0], [-26.2, 11.22, 0], [-26.6, 15.65, 180], [-19.2, -1.6, 0]]:
 		_group([["bookcase_tall_holy", e[0], e[1], e[2]]])
 	_group([
 		["bookshelf_low_holy", -18.35, 6.9, 270], ["bookshelf_low_holy", -18.35, 8.05, 270], ["furniture/book_set", -18.35, 6.9, 268, SHELF],
 		# the reader's corner, and the editions nobody has put back
 		["dungeon/table_medium", -23.4, 13.3, 0], ["dungeon/table_medium", -21.85, 13.3, 0], ["books", -23.7, 13.1, 20, TABLE], ["books", -21.7, 13.6, 340, TABLE], ["med_tankard", -22.9, 13.0, 0, TABLE], ["choir_chair", -23.4, 12.1, 8], ["choir_chair", -21.8, 14.55, 184],
 		["rocking_chair", -19.3, 14.7, 225], ["furniture/lamp_standing", -18.75, 13.6, 0], ["books", -20.1, 14.0, 60],
-		["med_lectern", -26.7, 7.0, 90], ["med_candles", -27.4, 6.0, 90], ["books", -26.6, 2.9, 25], ["choir_music_stand", -19.3, 1.2, 300], ["med_candles", -18.7, -1.3, 0],
+		["med_lectern", -26.7, 7.0, 90], ["med_candles", -27.4, 6.0, 90], ["books", -25.2, 3.3, 25], ["choir_music_stand", -19.3, 1.2, 300], ["med_candles", -18.7, 0.2, 0],
 	])
+	_pic(-27.845, 6.9, 90, 2.3, 6, 0, 14)
+	_pic(-18.155, 9.9, 270, 2.3, 4, 0, 16)
 
 
 func _instruments() -> void:
@@ -331,6 +335,8 @@ func _tea_room() -> void:
 		["med_casks", 27.4, 9.3, 270], ["med_churn", 27.4, 3.2, 0],
 		["flower_pot_geraniums", 27.4, 15.4, 0, 0.0, 1.6], ["flower_pot_geraniums", 18.6, 15.4, 0, 0.0, 1.6], ["fire_extinguisher", 18.4, 7.5, 90],
 	])
+	for e: Array in [[27.845, 0.6, 270, 5, 5], [27.845, 11.2, 270, 6, 0], [18.155, 7.5, 90, 4, 9], [25.6, 15.845, 180, 4, 4]]:
+		_pic(e[0], e[1], e[2], 2.35, e[3], 0, e[4])
 	# five tables: this is where the choir is, or was
 	for e: Array in [[21.2, 1.4, [95.0, 215.0, 330.0], "med_tankard"], [21.6, 6.0, [80.0, 190.0, 300.0], "flower_vase_roses"], [24.6, 8.6, [20.0, 140.0, 262.0], "pie_cherry"], [21.4, 10.6, [60.0, 180.0], "med_tankard"], [25.6, 12.9, [0.0, 125.0, 240.0], "flower_vase_roses"]]:
 		_group([["restaurant/table_round_A_small", e[0], e[1], 0], [e[3], float(e[0]) + 0.05, float(e[1]) - 0.06, 40, TABLE]])
@@ -339,16 +345,12 @@ func _tea_room() -> void:
 			_group([["choir_chair", e[0] + out.x, e[1] + out.y, float(e[2][i]) + 180.0 + [0.0, 22.0, -9.0][i]]])
 
 
-# --- over the doors, what is behind them; bills, and a word to the choir
+# --- signs: the rooms' own hang over their doors already (choir_practice.gd); here the rest, the bills, and a word to the choir
 
 func _signs() -> void:
 	const OUT := 0.18   # from the line between two rooms to the wall's face
-	for e: Array in [[4, -5.5, -14.0, 0], [4, 5.5, -14.0, 0], [5, -15.5, -14.0, 0], [6, 14.5, -14.0, 0], [5, -12.0, -19.5, 90], [6, 10.0, -19.5, 270], [7, 19.0, -8.0, 270], [8, -19.0, -12.0, 90], [9, -19.0, -8.0, 90],
-			[10, -19.0, -4.0, 90], [18, -19.0, -8.0, 270], [7, 23.5, -2.0, 0], [16, -23.5, -2.0, 0]]:
+	for e: Array in [[5, -12.0, -19.5, 90], [6, 10.0, -19.5, 270], [18, -19.0, -8.0, 270], [7, 23.5, -2.0, 0]]:
 		_sign(e[0], e[1], e[2], e[3], m.STAGE + 2.72, OUT)
-	for e: Array in [[11, -18.0, 3.5, 90], [11, -18.0, 11.5, 90], [12, 18.0, 3.5, 270], [12, 18.0, 11.5, 270], [13, -16.0, 20.5, 90], [14, 16.0, 20.5, 270]]:
-		_sign(e[0], e[1], e[2], e[3], m.HOUSE + 3.1, OUT)
-	_sign(17, -18.0, 11.5, 270, m.HOUSE + 2.72, OUT)
 	_sign(3, -2.35, 16.0, 0, m.HOUSE + 1.45, OUT)
 	for e: Array in [[1, -5.4, 180], [2, 5.4, 180]]:
 		_sign(e[0], e[1], 25.0, e[2], m.HOUSE + 1.1, OUT)
