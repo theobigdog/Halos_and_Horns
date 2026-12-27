@@ -1,6 +1,6 @@
 # Makes Mount Sock, the mountain of single lost socks of the map Lost & Found: its two pairs of textures and its meshes.
-#   python tools/make_sock_mountain.py paint     the textures (about 4 minutes): assets/lost_found/sock_heap*.*, socks*.*
-#   python tools/make_sock_mountain.py build     the meshes (about 2 minutes): tools/previews/sock_mountain/*.bin
+#   python tools/make_sock_mountain.py paint     the textures (about 8 minutes): assets/lost_found/sock_heap*.*, socks*.*
+#   python tools/make_sock_mountain.py build     the meshes (half a minute): tools/previews/sock_mountain/*.bin
 #   then  godot --headless --path . -s res://tools/bake_sock_mountain.gd     makes assets/lost_found/*.res of them
 # Needs numpy, scipy and PIL. Everything is drawn and worked out here: no pictures from elsewhere.
 # In the mountain's own space y is up, north is -z and the floor under its middle is the origin; meters.
@@ -450,8 +450,8 @@ def height(x, z):
     # the path up each ridge, trodden even: 41 degrees all the way
     even = TOP - 8.0 / (11.0 - 1.7875) * (ramp(r, 1.0, 1.9) - 0.75 * ramp(r, 10.1, 11.0))
     h = h * (1 - path) + even * path
-    lane = smooth(1.12, 0.80, ax) * on
-    h = h * (1 - lane) + ys * lane
+    lane = smooth(1.12 - 0.12 * smooth(2.6, 1.8, z), 0.80, ax) * on
+    h = h * (1 - lane) + (ys - 0.4 * smooth(8.3, 9.0, z)) * lane
     # nothing lies in front of a way in
     for (mx, mz), (dx, dz), w in mouths():
         out = (x - mx) * dx + (z - mz) * dz
@@ -846,7 +846,7 @@ def heap_part(g, d, whole):
     F = F[np.bincount(lab[F[:, 0]])[lab[F[:, 0]]] > 1000]       # (no crumbs on the floor)
     V, F, _ = tidy(V, F)
     print("  heap: %d faces before" % len(F), flush=True)
-    V, F = fewer(V, F, 11600, longest=0.75)
+    V, F = fewer(V, F, 11500, longest=0.75)
     n = normals(V, F)
     n2 = g.slope(np.maximum(d["heap"], -hole), V, 0.13)
     n = n * 0.6 + n2 * 0.4
@@ -1010,7 +1010,7 @@ def rope(part, pts, r0, r1, sides, look, lit):      # a thread or a tassel: thin
             U.append((k * 0.05, s[i]))
     f = sheet(len(pts), sides, True)
     k = (len(pts) - 1) * sides
-    f = np.vstack([f, [[k, k + i, k + i + 1] for i in range(1, sides - 1)]])
+    f = np.vstack([f, [[k, k + i, k + i + 1] for i in range(1, sides - 1)], [[0, i + 1, i] for i in range(1, sides - 1)]])
     P, N = np.array(P), np.array(N)
     c = np.cross(P[f[0][1]] - P[f[0][0]], P[f[0][2]] - P[f[0][0]])
     if c @ N[f[0][0]] < 0:
@@ -1261,11 +1261,11 @@ def socks_part(g, d, whole, V, F, n):
             if any(np.linalg.norm(p - q) < (r + o) * (apart if i != j else apart + 0.7) for q, o, j in had):
                 continue
             t = tr(p)
-            if t > 0.05 and (w > 0.30 or p[1] < 0.3):
-                continue
+            if t > 0.05 and (w > 0.30 or p[1] < 0.3 or any(np.linalg.norm(p - q) < (r + o) * 0.95 for q, o, _j in had)):
+                continue                       # (on a path they lie singly: nobody's feet sink in)
             th = w * thick * (1 - 0.45 * t)
             if t > 0.05:
-                th = min(th, 0.034)
+                th = min(th, 0.024)
             if lay(part, g, seen, soft, d, i, p, rng.uniform(0, 2 * math.pi), w, th, rng, cols, rows, ways):
                 had.append((p, r, i))
                 done += 1
@@ -1332,9 +1332,8 @@ def build():
     x0, z0 = g.x[:, 0, :], g.z[:, 0, :]
     lane = smooth(0.95, 0.80, np.abs(x0)) * smooth(-0.75, -0.55, z0) * smooth(8.35, 8.15, z0)
     firm = d["firm"] - ((SCARF - 0.005) * 0.85 * lane + 0.012 * d["trail"] * (1 - lane))[:, None, :]
-    solid = np.maximum(np.minimum(firm, d["shell"]), -ways)
+    solid = np.maximum(np.maximum(np.minimum(firm, d["shell"]), -ways), -0.2 - g.y)      # (closed below the hall's floor: nobody gets into it)
     SV, SF = nets(solid, g)
-    SV, SF = floor_cut(SV, SF, -0.04)
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     _n, lab = connected_components(coo_matrix((np.ones(len(SF) * 2), (np.r_[SF[:, 0], SF[:, 1]], np.r_[SF[:, 1], SF[:, 2]])), shape=(len(SV), len(SV))))
@@ -1342,8 +1341,9 @@ def build():
     SV, SF, _ = tidy(SV, SF)
     m = SV[SF].mean(1)
     tr = nd.map_coordinates(np.maximum(d["trail"], lane), [(m[:, 0] - g.lo[0]) / g.s, (m[:, 2] - g.lo[2]) / g.s], order=1)
+    slope = nd.map_coordinates(lane, [(m[:, 0] - g.lo[0]) / g.s, (m[:, 2] - g.lo[2]) / g.s], order=1)
     say("solid, %d faces before" % len(SF))
-    SV, SF = fewer(SV, SF, 6000, weight=1 + 3 * tr + 3 * (g.at(ways, m) < 0.1), longest=1.1)
+    SV, SF = fewer(SV, SF, 6000, weight=1 + 3 * tr + 12 * slope + 3 * (g.at(ways, m) < 0.1), longest=1.1)
     p = Part()
     p.add(SV, normals(SV, SF), [1, 1, 1, 1], [0, 0], [0, 0], SF)
     p.write("solid")
