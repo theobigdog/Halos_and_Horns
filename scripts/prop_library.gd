@@ -34,6 +34,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
@@ -90,6 +91,7 @@ static func _build_types() -> Dictionary:
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
+	out.merge(OfficeProps.types())   # (Dec 26)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
@@ -896,6 +898,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var ttv := TikiTorch.make(type_name)
 		PropAnims.dress(ttv, type_name)
 		return ttv
+	if OfficeProps.has(type_name):   # (Dec 26: office_props.gd)
+		var opv := OfficeProps.make(type_name)
+		PropAnims.dress(opv, type_name)
+		return opv
 	if TownProps.has(type_name):   # (Dec 25: town_props.gd)
 		var twv := TownProps.make(type_name)
 		PropAnims.dress(twv, type_name)

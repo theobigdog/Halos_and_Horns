@@ -22,6 +22,7 @@ const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
@@ -116,6 +117,7 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
+		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
@@ -375,7 +377,7 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id):
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or OfficeProps.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
@@ -2545,6 +2547,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return PoolProps   # (Dec 24)
 	if TownProps.has(id):
 		return TownProps   # (Dec 25)
+	if OfficeProps.has(id):
+		return OfficeProps   # (Dec 26)
 	if Sandcastle.has(id):
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):

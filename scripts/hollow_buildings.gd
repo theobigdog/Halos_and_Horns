@@ -316,7 +316,7 @@ const KINDS := {
 	"tn_window": "Office windows with blinds", "tn_glass": "Office glass wall or railing", "tn_floor": "Office floor (carpet, vinyl)", "tn_ceiling": "Office ceiling with lamps",
 	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
 	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
-	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster",
+	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

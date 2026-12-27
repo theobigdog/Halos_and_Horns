@@ -51,6 +51,7 @@ const MAX_LINK := 9999
 const RATE := 0.35            # s between two goes at one trigger (the host's check, and our own)
 const PLATE_REARM := 0.25     # s off a plate before stepping on again counts again
 const SKIP_KINDS := ["fuse", "rocket", "frost"]   # E actions a link never runs (they belong to a demon in the prop)
+const COUNTED := ["tn_board", "tn_ticket", "tn_speaker"]   # buildings that are told how often their link was worked (_counted: Dec 26)
 const DOOR_MODELS := ["dungeon/wall_door", "dungeon/wall_door_scaffold", "dungeon/wall_door_double", "dungeon/wall_cell_door", "yard/privacy_gate_push"]
 
 static var links := {}        # link -> {"count": int, "triggers": [trigger nodes], "targets": [{"p", "nodes"} or {"p", "prop"}]}
@@ -107,6 +108,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "on / off"
 			if kind == "mu_bell":
 				return "rings / falls silent"
+			if kind in COUNTED:
+				return "says something" if kind == "tn_speaker" else "goes up by one"
 		"model":
 			if str(p.get("model", "")) in DOOR_MODELS:
 				return "opens / shuts"
@@ -154,7 +157,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind == "mu_bell":   # (silent, always: it rings when it is switched on, for a few seconds)
+			if kind == "mu_bell" or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds)
 				return []
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
@@ -295,6 +298,9 @@ static func round_start(main: Node) -> void:
 			for t: Dictionary in L["targets"]:
 				if not t.has("prop") and t["start"] == "":
 					_flip(t, false, true)
+		for t: Dictionary in L["targets"]:
+			if not t.has("prop") and str(t["p"].get("kind", "")) in COUNTED:
+				_counted(t, 0, false)
 		L["count"] = 0
 		for t: Dictionary in L["targets"]:
 			_begin(t)
@@ -416,6 +422,8 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 		if t.has("prop"):
 			if count != c0 and main != null:
 				_press_prop(main, int(t["prop"]), count)
+		elif str(t["p"].get("kind", "")) in COUNTED:
+			_counted(t, count, at != Vector3.INF)
 		elif (count - c0) % 2 != 0:
 			_turn(t, on, doors, moment)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
@@ -454,6 +462,13 @@ static func _placed_state(type_name: String) -> int:
 		else:
 			break
 	return int(digits) if digits != "" else 0
+
+
+# What minds how often its link was worked, not only whether it is on (office_pieces.gd WORKS: Dec 26).
+static func _counted(t: Dictionary, count: int, loud: bool) -> void:
+	for nd in t["nodes"]:
+		if is_instance_valid(nd) and nd.has_node("Counter"):
+			nd.get_node("Counter").set_count(count, loud)
 
 
 # One target piece, its link's count now odd (`over`) or even.

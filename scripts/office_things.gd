@@ -152,8 +152,7 @@ static func board(k: Pen) -> void:
 		k.bar(Vector3(0, s.y * 0.5 + sg * (s.y * 0.5 - 0.03), z - 0.01), Vector3(s.x - 0.12, 0.06, 0.03), Room.ALU, S.METAL, 0.006, 3)
 	k.words("NOW SERVING", _on(-1.35, 0.80, z - 0.0085), 0.27, AMBER, {"weight": 0.15, "gap": 0.26, "sub": S.GLOW})
 	k.words("LAST TICKET", _on(-2.02, 0.24, z - 0.0085), 0.15, CREAM, {"weight": 0.15, "gap": 0.26})
-	k.words("4,881,206", _on(-0.50, 0.24, z - 0.0085), 0.17, AMBER, {"weight": 0.15, "gap": 0.26, "sub": S.GLOW})
-	k.words("7", _on(1.05, 0.22, z - 0.0085), 0.86, RED, {"weight": 0.17, "sub": S.GLOW})
+	# (its figures are live: office_numbers.gd)
 	clock(k, Vector3(2.25, s.y * 0.5, z - 0.01), 0.46)
 	k.box(Vector3(0, s.y * 0.5, 0), s)
 

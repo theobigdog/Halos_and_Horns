@@ -401,6 +401,10 @@ const OF := {
 	"tn_complaints": "OfficePieces",
 	"tn_plant": "OfficePieces",
 	"tn_sign": "OfficePieces",
+	"tn_duct": "OfficePieces",
+	"tn_lift": "OfficePieces",
+	"tn_speaker": "OfficePieces",
+	"tn_small": "OfficePieces",
 }
 
 const SCALABLE := {
@@ -702,4 +706,8 @@ const SCALABLE := {
 	"tn_complaints": true,
 	"tn_plant": true,
 	"tn_sign": true,
+	"tn_duct": true,
+	"tn_lift": true,
+	"tn_speaker": true,
+	"tn_small": true,
 }

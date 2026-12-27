@@ -14,6 +14,7 @@ extends RefCounted
 const Pen = preload("res://scripts/office_pen.gd")
 const Room = preload("res://scripts/office_room.gd")
 const Things = preload("res://scripts/office_things.gd")
+const More = preload("res://scripts/office_more.gd")
 const Shaders = preload("res://scripts/office_shaders.gd")
 
 const KINDS := {
@@ -22,6 +23,7 @@ const KINDS := {
 	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
 	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
 	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster",
+	"tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
 }
 const SIZES := {
 	"tn_wall": Vector3(3.0, 3.0, 0.15), "tn_opening": Vector3(3.0, 3.0, 0.15), "tn_hatch": Vector3(3.0, 3.0, 0.15), "tn_vent": Vector3(3.0, 3.0, 0.15),
@@ -29,9 +31,11 @@ const SIZES := {
 	"tn_stair": Room.STAIR, "tn_deck": Vector3(3.0, Room.DECK, 3.0), "tn_counter": Things.COUNTER, "tn_board": Things.BOARD, "tn_ticket": Things.TICKET,
 	"tn_cubicle": Things.CUBICLE, "tn_desk": Things.DESK, "tn_shelf": Things.SHELF, "tn_pigeon": Things.PIGEON, "tn_exit": Things.EXIT, "tn_snack": Things.SNACK,
 	"tn_complaints": Things.COMPLAINTS, "tn_plant": Things.PLANT, "tn_sign": Things.SIGN,
+	"tn_duct": More.DUCT, "tn_lift": More.LIFT, "tn_speaker": More.SPEAKER, "tn_small": More.SMALL,
 }
-const FITTED := ["tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_deck", "tn_counter", "tn_cubicle", "tn_shelf"]
+const FITTED := ["tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_deck", "tn_counter", "tn_cubicle", "tn_shelf", "tn_duct"]
 const FLAT := ["tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window"]
+const WORKS := {"tn_board": ["res://scripts/office_numbers.gd", "board"], "tn_ticket": ["res://scripts/office_numbers.gd", "ticket"], "tn_speaker": ["res://scripts/office_speaker.gd", ""]}
 const KEPT := 160                                                    # sizes other than 1 kept ready
 
 static var _cache := {}
@@ -75,6 +79,8 @@ static func looks(kind: String) -> Array:
 		"tn_cubicle": return Things.CUBICLES
 		"tn_desk": return Things.DESKS
 		"tn_sign": return Things.SIGNS
+		"tn_duct": return More.DUCTS
+		"tn_small": return More.SMALLS
 	return []
 
 
@@ -82,7 +88,7 @@ static func cats(kind: String) -> Array:
 	match kind:
 		"tn_sign", "tn_board": return ["Office", "Signs"]
 		"tn_plant": return ["Office", "Nature"]
-		"tn_counter", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_snack", "tn_complaints": return ["Office", "Furniture"]
+		"tn_counter", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_snack", "tn_complaints", "tn_small": return ["Office", "Furniture"]
 	return ["Office", "Fences/pillars/walls"]
 
 
@@ -103,6 +109,13 @@ static func make(kind: String, look := 0) -> Node3D:
 		root = Node3D.new()
 	root.name = kind.to_pascal_case()
 	_fill(root, kind, look, Vector3.ONE)
+	if WORKS.has(kind):   # (what power_links.gd hands the count of its link)
+		var w := Node3D.new()
+		w.set_script(load(WORKS[kind][0]))
+		w.name = "Counter"
+		if WORKS[kind][1] != "":
+			w.what = WORKS[kind][1]
+		root.add_child(w)
 	return root
 
 
@@ -167,6 +180,7 @@ static func dims(kind: String, at: Vector3) -> Vector3:
 		"tn_glass", "tn_cubicle": return Vector3(maxf(d.x, 0.3), maxf(d.y, 0.4), 0.1)
 		"tn_counter": return Vector3(maxf(d.x, 0.1), Things.COUNTER.y, Things.COUNTER.z)
 		"tn_shelf": return Vector3(maxf(d.x, 0.5), maxf(d.y, 1.5), Things.SHELF.z)
+		"tn_duct": return Vector3(maxf(d.x, 0.8), More.DUCT.y, More.DUCT.z)
 	return d
 
 
@@ -208,6 +222,10 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		"tn_complaints": Things.complaints(k)
 		"tn_plant": Things.plant(k)
 		"tn_sign": Things.placard(k, look)
+		"tn_duct": More.duct(k, d.x, look)
+		"tn_lift": More.lift(k)
+		"tn_speaker": More.speaker(k)
+		"tn_small": More.small(k, look)
 	_cache[key] = [k.meshes(), k.shapes, k.panes]
 	if not unit:
 		_sized.append(key)
