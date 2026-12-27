@@ -583,7 +583,9 @@ static func dome(k: Dictionary) -> void:
 			_medal(k, mid + Vector3(0, 0, z))
 	# from above and at the sides (nobody gets there; a wall's top doesn't end in nothing)
 	var top := FK.s(k, "mr_back")
-	var ends := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
+	var ex := hx - 0.012   # (inside the walls' ends and backs: two faces in one plane flicker)
+	var ez := hz - 0.012
+	var ends := [Vector3(-ex, 0, -ez), Vector3(ex, 0, -ez), Vector3(ex, 0, ez), Vector3(-ex, 0, ez)]
 	R._flat(top, ends.map(func(p: Vector3) -> Vector3: return p + Vector3(0, RISE + 0.6, 0)), IVORY.darkened(0.5), Vector3.UP)
 	for i in 4:
 		R._flat(top, [ends[i], ends[(i + 1) % 4], ends[(i + 1) % 4] + Vector3(0, RISE + 0.6, 0), ends[i] + Vector3(0, RISE + 0.6, 0)], IVORY.darkened(0.5), [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][i])

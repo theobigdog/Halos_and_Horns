@@ -61,12 +61,42 @@ func _initialize() -> void:
 	if not "--rough" in OS.get_cmdline_user_args():
 		_clutter()
 	k.shrine(-23.0, 7.0, HOUSE + 0.01)   # (the music library, the reader's rug: far from both starts)
+	_apart()
 	k.finished = true
 	k.save("choir_practice")
 	if not "--ship" in OS.get_cmdline_user_args():
 		_cut()
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit()
+
+
+# No two pieces may show a face in the same plane (tests/test_map_faces.gd): where two did, one of them steps back 2 to 20 mm.
+func _apart() -> void:
+	for p: Dictionary in k.pieces:
+		var kind := str(p.get("kind", ""))
+		var at: Array = p.get("pos", [0, 0, 0])
+		var yaw := float((p.get("rot", [0, 0, 0]) as Array)[1])
+		if p["type"] == "block" and p.get("color", "") == "#2a211a":   # (under the floors: their sides behind the boards' ends)
+			p["size"] = [snappedf(p["size"][0] - 0.008, 0.001), p["size"][1], snappedf(p["size"][2] - 0.008, 0.001)]
+		elif kind == "choir_ceiling":   # (its edges inside the walls, 7 mm past their backs; not where the foyer's two halves meet)
+			var x0: float = at[0] - p["size"][0] * 1.5
+			var x1: float = at[0] + p["size"][0] * 1.5
+			x0 += 0.012 if absf(x0) > 0.01 else 0.0
+			x1 -= 0.012 if absf(x1) > 0.01 else 0.0
+			p["pos"] = [snappedf((x0 + x1) * 0.5, 0.001), at[1], at[2]]
+			p["size"] = [snappedf((x1 - x0) / 3.0, 0.0001), p["size"][1], snappedf(p["size"][2] - 0.024 / 3.0, 0.0001)]
+		elif kind in ["choir_stair"] and int(p.get("look", 0)) in [2, 3]:   # (its landing under the wings' boards)
+			p["pos"] = [at[0], snappedf(at[1] - 0.004, 0.001), at[2]]
+		elif kind == "choir_scene" and is_equal_approx(at[0], 27.3) and int(p.get("look", 0)) == 1:   # (two flats leaning side by side in the dock)
+			p["pos"] = [snappedf(at[0] - 0.02, 0.001), at[1], at[2]]
+		elif kind in ["choir_wall", "choir_opening", "choir_hatch", "choir_vent"]:
+			if absf(yaw - 90.0) < 0.1 or absf(yaw - 270.0) < 0.1:   # (the tops where two walls meet in a corner)
+				at = [at[0], snappedf(at[1] - 0.003, 0.001), at[2]]
+				if absf(absf(at[0]) - 8.92) < 0.001 and at[1] < 0.1 and at[2] < -2.0:   # (beside the trap room's two doorways)
+					at[2] = snappedf(at[2] + (0.003 if at[2] > -12.0 else -0.003), 0.001)
+			elif kind == "choir_wall" and int(p.get("look", 0)) == 3 and p["size"][0] < 0.11:   # (the strips beside the quilted vents)
+				at = [at[0], at[1], snappedf(at[2] - (0.003 if absf(yaw) < 0.1 else -0.003), 0.001)]
+			p["pos"] = at
 
 
 # How high the floor is (the stage's own, not the trap room's under it).
