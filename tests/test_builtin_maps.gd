@@ -224,6 +224,7 @@ func _play(path: String) -> void:
 				live += 1
 				lost += int(main.lost_at(prop.global_position))
 		check(live >= 40 and lost == 0, "......%d props to hide as, none lost (%d)" % [live, lost])
+		_pillars_clear("with a round's props dealt")
 		var bots: Array = main.round_root.get_children().filter(func(n): return n.has_signal("caught"))
 		if side == "angel":
 			var hidden := 0
@@ -285,10 +286,18 @@ func _shrine() -> void:
 	check(off.is_empty(), "......on level floor, 2.9 m clear over it and all round %s" % [off if not off.is_empty() else ""])
 	var near: Array = main.map_data["pieces"].filter(func(p: Dictionary) -> bool: return p["type"] == "prop" and MapData.vec(p["pos"]).distance_to(at) < 2.0)
 	check(near.is_empty(), "......none of the map's props stands in it %s" % [near.map(func(p: Dictionary) -> String: return p["prop"]) if not near.is_empty() else ""])
+	_pillars_clear("as the map loads")
 	var walk := _walk_from(at, space)
 	for side in ["angel", "demon"]:
 		var s: Vector3 = main.spawn_point(side, 0)
 		check(walk.any(func(w: Vector3) -> bool: return Vector2(w.x - s.x, w.z - s.z).length() < 0.7 and absf(w.y - s.y) < 1.0), "......there is a way to it from the %ss' start" % side)
+
+
+# (Dec 27: its pillars are solid.) Nothing stands in one of them.
+func _pillars_clear(when: String) -> void:
+	if main.shrine != null:
+		var there: Array = load("res://tests/test_shrine_pillars.gd").standing_in(main.shrine)
+		check(there.is_empty(), "......nothing stands in the shrine's pillars %s %s" % [when, there if not there.is_empty() else ""])
 
 
 # Every spot an angel can get to from there, 0.6 m apart: up what one can jump on (1 m), through doors (E).
@@ -306,6 +315,19 @@ func _walk_from(at: Vector3, space: PhysicsDirectSpaceState3D) -> Array:
 	var been := {Vector3i.ZERO: true}
 	var open := [[Vector2i.ZERO, at.y + 0.25]]
 	var out := [at]
+	# (Dec 27: out between the shrine's pillars, 1.75 m apart, this grid has no spot that fits; test_shrine_pillars.gd walks everybody through there.
+	# So it goes on from the four spots 2.4 m out, those with floor and room.)
+	for d: Vector2i in [Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, 4), Vector2i(0, -4)]:
+		var from := at + Vector3(d.x * STEP, 0, d.y * STEP) + SEAM
+		var floor_there := space.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * 1.05, from + Vector3.DOWN * 1.05, 1, skip))
+		if floor_there.is_empty() or floor_there["normal"].y < 0.6:
+			continue
+		var y: float = floor_there["position"].y
+		ask.transform = Transform3D(Basis(), Vector3(from.x, y + 0.09 + body.height * 0.5, from.z))
+		if space.intersect_shape(ask, 1).is_empty():
+			been[Vector3i(d.x, roundi(y * 2.0), d.y)] = true
+			open.append([d, y])
+			out.append(Vector3(from.x, y, from.z))
 	var n := 0
 	while n < open.size():
 		var here: Array = open[n]

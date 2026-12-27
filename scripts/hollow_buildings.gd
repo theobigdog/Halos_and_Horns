@@ -344,6 +344,8 @@ const KINDS := {
 	"lf_doors": "Great barn doors (shut)", "lf_rack": "Big rack (walk on it, crawl under it)", "lf_deck": "Gallery floor", "lf_rail": "Gallery railing",
 	"lf_post": "Gallery post", "lf_stair": "Gallery stair", "lf_mount": "Mount Sock", "lf_umbrella": "Hanging umbrella (stand on it)",
 	"lf_counter": "Claims counter with a bell", "lf_sign": "Hanging sign (lost property)",
+	# (Dec 27: snow that stays where it is, beside the props of the same names: small_things.gd)
+	"snowball_bare": "Snowball, no drift (scenery)", "snowball_small": "Small snowball (scenery)", "snowman": "Snowman (scenery)", "snowman_angel": "Snowman angel (scenery)", "snowman_demon": "Snowman demon (scenery)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

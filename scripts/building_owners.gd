@@ -470,6 +470,11 @@ const OF := {
 	"lf_umbrella": "LostPieces",
 	"lf_counter": "LostPieces",
 	"lf_sign": "LostPieces",
+	"snowball_bare": "SmallThings",
+	"snowball_small": "SmallThings",
+	"snowman": "SmallThings",
+	"snowman_angel": "SmallThings",
+	"snowman_demon": "SmallThings",
 }
 
 const SCALABLE := {
@@ -839,4 +844,9 @@ const SCALABLE := {
 	"lf_umbrella": true,
 	"lf_counter": true,
 	"lf_sign": true,
+	"snowball_bare": true,
+	"snowball_small": true,
+	"snowman": true,
+	"snowman_angel": true,
+	"snowman_demon": true,
 }

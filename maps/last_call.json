@@ -6231,6 +6231,96 @@
     0.0
    ],
    "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.96,
+    0.13,
+    1.25
+   ],
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.96,
+    0.892,
+    1.25
+   ],
+   "rot": [
+    0.0,
+    -3.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.96,
+    1.654,
+    1.25
+   ],
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.94,
+    0.13,
+    2.06
+   ],
+   "rot": [
+    0.0,
+    -2.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.94,
+    0.892,
+    2.06
+   ],
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_small",
+   "pos": [
+    -14.13,
+    0.13,
+    2.08
+   ],
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "model"
   }
  ],
  "random_props": 0,

@@ -1,7 +1,7 @@
 armoury 37 27
 ash_day 176 145
 auras 425 53
-awning 44 13
+awning 52 93
 ball_floor 28 100
 band 82 51
 basics 28 184
@@ -126,7 +126,7 @@ prop_fit 47 32
 prop_tell 834 105
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
-props 127 46
+props 128 57
 push_gate 103 45
 quick_presses 44 39
 quit 21 47
@@ -154,6 +154,7 @@ shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shove_seen 72 90
 shoves 87 33
+shrine_pillars 55 158
 shrine_solid 32 40
 skills 274 206
 snow_and_rain 441 22
