@@ -558,6 +558,8 @@ static func _parapet(k: Dictionary, x: float, xf := Transform3D.IDENTITY) -> voi
 			_q(st, a - w, a + w, b + w, b - w, c0.lightened(0.06), Vector3(0, 1, 1))
 			for sg: float in [-1.0, 1.0]:
 				_q(st, a + w * sg, b + w * sg, b + w * sg + down, a + w * sg + down, c0, Vector3(sg, 0, 0))
+			# (its underside: it stands 2 cm out over the wall on both sides, and from below you saw through there)
+			_q(st, a - w + down, a + w + down, b + w + down, b - w + down, c0, Vector3(0, -1, -1))
 			if j == 0:
 				_q(st, a - w, a + w, a + w + down, a - w + down, c0, Vector3.BACK)
 			if j == 3:
