@@ -29,6 +29,17 @@ const FILES := [
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
 	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell",
 	"mini_shine", "mini_combo", "mini_ouch",
+	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
+	# (what an instrument says when it is knocked: choir_works.gd SAYS)
+	"knock_accordion_a", "knock_accordion_b", "knock_accordion_c", "knock_bagpipes_a", "knock_bagpipes_b", "knock_bagpipes_c",
+	"knock_bass_a", "knock_bass_b", "knock_bass_c", "knock_bassdrum_a", "knock_bassdrum_b", "knock_bassdrum_c",
+	"knock_case_a", "knock_case_b", "knock_case_c", "knock_guitar_a", "knock_guitar_b", "knock_guitar_c",
+	"knock_harp_a", "knock_harp_b", "knock_harp_c", "knock_harpsichord_a", "knock_harpsichord_b", "knock_harpsichord_c",
+	"knock_lute_a", "knock_lute_b", "knock_lute_c", "knock_organ_a", "knock_organ_b", "knock_organ_c",
+	"knock_snare_a", "knock_snare_b", "knock_snare_c", "knock_stand_a", "knock_stand_b", "knock_stand_c",
+	"knock_tambourine_a", "knock_tambourine_b", "knock_tambourine_c", "knock_trumpet_a", "knock_trumpet_b", "knock_trumpet_c",
+	"knock_tuba_a", "knock_tuba_b", "knock_tuba_c", "knock_violin_a", "knock_violin_b", "knock_violin_c",
+	"knock_xylophone_a", "knock_xylophone_b", "knock_xylophone_c",
 ]
 static var _files := {}
 static var _files_lock := Mutex.new()

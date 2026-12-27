@@ -118,6 +118,8 @@ static func make(kind: String, look := 0) -> Node3D:
 		root = Node3D.new()
 	root.name = kind.to_pascal_case()
 	_fill(root, kind, look, Vector3.ONE)
+	if kind in ["choir_curtain", "choir_keys"]:
+		load("res://scripts/choir_works.gd").add(root, kind)   # (what a power link switches)
 	return root
 
 
