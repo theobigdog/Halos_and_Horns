@@ -62,6 +62,10 @@ check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; 
 check "round started with 5 players" "grep -q 'round started: 2 angel(s), 3 demon(s)' '$OUT/host.log'"
 end_msg=$(grep -m1 -oE "round over: .*" "$OUT/host.log" | sed 's/round over: //')
 check "round ended ($end_msg)" "[ -n \"$end_msg\" ]"
+pings=$(grep -m1 'pings this round' "$OUT/host.log")
+for n in Ava Ben Cal Dee; do
+	check "the host's log has $n's ping of the round" "echo \"\$pings\" | grep -qE '$n [0-9]+ ms \\([0-9]+ to [0-9]+\\)'"
+done
 check "at least one demon was caught" "grep -q 'was caught' '$OUT/host.log'"
 for n in Ava Ben Cal Dee; do
 	check "$n saw the same result as the host" "grep -qF \"round over: $end_msg\" '$OUT/$n.log'"

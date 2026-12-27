@@ -74,7 +74,7 @@ lava_swamp 41 25
 life_size 65 34
 light_solids 33 60
 lobby_floor 35 49
-lobby_ready 71 46
+lobby_ready 75 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
@@ -99,6 +99,10 @@ movers_round 148 153
 movers_seen 34 54
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
+maps.sh 48 569
+models 1662 198
+multiplayer.sh 44 57 varies
+multiplayer.sh:relay 45 72 varies
 music 44 13
 my_pieces 36 4
 net_courts 44 200
