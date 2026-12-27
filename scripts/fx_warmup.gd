@@ -582,6 +582,11 @@ static func _realm_map(tree: SceneTree) -> void:
 	view.disable_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.add_child(load("res://scripts/realm_art.gd").warm_node())
+	var card := ColorRect.new()   # (what keeps a card's picture off its frame: the shrine opens in the middle of a round)
+	card.size = Vector2(8, 8)
+	card.material = ShaderMaterial.new()
+	card.material.shader = load("res://scripts/card_frame.gd").shader()
+	view.add_child(card)
 	tree.root.add_child(view)
 	for i in 4:
 		await tree.process_frame

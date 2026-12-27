@@ -18,6 +18,7 @@ const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
+const CardFrame = preload("res://scripts/card_frame.gd")
 
 const GOLD := Color(1.0, 0.82, 0.38)
 const OWNED_TIP := "Everything you own, and how many of each"
@@ -277,7 +278,9 @@ func _choice_card(it: Dictionary) -> Button:
 	var top := _label("%s  ·  %s" % [LootTable.TIER_NAMES[t], "New!" if n == 0 else "You have %d" % n], 13, col)
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(top)
-	v.add_child(picture_rect(it, b))
+	var pic := picture_rect(it, b)
+	v.add_child(pic)
+	CardFrame.behind(b, pic)
 	var nm := _label(str(it["label"]), 15, Color(1, 1, 1), true)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nm)
