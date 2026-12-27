@@ -433,7 +433,8 @@ static func _window(k: Dictionary, o: Array, _room: int) -> void:
 static func _arch(k: Dictionary, o: Array, room: int) -> void:
 	var path := _outline(o)
 	_round(FK.s(k, "hr_plaster"), path, [[0.13, HT, 0.8], [0.13, HT + 0.016, 0.8], [0.12, HT + 0.022, 0.8, true], [0.0, HT + 0.022, 0.8], [0.0, -HT - 0.005, 0.8, true]], Color(0.97, 0.92, 0.82, 0.8))
-	_round(FK.s(k, "hr_gilt"), path, [[0.09, HT + 0.021, 0.15], [0.084, HT + 0.03, 0.1], [0.068, HT + 0.03, 0.1], [0.062, HT + 0.021, 0.15]], GILT)
+	# (its crown goes behind the girder, whose face is at HT + 0.03: not in one plane with it)
+	_round(FK.s(k, "hr_gilt"), path, [[0.09, HT + 0.021, 0.15], [0.084, HT + 0.026, 0.1], [0.068, HT + 0.026, 0.1], [0.062, HT + 0.021, 0.15]], GILT)
 	if room == 0:
 		rail(k, Vector3(o[0] - 0.01, 0.0, 0.0), Vector3(o[1] + 0.01, 0.0, 0.0), 0)
 
