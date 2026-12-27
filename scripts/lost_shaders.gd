@@ -110,7 +110,7 @@ const BODY := {
 	float cn = n2(p * 0.62 + n2(p * 2.1) * 0.55 + 40.0);
 	float cs = fwidth(cn) / max(far, 0.00001);   // (how steep: where the noise lies flat a crack would be a puddle)
 	float cr = abs(cn - 0.5) / max(cs, 0.3);
-	col *= 1.0 - 0.34 * (1.0 - smoothstep(0.001, 0.0025 + far * 0.8, cr)) * smoothstep(0.3, 0.6, cs) * smoothstep(0.6, 0.66, n2(p * 0.21 + 3.0)) * seen(30.0, far);
+	col *= 1.0 - 0.22 * (1.0 - smoothstep(0.001, 0.0025 + far * 0.8, cr)) * smoothstep(0.3, 0.6, cs) * smoothstep(0.6, 0.66, n2(p * 0.21 + 3.0)) * seen(30.0, far);
 	// lanes, and arrows on them that never agree
 	float lane = 9.0;
 	lane = min(lane, max(abs(p.y - 10.75) - 0.045, abs(p.x) - 27.4));

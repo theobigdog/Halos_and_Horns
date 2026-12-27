@@ -353,27 +353,31 @@ func _c_sleep() -> void:
 		["rocking_chair", -26.6, 17.4, 70], ["furniture/lamp_standing", -27.3, 16.1, 90], ["furniture/cabinet_small", -27.3, 18.6, 90],
 		# the pillow fight, and the bed it started from
 		["furniture/bed_single_B", -14.1, 18.2, 74], ["furniture/pillow_A", -16.6, 17.4, 20], ["furniture/pillow_A", -16.0, 19.3, 75], ["furniture/pillow_A", -18.0, 17.9, 310],
+		# two more in the middle, where there was still room
+		["furniture/bed_single_B", -22.7, 17.7, 0], ["furniture/bed_single_B", -20.1, 17.7, 0], ["furniture/cabinet_small", -21.4, 16.9, 0], ["furniture/lamp_table", -21.4, 16.9, 0, TOP],
 		# strayed
-		["furniture/armchair", -22.4, 17.7, 140], ["dungeon/trunk_medium_A", -24.0, 20.7, 182], ["sport_tricycle", -20.2, 18.6, 35], ["lost_umbrella_yellow", -24.6, 18.4, 60],
-		["beach_surfboard", -10.6, 17.2, 270], ["lost_suitcase_teal", -21.2, 20.6, 170], ["weapon_shield_round", -12.0, 16.0, 40], ["halloween/lantern_standing", -10.7, 21.6, 0],
+		["furniture/armchair", -11.6, 15.6, 220], ["dungeon/trunk_medium_A", -24.0, 20.7, 182], ["sport_tricycle", -18.4, 19.4, 35], ["lost_umbrella_yellow", -24.8, 18.6, 60],
+		["beach_surfboard", -10.6, 17.2, 270], ["lost_suitcase_teal", -21.2, 20.6, 170], ["weapon_shield_round", -24.8, 16.4, 40], ["halloween/lantern_standing", -10.7, 21.6, 0],
 	])
 
 
 # Lost Appetite: a canteen where everybody got up and left. Two long tables, plates half full, the kitchen along the wall.
 func _c_appetite() -> void:
-	for t: Array in [[15.0, 17.6], [21.6, 17.6]]:
+	for t: Array in [[14.6, 15.6], [21.8, 15.4]]:
 		group([["restaurant/kitchentable_A_large", t[0], t[1], 0], ["restaurant/chair_B", t[0] - 0.6, t[1] - 1.1, 4], ["restaurant/chair_B", t[0] + 0.65, t[1] - 1.2, 350], ["restaurant/chair_B", t[0] - 0.7, t[1] + 1.15, 172], ["restaurant/chair_B", t[0] + 0.8, t[1] + 1.35, 205],
 				["restaurant/food_burger", t[0] - 0.62, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] + 0.6, t[1] - 0.34, 0, TOP], ["restaurant/plate_dirty", t[0] - 0.6, t[1] + 0.36, 0, TOP], ["restaurant/food_burger", t[0] + 0.62, t[1] + 0.36, 180, TOP]])
+	for t: Array in [[14.9, 19.4], [21.4, 19.3]]:
+		group([["restaurant/kitchentable_A_large", t[0], t[1], 0], ["restaurant/chair_B", t[0] - 0.55, t[1] - 1.1, 6], ["restaurant/chair_B", t[0] + 0.6, t[1] + 1.15, 176], ["restaurant/plate_dirty", t[0] - 0.55, t[1] - 0.3, 0, TOP], ["restaurant/plate_dirty", t[0] + 0.6, t[1] + 0.36, 0, TOP]])
 	group([
 		# the kitchen
 		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
 		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["furniture/cabinet_small", 17.8, 23.4, 180], ["restaurant/plate_dirty", 17.8, 23.4, 180, TOP], ["restaurant/plate_dirty", 17.8, 23.4, 200, TOP + 0.09],
 		["wheelie_bin", 16.2, 23.4, 180], ["beach_cooler", 13.8, 23.4, 180],
 		# deliveries that came too late
-		["crate", 27.2, 13.6, 90], ["crate", 27.2, 14.6, 88], ["crate", 27.2, 14.1, 92, 0.91], ["barrel", 27.2, 16.0, 0], ["city/box_A", 27.2, 18.4, 90], ["beach_cooler", 14.6, 12.7, 0],
+		["crate", 27.2, 13.6, 90], ["crate", 27.2, 14.6, 88], ["crate", 27.2, 14.1, 92, 0.91], ["barrel", 27.2, 16.0, 0], ["city/box_A", 27.2, 18.4, 90], ["beach_cooler", 14.8, 12.7, 0],
 		# strayed
-		["furniture/armchair", 24.6, 20.0, 230], ["weapon_shield_round", 11.0, 13.2, 45], ["furniture/bed_single_B", 11.5, 16.0, 90], ["beach_ring", 18.4, 20.4, 0], ["lost_suitcase_burgundy", 23.9, 15.6, 200], ["winter_present_box", 11.0, 21.2, 90],
-		["sarge_penguin", 13.0, 19.8, 60], ["furniture/lamp_standing", 27.2, 20.8, 270],
+		["furniture/armchair", 25.0, 18.0, 250], ["weapon_shield_round", 11.0, 13.2, 45], ["furniture/bed_single_B", 11.5, 16.0, 90], ["beach_ring", 18.2, 17.4, 0], ["lost_suitcase_burgundy", 24.4, 13.0, 200], ["winter_present_box", 11.0, 21.2, 90],
+		["sarge_penguin", 14.9, 19.2, 170, TOP], ["furniture/lamp_standing", 27.2, 20.8, 270],
 	])
 
 
@@ -480,7 +484,7 @@ func _c_battles() -> void:
 # Lost at Sea: a beach without a sea. A row of ducks sets off for the boat.
 func _c_sea() -> void:
 	group([
-		["pool_ducky_yellow", -21.3, -9.0, 285, 0.0, 1.5], ["pool_ducky_yellow", -20.4, -8.8, 280], ["pool_ducky_yellow", -19.7, -8.65, 278], ["pool_ducky_yellow", -19.0, -8.6, 272], ["pool_ducky_yellow", -18.3, -8.7, 262], ["sarge_penguin", -17.5, -8.9, 255],
+		["pool_ducky_yellow", -21.0, -8.9, 285, 0.0, 1.5], ["pool_ducky_yellow", -20.3, -8.8, 280], ["pool_ducky_yellow", -19.7, -8.65, 278], ["pool_ducky_yellow", -19.0, -8.6, 272], ["pool_ducky_yellow", -18.3, -8.7, 262], ["sarge_penguin", -17.5, -8.9, 255],
 		["beach_lounger", -13.6, -13.4, 300], ["beach_lounger", -13.3, -15.8, 292], ["beach_cooler", -12.3, -14.6, 290], ["lost_umbrella_yellow", -13.4, -11.9, 200], ["lost_backpack_purple", -12.1, -16.9, 260],
 		["beach_ring", -26.7, -12.4, 0], ["beach_ring", -26.6, -13.8, 0], ["pool_mattress_blue", -26.7, -20.2, 0], ["pool_mattress_blue", -25.8, -20.4, 6],
 		["sport_beachball", -20.3, -22.6, 0], ["sport_beachball", -17.7, -19.4, 0], ["sandbox_pail", -15.4, -10.8, 200], ["sandbox_pail", -16.3, -11.3, 60],
@@ -513,7 +517,8 @@ func _c_sorting() -> void:
 	group([
 		["dungeon/trunk_large_A", 25.2, -23.2, 0], ["dungeon/trunk_large_A", 23.9, -23.2, 4], ["dungeon/trunk_medium_A", 24.5, -23.2, 3, 0.76],
 		["city/box_A", 22.2, -23.3, 0], ["city/box_B", 21.2, -23.3, 8], ["crate", 12.5, -23.3, 4, 0.91],
-		["restaurant/kitchentable_A_large", 17.6, -20.6, 0], ["lost_socks_argyle", 16.9, -20.5, 0, TOP], ["lost_socks_stripes", 17.5, -20.8, 60, TOP], ["lost_marbles", 18.3, -20.5, 20, TOP],
+		["restaurant/kitchentable_A_large", 19.5, -20.6, 0], ["lost_socks_argyle", 18.8, -20.5, 0, TOP], ["lost_socks_stripes", 19.4, -20.8, 60, TOP], ["lost_marbles", 20.2, -20.5, 20, TOP],
+		["restaurant/kitchentable_A_large", 14.4, -10.0, 90], ["city/box_B", 14.4, -10.7, 84, TOP], ["lost_suitcase_burgundy", 14.4, -9.5, 95, TOP], ["restaurant/chair_B", 15.8, -9.8, 270], ["dungeon/trunk_medium_A", 14.5, -8.0, 170], ["crate", 18.9, -7.3, 4],
 		["restaurant/kitchentable_A_large", 26.8, -16.4, 90], ["city/box_B", 26.8, -17.0, 90, TOP], ["furniture/lamp_table", 26.9, -15.7, 270, TOP], ["restaurant/chair_B", 25.4, -16.4, 90],
 		["dungeon/trunk_large_A", 27.0, -7.3, 270], ["furniture/armchair", 23.2, -7.0, 180], ["barrel", 11.8, -9.9, 0], ["lost_umbrella_yellow", 22.6, -20.8, 200],
 	])
@@ -541,7 +546,7 @@ func _c_claims() -> void:
 func _c_chord() -> void:
 	group([
 		["band_harpsichord", 17.2, -16.4, 160], ["band_bassdrum", 22.0, -17.4, 190], ["band_snare", 23.4, -16.6, 205], ["band_bassdrum", 24.6, -15.4, 230], ["band_accordion", 18.6, -13.6, 170], ["band_snare", 20.4, -17.6, 185], ["band_xylophone", 21.9, -12.9, 190],
-		["restaurant/chair_B", 18.5, -14.6, 0], ["restaurant/chair_B", 20.3, -14.4, 4], ["restaurant/chair_B", 22.1, -14.6, 10], ["restaurant/chair_B", 20.2, -18.7, 5], ["furniture/armchair", 13.6, -12.4, 100], ["furniture/lamp_standing", 12.8, -14.0, 90], ["furniture/lamp_standing", 25.6, -13.2, 0],
+		["restaurant/chair_B", 18.5, -14.6, 0], ["restaurant/chair_B", 20.3, -14.4, 4], ["restaurant/chair_B", 22.1, -14.6, 10], ["restaurant/chair_B", 20.2, -18.7, 5], ["furniture/armchair", 12.9, -15.6, 100], ["furniture/lamp_standing", 12.4, -14.2, 90], ["furniture/lamp_standing", 25.6, -13.2, 0],
 		["dungeon/trunk_large_A", 26.8, -22.4, 270], ["dungeon/trunk_medium_A", 25.2, -23.2, 0], ["winter_sled", 14.4, -23.0, 90], ["barrel", 27.3, -8.0, 0], ["beach_surfboard", 27.4, -12.0, 270],
 		["sarge_penguin", 13.0, -9.6, 60],
 	], UP)
