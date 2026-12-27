@@ -1,6 +1,7 @@
 armoury 37 27
 ash_day 176 145
 auras 425 53
+awning 44 13
 ball_floor 28 100
 band 82 51
 basics 28 184
@@ -9,7 +10,7 @@ body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
-bright_days 69 22
+bright_days 75 22
 brush 34 37
 building.sh 14 98
 building_owners 7 52
@@ -17,6 +18,7 @@ builtin_maps 683 288
 cache_guard 18 1
 carried 20 104
 cheaters 132 13
+clocks 115 7
 coffin 42 21
 comeback.sh 29 352
 comeback.sh:relay 29 370
@@ -36,6 +38,7 @@ dungeon 24 13
 eaves 70 38
 edges 36 68
 effects 153 30
+electronics 119 8
 even_pictures 6 40
 faces 865 685
 fair_doors 132 25
@@ -54,6 +57,7 @@ griefer 44 7
 ground_pull 22 53
 ground_shapes 54 22
 guest_map 62 179
+haven 72 15
 heads 8 233
 home_facing 77 20
 honest_moves 78 173
@@ -64,13 +68,16 @@ hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
+life_size 65 34
 light_solids 33 60
 lobby_floor 35 49
 lobby_ready 71 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
+map_deal 14 12
 map_edge 240 48
+map_faces 20 245
 map_later 29 69
 map_moods 139 18
 map_same 44 884
@@ -79,6 +86,7 @@ map_vote_net.sh 16 138
 map_vote_net.sh:relay 16 125
 maps.sh 52 680
 models 1826 211
+mouse_hold 14 10
 movers 91 60
 movers_net.sh 33 75
 movers_net.sh:relay 33 82
@@ -94,8 +102,10 @@ net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94
+office 12 12
 on_end 36 120
 over_fit 6 38
+own_faces 20 193
 own_fade 17 15
 paintings 22 22
 piece_cache 25 46
@@ -113,7 +123,7 @@ props 127 46
 push_gate 103 45
 quick_presses 44 39
 quit 21 47
-realm_map 170 67
+realm_map 217 67
 relay_drop 21 85
 resized 47 32
 resort_pool 15 25
@@ -158,11 +168,14 @@ toy_track 29 11
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49
+twin_props 38 8
+twin_props_net.sh 96 125
+twin_props_net.sh:relay 96 150
 underfoot 22 20
 unlocks 125 39
 volley 70 45
 walls 3 34
-wardrobe 38 75
+wardrobe 39 155
 wardrobe_tiers 24 20
 wardrobe_view 27 10
 water 130 30

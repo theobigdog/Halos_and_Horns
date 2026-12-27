@@ -14,6 +14,7 @@ const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [1366, 768, 1.0], [1000, 70
 
 var USUAL := MapData.BUILT_IN.size() - MapVote.RESTING.size()   # the game's own maps in the pot from the start
 var failures := 0
+var ours := MapData.BUILT_IN.size()   # all the game's own (with the two boats of _pot: ours + 2)
 var main
 var page: Control
 var got := []
@@ -197,7 +198,10 @@ func _facts() -> void:
 			if f.ends_with(".webp"):
 				pics.append(dir + f)
 	var cards := (MapData.BUILT_IN.size() + Data.HARBOR_CARDS.size()) * 2
-	check(cards == 30 and (pics.size() == 31 + 12 + cards or pics.size() == 31 + cards), "all the pictures (%d)" % pics.size())
+	var dim: Array = Art.LANDS.filter(func(k: String) -> bool: return not Data.doc()["lands"][k]["ideas"].is_empty())   # (a land with nothing left to build has no picture of that fog)
+	check(Art.LANDS.all(func(k: String) -> bool: return (k + "_fog_idea.webp" in pics) == (k in dim)), "the fog over what isn't built yet, where there is any (%s)" % ", ".join(dim))
+	var rest := 29 + dim.size()
+	check(cards == (ours + 2) * 2 and (pics.size() == rest + 12 + cards or pics.size() == rest + cards), "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -330,7 +334,7 @@ func _beside(path: String) -> Vector2:
 func _mouse() -> void:
 	open({}, 3)
 	await arrive()
-	check(page._plates.get_child_count() == 4 and "3 maps" in words(page) and "6 maps" in words(page) and "4 maps" in words(page) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
+	check(page._plates.get_child_count() == 4 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in words(page)) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
 	for k in ["cloud", "Halo Works", "Do Not Touch", "No Refunds", "idea", "Idea"]:
 		check(not k in words(page), "no word of \"%s\"" % k)
 	# the & is a letter: its two holes are sea
@@ -583,7 +587,7 @@ func _pot() -> void:
 	button("Choose the maps").pressed.emit()
 	await frames(3)
 	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 15 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Dec 26)")
+	check(rows.size() == ours + 2 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Dec 26)")
 	var order: Array = (Art.LANDS + ["harbor"]).map(func(k): return page.maps_of(k).map(func(m): return m["path"])).reduce(func(a, b): return a + b, [])
 	rows.append(rows.pop_at(order.find("res://maps/playground.json")))   # (it last, the two boats before it)
 	rows[0].pressed.emit()
@@ -601,10 +605,10 @@ func _pot() -> void:
 	rows[-1].pressed.emit()
 	check(got[-1][1]["in"].has("res://maps/playground.json") and "%d maps in the pot" % (USUAL + 1) in words(page._over), "the host may put the Playground in by hand")
 	button("Check all").pressed.emit()
-	check(got[-1][1]["in"].size() == 4 and "15 maps in the pot" in words(page._over), "Check all")
+	check(got[-1][1]["in"].size() == 4 and "%d maps in the pot" % (ours + 2) in words(page._over), "Check all")
 	button("Deal from this list").pressed.emit()
 	await frames()
-	check(page.over == "surprise" and "15 maps" in words(page._over), "...and the cards come from that")
+	check(page.over == "surprise" and "%d maps" % (ours + 2) in words(page._over), "...and the cards come from that")
 	page.close()
 	await frames()
 

@@ -34,9 +34,12 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
+const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
+const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -91,8 +94,10 @@ static func _build_types() -> Dictionary:
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
+	out.merge(OfficeProps.types())   # (Dec 26)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
 	out.merge(ElectronicsProps.types())   # (Dec 26)
+	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -205,7 +210,7 @@ static func is_scenery(type_name: String) -> bool:
 # On every machine when a round's props have been made (power_links.gd round_start).
 static func guard_small(props: Array) -> void:
 	for q in props:
-		if is_instance_valid(q) and is_scenery(str(q.get_meta("prop_type", ""))):
+		if is_instance_valid(q) and (is_scenery(str(q.get_meta("prop_type", ""))) or scale_of(str(q.get_meta("prop_type", ""))) < SCALE_MIN):   # (or a giant at life size)
 			q.set_meta("no_possess", true)
 			q.set_meta("no_copy", true)
 
@@ -247,13 +252,19 @@ const HP_MIN := 10
 const HP_MAX := 1000
 
 
-static func snap_scale(k: float) -> float:
-	return snappedf(clampf(k, SCALE_MIN, SCALE_MAX), 0.05)
+# (Dec 26: a giant one goes down to what a real one measures, life_size.gd, in finer steps.)
+static func snap_scale(k: float, type_name := "") -> float:
+	k = clampf(k, scale_min(type_name), SCALE_MAX)
+	return snappedf(k, 0.05) if k >= SCALE_MIN else roundf(k * 200.0) / 200.0
+
+
+static func scale_min(type_name: String) -> float:
+	return LifeSize.least_prop(base_type(type_name), SCALE_MIN)
 
 
 # hp > 0: a health set by hand in Creative (Ted, Dec 2), kept whatever the size ("<type>@<scale>~<hp>").
 static func scaled(type_name: String, k: float, hp := 0) -> String:
-	k = snap_scale(k)
+	k = snap_scale(k, type_name)
 	var base := base_type(type_name)
 	hp = clampi(hp, HP_MIN, HP_MAX) if hp > 0 else 0
 	if (is_equal_approx(k, 1.0) and hp == 0) or not TYPES.has(base):
@@ -915,6 +926,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var ttv := TikiTorch.make(type_name)
 		PropAnims.dress(ttv, type_name)
 		return ttv
+	if OfficeProps.has(type_name):   # (Dec 26: office_props.gd)
+		var opv := OfficeProps.make(type_name)
+		PropAnims.dress(opv, type_name)
+		return opv
 	if TownProps.has(type_name):   # (Dec 25: town_props.gd)
 		var twv := TownProps.make(type_name)
 		PropAnims.dress(twv, type_name)
@@ -923,6 +938,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		return FlatTV.make(type_name)
 	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
 		return ElectronicsProps.make(type_name)
+	if ClockProps.has(type_name):   # (Dec 26)
+		return ClockProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

@@ -128,9 +128,16 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "halloween/coffin_decorated", "size": [1, 1, 1]})
 	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	for e in [["nr_tent", 0], ["nr_canvas", 0], ["nr_canvas", 15], ["nr_stall", 0], ["nr_stall", 6], ["nr_kiosk", 0], ["nr_striker", 0], ["nr_wagon", 0], ["nr_stage", 1], ["nr_gate", 0]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1]})   # (a fair's pieces, funfair_pieces.gd; a tent wall is made again at its length)
+	put.call({"type": "building", "kind": "nr_canvas", "look": 5, "size": [1.7, 0.8, 1]})
+	for k in load("res://scripts/office_pieces.gd").KINDS:   # (Take a Number's rooms, office_pieces.gd: made again at their size)
+		put.call({"type": "building", "kind": k, "look": 0})
+	for e in [["tn_wall", 1, [1.7, 1, 1]], ["tn_opening", 1, [1.4, 1, 1]], ["tn_floor", 1, [2.5, 1, 1.5]], ["tn_ceiling", 1, [2.5, 1, 1.5]], ["tn_duct", 2, [1, 1, 2]], ["tn_sign", 10, [1, 1, 1]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
 	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
-	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys():
+	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys() + load("res://scripts/office_props.gd").SPECS.keys():
 		put.call({"type": "prop", "prop": k})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})
@@ -234,6 +241,7 @@ func _dump(how: String, into: String, file: String) -> void:
 	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied"]
 	MapCache.dir = DIR
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
+	load("res://scripts/rides.gd").preview_time = 20.0   # (nor what goes by the round's clock: Take a Number's boards say 7 or 6 by it)
 	if how.begins_with("creative"):
 		main.open_editor()
 		if how == "creative_once":
