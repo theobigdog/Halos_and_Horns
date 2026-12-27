@@ -193,6 +193,12 @@ func floor_at(p: Vector3, _own: float, slack: float) -> int:
 	return -1 if absf(p.y - top) <= slack and absf(along(p).y) <= HALF else -2
 
 
+# ...or, that high under its middle, does it lie on one of the rails? Those stand still, but it isn't past them yet: it neither rides nor falls.
+func rail_at(p: Vector3) -> bool:
+	var d := absf(along(p).y)
+	return d > HALF and d <= EDGE + 0.01 and absf(p.y - top) <= LIP + 0.03
+
+
 # A body over the belt that has sunk into it a little is put back on it.
 func lift(p: Vector3) -> Vector3:
 	if p.y < top and p.y > top - 0.45 and absf(along(p).y) <= HALF:

@@ -2265,7 +2265,7 @@ func _states_for(viewer: int) -> Array:
 		var rec: Dictionary = peers[id]
 		if id == viewer or not rec["in_round"]:
 			continue
-		if peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and rec["role"] == "demon")):
+		if _hidden_from(viewer, id, blind):
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
@@ -2279,6 +2279,10 @@ func _states_for(viewer: int) -> Array:
 					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+func _hidden_from(viewer: int, id: int, blind: bool) -> bool:
+	return peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and peers[id]["role"] == "demon"))
 
 
 # The row of whoever rides a belt or in a cabin says where that has them by now, and one thing more: the host's moment (a minion's as a player's).
@@ -2671,6 +2675,14 @@ func held_disguises(r: Node3D) -> Array:
 			# (by now, not when we last heard of them: not heard of for longer than HELD_HEARD, they may be gone)
 			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(_answer_from(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
 	return out
+
+
+# Host: how long till a push of ours gets to whoever that is, and we have seen it (s). 0: it is one of our own, or a real prop.
+func push_takes(node: Node3D) -> float:
+	if not node is RemotePlayer:
+		return 0.0
+	var owner := _minion_owner(node.eid)
+	return clampf(ping_to(owner if owner != 0 else peer_of(node)) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
 
 
 # Host: where a ride has taken them by the moment `t`: Rides.brought's answer ({}: they don't ride).
@@ -4662,6 +4674,23 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 		main.online_shoved(impulse)
 	else:
 		s_shoved.rpc_id(id, impulse)
+
+
+# Something loose was shoved, there and so hard (main.gd _tell_shove, the same words for a real prop and for somebody who looks like one).
+# Whoever isn't told where somebody is (_states_for) doesn't hear of that one's shoves either.
+func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
+	var whose := peer_of(thing)
+	var is_minion: bool = whose == 0 and not thing.is_in_group("prop")
+	for id in _client_ids():
+		if peers[id]["in_round"] and not (whose != 0 and _hidden_from(id, whose, _kept_dark(id)) or is_minion and _kept_dark(id)):
+			s_fx.rpc_id(id, "shoved", [at, push])
+
+
+# ...and on every screen: is it anybody we see?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	for r in remotes.values():
+		if is_instance_valid(r):
+			r.shoved_there(at, push)
 
 
 # The same for a minion at a hatch it is too big for (main._push_off): its owner's game has it. false: that is no minion.
