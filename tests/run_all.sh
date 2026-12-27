@@ -75,6 +75,7 @@ run_job() {
 			*.sh:relay) RELAY=1 exec bash "tests/test_${job%.sh:relay}.sh";;
 			*.sh) exec bash "tests/test_${job%.sh}.sh";;
 			*) case "$REAL_TIME" in *" $job "*) fast="";; *) fast="--fixed-fps 60";; esac
+				[ "$job" = stairs_smooth ] && fast="--fixed-fps 144"   # (more pictures than physics steps, or there is nothing to smooth)
 				exec "$GODOT" --headless $fast -s "res://tests/test_$job.gd";;
 		esac
 	) > "$log" 2>&1 &
