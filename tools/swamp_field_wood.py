@@ -848,7 +848,10 @@ class _Shack:
 
     def put(self, part, turn, at, mark=(0, 0, 0), scale=1.0, tint=0.5):
         s = np.broadcast_to(np.asarray(scale, float), (3,))
-        self.out.append([part, np.asarray(turn), np.asarray(at, float) - turn @ (np.asarray(mark) * s), s.copy(), round(float(np.clip(tint, 0.05, 0.95)), 3)])
+        z = _unit(np.asarray(turn, float)[:, 2])                   # (a pure turn, whatever comes in: the build step makes a quaternion of it)
+        y = turn[:, 1] - z * (turn[:, 1] @ z)
+        turn = np.stack([np.cross(_unit(y), z), _unit(y), z], 1)
+        self.out.append([part, turn, np.asarray(at, float) - turn @ (np.asarray(mark) * s), s.copy(), round(float(np.clip(tint, 0.05, 0.95)), 3)])
         return self.out[-1]
 
     def pick(self, long, wide=None, whole=0.0):
