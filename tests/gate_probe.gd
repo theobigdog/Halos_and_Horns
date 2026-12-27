@@ -12,6 +12,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const GATES := {"real": -6.0, "disguise": 0.0, "real-behind": -12.0, "disguise-behind": 6.0, "walked": 12.0, "far": 18.0, "held": -18.0, "decoy": -6.0}
 const DECOY_Z := 12.0        # (that one stands by itself)
 const HIDE := 36.0
+const HUNT := 16.0           # (as test_gate_net.sh starts it: a guest isn't told how long the hunt was to be)
 
 var main
 var _done := {}
@@ -56,7 +57,7 @@ func _stand(p, what: String, at: Vector3) -> void:
 func step(p) -> void:
 	p.test_input = {}
 	var hunting: bool = main.state == main.State.HUNTING
-	var t: float = HIDE - main.time_left if not hunting else HIDE + main.net.hunt_time - main.time_left
+	var t: float = HIDE - main.time_left if not hunting else HIDE + HUNT - main.time_left
 	_watch(t)
 	if _once("slid", t > 11.0):
 		print("gate-slid real crate to %.2f, disguise to %.2f" % [_crate_z(true), _crate_z(false)])
