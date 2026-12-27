@@ -310,12 +310,15 @@ static func commit(k: Dictionary) -> ArrayMesh:
 			F10.put(mesh, k[m])
 			continue
 		var st: SurfaceTool = k[m]
+		var had := mesh.get_surface_count()
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)
 		else:
 			st.index()
 			st.generate_normals()
 			st.commit(mesh)
+		if mesh.get_surface_count() == had:
+			continue   # (nothing in it: its material would land on the bucket before it)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
 	return mesh

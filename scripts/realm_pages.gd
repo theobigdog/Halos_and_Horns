@@ -537,7 +537,7 @@ func _pot(on: Control) -> void:
 	var pot: Dictionary = MapVote.clean_rotation(map.ask.get("pot", {}))
 	var in_it := {}
 	for m in map.maps:
-		in_it[m["path"]] = m["path"] in pot["in"] if not m["built_in"] else not m["path"] in pot["out"]
+		in_it[m["path"]] = MapVote.in_pot(m, pot)
 	var foot := HBoxContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_theme_constant_override("separation", 10)
@@ -552,8 +552,9 @@ func _pot(on: Control) -> void:
 		if n >= MapVote.FEWEST:
 			# (a map that isn't here right now, on a shared folder that is away, keeps its check mark)
 			var gone: Array = pot["in"].filter(func(p): return not in_it.has(p))
-			var now := {"out": map.maps.filter(func(m): return m["built_in"] and not in_it[m["path"]]).map(func(m): return m["path"]),
-					"in": map.maps.filter(func(m): return not m["built_in"] and in_it[m["path"]]).map(func(m): return m["path"]) + gone}
+			var usual := func(m): return MapVote.in_pot(m, {})   # (in unless it is taken out)
+			var now := {"out": map.maps.filter(func(m): return usual.call(m) and not in_it[m["path"]]).map(func(m): return m["path"]),
+					"in": map.maps.filter(func(m): return not usual.call(m) and in_it[m["path"]]).map(func(m): return m["path"]) + gone}
 			if now != MapVote.clean_rotation(map.ask.get("pot", {})):
 				map.ask["pot"] = now
 				map.pot_changed.emit(now)
@@ -577,7 +578,7 @@ func _pot(on: Control) -> void:
 		say.call()))
 	foot.add_child(Art.button("Only what's in the game", func():
 		for m in map.maps:
-			in_it[m["path"]] = m["built_in"]
+			in_it[m["path"]] = MapVote.in_pot(m, {})
 		say.call()))
 	box.add_child(foot)
 	say.call()

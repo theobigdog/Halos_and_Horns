@@ -35,7 +35,7 @@ const UpdateKey = preload("res://scripts/update_key.gd")
 
 const KINDS := ["body", "head", "upper", "lower", "crown", "trail", "skin"]
 const KIND_LABELS := {"body": "Whole body", "head": "Head", "upper": "Upper body", "lower": "Lower body",
-		"crown": "", "trail": "", "skin": "Skin colour"}
+		"crown": "", "trail": "", "skin": "Skin color"}
 # Each starter set's own crown and blessing / flame (its colour is its head's own: Characters.natural_card).
 const STARTERS := {"angel": ["AngelNovice", "AngelSentinel", "AngelPilgrim", "AngelHerald"],
 		"demon": ["DemonScamp", "DemonBrawler", "DemonCultist", "DemonTrickster"]}
@@ -47,6 +47,7 @@ const STARTER_KITS := {
 }
 const CODE_TAG := "HHV1"
 const LootTable = preload("res://scripts/loot_table.gd")
+const LookBackups = preload("res://scripts/look_backups.gd")
 const STARTERS_KEPT := 2   # starter sets per team (Ted)
 
 static var force_all = null          # tests and the preview tool: true / false instead of asking the run
@@ -336,6 +337,31 @@ static func look_owned(o: Dictionary, role: String) -> bool:
 	return true
 
 
+# What a matching set (one of Characters.matching_sets) puts on over what you wear: the one place that says so, for the
+# Wardrobe's Sets tab and the shrine alike. A set with a blessing or flame of its own brings it (Characters.own_trail: its
+# aura and team bonus need it); one without keeps yours. Of a set you own, a crown, flame or color you don't own is swapped
+# as always (owned_outfit); a set whose body isn't yours comes back whole, for its locked card.
+static func set_look(set_outfit: Dictionary, role: String, worn: Dictionary) -> Dictionary:
+	var o := Characters.clean_outfit(set_outfit, role)
+	if Characters.own_trail(str(o["head"]), role) == "":
+		o["trail"] = worn.get("trail", o["trail"])
+	return owned_outfit(o, role, worn) if look_owned(o, role) else o
+
+
+# What one of your saved looks puts on, everywhere it is shown or worn: as it was saved, with what you don't own swapped.
+# A whole set saved while it still had another flame (Characters.OLD_TRAILS) burns with the set's own one now, if that is
+# yours (Dec 26: an old Griefer look at the shrine still had the Green flame). A look saved since then says so ("v") and
+# keeps whatever flame was picked for it. The saved look itself is never changed.
+static func saved_look(p: Dictionary, role: String) -> Dictionary:
+	var o := Characters.own_outfit(p.get("outfit", {}), role)
+	if int(p.get("v", 1)) >= LookBackups.V:
+		return o
+	var h: String = load("res://scripts/set_auras.gd").full_set(o, role)
+	if h != "" and str(o["trail"]) == str(Characters.OLD_TRAILS.get(h, "")) and owns(role, "trail", Characters.own_trail(h, role)):
+		o["trail"] = Characters.own_trail(h, role)
+	return o
+
+
 # A Wardrobe card: is what it puts on (`wear`, the outfit after picking it) locked?
 static func card_locked(role: String, slot: String, value, wear: Dictionary) -> bool:
 	if all_unlocked():
@@ -389,12 +415,26 @@ static func copies(id: String) -> int:
 	return maxi(1, int(Progress.data()["copies"].get(id, 1)))
 
 
+# How many different things you own, of how many there are, and how many copies you have beyond the first of each.
+# "code": an everything-code unlocked the first of each. A copy beyond the first always came from a voucher (pick).
+static func tally() -> Dictionary:
+	var t := {"kinds": 0, "all": 0, "spare": 0, "code": bool(Progress.data().get("all_items", false))}
+	for it in every_item():
+		var n := copies(str(it["id"]))
+		t["all"] += 1
+		t["kinds"] += mini(n, 1)
+		t["spare"] += maxi(n - 1, 0)
+	return t
+
+
 static func pick(id: String) -> bool:
 	var d := Progress.data()
 	if int(d["vouchers"]) <= 0 or not id in d["offer"]:
 		return false
-	if id in d["owned"]:
-		d["copies"][id] = maxi(1, int(d["copies"].get(id, 1))) + 1
+	if _owned(id):   # (_owned, not only the list: what came out after an everything-code was used isn't in it, and lost this copy)
+		d["copies"][id] = copies(id) + 1
+		if not id in d["owned"]:
+			d["owned"].append(id)
 	else:
 		grant([id], false)
 	LootTable.remember(d["recent"], [id])

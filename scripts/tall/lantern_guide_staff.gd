@@ -22,6 +22,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const ThrowLayer = preload("res://scripts/throw_layer.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 
 const PALETTE := {
@@ -266,7 +267,7 @@ class ArmHold extends SkeletonModifier3D:
 				n = n.get_parent()
 		if _ap == null or _ap.current_animation == "":
 			return true
-		var a := _ap.current_animation
+		var a: String = ThrowLayer.now(_ap)[0]
 		for h: String in HOLDS:
 			if a.begins_with(h):
 				return true

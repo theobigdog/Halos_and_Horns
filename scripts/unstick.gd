@@ -332,6 +332,62 @@ static func wedged(world: World3D, shape: Shape3D, rel: Transform3D, feet: Vecto
 	return not free
 
 
+# The first help, long before anybody is moved out (Dec 26: between two ribs of the giant rib cage): a body that has slid a few mm
+# into both sides of a notch, or that a leaning rib has pressed into the floor, isn't stuck by its shape, only by the engine, which
+# moves nothing that starts out held from two sides. So it is taken that hair back out, the way it is being pushed if that will do.
+# A barrel on its side the engine throws up to half a metre at once into a gap narrower than itself, 4 to 7 cm into either rib: no clear
+# spot that near then, so back to where it last stood clear (`clear`: where it did, the newest last; player.gd _note_clear).
+# How far: Vector3.ZERO if it isn't in anything or can still back out (so not for pushing at a wall), or there is no clear spot at all.
+const WRIGGLE := [0.01, 0.02, 0.03, 0.05, 0.08, 0.12]   # m, sideways (first guesses)
+const WRIGGLE_UP := [0.0, 0.01, 0.03, 0.05, 0.08]       # m
+const WRIGGLE_BACK := 0.03                              # m: it can't go even that far back
+const CLEAR_REACH := 1.0                                # m: no further back than this to where it last stood clear (first guess)
+const HAIR := Vector3(0, 0.01, 0)                       # so the floor it stands on doesn't count
+const TOUCH := 0.002                                    # m: this near is touching (the engine keeps a body 1 mm off, and holds it at that as well)
+
+
+# Would the body touch nothing at all, moved by `by`?
+static func touches_nothing(who: PhysicsBody3D, body: CollisionShape3D, by: Vector3) -> bool:
+	if body == null or body.shape == null or body.disabled:
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body.shape
+	q.transform = body.global_transform.translated(by)
+	q.margin = TOUCH
+	q.collision_mask = MASK
+	q.exclude = [who.get_rid()]
+	return who.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+static func wriggle(who: PhysicsBody3D, body: CollisionShape3D, way: Vector3, clear: Array[Vector3] = []) -> Vector3:
+	if body == null or body.shape == null or body.disabled or not who.test_move(who.global_transform, -way.normalized() * WRIGGLE_BACK):
+		return Vector3.ZERO
+	var space := who.get_world_3d().direct_space_state
+	var skip: Array = [who.get_rid()]
+	var at := body.global_transform
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body.shape
+	q.transform = at
+	q.margin = TOUCH
+	q.collision_mask = MASK
+	q.exclude = skip
+	if space.intersect_shape(q, 1).is_empty():
+		return Vector3.ZERO
+	var first := atan2(way.z, way.x)
+	for far: float in WRIGGLE:
+		for k: int in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]:
+			for up: float in WRIGGLE_UP:
+				var by := Vector3(cos(first + k * TAU / 16.0) * far, up, sin(first + k * TAU / 16.0) * far)
+				q.transform = Transform3D(at.basis, at.origin + by)
+				if space.intersect_shape(q, 1).is_empty() and clear_line(space, at.origin, at.origin + by, skip):
+					return by
+	for i in range(clear.size() - 1, -1, -1):
+		var back := clear[i] + HAIR - who.global_position
+		if back.length() < CLEAR_REACH and touches_nothing(who, body, back) and clear_line(space, at.origin, at.origin + back, skip):
+			return back
+	return Vector3.ZERO
+
+
 # Where somebody wedged goes: the nearest open spot the body could have got to from where it hangs if it were a hair (SLIM)
 # slimmer: straight across from where it is or from a hop up (no higher than a jump), and down. So never through a wall, into
 # anywhere closed or over anything it couldn't hop. null: nowhere near like that (then it's back to their side's start).

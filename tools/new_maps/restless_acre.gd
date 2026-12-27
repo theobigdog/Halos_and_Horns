@@ -329,7 +329,8 @@ func _small_things() -> void:
 		k.b("evil_fingers", f[0], f[1], 0, {"loose": true, "scale": 1.2})
 	k.fx("haunting", 16.5, 0.4, 2.0, {"amount": 0.5, "scale": 0.75})
 	k.fx("ghosts", -14.8, 0.1, 1.6, {"amount": 0.7})
-	k.fx("demon_eyes", -12.0, 1.0, -26.8)
+	# (eyes in the hedge straight ahead of whoever comes in by the east; Dec 26: they stood in the gateway itself, in the air)
+	k.fx("demon_eyes", -14.37, 1.0, -26.7, {"rot": [0.0, 90.0, 0.0], "flat": true})
 
 
 # Orange over the way in, gold over the churchyard, red toward the crypt; leaves come down under some of them.

@@ -312,6 +312,22 @@ func _on_body_ready(v: Node3D) -> void:
 	_visual.visible = not _vanished
 
 
+# The moment the picture now being made shows. The clock itself is read when our turn comes in a picture, later by however long
+# the physics step before it took: 5 ms of that was a runner 3 cm to and fro (Dec 26; as darkhouse.gd shown()).
+const CLOCK_EASE := 0.5      # of what it is off by, a second
+const CLOCK_JUMP := 0.06     # s off: set at once
+static var _moment := -1.0e9
+static var _moment_in := -1
+
+static func _picture(delta: float) -> float:
+	if Engine.get_process_frames() != _moment_in:
+		_moment_in = Engine.get_process_frames()
+		_moment += delta
+		var off := _here() - _moment
+		_moment += off if absf(off) > CLOCK_JUMP else off * minf(CLOCK_EASE * delta, 1.0)
+	return _moment
+
+
 # ---- On a belt, or in a cabin of the big wheel (Dec 25: rides.gd) ----
 # The goods beside them go by the clock, so they are where they are now; a player is drawn as they were a moment ago, 10 to 30 cm of
 # belt behind: that would give a disguise away. So each update is taken on by the belt from its moment to now, as far as the walls let
@@ -388,7 +404,7 @@ func _body_rides() -> void:
 
 # As _smoothed, and taken on by what they ride.
 func _shown(delta: float) -> Array:
-	var rt := _here() - _off_shown - INTERP_DELAY
+	var rt := _picture(delta) - _off_shown - INTERP_DELAY
 	var sm := _between(_snaps, rt)
 	var i := _snaps.size() - 1
 	while i > 0 and rt < float(_snaps[i - 1][0]):
@@ -417,8 +433,8 @@ func _shown(delta: float) -> Array:
 
 
 # Where this player was INTERP_DELAY seconds ago (by their clock), between the two updates around then.
-func _smoothed() -> Array:
-	return _between(_snaps, _here() - _off_shown - INTERP_DELAY)
+func _smoothed(moment := -1.0) -> Array:
+	return _between(_snaps, (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY)
 
 
 static func _between(snaps: Array, rt: float) -> Array:

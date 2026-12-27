@@ -149,6 +149,7 @@ var relics: HudRelics           # health, sprint, Hatred / Blessing, the skills 
 var _hud_keys := ["", "", ""]   # the binds of skill 1, skill 2 and melee, looked up twice a second
 var _cd_whole := {}             # skill id -> how long its running cooldown was when it began
 var disguise_label: Label      # top left: the prop a demon looks like
+var map_name_label             # ...and under it the map and who made it (hud_map_name.gd)
 var bonus_label: Label
 var powerup_label: Label
 var effect_icons                 # the top-right row of effect icons (effect_icons.gd)
@@ -1144,18 +1145,14 @@ func _fill_shrine_looks() -> void:
 	var worn := worn_outfits()
 	var group := ButtonGroup.new()
 	var entries := [[null, worn[role], "Keep this"]]
+	var unl = load("res://scripts/unlocks.gd")
 	for p in wardrobe_presets:
 		if p.get("team") == role:
-			entries.append([Characters.own_outfit(p.get("outfit", {}), role), null, ""])   # (saved looks are stored as saved: Dec 14)
+			entries.append([unl.saved_look(p, role), null, ""])   # (saved looks are stored as saved: Dec 14)
 	for m in Characters.matching_sets(role):
-		var dressed: Dictionary = Characters.clean_outfit(m[1], role)
-		if Characters.own_trail(str(dressed["head"]), role) == "":   # (a set with its own blessing brings it: Ted, Dec 9)
-			dressed["trail"] = worn[role].get("trail", "")   # (a matching set dresses you; your colour stays)
-		var unl = load("res://scripts/unlocks.gd")   # (unlocks, v0.13.0: the shrine only offers looks you own)
-		if not unl.look_owned(dressed, role):
-			continue
-		dressed = unl.owned_outfit(dressed, role, worn[role])
-		entries.append([dressed, null, m[0]])
+		var dressed: Dictionary = unl.set_look(m[1], role, worn[role])   # (as the Wardrobe's Sets tab: Dec 26)
+		if unl.look_owned(dressed, role):   # (unlocks, v0.13.0: the shrine only offers looks you own)
+			entries.append([dressed, null, m[0]])
 	for e in entries:
 		var shown: Dictionary = e[0] if e[0] != null else e[1]
 		var b := Button.new()
@@ -2217,15 +2214,11 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	body.add_to_group("ice")
 	var mi := MeshInstance3D.new()
 	if p.get("oval", false) and not p.has("round"):   # (a pond's: no corners to hide under its banks)
-		var cs := CollisionShape3D.new()
-		var rim := PackedVector3Array()
+		var rim := PackedVector2Array()
 		for i in 48:
-			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
-			rim.append(at)
-			rim.append(at - Vector3(0, sz.y, 0))
-		var hull := ConvexPolygonShape3D.new()
-		hull.points = rim
-		cs.shape = hull
+			rim.append(Vector2(cos(TAU * i / 48.0) * sz.x, sin(TAU * i / 48.0) * sz.z) * 0.5)
+		for cs in GroundBlock.Outline.shapes([rim], -sz.y * 0.5, sz.y * 0.5):   # (in slices: a crate fell into one 48-cornered sheet, Dec 26)
+			body.add_child(cs)
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.5
 		disc.bottom_radius = 0.5
@@ -2234,7 +2227,6 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 		disc.rings = 1
 		mi.mesh = disc
 		mi.scale = Vector3(sz.x, 1.0, sz.z)
-		body.add_child(cs)
 	else:
 		WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()
@@ -2586,7 +2578,7 @@ var outfits := {"angel": Characters.default_outfit("angel"), "demon": Characters
 
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 var wardrobe: PanelContainer
-var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit"}]
+var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit", "v"}] (LookBackups.clean, Unlocks.saved_look)
 var _wardrobe_hid: Control
 
 
@@ -2654,8 +2646,10 @@ func wearable_looks(team: String) -> Array:
 	for p in wardrobe_presets:
 		if p.get("team") != team:
 			continue
-		var o: Dictionary = Characters.own_outfit(p.get("outfit"), team)
-		if o == Characters.clean_outfit(p.get("outfit"), team) and not o in out:
+		if Characters.own_outfit(p.get("outfit"), team) != Characters.clean_outfit(p.get("outfit"), team):
+			continue
+		var o: Dictionary = load("res://scripts/unlocks.gd").saved_look(p, team)
+		if not o in out:
 			out.append(o)
 	return out
 
@@ -3917,7 +3911,7 @@ func _warm_looks() -> void:
 	for team in ["angel", "demon"]:
 		list.append([team, outfits[team]])
 	for p in wardrobe_presets:
-		list.append([p["team"], Characters.own_outfit(p["outfit"], p["team"])])   # (stored as saved: worn as owned)
+		list.append([p["team"], load("res://scripts/unlocks.gd").saved_look(p, p["team"])])   # (stored as saved: worn as owned)
 	# (Dec 25: the stock sets come ready built with the game now. Each was still drawn once behind the menu, half a minute and more of
 	# stops on every start, and their pipelines filled the graphics card's cache until it had to be emptied: every start cold again.)
 	if Characters.PieceCache._index().is_empty():
@@ -6449,7 +6443,7 @@ func _check_naughty(delta: float) -> void:
 			continue
 		for a in angel_nodes():
 			var off: Vector3 = a.global_position - f["pos"]
-			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, a.global_position):
 				award_hatred(f["owner"], Skills.fire_hatred() * 0.5, "an angel is roasting in your fire")
 
 
@@ -6534,7 +6528,13 @@ func _check_pools(delta: float) -> void:
 
 func _in_puddle(feet: Vector3, p: Dictionary) -> bool:
 	var off: Vector3 = feet - p["pos"]
-	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP
+	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP and LiquidFire.burns(self, p["pos"], p["r"], feet)
+
+
+# Is a Hellfire to be seen there, and not only near enough: not behind a wall, nor on the floor above (fire_lay.gd).
+func _fire_there(id: int, feet: Vector3) -> bool:
+	var f = fires.get(id)
+	return not is_instance_valid(f) or f.burns(feet)
 
 
 # Decider: is this spot inside a burning Hellfire pool?
@@ -6544,7 +6544,7 @@ func _in_lit_fire(pos: Vector3, t: float) -> bool:
 		if t < f["lit_at"] or t > f["until"]:
 			continue
 		var off: Vector3 = pos - f["pos"]
-		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, pos):
 			return true
 	return false
 
@@ -6560,7 +6560,7 @@ func _check_burning() -> void:
 			fires.erase(id)
 			continue
 		var off: Vector3 = me - f.global_position
-		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5:
+		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5 and f.burns(me):
 			player.burning = maxf(player.burning, Skills.fire_linger())
 
 
@@ -8036,6 +8036,8 @@ func _build_hud() -> void:
 	disguise_label.position = Vector2(16, 14)
 	disguise_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
 	hud.add_child(disguise_label)
+	map_name_label = load("res://scripts/hud_map_name.gd").new()   # (Dec 26: the map and its maker, small, under it)
+	hud.add_child(map_name_label)
 
 	controls_label = _make_label(18)
 	controls_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -8475,6 +8477,7 @@ func _update_hud(delta: float) -> void:
 	if _ping_timer <= 0.0:
 		_ping_timer = 0.5
 		_hud_keys = [Keybinds.current("skill_1"), Keybinds.current("rmb"), Keybinds.current("melee")]
+		map_name_label.show_map(map_data)
 		if mode == "online" and net:
 			if net.is_host:
 				ping_label.text = "You're hosting"
@@ -8578,3 +8581,5 @@ func _update_hud(delta: float) -> void:
 		hint_label.text = ""
 	# What you look like right now, top left
 	disguise_label.text = "Disguised as: %s" % PropLib.label(player.possessed_type) 			if role == "demon" and in_game and player.possessed_type != "" else ""
+	map_name_label.visible = on_screen
+	map_name_label.place(disguise_label.text != "", status_label.position.x)

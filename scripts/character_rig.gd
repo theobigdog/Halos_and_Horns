@@ -6,6 +6,7 @@ extends Node3D
 const LOOPING := ["Idle", "Walking_A", "Running_A", "Sprinting", "Jump_Idle", "Unarmed_Idle"]
 const SneakGait = preload("res://scripts/sneak_gait.gd")
 const TravelTurn = preload("res://scripts/travel_turn.gd")
+const ThrowLayer = preload("res://scripts/throw_layer.gd")
 const Rides = preload("res://scripts/rides.gd")   # (what a turning deck carries a rider by: carried_velocity)
 # (all one cycle: they cross-fade in step. "Sprinting" only tall bodies have: scripts/run_gait.gd)
 const GAITS := ["Walking_A", "Running_A", "Sprinting", "Sneaking"]
@@ -72,6 +73,7 @@ var _playing := ""
 var _action_until := 0.0
 var _rate := 1.0                   # the walk / run's playback rate
 var _turn: Node                    # travel_turn.gd: the hips toward the way the body travels
+var _over: ThrowLayer              # the throw, over the running legs
 var _yaw := 0.0                    # its turn now (radians, skeleton space)
 var _back := false                 # backpedalling
 var _wm = null                     # the wings' motion (wing_motion.gd), if it has wings
@@ -131,6 +133,12 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
+		if anim.has_animation(ThrowLayer.CLIP):
+			_over = ThrowLayer.new()
+			_over.anim = anim
+			_over.active = false
+			_sk.add_child(_over)
+			_sk.move_child(_over, 0)   # (first: as if the animation itself had posed it)
 		_crouch = load("res://scripts/crouch_modifier.gd").new()
 		if tall:
 			load("res://scripts/tall_rig.gd").crouch(_crouch, tall_body)
@@ -186,10 +194,20 @@ func play_action(name: String, seconds := 0.7) -> void:
 	if name == DashPunch.NAME:
 		dash_punch()
 		return
+	if name == ThrowLayer.CLIP and _over:
+		_over.start(seconds)
+		if _on_the_move():
+			_over.over = true
+			return   # (_process lays it over whatever the legs do)
 	_playing = name
 	anim.speed_scale = 1.0
 	anim.play(name, 0.08)
 	_action_until = Time.get_ticks_msec() / 1000.0 + seconds
+
+
+# Are the legs busy (walking, running, in the air)?
+func _on_the_move() -> bool:
+	return _speed > 0.4 or flying or _air > 0.2
 
 
 # The Flying Dash's punch, timed so the fist is fully out halfway through a burst `burst` seconds long. now: your own
@@ -331,6 +349,13 @@ func _process(delta: float) -> void:
 	if _crouch:
 		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or low < 1.0) else 0.0, delta * 5.0)
 	_mind_your_head(pos, delta)
+	if _over:
+		_over.over = _on_the_move() or _playing != ThrowLayer.CLIP
+		if _over.over and _playing == ThrowLayer.CLIP:
+			_action_until = 0.0   # (set off halfway through a throw: the legs go, the arm goes on)
+		_over.tick(delta)
+		if not _over.over and anim.current_animation == ThrowLayer.CLIP:
+			_over.at = anim.current_animation_position   # (in step, should it have to take over)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
 		if (flying or _air > 0.2) and low >= 1.0:   # (arms up in the air: not with a floor right over their head)

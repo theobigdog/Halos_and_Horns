@@ -81,7 +81,7 @@ static func _partitions(kv: Dictionary) -> void:
 		RV._beam(kv, Vector3(e[0], FY + 2.52, TV.P0_Z + 0.09), Vector3(e[1], FY + 2.52, TV.P0_Z + 0.09), 0.16, 0.06, Vector3.BACK, RV.OAK_D, 500.0 + float(e[0]))
 
 
-# The bar: a boarded counter with an oak top and a foot rail, three hand pumps, kegs lying on a stillage behind it, each
+# The bar: a boarded counter with an oak top and a foot rail, three hand pumps (for whoever stands behind it: -z), kegs lying on a stillage behind it, each
 # with a little tap of the great tun's pattern (RV._tap, shrunk), a shelf over them.
 static func _bar(kv: Dictionary) -> void:
 	var c: Array = COUNTER
@@ -114,7 +114,14 @@ static func _bar(kv: Dictionary) -> void:
 		P.into(pl, Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0, 0.36, -0.1).normalized())), at + Vector3(0, 0.14, 0)), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.0175, 0.0, Color(0.3, 0.2, 0.13, 0.8)], [0.0185, 0.06], [0.0235, 0.17], [0.0245, 0.24], [0.0195, 0.31], [0.0165, 0.332], [0.0215, 0.336], [0.0215, 0.343], [0.017, 0.348],
 				[0.021, 0.35, Color(0.82, 0.78, 0.7, 0.8)], [0.031, 0.366], [0.0355, 0.389], [0.0325, 0.409], [0.0215, 0.424], [0.0, 0.43]], Vector3.ZERO, 20))
-		DK.tube(ir, [at + Vector3(0, 0.08, 0.03), at + Vector3(0, 0.083, 0.07), at + Vector3(0, 0.077, 0.1), at + Vector3(0, 0.052, 0.12), at + Vector3(0, 0.03, 0.123)], 0.0115, brass, 14)
+		# (the spout on the barman's side too: a swan neck, high enough for a tankard under it, over a little drip tray. It poured toward the
+		# customers, and lower than any mug, until Dec 26)
+		DK.tube(ir, [at + Vector3(0, 0.085, -0.028), at + Vector3(0, 0.1, -0.05), at + Vector3(0, 0.205, -0.078), at + Vector3(0, 0.245, -0.104),
+				at + Vector3(0, 0.236, -0.133), at + Vector3(0, 0.205, -0.146), at + Vector3(0, 0.178, -0.148)], 0.0105, brass, 10)
+		P.lathe(ir, [[0.0, 0.0, Color(0.05, 0.04, 0.03)], [0.009, 0.0], [0.0105, -0.002, brass], [0.0145, 0.0], [0.0145, 0.01], [0.0105, 0.018]], at + Vector3(0, 0.17, -0.148), 10)
+		P.hbox(ir, Vector3(x, top + 0.01, z0 + 0.055), Vector3(0.17, 0.012, 0.13), brass.darkened(0.25))
+		for i in 4:
+			load("res://scripts/bakery_kitchen.gd")._box_but(ir, Vector3(x - 0.057 + i * 0.038, top + 0.0175, z0 + 0.055), Vector3(0.015, 0.003, 0.11), brass, [Vector3.DOWN])
 	# the stillage: two rails on legs, the kegs lying on it heads toward the bar, each tapped
 	var sy := FY + KEG_Y - 0.3
 	for z: float in [STILL[2] + 0.12, STILL[3] - 0.08]:

@@ -446,6 +446,49 @@ func _silent(id: int) -> bool:
 	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
 
 
+# Somebody in the round whose game says nothing any more (Dec 26: one hung in the air over Last Call for 43 s, there to be
+# hit, till the relay gave up on him). After QUIET_FOR s they are set down on the ground under them; after LET_GO_AFTER s the
+# round goes on without them. Their place is kept, as for a crash: whoever joins again in the same round is who they were.
+const LET_GO_AFTER := 15.0       # s (a first guess: a game that builds something big can stand still for some seconds)
+const LET_GO := "Your game stood still for a while, so the others went on without you. Join again: your place in the round is kept."
+
+
+func _tick_silent() -> void:
+	if not phase in ["hiding", "hunting"]:
+		return
+	for id in peers.keys():
+		var rec: Dictionary = peers[id]
+		if not rec["in_round"] or rec.get("loading", false) or rec.has("let_go"):
+			continue
+		if not _silent(id) or now() - float(rec["last_time"]) < QUIET_FOR:
+			rec.erase("set_down")
+			continue
+		if not rec.has("set_down"):
+			rec["set_down"] = true
+			_set_down(id, rec)
+		if now() - float(rec["heard_at"]) > LET_GO_AFTER:
+			rec["let_go"] = true
+			print("[host] nothing from %s for %.0f s: the round goes on without them" % [rec["name"], now() - float(rec["heard_at"])])
+			_put_out(id, LET_GO)
+			_on_peer_disconnected(id)   # (at once: by address the line itself is only given up on after DIRECT_DROP_MS)
+			return
+
+
+# (as a prop would fall; one that hangs stays where it hangs)
+func _set_down(id: int, rec: Dictionary) -> void:
+	var form: String = rec.get("form", "")
+	if form != "" and PropLib.is_fixed(form):
+		return
+	var ground: Vector3 = main.ground_below(rec["pos"], [remotes.get(rec["eid"])])
+	if rec["pos"].y - ground.y < 0.3:
+		return
+	rec["flying"] = false
+	_place(rec, ground)
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].apply_state(ground, rec["yaw"], form, rec["role"])
+	s_correct.rpc_id(id, ground)   # (their game hears of it should it wake up)
+
+
 # Somebody came in with a secret whose owner was heard of a moment ago: a crash we can't have noticed yet, or a second
 # copy of the game with the first still in it. A few seconds tell.
 func _tick_door() -> void:
@@ -486,7 +529,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
 	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until",
-			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at"]:
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go"]:
 		rec.erase(k)
 	rec["ready"] = false
 	rec["heard_at"] = now()
@@ -556,6 +599,8 @@ func _as_they_were(id: int) -> Dictionary:
 func _how_gone(rec: Dictionary, relay_says: String) -> String:
 	if rec.has("kicked"):
 		return "kicked"
+	if rec.has("let_go"):
+		return "lost"
 	if multiplayer.multiplayer_peer is RelayPeer:
 		return "left" if relay_says == "left" else "lost"
 	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
@@ -609,6 +654,8 @@ func _on_peer_disconnected(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_kicked(message: String) -> void:
+	if message == LET_GO:
+		_my_place.let_go()   # (still ours: joining again gives it back)
 	main.online_disconnected(message)
 
 
@@ -2117,6 +2164,7 @@ func _host_tick(delta: float) -> void:
 	if phase == "building":
 		_build_tick(delta)
 	_tick_dark()
+	_tick_silent()
 	_tick_door()
 	_tick_gate()
 	_tick_loaders()
@@ -3317,7 +3365,9 @@ func _time_on_path(entry: Dictionary, point: Vector3) -> float:
 	return best_t if best <= 0.6 else -1.0
 
 
-# No wall, building or plain prop between the throw and the hit (players don't count).
+# No wall, building or plain prop between the throw and the hit (players don't count. Nor does an alarm cherub, Dec 26: it
+# drifts, and gets knocked about, so on the thrower's screen it is never quite where it is on ours: honest hits past one were
+# refused as "through a wall").
 func _path_clear(entry: Dictionary, t_hit: float, thrower: int, target: int) -> bool:
 	var g := Vector3(0, -entry["g"], 0)
 	var skip := []
@@ -3325,12 +3375,16 @@ func _path_clear(entry: Dictionary, t_hit: float, thrower: int, target: int) -> 
 		var node = main.player if pid == 1 else remotes.get(peers[pid]["eid"])
 		if node is CollisionObject3D:
 			skip.append(node)
+	skip.append_array(main.cherubs.values())
 	var steps := maxi(int(t_hit / 0.02), 1)
 	var prev: Vector3 = entry["origin"]
 	for i in range(1, steps + 1):
 		var tt := t_hit * i / steps - 0.03 * float(i == steps)
 		var p: Vector3 = entry["origin"] + entry["vel"] * tt + 0.5 * g * tt * tt
 		var hit: Dictionary = main._ray(prev, p, skip)
+		while not hit.is_empty() and DoorLeaf.just_shut(hit["collider"]):   # (it was still swinging where they threw)
+			skip.append(hit["collider"])
+			hit = main._ray(prev, p, skip)
 		if not hit.is_empty():
 			return false
 		prev = p

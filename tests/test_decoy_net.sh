@@ -65,8 +65,8 @@ for who in host Ben Cal; do
 	done
 	check "...and they did go" "seen $who host real barrel | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who angel real crate | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who lies real crate | awk '{ok = \$7 < -0.9} END {exit !ok}'"
 	for what in shuts opens; do
-		line=$(grep "^door-seen $what " "$OUT/$who.seen" | awk '{printf "%s%s %d%% after %.2f s", (NR > 1 ? ", " : ""), $3, $5 * 100 + 0.5, $7; e[NR] = $5; t[NR] = $7}
-			END {ok = NR == 3 && (e[1] < 0.001 || e[1] > 0.999); for (i = 2; i <= 3; i++) {d = t[i] - t[1]; ok = ok && e[i] == e[1] && d < 0.2 && d > -0.2}; printf "|%d", ok}')
+		line=$(grep "^door-seen $what " "$OUT/$who.seen" | awk '{printf "%s%s %d%% after %.2f s, solid: %s", (NR > 1 ? ", " : ""), $3, $5 * 100 + 0.5, $7, $9; e[NR] = $5; t[NR] = $7; s[NR] = $9}
+			END {ok = NR == 3 && (e[1] < 0.001 || e[1] > 0.999); for (i = 2; i <= 3; i++) {d = t[i] - t[1]; ok = ok && e[i] == e[1] && s[i] == s[1] && d < 0.2 && d > -0.2}; printf "|%d", ok}')
 		check "on $who's screen, a door that $what goes the same with nobody in it and with an invisible demon (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 done
