@@ -14,6 +14,12 @@ const MOODS := {
 			"top": Color(0.012, 0.035, 0.085), "mid": Color(0.03, 0.09, 0.15), "horizon": Color(0.075, 0.19, 0.25), "ground": Color(0.03, 0.05, 0.06),
 			"cloud": Color(0.1, 0.19, 0.27), "ambient": 0.95, "fog": Color(0.07, 0.165, 0.22), "exposure": 1.2, "mist": Color(0.72, 0.92, 1.0), "stars": 0.35},
 		"sky": {"clouds": 0.75, "overcast": 0.25, "sun": 1.0, "fog": 5.0}},
+	# Halo Works (Dec 26): the morning shift. A low gold sun through tall arched windows; the shade between is pale and a little blue, never dark.
+	"morning_shift": {"time": "day", "weather": "clear",
+		"look": {"sun_rot": -31.0, "sun_color": Color(1.0, 0.84, 0.6), "sun_energy": 2.7, "fill": 0.12, "fill_color": Color(0.78, 0.84, 1.0),
+			"top": Color(0.42, 0.6, 0.86), "mid": Color(0.72, 0.78, 0.86), "horizon": Color(1.0, 0.86, 0.66), "ground": Color(0.62, 0.56, 0.48),
+			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.86, "fog": Color(0.92, 0.84, 0.72), "exposure": 1.05, "mist": Color(1.0, 0.9, 0.72), "stars": 0.0},
+		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.5}},
 	# The Undercroft: no sky at all, only fire. The shadows are a cold violet against it (it is the sky's colors that light them), and
 	# there is next to no haze, whatever the time and the weather are up in the castle.
 	"undercroft": {"time": "any", "weather": "any",
