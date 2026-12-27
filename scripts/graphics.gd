@@ -612,6 +612,7 @@ func _apply_look(t: Dictionary) -> void:
 		env.ambient_light_sky_contribution = t["sky_light"]
 		env.ambient_light_color = t["shade"]
 		fill.light_color = t["fill_color"]
+		fill.light_specular = 0.0   # (it stood on a polished floor like a beam, with no window there)
 	sky_mat.set_shader_parameter("cumulus", BrightDays.cumulus(sky, weather, w, own) if own > 0.0 else 0.0)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:

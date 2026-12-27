@@ -16,7 +16,7 @@ const EXITS := ["Door frame"]
 const COUNTER := Vector3(3.0, 2.7, 0.9)
 const TOP := 1.1                          # the counter's top
 const BOARD := Vector3(6.0, 1.3, 0.22)
-const TICKET := Vector3(0.46, 1.34, 0.4)
+const TICKET := Vector3(0.46, 1.5, 0.4)
 const CUBICLE := Vector3(1.6, 1.5, 0.07)
 const DESK := Vector3(1.6, 0.75, 0.75)
 const SHELF := Vector3(3.0, 5.4, 0.62)
@@ -189,14 +189,14 @@ static func ticket(k: Pen) -> void:
 	k.bar(Vector3(0, 0.90, 0.262), Vector3(0.09, 0.13, 0.002), PAPER, S.GLOSS, 0.0005, 0, Basis(Vector3.RIGHT, -0.12))
 	for sg: float in [-1.0, 1.0]:
 		k.lathe(Vector3(sg * 0.076, 1.06, 0), [[0.10, 0.0], [0.10, 0.004], [0.085, 0.008], [0.0, 0.008]], 24, CREAM, S.GLOSS, Basis(Vector3.BACK, -sg * PI * 0.5))
-	k.bar(Vector3(0, 1.30, -0.02), Vector3(0.44, 0.15, 0.014), CREAM, S.GLOSS, 0.004)
-	k.tube([Vector3(0, 1.2, -0.02), Vector3(0, 1.26, -0.02)], 0.012, 8, STEEL, S.METAL)
-	k.words("TAKE A", _on(0, 1.312, -0.0125), 0.042, red, {"weight": 0.2, "gap": 0.24})
-	k.words("NUMBER", _on(0, 1.248, -0.0125), 0.042, red, {"weight": 0.2, "gap": 0.24})
+	k.bar(Vector3(0, 1.41, -0.02), Vector3(0.44, 0.17, 0.014), CREAM, S.GLOSS, 0.004)
+	k.tube([Vector3(0, 1.2, -0.02), Vector3(0, 1.36, -0.02)], 0.012, 8, STEEL, S.METAL)
+	k.words("TAKE A", _on(0, 1.428, -0.0125), 0.046, red, {"weight": 0.2, "gap": 0.24})
+	k.words("NUMBER", _on(0, 1.354, -0.0125), 0.046, red, {"weight": 0.2, "gap": 0.24})
 	k.cyl(Vector3(0, 0.45, 0), 0.06, 0.9)
 	k.cyl(Vector3(0, 0.02, 0), 0.2, 0.04)
 	k.box(Vector3(0, 1.06, 0.03), Vector3(0.16, 0.38, 0.42))
-	k.box(Vector3(0, 1.30, -0.02), Vector3(0.44, 0.15, 0.03))
+	k.box(Vector3(0, 1.41, -0.02), Vector3(0.44, 0.17, 0.03))
 
 
 # ---------------------------------------------------------------- cubicles, desks

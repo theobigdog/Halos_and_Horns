@@ -71,6 +71,15 @@ func pane_solid(c: Vector3, s: Vector3, b := Basis()) -> void:
 	panes.append([bs, at * Transform3D(b, c)])
 
 
+# (what is small: with an office's steel)
+func mesh() -> ArrayMesh:
+	var m := super()
+	for i in m.get_surface_count():
+		if m.surface_get_material(i) == S.material(false):
+			m.surface_set_material(i, OS_.material("of_things"))
+	return m
+
+
 # What casts a shadow, and the glass, which does not: two meshes (either may be null).
 func meshes() -> Array:
 	var m := mesh()

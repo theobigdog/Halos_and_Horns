@@ -1,12 +1,13 @@
 # The large surfaces of the map Take a Number (office_pieces.gd): painted wall, tile, waxed floor tiles, carpet tiles, a hung ceiling, the cloth of
 # a cubicle wall, window glass. One shader each, with only its own substance in it: a wall fills the screen, and a built-in graphics chip has to
-# keep up. What is small is drawn by the pen's own (beach_pieces_shaders.gd).
+# keep up. What is small is drawn by the pen's own (beach_pieces_shaders.gd), with an office's steel and paint in it ("of_things").
 #   UV     meters: along and up a wall, x and z of a floor or ceiling
 #   COLOR  as seen; its alpha is the substance's own (below)
 # No textures, no particles, no instance uniforms.
 extends RefCounted
 
 const FS = preload("res://scripts/fine_shaders.gd")
+const Pen = preload("res://scripts/beach_pieces_shaders.gd")
 
 const HEAD := """
 shader_type spatial;
@@ -166,22 +167,44 @@ void fragment() {
 }
 """
 
+# What is small (the pen's SOLID) in an office: its steel is brushed and wiped, not weathered brass, its paint and plastic are scuffed here and there.
+const STEEL := """	} else if (sub == METAL) {
+		vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float brush = n3(vec3(lp.x * 640.0 + seed * 9.0, lp.y * 7.0, lp.z * 640.0)) - 0.5;
+		float hands = smoothstep(0.52, 0.80, fb(lp * 3.1 + seed * 5.0));
+		col = base * mix(0.80, 1.14, room(rv)) * (1.0 + 0.16 * brush * seen(640.0, pw)) * (1.0 - 0.10 * hands);
+		glow = base * 0.10;
+		metal = 0.3; rough = 0.30 + 0.22 * hands + 0.1 * brush; spec = 0.6;
+	} else if (sub == GLOSS) {
+		col = base * (0.95 + 0.09 * fb(lp * 5.0 + seed));
+		float scuff = smoothstep(0.75, 0.80, n3(lp * 46.0 + seed * 3.0) * 0.6 + n3(lp * 13.0) * 0.4) * seen(46.0, pw);
+		col = mix(col, col * 0.8 + 0.07, scuff * 0.5);
+		rough = mix(0.30, 0.62, scuff); spec = 0.5;
+"""
+
 static var _mats := {}
 
 
 static func owns(b: String) -> bool:
-	return BODY.has(b) or b == "of_glass"
+	return BODY.has(b) or b in ["of_glass", "of_things"]
 
 
 static func material(b: String) -> ShaderMaterial:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
-		m.shader.code = (GLASS if b == "of_glass" else HEAD + BODY[b] + TAIL).replace("NOISE", FS.NOISE)
+		m.shader.code = (GLASS if b == "of_glass" else _things() if b == "of_things" else HEAD + BODY[b] + TAIL).replace("NOISE", FS.NOISE)
 		_mats[b] = m
 	return _mats[b]
 
 
+static func _things() -> String:
+	var c: String = Pen.SOLID
+	var a := c.find("	} else if (sub == METAL) {")
+	var b := c.find("	} else if (sub == ROUGH) {")
+	return c.substr(0, a) + STEEL + c.substr(b)
+
+
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
-	return (BODY.keys() + ["of_glass"]).map(material)
+	return (BODY.keys() + ["of_glass", "of_things"]).map(material)

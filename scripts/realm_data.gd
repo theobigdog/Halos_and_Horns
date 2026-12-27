@@ -29,6 +29,8 @@ const CARDS := {
 			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
 	"well_done": ["the mouth", "49 m across", "Dinner time", "Indoors", "new",
 			"The kitchen of hell's best restaurant, with ovens you can run through and a walk-in freezer to cool off in.", "The kitchen", "The dining room"],
+	"take_number": ["the lower lip. The line goes all the way along it", "52 m across", "Office hours", "Indoors", "new",
+			"Hell's waiting room. Now serving number 7. Your ticket says 4,881,206. Please remain seated.", "The waiting room", "The cubicles"],
 	"undercroft": ["deep in the belly", "57 m across", "Torchlight", "Indoors", "old",
 			"The dungeon under a castle: a great hall, cells, a treasure room, and no dead ends to get cornered in.", "The great hall", "The treasure room"],
 	"lava_swamp": ["the chest, between his own ribs", "76 m across", "Red sky", "Hot", "any",

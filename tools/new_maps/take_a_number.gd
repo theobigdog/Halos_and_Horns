@@ -278,7 +278,7 @@ func _counter() -> void:
 		marks.append([x, 1.2, 3])
 	for x: float in [-16.65, -15.0, 0.0, 15.0, 16.65, -2.0, 2.0]:
 		if absf(x) != 15.0:
-			marks.append([x, 1.8 if x != 0.0 else 2.0, 1])
+			marks.append([x, 1.8 if absf(x) > 2.0 else 2.0, 1])
 	marks.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var at := -21.0
 	for e: Array in marks + [[21.0, 0.0, -1]]:
@@ -533,7 +533,7 @@ func _entrance() -> void:
 	for sg: float in [-1.0, 1.0]:
 		T("tn_plant", sg * 2.2, 20.1, 30.0 * sg)
 		S(1, sg * 5.2, 2.2, HALF.y - 0.18, 180)
-	k.b("tn_speaker", 0.0, LINE + 0.255, 0, {"loose": true, "y": 3.45, "power": 2})
+	k.b("tn_speaker", -3.2, LINE + 0.255, 0, {"loose": true, "y": 3.45, "power": 2})
 	# a short bit of rope for a queue nobody stands in
 	for z: float in [11.4, 12.6]:
 		T("queue_rope", 5.4, z, 0, {"size": [1.5, 1.0, 1.0]})
@@ -699,7 +699,7 @@ func _boss() -> void:
 	var y := DECK
 	var desk := [0.5, -7.4, 180.0, y]
 	k.b("tn_desk", 0.5, -7.4, 180, {"loose": true, "look": 2, "y": y, "size": [1.4, 1.0, 1.15]})
-	D(3, desk, 0.0, 0.1)
+	D(3, desk, 0.0, 0.1, 180.0)      # (for whoever comes to complain)
 	D(0, desk, -0.75)
 	D(4, desk, 0.7)
 	S(1, 0.5, y + 1.9, BACK - 0.02, 180)

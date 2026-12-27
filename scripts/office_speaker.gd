@@ -59,9 +59,10 @@ func say(words: String) -> void:
 		return
 	if _voice == null:
 		_voice = AudioStreamPlayer3D.new()
-		_voice.unit_size = 5.0
-		_voice.max_distance = 30.0
-		_voice.volume_db = -8.0
+		_voice.unit_size = 4.5         # (they all speak at the same moment: the nearest is what one hears, the next one 4 to 9 dB under it or more)
+		_voice.max_distance = 22.0
+		_voice.volume_db = -7.0
 		add_child(_voice)
 	sfx.put(_voice, sfx.file(words))
+	_voice.bus = sfx.VOICE_BUS         # (every word of it counts, and its room is recorded with it)
 	_voice.play()

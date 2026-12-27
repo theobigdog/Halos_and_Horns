@@ -13,6 +13,7 @@ const MapData = preload("res://scripts/map_data.gd")
 const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [1366, 768, 1.0], [1000, 700, 1.0], [3440, 1440, 1.0], [2560, 1440, 1.0], [1024, 768, 1.0], [1920, 1200, 1.0], [1920, 1080, 1.5], [1280, 720, 1.4]]
 
 var failures := 0
+var ours := MapData.BUILT_IN.size()
 var main
 var page: Control
 var got := []
@@ -172,7 +173,7 @@ func _facts() -> void:
 		for f in DirAccess.get_files_at(Art.DIR + dir):
 			if f.ends_with(".webp"):
 				pics.append(dir + f)
-	check(pics.size() == 31 + 12 + 26 or pics.size() == 31 + 26, "all the pictures (%d)" % pics.size())
+	check(pics.size() == 31 + 12 + ours * 2 or pics.size() == 31 + ours * 2, "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -451,7 +452,7 @@ func _surprise() -> void:
 	await frames()
 	var d: Array = page.pages.dealt.duplicate()
 	check(d.size() == 3 and d.all(func(p): return p in MapData.BUILT_IN) and not MapData.BUILT_IN[0] in d, "three cards from the game's own maps, not the one we're on")
-	check("After this round, everybody votes." in words(page._over) and "13 maps" in words(page._over), "...and the words that go with it")
+	check("After this round, everybody votes." in words(page._over) and "%d maps" % ours in words(page._over), "...and the words that go with it")
 	page.pages._take(0)
 	check(page.pages.chosen == -1, "a card still face down can't be taken")
 	await until(func(): return page.pages._on.all(func(c): return c.face_up()))
@@ -479,21 +480,21 @@ func _pot() -> void:
 	button("Choose the maps").pressed.emit()
 	await frames(3)
 	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 15 and "13 maps in the pot" in words(page._over), "every map with a check mark or without")
+	check(rows.size() == ours + 2 and "%d maps in the pot" % ours in words(page._over), "every map with a check mark or without")
 	rows[0].pressed.emit()
 	rows[-1].pressed.emit()
 	check(got.size() == 2 and got[1][1]["out"].size() == 1 and "user://maps/not_there_1.json" in got[1][1]["in"], "one out, a boat in: kept at once")
 	check("user://maps/away_on_the_shared_folder.json" in got[1][1]["in"], "...and a map that isn't here right now keeps its check mark")
-	for i in range(1, 11):
+	for i in range(1, ours - 2):
 		rows[i].pressed.emit()
 	var kept: Dictionary = page.ask["pot"]
-	check(got[-1][1]["out"].size() == 11 and button("Deal from this list").disabled == false, "down to three")
-	rows[11].pressed.emit()
+	check(got[-1][1]["out"].size() == ours - 2 and button("Deal from this list").disabled == false, "down to three")
+	rows[ours - 2].pressed.emit()
 	check("Three is the minimum" in words(page._over) and button("Deal from this list").disabled and page.ask["pot"] == kept, "fewer than three won't do")
 	button("Only what's in the game").pressed.emit()
-	check(got[-1][1]["out"].is_empty() and "13 maps in the pot" in words(page._over), "Only what's in the game")
+	check(got[-1][1]["out"].is_empty() and "%d maps in the pot" % ours in words(page._over), "Only what's in the game")
 	button("Check all").pressed.emit()
-	check(got[-1][1]["in"].size() == 3 and "15 maps in the pot" in words(page._over), "Check all")
+	check(got[-1][1]["in"].size() == 3 and "%d maps in the pot" % (ours + 2) in words(page._over), "Check all")
 	button("Deal from this list").pressed.emit()
 	await frames()
 	check(page.over == "surprise" and "15 maps" in words(page._over), "...and the cards come from that")
