@@ -38,7 +38,8 @@ cut, bent and mixed for this game. `assets/sfx/README.txt` says which is where; 
 The service bell on a counter is one stroke of a real bell: "Bike bell 1" by pallen33 (freesound.org, sound 405628), **CC0 1.0** (public domain).
 
 The toy chest and the toy train are real recordings from freesound.org, all **CC0 1.0** (public domain): the lid creaks with
-["creak 3"](https://freesound.org/people/HyperFoley/sounds/791999/) by HyperFoley and knocks with
+["creak 3"](https://freesound.org/people/HyperFoley/sounds/791999/) by HyperFoley, falls shut with
+["Wooden Chest Closed Soft"](https://freesound.org/people/LewisEmmott5/sounds/732683/) by LewisEmmott5 and knocks with
 ["toybox.wav"](https://freesound.org/people/gyzhor/sounds/52097/) by gyzhor, and the train rolls with
 ["wooden truck rolled on wooden floor squeak.wav"](https://freesound.org/people/itinerantmonk108/sounds/557272/) by itinerantmonk108.
 

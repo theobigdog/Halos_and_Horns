@@ -5,7 +5,7 @@ import os, sys, subprocess
 import numpy as np, soundfile as sf, imageio_ffmpeg
 from scipy import signal as S
 SR = 44100
-SHIP = {'creak_a': 'toy_lid_creak', 'shut_a': 'toy_lid_shut', 'tap': 'toy_lid_tap', 'roll_a': 'toy_train_roll'}
+SHIP = {'creak_a': 'toy_lid_creak', 'shut_c': 'toy_lid_shut', 'tap': 'toy_lid_tap', 'roll_a': 'toy_train_roll'}
 PEAK = 0.7
 # id, from, to (s), low cut (Hz), fade in, fade out (s)
 CUTS = {

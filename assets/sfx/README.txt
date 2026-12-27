@@ -46,7 +46,8 @@ bicycle bell freesound.org 405628, "Bike bell 1" by pallen33: bicycle_bell. http
 bicycle horn freesound.org 468441, "Honk! (Vintage Bicycle Horn)" by Breviceps: bulb_horn. https://freesound.org/people/Breviceps/sounds/468441/
 (both cut by tools/sound_lab/bike_bell_horn.py)
 creaking box freesound.org 791999, "creak 3" by HyperFoley: toy_lid_creak. https://freesound.org/people/HyperFoley/sounds/791999/
-toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_shut, toy_lid_tap. https://freesound.org/people/gyzhor/sounds/52097/
+wooden chest freesound.org 732683, "Wooden Chest Closed Soft" by LewisEmmott5: toy_lid_shut. https://freesound.org/people/LewisEmmott5/sounds/732683/
+toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_tap. https://freesound.org/people/gyzhor/sounds/52097/
 wooden truck freesound.org 557272, "wooden truck rolled on wooden floor squeak.wav" by itinerantmonk108: toy_train_roll.
              https://freesound.org/people/itinerantmonk108/sounds/557272/
 (the toy chest and the toy train: cut by tools/sound_lab/toy_sounds.py)
