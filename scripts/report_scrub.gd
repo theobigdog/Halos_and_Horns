@@ -15,7 +15,7 @@
 #   s.hide(OS user name, "(user)")          a word of this PC's
 #   for line in log: s.learn(line)          every log first...
 #   for line in log: s.clean(line)          ...then each line: how it may be shown, or "" (left out: s.left_out counts)
-# Runs on a worker (report.gd): nothing here touches the scene.
+# report.gd does this a few milliseconds in every frame.
 extends RefCounted
 
 # In a row: {p} a player's name   {l} a list of them, each with numbers behind it   {m} a map, or several   {c} a room code
@@ -194,10 +194,11 @@ const FOLDER := "(a folder on this PC)"
 const HIDDEN := [
 	["<([A-Za-z0-9_]+)#-?\\d+>", "<$1>"],   # (one object after another in the same error: they fold into one line)
 	[" - https://godotengine\\.org\\b.*$", ""],
+	["(?i)\\b(?:file|smb|nfs|afp|ftp):[\\\\/].*", FOLDER],
 	["(?i)\\b(?!(?:res|user|uid)://)[a-z][a-z0-9+.\\-]*://[^\\s'\"<>]+", ADDRESS],
 	["user://([A-Za-z_]+)/.*", "user://$1/(a file)"],
 	# a folder of this PC: all the rest of the line (names of folders hold spaces and quotes, so nobody can say where one ends)
-	["(?i)(?<![a-z])[a-z]:[\\\\/].*|\\\\\\\\[^\\s\\\\].*|(?<![\\w.:/])(?:~|/(?:home|Users|root|media|mnt|run|tmp|var|opt|srv|data))/.*", FOLDER],
+	["(?i)(?<![a-z])[a-z]:[\\\\/].*|\\\\\\\\[^\\s\\\\].*|(?<![\\w:/])//[^\\s/].*|(?<![\\w.:/])(?:~|/(?:home|Users|Volumes|private|net|root|media|mnt|run|tmp|var|opt|srv|data))/.*", FOLDER],
 	["[^\\s@'\"(]+@[^\\s@]+\\.[^\\s@'\")]+", ADDRESS],
 	["(?i)(?<![\\w:])\\[?(?=[0-9a-f:]*::|(?:[0-9a-f]*:){3})[0-9a-f:]+(?:(?:\\d{1,3}\\.){3}\\d{1,3})?(?:%\\w+)?(?:\\](?::\\d+)?)?(?!\\w)", ADDRESS],
 	["(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\d|\\.\\d)(?::\\d+)?", ADDRESS],

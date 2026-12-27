@@ -23,16 +23,11 @@ static func show_on(on: Node, with: Object, from: Object) -> Control:
 	s.game = with
 	s.report = from
 	on.add_child(s)
-	s._fetch()
+	from.tell(s._arrived)
 	return s
 
 
-func _fetch() -> void:
-	await get_tree().process_frame   # (the window first: the text takes a moment)
-	await get_tree().process_frame
-	var text: String = await report.make()
-	if not is_inside_tree():
-		return
+func _arrived(text: String) -> void:
 	_text = text
 	_line = Array(text.split("\n")).find(report.NOTHING_SAID)
 	_write()

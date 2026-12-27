@@ -78,6 +78,7 @@ func _go() -> void:
 	await frames(3)
 	await _window()
 	await _crashed()
+	await _twice()
 	print("%d failures" % failures)
 	main.queue_free()
 	await frames(3)
@@ -124,6 +125,11 @@ func _lines() -> void:
 			["ERROR: Can't open file 'user://maps/Moated Grange.json'.", "ERROR: Can't open file 'user://maps/(a file)"],
 			["ERROR: Cannot open file 'C:\\Users\\Gertrude Snodgrass\\AppData\\Roaming\\x.res'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
 			["ERROR: Cannot open file '/home/gertrude/games/x.res'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
+			["ERROR: Cannot open file '//SNODGRASS-NAS/Users/gertrude/maps/x.json'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
+			["ERROR: Cannot open file '//SNODGRASS-NAS/My maps/x.json'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
+			["ERROR: Cannot open file '\\\\SNODGRASS-NAS\\My maps\\x.json'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
+			["ERROR: Cannot open file 'file:///C:/Users/Gertrude Snodgrass/x.json'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
+			["ERROR: Cannot open file 'smb://nas/My maps/gertrude/x.json'.", "ERROR: Cannot open file '%s" % Scrub.FOLDER],
 			["ERROR: No answer from 203.0.113.77:7777.", "ERROR: No answer from %s." % Scrub.ADDRESS],
 			["ERROR: No answer from [2001:db8::17]:7777", "ERROR: No answer from %s" % Scrub.ADDRESS],
 			["ERROR: No answer from fe80::1c2b:3a4d%eth0 at 07:12:33", "ERROR: No answer from %s at 07:12:33" % Scrub.ADDRESS],
@@ -312,7 +318,7 @@ func _whole() -> void:
 	_put("godot2026-12-17T10.00.00.log", HEAD)
 	var r := _reporter()
 	r.scrub.hide("Gertrude", "(this PC's user)")
-	var all: Array = r.logs()
+	var all: Array = await r.logs()
 	check(all.size() == 5 and all[1]["when"] == "2026-12-19 13:48", "the logs, the newest first (%s)" % [all.map(func(l): return l["when"])])
 	var t := Time.get_ticks_msec()
 	var text: String = await r.compose([["THIS PC", [["Graphics card", "a card, driver 32.0.15.9186"]]], ["RIGHT NOW", [["Pings", "%s 43 ms" % r.scrub.name_of("Wobbletop")]]]], all)
@@ -357,6 +363,48 @@ func _file() -> void:
 	for p in [one, two]:
 		DirAccess.remove_absolute(p)
 	r.free()
+	# after a power cut: stretches of zeros in the log
+	var zeros := PackedByteArray()
+	zeros.resize(9000)
+	var bytes := "the start Ü".to_utf8_buffer() + zeros + "in between".to_utf8_buffer() + zeros.slice(0, 3) + "ERROR: the end\n".to_utf8_buffer()
+	check(Report._words(bytes) == "the start Ü\nin between\nERROR: the end\n", "a log with zeros in it is read to its end")
+	check(Report._words(bytes + zeros) == "the start Ü\nin between\nERROR: the end\n\n" and Report._words(zeros) == "\n" and Report._words(PackedByteArray()) == "", "...and one that ends in them")
+
+
+# Closed and opened again before the text was there: the first one gives up, and the second is as if it were alone.
+func _twice() -> void:
+	var lots := ""
+	for i in 400:
+		lots += "[net] player %d joined: Zorblax Quinn%d\n[brandnew] %d\n" % [i, i % 3, i]
+	_put("godot2026-12-19T13.48.50.log", HEAD + lots)
+	var r: Node = main.report
+	r.log_path = DIR + "/godot.log"
+	var got := [[], []]
+	var turn: int = r._turn
+	r.tell(func(t): got[0].append(t))
+	while r._turn == turn:
+		await process_frame
+	turn += 1
+	r.tell(func(t): got[1].append(t))
+	for i in 1200:
+		if not got[1].is_empty():
+			break
+		await process_frame
+	await frames(20)
+	var alone: String = await r.make()
+	var logs := func(t: String) -> String: return t.substr(t.find("THE LOG OF THIS RUN"))
+	check(r._turn == turn + 2 and got[1].size() == 1 and "THE LOG OF THIS RUN" in alone and logs.call(got[1][0]) == logs.call(alone), "asked for twice at once, the second is as if it were alone")
+	check(got[0].is_empty() or logs.call(got[0][0]) == logs.call(alone), "...and the first gives up, or was done (%s)" % ["gave up" if got[0].is_empty() else "done"])
+	main.open_report()
+	main.close_report()
+	main.open_report()
+	for i in 1200:
+		if main.report_screen._text != "":
+			break
+		await process_frame
+	check(logs.call(main.report_screen._text) == logs.call(alone), "a window closed at once and opened again has the whole text")
+	main.close_report()
+	await frames(5)
 
 
 # ---------------------------------------------------------------- the window
@@ -443,8 +491,8 @@ class Desk extends RefCounted:   # (report.gd with a desktop that isn't there)
 	func _init(r: Node) -> void:
 		real = r
 
-	func make() -> String:
-		return await real.make()
+	func tell(who: Callable) -> void:
+		real.tell(who)
 
 	func said(t: String) -> String:
 		return real.said(t)
@@ -476,6 +524,22 @@ func _crashed() -> void:
 	f.close()
 	r.look_back()
 	check(r.crashed.get("graphics", "") == "Medium" and not FileAccess.file_exists(Report.RUNNING.path_join("4000000.json")), "one that was left behind is found, once")
+	var was: Dictionary = r.crashed
+	r.crashed = {}
+	if OS.get_name() == "Windows":   # (Linux asks /proc)
+		var other := FileAccess.open(Report.RUNNING.path_join("4000001.json"), FileAccess.WRITE)
+		other.store_string("{\"at\": 5.0}")
+		other.flush()
+		r.look_back()
+		check(r.crashed.is_empty() and FileAccess.file_exists(Report.RUNNING.path_join("4000001.json")), "a second copy that is still running keeps its note, and nothing is said")
+		other = null
+		r.look_back()
+		check(not r.crashed.is_empty() and not FileAccess.file_exists(Report.RUNNING.path_join("4000001.json")), "...until it is gone")
+		r.crashed = {}
+	FileAccess.open(Report.RUNNING.path_join("4000002.json"), FileAccess.WRITE).close()
+	r.look_back()
+	check(not r.crashed.is_empty() and " ".join(r._last_time([{"when": "", "text": ""}], [{}], [])).begins_with("The run before this one did not end the normal way"), "a note that a power cut left empty counts too")
+	r.crashed = was
 	main.offer_report()
 	await frames(2)
 	check(main._report_line.is_visible_in_tree() and main._report_line.text.begins_with("The game closed unexpectedly"), "the title screen says so in one line")
