@@ -93,7 +93,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(b)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_wood") as ShaderMaterial).shader   # (the one SOLID shader, already warmed up)
+		m.shader = FK.shader(MODES[b])
 		m.set_shader_parameter("mode", MODES[b])
 		_mats[b] = m
 	return _mats[b]
@@ -2473,8 +2473,7 @@ static var _paintings := {}
 static func painting_material(scene: String) -> ShaderMaterial:
 	if not _paintings.has(scene):
 		if _painting == null:
-			_painting = Shader.new()
-			_painting.code = PAINTING
+			_painting = load("res://scripts/shader_ahead.gd").of(PAINTING)
 		var sm := ShaderMaterial.new()
 		sm.shader = _painting
 		sm.set_shader_parameter("scene", SCENES[scene][0])

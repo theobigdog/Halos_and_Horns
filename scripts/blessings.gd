@@ -38,6 +38,8 @@ const KINDS := {
 	"snowball": {"label": "Snow Angel", "color": Color(0.66, 0.89, 1.0)},
 	# (Dec 23: his own: a block of dark stone wired with lit red crystal, circuit_block.gd)
 	"circuit_block": {"label": "Master Crafter", "color": Color(1.0, 0.2, 0.14)},
+	# (Dec 26: a note of amber light in a turning wave ring, synth_wave.gd)
+	"synth_wave": {"label": "The Oddest Cadet", "color": Color(1.0, 0.68, 0.26)},
 }
 
 

@@ -399,6 +399,8 @@ const OF := {
 	"choir_doors": "ChoirPieces",
 	"choir_organ": "ChoirPieces",
 	"choir_keys": "ChoirPieces",
+	"snowball": "SmallThings",
+	"snowball_big": "SmallThings",
 	"conveyor_belt": "Rides",
 	"big_wheel": "Rides",
 }
@@ -700,6 +702,8 @@ const SCALABLE := {
 	"choir_doors": true,
 	"choir_organ": true,
 	"choir_keys": true,
+	"snowball": true,
+	"snowball_big": true,
 	"conveyor_belt": true,
 	"big_wheel": true,
 }

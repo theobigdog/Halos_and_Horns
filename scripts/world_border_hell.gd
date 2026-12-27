@@ -333,8 +333,7 @@ static var _meshes := {}
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat
@@ -589,8 +588,7 @@ static func _chunked(out: Array, chunks: Array, mat: Material, shadow: int, turn
 		mm.use_colors = true
 		mm.mesh = mesh
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D(turn, Vector3.ZERO))
-		mm.set_instance_color(0, Color.WHITE)
+		load("res://scripts/multi_fill.gd").fill(mm, [Transform3D(turn, Vector3.ZERO)], [Color.WHITE])
 		out.append([mm, mat, shadow, WB.DETAIL_END])
 
 

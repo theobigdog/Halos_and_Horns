@@ -939,8 +939,7 @@ static func _v(c: Color) -> Vector3:
 
 static func _shader(key: String, code: String) -> Shader:
 	if not _cache.has("sh_" + key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_cache["sh_" + key] = sh
 	return _cache["sh_" + key]
 

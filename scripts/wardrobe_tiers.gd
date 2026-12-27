@@ -107,6 +107,34 @@ static func dress(b: BaseButton, tier: int) -> void:
 		b.add_theme_stylebox_override(k, _styles[tier][k])
 
 
+# How many of an item you have (Dec 21, for trading later; Dec 26: "how many of each thing I own"): "x2" on a dark
+# chip in the picture's bottom-right corner, clear of the name; faint for a single one, gold-rimmed when there are spares.
+static func count_tag(n: int, card_size: Vector2) -> Control:
+	var tag := PanelContainer.new()
+	var many := n >= 2
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.04, 0.06, 0.88 if many else 0.6)
+	sb.border_color = Color(1.0, 0.82, 0.38, 0.95) if many else Color(1, 1, 1, 0.22)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(9)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	tag.add_theme_stylebox_override("panel", sb)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new()
+	l.text = "x%d" % n if n < 100 else "x99+"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 13 if many else 12)
+	l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.62) if many else Color(1, 1, 1, 0.6))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(l)
+	var w := 22.0 + 7.0 * l.text.length()
+	tag.custom_minimum_size = Vector2(w, 20)
+	tag.size = tag.custom_minimum_size
+	tag.position = Vector2(card_size.x - w - 8.0, card_size.y - (58.0 if card_size.y > 180.0 else 28.0))   # (above a name, when the card has one)
+	return tag
+
+
 # A small key to the frame colours: five coloured words in a row.
 static func key_row() -> HBoxContainer:
 	var row := HBoxContainer.new()

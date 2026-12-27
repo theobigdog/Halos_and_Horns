@@ -53,8 +53,7 @@ static func _build() -> ArrayMesh:
 	st.generate_normals()
 	var mesh := st.commit()
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = VANE_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(VANE_SHADER)
 	m.shader = sh
 	mesh.surface_set_material(0, m)
 	return mesh

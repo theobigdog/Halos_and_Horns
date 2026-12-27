@@ -188,6 +188,7 @@ static func build(b, look: int, HB) -> void:
 	for x: float in [P.SX0, P.SX1]:
 		pts.append_array([Vector3(x, P.FLOOR, zf), Vector3(x, P.F2, P.HOLE_Z0), Vector3(x, P.FLOOR, P.HOLE_Z0)])
 	ramp.points = pts
+	ramp.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	b.shapes.append([ramp, Transform3D()])
 	# the handrail up the open side (from the second step) and the balustrade round the stairwell upstairs
 	var foot := Vector3(P.RAIL_X, P.FLOOR + P.RISE * 2.0, P.Z0 - P.RUN)
@@ -349,8 +350,7 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 
 static func _shader(key: String, code: String) -> Shader:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats[key] = sh
 	return _mats[key]
 

@@ -3,6 +3,7 @@
 #     when a level was filled (show_award);
 #   - the voucher panel (the Quests panel's "Voucher ready", or the strip's): your level and a voucher's three choices
 #     with their baked Wardrobe pictures (pick one to keep);
+#   - "My pieces" (owned_page.gd): everything you own and how many of each, from the Quests panel or the Rewards one;
 #   - the code panel (the Wardrobe's "Redeem code" button: Ted, Dec 14, "change the Rewards tab of the Wardrobe to just
 #     Redeem Code"): a box for a tester's code, nothing else;
 #   - today's and this week's quests are quest_panel.gd's (left of the main menu and the lobby, with claim buttons);
@@ -16,12 +17,16 @@ const Progress = preload("res://scripts/progress.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
+const BlessingPreview = preload("res://scripts/blessing_preview.gd")
+const CardFrame = preload("res://scripts/card_frame.gd")
 
 const GOLD := Color(1.0, 0.82, 0.38)
+const OWNED_TIP := "Everything you own, and how many of each"
 const STRIP_SECONDS := 25.0
 
 var on_change: Callable          # something was unlocked (the Wardrobe refills its tab)
-var what := "voucher"            # "voucher" (level, a voucher's choices) or "code" (the Redeem code box only)
+var what := "voucher"            # "voucher" (level, a voucher's choices), "owned" (My pieces) or "code" (the Redeem code box only)
+var opener: CanvasItem           # the panel it was opened from: it closes with that one (a round that begins)
 var _box: VBoxContainer
 var _scroll: ScrollContainer
 var _chosen := ""
@@ -41,9 +46,15 @@ static func open_panel(anchor: Node, changed := Callable(), kind := "voucher") -
 		vp.set_meta("rewards_panel", p)
 	p.on_change = changed
 	p.what = kind
+	p.opener = anchor as CanvasItem
 	p.refresh()
 	p.visible = true
 	return p
+
+
+func _process(_delta: float) -> void:
+	if visible and is_instance_valid(opener) and not opener.is_visible_in_tree():
+		visible = false
 
 
 func _ready() -> void:
@@ -79,12 +90,25 @@ func refresh() -> void:
 		c.queue_free()
 	var d := Progress.data()
 	Unlocks.ensure_started()
-	_scroll.custom_minimum_size = Vector2(560, 150) if what == "code" else Vector2(720, clampf(get_viewport_rect().size.y * 0.7, 420.0, 640.0))
+	var glass := get_viewport_rect().size
+	_scroll.custom_minimum_size = Vector2(560, 150) if what == "code" else Vector2(720, clampf(glass.y * 0.7, 420.0, 640.0))
+	if what == "owned":
+		_scroll.custom_minimum_size = Vector2(clampf(glass.x * 0.9 - 40.0, 560.0, 1136.0), clampf(glass.y * 0.84, 420.0, 900.0))
 	var top := HBoxContainer.new()
 	_box.add_child(top)
-	var title := _label("Redeem code" if what == "code" else "Rewards", 28)
+	var title := _label({"code": "Redeem code", "owned": "My pieces"}.get(what, "Rewards"), 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
+	if what != "code" and (what == "voucher" or int(d["vouchers"]) > 0):
+		var other := Button.new()
+		other.name = "Other"
+		other.text = "My pieces" if what == "voucher" else "Voucher ready"
+		other.tooltip_text = OWNED_TIP if what == "voucher" else ""
+		other.custom_minimum_size = Vector2(130, 36)
+		other.pressed.connect(func():
+			what = "owned" if what == "voucher" else "voucher"
+			refresh())
+		top.add_child(other)
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(100, 36)
@@ -92,6 +116,10 @@ func refresh() -> void:
 	top.add_child(close)
 	if what == "code":
 		_code_box()
+		_center.call_deferred()
+		return
+	if what == "owned":
+		_box.add_child(load("res://scripts/owned_page.gd").new(get_script(), _scroll.custom_minimum_size))
 		_center.call_deferred()
 		return
 	_box.add_child(level_bar(true))
@@ -250,13 +278,9 @@ func _choice_card(it: Dictionary) -> Button:
 	var top := _label("%s  ·  %s" % [LootTable.TIER_NAMES[t], "New!" if n == 0 else "You have %d" % n], 13, col)
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(top)
-	var tr := TextureRect.new()
-	tr.texture = picture(it)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(tr)
+	var pic := picture_rect(it, b)
+	v.add_child(pic)
+	CardFrame.behind(b, pic)
 	var nm := _label(str(it["label"]), 15, Color(1, 1, 1), true)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nm)
@@ -268,8 +292,30 @@ func _choice_card(it: Dictionary) -> Button:
 	return b
 
 
+# An item's picture filling what room there is on `card`: its baked one, or for a blessing or a flame the real thing, live,
+# as in the Wardrobe (Dec 26: they "need to show what they actually look like", not "colored light"). It is drawn only
+# while it can be seen.
+static func picture_rect(it: Dictionary, card: Control) -> TextureRect:
+	var tr := TextureRect.new()
+	if it["kind"] == "trail":
+		var live := BlessingPreview.new(str(it["value"]), str(it["role"]), Characters.trail_color(str(it["role"]), {"trail": it["value"]}))
+		card.add_child(live)
+		tr.texture = live.get_texture()
+	else:
+		tr.texture = picture(it)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 # "Angel · Head", "Demon · Whole body (head, upper and lower)", "Angel · Halo"...
 static func kind_text(it: Dictionary) -> String:
+	return "%s  ·  %s" % [str(it["role"]).capitalize(), kind_name(it) + (" (head, upper and lower)" if it["kind"] == "body" else "")]
+
+
+static func kind_name(it: Dictionary) -> String:
 	var role: String = it["role"]
 	var k: String = it["kind"]
 	var t := ""
@@ -279,13 +325,14 @@ static func kind_text(it: Dictionary) -> String:
 		"trail":
 			t = "Blessing" if role == "angel" else "Flame"
 		"body":
-			t = "Whole body (head, upper and lower)"
+			t = "Whole body"
 		_:
 			t = Unlocks.KIND_LABELS[k]
-	return "%s  ·  %s" % [role.capitalize(), t]
+	return t
 
 
-# Its baked Wardrobe picture (assets/wardrobe_thumbs, through the manifest's ids); a colour or flame drawn.
+# Its baked Wardrobe picture (assets/wardrobe_thumbs, through the manifest's ids); a colour drawn, and for a flame a patch
+# of its colour (for the tools: on a card picture_rect() shows the flame itself).
 static func picture(it: Dictionary) -> Texture2D:
 	var role: String = it["role"]
 	var v: String = it["value"]

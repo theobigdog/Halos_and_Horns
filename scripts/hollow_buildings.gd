@@ -319,6 +319,7 @@ const KINDS := {
 	"choir_scene": "Painted scenery", "choir_drape": "Side drape of a stage", "choir_runner": "Peacock carpet", "choir_sign": "Opera house sign or playbill",
 	"choir_doors": "Opera house front doors (shut)",
 	"choir_organ": "Great Organ (the arch of a stage)", "choir_keys": "Organ console (played with a switch it is linked to)",
+	"snowball": "Snowball (in a drift)", "snowball_big": "Big snowball (in a drift)",   # (Dec 26: no props any more: small_things.gd)
 	# (Dec 25: rides that carry what is on them, conveyor_belt.gd and big_wheel.gd; labels as in rides.gd KINDS)
 	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)",
 }
@@ -1829,6 +1830,11 @@ static func _other(kind: String, look: int) -> Node3D:
 # `sign`: the words on a building that carries a name board (the corner shop's; null = its own default name,
 # "" = a blank board). A map piece's "sign" key.
 static func make(kind: String, look: int = 0, sign = null) -> Node3D:
+	# (Dec 26: no solid that stands the physics still, then no round deck that a crate falls into)
+	return load("res://scripts/flat_solids.gd").mend(load("res://scripts/light_solids.gd").on(_made(kind, look, sign)))
+
+
+static func _made(kind: String, look: int, sign) -> Node3D:
 	if use_owners and Owners.OF.has(kind) and Owners.OF[kind] != "":
 		var by := _part(Owners.OF[kind])
 		if Owners.OF[kind] in ["Plants", "SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
@@ -2135,8 +2141,7 @@ static func _mat(m: int, low: bool) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {"))
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader
 	sm.set_shader_parameter("mode", m)

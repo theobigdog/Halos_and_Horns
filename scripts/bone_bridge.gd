@@ -184,8 +184,7 @@ static func lava_material(look: int) -> ShaderMaterial:
 		return _mats[key]
 	var m := ShaderMaterial.new()
 	if not _shaders.has("lava"):
-		var sh := Shader.new()
-		sh.code = LAVA_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LAVA_SHADER)
 		_shaders["lava"] = sh
 	m.shader = _shaders["lava"]
 	# [mode, hot, warm, crust, open, glow, speed] (colours as seen; the shader turns them linear once)

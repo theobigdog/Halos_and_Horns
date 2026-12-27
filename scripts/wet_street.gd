@@ -55,8 +55,7 @@ static func materials() -> Array:
 
 static func _material(look: int) -> ShaderMaterial:
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	m.render_priority = -1   # (before the rain and the shop windows, which are see-through as well)

@@ -16,7 +16,12 @@ const Potting = preload("res://scripts/potting.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const BP = preload("res://scripts/bakery_props.gd")
 const Ptera = preload("res://scripts/pteranodons.gd")
-const B18 = preload("res://scripts/finish2_b18.gd")   # (the server rack from behind: Dec 23)
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var B18: GDScript:   # (the server rack from behind: Dec 23)
+	get:
+		if B18 == null:
+			B18 = load("res://scripts/finish2_b18.gd")
+		return B18
 
 const TYPES := {
 	"honey_pot": {"shape": "cylinder", "radius": 0.4, "height": 1.04, "label": "Queen Bee's Honey Pot", "hp": 90, "speed": 6.0, "mass": 1.2},
@@ -83,8 +88,7 @@ static func material(n: String) -> Material:
 	match n:
 		"glaze": m = CP._vmat("glossy", 0.16)
 		"fuzz":
-			var sh := Shader.new()
-			sh.code = FUZZ
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FUZZ)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
@@ -103,8 +107,7 @@ static func material(n: String) -> Material:
 		"rack": m = CP._vmat("metal", 0.45, 0.35)
 		"plastic": m = CP._vmat("glossy", 0.35)
 		"led", "beacon":
-			var sh2 := Shader.new()
-			sh2.code = LED
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(LED)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			sm2.set_shader_parameter("beacon", n == "beacon")

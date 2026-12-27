@@ -32,7 +32,12 @@
 # P.begin / P.into.
 extends RefCounted
 
-const FW = preload("res://scripts/fine_ware.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var FW: GDScript:
+	get:
+		if FW == null:
+			FW = load("res://scripts/fine_ware.gd")
+		return FW
 const CP = preload("res://scripts/classic_props.gd")
 const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
@@ -619,8 +624,7 @@ void fragment() {
 static func _shader_mat(key: String, code: String, params := {}) -> ShaderMaterial:
 	if not _mats.has(key):
 		if not _mats.has("sh:" + code.left(60) + str(code.length())):
-			var sh := Shader.new()
-			sh.code = code.replace("NOISE", NOISE)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(code.replace("NOISE", NOISE))
 			_mats["sh:" + code.left(60) + str(code.length())] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["sh:" + code.left(60) + str(code.length())]

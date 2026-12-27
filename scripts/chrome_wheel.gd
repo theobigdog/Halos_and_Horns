@@ -165,8 +165,7 @@ static func mesh() -> Mesh:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = WHEEL_SHADER
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(WHEEL_SHADER)
 		m.shader = s
 		return m)
 

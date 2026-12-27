@@ -11,6 +11,8 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Models = preload("res://scripts/models.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
+const MapCache = preload("res://scripts/map_cache.gd")
+const OffMain = preload("res://scripts/off_main.gd")
 const TICK_MS := 60          # a kind at most this often...
 const REST := 4              # ...and four times as long as the last one took
 
@@ -39,19 +41,25 @@ static func left(placed: Array, scatter: bool) -> Array:
 static func make(kinds: Array, ms: int) -> Array:
 	var out := []
 	var until := Time.get_ticks_msec() + ms
+	var _acts: GDScript = PropLib.PropAnims.Animator   # (what moves them at a press of E: read here, not at the first press)
 	while not kinds.is_empty() and Time.get_ticks_msec() < until:
 		var k: String = kinds.pop_front()
 		_made[_key(k)] = true
-		out.append(PropLib.make_visual(k))
-		PropLib.make_shape(k)
-		PropLib.height(k)
-		Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)
+		out.append(MapCache.piece({"type": "prop", "kind": k}, _one.bind(k)))   # (its meshes are kept on disk as a map piece's are: Dec 25)
 	return out
+
+
+static func _one(k: String) -> Node3D:
+	var look := PropLib.make_visual(k)
+	PropLib.make_shape(k)
+	PropLib.height(k)
+	Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)
+	return look
 
 
 static func tick(placed: Array) -> void:
 	var now := Time.get_ticks_msec()
-	if now < _next:
+	if now < _next or OffMain.at_work():   # (a worker making the title's disguise, or a map's last piece, uses the same scripts)
 		return
 	if not is_same(placed, _list_for):
 		_list_for = placed

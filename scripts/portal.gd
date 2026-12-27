@@ -74,8 +74,7 @@ static func _material(color: Color, way: int, dead: bool) -> ShaderMaterial:
 	var key := "%s|%d|%s" % [color.to_html(false), way, dead]
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("tint", color)

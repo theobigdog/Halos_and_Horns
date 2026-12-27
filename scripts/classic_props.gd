@@ -298,8 +298,7 @@ void fragment() {
 
 static func _snow_mat() -> ShaderMaterial:
 	if not _cache.has("snow_mat"):
-		var sh := Shader.new()
-		sh.code = SNOW_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SNOW_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["snow_mat"] = m
@@ -1023,8 +1022,7 @@ void fragment() {
 
 static func _leaf_shaded(key: String, tex: Texture2D, sway: float) -> ShaderMaterial:
 	if not _cache.has("leaf_shader"):
-		var sh := Shader.new()
-		sh.code = LEAF_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LEAF_SHADER)
 		_cache["leaf_shader"] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _cache["leaf_shader"]
@@ -1061,6 +1059,7 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 		mm.use_colors = true
 		mm.mesh = load("res://scripts/flora.gd").bush_blossom() if kind == "blossom" else _card(size, 1.0 if kind in ["spray", "maple"] else (0.62 if kind == "sprig" else 0.7))
 		mm.instance_count = count
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in count:
 			var s: Array = spots[i % spots.size()]
 			var c: Vector3 = s[0]
@@ -1091,9 +1090,10 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 				xax = yax.cross(ref).normalized().rotated(yax, rng.randf() * TAU)
 				at = c + dir * r * rng.randf_range(1.0, 1.1)
 			var b := Basis(xax, yax, xax.cross(yax)).scaled(Vector3.ONE * rng.randf_range(0.75, 1.2) * (size if kind == "blossom" else 1.0))
-			mm.set_instance_transform(i, Transform3D(b, at))
+			to.set_instance_transform(i, Transform3D(b, at))
 			var col: Color = cols[rng.randi() % cols.size()]
-			mm.set_instance_color(i, col.darkened(rng.randf_range(0.0, 0.2)).lightened(0.12 * maxf(dir.y, 0.0)))
+			to.set_instance_color(i, col.darkened(rng.randf_range(0.0, 0.2)).lightened(0.12 * maxf(dir.y, 0.0)))
+		to.done()
 		_cache["mm:" + key] = mm
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
@@ -1233,8 +1233,7 @@ static func clump_mat(leaf := 1.0, solid := false) -> ShaderMaterial:
 	var key := "clump_mat_%.2f_%d" % [leaf, int(solid)]
 	if not _cache.has(key):
 		if not _cache.has("clump_shader"):
-			var sh := Shader.new()
-			sh.code = CLUMP_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(CLUMP_SHADER)
 			_cache["clump_shader"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _cache["clump_shader"]

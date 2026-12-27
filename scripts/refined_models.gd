@@ -367,8 +367,7 @@ void fragment() {
 static func _flasher(c: Color, phase: float) -> ShaderMaterial:
 	var key := "flash_%s_%s" % [c.to_html(), phase]
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = FLASH_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(FLASH_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("col", c)
@@ -687,8 +686,7 @@ static func _potted_bush(root: Node3D, _id: String) -> void:
 				[0.39, 0.014], [0.0, 0.014]], 36, func(_i: int, _a: float) -> Color: return Color(terra.r * 0.92, terra.g * 0.92, terra.b * 0.92, 0.6))
 		return [CP._end(pot, false), CP._end(saucer, false)])
 	if _pot_mat == null:
-		var sh := Shader.new()
-		sh.code = POT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(POT_SHADER)
 		_pot_mat = ShaderMaterial.new()
 		_pot_mat.shader = sh
 	_put(root, parts[0], _pot_mat)
@@ -1087,8 +1085,7 @@ static func _lumber(root: Node3D, _id: String) -> void:
 # (the boards' grain: also the wood in refined_rubble.gd's heaps)
 static func lumber_mat() -> ShaderMaterial:
 	if not _cache.has("lumber_mat"):
-		var sh := Shader.new()
-		sh.code = LUMBER_SHADER.replace("WOOD_GRAIN_GLSL", load("res://scripts/wood_grain.gd").GLSL)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LUMBER_SHADER.replace("WOOD_GRAIN_GLSL", load("res://scripts/wood_grain.gd").GLSL))
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["lumber_mat"] = m

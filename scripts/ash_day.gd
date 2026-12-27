@@ -296,8 +296,7 @@ static var _shaders := {}
 
 static func _mat(key: String, code: String, haze, k: float, modes := "") -> ShaderMaterial:
 	if not _shaders.has(key):
-		var sh := Shader.new()
-		sh.code = COMMON.replace("%MODES%", modes) + code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(COMMON.replace("%MODES%", modes) + code)
 		_shaders[key] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[key]

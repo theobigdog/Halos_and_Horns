@@ -382,6 +382,7 @@ static func build(b, look: int, HB) -> void:
 		ramp.append_array([Vector3(x, 0.0, zf), Vector3(x, MF, PZ1), Vector3(x, 0.0, PZ1)])
 	var rs := ConvexPolygonShape3D.new()
 	rs.points = ramp
+	rs.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	b.shapes.append([rs, Transform3D()])
 	# the stair down: treads solid to the vault's floor, and the ramp along their nosings (36.5 degrees, under the
 	# player's 50-degree floor limit; Ted, Dec 9: bodies stuck on a stair's first steps walk up a smooth ramp)
@@ -395,6 +396,7 @@ static func build(b, look: int, HB) -> void:
 		ramp2.append_array([Vector3(x, VF, zi), Vector3(x, MF + FL, ST_TOP), Vector3(x, VF, ST_TOP)])
 	var rs2 := ConvexPolygonShape3D.new()
 	rs2.points = ramp2
+	rs2.set_meta("ramp", true)
 	b.shapes.append([rs2, Transform3D()])
 	# the vault: the ribs, the sarcophagus (its chest solid: nothing falls in), the lid, the candle wheel
 	for z: float in RIBS:
@@ -689,8 +691,9 @@ static func _mound(kv: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -
 	# (the parapet: finish2_b14.gd)
 	# the front slit's sill and lintel (dressed, standing proud), its bars
 	var ir := RV._s(kv, "iron")
-	_blk(st, Vector3(SLIT[0] - 0.12, SLIT[2] - 0.12, PZ1 - 0.02), Vector3(SLIT[1] + 0.12, SLIT[2], PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
-	_blk(st, Vector3(SLIT[0] - 0.14, SLIT[3], PZ1 - 0.02), Vector3(SLIT[1] + 0.14, SLIT[3] + 0.16, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
+	# (its sill and its lintel stand 3 mm into the slit: flush with the wall's own edges, they flickered)
+	_blk(st, Vector3(SLIT[0] - 0.12, SLIT[2] - 0.12, PZ1 - 0.02), Vector3(SLIT[1] + 0.12, SLIT[2] + 0.003, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
+	_blk(st, Vector3(SLIT[0] - 0.14, SLIT[3] - 0.003, PZ1 - 0.02), Vector3(SLIT[1] + 0.14, SLIT[3] + 0.16, PZ1 + 0.07), _fin(dc, RV.DRESSED), true)
 	var ic: Color = pl["iron"]
 	for bar: Array in _bars():
 		var p0: Vector3 = bar[0]
@@ -1650,7 +1653,6 @@ static func materials() -> Array:
 
 static func _shader(key: String, code: String) -> Shader:
 	if not _shaders.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_shaders[key] = sh
 	return _shaders[key]

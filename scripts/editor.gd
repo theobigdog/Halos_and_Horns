@@ -375,6 +375,39 @@ func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty :=
 		_say(_not_here_note(path), 14.0)
 
 
+# Opened from the menu for the first time (main.creative_pressed): the scene and the panels, a part a frame behind its loading screen.
+# `enter` finds them there; else it makes them itself, in one go.
+func get_ready() -> void:
+	map = MapData.clean(MapData.empty_map())   # (the panels ask it: `enter` brings the real one)
+	_walk_in_cats = _kept_cats()
+	if _walk_in_cats.is_empty():
+		_walk_in_cats = await main.OffMain.run(walk_in_cats, "Creative's lists")
+		_keep_cats(_walk_in_cats)
+	await main.OffMain.run(_read_for_panels, "Creative's panels")
+	await _breath("scene")
+	_build_scene()
+	_awake(false)
+	await _breath("top bar")
+	await _build_ui(true)
+	await _breath("empty map")
+
+
+# The scripts the panels ask as they are made (names on fires, tubs, shop fronts, looks), if nobody has read them yet: here on a worker.
+static func _read_for_panels() -> void:
+	for part in ["Firepit", "HotTub", "BuildingLooks"]:
+		HollowBuildings._part(part)
+	Models.TownFronts.hours_names()
+	load("res://scripts/refined_trees.gd")
+	load("res://scripts/refined_city.gd")
+
+
+# The loading screen moves; then comes `what` (HH_FRAME_LOG names it).
+func _breath(what: String) -> void:
+	main.FrameProbe.note("")
+	await get_tree().process_frame
+	main.FrameProbe.note("Creative: " + what)
+
+
 # Going off to test the map: hide everything, keep the work.
 func sleep() -> void:
 	_end_drag(false)
@@ -456,17 +489,28 @@ func _build_scene() -> void:
 	root.add_child(_axes)
 
 
-# The ground and outer walls come from the game itself (same as in a real round).
-func _rebuild_ground() -> void:
+# The ground and outer walls come from the game itself (same as in a real round). `slow`: behind a loading screen, the land and the
+# scenery made on a worker while it moves (await it).
+func _rebuild_ground(slow := false) -> void:
 	var shell := map.duplicate(true)
 	shell["pieces"] = []
-	main.load_map(shell, "")
+	if slow:
+		main._drop_map_later()
+		await main.load_map(MapData.clean(shell), "", true)
+		if not active():
+			return   # (left for a game meanwhile: another map stands there)
+	else:
+		main.load_map(shell, "")
 	main._roofs_asked += 1   # (being built: nothing is felt out)
 	if main.EDGE.shaped():   # (the way to see where it runs from anywhere; a round only has the shimmer)
 		main.world_root.add_child(main.MapBarrier.line(main.EDGE, main.terrain_height))
 
 
-func _rebuild_all() -> void:
+# `slow`: behind a loading screen, a few a frame (await it). `_ahead`: what a worker made for them already (open_shown).
+const PUT_US := 12000   # (a first guess) a frame's worth
+var _ahead := {}   # number of the piece (from 1) -> [the piece, its node (_made_node)]; main.warm_done frees what is left
+
+func _rebuild_all(slow := false) -> void:
 	main.OffMain.wait()   # (the title's set still being built on a worker shares the building scripts' caches, as in main.load_map)
 	_locks_changed()
 	members.clear()
@@ -476,12 +520,21 @@ func _rebuild_all() -> void:
 			n.free()
 	nodes.clear()
 	_boxes.clear()
+	var ahead := _ahead
+	_ahead = {}
+	var since := Time.get_ticks_usec()
 	for i in map["pieces"].size():
 		var p: Dictionary = map["pieces"][i]
-		if p["type"] in main.MADE_AHEAD:   # (kept on disk as a round's are)
-			nodes.append(MapCache.piece(p, _make_node.bind(p, i)))
-		else:
-			nodes.append(_make_node(p, i))
+		var made: Node3D = null
+		if ahead.has(i + 1) and ahead[i + 1][0] == p:
+			made = ahead[i + 1][1]
+			ahead.erase(i + 1)
+		nodes.append(_put_node(made if made != null else made_kept(p, map["terrain"]), p, i))
+		if slow and Time.get_ticks_usec() - since > PUT_US:
+			await get_tree().process_frame
+			if not active():
+				return   # (left meanwhile: `enter` puts them all up again)
+			since = Time.get_ticks_usec()
 
 
 # After pieces were taken out or put back: each piece keeps the node that was made from just that piece, and only the rest
@@ -547,8 +600,34 @@ func _refresh_piece(i: int) -> void:
 
 
 func _make_node(p: Dictionary, i: int) -> Node3D:
+	return _put_node(_made_node(p, map["terrain"] if _pull_land.is_empty() else _pull_land), p, i)
+
+
+# What a worker may make ahead: the kinds it makes for a round too (main.gd MADE_AHEAD, props_ahead.gd).
+func ahead_of(p: Dictionary) -> bool:
+	return p["type"] == "prop" or p["type"] in main.MADE_AHEAD
+
+
+# A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it.
+func made_kept(p: Dictionary, land: Dictionary) -> Node3D:
+	if not ahead_of(p):
+		return _made_node(p, land)
+	if p["type"] == "prop":
+		return MapCache.piece({"type": "prop", "kind": _prop_look(p)}, _made_node.bind(p, land))
+	return MapCache.piece(p, _made_node.bind(p, land, MapCache.key(p, land) if MapCache.enabled and p["type"] == "ground" else ""), land)
+
+
+# How a placed prop looks here, as prop_library.gd names it. (An instrument that starts a round "playing" is silent while you build:
+# Animate plays it.)
+func _prop_look(p: Dictionary) -> String:
+	var pt := PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0)))
+	return PropLib.with_color(PropLib.with_state(pt, 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))), str(p.get("color", "")))
+
+
+# The piece itself, not in the scene yet: for the kinds in `ahead_of` a worker may do it (main.warm_map). `land`: the hills under it.
+# `key`: a ground piece's bend over them is kept under it (drape.gd); one being edited is bent anew each time.
+func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 	var n := Node3D.new()
-	n.set_meta("piece_index", i)
 	var t: String = p["type"]
 	match t:
 		"block", "cylinder":
@@ -580,9 +659,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"prop":
 			var body := StaticBody3D.new()
 			var pt := PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0)))
-			# (an instrument that starts a round "playing" is silent while you build: Animate plays it)
-			var st := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
-			body.add_child(PropLib.make_visual(PropLib.with_color(PropLib.with_state(pt, st), str(p.get("color", "")))))
+			body.add_child(PropLib.make_visual(_prop_look(p)))
 			var cs := CollisionShape3D.new()
 			cs.shape = PropLib.make_shape(pt)
 			cs.position.y = PropLib.height(pt) / 2.0
@@ -608,8 +685,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"water":
 			n.add_child(main.make_water(p))
 		"ground":
-			var gbn := GroundBlock.from_piece(p, not map["terrain"].is_empty())
-			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"] if _pull_land.is_empty() else _pull_land)
+			var gbn := GroundBlock.from_piece(p, not land.is_empty())
+			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), land, key)
 			n.add_child(gbn)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
@@ -674,15 +751,25 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			b.one_use = t == "bouncy_once"
 			b.super_bouncy = t == "bouncy_super"
 			b.skin = int(p.get("look", 0))
+			b.build()
 			n.add_child(b)
 		"shrine":
-			n.add_child(Shrine.new())
+			var sh := Shrine.new()
+			sh.build()
+			n.add_child(sh)
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
 	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass", "beach_foam"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
+	return n
+
+
+# ...and into the scene, as piece number `i`.
+func _put_node(n: Node3D, p: Dictionary, i: int) -> Node3D:
+	var t: String = p["type"]
+	n.set_meta("piece_index", i)
 	root.add_child(n)
 	if t in ["building", "model"]:
 		_wet_changed()
@@ -3274,6 +3361,8 @@ func _process(delta: float) -> void:
 	if _style_box.visible:
 		_place_style_box()
 	_update_preview()
+	if not _unfilled.is_empty():
+		_fill_palette(FILL_SOON_MS if _filter_due else FILL_MS)
 	_update_palette_where()
 	_tend_flyout()
 	_tend_pickers()
@@ -3677,8 +3766,8 @@ func save() -> bool:
 var _waited_for := ""
 
 
-# Opened from the list: a big map's pieces are made once on a worker first, behind the loading screen (Dec 25: the game stood
-# still for up to half a minute). open() then finds everything they are made of there, and does the rest as always.
+# Opened from the list: a big map's pieces are made on a worker, behind the loading screen, and then put in a few a frame. (Dec 25: the
+# game stood still for up to half a minute, and the rounds after that for 6 s: a map's props and its ground were still made here.)
 var _opening := false
 
 func opening() -> bool:
@@ -3688,16 +3777,39 @@ func opening() -> bool:
 func open_shown(file_path: String) -> void:
 	if _opening:
 		return
-	var m := MapData.load_file(file_path) if DisplayServer.get_name() != "headless" and not (online and not hosting) and locked_note(file_path) == "" else {}
-	if m.get("pieces", []).size() < SHOWN_FROM:
+	if DisplayServer.get_name() == "headless" or online and not hosting or locked_note(file_path) != "":
 		open(file_path)
 		return
+	await _open_slowly(file_path)
+
+
+func _open_slowly(file_path: String) -> void:
 	_opening = true
 	process_mode = Node.PROCESS_MODE_DISABLED   # (nothing of Creative's makes pieces or takes a key meanwhile)
+	Models.entry("")   # (its catalog, read here first: the worker reads it too)
+	var got = await main.OffMain.run(MapData.load_file.bind(file_path), "map file", true)   # (a shared folder may have to fetch it)
+	var m: Dictionary = got if got is Dictionary else {}
+	if m.get("pieces", []).size() < SHOWN_FROM:
+		process_mode = Node.PROCESS_MODE_INHERIT
+		_opening = false
+		if active() and not testing:
+			open(file_path)
+		return
 	var made: Dictionary = await main.warm_map(m)
-	process_mode = Node.PROCESS_MODE_INHERIT
 	if active() and not testing and not main._closing:
-		open(file_path)
+		_ahead = made
+		if online:   # (the others' edits come in between two frames: in one go)
+			open(file_path)
+		elif _open_file(file_path):
+			_frame_whole_map()   # (what is drawn first is what will be seen)
+			await _rebuild_ground(true)
+			if active():
+				main._map_screen.step(0.93, "map")
+				await _rebuild_all(true)
+			if active():
+				_opened()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_ahead = {}
 	await main.warm_done(made)
 	_opening = false
 
@@ -3705,6 +3817,16 @@ const SHOWN_FROM := 40   # (a first guess) a map of fewer pieces is there at onc
 
 
 func open(file_path: String) -> bool:
+	if not _open_file(file_path):
+		return false
+	_rebuild_ground()
+	_rebuild_all()
+	_opened()
+	return true
+
+
+# The file is this map now; nothing of it stands yet.
+func _open_file(file_path: String) -> bool:
 	if online and not hosting:
 		return false
 	if locked_note(file_path) != "":
@@ -3735,15 +3857,16 @@ func open(file_path: String) -> bool:
 	_behind = behind
 	dirty = false
 	_shared_reset()
-	_rebuild_ground()
-	_rebuild_all()
+	return true
+
+
+func _opened() -> void:
 	select(-1)
 	_sync_settings()
 	_frame_whole_map()
 	_load_fly_speed()
 	_say("Opened \"%s\"%s." % [map["name"], _by(map)] + ("" if path != "" else " (A built-in map: saving makes your own copy.)")
 			+ ("" if MapData.too_big(float(map["size"])) == "" else "\n" + MapData.too_big(float(map["size"]))), 6.0)
-	return true
 
 
 func new_map() -> void:
@@ -4796,7 +4919,8 @@ func _mouse_over_ui() -> bool:
 
 # ---------------- the panels ----------------
 
-func _build_ui() -> void:
+# `slow`: a part a frame (await it).
+func _build_ui(slow := false) -> void:
 	effect_names = bool(_pref("effect_names", true))
 	ui = CanvasLayer.new()
 	ui.layer = 5
@@ -4883,6 +5007,8 @@ func _build_ui() -> void:
 	_wall_pick.color_changed.connect(func(c): set_setting("wall_color", "#" + c.to_html(false)))
 	_tame_picker(_wall_pick)
 	crow0.add_child(_wall_pick)
+	if slow:
+		await _breath("top bar, sky")
 	# -- Sky: time, day cycle, weather, what's past the walls
 	var sky_box := _drawer(bar, "Sky", "Time of day, day cycle, weather and the scenery past the walls")
 	_time_pick = OptionButton.new()
@@ -4979,6 +5105,8 @@ func _build_ui() -> void:
 	_axes_check.toggled.connect(func(on): set_axes_everywhere(on))
 	_drawer_row(view_box, "").add_child(_axes_check)
 	bar.add_child(VSeparator.new())
+	if slow:
+		await _breath("top bar, the rest")
 	# -- the ones used all the time: outlined
 	_save_button = _small_button(bar, "Save", func(): save())
 	_save_button.tooltip_text = "Save the map (Ctrl + S)"
@@ -5032,6 +5160,8 @@ func _build_ui() -> void:
 		main.open_settings_from_editor())
 	_exit_button = _small_button(bar, "Exit", _try_exit)
 
+	if slow:
+		await _breath("palette")
 	# Left: things to place
 	var left := PanelContainer.new()
 	_left_panel = left
@@ -5104,102 +5234,10 @@ func _build_ui() -> void:
 	# Props (demons can be these), then structures (solid scenery), each in the categories from palette_cats.gd
 	# (Ted's wife, Nov 27); something that fits several categories is listed in each.
 	var built_in := []   # [label, kind, [categories]] of the structures that aren't KayKit models
+	if _walk_in_cats.is_empty():
+		_walk_in_cats = walk_in_cats()
 	for bk in HollowBuildings.KINDS:
-		var bcats := ["Buildings"]   # (the bakery too: Ted, Dec 14, "Please move the Bakery to Buildings. It doesn't stand
-		# out any longer": the Bakery section keeps its props, the building is listed with the other buildings)
-		if bk in HollowBuildings.GATES:
-			bcats = ["Fences/pillars/walls", "Graveyard"]
-		elif bk in HollowBuildings.PLANTS:
-			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else (["Heavenly garden", "Plants/landscaping"] if bk.begins_with("divine_") else ["Plants/landscaping"])
-		elif bk in HollowBuildings.SmallThings.KINDS:   # (where they were as props)
-			bcats = PaletteCats.cats(bk)
-		elif bk in HollowBuildings.TREES:
-			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
-		elif bk in HollowBuildings.SIGNS:
-			bcats = ["Signs", "Street/Road"]
-		elif bk == "dumpster_open" or bk in HollowBuildings.CURBS:
-			bcats = ["Street/Road"]
-		elif bk in HollowBuildings.HOOKS:
-			bcats = ["Decorations", "Fences/pillars/walls"]
-		elif bk in HollowBuildings.WATERFALLS:
-			bcats = ["Plants/landscaping", "Ground"]
-		elif bk == "fountain":
-			bcats = ["Playground", "Decorations"]
-		elif bk.begins_with("fountain_"):   # (the nine fountains: the holy ones in the heavenly garden, the evil in hell's)
-			bcats = ["Playground", "Decorations"] + (["Heavenly garden"] if bk.ends_with("_holy") else (["Hell garden"] if bk.ends_with("_evil") else []))
-		elif bk == "picnic_table":
-			bcats = ["Playground", "Furniture"]
-		elif bk in HollowBuildings.PLAYGROUND or bk in HollowBuildings.RIDES:
-			bcats = ["Playground"]
-		elif bk in HollowBuildings.PARTY:
-			bcats = ["Party"]
-		elif bk in HollowBuildings.LOGS:
-			bcats = ["Buildings", "Playground"] if bk == "sandbox" else ["Buildings", "Fences/pillars/walls"]
-		elif bk in HollowBuildings.SANDPILES:
-			bcats = ["Playground", "Ground", "Plants/landscaping"]   # (Dec 11: sand_pile.gd)
-		elif bk in HollowBuildings.HOLY_LIGHTS:
-			bcats = ["Lighting", "Decorations"] if not bk.begins_with("lamp_post_") else ["Lighting", "Street/Road"]   # (Dec 13: holy_lights.gd; Dec 22: street_lamps.gd)
-		elif bk in HollowBuildings.HolyHouses.KINDS:   # (Dec 17: heavenly / hellish houses, holy_houses.gd)
-			bcats = HollowBuildings.HolyHouses.cats(bk)
-		elif bk in HollowBuildings.CLOUD_HOUSES or bk in HollowBuildings.PearlyCheckpoint.KINDS:
-			bcats = ["Buildings", "Heavenly garden"]
-		elif bk in HollowBuildings.HellGate.KINDS:   # (Dec 20: beside the Pearly Gates in Buildings)
-			bcats = ["Buildings", "Hell garden"]
-		elif bk in HollowBuildings.WaysideShrine.KINDS:
-			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
-		elif bk in HollowBuildings.GallowsStocks.KINDS:
-			bcats = ["Buildings", "Graveyard", "Hell garden"]
-		elif HollowBuildings.HotTub.has(bk):   # (Dec 25)
-			bcats = ["Party", "Decorations", "Lighting"]
-		elif HollowBuildings.Firepit.has(bk):   # (Dec 22)
-			bcats = ["Lighting", "Decorations"]
-		elif HollowBuildings.NetCourts.has(bk) or HollowBuildings.NetGear.has(bk):   # (Dec 25)
-			bcats = ["Playground", "Furniture"] if bk == "pong_table" else ["Playground", "Street/Road"]
-		elif HollowBuildings.VolleyNet.has(bk):   # (Dec 22)
-			bcats = ["Playground", "Street/Road"]
-		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
-			bcats = ["Playground", "Street/Road"]
-		elif bk == "bone_bridge":
-			bcats = ["Buildings", "Hell garden", "Heavenly garden"]
-		elif bk == "lava_moat" or bk == "lava_moat_corner":
-			bcats = ["Ground", "Hell garden", "Heavenly garden"]
-		elif bk == "tree_of_life":
-			bcats = ["Plants/landscaping", "Heavenly garden"]
-		elif bk == "qliphoth":
-			bcats = ["Plants/landscaping", "Hell garden"]
-		elif bk == "darkhouse" or bk == "butcher_shop":   # (Dec 15; the butcher shop Dec 16)
-			bcats = ["Buildings", "Hell garden"]
-		elif bk == "lighthouse":
-			bcats = ["Buildings", "Heavenly garden"]
-		elif bk == "crooked_crypt":
-			bcats = ["Buildings", "Graveyard", "Hell garden"]
-		elif bk == "computer_shop" or bk == "pawn_shop" or bk == "laundromat" or bk == "cloister" or bk == "halo_cafe":
-			bcats = ["Buildings"]
-		elif HollowBuildings.SwampPieces.has(bk):   # (Dec 22: the lava swamp's stump, bones and burnt trees)
-			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") else ["Buildings", "Hell garden"]
-		elif bk in HollowBuildings.PowerTriggers.KINDS:
-			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
-		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
-			bcats = HollowBuildings.AshStone.cats(bk)
-		elif HollowBuildings.AcrePieces.has(bk):   # (Dec 23)
-			bcats = HollowBuildings.AcrePieces.cats(bk)
-		elif HollowBuildings.DayPieces.has(bk):   # (Dec 23)
-			bcats = HollowBuildings.DayPieces.cats(bk)
-		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
-			bcats = HollowBuildings.WinterPieces.cats(bk)
-		elif HollowBuildings.NeonSigns.has(bk):
-			bcats = ["Signs", "Street/Road", "Lighting"]
-		elif HollowBuildings.WetStreet.has(bk):
-			bcats = ["Ground", "Street/Road"]
-		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
-			bcats = HollowBuildings.UndercroftPieces.cats(bk)
-		elif HollowBuildings.WellDonePieces.has(bk):   # (Dec 25)
-			bcats = HollowBuildings.WellDonePieces.cats(bk)
-		elif HollowBuildings.MuseumPieces.has(bk):   # (Dec 25)
-			bcats = HollowBuildings.MuseumPieces.cats(bk)
-		elif HollowBuildings.ChoirPieces.has(bk):   # (Dec 26)
-			bcats = HollowBuildings.ChoirPieces.cats(bk)
-		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
+		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, _walk_in_cats[bk]])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])
 	built_in.append([GroundBlock.label(GroundBlock.GrassGrowth.PRESET), "ground:" + GroundBlock.GrassGrowth.PRESET, ["Ground", "Plants/landscaping"]])   # (grass, its slider at the kempt lawn: found by name)
@@ -5244,15 +5282,12 @@ func _build_ui() -> void:
 		for cat in PaletteCats.ORDER:
 			if not by_cat.has(cat):
 				continue
-			var sec := _palette_section(pal, "%s (%d)" % [cat, by_cat[cat].size()], false)
-			# A to Z, and the variants of one thing under one row with a fly-out (Ted, RL 27: "hover over Blacksmith,
-			# and then the 3 options would pop up, just to the right"); a search lists each variant itself
-			for row: Dictionary in CreativeMenus.rows(by_cat[cat]):
-				if row.has("family"):
-					_palette_family(sec, row, cat)
-				else:
-					_palette_button(sec, row["label"], row["kind"], cat)
+			_unfilled.append([_palette_section(pal, "%s (%d)" % [cat, by_cat[cat].size()], false), by_cat[cat], cat, null, 0])
+	if fill_at_once:
+		_fill_palette(INF)
 
+	if slow:
+		await _breath("piece panel")
 	# Right: the selected piece
 	var right := PanelContainer.new()
 	_right_panel = right
@@ -5932,6 +5967,180 @@ func _build_ui() -> void:
 	_refresh_open_list()
 
 
+# The palette's shut lists get their rows after Creative is up, a few a frame (Dec 25: some 1,900 buttons with a picture each were a
+# second of standing still). One that is opened before its turn is filled there and then.
+const FILL_MS := 4.0          # (a first guess) a frame's worth...
+const FILL_SOON_MS := 50.0    # ...and with a search waiting for them
+var _unfilled := []           # [the list's box, its entries, its category, its rows (null: not sorted yet), how many of them are in]
+var _fill_order := []         # the boxes in the palette's own order, if one was filled before its turn
+var _filter_due := false      # a search to be done once all are in
+var fill_at_once := DisplayServer.get_name() == "headless"
+
+
+func _fill_palette(ms: float, box: Control = null) -> void:
+	var until := Time.get_ticks_usec() + ms * 1000.0
+	while not _unfilled.is_empty():
+		var u: Array = _unfilled[0]
+		if box != null:
+			var of_box := _unfilled.filter(func(x): return x[0] == box)
+			if of_box.is_empty():
+				return
+			if of_box[0] != u and _fill_order.is_empty():
+				_fill_order = _palette_sections.map(func(s): return s[1])
+			u = of_box[0]
+		# A to Z, and the variants of one thing under one row with a fly-out (Ted, RL 27: "hover over Blacksmith,
+		# and then the 3 options would pop up, just to the right"); a search lists each variant itself
+		if u[3] == null:
+			u[3] = CreativeMenus.rows(u[1])
+		while u[4] < u[3].size():
+			if Time.get_ticks_usec() > until:
+				return
+			var row: Dictionary = u[3][u[4]]
+			u[4] += 1
+			if row.has("family"):
+				_palette_family(u[0], row, u[2])
+			else:
+				_palette_button(u[0], row["label"], row["kind"], u[2])
+		_unfilled.erase(u)
+	if not _fill_order.is_empty():   # (a search shows a piece under the first of its lists: as if they had been filled in order)
+		var by_box := {}
+		for e in _palette_buttons:
+			if not by_box.has(e[2]):
+				by_box[e[2]] = []
+			by_box[e[2]].append(e)
+		_palette_buttons.clear()
+		for b in _fill_order:
+			_palette_buttons.append_array(by_box.get(b, []))
+		_fill_order.clear()
+	if _filter_due:
+		_filter_palette(_search_box.text)
+
+
+# Which lists of the palette each walk-in kind is in. Asks all the building scripts, which takes a second if nobody has read them yet, so
+# what they said is kept on disk (as the kept pieces are: an update starts over).
+var _walk_in_cats := {}
+const CATS_FILE := "palette.json"
+
+static func _kept_cats() -> Dictionary:
+	if not MapCache.enabled:
+		return {}
+	var f := FileAccess.open(MapCache.dir + CATS_FILE, FileAccess.READ)
+	var was = JSON.parse_string(f.get_as_text()) if f != null else null
+	if not was is Dictionary or str(was.get("version")) != MapCache.version() or not was.get("cats") is Dictionary:
+		return {}
+	var cats: Dictionary = was["cats"]
+	return cats if cats.size() == HollowBuildings.KINDS.size() and HollowBuildings.KINDS.keys().all(func(k): return cats.get(k) is Array) else {}
+
+
+static func _keep_cats(cats: Dictionary) -> void:
+	if not MapCache.enabled or not DirAccess.dir_exists_absolute(MapCache.dir) and DirAccess.make_dir_recursive_absolute(MapCache.dir) != OK:
+		return
+	var f := FileAccess.open(MapCache.dir + CATS_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"version": MapCache.version(), "cats": cats}))
+
+
+static func walk_in_cats() -> Dictionary:
+	var out := {}
+	for bk in HollowBuildings.KINDS:
+		var bcats := ["Buildings"]   # (the bakery too: Ted, Dec 14, "Please move the Bakery to Buildings. It doesn't stand
+		# out any longer": the Bakery section keeps its props, the building is listed with the other buildings)
+		if bk in HollowBuildings.GATES:
+			bcats = ["Fences/pillars/walls", "Graveyard"]
+		elif bk in HollowBuildings.PLANTS:
+			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else (["Heavenly garden", "Plants/landscaping"] if bk.begins_with("divine_") else ["Plants/landscaping"])
+		elif bk in HollowBuildings.SmallThings.KINDS:   # (where they were as props)
+			bcats = PaletteCats.cats(bk)
+		elif bk in HollowBuildings.TREES:
+			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
+		elif bk in HollowBuildings.SIGNS:
+			bcats = ["Signs", "Street/Road"]
+		elif bk == "dumpster_open" or bk in HollowBuildings.CURBS:
+			bcats = ["Street/Road"]
+		elif bk in HollowBuildings.HOOKS:
+			bcats = ["Decorations", "Fences/pillars/walls"]
+		elif bk in HollowBuildings.WATERFALLS:
+			bcats = ["Plants/landscaping", "Ground"]
+		elif bk == "fountain":
+			bcats = ["Playground", "Decorations"]
+		elif bk.begins_with("fountain_"):   # (the nine fountains: the holy ones in the heavenly garden, the evil in hell's)
+			bcats = ["Playground", "Decorations"] + (["Heavenly garden"] if bk.ends_with("_holy") else (["Hell garden"] if bk.ends_with("_evil") else []))
+		elif bk == "picnic_table":
+			bcats = ["Playground", "Furniture"]
+		elif bk in HollowBuildings.PLAYGROUND or bk in HollowBuildings.RIDES:
+			bcats = ["Playground"]
+		elif bk in HollowBuildings.PARTY:
+			bcats = ["Party"]
+		elif bk in HollowBuildings.LOGS:
+			bcats = ["Buildings", "Playground"] if bk == "sandbox" else ["Buildings", "Fences/pillars/walls"]
+		elif bk in HollowBuildings.SANDPILES:
+			bcats = ["Playground", "Ground", "Plants/landscaping"]   # (Dec 11: sand_pile.gd)
+		elif bk in HollowBuildings.HOLY_LIGHTS:
+			bcats = ["Lighting", "Decorations"] if not bk.begins_with("lamp_post_") else ["Lighting", "Street/Road"]   # (Dec 13: holy_lights.gd; Dec 22: street_lamps.gd)
+		elif bk in HollowBuildings.HolyHouses.KINDS:   # (Dec 17: heavenly / hellish houses, holy_houses.gd)
+			bcats = HollowBuildings.HolyHouses.cats(bk)
+		elif bk in HollowBuildings.CLOUD_HOUSES or bk in HollowBuildings.PearlyCheckpoint.KINDS:
+			bcats = ["Buildings", "Heavenly garden"]
+		elif bk in HollowBuildings.HellGate.KINDS:   # (Dec 20: beside the Pearly Gates in Buildings)
+			bcats = ["Buildings", "Hell garden"]
+		elif bk in HollowBuildings.WaysideShrine.KINDS:
+			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
+		elif bk in HollowBuildings.GallowsStocks.KINDS:
+			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif HollowBuildings.HotTub.has(bk):   # (Dec 25)
+			bcats = ["Party", "Decorations", "Lighting"]
+		elif HollowBuildings.Firepit.has(bk):   # (Dec 22)
+			bcats = ["Lighting", "Decorations"]
+		elif HollowBuildings.NetCourts.has(bk) or HollowBuildings.NetGear.has(bk):   # (Dec 25)
+			bcats = ["Playground", "Furniture"] if bk == "pong_table" else ["Playground", "Street/Road"]
+		elif HollowBuildings.VolleyNet.has(bk):   # (Dec 22)
+			bcats = ["Playground", "Street/Road"]
+		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
+			bcats = ["Playground", "Street/Road"]
+		elif bk == "bone_bridge":
+			bcats = ["Buildings", "Hell garden", "Heavenly garden"]
+		elif bk == "lava_moat" or bk == "lava_moat_corner":
+			bcats = ["Ground", "Hell garden", "Heavenly garden"]
+		elif bk == "tree_of_life":
+			bcats = ["Plants/landscaping", "Heavenly garden"]
+		elif bk == "qliphoth":
+			bcats = ["Plants/landscaping", "Hell garden"]
+		elif bk == "darkhouse" or bk == "butcher_shop":   # (Dec 15; the butcher shop Dec 16)
+			bcats = ["Buildings", "Hell garden"]
+		elif bk == "lighthouse":
+			bcats = ["Buildings", "Heavenly garden"]
+		elif bk == "crooked_crypt":
+			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif bk == "computer_shop" or bk == "pawn_shop" or bk == "laundromat" or bk == "cloister" or bk == "halo_cafe":
+			bcats = ["Buildings"]
+		elif HollowBuildings.SwampPieces.has(bk):   # (Dec 22: the lava swamp's stump, bones and burnt trees)
+			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") else ["Buildings", "Hell garden"]
+		elif bk in HollowBuildings.PowerTriggers.KINDS:
+			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
+		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
+			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.AcrePieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.AcrePieces.cats(bk)
+		elif HollowBuildings.DayPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.DayPieces.cats(bk)
+		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.WinterPieces.cats(bk)
+		elif HollowBuildings.NeonSigns.has(bk):
+			bcats = ["Signs", "Street/Road", "Lighting"]
+		elif HollowBuildings.WetStreet.has(bk):
+			bcats = ["Ground", "Street/Road"]
+		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.UndercroftPieces.cats(bk)
+		elif HollowBuildings.WellDonePieces.has(bk):   # (Dec 25)
+			bcats = HollowBuildings.WellDonePieces.cats(bk)
+		elif HollowBuildings.MuseumPieces.has(bk):   # (Dec 25)
+			bcats = HollowBuildings.MuseumPieces.cats(bk)
+		elif HollowBuildings.ChoirPieces.has(bk):   # (Dec 26)
+			bcats = HollowBuildings.ChoirPieces.cats(bk)
+		out[bk] = bcats
+	return out
+
+
 # The palette's "you are here": the group and section of the topmost visible row.
 func _update_palette_where() -> void:
 	if _palette_scroll == null or not _palette_scroll.is_visible_in_tree():
@@ -5998,6 +6207,7 @@ func _palette_section(pal: Control, title: String, open: bool) -> VBoxContainer:
 	box.visible = open
 	pal.add_child(box)
 	header.pressed.connect(func():
+		_fill_palette(INF, box)
 		box.visible = not box.visible
 		header.text = ("▼ " if box.visible else "▶ ") + title)
 	_palette_sections.append([header, box, title.get_slice(" (", 0)])
@@ -6184,6 +6394,9 @@ func _filter_palette(text: String) -> void:
 	var shown := {}
 	var listed := {}   # (a search shows each piece once, even one filed under two headings: Ted, Dec 3)
 	var filtering := not words.is_empty() or _only_switchable
+	_filter_due = filtering and not _unfilled.is_empty()
+	if _filter_due:
+		return   # (in a moment: _fill_palette does it once they are all in)
 	for fam in _palette_families:   # (a family row at rest; a search lists its variants one by one instead)
 		(fam[0] as Button).visible = not filtering
 	if filtering:

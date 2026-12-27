@@ -112,7 +112,7 @@ func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))   # (--only=_stacks,_decoys: just those)
-	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _many_waiting,
+	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _over_a_deck, _left_on_the_rail, _host_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _one_onto_another, _many_waiting,
 			_fair_turns, _belt_stops, _falls_alike, _on_looks, _on_theirs, _decoys, _others_hear, _joins_a_stack, _pulled_off, _pulled_as_a_stack, _taken_over]:
 		if only.is_empty() or String(part.get_method()) in only[0].trim_prefix("--only=").split(","):
 			await part.call()
@@ -314,6 +314,160 @@ func _too_big() -> void:
 	await step(300)
 	check(off_belt(player.global_position), "by a rule that shoves are a quarter as hard, off it goes all the same")
 	GameRules.current = GameRules.standard()
+	player.unpossess()
+
+
+# With a merry-go-round right under the hatch. (Dec 27: that was asked how far it is to the edge of its belt, an error each time, and whoever waited up on
+# the belt was never shoved off.)
+func _over_a_deck() -> void:
+	map_with([], 1.2, 0.8)
+	await round_as("demon")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var deck: Node3D = load("res://scripts/hollow_buildings.gd").make("merry_go_round", 0)
+	deck.scale = Vector3.ONE * 0.5
+	deck.position = AT + Vector3(1.4, 0, Belt.BEND)
+	main.world_root.add_child(deck)
+	main.world_root.move_child(deck, 0)   # (the first to be asked)
+	await step(5)
+	be("crate", on_belt(there - 1.4))
+	var asked := 0
+	var waited := 0.0
+	var gone := -1.0
+	for i in 300:
+		await step()
+		asked = maxi(asked, main._held_disguises(deck).size())
+		waited = maxf(waited, player.ride_held)
+		if gone < 0.0 and off_belt(player.global_position):
+			gone = i * DT
+	check(asked == 0 and waited > main.PUSH_OFF_AFTER and gone > 0.0 and off_belt(player.global_position), "with a merry-go-round right under the hatch a demon as a crate is shoved off the belt as ever (he waited %.2f s, off after %.2f s; the merry-go-round had %d waiting)" % [waited, gone, asked])
+	player.unpossess()
+	deck.free()
+
+
+# How long it waits to be pushed off hangs on which it is (main._spread) and on how often it has been already: as often as gives it that share of the most.
+func waits(who: Node3D, share: float) -> void:
+	var best := [2.0, 0]
+	for n in 400:
+		main._pushed_off[who.get_instance_id()] = [n, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+		var off: float = absf(main._spread(who) / main.PUSH_OFF_SPREAD - share)
+		if off < best[0]:
+			best = [off, n]
+	main._pushed_off[who.get_instance_id()] = [best[1], 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+
+
+# Pushed into what came up beside it, one stayed on the rail with that, for good (Dec 26: 1 time in 8, by how long the first had waited). A rail
+# doesn't carry what lies on it, and that isn't past it either.
+func _left_on_the_rail() -> void:
+	for demon: int in [-1, 0, 1]:
+		var ends := []
+		for share: float in [0.85, 0.92, 0.99]:
+			map_with([["crate", 0.0, -0.6, 0.0], ["crate", -1.6, 0.6, 0.0]], 6.0, 0.8)
+			await round_as("demon")
+			var both: Array = main.props.slice(0, 2)
+			if demon >= 0:
+				player.global_position = both[demon].global_position + Vector3(0, 0, 3.0)
+				main._authority_possess(player, 1, demon)
+				both[demon] = player
+			waits(both[0], share)
+			waits(both[1], 0.3)
+			await step(480)
+			for who: Node3D in both:
+				var solid: Array = main._solid_of(who)
+				ends.append([sd(solid[1].origin).y, solid[1].origin.y - PropLib.half_tall("crate", solid[1].basis)])
+		check(ends.all(func(e: Array) -> bool: return e[0] > Belt.EDGE + 0.1 and e[1] < 0.05), "two crates that got in each other's way at a hatch%s: on the floor beside it, both (%s m from its middle)"
+				% [["", ", the first a demon", ", the second a demon"][demon + 1], ends.map(func(e: Array) -> float: return snappedf(e[0], 0.01))])
+	player.unpossess()
+	# by itself, with its middle on the rail: how long does it lie there? In front of a hatch things have been pushed off at, and further along
+	map_with([["crate", -3.0, 0.0, 0.0], ["crate", -3.0, 0.0, 0.0, 1.0]], 6.0, 0.8)
+	await round_as("demon")
+	var belt := the("conveyor_belt")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var c: Node3D = main.props[0]
+	var far: Node3D = main.props[1]
+	var lift: float = PropLib.origin_height("crate", Basis())
+	var rail := func(s: float) -> Transform3D: return on_belt(s, 0.75).translated(Vector3.UP * (lift - Belt.LIP))
+	main._prop_rest_here(1, rail.call(there - 1.5 - main.PUSH_NEAR - 0.5), lift, -1.0)
+	main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+	player.global_position = Vector3(0, 0, 20)
+	await step(240)
+	var stood: Vector3 = far.global_position
+	check(absf(sd(c.global_position).y - 0.75) < 0.01, "a crate on the rail where nothing was ever pushed off lies there")
+	main._hatches.append([belt, on_belt(there - 1.0).origin])
+	var took := {}
+	for demon: bool in [false, true]:
+		for share: float in [0.1, 0.9]:
+			if demon:
+				main._prop_rest_here(0, Transform3D(Basis(), Vector3(0, lift, 22)), lift, -1.0)
+				be("crate", rail.call(there - 1.5).translated(Vector3.DOWN * lift))
+			else:
+				main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+			var who: Node3D = player if demon else c
+			for i in 60:   # (a real one glides to where it is told to rest)
+				await step()
+				if absf(sd(who.global_position).y - 0.75) < 0.001:
+					break
+			main._on_rail.clear()
+			waits(who, share)
+			var n := 0
+			while n < 200 and sd(who.global_position).y < 0.8:
+				await step()
+				n += 1
+			await step(120)
+			took[[demon, share]] = [n * DT, off_belt(who.global_position) and main._solid_of(who)[1].origin.y < 0.6]
+	check(took.values().all(func(t: Array) -> bool: return t[1] and t[0] > main.PUSH_OFF_AFTER and t[0] < main.PUSH_OFF_AFTER + main.PUSH_OFF_SPREAD + 0.15)
+			and [0.1, 0.9].all(func(s: float) -> bool: return absf(took[[false, s]][0] - took[[true, s]][0]) < 0.07),
+			"one near a hatch is pushed on, off to the ground, a demon as soon as a real one (after %s s)" % [took.values().map(func(t: Array) -> float: return snappedf(t[0], 0.01))])
+	check(far.global_position.distance_to(stood) < 0.001, "...and the one further along lies where it lay")
+	# with the belt stopped they all wait
+	player.unpossess()
+	player.global_position = Vector3(0, 0, 20)
+	belt.switch(false, clock)
+	main._prop_rest_here(0, rail.call(there - 1.5), lift, -1.0)
+	await step(180)
+	check(absf(sd(c.global_position).y - 0.75) < 0.01, "...and so does one near the hatch while the belt stands")
+	belt.switch(true, clock)
+	await step(180)
+	check(off_belt(c.global_position) and c.global_position.y < 0.6, "...till it goes again")
+	await step(120)
+	check(main._on_rail.is_empty(), "...and then nobody lies there")
+	await round_as("demon")
+	check(main._hatches.is_empty() and main._on_rail.is_empty(), "a new round knows nothing of the last one's")
+
+
+# Online the host himself lies there, and his decoy: the others see both late, so their push has to leave sooner than a real one's, by as much as for one
+# who waits at the wall. (Dec 27: it left when a real one's did.)
+func _host_on_the_rail() -> void:
+	map_with([["crate", -3.0, 0.0, 0.0]], 6.0, 0.8)
+	await round_as("demon")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var lift: float = PropLib.origin_height("crate", Basis())
+	var rail := func(s: float) -> Transform3D: return on_belt(s, 0.75).translated(Vector3.DOWN * Belt.LIP)
+	main._prop_rest_here(0, rail.call(there - 1.5).translated(Vector3.UP * lift), lift, -1.0)
+	await step(40)   # (it slides there, through where we will be)
+	be("crate", rail.call(there - 2.8))
+	var m := decoy("crate", rail.call(there - 4.1))
+	await step(3)
+	main._hatches.append([the("conveyor_belt"), on_belt(there - 2.8).origin])
+	var host: Node = load("res://scripts/net_game.gd").new()
+	host.main = main
+	host.is_host = true
+	host.peers = {1: host._new_record("Host")}
+	host.peers[1].merge({"role": "demon", "in_round": true}, true)
+	host.minions = {1: {"eid": 7}}
+	main.mode = "online"
+	main.net = host
+	main._on_rail.clear()
+	main._lying_on_rails(clock)
+	var sooner := {}
+	for w: Array in main._lying_on_rails(clock + 0.3):
+		sooner[w[1]] = w[4]
+	main.mode = "practice"
+	main.net = null
+	host.free()
+	main._on_rail.clear()
+	check(sooner.get(main.props[0]) == 0.0 and sooner.get(player) == main.SEEN_LATE and sooner.get(m) == main.SEEN_LATE, "online, on the rail near a hatch: the push for the host himself leaves %s s sooner than a real one's (%s), for his decoy %s (they are seen %.2f s late)" % [
+			sooner.get(player), sooner.get(main.props[0]), sooner.get(m), main.SEEN_LATE])
+	m.queue_free()
 	player.unpossess()
 
 
@@ -687,16 +841,18 @@ func _comes_down(who: Node3D, shoved: bool) -> Array:
 # Too big for the hatch, it is pushed off: wherever on the belt it stood, it ends up lying on the ground beside it, and not with one end on
 # the rail and the rest in the air; a demon who looks like it at the very spot where the real one does.
 func _over_the_edge() -> void:
-	for kind: String in ["lamp", "crate", "barrel", "server_rack"]:
+	for kind: String in ["lamp", "crate", "barrel", "server_rack", "weapon_lance"]:
 		var h := PropLib.height(kind)
-		map_with([[kind, 1.2, 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
+		var x := minf(0.9, 1.87 - PropLib.dims(kind).x * 0.5)   # (a lance is 3.15 m long: as far as it gets by itself, its end at the hatch and not in the wall)
+		map_with([[kind, minf(1.2, x), 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
 		await round_as("demon")
 		await step(330)   # (the last look at what hangs, 5 s into the round, is past)
 		var real: Node3D = main.props[0]
-		for d: float in [-0.35, -0.28, -0.2, 0.0, 0.35] if kind == "lamp" else [-0.35, 0.2]:
-			var at := on_belt(sd(AT + Vector3(0.9, 0, Belt.BEND)).x, d)
+		for d: float in {"lamp": [-0.35, -0.28, -0.2, 0.0, 0.35], "weapon_lance": [-0.2, -0.05, 0.25]}.get(kind, [-0.35, 0.2]):   # (the lance, Dec 27: its stand-in came down on our own body instead of the rail)
+			var at := on_belt(sd(AT + Vector3(x, 0, Belt.BEND)).x, d)
 			var ends := []
 			for as_us: bool in [false, true]:
+				main._pushed_off.clear()   # (each as if for the first time: the fourth push running goes inward)
 				if as_us:
 					real.set_meta("moved_to", Vector3(0, -50, 0))
 					real.global_position.y = -50.0
@@ -723,21 +879,32 @@ func _over_the_edge() -> void:
 
 
 # Several too big for the same hatch, one after another, a demon among them: each on the ground, and none in another.
+func _four(kind: String, a_demon: bool) -> Array:
+	var goods := []
+	for i in 4:
+		goods.append([kind, 0.6 - i * 1.3, [0.0, 0.1, -0.2, 0.2][i], 0.0])
+	map_with(goods, 1.2, minf(PropLib.height(kind) - 0.1, 1.3))
+	await round_as("demon")
+	var second: Node3D = main.props[1]
+	if a_demon:
+		player.global_position = second.global_position + Vector3(0, 0, 3.0)
+		main._authority_possess(player, 1, 1)
+		second = player
+	else:
+		player.teleport_to(Vector3(0, 0, 25))
+	return [main.props[0], second, main.props[2], main.props[3]]
+
+
+# [the shape, where it is] of each.
+func _boxes(all: Array, kind: String) -> Array:
+	return all.map(func(who: Node3D) -> Array: return player.solid_shape() if who == player else PropLib.solid_shape(kind, who.global_transform, Transform3D.IDENTITY))
+
+
 func _off_one_after_another() -> void:
 	for kind: String in ["crate", "lamp"]:
-		var h := PropLib.height(kind)
-		var goods := []
-		for i in 4:
-			goods.append([kind, 0.6 - i * 1.3, [0.0, 0.1, -0.2, 0.2][i], 0.0])
-		map_with(goods, 1.2, minf(h - 0.1, 1.3))
-		await round_as("demon")
-		player.global_position = main.props[1].global_position + Vector3(0, 0, 3.0)
-		main._authority_possess(player, 1, 1)
+		var all := await _four(kind, true)
 		await step(780)
-		var all: Array = [main.props[0], player, main.props[2], main.props[3]]
-		var solid := []
-		for who in all:
-			solid.append(player.solid_shape() if who == player else PropLib.solid_shape(kind, who.global_transform, Transform3D.IDENTITY))
+		var solid := _boxes(all, kind)
 		var inside := 0
 		var low := []
 		for i in 4:
@@ -749,9 +916,41 @@ func _off_one_after_another() -> void:
 			q.exclude = [all[i].get_rid()]
 			for hit in main.get_world_3d().direct_space_state.intersect_shape(q, 16):
 				inside += 1 if hit["collider"] in all else 0
-		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03) and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
-				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground, none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
+		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03 or solid.any(func(e: Array) -> bool: return absf(y - e[1].origin.y - PropLib.half_tall(kind, e[1].basis)) < 0.03)) \
+				and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
+				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground (or on another), none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
 		player.unpossess()
+
+
+# As it happens about one time in 25 (it hangs on how long each waits for its push): the second tips over the first, with the last one just coming up
+# behind it, and lies on top of it. A demon then lies where the real one does. (Dec 27: he sank into it as soon as the shove was spent.)
+const WAITS := [0.34, 0.29, 0.17, 0.17]   # s
+
+func _one_onto_another() -> void:
+	var ends := []
+	for a_demon: bool in [false, true]:
+		var all := await _four("crate", a_demon)
+		for i in 4:
+			_shall_wait(all[i], WAITS[i])
+		main._belts_in = 3.0 * DT + 0.001
+		await step(780)
+		ends.append(_boxes(all, "crate").map(func(e: Array) -> Vector3: return e[1].origin))
+		player.unpossess()
+	var apart := range(4).map(func(i: int) -> float: return snappedf((ends[0][i] as Vector3).distance_to(ends[1][i]), 0.001))
+	check(apart.max() < 0.05, "four crates, the second tips over the first: it comes to lie %.2f m up, a demon as it does and as high (%.2f m; the four %s m from where the real ones lie)"
+			% [ends[0][1].y - 0.45, ends[1][1].y - 0.45, apart])
+
+
+# As if it had been pushed so often already that its wait comes out like that (main.gd _spread).
+func _shall_wait(who: Node3D, want: float) -> void:
+	var best := 0
+	var off := INF
+	for k in 3000:
+		main._pushed_off[who.get_instance_id()] = [k, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+		if absf(main._spread(who) - want) < off:
+			off = absf(main._spread(who) - want)
+			best = k
+	main._pushed_off[who.get_instance_id()] = [best, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
 
 
 # Forty lamps too tall for their hatches, ten at each of four belts and all there at once, among them a demon and a decoy: each time the

@@ -16,6 +16,8 @@ const SKIES := {"sunny_cloudy": "Sunny", "clear": "Clear", "cloudy": "Cloudy", "
 
 var map                          # realm_map.gd
 var boat := ""                   # the boat one looks at
+var _pic := 0                    # which of its two pictures, if it has any (RealmData.HARBOR_CARDS)
+var _pic_of := ""
 var dealt: Array = []            # Surprise me: the paths on the table
 var chosen := -1
 var _on: Array = []              # its cards (Art.Card)
@@ -54,8 +56,8 @@ func back() -> void:
 # The pictures a page needs, and how wide.
 func wants(fine: float) -> Dictionary:
 	var out := {}
-	var thumbs := func(land_too: bool):
-		for m in map.maps:
+	var thumbs := func(land_too: bool, of: Array):
+		for m in of:
 			var c: Dictionary = map.card_of(m)
 			if c["pic"] != "":
 				out[c["pic"]] = 82.0 * fine
@@ -64,10 +66,15 @@ func wants(fine: float) -> Dictionary:
 				out[f] = 100.0 * fine
 	match map.over:
 		"list", "pot":
-			thumbs.call(true)
+			thumbs.call(true, map.maps)
 		"harbor":
+			thumbs.call(false, map.boats)
+			var id := Data.harbor_id(str(map.entry(boat).get("name", "")))
+			if id != "":
+				for n in [1, 2]:
+					out["cards/%s_%d" % [id, n]] = _wide_picture() * fine
 			out["harbor"] = 700.0 * fine
-			out["frames/wide_harbor"] = 300.0 * fine
+			out["frames/wide_harbor"] = 350.0 * fine
 			out["frames/crest_harbor"] = 120.0 * fine
 		"surprise":
 			for p in dealt:
@@ -319,7 +326,11 @@ func _harbor(on: Control) -> void:
 			_look_at(boats[_pier.first]["path"]))
 		more.size_flags_horizontal = Control.SIZE_SHRINK_END
 		left.add_child(more)
-	left.add_child(_boat_card(wide))
+	var its := Data.harbor_id(map.entry(boat)["name"])
+	if its != "":
+		box.add_child(_full_card(its, w - pad * 2.0))   # (it has more to say: right across, under the picture and the list)
+	else:
+		left.add_child(_boat_card(wide))
 	var list := _column(two, map.many(boats.size(), "community map"))
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
@@ -385,6 +396,84 @@ func _boat_card(wide: float) -> Control:
 	elif Data.known(boat):
 		v.add_child(_text("This file can't be read.", 14, Art.SOFT))
 	v.add_child(map._pick_row(boat))
+	return p
+
+
+# How wide the picture on such a card is.
+func _wide_picture() -> float:
+	var h: float = map._room().y
+	return 190.0 if h <= map.LOW else 230.0 if h < 1000.0 else 300.0
+
+
+# The card of a community map that has pictures and words of its own, as the game's maps have (RealmData.HARBOR_CARDS).
+func _full_card(id: String, wide: float) -> Control:
+	var m: Dictionary = map.entry(boat)
+	var words: Array = Data.HARBOR_CARDS[id]
+	var low: bool = map._room().y <= map.LOW
+	if _pic_of != boat:
+		_pic_of = boat
+		_pic = 0
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.custom_minimum_size.x = wide
+	p.add_theme_stylebox_override("panel", Art.box(Color(0.129, 0.094, 0.122, 0.75), Art.THIN, 1.5, 14, Vector2(16, 12)))
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 26)
+	p.add_child(row)
+	var pic := Art.Framed.new()
+	pic.shelf = map.shelf
+	pic.land = "harbor"
+	pic.crest = true
+	var pw := _wide_picture()
+	var k := pw / Art.WIDE.x
+	pic.size = Vector2(pw, roundf(Art.WIDE.y * k))
+	pic.position = Vector2(roundf(42.0 * k), roundf(47.0 * k))
+	map.two_pictures(pic, id, words, _pic, func(n): _pic = n, 28.0 if low else 34.0)
+	var hold := Control.new()
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.custom_minimum_size = pic.position + pic.size + Vector2(roundf(22.0 * k), roundf(22.0 * k))
+	hold.add_child(pic)
+	row.add_child(hold)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6 if low else 10)
+	row.add_child(v)
+	var h := Art.heading(m["name"], 27 if low else 33, Art.CARD_COLORS["harbor"])
+	h.clip_text = true
+	h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(h)
+	var tags := HBoxContainer.new()
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tags.add_theme_constant_override("separation", 12)
+	tags.add_child(map._tag(words[Data.ERA], Art.ERAS[words[Data.ERA]]))
+	var by := Art.label(_below(m), 14, Art.SOFT)
+	by.clip_text = true
+	by.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	by.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tags.add_child(by)
+	v.add_child(tags)
+	v.add_child(_text(words[Data.LINE], 15 if low else 17))
+	var foot := HBoxContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_theme_constant_override("separation", 14)
+	v.add_child(foot)
+	var head: Dictionary = Data.head(boat) if Data.known(boat) else {}
+	if head.is_empty() and Data.known(boat):
+		foot.add_child(_text("This file can't be read.", 14, Art.SOFT))
+	else:
+		# (how big it is now, if its file has been read: it may have grown since the card was made)
+		var across: String = words[Data.SIZE] if head.is_empty() else "%d m across" % roundi(head["half"] * 2.0)
+		var facts: Control = map.facts([["Size", across], ["Time of day", words[Data.TIME]], ["Sky", words[Data.SKY]]], true, wide)
+		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(facts)
+	var go: Control = map._pick_row(boat)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(go)
 	return p
 
 
@@ -537,7 +626,7 @@ func _pot(on: Control) -> void:
 	var pot: Dictionary = MapVote.clean_rotation(map.ask.get("pot", {}))
 	var in_it := {}
 	for m in map.maps:
-		in_it[m["path"]] = m["path"] in pot["in"] if not m["built_in"] else not m["path"] in pot["out"]
+		in_it[m["path"]] = MapVote.in_pot(m, pot)
 	var foot := HBoxContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_theme_constant_override("separation", 10)
@@ -552,8 +641,9 @@ func _pot(on: Control) -> void:
 		if n >= MapVote.FEWEST:
 			# (a map that isn't here right now, on a shared folder that is away, keeps its check mark)
 			var gone: Array = pot["in"].filter(func(p): return not in_it.has(p))
-			var now := {"out": map.maps.filter(func(m): return m["built_in"] and not in_it[m["path"]]).map(func(m): return m["path"]),
-					"in": map.maps.filter(func(m): return not m["built_in"] and in_it[m["path"]]).map(func(m): return m["path"]) + gone}
+			var usual := func(m): return MapVote.in_pot(m, {})   # (in unless it is taken out)
+			var now := {"out": map.maps.filter(func(m): return usual.call(m) and not in_it[m["path"]]).map(func(m): return m["path"]),
+					"in": map.maps.filter(func(m): return not usual.call(m) and in_it[m["path"]]).map(func(m): return m["path"]) + gone}
 			if now != MapVote.clean_rotation(map.ask.get("pot", {})):
 				map.ask["pot"] = now
 				map.pot_changed.emit(now)
@@ -577,7 +667,7 @@ func _pot(on: Control) -> void:
 		say.call()))
 	foot.add_child(Art.button("Only what's in the game", func():
 		for m in map.maps:
-			in_it[m["path"]] = m["built_in"]
+			in_it[m["path"]] = MapVote.in_pot(m, {})
 		say.call()))
 	box.add_child(foot)
 	say.call()

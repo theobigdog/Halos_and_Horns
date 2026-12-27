@@ -12,6 +12,7 @@ const MapVote = preload("res://scripts/map_vote.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [1366, 768, 1.0], [1000, 700, 1.0], [3440, 1440, 1.0], [2560, 1440, 1.0], [1024, 768, 1.0], [1920, 1200, 1.0], [1920, 1080, 1.5], [1280, 720, 1.4]]
 
+var USUAL := MapData.BUILT_IN.size() - MapVote.RESTING.size()   # the game's own maps in the pot from the start
 var failures := 0
 var main
 var page: Control
@@ -78,6 +79,16 @@ func boats(n: int) -> Array:
 	return out
 
 
+# The community maps that have a card, as boats.
+func known_boats() -> Array:
+	var out := []
+	for id: String in Data.HARBOR_CARDS:
+		var path := "user://maps/not_there_%s.json" % id
+		out.append({"path": path, "name": Data.HARBOR_CARDS[id][Data.SPOT], "built_in": false, "shared": true})
+		Data.keep(path, 0, {"by": "Somebody with a rather long name", "half": 40.0, "time": "dusk", "weather": "clear", "pieces": 9, "shrine": true})
+	return out
+
+
 func open(more := {}, boat_count := 0) -> Control:
 	got.clear()
 	var opts := {"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + boats(boat_count), "can_pick": true, "room": true, "here": MapData.BUILT_IN[0], "home": "", "pot": {}}
@@ -138,6 +149,7 @@ func _run() -> void:
 	await _keys()
 	await _guest()
 	await _harbor()
+	await _harbor_cards()
 	await _surprise()
 	await _pot()
 	await _in_the_game()
@@ -166,13 +178,26 @@ func _facts() -> void:
 			known.append(m["path"])
 			check(m["path"] in MapData.BUILT_IN, "%s is a map of the game" % m["path"])
 	check(known.size() == MapData.BUILT_IN.size(), "no map has two places")
+	# community maps with a card of their own (Dec 26)
+	for id: String in Data.HARBOR_CARDS:
+		var its: Array = Data.HARBOR_CARDS[id]
+		check(its.size() == Data.CAPTION + 2 and its.all(func(w): return w != "") and Art.ERAS.has(its[Data.ERA]) and not Data.CARDS.has(id), "%s, a community map: its card's words" % its[Data.SPOT])
+		for i in [1, 2]:
+			var im := Image.new()
+			var file := "%scards/%s_%d.webp" % [Art.DIR, id, i]
+			check(FileAccess.file_exists(file) and im.load_webp_from_buffer(FileAccess.get_file_as_bytes(file)) == OK and im.get_size() == Vector2i(1344, 756), "...picture %d" % i)
+		check(Data.card("", its[Data.SPOT], "Pip") == {"path": "", "name": its[Data.SPOT], "land": "harbor", "by": "Pip", "under": "Community Harbor, by Pip", "pic": "cards/%s_1" % id}, "...found by its name alone, and still in the harbor")
+		check(Data.harbor_id(its[Data.SPOT] + "  [another_file]") == id, "...also when two files have that name")
+	for other in ["Battleground 2", "The Battleground", "Holy Haven", "", "Duck Pond Deluxe"]:
+		check(Data.card("", other, "Pip")["pic"] == "", "\"%s\" has none" % other)
 	# (kept as they are, and packed into the game)
 	var pics := []
 	for dir in ["", "cards/", "frames/"]:
 		for f in DirAccess.get_files_at(Art.DIR + dir):
 			if f.ends_with(".webp"):
 				pics.append(dir + f)
-	check(pics.size() == 31 + 12 + 28 or pics.size() == 31 + 28, "all the pictures (%d)" % pics.size())
+	var cards := (MapData.BUILT_IN.size() + Data.HARBOR_CARDS.size()) * 2
+	check(cards == 32 and (pics.size() == 31 + 12 + cards or pics.size() == 31 + cards), "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -260,6 +285,26 @@ func _fits(s: Array) -> void:
 					bad.append("harbor: the chosen boat's buttons are cut off %s" % go)
 		if which == "surprise" and page.pages._row.get_global_rect().intersects(page.pages._on[1].get_global_rect()):
 			bad.append("the cards lie over the buttons")
+	# the harbor with a map that has a card of its own, with few boats and with many
+	for many in [0, 12]:
+		page.close()
+		await frames()
+		open({"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + known_boats() + boats(many)})
+		await arrive()
+		for m in known_boats():
+			var which := "harbor, %s and %d more" % [m["name"], many]
+			page.pages.boat = m["path"]
+			page.show_page("harbor")
+			await frames(4)
+			bad.append_array(_look(which, page._over))
+			for c in page._over.get_children():
+				if c is Art.Pane and not root.get_visible_rect().encloses(c.get_global_rect()):
+					bad.append("%s: the page sticks out %s" % [which, c.get_global_rect()])
+			if page._room().y > 680.0:
+				for b in [button("Play this map"), button("Make home")]:
+					for c in page._over.find_children("*", "ScrollContainer", true, false):
+						if c.is_ancestor_of(b) and not c.get_global_rect().encloses(b.get_global_rect()):
+							bad.append("%s: \"%s\" is cut off %s" % [which, b.text, b.get_global_rect()])
 	page.close()
 	check(bad.is_empty(), "%d x %d%s: everything fits%s" % [s[0], s[1], "" if s[2] == 1.0 else " at %.1f" % s[2], "" if bad.is_empty() else "\n      " + "\n      ".join(PackedStringArray(bad.slice(0, 8)))])
 	await frames()
@@ -442,6 +487,65 @@ func _harbor() -> void:
 	await frames()
 
 
+# Two community maps have a card as the game's own maps have (Dec 26): RealmData.HARBOR_CARDS.
+func _harbor_cards() -> void:
+	open({"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + known_boats() + boats(2)})
+	await arrive()
+	for m in known_boats():
+		var id := Data.harbor_id(m["name"])
+		var its: Array = Data.HARBOR_CARDS[id]
+		page.show_map(m["path"])
+		await frames(3)
+		check(page.over == "harbor" and page.pages.boat == m["path"], "%s stays in the harbor" % m["name"])
+		var said := words(page._over)
+		check([its[Data.LINE], Art.ERAS[its[Data.ERA]], its[Data.TIME], its[Data.SKY], "by Somebody"].all(func(w): return w in said), "...with its line, its era, its time of day and sky, and who made it")
+		check("80 m across" in said, "...as big as its file says now")
+		var pic: Control = _big_picture()
+		check(pic != null and pic.pic == "cards/%s_1" % id and pic.caption == its[Data.CAPTION] and page.shelf.names().has("cards/%s_2" % id), "...its first picture, with what it shows")
+		if pic == null:
+			continue
+		pic.get_child(1).pressed.emit()
+		check(pic.pic == "cards/%s_2" % id and pic.caption == its[Data.CAPTION + 1], "...the arrow: the second one")
+		page.show_page("harbor")
+		await frames()
+		check(_big_picture().pic == "cards/%s_2" % id, "...which stays when the page is built again")
+	page.pages._look_at("user://maps/not_there_1.json")
+	await frames(3)
+	check(_big_picture() == null or _big_picture().pic == "", "a boat without one: no picture")
+	check(not "Medieval" in words(page._over) and not "Could go" in words(page._over) and "60 m across" in words(page._over) and "Dusk" in words(page._over), "...and what its file says, as ever")
+	for which in ["harbor", "list", "pot"]:
+		page.show_page(which)
+		await frames(3)
+		var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
+		var ok := true
+		for m in page.boats:
+			var id := Data.harbor_id(m["name"])
+			var its_row := rows.filter(func(r): return r.tooltip_text == m["name"])
+			ok = ok and its_row.size() == 1 and its_row[0].thumb.pic == ("cards/%s_1" % id if id != "" else "")
+			ok = ok and (id == "" or page.shelf.names().has("cards/%s_1" % id))
+		check(ok, "%s: a small picture for the two that have one, a paper boat for the others" % which)
+	page.pages.dealt = known_boats().map(func(m): return m["path"]) + ["user://maps/not_there_0.json"]
+	page.show_page("surprise")
+	await frames(3)
+	check(page.pages._on.map(func(c): return c.pic) == Data.HARBOR_CARDS.keys().map(func(id): return "cards/%s_1" % id) + [""] and page.pages._on.all(func(c): return c.land == "harbor"), "Surprise me: their pictures on the cards")
+	page.close()
+	await frames()
+	# the lobby's button (main.gd gives it the map's name too)
+	var icons := {}
+	for called in ["Battleground", "Duck Pond Deluxe"]:
+		Art.thumb("user://maps/not_there.json", func(t): icons[called] = t, called)
+	check(await until(func(): return icons.size() == 2), "small, for a button")
+	check(icons.get("Battleground") == Art._thumbs.get("cards/battleground_1") and icons.get("Battleground") != null and icons.get("Duck Pond Deluxe") == Art.mark("boat", 48), "...its own picture, and a boat for a map without one")
+
+
+# The chosen boat's picture (not the small ones of the list).
+func _big_picture() -> Control:
+	for c in page._over.find_children("*", "Control", true, false):
+		if c is Art.Framed and c.crest:
+			return c
+	return null
+
+
 # ---------------------------------------------------------------- Surprise me, and the pot
 
 func _surprise() -> void:
@@ -451,7 +555,7 @@ func _surprise() -> void:
 	await frames()
 	var d: Array = page.pages.dealt.duplicate()
 	check(d.size() == 3 and d.all(func(p): return p in MapData.BUILT_IN) and not MapData.BUILT_IN[0] in d, "three cards from the game's own maps, not the one we're on")
-	check("After this round, everybody votes." in words(page._over) and "14 maps" in words(page._over), "...and the words that go with it")
+	check("After this round, everybody votes." in words(page._over) and "%d maps" % USUAL in words(page._over), "...and the words that go with it")
 	page.pages._take(0)
 	check(page.pages.chosen == -1, "a card still face down can't be taken")
 	await until(func(): return page.pages._on.all(func(c): return c.face_up()))
@@ -479,21 +583,25 @@ func _pot() -> void:
 	button("Choose the maps").pressed.emit()
 	await frames(3)
 	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 16 and "14 maps in the pot" in words(page._over), "every map with a check mark or without")
+	check(rows.size() == 16 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Dec 26)")
+	var order: Array = (Art.LANDS + ["harbor"]).map(func(k): return page.maps_of(k).map(func(m): return m["path"])).reduce(func(a, b): return a + b, [])
+	rows.append(rows.pop_at(order.find("res://maps/playground.json")))   # (it last, the two boats before it)
 	rows[0].pressed.emit()
-	rows[-1].pressed.emit()
+	rows[-2].pressed.emit()
 	check(got.size() == 2 and got[1][1]["out"].size() == 1 and "user://maps/not_there_1.json" in got[1][1]["in"], "one out, a boat in: kept at once")
 	check("user://maps/away_on_the_shared_folder.json" in got[1][1]["in"], "...and a map that isn't here right now keeps its check mark")
-	for i in range(1, 12):
+	for i in range(1, USUAL - 2):
 		rows[i].pressed.emit()
 	var kept: Dictionary = page.ask["pot"]
-	check(got[-1][1]["out"].size() == 12 and button("Deal from this list").disabled == false, "down to three")
-	rows[12].pressed.emit()
+	check(got[-1][1]["out"].size() == USUAL - 2 and button("Deal from this list").disabled == false, "down to three")
+	rows[USUAL - 1].pressed.emit()
 	check("Three is the minimum" in words(page._over) and button("Deal from this list").disabled and page.ask["pot"] == kept, "fewer than three won't do")
 	button("Only what's in the game").pressed.emit()
-	check(got[-1][1]["out"].is_empty() and "14 maps in the pot" in words(page._over), "Only what's in the game")
+	check(got[-1][1]["out"].is_empty() and "%d maps in the pot" % USUAL in words(page._over) and not "res://maps/playground.json" in got[-1][1]["in"], "Only what's in the game")
+	rows[-1].pressed.emit()
+	check(got[-1][1]["in"].has("res://maps/playground.json") and "%d maps in the pot" % (USUAL + 1) in words(page._over), "the host may put the Playground in by hand")
 	button("Check all").pressed.emit()
-	check(got[-1][1]["in"].size() == 3 and "16 maps in the pot" in words(page._over), "Check all")
+	check(got[-1][1]["in"].size() == 4 and "16 maps in the pot" in words(page._over), "Check all")
 	button("Deal from this list").pressed.emit()
 	await frames()
 	check(page.over == "surprise" and "16 maps" in words(page._over), "...and the cards come from that")

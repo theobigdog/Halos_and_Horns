@@ -73,8 +73,7 @@ func setup(half: float, deep := false) -> void:
 	plane.mesh = pm
 	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = TRACKS_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(TRACKS_SHADER)
 	_mat.shader = sh
 	_mat.set_shader_parameter("trample", _tex)
 	_mat.set_shader_parameter("area", Vector4(0, 0, half * 2.0, 0))

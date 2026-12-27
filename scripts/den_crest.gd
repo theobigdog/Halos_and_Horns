@@ -132,8 +132,7 @@ static func material(bucket: String, low: bool) -> ShaderMaterial:
 	var key := "%s_%d" % [bucket, int(low)]
 	if not _mats.has(key):
 		if not _mats.has("shader"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["shader"] = sh
 		var look: Dictionary = LOOKS.get(bucket, LOOKS["crest_horn"])
 		var m := ShaderMaterial.new()

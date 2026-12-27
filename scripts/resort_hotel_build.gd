@@ -110,9 +110,9 @@ static func _arch_side(k, P: Dictionary, deg: float, half: float, hw: float, ris
 	k.reveal(xf, path, RI - RW, 0.0, P["wall"])
 	k.arch_wall(xf, path, half, 0.0, CEIL + 0.1, RI - RW, 0.0)
 	k.m(SH.TERRA)
-	k.frame(path, [[0.0, -0.03], [0.0, 0.05], [0.035, 0.075, true], [0.19, 0.06], [0.225, 0.03, true], [0.225, -0.03, true]], xf, P["trim"])
+	k.frame(path, [[0.0, 0.0], [0.0, 0.05], [0.035, 0.075, true], [0.19, 0.06], [0.225, 0.03, true], [0.225, -0.03, true]], xf, P["trim"])
 	var back := Transform3D(xf.basis * Basis(UP, PI), xf * Vector3(0.0, 0.0, RI - RW))
-	k.frame(path, [[0.0, -0.03], [0.0, 0.03], [0.03, 0.045, true], [0.14, 0.035], [0.16, -0.03, true]], back, P["trim"])
+	k.frame(path, [[0.0, 0.0], [0.0, 0.03], [0.03, 0.045, true], [0.14, 0.035], [0.16, -0.03, true]], back, P["trim"])
 	for sg: float in [-1.0, 1.0]:
 		# feet of the piers outside, painted tiles and a rail inside
 		var w := half - hw
@@ -228,7 +228,7 @@ static func _niche(k, P: Dictionary, deg: float) -> void:
 		var c: Vector2 = path[i + 1][0]
 		k.tri(k.s, xf * Vector3(a.x, a.y, -0.36), xf * Vector3(b.x, b.y, -0.36), xf * Vector3(c.x, c.y, -0.36), Color.WHITE, -n, a, b, c)
 	k.m(SH.TERRA)
-	k.frame(path, [[0.0, -0.02], [0.0, 0.025], [0.025, 0.035, true], [0.08, 0.025], [0.095, -0.03, true]], xf, P["trim"])
+	k.frame(path, [[0.0, 0.0], [0.0, 0.025], [0.025, 0.035, true], [0.08, 0.025], [0.095, -0.03, true]], xf, P["trim"])
 	k.cbox(k.s, xf * Vector3(0.0, 1.24, -0.155), Vector3(0.86, 0.08, 0.44), 0.012, P["trim"], xf.basis)
 	k.box_shape(xf * Vector3(0.0, 1.24, -0.155), Vector3(0.86, 0.08, 0.44), xf.basis)
 	var sec := S.run(GA, GB, deg - 9.0, deg + 9.0, 9.0)
@@ -259,7 +259,8 @@ static func _stair(k, P: Dictionary, ink: Color) -> void:
 		k.quad(s, _sp(a1, S_IN - 0.02, y - 0.04), _sp(a1, S_CLR + 0.02, y - 0.04), _sp(a, S_CLR + 0.02, y - 0.04), _sp(a, S_IN - 0.02, y - 0.04), P["trim"], -UP)
 		k.m(SH.MOSAIC, float(i % 5))
 		k.grp(s)
-		k.quad(s, _sp(a, S_IN - 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.03), _sp(a, S_IN - 0.02, y - 0.03), ink, back,
+		var near := S_IN if i == 0 else S_IN - 0.02      # (beside the first one the wall's own end stands in the same plane)
+		k.quad(s, _sp(a, near, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.03), _sp(a, near, y - 0.03), ink, back,
 				Vector2(0.0, 0.0), Vector2(1.35, 0.0), Vector2(1.35, 0.27), Vector2(0.0, 0.27))
 		k.hull([_sp(a, RW, -0.15), _sp(b, RW, -0.15), _sp(a, S_OUT, -0.15), _sp(b, S_OUT, -0.15), _sp(a, RW, y), _sp(b, RW, y), _sp(a, S_OUT, y), _sp(b, S_OUT, y)])
 		k.hull([_sp(a, S_CLR, 0.0), _sp(b, S_CLR, 0.0), _sp(a, S_OUT, 0.0), _sp(b, S_OUT, 0.0), _sp(a, S_CLR, _edge(a)), _sp(b, S_CLR, _edge(b)), _sp(a, S_OUT, _edge(a)), _sp(b, S_OUT, _edge(b))])

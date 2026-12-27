@@ -56,6 +56,7 @@ static func make(kind: String, look := 0) -> Node3D:
 	var key := "%s#%d" % [kind, look]
 	if not _built.has(key):
 		_built[key] = Shapes.build(kind, look)
+	if not _solids.has(key):
 		_solids[key] = solids(kind, look)
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()
@@ -270,10 +271,19 @@ static func _bookcase() -> Array:
 	return out
 
 
+# (The hole is not cut out of its board: the next one's peg fills it, and lies a hair lower.)
 static func _track(look: int) -> Array:
+	var peg := []
+	var end := Shapes.track_end(look, 1)
+	for y: float in [0.0, Shapes.TRACK_H - Shapes.PEG_LOW]:
+		for s: float in [-1.0, 1.0]:
+			peg.append(end * Vector3(-0.05, y, s * Shapes.PEG_NECK))
+		for i in 9:
+			var d := Vector2.from_angle((i / 8.0 - 0.5) * PI * 1.1) * Shapes.PEG_R
+			peg.append(end * Vector3(Shapes.PEG_OUT + d.x, y, d.y))
 	if look == 0:
-		return [_box(-3, 3, 0, Shapes.TRACK_H, -Shapes.TRACK_W * 0.5, Shapes.TRACK_W * 0.5)]
-	var out := []
+		return [_box(-3, 3, 0, Shapes.TRACK_H, -Shapes.TRACK_W * 0.5, Shapes.TRACK_W * 0.5), _hull(peg)]
+	var out := [_hull(peg)]
 	for i in 5:
 		var pts := []
 		for e: int in [i, i + 1]:

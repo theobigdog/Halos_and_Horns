@@ -307,8 +307,7 @@ static var _prints := {}
 static func print_material(plain := false) -> ShaderMaterial:
 	if not _prints.has(plain):
 		if not _prints.has("sh"):
-			_prints["sh"] = Shader.new()
-			_prints["sh"].code = PRINT_SHADER
+			_prints["sh"] = load("res://scripts/shader_ahead.gd").of(PRINT_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _prints["sh"]
 		m.set_shader_parameter("print_tex", load(PRINT))
@@ -329,8 +328,7 @@ static func print_bucket(k: Dictionary) -> SurfaceTool:
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = SHADER
+		_mat.shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat.set_shader_parameter("sheet", load(SHEET))
 		_mat.render_priority = -2
 	return _mat

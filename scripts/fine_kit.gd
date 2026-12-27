@@ -447,24 +447,27 @@ static func material(bucket: String) -> Material:
 		return _mats[b]
 	var m := ShaderMaterial.new()
 	if b == "x_glass" or b == "x_brew":
-		m.shader = Shader.new()
-		m.shader.code = (FS.GLASS if b == "x_glass" else FS.BREW).replace("NOISE", FS.NOISE)
+		m.shader = load("res://scripts/shader_ahead.gd").of((FS.GLASS if b == "x_glass" else FS.BREW).replace("NOISE", FS.NOISE))
 		if b == "x_glass":
 			m.render_priority = 1   # (after what is in it)
 	else:
 		assert(MODES.has(b), "fine_kit: no substance is called '%s' (MODES)" % b)
-		var two := b in THIN
-		var sk := "%d %s" % [MODES.get(b, 0), two]
-		if not _shaders.has(sk):
-			var sh := Shader.new()
-			sh.code = slim(FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"), MODES.get(b, 0))
-			_shaders[sk] = sh
-		m.shader = _shaders[sk]
+		m.shader = shader(MODES.get(b, 0), b in THIN)
 		m.set_shader_parameter("mode", MODES.get(b, 0))
 		if b == "x_print" or b == "x_coin":
 			m.set_shader_parameter("sheet", load(PRINT))
 	_mats[b] = m
 	return m
+
+
+# The shader that draws this mode of fine_shaders.gd's SOLID, and only this one (`two`: both sides). A file with substances of its own asks
+# here with its own number. Never lend a material another one's shader: since `slim` its part isn't in there, and it draws as bare
+# vertex color without a word (a rug all white, wood without its grain).
+static func shader(mode: int, two := false) -> Shader:
+	var sk := "%d %s" % [mode, two]
+	if not _shaders.has(sk):
+		_shaders[sk] = load("res://scripts/shader_ahead.gd").of(slim(FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"), mode))
+	return _shaders[sk]
 
 
 # SOLID with only what this mode runs: every "if (mode == ...)" of the fragment shader's own level that isn't about it left out, and the

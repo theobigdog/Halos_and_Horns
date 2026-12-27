@@ -14,7 +14,7 @@ static func material(bucket: String, moss := Color(0.3, 0.44, 0.2)) -> Material:
 	var key := bucket + moss.to_html()
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_moist") as ShaderMaterial).shader   # (the kit's one shader: nothing new to warm up)
+		m.shader = FK.shader(MODES[bucket])
 		m.set_shader_parameter("mode", MODES[bucket])
 		m.set_shader_parameter("moss155", Vector3(moss.r, moss.g, moss.b))
 		_mats[key] = m
@@ -31,7 +31,7 @@ static var _edge_meshes := {}
 static func edge_material(name: String) -> Material:   # (map_cache.gd asks for it by name)
 	if not _edges.has(name):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_moist") as ShaderMaterial).shader
+		m.shader = FK.shader(EDGES[name])
 		m.set_shader_parameter("mode", EDGES[name])
 		_edges[name] = m
 	return _edges[name]

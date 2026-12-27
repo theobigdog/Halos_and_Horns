@@ -811,11 +811,12 @@ static func _extras(root: Node3D, kind: String, o: Plan) -> void:
 			var box := src.mesh.get_aabb()
 			var xf := []
 			var cols := []
+			var at: Array[Transform3D] = load("res://scripts/multi_fill.gd").places(src)
+			var tint: Array[Color] = load("res://scripts/multi_fill.gd").colors(src)
 			for i in src.instance_count:
-				var t := src.get_instance_transform(i)
-				if stays(o, t, box):
-					xf.append(t)
-					cols.append(src.get_instance_color(i))
+				if stays(o, at[i], box):
+					xf.append(at[i])
+					cols.append(tint[i])
 			if xf.size() == src.instance_count:
 				continue
 			if xf.is_empty():

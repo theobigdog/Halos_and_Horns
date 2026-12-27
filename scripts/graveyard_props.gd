@@ -83,15 +83,16 @@ static func _make(root: Node3D, id: String, make: Callable) -> void:
 			if k[b] is Flora.Bag:
 				meshes[b] = (k[b] as Flora.Bag).mesh()
 				continue
-			var st: SurfaceTool = k[b]
-			st.index()
-			st.generate_normals()
 			var mesh := ArrayMesh.new()
+			var st: SurfaceTool = k[b] if k[b] is SurfaceTool else null   # (or a mesh's arrays: the skeleton's)
+			if st != null:
+				st.index()
+				st.generate_normals()
 			if b.begins_with("skel_"):
-				var arr := st.commit_to_arrays()
+				var arr: Array = k[b]
 				var xf: Transform3D = k["@skel"]
-				var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+				var vv: PackedVector3Array = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()   # (the bones keep theirs: `sleeper`)
+				var nn: PackedVector3Array = (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
 				for i in vv.size():
 					vv[i] = xf * vv[i]
 					nn[i] = (xf.basis * nn[i]).normalized()
@@ -232,8 +233,7 @@ static var _mats := {}
 static func material(bucket: String) -> ShaderMaterial:
 	if not _mats.has(bucket):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {"))
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("mode", MODES.get(bucket, 0))
@@ -927,15 +927,23 @@ static func _coffin(root: Node3D, id: String) -> void:
 				K._t(cloth, q0, m1, m0, flr, Vector3.UP, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, VELVET, VELVET)
 				K._t(cloth, m0, m1, fc + Vector3(0, 0.004, 0), VELVET, Vector3.UP, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, VELVET, flr)
 		# the skeleton, at a little over life size, lying on its back with its head raised on the pillow
+		# (drawn bone by bone, so it can get up: coffin_dance.gd; what lies there is all of them in one mesh. Dec 26)
 		var sk := {}
 		var head := _skeleton(sk)
-		k["skel_bone"] = sk["bone"]
-		if sk.has("tooth"):
-			k["skel_tooth"] = sk["tooth"]
+		var parts := {}
+		for part: String in sk:
+			var pt: SurfaceTool = sk[part]
+			pt.index()
+			pt.generate_normals()
+			parts[part] = pt.commit_to_arrays()
+		var bones: Array = parts.keys()
+		bones.erase("teeth")
+		k["skel_bone"] = _joined(bones.map(func(b: String) -> Array: return parts[b]))
+		k["skel_tooth"] = _joined([parts["teeth"]])
 		# (where it lands: its back on the floor and pillow, its skull near the head boards, the upper body raised
 		# just so far that the crown of the skull is the KayKit model's top: 0.677)
 		var s := 1.12
-		var vb: PackedVector3Array = (sk["bone"] as SurfaceTool).commit_to_arrays()[Mesh.ARRAY_VERTEX]
+		var vb: PackedVector3Array = k["skel_bone"][Mesh.ARRAY_VERTEX]
 		var xf := Transform3D()
 		for step in 31:
 			var lie := Basis(Vector3.RIGHT, 0.3 - step * 0.01) * Basis(Vector3.RIGHT, -PI * 0.5)
@@ -950,6 +958,7 @@ static func _coffin(root: Node3D, id: String) -> void:
 			if hi.y - lo.y + 0.105 <= 0.677:
 				break
 		k["@skel"] = xf
+		sleeper = {"lies": xf, "parts": parts}
 		var hp: Vector3 = xf * head
 		# the pillow under the skull
 		var ph := maxf(0.06, hp.y - 0.09 - 0.1) * 0.5
@@ -958,44 +967,85 @@ static func _coffin(root: Node3D, id: String) -> void:
 		return [])
 
 
+# Several meshes' arrays as one.
+static func _joined(list: Array) -> Array:
+	var out: Array = (list[0] as Array).duplicate()
+	for i in range(1, list.size()):
+		var more: Array = list[i]
+		var base: int = (out[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for w in Mesh.ARRAY_MAX:
+			if out[w] == null:
+				continue
+			if w != Mesh.ARRAY_INDEX:
+				out[w] = out[w] + more[w]
+				continue
+			var ix: PackedInt32Array = (more[w] as PackedInt32Array).duplicate()   # (not the bone's own)
+			for j in ix.size():
+				ix[j] += base
+			out[w] = out[w] + ix
+	return out
+
+
+# Where the bones of a skeleton hang together, standing (_skeleton draws them there, coffin_dance.gd bends them there). Two of a
+# kind: the one at +x (its left) first.
+const HIP := [Vector3(0.1, 0.95, 0.004), Vector3(-0.1, 0.95, 0.004)]
+const KNEE := [Vector3(0.118, 0.5, 0.035), Vector3(-0.116, 0.5, 0.035)]
+const ANKLE := [Vector3(0.13, 0.075, -0.005), Vector3(-0.125, 0.075, -0.005)]
+const SHOULDER := [Vector3(0.168, 1.47, -0.035), Vector3(-0.168, 1.47, -0.035)]
+const ELBOW := [Vector3(0.21, 1.17, 0.0), Vector3(-0.21, 1.17, 0.0)]
+const WRIST := [Vector3(-0.05, 1.2, 0.12), Vector3(0.05, 1.24, 0.145)]
+const LOIN := [Vector3(0, 1.068, -0.048), Vector3(0, 1.235, -0.07)]     # (the small of its back: from the pelvis to the ribs)
+const NECK := [Vector3(0, 1.519, -0.07), Vector3(0, 1.605, -0.05)]      # (from the ribs to the skull)
+const SPINE := 5        # vertebrae in each of those two
+
+static var sleeper := {}   # {"lies": how the one in the coffin lies (standing at life size -> the coffin), "parts": {part: its mesh's arrays, standing}}
+
+
 # A skeleton standing at life size (y up, facing +z, its feet at y = 0) built with the Den's bones; its hands
 # crossed on its breast, its head bowed (lying down, that is the head raised on a pillow). Returns the skull's middle.
+# k gets a bucket a part, all of bone but "teeth": hips, loin0..4, chest, neck0..4, skull, and thigh, shin, foot, arm, fore, hand + 0 / 1.
 static func _skeleton(k: Dictionary) -> Vector3:
 	var DS: GDScript = load("res://scripts/den_skeleton.gd")
 	var DenSkull: GDScript = load("res://scripts/den_skull.gd")
 	DS.K = K
-	var st: SurfaceTool = K._st(k, "bone")
 	var pf := Transform3D(Basis(), Vector3(0, 0.95, 0))
-	DS._pelvis(st, pf)
+	DS._pelvis(K._st(k, "hips"), pf)
 	var rb := Basis()
 	var lt := Vector3(0, 1.235, -0.07)
 	var rf: Transform3D = Transform3D(rb, lt - rb * Vector3(0, 0, DS._zs(0.0)))
+	var st: SurfaceTool = K._st(k, "chest")
 	DS._thorax(st, rf)
-	DS._run(st, pf * Vector3(0, 0.118, -0.048), Vector3(0, 1, -0.15).normalized(), lt, rb.y, rb.x, 5, 0.0215, 0.0195, 0.026, 0.006, 0.016)
+	var run := func(part: String, a: Vector3, ta: Vector3, b: Vector3, tb: Vector3, r0: float, r1: float, proc: float, droop: float, wings: float) -> void:
+		var sts := range(SPINE).map(func(i: int) -> SurfaceTool: return K._st(k, "%s%d" % [part, i]))
+		DS._run(sts[0], a, ta, b, tb, rb.x, SPINE, r0, r1, proc, droop, wings, sts)
+	run.call("loin", pf * Vector3(0, 0.118, -0.048), Vector3(0, 1, -0.15).normalized(), lt, rb.y, 0.0215, 0.0195, 0.026, 0.006, 0.016)
 	for j in 10:
 		var y: float = DS.TH * (1.0 - (j + 0.5) / 10.0)
 		var up: Vector3 = (rb * Vector3(0, 1, -0.018 * PI / DS.TH * cos(PI * y / DS.TH))).normalized()
 		DS._vert(st, rf * Vector3(0, y, DS._zs(y)), up, up.cross(rb.x), lerpf(0.0125, 0.018, j / 9.0), DS.TH / 10.0 * 0.8, 0.03, 0.02, 0.0, false)
 	var neck := Vector3(0, 1.605, -0.05)
 	var nod := Basis(Vector3.RIGHT, 0.42)
-	DS._run(st, rf * Vector3(0, DS.TH + 0.004, DS._zs(DS.TH)), rb.y, neck, (nod.y + nod.z * 0.3).normalized(), rb.x, 5, 0.0115, 0.0105, 0.014, 0.004, 0.0)
+	run.call("neck", rf * Vector3(0, DS.TH + 0.004, DS._zs(DS.TH)), rb.y, neck, (nod.y + nod.z * 0.3).normalized(), 0.0115, 0.0105, 0.014, 0.004, 0.0)
 	var variant := 3
 	var seat: Vector3 = DenSkull.on_surface(Vector3(0, -1, -0.3), variant)
 	var sxf := Transform3D(nod, neck - nod * seat * 0.94)
 	DenSkull.skull(k, sxf, 1.0, variant)
+	k["skull"] = k["bone"]
+	k["teeth"] = k["tooth"]
+	k.erase("bone")
+	k.erase("tooth")
 	# legs, a little apart, the feet fallen outward
-	DS._leg(st, pf * Vector3(0.1, 0, 0.004), Vector3(0.118, 0.5, 0.035), Vector3(0.13, 0.075, -0.005), 1.0, 0.75)
-	DS._leg(st, pf * Vector3(-0.1, 0, 0.004), Vector3(-0.116, 0.5, 0.035), Vector3(-0.125, 0.075, -0.005), -1.0, 0.8)
+	for i in 2:
+		DS._leg(K._st(k, "thigh%d" % i), HIP[i], KNEE[i], ANKLE[i], 1.0 - 2.0 * i, 0.75 + 0.05 * i, K._st(k, "shin%d" % i), K._st(k, "foot%d" % i))
 	# arms: elbows at the sides, forearms crossed on the breast, the left over the right
-	for sx: float in [1.0, -1.0]:
-		var sh := rf * Vector3(sx * 0.168, 0.235, -0.04)
-		var el := Vector3(sx * 0.21, 1.17, 0.0)
-		var wr := Vector3(-sx * 0.05, 1.2 + (0.04 if sx < 0.0 else 0.0), 0.12 + (0.025 if sx < 0.0 else 0.0))
-		DS._arm(st, sh, el, wr, Vector3.UP)
+	for i in 2:
+		var el: Vector3 = ELBOW[i]
+		var wr: Vector3 = WRIST[i]
+		DS._arm(K._st(k, "arm%d" % i), SHOULDER[i], el, wr, Vector3.UP, true, false, K._st(k, "fore%d" % i))
 		var d := (wr - el).normalized()
 		var hy := -d
 		var hz := (Vector3.BACK - d * d.z).normalized()
 		var hx := hy.cross(hz).normalized()
-		DS._hand(st, Transform3D(Basis(hx, hy, hz), wr), 0.8, 1.0 if hx.y > 0.0 else -1.0)
+		DS._hand(K._st(k, "hand%d" % i), Transform3D(Basis(hx, hy, hz), wr), 0.8, 1.0 if hx.y > 0.0 else -1.0)
 	DS.K = null
 	return sxf.origin

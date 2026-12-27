@@ -511,8 +511,7 @@ static func material(m: String, low := false) -> ShaderMaterial:
 	var key := "%s_%d" % [m, int(low)]
 	if not _mats.has(key):
 		if not _mats.has("sh"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["sh"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["sh"]

@@ -90,9 +90,7 @@ static func _make(id: String, holder: Node3D, s: Vector3, walls: Array) -> Array
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = glows.size()
-	for i in glows.size():
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(glows[i][1])), glows[i][0]))
-		mm.set_instance_color(i, glows[i][2])
+	load("res://scripts/multi_fill.gd").fill(mm, glows.map(func(g): return Transform3D(Basis.from_scale(Vector3.ONE * float(g[1])), g[0])), glows.map(func(g): return g[2]))
 	return [b.mesh(), mm]
 
 

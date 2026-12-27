@@ -464,7 +464,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] and not p.has("size"):
 				p["size"] = [float(p["scale"]), float(p["scale"]), float(p["scale"])]
 			t = "building"
-		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and p["prop"] in PropLib.SMALL:   # (too small to be a disguise: scenery, Ted, Dec 20)
+		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and (p["prop"] in PropLib.SMALL or p["prop"] in PropLib.HEAPED):   # (too small to be a disguise: scenery, Dec 20; or in a drift of snow, Dec 26)
 			p = p.duplicate()
 			var pk: String = p["prop"]
 			var k := float(p["scale"]) if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] else 1.0
@@ -644,6 +644,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 					c[ck] = _color(p.get(ck), "#ffffff")
 			if p.get("night_only") == true and MapFx.has_night_only(c["kind"]):
 				c["night_only"] = true   # (S7: goes off only after dark)
+			if MapFx.flat({"flat": p.get("flat"), "kind": c["kind"]}):
+				c["flat"] = true   # (Dec 26: on the side of a hedge, not in the round about it)
 		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
 			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
 			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))
@@ -807,7 +809,7 @@ const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wal
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
 const SKIES := ["gold_morning", "high_noon"]   # (bright_days.gd has their colors and names)
-const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
+const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp", "haven"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 

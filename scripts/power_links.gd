@@ -353,7 +353,7 @@ static func fire(tr: Node3D) -> void:
 
 
 # The host (or practice) says it happened: one more press of its link, here. Returns the link's new count.
-# (`moment`: the host's clock then, Rides.host_now(): a belt and the big wheel stop and start by it, on every screen at the same place.)
+# (`moment`: the host's clock then, Rides.host_now(): the rides stop and start by it, on every screen at the same place.)
 static func host_fire(tr: Node3D, moment := -1.0) -> int:
 	var L := _link(tr.link)
 	var n := int(L["count"]) + 1
@@ -635,7 +635,8 @@ static func _playing(main: Node) -> bool:
 # Fair play (Dec 24). It used to be our own player alone. A demon who looked like a crate, shoved onto a plate, opened the door
 # it worked; a real crate shoved onto it only held it down. So: whatever is moved onto a plate sets it off, once: a real prop
 # or a practice bot by the host's say (who has them on time), somebody disguised by their own game (`net._host_power` waits
-# the moment the others see them late). And taking over a prop that lies on one doesn't: nothing has moved there.
+# the moment the others see them late). A decoy sets it off too, by the host's say, whoever sent it out (Dec 27: it held a plate down
+# and its link stayed as it was). And taking over a prop that lies on one doesn't: nothing has moved there.
 static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	var main := _m()
 	if main == null:
@@ -651,7 +652,7 @@ static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	if ours:
 		if not _playing(main) or t - _form_at < TAKEN_OVER:
 			return
-	elif not _in_play(main) or not main.is_authority() or not _being_moved(main, body):
+	elif not _in_play(main) or not main.is_authority() or not (_is_decoy(main, body) or _being_moved(main, body)):
 		return
 	if t - step[0] < PLATE_REARM and t - step[1] < 2.0:
 		return   # (a wobble at its edge, not a new step)
@@ -661,7 +662,7 @@ static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	elif t - float(plate.get_meta("used_at", -100.0)) >= RATE:
 		plate.set_meta("used_at", t)
 		if main.net != null and main.in_online_round():
-			main.net.prop_on_plate(plate)
+			main.net.prop_on_plate(plate, is_same(body, main.player.minion))
 		else:
 			host_fire(plate)
 
@@ -675,6 +676,11 @@ static var _began := -100.0
 
 static func _in_play(main: Node) -> bool:
 	return main.mode != "menu" and int(main.state) in [1, 2] and not (main.editor != null and main.editor.active())
+
+
+# Our own, or a guest's as the host sees it.
+static func _is_decoy(main: Node, body: Node) -> bool:
+	return is_same(body, main.player.minion) or main.net != null and body.get("eid") != null and main.net._minion_owner(int(body.get("eid"))) != 0
 
 
 # A real prop, or a practice bot disguised as one, that something has set going (not one the map has standing there, or that

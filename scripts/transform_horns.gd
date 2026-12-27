@@ -136,8 +136,7 @@ void fragment() {
 
 static func shader() -> Shader:
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	return _shader
 
 

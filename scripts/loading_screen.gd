@@ -171,8 +171,7 @@ func _ready() -> void:
 
 static func _made(code: String, with: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader = load("res://scripts/shader_ahead.gd").of(code)
 	for k in with:
 		m.set_shader_parameter(k, with[k])
 	return m

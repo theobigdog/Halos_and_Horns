@@ -34,7 +34,7 @@ static func all(tree: SceneTree) -> Array:
 # The same for one of them ([]: they don't look like a prop, or can't be seen).
 static func of(n: Node) -> Array:
 	var form: String = DoorLeaf.form_of(n)
-	if form == "" or not n is Node3D or not n.is_inside_tree() or not PropLib.TYPES.has(form) or _unseen(n):
+	if form == "" or not n is Node3D or not n.is_inside_tree() or not PropLib.TYPES.has(form) or DoorLeaf.unseen(n):
 		return []
 	var mid: Transform3D
 	if n.has_method("solid_shape"):
@@ -42,13 +42,6 @@ static func of(n: Node) -> Array:
 	else:
 		mid = middle(n, form)
 	return [n, form, mid, PropLib.dims(form).length() * 0.5]
-
-
-static func _unseen(n: Node) -> bool:
-	if n.get("_has_state") == false or n.get("_vanished") == true or float(n.get("vanish_time") if n.get("vanish_time") != null else 0.0) > 0.0:
-		return true
-	var net = n.get("net")
-	return net != null and net.has_method("is_unseen") and net.is_unseen(n)
 
 
 # Where that prop itself would be: its origin is the middle of its foot.

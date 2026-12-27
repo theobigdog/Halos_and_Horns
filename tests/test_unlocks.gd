@@ -6,7 +6,8 @@
 # claim (paid once, kept past midnight), the quest panel's claim button, the round-end "No XP" line, an "all" code's flag
 # surviving a reload, and the saved looks' daily backups (look_backups.gd). Dec 16-17: two starter sets a team, dealt at random at the
 # first start (one more for older progress, nothing chosen), flat level cost, vouchers by rarity tier (loot_table.gd) with duplicates,
-# no repeats inside a voucher or from recent ones, the pity timer, every item rated.
+# no repeats inside a voucher or from recent ones, the pity timer, every item rated. Dec 26: a first
+# start wears only what it was dealt.
 #   godot --headless -s res://tests/test_unlocks.gd
 extends SceneTree
 
@@ -47,6 +48,7 @@ func _run() -> void:
 	_no_xp()
 	await _panel()
 	_backups()
+	await _first_starts()
 	Unlocks.force_all = null
 	print("test_unlocks: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -194,6 +196,82 @@ func _starters() -> void:
 	check(not Unlocks.needs_starters(), "older progress is done after one more each")
 	Unlocks.force_all = null
 	check(not Unlocks.needs_starters(), "headless runs never need dealing")
+
+
+# What the game itself puts on a new player (until Dec 26: Novice and Scamp on everyone's first start, dealt to them or not).
+func _first_starts() -> void:
+	Unlocks.force_all = false
+	Progress.reset_memory()
+	var main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	while not main._settings_loaded:
+		await process_frame
+	for i in 5:
+		await process_frame
+	check(["angel", "demon"].all(func(r): return Unlocks.owned_starters(r).size() == 2) and _not_owned(main).is_empty(),
+			"a first start: two sets a team, and wearing only what was dealt (not theirs: %s)" % [_not_owned(main)])
+	# (the deal is random: by luck alone Novice and Scamp are both in it once in four starts)
+	var wrong := []
+	var worn := {}
+	for i in 12:
+		Progress.reset_memory()
+		await _start_again(main, {})
+		wrong.append_array(_not_owned(main))
+		worn[main.outfits["angel"]["head"]] = true
+		worn[main.outfits["demon"]["head"]] = true
+	check(wrong.is_empty(), "...and so do twelve more (not theirs: %s)" % [wrong])
+	check(worn.size() > 2, "...not all in the same set (%s)" % ", ".join(worn.keys()))
+	# progress lost, settings kept: the look falls back, the saved looks stay exactly as saved
+	var krampus := Characters.clean_outfit(Characters.default_outfit("demon"), "demon")
+	var looks := [{"name": "Not mine yet", "team": "demon", "outfit": krampus}]
+	Progress.reset_memory()
+	await _start_again(main, {"outfits": {"demon": krampus}, "presets": looks.duplicate(true)})
+	check(_not_owned(main).is_empty() and main.wardrobe_presets == looks, "settings from before, progress gone: wears what was dealt, the saved looks untouched")
+	# a set a team from v0.13.0-v0.13.8, worn: one more is dealt, the look stays
+	Progress.reset_memory()
+	Progress.data()["home"] = {"angel": "AngelSentinel", "demon": "DemonBrawler"}
+	Unlocks.grant(Unlocks.starter_items("angel", "AngelSentinel") + Unlocks.starter_items("demon", "DemonBrawler"), false)
+	await _start_again(main, {"outfits": {"angel": Unlocks.home_outfit("angel"), "demon": Unlocks.home_outfit("demon")}})
+	check(Unlocks.owned_starters("demon").size() == 2 and main.outfits["angel"]["head"] == "AngelSentinel" and main.outfits["demon"]["head"] == "DemonBrawler",
+			"older progress is dealt one more and keeps its look")
+	# the next start, in the second of the sets dealt
+	var second := {}
+	for role in ["angel", "demon"]:
+		second[role] = Unlocks.home_outfit(role)
+		for s in Unlocks.owned_starters(role):
+			if s != Progress.data()["home"][role]:
+				for slot in Characters.BODY_SLOTS:
+					second[role][slot] = s
+	await _start_again(main, {"outfits": second})
+	check(["angel", "demon"].all(func(r): return main.outfits[r]["head"] == second[r]["head"]), "the next start leaves you in the set you chose")
+	main.queue_free()
+	for i in 3:
+		await process_frame
+
+
+# What main.gd _ready does with the settings, with these saved ones (their "wardrobe" section).
+func _start_again(main: Node, wardrobe: Dictionary) -> void:
+	main.SafeFile.forget(main.SETTINGS_PATH)
+	main._settings = ConfigFile.new()
+	for k in wardrobe:
+		main._settings.set_value("wardrobe", k, wardrobe[k])
+	main.SafeFile.save_config(main._settings, main.SETTINGS_PATH)
+	main._load_settings()
+	main._show_menu("")
+	for i in 3:
+		await process_frame
+
+
+# The pieces you wear in the game, or your body does, that aren't yours.
+func _not_owned(main: Node) -> Array:
+	var out := []
+	for role in ["angel", "demon"]:
+		for worn: Dictionary in [main.outfits[role], main.player.outfits[role]]:
+			for slot in Characters.BODY_SLOTS + ["crown", "trail", "skin"]:
+				var what := "%s %s" % [slot, worn[slot]]
+				if not Unlocks.owns(role, slot, worn[slot]) and not what in out:
+					out.append(what)
+	return out
 
 
 func _owned() -> void:
