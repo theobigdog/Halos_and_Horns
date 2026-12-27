@@ -60,6 +60,7 @@ honest_moves 78 173
 honest_things 235 200
 hoop_play 63 45
 host_checks 133 39
+host_rules 109 28
 hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
