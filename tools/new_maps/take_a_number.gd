@@ -11,6 +11,7 @@
 # take_a_number_cut is the same map without its ceilings, for a look from above. Every place and number is a first guess. Not used by the game.
 extends SceneTree
 
+const Room = preload("res://scripts/office_room.gd")
 const F := 0.02                  # top of every floor
 const LOW := 4.2                 # the ceiling of the front half
 const HIGH := 6.4                # ...and of the back half
@@ -28,6 +29,8 @@ const PUTTY := 0
 const STRIPE := 1
 const GRAY := 2
 const TILE := 3
+const OVER := 4                  # (over the counter: no skirting)
+const OVER_GRAY := 5
 const TUBE := "#eef2e2"          # the ceiling's tubes
 const LAVA := "#ff8a3a"          # through the windows
 
@@ -138,7 +141,7 @@ func _wall(kind: String, along_x: bool, line: float, mid: float, long: float, ya
 	if has(kind):
 		k.b(kind, x, z, yaw, {"loose": true, "look": look, "y": y0, "size": [snappedf(long / 3.0, 0.0001), snappedf(h / 3.0, 0.0001), 1.0]})
 	else:
-		var col: String = ["#b9b0a0", "#b9b0a0", "#8d9194", "#c9cfc9"][look]
+		var col: String = ["#b9b0a0", "#b9b0a0", "#8d9194", "#c9cfc9", "#b9b0a0", "#8d9194"][look]
 		var hole: Vector2 = {"tn_opening": Vector2(long - 0.6, 2.4), "tn_hatch": Vector2(1.1, 1.4), "tn_vent": Vector2(0.55, 0.85)}.get(kind, Vector2.ZERO)
 		var bits := [[0.0, y0 + h * 0.5, long, h]]
 		if hole.x > 0.0:
@@ -183,6 +186,12 @@ func _room(x0: float, z0: float, x1: float, z1: float, h: float, floor_look: int
 		_block(mid.x, F + h + 0.1, mid.y, s.x, 0.2, s.y, "#c8c6bd", {"top": true})
 	if lamps.is_empty():
 		return
+	if has("tn_ceiling"):   # (a light under each lamp the ceiling piece draws, but for those that gave up)
+		for l: Array in Room.lamps(s.x, s.y, 0 if h < 5.0 else 1):
+			if l[2]:
+				var from := Vector3(mid.x + l[0].x, F + h - 0.06 - float(l[1]), mid.y + l[0].y)
+				_beam(from, Vector3(from.x, 0.0, from.z), color, lamps[3], lamps[1], lamps[2])
+		return
 	var nx := maxi(roundi(s.x / float(lamps[0])), 1)
 	var nz := maxi(roundi(s.y / float(lamps[0])), 1)
 	for i in nx:
@@ -224,8 +233,8 @@ func _plan() -> void:
 		var a := minf(sg * 21.0, sg * x)
 		_both(true, line, a, a + 4.0, LOW, STRIPE, HIGH, GRAY)
 	# over the counter, down to the top of its glass
-	_side(true, BACK + 0.02, -21.0, 21.0, 180.0, HIGH - 2.7, GRAY, 2.7)
-	_side(true, FRONT - 0.02, -21.0, 21.0, 0.0, LOW - 2.7, STRIPE, 2.7)
+	_side(true, BACK + 0.155, -21.0, 21.0, 180.0, HIGH - 2.7, OVER_GRAY, 2.7)
+	_side(true, FRONT - 0.155, -21.0, 21.0, 0.0, LOW - 2.7, OVER, 2.7)
 	# the back half
 	for e: Array in [[true, -z, -x, x, 0.0], [false, -x, -z, BACK, 90.0], [false, x, -z, BACK, 270.0]]:
 		_side(e[0], e[1], e[2], e[3], e[4], HIGH, GRAY)
@@ -369,6 +378,9 @@ func _back() -> void:
 	var x0: float = FILES[0]
 	var x1: float = FILES[1]
 	for e: Array in [[x0, x1, -15.0, -12.95], [x0, x1, -12.25, BACK], [x0, 0.7, -12.95, -12.25], [1.3, x1, -12.95, -12.25]]:
+		if has("tn_deck"):
+			k.b("tn_deck", (e[0] + e[1]) * 0.5, (e[2] + e[3]) * 0.5, 0, {"loose": true, "y": DECK - 0.15, "size": [snappedf((e[1] - e[0]) / 3.0, 0.0001), 1.0, snappedf((e[3] - e[2]) / 3.0, 0.0001)]})
+			continue
 		_block((e[0] + e[1]) * 0.5, F + DECK - 0.075, (e[2] + e[3]) * 0.5, e[1] - e[0], 0.15, e[3] - e[2], "#6e7276")
 	_stairs()
 
@@ -376,11 +388,14 @@ func _back() -> void:
 func _stairs() -> void:
 	for sg: float in [-1.0, 1.0]:
 		var x: float = (FILES[0] if sg < 0.0 else FILES[1]) + sg * 0.95
+		k.take(x, -12.9, 1.7, 7.6, 0.0, "the stair")
+		if has("tn_stair"):   # (its rail on the side away from the files' wall)
+			k.b("tn_stair", x, -12.775, 0, {"loose": true, "look": 0 if sg < 0.0 else 1})
+			continue
 		var n := 16
 		for i in n:
 			_block(x, F + DECK * (i + 0.5) / n, -16.4 + 5.6 * (i + 0.5) / n, 1.5, DECK / n + 0.02, 5.6 / n + 0.1, "#55595c")
 		_block(x, F + DECK - 0.1, -10.0, 1.5, 0.2, 1.7, "#55595c")
-		k.take(x, -12.9, 1.7, 7.6, 0.0, "the stair")
 
 
 func _clutter() -> void:
