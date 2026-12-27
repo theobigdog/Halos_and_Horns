@@ -20,7 +20,7 @@ const WALLS := ["House: ivory, gold and feathered velvet", "Foyer: peacock paint
 	"Music library: walnut and feathers", "Tea room: striped paper", "Cellar: limewashed brick", "Painted boards", "House, upper wall", "Foyer, upper wall", "Backstage, upper wall"]
 const LOOKS := {
 	"choir_wall": WALLS, "choir_opening": WALLS, "choir_hatch": WALLS, "choir_vent": WALLS,
-	"choir_ceiling": ["Ivory plaster with gilt roses", "Plain, with a gilt line"], "choir_stair": ["Rising to the left", "Rising to the right"], "choir_loft": ["West", "East"],
+	"choir_ceiling": ["Ivory plaster with gilt roses", "Plain, with a gilt line"], "choir_stair": ["Rising to the left", "Rising to the right", "Four steps to a doorway, walnut", "Four steps to a doorway, white"], "choir_loft": ["West", "East"],
 }
 const HIDDEN := [0.0, 0.0, 0.55, 0.4, 0.4, 0.4, 0.0, 0.55, 0.4, 0.4, 0.35]
 const ORDERS := [0, 1, 8, 9]                # the walls with pilasters
@@ -55,7 +55,11 @@ static func build(k: Dictionary, kind: String, look: int, d: Vector3) -> void:
 		"choir_dome": dome(k)
 		"choir_column": column(k)
 		"choir_balcony": balcony(k)
-		"choir_stair": stair(k, look)
+		"choir_stair":
+			if look > 1:
+				steps(k, look == 2)
+			else:
+				stair(k, look)
 		"choir_loft": loft(k, look)
 		_: wall(k, d.x, d.y, look, kind.trim_prefix("choir_"))
 
@@ -66,7 +70,7 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 		"choir_dome": return dome_solids()
 		"choir_column": return column_solids()
 		"choir_balcony": return balcony_solids()
-		"choir_stair": return MuseumStair.stair_solids(look)
+		"choir_stair": return step_solids() if look > 1 else MuseumStair.stair_solids(look)
 		"choir_loft": return loft_solids(look)
 	return wall_solids(d.x, d.y, look, kind.trim_prefix("choir_"))
 
@@ -243,7 +247,7 @@ static func _emblem(s: SurfaceTool, r: float) -> void:
 	FK.into(s, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.012)), func(t: SurfaceTool) -> void:
 		var q := 0.045 * r
 		var m := 0.2 * r
-		FK.turn(t, [[m - q, 0.0, R.GILT], [m - q * 0.6, q * 0.9], [m, q * 1.2], [m + q * 0.6, q * 0.9], [m + q, 0.0]], 24))
+		FK.turn(t, [[m + q, 0.0, R.GILT], [m + q * 0.6, q * 0.9], [m, q * 1.2], [m - q * 0.6, q * 0.9], [m - q, 0.0]], 24))
 	R._star(s, Transform3D(Basis(), Vector3(0, 0, 0.004)), 0.13 * r, 0.03 * r, R.GILT, true)
 
 
@@ -651,10 +655,23 @@ static func column(k: Dictionary) -> void:
 	R._lathe(g, [[0.148, y0], [0.152, y0 + 0.12], [0.172, y0 + 0.23], [0.24, y0 + 0.32], [0.23, y0 + 0.35, true]], 24, W.al(R.GILT, 0.9))
 	for ring in 2:
 		for i in 8:
-			R._leaf_round(g, Basis(Vector3.UP, TAU * (i + 0.5 * ring) / 8.0), y0 + 0.004, 0.152, [0.125, 0.115][ring], [0.19, 0.325][ring], [0.05, 0.1][ring], W.al(R.GILT, 0.05))
+			_leaf_round(g, Basis(Vector3.UP, TAU * (i + 0.5 * ring) / 8.0), y0 + 0.004, 0.152, [0.125, 0.115][ring], [0.19, 0.325][ring], [0.05, 0.1][ring], W.al(R.GILT, 0.05))
 	F.board(g, Vector3(0, top - 0.095, 0), Vector3(0.48, 0.036, 0.48), R.GILT, 0, 0.012, 0.0)
 	F.board(lu, Vector3(0, top - 0.0385, 0), Vector3(0.55, 0.077, 0.55), MARBLE, 0, 0.012, 0.0)
 	F.board(lu, Vector3(0, 3.846, 0), Vector3(0.36, 0.296, 0.36), MARBLE, 0, 0.006, 0.0)   # (goes on into the floor over it)
+
+
+# museum_room.gd's leaf round a bell, for a slimmer one: rounder across, its back drawn all the way down.
+static func _leaf_round(st: SurfaceTool, turned: Basis, y: float, r: float, wide: float, high: float, curl: float, col: Color) -> void:
+	for face: float in [1.0, -1.0]:
+		FK.sheet(st, 5, 4, func(i: int, j: int) -> Array:
+			var v := i / 5.0
+			var f := j / 2.0 - 1.0
+			var x: float = f * wide * 0.5 * [0.7, 0.98, 1.0, 0.86, 0.6, 0.0][i]
+			var up := high * (v - 0.14 * pow(v, 5.0))
+			var out := r + 0.006 + curl * pow(v, 2.6) + 0.02 * (1.0 - absf(f)) * (1.0 - 0.3 * v) - x * x * 2.6
+			var rim := absf(f) > 0.9 or i == 5
+			return [turned * Vector3(x, y + up, out - (0.0 if face > 0.0 or rim else 0.007)), col, Vector2(x, up)], face < 0.0, 0.4)
 
 
 static func column_solids() -> Array:
@@ -901,13 +918,60 @@ static func stair(k: Dictionary, look: int) -> void:
 			st.add_vertex(v[i])
 
 
+# Four steps of 0.2 x 0.3 up to a doorway 0.8 m over the floor, 2.4 m wide, between two low walls that stand under its piece of wall (3.6 m).
+# Its origin is the wall's face; the threshold goes on into the wall.
+static func steps(k: Dictionary, walnut: bool) -> void:
+	var st := FK.s(k, "mr_wood" if walnut else "mr_paint")
+	var lu := FK.s(k, "mr_lustro")
+	var g := FK.s(k, "mr_gilt")
+	var c := WALNUT if walnut else MILK
+	for i in 4:
+		var z := 0.9 - 0.3 * i
+		var y := 0.2 * (i + 1)
+		var deep := 0.31 if i == 3 else 0.305
+		F.board(lu, Vector3(0, y - 0.018, z + 0.0125 - deep * 0.5), Vector3(2.4, 0.036, deep + 0.025), MARBLE, 0, 0.006, 0.0, Basis(), 0.21 * i)
+		R._flat(st, R._box4(-1.2, 1.2, y - 0.2, y - 0.03, z), c, Vector3.BACK, 0.17 * i)
+		_line(g, -1.1, 1.1, y - 0.17, y - 0.065, z)
+	var ba := FK.s(k, "mr_back")
+	R._flat(ba, R._box4(-1.2, 1.2, 0.0, 0.79, -0.3), c, Vector3.FORWARD)
+	for sg: float in [-1.0, 1.0]:
+		R._flat(ba, [Vector3(sg * 1.2, 0, -0.3), Vector3(sg * 1.2, 0, 0.0), Vector3(sg * 1.2, 0.79, 0.0), Vector3(sg * 1.2, 0.79, -0.3)], c, Vector3(sg, 0, 0))
+		F.board(st, Vector3(sg * 1.5, 0.43, 0.57), Vector3(0.6, 0.86, 1.14), c, 1, 0.006, 0.0)
+		F.board(lu, Vector3(sg * 1.5, 0.06, 0.576), Vector3(0.624, 0.12, 1.152), GREEN_STONE, 0, 0.008, 0.0)
+		F.board(lu, Vector3(sg * 1.5, 0.885, 0.585), Vector3(0.65, 0.05, 1.17), MARBLE, 2, 0.01, 0.0)
+		for e: Array in [[Transform3D(Basis(), Vector3(sg * 1.5, 0.49, 1.14)), 0.42], [Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * 1.8, 0.49, 0.57)), 0.94]]:
+			F.mitred(st, e[1], 0.56, [[0.0, 0.0, 1.0], [0.004, 0.014, 0.6], [0.016, 0.018, 0.6], [0.03, 0.01, 1.0], [0.036, 0.002, 0.6]], c.lightened(0.05), e[0])
+			F.mitred(g, float(e[1]) - 0.1, 0.46, [[0.0, 0.0, 0.15], [0.004, 0.008, 0.1], [0.012, 0.008, 0.1], [0.016, 0.0, 0.15]], R.GILT, e[0])
+			R._star(g, e[0], 0.09, 0.02, R.GILT, true)
+		_lathe_at(g, Vector3(sg * 1.5, 0.91, 0.9), [[0.1, 0.0], [0.1, 0.02], [0.07, 0.03, true], [0.045, 0.05], [0.04, 0.07], [0.075, 0.1], [0.098, 0.14], [0.1, 0.17], [0.085, 0.21], [0.05, 0.24], [0.018, 0.25], [0.022, 0.265], [0.0, 0.285]], 20, R.GILT)
+
+
+static func step_solids() -> Array:
+	var c := ConvexPolygonShape3D.new()   # (one slope over the steps, from the floor a step before the first)
+	var pts := PackedVector3Array()
+	for x: float in [-1.2, 1.2]:
+		for p: Vector2 in [Vector2(1.2, 0.0), Vector2(0.0, 0.8), Vector2(-0.31, 0.8), Vector2(-0.31, 0.0)]:
+			pts.append(Vector3(x, p.y, p.x))
+	c.points = pts
+	var out := [[c, Vector3.ZERO, false]]
+	for sg: float in [-1.0, 1.0]:
+		out.append(R._solid(sg * 1.5 - 0.3, sg * 1.5 + 0.3, 0.0, 0.91, 0.0, 1.17))
+		var ball := CylinderShape3D.new()
+		ball.radius = 0.1
+		ball.height = 0.27
+		out.append([ball, Vector3(sg * 1.5, 1.045, 0.9), false])
+	return out
+
+
 # ---------------------------------------------------------------- the organ loft
 
 # A floor on posts, 8 x 3.8 m, its top at 3.2, over the south end of a wing, and the stair up to it from the north. As if in the east wing
-# (the stage to its left, -x); look 0 is its mirror image. Rough timber: nobody in the house sees it.
+# (the stage to its left, -x); look 0 is its mirror image. Rough timber: nobody in the house sees it. Its inner corner toward the house is
+# left out: the Great Organ's case stands there, and no post stands before the ways through it.
 const LOFT_Z := 0.5                         # the floor's north edge; the stair ends there
 const FLIGHT := Vector2(-2.7, -1.1)         # the stair, across
 const DOCK := Vector2(0.45, 2.05)           # where the fly bridge meets the floor's inner edge
+const CASE := Vector2(-1.645, 3.1)          # the organ's case: its side, its back
 
 static func loft(k: Dictionary, look: int) -> void:
 	var sg := -1.0 if look == 0 else 1.0
@@ -920,16 +984,21 @@ static func loft(k: Dictionary, look: int) -> void:
 	var n := 20
 	for i in n:
 		var a := (hz - LOFT_Z) / n
-		F.board(wd, at.call(0, 3.18, LOFT_Z + a * (i + 0.5)), Vector3(LOFT.x, 0.04, a - 0.004), W.al(TIMBER.lightened(0.05 * (i % 3)), 0.5), 0, 0.003, 0.006, Basis(), fposmod(0.37 * i, 0.99))
+		var z := LOFT_Z + a * (i + 0.5)
+		var from := CASE.x if z > CASE.y else -hx
+		F.board(wd, at.call((from + hx) * 0.5, 3.18, z), Vector3(hx - from, 0.04, a - 0.004), W.al(TIMBER.lightened(0.05 * (i % 3)), 0.5), 0, 0.003, 0.006, Basis(), fposmod(0.37 * i, 0.99))
 	for i in 9:
-		F.board(wd, at.call(-hx + 0.06 + (LOFT.x - 0.12) * i / 8.0, 3.08, (LOFT_Z + hz) * 0.5), Vector3(0.07, 0.158, hz - LOFT_Z - 0.01), TIMBER_DARK, 2, 0.005, 0.01)
-	for z: float in [LOFT_Z + 0.12, hz - 0.35]:
-		F.board(wd, at.call(0, 2.89, z), Vector3(LOFT.x - 0.01, 0.22, 0.16), TIMBER, 0, 0.01, 0.012)
-		for x: float in POSTS:
+		var x := -hx + 0.06 + (LOFT.x - 0.12) * i / 8.0
+		var to := CASE.y if x < CASE.x else hz
+		F.board(wd, at.call(x, 3.08, (LOFT_Z + to) * 0.5), Vector3(0.07, 0.158, to - LOFT_Z - 0.01), TIMBER_DARK, 2, 0.005, 0.01)
+	for m: Array in BEAMS:
+		var z: float = m[2]
+		F.board(wd, at.call((float(m[0]) + float(m[1])) * 0.5, 2.89, z), Vector3(float(m[1]) - float(m[0]) - 0.01, 0.22, 0.16), TIMBER, 0, 0.01, 0.012)
+		for x: float in m[3]:
 			F.board(wd, at.call(x, 1.39, z), Vector3(0.18, 2.78, 0.18), TIMBER, 1, 0.012, 0.012)
 			F.board(ir, at.call(x, 0.09, z), Vector3(0.21, 0.18, 0.21), R.IRON, 0, 0.006, 0.0)
 			for e: float in [-1.0, 1.0]:   # braces
-				if absf(x + e * 0.35) < hx:
+				if x + e * 0.5 > float(m[0]) and x + e * 0.5 < float(m[1]):
 					F.board(wd, at.call(x + e * 0.29, 2.5, z), Vector3(0.09, 0.72, 0.09), TIMBER_DARK, 1, 0.008, 0.01, Basis(Vector3.BACK, -e * sg * PI * 0.25))
 	# the stair: two strings, treads, risers, boards under it
 	var x0 := FLIGHT.x
@@ -979,24 +1048,26 @@ static func loft(k: Dictionary, look: int) -> void:
 			F.board(wd, at.call(p.x, y, p.y), Vector3(0.045, 0.09, 0.045) + along * (long + 0.04) if y < 4.0 else Vector3(0.1, 0.05, 0.1) + along * (long + 0.04), TIMBER.lightened(0.06), 0 if along.x > 0.5 else 2, 0.01, 0.01)
 
 
-const POSTS := [-3.85, 0.4, 3.75]
+const BEAMS := [[-4.0, 4.0, 0.62, [-3.85, 0.4, 3.75]], [-4.0, -1.2, 2.98, [-2.85, -1.3]], [-1.645, 4.0, 3.95, [-1.3, 3.75]]]   # [from, to, z, its posts]
 
 static func _loft_rails() -> Array:
 	var hx := LOFT.x * 0.5
-	return [[-hx + 0.06, LOFT_Z + 0.06, FLIGHT.x - 0.02, LOFT_Z + 0.06], [FLIGHT.y + 0.02, LOFT_Z + 0.06, hx - 0.16, LOFT_Z + 0.06], [-hx + 0.06, DOCK.y + 0.06, -hx + 0.06, LOFT.z * 0.5 - 0.16]]
+	return [[-hx + 0.06, LOFT_Z + 0.06, FLIGHT.x - 0.02, LOFT_Z + 0.06], [FLIGHT.y + 0.02, LOFT_Z + 0.06, hx - 0.16, LOFT_Z + 0.06], [-hx + 0.06, DOCK.y + 0.06, -hx + 0.06, CASE.y - 0.05]]
 
 
 static func loft_solids(look: int) -> Array:
 	var sg := -1.0 if look == 0 else 1.0
 	var hx := LOFT.x * 0.5
 	var hz := LOFT.z * 0.5
-	var out := [R._solid(-hx, hx, 2.98, 3.2, LOFT_Z, hz)]
+	var out := []
 	var box := func(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
 		out.append(R._solid(minf(x0 * sg, x1 * sg), maxf(x0 * sg, x1 * sg), y0, y1, z0, z1))
-	for z: float in [LOFT_Z + 0.12, hz - 0.35]:
-		box.call(-hx, hx, 2.78, 3.0, z - 0.08, z + 0.08)
-		for x: float in POSTS:
-			box.call(x - 0.095, x + 0.095, 0.0, 2.8, z - 0.095, z + 0.095)
+	box.call(-hx, hx, 2.98, 3.2, LOFT_Z, CASE.y)
+	box.call(CASE.x, hx, 2.98, 3.2, CASE.y, hz)
+	for m: Array in BEAMS:
+		box.call(m[0], m[1], 2.78, 3.0, float(m[2]) - 0.08, float(m[2]) + 0.08)
+		for x: float in m[3]:
+			box.call(x - 0.095, x + 0.095, 0.0, 2.8, float(m[2]) - 0.095, float(m[2]) + 0.095)
 	var slab := func(x0: float, x1: float, pts: Array) -> void:
 		var all := PackedVector3Array()
 		for x: float in [x0, x1]:
