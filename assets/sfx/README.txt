@@ -12,13 +12,17 @@ alarm_bell (the museum's) is built too: tools/sound_lab/alarm_bell.py.
 Choir Practice: knock_<instrument>_a to _c (somebody bumped into it: three takes each, all equally loud), organ_chord_a to _e (the Great
 Organ, one a press; d has a wrong note on purpose, e resolves them all) and curtain_run. One side, quality 7. tools/sound_lab/choir_sounds.py
 made them, mostly from the band's recordings (below), bent, damped and knocked about. Built, no recording inside: knock_stand_a to _c,
-curtain_run, and the wooden and brass thumps under the others.
+knock_organ_b and _c (a tonewheel organ and its turning speaker, modeled), and the wooden, brass and leather thumps under the others.
+curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
-Real recordings inside some of them, all in the public domain (CC0 1.0):
+Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but one, the bagpipe drones
+(CC BY 4.0, credit below):
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
-pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ"), knock_organ_a
-             to _c ("Renaissance Organ"). https://github.com/sgossner/VCSL
+pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ").
+             https://github.com/sgossner/VCSL
+Hammond      "LezlieCabinetSequence" by Wikipedia-ce, public domain: knock_organ_a. https://commons.wikimedia.org/wiki/File:LezlieCabinetSequence.ogg
+harp         Versilian Community Sample Library, "Concert Harp": knock_harp_a to _c
 xylophone    Versilian Community Sample Library: knock_xylophone_a to _c
 tambourine   Versilian Community Sample Library: knock_tambourine_a to _c
 harpsichord  Versilian Community Sample Library, "Harpsichord, French": knock_harpsichord_a to _c
@@ -28,6 +32,9 @@ violin       VSCO 2 Community Edition: knock_violin_a to _c (the bow; the plucks
 tuba         VSCO 2 Community Edition: knock_tuba_a to _c
 snare        Karoryfer Samples, "Frankensnare": stomp_1 to 3, knock_snare_a to _c. https://github.com/sfzinstruments/karoryfer.frankensnare
 accordion    FreePats "Button accordion HN": knock_accordion_a to _c. https://github.com/freepats/button-accordion-HN
-bagpipes     FreePats "Bagpipe" 2026-08-06, recorded by Gilles Sadowski: knock_bagpipes_a to _c. https://freepats.zenvoid.org/Ethnic/bagpipe.html
+bagpipes     "Bagpipe Chanter - Low G" by IowaSpaceWizard: knock_bagpipes_a to _c. https://freesound.org/s/527278/
+             "Bagpipe Drone - Solo 2" by lonemonk, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut, bent and mixed:
+             knock_bagpipes_a to _c. https://freesound.org/s/32878/
+curtains     "Curtains Heavy" by mephisto_egmont: curtain_run. https://freesound.org/s/369926/
 guitar       FreePats "Spanish classical guitar" 2019-06-18, by roberto@zenvoid.org: knock_guitar_a to _c, and its strings moved up or down in
-             knock_lute, knock_harp, knock_violin and (humming inside) knock_case. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+             knock_lute, knock_violin and (humming inside) knock_case. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html

@@ -4,7 +4,8 @@ chords, and the stage curtain running on its rail.
     python choir_sounds.py [<work folder>] [<recordings>[;<recordings>...]] [--only=violin,organ_chord] [--ship] [--sndfile=<dll>]
 
 writes <work>/<name>.wav (44.1 kHz, mono, 16 bit) and <work>/measured.json; with --ship also assets/sfx/<name>.ogg. The recordings are the
-band's own (tools/band_stems.py says what lies where; all CC0, credits in assets/sfx/README.txt). Every take has its own dice, so making
+band's own (tools/band_stems.py says what lies where), and for the organ, the bagpipes, the harp and the curtain a third folder: harp/KSHarp_*.wav (VCSL's
+Concert Harp) and made/*.wav (the others, turned into plain .wav). Credits and links in assets/sfx/README.txt. Every take has its own dice, so making
 it again gives the same .wav, whatever else is made with it. Needs numpy and scipy, and libsndfile the way band_stems.py finds it.
 
 How a knock is built: layers put on a short timeline (Buf). A layer is first brought to one loudness, then turned up or down in dB, so the
@@ -20,7 +21,7 @@ from scipy.ndimage import gaussian_filter1d, minimum_filter1d
 SR = 44100
 TAU = 2 * np.pi
 WORK = 'E:/PersonalProjects/v015_previews/choir_practice/sound/work'
-RECORDINGS = 'E:/PersonalProjects/v015_previews/band_dec21/src;E:/PersonalProjects/v015_previews/band_rest_dec21/src'
+RECORDINGS = 'E:/PersonalProjects/v015_previews/band_dec21/src;E:/PersonalProjects/v015_previews/band_rest_dec21/src;E:/PersonalProjects/v015_previews/choir_practice/sound/src2'
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 KNOCK, CHORD, CURTAIN = -16., -13., -18.                        # how loud each kind is heard (LUFS, its loudest fifth of a second)
 TOP = .84                                                       # no peak over this (-1.5 dBFS: Vorbis may add a little)
@@ -357,32 +358,80 @@ def accordion(rng, k):
     return tail(y.y, rng, .5, -15), [1.15, 1.1, 1.5][k]
 
 
-def organ(rng, k):
-    """one small pipe squeaks (somebody leaned on a key): the wooden key, the chiff, the pipe, and the church around it"""
-    y = Buf(.9)
-    P = 'organ_b/**/RenOrgan_8foot_Room_%s_rr1.wav'
+# (a tonewheel organ: 91 toothed wheels turning before 91 coils, each a plain tone; a key closes nine contacts, one a drawbar)
+GEARS = [85 / 104, 71 / 82, 67 / 73, 105 / 108, 103 / 100, 84 / 77, 74 / 64, 98 / 80, 96 / 74, 88 / 64, 67 / 46, 108 / 70]        # C to B
+WHEELS = np.array([20 * GEARS[i % 12] * (2 << i // 12) if i < 84 else 20 * GEARS[i - 79] * 192 for i in range(91)])
+FEET = [-12, 7, 0, 12, 19, 24, 28, 31, 36]
+LESLIE = 'made/leslie_sequence.wav'
 
-    def pipe(n, t, sec, cents, g):
-        x = shape(bent(rec(P % n, thr=.2), sec, cents), [(0, .6), (.02, 1), (sec - .035, .95), (sec, 0)])
-        y.put(x, t, g)
-        y.put(puff(rng, .12, 2200, 9000, .018, .003), t, g - 13)
-    clack = lambda t, g: y.put(wood(rng, 430, .02, .9), t, g)
-    if k == 0:
-        clack(0, -20)
-        pipe('C5', .006, .24, [(0, 120), (.03, 200), (.24, 190)], 0)
-        clack(.27, -22)
-    elif k == 1:                # it speaks an octave too high, thinks again
-        clack(0, -20)
-        pipe('D5', .004, .085, [(0, 420), (.085, 500)], -2)
-        pipe('F#4', .088, .26, [(0, -60), (.04, 0), (.2, 0), (.26, -110)], 0)
-        clack(.36, -22)
-    else:                       # two keys, a rotten fourth apart: "too-TWEET"
-        clack(0, -20)
-        pipe('E4', .004, .12, [(0, -80), (.03, 0)], -1)
-        clack(.155, -21)
-        pipe('A#4', .16, .19, [(0, 0), (.1, 10), (.19, 90)], 0)
-        clack(.37, -22)
-    return tail(y.y, rng, 1.25, -7, 6500), [1.15, 1.25, 1.3][k]
+
+def tonewheels(rng, keys, bars, sec):   # keys: [(note, on, off, dB), ...]; bars: nine drawbars, 0 to 8. The first key down also strikes the percussion
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    ph = rng.uniform(0, TAU, 91)
+    x = sum(np.sin(TAU * f * t + p) for f, p in zip(WHEELS, ph)) * .0011        # (they all leak a little)
+    for j, (m, on, off, g) in enumerate(keys):
+        for feet, b in zip(FEET, bars):
+            if not b:
+                continue
+            i = m - 24 + feet
+            while i > 90:
+                i -= 12
+            a = on + rng.uniform(0, .005)           # no two contacts close together, and they bounce: that is the click
+            gate = ((t > a) & (t < off + rng.uniform(0, .004))) * 1.
+            gate[(t > a + .0007) & (t < a + .0007 + rng.uniform(.0002, .0012))] = 0
+            x += np.sin(TAU * WHEELS[i] * t + ph[i]) * gate * db(g - 3 * (8 - b) - .05 * max(0, i - 40))
+    m, on = keys[0][:2]
+    i = m - 24 + 19
+    x += 1.5 * np.sin(TAU * WHEELS[i] * t + ph[i]) * (t > on) * np.exp(-np.maximum(t - on, 0) / .11)
+    q = B.quad(x)                                   # the scanner's chorus
+    x = .6 * x + .6 * B.read(q, np.arange(n) - (.0006 + .0005 * np.sin(TAU * 6.9 * t)) * SR)
+    x = x / np.sqrt((x ** 2).mean()) * .5           # the tubes
+    return np.tanh(1.3 * x + .18) - np.tanh(.18)
+
+
+def leslie(rng, x, hz=6.6):     # the horn for the highs, the drum for the lows, going round in a wooden box: near and far, sharp and flat, and the walls answer
+    n = len(x)
+    t = np.arange(n) / SR
+    lo = S.sosfilt(S.butter(4, 800, 'lp', fs=SR, output='sos'), x)
+    hi = S.sosfilt(S.butter(4, 800, 'hp', fs=SR, output='sos'), x)
+    qh, ql = B.quad(hi), B.quad(lo)
+    y = np.zeros(n)
+    at = rng.uniform(0, TAU)
+    for late, g, turn in ((0, 1., 0.), (.0031, .5, 2.2), (.0067, .36, 4.1), (.0118, .24, 5.3)):
+        a = TAU * hz * t + at + turn
+        front = .5 + .5 * np.cos(a)
+        y += g * B.read(qh, np.arange(n) - (late + .0007 + .00055 * np.sin(a)) * SR) * (.62 + .38 * front)
+        a = -TAU * hz * .87 * t + at + turn
+        y += g * B.read(ql, np.arange(n) - (late + .0005 + .0002 * np.sin(a)) * SR) * (.8 + .2 * np.cos(a))
+    return B.curve(y, {90: -3, 200: -2, 700: 0, 1500: 3, 3000: 3, 5000: -3, 8000: -16}, SR)
+
+
+def organ(rng, k):
+    """a Hammond with its Leslie at full speed: a real one is wiped down with a palm (a), a forearm lies down on it (b), an elbow slides up (c)"""
+    y = Buf(1.9)
+    y.put(wood(rng, [128, 116, 137][k], .06, .5), 0, -7)
+    if k == 0:                  # (that chord follows the wipe on the recording; its pedal is left out)
+        x = rec(LESLIE, at=0)
+        i = int((22.957 - .0) * SR)
+        x = x[i:i + int(1.02 * SR)].copy()
+        x[:60] *= np.linspace(0, 1, 60)
+        x = B.curve(band(band(x, 170, 0), 170, 0), {150: -3, 400: 0, 900: 3, 2000: 5, 4500: 6}, SR)
+        y.put(die(x, .86, .018), .004, 1)
+    else:
+        if k == 1:
+            down = [(m, .004 + t, off, g) for m, t, off, g in ((60, 0, .50, 0), (62, .006, .47, -1), (63, .011, .55, 0), (65, .019, .52, 0), (66, .024, .44, -2), (67, .03, .74, 0))]
+            x = tonewheels(rng, down, [8, 8, 8, 6, 5, 5, 3, 3, 5], 1.0)
+        else:
+            t, down = .004, []
+            whites = [m for m in range(55, 85) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
+            for i, m in enumerate(whites[:-2]):
+                down.append((m, t, t + rng.uniform(.05, .075), rng.normal(-1, 1)))
+                t += .026 * (1 - .4 * i / len(whites)) * rng.uniform(.8, 1.2)
+            down += [(whites[-2], t, t + .36, 0), (whites[-1], t + .018, t + .42, 0), (50, t + .47, t + .53, 1), (52, t + .475, t + .54, 1)]
+            x = tonewheels(rng, down, [8, 8, 8, 4, 0, 4, 0, 0, 5], t + .7)
+        y.put(leslie(rng, x), 0, 1)
+    return tail(y.y, rng, .7, -13, 4500), [1.35, 1.15, 1.35][k]
 
 
 def xylophone(rng, k):
@@ -490,32 +539,62 @@ def tambourine(rng, k):
     return band(tail(y.y, rng, .4, -18, 9000), 260, 0), [.9, 1.05, .9][k]
 
 
+def highland():             # the three drones (the bass drone's own overtones, and the two tenors with the rest), and the chanter on its low G
+    if 'highland' not in _banks:
+        d, c = rec('made/highland_drones.wav'), rec('made/highland_chanter_low_g.wav')
+        late = B.read(B.quad(d), np.arange(len(d)) - SR / 118.9 / 2)            # (half a turn of the bass drone later: its odd overtones are upside down)
+        _banks['highland'] = (d - late) / 2, (d + late) / 2, c
+    return _banks['highland']
+
+
 def bagpipes(rng, k):
-    """the bag gives a groan: the drone runs out of wind, the chanter goes with it"""
-    y = Buf(1.7)
+    """Highland pipes, somebody's elbow in the bag. The reeds don't slide: they growl until there is wind enough, and stop one after the other when it goes"""
+    y = Buf(2.2)
+    bass, tenors, chant = highland()
 
-    def reed(pat, frm, t, sec, cents, env, g, rasp=0., hz=30):
-        x = shape(bent(rec('bagpipe/**/' + pat, thr=.02), sec, cents, frm), env)
-        y.put(x * flap(rng, len(x), line([(0, hz), (sec, hz * .45)], len(x)), rasp) if rasp else x, t, g)
-
-    def hiss(t, sec, g):
+    def reeds(x, frm, t, sec, cents, env, g, growl):    # growl: [(seconds, 0..1), ...], how badly the reed speaks
         n = int(sec * SR)
-        y.put(shape(band(rng.normal(size=n), 900, 5000), [(0, 0), (sec * .4, 1), (sec, 0)]), t, g)
-    if k == 0:                  # "ooouuuh"
-        reed('drone_G3_3.wav', .5, 0, 1.3, [(0, -60), (.12, 0), (.45, -70), (1.3, -820)], [(0, .3), (.05, 1), (.6, .8), (1.3, 0)], 1, .35)
-        reed('drone_G2_1.wav', .1, .02, 1.1, [(0, -30), (.4, -90), (1.1, -900)], [(0, .2), (.08, 1), (.6, .7), (1.1, 0)], -5)
-        hiss(.7, .75, -14)
-        y.put(wood(rng, 130, .05, .2), 0, -7)
-    elif k == 1:                # somebody sits on it: a yelp, and then the groan
-        reed('A4_31.wav', .4, 0, .3, [(0, -350), (.07, 60), (.18, 0), (.3, -260)], [(0, .2), (.02, 1), (.2, .8), (.3, 0)], 0)
-        reed('drone_G3_3.wav', 1.5, .1, 1.1, [(0, 150), (.2, 0), (1.1, -700)], [(0, 0), (.08, 1), (.5, .8), (1.1, 0)], 1, .45, 26)
-        hiss(.6, .7, -14)
-    else:                       # chanter and drone sink together, out of step
-        reed('drone_G3_3.wav', 3., 0, 1.45, [(0, 0), (.5, -160), (.8, -120), (1.45, -1150)], [(0, .2), (.04, 1), (.9, .8), (1.45, 0)], 1, .3, 34)
-        reed('D5_31.wav', .5, .06, 1.0, [(0, -200), (.1, 0), (.4, -60), (1., -950)], [(0, 0), (.05, 1), (.5, .6), (1., 0)], -4, .3, 40)
-        y.put(wood(rng, 120, .06, .2), 0, -7)
-        hiss(.85, .7, -13)
-    return tail(y.y, rng, .5, -15, 5000), [1.45, 1.35, 1.6][k]
+        z = bent(x, sec, [(a, c * rng.uniform(.9, 1.1)) for a, c in cents], frm) * (1 + .05 * wander(rng, n, 7))
+        w = line(growl, n)
+        half = flap(rng, n, line([(0, 34), (sec, 27)], n), 1., 1.2)
+        z = z * (1 - w + w * 1.5 * half) + w * .35 * abs(z).max() * band(rng.normal(size=n), 300, 2500) * half * abs(z) / abs(z).max()
+        y.put(shape(z, env), t, g)
+
+    def drones(t, off, g, sag=-90, up=.17):             # they start flat and rough, sag at the end, and quit one by one
+        for x, stop, lv, frm in ((tenors, off, 0, .05), (bass, off - rng.uniform(.10, .16), -4, .2)):
+            d = stop - t
+            reeds(x, frm, t, d + .05, [(0, -330), (up * .6, -120), (up, 0), (d - .32, -8), (d, sag), (d + .05, sag * 1.6)],
+                  [(0, .25), (.02, .9), (d - .1, 1), (d, .7), (d + .05, 0)], g + lv, [(0, 1), (up * 1.1, .05), (d - .3, .02), (d - .06, .75), (d + .05, 1)])
+
+    def chanter(t, notes, g, squeal=70, choke=-130):    # notes: [(seconds, cents over low G), ...]; the fingers are quick, there is never a gap
+        pts, a = [(0, notes[0][1] + squeal)], 0.
+        for i, (d, c) in enumerate(notes):
+            pts += [(a + (.035 if i == 0 else .003), c), (a + d, c)]
+            a += d
+        pts += [(a + .045, notes[-1][1] + choke)]
+        reeds(chant, .3 + .4 * k, t, a + .045, pts, [(0, 0), (.007, 1), (a - .004, 1), (a + .045, 0)], g, [(0, .5), (.04, 0), (a - .03, 0), (a + .045, 1)])
+
+    def bag(t, sec, g, lo=350, hi=3200):
+        n = int(sec * SR)
+        y.put(shape(band(rng.normal(size=n), lo, hi) * (1 + .3 * wander(rng, n, 16)), [(0, 0), (sec * .25, 1), (sec, 0)]), t, g)
+
+    def slap(t, g):                                     # leather with air behind it
+        y.put(modes(rng, .3, [(82, 1, .05), (131, .7, .04), (207, .4, .025)], .004) + .8 * puff(rng, .3, 120, 1300, .02, .003), t, g)
+    slap(0, -9)
+    if k == 0:                  # an elbow: they strike in, the chanter comes a moment late, and it all runs out
+        drones(.01, 1.36, -4)
+        chanter(.12, [(.05, 1404), (.44, 204), (.03, 1200), (.26, 0)], 2.5)
+        bag(1.05, .6, -13)
+    elif k == 1:                # half a tune by accident
+        drones(.0, 1.12, -4.5, -120, .11)
+        chanter(.05, [(.03, 1200), (.11, 204), (.045, 0), (.05, 204), (.045, 0), (.17, 204), (.028, 1200), (.27, 590)], 2.5, 40, -220)
+        bag(.85, .55, -13)
+    else:                       # sat on: too much wind (the chanter jumps up a register and falls back), then far too little
+        drones(.0, 1.62, -2.5, -170, .09)
+        chanter(.03, [(.09, 1290), (.03, 700), (.24, 40), (.12, -45)], 2, 160, -260)
+        slap(.60, -14)
+        bag(.55, 1.15, -11, 300, 2400)
+    return tail(y.y, rng, .6, -14, 6000), [1.6, 1.35, 1.8][k]
 
 
 def lute(rng, k):
@@ -574,28 +653,90 @@ def harpsichord(rng, k):
     return band(tail(y.y, rng, .6, -13, 7000), 75, 0), [.95, 1.1, 1.15][k]
 
 
-def harp(rng, k):
-    """a sleeve along the strings: soft fingers (no edge to the pluck), long strings (higher ones, slowed down), nobody to stop them ringing"""
-    y = Buf(1.9)
-    scale = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88, 89, 91]
+def harps():                # a concert harp, string by string (two strokes each)
+    b = B.Bank()
+    for f in sorted(B.found('harp/KSHarp_*.wav')):
+        n, how = os.path.basename(f)[7:-4].split('_')
+        if how == 'mf3':    # (hisses)
+            continue
+        x, r = B.rd(f)
+        y = B.cut(x.mean(1)[:int(5 * r)], r, .002, .1)
+        b.add(B.midi(n), y, r, B.f0(y[int(.05 * r):], r, B.hz(B.midi(n))))
+    b.match(.4, .5)
+    b.ready()
+    return b
 
-    def run(ns, t, step, g):
-        for i, m in enumerate(ns):
-            x = string(m, 1.6, 4 if m < 78 else 0, i % 2, rng.normal(0, 4))
-            n = len(x)
-            a = np.arange(n) / SR
-            x = band(x, 0, 2600, 1) * (1 - np.exp(-a / .004)) + .25 * x * (1 - np.exp(-a / .03))        # (the edge taken off, the ring kept)
-            y.put(B.curve(x, {110: -4, 250: 1, 700: 2, 2000: 0, 5000: -4, 9000: -8}, SR), t, g + rng.normal(0, .7) - 2.5 * (i / len(ns) - .6) ** 2)
-            t += step * rng.uniform(.8, 1.2) * (1 + .5 * (i / len(ns)) ** 2)
-    if k == 0:                  # up
-        run(scale[7:23], 0, .031, 0)
-    elif k == 1:                # down
-        run(scale[25:10:-1], 0, .033, 0)
-    else:                       # up, oops, back
-        run(scale[11:19], 0, .036, 0)
-        run(scale[21:13:-1], .4, .032, -.5)
-        y.put(wood(rng, 160, .06, .1), .38, -9)
-    return band(tail(y.y, rng, .8, -13, 5000), 120, 0, 4), [1.6, 1.6, 1.6][k]
+
+def harp(rng, k):
+    """a harp that is bumped, not played: the box booms, every string it has shivers along, a few are caught, no two alike"""
+    y = Buf(2.6)
+    if 'harp' not in _banks:
+        _banks['harp'] = harps()
+    H = _banks['harp']
+    white = [m for m in range(43, 94) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
+
+    def pull(m, t, g, held=None, buzz=0., snag=0., n=0):        # held: a hand is on it after so long; buzz: it rattles on something; snag: it was pulled aside
+        s = 2.2
+        c = rng.normal(0, 7)
+        x = H.note(m, s, n=n, cents=c, bend=line([(0, snag), (.07, 0)], int(s * SR)) if snag else None)
+        if held is not None:
+            x = die(x, held, .022)
+        if buzz:            # wherever the string swings far enough it touches: a spray of highs, once a turn, until it swings less
+            e = np.sqrt(S.fftconvolve(x ** 2, np.ones(1323) / 1323, 'same').clip(1e-9))
+            hit = np.maximum(0, x / (1.41 * e) - .45) * e * line([(0, 1), (.10, .8), (.45, 0)], len(x))
+            hit = band(hit * (1 + .5 * wander(rng, len(x), 90)), 1200, 6000)
+            x = x + buzz * hit * 3.5
+        y.put(x, t, g)
+
+    def box(t, g, f=98):    # the sound box and the pillar: a hollow boom, and a knock on lacquered wood
+        y.put(modes(rng, .6, [(f, 1, .06), (f * 1.74, .9, .055), (f * 2.6, .7, .04), (f * 4.1, .45, .026), (f * 6.3, .25, .016)], .0018) + .25 * puff(rng, .6, 300, 2600, .009), t, g)
+
+    def shiver(t, g):       # all of them, a little, not at once
+        z = np.zeros(int(2.0 * SR))
+        for m in white[2::2] if g < -9 else white[2:]:
+            i = int(rng.uniform(0, .03) * SR)
+            x = H.note(m, 1.9, n=1, cents=rng.normal(0, 6)) * db(rng.normal(-.12 * abs(m - 60), 2.5))
+            z[i:i + len(x)] += x[:len(z) - i]
+        y.put(band(z, 0, 1500, 1) * line([(0, 0), (.02, 1), (.25, .75), (2., .2)], len(z)), t, g)
+
+    def cloth(t, sec, g):
+        n = int(sec * SR)
+        y.put(shape(band(rng.normal(size=n), 900, 5200) * (1 + .5 * wander(rng, n, 25)), [(0, 0), (sec * .3, 1), (sec, 0)]), t, g)
+    if k == 0:                  # a shoulder: boom, two neighbors that hate each other, a dead one, one that buzzes, and it rocks back
+        box(0, .5)
+        shiver(.006, -5)
+        for m, t, g, o in ((57, .018, -1, {}), (59, .031, 0, {}), (67, .075, -4, dict(held=.012)), (64, .172, -.5, dict(buzz=1.)), (52, .236, -3, dict(n=1))):
+            pull(m, t, g, **o)
+        box(.47, -7, 112)
+        shiver(.475, -13)
+        pull(72, .50, -8, n=1)
+    elif k == 1:                # a sleeve caught in it: some ring, some don't, one is taken along and lets go late
+        box(0, -5, 121)
+        cloth(0, .5, -15)
+        t = .012
+        for i, m in enumerate((60, 62, 65, 67, 69, 71, 72, 76, 77, 81)):
+            if i in (2, 5):
+                pull(m, t, -4 + rng.normal(0, 1), held=.008)
+            elif i == 6:
+                t += .085
+                pull(m, t, 2.5, snag=55., buzz=.5)
+                t += .03
+            else:
+                pull(m, t, rng.normal(-2.5, 2.2), n=i % 2)
+            t += .042 * rng.lognormal(0, .5)
+        shiver(.05, -11)
+        pull(79, t + .11, -7)
+    else:                       # it tips, and is caught: a low one growls, two high ones clash, a hand shuts most of them up
+        box(0, 0, 90)
+        shiver(.004, -8)
+        pull(45, .008, 1, held=.66, buzz=1.5)
+        pull(50, .052, -2.5, held=.63)
+        pull(76, .13, -4, held=.52)
+        pull(77, .151, -3.5, held=.50)
+        pull(74, .29, -5, n=1)                                                  # (missed by the hand)
+        box(.65, -6, 131)
+        cloth(.60, .14, -13)
+    return band(die(tail(y.y, rng, .8, -14, 6000), [1.3, 1.45, 1.05][k], .3), 70, 0), [2.0, 2.2, 1.75][k]
 
 
 def case(rng, k):
@@ -734,56 +875,83 @@ def chord(rng, c):
 
 # ---------------------------------------------------------------- the curtain
 
-def curtain(rng, sec=3.0):
-    """heavy velvet on a rail: it is hauled (a tug of the rope), runs, and is let down softly at the end"""
+MEET = 2.70                 # s: when the two halves arrive (choir_works.gd RUN is 3.0, and slows down toward its end)
+
+
+def velvet():               # somebody's heavy curtains, pulled and shaken for a quarter of a minute: the room's hiss taken out, and where in it there is cloth
+    if 'velvet' not in _banks:
+        x = rec('made/curtains_heavy.wav', thr=.001)
+        f, t, z = S.stft(x, SR, nperseg=1024, noverlap=768)
+        a = abs(z)
+        hiss = np.percentile(a, 12, axis=1)[:, None] * 1.7
+        z *= np.maximum(.06, 1 - (hiss / np.maximum(a, 1e-9)) ** 1.4)
+        x = S.istft(z, SR, nperseg=1024, noverlap=768)[1]
+        x = band(x, 45, 9000)
+        e = np.sqrt(S.fftconvolve(x ** 2, np.ones(4410) / 4410, 'same').clip(1e-12))
+        _banks['velvet'] = x / abs(x).max(), e / e.max()
+    return _banks['velvet']
+
+
+def curtain(rng, sec=3.6):
+    """two big halves of heavy velvet: they gather speed, fold after fold swings past and slaps the next one, and then all that cloth arrives: whump. It
+    swings to and fro a little before it hangs"""
     n = int(sec * SR)
-    t = np.arange(n) / SR
-    stop = 2.52
-    v = line([(0, .12), (.10, .35), (.5, 1), (1.3, .88), (1.9, 1), (2.3, .55), (stop, 0), (sec, 0)], n) * (1 + .10 * wander(rng, n, 5))      # how fast it runs
-    v = np.maximum(v, 0)
+    x, e = velvet()
+    u = np.clip(np.arange(n) / SR / 3.0, 0, 1)
+    v = np.maximum((4 * u * (1 - u)) ** .7, .42 * (u < .5))                         # how fast it runs (1 half way), as choir_works.gd moves it
+    v[int(MEET * SR):] *= np.exp(-np.arange(n - int(MEET * SR)) / SR / .05)
+    when = np.arange(len(e)) / SR
+    soft = np.nonzero((e > .16) & (e < .5) & (((when > .3) & (when < 4.6)) | ((when > 13.3) & (when < 16.1))))[0]    # where on the recording it rustles...
+    hard = [13.39, 13.49, 13.555, 14.47, 14.57, 14.72, 15.59, 15.95, 16.0]      # ...and where a fold slaps
     y = Buf(sec)
 
-    def noise(lo, hi, amp):
-        x = rng.normal(size=n + 2000)
-        return band(band(x, lo, hi), lo * .7, 0, 1)[2000:] * amp
-    # the cloth: folds swing past, two or three a second
-    folds = .72 + .28 * np.sin(TAU * np.cumsum(1.2 + 1.7 * v) / SR + 1.2 * wander(rng, n, 2))
-    y.put(noise(220, 900, v ** .8 * folds), 0, 0)
-    y.put(noise(900, 2600, v * folds ** 1.6 * (1 + .4 * wander(rng, n, 14))), 0, -4)
-    y.put(noise(2600, 7500, v ** 1.5 * folds ** 2), 0, -11)
-    # the rail: a low trundle, joint after joint
-    joints = np.maximum(0, np.sin(TAU * np.cumsum(6.5 * v) / SR)) ** 4
-    y.put(noise(70, 260, v * (.45 + joints)), 0, -5)
-    # the rings: brass on steel, dozens of them, faster as it runs, and they bunch up at the end
-    rings = np.zeros(n)
-    at = 0.
-    times = []
-    while at < stop:
-        times.append((at, .35 + .65 * v[int(at * SR)]))
-        at += rng.exponential(1 / (5 + 46 * v[int(at * SR)])) + .004
-    times += [(stop - .04 + .26 * rng.random() ** 1.6, .75 * rng.uniform(.4, 1)) for _ in range(13)]
-    for a, g in times:
-        f = rng.choice([2150, 2480, 2790, 3230, 3680]) * rng.uniform(.985, 1.015)
-        x = modes(rng, .14, [(f, 1, .022), (f * 1.48, .55, .016), (f * 2.31, .4, .010), (f * 3.4, .2, .006)], .0005)
-        i = int(a * SR)
-        x = x[:n - i] * g * rng.lognormal(-.5, .55)
-        rings[i:i + len(x)] += x
-    y.put(rings, 0, -4)
-    y.put(noise(2300, 6000, v ** 1.4 * (.5 + .5 * np.sin(TAU * np.cumsum(37 * v) / SR)) ** 1.5), 0, -12)        # (sliding)
-    # the rope through its pulley: it creaks at every pull
-    creak = np.zeros(n)
-    for a, d, f in ((.03, .20, 640), (.78, .16, 700), (1.5, .17, 660), (2.12, .15, 610)):
-        m = int(d * SR)
-        ph = np.cumsum(line([(0, 26), (d * .5, 44), (d, 22)], m) * (1 + .2 * wander(rng, m, 40))) / SR
-        tick = np.diff(np.floor(ph), prepend=0) * rng.uniform(.6, 1, m)
-        body = modes(rng, .03, [(f, 1, .006), (f * 1.9, .7, .005), (f * 3.1, .35, .003)], .0002)
-        i = int(a * SR)
-        creak[i:i + m] += S.fftconvolve(tick, body)[:m] * np.hanning(m)
-    y.put(creak, 0, -9)
-    # the soft stop: the hem swings in, the weight arrives, the cloth settles
-    y.put(modes(rng, .4, [(58, 1, .09), (87, .7, .07), (131, .4, .05)], .012) + .35 * puff(rng, .4, 90, 700, .06, .01), stop - .09, -7)
-    y.put(shape(band(rng.normal(size=int(.42 * SR)), 260, 1500), [(0, 0), (.09, 1), (.2, .25), (.29, .45), (.42, 0)]), stop - .06, -7)
-    return tail(y.y, rng, .7, -14, 5000), sec
+    def piece(at, d, down, up=.35):                     # `d` seconds of it, `down` half tones deeper (more cloth), swelling and dying
+        z = B.read(B.quad(x[max(0, int(at * SR)):][:int((d + .1) * SR)]), np.arange(int(d * SR)) * 2 ** (-down / 12))
+        z = z * np.sin(np.pi * np.linspace(0, 1, len(z)) ** (np.log(.5) / np.log(up))) ** 1.3
+        return z / np.sqrt((z ** 2).mean() + 1e-12)
+
+    def lay(z, t, g):
+        i = int(t * SR)
+        out[i:i + len(z)] += (z * g)[:max(0, n - i)]
+    # the cloth on its way: one long rustle under everything
+    out = np.zeros(n)
+    for t0 in (0., .55, 1.1, 1.65):
+        lay(piece(rng.uniform(3.0, 3.3), 1.3, 2.5, .5), t0, 1)
+    y.put(out * v, 0, -9)
+    # the folds, one after the other: each swings past with a rustle of its own and slaps the one before it
+    out = np.zeros(n)
+    t, i = .0, 0
+    while t < MEET - .10:
+        w = v[int(t * SR)]
+        g = (.5 + .5 * w) * rng.lognormal(0, .16)
+        d = rng.uniform(.13, .19) * (1.35 - .45 * w)
+        lay(piece(rng.choice(soft) / SR, d * 1.25, rng.uniform(.5, 3), .45), t, .55 * g)
+        lay(piece(rng.choice(hard) - .02, d, rng.uniform(1, 5) + 2 * (i % 2), .16), t + d * .35, g * (1.25 if i % 2 else .9))
+        t += rng.uniform(.8, 1.2) / (3.6 + 4.2 * w)
+        i += 1
+    y.put(out, 0, 0)
+    # the air it pushes along
+    air = band(rng.normal(size=n + 4000), 45, 170)[4000:]
+    y.put(air * v * (1 + .45 * wander(rng, n, 5)), 0, -14)
+    # the rail, far up
+    y.put(band(rng.normal(size=n), 160, 520) * v * (.5 + .5 * np.sin(TAU * np.cumsum(9 * v) / SR)) ** 2, 0, -19)
+    # WHUMP: a weight that is soft all over. Air squeezed out between the halves, the cloth's own thud, folds slapping shut on each other
+    m = int(.8 * SR)
+    a = np.arange(m) / SR
+    fall = np.cumsum(58 + 52 * np.exp(-a / .045)) / SR
+    thud = np.sin(TAU * fall) * (1 - np.exp(-a / .010)) * np.exp(-a / .11)
+    puffy = band(rng.normal(size=m + 4000), 70, 380)[4000:] * (1 - np.exp(-a / .014)) * np.exp(-a / .10)
+    y.put(thud / abs(thud).max() + 1.1 * puffy / abs(puffy).max(), MEET, 3)
+    out = np.zeros(n)
+    for late, d, down, g in ((-.10, .26, 5, .7), (-.035, .30, 9, 1.), (.0, .34, 12, 1.2), (.05, .26, 7, .7)):
+        lay(piece(rng.choice(hard) - .02, d, down, .25), MEET + late, g)
+    y.put(out, 0, 1.5)
+    # and it hangs, nearly
+    out = np.zeros(n)
+    for late, d, down, g in ((.20, .34, 6, 1.), (.40, .32, 5, .55), (.60, .28, 6, .28)):
+        lay(piece(rng.choice(soft) / SR, d, down, .45), MEET + late, g)
+    y.put(out, 0, -5)
+    return tail(y.y, rng, .9, -14, 3500), sec
 
 
 # ---------------------------------------------------------------- making them

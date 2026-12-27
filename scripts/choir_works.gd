@@ -20,7 +20,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 
 const WIDE := 9.5            # m: a half of the curtain, drawn shut...
 const OPEN := 0.14           # ...and what is left of that when it is open, bunched up at its outer edge
-const RUN := 3.0             # s from one end to the other, as long as assets/sfx/curtain_run.ogg
+const RUN := 3.0             # s from one end to the other (assets/sfx/curtain_run.ogg: the halves arrive at 2.7, the cloth hangs still at 3.5)
 const LEAST := 0.4           # ...and this share of it at least, however short the way (first guess)
 
 # [which sound, how near it is as loud as recorded (m), dB, dB at most, heard up to (m)]. All first guesses. A taunt (-10 LUFS, unit 6) next to
@@ -126,7 +126,7 @@ func _run(on: bool) -> void:
 	_gone = 0.0
 	_long = RUN * maxf(absf((1.0 if on else 0.0) - _at), LEAST)
 	set_process(true)
-	_say(Sfx.file("curtain_run"), "curtain", Vector3(0.0, 2.5, 0.0), RUN - _long)   # (from the middle of the stage; it ends as the curtain stops)
+	_say(Sfx.file("curtain_run"), "curtain", Vector3(0.0, 2.5, 0.0), RUN - _long)   # (from the middle of the stage; its thump comes as the curtain stops)
 
 
 func _process(delta: float) -> void:

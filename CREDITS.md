@@ -26,9 +26,12 @@ Alibaba's Qwen team) from a written description, and finished with effects made 
 ## Sounds
 
 Most sound effects are made for this game, in code or with its own tools (`tools/sound_lab`). A few of them (the angels' laugh and
-giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, all
-**CC0 1.0** (public domain): the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian Studios, and
-"Frankensnare" by Karoryfer Samples. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
+giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, nearly
+all **CC0 1.0** or otherwise in the public domain: the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian
+Studios, "Frankensnare" by Karoryfer Samples, instruments by FreePats, a Hammond by Wikipedia-ce, and from Freesound a bagpipe chanter by
+IowaSpaceWizard and curtains by mephisto_egmont. One asks to be named: the drones in a bumped bagpipe are from
+["Bagpipe Drone - Solo 2"](https://freesound.org/s/32878/) by **lonemonk**, **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**,
+cut, bent and mixed for this game. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
 `assets/band/README.txt`.
 
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.
