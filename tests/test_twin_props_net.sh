@@ -18,13 +18,13 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=260 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=290 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 230 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=125 --hunt=4 \
+timeout 260 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=143 --hunt=4 \
 	--map=res://tests/test_twin_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -36,13 +36,13 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 join() {
-	timeout 215 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
+	timeout 245 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
 	PIDS+=($!)
 }
 join Ben
 sleep 0.5
 join Cal
-for i in $(seq 360); do
+for i in $(seq 400); do
 	grep -q 'twin: the last one' "$OUT/Ben.log" && break
 	sleep 0.5
 done
@@ -58,7 +58,7 @@ alike() {   # two lists of sounds: the same ones, as loud, each within 0.2 s of 
 	[ -n "$1" ] && printf '%s\n%s\n' "$1" "$2" | awk '{for (i = 1; i <= NF; i++) a[NR, i] = $i; n[NR] = NF}
 		END {ok = n[1] == n[2]; for (i = 1; i <= n[1]; i++) {split(a[1, i], p, ":"); split(a[2, i], q, ":"); d = p[3] - q[3]; if (p[1] != q[1] || p[2] != q[2] || d > 2 || d < -2) ok = 0} exit !ok}'
 }
-TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 med_tankard@0.3"
+TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 toy_chest_blue toy_chest_pink toy_train med_tankard@0.3"
 for t in $TYPES; do
 	who="host Ben Cal"
 	[ $t = med_tankard@0.3 ] && who="$who Dee"

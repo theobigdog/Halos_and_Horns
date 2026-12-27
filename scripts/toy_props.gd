@@ -32,8 +32,8 @@ class Bag extends "res://scripts/day_care_kit.gd":
 # ("shut" is the solid of one placed at #1, whatever that is called: prop_library.gd with_state. Here it is the open chest. Opened
 # with E it keeps the solid it came with, as every prop that opens does.)
 const SPECS := {
-	"toy_chest_blue": ["Toy chest (blue)", Vector3(0.916, 0.403, 0.583), "n_lid", ["Playground", "Furniture"], {"shut": Vector3(0.916, 0.912, 0.6)}],
-	"toy_chest_pink": ["Toy chest (pink)", Vector3(0.916, 0.403, 0.583), "n_lid", ["Playground", "Furniture"], {"shut": Vector3(0.916, 0.912, 0.6)}],
+	"toy_chest_blue": ["Toy chest (blue)", Vector3(0.916, 0.408, 0.583), "n_lid", ["Playground", "Furniture"], {"shut": Vector3(0.916, 0.912, 0.6)}],
+	"toy_chest_pink": ["Toy chest (pink)", Vector3(0.916, 0.408, 0.583), "n_lid", ["Playground", "Furniture"], {"shut": Vector3(0.916, 0.912, 0.6)}],
 	"toy_train": ["Toy train", Vector3(0.21, 0.341, 0.53), "n_roll", ["Playground", "Decorations"], {}],
 }
 const LOOK := {"toy_chest_blue": 0, "toy_chest_pink": 1, "toy_train": 0}
@@ -104,6 +104,11 @@ static func _put_together(id: String) -> Array:
 			bags[p].seed_ = 0.13 + 0.17 * bags.size()
 		Shapes._chest(bags["Body"], LOOK[id], bags)
 		from["Lid"] = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-9.0)), _hinge() / S)
+		# (the lid's back is its top now: a cloud and two stars on it, upright for who stands in front)
+		var top: Transform3D = from["Lid"] * Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 2.7, -0.305))
+		bags["Lid"].plate("paint", top, Shapes.cloud(3.6), 0.05, 0.018, Shapes.WHITE)
+		for q: Array in [[-3.1, 0.9, 0.36], [3.0, -0.9, 0.42]]:
+			bags["Lid"].plate("paint", top * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], 0)), Shapes.star(q[2]), 0.045, 0.016, Shapes.SUN)
 		for s: float in [-1.0, 1.0]:
 			from["StayL" if s < 0 else "StayR"] = _along(_foot(s) / S, from["Lid"] * (_eye(s) / S), 0.0)
 		at = _places(1.0)
