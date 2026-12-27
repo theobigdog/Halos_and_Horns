@@ -44,9 +44,9 @@ enum { SPOT, SIZE, TIME, SKY, ERA, LINE, CAPTION }
 # tools/realm_cards.sh <id> <the map's file>.
 const HARBOR_CARDS := {
 	"battleground": ["Battleground", "64 m across", "Dusk", "Clear", "old",
-			"Medieval village on one side, hell on the other. The tavern is still open, and so is the argument.", "The village", "The other side"],
-	"holy_haven": ["Muffy's Holy Haven", "104 m across", "Day and night", "Sunny", "new",
-			"A small town in heaven with a chapel, a playground and lovely neighbors. A whole day takes five minutes.", "The town", "The chapel"],
+			"A medieval village on one side, hell on the other, and a bridge of bones between them. The tavern is still open.", "The bone bridge", "The wrong side of town"],
+	"holy_haven": ["Muffy's Holy Haven", "104 m across", "Day and night", "Sunny", "any",
+			"A small town in heaven, with a carousel, a chapel and very polite ghosts. A whole day takes five minutes.", "Main street", "The carousel"],
 }
 
 static var _doc := {}

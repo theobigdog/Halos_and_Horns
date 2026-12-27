@@ -216,6 +216,10 @@ func _rules() -> void:
 
 	check(MapVote.read_cards([["res://maps/last_call.json", "Last Call", ""], ["", "Barrel Boulevard", "Pip"]]).map(func(c): return c["land"]) == ["amp", "harbor"], "a guest reads the cards it is sent")
 	check(MapVote.read_cards([["C:/secret/x.json", "X", ""]])[0]["path"] == "", "...and a path that is no map of the game is not used")
+	# two community maps have a card of the game's own, by their name (Dec 26): a guest is sent no more than that, and has the pictures
+	var boats := MapVote.read_cards([["", "Battleground", "Pip"], ["", "Muffy's Holy Haven", "Juno"], ["", "Barrel Boulevard", "Pip"]])
+	check(boats.map(func(c): return c["pic"]) == ["cards/battleground_1", "cards/holy_haven_1", ""], "a guest sees the pictures of the two community maps that have some")
+	check(boats.all(func(c): return c["land"] == "harbor" and c["path"] == "") and boats.map(func(c): return c["under"]) == ["Community Harbor, by Pip", "Community Harbor, by Juno", "Community Harbor, by Pip"], "...in the harbor's frame, with who made them, as every community map")
 	check(MapVote.read_cards([5]).is_empty() and MapVote.read_cards([["a", 3, ""]]).is_empty() and MapVote.read_cards([["", "x".repeat(500), ""]])[0]["name"].length() <= 40, "...and nonsense is refused, long names cut")
 	check(MapVote.read_counts([1, 2, 3], 3) == [1, 2, 3] and MapVote.read_counts([1, 2], 3).is_empty() and MapVote.read_counts([1, "2", 3], 3).is_empty() and MapVote.read_counts([1, -2, 3], 3).is_empty(), "the same for the counts")
 
