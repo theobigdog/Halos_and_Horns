@@ -64,6 +64,7 @@ const ROWS := [
 	"[host] somebody who is banned tried to join as {p}",
 	"[host] nothing from {p} for {n} s: the round goes on without them",
 	"[host] kicked {p}: {x}",
+	"[host] a vote to kick {p}",
 	"[host] threw out {p} for {t}",
 	# (which prop somebody is, and where they are, is nobody's business: a report can be read in the middle of a round)
 	"[host] blocked {p}: moving too fast ({n} m in {n} s, from {v} to {v})",
