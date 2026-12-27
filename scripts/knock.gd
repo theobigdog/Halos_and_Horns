@@ -754,9 +754,9 @@ func half_held(but: CollisionObject3D) -> bool:
 
 
 # Into a gate that swings (swing_gate.gd): as hard as would shove a prop, and it opens. (The host's for a real prop, and for
-# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart.)
+# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart. Whoever only listens for it pushes nothing.)
 func push_gate(leaf: Node, speed: float) -> void:
-	if _as == null and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
+	if _as == null and not tell.is_valid() and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
 		leaf.get_parent().leaned(pos, by_hand)
 
 

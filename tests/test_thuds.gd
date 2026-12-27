@@ -13,6 +13,7 @@ const MINE := -3.0
 const HOSTS := 3.0
 const WALL := 2.8       # m along x: its face
 const LEDGE := -10.0    # m along x: its edge, 1 m up
+const GATE := -20.0     # m along x: a gate that swings, right behind whatever stands there
 
 var host: Node
 var wire: Wire
@@ -67,6 +68,7 @@ func _run() -> void:
 	for z: float in LANES.values():
 		pieces.append(block(Vector3(WALL + 0.2, 1.0, z), Vector3(0.4, 2.0, 4.0)))
 		pieces.append(block(Vector3(LEDGE - 2.0, 0.5, z), Vector3(4.0, 1.0, 4.0)))
+		pieces.append({"type": "model", "model": "yard/privacy_gate_push", "pos": [GATE, 0, z + PropLib.dims("crate").z * 0.5 + 0.15]})
 	await start({"size": 60, "random_props": 0, "pieces": pieces})
 	main.time_left = -1.0
 	_net()
@@ -82,7 +84,7 @@ func _run() -> void:
 			["blast", "a crate blown up into the air", "crate", Vector3(-4, 0, 0), 0.0, 2.2, 1]]:
 		if only.is_empty() or c[0] in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
-	for part: Array in [["under", _from_under], ["belt", _on_a_belt], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
+	for part: Array in [["under", _from_under], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
 		if only.is_empty() or part[0] in only[0].trim_prefix("--only=").split(","):
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -233,6 +235,7 @@ func ready_up(type: String, at: Vector3) -> void:
 		dusts[name] = []
 	things["a real prop"] = real(type, at + Vector3(0, 0, LANES["a real prop"]))
 	things["a practice bot"] = bot(type, at + Vector3(0, 0, LANES["a practice bot"]))
+	player.pivot.rotation.y = 0.0   # (a belt round a bend turns them)
 	await hide_as(type, at + Vector3(0, 0, MINE))
 	var rec: Dictionary = host.peers[PLAYER]   # (put there, however far that is: the host takes it for where they are)
 	host._place(rec, player.global_position + Vector3(0, 0, HOSTS - MINE))
@@ -256,7 +259,7 @@ func quiet() -> void:
 	longest = 0.0
 	for name: String in things:
 		heard[name] = []
-		ways[name] = []
+		ways[name] = [[here(), middle(things[name])]]   # (from here on: a busy PC may have it on its way by the next picture)
 		dusts[name] = []
 
 
@@ -341,7 +344,7 @@ func _alike(what: String, type: String, at: Vector3, speed: float, secs: float, 
 
 # The screens go by the clock and the props by the engine's steps, and on a busy PC the engine leaves steps out: then nobody can say what
 # should have been heard when. So it is done over again, a few times at most.
-const GOES := 5
+const GOES := 10
 const BUSY := 0.1       # s a picture took: that was one
 
 func _in_step(c: Node3D) -> bool:
@@ -457,7 +460,7 @@ func _on_a_belt() -> void:
 					if begun.is_empty():
 						quiet()
 					for n: String in ([name] if name != "their own screen" else [name, "the host's screen", "another screen", "another on a bad line"]):
-						begun[n] = [here(), middle(things[n])]
+						begun[n] = [here(), middle(things[name]) + Vector3(0, 0, LANES[n] - LANES[name])]   # (the others see them get there a little later)
 					main.net = host if name != "a practice bot" else null
 					main.bump(things[name] if name != "their own screen" else things["the host's screen"], c[1], null)
 					main.net = null
@@ -472,6 +475,43 @@ func _on_a_belt() -> void:
 				break
 	for r in belts:
 		r.free()
+
+
+# A gate that swings is pushed by the real thing (the host's game) and by a player who looks like one (their own game), and not by the games that
+# only listen for them; nor by a shove that it might have been, tried out there, when they only walked off.
+func _at_a_gate() -> void:
+	for shoved: bool in [true, false]:
+		await ready_up("crate", Vector3(GATE, 0, 0))
+		var gates := {}
+		for name: String in LANES:
+			gates[name] = load("res://scripts/door_leaf.gd").find(self, Vector3(GATE, 0, LANES[name] + PropLib.dims("crate").z * 0.5 + 0.15))
+		for i in 1200:   # (all shut)
+			if gates.values().all(func(g) -> bool: return g.way == 0 and g._due.is_empty() and g._at == 0.0):
+				break
+			await physics_frame
+		var push := Vector3(0, 0, 8.3)
+		if shoved:
+			shove(push)
+		else:
+			main.net = host
+			main._tell_shove(things["the host's screen"], push)
+			main.net = null
+			await frames(10)
+			var away: Vector3 = player.move_basis().inverse() * Vector3(0, 0, -1)
+			player.test_input = {"dir": Vector2(away.x, away.z)}
+		var stirs := {}
+		for i in 90:
+			await physics_frame
+			if i == 25:   # (not as far as the next gate)
+				player.test_input = {}
+			for name: String in LANES:
+				if gates[name].way != 0 or not gates[name]._due.is_empty() or gates[name]._at != 0.0:
+					stirs[name] = true
+		if shoved:
+			check(stirs.size() == 3 and stirs.has("a real prop") and stirs.has("a practice bot") and stirs.has("their own screen"), "a crate shoved into a gate opens it, a real one, a bot and a player in their own game, and nobody who only watches does (%s)" % ", ".join(stirs.keys()))
+		else:
+			check(gates.values().all(func(g) -> bool: return g != null) and went("another screen", INF).z < -0.5 and stirs.is_empty(), "word of a shove, and they walk off by themselves: the gate beside them stays shut (%.1f m, %s)" % [went("another screen", INF).z, ", ".join(stirs.keys())])
+		await put_away()
 
 
 # Walking, jumping and falling by themselves nobody thuds, on any screen, as ever.
