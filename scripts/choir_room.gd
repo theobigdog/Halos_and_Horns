@@ -20,7 +20,7 @@ const WALLS := ["House: ivory, gold and feathered velvet", "Foyer: peacock paint
 	"Music library: walnut and feathers", "Tea room: striped paper", "Cellar: limewashed brick", "Painted boards", "House, upper wall", "Foyer, upper wall", "Backstage, upper wall"]
 const LOOKS := {
 	"choir_wall": WALLS, "choir_opening": WALLS, "choir_hatch": WALLS, "choir_vent": WALLS,
-	"choir_ceiling": ["Ivory plaster with gilt roses", "Plain, with a gilt line"], "choir_stair": ["Rising to the left", "Rising to the right", "Four steps to a doorway, walnut", "Four steps to a doorway, white"], "choir_loft": ["West", "East"],
+	"choir_ceiling": ["Ivory plaster with gilt roses", "Plain, with a gilt line"], "choir_stair": ["Rising to the left", "Rising to the right", "Four steps to a doorway, walnut", "Four steps to a doorway, white", "Steps under a star trap"], "choir_loft": ["West", "East"],
 }
 const HIDDEN := [0.0, 0.0, 0.55, 0.4, 0.4, 0.4, 0.0, 0.55, 0.4, 0.4, 0.35]
 const ORDERS := [0, 1, 8, 9]                # the walls with pilasters
@@ -57,7 +57,9 @@ static func build(k: Dictionary, kind: String, look: int, d: Vector3) -> void:
 		"choir_column": column(k)
 		"choir_balcony": balcony(k)
 		"choir_stair":
-			if look > 1:
+			if look == 4:
+				star_steps(k)
+			elif look > 1:
 				steps(k, look == 2)
 			else:
 				stair(k, look)
@@ -71,7 +73,7 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 		"choir_dome": return dome_solids()
 		"choir_column": return column_solids()
 		"choir_balcony": return balcony_solids()
-		"choir_stair": return step_solids() if look > 1 else MuseumStair.stair_solids(look)
+		"choir_stair": return star_step_solids() if look == 4 else (step_solids() if look > 1 else MuseumStair.stair_solids(look))
 		"choir_loft": return loft_solids(look)
 	return wall_solids(d.x, d.y, look, kind.trim_prefix("choir_"))
 
@@ -972,6 +974,45 @@ static func step_solids() -> Array:
 		ball.height = 0.27
 		out.append([ball, Vector3(sg * 1.5, 1.045, 0.9), false])
 	return out
+
+
+# What a singer stands on to come up through the star, and lands on going down again: two steps and a platform of rough boards, a quilted
+# mat on it. The platform's middle (the origin) is under the trap's, the steps come from +z. From the mat, 1.29 up, a jump reaches the stage.
+const STAR_STEPS := [[-0.5, 0.5, 1.24], [0.5, 0.86, 0.86], [0.86, 1.22, 0.43]]   # [from z, to z, top]
+
+static func star_steps(k: Dictionary) -> void:
+	var wd := FK.s(k, "x_boards")
+	var ir := FK.s(k, "x_iron")
+	var g := FK.s(k, "mr_gilt")
+	for i in 3:
+		var e: Array = STAR_STEPS[i]
+		var n := 5 if i == 0 else 2
+		var a := (float(e[1]) - float(e[0])) / n
+		for j in n:
+			F.board(wd, Vector3(0, float(e[2]) - 0.02, float(e[0]) + a * (j + 0.5)), Vector3(1.08, 0.04, a - 0.004), W.al(TIMBER.lightened(0.06 * ((i + j) % 3)), 0.5), 0, 0.004, 0.01, Basis(), fposmod(0.37 * j + 0.2 * i, 0.99))
+		var under: float = STAR_STEPS[i + 1][2] if i < 2 else 0.0
+		var z := float(e[1]) - 0.02
+		R._flat(wd, R._box4(-0.5, 0.5, maxf(under - 0.03, 0.0), float(e[2]) - 0.03, z), TIMBER_DARK, Vector3.BACK, 0.23 * i)
+		if i > 0:
+			F.board(ir, Vector3(0, float(e[2]) + 0.001, float(e[1]) - 0.03), Vector3(0.94, 0.006, 0.034), Color(0.45, 0.42, 0.36, 0.3), 0, 0.002, 0.0)
+		for sg: float in [-1.0, 1.0]:
+			var z0 := float(e[0]) + 0.02 if i == 0 else float(e[0]) - 0.02
+			R._flat(wd, [Vector3(sg * 0.5, 0, z0), Vector3(sg * 0.5, 0, z), Vector3(sg * 0.5, float(e[2]) - 0.03, z), Vector3(sg * 0.5, float(e[2]) - 0.03, z0)], TIMBER_DARK, Vector3(sg, 0, 0), 0.31 * i)
+	R._flat(wd, R._box4(-0.5, 0.5, 0.0, 1.21, -0.48), TIMBER_DARK, Vector3.FORWARD, 0.4)
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-0.455, 0.445]:
+			F.board(wd, Vector3(sx * 0.5, 0.6, z), Vector3(0.075, 1.2, 0.075), TIMBER, 1, 0.006, 0.01)
+		F.board(wd, Vector3(sx * 0.51, 1.15, -0.005), Vector3(0.05, 0.1, 0.82), TIMBER, 2, 0.005, 0.01)
+		F.board(wd, Vector3(sx * 0.51, 0.09, -0.005), Vector3(0.05, 0.1, 0.82), TIMBER, 2, 0.005, 0.01)
+		R._star(g, Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * 0.501, 0.62, -0.005)), 0.2, 0.03, R.GILT)
+	for y: float in [0.09, 1.15]:
+		F.board(wd, Vector3(0, y, -0.49), Vector3(0.92, 0.1, 0.05), TIMBER, 0, 0.005, 0.01)
+	R._star(g, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.62, -0.481)), 0.2, 0.03, R.GILT)
+	F.board(FK.s(k, "ch_quilt"), Vector3(0, 1.265, 0), Vector3(0.98, 0.05, 0.94), W.al(PEACOCK, 1.0), 0, 0.02, 0.0)
+
+
+static func star_step_solids() -> Array:
+	return STAR_STEPS.map(func(e: Array) -> Array: return R._solid(-0.52, 0.52, 0.0, float(e[2]) + (0.05 if e[2] > 1.0 else 0.0), e[0], e[1]))
 
 
 # ---------------------------------------------------------------- the organ loft

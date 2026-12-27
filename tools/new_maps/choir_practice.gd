@@ -268,6 +268,7 @@ func _shell() -> void:
 	_top("mu_ceiling", 2, -19, -14, 0, -2, TOP)
 	_top("mu_ceiling", 2, 0, -14, 19, -2, TOP)
 	k.pieces.append({"type": "block", "pos": [0, TOP - 0.06, -2.65], "size": [26.8, 0.3, 0.6], "color": "#d9cdb0"})   # (over the organ: nobody looks from the house into the flies)
+	k.pieces.append({"type": "block", "pos": [0, TOP + 0.03, -2.17], "size": [26.8, 0.22, 0.35], "color": "#d9cdb0"})   # (and from there to the ceiling's edge)
 	# the foyer
 	high = 7.6 - (UP - HOUSE) + float(Room.HIDDEN[9])
 	for e: Array in [[true, 16.0, -16.0, 16.0, 0.0], [true, 25.0, -16.0, 16.0, 180.0], [false, -16.0, 16.0, 25.0, 90.0], [false, 16.0, 16.0, 25.0, 270.0]]:
@@ -358,7 +359,7 @@ func _house() -> void:
 	var on := {"power": HOUSE_LIGHTS}
 	_glow(0, 9.6, 7, 12.5, 3.2, CANDLE, on)
 	_glow(0, 12.6, 7, 7.5, 1.6, PALE, on)
-	_beam(Vector3(0, 10.4, 7), Vector3(0, 0, 7), CANDLE, 62.0, 13.5, 3.2, on)
+	_beam(Vector3(0, 10.4, 7), Vector3(0, 0, 7), CANDLE, 62.0, 13.5, 6.5, on)
 	var n := 0
 	for e: Array in Room.balcony_bays():
 		n += 1
@@ -381,21 +382,36 @@ func _stage() -> void:
 		k.take(sg * 9.2, -12.0, 5.0, 2.2, 0.0, "a stairwell")
 	A("choir_curtain", 0, STAGE, -3.9, 0, {"power": CURTAIN})
 	A("choir_bridge", 0, UP - 0.2, -5.05)
+	# what the bridge's rods and ropes hang from, and the side drapes: girders under the grid, cables
+	for z: float in [-5.05 - 0.77, -5.05 + 0.675]:
+		_steel(Vector3(0, TOP - 0.52, z), Vector3(22.0, 0.4, 0.3 if z < -5.0 else 0.14))
 	# side drapes, and what is painted behind them: the sea at evening
 	for sg: float in [-1.0, 1.0]:
 		for z: float in [-7.0, -10.2]:
 			B("choir_drape", sg * 9.9, z)
+			for x: float in [-0.7, 0.7]:
+				_steel(Vector3(sg * 9.9 + x, (STAGE + 5.98 + TOP - 0.3) * 0.5, z), Vector3(0.016, TOP - 0.3 - STAGE - 5.98, 0.016))
+	# the stage's front goes on into the organ's towers
+	for sg: float in [-1.0, 1.0]:
+		k.pieces.append({"type": "block", "pos": [sg * 9.04, 1.985, -2.62], "size": [0.12, 0.79, 1.16], "color": "#3a2618"})
+		k.pieces.append({"type": "block", "pos": [sg * 11.24, 2.18, -3.185], "size": [4.28, 0.4, 0.03], "color": "#5a3722"})   # (its edge behind the organ, seen through the demons' gap)
 	# light: the brightest place in the house. From the flies down, from the balcony's front onto the singers, the footlights up
 	for x: float in [-6.0, 0.0, 6.0]:
-		_beam(Vector3(x, 11.6, -7.4), Vector3(x * 0.8, STAGE, -8.6), PALE, 46.0, 14.0, 12.0)
+		_beam(Vector3(x, 11.6, -7.4), Vector3(x * 0.8, STAGE, -8.6), PALE, 48.0, 14.0, 34.0)
 		_glow(x * 1.1, 3.1, -2.7, 3.6, 1.1, GOLDEN)
-		_glow(x, 5.0, -8.6, 7.5, 2.8, CANDLE)
+		_glow(x, 5.0, -8.6, 7.5, 4.5, CANDLE)
+		_beam(Vector3(x, 10.9, -9.0), Vector3(x, 4.6, -13.8), CANDLE, 52.0, 12.0, 14.0)   # (the back wall: who stands before it stands out)
 	for sg: float in [-1.0, 1.0]:
 		_beam(Vector3(sg * 7.5, 7.4, 13.2), Vector3(sg * -2.5, STAGE + 0.8, -8.0), PALE, 22.0, 28.0, 9.0)
 	_glow(0, 8.8, -8.4, 9.0, 1.8, "#c4d4dc")
 
 
+func _steel(at: Vector3, s: Vector3) -> void:
+	k.pieces.append({"type": "block", "pos": [snappedf(at.x, 0.001), snappedf(at.y, 0.001), snappedf(at.z, 0.001)], "size": [s.x, snappedf(s.y, 0.001), s.z], "color": "#1d1b1a"})
+
+
 func _trap() -> void:
+	A("choir_stair", 0, PIT, -8, 0, {"look": 4})   # (up to the star: a demon walks up it and jumps)
 	for x: float in [-4.6, 4.6]:
 		for z: float in [-11.2, -5.4]:
 			_glow(x, 1.75, z, 5.6, 2.2, CANDLE)
@@ -410,7 +426,7 @@ func _wings() -> void:
 	for sg: float in [-1.0, 1.0]:
 		A("choir_loft", sg * 15.0, STAGE, -6.3, 0, {"look": 0 if sg < 0.0 else 1})
 		k.take(sg * 13.1, -8.3, 1.8, 5.2, 0.0, "a stair")
-		_beam(Vector3(sg * 15.6, 8.4, -10.6), Vector3(sg * 15.6, 0, -10.6), CANDLE, 58.0, 9.4, 4.6)
+		_beam(Vector3(sg * 15.6, 8.4, -10.6), Vector3(sg * 15.6, 0, -10.6), CANDLE, 58.0, 9.4, 7.0)
 		_glow(sg * 15.0, 5.2, -10.4, 7.0, 2.7, CANDLE)
 		_glow(sg * 15.6, 4.5, -4.2, 5.0, 2.1, CANDLE)
 		_glow(sg * 15.0, 8.2, -4.4, 6.0, 1.9, CANDLE)
