@@ -285,6 +285,7 @@ func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
 	held_up.main = self
 	add_child(held_up)
+	add_child(mouse_hold)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
 	if ClosingLog.on():
 		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
@@ -825,18 +826,20 @@ func _tick_waiting_game() -> void:
 		waiting_game.set_seconds_left(time_left)
 
 
+var mouse_hold := preload("res://scripts/mouse_hold.gd").new()   # (lets go of it while another window is in front)
+
 func _refresh_mouse() -> void:
 	if mode == "editor":
 		player.input_enabled = false
 		if DisplayServer.get_name() != "headless":
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			mouse_hold.want(Input.MOUSE_MODE_VISIBLE)
 		return
 	var ui_open := _any_panel_open()
 	player.input_enabled = not ui_open
 	if _blind_was:
 		ui_open = true   # (Whack-an-Imp: the mouse is free while we wait to hunt)
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
+		mouse_hold.want(Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED)
 
 
 # ---------- the Tutorial (Ted, Dec 23) ----------
