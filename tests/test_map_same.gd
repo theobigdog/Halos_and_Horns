@@ -363,7 +363,7 @@ func _world() -> Array:
 	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper   # (the coffin's skeleton bone by bone: without it he never dances)
 	out.append("sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()])
 	for r in get_nodes_in_group("rides"):
-		if r.path != null and "_solids" in r.path:
+		if r.path != null and r.path.get_script() == load("res://scripts/round_deck.gd"):
 			out.append("deck %s %d solids %s reach %s" % [r.get_meta("ride"), r.path._solids.size(), hash(var_to_str(r.path._solids)), r.path._reach])
 	main._reset_round_props(4321)
 	main.round_root.process_mode = Node.PROCESS_MODE_DISABLED
