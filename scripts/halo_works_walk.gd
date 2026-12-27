@@ -64,7 +64,7 @@ static func deck(k: Dictionary, w: float, d: float, look: int) -> void:
 	if look == 1:   # brackets, back to the wall
 		var m := maxi(roundi(w / Room.BAY), 1)
 		for i in m + 1:
-			var x := clampf(-hw + w * i / m, -hw + 0.08, hw - 0.08)
+			var x := clampf(-hw + w * i / m, -hw + 0.086, hw - 0.086)   # (not in one plane with the half column at a doorway's side)
 			var a := Vector3(x, -0.62, -hd + 0.09)
 			var b := Vector3(x, 0.0, hd - 0.4)
 			var dir := (b - a).normalized()

@@ -95,7 +95,7 @@ func _cut(file: String) -> void:
 
 # An opening in the line between two rooms: `clear` m wide. along x: the line runs along x at z = `line`.
 func _gap(along_x: bool, line: float, mid: float, what := "door", clear := 2.4) -> void:
-	gaps.append([along_x, line, mid, {"door": clear + 1.2, "hatch": 2.4, "vent": 1.5, "belt": 6.0, "belt_low": 6.0}[what], what])
+	gaps.append([along_x, line, mid, {"door": clear + 1.2, "hatch": 2.4, "vent": 1.5, "belt": 6.0, "belt_low": 6.4}[what], what])
 	if "belt" in what:   # (the belt itself speaks for its floor)
 		return
 	clear = {"door": clear, "hatch": 1.1, "vent": 0.55}[what]
@@ -131,19 +131,22 @@ func _wall(what: String, along_x: bool, line: float, mid: float, long: float, ya
 		k.take(mid if along_x else line, line if along_x else mid, long if along_x else 0.34, 0.34 if along_x else long, 0.0, "a wall")
 
 
+const LESS := 0.004   # m the walls along z are lower than those along x, so that their tops aren't in one plane at a room's corners
+
 # A room: four sides and its ceiling at h. sides: what each of the four is made of (north, south, west, east).
 func _shell(x0: float, z0: float, x1: float, z1: float, h: float, room: int, sides: Array, color := WARM, lamps := [8.0, 1.2, 0.6]) -> void:
 	var hh: float = h + float(Room.UP[1]) + 0.1
 	_side(true, z0, x0, x1, 0.0, hh, room, sides[0])
 	_side(true, z1, x0, x1, 180.0, hh, room, sides[1])
-	_side(false, x0, z0, z1, 90.0, hh, room, sides[2])
-	_side(false, x1, z0, z1, 270.0, hh, room, sides[3])
+	_side(false, x0, z0, z1, 90.0, hh - LESS, room, sides[2])
+	_side(false, x1, z0, z1, 270.0, hh - LESS, room, sides[3])
 	_top(x0, z0, x1, z1, h, 1, color, lamps)
 
 
 func _top(x0: float, z0: float, x1: float, z1: float, h: float, look: int, color: String, lamps: Array, start := "") -> void:
 	var mid := Vector2(x0 + x1, z0 + z1) * 0.5
-	k.b("hw_ceiling", mid.x, mid.y, 0, {"loose": true, "look": look, "y": h, "size": [snappedf((x1 - x0) / 3.0, 0.0001), 1.0, snappedf((z1 - z0) / 3.0, 0.0001)]})
+	# (1 cm short of the walls' outer sides all round: its edge isn't in one plane with their ends)
+	k.b("hw_ceiling", mid.x, mid.y, 0, {"loose": true, "look": look, "y": h, "size": [snappedf((x1 - x0 - 0.02) / 3.0, 0.0001), 1.0, snappedf((z1 - z0 - 0.02) / 3.0, 0.0001)]})
 	var from: int = k.pieces.size()
 	for p: Vector2 in Room.ceiling_lamps(x1 - x0, z1 - z0, look):
 		_beam(Vector3(mid.x + p.x, F + h - float(Room.DROP[look]) - 0.05, mid.y + p.y), Vector3(mid.x + p.x, 0.0, mid.y + p.y), color, 62.0, lamps[0], lamps[1])
@@ -169,7 +172,10 @@ func _switch(n: int, x: float, z: float, yaw: float) -> void:
 
 
 func _sign(look: int, x: float, y: float, z: float, yaw: float) -> void:
-	k.b("hw_sign", x, z, yaw, {"loose": true, "look": look, "y": y})
+	if look == 10:   # (a plate that hangs over the dado's rail: just clear of its face)
+		x += sin(deg_to_rad(yaw)) * 0.005
+		z += cos(deg_to_rad(yaw)) * 0.005
+	k.b("hw_sign", snappedf(x, 0.001), snappedf(z, 0.001), yaw, {"loose": true, "look": look, "y": y})
 
 
 func P(id: String, x: float, z: float, yaw := -1.0, y := 0.0, more := {}) -> void:
@@ -242,8 +248,8 @@ func _plan() -> void:
 	_wall("window", true, 22.0, -7.75, 10.5, 180.0, 6.9, PACKING)
 	_wall("wall", true, 22.0, 0.0, 5.0, 180.0, 6.9, PACKING)
 	_wall("window", true, 22.0, 7.75, 10.5, 180.0, 6.9, PACKING)
-	_side(false, -13.0, 3.0, 22.0, 90.0, 6.9, PACKING)
-	_side(false, 13.0, 3.0, 22.0, 270.0, 6.9, PACKING)
+	_side(false, -13.0, 3.0, 22.0, 90.0, 6.9 - LESS, PACKING)
+	_side(false, 13.0, 3.0, 22.0, 270.0, 6.9 - LESS, PACKING)
 	_top(-13, 3, 13, 22, 6.5, 1, WARM, [9.0, 1.1, 0.5], "off")
 	_shell(-27, -23, -13, -8, 6.4, FOUNDRY, ["wall", "wall", "wall", "wall"], "#ffc38a", [8.5, 0.6, 0.22])   # (the dark room, lit by its gold)
 	_shell(13, -23, 27, -8, 5.0, WORKSHOP, ["window", "wall", "wall", "window"], PALE, [8.0, 1.0, 0.5])
@@ -283,6 +289,9 @@ func _hall() -> void:
 			[-11.85, -4.65, 10.9, 2.1, 90, 1], [-11.85, -10.85, 1.5, 2.1, 90, 2], [-11.85, -12.05, 0.9, 2.1, 90, 1], [-11.85, -13.2, 1.4, 2.1, 90, 2], [-11.85, -16.15, 4.5, 2.1, 90, 1], [-11.85, -19.6, 2.4, 2.1, 90, 1],
 			[11.85, -19.65, 2.3, 2.1, 270, 1], [11.85, -17.1, 2.8, 2.1, 270, 1], [11.85, -14.1, 3.2, 2.1, 270, 2], [11.85, -5.85, 13.3, 2.1, 270, 1],
 			[-7.1, -13.2, 7.4, 1.4, 0, 0], [7.1, -13.2, 7.4, 1.4, 0, 0]]:
+		if e[1] == 1.85:   # (up to the wall and not into it: under the arcade one sees the wall's top)
+			e[1] = 1.821
+			e[3] = 2.042
 		k.b("hw_catwalk", e[0], e[1], e[4], {"loose": true, "y": y, "look": e[5], "size": [snappedf(e[2] / 3.0, 0.0001), 1.0, snappedf(e[3] / 2.2, 0.0001)]})
 	B("hw_stair", -10.2, -8.0, 90)
 	B("hw_stair", 10.2, -17.8, 270)
@@ -369,7 +378,7 @@ func _rail(z: float, y: float, boards: float) -> void:
 
 
 func _packing() -> void:
-	B("mu_doors", 0, 21.83, 180, {"look": 1})
+	B("mu_doors", 0, 21.825, 180, {"look": 1})
 	_rail(14.0, 4.3, 6.5 + float(Room.UP[1]))
 	# two long racks across the room and two short ones beyond, the big crates in the way of who looks from the one side door to the other
 	for e: Array in [[-8.2, 10.4], [-5.1, 10.4], [5.1, 10.4], [8.2, 10.4], [-7.6, 15.6], [7.6, 15.6]]:

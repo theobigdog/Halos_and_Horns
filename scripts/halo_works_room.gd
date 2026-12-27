@@ -91,7 +91,8 @@ static func holes(w: float, h: float, room: int, what: String) -> Array:
 		"vent": return [[-VENT.x * 0.5, VENT.x * 0.5, 0.0, VENT.y, 0.0]]
 		"belt", "belt_low":
 			var b := BELT if what == "belt" else BELT_LOW
-			return [[-BELT_X - b.x * 0.5, -BELT_X + b.x * 0.5, BELT_Y, BELT_Y + b.y, 0.0], [BELT_X - b.x * 0.5, BELT_X + b.x * 0.5, BELT_Y, BELT_Y + b.y, 0.0]]
+			var foot := BELT_Y - 0.004   # (the belt runs over the frame, not in one plane with it)
+			return [[-BELT_X - b.x * 0.5, -BELT_X + b.x * 0.5, foot, BELT_Y + b.y, 0.0], [BELT_X - b.x * 0.5, BELT_X + b.x * 0.5, foot, BELT_Y + b.y, 0.0]]
 		"window", "arcade":
 			var out := []
 			var n := maxi(roundi(w / BAY), 1)
@@ -566,8 +567,9 @@ static func rail(k: Dictionary, a: Vector3, b: Vector3, skip := 0, each := 1.4) 
 		if (i == 0 and skip & 1) or (i == n and skip & 2):
 			continue
 		var p := a.lerp(b, float(i) / n)
-		R._bar(st, p + Vector3(0, RAIL_H * 0.5 - 0.005, 0), Vector3.BACK, Vector3.RIGHT, Vector3(0.036, RAIL_H - 0.02, 0.036), STEEL_DARK, true)
-		F.board(st, p + Vector3(0, 0.006, 0), Vector3(0.1, 0.012, 0.1), STEEL_DARK, 1, 0.002, 0.0)
+		var less := 0.003 if i == n else 0.0   # (where the next stretch begins its first post stands round this last one, not in one plane with it)
+		R._bar(st, p + Vector3(0, RAIL_H * 0.5 - 0.005, 0), Vector3.BACK, Vector3.RIGHT, Vector3(0.036 - less * 2.0, RAIL_H - 0.02 - less * 2.0, 0.036 - less * 2.0), STEEL_DARK, true)
+		F.board(st, p + Vector3(0, 0.006 - less * 0.5, 0), Vector3(0.1 - less * 2.0, 0.012 - less, 0.1 - less * 2.0), STEEL_DARK, 1, 0.002, 0.0)
 
 
 # What of a railing is solid: three thin bars, so that a shot passes and a body doesn't.
