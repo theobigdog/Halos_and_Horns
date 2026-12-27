@@ -98,7 +98,7 @@ func _side(along_x: bool, line: float, a: float, b: float, yaw: float, h: float,
 			k.said.append("an opening at %.1f on line %.1f does not fit between %.1f and %.1f" % [g[0], line, at, b])
 		if g0 - at > 0.05:
 			_wall("wd_wall", along_x, line, (at + g0) * 0.5, g0 - at, yaw, h, look, y)
-		_wall("wd_opening", along_x, line, g[0], g[1], yaw, h, Shapes.WALK_IN if look == KITCHEN and not along_x and line == 12.0 and g[0] < -9.0 else look + (4 if g[2] else 0), y)   # (the cold store's doors open into the kitchen)
+		_wall("wd_opening", along_x, line, g[0], g[1], yaw, h, (Shapes.WALK_IN_BACK if g[0] < -20.0 else Shapes.WALK_IN) if look == KITCHEN and not along_x and line == 12.0 and g[0] < -9.0 else look + (4 if g[2] else 0), y)   # (the cold store's doors open into the kitchen; by the stairs one is folded back, or no angel gets past it)
 		at = g0 + float(g[1])
 	if b - at > 0.05:
 		_wall("wd_wall", along_x, line, (at + b) * 0.5, b - at, yaw, h, look, y)

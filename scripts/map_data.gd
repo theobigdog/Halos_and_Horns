@@ -591,7 +591,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
-			if p["kind"] == "wd_opening":   # (the ninth has the walk-in's door: Dec 27)
+			if p["kind"] == "wd_opening":   # (the last two have the walk-in's door: Dec 27)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.WellDonePieces.looks("wd_opening").size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "MuseumPieces"):   # (sixteen labels, eleven signs: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.MuseumPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))

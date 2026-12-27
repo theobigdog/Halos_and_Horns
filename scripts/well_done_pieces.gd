@@ -31,7 +31,8 @@ const SIZES := {
 const LOOKS := {
 	"wd_wall": ["Kitchen: gray tile", "Dining room: walnut and damask", "Freezer: frosted panels", "Storeroom: limewashed brick"],
 	"wd_opening": ["Doorway, kitchen", "Doorway, dining room", "Doorway, freezer", "Doorway, storeroom",
-			"Low hatch, kitchen", "Low hatch, dining room", "Low hatch, freezer", "Low hatch, storeroom", "Doorway, kitchen, to a walk-in freezer (its door open)"],
+			"Low hatch, kitchen", "Low hatch, dining room", "Low hatch, freezer", "Low hatch, storeroom", "Doorway, kitchen, to a walk-in freezer (its door open)",
+			"Doorway, kitchen, to a walk-in freezer (its door folded back)"],
 	"wd_ceiling": ["Pressed copper", "Walnut coffers", "Frosted panels", "Boards on joists"],
 	"wd_oven": ["Glowing", "Glowing, bread on the runners", "Cooling down"],
 	"wd_rack": ["Timber", "Steel", "Steel, frosted"],
@@ -289,8 +290,8 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 		"wd_opening":
 			var o: Rect2 = Shapes.hole(d.x, d.y, Shapes.is_hatch(look))
 			var out := [_box(-d.x * 0.5, o.position.x, 0.0, d.y, -ht, ht), _box(o.end.x, d.x * 0.5, 0.0, d.y, -ht, ht), _box(o.position.x, o.end.x, o.end.y, d.y, -ht, ht)]
-			if look == Shapes.WALK_IN:   # the cold store's door
-				for e: Array in Shapes.cold_leaves(o):
+			if look >= Shapes.WALK_IN:   # the cold store's door
+				for e: Array in Shapes.cold_leaves(o, look == Shapes.WALK_IN_BACK):
 					var at: Transform3D = e[0]
 					out.append(_turned(at * Vector3(e[1] * (e[2] + e[3]) * 0.5, e[4] * 0.5, -0.06), Vector3(e[3] - e[2], e[4], 0.14), at.basis))
 			elif Shapes.is_hatch(look):   # its slide, run up over it

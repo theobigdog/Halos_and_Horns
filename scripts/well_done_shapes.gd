@@ -337,6 +337,7 @@ static func hole(w: float, h: float, hatch: bool) -> Rect2:
 
 
 const WALK_IN := 8                      # an opening's look: the kitchen's doorway with the cold store's door on it
+const WALK_IN_BACK := 9                 # and that door hinged on the other side and folded back on the wall, where it would stand in the way
 
 static func is_hatch(look: int) -> bool:
 	return look >= 4 and look < WALK_IN
@@ -344,15 +345,15 @@ static func is_hatch(look: int) -> bool:
 
 static func opening(k: Dictionary, w: float, h: float, look: int) -> void:
 	var hatch := is_hatch(look)
-	var room := look % 4
+	var room := 0 if look >= WALK_IN else look % 4
 	var o := hole(w, h, hatch)
 	wall(k, w, h, room, o)
 	var back := -HT - 0.005
 	match room:
 		0:
 			_frame(FK.s(k, "x_steel"), o, [[-0.13, HT, 0.1], [-0.13, HT + 0.022, 0.2], [-0.126, HT + 0.026, 0.3], [-0.02, HT + 0.026, 0.1, true], [-0.008, HT + 0.022, 0.4], [0.0, HT + 0.01, 0.4], [0.0, back, 0.1, true]], STEEL)
-			if look == WALK_IN:
-				_cold_door(k, o)
+			if look >= WALK_IN:
+				_cold_door(k, o, look == WALK_IN_BACK)
 			elif not hatch:   # rubber where the trolleys hit
 				for sg: float in [-1.0, 1.0]:
 					F.board(FK.s(k, "x_lacquer"), Vector3(sg * (o.size.x * 0.5 + 0.065), 0.42, HT + 0.032), Vector3(0.1, 0.5, 0.02), BLACK, 1, 0.006, 0.0)
@@ -416,23 +417,24 @@ static func _slide(k: Dictionary, room: int, o: Rect2) -> void:
 # The walk-in's door, on the kitchen's side of the wall, for a cold store's door opens outward: nobody is shut in by what they stacked
 # behind it. Its leaves (two over a wide opening), each [its pin, which way it runs from there, from, to, how high]. A leaf lies along
 # x from its pin, its outside on z = 0 and the seal behind; shut it laps the frame all round, open it stands clear of the way.
+# Folded back it lies along the wall, its inside to the room.
 const LEAF := 0.11
 const PIN := 0.145                      # the pin beside the opening
 const LAP := 0.1                        # how far a shut leaf lies over the frame
 
-static func cold_leaves(o: Rect2) -> Array:
+static func cold_leaves(o: Rect2, back := false) -> Array:
 	var wide := o.size.x > 2.4
 	var out := []
-	for s: float in ([1.0, -1.0] if wide else [1.0]):
-		var pin := Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0 * s)), Vector3(-s * (o.size.x * 0.5 + PIN), 0.025, HT + 0.165))
+	for s: float in ([1.0, -1.0] if wide else ([-1.0] if back else [1.0])):
+		var pin := Transform3D(Basis(Vector3.UP, deg_to_rad((-180.0 if back else -90.0) * s)), Vector3(-s * (o.size.x * 0.5 + PIN), 0.025, HT + 0.165))
 		out.append([pin, s, PIN - LAP, o.size.x * 0.5 + PIN - 0.004 if wide else o.size.x + PIN + LAP, o.end.y + 0.05])
 	return out
 
 
-static func _cold_door(k: Dictionary, o: Rect2) -> void:
+static func _cold_door(k: Dictionary, o: Rect2, back: bool) -> void:
 	var s := FK.s(k, "x_steel")
 	var rubber := FK.s(k, "x_lacquer")
-	for e: Array in cold_leaves(o):
+	for e: Array in cold_leaves(o, back):
 		var at: Transform3D = e[0]
 		var sg: float = e[1]
 		var h: float = e[4]
@@ -462,7 +464,7 @@ static func _cold_door(k: Dictionary, o: Rect2) -> void:
 		FK.sweep(s, [at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.018), at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.065)], [0.014, 0.014], al(STEEL, 0.7), 10)
 		FK.sweep(rubber, [at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.06), at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.085)], [0.042, 0.042], RELEASE, 16)
 	if o.size.x <= 2.4:   # what the latch bites on, beside the frame
-		F.board(s, Vector3(o.size.x * 0.5 + 0.16, 1.125, HT + 0.06), Vector3(0.05, 0.2, 0.13), al(STEEL, 0.5), 1, 0.008, 0.0)
+		F.board(s, Vector3((o.size.x * 0.5 + 0.16) * (-1.0 if back else 1.0), 1.125, HT + 0.06), Vector3(0.05, 0.2, 0.13), al(STEEL, 0.5), 1, 0.008, 0.0)
 
 
 # ---------------------------------------------------------------- ceilings (hung up from their origin, the underside)
