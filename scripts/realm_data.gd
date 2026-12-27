@@ -38,6 +38,17 @@ const CARDS := {
 }
 enum { SPOT, SIZE, TIME, SKY, ERA, LINE, CAPTION }
 
+# Community maps that have a card too (Dec 26). They stay in the harbor; the card is the game's own and goes by the map's NAME,
+# which stands where the others say where they lie: saving the map again keeps it, giving it another name loses it. (By the name,
+# because that is all a guest is sent of a community map: map_vote.gd.) The rest as above, and the pictures lie with the others:
+# tools/realm_cards.sh <id> <the map's file>.
+const HARBOR_CARDS := {
+	"battleground": ["Battleground", "64 m across", "Dusk", "Clear", "old",
+			"Medieval village on one side, hell on the other. The tavern is still open, and so is the argument.", "The village", "The other side"],
+	"holy_haven": ["Muffy's Holy Haven", "104 m across", "Day and night", "Sunny", "new",
+			"A small town in heaven with a chapel, a playground and lovely neighbors. A whole day takes five minutes.", "The town", "The chapel"],
+}
+
 static var _doc := {}
 static var _heads := {}     # community maps: path -> [its time, what its file says of it]
 
@@ -80,11 +91,22 @@ static func _small(words: String) -> String:
 	return words if words.begins_with("Saturday") else words.to_lower()
 
 
+# The id in HARBOR_CARDS of a community map with this name, or "". (Two files with the same name are listed as "Name  [file]":
+# MapData.list_maps.)
+static func harbor_id(name: String) -> String:
+	for id: String in HARBOR_CARDS:
+		if HARBOR_CARDS[id][SPOT] == name.get_slice("  [", 0):
+			return id
+	return ""
+
+
 # A map as a card shows it: {"path", "name", "land", "under", "pic", "by"}. `path` "" with `by`: somebody else's community map.
 static func card(path: String, name: String, by := "") -> Dictionary:
 	var at := place(path) if path != "" else {}
 	if at.is_empty():
-		return {"path": path, "name": name, "land": "harbor", "by": by, "under": "Community Harbor" + (", by " + by if by != "" else ""), "pic": ""}
+		var id := harbor_id(name)
+		return {"path": path, "name": name, "land": "harbor", "by": by, "under": "Community Harbor" + (", by " + by if by != "" else ""),
+				"pic": "cards/%s_1" % id if id != "" else ""}
 	var words: Array = CARDS.get(at["id"], [])
 	var land: String = {"angel": "Holy Horizon", "amp": "Human Heartland", "demon": "Heinous Hellscape"}[at["land"]]
 	return {"path": path, "name": name, "land": at["land"], "by": "", "under": land + (", " + _small(words[TIME]) if not words.is_empty() else ""),

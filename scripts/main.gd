@@ -990,7 +990,7 @@ func _show_map_names() -> void:
 		notes.append("saved by " + MapData.saved_note(map_data))
 	_map_button.tooltip_text = "Pick another map" + ("\n%s: %s" % [called, ", ".join(notes)] if not notes.is_empty() else "")
 	if DisplayServer.get_name() != "headless":
-		load("res://scripts/realm_art.gd").thumb(map_path, func(t: Texture2D): _map_button.icon = t)
+		load("res://scripts/realm_art.gd").thumb(map_path, func(t: Texture2D): _map_button.icon = t, called)
 
 
 func _next_map_picked() -> void:
