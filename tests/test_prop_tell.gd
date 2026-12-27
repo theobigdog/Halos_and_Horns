@@ -655,6 +655,7 @@ const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how 
 	[2, "crate", "barrel", 0.454, 0.026, -0.268, 0.0, Vector3(7.5, 0, -0.29)],
 	[1, "crate", "barrel", 0.377, 0.103, 0.088, 0.0, Vector3(9.36, 0, 1.12)],
 	[1, "crate", "crate", 0.605, 0.086, -0.138, 1.2, Vector3(9.92, 0, -0.29)],
+	[1, "books", "crate", 0.476, 0.425, -0.272, 0.0, Vector3(5.1423, 0, 0.1957)],   # (off the crate and back up onto the ledge)
 	[0, "barrel", "barrel", 0.438, 0.121, -0.388, 1.2, Vector3(8.9018, 0, -0.9151), Vector3(2.8, 0, -2.9)],
 ]
 

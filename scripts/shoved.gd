@@ -173,21 +173,26 @@ func step(delta: float, ride: Vector3) -> void:
 	_going = Vector3(v.x, 0.0, v.z)
 	if _k.grounded:
 		_over_a_curb(Vector3(v.x, 0.0, v.z) * delta)
+	# (in the air as well: off a ledge, and thrown back by something before it is far down, it is up there again once its middle is. Dec 27: our side
+	# met the ledge first, and we fell where the real one lay on it, up to 1.7 m away)
+	elif _k.vel.y < 0.0 and _k.heading() == null and _over_a_curb(Vector3(v.x, 0.0, v.z) * delta):
+		_p.velocity.y = 0.0   # (onto it first, or we would be down beside it again)
 
 
 # A curb, or a seam between two floors: the prop is up on it when its middle gets there, but our side would stop at it.
-func _over_a_curb(move: Vector3) -> void:
+func _over_a_curb(move: Vector3) -> bool:
 	var from := _p.global_transform
 	var hit := KinematicCollision3D.new()
 	if move.length() < 0.0005 or not _p.test_move(from, move, hit) or not Knock._map_piece(hit.get_collider()):
-		return
+		return false
 	for lift: float in [0.03, 0.12, CURB]:
 		var up := from.translated(Vector3.UP * lift)
 		if not _p.test_move(from, Vector3.UP * lift) and not _p.test_move(up, move):
 			if _p.test_move(up.translated(move), Vector3.DOWN * lift, hit):
 				lift += hit.get_travel().y
 			_p.global_position.y += lift + 0.001
-			return
+			return true
+	return false
 
 
 # After our move: what stopped us, and what holds us up.
