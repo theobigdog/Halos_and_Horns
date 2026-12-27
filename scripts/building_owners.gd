@@ -415,6 +415,10 @@ const OF := {
 	"tn_lift": "OfficePieces",
 	"tn_speaker": "OfficePieces",
 	"tn_small": "OfficePieces",
+	"basalt_hill": "SwampPieces",
+	"basalt_ring": "SwampPieces",
+	"basalt_tall": "SwampPieces",
+	"basalt_road": "SwampPieces",
 }
 
 const SCALABLE := {
@@ -730,4 +734,8 @@ const SCALABLE := {
 	"tn_lift": true,
 	"tn_speaker": true,
 	"tn_small": true,
+	"basalt_hill": true,
+	"basalt_ring": true,
+	"basalt_tall": true,
+	"basalt_road": true,
 }

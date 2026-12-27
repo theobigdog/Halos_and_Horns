@@ -3,7 +3,7 @@
 # for finished pieces, at the size and place those will have.
 #   godot --headless --path . -s res://tools/new_maps/lava_swamp_cover.gd -- --base=C:/.../base.json --out=res://maps/lava_swamp.json [--routes=C:/.../routes.json]
 # --base is the map as it was before (git show dde761fc:maps/lava_swamp.json): its pieces are all kept as they are, the new ones go after
-# them. --routes writes the ways up, for a body to try. Every place and number is a first guess. Not used by the game.
+# them. --routes writes the ways up, for a body to try. Afterwards swamp_field_swap.gd puts the finished structures in for their blocks. Every place and number is a first guess. Not used by the game.
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")

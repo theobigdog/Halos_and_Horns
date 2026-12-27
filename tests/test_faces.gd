@@ -102,6 +102,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
+		"basalt_hill", "basalt_ring", "basalt_tall", "basalt_road",   # (Dec 27: swamp_field.gd, sculpted parts put together)
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
 		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage",   # (Dec 25: well_done_pieces.gd)

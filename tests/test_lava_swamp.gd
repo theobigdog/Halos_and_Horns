@@ -8,6 +8,7 @@ const Backdrop = preload("res://scripts/backdrop.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Swamp = preload("res://scripts/lava_swamp.gd")
 const Pieces = preload("res://scripts/swamp_pieces.gd")
+const Field = preload("res://scripts/swamp_field.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const Graphics = preload("res://scripts/graphics.gd")
@@ -47,6 +48,7 @@ func _run() -> void:
 	await _solid_land()
 	await _scatter()   # (before _stump, which leaves a floor at 0 behind)
 	_pieces()
+	_columns()
 	await _title_ground()
 	await _stump()
 	print("lava swamp: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
@@ -229,9 +231,53 @@ func _pieces() -> void:
 		var bad := 0
 		for c: Color in (Pieces.mesh(kind).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray):
 			bad += 1 if is_nan(c.r) or is_nan(c.a) else 0
-		check(ok and HB.KINDS.has(kind) and bad == 0 and tris[0] < tris[1] and tris[1] < 32000 and s.y > 1.0 and s.y < 15.0,
+		check(ok and HB.KINDS.has(kind) and bad == 0 and tris[0] < tris[1] and tris[1] < (40000 if Field.has(kind) else 32000) and s.y > 1.0 and s.y < 15.0,
 				"%s: %d looks, %d triangles on Low, %d on High, %.1f m tall" % [kind, Pieces.looks(kind).size(), tris[0], tris[1], s.y])
 	Graphics.quality = was
+
+
+# The basalt columns stand where the map's ways up were worked out on plain blocks (tools/swamp_field_layout.json): what holds you up is as
+# high as those were, and what is drawn is within a few cm of it, on top and between them, where a demon squeezes through.
+func _columns() -> void:
+	var rough: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/swamp_field_layout.json"))
+	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/swamp_field_places.json"))
+	var m: Dictionary = MapData.load_file("res://maps/lava_swamp.json")
+	for group: String in places:
+		if not group.begins_with("pylon"):
+			continue
+		var to: Dictionary = places[group]
+		var here: Array = m["pieces"].filter(func(p: Dictionary) -> bool: return p.get("kind", "") == to["kind"] and MapData.vec(p["pos"]).distance_to(MapData.vec(to["pos"])) < 0.01)
+		var left: int = m["pieces"].filter(func(p: Dictionary) -> bool: return p.get("group", "") == group).size()
+		var back := Transform3D(Basis.from_euler(MapData.rot_rad(to)), MapData.vec(to["pos"])).affine_inverse()
+		var drawn: TriangleMesh = Pieces.mesh(to["kind"]).generate_triangle_mesh()
+		var hulls: Array = Pieces.solids(to["kind"])
+		var solid := 0.0
+		var top := 0.0
+		var side := 0.0
+		for i in range(0, rough[group].size(), 3):
+			var b: Array = rough[group][i]
+			var at: Vector3 = back * Vector3(b[0][0], float(b[0][1]) + float(b[1][1]) * 0.5, b[0][2])
+			var turn: Basis = back.basis * Basis(Vector3.UP, deg_to_rad(b[2][1]))
+			var near := INF
+			for h: ConvexPolygonShape3D in hulls:
+				var box := AABB(h.points[0], Vector3.ZERO)
+				for q in h.points:
+					box = box.expand(q)
+				near = minf(near, maxf(Vector2(box.get_center().x - at.x, box.get_center().z - at.z).length(), absf(box.end.y - at.y)))
+			solid = maxf(solid, near)
+			for k in 7:
+				var from := at + (turn * Vector3(0.55, 0, 0).rotated(Vector3.UP, k * PI / 3.0) if k < 6 else Vector3.ZERO)
+				var hit := drawn.intersect_ray(from + Vector3.UP, Vector3.DOWN)
+				top = maxf(top, 9.0 if hit.is_empty() else absf((hit["position"] as Vector3).y - at.y))
+			for k in 6:      # (where two columns face each other, half a metre apart: at the lava and at a demon's middle)
+				var out := turn * Vector3(1, 0, 0).rotated(Vector3.UP, k * PI / 3.0)
+				for y: float in [-0.3, 0.1, 0.5]:
+					if y > at.y - 0.15:
+						continue
+					var hit := drawn.intersect_ray(Vector3(at.x, y, at.z) + out * (float(b[1][0]) * 0.5 + 0.25), -out)
+					side = maxf(side, 9.0 if hit.is_empty() else absf((hit["position"] - Vector3(at.x, y, at.z)).dot(out) - float(b[1][0]) * 0.5))
+		check(here.size() == 1 and left == 0, "%s: a finished %s stands on the map, none of its blocks" % [group, to["kind"]])
+		check(solid < 0.03 and top < 0.04 and side < 0.06, "...its columns' tops and places as they were (%.0f mm off), drawn within %.0f mm on top and %.0f mm on the sides" % [solid * 1000, top * 1000, side * 1000])
 
 
 # Walks a body of radius r and height `tall` along `line`, stepping up 0.5 m as a player does. [did it get there, how far short, where it ended]

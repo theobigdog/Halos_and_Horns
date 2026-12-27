@@ -320,6 +320,9 @@ const KINDS := {
 	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
 	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
 	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
+	# (Dec 27: the lava swamp's playing field: swamp_field.gd, by way of swamp_pieces.gd; labels as in their KINDS)
+	"basalt_hill": "Basalt columns (a hill to climb)", "basalt_ring": "Basalt columns (a ring with a hollow)", "basalt_tall": "Basalt columns (tall)",
+	"basalt_road": "Basalt columns (up to a road)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -493,7 +496,7 @@ static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
-		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
+		or kind in AshStone.KINDS or (SwampPieces.has(kind) and not SwampPieces.walk_in(kind)) \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
