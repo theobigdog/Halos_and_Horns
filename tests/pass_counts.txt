@@ -1,6 +1,7 @@
 armoury 37 27
 ash_day 176 145
 auras 425 53
+awning 44 13
 ball_floor 28 100
 band 82 51
 basics 28 184
@@ -37,6 +38,7 @@ dungeon 24 13
 eaves 70 38
 edges 36 68
 effects 153 30
+electronics 119 8
 even_pictures 6 40
 faces 865 685
 fair_doors 132 25
@@ -55,6 +57,7 @@ griefer 44 7
 ground_pull 22 53
 ground_shapes 54 22
 guest_map 62 179
+haven 72 15
 heads 8 233
 home_facing 77 20
 honest_moves 78 173
@@ -83,6 +86,7 @@ map_vote_net.sh 16 138
 map_vote_net.sh:relay 16 125
 maps.sh 52 680
 models 1826 211
+mouse_hold 14 10
 movers 91 60
 movers_net.sh 33 75
 movers_net.sh:relay 33 82
