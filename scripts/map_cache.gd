@@ -42,6 +42,8 @@ const STORES := {
 	"disco": ["_cache"],
 	"carousel": ["_figures"],
 	"classic_props": ["_cache"],
+	"lost_pieces": ["_cache"],                   # kind, look, size
+	"lost_props": ["_cache"],                    # the prop's name
 	"crooked_crypt": ["_cache", "_skull_cache", "_fine_cache"],
 	"chapel_dress": ["_cache"],
 }

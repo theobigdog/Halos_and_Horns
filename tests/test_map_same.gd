@@ -67,6 +67,14 @@ func _own_map() -> Dictionary:
 	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
 		put.call({"type": "building", "kind": k, "look": 1})
 	put.call({"type": "bouncy_super"})
+	for k in load("res://scripts/lost_pieces.gd").KINDS:   # (the lost-property warehouse, lost_pieces.gd: made again at their size)
+		put.call({"type": "building", "kind": k, "look": 0})
+	for e in [["lf_barn", 1, [1, 1, 1]], ["lf_wall", 0, [1.9067, 0.925, 1]], ["lf_opening", 0, [1.2, 0.925, 1]], ["lf_hatch", 0, [0.8, 1, 1]], ["lf_vent", 0, [1, 0.925, 1]], ["lf_beltgate", 0, [1, 0.925, 1]],
+			["lf_deck", 0, [6.1, 1, 0.8]], ["lf_rail", 0, [4.6667, 1, 1]], ["lf_rack", 1, [1, 1, 1]], ["lf_rack", 2, [1, 1, 1]], ["lf_rack", 3, [0.3323, 1, 1]], ["lf_post", 1, [1, 1, 1]], ["lf_umbrella", 3, [1, 1, 1]],
+			["lf_sign", 4, [1, 1.53, 1]], ["power_button_bell", 0, [1, 1, 1]], ["power_button_bell", 2, [1, 1, 1]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for k in load("res://scripts/lost_props.gd").SPECS:
+		put.call({"type": "prop", "prop": k})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)
 	for b in [["edge_stone", 0.14, 0.15], ["edge_fence", 0.3, 0.1], ["edge_quartz", 0.3, 0.22], ["edge_hedge", 0.38, 0.32], ["border_wall", 3.4, 0.7], ["hedge_tall_thorn", 2.6, 1.0]]:
