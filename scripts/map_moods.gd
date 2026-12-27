@@ -3,6 +3,7 @@
 # A mood is made for one time of day and one weather ("any": all of them). When a round's rules set another time, or a map turns through
 # day and night, the game's own light comes back; under another weather the mood keeps its colors but the sky does as that weather says.
 # "look": any keys of Graphics.TIMES, and "fill_color" (the light in the shadows), "mist" (the light shafts' haze on High).
+# "shade" with "sky_light" (0..1): the light in the shadows is this color, and only so much of the sky's: rooms under a colored sky.
 # "sky": any keys of Graphics.WEATHER. New moods go at the end. First guesses, all of them.
 extends RefCounted
 
@@ -46,6 +47,12 @@ const MOODS := {
 			"top": Color(0.03, 0.007, 0.14), "mid": Color(0.54, 0.088, 0.066), "horizon": Color(1.4, 0.45, 0.05), "ground": Color(0.2, 0.09, 0.17),
 			"cloud": Color(0.25, 0.04, 0.2), "ambient": 1.35, "fog": Color(0.3, 0.09, 0.2), "exposure": 1.1, "mist": Color(1.0, 0.62, 0.78), "stars": 0.25},
 		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.6}},
+	# Take a Number (Dec 26): hell's waiting room, a quarter past two for ever. Orange over the lava outside; inside, pale and flat and a little green.
+	"office_hours": {"time": "any", "weather": "any",
+		"look": {"sun_rot": -50.0, "sun_color": Color(1.0, 0.62, 0.36), "sun_energy": 0.0, "fill": 0.10, "fill_color": Color(0.93, 0.97, 0.88),
+			"top": Color(0.30, 0.10, 0.06), "mid": Color(0.62, 0.22, 0.09), "horizon": Color(1.0, 0.50, 0.20), "ground": Color(0.24, 0.09, 0.05),
+			"cloud": Color(0.62, 0.30, 0.18), "ambient": 0.80, "shade": Color(0.75, 0.78, 0.76), "sky_light": 0.10, "fog": Color(0.42, 0.17, 0.08), "exposure": 1.04, "mist": Color(1.0, 0.72, 0.5), "stars": 0.0},
+		"sky": {"clouds": 0.7, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 
 

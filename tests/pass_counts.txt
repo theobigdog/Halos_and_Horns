@@ -72,6 +72,7 @@ lobby_ready 71 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
+map_deal 14 12
 map_edge 240 48
 map_faces 20 245
 map_later 29 69
@@ -97,6 +98,7 @@ net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94
+office 12 12
 on_end 36 120
 over_fit 6 38
 own_faces 20 193
@@ -117,7 +119,7 @@ props 127 46
 push_gate 73 30
 quick_presses 44 39
 quit 21 47
-realm_map 211 67
+realm_map 253 67
 relay_drop 21 85
 resized 47 32
 resort_pool 15 25
