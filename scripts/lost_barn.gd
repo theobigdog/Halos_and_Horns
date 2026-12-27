@@ -288,8 +288,9 @@ static func _lights(k: Dictionary, lay: Callable, aisle: bool, sg: float, bays: 
 			F.board(tb, mid + tilt * Vector3(s * (LIGHT.x * 0.5 + 0.02), 0.06, 0), Vector3(0.07, 0.34, LIGHT.y + 0.1), LIME, 2, 0.008, 0.0, tilt)
 			F.board(tb, mid + tilt * Vector3(0, 0.06, s * (LIGHT.y * 0.5 + 0.02)), Vector3(LIGHT.x - 0.02, 0.34, 0.07), LIME, 0, 0.008, 0.0, tilt)
 		F.board(tb, mid + tilt * Vector3(0, 0.12, 0), Vector3(0.09, 0.07, LIGHT.y), LIME, 2, 0.006, 0.0, tilt)
+		var under := Transform3D(Basis(tilt.x, tilt.z, -tilt.y), mid)   # (looking down: nobody sees their tops)
 		for i in 3:
-			F.board(thin, mid + tilt * Vector3(0, 0.125, LIGHT.y * ((i + 1) / 4.0 - 0.5)), Vector3(LIGHT.x, 0.05, 0.04), LIME, 0, 0.006, 0.0, tilt)
+			bar(thin, under, Rect2(-LIGHT.x * 0.5, LIGHT.y * ((i + 1) / 4.0 - 0.5) - 0.02, LIGHT.x, 0.04), -0.15, -0.1, LIME, true)
 		FK.grp(sky)
 		var p := func(u: float, v: float) -> Array: return [mid + tilt * Vector3(LIGHT.x * (u - 0.5), 0.17, LIGHT.y * (v - 0.5)), Color(1, 1, 1, 0.6), Vector2(u * 2.0 + x * 2.0, v * 4.0 + sg * 9.0 + (0.0 if aisle else 40.0))]
 		FK.quad(sky, p.call(0.0, 0.0), p.call(1.0, 0.0), p.call(1.0, 1.0), p.call(0.0, 1.0), Vector3.DOWN)
