@@ -16,3 +16,6 @@ pipe organ   Versilian Community Sample Library: word_a, caught. https://github.
 contrabass   VSCO 2 Community Edition (Versilian Studios): fear_2. https://github.com/sgossner/VSCO-2-CE
 trumpet      VSCO 2 Community Edition: angel_trumpet_a
 snare        Karoryfer Samples, "Frankensnare": stomp_1 to 3. https://github.com/sfzinstruments/karoryfer.frankensnare
+bicycle bell freesound.org 405628, "Bike bell 1" by pallen33: bicycle_bell. https://freesound.org/people/pallen33/sounds/405628/
+bicycle horn freesound.org 468441, "Honk! (Vintage Bicycle Horn)" by Breviceps: bulb_horn. https://freesound.org/people/Breviceps/sounds/468441/
+(both cut by tools/sound_lab/bike_bell_horn.py)
