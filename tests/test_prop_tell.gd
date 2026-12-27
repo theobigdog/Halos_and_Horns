@@ -859,8 +859,10 @@ func _down_a_bank() -> void:
 func _on_a_ledge() -> void:
 	var z := LANES + [6.0]
 	const UP := 1.5
-	for b: Array in [[69.0, 0.2, [["books", -2.4, 0.0, true], ["books", -1.8, 1.5, false], ["crate", -2.1, 1.5, false]]],
-			[65.0, 0.35, [["books", -2.1, 1.5, true], ["books", -3.3, 1.5, false], ["crate", -3.0, 0.0, false]]]]:   # (how steep, how deep the ledge is)
+	for b: Array in [[69.0, 0.2, [["books", -2.4, 0.0, true], ["books", -1.8, 1.5, false], ["crate", -2.1, 1.5, false],
+				["books", 0.0, 1.0, true, 0.05], ["books", 0.0, 0.3, true, 0.08], ["books", 0.0, 1.0, true, 0.12], ["books", 0.0, 0.3, true, 0.16]]],
+			[65.0, 0.35, [["books", -2.1, 1.5, true], ["books", -3.3, 1.5, false], ["crate", -3.0, 0.0, false],
+				["books", 0.0, 1.0, true, 0.05], ["books", 0.0, 0.3, true, 0.16]]]]:   # (how steep, how deep the ledge is)
 		head("at a ledge of %.2f m" % b[1])
 		var a := deg_to_rad(b[0])
 		var blocks := []
@@ -869,7 +871,7 @@ func _on_a_ledge() -> void:
 			blocks.append(block(Vector3(-4, UP * 0.5, o), Vector3(8, UP, 4)))
 			blocks.append({"type": "block", "pos": [mid.x, mid.y, mid.z], "size": [1.5, 1.0, 4.0], "rot": [0, 0, -float(b[0])]})
 		await start({"size": 60, "pieces": blocks})
-		for c: Array in b[2]:   # (what, how fast at it, how fast up, does it stay there?)
+		for c: Array in b[2]:   # (what, how fast at it, how fast up, does it stay there? straight down: how far from the slant)
 			var m: String = c[0]
 			player.global_position = Vector3(6, 0.02, z[2])
 			await frames(3)
@@ -877,12 +879,12 @@ func _on_a_ledge() -> void:
 			var them := [real(m, Vector3(6, 0, z[0])), bot(m, Vector3(6, 0, z[1])), player, decoy(m, Vector3(6, 0, z[3]))]
 			await frames(20)
 			for w in 4:   # (in the air before it, all at once)
-				them[w].global_position = Vector3(0.75, UP + 0.45, z[w])
+				them[w].global_position = Vector3(c[4] - b[1] if c.size() > 4 else 0.75, UP + 0.45, z[w])
 			var watching := watch.bind(them, 260)
 			for n: Node3D in them:
 				main.bump(n, Vector3(c[1], c[2], 0) * PropLib.shove_mass(m), null)
 			var ways: Array = await watching.call()
-			same("%s at %.1f, %.1f m/s" % [m, -c[1], c[2]], ways, 0.12, 0.04, 0.12, WHO + ["a decoy"])
+			same("%s at %.1f, %.1f m/s%s" % [m, -c[1], c[2], ", %.2f m from the slant" % c[4] if c.size() > 4 else ""], ways, 0.12, 0.04, 0.12, WHO + ["a decoy"])
 			if not table:
 				var end: Transform3D = ways[0][-1]
 				check((end.origin.y > UP) == c[3], "...and the real one %s (its middle %.2f m above the ledge, %.2f m from the slant's foot)" % ["stays up there" if c[3] else "goes over the edge", end.origin.y - UP, end.origin.x + b[1]])
