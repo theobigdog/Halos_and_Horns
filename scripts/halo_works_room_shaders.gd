@@ -52,7 +52,7 @@ const BODY := {
 	vec2 d = min(f, 1.0 - f) * vec2(0.22, 0.073);
 	float h1 = h2(id + 3.7);
 	float h3 = h2(id * 1.7 + 11.0);
-	float vis = seen(9.0, far);
+	float vis = seen(18.0, far);
 	float grit = n2(UV * 90.0) * seen(60.0, far);
 	float big = fb2(UV * 0.9 + 2.0);
 	float edge = min(d.x, d.y) + (n2(UV * 60.0) - 0.5) * 0.004;
@@ -99,9 +99,9 @@ const BODY := {
 	float d = min(y, 1.0 - y) * 0.14;
 	float vis = seen(7.0, far);
 	float h1 = h2(vec2(n, 4.0));
-	float grain = n2(vec2(u * 2.2 + h1 * 40.0, v * 95.0)) * seen(50.0, far);
+	float grain = n2(vec2(u * 2.2 + h1 * 40.0, v * 95.0)) * seen(140.0, far);
 	col *= 0.9 + 0.12 * h1 * vis + 0.07 * grain;
-	col *= 1.0 - 0.5 * vis * (1.0 - smoothstep(0.0015, 0.005, d));
+	col *= 1.0 - 0.5 * vis * (1.0 - smoothstep(0.0015, 0.005 + far * 0.5, d));
 	rough = 0.8;
 """,
 	# Chequered plate: short raised bars, every other one turned; the paint is gone from their backs.

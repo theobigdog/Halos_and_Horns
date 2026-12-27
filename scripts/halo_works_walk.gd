@@ -21,7 +21,7 @@ const STEPS := 19               # treads; the landing is the twentieth
 const TOP_X := 2.1              # where the landing begins
 const HIGH := 4.0
 
-const PLATE := Color(0.42, 0.49, 0.56, 1.0)
+const PLATE := Color(0.43, 0.46, 0.49, 1.0)
 
 
 static func owns(b: String) -> bool:

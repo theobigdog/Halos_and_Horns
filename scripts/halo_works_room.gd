@@ -32,20 +32,20 @@ const PROUD := 0.055                     # how far one stands out
 const ARC := 22                          # sides of a window's arch
 
 const CREAM := Color(0.93, 0.87, 0.74, 0.5)
-const STEEL := Color(0.31, 0.43, 0.56, 1.0)
-const STEEL_DARK := Color(0.2, 0.28, 0.37, 1.0)
+const STEEL := Color(0.36, 0.44, 0.52, 1.0)
+const STEEL_DARK := Color(0.23, 0.285, 0.345, 1.0)
 const GILT := Color(0.93, 0.7, 0.32, 0.15)
 const STONE := Color(0.5, 0.47, 0.44, 0.5)
 const BOARD := Color(0.87, 0.81, 0.69, 1.0)
 # [skirting, dado: how high (0 none), its surface and color, the wall over it: surface and color, columns' color (alpha 0: none), girder's color]
 const LOOK := [
 	[STONE, 1.15, "hr_plaster", Color(0.45, 0.55, 0.64, 0.6), "hr_plaster", CREAM, STEEL, STEEL],
-	[Color(0.27, 0.24, 0.23, 0.5), 0.0, "", Color(), "hr_brick", Color(0.42, 0.225, 0.155, 0.0), Color(0.24, 0.27, 0.31, 1.0), Color(0.24, 0.27, 0.31, 1.0)],
+	[Color(0.27, 0.24, 0.23, 0.5), 0.0, "", Color(), "hr_brick", Color(0.35, 0.225, 0.17, 0.0), Color(0.24, 0.27, 0.31, 1.0), Color(0.24, 0.27, 0.31, 1.0)],
 	[Color(0.36, 0.44, 0.5, 0.5), 2.1, "hr_tile", Color(0.86, 0.9, 0.87, 1.0), "hr_plaster", Color(0.95, 0.92, 0.84, 0.8), Color(0, 0, 0, 0), STEEL],
 	[Color(0.35, 0.33, 0.31, 0.5), 0.0, "", Color(), "hr_brick", Color(0.5, 0.28, 0.2, 0.78), Color(0, 0, 0, 0), STEEL_DARK],
 	[STONE, 1.15, "hr_plaster", Color(0.76, 0.6, 0.36, 0.6), "hr_plaster", CREAM, STEEL, STEEL],
 	[Color(0.24, 0.31, 0.38, 0.5), 1.5, "hr_tile", Color(0.31, 0.46, 0.58, 1.0), "hr_plaster", Color(0.93, 0.88, 0.77, 0.7), Color(0, 0, 0, 0), STEEL],
-	[Color(0.3, 0.27, 0.26, 0.5), 0.0, "", Color(), "hr_brick", Color(0.53, 0.3, 0.2, 0.13), Color(0, 0, 0, 0), Color(0.3, 0.29, 0.28, 1.0)],
+	[Color(0.3, 0.27, 0.26, 0.5), 0.0, "", Color(), "hr_brick", Color(0.47, 0.3, 0.22, 0.13), Color(0, 0, 0, 0), Color(0.3, 0.29, 0.28, 1.0)],
 ]
 
 
@@ -414,13 +414,15 @@ static func _window(k: Dictionary, o: Array, _room: int) -> void:
 	for i in range(1, ny + 1):
 		var y: float = o[2] + (o[3] - o[2]) * i / ny
 		R._bar(st, Vector3(cx, y, 0.0), Vector3.BACK, Vector3.UP, Vector3(0.026 if i < ny else 0.05, w - fr, 0.036), STEEL_DARK, true)
-	# one pane, behind the bars
+	# one pane, behind the bars, with a face for each side
 	var gl := FK.s(k, "hr_glass")
-	FK.grp(gl)
-	for i in range(1, path.size() - 2):
-		FK.tri(gl, [Vector3(path[0].x, path[0].y, 0.0), Color.WHITE, path[0]], [Vector3(path[i].x, path[i].y, 0.0), Color.WHITE, path[i]], [Vector3(path[i + 1].x, path[i + 1].y, 0.0), Color.WHITE, path[i + 1]], Vector3.BACK)
-	var z: int = path.size() - 1
-	FK.tri(gl, [Vector3(path[0].x, path[0].y, 0.0), Color.WHITE, path[0]], [Vector3(path[z - 1].x, path[z - 1].y, 0.0), Color.WHITE, path[z - 1]], [Vector3(path[z].x, path[z].y, 0.0), Color.WHITE, path[z]], Vector3.BACK)
+	for sg: float in [1.0, -1.0]:
+		FK.grp(gl)
+		for i in range(1, path.size() - 1):
+			var q := []
+			for p: Vector2 in [path[0], path[i], path[i + 1]]:
+				q.append([Vector3(p.x, p.y, 0.002 * sg), Color.WHITE, p])
+			FK.tri(gl, q[0], q[1], q[2], Vector3(0, 0, sg))
 
 
 # An open arch, down to its floor; on the press hall's side a rail across it that one can hop over.
@@ -477,7 +479,7 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 			for sg: float in [-1.0, 1.0]:
 				strip(st, Vector3(x + sg * 0.02, 0.024, -hd), Vector3.BACK, d, Vector3.UP, 0.276, Vector3(sg, 0, 0), STEEL)
 	for p: Vector2 in ceiling_lamps(w, d, look):
-		_lamp(k, Vector3(p.x, -float(DROP[look]), p.y), float(DROP[look]) + (0.0 if look == 1 else 0.7))
+		_lamp(k, Vector3(p.x, -float(DROP[look]), p.y), float(DROP[look]) + up)
 
 
 static func _joists(w: float) -> Array:
