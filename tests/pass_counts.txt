@@ -105,7 +105,7 @@ realm_map 170 67
 relay_drop 21 85
 resized 20 23
 resort_pool 15 25
-ribs 9 70
+ribs 11 80
 ride_gait 22 40
 ride_props 27 113
 roofs 62 31
