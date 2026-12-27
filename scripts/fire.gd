@@ -230,6 +230,18 @@ void fragment() {
 	vec3 hi = max(a, b);
 	float t0 = max(max(max(lo.x, lo.y), lo.z), 0.0);
 	float t1 = min(min(hi.x, hi.y), hi.z);
+	// ...and only as far out as there can be any of it now (its outline bulges to 1.34 at most)
+	float most = max(ball.x * 1.36, flash.y > 0.0 ? flash.x : 0.0);
+	vec2 o = eye.xz - lay_at.xz;
+	float qa = max(dot(way.xz, way.xz), 1e-6);
+	float qb = dot(o, way.xz);
+	float root = qb * qb - qa * (dot(o, o) - most * most);
+	if (root <= 0.0) {
+		discard;
+	}
+	root = sqrt(root);
+	t0 = max(t0, (-qb - root) / qa);
+	t1 = min(t1, (root - qb) / qa);
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	float solid = length(v.xyz / v.w);
 	if (min(t1, solid) <= t0) {
@@ -241,7 +253,8 @@ void fragment() {
 	vec3 mid = lay_at + vec3(0.0, ball.z, 0.0);
 	vec3 e = (eye - mid) / size;
 	vec3 w = way / size;
-	vec3 n = normalize(e - w * dot(e, w) / dot(w, w) + vec3(1e-4));
+	float mid_way = -dot(e, w) / dot(w, w);
+	vec3 n = normalize(e + w * mid_way + vec3(1e-4));
 	float d = fbm(n * 2.6 + vec3(seed * 5.0, -t * 1.6, seed * 3.0));
 	float up = max(n.y, 0.0);
 	float edge = 1.0 + (d - 0.45) * 0.36 + up * up * up * (d - 0.2) * 0.9 * (1.0 - fade);
@@ -256,7 +269,7 @@ void fragment() {
 	vec3 obj = vec3(0.0);
 	for (int i = 0; i < steps + steps / 2; i++) {
 		bool front = i < steps;
-		if (!front && bit2 < 0.001) {
+		if (!front && (bit2 < 0.001 || seen < 0.0001)) {   // (all of it behind something: not seen at all)
 			break;
 		}
 		float long = front ? bit : bit2;
@@ -270,13 +283,18 @@ void fragment() {
 		hot += (1.0 - smoothstep(0.1, 0.72, r)) * long;
 		burst += (1.0 - smoothstep(0.4, 1.0, length(back) / flash.x)) * long;
 	}
+	if (seen < 0.0001) {
+		discard;
+	}
 	obj /= max(much, 0.001);
 	// (its depth goes by the smooth lie of the ground, not by what is right behind it: every step of a stair would show in it as a straight
 	// band. What stands before all of it hides it, what stands in it hides it over a few centimeters.)
 	float deep = 1.0 - exp(-much / ball.x * 3.0);
 	float shown = smoothstep(0.0, 0.14, seen / ball.x);
-	float f = fbm(obj * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
-	float f2 = vnoise(obj * 6.5 + vec3(seed, -t * 4.0, 0.0));
+	// (its pattern sits there too, not at the middle of what was felt out: that jumps with every step, and with few of them it broke into shards)
+	vec3 at = e + w * max(mid_way, t0);
+	float f = fbm(at * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
+	float f2 = vnoise(at * 6.5 + vec3(seed, -t * 4.0, 0.0));
 	float k = pow(1.0 - exp(-much / ball.x * 1.7), 1.3) * 0.95 - max(obj.y, 0.0) * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
 	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0) * smoothstep(0.0, 0.45, deep) * shown;
 	float glow = 1.0 - exp(-hot / ball.x);
@@ -447,7 +465,7 @@ func _lay_down() -> void:
 	var tex_lay: ImageTexture = lay.texture()
 	var sides: ImageTexture = lay.sides(get_world_3d())
 	var mat := _on_ground(_shader("body", BODY_SHADER), tex_lay, sides)
-	mat.set_shader_parameter("steps", [18, 22, 28][clampi(Effects.quality, 0, 2)])
+	mat.set_shader_parameter("steps", [12, 18, 24][clampi(Effects.quality, 0, 2)])
 	_body = _mesh(_box(), mat)
 	var high: Vector2 = lay.heights()
 	var out := radius * BALL_OUT * 1.2
