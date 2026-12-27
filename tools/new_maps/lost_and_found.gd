@@ -121,8 +121,8 @@ func _deck(x0: float, z0: float, x1: float, z1: float) -> void:
 
 
 # A railing on the gallery from a to b.
-func _rail(along_x: bool, line: float, a: float, b: float) -> void:
-	B("lf_rail", (a + b) * 0.5 if along_x else line, line if along_x else (a + b) * 0.5, 0.0 if along_x else 90.0, {"y": UP, "size": [snappedf((b - a) / 3.0, 0.0001), 1.0, 1.0]})
+func _rail(along_x: bool, line: float, a: float, b: float, up := 0.0) -> void:
+	B("lf_rail", (a + b) * 0.5 if along_x else line, line if along_x else (a + b) * 0.5, 0.0 if along_x else 90.0, {"y": UP + up, "size": [snappedf((b - a) / 3.0, 0.0001), 1.0, 1.0]})
 
 
 # --- the shell
@@ -170,7 +170,7 @@ func _up() -> void:
 	_rail(false, -25.67, -21.6, 4.8)
 	_rail(true, -21.67, -25.6, 0.9)
 	_rail(true, -21.67, 2.4, 11.0)
-	_rail(true, -20.17, 0.9, 2.4)
+	_rail(true, -20.17, 0.9, 2.4, 0.004)         # (it lies over the next one's end: not in one plane with it)
 	_rail(false, 0.97, -21.6, -20.1)
 	_rail(false, 11.07, -21.6, -7.6)             # (open at the corner: the umbrella road)
 	_rail(true, -6.07, 12.6, 18.8)               # (and over the middle rack of Lost Battles, a jump away)

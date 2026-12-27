@@ -41,6 +41,7 @@ const CONCRETE := Color(0.69, 0.645, 0.575, 1.0)
 const DARK := Color(0.09, 0.085, 0.085, 1.0)
 
 const HT := 0.08                         # half a free wall's thickness
+const POST := 0.035                      # ...and how far its posts stand out of the boards
 const HATCH := Vector2(1.1, 1.4)         # both teams, crouching (museum_room.gd's)
 const VENT := Vector2(0.55, 0.85)        # demons only
 const LANE := 1.5                        # the baggage hatches: each this far from the gate's middle
@@ -145,7 +146,7 @@ static func _walls(k: Dictionary, whole: bool) -> void:
 		var xf := _side(sg)
 		face(pt, xf, Rect2(-HX, 0, HX * 2.0, DADO), 0.0, RED, Vector2(40.0, 0.0), 0.1)
 		face(pt, xf, Rect2(-HX, DADO, HX * 2.0, EAVES - DADO), 0.0, LIME, Vector2(40.0, 0.0), 0.2)
-		F.board(tb, xf * Vector3(0, DADO, 0.035), Vector3(HX * 2.0, 0.09, 0.07), HONEY, 0, 0.008, 0.012, xf.basis)
+		F.board(tb, xf * Vector3(0, DADO, 0.038), Vector3(HX * 2.0, 0.09, 0.076), HONEY, 0, 0.008, 0.012, xf.basis)   # (in no plane with the end post of a wall that comes up to it)
 		F.board(tb, xf * Vector3(0, 0.1, 0.02), Vector3(HX * 2.0, 0.2, 0.04), HONEY_DARK, 0, 0.008, 0.0, xf.basis)
 		F.board(tb, xf * Vector3(0, EAVES - 0.14, 0.08), Vector3(HX * 2.0, 0.2, 0.16), HONEY, 0, 0.01, 0.0, xf.basis)
 		for i in 17:
@@ -154,19 +155,19 @@ static func _walls(k: Dictionary, whole: bool) -> void:
 				continue
 			var big := i % 2 == 0
 			for dx: float in ([0.0] if big or (sg > 0.0 and absf(x) < 4.0) else [-0.95, 0.95]):   # (a window stands between two studs)
-				F.board(tb, xf * Vector3(clampf(x, -HX + 0.1, HX - 0.1) + dx, (EAVES - 0.24) * 0.5, 0.075 if big else 0.055), Vector3(0.2 if big else 0.13, EAVES - 0.24, 0.15 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)
+				F.board(tb, xf * Vector3(clampf(x, -HX + 0.1, HX - 0.1) + dx, (EAVES - 0.24) * 0.5, 0.075 if big else 0.055), Vector3(0.21 if big else 0.13, EAVES - 0.24, 0.15 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)   # (a hair wider than the rafter that ends on it)
 	for sg: float in [-1.0, 1.0]:
 		var xf := _gable(sg)
 		face(pt, xf, Rect2(-HZ, 0, HZ * 2.0, DADO), 0.0, RED, Vector2(40.0, 0.0), 0.3)
 		for z: Array in [[-HZ, -NAVE, EAVES, LEAN], [-NAVE, 0.0, SPRING, RIDGE], [0.0, NAVE, RIDGE, SPRING], [NAVE, HZ, LEAN, EAVES]]:
 			shape(pt, xf, [Vector2(z[0], DADO), Vector2(z[1], DADO), Vector2(z[1], z[3]), Vector2(z[0], z[2])], 0.0, LIME, Vector2(40.0, 0.0), 0.4)
-		F.board(tb, xf * Vector3(0, DADO, 0.035), Vector3(HZ * 2.0, 0.09, 0.07), HONEY, 0, 0.008, 0.012, xf.basis)
+		F.board(tb, xf * Vector3(0, DADO, 0.038), Vector3(HZ * 2.0, 0.09, 0.076), HONEY, 0, 0.008, 0.012, xf.basis)
 		F.board(tb, xf * Vector3(0, 0.1, 0.02), Vector3(HZ * 2.0, 0.2, 0.04), HONEY_DARK, 0, 0.008, 0.0, xf.basis)
 		F.board(tb, xf * Vector3(0, 4.62, 0.075), Vector3(HZ * 2.0, 0.2, 0.15), HONEY, 0, 0.01, 0.0, xf.basis)
 		for x: float in [-20.0, -16.0, -12.0, -8.0, -3.4, 3.4, 8.0, 12.0, 16.0, 20.0]:
 			var big := absf(x) == 12.0
 			var h := (SPRING if big else roof_y(x)) - 0.1
-			F.board(tb, xf * Vector3(x, h * 0.5, 0.09 if big else 0.055), Vector3(0.26 if big else 0.14, h, 0.18 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)
+			F.board(tb, xf * Vector3(x, h * 0.5, 0.09 if big else 0.055), Vector3(0.27 if big else 0.14, h, 0.18 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)   # (0.27: a free wall's rail and cap, 0.26 through, run into it)
 	# windows: tall ones south and east, two rows where a gallery or a deck runs across, three great lights in each gable
 	for x: float in [-24.5, -17.5, -10.5, 10.5, 17.5, 24.5]:
 		window(k, _side(1.0), Rect2(x - 0.75, 1.75, 1.5, 3.5), 3, 6)
@@ -526,11 +527,12 @@ static func hole(w: float, h: float, what: String) -> Rect2:
 
 static func wall(k: Dictionary, w: float, h: float, what: String) -> void:
 	var o := hole(w, h, what)
-	_boards(k, w, h, [o] if o.size.x > 0.0 else [], what == "opening")
+	_boards(k, w, h, [o] if o.size.x > 0.0 else [], what in ["opening", "hatch", "vent"])
 	match what:
 		"hatch", "vent":
 			for turn_: float in [0.0, PI]:
-				FK.place(k, Transform3D(Basis(Vector3.UP, turn_), Vector3(0, 0, HT - Room.HT) if turn_ == 0.0 else Vector3(0, 0, Room.HT - HT)), func(kk: Dictionary) -> void:
+				# (both sides' linings go all the way through: the one at the back is a hair smaller, so that they lie in no plane together)
+				FK.place(k, Transform3D(Basis(), Vector3(0, 0, HT - Room.HT)) if turn_ == 0.0 else Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(0.9975, 0.9975, 1.0)), Vector3(0, -0.002, Room.HT - HT)), func(kk: Dictionary) -> void:
 					if what == "hatch":
 						Room._hatch(kk, w)
 					else:
@@ -565,7 +567,7 @@ static func _boards(k: Dictionary, w: float, h: float, holes: Array, framed := f
 			var x1 := clampf(x + 0.07, -hw, hw)
 			if holes.any(func(o: Rect2) -> bool: return x1 > (o.position.x if sd == 0.0 else -o.end.x) - 0.12 and x0 < (o.end.x if sd == 0.0 else -o.position.x) + 0.12) and not half:
 				continue
-			bar(tb, xf, Rect2(x0, 0, x1 - x0, h), HT, HT + 0.035, HONEY, false)
+			bar(tb, xf, Rect2(x0, 0, x1 - x0, h - 0.09), HT, HT + POST, HONEY, false)   # (up into the cap)
 		for y: Array in [[DADO - 0.04, 0.08, 0.05], [0.0, 0.16, 0.02]]:   # the rail and the skirting
 			var spans := [Vector2(-hw, hw)]
 			for o: Rect2 in holes:
@@ -583,9 +585,10 @@ static func _boards(k: Dictionary, w: float, h: float, holes: Array, framed := f
 				spans = cut
 			for s: Vector2 in spans:
 				bar(tb, xf, Rect2(s.x, y[0], s.y - s.x, y[1]), HT, HT + float(y[2]), HONEY if y[0] > 0.0 else HONEY_DARK, true)
-				for sg: float in [-1.0, 1.0]:   # (closed where the wall ends)
-					if absf((s.y if sg > 0.0 else s.x) - sg * hw) < 0.001:
-						face(tb, xf * Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * hw, 0, 0)), Rect2(-HT - float(y[2]) if sg > 0.0 else HT, y[0], y[2], y[1]), 0.0, HONEY if y[0] > 0.0 else HONEY_DARK)
+				for sg: float in [-1.0, 1.0]:   # (closed where the wall ends, as far as it stands out of the end post)
+					var out := float(y[2]) - POST
+					if out > 0.0 and absf((s.y if sg > 0.0 else s.x) - sg * hw) < 0.001:
+						face(tb, xf * Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * hw, 0, 0)), Rect2(-HT - POST - out if sg > 0.0 else HT + POST, y[0], out, y[1]), 0.0, HONEY)
 	F.board(tb, Vector3(0, h - 0.05, 0), Vector3(w, 0.1, HT * 2.0 + 0.1), HONEY, 0, 0.01, 0.014)
 	for sg: float in [-1.0, 1.0]:   # its ends
 		var e := Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(sg * hw, 0, 0))
@@ -651,7 +654,7 @@ static func doors(k: Dictionary) -> void:
 	var h := DOORS.y
 	var z := -DOORS.z * 0.5
 	for sg: float in [-1.0, 1.0]:
-		F.board(tb, Vector3(sg * (w * 0.5 - 0.11), h * 0.5, 0), Vector3(0.22, h, 0.22), HONEY, 1, 0.012, 0.016)
+		F.board(tb, Vector3(sg * (w * 0.5 - 0.11), h * 0.5 - 0.01, 0), Vector3(0.22, h - 0.02, 0.22), HONEY, 1, 0.012, 0.016)   # (up into the beam over them)
 		var x0 := 0.012
 		var x1 := w * 0.5 - 0.23
 		var leaf := Transform3D(Basis(), Vector3((x0 + x1) * 0.5 * sg, 0, 0))
@@ -660,7 +663,7 @@ static func doors(k: Dictionary) -> void:
 		face(pt, leaf, Rect2(-lw * 0.5, 0.05, lw, lh), z + 0.1, RED, Vector2(9.0 + sg, 0.0), 0.6)
 		face(pt, leaf * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), Rect2(-lw * 0.5, 0.05, lw, lh), -z - 0.0997, RED, Vector2(9.0 + sg, 0.0), 0.6)
 		for y: float in [0.16, lh * 0.5, lh - 0.06]:   # white ledges, and a brace in each half
-			F.board(tb, leaf * Vector3(0, y, z + 0.125), Vector3(lw, 0.19, 0.05), LIME, 0, 0.006, 0.0)
+			F.board(tb, leaf * Vector3(0, y, z + 0.125), Vector3(lw - 0.006, 0.19, 0.05), LIME, 0, 0.006, 0.0)
 		for s2: float in [-1.0, 1.0]:
 			F.board(tb, leaf * Vector3(s2 * (lw * 0.5 - 0.08), 0.05 + lh * 0.5, z + 0.12), Vector3(0.16, lh, 0.04), LIME, 1, 0.006, 0.0)
 		for y: Array in [[0.26, lh * 0.5 - 0.1], [lh * 0.5 + 0.1, lh - 0.16]]:

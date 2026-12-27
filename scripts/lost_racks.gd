@@ -319,7 +319,7 @@ static func stair(k: Dictionary) -> void:
 		F.board(tb, Vector3(sg * (hw - 0.035), STAIR.y * 0.5 + 0.93, 0), Vector3(0.09, 0.06, Vector2(STAIR.y, STAIR.z).length() - 0.16), HONEY, 2, 0.012, 0.014, bas)
 		for i in 5:
 			var t := (i + 0.12) / 4.24
-			F.board(tb, Vector3(sg * (hw - 0.035), STAIR.y * t + 0.45, hz - STAIR.z * t), Vector3(0.07, 0.95, 0.07), HONEY, 1, 0.008, 0.0)
+			F.board(tb, Vector3(sg * (hw - 0.035), STAIR.y * t + 0.45, hz - STAIR.z * t), Vector3(0.062, 0.95, 0.07), HONEY, 1, 0.008, 0.0)   # (a hair thinner than the board they stand in)
 	Barn.face(pt, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -hz + 0.02)), Rect2(-hw + 0.07, 0.0, STAIR.x - 0.14, STAIR.y - 0.03), 0.0, RED, Vector2(4.0, 0.0), 0.3)
 
 
@@ -355,10 +355,10 @@ static func counter(k: Dictionary) -> void:
 				var x := clampf(-w * 0.5 + w * i / n, -w * 0.5 + 0.05, w * 0.5 - 0.05)
 				F.board(tb, xf * Vector3(x, body * 0.5, hd + 0.012), Vector3(0.1, body, 0.045), HONEY, 1, 0.008, 0.012, xf.basis)
 			for y: float in [0.1, body - 0.08]:
-				F.board(tb, xf * Vector3(0, y, hd + 0.008), Vector3(w, 0.2 if y < 0.5 else 0.14, 0.034), HONEY, 0, 0.008, 0.012, xf.basis)
+				F.board(tb, xf * Vector3(0, y, hd + 0.008), Vector3(w - 0.006, 0.2 if y < 0.5 else 0.14, 0.034), HONEY, 0, 0.008, 0.012, xf.basis)
 		for sg: float in [-1.0, 1.0]:
-			Barn.face(pt, Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(mid + sg * w * 0.5, 0, 0)), Rect2(-hd, 0, hd * 2.0, body), 0.0, RED, Vector2(3.0, 0.0), 0.5)
-	Barn.face(tb, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3((CRAWL[0] + CRAWL[1]) * 0.5, CRAWL_H, 0)), Rect2((CRAWL[0] - CRAWL[1]) * 0.5, -hd, CRAWL[1] - CRAWL[0], hd * 2.0), 0.0, HONEY_DARK)
+			Barn.face(pt, Transform3D(Basis(Vector3.UP, sg * PI * 0.5), Vector3(mid + sg * (w * 0.5 - 0.006), 0, 0)), Rect2(-hd, 0, hd * 2.0, body), 0.0, RED, Vector2(3.0, 0.0), 0.5)   # (behind the ends of the posts and rails)
+	Barn.face(tb, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3((CRAWL[0] + CRAWL[1]) * 0.5, CRAWL_H + 0.004, 0)), Rect2((CRAWL[0] - CRAWL[1]) * 0.5, -hd, CRAWL[1] - CRAWL[0], hd * 2.0), 0.0, HONEY_DARK)
 	for sg: float in [-1.0, 1.0]:
 		F.board(tb, Vector3((CRAWL[0] + CRAWL[1]) * 0.5, (CRAWL_H + body) * 0.5, sg * (hd - 0.01)), Vector3(CRAWL[1] - CRAWL[0] + 0.01, body - CRAWL_H, 0.06), HONEY, 0, 0.006, 0.0)
 	for i in 3:   # the top: three wide boards, dished by elbows
