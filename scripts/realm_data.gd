@@ -15,6 +15,8 @@ const CARDS := {
 			"A tiny mountain village under deep snow, with string lights and a frozen pond.", "The campfire", "The pond"],
 	"day_care": ["in her arms. Nap time is contagious", "44 m across, 14 m high", "Nap time", "Indoors", "new",
 			"A nursery built for giants. The blocks and cribs are huge, and you run around at mouse height.", "The carousel", "The slide"],
+	"choir": ["up on the right wing, where nobody minds the scales", "57 m across", "Evening", "Indoors", "old",
+			"Heaven's opera house, on a ten-minute break that began an hour ago. Bump into a harp and it sounds, demon or not.", "The Great Organ", "The foyer"],
 	"playground": ["the top loop", "56 m across", "Day", "Clear", "new",
 			"The very first map: a small green field with big blocks. Great for trying out your worst ideas.", "The blocks", "The field"],
 	"yard_sale": ["the other side of the loop", "62 m across", "Saturday morning", "Sunny", "new",

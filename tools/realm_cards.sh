@@ -14,6 +14,7 @@ shoot() {   # id, map file, first view, second view
 shoot cloud_nine  cloud_nine         '0,1.7,31>0,5,0@70'          '-3,1.7,-3.5>1,6,-28@80'
 shoot snowed_in   snowed_in          '0.5,2.6,22>0.5,2,0@66'      '14,9,20>-3,1,-8@62'
 shoot day_care    day_care           '-14,3,12>4,3,-6@75'         '0,2.2,17>0,4.5,-4@74'
+shoot choir       choir_practice     '0,4.6,7>0,5.6,-2.3@80'     '-7.5,3.1,23.2>5,3.6,17.5@80'
 shoot playground  playground         '12,5,18>-4,1,-6@65'         '-16,1.7,10>6,2.5,-8@75'
 shoot yard_sale   everything_must_go '-22.8,1.8,1>14,3.4,0.6@66'    '1,3,11>13.5,5,-2@72'
 shoot last_call   last_call          '-22,1.7,5.2>4,1.4,5.0@72'   '16,1.7,4>31,2.6,7@72'
