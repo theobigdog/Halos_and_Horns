@@ -181,6 +181,8 @@ twin_props_net.sh 96 125
 twin_props_net.sh:relay 96 150
 underfoot 22 20
 unlocks 125 39
+visitors_net.sh 18 132
+visitors_net.sh:relay 18 130
 volley 70 45
 walls 3 34
 wardrobe 39 155
