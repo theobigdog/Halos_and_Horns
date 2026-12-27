@@ -1558,11 +1558,36 @@ static func _baked_mesh(mi: MeshInstance3D) -> Mesh:
 	return _baked.get(key, mi.mesh)
 
 
+# What you bump into: the model as drawn, or, where that is thousands of triangles within an arm's length (a hydrant 7,484),
+# the plain shape tools/make_model_solids.gd baked for it, within 3 cm (Dec 26: one step beside such a thing took the
+# physics up to 0.2 s). A model that has changed since (another number of triangles) is solid as drawn until it is baked again.
+const SOLIDS := "res://assets/model_solids.res"
+static var _plain = null   # id -> {"n": triangles it was made from, "v": corners, "i": three a triangle}
+
+
+static func solid_faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
+	if _plain == null:
+		_plain = (load(SOLIDS) as Resource).get_meta("kinds", {}) if ResourceLoader.exists(SOLIDS) else {}
+	var k = _plain.get(id)
+	if k == null or _solid_key(id) != id or int(k["n"]) != faces(id).size() / 3:
+		return faces(id, extra_scale)
+	var out := PackedVector3Array()
+	out.resize(k["i"].size())
+	for i in out.size():
+		out[i] = k["v"][k["i"][i]] * extra_scale
+	return out
+
+
+# Bumpers, hub caps, bolts: nothing to step up onto from beside it, or running round it is one long hop (player.gd _try_step_up).
+static func no_foothold(id: String) -> bool:
+	return is_car(id) or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
+
+
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:
 	var key := "%s@%s" % [_solid_key(id), extra_scale]
 	if not _shapes.has(key):
 		var made := ConcavePolygonShape3D.new()
-		made.set_faces(faces(id, extra_scale))
+		made.set_faces(solid_faces(id, extra_scale))
 		made.backface_collision = true
 		_shapes[key] = made
 	return _shapes[key]
@@ -1590,6 +1615,8 @@ static func make_structure(id: String, extra_scale := Vector3.ONE, look := 0) ->
 			(unit.shape as BoxShape3D).size = ab.size
 			unit.position = ab.get_center()
 			body.add_child(unit)
+	if no_foothold(id):
+		body.set_meta("no_foothold", true)
 	if id.begins_with("halloween/post"):   # (a post or lantern a hand wide: the third-person camera looks past it, player.gd _update_boom)
 		body.set_meta("see_through", true)
 	if is_ladder(id):

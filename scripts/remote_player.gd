@@ -305,9 +305,25 @@ func _on_body_ready(v: Node3D) -> void:
 	_visual.visible = not _vanished
 
 
+# The moment the picture now being made shows. The clock itself is read when our turn comes in a picture, later by however long
+# the physics step before it took: 5 ms of that was a runner 3 cm to and fro (Dec 26; as darkhouse.gd shown()).
+const CLOCK_EASE := 0.5      # of what it is off by, a second
+const CLOCK_JUMP := 0.06     # s off: set at once
+static var _moment := -1.0e9
+static var _moment_in := -1
+
+static func _picture(delta: float) -> float:
+	if Engine.get_process_frames() != _moment_in:
+		_moment_in = Engine.get_process_frames()
+		_moment += delta
+		var off := _here() - _moment
+		_moment += off if absf(off) > CLOCK_JUMP else off * minf(CLOCK_EASE * delta, 1.0)
+	return _moment
+
+
 # Where this player was INTERP_DELAY seconds ago (by their clock), between the two updates around then.
-func _smoothed() -> Array:
-	var rt := _here() - _off_shown - INTERP_DELAY
+func _smoothed(moment := -1.0) -> Array:
+	var rt := (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY
 	if _snaps.size() == 1 or rt <= _snaps[0][0]:
 		return [_snaps[0][1], _snaps[0][2], _snaps[0][3]]
 	var a: Array = _snaps[-2]
@@ -342,7 +358,7 @@ func _process(delta: float) -> void:
 	if not _has_state or _snaps.is_empty():
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
-	var sm := _smoothed()
+	var sm := _smoothed(_picture(delta))
 	_pose = sm[2]
 	if snap:
 		if _visual:

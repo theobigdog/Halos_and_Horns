@@ -514,7 +514,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	turn = DH.angle_at(DH.now())
+	turn = DH.angle_at(DH.shown(delta))
 	set_instance_shader_parameter("turn", turn)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not is_visible_in_tree():

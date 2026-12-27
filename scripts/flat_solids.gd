@@ -11,6 +11,8 @@ const TOO_MANY := 16       # corners of one flat face: what the engine can take
 const MOST := 12           # ...and what each part gets at most
 const FLAT := 0.0005       # m: this far from the face still lies in it
 
+static var _turn := Mutex.new()   # (a piece may be made ready off the main thread, and light_solids.gd hands out one shape many times)
+
 
 static func mend(root: Node) -> Node:
 	if root == null:
@@ -26,9 +28,11 @@ static func mend(root: Node) -> Node:
 
 static func _mend(cs: CollisionShape3D) -> void:
 	var s: ConvexPolygonShape3D = cs.shape
+	_turn.lock()
 	if not s.has_meta("flat_parts"):   # (most are made once and used again and again)
 		s.set_meta("flat_parts", parts(s.points))
 	var them: Array = s.get_meta("flat_parts")
+	_turn.unlock()
 	if them.is_empty():
 		return
 	cs.shape = them[0]
