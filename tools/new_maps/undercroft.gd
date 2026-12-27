@@ -606,7 +606,8 @@ func _more() -> void:
 
 func _bunks() -> void:
 	for x in [15.4, 18.4, 21.4, 24.4]:
-		D("bed_frame" if x != 21.4 else "bed_decorated", x, 19.2, 0)
+		# (pillows to the wall; the one with a table beside it is set over, so that its bed stands in the row and clear of the trunk)
+		D("bed_frame" if x != 21.4 else "bed_decorated", x if x != 21.4 else 20.56, 19.2, 180)
 	D("bed_frame", 22.6, 14.1, 0)
 	P("dungeon/bed_frame", 14.6, 14.3, 0)
 	P("dungeon/trunk_large_A", 16.9, 19.7, 180)

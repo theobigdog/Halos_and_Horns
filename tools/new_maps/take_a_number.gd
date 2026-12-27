@@ -557,8 +557,8 @@ func _snacks() -> void:
 	for i in 3:
 		T("tn_snack", -23.9 + 1.12 * i, 9.6, 0)
 	P("restaurant/fridge_A", -23.8, 19.7, 90)
-	for e: Array in [[-13.6, 20.35], [-12.0, 20.35], [-10.4, 20.35]]:   # the kitchenette: desks nobody sits at
-		T("tn_desk", e[0], e[1], 180)
+	for e: Array in [[-13.6, 20.35], [-12.0, 20.35], [-10.4, 20.35]]:   # the kitchenette: desks nobody sits at, their backs to the window
+		T("tn_desk", e[0], e[1], 0)
 	for e: Array in [[1, -13.9, 20.3], [5, -12.2, 20.3], [1, -11.7, 20.4], [5, -10.1, 20.35], [7, -13.2, 20.3]]:
 		k.b("tn_small", e[1], e[2], 180.0, {"loose": true, "look": e[0], "y": 0.75})
 	P("restaurant/jar_A_small", -11.0, 20.3, 180, 0.76)
@@ -722,8 +722,8 @@ func _boss() -> void:
 	P("printer_hp", 6.0, -13.9, 0, y + 0.76)
 	# a table for meetings, and two more desks: everybody is back in 5 minutes
 	for i in 2:
-		k.b("tn_desk", 3.2 + 1.62 * i, -11.55, 180, {"loose": true, "y": y})
-		k.b("tn_desk", 3.2 + 1.62 * i, -10.78, 0, {"loose": true, "y": y})
+		k.b("tn_desk", 3.2 + 1.62 * i, -11.55, 0, {"loose": true, "y": y})      # (back to back: one sits at a desk's -z side)
+		k.b("tn_desk", 3.2 + 1.62 * i, -10.78, 180, {"loose": true, "y": y})
 		P("office_chair", 3.2 + 1.62 * i, -12.75, 0, y)
 		P("office_chair", 3.4 + 1.5 * i, -9.6, 180, y)
 	D(3, [3.9, -11.2, 180.0, y], 0.0)

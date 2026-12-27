@@ -98,7 +98,7 @@ func _side(along_x: bool, line: float, a: float, b: float, yaw: float, h: float,
 			k.said.append("an opening at %.1f on line %.1f does not fit between %.1f and %.1f" % [g[0], line, at, b])
 		if g0 - at > 0.05:
 			_wall("wd_wall", along_x, line, (at + g0) * 0.5, g0 - at, yaw, h, look, y)
-		_wall("wd_opening", along_x, line, g[0], g[1], yaw, h, look + (4 if g[2] else 0), y)
+		_wall("wd_opening", along_x, line, g[0], g[1], yaw, h, (Shapes.WALK_IN_BACK if g[0] < -20.0 else Shapes.WALK_IN) if look == KITCHEN and not along_x and line == 12.0 and g[0] < -9.0 else look + (4 if g[2] else 0), y)   # (the cold store's doors open into the kitchen; by the stairs one is folded back, or no angel gets past it)
 		at = g0 + float(g[1])
 	if b - at > 0.05:
 		_wall("wd_wall", along_x, line, (at + b) * 0.5, b - at, yaw, h, look, y)
@@ -358,8 +358,8 @@ func _kitchen() -> void:
 	P("restaurant/pot_A", 10.7, -7.7, 200, 0.93)
 	k.fx("steam", 10.7, F + 1.3, -7.7, {"scale": 0.6})
 	P("restaurant/fridge_A", 11.0, -1.25, 270)
-	P("restaurant/oven", 10.95, -14.0, 270)
-	P("restaurant/pot_large", 11.0, -14.0, 260, 1.515)
+	P("restaurant/oven", 10.95, -14.2, 270)   # (clear of the cold store's open door)
+	P("restaurant/pot_large", 11.0, -14.2, 260, 1.515)
 	P("trash_can", 9.9, -6.4, 0)
 	P("fire_extinguisher", 11.65, -10.55, 270)
 	# by the pass: plates stacked and waiting, a table to put them up on
@@ -581,11 +581,11 @@ func _dishes() -> void:
 
 func _pass() -> void:
 	for i in 4:
-		D("restaurant/kitchencounter_straight_%s" % ["A", "B", "B", "A"][i], -2.25 + 1.5 * i, 0.0, 0, {"color": "#8d5b4c"})
+		D("restaurant/kitchencounter_straight_%s" % ["A", "B", "B", "A"][i], -2.25 + 1.5 * i, 0.0, 180, {"color": "#8d5b4c"})   # (doors and drawers to the cooks)
 	var t := 0.755
 	for e: Array in [["restaurant/food_dinner", -2.5, -0.3], ["restaurant/food_dinner", -1.6, 0.25], ["restaurant/food_burger", -0.6, -0.2], ["restaurant/food_stew", 0.35, 0.3], ["restaurant/food_dinner", 1.2, -0.25], ["restaurant/food_vegetableburger", 2.2, 0.2]]:
 		P(e[0], e[1], e[2], 0, t)
-	P("restaurant/menu", 0.35, -0.45, 180, t)
+	P("restaurant/menu", 0.35, -0.45, 0, t)   # (read by the guests)
 	B("wd_sign", 0.0, 0.16, 0, {"look": 0, "y": 3.62, "size": [1.12, 1.12, 1.0]})
 	k.light(0.0, F + 4.3, 1.6, "#ff4a30", 7.5, 1.7)
 	
@@ -796,7 +796,7 @@ func _cloaks() -> void:
 func _bar() -> void:
 	# the counter runs down the east side, bottles behind it
 	for i in 6:
-		D("restaurant/kitchencounter_straight_%s" % ["A", "B"][i % 2], 21.0, 3.75 + 1.5 * i, 270, {"color": "#6b3a30", "size": [1.0, 1.35, 0.62]})
+		D("restaurant/kitchencounter_straight_%s" % ["A", "B"][i % 2], 21.0, 3.75 + 1.5 * i, 90, {"color": "#6b3a30", "size": [1.0, 1.35, 0.62]})   # (...and to the barkeeper)
 	for z: float in [4.2, 7.5, 10.8]:
 		B("uc_wine_rack", 23.55, z, 270, {"look": 0 if z != 7.5 else 1})
 	_block(23.55, F + 2.2, 7.5, 0.5, 0.1, 9.4, "#47261a")
@@ -810,7 +810,7 @@ func _bar() -> void:
 	P("dungeon/box_small", 23.2, 13.9, 6)
 	for e: Array in [[14.6, 6.4], [16.6, 12.4], [17.2, 8.8], [15.2, 2.0]]:
 		P("restaurant/table_round_A_small", e[0], e[1], 0)
-		for a: float in ([0.0, 180.0] if e[0] > 16.8 else [90.0, 270.0]):
+		for a: float in ([0.0, 180.0] if e[0] > 16.8 else [90.0, -90.0]):   # (no turn past 360: the game cuts it off there)
 			P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
 		P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
 	P("med_candles", 12.9, 14.2, 0)
