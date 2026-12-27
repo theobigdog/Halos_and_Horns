@@ -90,6 +90,7 @@ on_end 36 120
 over_fit 6 38
 paintings 22 22
 piece_cache 25 46
+ping_true 9 57
 pool 108 10
 portals 34 106
 power 71 31

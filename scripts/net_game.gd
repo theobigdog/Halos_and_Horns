@@ -2669,7 +2669,7 @@ func held_disguises(r: Node3D) -> Array:
 		var from: float = since.get_or_add(r.get_instance_id(), own)
 		if own > from and remotes.has(rec["eid"]):
 			# (by now, not when we last heard of them: not heard of for longer than HELD_HEARD, they may be gone)
-			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
+			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(_answer_from(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
 	return out
 
 
@@ -4777,6 +4777,13 @@ func ping_to(id: int) -> int:
 	if ep == null:
 		return -1
 	return int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+
+
+# ...till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
+func _answer_from(id: int) -> int:
+	if multiplayer.multiplayer_peer is RelayPeer:
+		return multiplayer.multiplayer_peer.answer_from(id)
+	return ping_to(id)
 
 
 # Our own ping to the host (the host itself has none).
