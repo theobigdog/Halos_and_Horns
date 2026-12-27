@@ -1,17 +1,20 @@
-"""The toy chest's lid and the toy train's roll (toy_props.gd), cut from CC0 recordings on freesound.org (Dec 27; assets/sfx/README.txt).
+"""The toy chest's lid and the toy train's roll (toy_props.gd), cut from CC0 and CC BY recordings on freesound.org (Dec 27; assets/sfx/README.txt).
     python toy_sounds.py <folder with the recordings, <sound id>.ogg> <folder for the wavs and oggs>
 Every option that was tried is made; SHIP says which became which file in assets/sfx."""
 import os, sys, subprocess
 import numpy as np, soundfile as sf, imageio_ffmpeg
 from scipy import signal as S
 SR = 44100
-SHIP = {'creak_a': 'toy_lid_creak', 'shut_c': 'toy_lid_shut', 'tap': 'toy_lid_tap', 'roll_a': 'toy_train_roll'}
+SHIP = {'creak_e': 'toy_lid_creak', 'shut_c': 'toy_lid_shut', 'tap': 'toy_lid_tap', 'roll_a': 'toy_train_roll'}
 PEAK = 0.7
 # id, from, to (s), low cut (Hz), fade in, fade out (s)
 CUTS = {
     'creak_a': (791999, 0.205, 0.925, 110, 0.004, 0.05),    # a creaking box, the lid's 0.75 s
     'creak_b': (475294, 5.075, 6.05, 90, 0.004, 0.15),      # a small wooden box, opened
     'creak_c': (352423, 0.72, 1.32, 200, 0.03, 0.08),       # a wooden toy's wheel, squeaking on its axle
+    'creak_d': (24244, 0.225, 0.955, 90, 0.02, 0.1),        # a cupboard door, opened at normal speed (the second try: d, e, f)
+    'creak_e': (144451, 0.0, 0.7, 90, 0.002, 0.1),          # another cupboard door: a low groan that climbs into a squeak
+    'creak_f': (316683, 2.735, 3.475, 110, 0.004, 0.03),    # a pantry door's hinge, slowing down
     'shut_a': (52097, 13.715, 14.0, 70, 0.002, 0.12),       # the lid of a small wooden toy box
     'shut_b': (475294, 8.03, 8.75, 70, 0.002, 0.25),        # the small wooden box again, in a room
     'shut_c': (732683, 0.19, 0.42, 60, 0.004, 0.1),         # a wooden chest, shut softly
