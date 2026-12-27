@@ -131,3 +131,6 @@ func _sounds() -> void:
 	for s: Array in Toys.sounds("n_roll") + Toys.toggle_sounds("n_lid", true) + Toys.toggle_sounds("n_lid", false):
 		var w := Sounds.get_sound(s[1])
 		check(w != null and w.get_length() > 0.1 and float(s[0]) < float(Toys.TIME["n_roll"]), "%s at %.2f" % [s[1], s[0]])
+		check(w is AudioStreamOggVorbis and s[1].begins_with("n_"), "...a recording of its own")
+	check(absf(Sounds.get_sound("n_wheels").get_length() - float(Toys.TIME["n_roll"])) < 0.05, "the wheels sound as long as the train rolls")
+	check(Sounds.get_sound("n_creak").get_length() <= float(Toys.TIME["n_lid"]), "the creak is over when the lid stands open")

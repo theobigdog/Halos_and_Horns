@@ -216,17 +216,16 @@ const VERBS := {"n_lid": "open or shut", "n_roll": "roll"}
 const TOGGLES := {"n_lid": ["shut", "open"]}   # what they are called at 1 and at 0
 const FALL := 0.72     # of the way through, the lid lands
 const WAY := 0.07      # m: how far the train rolls each way
-const CLACKS := [0.12, 0.42, 0.72, 0.98, 1.24, 1.5, 1.76, 2.1]
 
 
 # [when, sound (prop_anim_sounds.gd), dB]
 static func sounds(kind: String) -> Array:
-	return CLACKS.map(func(t: float) -> Array: return [t, "y_clack", -15.0 - 2.0 * (CLACKS.find(t) % 2)]) if kind == "n_roll" else []
+	return [[0.0, "n_wheels", -14.0]] if kind == "n_roll" else []   # (one recording, made for this roll: three pushes, a knock at each turn)
 
 
 # The same for a toggle (0..1 of its time); up: toward 1, so the lid comes down.
 static func toggle_sounds(_kind: String, up: bool) -> Array:
-	return [[FALL, "n_shut", -13.0], [0.96, "t_tap", -20.0]] if up else [[0.0, "creak", -14.0], [0.92, "t_tap", -15.0]]
+	return [[FALL, "n_shut", -2.0], [0.96, "n_tap", -15.0]] if up else [[0.0, "n_creak", -4.0], [0.92, "n_tap", -11.0]]
 
 
 # How far it has come, x of the way through: up it goes evenly, down it falls, hops once and lies.
