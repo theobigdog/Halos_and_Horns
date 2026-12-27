@@ -115,12 +115,12 @@ func _balcony() -> void:
 		for e: Array in [[-0.9, 0.0], [0.35, 24.0], [2.2, -8.0], [3.5, 0.0], [5.4, 0.0], [6.7, 40.0]]:
 			if sg > 0.0 and e[0] in [0.35, 5.4]:
 				continue
-			_group([["choir_chair", sg * 16.0, e[0], _to(sg * 16.0, e[0], sg * 2.0, -9.0) + float(e[1]) * sg]], UP)
+			_group([["choir_chair", sg * 15.8, e[0], _to(sg * 15.8, e[0], sg * 2.0, -9.0) + float(e[1]) * sg]], UP)
 	_group([
-		["med_tankard", 16.1, 0.4, 200], ["rocking_chair", 16.0, 5.5, 215], ["choir_case", -17.6, 2.8, 92], ["choir_hat_box", 16.2, 2.9, 0],
+		["med_tankard", 15.7, 0.4, 200], ["rocking_chair", 16.0, 5.5, 215], ["choir_case", -15.75, 4.45, 100], ["choir_hat_box", 16.2, 2.9, 0],
 		# at the back, over the doors: the standing room, with a bench by now
-		["halloween/bench", -3.2, 14.5, 180], ["halloween/bench", 3.2, 14.5, 180], ["choir_chair", 0.4, 14.6, 172], ["choir_music_stand", -0.5, 14.3, 180],
-		["med_candles", -6.6, 15.5, 0], ["med_candles", 6.6, 15.5, 0], ["bread_basket", -5.6, 14.5, 20], ["books", 5.4, 14.6, 70],
+		["halloween/bench", -3.2, 15.4, 180], ["halloween/bench", 3.2, 15.4, 180], ["choir_chair", 0.7, 15.4, 172], ["choir_music_stand", -0.6, 15.4, 170],
+		["med_candles", -6.6, 15.5, 0], ["med_candles", 6.6, 15.5, 0], ["bread_basket", -5.5, 15.4, 20], ["books", 5.3, 15.5, 70],
 	], UP)
 
 
@@ -181,7 +181,7 @@ func _wings() -> void:
 		["restaurant/table_round_A_small", -16.5, -7.6, 0], ["dungeon/stool", -17.45, -7.5, 0], ["dungeon/stool", -15.55, -7.1, 0], ["dungeon/stool", -16.6, -8.5, 0], ["med_tankard", -16.45, -7.55, 100, TABLE],
 		["weaponrack_armed", -16.6, -2.75, 180], ["dungeon/trunk_large_A", -18.35, -2.65, 178], ["choir_hat_box", -18.35, -2.65, 0, 0.752],
 		["choir_case", -18.6, -10.3, 90], ["choir_case", -18.6, -9.75, 84],
-		["med_sack", -14.8, -5.4, 0], ["med_rope", -14.7, -9.7, 0], ["med_candles", -14.4, -13.45, 0], ["crate", -13.0, -13.35, 5],
+		["med_sack", -14.8, -5.4, 0], ["med_rope", -14.7, -9.7, 0], ["med_candles", -18.3, -13.3, 0], ["crate", -17.3, -13.3, 5],
 		# east: waiting for its entrance since the first act
 		["med_banner", 18.35, -12.0, 270], ["med_dummy", 18.1, -10.6, 280], ["fire_extinguisher", 18.6, -5.9, 270], ["dungeon/barrel_large", 18.0, -4.6, 0],
 		["med_rope", 14.9, -9.8, 90], ["med_sack", 14.75, -5.5, 0], ["med_sack", 15.6, -5.15, 40], ["choir_music_stand", 16.2, -2.7, 160], ["choir_chair", 17.0, -2.9, 200], ["tool_box", 14.7, -7.4, 85],
@@ -191,8 +191,8 @@ func _wings() -> void:
 func _lofts() -> void:
 	# nobody can see up here: that is what it is for
 	_group([
-		["rocking_chair", -17.9, -3.0, 135], ["med_tankard", -17.0, -2.7, 0], ["med_rope", -12.7, -4.1, 0], ["med_sack", -11.6, -5.2, 30],
-		["med_sack", 17.9, -5.2, 0], ["med_sack", 18.4, -4.5, 60], ["dungeon/barrel_small", 18.3, -2.7, 0], ["med_rope", 12.9, -4.2, 20], ["dungeon/stool", 14.4, -2.9, 0],
+		["rocking_chair", -17.9, -3.0, 135], ["med_tankard", -17.3, -3.9, 0], ["med_sack", -18.2, -5.4, 30],
+		["med_sack", 17.9, -5.2, 0], ["med_sack", 18.4, -4.5, 60], ["dungeon/barrel_small", 18.3, -2.7, 0], ["dungeon/stool", 14.4, -2.9, 0],
 	], UP)
 
 
@@ -236,6 +236,9 @@ func _box_office() -> void:
 		["furniture/table_medium_long", 20.0, 20.4, 90], ["printer_hp", 20.0, 19.8, 270, TABLE], ["books", 20.05, 21.0, 262, TABLE], ["med_tankard", 20.0, 20.4, 90, TABLE], ["furniture/chair_stool", 21.4, 20.4, 0],
 		["dungeon/chest_gold", 26.9, 24.1, 200], ["dungeon/box_small", 27.3, 22.3, 0], ["dungeon/box_small", 27.3, 21.5, 7], ["furniture/cabinet_medium", 27.3, 18.4, 270], ["furniture/lamp_table", 27.3, 18.7, 0, TABLE],
 		["choir_chair", 18.0, 24.2, 160], ["choir_chair", 17.0, 23.6, 90], ["bookcase_tall_holy", 24.6, 24.7, 180],
+		# everybody who has a complaint, filed in the middle of the room
+		["furniture/cabinet_medium", 23.7, 19.9, 90], ["furniture/cabinet_medium", 23.7, 21.45, 90], ["books", 23.7, 19.6, 80, TABLE], ["choir_hat_box", 23.7, 21.8, 0, TABLE], ["choir_chair", 22.7, 21.6, 80],
+		["crate", 18.6, 17.2, 8], ["crate", 19.7, 17.15, 0], ["crate", 19.1, 17.2, 4, 0.904], ["choir_case", 21.7, 24.4, 180], ["rocking_chair", 21.0, 17.5, 20],
 	])
 
 
@@ -288,6 +291,8 @@ func _costumes() -> void:
 		# the dressmaker's
 		["med_dummy", -17.3, -18.9, 200], ["med_dummy", -18.9, -18.1, 160], ["med_wheel", -20.2, -15.0, 180], ["rocking_chair", -18.8, -15.4, 200],
 		["dungeon/trunk_large_A", -27.2, -24.1, 90], ["dungeon/trunk_medium_B", -12.9, -16.6, 270], ["dungeon/trunk_medium_C", -12.95, -15.6, 262], ["acre_basket", -17.1, -15.0, 10],
+		# unpacked as far as the hats
+		["dungeon/trunk_large_B", -25.1, -18.7, 20], ["choir_hat_box", -25.1, -18.7, 0, 0.754], ["choir_hat_box", -20.7, -17.3, 0], ["choir_hat_box", -20.65, -17.3, 25, 0.384], ["med_dummy", -16.2, -16.9, 220], ["dungeon/trunk_large_C", -18.0, -21.6, 80], ["choir_chair", -14.4, -17.6, 250],
 	])
 
 
@@ -296,7 +301,7 @@ func _practice_rooms() -> void:
 	_group([["choir_harp", -26.8, -12.9, 60], ["dungeon/stool", -27.5, -12.05, 0], ["choir_music_stand", -25.7, -12.4, 250], ["choir_case", -21.0, -13.6, 0], ["med_candles", -20.0, -10.5, 180], ["band_lute", -25.0, -10.7, 172]])
 	_place(-22.3, -11.3, -26.4, -12.6, 0.0)
 	# B: the soprano and her harpsichord
-	_group([["band_harpsichord", -26.9, -8.8, 40], ["dungeon/stool", -26.0, -7.9, 0], ["flower_bucket_tulips", -27.5, -6.7, 0], ["choir_hat_box", -22.2, -9.5, 0], ["choir_music_stand", -23.9, -8.6, 90], ["med_tankard", -21.6, -9.5, 0], ["choir_chair", -20.2, -9.2, 290]])
+	_group([["band_harpsichord", -25.6, -7.9, 40], ["dungeon/stool", -24.7, -7.0, 0], ["flower_bucket_tulips", -27.5, -6.7, 0], ["choir_hat_box", -22.2, -9.5, 0], ["choir_music_stand", -23.9, -8.6, 90], ["med_tankard", -21.6, -9.5, 0], ["choir_chair", -20.2, -9.2, 290]])
 	# C: whoever this is, the other rooms asked for the thick door
 	_group([["band_bassdrum", -26.9, -4.4, 70], ["band_snare", -26.0, -3.3, 100], ["band_xylophone", -26.2, -5.3, 60], ["dungeon/stool", -27.5, -3.2, 0], ["band_tambourine", -25.1, -4.3, 0], ["band_bagpipes", -20.4, -2.6, 180], ["choir_music_stand", -24.9, -3.0, 280], ["choir_case", -19.7, -5.5, 270]])
 
@@ -338,7 +343,7 @@ func _tea_room() -> void:
 	for e: Array in [[27.845, 0.6, 270, 5, 5], [27.845, 11.2, 270, 6, 0], [18.155, 7.5, 90, 4, 9], [25.6, 15.845, 180, 4, 4]]:
 		_pic(e[0], e[1], e[2], 2.35, e[3], 0, e[4])
 	# five tables: this is where the choir is, or was
-	for e: Array in [[21.2, 1.4, [95.0, 215.0, 330.0], "med_tankard"], [21.6, 6.0, [80.0, 190.0, 300.0], "flower_vase_roses"], [24.6, 8.6, [20.0, 140.0, 262.0], "pie_cherry"], [21.4, 10.6, [60.0, 180.0], "med_tankard"], [25.6, 12.9, [0.0, 125.0, 240.0], "flower_vase_roses"]]:
+	for e: Array in [[21.2, 1.4, [95.0, 215.0, 330.0], "med_tankard"], [21.6, 6.0, [80.0, 190.0, 300.0], "flower_vase_roses"], [24.6, 8.6, [20.0, 140.0, 262.0], "pie_cherry"], [21.4, 10.6, [60.0, 180.0], "med_tankard"], [25.6, 12.9, [0.0, 125.0, 240.0], "flower_vase_roses"], [24.7, 2.3, [35.0, 160.0, 275.0], "cake_layer"]]:
 		_group([["restaurant/table_round_A_small", e[0], e[1], 0], [e[3], float(e[0]) + 0.05, float(e[1]) - 0.06, 40, TABLE]])
 		for i in (e[2] as Array).size():
 			var out: Vector2 = Vector2(sin(deg_to_rad(e[2][i])), cos(deg_to_rad(e[2][i]))) * float([1.12, 1.2, 1.14][i])
