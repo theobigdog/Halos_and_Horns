@@ -196,7 +196,9 @@ var lobby_map_label: Label
 var _map_button: Button          # host: which map (its name and picture; opens the realm map)
 var _look_button: Button         # everybody else: the same, only to look
 var _menu_map: Button            # the main menu's
-var _kick_pick: OptionButton     # host: who to kick
+var _kick_pick: OptionButton     # host: who to kick (each item knows its connection's number)
+var _kick_button: Button
+var _kick_sure := 0              # whose ban the first click was for
 var _time_pick := {}            # picker label -> chosen index
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
 var heat_rect: ColorRect         # Hellfire screen distortion
@@ -396,6 +398,9 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	hud_layer.add_child(next_round)
+	var vote_bar := preload("res://scripts/kick_vote_bar.gd").new()
+	vote_bar.main = self
+	hud_layer.add_child(vote_bar)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
 	report = load("res://scripts/report.gd").new()
@@ -1096,7 +1101,7 @@ func _show_map_names() -> void:
 	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
 	if not map_pending():
 		called = str(map_data.get("name", "?"))
-		if _settings_loaded and str(_settings.get_value("maps", "last", "")) == map_path:
+		if _settings_loaded and map_path != "" and str(_settings.get_value("maps", "last", "")) == map_path:   # (a host's has none)
 			_settings.set_value("maps", "last_name", called)
 	_menu_map.text = "Map" + (": " + called if called != "" else "")
 	if mode != "online":
@@ -1573,8 +1578,7 @@ func _chat_command(text: String) -> bool:
 			elif word == "/ban":
 				said = net.ban_by_name(who if who != "" else rest, why)
 			elif who != "" and word == "/kick":
-				net.kick_by_name(who, "The host kicked you.")
-				said = "Kicked %s." % who
+				said = net.kick_clicked(net._named(who))
 			elif who != "":
 				net.silence_by_name(who, word == "/silence")
 				said = "%s %s." % [who, "is silenced" if word == "/silence" else "may chat again"]
@@ -3612,13 +3616,19 @@ func _build_lobby() -> void:
 	lobby_times.add_child(kick_row)
 	_kick_pick = OptionButton.new()
 	_kick_pick.custom_minimum_size.x = 200
+	_kick_pick.item_selected.connect(func(_i): _sync_kick())
 	kick_row.add_child(_kick_pick)
-	var kick_btn := Button.new()
-	kick_btn.text = "Kick"
-	kick_btn.pressed.connect(func():
-		if net and _kick_pick.selected >= 0:
-			net.kick_by_name(_kick_pick.get_item_text(_kick_pick.selected), "The host kicked you."))
-	kick_row.add_child(kick_btn)
+	_kick_button = Button.new()
+	_kick_button.pressed.connect(func():
+		var id := _kick_id()
+		if net and id != 0 and net.next_kick_bans(id) and _kick_sure != id:
+			_kick_sure = id   # (a ban takes two clicks, as in the Players window)
+		elif net and id != 0:
+			_kick_sure = 0
+			host_note(net.kick_clicked(id))
+		_sync_kick())
+	kick_row.add_child(_kick_button)
+	_sync_kick()
 	var rules_row := HBoxContainer.new()
 	var rules_lbl := Label.new()
 	rules_lbl.text = "Game rules"
@@ -4250,6 +4260,7 @@ func _save_settings() -> void:
 func _show_menu(message: String) -> void:
 	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
 		FirstDraw.now_known("map " + map_path)   # (just played on)
+	var a_guest: bool = net != null and not net.is_host
 	if net:
 		net.leave()
 		net.name = "NetOld"
@@ -4271,7 +4282,9 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-	if was_building or _map_later == FROM_HOST:   # (the host's, half made, is nobody's now)
+	# (a host's map was there to play or build on with them: our own last one stands behind the menu again, all of it or half made.
+	# To keep one there is "Save a copy", in Build together. With no file and nothing on its way, it is the host's)
+	if was_building or _map_later == FROM_HOST or a_guest and map_path == "" and _map_later == "":
 		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"
@@ -4328,7 +4341,7 @@ func _make_net() -> void:
 	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
 	net.set_next_map(_next_map_pick.selected)
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
-	net.guests_build = bool(_settings.get_value("host", "guests_build", true))
+	net.guests_build = bool(_settings.get_value("host", "guests_build", false))
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -4714,6 +4727,8 @@ func leave_editor() -> void:
 
 # Creative's map as it is now, for the next time it opens.
 func _keep_editor_map() -> void:
+	if not editor.may_keep():
+		return
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path
 	_editor_map["_base"] = editor._disk_sig   # (what its file held: coming back, a newer save is opened instead)
@@ -5221,9 +5236,15 @@ func _phase_to_state(phase: String) -> State:
 func online_lobby(names: Array, host_phase: String) -> void:
 	lobby_names = names
 	if _kick_pick and net and net.is_host:
+		var picked := _kick_id()
 		_kick_pick.clear()
-		for n in names.slice(1):   # everyone but the host (always first)
-			_kick_pick.add_item(n)
+		for id in net.peers:
+			if id != 1:
+				_kick_pick.add_item(net.peers[id]["name"])
+				_kick_pick.set_item_metadata(_kick_pick.item_count - 1, id)
+				if id == picked:   # (somebody else came or went: the same one stays picked)
+					_kick_pick.select(_kick_pick.item_count - 1)
+		_sync_kick()
 	if state != State.LOBBY or building_online:
 		return   # mid-round (or building): the list updates, the panel stays hidden
 	_fill_lobby_players()
@@ -5259,6 +5280,20 @@ func online_lobby(names: Array, host_phase: String) -> void:
 		lobby_info.text = _guest_lobby_info(host_phase)
 	lobby_panel.visible = not players_panel.panel.visible   # (the Players window goes back to it when it closes)
 	_refresh_mouse()
+
+
+func _kick_id() -> int:
+	return int(_kick_pick.get_selected_metadata()) if _kick_pick.selected >= 0 else 0
+
+
+func _sync_kick() -> void:
+	var id := _kick_id()
+	var bans: bool = net != null and id != 0 and net.next_kick_bans(id)
+	if _kick_sure != id:
+		_kick_sure = 0
+	_kick_button.disabled = id == 0
+	_kick_button.text = "Kick (30 s)" if not bans else "Sure?" if _kick_sure != 0 else "Kick (ban)"
+	_kick_button.tooltip_text = "Out for 30 seconds. A second kick is a ban." if not bans else "Their second kick: out, and not let back in. (Players: let them back in.)"
 
 
 func _guest_lobby_info(host_phase: String) -> String:
@@ -5531,12 +5566,14 @@ func online_disconnected(message: String) -> void:
 # menu freed Creative's map). Building together when the connection ends: the map is kept in memory, so
 # opening Creative carries on with it, unsaved changes and all (the host's Save still goes to the real file),
 # and a copy goes in the local maps folder, "<name> (rescued HH.MM)", never over anyone's map. A joiner's copy
-# is the host's map as last seen: worth keeping when it was the host that dropped.
+# is the host's map as last seen: worth keeping when it was the host that dropped, if the host had let them save one.
 func _rescue_building() -> String:
 	if editor == null or not building_online or editor.map.is_empty():
 		return ""
 	if not (editor.active() or editor.testing):
 		return ""
+	if not editor.may_keep():
+		return "\nThe map stays with the host."
 	var hosting: bool = editor.hosting
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path if hosting else ""

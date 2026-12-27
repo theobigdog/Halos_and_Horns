@@ -18,7 +18,8 @@ var _why: LineEdit
 var _note: Label
 var _shown := ""          # what the rows were last made from
 var _hid: Control         # the menu it was opened from, out of sight meanwhile
-var _armed := ""          # a ban takes two clicks: whose the first was
+var _armed := ""          # a ban takes two clicks: whose the first was, and on which button
+var _away: Label          # a guest's: the host is away, so there may be a vote (kick_vote.gd)
 
 
 func setup(m) -> void:
@@ -33,6 +34,9 @@ func setup(m) -> void:
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
 	_box.add_child(_rows)
+	_away = Label.new()
+	_away.text = "The host seems to be away: the players can vote to kick somebody."
+	_box.add_child(_away)
 	_why = LineEdit.new()
 	_why.placeholder_text = "Why? (goes with a report or a ban; you can leave it empty)"
 	_why.max_length = 120
@@ -53,10 +57,10 @@ func setup(m) -> void:
 				main._settings.set_value("host", "auto_kick", on)
 				if main._settings_loaded:
 					main._save_settings())
-	_build = _check("People who join may build (Build together)", "Off: they can only watch, until you let them build.",
+	_build = _check("Everybody who joins may build (Build together)", "Off: they can look around, and change nothing until you click \"View only\" beside their name in Creative.",
 			func(on):
 				if main.net:
-					main.net.guests_build = on
+					main.net.set_guests_build(on)
 				main._settings.set_value("host", "guests_build", on)
 				if main._settings_loaded:
 					main._save_settings())
@@ -113,10 +117,17 @@ func refresh() -> void:
 		close()
 		return
 	var hosting: bool = main.net.is_host
-	var people := []
-	for row in main.scoreboard_rows:
-		people.append([row[0], row[5], row[6]])
-	var now_is := str([people, main.muted.keys(), hosting, main.net.silenced_names(), Moderation.bans().size(), _armed])
+	var people := []   # [name, us, the host, the host's own: the connection's number, whether the next kick is a ban]
+	if hosting:
+		for id in main.net.peers:
+			if not main.net.peers[id].has("kicked"):
+				people.append([main.net.peers[id]["name"], id == 1, id == 1, id, main.net.next_kick_bans(id)])
+	else:
+		for row in main.scoreboard_rows:
+			people.append([row[0], row[5], row[6], 0, false])
+	var votes: bool = not hosting and main.net.kick_vote.can
+	_away.visible = votes
+	var now_is := str([people, main.muted.keys(), hosting, votes, main.net.silenced_names(), Moderation.bans().size(), _armed])
 	if now_is == _shown:
 		return
 	_shown = now_is
@@ -140,9 +151,20 @@ func refresh() -> void:
 				_small(line, "Unsilence" if quiet else "Silence", "Nobody hears their chat.", func():
 					main.net.silence_by_name(who, not quiet)
 					refresh())
-				_small(line, "Kick", "They can come back, if they have the room code and the room isn't locked.", func():
-					main.net.kick_by_name(who, "The host kicked you."))
-				_small(line, "Sure?" if _armed == who else "Ban", "Out, and not let back into any game you host.", _ban.bind(who))
+				var id: int = p[3]
+				if p[4]:
+					_small(line, "Sure?" if _armed == "kick %d" % id else "Kick (ban)", "Their second kick: out, and not let back into any game you host. (You can let them back in below.)", func():
+						if _sure("kick %d" % id):
+							_note.text = main.net.kick_clicked(id)
+							refresh())
+				else:
+					_small(line, "Kick (30 s)", "Out for 30 seconds. Then they can come back, if they have the room code and the room isn't locked. A second kick is a ban.", func():
+						_note.text = main.net.kick_clicked(id)
+						refresh())
+				_small(line, "Sure?" if _armed == "ban %d" % id else "Ban", "Out, and not let back into any game you host.", _ban.bind(id))
+			elif votes and not p[2]:
+				_small(line, "Vote to kick", "While the host is away: more than half of the others have to say yes. Out for 30 seconds, the second time for good.", func():
+					main.net.kick_vote.want(who))
 		_rows.add_child(line)
 	_host_box.visible = hosting
 	for c in _bans_box.get_children():
@@ -178,12 +200,24 @@ func _report(who: String) -> void:
 	_why.text = ""
 
 
-func _ban(who: String) -> void:
-	if _armed != who:
-		_armed = who
+# What the host answered (a vote asked for).
+func say(text: String) -> void:
+	_note.text = text
+
+
+# The second click?
+func _sure(what: String) -> bool:
+	if _armed != what:
+		_armed = what
 		refresh()
-		return
+		return false
 	_armed = ""
-	_note.text = main.net.ban_by_name(who, _why.text)
+	return true
+
+
+func _ban(id: int) -> void:
+	if not _sure("ban %d" % id):
+		return
+	_note.text = main.net.ban(id, _why.text)
 	_why.text = ""
 	refresh()

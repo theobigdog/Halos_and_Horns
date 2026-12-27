@@ -217,7 +217,7 @@ func _new_record(player_name: String) -> Dictionary:
 		"stamina": THROW_STAMINA_MAX, "stamina_time": now(), "last_taunt": 0.0,
 		"throws": 0, "hits": 0, "redeemed": false,
 		"loadout": Skills.DEFAULTS.duplicate(true), "skill_ready": {}, "melee_ready": 0.0,
-		"hatred": 0.0, "air_time": 0.0, "dash_until": 0.0, "locked_until": 0.0, "hp": 1.0, "heard_at": now(),
+		"hatred": 0.0, "air_time": 0.0, "dash_until": 0.0, "locked_until": 0.0, "hp": 1.0, "heard_at": now(), "came_at": now(),
 	}
 
 
@@ -343,6 +343,10 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 		print("[host] somebody who is banned tried to join as %s" % displayable_name(player_name.substr(0, NAME_RAW)).substr(0, 16))
 		_put_out(id, "The host doesn't want you in this game.")
 		return
+	var wait := _still_out(keys)
+	if wait > 0:
+		_put_out(id, "You were kicked. You can come back in %d second%s." % [wait, "" if wait == 1 else "s"])
+		return
 	if locked and _places_of(outfits.get("back")).is_empty():   # (a crashed player still has their place)
 		_put_out(id, "That room is locked: nobody new can join right now.")
 		return
@@ -366,14 +370,17 @@ func _welcome(id: int) -> void:
 	send_map(id)
 	_broadcast_lobby()
 	vote.tell_open(id)
+	kick_vote.tell(id)
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
 		_add_late_joiner(id)
 	elif phase == "building":
-		build_can[id] = build_can.get(id, guests_build)
+		build_can[id] = build_can.get(id, _may_at_first(id))
 		_build_color(id)
 		_send_build_start(id)
+		if not build_can[id]:
+			main.editor.visitors([peers[id]["name"]])
 
 
 # ---------- a crashed player takes their own place back (Dec 22) ----------
@@ -704,11 +711,11 @@ func kick_by_name(player_name: String, reason: String) -> void:
 		kick(id, reason)
 
 
-func kick(id: int, reason: String) -> void:
-	if not is_host or id == 1 or not peers.has(id):
+func kick(id: int, reason: String, what := "was kicked") -> void:
+	if not is_host or id == 1 or not peers.has(id) or peers[id].has("kicked"):
 		return
 	print("[host] kicked %s: %s" % [peers[id]["name"], reason])
-	var news := "%s was kicked." % peers[id]["name"]
+	var news := "%s %s." % [peers[id]["name"], what]
 	main.announce(news)
 	for other in _client_ids():
 		if other != id:
@@ -718,11 +725,58 @@ func kick(id: int, reason: String) -> void:
 	_put_out(id, reason)
 
 
+# ---------- kicked by a person (Dec 27) ----------
+# The host's first kick of somebody in this room: out for KICK_OUT s (a slip, or friends teasing each other). The second: a ban, the
+# same as the Ban button's. Only the host's own clicks count for that. Sitting still, a lost line and what the host's game throws out by
+# itself have rules of their own, and so has a vote (kick_vote.gd).
+const KICK_OUT := 30.0           # s (a first guess)
+var _clicked := {}               # host: key -> the host has kicked them once
+var _back_at := {}               # host: key -> when they may come in again
+
+
+# What tells them from everybody else here. (An address says nothing between two in one house.)
+func _own_keys(id: int) -> Array:
+	return peers[id].get("keys", []).filter(func(k: String) -> bool:
+		return not k.begins_with("ip:") or not _client_ids().any(func(o: int) -> bool: return o != id and k in peers[o].get("keys", [])))
+
+
+func next_kick_bans(id: int) -> bool:
+	return peers.has(id) and _own_keys(id).any(func(k): return _clicked.has(k))
+
+
+# -> what to tell the host.
+func kick_clicked(id: int) -> String:
+	if not is_host or id == 1 or not peers.has(id) or peers[id].has("kicked"):
+		return "They aren't here any more."
+	var who: String = peers[id]["name"]
+	var keys := _own_keys(id)
+	if next_kick_bans(id):
+		for k in keys:
+			_clicked.erase(k)   # (let back in, they start over)
+		return ban(id, "Kicked twice", "The host kicked you a second time, so you can't come back.")
+	for k in keys:
+		_clicked[k] = true
+	_keep_out(keys)
+	kick(id, "The host kicked you. You can come back in %d seconds." % KICK_OUT)
+	return "%s is out for %d seconds. A second kick is a ban." % [who, KICK_OUT] if not keys.is_empty() \
+			else "%s was kicked, but there was nothing to know them by, so they can come back at once. Lock the room." % who
+
+
+func _keep_out(keys: Array) -> void:
+	for k in keys:
+		_back_at[k] = now() + KICK_OUT
+
+
+# Seconds until they may come in again (0: now).
+func _still_out(keys: Array) -> int:
+	return ceili(keys.map(func(k): return float(_back_at.get(k, 0.0)) - now()).reduce(func(a, b): return maxf(a, b), 0.0))
+
+
 # ---------- cheaters and jerks (Dec 25; the bans, reports and chat rules themselves: moderation.gd) ----------
 # New messages here are named to sort after s_kicked, as still_here is: a game of another version must still understand that.
 var locked := false              # host: nobody new comes in
 var auto_kick := true            # host: throw out whoever is refused again and again
-var guests_build := true         # host: may somebody who joins build, in Build together?
+var guests_build := false        # host: may everybody who joins build, in Build together? (Else each needs a click: build_set_can.)
 var _out_of_room := {}           # host: keys of those thrown out twice for cheating: not let back into this room
 var _thrown_out := {}            # host: key -> how often they were thrown out for cheating in this room
 var _not_said := {}              # host: connected, but hasn't said hello yet -> since when
@@ -786,6 +840,9 @@ func set_locked(on: bool) -> void:
 
 
 func _named(player_name: String) -> int:
+	for id in peers:   # (exactly that one, if there is one)
+		if id != 1 and not peers[id].has("kicked") and peers[id]["name"] == player_name:
+			return id
 	for id in peers:
 		if id != 1 and not peers[id].has("kicked") and str(peers[id]["name"]).to_lower() == player_name.strip_edges().to_lower():
 			return id
@@ -795,11 +852,15 @@ func _named(player_name: String) -> int:
 # -> what to tell the host.
 func ban_by_name(player_name: String, why := "") -> String:
 	var id := _named(player_name) if is_host else 0
-	if id == 0:
-		return "Nobody called %s is here." % player_name
+	return ban(id, why) if id != 0 else "Nobody called %s is here." % player_name
+
+
+func ban(id: int, why := "", told := "The host banned you.") -> String:
+	if not is_host or id == 1 or not peers.has(id) or peers[id].has("kicked"):
+		return "They aren't here any more."
 	var who: String = peers[id]["name"]
 	var kept := Moderation.ban(who, peers[id].get("keys", []), Moderation.clean_text(why))
-	kick(id, "The host banned you.")
+	kick(id, told)
 	return "%s is banned from the games you host." % who if kept else "%s was kicked, but there was nothing to know them by, so they can come back. Lock the room." % who
 
 
@@ -1158,6 +1219,8 @@ var vote := MapVote.new()
 
 func _init() -> void:
 	vote.net = self
+	kick_vote.net = self
+	add_child(kick_vote)
 
 
 # The host's setting (MapVote.PICK, VOTE, SURPRISE).
@@ -1198,6 +1261,37 @@ func s_vote_done(card: int, end: int, counts: Array) -> void:
 	main.online_vote_done(card, end, counts)
 
 
+# ---------- a vote to kick somebody, while the host is away (Dec 27: kick_vote.gd decides, kick_vote_bar.gd shows it) ----------
+# (Named to come last, as still_here.)
+var kick_vote := preload("res://scripts/kick_vote.gd").new()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func vote_kick_ask(who) -> void:
+	var id := _asks_few("kick vote", 1.0, 6.0)
+	if is_host and peers.has(id) and typeof(who) == TYPE_STRING:
+		vote_kick_told.rpc_id(id, kick_vote.ask(id, who))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func vote_kick_say(n, yes) -> void:
+	var id := _asks_few("kick vote", 1.0, 6.0)
+	if is_host and peers.has(id) and typeof(n) == TYPE_INT and typeof(yes) == TYPE_BOOL:
+		kick_vote.cast(id, n, yes)
+
+
+# (Names as the Players window has them, and numbers. Who asked for the vote and who said what goes to nobody.)
+@rpc("authority", "call_remote", "reliable")
+func vote_kick_show(can: bool, row: Array) -> void:
+	kick_vote.told(can, row)
+
+
+@rpc("authority", "call_remote", "reliable")
+func vote_kick_told(text: String) -> void:
+	main.host_note(text.substr(0, 200))
+	main.players_panel.say(text.substr(0, 200))
+
+
 func send_ready(on: bool) -> void:
 	if is_host:
 		_set_ready(1, on)
@@ -1234,6 +1328,7 @@ func start_round(by_itself := false) -> void:
 	_after_round = false
 	_nobody_ready()
 	vote.reset()
+	kick_vote.round_began = now()
 	round_seed = main.take_seed()
 	ride_zero = Rides.host_now()
 	GameRules.current = main.active_rules()
@@ -2235,6 +2330,7 @@ func _host_tick(delta: float) -> void:
 	_tick_gate()
 	_tick_loaders()
 	_tick_next_round()
+	kick_vote.tick()
 	_check_idle()
 	# Host's own player into the shared state.
 	var me: Dictionary = peers[1]
@@ -5102,7 +5198,8 @@ func _clear_remotes() -> void:
 # The host's editor holds the real map. Builders send small edits (editor.gd's _diff_ops); the
 # host checks each one (a real piece, not someone else's selected piece, one shrine, not too many
 # pieces, not too fast, and only from players allowed to build), applies it, and passes it on.
-# Anything it refuses, it puts right on that builder's screen. The host can make anyone view-only.
+# Anything it refuses, it puts right on that builder's screen. Whoever joins can only look around until the host lets them build
+# (a click beside their name), unless the host lets everybody (guests_build).
 
 const BUILD_MAX_OPS := 400          # edits in one message
 const BUILD_MSGS_PER_SEC := 30      # messages a second, at most, from one builder
@@ -5121,6 +5218,30 @@ func is_building() -> bool:
 	return phase == "building"
 
 
+# What the host clicked holds until the room closes, also for somebody who leaves and comes back. (Never by address: a house shares one.)
+var _let_build := {}                # host: key -> what the host clicked for them
+
+func may_build(id: int) -> bool:
+	return id == 1 or build_can.get(id, false)
+
+
+func _may_at_first(id: int) -> bool:
+	if id == 1:
+		return true
+	for k in peers[id].get("keys", []):
+		if _let_build.has(k):
+			return _let_build[k]
+	return guests_build
+
+
+# Host: everybody may build, those here included (but nobody the host has made view-only). Off: whoever has been let keeps it.
+func set_guests_build(on: bool) -> void:
+	guests_build = on
+	for id in _client_ids():
+		if on and build_can.has(id) and not build_can[id] and _may_at_first(id):
+			_build_let(id, true)
+
+
 # Host: everyone into Creative, on the lobby's map.
 func start_building() -> void:
 	if not is_host or phase != "lobby":
@@ -5136,11 +5257,16 @@ func start_building() -> void:
 	build_cams.clear()
 	for id in peers:
 		if not build_can.has(id):
-			build_can[id] = guests_build or id == 1
+			build_can[id] = _may_at_first(id)
 		_build_color(id)
+	if not is_same(main.map_data, _built):   # (else it is the one built last, whatever file it is in)
+		_map_opened(main.map_path)
 	main.begin_building_host()
 	for id in _client_ids():
 		_send_build_start(id)
+	var looking := _client_ids().filter(func(id): return not build_can[id]).map(func(id): return peers[id]["name"])
+	if not looking.is_empty():
+		main.editor.visitors(looking)
 	_broadcast_lobby()
 	print("[host] building together")
 
@@ -5153,7 +5279,8 @@ func _build_color(id: int) -> int:
 
 func _send_build_start(id: int) -> void:
 	peers[id].erase("has_map")   # (Creative shows them a bare copy of the ground: the round's map must go again after)
-	s_build_start.rpc_id(id, pack_map(MapData.to_text(main.editor.map)), build_can.get(id, true))
+	s_build_start.rpc_id(id, pack_map(MapData.to_text(main.editor.map)), may_build(id))
+	_say_copy(id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -5172,6 +5299,7 @@ func build_end() -> void:
 	phase = "lobby"
 	build_claims.clear()
 	main.end_building_host()
+	_built = main.map_data
 	for id in _client_ids():
 		send_map(id)
 		s_build_end.rpc_id(id)
@@ -5288,8 +5416,8 @@ func c_build_ops(text: String) -> void:
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_ARRAY:
 		return
-	if w[1] > BUILD_MSGS_PER_SEC or not build_can.get(id, true) or parsed.size() > BUILD_MAX_OPS or text.length() > BUILD_MAX_TEXT:
-		_build_refuse(id, parsed, "too fast" if w[1] > BUILD_MSGS_PER_SEC else ("view-only" if not build_can.get(id, true) else "too many edits at once"))
+	if w[1] > BUILD_MSGS_PER_SEC or not may_build(id) or parsed.size() > BUILD_MAX_OPS or text.length() > BUILD_MAX_TEXT:
+		_build_refuse(id, parsed, "too fast" if w[1] > BUILD_MSGS_PER_SEC else ("view-only" if not may_build(id) else "too many edits at once"))
 		return
 	var ok := []
 	var refused := []
@@ -5386,9 +5514,11 @@ func build_reset() -> void:
 	if not is_host or phase != "building":
 		return
 	build_claims.clear()
+	_map_opened(main.editor.path)
 	var text := pack_map(MapData.to_text(main.editor.map))
 	for id in _client_ids():
 		s_build_map.rpc_id(id, text)
+		_say_copy(id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -5420,7 +5550,7 @@ func _take_claim(id: int, pid: String) -> void:
 	if pid == "":
 		build_claims.erase(id)
 		return
-	if _build_claimed_by_other(id, pid) or (id != 1 and not build_can.get(id, true)):
+	if _build_claimed_by_other(id, pid) or not may_build(id):
 		build_claims.erase(id)
 		if id == 1:
 			main.editor.claim_denied(pid)
@@ -5440,10 +5570,18 @@ func s_build_denied(pid: String) -> void:
 func build_set_can(id: int, allowed: bool) -> void:
 	if not is_host or not peers.has(id) or id == 1:
 		return
+	for k: String in peers[id].get("keys", []):
+		if not k.begins_with("ip:"):
+			_let_build[k] = allowed
+	_build_let(id, allowed)
+
+
+func _build_let(id: int, allowed: bool) -> void:
 	build_can[id] = allowed
 	if not allowed:
 		build_claims.erase(id)
-	s_build_can.rpc_id(id, allowed)
+	if phase == "building":
+		s_build_can.rpc_id(id, allowed)
 	print("[host] %s %s" % [peers[id]["name"], "can build" if allowed else "is view-only"])
 
 
@@ -5451,6 +5589,65 @@ func build_set_can(id: int, allowed: bool) -> void:
 func s_build_can(allowed: bool) -> void:
 	if main.editor != null:
 		main.editor.set_can_edit(allowed)
+
+
+# ---- who may save a copy of the map that is built here (Ted, Dec 27: "per person, per map") ----
+# Only whom the host has let, with a click beside their name: building it isn't enough, nor is guests_build. A yes is for the map that is open
+# (it goes along when the host saves that one under another name) and holds till the room closes, known again as in _let_build.
+var _let_save := {}      # host: key, or the peer itself -> {the map's number: true}
+var _map_no := 0         # host: the number of the map that is open...
+var _map_nos := {}       # ...and those of the files opened in this room
+var _built = null        # host: the lobby's map, if it is the one built last
+
+
+func may_save(id: int) -> bool:
+	return id == 1 or peers.has(id) and _save_keys(id).any(func(k) -> bool: return _let_save.get(k, {}).has(_map_no))
+
+
+func _save_keys(id: int) -> Array:
+	return [id] + peers[id].get("keys", []).filter(func(k: String) -> bool: return not k.begins_with("ip:"))
+
+
+# Host: let someone save a copy of this map, or take that back.
+func build_set_save(id: int, allowed: bool) -> void:
+	if not is_host or not peers.has(id) or id == 1:
+		return
+	for k in _save_keys(id):
+		if allowed:
+			_let_save.get_or_add(k, {})[_map_no] = true
+		else:
+			_let_save.get(k, {}).erase(_map_no)
+	if phase == "building":
+		_say_copy(id)
+	print("[host] %s %s" % [peers[id]["name"], "can save a copy of this map" if allowed else "can't save a copy of this map"])
+
+
+# Host: another map is open. One without a file is new each time.
+func _map_opened(file: String) -> void:
+	_map_no = _map_nos.get(file, 0)
+	if _map_no == 0:
+		_map_no = 1 + RandomNumberGenerator.new().randi()
+		if file != "":
+			_map_nos[file] = _map_no
+
+
+# Host: the open map has been saved here. What its old file holds is another map from now on.
+func build_saved(file: String) -> void:
+	for f in _map_nos.keys():
+		if _map_nos[f] == _map_no:
+			_map_nos.erase(f)
+	_map_nos[file] = _map_no
+
+
+func _say_copy(id: int) -> void:
+	your_copy.rpc_id(id, _map_no, may_save(id))
+
+
+# (Named to come last, as still_here.)
+@rpc("authority", "call_remote", "reliable")
+func your_copy(no: int, allowed: bool) -> void:
+	if main.editor != null:
+		main.editor.host_lets_keep(no, allowed)
 
 
 # Where we're looking from (so the others see our marker).
@@ -5479,7 +5676,7 @@ func _build_tick(delta: float) -> void:
 	var all := []
 	for id in peers:
 		var cam: Array = build_cams.get(id, [Vector3(0, 20, 30), Vector2.ZERO])
-		all.append([id, peers[id]["name"], cam[0], cam[1], build_claims.get(id, ""), _build_color(id), build_can.get(id, true)])
+		all.append([id, peers[id]["name"], cam[0], cam[1], build_claims.get(id, ""), _build_color(id), may_build(id)])
 	var others := func(viewer): return all.filter(func(e): return e[0] != viewer)
 	if main.editor != null:
 		main.editor.apply_builders(others.call(1))

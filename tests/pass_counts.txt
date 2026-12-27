@@ -59,7 +59,7 @@ grant_codes 288 8
 griefer 44 7
 ground_pull 22 53
 ground_shapes 54 22
-guest_map 62 179
+guest_map 63 168
 haven 72 15
 heads 8 233
 home_facing 77 20
@@ -67,6 +67,7 @@ honest_moves 90 173
 honest_things 235 200
 hoop_play 63 45
 host_checks 139 39
+host_rules 183 64
 hot_tub 16 60
 hud_relics 51 23
 jingle 53 50
