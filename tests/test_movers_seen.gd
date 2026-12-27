@@ -1,4 +1,4 @@
-# How the others see somebody who rides the conveyor belt or the big wheel (Dec 25). Run (NOT with --fixed-fps: other players are drawn by the
+# How the others see somebody who rides the conveyor belt, the big wheel (Dec 25), the carousel or the merry-go-round (Dec 26). Run (NOT with --fixed-fps: other players are drawn by the
 # real clock):
 #   godot --headless -s res://tests/test_movers_seen.gd
 # The goods go by the clock, a player by word of them that is a tenth of a second old and more: here the real player rides beside the real
@@ -12,6 +12,7 @@ const MapData = preload("res://scripts/map_data.gd")
 const Rides = preload("res://scripts/rides.gd")
 const Belt = preload("res://scripts/conveyor_belt.gd")
 const Wheel = preload("res://scripts/big_wheel.gd")
+const MerryGoRound = preload("res://scripts/merry_go_round.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const NetGame = preload("res://scripts/net_game.gd")
@@ -249,7 +250,9 @@ func _run() -> void:
 	await _held_up()
 	await _comes_down()
 	await _in_a_cabin()
-	await _on_and_off()
+	await _on_and_off("conveyor_belt")
+	await _on_a_deck()
+	await _on_and_off("merry_go_round")
 	await _rows()
 	print("test_movers_seen: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -403,12 +406,56 @@ func _in_a_cabin() -> void:
 		await clear_up([r])
 
 
+# Round with a deck, beside a real crate that stands on it: each of them stays at its place of the deck, on every screen.
+func _on_a_deck() -> void:
+	for how: Array in [["carousel", "crate"], ["carousel", ""], ["merry_go_round", "crate"], ["merry_go_round", ""]]:
+		var kind: String = how[0]
+		var r := ride(kind, ORG)
+		var out := 2.7 if kind == "carousel" else 0.95
+		var top: float = r.path._deck[2]
+		# (at an angle where neither meets a figure)
+		var spot := func(a: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, a), ORG + Vector3(out, top, 0).rotated(Vector3.UP, a))
+		var real := goods("crate", spot.call(-0.26))
+		for i in 8:
+			await physics_frame
+		var turn: float = r._spin.rotation.y
+		be(how[1], spot.call(turn + (0.26 if kind == "carousel" else PI)))
+		watch("demon")
+		await go(1.0)
+		var inv: Transform3D = r._frame.global_transform.affine_inverse()
+		var mine: Vector3 = r.path._on_deck(inv * player.global_position, -1, r.own(player.path_t))   # (when we last moved)
+		var on_it := func(p: Vector3) -> Vector3: return r._spin.global_transform.affine_inverse() * p
+		var crate_at: Vector3 = on_it.call(real.global_position)
+		var off := [0.0, 0.0, 0.0, 0.0]
+		var n := [0]
+		var bad := [0]
+		var round_it := [0.0, r._spin.rotation.y]
+		seen = func() -> void:
+			n[0] += 1
+			round_it[0] += absf(wrapf(r._spin.rotation.y - round_it[1], -PI, PI))
+			round_it[1] = r._spin.rotation.y
+			for k in 4:
+				var b: Node3D = real if k == 3 else drawn(k) if k < 2 else host.remotes[host.peers[PLAYER]["eid"]]._visual
+				var by: float = (on_it.call(b.global_position) as Vector3).distance_to(crate_at if k == 3 else mine)
+				if by > 0.004:   # (as this PC hung between placing the one and the other)
+					bad[0] += 1
+				off[k] = maxf(off[k], minf(by, 0.004) if by < 0.1 else by)
+		await go(5.0)
+		seen = Callable()
+		check(n[0] > 200 and bad[0] * 100 <= n[0] * 3 and off.max() <= 0.004 and round_it[0] > 1.0, "%s, %s: seen in %d pictures as it turns by %.1f rad (%d as this PC hung), at one place of the deck on a good line (%.1f mm off), on a bad one (%.1f) and at the host's (%.1f), as the real crate is (%.1f)" % [
+				kind, "a demon as a crate" if how[1] != "" else "one in their own body", n[0], round_it[0], bad[0], off[0] * 1000.0, off[1] * 1000.0, off[2] * 1000.0, off[3] * 1000.0])
+		check(host.cheat_log.is_empty(), "...and the host has nothing against it %s" % [host.cheat_log.slice(0, 2)])
+		await clear_up([r, real])
+
+
 # Stepping onto it and off it, no picture jumps.
-func _on_and_off() -> void:
-	var r := ride("conveyor_belt", ORG)
+func _on_and_off(kind: String) -> void:
+	var r := ride(kind, ORG)
 	await physics_frame
-	var s: float = sd(r, ORG + Vector3(-2.0, 0, r.path.bend)).x
-	be("", on_belt(r, s))
+	if kind == "conveyor_belt":
+		be("", on_belt(r, sd(r, ORG + Vector3(-2.0, 0, r.path.bend)).x))
+	else:
+		be("", Transform3D(Basis(), ORG + Vector3(-0.4, MerryGoRound.TOP + 0.01, 0.85)))
 	player.rotation.y = 0.0
 	watch("demon")
 	await go(1.0)
@@ -426,7 +473,7 @@ func _on_and_off() -> void:
 	await go(1.0)
 	player.test_input = {}
 	await go(1.2)
-	check(r.part_at(player.global_position, Rides.host_now()) < -1 and jump[0] < 0.05, "somebody who walks off the belt is seen to, without a jump (%.0f mm)" % (jump[0] * 1000.0))
+	check(r.part_at(player.global_position, Rides.host_now()) < -1 and jump[0] < 0.05, "somebody who walks off the %s is seen to, without a jump (%.0f mm)" % ["belt" if kind == "conveyor_belt" else "merry-go-round", jump[0] * 1000.0])
 	var gap := 0.0
 	for k in 2:
 		gap = maxf(gap, drawn(k).global_position.distance_to(player.global_position))

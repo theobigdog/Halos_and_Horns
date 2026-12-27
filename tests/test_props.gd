@@ -797,14 +797,15 @@ func _run() -> void:
 	var back_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(back + Vector3.UP * 1.5, back))
 	check(not back_hit.is_empty() and (back_hit["collider"] as Node).has_meta("ride_carry") and free_at.call(demon_cap, (back_hit["position"] as Vector3) + Vector3.UP * 0.01, tall),
 			"...a horse is solid on its own (it rises and falls with the figure), and a demon fits standing on its back")
-	var t0: float = RidesS.now()
+	var t0: float = RidesS.host_now()
 	var went: Vector3 = car.carry(lane, -1, t0, t0 + 1.0)
 	check(absf(went.distance_to(lane) - 2.0 * 2.65 * sin(PI / Cr.PERIOD)) < 0.01 and absf(went.y - lane.y) < 0.001,
 			"...whoever stands on the deck goes round with it (%.3f m a second)" % went.distance_to(lane))
 	check(RidesS.carry_speed(self, car.position + Vector3(3, 0, 0)) > 1.0 and RidesS.carry_speed(self, car.position + Vector3(30, 0, 0)) == 0.0,
 			"...and the host's speed check allows for it beside the ride, not away from it")
-	RidesS.set_still(car, true)
-	check(car.carry(lane, -1, t0, t0 + 1.0) == lane, "...a ride set still carries nobody")
+	RidesS.set_still(car, true, t0)
+	t0 += RidesS.RAMP + 0.01   # (it runs down to a stop)
+	check((car.carry(lane, -1, t0, t0 + 1.0) as Vector3).distance_to(lane) < 0.0005, "...a ride set still carries nobody")
 	car.queue_free()
 
 	# ---- the cloister's and the school's bells: solid where they hang, in a round and in Creative ----

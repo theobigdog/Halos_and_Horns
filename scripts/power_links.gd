@@ -346,7 +346,7 @@ static func fire(tr: Node3D) -> void:
 
 
 # The host (or practice) says it happened: one more press of its link, here. Returns the link's new count.
-# (`moment`: the host's clock then, Rides.host_now(): a belt and the big wheel stop and start by it, on every screen at the same place.)
+# (`moment`: the host's clock then, Rides.host_now(): the rides stop and start by it, on every screen at the same place.)
 static func host_fire(tr: Node3D, moment := -1.0) -> int:
 	var L := _link(tr.link)
 	var n := int(L["count"]) + 1

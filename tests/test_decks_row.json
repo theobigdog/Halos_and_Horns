@@ -1,0 +1,16 @@
+{
+	"name": "Round decks",
+	"size": 60,
+	"ceiling": 40,
+	"random_props": 0,
+	"pieces": [
+		{"type": "angel_spawn", "pos": [8, 0.1, 7.5]},
+		{"type": "demon_spawn", "pos": [-8, 0.1, 7]},
+		{"type": "building", "kind": "carousel", "pos": [-8, 0, 0], "power": 1},
+		{"type": "building", "kind": "merry_go_round", "pos": [8, 0, 0]},
+		{"type": "building", "kind": "power_lever_floor_modern", "pos": [0, 0, 9], "power": 1},
+		{"type": "prop", "prop": "crate", "pos": [-5.392, 0.5, 0.6988], "rot": [0, -15, 0]},
+		{"type": "prop", "prop": "crate", "pos": [-5.392, 0.5, -0.6988], "rot": [0, 15, 0]},
+		{"type": "prop", "prop": "crate", "pos": [8.6428, 0.3, -0.766], "rot": [0, 50, 0]}
+	]
+}

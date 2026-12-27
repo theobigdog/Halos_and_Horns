@@ -198,7 +198,7 @@ func _physics_process(delta: float) -> void:
 # ---------- on a belt, or in a cabin of the big wheel (Dec 26) ----------
 # It goes there as its owner would (player.gd _ride_along to _ride_check): looking like a thing as the real one beside it does, through the
 # goods it is among, and off by the same push at a hatch it is too big for (main.gd _push_off); in their body as they would themselves,
-# and beside a wall it doesn't fit through it is slid off. A carousel doesn't take it along, as ever.
+# and beside a wall it doesn't fit through it is slid off.
 var path_t := 0.0                # the moment of the host's clock we were last taken to
 var ride_at := -1.0              # ...while we do ride (-1: we don't): sent with where we are
 var ride_held := 0.0             # s a wall has held us up by now
@@ -358,7 +358,7 @@ func _ride_of(c: Object) -> Array:
 	var n: Node = c
 	while n != null and not n.has_method("carry"):
 		n = n.get_parent()
-	return [] if n == null or n.path == null else [n, int((c as Node).get_meta("ride_carry"))]
+	return [] if n == null else [n, int((c as Node).get_meta("ride_carry"))]
 
 
 # What we bump into things with, and where it is on us.

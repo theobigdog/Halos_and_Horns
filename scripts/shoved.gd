@@ -118,7 +118,7 @@ func speed() -> Vector3:
 	return _k.vel
 
 
-# Before our move: on it goes, and we after it. `ride`: how far a carousel took us since the last step.
+# Before our move: on it goes, and we after it. `ride`: how far anything but what it stands on took us since the last step.
 func step(delta: float, ride: Vector3) -> void:
 	_k.pos += ride
 	if _p.global_position.distance_to(_at + ride) > 0.05:

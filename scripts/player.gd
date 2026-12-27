@@ -2455,7 +2455,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
 	var on := _ride_at(pos + Vector3.UP * 0.2, 0.5)
-	if not on.is_empty() and on[0].path != null:   # (and rides on without a pause)
+	if not on.is_empty():   # (and rides on without a pause)
 		_ride_on = on
 		_ride_seat = {}
 		_ride_left = pos
@@ -2611,20 +2611,15 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 	_step_lift = maxf(_step_lift - rise, -STEP_HEIGHT)
 
 
-# Riding the carousel (Dec 15, the map builder's note: "make it so players can get on the carousel"). Standing on a
-# ride's body with meta "ride_carry" (its deck and all that turns with it, or a figure), you go round with it: before
-# each step's own move we're moved as far as the ride turned (and the figure rose or fell) since the last step
-# (rides.gd carry(), from the wall clock: no network traffic; the host allows for it in its speed check). A pull-up
-# onto a figure is carried too, so it lands where the figure has got to. Jumping off it keeps its speed.
-# Disguised too (Sara, Dec 17: "they do not rotate with the carousel - it goes through them"): a disguise is carried
-# and turned with the deck, as the real props on the deck are (rides.gd _carry_props), so nothing tells them apart.
-# The camera stays where it was looking (the body turns, the view doesn't), and a round prop doesn't roll from it.
-var _ride_on: Array = []   # [ride, figure (-1 the deck)] we stood on after the last step; on goods that ride a belt or a cabin, also [id, seat] (Rides.goods)
-var _ride_t := 0.0
-var _ride_step := Vector3.ZERO   # how far the deck took us this step (a round disguise must not roll from it)
-
-# On a belt, or in a cabin of the big wheel (Dec 25), the same, but by the HOST's clock and only as far as the walls let us: a disguise
-# goes, turns and stops exactly where the real prop beside it does (rides.gd carry_body).
+# Riding (Dec 15, the map builder's note: "make it so players can get on the carousel"). Standing on a ride's body with meta "ride_carry" (a deck
+# and all that turns with it, a figure, a belt's plates, a cabin), we go with it: before each step's own move we're moved as far as it went since
+# the last step, by the HOST's clock and only as far as the walls let us (rides.gd carry_body: no network traffic; the host allows for it in its
+# speed check). A pull-up onto it is carried too, so it lands where the figure has got to. Jumping off it keeps its speed.
+# Disguised too (Sara, Dec 17: "they do not rotate with the carousel - it goes through them"): a disguise goes, turns and stops exactly where the
+# real prop beside it does, so nothing tells them apart. The camera stays where it was looking (the body turns, the view doesn't), and a round
+# prop doesn't roll from it.
+var _ride_on: Array = []   # [ride, figure (-1 the deck)] we stood on after the last step; on goods that ride, also [id, seat] (Rides.goods)
+var _ride_step := Vector3.ZERO   # how far it took us this step (a round disguise must not roll from it)
 const HELD_ON := 0.5             # s in our own body at a wall we don't fit through (time to crouch), then we're slid off sideways (first guess)
 var path_t := 0.0                # the moment, by that clock, that we were last taken to
 var ride_at := -1.0              # ...while we do ride (-1: we don't): sent with where we are, so that others see us among the goods
@@ -2637,27 +2632,24 @@ const PUT_THERE := 0.25          # ...and further than this it has put us there 
 
 
 func _ride_along() -> void:
-	var t := Rides.now()
 	var host_t := Rides.host_now()
 	_ride_step = Vector3.ZERO
 	var on: Array = _ride_on if _mantle_time <= 0.0 else _ride_at(_mantle_to + Vector3.UP * 0.3, 0.6)
 	if not on.is_empty() and (not is_instance_valid(on[0]) or flying):
 		on = []
-	# (a teleport, a portal, caught, the host's word: nowhere the belt would have taken us from there. Dec 26: up to 23 m off)
-	if _mantle_time <= 0.0 and not on.is_empty() and on[0].path != null:
+	# (a teleport, a portal, caught, the host's word: nowhere the ride would have taken us from there. Dec 26: up to 23 m off)
+	if _mantle_time <= 0.0 and not on.is_empty():
 		var put := global_position.distance_to(_ride_left)
 		if put > NUDGED:
 			on = _ride_at(global_position + Vector3.UP * 0.2, 0.5)
-			if not on.is_empty() and on[0].path == null:
-				on = []
 		if put > PUT_THERE:
 			path_t = host_t
 		elif _on_goods_as_one(on) and on[0].gone_from_under(on, global_position, path_t) and _ride_at(global_position + Vector3.UP * 0.2, 0.5).size() < 3:
 			_ride_through(0, true)   # (past what still has a side of us)
 			shove(Vector3.ZERO, true)
 	if _mantle_time > 0.0:   # (this step ends without a _ride_check: we go with what we pull ourselves up onto)
-		ride_at = -1.0 if on.is_empty() or on[0].path == null else host_t
-	if on.is_empty() or on[0].path == null:
+		ride_at = -1.0 if on.is_empty() else host_t
+	if on.is_empty():
 		_ride_seat = {}
 		_ride_waits = false
 		ride_held = 0.0
@@ -2676,24 +2668,6 @@ func _ride_along() -> void:
 		_off_its_rail(host_t - path_t)
 	if _shove == null:
 		path_t = host_t
-	if not on.is_empty() and on[0].path == null:
-		if _mantle_time > 0.0:
-			var shift: Vector3 = on[0].carry(_mantle_to, int(on[1]), _ride_t, t) - _mantle_to
-			if shift.length() < 0.5:
-				_mantle_to += shift
-				_mantle_from += shift
-		else:
-			var to: Vector3 = on[0].carry(global_position, int(on[1]), _ride_t, t)
-			if possessed_type != "" and int(on[1]) < 0:
-				to = on[0].lift_to_deck(to)   # (a disguise never sinks into the deck)
-			# (only a stale ride clock is skipped: a long frame or loading hitch still turns with the deck, or a disguise
-			# would fall behind the real props on it, which go by the clock; Dec 17)
-			if t - _ride_t < 3.0 and to.distance_to(global_position) < 3.0:
-				_ride_step = to - global_position
-				global_position = to
-				if possessed_type != "":
-					turn_with(on[0].turned(_ride_t, t))
-	_ride_t = t
 
 
 func ride_waits() -> bool:
@@ -2825,11 +2799,11 @@ func _ride_check() -> void:
 			for i in get_slide_collision_count():
 				var c := get_slide_collision(i)
 				var on := _ride_of(c.get_collider())
-				# (a real prop rides a belt by its middle alone: a disguise half over the rail goes with it no longer than that)
-				if c.get_normal().y > 0.7 and on != [] and (possessed_type == "" or on[0].path == null):
+				# (a real prop rides by its middle alone: a disguise half over a belt's rail or a deck's rim goes with it no longer than that)
+				if c.get_normal().y > 0.7 and on != [] and possessed_type == "":
 					_ride_on = on
 					break
-	elif _shove != null and _shove.in_the_air() and not was.is_empty() and is_instance_valid(was[0]) and was[0].path != null:
+	elif _shove != null and _shove.in_the_air() and not was.is_empty() and is_instance_valid(was[0]):
 		return   # (what we go with isn't taken along till it is down: nor are we, and the others are to know)
 	elif not was.is_empty() and is_instance_valid(was[0]) and not flying and velocity.y <= 0.5:
 		# (didn't jump, just lost the floor for a step: on a slow frame the deck moves further under the body between
@@ -2837,14 +2811,13 @@ func _ride_check() -> void:
 		_ride_on = _ride_at(global_position + Vector3.UP * 0.2, 0.8)
 	elif not was.is_empty() and is_instance_valid(was[0]) and possessed_type == "" and not flying and velocity.y > 0.5:
 		# (jumped off it: the ride's own speed comes along, as it would)
-		var last: float = _ride_t if was[0].path == null else path_t
-		var ahead: Vector3 = was[0].carry(global_position, int(was[1]), last, last + 0.1) - global_position if ride_held <= 0.0 else Vector3.ZERO
+		var ahead: Vector3 = was[0].carry(global_position, int(was[1]), path_t, path_t + 0.1) - global_position if ride_held <= 0.0 else Vector3.ZERO
 		velocity.x += ahead.x / 0.1
 		velocity.z += ahead.z / 0.1
 	# (off those goods and not down on it yet: the next step sees whether they are gone from under us, and how we fall then)
 	if _ride_on.size() < 3 and velocity.y <= 0.5 and _on_goods_as_one(was) and not was[0].on_its_floor(global_position, path_t):
 		_ride_on = was
-	if not _ride_on.is_empty() and _ride_on[0].path != null:
+	if not _ride_on.is_empty():
 		ride_at = path_t
 
 
@@ -2859,7 +2832,7 @@ func _ride_at(from: Vector3, down: float) -> Array:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	var on := [] if hit.is_empty() else _ride_of(hit["collider"])
 	# (after a long frame the goods we stand on are where they were for the ray, and it finds the belt: by the clock they are under us)
-	if on.size() == 2 and on[0].path != null:
+	if on.size() == 2:
 		return on[0].goods_under(global_position, path_t, on)
 	return on
 
@@ -3498,7 +3471,7 @@ func passed_by(thing: PhysicsBody3D) -> void:
 	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
 		var knock: Node = thing.get_node_or_null("Knock")
 		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() \
-				or not _ride_on.is_empty() and is_instance_valid(_ride_on[0]) and _ride_on[0].path != null:   # (it is the belt that has us, or _ride_along sees that our goods are gone)
+				or not _ride_on.is_empty() and is_instance_valid(_ride_on[0]):   # (it is the ride that has us, or _ride_along sees that our goods are gone)
 			return
 		_from_under = [thing, 0.0]
 		hanging = true

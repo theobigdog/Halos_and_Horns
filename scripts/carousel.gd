@@ -156,7 +156,7 @@ static func build(look: int) -> Dictionary:
 		tris += int((f[0] as Mesh).get_meta("tris", 0))
 	return {"base": b.commit(), "spin": s.commit(), "figs": figs, "bulbs": bulbs.slice(0, 3), "tris": tris,
 			"period": PERIOD, "bob_period": BOB_PERIOD, "bob": BOB, "wear": 0.0, "shapes": _shapes(),
-			"spin_shapes": _spin_shapes(), "carry": true}
+			"spin_shapes": _spin_shapes(), "deck": [DRUM_HIT, DECK_R, DECK_TOP]}
 
 
 # ---------------------------------------------------------------- collision (Dec 15, the map builder's note: "Is it
@@ -196,7 +196,16 @@ static func _cyl(r: float, y0: float, y1: float, at := Vector3.ZERO, n := 32) ->
 		pts.append(Vector3(d.x, y0, d.z))
 		pts.append(Vector3(d.x, y1, d.z))
 	c.points = pts
+	c.set_meta("planes", _prism(r, y1, n))   # (round_deck.gd: what of it can be stood on)
 	return [c, Transform3D(Basis(), at)]
+
+
+# The planes such a prism lies inside of, less its underside.
+static func _prism(r: float, y1: float, n: int) -> Array:
+	var out := [Plane(Vector3.UP, y1)]
+	for k in n:
+		out.append(Plane(_dir(TAU * (k + 0.5) / n), r))
+	return out
 
 
 # A flat disc to stand on, as boxes (Dec 17): crossed slabs, eight of them, which together cover the whole disc. A convex
@@ -249,6 +258,12 @@ static func _spin_shapes() -> Array:
 		pts.append(Vector3(cos(a) * ROOF_R, ROOF_Y, sin(a) * ROOF_R))
 		pts.append(Vector3(cos(a) * 0.5, PEAK_Y, sin(a) * 0.5))
 	roof.points = pts
+	var in_by := cos(PI / 16.0)
+	var slopes := [Plane(Vector3.UP, PEAK_Y)]
+	for k in 16:
+		var d := _dir(TAU * (k + 0.5) / 16.0)
+		slopes.append(Plane((d * (PEAK_Y - ROOF_Y) + Vector3.UP * (ROOF_R - 0.5) * in_by).normalized(), d * ROOF_R * in_by + Vector3.UP * ROOF_Y))
+	roof.set_meta("planes", slopes)
 	out.append([roof, Transform3D.IDENTITY])
 	out.append(_cyl(0.5, PEAK_Y - 0.025, PEAK_Y + 0.625, Vector3.ZERO, 12))
 	return out

@@ -2001,7 +2001,7 @@ func _process(delta: float) -> void:
 		_ask_time(delta)
 
 
-# ---------- the host's clock (Dec 25: rides.gd, the belts and the big wheel) ----------
+# ---------- the host's clock (Dec 25: rides.gd) ----------
 # A joined game asks what it shows: a few times at once, then now and then. It says nothing with it, not even what its own clock shows:
 # a number to know the answer by. The host answers as many as an honest game would send.
 const TIME_QUICK := 5        # asks at first...

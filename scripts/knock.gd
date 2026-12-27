@@ -75,12 +75,12 @@ var _ahead := 0.0               # ...and is so many s ahead of the clock
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
-var rode := Vector3.ZERO        # how far a belt or a cabin under it took it in the last step...
+var rode := Vector3.ZERO        # how far a ride under it took it in the last step...
 var rode_at := -1.0             # ...up to this moment of the host's clock (rides.gd; -1: not on its way yet)
 # Its middle past an edge that its side still lies on (Dec 26). A lamp pushed off a belt lay level in the air with its foot on the rail,
 # as the floor was looked for under its foot, and somebody disguised as one beside it on the ground, or the other way round.
 # Now it goes on out, held up, till it is clear, and then falls: a real prop as a disguise, whose own body lies on that edge
-# as well (shoved.gd). Only on a map with a belt or a wheel for now: anywhere else they go as they always have.
+# as well (shoved.gd). Only on a map with a ride for now: anywhere else they go as they always have.
 const EDGE_DROP := 0.15         # m further down than this under its middle: it is past an edge
 const EDGE_SPEED := 1.2         # m/s it goes on out at, at least...
 const EDGE_TIME := 0.25         # ...till it is clear, or this much longer than that should take: then it goes down where it is (all first guesses)
@@ -459,8 +459,8 @@ func step(delta: float) -> void:
 		_settle()
 
 
-# On a belt, or in a cabin of the big wheel: whatever else it does there, it is taken along as far as the walls let it, and turned with
-# the bends (rides.gd carry_loose). So one that comes to rest there does it on the belt, and rides on without a jolt.
+# On a belt, in a cabin of the big wheel, or on a turning deck: whatever else it does there, it is taken along as far as the walls let it, and
+# turned with it (rides.gd carry_loose). So one that comes to rest there does it on the ride, and rides on without a jolt.
 func _ride() -> void:
 	var from := rode_at
 	rode_at = Rides.host_now() + _ahead
