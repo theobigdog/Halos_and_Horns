@@ -841,16 +841,18 @@ func _comes_down(who: Node3D, shoved: bool) -> Array:
 # Too big for the hatch, it is pushed off: wherever on the belt it stood, it ends up lying on the ground beside it, and not with one end on
 # the rail and the rest in the air; a demon who looks like it at the very spot where the real one does.
 func _over_the_edge() -> void:
-	for kind: String in ["lamp", "crate", "barrel", "server_rack"]:
+	for kind: String in ["lamp", "crate", "barrel", "server_rack", "weapon_lance"]:
 		var h := PropLib.height(kind)
-		map_with([[kind, 1.2, 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
+		var x := minf(0.9, 1.87 - PropLib.dims(kind).x * 0.5)   # (a lance is 3.15 m long: as far as it gets by itself, its end at the hatch and not in the wall)
+		map_with([[kind, minf(1.2, x), 0.0, 0.0]], 1.2, minf(h - 0.1, 1.3))
 		await round_as("demon")
 		await step(330)   # (the last look at what hangs, 5 s into the round, is past)
 		var real: Node3D = main.props[0]
-		for d: float in [-0.35, -0.28, -0.2, 0.0, 0.35] if kind == "lamp" else [-0.35, 0.2]:
-			var at := on_belt(sd(AT + Vector3(0.9, 0, Belt.BEND)).x, d)
+		for d: float in {"lamp": [-0.35, -0.28, -0.2, 0.0, 0.35], "weapon_lance": [-0.2, -0.05, 0.25]}.get(kind, [-0.35, 0.2]):   # (the lance, Dec 27: its stand-in came down on our own body instead of the rail)
+			var at := on_belt(sd(AT + Vector3(x, 0, Belt.BEND)).x, d)
 			var ends := []
 			for as_us: bool in [false, true]:
+				main._pushed_off.clear()   # (each as if for the first time: the fourth push running goes inward)
 				if as_us:
 					real.set_meta("moved_to", Vector3(0, -50, 0))
 					real.global_position.y = -50.0

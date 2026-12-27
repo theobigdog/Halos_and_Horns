@@ -868,6 +868,11 @@ func _box_query(b: Basis, at: Vector3, margin: float, lift: float) -> PhysicsSha
 const OVERLAP_IN := 0.06
 func _overlaps(q: PhysicsShapeQueryParameters3D) -> Array[RID]:
 	var out: Array[RID] = [prop.get_rid()]
+	# (...and always whoever this is the stand-in of. Dec 27: a lance is so flat that the shrunk box missed them, _edge_holds came down on their own body
+	# instead of the belt's rail, and they fell where the real one slid on out over it, 57 cm away)
+	for who: Node in [prop.get_parent(), _as]:
+		if who is CollisionObject3D:
+			out.append(who.get_rid())
 	q.exclude = out
 	for c: Dictionary in prop.get_world_3d().direct_space_state.intersect_shape(q, 16):
 		out.append(c["rid"])
