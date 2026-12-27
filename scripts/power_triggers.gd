@@ -29,7 +29,12 @@ extends Node3D
 const CP = preload("res://scripts/classic_props.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const Sfx = preload("res://scripts/sfx.gd")
-const Finish = preload("res://scripts/finish_switches.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Finish: GDScript:
+	get:
+		if Finish == null:
+			Finish = load("res://scripts/finish_switches.gd")
+		return Finish
 
 const KINDS := {
 	"power_lever_wall_modern": "Lever on a wall (modern, industrial)",
@@ -252,6 +257,8 @@ func _physics_process(_delta: float) -> void:
 			_steps.get_or_add(id, [-100.0, -100.0])[0] = Time.get_ticks_msec() / 1000.0
 			_plate_pose()
 	_on_it = now
+	if _pressed() != _down:
+		_plate_pose()
 	for id in _over.keys():
 		var body = _over[id]
 		if not is_instance_valid(body):
@@ -319,7 +326,7 @@ func used() -> void:
 			_spring()
 			_play()
 		"plate":
-			if _touching.is_empty():
+			if not _pressed():
 				_spring()   # (someone pressed it on another screen: it dips and comes back)
 			_play()
 
@@ -402,10 +409,20 @@ func _spring() -> void:
 
 # A plate stays down while anything stands against it, and a moment longer.
 const UP_AFTER := 0.25      # s (first guess; more than remote_player.gd INTERP_DELAY)
+# (An angel who hosts has the body of somebody invisible here, and nobody else has: it doesn't hold a plate down before their eyes. Dec 27)
+var _down := false
+
+func _pressed() -> bool:
+	return _touching.keys().any(func(id: int) -> bool:
+		var body := instance_from_id(id)
+		return body == null or body.get("_vanished") != true)
+
+
 func _plate_pose() -> void:
 	if mode != "plate" or not is_inside_tree():
 		return
-	var want := 0.0 if _touching.is_empty() else 1.0
+	_down = _pressed()
+	var want := 1.0 if _down else 0.0
 	var tw := _new_tween()
 	if want < 0.5:
 		tw.tween_interval(UP_AFTER)   # (a demon takes over a prop that lies on it: the prop is gone a moment before they are seen there)

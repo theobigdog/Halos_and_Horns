@@ -811,8 +811,7 @@ static func label(kind: String) -> String:
 # (one shader for the glowing kinds and the covering ones: its `additive` says which)
 static func _shader(_add := true) -> Shader:
 	if not _shaders.has(0):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("PEEPERS", Peepers.GLSL)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("PEEPERS", Peepers.GLSL))
 		_shaders[0] = sh
 	return _shaders[0]
 
@@ -915,9 +914,11 @@ static func _multimesh(kind: String, n: int) -> MultiMesh:
 		mm.instance_count = n
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(kind)   # (its own numbers, never the game's: the same on every screen)
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in n:
-			mm.set_instance_transform(i, Transform3D.IDENTITY)
-			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+			to.set_instance_transform(i, Transform3D.IDENTITY)
+			to.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+		to.done()
 		_meshes[key] = mm
 	return _meshes[key]
 

@@ -6,6 +6,8 @@ extends Node
 
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
+const ShaderAhead = preload("res://scripts/shader_ahead.gd")   # (last round's shaders, made while the scripts are being read)
+const PieceCopies = preload("res://scripts/piece_copies.gd")   # (after an update: copies of the game that make the map's pieces side by side)
 const GAME := "res://main.tscn"
 
 var _screen: CanvasLayer
@@ -13,6 +15,9 @@ var _closing := false   # the window's X, pressed before the game was there to c
 
 
 func _ready() -> void:
+	if PieceCopies.is_copy():
+		PieceCopies.work()   # (this is one of them: it never comes back)
+		return
 	if DisplayServer.get_name() == "headless":
 		_start.call_deferred(load(GAME))
 		return
@@ -23,6 +28,8 @@ func _ready() -> void:
 	# (two frames first: the screen's own pictures are on the graphics card before the thread starts asking it for things)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	ShaderAhead.start()
+	PieceCopies.start()
 	var t := Time.get_ticks_msec()
 	var asked := ResourceLoader.load_threaded_request(GAME)
 	while asked == OK and ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

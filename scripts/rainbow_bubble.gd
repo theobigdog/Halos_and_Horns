@@ -146,14 +146,12 @@ static func mesh() -> Mesh:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var front := ShaderMaterial.new()
-		var fs := Shader.new()
-		fs.code = FILM_SHADER.replace("$CULL", "cull_back").replace("$KEEPER", KEEPER_CODE)
+		var fs: Shader = load("res://scripts/shader_ahead.gd").of(FILM_SHADER.replace("$CULL", "cull_back").replace("$KEEPER", KEEPER_CODE))
 		front.shader = fs
 		front.set_shader_parameter("r", R)
 		front.set_shader_parameter("far_side", false)
 		var back := ShaderMaterial.new()
-		var bs := Shader.new()
-		bs.code = FILM_SHADER.replace("$CULL", "cull_front").replace("$KEEPER", KEEPER_CODE)
+		var bs: Shader = load("res://scripts/shader_ahead.gd").of(FILM_SHADER.replace("$CULL", "cull_front").replace("$KEEPER", KEEPER_CODE))
 		back.shader = bs
 		back.set_shader_parameter("r", R)
 		back.set_shader_parameter("far_side", true)
@@ -166,8 +164,7 @@ static func sprite_mat(shape: int, c: Color, boost: float, face_cam := true) -> 
 	return _cached("sprite_%d_%s_%.2f_%s" % [shape, c.to_html(), boost, face_cam], func():
 		var m := ShaderMaterial.new()
 		m.shader = _cached("sprite_shader", func():
-			var s := Shader.new()
-			s.code = SPRITE_SHADER.replace("$KEEPER", KEEPER_CODE)
+			var s: Shader = load("res://scripts/shader_ahead.gd").of(SPRITE_SHADER.replace("$KEEPER", KEEPER_CODE))
 			return s)
 		m.set_shader_parameter("col", c)
 		m.set_shader_parameter("boost", boost)

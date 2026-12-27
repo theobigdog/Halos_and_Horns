@@ -18,7 +18,12 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
-const B18 = preload("res://scripts/finish2_b18.gd")   # (the brass, the strings and the organ are drawn there since Dec 23)
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var B18: GDScript:   # (the brass, the strings and the organ are drawn there since Dec 23)
+	get:
+		if B18 == null:
+			B18 = load("res://scripts/finish2_b18.gd")
+		return B18
 
 const BRASS := Color(0.96, 0.76, 0.26)
 const BRASS_D := Color(0.72, 0.5, 0.14)
@@ -220,7 +225,7 @@ static func fill(root: Node3D, id: String) -> void:
 		for m: String in k:
 			if m.begins_with("@"):
 				continue
-			var mesh := B18.end(k[m])
+			var mesh: Mesh = B18.end(k[m])
 			if mesh.get_surface_count() == 0:
 				continue
 			box = mesh.get_aabb() if first else box.merge(mesh.get_aabb())

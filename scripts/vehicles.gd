@@ -914,7 +914,8 @@ static func _bumper(b: Dictionary, z: float, facing: float, hw: float, y: float,
 
 # A number plate on a face at c looking along z (facing = +1 front, -1 back).
 # (Sara, Nov 29: "the cars should not all have the same license plate number", and gave the list.)
-const PLATES := {"city/car_sedan": "D3M0N", "city/car_hatchback": "H4L0S", "city/car_stationwagon": "H0RNS", "city/car_taxi": "LYFT",
+# (Dec 26: the taxi's is made up now, no real company's name.)
+const PLATES := {"city/car_sedan": "D3M0N", "city/car_hatchback": "H4L0S", "city/car_stationwagon": "H0RNS", "city/car_taxi": "HAIL ME",
 		"city/car_police": "FARVA", "city/car_pickup": "HH 4X4", "city/car_ambulance": "WIIU WIIU", "city/car_firetruck": "HOTSTUF",
 		"city/car_wreck_old": "RUST 4U", "city/car_wreck_front": "OOPS", "city/car_wreck_side": "MY BAD", "city/car_wreck_burnt": "TOASTY",
 		"city/car_bus": "SKWLBS", "city/car_motorcycle": "BACK OFF", "city/car_bus_angel": "BLESSED", "city/car_bus_demon": "DETENTN"}
@@ -970,7 +971,7 @@ static func _built(id: String, make: Callable) -> Array:
 	var t := clean_plate(str(p.get("plate", ""))) if str(p.get("model", "")) == id and has_plate(id) else ""
 	custom_plate = t if t != PLATES.get(id, "") else ""
 	var key := _key(id)
-	if not RM._cache.has(key):
+	if not RM._cache.has(key) or not _plate_spots.has(key):   # (map_cache.gd puts both back)
 		_plate_log = []
 		RM._cache[key] = make.call()
 		_plate_spots[key] = _plate_log

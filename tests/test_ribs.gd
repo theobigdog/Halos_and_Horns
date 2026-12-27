@@ -112,6 +112,39 @@ func _run() -> void:
 									stuck.append(spot.snapped(Vector3.ONE * 0.01))
 		p.test_input = {}
 		check(runs > 100 and stuck.is_empty(), "%s sent at the gaps %d times: caught in a notch %d times, and stuck there %d times %s" % [who, runs, in_notch, stuck.size(), stuck.slice(0, 6)])
+	# held where there is no way out near by: that is looked for a few times, and then no more till they have moved (each look is some 480 queries)
+	p.unpossess()
+	p.set_role("demon")
+	p.force_possess("crate")
+	var sides := []
+	for s: float in [-1.0, 1.0]:
+		var wall := StaticBody3D.new()
+		var its := CollisionShape3D.new()
+		its.shape = BoxShape3D.new()
+		its.shape.size = Vector3(1, 6, 6)
+		wall.add_child(its)
+		main.round_root.add_child(wall)
+		wall.global_position = Vector3(s * (0.5 + p.shape_node.shape.size.x * 0.5 - 0.02), 3, 20)
+		sides.append(wall)
+	p.global_position = Vector3(0, 0.02, 20)
+	p.velocity = Vector3.ZERO
+	p._clear_at.clear()
+	p._ended_at = p.global_position
+	p._struggled = 0.0
+	go(Vector3(0, 0, -1))
+	await frames(90)
+	var there: Vector3 = p.global_position
+	var before := Time.get_ticks_usec()
+	Unstick.wriggle(p, p.shape_node, Vector3(0, 0, -1), p._clear_at)
+	before = Time.get_ticks_usec() - before
+	check(p._struggled > 1.0 and there.distance_to(Vector3(0, 0, 20)) < 0.1 and p._no_way == p.WRIGGLE_TRIES, "a crate held fast in a slot with no way out near by looks for one %d times, and no more (%.1f ms a time)" % [p._no_way, before / 1000.0])
+	p.global_position.z += 0.05
+	await frames(60)
+	check(p._no_way == p.WRIGGLE_TRIES and p._no_way_at.distance_to(there) > 0.04, "...and once it has been moved a little it is looked for again (%.2f m on)" % p._no_way_at.distance_to(there))
+	p.test_input = {}
+	for wall: Node in sides:
+		wall.queue_free()
+	await frames(3)
 	# and up against a wall, or in its corner with the floor, nobody hops about
 	for who: String in ["angel", "demon", "crate", "barrel"]:
 		p.unpossess()

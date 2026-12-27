@@ -27,7 +27,9 @@ class Guest extends Node3D:
 	func worn_outfits() -> Dictionary: return outfits
 	func in_online_round() -> bool: return false
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func online_next_round(kind, seconds, names, loading) -> void: told.append([kind, seconds, names, loading])
 	func online_vote_open(_c, _n) -> void: pass
 	func online_vote_count(_n) -> void: pass

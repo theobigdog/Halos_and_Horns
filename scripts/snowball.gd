@@ -139,8 +139,7 @@ static func mesh(crumb := false) -> Mesh:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = SNOW_SHADER
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(SNOW_SHADER)
 		m.shader = s
 		return m)
 

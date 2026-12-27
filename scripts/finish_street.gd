@@ -1340,8 +1340,7 @@ void fragment() {
 static var _sack_mat: ShaderMaterial
 static func sack_material() -> Material:
 	if _sack_mat == null:
-		var sh := Shader.new()
-		sh.code = SACK_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SACK_SHADER)
 		_sack_mat = ShaderMaterial.new()
 		_sack_mat.shader = sh
 		_sack_mat.set_shader_parameter("print_tex", load("res://assets/textures/bakery/sack.png"))

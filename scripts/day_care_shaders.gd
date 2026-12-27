@@ -238,8 +238,7 @@ static func material(name: String) -> Material:
 	var m := ShaderMaterial.new()
 	var kind := "pane" if name == "pane" else "both" if name == "curtain" else "solid"
 	if not _sh.has(kind):
-		var s := Shader.new()
-		s.code = PANE if kind == "pane" else CODE.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if kind == "both" else "cull_back")
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(PANE if kind == "pane" else CODE.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if kind == "both" else "cull_back"))
 		_sh[kind] = s
 	m.shader = _sh[kind]
 	if kind != "pane":

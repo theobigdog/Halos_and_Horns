@@ -39,7 +39,8 @@ const LOOKS := {
 	"wd_stage": ["Red velvet", "Violet velvet"],
 }
 const FITTED := ["wd_wall", "wd_opening", "wd_ceiling", "wd_rack"]   # (made again at their size)
-const KEPT := 80                                                    # sizes other than 1 kept ready
+const KEPT := 160                                                   # sizes other than 1 kept ready: more than any one map has (Well Done: 124), for
+                                                                    # map_cache.gd misses a new one that pushes an old one out
 
 static var _cache := {}
 static var _sized := []

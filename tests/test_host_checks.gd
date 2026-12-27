@@ -796,6 +796,22 @@ func _told() -> void:
 	for i in 20:
 		net.swing_ask(gate.key())
 	check(wire.sent.is_empty(), "...asking again and again does nothing more")
+	# their minion runs into it, and they are far off (Dec 27: the host looked for them there, and it stayed shut)
+	gate.go(0, true)
+	gate._due = []
+	net.peers[8]["pos"] = Vector3(24, 0, 40)
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "a gate doesn't open for a minion that isn't there")
+	net.minions[8] = {"pos": Vector3(24, 0, 31), "eid": 80}
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for one that is 5 m away")
+	net.minions[8]["pos"] = Vector3(24, 0, 27)
+	net.swing_ask(gate.key())
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for whoever sent it out, who is 14 m away")
+	net.swing_ask(gate.key(), true)
+	gate._physics_process(0.2)
+	check(gate.way == 1, "...but for one that runs into it, away from where the host has the minion")
+	net.minions.erase(8)
 	main.net = null
 	stands.free()
 	# claims of a hit
@@ -810,6 +826,10 @@ func _told() -> void:
 	# names
 	net.peers[2]["name"] = "Ben"
 	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
+
+
+class Seen extends StaticBody3D:   # (somebody as the host sees them)
+	var eid := 0
 
 
 # A plate answers whoever steps on it as late as the others see them get there, and a prop knocked onto it at once (Dec 24):
@@ -856,6 +876,29 @@ func _plates() -> void:
 	wire.sent.clear()
 	net.prop_on_plate(plate)
 	check(told.call().size() == net._client_ids().size() and told.call()[0][2].slice(0, 3) == [1, 3, plate.key()] and told.call()[0][2].size() == 4, "a prop knocked onto it: at once, and told the very same way")
+	# (a decoy: Dec 27. A guest's the host sees as late as everybody does, his own he sees at once)
+	net.clock += 1.0
+	wire.sent.clear()
+	net.prop_on_plate(plate, true)
+	early = told.call().size()
+	late = 0.0
+	while told.call().is_empty() and late < 1.0:
+		await process_frame
+		late += root.get_process_delta_time()
+	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "the host's own decoy on it: as late as it is seen there (%.2f s)" % late)
+	var seen := Seen.new()
+	main.add_child(seen)
+	net.minions[8] = {"eid": net._new_eid(), "pos": Vector3(24, 0, 30), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+	for who: Array in [[net.minions[8]["eid"], true, "a guest's decoy on it: at once"], [net.peers[8]["eid"], false, "a guest himself: nothing, till his own game says so"]]:
+		net.clock += 1.0
+		plate._steps.clear()
+		plate.set_meta("used_at", -100.0)
+		seen.eid = who[0]
+		wire.sent.clear()
+		Power.plate_touched(plate, seen, true)
+		check(told.call().size() == (net._client_ids().size() if who[1] else 0), who[2])
+	net.minions.erase(8)
+	seen.free()
 	net.clock += 1.0
 	net.peers[8]["pos"] = Vector3(24, 0, 12)
 	wire.sent.clear()
@@ -1025,6 +1068,8 @@ func _gone_silent() -> void:
 
 # An alarm cherub floating between them is no wall: it is never quite in the same place on two screens.
 func _past_a_cherub() -> void:
+	for i in 2:   # (those who went silent are still at the map's middle, for the engine, till it has gone on a step)
+		await physics_frame
 	var entry := {"origin": Vector3(0, 1.2, 10), "vel": Vector3(0, 0, -20), "g": 0.0}
 	check(net._path_clear(entry, 0.8, 0, 0), "nothing in the way of a throw")
 	var c = load("res://scripts/cherub.gd").new()

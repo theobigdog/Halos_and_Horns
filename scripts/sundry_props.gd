@@ -17,7 +17,12 @@ const CP = preload("res://scripts/classic_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const RM = preload("res://scripts/refined_models.gd")
-const City = preload("res://scripts/refined_city.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var City: GDScript:
+	get:
+		if City == null:
+			City = load("res://scripts/refined_city.gd")
+		return City
 
 const PILE := Vector3(1.45, 0.95, 1.1)
 const RACCOON := Vector3(0.4, 0.52, 0.36)

@@ -2,7 +2,8 @@
 # and out of hot tubs of every size, up the umpire's chair and off it, over nets, tables, benches and the edges of courts, stretched
 # ones too, through water one wades in and over water one walks on, as an angel, a demon, and things down to an apple and lower still;
 # every new prop copied from as far off as the game lets one, over a line that loses the moment itself too, and possessed; E, the
-# tub's button and taunts as fast as one can press them; the settings changed in mid-round. Nothing may be refused, nothing may
+# tub's button and taunts as fast as one can press them; the settings changed in mid-round; and (Dec 26) shoved into things as
+# something heavy, themselves and their decoy: what they pass on is all believed. Nothing may be refused, nothing may
 # count against anybody, and a demon has to be on every screen what they are on their own.
 #   godot --headless --fixed-fps 60 -s res://tests/test_honest_things.gd           (ONLY=tubs,copies: those)
 extends "res://tests/test_honest_moves.gd"
@@ -20,7 +21,7 @@ const COPIES := [["town_grill", {}], ["town_grill", {"scale": 4.0}], ["town_bin"
 func _run() -> void:
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings}
+	var parts := {"tubs": _tubs, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves}
 	var only := OS.get_environment("ONLY").split(",", false)
 	for k: String in parts:
 		if only.is_empty() or k in only:
@@ -286,6 +287,136 @@ func _possess() -> void:
 			main._possessions.erase(7)
 	check(bad.is_empty(), "the new props possessed, loose and fixed, the hive as it hangs, and run off with: nothing refused %s" % [bad])
 	any_copy = true
+
+
+# ---------------------------------------------------------------- shoved (Dec 26)
+
+const SENDS := [0.02, 0.09, 0.22]     # s: how long the host's word takes to them, and theirs to the host, over each of the lines
+
+# As one thing or another among crates: shoved this way and that, now and then a second time while they still go, and what they slide into they
+# shove, as their game says. Each host knows only its own shove: does it give that thing all they say? (It gives it to a crate of its own, that
+# nobody sees.) Then their decoy: shoved the same way, and walking into things by itself.
+func _shoves() -> void:
+	_map([], 60)
+	await _round("demon")
+	_watch("demon")
+	var p = main.player
+	var said := []                 # [when, whose, the thing, how hard, where that stood]
+	p.bumped.disconnect(main._on_player_bumped)   # (the crates stay where they are: one that flew off and came back would be a shove no host knows of)
+	p.bumped.connect(func(thing: Node, push: Vector3) -> void: said.append([clock, p, thing, push, thing.global_position]))
+	for decoy: bool in [false, true]:
+		for knock: float in [1.0, 3.0]:
+			main.GameRules.current = main.GameRules.clean({"knock": knock})
+			var cut := []
+			var given := 0
+			var hard := 0
+			var hardest := 0.0
+			for go in 25:
+				var form: String = ["restaurant/fridge_B", "restaurant/oven", "hay", "crate", "barrel"][go % 5]
+				_put(Vector3(0, 0.05, 0) if not decoy else Vector3(12, 0.05, 0), form if not decoy else "")
+				var who: Node3D = p
+				if decoy:
+					main._spawn_my_minion(Vector3(0, 0.05, 0), PropLib.type_names().find(form))
+					who = p.minion
+					who._fidget_timer = INF
+					who.life = 1000.0
+					who.bumped.disconnect(main._on_minion_bumped)
+					who.bumped.connect(func(thing: Node, push: Vector3) -> void: said.append([clock, who, thing, push, thing.global_position]))
+				var recs := []
+				for h in hosts:
+					if decoy:
+						h.minions[7] = {"pos": who.global_position, "yaw": 0.0, "form": form, "role": "demon", "ride_at": -1.0, "hp": 100.0, "until": INF, "last_time": h.clock, "pushed": 0.0, "pushed_until": 0.0}
+						h._new_body(h.minions[7])
+						h._get_or_make_remote(h.minions[7]["eid"]).collision_layer = 0
+					recs.append(h.minions[7] if decoy else h.peers[7])
+				var things := _crates(6, PropLib.half_width(form) + 0.6) + _crates(9, PropLib.half_width(form) + 1.9)   # (only now: they need room to change)
+				for i in 20:
+					await _tell()
+				for r: Dictionary in recs:
+					r.erase("sent")
+				said.clear()
+				# (when, how hard; the last kind of go is a decoy that nobody shoves: it walks)
+				var walks := decoy and go % 3 == 2
+				var shoves := []
+				if walks:
+					who.walk_to((things[go % 6] as Node3D).global_position.normalized() * 20.0)
+				else:
+					var way: Vector3 = (things[go % 6] as Node3D).global_position.normalized().rotated(Vector3.UP, randf_range(-0.3, 0.3))
+					shoves.append([0.3, way * randf_range(8.3, 10.0) * PropLib.angel_shove(form)])
+					if go % 2 == 1:   # (whoever ran into them runs on into them)
+						shoves.append([0.3 + randf_range(0.35, 0.6), way.rotated(Vector3.UP, randf_range(-0.6, 0.6)) * randf_range(8.3, 10.0) * PropLib.angel_shove(form)])
+				var from := clock
+				var told := shoves.map(func(_s: Array) -> Array: return [false, false, false, false])
+				var heard := [0, 0, 0]
+				while clock < from + 3.4:
+					await _tell()
+					for i in shoves.size():
+						for n in 4:   # (each host so long before their game hears of it)
+							if not told[i][n] and clock >= from + shoves[i][0] + SENDS[-1] - (SENDS[n] if n < 3 else 0.0):
+								told[i][n] = true
+								if n == 3:
+									who.shove(shoves[i][1])
+								elif decoy:
+									hosts[n].shove_minion(hosts[n].remotes[recs[n]["eid"]], shoves[i][1])
+								else:
+									hosts[n].shove_node(hosts[n].remotes[recs[n]["eid"]], shoves[i][1])
+					for n in 3:
+						if decoy and tick % 2 == 0:
+							recs[n]["pos"] = who.global_position
+						while heard[n] < said.size() and clock >= said[heard[n]][0] + SENDS[n]:
+							var s: Array = said[heard[n]]
+							heard[n] += 1
+							if s[1] != who or not s[2] in things:
+								continue
+							var claim: Vector3 = (s[3] as Vector3).limit_length(30.0)
+							var got := _given(hosts[n], s[2], s[4], claim, decoy)
+							given += 1
+							hard += int(claim.length() > 10.0)
+							hardest = maxf(hardest, claim.length())
+							if got < claim.length() - 0.05:
+								cut.append("%s, line %d, %.2f s after, says %.1f, gets %.1f (it was asked for %d times)" % [form, n, s[0] - from - (shoves[0][0] + SENDS[-1] if not walks else 0.0), claim.length(), got, said.filter(func(o: Array) -> bool: return o[2] == s[2]).size()])
+				if decoy:
+					for h in hosts:
+						h._remove_remote(h.minions[7]["eid"])
+						h.minions.erase(7)
+					who.queue_free()
+					p.minion = null
+				for t: PhysicsBody3D in things:
+					p.remove_collision_exception_with(t)   # (else the engine complains of it at every step)
+					t.queue_free()
+				await _tell()
+			var what := "%s, the rule for shoves x %.0f" % ["their decoy" if decoy else "a demon who joined", knock]
+			check(given > 24 and hard > (9 if knock > 1.0 else -1), "%s: slides into crates %d times, %d of them harder than anybody runs into one (%.1f at most)" % [what, given / 3, hard / 3, hardest])
+			check(cut.is_empty(), "...and each gets all of it, whichever the line (%d cut) %s" % [cut.size(), cut.slice(0, 8)])
+	main.GameRules.current = main.GameRules.clean({})
+	p.bumped.connect(main._on_player_bumped)
+	await _clean("shoved about as something heavy, and their decoy")
+
+
+# So many crates about the middle, that far from it or a little more.
+func _crates(n: int, away: float) -> Array:
+	var out := []
+	for i in n:
+		main._spawn_prop("crate", Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + randf() * 0.4) / n) * (away + randf() * 0.3), Vector3(0.0, randf() * TAU, 0.0))
+		out.append(main.props[-1])
+	return out
+
+
+# How hard does this host shove that crate, when their game says so? (It stands there yet: it only goes once the host says so.)
+func _given(h: Node, thing: Node3D, at: Vector3, push: Vector3, decoy: bool) -> float:
+	var i := int(thing.get_meta("prop_index"))
+	main._spawn_prop("crate", at, Vector3.ZERO)
+	var its: StaticBody3D = main.props[-1]
+	its.collision_layer = 0
+	main.props.pop_back()
+	main.props[i] = its
+	its.set_meta("prop_index", i)
+	h._bump(7, i, -1, push, decoy)
+	var k: Node = its.get_node_or_null("Knock")
+	var got: float = (k.vel as Vector3).length() * PropLib.shove_mass("crate") / main.GameRules.f("knock") if k else 0.0
+	main.props[i] = thing
+	its.free()
+	return got
 
 
 # ---------------------------------------------------------------- the keys

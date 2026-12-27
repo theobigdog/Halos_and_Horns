@@ -379,8 +379,7 @@ static func material(b: String) -> Material:
 		elif b in TWO:
 			how = "diffuse_burley, cull_disabled"
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % how + FUNCS + (SKY if b == "mr_sky" else FRAG.replace("BODY", BODY[b]))
+		m.shader = load("res://scripts/shader_ahead.gd").of("shader_type spatial;\nrender_mode %s;\n" % how + FUNCS + (SKY if b == "mr_sky" else FRAG.replace("BODY", BODY[b])))
 		_mats[b] = m
 	return _mats[b]
 

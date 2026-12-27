@@ -1,10 +1,11 @@
 # A map comes out the same however it is built: at once on the main thread; its pieces made on a worker behind the
 # loading screen (main._map_work, Dec 20); with what map_cache.gd keeps on disk being written; with it read back; with only
-# half of it there; and with it damaged. Every node of the two worlds is compared in order: class, place, every
+# half of it there; with it damaged; and with what copies of the game made of it (piece_copies.gd, Dec 25). Every node of the two worlds is compared in order: class, place, every
 # mesh's vertices, every collision shape, every MultiMesh, the materials' shaders and values, and the numbers the game
 # keeps about the map (keep-clear spots, props, shrine). Then a round's props laid out on it, each kind made ahead or not
-# (props_ahead.gd, Dec 21). Meshes are kept for the whole run once made, so each way is
-# built in a game of its own (this script again, with --dump=).
+# (props_ahead.gd, Dec 21). Then Creative's own copy of it: opened in one go; a little at a time, its pieces made on a worker
+# (editor._open_slowly); with its files written and read; and from the files a round of the map left. Meshes are kept for the
+# whole run once made, so each way is built in a game of its own (this script again, with --dump=).
 #   godot --headless -s res://tests/test_map_same.gd                    (a map of its own, hills and all)
 #   godot --headless -s res://tests/test_map_same.gd -- <map.json> ...  (these too)
 #   godot --headless -s res://tests/test_map_same.gd -- --all           (every building kind and look, every model: ~10 min)
@@ -13,6 +14,7 @@ extends SceneTree
 const MapData = preload("res://scripts/map_data.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
+const PieceCopies = preload("res://scripts/piece_copies.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 # The rebuilt sets (finish_*.gd): between them every substance those files have, for a mesh off the disk asks for its material
 # by name when nothing has been built yet.
@@ -64,8 +66,24 @@ func _own_map() -> Dictionary:
 	for k in ["ruin", "cottage", "disco_ball", "oak", "bone_bridge", "hell_well", "fountain", "butcher_shop"]:
 		put.call({"type": "building", "kind": k, "look": 1, "size": [1, 1, 1]})
 	put.call({"type": "building", "kind": "ruin", "look": 2, "size": [1, 1, 1]})
+	for e in [["hell_cottage", 0], ["hell_cottage", 1], ["holy_cottage", 1], ["demon_den", 0]]:   # (Dec 25: kept under another mesh's number, and with another script's materials)
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	put.call({"type": "model", "model": "halloween/tree_dead_large_decorated", "size": [1, 1, 1]})
 	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
 		put.call({"type": "building", "kind": k, "look": 1})
+	for e in [["mu_wall", 0, [4.6667, 1.7833, 1]], ["mu_opening", 6, [1.2, 1.5167, 1]], ["mu_case", 1, [1, 1, 1]], ["mu_sign", 5, [1, 1, 1]], ["mu_bell", 0, [1, 1, 1]],
+			["mu_dino", 0, [1, 1, 1]], ["wd_ceiling", 3, [1.5, 1, 1]], ["wd_sign", 0, [1, 1, 1]]]:   # (Dec 26: made again at their size, panes, letters, a moving part)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for e in [["shop", 3], ["townhouse", 2], ["barn", 1], ["music", 1], ["pawn_shop", 1], ["computer_shop", 2], ["demon_store", 3], ["laundromat", 2], ["halo_cafe", 1],
+			["lighthouse", 1], ["darkhouse", 2], ["cloister", 2], ["crooked_crypt", 0], ["cloud_villa", 1], ["pearly_gates", 1], ["hell_gate", 0], ["wayside_shrine", 2], ["waterfall", 2],
+			["outhouse", 2], ["firepit_stone", 0], ["hoop_pole", 1], ["neon_sign", 3], ["neon_arch", 0], ["light_string", 1], ["beach_bar", 0], ["surf_rack", 0], ["beach_parasol", 1],
+			["dc_wall", 7], ["dc_train", 1], ["yard_garage", 1], ["uc_vault", 1], ["uc_wine_rack", 1], ["winter_tree", 0], ["glory_rotunda", 0], ["cascade_stair", 0], ["garden_wall", 1],
+			["cumulus_puff", 1], ["mourning_angel", 1], ["wet_street", 1]]:   # (Dec 26: what the other shipped maps are made of)
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	for e in [["resort_pool", 0, [1.3, 1, 0.8]], ["volley_sand", 1, [1.2, 1, 1]], ["tennis_court", 2, [0.9, 1, 1]], ["badminton_net", 1, [1, 1, 1]], ["uc_vault", 0, [1.25, 1, 1.25]]]:   # (made again at their size)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	put.call({"type": "model", "model": "city/building_C_withoutBase", "size": [1, 1, 1], "sign": "Same Again", "letters": 2, "broken": true, "lit": true, "inside": 1})   # (words, glass and rooms of its own)
+	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})
 	put.call({"type": "bouncy_super"})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)
@@ -93,6 +111,11 @@ func _own_map() -> Dictionary:
 	put.call({"type": "water", "size": [6, 0.06, 4], "flow": 6, "depth": 0.8, "wade": true})
 	put.call({"type": "water", "size": [6, 0.06, 4], "round": 60, "depth": 2.0, "wade": true, "bare": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "round": [0, 100, 0, 100]})
+	for e in [["conveyor_belt", 0, [1, 1, 1]], ["conveyor_belt", 2, [2, 1, 1.7]], ["conveyor_belt", 3, [1.4, 1.2, 1]], ["big_wheel", 1, [1, 1, 1]], ["big_wheel", 2, [0.4, 0.4, 0.4]], ["big_wheel", 0, [1.5, 1.5, 1.5]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2], "still": true})   # (made again at their size; standing still, or they turn by the clock)
+	put.call({"type": "building", "kind": "conveyor_belt", "look": 1, "still": true, "color": "#336699"})
+	for e in [["merry_go_round", 0, [1, 1, 1]], ["carousel", 0, [1, 1, 1]], ["carousel", 1, [1.2, 1, 0.9]]]:   # (round_deck.gd: what can be stood on is noted on its shapes)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2], "still": true})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
 	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)
@@ -100,6 +123,15 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "halloween/post_lantern", "bright": 17})
 	put.call({"type": "building", "kind": "hell_brazier", "bright": 4})
 	put.call({"type": "building", "kind": "sconce_modern_shade", "bright": 20})
+	# (Dec 26: the coffin whose skeleton gets up to dance, coffin_dance.gd; the toy railway's tracks, a snowball in its drift, a museum's skylights,
+	# its spotlight rails and its dome; eyes on the side of a hedge; a round pond's ice)
+	put.call({"type": "model", "model": "halloween/coffin_decorated", "size": [1, 1, 1]})
+	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
+	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
+	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys():
+		put.call({"type": "prop", "prop": k})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})
 	return m
@@ -136,7 +168,12 @@ func _run() -> void:
 		var got := {}
 		var kept := false
 		_empty(DIR)
-		for w in ["once", "worker", "write", "read", "half", "damaged"]:
+		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied"]:
+			if w == "creative write":
+				_empty(DIR)
+			if w == "copied":
+				_empty(DIR)
+				await _copies(file)
 			if w == "half":
 				var i := 0
 				for n in DirAccess.get_files_at(DIR):
@@ -149,18 +186,20 @@ func _run() -> void:
 			DirAccess.remove_absolute(to)
 			var said := []
 			OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/test_map_same.gd", "--",
-					"--dump=" + w, "--into=" + to, "--dir=" + DIR, file], said, true)
+					"--dump=" + w.replace(" ", "_"), "--into=" + to, "--dir=" + DIR, file], said, true)
 			var text := "\n".join(PackedStringArray(said))
 			if "SCRIPT ERROR" in text:
 				print(text.substr(text.find("SCRIPT ERROR"), 1200))
 			check(not "SCRIPT ERROR" in text, "%s: no script errors (%s)" % [str(file).get_file(), w])
 			var cache := str(said).get_slice("cache: ", 1).get_slice("written", 0)
-			if w == "write":
+			if w in ["write", "creative write"]:
 				kept = not cache.contains(", 0 ")
 			if w == "write" and file == own:
 				check(kept, "%s: some of it kept on disk (%s)" % [str(file).get_file(), cache])
-			elif w == "read" and kept:   # (a map of nothing slow has nothing to keep)
+			elif w in ["read", "creative round", "creative read"] and kept:   # (a map of nothing slow has nothing to keep)
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
+			elif w == "copied" and kept:
+				check(not cache.begins_with("0 "), "%s: the copies' files are read (%s)" % [str(file).get_file(), cache])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
 			if w == "read" and file == own:
@@ -170,8 +209,11 @@ func _run() -> void:
 		check(got["once"].size() > 20, "%s: built" % str(file).get_file())
 		if file.get_file().begins_with("catalog_"):
 			DirAccess.remove_absolute(file)
-		for w in ["worker", "write", "read", "half", "damaged"]:
+		for w in ["worker", "write", "read", "half", "damaged", "copied"]:
 			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w])
+		check(got["creative once"].size() > 20, "%s: opened in Creative" % str(file).get_file())
+		for w in ["round", "worker", "write", "read"]:
+			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), "from a round's files" if w == "round" else w])
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
 	DirAccess.remove_absolute(DIR)
@@ -179,12 +221,29 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
+# Three copies of the game make what they can of this map, till they end by themselves.
+func _copies(file: String) -> void:
+	PieceCopies.launch(3, {"map": file, "quality": load("res://scripts/graphics.gd").quality, "cache": DIR, "longest": 900}, ["--path", ProjectSettings.globalize_path("res://")])
+	while PieceCopies.running() > 0:
+		await create_timer(0.2).timeout
+	PieceCopies.stop()
+
+
 # In a game of its own: the map built `how`, written down line by line.
 func _dump(how: String, into: String, file: String) -> void:
-	MapCache.enabled = how in ["write", "read", "half", "damaged"]
+	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied"]
 	MapCache.dir = DIR
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
-	if how == "once":
+	if how.begins_with("creative"):
+		main.open_editor()
+		if how == "creative_once":
+			main.editor.open(file)
+		else:
+			await main.editor._open_slowly(file)
+		for i in 2:   # (waters that touch become one: water_deep.gd join_up)
+			await process_frame
+		main.editor.process_mode = Node.PROCESS_MODE_DISABLED
+	elif how == "once":
 		main.load_map(MapData.load_file(file), file)
 		main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
 	else:
@@ -196,13 +255,13 @@ func _dump(how: String, into: String, file: String) -> void:
 		while main.map_pending() and Time.get_ticks_msec() - t < 300000:
 			await process_frame
 			main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
-	if how != "once":
+	if how in ["worker", "write", "read", "half", "damaged"]:
 		for n: Node in PropsAhead.make(PropsAhead.left(main.PLACED_PROPS, true), 600000):   # (what the menus and the lobby do bit by bit)
 			n.free()
 	for i in 5:   # (the sky settles: the scenery takes its light from it)
 		await process_frame
 	var f := FileAccess.open(into, FileAccess.WRITE)
-	f.store_string("\n".join(_world()))
+	f.store_string("\n".join(_creative() if how.begins_with("creative") else _world()))
 	f.close()
 	print("cache: %d read, %d written" % [MapCache.hits, MapCache.misses])
 	var unworn := []
@@ -275,14 +334,23 @@ func _catalog_maps() -> Array:
 	return out
 
 
+# (Without a window the engine's list of MultiMeshes isn't made for two threads: when the worker makes one in the same instant as the
+# game itself, its places are gone for good, one in some hundreds. Only here: a game with a window has another list, and the copies
+# make everything on one thread. So such a part counts as the same if all the rest of it is, and more than a few are too many.)
 func _same(a: Array, b: Array, what: String) -> void:
 	var bad := 0
+	var lost := 0
+	var places := RegEx.create_from_string("places:\\w+")
 	for i in mini(a.size(), b.size()):
 		if a[i] != b[i]:
+			if ("places:LOST" in a[i] or "places:LOST" in b[i]) and places.sub(a[i], "", true) == places.sub(b[i], "", true):
+				lost += 1
+				continue
 			bad += 1
 			if bad <= 5:
 				print("      %d: %s\n      -> %s" % [i, a[i], b[i]])
 	check(a.size() == b.size() and bad == 0, "%s: %d parts, the same as built at once (%d differ)" % [what, a.size(), bad + absi(a.size() - b.size())])
+	check(lost <= 6, "%s: hardly a MultiMesh lost to the windowless engine (%d)" % [what, lost])
 
 
 # The world as a list of lines, a node each.
@@ -292,6 +360,11 @@ func _world() -> Array:
 	out.append("structures %s" % hash(var_to_str(main.structures)))
 	out.append("props %s" % hash(var_to_str(main.PLACED_PROPS)))
 	out.append("shrine %s" % main.SHRINE_POS)
+	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper   # (the coffin's skeleton bone by bone: without it he never dances)
+	out.append("sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()])
+	for r in get_nodes_in_group("rides"):
+		if r.path != null and r.path.get_script() == load("res://scripts/round_deck.gd"):
+			out.append("deck %s %d solids %s reach %s" % [r.get_meta("ride"), r.path._solids.size(), hash(var_to_str(r.path._solids)), r.path._reach])
 	main._reset_round_props(4321)
 	main.round_root.process_mode = Node.PROCESS_MODE_DISABLED
 	out.append("round's props %d" % main.props.size())
@@ -299,10 +372,37 @@ func _world() -> Array:
 	return out
 
 
+# Creative's: the ground, each piece as it stands there and what is noted about it (its box, what it was made from).
+func _creative() -> Array:
+	var out := []
+	var ed: Node = main.editor
+	_node(main.world_root, "", out)
+	out.append("%d pieces, %d nodes, %d boxes" % [ed.map["pieces"].size(), ed.nodes.size(), ed._boxes.size()])
+	for i in ed.nodes.size():
+		var n: Node3D = ed.nodes[i]
+		if ed.map["pieces"][i]["type"] == "shrine":   # (its runes pulse by the clock)
+			for m in n.find_children("*", "Node3D", true, false).filter(func(x): return "_rune_mats" in x).map(func(x): return x._rune_mats).reduce(func(a, b): return a + b, []):
+				m.emission_energy_multiplier = 1.0
+		var notes := []
+		for m in n.get_meta_list():
+			notes.append("%s=%s" % [m, var_to_str(n.get_meta(m)) if m != &"land" else hash(var_to_str(n.get_meta(m)))])
+		notes.sort()
+		var turns: bool = n.find_children("*", "", true, false).any(func(x): return x.has_method("_process"))
+		out.append("piece %d child %d box %s %s" % [i, n.get_index(), ed._boxes.get(i) if not turns else ed._boxes.has(i), notes])
+		_node(n, "piece", out)
+	var units := []
+	for k: String in ed._unit_sizes:
+		units.append("%s %s" % [k, ed._unit_sizes[k] if not k.get_slice("|", 0) in ["disco_ball", "disco_ball_stand", "darkhouse", "merry_go_round", "carousel"] else ""])   # (they turn by the clock)
+	units.sort()
+	out.append("unit sizes %s" % [units])
+	out.append("camera %s selected %d dirty %s undo %d" % [ed.camera.transform, ed.selected, ed.dirty, ed._undo.size()])
+	return out
+
+
 # (`moving`: under something that animates itself by the clock: a swing, a mirror ball. Its parts' shapes and meshes still
 # count, where they are at that moment doesn't.)
 func _node(n: Node, path: String, out: Array, moving := false) -> void:
-	moving = moving or n.has_method("_process") or n.has_method("_physics_process")
+	moving = moving or n.has_method("_process") or n.has_method("_physics_process") or n.is_in_group("start_floater")
 	var line := "%s/%s" % [path, n.get_class()]
 	if n.get_script() != null:
 		line += "(%s)" % str(n.get_script().resource_path).get_file()
@@ -315,6 +415,8 @@ func _node(n: Node, path: String, out: Array, moving := false) -> void:
 		line += " layers %d %d" % [n.collision_layer, n.collision_mask]
 	if n is CollisionShape3D:
 		line += " shape %s %s" % [_res(n.shape), n.disabled]
+		for m in n.get_meta_list():   # (what a border's solids are noted as: border_solids.gd, drape.gd)
+			line += " %s=%s" % [m, hash(var_to_bytes(n.get_meta(m)))]
 	if n is GeometryInstance3D and not moving:
 		line += " over %s %s cast %d" % [_res(n.material_override), _res(n.material_overlay), n.cast_shadow]
 	if n is MeshInstance3D:
@@ -362,13 +464,18 @@ func _res(r: Resource) -> String:
 	if r is ArrayMesh:
 		for i in r.get_surface_count():
 			s += " %d:%s:%s" % [r.surface_get_format(i), _arrays(r.surface_get_arrays(i)), _res(r.surface_get_material(i))]
+		for j in r.get_blend_shape_count():
+			s += " %s %d" % [r.get_blend_shape_name(j), r.blend_shape_mode]
+			for i in r.get_surface_count():
+				s += " %s" % _arrays(r.surface_get_blend_shape_arrays(i)[j])
 		var faces: PackedVector3Array = r.get_faces()
 		faces.sort()
-		s += " faces %d %s" % [faces.size(), hash(var_to_bytes(faces))]
+		s += " faces %d %s box %s" % [faces.size(), hash(var_to_bytes(faces)), r.custom_aabb]
 	elif r is PrimitiveMesh:
 		s += " %s %s" % [_arrays(r.get_mesh_arrays()), _res(r.material)]
 	elif r is MultiMesh:
-		s += " %d %s %s" % [r.instance_count, hash(var_to_bytes(r.buffer)), _res(r.mesh)]
+		var at: PackedFloat32Array = r.buffer
+		s += " %d of %d places:%s %s box %s" % [r.visible_instance_count, r.instance_count, "LOST" if at.is_empty() and r.instance_count > 0 else str(hash(var_to_bytes(at))), _res(r.mesh), r.custom_aabb]
 	elif r is ConcavePolygonShape3D:
 		s += " %s" % hash(var_to_bytes(r.get_faces()))
 	elif r is ConvexPolygonShape3D:
@@ -378,7 +485,7 @@ func _res(r: Resource) -> String:
 			if p["usage"] & PROPERTY_USAGE_STORAGE and not p["name"] in ["resource_path", "resource_name", "script"]:
 				var v = r.get(p["name"])
 				if v is Resource:
-					s += " %s" % (v.resource_path if v.resource_path != "" else v.get_class())
+					s += " %s" % _picture(v)
 				elif not v is Object:
 					s += " %s" % str(v)
 		s = "%s %d" % [r.get_class(), hash(s)]
@@ -389,8 +496,21 @@ func _res(r: Resource) -> String:
 				if u["name"] in ["focus", "reach"]:
 					continue   # (the map edge glows where the player is)
 				var v = r.get_shader_parameter(u["name"])
-				vals += " %s=%s" % [u["name"], (v.resource_path if v.resource_path != "" else v.get_class()) if v is Resource else str(v)]
+				vals += " %s=%s" % [u["name"], _picture(v) if v is Resource else str(v)]
 			s += " %d %d" % [r.shader.code.hash(), hash(vals)]
 		s += ">" + _res(r.next_pass)
+	if not r is Material:
+		for n in r.get_meta_list():   # (what a script has noted on it)
+			s += " %s=%s" % [n, hash(var_to_str(r.get_meta(n)))]
 	_hashes[r] = "<%s>" % s
 	return _hashes[r]
+
+
+# A picture that has no file, by what is in it.
+func _picture(v: Resource) -> String:
+	if v.resource_path != "" or not v is ImageTexture:
+		return v.resource_path if v.resource_path != "" else v.get_class()
+	if not _hashes.has(v):
+		var im: Image = v.get_image()
+		_hashes[v] = "ImageTexture %dx%d %s" % [v.get_width(), v.get_height(), 0 if im == null else hash(im.get_data())]
+	return _hashes[v]

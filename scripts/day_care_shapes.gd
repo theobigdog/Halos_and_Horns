@@ -288,7 +288,7 @@ static func _lid(k: RefCounted) -> void:
 	k.quad("paper", q[0], q[1], q[2], q[3])
 	flat(k, "gloss", Vector3(-x, LID, -x), Vector3(W, 0, 0), Vector3(0, 0, W), CREAM, Vector3.UP)
 	for s: float in [-1.0, 1.0]:
-		k.box("gloss", Vector3(s * (x - 0.2), 0.225, 0), Vector3(0.4, 0.45, W), 0.05, WHITE, Basis(), 1)
+		k.box("gloss", Vector3(s * (x - 0.2), 0.222, 0), Vector3(0.4, 0.444, W), 0.05, WHITE, Basis(), 1)      # (6 mm under the lid's top)
 		k.box("gloss", Vector3(0, 0.225, s * (x - 0.2)), Vector3(W - 0.8, 0.44, 0.4), 0.05, WHITE, Basis(), 1)
 	var c := (x - 0.4 + 0.2) * 0.5        # a coffer's middle; one beam each way between them
 	k.box("gloss", Vector3(0, 0.235, 0), Vector3(0.4, 0.43, W - 0.8), 0.05, WHITE, Basis(), 1)
@@ -367,7 +367,7 @@ static func _window(k: RefCounted, drawn: bool) -> void:
 		k.box("paint", Vector3(s * (x1 + 0.26), y1 + 0.42, 0.1), Vector3(0.66, 0.66, 0.3), 0.05, WHITE)
 		halo(k, "x_gilt", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (x1 + 0.26), y1 + 0.42, 0.26)), 0.17, 0.035, GOLD, 20)
 	k.box("paint", Vector3(0, y1 + 0.42, 0.07), Vector3(2 * x1 - 0.1, 0.56, 0.2), 0.05, WHITE)
-	k.box("paint", Vector3(0, y0 - 0.11, 0.38), Vector3(2 * x1 + 1.5, 0.22, 1.76), 0.07, WHITE)
+	k.box("paint", Vector3(0, y0 - 0.11, 0.39), Vector3(2 * x1 + 1.5, 0.22, 1.74), 0.07, WHITE)      # (its back a centimeter short of the wall's)
 	k.box("paint", Vector3(0, y0 - 0.5, 0.05), Vector3(2 * x1 + 0.9, 0.52, 0.18), 0.05, WHITE)
 	# the sashes: the lower one in front of the upper
 	var mid := (y0 + y1) * 0.5

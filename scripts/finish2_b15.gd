@@ -1067,7 +1067,7 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 	# treads, risers, the scotia under each nosing, both turned round the open end
 	for i in range(1, n + 1):
 		var za := z0 - run * (i - 1)
-		var top := F + rise * i
+		var top := F + rise * i + (0.0015 if i == n else 0.0)   # (the top one's end lies over the floor upstairs: in one plane they flickered)
 		var sd := _h(i, 0.81)
 		var tone := POLISHED.lightened(0.07 * _h(i, 0.2)).darkened(0.07 * _h(i, 0.3))
 		var worn := func(p: Vector3) -> float:   # (feet have paled the middle and the nose)
@@ -1077,7 +1077,7 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 		tread.push_front([-run - 0.002, 0.0, 1.0])
 		_mould(k, "h_wood", Vector3(wx - 0.01, top, za), Vector3(xs, top, za), Vector3.BACK, Vector3.UP, tread, tone, sd, {"cut": 3, "m1": -0.035, "shade": worn})
 		_mould(k, "h_wood", Vector3(xs, top, za), Vector3(xs, top, za - run - 0.02), Vector3.RIGHT, Vector3.UP, bn, tone.darkened(0.03), sd + 0.3, {"m0": -0.035, "cap": [1]})
-		var lo := top - rise if i > 1 else F
+		var lo := F + rise * (i - 1)
 		_flat(k, P, [Vector3(wx - 0.005, lo, za), Vector3(x1 + 0.0275, lo, za), Vector3(x1 + 0.0275, top - th, za), Vector3(wx - 0.005, top - th, za)], Vector3.BACK, paint, sd, Vector3.RIGHT)
 		var sc := [[0.0165, 0.0, 0.3], [0.016, -0.004, 0.2], [0.0095, -0.0075, 0.9], [0.005, -0.0135, 0.9], [0.004, -0.02, 0.2], [0.0, -0.021, 0.5]]
 		_mould(k, P, Vector3(wx - 0.006, top - th, za), Vector3(xs, top - th, za), Vector3.BACK, Vector3.UP, sc, paint, sd, {"m1": 0.0})
@@ -1555,8 +1555,7 @@ static func _rose(k: Dictionary, xf: Transform3D, col: Color) -> void:
 	SW._spin(_b(k, "sw_bronze"), t * _at(Vector3(0, 0.0295, 0)), [[0.031, 0.0], [0.031, 0.003], [0.025, 0.009], [0.0085, 0.016], [0.0105, 0.0265], [0.0065, 0.034]], 14, BRASS, {"al": 0.4, "bev": 0.0, "foot": false})
 
 
-static var _town := {}
-static var _town_fine: ArrayMesh = null
+static var _town := {}   # look -> the stairs; "fine" -> the rest, the same in every look
 
 
 # at: house_townhouse.gd's "stair" (see _stair), "paint" (the look's trim), "fires" [[side, floor, middle], ...] with "face" how
@@ -1566,7 +1565,7 @@ static func townhouse(root: Node3D, look: int, at: Dictionary) -> void:
 		var k := {}
 		_stair(k, at["stair"], at["paint"])
 		_town[look] = _mesh(k)
-	if _town_fine == null:
+	if not _town.has("fine"):
 		var one := {}
 		_fireplace(one)
 		var k := {}
@@ -1576,8 +1575,8 @@ static func townhouse(root: Node3D, look: int, at: Dictionary) -> void:
 				_copy(_b(k, name), one[name], xf)
 		for p: Vector3 in at["roses"]:
 			_rose(k, _at(p), Color("#f4efe4"))
-		_town_fine = _mesh(k)
-	_put(root, _town[look], _town_fine)
+		_town["fine"] = _mesh(k)
+	_put(root, _town[look], _town["fine"])
 
 
 static func _copy(to: SW.Bag, from: SW.Bag, xf: Transform3D) -> void:
@@ -1819,14 +1818,14 @@ static func _barn_openings(k: Dictionary, at: Dictionary) -> void:
 		_opening(k, Transform3D(Basis(Vector3.UP.cross(e[1]), Vector3.UP, e[1]), e[0]), e[2], e[3], e[4], at["half"], e[5], 0.13 * i)
 
 
-static var _barn: ArrayMesh = null
+static var _barn := {}   # 0 -> the one mesh
 
 
 # at: house_barn.gd's "stair" (see _stair), and its openings (see _barn_openings).
 static func barn(root: Node3D, at: Dictionary) -> void:
-	if _barn == null:
+	if not _barn.has(0):
 		var k := {}
 		_barn_stair(k, at["stair"])
 		_barn_openings(k, at)
-		_barn = _mesh(k)
-	_put(root, _barn, null)
+		_barn[0] = _mesh(k)
+	_put(root, _barn[0], null)

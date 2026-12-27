@@ -698,7 +698,7 @@ void vertex() {
 			// (blocks, not blades: never much more than twice as long as they are wide)
 			float room = l * sx * BLOCK_SIZE;
 			sx = sqrt(room / 2.3);
-			l = room / sx;
+			l = room / max(sx, 1e-4);
 		}
 		uvv.y = UV.y * (1.0 + ROOT_PAD) - ROOT_PAD;     // (some of the quad stands above the root: room to lick up there)
 		wp = wc + side * (o.x * sx) + along * (uvv.y * l);
@@ -1229,8 +1229,7 @@ const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prisma
 
 static func _mat(key: String) -> ShaderMaterial:
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = (SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of((SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE))
 		if key == "flash":    # a flash shines over everything, it isn't cut off by the ground
 			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
 		elif key == "sara_hearts":
@@ -2049,8 +2048,7 @@ static func _dissolve_mat(src: Material) -> ShaderMaterial:
 	if _cache.has(key):
 		return _cache[key]
 	if not _cache.has("dissolve_shader"):
-		var sh := Shader.new()
-		sh.code = DISSOLVE_SHADER.replace("NOISE", NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(DISSOLVE_SHADER.replace("NOISE", NOISE))
 		_cache["dissolve_shader"] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _cache["dissolve_shader"]

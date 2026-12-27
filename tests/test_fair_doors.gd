@@ -1,6 +1,6 @@
 # Doors and pressure plates treat a real prop, a practice bot who looks like one and a player who does the same (Dec 24): else
 # working a door, or shoving things onto a plate, would find demons. (The gate you push open: test_push_gate.gd.)
-#   godot --headless --fixed-fps 60 -s res://tests/test_fair_doors.gd
+#   godot --headless --fixed-fps 60 -s res://tests/test_fair_doors.gd        (-- --only=decoys: only the plates with a decoy)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -128,6 +128,11 @@ func _run() -> void:
 	var doors := X.map(func(x: float) -> Node: return DoorLeaf.find(self, Vector3(x, 0, 0)))
 	check(not doors.has(null), "three doors, three plates")
 	check(count(9) == 0, "a prop the map has standing on a plate sets nothing off as the round starts")
+	if "--only=decoys" in OS.get_cmdline_user_args():
+		await _decoys_on_plates()
+		print("%d passed, %d failed" % [passes, failures])
+		quit(1 if failures > 0 else 0)
+		return
 
 	# ---- a door, and something standing in its swing: it goes through it and moves nothing, whether that is a real prop, a practice
 	# bot or a player (Dec 26: it used to stop there and push it aside, and a real barrel and a demon could end up apart)
@@ -211,6 +216,7 @@ func _run() -> void:
 	check(tried >= 15 and differ.is_empty(), "a door shut on something in its doorway: real one and player are left alike, and it is solid for both or neither, in all %d" % tried)
 	for d in doors:
 		d.set_open(false, true)
+	await _nobody_there(doors, X)
 	# ---- somebody in their own body: through at once as it opens; and never shut in, moved or squeezed through the wall
 	for role: String in ["demon", "angel"]:
 		player.unpossess()
@@ -294,6 +300,7 @@ func _run() -> void:
 	broom.global_position = Vector3(30, broom.global_position.y, -20)
 	for d in doors:
 		d.set_open(false, true)
+	await _decoys_on_plates()
 
 	# ---- shoved onto a plate, over it, or not quite to it
 	for type: String in ["crate", "barrel", "books", "restaurant/oven", "ball_beach" if PropLib.TYPES.has("ball_beach") else "pumpkin"]:
@@ -341,9 +348,179 @@ func _run() -> void:
 	await frames(60)
 	check(plate._t < 0.05, "...then up again")
 
+	await _angel_hosts()
 	await _walled()
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
+
+
+# A decoy, shoved onto a plate or walking over it, beside the real thing and whoever sent it out (Dec 27: it held a plate down and set nothing off).
+func _decoys_on_plates() -> void:
+	for type: String in ["crate", "barrel", "books"]:
+		for speed: float in [1.0, 4.0, 9.0]:
+			body_at(Vector3(20, 0, -8))
+			var them := [real(type, Vector3(-20, 0, 13.6)), decoy(type, Vector3(0, 0, 13.6))]
+			await frames(20)
+			rearm()
+			var was := [count(1), count(2)]
+			for it in them:
+				main.bump(it, Vector3(0, 0, -speed) * PropLib.shove_mass(type), null)
+			await frames(150)
+			var n := [count(1) - was[0], count(2) - was[1]]
+			check(n[0] == n[1] and n[0] <= 1, "a %s shoved at a plate at %.0f m/s: %s, the same for a real one and a decoy %s" % [type, speed, "sets it off" if n[0] > 0 else "doesn't reach it", n])
+			for it in them:
+				it.free()
+	for type: String in ["crate", "books", ""]:
+		if type != "":
+			await hide_as(type, Vector3(20, 0, 14))
+		else:
+			body_at(Vector3(20, 0, 14))
+		var m := decoy(type, Vector3(0, 0, 14))
+		await frames(20)
+		rearm()
+		var was := [count(3), count(2)]
+		go(-1.0)
+		m.walk_to(Vector3(0, 0, 6))
+		await frames(70)
+		player.test_input = {}
+		var n := [count(3) - was[0], count(2) - was[1]]
+		check(n[0] == 1 and n[1] == 1, "%s walks over a plate: whoever sent out a decoy sets it off, and the decoy too %s" % [type if type != "" else "their own body", n])
+		m.free()
+	body_at(Vector3(20, 0, -8))
+	await frames(3)
+
+
+func decoy(type: String, at: Vector3) -> Node3D:
+	main._spawn_my_minion(at + Vector3.UP * 0.05, PropLib.type_names().find(type))
+	var m: Node3D = player.minion
+	m.rotation.y = 0.0
+	m._fidget_timer = INF
+	m._hop_timer = INF
+	m.life = 1000.0
+	return m
+
+
+# An invisible demon stands in the doorway as it shuts (Dec 26). A door isn't solid while somebody is in it: with nobody to be seen there, one you
+# could walk through said where they were. So it turns solid as with nobody there, whoever looks: door 0: nobody; 1: an angel's copy of them, or one
+# a fellow demon has; 2: we ourselves. It doesn't move us, and we aren't shut in.
+func _nobody_there(doors: Array, X: Array) -> void:
+	for type: String in ["barrel", "crate", ""]:
+		for side: String in ["an angel's", "a fellow demon's"]:
+			for d in doors:
+				d.set_open(true, true)
+			var other: Node3D = load("res://scripts/remote_player.gd").new()
+			other.eid = 77
+			main.add_child(other)
+			other.apply_state(Vector3(X[1], 0, 0.1), 0.0, type, "demon")
+			if type == "":
+				body_at(Vector3(X[2], 0, 0.1))
+			else:
+				await hide_as(type, Vector3(X[2], 0, 0.1))
+			await frames(5)
+			if side == "an angel's":
+				other.vanish(60.0)
+			else:
+				other.set("unseen_for", 60.0)
+			player.vanish_time = 60.0
+			var at: Vector3 = player.global_position
+			for d in doors:
+				d.set_open(false)
+			var ways := [[], [], []]
+			var since := [-1, -1, -1]   # the step each turned solid in
+			for step in 90:
+				await physics_frame
+				for i in 3:
+					ways[i].append(doors[i]._t)
+					if since[i] < 0 and solid(doors[i]):
+						since[i] = step
+			var what := "%s, invisible, in a door that shuts" % (type if type != "" else "in their own body")
+			check(since[0] > 0 and since[1] == since[0] and apart(ways[0], ways[1]) < 0.001, "%s: it shuts and turns solid as with nobody there on %s screen (in step %s)" % [what, side, since.slice(0, 2)])
+			if side == "an angel's":
+				check(since[2] == since[0] and apart(ways[0], ways[2]) < 0.001 and player.global_position.distance_to(at) < 0.03, "...and on their own (in step %d), without moving them (%.2f m)" % [since[2], player.global_position.distance_to(at)])
+				# (visible again, the leaf still in them: they walk out of it, to either side; and then it is a door for them again)
+				player.vanish_time = 0.0
+				var way := -1.0 if type == "crate" else 1.0
+				go(way)
+				await frames(70)
+				check(player.global_position.distance_to(at) > 1.0 and not player.get("_leaves"), "...they aren't shut in, and walk out of it (%.1f m)" % player.global_position.distance_to(at))
+				go(-way)
+				await frames(120)
+				check(solid(doors[2]) and player.global_position.z * way > 0.1, "...and not back in (at %.2f)" % player.global_position.z)
+				player.test_input = {}
+			other.queue_free()
+			player.vanish_time = 0.0
+			body_at(Vector3(X[2], 0, -8))
+			await frames(3)
+	for d in doors:
+		d.set_open(false, true)
+	await frames(5)
+
+
+class Hosting extends RefCounted:   # (as much of net_game.gd as a copy on the host asks for)
+	var main
+	func is_unseen(n: Node) -> bool:
+		return n.get("_vanished") == true
+
+
+# An angel who hosts has the body of somebody invisible in their game, by which hits are judged; nobody else has. They are to notice nothing of it
+# either (Dec 27): not with their feet, nor their camera, nor by a plate that stays down.
+func _angel_hosts() -> void:
+	player.unpossess()
+	player.set_role("angel")
+	var host := Hosting.new()
+	host.main = main
+	for type: String in ["barrel", ""]:
+		var who := type if type != "" else "a demon in their own body"
+		var other: Node3D = load("res://scripts/remote_player.gd").new()
+		other.eid = 78
+		other.snap = true
+		other.net = host
+		main.add_child(other)
+		var walked := func() -> float:
+			body_at(Vector3(10, 0, -16))
+			await frames(5)
+			go(1.0)
+			await frames(60)
+			player.test_input = {}
+			return player.global_position.z
+		other.apply_state(Vector3(10, 0, -14), 0.0, type, "demon")
+		await frames(5)
+		var stopped: float = await walked.call()
+		other.vanish(60.0)
+		player._pinned_by[other] = true   # (they were on their way past them just then: clear of them, that is over, and nothing else)
+		var gone: float = await walked.call()
+		gone = minf(gone, await walked.call())
+		check(stopped < -14.2 and gone > -13.0, "%s, invisible, stands in the way of an angel who hosts: who walks right through (to %.1f; seen, they stop at %.1f)" % [who, gone, stopped])
+		# right behind us, where our camera is if we look at ourselves
+		player.toggle_view()
+		body_at(Vector3(10, 0, -16))
+		await frames(60)
+		var back: Vector3 = player.spring.global_basis.z
+		var clear: float = player.spring.spring_length
+		var there: Vector3 = player.spring.global_position + Vector3(back.x, 0, back.z).normalized() * 1.6 + Vector3.DOWN * 0.5   # (in mid-jump: it looks over their heads)
+		other.show_again()
+		other.apply_state(there, 0.0, type, "demon")
+		await frames(60)
+		var near: float = player.spring.spring_length
+		other.vanish(60.0)
+		await frames(90)
+		check(near < clear - 0.5 and absf(player.spring.spring_length - clear) < 0.05, "...and their camera looks through them (%.2f m back; %.2f with nobody there, %.2f with somebody to be seen)" % [player.spring.spring_length, clear, near])
+		player.toggle_view()
+		# on a plate
+		var plate: Node3D = Power.links[3]["triggers"][0]
+		other.show_again()
+		other.apply_state(plate.global_position, 0.0, type, "demon")
+		await frames(40)
+		var down: float = plate._t
+		other.vanish(60.0)
+		await frames(60)
+		var up: float = plate._t
+		other.show_again()
+		await frames(40)
+		check(down > 0.9 and up < 0.05 and plate._t > 0.9, "...nor does a plate stay down under them (%.2f; seen %.2f, and seen again %.2f)" % [up, down, plate._t])
+		other.free()
+		await frames(5)
+	player.set_role("demon")
 
 
 # A gate against bare rock can't open to anything: it isn't offered (The Undercroft's way in had two, Dec 24). One that hangs free is.

@@ -25,7 +25,9 @@ class Guest extends Node3D:
 	func worn_outfits() -> Dictionary: return outfits
 	func in_online_round() -> bool: return false
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func online_next_round(_k, _s, _n, _l) -> void: pass
 	func online_vote_open(cards, counts) -> void: votes.append(["open", cards, counts])
 	func online_vote_count(counts) -> void: votes.append(["count", counts])
@@ -216,6 +218,10 @@ func _rules() -> void:
 
 	check(MapVote.read_cards([["res://maps/last_call.json", "Last Call", ""], ["", "Barrel Boulevard", "Pip"]]).map(func(c): return c["land"]) == ["amp", "harbor"], "a guest reads the cards it is sent")
 	check(MapVote.read_cards([["C:/secret/x.json", "X", ""]])[0]["path"] == "", "...and a path that is no map of the game is not used")
+	# two community maps have a card of the game's own, by their name (Dec 26): a guest is sent no more than that, and has the pictures
+	var boats := MapVote.read_cards([["", "Battleground", "Pip"], ["", "Muffy's Holy Haven", "Juno"], ["", "Barrel Boulevard", "Pip"]])
+	check(boats.map(func(c): return c["pic"]) == ["cards/battleground_1", "cards/holy_haven_1", ""], "a guest sees the pictures of the two community maps that have some")
+	check(boats.all(func(c): return c["land"] == "harbor" and c["path"] == "") and boats.map(func(c): return c["under"]) == ["Community Harbor, by Pip", "Community Harbor, by Juno", "Community Harbor, by Pip"], "...in the harbor's frame, with who made them, as every community map")
 	check(MapVote.read_cards([5]).is_empty() and MapVote.read_cards([["a", 3, ""]]).is_empty() and MapVote.read_cards([["", "x".repeat(500), ""]])[0]["name"].length() <= 40, "...and nonsense is refused, long names cut")
 	check(MapVote.read_counts([1, 2, 3], 3) == [1, 2, 3] and MapVote.read_counts([1, 2], 3).is_empty() and MapVote.read_counts([1, "2", 3], 3).is_empty() and MapVote.read_counts([1, -2, 3], 3).is_empty(), "the same for the counts")
 
@@ -294,7 +300,7 @@ func _vote() -> void:
 	check(await wait_for(func(): return ben.map_data.get("name", "") == called and cal.map_data.get("name", "") == called), "...and everybody gets it")
 	await wait_for(func(): return main.next_round.kind == main.next_round.COUNTING)
 	left = main.next_round.seconds_left()
-	check(left > 8.0 and left <= MapVote.CLOSES, "then the last ten seconds run (%.1f)" % left)
+	check(left > 8.0 and left < MapVote.CLOSES + 0.01, "then the last ten seconds run (%.1f)" % left)   # (a hair over 10 is rounding)
 	check(net.vote.state == MapVote.DONE and main.map_name(main.map_path) == called, "one vote, not a second one")
 	check(await wait_for(func(): return main.vote_screen == null, 6.0), "the cards are gone by themselves")
 	check(main._settings.get_value("maps", "last", "") != paths[1] or main._settings.get_value("maps", "home", "") == "", "a voted map is not the one the host's game starts with next time")

@@ -343,8 +343,7 @@ static var _cache := {}
 static func solid_mat(bucket: String) -> ShaderMaterial:
 	if not _mats.has(bucket):
 		if _solid == null:
-			_solid = Shader.new()
-			_solid.code = SOLID
+			_solid = load("res://scripts/shader_ahead.gd").of(SOLID)
 		var m := ShaderMaterial.new()
 		m.shader = _solid
 		m.set_shader_parameter("mode", SOLID_MODES[bucket])
@@ -368,8 +367,7 @@ static func glass_mat(c: int, lit: bool) -> ShaderMaterial:
 	var key := "glass_%d_%d" % [c, int(lit)]
 	if not _mats.has(key):
 		if _glass == null:
-			_glass = Shader.new()
-			_glass.code = GLASS
+			_glass = load("res://scripts/shader_ahead.gd").of(GLASS)
 		var m := ShaderMaterial.new()
 		m.shader = _glass
 		var t: Color = COLOURS[c][3]

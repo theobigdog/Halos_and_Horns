@@ -796,9 +796,7 @@ static func _flying(b: String, colour: String) -> Material:
 		var m: ShaderMaterial = mat(b).duplicate()
 		var sk := "@%d" % int(m.get_shader_parameter("mode"))   # (a cloth's shader draws that cloth only: fine_kit.gd `slim`)
 		if not _fly.has(sk):
-			var sh := Shader.new()
-			sh.code = _swung(m.shader.code)
-			_fly[sk] = sh
+			_fly[sk] = load("res://scripts/shader_ahead.gd").of(_swung(m.shader.code))
 		m.shader = _fly[sk]
 		m.set_shader_parameter("ph", FLY_TIME[colour])
 		_fly[key] = m
@@ -809,9 +807,7 @@ static func rim(colour: String) -> Material:
 	var key := "rim " + colour
 	if not _fly.has(key):
 		if not _fly.has("@rim"):
-			var sh := Shader.new()
-			sh.code = _swung(RIM)
-			_fly["@rim"] = sh
+			_fly["@rim"] = load("res://scripts/shader_ahead.gd").of(_swung(RIM))
 		var m := ShaderMaterial.new()
 		m.shader = _fly["@rim"]
 		m.set_shader_parameter("ph", FLY_TIME[colour])

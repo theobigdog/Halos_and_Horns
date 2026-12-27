@@ -35,6 +35,8 @@ var _books := [0.0, 0]         # the books on the third crate: how far off it at
 var _after: Node
 var _cheated := 0.0
 var _saw := 0.0
+var _clock_off := 0.0
+var _decks: RefCounted        # on the map of the two round decks it is decks_probe.gd that has the bots and looks (tests/test_decks_net.sh)
 
 
 # After everything else has been put where it is drawn.
@@ -47,7 +49,8 @@ class After extends Node:
 # Before we host or join.
 func setup(options: Dictionary) -> void:
 	Rides.my_clock()
-	Rides._mine_from += float(options.get("clock-off", "0"))
+	_clock_off = float(options.get("clock-off", "0"))
+	Rides._mine_from += _clock_off
 	_after = After.new()
 	_after.process_priority = 1000000
 	_after.what = _watch
@@ -104,6 +107,12 @@ func _free() -> bool:
 
 
 func step(p) -> void:
+	if main.net and main.net.is_host:   # (no power-ups: a fire burst that a rider came by blew the goods off, one time in five)
+		main.powerups._demon_timer = INF
+		main.powerups._last_angel_help = INF
+	if _decks != null:
+		_decks.step(p)
+		return
 	p.test_input = {}
 	me = main.name_edit.text
 	var t := _time()
@@ -192,6 +201,13 @@ func _through_the_wall(p, t: float) -> void:
 
 # Each picture: how far everybody who rides is from where they belong among the goods.
 func _watch() -> void:
+	if _decks == null and str(main.map_data.get("name", "")) == "Round decks":
+		_decks = load("res://tests/decks_probe.gd").new()
+		_decks.main = main
+		_decks.setup(_clock_off)
+	if _decks != null:
+		_decks.watch()
+		return
 	if main.net == null or not main.in_online_round() or main.props.size() < 3 or the("conveyor_belt") == null or Rides.waiting:
 		return
 	var t := _time()

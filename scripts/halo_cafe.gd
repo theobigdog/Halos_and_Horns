@@ -707,8 +707,7 @@ static func material(m: String) -> Material:
 	match m:
 		"hc_steam", "hc_glow", "hc_cloud":
 			var sm := ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = {"hc_steam": STEAM_SHADER, "hc_glow": GLOW_SHADER, "hc_cloud": CLOUD_SHADER}[m]
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of({"hc_steam": STEAM_SHADER, "hc_glow": GLOW_SHADER, "hc_cloud": CLOUD_SHADER}[m])
 			sm.shader = sh
 			out = sm
 		"steel", "polished", "chrome", "iron", "china", "wood", "led_blue":

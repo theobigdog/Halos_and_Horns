@@ -428,8 +428,7 @@ static func material(m: String, _low := false, at := Vector3(-4.1, 0.15, -3.15))
 	if _mats.has(m):
 		return _mats[m]
 	if not _mats.has("sh_" + m):
-		var sh := Shader.new()
-		sh.code = POP if m == "ds_pop" else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(POP if m == "ds_pop" else SHADER)
 		_mats["sh_" + m] = sh
 	var sm := ShaderMaterial.new()
 	sm.shader = _mats["sh_" + m]

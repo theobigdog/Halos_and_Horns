@@ -77,7 +77,7 @@ void fragment() {
 }
 "
 
-static var _mats := {}
+static var _mats := {}                   # ...and the two keys' meshes (kept on disk: map_cache.gd STORES)
 static var _streams := {}
 static var heard: Array = []             # (tests, while `keep`: every note, [when, key])
 static var keep := false
@@ -119,9 +119,7 @@ static func material(black: bool) -> ShaderMaterial:
 	if not _mats.has(black):
 		var m := ShaderMaterial.new()
 		if not _mats.has("shader"):
-			var sh := Shader.new()
-			sh.code = SHADER
-			_mats["shader"] = sh
+			_mats["shader"] = load("res://scripts/shader_ahead.gd").of(SHADER)
 		m.shader = _mats["shader"]
 		m.set_shader_parameter("glow", EMBER if black else GOLD)
 		_mats[black] = m
@@ -129,7 +127,7 @@ static func material(black: bool) -> ShaderMaterial:
 
 
 static func _key_mesh(size: Vector3, r: float, col: Color, black: bool) -> ArrayMesh:
-	var id := "%s%s" % [size, black]
+	var id := "%s %s %s %s" % [size, r, col.to_html(), black]
 	if not _mats.has(id):
 		var P = load("res://scripts/kitchen_parts.gd")
 		var st: SurfaceTool = P.begin()

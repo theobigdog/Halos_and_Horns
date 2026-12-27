@@ -67,8 +67,7 @@ static func material(bucket: String) -> Material:
 		var m := ShaderMaterial.new()
 		var what := bucket.trim_suffix("_lava")
 		if not _mats.has("sh_" + what):
-			var s := Shader.new()
-			s.code = {"run": SH.RUN, "pool": SH.POOL, "tiles": SH.TILES}[what]
+			var s: Shader = load("res://scripts/shader_ahead.gd").of({"run": SH.RUN, "pool": SH.POOL, "tiles": SH.TILES}[what])
 			_mats["sh_" + what] = s
 		m.shader = _mats["sh_" + what]
 		m.set_shader_parameter("lava", 1.0 if bucket.ends_with("_lava") else 0.0)

@@ -181,8 +181,7 @@ static func _lathe(st: SurfaceTool, prof: Array, n: int, part: int) -> void:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = WOOD_SHADER
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(WOOD_SHADER)
 		m.shader = s
 		return m)
 
@@ -193,8 +192,7 @@ static func sprite_mat(shape: int, c: Color, boost: float, face_cam := true) -> 
 	return _cached("sprite_%d_%s_%.2f_%s" % [shape, c.to_html(), boost, face_cam], func():
 		var m := ShaderMaterial.new()
 		m.shader = _cached("sprite_shader", func():
-			var s := Shader.new()
-			s.code = SPRITE_SHADER
+			var s: Shader = load("res://scripts/shader_ahead.gd").of(SPRITE_SHADER)
 			return s)
 		m.set_shader_parameter("col", c)
 		m.set_shader_parameter("boost", boost)

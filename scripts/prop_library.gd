@@ -36,6 +36,7 @@ const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chair
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
 const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
@@ -93,6 +94,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(ElectronicsProps.types())   # (Dec 26)
 	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
@@ -303,6 +305,12 @@ static func of_piece(p: Dictionary) -> String:
 		var c := Paintings.parse(key)
 		TYPES[key] = Paintings.entry(c[0], c[1])
 	return key
+
+
+# The kind of prop a placed piece is in a game, with all that was set on it in Creative.
+static func placed(p: Dictionary) -> String:
+	return with_fixed(with_color(with_state(scaled(of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
+			bool(p.get("fixed", false)))
 
 
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
@@ -922,6 +930,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		return twv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
+	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
+		return ElectronicsProps.make(type_name)
 	if ClockProps.has(type_name):   # (Dec 26)
 		return ClockProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)

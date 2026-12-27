@@ -595,8 +595,7 @@ static func _shader(low: bool, swamp := false) -> Shader:
 		var src: String = GroundBlock.SHADER
 		var helpers := src.substr(0, src.find("void vertex()"))
 		helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\nuniform int biome = 0;\nuniform float water = -999.0;\nuniform float snowy = 0.0;\nvarying float slope;" + ("\n#define LOW" if low else ""))
-		var sh := Shader.new()
-		sh.code = helpers + _TERRAIN_MAIN
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(helpers + _TERRAIN_MAIN)
 		if swamp:   # (Dec 22: the ground the lava swamp's scenery has, so the two run together)
 			sh.code = helpers + LavaSwamp().GROUND + _TERRAIN_MAIN.replace("land_top(biome, water, p, y, slope, c, h, em);", "sw_ground(p, y - water, slope, pxm, c, h, em);")
 		_shaders[k] = sh
@@ -697,8 +696,7 @@ static func _water(level: float, size: float) -> MeshInstance3D:
 	mi.mesh = pm
 	mi.position.y = level
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sh := Shader.new()
-	sh.code = _WATER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(_WATER)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	mi.material_override = m

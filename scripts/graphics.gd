@@ -216,8 +216,7 @@ static var _sky_shaders := {}
 static func sky_shader(q: int) -> Shader:
 	var res := "quarter" if q <= 0 else "half"
 	if not _sky_shaders.has(res):
-		var sh := Shader.new()
-		sh.code = SKY_SHADER.replace("%RESU%", res.to_upper()).replace("%RES%", res)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SKY_SHADER.replace("%RESU%", res.to_upper()).replace("%RES%", res))
 		_sky_shaders[res] = sh
 	return _sky_shaders[res]
 
@@ -713,8 +712,7 @@ func _make_fall(kind: String) -> void:
 	_fall.custom_aabb = AABB(Vector3(-1000, -1000, -1000), Vector3(2000, 2000, 2000))
 	_fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fall_mat = ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = FALL_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(FALL_SHADER)
 	_fall_mat.shader = sh
 	if kind == "rain":
 		_fall_mat.set_shader_parameter("speed", 16.0)

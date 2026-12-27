@@ -348,8 +348,7 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 	if not _mats.has(key):
 		var sk := "two" if m == LEAF else "one"
 		if not _mats.has(sk):
-			var sh := Shader.new()
-			sh.code = SHADER.replace("CULL", "cull_disabled" if m == LEAF else "cull_back")
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("CULL", "cull_disabled" if m == LEAF else "cull_back"))
 			_mats[sk] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats[sk]

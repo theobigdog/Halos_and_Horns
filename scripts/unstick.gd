@@ -359,20 +359,24 @@ static func touches_nothing(who: PhysicsBody3D, body: CollisionShape3D, by: Vect
 	return who.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
+# Is it held so: in something, and unable to back out of it?
+static func held(who: PhysicsBody3D, body: CollisionShape3D, way: Vector3) -> bool:
+	return body != null and body.shape != null and not body.disabled and who.test_move(who.global_transform, -way.normalized() * WRIGGLE_BACK) \
+			and not touches_nothing(who, body, Vector3.ZERO)
+
+
+# (Up to 480 looks when there is no clear spot: player.gd asks a few times, and then no more till they have moved.)
 static func wriggle(who: PhysicsBody3D, body: CollisionShape3D, way: Vector3, clear: Array[Vector3] = []) -> Vector3:
-	if body == null or body.shape == null or body.disabled or not who.test_move(who.global_transform, -way.normalized() * WRIGGLE_BACK):
+	if not held(who, body, way):
 		return Vector3.ZERO
 	var space := who.get_world_3d().direct_space_state
 	var skip: Array = [who.get_rid()]
 	var at := body.global_transform
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = body.shape
-	q.transform = at
 	q.margin = TOUCH
 	q.collision_mask = MASK
 	q.exclude = skip
-	if space.intersect_shape(q, 1).is_empty():
-		return Vector3.ZERO
 	var first := atan2(way.z, way.x)
 	for far: float in WRIGGLE:
 		for k: int in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]:

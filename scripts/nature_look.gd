@@ -474,8 +474,7 @@ static func _globals() -> void:
 static func _shader(low: bool) -> Shader:
 	var k := "low" if low else "full"
 	if not _shaders.has(k):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER)
 		_shaders[k] = sh
 	return _shaders[k]
 
@@ -606,6 +605,7 @@ static func _build_tufts(id: String, model: Node3D, cat_scale: float, q: int):
 	mm.use_colors = true
 	mm.mesh = _tuft()
 	mm.instance_count = count
+	var to = load("res://scripts/multi_fill.gd").of(mm)
 	var avg := Color(0, 0, 0)
 	for i in count:
 		var r := rng.randf() * acc
@@ -626,17 +626,17 @@ static func _build_tufts(id: String, model: Node3D, cat_scale: float, q: int):
 		var pos: Vector3 = t[0] + (t[1] - t[0]) * u + (t[2] - t[0]) * v
 		var s := rng.randf_range(0.7, 1.3) / ms     # (undo the model's scale: tufts are in metres)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
-		mm.set_instance_transform(i, Transform3D(basis, pos))
+		to.set_instance_transform(i, Transform3D(basis, pos))
 		var shade := rng.randf_range(0.8, 1.15)
-		mm.set_instance_color(i, Color(shade * rng.randf_range(0.95, 1.08), shade, shade * rng.randf_range(0.85, 1.0), 1.0))
+		to.set_instance_color(i, Color(shade * rng.randf_range(0.95, 1.08), shade, shade * rng.randf_range(0.85, 1.0), 1.0))
 		avg += t[3]
+	to.done()
 	avg /= float(count)
 	# the same colour shift as the shader's grass (olive -> fresher green)
 	var gc := Color.from_hsv(lerpf(avg.h, 0.27, 0.7), avg.s * 0.72, avg.v * 0.8) if _kind(id) == TERRAIN else avg
 	var ck := gc.to_html(false)
 	if not _tuft_mats.has(ck):
-		var sh := Shader.new()
-		sh.code = TUFT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(TUFT_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh if _tuft_mats.is_empty() else (_tuft_mats.values()[0] as ShaderMaterial).shader
 		m.set_shader_parameter("base_col", gc)

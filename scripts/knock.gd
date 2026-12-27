@@ -27,7 +27,8 @@ const TIP_BASE := 3.0           # push speed (m/s) that tips a prop as wide as i
 const WOBBLE_SPRING := 70.0
 const WOBBLE_DAMP := 7.0
 const WOBBLE_MAX := 0.3         # radians
-const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too
+const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too...
+const CHAIN_SHARE := 0.6        # ...with this share of its own speed and weight
 const MAX_TIME := 8.0           # give up and settle after this long, whatever happens
 # Bouncy things (Dec 21, the beach ball: PropLib.TYPES "bouncy", the share of a fall's speed it keeps). All first guesses.
 const BOUNCY_LIFT := 0.55        # a shove pops it up by this share of its speed along the ground (more or less: wild())
@@ -72,6 +73,11 @@ var disguise := false           # it isn't a loose prop but a demon who looks li
 var by_hand := false            # ...and whoever has it calls step() (shoved.gd), not the engine
 var _as: CollisionObject3D      # ...or it only works out where that one would get to (tried)...
 var _ahead := 0.0               # ...and is so many s ahead of the clock
+var tell := Callable()          # ...or it goes along with somebody seen from outside, and says when it lands instead of making a noise (knock_heard.gd): tell.call(how loud, where dust rises from its middle; not loud: that is the dust)
+var goes_by := -1.0             # ...and the belts go by this moment then (-1: none has it)
+const THUD_FOR := 0.12          # s the thud of a prop of mass 1 lasts: a softer one on top of it isn't heard (by its steps, not by the player: every screen hears the same)
+var _thud_for := 0.0
+var _thud_loud := 0.0
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
@@ -80,16 +86,20 @@ var _off_at := Vector3.INF
 var _off_way := Vector3.ZERO
 var _nowhere := 0.0
 var _braced := false            # ...and something is in the way there: it stays, half over the edge
-var rode := Vector3.ZERO        # how far a belt or a cabin under it took it in the last step...
+var rode := Vector3.ZERO        # how far a ride under it took it in the last step...
 var rode_at := -1.0             # ...up to this moment of the host's clock (rides.gd; -1: not on its way yet)
 # Its middle past an edge that its side still lies on (Dec 26). A lamp pushed off a belt lay level in the air with its foot on the rail,
 # as the floor was looked for under its foot, and somebody disguised as one beside it on the ground, or the other way round.
 # Now it goes on out, held up, till it is clear, and then falls: a real prop as a disguise, whose own body lies on that edge
-# as well (shoved.gd). Only on a map with a belt or a wheel for now: anywhere else they go as they always have.
+# as well (shoved.gd). Only near a ride, and only off what is higher than EDGE_DROP: everything else is _rim's. (Dec 27: it went for the whole of every
+# map with a ride on it, and lower edges were nobody's there: a chair shoved half over the shrine's upper step, 12.5 cm, went down into the side of that,
+# and a demon who looked like it stayed up on it. On the rides themselves _rim leaves a lamp in the air, its foot on the deck.)
 const EDGE_DROP := 0.15         # m further down than this under its middle: it is past an edge
+const EDGE_NEAR := 1.5          # m from a ride: about as far as a long prop's end is from its middle, so it goes by one rule till it is clear of it
 const EDGE_SPEED := 1.2         # m/s it goes on out at, at least...
 const EDGE_TIME := 0.25         # ...till it is clear, or this much longer than that should take: then it goes down where it is (all first guesses)
-var _edges := false
+var _edges := false             # it is near one in this step (asked as it goes: it may slide there, or away from there)
+var _rides := []                # all there are: [path, from the world into its space], looked up when it is hit
 var _edge_for := 0.0            # s it has been held up by its side
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
@@ -125,6 +135,7 @@ func _type() -> String:
 
 func _ready() -> void:
 	set_physics_process(not by_hand)
+	set_process(false)
 	type_name = _type()
 	pos = prop.global_position
 	basis = prop.global_transform.basis.orthonormalized()
@@ -140,14 +151,6 @@ func _ready() -> void:
 			_visual.set_meta("built", _visual.transform)
 		elif _round() or _lying_roller():
 			_rolling = (_visual.transform * (_visual.get_meta("built") as Transform3D).affine_inverse()).basis.orthonormalized()
-	if _thud == null:
-		_thud = Sfx.voice([[120, 70, 0.07, 1.0, 0.0]], 0.35, 0.6, 0.02, 0.0)
-	_voice = AudioStreamPlayer3D.new()
-	_voice.stream = _thud
-	_voice.bus = Sfx.BUS
-	_voice.unit_size = 5.0
-	_voice.max_distance = 45.0
-	add_child(_voice)
 
 
 # Something round lying on its side (a tipped-over barrel, keg, bin, candle...): it rolls across its length,
@@ -296,7 +299,7 @@ func hit(impulse: Vector3) -> void:
 		# itself, ran on and dropped it.)
 		set_physics_process(false)
 		return
-	_edges = not Rides.with_paths(prop.get_tree()).is_empty()
+	_rides = Rides.with_paths(prop.get_tree()).map(func(r) -> Array: return [r.path, r._frame.global_transform.affine_inverse()])
 	_edge_for = 0.0
 	if disguise:
 		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
@@ -307,10 +310,19 @@ func hit(impulse: Vector3) -> void:
 		if not on.is_empty():   # (a belt has had it till now: on from where it is by now, not from where it came to rest)
 			pos = on[0].origin
 			basis = (on[0] as Transform3D).basis.orthonormalized()
+		elif resting and prop.global_position.distance_to(pos) > 0.001:   # (put somewhere else since: on from there, and not from where it came to rest. Dec 26)
+			pos = prop.global_position
+			basis = prop.global_basis.orthonormalized()
+			ground_offset = prop.get_meta("ground_offset", ground_offset)
+	if resting:
+		_thud_for = 0.0
 	resting = false
 	set_physics_process(not by_hand)
 	if not _path.is_empty():   # (knocked while falling: on from where it is now)
 		_path = []
+		# (...and not as one that leans where that fall would have left it. Dec 27: two falls that end 3 degrees apart, one flat and one leaning, a real
+		# barrel and a demon who looks like it: shoved on the way, the one slid on as it hung there, the other righted itself and rolled off, 2 m)
+		prop.remove_meta("leans")
 		var now := prop.global_transform.orthonormalized()
 		pos = now.origin
 		basis = now.basis
@@ -362,10 +374,13 @@ func _physics_process(delta: float) -> void:
 	var us = main.get("player") if main else null
 	if us is CharacterBody3D and us.has_method(&"passed_by"):
 		us.passed_by(prop)   # (it doesn't push us, if we look like a prop: the real one wouldn't budge either)
+		if is_instance_valid(us.get("minion")):
+			us.minion.passed_by(prop)   # (nor our decoy)
 
 
 func step(delta: float) -> void:
 	_life += delta
+	_thud_for -= delta
 	if not _path.is_empty():
 		_path_t += delta
 		if _path_t < _path[-1][0]:
@@ -373,7 +388,7 @@ func step(delta: float) -> void:
 			return
 		_path = []
 		prop.global_transform = Transform3D(basis, pos)
-		rode_at = Rides.host_now()
+		rode_at = Rides.host_now() if not tell.is_valid() else goes_by
 		_thump(0.5)
 		_settle(false)
 		return
@@ -421,15 +436,16 @@ func step(delta: float) -> void:
 			_rolling = Basis(Vector3.UP, spin) * _rolling
 
 	# Up and down: fall onto whatever is below.
+	_edges = not _rides.is_empty() and _near_a_ride()
 	var floor_y := _floor_below()
 	var bottom := pos.y - ground_offset
 	vel.y -= GRAVITY * delta
 	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
 	var rim := []
-	if _edges:
-		if vel.y < 0.0 and floor_y < bottom - EDGE_DROP and _edge_holds(-vel.y * delta, delta):
+	if _edges and floor_y < bottom - EDGE_DROP:
+		if vel.y < 0.0 and _edge_holds(-vel.y * delta, delta):
 			vel.y = 0.0
-	elif floor_y < bottom - _ledge():
+	elif floor_y < bottom - _ledge() and vel.y * delta <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
 		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
 	elif vel.y <= 0.0 and _meets_a_curb():
 		rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
@@ -524,13 +540,13 @@ func step(delta: float) -> void:
 		_settle()
 
 
-# On a belt, or in a cabin of the big wheel: whatever else it does there, it is taken along as far as the walls let it, and turned with
-# the bends (rides.gd carry_loose). So one that comes to rest there does it on the belt, and rides on without a jolt.
+# On a belt, in a cabin of the big wheel, or on a turning deck: whatever else it does there, it is taken along as far as the walls let it, and
+# turned with it (rides.gd carry_loose). So one that comes to rest there does it on the ride, and rides on without a jolt.
 func _ride() -> void:
 	var from := rode_at
-	rode_at = Rides.host_now() + _ahead
+	rode_at = Rides.host_now() + _ahead if not tell.is_valid() else goes_by
 	rode = Vector3.ZERO
-	if from < 0.0:
+	if from < 0.0 or rode_at < 0.0:
 		return
 	var got := Rides.carry_loose(prop.get_tree(), type_name, Transform3D(basis, pos), pos.y - ground_offset, from, rode_at, prop.get_instance_id(), [prop, prop.get_parent(), _as])
 	if got.is_empty():
@@ -565,8 +581,13 @@ func _finish_tipping() -> void:
 	_tilt_vel = 0.0
 	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
 	_thump(0.8)
-	if main:
-		Effects.dust(main.fx_parent(), Vector3(pos.x, _pivot.y, pos.z), _height() * 0.5, 10)
+	var at := Vector3(pos.x, _pivot.y, pos.z)
+	if tell.is_valid():
+		tell.call(0.0, at - (pos + basis * Vector3(0.0, _height() * 0.5, 0.0)))
+	elif main:
+		_dust(main, at, type_name)
+	elif by_hand and _as == null:   # (somebody's stand-in, on their own screen)
+		dust(get_tree(), at, type_name)
 
 
 func _apply() -> void:
@@ -641,18 +662,117 @@ func _settle(tell := true) -> void:
 			queue_free())
 
 
+# Down it comes, or into something: heard from where it is, wherever it goes on to. (Dec 26: this node has no place of its own, so every
+# thud came from the middle of the map.)
 func _thump(loudness: float) -> void:
-	if _voice and _as == null and not _voice.playing:
-		_voice.volume_db = linear_to_db(clampf(loudness, 0.1, 1.0))
-		_voice.pitch_scale = randf_range(0.85, 1.15) / sqrt(PropLib.mass(type_name))
-		_voice.play()
+	if _as != null or _thud_for > 0.0 and loudness <= _thud_loud:
+		return
+	_thud_for = THUD_FOR * sqrt(PropLib.mass(type_name))
+	_thud_loud = loudness
+	if tell.is_valid():
+		tell.call(loudness, Vector3.ZERO)
+	else:
+		if _voice == null:
+			_voice = thud_voice()
+			add_child(_voice)
+		_voice.global_position = prop.global_transform * Vector3(0.0, _height() * 0.5, 0.0)
+		thud(_voice, type_name, loudness)
+		set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _voice == null or not _voice.playing or not is_instance_valid(prop):
+		set_process(false)
+	else:
+		_voice.global_position = prop.global_transform * Vector3(0.0, _height() * 0.5, 0.0)
+
+
+# (Its prop isn't wanted any more, a stand-in: shoved.gd. It goes when its thud has died away, as a real one's does.)
+func done_with() -> void:
+	if _voice != null and _voice.playing:
+		_voice.finished.connect(prop.queue_free)
+	else:
+		prop.queue_free()
+
+
+# The thud and the dust themselves, the same for whoever looks like a prop on somebody else's screen (knock_heard.gd).
+static func thud_voice() -> AudioStreamPlayer3D:
+	if _thud == null:
+		_thud = Sfx.voice([[120, 70, 0.07, 1.0, 0.0]], 0.35, 0.6, 0.02, 0.0)
+	var v := AudioStreamPlayer3D.new()
+	v.stream = _thud
+	v.bus = Sfx.BUS
+	v.unit_size = 5.0
+	v.max_distance = 45.0
+	return v
+
+
+static func thud(voice: AudioStreamPlayer3D, type: String, loudness: float) -> void:
+	voice.volume_db = linear_to_db(clampf(loudness, 0.1, 1.0))
+	voice.pitch_scale = randf_range(0.85, 1.15) / sqrt(PropLib.mass(type))
+	voice.play()
+
+
+static func dust(tree: SceneTree, at: Vector3, type: String) -> void:
+	var game := tree.get_first_node_in_group("main_game")
+	if game != null:
+		_dust(game, at, type)
+
+
+static func _dust(game: Node, at: Vector3, type: String) -> void:
+	Effects.dust(game.fx_parent(), at, (PropLib.height(type) if PropLib.TYPES.has(type) else 1.0) * 0.5, 10)
+
+
+# For knock_heard.gd, which goes over a stretch more than once: just as it is now, and back to that; so far aside (in so many s); has nothing touched it yet?
+func as_it_is() -> Dictionary:
+	var out := {}
+	for p: Dictionary in get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not p["type"] in [TYPE_OBJECT, TYPE_CALLABLE]:
+			out[p["name"]] = get(p["name"])
+	return out
+
+
+func be_as(was: Dictionary) -> void:
+	for p: String in was:
+		set(p, was[p])
+	if _path.is_empty():
+		_apply()
+	else:
+		prop.global_transform = Settle.pose_at(_path, _path_t)
+
+
+# (`gains`: it may be the faster for it as well)
+func set_aside(by: Vector3, secs: float, gains := false) -> void:
+	if not _path.is_empty() or by == Vector3.ZERO:
+		return
+	pos += by
+	var into := -vel.dot(by.normalized())
+	if gains:
+		vel += by / secs
+	elif into > 0.0:   # (something was in their way: it cost them that much of their speed)
+		vel += by.normalized() * minf(into, by.length() / secs)
+	_apply()
+
+
+func fresh() -> bool:
+	return _life == 0.0 and vel == Vector3.ZERO
+
+
+# Is there something right under it, but not under its middle? (`but`: whose stand-in it is)
+func half_held(but: CollisionObject3D) -> bool:
+	if foot() - _floor_below() < LEDGE:
+		return false
+	var q := _box_query(basis, pos + Vector3.DOWN * LEDGE, 0.01, 0.0)
+	q.exclude = [prop.get_rid(), but.get_rid()]
+	return not prop.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # Into a gate that swings (swing_gate.gd): as hard as would shove a prop, and it opens. (The host's for a real prop, and for
-# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart.)
+# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart. Whoever only watches them asks for nothing:
+# knock_heard.gd.)
 func push_gate(leaf: Node, speed: float) -> void:
-	if _as == null and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
-		leaf.get_parent().leaned(pos, by_hand)
+	if _as == null and not tell.is_valid() and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
+		leaf.get_parent().leaned(pos, by_hand, by_hand and prop.get_parent().get("possessed_type") == null)
 
 
 # A player who is one (shoved.gd) has just been stopped by something of the map's, and not always where the prop would be:
@@ -689,7 +809,7 @@ func _shove_other(other: Node3D, flat: Vector3) -> void:
 	if _chained.has(other) or not (chain.is_valid() or (main and main.is_authority())):
 		return
 	_chained[other] = true
-	var push := flat * PropLib.mass(type_name) * 0.6
+	var push := flat * PropLib.mass(type_name) * CHAIN_SHARE
 	var i: int = other.get_meta("prop_index", -1)
 	if chain.is_valid():
 		chain.call(other, push)
@@ -752,6 +872,11 @@ func _box_query(b: Basis, at: Vector3, margin: float, lift: float) -> PhysicsSha
 const OVERLAP_IN := 0.06
 func _overlaps(q: PhysicsShapeQueryParameters3D) -> Array[RID]:
 	var out: Array[RID] = [prop.get_rid()]
+	# (...and always whoever this is the stand-in of. Dec 27: a lance is so flat that the shrunk box missed them, _edge_holds came down on their own body
+	# instead of the belt's rail, and they fell where the real one slid on out over it, 57 cm away)
+	for who: Node in [prop.get_parent(), _as]:
+		if who is CollisionObject3D:
+			out.append(who.get_rid())
 	q.exclude = out
 	for c: Dictionary in prop.get_world_3d().direct_space_state.intersect_shape(q, 16):
 		out.append(c["rid"])
@@ -838,6 +963,7 @@ const RIM_FROM := 0.6        # m/s it starts to slide off at (as a disguise does
 const RIM_MORE := 8.0        # m/s2
 const RIM_MOST := 2.0        # m/s (...and slower than its OFF_MOST: this one slides on a little where it lands)
 const RIM_LEFT := 0.4        # m/s of that it has left once it is clear (it doesn't go on over the next edge)
+const RIM_ON := 0.012       # m above where its foot is: it still stands on that
 const RIM_STUCK := 0.25      # s of getting nowhere, and it stays there
 
 func _ledge() -> float:
@@ -852,6 +978,8 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 	if foot.is_empty():
 		return []
 	var mid := _foot_middle()
+	if not _anything_at(foot, mid, from + 0.05, to - 0.01):
+		return []
 	var held := []
 	var top := -INF
 	var stair := false
@@ -868,7 +996,7 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 		if absf(hit["position"].y + (n.x * off.x + n.z * off.z) / n.y - under) < LEDGE:
 			continue   # (a slope, which goes on down to under its middle: no edge)
 		var h: float = hit["position"].y - float(f[1])
-		if h <= from + 0.012:
+		if h <= from + RIM_ON:
 			held.append([f[0], h])
 			if h > top:
 				top = h
@@ -897,6 +1025,27 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 			if hit.is_empty() or absf(hit["position"].y - under) > (RIM_STAIR if hair else LEDGE):
 				return [top, Vector3.ZERO]
 	return [top, best]
+
+
+# Is there anything at all where _rim is about to look, point by point? One look, as most of the time it is in the air with nothing near
+# (24 rays a step for a box and 84 for a ball, for each thing a blast sends flying: Dec 26).
+func _anything_at(foot: Array, mid: Vector3, high: float, low: float) -> bool:
+	var box := AABB(Vector3(mid.x, low, mid.z), Vector3.ZERO)
+	for f: Array in foot:
+		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
+		box = box.expand(at + Vector3.UP * high).expand(at + Vector3.UP * low)
+	box = box.grow(0.02)
+	for e: Array in LookAlikes.all(prop.get_tree()):
+		if e[2].origin.distance_to(e[2].origin.clamp(box.position, box.end)) <= e[3]:
+			return true
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform.origin = box.get_center()
+	q.collision_mask = SOLID
+	q.exclude = [prop.get_rid()]
+	return not prop.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # Has its side, on the move, come into a low step of the map's (one low enough to go over: _sweep)? Up on it it goes, as a player
@@ -1022,6 +1171,11 @@ static func tried(world: Node, who: CollisionObject3D, type: String, at: Transfo
 	var out := [k.shown(), on.get("collider"), on.has("looks")]
 	body.free()
 	return out
+
+
+func _near_a_ride() -> bool:
+	var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
+	return _rides.any(func(r: Array) -> bool: return r[0].in_reach(r[1] * mid, EDGE_NEAR))
 
 
 # Falling by `by` in this step, past an edge: does a side of it still lie on that? Then it goes on out. (Till the last cm of it is clear:

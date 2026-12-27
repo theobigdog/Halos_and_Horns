@@ -235,8 +235,7 @@ static func wood(bucket: String) -> ShaderMaterial:
 	var key := "wood_" + bucket
 	if not _cache.has(key):
 		if not _cache.has("wood_sh"):
-			var sh := Shader.new()
-			sh.code = WOOD.replace("NOISE", FineShaders.NOISE)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(WOOD.replace("NOISE", FineShaders.NOISE))
 			_cache["wood_sh"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _cache["wood_sh"]
@@ -445,8 +444,7 @@ static func hall_mat(bucket: String) -> ShaderMaterial:
 		var glass := bucket == "h_glass"
 		var key := "glass_sh" if glass else "hall_sh"
 		if not _cache.has(key):
-			var sh := Shader.new()
-			sh.code = (PANES if glass else HALL).replace("NOISE", FineShaders.NOISE)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of((PANES if glass else HALL).replace("NOISE", FineShaders.NOISE))
 			_cache[key] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _cache[key]

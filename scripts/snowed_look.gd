@@ -75,8 +75,7 @@ static func _snowy(m: ShaderMaterial) -> ShaderMaterial:
 				code = code.replace("void vertex() {", "varying float out_up;\nvoid vertex() {\n	out_up = normalize((MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz).y;")
 			var add := LEAF_SNOW % (["0.0", "0.4", "out_up * 0.9 + 0.3"] if leaf else ["0.15", "0.6", "wn.y"])
 			code = code.substr(0, code.rfind("}")) + add + "}\n"
-			var sh := Shader.new()
-			sh.code = code
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 			_mats[key] = sh
 		var o: ShaderMaterial = m.duplicate()
 		o.shader = _mats[key]

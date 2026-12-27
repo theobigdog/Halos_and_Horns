@@ -14,6 +14,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
 const Rides = preload("res://scripts/rides.gd")
+const KnockHeard = preload("res://scripts/knock_heard.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
 var role := ""
@@ -145,6 +146,7 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var unseen_for := 0.0      # s: ...to the angels, and we are on their side: we see them, but nothing may stop at them (door_leaf.gd unseen)
 var _vanished_at := -INF
 const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
@@ -163,6 +165,8 @@ func vanish(seconds := 7.0) -> void:
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
+	else:
+		_let_us_by(true)
 
 
 static func _here() -> float:
@@ -244,6 +248,19 @@ func _unvanish() -> void:
 		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
+	_let_us_by(false)
+
+
+# The host's copy keeps its body (hits are judged by it), but an angel who hosts walks and looks right through it, as every other
+# angel does (Dec 27: they bumped into somebody who wasn't to be seen).
+func _let_us_by(on: bool) -> void:
+	if snap and net != null and is_instance_valid(net.main.player):
+		net.main.player.let_by(self, on)
+
+
+func _exit_tree() -> void:
+	if _vanished:
+		_let_us_by(false)
 
 
 func _rebuild() -> void:
@@ -259,6 +276,9 @@ func _rebuild() -> void:
 		if is_instance_valid(_visual):
 			_visual.queue_free()
 	_visual = null
+	if _heard != null:
+		_heard.end()
+		_heard = null
 	if role == "":
 		return
 	var h: float
@@ -288,6 +308,8 @@ func _rebuild() -> void:
 		s[3] = _pose_to   # (how the last look lay isn't how this one does)
 		s[5] = null
 	add_child(_visual)
+	if form != "":
+		PropLib.corners(form, _visual, _built)   # (for _on_the_ground, now that it is as it was built: not first asked in the middle of a bounce)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
 	_nameplate.text = player_name
@@ -404,6 +426,7 @@ func _body_rides() -> void:
 # As _smoothed, and taken on by what they ride.
 func _shown(delta: float) -> Array:
 	var rt := _picture(delta) - _off_shown - INTERP_DELAY
+	_drawn_at = rt
 	var sm := _between(_snaps, rt)
 	var i := _snaps.size() - 1
 	while i > 0 and rt < float(_snaps[i - 1][0]):
@@ -436,7 +459,7 @@ func _smoothed(moment := -1.0) -> Array:
 	return _between(_snaps, (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY)
 
 
-static func _between(snaps: Array, rt: float) -> Array:
+func _between(snaps: Array, rt: float) -> Array:
 	if snaps.size() == 1 or rt <= snaps[0][0]:
 		return [snaps[0][1], snaps[0][2], snaps[0][3]]
 	var a: Array = snaps[-2]
@@ -461,8 +484,31 @@ static func _between(snaps: Array, rt: float) -> Array:
 		b = snaps[i]
 		if rt >= a[0]:
 			var f: float = (rt - a[0]) / maxf(b[0] - a[0], 0.001)
-			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), (a[3] as Transform3D).interpolate_with(b[3], f)]
+			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), _turning(a[3], b[3], f)]
 	return [snaps[-1][1], snaps[-1][2], snaps[-1][3]]
+
+
+# How a disguise lies between two updates: turned about its middle, as it rolls. (About its foot, as Transform3D.interpolate_with does
+# it, a ball going fast bobbed 3 cm into the floor and out again on others' screens, and a real one doesn't. Dec 26)
+func _turning(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
+	var t := a.interpolate_with(b, f)
+	if form != "" and not a.basis.is_equal_approx(b.basis):
+		var mid := Vector3(0.0, PropLib.height(form) * 0.5, 0.0)
+		t.origin = (a * mid).lerp(b * mid, f) - t.basis * mid
+	return t
+
+
+# It was coming down, and nothing newer has come: it falls on for a moment (_between), but not into what lies under it. (Dec 26: with
+# word late as it landed, others saw a ball deep in the floor, or right through it. A real one never is.)
+func _not_through(sm: Array) -> void:
+	var to: Vector3 = sm[0]
+	var last: Vector3 = _snaps[-1][1]
+	if _snaps.size() < 2 or to.y >= last.y or last.y >= (_snaps[-2][1] as Vector3).y or not _by_now(_snaps[-1]).is_empty():
+		return   # (nor is it a fall when what they ride goes down with them: its body is up to a step behind the picture)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(to.x, last.y + 0.3, to.z), to, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["normal"].y > 0.5:
+		sm[0] = Vector3(to.x, hit["position"].y, to.z)
 
 
 # Placed for every drawn picture (see INTERP_DELAY): the look only. The host's own copy keeps its body where the
@@ -472,7 +518,12 @@ func _process(delta: float) -> void:
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
 	var sm := _shown(delta)
+	_not_through(sm)
 	_pose = sm[2]
+	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
+		if _heard == null:
+			_heard = KnockHeard.new(self, form)
+		_heard.drawn(_snaps, _drawn_at, Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * Vector3(0.0, PropLib.height(form) * 0.5, 0.0))
 	if snap:
 		if _visual:
 			_visual.top_level = true
@@ -491,9 +542,33 @@ func _process(delta: float) -> void:
 			_old_visual.transform = _visual.transform
 
 
+# Looking like a loose prop they land, run into things and go over as one, and are heard to (knock_heard.gd).
+var _heard: RefCounted = null
+var _drawn_at := 0.0         # the moment they are drawn at, by their clock
+
+
+# Something loose has been shoved, from there (main.gd _tell_shove): was it them?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	if _heard != null and not _snaps.is_empty():
+		var mid := Vector3.UP * PropLib.height(form) * 0.5
+		for s: Array in _snaps.slice(-3):
+			if (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * mid)).distance_to(at) < KnockHeard.REACH:
+				_heard.may_go(push)
+				return
+
+
+# A blast, which every screen works out for itself (main.gd _blast_props).
+func blown(push_at: Callable) -> void:
+	if _heard != null and not _snaps.is_empty():
+		var push: Vector3 = push_at.call(_snaps[-1][1])
+		if push != Vector3.ZERO:
+			_heard.may_go(push.limit_length(30.0))   # (as main.gd _send_off)
+
+
 func _physics_process(delta: float) -> void:
 	if snap and _has_state:
 		_body_rides()
+	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:

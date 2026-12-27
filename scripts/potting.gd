@@ -136,8 +136,7 @@ void fragment() {
 static func material(which: String) -> ShaderMaterial:
 	if not _mats.has(which):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = HEAD + {"clay": CLAY_BODY, "zinc": ZINC_BODY}.get(which, SOIL_BODY)
+		m.shader = load("res://scripts/shader_ahead.gd").of(HEAD + {"clay": CLAY_BODY, "zinc": ZINC_BODY}.get(which, SOIL_BODY))
 		_mats[which] = m
 	return _mats[which]
 

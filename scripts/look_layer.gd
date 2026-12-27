@@ -360,8 +360,7 @@ static var _from := {}       # one of ours (instance id) -> the material it was 
 
 static func layer_shader() -> Shader:
 	if _layer == null:
-		_layer = Shader.new()
-		_layer.code = LAYER_SHADER
+		_layer = load("res://scripts/shader_ahead.gd").of(LAYER_SHADER)
 	return _layer
 
 
@@ -542,11 +541,10 @@ static func _looked(sh: Shader) -> Shader:
 	if not _shaders.has(id):
 		var out: Shader = null
 		if "#ifdef LOOK" in sh.code:
-			out = Shader.new()
 			# (the line ends evened out: a script is CRLF on Windows and LF in a released game)
-			out.code = sh.code.replace("\r", "").replace("shader_type spatial;", "shader_type spatial;\n#define LOOK\n" + LOOK) \
+			out = load("res://scripts/shader_ahead.gd").of(sh.code.replace("\r", "").replace("shader_type spatial;", "shader_type spatial;\n#define LOOK\n" + LOOK) \
 					.replace("void vertex() {", (LIB + WEAR + VERTEX).replace("\r", "")) \
-					.replace(FUZZ, FUZZ + "\n\tif (lk_look == 2) { mh = 0.0; return vec4(0.0); }   // (Mossy brings its own)")
+					.replace(FUZZ, FUZZ + "\n\tif (lk_look == 2) { mh = 0.0; return vec4(0.0); }   // (Mossy brings its own)"))
 		_shaders[id] = out
 	return _shaders[id]
 

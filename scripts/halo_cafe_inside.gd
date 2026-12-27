@@ -154,7 +154,8 @@ static func _counter(k: Dictionary, c: Dictionary) -> void:
 		var mx := (px0 + px1) * 0.5
 		var y0 := FLOOR + 0.2
 		var y1 := 0.88
-		P.hbox(gloss, Vector3(mx, (y0 + y1) * 0.5, zf + 0.007), Vector3(px1 - px0, y1 - y0, 0.014), c["panel"])
+		# (half a centimeter in from the bead's outer edge: with their edges in one plane the two flickered)
+		P.hbox(gloss, Vector3(mx, (y0 + y1) * 0.5, zf + 0.007), Vector3(px1 - px0 - 0.01, y1 - y0 - 0.01, 0.014), c["panel"])
 		P.hbox(gloss, Vector3(mx, y1 - 0.0125, zf + 0.013), Vector3(px1 - px0, 0.025, 0.026), c["bead"])
 		P.hbox(gloss, Vector3(mx, y0 + 0.0125, zf + 0.013), Vector3(px1 - px0, 0.025, 0.026), c["bead"])
 		for x: float in [px0 + 0.0125, px1 - 0.0125]:

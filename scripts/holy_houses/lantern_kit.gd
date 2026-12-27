@@ -180,8 +180,7 @@ static func material(bucket: String) -> Material:
 		m = FlameFX.material(FLAME[ch])
 	elif bucket.begins_with("lk_glass") or bucket.begins_with("lk_halo"):
 		var sm := ShaderMaterial.new()
-		sm.shader = Shader.new()
-		sm.shader.code = GLASS_SHADER if bucket.begins_with("lk_glass") else HALO_SHADER
+		sm.shader = load("res://scripts/shader_ahead.gd").of(GLASS_SHADER if bucket.begins_with("lk_glass") else HALO_SHADER)
 		sm.set_shader_parameter("light", {"holy": Color(1.0, 0.84, 0.58), "hell": Color(1.0, 0.3, 0.06), "village": Color(1.0, 0.64, 0.28)}[ch])
 		if bucket.begins_with("lk_glass"):
 			sm.set_shader_parameter("smoke", 1.0 if ch == "hell" else 0.0)

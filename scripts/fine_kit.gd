@@ -447,8 +447,7 @@ static func material(bucket: String) -> Material:
 		return _mats[b]
 	var m := ShaderMaterial.new()
 	if b == "x_glass" or b == "x_brew":
-		m.shader = Shader.new()
-		m.shader.code = (FS.GLASS if b == "x_glass" else FS.BREW).replace("NOISE", FS.NOISE)
+		m.shader = load("res://scripts/shader_ahead.gd").of((FS.GLASS if b == "x_glass" else FS.BREW).replace("NOISE", FS.NOISE))
 		if b == "x_glass":
 			m.render_priority = 1   # (after what is in it)
 	else:
@@ -467,9 +466,7 @@ static func material(bucket: String) -> Material:
 static func shader(mode: int, two := false) -> Shader:
 	var sk := "%d %s" % [mode, two]
 	if not _shaders.has(sk):
-		var sh := Shader.new()
-		sh.code = slim(FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"), mode)
-		_shaders[sk] = sh
+		_shaders[sk] = load("res://scripts/shader_ahead.gd").of(slim(FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back"), mode))
 	return _shaders[sk]
 
 
