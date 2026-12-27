@@ -8,7 +8,12 @@
 # Only looks: nothing here touches what one bumps into. prop_animator.gd runs it, on a disguise as on anything else that is pressed.
 extends RefCounted
 
-const GP = preload("res://scripts/graveyard_props.gd")
+# (read when first asked for, not before the menu, where prop_anims.gd reads this file: it brings eight others along)
+static var GP: GDScript:
+	get:
+		if GP == null:
+			GP = load("res://scripts/graveyard_props.gd")
+		return GP
 
 const ID := "halloween/coffin_decorated"
 const KIND := "c_dance"
@@ -183,8 +188,8 @@ static func bones(p: Dictionary) -> Dictionary:
 	g["chest"] = chest
 	g["skull"] = skull
 	g["teeth"] = skull
-	for i in GP.SPINE:
-		var u := (i + 0.5) / GP.SPINE
+	for i: int in GP.SPINE:
+		var u: float = (i + 0.5) / GP.SPINE
 		g["loin%d" % i] = _between(hips, chest, (GP.LOIN[0] as Vector3).lerp(GP.LOIN[1], u), u)
 		g["neck%d" % i] = _between(chest, skull, (GP.NECK[0] as Vector3).lerp(GP.NECK[1], u), u)
 	for i in 2:

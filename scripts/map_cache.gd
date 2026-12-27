@@ -108,7 +108,11 @@ const STORES := {
 	"finish2_b19_weather": ["_cache"],           # look
 	"finish_home": ["_woven"],                   # rug, style
 	"firepit": ["_cache"], "hoops": ["_cache"],  # kind, look
-	"graveyard_props": ["_cache"], "acre_shapes": ["_made"], "hooks": ["_cache"],   # what it is
+	"graveyard_props": ["_cache", "sleeper"],    # what it is; the coffin's skeleton bone by bone, noted as he is built (so both or none): without
+	                                             # it he lies there and never gets up to dance (coffin_dance.gd)
+	"acre_shapes": ["_made"], "hooks": ["_cache"],   # what it is
+	"awning_piano": ["_mats"],                   # a key's size, rounding, color, black or white (the materials in there are asked for by name)
+	"light_solids": ["_light"],                  # the corners of the solid it stands in for
 	"halo_cafe": ["_cache"], "laundromat": ["_cache"],   # look
 	"hell_gate": ["_built"], "wayside_shrine": ["_built"], "pearly_checkpoint": ["_built"],   # look
 	"holy_houses/townhouse": ["_meshes"],        # which mesh of the walk-in's, look
@@ -225,6 +229,7 @@ const MATERIALS := [
 	["playground", "_mats", "mat", "white"], ["fountains", "_mats", "mat", "white"],
 	["holy_lights", "_mats", "material"],
 	["sandbox_props", "_mats", "material"],
+	["awning_piano", "_mats", "material"],
 ]
 # ...or there is one of it, and a function that gives it (and what that is given).
 const ONE_MATERIAL := [["den_graffiti", "material"], ["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],

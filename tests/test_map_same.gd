@@ -121,6 +121,15 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "halloween/post_lantern", "bright": 17})
 	put.call({"type": "building", "kind": "hell_brazier", "bright": 4})
 	put.call({"type": "building", "kind": "sconce_modern_shade", "bright": 20})
+	# (Dec 26: the coffin whose skeleton gets up to dance, coffin_dance.gd; the toy railway's tracks, a snowball in its drift, a museum's skylights,
+	# its spotlight rails and its dome; eyes on the side of a hedge; a round pond's ice)
+	put.call({"type": "model", "model": "halloween/coffin_decorated", "size": [1, 1, 1]})
+	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
+	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
+	for k in ["snowman", "snowman_angel", "snowman_demon"]:
+		put.call({"type": "prop", "prop": k})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})
 	return m
@@ -349,6 +358,8 @@ func _world() -> Array:
 	out.append("structures %s" % hash(var_to_str(main.structures)))
 	out.append("props %s" % hash(var_to_str(main.PLACED_PROPS)))
 	out.append("shrine %s" % main.SHRINE_POS)
+	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper   # (the coffin's skeleton bone by bone: without it he never dances)
+	out.append("sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()])
 	main._reset_round_props(4321)
 	main.round_root.process_mode = Node.PROCESS_MODE_DISABLED
 	out.append("round's props %d" % main.props.size())

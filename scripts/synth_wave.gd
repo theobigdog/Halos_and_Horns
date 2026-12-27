@@ -181,9 +181,7 @@ static func ring_mesh() -> Mesh:
 static func ball_mat() -> ShaderMaterial:
 	return _cached("ball_mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = BALL_SHADER.replace("$WAVE", L.WAVE)
-		m.shader = s
+		m.shader = load("res://scripts/shader_ahead.gd").of(BALL_SHADER.replace("$WAVE", L.WAVE))
 		m.render_priority = -1   # (before its rings: what is behind the ball stays behind it)
 		m.set_shader_parameter("col", light(0))
 		return m)
@@ -192,10 +190,7 @@ static func ball_mat() -> ShaderMaterial:
 static func ring_mat(i: int) -> ShaderMaterial:
 	return _cached("ring_mat_%d" % i, func():
 		var m := ShaderMaterial.new()
-		m.shader = _cached("ring_shader", func():
-			var s := Shader.new()
-			s.code = RING_SHADER.replace("$WAVE", L.WAVE)
-			return s)
+		m.shader = _cached("ring_shader", func(): return load("res://scripts/shader_ahead.gd").of(RING_SHADER.replace("$WAVE", L.WAVE)))
 		var r: Array = RINGS[i]
 		m.set_shader_parameter("col", light(i))
 		m.set_shader_parameter("ring", Vector4(r[0], r[1], r[2], r[3]))
