@@ -169,6 +169,7 @@ func _run() -> void:
 		quit()
 		return
 	_names()
+	_planted()
 	var own := ProjectSettings.globalize_path("user://same_test_map_%d.json" % OS.get_process_id())
 	var f := FileAccess.open(own, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_own_map()))
@@ -179,13 +180,17 @@ func _run() -> void:
 	for file in [own] + files:
 		var got := {}
 		var kept := false
+		var lost := {}          # way -> did the engine say that it lost a mesh, in this way's game or in one whose files it read?
+		var lost_kept := false  # ...in a game whose files are on disk now
 		_empty(DIR)
 		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied"]:
+			if w in ["creative write", "damaged"]:   # (nothing on disk that is read)
+				lost_kept = false
 			if w == "creative write":
 				_empty(DIR)
 			if w == "copied":
 				_empty(DIR)
-				await _copies(file)
+				lost_kept = await _copies(file)
 			if w == "half":
 				var i := 0
 				for n in DirAccess.get_files_at(DIR):
@@ -203,6 +208,10 @@ func _run() -> void:
 			if "SCRIPT ERROR" in text:
 				print(text.substr(text.find("SCRIPT ERROR"), 1200))
 			check(not "SCRIPT ERROR" in text, "%s: no script errors (%s)" % [str(file).get_file(), w])
+			lost[w] = _says_lost(text)
+			if not w in ["once", "worker", "creative once", "creative worker"]:   # (those leave the disk alone)
+				lost_kept = lost_kept or lost[w]
+				lost[w] = lost_kept
 			var cache := str(said).get_slice("cache: ", 1).get_slice("written", 0)
 			if w in ["write", "creative write"]:
 				kept = not cache.contains(", 0 ")
@@ -222,10 +231,11 @@ func _run() -> void:
 		if file.get_file().begins_with("catalog_"):
 			DirAccess.remove_absolute(file)
 		for w in ["worker", "write", "read", "half", "damaged", "copied"]:
-			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w])
+			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w], lost["once"], lost[w])
 		check(got["creative once"].size() > 20, "%s: opened in Creative" % str(file).get_file())
 		for w in ["round", "worker", "write", "read"]:
-			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), "from a round's files" if w == "round" else w])
+			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), "from a round's files" if w == "round" else w],
+					lost["creative once"], lost["creative " + w])
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
 	DirAccess.remove_absolute(DIR)
@@ -233,12 +243,17 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-# Three copies of the game make what they can of this map, till they end by themselves.
-func _copies(file: String) -> void:
+# Three copies of the game make what they can of this map, till they end by themselves. Gives back whether the engine lost a mesh in one.
+func _copies(file: String) -> bool:
 	PieceCopies.launch(3, {"map": file, "quality": load("res://scripts/graphics.gd").quality, "cache": DIR, "longest": 900}, ["--path", ProjectSettings.globalize_path("res://")])
 	while PieceCopies.running() > 0:
 		await create_timer(0.2).timeout
+	var said := ""
+	for n in DirAccess.get_files_at(PieceCopies._dir):
+		if n.ends_with(".log"):
+			said += FileAccess.get_file_as_string(PieceCopies._dir.path_join(n))
 	PieceCopies.stop()
+	return _says_lost(said)
 
 
 # In a game of its own: the map built `how`, written down line by line.
@@ -350,20 +365,63 @@ func _catalog_maps() -> Array:
 # (Without a window the engine's list of MultiMeshes isn't made for two threads: when the worker makes one in the same instant as the
 # game itself, its places are gone for good, one in some hundreds. Only here: a game with a window has another list, and the copies
 # make everything on one thread. So such a part counts as the same if all the rest of it is, and more than a few are too many.)
-func _same(a: Array, b: Array, what: String) -> void:
-	var bad := 0
-	var lost := 0
+# A plain mesh can be lost the same way (Dec 27): from then on it is empty, and a file it is kept in hands the empty one on. That is
+# forgiven only where the engine said so ('Parameter "m" is null', in that game or in one whose files it read), where all the rest of
+# the part is the same, and for two meshes at most. An empty mesh the engine said nothing about is a fault of ours.
+func _same(a: Array, b: Array, what: String, lost_a: bool, lost_b: bool) -> void:
+	var r := _compare(a, b, lost_a, lost_b)
+	for i: int in r["bad"].slice(0, 5):
+		print("      %d: %s\n      -> %s" % [i, a[i], b[i]])
+	for i: int in r["gone"].values():
+		print("      a mesh lost by the engine, %d: %s" % [i, (b[i] if GONE in a[i] else a[i]).left(300)])
+	check(a.size() == b.size() and r["bad"].is_empty(), "%s: %d parts, the same as built at once (%d differ)" % [what, a.size(), r["bad"].size() + absi(a.size() - b.size())])
+	check(r["places"] <= 6, "%s: hardly a MultiMesh lost to the windowless engine (%d)" % [what, r["places"]])
+	check(r["gone"].size() <= 2, "%s: hardly a mesh lost to the windowless engine (%d)" % [what, r["gone"].size()])
+
+
+const GONE := "mesh:GONE"
+
+# {"bad": the lines that differ, "places": how many MultiMeshes were lost, "gone": each lost mesh -> the first line it is in}
+func _compare(a: Array, b: Array, lost_a: bool, lost_b: bool) -> Dictionary:
+	var out := {"bad": [], "places": 0, "gone": {}}
 	var places := RegEx.create_from_string("places:\\w+")
+	var drawn := RegEx.create_from_string("mesh\\{[^{}]*\\}(" + GONE + ")?")
 	for i in mini(a.size(), b.size()):
-		if a[i] != b[i]:
-			if ("places:LOST" in a[i] or "places:LOST" in b[i]) and places.sub(a[i], "", true) == places.sub(b[i], "", true):
-				lost += 1
-				continue
-			bad += 1
-			if bad <= 5:
-				print("      %d: %s\n      -> %s" % [i, a[i], b[i]])
-	check(a.size() == b.size() and bad == 0, "%s: %d parts, the same as built at once (%d differ)" % [what, a.size(), bad + absi(a.size() - b.size())])
-	check(lost <= 6, "%s: hardly a MultiMesh lost to the windowless engine (%d)" % [what, lost])
+		if a[i] == b[i]:
+			continue
+		if ("places:LOST" in a[i] or "places:LOST" in b[i]) and places.sub(a[i], "", true) == places.sub(b[i], "", true):
+			out["places"] += 1
+			continue
+		var gone_a: bool = GONE in a[i]
+		if gone_a != (GONE in b[i]) and (lost_a if gone_a else lost_b) and drawn.sub(a[i], "", true) == drawn.sub(b[i], "", true):
+			var whole := "".join(drawn.search_all(b[i] if gone_a else a[i]).map(func(m: RegExMatch) -> String: return m.get_string()))
+			if not out["gone"].has(whole):   # (many parts may draw one mesh)
+				out["gone"][whole] = i
+			continue
+		out["bad"].append(i)
+	return out
+
+
+func _says_lost(text: String) -> bool:
+	return RegEx.create_from_string("Parameter \"m\" is null\\.\\s+at: mesh_").search(text) != null
+
+
+# Meshes taken from the engine on purpose: forgiven only where it said so, and only if nothing else about the part differs.
+func _planted() -> void:
+	var box := BoxMesh.new()
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, box.get_mesh_arrays())
+	for m: Mesh in [box, made]:
+		var was := "at 1 mesh %s" % _res(m)
+		RenderingServer.mesh_clear(m.get_rid())
+		_hashes.erase(m)
+		var now := "at 1 mesh %s" % _res(m)
+		_hashes.erase(m)
+		var said := _compare([was], [now], false, true)
+		var unsaid := _compare([was], [now], true, false)
+		var moved := _compare([was], [now.replace("at 1", "at 2")], false, true)
+		check(said["bad"].is_empty() and said["gone"].size() == 1 and unsaid["bad"].size() == 1 and moved["bad"].size() == 1,
+				"planted: an empty %s is forgiven where the engine said it lost one, and nowhere else" % m.get_class())
 
 
 # The world as a list of lines, a node each.
@@ -373,8 +431,9 @@ func _world() -> Array:
 	out.append("structures %s" % hash(var_to_str(main.structures)))
 	out.append("props %s" % hash(var_to_str(main.PLACED_PROPS)))
 	out.append("shrine %s" % main.SHRINE_POS)
-	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper   # (the coffin's skeleton bone by bone: without it he never dances)
-	out.append("sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()])
+	var on_map: bool = main.map_data["pieces"].any(func(p: Dictionary) -> bool: return str(p.get("model", "")).ends_with("coffin_decorated"))
+	if on_map:
+		out.append(_sleeper())
 	for r in get_nodes_in_group("rides"):
 		if r.path != null and r.path.get_script() == load("res://scripts/round_deck.gd"):
 			out.append("deck %s %d solids %s reach %s" % [r.get_meta("ride"), r.path._solids.size(), hash(var_to_str(r.path._solids)), r.path._reach])
@@ -382,7 +441,18 @@ func _world() -> Array:
 	main.round_root.process_mode = Node.PROCESS_MODE_DISABLED
 	out.append("round's props %d" % main.props.size())
 	_node(main.round_root, "round", out)
+	if not on_map:   # (Dec 27: some ways have made every kind of prop by now, his coffin too, and some haven't. So it is made here, last: the round's
+		# props above are still those made ahead against those that weren't)
+		for n: Node in PropsAhead.make(PropsAhead.left(main.PLACED_PROPS, true).filter(func(k: String) -> bool: return "coffin" in k), 600000):
+			n.free()
+		out.append(_sleeper())
 	return out
+
+
+# The coffin's skeleton bone by bone: without it he never dances.
+func _sleeper() -> String:
+	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper
+	return "sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()]
 
 
 # Creative's: the ground, each piece as it stands there and what is noted about it (its box, what it was made from).
@@ -475,17 +545,22 @@ func _res(r: Resource) -> String:
 		return _hashes[r]
 	var s := r.get_class()
 	if r is ArrayMesh:
+		var bare: bool = r.get_surface_count() > 0
 		for i in r.get_surface_count():
-			s += " %d:%s:%s" % [r.surface_get_format(i), _arrays(r.surface_get_arrays(i)), _res(r.surface_get_material(i))]
+			var arr: Array = r.surface_get_arrays(i)
+			bare = bare and _bare(arr)
+			s += " mesh{%d:%s}:%s" % [r.surface_get_format(i), _arrays(arr), _res(r.surface_get_material(i))]
 		for j in r.get_blend_shape_count():
 			s += " %s %d" % [r.get_blend_shape_name(j), r.blend_shape_mode]
 			for i in r.get_surface_count():
-				s += " %s" % _arrays(r.surface_get_blend_shape_arrays(i)[j])
+				var shapes: Array = r.surface_get_blend_shape_arrays(i)
+				s += " mesh{%s}" % (_arrays(shapes[j]) if j < shapes.size() else "")
 		var faces: PackedVector3Array = r.get_faces()
 		faces.sort()
-		s += " faces %d %s box %s" % [faces.size(), hash(var_to_bytes(faces)), r.custom_aabb]
+		s += " mesh{faces %d %s}%s box %s" % [faces.size(), hash(var_to_bytes(faces)), GONE if bare else "", r.custom_aabb]
 	elif r is PrimitiveMesh:
-		s += " %s %s" % [_arrays(r.get_mesh_arrays()), _res(r.material)]
+		var arr: Array = r.get_mesh_arrays()
+		s += " mesh{%s}%s %s" % [_arrays(arr), GONE if _bare(arr) else "", _res(r.material)]
 	elif r is MultiMesh:
 		var at: PackedFloat32Array = r.buffer
 		s += " %d of %d places:%s %s box %s" % [r.visible_instance_count, r.instance_count, "LOST" if at.is_empty() and r.instance_count > 0 else str(hash(var_to_bytes(at))), _res(r.mesh), r.custom_aabb]
@@ -517,6 +592,11 @@ func _res(r: Resource) -> String:
 			s += " %s=%s" % [n, hash(var_to_str(r.get_meta(n)))]
 	_hashes[r] = "<%s>" % s
 	return _hashes[r]
+
+
+# Has this surface no corners at all?
+func _bare(arr: Array) -> bool:
+	return arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null or arr[Mesh.ARRAY_VERTEX].is_empty()
 
 
 # A picture that has no file, by what is in it.
