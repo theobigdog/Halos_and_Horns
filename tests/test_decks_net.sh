@@ -80,6 +80,10 @@ for who in host Ben Cal Late; do
 	l=$(says $who 'decks-lag .*')
 	check "...both decks go by one clock all the time (${l:-?})" "echo '$l' | tr -d '(' | awk '{exit !(\$7 > 100 && \$9 * 50 <= \$7 && \$11 * 50 <= \$7)}'"
 done
+# (a guest's clock starts with the first answer, which took long while the map was loading. A quicker one puts it right in one go, and with it all that
+# rides: Ben and the crate are looked at all the while. Twice if the second was slow as well. The pictures after that are the ones counted above)
+set=$(says Late 'decks-set .*')
+check "Late's clock was put right in one go, in its first seconds and not later (${set:-?})" "echo '$set' | awk '{exit !(NF > 5 && \$2 <= 2 && (\$2 > 0 || \$6 == 0))}'"
 for who in Ben Cal Late; do
 	l=$(says $who 'decks-lag .*')
 	check "$who's decks are where the host's are (${l:-?}; the host's: ${lag:-?})" "echo '$l $lag' | awk 'function off(a, b, p) {a = (a - b) % p; if (a < 0) a = -a; return a > p / 2 ? p - a : a} {exit !(NF == 28 && off(\$3, \$17, 24) < 0.03 && off(\$5, \$19, 10) < 0.03)}'"

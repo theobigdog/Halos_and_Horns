@@ -6,6 +6,7 @@
 #   8. a decoy (minion.gd): it used to stand like a rock, 9. lying on somebody else who looks like a prop and moves off,
 #   10. a decoy that walks into things, beside whoever sent it out, 11. a heavy one that is shoved into something else: that goes as far,
 #   12. shoved off an edge with another prop at its foot, 13. a decoy whose middle is past an edge, beside its owner there, 14. one that walks by the Custom rules, as they do.
+#   15. onto a bank steeper than anybody can stand on, and one just less steep.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
@@ -34,7 +35,8 @@ func _run() -> void:
 		return
 	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
 			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked],
-			["walks", _decoy_walks], ["passes", _passed_on], ["edge", _off_an_edge], ["past", _past_an_edge], ["rules", _by_the_rules]]:
+			["walks", _decoy_walks], ["passes", _passed_on], ["edge", _off_an_edge], ["past", _past_an_edge], ["rules", _by_the_rules],
+			["bank", _down_a_bank]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -802,6 +804,53 @@ func _off_an_edge() -> void:
 	if not table:
 		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
 	await _low_edges(z)
+	await start({"size": 40, "pieces": []})
+
+
+# Ground steeper than a player can stand on (50 degrees). The real prop, a practice bot and a player stopped on it, 0.2 to 0.7 m down, and their decoy
+# went on to the bottom, 3 m below (Dec 27). Now all go down it, and come to rest at the same place.
+const BANK := 3.0             # m high
+const DOWN_A_BANK := [        # [degrees, [[what, m from its top edge (or, past its foot: +), the shove, m/s, near() on the way], ...]]
+	[54.0, [["crate", -0.7, Vector3(3.8, 0, 0), 0.12], ["barrel", -0.7, Vector3(3.4, 0, 0.5), 0.12], ["pumpkin", -0.7, Vector3(3.4, 0, 0), 0.12], ["books", -0.7, Vector3(4.4, 0, 0), 0.12],
+			["barrel", -0.7, Vector3(2, 4.5, 0), 0.12], ["crate", 1.2, Vector3(-5, 0, 0), 0.12], ["pumpkin", 1.2, Vector3(-5, 0, 0), 0.12]]],
+	[50.5, [["crate", -0.7, Vector3(3.8, 0, 0), 0.12], ["barrel", -0.7, Vector3(5, 0, 0), 0.12], ["pumpkin", -0.7, Vector3(2.6, 0, 0), 0.12], ["crate", 1.2, Vector3(-5, 0, 0), 0.12]]],
+	# (one it stands on: a ball of theirs rolls a little higher on it than the real one, which goes by its middle. They end at the same place)
+	[49.5, [["crate", -0.7, Vector3(3.8, 0, 0), 0.12], ["barrel", -0.7, Vector3(5, 0, 0), 0.12], ["pumpkin", -0.7, Vector3(3, 0, 0), 0.25], ["books", -0.7, Vector3(3.8, 0, 0), 0.12]]]]
+
+func _down_a_bank() -> void:
+	var z := LANES + [6.0]
+	others_off = 0.0
+	for b: Array in DOWN_A_BANK:
+		head("onto a bank of %.1f degrees" % b[0])
+		var a := deg_to_rad(b[0])
+		var down := Vector3(cos(a), -sin(a), 0)
+		var blocks := []
+		for o: float in z:
+			var mid := Vector3(0, BANK, o) + down * (BANK / sin(a) + 1.0) * 0.5 - Vector3(sin(a), cos(a), 0) * 0.5
+			blocks.append(block(Vector3(-4, BANK * 0.5, o), Vector3(8, BANK, 4)))
+			blocks.append({"type": "block", "pos": [mid.x, mid.y, mid.z], "size": [BANK / sin(a) + 1.0, 1.0, 4.0], "rot": [0, 0, -float(b[0])]})
+		await start({"size": 60, "pieces": blocks})
+		for c: Array in b[1]:
+			var m: String = c[0]
+			var at := Vector3(c[1], BANK, 0) if c[1] < 0.0 else Vector3(BANK / tan(a) + float(c[1]), 0, 0)
+			var them := [real(m, at + Vector3(0, 0, z[0])), bot(m, at + Vector3(0, 0, z[1]))]
+			player.global_position = at + Vector3(0, 0.02, z[2])
+			await frames(3)
+			await hide_as(m, at + Vector3(0, 0, z[2]))
+			them.append(player)
+			them.append(decoy(m, at + Vector3(0, 0, z[3])))
+			await frames(20)
+			var watching := watch.bind(them, 320)
+			for n: Node3D in them:
+				main.bump(n, (c[2] as Vector3) * PropLib.shove_mass(m), null)
+			var ways: Array = await watching.call()
+			same("%s at %.1f, %.1f m/s" % [m, c[1], (c[2] as Vector3).length()], ways, c[3], 0.04, 0.12, WHO + ["a decoy"])
+			var low: float = ways[0][-1].origin.y
+			if not table and b[0] > 50.0:
+				check(low < 0.6 and ways[0][-1].origin.x > BANK / tan(a), "...and the real one isn't left on it (its middle %.2f m up, %.2f m past its foot)" % [low, ways[0][-1].origin.x - BANK / tan(a)])
+			await clear(them)
+	if not table:
+		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
 	await start({"size": 40, "pieces": []})
 
 

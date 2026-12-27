@@ -25,6 +25,7 @@ const STOP := 16.5
 const RUN := 19.5
 const SHOVE := 42.0          # (Late has seen Cal beside it for a while by then)
 const TELL := 47.5
+const SET_IN := 4.5          # s after it came in that Late's clock may still be put right in one go (rides.gd TRIP_SECS)
 const CORNER := 0.64         # m from a crate's middle to its corners: turned too far or too little, those are off
 const PERIODS := {"carousel": Carousel.PERIOD, "merry_go_round": MerryGoRound.PERIOD}
 
@@ -34,6 +35,7 @@ var _done := {}
 var _off := {}               # who -> [worst m, how many pictures, how many of them further off than 3 cm, where they belong, where they were in each, how they are to be turned]
 var _lags := {"carousel": [], "merry_go_round": []}
 var _saw := 0.0
+var _set_till := -1          # (Late) how many of _lags are from its first SET_IN s
 var _cal_since := 0.0
 var _stood := 0.0
 
@@ -59,7 +61,11 @@ func the(kind: String) -> Node3D:
 	return null
 
 
+# (Late was told how much of the round was left before it built the map, and counts that down from after it: 2 s behind on a full PC, so it saw the
+# crate that Cal goes by shoved off long before it took it to be time for that. It goes by when the round began, by the host's clock)
 func _time() -> float:
+	if me == "Late" and is_finite(Rides.round_zero) and not Rides.waiting:
+		return Rides.host_now() - Rides.round_zero
 	return HIDE - main.time_left if main.state != main.State.HUNTING else HIDE + HUNT - main.time_left
 
 
@@ -154,8 +160,9 @@ func watch() -> void:
 	# (Late has it all from the start: how often the lever was pulled comes with the goods)
 	if here > _saw + (0.3 if me == "Late" else 2.5) and t < TELL:
 		_look(t)
-	# (Late's clock may be half a second off till his second or third asking: rides.gd clock_measured)
-	if t > RUN + 1.5 and t < TELL and here > _saw + (1.5 if me == "Late" else 0.0):
+	if t > RUN + 1.5 and t < TELL:
+		if _set_till < 0 and here > _saw + SET_IN:
+			_set_till = _lags["carousel"].size()
 		for kind: String in _lags:
 			_lags[kind].append(fposmod(_deck(kind).rotation.y / TAU * PERIODS[kind] - Time.get_unix_time_from_system(), PERIODS[kind]))
 	if _once("stands", t > STOP + 1.2):
@@ -186,7 +193,6 @@ func _look(t: float) -> void:
 				_off["Ben"][3] = _on("carousel", e[0]) - on
 				_off["Ben"][4] = []
 			_seen("Ben", _on("carousel", e[0]) - on, _turned("carousel", e[1]))
-		# (Late counts the round down half a second behind the host, who has shoved the crate they go by before Late takes it for SHOVE)
 		elif e[3] == "angel" and t > HIDE and t < SHOVE - 1.5 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
 			var at := _on("merry_go_round", e[0])
 			if at.length() < MerryGoRound.R:
@@ -213,6 +219,25 @@ func _seen(who: String, at: Vector2, turn := 0.0) -> void:
 	o[0] = maxf(o[0], by)
 
 
+# In its first seconds Late's clock may be off by one and the same, and then right: [in how many goes it was put right, how many pictures till then].
+# (Eight pictures running that agree are a clock; one or two by themselves are the PC hanging)
+static func _put_right(by: Array, mid: float) -> Array:
+	var goes := 0
+	var till := 0
+	var at := INF
+	var i := 0
+	while i + 8 <= by.size():
+		var now := _middle(by.slice(i, i + 8))
+		if by.slice(i, i + 8).all(func(l: float) -> bool: return absf(l - now) < 0.01):
+			if at < INF and absf(now - at) > 0.03:
+				goes += 1
+			at = now
+			if absf(now - mid) > 0.03:
+				till = i + 8
+		i += 1
+	return [goes, till]
+
+
 # (not the last picture's: a PC that runs four games may hang in just that one)
 static func _middle(all: Array) -> float:
 	all.sort()
@@ -221,16 +246,22 @@ static func _middle(all: Array) -> float:
 
 func _tell() -> void:
 	var lag := {}
+	var sets := [0, 0]   # (Late: how often its clock was put right in one go, and for how many pictures it was off till then)
 	for kind: String in _lags:   # (the middle one of all, and how many are off it: then it doesn't go by any clock)
 		var all: Array = _lags[kind]
 		if all.is_empty():
 			return
 		var first: float = all[0]
 		var by := all.map(func(l: float) -> float: return wrapf(l - first, -PERIODS[kind] * 0.5, PERIODS[kind] * 0.5))
-		var mid := _middle(by)
+		var mid := _middle(by.duplicate())
+		if me == "Late" and _set_till > 0:
+			var now: Array = _put_right(by.slice(0, _set_till), mid)
+			sets = [maxi(sets[0], now[0]), maxi(sets[1], now[1])]
+			by = by.slice(now[1])
 		lag[kind] = [fposmod(first + mid, PERIODS[kind]), by.filter(func(l: float) -> bool: return absf(l - mid) > 0.03).size()]
 	print("decks-lag carousel %.3f merry-go-round %.3f in %d pictures (%d and %d over 0.03 s)" % [lag["carousel"][0], lag["merry_go_round"][0], _lags["carousel"].size(),
 			lag["carousel"][1], lag["merry_go_round"][1]])
+	print("decks-set %d times, off for %d pictures till then" % sets)
 	print("decks-stood %.4f" % _stood)
 	for who: String in _off:
 		var o: Array = _off[who]
