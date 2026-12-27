@@ -498,7 +498,7 @@ static func _roofing(k: Dictionary, o: Dictionary, look: int, bare: Color) -> vo
 				if look != 3:   # moss, down where it stays wet
 					c = c.lerp(Color(0.3, 0.38, 0.17), 0.55 * smoothstep(0.55, 0.95, MS._h(i * 1.7 + r * 5.0, 0.21)) * (1.0 - 0.7 * float(r) / rows))
 				var askew := 0.1 * (MS._h(i + r * 7.0, 0.77) - 0.5) + (0.12 if h < 0.06 else 0.0)
-				_shingle(_st(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, askew), Vector3((a + b) * 0.5, y, 0.01)), (b - a) * 0.5 - 0.002, minf(ex * 1.45, run - y - 0.004), 0.017 + 0.006 * h, c, h)
+				_shingle(_st(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, askew), Vector3((a + b) * 0.5, y, 0.01)), (b - a) * 0.5 - 0.002, minf(ex * 1.45, run - y - 0.004), 0.017 + 0.006 * h, c, h, r == 0)
 		# the barge boards, front and back
 		var bw := 0.1 if big else 0.075
 		for sz: float in [-1.0, 1.0]:
@@ -513,7 +513,9 @@ static func _roofing(k: Dictionary, o: Dictionary, look: int, bare: Color) -> vo
 
 
 # A split shingle: `long` from its thick foot at the origin, `hw` half wide, lying on y = up the slope, facing +z.
-static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, th: float, col: Color, seed: float) -> void:
+# eaves: the lowest row, whose undersides show where they stand out past the roof board (only that much is drawn, and on no
+# other row: they all lay in the board's own plane, row over row, and flickered).
+static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, th: float, col: Color, seed: float, eaves: bool) -> void:
 	var q := func(x: float, y: float, z: float, c: Color) -> Array: return [xf * Vector3(x, y, z), c, Vector2(x, y)]
 	var foot := col.darkened(0.3)
 	FK.grp(st, seed)
@@ -523,8 +525,10 @@ static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, t
 	for s: float in [-1.0, 1.0]:
 		FK.grp(st, seed)
 		FK.tri(st, q.call(s * hw, 0.0, 0.0, foot), q.call(s * hw, 0.0, th, foot), q.call(s * hw, long, 0.0, foot), xf.basis.x * s)
-	FK.grp(st, seed)   # (its underside, seen past the eaves)
-	FK.quad(st, q.call(-hw, 0.0, 0.0, foot), q.call(hw, 0.0, 0.0, foot), q.call(hw, long, 0.0, foot), q.call(-hw, long, 0.0, foot), -xf.basis.z)
+	if eaves:
+		var on := minf(long, 0.09)
+		FK.grp(st, seed)
+		FK.quad(st, q.call(-hw, 0.0, 0.0, foot), q.call(hw, 0.0, 0.0, foot), q.call(hw, on, 0.0, foot), q.call(-hw, on, 0.0, foot), -xf.basis.z)
 
 
 # The door, its hinge line on y at the origin, shut: boards, two battens and a brace, the moon, straps, a pull and a button.

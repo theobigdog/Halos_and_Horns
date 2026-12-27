@@ -259,7 +259,8 @@ static func _stair(k, P: Dictionary, ink: Color) -> void:
 		k.quad(s, _sp(a1, S_IN - 0.02, y - 0.04), _sp(a1, S_CLR + 0.02, y - 0.04), _sp(a, S_CLR + 0.02, y - 0.04), _sp(a, S_IN - 0.02, y - 0.04), P["trim"], -UP)
 		k.m(SH.MOSAIC, float(i % 5))
 		k.grp(s)
-		k.quad(s, _sp(a, S_IN - 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.03), _sp(a, S_IN - 0.02, y - 0.03), ink, back,
+		var near := S_IN if i == 0 else S_IN - 0.02      # (beside the first one the wall's own end stands in the same plane)
+		k.quad(s, _sp(a, near, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.3), _sp(a, S_CLR + 0.02, y - 0.03), _sp(a, near, y - 0.03), ink, back,
 				Vector2(0.0, 0.0), Vector2(1.35, 0.0), Vector2(1.35, 0.27), Vector2(0.0, 0.27))
 		k.hull([_sp(a, RW, -0.15), _sp(b, RW, -0.15), _sp(a, S_OUT, -0.15), _sp(b, S_OUT, -0.15), _sp(a, RW, y), _sp(b, RW, y), _sp(a, S_OUT, y), _sp(b, S_OUT, y)])
 		k.hull([_sp(a, S_CLR, 0.0), _sp(b, S_CLR, 0.0), _sp(a, S_OUT, 0.0), _sp(b, S_OUT, 0.0), _sp(a, S_CLR, _edge(a)), _sp(b, S_CLR, _edge(b)), _sp(a, S_OUT, _edge(a)), _sp(b, S_OUT, _edge(b))])
