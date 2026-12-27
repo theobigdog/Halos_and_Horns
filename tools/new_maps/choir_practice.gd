@@ -20,9 +20,9 @@ const STAGE := 2.4
 const UP := 5.6
 const TOP := 12.1                # the ceiling of the house and the fly loft
 const BAND := 0.004              # a lower band ends this much under the upper one: a floor that runs through a doorway up there lies on it
-const CANDLE := "#ffd6a0"
-const GOLDEN := "#ffc98a"
-const PALE := "#ffe6c4"
+const CANDLE := "#ffe2be"
+const GOLDEN := "#ffd6a6"
+const PALE := "#fff0dc"
 const HOUSE_LIGHTS := 2          # links: 1 the curtain, 2 the house lights, 3 the organ
 const WIRED := false             # true once power_links.gd knows the curtain and the console: their lever and button go in then
 

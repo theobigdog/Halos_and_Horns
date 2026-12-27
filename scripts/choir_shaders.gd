@@ -27,6 +27,24 @@ vec2 plume(vec2 q) {
 	return feather(vec2(fract(q.x) - 0.5, fract(q.y) - 0.5) * vec2(1.0, 1.12));
 }
 """
+# A peacock's train: rows of the same feather, each row's tips over the feet of the one above it. z: how deep in another's shade.
+const TRAIN := """
+vec3 train(vec2 q) {
+	const float ROW = 0.56;
+	float row = floor(q.y / ROW);
+	float shade = 0.0;
+	for (int i = 1; i >= 0; i--) {
+		float r = row - float(i);
+		vec2 p = vec2(fract(q.x + 0.5 * mod(r, 2.0)) - 0.5, q.y - r * ROW);
+		float edge = length(p) - 0.80 + abs(atan(p.x, p.y)) * 0.16;
+		if (edge < 0.0) {
+			return vec3(feather(p - vec2(0.0, 0.42)), shade * step(float(i), 0.5));
+		}
+		shade = exp(-edge * 14.0);
+	}
+	return vec3(0.0, 0.0, 1.0);
+}
+"""
 
 const BODY := {
 	# Cut velvet with peacock feathers standing in it (alpha: how much gold is in them).
@@ -40,6 +58,20 @@ const BODY := {
 	vec3 pile = col * (0.62 + 0.42 * brushed + 0.8 * rim);
 	vec3 gold = mix(col * 1.75 + vec3(0.02, 0.05, 0.04), vec3(0.74, 0.56, 0.26), al);
 	col = mix(pile, gold * (0.8 + 0.25 * brushed), fig * 0.62);
+	col = mix(col, vec3(0.78, 0.6, 0.3) * (0.4 + 0.6 * al), f.y * (1.0 - hide) * 0.7);
+	rough = 0.94;
+	spec = 0.12;
+""",
+	# The same velvet for a whole wall: the feathers overlap like a peacock's train, so that no row ends in a line.
+	"ch_train": """
+	vec3 f = train(UV / 0.44);
+	float hide = smoothstep(0.012, 0.05, far);
+	float fig = mix(f.x, 0.42, hide);
+	float brushed = fb2(UV * vec2(2.1, 1.3) + sd);
+	float facing = clamp(dot(nn, VIEW), 0.0, 1.0);
+	vec3 pile = col * (0.66 + 0.4 * brushed + 0.8 * pow(1.0 - facing, 1.7)) * (1.0 - 0.55 * f.z * (1.0 - hide));
+	vec3 gold = mix(col * 1.75 + vec3(0.02, 0.05, 0.04), vec3(0.74, 0.56, 0.26), al);
+	col = mix(pile, gold * (0.8 + 0.25 * brushed), fig * 0.55);
 	col = mix(col, vec3(0.78, 0.6, 0.3) * (0.4 + 0.6 * al), f.y * (1.0 - hide) * 0.7);
 	rough = 0.94;
 	spec = 0.12;
@@ -87,8 +119,8 @@ const BODY := {
 	float cd = min(d.x, d.y) + (n2(UV * 38.0) - 0.5) * 0.004;
 	float joint = 1.0 - smoothstep(0.003, 0.008 + far * 0.7, cd);
 	float h1 = h2(id + 3.0);
-	float chip = smoothstep(0.60, 0.66, fb2(UV * 2.6 + 4.0) * 0.72 + n2(UV * 21.0) * 0.26 + (1.0 - al) * 0.3) * step(0.0, 0.99 - al);
-	vec3 raw = mix(vec3(0.45, 0.24, 0.17), vec3(0.34, 0.18, 0.14), h1) * mix(1.0, 1.25, joint);
+	float chip = smoothstep(0.66, 0.69, fb2(UV * 2.6 + 4.0) * 0.72 + n2(UV * 21.0) * 0.26 + (1.0 - al) * 0.3) * step(0.0, 0.99 - al);
+	vec3 raw = mix(vec3(0.38, 0.26, 0.19), vec3(0.29, 0.19, 0.145), h1) * mix(1.0, 1.25, joint);
 	col *= (0.93 + 0.1 * h1) * (0.94 + 0.1 * fb2(UV * 0.7)) * (1.0 - 0.22 * joint);
 	col = mix(col, raw, chip * 0.8);
 	float edge = 1.0 - smoothstep(0.002, 0.011, cd);
@@ -191,7 +223,7 @@ static func material(b: String) -> Material:
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, %s;\n" % ("cull_disabled" if b in TWO else "cull_back") \
-				+ MS.FUNCS + (FEATHER if b in ["ch_plume", "ch_carpet"] else "") + MS.FRAG.replace("BODY", BODY[b])
+				+ MS.FUNCS + (FEATHER if b in ["ch_plume", "ch_carpet", "ch_train"] else "") + (TRAIN if b == "ch_train" else "") + MS.FRAG.replace("BODY", BODY[b])
 		_mats[b] = m
 	return _mats[b]
 

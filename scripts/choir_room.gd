@@ -29,18 +29,19 @@ const HT := 0.075
 const UP := 0.3                             # how far a ceiling's slab lies over its underside
 
 const IVORY := Color(0.9, 0.85, 0.74, 0.5)
-const PEACOCK := Color(0.035, 0.32, 0.35, 0.85)
-const DEEP := Color(0.03, 0.2, 0.225, 1.0)
-const PAINT := Color(0.085, 0.31, 0.32, 0.85)
+const PEACOCK := Color(0.035, 0.31, 0.375, 0.85)
+const DEEP := Color(0.03, 0.19, 0.24, 1.0)
+const PAINT := Color(0.075, 0.295, 0.36, 0.85)
 const GREEN_STONE := Color(0.1, 0.17, 0.155, 0.5)
 const MARBLE := Color(0.88, 0.85, 0.77, 0.0)
-const WALNUT := Color(0.36, 0.2, 0.12, 1.0)
-const WALNUT_DARK := Color(0.25, 0.135, 0.085, 1.0)
-const HONEY := Color(0.72, 0.53, 0.28, 1.0)
-const SAGE := Color(0.55, 0.62, 0.5, 0.9)
+const WALNUT := Color(0.37, 0.225, 0.14, 1.0)
+const WALNUT_DARK := Color(0.265, 0.155, 0.1, 1.0)
+const HONEY := Color(0.7, 0.55, 0.34, 1.0)
+const SAGE := Color(0.46, 0.56, 0.48, 0.9)
+const CREAM := Color(0.86, 0.83, 0.72, 0.9)
 const MILK := Color(0.93, 0.9, 0.83, 1.0)
-const GRAY := Color(0.68, 0.655, 0.58, 0.85)
-const DARK_PAINT := Color(0.07, 0.2, 0.21, 0.8)
+const GRAY := Color(0.68, 0.655, 0.58, 0.9)
+const DARK_PAINT := Color(0.07, 0.2, 0.225, 0.85)
 const TIMBER := Color(0.42, 0.3, 0.19, 0.5)
 const TIMBER_DARK := Color(0.29, 0.205, 0.135, 0.5)
 
@@ -201,7 +202,7 @@ static func _order(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy: 
 				b = y - 0.66
 			var mid := Vector3((x0 + x1) * 0.5, (a + b) * 0.5, HT)
 			F.mitred(g, x1 - x0, b - a, [[0.0, 0.0, 0.15], [0.005, 0.02, 0.1], [0.018, 0.026, 0.1], [0.03, 0.018, 0.15], [0.034, 0.018, 0.1, true], [0.046, 0.022, 0.1], [0.058, 0.004, 0.15]], R.GILT, Transform3D(Basis(), mid))
-			var f := FK.s(k, "ch_plume") if house else lu
+			var f := FK.s(k, "ch_train") if house else lu
 			R._flat(f, R._box4(x0 + 0.058, x1 - 0.058, a + 0.058, b - 0.058, HT + 0.005), PEACOCK if house else PAINT.lightened(0.07), Vector3.BACK)
 			if x1 - x0 > 0.8 and b - a > 0.8:
 				for c: Vector2 in [Vector2(x0, a), Vector2(x1, a), Vector2(x1, b), Vector2(x0, b)]:   # a leaf in each corner
@@ -333,16 +334,17 @@ static func _walnut(k: Dictionary, w: float, y0: float, y1: float, each: float, 
 
 # --- the music library
 
-# Walnut in two orders of panels, over it a frieze of feathers in gold on green.
+# Walnut in orders of panels, a rail at a doorway's head between them, over it a frieze of feathers in gold on green. The rails keep their
+# distance from the ceiling: beside a doorway that stands higher (steps lead up to it) they run on.
 static func _library(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy: Rect2) -> void:
 	var wd := FK.s(k, "mr_wood")
-	var dado := minf(0.95, t * 0.3)
 	var frieze := t - 0.8 if t > 2.9 else t - 0.2
+	var tiers := [0.0, 0.95, t - 2.22, frieze] if t > 4.6 else ([0.0, t - 2.22, frieze] if t > 3.9 else [0.0, minf(0.95, t * 0.3), frieze])
 	var up := 0.01 if h > t else 0.0
 	R._face(wd, Rect2(-w * 0.5, 0.0, w, frieze), o, HT, WALNUT_DARK)
-	R._face(FK.s(k, "ch_plume"), Rect2(-w * 0.5, frieze, w, h - frieze), o, HT, W.al(PEACOCK, 1.0), Vector2(0.72, 0.72), Vector2(0.0, -frieze))
-	_walnut(k, w, 0.0, dado, 0.75, busy)
-	_walnut(k, w, dado, frieze, 1.0, busy)
+	R._face(FK.s(k, "ch_train"), Rect2(-w * 0.5, frieze, w, h - frieze), o, HT, W.al(PEACOCK, 1.0), Vector2.ONE, Vector2(0.0, -frieze))
+	for i in tiers.size() - 1:
+		_walnut(k, w, tiers[i], tiers[i + 1], 1.0 if i == 1 else 0.75, busy)
 	var g := FK.s(k, "mr_gilt")
 	R._mould(g, w, frieze + 0.035, [[0.0, -0.008], [0.012, -0.007], [0.012, 0.007], [0.0, 0.008]], R.GILT, busy)
 	R._mould(g, w, t - 0.215, [[0.0, -0.008], [0.012, -0.007], [0.012, 0.007], [0.0, 0.008]], R.GILT)
@@ -353,31 +355,33 @@ static func _library(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy
 
 static func _tea(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy: Rect2) -> void:
 	var st := FK.s(k, "mr_paint")
-	var dado := minf(1.1, t * 0.4)
+	var dado := t - 3.9 if t > 3.9 and t < 4.6 else minf(1.1, t * 0.4)   # (a doorway that stands higher: its rail runs on from its neighbors')
 	var up := 0.01 if h > t else 0.0
 	var n := maxi(roundi(w / 0.26), 1)   # (whole stripes)
 	R._face(st, Rect2(-w * 0.5, 0.0, w, dado), o, HT, MILK)
 	R._face(FK.s(k, "ch_stripe"), Rect2(-w * 0.5, dado, w, h - dado), o, HT, Color(0.2, 0.47, 0.46, 0.85), Vector2(n * 0.26 / w, 1.0), Vector2(w * 0.5, 0.0))
 	R._mould(st, w, 0.0, [[0.026, 0.0], [0.026, 0.15], [0.02, 0.162, true], [0.008, 0.18], [0.0, 0.19]], MILK, busy)
 	R._mould(st, w, dado, [[0.0, -0.06], [0.012, -0.06], [0.016, -0.035], [0.036, -0.012, true], [0.052, -0.012, true], [0.052, 0.01, true], [0.046, 0.016, true], [0.0, 0.016, true]], MILK, busy)
-	R._panels(k, "mr_paint", w, 0.42, 0.24, dado - 0.11, busy, MILK, MILK.lightened(0.15), 0.07)
+	if dado > 0.6:
+		R._panels(k, "mr_paint", w, 0.42, 0.24, dado - 0.11, busy, MILK, MILK.lightened(0.15), 0.07)
 	R._mould(st, w, t - 0.2, [[0.0, 0.0], [0.014, 0.0], [0.014, 0.05], [0.03, 0.07, true], [0.052, 0.12], [0.082, 0.15], [0.082, 0.2 + up, true], [0.0, 0.2 + up, true]], MILK)
 
 
 # --- costumes, cloakroom, box office
 
-# Boards painted long ago, a rail of pegs.
+# Boards painted long ago, sage below and cream over it, a rail of pegs between.
 static func _boards(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy: Rect2) -> void:
 	var st := FK.s(k, "mr_paint")
 	var up := 0.01 if h > t else 0.0
 	var n := maxi(roundi(w / 0.115), 1)
 	var c := W.al(SAGE.lightened(0.12), 0.9)
-	R._face(FK.s(k, "ch_boards"), Rect2(-w * 0.5, 0.0, w, h), o, HT, SAGE, Vector2(n * 0.115 / w, 1.0), Vector2(w * 0.5, 0.0))
+	var y := 1.78 if t > 2.38 else h
+	R._face(FK.s(k, "ch_boards"), Rect2(-w * 0.5, 0.0, w, y), o, HT, SAGE, Vector2(n * 0.115 / w, 1.0), Vector2(w * 0.5, 0.0))
 	R._mould(st, w, 0.0, [[0.026, 0.0], [0.026, 0.14], [0.018, 0.152, true], [0.0, 0.16]], c, busy)
 	R._mould(st, w, t - 0.16, [[0.0, 0.0], [0.016, 0.0], [0.024, 0.05], [0.06, 0.1], [0.06, 0.16 + up, true], [0.0, 0.16 + up, true]], c)
-	var y := 1.78
-	if t < y + 0.6:
+	if y == h:
 		return
+	R._face(FK.s(k, "ch_boards"), Rect2(-w * 0.5, y, w, h - y), o, HT, CREAM, Vector2(n * 0.115 / w, 1.0), Vector2(w * 0.5, 0.0))
 	R._mould(st, w, y, [[0.0, -0.05], [0.018, -0.05], [0.024, -0.044, true], [0.024, 0.044, true], [0.018, 0.05, true], [0.0, 0.05, true]], c, busy)
 	var m := maxi(roundi(w / 0.45), 1)
 	for i in m:
@@ -583,7 +587,7 @@ static func dome(k: Dictionary) -> void:
 # A round medal of velvet on the ceiling, in it the house's sign, round it a gilt rope and rays.
 static func _medal(k: Dictionary, at: Vector3) -> void:
 	var g := FK.s(k, "mr_gilt")
-	FK.into(FK.s(k, "ch_plume"), Transform3D(Basis(), at + Vector3(0, -0.012, 0)), func(s: SurfaceTool) -> void:
+	FK.into(FK.s(k, "ch_train"), Transform3D(Basis(), at + Vector3(0, -0.012, 0)), func(s: SurfaceTool) -> void:
 		FK.disc(s, 1.5, 0.0, PEACOCK, 48, false))
 	_lathe_at(g, at, [[1.47, -0.01], [1.49, -0.05], [1.56, -0.075], [1.63, -0.06], [1.66, 0.0]], 48, R.GILT)
 	emblem(k, R._down(at + Vector3(0, -0.014, 0)), 1.2)
@@ -670,7 +674,9 @@ static func _leaf_round(st: SurfaceTool, turned: Basis, y: float, r: float, wide
 			var x: float = f * wide * 0.5 * [0.7, 0.98, 1.0, 0.86, 0.6, 0.0][i]
 			var up := high * (v - 0.14 * pow(v, 5.0))
 			var out := r + 0.006 + curl * pow(v, 2.6) + 0.02 * (1.0 - absf(f)) * (1.0 - 0.3 * v) - x * x * 2.6
-			var rim := absf(f) > 0.9 or i == 5
+			if i == 0:   # (its foot in the bell)
+				out = r - 0.012
+			var rim := absf(f) > 0.9 or i in [0, 5]
 			return [turned * Vector3(x, y + up, out - (0.0 if face > 0.0 or rim else 0.007)), col, Vector2(x, up)], face < 0.0, 0.4)
 
 
@@ -779,6 +785,8 @@ static func balcony(k: Dictionary) -> void:
 	_along_front(FK.s(k, "w_velvet"), line, [[0.045, 1.06], [0.11, 1.072], [0.14, 1.105], [0.135, 1.15], [0.1, 1.185], [0.03, 1.2], [-0.05, 1.195], [-0.1, 1.165], [-0.115, 1.12], [-0.1, 1.08], [-0.08, 1.07]], W.al(PEACOCK, 1.0))
 	_along_front(FK.s(k, "mr_wood"), line, [[-0.08, 1.075], [-0.08, 0.42, true], [-0.1, 0.41, true], [-0.1, 0.3]], WALNUT)
 	_along_front(g, line, [[0.09, 0.1], [0.097, 0.104], [0.097, 0.114], [0.09, 0.118]], R.GILT)
+	for sg: float in [-1.0, 1.0]:   # (its two ends, in the wall beside the stage)
+		R._flat(FK.s(k, "mr_back"), [Vector2(0.0, 0.6), Vector2(-0.1, 0.0), Vector2(0.05, 0.0), Vector2(0.09, 0.1), Vector2(0.05, 0.3), Vector2(0.14, 0.55), Vector2(0.12, 0.85), Vector2(0.045, 1.05), Vector2(0.12, 1.12), Vector2(0.03, 1.19), Vector2(-0.09, 1.12), Vector2(-0.075, 0.42), Vector2(-0.095, 0.4), Vector2(-0.1, 0.0)].map(func(p: Vector2) -> Vector3: return Vector3(sg * (ARM - p.x), p.y, -9.0)), IVORY, Vector3.FORWARD)
 	# on it: the house's sign, a drop of leaves between each two
 	var long: float = line[-1][2]
 	var n := 38
