@@ -457,7 +457,7 @@ func _living_room() -> void:
 	b("furniture/rug_rectangle_A", 3.0, -2.6, 0, {"loose": true, "scale": 1.1})
 	p("furniture/couch", 3.0, -4.3, 0)
 	p("furniture/table_low", 3.0, -2.6, 0, 0.035)
-	p("furniture/armchair", 4.9, -2.5, 270 + 180)
+	p("furniture/armchair", 4.9, -2.5, 270)
 	p("furniture/lamp_standing", 4.9, -4.3)
 	p("bookcase_tall_plain", 1.2, -4.5, 0)
 	p("flower_vase_roses", 3.0, -2.6, 0, 0.415)

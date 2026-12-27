@@ -5464,7 +5464,7 @@
    "prop": "furniture/armchair",
    "rot": [
     0.0,
-    270.0,
+    90.0,
     0.0
    ],
    "type": "prop"
