@@ -358,6 +358,9 @@ BURROW_N = [(-0.15, -1.3), (-0.05, -3.0), (-0.75, -4.8), (-0.95, -6.2), (-0.95, 
 BURROW_S = [(0.80, 0.98), (1.75, 2.6), (2.35, 4.2), (2.85, 5.9), (3.2, 7.5)]
 SLIDE = 0.75                                                      # half its width
 SCARF = 0.07                                                      # the scarf's thickness
+# humps that break its outline: x, z, radius, how high. The paths, the slide and the ways in stay as they are.
+HUMPS = [(3.05, 0.75, 1.35, 1.25), (5.0, 1.55, 1.15, 0.55), (6.75, 3.25, 1.45, 1.45), (-4.75, 2.5, 1.25, 1.55), (-7.1, 3.7, 1.35, 1.25),
+         (-2.1, -0.3, 0.9, 0.35), (4.6, -2.9, 1.5, 0.80), (1.9, -2.6, 1.2, 0.60), (-2.2, -4.9, 1.5, 1.20), (-6.8, -4.5, 1.35, 1.15)]
 # little shelves on the steep faces, where somebody can sit: x, z, radius
 BENCHES = [(3.3, -3.0, 1.15), (3.75, 0.95, 0.95), (-4.1, -0.6, 1.1), (0.9, -4.3, 1.0), (-1.9, 4.2, 0.95)]
 
@@ -427,6 +430,9 @@ def height(x, z):
         side = np.abs(x * gz - z * gx)
         beside = np.maximum(beside, smooth(1.15, 1.7, side) * smooth(2.9, 1.9, side) * smooth(1.6, 2.4, x * gx + z * gz))
     h = h + beside * smooth(0.1, 1.0, h) * (0.16 + 0.14 * soft_noise(x, z, 1.9, 6))
+    # (drifts beside the paths and shoulders on the faces: seen from the hall its outline must not be a straight line)
+    for hx, hz, hr, up in HUMPS:
+        h = h + up * smooth(hr, hr * 0.25, np.hypot(x - hx, z - hz)) * (1 - path) * smooth(1.35, 2.2, r)
     # the heap lies over the socks around the ways in, all but their ends
     for line2, high, wide, keep in COVER:
         q = spline(line2)
@@ -1071,6 +1077,7 @@ def scarf(part, g, whole):
             rope(part, pts, 0.028, 0.040, 4, (0, 100.0 if j % 2 else 101.0), 0.9)
 
 
+LOUD = [0, 1, 14, 15, 16, 18, 20, 22, 24, 28, 30, 31]      # stripes and clear colors: readable from across the hall
 BRIGHT = [5, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 28, 31, 0, 1, 2]
 
 
@@ -1079,7 +1086,7 @@ def atlas_uv(i, u, v):
 
 
 # A sock lying on the heap, over its folds. False if it would hang into a way through or over the slide.
-def lay(part, g, f, soft, d, i, mid, turn, w, thick, rng, cols, rows, ways):
+def lay(part, g, f, soft, d, i, mid, turn, w, thick, rng, cols, rows, ways, off_paths=False):
     sort = SOCKS[i][0]
     long = SORTS[sort][0]
     pts, a, s = line(sort, SORTS[sort][2] + rng.uniform(-40, 10), rng.uniform(0.05, 0.25), rng)
@@ -1141,6 +1148,8 @@ def lay(part, g, f, soft, d, i, mid, turn, w, thick, rng, cols, rows, ways):
         return False
     if ((np.abs(p2[:, 0]) < 0.86) & (p2[:, 2] > -0.75)).any():
         return False
+    if off_paths and nd.map_coordinates(d["trail"], [(p2[:, 0] - g.lo[0]) / g.s, (p2[:, 2] - g.lo[2]) / g.s], order=1).max() > 0.45:
+        return False                                   # (a big one across a path: feet would sink into it)
     fa = sheet(len(base), cols)
     nn = normals(p2, fa)
     if (nn @ n).sum() < 0:
@@ -1266,14 +1275,17 @@ def socks_part(g, d, whole, V, F, n):
             th = w * thick * (1 - 0.45 * t)
             if t > 0.05:
                 th = min(th, 0.024)
-            if lay(part, g, seen, soft, d, i, p, rng.uniform(0, 2 * math.pi), w, th, rng, cols, rows, ways):
+            if lay(part, g, seen, soft, d, i, p, rng.uniform(0, 2 * math.pi), w, th, rng, cols, rows, ways, w > 0.30):
                 had.append((p, r, i))
                 done += 1
         count[name] = done
-    many("giants", 9, 0.42, 0.50, 0.25, 7, 12, 1.15, BRIGHT, spots(600, lambda p: 1.0 < p[1] < 6.9 and tr(p) < 0.02))
-    many("large", 56, 0.25, 0.32, 0.25, 5, 9, 0.62, BRIGHT, spots(2500, lambda p: p[1] > 0.25))
+    high = spots(5000, lambda p: 3.0 < p[1] < 7.2 and tr(p) < 0.02)
+    south = [p for p in high if p[2] > 0.3] + high     # (the side everybody comes in from first)
+    many("huge", 11, 0.62, 0.80, 0.24, 7, 13, 0.80, LOUD, south)
+    many("giants", 12, 0.42, 0.50, 0.25, 7, 11, 0.90, BRIGHT, spots(600, lambda p: 1.0 < p[1] < 6.9 and tr(p) < 0.02))
+    many("large", 44, 0.25, 0.32, 0.25, 5, 9, 0.62, BRIGHT, spots(2500, lambda p: p[1] > 0.25))
     every = list(range(len(SOCKS)))
-    many("small", 72, 0.17, 0.225, 0.26, 5, 7, 0.55, every, spots(4000, lambda p: p[1] > 0.1))
+    many("small", 44, 0.17, 0.225, 0.26, 5, 7, 0.55, every, spots(4000, lambda p: p[1] > 0.1))
     # those that rolled down lie round its foot
     foot = []
     for _k in range(1500):
