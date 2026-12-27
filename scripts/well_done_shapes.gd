@@ -20,6 +20,7 @@ const DARK_STEEL := Color(0.4, 0.4, 0.42, 0.1)
 const IRON := Color(0.13, 0.125, 0.125, 1.0)
 const BLACK := Color(0.075, 0.07, 0.072, 1.0)      # enamel
 const OX := Color(0.42, 0.065, 0.06, 1.0)
+const RELEASE := Color(0.12, 0.62, 0.24, 1.0)     # the knob that lets one out of the cold store
 const TILE := Color(0.63, 0.6, 0.57)
 const PLASTER := Color(0.5, 0.44, 0.4, 0.88)
 const WALNUT := Color(0.33, 0.165, 0.1)
@@ -335,8 +336,14 @@ static func hole(w: float, h: float, hatch: bool) -> Rect2:
 	return Rect2(-o * 0.5, 0.0, o, minf(clampf(o * 0.7, DOOR_H, ARCH_H), h - 0.3))   # (a wide one is taller)
 
 
+const WALK_IN := 8                      # an opening's look: the kitchen's doorway with the cold store's door on it
+
+static func is_hatch(look: int) -> bool:
+	return look >= 4 and look < WALK_IN
+
+
 static func opening(k: Dictionary, w: float, h: float, look: int) -> void:
-	var hatch := look >= 4
+	var hatch := is_hatch(look)
 	var room := look % 4
 	var o := hole(w, h, hatch)
 	wall(k, w, h, room, o)
@@ -344,7 +351,9 @@ static func opening(k: Dictionary, w: float, h: float, look: int) -> void:
 	match room:
 		0:
 			_frame(FK.s(k, "x_steel"), o, [[-0.13, HT, 0.1], [-0.13, HT + 0.022, 0.2], [-0.126, HT + 0.026, 0.3], [-0.02, HT + 0.026, 0.1, true], [-0.008, HT + 0.022, 0.4], [0.0, HT + 0.01, 0.4], [0.0, back, 0.1, true]], STEEL)
-			if not hatch:   # rubber where the trolleys hit
+			if look == WALK_IN:
+				_cold_door(k, o)
+			elif not hatch:   # rubber where the trolleys hit
 				for sg: float in [-1.0, 1.0]:
 					F.board(FK.s(k, "x_lacquer"), Vector3(sg * (o.size.x * 0.5 + 0.065), 0.42, HT + 0.032), Vector3(0.1, 0.5, 0.02), BLACK, 1, 0.006, 0.0)
 		1:
@@ -361,10 +370,7 @@ static func opening(k: Dictionary, w: float, h: float, look: int) -> void:
 					var d := Vector3(cos(a), sin(a), 0.0)
 					FK.sweep(gst, [Vector3(0, y + 0.19, HT + 0.05) + d * 0.03, Vector3(0, y + 0.19, HT + 0.062) + d * 0.11, Vector3(0, y + 0.19, HT + 0.05) + d * 0.2], [Vector2(0.008, 0.008), Vector2(0.026, 0.016), Vector2(0.006, 0.006)], al(GILT, 0.12), 8, 0.0, Vector3(-d.y, d.x, 0.0))
 		2:
-			_frame(FK.s(k, "x_steel"), o, [[-0.15, HT, 0.1], [-0.15, HT + 0.04, 0.2], [-0.145, HT + 0.045, 0.3], [-0.03, HT + 0.045, 0.1, true], [-0.03, HT + 0.03, 0.2, true], [0.0, HT + 0.03, 0.2], [0.0, back, 0.1, true]], STEEL)
-			_frame(FK.s(k, "x_lacquer"), o, [[-0.028, HT + 0.03, 0.8], [-0.026, HT + 0.042, 0.8], [-0.014, HT + 0.046, 0.8], [-0.004, HT + 0.038, 0.8], [-0.003, HT + 0.03, 0.8]], BLACK)
-			if not hatch:
-				_cold_door(k, o)
+			_frame(FK.s(k, "x_steel"), o, [[-0.15, HT, 0.1], [-0.15, HT + 0.04, 0.2], [-0.145, HT + 0.045, 0.3], [-0.012, HT + 0.045, 0.1, true], [0.0, HT + 0.033, 0.3], [0.0, back, 0.1, true]], STEEL)
 		_:
 			var wd := FK.s(k, "x_boards")
 			for sg: float in [-1.0, 1.0]:
@@ -407,23 +413,56 @@ static func _slide(k: Dictionary, room: int, o: Rect2) -> void:
 	FK.sweep(br, [Vector3(-0.11, hy, mid.z + 0.008), Vector3(-0.1, hy, mid.z + 0.045), Vector3(0.1, hy, mid.z + 0.045), Vector3(0.11, hy, mid.z + 0.008)], [0.009, 0.01, 0.01, 0.009], al(BRASS, 0.7), 8)
 
 
-# The cold store's door: as thick as a book, standing open, its latch, its hinges and the rubber round its edge.
+# The walk-in's door, on the kitchen's side of the wall, for a cold store's door opens outward: nobody is shut in by what they stacked
+# behind it. Its leaves (two over a wide opening), each [its pin, which way it runs from there, from, to, how high]. A leaf lies along
+# x from its pin, its outside on z = 0 and the seal behind; shut it laps the frame all round, open it stands clear of the way.
+const LEAF := 0.11
+const PIN := 0.145                      # the pin beside the opening
+const LAP := 0.1                        # how far a shut leaf lies over the frame
+
+static func cold_leaves(o: Rect2) -> Array:
+	var wide := o.size.x > 2.4
+	var out := []
+	for s: float in ([1.0, -1.0] if wide else [1.0]):
+		var pin := Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0 * s)), Vector3(-s * (o.size.x * 0.5 + PIN), 0.025, HT + 0.165))
+		out.append([pin, s, PIN - LAP, o.size.x * 0.5 + PIN - 0.004 if wide else o.size.x + PIN + LAP, o.end.y + 0.05])
+	return out
+
+
 static func _cold_door(k: Dictionary, o: Rect2) -> void:
-	var w := minf(o.size.x - 0.06, 1.7)
-	var h := o.size.y - 0.05
 	var s := FK.s(k, "x_steel")
-	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(-94.0)), Vector3(-o.size.x * 0.5 + 0.02, 0.03, HT + 0.12))
-	var b := at.basis
-	var mid := at * Vector3(w * 0.5, h * 0.5, 0.0)
-	FK.casing(s, mid, Vector3(w, h, 0.13), 0.02, al(STEEL, 0.12), b)
-	F.board(FK.s(k, "x_lacquer"), at * Vector3(w * 0.5, h * 0.5, 0.071), Vector3(w - 0.05, h - 0.05, 0.022), BLACK, 1, 0.008, 0.0, b)
-	F.board(s, at * Vector3(w * 0.5, h * 0.5, 0.084), Vector3(w - 0.11, h - 0.11, 0.016), al(STEEL, 0.15), 1, 0.004, 0.0, b)
-	F.board(s, at * Vector3(w * 0.5, 0.32, -0.072), Vector3(w - 0.08, 0.5, 0.012), al(DARK_STEEL, 0.1), 0, 0.003, 0.0, b)
-	for y: float in [0.42, h - 0.42]:   # hinges
-		F.board(s, at * Vector3(0.12, y, -0.078), Vector3(0.4, 0.1, 0.03), al(STEEL, 0.5), 0, 0.008, 0.0, b)
-		FK.sweep(s, [at * Vector3(-0.03, y - 0.09, -0.06), at * Vector3(-0.03, y + 0.09, -0.06)], [0.028, 0.028], al(STEEL, 0.5), 12)
-	F.board(s, at * Vector3(w - 0.16, h * 0.46, -0.08), Vector3(0.1, 0.34, 0.03), al(STEEL, 0.5), 1, 0.01, 0.0, b)
-	FK.sweep(s, [at * Vector3(w - 0.16, h * 0.46 + 0.1, -0.09), at * Vector3(w - 0.18, h * 0.46 + 0.08, -0.16), at * Vector3(w - 0.42, h * 0.46 - 0.02, -0.17)], [0.018, 0.018, 0.021], al(STEEL, 0.7), 10)
+	var rubber := FK.s(k, "x_lacquer")
+	for e: Array in cold_leaves(o):
+		var at: Transform3D = e[0]
+		var sg: float = e[1]
+		var h: float = e[4]
+		var b := at.basis
+		var w: float = float(e[3]) - float(e[2])
+		var mx: float = sg * (float(e[2]) + float(e[3])) * 0.5
+		var edge: float = sg * float(e[3])                 # where it latches
+		FK.casing(s, at * Vector3(mx, h * 0.5, -LEAF * 0.5), Vector3(w, h, LEAF), 0.018, al(STEEL, 0.12), b)
+		# inside: a pan of steel, and round it the seal that closes on the frame
+		F.board(s, at * Vector3(mx, h * 0.5, -LEAF - 0.002), Vector3(w - 0.15, h - 0.15, 0.016), al(STEEL, 0.18), 1, 0.004, 0.0, b)
+		for x: float in [-1.0, 1.0]:
+			F.board(rubber, at * Vector3(mx + x * (w * 0.5 - 0.045), h * 0.5, -LEAF - 0.008), Vector3(0.05, h - 0.04, 0.034), BLACK, 1, 0.01, 0.0, b)
+		for y: float in [0.045, h - 0.045]:
+			F.board(rubber, at * Vector3(mx, y, -LEAF - 0.008), Vector3(w - 0.142, 0.05, 0.032), BLACK, 0, 0.01, 0.0, b)
+		# a kick plate on both faces
+		F.board(s, at * Vector3(mx, 0.36, 0.003), Vector3(w - 0.08, 0.52, 0.012), al(DARK_STEEL, 0.1), 0, 0.003, 0.0, b)
+		F.board(s, at * Vector3(mx, 0.36, -LEAF - 0.012), Vector3(w - 0.24, 0.46, 0.01), al(DARK_STEEL, 0.1), 0, 0.003, 0.0, b)
+		for y: float in [0.42, h - 0.42]:   # hinges: a strap over the leaf, a knuckle, a block on the wall
+			F.board(s, at * Vector3(sg * 0.21, y, 0.011), Vector3(0.36, 0.1, 0.026), al(STEEL, 0.5), 0, 0.008, 0.0, b)
+			FK.sweep(s, [at * Vector3(0, y - 0.09, 0), at * Vector3(0, y + 0.09, 0)], [0.028, 0.028], al(STEEL, 0.5), 12)
+			F.board(s, Vector3(at.origin.x - sg * 0.01, at.origin.y + y, HT + 0.07), Vector3(0.05, 0.13, 0.15), al(STEEL, 0.4), 1, 0.006, 0.0)
+		# the latch: a pull outside, and inside the knob to push for anyone shut in, bright enough to find in the dark
+		var lx := edge - sg * 0.14
+		F.board(s, at * Vector3(lx, 1.1, 0.011), Vector3(0.1, 0.34, 0.03), al(STEEL, 0.5), 1, 0.01, 0.0, b)
+		FK.sweep(s, [at * Vector3(lx, 1.2, 0.02), at * Vector3(lx - sg * 0.02, 1.18, 0.085), at * Vector3(lx - sg * 0.27, 1.08, 0.095)], [0.018, 0.018, 0.021], al(STEEL, 0.7), 10)
+		F.board(s, at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.014), Vector3(0.13, 0.2, 0.014), al(STEEL, 0.5), 1, 0.005, 0.0, b)
+		FK.sweep(s, [at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.018), at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.065)], [0.014, 0.014], al(STEEL, 0.7), 10)
+		FK.sweep(rubber, [at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.06), at * Vector3(lx - sg * 0.02, 1.1, -LEAF - 0.085)], [0.042, 0.042], RELEASE, 16)
+	if o.size.x <= 2.4:   # what the latch bites on, beside the frame
+		F.board(s, Vector3(o.size.x * 0.5 + 0.16, 1.125, HT + 0.06), Vector3(0.05, 0.2, 0.13), al(STEEL, 0.5), 1, 0.008, 0.0)
 
 
 # ---------------------------------------------------------------- ceilings (hung up from their origin, the underside)
