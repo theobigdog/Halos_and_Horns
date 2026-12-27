@@ -438,6 +438,7 @@ func _building(ben: Guest) -> void:
 	await pause(0.3)
 	net.start_building()
 	await wait_for(func(): return ben.editor != null)
+	net.build_set_can(ben.id, true)
 	var ed = main.editor
 	var many := []
 	for i in 300:

@@ -164,7 +164,8 @@ func _out(who: int) -> void:
 			net._out_of_room[k] = true
 	if not again:
 		net._keep_out(keys)
-	_gone.append(net.peers[who]["name"])
+	if not net.peers[who]["name"] in _gone:
+		_gone.append(net.peers[who]["name"])
 	_over("", true)
 	net.kick(who, "The others voted you out a second time, so you can't come back to this room." if again
 			else "The others voted you out. You can come back in %d seconds." % net.KICK_OUT, "was voted out")

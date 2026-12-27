@@ -1003,6 +1003,7 @@ func _building() -> void:
 	main.editor = ed
 	wire.sender = 3
 	wire.sent.clear()
+	net.build_can[3] = true
 	net.c_build_ops(JSON.stringify([{"o": "put", "id": "p0", "p": {"text": "x".repeat(210000)}}, {"o": "put", "id": "p9", "p": {}}]))
 	main.editor = kept
 	var back: Array = wire.sent.filter(func(m): return m[0] == 3 and m[1] == "s_build_ops")

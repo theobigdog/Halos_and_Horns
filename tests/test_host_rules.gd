@@ -31,6 +31,9 @@ class Wire extends MultiplayerAPIExtension:
 		return sender
 	func _get_unique_id() -> int:
 		return 1
+	var line: MultiplayerPeer = null   # a guest's to the host
+	func _get_multiplayer_peer() -> MultiplayerPeer:
+		return line
 
 
 func check(cond: bool, what: String) -> void:
@@ -213,7 +216,8 @@ func _visitors() -> void:
 # ---------------------------------------------------------------- kicks
 
 func _buttons() -> Array:
-	main.players_panel.open()
+	if not main.players_panel.panel.visible:
+		main.players_panel.open()
 	main.players_panel._shown = ""
 	for c in main.players_panel._rows.get_children():
 		c.free()
@@ -291,6 +295,7 @@ func _kicks() -> void:
 	main._kick_button.pressed.emit()
 	check(net.peers[3].has("kicked") and not net.peers[4].has("kicked"), "...who is the one that goes")
 	table(3)
+	main.online_scoreboard([["P1", "", 0, [], false, false, true], ["P2", "", 9, [], false, true, false], ["P3", "", 9, [], false, false, false]])
 	check(main._chat_command("/kick P3") and net.peers[3].has("kicked"), "/kick")
 	main.players_panel.close()
 
@@ -371,10 +376,9 @@ func _vote_rules() -> void:
 	goes(13)
 	later(500.0)
 	check(not hello(14, 3), "...out of this room for good, and not in the host's list")
-	var back: int = main._chat_lines.size() if "_chat_lines" in main else 0
 	kv.touched()
 	later(0.1)
-	check(main._chat_lines.size() > back and kv._gone.is_empty(), "the host is back, and reads who was voted out")
+	check("voted out: P3." in main._chat_lines[-1][0].text and kv._gone.is_empty(), "the host is back, and reads who was voted out")
 
 
 func _vote_ends() -> void:
@@ -431,6 +435,7 @@ func _vote_ends() -> void:
 func _bar() -> void:
 	table(4)
 	net.is_host = false
+	wire.line = OfflineMultiplayerPeer.new()
 	main._hide_menus()
 	var bar: Control = main.hud_layer.find_child("KickVoteBar", true, false)
 	net.kick_vote.told(true, [7, "P3", 1, 3, 24.0, 1])
