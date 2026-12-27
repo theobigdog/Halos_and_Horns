@@ -3892,6 +3892,11 @@ func _load_settings() -> void:
 	_auto_secs_pick.set_value_no_signal(clampi(int(_settings.get_value("host", "auto_secs", NetGame.NEXT_SECS)), NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX))
 	_auto_secs_pick.editable = _auto_next_pick.button_pressed
 	_next_map_pick.select(clampi(int(_settings.get_value("host", "next_map", MapVote.VOTE)), 0, MapVote.SURPRISE))
+	# New players are dealt two random starter sets a team (Ted, Dec 17), no choice to make. Before the look is read: what you
+	# don't own falls back to your starter set, and with none dealt yet that was Novice and Scamp for everyone (Dec 26).
+	var unl = load("res://scripts/unlocks.gd")
+	if unl.needs_starters():
+		unl.deal_starters()
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
 	_show_map_names.call_deferred()
@@ -4079,14 +4084,6 @@ func _show_menu(message: String) -> void:
 	blind_rect.visible = false
 	center_label.text = ""
 	_refresh_mouse()
-	# New players are dealt two random starter sets a team (Ted, Dec 17), no choice to make.
-	_deal_starters.call_deferred()
-
-
-func _deal_starters() -> void:
-	var unl = load("res://scripts/unlocks.gd")
-	if mode == "menu" and unl.needs_starters():
-		unl.deal_starters()
 
 
 func _hide_menus() -> void:
