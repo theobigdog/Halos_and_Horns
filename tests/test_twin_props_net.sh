@@ -58,7 +58,7 @@ alike() {   # two lists of sounds: the same ones, as loud, each within 0.2 s of 
 	[ -n "$1" ] && printf '%s\n%s\n' "$1" "$2" | awk '{for (i = 1; i <= NF; i++) a[NR, i] = $i; n[NR] = NF}
 		END {ok = n[1] == n[2]; for (i = 1; i <= n[1]; i++) {split(a[1, i], p, ":"); split(a[2, i], q, ":"); d = p[3] - q[3]; if (p[1] != q[1] || p[2] != q[2] || d > 2 || d < -2) ok = 0} exit !ok}'
 }
-TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 toy_chest_blue toy_chest_pink toy_train med_tankard@0.3"
+TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 toy_chest_blue toy_train toy_chest_pink med_tankard@0.3"
 for t in $TYPES; do
 	who="host Ben Cal"
 	[ $t = med_tankard@0.3 ] && who="$who Dee"

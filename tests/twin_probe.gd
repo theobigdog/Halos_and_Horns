@@ -9,9 +9,10 @@ const Animator = preload("res://scripts/prop_animator.gd")
 const HIDE := 143.0
 const FROM := 4.0
 const EACH := 6.0
+# (One button for all of them, so a chest stands shut before his turn only after an even number of presses: not two chests in a row.)
 const TYPES := ["sport_bicycle", "sport_tricycle", "clock_school_mounted", "clock_cuckoo_mounted", "clock_halo_mounted", "clock_horns_mounted",
 		"clock_grandfather", "clock_mantel", "clock_castle", "clock_angel", "clock_coffin", "cutlery_fork@0.25",
-		"toy_chest_blue", "toy_chest_pink", "toy_train", "med_tankard@0.3"]
+		"toy_chest_blue", "toy_train", "toy_chest_pink", "med_tankard@0.3"]
 const SMALL := {"chest": Vector3(-6, 0, 10), "train": Vector3(-2, 0, 10)}   # giants of the map's own, made small
 
 var main
