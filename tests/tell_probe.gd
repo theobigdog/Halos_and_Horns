@@ -11,13 +11,14 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const HIDE := 42.0
 const THERE := Vector3(6, 0, 0)      # where Ben is first...
 const NEXT := Vector3(6, 0, 8)       # ...and then
-# (each from well before it happens: a guest's clock is a little behind the host's)
+# (each from well before it happens till well before the next thing does: on a busy PC one game's clock is up to a second behind
+# or ahead of another's, and then he looked too late, when the disguise stood up again after "off")
 const LOOKS := {                     # what -> [from, to (s into the round), {who: number of the prop, -1: Ben}]
 	"onto": [5.4, 9.2, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
-	"off": [9.3, 14.0, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
-	"into": [21.2, 26.0, {"real crate": 3, "disguise crate": 5, "real barrel": 4, "disguise barrel": -1}],
-	"up": [26.2, 30.4, {"map crate": 7}],
-	"left": [30.6, 37.0, {"map crate": 7, "map barrel": -1}],
+	"off": [9.3, 13.0, {"real crate": 0, "disguise crate": 2, "real barrel": 1, "disguise barrel": -1}],
+	"into": [21.2, 25.3, {"real crate": 3, "disguise crate": 5, "real barrel": 4, "disguise barrel": -1}],
+	"up": [26.2, 29.8, {"map crate": 7}],
+	"left": [29.9, 37.0, {"map crate": 7, "map barrel": -1}],
 }
 
 var main
@@ -94,7 +95,7 @@ func step(p) -> void:
 			_stand(p, "next", NEXT)
 		if _once("take", t > 26.5):
 			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[6].global_position, 6)
-		if t > 31.0 and t < 33.0:
+		if t > 31.3 and t < 33.4:
 			_to(p, Vector3(0, 0, -8))
 
 
@@ -121,7 +122,7 @@ func _drawn(i: int) -> Variant:
 
 
 func _watch(t: float) -> void:
-	var now := Time.get_ticks_usec() / 1000000.0
+	var now := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)   # (not the wall clock: a busy PC stops a game for seconds)
 	for what: String in LOOKS:
 		var l: Array = LOOKS[what]
 		if t > l[0] and t < l[1]:
