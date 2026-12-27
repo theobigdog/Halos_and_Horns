@@ -18,9 +18,9 @@ const SPECS := {
 	"lost_suitcase_burgundy": ["Suitcase (burgundy)", Vector3(0.772, 0.546, 0.264), ["Furniture", "Decorations"]],
 	"lost_backpack_purple": ["Backpack", Vector3(0.444, 0.505, 0.361), ["Decorations"]],
 	"lost_backpack_olive": ["Rucksack", Vector3(0.435, 0.525, 0.365), ["Decorations"]],
-	"lost_socks_stripes": ["Rolled-up socks (stripes)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
-	"lost_socks_argyle": ["Rolled-up socks (argyle)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
-	"lost_socks_dots": ["Rolled-up socks (dots)", Vector3(0.444, 0.39, 0.41), ["Decorations"]],
+	"lost_socks_stripes": ["Rolled-up socks (stripes)", Vector3(0.473, 0.41, 0.475), ["Decorations"]],
+	"lost_socks_argyle": ["Rolled-up socks (argyle)", Vector3(0.473, 0.41, 0.475), ["Decorations"]],
+	"lost_socks_dots": ["Rolled-up socks (dots)", Vector3(0.473, 0.41, 0.475), ["Decorations"]],
 	"lost_marbles": ["Box of marbles", Vector3(0.461, 0.288, 0.403), ["Playground", "Decorations"]],
 }
 

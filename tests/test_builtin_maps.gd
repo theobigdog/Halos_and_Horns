@@ -367,12 +367,18 @@ func _take_over() -> void:
 	var n := 0
 	var wrong := []
 	var walled := []
+	var belts: Array = main.map_data["pieces"].filter(func(p): return p.get("kind", "") == "conveyor_belt").map(func(p): return MapData.vec(p["pos"]))
 	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
 		var want := MapData.vec(piece["pos"])
 		var prop: Node3D = null
 		for q in main.props:
 			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
 				prop = q
+		if prop == null and want.y > 0.3 and belts.any(func(b: Vector3) -> bool: return b.distance_to(want) < 12.0):   # (a belt has carried it along: it still stands as high)
+			for q in main.props:
+				if is_instance_valid(q) and q.is_in_group("prop") and q.get_meta("prop_type") == piece["prop"] and absf(q.global_position.y - want.y) < 0.2 and belts.any(func(b: Vector3) -> bool: return b.distance_to(q.global_position) < 12.0):
+					prop = q
+					break
 		if prop == null:
 			wrong.append("%s at %s: not there" % [piece["prop"], piece["pos"]])
 			continue

@@ -658,6 +658,7 @@ static func doors(k: Dictionary) -> void:
 		var lw := x1 - x0
 		var lh := h - 0.32
 		face(pt, leaf, Rect2(-lw * 0.5, 0.05, lw, lh), z + 0.1, RED, Vector2(9.0 + sg, 0.0), 0.6)
+		face(pt, leaf * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), Rect2(-lw * 0.5, 0.05, lw, lh), -z - 0.0997, RED, Vector2(9.0 + sg, 0.0), 0.6)
 		for y: float in [0.16, lh * 0.5, lh - 0.06]:   # white ledges, and a brace in each half
 			F.board(tb, leaf * Vector3(0, y, z + 0.125), Vector3(lw, 0.19, 0.05), LIME, 0, 0.006, 0.0)
 		for s2: float in [-1.0, 1.0]:

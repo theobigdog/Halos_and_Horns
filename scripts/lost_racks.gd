@@ -116,8 +116,9 @@ static func _tag(k: Dictionary, at: Vector3, sg: float, lean: float) -> void:
 	var pts := [Vector2(-0.045, -0.24), Vector2(0.045, -0.24), Vector2(0.045, -0.09), Vector2(0.022, -0.062), Vector2(-0.022, -0.062), Vector2(-0.045, -0.09)]
 	Barn.shape(st, xf, pts, 0.008, PAPER)
 	pts.reverse()
-	Barn.shape(st, xf * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), pts.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y)), -0.006, PAPER.darkened(0.2))
+	Barn.shape(st, xf * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), pts.map(func(p: Vector2) -> Vector2: return Vector2(-p.x, p.y)), -0.0077, PAPER.darkened(0.2))   # (its two sides lie together: no slit to look into)
 	Barn.face(st, xf, Rect2(-0.0025, -0.075, 0.005, 0.075), 0.0095, Color(0.5, 0.36, 0.22, 1.0))
+	Barn.face(st, xf * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), Rect2(-0.0025, -0.075, 0.005, 0.075), -0.0092, Color(0.5, 0.36, 0.22, 1.0))
 	for i in 3:
 		Barn.face(st, xf, Rect2(-0.03, -0.2 + i * 0.03, 0.06 - 0.018 * (i % 2), 0.006), 0.0092, Color(0.3, 0.26, 0.24, 1.0))
 

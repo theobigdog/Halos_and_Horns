@@ -251,15 +251,15 @@ func _big_things() -> void:
 	k.b("folding_table", 18.9, -19.6, 0, {"loose": true})
 	k.b("folding_table", 26.9, -16.5, 90, {"look": 7, "loose": true})
 	# rugs: whatever was lost with a floor under it. Fixed, much larger than the ones one can be
-	rug("rug_rectangle_stripes_A", 0.0, 17.45, 0, 6, 2.7, 0.95)                    # the clerk's runner
+	rug("rug_oval_A", 0.0, 17.45, 0, 8, 2.7, 1.05)                    # the clerk's runner
 	rug("rug_oval_A", 7.5, 17.0, 0, 9, 1.35, 1.5)                                  # ...and the corner to wait in
 	rug("rug_oval_B", -21.7, 17.9, 0, 7, 1.6, 1.75)                                # Lost Sleep: ghost stories round a lantern
-	rug("rug_rectangle_A", -13.9, 17.9, 0, 10, 1.7, 1.75)                          # the pillow fight
-	rug("rug_oval_A", -26.4, 17.4, 90, 8, 1.1, 1.2)                                # the reading corner
-	rug("rug_rectangle_B", -23.3, -19.6, 12, 2, 1.55, 1.7)                         # Lost at Sea: a living room adrift
+	rug("rug_oval_A", -13.9, 17.9, 0, 2, 1.9, 1.95)                          # the pillow fight
+	rug("rug_oval_A", -26.4, 17.4, 90, 4, 1.1, 1.2)                                # the reading corner
+	rug("rug_oval_B", -23.3, -19.6, 12, 1, 1.75, 1.95)                         # Lost at Sea: a living room adrift
 	rug("rug_oval_B", 7.6, -21.9, 0, 4, 1.1, 0.9)                                  # Lost Way: somebody settled down here
-	rug("rug_rectangle_A", 22.1, 2.6, 90, 1, 2.2, 1.15)                            # Lost Battles: the battlefield
-	rug("rug_rectangle_B", 12.4, 17.4, 90, 8, 1.2, 1.1)                            # Lost Appetite: the corner for afterwards
+	rug("rug_oval_B", 22.1, 3.0, 90, 3, 3.0, 1.3)                            # Lost Battles: the battlefield
+	rug("rug_oval_B", 11.6, 17.3, 90, 9, 1.35, 1.15)                            # Lost Appetite: the corner for afterwards
 	# a wood of road signs
 	var kinds := ["sign_stop", "sign_yield", "sign_noentry", "sign_oneway", "sign_deadend", "sign_crossing", "sign_railroad", "sign_noparking", "sign_demons", "sign_speed"]
 	var spots := [[-9.6, -19.3], [-7.4, -17.8], [-10.0, -16.4], [-4.9, -19.6], [-6.7, -14.9], [-3.2, -16.6], [-1.5, -19.6], [-3.6, -14.0], [-1.1, -15.4], [1.3, -17.7], [2.2, -14.6], [4.0, -18.4], [-9.4, -13.2], [4.6, -15.6], [-1.9, -12.9], [-2.2, -21.6], [-7.6, -21.0]]
@@ -285,7 +285,6 @@ func _lamps() -> void:
 # 180 north, 270 west (a bed looks toward its foot).
 const FRONT := {"sport_tricycle": 270.0}
 const TOP := 0.76                # on a table or a bedside cabinet
-const BED := 0.5                 # on a bed
 const SORT := 0.8                # on a folding table
 
 # What lies on a rack. A rack is [x, z, yaw, look, width]; its bays count along its own x; `side` 1 is its front half, -1 its back half, 0 the middle.
@@ -371,7 +370,7 @@ func _c_sleep() -> void:
 		group([["furniture/cabinet_small", x, 12.6, 0], ["furniture/lamp_table", x, 12.6, 0, TOP]])
 	group([
 		# tucked in: a surfboard's worth of ducks, somebody's accordion, a knight's shield
-		["plush_raccoon", -26.8, 22.9, 190, BED], ["pool_ducky_yellow", -15.6, 22.9, 175, BED], ["pool_ducky_yellow", -14.9, 22.8, 185, BED], ["band_accordion", -20.5, 13.2, 20, BED],
+		["plush_raccoon", -26.8, 21.1, 190], ["pool_ducky_yellow", -15.45, 21.1, 175], ["pool_ducky_yellow", -14.7, 21.05, 185], ["band_accordion", -20.5, 15.1, 20],
 		# socks beside the beds, where they were taken off
 		["lost_socks_stripes", -25.6, 21.4, 40], ["lost_socks_argyle", -17.2, 21.6, 120], ["lost_socks_argyle", -21.7, 14.4, 10], ["lost_socks_stripes", -13.7, 14.5, 80],
 		# ghost stories: a lantern on the rug, everybody round it, a pillow each
@@ -382,7 +381,7 @@ func _c_sleep() -> void:
 		# somebody waits up in the corner
 		["rocking_chair", -26.5, 17.5, 70], ["furniture/lamp_standing", -27.3, 16.1, 90], ["furniture/cabinet_small", -27.4, 18.9, 90], ["restaurant/plate_dirty", -27.4, 18.9, 0, TOP],
 		# strayed: luggage at the foot of a bed, a board that needed a rest, a tricycle that was here first
-		["dungeon/trunk_medium_A", -24.0, 20.6, 182], ["lost_suitcase_teal", -22.6, 21.9, 175], ["lost_umbrella_yellow", -27.0, 20.3, 60], ["sport_tricycle", -19.3, 15.7, 35], ["beach_surfboard", -10.6, 17.35, 270], ["weapon_shield_heater", -11.9, 22.5, 0, BED],
+		["dungeon/trunk_medium_A", -24.0, 20.6, 182], ["lost_suitcase_teal", -22.6, 21.9, 175], ["lost_umbrella_yellow", -27.0, 20.3, 60], ["sport_tricycle", -19.3, 15.7, 35], ["beach_surfboard", -10.6, 17.35, 270], ["weapon_shield_heater", -11.9, 21.1, 0],
 		["furniture/armchair", -11.2, 16.0, 250],
 	])
 
