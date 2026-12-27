@@ -32,7 +32,7 @@ static func material(bucket: String) -> Material:
 		"i":
 			if not _mats.has(bucket):
 				var m := ShaderMaterial.new()
-				m.shader = (FK.material("x_leaf" if bucket in ["i_grown", "i_came"] else "x_iron") as ShaderMaterial).shader   # (the kit's own: nothing new to warm up; what grows is seen from both sides)
+				m.shader = FK.shader(MODES[bucket], bucket in ["i_grown", "i_came"])   # (what grows is seen from both sides)
 				m.set_shader_parameter("mode", MODES[bucket])
 				_mats[bucket] = m
 			return _mats[bucket]

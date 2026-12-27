@@ -45,7 +45,7 @@ static func material(bucket: String) -> Material:
 		return Street.material(b)   # (the kit's and the street's)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_moist") as ShaderMaterial).shader   # (the kit's one shader: nothing new to warm up)
+		m.shader = FK.shader(MODES[b])
 		m.set_shader_parameter("mode", MODES[b])
 		_mats[b] = m
 	return _mats[b]
