@@ -44,10 +44,10 @@ const MOODS := {
 	# Lost & Found (Dec 26): a great barn at noon. The sun stands almost overhead, comes in at the round skylight and the roof lights and lies in pools
 	# on the floor; what it doesn't reach is warm and dim, lit by timber and whitewash, never blue.
 	"lost_noon": {"time": "any", "weather": "any",
-		"look": {"sun_rot": -76.0, "sun_color": Color(1.0, 0.93, 0.78), "sun_energy": 3.4, "fill": 0.1, "fill_color": Color(1.0, 0.9, 0.76),
+		"look": {"sun_rot": -76.0, "sun_color": Color(1.0, 0.9, 0.7), "sun_energy": 4.6, "fill": 0.1, "fill_color": Color(1.0, 0.9, 0.76),
 			"top": Color(0.5, 0.46, 0.4), "mid": Color(0.52, 0.46, 0.38), "horizon": Color(0.56, 0.47, 0.37), "ground": Color(0.42, 0.34, 0.26),
-			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.8, "fog": Color(0.62, 0.54, 0.42), "exposure": 1.05, "mist": Color(1.0, 0.92, 0.76), "stars": 0.0,
-			"reach": 76.0, "bare_sun": 0.16},
+			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.6, "fog": Color(0.62, 0.54, 0.42), "exposure": 1.05, "mist": Color(1.0, 0.92, 0.76), "stars": 0.0,
+			"reach": 76.0, "bare_sun": 0.2},
 		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 1.0, "fog": 0.5}},
 }
 

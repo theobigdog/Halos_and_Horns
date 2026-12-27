@@ -22,19 +22,22 @@ const RIDGE := 11.6
 const POSTS := [-21.0, -14.0, -7.0, 7.0, 14.0, 21.0]
 const BAYS := [-24.5, -17.5, -10.5, -3.0, 3.0, 10.5, 17.5, 24.5]   # the roof lights' middles
 const LIGHT := Vector2(1.5, 3.2)         # a roof light
+const NAVE_BAYS := [-24.5, -17.5, -10.5, 10.5, 17.5, 24.5]   # ...and those in the nave, either side of the ridge, over the racks
+const NAVE_LIGHT := 6.9                  # (their middle, z)
 const EYE := Vector2(0.0, -1.0)          # the round skylight's middle (x, z)
 const EYE_R := 4.55
 const DADO := 1.25                       # how high the red goes
 const TOP := 12.75
+const SUN := Vector2(0.125, 0.216)        # how far its light goes sideways a meter down, toward -x and -z (map_moods.gd "lost_noon": 76 degrees up)
 const BARN := Vector3(56.8, TOP, 48.8)
 const DOORS := Vector3(4.7, 4.5, 0.24)
 
-const HONEY := Color(0.74, 0.545, 0.335, 1.0)
-const HONEY_DARK := Color(0.6, 0.42, 0.25, 1.0)
-const ROOFING := Color(0.79, 0.61, 0.4, 0.0)
+const HONEY := Color(0.73, 0.57, 0.39, 1.0)
+const HONEY_DARK := Color(0.56, 0.41, 0.265, 1.0)
+const ROOFING := Color(0.66, 0.53, 0.385, 0.0)
 const LIME := Color(0.915, 0.895, 0.835, 1.0)
 const RED := Color(0.62, 0.155, 0.115, 1.0)
-const CONCRETE := Color(0.66, 0.635, 0.59, 1.0)
+const CONCRETE := Color(0.69, 0.645, 0.575, 1.0)
 const DARK := Color(0.09, 0.085, 0.085, 1.0)
 
 const HT := 0.08                         # half a free wall's thickness
@@ -45,9 +48,10 @@ const LANE_W := 1.6
 const LANE_TOP := 1.95
 
 
-static func roof_y(z: float) -> float:
+# (at the posts' line there are two roofs, one over the other: `aisle` asks for the lower one)
+static func roof_y(z: float, aisle := false) -> float:
 	z = absf(z)
-	return RIDGE - z * (RIDGE - SPRING) / NAVE if z <= NAVE else LEAN - (z - NAVE) * (LEAN - EAVES) / (HZ - NAVE)
+	return RIDGE - z * (RIDGE - SPRING) / NAVE if z <= NAVE and not aisle else LEAN - (z - NAVE) * (LEAN - EAVES) / (HZ - NAVE)
 
 
 # ---------------------------------------------------------------- small parts
@@ -148,7 +152,8 @@ static func _walls(k: Dictionary, whole: bool) -> void:
 			if sg > 0.0 and absf(x) < 2.6:
 				continue
 			var big := i % 2 == 0
-			F.board(tb, xf * Vector3(clampf(x, -HX + 0.1, HX - 0.1), (EAVES - 0.24) * 0.5, 0.075 if big else 0.055), Vector3(0.2 if big else 0.13, EAVES - 0.24, 0.15 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)
+			for dx: float in ([0.0] if big or (sg > 0.0 and absf(x) < 4.0) else [-0.95, 0.95]):   # (a window stands between two studs)
+				F.board(tb, xf * Vector3(clampf(x, -HX + 0.1, HX - 0.1) + dx, (EAVES - 0.24) * 0.5, 0.075 if big else 0.055), Vector3(0.2 if big else 0.13, EAVES - 0.24, 0.15 if big else 0.11), HONEY, 1, 0.01, 0.0, xf.basis)
 	for sg: float in [-1.0, 1.0]:
 		var xf := _gable(sg)
 		face(pt, xf, Rect2(-HZ, 0, HZ * 2.0, DADO), 0.0, RED, Vector2(40.0, 0.0), 0.3)
@@ -216,7 +221,7 @@ static func _trusses(k: Dictionary) -> void:
 			# an iron strap round the foot of the king post
 			F.board(FK.s(k, "lf_iron"), Vector3(x + sg * 0.128, SPRING + 0.1, 0), Vector3(0.012, 0.62, 0.09), DARK * Color(1.6, 1.6, 1.7, 0.5), 1, 0.002, 0.0)
 	for sg: float in [-1.0, 1.0]:   # purlins, and the ridge beam on both sides of the skylight
-		for z: float in [6.2, 9.1]:
+		for z: float in [4.6, 9.2]:
 			F.board(tb, Vector3(0, roof_y(z) - 0.09, sg * z), Vector3(HX * 2.0, 0.17, 0.14), HONEY, 0, 0.01, 0.0, Basis(Vector3.RIGHT, sg * atan2(RIDGE - SPRING, NAVE)))
 		for z: float in [15.7, 20.3]:
 			F.board(tb, Vector3(0, roof_y(z) - 0.09, sg * z), Vector3(HX * 2.0, 0.17, 0.14), HONEY, 0, 0.01, 0.0, Basis(Vector3.RIGHT, sg * atan2(LEAN - EAVES, HZ - NAVE)))
@@ -225,17 +230,18 @@ static func _trusses(k: Dictionary) -> void:
 
 static func _roof(k: Dictionary) -> void:
 	var st := FK.s(k, "lf_roof")
-	var c := func(x: float, z: float) -> Array: return [Vector3(x, roof_y(z), z), ROOFING, Vector2(z, x)]   # (the boards run up the slope)
-	var lay := func(x0: float, x1: float, a0: float, b0: float, a1: float, b1: float) -> void:   # between x0 (z a0..b0) and x1 (a1..b1), all on one slope
+	var lay := func(aisle: bool, x0: float, x1: float, a0: float, b0: float, a1: float, b1: float) -> void:   # between x0 (z a0..b0) and x1 (a1..b1), all on one slope
 		if maxf(b0 - a0, b1 - a1) > 0.001:
+			var c := func(x: float, z: float) -> Array: return [Vector3(x, roof_y(z, aisle), z), ROOFING, Vector2(z, x)]   # (the boards run up the slope)
 			FK.quad(st, c.call(x0, a0), c.call(x1, a1), c.call(x1, b1), c.call(x0, b0), Vector3.DOWN)
 	FK.grp(st, 0.2)
-	# the nave, a round hole in it
+	# the nave, a round hole in the middle of it
 	var cut := sqrt(EYE_R * EYE_R - EYE.y * EYE.y)   # (where the hole's rim crosses the ridge)
-	var xs := [-HX, -EYE_R]
+	var mid := 7.0
+	var xs := [-mid, -EYE_R]
 	for i in range(1, 24):
 		xs.append(-EYE_R * cos(PI * i / 24.0))
-	xs.append_array([EYE_R, HX, -cut, cut])
+	xs.append_array([EYE_R, mid, -cut, cut])
 	xs.sort()
 	for i in xs.size() - 1:
 		var x0: float = xs[i]
@@ -245,40 +251,49 @@ static func _roof(k: Dictionary) -> void:
 		var r0 := sqrt(maxf(EYE_R * EYE_R - x0 * x0, 0.0))
 		var r1 := sqrt(maxf(EYE_R * EYE_R - x1 * x1, 0.0))
 		if absf(x0 + x1) * 0.5 > EYE_R:
-			lay.call(x0, x1, -NAVE, 0.0, -NAVE, 0.0)
-			lay.call(x0, x1, 0.0, NAVE, 0.0, NAVE)
+			lay.call(false, x0, x1, -NAVE, 0.0, -NAVE, 0.0)
+			lay.call(false, x0, x1, 0.0, NAVE, 0.0, NAVE)
 			continue
-		lay.call(x0, x1, -NAVE, EYE.y - r0, -NAVE, EYE.y - r1)
+		lay.call(false, x0, x1, -NAVE, EYE.y - r0, -NAVE, EYE.y - r1)
 		if absf(x0 + x1) * 0.5 > cut:
-			lay.call(x0, x1, minf(EYE.y + r0, 0.0), 0.0, minf(EYE.y + r1, 0.0), 0.0)
-			lay.call(x0, x1, 0.0, NAVE, 0.0, NAVE)
+			lay.call(false, x0, x1, minf(EYE.y + r0, 0.0), 0.0, minf(EYE.y + r1, 0.0), 0.0)
+			lay.call(false, x0, x1, 0.0, NAVE, 0.0, NAVE)
 		else:
-			lay.call(x0, x1, maxf(EYE.y + r0, 0.0), NAVE, maxf(EYE.y + r1, 0.0), NAVE)
-	# the aisles, a light in every bay
-	var tb := FK.s(k, "lf_timber")
-	var sky := FK.s(k, "lf_sky")
-	var z0 := 18.0 - LIGHT.y * 0.5
-	var z1 := 18.0 + LIGHT.y * 0.5
+			lay.call(false, x0, x1, maxf(EYE.y + r0, 0.0), NAVE, maxf(EYE.y + r1, 0.0), NAVE)
+	# square lights: one in every bay of the aisles, and two in every bay of the nave but the middle one
 	for sg: float in [-1.0, 1.0]:
-		var at := -HX
-		for x: float in BAYS:
-			var l := x - LIGHT.x * 0.5
-			var r := x + LIGHT.x * 0.5
-			for q: Array in [[at, l, NAVE, HZ], [l, r, NAVE, z0], [l, r, z1, HZ]]:
-				lay.call(q[0], q[1], minf(sg * q[2], sg * q[3]), maxf(sg * q[2], sg * q[3]), minf(sg * q[2], sg * q[3]), maxf(sg * q[2], sg * q[3]))
-			at = r
-			var tilt := Basis(Vector3.RIGHT, sg * atan2(LEAN - EAVES, HZ - NAVE))
-			var mid := Vector3(x, roof_y(18.0), sg * 18.0)
-			for s: float in [-1.0, 1.0]:
-				F.board(tb, mid + tilt * Vector3(s * (LIGHT.x * 0.5 + 0.02), 0.06, 0), Vector3(0.07, 0.34, LIGHT.y + 0.1), LIME, 2, 0.008, 0.0, tilt)
-				F.board(tb, mid + tilt * Vector3(0, 0.06, s * (LIGHT.y * 0.5 + 0.02)), Vector3(LIGHT.x - 0.02, 0.34, 0.07), LIME, 0, 0.008, 0.0, tilt)
-			F.board(tb, mid + tilt * Vector3(0, 0.12, 0), Vector3(0.05, 0.07, LIGHT.y), LIME, 2, 0.006, 0.0, tilt)
-			for i in 3:
-				F.board(tb, mid + tilt * Vector3(0, 0.125, LIGHT.y * ((i + 1) / 4.0 - 0.5)), Vector3(LIGHT.x, 0.05, 0.04), LIME, 0, 0.006, 0.0, tilt)
-			FK.grp(sky)
-			var p := func(u: float, v: float) -> Array: return [mid + tilt * Vector3(LIGHT.x * (u - 0.5), 0.17, LIGHT.y * (v - 0.5)), Color(1, 1, 1, 0.6), Vector2(u * 2.0 + x * 2.0, v * 4.0 + sg * 9.0)]
-			FK.quad(sky, p.call(0.0, 0.0), p.call(1.0, 0.0), p.call(1.0, 1.0), p.call(0.0, 1.0), Vector3.DOWN)
-		lay.call(at, HX, minf(sg * NAVE, sg * HZ), maxf(sg * NAVE, sg * HZ), minf(sg * NAVE, sg * HZ), maxf(sg * NAVE, sg * HZ))
+		_lights(k, lay, true, sg, BAYS, -HX, HX, 18.0, NAVE, HZ)
+		_lights(k, lay, false, sg, NAVE_BAYS.slice(0, 3), -HX, -mid, NAVE_LIGHT, 0.0, NAVE)
+		_lights(k, lay, false, sg, NAVE_BAYS.slice(3), mid, HX, NAVE_LIGHT, 0.0, NAVE)
+
+
+# One slope's boards from x a to b and z near..far (on the side sg), with a light in the middle of each bay. Only its curb and the bar down its
+# middle throw a shadow: the thin ones come out as rows of dots on Low.
+static func _lights(k: Dictionary, lay: Callable, aisle: bool, sg: float, bays: Array, a: float, b: float, zm: float, near: float, far: float) -> void:
+	var tb := FK.s(k, "lf_timber")
+	var thin := FK.s(k, "lf_timber_small")
+	var sky := FK.s(k, "lf_sky")
+	var z0 := zm - LIGHT.y * 0.5
+	var z1 := zm + LIGHT.y * 0.5
+	var tilt := Basis(Vector3.RIGHT, sg * (atan2(LEAN - EAVES, HZ - NAVE) if aisle else atan2(RIDGE - SPRING, NAVE)))
+	var at := a
+	for x: float in bays:
+		var l := x - LIGHT.x * 0.5
+		var r := x + LIGHT.x * 0.5
+		for q: Array in [[at, l, near, far], [l, r, near, z0], [l, r, z1, far]]:
+			lay.call(aisle, q[0], q[1], minf(sg * q[2], sg * q[3]), maxf(sg * q[2], sg * q[3]), minf(sg * q[2], sg * q[3]), maxf(sg * q[2], sg * q[3]))
+		at = r
+		var mid := Vector3(x, roof_y(zm, aisle), sg * zm)
+		for s: float in [-1.0, 1.0]:
+			F.board(tb, mid + tilt * Vector3(s * (LIGHT.x * 0.5 + 0.02), 0.06, 0), Vector3(0.07, 0.34, LIGHT.y + 0.1), LIME, 2, 0.008, 0.0, tilt)
+			F.board(tb, mid + tilt * Vector3(0, 0.06, s * (LIGHT.y * 0.5 + 0.02)), Vector3(LIGHT.x - 0.02, 0.34, 0.07), LIME, 0, 0.008, 0.0, tilt)
+		F.board(tb, mid + tilt * Vector3(0, 0.12, 0), Vector3(0.09, 0.07, LIGHT.y), LIME, 2, 0.006, 0.0, tilt)
+		for i in 3:
+			F.board(thin, mid + tilt * Vector3(0, 0.125, LIGHT.y * ((i + 1) / 4.0 - 0.5)), Vector3(LIGHT.x, 0.05, 0.04), LIME, 0, 0.006, 0.0, tilt)
+		FK.grp(sky)
+		var p := func(u: float, v: float) -> Array: return [mid + tilt * Vector3(LIGHT.x * (u - 0.5), 0.17, LIGHT.y * (v - 0.5)), Color(1, 1, 1, 0.6), Vector2(u * 2.0 + x * 2.0, v * 4.0 + sg * 9.0 + (0.0 if aisle else 40.0))]
+		FK.quad(sky, p.call(0.0, 0.0), p.call(1.0, 0.0), p.call(1.0, 1.0), p.call(0.0, 1.0), Vector3.DOWN)
+	lay.call(aisle, at, b, minf(sg * near, sg * far), maxf(sg * near, sg * far), minf(sg * near, sg * far), maxf(sg * near, sg * far))
 
 
 # The round skylight over the mountain: a deep hoop through the ridge, sixteen ribs up to a hub, two rings of panes.
@@ -311,6 +326,7 @@ static func _eye(k: Dictionary) -> void:
 		var t := TAU * (i + 0.5) / 16.0
 		var d := Vector3(cos(t), 0, sin(t))
 		beam(tb, mid + d * 0.55 + Vector3.UP * (float(up.call(0.55)) - 0.07), mid + d * (EYE_R - 0.12) + Vector3.UP * (float(up.call(EYE_R)) - 0.07), 0.07, 0.14, LIME, 0.0)
+	_beam(k)
 	var sky := FK.s(k, "lf_sky")
 	FK.grp(sky)
 	for i in 32:
@@ -321,6 +337,21 @@ static func _eye(k: Dictionary) -> void:
 				FK.tri(sky, pt.call(0.0, i), pt.call(rs[1], i), pt.call(rs[1], i + 1), Vector3.DOWN)
 			else:
 				FK.quad(sky, pt.call(rs[j], i), pt.call(rs[j + 1], i), pt.call(rs[j + 1], i + 1), pt.call(rs[j], i + 1), Vector3.DOWN)
+
+
+# The noon that comes down through it, as haze shows it: a leaning column round the mountain's top, gone before it touches anything one walks on.
+# On every setting (the haze itself is only there on High). UV.y: 1 at the glass, 0 at its foot.
+static func _beam(k: Dictionary) -> void:
+	var st := FK.s(k, "lf_beam")
+	FK.grp(st)
+	var at := func(i: int, t: float) -> Array:
+		var a := TAU * i / 40.0
+		var down := lerpf(9.6, 0.0, t)
+		return [Vector3(EYE.x + cos(a) * (EYE_R - 0.35) - down * SUN.x, 11.9 - down, EYE.y + sin(a) * (EYE_R - 0.35) - down * SUN.y), Color(1, 1, 1, 1), Vector2(i / 40.0, t)]
+	for i in 40:
+		for j in 4:
+			var m := TAU * (i + 0.5) / 40.0
+			FK.quad(st, at.call(i, j / 4.0), at.call(i + 1, j / 4.0), at.call(i + 1, (j + 1) / 4.0), at.call(i, (j + 1) / 4.0), Vector3(cos(m), 0, sin(m)))
 
 
 static func barn_solids(whole: bool) -> Array:

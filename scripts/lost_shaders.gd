@@ -9,7 +9,7 @@ const MS = preload("res://scripts/museum_room_shaders.gd")   # (its noise and it
 
 # Surfaces that are the kits' own.
 const SAME := {"lf_brass": "x_gilt", "lf_iron": "x_iron", "lf_lacquer": "x_lacquer", "lf_wood": "x_boards", "lf_canvas": "x_cloth", "lf_rope": "x_rope"}
-const NO_SHADOW := ["lf_sky", "lf_floor", "lf_small"]
+const NO_SHADOW := ["lf_sky", "lf_beam", "lf_floor", "lf_small"]
 const BOTH := ["lf_paint", "lf_roof"]                         # (their backs are toward the sun: they throw a shadow from either side)
 
 const BODY := {
@@ -31,7 +31,7 @@ const BODY := {
 	paint *= 1.0 - 0.13 * foot * fb2(vec2(u * 1.7, v * 6.0));
 	col = mix(paint, wood, bare * near * 0.85);
 	float gap = 1.0 - smoothstep(0.0025, 0.0055 + far, edge);
-	col *= 1.0 - 0.72 * gap * seen(4.0, far);
+	col *= 1.0 - 0.5 * gap * seen(9.0, far);
 	vec2 nail = vec2(abs(bf - 0.5) * 0.19 - 0.055, (fract(v / 1.15 + 0.3) - 0.5) * 1.15);
 	float head = 1.0 - smoothstep(0.0035, 0.0055, length(nail));
 	col = mix(col, vec3(0.3, 0.24, 0.2), head * 0.6 * seen(60.0, far));
@@ -57,7 +57,7 @@ const BODY := {
 		float line_ = abs(v - (h2(vec2(cell, 3.0 + sd * 50.0)) - 0.5) * 0.16 - 0.012 * sin(u * 2.3 + cell));
 		float wide = 0.0035 * smoothstep(0.0, 0.3, along) * smoothstep(1.0, 0.6, along) * step(0.45, h2(vec2(cell, 9.0 + sd * 31.0)));
 		float crack = (1.0 - smoothstep(wide * 0.5, wide + 0.001 + far, line_)) * step(0.0005, wide);
-		col *= 1.0 - 0.6 * crack * seen(35.0, far);
+		col *= 1.0 - 0.42 * crack * seen(45.0, far);
 		nn = tip(nn, VERTEX, UV, vec2(0.0, (grain - 0.5) * 0.12) * seen(23.0, far));
 	}
 	col = mix(col * 1.16 + 0.035, col, smoothstep(0.0, 0.8, al));
@@ -81,7 +81,7 @@ const BODY := {
 	col *= 0.93 + 0.14 * fb2(UV * 0.5 + 4.0);
 	float worn = al * smoothstep(0.42, 0.75, fb2(UV * vec2(0.7, 0.9) + 9.0));
 	col = mix(col, vec3(dot(col, vec3(0.34))) * vec3(1.13, 1.06, 0.95) + 0.05, worn * 0.5);
-	col *= 1.0 - 0.74 * (1.0 - smoothstep(0.002, 0.005 + far, edge)) * seen(4.0, far);
+	col *= 1.0 - 0.5 * (1.0 - smoothstep(0.002, 0.005 + far, edge)) * seen(9.0, far);
 	nn = tip(nn, VERTEX, UV, vec2(0.0, (bf < 0.5 ? -1.0 : 1.0) * (1.0 - smoothstep(0.002, 0.012, min(bf, 1.0 - bf) * w_)) * 0.45 + (own - 0.5) * 0.03 + (grain - 0.5) * 0.08) * seen(7.0, far));
 	rough = 0.78 - 0.16 * worn;
 	spec = 0.22;
@@ -97,13 +97,15 @@ const BODY := {
 	float mid_ = fb2(p * 1.9 + h2(si) * 30.0);
 	float grit = n2(p * 95.0);
 	float dots_ = n2(p * 41.0 + 7.0);
-	col *= 0.86 + 0.17 * big + 0.12 * (mid_ - 0.5) + 0.05 * (h2(si + 3.0) - 0.5) + 0.07 * (grit - 0.5) * seen(95.0, far) + 0.09 * (smoothstep(0.72, 0.8, dots_) - 0.1) * seen(41.0, far);
+	col *= 0.86 + 0.17 * big + 0.12 * (mid_ - 0.5) + 0.05 * (h2(si + 3.0) - 0.5) + 0.07 * (grit - 0.5) * seen(95.0, far) + 0.035 * (smoothstep(0.66, 0.86, dots_) - 0.1) * seen(41.0, far);
 	float stain = smoothstep(0.6, 0.78, fb2(p * 0.85 + 21.0));
 	col *= 1.0 - 0.13 * stain;
 	float shine = smoothstep(0.35, 0.7, fb2(p * vec2(0.5, 0.55) + 13.0));
 	// cracks: where two slow noises meet
-	float cr = abs(n2(p * 0.62 + n2(p * 2.1) * 0.55 + 40.0) - 0.5);
-	col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0015, 0.004 + far * 0.6, cr)) * step(0.55, n2(p * 0.21 + 3.0)) * seen(8.0, far);
+	float cn = n2(p * 0.62 + n2(p * 2.1) * 0.55 + 40.0);
+	float cs = fwidth(cn) / max(far, 0.00001);   // (how steep: where the noise lies flat a crack would be a puddle)
+	float cr = abs(cn - 0.5) / max(cs, 0.3);
+	col *= 1.0 - 0.34 * (1.0 - smoothstep(0.001, 0.0025 + far * 0.8, cr)) * smoothstep(0.3, 0.6, cs) * smoothstep(0.6, 0.66, n2(p * 0.21 + 3.0)) * seen(30.0, far);
 	// lanes, and arrows on them that never agree
 	float lane = 9.0;
 	lane = min(lane, max(abs(p.y - 10.75) - 0.045, abs(p.x) - 27.4));
@@ -126,8 +128,8 @@ const BODY := {
 	float kept = smoothstep(0.32, 0.46, fb2(p * 3.1 + 60.0) * 0.7 + grit * 0.18 + 0.12);
 	float on_ = (1.0 - smoothstep(-far * 0.5, 0.004 + far * 0.7, mark)) * kept;
 	col = mix(col, mix(vec3(0.87, 0.66, 0.16), vec3(0.88, 0.86, 0.79), step(arrow, lane)) * (0.92 + 0.12 * mid_), on_ * 0.82);
-	float g_ = 1.0 - smoothstep(0.004, 0.009 + far, joint);
-	col *= 1.0 - 0.5 * g_ * seen(3.0, far);
+	float g_ = 1.0 - smoothstep(0.004, 0.008 + far * 0.8, joint);
+	col *= 1.0 - 0.36 * g_ * seen(12.0, far);
 	nn = tip(nn, VERTEX, UV, vec2(n2(p * 30.0 + 1.7) - n2(p * 30.0), n2(p * 30.0 + vec2(5.1, 1.2)) - n2(p * 30.0 + 3.0)) * 0.02 * seen(30.0, far));
 	rough = mix(0.72, 0.42, shine * (1.0 - stain * 0.5));
 	spec = 0.34;
@@ -161,7 +163,20 @@ void fragment() {
 	c = mix(c, vec3(0.86, 0.85, 0.78), (1.0 - smoothstep(0.0, 0.2, rim)) * 0.4 * COLOR.a + 0.05);
 	c *= 0.94 + 0.1 * h2(id + 21.0);
 	c = c * COLOR.rgb + vec3(0.5, 0.5, 0.45) * pow(1.0 - face, 3.0) * 0.25;
-	ALBEDO = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(2.2));
+	ALBEDO = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(2.2)) * 1.5;   // (the brightest thing in the hall)
+}
+"""
+
+# The column of noon under the round skylight (lost_barn.gd _beam): brighter where one looks through more of it, dust turning slowly in it.
+const BEAM := """
+void fragment() {
+	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float through = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float a = UV.x * 6.2832;
+	float dust = fb2(vec2(cos(a), sin(a)) * 2.6 + vec2(at.y * 0.35, at.y * 0.2 - TIME * 0.045));
+	float s = pow(through, 1.7) * smoothstep(0.0, 0.55, UV.y) * (1.0 - 0.45 * smoothstep(0.75, 1.0, UV.y)) * (0.62 + 0.76 * dust);
+	s *= smoothstep(0.6, 2.4, length(VERTEX));   // (not a sheet in one's face)
+	ALBEDO = vec3(1.0, 0.86, 0.6) * s * 0.17;
 }
 """
 
@@ -177,10 +192,10 @@ static func material(b: String) -> Material:
 	if SAME.has(b):
 		return WD.material(SAME[b])
 	if not _mats.has(b):
-		var sky := b == "lf_sky"
+		var bare := {"lf_sky": [SKY, "unshaded, cull_disabled, shadows_disabled"], "lf_beam": [BEAM, "unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, fog_disabled"]}
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % ("unshaded, cull_disabled, shadows_disabled" if sky else "diffuse_burley, cull_back") + MS.FUNCS + (SKY if sky else MS.FRAG.replace("BODY", BODY[b]))
+		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % (bare[b][1] if bare.has(b) else "diffuse_burley, cull_back") + MS.FUNCS + (bare[b][0] if bare.has(b) else MS.FRAG.replace("BODY", BODY[b]))
 		_mats[b] = m
 	return _mats[b]
 
@@ -195,4 +210,4 @@ static func dress(mi: MeshInstance3D, b: String) -> void:
 
 # (fx_warmup.gd: one of each shader made here)
 static func materials() -> Array:
-	return (BODY.keys() + ["lf_sky"] + SAME.keys()).map(material)
+	return (BODY.keys() + ["lf_sky", "lf_beam"] + SAME.keys()).map(material)

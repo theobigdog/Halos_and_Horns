@@ -1,7 +1,7 @@
 # Draws any map file with the game's own sky, weather and graphics settings, at 1600 x 900. Run hidden (one render at a time, never a window):
 #   tools\render_hidden.ps1 -s res://tools/new_maps/view.gd '--' --map=res://tools/previews/cloud_nine.json --out=cloud_nine '--shots=above;top;door:0,1.7,30>0,3,0@72'
 # A shot is above (from the south-east, all of it), top (straight down, a plan), or name:eye>target@field of view. Changes go after a "|":
-# door:0,1.7,30>0,3,0@72|low|night|fog. --cut=3.5 leaves out every piece that stands higher than that (to see into rooms).
+# door:0,1.7,30>0,3,0@72|low|night|fog (or potato, medium). --cut=3.5 leaves out every piece that stands higher than that (to see into rooms).
 # name~x,y,z,yaw,pitch@a (or @d) is the view of an angel (a demon) standing there, through the game's own camera behind them.
 # ...|ssao_enabled=false: any setting of the Environment (it stays that way for the shots after it).
 # Writes tools/previews/<out>_<shot>.png.
@@ -97,9 +97,12 @@ func _go() -> void:
 			_look(_v(spec.get_slice(">", 0)), _v(spec.get_slice(">", 1).get_slice("@", 0)), float(spec.get_slice("@", 1)) if "@" in spec else 72.0)
 		var time: String = "night" if "night" in mods else "dusk" if "dusk" in mods else "day" if "day" in mods else str(m["time"])
 		var weather: String = "clear" if "clear" in mods else "fog" if "fog" in mods else str(m["weather"])
+		graphics.potato = "potato" in mods
 		graphics.set_time_of_day(time)
 		graphics.set_weather(weather)
-		graphics.apply(0 if "low" in mods or args.has("low") else 1 if "medium" in mods else 2)
+		graphics.apply(0 if "low" in mods or "potato" in mods or args.has("low") else 1 if "medium" in mods else 2)
+		if "potato" in mods:   # (its sun may be weaker: map_moods.gd "bare_sun")
+			graphics.set_time_of_day(time)
 		for mod: String in mods.slice(1):
 			if "=" in mod:
 				graphics.env.set(mod.get_slice("=", 0), str_to_var(mod.get_slice("=", 1)))
