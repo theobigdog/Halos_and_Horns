@@ -16,7 +16,7 @@ building_owners 7 52
 builtin_maps 682 228
 cache_guard 12 1
 carried 20 104
-cheaters 103 13
+cheaters 130 13
 comeback.sh 29 352
 comeback.sh:relay 29 370
 copy_paste 16 21
@@ -27,8 +27,8 @@ crouch_look 387 71
 darkhouse 21 20
 darkhouse_day 65 24
 dec22_props 71 18
-decoy_net.sh 46 75
-decoy_net.sh:relay 46 95
+decoy_net.sh 96 100
+decoy_net.sh:relay 96 120
 demon_skills 27 25
 drop 29 29
 dungeon 24 13
@@ -37,7 +37,7 @@ edges 36 68
 effects 105 48
 even_pictures 6 40
 faces 852 685
-fair_doors 120 44
+fair_doors 132 25
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
@@ -55,9 +55,9 @@ guest_map 62 179
 heads 8 233
 home_facing 77 20
 honest_moves 72 173
-honest_things 223 149
+honest_things 235 200
 hoop_play 63 45
-host_checks 130 48
+host_checks 133 39
 hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
@@ -103,7 +103,7 @@ portals 34 106
 power 71 31
 practice_start 40 128
 prop_fit 47 32
-prop_tell 397 96
+prop_tell 657 125
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
 props 127 46

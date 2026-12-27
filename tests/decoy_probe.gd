@@ -7,13 +7,18 @@
 #   angel:    Cal runs into them (his own game says so, as if he had)
 #   shuts, opens: three doors: nobody in the first, Ben in the second and Abe in the third, both invisible
 #   disguise: Ben, a crate, lies on Abe the barrel, who slides out from under him as he did under the real one
+#   walk:     each demon walks into something, and his decoy beside him into another: Abe and his, crates, into crates; Ben and his, barrels, into books
+#   pass:     a fridge, Abe, Ben and Ben's decoy as fridges, each shoved into a crate as hard as an angel can: that goes as far
+#   own:      Abe's decoy walks into real books, Ben's into Ben, who looks like some
+#   plates:   then each of the two walks back, over a pressure plate
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Tell = preload("res://tests/tell_probe.gd")
+const Power = preload("res://scripts/power_links.gd")
 
-const HUNT := 36.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 61.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
 const X := -12.0
 const CRATES := [-3.0, -1.4]     # z of the real crate and of Abe's decoy...
 const BARRELS := [1.4, 3.0]      # ...of the real barrel and of Ben's
@@ -22,12 +27,22 @@ const STACK := Vector3(8, 0, 12)     # the map's barrel with a crate on it...
 const AGAIN := Vector3(8, 0, 17)     # ...and where Ben lies on Abe
 const SLIDE := 1.2           # m/s, for...
 const SLIDES := 2.5          # ...so many s
+const FRIDGE := "restaurant/fridge_B"
+const WALK := [Vector3(-18, 0, 8), Vector3(-18, 0, 10.5), Vector3(-18, 0, 13), Vector3(-18, 0, 15.5)]      # Abe, his decoy, Ben, his: each 2.5 m from what he walks into
+const PASS := [Vector3(-16, 0, -10.5), Vector3(-16, 0, -13), Vector3(-16, 0, -15.5)]      # Abe, Ben and his decoy, beside the real one
+const OWN := [Vector3(-18, 0, 18.5), Vector3(-18, 0, 21), Vector3(-15.5, 0, 21)]          # Abe's decoy, Ben's, and Ben
+const WALKS := 0.75          # s they walk
 const LOOKS := {             # what -> [from, to (s into the hunt), {who: number of the prop, or [form, near where]}]
 	"lies": [2.0, 7.0, {"real crate": 5}],
 	"into": [2.0, 5.4, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X, 0, 3)], "real crate": 2, "disguise crate": 3}],
 	"host": [5.5, 9.4, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X, 0, 3)], "real crate": 0, "disguise crate": ["crate", Vector3(X, 0, -1.4)]}],
 	"angel": [9.5, 14.0, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X + 1.5, 0, 3)], "real crate": 0, "disguise crate": ["crate", Vector3(X + 1.5, 0, -1.4)]}],
 	"lies ": [28.5, 33.5, {"disguise crate": ["crate", AGAIN + Vector3.UP]}],
+	"walk": [37.0, 41.0, {"real Abe": ["crate", WALK[0]], "disguise Abe": ["crate", WALK[1]], "real crate": 6, "disguise crate": 7,
+			"real Ben": ["barrel", WALK[2]], "disguise Ben": ["barrel", WALK[3]], "real books": 8, "disguise books": 9}],
+	"pass": [44.5, 48.5, {"real fridge": 10, "Abe fridge": [FRIDGE, PASS[0]], "Ben fridge": [FRIDGE, PASS[1]], "decoy fridge": [FRIDGE, PASS[2]],
+			"real crate": 11, "Abe crate": 12, "Ben crate": 13, "decoy crate": 14}],
+	"own": [52.5, 56.5, {"real books": 15, "disguise books": ["books", OWN[2]]}],
 }
 const SWINGS := {"shuts": [17.5, 20.0], "opens": [20.9, 23.0]}
 
@@ -73,7 +88,9 @@ func _demon(p, t: float) -> void:
 		p.minion.rotation.y = 0.0
 	if not abe and _once("crate", t > 25.0):
 		p.force_possess("crate")
-	if t > 1.0:
+	if t > 34.0:
+		_walkers(p, t, abe)
+	elif t > 1.0:
 		_face(p)
 	if abe:
 		for from: Array in [[3.0, STACK], [29.5, AGAIN]]:
@@ -81,9 +98,50 @@ func _demon(p, t: float) -> void:
 				p.global_position.x = from[1].x + SLIDE * minf(t - from[0], SLIDES)
 
 
-func _face(p) -> void:
-	p.visual_root.rotation.y = 0.0
+func _face(p, turn := 0.0) -> void:
+	p.visual_root.rotation.y = turn
 	p.rotation.y = 0.0
+
+
+# The three later ones: they look like this from then, and send their decoy out there.
+func _walkers(p, t: float, abe: bool) -> void:
+	if _once("walkers", t > 34.4):
+		p.force_possess("crate" if abe else "barrel")
+	if _once("walkers' decoys", t > 35.4):
+		_send_out(p, "crate" if abe else "barrel", WALK[1 if abe else 3])
+	if _once("fridges", t > 41.6):
+		p.force_possess(FRIDGE)
+	if _once("a fridge of a decoy", t > 42.6) and not abe:
+		_send_out(p, FRIDGE, PASS[2], 0.0)
+	if _once("books", t > 49.2) and not abe:
+		p.force_possess("books")
+	if _once("the last decoys", t > 50.2):
+		_send_out(p, "crate", OWN[0 if abe else 1])
+	var walking := t > 38.0 and t < 38.0 + WALKS
+	if walking:
+		p.test_input = {"dir": Vector2(1, 0)}
+		p.pivot.rotation.y = 0.0
+	elif t < 38.0 or t > 41.0:
+		_face(p, -PI / 2.0 if t < 41.0 else 0.0)
+	if _once("over the plates", t > 56.8) and is_instance_valid(p.minion):
+		p.minion.walk_to(Vector3(-21.6, 0, p.minion.global_position.z))
+	for from: float in [38.0, 53.5]:
+		if _once("off at %.0f" % from, t > from) and is_instance_valid(p.minion):
+			p.minion.walk_to(p.minion.global_position + Vector3(40, 0, 0))
+			if from > 50.0:   # (one touch and no more: over a slow line a guest's leans on it till the host's word comes, and shoves it again, real or not)
+				var m = p.minion
+				m.bumped.connect(func(_thing: Node, _push: Vector3) -> void:
+					m.stop()
+					m._fidget_timer = INF)
+		if _once("stop at %.0f" % from, t > from + WALKS) and is_instance_valid(p.minion):
+			p.minion.stop()
+			p.minion._fidget_timer = INF
+
+
+func _send_out(p, form: String, at: Vector3, turn := -PI / 2.0) -> void:
+	p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, at + Vector3.UP * 0.05, PropLib.type_names().find(form))
+	p.minion._fidget_timer = INF
+	p.minion.rotation.y = turn
 
 
 func _host(p, t: float) -> void:
@@ -127,6 +185,21 @@ func _host(p, t: float) -> void:
 		main.net.teleport_player(1, AGAIN)
 	if _once("onto him", t > 26.5):
 		main.net.teleport_player(ben, AGAIN + Vector3.UP * PropLib.height("barrel"))
+	_place_them(ben, cal, t)
+
+
+# The later three: who is where, and the hard shove (an angel's, and he runs as fast as they can: 10 m/s).
+func _place_them(ben: int, cal: int, t: float) -> void:
+	for e: Array in [[33.8, WALK[0], WALK[2]], [41.2, PASS[0], PASS[1]], [48.8, Vector3(-10, 0, 14), OWN[2]]]:
+		if _once("places at %.0f" % e[0], t > e[0]):
+			main.net.teleport_player(1, e[1])
+			main.net.teleport_player(ben, e[2])
+			for id: int in [1, ben]:
+				main.net._minion_gone(id, true)   # (one at a time: sent out beside the last one, the new one goes with that)
+	if _once("hard", t > 45.5):
+		for who: String in LOOKS["pass"][2]:
+			if who.ends_with("fridge"):
+				main.bump(_them.get("pass " + who), Vector3(10.0, 0, 0), main.net.remotes.get(main.net.peers[cal]["eid"]))
 
 
 func _door(i: int) -> Node:
@@ -179,6 +252,9 @@ func _watch(p, t: float) -> void:
 		elif t >= l[1] and _once("said " + what, true):
 			for who: String in l[2]:
 				print("decoy-seen %s %s %s" % [what.strip_edges(), who, _tell._sum(_seen.get(what + " " + who, []))])
+	for at: float in [56.6, 60.0]:
+		if _once("plates at %.0f" % at, t > at):
+			print("plates-seen %s Abe's %d Ben's %d" % ["before" if at < 57.0 else "after", Power.links[1]["count"], Power.links[2]["count"]])
 	for what: String in SWINGS:
 		if t > SWINGS[what][0] and t < SWINGS[what][1]:
 			if not _doors.has(what):

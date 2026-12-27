@@ -27,7 +27,8 @@ const TIP_BASE := 3.0           # push speed (m/s) that tips a prop as wide as i
 const WOBBLE_SPRING := 70.0
 const WOBBLE_DAMP := 7.0
 const WOBBLE_MAX := 0.3         # radians
-const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too
+const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too...
+const CHAIN_SHARE := 0.6        # ...with this share of its own speed and weight
 const MAX_TIME := 8.0           # give up and settle after this long, whatever happens
 # Bouncy things (Dec 21, the beach ball: PropLib.TYPES "bouncy", the share of a fall's speed it keeps). All first guesses.
 const BOUNCY_LIFT := 0.55        # a shove pops it up by this share of its speed along the ground (more or less: wild())
@@ -805,7 +806,7 @@ func _shove_other(other: Node3D, flat: Vector3) -> void:
 	if _chained.has(other) or not (chain.is_valid() or (main and main.is_authority())):
 		return
 	_chained[other] = true
-	var push := flat * PropLib.mass(type_name) * 0.6
+	var push := flat * PropLib.mass(type_name) * CHAIN_SHARE
 	var i: int = other.get_meta("prop_index", -1)
 	if chain.is_valid():
 		chain.call(other, push)

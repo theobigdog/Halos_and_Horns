@@ -7369,10 +7369,14 @@ const StompSounds = preload("res://scripts/stomp_sounds.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 
 
+const BUMP_MOST := 10.0         # as hard as anybody shoves what they run into...
+const SHOVE_MOST := 30.0        # ...and as hard as anything is ever shoved: a blast, or a prop that slides into it
+
+
 # We ran into a loose prop or a disguised demon. Practice: shove it now. Online: ask the host.
 func _on_player_bumped(thing: Node, push: Vector3) -> void:
 	if mode == "practice":
-		bump(thing, push, player)
+		bump(thing, push, player, SHOVE_MOST if player.goes_with_a_shove() else BUMP_MOST)
 	elif net and net.in_round_now():
 		if thing.is_in_group("prop") and thing.has_meta("prop_index"):
 			net.request_bump(int(thing.get_meta("prop_index")), -1, push)
@@ -7382,24 +7386,29 @@ func _on_player_bumped(thing: Node, push: Vector3) -> void:
 			net.request_bump(-1, net.OWN_DECOY, push)
 
 
-# Our decoy goes with a shove and slides into something: on that push goes, as from the real prop it looks like (knock.gd _shove_other).
+# Our decoy walks into something, as we would; or it goes with a shove and slides into it: on that push goes, as from the real prop it looks
+# like (knock.gd _shove_other).
 func _on_minion_bumped(thing: Node, push: Vector3) -> void:
 	if is_authority():
-		bump(thing, push, player.minion)
+		bump(thing, push, player.minion, SHOVE_MOST if player.minion.goes_with_a_shove() else BUMP_MOST)
 	elif net and net.in_round_now():
 		if thing.is_in_group("prop") and thing.has_meta("prop_index"):
 			net.request_bump(int(thing.get_meta("prop_index")), -1, push, true)
 		elif thing.get("eid") != null:
 			net.request_bump(-1, int(thing.eid), push, true)
+		elif thing == player:
+			net.request_bump(-1, net.my_eid, push, true)
 
 
 # Host / practice: someone ran into something. A prop slides, goes over or rolls off (knock.gd), and a demon disguised as
 # that kind of prop goes by the very same code, so the two can't be told apart (Dec 22: it used to be sent to a spot worked
 # out here, and hopped on top of itself, or stood still).
-func bump(thing: Node, push: Vector3, by: Node) -> void:
+# `most`: a prop that slides into another gives it more than anybody who runs into it (Dec 26: somebody disguised as a fridge gave 10 where the
+# real one gave 14, and a crate went 1.8 m from him and 2.2 from it).
+func bump(thing: Node, push: Vector3, by: Node, most := BUMP_MOST) -> void:
 	if not is_authority() or not is_instance_valid(thing):
 		return
-	push = push.limit_length(10.0)
+	push = push.limit_length(most)
 	var by_angel: bool = by != null and str(by.get("role")) == "angel"   # (an angel moves heavy things more easily)
 	if thing.is_in_group("prop") and thing.has_meta("prop_index"):
 		knock_prop(int(thing.get_meta("prop_index")), push * (PropLib.angel_shove(str(thing.get_meta("prop_type", ""))) if by_angel else 1.0))
@@ -7422,12 +7431,12 @@ func _loose_form(thing: Node) -> String:
 
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
-	_tell_shove(thing, push.limit_length(30.0))
+	_tell_shove(thing, push.limit_length(SHOVE_MOST))
 	_send_off(thing, push)
 
 
 func _send_off(thing: Node, push: Vector3) -> void:
-	push = push.limit_length(30.0)   # (as knock_prop)
+	push = push.limit_length(SHOVE_MOST)   # (as knock_prop)
 	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
 	if thing is BotDemon:
 		thing.lie_still()
@@ -7607,8 +7616,7 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 		return
 	if is_instance_valid(props[index]) and PropLib.is_fixed(str(props[index].get_meta("prop_type", ""))):
 		return   # (Fixed in place: as good as a piece of the building, so nobody is even told)
-	if impulse.length() > 30.0:
-		impulse = impulse.limit_length(30.0)
+	impulse = impulse.limit_length(SHOVE_MOST)
 	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
 	if is_instance_valid(props[index]) and props[index].is_in_group("prop"):
 		_tell_shove(props[index], impulse)

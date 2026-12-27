@@ -4,12 +4,14 @@
 #   1. shoved into it, 2. dropped on it, 3. sliding past, grazing it, 4. lying on it as it is shoved or blown away,
 #   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one,
 #   8. a decoy (minion.gd): it used to stand like a rock, 9. lying on somebody else who looks like a prop and moves off,
-#   10. shoved off an edge with another prop at its foot.
+#   10. a decoy that walks into things, beside whoever sent it out, 11. a heavy one that is shoved into something else: that goes as far,
+#   12. shoved off an edge with another prop at its foot.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
 extends "res://tests/test_shoves.gd"
 
+const GameRules = preload("res://scripts/game_rules.gd")
 const KINDS := ["crate", "barrel", "books", "pumpkin"]
 const LANES := [-12.0, 0.0, 12.0]    # (a real prop, a practice bot, a player)
 const WHO := ["a real prop", "a practice bot", "a player"]
@@ -31,7 +33,8 @@ func _run() -> void:
 		quit(0)
 		return
 	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
-			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked], ["edge", _off_an_edge]]:
+			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked],
+			["walks", _decoy_walks], ["passes", _passed_on], ["edge", _off_an_edge]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -638,6 +641,104 @@ func _lead(low: Array, how: Array) -> void:
 				r.global_position.x += how[1]
 				r.global_position.y = 0.6 * sin(PI * (i + 1.0) / how[2]) if how[0] == "hops" else 0.0
 		await physics_frame
+
+
+# ---------------------------------------------------------------- a decoy that walks into things (Dec 26: they stood like rocks, and whoever sent it out shoves them)
+
+const WALKERS := ["whoever sent it out", "a decoy"]
+
+
+# The player and a decoy walk the same way at the same moment, each into a thing of its own. What does that do, and how far do they get?
+func _decoy_walks() -> void:
+	print("\n%-38s | %-26s | %-26s" % (["walking into it"] + WALKERS))
+	player.unpossess()
+	player.global_position = Vector3(16, 0.02, 16)
+	for w: String in ["crate", "barrel", "books", ""]:
+		for t: String in ["crate", "barrel", "books", "pumpkin", "restaurant/oven"]:
+			if w != "":
+				await hide_as(w, Vector3(-14, 0, LANES[2]), -PI / 2.0)
+			else:
+				if player.possessed_type != "":
+					player.unpossess()   # (he leaves a shell, for a while: not in this lane)
+				player.global_position = Vector3(-14, 0.02, LANES[2])
+			var m := decoy(w, Vector3(-14, 0, LANES[1]))
+			m.rotation.y = -PI / 2.0   # (the way it will walk, as he: it turns that way by itself, and would run into it with another corner)
+			var things := [real(t, Vector3(-11.5, 0, LANES[2])), real(t, Vector3(-11.5, 0, LANES[1]))]
+			await frames(20)
+			var from := [player.global_position, m.global_position]
+			var watching := watch.bind(things, 300 if t in ["pumpkin", "barrel"] else 200)
+			player.test_input = {"dir": Vector2(1, 0)}
+			m.walk_to(Vector3(30, 0, LANES[1]))
+			create_timer(0.75, true, true).timeout.connect(func():
+				player.test_input = {}
+				m.stop()
+				m._fidget_timer = INF)
+			var ways: Array = await watching.call()
+			var got := [player.global_position.x - from[0].x, m.global_position.x - from[1].x]
+			print("  (he gets %.2f m on, it %.2f)" % got)
+			if not table:
+				# (or further: on top of books that slide off under both, he slips off their edge by himself, tipping.gd, and it doesn't)
+				check(got[1] > got[0] - 0.35 and (t == "books" or got[1] < got[0] + 0.35), "%s walks into a %s: a decoy gets as far as he does (%.2f m, he %.2f)" % [w if w != "" else "their own body", t, got[1], got[0]])
+			same("%s walks into a %s" % [w if w != "" else "their own body", t], ways, 0.2, 0.2, 0.2, WALKERS)
+			await clear(things + [m])
+	# ...and what it walks into may be somebody who looks like that: a practice bot, or whoever sent it out
+	for t: String in ["crate", "books"]:
+		var went := []
+		for who in 3:
+			var them := [real(t, Vector3(-11.5, 0, LANES[1])) if who == 0 else bot(t, Vector3(-11.5, 0, LANES[1])) if who == 1 else player]
+			if who == 2:
+				await hide_as(t, Vector3(-11.5, 0, LANES[1]))
+			var m := decoy("crate", Vector3(-14, 0, LANES[1]))
+			await frames(20)
+			var watching := watch.bind(them, 200)
+			m.walk_to(Vector3(30, 0, LANES[1]))
+			create_timer(0.6, true, true).timeout.connect(func():
+				m.stop()
+				m._fidget_timer = INF)
+			went.append((await watching.call())[0])
+			await clear(them + [m])
+			player.global_position = Vector3(16, 0.02, 16)
+			await frames(3)
+		same("a decoy walks into a %s" % t, went, 0.2, 0.2, 0.2)
+	player.unpossess()
+
+
+# ---------------------------------------------------------------- a heavy thing slides into another: that goes as far, whoever the heavy one is (Dec 26)
+
+const FOUR := WHO + ["a decoy"]
+
+
+func _passed_on() -> void:
+	print("\n%-38s | %-26s | %-26s | %-26s | %-26s" % (["an angel runs into a heavy one"] + FOUR))
+	var angel := Angel.new()
+	root.add_child(angel)
+	for how: Array in [[1.0, 8.3], [1.0, 10.0], [2.0, 8.3], [3.0, 8.3]]:   # ("Prop shoves" of the Custom rules, how fast)
+		GameRules.current = GameRules.clean({"knock": how[0]})
+		var v: float = how[1]
+		for h: String in ["restaurant/oven", "restaurant/fridge_B", "crate"]:
+			for t: String in ["crate", "barrel", "pumpkin"]:
+				var x: float = -10.0 + PropLib.dims(h).x * 0.5 + PropLib.dims(t).x * 0.5 + 0.03
+				var them := await targets(h, -10.0)
+				var next := LANES.map(func(z): return real(t, Vector3(x, 0, z)))
+				var ways := await _shoved_on(them, next, v, angel)
+				player.global_position = Vector3(16, 0.02, 16)
+				them = [decoy(h, Vector3(-10, 0, LANES[1]))]   # (it is the player's own: they go first, then it)
+				ways += await _shoved_on(them, [real(t, Vector3(x, 0, LANES[1]))], v, angel)
+				same("a %s at %.1f, shoves x %.0f" % [h.get_file(), v, how[0]], ways.map(func(w): return w[0]), 0.12, 0.05, 0.12, FOUR)
+				same("...into a %s, which goes" % t, ways.map(func(w): return w[1]), 0.12, 0.05, 0.12, FOUR)
+	GameRules.current = GameRules.clean({})
+	angel.queue_free()
+
+
+# [[its way, that of what it slides into], ...]
+func _shoved_on(them: Array, next: Array, v: float, by: Node) -> Array:
+	await frames(10)
+	var watching := watch.bind(them + next, 300)
+	for n in them:
+		main.bump(n, Vector3(v, 0, 0), by)
+	var w: Array = await watching.call()
+	await clear(them + next)
+	return range(them.size()).map(func(i: int) -> Array: return [w[i], w[them.size() + i]])
 
 
 # How long a blast in the middle of 300 props takes, a step (ms): the first, the worst of the rest, and on the whole.

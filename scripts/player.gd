@@ -1196,6 +1196,11 @@ func shove(impulse: Vector3, drops := false) -> void:
 	_shove.hit(impulse)
 
 
+# (main.gd: what we run into meanwhile, the prop we look like runs into)
+func goes_with_a_shove() -> bool:
+	return _shove != null
+
+
 # Moving by ourselves (as of the last step)?
 func _own_way() -> bool:
 	return _move_dir != Vector2.ZERO or flying or _jump_buffer > 0.0 or _dash_time > 0.0 or _rocket_burn > 0.0
@@ -2606,32 +2611,43 @@ var _bump_ready := {}        # thing -> time it can be bumped again
 func _check_bumps(before: Vector3) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for i in get_slide_collision_count():
-		var col := get_slide_collision(i)
-		var thing := col.get_collider()
-		var n := col.get_normal()
-		# (floors and ceilings don't count: but what is too steep to walk up is no floor. An angel's round foot meets a fiddle on
-		# the ground at just such a slant, and it stopped them dead: Dec 26)
-		if thing == null or n.y < -0.5 or n.y > cos(floor_max_angle) + 0.001:
+		var thing := get_slide_collision(i).get_collider()
+		var n := get_slide_collision(i).get_normal()
+		if thing == null or not _in_the_way(self, n) or not thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
 			continue
-		if thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
-			if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
-				_bump_ready[thing] = t + SwingGate.TELL
-				thing.get_parent().leaned(global_position)
+		if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
+			_bump_ready[thing] = t + SwingGate.TELL
+			thing.get_parent().leaned(global_position)
+	run_into(self, before, _bump_ready)
+
+
+# (floors and ceilings don't count: but what is too steep to walk up is no floor. An angel's round foot meets a fiddle on
+# the ground at just such a slant, and it stopped them dead: Dec 26)
+static func _in_the_way(who: CharacterBody3D, n: Vector3) -> bool:
+	return n.y >= -0.5 and n.y <= cos(who.floor_max_angle) + 0.001
+
+
+# What somebody has run into in this step, going at `before`, they shove: we, or our decoy (minion.gd. Dec 26: things stood like rocks in its way).
+static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in who.get_slide_collision_count():
+		var thing := who.get_slide_collision(i).get_collider()
+		var n := who.get_slide_collision(i).get_normal()
+		if thing == null or not _in_the_way(who, n):
 			continue
 		if not (thing.is_in_group("prop") and thing.has_meta("prop_index")) and not _in_disguise(thing):
 			continue
 		var into := -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized())
-		if into < BUMP_MIN or t < _bump_ready.get(thing, 0.0):
+		if into < BUMP_MIN or t < ready.get(thing, 0.0):
 			continue
-		_bump_ready[thing] = t + 0.35
-		var push := -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE
-		bumped.emit(thing, push)
-	if _bump_ready.size() > 40:
-		_bump_ready.clear()
+		ready[thing] = t + 0.35
+		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
+	if ready.size() > 40:
+		ready.clear()
 
 
 static func _in_disguise(thing: Object) -> bool:
-	return str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
+	return ["form", "prop_type", "possessed_type"].any(func(field: String) -> bool: return str(thing.get(field)) not in ["", "<null>"])   # (the last: us, to our decoy)
 
 
 # A loose prop, or somebody who looks like one: whatever goes for the one goes for the other.
@@ -2676,69 +2692,77 @@ var _struck_down := false
 # Something loose is pushed along (_check_bumps), and stepped over if it lies low: a fiddle jammed in a doorway kept everybody
 # out (Dec 26). Props and disguises alike: a disguise used to be stepped onto and the real one not, and that told them apart.
 func _try_step_up(wanted: Vector3, delta: float) -> void:
+	var ran := global_position + Vector3(wanted.x, 0.0, wanted.z) * delta
+	var rise := step_onto(self, wanted, delta)
+	if rise <= 0.0:
+		return
+	_step_ahead = (_step_ahead + Vector3(ran.x - global_position.x, 0.0, ran.z - global_position.z)).limit_length(0.25)
+	_step_lift = maxf(_step_lift - rise, -STEP_HEIGHT)
+	_cam_y += rise   # (the view comes up with our body as it is drawn: it doesn't trail this step a second time)
+
+
+# How far up that took them: us, or our decoy (minion.gd. Dec 27: it hopped at every curb, and right over a pressure plate).
+static func step_onto(who: CharacterBody3D, wanted: Vector3, delta: float) -> float:
 	var blocker = null
 	var into := Vector3.ZERO   # level, into what is in the way
 	var under := []            # what we stand on
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
+	for i in who.get_slide_collision_count():
+		var c := who.get_slide_collision(i)
 		# (anything too steep to walk up counts: bevelled edges like the city roofs' rims meet the
 		# capsule's round bottom at a slant, not straight on, and used to block you for good)
 		# (the limit itself, no slack under it: a draped ground piece's shoulder slopes 50.3 degrees, which was a wall to
 		# move_and_slide and no step to us. A curb 10 cm high stopped everybody dead: Dec 24)
-		if c.get_normal().y < cos(floor_max_angle) + 0.001:
+		if c.get_normal().y < cos(who.floor_max_angle) + 0.001:
 			blocker = c.get_collider()
 			into = -Vector3(c.get_normal().x, 0.0, c.get_normal().z).normalized()
 		else:
 			under.append(c.get_collider())
 	if blocker == null or not _loose(blocker) and not blocker is StaticBody3D or (blocker as Node).has_meta("no_step"):
-		return   # players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
+		return 0.0   # players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	if (blocker as Node).has_meta("no_foothold") and not blocker in under:
-		return   # (a car's bumper, a hydrant's foot: run round it; on top of it you walk about as ever. models.gd)
+		return 0.0   # (a car's bumper, a hydrant's foot: run round it; on top of it you walk about as ever. models.gd)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
-	var xf := global_transform
+	var xf := who.global_transform
 	var lift := STEP_HEIGHT
 	var roof := KinematicCollision3D.new()
-	if test_move(xf, Vector3.UP * STEP_HEIGHT, roof):   # (something low overhead, a window's open leaf: as far up as there is room)
+	if who.test_move(xf, Vector3.UP * STEP_HEIGHT, roof):   # (something low overhead, a window's open leaf: as far up as there is room)
 		lift = roof.get_travel().y - 0.02
 		if lift < 0.05:
-			return   # no headroom
+			return 0.0   # no headroom
 	var up_xf := xf.translated(Vector3.UP * lift)
 	var wall := KinematicCollision3D.new()
-	var along := test_move(up_xf, ahead, wall)
+	var along := who.test_move(up_xf, ahead, wall)
 	if along:   # (pressed against a wall beside the step: up it along the wall; Dec 24, a curb under a window)
 		var beside := Vector3(wall.get_normal().x, 0.0, wall.get_normal().z)
 		ahead = ahead.slide(beside.normalized()) if beside.length() > 0.001 else Vector3.ZERO   # (held from above or below: no way along it)
-		if ahead.length() < 0.05 or test_move(up_xf, ahead):
-			return   # still blocked up there: too tall to step onto
+		if ahead.length() < 0.05 or who.test_move(up_xf, ahead):
+			return 0.0   # still blocked up there: too tall to step onto
 	var over := up_xf.translated(ahead)
 	var land := KinematicCollision3D.new()
-	if not test_move(over, Vector3.DOWN * (lift + 0.05), land):
-		return   # nothing to stand on
+	if not who.test_move(over, Vector3.DOWN * (lift + 0.05), land):
+		return 0.0   # nothing to stand on
 	if land.get_normal().y < 0.7:
 		# the round bottom may have caught the edge itself: look for flat ground further in instead
-		if not _flat_up_there(over.origin, into):
-			return   # nothing flat to stand on
+		if not _flat_up_there(who, over.origin, into):
+			return 0.0   # nothing flat to stand on
 	var dest := over.origin + land.get_travel()
-	var rise := dest.y - global_position.y
+	var rise := dest.y - who.global_position.y
 	if rise > LOW_THING and _loose(land.get_collider()):
-		return   # (too high to step onto)
+		return 0.0   # (too high to step onto)
 	if rise < 0.02:
 		# (Dec 20, Ted: a disco ball rolled one way along Muffy's Town's road but not back. Two road pieces set a mm
 		# or two apart in height: a disguise's flat-bottomed box or cylinder catches the higher one's edge, and that
 		# is far too small a step to climb. If a few cm up is clear going on, it's a seam: lift over it.)
-		if not along and rise > -0.005 and not test_move(xf, Vector3.UP * SEAM_LIFT) and not test_move(xf.translated(Vector3.UP * SEAM_LIFT), ahead):
-			global_position.y += SEAM_LIFT
-			velocity.x = wanted.x
-			velocity.z = wanted.z
-		return
-	var ran := global_position + flat * delta
-	_step_ahead = (_step_ahead + Vector3(ran.x - dest.x, 0.0, ran.z - dest.z)).limit_length(0.25)
-	global_position = dest
-	velocity.x = wanted.x
-	velocity.z = wanted.z
-	_step_lift = maxf(_step_lift - rise, -STEP_HEIGHT)
-	_cam_y += rise   # (the view comes up with our body as it is drawn: it doesn't trail this step a second time)
+		if not along and rise > -0.005 and not who.test_move(xf, Vector3.UP * SEAM_LIFT) and not who.test_move(xf.translated(Vector3.UP * SEAM_LIFT), ahead):
+			who.global_position.y += SEAM_LIFT
+			who.velocity.x = wanted.x
+			who.velocity.z = wanted.z
+		return 0.0
+	who.global_position = dest
+	who.velocity.x = wanted.x
+	who.velocity.z = wanted.z
+	return rise
 
 
 # Pressed at a slant against a flat side, the engine now and then stops us dead instead of letting us slide along it, for one step or
@@ -2767,12 +2791,15 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 # Is there flat ground over the edge our round bottom caught? Higher than where we stand: a look straight down alone (until
 # Dec 26) also found the old floor beside a bolt, a bumper or a lamp's foot, so they were "climbed" and slid off again up to
 # 20 times a second (Dec 26: "awful jitter ... when we run around them").
-func _flat_up_there(from: Vector3, into: Vector3) -> bool:
+static func _flat_up_there(who: CharacterBody3D, from: Vector3, into: Vector3) -> bool:
+	var not_them: Array[RID] = [who.get_rid()]
+	if who.has_method("_not_us"):
+		not_them = who._not_us()
 	for far: float in [0.0, 0.12, 0.24, 0.36]:
 		var at := from + into * far
-		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), collision_mask, _not_us())
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7 and hit["position"].y > global_position.y + 0.02:
+		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), who.collision_mask, not_them)
+		var hit := who.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7 and hit["position"].y > who.global_position.y + 0.02:
 			return true
 	return false
 

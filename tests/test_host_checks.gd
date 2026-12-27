@@ -828,6 +828,10 @@ func _told() -> void:
 	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
 
 
+class Seen extends StaticBody3D:   # (somebody as the host sees them)
+	var eid := 0
+
+
 # A plate answers whoever steps on it as late as the others see them get there, and a prop knocked onto it at once (Dec 24):
 # both as they are seen to touch it. A lever at once.
 func _plates() -> void:
@@ -872,6 +876,29 @@ func _plates() -> void:
 	wire.sent.clear()
 	net.prop_on_plate(plate)
 	check(told.call().size() == net._client_ids().size() and told.call()[0][2].slice(0, 3) == [1, 3, plate.key()] and told.call()[0][2].size() == 4, "a prop knocked onto it: at once, and told the very same way")
+	# (a decoy: Dec 27. A guest's the host sees as late as everybody does, his own he sees at once)
+	net.clock += 1.0
+	wire.sent.clear()
+	net.prop_on_plate(plate, true)
+	early = told.call().size()
+	late = 0.0
+	while told.call().is_empty() and late < 1.0:
+		await process_frame
+		late += root.get_process_delta_time()
+	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "the host's own decoy on it: as late as it is seen there (%.2f s)" % late)
+	var seen := Seen.new()
+	main.add_child(seen)
+	net.minions[8] = {"eid": net._new_eid(), "pos": Vector3(24, 0, 30), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+	for who: Array in [[net.minions[8]["eid"], true, "a guest's decoy on it: at once"], [net.peers[8]["eid"], false, "a guest himself: nothing, till his own game says so"]]:
+		net.clock += 1.0
+		plate._steps.clear()
+		plate.set_meta("used_at", -100.0)
+		seen.eid = who[0]
+		wire.sent.clear()
+		Power.plate_touched(plate, seen, true)
+		check(told.call().size() == (net._client_ids().size() if who[1] else 0), who[2])
+	net.minions.erase(8)
+	seen.free()
 	net.clock += 1.0
 	net.peers[8]["pos"] = Vector3(24, 0, 12)
 	wire.sent.clear()

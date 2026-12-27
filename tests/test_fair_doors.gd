@@ -1,6 +1,6 @@
 # Doors and pressure plates treat a real prop, a practice bot who looks like one and a player who does the same (Dec 24): else
 # working a door, or shoving things onto a plate, would find demons. (The gate you push open: test_push_gate.gd.)
-#   godot --headless --fixed-fps 60 -s res://tests/test_fair_doors.gd
+#   godot --headless --fixed-fps 60 -s res://tests/test_fair_doors.gd        (-- --only=decoys: only the plates with a decoy)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -128,6 +128,11 @@ func _run() -> void:
 	var doors := X.map(func(x: float) -> Node: return DoorLeaf.find(self, Vector3(x, 0, 0)))
 	check(not doors.has(null), "three doors, three plates")
 	check(count(9) == 0, "a prop the map has standing on a plate sets nothing off as the round starts")
+	if "--only=decoys" in OS.get_cmdline_user_args():
+		await _decoys_on_plates()
+		print("%d passed, %d failed" % [passes, failures])
+		quit(1 if failures > 0 else 0)
+		return
 
 	# ---- a door, and something standing in its swing: it goes through it and moves nothing, whether that is a real prop, a practice
 	# bot or a player (Dec 26: it used to stop there and push it aside, and a real barrel and a demon could end up apart)
@@ -295,6 +300,7 @@ func _run() -> void:
 	broom.global_position = Vector3(30, broom.global_position.y, -20)
 	for d in doors:
 		d.set_open(false, true)
+	await _decoys_on_plates()
 
 	# ---- shoved onto a plate, over it, or not quite to it
 	for type: String in ["crate", "barrel", "books", "restaurant/oven", "ball_beach" if PropLib.TYPES.has("ball_beach") else "pumpkin"]:
@@ -346,6 +352,52 @@ func _run() -> void:
 	await _walled()
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
+
+
+# A decoy, shoved onto a plate or walking over it, beside the real thing and whoever sent it out (Dec 27: it held a plate down and set nothing off).
+func _decoys_on_plates() -> void:
+	for type: String in ["crate", "barrel", "books"]:
+		for speed: float in [1.0, 4.0, 9.0]:
+			body_at(Vector3(20, 0, -8))
+			var them := [real(type, Vector3(-20, 0, 13.6)), decoy(type, Vector3(0, 0, 13.6))]
+			await frames(20)
+			rearm()
+			var was := [count(1), count(2)]
+			for it in them:
+				main.bump(it, Vector3(0, 0, -speed) * PropLib.shove_mass(type), null)
+			await frames(150)
+			var n := [count(1) - was[0], count(2) - was[1]]
+			check(n[0] == n[1] and n[0] <= 1, "a %s shoved at a plate at %.0f m/s: %s, the same for a real one and a decoy %s" % [type, speed, "sets it off" if n[0] > 0 else "doesn't reach it", n])
+			for it in them:
+				it.free()
+	for type: String in ["crate", "books", ""]:
+		if type != "":
+			await hide_as(type, Vector3(20, 0, 14))
+		else:
+			body_at(Vector3(20, 0, 14))
+		var m := decoy(type, Vector3(0, 0, 14))
+		await frames(20)
+		rearm()
+		var was := [count(3), count(2)]
+		go(-1.0)
+		m.walk_to(Vector3(0, 0, 6))
+		await frames(70)
+		player.test_input = {}
+		var n := [count(3) - was[0], count(2) - was[1]]
+		check(n[0] == 1 and n[1] == 1, "%s walks over a plate: whoever sent out a decoy sets it off, and the decoy too %s" % [type if type != "" else "their own body", n])
+		m.free()
+	body_at(Vector3(20, 0, -8))
+	await frames(3)
+
+
+func decoy(type: String, at: Vector3) -> Node3D:
+	main._spawn_my_minion(at + Vector3.UP * 0.05, PropLib.type_names().find(type))
+	var m: Node3D = player.minion
+	m.rotation.y = 0.0
+	m._fidget_timer = INF
+	m._hop_timer = INF
+	m.life = 1000.0
+	return m
 
 
 # An invisible demon stands in the doorway as it shuts (Dec 26). A door isn't solid while somebody is in it: with nobody to be seen there, one you
