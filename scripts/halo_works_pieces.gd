@@ -80,7 +80,8 @@ static func cats(kind: String) -> Array:
 	match kind:
 		"hw_sign": return ["Factory", "Signs"]
 		"hw_press": return ["Factory", "Powerables"]
-		"hw_pot", "hw_wheel", "hw_rail": return ["Factory"]
+		"hw_pot", "hw_wheel": return ["Factory", "Tools"]
+		"hw_rail": return ["Factory", "Decorations"]
 	return ["Factory", "Fences/pillars/walls"]
 
 

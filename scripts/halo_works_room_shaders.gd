@@ -11,6 +11,12 @@ const MS = preload("res://scripts/museum_room_shaders.gd")
 const CAST := {"hr_frame": "hr_steel", "hr_plate": "hr_plate", "hr_back": "hr_plaster", "hr_deck": "hr_board"}
 const SAME := {"hr_plaster": "mr_plaster", "hr_gilt": "mr_gilt", "hr_paint": "mr_paint", "hr_opal": "mr_paint"}
 
+# A thin line as a pixel p meters wide sees it: never narrower than the pixel, but fainter by as much, so far lines go gray together and
+# don't swim. d: how far from its middle, w: half its width.
+const THIN := """
+float thin(float d, float w, float p) { float h = max(w, p * 0.75); float s = max(w * 0.35, p * 0.75); return (1.0 - smoothstep(h - s, h + s, d)) * w / h; }
+"""
+
 const GLASS := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, shadows_disabled;
@@ -52,15 +58,17 @@ const BODY := {
 	vec2 d = min(f, 1.0 - f) * vec2(0.22, 0.073);
 	float h1 = h2(id + 3.7);
 	float h3 = h2(id * 1.7 + 11.0);
-	float vis = seen(18.0, far);
-	float grit = n2(UV * 90.0) * seen(60.0, far);
+	vec2 pix = fwidth(UV);
+	float vis = min(seen(14.0, pix.y), seen(4.5, pix.x));
+	float close = seen(110.0, far);
+	float grit = mix(0.5, n2(UV * 90.0), seen(60.0, far));
 	float big = fb2(UV * 0.9 + 2.0);
-	float edge = min(d.x, d.y) + (n2(UV * 60.0) - 0.5) * 0.004;
-	float joint = (1.0 - smoothstep(0.003, 0.0065, edge)) * vis;
+	float chip = (n2(UV * 60.0) - 0.5) * 0.004 * close;
+	float joint = max(thin(d.y + chip, 0.0048, pix.y), thin(d.x + chip, 0.0048, pix.x));
 	vec3 brick = col * (0.72 + 0.5 * h1) * (0.88 + 0.24 * grit);
 	brick = mix(brick, brick * vec3(0.62, 0.6, 0.66), step(0.86, h3));
 	vec3 mortar = mix(vec3(0.6, 0.55, 0.48), col, 0.3);
-	brick = mix(mix(col * 0.98, mortar, 0.16), mix(brick, mortar, joint), vis);
+	brick = mix(mix(col * 0.93, brick, vis), mortar, joint);
 	vec3 wash = vec3(0.9, 0.87, 0.8) * (0.9 + 0.12 * big) * (1.0 - 0.1 * joint);
 	float worn = smoothstep(al - 0.16, al + 0.16, big * 0.7 + h1 * 0.3 * vis + 0.15 * (1.0 - vis));
 	col = al < 0.02 ? brick : mix(wash, mix(brick, wash, 0.25), worn);
@@ -68,7 +76,7 @@ const BODY := {
 	vec2 g = vec2(0.0);
 	if (d.x < 0.007) { g.x = f.x < 0.5 ? 0.55 : -0.55; }
 	if (d.y < 0.007) { g.y = f.y < 0.5 ? 0.55 : -0.55; }
-	nn = tip(nn, VERTEX, UV, g * vis);
+	nn = tip(nn, VERTEX, UV, g * close);
 	rough = 0.9;
 	spec = 0.15;
 """,
@@ -78,13 +86,15 @@ const BODY := {
 	vec2 id = floor(q);
 	vec2 f = q - id;
 	vec2 d = min(f, 1.0 - f) * 0.15;
+	vec2 pix = fwidth(UV);
 	float vis = seen(7.0, far);
+	float close = seen(90.0, far);
 	float h1 = h2(id + 9.1);
-	float joint = (1.0 - smoothstep(0.0016, 0.0036, min(d.x, d.y))) * vis;
+	float joint = max(thin(d.x, 0.0026, pix.x), thin(d.y, 0.0026, pix.y));
 	col *= 0.93 + 0.1 * h1 * vis + 0.05 * n2(UV * 5.0);
 	vec2 tilt = (vec2(h1, h2(id * 2.3)) - 0.5) * 0.03;
 	vec2 rim = vec2(d.x < 0.009 ? (f.x < 0.5 ? 0.25 : -0.25) : 0.0, d.y < 0.009 ? (f.y < 0.5 ? 0.25 : -0.25) : 0.0);
-	nn = tip(nn, VERTEX, UV, (tilt + rim) * vis);
+	nn = tip(nn, VERTEX, UV, tilt * vis + rim * close);
 	float up = smoothstep(-0.4, 0.8, (INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).y);
 	col *= 0.86 + 0.22 * up;
 	col += vec3(1.0, 0.95, 0.85) * pow(1.0 - clamp(dot(nn, VIEW), 0.0, 1.0), 4.0) * 0.14;
@@ -101,7 +111,7 @@ const BODY := {
 	float h1 = h2(vec2(n, 4.0));
 	float grain = n2(vec2(u * 2.2 + h1 * 40.0, v * 95.0)) * seen(140.0, far);
 	col *= 0.9 + 0.12 * h1 * vis + 0.07 * grain;
-	col *= 1.0 - 0.5 * vis * (1.0 - smoothstep(0.0015, 0.005 + far * 0.5, d));
+	col *= 1.0 - 0.5 * thin(d, 0.0034, fwidth(v));
 	rough = 0.8;
 """,
 	# Chequered plate: short raised bars, every other one turned; the paint is gone from their backs.
@@ -145,7 +155,7 @@ static func material(b: String) -> Material:
 			m.shader.code = GLASS
 			m.render_priority = 1
 		else:
-			m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, cull_back;\n" + MS.FUNCS + MS.FRAG.replace("BODY", BODY[b])
+			m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, cull_back;\n" + MS.FUNCS + THIN + MS.FRAG.replace("BODY", BODY[b])
 		_mats[b] = m
 	return _mats[b]
 

@@ -2,7 +2,8 @@
 # day and weather have on every other map. graphics.gd asks here; main.gd and the editor hand it the key. No key = no change at all.
 # A mood is made for one time of day and one weather ("any": all of them). When a round's rules set another time, or a map turns through
 # day and night, the game's own light comes back; under another weather the mood keeps its colors but the sky does as that weather says.
-# "look": any keys of Graphics.TIMES, and "fill_color" (the light in the shadows), "mist" (the light shafts' haze on High).
+# "look": any keys of Graphics.TIMES, and "fill_color" (the light in the shadows), "mist" (the light shafts' haze on High), "mist_thick" (how much of it, 1: as everywhere), "mirror": false (things
+# don't mirror the sky: under a roof a bright one lays a gray veil over everything dark).
 # "sky": any keys of Graphics.WEATHER. New moods go at the end. First guesses, all of them.
 extends RefCounted
 
@@ -18,8 +19,8 @@ const MOODS := {
 	"morning_shift": {"time": "day", "weather": "clear",
 		"look": {"sun_rot": -31.0, "sun_color": Color(1.0, 0.8, 0.52), "sun_energy": 4.6, "fill": 0.12, "fill_color": Color(1.0, 0.9, 0.76),
 			"top": Color(0.56, 0.62, 0.74), "mid": Color(0.86, 0.8, 0.72), "horizon": Color(1.0, 0.85, 0.64), "ground": Color(0.66, 0.56, 0.44),
-			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.6, "fog": Color(0.95, 0.84, 0.68), "exposure": 1.05, "mist": Color(1.0, 0.9, 0.72), "stars": 0.0},
-		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.5}},
+			"cloud": Color(1.0, 0.95, 0.88), "ambient": 0.5, "fog": Color(0.95, 0.84, 0.68), "exposure": 1.05, "mist": Color(1.0, 0.9, 0.72), "stars": 0.0, "mirror": false, "mist_thick": 0.2},
+		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.12}},
 	# The Undercroft: no sky at all, only fire. The shadows are a cold violet against it (it is the sky's colors that light them), and
 	# there is next to no haze, whatever the time and the weather are up in the castle.
 	"undercroft": {"time": "any", "weather": "any",

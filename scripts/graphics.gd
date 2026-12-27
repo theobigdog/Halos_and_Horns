@@ -474,6 +474,7 @@ const SnowedLook = preload("res://scripts/snowed_look.gd")
 # A map with a light of its own (map key "mood", Dec 23: map_moods.gd); main.gd sets it before the time and the weather. "" = the game's own.
 var mood := ""
 var _mist := Color(1.0, 0.85, 0.85)   # the light shafts' haze (High)
+var _mist_thick := 1.0                # (how much of it there is: a mood's, map_moods.gd)
 const MapMoods = preload("res://scripts/map_moods.gd")
 
 
@@ -600,6 +601,8 @@ func _apply_look(t: Dictionary) -> void:
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
+	_mist_thick = t.get("mist_thick", 1.0)
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.adjustment_saturation = 1.1
 	env.ambient_light_sky_contribution = 0.85
 	env.ambient_light_color = Color.BLACK
@@ -624,6 +627,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25)
 	env.fog_light_color = t["fog"]
 	env.fog_density = 0.0045 * w["fog"]
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if t.get("mirror", true) else Environment.REFLECTION_SOURCE_DISABLED   # (map_moods.gd)
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
 	gloom_light = [t, w, scenery_hell]   # (how much daylight a darkhouse can drink. Not read for this: it brings the whole darkhouse, 1 s of every start)
@@ -782,7 +786,7 @@ func apply(level: int) -> void:
 	env.ssil_enabled = quality >= 2
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2
-	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.volumetric_fog_albedo = _mist
 	env.volumetric_fog_anisotropy = 0.5
 	env.volumetric_fog_length = 48.0
