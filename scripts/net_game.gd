@@ -485,7 +485,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		rec["name"] = _clean_name(rec["name"])   # (somebody else may have it by now)
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
-	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until",
+	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until", "sent",
 			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at"]:
 		rec.erase(k)
 	rec["ready"] = false
@@ -1208,7 +1208,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["hatred"] = HATRED_MAX_MIRROR   # demons start each round with full Hatred
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	rec.erase("fs_at")
-	for k in ["room", "rise", "pushed_until", "flung_until", "high_ok", "shrine_at", "late_swap"]:
+	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"]:
 		rec.erase(k)
 	rec["flying"] = false   # (their game says nothing until it has started the round: no roar left over from the last one)
 	rec["sneak"] = false
@@ -4488,7 +4488,7 @@ func in_round_now() -> bool:
 
 # A player ran into a loose prop (prop >= 0) or a disguised demon (eid >= 0): the host checks they were
 # really right next to it, then shoves it.
-# `by_decoy`: it wasn't they but their minion, going with a shove.
+# `by_decoy`: it wasn't they but their minion, walking or going with a shove.
 const OWN_DECOY := -2        # (as eid: the one they sent out themselves. Nobody is told that one's number)
 
 func request_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
@@ -4543,8 +4543,8 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
 	var t := now()
-	if by_decoy:   # (only while something has it on the move: by itself it shoves nothing)
-		if not minions.has(id) or t > float(minions[id].get("pushed_until", 0.0)):
+	if by_decoy:
+		if not minions.has(id):
 			return
 		pos = minions[id]["pos"]
 	var key := "p%d" % prop if prop >= 0 else "e%d" % eid
@@ -4574,8 +4574,55 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 		return   # nowhere near it
 	if id != 1:
 		print("[bump] player %d shoved %s" % [id, key])
+	var most: float = main.BUMP_MOST
+	if by_decoy and t > float(minions[id].get("pushed_until", 0.0)):   # (it walks: no faster than what it looks like does)
+		most = PropLib.speed(minions[id]["form"]) * main.Player.BUMP_SHARE
+	var passed := _passes_on(minions[id] if by_decoy else rec, push)
+	if passed > most:
+		most = passed
+		push.y = 0.0
 	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22)
-	main.bump(thing, push.limit_length(10.0), null if by_decoy else (main.player if id == 1 else remotes.get(rec["eid"])))
+	main.bump(thing, push, null if by_decoy else (main.player if id == 1 else remotes.get(rec["eid"])), most)
+
+
+# How fast may a shove still have somebody going who looks like a prop? What they slide into gets as hard a push from them as from that prop
+# (Dec 26: 10 at most, where a real fridge gives 14, or 30 with the Custom rule for shoves up), and no harder than it could give, whatever
+# their game says: the host knows how it sent them off, and a prop loses speed as it goes, and most of it to whatever it hits.
+const SENT_SLACK := 1.0      # s till it is taken to slow down: it may be in the air, and it takes a while to get to them and back (first guess)
+const SENT_AHEAD := 0.9      # (a cosine) no further than this off the way it was sent: any other way it has come off something first
+
+func _sent_off(rec: Dictionary, impulse: Vector3) -> void:
+	var form: String = rec["form"]
+	var dv := Vector2(impulse.x, impulse.z).limit_length(main.SHOVE_MOST) * GameRules.f("knock") / PropLib.shove_mass(form)
+	if form == "" or dv.length() < 0.05:
+		return
+	var going := _still_going(rec)
+	var turned: bool = going > 0.0 and rec["sent"]["turned"]
+	var v := dv.normalized() * (going + dv.length()) if turned or going <= 0.0 else (rec["sent"]["v"] as Vector2).normalized() * going + dv
+	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form}   # (turned: which way it goes by now is anybody's guess)
+
+
+func _still_going(rec: Dictionary) -> float:
+	var s: Dictionary = rec.get("sent", {})
+	if s.is_empty() or s["form"] != rec["form"]:
+		return 0.0
+	var drag: float = main.Knock.LYING_FRICTION if PropLib.TYPES[s["form"]]["shape"] == "box" else main.Knock.ROLL_FRICTION
+	return maxf((s["v"] as Vector2).length() - drag * maxf(now() - float(s["slows"]), 0.0), 0.0)
+
+
+# The hardest push they can give what they say they have slid into, and what is left of their speed after that.
+func _passes_on(rec: Dictionary, push: Vector3) -> float:
+	var going := _still_going(rec)
+	if going <= 0.0:
+		return 0.0
+	var s: Dictionary = rec["sent"]
+	var keeps: float = main.Knock.BOUNCY_WALL if main.Knock.bouncy(s["form"]) > 0.0 else main.Knock.WALL_BOUNCE
+	if not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD:
+		going *= keeps
+	s["v"] = (s["v"] as Vector2).normalized() * going * keeps
+	s["turned"] = true
+	s["slows"] = maxf(float(s["slows"]), now())
+	return minf(going * PropLib.mass(s["form"]) * main.Knock.CHAIN_SHARE, main.SHOVE_MOST)
 
 
 # Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
@@ -4590,6 +4637,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	# (as far as it may slide or roll, if nothing stops it)
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	_let_push(rec, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_sent_off(rec, impulse)
 	# (a blast throws it up as well: that long in the air isn't floating)
 	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
@@ -4608,6 +4656,7 @@ func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	m["held_told"] = now() + HELD_TOLD
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(m["form"])
 	_let_push(m, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_sent_off(m, impulse)
 	s_minion_shoved.rpc_id(owner, impulse)
 	return true
 

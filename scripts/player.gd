@@ -1160,6 +1160,11 @@ func shove(impulse: Vector3, drops := false) -> void:
 	_shove.hit(impulse)
 
 
+# (main.gd: what we run into meanwhile, the prop we look like runs into)
+func goes_with_a_shove() -> bool:
+	return _shove != null
+
+
 # Moving by ourselves (as of the last step)?
 func _own_way() -> bool:
 	return _move_dir != Vector2.ZERO or flying or _jump_buffer > 0.0 or _dash_time > 0.0 or _rocket_burn > 0.0
@@ -2502,28 +2507,34 @@ var _bump_ready := {}        # thing -> time it can be bumped again
 func _check_bumps(before: Vector3) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for i in get_slide_collision_count():
-		var col := get_slide_collision(i)
-		var thing := col.get_collider()
-		var n := col.get_normal()
+		var thing := get_slide_collision(i).get_collider()
+		var n := get_slide_collision(i).get_normal()
+		if thing == null or absf(n.y) > 0.5 or not thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
+			continue
+		if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
+			_bump_ready[thing] = t + SwingGate.TELL
+			thing.get_parent().leaned(global_position)
+	run_into(self, before, _bump_ready)
+
+
+# What somebody has run into in this step, going at `before`, they shove: we, or our decoy (minion.gd. Dec 26: things stood like rocks in its way).
+static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in who.get_slide_collision_count():
+		var thing := who.get_slide_collision(i).get_collider()
+		var n := who.get_slide_collision(i).get_normal()
 		if thing == null or absf(n.y) > 0.5:
 			continue   # floors and ceilings don't count
-		if thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
-			if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
-				_bump_ready[thing] = t + SwingGate.TELL
-				thing.get_parent().leaned(global_position)
-			continue
-		var is_prop: bool = thing.is_in_group("prop") and thing.has_meta("prop_index")
-		var disguised: bool = str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
-		if not is_prop and not disguised:
+		var disguised := ["form", "prop_type", "possessed_type"].any(func(field: String) -> bool: return str(thing.get(field)) not in ["", "<null>"])
+		if not disguised and not (thing.is_in_group("prop") and thing.has_meta("prop_index")):
 			continue
 		var into := -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized())
-		if into < BUMP_MIN or t < _bump_ready.get(thing, 0.0):
+		if into < BUMP_MIN or t < ready.get(thing, 0.0):
 			continue
-		_bump_ready[thing] = t + 0.35
-		var push := -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE
-		bumped.emit(thing, push)
-	if _bump_ready.size() > 40:
-		_bump_ready.clear()
+		ready[thing] = t + 0.35
+		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
+	if ready.size() > 40:
+		ready.clear()
 
 
 # Jump as if the key was just pressed (bots).

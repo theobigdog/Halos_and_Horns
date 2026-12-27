@@ -181,10 +181,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z *= slow
 		brush *= slow
 		velocity.y = maxf(velocity.y, -DeepWater.SINK)
+	var pushed := velocity
 	move_and_slide()
 	velocity.x /= brush
 	velocity.z /= brush
 	_ride_check()
+	Player.run_into(self, pushed, _bump_ready)
+	_been_by()
 	# Never stand on anyone's head: hop off sideways (same as players do).
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
@@ -394,7 +397,8 @@ func ridden_as_goods() -> Array:
 
 
 # Shoved, we go just as the real thing does (shoved.gd), and lie as it comes to rest until we walk or hop.
-signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd): main.gd _on_minion_bumped
+signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd), or walked into (player.gd run_into): main.gd _on_minion_bumped
+var _bump_ready := {}                       # thing -> time it can be walked into again
 var _shove: RefCounted = null
 var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_pose)...
 var _lift := 0.0                            # ...and how far that is raised
@@ -417,20 +421,48 @@ func shove(impulse: Vector3, drops := false) -> void:
 	_shove.hit(impulse)
 
 
+func goes_with_a_shove() -> bool:
+	return _shove != null
+
+
 # A loose prop on the move goes by our box as it would by the real one: it mustn't push us (player.gd passed_by). If it is what we lie on, we wait.
 func passed_by(thing: PhysicsBody3D) -> void:
-	if form == "" or _walks or global_position.distance_squared_to(thing.global_position) > 64.0:
+	if form == "" or global_position.distance_squared_to(thing.global_position) > 64.0 or not _meets(thing, Player.TOUCHING):
 		return
-	var t := FromUnder.looks_like(thing)
-	if t == "" or DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) < -Player.TOUCHING:
-		return
-	var mid := FromUnder.middle(thing, t)
-	if mid.origin.y + PropLib.half_tall(t, mid.basis) < global_position.y + 0.1:   # (that one we stand on)
-		if _shove != null or not is_on_floor() or not _ride_on.is_empty():
+	if _top_of(thing) < global_position.y + 0.1:   # (that one we stand on)
+		if _walks or _shove != null or not is_on_floor() or not _ride_on.is_empty():
 			return
 		_under_us.goes(thing)
-	if not thing in _went_through:
+	if thing in _went_through or _walks_by.has(thing):
+		return
+	if _walks:   # (what we have shoved we walk on past, as whoever sent us out does. Dec 26: we stood behind it)
+		add_collision_exception_with(thing)
+		_walks_by[thing] = true
+	else:
 		_go_through(thing)
+
+
+var _walks_by := {}
+
+func _meets(thing: PhysicsBody3D, near: float) -> bool:
+	var t := FromUnder.looks_like(thing)
+	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) > -near
+
+
+func _top_of(thing: Node3D) -> float:
+	var mid := FromUnder.middle(thing, FromUnder.looks_like(thing))
+	return mid.origin.y + PropLib.half_tall(FromUnder.looks_like(thing), mid.basis)
+
+
+# Clear of it again: it is in our way as ever (player.gd _unpin).
+func _been_by() -> void:
+	for n in _walks_by.keys():
+		if is_instance_valid(n):
+			if (n.has_node("Knock") or _top_of(n) > global_position.y + _tall() * 0.5) and _meets(n, Player.TOUCHING) or _meets(n, 0.0):
+				continue
+			if not n in _went_through:
+				remove_collision_exception_with(n)
+		_walks_by.erase(n)
 
 
 # What we lie on goes from under us: we stay till it is clear, as a real one does (from_under.gd, just as player.gd _lie_over). true: we wait.
