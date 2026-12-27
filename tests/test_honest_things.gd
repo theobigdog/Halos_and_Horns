@@ -13,6 +13,7 @@ const NC = preload("res://scripts/net_courts.gd")
 # (the bat and the racket are lower than anything one can be: harder than it ever gets)
 const TINY := ["sport_paddle_pong", "sport_racket_tennis", "sport_ball_can", "apple"]
 const COPIES := [["town_grill", {}], ["town_grill", {"scale": 4.0}], ["town_bin", {}], ["beehive_hanging", {}], ["beehive_hanging", {"scale": 3.0}],
+		["clock_grandfather", {}], ["clock_grandfather", {"scale": 0.5}], ["clock_coffin", {}], ["clock_school_mounted", {}], ["clock_mantel", {"scale": 2.0}], ["cutlery_fork", {"scale": 0.25}], ["med_tankard", {"scale": 0.3}],   # (Dec 26)
 		["wheelie_bin", {"color": "c02020"}], ["wheelie_bin", {"color": "20a040", "scale": 2.0}], ["trash_can", {"state": 1}], ["trash_can", {"state": 2, "color": "4060c0"}]]
 
 

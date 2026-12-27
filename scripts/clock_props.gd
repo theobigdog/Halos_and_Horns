@@ -14,14 +14,14 @@ const DIALS := "res://assets/textures/clocks/dials.png"
 # id: [label, size (measured: built_size()), E kind, its palette sections]
 const SPECS := {
 	"clock_school_mounted": ["Wall clock (plain)", Vector3(0.5, 0.5, 0.07), "k_ring", ["Furniture", "Decorations"]],
-	"clock_cuckoo_mounted": ["Cuckoo clock (wall)", Vector3(0.5, 0.9, 0.22), "k_cuckoo", ["Furniture", "Decorations"]],
-	"clock_halo_mounted": ["Heavenly clock (wall)", Vector3(1.0, 0.7, 0.1), "k_halo", ["Furniture", "Decorations"]],
-	"clock_horns_mounted": ["Hellish clock (wall)", Vector3(0.7, 0.8, 0.12), "k_doom", ["Furniture", "Decorations"]],
-	"clock_grandfather": ["Grandfather clock", Vector3(0.52, 2.1, 0.3), "k_toll", ["Furniture", "Decorations"]],
-	"clock_mantel": ["Mantel clock", Vector3(0.54, 0.4, 0.19), "k_ding", ["Furniture", "Decorations"]],
-	"clock_castle": ["Castle clock (iron, on a stand)", Vector3(0.5, 1.6, 0.5), "k_strike", ["Furniture", "Decorations", "Castle"]],
-	"clock_angel": ["Heavenly clock (on a pillar)", Vector3(0.9, 1.95, 0.45), "k_halo", ["Furniture", "Decorations"]],
-	"clock_coffin": ["Hellish clock (a coffin)", Vector3(0.8, 2.1, 0.35), "k_doom", ["Furniture", "Decorations", "Graveyard"]],
+	"clock_cuckoo_mounted": ["Cuckoo clock (wall)", Vector3(0.47, 0.852, 0.216), "k_cuckoo", ["Furniture", "Decorations"]],
+	"clock_halo_mounted": ["Heavenly clock (wall)", Vector3(0.872, 0.621, 0.092), "k_halo", ["Furniture", "Decorations"]],
+	"clock_horns_mounted": ["Hellish clock (wall)", Vector3(0.671, 0.818, 0.109), "k_doom", ["Furniture", "Decorations"]],
+	"clock_grandfather": ["Grandfather clock", Vector3(0.499, 2.069, 0.301), "k_toll", ["Furniture", "Decorations"]],
+	"clock_mantel": ["Mantel clock", Vector3(0.539, 0.37, 0.189), "k_ding", ["Furniture", "Decorations"]],
+	"clock_castle": ["Castle clock (iron, on a stand)", Vector3(0.5, 1.604, 0.496), "k_strike", ["Furniture", "Decorations", "Castle"]],
+	"clock_angel": ["Heavenly clock (on a pillar)", Vector3(0.716, 1.727, 0.42), "k_halo", ["Furniture", "Decorations"]],
+	"clock_coffin": ["Hellish clock (a coffin)", Vector3(0.826, 2.08, 0.349), "k_doom", ["Furniture", "Decorations", "Graveyard"]],
 }
 const TIME := {"k_ring": 2.2, "k_cuckoo": 3.4, "k_halo": 3.0, "k_doom": 3.2, "k_toll": 3.4, "k_ding": 2.6, "k_strike": 2.8}
 const VERBS := {"k_ring": "ring", "k_cuckoo": "let the cuckoo out", "k_halo": "chime", "k_doom": "toll", "k_toll": "strike the hour", "k_ding": "strike the hour", "k_strike": "strike the bell"}
