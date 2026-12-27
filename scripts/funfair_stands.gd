@@ -40,9 +40,9 @@ static func stall(k: Pen, look: int) -> void:
 	k.words(t[5], Pen.flat(Transform3D(Basis(), Vector3(0, 0.585, 1.146))), 0.15, Pen.GOLD, {"weight": 0.22, "gap": 0.26, "fit": 1.1})
 	# the sides: low boards, and behind the counter a gap only a demon gets through (0.56 m)
 	for sx: float in [-1.0, 1.0]:
-		k.planks(Vector3(sx * hx, 0, 0), Vector3.BACK, Vector3(sx, 0, 0), -1.12, 0.20, 0.0, 1.04, [c[1], c[0]], 0.26, 0.034)
-		k.board(Vector3(sx * hx, 1.06, -0.46), Vector3(0.10, 0.045, 1.40), Basis(), c[2], S.PAINT, 0.006)
-		k.board(Vector3(sx * hx, 0.54, 0.215), Vector3(1.08, 0.05, 0.10), Basis(Vector3.BACK, PI * 0.5), Pen.INK, S.PAINT, 0.004)
+		k.planks(Vector3(sx * hx, 0, 0), Vector3.BACK, Vector3(sx, 0, 0), -1.12, 0.14, 0.0, 1.04, [c[1], c[0]], 0.26, 0.034)
+		k.board(Vector3(sx * hx, 1.06, -0.49), Vector3(0.10, 0.045, 1.34), Basis(), c[2], S.PAINT, 0.006)
+		k.board(Vector3(sx * hx, 0.54, 0.155), Vector3(1.08, 0.05, 0.10), Basis(Vector3.BACK, PI * 0.5), Pen.INK, S.PAINT, 0.004)
 	# the back, painted plain so that what stands before it shows
 	var wall: Color = (c[0] as Color).lerp(Pen.INK, 0.35)
 	k.planks(Vector3(0, 0, -1.18), Vector3.RIGHT, Vector3.BACK, -hx + 0.06, hx - 0.06, 0.0, 2.70, [wall, wall.lightened(0.05)], 0.30, 0.034)
