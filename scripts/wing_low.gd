@@ -4,7 +4,12 @@
 # "Amari looks like he is carrying his wings at his sides, and that they are not actually attached": the feathers next to
 # the body went right through it and hung out under the chest). character_rig.gd calls this after wing_motion.gd has posed
 # them; a demon's are shut flat down its back already and only lean.
+#   Wings whose "Wings" node says so (meta "hangs", the Moon Priestess's) lean all the way instead and hang behind the
+# back, the whole bow of the wing in sight; the feathers that would come through the chest are drawn up as they lean, so
+# they end at the back. "hangs": how far below the shoulder those may still reach (m, in the wing's own space).
 extends RefCounted
+
+const WingFold = preload("res://scripts/wing_fold.gd")
 
 const LEAN := 25.0       # the most an angel's lean back (degrees), before they lie down
 const MOST := 150.0      # ...and a demon's
@@ -15,6 +20,8 @@ const WRIST := [1.3, 1.0, 0.7, 0.4]   # ...and the wrist, folded as far as keeps
 const TIPS := Vector2(5.0, 95.0)   # how far the tips are lifted off the back then (degrees): as little as fits
 const WIDE := 0.55       # no wider than this to a side (m, on a body of 1.7: an opening is 1.1 wide): drawn in, the feathers over each other...
 const DRAWN := 0.72      # ...but no smaller than this
+const HANG_MOST := 106.0  # ...and of wings that hang (any further and their long tips come forward under the arms)
+const DRAWN_UP := 40.0   # wings that hang: leaned back so far (degrees), the inner feathers are all the way up
 const EVERY := 23        # (of the mesh's points only every so many are looked at)
 const ROUND := 12        # ...and the outermost kept, this many ways round
 const OFTEN := 3         # (worked out every third frame)
@@ -29,12 +36,16 @@ var _wait := 0
 var _wm                  # wing_motion.gd
 var _wings: Array        # (its)
 var _edge := []          # per wing: [skeleton or mesh, bone (-1: none), point], the outermost as it stands
+var _hangs := 0.0        # (0: they don't)
+var _drawn: Array[MeshInstance3D] = []   # ...the meshes whose inner feathers draw up
 var _flat := []          # per wing, lying down: {"turn": the wing node's basis, "at": the outermost points about the shoulder}
 
 
 func _init(wm) -> void:
 	_wm = wm
 	_wings = wm._wings
+	if not _wings.is_empty():
+		_hangs = ((_wings[0]["node"] as Node3D).get_parent() as Node).get_meta("hangs", 0.0)
 
 
 # `room`: how high over `floor_y` they may reach (INF: nothing over them).
@@ -51,8 +62,8 @@ func update(room: float, floor_y: float, delta: float) -> void:
 		if _edge.is_empty():
 			_know()
 		if _laid_to == 0.0:
-			_to = _least(_standing(), room, floor_y, 0.0, MOST)
-			if _to > LEAN and not _wm._demon():
+			_to = minf(_least(_standing(), room, floor_y, 0.0, MOST), MOST if _hangs == 0.0 else HANG_MOST)
+			if _to > LEAN and _hangs == 0.0 and not _wm._demon():
 				_laid_to = 1.0
 				_to = LEAN
 		if _laid_to > 0.0:
@@ -73,6 +84,8 @@ func update(room: float, floor_y: float, delta: float) -> void:
 		n.basis = turn * n.basis
 		if laid > 0.0:
 			_lay(i, n)
+	for mi in _drawn:
+		mi.set_blend_shape_value(0, minf(back / DRAWN_UP, 1.0))
 
 
 # One wing on its way down onto the back.
@@ -105,9 +118,15 @@ func _know() -> void:
 	var p: PackedFloat32Array = _wm._pose_of(LAID[0], LAID[1], 0.0, 0.0, 0.0)
 	var least := 1.0
 	for w: Dictionary in _wings:
+		if _hangs > 0.0 and w.has("chain"):
+			# (only the arm's feathers reach below the shoulder: the elbow turns the forearm's outward)
+			for mi: Node in (w["chain"]["nodes"][0] as Node3D).get_children():
+				if mi is MeshInstance3D and (mi as MeshInstance3D).mesh is ArrayMesh:
+					(mi as MeshInstance3D).mesh = drawn_up((mi as MeshInstance3D).mesh, _hangs)
+					_drawn.append(mi)
 		var all := _points(w)
 		_edge.append(_outermost(w, all))
-		if _wm._demon():
+		if _wm._demon() or _hangs > 0.0:
 			_flat.append({})
 			continue
 		var n: Node3D = w["node"]
@@ -209,8 +228,60 @@ static func _at(e: Array) -> Vector3:
 	return sk.global_transform * (sk.get_bone_global_pose(e[1]) * (e[2] as Vector3))
 
 
+# A wing section's mesh with a second shape: every feather that reaches further than `below` under the wing's shoulder is
+# pushed in along its own quill until it doesn't (its width stays, and so does the light on it).
+static func drawn_up(mesh: ArrayMesh, below: float) -> ArrayMesh:
+	if mesh.has_meta("drawn_up"):
+		return mesh.get_meta("drawn_up")
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	out.add_blend_shape("drawn_up")
+	for sf in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(sf)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]    # (y: 0 at a feather's root, 1 at its tip)
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]       # (g: 1 on the rib under the leading edge)
+		var to := v.duplicate()
+		var from := 0
+		while from < v.size():
+			var end := from + 1
+			var low := v[from].y
+			while end < v.size() and uv[end].y >= uv[end - 1].y:
+				low = minf(low, v[end].y)
+				end += 1
+			if low < -below and col[from].g < 0.5:
+				# the quill, row by row: [first point, last, the row's middle]
+				var rows := []
+				var i := from
+				while i < end:
+					var k := i
+					var mid := Vector3.ZERO
+					while k < end and uv[k].y == uv[i].y:
+						mid += v[k]
+						k += 1
+					rows.append([i, k, mid / (k - i)])
+					i = k
+				var root: Vector3 = rows[0][2]
+				var much := clampf((maxf(root.y, 0.0) + below) / maxf(root.y - low, 0.001), 0.0, 1.0)
+				for r: Array in rows:
+					var up: Vector3 = (root - (r[2] as Vector3)) * (1.0 - much)
+					for k in range(r[0], r[1]):
+						to[k] = v[k] + up
+			from = end
+		var shape := []
+		shape.resize(Mesh.ARRAY_MAX)
+		shape[Mesh.ARRAY_VERTEX] = to
+		shape[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+		if arr[Mesh.ARRAY_TANGENT] != null:
+			shape[Mesh.ARRAY_TANGENT] = arr[Mesh.ARRAY_TANGENT]
+		out.add_surface_from_arrays(mesh.surface_get_primitive_type(sf), arr, [shape], {}, WingFold.custom_flags(mesh, sf, arr))
+		out.surface_set_material(sf, mesh.surface_get_material(sf))
+	mesh.set_meta("drawn_up", out)
+	return out
+
+
 # Some of a wing's points: [skeleton or mesh, bone (-1: none), point].
-static func _points(w: Dictionary) -> Array:
+func _points(w: Dictionary) -> Array:
 	var all := []
 	var n: Node3D = w["node"]
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
@@ -220,12 +291,12 @@ static func _points(w: Dictionary) -> Array:
 		if mi.mesh == null:
 			continue
 		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
-		var shut: bool = mi in w.get("shut", [])
+		var shut: bool = mi in w.get("shut", []) or mi in _drawn
 		for s in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_arrays(s)
 			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			if shut and mi.mesh is ArrayMesh:
-				# (a demon's are shut when it crouches: a shape on the mesh)
+				# (a demon's are shut when it crouches, those that hang have their inner feathers up: a shape on the mesh)
 				var to: PackedVector3Array = mi.mesh.surface_get_blend_shape_arrays(s)[0][Mesh.ARRAY_VERTEX]
 				if (mi.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED:
 					vs = to

@@ -14,7 +14,7 @@ const Characters = preload("res://scripts/characters.gd")
 const CLEAR := 1.3         # the openings for both teams
 const THICK := 0.2
 const WIDE := 1.1
-const SKINS := ["TallKnightAmari", "SunPriestess", "GlassSaint", "DiscoAngel", "SnowAngel", "AngelNovice", "Krampus", "Hellhound", "ElementalEarth", "TallSkeletonMinion"]
+const SKINS := ["TallKnightAmari", "MoonPriestess", "SunPriestess", "GlassSaint", "DiscoAngel", "SnowAngel", "AngelNovice", "Krampus", "Hellhound", "ElementalEarth", "TallSkeletonMinion"]
 # [m/s, the way it faces against the way it goes (degrees)]: sneaking, sneaking on a belt, a dash's end
 const PASSES := [[2.7, 0.0], [2.7, 90.0], [2.7, 180.0], [4.5, 0.0], [10.0, 0.0]]
 
@@ -32,7 +32,8 @@ class Drawn:
 	var _hull := PackedVector3Array()
 	var _crown := PackedVector3Array()
 	var _feet := []
-	var _wings := []       # [skeleton or mesh, bone (-1: none), point]
+	var _wings := []       # [skeleton or mesh, bone (-1: none), point, the same in the mesh's other shape, the mesh]
+	var _of := []          # (the meshes those were read from)
 
 	func _init(role: String, outfit: Dictionary, tree: SceneTree) -> void:
 		holder = AnimatableBody3D.new()
@@ -76,15 +77,16 @@ class Drawn:
 		for i in m.mesh.get_surface_count():
 			var a := m.mesh.surface_get_arrays(i)
 			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			# (a demon's are shut when it crouches: a shape on the mesh)
+			# (a demon's are shut when it crouches, the Moon Priestess's inner feathers draw up: a shape on the mesh)
 			var shut: PackedVector3Array = m.mesh.surface_get_blend_shape_arrays(i)[0][Mesh.ARRAY_VERTEX] if m.mesh.get_blend_shape_count() > 0 else PackedVector3Array()
 			var per := (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size() if bones != null else 0
 			for v in range(0, vs.size(), maxi(vs.size() / 60, 1)):
 				var p := vs[v]
+				var q := p
 				if not shut.is_empty():
-					p = shut[v] if (m.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED else p + shut[v]
+					q = shut[v] if (m.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED else p + shut[v]
 				if per == 0:
-					_wings.append([m, -1, p])
+					_wings.append([m, -1, p, q, m])
 					continue
 				var most := v * per
 				for k in per:
@@ -92,15 +94,21 @@ class Drawn:
 						most = v * per + k
 				var bind: int = a[Mesh.ARRAY_BONES][most]
 				var b := m.skin.get_bind_bone(bind)
-				_wings.append([bones, b if b >= 0 else bones.find_bone(m.skin.get_bind_name(bind)), m.skin.get_bind_pose(bind) * p])
+				_wings.append([bones, b if b >= 0 else bones.find_bone(m.skin.get_bind_name(bind)), m.skin.get_bind_pose(bind) * p, m.skin.get_bind_pose(bind) * q, m])
 
 	func feathers() -> PackedVector3Array:
-		if _wings.is_empty() and rig.wings != null:   # (not before it has been driven: wing_motion.gd gives them their joints then)
+		if rig.wings != null and (_wings.is_empty() or _of.any(func(o: Array) -> bool: return o[0].mesh != o[1])):
+			# (not before it has been driven: wing_motion.gd gives them their joints then; and again once a mesh gets its shape)
+			_wings.clear()
+			_of.clear()
 			for m: MeshInstance3D in rig.wings.find_children("*", "MeshInstance3D", true, false):
 				_feathers(m)
+				_of.append([m, m.mesh])
 		var out := PackedVector3Array()
 		for w: Array in _wings:
-			out.append((w[0] as Node3D).global_transform * ((w[0] as Skeleton3D).get_bone_global_pose(w[1]) * (w[2] as Vector3) if w[1] >= 0 else w[2] as Vector3))
+			var m: MeshInstance3D = w[4]
+			var p: Vector3 = (w[2] as Vector3).lerp(w[3], m.get_blend_shape_value(0)) if m.mesh.get_blend_shape_count() > 0 else w[2]
+			out.append((w[0] as Node3D).global_transform * ((w[0] as Skeleton3D).get_bone_global_pose(w[1]) * p if w[1] >= 0 else p))
 		return out
 
 	# How far the wings reach in front of where they are fixed to the back, across the bent chest (m).
