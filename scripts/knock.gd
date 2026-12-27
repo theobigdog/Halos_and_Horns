@@ -226,6 +226,16 @@ func _lies_low(way: Vector3) -> bool:
 	return PropLib.half_tall(type_name, b) <= PropLib.half_tall(type_name, basis) + 0.01 and not Settle.on_end(type_name, b)
 
 
+# Shoved along `dir`, would one that stands like that fall some other way than it is pushed (_goes_over), or not at all?
+static func goes_aside(type: String, stands: Basis, dir: Vector3) -> bool:
+	var k: Node = load("res://scripts/knock.gd").new()
+	k.type_name = type
+	k.basis = stands
+	var out: bool = not k._lies_low(k._edge_toward(dir)[0])
+	k.free()
+	return out
+
+
 # The middle of what it stands on.
 func _foot_middle() -> Vector3:
 	var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
@@ -618,6 +628,7 @@ func _settle(tell := true) -> void:
 		prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
 	if main and main.get("held_up") != null and not rides:
+		prop.set_meta("rests", prop.global_position if tell else null)   # (as far as this is concerned it stays there: held_up.gd)
 		main.held_up.rests(prop)
 	if main and main.is_authority() and (tell or rides) and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset, rode_at if rides else -1.0)
@@ -796,7 +807,7 @@ func _tip_clear(edge: Array) -> bool:
 	var space := prop.get_world_3d().direct_space_state
 	var up := Vector3.UP * (TIP_SLACK + 0.01)   # (clear of the floor it falls onto)
 	var skip := _overlaps(_box_query(basis, pos + up, TIP_SLACK + OVERLAP_IN, 0.0))
-	for ang: float in [PI * 0.25, PI * 0.5]:
+	for ang: float in [PI * 0.125, PI * 0.25, PI * 0.5]:   # (the first: a beam right before its face, which it is under again by half way: Dec 26)
 		var r := Basis(axis, ang)
 		var q := _box_query(r * basis, pivot + r * (pos - pivot) + up, TIP_SLACK, 0.0)
 		q.exclude = skip

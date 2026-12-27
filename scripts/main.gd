@@ -7007,7 +7007,10 @@ func _push_off(w: Array, t: float) -> void:
 	var beside := _lying_about(r, who)
 	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, way_off[0] if inward else -way_off[0])
 	var push: Vector3 = (way * (-speed if inward else speed) * way_off[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
-	if int(p[3]) < PUSH_WAYS.size() and not beside.is_empty() and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, _solid_of(who)[1], push)):
+	# (nothing lies there: no need to look, but at one that would fall along the belt instead of off it, and ride on)
+	var stands: Transform3D = _solid_of(who)[1]
+	if int(p[3]) < PUSH_WAYS.size() and (not beside.is_empty() or Knock.goes_aside(type_name, stands.basis, push.normalized())) \
+			and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, stands, push)):
 		p[3] += 1
 		return
 	p[6] = true
