@@ -645,6 +645,11 @@ func _cubicles() -> void:
 	_deal(spots, [["office_chair", 15], ["file_box", 9], ["trash_can", 4], ["water_cooler", 2], ["fire_extinguisher", 1]], "office_plant", 2)
 	S(1, -24.82, 2.6, -8.0, 90)
 	S(0, -21.1, 2.4, -20.82, 0)
+	# the tall bare walls: what management hangs up to cheer everybody on, and the employee of the eon, once for each eon
+	for e: Array in [[11, -24.80, -17.6, 90], [12, -24.80, -12.4, 90], [13, -17.2, -20.80, 0]]:
+		S(e[0], e[1], 3.7, e[2], e[3], {"size": [1.7, 1.7, 1.5]})
+	for i in 5:
+		S(14, -12.6 + 0.82 * i, 2.5, -20.82, 0)
 	k.b("tn_speaker", -7.255, -20.0, 270, {"loose": true, "y": 4.2, "power": 2})
 
 
@@ -696,6 +701,8 @@ func _mail() -> void:
 
 
 func _boss() -> void:
+	for e: Array in [[12, 24.80, -8.2, 270], [11, 14.0, -20.80, 0], [13, 21.2, -20.80, 0]]:      # (the mail room's tall walls)
+		S(e[0], e[1], 3.7, e[2], e[3], {"size": [1.7, 1.7, 1.5]})
 	var y := DECK
 	var desk := [0.5, -7.4, 180.0, y]
 	k.b("tn_desk", 0.5, -7.4, 180, {"loose": true, "look": 2, "y": y, "size": [1.4, 1.0, 1.15]})

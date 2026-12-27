@@ -10,7 +10,8 @@ const Room = preload("res://scripts/office_room.gd")
 const COUNTERS := ["Plain", "Window, closed (go right)", "Flap (both teams, crouching)", "Document slot (demons only)", "Window, closed (go left)"]
 const CUBICLES := ["Cloth panel", "Cloth panel with papers pinned to it"]
 const DESKS := ["Bare", "With a computer", "The manager's", "Low table with old magazines"]
-const SIGNS := ["Poster: your wait is important to us", "Dull painting: a gray sea", "Hanging sign: waiting room", "Complaints", "Form 1", "Please remain seated", "Management", "Mail room", "Files", "Snacks", "Take a number"]
+const SIGNS := ["Poster: your wait is important to us", "Dull painting: a gray sea", "Hanging sign: waiting room", "Complaints", "Form 1", "Please remain seated", "Management", "Mail room", "Files", "Snacks", "Take a number",
+		"Motto: patience", "Motto: teamwork", "Motto: progress", "Employee of the eon"]
 const EXITS := ["Door frame"]
 
 const COUNTER := Vector3(3.0, 2.7, 0.9)
@@ -531,6 +532,63 @@ static func placard(k: Pen, look: int) -> void:
 		8: _plank(k, "FILES", 0.62, Color(0.24, 0.23, 0.22, 1.0), PAPER, false)
 		9: _plank(k, "SNACKS", 0.8, Color(0.24, 0.23, 0.22, 1.0), PAPER, true)
 		10: _plank(k, "TAKE A NUMBER", 1.16, Color(0.66, 0.24, 0.10, 1.0), PAPER, true)
+		11, 12, 13: _motto(k, look - 11)
+		14: _employee(k)
+
+
+# What management hangs up to cheer everybody on: a picture, one big word, and what it means here.
+static func _motto(k: Pen, which: int) -> void:
+	_poster(k, Vector2(1.12, 0.74), Color(0.085, 0.08, 0.085, 1.0))
+	var sky := [Color(0.93, 0.55, 0.24, 1.0), Color(0.30, 0.47, 0.50, 1.0), Color(0.80, 0.76, 0.64, 1.0)][which] as Color
+	for i in 6:   # (its sky, in six flat bands, darker upward)
+		k.face_two(Vector3(0, -0.062 + 0.065 * i, 0.001), 0.94, 0.065, Basis(), sky.darkened(0.06 * i))
+	var xf := func(x: float, y: float, turn := 0.0) -> Transform3D: return Transform3D(Basis(Vector3.BACK, turn), Vector3(x, y, 0.004))
+	match which:
+		0:   # an hourglass whose sand has not started
+			k.face_two(Vector3(0, -0.075, 0.002), 0.94, 0.04, Basis(), Color(0.30, 0.13, 0.08, 1.0))
+			for sg: float in [-1.0, 1.0]:
+				k.plate(PackedVector2Array([Vector2(-0.085, sg * 0.145), Vector2(0.085, sg * 0.145), Vector2(0.075, sg * 0.07), Vector2(0.008, 0.0), Vector2(-0.008, 0.0), Vector2(-0.075, sg * 0.07)]), 0.002, xf.call(0.0, 0.105), Color(0.86, 0.88, 0.84, 1.0), S.GLOSS)
+				k.bar(Vector3(0, 0.105 + sg * 0.158, 0.006), Vector3(0.23, 0.026, 0.006), LAMINATE.darkened(0.35), S.GLOSS, 0.002)
+				k.bar(Vector3(sg * 0.1, 0.105, 0.005), Vector3(0.012, 0.30, 0.004), LAMINATE.darkened(0.35), S.GLOSS, 0.001)
+			k.plate(PackedVector2Array([Vector2(-0.076, 0.118), Vector2(0.076, 0.118), Vector2(0.070, 0.07), Vector2(0.006, 0.006), Vector2(-0.006, 0.006), Vector2(-0.070, 0.07)]), 0.002, xf.call(0.0, 0.105).translated_local(Vector3(0, 0, 0.0025)), Color(0.78, 0.36, 0.13, 1.0), S.GLOSS)
+		1:   # four windows, and each points at the next
+			for i in 4:
+				var a := TAU * i / 4.0
+				var c := Vector2(sin(a), cos(a)) * 0.125 * Vector2(1.7, 1.0) + Vector2(0, 0.105)
+				k.plate(PackedVector2Array([Vector2(-0.055, 0.016), Vector2(0.015, 0.016), Vector2(0.015, 0.042), Vector2(0.065, 0.0), Vector2(0.015, -0.042), Vector2(0.015, -0.016), Vector2(-0.055, -0.016)]), 0.003, xf.call(c.x, c.y, -a), [PAPER, Color(0.93, 0.62, 0.22, 1.0)][i % 2], S.GLOSS)
+		2:   # how it is going
+			for e: Array in [[-0.40, 0.09, 0.008, 0.33], [0.0, -0.065, 0.80, 0.008]]:
+				k.face_two(Vector3(e[0], e[1], 0.004), e[2], e[3], Basis(), INK)
+			for i in 9:
+				k.face_two(Vector3(-0.32 + 0.09 * i, -0.055, 0.004), 0.005, 0.02, Basis(), INK)
+			k.face_two(Vector3(-0.02, 0.0, 0.005), 0.72, 0.014, Basis(), Color(0.78, 0.17, 0.09, 1.0))
+			k.plate(PackedVector2Array([Vector2(0.0, 0.03), Vector2(0.05, 0.0), Vector2(0.0, -0.03)]), 0.002, xf.call(0.335, 0.0), Color(0.78, 0.17, 0.09, 1.0), S.GLOSS)
+	k.words(["PATIENCE", "TEAMWORK", "PROGRESS"][which], _on(0, -0.232, 0.0), 0.095, PAPER, {"weight": 0.15, "gap": 0.40, "fit": 0.86})
+	k.words(["YOU HAVE NO CHOICE", "ASK AT THE NEXT WINDOW", "IS BEING LOOKED INTO"][which], _on(0, -0.322, 0.0), 0.036, Color(0.93, 0.62, 0.22, 1.0), {"weight": 0.17, "gap": 0.34, "fit": 0.86})
+
+
+# The employee of the eon. It has been the same one every time: hang up several.
+static func _employee(k: Pen) -> void:
+	var wood := Color(0.42, 0.25, 0.14, 1.0)
+	for sg: float in [-1.0, 1.0]:
+		k.bar(Vector3(sg * 0.255, 0, -0.004), Vector3(0.05, 0.74, 0.04), wood, S.GLOSS, 0.008)
+		k.bar(Vector3(0, sg * 0.345, -0.004), Vector3(0.46, 0.05, 0.04), wood, S.GLOSS, 0.008, 3)
+	k.face_two(Vector3(0, 0.08, -0.006), 0.46, 0.48, Basis(), Color(0.36, 0.45, 0.46, 1.0))
+	k.face_two(Vector3(0, -0.24, -0.006), 0.46, 0.16, Basis(), wood.darkened(0.3))
+	var at := func(z: float) -> Transform3D: return Transform3D(Basis(), Vector3(0, 0, z))
+	var red := Color(0.70, 0.24, 0.16, 1.0)
+	k.plate(PackedVector2Array([Vector2(-0.20, -0.16), Vector2(0.20, -0.16), Vector2(0.185, -0.06), Vector2(0.07, -0.01), Vector2(-0.07, -0.01), Vector2(-0.185, -0.06)]), 0.003, at.call(-0.003), Color(0.33, 0.34, 0.37, 1.0), S.GLOSS)          # his good suit
+	k.plate(PackedVector2Array([Vector2(-0.055, -0.005), Vector2(0.055, -0.005), Vector2(0.0, -0.13)]), 0.003, at.call(-0.0005), PAPER, S.GLOSS)
+	k.plate(PackedVector2Array([Vector2(-0.014, -0.02), Vector2(0.014, -0.02), Vector2(0.02, -0.11), Vector2(0.0, -0.135), Vector2(-0.02, -0.11)]), 0.003, at.call(0.002), Color(0.83, 0.40, 0.15, 1.0), S.GLOSS)
+	k.lathe(Vector3(0, 0.085, 0.0), [[0.0, 0.0], [0.082, 0.0], [0.09, 0.004], [0.08, 0.010], [0.0, 0.014]], 28, red, S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
+	for sg: float in [-1.0, 1.0]:
+		k.plate(PackedVector2Array([Vector2(sg * 0.075, 0.125), Vector2(sg * 0.035, 0.155), Vector2(sg * 0.075, 0.20), Vector2(sg * 0.125, 0.255), Vector2(sg * 0.118, 0.19)]), 0.003, at.call(0.002), PAPER.darkened(0.12), S.GLOSS)
+		k.lathe(Vector3(sg * 0.034, 0.10, 0.013), [[0.0, 0.0], [0.016, 0.0], [0.014, 0.003], [0.0, 0.004]], 14, Color(0.97, 0.86, 0.42, 1.0), S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
+		k.bar(Vector3(sg * 0.034, 0.112, 0.017), Vector3(0.042, 0.013, 0.004), red.darkened(0.25), S.GLOSS, 0.001)      # (he has seen it all)
+	k.bar(Vector3(0, 0.045, 0.013), Vector3(0.055, 0.006, 0.003), INK, S.GLOSS, 0.001)
+	k.bar(Vector3(0, -0.245, -0.002), Vector3(0.40, 0.10, 0.012), Color(0.72, 0.56, 0.27, 1.0), S.METAL, 0.003)
+	k.words("EMPLOYEE", _on(0, -0.236, 0.0045), 0.030, INK, {"weight": 0.17, "gap": 0.26, "fit": 0.34})
+	k.words("OF THE EON", _on(0, -0.282, 0.0045), 0.030, INK, {"weight": 0.17, "gap": 0.26, "fit": 0.34})
 
 
 static func _poster(k: Pen, s: Vector2, col: Color) -> void:
