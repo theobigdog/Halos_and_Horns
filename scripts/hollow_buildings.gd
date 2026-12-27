@@ -310,6 +310,8 @@ const KINDS := {
 	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)", "mu_bell": "Alarm bell (rings when a switch it is linked to is worked)",
 	"mu_crates": "Shipping crates with a way through (both teams, crouching)",
 	"snowball": "Snowball (in a drift)", "snowball_big": "Big snowball (in a drift)",   # (Dec 26: no props any more: small_things.gd)
+	# (Dec 25: rides that carry what is on them, conveyor_belt.gd and big_wheel.gd; labels as in rides.gd KINDS)
+	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -379,7 +381,7 @@ static var Rides: GDScript:
 		if Rides == null:
 			Rides = load("res://scripts/rides.gd")
 		return Rides
-const RIDES := ["merry_go_round", "carousel"]
+const RIDES := ["merry_go_round", "carousel", "conveyor_belt", "big_wheel"]
 static var Disco: GDScript:
 	get:
 		if Disco == null:

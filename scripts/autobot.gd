@@ -61,6 +61,10 @@ func _ready() -> void:
 			for m in main.Characters.matching_sets(team).slice(0, 3):
 				main.wardrobe_presets.append({"name": m[0], "team": team, "outfit": main.Characters.clean_outfit(m[1], team)})
 			main.shuffle_looks[team] = true
+	if options.has("movers-probe"):   # (tests/test_movers_net.sh)
+		_movers_probe = load("res://tests/movers_probe.gd").new()
+		_movers_probe.main = main
+		_movers_probe.setup(options)
 
 
 func _between_rounds() -> void:
@@ -225,11 +229,14 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
-	if options.has("gate-probe"):   # (tests/test_gate_net.sh)
+	if options.has("gate-probe") or options.has("tell-probe"):   # (tests/test_gate_net.sh, tests/test_prop_tell_net.sh)
 		if _gate_probe == null:
-			_gate_probe = load("res://tests/gate_probe.gd").new()
+			_gate_probe = load("res://tests/gate_probe.gd" if options.has("gate-probe") else "res://tests/tell_probe.gd").new()
 			_gate_probe.main = main
 		_gate_probe.step(p)
+		return
+	if _movers_probe != null:
+		_movers_probe.step(p)
 		return
 	if options.has("comeback-probe"):
 		_comeback_probe(p)
@@ -291,6 +298,7 @@ func _physics_process(delta: float) -> void:
 # --comeback-probe: twice a second, what this game's player is, what it sees of everybody else, and (the host) what it has
 # down for the others.
 var _gate_probe: RefCounted
+var _movers_probe: RefCounted
 var _probe_at := 0.0
 
 func _comeback_probe(p) -> void:

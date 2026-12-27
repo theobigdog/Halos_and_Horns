@@ -20,6 +20,7 @@ const FALL := 14.0           # ...and down
 const RISE_MAX := 0.6        # m our foot may stand above its (on a slope our near side holds us up; it goes by its middle)
 const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks for walls from there up)
 const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
+const STRAY := 0.3           # m: this far off a fall that was worked out for it, we carry on by ourselves
 const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
 
 var over := false            # it has come to rest, or something else has taken us somewhere...
@@ -29,15 +30,32 @@ var passing := []            # bodies we went through, and mustn't be pushed off
 var _p: CharacterBody3D
 var _k: Node
 var _prop: StaticBody3D
+var _snap := 0.0             # how far down our body sticks to the ground by itself
 var _at := Vector3.ZERO      # where the last step left us
 var _rise := 0.0
 var _held := 0.0
 var _way := Vector3.ZERO
+var _going := Vector3.ZERO   # the way we were sent in this step
 
 
-# `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised.
-func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float) -> void:
+# Its own box, slimmer (player.gd SLIMMER): what the body of whoever goes with a shove is like meanwhile. [the shape, by how much].
+static func slimmer(type_name: String, by: float) -> Array:
+	var shape := PropLib.make_shape(type_name)
+	var least := PropLib.dims(type_name)
+	by = minf(by, minf(least.x, minf(least.y, least.z)) * 0.3)
+	if shape is BoxShape3D:
+		(shape as BoxShape3D).size -= Vector3.ONE * by * 2.0
+	else:
+		(shape as CylinderShape3D).radius -= by
+		(shape as CylinderShape3D).height -= by * 2.0
+	return [shape, by]
+
+
+# `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised. `drops`: what we stood
+# on has just gone from under us.
+func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float, drops := false) -> void:
 	_p = player
+	_snap = _p.floor_snap_length
 	var facing := Basis(Vector3.UP, yaw)
 	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
 	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
@@ -62,10 +80,13 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 	_k.by_hand = true
 	_k.prop = _prop
 	_k.vel = _p.velocity
+	_k.rode_at = _p.path_t
 	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
 	_prop.add_child(_k)
 	_at = _p.global_position
-	if _p.is_on_floor():
+	if drops:
+		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
+	elif _p.is_on_floor():
 		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
 		var under: float = _k.floor_here()   # (or the edge that holds its side)
 		_rise = _at.y - under
@@ -78,6 +99,18 @@ func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, 
 func hit(impulse: Vector3) -> void:
 	over = false
 	_k.hit(impulse)
+
+
+# In the air? (Then no belt and no cabin takes it along, nor us.)
+func in_the_air() -> bool:
+	return not _k.grounded
+
+
+# Down the way prop_settle.gd worked out for it: [[seconds, Transform3D], ...].
+func follow(keys: Array, offset: float) -> void:
+	over = false
+	_k.follow(keys, offset)
+	_k.grounded = false
 
 
 # How fast it's going now (what we keep if we carry on by ourselves).
@@ -93,6 +126,7 @@ func step(delta: float, ride: Vector3) -> void:
 		_p.velocity = Vector3.ZERO
 		return
 	_k.step(delta)
+	_p.went_along(_k.rode, _k.rode_at)   # (a belt under it, or a cabin's floor: we go where it goes)
 	var to: Vector3 = _k.shown().origin
 	var here := _p.global_position
 	var v := (Vector3(to.x - here.x, 0.0, to.z - here.z) / delta).limit_length(FASTEST)
@@ -104,6 +138,7 @@ func step(delta: float, ride: Vector3) -> void:
 	elif not _p.is_on_floor():
 		v.y = maxf((foot - here.y) / delta, minf(_p.velocity.y, 0.0) - Knock.GRAVITY * delta)
 	_p.velocity = v
+	_going = Vector3(v.x, 0.0, v.z)
 	if _k.grounded:
 		_over_a_curb(Vector3(v.x, 0.0, v.z) * delta)
 
@@ -136,7 +171,9 @@ func after(delta: float) -> void:
 			continue
 		var other := c.get_collider()
 		if Knock._map_piece(other):
-			wall += Vector3(n.x, 0.0, n.z)
+			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
+			if not _k._edges or n.dot(_going) < 0.0:
+				wall += Vector3(n.x, 0.0, n.z)
 		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
 			met = true
 			_p.add_collision_exception_with(other)
@@ -147,7 +184,10 @@ func after(delta: float) -> void:
 			_k.push_gate(gate, INF)
 	var to: Vector3 = _k.shown().origin
 	var off := Vector3(here.x - to.x, 0.0, here.z - to.z)
-	if not met and off.length() > 0.004:
+	if _k.heading() != null:
+		over = over or off.length() > STRAY   # (its way is worked out already: something of the map's keeps us from it)
+	# (...but costs our body a few cm in that step, which the prop doesn't lose: no wall, so we catch up)
+	elif not met and off.length() > (0.1 if _k._edges and wall == Vector3.ZERO else 0.004):
 		_k.pos += off
 		if wall.length() > 0.01 and _k.vel.dot(wall) < 0.0:
 			_k.bounce_off(wall.normalized())   # (we're a little wider than it, some of us: it hadn't got there yet)
@@ -178,6 +218,7 @@ func look() -> Array:
 
 
 func end() -> void:
+	_p.floor_snap_length = _snap
 	if is_instance_valid(_prop):
 		_prop.queue_free()
 	_prop = null
