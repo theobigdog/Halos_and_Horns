@@ -398,12 +398,14 @@ func _stage() -> void:
 	# light: the brightest place in the house. From the flies down, from the balcony's front onto the singers, the footlights up
 	for x: float in [-6.0, 0.0, 6.0]:
 		_beam(Vector3(x, 11.6, -7.4), Vector3(x * 0.8, STAGE, -8.6), PALE, 48.0, 14.0, 34.0)
-		_glow(x * 1.1, 3.1, -2.7, 3.6, 1.1, GOLDEN)
 		_glow(x, 5.0, -8.6, 7.5, 4.5, CANDLE)
 		_beam(Vector3(x, 10.9, -9.0), Vector3(x, 4.6, -13.8), CANDLE, 52.0, 12.0, 14.0)   # (the back wall: who stands before it stands out)
 	for sg: float in [-1.0, 1.0]:
 		_beam(Vector3(sg * 7.5, 7.4, 13.2), Vector3(sg * -2.5, STAGE + 0.8, -8.0), PALE, 22.0, 28.0, 9.0)
 	_glow(0, 8.8, -8.4, 9.0, 1.8, "#c4d4dc")
+	for x: float in [-7.0, -3.5, 3.5, 7.0]:
+		_glow(x, 2.85, -2.45, 3.4, 1.5, GOLDEN)   # (the footlights: their flames give no light of their own)
+	_glow(0, 3.15, -2.7, 2.4, 1.2, GOLDEN)   # (under the prompter's hood)
 
 
 func _steel(at: Vector3, s: Vector3) -> void:

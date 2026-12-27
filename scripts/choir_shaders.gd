@@ -255,6 +255,7 @@ const BODY := {
 	float gap = max(line(f, 0.14, 0.005, far), 1.0 - smoothstep(0.0015, 0.004 + far, min(at, len - at)));
 	float grain = n2(vec2(u * 1.8 + bid * 3.0, v * 85.0 + 5.0 * n1(u * 0.6 + bid, bid)));
 	float scuff = smoothstep(0.52, 0.78, fb2(vec2(u * 1.1, v * 1.7) + 2.0));
+	col *= 1.3;   // (sanded pale by feet: what stands on it stands out)
 	col *= 0.84 + 0.26 * h2(vec2(bid, 2.0)) + 0.3 * (grain - 0.5) * seen(85.0, far);
 	col = mix(col, col * 1.45 + vec3(0.05, 0.04, 0.03), scuff * 0.35);
 	col *= 1.0 - 0.6 * gap;
