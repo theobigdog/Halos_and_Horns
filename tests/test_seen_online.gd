@@ -604,8 +604,27 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 
 	# his game stands still (Dec 26: one hung in the air for 43 s, a target nobody was behind)
 	left_on_disk(rec["secret"])
-	net._place(rec, at + Vector3.UP * 6.0)
 	crash(again)
+	var step := StaticBody3D.new()
+	var its := CollisionShape3D.new()
+	its.shape = BoxShape3D.new()
+	its.shape.size = Vector3(2, 1, 2)
+	step.add_child(its)
+	net.main.round_root.add_child(step)
+	step.global_position = at + Vector3(0, 7.5, 0)
+	await pause(0.1)
+	for over: float in [0.15, PropLib.dims(OVEN).x * 0.5 + 0.2]:
+		net._place(rec, at + Vector3(1.0 + over, 8.0, 0))
+		rec["yaw"] = 0.0
+		rec["pose"] = Transform3D.IDENTITY
+		rec["heard_at"] = net.now() - net.QUIET_FOR - 0.5
+		rec["last_time"] = rec["heard_at"]
+		rec.erase("set_down")
+		net._tick_silent()
+		check(rec.has("set_down") and (absf(rec["pos"].y - at.y - 8.0) < 0.01) == (over < 0.3), "as the oven he is, his middle %.2f m past the edge of a step, he %s (%.1f m)" % [over, "stays there, as the oven would" if over < 0.3 else "is set down: nothing holds him", rec["pos"].y - at.y])
+	step.free()
+	rec.erase("set_down")
+	net._place(rec, at + Vector3.UP * 6.0)
 	rec["heard_at"] = net.now() - net.QUIET_FOR - 0.5
 	rec["last_time"] = rec["heard_at"]
 	await pause(0.3)

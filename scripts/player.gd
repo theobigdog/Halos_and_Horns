@@ -1714,9 +1714,13 @@ func _sync_shape() -> void:
 # however tight, is hiding, not stuck.
 const STRUGGLE_FOR := 1.0
 const WRIGGLE_FOR := 0.3   # s of it, and a body held fast in a notch comes loose (unstick.gd wriggle; first guess)
+const WRIGGLE_TRIES := 3    # times without a way out, and it isn't looked for again till we have moved WRIGGLE_FROM m (first guesses: Dec 26)
+const WRIGGLE_FROM := 0.01  # m
 const STRUGGLE_REST := 3.0
 var _struggled := 0.0
 var _struggle_rest := 0.0
+var _no_way := 0            # how often there was none, and...
+var _no_way_at := Vector3.ZERO
 
 
 func trying_to_get_out() -> bool:
@@ -1741,8 +1745,15 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 	_struggle_rest = 0.0
 	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
-		if _struggled >= WRIGGLE_FOR and _shove == null and _ladder.is_empty() and Engine.get_physics_frames() % 6 == 0:
-			global_position += Unstick.wriggle(self, shape_node, move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y), _clear_at)
+		if _struggled < WRIGGLE_FOR or _no_way_at.distance_to(global_position) > WRIGGLE_FROM:
+			_no_way = 0
+		if _struggled >= WRIGGLE_FOR and _no_way < WRIGGLE_TRIES and _shove == null and _ladder.is_empty() and Engine.get_physics_frames() % 6 == 0:
+			var way := move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y)
+			var by := Unstick.wriggle(self, shape_node, way, _clear_at)
+			if by == Vector3.ZERO and Unstick.held(self, shape_node, way):
+				_no_way += 1
+				_no_way_at = global_position
+			global_position += by
 			_ended_at = global_position
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)

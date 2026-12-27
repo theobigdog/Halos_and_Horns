@@ -1041,6 +1041,8 @@ func _gone_silent() -> void:
 
 # An alarm cherub floating between them is no wall: it is never quite in the same place on two screens.
 func _past_a_cherub() -> void:
+	for i in 2:   # (those who went silent are still at the map's middle, for the engine, till it has gone on a step)
+		await physics_frame
 	var entry := {"origin": Vector3(0, 1.2, 10), "vel": Vector3(0, 0, -20), "g": 0.0}
 	check(net._path_clear(entry, 0.8, 0, 0), "nothing in the way of a throw")
 	var c = load("res://scripts/cherub.gd").new()
