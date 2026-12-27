@@ -198,9 +198,11 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 	match kind:
 		"choir_organ":
 			Organ.organ(k)
+			Organ.CS.both_sides(k)
 			solid = Organ.organ_solids()
 		"choir_keys":
 			Organ.keys(k)
+			Organ.CS.both_sides(k)
 			solid = Organ.keys_solids()
 		_:
 			for p: GDScript in PARTS:
