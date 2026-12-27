@@ -123,6 +123,11 @@ static func clock_starts(in_anothers_game: bool) -> void:
 	_clock_no += 1
 
 
+# Is it still worth asking again soon? (no answer yet, or only slow ones, and few of them)
+static func clock_rough() -> bool:
+	return waiting or not _trips.is_empty() and _trips.size() < TRIP_TRIES and _trips.all(func(a: Array) -> bool: return a[0] > TRIP_GOOD)
+
+
 # One answer: `asked` and `answered` by my_clock(), `host` what the host's host_now() was in between.
 static func clock_measured(asked: float, host: float, answered: float) -> void:
 	var trip := answered - asked
