@@ -434,7 +434,7 @@ func step(delta: float) -> void:
 	if _edges:
 		if vel.y < 0.0 and floor_y < bottom - EDGE_DROP and _edge_holds(-vel.y * delta, delta):
 			vel.y = 0.0
-	elif floor_y < bottom - _ledge():
+	elif floor_y < bottom - _ledge() and vel.y * delta <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
 		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
 	elif vel.y <= 0.0 and _meets_a_curb():
 		rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
@@ -943,6 +943,7 @@ const RIM_FROM := 0.6        # m/s it starts to slide off at (as a disguise does
 const RIM_MORE := 8.0        # m/s2
 const RIM_MOST := 2.0        # m/s (...and slower than its OFF_MOST: this one slides on a little where it lands)
 const RIM_LEFT := 0.4        # m/s of that it has left once it is clear (it doesn't go on over the next edge)
+const RIM_ON := 0.012       # m above where its foot is: it still stands on that
 const RIM_STUCK := 0.25      # s of getting nowhere, and it stays there
 
 func _ledge() -> float:
@@ -957,6 +958,8 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 	if foot.is_empty():
 		return []
 	var mid := _foot_middle()
+	if not _anything_at(foot, mid, from + 0.05, to - 0.01):
+		return []
 	var held := []
 	var top := -INF
 	var stair := false
@@ -973,7 +976,7 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 		if absf(hit["position"].y + (n.x * off.x + n.z * off.z) / n.y - under) < LEDGE:
 			continue   # (a slope, which goes on down to under its middle: no edge)
 		var h: float = hit["position"].y - float(f[1])
-		if h <= from + 0.012:
+		if h <= from + RIM_ON:
 			held.append([f[0], h])
 			if h > top:
 				top = h
@@ -1002,6 +1005,27 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 			if hit.is_empty() or absf(hit["position"].y - under) > (RIM_STAIR if hair else LEDGE):
 				return [top, Vector3.ZERO]
 	return [top, best]
+
+
+# Is there anything at all where _rim is about to look, point by point? One look, as most of the time it is in the air with nothing near
+# (24 rays a step for a box and 84 for a ball, for each thing a blast sends flying: Dec 26).
+func _anything_at(foot: Array, mid: Vector3, high: float, low: float) -> bool:
+	var box := AABB(Vector3(mid.x, low, mid.z), Vector3.ZERO)
+	for f: Array in foot:
+		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
+		box = box.expand(at + Vector3.UP * high).expand(at + Vector3.UP * low)
+	box = box.grow(0.02)
+	for e: Array in LookAlikes.all(prop.get_tree()):
+		if e[2].origin.distance_to(e[2].origin.clamp(box.position, box.end)) <= e[3]:
+			return true
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform.origin = box.get_center()
+	q.collision_mask = SOLID
+	q.exclude = [prop.get_rid()]
+	return not prop.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # Has its side, on the move, come into a low step of the map's (one low enough to go over: _sweep)? Up on it it goes, as a player
