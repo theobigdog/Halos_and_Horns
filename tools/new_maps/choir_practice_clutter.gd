@@ -117,7 +117,7 @@ func _balcony() -> void:
 				continue
 			_group([["choir_chair", sg * 15.8, e[0], _to(sg * 15.8, e[0], sg * 2.0, -9.0) + float(e[1]) * sg]], UP)
 	_group([
-		["med_tankard", 15.7, 0.4, 200], ["rocking_chair", 16.0, 5.5, 215], ["choir_case", -15.75, 4.45, 100], ["choir_hat_box", 16.2, 2.9, 0],
+		["med_tankard", 15.7, 0.4, 200], ["rocking_chair", 16.0, 5.5, 215], ["choir_case", -8.0, 15.5, 175], ["choir_hat_box", 16.2, 2.9, 0],
 		# at the back, over the doors: the standing room, with a bench by now
 		["halloween/bench", -3.2, 15.4, 180], ["halloween/bench", 3.2, 15.4, 180], ["choir_chair", 0.7, 15.4, 172], ["choir_music_stand", -0.6, 15.4, 170],
 		["med_candles", -6.6, 15.5, 0], ["med_candles", 6.6, 15.5, 0], ["bread_basket", -5.5, 15.4, 20], ["books", 5.3, 15.5, 70],
