@@ -367,14 +367,17 @@ func _take_over() -> void:
 	var n := 0
 	var wrong := []
 	var walled := []
-	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
-		var want := MapData.vec(piece["pos"])
+	var places: Array = main.map_data["pieces"].filter(func(p): return p["type"] == "prop").map(func(p): return [p["prop"], MapData.vec(p["pos"])])
+	if main._laid_out != main.PLACED_PROPS:   # (a map that deals its things anew each round: where this round has them, map_deal.gd)
+		places = main._laid_out.map(func(e): return [e[0], e[1]])
+	for place in places:
+		var want: Vector3 = place[1]
 		var prop: Node3D = null
 		for q in main.props:
 			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
 				prop = q
 		if prop == null:
-			wrong.append("%s at %s: not there" % [piece["prop"], piece["pos"]])
+			wrong.append("%s at %s: not there" % [place[0], want])
 			continue
 		if prop.get_meta("no_possess", false):
 			continue

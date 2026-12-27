@@ -42,7 +42,7 @@ var chair := "yard_chair_red"
 
 
 func _initialize() -> void:
-	k = load("res://tools/new_maps/kit.gd").new("Take a Number", 25.8, 8, {"time": "day", "weather": "clear", "backdrop": "hellscape",
+	k = load("res://tools/new_maps/kit.gd").new("Take a Number", 25.8, 8, {"time": "day", "weather": "clear", "backdrop": "hellscape", "mood": "office_hours",
 			"ceiling": 12, "ground_color": "#3a2a26", "wall_color": "#4a3a34"})
 	k.floors = func(_x: float, _z: float) -> float: return F
 	if k.PropLib.TYPES.has("waiting_chair"):
@@ -51,6 +51,7 @@ func _initialize() -> void:
 	_counter()
 	_waiting()
 	_front_row()
+	_glow()
 	_back()
 	if not "--rough" in OS.get_cmdline_user_args():
 		_clutter()
@@ -385,6 +386,15 @@ func _front_row() -> void:
 	_side(true, HALF.y, -9.0, 9.0, 180.0, LOW, PUTTY)
 
 
+# The glow of the lava, in at every window: low, orange, and it ends on the floor a few meters in.
+func _glow() -> void:
+	for z: float in [-2.0, 2.0, 11.0, 15.0, 19.0]:
+		for sg: float in [-1.0, 1.0]:
+			_beam(Vector3(sg * 24.7, 2.9, z), Vector3(sg * 20.6, 0.0, z), LAVA, 52.0, 6.5, 1.6)
+	for x: float in [-22.0, -17.0, -12.0, 12.0, 17.0, 22.0]:
+		_beam(Vector3(x, 2.9, 20.7), Vector3(x, 0.0, 16.6), LAVA, 52.0, 6.5, 1.6)
+
+
 # --- behind the counter
 
 func _back() -> void:
@@ -483,6 +493,9 @@ func _clutter() -> void:
 func _signs() -> void:
 	# the numbers: one large board over the middle of the counter, smaller ones over its ends, two for the clerks. Link 1: the button of the ticket machine
 	k.b("tn_board", 0.0, FRONT + 0.11, 0, {"loose": true, "y": 2.8, "power": 1})
+	# link 2: the intercom, on the counter's front and on the manager's wall. Every loudspeaker asks everybody to remain seated
+	k.b("power_button_modern", 0.8, FRONT + 0.012, 0, {"loose": true, "y": 0.72, "power": 2})
+	k.b("power_button_modern", 1.7, BACK, 180, {"loose": true, "y": DECK + 1.1, "power": 2})
 	for i: int in [0, 2]:
 		k.b("tn_board", ROOMS[i], FRONT + 0.07, 0, {"loose": true, "y": 3.05, "power": 1, "size": [0.62, 0.62, 0.62]})
 		k.b("tn_board", [-16.0, 0.0, 16.5][i], BACK - 0.11, 180, {"loose": true, "y": 3.4, "power": 1})
