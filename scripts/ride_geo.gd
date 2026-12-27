@@ -1045,7 +1045,7 @@ static func material(two: bool, tint = null, wear := 0.0) -> ShaderMaterial:
 # Puts the rides' materials on a mesh instance built from a commit()ed mesh.
 static func dress(mi: GeometryInstance3D, mesh: Mesh, tint = null, wear := 0.0) -> void:
 	if mesh.has_meta("painted_by"):   # (the belt and the wheel have paint of their own: mover_geo.gd)
-		mesh.get_meta("painted_by").put_on(mi, mesh, tint, wear)
+		load(mesh.get_meta("painted_by")).put_on(mi, mesh, tint, wear)
 		return
 	var thin_at: int = mesh.get_meta("thin_surface", -1)
 	if mi is MeshInstance3D:
