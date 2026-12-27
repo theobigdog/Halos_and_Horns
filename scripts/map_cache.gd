@@ -139,6 +139,7 @@ const STORES := {
 	# the props
 	"bakery_props": ["_cache"],
 	"classic_look": ["_cache"],
+	"electronics_props": ["_built"],             # the prop's name (its parts, and what its screen shows: two numbers)
 	"extra_props": ["_cache"],
 	"keepsake_props": ["_cache"],
 	"paintings": ["_canvas_meshes"],

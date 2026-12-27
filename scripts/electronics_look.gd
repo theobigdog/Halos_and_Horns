@@ -40,17 +40,18 @@ static var _mats := {}
 static func material(what: String) -> ShaderMaterial:
 	if not _mats.has(what):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
+		var code := ""
 		match what:
 			"case":
-				m.shader.code = CASE.replace("NOISE", FS.NOISE)
+				code = CASE.replace("NOISE", FS.NOISE)
 			"lit":
-				m.shader.code = LIT
+				code = LIT
 			"glass":
-				m.shader.code = GLASS
+				code = GLASS
 				m.render_priority = 1   # (after what is behind it)
 			"screen":
-				m.shader.code = SCREEN.replace("PICTURES", Shows.code())
+				code = SCREEN.replace("PICTURES", Shows.code())
+		m.shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats[what] = m
 	return _mats[what]
 

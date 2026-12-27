@@ -7,7 +7,12 @@
 # whoever switched them on and however far away. What moves for a moment (cones, reels, the rattle) is a pose of the seconds since E.
 extends RefCounted
 
-const Look = preload("res://scripts/electronics_look.gd")
+# (read when first asked for, not before the menu: it is shaders and what the screens show)
+static var Look: GDScript:
+	get:
+		if Look == null:
+			Look = load("res://scripts/electronics_look.gd")
+		return Look
 
 # id: [label, size, E kind, its palette sections]
 const SPECS := {
