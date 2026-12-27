@@ -176,6 +176,27 @@ func _run() -> void:
 		was.free()
 	check(hp_bad.is_empty() and PropLib.HEAPED.size() == 2, "a map's snowball in a drift loads as a structure, in its place and size, and nobody can be one %s" % [hp_bad])
 	check(["snowball_bare", "snowball_small", "snowman", "snowman_angel", "snowman_demon"].all(func(t): return PropLib.in_palette(t) and t in PropLib.scatter_names() and not PropLib.is_scenery(t)), "...the plain balls and the snowmen are props still")
+	# ...and are there as scenery as well (Dec 27): a structure of the same name, the same look, solid as that looks, nothing on E
+	var sc_bad := []
+	for t: String in ["snowball_bare", "snowball_small", "snowman", "snowman_angel", "snowman_demon"]:
+		var kept := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2]}, {"type": "building", "kind": t, "pos": [5, 1, 2], "size": [1.5, 1.5, 1.5]}]})["pieces"] as Array
+		var node: Node3D = HollowBuildings.make(t)
+		var was := PropLib.make_visual(t)
+		var look := _bounds(was, Transform3D.IDENTITY)
+		var top := 0.0
+		var wide := 0.0
+		for c: CollisionShape3D in node.find_children("*", "CollisionShape3D", true, false):
+			var box: AABB = c.transform * c.shape.get_debug_mesh().get_aabb()
+			top = maxf(top, box.end.y)
+			wide = maxf(wide, box.size.x)
+		var tall := {"snowball_bare": 0.62, "snowball_small": 0.355, "snowman": 1.503, "snowman_angel": 1.4, "snowman_demon": 1.4}[t] as float   # (without the halo and the horns)
+		if kept[0]["type"] != "prop" or kept[1]["type"] != "building" or kept[1]["kind"] != t or kept[1]["size"] != [1.5, 1.5, 1.5] or not HollowBuildings.scalable(t) \
+				or _bounds(node, Transform3D.IDENTITY).size.distance_to(look.size) > 0.01 or absf(top - tall) > 0.02 or wide > look.size.x + 0.01 or node.find_children("*", "StaticBody3D", true, false).is_empty() \
+				or node.is_in_group("prop") or not str(HollowBuildings.KINDS[t]).ends_with("(scenery)") or HollowBuildings.KINDS.keys().find(t) < HollowBuildings.KINDS.keys().find("tn_small"):
+			sc_bad.append([t, kept, top, wide, look.size])
+		node.free()
+		was.free()
+	check(sc_bad.is_empty(), "...and the same five as scenery: fixed, solid, no disguise, while a map's props of those names stay props %s" % [sc_bad])
 	var in_snow: Dictionary = MapData.clean(JSON.parse_string(FileAccess.get_file_as_string("res://maps/snowed_in.json")))
 	var heaps: Array = in_snow["pieces"].filter(func(p): return p.get("kind", "") in PropLib.HEAPED)
 	check(heaps.size() == 35 and in_snow["pieces"].all(func(p): return not p.get("prop", "") in PropLib.HEAPED), "Snowed In: its 35 are all there still, as structures (%d)" % heaps.size())

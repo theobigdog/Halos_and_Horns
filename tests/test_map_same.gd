@@ -126,7 +126,7 @@ func _own_map() -> Dictionary:
 	# (Dec 26: the coffin whose skeleton gets up to dance, coffin_dance.gd; the toy railway's tracks, a snowball in its drift, a museum's skylights,
 	# its spotlight rails and its dome; eyes on the side of a hedge; a round pond's ice)
 	put.call({"type": "model", "model": "halloween/coffin_decorated", "size": [1, 1, 1]})
-	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
+	for e in [["dc_track", 0], ["dc_track", 1], ["snowball", 0], ["snowball_big", 0], ["snowball_bare", 0], ["snowball_small", 0], ["snowman", 0], ["snowman_angel", 0], ["snowman_demon", 0], ["mu_ceiling", 1], ["mu_ceiling", 2], ["mu_dome", 0]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
 	for e in [["nr_tent", 0], ["nr_canvas", 0], ["nr_canvas", 15], ["nr_stall", 0], ["nr_stall", 6], ["nr_kiosk", 0], ["nr_striker", 0], ["nr_wagon", 0], ["nr_stage", 1], ["nr_gate", 0]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1]})   # (a fair's pieces, funfair_pieces.gd; a tent wall is made again at its length)

@@ -51,6 +51,11 @@ func _run() -> void:
 	store.global_position = Vector3(0, 0.03, -6)
 	keys = store.find_child("Keys", true, false)
 	await frames(3)
+	if "--climb" in OS.get_cmdline_user_args():   # (only the way up in Last Call: half a minute)
+		await _last_call()
+		print("%d failures" % failures if failures > 0 else "ALL PASS")
+		quit(1 if failures > 0 else 0)
+		return
 	check(keys != null and keys.key_count() == 60, "the awning is a keyboard of 60 keys")
 	Piano.keep = true
 	_in_tune()
@@ -63,6 +68,7 @@ func _run() -> void:
 	await _unseen()
 	await _two_stores()
 	await _up_there()
+	await _last_call()
 	print("%d failures" % failures if failures > 0 else "ALL PASS")
 	quit(1 if failures > 0 else 0)
 
@@ -426,3 +432,83 @@ func _up_there() -> void:
 	player.use_skill(0)
 	await frames(60)
 	check(_is_up(), "a demon gets up there with a Teleport (%.2v)" % [player.global_position])
+
+
+# In Last Call the crates beside the store are a way up for everybody, with nothing but plain jumps (Dec 27).
+func _last_call() -> void:
+	main.load_map(MapData.load_file("res://maps/last_call.json"))
+	main.role = "demon"
+	main.start_practice()
+	await frames(10)
+	main._start_hunting()
+	main.time_left = 100000.0
+	for b in main.demon_targets():
+		b.queue_free()
+	player = main.player
+	keys = main.world_root.find_child("Keys", true, false)
+	check(keys != null, "Last Call has the store with the keys on its awning")
+	if keys == null:
+		return
+	for who: String in ["angel", "demon", "crate", "trash_can", "barrel"]:
+		player.test_input = {}
+		if player.possessed_type != "":
+			player.unpossess()
+		main.role = "angel" if who == "angel" else "demon"
+		player.set_role(main.role)
+		player.rotation.y = 0.0
+		player.pivot.rotation = Vector3.ZERO
+		player.velocity = Vector3.ZERO
+		if not who in ["angel", "demon"]:
+			player.force_possess(who)
+		var tries := 0
+		var fell := []   # (whoever falls starts over at the bottom, as anybody would)
+		while tries < 5 and not (tries > 0 and _is_up()):
+			tries += 1
+			player.global_position = Vector3(-12.9, 0.16, 2.2)
+			player.velocity = Vector3.ZERO
+			await frames(20)
+			var steps := [Vector3(-14.13, 0.892, 2.08), Vector3(-14.94, 1.654, 2.06), Vector3(-14.96, 2.416, 1.25), on(-4.8, 0.9)]
+			for n in steps.size():
+				var to: Vector3 = steps[n]
+				for i in 90:
+					var d := Vector2(to.x - player.global_position.x, to.z - player.global_position.z)
+					if d.length() < 0.12 and absf(player.global_position.y - to.y) < 0.15 and player.is_on_floor():
+						break
+					# (as one steers: full speed far off, and holding back in time; once more if the jump fell short)
+					var dir := (d * 3.0 - Vector2(player.velocity.x, player.velocity.z) * 0.35).limit_length(1.0)
+					player.test_input = {"dir": dir, "jump": i % 45 == 2}
+					await frames(1)
+				player.test_input = {}
+				await frames(15)
+				if player.global_position.y < to.y - 0.3:
+					fell.append("step %d, at %.2v" % [n + 1, player.global_position])
+					break
+		check(_is_up(), "...%s gets up there over the crates with four plain jumps (at try %d, %.2v) %s" % [who, tries, player.global_position, fell])
+
+	# ...and from up there nobody gets out of the map, or into anything shut
+	var bad := []
+	var highest := 0.0
+	for who: String in ["angel", "demon"]:
+		player.test_input = {}
+		if player.possessed_type != "":
+			player.unpossess()
+		main.role = who
+		player.set_role(who)
+		player.rotation.y = 0.0
+		player.pivot.rotation = Vector3.ZERO
+		for from: Vector3 in [Vector3(-14.96, 2.44, 1.25), on(4.8, 0.8, 0.03), on(0.0, 0.3, 0.03), on(-4.8, 0.8, 0.03)]:
+			for t in 8:
+				player.global_position = from
+				player.velocity = Vector3.ZERO
+				var way := Vector2.RIGHT.rotated(TAU * t / 8.0)
+				for i in 200:
+					player.test_input = {"dir": way, "run": true, "jump": i % 30 == 5}
+					await frames(1)
+					highest = maxf(highest, player.global_position.y)
+				player.test_input = {}
+				await frames(50)
+				var at := player.global_position
+				var body: Array = Bodies.solid(who)
+				if not main.EDGE.within(at.x, at.z, 0.0) or main.lost_at(at) or load("res://scripts/unstick.gd").shut_in(player.get_world_3d().direct_space_state, body[0], body[1], at, [player.get_rid()]):
+					bad.append([who, from.snapped(Vector3.ONE * 0.1), t, at.snapped(Vector3.ONE * 0.1)])
+	check(bad.is_empty(), "...from the crates and the awning, run and jump off in eight ways: still inside the map and never shut in, %.1f m up at the most %s" % [highest, bad])

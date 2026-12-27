@@ -415,6 +415,11 @@ const OF := {
 	"tn_lift": "OfficePieces",
 	"tn_speaker": "OfficePieces",
 	"tn_small": "OfficePieces",
+	"snowball_bare": "SmallThings",
+	"snowball_small": "SmallThings",
+	"snowman": "SmallThings",
+	"snowman_angel": "SmallThings",
+	"snowman_demon": "SmallThings",
 }
 
 const SCALABLE := {
@@ -730,4 +735,9 @@ const SCALABLE := {
 	"tn_lift": true,
 	"tn_speaker": true,
 	"tn_small": true,
+	"snowball_bare": true,
+	"snowball_small": true,
+	"snowman": true,
+	"snowman_angel": true,
+	"snowman_demon": true,
 }
