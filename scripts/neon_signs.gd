@@ -659,7 +659,7 @@ static func _wall_frame(p: N.Pen, trim: Color, look: int) -> void:
 	# feet: posts to the ground, a sheet skirt behind them, a catwalk to work from
 	p.tracing = false
 	p.f.origin.z = 0.0
-	p.box(Transform3D(Basis(), Vector3(0, 0.23, 0.045)), Vector3(8.8, 0.46, 0.05), Color(0.10, 0.10, 0.11), N.PAINT, 0.1)
+	p.box(Transform3D(Basis(), Vector3(0, 0.2325, 0.045)), Vector3(8.8, 0.455, 0.05), Color(0.10, 0.10, 0.11), N.PAINT, 0.1)      # (half a centimeter off the ground: the posts' foot plates lie under it, and a wall hung up high is seen from below)
 	for i in 23:
 		p.box(Transform3D(Basis(), Vector3(-4.29 + i * 0.39, 0.23, 0.073)), Vector3(0.14, 0.45, 0.018), Color(0.115, 0.115, 0.125), N.PAINT, 0.1)
 	for i in 7:

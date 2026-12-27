@@ -1067,7 +1067,7 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 	# treads, risers, the scotia under each nosing, both turned round the open end
 	for i in range(1, n + 1):
 		var za := z0 - run * (i - 1)
-		var top := F + rise * i
+		var top := F + rise * i + (0.0015 if i == n else 0.0)   # (the top one's end lies over the floor upstairs: in one plane they flickered)
 		var sd := _h(i, 0.81)
 		var tone := POLISHED.lightened(0.07 * _h(i, 0.2)).darkened(0.07 * _h(i, 0.3))
 		var worn := func(p: Vector3) -> float:   # (feet have paled the middle and the nose)
@@ -1077,7 +1077,7 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 		tread.push_front([-run - 0.002, 0.0, 1.0])
 		_mould(k, "h_wood", Vector3(wx - 0.01, top, za), Vector3(xs, top, za), Vector3.BACK, Vector3.UP, tread, tone, sd, {"cut": 3, "m1": -0.035, "shade": worn})
 		_mould(k, "h_wood", Vector3(xs, top, za), Vector3(xs, top, za - run - 0.02), Vector3.RIGHT, Vector3.UP, bn, tone.darkened(0.03), sd + 0.3, {"m0": -0.035, "cap": [1]})
-		var lo := top - rise if i > 1 else F
+		var lo := F + rise * (i - 1)
 		_flat(k, P, [Vector3(wx - 0.005, lo, za), Vector3(x1 + 0.0275, lo, za), Vector3(x1 + 0.0275, top - th, za), Vector3(wx - 0.005, top - th, za)], Vector3.BACK, paint, sd, Vector3.RIGHT)
 		var sc := [[0.0165, 0.0, 0.3], [0.016, -0.004, 0.2], [0.0095, -0.0075, 0.9], [0.005, -0.0135, 0.9], [0.004, -0.02, 0.2], [0.0, -0.021, 0.5]]
 		_mould(k, P, Vector3(wx - 0.006, top - th, za), Vector3(xs, top - th, za), Vector3.BACK, Vector3.UP, sc, paint, sd, {"m1": 0.0})
