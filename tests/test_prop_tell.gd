@@ -696,7 +696,32 @@ func _off_an_edge() -> void:
 		await clear(them + low)
 	if not table:
 		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
+	await _low_edges(z)
 	await start({"size": 40, "pieces": []})
+
+
+# Slowly over a low edge: at no step is anybody at another height than the real one. (same() lets one step pass.)
+func _low_edges(z: Array) -> void:
+	for tall: float in [0.06, 0.1, 0.145, 0.25]:
+		await start({"size": 40, "pieces": z.map(func(o): return block(Vector3(-2.0, tall * 0.5, o), Vector3(4.0, tall, 4.0)))})
+		for m: String in ["crate", "barrel", "books"]:
+			var at := Vector3(-PropLib.half_width(m) * 0.5, tall, 0)
+			var them := [real(m, at + Vector3(0, 0, z[0])), bot(m, at + Vector3(0, 0, z[1]))]
+			player.global_position = at + Vector3(0, 0.02, z[2])
+			await frames(3)
+			await hide_as(m, at + Vector3(0, 0, z[2]))
+			them.append(player)
+			them.append(decoy(m, at + Vector3(0, 0, z[3])))
+			await frames(20)
+			for n: Node3D in them:
+				main.bump(n, Vector3(2.0, 0, 0.3), null)
+			var most := [0.0, 0.0, 0.0, 0.0]
+			for i in 150:
+				await physics_frame
+				for w in 4:
+					most[w] = maxf(most[w], absf(drawn(them[w]).origin.y - drawn(them[0]).origin.y))
+			check(most.max() < 0.03, "a %s slowly over an edge of %.1f cm: at every step as high as the real one (a bot, a player, a decoy at most %.0f, %.0f, %.0f mm off)" % [m, tall * 100.0, most[1] * 1000.0, most[2] * 1000.0, most[3] * 1000.0])
+			await clear(them)
 
 
 func _cost() -> void:

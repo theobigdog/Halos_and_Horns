@@ -197,6 +197,11 @@ func _over_a_curb(move: Vector3) -> bool:
 
 # After our move: what stopped us, and what holds us up.
 func after(delta: float) -> void:
+	# (over a low edge, the engine's snap had us on the floor below for a step while it only began to fall, or was still held by the last of its side,
+	# which our slimmer box is past already. Dec 27)
+	var dip: float = _k.foot() - _p.global_position.y
+	if _k.heading() == null and dip > 0.005 and dip <= _p.floor_snap_length + 0.02 and not _p.test_move(_p.global_transform, Vector3.UP * dip):
+		_p.global_position.y += dip
 	var here := _p.global_position
 	_at = here
 	var wall := Vector3.ZERO
