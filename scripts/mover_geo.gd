@@ -48,7 +48,7 @@ func _v(st: SurfaceTool, p: Vector3, n: Vector3, uv: Vector2, s := 1.0) -> void:
 
 func commit() -> ArrayMesh:
 	var m := super()
-	m.set_meta("painted_by", load("res://scripts/mover_geo.gd"))
+	m.set_meta("painted_by", "res://scripts/mover_geo.gd")   # (its name, not the script itself: the mesh is kept on disk, map_cache.gd)
 	m.set_meta("paint", [kind, look])
 	return m
 
@@ -224,9 +224,7 @@ static var _codes := {}
 
 static func shader_of(key: String, code: String) -> Shader:
 	if not _codes.has(key):
-		var sh := Shader.new()
-		sh.code = code
-		_codes[key] = sh
+		_codes[key] = load("res://scripts/shader_ahead.gd").of(code)
 	return _codes[key]
 
 

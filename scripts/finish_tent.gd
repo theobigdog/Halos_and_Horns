@@ -1042,8 +1042,7 @@ static var _mats := {}      # style -> its material
 static func material(style: int) -> ShaderMaterial:
 	if not _mats.has(style):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var c: Array = COLORS[style / CONDITIONS.size()]
 		var dyes := []
 		for d: Color in [c[1], c[2], c[3], c[4], Color(0.70, 0.60, 0.43), Color(0.70, 0.54, 0.36), Color(0.23, 0.22, 0.215), Color(0.86, 0.62, 0.25)]:

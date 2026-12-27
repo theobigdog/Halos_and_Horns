@@ -179,10 +179,9 @@ static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var body: String = {"ht_ride": RIDE, "ht_lit": LIT}.get(b, BUFF if b in ["ht_spin", "ht_rest"] else HEAT)
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = (HEAD.replace("NOISE", FS.NOISE) + body).replace("CRUST", "true" if b == "ht_crust" else "false") \
+		m.shader = load("res://scripts/shader_ahead.gd").of((HEAD.replace("NOISE", FS.NOISE) + body).replace("CRUST", "true" if b == "ht_crust" else "false") \
 				.replace("TURNS", "1.25" if b == "ht_spin" else "0.0").replace("AXLE_Y", "%.4f" % AXLE.x).replace("AXLE_Z", "%.4f" % AXLE.y) \
-				.replace("PIVOT", "%.4f" % PIVOT).replace("EVERY", "%.4f" % EVERY)
+				.replace("PIVOT", "%.4f" % PIVOT).replace("EVERY", "%.4f" % EVERY))
 		_mats[b] = m
 	return _mats[b]
 

@@ -229,14 +229,23 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
-	if options.has("gate-probe") or options.has("tell-probe"):   # (tests/test_gate_net.sh, tests/test_prop_tell_net.sh)
+	for probe: String in ["gate", "tell", "decoy", "twin"]:   # (tests/test_gate_net.sh, test_prop_tell_net.sh, test_decoy_net.sh, test_twin_props_net.sh)
+		if not options.has(probe + "-probe"):
+			continue
 		if _gate_probe == null:
-			_gate_probe = load("res://tests/gate_probe.gd" if options.has("gate-probe") else "res://tests/tell_probe.gd").new()
+			_gate_probe = load("res://tests/%s_probe.gd" % probe).new()
 			_gate_probe.main = main
 		_gate_probe.step(p)
 		return
 	if _movers_probe != null:
 		_movers_probe.step(p)
+		return
+	if options.has("deal-probe"):   # (tests/test_deal_net.sh)
+		if _deal_probe == null:
+			_deal_probe = load("res://tests/deal_probe.gd").new()
+			_deal_probe.main = main
+			_deal_probe.file = str(options["deal-probe"])
+		_deal_probe.step(p)
 		return
 	if options.has("comeback-probe"):
 		_comeback_probe(p)
@@ -299,6 +308,7 @@ func _physics_process(delta: float) -> void:
 # down for the others.
 var _gate_probe: RefCounted
 var _movers_probe: RefCounted
+var _deal_probe: RefCounted
 var _probe_at := 0.0
 
 func _comeback_probe(p) -> void:

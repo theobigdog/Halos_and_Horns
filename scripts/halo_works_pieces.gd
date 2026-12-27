@@ -34,7 +34,8 @@ const SIZES := {
 	"hw_pot": Things.POT, "hw_wheel": Things.WHEEL, "hw_rail": Things.RAIL, "hw_sign": Vector3(3.0, 1.0, 0.12),
 }
 const FITTED := FLAT + ["hw_ceiling", "hw_catwalk", "hw_rail"]   # (made again at their size)
-const KEPT := 110                                                # sizes other than 1 kept ready
+const KEPT := 140                                                # sizes other than 1 kept ready: more than any one map has (Halo Works: 100), for
+                                                                 # map_cache.gd misses a new one that pushes an old one out
 
 static var _cache := {}
 static var _sized := []

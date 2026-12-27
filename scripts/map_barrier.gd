@@ -157,11 +157,9 @@ static func line(edge: RefCounted, height: Callable) -> MeshInstance3D:
 static func make(half: float, lo: float, hi: float, wall_color: Color, edge: RefCounted = null) -> Node3D:
 	var shaped: bool = edge != null and edge.shaped()
 	if shaped and _shaped == null:
-		_shaped = Shader.new()
-		_shaped.code = _shaped_code()
+		_shaped = load("res://scripts/shader_ahead.gd").of(_shaped_code())
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	var mat := ShaderMaterial.new()
 	mat.shader = _shaped if shaped else _shader
 	# The map's wall colour (Creative's "Walls:" picker) still means something: it tints the shimmer, kept pale.

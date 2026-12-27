@@ -25,6 +25,12 @@ const GIVE_UP_MS := 150000
 # player took, so with some of them missing an honest player's next one looked like a cheat's leap.)
 const MAX_LOOSE := 400
 const KEEP_LOOSE := 120
+# The ping (Dec 26: a far-off player was shown 770 ms). A game answers PING at its next picture, so its slow pictures and
+# standstills were counted in: over a line of no length at all, 380 ms for one drawn 2.5 times a second and 700 for one that stood
+# still for 2 s at a time. So the line itself answers as well, as the PING comes in: that is the ping shown (ping_to).
+# (relay_peer.gd: every message starts with one byte saying what it is. A game that doesn't answer like this is shown as before.)
+const PING := 2
+const LINE_PONG := 6         # [LINE_PONG, msec u32]
 
 
 # Drew's client (his files in relay/ are never edited here), counting the packets the system refused to send for the
@@ -71,6 +77,7 @@ var heard_ms := 0            # when anything last came in (from the relay or thr
 var stood_ms := 0            # the main thread's longest standstill so far...
 var stood_at := 0            # ...and when it ended
 
+var _line_ms := {}           # who -> there and back to them in ms, without either game's pictures
 var _mx := Mutex.new()       # guards everything here: held for one poll or one send, never longer
 var _held: Array = []        # events not read yet
 var _loose := 0              # ...how many of them are unreliable ones
@@ -156,6 +163,14 @@ func close(words := false) -> void:
 		client.close()
 
 
+# There and back to them in msec, by the line alone (`otherwise`: they haven't answered like that).
+func ping_to(id: int, otherwise: int) -> int:
+	_mx.lock()
+	var ms: int = _line_ms.get(id, otherwise)
+	_mx.unlock()
+	return ms
+
+
 # How long nothing has come in (msec).
 func quiet_ms() -> int:
 	return Time.get_ticks_msec() - heard_ms
@@ -173,6 +188,15 @@ func _take() -> void:
 	for ev: Array in client.poll():
 		if not ev[0] in ["failed", "closed", "resuming"]:   # (its ending isn't hearing from it)
 			heard_ms = Time.get_ticks_msec()
+		if ev[0] == "data" and ev[2].size() == 5 and ev[2][0] in [PING, LINE_PONG]:
+			if ev[2][0] == LINE_PONG:
+				_line_ms[ev[1]] = (Time.get_ticks_msec() & 0xFFFFFFFF) - ev[2].decode_u32(1)
+				continue
+			var back: PackedByteArray = ev[2].duplicate()   # (and the game answers too, in its own time)
+			back[0] = LINE_PONG
+			client.send(ev[1], back, 1, 0)
+		elif ev[0] == "peer_out":
+			_line_ms.erase(ev[1])
 		_held.append(ev)
 		if ev[0] == "data" and ev[3] != 0:
 			_loose += 1

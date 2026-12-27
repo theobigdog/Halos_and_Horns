@@ -131,8 +131,7 @@ static func grime_material() -> ShaderMaterial:
 	if _grime == null:
 		RenderingServer.global_shader_parameter_add("grime_amount", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0 if grime_on else 0.0)
 		RenderingServer.global_shader_parameter_add("snow_cover", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-		var sh := Shader.new()
-		sh.code = GRIME_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(GRIME_SHADER)
 		_grime = ShaderMaterial.new()
 		_grime.shader = sh
 		_grimes["0|ffffff|0|1"] = _grime
@@ -274,8 +273,7 @@ static func set_snow(cover: float) -> void:
 	RenderingServer.global_shader_parameter_set("snow_cover", 0.0 if title_up else cover)
 	if cover > 0.0 and g.next_pass == null:
 		if _snow_pass == null:
-			var sh := Shader.new()
-			sh.code = SNOW_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SNOW_SHADER)
 			_snow_pass = ShaderMaterial.new()
 			_snow_pass.shader = sh
 			_snow_pass.render_priority = 2   # (always after the grime: their order used to flip as you moved)
@@ -672,8 +670,7 @@ static var _green_shader: Shader
 
 static func _make_green(model: Node3D) -> void:
 	if _green_shader == null:
-		_green_shader = Shader.new()
-		_green_shader.code = GREEN_SHADER
+		_green_shader = load("res://scripts/shader_ahead.gd").of(GREEN_SHADER)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		for si in m.mesh.get_surface_count():
@@ -1396,10 +1393,8 @@ static func is_rug(id: String) -> bool:
 
 static func recolor(node: Node, color: Color) -> void:
 	if _recolor_shader == null:
-		_recolor_shader = Shader.new()
-		_recolor_shader.code = RECOLOR_SHADER
-		_recolor_vc = Shader.new()   # (the refined rugs: their pattern is in the vertex colours)
-		_recolor_vc.code = RECOLOR_SHADER.replace("texture(tex, UV).rgb", "COLOR.rgb")
+		_recolor_shader = load("res://scripts/shader_ahead.gd").of(RECOLOR_SHADER)
+		_recolor_vc = load("res://scripts/shader_ahead.gd").of(RECOLOR_SHADER.replace("texture(tex, UV).rgb", "COLOR.rgb"))   # (the refined rugs: their pattern is in the vertex colours)
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		if m.mesh == null:
@@ -1503,10 +1498,11 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _baked_mesh(mi)
 		mm.instance_count = offsets.size()
-		for k in offsets.size():
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, turn), offsets[k]) * part[1])
+		load("res://scripts/multi_fill.gd").fill(mm, offsets.map(func(o): return Transform3D(Basis(Vector3.UP, turn), o) * part[1]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		if DisplayServer.get_name() == "headless":   # (for the tests: without a window the engine keeps no places for a MultiMesh)
+			mmi.set_meta("spots", offsets.map(func(o: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, turn), o) * part[1]))
 		mmi.material_override = mi.material_override
 		mmi.material_overlay = mi.material_overlay
 		mmi.set_meta("part", str(mi.name))   # (what it is made of: _surface_of)
@@ -1558,11 +1554,36 @@ static func _baked_mesh(mi: MeshInstance3D) -> Mesh:
 	return _baked.get(key, mi.mesh)
 
 
+# What you bump into: the model as drawn, or, where that is thousands of triangles within an arm's length (a hydrant 7,484),
+# the plain shape tools/make_model_solids.gd baked for it, within 3 cm (Dec 26: one step beside such a thing took the
+# physics up to 0.2 s). A model that has changed since (another number of triangles) is solid as drawn until it is baked again.
+const SOLIDS := "res://assets/model_solids.res"
+static var _plain = null   # id -> {"n": triangles it was made from, "v": corners, "i": three a triangle}
+
+
+static func solid_faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
+	if _plain == null:
+		_plain = (load(SOLIDS) as Resource).get_meta("kinds", {}) if ResourceLoader.exists(SOLIDS) else {}
+	var k = _plain.get(id)
+	if k == null or _solid_key(id) != id or int(k["n"]) != faces(id).size() / 3:
+		return faces(id, extra_scale)
+	var out := PackedVector3Array()
+	out.resize(k["i"].size())
+	for i in out.size():
+		out[i] = k["v"][k["i"][i]] * extra_scale
+	return out
+
+
+# Bumpers, hub caps, bolts: nothing to step up onto from beside it, or running round it is one long hop (player.gd _try_step_up).
+static func no_foothold(id: String) -> bool:
+	return is_car(id) or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
+
+
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:
 	var key := "%s@%s" % [_solid_key(id), extra_scale]
 	if not _shapes.has(key):
 		var made := ConcavePolygonShape3D.new()
-		made.set_faces(faces(id, extra_scale))
+		made.set_faces(solid_faces(id, extra_scale))
 		made.backface_collision = true
 		_shapes[key] = made
 	return _shapes[key]
@@ -1590,6 +1611,8 @@ static func make_structure(id: String, extra_scale := Vector3.ONE, look := 0) ->
 			(unit.shape as BoxShape3D).size = ab.size
 			unit.position = ab.get_center()
 			body.add_child(unit)
+	if no_foothold(id):
+		body.set_meta("no_foothold", true)
 	if id.begins_with("halloween/post"):   # (a post or lantern a hand wide: the third-person camera looks past it, player.gd _update_boom)
 		body.set_meta("see_through", true)
 	if is_ladder(id):
@@ -1792,6 +1815,7 @@ static func _stair_ramp(id: String, extra_scale: Vector3) -> CollisionShape3D:
 			knee + side + top, knee - side + top, high + side + top, high - side + top])
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = pts
+	shape.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	return cs

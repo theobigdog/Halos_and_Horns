@@ -255,8 +255,7 @@ static func _mat(m: String) -> Material:
 		"iron": return RM._paint(Color.WHITE, 0.5, 0.55)
 		_: return RM.dungeon()._mat(m)   # (what stands on the shelves)
 	if not _mats.has("stone"):
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats["stone"] = sm

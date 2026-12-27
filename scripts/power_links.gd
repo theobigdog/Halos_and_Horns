@@ -51,6 +51,7 @@ const MAX_LINK := 9999
 const RATE := 0.35            # s between two goes at one trigger (the host's check, and our own)
 const PLATE_REARM := 0.25     # s off a plate before stepping on again counts again
 const SKIP_KINDS := ["fuse", "rocket", "frost"]   # E actions a link never runs (they belong to a demon in the prop)
+const COUNTED := ["tn_board", "tn_ticket", "tn_speaker"]   # buildings that are told how often their link was worked (_counted: Dec 26)
 const DOOR_MODELS := ["dungeon/wall_door", "dungeon/wall_door_scaffold", "dungeon/wall_door_double", "dungeon/wall_cell_door", "yard/privacy_gate_push"]
 
 static var links := {}        # link -> {"count": int, "triggers": [trigger nodes], "targets": [{"p", "nodes"} or {"p", "prop"}]}
@@ -107,6 +108,10 @@ static func what_switches(p: Dictionary) -> String:
 				return "on / off"
 			if kind == "mu_bell":
 				return "rings / falls silent"
+			if kind == "nr_striker":
+				return "sends the puck up"
+			if kind in COUNTED:
+				return "says something" if kind == "tn_speaker" else "goes up by one"
 			if kind == "hw_press":
 				return "one stroke, every time"
 		"model":
@@ -156,7 +161,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind in ["mu_bell", "hw_press"]:   # (silent, always: it rings when it is switched on, for a few seconds; the press stands still)
+			if kind in ["mu_bell", "nr_striker", "hw_press"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button; the press stands still)
 				return []
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
@@ -297,6 +302,9 @@ static func round_start(main: Node) -> void:
 			for t: Dictionary in L["targets"]:
 				if not t.has("prop") and t["start"] == "" and t["p"].get("kind", "") != "hw_press":   # (the press stands as it stood: a stroke has no off)
 					_flip(t, false, true)
+		for t: Dictionary in L["targets"]:
+			if not t.has("prop") and str(t["p"].get("kind", "")) in COUNTED:
+				_counted(t, 0, false)
 		L["count"] = 0
 		for t: Dictionary in L["targets"]:
 			_begin(t)
@@ -348,7 +356,7 @@ static func fire(tr: Node3D) -> void:
 
 
 # The host (or practice) says it happened: one more press of its link, here. Returns the link's new count.
-# (`moment`: the host's clock then, Rides.host_now(): a belt and the big wheel stop and start by it, on every screen at the same place.)
+# (`moment`: the host's clock then, Rides.host_now(): the rides stop and start by it, on every screen at the same place.)
 static func host_fire(tr: Node3D, moment := -1.0) -> int:
 	var L := _link(tr.link)
 	var n := int(L["count"]) + 1
@@ -417,7 +425,14 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 	for t: Dictionary in L["targets"]:
 		if t.has("prop"):
 			if count != c0 and main != null:
-				_press_prop(main, int(t["prop"]), count)
+				_press_prop(main, int(t["prop"]), count, not doors)
+		elif str(t["p"].get("kind", "")) == "nr_striker":   # (every press is a throw of its own; a late joiner sees none of the old ones)
+			if count != c0 and at != Vector3.INF:
+				for nd in t["nodes"]:
+					if is_instance_valid(nd):
+						nd.get_node("Works").strike(count)
+		elif str(t["p"].get("kind", "")) in COUNTED:
+			_counted(t, count, at != Vector3.INF)
 		elif (count - c0) % 2 != 0:
 			_turn(t, on, doors, moment)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
@@ -429,7 +444,9 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 			break
 
 
-static func _press_prop(main: Node, i: int, count: int) -> void:
+# (`before`: it was all before our time. Put how it stands, not played, as a disguise is (net_game.gd _tell_anims): the real ones all
+# struck, rang and tipped as somebody came in late, and the one that stood still was the demon. Dec 27.)
+static func _press_prop(main: Node, i: int, count: int, before := false) -> void:
 	if i < 0 or i >= main.props.size():
 		return
 	var prop = main.props[i]
@@ -440,7 +457,10 @@ static func _press_prop(main: Node, i: int, count: int) -> void:
 		return
 	for c in prop.get_children():
 		if c is Node3D and not c is CollisionShape3D:
-			PropAnims.press(c, type_name, _placed_state(type_name) + count)
+			if before:
+				PropAnims.set_state(c, type_name, _placed_state(type_name) + count)
+			else:
+				PropAnims.press(c, type_name, _placed_state(type_name) + count)
 			return
 
 
@@ -456,6 +476,13 @@ static func _placed_state(type_name: String) -> int:
 		else:
 			break
 	return int(digits) if digits != "" else 0
+
+
+# What minds how often its link was worked, not only whether it is on (office_pieces.gd WORKS: Dec 26).
+static func _counted(t: Dictionary, count: int, loud: bool) -> void:
+	for nd in t["nodes"]:
+		if is_instance_valid(nd) and nd.has_node("Counter"):
+			nd.get_node("Counter").set_count(count, loud)
 
 
 # One target piece, its link's count now odd (`over`) or even.
@@ -628,7 +655,8 @@ static func _playing(main: Node) -> bool:
 # Fair play (Dec 24). It used to be our own player alone. A demon who looked like a crate, shoved onto a plate, opened the door
 # it worked; a real crate shoved onto it only held it down. So: whatever is moved onto a plate sets it off, once: a real prop
 # or a practice bot by the host's say (who has them on time), somebody disguised by their own game (`net._host_power` waits
-# the moment the others see them late). And taking over a prop that lies on one doesn't: nothing has moved there.
+# the moment the others see them late). A decoy sets it off too, by the host's say, whoever sent it out (Dec 27: it held a plate down
+# and its link stayed as it was). And taking over a prop that lies on one doesn't: nothing has moved there.
 static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	var main := _m()
 	if main == null:
@@ -644,7 +672,7 @@ static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	if ours:
 		if not _playing(main) or t - _form_at < TAKEN_OVER:
 			return
-	elif not _in_play(main) or not main.is_authority() or not _being_moved(main, body):
+	elif not _in_play(main) or not main.is_authority() or not (_is_decoy(main, body) or _being_moved(main, body)):
 		return
 	if t - step[0] < PLATE_REARM and t - step[1] < 2.0:
 		return   # (a wobble at its edge, not a new step)
@@ -654,7 +682,7 @@ static func plate_touched(plate: Node3D, body: Node, entered: bool) -> void:
 	elif t - float(plate.get_meta("used_at", -100.0)) >= RATE:
 		plate.set_meta("used_at", t)
 		if main.net != null and main.in_online_round():
-			main.net.prop_on_plate(plate)
+			main.net.prop_on_plate(plate, is_same(body, main.player.minion))
 		else:
 			host_fire(plate)
 
@@ -668,6 +696,11 @@ static var _began := -100.0
 
 static func _in_play(main: Node) -> bool:
 	return main.mode != "menu" and int(main.state) in [1, 2] and not (main.editor != null and main.editor.active())
+
+
+# Our own, or a guest's as the host sees it.
+static func _is_decoy(main: Node, body: Node) -> bool:
+	return is_same(body, main.player.minion) or main.net != null and body.get("eid") != null and main.net._minion_owner(int(body.get("eid"))) != 0
 
 
 # A real prop, or a practice bot disguised as one, that something has set going (not one the map has standing there, or that

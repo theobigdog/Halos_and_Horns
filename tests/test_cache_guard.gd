@@ -44,9 +44,34 @@ func _initialize() -> void:
 		OS.delay_msec(1)
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
 	_kept()
+	_shown()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
+
+
+# Which sets this PC has shown all of (first_draw.gd): kept from start to start, forgotten with the pipelines.
+func _shown() -> void:
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	var Graphics := preload("res://scripts/graphics.gd")
+	FirstDraw.shown_file = "user://guard_test_sets.txt"
+	FirstDraw.forget_shown()
+	FirstDraw.fresh = false
+	check(not FirstDraw.known("title"), "a set never shown is not known, though the last start left its pipelines")
+	FirstDraw.now_known("title")
+	FirstDraw.now_known("title")
+	FirstDraw.now_known("map user://maps/a b.json")
+	check(FirstDraw.known("title") and FirstDraw.known("map user://maps/a b.json") and not FirstDraw.known("map user://maps/c.json"), "one shown is, and no other")
+	check(FirstDraw._shown().size() == 2, "...written down once")
+	FirstDraw.fresh = true
+	check(not FirstDraw.known("title"), "without the last start's pipelines none is")
+	FirstDraw.fresh = false
+	var was := Graphics.quality
+	Graphics.quality = (was + 1) % 3
+	check(not FirstDraw.known("title"), "...nor with other graphics settings")
+	Graphics.quality = was
+	FirstDraw.forget_shown()
+	check(not FirstDraw.known("title"), "...nor once they are forgotten")
 
 
 # One material of each kind is kept (kept_shaders.gd): never two for one shader, or they would pile up map after map.

@@ -242,8 +242,7 @@ static var _shaders := {}
 
 static func _sh(key: String, code: String) -> Shader:
 	if not _shaders.has(key):
-		var s := Shader.new()
-		s.code = code
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_shaders[key] = s
 	return _shaders[key]
 

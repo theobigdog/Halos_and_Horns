@@ -150,12 +150,12 @@ static func material(b: String) -> Material:
 		return MS.material(b)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
+		var code := GLASS
 		if b == "hr_glass":
-			m.shader.code = GLASS
 			m.render_priority = 1
 		else:
-			m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, cull_back;\n" + MS.FUNCS + THIN + MS.FRAG.replace("BODY", BODY[b])
+			code = "shader_type spatial;\nrender_mode diffuse_burley, cull_back;\n" + MS.FUNCS + THIN + MS.FRAG.replace("BODY", BODY[b])
+		m.shader = load("res://scripts/shader_ahead.gd").of(code)
 		_mats[b] = m
 	return _mats[b]
 

@@ -508,9 +508,8 @@ static func family(id: String) -> int:
 static func _shader(q: int) -> Shader:
 	var key := "high" if q >= 2 else "medium"
 	if not _shaders.has(key):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {").replace("render_mode cull_back;", "render_mode cull_back;\n"
-				+ ("#define BUMP\n#define OCTAVES 3" if q >= 2 else "#define OCTAVES 2"))
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {").replace("render_mode cull_back;", "render_mode cull_back;\n"
+				+ ("#define BUMP\n#define OCTAVES 3" if q >= 2 else "#define OCTAVES 2")))
 		_shaders[key] = sh
 	return _shaders[key]
 

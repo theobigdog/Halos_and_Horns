@@ -104,11 +104,12 @@ class Shelf extends RefCounted:
 
 
 # A map's picture small, for a button: read in the background, then given to `then`. (Kept: it is asked for again and again.)
+# `name`: a community map may have one by its name.
 static var _thumbs := {}
 
 
-static func thumb(path: String, then: Callable) -> void:
-	var pic := str((load("res://scripts/realm_data.gd") as GDScript).card(path, "")["pic"])
+static func thumb(path: String, then: Callable, name := "") -> void:
+	var pic := str((load("res://scripts/realm_data.gd") as GDScript).card(path, name)["pic"])
 	if pic == "":
 		then.call(mark("boat", 48))
 	elif _thumbs.has(pic):

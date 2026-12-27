@@ -25,7 +25,9 @@ class Guest extends Node3D:
 	func worn_outfits() -> Dictionary: return outfits
 	func in_online_round() -> bool: return false
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func online_next_round(_k, _s, _n, _l) -> void: pass
 	func online_vote_open(cards, counts) -> void: votes.append(["open", cards, counts])
 	func online_vote_count(counts) -> void: votes.append(["count", counts])
@@ -138,7 +140,7 @@ func _run() -> void:
 	_drawing()
 	main.port_edit.text = str(port)
 	main.name_edit.text = "Abe"
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": []})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
 	main._next_map_pick.select(MapVote.VOTE)
 	main._on_host_pressed()
 	net = main.net
@@ -169,6 +171,13 @@ func _rules() -> void:
 	check(paths.call({"out": ["in0", "in1", "in2"], "in": ["boat1"]}) == ["in3", "in4", "in5", "boat1"], "the host takes three out and lets a boat in")
 	check(paths.call({"out": ["in0", "in1", "in2", "in3"], "in": []}).size() == 6, "fewer than three left: all the game's own again")
 	check(paths.call("nonsense").size() == 6 and paths.call({"out": 5, "in": [7, "boat0"]}).size() == 7, "a broken list in the settings is no harm")
+	# (Dec 26: "Playground needs to be taken out of rotation")
+	var real := MapData.list_maps().filter(func(m): return m["built_in"])
+	var dealt := func(r): return MapVote.pot(MapVote.clean_rotation(r), real).map(func(m): return m["path"])
+	check(real.size() == MapData.BUILT_IN.size() and dealt.call({}).size() == real.size() - 1 and not IN[0] in dealt.call({}), "the Playground is not in the pot, every other map of the game is (%d)" % dealt.call({}).size())
+	check(not IN[0] in dealt.call({"out": MapData.BUILT_IN.slice(2)}) and dealt.call({"out": MapData.BUILT_IN.slice(2)}).size() == real.size() - 1, "...nor when fewer than three are left")
+	check(IN[0] in dealt.call({"in": [IN[0]]}), "...unless the host puts a check mark on it")
+	check(real.any(func(m): return m["path"] == IN[0]), "...and it is still on the list to pick by hand")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var six: Array = paths.call({})
@@ -209,6 +218,10 @@ func _rules() -> void:
 
 	check(MapVote.read_cards([["res://maps/last_call.json", "Last Call", ""], ["", "Barrel Boulevard", "Pip"]]).map(func(c): return c["land"]) == ["amp", "harbor"], "a guest reads the cards it is sent")
 	check(MapVote.read_cards([["C:/secret/x.json", "X", ""]])[0]["path"] == "", "...and a path that is no map of the game is not used")
+	# two community maps have a card of the game's own, by their name (Dec 26): a guest is sent no more than that, and has the pictures
+	var boats := MapVote.read_cards([["", "Battleground", "Pip"], ["", "Muffy's Holy Haven", "Juno"], ["", "Barrel Boulevard", "Pip"]])
+	check(boats.map(func(c): return c["pic"]) == ["cards/battleground_1", "cards/holy_haven_1", ""], "a guest sees the pictures of the two community maps that have some")
+	check(boats.all(func(c): return c["land"] == "harbor" and c["path"] == "") and boats.map(func(c): return c["under"]) == ["Community Harbor, by Pip", "Community Harbor, by Juno", "Community Harbor, by Pip"], "...in the harbor's frame, with who made them, as every community map")
 	check(MapVote.read_cards([5]).is_empty() and MapVote.read_cards([["a", 3, ""]]).is_empty() and MapVote.read_cards([["", "x".repeat(500), ""]])[0]["name"].length() <= 40, "...and nonsense is refused, long names cut")
 	check(MapVote.read_counts([1, 2, 3], 3) == [1, 2, 3] and MapVote.read_counts([1, 2], 3).is_empty() and MapVote.read_counts([1, "2", 3], 3).is_empty() and MapVote.read_counts([1, -2, 3], 3).is_empty(), "the same for the counts")
 
@@ -287,7 +300,7 @@ func _vote() -> void:
 	check(await wait_for(func(): return ben.map_data.get("name", "") == called and cal.map_data.get("name", "") == called), "...and everybody gets it")
 	await wait_for(func(): return main.next_round.kind == main.next_round.COUNTING)
 	left = main.next_round.seconds_left()
-	check(left > 8.0 and left <= MapVote.CLOSES, "then the last ten seconds run (%.1f)" % left)
+	check(left > 8.0 and left < MapVote.CLOSES + 0.01, "then the last ten seconds run (%.1f)" % left)   # (a hair over 10 is rounding)
 	check(net.vote.state == MapVote.DONE and main.map_name(main.map_path) == called, "one vote, not a second one")
 	check(await wait_for(func(): return main.vote_screen == null, 6.0), "the cards are gone by themselves")
 	check(main._settings.get_value("maps", "last", "") != paths[1] or main._settings.get_value("maps", "home", "") == "", "a voted map is not the one the host's game starts with next time")
@@ -452,7 +465,7 @@ func _called_off() -> void:
 	var m := MapData.empty_map("Vote Boat")
 	m["author"] = "Pip"
 	MapData.save_file(m, mine)
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in [IN[0], IN[2]]), "in": [mine]})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in [IN[0], IN[2]]), "in": [mine, IN[0]]})
 	main.change_map(IN[1])
 	await a_round()
 	await all_told("open", func(_m): return true)
@@ -464,7 +477,7 @@ func _called_off() -> void:
 func _surprise() -> void:
 	main._next_map_pick.select(MapVote.SURPRISE)
 	main._next_map_picked()
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": []})
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
 	var was: String = main.map_path
 	await a_round()
 	check(await wait_for(func(): return main.map_path != was) and main.map_path in IN, "\"A surprise\": another map from the pot is there after the round")

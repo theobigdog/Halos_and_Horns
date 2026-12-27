@@ -98,8 +98,7 @@ static func _baked(kind: String, look: int, what := "") -> Variant:
 static func _material() -> ShaderMaterial:
 	if _mat == null:
 		load("res://scripts/models.gd").grime_material()   # (it registers snow_cover, which the shader reads)
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat

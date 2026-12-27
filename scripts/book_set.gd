@@ -35,8 +35,7 @@ static var _paper_mat: ShaderMaterial
 
 static func _materials() -> Dictionary:
 	if _paper_mat == null:
-		var sh := Shader.new()
-		sh.code = PAPER_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PAPER_SHADER)
 		_paper_mat = ShaderMaterial.new()
 		_paper_mat.shader = sh
 	return {"Cloth": CP._vmat("cloth", 0.9), "Pages": _paper_mat, "Gilt": RM._paint(Color.WHITE, 0.32, 0.45)}

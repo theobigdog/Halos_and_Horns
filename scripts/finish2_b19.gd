@@ -170,8 +170,7 @@ void fragment() {
 
 static func _shader(name: String, code: String) -> Shader:
 	if not _cache.has(name):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_cache[name] = sh
 	return _cache[name]
 
@@ -272,9 +271,7 @@ static func _kept(kind: String, ends: Array, cols: Array, card: String) -> Array
 	mm.use_colors = true
 	mm.mesh = CP._card(float(BARE[kind]["leaf"]), 1.0)
 	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-		mm.set_instance_color(i, tints[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xfs, tints)
 	return [mm, _bunches(xfs, float(BARE[kind]["leaf"]))]
 
 

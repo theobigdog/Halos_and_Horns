@@ -114,7 +114,7 @@ static func build(b, look: int, HB) -> void:
 	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.025, 1.15, bz0 + 0.08), Vector3(XI + 0.005, 2.15, bz1 - 0.08), Color(c["accent"]).lerp(Color.WHITE, 0.55) if look != 1 else Color("#3a2522"))
 	b.ab(HB.TIMBER, Vector3(XI - 0.3, 2.3, bz0 + 0.06), Vector3(XI + 0.01, 2.335, bz1 - 0.06), c["top"])
 	# ---- the trophy shelf: a back panel in the look's accent, two shelves
-	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.012, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.55))   # (behind the boards: finish2_b10.gd)
+	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.012, 1.255, float(TROPHY[0]) + 0.005), Vector3(XI + 0.01, 2.595, float(TROPHY[1]) - 0.005), Color(c["accent"]).darkened(0.55))   # (behind the boards: finish2_b10.gd; half a centimeter inside their edges)
 	b.solid(Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI - 0.012, 2.6, TROPHY[1]))
 	for sy: float in TROPHY[2]:
 		b.ab(c["top_m"], Vector3(XI - 0.34, sy - 0.035, TROPHY[0] + 0.06), Vector3(XI - 0.03, sy, TROPHY[1] - 0.06), c["top"])

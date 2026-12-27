@@ -350,8 +350,7 @@ static func owns(bucket: String) -> bool:
 static func material(bucket: String) -> Material:
 	if not _mats.has(bucket):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = GLASS if bucket == "show_glass" else CODE.replace("COMMON", COMMON)
+		m.shader = load("res://scripts/shader_ahead.gd").of(GLASS if bucket == "show_glass" else CODE.replace("COMMON", COMMON))
 		if bucket == "goods_warm":
 			m.set_shader_parameter("warm", 1.0)
 		_mats[bucket] = m

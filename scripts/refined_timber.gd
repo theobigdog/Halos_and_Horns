@@ -182,8 +182,7 @@ static var first_ring := []   # (the first ring of the last trunk() made: for a 
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		if ResourceLoader.exists(BARK_TEX) and ResourceLoader.exists(DEAD_TEX):

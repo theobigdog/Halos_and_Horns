@@ -18,6 +18,7 @@ const KEEP := 10                      # days of backups kept (a first guess)
 const DIR := "user://backups"
 const TEST_DIR := "user://backups_test"
 const MAX_LOOKS := 60                 # (the Wardrobe's own limit)
+const V := 2                          # what a look saved now says in "v": 2 = after v0.20.2 (Unlocks.saved_look)
 
 static var dir_override := ""         # tests: their own folder
 
@@ -123,7 +124,7 @@ static func _read(path: String) -> Array:
 	return clean(parsed["looks"])
 
 
-# Only what a saved look can be: {"name", "team", "outfit": {slot: value}}; an outfit kept as it was (even a piece the
+# Only what a saved look can be: {"name", "team", "outfit": {slot: value}} and, since v0.20.3, "v"; an outfit kept as it was (even a piece the
 # game doesn't know any more: it is swapped only where the look is shown).
 static func clean(looks) -> Array:
 	var out := []
@@ -137,6 +138,8 @@ static func clean(looks) -> Array:
 			if typeof(k) == TYPE_STRING and typeof(p["outfit"][k]) == TYPE_STRING:
 				o[k] = p["outfit"][k]
 		out.append({"name": str(p.get("name", "Look")).substr(0, 30), "team": p["team"], "outfit": o})
+		if typeof(p.get("v")) in [TYPE_INT, TYPE_FLOAT] and int(p["v"]) >= 2:
+			out[-1]["v"] = int(p["v"])
 	return out
 
 

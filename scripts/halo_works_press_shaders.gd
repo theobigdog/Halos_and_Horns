@@ -250,8 +250,7 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = _code(b).replace("NOISE", FS.NOISE)
+		m.shader = load("res://scripts/shader_ahead.gd").of(_code(b).replace("NOISE", FS.NOISE))
 		if b == "hp_steam":
 			m.render_priority = 2
 		_mats[b] = m

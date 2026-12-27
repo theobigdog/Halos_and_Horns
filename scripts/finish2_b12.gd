@@ -28,7 +28,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(b)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_moist") as ShaderMaterial).shader   # (the kit's one shader: nothing new to warm up)
+		m.shader = FK.shader(MODES[b])
 		m.set_shader_parameter("mode", MODES[b])
 		_mats[b] = m
 	return _mats[b]
@@ -600,8 +600,7 @@ void fragment() {
 # The thatch's own material (hollow_buildings.gd _mat asks for it: house_kit.gd's THATCH), the same at every quality.
 static func thatch() -> ShaderMaterial:
 	if not _mats.has("thatch"):
-		var sh := Shader.new()
-		sh.code = THATCH_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(THATCH_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats["thatch"] = m
@@ -965,8 +964,7 @@ void fragment() {
 static func cloud_material(bucket: String) -> ShaderMaterial:
 	if not _mats.has(bucket):
 		if not _mats.has("cloud_houses"):
-			var sh := Shader.new()
-			sh.code = CLOUD_HOUSE_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(CLOUD_HOUSE_SHADER)
 			_mats["cloud_houses"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["cloud_houses"]
@@ -1344,7 +1342,8 @@ static func _town_window(T, k: Dictionary, f: Dictionary, h: Array, kind: String
 	var rv := 0.045 if kind == "blind" else 0.11
 	T._fquad_side(k, f, u0, y0, y1, 0.0, -rv, true, col, "fine")
 	T._fquad_side(k, f, u1, y0, y1, 0.0, -rv, false, col, "fine")
-	T._quad(k, "fine", T._p(f, u0, y1, 0.0), T._p(f, u1, y1, 0.0), T._p(f, u1, y1, -rv), T._p(f, u0, y1, -rv), col, Vector3.DOWN)
+	var sf := -0.01 if str(o["head"]) == "stone" else 0.0      # (from the stone head's back on: its own underside is in this plane, and the two flickered)
+	T._quad(k, "fine", T._p(f, u0, y1, sf), T._p(f, u1, y1, sf), T._p(f, u1, y1, -rv), T._p(f, u0, y1, -rv), col, Vector3.DOWN)
 	var stone: Color = T._c(T.STONE, T.DRESSED)
 	T._sweep(k, "fine", f, [Vector2(y0 - 0.1, -0.01), Vector2(y0 - 0.1, 0.06), Vector2(y0 - 0.028, 0.06), Vector2(y0, -rv)], u0 - 0.07, u1 + 0.07, stone)
 	match str(o["head"]):
@@ -1462,7 +1461,7 @@ static func town_door(T, k: Dictionary, f: Dictionary, u0: float, u1: float, L: 
 	var iron: Color = T._c(Color(0.2, 0.2, 0.2), T.METAL)
 	T._fquad_side(k, f, u0, 0.0, h, 0.0, -rv, true, side)
 	T._fquad_side(k, f, u1, 0.0, h, 0.0, -rv, false, side)
-	T._quad(k, "body", T._p(f, u0, h, 0.0), T._p(f, u1, h, 0.0), T._p(f, u1, h, -rv), T._p(f, u0, h, -rv), side, Vector3.DOWN)
+	T._quad(k, "body", T._p(f, u0, h, -0.02), T._p(f, u1, h, -0.02), T._p(f, u1, h, -rv), T._p(f, u0, h, -rv), side, Vector3.DOWN)      # (as the windows' above)
 	T._fbox(k, "body", f, u0 - 0.06, u1 + 0.06, h, h + 0.17, -0.02, 0.015, T._c(T.STONE, T.DRESSED), ["back"])
 	T._fbox(k, "body", f, u0 - 0.04, u1 + 0.04, 0.0, 0.14, -rv, 0.2, T._c(T.STONE_D, T.DRESSED), ["back", "bottom"])
 	T._fbox(k, "body", f, u0, u1, 0.14, h, -0.13, -0.11, pc.darkened(0.3), [])
@@ -1694,8 +1693,7 @@ void fragment() {
 static func dump_material() -> ShaderMaterial:
 	if not _mats.has("dumpster"):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = DUMP_SHADER
+		m.shader = load("res://scripts/shader_ahead.gd").of(DUMP_SHADER)
 		_mats["dumpster"] = m
 	return _mats["dumpster"]
 

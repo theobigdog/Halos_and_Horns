@@ -339,6 +339,7 @@ static func build(b, look: int, HB) -> void:
 		ramp.append_array([Vector3(x, F1, ST_Z + ST_RUN), Vector3(x, F2, ST_TOP), Vector3(x, F1, ST_TOP)])
 	var rs := ConvexPolygonShape3D.new()
 	rs.points = ramp
+	rs.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	b.shapes.append([rs, Transform3D()])
 	# the balustrades: up the stair, along the gallery's edge over the stairwell (dress() draws them). The stair's
 	# is a slanted slab with upright ends, its foot on the line of the nosings (a sloped box hung its foot below
@@ -505,8 +506,7 @@ static func dress(root: Node3D, look: int) -> void:
 
 static func _shader(code: String, key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats[key] = sm
@@ -561,8 +561,7 @@ static func material(m: String, low: bool) -> Material:
 static func _tex_mat(code: String, key: String, names: Array, low: bool) -> ShaderMaterial:
 	var k := "%s_%d" % [key, int(low)]
 	if not _mats.has(k):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("detail", not low)

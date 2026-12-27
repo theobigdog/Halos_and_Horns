@@ -5,7 +5,12 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const FS = preload("res://scripts/finish_street.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var FS: GDScript:
+	get:
+		if FS == null:
+			FS = load("res://scripts/finish_street.gd")
+		return FS
 const CP = preload("res://scripts/classic_props.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 
@@ -13,7 +18,7 @@ const FlameFX = preload("res://scripts/flame_fx.gd")
 const SPECS := {
 	"town_grill": ["Barbecue grill", Vector3(1.5, 1.26, 0.635), "b_grill", ["Kitchen", "Party", "Decorations"], {}],
 	"town_bin": ["Park trash can", Vector3(0.71, 0.86, 0.71), "b_toss", ["Street/Road", "Decorations"], {"shape": "cylinder", "radius": 0.355, "height": 0.86}],
-	"beehive_hanging": ["Beehive (hanging)", Vector3(0.66, 0.73, 0.66), "swarm", ["Plants/landscaping"], {"shape": "cylinder", "radius": 0.33, "height": 0.73, "hp": 80, "speed": 6.0, "mass": 1.0}],
+	"beehive_hanging": ["Beehive (hanging)", Vector3(0.556, 0.73, 0.556), "swarm", ["Plants/landscaping"], {"shape": "cylinder", "radius": 0.278, "height": 0.73, "hp": 80, "speed": 6.0, "mass": 1.0}],
 	"trash_can": ["Garbage can", Vector3(0.6, 0.86, 0.6), "b_dent", [], {}],
 }
 const LISTED_ELSEWHERE := ["trash_can"]   # (extra_props.gd TYPES)

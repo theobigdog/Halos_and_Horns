@@ -21,8 +21,7 @@ static func shader(m: ShaderMaterial, kind: String, low: bool) -> Shader:
 	m.set_shader_parameter("grain", Rock.texture("grain"))
 	var key := "low" if low else "high"
 	if not _shaders.has(key):
-		var s := Shader.new()
-		s.code = SHADER.replace("#define FINE", "" if low else "#define FINE")
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("#define FINE", "" if low else "#define FINE"))
 		_shaders[key] = s
 	return _shaders[key]
 

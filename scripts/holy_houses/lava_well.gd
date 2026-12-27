@@ -166,8 +166,7 @@ static var _mats := {}
 
 static func material(bucket: String) -> Material:
 	if not _mats.has(bucket):
-		var sh := Shader.new()
-		sh.code = LAVA if bucket == "own_lava" else BONE
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(LAVA if bucket == "own_lava" else BONE)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats[bucket] = m

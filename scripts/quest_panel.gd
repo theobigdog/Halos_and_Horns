@@ -106,11 +106,18 @@ func refresh() -> void:
 		title.add_theme_font_override("font", TitleArt.spaced(TitleArt.ui_font(), 4))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
+	var mine := Button.new()   # (Dec 26: how many of each piece you own, for trading one day)
+	mine.name = "Mine"
+	mine.text = "My pieces"
+	mine.tooltip_text = VoucherPanel.OWNED_TIP
+	mine.focus_mode = Control.FOCUS_NONE
+	mine.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "owned"))
+	top.add_child(mine)
 	if int(d["vouchers"]) > 0:
 		var vb := Button.new()
 		vb.name = "Voucher"
 		vb.text = "Voucher ready" + (" (%d)" % int(d["vouchers"]) if int(d["vouchers"]) > 1 else "")
-		vb.tooltip_text = "Pick one of three things you don't own yet, and keep it"
+		vb.tooltip_text = "Pick one of three things, and keep it"
 		vb.add_theme_color_override("font_color", GOLD)
 		vb.focus_mode = Control.FOCUS_NONE
 		vb.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "voucher"))

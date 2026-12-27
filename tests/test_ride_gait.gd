@@ -53,11 +53,11 @@ func drive(w: Array, orbit: float, seconds: float, on_deck: bool, line := Vector
 	var holder: Node3D = w[0]
 	var rig: Node3D = w[1]
 	var seen := {}
-	var t_prev := Rides.now()
+	var t_prev := Rides.host_now()
 	var began := Time.get_ticks_msec()
 	while (Time.get_ticks_msec() - began) / 1000.0 < seconds:
 		await process_frame
-		var t := Rides.now()
+		var t := Rides.host_now()
 		var dt := maxf(t - t_prev, 0.0)
 		var p := holder.global_position
 		var own_v := line
@@ -112,7 +112,7 @@ func _run() -> void:
 	var v: Vector3 = Rides.carried_velocity(self, lane)
 	check(absf(v.length() - carry) < 0.05 and v.y == 0.0, "carried_velocity says so (%.2f m/s), flat" % v.length())
 	check(Rides.carried_velocity(self, car.position + Vector3(30, 0, 0)).is_zero_approx(), "and nothing away from the ride")
-	check(Rides.carried_velocity(self, lane + Vector3.UP * 6.0).is_zero_approx(), "nor high above it (a jump over the roof)")
+	check(Rides.carried_velocity(self, lane + Vector3.UP * 9.0).is_zero_approx(), "nor high above it (more than a jump over the roof, which carries too)")
 
 	for own in [true, false]:
 		var who := "your own body" if own else "everyone else's copy"
@@ -142,11 +142,15 @@ func _run() -> void:
 		check(off_w.size() == 1 and off_w.has("Walking_A"), "...walking is the walk (%s)" % gaits(off_w))
 		var off_r := await drive(g, 0.0, 1.5, false, Vector3(9.0, 0, 0))
 		check(off_r.size() == 1 and (off_r.has("Running_A") or off_r.has("Sprinting")), "...running is still running (%s)" % gaits(off_r))
+		# (Dec 26: one hitch showed somebody who walks at about the speed a run starts at running till they slowed down)
+		var after := await drive(g, 0.0, 2.4, false, Vector3(2.0, 0, 0))
+		check(after.size() == 1 and after.has("Walking_A"), "...and a walk after it is the walk again (%s)" % gaits(after))
 		(g[0] as Node3D).queue_free()
 		await process_frame
 
 	# a ride set still carries nobody, so it takes nothing off a body's own movement
 	Rides.set_still(car, true)
+	await create_timer(Rides.RAMP + 0.2).timeout   # (it runs down to a stop)
 	check(Rides.carried_velocity(self, lane).is_zero_approx(), "a ride set still carries nobody")
 	car.queue_free()
 

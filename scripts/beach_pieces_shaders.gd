@@ -25,8 +25,7 @@ static var _mats := {}
 
 static func material(cloth: bool) -> ShaderMaterial:
 	if not _mats.has(cloth):
-		var sh := Shader.new()
-		sh.code = (CLOTH if cloth else SOLID).replace("NOISE", FS.NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of((CLOTH if cloth else SOLID).replace("NOISE", FS.NOISE))
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats[cloth] = m

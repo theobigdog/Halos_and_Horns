@@ -6,7 +6,12 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const MS = preload("res://scripts/medieval_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var MS: GDScript:
+	get:
+		if MS == null:
+			MS = load("res://scripts/medieval_shapes.gd")
+		return MS
 
 const KEYS := 6
 const N := 8             # ribs, and panels between them
@@ -32,15 +37,15 @@ const LOOKS := {
 
 # The parts that don't move, into k's buckets; the strap (there when it is furled); and the two that bend: k["~Canopy"], k["~Frame"].
 static func build(k: Dictionary, look: String) -> void:
-	var st := MS._s(k, "x_plastic")
+	var st: SurfaceTool = MS._s(k, "x_plastic")
 	var grey := Color(0.3, 0.32, 0.35, 0.3)
 	FK.turn(st, [[0.0, 0.0, grey], [0.25, 0.0], [0.26, 0.012], [0.257, 0.034], [0.235, 0.056], [0.13, 0.076], [0.062, 0.086], [0.044, 0.1], [0.041, 0.235], [0.036, 0.243], [0.0, 0.243]], 40)
 	FK.sweep(st, [Vector3(0.034, 0.19, 0), Vector3(0.066, 0.19, 0)], [0.007, 0.007], grey.darkened(0.3), 8)   # (the screw that holds the pole)
 	FK.into(st, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.064, 0.19, 0)), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 0.0, grey.darkened(0.3)], [0.021, 0.0], [0.024, 0.005], [0.024, 0.013], [0.019, 0.018], [0.0, 0.018]], 10, 0.2))
-	var pole := MS._s(k, "x_enamel")
+	var pole: SurfaceTool = MS._s(k, "x_enamel")
 	FK.turn(pole, [[0.0, 0.2, WHITE], [0.0235, 0.2], [0.0235, 0.985], [0.022, 0.99], [0.0, 0.99]], 16)
 	FK.turn(pole, [[0.0, 0.9, WHITE], [0.018, 0.9], [0.018, TOP + 0.03], [0.0, TOP + 0.03]], 16)
-	var steel := MS._s(k, "x_steel")
+	var steel: SurfaceTool = MS._s(k, "x_steel")
 	FK.turn(steel, [[0.0235, 0.955, Color(0.66, 0.68, 0.7, 0.6)], [0.029, 0.957], [0.0305, 0.963], [0.0305, 1.0], [0.028, 1.006], [0.0175, 1.008]], 18)
 	FK.turn(steel, [[0.017, TOP - 0.03, Color(0.66, 0.68, 0.7, 0.6)], [0.034, TOP - 0.028], [0.036, TOP - 0.022], [0.036, TOP + 0.004], [0.03, TOP + 0.01], [0.0, TOP + 0.012]], 18)
 	var c: Color = LOOKS[look][0][0]   # (its knob)

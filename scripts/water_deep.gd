@@ -476,8 +476,7 @@ static func material(flow: int, how_deep: float, wades: bool, bedded: bool) -> S
 	var key := "%d|%.2f|%s|%s" % [flow, how_deep, wades, bedded]
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = load("res://scripts/water_shaders.gd").SURFACE
+			_shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").SURFACE)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("flow", maxi(flow, 0) / 10.0)
@@ -488,8 +487,7 @@ static func material(flow: int, how_deep: float, wades: bool, bedded: bool) -> S
 		m.set_shader_parameter("rings", 0)
 		if how_deep > THIN + 0.001:
 			if _swallow_shader == null:
-				_swallow_shader = Shader.new()
-				_swallow_shader.code = load("res://scripts/water_shaders.gd").SWALLOW
+				_swallow_shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").SWALLOW)
 			var first := ShaderMaterial.new()
 			first.shader = _swallow_shader
 			first.render_priority = -1
@@ -506,8 +504,7 @@ static func bed_material(calm: bool) -> ShaderMaterial:
 	var key := "bed|%s" % calm
 	if not _mats.has(key):
 		if _bed_shader == null:
-			_bed_shader = Shader.new()
-			_bed_shader.code = load("res://scripts/water_shaders.gd").BED
+			_bed_shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").BED)
 		var m := ShaderMaterial.new()
 		m.shader = _bed_shader
 		m.set_shader_parameter("calm", 1.0 if calm else 0.0)

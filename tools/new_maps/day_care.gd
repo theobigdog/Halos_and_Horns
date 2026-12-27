@@ -161,7 +161,7 @@ func _castle() -> void:
 		for i in int(q[2]):
 			block((int(q[3]) + i * 3) % 4, c.x + q[0], i * 2.0, c.y + q[1], [2.0, -3.0, 4.0][i] + float(q[0]) * 0.4)
 	block(7, c.x - 4.75, 6.0, c.y - 4.2, 0.0, 0.5)                                     # a roof on the tallest: two ramps
-	block(7, c.x - 3.65, 6.0, c.y - 4.2, 180.0, 0.5)
+	block(7, c.x - 3.65, 6.0, c.y - 4.196, 180.0, 0.5)                                 # (4 mm along, or the two share their sides' planes)
 	block(5, c.x, 0.0, c.y + 4.2, 0.0, 1.0, {"size": [1.6, 1.6, 1.0]})                  # the gate, south
 	for i in 3:                                                                        # west wall, a ramp up to it and one on to the tower
 		block([2, 0, 1][i], c.x - 4.3, 0.0, c.y - 2.15 + i * 2.12, [1.5, -2.0, 1.0][i])

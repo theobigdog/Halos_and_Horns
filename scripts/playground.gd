@@ -254,8 +254,7 @@ static func mat(key: String, col := Color.WHITE) -> Material:
 
 static func _shader(key: String) -> Shader:
 	if not _shaders.has(key):
-		var sh := Shader.new()
-		sh.code = {"wood": WOOD_SHADER, "rope": ROPE_SHADER, "bark": BARK_SHADER, "chain": CHAIN_SHADER}[key]
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of({"wood": WOOD_SHADER, "rope": ROPE_SHADER, "bark": BARK_SHADER, "chain": CHAIN_SHADER}[key])
 		_shaders[key] = sh
 	return _shaders[key]
 

@@ -210,8 +210,7 @@ static var _meshes := {}
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER.replace("GLSL", GLSL)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("GLSL", GLSL))
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 		_mat.set_shader_parameter("night", _night)

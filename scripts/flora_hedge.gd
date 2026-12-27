@@ -51,9 +51,7 @@ static func parts(len: float, tall: float, thick: float, base: Color, rng: Rando
 	mm.use_colors = true
 	mm.mesh = Flora.shoot(0.085)
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf, cols)
 	out.append([mm, Flora.material(), shadow])
 	return out
 

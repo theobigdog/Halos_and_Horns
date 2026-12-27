@@ -465,8 +465,7 @@ static var _cache := {}
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat
@@ -482,8 +481,7 @@ static var _night := 0.0
 
 static func sun_material(necks: Array) -> ShaderMaterial:
 	if _sun_mat == null:
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_disabled, diffuse_burley;", "render_mode cull_disabled, diffuse_burley;\n#define SUN_TURN")
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_disabled, diffuse_burley;", "render_mode cull_disabled, diffuse_burley;\n#define SUN_TURN"))
 		_sun_mat = ShaderMaterial.new()
 		_sun_mat.shader = sh
 		var pv := PackedVector3Array()
@@ -984,11 +982,13 @@ static func window_box(root: Node3D, at: Vector3, len: float, seed: int) -> void
 		mm.use_colors = true
 		mm.mesh = bed_flower(kinds[k])
 		mm.instance_count = 9
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in 9:
 			var x := -len * 0.5 + len * (i * 3 + k + 0.5) / 27.0
 			var s := rng.randf_range(0.17, 0.23) * (1.25 if k == 2 else 1.0)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at + Vector3(x, 0, rng.randf_range(-0.06, 0.06))))
-			mm.set_instance_color(i, cols[k])
+			to.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at + Vector3(x, 0, rng.randf_range(-0.06, 0.06))))
+			to.set_instance_color(i, cols[k])
+		to.done()
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "WindowBox%d" % k
 		mi.multimesh = mm

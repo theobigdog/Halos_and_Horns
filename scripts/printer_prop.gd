@@ -15,7 +15,12 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
-const B18 = preload("res://scripts/finish2_b18.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var B18: GDScript:
+	get:
+		if B18 == null:
+			B18 = load("res://scripts/finish2_b18.gd")
+		return B18
 
 const ID := "printer_hp"
 const SIZE := Vector3(0.5, 0.415, 0.47)
