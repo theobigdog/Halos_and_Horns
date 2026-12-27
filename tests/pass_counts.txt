@@ -8,11 +8,11 @@ body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
-bright_days 69 22
+bright_days 75 22
 brush 34 37
 building.sh 14 98
 building_owners 7 52
-builtin_maps 682 228
+builtin_maps 733 228
 cache_guard 12 1
 carried 20 104
 cheaters 96 12
@@ -87,7 +87,7 @@ paintings 22 22
 piece_cache 25 46
 pool 108 10
 portals 34 106
-power 71 31
+power 80 31
 practice_start 39 106
 prop_fit 47 32
 prop_tell 321 60
@@ -97,7 +97,7 @@ props 124 46
 push_gate 64 26
 quick_presses 44 39
 quit 18 50
-realm_map 170 67
+realm_map 175 67
 relay_drop 21 85
 resized 20 23
 resort_pool 15 25
