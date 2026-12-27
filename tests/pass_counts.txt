@@ -17,6 +17,7 @@ builtin_maps 683 288
 cache_guard 18 1
 carried 20 104
 cheaters 130 13
+clocks 115 7
 coffin 42 21
 comeback.sh 29 352
 comeback.sh:relay 29 370
@@ -64,6 +65,7 @@ hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
+life_size 65 34
 light_solids 33 60
 lobby_floor 35 49
 lobby_ready 71 46
@@ -157,6 +159,9 @@ toy_track 29 11
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49
+twin_props 38 8
+twin_props_net.sh 96 125
+twin_props_net.sh:relay 96 150
 underfoot 22 20
 unlocks 125 39
 volley 70 45
