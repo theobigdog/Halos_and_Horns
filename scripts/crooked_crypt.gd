@@ -382,6 +382,7 @@ static func build(b, look: int, HB) -> void:
 		ramp.append_array([Vector3(x, 0.0, zf), Vector3(x, MF, PZ1), Vector3(x, 0.0, PZ1)])
 	var rs := ConvexPolygonShape3D.new()
 	rs.points = ramp
+	rs.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	b.shapes.append([rs, Transform3D()])
 	# the stair down: treads solid to the vault's floor, and the ramp along their nosings (36.5 degrees, under the
 	# player's 50-degree floor limit; Ted, Dec 9: bodies stuck on a stair's first steps walk up a smooth ramp)
@@ -395,6 +396,7 @@ static func build(b, look: int, HB) -> void:
 		ramp2.append_array([Vector3(x, VF, zi), Vector3(x, MF + FL, ST_TOP), Vector3(x, VF, ST_TOP)])
 	var rs2 := ConvexPolygonShape3D.new()
 	rs2.points = ramp2
+	rs2.set_meta("ramp", true)
 	b.shapes.append([rs2, Transform3D()])
 	# the vault: the ribs, the sarcophagus (its chest solid: nothing falls in), the lid, the candle wheel
 	for z: float in RIBS:

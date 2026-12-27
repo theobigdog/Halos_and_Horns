@@ -189,10 +189,21 @@ static func is_small(type_name: String) -> bool:
 	return base_type(type_name) in SMALL
 
 
+# HEAPED: a ball with a drift of snow pushed up round its foot (Dec 26: "they don't work as props": the drift rolls along with
+# it, and is no more than a rim seen from below). Scenery now, just as SMALL is: a map that placed one loads it as a structure, where
+# it lay. The balls without a drift are props still, and the snowmen, whose foot is bare now.
+const HEAPED := ["snowball", "snowball_big"]
+
+
+# No prop any more: nobody can be one, and Creative has it under Structures.
+static func is_scenery(type_name: String) -> bool:
+	return is_small(type_name) or base_type(type_name) in HEAPED
+
+
 # On every machine when a round's props have been made (power_links.gd round_start).
 static func guard_small(props: Array) -> void:
 	for q in props:
-		if is_instance_valid(q) and is_small(str(q.get_meta("prop_type", ""))):
+		if is_instance_valid(q) and is_scenery(str(q.get_meta("prop_type", ""))):
 			q.set_meta("no_possess", true)
 			q.set_meta("no_copy", true)
 
@@ -431,7 +442,7 @@ const NOT_IN_PALETTE := ["dungeon/torch", "weapon_dagger"]
 
 
 static func in_palette(type_name: String) -> bool:
-	return not type_name in NOT_IN_PALETTE and not type_name in SMALL
+	return not type_name in NOT_IN_PALETTE and not type_name in SMALL and not type_name in HEAPED
 
 
 # Max health for a demon in this form ("" = demon form).

@@ -600,6 +600,21 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 			break
 	check(rec["pos"].distance_to(at) > 0.7 and net.cheat_log.is_empty(), "...and he plays on (%s)" % str(net.cheat_log))
 
+	# his game stands still (Dec 26: one hung in the air for 43 s, a target nobody was behind)
+	left_on_disk(rec["secret"])
+	net._place(rec, at + Vector3.UP * 6.0)
+	crash(again)
+	rec["heard_at"] = net.now() - net.QUIET_FOR - 0.5
+	rec["last_time"] = rec["heard_at"]
+	await pause(0.3)
+	check(net.peers.has(again.id) and rec["pos"].y < at.y + 1.0, "Cal's game stands still up in the air: after %.1f s he is down on something (%.1f m)" % [net.QUIET_FOR + 0.5, rec["pos"].y - at.y])
+	rec["heard_at"] = net.now() - net.LET_GO_AFTER - 0.5
+	rec["last_time"] = rec["heard_at"]
+	await pause(0.5)
+	check(not net.peers.has(again.id) and not ben.net.remotes.has(eid) and net.phase == "hunting", "...after %.1f s the round goes on without him, and nobody sees him any more" % (net.LET_GO_AFTER + 0.5))
+	again = await come("Cal")
+	check(net.peers.has(again.id) and net.peers[again.id] == rec and rec["role"] == "demon" and ben.net.remotes.has(rec["eid"]) and not again.back.is_empty(), "...and when he joins again he is who he was")
+
 	# a kicked player's secret is worth nothing
 	secret = rec["secret"]
 	net.kick(again.id, "Out.")

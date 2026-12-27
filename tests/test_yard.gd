@@ -26,6 +26,8 @@ class HellStub extends Node3D:
 	var radius := 1.5
 	func is_lit() -> bool:
 		return true
+	func burns(_feet: Vector3) -> bool:
+		return true
 
 
 func check(cond: bool, what: String) -> void:

@@ -252,6 +252,25 @@ func _physics_process(_delta: float) -> void:
 			_steps.get_or_add(id, [-100.0, -100.0])[0] = Time.get_ticks_msec() / 1000.0
 			_plate_pose()
 	_on_it = now
+	for id in _over.keys():
+		var body = _over[id]
+		if not is_instance_valid(body):
+			_over.erase(id)
+		elif not _clear_of(body):
+			_on_touch(body, true)
+
+
+# Disguised players whose own body is in it, while the prop they look like isn't: instance id -> who. A body doesn't tip over with
+# what it looks like, so an oven going over sideways beside a plate set it off as a disguise and not as the real one (Dec 26). They
+# touch it where the prop does.
+var _over := {}
+
+func _clear_of(body: Node) -> bool:
+	var DoorLeaf = load("res://scripts/door_leaf.gd")
+	if _face == null or not _face.shape is BoxShape3D or not body.has_method("solid_shape") or DoorLeaf.form_of(body) == "":
+		return false
+	var box: Array = body.solid_shape()
+	return DoorLeaf._into(_face.global_transform, Vector3.ZERO, (_face.shape as BoxShape3D).size * 0.5, box[0], box[1]) <= 0.0
 
 
 func key() -> Vector3:
@@ -274,6 +293,11 @@ func verb() -> String:
 func _on_touch(body: Node, entered: bool) -> void:
 	if entered and not (body.is_in_group("snow_walker") or body.is_in_group("demon") or body.is_in_group("prop")):
 		return   # (people and props: not the floor it lies on)
+	if entered and _clear_of(body):
+		_over[body.get_instance_id()] = body
+		return
+	if _over.erase(body.get_instance_id()) and not entered:
+		return   # (never touched it)
 	# (a real prop lying on a plate holds it down too, as a disguise does. What sets it off: power_links.plate_touched)
 	if entered:
 		_touching[body.get_instance_id()] = true

@@ -157,6 +157,28 @@ func _run() -> void:
 		node.free()
 		was.free()
 	check(sm_bad.is_empty(), "an old map's coin, key, apple... loads as solid scenery, in its place, looking the same size %s" % [sm_bad])
+	# ---- a snowball in a drift is no prop (Dec 26): scenery too, where an old map or somebody's own had it, and solid as it looks ----
+	var hp_bad := []
+	for t: String in PropLib.HEAPED:
+		var pc := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2], "rot": [0, 30, 0], "scale": 2.0}]})["pieces"][0] as Dictionary
+		var again := MapData.clean({"pieces": [pc]})["pieces"][0] as Dictionary   # (saved and loaded once more)
+		var node: Node3D = HollowBuildings.make(t)
+		var was := PropLib.make_visual(t)
+		var a := _bounds(node, Transform3D.IDENTITY)
+		var hull := (node.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D).shape as ConvexPolygonShape3D
+		var far := 0.0
+		for p in hull.points:
+			far = maxf(far, maxf(Vector2(p.x, p.z).length() - a.size.x * 0.52, p.y - a.end.y))
+		if pc["type"] != "building" or pc["kind"] != t or pc["pos"] != [3.0, 1.0, 2.0] or not is_equal_approx(float(pc["rot"][1]), 30.0) or pc["size"] != [2.0, 2.0, 2.0] or again != pc \
+				or a.size.distance_to(_bounds(was, Transform3D.IDENTITY).size) > 0.01 or far > 0.02 or t in PropLib.scatter_names() or PropLib.in_palette(t):
+			hp_bad.append([t, pc, a, far])
+		node.free()
+		was.free()
+	check(hp_bad.is_empty() and PropLib.HEAPED.size() == 2, "a map's snowball in a drift loads as a structure, in its place and size, and nobody can be one %s" % [hp_bad])
+	check(["snowball_bare", "snowball_small", "snowman", "snowman_angel", "snowman_demon"].all(func(t): return PropLib.in_palette(t) and t in PropLib.scatter_names() and not PropLib.is_scenery(t)), "...the plain balls and the snowmen are props still")
+	var in_snow: Dictionary = MapData.clean(JSON.parse_string(FileAccess.get_file_as_string("res://maps/snowed_in.json")))
+	var heaps: Array = in_snow["pieces"].filter(func(p): return p.get("kind", "") in PropLib.HEAPED)
+	check(heaps.size() == 35 and in_snow["pieces"].all(func(p): return not p.get("prop", "") in PropLib.HEAPED), "Snowed In: its 35 are all there still, as structures (%d)" % heaps.size())
 	# ---- the single book is a prop again (Ted, Dec 21: "The Structure Book single should be a Prop") ----
 	var bk_old := MapData.clean({"pieces": [{"type": "model", "model": "furniture/book_single", "pos": [3, 1, 2], "rot": [0, 30, 0], "size": [1, 1, 1]}]})["pieces"][0] as Dictionary
 	var bk_node: Node3D = Models.make_structure("furniture/book_single")

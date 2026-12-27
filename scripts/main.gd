@@ -149,6 +149,7 @@ var relics: HudRelics           # health, sprint, Hatred / Blessing, the skills 
 var _hud_keys := ["", "", ""]   # the binds of skill 1, skill 2 and melee, looked up twice a second
 var _cd_whole := {}             # skill id -> how long its running cooldown was when it began
 var disguise_label: Label      # top left: the prop a demon looks like
+var map_name_label             # ...and under it the map and who made it (hud_map_name.gd)
 var bonus_label: Label
 var powerup_label: Label
 var effect_icons                 # the top-right row of effect icons (effect_icons.gd)
@@ -1144,18 +1145,14 @@ func _fill_shrine_looks() -> void:
 	var worn := worn_outfits()
 	var group := ButtonGroup.new()
 	var entries := [[null, worn[role], "Keep this"]]
+	var unl = load("res://scripts/unlocks.gd")
 	for p in wardrobe_presets:
 		if p.get("team") == role:
-			entries.append([Characters.own_outfit(p.get("outfit", {}), role), null, ""])   # (saved looks are stored as saved: Dec 14)
+			entries.append([unl.saved_look(p, role), null, ""])   # (saved looks are stored as saved: Dec 14)
 	for m in Characters.matching_sets(role):
-		var dressed: Dictionary = Characters.clean_outfit(m[1], role)
-		if Characters.own_trail(str(dressed["head"]), role) == "":   # (a set with its own blessing brings it: Ted, Dec 9)
-			dressed["trail"] = worn[role].get("trail", "")   # (a matching set dresses you; your colour stays)
-		var unl = load("res://scripts/unlocks.gd")   # (unlocks, v0.13.0: the shrine only offers looks you own)
-		if not unl.look_owned(dressed, role):
-			continue
-		dressed = unl.owned_outfit(dressed, role, worn[role])
-		entries.append([dressed, null, m[0]])
+		var dressed: Dictionary = unl.set_look(m[1], role, worn[role])   # (as the Wardrobe's Sets tab: Dec 26)
+		if unl.look_owned(dressed, role):   # (unlocks, v0.13.0: the shrine only offers looks you own)
+			entries.append([dressed, null, m[0]])
 	for e in entries:
 		var shown: Dictionary = e[0] if e[0] != null else e[1]
 		var b := Button.new()
@@ -2217,15 +2214,11 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	body.add_to_group("ice")
 	var mi := MeshInstance3D.new()
 	if p.get("oval", false) and not p.has("round"):   # (a pond's: no corners to hide under its banks)
-		var cs := CollisionShape3D.new()
-		var rim := PackedVector3Array()
+		var rim := PackedVector2Array()
 		for i in 48:
-			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
-			rim.append(at)
-			rim.append(at - Vector3(0, sz.y, 0))
-		var hull := ConvexPolygonShape3D.new()
-		hull.points = rim
-		cs.shape = hull
+			rim.append(Vector2(cos(TAU * i / 48.0) * sz.x, sin(TAU * i / 48.0) * sz.z) * 0.5)
+		for cs in GroundBlock.Outline.shapes([rim], -sz.y * 0.5, sz.y * 0.5):   # (in slices: a crate fell into one 48-cornered sheet, Dec 26)
+			body.add_child(cs)
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.5
 		disc.bottom_radius = 0.5
@@ -2234,7 +2227,6 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 		disc.rings = 1
 		mi.mesh = disc
 		mi.scale = Vector3(sz.x, 1.0, sz.z)
-		body.add_child(cs)
 	else:
 		WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()
@@ -2586,7 +2578,7 @@ var outfits := {"angel": Characters.default_outfit("angel"), "demon": Characters
 
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 var wardrobe: PanelContainer
-var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit"}]
+var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit", "v"}] (LookBackups.clean, Unlocks.saved_look)
 var _wardrobe_hid: Control
 
 
@@ -2654,8 +2646,10 @@ func wearable_looks(team: String) -> Array:
 	for p in wardrobe_presets:
 		if p.get("team") != team:
 			continue
-		var o: Dictionary = Characters.own_outfit(p.get("outfit"), team)
-		if o == Characters.clean_outfit(p.get("outfit"), team) and not o in out:
+		if Characters.own_outfit(p.get("outfit"), team) != Characters.clean_outfit(p.get("outfit"), team):
+			continue
+		var o: Dictionary = load("res://scripts/unlocks.gd").saved_look(p, team)
+		if not o in out:
 			out.append(o)
 	return out
 
@@ -2827,6 +2821,8 @@ func _reset_round_props(seed_value: int) -> void:
 	_clear_pools()
 	fires.clear()
 	_pushed_off.clear()
+	_hatches.clear()
+	_on_rail.clear()
 	_possessions.clear()
 	rng.seed = seed_value
 	bouncies.clear()
@@ -3917,7 +3913,7 @@ func _warm_looks() -> void:
 	for team in ["angel", "demon"]:
 		list.append([team, outfits[team]])
 	for p in wardrobe_presets:
-		list.append([p["team"], Characters.own_outfit(p["outfit"], p["team"])])   # (stored as saved: worn as owned)
+		list.append([p["team"], load("res://scripts/unlocks.gd").saved_look(p, p["team"])])   # (stored as saved: worn as owned)
 	# (Dec 25: the stock sets come ready built with the game now. Each was still drawn once behind the menu, half a minute and more of
 	# stops on every start, and their pipelines filled the graphics card's cache until it had to be emptied: every start cold again.)
 	if Characters.PieceCache._index().is_empty():
@@ -6448,7 +6444,7 @@ func _check_naughty(delta: float) -> void:
 			continue
 		for a in angel_nodes():
 			var off: Vector3 = a.global_position - f["pos"]
-			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+			if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, a.global_position):
 				award_hatred(f["owner"], Skills.fire_hatred() * 0.5, "an angel is roasting in your fire")
 
 
@@ -6533,7 +6529,13 @@ func _check_pools(delta: float) -> void:
 
 func _in_puddle(feet: Vector3, p: Dictionary) -> bool:
 	var off: Vector3 = feet - p["pos"]
-	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP
+	return Vector2(off.x, off.z).length() <= p["r"] and off.y > -0.5 and off.y < Skills.POUR_REACH_UP and LiquidFire.burns(self, p["pos"], p["r"], feet)
+
+
+# Is a Hellfire to be seen there, and not only near enough: not behind a wall, nor on the floor above (fire_lay.gd).
+func _fire_there(id: int, feet: Vector3) -> bool:
+	var f = fires.get(id)
+	return not is_instance_valid(f) or f.burns(feet)
 
 
 # Decider: is this spot inside a burning Hellfire pool?
@@ -6543,7 +6545,7 @@ func _in_lit_fire(pos: Vector3, t: float) -> bool:
 		if t < f["lit_at"] or t > f["until"]:
 			continue
 		var off: Vector3 = pos - f["pos"]
-		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5:
+		if Vector2(off.x, off.z).length() <= f.get("r", Skills.FIRE_RADIUS) and off.y > -0.5 and off.y < 1.5 and _fire_there(id, pos):
 			return true
 	return false
 
@@ -6559,7 +6561,7 @@ func _check_burning() -> void:
 			fires.erase(id)
 			continue
 		var off: Vector3 = me - f.global_position
-		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5:
+		if f.is_lit() and Vector2(off.x, off.z).length() <= f.radius and off.y > -0.5 and off.y < 1.5 and f.burns(me):
 			player.burning = maxf(player.burning, Skills.fire_linger())
 
 
@@ -6893,6 +6895,15 @@ const PUSH_NEXT := 1.2         # s after one the next near it is, at least (and 
 const PUSH_NEAR := 3.0         # m: one hatch
 var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when it was seen to go, where, is there room that way, since when its turn is due]
 
+# One of them, on its way out, was pushed into what just came up beside it, and both came to rest with their middles over the rail (Dec 26). That
+# doesn't carry them and they aren't past it either: there they stayed for good, in front of the hatch and in each other. So whatever
+# lies there is pushed on like those at the wall, once it has lain still for as long as they wait: only where things are pushed off, so
+# one the map has standing on a rail anywhere else stays there. What a demon looks like and what it is are the same to this, too.
+const ON_RAIL_STILL := 0.02    # m
+const HATCH_APART := 1.0       # m
+var _hatches := []             # where things have been pushed off this round: [[ride, where], ...]
+var _on_rail := {}             # who lies on a rail there -> [where its middle is, since when by the ride's own time]
+
 
 func _check_belts(delta: float) -> void:
 	_belts_in -= delta
@@ -6905,7 +6916,7 @@ func _check_belts(delta: float) -> void:
 		if int(p[1]) == 0:
 			continue
 		var who := instance_from_id(id) as Node3D
-		var on := who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
+		var on := who != null and _on_rail.has(id) or who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
 		p[2] = 0.0 if on else p[2] + 0.05
 		if p[2] > PUSH_WORKED:
 			p[1] = 0
@@ -6919,6 +6930,7 @@ func _check_belts(delta: float) -> void:
 		for h: Array in _held_disguises(r):
 			waiting.append([r] + h)
 	var t := Rides.host_now()
+	waiting.append_array(_lying_on_rails(t))
 	var next := _whose_turn(waiting, t)
 	if not next.is_empty():
 		_push_off(next, t)
@@ -6943,13 +6955,52 @@ func _held_disguises(r: Node3D) -> Array:
 	return out
 
 
+# Who lies on a rail near a hatch, as `waiting` has them, and how far out.
+func _lying_on_rails(t: float) -> Array:
+	var out := []
+	var lie := {}
+	var all := []
+	if not _hatches.is_empty():
+		all = props.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop"))
+		all.append_array(demon_targets())
+		if mode != "online":
+			all.append(player)
+			if is_instance_valid(player.minion):
+				all.append(player.minion)
+	for h: Array in _hatches:
+		var r = h[0]
+		if not is_instance_valid(r):
+			continue
+		var spot: Vector3 = h[1]
+		for who: Node3D in all:
+			var id := who.get_instance_id()
+			if who.global_position.distance_squared_to(spot) > PUSH_NEAR * PUSH_NEAR or lie.has(id):
+				continue
+			var solid := _solid_of(who)
+			if solid.is_empty() or PropLib.is_fixed(solid[2]):
+				continue
+			var mid: Vector3 = solid[1].origin
+			if not r.on_its_rail(mid, mid.y - PropLib.half_tall(solid[2], solid[1].basis)):
+				continue
+			var own: float = r.own(t)
+			var was: Array = _on_rail.get(id, [])
+			lie[id] = was if not was.is_empty() and mid.distance_to(was[0]) <= ON_RAIL_STILL else [mid, own]
+			if own > lie[id][1]:
+				out.append([r, who, solid[2], own - lie[id][1], net.push_takes(who) if mode == "online" and net != null else 0.0, absf(Rides.ConveyorBelt.EDGE - r.to_edge(mid))])
+	_on_rail = lie
+	return out
+
+
 # Whose turn is it to be looked at, of all who wait: [[ride, then as _held_disguises has them], ...]? One each time, however many there are
 # (Dec 26: each of them had its own try in the same picture, and with two dozen waiting that took up to 69 ms). At each hatch it is whoever
 # has been there longest, and between the hatches whoever has been waiting longest for a look. Real or not makes no difference, but that
 # a demon's push leaves as much sooner as it takes to be seen. [] when it is nobody's.
 func _whose_turn(waiting: Array, t: float) -> Array:
 	var all := waiting.filter(func(w: Array) -> bool: return not PropLib.is_fixed(w[2]))
-	all.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1]))
+	var out := func(w: Array) -> float: return w[5] if w.size() > 5 else 0.0   # (on the rail: in the way of the others, and the one furthest out of all of them)
+	all.sort_custom(func(a: Array, b: Array) -> bool:
+		var by: float = out.call(a) - out.call(b)
+		return by > 0.0 or by == 0.0 and (a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1])))
 	var went := _pushed_off.values().filter(func(p: Array) -> bool: return absf(t - p[4]) < PUSH_NEXT + PUSH_OFF_SPREAD)
 	var first := []
 	var turn := []
@@ -6991,6 +7042,9 @@ func _its_time(w: Array, t: float) -> bool:
 
 func _has_pushed(w: Array, t: float) -> void:
 	var p := _pushes_of(w[1])
+	var at: Vector3 = w[1].global_position
+	if not _hatches.any(func(h: Array) -> bool: return is_same(h[0], w[0]) and at.distance_to(h[1]) < HATCH_APART):
+		_hatches.append([w[0], at])
 	_pushed_off[w[1].get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t + w[4], w[1].global_position, false, INF]
 
 
@@ -7028,6 +7082,7 @@ func _push_off(w: Array, t: float) -> void:
 
 
 # What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
+# (Nor on its rail, in front of the hatch: that has to go as well.)
 func _lying_about(r: Node3D, who: Node3D) -> Array:
 	var out := []
 	var at := who.global_position
@@ -7038,7 +7093,7 @@ func _lying_about(r: Node3D, who: Node3D) -> Array:
 		if is_instance_valid(player.minion):
 			others.append(player.minion)
 	for o: Node3D in others:
-		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
+		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1 and not _on_rail.has(o.get_instance_id()):
 			var solid := _solid_of(o)
 			if not solid.is_empty():
 				out.append(solid)
@@ -8024,6 +8079,8 @@ func _build_hud() -> void:
 	disguise_label.position = Vector2(16, 14)
 	disguise_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
 	hud.add_child(disguise_label)
+	map_name_label = load("res://scripts/hud_map_name.gd").new()   # (Dec 26: the map and its maker, small, under it)
+	hud.add_child(map_name_label)
 
 	controls_label = _make_label(18)
 	controls_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -8463,6 +8520,7 @@ func _update_hud(delta: float) -> void:
 	if _ping_timer <= 0.0:
 		_ping_timer = 0.5
 		_hud_keys = [Keybinds.current("skill_1"), Keybinds.current("rmb"), Keybinds.current("melee")]
+		map_name_label.show_map(map_data)
 		if mode == "online" and net:
 			if net.is_host:
 				ping_label.text = "You're hosting"
@@ -8566,3 +8624,5 @@ func _update_hud(delta: float) -> void:
 		hint_label.text = ""
 	# What you look like right now, top left
 	disguise_label.text = "Disguised as: %s" % PropLib.label(player.possessed_type) 			if role == "demon" and in_game and player.possessed_type != "" else ""
+	map_name_label.visible = on_screen
+	map_name_label.place(disguise_label.text != "", status_label.position.x)

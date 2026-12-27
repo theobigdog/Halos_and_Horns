@@ -148,6 +148,8 @@ func _run() -> void:
 	await _plates()
 	_shrine()
 	_building()
+	await _gone_silent()
+	await _past_a_cherub()
 	net.queue_free()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
@@ -963,3 +965,83 @@ func _building() -> void:
 	var back: Array = wire.sent.filter(func(m): return m[0] == 3 and m[1] == "s_build_ops")
 	check(back.size() == 1 and JSON.parse_string(back[0][2][0]).size() == 2, "a message too long for the host gets an answer, not silence")
 	net.phase = "hunting"
+
+
+# Dec 26: a player whose game hung hung in the air for 43 s, a target nobody was behind. After QUIET_FOR they are on the
+# ground, after LET_GO_AFTER the round goes on without them, and their place is kept.
+func _gone_silent() -> void:
+	var wire := Wire.new()
+	set_multiplayer(wire, net.get_path())
+	var up := Vector3(5, 8, 5)
+	for w: Array in [["angel", "", "an angel"], ["demon", "crate", "a demon hidden as a crate"]]:
+		var rec := up_there(w[0], up, w[1])
+		rec["secret"] = "ab" + str(w[0]).md5_text()
+		net.peers = {7: rec}
+		rec["heard_at"] = net.clock
+		rec["last_time"] = net.clock
+		net.clock += net.QUIET_FOR - 0.5
+		net._ticked_at = net.clock
+		net._tick_silent()
+		check(rec["pos"].is_equal_approx(up), "%s silent for %.1f s stays where they were" % [w[2], net.QUIET_FOR - 0.5])
+		net.clock += 1.0
+		net._ticked_at = net.clock
+		net._tick_silent()
+		var told: Array = wire.sent.filter(func(m): return m[0] == 7 and m[1] == "s_correct")
+		check(absf(rec["pos"].y) < 0.1 and told.size() == 1, "...after %.1f s they stand on the ground, and their game is told (y %.2f, told %d)" % [net.QUIET_FOR + 0.5, rec["pos"].y, told.size()])
+		# (awake again: they go on from there)
+		rec["heard_at"] = net.clock
+		var at: Vector3 = rec["pos"]
+		for i in 30:
+			net.clock += 1.0 / RATE
+			rec["heard_at"] = net.clock
+			at += Vector3(5.0 / RATE, 0, 0)
+			wire.sender = 7
+			net.c_state(at, 0.0, w[1], false)
+		net._ticked_at = net.clock
+		net._tick_silent()
+		check(rec["pos"].distance_to(at) < 0.01 and not rec.has("let_go"), "...and awake again they play on")
+		# (and this time for good)
+		wire.sent.clear()
+		net.clock += net.LET_GO_AFTER + 0.5
+		net._ticked_at = net.clock
+		net._tick_silent()
+		var out: Array = wire.sent.filter(func(m): return m[1] == "s_kicked" and m[2][0] == net.LET_GO)
+		check(out.size() == 1 and not net.peers.has(7) and net._how_gone(rec, "removed") == "lost", "...%.1f s silent and the round goes on without them, as if their line was lost" % (net.LET_GO_AFTER + 0.5))
+		wire.sent.clear()
+	# a big map, still being built: never
+	var busy := up_there("angel", up)
+	net.peers = {7: busy}
+	busy["loading"] = true
+	busy["heard_at"] = net.clock
+	busy["last_time"] = net.clock
+	net.clock += 60.0
+	net._ticked_at = net.clock
+	net._tick_silent()
+	check(not busy.has("let_go") and wire.sent.is_empty(), "somebody still building the map is waited for")
+	wire.sender = 0
+	net.peers = {}
+	set_multiplayer(null, net.get_path())
+
+
+# An alarm cherub floating between them is no wall: it is never quite in the same place on two screens.
+func _past_a_cherub() -> void:
+	var entry := {"origin": Vector3(0, 1.2, 10), "vel": Vector3(0, 0, -20), "g": 0.0}
+	check(net._path_clear(entry, 0.8, 0, 0), "nothing in the way of a throw")
+	var c = load("res://scripts/cherub.gd").new()
+	c.cherub_id = 99
+	main.add_child(c)
+	c.launch(Vector3(0, 0.9, 2), Vector3.ZERO)
+	main.cherubs[99] = c
+	c.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var ray: Dictionary = main._ray(Vector3(0, 1.2, 10), Vector3(0, 1.2, -6), [])
+	check(not ray.is_empty() and ray["collider"] == c, "(the cherub is right in its path)")
+	check(net._path_clear(entry, 0.8, 0, 0), "an alarm cherub in its path is no wall")
+	var b := block(Vector3(0, 1, 0), Vector3(4, 3, 0.3))
+	await physics_frame
+	await physics_frame
+	check(not net._path_clear(entry, 0.8, 0, 0), "...a wall still is")
+	b.free()
+	main.cherubs.erase(99)
+	c.free()

@@ -41,4 +41,7 @@ rendering_device/pipeline_cache/save_chunk_size_mb=32.0
 
 [physics]
 
+; Off (it was 0.5, Godot's own): it shifts the physics steps about to hide a wobble, and players are drawn between the steps
+; (player.gd _process), which has none; with it on, they were drawn 2 to 8 times less evenly (tests/test_even_pictures.gd, Dec 26).
+common/physics_jitter_fix=0.0
 3d/physics_engine="GodotPhysics3D"

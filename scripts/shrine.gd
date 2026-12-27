@@ -12,6 +12,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 
 const RADIUS := 2.5           # how close you have to stand to use it
 const SWAP_TIME := 3.0        # a swap takes this long in total
+const STEP_TOP := 0.375       # m: the top of its upper step, rug and all
 
 var _crystal: Node3D
 var _pillar: MeshInstance3D
@@ -44,6 +45,14 @@ func build() -> void:
 	shape.shape = cyl
 	shape.position.y = 0.125
 	dais.add_child(shape)
+	# (and the smaller step on top of it, with its rug: only drawn till Dec 26, so all that stood or lay there was 12 cm down in it)
+	var step := CollisionShape3D.new()
+	var top := CylinderShape3D.new()
+	top.radius = 1.2
+	top.height = STEP_TOP
+	step.shape = top
+	step.position.y = STEP_TOP * 0.5
+	dais.add_child(step)
 	var dmesh := CylinderMesh.new()
 	dmesh.top_radius = 1.6
 	dmesh.bottom_radius = 1.75

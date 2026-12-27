@@ -83,7 +83,7 @@ static func looks(kind: String) -> Array:
 
 static func cats(kind: String) -> Array:
 	match kind:
-		"mu_dino": return ["Museum", "Nature"]
+		"mu_dino": return ["Museum", "Creatures"]
 		"queue_rope": return ["Museum", "Party"]
 		"mu_label", "mu_sign": return ["Museum", "Signs"]
 		"mu_bell": return ["Museum", "Powerables"]

@@ -75,6 +75,8 @@ const HASHES := {
 	"res://scripts/tall/road_captain.gd": "e3b7a1dc345bc6aa6977213aafbc213f816a7af0",
 	"res://scripts/tall/disco_angel.gd": "f7a626b20ee5e8cfe4c148fdbe6802db7fc71675",
 	"res://scripts/tall/snow_angel.gd": "0168fa4005cff7375447180d94022227a2378860",
+	"res://scripts/tall/cadet_angel.gd": "debd60c4c8639ff8941852277357971a8cf73225",
+	"res://scripts/tall/cadet_demon.gd": "036511b1ae4301e7ba210321f028da27cac6d8b0",
 	"res://scripts/tall/ferret_witch.gd": "9dab0db3794da90f67ce8a923604829b2d1f2594",
 	"res://scripts/tall/vixen.gd": "eff94aab9b3cbd7736931eaa079ff7eaf7684acb",
 	"res://scripts/tall/friskers.gd": "5abea2aefe1a2e5b1b8643cea2af78b738a1fcff",

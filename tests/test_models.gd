@@ -1042,6 +1042,12 @@ func _run() -> void:
 	var titles: Array = ed._palette_sections.map(func(s): return s[2])
 	var PC = load("res://scripts/palette_cats.gd")
 	check(PC.ORDER.all(func(c): return c in titles), "the palette has every category on her list %s" % [PC.ORDER.filter(func(c): return not c in titles)])
+	# (a category that isn't on the list has no section, so what is only in such a one can't be found: the museum's dinosaur, Dec 26)
+	var in_palette: Array = ed._palette_buttons.map(func(e): return e[4])
+	var nowhere: Array = HollowBuildings.KINDS.keys().filter(func(k): return not ("building:" + k) in in_palette)
+	check(nowhere.is_empty(), "every building and built-in piece is in a section of the palette %s" % [nowhere])
+	var museum: Array = HollowBuildings.MuseumPieces.KINDS.keys().filter(func(k): return HollowBuildings.MuseumPieces.cats(k).any(func(c): return not c in PC.ORDER))
+	check(museum.is_empty(), "...and the museum's pieces only name categories there are %s" % [museum])
 	check(PC.cats("halloween/candle").has("Lighting") and PC.cats("halloween/candle").has("Graveyard")
 			and PC.cats("city/streetlight") == ["Lighting", "Street/Road"], "...and things go in every category they fit")
 	ed._only_switchable = true
