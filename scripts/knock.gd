@@ -90,11 +90,15 @@ var rode_at := -1.0             # ...up to this moment of the host's clock (ride
 # Its middle past an edge that its side still lies on (Dec 26). A lamp pushed off a belt lay level in the air with its foot on the rail,
 # as the floor was looked for under its foot, and somebody disguised as one beside it on the ground, or the other way round.
 # Now it goes on out, held up, till it is clear, and then falls: a real prop as a disguise, whose own body lies on that edge
-# as well (shoved.gd). Only on a map with a ride for now: anywhere else they go as they always have.
+# as well (shoved.gd). Only near a ride, and only off what is higher than EDGE_DROP: everything else is _rim's. (Dec 27: it went for the whole of every
+# map with a ride on it, and lower edges were nobody's there: a chair shoved half over the shrine's upper step, 12.5 cm, went down into the side of that,
+# and a demon who looked like it stayed up on it. On the rides themselves _rim leaves a lamp in the air, its foot on the deck.)
 const EDGE_DROP := 0.15         # m further down than this under its middle: it is past an edge
+const EDGE_NEAR := 1.5          # m from a ride: about as far as a long prop's end is from its middle, so it goes by one rule till it is clear of it
 const EDGE_SPEED := 1.2         # m/s it goes on out at, at least...
 const EDGE_TIME := 0.25         # ...till it is clear, or this much longer than that should take: then it goes down where it is (all first guesses)
-var _edges := false
+var _edges := false             # it is near one in this step (asked as it goes: it may slide there, or away from there)
+var _rides := []                # all there are: [path, from the world into its space], looked up when it is hit
 var _edge_for := 0.0            # s it has been held up by its side
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
@@ -294,7 +298,7 @@ func hit(impulse: Vector3) -> void:
 		# itself, ran on and dropped it.)
 		set_physics_process(false)
 		return
-	_edges = not Rides.with_paths(prop.get_tree()).is_empty()
+	_rides = Rides.with_paths(prop.get_tree()).map(func(r) -> Array: return [r.path, r._frame.global_transform.affine_inverse()])
 	_edge_for = 0.0
 	if disguise:
 		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
@@ -431,13 +435,14 @@ func step(delta: float) -> void:
 			_rolling = Basis(Vector3.UP, spin) * _rolling
 
 	# Up and down: fall onto whatever is below.
+	_edges = not _rides.is_empty() and _near_a_ride()
 	var floor_y := _floor_below()
 	var bottom := pos.y - ground_offset
 	vel.y -= GRAVITY * delta
 	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
 	var rim := []
-	if _edges:
-		if vel.y < 0.0 and floor_y < bottom - EDGE_DROP and _edge_holds(-vel.y * delta, delta):
+	if _edges and floor_y < bottom - EDGE_DROP:
+		if vel.y < 0.0 and _edge_holds(-vel.y * delta, delta):
 			vel.y = 0.0
 	elif floor_y < bottom - _ledge():
 		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
@@ -1133,6 +1138,11 @@ static func tried(world: Node, who: CollisionObject3D, type: String, at: Transfo
 	var out := [k.shown(), on.get("collider"), on.has("looks")]
 	body.free()
 	return out
+
+
+func _near_a_ride() -> bool:
+	var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
+	return _rides.any(func(r: Array) -> bool: return r[0].in_reach(r[1] * mid, EDGE_NEAR))
 
 
 # Falling by `by` in this step, past an edge: does a side of it still lie on that? Then it goes on out. (Till the last cm of it is clear:

@@ -4,7 +4,7 @@
 # screen; when a crate that was knocked about rides on from where it came to rest, slides over the deck as over one that stands, and falls
 # off its rim, all just as a demon does who looks like it; when it goes on between two physics steps as well, as a demon's glide does; when
 # nothing jumps as a lever stops the deck and sets it going again; and when all of that holds on a sleigh, on a horse's back, for a decoy,
-# and on a ride that somebody resized and turned.
+# and on a ride that somebody resized and turned. And on a map with a ride a low edge anywhere else is what it is on every other map.
 # "The same place of the deck" is what is measured nearly everywhere: where a thing's middle is, and how it is turned, as the deck itself has
 # it (`place`), whatever angle that is at. Two or three rides of a kind stand side by side and turn alike, so the crate on one of them and
 # the demon on another can stand at the very same place, and get the very same shove.
@@ -87,6 +87,9 @@ func _run() -> void:
 	await _on_figures()
 	await _shoved("carousel", 0.6, Vector3(1.3, 1.0, 1.1))
 	await _once_round("carousel", 0.6, Vector3(1.3, 1.0, 1.1))
+	await _low_edges("carousel", 0.0, OFF_THE_SHRINE)
+	await _low_edges("conveyor_belt", 0.0, OFF_A_SLAB)
+	await _low_edges("conveyor_belt", 1.2, OFF_A_SLAB)
 	Rides.preview_time = -1.0
 	print("test_round_decks: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -563,3 +566,89 @@ func _on_figures() -> void:
 		real.global_position = Vector3(350, 0, 200)
 		await step(2)
 	await clear_up(rides, [])
+
+
+# ---------------------------------------------------------------- over a low edge, somewhere else
+
+# What hangs over the edge of a ride goes by a rule of its own (knock.gd), and that sees no drop under 15 cm. For a while it went for the whole of every
+# map that has a ride (Dec 27): a chair shoved half over the shrine's upper step went down into the side of it, and a demon who looked like it stayed on top.
+const Shrine = preload("res://scripts/shrine.gd")
+const AWAY := Vector3(330, 0, 460)   # (from the carousel's place)
+const LANE := Vector3(0, 0, 12)      # from the real one to the bot, and on to us
+const OFF_THE_SHRINE := [   # [what, how high the floor is it stands on (the shrine's upper step), how far its middle is from the edge, how it is turned, how hard it is shoved (m/s)]
+	["furniture/chair_A", Shrine.STEP_TOP, 0.12, 0.0, 1.5], ["furniture/chair_A", Shrine.STEP_TOP, 0.12, 0.0, 2.0], ["crate", Shrine.STEP_TOP, 0.12, 0.0, 2.0],
+	["crate", Shrine.STEP_TOP, 0.25, 0.5, 2.4]]
+const OFF_A_SLAB := [["furniture/chair_A", 0.08, 0.12, 0.0, 1.5], ["crate", 0.1, 0.25, 0.5, 2.0], ["furniture/chair_A", 0.13, 0.12, 0.0, 1.5], ["crate", 0.145, 0.25, 0.5, 2.0]]
+
+# (`near`: the ride is that far from the edge, all along it; 0: far away)
+func _low_edges(kind: String, near: float, shoves: Array) -> void:
+	var r: Node3D = load("res://scripts/hollow_buildings.gd").make(kind, 0)
+	r.position = AT["carousel"]
+	if near > 0.0:
+		r.scale.x = 3.6   # (a long belt)
+		r.rotation.y = PI * 0.5
+		r.position = AWAY + LANE + Vector3(near + r.path.size().z * 0.5, 0, 0)
+	main.world_root.add_child(r)
+	Rides.round_begins(self, clock)
+	for s: Array in shoves:
+		var kind_of: String = s[0]
+		var steps := []
+		for i in 3:
+			var step_of: Node3D
+			if shoves == OFF_THE_SHRINE:
+				step_of = Shrine.new()
+				step_of.position = AWAY + LANE * i + Vector3(-1.2, 0, 0)
+			else:
+				step_of = StaticBody3D.new()
+				var cs := CollisionShape3D.new()
+				cs.shape = BoxShape3D.new()
+				cs.shape.size = Vector3(4, s[1], 6)
+				step_of.add_child(cs)
+				step_of.position = AWAY + LANE * i + Vector3(-2, s[1] * 0.5, 0)
+			main.world_root.add_child(step_of)
+			steps.append(step_of)
+		await step(2)
+		var stands := Transform3D(Basis(Vector3.UP, s[3]), AWAY + Vector3(-s[2], s[1], 0))
+		var it := prop(kind_of, stands)
+		main._spawn_bot(kind_of, stands.origin + LANE)
+		var bot: Node3D = main.demon_targets().back()
+		bot.quiet = true
+		bot.rotation.y = s[3]
+		bot._fidget_timer = INF
+		player.global_position = stands.origin + LANE * 2.0
+		player.force_possess(kind_of)
+		player.rotation.y = 0.0
+		player.pivot.rotation.y = 0.0
+		player.visual_root.rotation.y = s[3]
+		player.velocity = Vector3.ZERO
+		player.global_position = stands.origin + LANE * 2.0
+		await step(20)
+		var push := Vector3(s[4], 0, 0) * PropLib.shove_mass(kind_of)
+		main.knock_prop(int(it.get_meta("prop_index")), push)
+		main._shove_disguise(bot, push)
+		main._shove_disguise(player, push)
+		var from := middle(it).origin
+		var worst := [Vector2.ZERO, Vector2.ZERO]   # (two steps running: test_prop_tell.gd on_the_way)
+		var before := [Vector2.ZERO, Vector2.ZERO]
+		for k in 180:
+			await step()
+			for i in 2:
+				var now := off(middle(it), middle([bot, player][i]).translated(LANE * -(i + 1.0)))
+				worst[i] = most(worst[i], now.min(before[i]))
+				before[i] = now
+		var lies := middle(it)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = BoxShape3D.new()
+		q.shape.size = PropLib.dims(kind_of) - Vector3.ONE * 0.04
+		q.transform = lies
+		q.exclude = [it.get_rid()]
+		var clear: bool = main.get_world_3d().direct_space_state.intersect_shape(q, 4).is_empty()
+		check(worst[1].x < 0.02 and worst[1].y < 0.02 and worst[0].x < 0.02 and lies.origin.distance_to(from) > 0.1 and clear,
+				"a %s shoved at %.1f m/s over %s, on a map with a %s %s: a demon who looks like it goes just as it does (%s apart at worst; a practice bot %s), and it lies %s (%.2f m on, %.2f m up)" % [
+				kind_of.get_file(), s[4], "the shrine's upper step" if shoves == OFF_THE_SHRINE else "an edge of %.1f cm" % (s[1] * 100.0), kind, "far away" if near == 0.0 else "%.1f m from there" % near,
+				said(worst[1]), said(worst[0]), "clear of the step" if clear else "in the side of the step", lies.origin.x - from.x, lies.origin.y - PropLib.half_tall(kind_of, lies.basis)])
+		bot.queue_free()
+		for b: Node in steps:
+			b.queue_free()
+		await clear_up([], [it])
+	await clear_up([r], [])
