@@ -66,6 +66,19 @@ func off_ground(l: RefCounted) -> Array:
 	return [worst, area, where]
 
 
+func straight(a: Vector3, b: Vector3) -> bool:
+	return world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.3, b + Vector3.UP * 0.3)).is_empty()
+
+
+func wall_near(p: Vector3, r: float) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = r
+	q.shape = ball
+	q.transform.origin = p + Vector3.UP * 0.6
+	return not world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 func _go() -> void:
 	world = Node3D.new()
 	root.add_child(world)
@@ -90,7 +103,7 @@ func _go() -> void:
 	check(absf(o[1] - 0.5 * 2.0 * l.reach) < 0.03, "...from edge to edge and no further (%.2f m2)" % o[1])
 	check(l.burns(Vector3(0.1, 3, 0.8)) and not l.burns(Vector3(0.1, 0, 0)), "...it burns up there, and nobody at the wall's foot")
 	l = fire_lay(Vector3(0.1, 3, 0))
-	var w: PackedFloat32Array = l.ways(world.get_world_3d())
+	var w: PackedFloat32Array = l.ways()
 	check(absf(w[0] - 0.15) < 0.04 and absf(w[Lay.SIDES / 2] - 0.35) < 0.04 and w[Lay.SIDES / 4] > 2.0 and w[Lay.SIDES * 3 / 4] > 2.0,
 			"Hellfire up there runs along the wall, not out over its sides (%.2f and %.2f m to the edges, %.2f along)" % [w[0], w[Lay.SIDES / 2], w[Lay.SIDES / 4]])
 
@@ -103,6 +116,36 @@ func _go() -> void:
 	for p in v:
 		least = minf(least, p.x)
 	check(absf(least + 0.45) < 0.03, "...right up to it (%.2f m from the middle, the wall is at 0.45)" % -least)
+
+	# --- a wall that ends beside the fire, and a doorway: what lies round the corner is neither seen in flames nor burning
+	box(Vector3(-40.8, 1.5, -5.4), Vector3(0.2, 3, 12))          # (its end is at z 0.6)
+	box(Vector3(-61.0, 1.5, -5.5), Vector3(0.1, 3, 10))          # (thinner than the grid is fine; a door 1 m wide, from z -0.5 to 0.5)
+	box(Vector3(-61.0, 1.5, 5.5), Vector3(0.1, 3, 10))
+	box(Vector3(-81.0, 1.5, 0.3), Vector3(0.12, 3, 0.12))        # (a post)
+	await physics_frame
+	await physics_frame
+	for e: Array in [["a wall that ends beside it", Vector3(-41.7, 0, 0), true], ["a doorway", Vector3(-62.0, 0, 0.7), true], ["a post", Vector3(-81.7, 0, 0), false]]:
+		for f: RefCounted in [fire_lay(e[1]), puddle_lay(e[1])]:
+			var far: float = Skills.FIRE_RADIUS if f.reach > 2.0 else Skills.POUR_RADIUS
+			var hurt := []
+			var safe := []
+			var seen := []
+			for ix in range(-9, 10):
+				for iz in range(-9, 10):
+					var off := Vector2(ix, iz) / 9.0 * far
+					if off.length() > far:
+						continue
+					var p: Vector3 = f.at + Vector3(off.x, 0, off.y)
+					if wall_near(p, 0.33):
+						continue   # (nobody can stand there)
+					var open: bool = straight(f.at, p) or not e[2]
+					if f.burns(p) != open and straight(f.at, p + (f.at - p).normalized().rotated(Vector3.UP, PI * 0.5) * 0.2) == straight(f.at, p + (f.at - p).normalized().rotated(Vector3.UP, -PI * 0.5) * 0.2):
+						(safe if open else hurt).append(off.snapped(Vector2.ONE * 0.01))
+					if (off.length() < f.way(off)) != open and straight(f.at, p + (f.at - p).normalized().rotated(Vector3.UP, PI * 0.5) * 0.2) == straight(f.at, p + (f.at - p).normalized().rotated(Vector3.UP, -PI * 0.5) * 0.2):
+						seen.append(off.snapped(Vector2.ONE * 0.01))
+			check(hurt.is_empty() and safe.is_empty(), "%s, %s: it burns where the straight way there is free (hurt behind it: %s, safe in the fire: %s)" % [
+					"Hellfire" if f.reach > 2.0 else "a puddle", e[0], hurt.slice(0, 4), safe.slice(0, 4)])
+			check(seen.is_empty(), "...and is drawn there and nowhere else (%s)" % [seen.slice(0, 4)])
 
 	# --- a roof: 30 degrees, then 50 (the one in the picture), then the eaves
 	var upper := box(Vector3(20, 0, 0), Vector3(3, 0.2, 8), Vector3(0, 0, -30))
@@ -205,7 +248,7 @@ func _go() -> void:
 			"Hellfire where the ground is not flat (%d of them) is no bent shell" % bent.size())
 	check(made.any(func(n) -> bool: return n is Fire and n._body == null and n._dome.visible), "...and in the open the ball it always was")
 	for spot: Vector3 in [mid, Vector3(0.1, 3, 2)]:
-		var far: PackedFloat32Array = fire_lay(spot).ways(world.get_world_3d())
+		var far: PackedFloat32Array = fire_lay(spot).ways()
 		var notch := INF
 		for k in far.size():
 			notch = minf(notch, far[k] / minf(far[k - 1], far[(k + 1) % far.size()]))
@@ -218,7 +261,7 @@ func _go() -> void:
 	var r0: int = l.rays
 	l = fire_lay(mid)
 	l.texture()
-	l.sides(world.get_world_3d())
+	l.sides()
 	var t2 := Time.get_ticks_usec()
 	print("      a puddle on a stair: %.1f ms, %d rays; Hellfire: %.1f ms, %d rays" % [(t1 - t0) / 1000.0, r0, (t2 - t1) / 1000.0, l.rays])
 	print("ALL PASSED" if fails == 0 else "%d FAILED" % fails)

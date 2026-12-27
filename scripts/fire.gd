@@ -463,7 +463,7 @@ func _on_ground(m: ShaderMaterial, tex: Texture2D, sides: Texture2D) -> ShaderMa
 func _lay_down() -> void:
 	_to_lay = false
 	var tex_lay: ImageTexture = lay.texture()
-	var sides: ImageTexture = lay.sides(get_world_3d())
+	var sides: ImageTexture = lay.sides()
 	var mat := _on_ground(_shader("body", BODY_SHADER), tex_lay, sides)
 	mat.set_shader_parameter("steps", [12, 18, 24][clampi(Effects.quality, 0, 2)])
 	_body = _mesh(_box(), mat)
