@@ -143,7 +143,7 @@ const STORES := {
 	"extra_props": ["_cache"],
 	"keepsake_props": ["_cache"],
 	"paintings": ["_canvas_meshes"],
-	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"], "clock_props": ["_cache"],   # the prop's name
+	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"], "clock_props": ["_cache"], "toy_props": ["_cache"],   # the prop's name
 	"penguin_prop": ["_meshes"],
 	"sundry_props": ["_cache"],
 	"tool_props": ["_cache"],

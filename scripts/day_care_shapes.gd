@@ -668,7 +668,8 @@ static func _throw(u: float, v: float, hz: float) -> Vector3:
 
 # ---------------------------------------------------------------- the toy chest
 
-static func _chest(k: RefCounted, look: int) -> void:
+# apart: {part: a bag of its own} for what moves on the small one you can be (toy_props.gd); the giant has none.
+static func _chest(k: RefCounted, look: int, apart := {}) -> void:
 	var col := SKY if look == 0 else ROSE
 	var hx := CHEST.x * 0.5
 	var hz := CHEST.z * 0.5
@@ -718,13 +719,14 @@ static func _chest(k: RefCounted, look: int) -> void:
 	halo(k, "x_gilt", e * Transform3D(Basis(Vector3.RIGHT, PI * 0.45), Vector3(0, 0.55, 0.05)), 0.4, 0.055, GOLD, 28)
 	# the lid, thrown open: it leans on two gold stays
 	var lid := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-9.0)), Vector3(0, h + 0.12, -hz + 0.12))
-	k.box("paint", lid * Vector3(0, 2.7, -0.16), Vector3(CHEST.x + 0.1, 5.4, 0.3), 0.1, col, lid.basis)
-	k.frame("paint", lid * at(0, 2.7, -0.012), Vector2(hx - 0.1, 2.55), Vector2(hx - 0.55, 2.1), 0.09, 0.035, WHITE)
-	k.plate("paint", lid * at(0.1, 2.75, -0.012), cloud(4.4), 0.07, 0.025, WHITE)
+	var l: RefCounted = apart.get("Lid", k)
+	l.box("paint", lid * Vector3(0, 2.7, -0.16), Vector3(CHEST.x + 0.1, 5.4, 0.3), 0.1, col, lid.basis)
+	l.frame("paint", lid * at(0, 2.7, -0.012), Vector2(hx - 0.1, 2.55), Vector2(hx - 0.55, 2.1), 0.09, 0.035, WHITE)
+	l.plate("paint", lid * at(0.1, 2.75, -0.012), cloud(4.4), 0.07, 0.025, WHITE)
 	for q: Array in [[-3.0, 3.7, 0.42], [-2.35, 1.55, 0.3], [2.7, 3.9, 0.34], [3.1, 1.75, 0.45], [2.0, 1.1, 0.22]]:
-		k.plate("paint", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, SUN)
+		l.plate("paint", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, SUN)
 	for s: float in [-1.0, 1.0]:
-		k.rod("x_gilt", Vector3(s * (hx - 0.16), h + 0.1, 0.4), lid * Vector3(s * (hx - 0.16), 2.5, 0.02), 0.055, GOLD, 8)
+		(apart.get("StayL" if s < 0 else "StayR", k) as RefCounted).rod("x_gilt", Vector3(s * (hx - 0.16), h + 0.1, 0.4), lid * Vector3(s * (hx - 0.16), 2.5, 0.02), 0.055, GOLD, 8)
 		k.turn("x_gilt", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 2.8 + 0.6, h + 0.12, -hz + 0.02)), [[0.0, 0.0], [0.13, 0.0], [0.13, 1.2], [0.0, 1.2]], 14, GOLD)
 
 
@@ -1019,14 +1021,15 @@ static func _wheel(k: RefCounted, x: float, z: float, r: float, col: Color) -> v
 	k.turn("x_gilt", xf, [[0.1, 0.1], [0.1, 0.2], [0.05, 0.23], [0.0, 0.235]], 12, GOLD)
 
 
-static func _train(k: RefCounted, look: int) -> void:
+static func _train(k: RefCounted, look: int, apart := {}) -> void:
 	var y0 := 0.62
 	var wheels := [CORAL, SUN, SKY, MINT][look] as Color
 	k.box("beech", Vector3(0, y0 + 0.11, 0), Vector3(4.4, 0.24, 1.9), 0.05, BEECH)
 	for x: float in [-1.35, 1.35]:
-		k.rod("beech", Vector3(x, 0.46, -0.76), Vector3(x, 0.46, 0.76), 0.1, BEECH.darkened(0.2), 10)
+		var w: RefCounted = apart.get("AxleB" if x < 0 else "AxleF", k)
+		w.rod("beech", Vector3(x, 0.46, -0.76), Vector3(x, 0.46, 0.76), 0.1, BEECH.darkened(0.2), 10)
 		for s: float in [-1.0, 1.0]:
-			_wheel(k, x, s * 0.77, 0.46, wheels)
+			_wheel(w, x, s * 0.77, 0.46, wheels)
 	for s: float in [-1.0, 1.0]:   # hook and eye
 		k.box("beech", Vector3(s * 2.28, y0 + 0.08, 0), Vector3(0.3, 0.16, 0.34), 0.05, BEECH.darkened(0.15), Basis(), 1)
 	halo(k, "x_gilt", at(2.52, y0 + 0.08, 0), 0.13, 0.03, GOLD, 18)
@@ -1040,7 +1043,7 @@ static func _train(k: RefCounted, look: int) -> void:
 			k.plate("x_gilt", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(2.0, 1.62, 0)), star(0.42), 0.06, 0.02, GOLD)
 			k.box("paint", Vector3(0.72, 0.98, 0), Vector3(2.2, 0.32, 1.3), 0.06, CORAL)
 			k.turn("paint", at(1.45, 2.2, 0), [[0.24, 0.0], [0.22, 0.4], [0.24, 0.5], [0.38, 0.74], [0.4, 0.86], [0.32, 0.9], [0.27, 0.86], [0.0, 0.8]], 24, CORAL)
-			halo(k, "x_gilt", Transform3D(Basis(Vector3.BACK, 0.16), Vector3(1.45, 3.3, 0)), 0.36, 0.055, GOLD, 28)
+			halo(apart.get("Steam", k), "x_gilt", Transform3D(Basis(Vector3.BACK, 0.16), Vector3(1.45, 3.3, 0)), 0.36, 0.055, GOLD, 28)
 			k.turn("x_gilt", at(0.7, 2.28, 0), [[0.27, 0.0], [0.27, 0.12], [0.23, 0.24], [0.12, 0.33], [0.0, 0.35]], 20, GOLD)
 			for q: Array in cab_boards(-1.25):
 				k.box("paint", q[0], q[1], 0.05, CORAL, Basis(), 1)

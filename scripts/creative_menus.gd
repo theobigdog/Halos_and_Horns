@@ -80,6 +80,7 @@ const FAMILIES := {
 	"prop:tv_flat_stand": "Flat screen TV", "prop:tv_flat_mounted": "Flat screen TV",   # (Dec 25: flat_tv.gd)
 	"prop:clock_school_mounted": "Wall clock", "prop:clock_cuckoo_mounted": "Wall clock", "prop:clock_halo_mounted": "Wall clock", "prop:clock_horns_mounted": "Wall clock",   # (Dec 26: clock_props.gd)
 	"prop:clock_grandfather": "Standing clock", "prop:clock_mantel": "Standing clock", "prop:clock_castle": "Standing clock", "prop:clock_angel": "Standing clock", "prop:clock_coffin": "Standing clock",
+	"prop:toy_chest_blue": "Toy chest", "prop:toy_chest_pink": "Toy chest",   # (Dec 27: toy_props.gd)
 }
 
 
