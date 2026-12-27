@@ -31,6 +31,8 @@ func check(cond: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+	for i in 2:   # (a lamp, a hidden thing: they change per picture, and a busy PC does several steps between two)
+		await process_frame
 
 
 func trig(kind: String, pos: Array, link := 0, rot := [0, 0, 0]) -> Dictionary:
