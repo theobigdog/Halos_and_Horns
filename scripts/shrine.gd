@@ -542,7 +542,7 @@ func _solid_pillars(body: StaticBody3D) -> void:
 					var x := way.cross(Vector3.BACK).normalized()
 					var y := way.cross(x)
 					for j in 8:
-						var p := _horn_path(u) + (x * cos(TAU * j / 8.0) + y * sin(TAU * j / 8.0)) * maxf(0.096 * pow(1.0 - u, 0.9) + 0.006, 0.02)   # (the tip a little blunter than drawn: the engine loses count on a needle)
+						var p := _horn_path(u) + (x * cos(TAU * j / 8.0) + y * sin(TAU * j / 8.0)) * maxf(0.096 * pow(1.0 - u, 0.9) + 0.006, 0.02)   # (the tip a little blunter than drawn)
 						pts.append(Vector3(p.x * side, p.y, p.z))
 				_hull(body, k, pts)
 

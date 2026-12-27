@@ -1,7 +1,7 @@
 armoury 37 27
 ash_day 176 145
 auras 425 53
-awning 44 13
+awning 52 93
 ball_floor 28 100
 band 82 51
 basics 28 184
@@ -14,7 +14,7 @@ bright_days 75 22
 brush 34 37
 building.sh 14 98
 building_owners 7 52
-builtin_maps 683 288
+builtin_maps 830 229
 cache_guard 18 1
 carried 20 104
 cheaters 130 13
@@ -85,7 +85,7 @@ map_vote 77 83
 map_vote_net.sh 16 138
 map_vote_net.sh:relay 16 125
 maps.sh 52 680
-models 1826 211
+models 1982 201
 mouse_hold 14 10
 movers 91 60
 movers_net.sh 33 75
@@ -119,7 +119,7 @@ prop_fit 47 32
 prop_tell 703 95
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
-props 127 46
+props 128 57
 push_gate 73 30
 quick_presses 44 39
 quit 21 47
@@ -145,6 +145,7 @@ settings 62 21
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
 shoves 87 33
+shrine_pillars 55 158
 shrine_solid 32 40
 skills 274 206
 snow_and_rain 441 22

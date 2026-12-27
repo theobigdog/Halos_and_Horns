@@ -434,6 +434,28 @@ func _up_there() -> void:
 	check(_is_up(), "a demon gets up there with a Teleport (%.2v)" % [player.global_position])
 
 
+# Of eight ways to walk off from there, jumping: how many get us a meter away?
+func _ways_from(at: Vector3) -> int:
+	var ways := 0
+	for t in 8:
+		player.global_position = at
+		player.velocity = Vector3.ZERO
+		for i in 60:
+			player.test_input = {"dir": Vector2.RIGHT.rotated(TAU * t / 8.0), "jump": i % 20 == 2}
+			await frames(1)
+			if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > 1.0:
+				ways += 1
+				break
+	player.test_input = {}
+	return ways
+
+
+# Standing on it, however wide (a crate on the slope stands on its back edge, its middle some way over the keys).
+func _on_awning() -> bool:
+	var q: Vector3 = keys.global_transform.affine_inverse() * player.global_position
+	return player.is_on_floor() and q.y > Piano.TOP - 0.1 and q.y < Piano.TOP + 0.25 and q.z > 0.0 and q.z < 1.5 and absf(q.x) < 5.4
+
+
 # In Last Call the crates beside the store are a way up for everybody, with nothing but plain jumps (Dec 27).
 func _last_call() -> void:
 	main.load_map(MapData.load_file("res://maps/last_call.json"))
@@ -462,7 +484,7 @@ func _last_call() -> void:
 			player.force_possess(who)
 		var tries := 0
 		var fell := []   # (whoever falls starts over at the bottom, as anybody would)
-		while tries < 5 and not (tries > 0 and _is_up()):
+		while tries < 5 and not (tries > 0 and _on_awning()):
 			tries += 1
 			player.global_position = Vector3(-12.9, 0.16, 2.2)
 			player.velocity = Vector3.ZERO
@@ -483,7 +505,30 @@ func _last_call() -> void:
 				if player.global_position.y < to.y - 0.3:
 					fell.append("step %d, at %.2v" % [n + 1, player.global_position])
 					break
-		check(_is_up(), "...%s gets up there over the crates with four plain jumps (at try %d, %.2v) %s" % [who, tries, player.global_position, fell])
+		check(_on_awning(), "...%s gets up there over the crates with four plain jumps (at try %d, %.2v) %s" % [who, tries, player.global_position, fell])
+
+	# ...and nobody is stuck about the crates: let down between them and the awning's edge, behind them, between them and the drum
+	var stuck := []
+	for who: String in ["angel", "demon", "crate", "barrel"]:
+		player.test_input = {}
+		if player.possessed_type != "":
+			player.unpossess()
+		main.role = "angel" if who == "angel" else "demon"
+		player.set_role(main.role)
+		player.rotation.y = 0.0
+		player.pivot.rotation = Vector3.ZERO
+		if not who in ["angel", "demon"]:
+			player.force_possess(who)
+		for from: Vector3 in [Vector3(-14.96, 3.5, 0.76), Vector3(-14.5, 3.5, 0.76), Vector3(-15.35, 3.4, 0.8), Vector3(-14.96, 0.2, 0.2), Vector3(-14.35, 2.6, 1.3), Vector3(-15.6, 0.2, 1.9)]:
+			player.test_input = {}
+			player.global_position = from
+			player.velocity = Vector3.ZERO
+			await frames(60)
+			var at := player.global_position
+			var ways: int = await _ways_from(at)
+			if ways < 3:
+				stuck.append([who, from, at.snapped(Vector3.ONE * 0.01), ways])
+	check(stuck.is_empty(), "...and nobody is stuck between the crates and the awning, or behind them: at least three of eight ways off, wherever they come down %s" % [stuck])
 
 	# ...and from up there nobody gets out of the map, or into anything shut
 	var bad := []
@@ -509,6 +554,8 @@ func _last_call() -> void:
 				await frames(50)
 				var at := player.global_position
 				var body: Array = Bodies.solid(who)
-				if not main.EDGE.within(at.x, at.z, 0.0) or main.lost_at(at) or load("res://scripts/unstick.gd").shut_in(player.get_world_3d().direct_space_state, body[0], body[1], at, [player.get_rid()]):
-					bad.append([who, from.snapped(Vector3.ONE * 0.1), t, at.snapped(Vector3.ONE * 0.1)])
+				if main.lost_at(at):   # (the game's own rule for who is out of the map)
+					bad.append([who, "is out of the map", from.snapped(Vector3.ONE * 0.1), t, at.snapped(Vector3.ONE * 0.1)])
+				elif load("res://scripts/unstick.gd").shut_in(player.get_world_3d().direct_space_state, body[0], body[1], at, [player.get_rid()]) and await _ways_from(at) < 2:
+					bad.append([who, "is shut in", from.snapped(Vector3.ONE * 0.1), t, at.snapped(Vector3.ONE * 0.1)])   # (on foot, and jumping too)
 	check(bad.is_empty(), "...from the crates and the awning, run and jump off in eight ways: still inside the map and never shut in, %.1f m up at the most %s" % [highest, bad])

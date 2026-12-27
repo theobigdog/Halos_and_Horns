@@ -46,7 +46,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await frames(3)
-	if not "--maps" in OS.get_cmdline_user_args():
+	if not "--maps" in OS.get_cmdline_user_args():   # (--shoves: only those)
 		main.load_map(MapData.clean({"name": "Shrine", "size": 45, "ceiling": 30, "random_props": 0, "pieces": [
 				{"type": "demon_spawn", "pos": [0, 0.1, 30]}, {"type": "angel_spawn", "pos": [0, 0.1, -30]}, {"type": "shrine", "pos": [0, 0, 0]}]}))
 		main.role = "demon"
@@ -59,13 +59,14 @@ func _run() -> void:
 			b.queue_free()
 		p = main.player
 		await frames(10)
-		if "--flat" in OS.get_cmdline_user_args():
-			await _on_flat()
-			quit()
-			return
 		if "--posts" in OS.get_cmdline_user_args():
 			await _beside_posts()
 			quit()
+			return
+		if "--shoves" in OS.get_cmdline_user_args():
+			await _walked_into()
+			await _shoved()
+			quit(1 if failures > 0 else 0)
 			return
 		await _as_drawn()
 		await _walked_into()
@@ -130,6 +131,13 @@ func how_deep(shape: Shape3D, at: Transform3D) -> int:
 	while deep < 12 and in_one(shape, at, (deep + 2) * 0.01):
 		deep += 2
 	return deep
+
+
+func _clear_props() -> void:
+	for q in main.props:
+		if is_instance_valid(q):
+			q.free()
+	main.props.clear()
 
 
 # How long we were in one, for all of a walk: call it every step. More than 4 cm counts (a rolling pumpkin's side is that far over a low foot;
@@ -271,6 +279,8 @@ func _walked_into() -> void:
 		for k in 4:
 			for from: float in [2.9, 0.35]:   # (at it from outside, and from the middle)
 				for run: bool in [false, true]:
+					stand("demon", Vector3(20, 0.02, 0))
+					_clear_props()
 					stand(who, out_from(k) * from + Vector3(0, 0.02 if from > 2.0 else TOP + 0.02, 0), 0.4)
 					await frames(4)
 					walk(out_from(k) * (-1.0 if from > 2.0 else 1.0), {"run": run})
@@ -287,19 +297,27 @@ func _walked_into() -> void:
 		check(stay <= (0 if own else DEEP) and _in_most <= (0 if own else SHORT) and least < 1.0 and least > 0.1, "%s walks and runs at each pillar from both sides: it stops them (%d cm in at rest, deeper than %d cm for %d steps on the way), their middle %.2f m from the pillar's at the nearest" % [who, stay, DEEP, _in_most, least])
 
 
+var _turned := []   # (a disguise that did not face as asked)
+
+
 # [where it ends (its middle), how deep in a pillar it was: [at the most, at the end, how many looks]] of a real one, and of a player who is one.
-func _shove(type: String, at: Vector3, push: Vector3, ours: bool) -> Array:
+func _shove(type: String, at: Vector3, push: Vector3, ours: bool, yaw := 0.0) -> Array:
 	var h := PropLib.dims(type) * 0.5
 	var round_one: bool = PropLib.TYPES[type].get("round", false)
 	var into := [0, 0, 0]
 	stand("demon", Vector3(20, 0.02, 0))
+	_clear_props()   # (what we were last lies where it ended, in the next one's way)
+	await frames(2)
 	var it: Node3D = null
 	if ours:
-		stand(type, at)
+		p.rotation.y = 0.0
+		stand(type, at, yaw)   # (facing as the real one does: a crate that hits it with a corner stops sooner than one that hits it flat)
 		await frames(2)
+		if absf(wrapf(p.shown_yaw() - yaw, -PI, PI)) > 0.01:
+			_turned.append("%s %.2f" % [type, p.shown_yaw() - yaw])
 		main._shove_disguise(p, push)
 	else:
-		main._spawn_prop(type, at, Vector3.ZERO)
+		main._spawn_prop(type, at, Vector3(0, yaw, 0))
 		it = main.props[-1]
 		await frames(2)
 		main.knock_prop(it.get_meta("prop_index"), push)
@@ -317,8 +335,8 @@ func _shove(type: String, at: Vector3, push: Vector3, ours: bool) -> Array:
 	return [mid, into]
 
 
-# A real one and a player who is one, shoved at a pillar: it takes both as any thin post does. (The two may end some way apart at any edge or post:
-# that was so before, and these don't make it worse.)
+# A real one and a player who is one, shoved at a pillar, end in the same place, and not in it; where they don't quite, no further apart than at a
+# plain thin post.
 func _shoved() -> void:
 	for type: String in ["crate", "barrel", "furniture/chair_A", "pumpkin", "books", "bench"]:
 		var h := PropLib.dims(type) * 0.5
@@ -342,7 +360,7 @@ func _shoved() -> void:
 					if off[0] > off[1] + 0.06 or rest[0][0] > maxi(rest[1][0], DEEP) or rest[0][1] > maxi(rest[1][1], DEEP):
 						bad.append("pillar %d, %s, %.1f m/s: %.2f m apart (at a post %.2f), %s cm in one at rest (in a post %s)" % [k, "outward" if inside else "inward", v, off[0], off[1], rest[0], rest[1]])
 		_posts(false)
-		check(bad.is_empty(), "a %s shoved at a pillar, a real one and a player who is one: just as at any thin post (%.2f m apart at most, there %.2f) %s" % [type, most[0], most[1], bad])
+		check(bad.is_empty() and _turned.is_empty(), "a %s shoved at a pillar, a real one and a player who is one: %.2f m apart at most (at a plain post %.2f) %s" % [type, most[0], most[1], bad + _turned])
 
 
 # (--posts) The same walks and shoves at the pillars, at plain posts, and with neither: what is theirs, and what is any thin post's?
@@ -385,61 +403,6 @@ func _beside_posts() -> void:
 						said += " | %s %.2v/%.2v apart %.2f, in one %s / %s" % [what, real[0], ours[0], (real[0] as Vector3).distance_to(ours[0]), real[1], ours[1]]
 					print("SHOVE %s pillar %d %s %.1f m/s%s" % [type, k, "outward" if inside else "inward", v, said])
 	_posts(false)
-
-
-func _on_flat() -> void:
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var c := CylinderShape3D.new()
-	c.radius = 0.1
-	c.height = 1.32
-	cs.shape = c
-	body.add_child(cs)
-	main.world_root.add_child(body)
-	body.global_position = Vector3(-12, 0.66, 0)
-	for type: String in ["crate", "barrel", "furniture/chair_A", "books", "bench"]:
-		var h := PropLib.dims(type) * 0.5
-		for turn: float in [0.0, PI * 0.25]:
-			for there: bool in [false, true]:
-				cs.disabled = not there
-				var way := Vector3.RIGHT.rotated(Vector3.UP, turn)
-				var at := Vector3(-12, 0, 0) - way * (0.45 + maxf(h.x, h.z) * 1.45)
-				await frames(2)
-				var said := ""
-				for v: float in [1.5, 3.0]:
-					var real: Array = await _shove(type, at, way * v * PropLib.shove_mass(type), false)
-					var ours: Array = await _shove(type, at, way * v * PropLib.shove_mass(type), true)
-					said += " | %.1f m/s: real went %.2f, ours %.2f, apart %.2f" % [v, (real[0] - at).dot(way), (ours[0] - at).dot(way), (real[0] as Vector3).distance_to(ours[0])]
-				print("FLAT %s turned %d, %s%s" % [type, roundi(rad_to_deg(turn)), "post " if there else "clear", said])
-	# step by step, at pillar 0 from outside
-	for type: String in ["barrel", "crate"]:
-		var h := PropLib.dims(type) * 0.5
-		var at := out_from(0) * (1.45 + 0.45 + maxf(h.x, h.z) * 1.45)
-		for there: bool in [false, true]:
-			for e: Array in pillars(main.shrine):
-				e[1].disabled = not there
-			await frames(2)
-			var push := out_from(0) * -3.0 * PropLib.shove_mass(type)
-			stand("demon", Vector3(20, 0.02, 0))
-			main._spawn_prop(type, at, Vector3.ZERO)
-			var it: Node3D = main.props[-1]
-			await frames(2)
-			main.knock_prop(it.get_meta("prop_index"), push)
-			var a := []
-			for i in 60:
-				await physics_frame
-				if i % 5 == 0:
-					a.append("%.2f" % it.global_position.dot(out_from(0)))
-			it.free()
-			stand(type, at)
-			await frames(2)
-			main._shove_disguise(p, push)
-			var b := []
-			for i in 60:
-				await physics_frame
-				if i % 5 == 0:
-					b.append("%.2f(%s)" % [p.global_position.dot(out_from(0)), "%.2f" % p._shove._prop.global_position.dot(out_from(0)) if p._shove != null else "-"])
-			print("TRACE %s %s\n  real %s\n  ours (its stand-in) %s" % [type, "pillar" if there else "nothing", " ".join(a), " ".join(b)])
 
 
 # ---------------------------------------------------------------- shots, the camera
@@ -563,10 +526,7 @@ func _between() -> void:
 		var wrong := []
 		for t in 4:
 			stand("demon", Vector3(20, 0.02, 0))
-			for q in main.props:   # (what the last one left there)
-				if is_instance_valid(q):
-					q.free()
-			main.props.clear()
+			_clear_props()   # (what the last one left there)
 			var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * t / 4.0)
 			stand(who, out * 3.4 + Vector3(0, 0.02, 0))
 			await frames(4)
