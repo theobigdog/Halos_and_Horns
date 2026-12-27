@@ -107,6 +107,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "on / off"
 			if kind == "mu_bell":
 				return "rings / falls silent"
+			if kind == "hw_press":
+				return "one stroke, every time"
 		"model":
 			if str(p.get("model", "")) in DOOR_MODELS:
 				return "opens / shuts"
@@ -154,7 +156,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind == "mu_bell":   # (silent, always: it rings when it is switched on, for a few seconds)
+			if kind in ["mu_bell", "hw_press"]:   # (silent, always: it rings when it is switched on, for a few seconds; the press stands still)
 				return []
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
@@ -516,6 +518,8 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
 				HollowBuildings.HotTub.flip(nd, on)
 			elif kind == "mu_bell":
 				nd.get_node("Alarm").set_on(on)
+			elif kind == "hw_press":
+				nd.get_node("Works").stroke()
 		if doors:
 			for d in _with_children(nd):
 				if d.is_in_group("door"):

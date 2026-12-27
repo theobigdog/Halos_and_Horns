@@ -309,6 +309,13 @@ const KINDS := {
 	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
 	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)", "mu_bell": "Alarm bell (rings when a switch it is linked to is worked)",
 	"mu_crates": "Shipping crates with a way through (both teams, crouching)",
+	# (Dec 26: the map Halo Works, a factory: halo_works_pieces.gd; labels as in its KINDS)
+	"hw_wall": "Factory wall facing", "hw_window": "Factory wall with arched windows", "hw_door": "Factory doorway",
+	"hw_hatch": "Factory service hatch (both teams, crouching)", "hw_vent": "Factory vent (demons only)",
+	"hw_belt": "Belt openings in a factory wall (both teams)", "hw_belt_low": "Small belt openings in a factory wall (demons only)",
+	"hw_arcade": "Factory arcade (open arches over a rail)", "hw_ceiling": "Factory ceiling",
+	"hw_catwalk": "Catwalk", "hw_stair": "Catwalk stair", "hw_press": "The Great Press (stamps when a switch it is linked to is worked)",
+	"hw_pot": "Foundry pot", "hw_wheel": "Polishing bench", "hw_rail": "Overhead rail with halos", "hw_sign": "Factory sign",
 	# (Dec 25: rides that carry what is on them, conveyor_belt.gd and big_wheel.gd; labels as in rides.gd KINDS)
 	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)",
 }
@@ -459,6 +466,11 @@ static var MuseumPieces: GDScript:   # (Dec 25: a museum's rooms, dome, dinosaur
 		if MuseumPieces == null:
 			MuseumPieces = load("res://scripts/museum_pieces.gd")
 		return MuseumPieces
+static var HaloWorksPieces: GDScript:   # (Dec 26: a factory's rooms, catwalk, press, pots)
+	get:
+		if HaloWorksPieces == null:
+			HaloWorksPieces = load("res://scripts/halo_works_pieces.gd")
+		return HaloWorksPieces
 static var AcrePieces: GDScript:   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 	get:
 		if AcrePieces == null:
@@ -478,7 +490,7 @@ static func scalable(kind: String) -> bool:
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
-		or MuseumPieces.has(kind) \
+		or MuseumPieces.has(kind) or HaloWorksPieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
@@ -1601,7 +1613,7 @@ const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for 
 const MUSIC_PAINT_CLEAN := 307
 const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
 	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
-	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "HaloWorksPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
 	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
 	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
 	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
@@ -1703,6 +1715,8 @@ static func _other_size(kind: String) -> Variant:
 		return WellDonePieces.size(kind)
 	if MuseumPieces.has(kind):
 		return MuseumPieces.size(kind)
+	if HaloWorksPieces.has(kind):
+		return HaloWorksPieces.size(kind)
 	return null
 
 
@@ -1803,6 +1817,8 @@ static func _other(kind: String, look: int) -> Node3D:
 		return WellDonePieces.make(kind, look)
 	if MuseumPieces.has(kind):
 		return MuseumPieces.make(kind, look)
+	if HaloWorksPieces.has(kind):
+		return HaloWorksPieces.make(kind, look)
 	return null
 
 
@@ -1973,7 +1989,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or HaloWorksPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true
