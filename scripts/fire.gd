@@ -42,7 +42,7 @@ var _tongues: MeshInstance3D
 var _embers: MeshInstance3D
 var _flash: MeshInstance3D
 var _scorch: Decal
-var _mark: MeshInstance3D         # ...or, where the ground ends somewhere under it, a mesh cut to it
+var _mark: MeshInstance3D         # ...or, where the ground is not one open plane, a box it is drawn through
 var lay: RefCounted               # what it lies on (fire_lay.gd), once lit
 var _to_lay := false
 var _up := Vector3.UP             # the surface normal where it landed
@@ -400,29 +400,37 @@ void fragment() {
 """
 
 
-# The scorch on ground that ends somewhere: the decal's own pictures on a mesh cut to it (a decal would go on behind the wall).
+# The scorch on ground that is not one open plane: the decal's own pictures, drawn onto what is seen there (fire_lay.gd ONTO). (The decal itself
+# would go on behind a wall, and run up the front of a step.) Soot only takes light away, the glow is added.
 const MARK_SHADER := """
 shader_type spatial;
-render_mode cull_disabled, depth_draw_never, blend_mix, shadows_disabled, specular_disabled;
+render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, blend_premul_alpha, fog_disabled, shadows_disabled;
 uniform sampler2D soot : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D glow : source_color, filter_linear_mipmap, repeat_disable;
-uniform float across = 1.0;      // of the mesh's square, how much the picture covers
+uniform float across = 1.0;      // of the ground felt out, how much the picture covers
 instance uniform float power = 1.0;
 instance uniform float fade = 0.0;
-void vertex() {
-	// (a hair nearer to the eye, so that ground drawn a little higher than it is felt does not swallow it)
-	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	float far = length(v.xyz);
-	v.xyz *= 1.0 - min(0.05, far * 0.3) / max(far, 0.001);
-	POSITION = PROJECTION_MATRIX * v;
-}
+ONTO
 void fragment() {
-	vec2 u = (UV - 0.5) / across + 0.5;
-	vec4 c = texture(soot, u);
-	float inside = step(max(abs(u.x - 0.5), abs(u.y - 0.5)), 0.5);
-	ALBEDO = c.rgb;
-	ALPHA = c.a * inside * (1.0 - fade);
-	EMISSION = texture(glow, u).rgb * power * (1.0 - fade);
+	vec3 p = lay_seen(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+	vec2 d = p.xz - lay_at.xz;
+	float y = p.y - lay_at.y;
+	vec2 u = d / lay_reach / across * 0.5 + 0.5;
+	vec4 c = lay_cell(d);
+	if (max(abs(u.x - 0.5), abs(u.y - 0.5)) > 0.5 || y > c.y + 0.09 || y < c.x - 0.06) {
+		discard;
+	}
+	float shown = 1.0 - fade;
+	if (lay_steps > 0.5 || abs(y - c.x) > 0.02) {
+		shown *= smoothstep(0.4, 0.75, lay_faces(p, SCREEN_UV, 1.0 / VIEWPORT_SIZE, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX).y);
+	}
+	float r = length(d);
+	if (r > lay_least - 0.12) {
+		shown *= 1.0 - smoothstep(0.0, 0.14, r - lay_way(d));
+	}
+	ALBEDO = textureLod(glow, u, 0.0).rgb * power * shown;
+	ALPHA = textureLod(soot, u, 0.0).a * shown * 0.92;
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e4);
 }
 """
 
@@ -430,7 +438,7 @@ void fragment() {
 static func _shader(key: String, code: String) -> ShaderMaterial:
 	if not _cache.has(key):
 		var sh := Shader.new()
-		sh.code = code.replace("NOISE", NOISE).replace("LAID", LAID)
+		sh.code = code.replace("NOISE", NOISE).replace("LAID", LAID).replace("ONTO", Lay.ONTO)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = {"mark": -1, "tongue": 1, "ember": 2}.get(key, 0)
@@ -438,7 +446,6 @@ static func _shader(key: String, code: String) -> ShaderMaterial:
 	return _cache[key]
 
 
-# The scorch's material as a mesh carries it: `across`, how much of the mesh's square the picture covers.
 static func mark_material() -> ShaderMaterial:
 	var m := _shader("mark", MARK_SHADER)
 	if m.get_shader_parameter("soot") == null:
@@ -736,13 +743,13 @@ func _light_up() -> void:
 	_scorch.normal_fade = 0.5
 	add_child(_scorch)
 	_scorch.basis = _basis_up(_up)
-	if bumpy and lay.holes:
+	if bumpy and not lay.plane:
 		_scorch.queue_free()
 		_scorch = null
-		_mark = MeshInstance3D.new()
-		_mark.material_override = mark_material()
-		_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mark.position.y = 0.015
+		_mark = _mesh(_box(), lay.lay_down(mark_material()))
+		var high: Vector2 = lay.heights()
+		_mark.scale = Vector3(r * 2.1, high.y - high.x + 0.3, r * 2.1)
+		_mark.position.y = (high.x + high.y) * 0.5
 		add_child(_mark)
 
 	_light.position = center + Vector3.UP * 0.9
@@ -799,8 +806,6 @@ func _update_fire() -> void:
 	var out := 1.0 - smoothstep(0.0, 0.5, dying)
 	var glow := 2.0 + 2.0 * maxf(0.0, 1.0 - _age)
 	if _mark:
-		if _mark.mesh == null:
-			_mark.mesh = lay.mesh(get_world_3d(), 1.0 / LAY_OUT, 1500)   # (cut over the first few frames)
 		_mark.set_instance_shader_parameter("power", glow)
 		_mark.set_instance_shader_parameter("fade", 1.0 - out)
 		_mark.visible = out > 0.0
