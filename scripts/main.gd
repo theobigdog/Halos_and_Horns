@@ -6742,6 +6742,9 @@ func fx(kind: String, args: Array) -> void:
 			fires[args[0]] = f
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"shoved":
+			if net and args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
+				net.shoved_there(args[0], args[1])
 		"portal":
 			_portal_fx(int(args[0]))
 		"prop_rest":
@@ -7023,7 +7026,10 @@ func _push_off(w: Array, t: float) -> void:
 	var on_it := Rides.standing_on(get_tree(), who)
 	if who is Minion:
 		who.shove(push)
-	elif net == null or not net.shove_minion(who, push):
+		_tell_shove(who, push)
+	elif net != null and net.shove_minion(who, push):
+		_tell_shove(who, push)
+	else:
 		_shove_disguise(who, push)
 		return
 	for o: Node in on_it:
@@ -7175,6 +7181,11 @@ func _loose_form(thing: Node) -> String:
 
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
+	_tell_shove(thing, push.limit_length(30.0))
+	_send_off(thing, push)
+
+
+func _send_off(thing: Node, push: Vector3) -> void:
 	push = push.limit_length(30.0)   # (as knock_prop)
 	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
 	if thing is BotDemon:
@@ -7306,8 +7317,11 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 
 # How would the real prop fall from where somebody disguised as one lies? As prop_settle.gd tells it: {"to", "offset", "keys"}; {}: it stays
 # (or they can't be seen). What they lay on has stopped half way out from under them (player.gd _lie_over, in their own game; held_up.gd).
-func fall_of(who: PhysicsBody3D) -> Dictionary:
+# (`lay`: how they lay as it began, their middle: knock_heard.gd)
+func fall_of(who: PhysicsBody3D, lay: Variant = null) -> Dictionary:
 	var me: Array = HeldUp.LookAlikes.of(who)
+	if lay != null and not me.is_empty():
+		me = [me[0], me[1], lay, me[3]]
 	if me.is_empty() or round_root == null or held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
 		return {}
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
@@ -7351,9 +7365,24 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 	if impulse.length() > 30.0:
 		impulse = impulse.limit_length(30.0)
 	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
+	if is_instance_valid(props[index]) and props[index].is_in_group("prop"):
+		_tell_shove(props[index], impulse)
 	broadcast_fx("knock", [index, impulse])
 	for p: Node in on_it:
 		_fall_off(p)
+
+
+# Host: something loose gets a shove, a real prop or somebody who looks like one. Everybody is told where it is and how hard it was, in the
+# very same words for both, and never what or who it is. Whoever sees somebody disguised right there can tell by it how they come down, so
+# that they are heard to land as a real one is (knock_heard.gd). (A blast is worked out by every screen itself: _blast_props.)
+func _tell_shove(thing: Node3D, push: Vector3) -> void:
+	if net == null or not net.is_host:
+		return
+	var solid := _solid_of(thing)
+	if not solid.is_empty():
+		var at: Vector3 = solid[1].origin
+		net.shoved_there(at, push)
+		net.tell_shove(thing, at, push)
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:
@@ -7749,6 +7778,10 @@ func _blast_props(center: Vector3, radius: float, strength: float) -> void:
 		var push := _blast_push(prop.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
 			Knock.on(self, prop, i).hit(push)
+	if net:
+		for r: Node in net.remotes.values():
+			if is_instance_valid(r):
+				r.blown(func(at: Vector3) -> Vector3: return _blast_push(at - center, radius, strength))
 	if is_authority():
 		_blast_disguises(center, radius, strength)
 
@@ -7775,7 +7808,7 @@ func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
 			continue
 		var push := _blast_push(d.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
-			_shove_disguise(d, push)
+			_send_off(d, push)
 
 
 # Leave them out of the blasts of this very moment.
