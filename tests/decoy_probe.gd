@@ -10,13 +10,15 @@
 #   walk:     each demon walks into something, and his decoy beside him into another: Abe and his, crates, into crates; Ben and his, barrels, into books
 #   pass:     a fridge, Abe, Ben and Ben's decoy as fridges, each shoved into a crate as hard as an angel can: that goes as far
 #   own:      Abe's decoy walks into real books, Ben's into Ben, who looks like some
+#   plates:   then each of the two walks back, over a pressure plate
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Tell = preload("res://tests/tell_probe.gd")
+const Power = preload("res://scripts/power_links.gd")
 
-const HUNT := 58.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 61.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
 const X := -12.0
 const CRATES := [-3.0, -1.4]     # z of the real crate and of Abe's decoy...
 const BARRELS := [1.4, 3.0]      # ...of the real barrel and of Ben's
@@ -121,6 +123,8 @@ func _walkers(p, t: float, abe: bool) -> void:
 		p.pivot.rotation.y = 0.0
 	elif t < 38.0 or t > 41.0:
 		_face(p, -PI / 2.0 if t < 41.0 else 0.0)
+	if _once("over the plates", t > 56.8) and is_instance_valid(p.minion):
+		p.minion.walk_to(Vector3(-21.6, 0, p.minion.global_position.z))
 	for from: float in [38.0, 53.5]:
 		if _once("off at %.0f" % from, t > from) and is_instance_valid(p.minion):
 			p.minion.walk_to(p.minion.global_position + Vector3(40, 0, 0))
@@ -248,6 +252,9 @@ func _watch(p, t: float) -> void:
 		elif t >= l[1] and _once("said " + what, true):
 			for who: String in l[2]:
 				print("decoy-seen %s %s %s" % [what.strip_edges(), who, _tell._sum(_seen.get(what + " " + who, []))])
+	for at: float in [56.6, 60.0]:
+		if _once("plates at %.0f" % at, t > at):
+			print("plates-seen %s Abe's %d Ben's %d" % ["before" if at < 57.0 else "after", Power.links[1]["count"], Power.links[2]["count"]])
 	for what: String in SWINGS:
 		if t > SWINGS[what][0] and t < SWINGS[what][1]:
 			if not _doors.has(what):
@@ -257,7 +264,7 @@ func _watch(p, t: float) -> void:
 			_say_doors(p, what)
 
 
-# Each door: how far open at last, how long it took to get there (from when the first of them stirred); and how far we were moved.
+# Each door: how far open at last, how long it took to get there (from when the first of them stirred), whether it is solid; and how far we were moved.
 func _say_doors(_p, what: String) -> void:
 	var seen: Array = _doors.get(what, [])
 	if seen.is_empty():
@@ -271,5 +278,5 @@ func _say_doors(_p, what: String) -> void:
 			if absf(s[1][i] - seen[-1][1][i]) > 0.001:
 				till[i] = s[0]
 	for i in 3:
-		print("door-seen %s %s at %.3f after %.2f" % [what, ["nobody", "Ben", "Abe"][i], seen[-1][1][i], till[i] - from])
+		print("door-seen %s %s at %.3f after %.2f solid %s" % [what, ["nobody", "Ben", "Abe"][i], seen[-1][1][i], till[i] - from, _door(i).get("solid")])
 	print("door-moved %s %.3f" % [what, (seen[-1][2] as Vector3).distance_to(seen[0][2])])

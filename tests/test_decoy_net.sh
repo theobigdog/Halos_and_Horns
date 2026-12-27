@@ -2,7 +2,7 @@
 # A decoy that looks like a prop goes with a shove as the prop does, a door takes no notice of an invisible demon, and who lies
 # on somebody disguised comes down as a prop would when they move off: on every screen (Dec 26: the decoy didn't budge, the door
 # stopped in front of nobody, and he was carried off and tipped over). A decoy that walks into something shoves it as whoever sent it
-# out does, and a heavy disguise shoved into something gives that as hard a push as the real thing. Three copies of the game on this computer, on
+# out does, and a heavy disguise shoved into something gives that as hard a push as the real thing. It sets off the plate it walks over. Three copies of the game on this computer, on
 # tests/test_decoy_row.json: Abe hosts and is a demon, Ben is a demon who joined, and Cal an angel who joined. What happens is in
 # tests/decoy_probe.gd. Every game prints how it saw each of them go.
 #
@@ -26,7 +26,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 180 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=58 --skills=possess,minion \
+timeout 180 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=61 --skills=possess,minion \
 	--map=res://tests/test_decoy_row.json --quit-after-round --roles=Abe:demon,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -65,9 +65,10 @@ for who in host Ben Cal; do
 		check "on $who's screen, ${what#*:} go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 	check "...and they did go" "seen $who host real barrel | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who angel real crate | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who lies real crate | awk '{ok = \$7 < -0.9} END {exit !ok}'"
-	# (walking is by each game's own steps: a step sooner or later, and it meets what it runs into a little otherwise)
+	# (walking is by each game's own steps: a step sooner or later, and it meets what it runs into a little otherwise. And on top of books
+	# that slide off under both, Ben slips off their edge by himself, tipping.gd, and his decoy doesn't)
 	for what in "Abe:Abe, a crate, and his decoy walk into a crate each, they" "crate:...and the two crates" "Ben:Ben, a barrel, and his decoy walk into books, they" "books:...and the books"; do
-		line=$(same $who walk ${what%%:*} disguise 0.25)
+		line=$(same $who walk ${what%%:*} disguise $([ ${what%%:*} = Ben ] && echo 0.75 || echo 0.25))
 		check "on $who's screen, ${what#*:} go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 	for one in Abe Ben decoy; do
@@ -79,9 +80,11 @@ for who in host Ben Cal; do
 	line=$(same $who own books disguise 0.25)
 	check "on $who's screen, Abe's decoy walks into books and Ben's into Ben, who looks like some: they go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	check "...and they did go" "seen $who walk real crate | awk '{ok = \$6 > 0.25} END {exit !ok}' && seen $who walk real books | awk '{ok = \$6 > 1.0} END {exit !ok}' && seen $who pass real crate | awk '{ok = \$6 > 1.9} END {exit !ok}' && seen $who own real books | awk '{ok = \$6 > 1.0} END {exit !ok}'"
+	line=$(grep -oE 'plates-seen .*' "$OUT/$who.log" | tr -d '\r' | tr '\n' ' ')
+	check "on $who's screen, Abe's decoy and Ben's each set off the plate they walk over, once ($line)" "[ \"$line\" = \"plates-seen before Abe's 0 Ben's 0 plates-seen after Abe's 1 Ben's 1 \" ]"
 	for what in shuts opens; do
-		line=$(grep "^door-seen $what " "$OUT/$who.seen" | awk '{printf "%s%s %d%% after %.2f s", (NR > 1 ? ", " : ""), $3, $5 * 100 + 0.5, $7; e[NR] = $5; t[NR] = $7}
-			END {ok = NR == 3 && (e[1] < 0.001 || e[1] > 0.999); for (i = 2; i <= 3; i++) {d = t[i] - t[1]; ok = ok && e[i] == e[1] && d < 0.2 && d > -0.2}; printf "|%d", ok}')
+		line=$(grep "^door-seen $what " "$OUT/$who.seen" | awk '{printf "%s%s %d%% after %.2f s, solid: %s", (NR > 1 ? ", " : ""), $3, $5 * 100 + 0.5, $7, $9; e[NR] = $5; t[NR] = $7; s[NR] = $9}
+			END {ok = NR == 3 && (e[1] < 0.001 || e[1] > 0.999); for (i = 2; i <= 3; i++) {d = t[i] - t[1]; ok = ok && e[i] == e[1] && s[i] == s[1] && d < 0.2 && d > -0.2}; printf "|%d", ok}')
 		check "on $who's screen, a door that $what goes the same with nobody in it and with an invisible demon (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 done

@@ -656,7 +656,8 @@ func _decoy_walks() -> void:
 			var got := [player.global_position.x - from[0].x, m.global_position.x - from[1].x]
 			print("  (he gets %.2f m on, it %.2f)" % got)
 			if not table:
-				check(absf(got[0] - got[1]) < 0.35, "%s walks into a %s: a decoy gets as far as he does (%.2f m, he %.2f)" % [w if w != "" else "their own body", t, got[1], got[0]])
+				# (or further: on top of books that slide off under both, he slips off their edge by himself, tipping.gd, and it doesn't)
+				check(got[1] > got[0] - 0.35 and (t == "books" or got[1] < got[0] + 0.35), "%s walks into a %s: a decoy gets as far as he does (%.2f m, he %.2f)" % [w if w != "" else "their own body", t, got[1], got[0]])
 			same("%s walks into a %s" % [w if w != "" else "their own body", t], ways, 0.2, 0.2, 0.2, WALKERS)
 			await clear(things + [m])
 	# ...and what it walks into may be somebody who looks like that: a practice bot, or whoever sent it out

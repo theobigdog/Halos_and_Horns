@@ -277,16 +277,21 @@ func _oval_ice() -> void:
 	var main_script: GDScript = load("res://scripts/main.gd")
 	var body: StaticBody3D = main_script.make_ice(got[0])
 	check(body.is_in_group("ice"), "oval ice is slippery")
-	var hull := (body.get_child(0) as CollisionShape3D).shape as ConvexPolygonShape3D
-	check(hull != null and hull.points.size() == 96, "oval ice has a solid of its own")
-	if hull:
-		var box := AABB(hull.points[0], Vector3.ZERO)
+	# (in slices, none with too many corners for things to stand on: Dec 26)
+	var slices := body.find_children("*", "CollisionShape3D", false, false)
+	var most := 0
+	for cs: CollisionShape3D in slices:
+		most = maxi(most, (cs.shape as ConvexPolygonShape3D).points.size() if cs.shape is ConvexPolygonShape3D else 999)
+	check(slices.size() > 1 and most <= 2 * preload("res://scripts/ground_outline.gd").MOST_SIDES, "oval ice has a solid of its own, in %d slices of at most %d corners" % [slices.size(), most])
+	if not slices.is_empty() and most < 999:
+		var box := AABB((slices[0].shape as ConvexPolygonShape3D).points[0], Vector3.ZERO)
 		var out := 0.0
-		for v in hull.points:
-			box = box.expand(v)
-			out = maxf(out, absf(Vector2(v.x / 10.0, v.z / 6.0).length() - 1.0))
+		for cs: CollisionShape3D in slices:
+			for v in (cs.shape as ConvexPolygonShape3D).points:
+				box = box.expand(v)
+				out = maxf(out, Vector2(v.x / 10.0, v.z / 6.0).length() - 1.0)
 		check(box.size.is_equal_approx(Vector3(20, 0.06, 12)) and out < 0.001, "its solid is the oval asked for (%s)" % box.size)
-		var mi: MeshInstance3D = body.get_child(1)
+		var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", false, false)[0]
 		var drawn := mi.transform * mi.mesh.get_aabb()
 		check((drawn.size - box.size).length() < 0.02, "it is drawn as big as it is solid (%s)" % drawn.size)
 	body.free()

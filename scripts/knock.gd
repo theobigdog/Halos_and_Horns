@@ -76,6 +76,11 @@ var _ahead := 0.0               # ...and is so many s ahead of the clock
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
+var _off := 0.0                 # m/s: how fast it slides off an edge that holds only its side (0: it isn't)
+var _off_at := Vector3.INF
+var _off_way := Vector3.ZERO
+var _nowhere := 0.0
+var _braced := false            # ...and something is in the way there: it stays, half over the edge
 var rode := Vector3.ZERO        # how far a belt or a cabin under it took it in the last step...
 var rode_at := -1.0             # ...up to this moment of the host's clock (rides.gd; -1: not on its way yet)
 # Its middle past an edge that its side still lies on (Dec 26). A lamp pushed off a belt lay level in the air with its foot on the rail,
@@ -178,8 +183,14 @@ func _edge_toward(flat_dir: Vector3) -> Array:
 	var best := flat_dir
 	var reach := _radius()
 	var best_dot := -2.0
-	for ax in [[basis.x, size.x], [basis.z, size.z]]:
+	var up := 1   # (which of its own ways is up: one lying on its side, or standing on its end, has others: Dec 26)
+	for i: int in [0, 2]:
+		if absf(basis[i].y) > absf(basis[up].y) + 0.01:
+			up = i
+	for ax in [[basis.x, size.x], [basis.y, size.y], [basis.z, size.z]]:
 		var v: Vector3 = ax[0]
+		if v == basis[up]:
+			continue
 		v.y = 0.0
 		if v.length() < 0.01:
 			continue
@@ -190,6 +201,46 @@ func _edge_toward(flat_dir: Vector3) -> Array:
 				best = v * s
 				reach = float(ax[1]) * 0.5
 	return [best, reach]
+
+
+# Which way a shove along `dir` takes it over ([way, reach], _edge_toward), [] if it stays up: there is no room, or nothing to go over.
+# Nothing is knocked onto its end (Dec 26: benches and bicycles stood on one end after a shove along their length; 397 of
+# the 910 ways to shove a box did that): where that is how it would land, it falls to the side instead if that is lower than it
+# stands, the way it was pushed a little toward, or else only rocks. (tipping.gd: a disguise that goes over by itself lies lower, too.)
+func _goes_over(dir: Vector3) -> Array:
+	var first := _edge_toward(dir)
+	if _lies_low(first[0]):
+		return first if _tip_clear(first) else []
+	var across := Vector3.UP.cross(first[0])
+	var side := _edge_toward(across if across.dot(dir) > -0.02 else -across)
+	for e: Array in [side, _edge_toward(-(side[0] as Vector3))]:
+		if _lies_low(e[0]) and _tip_clear(e):
+			return e
+	return []
+
+
+# Gone over that way, does it lie no higher than it stands now, and not on an end?
+func _lies_low(way: Vector3) -> bool:
+	if not PropLib.TYPES.has(type_name):
+		return true
+	var b := Basis(Vector3.UP.cross(way).normalized(), PI * 0.5) * basis
+	return PropLib.half_tall(type_name, b) <= PropLib.half_tall(type_name, basis) + 0.01 and not Settle.on_end(type_name, b)
+
+
+# Shoved along `dir`, would one that stands like that fall some other way than it is pushed (_goes_over), or not at all?
+static func goes_aside(type: String, stands: Basis, dir: Vector3) -> bool:
+	var k: Node = load("res://scripts/knock.gd").new()
+	k.type_name = type
+	k.basis = stands
+	var out: bool = not k._lies_low(k._edge_toward(dir)[0])
+	k.free()
+	return out
+
+
+# The middle of what it stands on.
+func _foot_middle() -> Vector3:
+	var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
+	return Vector3(mid.x, pos.y - ground_offset, mid.z)
 
 
 func _height() -> float:
@@ -271,6 +322,7 @@ func hit(impulse: Vector3) -> void:
 	vel += dv
 	_still = 0.0
 	_life = 0.0
+	_braced = false
 	# (one leaning as prop_settle.gd left it, against a wall say, doesn't stand itself up: once it has slid off, the host
 	# settles it again)
 	if _flop <= 0.0 and _tilt <= 0.0 and PropLib.TYPES.has(type_name) and not PropLib.at_rest(type_name, basis) and not prop.has_meta("leans"):
@@ -280,15 +332,17 @@ func hit(impulse: Vector3) -> void:
 		_flop_speed = 0.6
 	var flat := Vector3(dv.x, 0.0, dv.z)
 	var speed := flat.length()
-	if speed < 0.05 or tipped or _round() or _tilt > 0.0 or _flop > 0.0:
+	var stands_on_end := tipped and Settle.on_end(type_name, basis)
+	if speed < 0.05 or tipped and not stands_on_end or _round() or _tilt > 0.0 or _flop > 0.0:
 		return
 	# Tall, narrow things go over easily; squat, wide ones mostly wobble.
-	var tip_speed := clampf(TIP_BASE * (_radius() * 2.0) / _height(), 0.9, 6.0)
+	var tip_speed := clampf(TIP_BASE * (_radius() * 2.0) / _height(), 0.9, 6.0) if not stands_on_end else 0.9
 	# (Dec 20, Ted: the Odd Cadet synth by the music store's window "rolled through the wall, out the window": it
 	# tipped over toward the wall a hand's width away, and the fall itself never looked at the wall. A prop with no
 	# room to go over just rocks against what's in the way.)
-	if speed >= tip_speed and _tip_clear(_edge_toward(flat / speed)):
-		var edge := _edge_toward(flat / speed)
+	var over := _goes_over(flat / speed) if speed >= tip_speed else []
+	if not over.is_empty():
+		var edge := over
 		_tip_dir = edge[0]
 		_tip_reach = edge[1]
 		_tilt_vel = 2.0 + (speed - tip_speed) * 0.7
@@ -373,8 +427,17 @@ func step(delta: float) -> void:
 	var floor_y := _floor_below()
 	var bottom := pos.y - ground_offset
 	vel.y -= GRAVITY * delta
-	if _edges and vel.y < 0.0 and floor_y < bottom - EDGE_DROP and _edge_holds(-vel.y * delta, delta):
-		vel.y = 0.0
+	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
+	var rim := []
+	if _edges:
+		if vel.y < 0.0 and floor_y < bottom - EDGE_DROP and _edge_holds(-vel.y * delta, delta):
+			vel.y = 0.0
+	elif floor_y < bottom - _ledge():
+		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
+	elif vel.y <= 0.0 and _meets_a_curb():
+		rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
+	if not rim.is_empty():
+		floor_y = rim[0]
 	bottom += vel.y * delta
 	var on_ground := false
 	if bottom <= floor_y:
@@ -417,6 +480,8 @@ func step(delta: float) -> void:
 	elif not on_ground and bouncy(type_name) > 0.0:   # (a beach ball slows in the air)
 		vel.x *= 1.0 - BOUNCY_DRAG * delta
 		vel.z *= 1.0 - BOUNCY_DRAG * delta
+
+	_slide_off(rim[1] if on_ground and not rim.is_empty() else Vector3.ZERO, delta)
 
 	# Flopping onto the nearest face it can rest on, its lowest point kept on the floor all the way.
 	if _flop > 0.0 and on_ground:
@@ -489,7 +554,7 @@ func _ride() -> void:
 
 # The bottom edge it's falling over on (it moves along with the prop if it slides).
 func _update_pivot() -> void:
-	_pivot = Vector3(pos.x, pos.y - ground_offset, pos.z) + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
+	_pivot = _foot_middle() + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
 
 
 func _finish_tipping() -> void:
@@ -501,7 +566,7 @@ func _finish_tipping() -> void:
 	ground_offset = pos.y - _pivot.y
 	_tilt = 0.0
 	_tilt_vel = 0.0
-	tipped = true
+	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
 	_thump(0.8)
 	if main:
 		Effects.dust(main.fx_parent(), Vector3(pos.x, _pivot.y, pos.z), _height() * 0.5, 10)
@@ -516,7 +581,7 @@ func _apply() -> void:
 	elif _wobble != 0.0:
 		# rock on the bottom edge it's leaning toward
 		var lean := _wobble_dir if _wobble > 0.0 else -_wobble_dir
-		var edge := Vector3(pos.x, pos.y - ground_offset, pos.z) + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
+		var edge := _foot_middle() + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
 		var r := Basis(Vector3.UP.cross(lean).normalized(), absf(_wobble))
 		xf = Transform3D(r, edge - r * edge) * xf
 	prop.global_transform = xf
@@ -566,6 +631,7 @@ func _settle(tell := true) -> void:
 		prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
 	if main and main.get("held_up") != null and not rides:
+		prop.set_meta("rests", prop.global_position if tell else null)   # (as far as this is concerned it stays there: held_up.gd)
 		main.held_up.rests(prop)
 	if main and main.is_authority() and (tell or rides) and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset, rode_at if rides else -1.0)
@@ -737,14 +803,14 @@ func _tip_clear(edge: Array) -> bool:
 	if not prop.is_inside_tree():
 		return true
 	var dir: Vector3 = edge[0]
-	var pivot := Vector3(pos.x, pos.y - ground_offset, pos.z) + dir * float(edge[1])
+	var pivot := _foot_middle() + dir * float(edge[1])
 	var axis := Vector3.UP.cross(dir).normalized()
 	if axis.length() < 0.5:
 		return true
 	var space := prop.get_world_3d().direct_space_state
 	var up := Vector3.UP * (TIP_SLACK + 0.01)   # (clear of the floor it falls onto)
 	var skip := _overlaps(_box_query(basis, pos + up, TIP_SLACK + OVERLAP_IN, 0.0))
-	for ang: float in [PI * 0.25, PI * 0.5]:
+	for ang: float in [PI * 0.125, PI * 0.25, PI * 0.5]:   # (the first: a beam right before its face, which it is under again by half way: Dec 26)
 		var r := Basis(axis, ang)
 		var q := _box_query(r * basis, pivot + r * (pos - pivot) + up, TIP_SLACK, 0.0)
 		q.exclude = skip
@@ -762,6 +828,161 @@ func _in_way(c: Object) -> bool:
 # The map and props count; players, bots, minions and cherubs don't (those who look like a prop: _cast).
 static func _solid(c: Object) -> bool:
 	return c is StaticBody3D and not c is AnimatableBody3D and not c.has_method("take_hit")
+
+
+# Dec 26: it went by the floor under its middle alone, so one pushed out over an edge went straight down, into the side of the step
+# it had stood on (a chair in the shrine's plate), where a player disguised as one slides off clear of it (tipping.gd). Now any part
+# of its foot that is over something holds it up, and one held on one side only slides off the other way.
+const LEDGE := 0.06          # m its middle must have under it for that (less: cobbles, the lip of a slab; as tipping.gd UNEVEN_MOST)
+const RIM_OUT := 0.01        # m past the edge its middle may be, and it stays
+const RIM_STAIR := 0.3       # m: a step of the map's no deeper than this holds it as a stair does (tipping.gd STAIR), unless there is flat floor to go down to
+const RIM_HAIR := 0.4        # ...or it only just touches the step, with less than this share of half its foot: then a stair to go down to will do
+const RIM_FROM := 0.6        # m/s it starts to slide off at (as a disguise does by itself: tipping.gd OFF_FROM, OFF_MORE...)
+const RIM_MORE := 8.0        # m/s2
+const RIM_MOST := 2.0        # m/s (...and slower than its OFF_MOST: this one slides on a little where it lands)
+const RIM_LEFT := 0.4        # m/s of that it has left once it is clear (it doesn't go on over the next edge)
+const RIM_STUCK := 0.25      # s of getting nowhere, and it stays there
+
+func _ledge() -> float:
+	return LEDGE * 0.4 if _round() else LEDGE
+
+
+# What holds its side up, from where its foot is (`from`) down to where it would be next (`to`), with the floor `under` its middle:
+# [how high that is, which way it slides off it (ZERO: it is held on both sides)], [] if nothing does. (`ahead`: only what is of the
+# map's and in front of it, going that way.)
+func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
+	var foot := _foot_points()
+	if foot.is_empty():
+		return []
+	var mid := _foot_middle()
+	var held := []
+	var top := -INF
+	var stair := false
+	for f: Array in foot:
+		if ahead != Vector3.ZERO and (f[0] as Vector3).dot(ahead) <= 0.0:
+			continue
+		# (each: where from its middle, and how far above the lowest point of the thing its underside is there)
+		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
+		var hit := _cast(at + Vector3.UP * (from + 0.05), at + Vector3.UP * (to - 0.01))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.6 or ahead != Vector3.ZERO and not _map_piece(hit["collider"]):
+			continue
+		var n: Vector3 = hit["normal"]
+		var off: Vector3 = f[0]
+		if absf(hit["position"].y + (n.x * off.x + n.z * off.z) / n.y - under) < LEDGE:
+			continue   # (a slope, which goes on down to under its middle: no edge)
+		var h: float = hit["position"].y - float(f[1])
+		if h <= from + 0.012:
+			held.append([f[0], h])
+			if h > top:
+				top = h
+				stair = _map_piece(hit["collider"])
+	if held.is_empty() or top - under < _ledge():
+		return []
+	var best := Vector3.ZERO
+	var most := -RIM_OUT
+	for i in 16:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0)
+		var last := -INF
+		for e: Array in held:
+			if e[1] > top - 0.03:
+				last = maxf(last, (e[0] as Vector3).dot(way))
+		if last < most:
+			most = last
+			best = way
+	if best != Vector3.ZERO and stair and top - under <= RIM_STAIR and not _round():   # (a ball rests on no edge)
+		var reach := 0.0
+		for f: Array in foot:
+			reach = maxf(reach, (f[0] as Vector3).dot(best))
+		var hair := reach + most < reach * RIM_HAIR
+		for along: float in [-0.8, 0.0, 0.8]:   # (its foot, once it is clear of the step)
+			var at := Vector3(mid.x, under, mid.z) + best * (reach + most + reach * along)
+			var hit := _cast(at + Vector3.UP * (top - under + 0.05), at + Vector3.DOWN * RIM_STAIR)
+			if hit.is_empty() or absf(hit["position"].y - under) > (RIM_STAIR if hair else LEDGE):
+				return [top, Vector3.ZERO]
+	return [top, best]
+
+
+# Has its side, on the move, come into a low step of the map's (one low enough to go over: _sweep)? Up on it it goes, as a player
+# disguised as one does (shoved.gd _over_a_curb). (It went on along the floor till its middle was there, its side in the step, and
+# often stopped so: Dec 26.)
+func _meets_a_curb() -> bool:
+	if Vector2(vel.x, vel.z).length() < 0.05:
+		return false
+	var q := _box_query(basis, pos, 0.01, _ledge())
+	q.exclude = [prop.get_rid()]
+	for c: Dictionary in prop.get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if _map_piece(c["collider"]):
+			return true
+	return false
+
+
+# How high the floor is that it stands on now.
+func floor_here() -> float:
+	var under := _floor_below()
+	var rim := _rim(foot(), foot() - (_radius() if _round() or _lying_roller() else 0.02), under) if under < foot() - _ledge() else []
+	return under if rim.is_empty() else float(rim[0])
+
+
+# Points of its underside: [[from its middle, how far above its lowest point], ...]. ([]: it stands or lies askew, and goes by its middle)
+func _foot_points() -> Array:
+	var up := 1
+	for i: int in [0, 2]:
+		if absf(basis[i].y) > absf(basis[up].y):
+			up = i
+	if absf(basis[up].y) < 0.97 or not PropLib.TYPES.has(type_name):
+		return []
+	var out := []
+	var r := _radius()
+	if _round() or up == 1 and PropLib.TYPES[type_name].get("shape", "") == "cylinder":
+		# (a ball touches the edge somewhere up its side: rings close enough together that it can't drop far between two)
+		var rings := [0.2, 0.4, 0.55, 0.7, 0.8, 0.9, 0.97] if _round() else [0.5, 0.97]
+		var ways := 12 if _round() else 8
+		for n in rings.size():
+			var at: float = r * float(rings[n])
+			var raised := r - sqrt(r * r - at * at) if _round() else 0.0
+			for i in ways:
+				out.append([Vector3(at, 0.0, 0.0).rotated(Vector3.UP, TAU * (i + 0.5 * float(n % 2)) / ways), raised])
+		return out
+	var half := PropLib.dims(type_name) * 0.5 * 0.97
+	var a := (up + 1) % 3
+	var b := (up + 2) % 3
+	for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for v: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if u == 0.0 and v == 0.0:
+				continue
+			var at := basis[a] * u * half[a] + basis[b] * v * half[b]
+			var raised := 0.0
+			if _lying_roller():   # (its own length is its y)
+				var across := (u if a != 1 else v) * r * 0.95
+				raised = r - sqrt(r * r - across * across)
+			out.append([Vector3(at.x, 0.0, at.z), raised])
+	return out
+
+
+# Off the edge it goes, `way` (ZERO: it stands all right).
+func _slide_off(way: Vector3, delta: float) -> void:
+	if way == Vector3.ZERO or _braced or _tilt_vel > 0.0:
+		if _off > 0.0 and not _round():
+			vel -= _off_way * maxf(minf(vel.dot(_off_way), _off) - RIM_LEFT, 0.0)
+		_off = 0.0
+		_nowhere = 0.0
+		return
+	if _off > 0.0:
+		_nowhere = _nowhere + delta if (pos - _off_at).dot(way) < _off * delta * 0.25 else maxf(_nowhere - delta, 0.0)
+	_off_at = pos
+	_off_way = way
+	if _nowhere > RIM_STUCK:
+		_braced = true
+		vel.x = 0.0
+		vel.z = 0.0
+		return
+	var going := vel.dot(way)
+	if going < -0.05:   # (shoved the other way, back onto it: that wears off first)
+		_off = 0.0
+		_nowhere = 0.0
+		return
+	_off = minf(maxf(_off, RIM_FROM) + RIM_MORE * delta, RIM_MOST)
+	vel += way * maxf(_off - going, 0.0)
 
 
 func _floor_below() -> float:

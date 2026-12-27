@@ -38,6 +38,7 @@ var _has_target := false
 var _hop_timer := 3.0
 var _fidget_timer := 1.5
 var _stuck_time := 0.0
+var _step_lift := 0.0             # how far below its spot it still shows after a step up (player.gd)
 var _look: Node3D
 var _look_built := Transform3D.IDENTITY
 
@@ -46,6 +47,8 @@ func _ready() -> void:
 	add_to_group("snow_walker")
 	collision_mask = 1 | 2      # the world, plus the invisible map walls
 	floor_snap_length = 0.3
+	platform_floor_layers = 0   # (what goes along under us doesn't take us with it, as with its owner: player.gd. Stepping onto them as books, it was thrown ahead. Dec 27)
+	platform_on_leave = PLATFORM_ON_LEAVE_DO_NOTHING
 	var shape := CollisionShape3D.new()
 	_shape = shape
 	var h: float
@@ -53,12 +56,12 @@ func _ready() -> void:
 		shape.shape = PropLib.make_shape(form)
 		h = PropLib.height(form)
 		_look = PropLib.make_visual(form)
-		_look_built = _look.transform
-		add_child(_look)
 	else:
 		shape.shape = Bodies.make_shape("demon")
 		h = Bodies.height_for("demon")
-		add_child(Bodies.make("demon", outfit))   # (dressed like its owner: it's a decoy)
+		_look = Bodies.make("demon", outfit)   # (dressed like its owner: it's a decoy)
+	_look_built = _look.transform
+	add_child(_look)
 	shape.position.y = h / 2.0
 	add_child(shape)
 	speed = PropLib.speed(form)
@@ -123,6 +126,9 @@ func _physics_process(delta: float) -> void:
 	if life <= 0.0:
 		pop()
 		return
+	if _step_lift < 0.0:
+		_step_lift = minf(_step_lift + delta * 3.0, 0.0)   # (what shows of it catches up smoothly)
+		_show()
 	_ride_along()
 	if _shove == null and _lie_over(delta):
 		var here := global_position
@@ -183,6 +189,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y, -DeepWater.SINK)
 	var pushed := velocity
 	move_and_slide()
+	if on_floor and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:   # (up a step, or over something low, as its owner goes: Dec 27)
+		_step_lift = maxf(_step_lift - Player.step_onto(self, pushed, delta), -Player.STEP_HEIGHT)
 	velocity.x /= brush
 	velocity.z /= brush
 	_ride_check()
@@ -542,7 +550,11 @@ func _lie_as(turned: Basis, lift: float) -> void:
 	var mid := Vector3.UP * PropLib.height(form) * 0.5
 	_lift = lift
 	_pose = Transform3D(turned, mid - turned * mid + Vector3.UP * lift)
-	_look.transform = _pose * _look_built
+	_show()
+
+
+func _show() -> void:
+	_look.transform = Transform3D(Basis(), Vector3.UP * _step_lift) * _pose * _look_built
 
 
 # We walk, or hop: up again, and things are in our way.

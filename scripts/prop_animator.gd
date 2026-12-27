@@ -24,6 +24,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
@@ -116,6 +117,7 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
+		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
@@ -2468,6 +2470,24 @@ func _tool_act() -> void:
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
 
 
+# The skeleton in the decorated coffin (Dec 26, coffin_dance.gd). A press while he is up doesn't start him over from his pillow: he
+# goes on from there.
+func _dance() -> void:
+	if not _p.has("acts"):
+		_p["acts"] = CoffinDance.wake(holder)
+	if (_p["acts"] as Dictionary).is_empty():
+		return
+	var box: Node3D = _p["acts"]["Dancer"]
+	var was: float = box.get_meta("t", 0.0)
+	var from: float = CoffinDance.again(was)
+	if was > 0.0 and from != was:
+		box.set_meta("from", box.get_meta("now"))
+		box.set_meta("since", from)
+	_p["act_last"] = from - 0.001
+	var T: float = CoffinDance.TIME[e["kind"]]
+	_tween("tool").tween_method(_tool_act_at, from, T, T - from)
+
+
 # One that stays as it is left (Dec 22, yard_props.gd TOGGLES): from as far open as it is now to all the way there or back.
 func _toggle_act(shut: bool) -> void:
 	if not _find_acts():
@@ -2549,6 +2569,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):
 		return FlatTV   # (Dec 25)
+	if CoffinDance.has(id):
+		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

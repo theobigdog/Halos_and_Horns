@@ -649,7 +649,7 @@ func _dining() -> void:
 		k.light(e[0], F + 3.3, e[1], AMBER, 9.0, 2.6)
 	for e: Array in [[11.83, 1.0, 270.0], [11.83, 7.5, 270.0], [-6.2, 14.83, 180.0], [6.2, 14.83, 180.0], [4.85, 0.17, 0.0], [-4.85, 0.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
-	D("furniture/pictureframe_large_B", 11.8, 14.0, 270, {"y": 1.6, "size": [1.3, 1.3, 1.3]})
+	D("furniture/pictureframe_large_B", 11.8, 13.85, 270, {"y": 1.6, "size": [1.3, 1.3, 1.3]})
 	D("furniture/pictureframe_medium", -11.8, 9.6, 90, {"y": 1.5, "size": [1.3, 1.3, 1.3]})
 	# the dumbwaiter's shaft in the corner: paneled outside, a hatch at the foot of it in the kitchen, another on the balcony
 	_side(true, 1.5, -12.0, -10.5, 0.0, 5.3, DINING, F, false)
@@ -663,7 +663,7 @@ func _dining() -> void:
 func _balcony() -> void:
 	var y := UP
 	for i in 3:                                                                               # the railings
-		B("gilt_balustrade", -12.0, 3.25 + 3.5 * i, 90, {"look": 2, "y": y, "size": [1.1667, 1.0, 1.0]})
+		B("gilt_balustrade", -12.0, 3.253 + 3.5 * i, 90, {"look": 2, "y": y, "size": [1.1667, 1.0, 1.0]})
 	B("gilt_balustrade", -13.72, 12.0, 0, {"look": 2, "y": y, "size": [0.98, 1.0, 1.0]})
 	B("gilt_balustrade", -22.4, 12.0, 0, {"look": 2, "y": y, "size": [1.06, 1.0, 1.0]})
 	B("gilt_balustrade", -21.0, 3.12, 0, {"look": 2, "y": y})
