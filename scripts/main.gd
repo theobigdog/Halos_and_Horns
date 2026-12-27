@@ -3365,7 +3365,7 @@ func open_report() -> void:
 	_refresh_mouse()
 
 
-# The last game ended by itself: one quiet line in the corner of the title screen, never a pop-up. Gone once it is clicked, or
+# The last game ended by itself: one quiet line at the top of the title screen's menu, never a pop-up. Gone once it is clicked, or
 # once something is played.
 var _report_line: Button = null
 
@@ -3377,14 +3377,13 @@ func offer_report() -> void:
 	_report_line.focus_mode = Control.FOCUS_NONE
 	_report_line.text = "The game closed unexpectedly last time. Save a report?"
 	_report_line.add_theme_font_override("font", TitleArt.ui_font())
-	_report_line.add_theme_font_size_override("font_size", 16)
-	_report_line.add_theme_color_override("font_color", Color(1.0, 0.93, 0.84, 0.8))
+	_report_line.add_theme_font_size_override("font_size", 15)
+	_report_line.add_theme_color_override("font_color", Color(1.0, 0.93, 0.84, 0.85))
 	_report_line.add_theme_color_override("font_hover_color", TitleArt.GOLD)
-	_report_line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_report_line.add_theme_constant_override("outline_size", 5)
-	hud_layer.add_child(_report_line)
-	hud_layer.move_child(_report_line, 0)   # (under every window)
-	_report_line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
+	for what in ["normal", "hover", "pressed"]:
+		_report_line.add_theme_stylebox_override(what, StyleBoxEmpty.new())
+	update_button.get_parent().add_child(_report_line)   # (under the version: beside the menu the quests cover it on a small screen)
+	update_button.get_parent().move_child(_report_line, update_button.get_index())
 	_report_line.pressed.connect(func():
 		_report_line.visible = false
 		open_report())

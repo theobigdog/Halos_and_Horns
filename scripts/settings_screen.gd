@@ -367,7 +367,7 @@ func _make_nav() -> void:
 			_nav[id] = [b, says, dot]
 			y += 51.0
 	if game != null and game.has_method("open_report"):   # (report.gd: for when something goes wrong)
-		_put(_all, _plain("Something wrong? Save a report", 15, game.open_report, SOFT), Rect2(NAV.position.x, y + 14.0, NAV.size.x, 36))
+		_put(_all, _plain("Something wrong? Save a report", 15, game.open_report, SOFT), Rect2(NAV.position + Vector2(0, y + 12.0), Vector2(NAV.size.x, 36)))
 	var code: String = game.room_code() if game != null and game.has_method("room_code") else ""
 	if code != "":
 		var room := Panel.new()

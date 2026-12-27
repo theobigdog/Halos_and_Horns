@@ -1,4 +1,4 @@
-# "Save a report" (Ted, Dec 27): a player whose game hangs or lags never finds the log folder. One text with this PC, the
+# "Save a report" (Dec 27): a player whose game hangs or lags never finds the log folder. One text with this PC, the
 # settings, the frame rate, the pings and the logs of this run and the last few, for the player to read (report_screen.gd) and
 # save as ONE file on their desktop. Nothing is ever sent: giving the file to somebody is up to them.
 # Names, room codes, addresses, keys and folders are taken out on the way: report_scrub.gd.
@@ -58,7 +58,7 @@ func watching() -> bool:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last_us) / 1000.0
-	if _last_us > 0:
+	if _last_us > 0 and (main == null or main.booted):   # (not the seconds of loading at the start)
 		frame(ms, main != null and main.mode in ["practice", "online"] and int(main.state) != 0)
 	_last_us = now
 	if main != null and "%s%d" % [main.mode, main.state] != _was:
@@ -102,7 +102,7 @@ func frames_said() -> Array:
 				frames += s[1]
 				secs += s[2]
 				worst = maxf(worst, s[3])
-				if s[2] >= 2.0:
+				if s[2] >= SLICE:
 					slowest = minf(slowest, s[1] / s[2])
 		if secs >= 1.0:
 			out.append("%s, the last %s: %d frames a second on average%s, longest single frame %d ms" % ["In rounds" if playing else "In the menus",
@@ -111,7 +111,7 @@ func frames_said() -> Array:
 
 
 static func _long(secs: float) -> String:
-	return "%d seconds" % roundi(secs) if secs < 90.0 else "%.1f minutes" % (secs / 60.0)
+	return "%d second%s" % [roundi(secs), "" if roundi(secs) == 1 else "s"] if secs < 90.0 else "%.1f minutes" % (secs / 60.0)
 
 
 func pings_said() -> String:
@@ -184,7 +184,11 @@ func make() -> String:
 	scrub = Scrub.new()
 	scrub.shipped = _shipped()
 	var facts := _facts()
-	return await compose(facts, logs())
+	var all := logs()
+	var mine := str(all[0]["text"]).rfind("WARNING: [report]")   # (our own line at the end says nothing)
+	if mine > 0:
+		all[0]["text"] = str(all[0]["text"]).left(mine)
+	return await compose(facts, all)
 
 
 # What was typed under "What went wrong?", as it goes in.
@@ -352,7 +356,7 @@ func compose(facts: Array, all: Array) -> String:
 	for part: Array in facts:
 		out.append_array(["", part[0]])
 		for row in part[1]:
-			out.append("%s  %s" % [str(row[0] + ":").rpad(18), str(row[1]) if part[0] == "THIS PC" else scrub.blank(str(row[1]))])   # (a driver version looks like an address)
+			out.append("%s: %s" % [row[0], str(row[1]) if part[0] == "THIS PC" else scrub.blank(str(row[1]))])   # (a driver version looks like an address)
 	for i: int in pick:
 		var title := "THE LOG OF THIS RUN" if i == 0 else "THE LOG OF %s (over by %s): %s" % ["THE RUN BEFORE" if i == 1 else "AN EARLIER RUN", all[i]["when"], _how(ends[i])]
 		out.append_array(["", "", title, "-".repeat(mini(title.length(), 90))])
@@ -472,14 +476,14 @@ static func cut(lines: PackedStringArray, most: int) -> PackedStringArray:
 func save(text: String, folders := PackedStringArray()) -> String:
 	if folders.is_empty():
 		folders = PackedStringArray([OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP), OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), ProjectSettings.globalize_path("user://")])
-	var stem := "HalosAndHorns_report_" + Time.get_datetime_string_from_system().left(16).replace("T", "_").replace(":", "-")
+	var stem := "HalosAndHorns report " + Time.get_datetime_string_from_system().left(16).replace("T", " ").replace(":", "-")
 	for dir in folders:
 		if dir == "" or not DirAccess.dir_exists_absolute(dir):
 			continue
 		var path := dir.path_join(stem + ".txt")
 		var n := 2
 		while FileAccess.file_exists(path):
-			path = dir.path_join("%s_%d.txt" % [stem, n])
+			path = dir.path_join("%s (%d).txt" % [stem, n])
 			n += 1
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		if f == null:
@@ -491,7 +495,7 @@ func save(text: String, folders := PackedStringArray()) -> String:
 	return ""
 
 
-# The folder in the PC's own file window, with the file picked. (Never by a test or a tool: Ted may be playing.)
+# The folder in the PC's own file window, with the file picked. (Never by a test or a tool: somebody may be at the PC.)
 func show_file(path: String) -> void:
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty():
 		OS.shell_show_in_file_manager(path, true)

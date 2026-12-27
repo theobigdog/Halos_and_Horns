@@ -19,7 +19,7 @@
 extends RefCounted
 
 # In a row: {p} a player's name   {l} a list of them, each with numbers behind it   {m} a map, or several   {c} a room code
-#   {n} a number   {v} a place, (x, y, z)   {w} one word of the game's own (a skill, a phase)   {t} words of the game's own: only
+#   {n} a number   {v} a place, (x, y, z), left out too   {w} one word of the game's own (a skill, a phase)   {t} words of the game's own: only
 #   what `blank` knows is taken out   {x} left out whatever it is
 # The first row that fits counts, so the narrow ones stand before the wide ones. A whole kind may go by {t} only when none of
 # its prints can hold anything a player typed.
@@ -65,7 +65,24 @@ const ROWS := [
 	"[host] nothing from {p} for {n} s: the round goes on without them",
 	"[host] kicked {p}: {x}",
 	"[host] threw out {p} for {t}",
-	"[host] blocked {p}: {t}",
+	# (which prop somebody is, and where they are, is nobody's business: a report can be read in the middle of a round)
+	"[host] blocked {p}: moving too fast ({n} m in {n} s, from {v} to {v})",
+	"[host] blocked {p}: going up too fast ({n} m, from {v})",
+	"[host] blocked {p}: going through a wall{x}",
+	"[host] blocked {p}: going into a wall{x}",
+	"[host] blocked {p}: out of bounds {x}",
+	"[host] blocked {p}: floating without flying {x}",
+	"[host] blocked {p}: changed into {x}",
+	"[host] blocked {p}: flying without the Fly skill",
+	"[host] blocked {p}: flying without enough Hatred",
+	"[host] blocked {p}: running and flying without the stamina for it",
+	"[host] blocked {p}: throwing from somewhere they aren't",
+	"[host] blocked {p}: throwing while exhausted",
+	"[host] blocked {p}: throwing faster than stamina allows",
+	"[host] blocked {p}: swapping skills without the shrine",
+	"[host] blocked {p}: using a skill from somewhere they aren't",
+	"[host] blocked {p}: casting {w} without enough Hatred",
+	"[host] blocked {p}: {x}",
 	"[host] {p} joined a solo round",
 	"[host] {p} joined",
 	"[host] {p} is back",
@@ -111,7 +128,19 @@ const ROWS := [
 	"[net] blinded!",
 	"[net] a prop animated",
 	"[net] caught up on the props: {n} gone, {n} moved",
-	"[net] connection ended: {t}",
+	# (the reason may come from the host's game: only what starts as the game's own reasons do)
+	"[net] connection ended: The {t}",
+	"[net] connection ended: Couldn't {t}",
+	"[net] connection ended: Lost the connection {t}",
+	"[net] connection ended: Version mismatch: {t}",
+	"[net] connection ended: You were kicked for being idle {t}",
+	"[net] connection ended: This version of the game can't {t}",
+	"[net] connection ended: Too many wrong room codes. {t}",
+	"[net] connection ended: That {t}",
+	"[net] connection ended: There {t}",
+	"[net] connection ended: No {t}",
+	"[net] connection ended: {x} (mode {w}, building {w})",
+	"[net] connection ended: {x}",
 	"[net] a player's connection was lost ({t}) in the {w} phase",
 	"[net] couldn't write the rescued map to {x}",
 	"[net] rescued the map to {x}",
@@ -132,11 +161,12 @@ const ROWS := [
 	"[game] version {t}",
 	"[report] {x}",
 	"boot: map \"{m}\" ready behind the menu ({t})",
-	"{x} was damaged: its copy ({x}) is used",
-	"{x} was missing: its copy ({x}) is used",
+	"{x} was {w}: its copy {x} is used",
 	"Saved looks: couldn't write the backup {x}",
+	"[aura] {w} {x} shows {w}",
+	"[decider] a demon possessed a {x}",
 	# Whole kinds: numbers, and words of the game's own.
-	"[bodies] {t}", "[cache] {t}", "[closing] {t}", "[fx] {t}", "[decider] {t}", "[aura] {t}", "[starts] {t}", "[sound] {t}",
+	"[bodies] {t}", "[cache] {t}", "[closing] {t}", "[fx] {t}", "[decider] {t}", "[starts] {t}", "[sound] {t}",
 	"[unstick] {t}", "[bounds] {t}", "[perf] {t}", "[player] {t}", "[xp] {t}", "boot: {t}", "title stage: {t}", "frames: {t}",
 ]
 # Kinds that would fill a report with nothing: all of one kind are shown alike, so they fold into one line (report.gd).
@@ -172,7 +202,7 @@ const HIDDEN := [
 	["(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\d|\\.\\d)(?::\\d+)?", ADDRESS],
 	["(?i)\\b(?:[0-9a-f]{2}-){5}[0-9a-f]{2}\\b", ADDRESS],
 	["(?i)\\b(?:[a-z0-9](?:[a-z0-9\\-]*[a-z0-9])?\\.)+(?:com|net|org|io|gg|dev|app|me|info|tv|co|us|uk|de|fr|nl|eu|ca|au|xyz|online|site|home|lan|local|cloud|link)\\b(?::\\d+)?", ADDRESS],
-	["HHV1\\S*", KEY],
+	["HHV1.*", KEY],   # (its label may hold spaces)
 	["(?<![/0-9A-Za-z])[0-9A-Fa-f]{16,}\\b", KEY],
 	["(?<![\\w/.])(?=[^\\s]*[0-9])[A-Za-z0-9+/_=\\-]{28,}(?![\\w/.])", KEY],
 	["\\b(?:[Rr]oom|ROOM|[Cc]ode|CODE)\\b[^A-Za-z0-9]{1,4}\\K[A-HJKMNP-Z2-9]{5}\\b", CODE],
@@ -338,7 +368,7 @@ func _shown(hit: Array) -> String:
 			"l": out += _list(said)
 			"m": out += _maps(said)
 			"c": out += CODE
-			"x": out += "(left out)"
+			"x", "v": out += "(left out)"
 			"t": out += blank(said)
 			_: out += said
 	return out + hit[0][1][-1]

@@ -57,9 +57,7 @@ func _build() -> void:   # (again whenever the window's size changes: what was t
 	for part in [["Did the game crash, freeze or lag? This puts what helps to find out why into one file.", 16, TitleArt.IVORY, 86.0],
 			["Nothing is sent. Give this file to whoever runs the game.", 18, GOLD, 72.0],
 			["On the right is all that will be in it: this PC, your settings, how fast the game ran, and its logs. Names, room codes and addresses are taken out: you are Player 1.", 14, SOFT, 116.0]]:
-		var l := _word(part[0], part[1], part[2])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_put(_all, l, Rect2(x, y, wide, part[3]))
+		_put_lines(_word(part[0], part[1], part[2]), Rect2(x, y, wide, part[3]))
 		y += part[3] + 8.0
 	_put(_all, _word("What went wrong? (if you like)", 14, SOFT), Rect2(x, y, wide, 22))
 	typed = LineEdit.new()
@@ -74,8 +72,7 @@ func _build() -> void:   # (again whenever the window's size changes: what was t
 	save_button = _button("", 19, save, _box(Color(0.42, 0.17, 0.07), GOLD, 2.0), _box(Color(0.58, 0.25, 0.09), Color(1.0, 0.92, 0.62), 2.0), Color(1.0, 0.94, 0.78))
 	_put(_all, save_button, Rect2(x, y, wide, 50))
 	_told = _word("", 14, TitleArt.IVORY)
-	_told.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_put(_all, _told, Rect2(x, y + 60.0, wide, LEFT.end.y - 58.0 - y - 60.0))
+	_put_lines(_told, Rect2(x, y + 60.0, wide, LEFT.end.y - 58.0 - y - 60.0))
 	_put(_all, _plain("Close", 18, close, GOLD), Rect2(LEFT.position.x, LEFT.end.y - 46.0, LEFT.size.x, 46))
 	paper = TextEdit.new()
 	paper.editable = false
@@ -91,7 +88,18 @@ func _build() -> void:   # (again whenever the window's size changes: what was t
 		paper.add_theme_stylebox_override(what, sheet)
 	_put(_all, paper, PAPER)
 	_write()
+	if saved != "":
+		_tell_saved()
 	paper.scroll_vertical = at
+
+
+# A label of several lines. How high it must be hangs on how wide it is: it gets its place first, its words after.
+func _put_lines(l: Label, where: Rect2) -> void:
+	var words := l.text
+	l.text = ""
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_put(_all, l, where)
+	l.text = words
 
 
 func _show_page() -> void:   # (Settings' own: there are no pages here)
@@ -131,10 +139,14 @@ func save() -> void:
 		_told.text = "The file couldn't be written, not on the desktop and not in your documents either."
 		_told.add_theme_color_override("font_color", WARN)
 		return
-	_told.add_theme_color_override("font_color", TitleArt.IVORY)
-	_told.text = "Saved %s:\n%s\nNothing was sent." % ["in the folder \"%s\"" % saved.get_base_dir().get_file(), saved.get_file()]
-	save_button.text = "Show the file"
+	_tell_saved()
 	report.show_file(saved)
+
+
+func _tell_saved() -> void:
+	_told.add_theme_color_override("font_color", TitleArt.IVORY)
+	_told.text = "Saved in the folder \"%s\":\n%s\nNothing was sent." % [saved.get_base_dir().get_file(), saved.get_file()]
+	save_button.text = "Show the file"
 
 
 func _input(event: InputEvent) -> void:
