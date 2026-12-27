@@ -422,7 +422,8 @@ func _shacks() -> void:
 				best = minf(best, far)
 			off = maxf(off, best)
 		check(off < 0.002, "...what one bumps into is where its blocks were (%.1f mm off at most)" % (off * 1000))
-		# drawn on a level with the blocks one stands on: the floor, both shelves, the plank, the stone
+		# drawn on a level with the blocks one stands on: the floor, both shelves, the plank, the stone (the plank's boards lie apart, lengthwise:
+		# looked at every centimetre across, and whatever is farther down than a board is thick is a batten under a gap)
 		var drawn: TriangleMesh = Pieces.mesh(to["kind"], false, int(to["look"])).generate_triangle_mesh()
 		for i: int in [0, 17, 20, 29, 11]:
 			var b: Array = rough[group][i]
@@ -432,20 +433,26 @@ func _shacks() -> void:
 			var high := -INF
 			var holes := 0
 			var many := 0
-			for x in range(-9, 10):
-				for z in range(-9, 10):
-					var p := t * Vector3(x / 20.0 * s.x * (0.86 if i == 11 else 0.94), s.y * 0.5, z / 20.0 * s.z * (0.86 if i == 11 else 0.94))
+			var wide := 0
+			var n_x := 54 if i == 29 else 9
+			for z in range(-9, 10):
+				var row := 0
+				for x in range(-n_x, n_x + 1):
+					var p := t * Vector3(x * 0.01 if i == 29 else x / 20.0 * s.x * (0.86 if i == 11 else 0.94), s.y * 0.5, z / 20.0 * s.z * (0.86 if i == 11 else 0.94))
 					if i == 0 and (absf(p.x) > 1.72 or absf(p.z) > 1.72):       # (posts stand in its corners)
 						continue
 					many += 1
 					var hit := drawn.intersect_ray(p + Vector3.UP * 0.12, Vector3.DOWN)
 					var d: float = 9.0 if hit.is_empty() else (hit["position"] as Vector3).y - p.y
-					if absf(d) > 0.1:                                    # (between two boards)
+					if absf(d) > 0.1 or i == 29 and d < -0.05:           # (between two boards)
 						holes += 1
+						row += 1
+						wide = maxi(wide, row)
 						continue
+					row = 0
 					low = minf(low, d)
 					high = maxf(high, d)
-			check(low > -0.05 and high < (0.05 if i in [29, 11] else 0.02) and holes * 25 < many, "...%s drawn %+.0f to %+.0f mm from where one stands, %d of %d places between boards" % [{0: "the floor", 17: "one shelf", 20: "the other shelf", 29: "the plank", 11: "the stone"}[i], low * 1000, high * 1000, holes, many])
+			check(low > -0.05 and high < (0.05 if i in [29, 11] else 0.02) and holes * 25 < many and (i != 29 or wide <= 6), "...%s drawn %+.0f to %+.0f mm from where one stands, %d of %d places between boards%s" % [{0: "the floor", 17: "one shelf", 20: "the other shelf", 29: "the plank", 11: "the stone"}[i], low * 1000, high * 1000, holes, many, ", gaps up to %d cm wide" % wide if i == 29 else ""])
 		var land := func(p: Vector3) -> Vector3: return Vector3(p.x, Terrain.height_at(m["terrain"], h, p.x, p.z), p.z)
 		var plank: Array = rough[group][29]
 		var foot := Transform3D(Basis.from_euler(MapData.vec(plank[2]) * PI / 180.0), MapData.vec(plank[0])) * Vector3(0, 0, float(plank[1][2]) * 0.5 + 0.5)

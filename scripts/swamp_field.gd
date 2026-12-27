@@ -40,7 +40,7 @@ const SHAPES := {                # kinds whose looks are shapes, not colours: ki
 	"backbone_road_east": ["From the broad end, on two posts", "The middle", "Down to the ground"],
 	"backbone_road_skull": ["By the columns", "With four steps"],
 	"lava_tube_w": ["As it fell in"], "lava_tube_e": ["As it fell in"], "lava_tube_n": ["As it fell in"],
-	"picker_shack": ["Four ribs round the door", "Hides on the roof", "A long plank to the door"],
+	"picker_shack": ["Two ribs round the door", "Mended all over", "A rib over the door"],
 }
 const WALK_IN := ["lava_tube_w", "lava_tube_e", "lava_tube_n", "picker_shack"]    # kinds one lives in: made to fit, so they can't be resized
 const BASALT_LOOKS := ["Hot at the foot", "Gone cold", "Under ash"]
