@@ -9,10 +9,25 @@ Most are built (modeled voices, shaped noise, struck metal). angel_laugh_b, dist
 a voice model from a description, nobody's own voice (Qwen3-TTS VoiceDesign, Apache-2.0). The giggles are several takes of one taunt
 ("Tee-hee-hee"): the game plays another one each time (tools/sound_lab/giggle_takes.py and giggles.py made them).
 alarm_bell (the museum's) is built too: tools/sound_lab/alarm_bell.py.
+Choir Practice: knock_<instrument>_a to _c (somebody bumped into it: three takes each, all equally loud), organ_chord_a to _e (the Great
+Organ, one a press; d has a wrong note on purpose, e resolves them all) and curtain_run. One side, quality 7. tools/sound_lab/choir_sounds.py
+made them, mostly from the band's recordings (below), bent, damped and knocked about. Built, no recording inside: knock_stand_a to _c,
+curtain_run, and the wooden and brass thumps under the others.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0):
-bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick
-pipe organ   Versilian Community Sample Library: word_a, caught. https://github.com/sgossner/VCSL
-contrabass   VSCO 2 Community Edition (Versilian Studios): fear_2. https://github.com/sgossner/VSCO-2-CE
-trumpet      VSCO 2 Community Edition: angel_trumpet_a
-snare        Karoryfer Samples, "Frankensnare": stomp_1 to 3. https://github.com/sfzinstruments/karoryfer.frankensnare
+bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
+             knock_bassdrum_a to _c (with its hi-hat)
+pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ"), knock_organ_a
+             to _c ("Renaissance Organ"). https://github.com/sgossner/VCSL
+xylophone    Versilian Community Sample Library: knock_xylophone_a to _c
+tambourine   Versilian Community Sample Library: knock_tambourine_a to _c
+harpsichord  Versilian Community Sample Library, "Harpsichord, French": knock_harpsichord_a to _c
+contrabass   VSCO 2 Community Edition (Versilian Studios): fear_2, knock_bass_a to _c. https://github.com/sgossner/VSCO-2-CE
+trumpet      VSCO 2 Community Edition: angel_trumpet_a, knock_trumpet_a to _c
+violin       VSCO 2 Community Edition: knock_violin_a to _c (the bow; the plucks are the guitar's strings, an octave up)
+tuba         VSCO 2 Community Edition: knock_tuba_a to _c
+snare        Karoryfer Samples, "Frankensnare": stomp_1 to 3, knock_snare_a to _c. https://github.com/sfzinstruments/karoryfer.frankensnare
+accordion    FreePats "Button accordion HN": knock_accordion_a to _c. https://github.com/freepats/button-accordion-HN
+bagpipes     FreePats "Bagpipe" 2026-08-06, recorded by Gilles Sadowski: knock_bagpipes_a to _c. https://freepats.zenvoid.org/Ethnic/bagpipe.html
+guitar       FreePats "Spanish classical guitar" 2019-06-18, by roberto@zenvoid.org: knock_guitar_a to _c, and its strings moved up or down in
+             knock_lute, knock_harp, knock_violin and (humming inside) knock_case. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
