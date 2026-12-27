@@ -428,6 +428,12 @@ func _hard_shoves(m: Dictionary) -> void:
 		body.call("crate")
 		got = [says.call(Vector3(30, 0, 0))]
 		check(near.call(got[0], walk if decoy else 10.0), "%s nobody has shoved says 30: %.1f, as %s" % [what, got[0], "it walks (%.1f)" % walk if decoy else "ever"])
+		for rule: float in [0.5, 1.8] if decoy else []:   # (it walks by the Custom rule, so it shoves by it: Dec 27)
+			main.GameRules.current = main.GameRules.clean({"demon_speed": rule})
+			body.call("crate")
+			got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(walk * rule - 0.1, 0, 0))]
+			check(near.call(got[0], walk * rule) and near.call(got[1], walk * rule - 0.1), "...demons x%.1f: %.1f, as it walks then, and an honest %.1f is not cut" % [rule, got[0], got[1]])
+			main.GameRules.current = main.GameRules.clean({})
 		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(30, 0, 0))]
 		check(near.call(got[0], full) and full > 14.0, "...one just shoved with 20 as a fridge: %.1f, what the real one gives (%.1f)" % [got[0], full])

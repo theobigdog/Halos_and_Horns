@@ -79,6 +79,7 @@ const THUD_FOR := 0.12          # s the thud of a prop of mass 1 lasts: a softer
 var _thud_for := 0.0
 var _thud_loud := 0.0
 var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
+var gate := Callable()          # ...and what opens a gate it runs into, if that isn't for push_gate to say (gate.call(leaf, where): shove_seen.gd)
 var resting := false            # come to rest since the last shove
 var grounded := false           # standing on something after the last step
 var _off := 0.0                 # m/s: how fast it slides off an edge that holds only its side (0: it isn't)
@@ -771,7 +772,10 @@ func half_held(but: CollisionObject3D) -> bool:
 # one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart. Whoever only watches them asks for nothing:
 # knock_heard.gd.)
 func push_gate(leaf: Node, speed: float) -> void:
-	if _as == null and not tell.is_valid() and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
+	if gate.is_valid():
+		if speed > CHAIN_SPEED:
+			gate.call(leaf, pos)
+	elif _as == null and not tell.is_valid() and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
 		leaf.get_parent().leaned(pos, by_hand, by_hand and prop.get_parent().get("possessed_type") == null)
 
 

@@ -1,6 +1,6 @@
 # A knocked instrument sounds as it goes, whoever it is (Dec 27). The word of the sound came at once, and somebody disguised was seen to go only
 # when their own game had heard of the shove and we of them: a quarter of a second later, where a real one does both together. Now each screen
-# keeps the sound till it sees them go (knock_heard.gd rings). Listened to by the clock and side by side, as in tests/test_thuds.gd: a real one, a
+# keeps the sound till it sees them go (knock_heard.gd rings), which is at once where the shove sets them off there (shove_seen.gd). Listened to by the clock and side by side, as in tests/test_thuds.gd: a real one, a
 # practice bot, a disguised player on their own screen, the host's, and two more, one of them on a bad line; the player's own line is slow.
 #   godot --headless -s res://tests/test_jingle_seen.gd        (NOT with --fixed-fps. -- --only=violin,blast)
 #   ... -- --at_once      the sound as it was, played when the word of it comes: this has to FAIL
@@ -103,8 +103,28 @@ func _mail() -> void:
 		Works.jingle(main.fx_parent(), said[0], said[1] + Vector3(0, 0, MINE - HOSTS), said[2])
 
 
+# A guest hears of a blast from the host, as of the sound (main.gd broadcast_fx: one word after the other).
+func blast(at: Vector3) -> void:
+	for name: String in ["a real prop", "a practice bot"]:
+		main._blast_props(at + Vector3(0, 0, LANES[name]), 2.8, 11.2)
+	_blast_in(host, at + Vector3(0, 0, LANES["the host's screen"]))
+	for g: Array in games:
+		g[5].append([here() + g[2], "fx", ["blast", [at + Vector3(0, 0, LANES[g[1]])]]])
+
+
+func _blast_in(game: Node, at: Vector3) -> void:
+	main.net = game
+	main.mode = "online"
+	main._blast_props(at, 2.8, 11.2)
+	main.mode = "practice"
+	main.net = null
+
+
 # (as main.gd fx has it)
 func _told_too(g: Array, what: String, args: Array, off: Vector3) -> void:
+	if what == "blast":
+		_blast_in(g[0], args[0])
+		return
 	if what != "jingle" or lane_of(args[1]) != "the host's screen":
 		return   # (what is said of the real one's lane is nobody's here)
 	if not g[0].knocked_there(args[0], args[1] + off, args[2]):

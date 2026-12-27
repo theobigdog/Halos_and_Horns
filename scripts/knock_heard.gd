@@ -77,10 +77,27 @@ func may_go(push: Vector3) -> void:
 
 # They look like an instrument, and it is knocked (Dec 27). The word of it comes at once, but their own game has to hear of the shove first and then
 # we of them: a real one sounds as it goes, and they would have sounded a quarter of a second before they went. So it waits till they are seen to go.
+# (Set off here by the shove itself, they are seen to go at once: shove_seen.gd. Then it is heard at once.)
 func rings(ring: Dictionary) -> void:
+	if _who.set_off_for() < RING_LATE:
+		_rings_now(ring)
+		return
 	_rings.append([ring, _who._here() + RING_BY, INF, false])
 	if not _rung and _set_off > _drawn - RING_LATE:   # (they went already)
 		_goes_at(_set_off)
+
+
+# They have just been set off here (the word of a blast's sound may come before the blast).
+func set_off_here() -> void:
+	for r: Array in _rings:
+		_rings_now(r[0])
+	_rings.clear()
+
+
+func _rings_now(ring: Dictionary) -> void:
+	if not ring["heard"]:
+		ring["heard"] = true
+		ring["sound"].call()
 
 
 # They went at that moment of theirs, or got another shove then.
@@ -157,8 +174,9 @@ func _how_it_tips(from: Array) -> void:
 		me._asked = false
 
 
-# Another picture: they are drawn as they were at `now` (by their clock), `mid` is the middle of that.
-func drawn(snaps: Array, now: float, mid: Vector3) -> void:
+# Another picture: they are drawn as they were at `now` (by their clock), `mid` is the middle of that. (`heard`: that much of it has been heard
+# already, as they were set off by the word of the shove itself: shove_seen.gd)
+func drawn(snaps: Array, now: float, mid: Vector3, heard := false) -> void:
 	_pushes = _pushes.filter(func(p: Array) -> bool: return p[1] > _who._here())
 	for s: Array in snaps:
 		if _was.is_empty() or s[0] > _was[0] + 0.0001:
@@ -168,7 +186,7 @@ func drawn(snaps: Array, now: float, mid: Vector3) -> void:
 		_ring()
 	while not _then.is_empty() and now >= _then[0][0]:
 		var e: Array = _then.pop_front()
-		if _who._vanished:
+		if _who._vanished or heard:
 			continue
 		if e[1] > 0.0:
 			if _voice == null:

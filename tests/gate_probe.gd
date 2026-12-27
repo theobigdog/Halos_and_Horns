@@ -9,7 +9,7 @@ extends RefCounted
 
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 
-const GATES := {"real": -6.0, "disguise": 0.0, "real-behind": -12.0, "disguise-behind": 6.0, "walked": 12.0, "far": 18.0, "held": -18.0, "decoy": -6.0}
+const GATES := {"real": -6.0, "disguise": 0.0, "real-behind": -12.0, "disguise-behind": 6.0, "walked": 12.0, "far": 18.0, "held": -18.0, "decoy": -6.0, "strolled": 6.0}
 const DECOY_Z := 12.0        # (that one stands by itself)
 const HIDE := 36.0
 const HUNT := 16.0           # (as test_gate_net.sh starts it: a guest isn't told how long the hunt was to be)
@@ -29,7 +29,7 @@ func _once(what: String, now: bool) -> bool:
 
 
 func gate(n: String) -> Node:
-	return DoorLeaf.find(main.get_tree(), Vector3(GATES[n], 0, DECOY_Z if n == "decoy" else 0.0))
+	return DoorLeaf.find(main.get_tree(), Vector3(GATES[n], 0, DECOY_Z if n in ["decoy", "strolled"] else 0.0))
 
 
 # Walk toward there. True once we are.
@@ -107,6 +107,16 @@ func step(p) -> void:
 			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(GATES["decoy"] + 0.1, 0.05, DECOY_Z + 1.3), load("res://scripts/prop_library.gd").type_names().find("crate"))
 			p.minion._fidget_timer = INF
 			p.minion.rotation.y = 0.0
+		if _once("stroller", t > 46.0):
+			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(GATES["strolled"] + 0.1, 0.05, DECOY_Z + 2.4), load("res://scripts/prop_library.gd").type_names().find("crate"))
+			p.minion._fidget_timer = INF
+			p.minion._hop_timer = INF
+			p.minion.rotation.y = 0.0
+		if _once("strolls", t > 46.8) and is_instance_valid(p.minion):
+			print("gate-probe: his minion walks, %.1f m from him" % p.global_position.distance_to(p.minion.global_position))
+			p.minion.walk_to(Vector3(GATES["strolled"] + 0.1, 0, DECOY_Z - 4.0))
+		if _once("strolled through", t > 49.5) and is_instance_valid(p.minion):
+			print("gate-probe: his minion got to %.1f" % (p.minion.global_position.z - DECOY_Z))
 	elif hunting and main.name_edit.text == "Cal":
 		if _done.has("round") or _to(p, Vector3(GATES["walked"], 0, 2.6), 0.4):
 			_done["round"] = true

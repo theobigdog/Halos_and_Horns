@@ -3568,7 +3568,8 @@ func c_minion_state(pos: Vector3, yaw: float, at := -1.0, ride_at := -1.0, pose 
 	var t := now()
 	var flat := Vector2(pos.x - m["pos"].x, pos.z - m["pos"].z).length()
 	# Same speed limit as the form it copies (it's not allowed to be a cheat-mobile), and what a belt or the wheel does there.
-	var room := room_left(m, t, PropLib.speed(m["form"]) * 1.6 + Rides.path_speed(get_tree(), pos), 1.0)
+	var fast := maxf(1.0, GameRules.f("demon_speed")) * TeamLean.allow_speed()   # (as for whoever sent it out)
+	var room := room_left(m, t, PropLib.speed(m["form"]) * fast * 1.6 + Rides.path_speed(get_tree(), pos), 1.0)
 	var pushed: float = m.get("pushed", 0.0) if t < float(m.get("pushed_until", 0.0)) else 0.0
 	if flat > room + pushed or not _in_bounds(pos, m["form"]):
 		return
@@ -4713,7 +4714,7 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 		print("[bump] player %d shoved %s" % [id, key])
 	var most: float = main.BUMP_MOST
 	if by_decoy and t > float(minions[id].get("pushed_until", 0.0)):   # (it walks: no faster than what it looks like does)
-		most = PropLib.speed(minions[id]["form"]) * main.Player.BUMP_SHARE
+		most = PropLib.speed(minions[id]["form"]) * GameRules.f("demon_speed") * TeamLean.allow("demon", "speed") * main.Player.BUMP_SHARE
 	var giver: Dictionary = minions[id] if by_decoy else rec
 	var body: Node = (main.player.minion if by_decoy else main.player) if id == 1 else remotes.get(giver["eid"])
 	var ours := by_decoy and eid == int(rec["eid"]) or not by_decoy and eid == OWN_DECOY   # (they and their own decoy)
@@ -4787,6 +4788,32 @@ func _passes_on(rec: Dictionary, push: Vector3) -> float:
 	return minf(going * PropLib.mass(s["form"]) * main.Knock.CHAIN_SHARE, main.SHOVE_MOST)
 
 
+# The host: somebody who goes with a shove has run into `other`, as seen here (shove_seen.gd). That counts as if their game had said so this moment,
+# with all that is asked of its word; when it does say so, it is this one again.
+const SAID_AGAIN := 0.8      # s till then at most (there and back over a slow line: first guess)
+
+func ran_into(who: Node3D, other: Node, push: Vector3) -> void:
+	var by_decoy := _minion_owner(who.eid) != 0
+	var id := _minion_owner(who.eid) if by_decoy else _peer_for_eid(who.eid)
+	if id == 0 or not is_instance_valid(other):
+		return
+	var prop: int = other.get_meta("prop_index", -1)
+	var eid := -1
+	if prop < 0:
+		eid = my_eid if other == main.player else int(minions[1]["eid"]) if minions.has(1) and other == main.player.minion else int(other.eid) if other is RemotePlayer else -1
+		if eid == -1:
+			return
+		if not by_decoy and minions.has(id) and eid == int(minions[id]["eid"]):
+			eid = OWN_DECOY
+	var key := "p%d" % prop if prop >= 0 else "e%d" % eid
+	var ready: Dictionary = peers[id].get("bump_ready", {})
+	ready.erase(key)
+	_bump(id, prop, eid, push, by_decoy)
+	ready = peers[id].get("bump_ready", {})
+	if ready.has(key):
+		ready[key] = now() + SAID_AGAIN
+
+
 # Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
 func shove_node(node: Node3D, impulse: Vector3) -> void:
 	var id := peer_of(node)
@@ -4819,15 +4846,24 @@ func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
 			s_fx.rpc_id(id, "shoved", [at, push])
 
 
-# ...and on every screen: is it anybody we see?
+# ...and on every screen: is it anybody we see? Whoever is nearest to there sets off at once, as a real prop does (shove_seen.gd), if no real one is
+# nearer still.
 func shoved_there(at: Vector3, push: Vector3) -> void:
+	var nearest: Node3D = null
+	var least := INF
 	for r in remotes.values():
 		if is_instance_valid(r):
 			r.shoved_there(at, push)
+			var off: float = r.off_from(at)
+			if off < least:
+				least = off
+				nearest = r
+	if nearest != null and least < nearest.may_be_off() and not main.prop_within(at, least):
+		nearest.sets_off(push)
 
 
 # An instrument sounds there (main.gd _jingle: the same words, whoever it is). Is it somebody we see disguised as one? Then it is heard as they
-# are seen to go (knock_heard.gd rings): the word of it is here long before that. false: nobody's, or a real one's. That sounds at once, as it goes.
+# are seen to go (knock_heard.gd rings): at once where the shove sets them off here (shove_seen.gd), else the word of it is here long before that. false: nobody's, or a real one's. That sounds at once, as it goes.
 func knocked_there(number: int, at: Vector3, take: int) -> bool:
 	var them := remotes.values().filter(func(r) -> bool: return is_instance_valid(r) and r.lies_there(at) and main.Works.number(r.form) == number)
 	if them.is_empty():

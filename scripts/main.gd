@@ -5759,7 +5759,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.form = types[form_index] if form_index >= 0 and form_index < types.size() else ""
 	m.outfit = player.outfits["demon"]
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
-	m.jump_velocity = player.tuning["jump_velocity"]
+	m.jump_velocity = player.tuning["jump_velocity"] * sqrt(GameRules.f("demon_jump"))   # (as its owner jumps: player.gd)
 	round_root.add_child(m)
 	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
@@ -7728,12 +7728,22 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 		net.tell_shove(thing, at, push)
 
 
+# Is the middle of any loose prop no further from there than that?
+func prop_within(at: Vector3, far: float) -> bool:
+	for p in props:
+		if is_instance_valid(p) and p.is_in_group("prop") and p.global_position.distance_squared_to(at) < 25.0:
+			var solid := _solid_of(p)
+			if not solid.is_empty() and (solid[1].origin as Vector3).distance_to(at) <= far:
+				return true
+	return false
+
+
 # The sound of a knocked instrument (Dec 26: a fiddle squeaks, a tuba honks). THE HOST MAKES IT, never knock.gd: a real one is knocked by every
 # screen for itself, somebody disguised as one in their own game alone, and a sound made there would tell the two apart. So whatever is
 # knocked comes here: a real one, a practice bot, a player, a minion, whoever or whatever knocked it. All that counts is what anybody can
 # see: which instrument it looks like and where its middle is, to half a meter. One "jingle" goes to everybody, the same words for all of
-# them, and says nothing of whom. Each screen plays it as it sees that one go: a real one at once, somebody disguised a moment later, as they are
-# drawn (net_game.gd knocked_there; Dec 27: it was heard before they went). The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
+# them, and says nothing of whom. Each screen plays it as it sees that one go: a real one at once, somebody disguised as well where the shove sets them off
+# at once (shove_seen.gd), else a moment later, as they are drawn (net_game.gd knocked_there; Dec 27: it was heard before they went). The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
 # as what it lay on has gone (a shove of nothing), and an invisible demon don't; nor does anything while the demons hide, as the angels who
 # wait in the dark would hear where they are.
 const JINGLE_EVERY := 0.3    # s
