@@ -13,6 +13,7 @@ const Rides = preload("res://scripts/rides.gd")
 const Belt = preload("res://scripts/conveyor_belt.gd")
 const Wheel = preload("res://scripts/big_wheel.gd")
 const MerryGoRound = preload("res://scripts/merry_go_round.gd")
+const RemotePlayer = preload("res://scripts/remote_player.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const NetGame = preload("res://scripts/net_game.gd")
@@ -25,6 +26,7 @@ var host: Node
 var wire: Wire
 var games := []        # [[a guest's game, [[when it hears, rows], ...], the line's quirks]]
 var boxes := []
+var before: Before
 var after: After
 var seen := Callable() # what is measured once everything is where it is drawn
 var heard := Callable()   # ...and what before that, in each picture
@@ -50,6 +52,14 @@ class Wire extends MultiplayerAPIExtension:
 
 
 # After everything else in each picture.
+class Before extends Node:   # when each picture began
+	var at := 0.0
+	func _init() -> void:
+		process_priority = -1000
+	func _process(_delta: float) -> void:
+		at = Time.get_ticks_usec() / 1000000.0
+
+
 class After extends Node:
 	var what := Callable()
 	func _init() -> void:
@@ -236,6 +246,8 @@ func go(secs: float) -> void:
 
 
 func _run() -> void:
+	before = Before.new()
+	root.add_child(before)
 	after = After.new()
 	root.add_child(after)
 	after.what = func() -> void:
@@ -392,7 +404,8 @@ func _in_a_cabin() -> void:
 		var held := [0, 0]
 		seen = func() -> void:
 			for k in 2:
-				off[k] = maxf(off[k], (drawn(k).global_position - floor_of.call(cabin)).distance_to(at))
+				# (less what the cabin does between their turn in this picture and ours: a busy PC takes its time)
+				off[k] = maxf(off[k], (drawn(k).global_position - floor_of.call(cabin)).distance_to(at) - Wheel.RIM_SPEED * (_here() - before.at))
 		heard = func() -> void:   # (as it hears from them: between the physics step and the picture)
 			held[1] += 1
 			held[0] += 1 if NetGame._held_up(host.remotes[host.peers[PLAYER]["eid"]]) else 0
@@ -465,10 +478,12 @@ func _on_and_off(kind: String) -> void:
 		var p := drawn(0).global_position   # (on a bad line anybody jumps now and then)
 		if not was.is_empty():
 			# (from one picture to the next no faster than a sprint, the belt and the way back from where it had them)
-			var dt := maxf(_here() - float(was["t"]), 0.004)
+			# (a picture shows them as far on as the last one took, by remote_player.gd's own even clock: Dec 26)
+			var dt := maxf(maxf(_here() - float(was["t"]), RemotePlayer._moment - float(was["moment"])), 0.004)
 			jump[0] = maxf(jump[0], (Vector2(p.x - was["p"].x, p.z - was["p"].z).length() - 9.5 * dt))
 		was["p"] = p
 		was["t"] = _here()
+		was["moment"] = RemotePlayer._moment
 	player.test_input = {"dir": Vector2(0, 1)}   # (backwards: off it, toward the open side)
 	await go(1.0)
 	player.test_input = {}
