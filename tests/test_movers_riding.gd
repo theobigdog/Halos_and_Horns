@@ -304,15 +304,18 @@ func _the_clock() -> void:
 	# the first asking takes a second, as the map is still being loaded; and a line where all of them are slow
 	var got := []
 	var stood := 0
-	for trips: Array in [[1.2, 0.04], [0.9, 0.6, 0.8]]:
+	var asks := []
+	for trips: Array in [[1.2, 0.04], [0.9, 0.6, 0.8, 0.7, 0.9]]:
 		Rides.clock_starts(true)
 		Rides.preview_time = clock + 1.0
 		for trip: float in trips:
 			_ask(1.0, trip, 0.9)
 			got.append(absf(Rides.host_now() - clock))
 			stood += 1 if Rides.waiting else 0
+			asks.append(Rides.clock_rough())
+	check(asks == [true, false, true, true, true, true, false], "...it asks again soon till an answer was quick, or there have been five (%s)" % [asks])
 	check(got[0] < 0.6001 and got[1] < 0.0201 and stood == 0, "a first answer that took a second sets the clock, and the next one puts it right at once (%.0f ms off, then %.0f)" % [got[0] * 1000.0, got[1] * 1000.0])
-	check(got[2] < 0.4501 and got[3] < 0.3001 and got[4] < 0.3001, "...where every answer is slow the rides don't wait for a better one, and go by the quickest (%s ms off)" % [got.slice(2).map(func(g: float) -> int: return roundi(g * 1000.0))])
+	check(got[2] < 0.4501 and got[3] < 0.3001 and got.slice(4).max() < 0.3001, "...where every answer is slow the rides don't wait for a better one, and go by the quickest (%s ms off)" % [got.slice(2).map(func(g: float) -> int: return roundi(g * 1000.0))])
 	# nonsense
 	Rides.clock_starts(false)
 	Rides.preview_time = clock
