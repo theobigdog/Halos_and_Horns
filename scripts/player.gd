@@ -1245,7 +1245,7 @@ func let_go_past(by_an_edge: bool) -> void:
 	for b in Shoved.past(self, shape_node, _went_through, by_an_edge):
 		_went_through.erase(b)
 		if not _pinned_by.has(b) and not b in _shells:
-			remove_collision_exception_with(b)
+			_feel(b)
 
 
 func _let_go_through() -> void:
