@@ -286,6 +286,7 @@ func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
 	held_up.main = self
 	add_child(held_up)
+	add_child(mouse_hold)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
 	if ClosingLog.on():
 		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
@@ -893,18 +894,20 @@ func _tick_waiting_game() -> void:
 		waiting_game.set_seconds_left(time_left)
 
 
+var mouse_hold := preload("res://scripts/mouse_hold.gd").new()   # (lets go of it while another window is in front)
+
 func _refresh_mouse() -> void:
 	if mode == "editor":
 		player.input_enabled = false
 		if DisplayServer.get_name() != "headless":
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			mouse_hold.want(Input.MOUSE_MODE_VISIBLE)
 		return
 	var ui_open := _any_panel_open()
 	player.input_enabled = not ui_open
 	if _blind_was:
 		ui_open = true   # (Whack-an-Imp: the mouse is free while we wait to hunt)
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
+		mouse_hold.want(Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED)
 
 
 # ---------- the Tutorial (Ted, Dec 23) ----------
@@ -1737,6 +1740,8 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 		_drop_map_later()
 	OffMain.wait()   # (the title set still being built on a worker at start-up shares the building scripts' caches)
 	var token := _map_token
+	if player != null:
+		player.held = true   # (the old world goes first, and the new one comes a piece at a time: nobody falls meanwhile)
 	map_data = map if sliced else MapData.clean(map)   # (_map_work's is clean already: MapData.from_text)
 	map_path = path
 	_map_sig = MapData.disk_sig(path) if path != "" and not path in MapData.BUILT_IN else ""
@@ -1787,6 +1792,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
 	_map_built_at = Engine.get_physics_frames()
+	_onto_new_map()
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.mood = map_data.get("mood", "")
 	graphics.set_time_of_day(map_data["time"])
@@ -1803,6 +1809,20 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
 	if booted and not sliced and state == State.LOBBY and mode in ["menu", "online"] and _map_can_wait():
 		_props_now()
+
+
+# The world under us is another one now. Behind the menu and in the lobby we go to our side's start on it: where we stood (where the last
+# round left us, mostly) may be past its edge or under its hills, and we fell for as long as the lobby was open, in full view (Dec 26).
+# A round, a test round and Creative put us where they want us themselves.
+func _onto_new_map() -> void:
+	if player == null:
+		return
+	player.held = false
+	if state != State.LOBBY or not mode in ["menu", "online"]:
+		return
+	player.velocity = Vector3.ZERO
+	player.global_position = rescue_spot(player.role)
+	player.rotation.y = PI if player.role == "angel" else 0.0
 
 
 # A map built in one go (a guest who gets the host's, a host who picks another): the next round's props as well, while
@@ -4188,7 +4208,7 @@ func _show_menu(message: String) -> void:
 	player.frozen = true
 	player.set_role("demon")
 	player.velocity = Vector3.ZERO
-	player.global_position = Vector3(0, 0.1, 22)   # a nice view of the map behind the menu
+	player.global_position = Vector3(0, ground_height(Vector2(0, 22)) + 0.1, 22)   # a nice view of the map behind the menu
 	player.rotation.y = 0.0
 	player.visual_root.visible = false             # don't stand in front of the menu
 	if round_root:
@@ -4992,7 +5012,7 @@ func _portal_fx(i: int) -> void:
 
 # Out of the map after all (through a gap nobody foresaw, under or past a wall): back to your side's start
 # instead of falling forever (Ted, Dec 3: he walked under a wall where the land was dug low and fell off the
-# world). Only while a round is on; the menu and Creative park the player wherever they like.
+# world). While a round is on and in the lobby between two; the menu and Creative park the player wherever they like.
 var rescue_off := false   # (the test bot playing a cheater: the host's own check is what's tested)
 
 
@@ -5010,14 +5030,16 @@ func rescue_spot(for_role: String) -> Vector3:
 
 
 func _rescue_lost_player() -> void:
-	if rescue_off or not (state in [State.HIDING, State.HUNTING]) or player == null or player.linger_left > 0.0:
+	var lobby := state == State.LOBBY and mode == "online"
+	if rescue_off or not (state in [State.HIDING, State.HUNTING] or lobby) or player == null or player.linger_left > 0.0 or player.held:
 		return
 	var p := player.global_position
 	if not lost_at(p) and p.y > -6.0:
 		return
 	var to := rescue_spot(player.role)
 	player.teleport_to(to)
-	_toast("You fell out of the map! Back to the start.", 2.0)
+	if not lobby:
+		_toast("You fell out of the map! Back to the start.", 2.0)
 	print("[bounds] put back at the start from (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z])
 
 
@@ -5040,6 +5062,8 @@ func _tick_barrier() -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	if player != null and player.held and not map_pending():
+		player.held = false   # (a map that was dropped half made, and the one wanted instead was there already)
 	_tick_map_later()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)

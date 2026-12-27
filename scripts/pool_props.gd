@@ -6,6 +6,7 @@
 # The ones that stay as they were left (TOGGLES; prop_anims.gd STATEFUL): toggle(id, acts, u), u from 1 (as built) to 0.
 extends RefCounted
 
+const SportsProps = preload("res://scripts/sports_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
 # (read when first asked for, not before the menu: it only makes shapes. Dec 25)
@@ -448,7 +449,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var hs := ball_at(t)
 			var s := 0.2 * hs.y
 			var ball: Transform3D = (acts["Ball"] as Node3D).get_meta("rest")
-			acts["Ball"].transform = Transform3D(Basis().scaled(Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5)) * Basis(Vector3.RIGHT, TAU * smoothstep(0.08, T - 0.3, t)) * ball.basis, ball.origin + Vector3(0, hs.x - 0.29 * s, 0))
+			acts["Ball"].transform = SportsProps.bounced(acts["Body"], ball, hs.x, s, 0.29, TAU * smoothstep(0.08, T - 0.3, t))
 		"p_puff":
 			var a := air_at(t)
 			a = lerpf(a, 1.0, smoothstep(T - 0.3, T, t))

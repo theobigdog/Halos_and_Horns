@@ -1,6 +1,7 @@
 # Koi in water: a ring of clear blue water running round and round with light rippling in it, two koi swimming after each
-# other through it with their backs out (one white with orange patches, one orange with white), foam where they
-# break the surface, and a few drops hanging in the air beside them.
+# other through it with their backs out (one white with orange patches, one orange with white), well ahead of the current,
+# foam where they break the surface, and a few drops hanging in the air beside them. Now and then one of them leaps, the
+# two by turns, and splashes back in. All of it is worked out from TIME in the shaders (MOVE, which both of them share).
 extends RefCounted
 
 const C = preload("res://scripts/tall/crowns/crown_kit.gd")
@@ -15,16 +16,17 @@ const WATER := 0.0265          # the water's thickness (radius of its section)
 const FISH := 0.178            # nose to the root of the tail fin
 const FAT := 1.2               # the fish's own measures below, times this
 const NOSES := [0.9, 4.04]     # where each fish's nose is round the ring
-const SWIM := 0.2              # how fast they go round (radians a second): the shaders' too
+const SWIM := 0.5              # how fast they go round (radians a second); the current runs at 0.1 and 0.16 (WATER_CODE)
 
 static var _cache := {}
 
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("KoiHalo", hull, 0.086, -0.24)
-	C.put(h[1], "Fish", _mesh("fish"), C.mat("koi", KOI, {"orange": "#f4661b", "red": "#d8350f", "white": "#fbf4ea", "ink": "#1c1a22", "swim": SWIM}, "diffuse_burley, cull_disabled"))
-	C.put(h[1], "Water", _mesh("water"), C.mat("koi_water", WATER_CODE, {"deep": "#0a4f9e", "mid": "#2aa3e4", "light": "#c8f5ff", "swim": SWIM,
-			"nose0": NOSES[0], "nose1": NOSES[1]}, "blend_mix, depth_draw_always, cull_back, diffuse_burley"))
+	C.put(h[1], "Fish", _mesh("fish"), C.mat("koi", MOVE + KOI, {"orange": "#f4661b", "red": "#d8350f", "white": "#fbf4ea", "ink": "#1c1a22", "swim": SWIM,
+			"nose0": NOSES[0], "nose1": NOSES[1]}, "diffuse_burley, cull_disabled")).extra_cull_margin = 0.2
+	C.put(h[1], "Water", _mesh("water"), C.mat("koi_water", MOVE + WATER_CODE, {"deep": "#0a4f9e", "mid": "#2aa3e4", "light": "#c8f5ff", "swim": SWIM,
+			"nose0": NOSES[0], "nose1": NOSES[1]}, "blend_mix, depth_draw_always, cull_disabled, diffuse_burley")).extra_cull_margin = 0.2
 	return h[0]
 
 
@@ -32,7 +34,7 @@ static func _mesh(what: String) -> ArrayMesh:
 	if not _cache.has(what):
 		var b = C.bag()
 		if what == "water":
-			C.torus(b, R, WATER, 88, 12, Color.WHITE, 0.0, 0.86)
+			C.torus(b, R, WATER, 120, 12, Color.WHITE, 0.0, 0.86)
 			for i in 11:
 				var a := TAU * (i + 0.6 * K.hash1(i * 2.3)) / 11.0
 				var g := lerpf(0.0026, 0.0052, K.hash1(i * 4.7))
@@ -40,6 +42,14 @@ static func _mesh(what: String) -> ArrayMesh:
 				b.group()
 				b.paint(Color(K.hash1(i * 5.5), 0, 0), 1.0)
 				b.blob(p, 5, 7, func(d: Vector3) -> Vector3: return d * g * Vector3(1, 1.12, 1))
+			# what a leap throws up, built in the ring's middle and put in its place by the shader: 10 drops where the koi comes
+			# out, 24 where it goes back in, and there a little crown of water
+			for i in 34:
+				b.group()
+				b.paint(Color(fposmod(i * 0.618 + 0.13, 1.0), K.hash1(i * 3.3 + 1.0), K.hash1(i * 6.1 + 2.0)), 2.0 if i < 10 else 3.0)
+				var g := lerpf(0.0026, 0.0078, pow(K.hash1(i * 8.7 + 5.0), 2.2))
+				b.blob(Vector3.ZERO, 5, 7, func(d: Vector3) -> Vector3: return d * g)
+			C.sheet(b, 5, 40, func(u: float, v: float) -> Vector3: return (C.radial(TAU * v) + Vector3(0, u, 0)) * 0.01, Color.WHITE, 4.0)
 		else:
 			for i in 2:
 				_fish(b, i)
@@ -122,22 +132,89 @@ static func _fish(b, which: int) -> void:
 		b.round_tube([at.call(0.014, sd * 0.005, -0.003), at.call(-0.004, sd * 0.0085, -0.0055), at.call(-0.008, sd * 0.013, -0.005)], Vector3.UP, 4, func(t: float) -> float: return 0.0011 * (1.0 - 0.7 * t))
 
 
+# Where the two are, for both shaders: `way` is how far round the ring fish i's nose is, `leaping` the leap of the moment.
+const MOVE := """
+uniform float swim; uniform float nose0; uniform float nose1;
+const float RING_R = 0.158;     // (R)
+const float LONG = 0.178;       // (FISH)
+const float HEART = 0.42;       // where on the fish it is carried, nose 0 to tail 1
+const float EVERY = 9.0;        // one leap in every so many seconds, the two by turns
+const float AIR = 1.35;         // how long a leap takes
+const float SURGE = 2.0;        // how much farther round it carries the fish
+const float HIGH = 0.108;       // how high it goes, and half of how far
+const float REACH = 0.145;
+float ease(float u) { u = clamp(u, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
+float leap_start(float n) { return n * EVERY + 1.0 + 5.0 * rnd(ivec3(int(n), 5, 9)); }
+float way(float i, float t) {
+	float n = floor(t / EVERY);
+	float mine = abs(mod(n, 2.0) - i) < 0.5 ? 1.0 : 0.0;
+	// (the leaps so far, and a quarter back or ahead, so that neither ever runs into the other's tail)
+	float leaps = floor((n + 1.0 - i) * 0.5) + mine * ease((t - leap_start(n)) / AIR) + (i < 0.5 ? -0.25 : 0.25);
+	return (i < 0.5 ? nose0 : nose1) + swim * t + 0.1 * sin(t * 0.9 + i * 2.6) + SURGE * leaps;
+}
+// x whose leap it is, y the seconds since it began (below 0: not yet), z where round the ring its top is
+vec3 leaping(float t) {
+	float n = floor(t / EVERY);
+	float i = mod(n, 2.0);
+	return vec3(i, t - leap_start(n), way(i, leap_start(n) + AIR * 0.5) - HEART * LONG / RING_R);
+}
+"""
+
 const KOI := """
-uniform vec3 orange; uniform vec3 red; uniform vec3 white; uniform vec3 ink; uniform float swim;
+uniform vec3 orange; uniform vec3 red; uniform vec3 white; uniform vec3 ink;
+// the leap's path: how high at x along it, and how steep (level water with an arch standing in it, its feet rounded)
+vec2 path(float x, float high) {
+	float p = high * (1.0 - x * x / (REACH * REACH));
+	float q = sqrt(p * p + 0.0003);
+	return vec2(0.5 * (p + q) - 0.5 * (sqrt(0.0003 + high * high) - high), -high * x / (REACH * REACH) * (1.0 + p / q)) * step(0.001, high);
+}
 void vertex() {
 	rp = CUSTOM0.xyz;
 	pt = CUSTOM0.w;
 	vc = COLOR.rgb;
-	// the swim: a slow wave going down the body, wider toward the tail
-	float s = UV2.x;
-	float w = 0.0012 + 0.0105 * s * s;
-	vec2 o = normalize(rp.xz);
-	VERTEX.xz += o * w * sin(s * 4.6 - TIME * 2.0 + UV2.y * 2.4);
-	NORMAL.xz += vec2(-o.y, o.x) * w * 22.0 * cos(s * 4.6 - TIME * 2.0 + UV2.y * 2.4) * -1.0;
-	VERTEX.y += 0.0028 * sin(TIME * 0.7 + UV2.y * 3.0);
-	float flap = COLOR.r;
-	if (pt > 0.5 && pt < 1.5) { VERTEX.y += UV.y * 0.005 * sin(TIME * 1.3 + UV2.y * 2.0) * step(0.1, flap); }
-	spin(VERTEX, NORMAL, TIME * swim);
+	float id = step(0.5, vc.b);
+	// taken off the ring it was built on: s along it from its nose, out from the ring, up from the water; its normal the same way
+	float at = atan(rp.z, rp.x);
+	float s = (mod((id < 0.5 ? nose0 : nose1) - at + 1.0, TAU) - 1.0) * RING_R / LONG;
+	vec3 ahead = vec3(-sin(at), 0.0, cos(at));
+	vec3 side = vec3(cos(at), 0.0, sin(at));
+	float outw = length(rp.xz) - RING_R;
+	float up = rp.y - 0.028;
+	vec3 n = vec3(dot(NORMAL, ahead), NORMAL.y, dot(NORMAL, side));
+	vec3 leap = leaping(TIME);
+	float mine = abs(leap.x - id) < 0.5 ? 1.0 : 0.0;
+	float u = mine * clamp(leap.y / AIR, 0.0, 1.0);
+	// the swim: a wave running down the body, wider toward the tail, and faster as it leaps
+	float w = 0.0018 + 0.0112 * s * s;
+	float q = s * 4.9 - TIME * 6.8 - 7.0 * ease(u) + id * 2.4;
+	outw += w * sin(q);
+	n.x += w * 27.0 * cos(q) * n.z;
+	if (pt > 0.5 && pt < 1.5) { up += UV.y * 0.006 * sin(TIME * 3.1 + id * 2.0) * step(0.1, vc.r); }
+	// carried along the ring; in a leap every bit of it follows the nose up over the arch and down again
+	float x = way(id, TIME) * RING_R - HEART * LONG;
+	float back = (HEART - s) * LONG;
+	vec2 y = vec2(0.0025 * sin(TIME * 1.7 + id * 3.0), 0.0);
+	if (mine > 0.5) {
+		float high = HIGH * smoothstep(0.0, 0.34, u) * (1.0 - smoothstep(0.6, 1.0, u));
+		float mid = leap.z * RING_R;
+		float r = x - mid;
+		for (int i = 0; i < 6; i++) {
+			float m = path(r, high).y;
+			m = path(r + back / 12.0 / sqrt(1.0 + m * m), high).y;
+			r += back / 6.0 / sqrt(1.0 + m * m);
+		}
+		y += path(r, high);
+		x = mid + r;
+	} else {
+		x += back;
+	}
+	float c = 1.0 / sqrt(1.0 + y.y * y.y);
+	float sn = y.y * c;
+	at = (x - up * sn) / RING_R;
+	ahead = vec3(-sin(at), 0.0, cos(at));
+	side = vec3(cos(at), 0.0, sin(at));
+	VERTEX = side * (RING_R + outw) + vec3(0.0, 0.0215 + y.x + up * c, 0.0);   // (its back out, its belly in the water)
+	NORMAL = normalize(ahead * (n.x * c - n.y * sn) + vec3(0.0, n.x * sn + n.y * c, 0.0) + side * n.z);
 }
 void fragment() {
 	float s = UV2.x;
@@ -194,63 +271,129 @@ void fragment() {
 """
 
 const WATER_CODE := """
-uniform vec3 deep; uniform vec3 mid; uniform vec3 light; uniform float swim; uniform float nose0; uniform float nose1;
+uniform vec3 deep; uniform vec3 mid; uniform vec3 light;
 varying vec3 wp;
+varying flat vec2 ways;         // where the two noses are
+varying flat vec4 gone;         // where the leaping one came out and went back in, and the seconds since each
+varying flat float flying;      // how much of the leaping one is out of the water, + 2 for the second fish
+const float FALL = 0.85;        // how fast what is thrown up comes down (a leap's own arch, near enough)
 float wave(float ph, float t) { return sin(ph * 7.0 - t * 0.9) * 0.0016 + sin(ph * 12.0 - t * 1.3 + 1.0) * 0.0011 + sin(ph * 4.0 - t * 0.5) * 0.0014; }
+// how far a ring of foam thrown up t seconds ago has run
+float ran(float t) { return 0.012 + 0.2 * (1.0 - exp(-t * 1.1)); }
+// how far `ph` round and `outw` from the ring's middle line is from the spot a
+float off(float ph, float outw, float a) { return length(vec2((mod(ph - a + PI, TAU) - PI) * 0.158, outw)); }
 void vertex() {
 	rp = CUSTOM0.xyz;
 	pt = CUSTOM0.w;
 	vc = COLOR.rgb;
+	vec3 leap = leaping(TIME);
+	ways = vec2(way(0.0, TIME), way(1.0, TIME));
+	gone = vec4(leap.z - 0.112 / RING_R, leap.y - 0.24 * AIR, leap.z + 0.158 / RING_R, leap.y - 0.66 * AIR);
+	flying = smoothstep(0.25, 0.5, leap.y / AIR) * (1.0 - smoothstep(0.7, 0.95, leap.y / AIR)) + 2.0 * leap.x;
 	if (pt < 0.5) {
 		float ph = atan(rp.z, rp.x);
 		vec3 mid_ = vec3(cos(ph), 0.0, sin(ph)) * 0.158;      // (R)
-		VERTEX += normalize(rp - mid_) * (wave(ph, TIME) + wave(ph * 2.0 + 2.0, TIME) * 0.5 * normalize(rp - mid_).y);
-	} else {
+		vec3 n = normalize(rp - mid_);
+		float h = wave(ph, TIME) + wave(ph * 2.0 + 2.0, TIME) * 0.5 * n.y;
+		// a leap's ring runs away both ways as a swell
+		for (int i = 0; i < 2; i++) {
+			float t = i == 0 ? gone.y : gone.w;
+			float d = off(ph, 0.0, i == 0 ? gone.x : gone.z) - ran(t);
+			h += step(0.0, t) * (i == 0 ? 0.0035 : 0.007) * exp(-d * d * 3500.0 - t * 1.6) * (0.4 + 0.6 * max(n.y, 0.0));
+		}
+		VERTEX += n * h;
+	} else if (pt < 1.5) {
 		VERTEX.y += 0.007 * sin(TIME * 0.9 + vc.r * TAU);
 		spin(VERTEX, NORMAL, TIME * 0.09);
+	} else {
+		bool in_ = pt > 2.5;
+		float a = in_ ? gone.z : gone.x;
+		float t = in_ ? gone.w : gone.y;
+		if (pt < 3.5) {
+			// the drops: each its own way up and out, and down into the water again
+			t -= 0.12 * vc.b;
+			float v = mix(0.16, in_ ? 0.4 : 0.26, vc.g);
+			float y = v * t - 0.5 * FALL * t * t;
+			vec2 go_ = vec2(cos(vc.r * TAU) + (in_ ? 0.3 : 0.5), sin(vc.r * TAU) * 0.55) * mix(0.11, 0.05, vc.b) * t;
+			float size = smoothstep(0.0, 0.05, t) * smoothstep(-0.004, 0.006, y) * step(t, 1.4);
+			float at = a + go_.x / RING_R;
+			float fast = (v - FALL * t) * 3.0;      // (drawn out along its way while it is quick)
+			VERTEX = vec3(cos(at), 0.0, sin(at)) * (RING_R + go_.y) + vec3(0.0, 0.02 + y, 0.0) + rp * size * vec3(1.0, 1.0 + min(fast * fast, 1.2), 1.0);
+		} else {
+			// the crown: up and out, then sinking back, its rim in points
+			float k = clamp(t / 0.62, 0.0, 1.0);
+			float th = UV.x * TAU;
+			float tall = 0.058 * sin(PI * pow(k, 0.7)) * (0.62 + 0.38 * cos(th * 9.0 + 0.8 * sin(th * 2.0)));
+			float wide = (0.012 + 0.03 * sqrt(k)) * (0.78 + 0.5 * UV.y * UV.y * k);
+			vec3 o = vec3(cos(th), 0.0, sin(th));
+			float at = a + o.x * wide / RING_R;
+			vec3 side = vec3(cos(at), 0.0, sin(at));
+			VERTEX = (side * (RING_R + o.z * wide * 0.62) + vec3(0.0, 0.012 + UV.y * tall, 0.0)) * (t > 0.0 && t < 0.62 ? 1.0 : 0.0);
+			NORMAL = normalize(vec3(-sin(at), 0.0, cos(at)) * o.x + side * o.z + vec3(0.0, 0.35, 0.0));
+		}
 	}
 	wp = VERTEX;
 }
 void fragment() {
+	if (!FRONT_FACING && pt < 3.5) { discard; }
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 smooth_ = NORMAL;
+	// the current: its pattern turned with the flow, two layers at two speeds, both well behind the fish
+	vec3 p1 = rp; vec3 p2 = rp; vec3 z = vec3(0.0);
+	spin(p1, z, -TIME * 0.1);
+	spin(p2, z, -TIME * 0.16 + 1.0);
+	vec3 st = vec3(1.0, 1.7, 1.0);
+	float n1 = 1.0 - abs(2.0 * n3(p1 * 58.0 * st + vec3(0.0, TIME * 0.2, 0.0)) - 1.0);
+	float n2 = 1.0 - abs(2.0 * n3(p2 * 96.0 * st - vec3(0.0, TIME * 0.17, 0.0)) - 1.0);
+	float net = pow(clamp(n1, 0.0, 1.0), 5.0) * 0.75 + pow(clamp(n2, 0.0, 1.0), 6.0) * 0.6;
+	float ruffle = net * 0.0009 + n3(p2 * 70.0) * 0.0012;
+	vec3 bumped = relief(VERTEX, NORMAL, ruffle);
 	vec3 c;
 	float a;
-	if (pt > 0.5) {
-		c = mix(light, mid, face * 0.6);
+	if (pt > 3.5) {
+		c = mix(light, vec3(1.0), 0.3 + 0.7 * smoothstep(0.35, 0.9, UV.y + 0.25 * net));
+		a = mix(0.5, 0.95, smoothstep(0.2, 0.9, UV.y)) * smoothstep(0.62, 0.42, gone.w);
+	} else if (pt > 0.5) {
+		c = mix(light, mid, face * (pt < 1.5 ? 0.6 : 0.25));
 		a = 0.88;
 	} else {
-		// the current: its pattern turned with the flow, two layers at two speeds
-		vec3 p1 = rp; vec3 p2 = rp; vec3 z = vec3(0.0);
-		spin(p1, z, -TIME * 0.24);
-		spin(p2, z, -TIME * 0.38 + 1.0);
-		vec3 st = vec3(1.0, 1.7, 1.0);
-		float n1 = 1.0 - abs(2.0 * n3(p1 * 58.0 * st + vec3(0.0, TIME * 0.12, 0.0)) - 1.0);
-		float n2 = 1.0 - abs(2.0 * n3(p2 * 96.0 * st - vec3(0.0, TIME * 0.1, 0.0)) - 1.0);
-		float net = pow(n1, 5.0) * 0.75 + pow(n2, 6.0) * 0.6;
 		float body = n3(p1 * 26.0);
 		c = mix(deep, mid, 0.3 + 0.55 * body + 0.25 * (1.0 - face));
 		c = mix(c, light, clamp(net * 0.75, 0.0, 0.9));
-		// foam where each fish breaks the surface, and trailing off behind it
-		float ph = atan(rp.z, rp.x) - TIME * swim;
+		// foam where each fish breaks the surface, and trailing off behind it; none while it is in the air
+		float ph = atan(rp.z, rp.x);
 		float w = 0.0;
 		for (int i = 0; i < 2; i++) {
-			float d = mod(nose0 * float(1 - i) + nose1 * float(i) - ph + 0.35, TAU) - 0.35;
-			w = max(w, smoothstep(-0.13, 0.0, d) * smoothstep(1.75, 0.5, d));
+			float d = mod((i == 0 ? ways.x : ways.y) - ph + 0.35, TAU) - 0.35;
+			float up = abs(flying - 2.0 * float(i) - 0.5) <= 0.5 ? flying - 2.0 * float(i) : 0.0;
+			w = max(w, smoothstep(-0.13, 0.0, d) * smoothstep(1.75, 0.5, d) * (1.0 - up));
 		}
 		float top = smoothstep(0.0, 0.014, rp.y);
-		float froth = smoothstep(0.52, 0.72, n3(p2 * 190.0) * 0.6 + n3(p1 * 90.0) * 0.4 + 0.12 * w);
-		c = mix(c, vec3(0.97, 1.0, 1.0), w * top * froth * 0.9);
+		float grain = n3(p2 * 190.0) * 0.6 + n3(p1 * 90.0) * 0.4;
+		float froth = w * top * smoothstep(0.52, 0.72, grain + 0.12 * w);
+		// where one came out and where it fell in: a ring of foam running off both ways, and churned water in the middle
+		for (int i = 0; i < 2; i++) {
+			float t = i == 0 ? gone.y : gone.w;
+			float d = off(ph, length(rp.xz) - 0.158, i == 0 ? gone.x : gone.z);
+			float k = step(0.0, t) * (i == 0 ? 0.7 : 1.0) * smoothstep(-0.004, 0.012, rp.y);
+			float ring = smoothstep(0.02, 0.007, abs(d - ran(t))) * exp(-t * 0.9);
+			float churn = smoothstep(0.085, 0.02, d) * exp(-t * 0.8) * smoothstep(0.0, 0.12, t);
+			froth = max(froth, k * max(ring * smoothstep(0.1, 0.4, grain + 0.3 * ring), churn * smoothstep(0.36, 0.52, grain + 0.3 * churn)));
+		}
+		froth = clamp(froth, 0.0, 1.0);
+		c = mix(c, vec3(0.97, 1.0, 1.0), froth * 0.9);
 		float f = pow(1.0 - face, 3.0);
 		c = mix(c, light, f * 0.75);
-		NORMAL = relief(VERTEX, NORMAL, net * 0.0009 + n3(p2 * 70.0) * 0.0012);
-		a = clamp(0.7 + 0.25 * f + 0.3 * net + 0.3 * w * top * froth, 0.0, 0.97);
+		NORMAL = bumped;
+		a = clamp(0.7 + 0.25 * f + 0.3 * net + 0.3 * froth, 0.0, 0.97);
 	}
-	vec3 rr = mirror(INV_VIEW_MATRIX, VIEW, NORMAL);
+	// (the sky in it is taken off the smoother water: off the finest ripples it came out in little squares)
+	vec3 rr = mirror(INV_VIEW_MATRIX, VIEW, normalize(mix(smooth_, NORMAL, 0.35)));
 	c = mix(c, vec3(1.0), 0.6 * smoothstep(0.84, 0.96, rr.y));
 	ALBEDO = lin(c);
 	ALPHA = a;
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.7;
-	EMISSION = lin(c) * 0.26;
+	EMISSION = lin(c) * (pt > 3.5 ? 0.6 : 0.26);
 }
 """

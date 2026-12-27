@@ -194,6 +194,15 @@ static func _about(at: Vector3, b: Basis) -> Transform3D:
 	return Transform3D(b, at - b * at)
 
 
+# A ball in the middle of its bounce: `high` m up, squashed by `sq` of its height, turned over by `spin`. Up is up however it lies:
+# once it had rolled it used to bounce along its own up, as much as 0.98 m into the floor (Dec 26). (Also pool_props.gd's.)
+static func bounced(body: Node3D, rest: Transform3D, high: float, sq: float, r: float, spin: float) -> Transform3D:
+	var lies := body.global_basis.orthonormalized() if body.is_inside_tree() else Basis()
+	# (squashed against the floor: its foot stays put, so its middle drops)
+	return Transform3D(lies.inverse() * Basis().scaled(Vector3(1.0 + sq * 0.5, 1.0 - sq, 1.0 + sq * 0.5)) * lies * Basis(Vector3.RIGHT, spin) * rest.basis,
+			rest.origin + lies.inverse() * Vector3(0, high - r * sq, 0))
+
+
 # How high the ball is t seconds in, and how hard it is squashed (0..1) where it meets the floor.
 static func ball_at(t: float, kind := "s_bounce") -> Vector2:
 	var hops: Array = FLOATS if kind == "s_float" else HOPS
@@ -231,8 +240,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var sq := (0.1 if soft else 0.16) * hs.y
 			var spin := TAU * smoothstep(0.06, T - 0.25, t)   # (a whole turn: it ends lying just as it lay)
 			var r := VOLLEY_R if soft else float({"sport_tennis_ball": Gear.TENNIS_R, "sport_pickleball": Gear.PICKLE_R}.get(id, BASKETBALL_R))
-			# (squashed against the floor: its foot stays put, so its middle drops)
-			acts["Ball"].transform = Transform3D(Basis().scaled(Vector3(1.0 + sq * 0.5, 1.0 - sq, 1.0 + sq * 0.5)) * Basis(Vector3.RIGHT, spin) * b.basis, b.origin + Vector3(0, hs.x - r * sq, 0))
+			acts["Ball"].transform = bounced(acts["Body"], b, hs.x, sq, r, spin)
 		"s_shuttle":   # hit up off the floor cork first, over at the top, down it floats as they do, a last tumble and it stands again
 			var b: Transform3D = rest.call("Ball")
 			var up := clampf((t - 0.06) / 0.5, 0.0, 1.0)

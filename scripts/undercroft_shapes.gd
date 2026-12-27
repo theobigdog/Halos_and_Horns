@@ -1043,7 +1043,8 @@ static func _stair(look: int) -> Array:
 			b.face(Vector3(x0, ya, za), Vector3(x1, ya, za), Vector3(x1, yb, zb), Vector3(x0, yb, zb), Color(dim, 0.5), Vector3(0, -1, (hm - (za + zb) * 0.5)))
 			b.face(Vector3(x0, 0, za), Vector3(x0, 0, zb), Vector3(x0, yb, zb), Vector3(x0, ya, za), dim, Vector3(s, 0, 0))
 		for z: float in [hz0, hz1]:
-			b.face(Vector3(x0, 0, z), Vector3(x1, 0, z), Vector3(x1, head.call(z), z), Vector3(x0, head.call(z), z), dim, Vector3(0, 0, hm - z))
+			var xj := s * 1.75      # (as far as the jamb stones' own sides, which stand in this plane: over them it flickered)
+			b.face(Vector3(x0, 0, z), Vector3(xj, 0, z), Vector3(xj, head.call(z), z), Vector3(x0, head.call(z), z), dim, Vector3(0, 0, hm - z))
 		var xf := Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(s, 0, 0)), Vector3(s * 1.8, 0, hm))
 		var o := {"r": hr, "spring": 0.66, "rise": 0.14}
 		for i in 5:

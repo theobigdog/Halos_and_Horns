@@ -308,6 +308,8 @@ func _rebuild() -> void:
 		s[3] = _pose_to   # (how the last look lay isn't how this one does)
 		s[5] = null
 	add_child(_visual)
+	if form != "":
+		PropLib.corners(form, _visual, _built)   # (for _on_the_ground, now that it is as it was built: not first asked in the middle of a bounce)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
 	_nameplate.text = player_name
@@ -457,7 +459,7 @@ func _smoothed(moment := -1.0) -> Array:
 	return _between(_snaps, (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY)
 
 
-static func _between(snaps: Array, rt: float) -> Array:
+func _between(snaps: Array, rt: float) -> Array:
 	if snaps.size() == 1 or rt <= snaps[0][0]:
 		return [snaps[0][1], snaps[0][2], snaps[0][3]]
 	var a: Array = snaps[-2]
@@ -482,8 +484,31 @@ static func _between(snaps: Array, rt: float) -> Array:
 		b = snaps[i]
 		if rt >= a[0]:
 			var f: float = (rt - a[0]) / maxf(b[0] - a[0], 0.001)
-			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), (a[3] as Transform3D).interpolate_with(b[3], f)]
+			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), _turning(a[3], b[3], f)]
 	return [snaps[-1][1], snaps[-1][2], snaps[-1][3]]
+
+
+# How a disguise lies between two updates: turned about its middle, as it rolls. (About its foot, as Transform3D.interpolate_with does
+# it, a ball going fast bobbed 3 cm into the floor and out again on others' screens, and a real one doesn't. Dec 26)
+func _turning(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
+	var t := a.interpolate_with(b, f)
+	if form != "" and not a.basis.is_equal_approx(b.basis):
+		var mid := Vector3(0.0, PropLib.height(form) * 0.5, 0.0)
+		t.origin = (a * mid).lerp(b * mid, f) - t.basis * mid
+	return t
+
+
+# It was coming down, and nothing newer has come: it falls on for a moment (_between), but not into what lies under it. (Dec 26: with
+# word late as it landed, others saw a ball deep in the floor, or right through it. A real one never is.)
+func _not_through(sm: Array) -> void:
+	var to: Vector3 = sm[0]
+	var last: Vector3 = _snaps[-1][1]
+	if _snaps.size() < 2 or to.y >= last.y or last.y >= (_snaps[-2][1] as Vector3).y or not _by_now(_snaps[-1]).is_empty():
+		return   # (nor is it a fall when what they ride goes down with them: its body is up to a step behind the picture)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(to.x, last.y + 0.3, to.z), to, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["normal"].y > 0.5:
+		sm[0] = Vector3(to.x, hit["position"].y, to.z)
 
 
 # Placed for every drawn picture (see INTERP_DELAY): the look only. The host's own copy keeps its body where the
@@ -493,6 +518,7 @@ func _process(delta: float) -> void:
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
 	var sm := _shown(delta)
+	_not_through(sm)
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
 		if _heard == null:

@@ -24,6 +24,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -124,6 +125,10 @@ func press(n: int) -> void:
 			if _find_acts():
 				(_p["acts"]["Body"] as Node3D).set_meta("program", placed / 2)
 			_toggle_act(odd)
+		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": _toggle_act(odd)   # (Dec 26: electronics_props.gd)
+		"e_speaker", "e_boombox", "e_phone":
+			_hush()
+			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
 			if YardProps.TOGGLES.has(e["kind"]):
@@ -377,8 +382,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id):
-		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25)
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id):
+		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -534,6 +539,14 @@ func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
 	add_child(asp)
 	asp.finished.connect(asp.queue_free)
 	asp.play()
+
+
+# A tune starts over when E is pressed again: the one still playing stops (Dec 26, electronics_props.gd).
+func _hush() -> void:
+	for c in get_children():
+		if c is AudioStreamPlayer3D:
+			(c as AudioStreamPlayer3D).stop()
+			c.queue_free()
 
 
 # ---------- lights ----------
@@ -2567,6 +2580,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):
 		return FlatTV   # (Dec 25)
+	if ElectronicsProps.has(id):
+		return ElectronicsProps   # (Dec 26)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):

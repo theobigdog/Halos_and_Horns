@@ -167,6 +167,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/conveyor_model.gd").materials())   # (the belt's plates and works)
 	mats.append_array(load("res://scripts/sandcastle.gd").materials())   # (a sandcastle giving way: Dec 25)
 	mats.append_array(load("res://scripts/flat_tv.gd").materials())   # (the TV's shows: Dec 25)
+	mats.append_array(load("res://scripts/electronics_look.gd").materials())   # (the electronics' cases, lights, glass and screens: Dec 26)
 	mats.append_array(load("res://scripts/finish2_b9.gd").materials())   # (upper walls, ceilings, hanging lamps: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").thatch())   # (the straw roofs: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").dump_material())   # (the open dumpster: Dec 24)

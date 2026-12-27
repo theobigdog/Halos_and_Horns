@@ -1,7 +1,8 @@
 # Two DIFFERENT pieces of a map with a face of each in one plane: they fight over every pixel and flicker ("a seam where two
 # textures overlap and there is bad flicker"). test_faces.gd looks at one piece by itself; this looks at whole maps, every
 # drawn face of every piece against those of its neighbors.
-#   godot --headless -s res://tests/test_map_faces.gd [-- --maps=undercroft,last_call --file=C:/some/map.json --all]
+#   godot --headless -s res://tests/test_map_faces.gd [-- --maps=undercroft,last_call --file=C:/some/map.json --all --spots=C:/some/spots.json]
+# (--spots writes down what it found for tools/new_maps/view.gd --spots, which draws each place and tells whether it really flickers)
 # Found: faces that look the same way, less than NEAR apart, overlapping by more than SMALL, with open air in front of them
 # (rays against what is drawn) inside the map's edge, and that air joined to where the props and spawns are (not up in the closed rock
 # over The Undercroft's vaults). --all also prints what nobody can see.
@@ -28,6 +29,9 @@ const KNOWN := {   # map -> [one piece (its material), the other, why it is left
 var main: Node
 var fails := 0
 var show_all := false
+var near := NEAR             # (test_own_faces.gd asks for less)
+var _spots := []
+var _spots_file := ""
 var _ways: Array[Vector3] = []
 var _solids := {}            # mesh -> [its shape, its triangles]
 var _faces := {}             # body -> its mesh's triangles
@@ -60,6 +64,8 @@ func _go() -> void:
 			maps = [a.substr(7)]
 		elif a == "--all":
 			show_all = true
+		elif a.begins_with("--spots="):
+			_spots_file = a.substr(8)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	while main.world_root == null or main.player == null or not main._settings_loaded:
@@ -67,9 +73,28 @@ func _go() -> void:
 	for path: String in maps:
 		await _look_over(path)
 	_drop_solid()
+	if _spots_file != "":
+		FileAccess.open(_spots_file, FileAccess.WRITE).store_string(JSON.stringify(_spots, " "))
 	print("ALL PASSED" if fails == 0 else "FAILED")
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if fails > 0 else 0)
+
+
+# (tests/test_own_faces.gd looks at each piece by itself with the same sums: these are what it does otherwise)
+func _known(map: String) -> Array:
+	return KNOWN.get(map, [])
+
+
+func _wanted(_piece: Node3D) -> bool:
+	return true
+
+
+func _apart(a: Array, b: Array) -> bool:   # [piece, normal, distance, box, corners, looks]
+	return a[0] != b[0]
+
+
+func _said() -> String:
+	return "no two pieces share a plane where it can be seen"
 
 
 func _look_over(path: String) -> void:
@@ -107,7 +132,7 @@ func _look_over(path: String) -> void:
 			if not show_all:
 				continue
 		var why := ""
-		for k: Array in KNOWN.get(name, []):
+		for k: Array in _known(name):
 			var one := "%s (%s)" % [a, f["ma"]]
 			var two := "%s (%s)" % [b, f["mb"]]
 			if (one.match(k[0]) and two.match(k[1])) or (two.match(k[0]) and one.match(k[1])):
@@ -116,9 +141,12 @@ func _look_over(path: String) -> void:
 			bad += 1
 		elif seen:
 			known += 1
+		var w: Vector3 = f.get("where", f["at"][0])
+		_spots.append({"map": name, "at": [w.x, w.y, w.z], "n": [f["n"].x, f["n"].y, f["n"].z], "cm2": f["area"] * 10000.0, "mm": f["gap"] * 1000.0, "seen": seen, "why": why,
+				"a": a, "b": b, "ma": f["ma"], "mb": f["mb"], "way": [f.get("way", f["n"]).x, f.get("way", f["n"]).y, f.get("way", f["n"]).z]})
 		print("  %s %s: %.0f cm2 facing %s at %s: %s (%s) | %s (%s), %.2f mm apart%s" % ["FLICKER" if seen and why == "" else "known" if seen else "unseen", name, f["area"] * 10000.0,
 				f["n"].snapped(Vector3.ONE * 0.01), f.get("where", f["at"][0]).snapped(Vector3.ONE * 0.01), a, f["ma"], b, f["mb"], f["gap"] * 1000.0, "" if why == "" else " [%s]" % why])
-	check(bad == 0, "%s: no two pieces share a plane where it can be seen (%d do; %d known, %d out of sight; built in %.1f s, looked over in %.1f s)" % [name, bad, known, hidden,
+	check(bad == 0, "%s: %s (%d do; %d known, %d out of sight; built in %.1f s, looked over in %.1f s)" % [name, _said(), bad, known, hidden,
 			(t1 - t0) / 1000.0, (Time.get_ticks_msec() - t1) / 1000.0])
 
 
@@ -263,7 +291,7 @@ func pairs(world: Node3D) -> Array:
 	var buckets := {}
 	var who := 0
 	for c in world.get_children():
-		if not c is Node3D or not (c as Node3D).visible or str(c.name).begins_with("MapBarrier"):   # (the honeycomb at the map's edge: see-through)
+		if not c is Node3D or not (c as Node3D).visible or str(c.name).begins_with("MapBarrier") or not _wanted(c):   # (the honeycomb at the map's edge: see-through)
 			continue
 		who += 1
 		var nodes: Array = [c] if c is GeometryInstance3D else []
@@ -338,7 +366,7 @@ func _mat(g: GeometryInstance3D, bit: Array) -> String:
 
 
 func _meet(out: Dictionary, a: Array, b: Array) -> void:
-	if a[0] == b[0] or absf(a[2] - b[2]) > NEAR or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
+	if not _apart(a, b) or absf(a[2] - b[2]) > near or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
 		return
 	var n: Vector3 = a[1]
 	var ax := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()

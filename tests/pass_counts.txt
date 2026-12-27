@@ -1,6 +1,7 @@
 armoury 37 27
 ash_day 176 145
 auras 425 53
+ball_floor 28 100
 band 82 51
 basics 28 184
 battleground 40 14
@@ -62,6 +63,7 @@ hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
 light_solids 33 60
+lobby_floor 35 49
 lobby_ready 71 46
 locks 51 22
 lore 33 30
@@ -94,6 +96,7 @@ over_fit 6 38
 paintings 22 22
 piece_cache 25 46
 piece_copies 36 55
+ping_true 9 57
 pool 108 10
 portals 34 106
 power 71 31

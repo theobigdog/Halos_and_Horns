@@ -1417,7 +1417,7 @@ static func _window(g: G, c: Vector3, w: float, h: float, rng: RandomNumberGener
 	var roll := rng.randf()
 	if roll < 0.12:
 		# boarded up
-		g.box(Vector3(c.x, c.y, z + 0.01), Vector3(w, h, 0.02), m(Color(0.12, 0.11, 0.1), PLAIN))
+		g.box(Vector3(c.x, c.y, z + 0.01), Vector3(w - 0.02, h - 0.02, 0.02), m(Color(0.12, 0.11, 0.1), PLAIN))      # (inside the frame's edge: flush with it, it flickered)
 		for i in 3:
 			var by := c.y - h * 0.32 + h * 0.32 * i + rng.randf_range(-0.05, 0.05)
 			g.box(Vector3(c.x, by, z + 0.04), Vector3(w + 0.16, 0.16, 0.03), m(Color(0.55, 0.48, 0.38), CUT), Basis(Vector3.BACK, rng.randf_range(-0.12, 0.12)))

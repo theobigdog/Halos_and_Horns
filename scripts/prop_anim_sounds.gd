@@ -101,6 +101,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
 			"c_flump", "c_glint", "v_on", "v_off": buf = load("res://scripts/home_sounds.gd").make(rng, sound_name)   # (Dec 25: sandcastle.gd, flat_tv.gd)
+			"e_groove", "e_tape", "e_ring", "e_monitor_on", "e_monitor_off", "e_crt_on", "e_crt_off", "e_tower_on", "e_tower_off", "e_computer_on", "e_computer_off", "e_laptop_on", "e_laptop_off", "e_console_on", "e_console_off", "e_arcade_on", "e_arcade_off":
+				buf = load("res://scripts/electronics_sounds.gd").make(rng, sound_name)   # (Dec 26: electronics_props.gd)
 			"d_click", "d_rattle", "d_bar_0", "d_bar_1", "d_bar_2", "d_bar_3", "d_bar_4", "d_tada", "d_heap":
 				buf = load("res://scripts/coffin_dance.gd").make(rng, sound_name)   # (Dec 26)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
@@ -134,6 +136,8 @@ static func _make_all() -> void:
 	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
 	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL:   # (Dec 25)
+		get_sound(s)
+	for s in load("res://scripts/electronics_sounds.gd").ALL:   # (Dec 26)
 		get_sound(s)
 	for s in load("res://scripts/coffin_dance.gd").ALL:   # (Dec 26)
 		get_sound(s)

@@ -370,7 +370,8 @@ static func _house_door(k: Dictionary, f: Dictionary, info: Dictionary, dx: floa
 	var head := DOOR_Y0 + DOOR_H + 0.06
 	_fquad_side(k, f, a, 0.0, head, 0.0, -rec, true, col)
 	_fquad_side(k, f, c, 0.0, head, 0.0, -rec, false, col)
-	_quad(k, "body", _p(f, a, head, 0.0), _p(f, c, head, 0.0), _p(f, c, head, -rec), _p(f, a, head, -rec), col, Vector3.DOWN)
+	# (from the stone head's back on: its underside is the first 2 cm, and the two in one plane flickered)
+	_quad(k, "body", _p(f, a, head, -0.02), _p(f, c, head, -0.02), _p(f, c, head, -rec), _p(f, a, head, -rec), col, Vector3.DOWN)
 	var pc := _c(o.get("frame", WHITE), PAINT)
 	_fbox(k, "body", f, a, a + 0.06, DOOR_Y0, head, -rec - 0.05, -rec + 0.035, pc, [], Vector2(0, 0))
 	_fbox(k, "body", f, c - 0.06, c, DOOR_Y0, head, -rec - 0.05, -rec + 0.035, pc, [], Vector2(0, 0))
@@ -739,7 +740,8 @@ static func _window(k: Dictionary, f: Dictionary, u0: float, y0: float, u1: floa
 	# reveals and soffit (the sill covers the bottom)
 	_fquad_side(k, f, u0, y0, y1, 0.0, -rv, true, col)
 	_fquad_side(k, f, u1, y0, y1, 0.0, -rv, false, col)
-	_quad(k, "body", _p(f, u0, y1, 0.0), _p(f, u1, y1, 0.0), _p(f, u1, y1, -rv), _p(f, u0, y1, -rv), col, Vector3.DOWN)
+	var sf := -0.02 if str(o.get("lintel", "key")) == "key" else 0.0      # (behind a stone lintel: its own underside is the first 2 cm, and the two flickered)
+	_quad(k, "body", _p(f, u0, y1, sf), _p(f, u1, y1, sf), _p(f, u1, y1, -rv), _p(f, u0, y1, -rv), col, Vector3.DOWN)
 	# the stone sill: weathered top, horns past the opening, a drip groove under its nose
 	var sh := 0.13
 	var sp := [Vector2(y0 - sh, -rv), Vector2(y0 - sh, 0.075), Vector2(y0 - sh + 0.018, 0.075), Vector2(y0 - sh + 0.018, 0.068),
@@ -990,7 +992,7 @@ static func _shopfront(k: Dictionary, f: Dictionary, u0: float, u1: float, info:
 	var cp := [Vector2(fy1, face_d), Vector2(fy1, face_d + 0.07), Vector2(fy1 + 0.03, face_d + 0.09), Vector2(fy1 + 0.06, face_d + 0.13),
 			Vector2(fy1 + 0.085, face_d + 0.16), Vector2(fy1 + 0.11, face_d + 0.16), Vector2(fy1 + 0.13, face_d)]
 	_sweep(k, "body", f, cp, u0 - 0.02, u1 + 0.02, pc, true, Vector2(1, 0))
-	_sweep(k, "body", f, [Vector2(fy1 + 0.11, face_d + 0.17), Vector2(fy1 + 0.13, face_d + 0.17), Vector2(fy1 + 0.16, face_d), Vector2(fy1 + 0.11, face_d)], u0 - 0.03, u1 + 0.03, _c(LEAD, ZINC))
+	_sweep(k, "body", f, [Vector2(fy1 + 0.11, face_d + 0.17), Vector2(fy1 + 0.13, face_d + 0.17), Vector2(fy1 + 0.16, face_d - 0.002), Vector2(fy1 + 0.11, face_d - 0.002)], u0 - 0.03, u1 + 0.03, _c(LEAD, ZINC))
 	# pilasters at the ends: a plinth block, the shaft with a sunk panel, a console under the cornice
 	for pu in [u0, u1 - 0.22]:
 		var a: float = pu
@@ -1016,11 +1018,12 @@ static func _shopfront(k: Dictionary, f: Dictionary, u0: float, u1: float, info:
 	_quad(k, "body", _p(f, l0, 0.0, lz), _p(f, l0, 0.0, face_d + 0.04), _p(f, l0, DOOR_Y0, face_d + 0.04), _p(f, l0, DOOR_Y0, lz), _c(STONE_D, DRESSED), -(f["r"] as Vector3))
 	_quad(k, "body", _p(f, l1, 0.0, lz), _p(f, l1, 0.0, face_d + 0.04), _p(f, l1, DOOR_Y0, face_d + 0.04), _p(f, l1, DOOR_Y0, lz), _c(STONE_D, DRESSED), f["r"])
 	for side in [[l0, true], [l1, false]]:
-		_fquad_side(k, f, side[0], DOOR_Y0, head, face_d + 0.04, lz, side[1], dark)
+		# (from the frame's back on: the frame's own cheek stands in this plane before it, and the two flickered)
+		_fquad_side(k, f, side[0], DOOR_Y0, head, face_d, lz, side[1], dark)
 		var su: float = side[0]
 		var sg := 1.0 if side[1] else -1.0
 		_fbox(k, "fine", f, minf(su, su + sg * 0.012), maxf(su, su + sg * 0.012), DOOR_Y0 + 0.12, DOOR_Y0 + 0.8, lz + 0.04, face_d, pc, [], Vector2(0, 0))
-	_quad(k, "body", _p(f, l0, head, face_d + 0.04), _p(f, l1, head, face_d + 0.04), _p(f, l1, head, lz), _p(f, l0, head, lz), dark, Vector3.DOWN)
+	_quad(k, "body", _p(f, l0, head, face_d), _p(f, l1, head, face_d), _p(f, l1, head, lz), _p(f, l0, head, lz), dark, Vector3.DOWN)
 	# behind the leaf (it stands in front of this, shut; this is what stops you walking in)
 	_fquad(k, "body", f, l0, DOOR_Y0, l1, head, lz - 0.045, _c(DARK, PLAIN))
 	# the door frame's face round the lobby mouth, and a fanlight over it

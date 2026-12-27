@@ -820,7 +820,7 @@ static func fold_counter(k: Dictionary, x: float, deep: float, z0: float, z1: fl
 				_butt(k, _to(f, c + s * (w + g * 1.2), lo + q, 0.0085), 0.052, metal)
 	# its ends, and a grooved band of metal round the top's edge
 	for s: float in [-1.0, 1.0]:
-		_panel(k, _to(_on(Vector3(x + deep * 0.5, 0, z0 if s < 0.0 else z1), Vector3(0, 0, s)), 0.0, m), deep - 0.05, y1 - y0 - 0.05, 0.012, 0.06, door, door.lightened(0.04), 0.7 + 0.1 * s)
+		_panel(k, _to(_on(Vector3(x + deep * 0.5, 0, z0 if s < 0.0 else z1), Vector3(0, 0, s)), 0.0, m), deep - 0.05, y1 - y0 - 0.05, 0.0145, 0.06, door, door.lightened(0.04), 0.7 + 0.1 * s)
 	var band := []
 	for i in 4:
 		var y := y1 + 0.004 + t * 0.235 * i

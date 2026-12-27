@@ -912,7 +912,8 @@ func _check_still_demons() -> void:
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		# (not in a test round from Creative: Ted, Dec 14, "When in test mode, please turn off the automated demon-taunting")
-		if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "demon":
+		# (nor while their game is still making the map: they can't move, and a shout every 30 s led the angels to them. Dec 26)
+		if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "demon" or _away_loading(rec):
 			rec.erase("still_pos")
 			continue
 		var pos: Vector3 = rec["pos"]
@@ -990,8 +991,12 @@ func can_start() -> bool:
 
 # A round used to start while a player's game was still building the map (a minute or more the first time on a slow PC):
 # their body stood there as an easy catch, and in the Dec 19 playtest most drops came right then. Now it waits for them,
-# LOADERS_WAIT at most; Start pressed again goes ahead without waiting (they join in when they're done, as before).
+# LOADERS_WAIT at most; Start pressed again goes ahead without waiting. Whoever isn't done by then sits out till their map is there and
+# comes in as an angel, as anybody does who joins in the middle (Dec 26: they stood there all the same, for up to 156 s: an easy
+# catch, or the only angel). With only one player ready there is no round without them: it goes on waiting, and if the host
+# won't, they are in it from the start.
 const LOADERS_WAIT := 60.0
+const LOADING_MOST := 240.0      # s (a first guess): longer than this nobody is taken for still loading (_away_loading)
 var _start_by := 0.0             # a round is waiting for players still loading: it starts by then (0 = none waiting)
 
 
@@ -1004,13 +1009,28 @@ func _loaders(within := INF) -> int:
 	return n
 
 
+func _all_there() -> Array:
+	return peers.keys().filter(func(id): return not peers[id].get("loading", false))
+
+
+# In a round, and their game is still making its map: we haven't heard one step of theirs since it was sent.
+func _away_loading(rec: Dictionary) -> bool:
+	return rec.get("loading", false) and not rec.get("moving", false) and now() - float(rec.get("loading_since", 0.0)) < LOADING_MOST
+
+
+# Who is in the round that starts now.
+func _who_plays() -> Array:
+	var here := _all_there()
+	return here if here.size() >= 2 and not test_round else peers.keys()
+
+
 func _hold_for_loaders(by_itself := false) -> bool:
 	if _start_by > 0.0:
 		_start_by = 0.0
 		return false   # (pressed again, or it has waited long enough)
 	for id in _client_ids():
 		send_map(id)
-	var n := _loaders(LOADERS_WAIT if by_itself else INF)
+	var n := _loaders(LOADERS_WAIT if by_itself and _all_there().size() >= 2 else INF)
 	if n == 0:
 		return false
 	_start_by = now() + LOADERS_WAIT
@@ -1027,7 +1047,7 @@ func _tick_loaders() -> void:
 		_start_by = 0.0
 		return
 	var n := _loaders()
-	if n == 0 or now() >= _start_by:
+	if n == 0 or now() >= _start_by and _all_there().size() >= 2:
 		_start_by = maxf(_start_by, 0.001)
 		start_round()
 	else:
@@ -1041,6 +1061,8 @@ func c_map_ready() -> void:
 	if is_host and peers.has(id) and peers[id].get("loading", false):
 		peers[id]["loading"] = false
 		print("[host] %s has the map (%.1f s)" % [peers[id]["name"], now() - float(peers[id].get("loading_since", now()))])
+		if in_round_now() and not peers[id]["in_round"] and not solo_round:
+			_add_late_joiner(id)   # (the round didn't wait: start_round)
 
 
 # ---------- the next round by itself (Ted, Dec 21) ----------
@@ -1216,7 +1238,7 @@ func start_round(by_itself := false) -> void:
 	_gone.clear()
 	minions.clear()
 	_clear_remotes()
-	var ids := peers.keys()
+	var ids := _who_plays()
 	ids.shuffle()
 	# About one angel per three players, at least one.
 	var angel_count := maxi(1, int(round(ids.size() / 3.0)))
@@ -1256,6 +1278,10 @@ func start_round(by_itself := false) -> void:
 	for id in ids:
 		if id != 1:
 			_ensure_host_remote(id)
+	for id in _client_ids():
+		if not id in ids:
+			main.host_note("%s is still loading the map, and comes in as an angel when it's there." % peers[id]["name"])
+			s_lobby.rpc_id(id, peers.values().map(func(r): return r["name"]), phase)   # ("a round is in progress, you'll join it in a moment")
 	_broadcast_count()
 	_send_looks()
 	print("[host] round started: %d angel(s), %d demon(s)" % [angel_count, ids.size() - angel_count])
@@ -1598,6 +1624,7 @@ func send_map(id: int) -> void:
 	peers[id]["has_map"] = print_now
 	peers[id]["loading"] = true
 	peers[id]["loading_since"] = now()
+	peers[id].erase("moving")
 	if _map_packed.is_empty():
 		_map_packed = pack_map(MapData.to_text(main.map_data))
 	s_map.rpc_id(id, _map_packed)
@@ -2000,7 +2027,8 @@ func _set_phase(new_phase: String, seconds: float) -> void:
 				peers[id]["late_swap"] = now() + LATE_SWAP
 	main.online_phase(new_phase, seconds)
 	for id in _client_ids():
-		s_phase.rpc_id(id, new_phase, seconds)
+		if peers[id]["in_round"]:   # (whoever is still loading sits in the lobby: start_round. The word of a hunt let them walk about behind it)
+			s_phase.rpc_id(id, new_phase, seconds)
 
 
 func _end_round(message: String) -> void:
@@ -2669,7 +2697,7 @@ func held_disguises(r: Node3D) -> Array:
 		var from: float = since.get_or_add(r.get_instance_id(), own)
 		if own > from and remotes.has(rec["eid"]):
 			# (by now, not when we last heard of them: not heard of for longer than HELD_HEARD, they may be gone)
-			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
+			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(_answer_from(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
 	return out
 
 
@@ -2859,6 +2887,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
+	rec["moving"] = true   # (their game is there: _away_loading)
 	rec["sent_back"] = false
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
@@ -4826,6 +4855,13 @@ func ping_to(id: int) -> int:
 # Our own ping to the host (the host itself has none).
 func my_ping() -> int:
 	return 0 if is_host else ping_to(1)
+
+
+# A ping till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
+func _answer_from(id: int) -> int:
+	if multiplayer.multiplayer_peer is RelayPeer:
+		return multiplayer.multiplayer_peer.answer_from(id)
+	return ping_to(id)
 
 
 # Roster rows: name, side, ping, skills, caught-this-round, is-you, is-host.

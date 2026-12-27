@@ -71,19 +71,19 @@ static func _garage(k: Pen, c: Array, stuck: bool) -> void:
 			for s: Array in Pen.cut(u - 0.02, u + 0.02, FLOOR, EAVE - 0.05, w[4]):
 				if s[1] - s[0] > 0.03:
 					k.board(o + al * u + Vector3.UP * ((s[2] + s[3]) * 0.5) - out * 0.135, Vector3(s[3] - s[2], 0.09, 0.042), Basis(Vector3.UP, out, Vector3.UP.cross(out)), inner.darkened(0.10 + 0.06 * Pen.h(i, int(half * 10.0))), S.WOOD, 0.003, 4)
-		k.board(o + Vector3.UP * (EAVE - 0.025) - out * 0.125, Vector3(half * 2.0 - 0.2, 0.10, 0.05), b, inner.darkened(0.14), S.WOOD, 0.003)
-		# a casing round each opening, and its lining
+		k.board(o + Vector3.UP * (EAVE - 0.029) - out * 0.125, Vector3(half * 2.0 - 0.2, 0.10, 0.05), b, inner.darkened(0.14), S.WOOD, 0.003)
+		# a casing round each opening, and its lining (3 mm proud of the wall's and the studs' own cut ends: flush, they flickered)
 		for h: Array in w[4]:
 			var foot: float = maxf(h[2], 0.02)
 			for sx: float in [0.0, 1.0]:
 				var u: float = h[int(sx)] + (0.058 if sx > 0.5 else -0.058)
 				k.board(o + al * u + Vector3.UP * ((foot + h[3]) * 0.5) + out * 0.022, Vector3(h[3] - foot, 0.036, 0.13), Basis(Vector3.UP, out, Vector3.UP.cross(out)), trim, S.PAINT, 0.005)
-				var li: float = h[int(sx)] + (0.010 if sx > 0.5 else -0.010)
+				var li: float = h[int(sx)] + (0.007 if sx > 0.5 else -0.007)
 				k.board(o + al * li + Vector3.UP * ((foot + h[3]) * 0.5) - out * 0.085, Vector3(h[3] - foot, 0.020, 0.21), Basis(Vector3.UP, al, Vector3.UP.cross(al)), trim, S.PAINT, 0.003)
 			k.board(o + al * ((h[0] + h[1]) * 0.5) + Vector3.UP * (h[3] + 0.075) + out * 0.028, Vector3(h[1] - h[0] + 0.30, 0.046, 0.16), b, trim, S.PAINT, 0.005)
-			k.board(o + al * ((h[0] + h[1]) * 0.5) + Vector3.UP * (h[3] + 0.010) - out * 0.085, Vector3(h[1] - h[0], 0.020, 0.21), Basis(al, Vector3.UP, al.cross(Vector3.UP)), trim, S.PAINT, 0.003)
+			k.board(o + al * ((h[0] + h[1]) * 0.5) + Vector3.UP * (h[3] + 0.007) - out * 0.085, Vector3(h[1] - h[0], 0.020, 0.21), Basis(al, Vector3.UP, al.cross(Vector3.UP)), trim, S.PAINT, 0.003)
 			if h[2] > 0.1:   # a sill
-				k.board(o + al * ((h[0] + h[1]) * 0.5) + Vector3.UP * (h[2] - 0.022) - out * 0.045, Vector3(h[1] - h[0] + 0.26, 0.044, 0.33), Basis(al, Vector3.UP, al.cross(Vector3.UP)), trim, S.PAINT, 0.006)
+				k.board(o + al * ((h[0] + h[1]) * 0.5) + Vector3.UP * (h[2] - 0.019) - out * 0.045, Vector3(h[1] - h[0] + 0.26, 0.044, 0.33), Basis(al, Vector3.UP, al.cross(Vector3.UP)), trim, S.PAINT, 0.006)
 	# corner boards, and one along the foot
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
