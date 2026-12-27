@@ -80,6 +80,7 @@ static func wall(k: Pen, w: float, h: float, look: int, what: String) -> void:
 		var top: float = h if e[1] == 0.0 else minf(e[1], h)
 		if top > e[0]:
 			k.upright(e[2], -hx, hx, e[0], top, HT, e[3], wide)
+	k.level("of_wall", -hx, hx, -HT, HT, h, Color(GRAY_LOW, 1.0))
 	k.upright("of_wall", -hx, hx, 0.0, h, -HT, Color(GRAY_LOW, 1.0), wide, -1.0)   # (its back, for the light: a facing at the edge of a building has the sun behind it)
 	for sg: float in [-1.0, 1.0]:
 		k.face("of_wall", Vector3(sg * hx, 0, -HT), Vector3(0, 0, HT * 2.0), Vector3(0, h, 0), Vector3(sg, 0, 0), _bands(look)[-1][3])
@@ -193,11 +194,11 @@ static func glass(k: Pen, w: float, h: float, look: int) -> void:
 	var foot := 0.34 if look == 0 else 0.1
 	k.bar(Vector3(0, foot * 0.5, 0), Vector3(w, foot, 0.08), col.lightened(0.12) if look == 0 else col, S.GLOSS, 0.006, 8)
 	k.bar(Vector3(0, foot + 0.02, 0), Vector3(w, 0.04, 0.11), col, S.GLOSS, 0.008)
-	k.bar(Vector3(0, h - 0.04, 0), Vector3(w, 0.08, 0.11), col, S.GLOSS, 0.008, 4)
+	k.bar(Vector3(0, h - 0.04, 0), Vector3(w, 0.08, 0.11), col, S.GLOSS, 0.008)
 	var n := maxi(roundi((w - 0.08) / 1.5), 1)
 	var each := (w - 0.08) / n
 	for i in n + 1:
-		k.bar(Vector3(-hx + 0.04 + each * i, (foot + 0.04 + h - 0.08) * 0.5, 0), Vector3(0.07, h - 0.12 - foot, 0.10), col, S.GLOSS, 0.007, 12)
+		k.bar(Vector3(-hx + 0.04 + each * i, (foot + 0.04 + h - 0.08) * 0.5, 0), Vector3(0.07, h - 0.11 - foot, 0.10), col, S.GLOSS, 0.007)
 	for i in n:
 		var x := -hx + 0.04 + each * (i + 0.5)
 		k.pane(Vector3(x, (foot + 0.04 + h - 0.08) * 0.5, 0), each - 0.06, h - 0.12 - foot, Basis(), Pen.h(i, 2))
@@ -249,10 +250,10 @@ static func ceiling(k: Pen, w: float, d: float, look: int) -> void:
 	k.level("of_wall", -w * 0.5, w * 0.5, -d * 0.5, d * 0.5, 0.16, GRAY_LOW)   # (its back: no sun comes in from above)
 	for sg: float in [-1.0, 1.0]:                                               # the angle it lies on, along the walls
 		k.strip([Vector2(-0.004, 0.03), Vector2(-0.004, 0.0)], -w * 0.5, w * 0.5, ALU.lightened(0.3), S.GLOSS, Basis(Vector3.UP, 0.0 if sg < 0.0 else PI), Vector3(0, 0, sg * d * 0.5))
-	if w < 2.5:   # (a lamp by itself, hung under something: it has sides)
-		for sg: float in [-1.0, 1.0]:
-			k.face("of_wall", Vector3(-w * 0.5, 0, sg * d * 0.5), Vector3(w, 0, 0), Vector3(0, 0.2, 0), Vector3(0, 0, sg), GRAY)
-			k.face("of_wall", Vector3(sg * w * 0.5, 0, -d * 0.5), Vector3(0, 0, d), Vector3(0, 0.2, 0), Vector3(sg, 0, 0), GRAY)
+	var up := 0.2 if w < 2.5 else 0.16   # (its sides; a lamp by itself is hung under something)
+	for sg: float in [-1.0, 1.0]:
+		k.face("of_wall", Vector3(-w * 0.5, 0, sg * d * 0.5), Vector3(w, 0, 0), Vector3(0, up, 0), Vector3(0, 0, sg), GRAY)
+		k.face("of_wall", Vector3(sg * w * 0.5, 0, -d * 0.5), Vector3(0, 0, d), Vector3(0, up, 0), Vector3(sg, 0, 0), GRAY)
 	for i in list.size():
 		var l: Array = list[i]
 		var c := Vector3(l[0].x, 0, l[0].y)
@@ -335,9 +336,11 @@ static func stair(k: Pen, look: int) -> void:
 			pts[i].x = -pts[i].x
 		k.plate(pts, 0.05, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sg * (hx - 0.025), 0, 0)), steel, S.GLOSS)
 	# the underside, for whoever hides below
-	var slope := Vector3(0, STAIR.y, RUN - go)
-	k.face("of_wall", Vector3(-hx + 0.05, low + 0.2, z0 + 0.3), Vector3(STAIR.x - 0.1, 0, 0), slope * 0.95, Vector3(0, -RUN, STAIR.y).normalized(), Color(0.42, 0.44, 0.44, 0.3))
-	k.level("of_wall", -hx + 0.05, hx - 0.05, z0 + RUN - go, -z0, STAIR.y - 0.15, Color(0.42, 0.44, 0.44, 0.3), [], -1.0)
+	var slope := Vector3(0, STAIR.y, RUN - go) * 0.95
+	k.face("of_wall", Vector3(-hx + 0.05, low + 0.2, z0 + 0.3), Vector3(STAIR.x - 0.1, 0, 0), slope, Vector3(0, -RUN, STAIR.y).normalized(), Color(0.42, 0.44, 0.44, 0.3))
+	k.upright("of_wall", -hx + 0.05, hx - 0.05, low + 0.2 + slope.y, STAIR.y - 0.15, z0 + 0.3 + slope.z, Color(0.42, 0.44, 0.44, 0.3))   # (from there up to the landing's own)
+	k.upright("of_wall", -hx, hx, STAIR.y - 0.15, STAIR.y, -z0, Color(0.42, 0.44, 0.44, 0.3))
+	k.level("of_wall", -hx + 0.05, hx - 0.05, z0 + 0.3 + slope.z, -z0, STAIR.y - 0.15, Color(0.42, 0.44, 0.44, 0.3), [], -1.0)
 	# the rail
 	var top := func(z: float) -> float: return minf(0.1 + (z - z0) * STAIR.y / (RUN - go), STAIR.y)
 	var x := side * (hx - 0.025)

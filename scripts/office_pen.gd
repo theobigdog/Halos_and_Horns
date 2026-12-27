@@ -36,7 +36,7 @@ func level(b: String, x0: float, x1: float, z0: float, z1: float, y: float, col:
 		face(b, Vector3(r[0], y, r[2]), Vector3(r[1] - r[0], 0, 0), Vector3(0, 0, r[3] - r[2]), Vector3(0, out, 0), col, Vector2(r[0], r[2]))
 
 
-# A straight strip of any outline (points in y and z, x along it), from x0 to x1: skirtings, rails, frames. Its ends are left open.
+# A straight strip of any outline (points in y and z, x along it), from x0 to x1: skirtings, rails, frames, with its two ends.
 func strip(prof: Array, x0: float, x1: float, col: Color, sub: int, b := Basis(), c := Vector3.ZERO) -> void:
 	var id := Vector2(sub, num())
 	var xf := at * Transform3D(b, c)
@@ -49,6 +49,13 @@ func strip(prof: Array, x0: float, x1: float, col: Color, sub: int, b := Basis()
 		for e: Array in [[x0, p], [x1, p], [x1, q], [x0, q]]:
 			ids.append(solid.add(xf * Vector3(e[0], e[1].x, e[1].y), (xf.basis * n).normalized(), col, Vector2(e[0], e[1].x + e[1].y), id))
 		solid.quad(ids[0], ids[1], ids[2], ids[3])
+	for sg: float in [-1.0, 1.0]:
+		var ends := []                                             # (a fan from its inner corner: at the first point's height, on the last one's wall)
+		var corner := Vector2(prof[0].x, prof[-1].y)
+		for p: Vector2 in ([] if corner.is_equal_approx(prof[0]) or corner.is_equal_approx(prof[-1]) else [corner]) + prof:
+			ends.append(solid.add(xf * Vector3(x0 if sg < 0.0 else x1, p.x, p.y), (xf.basis * Vector3(sg, 0, 0)).normalized(), col, p, id))
+		for i in range(1, ends.size() - 1):
+			solid.tri(ends[0], ends[i], ends[i + 1])
 
 
 # A box of paint or metal: c its middle.
@@ -98,11 +105,11 @@ func meshes() -> Array:
 	return [m if m.get_surface_count() > 0 else null, g]
 
 
-# A thin flat thing seen from both sides (a blind's slat, a strip of film): two faces a millimeter apart, looking along b's z.
+# A thin flat thing seen from both sides (a blind's slat, a strip of film): two faces back to back on the same four corners, looking along b's z.
 func face_two(c: Vector3, w: float, h: float, b: Basis, col: Color, sub := S.GLOSS) -> void:
 	var id := Vector2(sub, num())
 	for s: float in [1.0, -1.0]:
 		var ids := []
 		for q: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-			ids.append(solid.add(at * (c + b * Vector3(q.x * w, q.y * h, s * 0.0007)), (at.basis * b.z * s).normalized(), col, q * Vector2(w, h), id))
+			ids.append(solid.add(at * (c + b * Vector3(q.x * w, q.y * h, 0)), (at.basis * b.z * s).normalized(), col, q * Vector2(w, h), id))
 		solid.quad(ids[0], ids[1], ids[2], ids[3])

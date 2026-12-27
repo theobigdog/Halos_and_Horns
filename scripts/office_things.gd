@@ -64,8 +64,8 @@ static func counter(k: Pen, w: float, look: int) -> void:
 	for b: Array in body:
 		var l: float = b[1] - b[0]
 		var cx: float = (b[0] + b[1]) * 0.5
-		k.bar(Vector3(cx, 0.05, 0), Vector3(l, 0.10, DEEP * 2.0 - 0.14), DARK, S.GLOSS, 0.003, 12)
-		k.bar(Vector3(cx, 0.55, 0), Vector3(l, 0.90, DEEP * 2.0 - 0.04), LAMINATE.darkened(0.15), S.GLOSS, 0.003, 12)
+		k.bar(Vector3(cx, 0.05, 0), Vector3(l, 0.10, DEEP * 2.0 - 0.14), DARK, S.GLOSS, 0.003, 8)
+		k.bar(Vector3(cx, 0.575, 0), Vector3(l, 0.95, DEEP * 2.0 - 0.04), LAMINATE.darkened(0.15), S.GLOSS, 0.003)
 		var n := maxi(roundi(l / 0.95), 1)
 		for i in n:   # veneered panels on the public's side, drawers and doors on the other
 			var x: float = b[0] + l * (i + 0.5) / n
@@ -78,8 +78,8 @@ static func counter(k: Pen, w: float, look: int) -> void:
 	# the top
 	var tops := [[-hx, hx]] if look != 2 else body
 	for b: Array in tops:
-		k.bar(Vector3((b[0] + b[1]) * 0.5, TOP - 0.028, 0), Vector3(b[1] - b[0], 0.052, DEEP * 2.0 + 0.05), CREAM, S.GLOSS, 0.008, 3)
-		k.bar(Vector3((b[0] + b[1]) * 0.5, TOP - 0.028, DEEP + 0.029), Vector3(b[1] - b[0], 0.034, 0.008), Room.BROWN, S.GLOSS, 0.002, 3)
+		k.bar(Vector3((b[0] + b[1]) * 0.5, TOP - 0.028, 0), Vector3(b[1] - b[0], 0.052, DEEP * 2.0 + 0.05), CREAM, S.GLOSS, 0.008)
+		k.bar(Vector3((b[0] + b[1]) * 0.5, TOP - 0.028, DEEP + 0.029), Vector3(b[1] - b[0], 0.034, 0.008), Room.BROWN, S.GLOSS, 0.002)
 	if look == 3:
 		_solid(k, -hole.x * 0.5 - 0.035, hole.x * 0.5 + 0.035, hole.y, TOP, -DEEP, DEEP)
 		for z: float in [DEEP - 0.01, -DEEP + 0.01]:
@@ -120,8 +120,8 @@ static func counter(k: Pen, w: float, look: int) -> void:
 		k.pane(Vector3(cx, (y0 + gap + top) * 0.5, PANE_Z), l - 0.02, top - y0 - gap, Basis(), Pen.h(int(l * 40.0), 5))
 		k.pane_solid(Vector3(cx, (y0 + top) * 0.5, PANE_Z), Vector3(l, top - y0, 0.05))
 	for sg: float in [-1.0, 1.0]:
-		k.bar(Vector3(sg * (hx - 0.012), (TOP + top) * 0.5, PANE_Z), Vector3(0.024, top - TOP, 0.05), Room.BRONZE, S.GLOSS, 0.004, 12)
-	k.bar(Vector3(0, COUNTER.y - 0.04, 0), Vector3(w, 0.08, DEEP * 2.0 + 0.02), Room.PUTTY, S.GLOSS, 0.006, 3)
+		k.bar(Vector3(sg * (hx - 0.012), (TOP + top) * 0.5, PANE_Z), Vector3(0.024, top - TOP + 0.01, 0.05), Room.BRONZE, S.GLOSS, 0.004)
+	k.bar(Vector3(0, COUNTER.y - 0.04, 0), Vector3(w, 0.08, DEEP * 2.0 + 0.02), Room.PUTTY, S.GLOSS, 0.006)
 	_solid(k, -hx, hx, COUNTER.y - 0.08, COUNTER.y, -DEEP, DEEP)
 	if look in [1, 4]:
 		_window_things(k, look)
@@ -192,8 +192,8 @@ static func ticket(k: Pen) -> void:
 		k.lathe(Vector3(sg * 0.076, 1.06, 0), [[0.10, 0.0], [0.10, 0.004], [0.085, 0.008], [0.0, 0.008]], 24, CREAM, S.GLOSS, Basis(Vector3.BACK, -sg * PI * 0.5))
 	k.bar(Vector3(0, 1.41, -0.02), Vector3(0.44, 0.17, 0.014), CREAM, S.GLOSS, 0.004)
 	k.tube([Vector3(0, 1.2, -0.02), Vector3(0, 1.36, -0.02)], 0.012, 8, STEEL, S.METAL)
-	k.words("TAKE A", _on(0, 1.428, -0.0125), 0.046, red, {"weight": 0.2, "gap": 0.24})
-	k.words("NUMBER", _on(0, 1.354, -0.0125), 0.046, red, {"weight": 0.2, "gap": 0.24})
+	k.printed("TAKE A", _on(0, 1.425, -0.0125), 0.052, red, {"weight": 0.17, "gap": 0.26})
+	k.printed("NUMBER", _on(0, 1.349, -0.0125), 0.052, red, {"weight": 0.17, "gap": 0.26})
 	k.cyl(Vector3(0, 0.45, 0), 0.06, 0.9)
 	k.cyl(Vector3(0, 0.02, 0), 0.2, 0.04)
 	k.box(Vector3(0, 1.06, 0.03), Vector3(0.16, 0.38, 0.42))
@@ -262,7 +262,7 @@ static func desk(k: Pen, look: int) -> void:
 	elif look == 2:
 		k.board(Vector3(0, s.y + 0.003, -0.08), Vector3(0.7, 0.006, 0.42), Basis(), Color(0.10, 0.24, 0.17, 1.0), S.GLOSS, 0.002)
 		k.bar(Vector3(0.0, s.y + 0.05, 0.27), Vector3(0.34, 0.075, 0.05), Room.ALU, S.METAL, 0.008)
-		k.words("MANAGEMENT", _on(0, s.y + 0.033, 0.2955), 0.034, INK, {"weight": 0.18, "gap": 0.22, "fit": 0.30})
+		k.printed("MANAGEMENT", _on(0, s.y + 0.030, 0.2955), 0.042, INK, {"weight": 0.16, "gap": 0.26, "fit": 0.31})
 
 
 # The table in the middle of a waiting room: laminate on bent steel, and magazines everybody has read.
@@ -311,7 +311,7 @@ static func shelf(k: Pen, w: float, h: float) -> void:
 		ys.append(y)
 		y += 0.42
 	for n in ys.size():
-		k.bar(Vector3(0, ys[n] - 0.014, 0), Vector3(w - 0.01, 0.028, d - 0.02), col.lightened(0.1), S.GLOSS, 0.004, 3)
+		k.bar(Vector3(0, ys[n] - 0.014, 0), Vector3(w - 0.01, 0.028, d - 0.02), col.lightened(0.1), S.GLOSS, 0.004)
 		_solid(k, -hx, hx, ys[n] - 0.028, ys[n], -d * 0.5, d * 0.5)
 		if n == 0:
 			continue
@@ -380,6 +380,7 @@ static func exit(k: Pen) -> void:
 	var z0 := -s.z * 0.5
 	var gray := Color(0.36, 0.40, 0.40, 1.0)
 	k.upright("of_wall", -hw, hw, 0.0, tall, z0 + 0.012, Color(0.05, 0.05, 0.06, 1.0))
+	k.upright("of_wall", -hw, hw, 0.0, tall, z0 + 0.002, Room.GRAY_LOW, [], -1.0)
 	for sg: float in [-1.0, 1.0]:
 		k.bar(Vector3(sg * (hw + 0.05), (tall + 0.1) * 0.5, 0), Vector3(0.10, tall + 0.1, s.z), Room.FRAME.darkened(0.25), S.GLOSS, 0.008, 8)
 		_solid(k, minf(sg * hw, sg * (hw + 0.1)), maxf(sg * hw, sg * (hw + 0.1)), 0.0, tall + 0.1, z0, -z0)
@@ -447,6 +448,7 @@ static func complaints(k: Pen) -> void:
 	for sg: float in [-1.0, 1.0]:
 		k.bar(Vector3(sg * (hx - 0.04), 1.6, 0), Vector3(0.08, 1.12, 0.2), STEEL, S.GLOSS, 0.008)
 	k.bar(Vector3(0, 2.22, 0), Vector3(s.x, 0.30, 0.3), STEEL.darkened(0.1), S.GLOSS, 0.016)
+	k.bar(Vector3(0, 1.57, 0.0), Vector3(s.x - 0.12, 1.06, 0.03), Room.ALU.darkened(0.3), S.GLOSS, 0.003)   # (behind the shutter's slats)
 	for j in 17:
 		k.strip([Vector2(1.047 + 0.061 * j, 0.02), Vector2(1.058 + 0.061 * j, 0.034), Vector2(1.094 + 0.061 * j, 0.034), Vector2(1.106 + 0.061 * j, 0.02)], -hx + 0.08, hx - 0.08, Room.ALU, S.METAL)
 	k.words("COMPLAINTS", _on(0, 2.16, 0.151), 0.13, CREAM, {"weight": 0.17, "gap": 0.26})
@@ -491,7 +493,7 @@ static func plant(k: Pen, tall := 2.0, leaves := 13) -> void:
 				var t := r / 6.0
 				var u := c / 2.0 - 1.0
 				var wd := wide * sin(PI * pow(clampf(t * 0.97 + 0.03, 0.0, 1.0), 0.75)) * u
-				var p := elbow + dir * long * (t * cos(droop * t)) + Vector3.UP * long * (0.42 * t - droop * 0.62 * t * t) + side * wd + Vector3.UP * absf(u) * 0.028 * (1.0 - t) - Vector3.UP * 0.0012 * (1.0 - face_up)
+				var p := elbow + dir * long * (t * cos(droop * t)) + Vector3.UP * long * (0.42 * t - droop * 0.62 * t * t) + side * wd + Vector3.UP * absf(u) * 0.028 * (1.0 - t)
 				return [p, (green if c != 2 else green.lightened(0.22)), Vector2(wd, t * long)],
 				Vector3.UP * face_up, S.GLOSS)
 	k.cyl(Vector3(0, 0.26, 0), 0.31, 0.52)
