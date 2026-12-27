@@ -8,8 +8,9 @@
 #                                 r how light, g ash lying on it, b rust or grime, a cracks and joints (they glow close to the lava)
 #   KIT_close.res                 what it is like from close by, where stone won't do (OWN_GRAIN)
 # NAME is the kind, with _0, _1 ... after it where a look is another shape (SHAPES). Every corner carries CUSTOM0, how its part is turned
-# (a quaternion), and a colour: r its part lighter or darker, g may it glow at the lava (1 its foot too, 0.5 only its cracks), b what it is
-# made of (0 stone, 0.5 bone, 1 wood), a how open it is where it stands. They stand with their y = 0 at the ground's 0, the lava at LAVA.
+# (a quaternion), and a colour: r its part lighter or darker, g may it glow at the lava (1 its foot too, 0.5 only its cracks;
+# 0.008: wood that looks into a room), b what it is made of (0 stone, 0.5 bone, 1 wood), a how open it is where it stands. They stand with
+# their y = 0 at the ground's 0, the lava at LAVA.
 # Every number here is a first guess.
 extends RefCounted
 
@@ -29,16 +30,19 @@ const KINDS := {
 	"lava_tube_w": "Lava tube (thick blocks)",
 	"lava_tube_e": "Lava tube (thin flows)",
 	"lava_tube_n": "Lava tube (small columns)",
+	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
 }
 const KIT := {"basalt_hill": "basalt", "basalt_ring": "basalt", "basalt_tall": "basalt", "basalt_road": "basalt",    # whose pictures a kind wears
-		"backbone_road_west": "bone", "backbone_road_east": "bone", "backbone_road_skull": "bone", "lava_tube_w": "tube_w", "lava_tube_e": "tube_e", "lava_tube_n": "tube_n"}
+		"backbone_road_west": "bone", "backbone_road_east": "bone", "backbone_road_skull": "bone", "lava_tube_w": "tube_w", "lava_tube_e": "tube_e", "lava_tube_n": "tube_n",
+		"picker_shack": "wood"}
 const SHAPES := {                # kinds whose looks are shapes, not colours: kind -> their names (a road: its stretches, in the order one walks them)
 	"backbone_road_west": ["By the stump, with a bend", "With three steps", "Between columns", "The far end"],
 	"backbone_road_east": ["From the broad end, on two posts", "The middle", "Down to the ground"],
 	"backbone_road_skull": ["By the columns", "With four steps"],
 	"lava_tube_w": ["As it fell in"], "lava_tube_e": ["As it fell in"], "lava_tube_n": ["As it fell in"],
+	"picker_shack": ["Four ribs round the door", "Hides on the roof", "A long plank to the door"],
 }
-const WALK_IN := ["lava_tube_w", "lava_tube_e", "lava_tube_n"]    # kinds one lives in: made to fit, so they can't be resized
+const WALK_IN := ["lava_tube_w", "lava_tube_e", "lava_tube_n", "picker_shack"]    # kinds one lives in: made to fit, so they can't be resized
 const BASALT_LOOKS := ["Hot at the foot", "Gone cold", "Under ash"]
 # by look: [how much the cracks and the foot glow, how much more ash lies on it]
 const LOOK := [[1.0, 0.0], [0.0, 0.0], [0.6, 0.6]]
@@ -50,9 +54,9 @@ const COLORS := {
 	"ash": [Color("#8f8984"), Color("#a19a90"), Color("#837c76")],
 }
 # how the close-up grain is laid on, in each part's own axes (times a metre): stone and bone the same all round (a bone's own fibres run
-# another way in each part, and its picture has them), wood in streaks along its length (z: boards are sculpted lying that way)
-const GRAIN := [Vector3(1.7, 1.7, 1.7), Vector3(2.1, 2.1, 2.1), Vector3(4.2, 4.2, 0.42)]
-const OWN_GRAIN := ["bone"]      # kits with a close-up picture of their own (KIT_close.res), not the stone's
+# another way in each part, and its picture has them), wood in fibres along its length (z: boards are sculpted lying that way)
+const GRAIN := [Vector3(1.7, 1.7, 1.7), Vector3(2.1, 2.1, 2.1), Vector3(1.4, 1.4, 0.05)]
+const OWN_GRAIN := ["bone", "wood"]      # kits with a close-up picture of their own (KIT_close.res), not the stone's
 const EMBER := Color("#ff6a2c")
 const EMBER_GLOW := 2.4
 const LAVA_LIGHT := 1.0         # the lava's own light on what stands in it
@@ -205,11 +209,12 @@ void fragment() {
 		vec3 w = pow(abs(n), vec3(5.0));
 		w /= w.x + w.y + w.z;
 		vec3 q = gp;
+		vec3 drawn = lay[of] / lay[of].x;       // (drawn out along the board, it slopes that much less that way)
 		mat2 r = mat2(1.0);
 		vec3 a = bit(q.zy, dx.zy, dy.zy, r);
 		vec3 b = bit(q.xz + 0.37, dx.xz, dy.xz, r);
 		vec3 c = bit(q.xy + 0.71, dx.xy, dy.xy, r);
-		n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 1.1 * near);
+		n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * drawn * 1.1 * near);
 		float g = (a.b * w.x + b.b * w.y + c.b * w.z) * near;
 		// (and finer still from a step or two away, where the picture itself goes soft)
 		float touch = 1.0 - smoothstep(1.2, 4.5, -VERTEX.z);
@@ -223,8 +228,8 @@ void fragment() {
 			a = bit(q.zy, dx.zy, dy.zy, r);
 			b = bit(q.xz + 0.37, dx.xz, dy.xz, r);
 			c = bit(q.xy + 0.71, dx.xy, dy.xy, r);
-			n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 0.9 * touch);
-			g += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.85 * touch;
+			n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * drawn * 0.9 * touch);
+			g += (a.b * w.x + b.b * w.y + c.b * w.z) * (of == 2 ? 1.9 : 0.85) * touch;
 		}
 		light += g * 0.55;
 		// (the edges of what lies on it follow the grain, instead of blurring)
@@ -249,6 +254,13 @@ void fragment() {
 	ALBEDO = c;
 	AO = open;
 	NORMAL = normalize((VIEW_MATRIX * vec4(up3, 0.0)).xyz);
+	// (wood that looks into a room, marked by the building tool: whether the sun gets there is asked a hand's breadth farther in, or it
+	// shines through where boards two fingers thick meet. The outer boards' sides: only for one who stands in the room)
+	vec3 eye = abs(op - VERTEX * mat3(VIEW_MATRIX * MODEL_MATRIX));
+	if (of == 2 && part.y > 0.004 && (part.y < 0.0098 || part.y < 0.0137 && max(eye.x, eye.z) < 1.9)) {
+		vec3 way = vec3(op.x * -0.7, mix(0.15, -1.0, smoothstep(1.0, 3.6, op.y)), op.z * -0.6);
+		LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * MODEL_MATRIX * vec4(way / max(length(way), 1.0) * 0.16, 0.0)).xyz;
+	}
 	ROUGHNESS = 0.92 - 0.16 * smoothstep(0.5, 0.9, light) * (1.0 - k.g);
 	SPECULAR = 0.28;
 	// what the lava does to it: its light from below, the cracks and joints glowing through close over it, its foot red hot
@@ -257,6 +269,6 @@ void fragment() {
 	hot = max(hot, foot * 0.48);
 	float breath = 0.88 + 0.12 * sin(TIME * 0.7 + op.y * 1.3 + op.x * 0.7);
 	EMISSION = mix(ember * vec3(0.55, 0.16, 0.08), mix(ember, vec3(1.0, 0.62, 0.2), smoothstep(0.75, 1.0, hot)), smoothstep(0.15, 0.7, hot)) * hot * ember_glow * breath;
-	EMISSION += c * vec3(1.0, 0.30, 0.07) * lava_light * exp(-high * 0.9) * clamp(0.62 - 0.5 * up, 0.0, 1.0) * (0.35 + 0.65 * f.a) * step(0.01, part.y);
+	EMISSION += c * vec3(1.0, 0.30, 0.07) * lava_light * exp(-high * 0.9) * clamp(0.62 - 0.5 * up, 0.0, 1.0) * (0.35 + 0.65 * f.a) * step(0.005, part.y);
 }
 """

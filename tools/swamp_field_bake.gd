@@ -44,6 +44,135 @@ func _initialize() -> void:
 	quit()
 
 
+# A kit may say how many triangles each of its parts is to have, version by version (its json's "parts": name -> [middle x, middle z,
+# half x, half z, [High, Low, far, farther]]). All of them at once share them out by size: a few thousand between forty boards, and some get
+# hundreds, some none. So each is thinned by itself, always out of the full one (a thin board skinned coarser falls apart), and swells again
+# by what it lost: a corner taken away always leaves less of a thin thing. -1: not thinned at all, built corner by corner by the sculpting
+# tool (KIT_built.json, name -> version -> [corners, normals, triangles]).
+func _plainer_file(j: Dictionary) -> bool:
+	return not j.has("parts")
+
+
+func _version(name: String, j: Dictionary, k: int, a: Array, want: int) -> Array:
+	if not j.has("parts"):
+		return super(name, j, k, a, want)
+	if _parts.is_empty():
+		_take_apart(j["parts"], a)
+		_built_parts = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + "_built.json")) if FileAccess.file_exists(RAW + name + "_built.json") else {}
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var x := PackedInt32Array()
+	var said := []
+	for p: String in j["parts"]:
+		var goal := int(j["parts"][p][4][k])
+		if goal == 0:
+			continue
+		var at := v.size()
+		var full := _holds(_parts[p][Mesh.ARRAY_VERTEX], _parts[p][Mesh.ARRAY_INDEX])
+		var off := 0.0
+		var now := 0
+		if goal < 0:
+			var b: Array = _built_parts[p][str(k)]
+			var bv := PackedVector3Array()
+			for i in range(0, b[0].size(), 3):
+				bv.append(Vector3(b[0][i], b[0][i + 1], b[0][i + 2]))
+				n.append(Vector3(b[1][i], b[1][i + 1], b[1][i + 2]))
+			v.append_array(bv)
+			for i in b[2]:
+				x.append(int(i) + at)
+			now = b[2].size() / 3
+			off = _holds(bv, PackedInt32Array(b[2])) / full - 1.0
+		else:
+			var got := _part(_parts[p], goal, full)
+			var pv: PackedVector3Array = _parts[p][Mesh.ARRAY_VERTEX]
+			var pn: PackedVector3Array = _parts[p][Mesh.ARRAY_NORMAL]
+			off = _holds(pv, got) / full - 1.0
+			var swell := clampf(-off * full / maxf(_area(pv, got), 0.0001), -0.002, 0.007)
+			var mine := {}
+			for i in got:
+				if not mine.has(i):
+					mine[i] = v.size()
+					v.append(pv[i] + pn[i] * swell)
+					n.append(pn[i])
+				x.append(mine[i])
+			now = got.size() / 3
+			off = _holds(v, x.slice(x.size() - got.size())) / full - 1.0
+		if (goal > 0 and now > goal * 1.15 + 4) or absf(off) > [0.06, 0.10, 0.18, 0.30][k]:
+			said.append("%s %d%s, %+.0f %%" % [p, now, " for %d" % goal if goal > 0 else "", off * 100.0])
+	print("   %s %d: %d triangles; off by more than a little: %s" % [name, k, x.size() / 3, ", ".join(said) if not said.is_empty() else "none"])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	return [out, x]
+
+
+var _built_parts := {}
+var _parts := {}       # part -> its own arrays
+
+
+func _take_apart(parts: Dictionary, a: Array) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var names := parts.keys()
+	var of := PackedInt32Array()          # (whose each corner is, and which of its own)
+	var now := PackedInt32Array()
+	of.resize(v.size())
+	now.resize(v.size())
+	var last := 0
+	for i in v.size():
+		for t in names.size():
+			var q: Array = parts[names[(last + t) % names.size()]]
+			if absf(v[i].x - q[0]) < q[2] and absf(v[i].z - q[1]) < q[3]:
+				last = (last + t) % names.size()
+				break
+		of[i] = last
+	for m in names.size():
+		var pv := PackedVector3Array()
+		var pn := PackedVector3Array()
+		var px := PackedInt32Array()
+		for i in v.size():
+			if of[i] == m:
+				now[i] = pv.size()
+				pv.append(v[i])
+				pn.append(n[i])
+		for i in range(0, idx.size(), 3):
+			if of[idx[i]] == m:
+				px.append(now[idx[i]])
+				px.append(now[idx[i + 1]])
+				px.append(now[idx[i + 2]])
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = pv
+		b[Mesh.ARRAY_NORMAL] = pn
+		b[Mesh.ARRAY_INDEX] = px
+		_parts[names[m]] = b
+
+
+# One part, in as few or as many rounds as leave the most of it
+func _part(a: Array, goal: int, full: float) -> PackedInt32Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var best := PackedInt32Array()
+	var least := INF
+	for rounds in [1, 2, 4]:
+		var now := idx
+		for step in range(1, rounds + 1):
+			var st := SurfaceTool.new()
+			st.create_from_arrays([v, a[Mesh.ARRAY_NORMAL], null, null, null, null, null, null, null, null, null, null, now], Mesh.PRIMITIVE_TRIANGLES)
+			var got := st.generate_lod(0.6, 3 * int(maxf(goal, idx.size() / 3.0 * pow(goal * 3.0 / idx.size(), float(step) / rounds))))
+			if got.size() > 0:
+				now = got
+		var bad := absf(_holds(v, now) / full - 1.0) + maxf(0.0, now.size() / 3.0 / goal - 1.1)
+		if bad < least:
+			least = bad
+			best = now
+		if least < 0.02:
+			break
+	return best
+
+
 # What a whole sculpt (a lava tube) is to bump into, thinned out: its triangles' corners one after the other, for swamp_field_build.py
 # (--solids: only that).
 func _solid_thinned(name: String) -> void:

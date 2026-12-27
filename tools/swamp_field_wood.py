@@ -9,6 +9,7 @@ import os
 
 import numpy as np
 import torch
+from scipy.ndimage import median_filter
 
 import ash_sculpt as A
 from ash_sculpt import BIG, T, fbm, sm, smax, smin
@@ -71,12 +72,13 @@ class Wood(Kit):
       hide             1.0 x 1.1                    (0, 0.03, 0)        its underside; +z up the roof
       hook             0.10 x 0.20                  (0, 0.03, 0.11)     where its spike goes in; -z down
       hang_a, b, c     0.6 to 0.7 long              (0, y, top)         HANG[name]: the end of its cord; -z down
+      stone            1.0 across, 0.80 high        (0, 0.80, 0)        the middle of its top: the foot of a basalt column, to step on
       lash             round a post, 0.12 high      (0, LASH_Y, 0)      its middle, the post runs along z; scale it to what it holds"""
     MID = 0.062
     BEAM_Y, POLE_Y, POST_Y, LASH_Y, RIB_X = 0.105, 0.085, 0.185, 0.19, -0.185
     HANG = {"hang_a": (0.0, 0.065, 0.32), "hang_b": (0.0, 0.065, 0.33), "hang_c": (0.0, 0.065, 0.34)}
     # what the shader is to take each for (swamp_field_build.py: STONE, BONE, WOOD), where it is not wood
-    STUFF = {"rib": "bone", "skull": "bone", "blade": "bone", "hide": "bone", "hang_a": "bone", "hang_b": "bone", "hang_c": "bone", "lash": "bone", "hook": "stone"}
+    STUFF = {"stone": "stone", "rib": "bone", "skull": "bone", "blade": "bone", "hide": "bone", "hang_a": "bone", "hang_b": "bone", "hang_c": "bone", "lash": "bone", "hook": "stone"}
 
     # length, width, thickness; bow, twist, cup, sweep; how ragged each end is (-z, +z) and how much askew; what splits run in: (end, where across, how
     # long, how open); how much of each edge is bark-side round (-x, +x); knots (x, z, r, 1 a hole); gnawed (side, from, to); where its heart was (x, y, slope)
@@ -120,10 +122,271 @@ class Wood(Kit):
 
     h = 0.010
     shut = 0.009
-    coarser = (2, 3, 4)       # (thin boards: skinned any coarser they are gone)
-    tris = 7000
-    tex = 1536
+    STEP = 1.70 / 1.00        # (the stepping stone is the foot of a basalt column of swamp_field.py, this much smaller: 1 m across the flats)
+    coarser = ()              # (thin boards: skinned any coarser they are gone. Every version is thinned out of the full one, part by part)
+    tris = 0
+    tex = 2048
     ao = 0.25
+    # how many triangles each version of a part gets, thinned out of the sculpt: High, Low, from about 20 m, from about 50 m. (0: none; -1: none thinned out,
+    # it is built: built() below. A thin board thinned to 150 triangles lost a fifth of itself and let light through: its outline is what counts)
+    GOALS = {"board": (-1, -1, -1, -1), "batten": (-1, -1, -1, -1), "shake": (-1, -1, -1, -1), "beam": (140, 56, -1, -1), "pole": (120, 48, -1, -1), "post": (640, 220, 70, -1),
+             "bracket": (170, 70, 28, 28), "rib": (280, 120, 48, 48), "skull": (760, 280, 100, 100), "blade": (300, 120, 48, 48), "hide": (520, 200, 80, 80), "hook": (56, 24, 0, 0),
+             "hang": (220, 80, 24, 0), "lash": (300, 120, 48, 48), "stone": (420, 160, 60, 30)}
+    # how a built board is cut: [points of each ragged end, points along both its sides together], a version each
+    CUTS = {"board_40": ((10, 14), (5, 4), (2, 2), (2, 0)), "board_35": ((10, 12), (5, 4), (2, 2), (2, 0)), "board_28": ((10, 10), (5, 3), (2, 2), (2, 0)), "board_20": ((9, 8), (4, 2), (2, 1), (2, 0)),
+            "board_12": ((9, 5), (4, 2), (2, 0), (2, 0)), "batten": ((4, 4), (2, 2), (2, 0), (2, 0)), "shake": ((7, 2), (4, 0), (2, 0), (2, 0))}
+
+    def goals(self):
+        return {k: [*c[:4], list(next(g for n, g in self.GOALS.items() if k.startswith(n)))] for k, c in self.PARTS.items()}
+
+    # ------------------------------------------------ built, not thinned out
+
+    def bent(self, name, Q):
+        """straight() the other way round: where a place on the unwarped board really is"""
+        o = self.of[name]
+        L, W, H = o["size"]
+        x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]
+        u, o_ = z / (L / 2), torch.zeros_like(z)
+        bow, twist, cup, sweep = o["bend"]
+        y = y + bow * (u * u - 0.33) + twist * u * x + cup * ((x / (W / 2)) ** 2 - 0.33) + 0.0025 * noise(torch.stack([x * 3, o_, z * 1.6], -1), o["seed"] + 1)
+        return torch.stack([x + sweep * (u * u - 0.33) + 0.004 * noise(torch.stack([o_, o_, z * 1.3], -1), o["seed"]), y + self.MID, z], -1)
+
+    def outline(self, name):
+        """how a board or a shake is cut, looked at from its good side: [z, where its left and its right edge are there], and [x, where it ends there] for its -z and its +z end"""
+        shake = name in self.SHAKES
+        o = self.of[name]
+        if shake:
+            W, L, H = self.of[name]["size"]
+        else:
+            L, W, H = self.of[name]["size"]
+        x, z = torch.arange(-W / 2 - 0.012, W / 2 + 0.012, 0.003, device=A.DEV), torch.arange(-L / 2 - 0.012, L / 2 + 0.012, 0.004, device=A.DEV)
+        X, Z = torch.meshgrid(x, z, indexing="ij")
+        X, Z = X.reshape(-1), Z.reshape(-1)
+        if shake:
+            P = torch.stack([X, 0.02 + 0.5 * (H + (0.019 - H) * (Z / L + 0.5)), Z], -1)
+        else:
+            P = self.bent(name, torch.stack([X, 0 * X, Z], -1))
+        D = torch.cat([self.part(name, P[c]) for c in A.chunks(len(P), A.AT_ONCE)]).reshape(len(x), len(z)).cpu().numpy() < 0
+        x, z = x.cpu().numpy(), z.cpu().numpy()
+        c = D.any(0)
+        first = lambda m, ax: (np.argmax(m, ax), m.shape[ax] - 1 - np.argmax(np.flip(m, ax), ax))
+        (l, h), ends = first(D, 0), first(D, 1)
+        z_, left, right = z[c], x[l[c]], x[h[c]]
+        tips = []
+        for i, sg in enumerate((-1, 1)):                 # (from corner to corner, and not on down its sides)
+            reach = (o["ragged"] if shake else sum(abs(v) for v in o["ends"][i])) + 0.02
+            j = int(np.abs(z_ - sg * (L / 2 - reach)).argmin())
+            r = (x > left[j] + 0.005) & (x < right[j] - 0.005)
+            t, v = x[r].copy(), z[ends[i][r]].copy()
+            t[0], t[-1] = left[j], right[j]
+            tips.append((t, v))
+        return (z_, left, right), tips
+
+    def widths(self, name, z, y):
+        """where a board's left and right edge are at these z, so far above or below its middle (where the tree's own outside is left, it is wider underneath: that reaches under the next)"""
+        L, W, H = self.of[name]["size"]
+        x = torch.arange(-W / 2 - 0.012, W / 2 + 0.012, 0.002, device=A.DEV)
+        Z = T(z)
+        X = x[:, None].expand(len(x), len(Z)).reshape(-1)
+        P = self.bent(name, torch.stack([X, 0 * X + y, Z[None].expand(len(x), len(Z)).reshape(-1)], -1))
+        D = (torch.cat([self.part(name, P[c]) for c in A.chunks(len(P), A.AT_ONCE)]).reshape(len(x), len(Z)) < 0).cpu().numpy()
+        x = x.cpu().numpy()
+        some = D.any(0)                                 # (a chip can go right through a batten there)
+        return np.where(some, x[np.argmax(D, 0)], np.nan), np.where(some, x[len(x) - 1 - np.argmax(D[::-1], 0)], np.nan)
+
+    @staticmethod
+    def cut(t, v, n, keep=()):
+        """the n points of a line v(t) that hold it best (its ends always, and those of `keep`): always the one that is most missed next"""
+        k = sorted({0, len(t) - 1, *keep})
+        while len(k) < min(n, len(t)):
+            off = np.abs(v - np.interp(t, t[k], v[k]))
+            k = sorted({*k, int(off.argmax())})
+            if off.max() < 0.0012:
+                break
+        return k
+
+    @staticmethod
+    def ears(p, ring):
+        """an outline cut into triangles: always the best shaped of those that can be cut off next (as if boards were six times shorter: they should reach across it)"""
+        q = p * [1.0, 1 / 6.0]
+        area = lambda i, j, k: (q[j, 0] - q[i, 0]) * (q[k, 1] - q[i, 1]) - (q[j, 1] - q[i, 1]) * (q[k, 0] - q[i, 0])
+        r = list(ring)
+        way = np.sign(sum(q[a, 0] * q[b, 1] - q[b, 0] * q[a, 1] for a, b in zip(r, r[1:] + r[:1])))
+        out = []
+        while len(r) > 3:
+            best, good = None, -1.0
+            for m in range(len(r)):
+                i, j, k = r[m - 1], r[m], r[(m + 1) % len(r)]
+                s = area(i, j, k) * way
+                if s <= 1e-9 or any(area(i, j, o) * way >= 0 and area(j, k, o) * way >= 0 and area(k, i, o) * way >= 0 for o in r if o not in (i, j, k)):
+                    continue
+                e = sum(((q[u] - q[v]) ** 2).sum() for u, v in ((i, j), (j, k), (k, i)))
+                if s / e > good:
+                    best, good = m, s / e
+            if best is None:                               # (three of them in one line: nothing lost by taking it off)
+                best = int(np.argmin([abs(area(r[m - 1], r[m], r[(m + 1) % len(r)])) for m in range(len(r))]))
+            out.append((r[best - 1], r[best], r[(best + 1) % len(r)]))
+            del r[best]
+        return out + [tuple(r)]
+
+    def built(self, name, ends, sides):
+        """a board or a shake as an outline with a thickness: corners, normals, triangles (clockwise from outside, as Godot has them)"""
+        shake = name in self.SHAKES
+        (z, left, right), tips = self.outline(name)
+        if ends < 9:                                       # (from farther off: no chip in an edge may pull the whole edge in)
+            left, right = [median_filter(e, 45 if not shake else 15, mode="nearest") for e in (left, right)]
+        o = self.of[name]
+        L, H = (o["size"][1], o["size"][2]) if shake else (o["size"][0], o["size"][2])
+        # the two ends, as they broke
+        tip = []
+        for (x, v), sg in zip(tips, (-1, 1)):
+            k = self.cut(x, v, 2 if shake and sg > 0 else ends)
+            p = np.stack([x[k], v[k]], -1)
+            if ends == 2:                                  # (from far off: straight, where it is on average)
+                p[:, 1] = v.mean()
+            tip.append(p)
+        # between them two lines that no tooth reaches, and what the sides need there
+        deep = [tip[0][:, 1].max() + 0.035, tip[1][:, 1].min() - 0.035]
+        if shake:
+            deep = [max(deep[0], -0.25), None]
+        a = [i for i, d in enumerate(deep) if d is not None] if ends > 2 else []
+        lo, hi = (deep[0] if 0 in a else tip[0][:, 1].max()), (deep[1] if 1 in a else tip[1][:, 1].min())
+        m = np.flatnonzero((z >= lo) & (z <= hi))
+        chain, need = [[], []], []
+        t = z[m]
+        ks = [{0, len(m) - 1}, {0, len(m) - 1}]
+        for _ in range(sides):
+            off = [np.abs(e[m] - np.interp(t, t[sorted(k)], e[m][sorted(k)])) for e, k in zip((left, right), ks)]
+            s = int(off[1].max() > off[0].max())
+            if off[s].max() < 0.0025:                      # (straight enough: shorter pieces of it, for the shade between it and the others)
+                gap = [np.diff(sorted(k)).max() for k in ks]
+                s = int(gap[1] > gap[0])
+                k = sorted(ks[s])
+                i = int(np.diff(k).argmax())
+                ks[s].add((k[i] + k[i + 1]) // 2)
+            else:
+                ks[s].add(int(off[s].argmax()))
+        for s, e in enumerate((left, right)):
+            k = sorted(ks[s])
+            if 0 not in a:
+                k = k[1:]
+            if 1 not in a:
+                k = k[:-1]
+            chain[s] = np.stack([e[m][k], t[k]], -1)
+        ring = np.concatenate([tip[0], chain[1], tip[1][::-1], chain[0][::-1]])        # (round it, from its -z left corner by the right side)
+        n0, nr, n1, nl = len(tip[0]), len(chain[1]), len(tip[1]), len(chain[0])
+        T0 = list(range(n0))
+        R = list(range(n0, n0 + nr))
+        T1 = list(range(n0 + nr, n0 + nr + n1))[::-1]      # (from left to right)
+        Lf = list(range(n0 + nr + n1, len(ring)))[::-1]
+        if not (0 in a) and len(T0) > 2 or not (1 in a) and len(T1) > 2:
+            raise ValueError(name)
+        flat = self.ears(ring, list(range(len(ring))))
+        under = flat if not shake else self.ears(ring, T0 + [R[0], Lf[0]]) if 0 in a else []
+        n = len(ring)
+        wall = [(i, (i + 1) % n) for i in range(n)]
+        if shake:
+            wall = [w for w in wall if not (w[0] in T1 and w[1] in T1)]
+        # its good side, its other side, its rim
+        if shake:
+            u = ring[:, 1] / L + 0.5
+            hi_ = 0.02 + H + (0.019 - H) * u - 0.002
+            top, bot = [np.stack([ring[:, 0], y, ring[:, 1]], -1) for y in (hi_, 0 * hi_ + 0.0205)]
+        else:
+            # (each side as wide as it is: its corners keep their share of the way across)
+            c = np.clip(ring[:, 1], *[sg * (L / 2 - sum(abs(v) for v in o["ends"][i]) - 0.02) for i, sg in enumerate((-1, 1))])
+            l, r = np.interp(c, z, left), np.interp(c, z, right)
+            sides_ = []
+            for sg in (1, -1):
+                l2, r2 = self.widths(name, c, sg * H * 0.28)
+                l2, r2 = np.where(np.isnan(l2), l, l2), np.where(np.isnan(r2), r, r2)
+                x2 = l2 + (ring[:, 0] - l) / (r - l) * (r2 - l2)
+                sides_.append(self.bent(name, T(np.stack([x2, 0 * x2 + sg * (H / 2 - 0.0024), ring[:, 1]], -1))).cpu().numpy())
+            top, bot = sides_
+        V, N, F = [], [], []
+
+        def face(p, f, way):
+            """triangles over the same corners p, looking `way`"""
+            f = np.array(f)
+            used, f = np.unique(f, return_inverse=True)
+            f = f.reshape(-1, 3)
+            q = p[used]
+            g = np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]])
+            wrong = np.full(len(f), (g * way).sum() > 0)      # (all of them or none: the outline was cut up one way round)
+            f = np.where(wrong[:, None], f[:, ::-1], f)
+            g = np.where(wrong[:, None], g, -g)
+            nr_ = np.zeros_like(q)
+            for c in range(3):
+                np.add.at(nr_, f[:, c], g)
+            at = sum(len(v) for v in V)
+            V.append(q)
+            N.append(nr_ / np.maximum(np.linalg.norm(nr_, axis=1, keepdims=True), 1e-9))
+            F.append(f + at)
+        face(top, flat, np.array([0, 1.0, 0]))
+        if under:
+            face(bot, under, np.array([0, -1.0, 0]))
+        mid = ring.mean(0)
+        for i, j in wall:
+            d = ring[j] - ring[i]
+            face(np.stack([top[i], top[j], bot[j], bot[i]]), [(0, 1, 2), (0, 2, 3)], np.array([d[1], 0.0, -d[0]]))
+        return np.concatenate(V), np.concatenate(N), np.concatenate(F)
+
+    def tube(self, name, around, along, caps=True):
+        """a log from far off: so many corners round it, so many pieces long"""
+        o = self.of[name]
+        L, R0 = o["size"][0], o["size"][1]
+        z = np.linspace(-L / 2 + 0.06, L / 2 - 0.06, along + 1)          # (measured a little way in from its rough ends)
+        many = 36                                 # (all round, for how thick it really is: a square in a circle would come out thin)
+        th = np.arange(many) * 2 * math.pi / many + 0.3 + (math.pi / 4 if around == 4 else 0.0)
+        r = np.linspace(0.3 * R0, 1.9 * R0, 60)
+        V = []
+        for c in z:
+            G = np.stack([np.outer(np.cos(th), r), np.outer(np.sin(th), r), np.full((many, len(r)), c)], -1).reshape(-1, 3)
+            mid = -self.upright(name, T([[0.0, 0.0, c]]))[0].cpu().numpy()           # (upright() the other way round)
+            G[:, :2] += mid[:2]
+            d = self.part(name, T(G)).cpu().numpy().reshape(many, -1)
+            R = r[np.argmax(d > 0, axis=1)]
+            own = R[::many // around]
+            area = lambda q: 0.5 * math.sin(2 * math.pi / len(q)) * (q * np.roll(q, 1)).sum()
+            own = own * math.sqrt(area(R) / area(own))
+            V.append(np.stack([np.cos(th[::many // around]) * own + mid[0], np.sin(th[::many // around]) * own + mid[1], np.full(around, c + 0.04 * (-1 if c == z[0] else c == z[-1]))], -1))
+        V = np.concatenate(V)
+        F = []
+        for k in range(along):
+            for i in range(around):
+                a, b = k * around + i, k * around + (i + 1) % around
+                F += [(a, b, a + around), (b, b + around, a + around)]
+        if caps:
+            F += [(0, i + 1, i) for i in range(1, around - 1)] + [(along * around, along * around + i, along * around + i + 1) for i in range(1, around - 1)]
+        F = np.array(F)
+        mid = V.reshape(along + 1, around, 3).mean(1).repeat(around, 0)
+        N = V - mid
+        g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        out = V[F].mean(1) - V.mean(0) * [1, 1, 0] - np.stack([0 * F[:, 0], 0 * F[:, 0], V[F].mean(1)[:, 2] * (np.ptp(V[F][:, :, 2], axis=1) > 0.05)], -1)
+        F = np.where(((g * out).sum(1) > 0)[:, None], F[:, ::-1], F)
+        return V, N / np.linalg.norm(N, axis=1, keepdims=True), F
+
+    FAR = {"beam": {2: (4, 1), 3: (4, 1)}, "pole": {2: (4, 1), 3: (3, 1)}, "post": {3: (4, 2)}}
+
+    def extras(self, raw):
+        """every version that is built, in the kit's own places: wood_built.json, part -> version -> [corners, normals, triangles], for swamp_field_bake.gd"""
+        out = {}
+        for name, c in self.PARTS.items():
+            cuts = next((v for k, v in self.CUTS.items() if name.startswith(k)), None)
+            far = next((v for k, v in self.FAR.items() if name.startswith(k)), {})
+            for k in range(4):
+                if cuts is not None:
+                    V, N, F = self.built(name, *cuts[k])
+                elif k in far:
+                    V, N, F = self.tube(name, *far[k], caps=k < 3)
+                else:
+                    continue
+                V = V + np.array([c[0], 0.0, c[1]])
+                out.setdefault(name, {})[str(k)] = [np.round(V.reshape(-1), 5).tolist(), np.round(N.reshape(-1), 4).tolist(), F.reshape(-1).tolist()]
+        with open(os.path.join(raw, "wood_built.json"), "w") as fh:
+            json.dump(out, fh)
+        for k in range(4):
+            print("   built, version %d: %s" % (k, "  ".join("%s %d" % (n, len(v[str(k)][2]) // 3) for n, v in out.items() if str(k) in v)), flush=True)
 
     def __init__(self):
         super().__init__()
@@ -604,6 +867,21 @@ class Wood(Kit):
 
     # ------------------------------------------------
 
+    def basalt(self):
+        if self._basalt is None:
+            self._basalt = A.PIECES["basalt"]()
+        return self._basalt
+
+    _basalt = None
+
+    def as_column(self, P):
+        """a place on the stepping stone, in the basalt kit"""
+        c = self.basalt().PARTS["col_e"]
+        return torch.stack([P[:, 0] * self.STEP + c[0], (P[:, 1] - self.PARTS["stone"][4]) * self.STEP + c[4], P[:, 2] * self.STEP + c[1]], -1)
+
+    def stone(self, name, P):
+        return smax(self.basalt().field(self.as_column(P)) / self.STEP, -P[:, 1], 0.01)
+
     def part(self, name, P):
         if name in self.BOARDS:
             return self.board(name, P)
@@ -612,17 +890,6 @@ class Wood(Kit):
         if name in self.SHAKES:
             return self.shake(name, P)
         return getattr(self, name.split("_")[0])(name, P)
-
-    def unseen(self, name, p):
-        """(for swamp_field_build.py) which corners always lie inside something else: a shake's underside and its thin end under the next course, the caps
-        of a lashing in its post, the back of the skull"""
-        if name in self.SHAKES:
-            return ((p[:, 1] < 0.030) & (p[:, 2] > -0.27)) | (p[:, 2] > 0.36)
-        if name == "lash":
-            return np.hypot(p[:, 0], p[:, 1] - self.LASH_Y) < 0.120
-        if name == "skull":
-            return p[:, 1] < 0.024
-        return np.zeros(len(p), bool)
 
     # ------------------------------------------------ paint
 
@@ -648,6 +915,9 @@ class Wood(Kit):
                 pore = (1 - sm(0.10, 0.30, scallop(Q / T([0.020, 0.020, 0.110]), s + 52))) * (1 - end)
                 h = 0.0011 * fib - 0.0016 * pore + 0.0009 * (f - 0.5) * much * (1 + 1.5 * end)
                 return torch.stack([h, 0.42 * fib - 0.50 * pore + 0.75 * (f - 0.55) * much], -1)
+            if name == "stone":
+                h, l = self.basalt().grained(self.as_column(Q), N[m])
+                return torch.stack([h / self.STEP, l], -1)
             if name in ("lash",) or name.startswith("hang"):
                 x, y = Q[:, 0], Q[:, 1] - self.LASH_Y
                 th = torch.atan2(y, x)
@@ -738,6 +1008,8 @@ class Wood(Kit):
                     glow = 0.9 * (1 - sm(0.0005, 0.0048, e)) * sm(0.55, 1.0, c) * sm(-0.35, 0.35, noise(Q * T([6, 6, 4]), s + 70))
                     return torch.stack([r, gray, soot, glow], -1)
                 return torch.stack([r, gray, soot, O], -1)
+            if name == "stone":
+                return self.basalt().colours(self.as_column(Q), n1[m], N[m], fine[m], li, bulge[m], ao[m])
             broad, mid = fbm(Q * 5.0, 7000, 2), fbm(Q * 16.0, 7003, 2)
             if name == "hook":
                 return torch.stack([0.24 + 0.2 * li + 0.5 * ri - 0.2 * de + 0.1 * mid, O, 0.45 + 0.8 * mid + 0.3 * de, O], -1)
@@ -768,6 +1040,38 @@ class Wood(Kit):
         return torch.stack([k[:, 0], k[:, 1].clamp(0, 1), k[:, 2].clamp(0, 1), k[:, 3]], -1)
 
 
+def close_up(n=1024):
+    """weathered wood from close by, one tile: rg which way it faces, b how light. It is as if cut across: spots, no streaks. The shader (swamp_field.gd
+    GRAIN) draws it out along the board, thirty times as long as wide, and so they become fibres, and on the end of a board they stay pores."""
+    g = np.random.default_rng(8)
+    y, x = np.mgrid[0:n, 0:n] / n
+
+    def soft(f, seed):
+        v = np.random.default_rng(seed).uniform(-1, 1, (f, f))
+        a, b = x * f, y * f
+        i, j = a.astype(int), b.astype(int)
+        u, w = a - i, b - j
+        u, w = u * u * (3 - 2 * u), w * w * (3 - 2 * w)
+        q = lambda p, r: v[r % f, p % f]
+        return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w
+    step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
+    h = 0.05 * soft(19, 1) + 0.11 * soft(61, 2) + 0.15 * soft(127, 3) + 0.15 * soft(241, 4) + 0.08 * soft(397, 7)
+    # the soft wood between the fibres worn out: sharp on one side, sloping on the other
+    e = 0.45 * soft(53, 5) + 0.45 * soft(113, 6) + 0.25 * soft(229, 8)
+    h -= 0.30 * step(0.16, 0.24, e) * (1 - 0.6 * step(0.24, 0.65, e))
+    for many, lo, hi, deep in ((260, 3.0, 5.0, 0.45), (2200, 1.8, 3.0, 0.40), (5200, 1.2, 1.8, 0.30)):      # pores and hairline checks
+        for px, py, r, k in zip(g.uniform(0, n, many), g.uniform(0, n, many), g.uniform(lo, hi, many), g.uniform(0.4, 1, many)):
+            m = int(r * 2) + 2
+            j, i = np.mgrid[int(py) - m:int(py) + m + 1, int(px) - m:int(px) + m + 1]
+            h[j % n, i % n] -= deep * k * (1 - step(0.35, 1.15, np.hypot(i - px, j - py) / r))
+    s = A.gaussian_filter(h, 0.6, mode="wrap")
+    gx, gy = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) / 2, (np.roll(s, -1, 0) - np.roll(s, 1, 0)) / 2
+    k = 2.4
+    im = np.stack([0.5 - gx * k, 0.5 - gy * k, 0.5 + (s - s.mean()) * 0.62, np.ones_like(s)], -1).clip(0, 1)
+    A.Image.fromarray((im * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(A.RAW, "wood_close.png"))
+
+
+Wood.close_up = staticmethod(close_up)
 _write = A.write
 
 
@@ -796,6 +1100,7 @@ Wood.PARTS = _rows([
     [[("hide", 0.55, 0.60, 0.13)], [("rib", 0.42, 1.53, 0.14)]],
     [[("skull", 0.40, 0.40, 0.27)], [("blade", 0.29, 0.43, 0.13), ("hook", 0.10, 0.16, 0.06)], [("bracket", 0.27, 0.20, 0.10), ("lash", 0.20, 0.14, 0.38)],
      [("hang_a", 0.10, 0.40, 0.12), ("hang_b", 0.20, 0.40, 0.12), ("hang_c", 0.12, 0.40, 0.14)], [_b("batten_a"), _b("batten_b")]],
+    [[("stone", 0.64, 0.64, 0.80)]],
 ])
 A.PIECES["wood"] = Wood
 
@@ -1085,7 +1390,7 @@ class _Shack:
         g = self.g
         c, a, n, l, h, w = self.roof(side)
         top = self.ridge(side)
-        self.cover(self.on(side, 0, 0, 0), a, l, n, 0.0, top - 0.01, lambda q: -w + g.uniform(0.02, 0.10), lambda q: w - g.uniform(0.02, 0.10), -0.045, "tight", tint=0.42, ragged=0.0, wide=0.27)
+        self.cover(self.on(side, 0, 0, 0), a, l, n, 0.0, top - 0.01, lambda q: -w + 0.2 * g.uniform(0.02, 0.10), lambda q: w - 0.2 * g.uniform(0.02, 0.10), -0.045, "tight", tint=0.42, ragged=0.0, wide=0.27)
         k, s = 0, -0.055
         steps = [(-0.045, 0.012)] + [(-0.055 + 0.455 * i, 0.050) for i in range(int((top + 0.02) / 0.455) + 1)]
         rows = list(Wood.SHAKES)
@@ -1228,7 +1533,7 @@ class _Shack:
         a, b = math.radians(roll), math.radians(nod)
         up = np.array([math.sin(a), math.cos(a), 0.0])
         z = _unit(up * math.cos(b) + np.array([0, 0, 1.0]) * math.sin(b))
-        x = np.cross(up, [0, 0, 1.0])
+        x = np.cross([0, 0, 1.0], up)
         self.put("skull", np.stack([x, np.cross(z, x), z], 1), at, (0, 0.02, 0), scale, 0.5)
 
     def hang(self, part, at, yaw=0.0, scale=1.0, hook=True):
@@ -1325,11 +1630,12 @@ class _Shack:
             self.board(at - u * (h - 0.02), at + u * (h - 0.02), -n, None, 0.42, name="batten_" + "ab"[i - 5], flip=False)
 
     def jambs(self, lean):
+        """a board up either side of the door, close on the wall: farther out one looks past it from the room"""
         for side, w in ((-1, 0.165), (1, 0.150)):
             i = 5 if side < 0 else 6
             c, u, v, n, h = self.wall(i, (0, 0, 1), 0)
             x = side * (0.552 + w / 2)
-            a, b = [np.array([x + side * k, y, c[2] + (y - c[1]) * v[2] / v[1] + 0.077]) for y, k in ((0.86, 0.0), (3.06, 0.02 + 0.01 * lean))]
+            a, b = [np.array([x + side * k, y, c[2] + (y - c[1]) * v[2] / v[1] + 0.036]) for y, k in ((0.86, 0.0), (3.06, 0.02 + 0.01 * lean))]
             self.board(a, b, n, w, 0.55, swap=False, flip=False, name="board_20" + ("c" if side < 0 else "a"))
 
     def patch_hide(self, side, s, t, turn, scale):

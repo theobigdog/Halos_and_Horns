@@ -50,6 +50,7 @@ func _run() -> void:
 	_pieces()
 	_columns()
 	await _roads_and_tubes()
+	await _shacks()
 	await _title_ground()
 	await _stump()
 	print("lava swamp: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
@@ -234,7 +235,7 @@ func _pieces() -> void:
 		var bad := 0
 		for c: Color in (Pieces.mesh(kind).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray):
 			bad += 1 if is_nan(c.r) or is_nan(c.a) else 0
-		check(ok and HB.KINDS.has(kind) and bad == 0 and tris[0] < tris[1] and tris[1] < (40000 if Field.has(kind) else 32000) and s.y > 1.0 and s.y < 15.0,
+		check(ok and HB.KINDS.has(kind) and bad == 0 and tris[0] < tris[1] and tris[1] < (60000 if kind == "picker_shack" else 40000 if Field.has(kind) else 32000) and s.y > 1.0 and s.y < 15.0,
 				"%s: %d looks, %d triangles on Low, %d on High, %.1f m tall" % [kind, Pieces.looks(kind).size(), tris[0], tris[1], s.y])
 	Graphics.quality = was
 
@@ -368,6 +369,105 @@ func _roads_and_tubes() -> void:
 				big += 1 if e[0] else 0
 				why.append("%+.1f, %.1f: %.2f and %.2f m short" % [side * 1.4, z, d[1], e[1]])
 		check(small >= 3 and big == 0, "...a demon slips out by %d of its 4 holes, an angel by %d (%s)" % [small, big, "; ".join(why)])
+	here.free()
+
+
+# The three shacks against their plain blocks (each block's number in swamp_field_layout.json: 0 the floor, 7 the beam over the door, 11 the
+# stepping stone behind the gap, 17 and 20 the shelves, 25 to 28 the gables, 29 the plank to the door): solid as they were, but for the gables
+# and the stone; drawn on a level with it wherever one stands; an angel comes in by the door only, a demon goes out by the gap in the back too.
+func _shacks() -> void:
+	var rough: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/swamp_field_layout.json"))
+	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/swamp_field_places.json"))
+	var m: Dictionary = MapData.load_file("res://maps/lava_swamp.json")
+	var h: PackedFloat32Array = Terrain.unpack(m["terrain"])
+	var here := Node3D.new()
+	world.add_child(here)
+	here.add_child(Terrain.make(m["terrain"]))
+	var groups := places.keys().filter(func(g: String) -> bool: return g.begins_with("shack"))
+	for group: String in groups:
+		var to: Dictionary = places[group]
+		var n: Node3D = HB.make(to["kind"], int(to["look"]))
+		n.position = MapData.vec(to["pos"])
+		n.rotation = MapData.rot_rad(to)
+		here.add_child(n)
+	for i in 3:
+		await physics_frame
+	var space := world.get_world_3d().direct_space_state
+	check(groups.size() == 3, "three shacks")
+	for group: String in groups:
+		var to: Dictionary = places[group]
+		var here_: Array = m["pieces"].filter(func(p: Dictionary) -> bool: return p.get("kind", "") == to["kind"] and int(p.get("look", 0)) == int(to["look"]) and MapData.vec(p["pos"]).distance_to(MapData.vec(to["pos"])) < 0.01)
+		var left: int = m["pieces"].filter(func(p: Dictionary) -> bool: return p.get("group", "") == group).size()
+		check(here_.size() == 1 and left == 0, "%s: finished, on the map, none of its blocks" % group)
+		var at := Transform3D(Basis.from_euler(MapData.rot_rad(to)), MapData.vec(to["pos"]))
+		var back := at.affine_inverse()
+		var hulls: Array = Pieces.solids(to["kind"], int(to["look"]))
+		var off := 0.0
+		for i in rough[group].size():
+			if i == 11 or i >= 25 and i <= 28:
+				continue
+			var b: Array = rough[group][i]
+			var t := back * Transform3D(Basis.from_euler(MapData.vec(b[2]) * PI / 180.0), MapData.vec(b[0]))
+			var best := INF
+			for s: ConvexPolygonShape3D in hulls:
+				if s.points.size() != 8:
+					continue
+				var far := 0.0
+				for k in 8:
+					var c := t * (MapData.vec(b[1]) * 0.5 * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1))
+					var near := INF
+					for q in s.points:
+						near = minf(near, q.distance_to(c))
+					far = maxf(far, near)
+				best = minf(best, far)
+			off = maxf(off, best)
+		check(off < 0.002, "...what one bumps into is where its blocks were (%.1f mm off at most)" % (off * 1000))
+		# drawn on a level with the blocks one stands on: the floor, both shelves, the plank, the stone
+		var drawn: TriangleMesh = Pieces.mesh(to["kind"], false, int(to["look"])).generate_triangle_mesh()
+		for i: int in [0, 17, 20, 29, 11]:
+			var b: Array = rough[group][i]
+			var s := MapData.vec(b[1])
+			var t := back * Transform3D(Basis.from_euler(MapData.vec(b[2]) * PI / 180.0), MapData.vec(b[0]))
+			var low := INF
+			var high := -INF
+			var holes := 0
+			var many := 0
+			for x in range(-9, 10):
+				for z in range(-9, 10):
+					var p := t * Vector3(x / 20.0 * s.x * (0.86 if i == 11 else 0.94), s.y * 0.5, z / 20.0 * s.z * (0.86 if i == 11 else 0.94))
+					if i == 0 and (absf(p.x) > 1.72 or absf(p.z) > 1.72):       # (posts stand in its corners)
+						continue
+					many += 1
+					var hit := drawn.intersect_ray(p + Vector3.UP * 0.12, Vector3.DOWN)
+					var d: float = 9.0 if hit.is_empty() else (hit["position"] as Vector3).y - p.y
+					if absf(d) > 0.1:                                    # (between two boards)
+						holes += 1
+						continue
+					low = minf(low, d)
+					high = maxf(high, d)
+			check(low > -0.05 and high < (0.05 if i in [29, 11] else 0.02) and holes * 25 < many, "...%s drawn %+.0f to %+.0f mm from where one stands, %d of %d places between boards" % [{0: "the floor", 17: "one shelf", 20: "the other shelf", 29: "the plank", 11: "the stone"}[i], low * 1000, high * 1000, holes, many])
+		var land := func(p: Vector3) -> Vector3: return Vector3(p.x, Terrain.height_at(m["terrain"], h, p.x, p.z), p.z)
+		var plank: Array = rough[group][29]
+		var foot := Transform3D(Basis.from_euler(MapData.vec(plank[2]) * PI / 180.0), MapData.vec(plank[0])) * Vector3(0, 0, float(plank[1][2]) * 0.5 + 0.5)
+		var a: Array = await _walk([land.call(foot), at * Vector3(0, 0, 2.2), at * Vector3(0, 0, 0.6)], 0.35, 1.7)
+		check(a[0] and absf((a[2] as Vector3).y - 0.85) < 0.05, "...an angel walks up the plank and in at the door (%.2f m short, at %s)" % [a[1], a[2]])
+		var out := [at * Vector3(1.23, 0.85, -0.6), at * Vector3(1.23, 0.85, -2.75)]
+		var d: Array = await _walk(out, 0.21, 0.9)
+		var e: Array = await _walk(out, 0.35, 1.7)
+		check(d[0] and (d[2] as Vector3).y > 0.05 and not e[0], "...a demon goes out by the gap in the back and lands on the stone (%.2f m short, at %s), an angel can't (%.2f m short)" % [d[1], d[2], e[1]])
+		# under the floor: room for a demon, from the front to the back
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.21
+		cap.height = 0.9
+		var room := 0
+		for x: float in [-1.2, 0.0, 1.2]:
+			for z: float in [-1.2, 0.0, 1.2]:
+				var p: Vector3 = land.call(at * Vector3(x, 0, z))
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = cap
+				q.transform = Transform3D(Basis(), Vector3(p.x, maxf(p.y, Swamp.LAVA_Y) + 0.48, p.z))
+				room += 1 if space.intersect_shape(q).is_empty() else 0
+		check(room == 9, "...and there is room for one under the floor (%d of 9 places)" % room)
 	here.free()
 
 

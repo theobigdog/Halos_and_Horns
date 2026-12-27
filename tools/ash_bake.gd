@@ -179,6 +179,19 @@ func _area(v: PackedVector3Array, x: PackedInt32Array) -> float:
 	return s
 
 
+# (a kit with goals of its own for each part thins every version out of the full one: swamp_field_bake.gd)
+func _plainer_file(_j: Dictionary) -> bool:
+	return true
+
+
+# The k-th version of a piece (0: the full one), thinned out: [arrays, which of their corners].
+func _version(name: String, _j: Dictionary, k: int, a: Array, want: int) -> Array:
+	var idx := _thin(a, a[Mesh.ARRAY_INDEX], want, 0.05 if k < 2 else 0.09)
+	if idx.size() / 3 > want * 1.5:
+		push_error("%s: asked for %d triangles, got %d" % [name, want, idx.size() / 3])
+	return [a, idx]
+
+
 func _bake(name: String) -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + ".json"))
 	var a := _read(RAW + name + ".bin")
@@ -194,14 +207,12 @@ func _bake(name: String) -> void:
 	var said := "%s:" % name
 	for k in PLAINER.size() + 1:
 		var l: Array = [0.0, 1, 1.0, 0] if k == 0 else PLAINER[k - 1]
-		var want := int(j["tris"]) / int(l[1])
-		if k > 0:
+		if k > 0 and _plainer_file(j):
 			a = _read(RAW + name + "_%d.bin" % k)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var idx := _thin(a, a[Mesh.ARRAY_INDEX], want, 0.05 if k < 2 else 0.09)
-		if idx.size() / 3 > want * 1.5:
-			push_error("%s: asked for %d triangles, got %d" % [name, want, idx.size() / 3])
-		var f := _flat(a, idx, res if k == 0 else int((res + 8) / float(l[2])) / 4 * 4 - 8)
+		var got := _version(name, j, k, a, int(j["tris"]) / int(l[1]))
+		var v: PackedVector3Array = got[0][Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = got[1]
+		var f := _flat(got[0], idx, res if k == 0 else int((res + 8) / float(l[2])) / 4 * 4 - 8)
 		var at := Vector2.ZERO if k == 0 else Vector2(int(l[3]) * res / 1024, res + 4)
 		var base := pv.size()
 		pv.append_array(f[0])

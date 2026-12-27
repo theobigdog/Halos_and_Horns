@@ -82,7 +82,7 @@ func _own_map() -> Dictionary:
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
 	for e in [["resort_pool", 0, [1.3, 1, 0.8]], ["volley_sand", 1, [1.2, 1, 1]], ["tennis_court", 2, [0.9, 1, 1]], ["badminton_net", 1, [1, 1, 1]], ["uc_vault", 0, [1.25, 1, 1.25]]]:   # (made again at their size)
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
-	for e in [["bone_skull", 1], ["basalt_ring", 0], ["basalt_ring", 1], ["basalt_road", 2], ["backbone_road_west", 0], ["backbone_road_west", 2], ["backbone_road_skull", 0], ["lava_tube_e", 0]]:   # (Dec 27: sculpted meshes off the disk, swamp_pieces.gd and swamp_field.gd: two looks of one mesh)
+	for e in [["bone_skull", 1], ["basalt_ring", 0], ["basalt_ring", 1], ["basalt_road", 2], ["backbone_road_west", 0], ["backbone_road_west", 2], ["backbone_road_skull", 0], ["lava_tube_e", 0], ["picker_shack", 1]]:   # (Dec 27: sculpted meshes off the disk, swamp_pieces.gd and swamp_field.gd: two looks of one mesh)
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
 	put.call({"type": "model", "model": "city/building_C_withoutBase", "size": [1, 1, 1], "sign": "Same Again", "letters": 2, "broken": true, "lit": true, "inside": 1})   # (words, glass and rooms of its own)
 	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})

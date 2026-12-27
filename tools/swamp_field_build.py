@@ -33,6 +33,7 @@ PLACES = os.path.join(HERE, "swamp_field_places.json")
 LAVA = -0.55
 FOOT = -1.2                         # how deep the rough blocks stand in it
 HIDDEN = -0.62                      # triangles wholly under this are never seen
+INDOORS = (2 / 255.0, 3 / 255.0)    # a colour's g for wood that looks into a room, and for wood that does so only for one who stands in it: swamp_field.gd asks for the sun a little farther in there
 STONE, BONE, WOOD = 0.0, 0.5, 1.0   # what a part is made of (its colour's b: swamp_field.gd chooses its grain and its colours by it)
 STRUCTURES = {}                     # NAME -> what makes it
 
@@ -126,6 +127,8 @@ def kit(name):
 class Structure:
     far = 2.4                # how far off something still takes the light away (m); 0: nothing does (its picture has all of it)
     cell = 0.07
+    margin = 0.8             # how far round a part the grid knows how far off it is
+    even = False             # True: a corner's shade is that of the skin round it, not of the spot it stands on (below, evened())
     ground = None
 
     def __init__(self, name):
@@ -169,8 +172,8 @@ class Structure:
         D = np.full(n, 0.9, np.float32)
         for u in self.puts:
             w = self.version(u, 0)[0]
-            a = np.maximum(np.floor((w.min(0) - 0.8 - lo) / h).astype(int), 0)
-            b = np.minimum(np.ceil((w.max(0) + 0.8 - lo) / h).astype(int) + 1, n)
+            a = np.maximum(np.floor((w.min(0) - self.margin - lo) / h).astype(int), 0)
+            b = np.minimum(np.ceil((w.max(0) + self.margin - lo) / h).astype(int) + 1, n)
             if (b <= a).any():
                 continue
             X, Y, Z = np.meshgrid(*[lo[k] + np.arange(a[k], b[k]) * h for k in range(3)], indexing="ij")
@@ -184,6 +187,41 @@ class Structure:
             X, Z = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[2] + np.arange(n[2]) * h, indexing="ij")
             np.minimum(D, (lo[1] + np.arange(n[1])[None, :, None] * h - self.ground(X, Z)[:, None, :]).astype(np.float32), out=D)
         return A.Air(D, lo, h)
+
+    def seen(self, air, P, N, rays=40):
+        """how open it is at these places"""
+        return np.concatenate([S._sky(air, T(P[i:i + 40000]), T(N[i:i + 40000]), self.far, rays, False).cpu().numpy() for i in range(0, len(P), 40000)])
+
+    LOOKS = [(1 / 3, 1 / 3, 1 / 3), (0.62, 0.19, 0.19), (0.19, 0.62, 0.19), (0.19, 0.19, 0.62), (0.46, 0.46, 0.08), (0.46, 0.08, 0.46), (0.08, 0.46, 0.46)]
+
+    def evened(self, air, l):
+        """A corner's shade is spread over the triangles round it. A long board has corners only at its edges, and those lie under the next board, where no
+        light comes: all of it would be black. So looks are taken all over each triangle, and the corners get what comes nearest to them where
+        one can look (what is covered hardly counts)."""
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.linalg import spsolve
+        P, N, F = l[0], l[1], l[5]
+        w = np.array(self.LOOKS)
+        Q = np.einsum("sk,fkd->fsd", w, P[F]).reshape(-1, 3)
+        M = np.einsum("sk,fkd->fsd", w, N[F]).reshape(-1, 3)
+        M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
+        v = self.seen(air, Q, M, 32)
+        size = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).repeat(len(w)) + 1e-7
+        c = size * (0.03 + v)
+        rows, cols = np.arange(len(Q)).repeat(3), F.repeat(len(w), axis=0).reshape(-1)
+        part = np.tile(w, (len(F), 1)).reshape(-1)
+        A_ = coo_matrix((part, (rows, cols)), shape=(len(Q), len(P))).tocsr()
+        C = coo_matrix((c, (np.arange(len(Q)), np.arange(len(Q))))).tocsr()
+        whole = np.bincount(cols, part * c[rows], len(P))
+        mean = np.bincount(cols, part * c[rows] * v[rows], len(P)) / np.maximum(whole, 1e-12)
+        much = whole * 0.25 + 1e-9                       # (held near the plain mean, or it overshoots)
+        H = A_.T @ C @ A_ + coo_matrix((much, (np.arange(len(P)), np.arange(len(P))))).tocsr()
+        out = spsolve(H.tocsc(), A_.T @ (c * v) + much * mean)
+        return np.clip(out, 0.0, 1.0)
+
+    def marked(self, u, w, n, f):
+        """which corners of a part look into a room (where they are, which way they face, the triangles between them): 1 always, 2 for one who stands in it. None, none of them"""
+        return None
 
     def finish(self):
         os.makedirs(BUILT, exist_ok=True)
@@ -208,6 +246,9 @@ class Structure:
                 c = np.tile([0.0 if callable(i) else i for i in u["colour"]], (len(used), 1))
                 if callable(u["colour"][1]):
                     c[:, 1] = u["colour"][1](w[used])
+                marked = self.marked(u, w[used], N[-1], f.reshape(-1, 3))
+                if marked is not None:
+                    c[marked == 1, 1], c[marked == 2, 1] = INDOORS
                 C.append(c)
                 F.append(f.reshape(-1, 3) + n)
                 n += len(used)
@@ -218,8 +259,8 @@ class Structure:
             if air is None:
                 l[4] = np.concatenate([l[4], np.ones((len(l[0]), 1))], 1)
                 continue
-            seen = [S._sky(air, T(l[0][i:i + 40000]), T(l[1][i:i + 40000]), self.far, 40, False).cpu().numpy() for i in range(0, len(l[0]), 40000)]
-            l[4] = np.concatenate([l[4], np.concatenate(seen)[:, None]], 1)
+            seen = self.evened(air, l) if self.even else self.seen(air, l[0], l[1])
+            l[4] = np.concatenate([l[4], seen[:, None]], 1)
         with open(os.path.join(BUILT, self.name + ".bin"), "wb") as fh:
             for first in (0, 1):                      # High, and Low: that starts with the first plainer version
                 use, off = level[first:], [0]

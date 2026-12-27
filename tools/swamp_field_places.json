@@ -215,6 +215,48 @@
    ]
   }
  ],
+ "shack_e": {
+  "kind": "picker_shack",
+  "look": 1,
+  "pos": [
+   26.4,
+   0.0,
+   0.2
+  ],
+  "rot": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "shack_n": {
+  "kind": "picker_shack",
+  "look": 0,
+  "pos": [
+   -1.8,
+   0.0,
+   -25.0
+  ],
+  "rot": [
+   0.0,
+   -180.0,
+   0.0
+  ]
+ },
+ "shack_w": {
+  "kind": "picker_shack",
+  "look": 2,
+  "pos": [
+   -25.0,
+   0.0,
+   16.0
+  ],
+  "rot": [
+   0.0,
+   -90.0,
+   0.0
+  ]
+ },
  "tube_e": {
   "kind": "lava_tube_e",
   "look": 0,

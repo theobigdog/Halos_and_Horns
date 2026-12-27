@@ -425,6 +425,7 @@ const OF := {
 	"lava_tube_w": "SwampPieces",
 	"lava_tube_e": "SwampPieces",
 	"lava_tube_n": "SwampPieces",
+	"picker_shack": "SwampPieces",
 }
 
 const SCALABLE := {

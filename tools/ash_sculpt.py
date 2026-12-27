@@ -714,8 +714,11 @@ def shape(name):
     if hasattr(pc, "extras"):
         pc.extras(RAW)
     print("%s: %d solid blocks" % (name, len(hulls)))
+    said = {"tris": pc.tris, "solid_tris": pc.solid_tris, "tex": pc.tex, "hulls": [[[round(float(c), 4) for c in p] for p in h] for h in hulls]}
+    if hasattr(pc, "goals"):          # (a kit that says how many triangles each part gets: swamp_field_bake.gd)
+        said["parts"] = pc.goals()
     with open(os.path.join(RAW, name + ".json"), "w") as fh:
-        json.dump({"tris": pc.tris, "solid_tris": pc.solid_tris, "tex": pc.tex, "hulls": [[[round(float(c), 4) for c in p] for p in h] for h in hulls]}, fh)
+        json.dump(said, fh)
 
 
 # ---------------------------------------------------------------- the pictures
