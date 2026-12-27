@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Museum", "Music", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Museum", "Music", "Office", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools",
 		"Weapons", "World border", "Other"]   # (World border, Dec 14: tall hedges and border pieces, GroundBlock.BORDER_CATS)
 
 # name fragment -> categories (checked against the name without its pack)
@@ -97,6 +97,8 @@ static func cats(id: String, is_ground := false) -> Array:
 	# a few that the words get wrong
 	if name in ["town_grill", "town_bin", "beehive_hanging"]:
 		out = load("res://scripts/town_props.gd").cats(name)   # (Dec 25)
+	if name.begins_with("clock_"):
+		out = load("res://scripts/clock_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("tv_flat"):
 		out = load("res://scripts/flat_tv.gd").cats(name)   # (Dec 25)
 	if name.begins_with("elec_"):
@@ -121,6 +123,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/beach_props.gd").cats(name)   # (Dec 23)
 	if name.begins_with("yard_"):
 		out = load("res://scripts/yard_props.gd").cats(name)   # (Dec 22)
+	if name in ["waiting_chair", "office_chair", "file_box", "water_cooler", "office_plant"]:
+		out = load("res://scripts/office_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("pool_"):
 		out = load("res://scripts/pool_props.gd").cats(name)   # (Dec 24)
 	if name.begins_with("tiki_"):

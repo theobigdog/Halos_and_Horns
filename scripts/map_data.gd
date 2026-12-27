@@ -24,6 +24,7 @@ const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const WaterSheet = preload("res://scripts/water_sheet.gd")
+const MapDeal = preload("res://scripts/map_deal.gd")
 
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
@@ -31,7 +32,7 @@ const FORMAT := 1
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
 		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
-		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json"]
+		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json", "res://maps/take_a_number.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -48,7 +49,8 @@ const MAX_GRID := 1600           # copies in one floor, at most
 
 # Piece types and what each one needs.
 #   block / cylinder: solid shapes (size, rot, color)
-#   prop: a real, possessable prop placed by hand ("prop": type, rot)
+#   prop: a real, possessable prop placed by hand ("prop": type, rot; "deal": group, "stray": m, for one that swaps places with
+#         the others of its group each round: map_deal.gd)
 #   model: a solid structure from the model catalog ("model": id, rot, "size": scale on each axis, 1 = normal,
 #          "repeat": how many copies end to end, for walls and fences dragged longer)
 #   building: "kind", "look", "size" (scalable kinds); a straight lava moat also takes "repeat" (sections end to end)
@@ -575,7 +577,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				if wets > 120:
 					continue
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
-				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
+				var bsc := _vec(p.get("size"), PropLib.LifeSize.least_kind(p["kind"]), 10.0, Vector3.ONE)   # (a giant thing: down to a real one)
 				if not bsc.is_equal_approx(Vector3.ONE):
 					c["size"] = _scale_arr(bsc)   # resized (a scale on each axis)
 			if p["kind"] == "lava_moat":
@@ -593,6 +595,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.MuseumPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "FunfairPieces"):   # (sixteen canvas walls, seven stalls: Dec 26)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.FunfairPieces.looks(p["kind"]).size() - 1.0, 0.0))
+			if HollowBuildings.is_of(p["kind"], "OfficePieces"):   # (eleven signs: Dec 26)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.OfficePieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DanceFloor.LOOKS.size() - 1.0, 0.0))
 				var tempo := int(_num(p.get("tempo"), 0.0, HollowBuildings.DanceFloor.TEMPOS.size() - 1.0, HollowBuildings.DanceFloor.TEMPO))
@@ -741,7 +745,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if not PropLib.TYPES.has(p.get("prop")):
 				continue
 			c["prop"] = p["prop"]
-			var psc := PropLib.snap_scale(_num(p.get("scale"), PropLib.SCALE_MIN, PropLib.SCALE_MAX, 1.0))
+			var psc := PropLib.snap_scale(_num(p.get("scale"), PropLib.scale_min(c["prop"]), PropLib.SCALE_MAX, 1.0), c["prop"])
 			if not is_equal_approx(psc, 1.0):
 				c["scale"] = psc   # sized evenly (PropLib.scaled)
 			var st := int(_num(p.get("state"), 0.0, float(PropLib.PropAnims.state_count(c["prop"]) - 1), 0.0))
@@ -755,6 +759,12 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["no_possess"] = true   # demons can copy its look but not possess it
 			if typeof(p.get("no_copy")) == TYPE_BOOL and p["no_copy"]:
 				c["no_copy"] = true   # demons can't change into it (copy its look; Sara, Dec 13)
+			var dg := int(_num(p.get("deal"), 0.0, float(MapDeal.GROUPS), 0.0))
+			if dg > 0:
+				c["deal"] = dg   # swaps places with the others of its group each round (map_deal.gd)
+				var ds := snappedf(_num(p.get("stray"), 0.0, MapDeal.STRAY, 0.0), 0.01)
+				if ds > 0.0:
+					c["stray"] = ds
 			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
 				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
 			if c["prop"] == PropLib.Paintings.PROP:   # a painting's size, frame and picture (Ted 3, Dec 21): kept only when not the default

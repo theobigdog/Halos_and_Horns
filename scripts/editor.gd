@@ -43,6 +43,7 @@ const EditorLocks = preload("res://scripts/editor_locks.gd")   # (padlocks over 
 const EditorAxes = preload("res://scripts/editor_axes.gd")   # (red, green and blue: which way a piece's +X, +Y and +Z go)
 const Backdrop = preload("res://scripts/backdrop.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const LifeSize = PropLib.LifeSize
 const Bouncy = preload("res://scripts/bouncy.gd")
 const Models = preload("res://scripts/models.gd")
 const Shrine = preload("res://scripts/shrine.gd")
@@ -80,6 +81,7 @@ var _size_title: Label
 # keeps the same "size" (a scale on each axis for models and walk-in kinds): this is only how the boxes show it.
 var size_in_meters := true
 var _size_meters: CheckBox
+var _life_buttons := []        # "Life size": for the giant things only (life_size.gd)
 var _size_shown := []           # what the three size boxes showed after the last sync (so an untouched axis keeps its exact value)
 var _spin_sync := false         # (the inspector is filling the boxes: not an edit)
 var _unit_sizes := {}           # walk-in kind|look -> its size in meters at scale 1 (seen when it was built)
@@ -2095,7 +2097,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 		"scale":
 			var factor := maxf(1.0 + (mouse_pos.x - _drag_mouse.x) * 0.006, 0.02)
 			if p["type"] == "prop":   # (props grow evenly, 50% to 200%: Wife, Nov 26 "make all props resizable")
-				var k := PropLib.snap_scale(float(_drag_piece.get("scale", 1.0)) * factor)
+				var k := PropLib.snap_scale(float(_drag_piece.get("scale", 1.0)) * factor, str(p.get("prop", "")))
 				if is_equal_approx(k, 1.0):
 					p.erase("scale")
 				else:
@@ -2117,7 +2119,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					v = maxf(snappedf(v * unit[a], grid), grid) / unit[a]   # (in meters: to the grid, like a ground block)
 				elif snap:
 					v = maxf(snappedf(v, 0.05), 0.05) if is_model else maxf(snappedf(v, grid), grid)
-				s[a] = clampf(v, 0.1, 10.0) if is_model else clampf(v, 0.05, 400.0)
+				s[a] = clampf(v, _least(p), 10.0) if is_model else clampf(v, 0.05, 400.0)
 			if p["type"] == "ground":   # (Dec 21: no bigger while pulled than the map keeps it, MapData.clean; it was built up to
 				s = s.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # 400 m every mouse move, and snapped back on letting go)
 			p["size"] = [s.x, s.y, s.z]
@@ -2134,7 +2136,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				var mp: Vector3 = start + (_member_start[m][0] - start) * ratio
 				mq["pos"] = [snappedf(mp.x, 0.001), snappedf(mp.y, 0.001), snappedf(mp.z, 0.001)]
 				if mq["type"] == "prop":
-					var mk := PropLib.snap_scale(float(before.get("scale", 1.0)) * (ratio.x + ratio.y + ratio.z) / 3.0)
+					var mk := PropLib.snap_scale(float(before.get("scale", 1.0)) * (ratio.x + ratio.y + ratio.z) / 3.0, str(mq.get("prop", "")))
 					if is_equal_approx(mk, 1.0):
 						mq.erase("scale")
 					else:
@@ -2143,7 +2145,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					var m0 := MapData.vec(before["size"]) if before.has("size") else Vector3.ONE
 					var scaled: bool = mq["type"] == "model" or mq["type"] == "building"
 					var ms := m0 * ratio
-					ms = ms.clamp(Vector3.ONE * (0.1 if scaled else 0.05), Vector3.ONE * (10.0 if scaled else 400.0))
+					ms = ms.clamp(Vector3.ONE * (_least(mq) if scaled else 0.05), Vector3.ONE * (10.0 if scaled else 400.0))
 					if mq["type"] == "ground":
 						ms = ms.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # (as above)
 					mq["size"] = [snappedf(ms.x, 0.001), snappedf(ms.y, 0.001), snappedf(ms.z, 0.001)]
@@ -4575,7 +4577,7 @@ func wheel_size(factor: float) -> void:
 		"building":
 			if HollowBuildings.scalable(str(p.get("kind", ""))):
 				var bs := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
-				set_value(selected, "size", (bs * factor).clamp(Vector3.ONE * 0.25, Vector3.ONE * 4.0), "wheel-size")
+				set_value(selected, "size", (bs * factor).clamp(Vector3.ONE * (_least(p) if LifeSize.of(p) > 0.0 else 0.25), Vector3.ONE * 4.0), "wheel-size")
 				_say("Size: " + size_words(piece(selected)), 1.5)
 		"block", "cylinder", "ice", "water", "sidewalk", "window", "ground":
 			set_value(selected, "size", MapData.vec(p["size"]) * factor, "wheel-size")
@@ -4584,7 +4586,9 @@ func wheel_size(factor: float) -> void:
 		"effect":
 			set_value(selected, "scale", clampf(snappedf(float(p.get("scale", 1.0)) * factor, 0.05), MapFx.MIN_SIZE, MapFx.MAX_SIZE), "wheel-size")
 		"prop":   # evenly only (Sara, Nov 25), and a demon disguised as it matches its size
-			var k := PropLib.snap_scale(float(p.get("scale", 1.0)) + (0.1 if factor > 1.0 else -0.1))
+			var was := float(p.get("scale", 1.0))
+			var by := 0.1 if was > 0.35 or (was > 0.25 and factor > 1.0) else (0.05 if was > 0.25 else 0.02)   # (small steps for what is small)
+			var k := PropLib.snap_scale(was + (by if factor > 1.0 else -by), str(p.get("prop", "")))
 			set_value(selected, "scale", k, "wheel-size")
 			_say("Prop size: %d%%" % roundi(k * 100.0), 1.5)
 
@@ -5360,6 +5364,7 @@ func _build_ui(slow := false) -> void:
 		_rows[row[0]] = box
 		if row[0] == "size":
 			_size_reset = _small_button(box, "Back to its original size", func(): reset_size())
+			_life_buttons.append(_small_button(box, "Life size", func(): life_size()))
 	_inspector.add_child(_lock_cover(xyz))
 	# A prop's size (Ted, Dec 1: "I thought we set things up so that we would have an actual setting in the
 	# right-menu... It's hard to return the prop to its original size without knowing what an original setting was")
@@ -5375,6 +5380,9 @@ func _build_ui(slow := false) -> void:
 	_prop_size.value_changed.connect(func(v): set_prop_size(v / 100.0))
 	ps_line.add_child(_prop_size)
 	_small_button(ps_line, "100%", func(): reset_size())
+	_life_buttons.append(_small_button(ps_line, "Life size", func(): life_size()))
+	for b: Button in _life_buttons:
+		b.tooltip_text = "As big as a real one"
 	_prop_dims = _label(ps_box, "")
 	# Its health when a demon is in it (Ted, Dec 2): it follows the size unless you lock in your own.
 	var hp_line := HBoxContainer.new()
@@ -6137,6 +6145,8 @@ static func walk_in_cats() -> Dictionary:
 			bcats = HollowBuildings.MuseumPieces.cats(bk)
 		elif HollowBuildings.FunfairPieces.has(bk):   # (Dec 26)
 			bcats = HollowBuildings.FunfairPieces.cats(bk)
+		elif HollowBuildings.OfficePieces.has(bk):   # (Dec 26)
+			bcats = HollowBuildings.OfficePieces.cats(bk)
 		out[bk] = bcats
 	return out
 
@@ -6937,7 +6947,7 @@ func _sync_inspector() -> void:
 	for a in 3:
 		var ss: SpinBox = _spins["size" + str(a)]
 		ss.step = 0.01 if meters else 0.1
-		ss.min_value = (0.01 if scaled else 0.05) if meters else 10.0
+		ss.min_value = (0.01 if scaled else 0.05) if meters else _least(p) * 100.0
 		ss.max_value = (4000.0 if scaled else 400.0) if meters else 1000.0
 		ss.suffix = "" if meters else "%"
 	for k in vals:
@@ -6946,6 +6956,8 @@ func _sync_inspector() -> void:
 	_spin_sync = false
 	_size_shown = [_spins["size0"].value, _spins["size1"].value, _spins["size2"].value]
 	_size_meters.visible = scaled
+	for b: Button in _life_buttons:
+		b.visible = LifeSize.of(p) > 0.0
 	_size_meters.set_pressed_no_signal(size_in_meters)
 	_rows["rot"].visible = t in ROTATES
 	_rows["size"].visible = _resizable(p)
@@ -7151,7 +7163,12 @@ func _sync_inspector() -> void:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["prop_size"].visible = t == "prop"
 	if t == "prop":
-		_prop_size.set_value_no_signal(float(p.get("scale", 1.0)) * 100.0)
+		var least: float = PropLib.scale_min(str(p.get("prop", "")))
+		_prop_size.set_block_signals(true)   # (a new least would push the last prop's number up, and that would count as typed)
+		_prop_size.step = 5.0 if least >= PropLib.SCALE_MIN else 0.25
+		_prop_size.min_value = least * 100.0
+		_prop_size.value = float(p.get("scale", 1.0)) * 100.0
+		_prop_size.set_block_signals(false)
 		var pt := PropLib.scaled(PropLib.of_piece(p), float(p.get("scale", 1.0)), int(p.get("hp", 0)))
 		var pd := PropLib.dims(pt)
 		_prop_dims.text = "%.2f × %.2f × %.2f m (wide, tall, deep)" % [pd.x, pd.y, pd.z]
@@ -7184,7 +7201,7 @@ func set_prop_size(k: float) -> void:
 		return
 	for i in [selected] + members.duplicate():
 		if piece(i).get("type", "") == "prop":
-			set_value(i, "scale", PropLib.snap_scale(k), "prop-size")
+			set_value(i, "scale", PropLib.snap_scale(k, str(piece(i).get("prop", ""))), "prop-size")
 	_sync_inspector()
 
 
@@ -7218,6 +7235,23 @@ func reset_size() -> void:
 					set_value(i, "size", Vector3.ONE, "size-reset")
 	_sync_inspector()
 	_say("Back to its original size.", 2.0)
+
+
+# The giant things at the size a real one has (life_size.gd).
+func life_size() -> void:
+	if selected < 0 or _locked_sel():
+		return
+	for i in [selected] + members.duplicate():
+		var k := LifeSize.of(piece(i))
+		if k > 0.0:
+			set_value(i, "scale" if piece(i)["type"] == "prop" else "size", PropLib.snap_scale(k, piece(i)["prop"]) if piece(i)["type"] == "prop" else Vector3.ONE * k, "life-size")
+	_sync_inspector()
+	_say("As big as a real one.", 2.0)
+
+
+# The smallest scale a structure may have.
+func _least(p: Dictionary) -> float:
+	return LifeSize.least_kind(str(p.get("kind", ""))) if p.get("type", "") == "building" else 0.1
 
 
 func animate_selected() -> void:
@@ -7306,7 +7340,7 @@ func _on_spin(key: String) -> void:
 		for a in 3:
 			if absf(v[a] - float(_size_shown[a])) > 0.00001:
 				var k: float = v[a] / unit[a] if size_in_meters and unit[a] > 0.0 else v[a] / 100.0
-				out[a] = MapData.r5(clampf(k, 0.1, 10.0))   # (as the map keeps it: MapData._scale_arr)
+				out[a] = MapData.r5(clampf(k, _least(p), 10.0))   # (as the map keeps it: MapData._scale_arr)
 		set_value(selected, "size", out)
 		return
 	set_value(selected, key, v)

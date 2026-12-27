@@ -90,6 +90,7 @@ const STORES := {
 	"museum_pieces": ["_cache"],                 # kind, look, size
 	"funfair_pieces": ["_built"],                # kind, look, a canvas wall's length and height
 	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
+	"office_pieces": ["_cache"],                 # kind, look, size
 	# (Dec 26: the other maps that come with the game, their big houses and shops first. "look": the key is the look alone; the detail,
 	# where a script asks for it, is in the file's name.)
 	"beach_bar": ["_built"],                     # look
@@ -144,7 +145,7 @@ const STORES := {
 	"extra_props": ["_cache"],
 	"keepsake_props": ["_cache"],
 	"paintings": ["_canvas_meshes"],
-	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"],   # the prop's name
+	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"], "clock_props": ["_cache"], "office_props": ["_cache"],   # the prop's name
 	"penguin_prop": ["_meshes"],
 	"sundry_props": ["_cache"],
 	"tool_props": ["_cache"],
@@ -218,7 +219,7 @@ const MATERIALS := [
 	["cloud_houses", "_mats", "material"], ["pearly_checkpoint", "_mats", "material"],
 	["cloister", "_gmats", "_garden", "twice"],
 	["cascade", "_mats", "material"], ["glory_dome_shaders", "_mats", "material"],
-	["beach_pieces_shaders", "_mats", "material"],
+	["beach_pieces_shaders", "_mats", "material"], ["office_shaders", "_mats", "material"],
 	["beach_bar_shaders", "_mats", "material", "after bar", "beach_bar_build"],
 	["resort_hotel_shaders", "_mats", "material", "after hotel", "resort_hotel_build"],
 	["resort_hotel_shaders", "_mats", "_tiles_mat", "after pool", "resort_hotel_pool"],

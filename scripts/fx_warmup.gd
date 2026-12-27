@@ -168,6 +168,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/sandcastle.gd").materials())   # (a sandcastle giving way: Dec 25)
 	mats.append_array(load("res://scripts/flat_tv.gd").materials())   # (the TV's shows: Dec 25)
 	mats.append_array(load("res://scripts/electronics_look.gd").materials())   # (the electronics' cases, lights, glass and screens: Dec 26)
+	mats.append_array(load("res://scripts/clock_props.gd").materials())   # (the clocks' dials: Dec 26)
 	mats.append_array(load("res://scripts/finish2_b9.gd").materials())   # (upper walls, ceilings, hanging lamps: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").thatch())   # (the straw roofs: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").dump_material())   # (the open dumpster: Dec 24)
@@ -215,6 +216,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
 	mats.append_array(load("res://scripts/museum_pieces.gd").materials())   # (the museum map's walls, dome glass, bones, panes, Dec 25)
 	mats.append_array(load("res://scripts/funfair_pieces.gd").materials())   # (the funfair map's canvas and painted boards, Dec 26)
+	mats.append_array(load("res://scripts/office_pieces.gd").materials())   # (the waiting rooms' walls, floors, ceilings, panes, Dec 26)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
@@ -326,6 +328,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/well_done_pieces.gd",
 	"res://scripts/museum_pieces.gd",
 	"res://scripts/funfair_pieces.gd",
+	"res://scripts/office_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
