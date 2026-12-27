@@ -7,7 +7,7 @@
 # stairs, Management behind its glass.
 # Hatches: BOTH teams, crouching, two flaps in the counter and the big pigeonhole between files and mail room. Demons only: five document slots in
 # the counter, and the air duct under Management's floor, from one stair to the other. The EXIT in the third room comes out at the entrance.
-# What is odd in the waiting rooms is dealt anew each round (a prop's "deal": map_deal.gd).
+# The loose things in the waiting rooms are dealt anew each round (a prop's "deal": map_deal.gd).
 # take_a_number_cut is the same map without its ceilings, for a look from above. Every place and number is a first guess. Not used by the game.
 extends SceneTree
 
@@ -278,29 +278,74 @@ func _run(a: float, b: float, look: int, line: float) -> void:
 
 
 # --- the waiting rooms: the same room three times
+# What is bolted down is the same three times over: walls, tables, painting, tubs, counter. What is loose is a mess of the same few things, and it
+# is dealt anew each round over all three rooms ("deal" 1, map_deal.gd): tried with a stand-in angel, a tidy room gave a copy away in seconds.
 
-# Every loose thing in one, from its middle: [what, x, z, yaw, y]. The door is at (0, 9), the counter at z -4.
-func _same() -> Array:
+const DEAL := 1
+
+# Where loose things lie in one room, from its middle: [x, z, yaw, stray]. The door is at (0, 9), the counter at z -4; the way between is clear.
+func _spots(room: int) -> Array:
 	var out := []
-	for i in 4:                                                     # two islands of chairs, back to back
-		for sg: float in [-1.0, 1.0]:
-			var x := sg * (2.55 + 0.78 * i)
-			out.append([chair, x, 1.25, 180, 0.0])
-			out.append([chair, x, 2.2, 0, 0.0])
-	for i in 4:                                                     # and a row under the wall
-		out.append([chair, 3.0 + 0.78 * i, 8.35, 180, 0.0])
-	out.append_array([["furniture/table_low", -4.2, 5.6, 0, 0.0], ["books", -4.6, 5.55, 20, 0.41], ["trash_can", 2.0, 8.3, 0, 0.0],
-			["pokey_cactus", -7.4, 8.3, 0, 0.0], ["pokey_cactus", 7.5, 8.3, 0, 0.0]])
+	for sg: float in [-1.0, 1.0]:
+		for i in 5:                                                 # an island of seats, back to back
+			var x := sg * (2.75 + 0.95 * i)
+			out.append([x, 1.05, 180, 0.1])
+			out.append([x, 2.1, 0, 0.1])
+		for i in 6:                                                 # a ring about the low table
+			var a := TAU * (i + 0.5) / 6.0
+			out.append([sg * 4.7 + sin(a) * 1.75, 5.2 + cos(a) * 1.35, rad_to_deg(a) + 180.0, 0.22])
+		for i in 5:                                                 # and a row under the wall
+			out.append([sg * (2.75 + 1.0 * i), 8.3, 180, 0.1])
+	# the strays: pushed aside, carried off, left where somebody gave up
+	out.append_array([[[-7.3, 3.7, 80, 0.3], [7.2, 3.6, 250, 0.3], [-1.9, 3.7, 40, 0.3], [2.1, -0.9, 200, 0.3], [-6.4, -1.0, 130, 0.3], [6.6, -2.4, 320, 0.3]],
+			[[-7.2, -0.6, 100, 0.3], [6.9, -0.7, 240, 0.3], [2.0, 3.6, 310, 0.3], [-2.3, -1.3, 170, 0.3], [-6.6, -2.7, 30, 0.3], [7.4, 3.5, 200, 0.3]],
+			[[7.3, 3.8, 280, 0.3], [-7.3, 3.4, 60, 0.3], [1.9, 3.8, 330, 0.3], [-1.9, -1.2, 150, 0.3], [6.2, -1.2, 230, 0.3], [-6.8, -2.5, 20, 0.3]]][room])
 	return out
+
+
+# What lies there: so many of each, over the three rooms together (whatever is left over is chairs).
+func _mess() -> Array:
+	return [["file_box" if k.PropLib.TYPES.has("file_box") else "med_bucket", 20], ["trash_can", 12],
+			["office_plant" if k.PropLib.TYPES.has("office_plant") else "flower_pot_geraniums", 14], ["fire_extinguisher", 6]]
 
 
 func _waiting() -> void:
 	for sg: float in [-1.0, 1.0]:
 		_glass(false, sg * GLASS, -1.4, 6.4, LOW)
 		_windows(false, sg * HALF.x, FRONT, LINE, -sg)
-	for c: float in ROOMS:
-		for e: Array in _same():
-			P(e[0], c + float(e[1]), e[2], e[3], e[4])
+	var spots := []
+	for i in 3:
+		for sg: float in [-1.0, 1.0]:
+			k.m("furniture/table_low", ROOMS[i] + sg * 4.7, 5.2, 0, {"loose": true})
+			k.take(ROOMS[i] + sg * 4.7, 5.2, 1.8, 1.1, 0.0, "a low table")
+		for e: Array in _spots(i):
+			spots.append([ROOMS[i] + float(e[0]), e[1], e[2], e[3]])
+	_deal(spots, _mess(), chair, DEAL)
+
+
+# Puts `mess` ([[prop, how many], ...]) and otherwise `rest` on these spots, one group that is dealt anew each round. Every spot takes every kind.
+func _deal(spots: Array, mess: Array, rest: String, group: int, y := 0.0) -> void:
+	var ids := []
+	for e: Array in mess:
+		for i in int(e[1]):
+			ids.append(e[0])
+	while ids.size() < spots.size():
+		ids.append(rest)
+	for i in range(ids.size() - 1, 0, -1):
+		var j: int = k.rng.randi_range(0, i)
+		var t: String = ids[i]
+		ids[i] = ids[j]
+		ids[j] = t
+	for i in spots.size():
+		var s: Array = spots[i]
+		for j in i:
+			var o: Array = spots[j]
+			if Vector2(float(s[0]) - float(o[0]), float(s[1]) - float(o[1])).length() < 0.62 + float(s[3]) + float(o[3]):
+				k.said.append("spots %.1f, %.1f and %.1f, %.1f of deal %d are too close" % [s[0], s[1], o[0], o[1], group])
+		var near: Array = k.taken.filter(func(q: Array) -> bool: return q[3] in ["a wall", "glass", "the counter", "a low table", "a doorway", "a hatch", "the stair"] and k._off(q, Vector2(s[0], s[1])) < 0.33 + float(s[3]) - (0.2 if q[3] == "a wall" else 0.0))
+		if not near.is_empty():
+			k.said.append("spot %.1f, %.1f of deal %d is too close to %s" % [s[0], s[1], group, near[0][3]])
+		P(ids[i], s[0], s[1], fposmod(s[2], 360.0), y, {"deal": group, "stray": s[3]})
 
 
 # An outer wall of windows: from a to b, looking in the way `inward` points.

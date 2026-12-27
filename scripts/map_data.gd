@@ -24,6 +24,7 @@ const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const WaterSheet = preload("res://scripts/water_sheet.gd")
+const MapDeal = preload("res://scripts/map_deal.gd")
 
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
@@ -48,7 +49,8 @@ const MAX_GRID := 1600           # copies in one floor, at most
 
 # Piece types and what each one needs.
 #   block / cylinder: solid shapes (size, rot, color)
-#   prop: a real, possessable prop placed by hand ("prop": type, rot)
+#   prop: a real, possessable prop placed by hand ("prop": type, rot; "deal": group, "stray": m, for one that swaps places with
+#         the others of its group each round: map_deal.gd)
 #   model: a solid structure from the model catalog ("model": id, rot, "size": scale on each axis, 1 = normal,
 #          "repeat": how many copies end to end, for walls and fences dragged longer)
 #   building: "kind", "look", "size" (scalable kinds); a straight lava moat also takes "repeat" (sections end to end)
@@ -751,6 +753,12 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["no_possess"] = true   # demons can copy its look but not possess it
 			if typeof(p.get("no_copy")) == TYPE_BOOL and p["no_copy"]:
 				c["no_copy"] = true   # demons can't change into it (copy its look; Sara, Dec 13)
+			var dg := int(_num(p.get("deal"), 0.0, float(MapDeal.GROUPS), 0.0))
+			if dg > 0:
+				c["deal"] = dg   # swaps places with the others of its group each round (map_deal.gd)
+				var ds := snappedf(_num(p.get("stray"), 0.0, MapDeal.STRAY, 0.0), 0.01)
+				if ds > 0.0:
+					c["stray"] = ds
 			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
 				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
 			if c["prop"] == PropLib.Paintings.PROP:   # a painting's size, frame and picture (Ted 3, Dec 21): kept only when not the default

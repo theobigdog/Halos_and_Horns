@@ -93,6 +93,8 @@ var ONE_USE_LOOKS := []          # ...and their colours
 var SUPER_BOUNCIES := []         # super-bouncy spots
 var PORTALS := []                # the map's portals, linked up (portal.gd from_pieces)
 var PLACED_PROPS := []           # [type, position, rotation] of props placed by hand
+const MapDeal = preload("res://scripts/map_deal.gd")
+var _laid_out := []              # ...as this round has them: some maps deal theirs anew each time (map_deal.gd)
 const Vortex = preload("res://scripts/vortex.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
@@ -1644,6 +1646,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	ONE_USE_LOOKS = []
 	SUPER_BOUNCIES = []
 	PLACED_PROPS = []
+	_laid_out = []
 	HOOK_SPOTS = []
 	for p in map_data["pieces"]:
 		var pos := MapData.vec(p["pos"])
@@ -1657,7 +1660,8 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
 			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_color(PropLib.with_state(PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
-					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))])
+					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))]
+					+ ([[int(p["deal"]), float(p.get("stray", 0.0))]] if p.has("deal") and PowerLinks.link_of(p) <= 0 else []))   # (map_deal.gd)
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
 				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
@@ -2400,7 +2404,8 @@ func _random_spot(reach := 0.75) -> Vector3:
 # (Dec 23, The Undercroft: a floor tile counts as something in the way above, and all three stood in the very middle of the map, in the floor).
 # INF: nowhere. Nobody else's screen has to come to the same answer: online there are no such demons.
 func _spot_by_a_prop(reach: float) -> Vector3:
-	var beside := PLACED_PROPS.filter(func(e: Array) -> bool: return e[1].y < 0.6 + terrain_height(Vector2(e[1].x, e[1].z)))
+	var laid: Array = _laid_out if _laid_out.size() == PLACED_PROPS.size() else PLACED_PROPS
+	var beside := laid.filter(func(e: Array) -> bool: return e[1].y < 0.6 + terrain_height(Vector2(e[1].x, e[1].z)))
 	if beside.is_empty() or not is_inside_tree():
 		return Vector3.INF
 	var space := world_root.get_world_3d().direct_space_state
@@ -2416,7 +2421,7 @@ func _spot_by_a_prop(reach: float) -> Vector3:
 		var at := Vector2(p.x, p.z)
 		if not EDGE.within(p.x, p.z, reach + 0.5) or at.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) < 5.0 + reach or at.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) < 3.0 + reach \
 				or used_spots.any(func(u: Array) -> bool: return at.distance_to(u[0]) < reach + u[1]) \
-				or PLACED_PROPS.any(func(o: Array) -> bool: return absf(o[1].y - p.y) < 2.0 and at.distance_to(Vector2(o[1].x, o[1].z)) < reach + _reach(o[0])):
+				or laid.any(func(o: Array) -> bool: return absf(o[1].y - p.y) < 2.0 and at.distance_to(Vector2(o[1].x, o[1].z)) < reach + _reach(o[0])):
 			continue
 		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.5, WORLD_LAYER))
 		if floor_hit.is_empty() or floor_hit["normal"].y < 0.95:
@@ -2840,7 +2845,8 @@ func _reset_round_props(seed_value: int) -> void:
 		b.skin = ONE_USE_LOOKS[i] if i < ONE_USE_LOOKS.size() else 0
 		bouncies[i] = b
 	# Props placed by hand on the map, then the random ones.
-	for pp in PLACED_PROPS:
+	_laid_out = MapDeal.of(PLACED_PROPS, seed_value)
+	for pp in _laid_out:
 		_spawn_prop(pp[0], pp[1], pp[2])
 		if pp.size() > 3 and pp[3]:
 			props[props.size() - 1].set_meta("no_possess", true)   # (Creative: copy it, but can't possess it)
