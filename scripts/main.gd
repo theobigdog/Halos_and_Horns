@@ -5502,6 +5502,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
 	player.minion = m
+	m.bumped.connect(_on_minion_bumped)
 	if mode == "practice":
 		# Practice: hits come straight here; it has the health of the form it copies.
 		var hp := [PropLib.max_hp(m.form) * Skills.minion_health()]
@@ -7077,17 +7078,7 @@ func _push_off(w: Array, t: float) -> void:
 	if who.is_in_group("prop"):
 		knock_prop(int(who.get_meta("prop_index", -1)), push)
 		return
-	var on_it := Rides.standing_on(get_tree(), who)
-	if who is Minion:
-		who.shove(push)
-		_tell_shove(who, push)
-	elif net != null and net.shove_minion(who, push):
-		_tell_shove(who, push)
-	else:
-		_shove_disguise(who, push)
-		return
-	for o: Node in on_it:
-		_fall_off(o)
+	_shove_disguise(who, push)
 
 
 # What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
@@ -7205,6 +7196,19 @@ func _on_player_bumped(thing: Node, push: Vector3) -> void:
 			net.request_bump(int(thing.get_meta("prop_index")), -1, push)
 		elif thing.get("eid") != null:
 			net.request_bump(-1, int(thing.eid), push)
+		elif thing == player.minion:
+			net.request_bump(-1, net.OWN_DECOY, push)
+
+
+# Our decoy goes with a shove and slides into something: on that push goes, as from the real prop it looks like (knock.gd _shove_other).
+func _on_minion_bumped(thing: Node, push: Vector3) -> void:
+	if is_authority():
+		bump(thing, push, player.minion)
+	elif net and net.in_round_now():
+		if thing.is_in_group("prop") and thing.has_meta("prop_index"):
+			net.request_bump(int(thing.get_meta("prop_index")), -1, push, true)
+		elif thing.get("eid") != null:
+			net.request_bump(-1, int(thing.eid), push, true)
 
 
 # Host / practice: someone ran into something. A prop slides, goes over or rolls off (knock.gd), and a demon disguised as
@@ -7246,8 +7250,11 @@ func _send_off(thing: Node, push: Vector3) -> void:
 	if thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
+	elif thing is Minion:
+		thing.shove(push)   # (our own decoy)
 	elif net:
-		net.shove_node(thing, push)
+		if not net.shove_minion(thing, push):   # (somebody else's: their game has it)
+			net.shove_node(thing, push)
 	elif thing == player:
 		player.shove(push)   # (practice: only the tests shove us)
 	for o: Node in on_it:
@@ -7372,8 +7379,9 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 
 # How would the real prop fall from where somebody disguised as one lies? As prop_settle.gd tells it: {"to", "offset", "keys"}; {}: it stays
 # (or they can't be seen). What they lay on has stopped half way out from under them (player.gd _lie_over, in their own game; held_up.gd).
-# (`lay`: how they lay as it began, their middle: knock_heard.gd)
-func fall_of(who: PhysicsBody3D, lay: Variant = null) -> Dictionary:
+# (`going`: what is on the move out from under them. Nothing falls against that: held_up.gd standing. `lay`: how they lay as it began,
+# their middle: knock_heard.gd)
+func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary:
 	var me: Array = HeldUp.LookAlikes.of(who)
 	if lay != null and not me.is_empty():
 		me = [me[0], me[1], lay, me[3]]
@@ -7393,7 +7401,7 @@ func fall_of(who: PhysicsBody3D, lay: Variant = null) -> Dictionary:
 		else:
 			s.add(prop.get_instance_id(), prop.get_meta("prop_type"), k.heading() if busy else prop.global_transform, prop.get_rid(), false)
 	for e: Array in HeldUp.LookAlikes.all(get_tree()):
-		if is_instance_valid(e[0]) and e[0] != who:
+		if is_instance_valid(e[0]) and e[0] != who and not e[0] in going and not held_up._moving(e[0].get_instance_id()):
 			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
 	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
@@ -7858,6 +7866,8 @@ func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
 	var them := demon_targets()
 	if mode == "practice" and role == "demon":
 		them.append(player)
+		if is_instance_valid(player.minion):
+			them.append(player.minion)
 	for d in them:
 		if not is_instance_valid(d) or int(d.get_meta("spared", -1)) == Engine.get_physics_frames() or _loose_form(d) == "":
 			continue

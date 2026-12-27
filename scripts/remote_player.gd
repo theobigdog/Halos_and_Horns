@@ -146,6 +146,7 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var unseen_for := 0.0      # s: ...to the angels, and we are on their side: we see them, but nothing may stop at them (door_leaf.gd unseen)
 var _vanished_at := -INF
 const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
@@ -164,6 +165,8 @@ func vanish(seconds := 7.0) -> void:
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
+	else:
+		_let_us_by(true)
 
 
 static func _here() -> float:
@@ -245,6 +248,19 @@ func _unvanish() -> void:
 		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
+	_let_us_by(false)
+
+
+# The host's copy keeps its body (hits are judged by it), but an angel who hosts walks and looks right through it, as every other
+# angel does (Dec 27: they bumped into somebody who wasn't to be seen).
+func _let_us_by(on: bool) -> void:
+	if snap and net != null and is_instance_valid(net.main.player):
+		net.main.player.let_by(self, on)
+
+
+func _exit_tree() -> void:
+	if _vanished:
+		_let_us_by(false)
 
 
 func _rebuild() -> void:
@@ -526,6 +542,7 @@ func blown(push_at: Callable) -> void:
 func _physics_process(delta: float) -> void:
 	if snap and _has_state:
 		_body_rides()
+	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:

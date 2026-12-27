@@ -1,6 +1,6 @@
 # What is heard and seen as something loose lands, runs into a wall or goes over (Dec 26: it is heard from where it is, whoever it is, on every
 # screen). Listened to, side by side and knocked alike: a real prop, a practice bot, a disguised player on their own screen, on the host's, and on
-# two more, one on a good line and one on a bad one. Which sound, how loud, where it comes from (all the while), when, and the dust.
+# two more, one on a good line and one on a bad one; and the minion they sent out, on all of those (sent_out). Which sound, how loud, where it comes from (all the while), when, and the dust.
 #   godot --headless -s res://tests/test_thuds.gd        (NOT with --fixed-fps: sounds and other players go by the real clock. -- --only=lamp,blast)
 extends "res://tests/test_shoves.gd"
 
@@ -28,6 +28,8 @@ var heard := {}         # name -> [[when, how loud, where, how far off its middl
 var ways := {}          # name -> [[when, its middle], ...]
 var dusts := {}         # name -> [[when, where, how big], ...]
 var tick := 0
+var sent_out := false   # it isn't the player this time but their minion (Dec 27: decoys go with a shove too)
+var me: Node3D          # ...whichever it is, on their own screen
 
 
 class Wire extends MultiplayerAPIExtension:
@@ -84,6 +86,15 @@ func _run() -> void:
 			["blast", "a crate blown up into the air", "crate", Vector3(-4, 0, 0), 0.0, 2.2, 1]]:
 		if only.is_empty() or c[0] in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
+	sent_out = true
+	for c: Array in [
+			["lamp", "a decoy: a lamp knocked over", "lamp", Vector3(-4, 0, 0), 5.2, 2.0, 1],
+			["wall", "a decoy: a stack of books shoved into a wall", "books", Vector3(2.0, 0, 0), 2.4, 1.5, 1],
+			["ledge", "a decoy: a crate pushed off a ledge", "crate", Vector3(LEDGE - 0.6, 1, 0), 8.3, 2.0, 1],
+			["blast", "a decoy: a crate blown up into the air", "crate", Vector3(-4, 0, 0), 0.0, 2.2, 1]]:
+		if only.is_empty() or "decoys" in only[0].trim_prefix("--only=").split(","):
+			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
+	sent_out = false
 	for part: Array in [["under", _from_under], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
 		if only.is_empty() or part[0] in only[0].trim_prefix("--only=").split(","):
 			await (part[1] as Callable).call()
@@ -130,7 +141,32 @@ func _net() -> void:
 
 
 func copy_of(g: Node) -> Node3D:
-	return g.remotes.get(host.peers[PLAYER]["eid"])
+	return g.remotes.get(host.minions[PLAYER]["eid"] if sent_out else host.peers[PLAYER]["eid"])
+
+
+# Out goes their minion, there, and they stand far off in their own body. (The host's word for it, as net_game.gd minion_spawned has it.)
+func _send_out(type: String, at: Vector3) -> Node3D:
+	player.unpossess()
+	player.test_input = {}
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(20, 0.02, -20)
+	main._spawn_my_minion(at + Vector3.UP * 0.05, PropLib.type_names().find(type))
+	var m: Node3D = player.minion
+	m.rotation.y = 0.0
+	m._fidget_timer = INF
+	m.life = 1000.0
+	var rec := {"pos": m.global_position + Vector3(0, 0, HOSTS - MINE), "yaw": 0.0, "form": type, "role": "demon", "ride_at": -1.0, "hp": 100.0, "until": host.now() + 1000.0,
+			"last_time": host.now(), "pushed": 0.0, "pushed_until": 0.0}
+	host._new_body(rec)
+	host.minions[PLAYER] = rec
+	var body: Node3D = host._get_or_make_remote(rec["eid"])
+	body.net = host
+	body.snap = true
+	body.collision_layer = 0
+	body.add_collision_exception_with(m)
+	body.apply_state(rec["pos"], 0.0, type, "demon")
+	await frames(12)
+	return m
 
 
 # The player's word 30 times a second, the host's 20 times. (Everybody sees them in a lane of their own.)
@@ -140,11 +176,16 @@ func _mail() -> void:
 	if tick % 2 == 0:
 		wire.sender = PLAYER
 		host.c_state(player.global_position + Vector3(0, 0, HOSTS - MINE), player.shown_yaw(), player.possessed_type, player.flying, player.sneaking, player.prop_pose(), NetGame.tick_time(), player.ride_at)
+		if sent_out and is_instance_valid(player.minion) and host.minions.has(PLAYER):
+			var m: Node3D = player.minion
+			host.c_minion_state(m.global_position + Vector3(0, 0, HOSTS - MINE), m.rotation.y, NetGame.tick_time(), m.ride_at, m.prop_pose())
 	if tick % 3 == 0:
 		host._relay_states()
 	for m: Array in wire.sent:
 		if m[0] == PLAYER and m[1] == "s_shoved":
-			to_player.append([tick + 3, m[2][0]])
+			to_player.append([tick + 3, m[2][0], false])
+		elif m[0] == PLAYER and m[1] == "s_minion_shoved":
+			to_player.append([tick + 3, m[2][0], true])
 		elif m[0] == 2 and m[1] == "s_fx":
 			told.append(m[2])
 			for g: Array in games:
@@ -155,7 +196,11 @@ func _mail() -> void:
 					g[5].append([t + g[2] + randf() * g[3], "rows", m[2][0]])
 	wire.sent.clear()
 	while not to_player.is_empty() and to_player[0][0] <= tick:
-		main.online_shoved(to_player.pop_front()[1])
+		var word: Array = to_player.pop_front()
+		if not word[2]:
+			main.online_shoved(word[1])
+		elif is_instance_valid(player.minion):
+			player.minion.shove(word[1].limit_length(30.0))   # (net_game.gd s_minion_shoved)
 	for g: Array in games:
 		var off := Vector3(0, 0, LANES[g[1]] - HOSTS)
 		var due: Array = g[5].filter(func(m: Array) -> bool: return m[0] <= t)
@@ -176,9 +221,10 @@ func _mail() -> void:
 
 # How it is drawn: its middle.
 func middle(n: Node3D) -> Vector3:
-	if n.get("eid") == null:
+	var decoy: bool = n.has_method("walk_to")
+	if n.get("eid") == null and not decoy:
 		return drawn(n).origin
-	var look: Node3D = n._visual
+	var look: Node3D = n._look if decoy else n._visual
 	return look.global_position + look.global_basis.orthonormalized() * Vector3(0.0, PropLib.height(n.form) * 0.5, 0.0) if look != null and n.form != "" else Vector3(0, -90, 0)
 
 
@@ -236,17 +282,21 @@ func ready_up(type: String, at: Vector3) -> void:
 	things["a real prop"] = real(type, at + Vector3(0, 0, LANES["a real prop"]))
 	things["a practice bot"] = bot(type, at + Vector3(0, 0, LANES["a practice bot"]))
 	player.pivot.rotation.y = 0.0   # (a belt round a bend turns them)
-	await hide_as(type, at + Vector3(0, 0, MINE))
+	if sent_out:
+		me = await _send_out(type, at + Vector3(0, 0, MINE))
+	else:
+		await hide_as(type, at + Vector3(0, 0, MINE))
+		me = player
 	var rec: Dictionary = host.peers[PLAYER]   # (put there, however far that is: the host takes it for where they are)
 	host._place(rec, player.global_position + Vector3(0, 0, HOSTS - MINE))
 	rec["grace_until"] = 0.0
 	rec["moved_until"] = 0.0
 	for i in 600:   # (till everybody sees them there, lying still)
 		await physics_frame
-		if copy_of(games[1][0]) != null and copy_of(games[1][0]).form == type and middle(copy_of(games[1][0])).distance_to(middle(player) + Vector3(0, 0, LANES[games[1][1]] - MINE)) < 0.01 \
+		if copy_of(games[1][0]) != null and copy_of(games[1][0]).form == type and middle(copy_of(games[1][0])).distance_to(middle(me) + Vector3(0, 0, LANES[games[1][1]] - MINE)) < 0.01 \
 				and [host, games[0][0], games[1][0]].all(func(g: Node) -> bool: return _in_step(copy_of(g))):
 			break
-	things["their own screen"] = player
+	things["their own screen"] = me
 	things["the host's screen"] = copy_of(host)
 	things["another screen"] = copy_of(games[0][0])
 	things["another on a bad line"] = copy_of(games[1][0])
@@ -264,8 +314,15 @@ func quiet() -> void:
 
 
 func put_away() -> void:
-	var them: Array = [things["a real prop"], things["a practice bot"], player]
+	var them: Array = [things["a real prop"], things["a practice bot"], me]
 	things = {}
+	if sent_out:
+		var eid: int = host.minions[PLAYER]["eid"]
+		host.minions.erase(PLAYER)
+		for g: Node in [host, games[0][0], games[1][0]]:
+			g._remove_remote(eid)
+		for g: Array in games:   # (word of it still on its way would have it back)
+			g[5].clear()
 	for n in them:
 		if n == player:
 			player.unpossess()

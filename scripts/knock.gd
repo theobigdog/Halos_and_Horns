@@ -366,6 +366,8 @@ func _physics_process(delta: float) -> void:
 	var us = main.get("player") if main else null
 	if us is CharacterBody3D and us.has_method(&"passed_by"):
 		us.passed_by(prop)   # (it doesn't push us, if we look like a prop: the real one wouldn't budge either)
+		if is_instance_valid(us.get("minion")):
+			us.minion.passed_by(prop)   # (nor our decoy)
 
 
 func step(delta: float) -> void:
@@ -754,10 +756,11 @@ func half_held(but: CollisionObject3D) -> bool:
 
 
 # Into a gate that swings (swing_gate.gd): as hard as would shove a prop, and it opens. (The host's for a real prop, and for
-# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart. Whoever only listens for it pushes nothing.)
+# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart. Whoever only watches them asks for nothing:
+# knock_heard.gd.)
 func push_gate(leaf: Node, speed: float) -> void:
 	if _as == null and not tell.is_valid() and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
-		leaf.get_parent().leaned(pos, by_hand)
+		leaf.get_parent().leaned(pos, by_hand, by_hand and prop.get_parent().get("possessed_type") == null)
 
 
 # A player who is one (shoved.gd) has just been stopped by something of the map's, and not always where the prop would be:

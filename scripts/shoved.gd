@@ -178,9 +178,9 @@ func after(delta: float) -> void:
 	for i in _p.get_slide_collision_count():
 		var c := _p.get_slide_collision(i)
 		var n := c.get_normal()
-		if absf(n.y) > 0.5:
-			continue
 		var other := c.get_collider()
+		if absf(n.y) > 0.5 and (_k.heading() == null or not (other.has_meta("prop_type") or Knock.LookAlikes.DoorLeaf.form_of(other) != "")):
+			continue   # (it holds us up; but on a way that was worked out for it we go over the edge of what still had one of us, as it does)
 		if Knock._map_piece(other):
 			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
 			if not _k._edges or n.dot(_going) < 0.0:

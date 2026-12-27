@@ -79,7 +79,7 @@ func _how_it_tips(from: Array) -> void:
 	var game := _who.get_tree().get_first_node_in_group("main_game")
 	var lay := Transform3D(Basis(Vector3.UP, from[2]), from[1]) * (from[3] as Transform3D)
 	lay.origin = lay * (Vector3.UP * PropLib.height(_type) * 0.5)
-	var way: Dictionary = await game.fall_of(_who, lay) if game != null and game.has_method("fall_of") else {}
+	var way: Dictionary = await game.fall_of(_who, [], lay) if game != null and game.has_method("fall_of") else {}
 	if is_instance_valid(me._who) and not me._missed.is_empty() and is_same(me._missed[0], from):
 		me._tips = way
 		me._asked = true
