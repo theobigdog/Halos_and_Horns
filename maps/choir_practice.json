@@ -1,0 +1,15618 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "none",
+ "ceiling": 16.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#1c1712",
+ "mood": "intermission",
+ "name": "Choir Practice",
+ "pieces": [
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.15,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.5,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.4,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.8667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.4,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.8667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.5,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.15,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -14.15,
+    5.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.5667,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -8.95,
+    5.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    0.0,
+    5.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.0667,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    8.95,
+    5.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    14.15,
+    5.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.5667,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.92,
+    1.6,
+    -0.15
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.92,
+    1.6,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.92,
+    1.6,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.92,
+    1.6,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.92,
+    1.6,
+    14.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -17.92,
+    5.6,
+    7.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    6.0,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.92,
+    1.6,
+    -0.15
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.92,
+    1.6,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.92,
+    1.6,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.92,
+    1.6,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.92,
+    1.6,
+    14.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    17.92,
+    5.6,
+    7.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    6.0,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.68,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    1.5467,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -16.5,
+    5.6,
+    -1.92
+   ],
+   "size": [
+    1.0,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -14.18,
+    5.6,
+    -1.92
+   ],
+   "size": [
+    0.5467,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.68,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    1.5467,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    14.18,
+    5.6,
+    -1.92
+   ],
+   "size": [
+    0.5467,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    16.5,
+    5.6,
+    -1.92
+   ],
+   "size": [
+    1.0,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_dome",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    12.1,
+    7.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.15,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    0.5667,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -15.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.2,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -10.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    2.1333,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -5.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.2,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    0.0,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    2.4667,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    5.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.2,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    9.85,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.7,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.4,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    17.8,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    0.8,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -9.5,
+    5.6,
+    -13.92
+   ],
+   "size": [
+    6.3333,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    9.5,
+    5.6,
+    -13.92
+   ],
+   "size": [
+    6.3333,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -13.75
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.3333,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.3333,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -4.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.92,
+    2.4,
+    -2.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -18.92,
+    5.6,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.92,
+    2.4,
+    -11.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.92,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    18.92,
+    2.4,
+    -4.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    18.92,
+    5.6,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -16.18,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.88,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -18.5,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.3333,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -16.5,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -14.18,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5467,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    16.18,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.88,
+    1.0653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    14.18,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5467,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    16.5,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    18.5,
+    5.6,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.3333,
+    2.2833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "mu_ceiling",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -9.5,
+    12.1,
+    -8.0
+   ],
+   "size": [
+    6.3333,
+    1.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "mu_ceiling",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    9.5,
+    12.1,
+    -8.0
+   ],
+   "size": [
+    6.3333,
+    1.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#d9cdb0",
+   "locked": true,
+   "pos": [
+    0.0,
+    12.04,
+    -2.65
+   ],
+   "size": [
+    26.8,
+    0.3,
+    0.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#d9cdb0",
+   "locked": true,
+   "pos": [
+    0.0,
+    12.13,
+    -2.17
+   ],
+   "size": [
+    26.8,
+    0.22,
+    0.35
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.15,
+    1.6,
+    16.08
+   ],
+   "size": [
+    0.5667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.5,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -6.4,
+    1.6,
+    16.08
+   ],
+   "size": [
+    2.8667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.4,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    6.4,
+    1.6,
+    16.08
+   ],
+   "size": [
+    2.8667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    12.5,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.15,
+    1.6,
+    16.08
+   ],
+   "size": [
+    0.5667,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    -13.15,
+    5.6,
+    16.08
+   ],
+   "size": [
+    1.9,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    -8.95,
+    5.6,
+    16.08
+   ],
+   "size": [
+    0.9,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    0.0,
+    5.6,
+    16.08
+   ],
+   "size": [
+    5.0667,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    8.95,
+    5.6,
+    16.08
+   ],
+   "size": [
+    0.9,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    13.15,
+    5.6,
+    16.08
+   ],
+   "size": [
+    1.9,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -8.0,
+    1.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    8.0,
+    1.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    -8.0,
+    5.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    8.0,
+    5.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.92,
+    1.6,
+    17.35
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.92,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.92,
+    1.6,
+    23.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    -15.92,
+    5.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.92,
+    1.6,
+    17.35
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.92,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.92,
+    1.6,
+    23.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.332,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    15.92,
+    5.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.0,
+    9.2,
+    20.5
+   ],
+   "size": [
+    5.3333,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.0,
+    9.2,
+    20.5
+   ],
+   "size": [
+    5.3333,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -20.0,
+    2.4,
+    -24.92
+   ],
+   "size": [
+    5.3333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -26.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -23.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -19.65,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5667,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -15.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.85,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5667,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -27.92,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.6667,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.08,
+    2.4,
+    -23.15
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.08,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.08,
+    2.4,
+    -15.85
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.0,
+    6.9,
+    -19.5
+   ],
+   "size": [
+    5.3333,
+    1.0,
+    3.6667
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -1.0,
+    2.4,
+    -24.92
+   ],
+   "size": [
+    7.3333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -9.65,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5667,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -5.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    0.0,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.4667,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    5.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    8.65,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -11.92,
+    2.4,
+    -23.15
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -11.92,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -11.92,
+    2.4,
+    -15.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    9.92,
+    2.4,
+    -23.15
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    9.92,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    9.92,
+    2.4,
+    -15.85
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.6833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -1.0,
+    6.9,
+    -19.5
+   ],
+   "size": [
+    7.3333,
+    1.0,
+    3.6667
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    19.0,
+    2.4,
+    -24.92
+   ],
+   "size": [
+    6.0,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.2,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    19.15,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.7,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.5,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.65,
+    2.4,
+    -14.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    10.08,
+    2.4,
+    -23.15
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    10.08,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    10.08,
+    2.4,
+    -15.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    27.92,
+    2.4,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.6667,
+    2.1833,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    19.0,
+    8.4,
+    -19.5
+   ],
+   "size": [
+    6.0,
+    1.0,
+    3.6667
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.875,
+    2.4,
+    -10.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.1,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_vent",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.0,
+    2.4,
+    -10.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -22.625,
+    2.4,
+    -10.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.4167,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.92,
+    2.4,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3333,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -13.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -10.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.5,
+    5.9,
+    -12.0
+   ],
+   "size": [
+    3.0,
+    1.0,
+    1.3333
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.875,
+    2.4,
+    -9.92
+   ],
+   "size": [
+    0.1,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_vent",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.0,
+    2.4,
+    -9.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -22.625,
+    2.4,
+    -9.92
+   ],
+   "size": [
+    2.4167,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.75,
+    2.4,
+    -6.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.8333,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -24.0,
+    2.4,
+    -6.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -21.875,
+    2.4,
+    -6.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.4167,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_vent",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.5,
+    2.4,
+    -6.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.375,
+    2.4,
+    -6.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.25,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.92,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3333,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -9.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -6.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.5,
+    5.9,
+    -8.0
+   ],
+   "size": [
+    3.0,
+    1.0,
+    1.3333
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.75,
+    2.4,
+    -5.92
+   ],
+   "size": [
+    0.8333,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -24.0,
+    2.4,
+    -5.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -21.875,
+    2.4,
+    -5.92
+   ],
+   "size": [
+    0.4167,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_vent",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.5,
+    2.4,
+    -5.92
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.375,
+    2.4,
+    -5.92
+   ],
+   "size": [
+    0.25,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.65,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -23.5,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -20.35,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -27.92,
+    2.4,
+    -4.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3333,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -5.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -4.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -19.08,
+    2.4,
+    -2.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    1.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.5,
+    5.9,
+    -4.0
+   ],
+   "size": [
+    3.0,
+    1.0,
+    1.3333
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    20.35,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.5,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    1.2,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.65,
+    2.4,
+    -13.92
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    20.35,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    23.5,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.65,
+    2.4,
+    -2.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    19.08,
+    2.4,
+    -11.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    19.08,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    19.08,
+    2.4,
+    -4.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    27.92,
+    2.4,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    23.5,
+    6.4,
+    -8.0
+   ],
+   "size": [
+    3.0,
+    1.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -26.65,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    0.9,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -23.5,
+    2.4,
+    -1.92
+   ],
+   "size": [
+    1.2,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -19.85,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    1.2333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -26.1,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_hatch",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -23.0,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -19.9,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -27.92,
+    1.6,
+    7.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    6.0,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.08,
+    1.6,
+    -0.15
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.08,
+    1.6,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.08,
+    1.6,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.08,
+    1.6,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.08,
+    1.6,
+    14.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.0,
+    6.6,
+    7.0
+   ],
+   "size": [
+    3.3333,
+    1.0,
+    6.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    19.85,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    1.2333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    23.5,
+    2.4,
+    -1.92
+   ],
+   "size": [
+    1.2,
+    1.5333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    26.65,
+    1.6,
+    -1.92
+   ],
+   "size": [
+    0.9,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    19.9,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_hatch",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    23.0,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    26.1,
+    1.6,
+    15.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    18.08,
+    1.6,
+    -0.15
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    18.08,
+    1.6,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    18.08,
+    1.6,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    18.08,
+    1.6,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    18.08,
+    1.6,
+    14.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    27.92,
+    1.6,
+    7.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    6.0,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.0,
+    6.6,
+    7.0
+   ],
+   "size": [
+    3.3333,
+    1.0,
+    6.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -26.1,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.2667,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_hatch",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -23.0,
+    1.6,
+    16.08
+   ],
+   "size": [
+    0.8,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -18.9,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.9333,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -22.0,
+    1.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -27.92,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.08,
+    1.6,
+    17.35
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.08,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -16.08,
+    1.6,
+    23.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -22.0,
+    5.6,
+    20.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    18.9,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.9333,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_hatch",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    23.0,
+    1.6,
+    16.08
+   ],
+   "size": [
+    0.8,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    26.1,
+    1.6,
+    16.08
+   ],
+   "size": [
+    1.2667,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    22.0,
+    1.6,
+    24.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    4.0,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.08,
+    1.6,
+    17.35
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_opening",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.08,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.08,
+    1.6,
+    23.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    27.92,
+    1.6,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.5167,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_ceiling",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    22.0,
+    5.6,
+    20.5
+   ],
+   "size": [
+    4.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    0.0,
+    0.02,
+    -13.92
+   ],
+   "size": [
+    6.0,
+    0.7267,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -8.92,
+    0.02,
+    -13.36
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.4267,
+    0.7267,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    -8.92,
+    0.02,
+    -6.72
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.04,
+    0.7267,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    8.92,
+    0.02,
+    -13.36
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.4267,
+    0.7267,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    8.92,
+    0.02,
+    -6.72
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.04,
+    0.7267,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_stair",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -23.5,
+    1.6,
+    -1.845
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_stair",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    23.5,
+    1.6,
+    -1.845
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    0.0,
+    1.145,
+    -19.5
+   ],
+   "size": [
+    56.0,
+    2.29,
+    11.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    0.0,
+    0.745,
+    20.5
+   ],
+   "size": [
+    56.0,
+    1.49,
+    9.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    0.0,
+    0.745,
+    9.5
+   ],
+   "size": [
+    36.0,
+    1.49,
+    13.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -20.7,
+    1.145,
+    -8.0
+   ],
+   "size": [
+    14.6,
+    2.29,
+    12.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -12.2,
+    1.145,
+    -8.6
+   ],
+   "size": [
+    2.4,
+    2.29,
+    10.8
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -10.0,
+    1.095,
+    -13.38
+   ],
+   "size": [
+    2.0,
+    2.19,
+    1.24
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -10.0,
+    1.095,
+    -7.22
+   ],
+   "size": [
+    2.0,
+    2.19,
+    8.04
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -11.2,
+    0.795,
+    -2.6
+   ],
+   "size": [
+    4.4,
+    1.59,
+    1.2
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -23.0,
+    0.745,
+    7.0
+   ],
+   "size": [
+    10.0,
+    1.49,
+    18.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    -13.5,
+    0.745,
+    0.5
+   ],
+   "size": [
+    9.0,
+    1.49,
+    5.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    20.7,
+    1.145,
+    -8.0
+   ],
+   "size": [
+    14.6,
+    2.29,
+    12.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    12.2,
+    1.145,
+    -8.6
+   ],
+   "size": [
+    2.4,
+    2.29,
+    10.8
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    10.0,
+    1.095,
+    -13.38
+   ],
+   "size": [
+    2.0,
+    2.19,
+    1.24
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    10.0,
+    1.095,
+    -7.22
+   ],
+   "size": [
+    2.0,
+    2.19,
+    8.04
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    11.2,
+    0.795,
+    -2.6
+   ],
+   "size": [
+    4.4,
+    1.59,
+    1.2
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    23.0,
+    0.745,
+    7.0
+   ],
+   "size": [
+    10.0,
+    1.49,
+    18.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2a211a",
+   "locked": true,
+   "pos": [
+    13.5,
+    0.745,
+    0.5
+   ],
+   "size": [
+    9.0,
+    1.49,
+    5.0
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -8.25,
+    -0.093,
+    -1.233
+   ],
+   "repeat": 3,
+   "repeat2": 12,
+   "size": [
+    1.0,
+    1.0,
+    1.1289
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 11,
+   "pos": [
+    0.0,
+    -0.08,
+    -8.04
+   ],
+   "size": [
+    18.0,
+    0.1,
+    11.92
+   ],
+   "type": "ground",
+   "wear": 5
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -16.5,
+    1.487,
+    -0.75
+   ],
+   "repeat": 3,
+   "repeat2": 2,
+   "size": [
+    1.0,
+    1.0,
+    0.8333
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    10.5,
+    1.487,
+    -0.75
+   ],
+   "repeat": 3,
+   "repeat2": 2,
+   "size": [
+    1.0,
+    1.0,
+    0.8333
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -16.5,
+    1.487,
+    4.625
+   ],
+   "repeat": 4,
+   "repeat2": 12,
+   "size": [
+    1.0,
+    1.0,
+    1.0833
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "choir_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    1.6,
+    9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.1333,
+    1.0,
+    1.0556
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    0.0,
+    1.5,
+    16.6
+   ],
+   "size": [
+    32.0,
+    0.1,
+    1.2
+   ],
+   "style": 3,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    0.0,
+    1.5,
+    24.4
+   ],
+   "size": [
+    32.0,
+    0.1,
+    1.2
+   ],
+   "style": 3,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    -15.4,
+    1.5,
+    20.5
+   ],
+   "size": [
+    1.2,
+    0.1,
+    6.6
+   ],
+   "style": 3,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    15.4,
+    1.5,
+    20.5
+   ],
+   "size": [
+    1.2,
+    0.1,
+    6.6
+   ],
+   "style": 3,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    0.0,
+    1.5,
+    20.5
+   ],
+   "size": [
+    29.6,
+    0.1,
+    6.6
+   ],
+   "style": 1,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -27.25,
+    1.487,
+    16.75
+   ],
+   "repeat": 8,
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    16.75,
+    1.487,
+    16.75
+   ],
+   "repeat": 8,
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -26.333,
+    1.487,
+    -0.5
+   ],
+   "repeat": 3,
+   "repeat2": 6,
+   "size": [
+    1.1111,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "choir_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.0,
+    1.6,
+    7.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    23.0,
+    1.5,
+    7.0
+   ],
+   "size": [
+    10.0,
+    0.1,
+    18.0
+   ],
+   "style": 5,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -17.667,
+    2.287,
+    -12.65
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "size": [
+    0.8889,
+    1.0,
+    0.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    -18.3,
+    2.287,
+    -2.6
+   ],
+   "repeat": 4,
+   "size": [
+    0.9333,
+    1.0,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    12.333,
+    2.287,
+    -12.65
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "size": [
+    0.8889,
+    1.0,
+    0.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    14.1,
+    2.287,
+    -2.6
+   ],
+   "repeat": 4,
+   "size": [
+    0.9333,
+    1.0,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -27.25,
+    2.287,
+    -13.25
+   ],
+   "repeat": 6,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    19.75,
+    2.287,
+    -13.25
+   ],
+   "repeat": 6,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small",
+   "pos": [
+    -27.273,
+    2.287,
+    -24.214
+   ],
+   "repeat": 7,
+   "repeat2": 11,
+   "size": [
+    0.9697,
+    1.0,
+    1.0476
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 1,
+   "model": "dungeon/floor_wood_small_dark",
+   "pos": [
+    -11.267,
+    2.287,
+    -24.214
+   ],
+   "repeat": 7,
+   "repeat2": 15,
+   "size": [
+    0.9778,
+    1.0,
+    1.0476
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "look": 13,
+   "pos": [
+    19.0,
+    2.3,
+    -19.5
+   ],
+   "size": [
+    18.0,
+    0.1,
+    11.0
+   ],
+   "type": "ground"
+  },
+  {
+   "kind": "choir_organ",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    1.6,
+    -2.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_pit",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_balcony",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.3,
+    7.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.45,
+    1.6,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.45,
+    1.6,
+    1.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.45,
+    1.6,
+    5.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.45,
+    1.6,
+    5.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.145,
+    1.6,
+    12.148
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.145,
+    1.6,
+    12.148
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.597,
+    1.6,
+    13.45
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.597,
+    1.6,
+    13.45
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.397,
+    1.6,
+    13.45
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    2.397,
+    1.6,
+    13.45
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "holy_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    9.52,
+    7.0
+   ],
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    6.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    6.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    6.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    6.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    8.1
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    9.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    10.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    10.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    10.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    10.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    1.6,
+    12.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.75,
+    1.6,
+    12.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    1.6,
+    12.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_seats",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.75,
+    1.6,
+    12.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 3.2,
+   "locked": true,
+   "pos": [
+    0.0,
+    9.6,
+    7.0
+   ],
+   "power": 2,
+   "range": 12.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    12.6,
+    7.0
+   ],
+   "power": 2,
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffe2be",
+   "energy": 6.5,
+   "locked": true,
+   "pos": [
+    0.0,
+    10.4,
+    7.0
+   ],
+   "power": 2,
+   "range": 13.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -16.45,
+    5.2,
+    -0.625
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -16.45,
+    5.2,
+    2.125
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -16.45,
+    5.2,
+    4.875
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -16.45,
+    5.2,
+    7.625
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -15.6,
+    5.2,
+    13.6
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    16.45,
+    5.2,
+    -0.625
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    16.45,
+    5.2,
+    2.125
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    16.45,
+    5.2,
+    4.875
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    16.45,
+    5.2,
+    7.625
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    15.6,
+    5.2,
+    13.6
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -9.429,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -6.286,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -3.143,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    3.143,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    6.286,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 60.0,
+   "color": "#ffd6a6",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    9.429,
+    5.2,
+    14.45
+   ],
+   "power": 2,
+   "range": 5.6,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    -16.2,
+    7.9,
+    0.0
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    -16.2,
+    7.9,
+    6.0
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    -16.2,
+    7.9,
+    12.5
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -6.0,
+    7.9,
+    14.4
+   ],
+   "power": 2,
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 34.0,
+   "color": "#ffd6a6",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -13.5,
+    6.6,
+    7.0
+   ],
+   "range": 13.0,
+   "rot": [
+    -7.2,
+    -17.9,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 26.0,
+   "color": "#ffd6a6",
+   "energy": 3.8,
+   "locked": true,
+   "pos": [
+    -5.0,
+    6.6,
+    12.4
+   ],
+   "range": 18.0,
+   "rot": [
+    11.9,
+    -5.6,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.2,
+    7.9,
+    0.0
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.2,
+    7.9,
+    6.0
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.2,
+    7.9,
+    12.5
+   ],
+   "power": 2,
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    6.0,
+    7.9,
+    14.4
+   ],
+   "power": 2,
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 34.0,
+   "color": "#ffd6a6",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    13.5,
+    6.6,
+    7.0
+   ],
+   "range": 13.0,
+   "rot": [
+    -7.2,
+    17.9,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 26.0,
+   "color": "#ffd6a6",
+   "energy": 3.8,
+   "locked": true,
+   "pos": [
+    5.0,
+    6.6,
+    12.4
+   ],
+   "range": 18.0,
+   "rot": [
+    11.9,
+    5.6,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "kind": "choir_stage",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_curtain",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    2.4,
+    -3.9
+   ],
+   "power": 1,
+   "type": "building"
+  },
+  {
+   "kind": "choir_bridge",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.4,
+    -5.05
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    0.0,
+    11.58,
+    -5.82
+   ],
+   "size": [
+    22.0,
+    0.4,
+    0.3
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    0.0,
+    11.58,
+    -4.375
+   ],
+   "size": [
+    22.0,
+    0.4,
+    0.14
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "choir_drape",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.9,
+    2.4,
+    -7.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    -10.6,
+    10.09,
+    -7.0
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    -9.2,
+    10.09,
+    -7.0
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "choir_drape",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.9,
+    2.4,
+    -10.2
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    -10.6,
+    10.09,
+    -10.2
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    -9.2,
+    10.09,
+    -10.2
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "choir_drape",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.9,
+    2.4,
+    -7.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    9.2,
+    10.09,
+    -7.0
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    10.6,
+    10.09,
+    -7.0
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "choir_drape",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.9,
+    2.4,
+    -10.2
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    9.2,
+    10.09,
+    -10.2
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#1d1b1a",
+   "locked": true,
+   "pos": [
+    10.6,
+    10.09,
+    -10.2
+   ],
+   "size": [
+    0.05,
+    3.42,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a2618",
+   "locked": true,
+   "pos": [
+    -9.04,
+    1.985,
+    -2.62
+   ],
+   "size": [
+    0.12,
+    0.79,
+    1.16
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#5a3722",
+   "locked": true,
+   "pos": [
+    -11.24,
+    2.18,
+    -3.185
+   ],
+   "size": [
+    4.28,
+    0.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3a2618",
+   "locked": true,
+   "pos": [
+    9.04,
+    1.985,
+    -2.62
+   ],
+   "size": [
+    0.12,
+    0.79,
+    1.16
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#5a3722",
+   "locked": true,
+   "pos": [
+    11.24,
+    2.18,
+    -3.185
+   ],
+   "size": [
+    4.28,
+    0.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "angle": 48.0,
+   "color": "#fff0dc",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    -6.0,
+    11.6,
+    -7.4
+   ],
+   "range": 14.0,
+   "rot": [
+    -79.5,
+    -45.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 4.5,
+   "locked": true,
+   "pos": [
+    -6.0,
+    5.0,
+    -8.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 52.0,
+   "color": "#ffe2be",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    -6.0,
+    10.9,
+    -9.0
+   ],
+   "range": 12.0,
+   "rot": [
+    -52.7,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 48.0,
+   "color": "#fff0dc",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    11.6,
+    -7.4
+   ],
+   "range": 14.0,
+   "rot": [
+    -82.6,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 4.5,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.0,
+    -8.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 52.0,
+   "color": "#ffe2be",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    0.0,
+    10.9,
+    -9.0
+   ],
+   "range": 12.0,
+   "rot": [
+    -52.7,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 48.0,
+   "color": "#fff0dc",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    6.0,
+    11.6,
+    -7.4
+   ],
+   "range": 14.0,
+   "rot": [
+    -79.5,
+    45.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 4.5,
+   "locked": true,
+   "pos": [
+    6.0,
+    5.0,
+    -8.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 52.0,
+   "color": "#ffe2be",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    6.0,
+    10.9,
+    -9.0
+   ],
+   "range": 12.0,
+   "rot": [
+    -52.7,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 22.0,
+   "color": "#fff0dc",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    -7.5,
+    7.4,
+    13.2
+   ],
+   "range": 28.0,
+   "rot": [
+    -10.2,
+    -25.3,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 22.0,
+   "color": "#fff0dc",
+   "energy": 8.0,
+   "locked": true,
+   "pos": [
+    7.5,
+    7.4,
+    13.2
+   ],
+   "range": 28.0,
+   "rot": [
+    -10.2,
+    25.3,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#c4d4dc",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    0.0,
+    8.8,
+    -8.4
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -7.0,
+    2.85,
+    -2.45
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -3.5,
+    2.85,
+    -2.45
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    3.5,
+    2.85,
+    -2.45
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    7.0,
+    2.85,
+    -2.45
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    0.0,
+    3.15,
+    -2.7
+   ],
+   "range": 2.4,
+   "type": "light"
+  },
+  {
+   "kind": "choir_stair",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    0.0,
+    0.02,
+    -8.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -4.6,
+    1.75,
+    -11.2
+   ],
+   "range": 5.6,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -4.6,
+    1.75,
+    -5.4
+   ],
+   "range": 5.6,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.6,
+    1.75,
+    -11.2
+   ],
+   "range": 5.6,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.6,
+    1.75,
+    -5.4
+   ],
+   "range": 5.6,
+   "type": "light"
+  },
+  {
+   "kind": "choir_keys",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.0,
+    0.02,
+    0.5
+   ],
+   "power": 3,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    -5.0,
+    1.7,
+    0.6
+   ],
+   "range": 4.6,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    0.0,
+    1.7,
+    0.6
+   ],
+   "range": 4.6,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    5.0,
+    1.7,
+    0.6
+   ],
+   "range": 4.6,
+   "type": "light"
+  },
+  {
+   "kind": "choir_doors",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    1.6,
+    24.83
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_stair",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.95,
+    1.6,
+    17.055
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.63,
+    5.6,
+    17.02
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.55,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -13.053,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -13.053,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -8.0,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -8.0,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -2.947,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -2.947,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    -12.0,
+    6.16,
+    20.5
+   ],
+   "range": 6.2,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    -4.0,
+    6.16,
+    20.5
+   ],
+   "range": 6.2,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.7,
+   "locked": true,
+   "pos": [
+    -5.6,
+    3.6,
+    21.6
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -12.9,
+    3.6,
+    19.4
+   ],
+   "range": 4.5,
+   "type": "light"
+  },
+  {
+   "kind": "choir_stair",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.95,
+    1.6,
+    17.055
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "gilt_balustrade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.63,
+    5.6,
+    17.02
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.55,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    2.947,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    2.947,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    8.0,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    8.0,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    13.053,
+    9.0,
+    18.46
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    13.053,
+    9.0,
+    22.54
+   ],
+   "range": 10.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    4.0,
+    6.16,
+    20.5
+   ],
+   "range": 6.2,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    12.0,
+    6.16,
+    20.5
+   ],
+   "range": 6.2,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.7,
+   "locked": true,
+   "pos": [
+    5.6,
+    3.6,
+    21.6
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd6a6",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    12.9,
+    3.6,
+    19.4
+   ],
+   "range": 4.5,
+   "type": "light"
+  },
+  {
+   "kind": "choir_loft",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -15.0,
+    2.4,
+    -6.3
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 7.0,
+   "locked": true,
+   "pos": [
+    -15.6,
+    8.4,
+    -10.6
+   ],
+   "range": 9.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.7,
+   "locked": true,
+   "pos": [
+    -15.0,
+    5.2,
+    -10.4
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -15.6,
+    4.5,
+    -4.2
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.9,
+   "locked": true,
+   "pos": [
+    -15.0,
+    8.2,
+    -4.4
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    -12.5,
+    9.6,
+    -10.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "choir_loft",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.0,
+    2.4,
+    -6.3
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 7.0,
+   "locked": true,
+   "pos": [
+    15.6,
+    8.4,
+    -10.6
+   ],
+   "range": 9.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.7,
+   "locked": true,
+   "pos": [
+    15.0,
+    5.2,
+    -10.4
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    15.6,
+    4.5,
+    -4.2
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.9,
+   "locked": true,
+   "pos": [
+    15.0,
+    8.2,
+    -4.4
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    12.5,
+    9.6,
+    -10.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    13.0,
+    8.2,
+    -22.25
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    13.0,
+    8.2,
+    -16.75
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    19.0,
+    8.2,
+    -22.25
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    19.0,
+    8.2,
+    -16.75
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    25.0,
+    8.2,
+    -22.25
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    25.0,
+    8.2,
+    -16.75
+   ],
+   "range": 8.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff0dc",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    14.5,
+    6.0,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff0dc",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    23.5,
+    6.0,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -9.25,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -9.25,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -3.75,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    -3.75,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    1.75,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    1.75,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    7.25,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    7.25,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    -6.5,
+    5.1,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    4.5,
+    5.1,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -25.333,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -25.333,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -20.0,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -20.0,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -14.667,
+    6.7,
+    -22.25
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -14.667,
+    6.7,
+    -16.75
+   ],
+   "range": 6.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -20.0,
+    5.1,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -25.54,
+    5.7,
+    -12.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -21.46,
+    5.7,
+    -12.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -25.75,
+    4.5,
+    -12.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -21.25,
+    4.5,
+    -12.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -25.54,
+    5.7,
+    -8.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -21.46,
+    5.7,
+    -8.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -25.75,
+    4.5,
+    -8.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -21.25,
+    4.5,
+    -8.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -25.54,
+    5.7,
+    -4.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -21.46,
+    5.7,
+    -4.0
+   ],
+   "range": 5.9,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -25.75,
+    4.5,
+    -4.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 0.8,
+   "locked": true,
+   "pos": [
+    -21.25,
+    4.5,
+    -4.0
+   ],
+   "range": 3.4,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -25.29,
+    6.4,
+    1.28
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -25.29,
+    6.4,
+    7.0
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -25.29,
+    6.4,
+    12.72
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -20.71,
+    6.4,
+    1.28
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -20.71,
+    6.4,
+    7.0
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -20.71,
+    6.4,
+    12.72
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.7,
+   "locked": true,
+   "pos": [
+    -23.0,
+    4.6,
+    2.5
+   ],
+   "range": 6.8,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.7,
+   "locked": true,
+   "pos": [
+    -23.0,
+    4.6,
+    11.5
+   ],
+   "range": 6.8,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    21.25,
+    6.2,
+    -11.0
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    21.25,
+    6.2,
+    -5.0
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    25.75,
+    6.2,
+    -11.0
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    25.75,
+    6.2,
+    -5.0
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 2.3,
+   "locked": true,
+   "pos": [
+    23.5,
+    4.8,
+    -8.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    20.71,
+    6.4,
+    1.28
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    20.71,
+    6.4,
+    7.0
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    20.71,
+    6.4,
+    12.72
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    25.29,
+    6.4,
+    1.28
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    25.29,
+    6.4,
+    7.0
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#fff0dc",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    25.29,
+    6.4,
+    12.72
+   ],
+   "range": 7.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff0dc",
+   "energy": 0.7,
+   "locked": true,
+   "pos": [
+    23.0,
+    4.6,
+    2.5
+   ],
+   "range": 6.8,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff0dc",
+   "energy": 0.7,
+   "locked": true,
+   "pos": [
+    23.0,
+    4.6,
+    11.5
+   ],
+   "range": 6.8,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -25.0,
+    5.4,
+    18.25
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -25.0,
+    5.4,
+    22.75
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -19.0,
+    5.4,
+    18.25
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -19.0,
+    5.4,
+    22.75
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -22.0,
+    4.0,
+    20.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    19.0,
+    5.4,
+    18.25
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    19.0,
+    5.4,
+    22.75
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    25.0,
+    5.4,
+    18.25
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 58.0,
+   "color": "#ffe2be",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    25.0,
+    5.4,
+    22.75
+   ],
+   "range": 6.4,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffe2be",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    22.0,
+    4.0,
+    20.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    6.05,
+    16.22
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -18.745,
+    5.14,
+    -12.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    -18.745,
+    5.14,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -18.745,
+    5.07,
+    -4.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    18.745,
+    5.14,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -15.5,
+    5.14,
+    -13.745
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -5.5,
+    5.14,
+    -13.745
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    5.5,
+    5.14,
+    -13.745
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    14.5,
+    5.14,
+    -13.745
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 16,
+   "pos": [
+    14.5,
+    5.14,
+    -14.255
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 11,
+   "pos": [
+    -17.845,
+    4.84,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 11,
+   "pos": [
+    -17.845,
+    4.84,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 12,
+   "pos": [
+    17.845,
+    4.84,
+    3.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 12,
+   "pos": [
+    17.845,
+    4.84,
+    11.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 13,
+   "pos": [
+    -15.845,
+    4.84,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 14,
+   "pos": [
+    15.845,
+    4.84,
+    20.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 17,
+   "pos": [
+    -12.5,
+    4.82,
+    16.155
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 17,
+   "pos": [
+    12.5,
+    4.82,
+    16.155
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 15,
+   "pos": [
+    -3.6,
+    4.35,
+    16.215
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 15,
+   "pos": [
+    3.6,
+    4.35,
+    16.215
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    2.4,
+    2.7,
+    16.24
+   ],
+   "power": 2,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.76,
+    3.5,
+    -6.0
+   ],
+   "power": 1,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_button_medieval",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -6.91,
+    0.92,
+    -0.62
+   ],
+   "power": 3,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    1.72,
+    21.5
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    20.0,
+    2.52,
+    -20.0
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "pos": [
+    -17.45,
+    1.6,
+    6.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.4,
+    1.6,
+    7.1
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    78.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.45,
+    1.6,
+    7.95
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.3,
+    1.6,
+    8.75
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.5,
+    1.6,
+    6.2
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.5,
+    1.6,
+    7.2
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.4,
+    1.6,
+    8.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    285.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    1.6,
+    9.05
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    1.6,
+    15.6
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    1.6,
+    15.6
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.9,
+    1.6,
+    15.5
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.9,
+    1.6,
+    15.5
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.4,
+    1.6,
+    -1.35
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.5,
+    1.6,
+    -1.6
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.4,
+    1.6,
+    -1.35
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    320.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    1.6,
+    -1.4
+   ],
+   "prop": "choir_harp",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    1.6,
+    3.6
+   ],
+   "prop": "flower_bucket_tulips",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    -0.9
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    120.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    0.35
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    99.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    2.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    136.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    3.5
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    131.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    5.4
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    135.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    5.6,
+    6.7
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    98.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    5.6,
+    -0.9
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    239.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    5.6,
+    2.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    223.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    5.6,
+    3.5
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    228.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    5.6,
+    6.7
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    261.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.1,
+    5.6,
+    0.4
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    5.6,
+    5.5
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.6,
+    5.6,
+    2.8
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    5.6,
+    2.9
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.2,
+    5.6,
+    14.5
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.2,
+    5.6,
+    14.5
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.4,
+    5.6,
+    14.6
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.5,
+    5.6,
+    14.3
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.6,
+    5.6,
+    15.5
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.6,
+    5.6,
+    15.5
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    5.6,
+    14.5
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.4,
+    5.6,
+    14.6
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    2.4,
+    -13.35
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.9,
+    2.4,
+    -8.55
+   ],
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    7.9,
+    2.4,
+    -8.55
+   ],
+   "rot": [
+    0.0,
+    328.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -4.041,
+    2.4,
+    -6.671
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    75.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.287,
+    2.4,
+    -6.471
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    255.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.093,
+    2.4,
+    -8.187
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    50.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.495,
+    2.4,
+    -7.687
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    230.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.749,
+    2.4,
+    -9.128
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    56.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.403,
+    2.4,
+    -8.429
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    206.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.749,
+    2.4,
+    -9.128
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    333.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.403,
+    2.4,
+    -8.429
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    153.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.093,
+    2.4,
+    -8.187
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    291.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.495,
+    2.4,
+    -7.687
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    129.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.041,
+    2.4,
+    -6.671
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    284.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.287,
+    2.4,
+    -6.471
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    104.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.807,
+    2.4,
+    -8.956
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    55.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.151,
+    2.4,
+    -8.498
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    235.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.322,
+    2.4,
+    -10.316
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    0.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.862,
+    2.4,
+    -9.662
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    215.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.164,
+    2.4,
+    -11.188
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    11.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.001,
+    2.4,
+    -10.405
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    191.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.164,
+    2.4,
+    -11.188
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    348.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.001,
+    2.4,
+    -10.405
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    168.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.322,
+    2.4,
+    -10.316
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    324.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.862,
+    2.4,
+    -9.662
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    144.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.807,
+    2.4,
+    -8.956
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    94.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    2.4,
+    -5.75
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.0,
+    2.4,
+    -5.2
+   ],
+   "prop": "choir_harp",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.75,
+    2.4,
+    -5.35
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.9,
+    2.4,
+    -5.3
+   ],
+   "prop": "band_organ",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.9,
+    2.4,
+    -12.2
+   ],
+   "prop": "band_bassdrum",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.8,
+    2.4,
+    -12.25
+   ],
+   "prop": "band_xylophone",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.6,
+    2.4,
+    -12.3
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.5,
+    2.4,
+    -7.0
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.2,
+    2.4,
+    -9.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.3,
+    2.4,
+    -11.2
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.2,
+    2.4,
+    -11.3
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.2,
+    2.4,
+    -6.4
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    2.4,
+    -6.2
+   ],
+   "prop": "med_bucket",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.02,
+    1.5
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    77.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.867,
+    0.02,
+    1.659
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    257.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.02,
+    0.55
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    34.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.654,
+    0.02,
+    0.932
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    239.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.7,
+    0.02,
+    0.0
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    34.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.278,
+    0.02,
+    0.62
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    214.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.7,
+    0.02,
+    0.0
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    325.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.278,
+    0.02,
+    0.62
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    145.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    0.02,
+    0.55
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    300.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.654,
+    0.02,
+    0.932
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    120.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.6,
+    0.02,
+    1.5
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    342.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.867,
+    0.02,
+    1.659
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    102.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    0.02,
+    2.35
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    0.02,
+    1.55
+   ],
+   "prop": "halloween/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.1,
+    0.02,
+    0.6
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.45,
+    0.02,
+    -0.5
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.35,
+    0.02,
+    1.0
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    0.02,
+    -0.4
+   ],
+   "prop": "band_trumpet",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.3,
+    0.02,
+    0.2
+   ],
+   "prop": "band_tuba",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.4,
+    0.02,
+    -1.3
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    285.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.0,
+    0.02,
+    2.2
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    230.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.02,
+    1.4
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.2,
+    0.02,
+    0.4
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    2.5
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    235.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.02,
+    -1.72
+   ],
+   "prop": "choir_case",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.5,
+    0.02,
+    -1.75
+   ],
+   "prop": "choir_case",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.9,
+    0.02,
+    -1.6
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.35,
+    0.02,
+    -0.9
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    290.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.05,
+    0.02,
+    -8.3
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.1,
+    0.02,
+    -7.5
+   ],
+   "prop": "flour_sack",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.9,
+    0.02,
+    -8.6
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.6,
+    0.02,
+    -9.6
+   ],
+   "prop": "med_scarecrow",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.9,
+    0.02,
+    -5.0
+   ],
+   "prop": "med_rope",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.02,
+    -6.1
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.02,
+    -6.8
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.8,
+    0.02,
+    -6.45
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.2,
+    0.02,
+    -9.4
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.9,
+    0.02,
+    -5.2
+   ],
+   "prop": "med_workbench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.9,
+    0.925,
+    -5.3
+   ],
+   "prop": "tool_box_medieval",
+   "rot": [
+    0.0,
+    265.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.3,
+    0.02,
+    -4.2
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.3,
+    0.02,
+    -9.5
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.35,
+    0.02,
+    -8.45
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.35,
+    0.02,
+    -7.3
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.5,
+    0.02,
+    -13.3
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.6,
+    0.02,
+    -13.35
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.6,
+    0.02,
+    -13.3
+   ],
+   "prop": "dungeon/trunk_large_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    0.02,
+    -3.0
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.5,
+    0.02,
+    -3.0
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.5,
+    2.4,
+    -7.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.45,
+    2.4,
+    -7.5
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.55,
+    2.4,
+    -7.1
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    2.4,
+    -8.5
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.45,
+    3.154,
+    -7.55
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    2.4,
+    -2.75
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.35,
+    2.4,
+    -2.65
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.35,
+    3.152,
+    -2.65
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    2.4,
+    -10.3
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    2.4,
+    -9.75
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    84.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.8,
+    2.4,
+    -5.4
+   ],
+   "prop": "med_sack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.7,
+    2.4,
+    -9.7
+   ],
+   "prop": "med_rope",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    2.4,
+    -13.45
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    2.4,
+    -13.35
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.35,
+    2.4,
+    -12.0
+   ],
+   "prop": "med_banner",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.1,
+    2.4,
+    -10.6
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    2.4,
+    -5.9
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    2.4,
+    -4.6
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    2.4,
+    -9.8
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.75,
+    2.4,
+    -5.5
+   ],
+   "prop": "med_sack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.6,
+    2.4,
+    -5.15
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    2.4,
+    -2.7
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    2.4,
+    -2.9
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.7,
+    2.4,
+    -7.4
+   ],
+   "prop": "tool_box",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.9,
+    5.6,
+    -3.0
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    135.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.0,
+    5.6,
+    -2.7
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.7,
+    5.6,
+    -4.1
+   ],
+   "prop": "med_rope",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.6,
+    5.6,
+    -5.2
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.9,
+    5.6,
+    -5.2
+   ],
+   "prop": "med_sack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.4,
+    5.6,
+    -4.5
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.3,
+    5.6,
+    -2.7
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.9,
+    5.6,
+    -4.2
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    5.6,
+    -2.9
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "kind": "fountain_small_holy",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.0,
+    1.6,
+    21.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "holy_candelabra",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.4,
+    1.6,
+    24.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -13.4,
+    1.6,
+    19.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -13.4,
+    1.6,
+    22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "fountain_small_holy",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.0,
+    1.6,
+    21.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "holy_candelabra",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.4,
+    1.6,
+    24.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.4,
+    1.6,
+    19.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.4,
+    1.6,
+    22.0
+   ],
+   "type": "building"
+  },
+  {
+   "canvas": 4,
+   "picture": 13,
+   "pos": [
+    -14.4,
+    2.956,
+    24.793
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 5,
+   "frame": 4,
+   "picture": 14,
+   "pos": [
+    -8.0,
+    2.778,
+    24.798
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 5,
+   "frame": 4,
+   "picture": 17,
+   "pos": [
+    8.0,
+    2.778,
+    24.798
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 4,
+   "picture": 15,
+   "pos": [
+    14.4,
+    2.956,
+    24.793
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 5,
+   "frame": 4,
+   "picture": 16,
+   "pos": [
+    -15.798,
+    2.778,
+    17.6
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 5,
+   "frame": 4,
+   "picture": 6,
+   "pos": [
+    15.798,
+    2.778,
+    17.6
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.6,
+    1.6,
+    24.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.8,
+    1.6,
+    24.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.9,
+    1.6,
+    24.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    166.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.8,
+    1.6,
+    24.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.6,
+    1.6,
+    24.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.55,
+    1.6,
+    24.1
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.6,
+    1.6,
+    24.2
+   ],
+   "prop": "dungeon/table_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.6,
+    2.354,
+    24.2
+   ],
+   "prop": "flower_vase_roses",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    1.6,
+    24.1
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    1.6,
+    24.1
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.75,
+    1.6,
+    24.2
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.75,
+    1.6,
+    24.2
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.0,
+    1.6,
+    18.35
+   ],
+   "prop": "bookshelf_low_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.0,
+    1.6,
+    18.6
+   ],
+   "prop": "med_lectern",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    1.6,
+    18.7
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.2,
+    1.6,
+    18.5
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.2,
+    1.984,
+    18.5
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.3,
+    1.6,
+    22.6
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.3,
+    1.6,
+    22.6
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.4,
+    2.4,
+    -20.6
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    15.8,
+    2.4,
+    -17.9
+   ],
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    24.3,
+    2.4,
+    -20.9
+   ],
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    24.0,
+    2.4,
+    -18.0
+   ],
+   "rot": [
+    0.0,
+    165.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    11.9,
+    2.4,
+    -24.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    15.6,
+    2.4,
+    -24.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    25.6,
+    2.4,
+    -24.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    27.3,
+    2.4,
+    -20.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    27.3,
+    2.4,
+    -16.7
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    13.0,
+    2.4,
+    -22.9
+   ],
+   "prop": "tool_paint_white",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.2,
+    2.4,
+    -22.7
+   ],
+   "prop": "tool_brush",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.4,
+    2.4,
+    -22.8
+   ],
+   "prop": "tool_paint_white",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    2.4,
+    -22.7
+   ],
+   "prop": "tool_paint_red",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.3,
+    2.4,
+    -22.6
+   ],
+   "prop": "tool_brush",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    2.4,
+    -18.0
+   ],
+   "prop": "tool_paint_white",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.2,
+    2.4,
+    -19.1
+   ],
+   "prop": "tool_brush_medieval",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.9,
+    2.4,
+    -16.4
+   ],
+   "prop": "med_workbench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.9,
+    3.305,
+    -16.0
+   ],
+   "prop": "tool_plane",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.0,
+    2.4,
+    -17.75
+   ],
+   "prop": "tool_box",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.7,
+    2.4,
+    -16.2
+   ],
+   "prop": "tool_sawhorse",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.7,
+    2.4,
+    -17.5
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.9,
+    2.4,
+    -18.3
+   ],
+   "prop": "tool_saw",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.4,
+    2.4,
+    -15.6
+   ],
+   "prop": "tool_nails",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.0,
+    2.4,
+    -24.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.1,
+    2.4,
+    -24.25
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.5,
+    3.304,
+    -24.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.4,
+    2.4,
+    -24.0
+   ],
+   "prop": "dungeon/box_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.45,
+    3.525,
+    -24.0
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    2.4,
+    -15.2
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    2.4,
+    -14.9
+   ],
+   "prop": "med_rope",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.9,
+    2.4,
+    -14.9
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.6,
+    2.4,
+    -14.7
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    2.4,
+    -15.0
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.2,
+    2.4,
+    -24.45
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -9.94,
+    2.645,
+    -24.46
+   ],
+   "prop": "med_cauldron",
+   "scale": 0.65,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.79,
+    2.645,
+    -24.46
+   ],
+   "prop": "halloween/pumpkin_orange",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.85,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.13,
+    2.645,
+    -24.45
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.27,
+    3.445,
+    -24.45
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.9,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.61,
+    3.445,
+    -24.44
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.9,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.79,
+    3.445,
+    -24.45
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.13,
+    3.445,
+    -24.44
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.27,
+    4.245,
+    -24.44
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.61,
+    4.245,
+    -24.46
+   ],
+   "prop": "bread_basket",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.46,
+    4.245,
+    -24.44
+   ],
+   "prop": "plush_raccoon",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.27,
+    5.045,
+    -24.46
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.61,
+    5.045,
+    -24.45
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.46,
+    5.045,
+    -24.46
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.6,
+    2.4,
+    -24.45
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -6.34,
+    2.645,
+    -24.46
+   ],
+   "prop": "dungeon/chest",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.19,
+    2.645,
+    -24.46
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.53,
+    2.645,
+    -24.45
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.67,
+    3.445,
+    -24.45
+   ],
+   "prop": "potion_jar_tall",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.01,
+    3.445,
+    -24.44
+   ],
+   "prop": "honey_pot",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.86,
+    3.445,
+    -24.45
+   ],
+   "prop": "pie_cherry",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.34,
+    4.245,
+    -24.44
+   ],
+   "prop": "party_disco_ball",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.19,
+    4.245,
+    -24.44
+   ],
+   "prop": "books",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.53,
+    4.245,
+    -24.46
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.19,
+    5.045,
+    -24.46
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.53,
+    5.045,
+    -24.45
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    2.4,
+    -24.45
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    2.53,
+    2.645,
+    -24.46
+   ],
+   "prop": "evil_pot_gnasher",
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.19,
+    2.645,
+    -24.45
+   ],
+   "prop": "furniture/cactus_medium_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.9,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.01,
+    2.645,
+    -24.46
+   ],
+   "prop": "med_jar",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.65,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.67,
+    2.645,
+    -24.45
+   ],
+   "prop": "acre_urn",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.5,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.86,
+    3.445,
+    -24.45
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.9,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.34,
+    3.445,
+    -24.45
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.53,
+    4.245,
+    -24.44
+   ],
+   "prop": "cupcake_giant",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.19,
+    4.245,
+    -24.46
+   ],
+   "prop": "donut_tower",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.34,
+    4.245,
+    -24.44
+   ],
+   "prop": "weapon_shield_round",
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.86,
+    5.045,
+    -24.46
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.34,
+    5.045,
+    -24.46
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.4,
+    2.4,
+    -21.6
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -8.14,
+    2.645,
+    -21.61
+   ],
+   "prop": "jack_o_lantern_grin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.99,
+    2.645,
+    -21.61
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.33,
+    2.645,
+    -21.6
+   ],
+   "prop": "sandbox_sandcastle",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.14,
+    3.445,
+    -21.6
+   ],
+   "prop": "weapon_angel_sword",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.66,
+    3.445,
+    -21.6
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    358.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.66,
+    4.245,
+    -21.59
+   ],
+   "prop": "dungeon/plate_food_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.14,
+    5.045,
+    -21.61
+   ],
+   "prop": "weapon_shield_heater",
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.4,
+    2.4,
+    -17.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -6.66,
+    2.645,
+    -17.19
+   ],
+   "prop": "tool_anvil",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.14,
+    2.645,
+    -17.19
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.66,
+    3.445,
+    -17.2
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.81,
+    3.445,
+    -17.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.47,
+    3.445,
+    -17.21
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.33,
+    4.245,
+    -17.21
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.99,
+    4.245,
+    -17.19
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.14,
+    5.045,
+    -17.19
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.2,
+    2.4,
+    -17.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    6.94,
+    2.645,
+    -17.19
+   ],
+   "prop": "dungeon/chest_gold",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.46,
+    2.645,
+    -17.19
+   ],
+   "prop": "honey_pot",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "scale": 0.65,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.46,
+    3.445,
+    -17.2
+   ],
+   "prop": "band_lute",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.94,
+    4.245,
+    -17.21
+   ],
+   "prop": "fruit_banana_giant",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.46,
+    4.245,
+    -17.21
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.94,
+    5.045,
+    -17.19
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.46,
+    5.045,
+    -17.19
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "choir_scene",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    7.8,
+    2.4,
+    -24.2
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -1.0,
+    2.4,
+    -23.6
+   ],
+   "prop": "med_throne",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.2,
+    2.4,
+    -23.9
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.2,
+    2.4,
+    -23.9
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.0,
+    2.4,
+    -22.3
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.4,
+    2.4,
+    -19.6
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.75,
+    3.154,
+    -19.3
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    3.154,
+    -19.9
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "scale": 0.8,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.05,
+    3.154,
+    -19.15
+   ],
+   "prop": "weapon_dagger",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    2.4,
+    -19.6
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.2,
+    3.154,
+    -19.9
+   ],
+   "prop": "flower_vase_roses",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.85,
+    3.154,
+    -19.4
+   ],
+   "prop": "pie_cherry",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.6,
+    2.4,
+    -16.1
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    2.4,
+    -14.7
+   ],
+   "prop": "halloween/gravestone",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    2.4,
+    -22.2
+   ],
+   "prop": "snowman_angel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    2.4,
+    -22.3
+   ],
+   "prop": "beach_surfboard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    2.4,
+    -16.4
+   ],
+   "prop": "pteranodon_jessique",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.6,
+    2.4,
+    -21.4
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    2.4,
+    -14.7
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.1,
+    2.4,
+    -15.0
+   ],
+   "prop": "med_scarecrow",
+   "rot": [
+    0.0,
+    235.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    2.4,
+    -14.75
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    2.4,
+    -14.8
+   ],
+   "prop": "tnt_crate",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    2.4,
+    -14.8
+   ],
+   "prop": "rocket_big",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.4,
+    2.4,
+    -17.9
+   ],
+   "prop": "town_bin",
+   "type": "prop"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -25.6,
+    2.4,
+    -23.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -22.6,
+    2.4,
+    -23.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -19.6,
+    2.4,
+    -23.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -24.2,
+    2.4,
+    -20.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -21.2,
+    2.4,
+    -20.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.7,
+    2.4,
+    -18.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -15.8,
+    2.4,
+    -22.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -24.0,
+    2.4,
+    -16.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -27.35,
+    2.4,
+    -16.4
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    3.154,
+    -16.75
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.3,
+    2.4,
+    -16.4
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    2.4,
+    -18.4
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    3.154,
+    -18.6
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    2.4,
+    -18.5
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    2.4,
+    -24.3
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    2.784,
+    -24.3
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    3.168,
+    -24.3
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    2.4,
+    -24.4
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    2.784,
+    -24.4
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    2.4,
+    -24.3
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.3,
+    2.4,
+    -18.9
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.9,
+    2.4,
+    -18.1
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    2.4,
+    -15.0
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.8,
+    2.4,
+    -15.4
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.2,
+    2.4,
+    -24.1
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.9,
+    2.4,
+    -16.6
+   ],
+   "prop": "dungeon/trunk_medium_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.95,
+    2.4,
+    -15.6
+   ],
+   "prop": "dungeon/trunk_medium_C",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.1,
+    2.4,
+    -15.0
+   ],
+   "prop": "acre_basket",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.8,
+    2.4,
+    -12.9
+   ],
+   "prop": "choir_harp",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.5,
+    2.4,
+    -12.05
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.7,
+    2.4,
+    -12.4
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.0,
+    2.4,
+    -13.6
+   ],
+   "prop": "choir_case",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    2.4,
+    -10.5
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.0,
+    2.4,
+    -10.7
+   ],
+   "prop": "band_lute",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.3,
+    2.4,
+    -11.3
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    252.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.044,
+    2.4,
+    -11.536
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    72.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.9,
+    2.4,
+    -8.8
+   ],
+   "prop": "band_harpsichord",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.0,
+    2.4,
+    -7.9
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.5,
+    2.4,
+    -6.7
+   ],
+   "prop": "flower_bucket_tulips",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.2,
+    2.4,
+    -9.5
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.9,
+    2.4,
+    -8.6
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.6,
+    2.4,
+    -9.5
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    2.4,
+    -9.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    290.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.9,
+    2.4,
+    -4.4
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.0,
+    2.4,
+    -3.3
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    2.4,
+    -5.3
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.5,
+    2.4,
+    -3.2
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.1,
+    2.4,
+    -4.3
+   ],
+   "prop": "band_tambourine",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    2.4,
+    -2.6
+   ],
+   "prop": "band_bagpipes",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.9,
+    2.4,
+    -3.0
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.7,
+    2.4,
+    -5.5
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    1.6,
+    1.95
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.6,
+    1.95
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    1.6,
+    2.37
+   ],
+   "prop": "bookcase_tall_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.6,
+    2.37
+   ],
+   "prop": "bookcase_tall_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    1.6,
+    10.8
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.6,
+    10.8
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.35,
+    1.6,
+    11.22
+   ],
+   "prop": "bookcase_tall_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.6,
+    11.22
+   ],
+   "prop": "bookcase_tall_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.6,
+    1.6,
+    15.65
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.2,
+    1.6,
+    -1.6
+   ],
+   "prop": "bookcase_tall_holy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.35,
+    1.6,
+    6.9
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.35,
+    1.6,
+    8.05
+   ],
+   "prop": "bookshelf_low_holy",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    1.6,
+    13.3
+   ],
+   "prop": "dungeon/table_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.85,
+    1.6,
+    13.3
+   ],
+   "prop": "dungeon/table_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.7,
+    2.354,
+    13.1
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    2.354,
+    13.6
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    2.354,
+    13.0
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    1.6,
+    12.1
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.8,
+    1.6,
+    14.55
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    184.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.3,
+    1.6,
+    14.7
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.75,
+    1.6,
+    13.6
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.1,
+    1.6,
+    14.0
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.7,
+    1.6,
+    7.0
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    1.6,
+    6.0
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.2,
+    1.6,
+    3.3
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.3,
+    1.6,
+    1.2
+   ],
+   "prop": "choir_music_stand",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.7,
+    1.6,
+    0.2
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "canvas": 6,
+   "picture": 14,
+   "pos": [
+    -27.793,
+    3.106,
+    6.9
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 4,
+   "picture": 16,
+   "pos": [
+    -18.207,
+    3.256,
+    9.9
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    27.45,
+    2.4,
+    -11.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    27.46,
+    2.645,
+    -12.67
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    2.645,
+    -12.01
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    2.645,
+    -11.19
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    2.645,
+    -10.53
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    3.445,
+    -12.34
+   ],
+   "prop": "band_trumpet",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    3.445,
+    -10.86
+   ],
+   "prop": "band_lute",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.44,
+    4.245,
+    -12.34
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.44,
+    4.245,
+    -11.19
+   ],
+   "prop": "band_tambourine",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    4.245,
+    -10.53
+   ],
+   "prop": "band_tambourine",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    5.045,
+    -12.34
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    5.045,
+    -10.86
+   ],
+   "prop": "band_trumpet",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    27.45,
+    2.4,
+    -5.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    27.46,
+    2.645,
+    -5.74
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    2.645,
+    -4.26
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "scale": 0.55,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    3.445,
+    -5.74
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.45,
+    3.445,
+    -4.26
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.44,
+    4.245,
+    -5.74
+   ],
+   "prop": "band_trumpet",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.44,
+    4.245,
+    -4.26
+   ],
+   "prop": "band_tambourine",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    5.045,
+    -4.26
+   ],
+   "prop": "band_lute",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    2.4,
+    -9.2
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.35,
+    2.4,
+    -8.35
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    274.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    2.4,
+    -7.3
+   ],
+   "prop": "band_tuba",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.1,
+    2.4,
+    -12.9
+   ],
+   "prop": "choir_harp",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.3,
+    2.4,
+    -13.3
+   ],
+   "prop": "choir_harp",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    2.4,
+    -5.9
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    2.4,
+    -5.3
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    2.4,
+    -4.7
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    2.4,
+    -3.4
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    2.4,
+    -2.7
+   ],
+   "prop": "band_bagpipes",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.4,
+    2.4,
+    -8.2
+   ],
+   "prop": "band_harpsichord",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.0,
+    2.4,
+    -7.0
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.05,
+    1.6,
+    4.4
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.05,
+    1.6,
+    5.95
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.05,
+    1.6,
+    7.5
+   ],
+   "prop": "dungeon/table_medium_tablecloth",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    2.354,
+    4.2
+   ],
+   "prop": "cake_tiered",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    2.354,
+    5.0
+   ],
+   "prop": "bakery_macarons",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.0,
+    2.354,
+    5.8
+   ],
+   "prop": "cake_layer",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    2.354,
+    6.45
+   ],
+   "prop": "donut_tower",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.7,
+    2.354,
+    7.1
+   ],
+   "prop": "pie_cherry",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    2.354,
+    7.8
+   ],
+   "prop": "dungeon/plate_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    1.6,
+    9.3
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    1.6,
+    3.2
+   ],
+   "prop": "med_churn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    1.6,
+    15.4
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    1.6,
+    15.4
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.4,
+    1.6,
+    7.5
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 5,
+   "picture": 5,
+   "pos": [
+    27.793,
+    3.156,
+    0.6
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 6,
+   "pos": [
+    27.793,
+    3.156,
+    11.2
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 4,
+   "picture": 9,
+   "pos": [
+    18.207,
+    3.306,
+    7.5
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "canvas": 4,
+   "picture": 4,
+   "pos": [
+    25.6,
+    3.306,
+    15.793
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.2,
+    1.6,
+    1.4
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.25,
+    2.354,
+    1.34
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.316,
+    1.6,
+    1.302
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    275.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.512,
+    1.6,
+    0.417
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    57.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.63,
+    1.6,
+    2.387
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    141.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.6,
+    1.6,
+    6.0
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.65,
+    2.354,
+    5.94
+   ],
+   "prop": "flower_vase_roses",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.703,
+    1.6,
+    6.194
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.392,
+    1.6,
+    4.818
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.613,
+    1.6,
+    6.57
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    111.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    1.6,
+    8.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.65,
+    2.354,
+    8.54
+   ],
+   "prop": "pie_cherry",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.983,
+    1.6,
+    9.652
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.371,
+    1.6,
+    7.681
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    342.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.471,
+    1.6,
+    8.441
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    73.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    1.6,
+    10.6
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.45,
+    2.354,
+    10.54
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.37,
+    1.6,
+    11.16
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    1.6,
+    9.4
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    22.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    1.6,
+    12.9
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.65,
+    2.354,
+    12.84
+   ],
+   "prop": "flower_vase_roses",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    1.6,
+    14.02
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.583,
+    1.6,
+    12.212
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    327.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.613,
+    1.6,
+    12.33
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    51.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -24.8,
+    1.6,
+    17.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -21.2,
+    1.6,
+    17.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -24.8,
+    1.6,
+    20.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "clothes_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -21.2,
+    1.6,
+    20.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -17.9,
+    1.6,
+    18.2
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.9,
+    2.354,
+    17.85
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.95,
+    2.354,
+    18.6
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.9,
+    1.6,
+    18.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    1.6,
+    17.0
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    1.984,
+    17.0
+   ],
+   "prop": "choir_hat_box",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.8,
+    1.6,
+    17.2
+   ],
+   "prop": "choir_hat_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    1.6,
+    19.5
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.6,
+    1.6,
+    20.7
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.6,
+    1.6,
+    21.3
+   ],
+   "prop": "choir_case",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    1.6,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.2,
+    1.6,
+    24.3
+   ],
+   "prop": "dungeon/trunk_large_C",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    1.6,
+    24.4
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.0,
+    1.6,
+    24.3
+   ],
+   "prop": "yard_umbrella_yellow",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    1.6,
+    20.4
+   ],
+   "prop": "furniture/table_medium_long",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    2.354,
+    19.8
+   ],
+   "prop": "printer_hp",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.05,
+    2.354,
+    21.0
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    2.354,
+    20.4
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    1.6,
+    20.4
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.9,
+    1.6,
+    24.1
+   ],
+   "prop": "dungeon/chest_gold",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    1.6,
+    22.3
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    1.6,
+    21.5
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    1.6,
+    18.4
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    2.354,
+    18.7
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    1.6,
+    24.2
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    1.6,
+    23.6
+   ],
+   "prop": "choir_chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    1.6,
+    24.7
+   ],
+   "prop": "bookcase_tall_holy",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -11.82,
+    5.12,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    9.82,
+    5.12,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 18,
+   "pos": [
+    -19.18,
+    5.12,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    23.5,
+    5.12,
+    -1.82
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -2.35,
+    3.05,
+    16.18
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -5.4,
+    2.7,
+    24.82
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "choir_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    5.4,
+    2.7,
+    24.82
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -23.0,
+    1.61,
+    7.0
+   ],
+   "type": "shrine"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 28.7,
+ "terrain": {},
+ "time": "dusk",
+ "wall_color": "#241d17",
+ "weather": "clear"
+}
