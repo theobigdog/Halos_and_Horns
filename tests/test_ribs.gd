@@ -1,5 +1,6 @@
 # Nobody gets stuck between two ribs of the giant rib cage (Dec 26, Lava Swamp): whoever gets into a gap gets through or back out of it.
 # The real player, as an angel, a demon and a few props, sent at every gap from both sides, and wherever they end up held, out again.
+# The barrel as often as a body: on its side it is the one that jams, and with a quarter of the tries it passed by luck.
 #   godot --headless --fixed-fps 60 -s res://tests/test_ribs.gd
 extends SceneTree
 
@@ -84,13 +85,13 @@ func _run() -> void:
 			for side: float in [-1.0, 1.0]:
 				for from_in: bool in [true, false]:
 					for iz in range(-24, 25):
-						if not who in ["angel", "demon"] and iz % 2 == 1:
+						if not who in ["angel", "demon", "barrel"] and iz % 2 == 1:
 							continue
 						var at := cage + Vector3(side * (1.6 if from_in else HALF.x + 0.9), 0.02, iz * 0.2)
 						var body: Array = [p.shape_node.shape, Transform3D(p.shape_node.global_basis, p.shape_node.global_position - p.global_position)]
 						if not Unstick.fits(world.direct_space_state, body[0], body[1], at, [p.get_rid()]):
 							continue
-						for slant: float in ([-0.6, 0.0, 0.6] if who in ["angel", "demon"] else [0.0]):
+						for slant: float in ([-0.6, 0.0, 0.6] if who in ["angel", "demon", "barrel"] else [0.0]):
 							p.global_position = at
 							p.velocity = Vector3.ZERO
 							p._struggled = 0.0

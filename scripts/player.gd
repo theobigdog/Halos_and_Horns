@@ -1713,6 +1713,9 @@ func pushing_now() -> bool:
 
 
 func _note_struggle(delta: float, moved: Vector3) -> void:
+	if (global_position - moved).distance_to(_ended_at) > PUT_ELSEWHERE:
+		_clear_at.clear()   # (we didn't walk here: no way back out that way)
+	_ended_at = global_position
 	if _move_dir == Vector2.ZERO or frozen:
 		_struggle_rest += delta
 		if _struggle_rest > STRUGGLE_REST:
@@ -1722,9 +1725,25 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 		if _struggled >= WRIGGLE_FOR and _shove == null and _ladder.is_empty() and Engine.get_physics_frames() % 6 == 0:
-			global_position += Unstick.wriggle(self, shape_node, move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y))
+			global_position += Unstick.wriggle(self, shape_node, move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y), _clear_at)
+			_ended_at = global_position
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
+		_note_clear()
+
+
+# Where we last stood clear of everything, every CLEAR_EVERY m of the last metre: the way back out of a notch (unstick.gd wriggle).
+const CLEAR_EVERY := 0.1     # m (first guess)
+const PUT_ELSEWHERE := 0.5   # m between the end of one step and the start of the next: a portal, a start, a taking over
+var _clear_at: Array[Vector3] = []
+var _ended_at := Vector3.ZERO
+
+
+func _note_clear() -> void:
+	if (_clear_at.is_empty() or _clear_at[-1].distance_to(global_position) > CLEAR_EVERY) and Unstick.touches_nothing(self, shape_node, Unstick.HAIR):
+		_clear_at.append(global_position)
+		if _clear_at.size() > 10:
+			_clear_at.remove_at(0)
 
 
 # Pushing through a bush (brush.gd, Ted, Dec 20): whatever moves us, a run, a dash, a leap or flying, gets us
