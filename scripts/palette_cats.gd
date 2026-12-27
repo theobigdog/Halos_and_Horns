@@ -3,7 +3,7 @@
 # structure belongs in, from its name and the model pack it came from. Anything that fits nowhere is "Other".
 extends RefCounted
 
-const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
+const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Fences/pillars/walls", "Food",
 		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Museum", "Music", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools",
 		"Weapons", "World border", "Other"]   # (World border, Dec 14: tall hedges and border pieces, GroundBlock.BORDER_CATS)
 
@@ -42,7 +42,7 @@ const WORDS := [
 	[["potion_", "bottle_"], ["Apothecary"]],   # (Ted, Dec 9: the Demon Store's jars, vials and tubes, potion_props.gd; the dungeon bottles)
 	[["pteranodon_"], ["Creatures"]],
 	[["sarge_penguin"], ["Creatures", "Decorations"]],   # (Dec 10: Sarge the penguin, penguin_prop.gd)
-	[["printer_hp"], ["Furniture", "Decorations"]],   # (Dec 11: "HP" the printer, printer_prop.gd)
+	[["printer_hp"], ["Furniture", "Decorations", "Electronics"]],   # (Dec 11: "HP" the printer, printer_prop.gd)
 	[["bookshelf_", "bookcase_"], ["Furniture"]],   # (Dec 20: bookshelves.gd)
 	[["painting"], ["Decorations"]],   # (Dec 21, Ted 3: paintings.gd)
 	[["bookshelf_low_medieval", "bookcase_tall_medieval"], ["Castle"]],
@@ -50,7 +50,7 @@ const WORDS := [
 	[["fire_extinguisher"], ["Decorations", "Kitchen"]],   # (Dec 16: fire_extinguisher.gd)
 	[["honey_pot"], ["Food", "Decorations"]],
 	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
-	[["server_rack"], ["Decorations"]],
+	[["server_rack"], ["Decorations", "Electronics"]],
 	[["coffin", "grave", "crypt", "skull", "bone_", "ribcage", "pumpkin", "jack_o_lantern", "shrine", "tree_dead",
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",
@@ -99,6 +99,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/town_props.gd").cats(name)   # (Dec 25)
 	if name.begins_with("tv_flat"):
 		out = load("res://scripts/flat_tv.gd").cats(name)   # (Dec 25)
+	if name.begins_with("elec_"):
+		out = load("res://scripts/electronics_props.gd").cats(name)   # (Dec 26)
 	if name == "arch":
 		out = ["Fences/pillars/walls", "Graveyard"]
 	if name.begins_with("potion_"):
