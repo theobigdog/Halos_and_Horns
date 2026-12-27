@@ -9,7 +9,7 @@ body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
-bright_days 69 22
+bright_days 75 22
 brush 34 37
 building.sh 14 98
 building_owners 7 52
