@@ -891,7 +891,7 @@ static func _teacher_desk(k: Dictionary, xf: Transform3D, rng: RandomNumberGener
 	var top := func(x: float, z: float, yaw := 0.0) -> Transform3D:
 		return Transform3D(xf.basis * Basis(Vector3.UP, yaw), xf * Vector3(x, ty, z))
 	_book(k, top.call(-0.47, -0.12, 0.2) * Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(0, 0.02, 0)), 0.04, 0.3, 0.22, Color(0.1, 0.2, 0.13), false, REGISTER)
-	_papers(k, top.call(0.15, 0.05, -0.15), rng, 4, "lesson" if upstairs else "sums")
+	_papers(k, top.call(0.15, 0.05, PI - 0.15), rng, 4, "lesson" if upstairs else "sums")   # (upright for the teacher, who marks them: Dec 27)
 	_bell(k, top.call(0.55, -0.2))
 	_skull(k, top.call(-0.55, 0.15, 0.6 if upstairs else -0.4))
 	_ink_bottle(k, top.call(0.4, -0.25, 0.5), rng)
