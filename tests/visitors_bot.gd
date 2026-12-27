@@ -16,13 +16,17 @@ func _initialize() -> void:
 		if a.begins_with("--bot="):
 			bot = a.trim_prefix("--bot=")
 	main = load("res://main.tscn").instantiate()
+	main.ready.connect(_own_files)   # (not sooner: its _ready names the files of a game without a window. The hello comes later)
 	root.add_child(main)
-	# (every copy on this computer would be the same player otherwise)
+	_play.call_deferred()
+
+
+# Every copy on this computer would be the same player otherwise.
+func _own_files() -> void:
 	NetGame.Moderation.ID_PATH = "user://player_id_visit_%s.txt" % bot
 	NetGame.Moderation.BANS_PATH = "user://bans_visit.cfg"
 	if bot == "host":
 		NetGame.Moderation.SafeFile.forget(NetGame.Moderation.BANS_PATH)   # (and its kept copy: a ban of the last run would count)
-	_play.call_deferred()
 
 
 func say(text: String) -> void:
@@ -208,7 +212,7 @@ func _dee() -> void:
 func _ben() -> void:
 	await until("Creative", building, 90.0)
 	say("Ben | can edit: %s" % main.editor.can_edit)
-	await until("the lobby", in_lobby, 90.0)
+	await until("the lobby", func(): return in_lobby() or main.mode == "menu", 90.0)   # (or already put out: the host is quick)
 	say("Ben reads: %s" % await put_out())
 	await pause(1.0)
 	join_again()
