@@ -21,8 +21,8 @@
 #
 # Sounds (Ted, Dec 14: "way too loud... quietly and brief, and less jarring"): a lever a soft click, a plate a soft
 # click-thunk, a button almost nothing, a pull a small click (the bell pull a faint muffled bell), a wheel a quiet
-# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS; the bell pull's is a
-# file, sfx.gd), levels measured against the doors' and
+# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS; the bell pull's and the service bell's are
+# files, sfx.gd), levels measured against the doors' and
 # the E actions' quiet sounds (peak and loudest-50-ms RMS, with each player's volume_db).
 extends Node3D
 
@@ -43,6 +43,7 @@ const KINDS := {
 	"power_lever_floor_medieval": "Floor lever (medieval, pole in a stone block)",
 	"power_button_modern": "Push button (modern, wall box)",
 	"power_button_medieval": "Push button (medieval, carved stone)",
+	"power_button_bell": "Service bell (stands on a counter, rings when pressed)",
 	"power_plate_modern": "Pressure plate, floor (modern: stand on it)",
 	"power_plate_medieval": "Pressure plate, floor (medieval: stand on it)",
 	"power_plate_wall_modern": "Pressure plate, wall (modern: bump into it)",
@@ -58,7 +59,7 @@ const KINDS := {
 const SIZES := {
 	"power_lever_wall_modern": Vector3(0.15, 0.38, 0.24), "power_lever_wall_medieval": Vector3(0.24, 0.5, 0.3),
 	"power_lever_floor_modern": Vector3(0.36, 0.83, 0.62), "power_lever_floor_medieval": Vector3(0.44, 1.12, 0.84),
-	"power_button_modern": Vector3(0.12, 0.12, 0.09), "power_button_medieval": Vector3(0.24, 0.24, 0.09),
+	"power_button_modern": Vector3(0.12, 0.12, 0.09), "power_button_medieval": Vector3(0.24, 0.24, 0.09), "power_button_bell": Vector3(0.25, 0.16, 0.25),
 	"power_plate_modern": Vector3(0.84, 0.05, 0.84), "power_plate_medieval": Vector3(0.86, 0.06, 0.86),
 	"power_plate_wall_modern": Vector3(0.84, 0.84, 0.05), "power_plate_wall_medieval": Vector3(0.86, 0.86, 0.06),
 	"power_plate_ceiling_modern": Vector3(0.84, 0.05, 0.84), "power_plate_ceiling_medieval": Vector3(0.86, 0.06, 0.86),
@@ -111,6 +112,8 @@ static func size(k: String) -> Vector3:
 
 # What X does, for the hint ("" for a plate: plates are touched).
 static func verb_of(k: String) -> String:
+	if k == "power_button_bell":
+		return "ring for service"
 	match mode_of(k):
 		"lever": return "throw the lever"
 		"button": return "press the button"
@@ -362,7 +365,7 @@ func _pose(t: float) -> void:
 		"wheel":
 			xf.basis = Basis(Vector3.BACK, -PI * t)
 		"button":
-			xf.origin += Vector3(0, 0, -(0.009 if is_modern(kind) else 0.015)) * t
+			xf.origin += Vector3(0, -0.011, 0) * t if kind == "power_button_bell" else Vector3(0, 0, -(0.009 if is_modern(kind) else 0.015)) * t
 		"plate":
 			xf.origin += Vector3(0, -(0.012 if is_modern(kind) else 0.014), 0) * t
 		"pull":
@@ -441,6 +444,7 @@ const SOUNDS := {
 	"lever_o": [-12.5, 0.42],   # the same in iron on oak: a duller, woodier click
 	"button_m": [-20.0, 0.36],  # barely there: a tiny tick in, a tinier one out
 	"button_o": [-22.0, 0.36],
+	"button_bell": [-8.0, 1.9],   # the service bell: one clear ding that takes its time to die away (a recording)
 	"plate_m": [-15.0, 0.3],    # a soft, damped click-thunk (no ring: it rang like a tapped tray before)
 	"plate_o": [-15.0, 0.32],   # stone settling in its well
 	"pull_m": [-16.0, 0.5],     # a small click down and back
@@ -468,7 +472,7 @@ func _play() -> void:
 		add_child(_snd)
 	var nm := _sound_name()
 	if not _sounds.has(nm):
-		_sounds[nm] = Sfx.file("switch_pull_o") if nm == "pull_o" else _make_sound(nm)
+		_sounds[nm] = Sfx.file("switch_pull_o") if nm == "pull_o" else Sfx.file("counter_bell") if nm == "button_bell" else _make_sound(nm)
 	_snd.position = to_local(reach_point())
 	Sfx.put(_snd, _sounds[nm])
 	_snd.volume_db = sound_db(nm)
@@ -477,6 +481,8 @@ func _play() -> void:
 
 
 func _sound_name() -> String:
+	if kind == "power_button_bell":
+		return "button_bell"
 	return "%s_%s" % [mode, "m" if is_modern(kind) else "o"]
 
 
@@ -656,6 +662,9 @@ static func _build(k: String, lk: int) -> Dictionary:
 			var pv := Vector3(0.0, 0.12, 0.06)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.24, 0.24, 0.09), Vector3(0.0, 0.12, 0.045)]]
+		"power_button_bell":
+			out["pivot"] = Transform3D(Basis(), Vector3(0.0, 0.118, 0.0))
+			out["boxes"] = [[Vector3(0.23, 0.15, 0.23), Vector3(0.0, 0.075, 0.0)]]
 		"power_plate_modern", "power_plate_wall_modern", "power_plate_ceiling_modern":
 			out["boxes"] = [[Vector3(0.84, 0.042, 0.84), Vector3(0.0, 0.021, 0.0)]]
 			out["touch"] = [Vector3(0.78, 0.07, 0.78), Vector3(0.0, 0.042 + 0.035, 0.0)]

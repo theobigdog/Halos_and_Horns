@@ -21,6 +21,7 @@
 #   placed light ("light"), and lamps inside a piece (holy_lights...): on / off
 #   ride: turning / still; fountain: flowing / dry; disco ball: spinning / still; dance floor: lit / dark
 #   effect: shown / hidden; alarm bell: rings (a few seconds) / falls silent
+#   an opera house's curtain: shuts / opens (choir_works.gd); its organ: another chord, on or off
 # A linked prop can't be possessed in a game (a possessed one would stop switching and give its demon away).
 #
 # Online the host decides, as for doors: c_power(trigger's place) -> host checks reach and rate -> s_power(link,
@@ -112,6 +113,12 @@ static func what_switches(p: Dictionary) -> String:
 				return "sends the puck up"
 			if kind in COUNTED:
 				return "says something" if kind == "tn_speaker" else "goes up by one"
+			if kind == "hw_press":
+				return "one stroke, every time"
+			if kind == "choir_curtain":
+				return "shuts / opens"
+			if kind == "choir_keys":
+				return "plays a chord"
 		"model":
 			if str(p.get("model", "")) in DOOR_MODELS:
 				return "opens / shuts"
@@ -159,8 +166,10 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind in ["mu_bell", "nr_striker"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button)
+			if kind in ["mu_bell", "nr_striker", "hw_press", "choir_keys"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button; the press stands still; the organ sounds when it is played)
 				return []
+			if kind == "choir_curtain":
+				return [["open", START, ""], ["shut", START, "off"]]
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
 
@@ -432,7 +441,7 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 		elif str(t["p"].get("kind", "")) in COUNTED:
 			_counted(t, count, at != Vector3.INF)
 		elif (count - c0) % 2 != 0:
-			_turn(t, on, doors, moment)
+			_turn(t, on, doors, moment, count if doors else -1)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
 	if at == Vector3.INF:
 		return
@@ -483,17 +492,18 @@ static func _counted(t: Dictionary, count: int, loud: bool) -> void:
 			nd.get_node("Counter").set_count(count, loud)
 
 
-# One target piece, its link's count now odd (`over`) or even.
-static func _turn(t: Dictionary, over: bool, doors: bool, moment := -1.0) -> void:
+# One target piece, its link's count now odd (`over`) or even. (`count`: that count, if somebody has just worked a trigger. -1: a round
+# starts or somebody joins, and what takes its time or makes a sound is there at once and silent: choir_works.gd)
+static func _turn(t: Dictionary, over: bool, doors: bool, moment := -1.0, count := -1) -> void:
 	if t["start"] == "":
-		_flip(t, over, doors, moment)
+		_flip(t, over, doors, moment, count)
 	else:
-		_put(t, (t["start"] == "on") != over, doors)
+		_put(t, (t["start"] == "on") != over, doors, false, count)
 
 
 # A target with a start of its own: on or off, whatever the time of day. Its doors go the other way from where they stand
 # (somebody may have worked them by hand), as any linked door does. `at_once`: a lamp is on without warming up.
-static func _put(t: Dictionary, on: bool, doors: bool, at_once := false) -> void:
+static func _put(t: Dictionary, on: bool, doors: bool, at_once := false, count := -1) -> void:
 	var p: Dictionary = t["p"]
 	var kind := str(p.get("kind", ""))
 	for nd in t["nodes"]:
@@ -506,6 +516,8 @@ static func _put(t: Dictionary, on: bool, doors: bool, at_once := false) -> void
 			_disco(nd, on)
 		elif kind == "dance_floor":
 			_dance(nd, on)
+		elif kind == "choir_curtain" and nd.has_node("Works"):   # (on: open)
+			nd.get_node("Works").switched(not on, count)
 		for c in _with_children(nd):
 			if doors and c.is_in_group("door"):
 				c.set_open(not c.open)
@@ -519,7 +531,7 @@ static func _put(t: Dictionary, on: bool, doors: bool, at_once := false) -> void
 
 
 # One target piece's nodes, switched `on` (true: the other way from how the map placed it).
-static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
+static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0, count := -1) -> void:
 	var p: Dictionary = t["p"]
 	var kind := str(p.get("kind", ""))
 	for nd in t["nodes"]:
@@ -543,6 +555,11 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
 				HollowBuildings.HotTub.flip(nd, on)
 			elif kind == "mu_bell":
 				nd.get_node("Alarm").set_on(on)
+			elif kind == "hw_press":
+				if count >= 0:   # (somebody worked it just now: no stroke as a round starts, none for a joiner who is told how the links stand)
+					nd.get_node("Works").stroke()
+			elif kind in ["choir_curtain", "choir_keys"]:
+				nd.get_node("Works").switched(on, count)
 		if doors:
 			for d in _with_children(nd):
 				if d.is_in_group("door"):

@@ -57,6 +57,7 @@ const SHOWPIECES := ["building tavern", "building log_lodge", "building computer
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin",
 		"building carousel",   # (Ted, Dec 15: 60k for the carousel)
+		"building lf_barn",   # (a whole map from the inside: 56 x 48 m, its trusses, forty windows)
 		"building beach_bar", "building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 # (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
@@ -1099,9 +1100,9 @@ func _run() -> void:
 	var nowhere: Array = HollowBuildings.KINDS.keys().filter(func(k): return not ("building:" + k) in in_palette)
 	check(nowhere.is_empty(), "every building and built-in piece is in a section of the palette %s" % [nowhere])
 	var unlisted := []
-	for own: GDScript in [HollowBuildings.MuseumPieces, HollowBuildings.FunfairPieces, HollowBuildings.OfficePieces]:
+	for own: GDScript in [HollowBuildings.MuseumPieces, HollowBuildings.FunfairPieces, HollowBuildings.OfficePieces, HollowBuildings.HaloWorksPieces, HollowBuildings.ChoirPieces, HollowBuildings.LostPieces]:
 		unlisted += own.KINDS.keys().filter(func(k): return own.cats(k).any(func(c): return not c in PC.ORDER))
-	check(unlisted.is_empty(), "...and the museum's, the funfair's and the office's pieces only name categories there are %s" % [unlisted])
+	check(unlisted.is_empty(), "...and the museum's, the funfair's, the office's, the factory's, the opera house's and the warehouse's pieces only name categories there are %s" % [unlisted])
 	check(PC.cats("halloween/candle").has("Lighting") and PC.cats("halloween/candle").has("Graveyard")
 			and PC.cats("city/streetlight") == ["Lighting", "Street/Road"], "...and things go in every category they fit")
 	ed._only_switchable = true

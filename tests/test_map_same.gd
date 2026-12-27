@@ -85,6 +85,14 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "city/building_C_withoutBase", "size": [1, 1, 1], "sign": "Same Again", "letters": 2, "broken": true, "lit": true, "inside": 1})   # (words, glass and rooms of its own)
 	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})
 	put.call({"type": "bouncy_super"})
+	for k in load("res://scripts/lost_pieces.gd").KINDS:   # (the lost-property warehouse, lost_pieces.gd: made again at their size)
+		put.call({"type": "building", "kind": k, "look": 0})
+	for e in [["lf_barn", 1, [1, 1, 1]], ["lf_wall", 0, [1.9067, 0.925, 1]], ["lf_opening", 0, [1.2, 0.925, 1]], ["lf_hatch", 0, [0.8, 1, 1]], ["lf_vent", 0, [1, 0.925, 1]], ["lf_beltgate", 0, [1, 0.925, 1]],
+			["lf_deck", 0, [6.1, 1, 0.8]], ["lf_rail", 0, [4.6667, 1, 1]], ["lf_rack", 1, [1, 1, 1]], ["lf_rack", 2, [1, 1, 1]], ["lf_rack", 3, [0.3323, 1, 1]], ["lf_post", 1, [1, 1, 1]], ["lf_umbrella", 3, [1, 1, 1]],
+			["lf_sign", 4, [1, 1.53, 1]], ["power_button_bell", 0, [1, 1, 1]], ["power_button_bell", 2, [1, 1, 1]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for k in load("res://scripts/lost_props.gd").SPECS:
+		put.call({"type": "prop", "prop": k})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)
 	for b in [["edge_stone", 0.14, 0.15], ["edge_fence", 0.3, 0.1], ["edge_quartz", 0.3, 0.22], ["edge_hedge", 0.38, 0.32], ["border_wall", 3.4, 0.7], ["hedge_tall_thorn", 2.6, 1.0]]:
@@ -135,9 +143,19 @@ func _own_map() -> Dictionary:
 		put.call({"type": "building", "kind": k, "look": 0})
 	for e in [["tn_wall", 1, [1.7, 1, 1]], ["tn_opening", 1, [1.4, 1, 1]], ["tn_floor", 1, [2.5, 1, 1.5]], ["tn_ceiling", 1, [2.5, 1, 1.5]], ["tn_duct", 2, [1, 1, 2]], ["tn_sign", 10, [1, 1, 1]]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for k in load("res://scripts/halo_works_pieces.gd").KINDS:   # (Halo Works' rooms, press and pots, halo_works_pieces.gd: made again at their size)
+		put.call({"type": "building", "kind": k, "look": 0})
+	for e in [["hw_wall", 3, [1.7, 1, 1]], ["hw_window", 1, [1.4, 1, 1]], ["hw_belt", 2, [1.2, 1, 1]], ["hw_arcade", 0, [1.5, 1, 1]], ["hw_ceiling", 1, [2.5, 1, 1.5]],
+			["hw_catwalk", 0, [1.3, 1, 2]], ["hw_rail", 0, [1.6, 1, 1]], ["hw_sign", 5, [1, 1, 1]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for k in load("res://scripts/choir_pieces.gd").KINDS:   # (Choir Practice's opera house, choir_pieces.gd: made again at their size)
+		put.call({"type": "building", "kind": k, "look": 0})
+	for e in [["choir_wall", 1, [1.55, 1.33, 1]], ["choir_opening", 2, [1.2, 1.07, 1]], ["choir_hatch", 5, [0.8, 1.8, 1]], ["choir_vent", 3, [1, 1.3, 1]], ["choir_ceiling", 1, [3, 1, 1.33]],
+			["choir_seats", 0, [1.67, 1, 1]], ["choir_drape", 0, [1.2, 1, 1]], ["choir_runner", 0, [4.13, 1, 1.06]], ["choir_stair", 3, [1, 1, 1]], ["choir_loft", 1, [1, 1, 1]], ["choir_scene", 4, [1, 1, 1]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
 	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
-	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys() + load("res://scripts/office_props.gd").SPECS.keys():
+	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys() + load("res://scripts/office_props.gd").SPECS.keys() + load("res://scripts/halo_works_props.gd").SPECS.keys() + load("res://scripts/choir_props.gd").SPECS.keys():
 		put.call({"type": "prop", "prop": k})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})

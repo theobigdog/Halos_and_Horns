@@ -210,13 +210,18 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
 	for n in ["finish2_b19", "finish2_b19_built", "finish2_b19_weather", "finish2_b19_cloud"]:   # (Dec 24: bare trees; the gallows' woods, the glass customs hall; snow, ivy, moss; cloud banks)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
-	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props"]:   # (Dec 23)
+	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props", "lost_props"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	mats.append_array(load("res://scripts/undercroft_pieces.gd").materials())   # (the dungeon map's stone, bottles, hearth, Dec 23)
 	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
 	mats.append_array(load("res://scripts/museum_pieces.gd").materials())   # (the museum map's walls, dome glass, bones, panes, Dec 25)
 	mats.append_array(load("res://scripts/funfair_pieces.gd").materials())   # (the funfair map's canvas and painted boards, Dec 26)
 	mats.append_array(load("res://scripts/office_pieces.gd").materials())   # (the waiting rooms' walls, floors, ceilings, panes, Dec 26)
+	mats.append_array(load("res://scripts/halo_works_pieces.gd").materials())   # (the factory map's tile, panes, grating, molten gold, Dec 26)
+	mats.append_array(load("res://scripts/choir_shaders.gd").materials())   # (the opera house map's velvet, felt, paper, painted sky, Dec 26)
+	mats.append_array(load("res://scripts/choir_organ_shaders.gd").materials())   # (its Great Organ's pipes, gilt and wood, Dec 27)
+	mats.append_array(load("res://scripts/choir_props.gd").materials())   # (its sheet music, stickers and striped box, Dec 26)
+	mats.append_array(load("res://scripts/lost_pieces.gd").materials())   # (the lost-property map's boards, concrete, noon in a pane, socks, Dec 26)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
@@ -320,6 +325,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/resort_hotel.gd",
 	"res://scripts/beach_bar.gd",
 	"res://scripts/beach_props.gd",
+	"res://scripts/lost_props.gd",
 	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
@@ -329,6 +335,10 @@ const WARM_SCRIPTS := [
 	"res://scripts/museum_pieces.gd",
 	"res://scripts/funfair_pieces.gd",
 	"res://scripts/office_pieces.gd",
+	"res://scripts/halo_works_pieces.gd",
+	"res://scripts/choir_pieces.gd",
+	"res://scripts/choir_props.gd",
+	"res://scripts/lost_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",

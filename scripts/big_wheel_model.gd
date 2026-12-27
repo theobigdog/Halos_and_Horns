@@ -64,11 +64,11 @@ func cabin_mesh() -> ArrayMesh:
 	var hz := cab.z * 0.5
 	var f := floor_y
 	var low := f - cab.y
-	# the floor, a moulding round it, and its belly
+	# the floor, a moulding round it (its lip a hair under the floor's edge, or the two flicker), and its belly
 	g.paint(pal[3])
 	g.carved(Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(0, f, 0)), Vector2(hx - 0.012, hz - 0.012), FLOOR, 1.0)
 	g.paint(Color.WHITE, G.BRASS, 0.0, G.GILT_ROPE if look < 2 else 1.0)
-	g.rim([Vector2(-0.013, f), Vector2(-0.002, f), Vector2(0.009, f - 0.012), Vector2(0.009, f - 0.03), Vector2(-0.003, f - 0.042)], hx, hz, true)
+	g.rim([Vector2(-0.013, f - 0.0004), Vector2(-0.002, f), Vector2(0.009, f - 0.012), Vector2(0.009, f - 0.03), Vector2(-0.003, f - 0.042)], hx, hz, true)
 	g.paint(pal[0], G.PAINT, 1.0, 0.92)
 	g.rim([Vector2(-0.003, f - 0.04), Vector2(-0.004, f - 0.066), Vector2(-0.03, f - 0.096), Vector2(-0.12, low + 0.004)], hx, hz, look != 2)
 	g.carved(Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN), Vector3(0, low + 0.004, 0)), Vector2(hx - 0.12, hz - 0.12), CEILING, -1.0)

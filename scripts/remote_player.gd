@@ -560,12 +560,21 @@ var _drawn_at := 0.0         # the moment they are drawn at, by their clock
 
 # Something loose has been shoved, from there (main.gd _tell_shove): was it them?
 func shoved_there(at: Vector3, push: Vector3) -> void:
-	if _heard != null and not _snaps.is_empty():
-		var mid := Vector3.UP * PropLib.height(form) * 0.5
-		for s: Array in _snaps.slice(-3):
-			if (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * mid)).distance_to(at) < KnockHeard.REACH:
-				_heard.may_go(push)
-				return
+	if lies_there(at):
+		_heard.may_go(push)
+
+
+# Looking like a loose prop, are they there (their middle), by the last we heard?
+func lies_there(at: Vector3) -> bool:
+	if _heard == null or _snaps.is_empty():
+		return false
+	var mid := Vector3.UP * PropLib.height(form) * 0.5
+	return _snaps.slice(-3).any(func(s: Array) -> bool: return (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * mid)).distance_to(at) < KnockHeard.REACH)
+
+
+# The instrument they look like is knocked (net_game.gd knocked_there).
+func rings(ring: Dictionary) -> void:
+	_heard.rings(ring)
 
 
 # A blast, which every screen works out for itself (main.gd _blast_props).
@@ -610,6 +619,13 @@ func sets_off(push: Vector3) -> void:
 			return
 		_going = going
 	_going.hit(push)
+	if _heard != null:
+		_heard.set_off_here()
+
+
+# s since a shove last set them off here (INF: they are drawn by their own game's word)
+func set_off_for() -> float:
+	return _going.since() if _going != null and _going.making else INF
 
 
 func heard_from() -> float:

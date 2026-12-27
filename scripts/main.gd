@@ -78,6 +78,7 @@ const Knock = preload("res://scripts/knock.gd")
 const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
 const HeldUp = preload("res://scripts/held_up.gd")
+const Works = preload("res://scripts/choir_works.gd")   # (what a knocked instrument says)
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
 var map_path := ""
@@ -2954,6 +2955,8 @@ func _reset_round_props(seed_value: int) -> void:
 	_clear_pools()
 	fires.clear()
 	_pushed_off.clear()
+	_jingled.clear()
+	_jingles = 0
 	_hatches.clear()
 	_on_rail.clear()
 	_possessions.clear()
@@ -5894,6 +5897,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
 				return
 			var hit_at: Vector3 = c.global_position   # (a last hit moves them to the angels' start at once)
+			_jingle_of(c)   # (as _boot_prop's does)
 			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
 				user.confirm_hit()
 				var away := Vector3(dir.x, 0.0, dir.z).normalized()
@@ -6931,6 +6935,9 @@ func fx(kind: String, args: Array) -> void:
 			fires[args[0]] = f
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"jingle":
+			if net == null or not net.knocked_there(int(args[0]), args[1], int(args[2])):   # (somebody disguised: heard as they are seen to go)
+				Works.jingle(_fx_parent(), int(args[0]), args[1], int(args[2]))
 		"shoved":
 			if net and args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
 				net.shoved_there(args[0], args[1])
@@ -7438,6 +7445,8 @@ func _loose_form(thing: Node) -> String:
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
 	_tell_shove(thing, push.limit_length(SHOVE_MOST))
+	if push != Vector3.ZERO:
+		_jingle_of(thing)
 	_send_off(thing, push)
 
 
@@ -7626,6 +7635,8 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
 	if is_instance_valid(props[index]) and props[index].is_in_group("prop"):
 		_tell_shove(props[index], impulse)
+	if impulse != Vector3.ZERO:
+		_jingle_of(props[index])
 	broadcast_fx("knock", [index, impulse])
 	for p: Node in on_it:
 		_fall_off(p)
@@ -7652,6 +7663,62 @@ func prop_within(at: Vector3, far: float) -> bool:
 			if not solid.is_empty() and (solid[1].origin as Vector3).distance_to(at) <= far:
 				return true
 	return false
+
+
+# The sound of a knocked instrument (Dec 26: a fiddle squeaks, a tuba honks). THE HOST MAKES IT, never knock.gd: a real one is knocked by every
+# screen for itself, somebody disguised as one in their own game alone, and a sound made there would tell the two apart. So whatever is
+# knocked comes here: a real one, a practice bot, a player, a minion, whoever or whatever knocked it. All that counts is what anybody can
+# see: which instrument it looks like and where its middle is, to half a meter. One "jingle" goes to everybody, the same words for all of
+# them, and says nothing of whom. Each screen plays it as it sees that one go: a real one at once, somebody disguised as well where the shove sets them off
+# at once (shove_seen.gd), else a moment later, as they are drawn (net_game.gd knocked_there; Dec 27: it was heard before they went). The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
+# as what it lay on has gone (a shove of nothing), and an invisible demon don't; nor does anything while the demons hide, as the angels who
+# wait in the dark would hear where they are.
+const JINGLE_EVERY := 0.3    # s
+const JINGLE_GRID := 0.5     # m
+const JINGLES := 4           # a blast makes this many sound, the nearest ones
+var _jingled := {}           # which one it was (instance id) -> the physics step it last sounded in
+var _jingles := 0            # how many went out this round: their takes go round by it
+
+
+func _jingle_of(who) -> void:
+	var it := _instrument(who)
+	if not it.is_empty():
+		_jingle(it[0], it[1], it[2])
+
+
+# The loose instrument anybody sees there: [its number (choir_works.gd SAYS), its place, which one it is]; []: none.
+func _instrument(who) -> Array:
+	if not is_instance_valid(who) or not who.is_inside_tree() or who.has_meta("prop_index") and not who.is_in_group("prop"):
+		return []   # (gone, or an empty shell that fades)
+	var looks := _solid_of(who)
+	if looks.is_empty() or PropLib.is_fixed(looks[2]) or HeldUp.DoorLeaf.unseen(who):
+		return []
+	var n := Works.number(looks[2])
+	return [n, (looks[1] as Transform3D).origin.snapped(Vector3.ONE * JINGLE_GRID), who.get_instance_id()] if n >= 0 else []
+
+
+func _jingle(number: int, place: Vector3, which: int) -> void:
+	var step := Engine.get_physics_frames()
+	if not is_authority() or state == State.HIDING and not _in_test_round() \
+			or _jingled.has(which) and step - int(_jingled[which]) < JINGLE_EVERY * Engine.physics_ticks_per_second:
+		return
+	_jingled[which] = step
+	broadcast_fx("jingle", [number, place, _jingles % Works.TAKES])
+	_jingles += 1
+
+
+# A blast: the nearest few of all the instruments it reaches, real or not, by how far off they are and nothing else. (Whoever set it off or was
+# hurt by it as well, though they don't fly: _blast_disguises.)
+func _jingle_blast(center: Vector3, radius: float, strength: float) -> void:
+	var near := []
+	for who in props + _disguised():
+		if is_instance_valid(who) and _blast_push(who.global_position - center, radius, strength) != Vector3.ZERO:
+			var it := _instrument(who)
+			if not it.is_empty():
+				near.append([center.distance_squared_to(it[1])] + it)
+	near.sort()   # (as far off as each other: by which instrument, then by where)
+	for it: Array in near.slice(0, JINGLES):
+		_jingle(it[1], it[2], it[3])
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:
@@ -8040,6 +8107,8 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 # Everyone runs this from the same blast, so every screen shoves the same props
 # the same way (like the vortex). Nearer = harder. The host (or practice) sends off whoever hides as one.
 func _blast_props(center: Vector3, radius: float, strength: float) -> void:
+	if is_authority():
+		_jingle_blast(center, radius, strength)
 	for i in props.size():
 		var prop = props[i]
 		if not is_instance_valid(prop) or not prop.is_in_group("prop"):
@@ -8069,17 +8138,21 @@ static func _blast_push(off: Vector3, radius: float, strength: float) -> Vector3
 # Host / practice: a blast sends a disguised demon off as it does the real prop (Dec 22: the real ones flew, and the one
 # thing left standing was the demon). Not whoever set it off, nor anybody the same blow has just hurt and thrown (spare).
 func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
-	var them := demon_targets()
-	if mode == "practice" and role == "demon":
-		them.append(player)
-		if is_instance_valid(player.minion):
-			them.append(player.minion)
-	for d in them:
+	for d in _disguised():
 		if not is_instance_valid(d) or int(d.get_meta("spared", -1)) == Engine.get_physics_frames() or _loose_form(d) == "":
 			continue
 		var push := _blast_push(d.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
 			_send_off(d, push)
+
+
+func _disguised() -> Array:
+	var them := demon_targets()
+	if mode == "practice" and role == "demon":
+		them.append(player)
+		if is_instance_valid(player.minion):
+			them.append(player.minion)
+	return them
 
 
 # Leave them out of the blasts of this very moment.
@@ -8686,6 +8759,8 @@ const BLAST_SHOVE := 7.0
 # A blessing (or book) hit a disguised demon: it's shoved like the prop it looks like would be (Ted, Nov 27:
 # "props and demons-as-props can be knocked over by... projectiles").
 func shove_hit(thing: Node, shot_velocity: Vector3) -> void:
+	if is_authority() and thing is BotDemon:
+		_jingle_of(thing)
 	if is_authority() and is_instance_valid(thing) and not thing is BotDemon:   # (players; practice bots stay put)
 		var flat := Vector3(shot_velocity.x, 0.0, shot_velocity.z)
 		bump(thing, flat.normalized() * minf(flat.length() * 0.02, 1.6), null)   # (a blessing is light: a nudge)

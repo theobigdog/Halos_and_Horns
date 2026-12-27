@@ -1,0 +1,7870 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "none",
+ "ceiling": 16.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#6f685c",
+ "mood": "lost_noon",
+ "name": "Lost & Found",
+ "pieces": [
+  {
+   "kind": "lf_barn",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -23.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -21.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -19.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.1667,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_beltgate",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -16.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -10.875
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4167,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_vent",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.0,
+    0.02,
+    -6.625
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.4167,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.44,
+    0.02,
+    -6.0
+   ],
+   "size": [
+    2.24,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.6,
+    0.02,
+    -6.0
+   ],
+   "size": [
+    1.2,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.7,
+    0.02,
+    -6.0
+   ],
+   "size": [
+    2.2,
+    0.925,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -27.1,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.6,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_hatch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.0,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.8,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -21.6,
+    0.02,
+    12.0
+   ],
+   "size": [
+    1.4667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.6,
+    0.02,
+    12.0
+   ],
+   "size": [
+    1.2,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.9,
+    0.02,
+    12.0
+   ],
+   "size": [
+    1.9333,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.925,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.6167,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_vent",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.6,
+    0.02,
+    12.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.525,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.7833,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.5,
+    0.02,
+    12.0
+   ],
+   "size": [
+    1.2,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.55,
+    0.02,
+    12.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_hatch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    25.0,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.8,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    27.1,
+    0.02,
+    12.0
+   ],
+   "size": [
+    0.6,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.0,
+    0.02,
+    12.865
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5233,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_vent",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.0,
+    0.02,
+    14.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.0,
+    0.02,
+    16.475
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8833,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.0,
+    0.02,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.0,
+    0.02,
+    22.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.0,
+    0.02,
+    14.94
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.9067,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_opening",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.0,
+    0.02,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.0,
+    0.02,
+    22.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_doors",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    23.88
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.8,
+    3.72,
+    -16.8
+   ],
+   "size": [
+    0.8,
+    1.0,
+    4.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.8,
+    3.72,
+    -2.4
+   ],
+   "size": [
+    0.8,
+    1.0,
+    4.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.45,
+    3.72,
+    -22.8
+   ],
+   "size": [
+    6.1,
+    1.0,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.85,
+    3.72,
+    -22.8
+   ],
+   "size": [
+    6.1,
+    1.0,
+    0.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.65,
+    3.72,
+    -20.85
+   ],
+   "size": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.5,
+    3.72,
+    -15.0
+   ],
+   "size": [
+    5.6667,
+    1.0,
+    6.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_stair",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.8,
+    0.02,
+    7.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_stair",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.1,
+    0.02,
+    -20.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.67,
+    4.02,
+    -8.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    8.8,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.35,
+    4.02,
+    -21.67
+   ],
+   "size": [
+    8.8333,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.7,
+    4.02,
+    -21.67
+   ],
+   "size": [
+    2.8667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.65,
+    4.024,
+    -20.17
+   ],
+   "size": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.97,
+    4.02,
+    -20.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.07,
+    4.02,
+    -14.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.6667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.7,
+    4.02,
+    -6.07
+   ],
+   "size": [
+    2.0667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.2,
+    4.02,
+    -6.07
+   ],
+   "size": [
+    2.5333,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.76,
+    0.02,
+    -21.76
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -25.76,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.76,
+    0.02,
+    -11.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -25.76,
+    0.02,
+    -5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.76,
+    0.02,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.76,
+    0.02,
+    4.64
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.0,
+    0.02,
+    -21.76
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -14.5,
+    0.02,
+    -21.76
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.0,
+    0.02,
+    -21.76
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -3.5,
+    0.02,
+    -21.76
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.06,
+    0.02,
+    -20.26
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    16.5,
+    0.02,
+    -20.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    22.5,
+    0.02,
+    -20.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    17.5,
+    0.02,
+    -12.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_post",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    24.6,
+    0.02,
+    -12.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_mount",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.35,
+    2.82,
+    -5.35
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.1,
+    3.67,
+    -4.0
+   ],
+   "rot": [
+    0.0,
+    47.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    4.95,
+    4.52,
+    -3.1
+   ],
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    2.75,
+    5.32,
+    -1.75
+   ],
+   "rot": [
+    0.0,
+    141.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -2.85,
+    5.22,
+    -0.9
+   ],
+   "rot": [
+    0.0,
+    188.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.4,
+    4.42,
+    -0.25
+   ],
+   "rot": [
+    0.0,
+    235.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.95,
+    3.62,
+    0.5
+   ],
+   "rot": [
+    0.0,
+    282.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_umbrella",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -10.45,
+    2.82,
+    1.25
+   ],
+   "rot": [
+    0.0,
+    329.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "conveyor_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.8,
+    0.02,
+    -16.0
+   ],
+   "power": 1,
+   "size": [
+    1.6034,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.12,
+    1.12,
+    -11.6
+   ],
+   "power": 1,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.5,
+    0.02,
+    -3.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    14.6,
+    0.02,
+    3.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.5,
+    0.02,
+    1.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.6,
+    0.02,
+    3.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -18.5,
+    0.02,
+    6.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    24.6,
+    0.02,
+    3.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "medieval/ladder_lean",
+   "pos": [
+    -11.62,
+    0.02,
+    6.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/ladder_lean",
+   "pos": [
+    19.6,
+    0.02,
+    9.88
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "lf_counter",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    15.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_button_bell",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.55,
+    1.12,
+    15.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -6.6,
+    0.02,
+    23.0
+   ],
+   "size": [
+    0.3323,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.6,
+    0.02,
+    23.0
+   ],
+   "size": [
+    0.3323,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    2.0,
+    0.14,
+    20.0
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    21.0,
+    0.14,
+    -10.6
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.6,
+    4.7,
+    13.4
+   ],
+   "size": [
+    1.0,
+    1.4467,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    17.5,
+    4.7,
+    13.4
+   ],
+   "size": [
+    1.0,
+    1.4467,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    0.0,
+    4.3,
+    14.2
+   ],
+   "size": [
+    1.0,
+    1.5933,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -14.0,
+    5.0,
+    -0.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.015,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    14.0,
+    5.0,
+    3.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    2.015,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -18.0,
+    4.6,
+    -12.9
+   ],
+   "size": [
+    1.0,
+    1.53,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    0.0,
+    4.6,
+    -12.9
+   ],
+   "size": [
+    1.0,
+    1.53,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    14.0,
+    6.6,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.215,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    16.4,
+    4.15,
+    -5.4
+   ],
+   "size": [
+    1.0,
+    0.6,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "rowing_boat",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.6,
+    0.02,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    78.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lifeguard_tower",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -13.6,
+    0.02,
+    -8.6
+   ],
+   "rot": [
+    0.0,
+    205.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "surf_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.5,
+    0.02,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "lf_deck",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.2,
+    0.02,
+    -7.55
+   ],
+   "size": [
+    1.5,
+    1.0,
+    0.45
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "beach_parasol",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -14.7,
+    0.02,
+    -14.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sand_pile",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.0,
+    0.02,
+    -17.9
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "size": [
+    0.46,
+    0.5,
+    0.46
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.7,
+    0.02,
+    12.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "queue_rope",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.6,
+    0.02,
+    12.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "folding_table",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.9,
+    0.02,
+    -19.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "folding_table",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    26.9,
+    0.02,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_A",
+   "pos": [
+    0.0,
+    0.02,
+    17.45
+   ],
+   "size": [
+    2.7,
+    0.7,
+    1.05
+   ],
+   "style": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_A",
+   "pos": [
+    7.5,
+    0.02,
+    17.0
+   ],
+   "size": [
+    1.35,
+    0.7,
+    1.5
+   ],
+   "style": 9,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    -21.7,
+    0.02,
+    17.9
+   ],
+   "size": [
+    1.6,
+    0.7,
+    1.75
+   ],
+   "style": 7,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_A",
+   "pos": [
+    -13.9,
+    0.02,
+    17.9
+   ],
+   "size": [
+    1.9,
+    0.7,
+    1.95
+   ],
+   "style": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_A",
+   "pos": [
+    -26.4,
+    0.02,
+    17.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.1,
+    0.7,
+    1.2
+   ],
+   "style": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    -23.3,
+    0.02,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "size": [
+    1.75,
+    0.7,
+    1.95
+   ],
+   "style": 1,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    7.6,
+    0.02,
+    -21.9
+   ],
+   "size": [
+    1.1,
+    0.7,
+    0.9
+   ],
+   "style": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    22.1,
+    0.02,
+    3.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    0.7,
+    1.3
+   ],
+   "style": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_oval_B",
+   "pos": [
+    11.6,
+    0.02,
+    17.3
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.35,
+    0.7,
+    1.15
+   ],
+   "style": 9,
+   "type": "model"
+  },
+  {
+   "kind": "sign_stop",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.6,
+    0.02,
+    -19.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_yield",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.4,
+    0.02,
+    -17.8
+   ],
+   "rot": [
+    0.0,
+    137.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_noentry",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -10.0,
+    0.02,
+    -16.4
+   ],
+   "rot": [
+    0.0,
+    275.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_oneway",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -4.9,
+    0.02,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    52.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_deadend",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.7,
+    0.02,
+    -14.9
+   ],
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_crossing",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -3.2,
+    0.02,
+    -16.6
+   ],
+   "rot": [
+    0.0,
+    327.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_railroad",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -1.5,
+    0.02,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    105.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_noparking",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -3.6,
+    0.02,
+    -14.0
+   ],
+   "rot": [
+    0.0,
+    242.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_demons",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.1,
+    0.02,
+    -15.4
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_speed",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.3,
+    0.02,
+    -17.7
+   ],
+   "rot": [
+    0.0,
+    157.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_stop",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    2.2,
+    0.02,
+    -14.6
+   ],
+   "rot": [
+    0.0,
+    295.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_yield",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    4.0,
+    0.02,
+    -18.4
+   ],
+   "rot": [
+    0.0,
+    72.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_noentry",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.4,
+    0.02,
+    -13.2
+   ],
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_oneway",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    4.6,
+    0.02,
+    -15.6
+   ],
+   "rot": [
+    0.0,
+    347.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_deadend",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -1.9,
+    0.02,
+    -12.9
+   ],
+   "rot": [
+    0.0,
+    125.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_crossing",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -2.2,
+    0.02,
+    -21.6
+   ],
+   "rot": [
+    0.0,
+    262.5,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_railroad",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.6,
+    0.02,
+    -21.0
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    0.0,
+    1.9,
+    -1.0
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    16.5,
+    2.5,
+    -19.75
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    22.5,
+    2.5,
+    -19.75
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    17.5,
+    2.5,
+    -12.15
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 1.4,
+   "locked": true,
+   "pos": [
+    24.6,
+    2.5,
+    -12.15
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -25.31,
+    2.5,
+    -16.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -25.31,
+    2.5,
+    -5.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -14.5,
+    2.5,
+    -21.31
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd59a",
+   "energy": 0.9,
+   "locked": true,
+   "pos": [
+    -3.5,
+    2.5,
+    -21.31
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -26.8,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.0,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.4,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.9,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.0,
+    0.02,
+    22.6
+   ],
+   "prop": "furniture/bed_double_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.02,
+    13.45
+   ],
+   "prop": "furniture/bed_single_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.02,
+    13.45
+   ],
+   "prop": "furniture/bed_single_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.9,
+    0.02,
+    13.45
+   ],
+   "prop": "furniture/bed_single_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.4,
+    0.02,
+    13.45
+   ],
+   "prop": "furniture/bed_single_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.78,
+    23.4
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.02,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.8,
+    0.78,
+    23.4
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.8,
+    0.02,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.2,
+    0.78,
+    23.4
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.2,
+    0.02,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.78,
+    12.6
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.02,
+    12.6
+   ],
+   "prop": "furniture/cabinet_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.65,
+    0.78,
+    12.6
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.65,
+    0.02,
+    12.6
+   ],
+   "prop": "furniture/cabinet_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.78,
+    18.9
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.8,
+    0.02,
+    21.1
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.45,
+    0.02,
+    21.1
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.7,
+    0.02,
+    21.05
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.02,
+    15.1
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.6,
+    0.02,
+    21.4
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.2,
+    0.02,
+    21.6
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.02,
+    14.4
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.7,
+    0.02,
+    14.5
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.02,
+    17.9
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.02,
+    17.2
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.02,
+    16.8
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.02,
+    17.2
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.3,
+    0.02,
+    18.4
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    245.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.02,
+    18.8
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.0,
+    0.02,
+    19.2
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.2,
+    0.02,
+    19.2
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.02,
+    18.7
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.9,
+    0.02,
+    17.8
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.02,
+    17.0
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.3,
+    0.02,
+    18.9
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.6,
+    0.02,
+    16.9
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    310.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.3,
+    0.02,
+    18.9
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.02,
+    18.1
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.5,
+    0.02,
+    17.5
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    0.02,
+    16.1
+   ],
+   "prop": "furniture/lamp_standing",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.02,
+    18.9
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.0,
+    0.02,
+    20.6
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    182.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.02,
+    21.9
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.0,
+    0.02,
+    20.3
+   ],
+   "prop": "lost_umbrella_yellow",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.3,
+    0.02,
+    15.7
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    305.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.6,
+    0.02,
+    17.35
+   ],
+   "prop": "beach_surfboard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.9,
+    0.02,
+    21.1
+   ],
+   "prop": "weapon_shield_heater",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.02,
+    16.0
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.78,
+    0.78,
+    15.26
+   ],
+   "prop": "restaurant/food_burger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.78,
+    15.26
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.8,
+    0.78,
+    15.96
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.4,
+    0.02,
+    15.6
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.8,
+    0.02,
+    14.5
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.7,
+    0.02,
+    16.75
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.02,
+    16.95
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    205.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.88,
+    0.78,
+    18.96
+   ],
+   "prop": "restaurant/food_burger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.1,
+    0.78,
+    18.96
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    0.78,
+    19.66
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.5,
+    0.02,
+    19.3
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.9,
+    0.02,
+    18.2
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.8,
+    0.02,
+    20.45
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.3,
+    0.02,
+    20.65
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    205.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.78,
+    15.95
+   ],
+   "prop": "restaurant/food_burger",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.78,
+    15.6
+   ],
+   "prop": "cake_layer",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.2,
+    0.78,
+    15.9
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.8,
+    0.78,
+    15.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.8,
+    0.68,
+    15.3
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.25,
+    0.78,
+    19.2
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.75,
+    0.78,
+    19.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.35,
+    0.78,
+    19.75
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.78,
+    19.8
+   ],
+   "prop": "restaurant/food_burger",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.78,
+    23.4
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.93,
+    13.9
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.1,
+    0.02,
+    14.4
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    350.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.02,
+    15.6
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    0.02,
+    14.5
+   ],
+   "prop": "restaurant/chair_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.7,
+    0.02,
+    14.4
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    350.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.4,
+    0.02,
+    16.75
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.7,
+    0.02,
+    16.7
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.6,
+    0.02,
+    15.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.9,
+    0.02,
+    14.9
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    15.7
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.02,
+    19.6
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.5,
+    0.02,
+    20.8
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.9,
+    0.02,
+    22.9
+   ],
+   "prop": "restaurant/fridge_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.2,
+    0.02,
+    22.9
+   ],
+   "prop": "restaurant/fridge_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.5,
+    0.02,
+    23.0
+   ],
+   "prop": "restaurant/kitchentable_sink",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.8,
+    0.02,
+    22.9
+   ],
+   "prop": "restaurant/oven",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.1,
+    0.02,
+    22.9
+   ],
+   "prop": "restaurant/oven",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.2,
+    0.02,
+    22.9
+   ],
+   "prop": "restaurant/fridge_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.02,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.02,
+    23.4
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.4,
+    0.02,
+    23.4
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.02,
+    23.3
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.4,
+    0.02,
+    21.9
+   ],
+   "prop": "lost_umbrella_yellow",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    13.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    14.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    15.6
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.1,
+    0.02,
+    16.65
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    18.0
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.3,
+    0.02,
+    16.6
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.4,
+    0.02,
+    18.0
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.0,
+    0.02,
+    15.4
+   ],
+   "prop": "furniture/lamp_standing",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.9,
+    0.02,
+    13.0
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    0.02,
+    18.2
+   ],
+   "prop": "beach_ring",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.02,
+    12.9
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.2,
+    0.02,
+    21.6
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.217,
+    0.89,
+    -2.79
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.223,
+    0.89,
+    -2.81
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.089,
+    0.89,
+    -2.81
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.427,
+    0.89,
+    -2.77
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.764,
+    0.89,
+    -2.79
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.923,
+    0.89,
+    -3.63
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.93,
+    0.89,
+    -3.59
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.363,
+    2.42,
+    -3.2
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    273.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.37,
+    2.42,
+    -3.22
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.07,
+    2.42,
+    -2.81
+   ],
+   "prop": "band_xylophone",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.077,
+    2.42,
+    -2.77
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.363,
+    4.02,
+    -3.18
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.37,
+    4.02,
+    -3.2
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.07,
+    4.02,
+    -3.2
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.077,
+    4.02,
+    -3.22
+   ],
+   "prop": "winter_present_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.777,
+    4.02,
+    -3.22
+   ],
+   "prop": "winter_sled",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.783,
+    4.02,
+    -3.18
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.529,
+    0.89,
+    2.19
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.867,
+    0.89,
+    2.23
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.204,
+    0.89,
+    2.21
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.217,
+    0.89,
+    2.21
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.223,
+    0.89,
+    2.19
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.777,
+    0.89,
+    2.21
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.783,
+    0.89,
+    2.19
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.529,
+    2.42,
+    1.8
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.867,
+    2.42,
+    1.78
+   ],
+   "prop": "winter_present_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.204,
+    2.42,
+    1.82
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.07,
+    2.42,
+    1.78
+   ],
+   "prop": "weapon_shield_heater",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.077,
+    2.42,
+    1.82
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.28,
+    2.42,
+    1.82
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.573,
+    4.02,
+    1.8
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.28,
+    4.02,
+    1.78
+   ],
+   "prop": "lost_umbrella_blue",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.363,
+    0.89,
+    7.19
+   ],
+   "prop": "pool_ducky_yellow",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.37,
+    0.89,
+    7.23
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.923,
+    0.89,
+    7.19
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.93,
+    0.89,
+    7.23
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.777,
+    0.89,
+    7.21
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.783,
+    0.89,
+    7.19
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.217,
+    2.42,
+    6.82
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    266.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.223,
+    2.42,
+    6.8
+   ],
+   "prop": "sport_beachball",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.427,
+    2.42,
+    6.8
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.72,
+    4.02,
+    6.78
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.427,
+    4.02,
+    6.82
+   ],
+   "prop": "pool_mattress_blue",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.133,
+    4.02,
+    6.8
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.2,
+    0.02,
+    11.4
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.02,
+    11.4
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    0.02,
+    11.4
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.7,
+    0.02,
+    11.4
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    84.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.75,
+    0.02,
+    11.2
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.3,
+    0.02,
+    11.0
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.6,
+    0.02,
+    -2.2
+   ],
+   "prop": "pteranodon_father_sky",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.6,
+    0.02,
+    0.05
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.4,
+    0.02,
+    -0.35
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.3,
+    0.02,
+    -1.5
+   ],
+   "prop": "sport_tricycle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.02,
+    -0.7
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.7,
+    0.02,
+    -0.7
+   ],
+   "prop": "sandbox_pail",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.1,
+    0.02,
+    -0.7
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.9,
+    0.02,
+    4.3
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.7,
+    0.02,
+    3.1
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.2,
+    0.02,
+    5.5
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.6,
+    0.02,
+    3.1
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.02,
+    5.5
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.02,
+    5.5
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    0.02,
+    -5.0
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    0.02,
+    -4.1
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    0.02,
+    1.8
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.2,
+    0.02,
+    3.4
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.99,
+    0.89,
+    8.863
+   ],
+   "prop": "weapon_mace",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.03,
+    0.89,
+    7.87
+   ],
+   "prop": "weapon_mace",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.17,
+    0.89,
+    8.367
+   ],
+   "prop": "weapon_sword",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.99,
+    0.89,
+    2.423
+   ],
+   "prop": "weapon_shield_heater",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.03,
+    0.89,
+    1.43
+   ],
+   "prop": "weapon_shield_heater",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.01,
+    0.89,
+    0.277
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.99,
+    0.89,
+    -0.717
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.99,
+    2.42,
+    4.073
+   ],
+   "prop": "weapon_sword",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.17,
+    2.42,
+    4.57
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.21,
+    2.42,
+    3.577
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    2.42,
+    1.927
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.58,
+    2.42,
+    -2.367
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.62,
+    4.02,
+    8.863
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    4.02,
+    7.87
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.58,
+    4.02,
+    -0.22
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.01,
+    0.89,
+    6.717
+   ],
+   "prop": "weapon_shield_heater",
+   "rot": [
+    0.0,
+    186.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.99,
+    0.89,
+    5.723
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.99,
+    0.89,
+    1.927
+   ],
+   "prop": "weapon_sword",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.03,
+    0.89,
+    -1.87
+   ],
+   "prop": "weapon_mace",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.01,
+    0.89,
+    -2.863
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.21,
+    0.89,
+    -2.367
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    2.42,
+    8.863
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.58,
+    2.42,
+    7.87
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.99,
+    2.42,
+    4.073
+   ],
+   "prop": "weapon_sword",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    2.42,
+    2.423
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.58,
+    2.42,
+    1.43
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.58,
+    4.02,
+    6.717
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.62,
+    4.02,
+    5.723
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.62,
+    4.02,
+    1.927
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    4.02,
+    -2.367
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.99,
+    0.89,
+    8.367
+   ],
+   "prop": "weapon_sword",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.01,
+    0.89,
+    6.882
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.99,
+    0.89,
+    6.22
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.03,
+    0.89,
+    5.558
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.19,
+    0.89,
+    6.22
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.01,
+    0.89,
+    0.277
+   ],
+   "prop": "weapon_shield_heater",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.99,
+    0.89,
+    -0.717
+   ],
+   "prop": "weapon_mace",
+   "rot": [
+    0.0,
+    96.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    2.42,
+    8.367
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.58,
+    2.42,
+    4.073
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.58,
+    4.02,
+    6.717
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.62,
+    4.02,
+    5.723
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.62,
+    4.02,
+    1.927
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    4.02,
+    -2.367
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    186.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    -2.9
+   ],
+   "prop": "medieval/flag_red",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    -0.9
+   ],
+   "prop": "medieval/flag_blue",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    1.1
+   ],
+   "prop": "medieval/flag_red",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    3.1
+   ],
+   "prop": "medieval/flag_blue",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    5.0
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    6.6
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    8.6
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.2,
+    0.02,
+    11.1
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.02,
+    11.1
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.02,
+    11.0
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.02,
+    11.2
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.5,
+    0.02,
+    4.6
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.02,
+    4.5
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.7,
+    0.02,
+    4.6
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.8,
+    0.02,
+    5.3
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    176.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.4,
+    0.02,
+    5.3
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    184.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.02,
+    6.1
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.5,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.6,
+    0.02,
+    0.8
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.02,
+    0.8
+   ],
+   "prop": "sarge_penguin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.02,
+    0.2
+   ],
+   "prop": "plush_raccoon",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.02,
+    1.5
+   ],
+   "prop": "weapon_shield_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.4,
+    0.02,
+    -5.35
+   ],
+   "prop": "city/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.8,
+    0.02,
+    -5.4
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.02,
+    -5.4
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.9,
+    0.02,
+    -4.9
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.02,
+    -5.0
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.4,
+    0.02,
+    -5.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.78,
+    -20.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.02,
+    -11.3
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    278.0,
+    0.0
+   ],
+   "scale": 1.5,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.6,
+    0.02,
+    -11.15
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    276.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.9,
+    0.02,
+    -11.05
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    272.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.02,
+    -11.05
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    268.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.4,
+    0.02,
+    -11.2
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.4,
+    0.02,
+    -11.4
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.2,
+    0.02,
+    -11.7
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.8,
+    0.32,
+    -7.6
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.9,
+    0.32,
+    -7.35
+   ],
+   "prop": "lost_suitcase_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.1,
+    0.32,
+    -7.2
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    0.02,
+    -13.3
+   ],
+   "prop": "beach_lounger",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    0.02,
+    -15.7
+   ],
+   "prop": "beach_lounger",
+   "rot": [
+    0.0,
+    272.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.7,
+    0.02,
+    -14.5
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.5,
+    0.02,
+    -13.0
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.7,
+    0.02,
+    -15.9
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.02,
+    -18.4
+   ],
+   "prop": "sandbox_pail",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.8,
+    0.02,
+    -17.6
+   ],
+   "prop": "sandbox_pail",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.3,
+    0.02,
+    -17.4
+   ],
+   "prop": "sandbox_excavator",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.4,
+    0.02,
+    -21.9
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.9,
+    0.02,
+    -19.7
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.4,
+    0.02,
+    -18.6
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.02,
+    -20.3
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.4,
+    0.02,
+    -18.9
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.9,
+    0.02,
+    -15.6
+   ],
+   "prop": "pool_mattress_blue",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.7,
+    0.02,
+    -21.9
+   ],
+   "prop": "beach_ring",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.5,
+    0.02,
+    -10.9
+   ],
+   "prop": "beach_ring",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.6,
+    0.02,
+    -21.9
+   ],
+   "prop": "weapon_shield_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.2,
+    0.02,
+    -6.9
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.15,
+    0.02,
+    -7.0
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.02,
+    -23.0
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.6,
+    0.02,
+    -23.1
+   ],
+   "prop": "beach_cooler",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.02,
+    -12.6
+   ],
+   "prop": "beach_surfboard",
+   "rot": [
+    0.0,
+    81.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.02,
+    -13.8
+   ],
+   "prop": "beach_surfboard",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.6,
+    0.02,
+    -22.9
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    -21.9
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.1,
+    0.02,
+    -23.3
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.0,
+    0.02,
+    -22.5
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.02,
+    -22.2
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.9,
+    0.02,
+    -19.8
+   ],
+   "prop": "outhouse_prop",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.5,
+    0.02,
+    -14.7
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.9,
+    0.02,
+    -16.0
+   ],
+   "prop": "halloween/lantern_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.02,
+    -18.0
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.7,
+    0.02,
+    -19.3
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    0.02,
+    -21.4
+   ],
+   "prop": "lost_umbrella_red",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.3,
+    0.02,
+    -19.5
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.8,
+    0.02,
+    -16.6
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.2,
+    0.02,
+    -17.0
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.5,
+    0.02,
+    -15.0
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    0.02,
+    -13.5
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.6,
+    0.02,
+    -12.8
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.2,
+    0.02,
+    -12.7
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.9,
+    0.02,
+    -12.9
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.2,
+    0.02,
+    -17.9
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.2,
+    0.02,
+    -22.9
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.02,
+    -23.0
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.3,
+    0.02,
+    -23.3
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.0,
+    0.62,
+    -14.5
+   ],
+   "prop": "lost_suitcase_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.6,
+    0.62,
+    -14.5
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.2,
+    0.62,
+    -14.5
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.62,
+    -14.5
+   ],
+   "prop": "city/box_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.62,
+    -14.5
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.2,
+    0.62,
+    -17.5
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.6,
+    0.62,
+    -17.5
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.62,
+    -17.5
+   ],
+   "prop": "city/box_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.62,
+    -17.5
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.78,
+    -23.1
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.9,
+    0.93,
+    -23.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.2,
+    0.82,
+    -19.6
+   ],
+   "prop": "lost_socks_argyle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.8,
+    0.82,
+    -19.55
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    0.82,
+    -19.65
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.9,
+    0.82,
+    -17.0
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.8,
+    0.82,
+    -16.52
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.0,
+    0.82,
+    -15.9
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.8,
+    0.78,
+    -11.2
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.9,
+    0.78,
+    -11.2
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    0.02,
+    -7.0
+   ],
+   "prop": "city/box_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.1,
+    0.02,
+    -6.9
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    0.02,
+    -8.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.2,
+    0.02,
+    -8.1
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.7,
+    0.02,
+    -6.75
+   ],
+   "prop": "lost_suitcase_teal",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.5,
+    0.02,
+    -6.75
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.2,
+    0.02,
+    -7.2
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.8,
+    0.02,
+    -7.9
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.8,
+    0.02,
+    -8.1
+   ],
+   "prop": "lost_umbrella_blue",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.7,
+    0.02,
+    -7.0
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.9,
+    0.02,
+    -6.8
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.8,
+    0.02,
+    -8.2
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.5,
+    0.02,
+    -8.3
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.5,
+    0.02,
+    -7.0
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.7,
+    0.02,
+    -6.8
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.6,
+    0.02,
+    -8.2
+   ],
+   "prop": "sport_beachball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.3,
+    0.02,
+    -8.3
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -22.9
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.6,
+    0.02,
+    -23.1
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.5,
+    0.02,
+    -23.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.5,
+    0.02,
+    -23.1
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.02,
+    -22.7
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.02,
+    -23.1
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.1,
+    0.02,
+    -23.1
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.4,
+    0.02,
+    -23.1
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.25,
+    0.02,
+    -23.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    0.02,
+    -23.2
+   ],
+   "prop": "city/box_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.0,
+    0.02,
+    -22.3
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.9,
+    0.02,
+    -22.3
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.9,
+    0.02,
+    -18.75
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.8,
+    0.02,
+    -16.5
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    0.02,
+    -12.9
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    0.02,
+    -11.9
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    274.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.4,
+    0.02,
+    -11.2
+   ],
+   "prop": "restaurant/kitchentable_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.02,
+    -12.3
+   ],
+   "prop": "restaurant/chair_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.035,
+    0.89,
+    23.41
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.065,
+    0.89,
+    23.39
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.135,
+    2.42,
+    23.41
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.165,
+    2.42,
+    23.39
+   ],
+   "prop": "lost_marbles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.035,
+    2.42,
+    23.43
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.065,
+    2.42,
+    23.41
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.135,
+    4.02,
+    23.02
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.165,
+    4.02,
+    23.0
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.003,
+    0.89,
+    23.41
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.65,
+    0.89,
+    23.39
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.297,
+    0.89,
+    23.43
+   ],
+   "prop": "lost_marbles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.903,
+    2.42,
+    23.0
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.55,
+    2.42,
+    22.98
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.197,
+    2.42,
+    23.02
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.65,
+    4.02,
+    22.98
+   ],
+   "prop": "lost_umbrella_blue",
+   "rot": [
+    0.0,
+    172.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    1.12,
+    15.7
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.9,
+    1.12,
+    15.8
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.78,
+    17.8
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.55,
+    0.02,
+    14.25
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.95,
+    0.02,
+    13.75
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.02,
+    13.6
+   ],
+   "prop": "furniture/lamp_standing",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.85,
+    0.02,
+    13.6
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.3,
+    0.02,
+    13.6
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.02,
+    13.0
+   ],
+   "prop": "city/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.0,
+    0.02,
+    13.0
+   ],
+   "prop": "lost_umbrella_blue",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.8,
+    0.02,
+    16.3
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.4,
+    0.02,
+    17.1
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.3,
+    0.02,
+    16.6
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    235.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.7,
+    0.02,
+    17.3
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    110.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.02,
+    17.8
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.5,
+    0.02,
+    17.4
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.2,
+    0.02,
+    22.6
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.3,
+    0.02,
+    21.5
+   ],
+   "prop": "lost_suitcase_brown",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.02,
+    16.95
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.0,
+    0.02,
+    22.4
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.7,
+    0.02,
+    22.7
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.8,
+    0.02,
+    22.2
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.02,
+    23.3
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.02,
+    23.3
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.2,
+    4.02,
+    -16.4
+   ],
+   "prop": "band_harpsichord",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    4.02,
+    -17.4
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.4,
+    4.02,
+    -16.6
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    205.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.6,
+    4.02,
+    -15.4
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    230.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    4.02,
+    -13.6
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    4.02,
+    -17.6
+   ],
+   "prop": "band_snare",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.9,
+    4.02,
+    -12.9
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.5,
+    4.02,
+    -14.6
+   ],
+   "prop": "restaurant/chair_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.3,
+    4.02,
+    -14.4
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    4.02,
+    -14.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    4.02,
+    -18.7
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.9,
+    4.02,
+    -15.6
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    4.02,
+    -14.2
+   ],
+   "prop": "furniture/lamp_standing",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.6,
+    4.02,
+    -13.2
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.8,
+    4.02,
+    -22.4
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.2,
+    4.02,
+    -23.2
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    4.02,
+    -23.0
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.3,
+    4.02,
+    -8.0
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.4,
+    4.02,
+    -12.0
+   ],
+   "prop": "beach_surfboard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.0,
+    4.02,
+    -9.6
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    4.02,
+    3.6
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.2,
+    4.02,
+    0.6
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    4.02,
+    -2.4
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    4.02,
+    -3.6
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    84.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    4.02,
+    -6.6
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    4.02,
+    -10.6
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.5,
+    4.02,
+    -11.7
+   ],
+   "prop": "lost_suitcase_teal",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    4.02,
+    -15.2
+   ],
+   "prop": "furniture/lamp_standing",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.0,
+    4.02,
+    -16.5
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.3,
+    4.02,
+    -23.2
+   ],
+   "prop": "city/box_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.6,
+    4.02,
+    -23.1
+   ],
+   "prop": "outhouse_prop",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.8,
+    4.02,
+    -23.3
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    4.02,
+    -23.1
+   ],
+   "prop": "lost_umbrella_yellow",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.4,
+    4.02,
+    -23.5
+   ],
+   "prop": "lost_suitcase_brown",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    4.02,
+    -23.4
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.0,
+    4.02,
+    -23.4
+   ],
+   "prop": "city/box_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.8,
+    4.02,
+    -23.3
+   ],
+   "prop": "furniture/bed_single_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -19.0,
+    0.03,
+    -15.0
+   ],
+   "type": "shrine"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 28.6,
+ "terrain": {},
+ "time": "day",
+ "wall_color": "#8a7a62",
+ "weather": "clear"
+}

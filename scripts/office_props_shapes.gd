@@ -135,7 +135,7 @@ static func _office_chair(k: Pen, seat: Pen) -> void:
 		var turn := Basis(Vector3.UP, 1.9 * i)
 		k.tube([w + Vector3(0, 0.06, 0), w + Vector3(0, 0.032, 0)], 0.009, 6, STEEL, S.METAL)
 		for sg: float in [-1.0, 1.0]:
-			k.lathe(w + turn * Vector3(sg * 0.007, 0, 0), [[0.030, 0.0], [0.030, 0.012], [0.024, 0.017], [0.0, 0.017]], 14, DARK.lightened(0.05), S.GLOSS, turn * Basis(Vector3.BACK, -sg * PI * 0.5))
+			k.lathe(w + turn * Vector3(sg * 0.007, 0, 0), [[0.0, 0.0], [0.030, 0.0], [0.030, 0.012], [0.024, 0.017], [0.0, 0.017]], 14, DARK.lightened(0.05), S.GLOSS, turn * Basis(Vector3.BACK, -sg * PI * 0.5))
 		k.egg(w + Vector3(0, 0.026, 0), Vector3(0.020, 0.014, 0.020), 5, 10, DARK, S.GLOSS)
 	k.lathe(Vector3.ZERO, [[0.0, 0.09], [0.042, 0.09], [0.045, 0.135], [0.034, 0.16], [0.030, 0.29], [0.026, 0.30], [0.0, 0.30]], 16, DARK, S.GLOSS)
 	k.tube([Vector3(0, 0.29, 0), Vector3(0, 0.43, 0)], 0.016, 12, STEEL, S.METAL, 0)
@@ -197,7 +197,7 @@ static func _water_cooler(k: Pen) -> void:
 	for sg: float in [-1.0, 1.0]:
 		var red := Color(0.80, 0.17, 0.10, 1.0)
 		k.lathe(Vector3(sg * 0.06, 0.825, 0.055), [[0.018, 0.0], [0.018, 0.045], [0.014, 0.05], [0.0, 0.05]], 12, STEEL, S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
-		k.lathe(Vector3(sg * 0.06, 0.772, 0.092), [[0.009, 0.0], [0.011, 0.045], [0.0, 0.05]], 10, STEEL, S.METAL)
+		k.lathe(Vector3(sg * 0.06, 0.772, 0.092), [[0.0, 0.0], [0.009, 0.0], [0.011, 0.045], [0.0, 0.05]], 10, STEEL, S.METAL)
 		k.bar(Vector3(sg * 0.06, 0.848, 0.10), Vector3(0.026, 0.012, 0.045), red, S.GLOSS, 0.004)
 		k.words("WARM", Pen.flat(Transform3D(Basis(), Vector3(sg * 0.065, 0.925, z + 0.0012))), 0.022, red, {"weight": 0.2, "gap": 0.24})
 	k.tube([Vector3(0.186, 0.56, 0.02), Vector3(0.186, 0.88, 0.02)], 0.030, 14, PAPER, S.GLOSS)   # the paper cups in their tube
@@ -226,11 +226,11 @@ static func leaf(k: Pen, foot: Vector3, a: float, up: float, out: float, long: f
 	var elbow := foot + Vector3(0, up, 0) + dir * out
 	k.tube([p0, p0.lerp(elbow, 0.5) - dir * long * 0.04, elbow], [long * 0.030, long * 0.023, long * 0.015], 6, Color(0.30, 0.47, 0.17, 1.0), S.GLOSS, 0)
 	var green := Color(0.17, 0.41, 0.12, 1.0).lerp(Color(0.40, 0.62, 0.20, 1.0), shade * 0.7)
-	for face: float in [1.0, -1.0]:
+	for face: float in [1.0, -1.0]:   # (its two sides meet all round the rim, or you look in between them)
 		k.sheet(6, 4, func(r: int, c: int) -> Array:
 			var t := r / 6.0
 			var u := c / 2.0 - 1.0
 			var wd := wide * sin(PI * pow(clampf(t * 0.97 + 0.03, 0.0, 1.0), 0.75)) * u
-			var p := elbow + dir * long * (t * cos(droop * t)) + Vector3.UP * long * (0.42 * t - droop * 0.62 * t * t) + side * wd + Vector3.UP * (absf(u) * 0.055 * long * (1.0 - t) - 0.0012 * (1.0 - face))
+			var p := elbow + dir * long * (t * cos(droop * t)) + Vector3.UP * long * (0.42 * t - droop * 0.62 * t * t) + side * wd + Vector3.UP * (absf(u) * 0.055 * long * (1.0 - t) - 0.0012 * (1.0 - face) * (1.0 - absf(u)) * minf(minf(t, 1.0 - t) * 6.0, 1.0))
 			return [p, (green if c != 2 else green.lightened(0.22)).darkened(0.0 if face > 0.0 else 0.12), Vector2(wd, t * long)],
 			Vector3.UP * face, S.GLOSS)

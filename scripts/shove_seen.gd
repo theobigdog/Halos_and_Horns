@@ -106,6 +106,10 @@ func hit(push: Vector3) -> void:
 	_k.hit(push)
 
 
+func since() -> float:
+	return _since
+
+
 # How far from there were they last seen, or are they by now?
 func near(at: Vector3) -> float:
 	var out: float = _k.shown().origin.distance_to(at)
