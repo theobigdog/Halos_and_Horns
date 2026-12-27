@@ -86,7 +86,7 @@ func sawdust(x: float, z: float) -> bool:
 func turf(x: float, z: float) -> bool:
 	if in_tent(x, z, 0.25) or Vector2(x, z).length() < PLAZA_R + 0.4 or wheel_pad(x, z, 0.3):
 		return false
-	return way(x, z) > 0.45 + 0.9 * absf(noise.get_noise_2d(x * 4.0 + 90.0, z * 4.0))
+	return way(x, z) > 0.15 + 0.45 * absf(noise.get_noise_2d(x * 4.0 + 90.0, z * 4.0))
 
 
 func wheel_pad(x: float, z: float, more := 0.0) -> bool:
@@ -116,8 +116,8 @@ func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, mo
 
 
 func _ground() -> void:
-	k.g("dirt", 0, 0, 65, 65, {"y": DIRT - 0.12, "thick": 0.12, "color": "#a98274"})
-	paint("bark_chips", SAWDUST - 0.12, 0.12, Rect2(-32, -32, 64, 64), sawdust, {"smooth": 1.0, "color": "#ffd59a"})
+	k.g("earth", 0, 0, 65, 65, {"y": DIRT - 0.12, "thick": 0.12, "color": "#d0b0a4"})
+	paint("dirt", SAWDUST - 0.12, 0.12, Rect2(-32, -32, 64, 64), sawdust, {"smooth": 1.0, "color": "#ffdcb4"})
 	# withered grass, an island of it to every corner of the fair; every second one runs in under its neighbours' edges
 	var xs := [-31.0, -9.0, 9.5, 31.0]
 	var zs := [-31.0, -9.5, 10.0, 31.0]
@@ -128,18 +128,18 @@ func _ground() -> void:
 			var odd := (i + j) % 2 == 1
 			var more := 0.5 if odd else 0.0
 			paint("grass", TURF - (0.125 if odd else 0.12), 0.12, Rect2(xs[i] - more, zs[j] - more, xs[i + 1] - xs[i] + more * 2.0, zs[j + 1] - zs[j] + more * 2.0),
-					turf, {"smooth": 1.0, "grow": [12, 11, 13, 10, 11, 12, 13, 11, 12][i * 3 + j], "color": "#ffae78"})
+					turf, {"smooth": 1.0, "grow": [12, 11, 13, 10, 11, 12, 13, 11, 12][i * 3 + j], "color": "#ff9fb4"})
 	k.g("cobbles", 0, 0, PLAZA_R * 2.0, PLAZA_R * 2.0, {"y": PLAZA - 0.12, "thick": 0.12, "round": 100, "color": "#c79aa6"})
 	k.g("hell_cinders", 1.0, -20.0, 16.8, 7.6, {"y": SAWDUST - 0.11, "thick": 0.12, "round": 25})
 
 
 func _edges() -> void:
-	var c := (HEDGE + HALF + 0.1) * 0.5
-	var deep := HALF + 0.1 - HEDGE
+	var c := (HEDGE + HALF + 0.7) * 0.5
+	var deep := HALF + 0.7 - HEDGE
 	for i in 3:
-		var a := -21.8 + 21.8 * i
+		var a := -22.2 + 22.2 * i
 		for e: Array in [[a, -c, 0.0], [a, c, 180.0], [-c, a, 90.0], [c, a, 270.0]]:
-			k.g("hedge_tall_thorn", e[0], e[1], 21.8, deep, {"thick": [3.4, 3.1, 3.6][i], "yaw": e[2]})
+			k.g("hedge_tall_thorn", e[0], e[1], 22.2, deep, {"thick": [3.4, 3.1, 3.6][i], "yaw": e[2]})
 
 
 # ---------------------------------------------------------------- hands
@@ -192,15 +192,16 @@ func tree(kind: String, x: float, z: float, yaw := 0.0, look := 0, big := 1.0, t
 # A pole for the strings of lights, painted, with a gilded cap.
 func pole(x: float, z: float, tall: float, color := "#5b2a78") -> void:
 	var y := high(x, z)
-	k.other({"type": "cylinder", "pos": k._at(x, y + tall * 0.5, z), "rot": [0, 0, 0], "size": [0.13, tall, 0.13], "color": color})
-	k.other({"type": "cylinder", "pos": k._at(x, y + tall + 0.05, z), "rot": [0, 0, 0], "size": [0.22, 0.1, 0.22], "color": "#e0a030"})
-	k.other({"type": "cylinder", "pos": k._at(x, y + 0.14, z), "rot": [0, 0, 0], "size": [0.3, 0.28, 0.3], "color": "#e0a030"})
+	k.other({"type": "cylinder", "pos": k._at(x, y + tall * 0.5, z), "rot": [0, 0, 0], "size": [0.11, tall, 0.11], "color": color})
+	k.other({"type": "cylinder", "pos": k._at(x, y + tall + 0.05, z), "rot": [0, 0, 0], "size": [0.17, 0.1, 0.17], "color": "#e0a030"})
+	k.other({"type": "cylinder", "pos": k._at(x, y + 0.06, z), "rot": [0, 0, 0], "size": [0.24, 0.12, 0.24], "color": "#3a1b50"})
 	k.take(x, z, 0.5, 0.5, 0.0, "a pole")
 
 
 # A string of lights from one place to another, hanging through by `sag`: lengths of light_string (6 m, its ends at the top) end to end.
 func strand(a: Vector3, c: Vector3, look := 1, sag := 0.7) -> void:
-	var n := maxi(1, ceili(a.distance_to(c) / 6.6))
+	var n := maxi(1, ceili(a.distance_to(c) / 9.2))
+	sag = maxf(sag, 1.25) if n > 1 else 0.12   # (each length hangs through 0.5 m of its own: where two meet, the whole has to hang deeper or it kinks)
 	var at := func(t: float) -> Vector3: return a.lerp(c, t) - Vector3(0, 4.0 * sag * t * (1.0 - t), 0)
 	for i in n:
 		var u: Vector3 = at.call(float(i) / n)
@@ -296,13 +297,13 @@ func _tents() -> void:
 	b("hell_brazier", 3.4, -3.8)
 	if not rough:
 		b("sale_sign", 1.6, -3.9, 0, {"look": 14, "pad": 0.05})
-	row(["medieval/flag_red", "medieval/flag_yellow"], -2.4, -4.0, -3.7, -3.4, 90)
+	p("medieval/flag_red", -3.7, -3.0, 90)
 	p("barrel", 3.6, -2.4)
 	p("dungeon/barrel_large", -3.4, 0.2, 20)
 	p("jack_o_lantern_grin", -3.3, 1.6, 90)
 	p("jack_o_lantern_goofy", 0.6, 3.6, 10)
-	p("dungeon/trunk_large_B", 3.3, 1.2, 280)
-	p("dungeon/trunk_medium_B", 3.4, 2.4, 265)
+	p("dungeon/trunk_large_A", 3.3, 1.2, 280)
+	p("dungeon/trunk_medium_A", 3.4, 2.4, 265)
 	p("sport_bicycle", 3.9, -0.6, 95)
 	p("med_banner", -3.6, -1.9, 90)
 
@@ -318,13 +319,13 @@ func _menagerie(c: Vector2) -> void:   # cages, all of them empty: the raccoon h
 	p("hay", -1.0, -3.6, 5)
 	p("hay", 0.4, -3.55, -8)
 	p("med_bucket", -2.0, -3.4, 30)
-	p("restaurant/crate_carrots", 3.3, 3.3, 4)
+	p("restaurant/crate_potatoes", 3.3, 3.3, 4)
 	p("med_sack", 1.9, 3.6, 70)
 	p("med_sack", 1.0, 3.6, 20)
-	p("restaurant/crate_steak", -0.5, 3.4, 0)
+	p("restaurant/crate_tomatoes", -0.5, 3.4, 0)
 	p("med_bucket", -0.4, -1.2, 100)
 	p("dungeon/barrel_small", 3.7, 1.7)
-	p("tool_spade_medieval", 0.1, 0.95, 5)
+	p("med_bucket", 0.1, 0.95, 5)
 	p("dungeon/barrel_small", -3.6, 2.4)
 
 
@@ -349,8 +350,8 @@ func _ring(c: Vector2) -> void:
 	p("medieval/target", -2.95, -3.55, 25)
 	p("med_dummy", -1.35, -3.7, 10)
 	p("weapon_dagger", -2.3, -2.5, 30)
-	p("weapon_dagger", -1.2, -2.75, 80)
-	p("dungeon/trunk_large_C", 2.6, 3.7, 3)
+	p("weapon_dagger", 1.95, -3.35, 15)
+	p("dungeon/trunk_large_A", 2.6, 3.7, 3)
 	p("band_bassdrum", 3.6, -1.65, 270)
 
 
@@ -363,10 +364,10 @@ func _fortune(c: Vector2) -> void:
 	p("dungeon/chair", 0.75, 0.2, 90)
 	p("med_candles", 3.6, 1.8, 20)
 	p("med_candles", 3.6, -1.4, 0)
-	p("halloween/skull_candle", 2.3, -1.4, 200)
-	p("bookshelf_low_hell", 1.3, -4.0, 0)
+	p("halloween/skull", 2.3, -1.4, 200)
+	p("bookcase_tall_hell", 1.3, -4.0, 0)
 	p("bookcase_tall_hell", 2.45, -4.0, 0)
-	p("potion_eye_jar", -1.05, -3.8, 0)
+	p("potion_jar_squat", -1.05, -3.8, 0)
 	p("potion_jar_tall", -0.45, -3.9, 0)
 	p("potion_jar_squat", 0.15, -3.85, 0)
 	p("rocking_chair", -3.3, 0.5, 100)
@@ -375,9 +376,9 @@ func _fortune(c: Vector2) -> void:
 	p("books", 0.6, 2.6, 160)
 	p("halloween/skull", -3.6, 1.85, 60)
 	p("med_cauldron", 3.2, 3.4, 0)
-	p("potion_vial_large", 2.2, 3.7, 0)
+	p("potion_jar_tall", 2.2, 3.7, 0)
 	p("dungeon/chair", -1.5, 3.6, 170)
-	p("dungeon/trunk_medium_C", -2.4, 3.7, 0)
+	p("dungeon/trunk_medium_A", -2.4, 3.7, 0)
 
 
 # ---------------------------------------------------------------- the big wheel, and what is behind it
@@ -387,8 +388,11 @@ const WHEEL := Vector2(1.0, -20.0)
 func _wheel() -> void:
 	home(WHEEL.x, WHEEL.y, 0.0)
 	b("big_wheel", 0, 0, 0, {"look": 2, "pad": 0.1})
-	k.light(WHEEL.x, 11.7, WHEEL.y + 2.4, PINK, 15.0, 3.0)
-	k.light(WHEEL.x, 11.7, WHEEL.y - 2.4, PINK, 15.0, 2.4)
+	for i in 5:   # its rim, from in front, and its hub from both sides
+		var an := TAU * i / 5.0 + PI * 0.5
+		k.light(WHEEL.x + cos(an) * 5.0, 11.7 + sin(an) * 5.0, WHEEL.y + 3.4, PINK if i % 2 == 0 else "#ff8a4a", 9.0, 4.0)
+	k.light(WHEEL.x, 11.7, WHEEL.y + 3.0, "#ffc070", 7.0, 4.0)
+	k.light(WHEEL.x, 11.7, WHEEL.y - 3.4, PINK, 14.0, 4.0)
 	k.light(WHEEL.x + 5.6, 3.0, WHEEL.y + 2.0, EMBER, 8.0, 1.8)
 	k.light(WHEEL.x - 5.0, 1.7, WHEEL.y + 4.2, WARM, 7.0, 1.4)
 	k.light(WHEEL.x, 2.4, WHEEL.y - 5.6, EMBER, 8.0, 1.3)
@@ -399,7 +403,7 @@ func _wheel() -> void:
 	b("nr_kiosk", 7.0, 7.0, 190, {"look": 0, "scale": 1.0, "pad": 0.1})
 	k.light(WHEEL.x + 7.0, 2.3, WHEEL.y + 6.2, WARM, 4.5, 1.2)
 	p("dungeon/stool", 7.0, 7.3, 20)
-	p("dungeon/chest_gold", -4.4, 6.0, 5)
+	p("dungeon/trunk_large_A", -4.4, 6.0, 5)
 	p("beach_cooler", 4.9, 5.6, 10)
 	p("dungeon/barrel_small", 5.9, 5.5)
 	# what fell out of the pockets of whoever went round
@@ -416,16 +420,16 @@ func _wheel() -> void:
 	k.fx("fireworks_willows", WHEEL.x + 8.0, 0.2, -30.0, {"power": 1, "power_start": "off"})
 	k.fx("fireworks_rings", WHEEL.x, 0.2, -30.2, {"power": 1, "power_start": "off"})
 	row(["rocket_big", "rocket_horns", "rocket_halo", "rocket_big"], 1.6, -2.3, 4.2, -2.4, 0)
-	row(["rocket_classic", "rocket_star", "rocket_crackle"], 1.7, -1.3, 3.1, -1.4, 0)
-	row(["rocket_willow", "rocket_ring", "rocket_palm", "rocket_heart"], -1.6, -2.4, -3.7, -2.3, 0)
+	row(["rocket_classic", "rocket_halo", "rocket_horns"], 1.7, -1.3, 3.1, -1.4, 0)
+	row(["rocket_horns", "rocket_halo", "rocket_classic", "rocket_heart"], -1.6, -2.4, -3.7, -2.3, 0)
 	p("tnt_crate", -5.0, -2.2, 10)
 	p("tnt_crate", -5.95, -2.1, -20)
 	p("powder_keg", -5.3, -1.2, 0)
 	p("powder_keg", 5.3, -2.2, 0)
-	p("dungeon/box_large", 6.7, -2.3, 12)
+	p("crate", 6.7, -2.3, 12)
 	p("crate", 6.8, -1.0, 40)
 	p("fire_extinguisher", -1.2, -1.0, 0)
-	p("rocket_sparkler", 0.9, -2.4, 0)
+	p("rocket_big", 0.9, -2.4, 0)
 	b("hell_path_light", -3.2, -0.6)
 	b("hell_path_light", 4.2, -0.4)
 
@@ -456,7 +460,7 @@ func _staff() -> void:
 	# round the fire
 	p("dungeon/chair", 23.5, -19.6, 80)
 	p("rocking_chair", 24.4, -21.7, 15)
-	p("yard_chair_black", 26.7, -20.6, 290)
+	p("yard_chair_red", 26.7, -20.6, 290)
 	p("dungeon/barrel_small", 26.6, -19.2)
 	p("med_cauldron", 26.8, -21.9, 0)
 	p("band_accordion", 23.1, -21.0, 40)
@@ -468,25 +472,23 @@ func _staff() -> void:
 	p("city/box_B", 17.6, -22.5, 50)
 	p("tool_box", 22.9, -23.4, 65)
 	p("med_wheel", 18.0, -18.9, 60)
-	p("tool_saw", 19.2, -18.0, 10)
 	p("tool_paint_red", 22.0, -15.9)
-	p("tool_paint_white", 22.6, -16.4)
+	p("tool_paint_red", 22.6, -16.4)
 	p("dungeon/barrel_large", 29.4, -18.6)
 	p("med_handcart", 29.2, -11.9, 0)
 	p("hay", 29.4, -24.2, 85)
 	p("hay", 29.3, -22.8, 95)
 	p("jack_o_lantern_scary", 26.3, -17.2, 200)
 	p("furniture/armchair", 18.0, -28.6, 0)
-	p("furniture/lamp_standing", 16.6, -29.6, 0)
+	p("halloween/lantern_standing_gothic", 16.6, -29.6, 0)
 	p("med_bucket", 14.4, -29.6, 0)
-	p("wheelie_bin", 11.0, -29.7, 0)
+	p("trash_can", 11.0, -29.7, 0)
 	p("trash_bag_pile", 24.0, -29.5, 5)
 	home(17.2, -15.6, 60)
 	p("med_tankard", -0.55, 0.05, 20, PICNIC)
 	p("med_tankard", 0.5, -0.05, 200, PICNIC)
 	home(0, 0, 0)
-	p("apron_bakers_stripe", 15.4, -18.0, 10)
-	p("dungeon/trunk_small_B", 14.9, -17.0, 40)
+	p("dungeon/trunk_small_A", 14.9, -17.0, 40)
 
 
 # ---------------------------------------------------------------- the food row
@@ -495,13 +497,13 @@ const PICNICS := [[-21.0, -5.4, 12], [-16.6, -4.4, 80], [-20.4, 0.9, 95], [-15.2
 
 func _food() -> void:
 	stall(0, -27.4, -6.3, 90, [["restaurant/ketchup", -1.35], ["restaurant/mustard", -1.05], ["restaurant/food_burger", 0.1, 10], ["restaurant/food_burger", 1.0, 40]],
-			[["restaurant/pan_A", -1.02, 0], ["restaurant/food_ingredient_ham", 0.2, 5], ["restaurant/jar_A_large", 1.05], ["restaurant/jar_B_medium", 1.48]])
-	stall(1, -27.4, -2.1, 90, [["restaurant/jar_C_large", -1.4], ["restaurant/jar_C_small", -0.9], ["restaurant/bowl", 0.2], ["honey_pot", 1.25]],
-			[["restaurant/pot_A", -1.0, 0], ["restaurant/bowl", 0.1], ["restaurant/jar_C_medium", 0.85], ["restaurant/jar_D_medium", 1.35]])
-	stall(2, -27.4, 3.5, 90, [["restaurant/mustard", -1.35], ["bread_basket", -0.5, 0], ["restaurant/jar_B_large", 0.55], ["restaurant/food_ingredient_carrot", 1.25]],
-			[["restaurant/pot_B", -1.0, 0], ["med_apples", 0.3], ["restaurant/jar_A_small", 1.1]])
-	stall(3, -27.4, 7.7, 90, [["donut_tower", -1.2], ["cupcake_giant", -0.35], ["restaurant/ketchup", 0.4], ["pie_cherry", 1.1]],
-			[["restaurant/pan_B", -1.02, 0], ["cake_layer", 0.3], ["bakery_croissants", 1.15, 0]])
+			[["restaurant/pan_A", -1.02, 90], ["restaurant/food_burger", 0.2, 5], ["restaurant/jar_A_large", 1.05], ["restaurant/jar_B_medium", 1.48]])
+	stall(1, -27.4, -2.1, 90, [["restaurant/jar_A_large", -1.4], ["restaurant/jar_B_medium", -0.9], ["restaurant/bowl", 0.2], ["restaurant/jar_A_large", 1.25]],
+			[["restaurant/pot_A", -1.0, 0], ["restaurant/bowl", 0.1], ["restaurant/jar_A_large", 0.85], ["restaurant/jar_B_medium", 1.35]])
+	stall(2, -27.4, 3.5, 90, [["restaurant/mustard", -1.35], ["bread_basket", -0.5, 0], ["restaurant/jar_A_large", 0.55], ["restaurant/food_ingredient_tomato", 1.25]],
+			[["restaurant/pot_A", -1.0, 0], ["pumpkin", 0.3], ["restaurant/jar_B_medium", 1.1]])
+	stall(3, -27.4, 7.7, 90, [["donut_tower", -1.2], ["cupcake_giant", -0.35], ["restaurant/ketchup", 0.4], ["bread_basket", 1.1]],
+			[["restaurant/pan_A", -1.02, 90], ["cupcake_giant", 0.3], ["bread_basket", 1.15, 0]])
 	home(0, 0, 0)
 	# the gap in the middle of the row: the way in behind it, a grill, what they threw out
 	b("hell_street_lamp", -25.4, 0.7, 90, {"pad": 0.05})
@@ -512,25 +514,25 @@ func _food() -> void:
 	p("trash_bag_pile", -30.0, 5.2, 90)
 	p("restaurant/crate_potatoes", -29.9, 11.0, 0)
 	p("barrel", -30.2, 7.9)
-	p("restaurant/crate_onions", -15.2, -7.7, 8)
+	p("restaurant/crate_potatoes", -15.2, -7.7, 8)
 	for i in PICNICS.size():
 		var t: Array = PICNICS[i]
 		home(0, 0, 0)
 		b("picnic_table", t[0], t[1], t[2], {"look": [3, 5, 3, 3, 5, 3, 5][i], "pad": 0.1})
 		home(t[0], t[1], t[2])
 		var on: Array = [[["restaurant/food_dinner", -0.45, 20], ["dungeon/bottle_A_brown", 0.35, 0]], [["med_tankard", 0.2, 60], ["med_tankard", -0.55, 200]],
-				[["restaurant/food_burger", 0.4, 0], ["restaurant/ketchup", -0.2, 0]], [["dungeon/bottle_C_green", 0.0, 0]], [["restaurant/food_stew", -0.4, 0], ["restaurant/mustard", 0.4, 0]],
-				[["dungeon/candle_triple", 0.0, 90]], [["restaurant/food_dinner", 0.4, 0], ["med_tankard", -0.4, 10]]][i]
+				[["restaurant/food_burger", 0.4, 0], ["restaurant/ketchup", -0.2, 0]], [["dungeon/bottle_C_brown", 0.0, 0]], [["restaurant/food_dinner", -0.4, 0], ["restaurant/mustard", 0.4, 0]],
+				[["dungeon/candle_melted", 0.0, 90]], [["restaurant/food_dinner", 0.4, 0], ["med_tankard", -0.4, 10]]][i]
 		for e: Array in on:
 			p(e[0], e[1], 0.0, e[2], PICNIC)
 	home(0, 0, 0)
-	p("town_bin", -22.7, -2.4, 90)
+	p("trash_can", -22.7, -2.4, 90)
 	p("trash_can", -18.0, 4.6)
 	p("trash_can", -24.9, 9.6)
 	p("barrel", -18.4, -7.0)
 	p("barrel", -17.4, -7.2)
 	p("dungeon/stool", -17.9, -6.0)
-	p("dungeon/keg", -12.5, 4.7, 60)
+	p("dungeon/barrel_large", -12.5, 4.7, 60)
 	p("dungeon/stool", -11.3, 5.2)
 	p("dungeon/stool", -12.9, 6.0)
 	p("pumpkin", -12.2, -5.6)
@@ -539,7 +541,6 @@ func _food() -> void:
 	p("beach_cooler", -18.8, 3.0, 40)
 	p("sport_tricycle", -23.0, 3.8, 30)
 	p("med_wheel", -11.6, 2.7, 80)
-	p("dungeon/bottle_A_green", -18.2, -1.6)
 	p("restaurant/menu", -24.7, -3.9, 80)
 	p("restaurant/menu", -24.8, 5.4, 95)
 	p("restaurant/chair_A", -12.0, -4.0, 200)
@@ -569,21 +570,21 @@ func _carousel() -> void:
 # ---------------------------------------------------------------- the prize booths
 
 func _prizes() -> void:
-	stall(4, 27.4, -5.6, 270, [["sport_basketball", -1.2], ["sport_basketball", -0.7], ["winter_present_flat", 0.7, 5]],
+	stall(4, 27.4, -5.6, 270, [["sport_volleyball", -1.2], ["sport_volleyball", -0.7], ["winter_present_flat", 0.7, 5]],
 			[["plush_raccoon", -1.3], ["plush_raccoon", -0.6], ["sarge_penguin", 0.2], ["plush_raccoon", 1.0]], [["pool_ducky_devil", -1.2], ["pool_ducky_angel", -0.4], ["pool_ducky_yellow", 0.4], ["pool_ducky_devil", 1.2]])
 	stall(5, 27.4, -1.4, 270, [["potion_jar_squat", -1.2], ["potion_jar_squat", 0.0], ["potion_jar_tall", 1.2]],
-			[["dungeon/trunk_small_A", -1.2], ["party_disco_ball", -0.3], ["plush_raccoon", 0.5], ["dungeon/trunk_small_B", 1.3]], [["sarge_penguin", -1.1], ["sport_beachball", -0.3], ["cakie", 0.55], ["sarge_penguin", 1.35]])
+			[["dungeon/trunk_small_A", -1.2], ["sport_volleyball", -0.3], ["plush_raccoon", 0.5], ["dungeon/trunk_small_A", 1.3]], [["sarge_penguin", -1.1], ["sport_beachball", -0.3], ["pool_ducky_angel", 0.55], ["sarge_penguin", 1.35]])
 	stall(6, 27.4, 4.4, 270, [["pumpkin", -1.0], ["band_tambourine", 0.0], ["med_bucket", 1.0, 0]],
-			[["winter_present_round", -1.2], ["winter_present_flat", -0.2], ["winter_present_round", 0.85]], [["winter_present_box", -1.2], ["sarge_penguin", -0.5], ["winter_present_tall", 0.2], ["pool_ducky_devil", 1.1]])
+			[["winter_present_round", -1.2], ["winter_present_flat", -0.2], ["winter_present_round", 0.85]], [["winter_present_box", -1.2], ["sarge_penguin", -0.5], ["winter_present_box", 0.2], ["pool_ducky_devil", 1.1]])
 	# the island in the middle: two pairs, back to back
-	stall(5, 17.0, -2.2, 270, [["sport_volleyball_color", -1.2], ["sport_volleyball_color", -0.6], ["dungeon/bottle_B_green", 0.6]],
-			[["pool_ducky_yellow", -1.3], ["sport_volleyball", -0.5], ["pool_ducky_angel", 0.35], ["sport_volleyball", 1.2]], [["cakie", -1.1], ["plush_raccoon", -0.2], ["cakie", 0.75]])
+	stall(5, 17.0, -2.2, 270, [["sport_volleyball", -1.2], ["sport_volleyball", -0.6], ["dungeon/bottle_A_brown", 0.6]],
+			[["pool_ducky_yellow", -1.3], ["sport_volleyball", -0.5], ["pool_ducky_angel", 0.35], ["sport_volleyball", 1.2]], [["sport_beachball", -1.1], ["plush_raccoon", -0.2], ["sport_beachball", 0.75]])
 	stall(4, 17.0, 2.0, 270, [["dungeon/bottle_C_brown", -1.1], ["dungeon/bottle_C_brown", -0.3], ["dungeon/bottle_C_brown", 0.5]],
-			[["dungeon/trunk_medium_B", -1.0], ["band_accordion", 0.0], ["dungeon/trunk_small_C", 1.1]], [["rocket_heart", -1.2], ["rocket_star", -0.6], ["rocket_heart", 0.0], ["sarge_penguin", 1.0]])
+			[["dungeon/trunk_medium_A", -1.0], ["band_accordion", 0.0], ["dungeon/trunk_small_A", 1.1]], [["rocket_heart", -1.2], ["rocket_star", -0.6], ["rocket_heart", 0.0], ["sarge_penguin", 1.0]])
 	stall(6, 20.5, -2.2, 90, [["med_tankard", -1.1], ["med_tankard", -0.4], ["winter_present_flat", 0.9, 0]],
-			[["sarge_penguin", -1.3], ["sarge_penguin", -0.6], ["sarge_penguin", 0.1], ["plush_raccoon", 1.1]], [["winter_present_box", -1.0], ["pool_ducky_angel", 0.0], ["winter_present_tall", 1.1]])
-	stall(4, 20.5, 2.0, 90, [["fruit_watermelon", -1.0], ["fruit_watermelon", 0.0], ["band_tambourine", 1.0]],
-			[["pool_ducky_angel", -1.2], ["dungeon/trunk_small_A", -0.3], ["plush_raccoon", 0.6], ["pool_ducky_devil", 1.3]], [["sport_beachball", -1.0], ["jack_o_lantern_goofy", 0.0], ["sport_beachball", 1.0]])
+			[["sarge_penguin", -1.3], ["sarge_penguin", -0.6], ["sarge_penguin", 0.1], ["plush_raccoon", 1.1]], [["winter_present_box", -1.0], ["pool_ducky_angel", 0.0], ["winter_present_box", 1.1]])
+	stall(4, 20.5, 2.0, 90, [["pumpkin", -1.0], ["pumpkin", 0.0], ["band_tambourine", 1.0]],
+			[["pool_ducky_angel", -1.2], ["dungeon/trunk_small_A", -0.3], ["plush_raccoon", 0.6], ["pool_ducky_devil", 1.3]], [["sport_beachball", -1.0], ["sarge_penguin", 0.0], ["sport_beachball", 1.0]])
 	# the bell and hammer: its button on a post beside it
 	home(13.4, -11.4, 0.0)
 	b("nr_striker", 0, 0, 0, {"look": 1, "power": 3})
@@ -593,8 +594,8 @@ func _prizes() -> void:
 	k.take(q.x, q.y, 0.5, 0.5, 0.0, "a button's post")
 	b("power_button_medieval", 1.5, 1.22, 0, {"look": 1, "power": 3, "y": 0.62, "loose": true})
 	k.light(13.6, 3.4, -9.8, PINK, 6.5, 1.8)
-	p("tool_hammer_mallet", -1.4, 1.3, 70)
-	p("weapon_warhammer", -1.5, -0.5, 100)
+	p("tool_hammer_sledge", -1.4, 1.3, 70)
+	p("tool_hammer_sledge", -1.5, -0.5, 100)
 	p("tool_hammer_sledge", 0.3, 1.8, 8)
 	home(0, 0, 0)
 	b("hell_street_lamp", 24.6, 1.4, 270, {"pad": 0.05})
@@ -612,7 +613,7 @@ func _prizes() -> void:
 	p("dungeon/stool", 22.6, 0.0)
 	p("bench", 18.8, 5.6, 3)
 	p("bench", 18.6, -5.7, 0)
-	p("town_bin", 21.6, 5.4, 90)
+	p("trash_can", 21.6, 5.4, 90)
 	p("winter_present_box", 24.8, 6.9, 30)
 	p("trash_can", 11.9, 1.2)
 	p("pumpkin", 11.9, -2.6)
@@ -652,22 +653,21 @@ func _stage() -> void:
 	row(["bench", "bench"], -2.5, 7.0, 0.2, 7.0, 0, 0.0, 5)
 	p("bench", 2.4, 7.3, 25)
 	row(["hay", "hay"], -1.7, 8.7, 0.3, 8.7, 0, 0.0, 6)
-	p("halloween/bench", 2.4, 9.0, -14)
-	p("halloween/bench", -3.6, 8.9, 8)
+	p("bench", 2.4, 9.0, -14)
+	p("bench", -3.6, 8.9, 8)
 	p("med_tankard", -0.9, 7.9, 0)
 	p("restaurant/food_ingredient_tomato", 0.9, 4.0, 0)
 	p("restaurant/food_ingredient_tomato", -0.7, 3.6, 0)
 	p("restaurant/crate_tomatoes", 3.9, 5.4, 5)
 	p("restaurant/food_ingredient_tomato", 2.8, 5.7, 0)
 	# backstage and under it
-	p("dungeon/trunk_large_B", -2.6, -3.1, 3)
+	p("dungeon/trunk_large_A", -2.6, -3.1, 3)
 	p("dungeon/trunk_medium_A", -1.5, -3.2, 10)
-	p("band_xylophone", 2.6, -3.3, 0)
-	p("band_harpsichord", -4.6, -1.0, 70)
+	p("band_organ", -4.6, -1.0, 70)
 	p("med_banner", -4.9, -2.9, 40)
-	p("dungeon/box_small", -0.2, -0.9, 20)
+	p("dungeon/barrel_small", -0.2, -0.9, 20)
 	p("dungeon/candle_melted", 0.9, 0.6, 0)
-	p("band_lute", -1.0, 0.5, 40)
+	p("band_guitar", -1.0, 0.5, 40)
 	home(0, 0, 0)
 	b("hell_brazier", -24.0, 13.0)
 	b("hell_brazier", -23.6, 26.6)
@@ -709,31 +709,29 @@ func _line() -> void:
 	# Whoever stood here left their things; the nearer the window, the longer ago.
 	var mid := func(i: int) -> float: return LINE_Z + LANE * (i + 0.5)
 	p("city/box_B", 2.6, mid.call(5), 10)
-	p("yard_chair_blue", 0.6, mid.call(5), 175)
+	p("yard_chair_red", 0.6, mid.call(5), 175)
 	p("beach_cooler", -0.4, mid.call(5), 0)
-	p("yard_umbrella_yellow", -3.0, mid.call(5), 0)
-	p("sport_racket_bag", 4.4, mid.call(5), 80)
+	p("yard_umbrella_red", -3.0, mid.call(5), 0)
+	p("dungeon/trunk_small_A", 4.4, mid.call(5), 80)
 	p("furniture/armchair", -3.4, mid.call(4), 178)
 	p("books", -1.6, mid.call(4), 30)
 	p("tv_flat_stand", 1.6, mid.call(4), 180)
-	p("furniture/chair_A", 3.6, mid.call(4), 185)
+	p("restaurant/chair_A", 3.6, mid.call(4), 185)
 	p("rocking_chair", 3.2, mid.call(3), 170)
 	p("dungeon/trunk_medium_A", 1.4, mid.call(3), 0)
-	p("dungeon/trunk_small_C", 0.5, mid.call(3), 20)
-	p("med_churn", -2.2, mid.call(3), 0)
-	p("furniture/pictureframe_standing_A", -3.6, mid.call(3), 180)
+	p("dungeon/trunk_small_A", 0.5, mid.call(3), 20)
 	p("med_sack", -3.7, mid.call(2), 0)
 	p("med_throne", -1.2, mid.call(2), 180)
 	p("med_tankard", -0.1, mid.call(2), 30)
-	p("weapon_shield_heater", 2.3, mid.call(2), 0)
+	p("med_bucket", 2.3, mid.call(2), 0)
 	p("halloween/skull", 4.0, mid.call(1), 200)
 	p("halloween/bone_C", 3.0, mid.call(1), 20)
 	p("acre_urn", 0.7, mid.call(1), 0)
-	p("halloween/gravemarker_A", -2.6, mid.call(1), 180)
+	p("halloween/gravestone", -2.6, mid.call(1), 180)
 	p("halloween/ribcage", 0.6, mid.call(0), 170)      # first in line
 	p("halloween/skull", -0.35, mid.call(0), 185)
 	p("halloween/bone_C", 1.6, mid.call(0), 60)
-	p("halloween/candle_melted", -1.3, mid.call(0), 0)
+	p("dungeon/candle_melted", -1.3, mid.call(0), 0)
 	p("halloween/gravestone", -3.2, mid.call(0), 180)
 
 
@@ -755,20 +753,19 @@ func _junk() -> void:
 	k.light(17.6, 2.8, 24.0, WARM, 5.5, 1.0)
 	b("hell_brazier", 21.6, 11.2)
 	# the outhouses nobody would sign for, in a rank
-	var kinds := ["outhouse_prop_hell", "outhouse_prop", "outhouse_prop_red", "outhouse_prop_timber", "outhouse_prop_green"]
+	var kinds := ["outhouse_prop_hell", "outhouse_prop", "outhouse_prop_red", "outhouse_prop_hell", "outhouse_prop_red"]
 	for i in kinds.size():
 		p(kinds[i], 18.0 + 1.75 * i, 29.2, 180 + k.rng.randf_range(-7, 7))
 	p("outhouse_prop", 23.6, 26.9, 250)
 	p("outhouse_prop_hell", 21.9, 26.6, 95)
 	# rides that failed the inspection
 	p("pool_float_pink", 11.9, 19.9, 200)
-	p("pool_float_yellow", 13.8, 20.4, 160)
+	p("pool_float_pink", 13.8, 20.4, 160)
 	p("pool_float_pink", 15.9, 20.0, 215)
 	p("med_wheel", 18.4, 16.3, 40)
 	p("med_wheel", 17.6, 12.0, 100)
-	p("sandbox_dump_truck", 13.0, 12.6, 30)
-	p("dungeon/table_medium_broken", 17.8, 21.2, 20)
-	p("furniture/couch", 20.4, 22.0, 200)
+	p("sport_tricycle", 13.0, 12.6, 30)
+	p("furniture/armchair", 20.4, 22.0, 200)
 	p("tv_flat_stand", 19.4, 24.3, 10)
 	p("restaurant/fridge_A", 29.3, 24.3, 270)
 	p("tool_sawhorse", 21.6, 15.6, 30)
@@ -777,11 +774,11 @@ func _junk() -> void:
 	p("trash_bag_pile", 26.0, 26.4, 20)
 	p("trash_bag_pile", 26.6, 28.2, 200)
 	p("trash_can", 27.2, 25.0)
-	p("wheelie_bin", 26.8, 29.8, 5)
+	p("trash_can", 26.8, 29.8, 5)
 	p("crate", 22.9, 19.8, 25)
 	p("crate", 23.0, 23.6, 0)
-	p("dungeon/box_large", 28.6, 20.8, 15)
-	p("dungeon/box_small", 28.9, 22.3, 40)
+	p("crate", 28.6, 20.8, 15)
+	p("dungeon/barrel_small", 28.9, 22.3, 40)
 	p("hay", 12.0, 15.4, 80)
 	p("hay", 12.2, 17.0, 95)
 	p("barrel", 23.7, 12.4)
@@ -797,7 +794,7 @@ func _junk() -> void:
 
 func _gate() -> void:
 	home(0, 0, 0)
-	k.b("nr_gate", 0, 30.05, 180, {"pad": 0.05, "loose": true})
+	k.b("nr_gate", 0, 30.72, 180, {"pad": 0.05, "loose": true})
 	k.take(0, 30.05, 9.2, 1.5, 0.0, "the gate")
 	for s: float in [-1.0, 1.0]:
 		home(s * 7.2, 27.4, 180.0 - s * 58.0)
