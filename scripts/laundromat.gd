@@ -684,8 +684,7 @@ static func material(m: String) -> Material:
 	match m:
 		"lm_suds", "lm_glow", "lm_decal":
 			var sm := ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = {"lm_suds": SUDS_SHADER, "lm_glow": GLOW_SHADER, "lm_decal": DECAL_SHADER}[m]
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of({"lm_suds": SUDS_SHADER, "lm_glow": GLOW_SHADER, "lm_decal": DECAL_SHADER}[m])
 			sm.shader = sh
 			out = sm
 		_:

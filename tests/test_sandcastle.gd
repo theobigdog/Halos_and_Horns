@@ -32,6 +32,7 @@ func _run() -> void:
 	_there_and_back()
 	_fast()
 	_on_the_way()
+	_from_below()
 	_shader()
 	await _in_a_round()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
@@ -87,8 +88,8 @@ func _as_it_was() -> void:
 		tris += mi.mesh.get_faces().size() / 3
 	for e: Array in _seen(v):
 		shown += (instance_from_id(e[1]) as Mesh).get_faces().size() / 3
-	# (the same numbers as before it could crumble: v0.20.1)
-	check(shown == 2359 and _seen(v).size() == 5, "as built it is the castle it always was: %d triangles in %d meshes" % [shown, _seen(v).size()])
+	# (the same numbers as before it could crumble, v0.20.1, and the backs of its seven shells, Dec 26)
+	check(shown == 2359 + 7 * 18 and _seen(v).size() == 5, "as built it is the castle it always was: %d triangles in %d meshes" % [shown, _seen(v).size()])
 	check(tris < 14000, "%d triangles with all it can turn into" % tris)
 	check(PropLib.TYPES[ID]["size"] == Vector3(0.6, 0.6, 0.6) and PropLib.TYPES[ID]["label"] == "Sandcastle", "its size and its name are the old ones")
 	check(PropAnims.kind(ID) == "c_crumble" and PropAnims.has_state(ID) and PropAnims.state_count(ID) == 2 and PropAnims.verb(ID) != "" and PropAnims.state_name(ID, 0) != PropAnims.state_name(ID, 1),
@@ -210,6 +211,64 @@ func _on_the_way() -> void:
 			var w: AudioStreamWAV = Sounds.get_sound(s[1])
 			check(w.get_length() > 0.2 and float(s[0]) < 1.0, "sound %s: %.2f s" % [s[1], w.get_length()])
 	v.free()
+
+
+# Nothing to look through from any side, from below least of all (Dec 26: the heap had no underside): every edge of a solid has a
+# face on both sides of it.
+func _open_edges(tris: PackedVector3Array) -> int:
+	var seen := {}
+	for i in range(0, tris.size(), 3):
+		for k in 3:
+			var a := Vector3i((tris[i + k] * 20000.0).round())
+			var b := Vector3i((tris[i + (k + 1) % 3] * 20000.0).round())
+			if a != b:
+				seen[[a, b]] = seen.get([a, b], 0) + 1
+	var out := 0
+	for e: Array in seen:
+		if seen.get([e[1], e[0]], 0) != seen[e]:
+			out += 1
+	return out
+
+
+func _from_below() -> void:
+	if Castle._made.is_empty():
+		Castle._make_all()
+	for what: String in ["heap", "top", "clod"]:
+		check(_open_edges((Castle._made[what] as Mesh).get_faces()) == 0, "the %s is closed all round (%d open edges)" % [what, _open_edges((Castle._made[what] as Mesh).get_faces())])
+	# the castle as it gives way: part by part, as its shader moves them
+	var a := (Castle._made["fall"] as Mesh).surface_get_arrays(0)
+	var parts := {}
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var w: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	for i in v.size():
+		if not parts.has(int(w[i].x)):
+			parts[int(w[i].x)] = PackedVector3Array()
+		parts[int(w[i].x)].append(v[i])
+	var open := []
+	for id: int in parts:
+		if id == 0 or id in [2, 3, 4, 5]:   # (the keep and the walls have hollows laid on them: flat pictures, no solids)
+			var n := _open_edges(parts[id])
+			if n > 0:
+				open.append([id, n])
+	check(open.is_empty(), "the foot and the towers that sink are closed all round %s" % [open])
+	for what: String in ["shells", "strewn"]:
+		var f := (Castle._made[what] as Mesh).get_faces()
+		var both := Vector3.ZERO
+		for i in range(0, f.size(), 3):
+			both += (f[i + 1] - f[i]).cross(f[i + 2] - f[i])
+		check(both.length() < 0.00002, "%s: as much shell seen from behind as from in front (%.6f)" % [what, both.length()])
+	# nothing of it waits under the floor for its turn (the shells did)
+	var v2: Node3D = PropLib.make_visual(ID)
+	root.add_child(v2)
+	var acts := _acts(v2)
+	var low := 9.0
+	for i in 21:
+		Castle.toggle(ID, acts, 1.0 - i / 20.0)
+		if (acts["Strewn"] as Node3D).visible:
+			for p: Vector3 in (Castle._made["strewn"] as Mesh).get_faces():
+				low = minf(low, ((acts["Strewn"] as Node3D).transform * p).y)
+	check(low > -0.004, "the shells come up with the heap, not from under the floor (%.3f)" % low)
+	v2.free()
 
 
 # The sand's shader with a few lines put in: each place found, once, and the still castle's own untouched.

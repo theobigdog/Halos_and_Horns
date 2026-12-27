@@ -92,7 +92,7 @@ static func material(b: String) -> Material:
 	if b == "x_label":
 		if _mat == null:
 			_mat = ShaderMaterial.new()
-			_mat.shader = (FK.material("x_wood") as ShaderMaterial).shader
+			_mat.shader = FK.shader(22)
 			_mat.set_shader_parameter("mode", 22)
 			_mat.set_shader_parameter("sheet", load(PRINT))
 		return _mat

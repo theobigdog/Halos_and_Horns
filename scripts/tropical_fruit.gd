@@ -9,7 +9,12 @@ extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
-const Shapes = preload("res://scripts/tropical_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Shapes: GDScript:
+	get:
+		if Shapes == null:
+			Shapes = load("res://scripts/tropical_shapes.gd")
+		return Shapes
 
 # id: [label, size (measured: built_size()), E kind ("" none)]
 const SPECS := {

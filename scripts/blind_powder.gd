@@ -96,8 +96,7 @@ void fragment() {
 
 static func _mat() -> ShaderMaterial:
 	if not _cache.has("dust"):
-		var sh := Shader.new()
-		sh.code = DUST_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(DUST_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["dust"] = m
@@ -106,8 +105,7 @@ static func _mat() -> ShaderMaterial:
 
 static func white_material() -> ShaderMaterial:
 	if not _cache.has("white"):
-		var sh := Shader.new()
-		sh.code = WHITE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(WHITE_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["white"] = m

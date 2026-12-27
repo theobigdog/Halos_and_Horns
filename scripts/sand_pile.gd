@@ -179,8 +179,7 @@ static func faces() -> PackedVector3Array:
 static func material(look: int) -> ShaderMaterial:
 	if _mats.has(look):
 		return _mats[look]
-	var sh := Shader.new()
-	sh.code = SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("sand", COLOURS[look])   # (a Vector3: no colour conversion on the way in)

@@ -11,7 +11,11 @@
 # --plain leaves out the words over the shrine.
 # --clock=20: the round's clock stands at that second (where belts and wheels are, what Take a Number's board says).
 # --low loads the map on Low from the start, as a player on Low has it. Compare maps with it on a card nothing else is using
-# (on a busy one the "best" frame comes nearest to the truth).
+# (on a busy one the "best" frame comes nearest to the truth). --potato the same on Potato, the lowest.
+# --spots=<file from tests/test_own_faces.gd or test_map_faces.gd --spots=> draws each place where two faces share a plane, from seven eyes a tenth of a
+# millimeter apart, and prints how much of the picture jumps from one to the next: under 0.05 % means nobody will ever see it flicker. Two faces that
+# fight show 0.3 % to 60 %. <out>_spots.txt has the numbers, <out>_spots.png is a sheet: for each place the picture and, beside it, what jumped (look at
+# it: fine tiles far off jump a little by themselves). --least=N leaves out places under N cm2.
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -44,7 +48,8 @@ func _go() -> void:
 	if args.has("cut"):
 		m["pieces"] = m["pieces"].filter(func(p): return float(p["pos"][1]) < float(args["cut"]))
 	m = MapData.clean(m)
-	if args.has("low"):
+	if args.has("low") or args.has("potato"):
+		main.graphics.potato = args.has("potato")
 		main.graphics.apply(0)
 	await main.load_map(m)
 	var graphics: Node = main.graphics
@@ -82,6 +87,10 @@ func _go() -> void:
 	vp.add_child(cam)
 	cam.current = true
 	var half: float = m["size"]
+	if args.has("spots"):
+		await _spots(world, graphics)
+		OS.kill(OS.get_process_id())
+		return
 	for s: String in str(args.get("shots", "above")).split(";"):
 		var mods := s.split("|")
 		var name := mods[0].get_slice(":", 0)
@@ -102,7 +111,7 @@ func _go() -> void:
 		var weather: String = "clear" if "clear" in mods else "fog" if "fog" in mods else str(m["weather"])
 		graphics.set_time_of_day(time)
 		graphics.set_weather(weather)
-		graphics.apply(0 if "low" in mods or args.has("low") else 1 if "medium" in mods else 2)
+		graphics.apply(0 if "low" in mods or args.has("low") or args.has("potato") else 1 if "medium" in mods else 2)
 		for mod: String in mods.slice(1):
 			if "=" in mod:
 				graphics.env.set(mod.get_slice("=", 0), str_to_var(mod.get_slice("=", 1)))
@@ -114,7 +123,7 @@ func _go() -> void:
 			if args.has("parts") and s == str(args["shots"]).split(";")[0]:
 				await _parts(world, graphics)
 			continue
-		var path := "res://tools/previews/%s_%s.png" % [str(args.get("out", "map")), name]
+		var path := _out(args) + "_%s.png" % name
 		var err := vp.get_texture().get_image().save_png(path)
 		print("saved %s" % path if err == OK else "FAILED to save %s" % path)
 	OS.kill(OS.get_process_id())
@@ -217,3 +226,114 @@ func _look(eye: Vector3, at: Vector3, fov: float) -> void:
 func _v(s: String) -> Vector3:
 	var p := s.split_floats(",")
 	return Vector3(p[0], p[1], p[2])
+
+
+func _out(args: Dictionary) -> String:      # (--out=C:/... writes there, anything else into tools/previews)
+	var out := str(args.get("out", "map"))
+	return out if ":" in out else "res://tools/previews/" + out
+
+
+# Does it flicker? Everything stands still (no time passes), and the eye moves by less than anything could be seen to: what still changes is two faces fighting.
+func _spots(world: Node, graphics: Node) -> void:
+	const SIDE := 220
+	graphics.apply(1)
+	var env: Environment = graphics.env
+	for what: String in ["volumetric_fog_enabled", "fog_enabled", "ssil_enabled", "sdfgi_enabled", "glow_enabled"]:
+		env.set(what, false)
+	env.ssao_enabled = true       # (without it a Radeon draws black holes, which look like fights: graphics.gd needs_normals)
+	env.ssao_intensity = 0.0
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.size = Vector2i(SIDE, SIDE)
+	cam.fov = 14.0        # (as fine as the game itself shows it on a big screen)
+	for f in 30:
+		await process_frame
+	Engine.time_scale = 0.0
+	paused = true         # (lamps that flicker by the wall clock hold still too)
+	var name := str(args["map"]).get_file().get_basename()
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string(str(args["spots"])))
+	all = all.filter(func(p: Dictionary) -> bool: return p["map"] == name and p["seen"] and float(p["cm2"]) >= float(args.get("least", "0")))
+	var tiles := []
+	var words := ""
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	for i in all.size():
+		var p: Dictionary = all[i]
+		var at := Vector3(p["at"][0], p["at"][1], p["at"][2])
+		var n := Vector3(p["n"][0], p["n"][1], p["n"][2])
+		# the freest way to look at it from, not too flat
+		var side := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+		var best := n
+		var far := 0.0
+		for tilt: float in [25.0, 45.0, 62.0]:
+			for k in 12:
+				var d := n.rotated(side, deg_to_rad(tilt)).rotated(n, TAU * k / 12.0)
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + n * 0.02, at + n * 0.02 + d * 3.0))
+				var clear: float = 3.0 if hit.is_empty() else (at.distance_to(hit["position"]) - 0.12)
+				if clear > far + 0.3:
+					far = clear
+					best = d
+		far = maxf(far, 0.25)
+		var pics: Array[PackedByteArray] = []
+		var first: Image
+		var rest: Array[PackedByteArray] = []      # (four more from one place: what jumps there too is a lamp, not a fight)
+		for j in 11:
+			var a := TAU * j / 7.0
+			cam.position = at + best * far
+			cam.look_at(at, Vector3.UP if absf(best.y) < 0.95 else Vector3.RIGHT)
+			if j < 7:
+				cam.position += (cam.basis.x * cos(a) + cam.basis.y * sin(a) + cam.basis.z * sin(a * 2.0)) * 0.0001
+			for f in 6 if j == 0 else 2:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var img := vp.get_texture().get_image()
+			img.convert(Image.FORMAT_RGB8)
+			if first == null:
+				first = img
+			(pics if j < 7 else rest).append(img.get_data())
+		var on := PackedByteArray()
+		on.resize(SIDE * SIDE)
+		var diff := PackedByteArray()
+		diff.resize(SIDE * SIDE * 3)
+		for q in range(0, SIDE * SIDE * 3, 3):
+			var most := 0
+			for c in 3:
+				var lo := 255
+				var hi := 0
+				for pic: PackedByteArray in pics:
+					var x := pic[q + c]
+					lo = mini(lo, x)
+					hi = maxi(hi, x)
+				most = maxi(most, hi - lo)
+				if hi - lo > 9:
+					for pic: PackedByteArray in rest:
+						if absi(pic[q + c] - rest[0][q + c]) > 4:
+							most = -999
+			if most > 9:
+				on[q / 3] = most
+				diff[q] = 255
+				diff[q + 1] = mini(most * 4, 255)
+			else:
+				diff[q + 1] = pics[0][q + 1] / 3
+		# (a dot or a line by itself is only a fine edge that moved a hair: what counts has others on three sides)
+		var jumped := 0
+		var by := 0.0
+		for y in range(1, SIDE - 1):
+			for x in range(1, SIDE - 1):
+				var q := y * SIDE + x
+				if on[q] > 0 and int(on[q - 1] > 0) + int(on[q + 1] > 0) + int(on[q - SIDE] > 0) + int(on[q + SIDE] > 0) > 2:
+					jumped += 1
+					by += on[q]
+		var share := 100.0 * jumped / (SIDE * SIDE)
+		words += ("%s %5.1f %% jumps by %3.0f | %s %.0f cm2 %.2f mm, %s (%s) | (%s) #%d  %.2v>%.2v" % ["FIGHTS" if share > 0.3 else "a bit " if share > 0.05 else "still ", share, by / maxi(jumped, 1), name,
+				p["cm2"], p["mm"], p["a"], p["ma"], p["mb"], i, at + best * far, at]) + "\n"
+		tiles.append([first, Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RGB8, diff)])
+	var cols := 5
+	if not tiles.is_empty():
+		var sheet := Image.create(cols * (SIDE * 2 + 6), (tiles.size() + cols - 1) / cols * (SIDE + 6), false, Image.FORMAT_RGB8)
+		for i in tiles.size():
+			for k in 2:
+				sheet.blit_rect(tiles[i][k], Rect2i(0, 0, SIDE, SIDE), Vector2i(i % cols * (SIDE * 2 + 6) + k * SIDE, i / cols * (SIDE + 6)))
+		var path := _out(args)
+		sheet.save_png(path + "_spots.png")
+		FileAccess.open(path + "_spots.txt", FileAccess.WRITE).store_string(words)      # (render_hidden.ps1 shows forty lines at most)
+	print("%d places looked at" % all.size())

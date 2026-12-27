@@ -95,6 +95,7 @@ func build_stage() -> void:
 	if stage != null:
 		return
 	stage = TitleStage.new()
+	stage.waits = paused
 	GroundMix.title_view = _vp   # (its ground is not the map's)
 	_vp.add_child(stage)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # (drawing before anything is in it: first_draw.gd)
@@ -103,7 +104,10 @@ func build_stage() -> void:
 	var chase: Node = load("res://scripts/title_chase.gd").new(main)   # (Dec 11: the angel chases the demon now and then)
 	stage.add_child(chase)
 	FirstDraw.hide(chase)
-	await FirstDraw.reveal([stage], _vp, not FirstDraw.fresh)
+	_known = FirstDraw.known("title")
+	await FirstDraw.reveal([stage], _vp, _known, 0, true)   # (its splash picture is up meanwhile)
+	if is_inside_tree():
+		FirstDraw.now_known("title")
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 	for rig in stage.find_children("*", "Node3D", true, false):   # (bodies still being made: each its own first draw)
 		if rig.has_signal("body_ready") and str(rig.get("pending")) != "":
@@ -121,6 +125,12 @@ func build_stage() -> void:
 # Is the 3D set ready to be drawn?
 func built() -> bool:
 	return _built
+
+
+# The set is not on its way just now: something covers the menu, or a round is on. It goes on when the menu is back, over the
+# splash picture. (Dec 25: Practice pressed early waited for the chapel and the Den, which nobody was going to see.)
+func paused() -> bool:
+	return not _built and (_held or main != null and str(main.mode) != "menu")
 
 
 # How far it is, 0..1 (the last of it is the set's first draw).
@@ -205,11 +215,13 @@ func _place_logo(s: Vector2, right_edge: float) -> void:
 
 
 # A body has taken its stand-in's place: hidden till its pipelines are there (new ones, together, stopped a frame for 9 s).
+var _known := false   # (this PC has shown the whole set before)
+
 func _body_came(rig: Node3D) -> void:
-	if not FirstDraw.fresh:
+	if _known:
 		return
 	FirstDraw.hide(rig)
-	await FirstDraw.reveal([rig], _vp)
+	await FirstDraw.reveal([rig], _vp, false, 0, true)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 
 

@@ -449,8 +449,7 @@ static func _tube(st: Dictionary, pts: Array, radii: Array, sides: int) -> void:
 
 static func _bark_mat() -> ShaderMaterial:
 	if not _cache.has("bark_mat"):
-		var sh := Shader.new()
-		sh.code = BARK_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(BARK_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["bark_mat"] = m

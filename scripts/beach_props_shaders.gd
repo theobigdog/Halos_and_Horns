@@ -479,6 +479,5 @@ static var _mat: ShaderMaterial
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = CODE.replace("NOISE", W.NOISE)
+		_mat.shader = load("res://scripts/shader_ahead.gd").of(CODE.replace("NOISE", W.NOISE))
 	return _mat

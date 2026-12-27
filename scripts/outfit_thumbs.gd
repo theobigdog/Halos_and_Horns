@@ -447,8 +447,7 @@ func _drop_neck(model: Node3D, img: Image, from_row: int, stump := false) -> voi
 	var sk: Skeleton3D = found[0]
 	var hb := sk.find_bone("head")
 	if _mask_shader == null:
-		_mask_shader = Shader.new()
-		_mask_shader.code = NECK_MASK_SHADER
+		_mask_shader = load("res://scripts/shader_ahead.gd").of(NECK_MASK_SHADER)
 	var undo := []   # [node, material_override, material_overlay, visible]
 	for g: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 		undo.append([g, g.material_override, g.material_overlay, g.visible])

@@ -16,6 +16,7 @@
 #   Drum letters: k kick, s snare, h hat, o open hat, x shaker, b tick, w tock, t tom, c clap.
 extends Node
 
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 const RATE := 22050
 const BUS := "Music"
 const CACHE_DIR := "user://music_cache"
@@ -155,29 +156,26 @@ func _next() -> void:
 	if _task != -1 or _queue.is_empty():
 		return
 	var song: String = _queue.pop_front()
-	var cached := _load_cache(song)
-	if cached:
-		_done(song, cached, false)
-		return
-	_task = WorkerThreadPool.add_task(_render_task.bind(song), false, "music: " + song)
+	# (read in the background too: the eight of them one after another were 130 ms of every start. That goes before the
+	# long jobs waiting there, a few hundredths of a second each; rendering one doesn't)
+	_task = WorkerThreadPool.add_task(_render_task.bind(song), FileAccess.file_exists(_cache_path(song)), "music: " + song)
 
 
 func _render_task(song: String) -> void:
-	var wav := render(SONGS[song])
+	BgTasks.count(1)
+	var wav := _load_cache(song)
+	if wav == null:
+		wav = render(SONGS[song])
+		_save_cache(song, wav)
+	BgTasks.count(-1)
 	call_deferred("_finished", song, wav)
 
 
 func _finished(song: String, wav: AudioStreamWAV) -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
-	_done(song, wav, true)
-
-
-func _done(song: String, wav: AudioStreamWAV, save: bool) -> void:
 	_streams[song] = wav
 	_queued.erase(song)
-	if save:
-		_save_cache(song, wav)
 	if song == _want:
 		_switch()
 	_next()

@@ -90,8 +90,7 @@ static func set_night(n: float) -> void:
 static func _room_mat(look: int) -> ShaderMaterial:
 	if not _room_mats.has(look):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = ROOM_SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(ROOM_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("room", look)

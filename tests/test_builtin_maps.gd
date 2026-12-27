@@ -7,6 +7,8 @@
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
+const MapFx = preload("res://scripts/map_fx.gd")
+const GroundBlock = preload("res://scripts/ground_block.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 
 var main: Node
@@ -79,6 +81,16 @@ func _files() -> void:
 	for path: String in shipped:
 		var n: int = MapData.load_file(path).get("pieces", []).filter(func(p: Dictionary) -> bool: return p["type"] == "shrine").size()
 		check(n == 1, "%s has its shrine, as every map that comes with the game must (%d)" % [path.trim_prefix("res://maps/"), n])
+	var peeps := 0
+	var in_the_air := []
+	for path: String in shipped:
+		var pieces: Array = MapData.load_file(path).get("pieces", [])
+		for p: Dictionary in pieces:
+			if p["type"] == "effect" and int(MapFx.KINDS[p["kind"]]["mode"]) == 10:
+				peeps += 1
+				if not _in_a_hedge(p, pieces):
+					in_the_air.append("%s at %s of %s" % [p["kind"], p["pos"], path.get_file()])
+	check(peeps > 0 and in_the_air.is_empty(), "the eyes, wings and halos that peep out now and then (%d placed) do it out of the side of a hedge %s" % [peeps, in_the_air])
 	check(names.size() == MapData.BUILT_IN.size(), "each has a name of its own: %s" % ", ".join(PackedStringArray(names.keys())))
 	var listed: Array = MapData.list_maps().filter(func(e): return e["built_in"]).map(func(e): return e["path"])
 	check(listed == Array(MapData.BUILT_IN), "all of them are listed, in order")
@@ -90,6 +102,29 @@ func _files() -> void:
 			check(Array(takes).map(func(s): return s.strip_edges()).has("maps/*.json"), "the %s build packs the maps" % ex.get_value("preset.%d" % presets, "name", "?"))
 			presets += 1
 	check(presets >= 2, "(both builds were looked at)")
+
+
+# (Dec 26: a pair of eyes hung in the gap between two of Restless Acre's hedges.) Everywhere it can show one, is there a hedge right behind it?
+func _in_a_hedge(p: Dictionary, pieces: Array) -> bool:
+	if not MapFx.flat(p):
+		return false
+	var d: Dictionary = MapFx.KINDS[p["kind"]]
+	var big := float(p.get("scale", 1.0))
+	var from := Transform3D(Basis.from_euler(MapData.vec(p.get("rot", [0, 0, 0])) * PI / 180.0), MapData.vec(p["pos"]))
+	var half := float(d["size"]) * 0.5
+	for h: Dictionary in pieces:
+		if h["type"] != "ground" or not "hedge" in str(GroundBlock.KINDS.keys()[int(h.get("look", 0))]):
+			continue
+		var size := MapData.vec(h["size"])
+		var to := Transform3D(Basis.from_euler(MapData.vec(h.get("rot", [0, 0, 0])) * PI / 180.0), MapData.vec(h["pos"])).affine_inverse()
+		var behind := true
+		for c: Vector2 in [Vector2(-1, 0.15), Vector2(1, 0.15), Vector2(-1, 1), Vector2(1, 1)]:
+			# (a hand's breadth into the leaves from there)
+			var at := to * (from * Vector3(c.x * (float(d["radius"]) * big + half), c.y * float(d["height"]) * big + (half * 0.6 if c.y == 1.0 else -half * 0.6), -0.2))
+			behind = behind and absf(at.x) <= size.x * 0.5 and absf(at.z) <= size.z * 0.5 and at.y >= 0.0 and at.y <= size.y
+		if behind:
+			return true
+	return false
 
 
 # The building scripts that have been read so far (hollow_buildings.gd reads each when something of it is first asked for: that belongs in the
@@ -343,10 +378,11 @@ func _doors() -> Array:
 	return [doors.size(), walled]
 
 
-# What stands in the way of the map's doors: they stop at a prop and shove it, and jam when it can't go anywhere (Dec 25: a cell
-# door came to 59% on a bed). [[the door, what it met]] (A test demon hiding there is not the map's doing.)
+# What stands in the way of the map's doors: they swing through it (Dec 26; before that a cell door jammed on a bed), which looks wrong
+# where the map itself put it there. [[the door, what it met]] (A test demon hiding there is not the map's doing.)
 func _swing() -> Array:
 	var out := []
+	var looked := 0
 	var doors := get_nodes_in_group("door").filter(func(n: Node) -> bool: return main.world_root.is_ancestor_of(n))
 	for to in [true, false]:
 		for d in doors:
@@ -354,15 +390,23 @@ func _swing() -> Array:
 		for i in 240:
 			await ticks(1)
 			for d in doors:
-				if not d._met.is_empty() and is_instance_valid(d._met[0]) and d._met[0].has_meta("prop_type") and not out.any(func(o: Array) -> bool: return o[0] == d):
-					out.append([d, d._met[0].get_meta("prop_type")])
+				if not d.has_method("_prop_shapes") or i % 3 != 0 or out.any(func(o: Array) -> bool: return o[0] == d):
+					continue
+				looked += 1
+				for w: Array in d._prop_shapes():
+					if w[2].has_meta("prop_type") and d.leaves.any(func(l: Array) -> bool: return d._into((l[0] as Node3D).global_transform, l[2], l[3], w[0], w[1]) > d.GRAZES):
+						out.append([d, w[2].get_meta("prop_type")])
+						break
 			if not doors.any(func(d: Node) -> bool: return d.is_moving()):
 				break
+	if not doors.is_empty() and looked == 0:
+		return [["no door was looked at"]]
 	return out.map(func(o: Array) -> Array: return [o[0].global_position.snapped(Vector3.ONE * 0.1), o[1]])
 
 
 # A demon who takes over a prop that was put on the map ends up where it stood. (One standing against a ledge put them half
-# a metre under the floor, where the host took them for a cheater: Dec 22.)
+# a metre under the floor, where the host took them for a cheater: Dec 22. One whose roof is in a tree line's leaves hopped 27 cm
+# aside, or 21 down into the ground, by the luck of which of the two the engine felt first: Dec 26.)
 func _take_over() -> void:
 	var n := 0
 	var wrong := []
@@ -391,8 +435,9 @@ func _take_over() -> void:
 		await ticks(4)
 		var off: Vector3 = main.player.global_position - at
 		n += 1
-		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6:
-			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.1)])
+		# (falling already: what it lay on was taken over before it)
+		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6 or (off.y > -0.01 and off.length() > 0.02):
+			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.01)])
 		main.authority_release(0, at, yaw)
 		await ticks(1)
 	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])

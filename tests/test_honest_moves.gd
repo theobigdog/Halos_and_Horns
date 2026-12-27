@@ -8,6 +8,8 @@ extends SceneTree
 const NetGame = preload("res://scripts/net_game.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const Bodies = preload("res://scripts/bodies.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 
 var main: Node
 var failures := 0
@@ -82,9 +84,15 @@ func _about(m: String, role: String, secs: float) -> void:
 	var ticks := int(secs * 60.0)
 	for i in ticks:
 		if i % 480 == 0 and not spots.is_empty():
-			var to: Vector3 = spots.pick_random() + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1))
-			if not main.EDGE.within(to.x, to.z, 1.0):
-				to = main.spawn_point(role, 0)
+			# (Only where there is room to stand, as every spot the host ever puts anybody. Until Dec 26 one was now and then dropped
+			# half into a wall, a ceiling or a roof, its own physics squeezed it out on the far side, and the host said, quite
+			# rightly, that it had gone through a wall: "honest angels blocked", 2 runs in 6.)
+			var to: Vector3 = main.spawn_point(role, 0)
+			for k in 20:
+				var by: Vector3 = spots.pick_random() + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1))
+				if main.EDGE.within(by.x, by.z, 1.0) and _room(by):
+					to = by
+					break
 			p.teleport_to(to)
 			_moved_by_host(to)
 			held = [[], [], []]
@@ -105,6 +113,12 @@ func _about(m: String, role: String, secs: float) -> void:
 		await _tell()
 	p.test_input = {}
 	_verdict("%s, %s" % [m, role])
+
+
+# Room for somebody standing there?
+func _room(at: Vector3) -> bool:
+	var h: float = Bodies.height_for(main.player.role)
+	return Unstick.fits(main.get_world_3d().direct_space_state, Bodies.make_shape(main.player.role), Transform3D(Basis(), Vector3.UP * h * 0.5), at, [main.player.get_rid()])
 
 
 # A round of practice, the hunt on, with nobody to end it.

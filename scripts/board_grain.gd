@@ -89,8 +89,7 @@ static var _mats := {}
 static func material(rough := 0.8) -> ShaderMaterial:
 	if not _mats.has(rough):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER.replace("NOISE", FS.NOISE)
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("NOISE", FS.NOISE))
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("rough_base", rough)

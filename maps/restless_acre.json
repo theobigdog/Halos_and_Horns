@@ -4842,12 +4842,18 @@
    "type": "effect"
   },
   {
+   "flat": true,
    "kind": "demon_eyes",
    "locked": true,
    "pos": [
-    -12.0,
+    -14.37,
     1.0,
-    -26.8
+    -26.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
    ],
    "type": "effect"
   },

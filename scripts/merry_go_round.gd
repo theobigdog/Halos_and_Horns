@@ -1,8 +1,9 @@
 # The playground merry-go-round (the map builder's note S11, Dec 10: "a merry-go-round structure that just slowly
 # spins"). A classic roundabout: a low round steel deck of painted chequer-plate wedges with a rolled rim, a
 # centre post with a hand wheel on top, and six curved grab bars from the post out and down to the deck.
-# rides.gd turns the "spin" mesh from the wall clock (one turn in PERIOD seconds); the "base" (a rubber safety
-# pad and the bearing housing) stays put. Collision is static: a disc to stand on and the post (see rides.gd).
+# rides.gd turns the "spin" mesh by the round's clock (one turn in PERIOD seconds); the "base" (a rubber safety
+# pad and the bearing housing) stays put. What you bump into turns with it, a disc to stand on and the post: it takes along whoever
+# and whatever stands on it (Dec 26: round_deck.gd. It used to turn under everybody's feet).
 # Looks: Playground, Heavenly, Hellish, Rusty. "color" repaints the main wedges (the others stay as the look has them).
 extends RefCounted
 
@@ -101,7 +102,7 @@ static func build(look: int) -> Dictionary:
 		"base": b.commit(), "spin": s.commit(), "tris": b.triangles() + s.triangles(),
 		"wear": float(pal[4]), "period": PERIOD,
 		# collision: the deck as a disc (top at TOP) and the post
-		"shapes": _shapes(),
+		"shapes": [], "spin_shapes": _shapes(), "deck": [0.09, R, TOP],
 		"figs": [], "bulbs": null,
 	}
 

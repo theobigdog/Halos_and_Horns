@@ -192,8 +192,7 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> ShaderMaterial:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = (GLASS if b == "of_glass" else _things() if b == "of_things" else HEAD + BODY[b] + TAIL).replace("NOISE", FS.NOISE)
+		m.shader = load("res://scripts/shader_ahead.gd").of((GLASS if b == "of_glass" else _things() if b == "of_things" else HEAD + BODY[b] + TAIL).replace("NOISE", FS.NOISE))
 		_mats[b] = m
 	return _mats[b]
 

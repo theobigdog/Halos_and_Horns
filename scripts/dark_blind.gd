@@ -74,8 +74,7 @@ static var _sh: Shader
 
 static func _shader() -> Shader:
 	if _sh == null:
-		_sh = Shader.new()
-		_sh.code = SHADER
+		_sh = load("res://scripts/shader_ahead.gd").of(SHADER)
 	return _sh
 
 

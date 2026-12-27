@@ -25,6 +25,8 @@ const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
+const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
@@ -118,12 +120,17 @@ func press(n: int) -> void:
 			_hum(odd)
 		"b_toss": _tool_act()
 		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
+		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
 			if _find_acts():
 				(_p["acts"]["Body"] as Node3D).set_meta("program", placed / 2)
 			_toggle_act(odd)
+		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": _toggle_act(odd)   # (Dec 26: electronics_props.gd)
+		"e_speaker", "e_boombox", "e_phone":
+			_hush()
+			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
 			if YardProps.TOGGLES.has(e["kind"]):
@@ -377,8 +384,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or OfficeProps.has(id):
-		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25)
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or OfficeProps.has(id):
+		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, office_props.gd, Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -534,6 +541,14 @@ func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
 	add_child(asp)
 	asp.finished.connect(asp.queue_free)
 	asp.play()
+
+
+# A tune starts over when E is pressed again: the one still playing stops (Dec 26, electronics_props.gd).
+func _hush() -> void:
+	for c in get_children():
+		if c is AudioStreamPlayer3D:
+			(c as AudioStreamPlayer3D).stop()
+			c.queue_free()
 
 
 # ---------- lights ----------
@@ -695,8 +710,7 @@ static var _clip_shader: Shader
 
 func _clip_mat(tex: Texture2D, cut: float, above: bool) -> ShaderMaterial:
 	if _clip_shader == null:
-		_clip_shader = Shader.new()
-		_clip_shader.code = CLIP
+		_clip_shader = load("res://scripts/shader_ahead.gd").of(CLIP)
 	var m := ShaderMaterial.new()
 	m.shader = _clip_shader
 	m.set_shader_parameter("tex", tex)
@@ -1554,8 +1568,7 @@ func _swarm(on: bool) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		var mat := ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = BEE_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(BEE_SHADER)
 		mat.shader = sh
 		mmi.material_override = mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2470,6 +2483,24 @@ func _tool_act() -> void:
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
 
 
+# The skeleton in the decorated coffin (Dec 26, coffin_dance.gd). A press while he is up doesn't start him over from his pillow: he
+# goes on from there.
+func _dance() -> void:
+	if not _p.has("acts"):
+		_p["acts"] = CoffinDance.wake(holder)
+	if (_p["acts"] as Dictionary).is_empty():
+		return
+	var box: Node3D = _p["acts"]["Dancer"]
+	var was: float = box.get_meta("t", 0.0)
+	var from: float = CoffinDance.again(was)
+	if was > 0.0 and from != was:
+		box.set_meta("from", box.get_meta("now"))
+		box.set_meta("since", from)
+	_p["act_last"] = from - 0.001
+	var T: float = CoffinDance.TIME[e["kind"]]
+	_tween("tool").tween_method(_tool_act_at, from, T, T - from)
+
+
 # One that stays as it is left (Dec 22, yard_props.gd TOGGLES): from as far open as it is now to all the way there or back.
 func _toggle_act(shut: bool) -> void:
 	if not _find_acts():
@@ -2553,6 +2584,10 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):
 		return FlatTV   # (Dec 25)
+	if ElectronicsProps.has(id):
+		return ElectronicsProps   # (Dec 26)
+	if CoffinDance.has(id):
+		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

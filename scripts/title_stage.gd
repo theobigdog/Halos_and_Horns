@@ -81,8 +81,7 @@ func _ready() -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
-	sm.shader = Shader.new()
-	sm.shader.code = SKY_SHADER
+	sm.shader = load("res://scripts/shader_ahead.gd").of(SKY_SHADER)
 	sky.sky_material = sm
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
@@ -133,7 +132,7 @@ func _ready() -> void:
 	cam.current = true
 	_place_cam(0.0)
 	if not still:
-		_pumpkin = PropLib.make_visual("pumpkin")
+		_pumpkin = Node3D.new()   # (what he hides as is made when he does: _disguise. Dec 25: a pumpkin nobody ever saw, 0.2 s of every start)
 		_pumpkin.visible = false
 		add_child(_pumpkin)
 
@@ -224,6 +223,8 @@ static func ground_y(p: Vector3) -> float:
 	return h
 
 
+var waits := Callable()            # title_screen.gd: true while the next part must wait (somebody waits for the map, or plays)
+
 func _beat(what: String) -> void:
 	parts_in += 1
 	if not still:
@@ -231,6 +232,8 @@ func _beat(what: String) -> void:
 	FrameProbe.note("")
 	print("title stage: %s %d ms" % [what, Time.get_ticks_msec() - _beat_ms])
 	await get_tree().process_frame
+	while waits.is_valid() and waits.call():
+		await get_tree().process_frame
 	FrameProbe.note("title after " + what)
 	_beat_ms = Time.get_ticks_msec()
 
@@ -308,11 +311,19 @@ func _disguise() -> void:
 	var kinds: Array = PropLib.CLASSIC.keys()
 	_prop_rng.randomize()
 	var pick: String = kinds[_prop_rng.randi() % kinds.size()]
-	var fresh := PropLib.make_visual(pick)
+	var made = await OffMain.run(func(): return PropLib.make_visual(pick), "title disguise")
+	if not made is Node3D:
+		return
+	var fresh: Node3D = made
 	fresh.visible = false
 	add_child(fresh)
 	_pumpkin.queue_free()
 	_pumpkin = fresh
+	if DisplayServer.get_name() != "headless" and not FirstDraw.known("title disguise"):   # (its first time on this PC: a moment for the background to make what it is drawn with)
+		await FirstDraw.settle(null, 5000, true)
+		if not is_instance_valid(demon):
+			return
+		FirstDraw.now_known("title disguise")
 	var tw := create_tween()
 	tw.tween_callback(func():
 		_poof(DEMON_SPOT)

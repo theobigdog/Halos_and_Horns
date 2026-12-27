@@ -1,5 +1,6 @@
 # The realm map's card pictures (assets/realms/cards/), from the pictures tools/realm_cards.sh took of every map:
 #   godot --headless -s res://tools/realm_cards.gd            all that lie in tools/previews/ (card_<id>_1.png, card_<id>_2.png)
+#   ... -- --only=battleground                                 just that one
 # Each becomes a 1344 x 756 webp. The .import file beside it keeps Godot from making a texture of it: the game reads the
 # picture itself, on a background task, and only while the page is open (realm_art.gd, Shelf).
 extends SceneTree
@@ -13,7 +14,13 @@ const TO := "res://assets/realms/cards/"
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(TO)
 	var sum := 0
-	for id: String in Data.CARDS:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+	for id: String in Data.CARDS.keys() + Data.HARBOR_CARDS.keys():
+		if only != "" and id != only:
+			continue
 		for n in [1, 2]:
 			var from := "res://tools/previews/card_%s_%d.png" % [id, n]
 			if not FileAccess.file_exists(from):

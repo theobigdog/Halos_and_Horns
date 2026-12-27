@@ -78,8 +78,7 @@ func _init() -> void:
 	mm.mesh = _lines()
 	multimesh = mm
 	if _material == null:
-		var sh := Shader.new()
-		sh.code = SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_material = ShaderMaterial.new()
 		_material.shader = sh
 		_material.render_priority = 9   # (under the box round a selection and its pull tabs)

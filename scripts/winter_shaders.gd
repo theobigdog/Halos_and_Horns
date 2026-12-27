@@ -471,8 +471,7 @@ static func material(n: String) -> ShaderMaterial:
 		return _mats[n]
 	var which := "needles" if n == "embers" else n
 	if not _shaders.has(which):
-		var sh := Shader.new()
-		sh.code = ({"lights": LIGHTS, "trim": TRIM, "needles": NEEDLES, "snow": SNOW, "glow": GLOW}[which] as String).replace("NOISE", NOISE)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(({"lights": LIGHTS, "trim": TRIM, "needles": NEEDLES, "snow": SNOW, "glow": GLOW}[which] as String).replace("NOISE", NOISE))
 		_shaders[which] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[which]

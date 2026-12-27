@@ -680,7 +680,7 @@ static func open_windows(_look: int) -> Array:
 
 # ---------------------------------------------------------------- dress(): the turned and the growing
 
-static var _cache := {}
+static var _cache := {}   # look and detail -> [the dressing, the weeds and the ivies drawn with it (_weeds, _ivies)]
 
 const RELIC_S := 0.9      # the relic on the bell-cote's crest, times the chapel's own size (angel_school_outside.gd relic())
 const RELIC_H := 0.87     # ...and how tall it stands at that size 1 (foot to the tips of its rays)
@@ -727,13 +727,13 @@ static func dress(root: Node3D, look: int) -> void:
 			rs.generate_normals()
 			rs.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, load("res://scripts/chapel_dress.gd").material(rm.substr(3), low))
-		_cache[key] = mesh
+		_cache[key] = [mesh, _weeds, _ivies if pl["ivy"] else []]
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
-	mi.mesh = _cache[key]
+	mi.mesh = _cache[key][0]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
-	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds, _ivies if pal(look)["ivy"] else [])   # (the herb beds, the weeds, the ivy, the abbot's seat, the desks)
+	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _cache[key][1], _cache[key][2])   # (the herb beds, the weeds, the ivy, the abbot's seat, the desks)
 	load("res://scripts/finish2_b19_weather.gd").cloister(root, look)   # (the snow with its drifts and icicles; the ivy's mass and the moss: Dec 24)
 	_tufts(root, look)
 	var bell := ChapelBell.new()
@@ -1182,10 +1182,8 @@ static func _garden(mode: int, low: bool) -> ShaderMaterial:
 	if _gmats.has(key):
 		return _gmats[key]
 	if _gshader == null:
-		_gshader = Shader.new()
-		_gshader.code = GARDEN_SHADER
-		_gshader2 = Shader.new()   # (leaves: both sides drawn)
-		_gshader2.code = GARDEN_SHADER.replace("cull_back", "cull_disabled")
+		_gshader = load("res://scripts/shader_ahead.gd").of(GARDEN_SHADER)
+		_gshader2 = load("res://scripts/shader_ahead.gd").of(GARDEN_SHADER.replace("cull_back", "cull_disabled"))   # (leaves: both sides drawn)
 	var m := ShaderMaterial.new()
 	m.shader = _gshader2 if mode == LEAF - LAWN else _gshader
 	m.set_shader_parameter("mode", mode)

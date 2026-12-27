@@ -383,8 +383,7 @@ static var _mat: ShaderMaterial
 static func material() -> Material:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = CODE.replace("COMMON", DG.COMMON)
+		_mat.shader = load("res://scripts/shader_ahead.gd").of(CODE.replace("COMMON", DG.COMMON))
 	return _mat
 
 

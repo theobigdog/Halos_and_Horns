@@ -17,6 +17,9 @@
 #
 # What it walks on is the bent mesh itself (a trimesh), and the block's extras (tufts, stones, plants, edging
 # pieces) are lifted the same way. A block tipped on its side, or a map with no land, is left as it is.
+#
+# All of it hangs on the piece, where it stands and the land, and on nothing else: a map's own pieces keep it by that (`_laid`;
+# on disk too, map_cache.gd), so a round on a map played before bends nothing (Dec 25).
 extends RefCounted
 
 const Terrain = preload("res://scripts/terrain.gd")
@@ -24,6 +27,11 @@ const Terrain = preload("res://scripts/terrain.gd")
 static var _h_src := ""
 static var _h := PackedFloat32Array()
 static var _mats := {}    # material instance id -> its draped copy
+# What a piece came to on its land, once (`ground`'s key: MapCache.key, the piece whole, its place, the land, the graphics
+# settings) -> {"block": its bent mesh, "floor": the shape walked on, "solid": see _solid_of, a child's number: its lifted mesh}.
+# Shared by every copy, as a block's own meshes on flat ground are (GroundBlock._meshes, _extras): nobody changes them in place.
+static var _laid := {}
+const LAID_MOST := 600    # (a map edited and tried again and again)
 
 
 # The land's heights (unpacked once per shape of the land, not once per block).
@@ -35,8 +43,9 @@ static func heights(t: Dictionary) -> PackedFloat32Array:
 	return _h
 
 
-# Bend a ground block (GroundBlock.from_piece's node) placed at `xf` onto the land `t`.
-static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
+# Bend a ground block (GroundBlock.from_piece's node) placed at `xf` onto the land `t`. `key`: all that decides how it comes out,
+# to keep it by (main._make_piece); "" for one being moved about in Creative.
+static func ground(root: Node3D, xf: Transform3D, t: Dictionary, key := "") -> void:
 	if t.is_empty() or not Terrain.valid(t) or (xf.basis * Vector3.UP).normalized().y < 0.9:   # (tipped over: no top to lie on the land)
 		if root.has_meta("privacy") and root.get_node("Body").get_child_count() == 0:   # (GroundBlock.from_piece `later`: left to us)
 			load("res://scripts/privacy_fence.gd").lay(root, Callable())
@@ -50,9 +59,12 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 	var info: Dictionary = root.get_meta("gmix", {})
 	var top: float = (info["size"] as Vector3).y if info.has("size") else 0.3
 	_off = clampf((xf.origin.y + top - base + 0.5) / 3.0, 0.0, 1.0)
+	var keeps := key != "" and not root.has_meta("privacy")
+	var had: Dictionary = _laid.get(key, {}) if keeps else {}
+	var now := {}
 	var block := root.get_node_or_null("Block") as MeshInstance3D
 	if block and block.mesh:
-		var bent := _bend(block.mesh as ArrayMesh, xf, t, h, base)
+		var bent: ArrayMesh = had["block"] if had.has("block") else _bend(block.mesh as ArrayMesh, xf, t, h, base)
 		if bent:
 			block.mesh = bent
 			root.set_meta("drape_t", t)    # (GroundBlock.square_sides: the land it was bent over, and where)
@@ -63,21 +75,29 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 				for c in body.get_children():
 					c.free()
 				var cs := CollisionShape3D.new()
-				cs.shape = bent.create_trimesh_shape()
+				cs.shape = had["floor"] if had.has("floor") else bent.create_trimesh_shape()
 				body.add_child(cs)
+				now["floor"] = cs.shape
+			now["block"] = bent
 	var cloud := root.get_node_or_null("Cloud") as MeshInstance3D
 	if cloud != null:   # (a walk-through cloud is one box: it leans with the land instead, cloud_bank.gd)
 		load("res://scripts/cloud_bank.gd").lie(cloud, func(p: Vector3) -> float: return (lift.call(xf * p) as Vector3).y)
-	if root.has_node("Guard"):   # (a row of houses: what it is solid as goes up and down with them)
+	if had.has("solid"):
+		_solid_again(root, had["solid"])
+	elif root.has_node("Guard"):   # (a row of houses: what it is solid as goes up and down with them)
 		load("res://scripts/border_solids.gd").lift(root, func(p: Vector3) -> Vector3: return lift.call(xf * p))
 	if root.has_meta("privacy"):   # (a privacy fence stands on the land post by post, solid and all: built again)
 		load("res://scripts/privacy_fence.gd").lay(root, func(x: float, z: float) -> float: return (lift.call(xf * Vector3(x, 0.0, z)) as Vector3).y)
 		return
-	if root.has_meta("run"):   # (an edging or a border: one level box or a few were what you bump into, however the land runs)
+	if root.has_meta("run") and not had.has("solid"):   # (an edging or a border: one level box or a few were what you bump into, however the land runs)
 		load("res://scripts/border_solids.gd").lie(root, func(p: Vector3) -> Vector3: return lift.call(xf * p))
+	if keeps and not had.has("solid") and (root.has_meta("run") or root.has_node("Guard")):
+		now["solid"] = _solid_of(root)
 	# the extras: each thing lifted by the land under it (not bent: a stone stays a stone)
 	for c in root.get_children():
-		if c is MultiMeshInstance3D:
+		if had.has(c.get_index()):
+			c.set("multimesh" if c is MultiMeshInstance3D else "mesh", had[c.get_index()])
+		elif c is MultiMeshInstance3D:
 			var src: MultiMesh = (c as MultiMeshInstance3D).multimesh
 			if src == null:
 				continue
@@ -88,15 +108,18 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 			mm.use_custom_data = src.use_custom_data
 			mm.mesh = src.mesh
 			mm.instance_count = src.instance_count
-			for i in mm.instance_count:
-				var it := src.get_instance_transform(i)
-				it.origin += lift.call(xf * it.origin)
-				mm.set_instance_transform(i, it)
-				if mm.use_colors:
-					mm.set_instance_color(i, src.get_instance_color(i))
-				if mm.use_custom_data:
-					mm.set_instance_custom_data(i, src.get_instance_custom_data(i))
+			var b: PackedFloat32Array = load("res://scripts/multi_fill.gd").numbers(src)
+			var step := b.size() / maxi(mm.instance_count, 1)
+			for o in range(0, b.size(), maxi(step, 1)):
+				var at := Vector3(b[o + 3], b[o + 7], b[o + 11])
+				at += lift.call(xf * at)
+				b[o + 3] = at.x
+				b[o + 7] = at.y
+				b[o + 11] = at.z
+			if not b.is_empty():
+				mm.buffer = b
 			(c as MultiMeshInstance3D).multimesh = mm
+			now[c.get_index()] = mm
 		elif c is MeshInstance3D and c.name != "Block":
 			var mi := c as MeshInstance3D
 			var am := mi.mesh as ArrayMesh
@@ -114,6 +137,44 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				out.surface_set_material(s, am.surface_get_material(s))
 			mi.mesh = out
+			now[c.get_index()] = out
+	if keeps and had.is_empty() and not now.is_empty():
+		if _laid.size() >= LAID_MOST:
+			_laid.clear()
+		_laid[key] = now
+
+
+# What a border is solid as once it lies on the land (border_solids.gd): per body its shapes, [name, shape, place, what is noted on
+# it] each, and the same put back.
+static func _solid_of(root: Node3D) -> Dictionary:
+	var out := {}
+	for n in ["Body", "Guard"]:
+		if not root.has_node(n):
+			continue
+		var all := []
+		for cs: CollisionShape3D in root.get_node(n).get_children():
+			var noted := {}
+			for m in cs.get_meta_list():
+				noted[str(m)] = cs.get_meta(m)
+			all.append(["" if str(cs.name).begins_with("@") else str(cs.name), cs.shape, cs.transform, noted])
+		out[n] = all
+	return out
+
+
+static func _solid_again(root: Node3D, solid: Dictionary) -> void:
+	for n: String in solid:
+		var body := root.get_node(n)
+		for c in body.get_children():
+			c.free()
+		for e: Array in solid[n]:
+			var cs := CollisionShape3D.new()
+			if e[0] != "":
+				cs.name = e[0]
+			cs.shape = e[1]
+			cs.transform = e[2]
+			for m: String in e[3]:
+				cs.set_meta(m, e[3][m])
+			body.add_child(cs)
 
 
 static func _draped_mat(m: Material) -> Material:
