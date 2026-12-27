@@ -124,8 +124,12 @@ func press(n: int) -> void:
 		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
-		"n_lid": _toggle_act(odd)   # (Dec 27: toy_props.gd)
-		"n_roll": _tool_act()
+		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
+			_hush()
+			_toggle_act(odd)
+		"n_roll":
+			_hush()
+			_tool_act()
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
 			if _find_acts():
