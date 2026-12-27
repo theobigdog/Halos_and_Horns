@@ -415,6 +415,7 @@ const CROUCHED := 0.62             # (player.CROUCH_SHARE: how tall the body is 
 var _going := Vector2.ZERO         # the way it moves over the world, whatever moves it (smoothed)
 var _room := INF                   # how high over the feet the head may be drawn now (m; INF: nothing low about)
 var _room_v := 0.0
+var _above := INF                  # what is straight over the feet, so far up (what a standing body has to fit under)
 var _wing_room := INF              # ...and the wings
 var _wing_lid := INF               # (what is over them where they trail behind the back, and where that was seen)
 var _wing_seen := Vector3.INF
@@ -435,17 +436,21 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 		_room_v = 0.0
 	if _room < INF:
 		var most := clampf((_room - goal) / maxf(lid.y - 0.05, 0.04), DUCK_SPEED + up, 9.0 + up) if goal < _room else DUCK_SPEED
-		_room_v = move_toward(_room_v, clampf((goal - _room) * 22.0, -most, most), most * 14.0 * delta)
+		var go := clampf((goal - _room) * 22.0, -most, most)
+		# (it brakes as hard as it takes: it went 40 cm too far down where it had to be quick, and was squashed for that)
+		_room_v = go if go * _room_v > 0.0 and absf(go) < absf(_room_v) else move_toward(_room_v, go, most * 14.0 * delta)
 		if goal < _room:
 			_room_v = minf(_room_v, maxf(-up, (goal - _room) / delta))   # (the feet come up: the head can stay where it is)
-		_room = minf(_room + _room_v * delta, top)
+			_room = maxf(_room + _room_v * delta, goal)
+		else:
+			_room = minf(_room + _room_v * delta, top)
 	# all the way down and still too tall: the rest is drawn shorter. Standing up under a low ceiling: as standing there
 	var to := 1.0
 	if crouching:
 		if _room < INF and _crouch.least > 0.0:
 			to = clampf(_room / (_crouch.least * unit), LOW_LEAST, 1.0)
-	elif lid.x < INF:
-		to = clampf((lid.x - up * 0.05) / (h * LOOK_TALLER), LOW_LEAST, 1.0)
+	elif _above < INF:
+		to = clampf((_above - up * 0.05) / (h * LOOK_TALLER), LOW_LEAST, 1.0)
 	_squash(look, move_toward(low, to, delta * 3.0))
 	if _room >= top - 0.004 and goal >= top - 0.004:
 		_room = INF
@@ -458,7 +463,8 @@ func _duck(feet: Vector3, body: CollisionObject3D, look: Node3D, delta: float) -
 
 # What is over the head and over the way it goes: how high over the feet the lowest of it is (INF: nothing up to `most`),
 # and in how many seconds it is there. Looked for from the top of the crouched body up: whatever starts lower can't be gone
-# under, and a look up from inside a wall or a crate finds nothing.
+# under, and a look up from inside a wall or a crate finds nothing. Standing up again what is ahead no longer counts, and what
+# is about the head and over the wings only while it goes on: whoever stands beside an opening stands as anywhere.
 func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vector2:
 	var space := get_world_3d().direct_space_state
 	var ahead := _sk.global_basis.z
@@ -487,13 +493,17 @@ func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vect
 	for i in n:
 		at.append(head + way * far * (i + 1.0) / n)
 	var out := Vector2(INF, 0.0)
-	for i in at.size():
+	var on := crouching or pace > 0.3
+	_above = INF
+	for i in (at.size() if crouching else here if on else 1):
 		q.from = feet + (at[i] as Vector3) + Vector3.UP * from
 		q.to = feet + (at[i] as Vector3) + Vector3.UP * most
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or hit["collider"] is CharacterBody3D or hit["collider"] is AnimatableBody3D or (hit["collider"] as Node).is_in_group("prop"):
 			continue
 		var y: float = hit["position"].y - feet.y
+		if i == 0:
+			_above = y
 		if y < out.x - 0.01:
 			out = Vector2(y, 0.0 if i < here else maxf(far * (i - here + 1.0) / n - lead, 0.0) / maxf(pace, 0.5))
 	if _wm == null:
@@ -514,7 +524,7 @@ func _lid(feet: Vector3, h: float, most: float, body: CollisionObject3D) -> Vect
 				lid = minf(lid, hit["position"].y - feet.y)
 				if soon == 0.0 and spread and w.x < WINGS_HOLD:
 					near = minf(near, hit["position"].y - feet.y)
-	if near < out.x - 0.01:
+	if on and near < out.x - 0.01:
 		out = Vector2(near, out.y if out.x < INF else 0.15)
 	lid = minf(lid, out.x)
 	if lid < INF or feet.distance_to(_wing_seen) > WINGS_STAY * s:

@@ -5,17 +5,23 @@
 #   - on the way under an opening an angel can crouch through, facing any way, at any pace, nothing of the head or its crown
 #     is ever in the wall, nobody is drawn squashed, and the head never jumps from one picture to the next; the wings stay
 #     below it too, but for their tips;
+#   - whoever stands at the wall, crouches there and goes on under it goes down for it in time too, and up again behind it, neither
+#     squashed nor stuck halfway down where they stop;
 #   - beside a crate, a table and a wall it crouches as in the open, and under a loose prop too (only a disguise would tell);
 #   - standing again, everything is as it was.
 #   godot --headless --fixed-fps 60 -s res://tests/test_crouch_look.gd [-- --only=TallKnightAmari,Krampus]
 extends SceneTree
 
 const Characters = preload("res://scripts/characters.gd")
+const Bodies = preload("res://scripts/bodies.gd")
 const CLEAR := 1.3         # the openings for both teams
 const THICK := 0.2
 const WIDE := 1.1
 const SKINS := ["TallKnightAmari", "MoonPriestess", "SunPriestess", "GlassSaint", "DiscoAngel", "SnowAngel", "AngelNovice", "Krampus", "Hellhound", "ElementalEarth", "TallSkeletonMinion"]
 # [m/s, the way it faces against the way it goes (degrees)]: sneaking, sneaking on a belt, a dash's end
+const WALK_UP := 45.0      # how fast somebody gets going (m/s2; player.gd ground_accel)
+# [m/s, the way it faces, does it stop right behind the wall]: on a belt, by itself
+const AT_WALL := [[1.2, 0.0, true], [2.7, 0.0, false], [2.7, 90.0, true]]
 const PASSES := [[2.7, 0.0], [2.7, 90.0], [2.7, 180.0], [4.5, 0.0], [10.0, 0.0]]
 
 var failures := 0
@@ -262,6 +268,7 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 		# (as fast as that opening asks for: down in the time it takes to get there)
 		var may := 0.05 if p[0] < 5.0 else 0.1
 		check(w["jump"] < may and w["least"] > 0.999, "...it goes down for it and up again without a jump (%.1f cm in one picture at most; lowest %.2f m), and is not drawn squashed (x%.2f)" % [w["jump"] * 100.0, w["low"], w["least"]])
+	await _at_the_wall(who, role, d, stood)
 	# beside things it can't go under, and under a loose prop, it crouches as in the open
 	d.rig.rotation.y = 0.0
 	d.seen = Callable()
@@ -285,3 +292,48 @@ func _one(who: String, role: String, outfit: Dictionary) -> void:
 	d.seen = Callable()
 	d.holder.queue_free()
 	await frames(1)
+
+
+# Up to the wall standing, down there and on under the opening, and up again as soon as there is room behind it: going on, or stopping.
+func _at_the_wall(who: String, role: String, d: Drawn, stood: float) -> void:
+	var beside: float = THICK * 0.5 + (Bodies.solid(role)[0] as CapsuleShape3D).radius + 0.01
+	for t: Array in AT_WALL:
+		var w := {"in": 0.0, "jump": 0.0, "was": 0.0, "least": 1.0, "n": 0}
+		d.seen = Callable()
+		d.rig.rotation.y = deg_to_rad(t[1])
+		d.holder.global_position = Vector3(0, 0, beside)
+		await frames(30)
+		d.seen = func() -> void:
+			var deep := 0.0
+			for q in d.at(false) + d.at(true):
+				if absf(q.x) < WIDE * 0.5:
+					deep = maxf(deep, minf(q.y - CLEAR, THICK * 0.5 - absf(q.z)))
+			w["in"] = maxf(w["in"], deep)
+			# (stopping right beside the wall, a wide halo is in it as it is at any wall)
+			w["n"] += 1 if deep > 0.01 and (d.rig.crouching or not t[2]) else 0
+			var y := d.top()
+			if w["was"] > 0.0:
+				w["jump"] = maxf(w["jump"], absf(y - w["was"]))
+			w["was"] = y
+			w["least"] = minf(w["least"], d.rig.low)
+		await frames(1)
+		d.rig.crouching = true
+		var v := 0.0
+		while d.holder.global_position.z > -beside:
+			await physics_frame
+			v = move_toward(v, t[0], WALK_UP / 60.0)
+			d.holder.global_position.z -= v / 60.0
+		d.rig.crouching = false
+		for i in 40:
+			await physics_frame
+			if not t[2]:
+				d.holder.global_position.z -= v / 60.0
+		await frames(30)   # (a walk has the head up to 13 cm lower)
+		var free: bool = d.rig._room == INF and d.rig._crouch.amount == 0.0
+		var how := "%s standing at the wall, crouched there and on at %.1f m/s, facing %d degrees off" % [who, t[0], t[1]]
+		# (the face is at the wall already when it starts to go down: it can't be under it in time, but it is at once: in 3 or 4 pictures, the
+		# tallest crowns in 8)
+		check(w["n"] <= 8, "%s: head and crown in the wall for no more than a blink (%d pictures, %.1f cm)" % [how, w["n"], w["in"] * 100.0])
+		check(w["jump"] < 0.17 and w["least"] > 0.999, "...down and up again without a jump (%.1f cm in one picture at most), and not drawn squashed (x%.2f)" % [w["jump"] * 100.0, w["least"]])
+		check(free and absf(w["was"] - stood) < 0.05, "...and stands as tall as anywhere %s (%.2f m, in the open %.2f)" % ["where it stops behind it" if t[2] else "behind it", w["was"], stood])
+	d.seen = Callable()
