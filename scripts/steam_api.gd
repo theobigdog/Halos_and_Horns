@@ -36,6 +36,22 @@ static var steam: Object = null
 static var trouble := ""
 
 
+# Is there nothing on the command line but what goes with playing over Steam? Any other option means a test or a tool, and
+# main.gd then builds a map in one go, stays out of full screen and offers no Tutorial (main._played_by_hand). It has to be asked:
+# --steam used to count as one, and the first game over Steam stood still for 12.6 s on a big map (Dec 26).
+# Steam itself starts the game with "+connect_lobby <number>" for an invite somebody accepted.
+static func only_steam(args: PackedStringArray) -> bool:
+	var i := 0
+	while i < args.size():
+		if args[i] == "+connect_lobby":
+			i += 2
+		elif args[i] == "--steam" or args[i].begins_with("--steam="):
+			i += 1
+		else:
+			return false
+	return true
+
+
 static func start() -> bool:
 	if steam != null:
 		return true

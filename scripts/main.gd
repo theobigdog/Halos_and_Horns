@@ -251,6 +251,7 @@ var _room_code := ""          # the relay room code (the host's, or the one we j
 var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
 var _relay_override := ""     # --relay=HOST[:PORT]
+const SteamApi = preload("res://scripts/steam_api.gd")
 var _steam_way := ""          # --steam: rooms are on Steam instead ("on"), or by a plain address (a test on one PC)
 var _settings := ConfigFile.new()
 var ping_label: Label
@@ -499,7 +500,12 @@ var _map_rest := 0              # no slice before this (usec)
 
 
 func _map_can_wait() -> bool:
-	return DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty() and SETTINGS_PATH != "user://settings_tool.cfg"
+	return DisplayServer.get_name() != "headless" and _played_by_hand()
+
+
+# Somebody is playing, rather than a test or a tool running. (Playing over Steam, or by a Steam invite, is playing.)
+static func _played_by_hand() -> bool:
+	return SteamApi.only_steam(OS.get_cmdline_user_args()) and SETTINGS_PATH != "user://settings_tool.cfg"
 
 
 func map_pending() -> bool:

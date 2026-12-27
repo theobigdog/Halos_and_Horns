@@ -75,7 +75,12 @@ func _run() -> void:
 		await _child(opts["role"], opts["at"])
 		quit()
 		return
+	if OS.get_environment("HH_BY_HAND") != "":   # (a copy _command_lines started, with the command line it is asked about)
+		print("BY HAND %s %s" % [load("res://scripts/main.gd")._played_by_hand(), OS.get_cmdline_user_args()])
+		quit()
+		return
 	if opts.get("only", "lobby") == "lobby":
+		await _command_lines()
 		await _no_steam()
 		await _lobbies()
 	if opts.get("only", "lines") in ["lines", "still"]:
@@ -89,6 +94,34 @@ func _run() -> void:
 			print("SKIPPED  the lines over Steam itself: %s" % SteamApi.trouble)
 	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# ---------- what starts it ----------
+
+# Playing over Steam is playing, not a test: the map in slices, the Tutorial offered, full screen (main._map_can_wait).
+func _command_lines() -> void:
+	for l: String in ["", "--steam", "--steam=127.0.0.1:27916", "+connect_lobby 109775240000000001", "--steam +connect_lobby 109775240000000001",
+			"+connect_lobby 109775240000000001 --steam"]:
+		check(SteamApi.only_steam(l.split(" ", false)), "somebody playing: \"%s\"" % l)
+	for l: String in ["--host-steam", "--steam --autobot", "--steam --name=Bo", "--steam --practice", "--join=KX4PZ --steam", "--steams", "+connect_lobby 1 --host",
+			"--host", "--host-relay --relay=127.0.0.1", "--check-bodies", "109775240000000001"]:
+		check(not SteamApi.only_steam(l.split(" ", false)), "a test or a tool: \"%s\"" % l)
+	# ...and main.gd really asks, about the command line the game was really started with (Steam puts its own words wherever it likes).
+	OS.set_environment("HH_BY_HAND", "1")
+	var lobby := ["+connect_lobby", "109775240000000001"]
+	var jobs := []
+	for want: Array in [[true, lobby + ["--", "--steam"] + lobby], [false, ["--", "--steam", "--name=Bo"]]]:
+		var out := []
+		var args: Array = ["--headless", "--quit-after", "600", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/test_steam_peer.gd"] + want[1]
+		var t := Thread.new()
+		t.start(func(): OS.execute(OS.get_executable_path(), args, out, true))
+		jobs.append([t, want, out])
+	for j: Array in jobs:
+		while j[0].is_alive():
+			await process_frame
+		j[0].wait_to_finish()
+		check(("BY HAND %s" % j[1][0]) in str(j[2]), "a game started with \"%s\" %s" % [" ".join(j[1][1]), "is somebody playing" if j[1][0] else "is a test"])
+	OS.unset_environment("HH_BY_HAND")
 
 
 # ---------- without Steam ----------
