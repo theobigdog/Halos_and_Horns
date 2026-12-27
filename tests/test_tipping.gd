@@ -116,10 +116,8 @@ func still(n: int) -> bool:
 
 # The lowest point it is drawn at, above our foot.
 func low() -> float:
-	var v: Node3D = player._prop_visual()
-	var mid := Vector3(0.0, PropLib.height(player.possessed_type) * 0.5, 0.0)
 	var out := INF
-	for q in player._hull(v):
+	for q: Vector3 in player.hull():
 		out = minf(out, (player.prop_pose() * q).y)
 	return out
 
