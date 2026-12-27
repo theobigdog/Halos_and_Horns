@@ -39,11 +39,24 @@ const MOODS := {
 			"top": Color(0.1, 0.17, 0.36), "mid": Color(0.2, 0.32, 0.56), "horizon": Color(0.52, 0.52, 0.66), "ground": Color(0.11, 0.11, 0.14),
 			"cloud": Color(0.42, 0.46, 0.62), "ambient": 0.72, "fog": Color(0.05, 0.055, 0.075), "exposure": 1.08, "mist": Color(0.8, 0.86, 1.0), "stars": 0.35},
 		"sky": {"clouds": 0.4, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
+	# No Refunds (Dec 26): a violet dusk over the hellscape, orange where the sun went down. "own_sky": its colors stand over the hellscape's
+	# dark red ones (graphics.gd _apply_look), which every other map with that scenery keeps.
+	"funfair_dusk": {"time": "dusk", "weather": "any", "own_sky": true,
+		"look": {"sun_rot": -14.0, "sun_color": Color(1.0, 0.55, 0.36), "sun_energy": 1.15, "fill": 0.32, "fill_color": Color(0.72, 0.46, 1.0),
+			"top": Color(0.1, 0.045, 0.24), "mid": Color(0.42, 0.13, 0.46), "horizon": Color(1.0, 0.42, 0.22), "ground": Color(0.2, 0.09, 0.17),
+			"cloud": Color(0.72, 0.22, 0.5), "ambient": 0.85, "fog": Color(0.34, 0.13, 0.36), "exposure": 1.08, "mist": Color(1.0, 0.62, 0.78), "stars": 0.25},
+		"sky": {"clouds": 0.6, "overcast": 0.0, "sun": 1.0, "fog": 0.8}},
 }
 
 
 static func has(name) -> bool:
 	return typeof(name) == TYPE_STRING and MOODS.has(name)
+
+
+# Its own sky colors stand over the hellscape's too.
+static func own_sky(mood: String, time: String, cycle: float) -> bool:
+	var m: Dictionary = MOODS.get(mood, {})
+	return not m.is_empty() and m.get("own_sky", false) and cycle <= 0.0 and m["time"] in [time, "any"]
 
 
 # The time of day's look `t` as this mood has it.
