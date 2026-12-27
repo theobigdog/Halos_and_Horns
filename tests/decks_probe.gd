@@ -185,7 +185,8 @@ func _look(t: float) -> void:
 				_off["Ben"][3] = _on("carousel", e[0]) - on
 				_off["Ben"][4] = []
 			_seen("Ben", _on("carousel", e[0]) - on, _turned("carousel", e[1]))
-		elif e[3] == "angel" and t > HIDE and t < SHOVE - 0.3 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
+		# (Late counts the round down half a second behind the host, who has shoved the crate they go by before Late takes it for SHOVE)
+		elif e[3] == "angel" and t > HIDE and t < SHOVE - 1.5 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
 			var at := _on("merry_go_round", e[0])
 			if at.length() < MerryGoRound.R:
 				if _cal_since == 0.0:
