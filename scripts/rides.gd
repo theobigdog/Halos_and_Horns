@@ -45,12 +45,14 @@ const BEST_OF := 6       # how many of the last askings it goes by: the quickest
 const EASING := 0.05     # how much faster or slower than a real one it may run while it is put right
 const TRIP_MOST := 10.0  # s: an answer that took longer says nothing
 const TRIP_GOOD := 0.25  # s: if the first answer took longer than that...
-const TRIP_TRIES := 5    # ...a quicker one among so many sets the clock anew, at once
+const TRIP_TRIES := 5    # ...a quicker one among so many sets the clock anew, at once...
+const TRIP_SECS := 4.0   # ...but only so many s after the first: later on all that rides would be seen to jump
 static var waiting := false      # we play in somebody else's game, and haven't been told their time yet: our rides stand
 static var round_zero := NAN     # when this round began. NAN: no round we were told of (each from when it came into the world); INF: we will be told
 static var _mine_from := NAN     # what makes this PC's ticks a time of day: read once, so it never jumps
 static var _trips := []          # the last answers: [there and back (s), how far the host's clock is ahead of ours]
 static var _shift := [0.0, 0.0, 0.0]   # [our clock when it was last put right, how far we were ahead then, how far we are to be]
+static var _set_at := 0.0        # when the first answer came, by my_clock()
 static var _clock_no := 0        # goes up when the clock jumps
 
 var _spin: Node3D             # a deck's: what turns...
@@ -147,7 +149,9 @@ static func clock_measured(asked: float, host: float, answered: float) -> void:
 	# (Dec 27: who came in late asked while the map was still loading. That answer took a second, was half a second off, and the clock took ten to
 	# get over that. Now it is put right at once, and with it all that rides, goods as disguises. Not by letting the rides stand till then: a
 	# disguise goes by the host's word, and would go on among goods that don't.)
-	first = first or had > TRIP_GOOD and best[0] < had and _trips.size() <= TRIP_TRIES
+	first = first or had > TRIP_GOOD and best[0] < had and _trips.size() <= TRIP_TRIES and answered - _set_at < TRIP_SECS
+	if _trips.size() == 1:
+		_set_at = answered
 	var t := my_clock()
 	_shift = [t, best[1] if first else _ahead_at(t), best[1]]
 	if first:

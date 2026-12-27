@@ -83,7 +83,7 @@ movers 91 60
 movers_net.sh 33 75
 movers_net.sh:relay 33 82
 movers_player 103 32
-movers_riding 79 37
+movers_riding 80 37
 movers_round 148 153
 movers_seen 34 54
 multiplayer.sh 40 57 varies
