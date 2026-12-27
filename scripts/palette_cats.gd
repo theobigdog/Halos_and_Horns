@@ -99,6 +99,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/town_props.gd").cats(name)   # (Dec 25)
 	if name.begins_with("tv_flat"):
 		out = load("res://scripts/flat_tv.gd").cats(name)   # (Dec 25)
+	if load("res://scripts/choir_props.gd").has(name):
+		out = load("res://scripts/choir_props.gd").cats(name)   # (Dec 26)
 	if name == "arch":
 		out = ["Fences/pillars/walls", "Graveyard"]
 	if name.begins_with("potion_"):

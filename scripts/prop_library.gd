@@ -36,6 +36,7 @@ const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chair
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ChoirProps = preload("res://scripts/choir_props.gd")   # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -91,6 +92,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(ChoirProps.types())   # (Dec 26: choir_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -384,8 +386,8 @@ static func scatter_groups() -> Array:
 	if _scatter.is_empty():
 		var by := {}
 		for t: String in TYPES.keys():
-			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false):
-				continue   # (Cakie is placed by hand, hidden: never scattered about)
+			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false) or TYPES[t].get("own_map", false):
+				continue   # (Cakie is placed by hand, hidden: never scattered about; own_map: only where a map puts it, choir_props.gd)
 			var c := category(t)
 			if not by.has(c):
 				by[c] = []
@@ -606,6 +608,7 @@ const ALL_ROUND := [
 		"restaurant/table_round_B", "tool_nails",
 		"med_apples", "med_candles", "med_churn",   # (Dec 21)
 		"acre_leaf_heap", "acre_lamp",   # (Dec 23)
+		"choir_hat_box",   # (Dec 26)
 ]
 
 
@@ -900,6 +903,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var twv := TownProps.make(type_name)
 		PropAnims.dress(twv, type_name)
 		return twv
+	if ChoirProps.has(type_name):   # (Dec 26: choir_props.gd)
+		var chv := ChoirProps.make(type_name)
+		PropAnims.dress(chv, type_name)
+		return chv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
