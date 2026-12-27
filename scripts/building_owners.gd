@@ -181,6 +181,7 @@ const OF := {
 	"power_lever_floor_medieval": "PowerTriggers",
 	"power_button_modern": "PowerTriggers",
 	"power_button_medieval": "PowerTriggers",
+	"power_button_bell": "PowerTriggers",
 	"power_plate_modern": "PowerTriggers",
 	"power_plate_medieval": "PowerTriggers",
 	"power_plate_wall_modern": "PowerTriggers",

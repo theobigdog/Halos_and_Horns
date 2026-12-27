@@ -38,6 +38,7 @@ const KINDS := {
 	"power_lever_floor_medieval": "Floor lever (medieval, pole in a stone block)",
 	"power_button_modern": "Push button (modern, wall box)",
 	"power_button_medieval": "Push button (medieval, carved stone)",
+	"power_button_bell": "Service bell (stands on a counter, rings when pressed)",
 	"power_plate_modern": "Pressure plate, floor (modern: stand on it)",
 	"power_plate_medieval": "Pressure plate, floor (medieval: stand on it)",
 	"power_plate_wall_modern": "Pressure plate, wall (modern: bump into it)",
@@ -53,7 +54,7 @@ const KINDS := {
 const SIZES := {
 	"power_lever_wall_modern": Vector3(0.15, 0.38, 0.24), "power_lever_wall_medieval": Vector3(0.24, 0.5, 0.3),
 	"power_lever_floor_modern": Vector3(0.36, 0.83, 0.62), "power_lever_floor_medieval": Vector3(0.44, 1.12, 0.84),
-	"power_button_modern": Vector3(0.12, 0.12, 0.09), "power_button_medieval": Vector3(0.24, 0.24, 0.09),
+	"power_button_modern": Vector3(0.12, 0.12, 0.09), "power_button_medieval": Vector3(0.24, 0.24, 0.09), "power_button_bell": Vector3(0.25, 0.16, 0.25),
 	"power_plate_modern": Vector3(0.84, 0.05, 0.84), "power_plate_medieval": Vector3(0.86, 0.06, 0.86),
 	"power_plate_wall_modern": Vector3(0.84, 0.84, 0.05), "power_plate_wall_medieval": Vector3(0.86, 0.86, 0.06),
 	"power_plate_ceiling_modern": Vector3(0.84, 0.05, 0.84), "power_plate_ceiling_medieval": Vector3(0.86, 0.06, 0.86),
@@ -106,6 +107,8 @@ static func size(k: String) -> Vector3:
 
 # What X does, for the hint ("" for a plate: plates are touched).
 static func verb_of(k: String) -> String:
+	if k == "power_button_bell":
+		return "ring for service"
 	match mode_of(k):
 		"lever": return "throw the lever"
 		"button": return "press the button"
@@ -331,7 +334,7 @@ func _pose(t: float) -> void:
 		"wheel":
 			xf.basis = Basis(Vector3.BACK, -PI * t)
 		"button":
-			xf.origin += Vector3(0, 0, -(0.009 if is_modern(kind) else 0.015)) * t
+			xf.origin += Vector3(0, -0.011, 0) * t if kind == "power_button_bell" else Vector3(0, 0, -(0.009 if is_modern(kind) else 0.015)) * t
 		"plate":
 			xf.origin += Vector3(0, -(0.012 if is_modern(kind) else 0.014), 0) * t
 		"pull":
@@ -400,6 +403,7 @@ const SOUNDS := {
 	"lever_o": [-12.5, 0.42],   # the same in iron on oak: a duller, woodier click
 	"button_m": [-20.0, 0.36],  # barely there: a tiny tick in, a tinier one out
 	"button_o": [-22.0, 0.36],
+	"button_bell": [-13.0, 1.9],   # the service bell: one clear ding that takes its time to die away
 	"plate_m": [-15.0, 0.3],    # a soft, damped click-thunk (no ring: it rang like a tapped tray before)
 	"plate_o": [-15.0, 0.32],   # stone settling in its well
 	"pull_m": [-16.0, 0.5],     # a small click down and back
@@ -436,6 +440,8 @@ func _play() -> void:
 
 
 func _sound_name() -> String:
+	if kind == "power_button_bell":
+		return "button_bell"
 	return "%s_%s" % [mode, "m" if is_modern(kind) else "o"]
 
 
@@ -459,6 +465,13 @@ static func _make_sound(nm: String) -> AudioStreamWAV:
 		"button_o":
 			_knock(b, 0.0, [1100.0, 2100.0], 360.0, 1.0, 2500.0, rng)
 			_knock(b, 0.27, [950.0], 360.0, 0.5, 2500.0, rng)
+		"button_bell":
+			_knock(b, 0.0, [2050.0], 240.0, 0.16, 2600.0, rng)      # (the plunger, and the clapper on the rim)
+			for e: Array in [[2093.0, 1.0, 2.6], [2099.5, 0.7, 2.9], [5480.0, 0.26, 7.0], [1046.0, 0.12, 4.0], [8720.0, 0.07, 16.0]]:   # the cup: two close tones that beat, and what rings over them
+				for i in b.size():
+					var t := float(i) / RATE - 0.03
+					if t > 0.0:
+						b[i] += 0.5 * e[1] * sin(TAU * e[0] * t) * exp(-e[2] * t) * minf(t / 0.0012, 1.0)
 		"plate_m":
 			_knock(b, 0.0, [150.0, 235.0], 75.0, 1.0, 380.0, rng)   # (the plate going down on its stops: a dull thunk)
 			_knock(b, 0.008, [1700.0], 320.0, 0.35, 2500.0, rng)    # (and a small click in it)
@@ -615,6 +628,9 @@ static func _build(k: String, lk: int) -> Dictionary:
 			var pv := Vector3(0.0, 0.12, 0.06)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.24, 0.24, 0.09), Vector3(0.0, 0.12, 0.045)]]
+		"power_button_bell":
+			out["pivot"] = Transform3D(Basis(), Vector3(0.0, 0.118, 0.0))
+			out["boxes"] = [[Vector3(0.23, 0.15, 0.23), Vector3(0.0, 0.075, 0.0)]]
 		"power_plate_modern", "power_plate_wall_modern", "power_plate_ceiling_modern":
 			out["boxes"] = [[Vector3(0.84, 0.042, 0.84), Vector3(0.0, 0.021, 0.0)]]
 			out["touch"] = [Vector3(0.78, 0.07, 0.78), Vector3(0.0, 0.042 + 0.035, 0.0)]

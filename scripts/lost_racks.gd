@@ -1,5 +1,5 @@
 # What stands in the barn of lost_pieces.gd (read its header): the big racks, the gallery's planks, rails, posts and stair, the
-# claims counter with its bell, the hanging signs.
+# claims counter, the hanging signs.
 #
 # A rack is made of bays about 2.1 m wide, shelf tops at 0.87, 2.4 and 4 m, and one can walk on all three. Under the lowest shelf there
 # are 0.80 m: a demon fits, an angel doesn't. One bay has no lowest shelf: that is the way through for both teams. Some bays are closed
@@ -339,18 +339,12 @@ static func counter(k: Dictionary) -> void:
 	F.board(FK.s(k, "lf_lacquer"), card * Vector3(0, 0.08, -0.05), Vector3(0.05, 0.17, 0.008), LIME.darkened(0.2), 0, 0.002, 0.0, card.basis * Basis(Vector3.RIGHT, 0.6))
 	W.word(FK.s(k, "lf_lacquer_small"), "RING FOR", card, Vector3(0, 0.138, 0.0066), 0.036, Color(0.13, 0.12, 0.12, 1.0), 0.28)
 	W.word(FK.s(k, "lf_lacquer_small"), "SERVICE", card, Vector3(0, 0.068, 0.0066), 0.036, Color(0.62, 0.13, 0.1, 1.0), 0.28)
-	# the bell: a base, a dome, a button
-	FK.into(FK.s(k, "lf_wood"), Transform3D(Basis(), BELL), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.125, 0.0, HONEY_DARK], [0.125, 0.018], [0.112, 0.03, null, true], [0.0, 0.031]], 28, 0.4))
-	FK.into(br, Transform3D(Basis(), BELL + Vector3(0, 0.03, 0)), func(t: SurfaceTool) -> void:
-		FK.turn(t, FK.curve([[0.1, 0.008, BRASS], [0.099, 0.02], [0.088, 0.05], [0.058, 0.08], [0.02, 0.092], [0.014, 0.094]], 3), 32, 0.2)
-		FK.turn(t, [[0.012, 0.09, BRASS], [0.012, 0.112], [0.024, 0.114, null, true], [0.026, 0.12], [0.02, 0.128], [0.0, 0.13]], 16, 0.6))
+	# (the bell itself is a piece of its own that rings: power_triggers.gd "power_button_bell", stood at BELL)
 
 
 static func counter_solids() -> Array:
 	var hw := COUNTER.x * 0.5
-	return [Barn._box(-hw, hw, CRAWL_H, COUNTER_TOP, -0.48, 0.48), Barn._box(-hw + 0.05, CRAWL[0], 0, CRAWL_H, -0.43, 0.43), Barn._box(CRAWL[1], hw - 0.05, 0, CRAWL_H, -0.43, 0.43),
-		Barn._box(BELL.x - 0.11, BELL.x + 0.11, COUNTER_TOP, COUNTER_TOP + 0.15, BELL.z - 0.11, BELL.z + 0.11)]
+	return [Barn._box(-hw, hw, CRAWL_H, COUNTER_TOP, -0.48, 0.48), Barn._box(-hw + 0.05, CRAWL[0], 0, CRAWL_H, -0.43, 0.43), Barn._box(CRAWL[1], hw - 0.05, 0, CRAWL_H, -0.43, 0.43)]
 
 
 # ---------------------------------------------------------------- the hanging signs

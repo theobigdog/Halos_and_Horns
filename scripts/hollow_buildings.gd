@@ -207,6 +207,7 @@ const KINDS := {
 	"power_lever_floor_medieval": "Floor lever (medieval, pole in a stone block)",
 	"power_button_modern": "Push button (modern, wall box)",
 	"power_button_medieval": "Push button (medieval, carved stone)",
+	"power_button_bell": "Service bell (stands on a counter, rings when pressed)",
 	"power_plate_modern": "Pressure plate, floor (modern: stand on it)",
 	"power_plate_medieval": "Pressure plate, floor (medieval: stand on it)",
 	"power_plate_wall_modern": "Pressure plate, wall (modern: bump into it)",
