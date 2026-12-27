@@ -137,7 +137,7 @@ func _stage() -> void:
 		var a := deg_to_rad(e[0])
 		_place(sin(a) * 6.1, -5.2 - cos(a) * 6.1, 0.0, -5.6, e[1], 0.8 if e[0] != 52.0 else 0.0)
 	_group([
-		["med_lectern", 0.0, -5.75, 180],                                         # the conductor
+		["med_lectern", 0.0, -5.75, 0],                                           # the conductor, who faces them
 		["choir_harp", -7.0, -5.2, 60], ["dungeon/stool", -7.75, -5.35, 0],
 		["band_organ", 6.9, -5.3, 300],                                           # (gives the note; the Great Organ is too much for that)
 		# behind them what makes the thunder
@@ -153,7 +153,7 @@ func _pit() -> void:
 	for e: Array in [[-4.6, 1.5, 0.0], [-3.3, 0.55, -25.0], [-1.7, 0.0, 0.0], [1.7, 0.0, 0.0], [3.3, 0.55, 0.0], [4.6, 1.5, 60.0]]:
 		_place(e[0], e[1], 0.0, 2.5, e[2], 0.75, m.PIT)
 	_group([
-		["choir_music_stand", 0.0, 2.35, 180], ["halloween/bench", 0.0, 1.55, 0],
+		["choir_music_stand", 0.0, 2.35, 0], ["halloween/bench", 0.0, 1.55, 0],
 		["band_violin", -4.1, 0.6, 30], ["band_violin", 2.45, -0.5, 200], ["band_violin", 5.35, 1.0, 80],
 		["band_trumpet", -2.6, -0.4, 15], ["band_tuba", 6.3, 0.2, 300], ["band_bass", 8.4, -1.3, 285], ["band_accordion", 6.0, 2.2, 230],
 		["band_snare", 7.4, 1.4, 270], ["band_bassdrum", 8.2, 0.4, 270],
