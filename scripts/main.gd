@@ -2213,15 +2213,11 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	body.add_to_group("ice")
 	var mi := MeshInstance3D.new()
 	if p.get("oval", false) and not p.has("round"):   # (a pond's: no corners to hide under its banks)
-		var cs := CollisionShape3D.new()
-		var rim := PackedVector3Array()
+		var rim := PackedVector2Array()
 		for i in 48:
-			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
-			rim.append(at)
-			rim.append(at - Vector3(0, sz.y, 0))
-		var hull := ConvexPolygonShape3D.new()
-		hull.points = rim
-		cs.shape = hull
+			rim.append(Vector2(cos(TAU * i / 48.0) * sz.x, sin(TAU * i / 48.0) * sz.z) * 0.5)
+		for cs in GroundBlock.Outline.shapes([rim], -sz.y * 0.5, sz.y * 0.5):   # (in slices: a crate fell into one 48-cornered sheet, Dec 26)
+			body.add_child(cs)
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.5
 		disc.bottom_radius = 0.5
@@ -2230,7 +2226,6 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 		disc.rings = 1
 		mi.mesh = disc
 		mi.scale = Vector3(sz.x, 1.0, sz.z)
-		body.add_child(cs)
 	else:
 		WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()

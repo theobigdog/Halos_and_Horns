@@ -40,6 +40,7 @@ const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
@@ -1684,6 +1685,7 @@ func _sync_shape() -> void:
 # movement to show for it. Being moved out of a nook takes this (unstick.gd): somebody sitting still as a prop in one,
 # however tight, is hiding, not stuck.
 const STRUGGLE_FOR := 1.0
+const WRIGGLE_FOR := 0.3   # s of it, and a body held fast in a notch comes loose (unstick.gd wriggle; first guess)
 const STRUGGLE_REST := 3.0
 var _struggled := 0.0
 var _struggle_rest := 0.0
@@ -1708,6 +1710,8 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 	_struggle_rest = 0.0
 	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
+		if _struggled >= WRIGGLE_FOR and _shove == null and _ladder.is_empty() and Engine.get_physics_frames() % 6 == 0:
+			global_position += Unstick.wriggle(self, shape_node, move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y))
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
 
@@ -2494,16 +2498,16 @@ func _check_bumps(before: Vector3) -> void:
 		var col := get_slide_collision(i)
 		var thing := col.get_collider()
 		var n := col.get_normal()
-		if thing == null or absf(n.y) > 0.5:
-			continue   # floors and ceilings don't count
+		# (floors and ceilings don't count: but what is too steep to walk up is no floor. An angel's round foot meets a fiddle on
+		# the ground at just such a slant, and it stopped them dead: Dec 26)
+		if thing == null or n.y < -0.5 or n.y > cos(floor_max_angle) + 0.001:
+			continue
 		if thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
 			if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
 				_bump_ready[thing] = t + SwingGate.TELL
 				thing.get_parent().leaned(global_position)
 			continue
-		var is_prop: bool = thing.is_in_group("prop") and thing.has_meta("prop_index")
-		var disguised: bool = str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
-		if not is_prop and not disguised:
+		if not (thing.is_in_group("prop") and thing.has_meta("prop_index")) and not _in_disguise(thing):
 			continue
 		var into := -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized())
 		if into < BUMP_MIN or t < _bump_ready.get(thing, 0.0):
@@ -2513,6 +2517,15 @@ func _check_bumps(before: Vector3) -> void:
 		bumped.emit(thing, push)
 	if _bump_ready.size() > 40:
 		_bump_ready.clear()
+
+
+static func _in_disguise(thing: Object) -> bool:
+	return str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
+
+
+# A loose prop, or somebody who looks like one: whatever goes for the one goes for the other.
+static func _loose(thing: Object) -> bool:
+	return thing is Node and ((thing as Node).is_in_group("prop") or _in_disguise(thing))
 
 
 # Jump as if the key was just pressed (bots).
@@ -2534,6 +2547,7 @@ var _on_ice := false
 var _step_lift := 0.0             # how far below its spot our body still shows after a step up (catching up)
 var _pivot_base := 0.0
 const STEP_HEIGHT := 0.5          # walk straight up stairs, curbs and ledges this high (structures only; first guess)
+const LOW_THING := 0.3            # ...and over a loose thing (a prop, or a demon who looks like one) no higher than this (first guess)
 const SEAM_LIFT := 0.03           # ...and over a seam a hair proud of the floor (two pieces a mm or two apart)
 var _slip_cooldown := 0.0
 const ICE_GRIP := 0.12            # ice: this much of the normal grip (first guess)
@@ -2545,6 +2559,8 @@ var _struck_down := false
 
 # Walking into a stair, curb or low ledge (Ted, Nov 20): if it's part of the map (not a prop or a
 # player) and there's room on top, step up onto it instead of stopping.
+# Something loose is pushed along (_check_bumps), and stepped over if it lies low: a fiddle jammed in a doorway kept everybody
+# out (Dec 26). Props and disguises alike: a disguise used to be stepped onto and the real one not, and that told them apart.
 func _try_step_up(wanted: Vector3, delta: float) -> void:
 	var blocker = null
 	for i in get_slide_collision_count():
@@ -2555,8 +2571,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		# move_and_slide and no step to us. A curb 10 cm high stopped everybody dead: Dec 24)
 		if c.get_normal().y < cos(floor_max_angle) + 0.001:
 			blocker = c.get_collider()
-	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop") or (blocker as Node).has_meta("no_step"):
-		return   # props and players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
+	if blocker == null or not _loose(blocker) and not blocker is StaticBody3D or (blocker as Node).has_meta("no_step"):
+		return   # players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
 	var xf := global_transform
@@ -2570,7 +2586,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 	var wall := KinematicCollision3D.new()
 	var along := test_move(up_xf, ahead, wall)
 	if along:   # (pressed against a wall beside the step: up it along the wall; Dec 24, a curb under a window)
-		ahead = ahead.slide(Vector3(wall.get_normal().x, 0.0, wall.get_normal().z).normalized())
+		var beside := Vector3(wall.get_normal().x, 0.0, wall.get_normal().z)
+		ahead = ahead.slide(beside.normalized()) if beside.length() > 0.001 else Vector3.ZERO   # (held from above or below: no way along it)
 		if ahead.length() < 0.05 or test_move(up_xf, ahead):
 			return   # still blocked up there: too tall to step onto
 	var over := up_xf.translated(ahead)
@@ -2586,6 +2603,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 			return   # nothing flat to stand on
 	var dest := over.origin + land.get_travel()
 	var rise := dest.y - global_position.y
+	if rise > LOW_THING and _loose(land.get_collider()):
+		return   # (too high to step onto)
 	if rise < 0.02:
 		# (Dec 20, Ted: a disco ball rolled one way along Muffy's Town's road but not back. Two road pieces set a mm
 		# or two apart in height: a disguise's flat-bottomed box or cylinder catches the higher one's edge, and that
