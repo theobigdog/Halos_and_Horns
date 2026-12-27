@@ -25,8 +25,8 @@ creative_saves 186 179
 darkhouse 21 20
 darkhouse_day 65 24
 dec22_props 71 18
-decoy_net.sh 46 75
-decoy_net.sh:relay 46 95
+decoy_net.sh 96 100
+decoy_net.sh:relay 96 120
 demon_skills 27 25
 drop 29 29
 dungeon 24 13

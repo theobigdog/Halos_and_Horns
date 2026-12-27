@@ -124,6 +124,11 @@ func _walkers(p, t: float, abe: bool) -> void:
 	for from: float in [38.0, 53.5]:
 		if _once("off at %.0f" % from, t > from) and is_instance_valid(p.minion):
 			p.minion.walk_to(p.minion.global_position + Vector3(40, 0, 0))
+			if from > 50.0:   # (one touch and no more: over a slow line a guest's leans on it till the host's word comes, and shoves it again, real or not)
+				var m = p.minion
+				m.bumped.connect(func(_thing: Node, _push: Vector3) -> void:
+					m.stop()
+					m._fidget_timer = INF)
 		if _once("stop at %.0f" % from, t > from + WALKS) and is_instance_valid(p.minion):
 			p.minion.stop()
 			p.minion._fidget_timer = INF
@@ -186,7 +191,7 @@ func _place_them(ben: int, cal: int, t: float) -> void:
 			main.net.teleport_player(1, e[1])
 			main.net.teleport_player(ben, e[2])
 			for id: int in [1, ben]:
-				main.net.peers[id]["hatred"] = main.net.HATRED_MAX_MIRROR   # (a decoy each time is more than they'd have it for)
+				main.net._minion_gone(id, true)   # (one at a time: sent out beside the last one, the new one goes with that)
 	if _once("hard", t > 45.5):
 		for who: String in LOOKS["pass"][2]:
 			if who.ends_with("fridge"):
