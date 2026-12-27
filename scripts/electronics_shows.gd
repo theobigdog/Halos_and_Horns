@@ -303,7 +303,7 @@ vec3 desktop(vec2 p, float t, float w) {
 	c = mix(c, vec3(1.0), says(q - vec2(0.02, 0.278), 0.034, T[SOULS THIS WEEK], w));
 	for (int i = 0; i < 7; i++) {
 		float x = -0.335 + 0.108 * float(i);
-		float up = 0.12 + 0.12 * hash2(vec2(float(i), 2.0)) + 0.022 * sin(t * 0.9 + float(i) * 1.7);
+		float up = 0.11 + 0.095 * hash2(vec2(float(i), 2.0)) + 0.018 * sin(t * 0.9 + float(i) * 1.7);
 		float dn = 0.07 + 0.13 * hash2(vec2(float(i), 8.0)) + 0.020 * sin(t * 1.1 + float(i) * 2.3);
 		ink(c, vec3(0.93, 0.66, 0.16), box(q - vec2(x - 0.020, -0.225 + up), vec2(0.018, up), 0.004), w);
 		ink(c, vec3(0.83, 0.20, 0.14), box(q - vec2(x + 0.022, -0.225 + dn), vec2(0.018, dn), 0.004), w);
