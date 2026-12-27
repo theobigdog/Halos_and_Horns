@@ -5,6 +5,8 @@ tests/test_sounds.gd. They play through "SFX bright", which keeps their highs (S
 Made by tools/sound_lab (render.py, level.py, ship.py); each is about as long as the sound it replaced (Fear rings 1 s longer) and at
 most as loud, for the same volume in the game (Fear: 6 dB louder; the giggles 4 dB, like the other angel taunts). fire_burn, fly_loop, vacuum_suck and vacuum_caught go round without
 a seam.
+counter_bell is one stroke of a real bell: "Bike bell 1" by pallen33, freesound.org 405628, public domain (CC0 1.0), cut by
+tools/sound_lab/counter_bell.py. https://freesound.org/people/pallen33/sounds/405628/
 Most are built (modeled voices, shaped noise, struck metal). angel_laugh_b, distress_b and the angel_giggle_ files were performed by
 a voice model from a description, nobody's own voice (Qwen3-TTS VoiceDesign, Apache-2.0). The giggles are several takes of one taunt
 ("Tee-hee-hee"): the game plays another one each time (tools/sound_lab/giggle_takes.py and giggles.py made them).

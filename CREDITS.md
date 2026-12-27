@@ -31,4 +31,6 @@ giggles, and one of the demons' yelps) were performed by the same AI voice model
 "Frankensnare" by Karoryfer Samples. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
 `assets/band/README.txt`.
 
+The service bell on a counter is one stroke of a real bell: "Bike bell 1" by pallen33 (freesound.org, sound 405628), **CC0 1.0** (public domain).
+
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

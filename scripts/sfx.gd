@@ -24,6 +24,7 @@ const FILES := [
 	"angel_trumpet_a", "angel_laugh_b", "angel_whistle_a", "angel_sing_song_a", "angel_signature_a",
 	"angel_giggle_a", "angel_giggle_b", "angel_giggle_c", "angel_giggle_d", "angel_giggle_e", "angel_giggle_f", "angel_giggle_g",
 	"demon_laugh_a", "demon_whistle_a", "demon_wolf_whistle_a", "demon_over_here_a", "demon_signature_a",
+	"counter_bell",
 	"dash", "kick", "word_a", "throw_book", "impact_book", "impact_vacuum",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",

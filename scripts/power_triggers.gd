@@ -21,8 +21,8 @@
 #
 # Sounds (Ted, Dec 14: "way too loud... quietly and brief, and less jarring"): a lever a soft click, a plate a soft
 # click-thunk, a button almost nothing, a pull a small click (the bell pull a faint muffled bell), a wheel a quiet
-# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS; the bell pull's is a
-# file, sfx.gd), levels measured against the doors' and
+# squeak and hiss while it turns. Made in code here (`_make_sound`, SOUNDS; the bell pull's and the service bell's are
+# files, sfx.gd), levels measured against the doors' and
 # the E actions' quiet sounds (peak and loudest-50-ms RMS, with each player's volume_db).
 extends Node3D
 
@@ -403,7 +403,7 @@ const SOUNDS := {
 	"lever_o": [-12.5, 0.42],   # the same in iron on oak: a duller, woodier click
 	"button_m": [-20.0, 0.36],  # barely there: a tiny tick in, a tinier one out
 	"button_o": [-22.0, 0.36],
-	"button_bell": [-13.0, 1.9],   # the service bell: one clear ding that takes its time to die away
+	"button_bell": [-8.0, 1.9],   # the service bell: one clear ding that takes its time to die away (a recording)
 	"plate_m": [-15.0, 0.3],    # a soft, damped click-thunk (no ring: it rang like a tapped tray before)
 	"plate_o": [-15.0, 0.32],   # stone settling in its well
 	"pull_m": [-16.0, 0.5],     # a small click down and back
@@ -431,7 +431,7 @@ func _play() -> void:
 		add_child(_snd)
 	var nm := _sound_name()
 	if not _sounds.has(nm):
-		_sounds[nm] = Sfx.file("switch_pull_o") if nm == "pull_o" else _make_sound(nm)
+		_sounds[nm] = Sfx.file("switch_pull_o") if nm == "pull_o" else Sfx.file("counter_bell") if nm == "button_bell" else _make_sound(nm)
 	_snd.position = to_local(reach_point())
 	Sfx.put(_snd, _sounds[nm])
 	_snd.volume_db = sound_db(nm)
@@ -465,13 +465,6 @@ static func _make_sound(nm: String) -> AudioStreamWAV:
 		"button_o":
 			_knock(b, 0.0, [1100.0, 2100.0], 360.0, 1.0, 2500.0, rng)
 			_knock(b, 0.27, [950.0], 360.0, 0.5, 2500.0, rng)
-		"button_bell":
-			_knock(b, 0.0, [2050.0], 240.0, 0.16, 2600.0, rng)      # (the plunger, and the clapper on the rim)
-			for e: Array in [[2093.0, 1.0, 2.6], [2099.5, 0.7, 2.9], [5480.0, 0.26, 7.0], [1046.0, 0.12, 4.0], [8720.0, 0.07, 16.0]]:   # the cup: two close tones that beat, and what rings over them
-				for i in b.size():
-					var t := float(i) / RATE - 0.03
-					if t > 0.0:
-						b[i] += 0.5 * e[1] * sin(TAU * e[0] * t) * exp(-e[2] * t) * minf(t / 0.0012, 1.0)
 		"plate_m":
 			_knock(b, 0.0, [150.0, 235.0], 75.0, 1.0, 380.0, rng)   # (the plate going down on its stops: a dull thunk)
 			_knock(b, 0.008, [1700.0], 320.0, 0.35, 2500.0, rng)    # (and a small click in it)
