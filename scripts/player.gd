@@ -645,8 +645,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		_throw_cooldown = 0.3   # don't fire on the click that grabs the mouse
+		_throw_cooldown = 0.3   # don't fire on the click that brings the window back (mouse_hold.gd takes the mouse once it is let go)
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -704,25 +703,40 @@ func _unhandled_input(event: InputEvent) -> void:
 # that isn't movement (a teleport, a portal, the host putting you back) is drawn at once, never glided.
 # tests/test_fall_smooth.gd measures it.
 const SMOOTH_MAX := 3.0        # m in one step: more than that is a jump, not a glide
+# Up a stair we trail the step (_step_lift, _step_ahead) and the view its own bob and lag (the spring's height): those are drawn between the
+# steps too. Until Dec 26 only the move itself was, so with every stair the picture fell back a whole step and shot up again
+# ("awful stuttering when I run up some stairs"): tests/test_stairs_smooth.gd.
 var _tick_from := Vector3.ZERO
 var _tick_to := Vector3.ZERO
+var _trail_from := Vector3.ZERO     # what we trailed by before the last step, and after it
+var _trail_to := Vector3.ZERO
+var _spring_from := 0.0
+var _spring_to := 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_smooth.position = Vector3.ZERO   # (each step starts from where we really are)
+	spring.position.y = _spring_to
 	var from := global_position
+	_trail_from = _step_ahead + Vector3.UP * _step_lift
+	_spring_from = _spring_to
 	_physics_step(delta)
 	_tick_from = from
 	_tick_to = global_position
+	_trail_to = _step_ahead + Vector3.UP * _step_lift
+	_spring_to = spring.position.y
 
 
 func _process(_delta: float) -> void:
 	var at := global_position
 	if not at.is_equal_approx(_tick_to) or _tick_from.distance_to(_tick_to) > SMOOTH_MAX:
 		_smooth.position = Vector3.ZERO   # (moved since the step, or a jump: as it is)
+		spring.position.y = _spring_to
 		return
-	var back := (_tick_from - _tick_to) * (1.0 - Engine.get_physics_interpolation_fraction())
+	var left := 1.0 - Engine.get_physics_interpolation_fraction()
+	var back := (_tick_from - _tick_to + _trail_from - _trail_to) * left + _step_ahead   # (_step_lift itself is on the body and the pivot)
 	_smooth.position = global_transform.basis.inverse() * back   # (we only ever turn about up: exact)
+	spring.position.y = lerpf(_spring_to, _spring_from, left)
 
 
 func _physics_step(delta: float) -> void:
@@ -1004,8 +1018,9 @@ func _physics_step(delta: float) -> void:
 	_note_struggle(delta, global_position - pos_before)
 	_ride_check()
 	# (stepping up pops us up a little: the camera and body catch up smoothly)
+	_step_ahead = _step_ahead.move_toward(Vector3.ZERO, delta * STEP_AHEAD_BACK)
 	if _step_lift < 0.0:
-		_step_lift = minf(_step_lift + delta * 3.0, 0.0)
+		_step_lift = minf(_step_lift + delta * maxf(-_step_lift * STEP_CATCH_UP, 3.0), 0.0)
 		visual_root.position.y = _step_lift
 		pivot.position.y = _pivot_base + _step_lift - _pivot_low
 	_slip_cooldown = maxf(_slip_cooldown - delta, 0.0)
@@ -2598,7 +2613,10 @@ var outfits := {}                 # "angel"/"demon" -> outfit (characters.gd), s
 var _rig: Node3D                  # our body's animation player (character_rig.gd), in body form
 var _on_ice := false
 var _step_lift := 0.0             # how far below its spot our body still shows after a step up (catching up)
+var _step_ahead := Vector3.ZERO   # and how far behind it, level: a step up sets us a little further on than we'd have run
 var _pivot_base := 0.0
+const STEP_CATCH_UP := 14.0       # of what is left, a second: how fast we catch up with a step (never slower than 3 m/s; first guess)
+const STEP_AHEAD_BACK := 1.5      # m/s (first guess)
 const STEP_HEIGHT := 0.5          # walk straight up stairs, curbs and ledges this high (structures only; first guess)
 const LOW_THING := 0.3            # ...and over a loose thing (a prop, or a demon who looks like one) no higher than this (first guess)
 const SEAM_LIFT := 0.03           # ...and over a seam a hair proud of the floor (two pieces a mm or two apart)
@@ -2671,10 +2689,13 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 			velocity.x = wanted.x
 			velocity.z = wanted.z
 		return
+	var ran := global_position + flat * delta
+	_step_ahead = (_step_ahead + Vector3(ran.x - dest.x, 0.0, ran.z - dest.z)).limit_length(0.25)
 	global_position = dest
 	velocity.x = wanted.x
 	velocity.z = wanted.z
 	_step_lift = maxf(_step_lift - rise, -STEP_HEIGHT)
+	_cam_y += rise   # (the view comes up with our body as it is drawn: it doesn't trail this step a second time)
 
 
 # Pressed at a slant against a flat side, the engine now and then stops us dead instead of letting us slide along it, for one step or

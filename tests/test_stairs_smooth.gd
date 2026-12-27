@@ -1,6 +1,6 @@
 # Running up and down stairs is one even glide on your own screen (Dec 26: "awful stuttering when I run up some stairs as a demon").
 #   godot --headless --fixed-fps 144 -s res://tests/test_stairs_smooth.gd       (-- --role=demon --kind=garden_steps --log)
-# A real player runs straight up a flight with the key held, and down it again. On every frame that is DRAWN it is noted where the view
+# A real player goes straight up a flight with the key held, walking and running. On every frame that is DRAWN it is noted where the view
 # is, where our own body is, and how high the body stands in the view. Climbing, neither may ever go down again, no picture may
 # leap, and the body may not bob up and down in the view.
 extends SceneTree
