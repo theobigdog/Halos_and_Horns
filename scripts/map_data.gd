@@ -807,7 +807,7 @@ const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wal
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
 const SKIES := ["gold_morning", "high_noon"]   # (bright_days.gd has their colors and names)
-const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
+const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp", "haven"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 
