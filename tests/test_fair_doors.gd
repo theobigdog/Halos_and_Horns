@@ -348,6 +348,7 @@ func _run() -> void:
 	await frames(60)
 	check(plate._t < 0.05, "...then up again")
 
+	await _angel_hosts()
 	await _walled()
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
@@ -453,6 +454,73 @@ func _nobody_there(doors: Array, X: Array) -> void:
 	for d in doors:
 		d.set_open(false, true)
 	await frames(5)
+
+
+class Hosting extends RefCounted:   # (as much of net_game.gd as a copy on the host asks for)
+	var main
+	func is_unseen(n: Node) -> bool:
+		return n.get("_vanished") == true
+
+
+# An angel who hosts has the body of somebody invisible in their game, by which hits are judged; nobody else has. They are to notice nothing of it
+# either (Dec 27): not with their feet, nor their camera, nor by a plate that stays down.
+func _angel_hosts() -> void:
+	player.unpossess()
+	player.set_role("angel")
+	var host := Hosting.new()
+	host.main = main
+	for type: String in ["barrel", ""]:
+		var who := type if type != "" else "a demon in their own body"
+		var other: Node3D = load("res://scripts/remote_player.gd").new()
+		other.eid = 78
+		other.snap = true
+		other.net = host
+		main.add_child(other)
+		var walked := func() -> float:
+			body_at(Vector3(10, 0, -16))
+			await frames(5)
+			go(1.0)
+			await frames(60)
+			player.test_input = {}
+			return player.global_position.z
+		other.apply_state(Vector3(10, 0, -14), 0.0, type, "demon")
+		await frames(5)
+		var stopped: float = await walked.call()
+		other.vanish(60.0)
+		player._pinned_by[other] = true   # (they were on their way past them just then: clear of them, that is over, and nothing else)
+		var gone: float = await walked.call()
+		gone = minf(gone, await walked.call())
+		check(stopped < -14.2 and gone > -13.0, "%s, invisible, stands in the way of an angel who hosts: who walks right through (to %.1f; seen, they stop at %.1f)" % [who, gone, stopped])
+		# right behind us, where our camera is if we look at ourselves
+		player.toggle_view()
+		body_at(Vector3(10, 0, -16))
+		await frames(60)
+		var back: Vector3 = player.spring.global_basis.z
+		var clear: float = player.spring.spring_length
+		var there: Vector3 = player.spring.global_position + Vector3(back.x, 0, back.z).normalized() * 1.6 + Vector3.DOWN * 0.5   # (in mid-jump: it looks over their heads)
+		other.show_again()
+		other.apply_state(there, 0.0, type, "demon")
+		await frames(60)
+		var near: float = player.spring.spring_length
+		other.vanish(60.0)
+		await frames(90)
+		check(near < clear - 0.5 and absf(player.spring.spring_length - clear) < 0.05, "...and their camera looks through them (%.2f m back; %.2f with nobody there, %.2f with somebody to be seen)" % [player.spring.spring_length, clear, near])
+		player.toggle_view()
+		# on a plate
+		var plate: Node3D = Power.links[3]["triggers"][0]
+		other.show_again()
+		other.apply_state(plate.global_position, 0.0, type, "demon")
+		await frames(40)
+		var down: float = plate._t
+		other.vanish(60.0)
+		await frames(60)
+		var up: float = plate._t
+		other.show_again()
+		await frames(40)
+		check(down > 0.9 and up < 0.05 and plate._t > 0.9, "...nor does a plate stay down under them (%.2f; seen %.2f, and seen again %.2f)" % [up, down, plate._t])
+		other.free()
+		await frames(5)
+	player.set_role("demon")
 
 
 # A gate against bare rock can't open to anything: it isn't offered (The Undercroft's way in had two, Dec 24). One that hangs free is.

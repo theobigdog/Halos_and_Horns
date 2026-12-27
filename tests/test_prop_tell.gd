@@ -595,6 +595,26 @@ func _stacked() -> void:
 		if not table:
 			check(player.global_position.distance_to(at) > 1.5, "...and he can walk on (%.1f m)" % player.global_position.distance_to(at))
 		await clear(them + low)
+	# he can't be seen any more, or is himself again (Dec 27: whoever lay on him stayed up there, over nothing)
+	for how: String in ["turns invisible", "drops the disguise"]:
+		var low := LANES.map(func(z): return _other_as("barrel", Vector3(-10, 0, z)))
+		await frames(3)
+		var them := [real("crate", Vector3(-10, tall + 0.003, LANES[0])), decoy("crate", Vector3(-10, tall, LANES[1]))]
+		player.global_position = Vector3(-10, tall + 0.02, LANES[2])
+		await hide_as("crate", Vector3(-10, tall, LANES[2]))
+		them.append(player)
+		await frames(20)
+		var watching := watch.bind(them, 240)
+		for r in low:
+			if how == "turns invisible":
+				r.unseen_for = 30.0
+			else:
+				r.apply_state(r.global_position, 0.0, "", "demon")
+		var ways: Array = await watching.call()
+		same("he %s" % how, ways, 0.12, 0.04, 0.12, who)
+		if not table:
+			check(ways[0][-1].origin.y < ways[0][0].origin.y - 0.9, "(...and down it came)")
+		await clear(them + low)
 	# it lies across two of them, and one goes: nothing is under its middle, and the other still has an edge of it. Off it tips, or it stays
 	tall = PropLib.height("crate")
 	for how: Array in [["walks", -0.05, 80], ["slowly", -0.02, 150]]:

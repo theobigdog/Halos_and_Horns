@@ -69,11 +69,12 @@ func away_from(at: Vector3) -> int:
 
 
 # Our own player (`player`), or a prop knocked about here, ran into it: here if this game decides, or else the host is asked.
-func leaned(at: Vector3, player := true) -> void:
+# (`by_decoy`: not we but our minion. Dec 27: the host looked for us at the gate, and it stayed shut.)
+func leaned(at: Vector3, player := true, by_decoy := false) -> void:
 	if _decides():
 		pushed_from(at, 1 if player else 0)
 	else:
-		_main().net.on_local_swing(key())
+		_main().net.on_local_swing(key(), by_decoy)
 
 
 # Offline, or on the host: somebody (`id`; 0: a knocked prop) at `at` pushed against it. (Coming back, it only goes the way it

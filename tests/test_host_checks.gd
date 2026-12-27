@@ -796,6 +796,22 @@ func _told() -> void:
 	for i in 20:
 		net.swing_ask(gate.key())
 	check(wire.sent.is_empty(), "...asking again and again does nothing more")
+	# their minion runs into it, and they are far off (Dec 27: the host looked for them there, and it stayed shut)
+	gate.go(0, true)
+	gate._due = []
+	net.peers[8]["pos"] = Vector3(24, 0, 40)
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "a gate doesn't open for a minion that isn't there")
+	net.minions[8] = {"pos": Vector3(24, 0, 31), "eid": 80}
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for one that is 5 m away")
+	net.minions[8]["pos"] = Vector3(24, 0, 27)
+	net.swing_ask(gate.key())
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for whoever sent it out, who is 14 m away")
+	net.swing_ask(gate.key(), true)
+	gate._physics_process(0.2)
+	check(gate.way == 1, "...but for one that runs into it, away from where the host has the minion")
+	net.minions.erase(8)
 	main.net = null
 	stands.free()
 	# claims of a hit

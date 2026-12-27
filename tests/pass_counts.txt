@@ -35,7 +35,7 @@ edges 36 68
 effects 105 48
 even_pictures 6 40
 faces 852 685
-fair_doors 99 25
+fair_doors 132 25
 fall_net.sh 6 57
 fall_net.sh:relay 6 73
 fall_smooth 10 23
@@ -54,7 +54,7 @@ home_facing 77 20
 honest_moves 72 173
 honest_things 235 200
 hoop_play 63 45
-host_checks 126 39
+host_checks 133 39
 hot_tub 16 60
 hud_relics 46 23
 kitchen 29 11
@@ -96,7 +96,7 @@ portals 34 106
 power 71 31
 practice_start 39 106
 prop_fit 47 32
-prop_tell 651 125
+prop_tell 657 125
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
 props 124 46

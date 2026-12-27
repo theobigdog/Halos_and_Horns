@@ -65,10 +65,10 @@ for who in host Ben Cal; do
 		check "on $who's screen, ${what#*:} go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 	check "...and they did go" "seen $who host real barrel | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who angel real crate | awk '{ok = \$6 > 0.8} END {exit !ok}' && seen $who lies real crate | awk '{ok = \$7 < -0.9} END {exit !ok}'"
-	# (walking is by each game's own steps: a step sooner or later, and it meets what it runs into a little otherwise. And on top of books
-	# that slide off under both, Ben slips off their edge by himself, tipping.gd, and his decoy doesn't)
-	for what in "Abe:Abe, a crate, and his decoy walk into a crate each, they" "crate:...and the two crates" "Ben:Ben, a barrel, and his decoy walk into books, they" "books:...and the books"; do
-		line=$(same $who walk ${what%%:*} disguise $([ ${what%%:*} = Ben ] && echo 0.75 || echo 0.25))
+	# (walking is by each game's own steps: a step sooner or later, and it meets what it runs into a little otherwise. How far Ben and
+	# his decoy get is not compared: on top of books that slide off he tips over their edge by himself, tipping.gd, and it doesn't)
+	for what in "Abe:Abe, a crate, and his decoy walk into a crate each, they" "crate:...and the two crates" "books:Ben, a barrel, and his decoy walk into books: the books"; do
+		line=$(same $who walk ${what%%:*} disguise 0.25)
 		check "on $who's screen, ${what#*:} go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 	for one in Abe Ben decoy; do

@@ -164,6 +164,8 @@ func vanish(seconds := 7.0) -> void:
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
+	else:
+		_let_us_by(true)
 
 
 static func _here() -> float:
@@ -245,6 +247,19 @@ func _unvanish() -> void:
 		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
+	_let_us_by(false)
+
+
+# The host's copy keeps its body (hits are judged by it), but an angel who hosts walks and looks right through it, as every other
+# angel does (Dec 27: they bumped into somebody who wasn't to be seen).
+func _let_us_by(on: bool) -> void:
+	if snap and net != null and is_instance_valid(net.main.player):
+		net.main.player.let_by(self, on)
+
+
+func _exit_tree() -> void:
+	if _vanished:
+		_let_us_by(false)
 
 
 func _rebuild() -> void:

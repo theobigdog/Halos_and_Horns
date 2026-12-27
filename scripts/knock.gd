@@ -655,7 +655,7 @@ func _thump(loudness: float) -> void:
 # one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart.)
 func push_gate(leaf: Node, speed: float) -> void:
 	if _as == null and speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
-		leaf.get_parent().leaned(pos, by_hand)
+		leaf.get_parent().leaned(pos, by_hand, by_hand and prop.get_parent().get("possessed_type") == null)
 
 
 # A player who is one (shoved.gd) has just been stopped by something of the map's, and not always where the prop would be:

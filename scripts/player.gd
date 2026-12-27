@@ -425,7 +425,7 @@ func _roof_low() -> float:
 	var space := get_world_3d().direct_space_state
 	var want := _pivot_base + _step_lift
 	var from := global_position + Vector3.UP * minf(_form_height * 0.5, want * 0.5)
-	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP + 0.5), 1, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP + 0.5), 1, _not_us())
 	var hit := space.intersect_ray(q)
 	_over_room = INF
 	if hit.is_empty() or _is_thing(hit["collider"]):
@@ -498,7 +498,7 @@ func _update_boom(delta: float) -> void:
 	if brushing < Brush.THICK:   # (out of a big bush, as ever; not when we're pushing through one)
 		q.collision_mask |= Brush.THICK_LAYER
 		q.collide_with_areas = true
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	var space := get_world_3d().direct_space_state
 	var r := space.cast_motion(q)
 	# (through a window's open leaves: walking along a wall under one, the view shot in to our head and out again at every
@@ -516,7 +516,7 @@ func _update_boom(delta: float) -> void:
 		q.transform.origin = from
 		if _seen_through.is_empty() or _seen_through[-1] in q.exclude:
 			break
-		q.exclude = [get_rid()] + _seen_through
+		q.exclude = _not_us() + _seen_through
 		r = space.cast_motion(q)
 	var target := cam_back * (r[0] if r.size() > 0 else 1.0)
 	# (a sweep takes no notice of what it already touches where it starts: a thin prop flush against a wall saw the world from
@@ -1013,7 +1013,7 @@ func _physics_step(delta: float) -> void:
 	_on_ice = false
 	if is_on_floor():
 		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.4)
-		q.exclude = [get_rid()]
+		q.exclude = _not_us()
 		var under := get_world_3d().direct_space_state.intersect_ray(q)
 		_on_ice = not under.is_empty() and under["collider"] is Node and (under["collider"] as Node).is_in_group("ice")
 	if _shove == null:
@@ -1247,7 +1247,7 @@ func let_past(b: PhysicsBody3D) -> void:
 func _let_go_through() -> void:
 	for b in _went_through:
 		if is_instance_valid(b) and not _pinned_by.has(b):
-			remove_collision_exception_with(b)
+			_feel(b)
 	_went_through.clear()
 
 
@@ -1426,7 +1426,7 @@ var _hangs := 0.0             # m its far side hangs down past the edge it goes 
 # How far below our foot the ground is, under that corner of it.
 func _room_under(corner: Vector3) -> float:
 	var from := Vector3(global_position.x + corner.x, global_position.y + 0.1, global_position.z + corner.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, _not_us())
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return maxf(global_position.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
 
@@ -1601,7 +1601,7 @@ func _slides(b: Basis, move: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape_node.shape
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	q.motion = move
 	q.transform = Transform3D(b, global_position + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
 	var r := get_world_3d().direct_space_state.cast_motion(q)
@@ -1931,7 +1931,7 @@ func _pose_clear(b: Basis, at: Vector3) -> bool:
 	q.shape = shape_node.shape
 	q.transform = Transform3D(b, at + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var c: Object = hit.get("collider")
 		if c is CharacterBody3D or not c is PhysicsBody3D:
@@ -1948,7 +1948,7 @@ func _ahead(b: Basis, at: Vector3, motion: Vector3) -> float:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape_node.shape
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	q.motion = motion
 	var best := 0.0
 	for lift: float in [FIT_LIFT, STEP_HEIGHT * 0.5]:
@@ -2004,7 +2004,7 @@ func _try_ledge_grab() -> void:
 	# Feel for the top of the wall, just past its face, from hand height down to the waist.
 	var over := feet - wall_n * 0.45
 	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + reach), over + Vector3.UP * (h * 0.45), 1)
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	var top := space.intersect_ray(q)
 	if top.is_empty() or top["normal"].y < 0.7:
 		return
@@ -2013,7 +2013,7 @@ func _try_ledge_grab() -> void:
 		return   # that's just a step
 	# Room to stand up there?
 	var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.1), 1)
-	room.exclude = [get_rid()]
+	room.exclude = _not_us()
 	if not space.intersect_ray(room).is_empty():
 		return
 	# The way up and over must be open (Ted, Dec 6: a flying dash pulled him through the chapel's roof, and through a
@@ -2022,9 +2022,9 @@ func _try_ledge_grab() -> void:
 	# nothing over our head on the way up, and nothing between us and the ledge at its height (a wall that carries
 	# on upward, a roof).
 	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
-	climb.exclude = [get_rid()]
+	climb.exclude = _not_us()
 	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, collision_mask)   # (our body goes this way: a net stops it too)
-	across.exclude = [get_rid()]
+	across.exclude = _not_us()
 	if not space.intersect_ray(climb).is_empty() or not space.intersect_ray(across).is_empty():
 		return
 	# ...and the body itself must have room where it lands (Dec 20: "My brother was able to clip right through the
@@ -2172,7 +2172,7 @@ func _mount_from_top(g: Dictionary, face: float, lat: float) -> bool:
 	lat = clampf(lat, -float(f["half_w"]) * 0.5, float(f["half_w"]) * 0.5)
 	var to: Vector3 = (f["base"] as Vector3) + (f["a"] as Vector3) * s + (f["n"] as Vector3) * (float(f["stand"]) + _body_radius()) + (f["right"] as Vector3) * lat
 	var room := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.1, to + Vector3.UP * Bodies.height_for(role), 1)
-	room.exclude = [get_rid()]
+	room.exclude = _not_us()
 	if not get_world_3d().direct_space_state.intersect_ray(room).is_empty():
 		return false
 	f["s"] = s
@@ -2263,7 +2263,7 @@ func _step_off_top(g: Dictionary) -> bool:
 	for d: float in g["exits"]:
 		var p: Vector3 = top - (g["n"] as Vector3) * d
 		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.9, 1)
-		q.exclude = [get_rid()]
+		q.exclude = _not_us()
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
 			continue
@@ -2271,7 +2271,7 @@ func _step_off_top(g: Dictionary) -> bool:
 		if land.y < top.y - 0.8 or land.y > top.y + 0.95:
 			continue
 		var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.05), 1)
-		room.exclude = [get_rid()]
+		room.exclude = _not_us()
 		if not space.intersect_ray(room).is_empty():
 			continue
 		_let_go()
@@ -2518,7 +2518,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 			passed_by(p)
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
-	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
+	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, _not_us())
 	var between := get_world_3d().direct_space_state.intersect_ray(way) if is_inside_tree() and cam_from.distance_to(way.to) > 0.01 else {}
 	if not between.is_empty() and not _is_thing(between["collider"]):
 		form_changed.emit()
@@ -2726,9 +2726,12 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 # Dec 26) also found the old floor beside a bolt, a bumper or a lamp's foot, so they were "climbed" and slid off again up to
 # 20 times a second (Dec 26: "awful jitter ... when we run around them").
 static func _flat_up_there(who: CharacterBody3D, from: Vector3, into: Vector3) -> bool:
+	var not_them: Array[RID] = [who.get_rid()]
+	if who.has_method("_not_us"):
+		not_them = who._not_us()
 	for far: float in [0.0, 0.12, 0.24, 0.36]:
 		var at := from + into * far
-		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), who.collision_mask, [who.get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), who.collision_mask, not_them)
 		var hit := who.get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7 and hit["position"].y > who.global_position.y + 0.02:
 			return true
@@ -2923,12 +2926,37 @@ func _off_the_ride() -> void:
 		while n != null and not n.is_in_group("rides"):
 			n = n.get_parent()
 		if n != null and not _pinned_by.has(b):
-			remove_collision_exception_with(b)
+			_feel(b)
 			_went_through.erase(b)
 
 
-func _not_in_way() -> Array[RID]:
+# Nobody there, for our feet, our camera and our crosshair: who is invisible, and has a body here all the same because we host
+# (remote_player.gd _let_us_by).
+var _unfelt: Array[RID] = []
+
+func let_by(body: PhysicsBody3D, on: bool) -> void:
+	_unfelt.erase(body.get_rid())
+	if on:
+		_unfelt.append(body.get_rid())
+		add_collision_exception_with(body)
+	elif not (body in _went_through or body in _shells or _pinned_by.has(body)):
+		remove_collision_exception_with(body)
+
+
+# What we went through or past is in our way again, but for somebody who isn't to be felt.
+func _feel(body: PhysicsBody3D) -> void:
+	if not body.get_rid() in _unfelt:
+		remove_collision_exception_with(body)
+
+
+func _not_us() -> Array[RID]:
 	var out: Array[RID] = [get_rid()]
+	out.append_array(_unfelt)
+	return out
+
+
+func _not_in_way() -> Array[RID]:
+	var out := _not_us()
 	for b in _went_through:
 		if is_instance_valid(b):
 			out.append(b.get_rid())
@@ -3242,7 +3270,7 @@ func _aim_ray(reach: float, also_skip: Array = []) -> Dictionary:
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * reach
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)   # world only, not the invisible map bounds
-	var skip := [get_rid()] + _seen_through
+	var skip := _not_us() + _seen_through
 	for n in also_skip:
 		skip.append(n.get_rid())
 	query.exclude = skip
@@ -3351,7 +3379,7 @@ func _make_room(shape: Shape3D, height: float, props_block := true, reach := NUD
 			if not _fits(shape, height, props_block, to):
 				continue
 			var mid := Vector3.UP * minf(height * 0.5, 0.5)
-			var ray := PhysicsRayQueryParameters3D.create(global_position + mid, to + mid + (to - global_position).normalized() * 0.3, collision_mask, [get_rid()])
+			var ray := PhysicsRayQueryParameters3D.create(global_position + mid, to + mid + (to - global_position).normalized() * 0.3, collision_mask, _not_us())
 			if not space.intersect_ray(ray).is_empty():
 				continue
 			global_position = to
@@ -3398,7 +3426,7 @@ func _fits(shape: Shape3D, height: float, props_block := true, at := Vector3.ZER
 	q.shape = shape
 	q.transform = Transform3D(global_transform.basis, at + Vector3.UP * (height / 2.0 + FIT_LIFT))
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var c: Object = hit.get("collider")
 		if c is CharacterBody3D or not c is PhysicsBody3D:
@@ -3693,7 +3721,7 @@ func _tip_off(game: Node) -> void:
 		return
 	for it: Node in them:   # (we stand on it as ever)
 		if _pinned_by.has(it):
-			remove_collision_exception_with(it)
+			_feel(it)
 			_pinned_by.erase(it)
 
 
@@ -3753,12 +3781,12 @@ func _unpin() -> void:
 			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
 				continue   # (still going by, or lying on us, or we in it)
 			if not n in _went_through and not n in _shells:
-				remove_collision_exception_with(n)
+				_feel(n)
 			_pinned_by.erase(n)
 			continue
 		var off: Vector3 = n.global_position - global_position
 		if Vector2(off.x, off.z).length() > 1.4 or off.y > 3.0 or off.y < -1.0:
-			remove_collision_exception_with(n)
+			_feel(n)
 			_pinned_by.erase(n)
 
 
