@@ -83,9 +83,9 @@ movers 91 60
 movers_net.sh 33 75
 movers_net.sh:relay 33 82
 movers_player 103 32
-movers_riding 78 37
+movers_riding 79 37
 movers_round 148 153
-movers_seen 22 54
+movers_seen 34 54
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 13
@@ -161,7 +161,7 @@ underfoot 22 20
 unlocks 125 39
 volley 70 45
 walls 3 34
-wardrobe 38 75
+wardrobe 39 155
 wardrobe_tiers 24 20
 wardrobe_view 27 10
 water 130 30
