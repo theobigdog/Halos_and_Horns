@@ -122,6 +122,24 @@ static func _tag(k: Dictionary, at: Vector3, sg: float, lean: float) -> void:
 		Barn.face(st, xf, Rect2(-0.03, -0.2 + i * 0.03, 0.06 - 0.018 * (i % 2), 0.006), 0.0092, Color(0.3, 0.26, 0.24, 1.0))
 
 
+# A small block on a face, its middle and size: the front, its beveled rim and the four sides, 18 triangles (a board() has 44, half of them unseen).
+static func _plate(st: SurfaceTool, mid: Vector3, size: Vector3, col: Color, bevel: float, bas: Basis, seed: float) -> void:
+	var h := size * 0.5
+	var ring := func(x: float, y: float, z: float) -> Array:
+		return [Vector2(-x, -y), Vector2(x, -y), Vector2(x, y), Vector2(-x, y)].map(func(p: Vector2) -> Array: return [mid + bas * Vector3(p.x, p.y, z), col, p + Vector2(z, z)])
+	var a: Array = ring.call(h.x - bevel, h.y - bevel, h.z)
+	var b: Array = ring.call(h.x, h.y, h.z - bevel)
+	var c: Array = ring.call(h.x, h.y, -h.z)
+	FK.grp(st, fposmod(seed * 0.137, 1.0))
+	FK.quad(st, a[0], a[1], a[2], a[3], bas.z)
+	for i in 4:
+		var n: Vector3 = bas * [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT][i]
+		FK.grp(st, fposmod(seed * 0.137, 1.0))
+		FK.quad(st, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], n + bas.z)
+		FK.grp(st, fposmod(seed * 0.137, 1.0))
+		FK.quad(st, b[i], b[(i + 1) % 4], c[(i + 1) % 4], c[i], n)
+
+
 # A block of drawers that fills its bay, the same from both sides.
 static func _drawers(k: Dictionary, at: Vector3, room: Vector3, seed: int) -> void:
 	var tb := FK.s(k, "lf_timber")
@@ -139,9 +157,9 @@ static func _drawers(k: Dictionary, at: Vector3, room: Vector3, seed: int) -> vo
 				var hh := (h - 0.07) / ny
 				var out := 0.0 if (i * 5 + j * 3 + seed + int(sg)) % 11 != 0 else 0.06   # (one that was never shut)
 				var c := Vector3(-room.x * 0.5 + 0.035 + w * (i + 0.5), 0.035 + hh * (j + 0.5), (room.z - 0.06) * 0.5 + 0.008 + out * 0.5)
-				F.board(pt, at + bas * c, Vector3(w - 0.022, hh - 0.022, 0.026 + out), col.lightened(0.04 * ((i + j * 2) % 3)), 0, 0.006, 0.0, bas)
+				_plate(pt, at + bas * c, Vector3(w - 0.022, hh - 0.022, 0.026 + out), col.lightened(0.04 * ((i + j * 2) % 3)), 0.006, bas, seed + i * 7.0 + j * 3.0)
 				var f := at + bas * (c + Vector3(0, -0.01, 0.013 + out * 0.5))
-				F.board(FK.s(k, "lf_brass"), f + bas * Vector3(0, 0, 0.012), Vector3(0.1, 0.028, 0.024), BRASS, 0, 0.007, 0.0, bas)
+				_plate(FK.s(k, "lf_brass"), f + bas * Vector3(0, 0, 0.012), Vector3(0.1, 0.028, 0.024), BRASS, 0.009, bas, 1.0)
 				Barn.face(FK.s(k, "lf_lacquer_small"), Transform3D(bas, f), Rect2(-0.045, 0.04, 0.09, 0.045), 0.0016, PAPER)
 
 
@@ -256,12 +274,26 @@ static func rail(k: Dictionary, w: float) -> void:
 		F.board(tb, Vector3(0, y, 0), Vector3(w - 0.02, 0.11 if y > 0.2 else 0.16, 0.035), LIME if y > 0.2 else HONEY_DARK, 0, 0.006, 0.0)
 
 
-static func post(k: Dictionary, h: float) -> void:
+const POSTS := ["Plain", "With a lamp on its front"]
+
+static func post(k: Dictionary, h: float, look := 0) -> void:
 	var tb := FK.s(k, "lf_timber")
 	F.board(tb, Vector3(0, h * 0.5 + 0.04, 0), Vector3(0.2, h - 0.08, 0.2), HONEY, 1, 0.014, 0.016)
 	F.board(FK.s(k, "lf_floor"), Vector3(0, 0.06, 0), Vector3(0.32, 0.12, 0.32), Barn.CONCRETE.lightened(0.08), 0, 0.012, 0.0)
 	for d: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
 		Barn.beam(tb, d * 0.08 + Vector3.UP * (h - 0.75), d * 0.72 + Vector3.UP * (h - 0.05), 0.1, 0.12, HONEY, 0.0)
+	if look == 1:   # an old barn lamp: an iron arm, a green enamel dish, a warm bulb (its light is a lamp of the map's own)
+		var ir := FK.s(k, "lf_iron")
+		F.board(ir, Vector3(0, h - 0.82, 0.106), Vector3(0.09, 0.2, 0.012), Color(0.15, 0.15, 0.16, 0.45), 1, 0.003, 0.0)
+		FK.sweep(ir, [Vector3(0, h - 0.82, 0.1), Vector3(0, h - 0.7, 0.24), Vector3(0, h - 0.68, 0.38), Vector3(0, h - 0.76, 0.45), Vector3(0, h - 0.86, 0.45)], [0.012, 0.012, 0.012, 0.012, 0.012], Color(0.15, 0.15, 0.16, 0.45), 6)
+		var hang := Transform3D(Basis(), Vector3(0, h - 1.04, 0.45))
+		FK.into(FK.s(k, "lf_lacquer"), hang, func(st: SurfaceTool) -> void:
+			var green := Color(0.13, 0.3, 0.24, 1.0)
+			var white := Color(0.93, 0.9, 0.82, 1.0)
+			FK.turn(st, [[0.225, 0.0, green], [0.215, 0.012], [0.075, 0.085], [0.042, 0.1], [0.036, 0.185], [0.0, 0.195]], 20, 0.4)
+			FK.turn(st, [[0.0, 0.08, white], [0.07, 0.078], [0.212, 0.008], [0.225, 0.0]], 20, 0.4))
+		FK.into(FK.s(k, "lf_bulb"), hang, func(st: SurfaceTool) -> void:
+			FK.turn(st, [[0.0, -0.04, Color(1.0, 0.82, 0.5, 1.0)], [0.032, -0.03], [0.047, 0.0], [0.036, 0.036], [0.02, 0.07]], 12, 0.2))
 
 
 # One flight, 4 m up, climbing toward -z; boarded in below.

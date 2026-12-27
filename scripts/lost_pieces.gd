@@ -70,6 +70,7 @@ static func looks(kind: String) -> Array:
 	match kind:
 		"lf_barn": return BARNS
 		"lf_rack": return Racks.RACKS
+		"lf_post": return Racks.POSTS
 		"lf_umbrella": return BROLLIES
 		"lf_sign": return Racks.SIGNS
 	return []
@@ -219,7 +220,7 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 			Racks.rail(k, d.x)
 			solid = [Barn._box(-d.x * 0.5, d.x * 0.5, 0, 1.0, -0.05, 0.05)]
 		"lf_post":
-			Racks.post(k, d.y)
+			Racks.post(k, d.y, look)
 			solid = [Barn._box(-0.1, 0.1, 0, d.y, -0.1, 0.1), Barn._box(-0.16, 0.16, 0, 0.12, -0.16, 0.16)]
 		"lf_stair":
 			Racks.stair(k)

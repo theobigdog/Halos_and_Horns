@@ -9,7 +9,7 @@ const MS = preload("res://scripts/museum_room_shaders.gd")   # (its noise and it
 
 # Surfaces that are the kits' own.
 const SAME := {"lf_brass": "x_gilt", "lf_iron": "x_iron", "lf_lacquer": "x_lacquer", "lf_wood": "x_boards", "lf_canvas": "x_cloth", "lf_rope": "x_rope"}
-const NO_SHADOW := ["lf_sky", "lf_beam", "lf_floor", "lf_small"]
+const NO_SHADOW := ["lf_sky", "lf_bulb", "lf_beam", "lf_floor", "lf_small"]
 const BOTH := ["lf_paint", "lf_roof"]                         # (their backs are toward the sun: they throw a shadow from either side)
 
 const BODY := {
@@ -63,6 +63,11 @@ const BODY := {
 	col = mix(col * 1.16 + 0.035, col, smoothstep(0.0, 0.8, al));
 	rough = mix(0.62, 0.8, al);
 	spec = 0.22;
+""",
+	# A lit bulb.
+	"lf_bulb": """
+	glow = col * 1.7;
+	rough = 0.3;
 """,
 	# Planks lying side by side, u along them. Alpha 1: a floor walked on for ages; 0: the inside of the roof.
 	"lf_roof": """
