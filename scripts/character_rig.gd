@@ -257,6 +257,14 @@ func burst(power: float) -> void:
 		_wm.burst(power)
 
 
+# Held up on a belt by a wall we don't fit through: it runs on under our feet (player.gd and remote_player.gd ride_waits; Dec 26).
+func _waits() -> bool:
+	var n := get_parent()
+	while n != null and not n.has_method("ride_waits"):
+		n = n.get_parent()
+	return n != null and n.ride_waits()
+
+
 func _process(delta: float) -> void:
 	if anim == null or delta <= 0.0:
 		return
@@ -273,6 +281,8 @@ func _process(delta: float) -> void:
 	# still is idle, and one walking on the deck walks at their own pace, the way round or against it. The relative
 	# movement is smoothed as a vector, so the deck's steady carry cancels instead of leaving ripples in a speed.)
 	var ride3 := Rides.carried_velocity(get_tree(), pos)
+	if ride3 != Vector3.ZERO and _waits():
+		ride3 = Vector3.ZERO
 	var ride := Vector2(ride3.x, ride3.z)
 	var rel := seen - ride
 	_rel = _rel.lerp(rel, minf(1.0, delta * 10.0))

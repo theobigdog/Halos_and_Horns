@@ -391,13 +391,14 @@ func _run() -> void:
 	main._authority_possess(player, 1, 6)
 	check(main._possessions.get(1, -1) == 6, "...and allows the one next to it")
 	await frames(140)
-	check(p[7].global_position.y < 0.2, "what stood on a prop that got possessed falls (%.2f)" % p[7].global_position.y)
+	check(p[7].global_position.y > 0.85, "what stood on a prop that got possessed stands on them now, as it did on the real one (%.2f)" % p[7].global_position.y)
 
 	player.global_position = Vector3(23, 0.1, 9)
 	await frames(2)
 	main._authority_possess(player, 1, 17)
 	main._settle_props(p[16].global_position)
 	await frames(140)
+	check(p[7].global_position.y < 0.2, "...and falls once they have gone (%.2f)" % p[7].global_position.y)
 	check(is_equal_approx(p[18].global_position.y, crate_h), "a fixed prop stays even when what it stood on is possessed (%.2f)" % p[18].global_position.y)
 
 	player.global_position = Vector3(-8, 0.1, 9)
