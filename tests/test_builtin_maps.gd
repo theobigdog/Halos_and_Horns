@@ -369,8 +369,8 @@ func _take_over() -> void:
 	var walled := []
 	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
 		var want := MapData.vec(piece["pos"])
-		var prop: Node3D = null
-		for q in main.props:
+		var prop: Node3D = _riding(want)
+		for q in main.props if prop == null else []:
 			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
 				prop = q
 		if prop == null:
@@ -394,6 +394,16 @@ func _take_over() -> void:
 		await ticks(1)
 	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])
 	check(wrong.is_empty(), "......a demon can take over each of the %d props put there, and stays where it stood %s" % [n, wrong if not wrong.is_empty() else ""])
+
+
+# Goods that were put on a belt have gone round with it since: the one put there, wherever it is now. Null for a place no ride goes through.
+func _riding(want: Vector3) -> Node3D:
+	for ride in get_nodes_in_group("rides"):
+		if ride.can_process() and ride.path != null and ride.path.part_at(ride._frame.global_transform.affine_inverse() * want, 0.0) != -2:
+			for i in mini(main.PLACED_PROPS.size(), main.props.size()):
+				if main.PLACED_PROPS[i][1].distance_to(want) < 0.01 and is_instance_valid(main.props[i]):
+					return main.props[i]
+	return null
 
 
 # Is its middle in something solid? (A chest inside a stone ledge: nobody could see it, and a demon who took it

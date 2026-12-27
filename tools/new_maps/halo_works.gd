@@ -59,6 +59,16 @@ func _initialize() -> void:
 	if not "--rough" in OS.get_cmdline_user_args():
 		_clutter()
 	k.shrine(20.6, -15.4, 0.03)   # (the middle of polishing, the room farthest from both starts)
+	# what stands on something comes before what it stands on: whoever goes through the list and takes a table over finds what was on it still there
+	var loose: Array = k.pieces.filter(func(p: Dictionary) -> bool: return p["type"] == "prop")
+	var high := {}
+	for p: Dictionary in loose:
+		high[p["pos"][1]] = high.get(p["pos"][1], []) + [p]
+	var levels := high.keys()
+	levels.sort()
+	k.pieces = k.pieces.filter(func(p: Dictionary) -> bool: return p["type"] != "prop")
+	for i in range(levels.size() - 1, -1, -1):
+		k.pieces.append_array(high[levels[i]])
 	k.finished = true
 	var args := OS.get_cmdline_user_args()
 	var file := "halo_works_rough" if "--rough" in args else "halo_works"
