@@ -1547,7 +1547,8 @@ static func _trees(k: Dictionary) -> void:
 	_paint(st, parts[CROWN.size() + 2], z + LV, func(p: Vector2) -> Color: return _dim(bark, 1.1).lerp(_dim(bark, 0.55), clampf((p.x - 0.83) / 0.12, 0.0, 1.0)))
 	for e: Array in [[-0.69, 0.2, 1.1, 0.02, 1.5], [-0.655, 0.28, 0.95, 0.014, 0.5], [-0.62, 0.16, 1.05, 0.018, 0.6], [-0.585, 0.3, 1.0, 0.014, 1.2], [-0.56, 0.22, 0.8, 0.012, 0.45], [0.86, 0.16, 0.44, 0.014, 1.4], [0.9, 0.18, 0.44, 0.012, 0.5]]:
 		_brush(st, [[e[0], e[1]], [float(e[0]) + 0.01, lerpf(e[1], e[2], 0.5)], [e[0], e[2]]], e[3], z + LV * 2, _dim(bark, e[4]))
-	# the round one: masses of leaves, light on the left shoulder of each, dabs over them
+	# the round one: masses of leaves, light on the left shoulder of each, dabs over them (each dab a hair, 0.18 mm, off the ones it touches: in one
+	# plane they flicker)
 	for i in CROWN.size():
 		var e: Array = CROWN[i]
 		var c := Vector2(e[0], e[1])
@@ -1567,7 +1568,7 @@ static func _trees(k: Dictionary) -> void:
 				if hit:
 					continue
 				var lit := clampf(((p - c) / r).dot(Vector2(-0.5, 0.86)) * 0.5 + 0.5 + rng.randf_range(-0.16, 0.16), 0.0, 1.0)
-				_leaf(st, p, rng.randf_range(0.2, 2.6), rng.randf_range(0.055, 0.085), zz + LV * 0.5, Color(0.06, 0.24, 0.20, 1.0).lerp(Color(0.62, 0.70, 0.36, 1.0), lit * lit), 0.62)
+				_leaf(st, p, rng.randf_range(0.2, 2.6), rng.randf_range(0.055, 0.085), zz + LV * (0.15 + 0.11 * posmod(a + 3 * b, 7)), Color(0.06, 0.24, 0.20, 1.0).lerp(Color(0.62, 0.70, 0.36, 1.0), lit * lit), 0.62)
 	for e: Array in [[-0.95, 1.72], [-0.45, 1.98], [-0.2, 1.5], [-0.72, 1.32], [-1.15, 1.36], [-0.55, 1.62]]:   # pears of gold: it is that kind of tree
 		_paint(st, _dot(e[0], e[1], 0.036, 12), z + LV * 10, Color(0.90, 0.63, 0.25, 1.0))
 		_paint(st, _dot(float(e[0]) - 0.012, float(e[1]) + 0.012, 0.012, 7), z + LV * 11, Color(1.0, 0.92, 0.66, 1.0))

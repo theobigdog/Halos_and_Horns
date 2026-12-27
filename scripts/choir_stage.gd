@@ -487,7 +487,8 @@ static func _prompter(k: Dictionary) -> void:
 	_lay(FK.s(k, "ch_carpet"), [Rect2(-0.55, z0, 1.1, 5.93 - z0)], BOX_Y, true, W.al(PEACOCK, 0.8))
 	for sg: float in [-1.0, 1.0]:
 		var x := 0.55 * sg
-		R._flat(fe, [Vector3(x, BOX_Y, z0), Vector3(x, BOX_Y, 5.9), Vector3(x, 2.34, 5.9), Vector3(x, 2.34, z0)], PEACOCK, Vector3(-sg, 0, 0))
+		var xf := x - 0.0025 * sg   # (the felt in front of the gilt at its end, not in one plane with it)
+		R._flat(fe, [Vector3(xf, BOX_Y, z0), Vector3(xf, BOX_Y, 5.9), Vector3(xf, 2.34, 5.9), Vector3(xf, 2.34, z0)], PEACOCK, Vector3(-sg, 0, 0))
 		R._flat(wd, [Vector3(x, 2.34, z0), Vector3(x, 2.34, 5.9), Vector3(x, TOP, 5.9), Vector3(x, TOP, z0)], WALNUT, Vector3(-sg, 0, 0))
 		x = 0.61 * sg
 		R._flat(bo, [Vector3(x, 1.3, 4.24), Vector3(x, 1.3, REAR), Vector3(x, LAID + 0.01, REAR), Vector3(x, LAID + 0.01, 4.24)], bare, Vector3(sg, 0, 0))
