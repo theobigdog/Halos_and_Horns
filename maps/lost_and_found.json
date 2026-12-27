@@ -2372,10 +2372,10 @@
   {
    "pos": [
     -25.4,
-    0.02,
+    0.78,
     23.4
    ],
-   "prop": "furniture/cabinet_small",
+   "prop": "furniture/lamp_table",
    "rot": [
     0.0,
     180.0,
@@ -2386,20 +2386,6 @@
   {
    "pos": [
     -25.4,
-    0.78,
-    23.4
-   ],
-   "prop": "furniture/lamp_table",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -19.8,
     0.02,
     23.4
    ],
@@ -2427,7 +2413,7 @@
   },
   {
    "pos": [
-    -13.2,
+    -19.8,
     0.02,
     23.4
    ],
@@ -2455,6 +2441,29 @@
   },
   {
    "pos": [
+    -13.2,
+    0.02,
+    23.4
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.7,
+    0.78,
+    12.6
+   ],
+   "prop": "furniture/lamp_table",
+   "type": "prop"
+  },
+  {
+   "pos": [
     -21.7,
     0.02,
     12.6
@@ -2464,7 +2473,7 @@
   },
   {
    "pos": [
-    -21.7,
+    -13.65,
     0.78,
     12.6
    ],
@@ -2482,11 +2491,11 @@
   },
   {
    "pos": [
-    -13.65,
+    -27.4,
     0.78,
-    12.6
+    18.9
    ],
-   "prop": "furniture/lamp_table",
+   "prop": "restaurant/plate_dirty",
    "type": "prop"
   },
   {
@@ -2845,15 +2854,6 @@
   },
   {
    "pos": [
-    -27.4,
-    0.78,
-    18.9
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
     -24.0,
     0.02,
     20.6
@@ -2947,6 +2947,33 @@
   },
   {
    "pos": [
+    14.78,
+    0.78,
+    15.26
+   ],
+   "prop": "restaurant/food_burger",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.78,
+    15.26
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.8,
+    0.78,
+    15.96
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
     15.4,
     0.02,
     15.6
@@ -2998,27 +3025,27 @@
   },
   {
    "pos": [
-    14.78,
+    14.88,
     0.78,
-    15.26
+    18.96
    ],
    "prop": "restaurant/food_burger",
    "type": "prop"
   },
   {
    "pos": [
-    16.0,
+    16.1,
     0.78,
-    15.26
+    18.96
    ],
    "prop": "restaurant/plate_dirty",
    "type": "prop"
   },
   {
    "pos": [
-    14.8,
+    14.9,
     0.78,
-    15.96
+    19.66
    ],
    "prop": "restaurant/plate_dirty",
    "type": "prop"
@@ -3076,47 +3103,6 @@
   },
   {
    "pos": [
-    14.88,
-    0.78,
-    18.96
-   ],
-   "prop": "restaurant/food_burger",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.1,
-    0.78,
-    18.96
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    14.9,
-    0.78,
-    19.66
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.1,
-    0.02,
-    14.4
-   ],
-   "prop": "restaurant/chair_B",
-   "rot": [
-    0.0,
-    350.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     16.0,
     0.78,
     15.95
@@ -3127,15 +3113,6 @@
     180.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    22.0,
-    0.02,
-    15.6
-   ],
-   "prop": "restaurant/kitchentable_A_large",
    "type": "prop"
   },
   {
@@ -3163,6 +3140,122 @@
     15.3
    ],
    "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.8,
+    0.68,
+    15.3
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.25,
+    0.78,
+    19.2
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.75,
+    0.78,
+    19.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.35,
+    0.78,
+    19.75
+   ],
+   "prop": "restaurant/plate_dirty",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.78,
+    19.8
+   ],
+   "prop": "restaurant/food_burger",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.78,
+    23.4
+   ],
+   "prop": "cake_layer",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.2,
+    0.93,
+    13.9
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.1,
+    0.02,
+    14.4
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    350.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.02,
+    15.6
+   ],
+   "prop": "restaurant/kitchentable_A_large",
    "type": "prop"
   },
   {
@@ -3260,76 +3353,11 @@
   },
   {
    "pos": [
-    19.8,
-    0.68,
-    15.3
-   ],
-   "prop": "winter_present_box",
-   "rot": [
-    0.0,
-    48.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     22.0,
     0.02,
     19.6
    ],
    "prop": "restaurant/kitchentable_A_large",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    21.3,
-    0.78,
-    19.3
-   ],
-   "prop": "restaurant/plate_dirty",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    21.3,
-    0.87,
-    19.3
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    30.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    21.3,
-    0.96,
-    19.3
-   ],
-   "prop": "restaurant/plate_dirty",
-   "rot": [
-    0.0,
-    60.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    22.6,
-    0.78,
-    19.8
-   ],
-   "prop": "restaurant/food_burger",
-   "rot": [
-    0.0,
-    20.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
@@ -3446,20 +3474,6 @@
   },
   {
    "pos": [
-    18.6,
-    0.78,
-    23.4
-   ],
-   "prop": "cake_layer",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     16.2,
     0.02,
     23.4
@@ -3538,20 +3552,6 @@
    "rot": [
     0.0,
     88.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    27.2,
-    0.93,
-    13.9
-   ],
-   "prop": "crate",
-   "rot": [
-    0.0,
-    92.0,
     0.0
    ],
    "type": "prop"
@@ -5492,6 +5492,15 @@
   },
   {
    "pos": [
+    -22.6,
+    0.78,
+    -20.3
+   ],
+   "prop": "restaurant/plate_dirty",
+   "type": "prop"
+  },
+  {
+   "pos": [
     -20.6,
     0.02,
     -11.3
@@ -5772,15 +5781,6 @@
     10.0,
     0.0
    ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    -22.6,
-    0.78,
-    -20.3
-   ],
-   "prop": "restaurant/plate_dirty",
    "type": "prop"
   },
   {
@@ -6317,6 +6317,141 @@
   },
   {
    "pos": [
+    22.6,
+    0.78,
+    -23.1
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.9,
+    0.93,
+    -23.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.2,
+    0.82,
+    -19.6
+   ],
+   "prop": "lost_socks_argyle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.8,
+    0.82,
+    -19.55
+   ],
+   "prop": "lost_socks_stripes",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.4,
+    0.82,
+    -19.65
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.9,
+    0.82,
+    -17.0
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.8,
+    0.82,
+    -16.52
+   ],
+   "prop": "lost_marbles",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.0,
+    0.82,
+    -15.9
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.8,
+    0.78,
+    -11.2
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.9,
+    0.78,
+    -11.2
+   ],
+   "prop": "lost_suitcase_burgundy",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
     13.0,
     0.02,
     -7.0
@@ -6584,20 +6719,6 @@
   },
   {
    "pos": [
-    22.6,
-    0.78,
-    -23.1
-   ],
-   "prop": "dungeon/trunk_medium_A",
-   "rot": [
-    0.0,
-    3.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     24.1,
     0.02,
     -23.1
@@ -6629,20 +6750,6 @@
    "rot": [
     0.0,
     6.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    25.9,
-    0.93,
-    -23.1
-   ],
-   "prop": "crate",
-   "rot": [
-    0.0,
-    3.0,
     0.0
    ],
    "type": "prop"
@@ -6686,43 +6793,6 @@
   },
   {
    "pos": [
-    18.2,
-    0.82,
-    -19.6
-   ],
-   "prop": "lost_socks_argyle",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    18.8,
-    0.82,
-    -19.55
-   ],
-   "prop": "lost_socks_stripes",
-   "rot": [
-    0.0,
-    60.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    19.4,
-    0.82,
-    -19.65
-   ],
-   "prop": "lost_socks_argyle",
-   "rot": [
-    0.0,
-    130.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     18.9,
     0.02,
     -18.75
@@ -6731,48 +6801,6 @@
    "rot": [
     0.0,
     180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    26.9,
-    0.82,
-    -17.0
-   ],
-   "prop": "lost_marbles",
-   "rot": [
-    0.0,
-    90.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    26.8,
-    0.82,
-    -16.52
-   ],
-   "prop": "lost_marbles",
-   "rot": [
-    0.0,
-    100.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    27.0,
-    0.82,
-    -15.9
-   ],
-   "prop": "furniture/lamp_table",
-   "rot": [
-    0.0,
-    270.0,
     0.0
    ],
    "type": "prop"
@@ -6826,34 +6854,6 @@
     -11.2
    ],
    "prop": "restaurant/kitchentable_A_large",
-   "type": "prop"
-  },
-  {
-   "pos": [
-    15.8,
-    0.78,
-    -11.2
-   ],
-   "prop": "city/box_B",
-   "rot": [
-    0.0,
-    4.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    16.9,
-    0.78,
-    -11.2
-   ],
-   "prop": "lost_suitcase_burgundy",
-   "rot": [
-    0.0,
-    5.0,
-    0.0
-   ],
    "type": "prop"
   },
   {
@@ -7067,6 +7067,48 @@
   },
   {
    "pos": [
+    2.5,
+    1.12,
+    15.7
+   ],
+   "prop": "lost_backpack_purple",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.9,
+    1.12,
+    15.8
+   ],
+   "prop": "lost_socks_argyle",
+   "rot": [
+    0.0,
+    185.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.78,
+    17.8
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
     -1.55,
     0.02,
     14.25
@@ -7178,34 +7220,6 @@
   },
   {
    "pos": [
-    2.5,
-    1.12,
-    15.7
-   ],
-   "prop": "lost_backpack_purple",
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    0.9,
-    1.12,
-    15.8
-   ],
-   "prop": "lost_socks_argyle",
-   "rot": [
-    0.0,
-    185.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
     8.3,
     0.02,
     16.6
@@ -7239,20 +7253,6 @@
     17.8
    ],
    "prop": "furniture/cabinet_small",
-   "rot": [
-    0.0,
-    270.0,
-    0.0
-   ],
-   "type": "prop"
-  },
-  {
-   "pos": [
-    9.4,
-    0.78,
-    17.8
-   ],
-   "prop": "furniture/lamp_table",
    "rot": [
     0.0,
     270.0,

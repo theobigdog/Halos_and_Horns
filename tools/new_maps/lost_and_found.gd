@@ -321,7 +321,9 @@ func shelf(rack: Array, level: int, bay: int, side: int, ids: Array) -> void:
 
 # A group: each [what, x, z, yaw] or [what, x, z, yaw, y] or [what, x, z, yaw, y, how large], y over `base`.
 func group(them: Array, base := 0.0) -> void:
-	for e: Array in them:
+	var up := func(e: Array) -> bool: return e.size() > 4 and float(e[4]) > 0.3
+	# (What stands on a table comes before the table: whoever takes them over one by one has the box before the table goes from under it.)
+	for e: Array in them.filter(up) + them.filter(func(e: Array) -> bool: return not up.call(e)):
 		if not k.PropLib.TYPES.has(e[0]):
 			missing[e[0]] = int(missing.get(e[0], 0)) + 1
 			continue
@@ -399,7 +401,7 @@ func _c_appetite() -> void:
 		["restaurant/chair_B", 21.4, 14.5, 0], ["sarge_penguin", 22.7, 14.4, 350], ["restaurant/chair_B", 21.4, 16.75, 180], ["plush_raccoon", 22.7, 16.7, 190], ["restaurant/chair_B", 23.6, 15.6, 270],
 		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.8, 15.3, 48, 0.66],
 		# seconds: everything that had wheels or a handle got in line for the oven
-		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.3, 19.3, 0, TOP], ["restaurant/plate_dirty", 21.3, 19.3, 30, TOP + 0.09], ["restaurant/plate_dirty", 21.3, 19.3, 60, TOP + 0.18], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
+		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.25, 19.2, 0, TOP], ["restaurant/plate_dirty", 21.75, 19.3, 30, TOP], ["restaurant/plate_dirty", 21.35, 19.75, 60, TOP], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
 		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
 		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["wheelie_bin", 16.2, 23.4, 180], ["wheelie_bin", 15.4, 23.4, 176],
 		# picnic things that never got to the picnic
