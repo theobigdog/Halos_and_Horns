@@ -12657,7 +12657,7 @@
    "prop": "restaurant/chair_B",
    "rot": [
     0.0,
-    360.0,
+    90.0,
     0.0
    ],
    "type": "prop"
@@ -12708,7 +12708,7 @@
    "prop": "restaurant/chair_B",
    "rot": [
     0.0,
-    360.0,
+    90.0,
     0.0
    ],
    "type": "prop"
@@ -12810,7 +12810,7 @@
    "prop": "restaurant/chair_B",
    "rot": [
     0.0,
-    360.0,
+    90.0,
     0.0
    ],
    "type": "prop"

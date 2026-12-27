@@ -810,7 +810,7 @@ func _bar() -> void:
 	P("dungeon/box_small", 23.2, 13.9, 6)
 	for e: Array in [[14.6, 6.4], [16.6, 12.4], [17.2, 8.8], [15.2, 2.0]]:
 		P("restaurant/table_round_A_small", e[0], e[1], 0)
-		for a: float in ([0.0, 180.0] if e[0] > 16.8 else [90.0, 270.0]):
+		for a: float in ([0.0, 180.0] if e[0] > 16.8 else [90.0, -90.0]):   # (no turn past 360: the game cuts it off there)
 			P("restaurant/chair_B", e[0] + sin(deg_to_rad(a)) * 0.95, e[1] + cos(deg_to_rad(a)) * 0.95, a + 180.0)
 		P("dungeon/candle_triple", e[0], e[1], a_little(e[0]), 0.755)
 	P("med_candles", 12.9, 14.2, 0)
