@@ -19,6 +19,7 @@ cache_guard 18 1
 carried 20 104
 cheaters 130 13
 clocks 115 7
+toys 50 5
 coffin 42 21
 comeback.sh 29 352
 comeback.sh:relay 29 370
@@ -169,7 +170,7 @@ toy_track 29 11
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49
-twin_props 38 8
+twin_props 48 8
 twin_props_net.sh 96 125
 twin_props_net.sh:relay 96 150
 underfoot 22 20

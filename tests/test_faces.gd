@@ -149,6 +149,7 @@ const PROPS := [
 		"prop:choir_music_stand", "prop:choir_chair", "prop:choir_harp", "prop:choir_case", "prop:choir_hat_box",   # (Dec 26: choir_props.gd)
 		"prop:elec_monitor", "prop:elec_crt_tv", "prop:elec_tower", "prop:elec_computer", "prop:elec_laptop", "prop:elec_speaker", "prop:elec_boombox", "prop:elec_phone", "prop:elec_console", "prop:elec_arcade",   # (Dec 26: electronics_props.gd)
 		"prop:clock_school_mounted", "prop:clock_cuckoo_mounted", "prop:clock_halo_mounted", "prop:clock_horns_mounted", "prop:clock_grandfather", "prop:clock_mantel", "prop:clock_castle", "prop:clock_angel", "prop:clock_coffin",   # (Dec 26: clock_props.gd)
+		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train",   # (Dec 27: toy_props.gd; #1: open)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",

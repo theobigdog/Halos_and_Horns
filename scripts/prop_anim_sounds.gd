@@ -17,6 +17,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"ding": return Sfx.file("prop_ding")
 		"s_bell": return Sfx.file("bicycle_bell")
 		"s_honk": return Sfx.file("bulb_horn")
+		"n_shut": return Sfx.file("door_wood_shut")   # (the toy chest's lid falls, quietly: toy_props.gd, Dec 27)
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
