@@ -305,6 +305,10 @@ func hit(impulse: Vector3) -> void:
 		if not on.is_empty():   # (a belt has had it till now: on from where it is by now, not from where it came to rest)
 			pos = on[0].origin
 			basis = (on[0] as Transform3D).basis.orthonormalized()
+		elif resting and prop.global_position.distance_to(pos) > 0.001:   # (put somewhere else since: on from there, and not from where it came to rest. Dec 26)
+			pos = prop.global_position
+			basis = prop.global_basis.orthonormalized()
+			ground_offset = prop.get_meta("ground_offset", ground_offset)
 	if resting:
 		_thud_for = 0.0
 	resting = false
