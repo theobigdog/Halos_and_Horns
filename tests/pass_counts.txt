@@ -115,7 +115,7 @@ own_faces 22 193
 own_fade 17 15
 paintings 22 22
 piece_cache 25 46
-piece_copies 36 55
+piece_copies 42 55
 ping_true 9 57
 pool 108 10
 portals 34 106

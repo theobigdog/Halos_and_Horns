@@ -592,6 +592,11 @@ static func _enc_res(o: Object, w: Dictionary):
 			return {"@no": "a shadow mesh"}
 		var surfaces := []
 		for s: Dictionary in o.get("_surfaces"):
+			if int(s.get("vertex_count", 0)) == 0:
+				# (Dec 27: the engine makes no surface without corners, so this one was lost. Seen without a window only, when two
+				# threads made meshes at once. Kept, the hole would be there at every start till the next update. A mesh with no surface at all is one that was made so.)
+				w["lost"] = true
+				return {"@no": "a mesh that is lost"}
 			var c := s.duplicate()
 			var m = c.get("material")
 			c.erase("material")
