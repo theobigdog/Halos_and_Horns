@@ -105,14 +105,15 @@ func _scripts() -> void:
 
 # MultiMeshes filled place by place that are never part of what is kept (map_cache.gd STORES): effects, what players wear, what moves by
 # itself, Creative, the scenery far off.
-const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "ash_day.gd", "backdrop.gd", "battleground_scenery.gd", "darkhouse_gloom.gd", "disco.gd",
+const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "ash_day.gd", "awning_piano.gd", "backdrop.gd", "battleground_scenery.gd", "darkhouse_gloom.gd", "disco.gd",
 	"dragon_breath.gd", "editor_axes.gd", "editor_locks.gd", "effects.gd", "foam_spray.gd", "fx_warmup.gd", "graphics.gd", "hellscape.gd", "lava_swamp.gd",
 	"neutralize_fx.gd", "prop_animator.gd", "rides.gd", "sandcastle.gd", "set_auras.gd", "shrine.gd", "tall/basics/motes.gd", "tall/drip_fx.gd", "tall/frost_trail.gd",
 	"tall/plague_doctor_censer.gd", "tall/rainbow_trail.gd", "transform_fx.gd", "vortex.gd"]
-# (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself)
-const WINDOWLESS_KNOWN := ["chapel_bell.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd"]
-# (looked at: the pupils' sounds; reading files ahead, which only a game with a window does)
-const THREADS_KNOWN := ["angel_school_fliers.gd", "fx_warmup.gd", "map_cache.gd"]
+# (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself; the piano awning's notes, which only sound
+# with a window; a note for the tests on a row of one piece, on its node, which nobody keeps)
+const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd"]
+# (looked at: the pupils' sounds and the piano awning's; reading files ahead, which only a game with a window does)
+const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd"]
 var _found := []
 
 func _which(codes: Dictionary, is_it: Callable) -> Array:
