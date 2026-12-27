@@ -29,7 +29,7 @@ const LONGEST := 0.5        # s without a word of them: nobody knows what they d
 const STILL := 0.002        # m, and radians x 5: they lie still
 const RING_BY := 0.55       # s a knocked instrument waits to be seen to go, at most (as net_game.gd held_disguises has it for the worst line)
 const RING_LATE := 0.3      # ...and they may have gone so long before word of it comes
-const STIRS := 0.01         # m, and radians x 5: a shove that moves it less than that nobody sees...
+const STIRS := 0.004        # m, and radians x 5: a shove that moves it less than that nobody sees (a blessing from straight above)...
 const STIRS_IN := 9         # ...steps
 
 var _who: Node3D            # remote_player.gd
@@ -106,7 +106,8 @@ func _ring() -> void:
 			if not _stirs(_pushes[-1][0]):
 				r[1] = -INF
 		if _drawn >= r[2] or r[2] == INF and _who._here() >= r[1] \
-				or ring["twins"].any(func(p: Array) -> bool: return is_instance_valid(p[0]) and not p[0].global_transform.is_equal_approx(p[1])):   # (it was the real one beside them)
+				or ring["twins"].any(func(p: Array) -> bool:   # (it was the real one beside them, whether it can go or not)
+					return is_instance_valid(p[0]) and (not p[2] and p[0].has_node("Knock") or not p[0].global_transform.is_equal_approx(p[1]))):
 			ring["heard"] = true
 			ring["sound"].call()
 	_rings = _rings.filter(func(r: Array) -> bool: return not r[0]["heard"])

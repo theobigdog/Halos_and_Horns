@@ -4826,11 +4826,11 @@ func knocked_there(number: int, at: Vector3, take: int) -> bool:
 	var them := remotes.values().filter(func(r) -> bool: return is_instance_valid(r) and r.lies_there(at) and main.Works.number(r.form) == number)
 	if them.is_empty():
 		return false
-	var twins := []   # [a real one that lies there as well, where, ...]: it may be that one
+	var twins := []   # [a real one that lies there as well, where, whether it is going already]: it may be that one
 	for p in main.props:
 		if is_instance_valid(p) and p.is_in_group("prop") and p.global_position.distance_to(at) < 2.0 and main.Works.number(str(p.get_meta("prop_type", ""))) == number:
-			twins.append([p, p.global_transform])
-	var ring := {"heard": false, "alone": them.size() == 1 and twins.is_empty(), "twins": twins,
+			twins.append([p, p.global_transform, p.has_node("Knock")])
+	var ring := {"heard": false, "alone": them.size() == 1, "twins": twins,
 			"sound": func() -> void: main.Works.jingle(main.fx_parent(), number, at, take)}
 	for r in them:
 		r.rings(ring)

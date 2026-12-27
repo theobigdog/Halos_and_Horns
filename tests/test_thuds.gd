@@ -19,6 +19,7 @@ var host: Node
 var wire: Wire
 var games := []         # [[a guest's game, whose lane is its, how long word takes, up to so much more, how much of it is lost, [[when, what, args], ...]], ...]
 var to_player := []     # [[at which step, a shove], ...]
+var line := 3           # steps a word of the host takes to the player
 var told := []          # everything the host sent the guests that isn't where everybody is: [kind, args]
 var things := {}        # name -> node
 var voices := []
@@ -105,7 +106,7 @@ func _run() -> void:
 
 # A host who hears from the player, and two games that hear from it.
 func _net() -> void:
-	host = NetGame.new()
+	host = _new_game()
 	host.main = main
 	host.is_host = true
 	host.phase = "hunting"
@@ -133,11 +134,20 @@ func _net() -> void:
 	body.add_collision_exception_with(player)   # (one and the same, twice in one world)
 	seed(20261226)
 	for q: Array in [["another screen", 0.06, 0.0, 0.0], ["another on a bad line", 0.1, 0.06, 0.1]]:
-		var g: Node = NetGame.new()
+		var g: Node = _new_game()
 		g.main = main
 		g.my_eid = host.peers[2]["eid"]
 		games.append([g] + q + [[]])
 	physics_frame.connect(_mail)
+
+
+func _new_game() -> Node:
+	return NetGame.new()
+
+
+# (whatever else the host says, in the lane of that game: tests/test_jingle_seen.gd)
+func _told_too(_g: Array, _what: String, _args: Array, _off: Vector3) -> void:
+	pass
 
 
 func copy_of(g: Node) -> Node3D:
@@ -183,9 +193,9 @@ func _mail() -> void:
 		host._relay_states()
 	for m: Array in wire.sent:
 		if m[0] == PLAYER and m[1] == "s_shoved":
-			to_player.append([tick + 3, m[2][0], false])
+			to_player.append([tick + line, m[2][0], false])
 		elif m[0] == PLAYER and m[1] == "s_minion_shoved":
-			to_player.append([tick + 3, m[2][0], true])
+			to_player.append([tick + line, m[2][0], true])
 		elif m[0] == 2 and m[1] == "s_fx":
 			told.append(m[2])
 			for g: Array in games:
@@ -213,6 +223,8 @@ func _mail() -> void:
 					return r))
 			elif m[2][0] == "shoved":
 				g[0].shoved_there(m[2][1][0] + off, m[2][1][1])
+			else:
+				_told_too(g, m[2][0], m[2][1], off)
 		for b: Node3D in g[0].remotes.values():
 			b.collision_layer = 0
 	for b: Node3D in host.remotes.values():

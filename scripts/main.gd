@@ -7675,7 +7675,7 @@ func _instrument(who) -> Array:
 	if not is_instance_valid(who) or not who.is_inside_tree() or who.has_meta("prop_index") and not who.is_in_group("prop"):
 		return []   # (gone, or an empty shell that fades)
 	var looks := _solid_of(who)
-	if looks.is_empty() or PropLib.is_fixed(looks[2]) or HeldUp.LookAlikes._unseen(who):
+	if looks.is_empty() or PropLib.is_fixed(looks[2]) or HeldUp.DoorLeaf.unseen(who):
 		return []
 	var n := Works.number(looks[2])
 	return [n, (looks[1] as Transform3D).origin.snapped(Vector3.ONE * JINGLE_GRID), who.get_instance_id()] if n >= 0 else []
