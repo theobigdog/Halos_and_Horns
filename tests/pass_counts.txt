@@ -101,10 +101,6 @@ movers_round 148 153
 movers_seen 34 54
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
-maps.sh 48 569
-models 1662 198
-multiplayer.sh 44 57 varies
-multiplayer.sh:relay 45 72 varies
 music 44 13
 my_pieces 36 4
 net_courts 44 200
