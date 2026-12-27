@@ -1555,8 +1555,7 @@ static func _rose(k: Dictionary, xf: Transform3D, col: Color) -> void:
 	SW._spin(_b(k, "sw_bronze"), t * _at(Vector3(0, 0.0295, 0)), [[0.031, 0.0], [0.031, 0.003], [0.025, 0.009], [0.0085, 0.016], [0.0105, 0.0265], [0.0065, 0.034]], 14, BRASS, {"al": 0.4, "bev": 0.0, "foot": false})
 
 
-static var _town := {}
-static var _town_fine: ArrayMesh = null
+static var _town := {}   # look -> the stairs; "fine" -> the rest, the same in every look
 
 
 # at: house_townhouse.gd's "stair" (see _stair), "paint" (the look's trim), "fires" [[side, floor, middle], ...] with "face" how
@@ -1566,7 +1565,7 @@ static func townhouse(root: Node3D, look: int, at: Dictionary) -> void:
 		var k := {}
 		_stair(k, at["stair"], at["paint"])
 		_town[look] = _mesh(k)
-	if _town_fine == null:
+	if not _town.has("fine"):
 		var one := {}
 		_fireplace(one)
 		var k := {}
@@ -1576,8 +1575,8 @@ static func townhouse(root: Node3D, look: int, at: Dictionary) -> void:
 				_copy(_b(k, name), one[name], xf)
 		for p: Vector3 in at["roses"]:
 			_rose(k, _at(p), Color("#f4efe4"))
-		_town_fine = _mesh(k)
-	_put(root, _town[look], _town_fine)
+		_town["fine"] = _mesh(k)
+	_put(root, _town[look], _town["fine"])
 
 
 static func _copy(to: SW.Bag, from: SW.Bag, xf: Transform3D) -> void:
@@ -1819,14 +1818,14 @@ static func _barn_openings(k: Dictionary, at: Dictionary) -> void:
 		_opening(k, Transform3D(Basis(Vector3.UP.cross(e[1]), Vector3.UP, e[1]), e[0]), e[2], e[3], e[4], at["half"], e[5], 0.13 * i)
 
 
-static var _barn: ArrayMesh = null
+static var _barn := {}   # 0 -> the one mesh
 
 
 # at: house_barn.gd's "stair" (see _stair), and its openings (see _barn_openings).
 static func barn(root: Node3D, at: Dictionary) -> void:
-	if _barn == null:
+	if not _barn.has(0):
 		var k := {}
 		_barn_stair(k, at["stair"])
 		_barn_openings(k, at)
-		_barn = _mesh(k)
-	_put(root, _barn, null)
+		_barn[0] = _mesh(k)
+	_put(root, _barn[0], null)

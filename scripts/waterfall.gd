@@ -178,8 +178,12 @@ static func _rock_mesh(look: int, pal: Array) -> ArrayMesh:
 	st.index()
 	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, F16.material("n_rock", pal[6]))
+	mesh.surface_set_material(0, _rock_mat(look))
 	return mesh
+
+
+static func _rock_mat(look: int) -> Material:   # (map_cache.gd asks for it by its look)
+	return F16.material("n_rock", PALETTE[look][6])
 
 
 # The cliff's skin, `d` out from its middle: ONE mass of rock (a rounded box pushed about by noise, with layers of strata), the
@@ -343,13 +347,7 @@ static func _mist_mesh(look: int) -> ArrayMesh:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(c)   # (every corner at the middle; the shader spreads them out facing the camera)
 	var mesh := st.commit()
-	var m := ShaderMaterial.new()
-	m.shader = _shader("mist", MIST_SHADER)
-	var pal: Array = PALETTE[look]
-	m.set_shader_parameter("tint", _lin(Color(0.25, 0.2, 0.2) if look == 3 else (pal[2] as Color)))
-	m.set_shader_parameter("smoke", 1.0 if look == 3 else 0.0)
-	m.set_shader_parameter("bow", 0.0 if look == 3 else 1.0)
-	mesh.surface_set_material(0, m)
+	mesh.surface_set_material(0, _water_mat(look, 4))
 	mesh.custom_aabb = AABB(foot - Vector3(4, 1, 4), Vector3(8, 6, 8))
 	return mesh
 
@@ -359,6 +357,7 @@ static func _lin(c: Color) -> Vector3:
 
 
 static var _shaders := {}
+static var _mats := {}
 
 
 static func _shader(key: String, code: String) -> Shader:
@@ -368,10 +367,22 @@ static func _shader(key: String, code: String) -> Shader:
 	return _shaders[key]
 
 
-# part: 0 the stream on top, 1 the curtain, 2 its front layer (streaks and foam only), 3 the pool
+# part: 0 the stream on top, 1 the curtain, 2 its front layer (streaks and foam only), 3 the pool, 4 the mist
 static func _water_mat(look: int, part: int) -> ShaderMaterial:
+	if not _mats.has([look, part]):
+		_mats[[look, part]] = _make_mat(look, part)
+	return _mats[[look, part]]
+
+
+static func _make_mat(look: int, part: int) -> ShaderMaterial:
 	var pal: Array = PALETTE[look]
 	var m := ShaderMaterial.new()
+	if part == 4:
+		m.shader = _shader("mist", MIST_SHADER)
+		m.set_shader_parameter("tint", _lin(Color(0.25, 0.2, 0.2) if look == 3 else (pal[2] as Color)))
+		m.set_shader_parameter("smoke", 1.0 if look == 3 else 0.0)
+		m.set_shader_parameter("bow", 0.0 if look == 3 else 1.0)
+		return m
 	m.shader = _shader("pool" if part == 3 else "fall", POOL_SHADER if part == 3 else FALL_SHADER)
 	m.set_shader_parameter("deep", _lin(pal[0]))
 	m.set_shader_parameter("light", _lin(pal[1]))

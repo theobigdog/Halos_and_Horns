@@ -74,6 +74,16 @@ func _own_map() -> Dictionary:
 	for e in [["mu_wall", 0, [4.6667, 1.7833, 1]], ["mu_opening", 6, [1.2, 1.5167, 1]], ["mu_case", 1, [1, 1, 1]], ["mu_sign", 5, [1, 1, 1]], ["mu_bell", 0, [1, 1, 1]],
 			["mu_dino", 0, [1, 1, 1]], ["wd_ceiling", 3, [1.5, 1, 1]], ["wd_sign", 0, [1, 1, 1]]]:   # (Dec 26: made again at their size, panes, letters, a moving part)
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	for e in [["shop", 3], ["townhouse", 2], ["barn", 1], ["music", 1], ["pawn_shop", 1], ["computer_shop", 2], ["demon_store", 3], ["laundromat", 2], ["halo_cafe", 1],
+			["lighthouse", 1], ["darkhouse", 2], ["cloister", 2], ["crooked_crypt", 0], ["cloud_villa", 1], ["pearly_gates", 1], ["hell_gate", 0], ["wayside_shrine", 2], ["waterfall", 2],
+			["outhouse", 2], ["firepit_stone", 0], ["hoop_pole", 1], ["neon_sign", 3], ["neon_arch", 0], ["light_string", 1], ["beach_bar", 0], ["surf_rack", 0], ["beach_parasol", 1],
+			["dc_wall", 7], ["dc_train", 1], ["yard_garage", 1], ["uc_vault", 1], ["uc_wine_rack", 1], ["winter_tree", 0], ["glory_rotunda", 0], ["cascade_stair", 0], ["garden_wall", 1],
+			["cumulus_puff", 1], ["mourning_angel", 1], ["wet_street", 1]]:   # (Dec 26: what the other shipped maps are made of)
+		put.call({"type": "building", "kind": e[0], "look": e[1]})
+	for e in [["resort_pool", 0, [1.3, 1, 0.8]], ["volley_sand", 1, [1.2, 1, 1]], ["tennis_court", 2, [0.9, 1, 1]], ["badminton_net", 1, [1, 1, 1]], ["uc_vault", 0, [1.25, 1, 1.25]]]:   # (made again at their size)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
+	put.call({"type": "model", "model": "city/building_C_withoutBase", "size": [1, 1, 1], "sign": "Same Again", "letters": 2, "broken": true, "lit": true, "inside": 1})   # (words, glass and rooms of its own)
+	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})
 	put.call({"type": "bouncy_super"})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)
@@ -363,7 +373,7 @@ func _creative() -> Array:
 		_node(n, "piece", out)
 	var units := []
 	for k: String in ed._unit_sizes:
-		units.append("%s %s" % [k, ed._unit_sizes[k] if not k.begins_with("disco_ball") else ""])   # (it turns by the clock)
+		units.append("%s %s" % [k, ed._unit_sizes[k] if not k.get_slice("|", 0) in ["disco_ball", "disco_ball_stand", "darkhouse", "merry_go_round", "carousel"] else ""])   # (they turn by the clock)
 	units.sort()
 	out.append("unit sizes %s" % [units])
 	out.append("camera %s selected %d dirty %s undo %d" % [ed.camera.transform, ed.selected, ed.dirty, ed._undo.size()])
@@ -435,6 +445,10 @@ func _res(r: Resource) -> String:
 	if r is ArrayMesh:
 		for i in r.get_surface_count():
 			s += " %d:%s:%s" % [r.surface_get_format(i), _arrays(r.surface_get_arrays(i)), _res(r.surface_get_material(i))]
+		for j in r.get_blend_shape_count():
+			s += " %s %d" % [r.get_blend_shape_name(j), r.blend_shape_mode]
+			for i in r.get_surface_count():
+				s += " %s" % _arrays(r.surface_get_blend_shape_arrays(i)[j])
 		var faces: PackedVector3Array = r.get_faces()
 		faces.sort()
 		s += " faces %d %s box %s" % [faces.size(), hash(var_to_bytes(faces)), r.custom_aabb]

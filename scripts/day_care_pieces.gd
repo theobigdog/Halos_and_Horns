@@ -56,6 +56,7 @@ static func make(kind: String, look := 0) -> Node3D:
 	var key := "%s#%d" % [kind, look]
 	if not _built.has(key):
 		_built[key] = Shapes.build(kind, look)
+	if not _solids.has(key):
 		_solids[key] = solids(kind, look)
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()

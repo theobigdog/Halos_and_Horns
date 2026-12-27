@@ -41,7 +41,7 @@ static var _synced_at := -1.0e9
 
 static var _cache := {}
 static var _mats := {}
-static var _spots: ImageTexture
+static var _painted := {}   # the spots its light throws (kept on disk: map_cache.gd)
 static var _filter_set := false
 
 var _spin: Node3D
@@ -513,8 +513,8 @@ static func _metal(i: int) -> StandardMaterial3D:
 # pictures came out four times as wide as tall and bunched at the top). A few hundred small soft-edged squares, spread
 # evenly over every direction but the poles, each drawn wider by its latitude so it lands square on a wall.
 static func spot_texture() -> ImageTexture:
-	if _spots != null:
-		return _spots
+	if _painted.has("spots"):
+		return _painted["spots"]
 	var w := 2048
 	var h := 1024
 	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
@@ -550,8 +550,8 @@ static func spot_texture() -> ImageTexture:
 					img.set_pixel(xx, py, Color.WHITE * maxf(img.get_pixel(xx, py).r, val))
 	# (no mipmaps: at the panorama's poles the picture's across-coordinate spins, the renderer picked the smallest mip
 	# there, and the ceiling over the ball glowed with the average of every spot)
-	_spots = ImageTexture.create_from_image(img)
-	return _spots
+	_painted["spots"] = ImageTexture.create_from_image(img)
+	return _painted["spots"]
 
 
 # ------------------------------------------------------------------ the prop switched on (Sara, Dec 13)

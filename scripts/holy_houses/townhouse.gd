@@ -1055,7 +1055,7 @@ static func _remat(src: ArrayMesh, tag: String, hv: bool, look: int, glass: Mate
 		if tag == "Dressing" and mat == glass:
 			var tmp := ArrayMesh.new()
 			tmp.add_surface_from_arrays(src.surface_get_primitive_type(si), arrays)
-			arrays = HH._pane_uv(tmp).surface_get_arrays(0)
+			arrays = HH._with_panes(tmp).surface_get_arrays(0)
 			flags = 0
 		if tag == "Mesh" and hv and look == 1 and src.surface_get_name(si) == "m403" and arrays[Mesh.ARRAY_COLOR] != null:
 			# Gilded's slates: the core's gold reads olive on them; a warm gold, each slate keeping its own lightness

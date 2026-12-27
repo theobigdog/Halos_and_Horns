@@ -1518,7 +1518,7 @@ static func _remat(src: ArrayMesh, tag: String, hv: bool, look: int) -> ArrayMes
 		if tag == "Dressing" and mat == K.dmat("glass"):
 			var tmp := ArrayMesh.new()
 			tmp.add_surface_from_arrays(src.surface_get_primitive_type(si), arrays)
-			arrays = HH._pane_uv(tmp).surface_get_arrays(0)
+			arrays = HH._with_panes(tmp).surface_get_arrays(0)
 			flags = 0
 		elif not cuts.is_empty() and (mat == K.dmat("paint") or mat == K.dmat("iron")):
 			arrays = _cut(arrays, cuts)

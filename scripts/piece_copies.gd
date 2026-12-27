@@ -272,7 +272,6 @@ static func _make_all(told: Dictionary) -> void:
 	var MultiFill = load("res://scripts/multi_fill.gd")
 	var PropsAhead = load("res://scripts/props_ahead.gd")
 	var Models = load("res://scripts/models.gd")
-	var HollowBuildings = load("res://scripts/hollow_buildings.gd")
 	var Main = load("res://scripts/main.gd")
 	var read := Time.get_ticks_msec()
 	var job := _job(told)
@@ -295,8 +294,6 @@ static func _make_all(told: Dictionary) -> void:
 				continue
 			var p: Dictionary = e[3]
 			var node: Node = Main._piece_node(p, land)
-			if p["type"] == "building":
-				HollowBuildings.size(p["kind"])
 			if node != null:
 				node.free()
 		var f := FileAccess.open(_dir + "said%d.txt" % OS.get_process_id(), FileAccess.WRITE)

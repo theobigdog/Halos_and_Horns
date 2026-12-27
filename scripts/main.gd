@@ -1942,6 +1942,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			if p["kind"] == "resort_pool":
 				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
+			HollowBuildings.size(p["kind"])   # (asked as it goes in: some kinds build their first look, or all, to know it, and what they built is kept with the piece)
 			return hb
 		"model":
 			var sc: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
@@ -2029,8 +2030,6 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 		i += 1
 		if p["type"] in MADE_AHEAD:
 			made[at + 1] = [p, _piece_node(p, terrain)]
-			if p["type"] == "building":
-				HollowBuildings.size(p["kind"])   # (asked as it goes in; some kinds build their first look to know it)
 	Models.festive = was
 	return i
 

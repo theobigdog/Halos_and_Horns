@@ -36,13 +36,13 @@ const STORES := {
 	"tavern": ["_cache"], "log_lodge": ["_cache"],
 	"ground_block": ["_edge_cache", "_extras", "_meshes", "_shaped", "_sieved"],
 	"privacy_fence": ["_cache"],
-	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn", "_panes"],
+	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn", "_panes", "_liners"],
 	"perf": ["_split_cache"],
 	"trees": ["_cache"],
 	"bakery": ["_cache"],
 	"music_store": ["_cache"],
 	"den_skull": ["_cache"],
-	"disco": ["_cache"],
+	"disco": ["_cache", "_painted"],
 	"carousel": ["_figures"],
 	"classic_props": ["_cache"],
 	"crooked_crypt": ["_cache", "_skull_cache", "_fine_cache"],
@@ -59,7 +59,7 @@ const STORES := {
 	"fine_kit": ["_built"],
 	"finish2_b12": ["_made"],
 	"finish2_b12s": ["_cache"],
-	"finish2_b14": ["_tavern"],
+	"finish2_b14": ["_tavern", "_cloister", "_crypt"],   # look
 	"finish2_b16": ["_edge_meshes", "_heads"],
 	"finish2_b19_cloud": ["_cache"],
 	"finish_street": ["_posts"],
@@ -88,6 +88,49 @@ const STORES := {
 	# (Dec 26: the map Do Not Touch)
 	"museum_pieces": ["_cache"],                 # kind, look, size
 	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
+	# (Dec 26: the other maps that come with the game, their big houses and shops first. "look": the key is the look alone; the detail,
+	# where a script asks for it, is in the file's name.)
+	"beach_bar": ["_built"],                     # look
+	"beach_pieces": ["_built"],                  # kind, look
+	"butcher_shop": ["_cache"],                  # look
+	"cascade": ["_built"], "marble_garden": ["_built"], "glory_dome": ["_built"], "cloud_houses": ["_built"],   # kind, look
+	"cloister": ["_cache", "_tuft_cache"],       # look, low (with the weeds and the ivy it draws); look, detail
+	"computer_shop": ["_cache"],                 # look
+	"darkhouse": ["_cache"], "lighthouse": ["_cache"],   # look
+	"day_care_pieces": ["_built", "_solids"],    # kind, look
+	"demon_store": ["_cache"],                   # look, low
+	"everything_must_go_pieces": ["_built"],     # kind, look, low
+	"finish2_b9": ["_cache"],                    # building, look
+	"finish2_b10": ["_skies"],                   # building, look: taken out of its dressing as that is built (so both or none)
+	"finish2_b13": ["_built"],                   # what it is
+	"finish2_b15": ["_cottage", "_town", "_barn"],   # which mesh; look
+	"finish2_b19_weather": ["_cache"],           # look
+	"finish_home": ["_woven"],                   # rug, style
+	"firepit": ["_cache"], "hoops": ["_cache"],  # kind, look
+	"graveyard_props": ["_cache"], "acre_shapes": ["_made"], "hooks": ["_cache"],   # what it is
+	"halo_cafe": ["_cache"], "laundromat": ["_cache"],   # look
+	"hell_gate": ["_built"], "wayside_shrine": ["_built"], "pearly_checkpoint": ["_built"],   # look
+	"holy_houses/townhouse": ["_meshes"],        # which mesh of the walk-in's, look
+	"house_barn": ["_cache"],                    # look
+	"house_shop": ["_cache", "_stands", "_signs"],   # look; one; look and words
+	"house_townhouse": ["_cache", "_fires"],     # look, and whether it is shut; one
+	"neon_signs": ["_drawn"],                    # kind, look: its materials are made of it at every start
+	"outhouse": ["_cache"],                      # which one, look
+	"pawn_shop": ["_cache"],                     # look, low
+	"playground": ["_cache"], "power_triggers": ["_cache"], "rides": ["_built"],   # kind, look
+	"resort_hotel": ["_built"], "resort_hotel_pool": ["_parts"],   # look; part, look, size
+	"shrine": ["_horn_cache"],                   # side, detail
+	"swing_oak": ["_cache"],                     # one; look
+	"town_buildings": ["_meshes"],               # letter
+	"town_fronts": ["_doors", "_signs", "_poster_meshes", "_glyph_cache"],   # all they are drawn from, in words
+	"town_windows": ["_meshes"],                 # the same
+	"tree_lights": ["_cache"],                   # tree or building, size (the tree itself is the one that asked first, kept or not)
+	"undercroft_pieces": ["_built", "_solids"],  # kind, look; kind
+	"vehicles": ["_plate_spots"],                # the vehicle, noted as it is built (so both or none)
+	"volley_net": ["_cache"], "net_courts": ["_cache"],   # kind, look, size
+	"waterfall": ["_cache", "_foam"],            # look; look, detail
+	"winter_pieces": ["_built"],                 # what it is
+	"world_border_heaven": ["_meshes"],          # one
 	# the props
 	"bakery_props": ["_cache"],
 	"classic_look": ["_cache"],
@@ -101,14 +144,15 @@ const STORES := {
 	"tropical_fruit": ["_cache"],
 	"winter_props": ["_cache"],
 	"yard_props": ["_cache"],
+	"beach_props": ["_cache"], "sports_props": ["_cache"], "sandbox_props": ["_cache"], "sandcastle": ["_made"],   # the prop's name
 }
 # Of these only what the key starts with:
-#   refined_models: vehicles.gd notes where the plates go as it builds, which a kept mesh would skip. (home_, fb_, fl_: finish_home.gd,
-#     finish_banners.gd, finish_land.gd.)
+#   refined_models: many scripts keep things there; these are the ones looked at. (home_, fb_, fl_: finish_home.gd, finish_banners.gd,
+#     finish_land.gd; v_, plate|: vehicles.gd, which notes where the plates go as it builds: _plate_spots, kept with it.)
 #   refined_village_c: what the hills write in their survey as they build, only that build reads.
 const ONLY := {
 	"refined_models": ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_",
-			"t_", "g_", "arm_", "arrow_", "band_", "city_box_", "city_trash_", "tent_"],
+			"t_", "g_", "arm_", "arrow_", "band_", "city_box_", "city_trash_", "tent_", "v_", "plate|"],
 	"refined_village_c": ["bounds_", "lily_"],
 }
 # Of these not what it starts with:
@@ -120,7 +164,9 @@ const NOT := {
 	"flora": ["flowers_sunflowers"],
 }
 # Materials are never kept: an entry that holds one keeps its name, and the script is asked for it: [script, var, function], and
-# where the name in its dictionary isn't what the function is given, how the one is read from the other (_args).
+# where the name in its dictionary isn't what the function is given, how the one is read from the other (_args), and the function's
+# script where it is another's. (Every material in the dictionary that `how` lets through must come from that function alone, or the
+# next run asks for one it can't make.)
 const MATERIALS := [
 	["house_kit", "_dmats", "dmat"],
 	["refined_village_a", "_mats", "_mat"],
@@ -146,12 +192,47 @@ const MATERIALS := [
 	["bone_bridge", "_mats", "lava_material", "lava"],
 	["chapel_dress", "_mats", "material", "low"],
 	["demon_den", "_mats", "part_material", "part low"],
+	["bakery", "_mats", "_mat"],
+	["music_store", "_mats", "_mat", "with kglass"], ["music_store", "_mats", "door_paint", "after door_paint_"],
+	["music_store_parts", "_mats", "mat"],
+	["butcher_shop", "_mats", "material"], ["laundromat", "_mats", "material"], ["halo_cafe", "_mats", "material"],
+	["computer_shop", "_mats", "material"], ["pawn_shop", "_mats", "material"],
+	["demon_store", "_mats", "_material", "low"],
+	["finish_switches", "_mats", "material"],
+	["finish2_b9", "_mats", "material", "but low"],
+	["finish2_b10", "_mats", "material"], ["finish2_b13", "_mats", "material"], ["finish2_b15", "_mats", "material"],
+	["finish2_b12", "_mats", "material", "in MODES"],
+	["finish2_b12", "_mats", "cloud_material", "in CLOUD_MODES"],
+	["finish2_b11", "_mats", "material"], ["finish2_b12s", "_mats", "material"], ["finish_street", "_mats", "material"],
+	["finish2_b19_built", "_cache", "wood", "after wood_"],
+	["finish2_b19_built", "_cache", "hall_mat", "with h_"],
+	["firepit", "_mats", "material"],
+	["hell_gate", "_mats", "material", "look 3"],
+	["cloud_houses", "_mats", "material"], ["pearly_checkpoint", "_mats", "material"],
+	["cloister", "_gmats", "_garden", "twice"],
+	["cascade", "_mats", "material"], ["glory_dome_shaders", "_mats", "material"],
+	["beach_pieces_shaders", "_mats", "material"],
+	["beach_bar_shaders", "_mats", "material", "after bar", "beach_bar_build"],
+	["resort_hotel_shaders", "_mats", "material", "after hotel", "resort_hotel_build"],
+	["resort_hotel_shaders", "_mats", "_tiles_mat", "after pool", "resort_hotel_pool"],
+	["graveyard_small", "_mats", "material"], ["merch_display", "_mats", "material", "low"],
+	["volley_net", "_mats", "material"],
+	["waterfall", "_mats", "_water_mat", "list"],
+	["lighthouse", "_mats", "material", "a look"],
+	["darkhouse", "_mats", "material", "a look"],
+	["town_fronts", "_mats", "_mat"],
+	["playground", "_mats", "mat", "white"], ["fountains", "_mats", "mat", "white"],
+	["holy_lights", "_mats", "material"],
+	["sandbox_props", "_mats", "material"],
 ]
 # ...or there is one of it, and a function that gives it (and what that is given).
 const ONE_MATERIAL := [["den_graffiti", "material"], ["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
 	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
 	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"], ["peepers", "material"], ["finish2_b12", "thatch"],
-	["finish2_b16", "material", "n_rock"]]
+	["finish2_b16", "material", "n_rock"], ["beach_bar_shaders", "glass"], ["world_border_heaven", "blossom_material"],
+	["classic_props", "_snow_mat"], ["refined_timber", "material"], ["music_store", "_mat", "neon"], ["music_store", "_mat", "neon2"], ["music_store", "_mat", "bulb"], ["music_store_parts", "mat", "jewel"],
+	["flora_graves", "material"], ["yard_sale_pen", "nylon_material"], ["resort_hotel_shaders", "water"], ["resort_hotel_shaders", "lava"],
+	["waterfall", "_rock_mat", 0], ["waterfall", "_rock_mat", 1], ["waterfall", "_rock_mat", 2], ["waterfall", "_rock_mat", 3]]
 # ...or its script noted how it came by it: another's material with something changed. (Its `recipes`: material -> [function, what it was given])
 const NOTED := ["holy_houses", "holy_houses/cottage"]
 
@@ -164,6 +245,7 @@ static var _tried := {}       # piece key -> true: read (or found missing) this 
 static var _took := {}        # short name -> what making the piece took, msec (this run, or the one that kept it)
 static var _version := ""
 static var _scripts := {}
+static var _long: RegEx
 
 
 # `land`: the map's hills (its "terrain"), which bend its ground pieces.
@@ -283,10 +365,14 @@ static func _wanted(n: String, x, val) -> bool:
 			or NOT.has(n) and NOT[n].any(func(s): return str(x).begins_with(s)))
 
 
-# An entry's name in any run (a mesh's instance id is another in the next).
+# An entry's name in any run (a mesh's instance id is another in the next, and so is that of a mesh that is gone).
 static func _name(n: String, v: String, x) -> String:
 	var about := _id_in(x)
-	return "%s.%s %s" % [n, v, x if about.size() < 3 else "%s#%s" % ["" if about[1] == null else about[1], "" if about[2] == null else about[2]]]
+	if about.size() == 1:
+		if _long == null:
+			_long = RegEx.create_from_string("-?\\d{16,}")
+		return "%s.%s %s" % [n, v, _long.sub(str(x), "?", true)]
+	return "%s.%s %s" % [n, v, x if about.is_empty() else "%s#%s" % ["" if about[1] == null else about[1], "" if about[2] == null else about[2]]]
 
 
 # ---------------- writing ----------------
@@ -489,8 +575,6 @@ static func _enc_res(o: Object, w: Dictionary):
 	elif o.get_script() != null or not o is Resource:
 		return {"@no": "a %s" % o.get_class()}
 	elif o is ArrayMesh:
-		if o.get_blend_shape_count() > 0:
-			return {"@no": "blend shapes"}
 		if o.shadow_mesh != null:
 			return {"@no": "a shadow mesh"}
 		var surfaces := []
@@ -509,6 +593,8 @@ static func _enc_res(o: Object, w: Dictionary):
 				return me
 			surfaces.append([c, me])
 		e = {"mesh": surfaces, "name": o.resource_name, "box": o.custom_aabb}   # (the box: eyes in a bush that its shader moves about, peepers.gd)
+		if o.get_blend_shape_count() > 0:   # (a parasol that folds: how far each corner goes is with its surface)
+			e["shapes"] = [o.get("_blend_shape_names"), o.blend_shape_mode]
 	elif o is MultiMesh:
 		var buf: PackedFloat32Array = o.buffer
 		if o.instance_count > 0 and buf.is_empty():
@@ -559,9 +645,10 @@ static func _material_name(o: Material):
 		var x = d.find_key(o)
 		if x == null:
 			continue
-		var args := _args(x, m[3] if m.size() > 3 else "")
-		if not args.is_empty() and _script(m[0]).callv(m[2], args) == o:
-			return {"mat": [m[0], m[2], args]}
+		var from: String = m[4] if m.size() > 4 else m[0]
+		for args: Array in _args(x, m[3] if m.size() > 3 else "", _script(m[0])):
+			if _script(from).callv(m[2], args) == o:
+				return {"mat": [from, m[2], args]}
 	for n: String in NOTED:
 		if _there(n) and (_script(n).get("recipes") as Dictionary).has(o):
 			var how: Array = _script(n).get("recipes")[o]
@@ -588,20 +675,37 @@ static func _material_name(o: Material):
 	return null
 
 
-# What a material's function is given, from its name in the script's dictionary.
-static func _args(x, how: String) -> Array:
-	if how == "":
-		return [x]
+# What a material's function may have been given, from its name in the script's dictionary: [what it is given, ...], one after the other.
+static func _args(x, how: String, script: GDScript) -> Array:
+	if how == "" or how == "list":
+		return [[x] if how == "" else x]
 	if how == "twice":   # (the number twice, and one more in low detail)
-		return [int(x) / 2, int(x) % 2 == 1] if x is int else []
+		return [[int(x) / 2, int(x) % 2 == 1]] if x is int else []
 	var s := str(x)
+	if how.begins_with("with "):   # (only the names that begin so)
+		return [[s]] if s.begins_with(how.trim_prefix("with ")) else []
+	if how.begins_with("after "):   # (what follows it: a word, or a number)
+		var rest := s.trim_prefix(how.trim_prefix("after "))
+		return [] if rest == s else [[int(rest) if rest.is_valid_int() else rest]]
+	if how.begins_with("in "):   # (only the names in that table of its script's)
+		return [[s]] if (script.get_script_constant_map()[how.trim_prefix("in ")] as Dictionary).has(s) else []
+	if how == "white":   # ("wood|ffffff": what it is, not tinted)
+		var what := s.trim_suffix("|ffffff")
+		return [] if what == s else [[int(what) if what.is_valid_int() else what]]
+	if how == "look 3":
+		return [[s, 3]]
 	if how == "lava":
-		return [int(s.trim_prefix("lava_"))] if s.begins_with("lava_") else []
+		return [[int(s.trim_prefix("lava_"))]] if s.begins_with("lava_") else []
 	if how == "part low":
 		if not s.begins_with("part_"):
 			return []
 		s = s.trim_prefix("part_")
-	return [s.left(-2), s.ends_with("1")] if s.length() > 2 and s[-2] == "_" else []   # ("gold_0": what it is of, and whether low detail)
+	if s.length() < 3 or s[-2] != "_" or not s[-1].is_valid_int():
+		return [[s]] if how == "a look" else []
+	if how == "a look":   # ("lh_lens_2": of a look, mostly that one. Never asked for as "lh_lens_2": it is there now and won't be in the next run)
+		var first := s[-1].to_int()
+		return range(4).map(func(i: int) -> Array: return [s.left(-2), (first + i) % 4])
+	return [[s.left(-2)]] if how == "but low" else [[s.left(-2), s.ends_with("1")]]   # ("gold_0": what it is of, and whether low detail)
 
 
 # The material of that name, or null if this isn't one.
@@ -849,6 +953,9 @@ static func _live(i: int, res: Array, live: Array):
 					return null
 			surfaces.append(c)
 		o = ArrayMesh.new()
+		if e.has("shapes"):   # (before the surfaces: they are read by how many there are)
+			o.set("_blend_shape_names", e["shapes"][0])
+			o.blend_shape_mode = e["shapes"][1]
 		o.set("_surfaces", surfaces)
 		o.resource_name = e["name"]
 		o.custom_aabb = e["box"]

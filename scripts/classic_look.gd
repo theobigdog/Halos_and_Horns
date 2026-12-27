@@ -501,6 +501,12 @@ static func _hay_bits() -> ArrayMesh:
 # The straw texture: hundreds of strands, mostly lying one way, each with a highlight down its middle and a
 # dark edge so they read as separate straws. Greyscale (the vertex colours tint it); made once, seeded.
 static func _straw_textures() -> Array:
+	if not _cache.has("straw"):   # (on its own: kept on disk, map_cache.gd)
+		_cache["straw"] = _lay_straw()
+	return _cache["straw"]
+
+
+static func _lay_straw() -> Array:
 	var size := 256
 	var data := PackedByteArray()
 	data.resize(size * size)

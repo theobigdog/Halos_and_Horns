@@ -586,6 +586,11 @@ static func materials() -> Array:
 	return [_mats["backs"], _mats["wear"]]
 
 
+static func material(which: String) -> Material:
+	materials()
+	return _mats[which]
+
+
 # The parts of this shop's back and sides, hung on it. A kind without any is left alone.
 static func hang(root: Node3D, kind: String, look: int) -> void:
 	look = clampi(look, 0, 3)
