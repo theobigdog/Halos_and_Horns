@@ -265,6 +265,7 @@ func _run() -> void:
 	check(int(PowerLinks.links[1]["count"]) == 0 and not stands(ride) and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
 
 	await _starts()
+	await _press()
 	await _opera()
 
 	# ---- Creative ----
@@ -311,6 +312,29 @@ func _run() -> void:
 
 	print("test_power: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# The Great Press has no on and off, only a stroke each time its lever is worked: none as a round starts, none for a joiner (Dec 27).
+func _press() -> void:
+	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "hw_press", "pos": [0, 0, 14], "power": 1}, trig("power_lever_floor_modern", [8, 0, 14], 1)]}))
+	main.start_practice()
+	await frames(5)
+	var press: Node = get_first_node_in_group("great_press")
+	var lever := find_trigger("power_lever_floor_modern")
+	check(press != null and press.strokes == 0, "(a press and its lever)")
+	PowerLinks.host_fire(lever)
+	await frames(2)
+	check(press.strokes == 1 and press.stamping, "its lever worked, the Great Press stamps")
+	press.stamping = false
+	main.start_practice()
+	await frames(5)
+	press = get_first_node_in_group("great_press")
+	var n: int = press.strokes
+	check(not press.stamping and int(PowerLinks.links[1]["count"]) == 0, "...not once more as the next round starts")
+	PowerLinks.apply_states([[1, 1, [find_trigger("power_lever_floor_modern").key()], []]])
+	check(press.strokes == n and int(PowerLinks.links[1]["count"]) == 1, "...nor for a joiner who is told that its lever is thrown")
+	PowerLinks.remote_set(1, 2, find_trigger("power_lever_floor_modern").key())
+	check(press.strokes == n + 1, "...but it does as somebody pulls the lever back")
 
 
 # How each thing a trigger switches starts a round (Dec 24: power_links.gd START, starts()).

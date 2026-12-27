@@ -52,6 +52,7 @@ const MAX_LINK := 9999
 const RATE := 0.35            # s between two goes at one trigger (the host's check, and our own)
 const PLATE_REARM := 0.25     # s off a plate before stepping on again counts again
 const SKIP_KINDS := ["fuse", "rocket", "frost"]   # E actions a link never runs (they belong to a demon in the prop)
+const COUNTED := ["tn_board", "tn_ticket", "tn_speaker"]   # buildings that are told how often their link was worked (_counted: Dec 26)
 const DOOR_MODELS := ["dungeon/wall_door", "dungeon/wall_door_scaffold", "dungeon/wall_door_double", "dungeon/wall_cell_door", "yard/privacy_gate_push"]
 
 static var links := {}        # link -> {"count": int, "triggers": [trigger nodes], "targets": [{"p", "nodes"} or {"p", "prop"}]}
@@ -108,6 +109,12 @@ static func what_switches(p: Dictionary) -> String:
 				return "on / off"
 			if kind == "mu_bell":
 				return "rings / falls silent"
+			if kind == "nr_striker":
+				return "sends the puck up"
+			if kind in COUNTED:
+				return "says something" if kind == "tn_speaker" else "goes up by one"
+			if kind == "hw_press":
+				return "one stroke, every time"
 			if kind == "choir_curtain":
 				return "shuts / opens"
 			if kind == "choir_keys":
@@ -159,7 +166,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind in ["mu_bell", "choir_keys"]:   # (silent, always: it rings when it is switched on, for a few seconds; the organ sounds when it is played)
+			if kind in ["mu_bell", "nr_striker", "hw_press", "choir_keys"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button; the press stands still; the organ sounds when it is played)
 				return []
 			if kind == "choir_curtain":
 				return [["open", START, ""], ["shut", START, "off"]]
@@ -302,6 +309,9 @@ static func round_start(main: Node) -> void:
 			for t: Dictionary in L["targets"]:
 				if not t.has("prop") and t["start"] == "":
 					_flip(t, false, true)
+		for t: Dictionary in L["targets"]:
+			if not t.has("prop") and str(t["p"].get("kind", "")) in COUNTED:
+				_counted(t, 0, false)
 		L["count"] = 0
 		for t: Dictionary in L["targets"]:
 			_begin(t)
@@ -422,7 +432,14 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 	for t: Dictionary in L["targets"]:
 		if t.has("prop"):
 			if count != c0 and main != null:
-				_press_prop(main, int(t["prop"]), count)
+				_press_prop(main, int(t["prop"]), count, not doors)
+		elif str(t["p"].get("kind", "")) == "nr_striker":   # (every press is a throw of its own; a late joiner sees none of the old ones)
+			if count != c0 and at != Vector3.INF:
+				for nd in t["nodes"]:
+					if is_instance_valid(nd):
+						nd.get_node("Works").strike(count)
+		elif str(t["p"].get("kind", "")) in COUNTED:
+			_counted(t, count, at != Vector3.INF)
 		elif (count - c0) % 2 != 0:
 			_turn(t, on, doors, moment, count if doors else -1)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
@@ -434,7 +451,9 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 			break
 
 
-static func _press_prop(main: Node, i: int, count: int) -> void:
+# (`before`: it was all before our time. Put how it stands, not played, as a disguise is (net_game.gd _tell_anims): the real ones all
+# struck, rang and tipped as somebody came in late, and the one that stood still was the demon. Dec 27.)
+static func _press_prop(main: Node, i: int, count: int, before := false) -> void:
 	if i < 0 or i >= main.props.size():
 		return
 	var prop = main.props[i]
@@ -445,7 +464,10 @@ static func _press_prop(main: Node, i: int, count: int) -> void:
 		return
 	for c in prop.get_children():
 		if c is Node3D and not c is CollisionShape3D:
-			PropAnims.press(c, type_name, _placed_state(type_name) + count)
+			if before:
+				PropAnims.set_state(c, type_name, _placed_state(type_name) + count)
+			else:
+				PropAnims.press(c, type_name, _placed_state(type_name) + count)
 			return
 
 
@@ -461,6 +483,13 @@ static func _placed_state(type_name: String) -> int:
 		else:
 			break
 	return int(digits) if digits != "" else 0
+
+
+# What minds how often its link was worked, not only whether it is on (office_pieces.gd WORKS: Dec 26).
+static func _counted(t: Dictionary, count: int, loud: bool) -> void:
+	for nd in t["nodes"]:
+		if is_instance_valid(nd) and nd.has_node("Counter"):
+			nd.get_node("Counter").set_count(count, loud)
 
 
 # One target piece, its link's count now odd (`over`) or even. (`count`: that count, if somebody has just worked a trigger. -1: a round
@@ -526,6 +555,9 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0, count :=
 				HollowBuildings.HotTub.flip(nd, on)
 			elif kind == "mu_bell":
 				nd.get_node("Alarm").set_on(on)
+			elif kind == "hw_press":
+				if count >= 0:   # (somebody worked it just now: no stroke as a round starts, none for a joiner who is told how the links stand)
+					nd.get_node("Works").stroke()
 			elif kind in ["choir_curtain", "choir_keys"]:
 				nd.get_node("Works").switched(on, count)
 		if doors:

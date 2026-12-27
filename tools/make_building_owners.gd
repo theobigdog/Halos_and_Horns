@@ -10,7 +10,7 @@ const LISTS := {"Plants": "PLANTS", "HolyLights": "HOLY_LIGHTS", "CloudHouses": 
 const ORDER := ["PowerTriggers", "Plants", "SmallThings", "HolyLights", "WaysideShrine", "CloudHouses", "HolyHouses", "PearlyCheckpoint", "HellGate",
 	"GallowsStocks", "Hoops", "VolleyNet", "NetCourts", "NetGear", "HotTub", "Firepit", "Outhouse", "BoneBridge", "SwampPieces", "TreeOfLife", "SwingOak", "Trees", "RoadSigns", "Curbs", "Hooks",
 	"Waterfall", "Playground", "Rides", "Disco", "LogCabin", "SandPile", "AshStone", "AcrePieces", "WinterPieces", "DayPieces", "NeonSigns", "WetStreet",
-	"UndercroftPieces", "WellDonePieces", "MuseumPieces", "ChoirPieces"]
+	"UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces"]
 
 
 func _initialize() -> void:

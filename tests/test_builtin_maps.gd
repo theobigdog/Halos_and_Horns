@@ -411,14 +411,18 @@ func _take_over() -> void:
 	var n := 0
 	var wrong := []
 	var walled := []
-	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
-		var want := MapData.vec(piece["pos"])
-		var prop: Node3D = null
-		for q in main.props:
+	var places: Array = main.map_data["pieces"].filter(func(p): return p["type"] == "prop").map(func(p): return [p["prop"], MapData.vec(p["pos"])])
+	if main._laid_out != main.PLACED_PROPS:   # (a map that deals its things anew each round: where this round has them, map_deal.gd)
+		places = main._laid_out.map(func(e): return [e[0], e[1]])
+	for place in places:
+		var want: Vector3 = place[1]
+		var prop: Node3D = _riding(want)
+		var rode := prop != null
+		for q in main.props if not rode else []:
 			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
 				prop = q
 		if prop == null:
-			wrong.append("%s at %s: not there" % [piece["prop"], piece["pos"]])
+			wrong.append("%s at %s: not there" % [place[0], want])
 			continue
 		if prop.get_meta("no_possess", false):
 			continue
@@ -432,13 +436,23 @@ func _take_over() -> void:
 		await ticks(4)
 		var off: Vector3 = main.player.global_position - at
 		n += 1
-		# (falling already: what it lay on was taken over before it)
-		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6 or (off.y > -0.01 and off.length() > 0.02):
+		# (falling already: what it lay on was taken over before it; what rides goes on riding meanwhile)
+		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6 or (not rode and off.y > -0.01 and off.length() > 0.02):
 			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.01)])
 		main.authority_release(0, at, yaw)
 		await ticks(1)
 	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])
 	check(wrong.is_empty(), "......a demon can take over each of the %d props put there, and stays where it stood %s" % [n, wrong if not wrong.is_empty() else ""])
+
+
+# Goods that were put on a belt have gone round with it since: the one put there, wherever it is now. Null for a place no ride goes through.
+func _riding(want: Vector3) -> Node3D:
+	for ride in get_nodes_in_group("rides"):
+		if ride.can_process() and ride.path != null and ride.path.part_at(ride._frame.global_transform.affine_inverse() * want, 0.0) != -2:
+			for i in mini(main.PLACED_PROPS.size(), main.props.size()):
+				if main.PLACED_PROPS[i][1].distance_to(want) < 0.01 and is_instance_valid(main.props[i]):
+					return main.props[i]
+	return null
 
 
 # Is its middle in something solid? (A chest inside a stone ledge: nobody could see it, and a demon who took it

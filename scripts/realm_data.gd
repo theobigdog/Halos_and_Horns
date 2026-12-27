@@ -25,12 +25,18 @@ const CARDS := {
 			"A rainy city street after midnight: neon, puddles, taxis and a night market.", "The night market", "The school bus"],
 	"museum": ["the long stroke, in the quietest park", "53 m across", "Closing time", "Indoors", "new",
 			"A museum at closing time. A mop bucket on a pedestal is exactly as suspicious as the vase next to it.", "The great hall", "Modern art"],
+	"halo_works": ["on her halo, where else?", "55 m across", "Morning shift", "Indoors", "new",
+			"The factory where every halo in heaven is pressed, polished and boxed. Count the boxes twice.", "The Great Press", "The packing hall"],
 	"restless": ["the bottom bowl", "64 m across", "Night", "Fog", "old",
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
 			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
+	"no_refunds": ["the wing, where the ground is good and flat", "65 m across", "Dusk", "Embers", "new",
+			"Hell's traveling funfair. The rides are real, the prizes are not, and the ticket booth will be back in five minutes.", "The Line", "The big wheel"],
 	"well_done": ["the mouth", "49 m across", "Dinner time", "Indoors", "new",
 			"The kitchen of hell's best restaurant, with ovens you can run through and a walk-in freezer to cool off in.", "The kitchen", "The dining room"],
+	"take_number": ["the lower lip. The line goes all the way along it", "52 m across", "Office hours", "Indoors", "new",
+			"Hell's waiting room. Now serving number 7. Your ticket says 4,881,206. Please remain seated.", "The waiting room", "The cubicles"],
 	"undercroft": ["deep in the belly", "57 m across", "Torchlight", "Indoors", "old",
 			"The dungeon under a castle: a great hall, cells, a treasure room, and no dead ends to get cornered in.", "The great hall", "The treasure room"],
 	"lava_swamp": ["the chest, between his own ribs", "76 m across", "Red sky", "Hot", "any",
@@ -48,7 +54,7 @@ const HARBOR_CARDS := {
 	"battleground": ["Battleground", "64 m across", "Dusk", "Clear", "old",
 			"A medieval village on one side, hell on the other, and a bridge of bones between them. The tavern is still open.", "The bone bridge", "The wrong side of town"],
 	"holy_haven": ["Muffy's Holy Haven", "104 m across", "Day and night", "Sunny", "any",
-			"A small town in heaven, with a carousel, a chapel and very polite ghosts. A whole day takes five minutes.", "Main street", "The carousel"],
+			"A small town in heaven, with a carousel, a chapel and very polite ghosts. A whole day takes five minutes.", "The chapel by night", "The carousel"],
 }
 
 static var _doc := {}
