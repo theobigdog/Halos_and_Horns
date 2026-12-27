@@ -747,7 +747,7 @@ func _shoved_on(them: Array, next: Array, v: float, by: Node) -> Array:
 # his middle past it, where the real one goes on down a moment later; or slid off an edge of the map's that still had the real one by 2 cm.
 
 const EDGES := [[-12.0, 0.9], [-1.0, 0.45], [10.0, 1.5]]   # [x, how high]: a block 4 m deep up to there
-const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how far in from the edge, the gap to it, how far aside it is, another behind it (0: none), the push (, another push 170 steps later: it is still tipping off then)]
+const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how far in from the edge, the gap to it, how far aside it is, another behind it (0: none), the push (, another push 121 steps later: it is still tipping off then)]
 	[0, "barrel", "barrel", 0.235, 0.476, 0.134, 0.0, Vector3(6.9, 0, 0.38)],
 	[0, "barrel", "barrel", 0.605, 0.009, 0.267, 0.97, Vector3(7.23, 0, 0)],
 	[0, "crate", "barrel", 0.293, 0.497, 0.009, 0.0, Vector3(8.48, 0, 0.36)],
@@ -786,7 +786,10 @@ func _off_an_edge() -> void:
 		them.append(player)
 		them.append(decoy(m, at + Vector3(0, 0, z[3])))
 		await frames(20)
-		var watching := watch.bind(them, 240 if c.size() < 9 else 170)
+		# (the way down is worked out in slices of real time, for each by himself: the busier the PC, the further apart they set off, and the second
+		# shove met each at another point of it. Here it is worked out at once, and all four set off within a few steps)
+		main.settle_share = 1.0 if c.size() < 9 else 50.0
+		var watching := watch.bind(them, 240 if c.size() < 9 else 121)
 		for n: Node3D in them:
 			main.bump(n, c[7], null)
 		same("%s off %.2f m, onto a %s" % [m, EDGES[c[0]][1], t], await watching.call(), 0.12, 0.04 if c.size() < 9 else 0.12, 0.12 if c.size() < 9 else 0.2, WHO + ["a decoy"])
@@ -794,6 +797,7 @@ func _off_an_edge() -> void:
 			for n: Node3D in them:
 				main.bump(n, c[8], null)
 			same("...and shoved again on its way down", await watch(them, 240), 0.12, 0.12, 0.2, WHO + ["a decoy"])
+		main.settle_share = 1.0
 		await clear(them + low)
 	if not table:
 		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
