@@ -1,0 +1,463 @@
+# A prop that is knocked about meets a disguised demon just as it meets the real prop (Dec 26: it slid and fell right
+# through a disguise, and came to rest on a real one, so a crate knocked onto a barrel told whether it was somebody).
+# The same three times side by side, the target a real prop, a practice bot disguised as one and a player disguised as one:
+#   1. shoved into it, 2. dropped on it, 3. sliding past, grazing it, 4. lying on it as it is shoved or blown away,
+#   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one.
+#   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
+#        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
+# On other screens: tests/test_prop_tell_net.sh.
+extends "res://tests/test_shoves.gd"
+
+const KINDS := ["crate", "barrel", "books", "pumpkin"]
+const LANES := [-12.0, 0.0, 12.0]    # (a real prop, a practice bot, a player)
+const WHO := ["a real prop", "a practice bot", "a player"]
+const LATE := 8                      # physics steps one may be behind another on the way (held_up.gd looks every 6)
+
+var table := false
+
+
+func _run() -> void:
+	table = "--table" in OS.get_cmdline_user_args()
+	var only := []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = Array(a.trim_prefix("--only=").split(","))
+	await frames(5)
+	await start({"size": 40, "pieces": []})
+	if "--cost" in OS.get_cmdline_user_args():
+		await _cost()
+		quit(0)
+		return
+	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
+			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible]]:
+		if only.is_empty() or part[0] in only:
+			await (part[1] as Callable).call()
+	print("%d passed, %d failed" % [passes, failures])
+	print("ALL PASSED" if failures == 0 else "SOME FAILED")
+	quit(1 if failures > 0 else 0)
+
+
+# (untimed: the whole suite takes longer than a hunt, and once a round is over nothing comes down any more)
+func start(map: Dictionary) -> void:
+	await super(map)
+	main.time_left = -1.0
+
+
+# The target in each lane: [real, bot, player].
+func targets(t: String, x: float, turn := 0.0) -> Array:
+	var out := [real(t, Vector3(x, 0, LANES[0]), turn), bot(t, Vector3(x, 0, LANES[1]), turn)]
+	player.global_position = Vector3(x, 0.02, LANES[2])
+	await frames(3)   # (there first, and only then changed: a pumpkin put somewhere else has rolled there)
+	await hide_as(t, Vector3(x, 0, LANES[2]), turn)
+	out.append(player)
+	return out
+
+
+func head(what: String) -> void:
+	print("\n%-38s | %-26s | %-26s | %-26s" % ([what] + WHO))
+
+
+# The numbers of the three, and (no --table) whether the other two went as the real one did: the way there within `near` m of
+# it, LATE steps sooner or later, and to the same place in the end, lying alike.
+func same(what: String, ways: Array, near := 0.12, end := 0.04, turn := 0.12) -> void:
+	print("%-38s | %s" % [what, " | ".join(ways.map(func(w): return "%5.2f on, %5.2f up, %4.2f s" % [w[-1].origin.x - w[0].origin.x, w[-1].origin.y - w[0].origin.y, sum_up(w)[2]]))])
+	if table:
+		return
+	for j in [1, 2]:
+		var off := on_the_way(ways[0], ways[j])
+		var ends := (ways[0][-1].origin - ways[0][0].origin as Vector3).distance_to(ways[j][-1].origin - ways[j][0].origin)
+		var turned: float = (ways[0][-1].basis.get_rotation_quaternion() as Quaternion).angle_to(ways[j][-1].basis.get_rotation_quaternion())
+		check(off < near and ends < end and turned < turn, "%s: with %s as with a real prop (at most %.0f mm apart on the way, %.0f mm in the end, turned %.0f degrees)"
+				% [what, WHO[j], off * 1000.0, ends * 1000.0, rad_to_deg(turned)])
+
+
+# How far `b` ever is, two steps running, from anywhere `a` was within LATE steps of then. (A prop whose middle gets over a barrel
+# is up on it in that very step; a player takes two, shoved.gd FALL.)
+func on_the_way(a: Array, b: Array) -> float:
+	var most := 0.0
+	var before := 0.0
+	for i in a.size():
+		var least := INF
+		for k in range(maxi(i - LATE, 0), mini(i + LATE, a.size() - 1) + 1):
+			least = minf(least, ((a[k].origin - a[0].origin) - (b[i].origin - b[0].origin) as Vector3).length())
+		most = maxf(most, minf(least, before))
+		before = least
+	return most
+
+
+# How high its lowest point is.
+func foot(n: Node3D) -> float:
+	var xf := drawn(n)
+	return xf.origin.y - PropLib.half_tall(str(n.get_meta("prop_type")), xf.basis)
+
+
+# (really gone: what the other suites put away far below the map would fall on and on, and keep the solver busy)
+func clear(them: Array) -> void:
+	for n in them:
+		if n == player:
+			player.unpossess()
+		else:
+			n.queue_free()
+	await frames(2)
+
+
+func let_go(them: Array) -> void:
+	for r in them:
+		main.knock_prop(r.get_meta("prop_index"), Vector3.ZERO)
+
+
+func _into_it() -> void:
+	head("shoved into it")
+	for m: String in KINDS:
+		for t: String in KINDS:
+			var them := await targets(t, -10.0)
+			var x: float = -10.0 - PropLib.half_width(t) - PropLib.half_width(m) - 0.5
+			var movers := LANES.map(func(z): return real(m, Vector3(x, 0, z)))
+			await frames(2)
+			var watching := watch.bind(movers + them, 480 if "pumpkin" in [m, t] or t == "barrel" or m == "barrel" else 240)
+			for r in movers:
+				main.knock_prop(r.get_meta("prop_index"), Vector3(6.0, 0, 0) * PropLib.shove_mass(m))
+			var ways: Array = await watching.call()
+			same("%s into a %s" % [m, t], ways.slice(0, 3))
+			same("...the %s" % t, ways.slice(3))
+			await clear(movers + them)
+	# ...and into a barrel that lies on its side: it was knocked over before
+	var lying := await targets("barrel", -10.0)
+	for n: Node3D in lying:
+		main.bump(n, Vector3(8.3, 0, 0), null)
+	await frames(150)
+	var crates := []
+	for n: Node3D in lying:
+		crates.append(real("crate", Vector3(drawn(n).origin.x - 1.6, 0, n.global_position.z)))
+	await frames(2)
+	var both := watch.bind(crates + lying, 300)
+	for r in crates:
+		main.knock_prop(r.get_meta("prop_index"), Vector3(6.0, 0, 0) * PropLib.shove_mass("crate"))
+	var went: Array = await both.call()
+	same("crate into a barrel lying down", went.slice(0, 3))
+	same("...the barrel", went.slice(3))
+	await clear(crates + lying)
+
+
+func _onto_it() -> void:
+	head("dropped on it")
+	for m: String in KINDS:
+		for t: String in KINDS:
+			var them := await targets(t, -10.0)
+			var movers := LANES.map(func(z): return real(m, Vector3(-10.0, PropLib.height(t) + 0.6, z)))
+			await frames(2)
+			var watching := watch.bind(movers + them, 200)
+			let_go(movers)
+			var ways: Array = await watching.call()
+			same("%s onto a %s" % [m, t], ways.slice(0, 3))
+			same("...the %s" % t, ways.slice(3))
+			await clear(movers + them)
+	# knocked up onto it, from beside it, as a kick does
+	for t: String in ["crate", "barrel"]:
+		var them := await targets(t, -10.0)
+		var movers := LANES.map(func(z): return real("crate", Vector3(-11.4, 0, z)))
+		await frames(2)
+		var watching := watch.bind(movers + them, 200)
+		for r in movers:
+			main.knock_prop(r.get_meta("prop_index"), Vector3(1.8, 7.0, 0) * PropLib.shove_mass("crate"))
+		var ways: Array = await watching.call()
+		same("crate knocked up onto a %s" % t, ways.slice(0, 3))
+		same("...the %s" % t, ways.slice(3))
+		if not table:
+			check(ways[0][-1].origin.y > ways[0][0].origin.y + 0.8, "(...and it does lie on it)")
+		await clear(movers + them)
+
+
+# Its corner goes through theirs, its middle past them (props have always met by the ray through their middle): the real one
+# isn't moved by that, and nobody else may be.
+func _grazing() -> void:
+	head("sliding past, grazing it")
+	for m: String in ["crate", "pumpkin"]:
+		for t: String in ["crate", "barrel", "pumpkin"]:
+			for part: float in [0.9, 1.3]:   # (of the target's half width: how far off its middle goes by)
+				var them := await targets(t, -10.0)
+				var side: float = PropLib.half_width(t) * part + 0.02
+				var movers := LANES.map(func(z): return real(m, Vector3(-11.6, 0, z + side)))
+				await frames(2)
+				var watching := watch.bind(movers + them, 300)
+				for r in movers:
+					main.knock_prop(r.get_meta("prop_index"), Vector3(8.0, 0, 0) * PropLib.shove_mass(m))
+				var ways: Array = await watching.call()
+				same("%s past a %s, %.2f m off" % [m, t, side], ways.slice(0, 3))
+				same("...the %s" % t, ways.slice(3))
+				await clear(movers + them)
+
+
+func _off_it() -> void:
+	head("lying on it as it goes")
+	for m: String in ["crate", "books"]:
+		for t: String in ["crate", "barrel"]:
+			for how: String in ["shoved", "blast"]:
+				var them := await targets(t, -10.0)
+				var movers := LANES.map(func(z): return real(m, Vector3(-10.0, PropLib.height(t) + 0.01, z)))
+				await frames(2)
+				let_go(movers)
+				await frames(60)
+				var watching := watch.bind(movers + them, 360)
+				for i in 3:
+					if how == "shoved":
+						main.bump(them[i], Vector3(9.0, 0, 0), null)
+					else:
+						main._blast_props(Vector3(-11.2, 0, LANES[i]), 4.5, 9.0)
+				var ways: Array = await watching.call()
+				same("%s on a %s that is %s" % [m, t, how], ways.slice(0, 3), 0.25, 0.1)
+				same("...the %s" % t, ways.slice(3), 0.25, 0.1)
+				if not table and how == "shoved":
+					check(movers.all(func(r): return foot(r) < 0.03 or foot(r) < PropLib.height(t) + 0.02 and foot(r) > PropLib.height(t) - 0.02 and ways[3][-1].origin.x - ways[3][0].origin.x < 0.5),
+							"...and it doesn't hang in the air (its foot at %s)" % [movers.map(func(r): return "%.2f" % foot(r))])
+				await clear(movers + them)
+
+
+# Three on top of each other. The one shoved, or hidden in the middle, is the disguise.
+func _piles() -> void:
+	head("a pile: the lowest is shoved")
+	var tall := PropLib.height("barrel")
+	for hidden: String in ["lowest", "middle"]:
+		var them := []
+		var low := []
+		var mid := []
+		if hidden == "lowest":
+			them = await targets("barrel", -10.0)
+			low = them
+			mid = LANES.map(func(z): return real("crate", Vector3(-10.0, tall + 0.005, z)))
+		else:
+			low = LANES.map(func(z): return real("barrel", Vector3(-10.0, 0, z)))
+			await frames(2)
+			them = [real("crate", Vector3(-10.0, tall + 0.005, LANES[0])), bot("crate", Vector3(-10.0, tall + 0.005, LANES[1]))]
+			await hide_as("crate", Vector3(-10.0, tall, LANES[2]))
+			them.append(player)
+			mid = them
+		var top := LANES.map(func(z): return real("books", Vector3(-10.0, tall + PropLib.height("crate") + 0.02, z)))
+		await frames(2)
+		if hidden == "lowest":
+			let_go(mid)
+			await frames(40)
+		let_go(top)
+		await frames(60)
+		var watching := watch.bind(low + mid + top, 420)
+		for n in low:
+			main.bump(n, Vector3(9.0, 0, 0), null)
+		var ways: Array = await watching.call()
+		same("disguise the %s: the barrel" % hidden, ways.slice(0, 3), 0.25, 0.1)
+		same("...the crate on it", ways.slice(3, 6), 0.25, 0.1)
+		same("...the books on that", ways.slice(6), 0.25, 0.1)
+		if not table:
+			check(top.all(func(r): return foot(r) < 1.0), "...and nothing hangs in the air (the books' foot at %s)" % [top.map(func(r): return "%.2f" % foot(r))])
+		await clear(low + top + (mid if hidden == "lowest" else them))
+
+
+# On something that is pushed and stops half way: off it tips, or stays, as the real one does. [the push, how far off its middle it stands]
+# (Over a barrel's round edge even two real ones put down 1 mm apart part ways: books 0.19 m, a pumpkin 0.66. No further than that, then.)
+func _half_way() -> void:
+	head("on something that stops half way")
+	for t: String in ["barrel", "crate"]:
+		for m: String in ["crate", "books", "pumpkin"]:
+			for how: Array in [[4.0, 0.0], [6.0, 0.0], [4.0, -0.25], [5.0, -0.25]]:
+				var at := Vector3(-10.0 + how[1], PropLib.height(t) + 0.003, 0)
+				var low := LANES.map(func(z): return real(t, Vector3(-10.0, 0, z)))
+				await frames(2)
+				var them := [real(m, at + Vector3(0, 0, LANES[0])), bot(m, at + Vector3(0, 0, LANES[1]))]
+				player.global_position = at + Vector3(0, 0.02, LANES[2])
+				await frames(3)
+				await hide_as(m, at + Vector3(0, 0, LANES[2]))
+				them.append(player)
+				await frames(20)
+				var watching := watch.bind(low + them, 240)
+				for n in low:
+					main.bump(n, Vector3(how[0], 0, 0), null)
+				var ways: Array = await watching.call()
+				var what := "%s, %.2f off, on a %s pushed %.0f" % [m, how[1], t, how[0]]
+				if t == "barrel" and m != "crate" and ways[3][-1].basis.get_rotation_quaternion().angle_to(ways[3][0].basis.get_rotation_quaternion()) > 0.1:
+					same(what, ways.slice(3), 1.2, 0.25 if m == "books" else 0.75, PI + 0.01)
+				else:
+					same(what, ways.slice(3))
+				await clear(low + them)
+
+
+# A crate lies on a demon who is a barrel. He isn't held by it, and once he has gone, down it comes, straight; not before.
+func _demon_leaves() -> void:
+	print("\na crate on a demon disguised as a barrel, who...")
+	var tall := PropLib.height("barrel")
+	for how: String in ["stays", "walks off", "jumps", "turns into books", "turns into a lamp", "turns back into himself"]:
+		await hide_as("barrel", Vector3(-10, 0, 0))
+		var c := real("crate", Vector3(-10, tall + 0.3, 0))
+		await frames(2)
+		let_go([c])
+		await frames(70)
+		var was := drawn(c).origin
+		var at: Vector3 = player.global_position
+		var up := 0.0
+		var gone_at := -1        # step his middle was clear of it, step it began to fall
+		var fell_at := -1
+		match how:
+			"walks off":
+				player.test_input = {"dir": Vector2(0, -1)}
+			"jumps":
+				player.queue_jump()
+			"turns into books":
+				player.force_possess("books")
+			"turns into a lamp":
+				player.force_possess("lamp")
+			"turns back into himself":
+				player.unpossess()
+		for i in 240:
+			await physics_frame
+			up = maxf(up, player.global_position.y - at.y)
+			if gone_at < 0 and Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > PropLib.half_width("barrel"):
+				gone_at = i
+			if fell_at < 0 and was.y - drawn(c).origin.y > 0.02:
+				fell_at = i
+			if i == 60:
+				player.test_input = {}
+		var now := drawn(c).origin
+		var walked: float = Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length()
+		print("  %-24s the crate's foot %.2f -> %.2f, %.2f m aside; he went %.2f m, up %.2f (now %.2f); clear at step %d, it fell at %d" % [how, was.y - 0.45, foot(c),
+				Vector2(now.x - was.x, now.z - was.z).length(), walked, up, player.global_position.y - at.y, gone_at, fell_at])
+		if not table:
+			check(absf(was.y - tall - PropLib.height("crate") * 0.5) < 0.03, "%s: it lay on him" % how)
+			match how:
+				"stays", "jumps":
+					check(absf(now.y - was.y) < 0.02 and walked < 0.05, "%s: it lies there still" % how)
+					check(how == "stays" or up > 0.4 and player.global_position.y - at.y < 0.05, "...and it doesn't keep him from jumping (%.2f m), nor from landing" % up)
+				"walks off":
+					check(walked > 3.0, "walks off: it doesn't hold him (%.1f m in a second)" % walked)
+					check(foot(c) < 0.03 and Vector2(now.x - was.x, now.z - was.z).length() < 0.1, "...and it comes down where it was (foot at %.2f)" % foot(c))
+					check(gone_at >= 0 and fell_at >= gone_at and fell_at < gone_at + 40, "...once he is out from under it (%d steps after)" % (fell_at - gone_at))
+				_:
+					check(foot(c) < PropLib.height(player.possessed_type if player.possessed_type != "" else "books") + 0.05, "%s: it doesn't hang in the air (foot at %.2f)" % [how, foot(c)])
+					check(walked < 1.1 and player.global_position.y > -0.05, "...and he isn't thrown about (%.2f m)" % walked)
+		player.test_input = {}
+		await clear([c, player])
+
+
+# A demon possesses a barrel of the map's that a crate lies on: it stays up while he is there, and comes down when he goes.
+func _taken_over() -> void:
+	print("\na demon takes over a barrel of the map's that a crate lies on")
+	var tall := PropLib.height("barrel")
+	await start({"size": 40, "pieces": [{"type": "prop", "prop": "barrel", "pos": [-10, 0, 0]}, {"type": "prop", "prop": "crate", "pos": [-10, tall, 0]}]})
+	await frames(180)   # (the round's own look at where things lie)
+	var c: Node3D = main.props[1]
+	var was := drawn(c).origin
+	player.global_position = Vector3(-8, 0.02, 0)
+	await frames(10)
+	main._authority_possess(player, 0, 0)
+	var low := INF
+	for i in 200:
+		await physics_frame
+		low = minf(low, drawn(c).origin.y)
+	print("  the crate went down %.2f, he is at %s" % [was.y - low, player.global_position])
+	if not table:
+		check(player.possessed_type == "barrel" and player.global_position.distance_to(Vector3(-10, 0, 0)) < 0.05, "he is the barrel, right where it stood")
+		check(was.y - low < 0.02, "the crate stays up on him")
+	var at: Vector3 = player.global_position
+	player.test_input = {"dir": Vector2(0, -1)}
+	await frames(60)
+	player.test_input = {}
+	await frames(150)
+	print("  he walks off (%.2f m): its foot at %.2f" % [player.global_position.distance_to(at), foot(c)])
+	if not table:
+		check(player.global_position.distance_to(at) > 3.0 and foot(c) < 0.03, "...and it comes down when he walks off (foot at %.2f)" % foot(c))
+	# he leaves the barrel standing there as a shell, in a crate's place... it fades after 6 s, and holds nothing up from then on
+	var top := real("crate", Vector3(player.global_position.x, tall + 0.3, player.global_position.z))
+	let_go([top])
+	await frames(70)
+	var h0 := foot(top)
+	player.unpossess()
+	player.global_position += Vector3(3, 0.02, 0)
+	await frames(60)
+	var h1 := foot(top)
+	await frames(480)
+	print("  he leaves it as a shell: the foot of a crate on it %.2f, then %.2f, and at last %.2f" % [h0, h1, foot(top)])
+	if not table:
+		check(foot(top) < 0.03, "a crate on the shell he leaves behind is down once that has faded (foot at %.2f)" % foot(top))
+	await clear([top, player])
+	for late: float in [0.0, 0.1, 0.2, 0.28, 0.5, 1.0]:
+		await _arrives(late)
+
+
+# Online the host sees whoever takes a barrel over arrive in it a while later, and only then stand still. The crate on it waits for that.
+func _arrives(late: float) -> void:
+	const AT := Vector3(10, 0, -12)
+	var tall := PropLib.height("barrel")
+	await start({"size": 40, "pieces": [{"type": "prop", "prop": "barrel", "pos": [10, 0, -12]}, {"type": "prop", "prop": "crate", "pos": [10, tall, -12]}]})
+	await frames(180)   # (the map's own: the look 0.3 s after somebody took one over is only for those)
+	var b := bot("barrel", AT + Vector3(0, 0, 8))
+	var it: Node3D = main.props[0]
+	var c: Node3D = main.props[1]
+	var was := drawn(c).origin.y
+	main.held_up.taken(it, b)
+	main.broadcast_fx("prop_taken", [it.get_meta("prop_index")])
+	create_timer(0.3).timeout.connect(func(): main._settle_props(AT))
+	var low := INF
+	for i in 150:
+		if i == int(late * 60.0):
+			b.global_position = AT
+		await physics_frame
+		low = minf(low, drawn(c).origin.y)
+	for i in 30:
+		b.global_position.z += 0.08
+		await physics_frame
+	await frames(90)
+	print("  one who is there %.2f s later: the crate went down %.2f, and is at %.2f once they have gone" % [late, was - low, foot(c)])
+	if not table:
+		check(was - low < 0.02 and foot(c) < 0.03, "taken over by one who gets there %.2f s later: the crate stays up till they go" % late)
+	await clear([b])
+
+
+# Nobody may find an invisible demon by what stops at him: it goes right on through.
+func _invisible() -> void:
+	print("\nan invisible demon")
+	await start({"size": 40, "pieces": []})
+	for how: String in ["shoved", "dropped"]:
+		var lone := real("crate", Vector3(-12, 0.0 if how == "shoved" else 2.0, -12))
+		await hide_as("barrel", Vector3(-10.5 if how == "shoved" else -12.0, 0, 12))
+		player.vanish_time = 30.0
+		var c := real("crate", Vector3(-12, 0.0 if how == "shoved" else 2.0, 12))
+		await frames(2)
+		var at: Vector3 = player.global_position
+		var watching := watch.bind([lone, c, player], 240)
+		for r in [lone, c]:
+			main.knock_prop(r.get_meta("prop_index"), Vector3(6.0 if how == "shoved" else 0.0, 0, 0) * PropLib.shove_mass("crate"))
+		var ways: Array = await watching.call()
+		var off := apart(ways[0], ways[1])
+		print("  a crate %s at him: %.0f mm off the way of one with nobody there; he was moved %.2f m" % [how, maxf(off[0], off[1]) * 1000.0, player.global_position.distance_to(at)])
+		if not table:
+			check(maxf(off[0], off[1]) < 0.005, "a crate %s at an invisible demon goes on as if nobody were there (%.0f mm off)" % [how, maxf(off[0], off[1]) * 1000.0])
+			check(player.global_position.distance_to(at) < 0.05, "...and doesn't push him (%.2f m)" % player.global_position.distance_to(at))
+		player.vanish_time = 0.0
+		await clear([lone, c, player])
+
+
+# How long a blast in the middle of 300 props takes, a step (ms): the first, the worst of the rest, and on the whole.
+func _cost() -> void:
+	for many: int in [100, 300]:
+		var them := []
+		for i in many:
+			var a := i * 2.399963
+			var r := 0.62 * sqrt(i + 1.0)
+			them.append(real(KINDS[i % 4], Vector3(cos(a) * r, 0, sin(a) * r)))
+		for i in 10:
+			them.append(bot(KINDS[i % 4], Vector3(-15 + i, 0, 16)))
+		await frames(30)
+		for go in 3:
+			var took := []
+			var was := Time.get_ticks_usec()
+			main._blast_props(Vector3(go * 0.5, 0, 0), 6.0, 9.0)
+			took.append((Time.get_ticks_usec() - was) / 1000.0)
+			for i in 240:
+				was = Time.get_ticks_usec()
+				await physics_frame
+				took.append((Time.get_ticks_usec() - was) / 1000.0)
+			var sorted := took.slice(1)
+			sorted.sort()
+			var all := 0.0
+			for t in sorted:
+				all += t
+			print("%d props, blast %d: the blast itself %.1f ms; a step %.2f on the whole, %.2f in the middle, 95 of 100 under %.2f, worst %.2f" % [many, go + 1, took[0], all / sorted.size(),
+					sorted[sorted.size() / 2], sorted[int(sorted.size() * 0.95)], sorted[-1]])
+		await clear(them)

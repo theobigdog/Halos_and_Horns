@@ -30,7 +30,7 @@ drop 29 29
 dungeon 24 13
 eaves 70 38
 edges 36 68
-effects 104 34
+effects 105 48
 faces 852 685
 fair_doors 55 20
 fall_net.sh 6 57
@@ -70,6 +70,13 @@ maps.sh 52 680
 models 1802 198
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
+movers 91 60
+movers_net.sh 33 75
+movers_net.sh:relay 33 82
+movers_player 103 32
+movers_riding 75 40
+movers_round 132 90
+movers_seen 22 54
 music 44 13
 net_courts 44 200
 new_props 224 20
@@ -83,6 +90,9 @@ portals 34 106
 power 71 31
 practice_start 39 106
 prop_fit 47 32
+prop_tell 321 60
+prop_tell_net.sh 44 81
+prop_tell_net.sh:relay 44 101
 props 124 46
 push_gate 64 26
 quick_presses 44 39
@@ -104,7 +114,7 @@ set_bonuses 289 15
 settings 62 21
 shove_net.sh 33 75
 shove_net.sh:relay 33 89
-shoves 86 29
+shoves 87 33
 skills 274 206
 snow_and_rain 441 22
 sounds 28 17

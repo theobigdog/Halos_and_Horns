@@ -849,11 +849,11 @@ func _plates() -> void:
 		await process_frame
 		late += root.get_process_delta_time()
 	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "a plate somebody steps on: as late as they are seen there (%.2f s)" % late)
-	check(told.call().all(func(m): return m[2] == [1, 2, plate.key()]), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
+	check(told.call().all(func(m): return m[2].size() == 4 and m[2].slice(0, 3) == [1, 2, plate.key()] and m[2][3] is float), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
 	net.clock += 1.0
 	wire.sent.clear()
 	net.prop_on_plate(plate)
-	check(told.call().size() == net._client_ids().size() and told.call()[0][2] == [1, 3, plate.key()], "a prop knocked onto it: at once, and told the very same way")
+	check(told.call().size() == net._client_ids().size() and told.call()[0][2].slice(0, 3) == [1, 3, plate.key()] and told.call()[0][2].size() == 4, "a prop knocked onto it: at once, and told the very same way")
 	net.clock += 1.0
 	net.peers[8]["pos"] = Vector3(24, 0, 12)
 	wire.sent.clear()

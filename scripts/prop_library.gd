@@ -683,6 +683,24 @@ static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -
 	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
 
 
+# Are two boxes of these sizes, their middles at `a` and `b`, in each other, by more than `slack` m?
+static func boxes_meet(size_a: Vector3, a: Transform3D, size_b: Vector3, b: Transform3D, slack: float) -> bool:
+	var sides := [a.basis.x, a.basis.y, a.basis.z, b.basis.x, b.basis.y, b.basis.z]
+	for i in 3:
+		for j in range(3, 6):
+			sides.append((sides[i] as Vector3).cross(sides[j]))
+	for n: Vector3 in sides:
+		if n.length() < 0.01:
+			continue
+		n = n.normalized()
+		var reach := 0.0
+		for i in 3:
+			reach += (absf(n.dot(a.basis[i])) * size_a[i] + absf(n.dot(b.basis[i])) * size_b[i]) * 0.5
+		if absf(n.dot(b.origin - a.origin)) >= reach - slack:
+			return false
+	return true
+
+
 # The nearest way its box can lie flat on one face to a prop drawn turned like `b`: whichever of its own axes is
 # most nearly upright made exactly upright (or downright), turned about the upright as `b` is. How a disguise's
 # collision shape lies on other screens (remote_player.set_pose), so a shot at what you see hits what is there.
