@@ -309,6 +309,7 @@ const KINDS := {
 	"mu_label": "Museum label (for a wall or pedestal)", "mu_sign": "Museum sign", "mu_shelf": "Gift shop shelf",
 	"mu_stair": "Museum stair (one flight, with its landing)", "mu_balcony": "Museum balcony floor", "mu_doors": "Museum front doors or loading door (shut)", "mu_bell": "Alarm bell (rings when a switch it is linked to is worked)",
 	"mu_crates": "Shipping crates with a way through (both teams, crouching)",
+	"snowball": "Snowball (in a drift)", "snowball_big": "Big snowball (in a drift)",   # (Dec 26: no props any more: small_things.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

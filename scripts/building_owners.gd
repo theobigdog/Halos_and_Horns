@@ -377,6 +377,8 @@ const OF := {
 	"mu_doors": "MuseumPieces",
 	"mu_bell": "MuseumPieces",
 	"mu_crates": "MuseumPieces",
+	"snowball": "SmallThings",
+	"snowball_big": "SmallThings",
 }
 
 const SCALABLE := {
@@ -654,4 +656,6 @@ const SCALABLE := {
 	"mu_doors": true,
 	"mu_bell": true,
 	"mu_crates": true,
+	"snowball": true,
+	"snowball_big": true,
 }
