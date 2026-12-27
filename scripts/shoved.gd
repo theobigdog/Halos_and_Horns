@@ -147,6 +147,20 @@ func rests() -> bool:
 	return _k.resting
 
 
+# ...where something too steep to stand on is at its side? It may lie a little in that, and then we lie there too.
+func rests_by_a_bank() -> bool:
+	return _k.resting and not _banks.is_empty()
+
+
+# Did something of the map's that is too steep to stand on stop `p`, or push it, in its last move?
+static func by_a_bank(p: CharacterBody3D) -> bool:
+	for i in p.get_slide_collision_count():
+		var c := p.get_slide_collision(i)
+		if c.get_normal().y > UPRIGHT and c.get_normal().y < Knock.TOO_STEEP and Knock._map_piece(c.get_collider()):
+			return true
+	return false
+
+
 # How fast it's going now (what we keep if we carry on by ourselves).
 func speed() -> Vector3:
 	return _k.vel

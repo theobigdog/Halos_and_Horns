@@ -195,6 +195,11 @@ func _physics_process(delta: float) -> void:
 	var was_at := global_position
 	velocity += tips
 	move_and_slide()
+	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
+	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
+			and Vector2(velocity.x, velocity.z).length() < 0.01 and global_position.y > was_at.y - 0.01 and Shoved.by_a_bank(self):
+		global_position = was_at
+		velocity.y = maxf(velocity.y, -1.0)
 	if tips != Vector3.ZERO:   # (that is not its own speed: player.gd)
 		var own := pushed.slide(get_wall_normal()) if is_on_wall() and pushed.dot(get_wall_normal()) < 0.0 else pushed
 		velocity.x = own.x
@@ -489,6 +494,7 @@ func ridden_as_goods() -> Array:
 signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd), or walked into (player.gd run_into): main.gd _on_minion_bumped
 var _bump_ready := {}                       # thing -> time it can be walked into again
 var _shove: RefCounted = null
+var _lies_at := Vector3.INF      # where it left us
 var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_pose)...
 var _lift := 0.0                            # ...and how far that is raised
 
@@ -633,6 +639,7 @@ func _come_to_rest(knocked: bool) -> void:
 func _end_shove() -> void:
 	let_go_past(true)
 	velocity = _shove.speed() if _shove.keep else Vector3.ZERO
+	_lies_at = global_position if _shove.rests() else Vector3.INF
 	_shove.end()
 	_shove = null
 	_shape.shape = PropLib.make_shape(form)

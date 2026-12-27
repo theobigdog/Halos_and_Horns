@@ -1182,6 +1182,8 @@ func _on_steep(under: Dictionary, from: float, to: float, beside := false) -> Di
 	if not _slides and beside:
 		if not goes_on_up(best["position"], best["normal"]):
 			return {}   # (the edge of a curb: _rim)
+		if _no_room_beside(best, under):
+			return {}
 	elif not _slides:   # (the flank of a cobble or a bolt under its middle is no bank)
 		var bank := Plane(under["normal"], under["position"])
 		var here: Vector3 = bank.intersects_ray(mid + Vector3.UP * 50.0, Vector3.DOWN)
@@ -1194,6 +1196,27 @@ func _on_steep(under: Dictionary, from: float, to: float, beside := false) -> Di
 	_slides = true
 	slides_on = best["collider"]
 	return {"y": top, "normal": best["normal"]}
+
+
+# A ledge under its middle that holds it, and right behind that something steep (`bank`) that its side comes down on. Is the ledge too narrow for all of it to
+# lie there clear of that? Then it comes down there all the same, a little into what is behind it, as beside a wall. (Dec 27: it slid off the slant behind a
+# cornice, and that sent it over the edge.)
+const LEDGE_ROOM := 0.2          # m beyond its middle that takes at least, slim as it may be: it comes off the slant with some speed
+func _no_room_beside(bank: Dictionary, under: Dictionary) -> bool:
+	if under.is_empty() or _steep(under):
+		return false
+	var n: Vector3 = bank["normal"]
+	var way := Vector3(n.x, 0.0, n.z).normalized()
+	var into: float = (bank["position"].y - under["position"].y) * n.y / sqrt(1.0 - n.y * n.y)   # (so far from the foot of that)
+	var reach := 0.0
+	for f: Array in _foot_points():
+		reach = maxf(reach, (f[0] as Vector3).dot(way))
+	if into < 0.0 or into > reach:
+		return false   # (that ends higher up: no ledge of its own)
+	var mid := _foot_middle()
+	var out := Vector3(mid.x, under["position"].y, mid.z) + way * (into + maxf(reach, LEDGE_ROOM))
+	var hit := _cast(out + Vector3.UP * 0.1, out + Vector3.DOWN * (_ledge() + 0.01))
+	return hit.is_empty() or _steep(hit)
 
 
 # Is that part of a bank, and not only a curb's edge?

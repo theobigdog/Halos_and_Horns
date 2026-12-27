@@ -1223,6 +1223,8 @@ func _end_shove(keep := false) -> void:
 		return
 	var going: Vector3 = _shove.speed()
 	let_go_past(true)
+	if _shove.rests_by_a_bank():
+		_stood_at = global_position   # (the slant behind a ledge is there for us again now, and pushed us off the ledge. Dec 27)
 	_shove.end()
 	_shove = null
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
@@ -2520,7 +2522,7 @@ var hanging := false
 var _hang_at := Vector3.ZERO
 var _hang_walk := false   # the walking keys have been let go since
 var _hang_fly := false    # ...and the flying key
-var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step)
+var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step), or a shove left us beside a slant
 
 
 var _cam_glide: Tween     # the camera on its way into a prop just possessed
