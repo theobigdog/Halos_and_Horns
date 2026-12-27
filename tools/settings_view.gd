@@ -26,6 +26,9 @@ class StandIn extends RefCounted:   # (what main.gd has of the settings, with no
 	func room_code() -> String:
 		return code
 
+	func open_report() -> void:   # (without it "Save a report" has no button)
+		pass
+
 
 func _initialize() -> void:
 	_go.call_deferred()
@@ -90,6 +93,22 @@ func _page(vp: SubViewport, game: Object, page: String, path: String) -> void:
 	vp.get_texture().get_image().save_png(path)
 	print("%s  %s" % [path.get_file(), overflow(s)])
 	s.free()
+
+
+# What lies on something else in the list on the left: its pages, "Save a report", the room's code, Done.
+static func overlaps(s: Control) -> String:
+	var there: Array = s._all.get_children().filter(func(c): return (c is Button or c is Panel) and c.is_visible_in_tree() and c.get_global_rect().size.x < s.NAV.size.x * s.k * 1.2)   # (not the frame)
+	var bad := []
+	for i in there.size():
+		for j in i:
+			if there[i].get_global_rect().intersects(there[j].get_global_rect()):
+				bad.append("%s on %s" % [_called(there[i]), _called(there[j])])
+	return "; ".join(bad)
+
+
+static func _called(c: Control) -> String:
+	var words: Array = [c.text] if c is Button and c.text != "" else c.find_children("*", "Label", true, false).map(func(l): return l.text)
+	return "\"%s\"" % " ".join(words)
 
 
 # What doesn't fit where it was put: writing longer than its place, anything past the screen's edge.
