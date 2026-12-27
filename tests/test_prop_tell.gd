@@ -3,7 +3,8 @@
 # The same three times side by side, the target a real prop, a practice bot disguised as one and a player disguised as one:
 #   1. shoved into it, 2. dropped on it, 3. sliding past, grazing it, 4. lying on it as it is shoved or blown away,
 #   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one,
-#   8. a decoy (minion.gd): it used to stand like a rock, 9. lying on somebody else who looks like a prop and moves off.
+#   8. a decoy (minion.gd): it used to stand like a rock, 9. lying on somebody else who looks like a prop and moves off,
+#   10. shoved off an edge with another prop at its foot.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
@@ -30,7 +31,7 @@ func _run() -> void:
 		quit(0)
 		return
 	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
-			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked]]:
+			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked], ["edge", _off_an_edge]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -640,6 +641,58 @@ func _lead(low: Array, how: Array) -> void:
 
 
 # How long a blast in the middle of 300 props takes, a step (ms): the first, the worst of the rest, and on the whole.
+# ---------------------------------------------------------------- shoved off an edge with another prop at its foot (Dec 27)
+# One tips over onto the other. A demon sank into it as soon as the shove was spent, where the real one lies on top; or lay balanced with
+# his middle past it, where the real one goes on down a moment later; or slid off an edge of the map's that still had the real one by 2 cm.
+
+const EDGES := [[-12.0, 0.9], [-1.0, 0.45], [10.0, 1.5]]   # [x, how high]: a block 4 m deep up to there
+const OFF_AN_EDGE := [   # [which edge, who is shoved, what is at the foot, how far in from the edge, the gap to it, how far aside it is, another behind it (0: none), the push]
+	[0, "barrel", "barrel", 0.235, 0.476, 0.134, 0.0, Vector3(6.9, 0, 0.38)],
+	[0, "barrel", "barrel", 0.605, 0.009, 0.267, 0.97, Vector3(7.23, 0, 0)],
+	[0, "crate", "barrel", 0.293, 0.497, 0.009, 0.0, Vector3(8.48, 0, 0.36)],
+	[0, "crate", "crate", 0.324, 0.419, -0.261, 0.0, Vector3(9.66, 0, -1.1)],
+	[2, "crate", "crate", 0.324, 0.419, -0.261, 0.0, Vector3(9.66, 0, -1.1)],
+	[2, "crate", "barrel", 0.454, 0.026, -0.268, 0.0, Vector3(7.5, 0, -0.29)],
+	[1, "crate", "barrel", 0.377, 0.103, 0.088, 0.0, Vector3(9.36, 0, 1.12)],
+	[1, "crate", "crate", 0.605, 0.086, -0.138, 1.2, Vector3(9.92, 0, -0.29)],
+]
+
+func _off_an_edge() -> void:
+	head("shoved off an edge")
+	var z := LANES + [6.0]
+	var blocks := []
+	for e: Array in EDGES:
+		for o: float in z:
+			blocks.append(block(Vector3(e[0] - 2.0, e[1] * 0.5, o), Vector3(4.0, e[1], 4.0)))
+	await start({"size": 40, "pieces": blocks})
+	others_off = 0.0
+	for c: Array in OFF_AN_EDGE:
+		var m: String = c[1]
+		var t: String = c[2]
+		var x: float = EDGES[c[0]][0]
+		var foot_at := Vector3(x + float(c[4]) + PropLib.half_width(t), 0, c[5])
+		var low := z.map(func(o): return real(t, foot_at + Vector3(0, 0, o)))
+		if c[6] > 0.0:
+			low += z.map(func(o): return real(t, foot_at + Vector3(c[6], 0, o - float(c[5]) * 0.5)))
+		await frames(2)
+		var at := Vector3(x - float(c[3]), EDGES[c[0]][1], 0)
+		var them := [real(m, at + Vector3(0, 0, z[0])), bot(m, at + Vector3(0, 0, z[1]))]
+		player.global_position = at + Vector3(0, 0.02, z[2])
+		await frames(3)
+		await hide_as(m, at + Vector3(0, 0, z[2]))
+		them.append(player)
+		them.append(decoy(m, at + Vector3(0, 0, z[3])))
+		await frames(20)
+		var watching := watch.bind(them, 240)
+		for n: Node3D in them:
+			main.bump(n, c[7], null)
+		same("%s off %.2f m, onto a %s" % [m, EDGES[c[0]][1], t], await watching.call(), 0.12, 0.04, 0.12, WHO + ["a decoy"])
+		await clear(them + low)
+	if not table:
+		check(others_off < 0.002, "...and everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
+	await start({"size": 40, "pieces": []})
+
+
 func _cost() -> void:
 	for many: int in [100, 300]:
 		var them := []

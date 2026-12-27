@@ -136,6 +136,8 @@ func _physics_process(delta: float) -> void:
 	elif _shove != null:
 		_shove_step(delta)
 		return
+	if not _went_through.is_empty():
+		let_go_past(false)
 	var on_floor := is_on_floor()
 	if not on_floor:
 		var g := fall_gravity * (1.5 if velocity.y < 0.0 else 1.0)
@@ -292,6 +294,13 @@ func _go_through(b: PhysicsBody3D) -> void:
 	_went_through.append(b)
 
 
+# (player.gd let_go_past)
+func let_go_past(by_an_edge: bool) -> void:
+	for b in Shoved.past(self, _shape, _went_through, by_an_edge):
+		remove_collision_exception_with(b)
+		_went_through.erase(b)
+
+
 # `rides`: only what stands still of a ride (we are off it).
 func _let_go_through(rides := false) -> void:
 	for b in _went_through.duplicate():
@@ -437,7 +446,7 @@ func passed_by(thing: PhysicsBody3D) -> void:
 var _under_us := FromUnder.new()
 
 func _lie_over(delta: float) -> bool:
-	if form == "" or PropLib.is_fixed(form) or _to_go() != Vector3.ZERO or not _under_us.held() and (not is_on_floor() or not _ride_on.is_empty()):
+	if form == "" or PropLib.is_fixed(form) or _to_go() != Vector3.ZERO or not _under_us.held() and not _under_us.asked and (not is_on_floor() or not _ride_on.is_empty()):
 		_under_us.forget()
 		return false
 	if _under_us.asked:
@@ -488,11 +497,27 @@ func _shove_step(delta: float) -> void:
 	var look: Array = _shove.look()
 	_lie_as(Basis(Vector3.UP, -rotation.y) * (look[0] as Basis), look[1])
 	if _shove.over:
+		var rests: bool = _shove.rests()
+		var knocked: bool = _shove.knocked
 		_end_shove()
+		if rests:
+			_come_to_rest(knocked)
+
+
+# (player.gd _come_to_rest)
+func _come_to_rest(knocked: bool) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	if game == null or game.get("held_up") == null or not _ride_on.is_empty():
+		return
+	match _under_us.comes_to_rest(self, form, solid_shape()[1], knocked, game.held_up):
+		FromUnder.DROPS:
+			shove(Vector3.ZERO, true)
+		FromUnder.TIPS:
+			_tip_off(game)
 
 
 func _end_shove() -> void:
-	_went_through.append_array(_shove.passing)
+	let_go_past(true)
 	velocity = _shove.speed() if _shove.keep else Vector3.ZERO
 	_shove.end()
 	_shove = null

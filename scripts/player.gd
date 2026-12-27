@@ -838,6 +838,8 @@ func _physics_step(delta: float) -> void:
 	if _own_way() or want_jump:
 		_end_shove(true)
 		_let_go_through()
+	elif _shove == null and not _went_through.is_empty():
+		let_go_past(false)
 
 	# Walking speed is everything except the dash momentum riding on top of it.
 	var current := Vector2(velocity.x, velocity.z) - _momentum
@@ -1151,7 +1153,7 @@ func _set_momentum(m: Vector2, of_a_shove := false) -> void:
 const SHOVE_KEEP := 10.0       # m/s of a shove we keep, at most, once we move by ourselves (first guess)
 var _shove: RefCounted = null  # the shove we're going with
 var _hoops := []               # basketball hoops our cylinder is let past, being a ball (hoop_play.gd)
-var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we move
+var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we are past them (shoved.gd past) or move
 var _lies_as_left := false     # we haven't moved since the last one
 
 
@@ -1189,7 +1191,7 @@ func _end_shove(keep := false) -> void:
 	if _shove == null:
 		return
 	var going: Vector3 = _shove.speed()
-	_went_through.append_array(_shove.passing)
+	let_go_past(true)
 	_shove.end()
 	_shove = null
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
@@ -1237,6 +1239,13 @@ func let_past(b: PhysicsBody3D) -> void:
 	add_collision_exception_with(b)
 	_shells = _shells.filter(func(s) -> bool: return is_instance_valid(s))
 	_shells.append(b)
+
+
+func let_go_past(by_an_edge: bool) -> void:
+	for b in Shoved.past(self, shape_node, _went_through, by_an_edge):
+		_went_through.erase(b)
+		if not _pinned_by.has(b) and not b in _shells:
+			remove_collision_exception_with(b)
 
 
 func _let_go_through() -> void:
@@ -1345,8 +1354,12 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		_pose_lift = look[1]
 		_draw_prop_pose(v, centre)
 		if _shove.over:
+			var rests: bool = _shove.rests()
+			var knocked: bool = _shove.knocked
 			_end_shove(_shove.keep)
 			_box_lies()
+			if rests:
+				_come_to_rest(knocked)
 		return
 	if _lies_as_left:   # (...and stays as it came to rest: the real one doesn't right itself either)
 		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
@@ -3627,7 +3640,7 @@ func _lie_over(delta: float) -> void:
 	if possessed_type == "" or not hanging and (flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path()):
 		_from_under.forget()
 		return
-	if hanging and not _from_under.held():
+	if hanging and not _from_under.held() and not _from_under.stays:
 		return   # (we hang here for another reason: a prop that is fixed in place does)
 	if _from_under.asked:
 		return   # (_tip_off is at it)
@@ -3637,6 +3650,7 @@ func _lie_over(delta: float) -> void:
 			_pinned_by[n] = true
 	if not _from_under.held():
 		return
+	_from_under.stays = false
 	if not hanging:
 		_hang_over()
 	var game := get_tree().get_first_node_in_group("main_game")
@@ -3676,6 +3690,29 @@ func _tip_off(game: Node) -> void:
 		if _pinned_by.has(it):
 			_feel(it)
 			_pinned_by.erase(it)
+	_stay_over()
+
+
+# A shove is spent: the real prop would go on from here if nothing were under its middle (from_under.gd comes_to_rest).
+func _come_to_rest(knocked: bool) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	if game == null or game.get("held_up") == null or _on_a_path():
+		return
+	match _from_under.comes_to_rest(self, possessed_type, solid_shape()[1], knocked, game.held_up):
+		FromUnder.DROPS:
+			shove(Vector3.ZERO, true)
+		FromUnder.TIPS:
+			_hang_over()
+			_tip_off(game)
+		_:
+			_stay_over()
+
+
+# It stays, so we do: also by an edge narrower than what our box is slimmer (_slim), or leaning on the corner of what we are partly in.
+func _stay_over() -> void:
+	if not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+		_from_under.stays = true
+		_hang_over()
 
 
 # A door swings through us while we're invisible (door_leaf.gd): it goes where it would if nobody were here, and we walk out of it.

@@ -112,7 +112,7 @@ func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))   # (--only=_stacks,_decoys: just those)
-	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _left_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _many_waiting,
+	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _left_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _one_onto_another, _many_waiting,
 			_fair_turns, _belt_stops, _falls_alike, _on_looks, _on_theirs, _decoys, _others_hear, _joins_a_stack, _pulled_off, _pulled_as_a_stack, _taken_over]:
 		if only.is_empty() or String(part.get_method()) in only[0].trim_prefix("--only=").split(","):
 			await part.call()
@@ -813,21 +813,32 @@ func _over_the_edge() -> void:
 
 
 # Several too big for the same hatch, one after another, a demon among them: each on the ground, and none in another.
+func _four(kind: String, a_demon: bool) -> Array:
+	var goods := []
+	for i in 4:
+		goods.append([kind, 0.6 - i * 1.3, [0.0, 0.1, -0.2, 0.2][i], 0.0])
+	map_with(goods, 1.2, minf(PropLib.height(kind) - 0.1, 1.3))
+	await round_as("demon")
+	var second: Node3D = main.props[1]
+	if a_demon:
+		player.global_position = second.global_position + Vector3(0, 0, 3.0)
+		main._authority_possess(player, 1, 1)
+		second = player
+	else:
+		player.teleport_to(Vector3(0, 0, 25))
+	return [main.props[0], second, main.props[2], main.props[3]]
+
+
+# [the shape, where it is] of each.
+func _boxes(all: Array, kind: String) -> Array:
+	return all.map(func(who: Node3D) -> Array: return player.solid_shape() if who == player else PropLib.solid_shape(kind, who.global_transform, Transform3D.IDENTITY))
+
+
 func _off_one_after_another() -> void:
 	for kind: String in ["crate", "lamp"]:
-		var h := PropLib.height(kind)
-		var goods := []
-		for i in 4:
-			goods.append([kind, 0.6 - i * 1.3, [0.0, 0.1, -0.2, 0.2][i], 0.0])
-		map_with(goods, 1.2, minf(h - 0.1, 1.3))
-		await round_as("demon")
-		player.global_position = main.props[1].global_position + Vector3(0, 0, 3.0)
-		main._authority_possess(player, 1, 1)
+		var all := await _four(kind, true)
 		await step(780)
-		var all: Array = [main.props[0], player, main.props[2], main.props[3]]
-		var solid := []
-		for who in all:
-			solid.append(player.solid_shape() if who == player else PropLib.solid_shape(kind, who.global_transform, Transform3D.IDENTITY))
+		var solid := _boxes(all, kind)
 		var inside := 0
 		var low := []
 		for i in 4:
@@ -839,9 +850,41 @@ func _off_one_after_another() -> void:
 			q.exclude = [all[i].get_rid()]
 			for hit in main.get_world_3d().direct_space_state.intersect_shape(q, 16):
 				inside += 1 if hit["collider"] in all else 0
-		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03) and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
-				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground, none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
+		check(inside == 0 and low.all(func(y: float) -> bool: return absf(y) < 0.03 or solid.any(func(e: Array) -> bool: return absf(y - e[1].origin.y - PropLib.half_tall(kind, e[1].basis)) < 0.03)) \
+				and all.all(func(w: Node3D) -> bool: return off_belt(w.global_position)),
+				"four of a kind too big for one hatch (%s), a demon among them: each comes to lie on the ground (or on another), none in another (%d in others, %s m up, %s from the middle line)" % [kind, inside, low, all.map(func(w: Node3D) -> float: return snappedf(sd(w.global_position).y, 0.1))])
 		player.unpossess()
+
+
+# As it happens about one time in 25 (it hangs on how long each waits for its push): the second tips over the first, with the last one just coming up
+# behind it, and lies on top of it. A demon then lies where the real one does. (Dec 27: he sank into it as soon as the shove was spent.)
+const WAITS := [0.34, 0.29, 0.17, 0.17]   # s
+
+func _one_onto_another() -> void:
+	var ends := []
+	for a_demon: bool in [false, true]:
+		var all := await _four("crate", a_demon)
+		for i in 4:
+			_shall_wait(all[i], WAITS[i])
+		main._belts_in = 3.0 * DT + 0.001
+		await step(780)
+		ends.append(_boxes(all, "crate").map(func(e: Array) -> Vector3: return e[1].origin))
+		player.unpossess()
+	var apart := range(4).map(func(i: int) -> float: return snappedf((ends[0][i] as Vector3).distance_to(ends[1][i]), 0.001))
+	check(apart.max() < 0.05, "four crates, the second tips over the first: it comes to lie %.2f m up, a demon as it does and as high (%.2f m; the four %s m from where the real ones lie)"
+			% [ends[0][1].y - 0.45, ends[1][1].y - 0.45, apart])
+
+
+# As if it had been pushed so often already that its wait comes out like that (main.gd _spread).
+func _shall_wait(who: Node3D, want: float) -> void:
+	var best := 0
+	var off := INF
+	for k in 3000:
+		main._pushed_off[who.get_instance_id()] = [k, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
+		if absf(main._spread(who) - want) < off:
+			off = absf(main._spread(who) - want)
+			best = k
+	main._pushed_off[who.get_instance_id()] = [best, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF]
 
 
 # Forty lamps too tall for their hatches, ten at each of four belts and all there at once, among them a demon and a decoy: each time the

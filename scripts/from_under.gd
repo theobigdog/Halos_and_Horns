@@ -12,12 +12,14 @@ const HeldUp = preload("res://scripts/held_up.gd")
 const STIRS := 0.002         # m, or STIRS_TURN radians: it has moved, so from now on it doesn't push us (first guesses)
 const STIRS_TURN := 0.004
 
-enum {WAITS, DROPS, TIPS}
+enum {WAITS, DROPS, TIPS, HOLDS}
 
 var asked := false           # held_up.gd's solver is at it: which way do we tip off?
+var stays := false           # with nothing under our middle, as the real one does there: till what we lie on goes
 var _lies := {}              # instance id -> [type, where its middle was]: who we lie on that looks like a prop
 var _goes := {}              # instance id -> [what is on its way out from under us, s since it last moved]
 var _bare := 0.0             # s with nothing under our middle
+var _often := []             # when we last went on from where we had come to rest (physics steps)
 
 
 func held() -> bool:
@@ -26,6 +28,7 @@ func held() -> bool:
 
 func forget() -> void:
 	asked = false
+	stays = false
 	_lies.clear()
 	_goes.clear()
 	_bare = 0.0
@@ -34,6 +37,22 @@ func forget() -> void:
 # A loose prop under us is being knocked away (knock.gd says so, every step of it).
 func goes(it: Node3D) -> void:
 	_goes[it.get_instance_id()] = [it, 0.0]
+
+
+# We have come to rest after a shove (`knocked`), or a fall that was worked out for us. A real prop with nothing under its middle is looked at once more then
+# (held_up.gd rests, _let_down): knocked onto an edge of the map's it stays (WAITS), off the corner of anything else it tips. (Dec 27: a crate that
+# had tipped over onto another, its middle past it, went on down a moment later; a demon who looked like it stayed up there, balanced.)
+func comes_to_rest(body: Node3D, type: String, mid: Transform3D, knocked: bool, held_up: Node) -> int:
+	forget()
+	if DoorLeaf.unseen(body) or held_up._under(body, type, mid) != HeldUp.NOTHING:
+		return HOLDS
+	var now := Engine.get_physics_frames()
+	_often = _often.filter(func(at: int) -> bool: return now - at < HeldUp.AGAIN_IN * Engine.physics_ticks_per_second)
+	if knocked and held_up._edge_on(body, type, mid, true) or _often.size() >= HeldUp.AGAIN:
+		return WAITS
+	_often.append(now)
+	asked = held_up._edge_on(body, type, mid)
+	return TIPS if asked else DROPS
 
 
 # Before each step of ours: which of those we lie on have moved since the last one?

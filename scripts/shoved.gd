@@ -13,6 +13,8 @@ extends RefCounted
 
 const Knock = preload("res://scripts/knock.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
 
 # All first guesses.
 const FASTEST := 40.0        # m/s it may move us at (books shoved at a sprint: 14, an apple: 33)
@@ -22,10 +24,12 @@ const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks 
 const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
 const STRAY := 0.3           # m: this far off a fall that was worked out for it, we carry on by ourselves
 const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
+const PAST := 0.04           # m: this far from what it took us through we are past it...
+const ON_TOP := 0.03         # ...and with our foot no further below its top than this we are on it
 
 var over := false            # it has come to rest, or something else has taken us somewhere...
 var keep := false            # ...or it can't go on, and we keep the speed it had
-var passing := []            # bodies we went through, and mustn't be pushed off by where we lie (player.gd lets go of them)
+var knocked := true          # (or it goes down the way that was worked out for it: follow)
 
 var _p: CharacterBody3D
 var _k: Node
@@ -109,6 +113,7 @@ static func risen(k: Node, y: float) -> float:
 
 func hit(impulse: Vector3) -> void:
 	over = false
+	knocked = true
 	_k.hit(impulse)
 
 
@@ -120,8 +125,14 @@ func in_the_air() -> bool:
 # Down the way prop_settle.gd worked out for it: [[seconds, Transform3D], ...].
 func follow(keys: Array, offset: float) -> void:
 	over = false
+	knocked = false
 	_k.follow(keys, offset)
 	_k.grounded = false
+
+
+# Has it come to rest by itself?
+func rests() -> bool:
+	return _k.resting
 
 
 # How fast it's going now (what we keep if we carry on by ourselves).
@@ -185,10 +196,10 @@ func after(delta: float) -> void:
 			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
 			if not _k._edges or n.dot(_going) < 0.0:
 				wall += Vector3(n.x, 0.0, n.z)
-		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
+		elif other is PhysicsBody3D and not other in _p._went_through:
 			met = true
 			_p.add_collision_exception_with(other)
-			passing.append(other)
+			_p._went_through.append(other)   # (it mustn't push us off where we lie: let go of once we are past it)
 	if wall != Vector3.ZERO:
 		var gate: Node = _k.would_push()   # (a gate that swings: swing_gate.gd)
 		if gate != null:
@@ -220,6 +231,31 @@ func after(delta: float) -> void:
 		_rise = move_toward(_rise, 0.0, delta)
 	if _k.resting:
 		over = true
+	_p.let_go_past(_k.grounded and _k.heading() == null)
+
+
+# Props (and whoever looks like one) that somebody was taken through are out of their way only as long as they are in them. Past one, or on top
+# of it, it stands there for them again as it does for the real prop. (Dec 27: they stayed out of the way till one moved, so a crate that
+# slid by another, tipped over and came to lie on it sank into it as soon as the shove was spent, if it was a demon.)
+# Which of `went` are those? `by_an_edge`: it holds us up though our middle is beside it.
+static func past(p: CharacterBody3D, shape: CollisionShape3D, went: Array, by_an_edge: bool) -> Array:
+	var out := []
+	var mid := BoxShape3D.new()
+	mid.size = Vector3(0.02, 0.1, 0.02)
+	for b in went:
+		var type := ""
+		if is_instance_valid(b) and b.is_inside_tree():
+			type = str(b.get_meta("prop_type")) if b.has_meta("prop_type") else DoorLeaf.form_of(b)
+		if not PropLib.TYPES.has(type):
+			continue   # (part of a ride, or somebody as they are)
+		var its: Transform3D = b.solid_shape()[1] if b.has_method("solid_shape") else LookAlikes.middle(b, type)
+		var half := PropLib.dims(type) * 0.5
+		if DoorLeaf._into(its, Vector3.ZERO, half, shape.shape, shape.global_transform) <= -PAST:
+			out.append(b)
+		elif p.global_position.y >= its.origin.y + PropLib.half_tall(type, its.basis) - ON_TOP \
+				and (by_an_edge or DoorLeaf._into(its, Vector3.ZERO, half, mid, Transform3D(Basis(), p.global_position + Vector3.DOWN * 0.05)) > 0.0):
+			out.append(b)
+	return out
 
 
 # How we look: [the turn about our middle, in the world; how far the look is raised for it].
