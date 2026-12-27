@@ -112,7 +112,7 @@ func _run() -> void:
 	Rides.preview_time = clock
 	await step(5)
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))   # (--only=_stacks,_decoys: just those)
-	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _left_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _one_onto_another, _many_waiting,
+	for part: Callable in [_starts, _again_while_riding, _levers, _too_big, _over_a_deck, _left_on_the_rail, _host_on_the_rail, _knocked, _off_the_wheel, _stacks, _bot, _over_the_edge, _off_one_after_another, _one_onto_another, _many_waiting,
 			_fair_turns, _belt_stops, _falls_alike, _on_looks, _on_theirs, _decoys, _others_hear, _joins_a_stack, _pulled_off, _pulled_as_a_stack, _taken_over]:
 		if only.is_empty() or String(part.get_method()) in only[0].trim_prefix("--only=").split(","):
 			await part.call()
@@ -317,6 +317,33 @@ func _too_big() -> void:
 	player.unpossess()
 
 
+# With a merry-go-round right under the hatch. (Dec 27: that was asked how far it is to the edge of its belt, an error each time, and whoever waited up on
+# the belt was never shoved off.)
+func _over_a_deck() -> void:
+	map_with([], 1.2, 0.8)
+	await round_as("demon")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var deck: Node3D = load("res://scripts/hollow_buildings.gd").make("merry_go_round", 0)
+	deck.scale = Vector3.ONE * 0.5
+	deck.position = AT + Vector3(1.4, 0, Belt.BEND)
+	main.world_root.add_child(deck)
+	main.world_root.move_child(deck, 0)   # (the first to be asked)
+	await step(5)
+	be("crate", on_belt(there - 1.4))
+	var asked := 0
+	var waited := 0.0
+	var gone := -1.0
+	for i in 300:
+		await step()
+		asked = maxi(asked, main._held_disguises(deck).size())
+		waited = maxf(waited, player.ride_held)
+		if gone < 0.0 and off_belt(player.global_position):
+			gone = i * DT
+	check(asked == 0 and waited > main.PUSH_OFF_AFTER and gone > 0.0 and off_belt(player.global_position), "with a merry-go-round right under the hatch a demon as a crate is shoved off the belt as ever (he waited %.2f s, off after %.2f s; the merry-go-round had %d waiting)" % [waited, gone, asked])
+	player.unpossess()
+	deck.free()
+
+
 # How long it waits to be pushed off hangs on which it is (main._spread) and on how often it has been already: as often as gives it that share of the most.
 func waits(who: Node3D, share: float) -> void:
 	var best := [2.0, 0]
@@ -405,6 +432,43 @@ func _left_on_the_rail() -> void:
 	check(main._on_rail.is_empty(), "...and then nobody lies there")
 	await round_as("demon")
 	check(main._hatches.is_empty() and main._on_rail.is_empty(), "a new round knows nothing of the last one's")
+
+
+# Online the host himself lies there, and his decoy: the others see both late, so their push has to leave sooner than a real one's, by as much as for one
+# who waits at the wall. (Dec 27: it left when a real one's did.)
+func _host_on_the_rail() -> void:
+	map_with([["crate", -3.0, 0.0, 0.0]], 6.0, 0.8)
+	await round_as("demon")
+	var there: float = sd(AT + Vector3(2, 0, Belt.BEND)).x
+	var lift: float = PropLib.origin_height("crate", Basis())
+	var rail := func(s: float) -> Transform3D: return on_belt(s, 0.75).translated(Vector3.DOWN * Belt.LIP)
+	main._prop_rest_here(0, rail.call(there - 1.5).translated(Vector3.UP * lift), lift, -1.0)
+	await step(40)   # (it slides there, through where we will be)
+	be("crate", rail.call(there - 2.8))
+	var m := decoy("crate", rail.call(there - 4.1))
+	await step(3)
+	main._hatches.append([the("conveyor_belt"), on_belt(there - 2.8).origin])
+	var host: Node = load("res://scripts/net_game.gd").new()
+	host.main = main
+	host.is_host = true
+	host.peers = {1: host._new_record("Host")}
+	host.peers[1].merge({"role": "demon", "in_round": true}, true)
+	host.minions = {1: {"eid": 7}}
+	main.mode = "online"
+	main.net = host
+	main._on_rail.clear()
+	main._lying_on_rails(clock)
+	var sooner := {}
+	for w: Array in main._lying_on_rails(clock + 0.3):
+		sooner[w[1]] = w[4]
+	main.mode = "practice"
+	main.net = null
+	host.free()
+	main._on_rail.clear()
+	check(sooner.get(main.props[0]) == 0.0 and sooner.get(player) == main.SEEN_LATE and sooner.get(m) == main.SEEN_LATE, "online, on the rail near a hatch: the push for the host himself leaves %s s sooner than a real one's (%s), for his decoy %s (they are seen %.2f s late)" % [
+			sooner.get(player), sooner.get(main.props[0]), sooner.get(m), main.SEEN_LATE])
+	m.queue_free()
+	player.unpossess()
 
 
 # Outward, however often it gets back on; inward only when it didn't get off that way three times running.

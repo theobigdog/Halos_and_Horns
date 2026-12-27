@@ -2650,10 +2650,13 @@ func held_disguises(r: Node3D) -> Array:
 	return out
 
 
-# Host: how long till a push of ours gets to whoever that is, and we have seen it (s). 0: it is one of our own, or a real prop.
+# Host: how long till a push of ours gets to whoever that is, and we have seen it (s). 0: it is a real prop. (Us, or our own decoy: it is there at once,
+# but the others see us late. Dec 27: off a belt's rail we went 0.15 s after a real one would have.)
 func push_takes(node: Node3D) -> float:
-	if not node is RemotePlayer:
+	if node.is_in_group("prop"):
 		return 0.0
+	if not node is RemotePlayer:
+		return main.SEEN_LATE
 	var owner := _minion_owner(node.eid)
 	return clampf(ping_to(owner if owner != 0 else peer_of(node)) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
 

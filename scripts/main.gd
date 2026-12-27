@@ -6949,12 +6949,14 @@ func _fall_off(prop: Node) -> void:
 
 
 # Who waits there as a prop: [[who, as what, for how long by the ride's time, how much sooner a push has to leave to be seen in time]].
+# (On that very ride, not only over it. Dec 27: a merry-go-round right under a hatch was asked how far it is to the edge of its belt, and whoever waited
+# up there was never shoved off.)
 func _held_disguises(r: Node3D) -> Array:
 	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
 	var late := SEEN_LATE if mode == "online" else 0.0
-	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
+	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.on_its_floor(player.global_position, player.path_t):
 		out.append([player, player.possessed_type, player.ride_held, late])
-	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.part_at(player.minion.global_position, player.minion.path_t) > -2:
+	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.on_its_floor(player.minion.global_position, player.minion.path_t):
 		out.append([player.minion, player.minion.form, player.minion.ride_held, late])
 	return out
 
