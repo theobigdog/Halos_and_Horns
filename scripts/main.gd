@@ -8582,8 +8582,41 @@ func _ping_color(ms: int) -> Color:
 	return Color(1.0, 0.5, 0.4)
 
 
+# In a test at full speed (--headless --fixed-fps) only: waits for the mix that is under way, if there is one (Dec 27). For every sound in
+# the world that is playing, Godot makes a new note of how loud it is where at each round of the mixer, and throws the old one away two
+# pictures later, whether or not the thread that mixes the sounds is done with it. At full speed two pictures can be over in less than a
+# thousandth of a second, and on a busy PC that thread is held up for longer: now and then a run crashed inside Godot, with nothing
+# printed. So once a picture we wait. Full speed is known by ten steps exactly as long as each other that were over in less than half the
+# time they say: a real clock never does that (alike alone is not enough, a very slow game has such steps too), and there nothing is done.
+# (Not in sfx.gd: that one feeds the crowns' piece hash, tools/make_piece_hashes.gd.)
+var _full_speed := false
+var _step_was := 0.0
+var _steps_alike := 0
+var _alike_since := 0
+
+
+func _let_mix_end() -> void:
+	if _full_speed:
+		AudioServer.lock()
+		AudioServer.unlock()
+		return
+	var step := get_process_delta_time()
+	if step != _step_was:
+		_step_was = step
+		_steps_alike = 0
+		_alike_since = Time.get_ticks_usec()
+		return
+	_steps_alike += 1
+	if _steps_alike == 10:
+		_full_speed = Time.get_ticks_usec() - _alike_since < step * 10.0 * 1000000.0 * 0.5
+		_steps_alike = 0
+		_alike_since = Time.get_ticks_usec()
+
+
 func _build_sounds() -> void:
 	Sfx.setup_bus()
+	if DisplayServer.get_name() == "headless":
+		get_tree().process_frame.connect(_let_mix_end)
 	var names := Sfx.GAME.duplicate()
 	for kind in Blessings.names():
 		names.append("throw_" + kind)   # (FxWarmup.sounds makes these in the background; they were made twice. _play fetches them)
