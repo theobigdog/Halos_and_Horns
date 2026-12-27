@@ -593,28 +593,41 @@ static func _counter(k: Dictionary, name: String) -> void:
 				splash(k, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-0.7, 0.75, 0.025)), 1.45, 10)
 		return
 	var sink := "sink" in name
-	base_unit(k, 0.65, "drawers" if "straight_A" in name or name.ends_with("straight_decorated") else "doors", sink)
+	base_unit(k, 0.65, "drawers" if "straight_A" in name or name.ends_with("straight_decorated") else "doors", sink, 1.46 if tiled or sink else 1.498)   # (a free one stands in a row seen from behind: no gaps at the floor)
 	var top := Rect2(-0.75, -0.765, 1.5, 1.53)
 	if sink:
 		block_top(k, top, 0.7, 0.75, Rect2(-0.475, -0.23, 0.95, 0.66))
 		sink_bowl(k, Vector3(0.0, 0.75, 0.1), 0.95, 0.66, 0.28)
 		tap(k, Vector3(0.0, 0.75, -0.44), 0.58, 0.36)
 	else:
-		block_top(k, top, 0.7, 0.75)
+		block_top(k, top, 0.7, 0.75, Rect2(), 0.034, not tiled)
+		if not tiled:
+			_paneled_back(k)
 	if tiled:
 		splash(k, Transform3D(Basis(), Vector3(0.0, 0.75, -0.715)), 1.5, 10)
 	if "decorated" in name:
 		_on_counter(k, name)
 
 
+# The back of a counter that stands free, for whoever is served over it (the doors and drawers are the staff's): raised panels
+# from end to end, so a row of counters reads as one front; a plinth under them, a bead under the worktop.
+static func _paneled_back(k: Dictionary) -> void:
+	var st := FK.s(k, "x_lacquer")
+	var round_ := Basis(Vector3.UP, PI)
+	for sx: float in [-1.0, 1.0]:
+		front(k, Transform3D(round_, Vector3(sx * 0.3745, 0.4225, -0.727)), 0.747, 0.553, PALE, "field", 0.024, 0.07, 0.42 + 0.19 * sx)
+	board(st, Vector3(0.0, 0.12, -0.7415), Vector3(1.496, 0.056, 0.035), PALE, 0, 0.004, 0.012)
+	run(st, [[0.749, 0.682, 1.0], [0.7535, 0.682, 0.3], [0.7585, 0.686, 0.2], [0.7595, 0.691, 0.3], [0.7575, 0.6965, 0.5], [0.749, 0.6985, 1.0], [0.749, 0.682, 1.0, true]], -0.749, 0.749, PALE, Transform3D(round_, Vector3.ZERO), true, 0.52)
+
+
 # A base unit 1.5 wide, 0.09 to 0.7 high over its toe kick, its back at z = -0.73, the face of its carcass at zc.
 # open: nothing solid above 0.46 (a sink hangs in it).
-static func base_unit(k: Dictionary, zc: float, fronts: String, open := false) -> void:
+static func base_unit(k: Dictionary, zc: float, fronts: String, open := false, kick := 1.46) -> void:
 	var st := FK.s(k, "x_lacquer")
 	var col := PALE
 	var zb := -0.73
 	var zf := zc + 0.028
-	board(st, Vector3(0.0, 0.046, (zb + 0.02 + zc - 0.06) * 0.5), Vector3(1.46, 0.092, zc - 0.08 - zb), KICK, 0, 0.003, 0.02)
+	board(st, Vector3(0.0, 0.046, (zb + 0.02 + zc - 0.06) * 0.5), Vector3(kick, 0.092, zc - 0.08 - zb), KICK, 0, 0.003, 0.02)
 	if open:
 		var mz := (zb + zc) * 0.5 - 0.004
 		var dz := zc - zb - 0.008
@@ -656,14 +669,15 @@ static func base_unit(k: Dictionary, zc: float, fronts: String, open := false) -
 
 # A butcher-block worktop over rect (x, z), from y0 to y1: staves of maple laid along x, their joints broken, their sawn ends
 # showing at both sides, a rounded lipping along the front.
-# hole: an opening for a sink (its rows line up with the opening's edges). lip 0: no lipping, staves all over.
-static func block_top(k: Dictionary, rect: Rect2, y0: float, y1: float, hole := Rect2(), lip := 0.034) -> void:
+# hole: an opening for a sink (its rows line up with the opening's edges). lip 0: no lipping, staves all over. both: a lipping along
+# the back too.
+static func block_top(k: Dictionary, rect: Rect2, y0: float, y1: float, hole := Rect2(), lip := 0.034, both := false) -> void:
 	var st := FK.s(k, "x_stave")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4217
 	var x0 := rect.position.x
 	var x1 := rect.end.x
-	var z0 := rect.position.y
+	var z0 := rect.position.y + (lip if both else 0.0)
 	var z1 := rect.end.y - lip
 	var bands := [[z0, z1, x0, x1]] if hole.size == Vector2.ZERO else [[z0, hole.position.y, x0, x1], [hole.position.y, hole.end.y, x0, hole.position.x], [hole.position.y, hole.end.y, hole.end.x, x1], [hole.end.y, z1, x0, x1]]
 	for band: Array in bands:
@@ -714,6 +728,9 @@ static func block_top(k: Dictionary, rect: Rect2, y0: float, y1: float, hole := 
 	var under := [[z0, z1, x0, x1]] if hole.size == Vector2.ZERO else bands
 	for f: Array in under:
 		_flat(st, [Vector3(f[2], y0, f[0]), Vector3(f[3], y0, f[0]), Vector3(f[3], y0, f[1]), Vector3(f[2], y0, f[1])], Vector3.DOWN)
+	if both:
+		run(st, nose(-z0, -rect.position.y, y0, y1), -x1, -x0, MAPLE[1], Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), true, 0.61)
+		return
 	FK.grp(st, 0.7)
 	_flat(st, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1 - 0.0008, z0), Vector3(x0, y1 - 0.0008, z0)], Vector3.FORWARD)
 
