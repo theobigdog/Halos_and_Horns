@@ -411,7 +411,7 @@ func _on_a_deck() -> void:
 	for how: Array in [["carousel", "crate"], ["carousel", ""], ["merry_go_round", "crate"], ["merry_go_round", ""]]:
 		var kind: String = how[0]
 		var r := ride(kind, ORG)
-		var out := 2.7 if kind == "carousel" else 0.95
+		var out := 2.66 if kind == "carousel" else 0.95   # (clear of the figures as they come down)
 		var top: float = r.path._deck[2]
 		# (at an angle where neither meets a figure)
 		var spot := func(a: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, a), ORG + Vector3(out, top, 0).rotated(Vector3.UP, a))
