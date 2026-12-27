@@ -38,5 +38,5 @@ shoot undercroft  undercroft         '1.7,1.81,8.7>-0.9,2.9,-8@74' '5.2,1.8,-15.
 shoot lava_swamp  lava_swamp         '0,1.9,30>0,2.5,0@72'        '24,12,24>0,0,-2@60'
 shoot ash_island  ash_island         '0,6,14>3,2,-3@75'           '-26,13,26>4,1,-2@60'
 harbor battleground '-27,6.5,-11>-9,2.5,3@62' '11,3.6,-17>22,4.2,-25.5@70'
-harbor holy_haven   '-15,3.2,18>-15,7.4,-40@52' '-37.5,3.2,29.5>-35,3.6,42@72'
+harbor holy_haven   '20,2.2,-20>60,12,-62@72|night' '-37.5,3.2,29.5>-35,3.6,42@72'
 "${GODOT:-godot}" --headless -s res://tools/realm_cards.gd -- "--only=$ONLY"
