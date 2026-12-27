@@ -204,7 +204,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
 	for n in ["finish2_b19", "finish2_b19_built", "finish2_b19_weather", "finish2_b19_cloud"]:   # (Dec 24: bare trees; the gallows' woods, the glass customs hall; snow, ivy, moss; cloud banks)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
-	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props"]:   # (Dec 23)
+	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props", "lost_props"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	mats.append_array(load("res://scripts/undercroft_pieces.gd").materials())   # (the dungeon map's stone, bottles, hearth, Dec 23)
 	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
@@ -312,6 +312,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/resort_hotel.gd",
 	"res://scripts/beach_bar.gd",
 	"res://scripts/beach_props.gd",
+	"res://scripts/lost_props.gd",
 	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",

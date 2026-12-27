@@ -137,6 +137,7 @@ const PROPS := [
 		"prop:acre_cross", "prop:acre_obelisk", "prop:acre_tablet_halo", "prop:acre_tablet_horns", "prop:acre_urn", "prop:acre_leaf_heap",
 		"prop:acre_lamp", "prop:acre_basket",   # (Dec 23: acre_props.gd)
 		"prop:beach_lounger", "prop:beach_surfboard", "prop:beach_ring", "prop:beach_cooler", "prop:beach_towels", "prop:beach_basket",   # (Dec 23: beach_props.gd)
+		"prop:lost_umbrella_red", "prop:lost_suitcase_brown", "prop:lost_suitcase_teal", "prop:lost_suitcase_burgundy", "prop:lost_backpack_purple", "prop:lost_backpack_olive", "prop:lost_socks_stripes", "prop:lost_marbles",   # (Dec 26: lost_props.gd)
 		"prop:tiki_torch",   # (Dec 24)
 		"prop:town_grill", "prop:town_grill#1", "prop:town_bin", "prop:beehive_hanging", "prop:trash_can", "prop:trash_can#1", "prop:wheelie_bin",   # (Dec 25: town_props.gd)
 		"prop:tv_flat_stand", "prop:tv_flat_stand#1", "prop:tv_flat_mounted", "prop:sandbox_sandcastle#1",   # (Dec 25: flat_tv.gd, sandcastle.gd)

@@ -85,6 +85,8 @@ const FAMILIES := {
 static func family(kind: String) -> String:
 	if FAMILIES.has(kind):
 		return FAMILIES[kind]
+	if kind.begins_with("prop:lost_"):   # (Dec 26)
+		return load("res://scripts/lost_props.gd").family(kind.substr(5))
 	if kind.begins_with("prop:pool_"):   # (Dec 24: the list there says)
 		return load("res://scripts/pool_props.gd").family(kind.substr(5))
 	if kind.begins_with("building:"):
