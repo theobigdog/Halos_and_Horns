@@ -322,6 +322,9 @@ func _spots(room: int) -> Array:
 			out.append([x, 2.1, 0, 0.1])
 		for i in 6:                                                 # a ring about the low table
 			var a := TAU * (i + 0.5) / 6.0
+			if room == 2 and sg > 0.0 and i == 0:                   # (it stood in the way to the EXIT)
+				out.append([-7.2, -0.2, 70, 0.22])
+				continue
 			out.append([sg * 4.7 + sin(a) * 1.75, 5.2 + cos(a) * 1.35, rad_to_deg(a) + 180.0, 0.22])
 		for i in 5:                                                 # and a row under the wall
 			out.append([sg * (2.75 + 1.0 * i), 8.3, 180, 0.1])
