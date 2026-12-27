@@ -301,7 +301,20 @@ func _the_clock() -> void:
 	check(all.call(func(a): return a[0] and a[1] <= 0.0451), "a guest's clock, 1 s or 30 s off either way, is right at the first answer, to half the trip there and back (%s ms)" % [said.map(func(a): return roundi(a[1] * 1000.0))])
 	check(all.call(func(a): return a[2] > 0.9499 and a[3] < 1.0501 and a[4] == 0), "...from then on it never jumps and never goes back: %.3f to %.3f of the real speed" % [said.map(func(a): return a[2]).min(), said.map(func(a): return a[3]).max()])
 	check(all.call(func(a): return a[5] < 0.06 and a[6] < 0.03), "...and stays right, slow answers and all (%.0f ms off at worst, %.0f ms once settled)" % [said.map(func(a): return a[5]).max() * 1000.0, said.map(func(a): return a[6]).max() * 1000.0])
+	# the first asking takes a second, as the map is still being loaded
+	var got := []
+	for trips: Array in [[1.2, 0.04], [0.9, 0.6, 0.8]]:
+		Rides.clock_starts(true)
+		var stood := 0
+		for trip: float in trips:
+			stood += 1 if Rides.waiting else 0
+			_ask(1.0, trip, 0.9)
+			got.append(absf(Rides.host_now() - clock) if not Rides.waiting else INF)
+		got.append(stood)
+	check(got[0] == INF and got[1] < 0.0201 and got[2] == 2, "a first answer that took a second sets no clock: the rides stand till the next one, which is right at once (%.0f ms off)" % (got[1] * 1000.0))
+	check(got[3] == INF and got[4] == INF and got[5] < 0.3001 and got[6] == 3, "...and where every answer is slow, it goes by the best of three (%.0f ms off)" % (got[5] * 1000.0))
 	# nonsense
+	Rides.clock_starts(false)
 	Rides.preview_time = clock
 	var before := Rides.host_now()
 	for bad: Array in [[clock, NAN, clock + 0.1], [clock, INF, clock + 0.1], [clock + 1.0, clock, clock], [clock - 60.0, clock + 5.0, clock]]:
