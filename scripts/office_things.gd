@@ -333,7 +333,7 @@ static func shelf(k: Pen, w: float, h: float) -> void:
 					var c := CARD.lerp(CREAM, 0.25 * Pen.h(fill, n)).darkened(0.12 * Pen.h(fill + n, i))
 					var bh := 0.27 + 0.04 * Pen.h(fill, i + 3)
 					var z := d * 0.5 - 0.20 - 0.05 * Pen.h(n + i, fill)
-					k.bar(Vector3(x + bw * 0.5, ys[n] + bh * 0.5, z), Vector3(bw - 0.012, bh, 0.34), c, S.GLOSS, 0.005, 8)
+					k.bar(Vector3(x + bw * 0.5, ys[n] + bh * 0.5, z), Vector3(bw - 0.012, bh, 0.34), c, S.GLOSS, 0.005, 12)   # (its top is the lid's)
 					k.bar(Vector3(x + bw * 0.5, ys[n] + bh - 0.03, z), Vector3(bw - 0.002, 0.06, 0.35), c.lightened(0.07), S.GLOSS, 0.005)
 					k.face_two(Vector3(x + bw * 0.5, ys[n] + bh * 0.42, z + 0.1722), 0.12, 0.075, Basis(), PAPER)
 					k.face_two(Vector3(x + bw * 0.5, ys[n] + bh * 0.46, z + 0.1737), 0.085, 0.008, Basis(), INK.lightened(0.3))
@@ -407,7 +407,7 @@ static func snack(k: Pen) -> void:
 	k.bar(Vector3(0, 0.05, 0), Vector3(s.x - 0.06, 0.10, s.z - 0.1), DARK, S.GLOSS, 0.004)
 	for e: Array in [[-0.48, 0.04], [0.31, 0.38]]:
 		k.bar(Vector3(e[0], 1.02, 0), Vector3(e[1], 1.84, s.z), red, S.GLOSS, 0.014)
-	k.bar(Vector3(-0.17, 1.02, -hz + 0.02), Vector3(0.60, 1.84, 0.04), Color(0.86, 0.85, 0.80, 0.5), S.GLOW, 0.004)
+	k.bar(Vector3(-0.17, 0.945, -hz + 0.02), Vector3(0.60, 1.69, 0.04), Color(0.86, 0.85, 0.80, 0.5), S.GLOW, 0.004)
 	k.bar(Vector3(-0.17, 1.86, 0), Vector3(0.60, 0.16, s.z), red, S.GLOSS, 0.01)
 	k.bar(Vector3(-0.17, 0.30, 0), Vector3(0.60, 0.40, s.z - 0.02), red.darkened(0.15), S.GLOSS, 0.01)
 	k.bar(Vector3(-0.17, 0.30, hz - 0.006), Vector3(0.46, 0.17, 0.012), DARK, S.GLOSS, 0.004)
@@ -446,7 +446,7 @@ static func complaints(k: Pen) -> void:
 	k.bar(Vector3(0, 0.5, 0), Vector3(s.x, 1.0, s.z - 0.06), LAMINATE, S.VARNISH, 0.008)
 	k.bar(Vector3(0, 1.02, 0), Vector3(s.x + 0.04, 0.05, s.z), CREAM, S.GLOSS, 0.008)
 	for sg: float in [-1.0, 1.0]:
-		k.bar(Vector3(sg * (hx - 0.04), 1.6, 0), Vector3(0.08, 1.12, 0.2), STEEL, S.GLOSS, 0.008)
+		k.bar(Vector3(sg * (hx - 0.04), 1.5625, 0), Vector3(0.08, 1.045, 0.2), STEEL, S.GLOSS, 0.008)
 	k.bar(Vector3(0, 2.22, 0), Vector3(s.x, 0.30, 0.3), STEEL.darkened(0.1), S.GLOSS, 0.016)
 	k.bar(Vector3(0, 1.57, 0.0), Vector3(s.x - 0.12, 1.06, 0.03), Room.ALU.darkened(0.3), S.GLOSS, 0.003)   # (behind the shutter's slats)
 	for j in 17:
