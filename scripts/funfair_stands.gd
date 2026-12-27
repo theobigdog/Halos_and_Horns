@@ -232,7 +232,7 @@ static func wagon(k: Pen, look: int) -> void:
 	# four wheels, bigger behind, on their axles
 	for e: Array in [[z1 - 0.55, 0.42], [z0 + 0.62, 0.50]]:
 		k.tube([Vector3(-hx - 0.02, e[1], e[0]), Vector3(hx + 0.02, e[1], e[0])], 0.040, 8, Pen.IRON, S.METAL)
-		k.board(Vector3(0, (low - 0.19 + e[1]) * 0.5 + 0.02, e[0]), Vector3(1.2, low - 0.19 - e[1] + 0.06, 0.12), Basis(), Pen.PINE.darkened(0.3), S.WOOD, 0.006)
+		k.board(Vector3(0, (low - 0.19 + e[1]) * 0.5 + 0.02, e[0]), Vector3(1.196, low - 0.19 - e[1] + 0.06, 0.12), Basis(), Pen.PINE.darkened(0.3), S.WOOD, 0.006)   # (2 mm behind the long beams' faces)
 		for sx: float in [-1.0, 1.0]:
 			var m := Vector3(sx * (hx + 0.015), e[1], e[0])
 			var b := Pen.basis_y(Vector3.RIGHT)
