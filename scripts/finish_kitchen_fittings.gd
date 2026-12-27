@@ -614,7 +614,7 @@ static func _counter(k: Dictionary, name: String) -> void:
 static func _paneled_back(k: Dictionary) -> void:
 	var st := FK.s(k, "x_lacquer")
 	var round_ := Basis(Vector3.UP, PI)
-	board(st, Vector3(0.0, 0.42, -0.7275), Vector3(1.42, 0.54, 0.006), SHADOW, 0, 0.001, 0.0)   # (dark in the joints, as behind the doors)
+	board(st, Vector3(0.0, 0.42, -0.7225), Vector3(1.42, 0.54, 0.006), SHADOW, 0, 0.001, 0.0)   # (inside the carcass, which is one sheet thick: the panels' backs are open)
 	for sx: float in [-1.0, 1.0]:
 		front(k, Transform3D(round_, Vector3(sx * 0.3745, 0.4225, -0.727)), 0.747, 0.553, PALE, "field", 0.024, 0.07, 0.42 + 0.19 * sx)
 	board(st, Vector3(0.0, 0.12, -0.7415), Vector3(1.496, 0.056, 0.035), PALE, 0, 0.004, 0.012)
