@@ -1632,12 +1632,18 @@ func _hull(v: Node3D) -> PackedVector3Array:
 	if _hulls.has(possessed_type):
 		return _hulls[possessed_type]
 	var pts := PackedVector3Array()
-	var inv := _prop_built * v.global_transform.affine_inverse()   # (at the size it is, not the size it was modelled)
-	for c in v.find_children("*", "MeshInstance3D", true, false):
+	for c in v.find_children("*", "MeshInstance3D", true, false):   # (at the size it is, not the size it was modelled)
 		var mi: MeshInstance3D = c
 		if mi.mesh == null or not mi.visible:
 			continue
-		var xf := inv * mi.global_transform
+		# (as it was built, not as it is just now: a ball that happened to be up in the air, bouncing, the first time this was asked
+		# lay up to its own height in the ground from then on, till the game was closed. Dec 26)
+		var xf: Transform3D = mi.get_meta("rest", mi.transform)
+		var up := mi.get_parent() as Node3D
+		while up != null and up != v:
+			xf = (up.get_meta("rest", up.transform) as Transform3D) * xf
+			up = up.get_parent() as Node3D
+		xf = _prop_built * xf
 		for s in mi.mesh.get_surface_count():
 			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 			var stride := maxi(1, verts.size() / 120)
