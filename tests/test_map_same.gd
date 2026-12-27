@@ -114,6 +114,8 @@ func _own_map() -> Dictionary:
 	for e in [["conveyor_belt", 0, [1, 1, 1]], ["conveyor_belt", 2, [2, 1, 1.7]], ["conveyor_belt", 3, [1.4, 1.2, 1]], ["big_wheel", 1, [1, 1, 1]], ["big_wheel", 2, [0.4, 0.4, 0.4]], ["big_wheel", 0, [1.5, 1.5, 1.5]]]:
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2], "still": true})   # (made again at their size; standing still, or they turn by the clock)
 	put.call({"type": "building", "kind": "conveyor_belt", "look": 1, "still": true, "color": "#336699"})
+	for e in [["merry_go_round", 0, [1, 1, 1]], ["carousel", 0, [1, 1, 1]], ["carousel", 1, [1.2, 1, 0.9]]]:   # (round_deck.gd: what can be stood on is noted on its shapes)
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2], "still": true})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
 	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)
@@ -360,6 +362,9 @@ func _world() -> Array:
 	out.append("shrine %s" % main.SHRINE_POS)
 	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper   # (the coffin's skeleton bone by bone: without it he never dances)
 	out.append("sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()])
+	for r in get_nodes_in_group("rides"):
+		if r.path != null and "_solids" in r.path:
+			out.append("deck %s %d solids %s reach %s" % [r.get_meta("ride"), r.path._solids.size(), hash(var_to_str(r.path._solids)), r.path._reach])
 	main._reset_round_props(4321)
 	main.round_root.process_mode = Node.PROCESS_MODE_DISABLED
 	out.append("round's props %d" % main.props.size())
