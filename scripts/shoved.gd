@@ -257,7 +257,7 @@ func after(delta: float) -> void:
 # Props (and whoever looks like one) that somebody was taken through are out of their way only as long as they are in them. Past one, or on top
 # of it, it stands there for them again as it does for the real prop. (Dec 27: they stayed out of the way till one moved, so a crate that
 # slid by another, tipped over and came to lie on it sank into it as soon as the shove was spent, if it was a demon.)
-# Which of `went` are those? `by_an_edge`: it holds us up though our middle is beside it.
+# Which of `went` are those? `by_an_edge`: it holds us up though our middle is beside it. (Whoever can't be seen holds nobody up.)
 static func past(p: CharacterBody3D, shape: CollisionShape3D, went: Array, by_an_edge: bool) -> Array:
 	var out := []
 	var mid := BoxShape3D.new()
@@ -272,7 +272,7 @@ static func past(p: CharacterBody3D, shape: CollisionShape3D, went: Array, by_an
 		var half := PropLib.dims(type) * 0.5
 		if DoorLeaf._into(its, Vector3.ZERO, half, shape.shape, shape.global_transform) <= -PAST:
 			out.append(b)
-		elif p.global_position.y >= its.origin.y + PropLib.half_tall(type, its.basis) - ON_TOP \
+		elif not DoorLeaf.unseen(b) and p.global_position.y >= its.origin.y + PropLib.half_tall(type, its.basis) - ON_TOP \
 				and (by_an_edge or DoorLeaf._into(its, Vector3.ZERO, half, mid, Transform3D(Basis(), p.global_position + Vector3.DOWN * 0.05)) > 0.0):
 			out.append(b)
 	return out
