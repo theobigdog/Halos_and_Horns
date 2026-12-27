@@ -103,28 +103,6 @@ void fragment() {
 	float y = p.y - lay_at.y;
 	float r = length(d);
 	vec4 c = lay_cell(d);
-	bool filled = false;
-	if (y < c.x - 0.015 || r > lay_reach) {
-		// seen through a crack between two slabs, over level ground: the puddle fills it, and what is seen is its surface
-		vec3 ray = p - CAMERA_POSITION_WORLD;
-		vec3 s = p;
-		vec4 there = c;
-		float high = lay_at.y;
-		for (int i = 0; i < 2 && ray.y < -0.001; i++) {
-			s = CAMERA_POSITION_WORLD + ray * min((high - CAMERA_POSITION_WORLD.y) / ray.y, 1.0);
-			there = lay_cell(s.xz - lay_at.xz);
-			high = lay_at.y + (there.x < 90.0 ? there.x : 0.0);
-		}
-		vec2 ds = s.xz - lay_at.xz;
-		if (ray.y < -0.001 && s.y > p.y + 0.01 && abs(s.y - high) < 0.02 && abs(there.y - there.x) < 0.06 && length(ds) < min(lay_way(ds) - 0.08, lay_reach)) {
-			filled = true;
-			p = s;
-			c = there;
-			d = ds;
-			y = p.y - lay_at.y;
-			r = length(d);
-		}
-	}
 	if (r > lay_reach || y > c.y + 0.09 || y < c.x - 0.25) {
 		discard;
 	}
@@ -136,13 +114,18 @@ void fragment() {
 	float gone = 0.0;
 	float w = r < lay_least - 0.12 ? lay_reach : lay_way(d);
 	vec3 n = vec3(0.0, 1.0, 0.0);
-	if (!filled && (lay_steps > 0.5 || abs(y - c.x) > 0.02)) {
+	bool rim = false;
+	if (lay_steps > 0.5 || abs(y - c.x) > 0.02) {
 		vec4 faces = lay_faces(p, SCREEN_UV, 1.0 / VIEWPORT_SIZE, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		n = faces.xyz;
 		// the pixels along a fold belong to the tread beside it
 		float by = c.y - c.x > 0.12 ? 0.03 + length(way) * 0.0015 : 0.008 + length(way) * 0.002;
 		if (faces.w > 0.5 && r < w + 0.03 && min(abs(y - c.x), abs(y - c.y)) < by) {
 			n = vec3(0.0, 1.0, 0.0);
+		} else if (faces.w > 0.5 && r < w - 0.02 && y > c.x && y < c.y && dot(c.zw, c.zw) > 0.5) {
+			// (a pixel half on a tread's edge and half on what is under it is neither up here nor down there)
+			n = vec3(0.0, 1.0, 0.0);
+			rim = true;
 		} else if (abs(n.y) <= 0.45 && r < w + 0.03 && c.y - c.x < 0.12 && y > c.x - (r > w - 0.1 ? 0.02 : 0.06)) {
 			// a lip of a few centimeters in the ground is no front of a step: a hand higher it is over, where a wall or a step goes on
 			vec3 up = vec3(p.x, lay_at.y + c.y + 0.13, p.z);
@@ -154,8 +137,9 @@ void fragment() {
 		}
 	}
 	if (abs(n.y) > 0.45) {
-		// (between two level treads nothing else is this puddle's: not the sloping top of the wall beside them)
-		if (y < c.x - 0.06 || (dot(c.zw, c.zw) > 0.5 && (abs(n.y) < 0.9 || (y > c.x + 0.07 && y < c.y - 0.07)))) {
+		// (between two level treads nothing else is this puddle's: not the sloping top of the wall beside them. That is behind the wall's face:
+		// what slopes before it is a tread's worn edge or a lump in the ground, and is wet)
+		if (y < c.x - 0.06 || (dot(c.zw, c.zw) > 0.5 && ((abs(n.y) < 0.9 && r > w - 0.04) || (!rim && y > c.x + 0.07 && y < c.y - 0.07)))) {
 			discard;
 		}
 		if (lay_steps < 0.5) {   // (it lies 3 cm over the ground, as the disc on open ground does: the two run into each other)
@@ -183,7 +167,7 @@ void fragment() {
 		} else if (dot(f, d) > 0.0 && r > w - 0.1) {
 			float laps = 0.03 + 0.13 * vn(vec2(dot(p.xz, vec2(-f.y, f.x)) * 4.7, 3.7));
 			float top = y > lo + 0.03 ? hi : lo;
-			if (y > top + 0.03) {
+			if (y > top + (top > lo ? 0.03 : 0.006)) {   // (nor up the foot of a post, on its far side)
 				discard;
 			}
 			q = p.xz + f * (top - y);
