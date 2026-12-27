@@ -82,6 +82,7 @@ func _run() -> void:
 		await _two_screens(kind)
 		await _shoved(kind)
 		await _once_round(kind)
+		await _taken_over(kind)
 		await _stopped(kind)
 	await _on_figures()
 	await _shoved("carousel", 0.6, Vector3(1.3, 1.0, 1.1))
@@ -409,6 +410,24 @@ func _shoved(kind: String, turned := 0.0, size := Vector3.ONE) -> void:
 				"...shoved harder, both fall off its rim, and lie on the ground at the same spot (%s m up, %s m from its middle; %.1f mm and %.2f deg apart)" % [
 				low.map(func(y: float) -> float: return snappedf(y, 0.01)), out.map(func(d: float) -> float: return snappedf(d, 0.01)), apart * 1000.0, rad_to_deg(tilt)])
 	await clear_up(rides, with[1])
+
+
+# A demon becomes the crate that rides there, and the picture hangs in just that moment (their new look has to be built): they are to go on
+# from where it was, by the time since it was put there.
+func _taken_over(kind: String) -> void:
+	var with := rides_with(kind, 1, 1)
+	var on := deck(with[0][0])
+	var crate: Node3D = with[1][0]
+	Rides.round_begins(self, clock)
+	await step(70)
+	crate.collision_layer = 0   # (it stays, to be gone by)
+	clock += 0.05
+	Rides.preview_time = clock
+	player.become_possessed("crate", crate.global_position, crate.global_rotation.y, -1)
+	await step(20)
+	var apart := off(place(on, player), place(on, crate))
+	check(apart.x < 0.002 and apart.y < 0.002, "%s: a demon who takes over the crate on it, as the picture hangs for 0.05 s, rides on at its place (%s off)" % [kind, said(apart)])
+	await clear_up(with[0], with[1])
 
 
 # ---------------------------------------------------------------- left alone

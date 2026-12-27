@@ -2506,7 +2506,10 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		_ride_on = on
 		_ride_seat = {}
 		_ride_left = pos
+		# (from when the real one was put there, not from now: our new look took a while, a cm of deck for every picture)
 		path_t = Rides.host_now()
+		if path_t - on[0].put_at < 0.5:
+			path_t = on[0].put_at
 	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
 		if p is PhysicsBody3D:
 			passed_by(p)

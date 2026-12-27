@@ -60,6 +60,7 @@ var _tint = null
 var _fitted := Vector3.ONE    # the scale it was last built for
 var _posed := -INF            # the own time it is posed at, and the one its riders were last put at
 var _placed := -INF
+var put_at := -INF             # ...at that moment (host_now()): somebody who takes one over goes on from there
 var _refit_in := -1.0         # s until it is built again for a new scale (Creative: while it is being pulled, it stretches)
 
 
@@ -915,6 +916,7 @@ func _place_riders() -> void:
 	var o := own(t)
 	var stands := o == _placed and not _easing
 	_placed = o
+	put_at = t
 	_easing = false
 	var xf := _frame.global_transform
 	for id in _riders.keys():
