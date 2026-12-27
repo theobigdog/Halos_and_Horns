@@ -95,7 +95,7 @@ func _run() -> void:
 		if only.is_empty() or "decoys" in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
 	sent_out = false
-	for part: Array in [["under", _from_under], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
+	for part: Array in [["under", _from_under], ["others", _others_in_the_way], ["on", _goes_on_himself], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
 		if only.is_empty() or part[0] in only[0].trim_prefix("--only=").split(","):
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -235,6 +235,7 @@ func whose(n: Node) -> String:
 	return ""
 
 
+var patient := 0.0      # s more that a thud may be early or late
 var under := []         # what they stand on
 var riding := false     # ...and that takes them along...
 var begun := {}         # ...from [when, where] each got its shove
@@ -410,7 +411,7 @@ func _in_step(c: Node3D) -> bool:
 
 # s: the others are told where somebody is 20 times a second, and see them go from one place to the next (so it is hard to say when they set off).
 func slack(name: String) -> float:
-	return {"another screen": 0.1, "another on a bad line": 0.15}.get(name, 0.05) + (0.2 if riding else 0.0)   # (on the way already as the shove comes, which the others see the later)
+	return {"another screen": 0.1, "another on a bad line": 0.15}.get(name, 0.05) + (0.2 if riding else 0.0) + patient   # (on the way already as the shove comes, which the others see the later)
 
 
 func _compare(what: String, go: int) -> bool:
@@ -440,7 +441,7 @@ func _compare(what: String, go: int) -> bool:
 				why.append("the %d. %.1f dB louder" % [i + 1, b[1] - a[1]])
 			if b[3] > 0.2:
 				why.append("the %d. from %.2f m off" % [i + 1, b[3]])
-			var off := beside(went(name, b[0]), r, a[0], longest + (0.3 if riding else 0.0))
+			var off := beside(went(name, b[0]), r, a[0], longest + maxf(slack(name), 0.3 if riding else 0.0))   # (so much sooner or later, so much further along)
 			if off > (0.45 if riding else 0.3):   # (on a belt every screen has them somewhere else as the shove comes)
 				why.append("the %d. %.2f m from where the real one was" % [i + 1, off])
 			var v: AudioStreamPlayer3D = a[4] if is_instance_valid(a[4]) else null
@@ -488,6 +489,60 @@ func _from_under() -> void:
 			await put_away()
 			if done:
 				break
+
+
+# Another prop is in the way, and is knocked off by it (Dec 27: whoever listened lost track of it there, and heard nothing where a real one thuds).
+func _others_in_the_way() -> void:
+	physics_frame.connect(_where_ours_goes)
+	# [what, as what, how far before the ledge, what is in the way, how far behind that, and to the side, the shove, how much later or sooner than a real one
+	# it may be heard: the way down over an edge is worked out first, which takes one longer than the other]
+	for c: Array in [
+			["books that run into a barrel on their way down", "books", 0.499, "barrel", 0.845, -0.448, Vector3(5.298, 0, -0.870), 0.0],
+			["a barrel that goes over against a crate", "barrel", 0.530, "crate", 0.845, -0.474, Vector3(7.383, 0, 1.005), 0.0],
+			["a barrel that comes to rest on another, and tips off that", "barrel", 0.306, "barrel", 0.689, -0.153, Vector3(9.046, 0, -1.366), 0.3]]:
+		for go in GOES:
+			for z: float in LANES.values():
+				under.append(real(c[3], Vector3(LEDGE + c[4], 0, z + c[5])))
+			await frames(3)
+			await ready_up(c[1], Vector3(LEDGE - c[2], 1, 0))
+			shove(c[6])
+			await create_timer(3.6).timeout
+			patient = c[7]
+			var done := _compare(c[0], go)
+			patient = 0.0
+			for u in under:
+				u.queue_free()
+			under.clear()
+			await put_away()
+			if done:
+				break
+	physics_frame.disconnect(_where_ours_goes)
+
+
+# (what lies there goes the same way on every screen that shows it: ours is the only one that is really pushed)
+func _where_ours_goes() -> void:
+	if under.size() == LANES.size() and is_instance_valid(under[2]):
+		for i in [3, 4, 5]:
+			under[i].global_transform = under[2].global_transform.translated(Vector3(0, 0, LANES.values()[i] - LANES.values()[2]))
+
+
+# Shoved, and then on by himself: from there on nobody hears a thing of him, however he jumps and falls.
+func _goes_on_himself() -> void:
+	for go in GOES:
+		await ready_up("crate", Vector3(LEDGE - 3.0, 1, 0))
+		shove(Vector3(5.2, 0, 0))
+		await create_timer(0.15).timeout
+		for input: Dictionary in [{"dir": Vector2(1, 0), "run": true}, {"dir": Vector2(1, 0), "run": true, "jump": true}, {"dir": Vector2(1, 0), "run": true}, {"dir": Vector2(0, 1), "jump": true}, {"dir": Vector2(0, -1)}]:
+			player.test_input = input
+			await create_timer(0.5).timeout
+		player.test_input = {}
+		await create_timer(0.8).timeout
+		var fell := went("another screen", INF).y
+		var said := ["their own screen", "the host's screen", "another screen", "another on a bad line"].map(func(n: String) -> int: return heard[n].size() + dusts[n].size())
+		await put_away()
+		if longest <= BUSY or go == GOES - 1:
+			check(fell < -0.9 and said.max() == 0, "somebody shoved who then runs on off a ledge and jumps by himself makes no thud, on any screen (%s, %.1f m down)" % [said, -fell])
+			return
 
 
 # On a conveyor belt, one in each lane, they ride on as they go over, and go over its edge.
