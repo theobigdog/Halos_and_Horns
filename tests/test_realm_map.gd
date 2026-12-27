@@ -286,7 +286,7 @@ func _beside(path: String) -> Vector2:
 func _mouse() -> void:
 	open({}, 3)
 	await arrive()
-	check(page._plates.get_child_count() == 4 and "3 maps" in words(page) and "6 maps" in words(page) and "4 maps" in words(page) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
+	check(page._plates.get_child_count() == 4 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in words(page)) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
 	for k in ["cloud", "Halo Works", "Do Not Touch", "No Refunds", "idea", "Idea"]:
 		check(not k in words(page), "no word of \"%s\"" % k)
 	# the & is a letter: its two holes are sea
@@ -497,7 +497,7 @@ func _pot() -> void:
 	check(got[-1][1]["in"].size() == 3 and "%d maps in the pot" % (ours + 2) in words(page._over), "Check all")
 	button("Deal from this list").pressed.emit()
 	await frames()
-	check(page.over == "surprise" and "15 maps" in words(page._over), "...and the cards come from that")
+	check(page.over == "surprise" and "%d maps" % (ours + 2) in words(page._over), "...and the cards come from that")
 	page.close()
 	await frames()
 

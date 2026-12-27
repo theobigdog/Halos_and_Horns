@@ -238,6 +238,13 @@ func _physics_process(delta: float) -> void:
 	if _movers_probe != null:
 		_movers_probe.step(p)
 		return
+	if options.has("deal-probe"):   # (tests/test_deal_net.sh)
+		if _deal_probe == null:
+			_deal_probe = load("res://tests/deal_probe.gd").new()
+			_deal_probe.main = main
+			_deal_probe.file = str(options["deal-probe"])
+		_deal_probe.step(p)
+		return
 	if options.has("comeback-probe"):
 		_comeback_probe(p)
 		return
@@ -299,6 +306,7 @@ func _physics_process(delta: float) -> void:
 # down for the others.
 var _gate_probe: RefCounted
 var _movers_probe: RefCounted
+var _deal_probe: RefCounted
 var _probe_at := 0.0
 
 func _comeback_probe(p) -> void:
