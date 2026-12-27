@@ -36,6 +36,7 @@ const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chair
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -91,6 +92,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -606,6 +608,7 @@ const ALL_ROUND := [
 		"restaurant/table_round_B", "tool_nails",
 		"med_apples", "med_candles", "med_churn",   # (Dec 21)
 		"acre_leaf_heap", "acre_lamp",   # (Dec 23)
+		"halo_stack", "halo_blank",   # (Dec 26)
 ]
 
 
@@ -902,6 +905,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		return twv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
+	if HaloWorksProps.has(type_name):   # (Dec 26: halo_works_props.gd)
+		var hwv := HaloWorksProps.make(type_name)
+		PropAnims.dress(hwv, type_name)
+		return hwv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)
