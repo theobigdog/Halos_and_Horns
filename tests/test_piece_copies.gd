@@ -106,7 +106,7 @@ func _scripts() -> void:
 # MultiMeshes filled place by place that are never part of what is kept (map_cache.gd STORES): effects, what players wear, what moves by
 # itself, Creative, the scenery far off.
 const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "ash_day.gd", "awning_piano.gd", "backdrop.gd", "battleground_scenery.gd", "darkhouse_gloom.gd", "disco.gd",
-	"dragon_breath.gd", "editor_axes.gd", "editor_locks.gd", "effects.gd", "foam_spray.gd", "fx_warmup.gd", "graphics.gd", "hellscape.gd", "lava_swamp.gd",
+	"dragon_breath.gd", "editor_axes.gd", "editor_locks.gd", "effects.gd", "foam_spray.gd", "fx_warmup.gd", "graphics.gd", "haven_scenery.gd", "hellscape.gd", "lava_swamp.gd",
 	"neutralize_fx.gd", "prop_animator.gd", "rides.gd", "sandcastle.gd", "set_auras.gd", "shrine.gd", "tall/basics/motes.gd", "tall/drip_fx.gd", "tall/frost_trail.gd",
 	"tall/plague_doctor_censer.gd", "tall/rainbow_trail.gd", "transform_fx.gd", "vortex.gd"]
 # (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself; the piano awning's notes, which only sound
