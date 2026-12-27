@@ -13,6 +13,7 @@ const MINE := -3.0
 const HOSTS := 3.0
 const WALL := 2.8       # m along x: its face
 const LEDGE := -10.0    # m along x: its edge, 1 m up
+const BANK := 23.0      # m along x: the top edge of a bank, 1.5 m up and too steep to stand on (54 degrees), past the belts
 const GATE := -20.0     # m along x: a gate that swings, right behind whatever stands there
 
 var host: Node
@@ -70,6 +71,8 @@ func _run() -> void:
 	for z: float in LANES.values():
 		pieces.append(block(Vector3(WALL + 0.2, 1.0, z), Vector3(0.4, 2.0, 4.0)))
 		pieces.append(block(Vector3(LEDGE - 2.0, 0.5, z), Vector3(4.0, 1.0, 4.0)))
+		pieces.append(block(Vector3(BANK - 1.5, 0.75, z), Vector3(3.0, 1.5, 4.0)))
+		pieces.append({"type": "block", "pos": [BANK + 1.0 * cos(deg_to_rad(54.0)) - 0.5 * sin(deg_to_rad(54.0)), 1.5 - 1.0 * sin(deg_to_rad(54.0)) - 0.5 * cos(deg_to_rad(54.0)), z], "size": [2.0, 1.0, 4.0], "rot": [0, 0, -54.0]})
 		pieces.append({"type": "model", "model": "yard/privacy_gate_push", "pos": [GATE, 0, z + PropLib.dims("crate").z * 0.5 + 0.15]})
 	await start({"size": 60, "random_props": 0, "pieces": pieces})
 	main.time_left = -1.0
@@ -83,6 +86,8 @@ func _run() -> void:
 			["barrel", "a barrel knocked over", "barrel", Vector3(-2, 0, 0), 8.3, 2.5, 1],
 			["pumpkin", "a pumpkin rolled into a wall", "pumpkin", Vector3(0.5, 0, 0), 5.2, 1.5, 1],
 			["again", "a crate run into three times", "crate", Vector3(1.36, 0, 0), 5.2, 2.2, 3],
+			["bank", "a crate shoved onto a bank", "crate", Vector3(BANK - 0.7, 1.5, 0), 8.3, 3.2, 1],
+			["bank", "a pumpkin shoved onto a bank", "pumpkin", Vector3(BANK - 0.7, 1.5, 0), 3.4, 4.5, 1],
 			["blast", "a crate blown up into the air", "crate", Vector3(-4, 0, 0), 0.0, 2.2, 1]]:
 		if only.is_empty() or c[0] in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
@@ -91,6 +96,7 @@ func _run() -> void:
 			["lamp", "a decoy: a lamp knocked over", "lamp", Vector3(-4, 0, 0), 5.2, 2.0, 1],
 			["wall", "a decoy: a stack of books shoved into a wall", "books", Vector3(2.0, 0, 0), 2.4, 1.5, 1],
 			["ledge", "a decoy: a crate pushed off a ledge", "crate", Vector3(LEDGE - 0.6, 1, 0), 8.3, 2.0, 1],
+			["bank", "a decoy: a barrel shoved onto a bank", "barrel", Vector3(BANK - 0.7, 1.5, 0), 8.3, 3.2, 1],
 			["blast", "a decoy: a crate blown up into the air", "crate", Vector3(-4, 0, 0), 0.0, 2.2, 1]]:
 		if only.is_empty() or "decoys" in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
@@ -395,6 +401,10 @@ func _alike(what: String, type: String, at: Vector3, speed: float, secs: float, 
 				await frames(20)
 		await create_timer(secs).timeout
 		var done := _compare(what, go)
+		if done and at.x > BANK - 1.0 and at.y > 1.0:
+			var ends := things.keys().map(func(n: String) -> Vector3: return went(n, INF))
+			var apart: float = ends.map(func(e: Vector3) -> float: return e.distance_to(ends[0])).max()
+			check(ends[0].y < -1.3 and apart < 0.05, "...and on every screen it ends at its foot, at the same place as the real one (%.2f m on, %.2f m down; %.0f mm apart at most)" % [ends[0].x, -ends[0].y, apart * 1000.0])
 		await put_away()
 		if done:
 			return

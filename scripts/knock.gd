@@ -101,6 +101,21 @@ const EDGE_TIME := 0.25         # ...till it is clear, or this much longer than 
 var _edges := false             # it is near one in this step (asked as it goes: it may slide there, or away from there)
 var _rides := []                # all there are: [path, from the world into its space], looked up when it is hit
 var _edge_for := 0.0            # s it has been held up by its side
+# Ground too steep for anybody to stand on (Dec 27). A real prop knocked onto it stopped there, on a bank of 54 degrees as well, and so did a player who
+# looked like it, hanging; a decoy went on down to the bottom, 3 m further. Now it goes down, without friction, on whatever part of its foot touches the
+# ground first (its middle would have it half inside), till all of that is over ground that holds it. All who look like it go along (shoved.gd).
+const STANDS := 50.0             # degrees: the steepest ground that anything, and anybody, stays on (player.gd, minion.gd)
+const TOO_STEEP := cos(deg_to_rad(STANDS)) + 0.001   # a normal that points up less than this (player.gd _in_the_way)
+const CURB_MOST := 0.3           # m: what is steep, but no higher than this, it goes up over (_meets_a_curb)
+const STEEP_HOP := 0.25          # share of its speed into it that it comes off it again with, when it comes down hard (as on a floor)
+const STEEP_RISE := 0.05         # m a step it comes up at most, on top of what its way up it asks for: set down half in the ground, it doesn't jump out
+var slopes := false              # what is right under its middle isn't level
+var slides_on: PhysicsBody3D     # what it goes down on in this step (null: it doesn't)
+var _fell_over := false          # it has just come down on its side: into some, perhaps
+var _by_a_bank := false          # its side comes down on some, says _rim
+var _slides := false             # it is on its way down, in the air for a moment or not
+var _slid_to := Vector3.INF      # ...and hasn't got more than a few cm from here...
+var _slid_for := 0.0             # ...for so many s: held in a groove, or by something that lies there
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
 # leaning, or left leaning by something else, turns from _flop_from to _flop_to once it is on the ground.
@@ -334,6 +349,7 @@ func hit(impulse: Vector3) -> void:
 	_still = 0.0
 	_life = 0.0
 	_braced = false
+	_slides = false
 	# (one leaning as prop_settle.gd left it, against a wall say, doesn't stand itself up: once it has slid off, the host
 	# settles it again)
 	if _flop <= 0.0 and _tilt <= 0.0 and PropLib.TYPES.has(type_name) and not PropLib.at_rest(type_name, basis) and not prop.has_meta("leans"):
@@ -437,23 +453,43 @@ func step(delta: float) -> void:
 
 	# Up and down: fall onto whatever is below.
 	_edges = not _rides.is_empty() and _near_a_ride()
-	var floor_y := _floor_below()
+	var under := _under()
+	var floor_y: float = under["position"].y if not under.is_empty() else -50.0
 	var bottom := pos.y - ground_offset
 	vel.y -= GRAVITY * delta
+	var steep := _on_steep(under, bottom, bottom + vel.y * delta)
+	slopes = not under.is_empty() and floor_y > bottom - 0.6 and (under["normal"] as Vector3).y < 0.99
 	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
 	var rim := []
-	if _edges and floor_y < bottom - EDGE_DROP:
+	if steep.has("edge"):   # (over the top of a bank, its side still up there)
+		rim = _rim(steep["y"], bottom + vel.y * delta, floor_y, Vector3.ZERO, true)
+		if rim.is_empty():
+			rim = [steep["y"], Vector3.ZERO]
+		steep = {}
+	elif not steep.is_empty():
+		pass
+	elif _edges and floor_y < bottom - EDGE_DROP:
 		if vel.y < 0.0 and _edge_holds(-vel.y * delta, delta):
 			vel.y = 0.0
 	elif floor_y < bottom - _ledge() and vel.y * delta <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
 		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
-	elif vel.y <= 0.0 and _meets_a_curb():
-		rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
+		if _by_a_bank:
+			steep = _on_steep(under, bottom, bottom + vel.y * delta, true)
+	elif vel.y <= 0.0 and (_meets_a_curb() or _fell_over):
+		if not _fell_over:
+			rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
+		if rim.is_empty():
+			steep = _on_steep(under, bottom, bottom + vel.y * delta, true)
+		_fell_over = false
 	if not rim.is_empty():
 		floor_y = rim[0]
+	var was_at := bottom
 	bottom += vel.y * delta
 	var on_ground := false
-	if bottom <= floor_y:
+	if not steep.is_empty():
+		bottom = minf(steep["y"], maxf(bottom, was_at + speed * delta * 2.0 + STEEP_RISE))
+		on_ground = _down_it_goes(steep["normal"], delta)
+	elif bottom <= floor_y:
 		bottom = floor_y
 		if vel.y < (-BOUNCY_MIN if bouncy(type_name) > 0.0 else -3.0):
 			_thump(minf(-vel.y / 10.0, 1.0))
@@ -465,6 +501,7 @@ func step(delta: float) -> void:
 	grounded = on_ground
 	if on_ground:
 		_edge_for = 0.0
+		_slides = _slides and _braced
 	if HoopPlay.is_ball(type_name):
 		var hoop := HoopPlay.along(prop.get_tree(), was, pos + basis * mid, vel, _radius(), delta)
 		if not hoop.is_empty() and hoop["touched"]:
@@ -579,6 +616,7 @@ func _finish_tipping() -> void:
 	ground_offset = pos.y - _pivot.y
 	_tilt = 0.0
 	_tilt_vel = 0.0
+	_fell_over = true
 	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
 	_thump(0.8)
 	var at := Vector3(pos.x, _pivot.y, pos.z)
@@ -972,9 +1010,10 @@ func _ledge() -> float:
 
 # What holds its side up, from where its foot is (`from`) down to where it would be next (`to`), with the floor `under` its middle:
 # [how high that is, which way it slides off it (ZERO: it is held on both sides)], [] if nothing does. (`ahead`: only what is of the
-# map's and in front of it, going that way.)
-func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
+# map's and in front of it, going that way. `bank`: what is under its middle is too steep to stand on, and no stair.)
+func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO, bank := false) -> Array:
 	var foot := _foot_points()
+	_by_a_bank = false
 	if foot.is_empty():
 		return []
 	var mid := _foot_middle()
@@ -989,6 +1028,9 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 		# (each: where from its middle, and how far above the lowest point of the thing its underside is there)
 		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
 		var hit := _cast(at + Vector3.UP * (from + 0.05), at + Vector3.UP * (to - 0.01))
+		if ahead == Vector3.ZERO and not hit.is_empty() and _steep(hit):
+			_by_a_bank = true
+			continue
 		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.6 or ahead != Vector3.ZERO and not _map_piece(hit["collider"]):
 			continue
 		var n: Vector3 = hit["normal"]
@@ -1014,7 +1056,7 @@ func _rim(from: float, to: float, under: float, ahead := Vector3.ZERO) -> Array:
 		if last < most:
 			most = last
 			best = way
-	if best != Vector3.ZERO and stair and top - under <= RIM_STAIR and not _round():   # (a ball rests on no edge)
+	if best != Vector3.ZERO and stair and not bank and top - under <= RIM_STAIR and not _round():   # (a ball rests on no edge)
 		var reach := 0.0
 		for f: Array in foot:
 			reach = maxf(reach, (f[0] as Vector3).dot(best))
@@ -1064,6 +1106,9 @@ func _meets_a_curb() -> bool:
 
 # How high the floor is that it stands on now.
 func floor_here() -> float:
+	var steep := _on_steep(_under(), foot(), foot() - 0.02)
+	if not steep.is_empty():
+		return steep["y"]
 	var under := _floor_below()
 	var rim := _rim(foot(), foot() - (_radius() if _round() or _lying_roller() else 0.02), under) if under < foot() - _ledge() else []
 	return under if rim.is_empty() else float(rim[0])
@@ -1103,6 +1148,80 @@ func _foot_points() -> Array:
 				raised = r - sqrt(r * r - across * across)
 			out.append([Vector3(at.x, 0.0, at.z), raised])
 	return out
+
+
+# Its foot goes from `from` down to `to`: does it come down on ground too steep to stay on? {} if not, else how high its foot is there, what way that
+# ground faces; or "edge": its side is still up on what holds it. `under`: what is under its middle. `beside`:
+# and if that isn't steep, its side may have met what is.
+func _on_steep(under: Dictionary, from: float, to: float, beside := false) -> Dictionary:
+	slides_on = null
+	if not _slides and not beside and (under.is_empty() or not _steep(under)):
+		return {}
+	var mid := _foot_middle()
+	var up := clampf(PropLib.half_tall(type_name, basis) * 2.0, 0.1, 0.65) if PropLib.TYPES.has(type_name) else 0.4   # (as far as it may be in it)
+	var best := {}
+	var top := -INF
+	for f: Array in [[Vector3.ZERO, 0.0]] + _foot_points():
+		var at := Vector3(mid.x, float(f[1]), mid.z) + (f[0] as Vector3)
+		var hit := _cast(at + Vector3.UP * (from + up), at + Vector3.UP * (minf(to, from) - 0.01))
+		if hit.is_empty() or hit["position"].y - float(f[1]) <= top or not _steep(hit) and hit["position"].y - float(f[1]) > from + LEDGE:
+			continue   # (the last: something beside it that it is a little way into)
+		top = hit["position"].y - float(f[1])
+		best = hit
+	if not under.is_empty() and _steep(under) and under["position"].y > top and under["position"].y >= minf(to, from) - 0.01:   # (lying down, the very end of it)
+		top = under["position"].y
+		best = under
+	if best.is_empty():
+		return {}
+	if not _steep(best):
+		return {"y": top, "edge": true} if not under.is_empty() and _steep(under) and top > under["position"].y else {}
+	if not _slides and beside:
+		if not goes_on_up(best["position"], best["normal"]):
+			return {}   # (the edge of a curb: _rim)
+	elif not _slides:   # (the flank of a cobble or a bolt under its middle is no bank)
+		var bank := Plane(under["normal"], under["position"])
+		var here: Vector3 = bank.intersects_ray(mid + Vector3.UP * 50.0, Vector3.DOWN)
+		var rise := 0.0
+		for f: Array in _foot_points():
+			var at: Vector3 = bank.intersects_ray(mid + (f[0] as Vector3) + Vector3.UP * 50.0, Vector3.DOWN)
+			rise = maxf(rise, at.y - float(f[1]) - here.y)
+		if top - here.y < rise * 0.5:
+			return {}
+	_slides = true
+	slides_on = best["collider"]
+	return {"y": top, "normal": best["normal"]}
+
+
+# Is that part of a bank, and not only a curb's edge?
+func goes_on_up(at: Vector3, n: Vector3) -> bool:
+	if n.y >= TOO_STEEP or n.y < 0.1:
+		return false
+	var on := at + Vector3.UP.cross(n).cross(n) * (-CURB_MOST / (1.0 - n.y * n.y))
+	var hit := _cast(on + Vector3.UP * 0.1, on + Vector3.DOWN * 0.1)
+	return not hit.is_empty() and _steep(hit)
+
+
+static func _steep(hit: Dictionary) -> bool:
+	return (hit["normal"] as Vector3).y < TOO_STEEP and _map_piece(hit["collider"])
+
+
+# ...and down it goes there, which faces `n`. true: it can't get any further.
+func _down_it_goes(n: Vector3, delta: float) -> bool:
+	if not _braced:
+		var into := -vel.dot(n)
+		if into > 3.0 or bouncy(type_name) > 0.0 and into > BOUNCY_MIN:
+			_thump(minf(into / 10.0, 1.0))
+			vel += n * into * (1.0 + (bouncy(type_name) if bouncy(type_name) > 0.0 else STEEP_HOP))
+		elif into > 0.0:
+			vel += n * into
+		_slid_for += delta
+		if pos.distance_to(_slid_to) > 0.03:
+			_slid_to = pos
+			_slid_for = 0.0
+		_braced = _slid_for > RIM_STUCK
+	if _braced:
+		vel = Vector3.ZERO
+	return _braced
 
 
 # Off the edge it goes, `way` (ZERO: it stands all right).

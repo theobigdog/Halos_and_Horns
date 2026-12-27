@@ -47,6 +47,7 @@ func _ready() -> void:
 	add_to_group("snow_walker")
 	collision_mask = 1 | 2      # the world, plus the invisible map walls
 	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(Shoved.Knock.STANDS)   # (as its owner: from 45 degrees on it slid down where they, and a real prop, stood. Dec 27)
 	platform_floor_layers = 0   # (what goes along under us doesn't take us with it, as with its owner: player.gd. Stepping onto them as books, it was thrown ahead. Dec 27)
 	platform_on_leave = PLATFORM_ON_LEAVE_DO_NOTHING
 	var shape := CollisionShape3D.new()
