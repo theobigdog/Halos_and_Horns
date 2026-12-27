@@ -55,6 +55,12 @@ func look(body: Node3D, type: String, mid: Transform3D, delta: float) -> Array:
 				was = [e[1], e[2]]
 		if _goes.has(id) or _lower(type, mid, e) and LookAlikes.under(type, mid, e):
 			them[id] = was if not was.is_empty() else [e[1], e[2]]
+	# (invisible, or not a prop any more: a real one comes down then, whoever's body still stands there on this screen. held_up.gd _look_at_them)
+	for id: int in _lies:
+		var it := instance_from_id(id) as Node3D
+		if not them.has(id) and it != null and it.is_inside_tree() and LookAlikes.of(it).is_empty():
+			_goes[id] = [it, 0.0]
+			stirred.append(it)
 	_lies = them
 	return stirred
 

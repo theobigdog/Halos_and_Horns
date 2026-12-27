@@ -1397,19 +1397,20 @@ func s_doors(list: Array) -> void:
 # ---------- gates that swing away from whoever pushes them (Dec 23, swing_gate.gd): the host says which way ----------
 # (Where the gate stands and which way it goes is all anyone is sent: never who or what pushed it. Their names sort after
 # s_kicked, which an older game still has to understand.)
-func on_local_swing(at: Vector3) -> void:   # (never the host's: swing_gate.gd leaned)
+func on_local_swing(at: Vector3, by_decoy := false) -> void:   # (never the host's: swing_gate.gd leaned)
 	if main.in_online_round() and not is_host:
-		swing_ask.rpc_id(1, at)
+		swing_ask.rpc_id(1, at, by_decoy)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func swing_ask(at: Vector3) -> void:
+func swing_ask(at: Vector3, by_decoy := false) -> void:
 	var id := _asks_few("swing", 20.0, 80.0)
 	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
 		return
 	var g = DoorLeaf.find(get_tree(), at)
-	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
-		g.pushed_from(peers[id]["pos"], id)
+	var who: Dictionary = minions.get(id, {}) if by_decoy else peers[id]
+	if g != null and g.has_method("pushed_from") and not who.is_empty() and g.near(who["pos"]):
+		g.pushed_from(who["pos"], id)
 
 
 func say_swing(at: Vector3, way: int, only := 0, but := 0) -> void:
