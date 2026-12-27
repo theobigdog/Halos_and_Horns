@@ -672,7 +672,7 @@ static func _hive(k: Dictionary) -> void:
 	var u0 := 0.35
 	var at := _hive_wall(u0)
 	var lean := Basis(Vector3.RIGHT, PI * 0.5 + 0.24)   # (its axis straight out of the wall there)
-	var mid := Vector3(0, at.y, at.x + 0.004)
+	var mid := Vector3(0, at.y, at.x - 0.008)
 	FK.into(FK.s(k, "x_plastic"), Transform3D(lean, mid), func(t: SurfaceTool) -> void:
 		FK.disc(t, 0.05, 0.0075, Color(0.035, 0.018, 0.008), 28, true, 0.2))
 	FK.sheet(straw, 32, 12, func(i: int, j: int) -> Array:   # (a ring of it, all round without a seam)
