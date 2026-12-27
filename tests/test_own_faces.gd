@@ -7,6 +7,10 @@
 #   - two see-through films (dirt on a wall) are drawn one over the other in a set order: they never fight.
 #   - UV2.x is a running number that keeps smooth edges apart (kitchen_parts.gd), nothing a shader draws by: only the small numbers of a kit that
 #     picks its stuff by it count (fewer than STUFFS), and only where the shader reads it.
+# Each two triangles are measured where they lie over each other (slack), not by how far each one's plane is from the map's middle: that called
+# boards 0.3 mm apart, and tilted ones 9 mm apart, one plane.
+# Not found by this: a strip as wide as a finger on the barn's hay door's frame, four meters up at the back, that jumps on a graphics card.
+# No two of its faces share a plane there (8.7 mm); why it does is not known.
 # To see for yourself: --spots=<file>, then tools/new_maps/view.gd --spots=<file> draws every place and measures it.
 extends "res://tests/test_map_faces.gd"
 
@@ -15,12 +19,8 @@ const STUFFS := 1000
 
 # What is left, each looked at with tools/new_maps/view.gd --spots (Dec 27): [the piece, one look, the other, why] (* and ? as in a file's name)
 const OWN := [
-	["building *", "Dressing* s6 ???", "Dressing* s0 b??", "a hinge's plate let into a door's edge: still"],
 	["building neon_wall *", "Neon s0 ??? u?", "Neon s0 ??? u?", "the ends of its tubes: a few dots, in their own light"],
-	["model city/building_E_*", "Cards *", "Cards *", "two cards one behind the other in the shop's window: still"],
-	["model city/car_wreck_side *", "Glass *", "Body *", "the last of the broken pane in its rubber: still"],
 	["model medieval/building_home_B_*", "Stone s0 ???", "Stone s0 ???", "two stones of one gray, flush: only their grain changes places"],
-	["building barn *", "FinishShell s0 ??? u0", "FinishShell s0 ??? u0", "a strip as wide as a finger on the hay door's frame, four meters up at the back: it does flicker"],
 	["building crooked_crypt *", "CryptStone s0 ???", "CryptStone s0 ???", "the rims of its slits, five meters up: a finger wide"],
 	["building swamp_stump *", "Shape s0 ???", "Shape s0 ???", "roots through one another: still"],
 	["building dc_wall *", "m_gloss *", "m_gloss *", "the top of the room's wall, over everybody's head: still"],
@@ -32,6 +32,7 @@ var _reads := {}     # material -> [is it a film, does it draw by the corners' c
 
 func _initialize() -> void:
 	near = OWN_NEAR
+	slack = 0.001    # (_bits rounds to half of that, in both: shingles of one color a third of a millimeter apart are one bit, measured by its first triangle)
 	super()
 
 
