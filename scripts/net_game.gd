@@ -4594,7 +4594,8 @@ func _portal(id: int, i: int) -> void:
 	main.broadcast_fx("portal", [i], id)
 
 
-@rpc("any_peer", "call_remote", "unreliable")
+# (reliable: whoever steps over something low touches it once, and a shove that got lost on the way left it standing there. Dec 27)
+@rpc("any_peer", "call_remote", "reliable")
 func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host and push.is_finite():
 		_bump(_asks(), prop, eid, push, by_decoy)
