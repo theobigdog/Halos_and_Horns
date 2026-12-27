@@ -9,8 +9,9 @@
 #     picks its stuff by it count (fewer than STUFFS), and only where the shader reads it.
 # Each two triangles are measured where they lie over each other (slack), not by how far each one's plane is from the map's middle: that called
 # boards 0.3 mm apart, and tilted ones 9 mm apart, one plane.
-# Not found by this: a strip as wide as a finger on the barn's hay door's frame, four meters up at the back, that jumps on a graphics card.
-# No two of its faces share a plane there (8.7 mm); why it does is not known.
+# Not a fault: the strip on the edge of the barn's hay door's frame, four meters up at the back, that view.gd --spots said jumps by 2.5 %. The eye
+# it picks for that place hangs less than 7 mm off the wall and looks along it: a tenth of a millimeter moves the boards right in front of it by
+# several dots. From 25 cm off, about as near as a player's camera gets, no edge moves (0.00 % with each piece in one plain color), only fine paint lines.
 # To see for yourself: --spots=<file>, then tools/new_maps/view.gd --spots=<file> draws every place and measures it.
 extends "res://tests/test_map_faces.gd"
 

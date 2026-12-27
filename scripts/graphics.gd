@@ -782,6 +782,8 @@ func apply(level: int) -> void:
 	Effects.quality = quality
 	Models.set_grime(quality >= 1)
 	Models.smooth_on = quality >= 1   # (Low keeps the models as they come: fewer triangles)
+	if ResourceLoader.has_cached("res://scripts/bakery.gd"):   # (a big script: not read for this alone)
+		load("res://scripts/bakery.gd").set_detail(quality >= 1)
 	var vp := get_viewport()
 	if _fall:
 		_make_fall(WEATHER[weather]["fall"])   # (more drops on higher settings)

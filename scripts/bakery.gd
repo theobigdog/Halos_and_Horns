@@ -656,6 +656,14 @@ static func _mat(m: String) -> Material:
 	return out
 
 
+# Low has them without their fine detail. Asked by graphics.gd each time the setting changes: the materials themselves change, so the bakery
+# that stands there follows at once, and an apron somebody hides as never looks other than those that hung there before.
+static func set_detail(on: bool) -> void:
+	for m: String in ["quarry", "slab", "granite", "chamber", "apron"]:
+		if _mats.has(m):
+			(_mats[m] as ShaderMaterial).set_shader_parameter("detail", on)
+
+
 static var _stone: Shader
 
 

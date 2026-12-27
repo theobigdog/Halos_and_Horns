@@ -541,6 +541,13 @@ func _run() -> void:
 		await frames(2)
 		check(Graphics.quality == q and Effects.quality == q, "graphics quality %s applies" % Graphics.QUALITY_NAMES[q])
 		check(main.graphics.sun.directional_shadow_mode == q, "%s: the sun's shadow has %d layer(s)" % [Graphics.QUALITY_NAMES[q], [1, 2, 4][q]])
+	# (the bakery's stone and its aprons, which are props too: made once and shared, so all of them change together)
+	var bakery: GDScript = load("res://scripts/bakery.gd")
+	var shared: Array = ["quarry", "slab", "granite", "chamber", "apron"].map(func(m: String) -> Material: return bakery._mat(m))
+	for q in [0, 2, 0, 1]:
+		main.graphics.apply(q)
+		check(shared.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("detail") == (q > 0)) and is_same(bakery._mat("apron"), shared[4]),
+				"%s: the bakery's stone and aprons that are there already are drawn %s their fine detail" % [Graphics.QUALITY_NAMES[q], "with" if q > 0 else "without"])
 	# Text size: scales everything, steps with Ctrl +/-, and is remembered
 	main.set_ui_scale(1.5)
 	check(is_equal_approx(main.get_window().content_scale_factor, 1.5), "text size 150% makes everything bigger")
