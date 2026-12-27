@@ -106,10 +106,10 @@ func meshes() -> Array:
 
 
 # A thin flat thing seen from both sides (a blind's slat, a strip of film): two faces back to back on the same four corners, looking along b's z.
-func face_two(c: Vector3, w: float, h: float, b: Basis, col: Color, sub := S.GLOSS) -> void:
+func face_two(c: Vector3, w: float, h: float, b: Basis, col: Color, sub := S.GLOSS, off := 0.0) -> void:   # (off: each side that far out of the middle)
 	var id := Vector2(sub, num())
 	for s: float in [1.0, -1.0]:
 		var ids := []
 		for q: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-			ids.append(solid.add(at * (c + b * Vector3(q.x * w, q.y * h, 0)), (at.basis * b.z * s).normalized(), col, q * Vector2(w, h), id))
+			ids.append(solid.add(at * (c + b * Vector3(q.x * w, q.y * h, off * s)), (at.basis * b.z * s).normalized(), col, q * Vector2(w, h), id))
 		solid.quad(ids[0], ids[1], ids[2], ids[3])
