@@ -4,12 +4,14 @@
 # The deck carries everything standing on it, and it has to carry the SAME things the same way or an angel could tell a
 # disguise from a real prop by what it does on the turning deck (the anti-cheat promise): so a demon disguised as a prop
 # is carried AND turned with the deck, exactly as the real loose props standing on it are (rides.gd _carry_props, from the
-# wall clock, nothing sent), neither sinks into the deck, a prop that is knocked stops riding, and a round disguise
-# doesn't roll just from being carried. Also: a disguise standing off the deck is left alone.
+# host's clock, nothing sent), neither sinks into the deck, a prop that is knocked rides on from where it comes to rest, and
+# a round disguise doesn't roll just from being carried. Also: a disguise standing off the deck is left alone.
+# (The two beside each other, to the millimetre, on the merry-go-round as well: test_round_decks.gd.)
 extends SceneTree
 
 const ORG := Vector3(300, 0, 300)   # (well off the practice map)
 const Carousel = preload("res://scripts/carousel.gd")
+const MerryGoRound = preload("res://scripts/merry_go_round.gd")
 const Rides = preload("res://scripts/rides.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 
@@ -95,7 +97,7 @@ func _run() -> void:
 	main.world_root.add_child(car)
 	car.global_position = ORG
 	await frames(5)
-	check(car.carries and not car.still, "the carousel carries and turns")
+	check(car.part_at(ORG + Vector3(4.2, Carousel.DECK_TOP, 0), Rides.host_now()) == -1 and car.own(Rides.host_now() + 1.0) > car.own(Rides.host_now()), "the carousel carries and turns")
 
 	# a real crate on the deck, and one well off it
 	var on_deck := Vector3(3.5, Carousel.DECK_TOP, 0) + ORG
@@ -108,24 +110,32 @@ func _run() -> void:
 	var a0: Array = polar(on_deck)
 	var a1: Array = polar(crate.global_position)
 	check(absf(a1[0] - a0[0]) < 0.02 and absf(a1[2] - a0[2]) < 0.02, "a real crate on the deck keeps its place on it (radius %.2f of %.2f, height %.2f of %.2f)" % [a1[0], a0[0], a1[2], a0[2]])
-	# (it rides at the deck's own angle from the wall clock, measured from where it was placed: near angle 0 it has
+	# (it rides at the deck's own angle from the host's clock, measured from where it was placed: near angle 0 it has
 	# barely moved, so compare with the deck, not with a fixed amount; Dec 17)
 	check(absf(wrapf(a1[1] - a0[1] - car._spin.rotation.y, -PI, PI)) < 0.03, "and goes round with it, at the deck's angle (%.2f rad, deck %.2f)" % [wrapf(a1[1] - a0[1], -PI, PI), car._spin.rotation.y])
 	var crate_turn := wrapf(crate.global_transform.basis.get_euler().y - 0.0, -PI, PI)
 	check(absf(wrapf(crate_turn - car._spin.rotation.y, -PI, PI)) < 0.02, "turning to face as the deck does (crate yaw %.2f, deck %.2f)" % [crate_turn, car._spin.rotation.y])
 	check(far_crate.global_position.distance_to(off_deck) < 0.01, "a crate off the deck stays put")
 
-	# a knocked one stops riding (it stays where it landed)
-	crate.set_meta("moved_to", crate.global_position)
-	var parked: Vector3 = crate.global_position
+	# a knocked one rides on from where it came to rest (till Dec 26 it stayed there, and the deck went through under it)
+	var was: Array = polar(crate.global_position)
+	var turn0: float = car._spin.rotation.y
+	var landed := crate.global_transform.translated(ORG - crate.global_position).rotated_local(Vector3.UP, 0.6)
+	landed.origin = car.global_transform * Vector3(4.2, Carousel.DECK_TOP, 0).rotated(Vector3.UP, was[1] + 0.9)
+	crate.global_transform = landed
+	crate.set_meta("moved_to", landed.origin)
+	check(Rides.came_to_rest(self, crate, landed, Rides.host_now()), "a knocked crate that comes to rest on the deck is on it")
 	await frames(60)
-	check(crate.global_position.distance_to(parked) < 0.01, "a knocked crate stays where it landed")
-	# (then put it well off the ride: it stays put while the deck turns under it, and where it was parked depends on the
-	# wall clock the deck turns by, so a disguise carried round below ran into it in some runs and not others: about
-	# half the runs failed for the time of day, not for the ride; Dec 18. Moved, not freed: props are kept by index.)
+	var now: Array = polar(crate.global_position)
+	var turned := wrapf(car._spin.rotation.y - turn0, -PI, PI)
+	check(turned > 0.2 and absf(now[0] - 4.2) < 0.02 and absf(wrapf(now[1] - was[1] - 0.9 - turned, -PI, PI)) < 0.03, "...and rides on from there (%.2f rad, the deck %.2f)" % [wrapf(now[1] - was[1] - 0.9, -PI, PI), turned])
+	# (then put it well off the ride: a disguise carried round below isn't to run into it. Moved, not freed: props are kept by index.)
+	Rides.let_go(self, crate)
 	crate.global_position = ORG + Vector3(-15, 0, 0)
 	crate.set_meta("moved_to", crate.global_position)
+	crate.remove_meta("rides_from")
 	await frames(2)
+	check(crate.global_position.distance_to(ORG + Vector3(-15, 0, 0)) < 0.01, "...and one that was put off it stays there")
 
 	# ---- a demon disguised as a prop, put on the deck, carried and turned ----
 	for form in ["bench", "barrel", "crate"]:
@@ -193,7 +203,7 @@ func _run() -> void:
 	var tried := 0
 	var drops := 0
 	for angle_t in [0.0, 2.0, 5.5]:
-		Rides.preview_time = angle_t
+		Rides.preview_time = car.since + angle_t
 		await frames(3)
 		for form in ["apple", "crate", "barrel"]:
 			for k in 8:
@@ -212,6 +222,28 @@ func _run() -> void:
 					drops += 1
 					if player.global_position.y < Carousel.DECK_TOP - 0.1:
 						fell.append("%s at %.1f rad, r %.1f, deck turned to %.1f" % [form, TAU * (k + 0.37) / 8.0, r, angle_t])
+	# (...and through the merry-go-round's, which is one round slab)
+	Rides.preview_time = car.since + 5.5
+	var round_deck: Node3D = load("res://scripts/hollow_buildings.gd").make("merry_go_round", 0)
+	main.world_root.add_child(round_deck)
+	round_deck.global_position = ORG + Vector3(30, 0, 0)
+	await frames(3)
+	for form in ["apple", "crate", "barrel"]:
+		for k in 8:
+			for r in [0.9, 1.3]:
+				player.unpossess()
+				await frames(2)
+				player.global_position = round_deck.global_position + Vector3(r, MerryGoRound.TOP + 0.4, 0).rotated(Vector3.UP, TAU * (k + 0.37) / 8.0)
+				player.velocity = Vector3.ZERO
+				await frames(10)
+				player.force_possess(form)
+				await frames(12)
+				tried += 1
+				if player.possessed_type != form:
+					continue
+				drops += 1
+				if player.global_position.y < MerryGoRound.TOP - 0.1:
+					fell.append("%s at %.1f rad, r %.1f of the merry-go-round" % [form, TAU * (k + 0.37) / 8.0, r])
 	Rides.preview_time = -1.0
 	check(fell.is_empty() and drops > tried / 2, "no disguise drops through the deck (%d dropped of %d tried; fell: %s)" % [drops, tried, str(fell.slice(0, 4))])
 	player.unpossess()

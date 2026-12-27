@@ -425,7 +425,7 @@ func _roof_low() -> float:
 	var space := get_world_3d().direct_space_state
 	var want := _pivot_base + _step_lift
 	var from := global_position + Vector3.UP * minf(_form_height * 0.5, want * 0.5)
-	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP + 0.5), 1, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * (want + ROOF_GAP + 0.5), 1, _not_us())
 	var hit := space.intersect_ray(q)
 	_over_room = INF
 	if hit.is_empty() or _is_thing(hit["collider"]):
@@ -498,7 +498,7 @@ func _update_boom(delta: float) -> void:
 	if brushing < Brush.THICK:   # (out of a big bush, as ever; not when we're pushing through one)
 		q.collision_mask |= Brush.THICK_LAYER
 		q.collide_with_areas = true
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	var space := get_world_3d().direct_space_state
 	var r := space.cast_motion(q)
 	# (through a window's open leaves: walking along a wall under one, the view shot in to our head and out again at every
@@ -516,7 +516,7 @@ func _update_boom(delta: float) -> void:
 		q.transform.origin = from
 		if _seen_through.is_empty() or _seen_through[-1] in q.exclude:
 			break
-		q.exclude = [get_rid()] + _seen_through
+		q.exclude = _not_us() + _seen_through
 		r = space.cast_motion(q)
 	var target := cam_back * (r[0] if r.size() > 0 else 1.0)
 	# (a sweep takes no notice of what it already touches where it starts: a thin prop flush against a wall saw the world from
@@ -804,8 +804,9 @@ func _physics_step(delta: float) -> void:
 		var shake := Skills.FEAR_SHAKE * delta
 		rotation.y += shake * (sin(tt * 5.3 + _fear_phase.x) + 0.6 * sin(tt * 11.7 + _fear_phase.y))
 		pivot.rotation.x = clampf(pivot.rotation.x + shake * 0.6 * (sin(tt * 6.1 + _fear_phase.y) + 0.5 * sin(tt * 13.3 + _fear_phase.x)), LOOK_DOWN, LOOK_UP)
-	if not _from_under.is_empty():
-		_lie_over(delta)
+	_lie_over(delta)
+	if not _leaves.is_empty():
+		_past_leaves()
 	if hanging:
 		# (let go for a key pressed since we took it over, or because something moved or shoved us)
 		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
@@ -837,6 +838,8 @@ func _physics_step(delta: float) -> void:
 	if _own_way() or want_jump:
 		_end_shove(true)
 		_let_go_through()
+	elif _shove == null and not _went_through.is_empty() and not _on_a_path():   # (on a belt goods go through each other: _ride_along sees to it)
+		let_go_past(false)
 
 	# Walking speed is everything except the dash momentum riding on top of it.
 	var current := Vector2(velocity.x, velocity.z) - _momentum
@@ -1012,7 +1015,7 @@ func _physics_step(delta: float) -> void:
 	_on_ice = false
 	if is_on_floor():
 		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.4)
-		q.exclude = [get_rid()]
+		q.exclude = _not_us()
 		var under := get_world_3d().direct_space_state.intersect_ray(q)
 		_on_ice = not under.is_empty() and under["collider"] is Node and (under["collider"] as Node).is_in_group("ice")
 	if _shove == null:
@@ -1150,7 +1153,7 @@ func _set_momentum(m: Vector2, of_a_shove := false) -> void:
 const SHOVE_KEEP := 10.0       # m/s of a shove we keep, at most, once we move by ourselves (first guess)
 var _shove: RefCounted = null  # the shove we're going with
 var _hoops := []               # basketball hoops our cylinder is let past, being a ball (hoop_play.gd)
-var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we move
+var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we are past them (shoved.gd past) or move
 var _lies_as_left := false     # we haven't moved since the last one
 
 
@@ -1188,7 +1191,7 @@ func _end_shove(keep := false) -> void:
 	if _shove == null:
 		return
 	var going: Vector3 = _shove.speed()
-	_went_through.append_array(_shove.passing)
+	let_go_past(true)
 	_shove.end()
 	_shove = null
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
@@ -1238,11 +1241,19 @@ func let_past(b: PhysicsBody3D) -> void:
 	_shells.append(b)
 
 
+func let_go_past(by_an_edge: bool) -> void:
+	for b in Shoved.past(self, shape_node, _went_through, by_an_edge):
+		_went_through.erase(b)
+		if not _pinned_by.has(b) and not b in _shells:
+			_feel(b)
+
+
 func _let_go_through() -> void:
 	for b in _went_through:
 		if is_instance_valid(b) and not _pinned_by.has(b):
-			remove_collision_exception_with(b)
+			_feel(b)
 	_went_through.clear()
+	remove_meta("leans")
 
 
 # Stop any dash and drop its momentum (caught, yanked, moved by the host...).
@@ -1344,13 +1355,18 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		_pose_lift = look[1]
 		_draw_prop_pose(v, centre)
 		if _shove.over:
+			var rests: bool = _shove.rests()
+			var knocked: bool = _shove.knocked
 			_end_shove(_shove.keep)
 			_box_lies()
+			if rests:
+				_come_to_rest(knocked)
 		return
 	if _lies_as_left:   # (...and stays as it came to rest: the real one doesn't right itself either)
 		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
 			return
 		_lies_as_left = false
+		remove_meta("leans")
 		_slim(false)
 	_fit_turn = lerpf(_fit_turn, 0.0, minf(1.0, delta * 10.0))
 	if _fit_on or _unfit_ease > 0.0:
@@ -1420,7 +1436,7 @@ var _hangs := 0.0             # m its far side hangs down past the edge it goes 
 # How far below our foot the ground is, under that corner of it.
 func _room_under(corner: Vector3) -> float:
 	var from := Vector3(global_position.x + corner.x, global_position.y + 0.1, global_position.z + corner.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, [get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, _not_us())
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return maxf(global_position.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
 
@@ -1595,7 +1611,7 @@ func _slides(b: Basis, move: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape_node.shape
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	q.motion = move
 	q.transform = Transform3D(b, global_position + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
 	var r := get_world_3d().direct_space_state.cast_motion(q)
@@ -1925,7 +1941,7 @@ func _pose_clear(b: Basis, at: Vector3) -> bool:
 	q.shape = shape_node.shape
 	q.transform = Transform3D(b, at + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var c: Object = hit.get("collider")
 		if c is CharacterBody3D or not c is PhysicsBody3D:
@@ -1942,7 +1958,7 @@ func _ahead(b: Basis, at: Vector3, motion: Vector3) -> float:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape_node.shape
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	q.motion = motion
 	var best := 0.0
 	for lift: float in [FIT_LIFT, STEP_HEIGHT * 0.5]:
@@ -1998,7 +2014,7 @@ func _try_ledge_grab() -> void:
 	# Feel for the top of the wall, just past its face, from hand height down to the waist.
 	var over := feet - wall_n * 0.45
 	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + reach), over + Vector3.UP * (h * 0.45), 1)
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	var top := space.intersect_ray(q)
 	if top.is_empty() or top["normal"].y < 0.7:
 		return
@@ -2007,7 +2023,7 @@ func _try_ledge_grab() -> void:
 		return   # that's just a step
 	# Room to stand up there?
 	var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.1), 1)
-	room.exclude = [get_rid()]
+	room.exclude = _not_us()
 	if not space.intersect_ray(room).is_empty():
 		return
 	# The way up and over must be open (Ted, Dec 6: a flying dash pulled him through the chapel's roof, and through a
@@ -2016,9 +2032,9 @@ func _try_ledge_grab() -> void:
 	# nothing over our head on the way up, and nothing between us and the ledge at its height (a wall that carries
 	# on upward, a roof).
 	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
-	climb.exclude = [get_rid()]
+	climb.exclude = _not_us()
 	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, collision_mask)   # (our body goes this way: a net stops it too)
-	across.exclude = [get_rid()]
+	across.exclude = _not_us()
 	if not space.intersect_ray(climb).is_empty() or not space.intersect_ray(across).is_empty():
 		return
 	# ...and the body itself must have room where it lands (Dec 20: "My brother was able to clip right through the
@@ -2166,7 +2182,7 @@ func _mount_from_top(g: Dictionary, face: float, lat: float) -> bool:
 	lat = clampf(lat, -float(f["half_w"]) * 0.5, float(f["half_w"]) * 0.5)
 	var to: Vector3 = (f["base"] as Vector3) + (f["a"] as Vector3) * s + (f["n"] as Vector3) * (float(f["stand"]) + _body_radius()) + (f["right"] as Vector3) * lat
 	var room := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.1, to + Vector3.UP * Bodies.height_for(role), 1)
-	room.exclude = [get_rid()]
+	room.exclude = _not_us()
 	if not get_world_3d().direct_space_state.intersect_ray(room).is_empty():
 		return false
 	f["s"] = s
@@ -2257,7 +2273,7 @@ func _step_off_top(g: Dictionary) -> bool:
 	for d: float in g["exits"]:
 		var p: Vector3 = top - (g["n"] as Vector3) * d
 		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.9, 1)
-		q.exclude = [get_rid()]
+		q.exclude = _not_us()
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
 			continue
@@ -2265,7 +2281,7 @@ func _step_off_top(g: Dictionary) -> bool:
 		if land.y < top.y - 0.8 or land.y > top.y + 0.95:
 			continue
 		var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.05), 1)
-		room.exclude = [get_rid()]
+		room.exclude = _not_us()
 		if not space.intersect_ray(room).is_empty():
 			continue
 		_let_go()
@@ -2502,17 +2518,20 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
 	var on := _ride_at(pos + Vector3.UP * 0.2, 0.5)
-	if not on.is_empty() and on[0].path != null:   # (and rides on without a pause)
+	if not on.is_empty():   # (and rides on without a pause)
 		_ride_on = on
 		_ride_seat = {}
 		_ride_left = pos
+		# (from when the real one was put there, not from now: our new look took a while, a cm of deck for every picture)
 		path_t = Rides.host_now()
+		if path_t - on[0].put_at < 0.5:
+			path_t = on[0].put_at
 	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
 		if p is PhysicsBody3D:
 			passed_by(p)
 	# And glide the camera over to the new prop instead of jumping there. (Not through a wall or a ceiling.)
 	var cam_to := pivot.position
-	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, [get_rid()])
+	var way := PhysicsRayQueryParameters3D.create(cam_from, pivot.global_position, 1, _not_us())
 	var between := get_world_3d().direct_space_state.intersect_ray(way) if is_inside_tree() and cam_from.distance_to(way.to) > 0.01 else {}
 	if not between.is_empty() and not _is_thing(between["collider"]):
 		form_changed.emit()
@@ -2706,27 +2725,23 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 func _flat_up_there(from: Vector3, into: Vector3) -> bool:
 	for far: float in [0.0, 0.12, 0.24, 0.36]:
 		var at := from + into * far
-		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), collision_mask, [get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (STEP_HEIGHT + 1.2), collision_mask, _not_us())
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7 and hit["position"].y > global_position.y + 0.02:
 			return true
 	return false
 
 
-# Riding the carousel (Dec 15, the map builder's note: "make it so players can get on the carousel"). Standing on a
-# ride's body with meta "ride_carry" (its deck and all that turns with it, or a figure), you go round with it: before
-# each step's own move we're moved as far as the ride turned (and the figure rose or fell) since the last step
-# (rides.gd carry(), from the wall clock: no network traffic; the host allows for it in its speed check). A pull-up
-# onto a figure is carried too, so it lands where the figure has got to. Jumping off it keeps its speed.
-# Disguised too (Sara, Dec 17: "they do not rotate with the carousel - it goes through them"): a disguise is carried
-# and turned with the deck, as the real props on the deck are (rides.gd _carry_props), so nothing tells them apart.
-# The camera stays where it was looking (the body turns, the view doesn't), and a round prop doesn't roll from it.
-var _ride_on: Array = []   # [ride, figure (-1 the deck)] we stood on after the last step; on goods that ride a belt or a cabin, also [id, seat] (Rides.goods)
-var _ride_t := 0.0
-var _ride_step := Vector3.ZERO   # how far the deck took us this step (a round disguise must not roll from it)
+# Riding (Dec 15, the map builder's note: "make it so players can get on the carousel"). Standing on a ride's body with meta "ride_carry" (a deck
+# and all that turns with it, a figure, a belt's plates, a cabin), we go with it: before each step's own move we're moved as far as it went since
+# the last step, by the HOST's clock and only as far as the walls let us (rides.gd carry_body: no network traffic; the host allows for it in its
+# speed check). A pull-up onto it is carried too, so it lands where the figure has got to. Jumping off it keeps its speed.
+# Disguised too (Sara, Dec 17: "they do not rotate with the carousel - it goes through them"): a disguise goes, turns and stops exactly where the
+# real prop beside it does, so nothing tells them apart. The camera stays where it was looking (the body turns, the view doesn't), and a round
+# prop doesn't roll from it.
+var _ride_on: Array = []   # [ride, figure (-1 the deck)] we stood on after the last step; on goods that ride, also [id, seat] (Rides.goods)
+var _ride_step := Vector3.ZERO   # how far it took us this step (a round disguise must not roll from it)
 
-# On a belt, or in a cabin of the big wheel (Dec 25), the same, but by the HOST's clock and only as far as the walls let us: a disguise
-# goes, turns and stops exactly where the real prop beside it does (rides.gd carry_body).
 const HELD_ON := 0.5             # s in our own body at a wall we don't fit through (time to crouch), then we're slid off sideways (first guess)
 var path_t := 0.0                # the moment, by that clock, that we were last taken to
 var ride_at := -1.0              # ...while we do ride (-1: we don't): sent with where we are, so that others see us among the goods
@@ -2739,27 +2754,24 @@ const PUT_THERE := 0.25          # ...and further than this it has put us there 
 
 
 func _ride_along() -> void:
-	var t := Rides.now()
 	var host_t := Rides.host_now()
 	_ride_step = Vector3.ZERO
 	var on: Array = _ride_on if _mantle_time <= 0.0 else _ride_at(_mantle_to + Vector3.UP * 0.3, 0.6)
 	if not on.is_empty() and (not is_instance_valid(on[0]) or flying):
 		on = []
-	# (a teleport, a portal, caught, the host's word: nowhere the belt would have taken us from there. Dec 26: up to 23 m off)
-	if _mantle_time <= 0.0 and not on.is_empty() and on[0].path != null:
+	# (a teleport, a portal, caught, the host's word: nowhere the ride would have taken us from there. Dec 26: up to 23 m off)
+	if _mantle_time <= 0.0 and not on.is_empty():
 		var put := global_position.distance_to(_ride_left)
 		if put > NUDGED:
 			on = _ride_at(global_position + Vector3.UP * 0.2, 0.5)
-			if not on.is_empty() and on[0].path == null:
-				on = []
 		if put > PUT_THERE:
 			path_t = host_t
 		elif _on_goods_as_one(on) and on[0].gone_from_under(on, global_position, path_t) and _ride_at(global_position + Vector3.UP * 0.2, 0.5).size() < 3:
 			_ride_through(0, true)   # (past what still has a side of us)
 			shove(Vector3.ZERO, true)
 	if _mantle_time > 0.0:   # (this step ends without a _ride_check: we go with what we pull ourselves up onto)
-		ride_at = -1.0 if on.is_empty() or on[0].path == null else host_t
-	if on.is_empty() or on[0].path == null:
+		ride_at = -1.0 if on.is_empty() else host_t
+	if on.is_empty():
 		_ride_seat = {}
 		_ride_waits = false
 		ride_held = 0.0
@@ -2778,24 +2790,6 @@ func _ride_along() -> void:
 		_off_its_rail(host_t - path_t)
 	if _shove == null:
 		path_t = host_t
-	if not on.is_empty() and on[0].path == null:
-		if _mantle_time > 0.0:
-			var shift: Vector3 = on[0].carry(_mantle_to, int(on[1]), _ride_t, t) - _mantle_to
-			if shift.length() < 0.5:
-				_mantle_to += shift
-				_mantle_from += shift
-		else:
-			var to: Vector3 = on[0].carry(global_position, int(on[1]), _ride_t, t)
-			if possessed_type != "" and int(on[1]) < 0:
-				to = on[0].lift_to_deck(to)   # (a disguise never sinks into the deck)
-			# (only a stale ride clock is skipped: a long frame or loading hitch still turns with the deck, or a disguise
-			# would fall behind the real props on it, which go by the clock; Dec 17)
-			if t - _ride_t < 3.0 and to.distance_to(global_position) < 3.0:
-				_ride_step = to - global_position
-				global_position = to
-				if possessed_type != "":
-					turn_with(on[0].turned(_ride_t, t))
-	_ride_t = t
 
 
 func ride_waits() -> bool:
@@ -2901,12 +2895,37 @@ func _off_the_ride() -> void:
 		while n != null and not n.is_in_group("rides"):
 			n = n.get_parent()
 		if n != null and not _pinned_by.has(b):
-			remove_collision_exception_with(b)
+			_feel(b)
 			_went_through.erase(b)
 
 
-func _not_in_way() -> Array[RID]:
+# Nobody there, for our feet, our camera and our crosshair: who is invisible, and has a body here all the same because we host
+# (remote_player.gd _let_us_by).
+var _unfelt: Array[RID] = []
+
+func let_by(body: PhysicsBody3D, on: bool) -> void:
+	_unfelt.erase(body.get_rid())
+	if on:
+		_unfelt.append(body.get_rid())
+		add_collision_exception_with(body)
+	elif not (body in _went_through or body in _shells or _pinned_by.has(body)):
+		remove_collision_exception_with(body)
+
+
+# What we went through or past is in our way again, but for somebody who isn't to be felt.
+func _feel(body: PhysicsBody3D) -> void:
+	if not body.get_rid() in _unfelt:
+		remove_collision_exception_with(body)
+
+
+func _not_us() -> Array[RID]:
 	var out: Array[RID] = [get_rid()]
+	out.append_array(_unfelt)
+	return out
+
+
+func _not_in_way() -> Array[RID]:
+	var out := _not_us()
 	for b in _went_through:
 		if is_instance_valid(b):
 			out.append(b.get_rid())
@@ -2927,11 +2946,11 @@ func _ride_check() -> void:
 			for i in get_slide_collision_count():
 				var c := get_slide_collision(i)
 				var on := _ride_of(c.get_collider())
-				# (a real prop rides a belt by its middle alone: a disguise half over the rail goes with it no longer than that)
-				if c.get_normal().y > 0.7 and on != [] and (possessed_type == "" or on[0].path == null):
+				# (a real prop rides by its middle alone: a disguise half over a belt's rail or a deck's rim goes with it no longer than that)
+				if c.get_normal().y > 0.7 and on != [] and possessed_type == "":
 					_ride_on = on
 					break
-	elif _shove != null and _shove.in_the_air() and not was.is_empty() and is_instance_valid(was[0]) and was[0].path != null:
+	elif _shove != null and _shove.in_the_air() and not was.is_empty() and is_instance_valid(was[0]):
 		return   # (what we go with isn't taken along till it is down: nor are we, and the others are to know)
 	elif not was.is_empty() and is_instance_valid(was[0]) and not flying and velocity.y <= 0.5:
 		# (didn't jump, just lost the floor for a step: on a slow frame the deck moves further under the body between
@@ -2939,14 +2958,13 @@ func _ride_check() -> void:
 		_ride_on = _ride_at(global_position + Vector3.UP * 0.2, 0.8)
 	elif not was.is_empty() and is_instance_valid(was[0]) and possessed_type == "" and not flying and velocity.y > 0.5:
 		# (jumped off it: the ride's own speed comes along, as it would)
-		var last: float = _ride_t if was[0].path == null else path_t
-		var ahead: Vector3 = was[0].carry(global_position, int(was[1]), last, last + 0.1) - global_position if ride_held <= 0.0 else Vector3.ZERO
+		var ahead: Vector3 = was[0].carry(global_position, int(was[1]), path_t, path_t + 0.1) - global_position if ride_held <= 0.0 else Vector3.ZERO
 		velocity.x += ahead.x / 0.1
 		velocity.z += ahead.z / 0.1
 	# (off those goods and not down on it yet: the next step sees whether they are gone from under us, and how we fall then)
 	if _ride_on.size() < 3 and velocity.y <= 0.5 and _on_goods_as_one(was) and not was[0].on_its_floor(global_position, path_t):
 		_ride_on = was
-	if not _ride_on.is_empty() and _ride_on[0].path != null:
+	if not _ride_on.is_empty():
 		ride_at = path_t
 
 
@@ -2961,7 +2979,7 @@ func _ride_at(from: Vector3, down: float) -> Array:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	var on := [] if hit.is_empty() else _ride_of(hit["collider"])
 	# (after a long frame the goods we stand on are where they were for the ray, and it finds the belt: by the clock they are under us)
-	if on.size() == 2 and on[0].path != null:
+	if on.size() == 2:
 		return on[0].goods_under(global_position, path_t, on)
 	return on
 
@@ -3220,7 +3238,7 @@ func _aim_ray(reach: float, also_skip: Array = []) -> Dictionary:
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * reach
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)   # world only, not the invisible map bounds
-	var skip := [get_rid()] + _seen_through
+	var skip := _not_us() + _seen_through
 	for n in also_skip:
 		skip.append(n.get_rid())
 	query.exclude = skip
@@ -3329,7 +3347,7 @@ func _make_room(shape: Shape3D, height: float, props_block := true, reach := NUD
 			if not _fits(shape, height, props_block, to):
 				continue
 			var mid := Vector3.UP * minf(height * 0.5, 0.5)
-			var ray := PhysicsRayQueryParameters3D.create(global_position + mid, to + mid + (to - global_position).normalized() * 0.3, collision_mask, [get_rid()])
+			var ray := PhysicsRayQueryParameters3D.create(global_position + mid, to + mid + (to - global_position).normalized() * 0.3, collision_mask, _not_us())
 			if not space.intersect_ray(ray).is_empty():
 				continue
 			global_position = to
@@ -3376,7 +3394,7 @@ func _fits(shape: Shape3D, height: float, props_block := true, at := Vector3.ZER
 	q.shape = shape
 	q.transform = Transform3D(global_transform.basis, at + Vector3.UP * (height / 2.0 + FIT_LIFT))
 	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
+	q.exclude = _not_us()
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var c: Object = hit.get("collider")
 		if c is CharacterBody3D or not c is PhysicsBody3D:
@@ -3599,62 +3617,127 @@ func passed_by(thing: PhysicsBody3D) -> void:
 		return
 	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
 		var knock: Node = thing.get_node_or_null("Knock")
-		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() \
-				or not _ride_on.is_empty() and is_instance_valid(_ride_on[0]) and _ride_on[0].path != null:   # (it is the belt that has us, or _ride_along sees that our goods are gone)
+		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path():
 			return
-		_from_under = [thing, 0.0]
-		hanging = true
-		_hang_at = global_position
-		_hang_walk = true
-		_hang_fly = true
+		_from_under.goes(thing)
+		_hang_over()
 	add_collision_exception_with(thing)
 	_pinned_by[thing] = true
 
 
-# What we lie on is being knocked out from under us: [it, for how long (s)]. Whatever lies on a prop stays where it is till that is clear of
-# it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves. (The engine had us hop 0.3 m as it rocked under
-# us, and slide off to one side, and that told who we are.)
-const HeldUp = preload("res://scripts/held_up.gd")
-var _from_under := []
+func _hang_over() -> void:
+	hanging = true
+	_hang_at = global_position
+	_hang_walk = true
+	_hang_fly = true
+
+
+# What we lie on goes from under us: knocked away, or somebody else disguised who moves off. Whatever lies on a prop stays where it is till that
+# is clear of it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves: from_under.gd. (The engine had us
+# hop 0.3 m as it rocked under us, and slide off to one side, and that told who we are.)
+const FromUnder = preload("res://scripts/from_under.gd")
+var _from_under := FromUnder.new()
 
 func _lie_over(delta: float) -> void:
-	if not hanging:
-		_from_under = []
+	if possessed_type == "" or not hanging and (flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path()):
+		_from_under.forget()
 		return
-	if _from_under.size() > 2:
+	if hanging and not _from_under.held() and not _from_under.stays:
+		return   # (we hang here for another reason: a prop that is fixed in place does)
+	if _from_under.asked:
 		return   # (_tip_off is at it)
-	var it = _from_under[0]
-	_from_under[1] += delta
-	var type := _looks_like(it) if is_instance_valid(it) and it.is_inside_tree() else ""
-	var knock: Node = it.get_node_or_null("Knock") if type != "" else null
-	var clear: bool = type == "" or not LookAlikes.under(possessed_type, solid_shape()[1], [it, type, LookAlikes.middle(it, type)])
-	if not clear and knock != null and knock.is_physics_processing() and _from_under[1] < HeldUp.WAIT:
+	for n: PhysicsBody3D in _from_under.look(self, possessed_type, solid_shape()[1], delta):
+		if not _pinned_by.has(n):
+			add_collision_exception_with(n)
+			_pinned_by[n] = true
+	if not _from_under.held():
 		return
-	if clear and not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
-		_from_under = []
+	_from_under.stays = false
+	if not hanging:
+		_hang_over()
+	var game := get_tree().get_first_node_in_group("main_game")
+	if game == null or game.get("held_up") == null:
+		_from_under.forget()
 		hanging = false
-		shove(Vector3.ZERO, true)
-	else:
-		_from_under.append(true)
-		_tip_off(_from_under)
+		return
+	match _from_under.then(self, possessed_type, solid_shape()[1], game.held_up._under, delta):
+		FromUnder.DROPS:
+			_from_under.forget()
+			hanging = false
+			shove(Vector3.ZERO, true)
+		FromUnder.TIPS:
+			_from_under.asked = true
+			_tip_off(game)
+
+
+# (then it is the ride that has us, or _ride_along sees that our goods are gone)
+func _on_a_path() -> bool:
+	return not _ride_on.is_empty() and is_instance_valid(_ride_on[0])
 
 
 # ...but it has stopped half way, or something else has an edge of us: the real prop tips off as prop_settle.gd works it out, or stays. So do we.
-func _tip_off(asked: Array) -> void:
-	var game := get_tree().get_first_node_in_group("main_game")
-	var way: Dictionary = await game.fall_of(self) if game != null and game.has_method("fall_of") else {}
-	if not is_same(asked, _from_under) or not hanging:
+func _tip_off(game: Node) -> void:
+	var way: Dictionary = await game.fall_of(self, _from_under.going()) if game.has_method("fall_of") else {}
+	if not _from_under.asked or not hanging:
 		return   # (moved off meanwhile, shoved, or somebody else now)
-	_from_under = []
+	var them := _from_under.all_of_them()
+	_from_under.forget()
 	hanging = false
-	var it = asked[0]
 	if not way.is_empty():
 		shove(Vector3.ZERO, true)
-	if not way.is_empty() and _shove != null:
-		_shove.follow(way["keys"], way["offset"])
-	elif is_instance_valid(it) and _pinned_by.has(it):   # (we stand on it as ever)
-		remove_collision_exception_with(it)
-		_pinned_by.erase(it)
+		if _shove != null:
+			_shove.follow(way["keys"], way["offset"])
+		return
+	for it: Node in them:   # (we stand on it as ever)
+		if _pinned_by.has(it):
+			_feel(it)
+			_pinned_by.erase(it)
+	_stay_over()
+
+
+# A shove is spent: the real prop would go on from here if nothing were under its middle (from_under.gd comes_to_rest).
+func _come_to_rest(knocked: bool) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	if game == null or game.get("held_up") == null or _on_a_path():
+		return
+	match _from_under.comes_to_rest(self, possessed_type, solid_shape()[1], knocked, game.held_up):
+		FromUnder.DROPS:
+			shove(Vector3.ZERO, true)
+		FromUnder.TIPS:
+			_hang_over()
+			_tip_off(game)
+		_:
+			_stay_over()
+
+
+# It stays, so we do: also by an edge narrower than what our box is slimmer (_slim), or leaning on the corner of what we are partly in.
+func _stay_over() -> void:
+	if not test_move(global_transform, Vector3.DOWN * LookAlikes.ON):
+		_from_under.stays = true
+		_hang_over()
+
+
+# A door swings through us while we're invisible (door_leaf.gd): it goes where it would if nobody were here, and we walk out of it.
+const LEAF_CLEAR := 0.05   # m
+var _leaves := {}          # leaf -> [the middle of its box, half its size]
+
+func pass_leaf(leaf: PhysicsBody3D, then: Transform3D, c: Vector3, h: Vector3) -> void:
+	if not _leaves.has(leaf) and _in_leaf(then, c, h):
+		add_collision_exception_with(leaf)
+		_leaves[leaf] = [c, h]
+
+
+func _in_leaf(at: Transform3D, c: Vector3, h: Vector3) -> bool:
+	return DoorLeaf._into(at, c, h, shape_node.shape, shape_node.global_transform) > -LEAF_CLEAR
+
+
+func _past_leaves() -> void:
+	for leaf in _leaves.keys():
+		if not is_instance_valid(leaf):
+			_leaves.erase(leaf)
+		elif not _in_leaf(leaf.global_transform, _leaves[leaf][0], _leaves[leaf][1]):
+			remove_collision_exception_with(leaf)
+			_leaves.erase(leaf)
 
 
 # Is it within `near` m of our box?
@@ -3665,8 +3748,7 @@ func _meets(thing: PhysicsBody3D, near: float) -> bool:
 
 
 static func _looks_like(thing: Node) -> String:
-	var t := str(thing.get_meta("prop_type")) if thing.has_meta("prop_type") else DoorLeaf.form_of(thing)
-	return t if PropLib.TYPES.has(t) else ""
+	return FromUnder.looks_like(thing)
 
 
 # How low and how high it reaches (x, y).
@@ -3687,16 +3769,16 @@ func _unpin() -> void:
 		if not is_instance_valid(n):
 			_pinned_by.erase(n)
 			continue
-		if n.has_meta("prop_type"):
+		if n.has_meta("prop_type") or _looks_like(n) != "":
 			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
 				continue   # (still going by, or lying on us, or we in it)
 			if not n in _went_through and not n in _shells:
-				remove_collision_exception_with(n)
+				_feel(n)
 			_pinned_by.erase(n)
 			continue
 		var off: Vector3 = n.global_position - global_position
 		if Vector2(off.x, off.z).length() > 1.4 or off.y > 3.0 or off.y < -1.0:
-			remove_collision_exception_with(n)
+			_feel(n)
 			_pinned_by.erase(n)
 
 

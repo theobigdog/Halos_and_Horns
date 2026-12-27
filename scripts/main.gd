@@ -2929,6 +2929,8 @@ func _reset_round_props(seed_value: int) -> void:
 	_clear_pools()
 	fires.clear()
 	_pushed_off.clear()
+	_hatches.clear()
+	_on_rail.clear()
 	_possessions.clear()
 	rng.seed = seed_value
 	bouncies.clear()
@@ -5656,6 +5658,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
 	player.minion = m
+	m.bumped.connect(_on_minion_bumped)
 	if mode == "practice":
 		# Practice: hits come straight here; it has the health of the form it copies.
 		var hp := [PropLib.max_hp(m.form) * Skills.minion_health()]
@@ -6898,6 +6901,9 @@ func fx(kind: String, args: Array) -> void:
 			fires[args[0]] = f
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"shoved":
+			if net and args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
+				net.shoved_there(args[0], args[1])
 		"portal":
 			_portal_fx(int(args[0]))
 		"prop_rest":
@@ -7049,6 +7055,15 @@ const PUSH_NEXT := 1.2         # s after one the next near it is, at least (and 
 const PUSH_NEAR := 3.0         # m: one hatch
 var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when it was seen to go, where, is there room that way, since when its turn is due]
 
+# One of them, on its way out, was pushed into what just came up beside it, and both came to rest with their middles over the rail (Dec 26). That
+# doesn't carry them and they aren't past it either: there they stayed for good, in front of the hatch and in each other. So whatever
+# lies there is pushed on like those at the wall, once it has lain still for as long as they wait: only where things are pushed off, so
+# one the map has standing on a rail anywhere else stays there. What a demon looks like and what it is are the same to this, too.
+const ON_RAIL_STILL := 0.02    # m
+const HATCH_APART := 1.0       # m
+var _hatches := []             # where things have been pushed off this round: [[ride, where], ...]
+var _on_rail := {}             # who lies on a rail there -> [where its middle is, since when by the ride's own time]
+
 
 func _check_belts(delta: float) -> void:
 	_belts_in -= delta
@@ -7061,7 +7076,7 @@ func _check_belts(delta: float) -> void:
 		if int(p[1]) == 0:
 			continue
 		var who := instance_from_id(id) as Node3D
-		var on := who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
+		var on := who != null and _on_rail.has(id) or who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
 		p[2] = 0.0 if on else p[2] + 0.05
 		if p[2] > PUSH_WORKED:
 			p[1] = 0
@@ -7075,6 +7090,7 @@ func _check_belts(delta: float) -> void:
 		for h: Array in _held_disguises(r):
 			waiting.append([r] + h)
 	var t := Rides.host_now()
+	waiting.append_array(_lying_on_rails(t))
 	var next := _whose_turn(waiting, t)
 	if not next.is_empty():
 		_push_off(next, t)
@@ -7089,13 +7105,51 @@ func _fall_off(prop: Node) -> void:
 
 
 # Who waits there as a prop: [[who, as what, for how long by the ride's time, how much sooner a push has to leave to be seen in time]].
+# (On that very ride, not only over it. Dec 27: a merry-go-round right under a hatch was asked how far it is to the edge of its belt, and whoever waited
+# up there was never shoved off.)
 func _held_disguises(r: Node3D) -> Array:
 	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
 	var late := SEEN_LATE if mode == "online" else 0.0
-	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
+	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.on_its_floor(player.global_position, player.path_t):
 		out.append([player, player.possessed_type, player.ride_held, late])
-	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.part_at(player.minion.global_position, player.minion.path_t) > -2:
+	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.on_its_floor(player.minion.global_position, player.minion.path_t):
 		out.append([player.minion, player.minion.form, player.minion.ride_held, late])
+	return out
+
+
+# Who lies on a rail near a hatch, as `waiting` has them, and how far out.
+func _lying_on_rails(t: float) -> Array:
+	var out := []
+	var lie := {}
+	var all := []
+	if not _hatches.is_empty():
+		all = props.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop"))
+		all.append_array(demon_targets())
+		if mode != "online":
+			all.append(player)
+			if is_instance_valid(player.minion):
+				all.append(player.minion)
+	for h: Array in _hatches:
+		var r = h[0]
+		if not is_instance_valid(r):
+			continue
+		var spot: Vector3 = h[1]
+		for who: Node3D in all:
+			var id := who.get_instance_id()
+			if who.global_position.distance_squared_to(spot) > PUSH_NEAR * PUSH_NEAR or lie.has(id):
+				continue
+			var solid := _solid_of(who)
+			if solid.is_empty() or PropLib.is_fixed(solid[2]):
+				continue
+			var mid: Vector3 = solid[1].origin
+			if not r.on_its_rail(mid, mid.y - PropLib.half_tall(solid[2], solid[1].basis)):
+				continue
+			var own: float = r.own(t)
+			var was: Array = _on_rail.get(id, [])
+			lie[id] = was if not was.is_empty() and mid.distance_to(was[0]) <= ON_RAIL_STILL else [mid, own]
+			if own > lie[id][1]:
+				out.append([r, who, solid[2], own - lie[id][1], net.push_takes(who) if mode == "online" and net != null else 0.0, absf(Rides.ConveyorBelt.EDGE - r.to_edge(mid))])
+	_on_rail = lie
 	return out
 
 
@@ -7105,7 +7159,10 @@ func _held_disguises(r: Node3D) -> Array:
 # a demon's push leaves as much sooner as it takes to be seen. [] when it is nobody's.
 func _whose_turn(waiting: Array, t: float) -> Array:
 	var all := waiting.filter(func(w: Array) -> bool: return not PropLib.is_fixed(w[2]))
-	all.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1]))
+	var out := func(w: Array) -> float: return w[5] if w.size() > 5 else 0.0   # (on the rail: in the way of the others, and the one furthest out of all of them)
+	all.sort_custom(func(a: Array, b: Array) -> bool:
+		var by: float = out.call(a) - out.call(b)
+		return by > 0.0 or by == 0.0 and (a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1])))
 	var went := _pushed_off.values().filter(func(p: Array) -> bool: return absf(t - p[4]) < PUSH_NEXT + PUSH_OFF_SPREAD)
 	var first := []
 	var turn := []
@@ -7147,6 +7204,9 @@ func _its_time(w: Array, t: float) -> bool:
 
 func _has_pushed(w: Array, t: float) -> void:
 	var p := _pushes_of(w[1])
+	var at: Vector3 = w[1].global_position
+	if not _hatches.any(func(h: Array) -> bool: return is_same(h[0], w[0]) and at.distance_to(h[1]) < HATCH_APART):
+		_hatches.append([w[0], at])
 	_pushed_off[w[1].get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t + w[4], w[1].global_position, false, INF]
 
 
@@ -7176,17 +7236,11 @@ func _push_off(w: Array, t: float) -> void:
 	if who.is_in_group("prop"):
 		knock_prop(int(who.get_meta("prop_index", -1)), push)
 		return
-	var on_it := Rides.standing_on(get_tree(), who)
-	if who is Minion:
-		who.shove(push)
-	elif net == null or not net.shove_minion(who, push):
-		_shove_disguise(who, push)
-		return
-	for o: Node in on_it:
-		_fall_off(o)
+	_shove_disguise(who, push)
 
 
 # What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
+# (Nor on its rail, in front of the hatch: that has to go as well.)
 func _lying_about(r: Node3D, who: Node3D) -> Array:
 	var out := []
 	var at := who.global_position
@@ -7197,7 +7251,7 @@ func _lying_about(r: Node3D, who: Node3D) -> Array:
 		if is_instance_valid(player.minion):
 			others.append(player.minion)
 	for o: Node3D in others:
-		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
+		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1 and not _on_rail.has(o.get_instance_id()):
 			var solid := _solid_of(o)
 			if not solid.is_empty():
 				out.append(solid)
@@ -7300,6 +7354,19 @@ func _on_player_bumped(thing: Node, push: Vector3) -> void:
 			net.request_bump(int(thing.get_meta("prop_index")), -1, push)
 		elif thing.get("eid") != null:
 			net.request_bump(-1, int(thing.eid), push)
+		elif thing == player.minion:
+			net.request_bump(-1, net.OWN_DECOY, push)
+
+
+# Our decoy goes with a shove and slides into something: on that push goes, as from the real prop it looks like (knock.gd _shove_other).
+func _on_minion_bumped(thing: Node, push: Vector3) -> void:
+	if is_authority():
+		bump(thing, push, player.minion)
+	elif net and net.in_round_now():
+		if thing.is_in_group("prop") and thing.has_meta("prop_index"):
+			net.request_bump(int(thing.get_meta("prop_index")), -1, push, true)
+		elif thing.get("eid") != null:
+			net.request_bump(-1, int(thing.eid), push, true)
 
 
 # Host / practice: someone ran into something. A prop slides, goes over or rolls off (knock.gd), and a demon disguised as
@@ -7331,13 +7398,21 @@ func _loose_form(thing: Node) -> String:
 
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
+	_tell_shove(thing, push.limit_length(30.0))
+	_send_off(thing, push)
+
+
+func _send_off(thing: Node, push: Vector3) -> void:
 	push = push.limit_length(30.0)   # (as knock_prop)
 	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
 	if thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
+	elif thing is Minion:
+		thing.shove(push)   # (our own decoy)
 	elif net:
-		net.shove_node(thing, push)
+		if not net.shove_minion(thing, push):   # (somebody else's: their game has it)
+			net.shove_node(thing, push)
 	elif thing == player:
 		player.shove(push)   # (practice: only the tests shove us)
 	for o: Node in on_it:
@@ -7462,9 +7537,13 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 
 # How would the real prop fall from where somebody disguised as one lies? As prop_settle.gd tells it: {"to", "offset", "keys"}; {}: it stays
 # (or they can't be seen). What they lay on has stopped half way out from under them (player.gd _lie_over, in their own game; held_up.gd).
-func fall_of(who: PhysicsBody3D) -> Dictionary:
+# (`going`: what is on the move out from under them. Nothing falls against that: held_up.gd standing. `lay`: how they lay as it began,
+# their middle: knock_heard.gd)
+func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary:
 	var me: Array = HeldUp.LookAlikes.of(who)
-	if me.is_empty() or round_root == null or held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
+	if lay != null and not me.is_empty():
+		me = [me[0], me[1], lay, me[3]]
+	if me.is_empty() or round_root == null or not who.has_meta("leans") and held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
 		return {}
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5
@@ -7480,7 +7559,7 @@ func fall_of(who: PhysicsBody3D) -> Dictionary:
 		else:
 			s.add(prop.get_instance_id(), prop.get_meta("prop_type"), k.heading() if busy else prop.global_transform, prop.get_rid(), false)
 	for e: Array in HeldUp.LookAlikes.all(get_tree()):
-		if is_instance_valid(e[0]) and e[0] != who:
+		if is_instance_valid(e[0]) and e[0] != who and not e[0] in going and not held_up._moving(e[0].get_instance_id()):
 			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
 	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
@@ -7507,9 +7586,24 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 	if impulse.length() > 30.0:
 		impulse = impulse.limit_length(30.0)
 	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
+	if is_instance_valid(props[index]) and props[index].is_in_group("prop"):
+		_tell_shove(props[index], impulse)
 	broadcast_fx("knock", [index, impulse])
 	for p: Node in on_it:
 		_fall_off(p)
+
+
+# Host: something loose gets a shove, a real prop or somebody who looks like one. Everybody is told where it is and how hard it was, in the
+# very same words for both, and never what or who it is. Whoever sees somebody disguised right there can tell by it how they come down, so
+# that they are heard to land as a real one is (knock_heard.gd). (A blast is worked out by every screen itself: _blast_props.)
+func _tell_shove(thing: Node3D, push: Vector3) -> void:
+	if net == null or not net.is_host:
+		return
+	var solid := _solid_of(thing)
+	if not solid.is_empty():
+		var at: Vector3 = solid[1].origin
+		net.shoved_there(at, push)
+		net.tell_shove(thing, at, push)
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:
@@ -7905,6 +7999,10 @@ func _blast_props(center: Vector3, radius: float, strength: float) -> void:
 		var push := _blast_push(prop.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
 			Knock.on(self, prop, i).hit(push)
+	if net:
+		for r: Node in net.remotes.values():
+			if is_instance_valid(r):
+				r.blown(func(at: Vector3) -> Vector3: return _blast_push(at - center, radius, strength))
 	if is_authority():
 		_blast_disguises(center, radius, strength)
 
@@ -7926,12 +8024,14 @@ func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
 	var them := demon_targets()
 	if mode == "practice" and role == "demon":
 		them.append(player)
+		if is_instance_valid(player.minion):
+			them.append(player.minion)
 	for d in them:
 		if not is_instance_valid(d) or int(d.get_meta("spared", -1)) == Engine.get_physics_frames() or _loose_form(d) == "":
 			continue
 		var push := _blast_push(d.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
-			_shove_disguise(d, push)
+			_send_off(d, push)
 
 
 # Leave them out of the blasts of this very moment.

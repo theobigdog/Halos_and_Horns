@@ -587,6 +587,9 @@ func _steer(delta: float, gaiting: bool) -> void:
 # ---------------- legs ----------------
 
 # Walk or run, and how fast, from the speed over the ground.
+const RUNS_ON := 0.4      # s somebody who runs is shown running at a speed that wouldn't have set them off (a first guess)
+var _slower := 0.0        # ...and for how long that has been so
+
 func _pace(delta: float) -> void:
 	var to_m := _sk.global_basis.get_scale().y if _sk else 0.0
 	var crouched: float = _crouch.amount if _crouch else 0.0
@@ -604,8 +607,10 @@ func _pace(delta: float) -> void:
 	var running: bool = _playing in ["Running_A", "Sprinting"]
 	if not crouching:
 		# whichever is nearer its natural pace (the geometric middle of the two), with a little hysteresis
+		# (but not for ever: one late picture made a run of a 2 m/s walk, and it stayed one till they slowed down; Dec 26)
 		var cut := sqrt(walk * run)
-		gait = "Running_A" if _speed > cut * (0.9 if running else 1.1) else "Walking_A"
+		_slower = _slower + delta if running and _speed <= cut * 1.1 else 0.0
+		gait = "Running_A" if _speed > cut * (0.9 if running and _slower < RUNS_ON else 1.1) else "Walking_A"
 	elif _speed > run * RUN_RATES.y * fast * 0.8:
 		gait = "Running_A"   # (crouched but going far too fast for any walk: a dash's momentum, a speed rule)
 	elif sneak > 0.0:

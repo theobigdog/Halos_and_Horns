@@ -1,0 +1,206 @@
+# Testing only (tests/test_decoy_net.sh, --decoy-probe): what the bots of that match do on tests/test_decoy_row.json, by the hunt's own
+# clock, and what each game sees of it. Abe, a demon, hosts; Ben is a demon who joined, Cal an angel who joined. Each demon sends out a
+# decoy that stands beside the real thing: Abe's is a crate, Ben's a barrel.
+#   real:     Abe has taken over a barrel a crate lies on, and slides out from under it
+#   into:     a crate is knocked into the real barrel and into Ben's decoy, the same way at the same moment
+#   host:     the host shoves all four of them
+#   angel:    Cal runs into them (his own game says so, as if he had)
+#   shuts, opens: three doors: nobody in the first, Ben in the second and Abe in the third, both invisible
+#   disguise: Ben, a crate, lies on Abe the barrel, who slides out from under him as he did under the real one
+extends RefCounted
+
+const PropLib = preload("res://scripts/prop_library.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const Tell = preload("res://tests/tell_probe.gd")
+
+const HUNT := 36.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
+const X := -12.0
+const CRATES := [-3.0, -1.4]     # z of the real crate and of Abe's decoy...
+const BARRELS := [1.4, 3.0]      # ...of the real barrel and of Ben's
+const DOORS := [4.0, 9.0, 14.0]
+const STACK := Vector3(8, 0, 12)     # the map's barrel with a crate on it...
+const AGAIN := Vector3(8, 0, 17)     # ...and where Ben lies on Abe
+const SLIDE := 1.2           # m/s, for...
+const SLIDES := 2.5          # ...so many s
+const LOOKS := {             # what -> [from, to (s into the hunt), {who: number of the prop, or [form, near where]}]
+	"lies": [2.0, 7.0, {"real crate": 5}],
+	"into": [2.0, 5.4, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X, 0, 3)], "real crate": 2, "disguise crate": 3}],
+	"host": [5.5, 9.4, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X, 0, 3)], "real crate": 0, "disguise crate": ["crate", Vector3(X, 0, -1.4)]}],
+	"angel": [9.5, 14.0, {"real barrel": 1, "disguise barrel": ["barrel", Vector3(X + 1.5, 0, 3)], "real crate": 0, "disguise crate": ["crate", Vector3(X + 1.5, 0, -1.4)]}],
+	"lies ": [28.5, 33.5, {"disguise crate": ["crate", AGAIN + Vector3.UP]}],
+}
+const SWINGS := {"shuts": [17.5, 20.0], "opens": [20.9, 23.0]}
+
+var main
+var _done := {}
+var _seen := {}      # "into real crate" -> [[s, Transform3D], ...]
+var _them := {}      # the same -> who that is on this screen
+var _doors := {}     # "shuts" -> [[s, how far each stands open, where we are], ...]
+var _tell := Tell.new()
+
+
+func _once(what: String, now: bool) -> bool:
+	if not now or _done.has(what):
+		return false
+	_done[what] = true
+	return true
+
+
+func step(p) -> void:
+	p.test_input = {}
+	var t: float = -main.time_left if main.state != main.State.HUNTING else HUNT - main.time_left
+	_watch(p, t)
+	if main.net.is_host:
+		_host(p, t)
+	if main.role == "demon":
+		_demon(p, t)
+	elif _once("angel", t > 10.7):
+		for who: String in LOOKS["angel"][2]:
+			main._on_player_bumped(_them.get("angel " + who), Vector3(8.3, 0, 0))
+
+
+func _demon(p, t: float) -> void:
+	var abe: bool = main.net.is_host
+	if _once("hide", t > -6.0) and not abe:
+		p.force_possess("barrel")
+	if abe and _once("take", t > -4.0):
+		p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[4].global_position, 4)
+	if _once("decoy", t > 0.6):
+		_face(p)
+		var form := "crate" if abe else "barrel"
+		p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(X, 0.05, CRATES[1] if abe else BARRELS[1]), PropLib.type_names().find(form))
+		p.minion._fidget_timer = INF
+		p.minion.rotation.y = 0.0
+	if not abe and _once("crate", t > 25.0):
+		p.force_possess("crate")
+	if t > 1.0:
+		_face(p)
+	if abe:
+		for from: Array in [[3.0, STACK], [29.5, AGAIN]]:
+			if t > from[0] and t < from[0] + SLIDES + 0.2:
+				p.global_position.x = from[1].x + SLIDE * minf(t - from[0], SLIDES)
+
+
+func _face(p) -> void:
+	p.visual_root.rotation.y = 0.0
+	p.rotation.y = 0.0
+
+
+func _host(p, t: float) -> void:
+	var ben := 0
+	var cal := 0
+	for id: int in main.net.peers:
+		if main.net.peers[id]["name"] == "Ben":
+			ben = id
+		elif main.net.peers[id]["name"] == "Cal":
+			cal = id
+	var mass: float = PropLib.shove_mass("crate")
+	if _once("beside the stack", t > -6.0):
+		main.net.teleport_player(1, STACK + Vector3(0, 0, 2.0))
+	if _once("knock", t > 3.0):
+		for i: int in [2, 3]:
+			main.knock_prop(i, Vector3(6.0, 0, 0) * mass)
+	if _once("shove", t > 6.6):
+		for who: String in LOOKS["host"][2]:
+			main.bump(_them.get("host " + who), Vector3(8.3, 0, 0), null)
+	if _once("Cal among them", t > 9.0):
+		main.net.teleport_player(cal, Vector3(X + 1.5, 0, 0.0))
+	if _once("open", t > 14.5):
+		_work()
+	var leaf: Array = _door(0).leaves[0]
+	var mid: Vector3 = Transform3D(Basis(Vector3.UP, float(leaf[1]) * 0.6), (leaf[0] as Node3D).position) * (leaf[2] as Vector3)
+	if _once("in the doorways", t > 16.0):
+		main.net.teleport_player(ben, Vector3(DOORS[1], 0, signf(mid.z) * 0.15))
+		main.net.teleport_player(1, Vector3(DOORS[2], 0, signf(mid.z) * 0.15))
+	if _once("vanish", t > 16.8):
+		for id: int in [ben, 1]:
+			main.give_powerup(id, "vanish", Vector3.ZERO)
+	if _once("shut", t > 18.0):
+		_work()
+	if _once("behind the doors", t > 20.1):
+		for i in [1, 2]:
+			main.net.teleport_player([0, ben, 1][i], Vector3(DOORS[i] + mid.x, 0, signf(mid.z) * maxf(absf(mid.z), 1.0)))
+	if _once("open again", t > 21.4):
+		_work()
+	if _once("away", t > 23.2):
+		main.net.teleport_player(ben, Vector3(12, 0, 17))
+		main.net.teleport_player(1, AGAIN)
+	if _once("onto him", t > 26.5):
+		main.net.teleport_player(ben, AGAIN + Vector3.UP * PropLib.height("barrel"))
+
+
+func _door(i: int) -> Node:
+	return DoorLeaf.find(main.get_tree(), Vector3(DOORS[i], 0, 0))
+
+
+func _work() -> void:
+	for i in 3:
+		main.net.on_local_door(_door(i).key())
+
+
+# Who looks like that here, nearest to there: somebody else, a decoy, or we ourselves.
+func _who(p, form: String, at: Vector3) -> Node3D:
+	var best: Node3D = null
+	for n in main.net.remotes.values() + [p, p.minion]:
+		if is_instance_valid(n) and str(n.possessed_type if n == p else n.form) == form and n.global_position.distance_to(at) < 1.2:
+			if best == null or n.global_position.distance_to(at) < best.global_position.distance_to(at):
+				best = n
+	return best
+
+
+# How it is drawn here: turned how, and where its middle is.
+func _drawn(p, n: Node3D) -> Variant:
+	var real := n.has_meta("prop_type")
+	var look: Node3D = n.get_child(0) if real else (n._prop_visual() if n == p else (n.get("_look") if n.has_method("walk_to") else n.get("_visual")))
+	if look == null:
+		return null
+	var type := str(n.get_meta("prop_type")) if real else str(n.possessed_type if n == p else n.form)
+	var b := look.global_transform.basis.orthonormalized()
+	var at := look.global_position + b * Vector3(0.0, PropLib.height(type) * 0.5, 0.0)
+	if n == p:   # (our own screen draws us gliding between two steps)
+		at -= n.global_transform.basis * n._smooth.position
+	return Transform3D(b, at)
+
+
+func _watch(p, t: float) -> void:
+	var now := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)   # (not the wall clock: a busy PC stops a game for seconds)
+	for what: String in LOOKS:
+		var l: Array = LOOKS[what]
+		if t > l[0] and t < l[1]:
+			for who: String in l[2]:
+				var key := what + " " + who
+				if not is_instance_valid(_them.get(key)):
+					_them[key] = main.props[l[2][who]] if l[2][who] is int else _who(p, l[2][who][0], l[2][who][1])
+				var xf = _drawn(p, _them[key]) if _them[key] != null else null
+				if xf != null:
+					if not _seen.has(key):
+						_seen[key] = []
+					_seen[key].append([now, xf])
+		elif t >= l[1] and _once("said " + what, true):
+			for who: String in l[2]:
+				print("decoy-seen %s %s %s" % [what.strip_edges(), who, _tell._sum(_seen.get(what + " " + who, []))])
+	for what: String in SWINGS:
+		if t > SWINGS[what][0] and t < SWINGS[what][1]:
+			if not _doors.has(what):
+				_doors[what] = []
+			_doors[what].append([now, range(3).map(func(i: int) -> float: return _door(i)._t), p.global_position])
+		elif t >= SWINGS[what][1] and _once("said " + what, true):
+			_say_doors(p, what)
+
+
+# Each door: how far open at last, how long it took to get there (from when the first of them stirred), whether it is solid; and how far we were moved.
+func _say_doors(_p, what: String) -> void:
+	var seen: Array = _doors.get(what, [])
+	if seen.is_empty():
+		return
+	var from := -1.0
+	var till := [-1.0, -1.0, -1.0]
+	for s: Array in seen:
+		for i in 3:
+			if absf(s[1][i] - seen[0][1][i]) > 0.001 and from < 0.0:
+				from = s[0]
+			if absf(s[1][i] - seen[-1][1][i]) > 0.001:
+				till[i] = s[0]
+	for i in 3:
+		print("door-seen %s %s at %.3f after %.2f solid %s" % [what, ["nobody", "Ben", "Abe"][i], seen[-1][1][i], till[i] - from, _door(i).get("solid")])
+	print("door-moved %s %.3f" % [what, (seen[-1][2] as Vector3).distance_to(seen[0][2])])

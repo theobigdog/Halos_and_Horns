@@ -74,6 +74,8 @@ func _run() -> void:
 	await _throws()
 	_floods()
 	_hiding()
+	_decoy_shoves()
+	_unseen()
 	_strikes()
 	_doorstep()
 	_chat()
@@ -331,6 +333,68 @@ func _hiding() -> void:
 	check(net._states_for(2).size() == 4, "...two seconds before the hunt it is, so that nothing changes before their eyes")
 	net.phase = "hunting"
 	check(net._states_for(2).size() == 4, "the hunt begins: now it has to be told what to draw")
+
+
+# A decoy that goes with a shove shoves what it slides into, as the prop would (Dec 26). Its owner's game says so; the host only
+# believes that while something has it on the move, and only of what is right beside it.
+func _decoy_shoves() -> void:
+	table(3, {3: "demon"})
+	var hit := []
+	var was: Array = main.props
+	var root_was: Node = main.round_root
+	var net_was: Node = main.net
+	main.net = net
+	main.props = []
+	main.round_root = Node3D.new()
+	main.add_child(main.round_root)
+	for x: float in [6.0, 14.0]:
+		main._spawn_prop("crate", Vector3(x, 0, 9), Vector3.ZERO)
+	var knocked := func(i: int) -> bool: return main.props[i].has_node("Knock") and main.props[i].get_node("Knock").is_physics_processing()
+	var m := {"pos": Vector3(5, 0, 9), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock, "pushed": 0.0, "pushed_until": 0.0}
+	wire.sender = 3
+	net.c_bump(0, -1, Vector3(20, 0, 0), true)
+	hit.append(knocked.call(0))
+	net.minions[3] = m
+	net._new_body(m)
+	net.clock += 5.0
+	net.c_bump(0, -1, Vector3(20, 0, 0), true)
+	hit.append(knocked.call(0))
+	check(hit == [false, false], "a demon says their decoy shoved a crate: not without a decoy, nor with one that nobody has pushed %s" % [hit])
+	m["pushed_until"] = net.clock + 3.0
+	net.clock += 1.0
+	net.c_bump(1, -1, Vector3(20, 0, 0), true)
+	check(not knocked.call(1), "...one that was pushed: nor a crate nine meters from it")
+	net.c_bump(0, -1, Vector3(20, 0, 0), true)
+	check(knocked.call(0), "...the one right beside it goes")
+	var r: Node3D = net._get_or_make_remote(m["eid"])
+	r.apply_state(m["pos"], 0.0, "crate", "demon")
+	r.global_position = m["pos"]
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))
+	check(sent(3, "s_minion_shoved").is_empty(), "they run into their own decoy, from far away: no")
+	net._place(net.peers[3], Vector3(4, 0, 9))
+	net.clock += 1.0
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))
+	check(sent(3, "s_minion_shoved").size() == 1, "...from beside it: it goes, and nobody had to tell them its number")
+	net.c_bump(1, 777, Vector3(20, 0, 0), true)
+	net.c_bump(-1, 777, Vector3(20, 0, 0), true)
+	net.c_bump(-1, net.OWN_DECOY, Vector3(NAN, 0, 0))
+	wire.sender = 2
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))   # (they have none)
+	check(true, "...and junk does nothing")
+	main.round_root.queue_free()
+	main.round_root = root_was
+	main.net = net_was
+	main.props = was
+	net.minions.clear()
+	net._remove_remote(m["eid"])
+
+
+# Who is invisible: the angels' games drop them, and their own side's are told as well, so that a door goes through them there too (Dec 26).
+func _unseen() -> void:
+	table(4, {3: "demon", 4: "demon"})
+	net.set_vanished(3, 8.0)
+	var told := range(2, 6).map(func(id: int) -> Array: return sent(id, "s_vanish").map(func(s: Array) -> bool: return (s[2] as Array).size() > 2 and s[2][2]))
+	check(told == [[false], [], [true], [false]], "a demon goes invisible: the angels' games drop them, a fellow demon's only hears of it, their own is told nothing %s" % [told])
 
 
 func _strikes() -> void:
