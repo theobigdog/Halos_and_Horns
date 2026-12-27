@@ -137,6 +137,10 @@ func _side(along_x: bool, line: float, a: float, b: float, yaw: float, h: float,
 const OUT := {0.0: 1.0, 180.0: -1.0, 90.0: 1.0, 270.0: -1.0}
 
 func _wall(kind: String, along_x: bool, line: float, mid: float, long: float, yaw: float, h: float, look: int, y0 := 0.0) -> void:
+	if long > 18.0:   # (a map cuts a piece off at ten times its size, 30 m, without a word)
+		_wall(kind, along_x, line, mid - long * 0.25, long * 0.5, yaw, h, look, y0)
+		_wall(kind, along_x, line, mid + long * 0.25, long * 0.5, yaw, h, look, y0)
+		return
 	var at: float = line + float(OUT[yaw]) * 0.08
 	var x := mid if along_x else at
 	var z := at if along_x else mid
@@ -420,6 +424,7 @@ func _management() -> void:
 		_glass(false, x, -9.28, BACK, HIGH - DECK - 0.04, DECK, 1)
 		_glass(false, x, -10.62, -9.28, HIGH - DECK - 2.44, DECK + 2.4, 1)      # over the doorway
 		var out := -1.0 if x < 0.0 else 1.0
+		k.b("tn_deck", x + out * 0.1, -9.975, 0, {"loose": true, "y": DECK - 0.15, "size": [0.0667, 1.0, 0.55]})      # between the landing and the floor
 		k.b("tn_glass", x + out * 0.95, -9.15, 0, {"loose": true, "look": 2, "y": DECK, "size": [0.5, 0.3667, 1.0]})      # the landing's open end
 		S(6, x + out * 0.09, DECK + 2.58, -9.95, 270.0 if x < 0.0 else 90.0)
 	# the duct, from one stair to the other: a grille that hangs open over the files, a hole up through the floor
