@@ -4053,12 +4053,20 @@ func enter_online(start_map: Dictionary, start_path: String, is_host: bool, allo
 	_synced = _shared_view(map)
 	set_can_edit(allowed)
 	_online_ui()
-	_say("Building together! Everyone's changes show up for everyone. Whoever selects a piece has it to themselves.", 8.0)
+	_say("Building together! Everyone's changes show up for everyone. Whoever selects a piece has it to themselves." if allowed else LOOKING, 8.0)
+
+
+const LOOKING := "You're looking around. The host can let you build."
+
+# Host: these have just come in, and can only look around so far.
+func visitors(names: Array) -> void:
+	_say("%s can look around, and change nothing. To let them build, click \"View only\" beside %s, under Builders." % [
+			", ".join(names), "their name" if names.size() == 1 else "a name"], 15.0)
 
 
 func _may_edit() -> bool:
 	if online and not can_edit:
-		_say("You're watching: the host hasn't let you build right now.", 3.0)
+		_say(LOOKING, 3.0)
 		return false
 	return true
 
@@ -4412,7 +4420,7 @@ func _make_ghost(who: String, color: Color) -> Node3D:
 	return g
 
 
-# Host: who can build (everyone can, unless the host unticks them).
+# Host: who can build (whoever the host lets, with a click here).
 func _refresh_builders_panel() -> void:
 	var sig := ""
 	for peer in builders:

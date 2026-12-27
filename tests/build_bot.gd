@@ -47,6 +47,7 @@ func _process(delta: float) -> void:
 			return
 		if role == "host" and main.net and main.net.is_host and main.net.peers.size() >= 3 and not _done.has("start"):
 			_done["start"] = true
+			main.net.set_guests_build(true)   # (else they could only look around)
 			main.net.start_building()
 		if ed != null and ed.online:
 			_t = 0.0

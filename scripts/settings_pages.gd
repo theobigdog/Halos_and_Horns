@@ -84,6 +84,8 @@ const PAGES := {
 		{"key": "scoreboard", "name": "Roster", "says": "Hold it to see who is playing on which team."},
 		{"key": "chat_all", "name": "Chat to everyone", "says": "Online. Type, then press Enter to send it."},
 		{"key": "chat_team", "name": "Chat to your team", "says": "Online. Only your own team reads it."},
+		{"key": "vote_yes", "name": "Vote yes", "says": "Online, when the players vote on kicking somebody while the host is away."},
+		{"key": "vote_no", "name": "Vote no", "says": "The same vote: they stay."},
 		{"fixed": "Esc", "name": "Menu", "says": "Settings, leaving, and closing whatever is open. Always this key."},
 		{"head": "Practice only"},
 		{"key": "switch_role", "name": "Switch sides", "says": "Play on as the other team."},
