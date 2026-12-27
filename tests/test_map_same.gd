@@ -184,6 +184,7 @@ func _dump(how: String, into: String, file: String) -> void:
 	MapCache.enabled = how in ["write", "read", "half", "damaged"]
 	MapCache.dir = DIR
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
+	load("res://scripts/rides.gd").preview_time = 20.0   # (nor what goes by the round's clock: Take a Number's boards say 7 or 6 by it)
 	if how == "once":
 		main.load_map(MapData.load_file(file), file)
 		main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
