@@ -508,7 +508,7 @@ func things() -> void:
 	pp("band_harpsichord", -33.6, 24.6, 10)
 	pp("band_violin", -36.6, 25.6)
 	pp("band_lute", -31.4, 21.6)
-	pp("restaurant/chair_A", -33.4, 26.2, 20)
+	pp("restaurant/chair_A", -33.15, 23.57, 190.4)   # (at the harpsichord's keys)
 	pp("band_organ", -34.6, 28.8)
 	pp("band_xylophone", -31.6, 30.4)
 	pp("dungeon/stool", -36.2, 28.0)
