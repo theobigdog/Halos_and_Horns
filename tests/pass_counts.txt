@@ -62,6 +62,8 @@ hoop_play 63 45
 host_checks 133 39
 hot_tub 16 60
 hud_relics 46 23
+jingle 53 50
+jingle_seen 82 128
 kitchen 29 11
 lava_swamp 41 25
 light_solids 33 60
