@@ -27,6 +27,8 @@ const CARDS := {
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
 			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
+	"no_refunds": ["the wing, where the ground is good and flat", "65 m across", "Dusk", "Embers", "new",
+			"Hell's traveling funfair. The rides are real, the prizes are not, and the ticket booth will be back in five minutes.", "The Line", "The big wheel"],
 	"well_done": ["the mouth", "49 m across", "Dinner time", "Indoors", "new",
 			"The kitchen of hell's best restaurant, with ovens you can run through and a walk-in freezer to cool off in.", "The kitchen", "The dining room"],
 	"undercroft": ["deep in the belly", "57 m across", "Torchlight", "Indoors", "old",
