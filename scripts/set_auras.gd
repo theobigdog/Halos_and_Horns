@@ -85,6 +85,7 @@ const AURAS := {
 	"DiscoAngel": {"file": "res://scripts/auras/disco_angel.gd"},
 	"SnowAngel": {"file": "res://scripts/auras/snow_angel.gd"},
 	"TheoAngel": {"file": "res://scripts/auras/theo_angel.gd"},   # (Dec 23)
+	"CadetAngel": {"file": "res://scripts/auras/cadet_angel.gd"},   # (Dec 26)
 	# demons
 	"SkunkDemon": {"file": "res://scripts/auras/skunk_demon.gd"},
 	"FoxfireSwindler": {"file": "res://scripts/auras/foxfire_swindler.gd"},
@@ -94,6 +95,7 @@ const AURAS := {
 	"LanternGhost": {"file": "res://scripts/auras/lantern_ghost.gd"},
 	"BogBrute": {"file": "res://scripts/auras/bog_brute.gd"},
 	"TheoDemon": {"file": "res://scripts/auras/theo_demon.gd"},
+	"CadetDemon": {"file": "res://scripts/auras/cadet_demon.gd"},   # (Dec 26)
 	# (Dec 23: the owner-only pair; which game lists them is that set's own business, every game draws them)
 	"SaraAngel": {"file": "res://scripts/auras/fairy_ring.gd"},
 	"SaraDemon": {"file": "res://scripts/auras/smoldering.gd"},
