@@ -38,6 +38,7 @@ static func _mend(cs: CollisionShape3D) -> void:
 	cs.shape = them[0]
 	for i in range(1, them.size()):
 		var more: CollisionShape3D = cs.duplicate()
+		more.name = "FlatPart%d" % i   # (a copy's own name holds the engine's count of nodes: another one each time the piece is built)
 		more.shape = them[i]
 		cs.add_sibling(more)
 
