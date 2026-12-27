@@ -225,7 +225,7 @@ static func sounds(kind: String) -> Array:
 
 # The same for a toggle (0..1 of its time); up: toward 1, so the lid comes down.
 static func toggle_sounds(_kind: String, up: bool) -> Array:
-	return [[FALL, "n_shut", -2.0], [0.96, "n_tap", -15.0]] if up else [[0.0, "n_creak", -4.0], [0.92, "n_tap", -11.0]]
+	return [[FALL, "n_shut", 1.3], [0.96, "n_tap", -15.0]] if up else [[0.0, "n_creak", -9.0], [0.92, "n_tap", -11.0]]
 
 
 # How far it has come, x of the way through: up it goes evenly, down it falls, hops once and lies.

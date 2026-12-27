@@ -19,8 +19,8 @@ made them, mostly from the band's recordings (below), bent, damped and knocked a
 knock_organ_b and _c (a tonewheel organ and its turning speaker, modeled), and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
-Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but one, the bagpipe drones
-(CC BY 4.0, credit below):
+Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but two, the bagpipe drones
+and the toy chest's creak (CC BY 4.0, credits below):
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ").
@@ -45,8 +45,10 @@ guitar       FreePats "Spanish classical guitar" 2019-06-18, by roberto@zenvoid.
 bicycle bell freesound.org 405628, "Bike bell 1" by pallen33: bicycle_bell. https://freesound.org/people/pallen33/sounds/405628/
 bicycle horn freesound.org 468441, "Honk! (Vintage Bicycle Horn)" by Breviceps: bulb_horn. https://freesound.org/people/Breviceps/sounds/468441/
 (both cut by tools/sound_lab/bike_bell_horn.py)
-creaking box freesound.org 791999, "creak 3" by HyperFoley: toy_lid_creak. https://freesound.org/people/HyperFoley/sounds/791999/
-toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_shut, toy_lid_tap. https://freesound.org/people/gyzhor/sounds/52097/
+cupboard     freesound.org 144451, "creaky 05.wav" by tim.kahn, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut shorter with fades:
+             toy_lid_creak. https://freesound.org/people/tim.kahn/sounds/144451/
+wooden chest freesound.org 732683, "Wooden Chest Closed Soft" by LewisEmmott5: toy_lid_shut. https://freesound.org/people/LewisEmmott5/sounds/732683/
+toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_tap. https://freesound.org/people/gyzhor/sounds/52097/
 wooden truck freesound.org 557272, "wooden truck rolled on wooden floor squeak.wav" by itinerantmonk108: toy_train_roll.
              https://freesound.org/people/itinerantmonk108/sounds/557272/
 (the toy chest and the toy train: cut by tools/sound_lab/toy_sounds.py)
