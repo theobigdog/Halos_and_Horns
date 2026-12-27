@@ -4779,16 +4779,16 @@ func ping_to(id: int) -> int:
 	return int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
 
 
-# ...till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
+# Our own ping to the host (the host itself has none).
+func my_ping() -> int:
+	return 0 if is_host else ping_to(1)
+
+
+# A ping till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
 func _answer_from(id: int) -> int:
 	if multiplayer.multiplayer_peer is RelayPeer:
 		return multiplayer.multiplayer_peer.answer_from(id)
 	return ping_to(id)
-
-
-# Our own ping to the host (the host itself has none).
-func my_ping() -> int:
-	return 0 if is_host else ping_to(1)
 
 
 # Roster rows: name, side, ping, skills, caught-this-round, is-you, is-host.

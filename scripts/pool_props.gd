@@ -6,9 +6,9 @@
 # The ones that stay as they were left (TOGGLES; prop_anims.gd STATEFUL): toggle(id, acts, u), u from 1 (as built) to 0.
 extends RefCounted
 
+const SportsProps = preload("res://scripts/sports_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
-const SportsProps = preload("res://scripts/sports_props.gd")
 const Chairs = preload("res://scripts/pool_chairs.gd")
 const Toys = preload("res://scripts/pool_toys.gd")
 

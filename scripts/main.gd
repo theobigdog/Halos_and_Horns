@@ -4906,9 +4906,9 @@ func _tick_barrier() -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
-	_tick_map_later()
 	if player != null and player.held and not map_pending():
 		player.held = false   # (a map that was dropped half made, and the one wanted instead was there already)
+	_tick_map_later()
 	if _still and mode != _still_in:
 		_loading_up(false)   # (joined a game from behind the loading screen: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
