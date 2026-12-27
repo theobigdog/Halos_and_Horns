@@ -116,8 +116,8 @@ func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, mo
 
 
 func _ground() -> void:
-	k.g("earth", 0, 0, 65, 65, {"y": DIRT - 0.12, "thick": 0.12, "color": "#d0b0a4"})
-	paint("dirt", SAWDUST - 0.12, 0.12, Rect2(-32, -32, 64, 64), sawdust, {"smooth": 1.0, "color": "#ffdcb4"})
+	k.g("red_earth", 0, 0, 65, 65, {"y": DIRT - 0.12, "thick": 0.12})
+	paint("bark_chips", SAWDUST - 0.12, 0.12, Rect2(-32, -32, 64, 64), sawdust, {"smooth": 1.0})
 	# withered grass, an island of it to every corner of the fair; every second one runs in under its neighbours' edges
 	var xs := [-31.0, -9.0, 9.5, 31.0]
 	var zs := [-31.0, -9.5, 10.0, 31.0]
@@ -358,7 +358,7 @@ func _ring(c: Vector2) -> void:
 func _fortune(c: Vector2) -> void:
 	home(c.x, c.y, 0.0)
 	if not rough:
-		k.g("landscaping", c.x + 1.9, c.y + 0.1, 3.6, 3.4, {"y": SAWDUST - 0.10, "thick": 0.112, "round": 100, "color": "#7a3b86"})
+		k.m("furniture/rug_oval_A", c.x + 1.9, c.y + 0.1, 90, {"scale": 1.35, "loose": true})
 	p("dungeon/table_small", 2.0, 0.2, 0)
 	p("med_throne", 3.4, 0.2, 270)
 	p("dungeon/chair", 0.75, 0.2, 90)
