@@ -259,6 +259,7 @@ static func _stair(b, HB) -> void:
 		ramp.append_array([Vector3(x, FY, ST_Z + ST_RUN), Vector3(x, F2, ST_TOP), Vector3(x, FY, ST_TOP)])
 	var rs := ConvexPolygonShape3D.new()
 	rs.points = ramp
+	rs.set_meta("ramp", true)   # (nobody sees it: a fire lies on the steps, fire_lay.gd)
 	b.shapes.append([rs, Transform3D()])
 	# the guard: a slanted slab with upright ends, its foot on the nosings' line, inside the stair's open edge
 	var guard := PackedVector3Array()

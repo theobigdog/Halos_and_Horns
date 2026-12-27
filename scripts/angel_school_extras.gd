@@ -411,14 +411,12 @@ static func material(name: String, low: bool, still := false) -> Material:
 	if _mats.has(key):
 		return _mats[key]
 	if _code == null:
-		_code = Shader.new()
-		_code.code = shader_code()
+		_code = load("res://scripts/shader_ahead.gd").of(shader_code())
 	var sm := ShaderMaterial.new()
 	sm.shader = _code
 	if name == "ax_cloud":
 		if _soft == null:
-			_soft = Shader.new()
-			_soft.code = shader_code().replace("render_mode diffuse_burley;", "render_mode diffuse_burley, depth_prepass_alpha;\n#define SOFT_EDGE")
+			_soft = load("res://scripts/shader_ahead.gd").of(shader_code().replace("render_mode diffuse_burley;", "render_mode diffuse_burley, depth_prepass_alpha;\n#define SOFT_EDGE"))
 		sm.shader = _soft
 	sm.set_shader_parameter("detail", not low)
 	sm.set_shader_parameter("fly", name == "ax_fly" or name == "ax_cloud")

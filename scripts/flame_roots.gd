@@ -306,10 +306,11 @@ static func sample(node: Node3D) -> PackedVector3Array:
 			var mm := (c as MultiMeshInstance3D).multimesh
 			if mm.mesh != null and mm.transform_format == MultiMesh.TRANSFORM_3D:
 				var step := maxi(1, mm.instance_count / 40)
+				var at: Array[Transform3D] = load("res://scripts/multi_fill.gd").places(mm)
 				for i in range(0, mm.instance_count, step):
 					var bb := mm.mesh.get_aabb()
 					for k in 8:
-						out.append(xf * (mm.get_instance_transform(i) * bb.get_endpoint(k)))
+						out.append(xf * (at[i] * bb.get_endpoint(k)))
 	var soups := []
 	for part in parts:
 		var f := (part[0] as Mesh).get_faces()

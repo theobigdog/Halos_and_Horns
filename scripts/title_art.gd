@@ -409,8 +409,7 @@ void fragment() {
 
 
 static func _shader(code: String) -> Shader:
-	var sh := Shader.new()
-	sh.code = code.replace("#GOLD", _GOLD_CODE)
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(code.replace("#GOLD", _GOLD_CODE))
 	return sh
 
 

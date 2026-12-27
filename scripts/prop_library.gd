@@ -36,6 +36,7 @@ const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chair
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -91,6 +92,7 @@ static func _build_types() -> Dictionary:
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(ElectronicsProps.types())   # (Dec 26)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -189,10 +191,21 @@ static func is_small(type_name: String) -> bool:
 	return base_type(type_name) in SMALL
 
 
+# HEAPED: a ball with a drift of snow pushed up round its foot (Dec 26: "they don't work as props": the drift rolls along with
+# it, and is no more than a rim seen from below). Scenery now, just as SMALL is: a map that placed one loads it as a structure, where
+# it lay. The balls without a drift are props still, and the snowmen, whose foot is bare now.
+const HEAPED := ["snowball", "snowball_big"]
+
+
+# No prop any more: nobody can be one, and Creative has it under Structures.
+static func is_scenery(type_name: String) -> bool:
+	return is_small(type_name) or base_type(type_name) in HEAPED
+
+
 # On every machine when a round's props have been made (power_links.gd round_start).
 static func guard_small(props: Array) -> void:
 	for q in props:
-		if is_instance_valid(q) and is_small(str(q.get_meta("prop_type", ""))):
+		if is_instance_valid(q) and is_scenery(str(q.get_meta("prop_type", ""))):
 			q.set_meta("no_possess", true)
 			q.set_meta("no_copy", true)
 
@@ -283,6 +296,12 @@ static func of_piece(p: Dictionary) -> String:
 		var c := Paintings.parse(key)
 		TYPES[key] = Paintings.entry(c[0], c[1])
 	return key
+
+
+# The kind of prop a placed piece is in a game, with all that was set on it in Creative.
+static func placed(p: Dictionary) -> String:
+	return with_fixed(with_color(with_state(scaled(of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
+			bool(p.get("fixed", false)))
 
 
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
@@ -431,7 +450,7 @@ const NOT_IN_PALETTE := ["dungeon/torch", "weapon_dagger"]
 
 
 static func in_palette(type_name: String) -> bool:
-	return not type_name in NOT_IN_PALETTE and not type_name in SMALL
+	return not type_name in NOT_IN_PALETTE and not type_name in SMALL and not type_name in HEAPED
 
 
 # Max health for a demon in this form ("" = demon form).
@@ -902,6 +921,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		return twv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
+	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
+		return ElectronicsProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

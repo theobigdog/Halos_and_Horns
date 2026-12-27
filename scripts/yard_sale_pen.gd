@@ -240,8 +240,7 @@ void fragment() {
 static func nylon_material() -> ShaderMaterial:
 	if _nylon == null:
 		_nylon = ShaderMaterial.new()
-		_nylon.shader = Shader.new()
-		_nylon.shader.code = NYLON
+		_nylon.shader = load("res://scripts/shader_ahead.gd").of(NYLON)
 	return _nylon
 
 

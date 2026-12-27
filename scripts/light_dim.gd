@@ -190,8 +190,7 @@ static func _patched(sh: Shader) -> Array:
 		if mode > 0:
 			var nc := code.substr(0, f) + "uniform float hh_k = 1.0;\nuniform float hh_a = 1.0;\n" \
 					+ code.substr(f, close - f) + add + "\n" + code.substr(close)
-			var s2 := Shader.new()
-			s2.code = nc
+			var s2: Shader = load("res://scripts/shader_ahead.gd").of(nc)
 			out = [s2, mode]
 	_shaders[sh] = out
 	return out

@@ -268,8 +268,9 @@ func _run() -> void:
 	p = w._preview
 	var r: Rect2 = p.get_global_rect()
 	var rows := p.get_parent().get_children()
-	check(rows[-1] is Label and rows[-1].text.begins_with("Drag") and rows[-1].get_combined_minimum_size().x <= rows[0].get_combined_minimum_size().x,
-		"the line under the preview makes the column no wider (%d px, the row over it %d)" % [rows[-1].get_combined_minimum_size().x, rows[0].get_combined_minimum_size().x])
+	check(not w.find_children("*", "Label", true, false).any(func(l): return "Drag" in l.text), "no line of help under the preview (Dec 26)")
+	check(rows.all(func(q): return q.get_combined_minimum_size().x <= rows[0].get_combined_minimum_size().x),
+		"nothing in the preview's column makes it wider than its top row %s" % [rows.map(func(q): return int(q.get_combined_minimum_size().x))])
 	for on_button in [false, true]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_WHEEL_UP

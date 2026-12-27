@@ -1,6 +1,6 @@
 # Scenery past the map's walls (Ted's wife's notes, Nov 21): a map setting, "backdrop":
 #   none, hills, ocean, mountains, city, rainbow, island, hellscape (hellscape.gd), battleground (battleground_scenery.gd), ash_day (ash_day.gd)
-#   or lava_swamp (lava_swamp.gd).
+#   lava_swamp (lava_swamp.gd) or haven (haven_scenery.gd).
 # (Ted, Nov 26: "a nice first attempt, but very basic... not believable as actual scenery. Add a bit more detail
 # and graphical refinement so it feels more immersive.") Now it's real terrain: a ring of ground round the map
 # with its own shape for each kind, coloured by height and steepness, with patchwork fields and hedgerows on the
@@ -19,8 +19,8 @@ const Graphics = preload("res://scripts/graphics.gd")
 static func _low() -> bool:
 	return Graphics.quality <= 0
 
-const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (new kinds go last: maps store the name)
-const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley", "Floating island (Heaven's Gate)", "Hellscape (lava moat)", "Battleground (medieval and hell)", "Ash daylight (ruined towers)", "Lava swamp"]
+const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp", "haven"]   # (new kinds go last: maps store the name)
+const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley", "Floating island (Heaven's Gate)", "Hellscape (lava moat)", "Battleground (medieval and hell)", "Ash daylight (ruined towers)", "Lava swamp", "Heavenly countryside (city of gold)"]
 
 const SEA_SHADER := """
 shader_type spatial;
@@ -153,6 +153,8 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 			load("res://scripts/ash_day.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"), edge if takes_edge(kind, _hole) and edge != null and edge.shaped() else null)
 		"lava_swamp":   # (Dec 22; its own file too)
 			load("res://scripts/lava_swamp.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
+		"haven":   # (made for one shared map, a heavenly town, Dec 26)
+			load("res://scripts/haven_scenery.gd").build(n, half, _hole, load("res://scripts/backdrop.gd"))
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
@@ -558,8 +560,7 @@ static func _ocean(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 	pm.subdivide_depth = 80
 	sea.mesh = pm
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = SEA_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SEA_SHADER)
 	m.shader = sh
 	m.set_shader_parameter("shore", shore)
 	m.set_shader_parameter("hole", _hole)
@@ -754,8 +755,7 @@ static func _city(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 	pyramid.radial_segments = 4
 	pyramid.rings = 1
 	var gable := PrismMesh.new()
-	var sh := Shader.new()
-	sh.code = TOWER_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(TOWER_SHADER)
 	var roof := _mat(Color(0.3, 0.3, 0.32), 0.8)
 	var stood := []   # [where, radius]
 	for i in 170:
@@ -934,8 +934,7 @@ static func _rainbow_valley(n: Node3D, half: float, rng: RandomNumberGenerator) 
 	pm.size = Vector2(124.0, 88.0)
 	water.mesh = pm
 	var wm := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = SEA_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SEA_SHADER)
 	wm.shader = sh
 	wm.set_shader_parameter("shore", 1.0e6)
 	wm.set_shader_parameter("deep", Vector3(0.05, 0.22, 0.3))
@@ -1326,8 +1325,7 @@ static func _billow_field(n: Node3D, name: String, puffs: Array, haze: Haze, haz
 	mmi.extra_cull_margin = 40.0   # (the squares turn to face you: the flat instances' box doesn't cover them)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = PUFF_SHADER.replace("//FOG", HAZE_FOG if far else "")
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(PUFF_SHADER.replace("//FOG", HAZE_FOG if far else ""))
 	m.shader = sh
 	m.set_shader_parameter("detail", 0.0 if _low() else 1.0)
 	mmi.material_override = m
@@ -1662,8 +1660,7 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 	fp.size = Vector2(2000, 2000)   # (past the mountains' foot, 900 m out: no edge to see)
 	farm.mesh = fp
 	var fm := ShaderMaterial.new()
-	var fsh := Shader.new()
-	fsh.code = FARM_SHADER
+	var fsh: Shader = load("res://scripts/shader_ahead.gd").of(FARM_SHADER)
 	fm.shader = fsh
 	fm.set_shader_parameter("seed", float(s % 1000))
 	fm.set_shader_parameter("low", 1.0 if low else 0.0)
@@ -1730,8 +1727,7 @@ static func _far_mountains(n: Node3D, rng: RandomNumberGenerator, s: int, haze: 
 	mi.name = "FarMountains"
 	mi.mesh = st.commit()
 	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = MOUNT_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(MOUNT_SHADER)
 	m.shader = sh
 	mi.material_override = m
 	n.add_child(mi)

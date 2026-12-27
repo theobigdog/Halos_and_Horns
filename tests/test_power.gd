@@ -42,6 +42,11 @@ func trig(kind: String, pos: Array, link := 0, rot := [0, 0, 0]) -> Dictionary:
 	return p
 
 
+# Is a ride switched so that it stands, or is coming to a stop? (rides.gd: which way its last switch goes)
+func stands(ride) -> bool:
+	return ride.starts_still == (ride._marks.is_empty() or float(ride._marks[-1][3]) == 0.0)
+
+
 func find_trigger(kind: String) -> Node3D:
 	for tr in PowerLinks.all_triggers():
 		if tr.kind == kind:
@@ -129,7 +134,7 @@ func _run() -> void:
 	# one trigger: everything in its link switches
 	PowerLinks.host_fire(lever)
 	await frames(3)
-	check(int(L1["count"]) == 1 and lever.on and fx != null and not fx.visible and ride != null and ride.still and not doors.is_empty() and doors[0].open
+	check(int(L1["count"]) == 1 and lever.on and fx != null and not fx.visible and ride != null and stands(ride) and not doors.is_empty() and doors[0].open
 			and prop_presses(prop_i) == 1, "the lever: effect hidden, ride still, door opening, the snare playing (press %d), the lever thrown" % prop_presses(prop_i))
 	check(lever2 != null and not lever2.on and lever2._t == 0.0, "...and the other lever in its link doesn't move")
 	await frames(3)
@@ -137,7 +142,7 @@ func _run() -> void:
 	# the second trigger in the same link
 	PowerLinks.host_fire(plate)
 	await frames(3)
-	check(int(L1["count"]) == 2 and lever.on and not lever2.on and fx.visible and not ride.still and not doors[0].open and prop_presses(prop_i) == 2,
+	check(int(L1["count"]) == 2 and lever.on and not lever2.on and fx.visible and not stands(ride) and not doors[0].open and prop_presses(prop_i) == 2,
 			"the plate in the same link switches them all back, and the lever stays thrown (a 3-way switch: only the trigger used moves)")
 	await frames(100)
 	check(lamp.light.visible, "...the light warms up again")
@@ -226,14 +231,14 @@ func _run() -> void:
 	check(c0 % 2 == 0 and lever.on and not lever2.on and fx.visible, "(link 1 off, the first lever still thrown from before: %d)" % c0)
 	PowerLinks.host_fire(lever2)
 	await frames(3)
-	check(int(L1["count"]) == c0 + 1 and lever2.on and lever.on and not fx.visible and ride.still,
+	check(int(L1["count"]) == c0 + 1 and lever2.on and lever.on and not fx.visible and stands(ride),
 			"the second lever switches everything on and moves; the first, already thrown, stays where it is")
 	var st: Array = PowerLinks.states()
 	var e1: Array = []
 	for e: Array in st:
 		if e[0] == 1:
 			e1 = e
-	check(e1.size() == 4 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2 and e1[3] == [], "a joiner is told the link's count and where both thrown levers stand (%s)" % [e1])
+	check(e1.size() == 4 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2 and e1[3] == ride.time_mark() and (e1[3] as Array).size() == 5, "a joiner is told the link's count, where both thrown levers stand and how the ride's time went (%s)" % [e1])
 	# a joiner: its levers start back; s_powers puts them where the host's stand, no sounds, targets as the count says
 	lever.set_thrown(false)
 	lever2.set_thrown(false)
@@ -246,7 +251,7 @@ func _run() -> void:
 	# s_power from the host (someone worked the first lever): only that one moves
 	PowerLinks.remote_set(1, c0 + 2, lever.key())
 	await frames(3)
-	check(int(L1["count"]) == c0 + 2 and not lever.on and lever2.on and fx.visible and not ride.still and not plate.on,
+	check(int(L1["count"]) == c0 + 2 and not lever.on and lever2.on and fx.visible and not stands(ride) and not plate.on,
 			"s_power: the first lever goes back, the second stays thrown, everything switches off")
 	var two_up := PowerLinks.states().filter(func(e): return e[0] == 1)
 	check(two_up.size() == 1 and (two_up[0][2] as Array).size() == 1, "...a link that is off but has a lever thrown is still told to joiners")
@@ -254,10 +259,10 @@ func _run() -> void:
 	# ---- every round starts off ----
 	PowerLinks.host_fire(lever)
 	await frames(2)
-	check(int(L1["count"]) % 2 == 1 and ride.still, "(the link left on)")
+	check(int(L1["count"]) % 2 == 1 and stands(ride), "(the link left on)")
 	main.start_practice()
 	await frames(5)
-	check(int(PowerLinks.links[1]["count"]) == 0 and not ride.still and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
+	check(int(PowerLinks.links[1]["count"]) == 0 and not stands(ride) and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
 
 	await _starts()
 
@@ -328,7 +333,7 @@ func _shown() -> Array:
 		if t.has("nodes"):
 			by[t["p"]["type"] + str(float(t["p"]["pos"][0]))] = t["nodes"]
 	return [_doors_of(by["model-10.0"])[0].open, _doors_of(by["model-16.0"])[0].open, by["effect-2.0"][0].visible,
-			by["light2.0"][0].light.visible, by["light6.0"][0].light.visible, not by["building12.0"][0].still, by["building20.0"][0].is_processing(),
+			by["light2.0"][0].light.visible, by["light6.0"][0].light.visible, not stands(by["building12.0"][0]), by["building20.0"][0].is_processing(),
 			(by["building28.0"][0].get_node("FloorGlow") as Light3D).visible]
 
 

@@ -168,8 +168,7 @@ static func material(bucket: String) -> Material:
 
 static func _sh(key: String) -> Shader:
 	if not _shaders.has(key):
-		var s := Shader.new()
-		s.code = (TIMBER_SHADER if key == "wood" else IRON_SHADER).replace("#BUMP", PG._BUMP).replace("#GRAIN", WG.GLSL)
+		var s: Shader = load("res://scripts/shader_ahead.gd").of((TIMBER_SHADER if key == "wood" else IRON_SHADER).replace("#BUMP", PG._BUMP).replace("#GRAIN", WG.GLSL))
 		_shaders[key] = s
 	return _shaders[key]
 

@@ -12,14 +12,31 @@
 # Oversized like the kitchen's food (a 60 cm cupcake), so nothing is too small to hit.
 extends RefCounted
 
-const FW = preload("res://scripts/fine_ware.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var FW: GDScript:
+	get:
+		if FW == null:
+			FW = load("res://scripts/fine_ware.gd")
+		return FW
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const Grain = preload("res://scripts/board_grain.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
-const BG = preload("res://scripts/bakery_goods.gd")
-const Street = preload("res://scripts/finish_street.gd")   # (the loaf, Dec 23)
-const Finish = preload("res://scripts/finish2_b17.gd")   # (the giant cupcake, mixer, croissants and tiered cake, Dec 23)
+static var BG: GDScript:
+	get:
+		if BG == null:
+			BG = load("res://scripts/bakery_goods.gd")
+		return BG
+static var Street: GDScript:   # (the loaf, Dec 23)
+	get:
+		if Street == null:
+			Street = load("res://scripts/finish_street.gd")
+		return Street
+static var Finish: GDScript:   # (the giant cupcake, mixer, croissants and tiered cake, Dec 23)
+	get:
+		if Finish == null:
+			Finish = load("res://scripts/finish2_b17.gd")
+		return Finish
 
 # Same fields as PropLib.CLASSIC, plus "cat" (the Creative palette section). First guesses for health and speed.
 const TYPES := {
@@ -243,20 +260,17 @@ static func material(n: String) -> Material:
 	var m: Material
 	match n:
 		"food":
-			var sh := Shader.new()
-			sh.code = FOOD_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FOOD_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
 		"grater":
-			var sh2 := Shader.new()
-			sh2.code = GRATER_SHADER
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(GRATER_SHADER)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			m = sm2
 		"food_warm":
-			var shw := Shader.new()
-			shw.code = FOOD_SHADER
+			var shw: Shader = load("res://scripts/shader_ahead.gd").of(FOOD_SHADER)
 			var smw := ShaderMaterial.new()
 			smw.shader = shw
 			smw.set_shader_parameter("warm", 1.0)

@@ -310,8 +310,7 @@ static func _face_mat(wear: int, kind: String) -> Material:
 	var key := "face_%d" % wear if wear != 3 else "face_3_" + kind
 	if not _mats.has(key):
 		if not _mats.has("face_shader"):
-			var sh := Shader.new()
-			sh.code = FACE_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FACE_SHADER)
 			_mats["face_shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats["face_shader"]

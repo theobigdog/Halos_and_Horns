@@ -4,26 +4,21 @@
 #   carousel         a fairground carousel: it turns, its figures rise and fall on their poles (carousel.gd)
 #   conveyor_belt    a closed loop that carries whatever is on it (conveyor_belt.gd: Dec 25)
 #   big_wheel        a fairground wheel; its cabins stay upright and carry whoever stands in them (big_wheel.gd: Dec 25)
-# Every copy's angle (and every figure's height) comes from the WALL CLOCK, as the band's songs and the day cycle
-# do: the same angle on every screen with nothing sent, the same in Creative, a test round and a game. The bulbs
-# chase from the same clock (ride_geo.gd's `clock` uniform, written here once a frame).
-# Standing on them: player.gd never rides the engine's moving platforms (`platform_floor_layers = 0`: other players'
-# bodies would carry you). The merry-go-round's collision is still: a static disc (it turns under your feet, you don't
-# go round). The carousel (Dec 15) is walked onto: its deck and all that turns with it are a body under "Spin", each
-# figure has a body of its own under its mesh (they turn, rise and fall with what you see), and `carry()` says where
-# the ride has taken a point between two moments of the wall clock; player.gd moves you by it when you stand on a body
-# with meta "ride_carry" (disguised or not: Dec 17, the loose props on the deck ride too, _carry_props, so a disguise is carried and turned like them and nothing gives it away). The host allows for it in
-# its speed check (`carry_speed`). Bodies are posed in _physics_process, before the players (process_physics_priority).
-# No particles, no instance uniforms: meshes are built once per look and shared (ride_geo.gd material()).
+# Nothing about any of them is ever sent: where each stands follows from the clock alone. The bulbs chase by the time of day (ride_geo.gd's
+# `clock` uniform, written here once a frame).
+# Standing on them: player.gd never rides the engine's moving platforms (`platform_floor_layers = 0`: other players' bodies would carry you).
+# What carries you is a body with meta "ride_carry" (a deck and all that turns with it, a figure, a belt's plates, a cabin), and player.gd moves
+# you by what `carry_body` says, disguised or not. The loose props on it ride too (_place_riders), by the very same sums, so nothing gives a
+# disguise away. The host allows for it in its speed check (`carry_speed`). Bodies are posed in _physics_process, before the players
+# (process_physics_priority). No particles, no instance uniforms: meshes are built once per look and shared (ride_geo.gd material()).
 #
-# The belt and the wheel (Dec 25) have a `path` of their own, an object that says where a thing on them is at any time of
-# the RIDE'S OWN clock; every function here that knows the round deck asks it first. Its own clock (`own`) runs from the round's
-# start (`since`) less the time it has stood still: a stopped belt stays where it is and goes on from there (`switch`), where the
-# two old rides, stopped, stand at t = 0. All in the "Frame": a child that undoes the piece's scale, so a resized belt gets a longer
-# loop, never a wider belt or a stretched cabin.
-# WHICH CLOCK: every moment given to a function of the belt or the wheel is one of `host_now()`: the HOST's clock, on every screen.
-# (Two PCs' own clocks may be a second apart: 1.2 m of belt, and a demon who stands between two crates at home stands in one of them
-# elsewhere.) The two old rides stay on `now()`, this PC's own. `clock()` says it for either.
+# Each ride has a `path`, an object that says where a thing on it is at any time of the RIDE'S OWN clock: conveyor_belt.gd, big_wheel.gd, and
+# round_deck.gd for the merry-go-round and the carousel (Dec 26: those two had a way of their own, by each PC's clock, that left behind what was
+# knocked about on them). Its own clock (`own`) runs from the round's start (`since`) less the time it has stood still: a stopped ride stays
+# where it is and goes on from there (`switch`). All in the "Frame": a child that undoes the piece's scale, so nothing on a resized ride is
+# stretched. A belt and a wheel are built in it, at a size of their own; a deck stands beside it, and is stretched as it always was.
+# WHICH CLOCK: every moment given to a function here is one of `host_now()`: the HOST's clock, on every screen. (Two PCs' own clocks may be a
+# second apart: 1.2 m of belt or of deck, and a demon who stands between two crates at home stands in one of them elsewhere.)
 extends Node3D
 
 const RideGeo = preload("res://scripts/ride_geo.gd")
@@ -31,13 +26,13 @@ const MerryGoRound = preload("res://scripts/merry_go_round.gd")
 const Carousel = preload("res://scripts/carousel.gd")
 const ConveyorBelt = preload("res://scripts/conveyor_belt.gd")
 const BigWheel = preload("res://scripts/big_wheel.gd")
+const RoundDeck = preload("res://scripts/round_deck.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
 
 const KINDS := {"merry_go_round": "Merry-go-round (spins)", "carousel": "Carousel (turns; figures rise and fall)",
 	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)"}
 const PARTS := {"merry_go_round": MerryGoRound, "carousel": Carousel, "conveyor_belt": ConveyorBelt, "big_wheel": BigWheel}
-const PATHS := ["conveyor_belt", "big_wheel"]   # (these have a path of their own)
 
 # Set by preview tools to draw a moment of their choosing (wall-clock seconds); < 0 = the real clock.
 static var preview_time := -1.0
@@ -45,31 +40,29 @@ static var _offset := 0.0
 static var _synced_at := -1.0e9
 static var _clock_frame := -1
 
-# The belt's and the wheel's clock (host_now, below).
+# The rides' clock (host_now, below).
 const BEST_OF := 6       # how many of the last askings it goes by: the quickest of them
 const EASING := 0.05     # how much faster or slower than a real one it may run while it is put right
 const TRIP_MOST := 10.0  # s: an answer that took longer says nothing
-static var waiting := false      # we play in somebody else's game, and haven't been told their time yet: our belts stand
+const TRIP_GOOD := 0.25  # s: the first answer sets the clock if it was that quick...
+const TRIP_TRIES := 3    # ...or the best of so many
+static var waiting := false      # we play in somebody else's game, and haven't been told their time well enough yet: our rides stand
 static var round_zero := NAN     # when this round began. NAN: no round we were told of (each from when it came into the world); INF: we will be told
 static var _mine_from := NAN     # what makes this PC's ticks a time of day: read once, so it never jumps
 static var _trips := []          # the last answers: [there and back (s), how far the host's clock is ahead of ours]
 static var _shift := [0.0, 0.0, 0.0]   # [our clock when it was last put right, how far we were ahead then, how far we are to be]
 static var _clock_no := 0        # goes up when the clock jumps
 
-var period := 10.0
-var bob_period := 3.0
-var bob := 0.0
-var still := false        # a piece's "still": true (Ted, Dec 10: "a toggle for whether they are actively moving"): posed at t = 0
-var carries := false      # whoever stands on it goes round with it (the carousel: Dec 15)
-var _spin: Node3D
-var _figs: Array = []     # [node, rest y, phase]
-var path: RefCounted = null   # the belt's or the wheel's: where things on it go (null: a round deck, all below)
-var _frame: Node3D            # ...everything of it, at its true size whatever the piece's scale
+var _spin: Node3D             # a deck's: what turns...
+var _figs: Array = []         # ...and what goes up and down on it: [node, rest y, phase]
+var path: RefCounted = null   # where things on it go
+var _frame: Node3D            # that is in here, at its true size whatever the piece's scale
 var _look := 0
 var _tint = null
 var _fitted := Vector3.ONE    # the scale it was last built for
 var _posed := -INF            # the own time it is posed at, and the one its riders were last put at
 var _placed := -INF
+var put_at := -INF             # ...at that moment (host_now()): somebody who takes one over goes on from there
 var _refit_in := -1.0         # s until it is built again for a new scale (Creative: while it is being pulled, it stretches)
 
 
@@ -85,7 +78,7 @@ static func size(kind: String) -> Vector3:
 	return (PARTS.get(kind, MerryGoRound) as GDScript).size()
 
 
-# Wall-clock seconds, smooth from frame to frame (the system clock read every 20 s, the steady tick in between).
+# Wall-clock seconds, smooth from frame to frame (the system clock read every 20 s, the steady tick in between). For the bulbs alone.
 static func now() -> float:
 	if preview_time >= 0.0:
 		return preview_time
@@ -96,7 +89,7 @@ static func now() -> float:
 	return tk + _offset
 
 
-# ---------------- one clock for the belts and the wheels, whoever looks (Dec 25)
+# ---------------- one clock for all rides, whoever looks (Dec 25)
 # The host's. Its own game and one on its own just read it: ticks since the start, made a time of day once, so it never jumps. A game
 # that joins asks for it now and then (net_game.gd sends; nothing about anybody is in it): what it had when it asked, what the host's
 # showed, what it has when the answer comes. Halfway there and back is when the host looked, give or take half the trip, so the
@@ -122,7 +115,7 @@ static func _ahead_at(t: float) -> float:
 	return move_toward(_shift[1], _shift[2], EASING * maxf(t - _shift[0], 0.0))
 
 
-# We host, play alone, or have left somebody's game (false), or we have just joined one (true: our belts stand till its first answer).
+# We host, play alone, or have left somebody's game (false), or we have just joined one (true: our rides stand till its first answer).
 static func clock_starts(in_anothers_game: bool) -> void:
 	_trips = []
 	_shift = [0.0, 0.0, 0.0]
@@ -135,7 +128,7 @@ static func clock_measured(asked: float, host: float, answered: float) -> void:
 	var trip := answered - asked
 	if not (is_finite(asked) and is_finite(host) and is_finite(answered)) or trip < 0.0 or trip > TRIP_MOST:
 		return
-	var first := _trips.is_empty()
+	var first := waiting or _trips.is_empty()
 	_trips.append([trip, host - (asked + answered) * 0.5])
 	if _trips.size() > BEST_OF:
 		_trips.pop_front()
@@ -143,6 +136,10 @@ static func clock_measured(asked: float, host: float, answered: float) -> void:
 	for a: Array in _trips:
 		if a[0] < best[0]:
 			best = a
+	# (Dec 27: who came in late asked while the map was still loading. That answer took a second, was half a second off, and the clock took ten to
+	# get over that: so the rides stand for one more asking, 0.3 s. On a line that is always slow it is the best of three.)
+	if first and best[0] > TRIP_GOOD and _trips.size() < TRIP_TRIES:
+		return
 	var t := my_clock()
 	_shift = [t, best[1] if first else _ahead_at(t), best[1]]
 	if first:
@@ -150,14 +147,9 @@ static func clock_measured(asked: float, host: float, answered: float) -> void:
 		_clock_no += 1
 
 
-# The clock this ride goes by.
-func clock() -> float:
-	return now() if path == null else host_now()
-
-
-# A round begins, by the host's clock (its host_now(), sent to everybody; a game on its own too), for every belt and wheel there is
+# A round begins, by the host's clock (its host_now(), sent to everybody; a game on its own too), for every ride there is
 # and for those still to come into the world. INF: a round we joined, and haven't been told of yet: they stand where the map has them.
-# NAN: no round (Creative): each goes from when it came into the world.
+# NAN: no round (Creative): a belt and a wheel go from when they came into the world, a deck by the time of day.
 static func round_begins(tree: SceneTree, at := NAN) -> void:
 	round_zero = at
 	for r in with_paths(tree, true):
@@ -184,16 +176,25 @@ static func make(kind: String, look := 0) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "merry_go_round"
 	look = clampi(look, 0, looks(kind).size() - 1)
-	if kind in PATHS:
-		return _make_on_path(kind, look)
-	var p := _parts(kind, look)
 	var root = load("res://scripts/rides.gd").new()
 	root.name = "Ride"
 	root.set_meta("ride", kind)
-	root.period = p["period"]
-	root.bob_period = p.get("bob_period", 3.0)
-	root.bob = p.get("bob", 0.0)
-	root.carries = p.get("carry", false)
+	root._look = look
+	root._frame = Node3D.new()
+	root._frame.name = "Frame"
+	if kind in ["merry_go_round", "carousel"]:
+		_make_deck(root, _parts(kind, look))
+	else:
+		root.path = (PARTS[kind] as GDScript).new()
+	root.add_child(root._frame)
+	root._fit()
+	root.set_notify_local_transform(true)   # (its scale: _notification)
+	root.add_to_group("rides")
+	return root
+
+
+# All of a merry-go-round or a carousel, right under `root`, and its path.
+static func _make_deck(root: Node3D, p: Dictionary) -> void:
 	var wear: float = p.get("wear", 0.0)
 	root.set_meta("wear", wear)
 	var base := MeshInstance3D.new()
@@ -210,6 +211,8 @@ static func make(kind: String, look := 0) -> Node3D:
 	deck.mesh = p["spin"]
 	RideGeo.dress(deck, deck.mesh, null, wear)
 	spin.add_child(deck)
+	var bodies := []   # what carries, and all the solids of it, with where they are on the deck
+	var solids := []
 	var i := 0
 	for f: Array in p["figs"]:
 		var fm := MeshInstance3D.new()
@@ -225,7 +228,10 @@ static func make(kind: String, look := 0) -> Node3D:
 			root._figs.append([fm, (f[1] as Transform3D).origin.y, float(f[2])])
 		if f.size() > 4 and not (f[4] as Array).is_empty():
 			# (its own body under the figure: it goes where the figure goes, round and up and down)
-			fm.add_child(_body("FigureBody", f[4], fig if root.carries else -2))
+			bodies.append(_body("FigureBody", f[4], fig))
+			fm.add_child(bodies[-1])
+			for sh: Array in f[4]:
+				solids.append([fig, sh[0], (f[1] as Transform3D) * (sh[1] as Transform3D)])
 		i += 1
 	if p["bulbs"] != null:
 		var bl: Array = p["bulbs"]
@@ -244,36 +250,21 @@ static func make(kind: String, look := 0) -> Node3D:
 		mmi.visibility_range_end = 160.0
 		RideGeo.dress(mmi, bl[0], null, 0.0)
 		spin.add_child(mmi)
-	root.add_child(_body("Body", p["shapes"], -2))
-	if p.has("spin_shapes"):
-		spin.add_child(_body("SpinBody", p["spin_shapes"], -1 if root.carries else -2))
-	root.add_to_group("rides")
-	root._pose(now())
-	return root
+	if not (p["shapes"] as Array).is_empty():
+		root.add_child(_body("Body", p["shapes"], -2))
+	bodies.append(_body("SpinBody", p["spin_shapes"], -1))
+	spin.add_child(bodies[-1])
+	for sh: Array in p["spin_shapes"]:
+		solids.append([-1, sh[0], sh[1]])
+	root.path = RoundDeck.new(p, spin, root._figs, solids, bodies)
 
 
-static func _make_on_path(kind: String, look: int) -> Node3D:
-	var root = load("res://scripts/rides.gd").new()
-	root.name = "Ride"
-	root.set_meta("ride", kind)
-	root.path = (PARTS[kind] as GDScript).new()
-	root.carries = true
-	root._look = look
-	root._frame = Node3D.new()
-	root._frame.name = "Frame"
-	root.add_child(root._frame)
-	root._fit()
-	root.set_notify_local_transform(true)   # (its scale: _notification)
-	root.add_to_group("rides")
-	return root
-
-
-# Builds it at the size its scale asks for: a longer loop or a bigger wheel, never a wider belt or a stretched cabin.
+# Builds it at the size its scale asks for: a longer loop or a bigger wheel, never a wider belt or a stretched cabin. (A deck is only stretched.)
 func _fit() -> void:
 	_fitted = scale
 	_refit_in = -1.0
 	_frame.transform = Transform3D(Basis.from_scale(Vector3.ONE / _fitted), Vector3.ZERO)
-	if path.fit(_fitted) or _frame.get_child_count() == 0:
+	if path.fit(_fitted) or path.has_method("build") and _frame.get_child_count() == 0:
 		for c in _frame.get_children():
 			_frame.remove_child(c)
 			c.free()
@@ -284,14 +275,14 @@ func _fit() -> void:
 	if is_inside_tree():
 		begin()   # (what is on it is where the map has it: so from the start)
 	_posed = -INF
-	_pose(clock())
+	_pose(host_now())
 
 
 func _notification(what: int) -> void:
 	if path == null or _frame == null:
 		return
 	if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and not scale.is_equal_approx(_fitted):
-		if is_inside_tree():
+		if is_inside_tree() and path.has_method("build"):
 			_refit_in = 0.2
 		else:
 			_fit()
@@ -318,33 +309,28 @@ static func _body(nm: String, shapes: Array, carry: int) -> StaticBody3D:
 static func recolor(root: Node, color: Color) -> void:
 	var wear: float = root.get_meta("wear", 0.0)
 	var tint = null if color.is_equal_approx(Color.WHITE) else Color(color.r, color.g, color.b)
-	if root.get("path") != null:
-		root._tint = tint   # (built again at another size, it keeps its color)
+	root._tint = tint   # (built again at another size, it keeps its color)
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		if not mi.has_meta("own_material"):   # (the belt's plates)
 			RideGeo.dress(mi, mi.mesh, tint, wear)
 
 
-# Turning or standing still (Creative's "Turning" box; the map piece's "still": true). A still ride stands at its
-# t = 0 pose, so it's the same on every screen. Its bulbs still chase (lights, not motion).
-# The belt and the wheel stop where they are, and go on from there: at the moment `at` (host_now(); now, when it isn't said).
-# Not on the map yet, they are as the map has them: `starts_still`.
+# Turning or standing still (Creative's "Turning" box; the map piece's "still": true). A ride that the map has standing still stands at its own
+# time 0, so it's the same on every screen. Its bulbs still chase (lights, not motion).
+# Pulled by a lever it stops where it is, and goes on from there: at the moment `at` (host_now(); now, when it isn't said).
+# Not on the map yet, it is as the map has it: `starts_still`.
 static func set_still(root, on: bool, at := -1.0) -> void:
 	if root is Node and root.get_script() == load("res://scripts/rides.gd"):
-		if root.path != null:
-			if root.is_inside_tree():
-				root.switch(not on, at if at >= 0.0 else host_now())
-			else:
-				root.starts_still = on
-				root.begin()
-			return
-		root.still = on
-		root._pose(0.0 if on else now())
+		if root.is_inside_tree():
+			root.switch(not on, at if at >= 0.0 else host_now())
+		else:
+			root.starts_still = on
+			root.begin()
 
 
-# ---------------- the belt's and the wheel's own time (Dec 25)
-# It counts from `since`, the round's start: at 0 everything on it is where the map put it. (From 1970, as the old rides, all that
+# ---------------- a ride's own time (Dec 25)
+# It counts from `since`, the round's start: at 0 everything on it is where the map put it. (From 1970, all that
 # doesn't fit through a hatch would stand at it in the very first frame, one inside the other.) Not known yet, it stands at 0.
 # How far a ride is `switched` (0: as the map has it, 1: the other way) moves over RAMP seconds after each switch, and all
 # there is to know is a mark: [since, when, the switched time up to then, how far switched then, which way it is going (0 or 1)].
@@ -369,7 +355,8 @@ func _enter_tree() -> void:
 # moment still to come: till then it stands. (`marks`: set_time_mark's.)
 func begin(at := NAN, marks := []) -> void:
 	_own_zero = is_nan(at) and is_nan(round_zero)
-	since = at if not is_nan(at) else (host_now() if _own_zero else round_zero)
+	# (a deck in no round goes by the time of day: at the same angle for all who build together)
+	since = at if not is_nan(at) else round_zero if not _own_zero else 0.0 if path is RoundDeck else host_now()
 	_clock_was = _clock_no
 	_marks = marks
 	_new_for = FRESH_STEPS
@@ -415,7 +402,7 @@ func _changed(after: float) -> void:
 	_placed = -INF
 	if _frame == null:
 		return
-	_pose(clock())
+	_pose(host_now())
 	var low_first := _riders.values()
 	low_first.sort_custom(func(a: Array, b: Array) -> bool: return _deep(a[1]) < _deep(b[1]))
 	for r: Array in low_first:
@@ -458,81 +445,56 @@ func own(t: float) -> float:
 
 
 func _process(delta: float) -> void:
-	var t := now()
-	if path != null:
-		if _refit_in >= 0.0:
-			_refit_in -= delta
-			if _refit_in < 0.0:
-				_fit()
-		_pose(host_now())
-		if _looked_early and not unknown():   # (not at the next look, up to a second later: what they stand on goes from now on)
-			_looked_early = false
-			_find_riders(get_tree().get_nodes_in_group("prop"))
-		_place_riders()   # (every frame too: a disguise glides, so a real prop mustn't step 60 times a second)
-	elif not still:
-		_pose(t)
+	if _refit_in >= 0.0:
+		_refit_in -= delta
+		if _refit_in < 0.0:
+			_fit()
+	_pose(host_now())
+	if _looked_early and not unknown():   # (not at the next look, up to a second later: what they stand on goes from now on)
+		_looked_early = false
+		_find_riders(get_tree().get_nodes_in_group("prop"))
+	_place_riders()   # (every frame too: a disguise glides, so a real prop mustn't step 60 times a second)
 	var fr := Engine.get_process_frames()
 	if fr != _clock_frame:   # (one write a frame for every ride on the map: they share their materials)
 		_clock_frame = fr
-		var c := fposmod(t, 3600.0)
+		var c := fposmod(now(), 3600.0)
 		for m: ShaderMaterial in RideGeo.mats.values():
 			m.set_shader_parameter("clock", c)
 
 
 func _physics_process(delta: float) -> void:
-	if path != null:
-		if _own_zero and _clock_was != _clock_no:
-			begin()   # (the clock it began by isn't the one it goes by now)
-		if _new_for > 0:   # (what came into the world with it can't be found before the next physics step)
-			_new_for -= 1
-			if path.has_method("forget_walls"):
-				path.forget_walls()
-	if path != null or not still:
-		_pose(clock())   # (the bodies too: where they are for this physics step)
-		if carries:
-			_carry_props(delta)
+	if _own_zero and _clock_was != _clock_no:
+		begin()   # (the clock it began by isn't the one it goes by now)
+	if _new_for > 0:   # (what came into the world with it can't be found before the next physics step)
+		_new_for -= 1
+		if path.has_method("forget_walls"):
+			path.forget_walls()
+	_pose(host_now())   # (the bodies too: where they are for this physics step)
+	_carry_props(delta)
 
 
-# Loose props standing on the deck go round with it (Sara, Dec 17: a disguised demon was carried round but the real
-# props weren't, and the deck went through her; and a real prop that stayed put would have given a disguise away).
-# Each rider is kept in the ride's own space at the deck's angle 0 (where the map placed it) and put at the deck's angle
-# NOW every step: from the wall clock alone, the same on every screen, no drift, nothing sent. A prop that gets knocked,
-# pulled by an orb or told where to rest (meta "moved_to", or a Knock node at work) stops riding and stays where it
-# landed: the host's rest spot is a world position and screens would disagree on which angle it was taken at.
-var _riders := {}            # prop instance id -> [prop, its origin in the ride's space, its basis (world, angle 0)]; on a path [prop, seat, how late (_late)]
+# Loose props standing on a ride go with it (Sara, Dec 17: a disguised demon was carried round but the real props weren't, and the deck went
+# through her; and a real prop that stayed put would have given a disguise away). Each rider has a seat on the path, and is put where that is
+# NOW: from the clock alone, the same on every screen, no drift. One that gets knocked, pulled by an orb or told where to rest (meta
+# "moved_to", or a Knock node at work) stops riding; if it comes to rest on the ride, it rides on from there (came_to_rest).
+var _riders := {}            # prop instance id -> [prop, seat, how late (_late)]
 var _scan_in := 0.0
 var _scan_count := -1
 var _looked_early := false   # there were some whose place hangs on the time, and nobody had told us that yet
 
 
 func _carry_props(delta: float) -> void:
-	if (_spin == null and path == null) or not is_inside_tree():
+	if not is_inside_tree():
 		return
-	var tree := get_tree()
 	_scan_in -= delta
-	var group := tree.get_nodes_in_group("prop")
+	var group := get_tree().get_nodes_in_group("prop")
 	if _scan_in <= 0.0 or group.size() != _scan_count:
 		_scan_in = 1.0
 		_scan_count = group.size()
 		_find_riders(group)
-	if path != null:
-		if not _fresh.is_empty():
-			_find_stops()
-		_place_riders()
-		return
-	if _riders.is_empty():
-		return
-	var xf := global_transform
-	var up := xf.basis.y.normalized()
-	var ang := _spin.rotation.y
-	var turn := Basis(Vector3.UP, ang)
-	for id in _riders.keys():
-		var r: Array = _riders[id]
-		var prop = r[0]
-		if not is_instance_valid(prop) or _no_longer_rides(prop):
-			_riders.erase(id)
-			continue
-		(prop as Node3D).global_transform = Transform3D(Basis(up, ang) * (r[2] as Basis), xf * (turn * (r[1] as Vector3)))
+	if not _fresh.is_empty():
+		_find_stops()
+	_place_riders()
 
 
 func _no_longer_rides(prop: Node) -> bool:
@@ -542,26 +504,8 @@ func _no_longer_rides(prop: Node) -> bool:
 	return k != null and k.is_physics_processing()
 
 
-# Props sitting on the deck (inside its rim, outside the drum, its lowest point on the deck's top), at the pose the map
-# gave them: only ever called for ones that haven't moved, so that pose is the deck's angle 0.
-func _find_riders(group: Array) -> void:
-	if path != null:
-		_seat_riders(group)
-		return
-	var inv := global_transform.affine_inverse()
-	for n in group:
-		if not (n is StaticBody3D) or not n.has_meta("prop_index") or _riders.has(n.get_instance_id()) or _no_longer_rides(n):
-			continue
-		var b: Basis = (n as Node3D).global_transform.basis.orthonormalized()
-		var o: Vector3 = inv * (n as Node3D).global_position
-		var low := o.y - PropLib.origin_height(str(n.get_meta("prop_type", "")), b) * absf(inv.basis.y.y)
-		var rr := Vector2(o.x, o.z).length()
-		if rr < Carousel.DECK_R - 0.05 and rr > Carousel.COL_R and absf(low - Carousel.DECK_TOP) < 0.2:
-			_riders[n.get_instance_id()] = [n, o, b]
-
-
-# ---------------- riding on a path (Dec 25: the belt, the wheel's cabins)
-# As on the deck: a rider's place is where the map put it, at own time 0, and where it is now follows from the ride's clock
+# ---------------- riding on a path (Dec 25)
+# A rider's place is where the map put it, at own time 0, and where it is now follows from the ride's clock
 # alone. A belt also has walls in its way: `way_ahead` finds how far a body of that very shape can go before it would be in
 # one, and a rider never goes further, on any screen: it waits there (held_props), and the host is to tip it off.
 # One that was knocked and comes to rest on the ride rides on from there (came_to_rest): a disguise does.
@@ -579,7 +523,7 @@ var _easing := false
 
 const REACH := 2.0            # m from its foot to its middle: more than any prop has (the tallest, an outhouse, is 2.73 m high)
 
-func _seat_riders(group: Array) -> void:
+func _find_riders(group: Array) -> void:
 	var left := []
 	var inv := _frame.global_transform.affine_inverse()
 	for n in group:
@@ -672,6 +616,11 @@ func waited(k: Dictionary, o: float) -> float:
 # Does somebody whose foot is at `at` stand on the ride itself at that moment, not on goods on it, nor in the air over it?
 func on_its_floor(at: Vector3, t: float) -> bool:
 	return path.floor_at(_frame.global_transform.affine_inverse() * at, own(t), REST_SLACK) > -2
+
+
+# Does a thing whose middle is at `mid` and whose lowest point is as high as `low` lie on a belt's rail?
+func on_its_rail(mid: Vector3, low: float) -> bool:
+	return path != null and path.has_method("rail_at") and path.rail_at(_frame.global_transform.affine_inverse() * Vector3(mid.x, low, mid.z))
 
 
 func _deep(k: Dictionary) -> int:
@@ -973,6 +922,7 @@ func _place_riders() -> void:
 	var o := own(t)
 	var stands := o == _placed and not _easing
 	_placed = o
+	put_at = t
 	_easing = false
 	var xf := _frame.global_transform
 	for id in _riders.keys():
@@ -1017,7 +967,7 @@ static func came_to_rest(tree: SceneTree, prop: Node3D, xf: Transform3D, at: flo
 		elif r._rides_from(prop):
 			return true
 	if later or sure:
-		return false   # (_seat_riders does it, when it is known)
+		return false   # (_find_riders does it, when it is known)
 	if was == null:
 		prop.remove_meta("rides_from")
 	else:
@@ -1082,7 +1032,7 @@ static func holds_up(c: Object) -> bool:
 # first what is under them goes on, or is shoved away, and they come down: left_in_the_air.)
 func held_props() -> Array:
 	var out := []
-	if path != null and path.has_method("held"):
+	if path.has_method("held"):
 		for r: Array in _riders.values():
 			var s := waited(r[1], own(host_now())) if not r[1].has("under") else -1.0
 			if s >= 0.0 and is_instance_valid(r[0]):
@@ -1093,7 +1043,7 @@ func held_props() -> Array:
 # How far a body of this shape (where it is in the world) could be carried on from here before it would be in a wall (m
 # along the belt's middle). INF: it meets none within `most` metres (all the way round, if that isn't said).
 func way_ahead(shape: Shape3D, at: Transform3D, most := INF) -> float:
-	if path == null or not path.has_method("way_ahead") or not is_inside_tree():
+	if not path.has_method("way_ahead") or not is_inside_tree():
 		return INF
 	var here := _frame.global_transform.affine_inverse() * at
 	return path.way_ahead(get_world_3d().direct_space_state, _frame.global_transform, path.seat_here(here), shape, Transform3D.IDENTITY, most)
@@ -1114,14 +1064,12 @@ func at_wall(solid: Array, body: Transform3D) -> bool:
 	return way_ahead(solid[0], body * (solid[1] as Transform3D), AT_WALL * 2.0) <= AT_WALL
 
 
-# A body standing on it (`fig`: the part it stands on) is taken from the moment t0 to t1, clock(), as far as the walls let it, however
+# A body standing on it (`fig`: the part it stands on) is taken from the moment t0 to t1, host_now(), as far as the walls let it, however
 # long that was. `shape`, `rel`: its shape, and where that is on the body (a disguise: box_of; null: it goes through everything).
 # Gives back {"to": where its origin is then, "turn": how far it is turned about the upright (radians), "held": a wall holds it up,
 # "seat": for the next step}. Given its `before`, the last step's seat, a body that didn't move by itself goes on from exactly where
 # the ride had it: so it stays beside the real props for as long as it likes. `mid`: what it is turned about, on the body.
 func carry_body(body: Transform3D, shape: Shape3D, rel: Transform3D, fig: int, t0: float, t1: float, before := {}, mid := Vector3.ZERO) -> Dictionary:
-	if path == null:
-		return {"to": carry(body.origin, fig, t0, t1), "turn": turned(t0, t1), "held": false, "seat": {}}
 	var o0 := own(t0)
 	var o1 := own(t1)
 	# (word of a lever comes a moment late, and the goods beside it are put where they should have been by then: so is a body, by
@@ -1230,7 +1178,7 @@ static func taken(tree: SceneTree, p: Vector3, t0: float, t1: float) -> Vector3:
 
 # The way off it sideways (world space, level): outward from a belt's loop; none from a cabin.
 func outward(p: Vector3) -> Vector3:
-	if path == null or not path.has_method("outward"):
+	if not path.has_method("outward"):
 		return Vector3.ZERO
 	return _frame.global_transform.basis * (path.outward(_frame.global_transform.affine_inverse() * p) as Vector3)
 
@@ -1241,77 +1189,29 @@ func to_edge(p: Vector3, inward := false) -> float:
 	return ConveyorBelt.EDGE + (d if inward else -d)
 
 
-# How far what stands at `p` (part `fig`) is turned between two moments of its clock() (radians about the upright): a
-# belt turns what is on it only in its bends, so it has to be asked where.
+# How far what stands at `p` (part `fig`) is turned between two moments (radians about the upright): a belt turns what is on it only in its
+# bends, so it has to be asked where.
 func turned_at(p: Vector3, fig: int, t0: float, t1: float) -> float:
-	if path == null:
-		return turned(t0, t1)
 	return path.turn(_frame.global_transform.affine_inverse() * p, fig, own(t0), own(t1)) if is_inside_tree() else 0.0
 
 
-# How far the deck turned between two moments of the wall clock (radians about the ride's upright): a disguised demon
-# riding it turns by this much too (player.gd _ride_along).
-func turned(t0: float, t1: float) -> float:
-	if path != null:
-		return 0.0   # (turned_at)
-	return wrapf(_angle(t1) - _angle(t0), -PI, PI)
-
-
-# The deck's surface: a body standing over the deck (not the drum) that has sunk below its top within a hand's breadth is
-# put back on it. The deck turns by the clock and bodies are moved with it, so this should never need to act; it is the net
-# under "never sink into it" (Sara, Dec 17: Theo fell into the carousel as a prop).
+# A body standing over it that has sunk below its top within a hand's breadth is put back on it. It goes by the clock and bodies are moved with
+# it, so this should never need to act; it is the net under "never sink into it" (Sara, Dec 17: Theo fell into the carousel as a prop).
 func lift_to_deck(p: Vector3) -> Vector3:
-	if still or not carries or not is_inside_tree():
-		return p
-	if path != null:
-		return _frame.global_transform * (path.lift(_frame.global_transform.affine_inverse() * p) as Vector3)
-	var xf := global_transform
-	var local := xf.affine_inverse() * p
-	var rr := Vector2(local.x, local.z).length()
-	if rr > Carousel.DECK_R or rr < Carousel.DRUM_HIT or local.y >= Carousel.DECK_TOP or local.y < Carousel.DECK_TOP - 0.45:
-		return p
-	local.y = Carousel.DECK_TOP
-	return xf * local
+	return _frame.global_transform * (path.lift(_frame.global_transform.affine_inverse() * p) as Vector3) if is_inside_tree() else p
 
 
 func _pose(t: float) -> void:
-	if path != null:
-		var o := own(t)
-		if o != _posed:
-			_posed = o
-			path.pose(o)
-		return
-	if _spin == null:
-		return
-	_spin.rotation.y = _angle(t)
-	for f: Array in _figs:
-		var fn: Node3D = f[0]
-		fn.position.y = float(f[1]) + _rise(f, t)
+	var o := own(t)
+	if o != _posed:
+		_posed = o
+		path.pose(o)
 
 
-func _angle(t: float) -> float:
-	return TAU * fposmod(t, period) / period
-
-
-func _rise(f: Array, t: float) -> float:
-	return bob * sin(TAU * fposmod(t, bob_period) / bob_period + float(f[2]))
-
-
-# Riding (Dec 15, the carousel): where a point standing on this ride (`fig` -1 the deck and all that turns with it, 0+
-# that figure) is taken between two wall-clock moments: round the ride's upright by the angle it turned, and up or down
-# by the figure's rise. Worked out from the same clock as the ride's pose, so it is the same on every screen; nothing is
-# sent. In the ride's own space, so a turned or resized ride carries along its own (possibly oval) path.
+# Where a point standing on this ride (`fig`: the part it stands on) is taken between two moments. Worked out from the same clock as the ride's
+# pose, so it is the same on every screen; nothing is sent.
 func carry(p: Vector3, fig: int, t0: float, t1: float) -> Vector3:
-	if still or not carries or not is_inside_tree():
-		return p
-	if path != null:
-		return _frame.global_transform * (path.carry(_frame.global_transform.affine_inverse() * p, fig, own(t0), own(t1)) as Vector3)
-	var xf := global_transform
-	var turn := wrapf(_angle(t1) - _angle(t0), -PI, PI)
-	var local := Basis(Vector3.UP, turn) * (xf.affine_inverse() * p)
-	if fig >= 0 and fig < _figs.size():
-		local.y += _rise(_figs[fig], t1) - _rise(_figs[fig], t0)
-	return xf * local
+	return _frame.global_transform * (path.carry(_frame.global_transform.affine_inverse() * p, fig, own(t0), own(t1)) as Vector3) if is_inside_tree() else p
 
 
 # How fast a body standing at `at` is being taken along by a turning ride (m/s, flat, world space), Vector3.ZERO when
@@ -1322,32 +1222,22 @@ func carry(p: Vector3, fig: int, t0: float, t1: float) -> Vector3:
 static func carried_velocity(tree: SceneTree, at: Vector3) -> Vector3:
 	if tree == null or not tree.has_group("rides"):
 		return Vector3.ZERO
-	for r in tree.get_nodes_in_group("rides"):
-		if not (r is Node3D) or not r.get("carries") or r.still or not (r as Node3D).is_inside_tree():
-			continue
-		if r.path != null:
-			var tn := host_now()
-			var on: int = r.part_at(at, tn)
-			if on < -1:
-				continue
-			var go: Vector3 = (r.carry(at, on, tn, tn + 0.05) - at) / 0.05
+	for r in with_paths(tree, true):
+		var t := host_now()
+		var on: int = r.part_at(at, t)
+		if on > -2:
+			var go: Vector3 = (r.carry(at, on, t, t + 0.05) - at) / 0.05
 			return Vector3(go.x, 0.0, go.z)
-		var local: Vector3 = (r as Node3D).global_transform.affine_inverse() * at
-		if Vector2(local.x, local.z).length() > Carousel.DECK_R or local.y < Carousel.DECK_TOP - 0.4 or local.y > Carousel.DECK_TOP + 2.6:
-			continue
-		var t := now()
-		var v: Vector3 = (r.carry(at, -1, t, t + 0.05) - at) / 0.05
-		return Vector3(v.x, 0.0, v.z)
 	return Vector3.ZERO
 
 
 # The host's speed check (net_game.c_state): how much faster than walking a player on a ride near `at` may seem to go
-# (m/s). A belt and a wheel: their real speed there, 0 beside them.
+# (m/s): its real speed there, 0 beside it; near a carousel no less than its edge's.
 static func carry_speed(tree: SceneTree, at: Vector3) -> float:
 	return maxf(deck_speed(tree, at), path_speed(tree, at))
 
 
-# ...of a belt and a wheel alone (a minion rides nothing else).
+# ...its real speed there, and no more (a minion's).
 static func path_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
 	for r in with_paths(tree):
@@ -1355,22 +1245,24 @@ static func path_speed(tree: SceneTree, at: Vector3) -> float:
 	return best
 
 
-# ...of the two old rides alone: the ride's edge speed plus a figure's rise, times its size. 0 away from every turning ride. (Near one
-# the host lets people go up and through things: its figures lift them. Never on a belt, which goes through the walls itself.)
+# ...of a carousel alone: its edge's speed plus a figure's rise, times its size. 0 away from every turning one. (Near one the host lets people
+# go up and through things: its figures lift them. Near no other ride: a belt goes through the walls itself.)
+const JUST_STOPPED := 2.0    # s: word of who rides may be so old
+
 static func deck_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
-	for r in tree.get_nodes_in_group("rides"):
-		if not (r is Node3D) or not r.get("carries") or r.still or r.path != null:
+	for r in with_paths(tree, true):
+		if not (r.path is RoundDeck and r.path.bob > 0.0) or r.own(host_now()) == r.own(host_now() - JUST_STOPPED):
 			continue
 		var xf: Transform3D = (r as Node3D).global_transform
 		var k := maxf(xf.basis.get_scale().x, xf.basis.get_scale().z)
 		var reach: float = size(str(r.get_meta("ride", ""))).x * 0.5 * k
 		if Vector2(at.x - xf.origin.x, at.z - xf.origin.z).length() < reach + 1.5:
-			best = maxf(best, TAU * reach / r.period + TAU * r.bob * xf.basis.get_scale().y / r.bob_period)
+			best = maxf(best, TAU * reach / r.path.period + TAU * r.path.bob * xf.basis.get_scale().y / r.path.bob_period)
 	return best
 
 
-# How fast a ride near `at` may be lifting whoever is on it (m/s; 0: none does). Only a cabin of the wheel: a belt is level.
+# How fast a ride near `at` may be lifting whoever is on it (m/s; 0: none does): a cabin of the wheel, a carousel's figures.
 static func rise_speed(tree: SceneTree, at: Vector3) -> float:
 	var best := 0.0
 	for r in with_paths(tree):
@@ -1387,6 +1279,6 @@ static func could_be_here(tree: SceneTree, shape: Shape3D, at: Transform3D, slac
 	return true
 
 
-# What of a ride with a path carries a body at `p` at that moment: a cabin's number, -1 the belt, -2 nothing.
+# What of it carries a body at `p` at that moment: a cabin's or a figure's number, -1 the belt or the deck, -2 nothing.
 func part_at(p: Vector3, t: float) -> int:
-	return path.part_at(_frame.global_transform.affine_inverse() * p, own(t)) if path != null else -2
+	return path.part_at(_frame.global_transform.affine_inverse() * p, own(t))

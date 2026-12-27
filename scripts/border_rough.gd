@@ -57,8 +57,7 @@ static var _mats := {}
 # (named, so map_cache.gd can keep built rows: there is one, "full")
 static func material(key := "full") -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = insides(WB.SHADER.replace("global uniform float snow_cover;", "#define ROUGH\nglobal uniform float snow_cover;"))
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(insides(WB.SHADER.replace("global uniform float snow_cover;", "#define ROUGH\nglobal uniform float snow_cover;")))
 		_mats[key] = ShaderMaterial.new()
 		_mats[key].shader = sh
 	return _mats[key]

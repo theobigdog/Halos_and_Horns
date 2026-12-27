@@ -115,8 +115,7 @@ static func material(kind: String) -> ShaderMaterial:
 	if not _cache.has(key):
 		var look: Dictionary = LOOKS.get(kind, LOOKS["horns"])
 		if not _cache.has("shader"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_cache["shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _cache["shader"]

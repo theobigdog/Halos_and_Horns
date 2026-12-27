@@ -182,8 +182,7 @@ static func material(bucket: String, look := 0) -> Material:
 		_:
 			var sm := ShaderMaterial.new()
 			if not _mats.has("shader"):
-				var sh := Shader.new()
-				sh.code = OWN_SHADER
+				var sh: Shader = load("res://scripts/shader_ahead.gd").of(OWN_SHADER)
 				_mats["shader"] = sh
 			sm.shader = _mats["shader"]
 			sm.set_shader_parameter("mode", OWN.get(bucket, 1))

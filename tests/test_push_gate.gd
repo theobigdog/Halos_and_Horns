@@ -120,6 +120,10 @@ func _run() -> void:
 		b.queue_free()
 	player = main.player
 	await frames(3)
+	if "--only=unseen" in OS.get_cmdline_user_args():
+		await _nobody_there()
+		done()
+		return
 
 	# ---- the three of them
 	check(Gate.styles().size() == Fence.STYLES.size() * Fence.WOODS.size() and Models.styles(Gate.PUSH) == Fence.styles()
@@ -274,6 +278,48 @@ func _run() -> void:
 			for g in three:
 				g.go(0, true)
 			await frames(3)
+	await _nobody_there()
+	done()
 
+
+func done() -> void:
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
+
+
+# An invisible demon in its way (Dec 26: it stopped at them and waited, in front of nobody): it opens, stands and comes back as with nobody
+# there, on an angel's screen, on a fellow demon's and on their own, and moves nobody. 0: nobody; 1: a copy of somebody else; 2: we ourselves.
+func _nobody_there() -> void:
+	for type: String in ["barrel", "crate", ""]:
+		for side: String in ["an angel's", "a fellow demon's"]:
+			var three := [gate(-7.5), gate(-2.5), gate(2.5)]
+			for g in three:
+				g.go(0, true)
+			var other: Node3D = load("res://scripts/remote_player.gd").new()
+			other.eid = 77
+			main.add_child(other)
+			other.apply_state(Vector3(-2.1, 0, -0.75), 0.0, type, "demon")
+			if type == "":
+				body_at(Vector3(2.9, 0, -0.75))
+			else:
+				await hide_as(type, Vector3(2.9, 0, -0.75))
+			await frames(5)
+			if side == "an angel's":
+				other.vanish(60.0)
+			else:
+				other.set("unseen_for", 60.0)
+			player.vanish_time = 60.0
+			var at: Vector3 = player.global_position
+			for g in three:
+				g.worked(g.global_position + Vector3(0, 0, 3))
+			var seen: Array = await watch(three, 420)
+			var far: float = (seen[0] as Array).max()
+			var what := type if type != "" else "their own body"
+			check(far > 0.99 and is_zero_approx(seen[0][-1]) and apart(seen[0], seen[1]) < 0.001, "%s, invisible, behind the gate: it goes as with nobody there on %s screen (%d%%, %.3f apart)" % [
+					what, side, roundi(float((seen[1] as Array).max()) * 100.0), apart(seen[0], seen[1])])
+			if side == "an angel's":
+				check(apart(seen[0], seen[2]) < 0.001 and player.global_position.distance_to(at) < 0.03, "...and on their own (%.3f apart), without moving them (%.2f m)" % [apart(seen[0], seen[2]), player.global_position.distance_to(at)])
+			other.queue_free()
+			player.vanish_time = 0.0
+			body_at(Vector3(2.6, 0, 12))
+			await frames(3)

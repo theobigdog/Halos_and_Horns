@@ -204,8 +204,7 @@ static func _jack(root: Node3D, face: int) -> void:
 	body.name = "Face"
 	var key := "face%d" % face
 	if not _cache.has(key):
-		var sh := Shader.new()
-		sh.code = FACE
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(FACE)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		var box := body.mesh.get_aabb()
@@ -425,8 +424,7 @@ static func _keg_mark() -> Array:
 				st.set_uv(Vector2(half * (2.0 * (j + c[1]) / cols - 1.0), p.y - 0.4))
 				st.set_normal(Vector3(p.x, 0, p.z).normalized())
 				st.add_vertex(p)
-	var sh := Shader.new()
-	sh.code = KEG_MARK
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(KEG_MARK)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	return [st.commit(), m]

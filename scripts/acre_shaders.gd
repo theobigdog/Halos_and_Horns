@@ -172,8 +172,7 @@ static var _mats := {}
 
 static func _mat(key: String, code: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_mats[key] = m

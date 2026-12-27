@@ -140,7 +140,8 @@ static func toggle(_id: String, acts: Dictionary, u: float) -> void:
 	_own(acts["Fall"], "fall").set_shader_parameter("fall", t)
 	var up := risen(t)
 	_own(acts["Heap"], "heap").set_shader_parameter("up", up)
-	(acts["Strewn"] as Node3D).position = Vector3(0, -0.09 * (1.0 - up), 0)
+	# (they come up as the heap does, on it: they used to come up through the floor, and hung under it for whoever looked from below. Dec 26)
+	(acts["Strewn"] as Node3D).transform = Transform3D(Basis.from_scale(Vector3(0.8 + 0.2 * up, maxf(up, 0.02), 0.8 + 0.2 * up)), Vector3(0, 0.001, 0) if up < 1.0 else Vector3.ZERO)
 	for i in 2:
 		(acts["Top%d" % i] as Node3D).transform = top_at(i, t)
 	_own(acts["Glints"], "glint").set_shader_parameter("go", 1.0 - t)
@@ -316,6 +317,10 @@ static func _shell(t: SurfaceTool, r: float, col: Color) -> void:
 		var o := Vector3(0, 0.002, 0)
 		CP._tri(t, o, p0, pm, col, Vector3.UP)
 		CP._tri(t, o, pm, p1, col.darkened(0.08), Vector3.UP)
+		# (its back too, hollow and a little under: seen from below there was no shell. Dec 26)
+		var low := Vector3(0, -0.0012, 0)
+		CP._tri(t, o + low, p0 + low, pm + low, col.darkened(0.12), Vector3.DOWN)
+		CP._tri(t, o + low, pm + low, p1 + low, col.darkened(0.2), Vector3.DOWN)
 
 
 # The seven shells: [bearing, color].
@@ -466,6 +471,17 @@ static func _heap_mesh() -> ArrayMesh:
 				var o := j * round
 				var k := (i + 1) % round
 				ix.append_array([o + i, o + round + i, o + round + k, o + i, o + round + k, o + k] if j > 0 else [o + i, o + round + i, o + round + k])
+	# what it lies on, flat, the color of the castle's own foot, which it takes over from: without it one looked right through it from below (Dec 26)
+	var foot := v.size()
+	for i in round:
+		v.append(v[rings * round + i])
+		n.append(Vector3.DOWN)
+		c.append(SAND)
+	v.append(Vector3.ZERO)
+	n.append(Vector3.DOWN)
+	c.append(SAND)
+	for i in round:
+		ix.append_array([foot + round, foot + (i + 1) % round, foot + i])
 	return _arrays(v, n, c, PackedVector2Array(), ix)
 
 

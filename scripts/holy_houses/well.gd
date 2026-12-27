@@ -104,8 +104,7 @@ static func material(bucket: String) -> Material:
 		"own_lava", "own_bone":
 			m = LW.material(bucket)
 		"own_water":
-			var sh := Shader.new()
-			sh.code = WATER_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(WATER_SHADER)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm

@@ -27,14 +27,12 @@ static func material(n: String) -> Material:
 	var m: Material
 	match n:
 		"skin":
-			var sh := Shader.new()
-			sh.code = SKIN
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SKIN)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm
 		"mane":
-			var sh2 := Shader.new()
-			sh2.code = MANE
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(MANE)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			m = sm2

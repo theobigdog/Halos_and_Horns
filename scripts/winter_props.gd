@@ -4,7 +4,12 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const Shapes = preload("res://scripts/winter_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Shapes: GDScript:
+	get:
+		if Shapes == null:
+			Shapes = load("res://scripts/winter_shapes.gd")
+		return Shapes
 const Mats = preload("res://scripts/winter_shaders.gd")
 
 # id: [label, size, its palette sections]   (nothing under about 0.15 m2 seen from the side: prop_library.gd SMALL)

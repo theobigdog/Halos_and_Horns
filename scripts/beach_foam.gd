@@ -53,8 +53,7 @@ static func materials() -> Array:
 static func _material(look: int) -> ShaderMaterial:
 	if not _mats.has(look):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		for key: String in SHAPES[look]:

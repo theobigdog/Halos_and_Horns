@@ -14,7 +14,12 @@
 extends RefCounted
 
 const Models = preload("res://scripts/models.gd")
-const Animator = preload("res://scripts/prop_animator.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Animator: GDScript:
+	get:
+		if Animator == null:
+			Animator = load("res://scripts/prop_animator.gd")
+		return Animator
 const Armoury = preload("res://scripts/armoury.gd")
 const Band = preload("res://scripts/band.gd")
 const BandMusic = preload("res://scripts/band_music.gd")
@@ -30,7 +35,9 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
+const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -185,12 +192,15 @@ static func _build() -> Dictionary:
 		if TropicalFruit.act(id) != "":
 			t[id] = {"kind": TropicalFruit.act(id)}
 	t[Sandcastle.ID] = {"kind": "c_crumble"}   # (Dec 25)
+	for id: String in ElectronicsProps.SPECS:   # (Dec 26)
+		t[id] = {"kind": ElectronicsProps.act(id)}
 	for id: String in FlatTV.SPECS:   # (Dec 25)
 		t[id] = {"kind": "v_tv"}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
 		t[id] = {"kind": PoolProps.act(id)}
+	t[CoffinDance.ID] = {"kind": CoffinDance.KIND}   # (Dec 26)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
@@ -216,7 +226,8 @@ const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty"
 		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade", "y_fold",
 		"b_grill", "b_dent",   # (Dec 25: town_props.gd)
 		"p_fold", "p_lounge",   # (Dec 24: pool_props.gd)
-		"c_crumble", "v_tv"]   # (Dec 25: sandcastle.gd, flat_tv.gd)
+		"c_crumble", "v_tv",   # (Dec 25: sandcastle.gd, flat_tv.gd)
+		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade"]   # (Dec 26: electronics_props.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -254,6 +265,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"b_grill", "b_dent": return TownProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 25)
 		"c_crumble": return Sandcastle.TOGGLES["c_crumble"][n % 2]   # (Dec 25)
 		"v_tv": return FlatTV.state_name(n)   # (Dec 25)
+		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": return ElectronicsProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 26)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
@@ -290,6 +302,10 @@ static func is_rocket(type_name: String) -> bool:
 static func verb(type_name: String) -> String:
 	if Sandcastle.VERBS.has(kind(type_name)):   # (Dec 25)
 		return Sandcastle.VERBS[kind(type_name)]
+	if CoffinDance.VERBS.has(kind(type_name)):   # (Dec 26)
+		return CoffinDance.VERBS[kind(type_name)]
+	if ElectronicsProps.VERBS.has(kind(type_name)):   # (Dec 26)
+		return ElectronicsProps.VERBS[kind(type_name)]
 	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)
@@ -344,7 +360,7 @@ static func islands(id: String, holder: Node3D) -> Array:
 	var key := id
 	for c in holder.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
-		if not mi.mesh is ArrayMesh or mi.get_parent() is Animator:
+		if not mi.mesh is ArrayMesh or mi.get_parent().get_script() == Animator:
 			continue
 		parts.append(mi)
 		key += ":%d" % mi.mesh.get_instance_id()

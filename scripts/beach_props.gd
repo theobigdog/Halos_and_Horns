@@ -3,7 +3,12 @@
 # material all of them share in beach_props_shaders.gd: each is one mesh and one draw, and a second copy costs nothing.
 extends RefCounted
 
-const Shapes = preload("res://scripts/beach_props_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Shapes: GDScript:
+	get:
+		if Shapes == null:
+			Shapes = load("res://scripts/beach_props_shapes.gd")
+		return Shapes
 const Mats = preload("res://scripts/beach_props_shaders.gd")
 
 # id: [label, size (measured: built_size()), its palette sections]   (nothing under about 0.15 m2 seen from the side: prop_library.gd SMALL)

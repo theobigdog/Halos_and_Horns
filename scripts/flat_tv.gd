@@ -19,8 +19,8 @@ const PLUS := Vector3(0, 0, 1)
 
 # id: [label, size, E kind, its palette sections]
 const SPECS := {
-	"tv_flat_stand": ["Flat screen TV", Vector3(1.24, 0.804, 0.25), "v_tv", ["Furniture", "Decorations"]],
-	"tv_flat_mounted": ["Flat screen TV (wall)", Vector3(1.24, 0.722, 0.084), "v_tv", ["Furniture", "Decorations"]],
+	"tv_flat_stand": ["Flat screen TV", Vector3(1.24, 0.804, 0.25), "v_tv", ["Furniture", "Decorations", "Electronics"]],
+	"tv_flat_mounted": ["Flat screen TV (wall)", Vector3(1.24, 0.722, 0.084), "v_tv", ["Furniture", "Decorations", "Electronics"]],
 }
 const TIME := {"v_tv": 0.55}
 const VERBS := {"v_tv": "turn it on / off"}

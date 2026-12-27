@@ -193,6 +193,12 @@ func floor_at(p: Vector3, _own: float, slack: float) -> int:
 	return -1 if absf(p.y - top) <= slack and absf(along(p).y) <= HALF else -2
 
 
+# ...or, that high under its middle, does it lie on one of the rails? Those stand still, but it isn't past them yet: it neither rides nor falls.
+func rail_at(p: Vector3) -> bool:
+	var d := absf(along(p).y)
+	return d > HALF and d <= EDGE + 0.01 and absf(p.y - top) <= LIP + 0.03
+
+
 # A body over the belt that has sunk into it a little is put back on it.
 func lift(p: Vector3) -> Vector3:
 	if p.y < top and p.y > top - 0.45 and absf(along(p).y) <= HALF:
@@ -451,19 +457,23 @@ static func _body(nm: String, shapes: Array, carry_part: int) -> StaticBody3D:
 # ---------------------------------------------------------------- the model
 # (its shapes and paint: conveyor_model.gd)
 
-const Model = preload("res://scripts/conveyor_model.gd")
+static var Model: GDScript:   # (read with the first one that is built: rides.gd is read before the menu)
+	get:
+		if Model == null:
+			Model = load("res://scripts/conveyor_model.gd")
+		return Model
 
-static var _made := {}   # "look|run|bend|top" -> [the frame's mesh, the plates', what turns behind the openings (or null)]
+static var _made := {}   # (kept on disk: map_cache.gd) "look|run|bend|top" -> [the frame's mesh, the plates', what turns behind the openings (or null)]
 
 
 # Puts it all under `root`. Gives back how worn its paint is (rides.gd recolor).
 func build(look: int, root: Node3D, tint) -> float:
 	_look = clampi(look, 0, LOOKS.size() - 1)
 	var wear: float = Model.WEAR[_look]
-	var model := Model.new(self, _look, HALF, EDGE, ISLAND)
+	var model: RefCounted = Model.new(self, _look, HALF, EDGE, ISLAND)
 	var key := "%d|%.2f|%.2f|%.2f" % [_look, run, bend, top]
 	if not _made.has(key):
-		if _made.size() > 24:   # (pulled about in Creative: don't keep every size it ever had)
+		if _made.size() > 96:   # (pulled about in Creative: don't keep every size it ever had)
 			_made.clear()
 		_made[key] = [model.frame_mesh(), model.plates_mesh(), model.works_mesh()]
 	var base := MeshInstance3D.new()

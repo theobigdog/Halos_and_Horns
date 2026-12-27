@@ -8,6 +8,7 @@ const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
 const WT = preload("res://scripts/wardrobe_tiers.gd")
+const Cards = preload("res://tests/card_checks.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 
 var failures := 0
@@ -21,6 +22,25 @@ func check(cond: bool, what: String) -> void:
 	print(("PASS  " if cond else "FAIL  ") + what)
 	if not cond:
 		failures += 1
+
+
+# What is wrong with a card as it is, hovered, picked, and both.
+func _states(c: Button) -> Array:
+	var out := []
+	var was := c.button_pressed
+	for picked: bool in [false, true]:
+		c.set_pressed_no_signal(picked)
+		for over: bool in [false, true]:
+			c.notification(Control.NOTIFICATION_MOUSE_ENTER if over else Control.NOTIFICATION_MOUSE_EXIT)
+			await process_frame
+			await process_frame
+			if c.is_hovered() != over:
+				out.append("the mouse isn't where the test put it")
+			out.append(Cards.wrong(c))
+	c.set_pressed_no_signal(was)
+	c.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	await process_frame
+	return out.filter(func(x): return x != "")
 
 
 func _run() -> void:
@@ -91,39 +111,41 @@ func _run() -> void:
 	check(counted > 300 and bad_order.is_empty(), "every tab lists highest tier first, then by name (%d cards) %s" % [counted, bad_order.slice(0, 8)])
 	check(bad_frame.is_empty(), "every card's frame is its tier's colour on one plain background %s" % [bad_frame.slice(0, 8)])
 	check(any_swap and swaps_named, "a FULL OUTFIT SWAP card names the body it puts you in")
-	# (Dec 25: long hair went over a card's frame) Each head stops where its own frame begins, as wide as the frame is drawn then.
-	w.team = "demon"
-	var tested := {}
-	var tagged := 0   # (under a FULL OUTFIT SWAP tag the picture begins further down)
-	var over := []
-	for tab in [1]:
-		w._tabs.current_tab = 0
-		w._tabs.current_tab = tab
+	# A card's frame is on top of its picture, everywhere (Dec 26; long hair, Dec 25): on every tab each picture stops where the
+	# frame begins, as wide as that is drawn then. On two cards of each kind: as it is, picked, and with the mouse on it.
+	for team in ["angel", "demon"]:
+		w.team = team
+		w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")},
+				[{"name": "One", "team": team, "outfit": Characters.default_outfit(team)}])
+		for t in w.TABS.size():
+			w._tabs.current_tab = (t + 1) % w.TABS.size()
+			w._tabs.current_tab = t
+			await process_frame
+			await process_frame
+			var cards: Array = w._grids[w.TABS[t][0]].get_children().filter(func(c): return c is Button and c.has_meta("tier"))
+			var over := cards.map(func(c): return Cards.wrong(c)).filter(func(x): return x != "")
+			var here := {}
+			for c: Button in cards:
+				var kind := [c.get_meta("tier"), Cards.picture_of(c).position.y > 0.0]   # (under a FULL OUTFIT SWAP tag it begins further down)
+				here[kind] = here.get(kind, 0) + 1
+				if here[kind] <= 2:
+					over.append_array(await _states(c))
+			check(not cards.is_empty() and over.is_empty(), "%s, %s: each of %d pictures ends inside its own frame (%d kinds of card, picked and hovered too) %s" % [
+					team, w.TABS[t][0], cards.size(), here.size(), over.slice(0, 4)])
+	var panel = load("res://scripts/voucher_panel.gd").new()
+	get_root().add_child(panel)
+	var row := HBoxContainer.new()
+	get_root().add_child(row)
+	var bad := []
+	for id in ["head", "upper", "crown", "body", "trail"]:
+		var c: Button = panel._choice_card(Unlocks.every_item().filter(func(i): return i["kind"] == id)[0])
+		row.add_child(c)
 		await process_frame
 		await process_frame
-		var here := {}
-		for c in w._grids[w.TABS[tab][0]].get_children():
-			if not c is Button or not c.has_meta("tier"):
-				continue
-			var pic: TextureRect = c.get_child(0).get_children().filter(func(n): return n is TextureRect)[0]
-			var kind := [c.get_meta("tier"), pic.position.y > 0.0]
-			here[kind] = here.get(kind, 0) + 1
-			if here[kind] > 2:
-				continue
-			tested[kind[0]] = true
-			tagged += int(kind[1])
-			for picked: bool in [false, true, false]:
-				c.set_pressed_no_signal(picked)
-				c.queue_redraw()
-				await process_frame
-				await process_frame
-				var sb: StyleBoxFlat = c.get_theme_stylebox("pressed" if picked else "normal")
-				var m = pic.material
-				if m == null or m.get_shader_parameter("rim") != float(sb.border_width_left) or m.get_shader_parameter("card") != c.size \
-						or m.get_shader_parameter("rim") + m.get_shader_parameter("bend") != float(sb.corner_radius_top_left) \
-						or m.get_shader_parameter("off") != pic.global_position - c.global_position:
-					over.append([c.tooltip_text.get_slice("\n", 0), picked, m.get_shader_parameter("off") if m else null, pic.position])
-	check(tested.size() >= 4 and tagged >= 2 and over.is_empty(), "each card's picture ends inside its own frame, picked or not (tiers %s, %d under a tag) %s" % [tested.keys(), tagged, over.slice(0, 5)])
+		bad.append_array(await _states(c))
+	check(bad.is_empty(), "a voucher's three choices too %s" % [bad])
+	row.queue_free()
+	panel.queue_free()
 	w.queue_free()
 	await process_frame
 	quit(1 if failures > 0 else 0)

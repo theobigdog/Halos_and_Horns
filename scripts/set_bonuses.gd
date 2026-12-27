@@ -49,6 +49,7 @@ const BONUSES := {
 	"SnowAngel": {"team": "angel", "mult": {"burst_radius": 0.75}, "text": "the demons' Fire Burst reaches 25% less far"},
 	# (Dec 23. Liquid Fire instead: "mult": {"scald_time": 0.75}, or {"scald_slow": 0.75} for how much slower Blessing comes back)
 	"TheoAngel": {"team": "angel", "mult": {"blind_hold": 0.75, "blind_fade": 0.75}, "text": "the demons' Blinding Powder blinds for 25% less time"},
+	"CadetAngel": {"team": "angel", "mult": {"cd_word": 0.75}, "text": "Holy Word cooldown 25% shorter"},   # (Dec 26: a first guess, as is the demon's)
 	# ---- demon sets ----
 	"InfernalDragon": {"team": "demon", "mult": {"cd_fire": 0.75}, "text": "Hellfire cooldown 25% shorter"},
 	"MagmaGolem": {"team": "demon", "mult": {"burst_radius": 1.5}, "text": "Fire Burst reaches 50% further"},
@@ -61,6 +62,7 @@ const BONUSES := {
 	"BogBrute": {"team": "demon", "mult": {"fear_time": 1.5}, "text": "Fear's panic lasts 50% longer"},
 	"LanternGhost": {"team": "demon", "mult": {"cd_minion": 0.5}, "text": "Minion cooldown halved"},
 	"TheoDemon": {"team": "demon", "mult": {"word_range": 0.75}, "text": "the angels' Holy Word reaches 25% less far"},
+	"CadetDemon": {"team": "demon", "mult": {"cd_fear": 0.75}, "text": "Fear cooldown 25% shorter"},
 	"DeepLure": {"team": "demon", "mult": {"stomp_damage": 0.75}, "text": "the angels' Cloud Stomp does 25% less damage"},
 }
 const SAINT_RANGE := 8.0          # m: how near an invisible demon the Saint's wearer sees its shimmer

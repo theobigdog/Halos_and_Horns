@@ -78,8 +78,7 @@ void fragment() {
 
 static func _shader_mat(key: String, energy: float, flick: float) -> ShaderMaterial:
 	if not V.RM._cache.has(key):
-		var sh := Shader.new()
-		sh.code = EMBER_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(EMBER_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("energy", energy)

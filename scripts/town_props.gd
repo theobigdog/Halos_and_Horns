@@ -5,7 +5,12 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const FS = preload("res://scripts/finish_street.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var FS: GDScript:
+	get:
+		if FS == null:
+			FS = load("res://scripts/finish_street.gd")
+		return FS
 const CP = preload("res://scripts/classic_props.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 

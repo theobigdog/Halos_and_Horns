@@ -15,8 +15,17 @@ extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
-const MS = preload("res://scripts/medieval_shapes.gd")
-const TS = preload("res://scripts/tool_shapes.gd")
+static var MS: GDScript:
+	get:
+		if MS == null:
+			MS = load("res://scripts/medieval_shapes.gd")
+		return MS
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var TS: GDScript:
+	get:
+		if TS == null:
+			TS = load("res://scripts/tool_shapes.gd")
+		return TS
 
 const KINDS := {"outhouse": "Outhouse (walk-in)"}
 const LOOKS := ["Weathered gray boards", "Barn red, white trim", "Whitewash, blue door", "Hellish: charred, red door",
@@ -405,7 +414,7 @@ static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
 	var nf := 5 if W < 1.2 else 7
 	for i in nf:
 		var hw := (W - 0.09) * 0.5 / nf
-		var r := MS._h(i, 0.7)
+		var r: float = MS._h(i, 0.7)
 		_plank(_st(k, "x_beam"), Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3((2.0 * i + 1.0 - nf) * hw, y0 + 0.014, 0)), -hw + 0.002, hw - 0.002, -D * 0.5 + 0.004, D * 0.5 - 0.03, D * 0.5 - 0.03, TH, bare.darkened(0.18 + 0.12 * r), bare.darkened(0.4), r)
 	# corner posts
 	for sx: float in [-1.0, 1.0]:
@@ -421,7 +430,7 @@ static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var face := Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (W - TH) * 0.5, 0, 0))
 		for i in ns:
-			var r := MS._h(i + 10.0 * sx, 0.31)
+			var r: float = MS._h(i + 10.0 * sx, 0.31)
 			board.call(face, D * (float(i) / ns - 0.5), D * (float(i + 1) / ns - 0.5), foot - 0.02 * r, E - 0.012, E - 0.012, r)
 	var hx := W * 0.5 - TH - 0.001
 	var rear := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -(D - TH) * 0.5))
@@ -429,7 +438,7 @@ static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
 	for i in nb:
 		var a := lerpf(-hx, hx, float(i) / nb)
 		var b := lerpf(-hx, hx, float(i + 1) / nb)
-		var r := MS._h(i, 0.83)
+		var r: float = MS._h(i, 0.83)
 		board.call(rear, a, b, foot - 0.02 * r, _roof(o, a) - 0.014, _roof(o, b) - 0.014, r)
 	var front := Transform3D(Basis(), Vector3(0, 0, (D - TH) * 0.5))
 	for sx: float in [-1.0, 1.0]:
@@ -437,7 +446,7 @@ static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
 		for i in n:
 			var a := lerpf(dw * 0.5, hx, float(i) / n) * sx
 			var b := lerpf(dw * 0.5, hx, float(i + 1) / n) * sx
-			var r := MS._h(i + 3.0 * sx, 0.57)
+			var r: float = MS._h(i + 3.0 * sx, 0.57)
 			board.call(front, minf(a, b), maxf(a, b), foot - 0.02 * r, _roof(o, minf(a, b)) - 0.014, _roof(o, maxf(a, b)) - 0.014, r)
 	var top := y0 + dh
 	var no := 4 if W < 1.2 else 6
@@ -485,7 +494,7 @@ static func _roofing(k: Dictionary, o: Dictionary, look: int, bare: Color) -> vo
 		for r in rows:
 			var x := -hz - 0.012 - 0.5 * wide * float(r % 2)
 			for i in n + 2:
-				var h := MS._h(i + r * 17.0 + 40.0 * sx, 0.45)
+				var h: float = MS._h(i + r * 17.0 + 40.0 * sx, 0.45)
 				var a := maxf(x, -hz - 0.012)
 				x += wide * lerpf(0.86, 1.14, h)
 				var b := minf(x, hz + 0.012)
@@ -493,12 +502,12 @@ static func _roofing(k: Dictionary, o: Dictionary, look: int, bare: Color) -> vo
 					continue
 				if look != 1 and h > 0.965 and r > 0 and r < rows - 1:   # (one has blown off)
 					continue
-				var y := -0.03 + r * ex + 0.022 * (MS._h(i * 3.0 + r, 0.9) - 0.5) - (0.03 if h < 0.06 else 0.0)
+				var y: float = -0.03 + r * ex + 0.022 * (MS._h(i * 3.0 + r, 0.9) - 0.5) - (0.03 if h < 0.06 else 0.0)
 				var c := shingle.lightened(0.16 * h) if h > 0.4 else shingle.darkened(0.6 * (0.4 - h))
 				if look != 3:   # moss, down where it stays wet
 					c = c.lerp(Color(0.3, 0.38, 0.17), 0.55 * smoothstep(0.55, 0.95, MS._h(i * 1.7 + r * 5.0, 0.21)) * (1.0 - 0.7 * float(r) / rows))
-				var askew := 0.1 * (MS._h(i + r * 7.0, 0.77) - 0.5) + (0.12 if h < 0.06 else 0.0)
-				_shingle(_st(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, askew), Vector3((a + b) * 0.5, y, 0.01)), (b - a) * 0.5 - 0.002, minf(ex * 1.45, run - y - 0.004), 0.017 + 0.006 * h, c, h)
+				var askew: float = 0.1 * (MS._h(i + r * 7.0, 0.77) - 0.5) + (0.12 if h < 0.06 else 0.0)
+				_shingle(_st(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, askew), Vector3((a + b) * 0.5, y, 0.01)), (b - a) * 0.5 - 0.002, minf(ex * 1.45, run - y - 0.004), 0.017 + 0.006 * h, c, h, r * 2 + i % 2, a < -hz + 0.03 or b > hz - 0.03)
 		# the barge boards, front and back
 		var bw := 0.1 if big else 0.075
 		for sz: float in [-1.0, 1.0]:
@@ -513,8 +522,12 @@ static func _roofing(k: Dictionary, o: Dictionary, look: int, bare: Color) -> vo
 
 
 # A split shingle: `long` from its thick foot at the origin, `hw` half wide, lying on y = up the slope, facing +z.
-static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, th: float, col: Color, seed: float) -> void:
-	var q := func(x: float, y: float, z: float, c: Color) -> Array: return [xf * Vector3(x, y, z), c, Vector2(x, y)]
+# Its underside is drawn only where it stands out past the roof board: the foot of the lowest row, and all of the last ones along the
+# gable (verge). Each lies a hair higher than its neighbors (place: the row * 2, + 1 for every other one in it): in one plane they
+# flickered.
+static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, th: float, col: Color, seed: float, place: int, verge: bool) -> void:
+	var lift := 0.0003 * (place % 4)
+	var q := func(x: float, y: float, z: float, c: Color) -> Array: return [xf * Vector3(x, y, z + lift), c, Vector2(x, y)]
 	var foot := col.darkened(0.3)
 	FK.grp(st, seed)
 	FK.quad(st, q.call(-hw, 0.0, th, col), q.call(hw, 0.0, th, col), q.call(hw, long, 0.002, col), q.call(-hw, long, 0.002, col), xf.basis.z)
@@ -523,8 +536,10 @@ static func _shingle(st: SurfaceTool, xf: Transform3D, hw: float, long: float, t
 	for s: float in [-1.0, 1.0]:
 		FK.grp(st, seed)
 		FK.tri(st, q.call(s * hw, 0.0, 0.0, foot), q.call(s * hw, 0.0, th, foot), q.call(s * hw, long, 0.0, foot), xf.basis.x * s)
-	FK.grp(st, seed)   # (its underside, seen past the eaves)
-	FK.quad(st, q.call(-hw, 0.0, 0.0, foot), q.call(hw, 0.0, 0.0, foot), q.call(hw, long, 0.0, foot), q.call(-hw, long, 0.0, foot), -xf.basis.z)
+	if place < 2 or verge:
+		var on := long if verge else minf(long, 0.09)
+		FK.grp(st, seed)
+		FK.quad(st, q.call(-hw, 0.0, 0.0, foot), q.call(hw, 0.0, 0.0, foot), q.call(hw, on, 0.0, foot), q.call(-hw, on, 0.0, foot), -xf.basis.z)
 
 
 # The door, its hinge line on y at the origin, shut: boards, two battens and a brace, the moon, straps, a pull and a button.
@@ -541,7 +556,7 @@ static func _door(k: Dictionary, o: Dictionary, col: Color, bare: Color) -> void
 	for i in n:
 		var a := pw * i + 0.0015
 		var b := pw * (i + 1) - 0.0015
-		var r := MS._h(i, 0.66)
+		var r: float = MS._h(i, 0.66)
 		var c := col.darkened(0.16 * (1.0 - r))
 		if i == n / 2:
 			_holed(st, Transform3D(Basis(), Vector3(0, 0, z)), Rect2(a, 0.0, b - a, h), _moon(Vector2((a + b) * 0.5, h - 0.24 - mr), minf(mr, pw * 0.42)), TH, c, back, r)
@@ -592,7 +607,7 @@ static func _bench(k: Dictionary, o: Dictionary, bare: Color) -> void:
 	var plank := _st(k, "x_plank")
 	for i in 3:
 		var high := (s - TH - 0.004) / 3.0
-		var r := MS._h(i, 0.3)
+		var r: float = MS._h(i, 0.3)
 		_plank(plank, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0, y0, zf - 0.03)), -high * (i + 1) + 0.003, -high * i, -hx, hx, hx, TH, pale.darkened(0.12 + 0.12 * r), bare.darkened(0.6), r, true)
 	var hole := PackedVector2Array()
 	for i in 28:

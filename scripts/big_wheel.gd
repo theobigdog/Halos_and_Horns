@@ -294,9 +294,13 @@ static func _step(i: int) -> Vector3:
 # ---------------------------------------------------------------- the model
 # (its shapes and paint: big_wheel_model.gd)
 
-const Model = preload("res://scripts/big_wheel_model.gd")
+static var Model: GDScript:   # (read with the first one that is built: rides.gd is read before the menu)
+	get:
+		if Model == null:
+			Model = load("res://scripts/big_wheel_model.gd")
+		return Model
 
-static var _made := {}   # "look|radius" -> {the meshes}
+static var _made := {}   # "look|radius" -> {the meshes} (kept on disk: map_cache.gd)
 
 
 # Puts it all under `root`. Gives back how worn its paint is (rides.gd recolor).
@@ -305,9 +309,9 @@ func build(look: int, root: Node3D, tint) -> float:
 	var wear: float = Model.WEAR[_look]
 	var key := "%d|%.2f" % [_look, radius]
 	if not _made.has(key):
-		if _made.size() > 24:   # (pulled about in Creative: don't keep every size it ever had)
+		if _made.size() > 96:   # (pulled about in Creative: don't keep every size it ever had)
 			_made.clear()
-		var model := Model.new(self, _look)
+		var model: RefCounted = Model.new(self, _look)
 		_made[key] = {"base": model.base_mesh(), "wheel": model.wheel_mesh(), "cabin": model.cabin_mesh(), "lamps": model.lamps()}
 	var made: Dictionary = _made[key]
 	var base := MeshInstance3D.new()
@@ -348,9 +352,11 @@ func _bulbs(spots: Array) -> MultiMeshInstance3D:
 	mm.use_custom_data = true
 	mm.mesh = Model.G.bulb_mesh(0.05)
 	mm.instance_count = spots.size()
+	var to: RefCounted = load("res://scripts/multi_fill.gd").of(mm)   # (all in one go: without a window the engine forgets places given one by one)
 	for i in spots.size():
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY if spots[i][0].z > 0.0 else Basis(Vector3.UP, PI), spots[i][0]))   # (z: out of the wheel)
-		mm.set_instance_custom_data(i, Color(spots[i][1], spots[i][2], 0, 0))
+		to.set_instance_transform(i, Transform3D(Basis.IDENTITY if spots[i][0].z > 0.0 else Basis(Vector3.UP, PI), spots[i][0]))   # (z: out of the wheel)
+		to.set_instance_custom_data(i, Color(spots[i][1], spots[i][2], 0, 0))
+	to.done()
 	var out := MultiMeshInstance3D.new()
 	out.name = "Bulbs"
 	out.multimesh = mm

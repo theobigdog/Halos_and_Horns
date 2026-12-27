@@ -34,6 +34,7 @@ const Fire = preload("res://scripts/fire.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Stage = preload("res://scripts/title_stage.gd")
 const OpenWings = preload("res://scripts/open_wings.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 const EVERY := Vector2(45.0, 90.0)   # seconds from one run's start to the next
 const FIRST_AT := 14.0               # the first, after the menu shows
@@ -270,7 +271,12 @@ func _menu_up() -> bool:
 func _process(delta: float) -> void:
 	_t += delta
 	if _warm >= 0 and _built(angel) and _built(demon):
-		_warm_up()
+		if _unseen:
+			FirstDraw.hide(self)   # (and whatever the fire and the dust have brought since)
+		elif _warm == 0 and DisplayServer.get_name() != "headless" and not FirstDraw.known("title chase"):
+			_warm_slowly()
+		elif not _slow:
+			_warm_up()
 		return
 	if spread_wings and _built(angel):
 		OpenWings.prepare(angel)
@@ -529,42 +535,72 @@ func _set_alpha(b: Node3D, a: float) -> void:
 # first use (a stall of a frame or more) happens now and not halfway through a run.
 func _warm_up() -> void:
 	_warm += 1
-	var spot := Stage.from_chapel(2.5, 3.3)
-	spot.y = Stage.ground_y(spot)
 	if _warm == 1:
-		for b in [angel, demon]:
-			_geo[b] = b.find_children("*", "GeometryInstance3D", true, false)
-			_alpha[b] = -1.0
-			b.process_mode = Node.PROCESS_MODE_INHERIT
-			b.position = spot + Vector3(0.0, 0.0, 0.5 if b == angel else -0.4)
-			_set_alpha(b, 0.5)
-		_flame_holder.position = spot
-		_flames.emitting = true
-		var f := Fire.new()
-		f.from = spot + Vector3.UP
-		f.to = spot
-		f.flight_time = 0.06
-		f.vel = (f.to - f.from) / 0.06 + Vector3.UP * 0.5 * Skills.FIRE_GRAVITY * 0.06
-		f.radius = 0.3
-		f.life_time = 0.6
-		add_child(f)
-		_quiet(f)
-		var p := Projectile.new()
-		p.kind = kind
-		p.color = Blessings.color(kind)
-		p.visual_only = true
-		p.showcase = true
-		p.damage = 0
-		p.position = spot + Vector3.UP
-		add_child(p)
-		p.call("_impact_look", spot + Vector3.UP, Vector3.UP, true)
-		p.queue_free()
-		Effects.dust(self, spot, 0.5, 8)
+		_warm_things(0.5)
 	elif _warm == 6:
 		for b in [angel, demon]:
 			_set_alpha(b, 1.0)
 	elif _warm >= 12:
-		_warm = -1
-		_flames.emitting = false
-		for b in [angel, demon]:
-			_rest(b)
+		_warm_done()
+
+
+# The first time this PC shows any of it, none of its pipelines are there: all at once they held the menu for 8 s (Dec 25). So all of
+# it goes in unseen and burns out while the background makes them, and only then it is shown, a part a frame.
+var _slow := false
+var _unseen := false
+
+func _warm_slowly() -> void:
+	_warm = 1
+	_slow = true
+	for alpha: float in [0.5, 1.0]:
+		_unseen = true
+		_warm_things(alpha)
+		FirstDraw.hide(self)
+		await get_tree().create_timer(1.5).timeout
+		await FirstDraw.settle(null, 20000, true)
+		_unseen = false
+		await FirstDraw.reveal([angel, demon, _flame_holder], null)
+	_slow = false
+	if can_process() and _menu_up():
+		FirstDraw.now_known("title chase")
+	_warm_done()
+
+
+func _warm_done() -> void:
+	_warm = -1
+	_flames.emitting = false
+	for b in [angel, demon]:
+		_rest(b)
+
+
+func _warm_things(alpha: float) -> void:
+	var spot := Stage.from_chapel(2.5, 3.3)
+	spot.y = Stage.ground_y(spot)
+	for b in [angel, demon]:
+		_geo[b] = b.find_children("*", "GeometryInstance3D", true, false)
+		_alpha[b] = -1.0
+		b.process_mode = Node.PROCESS_MODE_INHERIT
+		b.position = spot + Vector3(0.0, 0.0, 0.5 if b == angel else -0.4)
+		_set_alpha(b, alpha)
+	_flame_holder.position = spot
+	_flames.emitting = true
+	var f := Fire.new()
+	f.from = spot + Vector3.UP
+	f.to = spot
+	f.flight_time = 0.06
+	f.vel = (f.to - f.from) / 0.06 + Vector3.UP * 0.5 * Skills.FIRE_GRAVITY * 0.06
+	f.radius = 0.3
+	f.life_time = 0.6
+	add_child(f)
+	_quiet(f)
+	var p := Projectile.new()
+	p.kind = kind
+	p.color = Blessings.color(kind)
+	p.visual_only = true
+	p.showcase = true
+	p.damage = 0
+	p.position = spot + Vector3.UP
+	add_child(p)
+	p.call("_impact_look", spot + Vector3.UP, Vector3.UP, true)
+	p.queue_free()
+	Effects.dust(self, spot, 0.5, 8)

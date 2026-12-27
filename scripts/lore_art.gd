@@ -60,8 +60,7 @@ func show_picture(what: String) -> void:
 		_edge = _make_view()
 		_edge.get_child(0).only_ground = true
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
+		_shader = load("res://scripts/shader_ahead.gd").of(CODE)
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader
 	mat.set_shader_parameter("cut", _edge != null)

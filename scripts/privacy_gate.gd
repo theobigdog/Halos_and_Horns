@@ -158,11 +158,18 @@ class Bake:
 		return m
 
 
+# Where the grain of a rod starts is drawn by lot: with a seed, every start of the game makes the same gate.
+static func _maker(what: String, id: String, look: int) -> Tent.Make:
+	var m := Tent.Make.new()
+	m.rng.seed = hash("%s|%s|%d" % [what, id, look])
+	return m
+
+
 # [frame, its iron, leaf, its iron] (a fixed gate's leaf is in the first two).
 static func _draw(id: String, look: int) -> Array:
 	var push := id == PUSH
 	var frame := Bake.new()
-	var iron := Tent.Make.new()
+	var iron := _maker("iron", id, look)
 	# the posts, and (fixed) a strip down each that the leaf shuts against
 	var post := Fence._post_mesh(TALL, 1.0, 1.0, look == Fence.SLATS, 0.0).surface_get_arrays(0)
 	for i: int in 2:
@@ -172,7 +179,7 @@ static func _draw(id: String, look: int) -> Array:
 			var strip := Fence._plate(0.05, 0.0, TOP + 0.012, 0.018, 0.003, 0.0).surface_get_arrays(0)
 			frame.add(strip, Transform3D(Basis(), Vector3((i * 2 - 1) * 0.681, 0, 0.0755)), Color(0.97, 0.95, 0.93), Color(11.0 + 4.0 * i, 2.0, 0.0, 1.0))
 	var leaf := Bake.new() if push else frame
-	var fittings := Tent.Make.new() if push else iron
+	var fittings := _maker("fittings", id, look) if push else iron
 	var y := _leaf(leaf, look, push, Transform3D(Basis(), Vector3(0.0, LIFT, 0.0)) if push else _turned(id) * Transform3D(Basis(), Vector3(-EDGE, LIFT, 0.0)))
 	if push:
 		_socket(iron)
@@ -244,7 +251,7 @@ static func _leaf(out: Bake, look: int, push: bool, at: Transform3D) -> Array:
 			out.add(a, place * (e[1][i] as Transform3D), e[2][i], e[3][i])
 	out.add(b.beams.mesh().surface_get_arrays(0), place)
 	if push:   # the heel: a round pole the leaf turns on
-		var pole := Tent.Make.new()
+		var pole := _maker("pole", PUSH, look)
 		pole.turned([[0.0, 0.0], [HEEL - 0.004, 0.0], [HEEL - 0.004, 0.0], [HEEL, 0.004], [HEEL, 0.004], [HEEL, p.top], [HEEL, p.top], [HEEL - 0.004, p.top + 0.004], [HEEL - 0.004, p.top + 0.004], [0.0, p.top + 0.006]],
 				Transform3D(), Color.WHITE, 20)
 		for i in pole.v.size():
@@ -408,8 +415,7 @@ static func material(style: int) -> ShaderMaterial:
 	var key := "%d|%s|%s" % [wood, nailed, plain]
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = Fence.SHADER.replace("own = INSTANCE_CUSTOM;", "own = CUSTOM0;")
+			_shader = load("res://scripts/shader_ahead.gd").of(Fence.SHADER.replace("own = INSTANCE_CUSTOM;", "own = CUSTOM0;"))
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("wood", wood)
@@ -459,8 +465,7 @@ static var _iron: ShaderMaterial
 
 static func iron_material() -> ShaderMaterial:
 	if _iron == null:
-		var s := Shader.new()
-		s.code = IRON
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(IRON)
 		_iron = ShaderMaterial.new()
 		_iron.shader = s
 	return _iron

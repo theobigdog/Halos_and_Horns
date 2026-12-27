@@ -307,8 +307,7 @@ void fragment() {
 
 static func material(m: String) -> ShaderMaterial:
 	if not _mats.has(m):
-		var sh := Shader.new()
-		sh.code = SNOW if m == "snow" else GROWN
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SNOW if m == "snow" else GROWN)
 		var mat := ShaderMaterial.new()
 		mat.shader = sh
 		_mats[m] = mat

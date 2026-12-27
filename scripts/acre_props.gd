@@ -3,7 +3,12 @@
 # acre_shapes.gd. The stone is the graveyard's own limestone (flora_graves.gd); the structures of the set are acre_pieces.gd's.
 extends RefCounted
 
-const Shapes = preload("res://scripts/acre_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Shapes: GDScript:
+	get:
+		if Shapes == null:
+			Shapes = load("res://scripts/acre_shapes.gd")
+		return Shapes
 
 # id: [label, size, its palette sections]
 const SPECS := {

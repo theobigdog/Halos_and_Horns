@@ -31,6 +31,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
+const Shoved = preload("res://scripts/shoved.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the host works it out, Dec 13)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: the host works them out, Dec 17)
@@ -446,6 +447,64 @@ func _silent(id: int) -> bool:
 	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
 
 
+# Somebody in the round whose game says nothing any more (Dec 26: one hung in the air over Last Call for 43 s, there to be
+# hit, till the relay gave up on him). After QUIET_FOR s they are set down on the ground under them; after LET_GO_AFTER s the
+# round goes on without them. Their place is kept, as for a crash: whoever joins again in the same round is who they were.
+const LET_GO_AFTER := 15.0       # s (a first guess: a game that builds something big can stand still for some seconds)
+const LET_GO := "Your game stood still for a while, so the others went on without you. Join again: your place in the round is kept."
+
+
+func _tick_silent() -> void:
+	if not phase in ["hiding", "hunting"]:
+		return
+	for id in peers.keys():
+		var rec: Dictionary = peers[id]
+		if not rec["in_round"] or rec.get("loading", false) or rec.has("let_go"):
+			continue
+		if not _silent(id) or now() - float(rec["last_time"]) < QUIET_FOR:
+			rec.erase("set_down")
+			continue
+		if not rec.has("set_down"):
+			rec["set_down"] = true
+			_set_down(id, rec)
+		if now() - float(rec["heard_at"]) > LET_GO_AFTER:
+			rec["let_go"] = true
+			print("[host] nothing from %s for %.0f s: the round goes on without them" % [rec["name"], now() - float(rec["heard_at"])])
+			_put_out(id, LET_GO)
+			_on_peer_disconnected(id)   # (at once: by address the line itself is only given up on after DIRECT_DROP_MS)
+			return
+
+
+# (as a prop would fall; one that hangs stays where it hangs)
+func _set_down(id: int, rec: Dictionary) -> void:
+	var form: String = rec.get("form", "")
+	if form != "" and PropLib.is_fixed(form):
+		return
+	var ground: Vector3 = main.ground_below(rec["pos"], [remotes.get(rec["eid"])])
+	if rec["pos"].y - ground.y < 0.3 or _side_held(rec):
+		return
+	rec["flying"] = false
+	_place(rec, ground)
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].apply_state(ground, rec["yaw"], form, rec["role"])
+	s_correct.rpc_id(id, ground)   # (their game hears of it should it wake up)
+
+
+# Somebody who looks like a prop and stands half over an edge, their middle past it: is their side still on it? The prop itself would stay
+# there then (knock.gd floor_here). (Their middle alone went down the step, into its side: Dec 26.)
+func _side_held(rec: Dictionary) -> bool:
+	var form: String = rec.get("form", "")
+	var r = remotes.get(rec["eid"])
+	if not is_instance_valid(r) or not PropLib.TYPES.has(form):
+		return false
+	var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
+	var mid := Vector3.UP * PropLib.height(form) * 0.5
+	var k := Shoved.stand_in(r, form, rec["pos"], rec["yaw"], pose.basis, (pose * mid - mid).y)
+	var held: bool = rec["pos"].y - k.floor_here() < 0.3
+	k.prop.free()
+	return held
+
+
 # Somebody came in with a secret whose owner was heard of a moment ago: a crash we can't have noticed yet, or a second
 # copy of the game with the first still in it. A few seconds tell.
 func _tick_door() -> void:
@@ -485,8 +544,8 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		rec["name"] = _clean_name(rec["name"])   # (somebody else may have it by now)
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
-	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until",
-			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at"]:
+	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until", "sent",
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go"]:
 		rec.erase(k)
 	rec["ready"] = false
 	rec["heard_at"] = now()
@@ -556,6 +615,8 @@ func _as_they_were(id: int) -> Dictionary:
 func _how_gone(rec: Dictionary, relay_says: String) -> String:
 	if rec.has("kicked"):
 		return "kicked"
+	if rec.has("let_go"):
+		return "lost"
 	if multiplayer.multiplayer_peer is RelayPeer:
 		return "left" if relay_says == "left" else "lost"
 	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
@@ -609,6 +670,8 @@ func _on_peer_disconnected(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_kicked(message: String) -> void:
+	if message == LET_GO:
+		_my_place.let_go()   # (still ours: joining again gives it back)
 	main.online_disconnected(message)
 
 
@@ -849,7 +912,8 @@ func _check_still_demons() -> void:
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		# (not in a test round from Creative: Ted, Dec 14, "When in test mode, please turn off the automated demon-taunting")
-		if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "demon":
+		# (nor while their game is still making the map: they can't move, and a shout every 30 s led the angels to them. Dec 26)
+		if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "demon" or _away_loading(rec):
 			rec.erase("still_pos")
 			continue
 		var pos: Vector3 = rec["pos"]
@@ -927,8 +991,12 @@ func can_start() -> bool:
 
 # A round used to start while a player's game was still building the map (a minute or more the first time on a slow PC):
 # their body stood there as an easy catch, and in the Dec 19 playtest most drops came right then. Now it waits for them,
-# LOADERS_WAIT at most; Start pressed again goes ahead without waiting (they join in when they're done, as before).
+# LOADERS_WAIT at most; Start pressed again goes ahead without waiting. Whoever isn't done by then sits out till their map is there and
+# comes in as an angel, as anybody does who joins in the middle (Dec 26: they stood there all the same, for up to 156 s: an easy
+# catch, or the only angel). With only one player ready there is no round without them: it goes on waiting, and if the host
+# won't, they are in it from the start.
 const LOADERS_WAIT := 60.0
+const LOADING_MOST := 240.0      # s (a first guess): longer than this nobody is taken for still loading (_away_loading)
 var _start_by := 0.0             # a round is waiting for players still loading: it starts by then (0 = none waiting)
 
 
@@ -941,13 +1009,28 @@ func _loaders(within := INF) -> int:
 	return n
 
 
+func _all_there() -> Array:
+	return peers.keys().filter(func(id): return not peers[id].get("loading", false))
+
+
+# In a round, and their game is still making its map: we haven't heard one step of theirs since it was sent.
+func _away_loading(rec: Dictionary) -> bool:
+	return rec.get("loading", false) and not rec.get("moving", false) and now() - float(rec.get("loading_since", 0.0)) < LOADING_MOST
+
+
+# Who is in the round that starts now.
+func _who_plays() -> Array:
+	var here := _all_there()
+	return here if here.size() >= 2 and not test_round else peers.keys()
+
+
 func _hold_for_loaders(by_itself := false) -> bool:
 	if _start_by > 0.0:
 		_start_by = 0.0
 		return false   # (pressed again, or it has waited long enough)
 	for id in _client_ids():
 		send_map(id)
-	var n := _loaders(LOADERS_WAIT if by_itself else INF)
+	var n := _loaders(LOADERS_WAIT if by_itself and _all_there().size() >= 2 else INF)
 	if n == 0:
 		return false
 	_start_by = now() + LOADERS_WAIT
@@ -964,7 +1047,7 @@ func _tick_loaders() -> void:
 		_start_by = 0.0
 		return
 	var n := _loaders()
-	if n == 0 or now() >= _start_by:
+	if n == 0 or now() >= _start_by and _all_there().size() >= 2:
 		_start_by = maxf(_start_by, 0.001)
 		start_round()
 	else:
@@ -978,6 +1061,8 @@ func c_map_ready() -> void:
 	if is_host and peers.has(id) and peers[id].get("loading", false):
 		peers[id]["loading"] = false
 		print("[host] %s has the map (%.1f s)" % [peers[id]["name"], now() - float(peers[id].get("loading_since", now()))])
+		if in_round_now() and not peers[id]["in_round"] and not solo_round:
+			_add_late_joiner(id)   # (the round didn't wait: start_round)
 
 
 # ---------- the next round by itself (Ted, Dec 21) ----------
@@ -1153,7 +1238,7 @@ func start_round(by_itself := false) -> void:
 	_gone.clear()
 	minions.clear()
 	_clear_remotes()
-	var ids := peers.keys()
+	var ids := _who_plays()
 	ids.shuffle()
 	# About one angel per three players, at least one.
 	var angel_count := maxi(1, int(round(ids.size() / 3.0)))
@@ -1193,6 +1278,10 @@ func start_round(by_itself := false) -> void:
 	for id in ids:
 		if id != 1:
 			_ensure_host_remote(id)
+	for id in _client_ids():
+		if not id in ids:
+			main.host_note("%s is still loading the map, and comes in as an angel when it's there." % peers[id]["name"])
+			s_lobby.rpc_id(id, peers.values().map(func(r): return r["name"]), phase)   # ("a round is in progress, you'll join it in a moment")
 	_broadcast_count()
 	_send_looks()
 	print("[host] round started: %d angel(s), %d demon(s)" % [angel_count, ids.size() - angel_count])
@@ -1208,7 +1297,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["hatred"] = HATRED_MAX_MIRROR   # demons start each round with full Hatred
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	rec.erase("fs_at")
-	for k in ["room", "rise", "pushed_until", "flung_until", "high_ok", "shrine_at", "late_swap"]:
+	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"]:
 		rec.erase(k)
 	rec["flying"] = false   # (their game says nothing until it has started the round: no roar left over from the last one)
 	rec["sneak"] = false
@@ -1350,19 +1439,20 @@ func s_doors(list: Array) -> void:
 # ---------- gates that swing away from whoever pushes them (Dec 23, swing_gate.gd): the host says which way ----------
 # (Where the gate stands and which way it goes is all anyone is sent: never who or what pushed it. Their names sort after
 # s_kicked, which an older game still has to understand.)
-func on_local_swing(at: Vector3) -> void:   # (never the host's: swing_gate.gd leaned)
+func on_local_swing(at: Vector3, by_decoy := false) -> void:   # (never the host's: swing_gate.gd leaned)
 	if main.in_online_round() and not is_host:
-		swing_ask.rpc_id(1, at)
+		swing_ask.rpc_id(1, at, by_decoy)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func swing_ask(at: Vector3) -> void:
+func swing_ask(at: Vector3, by_decoy := false) -> void:
 	var id := _asks_few("swing", 20.0, 80.0)
 	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
 		return
 	var g = DoorLeaf.find(get_tree(), at)
-	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
-		g.pushed_from(peers[id]["pos"], id)
+	var who: Dictionary = minions.get(id, {}) if by_decoy else peers[id]
+	if g != null and g.has_method("pushed_from") and not who.is_empty() and g.near(who["pos"]):
+		g.pushed_from(who["pos"], id)
 
 
 func say_swing(at: Vector3, way: int, only := 0, but := 0) -> void:
@@ -1400,9 +1490,13 @@ func c_power(at: Vector3) -> void:
 		_host_power(_asks_few("power", 10.0, 40.0), at)
 
 
-# The host: a prop was knocked onto a plate.
-func prop_on_plate(plate: Node3D) -> void:
-	if is_host:
+# The host: a prop was knocked onto a plate, or a decoy is on it (`own`: his own, which the others see late: _power_late. A guest's he sees late himself).
+func prop_on_plate(plate: Node3D, own := false) -> void:
+	if not is_host:
+		return
+	if own:
+		_power_late(plate)
+	else:
 		_power_now(plate)
 
 
@@ -1422,8 +1516,12 @@ func _host_power(id: int, at: Vector3) -> void:
 	if tr.is_switch():
 		_power_now(tr)
 		return
-	# (a plate: everyone sees whoever stepped on it that much late, but a knocked prop on time. It must answer both as they
-	# are seen to touch it, or it would tell a disguise from a real one)
+	_power_late(tr)
+
+
+# (a plate: everyone sees whoever stepped on it that much late, but a knocked prop on time. It must answer both as they
+# are seen to touch it, or it would tell a disguise from a real one)
+func _power_late(tr: Node3D) -> void:
 	var this_round := round_seed
 	get_tree().create_timer(SwingGate.SEEN_LATE).timeout.connect(func() -> void:
 		if is_instance_valid(tr) and is_host and round_seed == this_round and main.in_online_round():
@@ -1534,6 +1632,7 @@ func send_map(id: int) -> void:
 	peers[id]["has_map"] = print_now
 	peers[id]["loading"] = true
 	peers[id]["loading_since"] = now()
+	peers[id].erase("moving")
 	if _map_packed.is_empty():
 		_map_packed = pack_map(MapData.to_text(main.map_data))
 	s_map.rpc_id(id, _map_packed)
@@ -1552,10 +1651,17 @@ func s_map(packed: Array) -> void:
 	if m.is_empty():
 		push_warning("The host's map couldn't be read.")
 		return
-	var t := Time.get_ticks_msec()
+	_map_came = Time.get_ticks_msec()
 	if main.map_pending() or MapData.fingerprint(m) != map_print():   # (pending: only part built)
-		main.load_map(m)
-	print("[net] map: %s (%.1f s)" % [m["name"], (Time.get_ticks_msec() - t) / 1000.0])
+		main.take_map(m, text, _map_there)
+	else:
+		_map_there()
+
+
+var _map_came := 0   # (msec) when the host's last map came
+
+func _map_there() -> void:
+	print("[net] map: %s (%.1f s)" % [main.map_data["name"], (Time.get_ticks_msec() - _map_came) / 1000.0])
 	_say_map_ready()
 
 
@@ -1563,9 +1669,9 @@ func s_map(packed: Array) -> void:
 func _say_map_ready() -> void:
 	for i in 3:
 		await get_tree().process_frame
-	if is_inside_tree() and multiplayer.multiplayer_peer != null \
+	if is_inside_tree() and multiplayer.multiplayer_peer != null and not main.map_pending() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		c_map_ready.rpc_id(1)
+		c_map_ready.rpc_id(1)   # (pending: the host has sent another meanwhile, and that one is the one to be ready with)
 
 
 # A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):
@@ -1929,7 +2035,8 @@ func _set_phase(new_phase: String, seconds: float) -> void:
 				peers[id]["late_swap"] = now() + LATE_SWAP
 	main.online_phase(new_phase, seconds)
 	for id in _client_ids():
-		s_phase.rpc_id(id, new_phase, seconds)
+		if peers[id]["in_round"]:   # (whoever is still loading sits in the lobby: start_round. The word of a hunt let them walk about behind it)
+			s_phase.rpc_id(id, new_phase, seconds)
 
 
 func _end_round(message: String) -> void:
@@ -2001,7 +2108,7 @@ func _process(delta: float) -> void:
 		_ask_time(delta)
 
 
-# ---------- the host's clock (Dec 25: rides.gd, the belts and the big wheel) ----------
+# ---------- the host's clock (Dec 25: rides.gd) ----------
 # A joined game asks what it shows: a few times at once, then now and then. It says nothing with it, not even what its own clock shows:
 # a number to know the answer by. The host answers as many as an honest game would send.
 const TIME_QUICK := 5        # asks at first...
@@ -2117,6 +2224,7 @@ func _host_tick(delta: float) -> void:
 	if phase == "building":
 		_build_tick(delta)
 	_tick_dark()
+	_tick_silent()
 	_tick_door()
 	_tick_gate()
 	_tick_loaders()
@@ -2189,7 +2297,7 @@ func _states_for(viewer: int) -> Array:
 		var rec: Dictionary = peers[id]
 		if id == viewer or not rec["in_round"]:
 			continue
-		if peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and rec["role"] == "demon")):
+		if _hidden_from(viewer, id, blind):
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
@@ -2203,6 +2311,10 @@ func _states_for(viewer: int) -> Array:
 					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+func _hidden_from(viewer: int, id: int, blind: bool) -> bool:
+	return peers[viewer]["role"] == "angel" and (_is_vanished(id) or (blind and peers[id]["role"] == "demon"))
 
 
 # The row of whoever rides a belt or in a cabin says where that has them by now, and one thing more: the host's moment (a minion's as a player's).
@@ -2593,8 +2705,19 @@ func held_disguises(r: Node3D) -> Array:
 		var from: float = since.get_or_add(r.get_instance_id(), own)
 		if own > from and remotes.has(rec["eid"]):
 			# (by now, not when we last heard of them: not heard of for longer than HELD_HEARD, they may be gone)
-			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(ping_to(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
+			out.append([remotes[rec["eid"]], rec["form"], r.own(minf(maxf(at, Rides.host_now()), at + HELD_HEARD)) - from, clampf(_answer_from(id) / 1000.0, 0.0, 0.4) + main.SEEN_LATE])
 	return out
+
+
+# Host: how long till a push of ours gets to whoever that is, and we have seen it (s). 0: it is a real prop. (Us, or our own decoy: it is there at once,
+# but the others see us late. Dec 27: off a belt's rail we went 0.15 s after a real one would have.)
+func push_takes(node: Node3D) -> float:
+	if node.is_in_group("prop"):
+		return 0.0
+	if not node is RemotePlayer:
+		return main.SEEN_LATE
+	var owner := _minion_owner(node.eid)
+	return clampf(ping_to(owner if owner != 0 else peer_of(node)) / 1000.0, 0.0, 0.4) + main.SEEN_LATE
 
 
 # Host: where a ride has taken them by the moment `t`: Rides.brought's answer ({}: they don't ride).
@@ -2772,6 +2895,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
+	rec["moving"] = true   # (their game is there: _away_loading)
 	rec["sent_back"] = false
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
@@ -3317,7 +3441,9 @@ func _time_on_path(entry: Dictionary, point: Vector3) -> float:
 	return best_t if best <= 0.6 else -1.0
 
 
-# No wall, building or plain prop between the throw and the hit (players don't count).
+# No wall, building or plain prop between the throw and the hit (players don't count. Nor does an alarm cherub, Dec 26: it
+# drifts, and gets knocked about, so on the thrower's screen it is never quite where it is on ours: honest hits past one were
+# refused as "through a wall").
 func _path_clear(entry: Dictionary, t_hit: float, thrower: int, target: int) -> bool:
 	var g := Vector3(0, -entry["g"], 0)
 	var skip := []
@@ -3325,12 +3451,16 @@ func _path_clear(entry: Dictionary, t_hit: float, thrower: int, target: int) -> 
 		var node = main.player if pid == 1 else remotes.get(peers[pid]["eid"])
 		if node is CollisionObject3D:
 			skip.append(node)
+	skip.append_array(main.cherubs.values())
 	var steps := maxi(int(t_hit / 0.02), 1)
 	var prev: Vector3 = entry["origin"]
 	for i in range(1, steps + 1):
 		var tt := t_hit * i / steps - 0.03 * float(i == steps)
 		var p: Vector3 = entry["origin"] + entry["vel"] * tt + 0.5 * g * tt * tt
 		var hit: Dictionary = main._ray(prev, p, skip)
+		while not hit.is_empty() and DoorLeaf.just_shut(hit["collider"]):   # (it was still swinging where they threw)
+			skip.append(hit["collider"])
+			hit = main._ray(prev, p, skip)
 		if not hit.is_empty():
 			return false
 		prev = p
@@ -3407,7 +3537,8 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
 	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
-		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
+		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now(),
+		"pushed": 0.0, "pushed_until": 0.0}
 	_new_body(m)
 	minions[owner] = m
 	_send_looks()   # (the minion dresses like its owner)
@@ -3866,6 +3997,8 @@ func set_vanished(id: int, seconds: float) -> void:
 	# hacked game), and their copy of it disappears right away.
 	for viewer in peers:
 		if peers[viewer]["role"] != "angel":
+			if viewer != 1 and viewer != id:
+				s_vanish.rpc_id(viewer, rec["eid"], seconds, true)   # (their own side sees them still, but a door goes through them there too)
 			continue
 		if viewer == 1:
 			if remotes.has(rec["eid"]):
@@ -3886,9 +4019,13 @@ func is_unseen(node: Node) -> bool:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_vanish(eid: int, seconds: float) -> void:
+func s_vanish(eid: int, seconds: float, to_angels := false) -> void:
 	if remotes.has(eid):
-		remotes[eid].vanish(clampf(seconds, 0.0, PowerUps.vanish_time_most()))
+		seconds = clampf(seconds, 0.0, PowerUps.vanish_time_most())
+		if to_angels:
+			remotes[eid].unseen_for = seconds
+		else:
+			remotes[eid].vanish(seconds)
 
 
 func teleport_player(id: int, dest: Vector3) -> void:
@@ -4481,11 +4618,14 @@ func in_round_now() -> bool:
 
 # A player ran into a loose prop (prop >= 0) or a disguised demon (eid >= 0): the host checks they were
 # really right next to it, then shoves it.
-func request_bump(prop: int, eid: int, push: Vector3) -> void:
+# `by_decoy`: it wasn't they but their minion, walking or going with a shove.
+const OWN_DECOY := -2        # (as eid: the one they sent out themselves. Nobody is told that one's number)
+
+func request_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host:
-		_bump(1, prop, eid, push)
+		_bump(1, prop, eid, push, by_decoy)
 	else:
-		c_bump.rpc_id(1, prop, eid, push)
+		c_bump.rpc_id(1, prop, eid, push, by_decoy)
 
 
 # A player went through portal i on their own screen: the host checks they are by it (or by where it leads) and
@@ -4521,18 +4661,23 @@ func _portal(id: int, i: int) -> void:
 	main.broadcast_fx("portal", [i], id)
 
 
-@rpc("any_peer", "call_remote", "unreliable")
-func c_bump(prop: int, eid: int, push: Vector3) -> void:
+# (reliable: whoever steps over something low touches it once, and a shove that got lost on the way left it standing there. Dec 27)
+@rpc("any_peer", "call_remote", "reliable")
+func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host and push.is_finite():
-		_bump(_asks(), prop, eid, push)
+		_bump(_asks(), prop, eid, push, by_decoy)
 
 
-func _bump(id: int, prop: int, eid: int, push: Vector3) -> void:
+func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now():
 		return
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
 	var t := now()
+	if by_decoy:
+		if not minions.has(id):
+			return
+		pos = minions[id]["pos"]
 	var key := "p%d" % prop if prop >= 0 else "e%d" % eid
 	var ready: Dictionary = rec.get("bump_ready", {})
 	if ready.size() > 64:   # (made-up numbers would fill the host's memory)
@@ -4552,12 +4697,88 @@ func _bump(id: int, prop: int, eid: int, push: Vector3) -> void:
 		thing = remotes[eid]
 	elif eid == my_eid:
 		thing = main.player
-	if thing == null or (thing as Node3D).global_position.distance_to(pos) > 3.5:
+	elif minions.has(1) and eid == minions[1]["eid"]:
+		thing = main.player.minion   # (the host's own)
+	elif eid == OWN_DECOY and minions.has(id):
+		thing = main.player.minion if id == 1 else remotes.get(minions[id]["eid"])
+	if not is_instance_valid(thing) or (thing as Node3D).global_position.distance_to(pos) > 3.5:
 		return   # nowhere near it
 	if id != 1:
 		print("[bump] player %d shoved %s" % [id, key])
-	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22)
-	main.bump(thing, push.limit_length(10.0), main.player if id == 1 else remotes.get(rec["eid"]))
+	var most: float = main.BUMP_MOST
+	if by_decoy and t > float(minions[id].get("pushed_until", 0.0)):   # (it walks: no faster than what it looks like does)
+		most = PropLib.speed(minions[id]["form"]) * main.Player.BUMP_SHARE
+	var giver: Dictionary = minions[id] if by_decoy else rec
+	var body: Node = (main.player.minion if by_decoy else main.player) if id == 1 else remotes.get(giver["eid"])
+	var ours := by_decoy and eid == int(rec["eid"]) or not by_decoy and eid == OWN_DECOY   # (they and their own decoy)
+	if ours and giver.get("sent", {}).get("ours", false):   # (each off the other and on and on, as their game may say: that way they'd get no faster)
+		giver.erase("sent")
+	var passed := _passes_on(giver, push)
+	if passed > most:
+		most = passed
+		push.y = 0.0
+	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22. And nobody shoves themselves)
+	_ours = ours
+	main.bump(thing, push, body, most)
+	_ours = false
+
+
+# How fast may a shove still have somebody going who looks like a prop? What they slide into gets as hard a push from them as from that prop
+# (Dec 26: 10 at most, where a real fridge gives 14, or 30 with the Custom rule for shoves up), and no harder than it could give, whatever
+# their game says: the host knows how it sent them off, and a prop loses speed as it goes, and most of it to whatever it hits.
+const SENT_SLACK := 1.0      # s till it is taken to slow down: it may be in the air, and it takes a while to get to them and back (first guess)
+const SENT_AHEAD := 0.9      # (a cosine) no further than this off the way it was sent: any other way it has come off something first
+const SENT_LATE := 0.6       # s: how long after a shove we may still hear of what they did before it (there and back over a slow line: first guess)
+var _ours := false           # the shove being given is between somebody and their own decoy: both ends of it are their game's word
+
+func _sent_off(rec: Dictionary, impulse: Vector3) -> void:
+	var form: String = rec["form"]
+	var dv := Vector2(impulse.x, impulse.z).limit_length(main.SHOVE_MOST) * GameRules.f("knock") / PropLib.shove_mass(form)
+	if form == "" or dv.length() < 0.05:
+		return
+	var going := _still_going(rec)
+	if _ours:   # (it counts by itself, not on top of what they had: else the two could work each other up)
+		if dv.length() > going:
+			rec["sent"] = {"v": dv, "turned": false, "slows": now() + SENT_SLACK, "form": form, "ours": true}
+		return
+	var turned: bool = going > 0.0 and rec["sent"]["turned"]
+	var v := dv.normalized() * (going + dv.length()) if turned or going <= 0.0 else (rec["sent"]["v"] as Vector2).normalized() * going + dv
+	var before: Dictionary = rec.get("sent", {})
+	before.erase("before")
+	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form, "at": now(), "by": impulse, "before": before}   # (turned: which way it goes by now is anybody's guess)
+
+
+func _still_going(rec: Dictionary) -> float:
+	var s: Dictionary = rec.get("sent", {})
+	if s.is_empty() or s["form"] != rec["form"]:
+		return 0.0
+	var drag: float = main.Knock.LYING_FRICTION if PropLib.TYPES[s["form"]]["shape"] == "box" else main.Knock.ROLL_FRICTION
+	return maxf((s["v"] as Vector2).length() - drag * maxf(now() - float(s["slows"]), 0.0), 0.0)
+
+
+# The hardest push they can give what they say they have slid into, and what is left of their speed after that.
+func _passes_on(rec: Dictionary, push: Vector3) -> float:
+	var going := _still_going(rec)
+	if going <= 0.0:
+		return 0.0
+	var s: Dictionary = rec["sent"]
+	# (shoved again just now: what they slid into before that reached them we may hear of only after it, and it took nothing from the new shove)
+	if not s.get("before", {}).is_empty() and now() - float(s["at"]) < SENT_LATE:
+		var then := {"form": rec["form"], "sent": s["before"]}
+		if Vector2(push.x, push.z).length() <= _passes_on(then.duplicate(true), push) + 0.1:
+			var most := _passes_on(then, push)
+			rec["sent"] = then["sent"]
+			_sent_off(rec, s["by"])
+			rec["sent"]["at"] = s["at"]
+			return most
+	s.erase("before")
+	var keeps: float = main.Knock.BOUNCY_WALL if main.Knock.bouncy(s["form"]) > 0.0 else main.Knock.WALL_BOUNCE
+	if not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD:
+		going *= keeps
+	s["v"] = (s["v"] as Vector2).normalized() * going * keeps
+	s["turned"] = true
+	s["slows"] = maxf(float(s["slows"]), now())
+	return minf(going * PropLib.mass(s["form"]) * main.Knock.CHAIN_SHARE, main.SHOVE_MOST)
 
 
 # Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
@@ -4572,6 +4793,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	# (as far as it may slide or roll, if nothing stops it)
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	_let_push(rec, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_sent_off(rec, impulse)
 	# (a blast throws it up as well: that long in the air isn't floating)
 	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
@@ -4581,7 +4803,24 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 		s_shoved.rpc_id(id, impulse)
 
 
-# The same for a minion at a hatch it is too big for (main._push_off): its owner's game has it. false: that is no minion.
+# Something loose was shoved, there and so hard (main.gd _tell_shove, the same words for a real prop and for somebody who looks like one).
+# Whoever isn't told where somebody is (_states_for) doesn't hear of that one's shoves either.
+func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
+	var whose := peer_of(thing)
+	var is_minion: bool = whose == 0 and not thing.is_in_group("prop")
+	for id in _client_ids():
+		if peers[id]["in_round"] and not (whose != 0 and _hidden_from(id, whose, _kept_dark(id)) or is_minion and _kept_dark(id)):
+			s_fx.rpc_id(id, "shoved", [at, push])
+
+
+# ...and on every screen: is it anybody we see?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	for r in remotes.values():
+		if is_instance_valid(r):
+			r.shoved_there(at, push)
+
+
+# The same for somebody's minion: its owner's game has it. false: that is no minion of a joined player's.
 func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var owner := _minion_owner(node.eid) if node is RemotePlayer else 0
 	if owner == 0:
@@ -4589,8 +4828,8 @@ func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var m: Dictionary = minions[owner]
 	m["held_told"] = now() + HELD_TOLD
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(m["form"])
-	m["pushed"] = minf(kick * kick / (2.0 * main.Knock.ROLL_FRICTION), PUSH_MOST)
-	m["pushed_until"] = now() + main.Knock.MAX_TIME
+	_let_push(m, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_sent_off(m, impulse)
 	s_minion_shoved.rpc_id(owner, impulse)
 	return true
 
@@ -4699,6 +4938,13 @@ func ping_to(id: int) -> int:
 # Our own ping to the host (the host itself has none).
 func my_ping() -> int:
 	return 0 if is_host else ping_to(1)
+
+
+# A ping till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
+func _answer_from(id: int) -> int:
+	if multiplayer.multiplayer_peer is RelayPeer:
+		return multiplayer.multiplayer_peer.answer_from(id)
+	return ping_to(id)
 
 
 # Roster rows: name, side, ping, skills, caught-this-round, is-you, is-host.

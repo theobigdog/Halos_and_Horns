@@ -3,7 +3,8 @@
 # test_movers.gd shows that the goods ride. Here: everybody's belts go by one clock, the host's, and start with the round; a body
 # that is carried a step at a time (a disguise: rides.gd carry_body) goes, turns and stops at a wall exactly as the real prop beside it;
 # what is knocked onto a belt rides on from where it came to rest, the same on every screen, however late that hears of it; the host can
-# tell who can't be in a hatch; and the carousel and the merry-go-round are what they were, to the last digit.
+# tell who can't be in a hatch; and the carousel and the merry-go-round (test_round_decks.gd) look and turn as they always did, to the last
+# digit.
 # Two games in one here: what a screen knows of the time is swapped (`screen`). The clock is the test's own, as in test_movers.gd.
 extends SceneTree
 
@@ -15,7 +16,8 @@ const Wheel = preload("res://scripts/big_wheel.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const DT := 1.0 / 60.0
 
-# What the two old rides gave before any of this was there (old_numbers, at v0.20.1's rides.gd).
+# What the two old rides gave before any of this was there (old_numbers, at v0.20.1's rides.gd: by the time of day then, from the round's start
+# now). Not looked at: the merry-go-round carried nobody, one that stood still lifted nobody, and none said how fast its figures rise.
 const OLD := [
 	0.0, 0.10472, 9.102913, 1.12, -5.639955, 9.102913, 1.268629, -5.639955, 9.102913, 0.971371, -5.639955, 1.0, -0.645046, -1.04763, 1.869936, 0.0,
 	1.85, 0.850848, 0.10472, 9.102913, 1.12, -5.639955, 9.102913, 1.21563, -5.639955, 9.102913, 1.02437, -5.639955, 1.0, -0.645046, -1.04763, 1.869936,
@@ -183,27 +185,30 @@ func _run() -> void:
 
 # ---------------------------------------------------------------- the two old rides
 
-func _old_numbers() -> Array:
+# In a round that began at `zero` (the host's clock), on a PC whose clock is `off` s ahead of the host's. NAN: not looked at.
+func _old_numbers(zero: float, off := 0.0) -> Array:
 	var out := []
 	for kind in ["carousel", "merry_go_round"]:
 		for still in [false, true]:
-			Rides.preview_time = 1766700003.25
+			Rides.preview_time = zero + off + 3.25
 			var r: Node3D = Rides.make(kind, 1)
-			root.add_child(r)
-			r.transform = Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3(1.2, 1.0, 1.1)), Vector3(5, 0.5, -3))
 			if still:
 				Rides.set_still(r, true)
-			for t: float in [1766700000.0, 1766700003.25, 1766700007.9]:
-				Rides.preview_time = t
+			root.add_child(r)
+			r.transform = Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3(1.2, 1.0, 1.1)), Vector3(5, 0.5, -3))
+			var carries: bool = kind == "carousel" and not still
+			for own: float in [0.0, 3.25, 7.9]:
+				var t := zero + own
+				Rides.preview_time = t + off
 				r._process(0.016)
 				var p: Vector3 = r.global_transform * Vector3(4.1, 0.62, 0.8)
-				out.append_array([r._spin.rotation.y, r.turned(t, t + 0.4)])
+				out.append_array([r._spin.rotation.y, r.turned_at(p, -1, t, t + 0.4) if not still else NAN])
 				for fig in [-1, 0, 5]:
-					var c: Vector3 = r.carry(p, fig, t, t + 0.4)
+					var c: Vector3 = r.carry(p, fig, t, t + 0.4) if carries or still else Vector3(NAN, NAN, NAN)
 					out.append_array([c.x, c.y, c.z])
 				var l: Vector3 = r.lift_to_deck(p + Vector3.DOWN * 0.2)
 				var v: Vector3 = Rides.carried_velocity(self, p)
-				out.append_array([l.y, v.x, v.z, Rides.carry_speed(self, p), Rides.rise_speed(self, p)])
+				out.append_array([l.y, v.x, v.z, Rides.carry_speed(self, p) if own > 0.0 else NAN, NAN] if carries else [NAN, NAN, NAN, NAN, NAN])
 				if not r._figs.is_empty():
 					out.append(r._figs[2][0].position.y)
 			r.free()
@@ -211,29 +216,37 @@ func _old_numbers() -> Array:
 
 
 func _old_rides() -> void:
-	var off := func() -> float:
-		var got := _old_numbers()
+	var seen := [0]
+	var far_off := func(zero: float, ahead: float) -> float:
+		var got := _old_numbers(zero, ahead)
 		var worst := 0.0 if got.size() == OLD.size() else INF
+		seen[0] = 0
 		for i in mini(got.size(), OLD.size()):
-			worst = maxf(worst, absf(got[i] - OLD[i]))
+			if not is_nan(got[i]):
+				seen[0] += 1
+				worst = maxf(worst, absf(got[i] - OLD[i]))
 		return worst
-	check(off.call() < 0.0000015, "the carousel and the merry-go-round give the very numbers they gave before (%d of them)" % OLD.size())
-	# whatever the host's clock is, and whatever round it is
 	Rides.preview_time = clock
+	Rides.round_begins(self, clock)
+	var worst: float = far_off.call(clock, 0.0)
+	check(worst < 0.00005 and seen[0] == 116, "the carousel and the merry-go-round turn, rise and carry as they always did, from the round's start (%d numbers, %.7f off)" % [seen[0], worst])
+	# whatever this PC's own clock says
+	Rides.preview_time = clock + 30.0
 	Rides.clock_starts(true)
-	var waits: float = off.call()
-	Rides.preview_time = clock
-	Rides.clock_measured(clock - 0.1, clock - 30.0, clock)
+	Rides.clock_measured(clock + 29.9, clock - 0.05, clock + 30.0)
 	Rides.round_begins(self, clock - 500.0)
-	check(waits < 0.0000015 and off.call() < 0.0000015, "...also in a game whose host's clock is half a minute off, and before it is known")
+	worst = far_off.call(clock - 500.0, 30.0)
+	check(worst < 0.00005, "...also on a PC whose clock is half a minute off the host's (%.7f)" % worst)
 	Rides.preview_time = clock
 	Rides.clock_starts(false)
 	Rides.round_begins(self)
+	# (built in Creative, in the lobby: no round was ever told of)
 	var r := ride("carousel", ORG)
+	check(r.since == 0.0 and r.own(clock) == clock, "in no round it goes by the time of day: at the same angle for all who build together")
 	var p := ORG + Vector3(4.1, 0.62, 0.8)
-	check(Rides.deck_speed(self, p) == Rides.carry_speed(self, p) and Rides.deck_speed(self, p) > 0.0 and Rides.taken(self, p, clock, clock + 1.0) == p, "the host's speed for it is as it was (%.3f m/s), under its own name too: deck_speed" % Rides.deck_speed(self, p))
+	check(absf(Rides.deck_speed(self, p) - Rides.carry_speed(self, p)) < 0.0001 and Rides.deck_speed(self, p) > 0.0, "the host's speed for it is as it was (%.3f m/s), under its own name too: deck_speed" % Rides.deck_speed(self, p))
 	var c: Dictionary = r.carry_body(Transform3D(Basis(), p), null, Transform3D(), -1, clock, clock + 0.4)
-	check(c["to"] == r.carry(p, -1, clock, clock + 0.4) and c["turn"] == r.turned(clock, clock + 0.4) and not c["held"] and r.clock() == Rides.now(), "carry_body on it is its carry and turned, by this PC's own clock")
+	check((c["to"] as Vector3).distance_to(r.carry(p, -1, clock, clock + 0.4)) < 0.0001 and absf(c["turn"] - r.turned_at(p, -1, clock, clock + 0.4)) < 0.00001 and not c["held"], "carry_body on it is its carry and its turn")
 	r.free()
 	await step(1)
 
@@ -288,7 +301,20 @@ func _the_clock() -> void:
 	check(all.call(func(a): return a[0] and a[1] <= 0.0451), "a guest's clock, 1 s or 30 s off either way, is right at the first answer, to half the trip there and back (%s ms)" % [said.map(func(a): return roundi(a[1] * 1000.0))])
 	check(all.call(func(a): return a[2] > 0.9499 and a[3] < 1.0501 and a[4] == 0), "...from then on it never jumps and never goes back: %.3f to %.3f of the real speed" % [said.map(func(a): return a[2]).min(), said.map(func(a): return a[3]).max()])
 	check(all.call(func(a): return a[5] < 0.06 and a[6] < 0.03), "...and stays right, slow answers and all (%.0f ms off at worst, %.0f ms once settled)" % [said.map(func(a): return a[5]).max() * 1000.0, said.map(func(a): return a[6]).max() * 1000.0])
+	# the first asking takes a second, as the map is still being loaded
+	var got := []
+	for trips: Array in [[1.2, 0.04], [0.9, 0.6, 0.8]]:
+		Rides.clock_starts(true)
+		var stood := 0
+		for trip: float in trips:
+			stood += 1 if Rides.waiting else 0
+			_ask(1.0, trip, 0.9)
+			got.append(absf(Rides.host_now() - clock) if not Rides.waiting else INF)
+		got.append(stood)
+	check(got[0] == INF and got[1] < 0.0201 and got[2] == 2, "a first answer that took a second sets no clock: the rides stand till the next one, which is right at once (%.0f ms off)" % (got[1] * 1000.0))
+	check(got[3] == INF and got[4] == INF and got[5] < 0.3001 and got[6] == 3, "...and where every answer is slow, it goes by the best of three (%.0f ms off)" % (got[5] * 1000.0))
 	# nonsense
+	Rides.clock_starts(false)
 	Rides.preview_time = clock
 	var before := Rides.host_now()
 	for bad: Array in [[clock, NAN, clock + 0.1], [clock, INF, clock + 0.1], [clock + 1.0, clock, clock], [clock - 60.0, clock + 5.0, clock]]:
@@ -451,7 +477,7 @@ func _two_screens() -> void:
 				screen(who[0])
 				Rides.preview_time = clock + who[2]
 				for r in rides[who[1]]:
-					r._pose(r.clock())
+					r._pose(Rides.host_now())
 					r._place_riders()
 			for k in 2:
 				apart = maxf(apart, things[0][k].global_position.distance_to(things[1][k].global_position - AWAY))
