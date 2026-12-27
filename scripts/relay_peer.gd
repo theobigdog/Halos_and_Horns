@@ -196,7 +196,7 @@ func _receive(from: int, bytes: PackedByteArray, channel: int) -> void:
 		_heard[from] = Time.get_ticks_msec()
 	match bytes[0]:
 		GAME:
-			if bytes.size() >= 2 and _status == CONNECTION_CONNECTED:
+			if bytes.size() > 2 and _status == CONNECTION_CONNECTED:
 				_inbox.append([from, bytes.slice(2), bytes[1], channel])
 		PING:
 			if bytes.size() == 5:
