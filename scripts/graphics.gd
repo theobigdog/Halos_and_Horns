@@ -218,8 +218,7 @@ static var _sky_shaders := {}
 static func sky_shader(q: int) -> Shader:
 	var res := "quarter" if q <= 0 else "half"
 	if not _sky_shaders.has(res):
-		var sh := Shader.new()
-		sh.code = SKY_SHADER.replace("%RESU%", res.to_upper()).replace("%RES%", res)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SKY_SHADER.replace("%RESU%", res.to_upper()).replace("%RES%", res))
 		_sky_shaders[res] = sh
 	return _sky_shaders[res]
 
@@ -476,6 +475,7 @@ const SnowedLook = preload("res://scripts/snowed_look.gd")
 # A map with a light of its own (map key "mood", Dec 23: map_moods.gd); main.gd sets it before the time and the weather. "" = the game's own.
 var mood := ""
 var _mist := Color(1.0, 0.85, 0.85)   # the light shafts' haze (High)
+var _mist_thick := 1.0                # (how much of it there is: a mood's, map_moods.gd)
 const MapMoods = preload("res://scripts/map_moods.gd")
 
 
@@ -584,7 +584,8 @@ func _apply_look(t: Dictionary) -> void:
 		t = MapMoods.look(mood, time_of_day, day_cycle, t)
 	if snowed and weather == "snow":
 		t = SnowedLook.light(t)
-	if scenery_hell:
+	var own_hell: bool = scenery_hell and _sky_share() <= 0.0 and MapMoods.own_sky(mood, time_of_day, day_cycle)   # (a mood that keeps its own colors over the hellscape)
+	if scenery_hell and not own_hell:
 		t = _hellish(t, hell_look)
 		w = w.duplicate()
 		w["clouds"] = maxf(w["clouds"], 0.85)
@@ -601,10 +602,12 @@ func _apply_look(t: Dictionary) -> void:
 	load("res://scripts/perf.gd").reach(self)
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
-	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
+	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell and not own_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
+	_mist_thick = t.get("mist_thick", 1.0)
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.adjustment_saturation = 1.1
 	env.ambient_light_sky_contribution = 0.85
 	env.ambient_light_color = Color.BLACK
@@ -613,6 +616,11 @@ func _apply_look(t: Dictionary) -> void:
 		env.ambient_light_color = Color.BLACK.lerp(BrightDays.LOOKS[sky]["shade"], own)
 		fill.light_color = BrightDays.mix(sky, "fill", fill.light_color, own)
 		env.adjustment_saturation = lerpf(1.1, BrightDays.LOOKS[sky]["saturation"], own)
+	elif t.has("shade"):   # (a mood for indoors, map_moods.gd: the rooms have a light of their own, whatever color the sky outside is)
+		env.ambient_light_sky_contribution = t["sky_light"]
+		env.ambient_light_color = t["shade"]
+		fill.light_color = t["fill_color"]
+		fill.light_specular = 0.0   # (it stood on a polished floor like a beam, with no window there)
 	sky_mat.set_shader_parameter("cumulus", BrightDays.cumulus(sky, weather, w, own) if own > 0.0 else 0.0)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:
@@ -629,6 +637,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25)
 	env.fog_light_color = t["fog"]
 	env.fog_density = 0.0045 * w["fog"]
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if t.get("mirror", true) else Environment.REFLECTION_SOURCE_DISABLED   # (map_moods.gd)
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
 	gloom_light = [t, w, scenery_hell]   # (how much daylight a darkhouse can drink. Not read for this: it brings the whole darkhouse, 1 s of every start)
@@ -718,8 +727,7 @@ func _make_fall(kind: String) -> void:
 	_fall.custom_aabb = AABB(Vector3(-1000, -1000, -1000), Vector3(2000, 2000, 2000))
 	_fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fall_mat = ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = FALL_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(FALL_SHADER)
 	_fall_mat.shader = sh
 	if kind == "rain":
 		_fall_mat.set_shader_parameter("speed", 16.0)
@@ -787,7 +795,7 @@ func apply(level: int) -> void:
 	env.ssil_enabled = quality >= 2
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2
-	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.volumetric_fog_albedo = _mist
 	env.volumetric_fog_anisotropy = 0.5
 	env.volumetric_fog_length = 48.0

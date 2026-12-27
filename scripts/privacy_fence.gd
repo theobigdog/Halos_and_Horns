@@ -806,8 +806,7 @@ static var _mats := {}      # name -> its material (map_cache.gd MATERIALS)
 static func material(name: String) -> ShaderMaterial:
 	if not _mats.has(name):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var bits := name.split("|")
 		var y := bits[2].split_floats(",")
 		var m := ShaderMaterial.new()

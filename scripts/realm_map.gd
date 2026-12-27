@@ -871,23 +871,7 @@ func _make_card() -> void:
 	pic.size = Vector2(pw, roundf(pw * Art.WIDE.y / Art.WIDE.x))
 	pic.position = Vector2(roundf((wide - pw) * 0.5), 38.0)
 	pane.add_child(pic)
-	var show := func():
-		pic.pic = "cards/%s_%d" % [at["id"], _pic + 1]
-		pic.caption = words[Data.CAPTION + _pic] if words.size() > Data.CAPTION + _pic else ""
-		pic.queue_redraw()
-	show.call()
-	for side in [["prev", 8.0], ["next", pw - 8.0 - 34.0]]:
-		var b := Art.button("", func():
-			_pic = 1 - _pic
-			show.call())
-		Art.dress(b, false, 15, Vector2(6, 6), 17)
-		b.icon = Art.mark(side[0], 44)
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.tooltip_text = "The other picture"
-		b.size = Vector2(34, 34)
-		b.position = Vector2(side[1], roundf(pic.size.y * 0.5 - 17.0))
-		pic.add_child(b)
+	two_pictures(pic, at["id"], words, _pic, func(n): _pic = n)
 	var shut := Art.button("", unpick)
 	Art.dress(shut, false, 15, Vector2(6, 6), 17)
 	shut.icon = Art.mark("close", 40)
@@ -949,6 +933,29 @@ func _make_card() -> void:
 	pane.modulate.a = 0.0
 	var t := pane.create_tween()
 	t.tween_property(pane, "modulate:a", 1.0, 0.25)
+
+
+# Puts a map's two pictures into a frame (which has its size), with the arrows to the other one. `turned` is told which is shown.
+func two_pictures(pic: Art.Framed, id: String, words: Array, first: int, turned: Callable, px := 34.0) -> void:
+	var now := [first]
+	var show := func():
+		pic.pic = "cards/%s_%d" % [id, now[0] + 1]
+		pic.caption = words[Data.CAPTION + now[0]] if words.size() > Data.CAPTION + now[0] else ""
+		pic.queue_redraw()
+	show.call()
+	for side in [["prev", 8.0], ["next", pic.size.x - 8.0 - px]]:
+		var b := Art.button("", func():
+			now[0] = 1 - now[0]
+			turned.call(now[0])
+			show.call())
+		Art.dress(b, false, 15, Vector2(6, 6), roundi(px * 0.5))
+		b.icon = Art.mark(side[0], 44)
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.tooltip_text = "The other picture"
+		b.size = Vector2(px, px)
+		b.position = Vector2(side[1], roundf((pic.size.y - px) * 0.5))
+		pic.add_child(b)
 
 
 func _tag(sign: String, words: String) -> Control:

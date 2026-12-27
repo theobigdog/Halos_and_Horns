@@ -78,8 +78,7 @@ static func _v() -> GDScript:
 
 static func coal_mat() -> ShaderMaterial:
 	if _coal_mat == null:
-		var sh := Shader.new()
-		sh.code = COAL_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(COAL_SHADER)
 		_coal_mat = ShaderMaterial.new()
 		_coal_mat.shader = sh
 	return _coal_mat

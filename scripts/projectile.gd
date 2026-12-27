@@ -25,6 +25,7 @@ const ChromeWheel = preload("res://scripts/chrome_wheel.gd")   # (Heaven's Road 
 const MirrorBall = preload("res://scripts/mirror_ball.gd")   # (the Disco Angel's mirror ball, Dec 22)
 const Snowball = preload("res://scripts/snowball.gd")   # (the Snow Angel's snowball, Dec 22)
 const CircuitBlock = preload("res://scripts/circuit_block.gd")   # (the Master Crafter's wired stone, Dec 23)
+const SynthWave = preload("res://scripts/synth_wave.gd")   # (the Oddest Cadet's note of light, Dec 26)
 
 const Brush = preload("res://scripts/brush.gd")
 var _free_of_brush := -1   # 1: thrown from inside a big bush, and not out of it yet (-1: not looked)
@@ -275,6 +276,7 @@ const LOOKS := {
 	"mirror_ball": {"w": 0.34, "len": 2.6, "style": 23, "tail": Color(0.72, 0.66, 1.0), "motes": 14.0},
 	"snowball": {"w": 0.26, "len": 2.4, "style": 24, "tail": Color(0.66, 0.85, 1.0), "motes": 18.0},
 	"circuit_block": {"w": 0.36, "len": 2.8, "style": 25, "tail": Color(0.42, 0.02, 0.03), "motes": 18.0},
+	"synth_wave": {"w": 0.4, "len": 3.0, "style": 26, "tail": Color(1.0, 0.5, 0.2), "motes": 13.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -327,6 +329,7 @@ func _build_look() -> void:
 		"mirror_ball": MirrorBall.make(self)
 		"snowball": Snowball.make(self)
 		"circuit_block": CircuitBlock.make(self)
+		"synth_wave": SynthWave.make(self)
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -850,6 +853,8 @@ func _process(delta: float) -> void:
 			Snowball.spin(self, dir)
 		"circuit_block":
 			CircuitBlock.spin(self, dir)
+		"synth_wave":
+			SynthWave.spin(self, dir)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -1105,6 +1110,8 @@ func _trail_mote(p: Vector3) -> void:
 			Snowball.mote(self, parent, p)
 		"circuit_block":
 			CircuitBlock.mote(self, parent, p)
+		"synth_wave":
+			SynthWave.mote(self, parent, p)
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -1462,6 +1469,8 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 			Snowball.impact(self, parent, pos, n, on_demon, count)
 		"circuit_block":
 			CircuitBlock.impact(self, parent, pos, n, on_demon, count)
+		"synth_wave":
+			SynthWave.impact(self, parent, pos, n, on_demon, count)
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1500,8 +1509,7 @@ static func _cached(key: String, make: Callable):
 
 static func _shader(key: String, code: String) -> Shader:
 	return _cached("shader_" + key, func():
-		var s := Shader.new()
-		s.code = code
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		return s)
 
 
@@ -2865,6 +2873,34 @@ void fragment() {
 		float run = exp(-pow((fract(q.x * 0.55 - TIME * 0.75) - 0.5) * 5.0, 2.0));
 		c = mix(mix(col.rgb, col2.rgb, smoothstep(0.0, 0.8, t)), vec3(0.95, 0.13, 0.07), ink * (0.2 + 0.6 * run) * (1.0 - 0.6 * t));
 		a = exp(-v * v * 3.4) * 0.16 + lit * (0.72 + 0.28 * run) * smoothstep(0.02, 0.07, t);
+	} else if (style == 26) {
+		// The Oddest Cadet (synth_wave.gd): the note it plays, drawn out in the air: a clean amber sine line, a fainter cyan
+		// harmonic at twice its pitch and a pink one at three times, each its own way about the middle. All of them grow out of
+		// the ball; the wave runs back along the line, slowly
+		float hw = 0.2 * (1.0 - 0.55 * t);                          // (half the band, metres)
+		vec2 q = vec2(t * 3.0, v * hw);
+		float px = fwidth(v) * hw + 1e-5;
+		float grow = smoothstep(0.02, 0.24, t);
+		// each line: how far it swings (of half the band), waves a metre, how fast they run, its half thickness (m)
+		vec4 ln[3] = vec4[3](vec4(0.66, 1.15, 0.8, 0.0085), vec4(0.42, 2.3, 1.1, 0.0046), vec4(0.3, 3.45, -0.9, 0.004));
+		vec3 ink[3] = vec3[3](col.rgb, vec3(0.062, 0.716, 0.823), vec3(1.0, 0.212, 0.392));
+		vec3 sum = vec3(0.0);
+		float on = 0.0;
+		for (int i = 0; i < 3; i++) {
+			vec4 l = ln[i];
+			float ph = 6.2832 * (q.x * l.y - TIME * l.z) + float(i) * 1.7;
+			float am = l.x * hw * grow;
+			float sl = am * 6.2832 * l.y * cos(ph);
+			float d = abs(q.y - am * sin(ph)) / sqrt(1.0 + sl * sl);
+			float w = max(l.w, px * 0.7);
+			float line = (1.0 - smoothstep(w * 0.7, w + max(px, 0.003), d)) * min(l.w / w + 0.25, 1.0);
+			float soft = exp(-d * d * (i == 0 ? 1500.0 : 5000.0)) * (i == 0 ? 0.34 : 0.2);
+			float e = (line + soft * (1.0 - line)) * (i == 0 ? 1.0 : 0.62) * (i == 0 ? 1.0 : smoothstep(0.08, 0.3, t));
+			sum += mix(ink[i], vec3(1.0, 0.94, 0.82), line * (i == 0 ? 0.12 : 0.05) * (1.0 - t)) * e;
+			on += e;
+		}
+		c = sum / max(on, 1e-3) * 0.85;
+		a = min(on, 1.0) * (1.0 - smoothstep(0.93, 1.0, abs(v)));
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;

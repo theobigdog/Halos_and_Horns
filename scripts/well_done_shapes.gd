@@ -437,7 +437,7 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 		var n := maxi(roundi(w / 0.3), 1)
 		for i in n:
 			var x := -w * 0.5 + w * (i + 0.5) / n
-			_under(st, x - w / n * 0.5 + 0.003, x + w / n * 0.5 - 0.003, -d * 0.5, d * 0.5, up, al(TIMBER.lerp(TIMBER_DARK, fposmod(i * 0.37, 1.0)), 0.5), 0.13 * i, true)
+			_under(st, x - w / n * 0.5 + 0.003, x + w / n * 0.5 - 0.003, -d * 0.5 + 0.003, d * 0.5 - 0.003, up, al(TIMBER.lerp(TIMBER_DARK, fposmod(i * 0.37, 1.0)), 0.5), 0.13 * i, true)
 		_under(FK.s(k, "x_lacquer"), -w * 0.5, w * 0.5, -d * 0.5, d * 0.5, up + 0.006, BLACK, 0.0)
 		var m := maxi(roundi(d / 0.9), 1)
 		for i in m:
@@ -479,19 +479,36 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 	for p: Vector2 in ceiling_lamps(w, d, look):
 		_ceiling_lamp(k, Vector3(p.x, up, p.y), look)
 	# the back of it
-	var top := FK.s(k, "x_lacquer")
-	FK.grp(top)
-	var q := []
-	for e: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-		q.append([Vector3(e.x * w, up + 0.22, e.y * d), al(Color(0.12, 0.11, 0.11), 1.0), e])
-	FK.quad(top, q[0], q[1], q[2], q[3], Vector3.UP)
+	slab_back(FK.s(k, "x_lacquer"), w, d, up, up + 0.22, al(Color(0.12, 0.11, 0.11), 1.0), true, 0.006 if look == 3 else 0.0)
+
+
+# The edges of a ceiling's slab w x d from y0 up to y1, and its top (museum_room.gd's too). Its underside goes to the very line where the
+# walls under it end, so that no eye gets past it; its edges draw in from there at once, or they would lie in one plane with the walls' ends.
+# lip: boards with gaps between them, 3 mm short of the line all round, under a sheet that much higher: out to the line first, then in.
+const SLAB_IN := 0.01
+
+static func slab_back(st: SurfaceTool, w: float, d: float, y0: float, y1: float, c: Color, top := true, lip := 0.0) -> void:
+	var at := [Vector2(y0 + lip, 0.0), Vector2(y0 + lip + 0.02, SLAB_IN), Vector2(y1, SLAB_IN)]   # [how high, how far in]
+	if lip > 0.0:
+		at.push_front(Vector2(y0, 0.003))
+	var rings := []
+	for e: Vector2 in at:
+		var hx := w * 0.5 - e.y
+		var hz := d * 0.5 - e.y
+		rings.append([Vector3(-hx, e.x, -hz), Vector3(hx, e.x, -hz), Vector3(hx, e.x, hz), Vector3(-hx, e.x, hz)])
 	for i in 4:
-		var p0: Vector3 = q[i][0]
-		var p1: Vector3 = q[(i + 1) % 4][0]
-		var side := []
-		for p: Vector3 in [Vector3(p0.x, up, p0.z), Vector3(p1.x, up, p1.z), p1, p0]:
-			side.append([p, al(Color(0.12, 0.11, 0.11), 1.0), Vector2(p.x + p.z, p.y)])
-		FK.quad(top, side[0], side[1], side[2], side[3], [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][i])
+		for j in rings.size() - 1:
+			FK.grp(st, 0.3)
+			var q := []
+			for p: Vector3 in [rings[j][i], rings[j][(i + 1) % 4], rings[j + 1][(i + 1) % 4], rings[j + 1][i]]:
+				q.append([p, c, Vector2(p.x + p.z, p.y)])
+			FK.quad(st, q[0], q[1], q[2], q[3], [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][i])
+	if top:
+		FK.grp(st, 0.3)
+		var q := []
+		for p: Vector3 in rings[-1]:
+			q.append([p, c, Vector2(p.x, p.z)])
+		FK.quad(st, q[0], q[1], q[2], q[3], Vector3.UP)
 
 
 # Where a ceiling's own lamps hang (x, z), and how far under its sheet they shine from.

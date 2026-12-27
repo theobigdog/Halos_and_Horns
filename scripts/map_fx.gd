@@ -12,6 +12,9 @@
 #   "night_only"  fireworks (mode 4) only: true = they go off only at night (the game's time of day: Lamp.darkness,
 #             which graphics.gd sets from the map's time and its day cycle), left out = non-stop as before
 #             (Dec 10, the map builder's note S7). See NightOnly below.
+#   "flat"    the now-and-then ones (mode 10) only: true = they come out of one upright face, `radius` to both sides along its x, and are
+#             seen from its +z side: for the side of a hedge. Left out = anywhere in the round about it, which in the open is in the
+#             middle of the air (Dec 26: a pair of eyes hung in the gap between two hedges of Restless Acre).
 # Looks only: nothing to bump into, nothing to possess, the same on every screen. Its marker (a little star
 # and its name) shows only in Creative, like a light's bulb.
 #
@@ -179,6 +182,7 @@ uniform float sparks = 0.0;
 uniform float bursts = 1.0;
 uniform float out_for = 4.0;
 uniform float how_often = 1.0;
+uniform float flat_face = 0.0;    // 1: spots on one upright face, seen from its +z side
 uniform float alpha = 1.0;
 uniform float oneshot = -1.0;    // a single burst (a rocket prop going off): how far through it is, 0 to 1
 uniform float seed_u = 0.0;
@@ -453,6 +457,10 @@ void vertex() {
 		float ang = pk_h(turn_n.y * 3.7 + s.x) * 6.2831853;
 		float r = sqrt(pk_h(turn_n.y * 5.9 + s.y)) * radius;
 		p = vec3(cos(ang) * r, (0.15 + 0.85 * pk_h(turn_n.y * 2.3 + s.z)) * height, sin(ang) * r);
+		if (flat_face > 0.5) {
+			p.x = (pk_h(turn_n.y * 3.7 + s.x) * 2.0 - 1.0) * radius;
+			p.z = 0.0;
+		}
 		float on = u * out_for;
 		if (shape == 12) {
 			act = vec3(pk_lids(u, out_for, turn_n.y), pk_look(u, out_for, turn_n.y));
@@ -462,6 +470,9 @@ void vertex() {
 			a = u < 0.0 ? 0.0 : rise;
 			p.y += sway * (rise - 1.0 + 0.3 * sin(time * 2.3 + s.x * 20.0));
 			act.x = shape == 13 ? pk_beat(u, out_for, turn_n.y) : u;
+		}
+		if (flat_face > 0.5) {
+			a *= smoothstep(0.05, 0.4, dot(normalize(MODEL_MATRIX[2].xyz), normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(p, 1.0)).xyz)));
 		}
 	} else {
 		// A fountain: sparks thrown up out of one spot in a narrow fan, falling back in arcs.
@@ -800,8 +811,7 @@ static func label(kind: String) -> String:
 # (one shader for the glowing kinds and the covering ones: its `additive` says which)
 static func _shader(_add := true) -> Shader:
 	if not _shaders.has(0):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("PEEPERS", Peepers.GLSL)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("PEEPERS", Peepers.GLSL))
 		_shaders[0] = sh
 	return _shaders[0]
 
@@ -867,9 +877,9 @@ static func _colour(m: ShaderMaterial, d: Dictionary, colors: Array) -> void:
 
 
 # One material per kind and set of colours (never per-instance shader values on things Creative places: CLAUDE.md).
-static func material(kind: String, colors: Variant = "") -> ShaderMaterial:
+static func material(kind: String, colors: Variant = "", flat := false) -> ShaderMaterial:
 	var list: Array = colors if colors is Array else ([] if str(colors) == "" else [str(colors)])
-	var key := kind + "|" + "|".join(PackedStringArray(list))
+	var key := kind + ("|flat|" if flat else "|") + "|".join(PackedStringArray(list))
 	if not _mats.has(key):
 		var d: Dictionary = KINDS[kind]
 		var m := ShaderMaterial.new()
@@ -877,6 +887,8 @@ static func material(kind: String, colors: Variant = "") -> ShaderMaterial:
 		for u in UNIFORMS:
 			if d.has(u):
 				m.set_shader_parameter(u, d[u])
+		if flat:
+			m.set_shader_parameter("flat_face", 1.0)
 		_colour(m, d, list)
 		_mats[key] = m
 	return _mats[key]
@@ -902,9 +914,11 @@ static func _multimesh(kind: String, n: int) -> MultiMesh:
 		mm.instance_count = n
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(kind)   # (its own numbers, never the game's: the same on every screen)
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in n:
-			mm.set_instance_transform(i, Transform3D.IDENTITY)
-			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+			to.set_instance_transform(i, Transform3D.IDENTITY)
+			to.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+		to.done()
 		_meshes[key] = mm
 	return _meshes[key]
 
@@ -922,7 +936,7 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Sprites"
 	mmi.multimesh = _multimesh(kind, count(kind, float(p.get("amount", 1.0))))
-	mmi.material_override = material(kind, colors_of(p))
+	mmi.material_override = material(kind, colors_of(p), flat(p))
 	if p.has("own_time"):   # (something that gets about: a material of its own)
 		var own := mmi.material_override.duplicate() as ShaderMaterial
 		own.set_shader_parameter("own_time", float(p["own_time"]))
@@ -981,6 +995,11 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 # Can this kind be set to go off only at night? (Fireworks: mode 4.)
 static func has_night_only(kind: String) -> bool:
 	return int(KINDS.get(kind, {}).get("mode", -1)) == 4
+
+
+# Do its little things come out of one upright face? (Its "flat", for a kind that can: mode 10.)
+static func flat(p: Dictionary) -> bool:
+	return p.get("flat", false) == true and int(KINDS.get(str(p.get("kind", "")), {}).get("mode", -1)) == 10
 
 
 # Does this piece go off only at night? (Its "night_only", for a kind that can.)

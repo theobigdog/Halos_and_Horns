@@ -8,9 +8,18 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const MS = preload("res://scripts/medieval_shapes.gd")
+static var MS: GDScript:
+	get:
+		if MS == null:
+			MS = load("res://scripts/medieval_shapes.gd")
+		return MS
 const CP = preload("res://scripts/classic_props.gd")
-const F = preload("res://scripts/finish_kitchen_fittings.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var F: GDScript:
+	get:
+		if F == null:
+			F = load("res://scripts/finish_kitchen_fittings.gd")
+		return F
 
 const FELT := Color(0.80, 0.90, 0.22, 0.05)
 const PALE := Color(0.94, 0.94, 0.91, 0.3)
@@ -328,7 +337,7 @@ static func _heap(k: Dictionary, c: Vector3, hw: Vector2, n: Vector2i, rows: int
 				var deep := 1 if rows > 2 else 2
 				if l < rows - (2 if rows > 2 else 1) and i >= deep and j >= deep and i < n.x - less - deep and j < n.y - less - deep:
 					continue   # (out of sight)
-				var h := MS._h(i * 7.0 + j * 13.0 + l * 29.0, seed)
+				var h: float = MS._h(i * 7.0 + j * 13.0 + l * 29.0, seed)
 				var x := (i - (n.x - less - 1) * 0.5) * hw.x * 2.0 / n.x
 				var z := (j - (n.y - less - 1) * 0.5) * hw.y * 2.0 / n.y
 				var at := c + Vector3(x + (h - 0.5) * 0.006, BALL + l * 0.049 + h * 0.004, z + (h - 0.5) * 0.007)

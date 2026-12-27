@@ -240,7 +240,7 @@ static func _mesh(k: S.K, look: int, more: SurfaceTool = null) -> ArrayMesh:
 	k.s.index()
 	k.s.generate_normals()
 	k.s.commit(mesh)
-	mesh.surface_set_material(0, SH.solid("pool%d" % look, _colors(look)["tiles"], 0.0, Vector3.ZERO, Vector3.ZERO, float(look)))
+	mesh.surface_set_material(0, _tiles_mat(look))
 	if more != null:
 		more.index()
 		more.commit(mesh)
@@ -376,8 +376,12 @@ static func _sign(look: int) -> Dictionary:
 static func materials() -> Array:
 	var out := [SH.water(), SH.lava(), deep_lava()[0]]
 	for look in 2:
-		out.append(SH.solid("pool%d" % look, _colors(look)["tiles"], 0.0, Vector3.ZERO, Vector3.ZERO, float(look)))
+		out.append(_tiles_mat(look))
 	return out
+
+
+static func _tiles_mat(look: int) -> ShaderMaterial:   # (map_cache.gd asks for it by its look)
+	return SH.solid("pool%d" % look, _colors(look)["tiles"], 0.0, Vector3.ZERO, Vector3.ZERO, float(look))
 
 
 # Lava one gets into: water_deep.gd's own two passes in other colors, as clear as its water is and with the same ripples, or a demon would

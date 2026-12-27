@@ -90,6 +90,8 @@ const TALL := {
 	"RoadCaptain": "res://scripts/tall/road_captain.gd",
 	"DiscoAngel": "res://scripts/tall/disco_angel.gd",
 	"SnowAngel": "res://scripts/tall/snow_angel.gd",
+	# Dec 26: a synth space cadet for each team (cadet_look.gd): the clean signal and the same patch overdriven
+	"CadetAngel": "res://scripts/tall/cadet_angel.gd", "CadetDemon": "res://scripts/tall/cadet_demon.gd",
 	"FerretWitch": "res://scripts/tall/ferret_witch.gd",
 	# Dec 10 (Ted: "...maybe some Trickster demon to match?" the animal keeper): a fox trickster, a body of its own
 	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
@@ -169,6 +171,7 @@ const TALL_FIGURE := {
 	"PrismaticFiend": "man", "LanternGhost": "man", "ImpBandleader": "man", "ElementalFire": "man", "ElementalWater": "man",
 	"ElementalEarth": "man", "ElementalAir": "man",
 	"Harpist": "woman", "MoonPriestess": "woman", "NightGuardian": "man", "RoadCaptain": "man", "DiscoAngel": "man", "SnowAngel": "woman",
+	"CadetAngel": "man", "CadetDemon": "man",
 	"CamoStoneMan": "man", "CamoStoneWoman": "woman", "CamoWoodMan": "man", "CamoWoodWoman": "woman",
 	"CamoMossMan": "man", "CamoMossWoman": "woman", "CamoBrickMan": "man", "CamoBrickWoman": "woman",
 	"CamoSootMan": "man", "CamoSootWoman": "woman", "CamoSandMan": "man", "CamoSandWoman": "woman",
@@ -215,7 +218,7 @@ const LISTED_HEADS := {
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
-		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""],
+		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""], ["CadetAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"],
 			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
@@ -223,7 +226,7 @@ const LISTED_HEADS := {
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""], ["CadetDemon", ""],
 		["CamoStoneMan", ""], ["CamoStoneWoman", ""], ["CamoWoodMan", ""], ["CamoWoodWoman", ""], ["CamoMossMan", ""],
 		["CamoMossWoman", ""], ["CamoBrickMan", ""], ["CamoBrickWoman", ""], ["CamoSootMan", ""], ["CamoSootWoman", ""],
 		["CamoSandMan", ""], ["CamoSandWoman", ""], ["CamoPlasterMan", ""], ["CamoPlasterWoman", ""],
@@ -246,7 +249,7 @@ const LISTED_BODIES := {
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
 		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
 		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"], ["Boop", "Boop"], ["SysopSeraph", "SysopSeraph"], ["SugarwingSeraph", "SugarwingSeraph"], ["DoomHerald", "DoomHerald"], ["RainbowKeeper", "RainbowKeeper"], ["TheoAngel", "TheoAngel"],
-		["Harpist", "Harpist"], ["MoonPriestess", "MoonPriestess"], ["NightGuardian", "NightGuardian"], ["RoadCaptain", "RoadCaptain"], ["DiscoAngel", "DiscoAngel"], ["SnowAngel", "SnowAngel"],
+		["Harpist", "Harpist"], ["MoonPriestess", "MoonPriestess"], ["NightGuardian", "NightGuardian"], ["RoadCaptain", "RoadCaptain"], ["DiscoAngel", "DiscoAngel"], ["SnowAngel", "SnowAngel"], ["CadetAngel", "CadetAngel"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -255,7 +258,7 @@ const LISTED_BODIES := {
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
-		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"], ["GloatImp", "GloatImp"], ["BrimstoneSaucier", "BrimstoneSaucier"], ["PanTrickster", "PanTrickster"], ["FerretWitch", "FerretWitch"], ["TheoDemon", "TheoDemon"],
+		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"], ["GloatImp", "GloatImp"], ["BrimstoneSaucier", "BrimstoneSaucier"], ["PanTrickster", "PanTrickster"], ["FerretWitch", "FerretWitch"], ["TheoDemon", "TheoDemon"], ["CadetDemon", "CadetDemon"],
 		["CamoStoneMan", "CamoStoneMan"], ["CamoStoneWoman", "CamoStoneWoman"], ["CamoWoodMan", "CamoWoodMan"], ["CamoWoodWoman", "CamoWoodWoman"],
 		["CamoMossMan", "CamoMossMan"], ["CamoMossWoman", "CamoMossWoman"], ["CamoBrickMan", "CamoBrickMan"], ["CamoBrickWoman", "CamoBrickWoman"],
 		["CamoSootMan", "CamoSootMan"], ["CamoSootWoman", "CamoSootWoman"], ["CamoSandMan", "CamoSandMan"], ["CamoSandWoman", "CamoSandWoman"],
@@ -357,7 +360,8 @@ const TRAILS := {
 		["potion", "Alchemist", "#a86bff"], ["acorn", "DJ Sqrltail_", "#ff8a1f"], ["herald_dagger", "Doom Herald", "#8c7dff"],
 		["rainbow_bubble", "Rainbow Keeper", "#7af0c8"], ["rolling_pin", "Sugarwing Seraph", "#d9a066"],
 		["harp_note", "Harpist", "#ffd76a"], ["moon_crescent", "Moon Priestess", "#b9c8ff"], ["coffee_cup", "Night-shift Guardian", "#e0453a"], ["chrome_wheel", "Heaven's Road Captain", "#c4ccd6"], ["mirror_ball", "Disco Angel", "#ff7ae0"], ["snowball", "Snow Angel", "#a9e2ff"],
-		["circuit_block", "Master Crafter", "#ff3324"]],
+		["circuit_block", "Master Crafter", "#ff3324"],
+		["synth_wave", "The Oddest Cadet", "#ffae42"]],
 	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"],
 		["crimson", "Crimson flame", "#e8203a"], ["gold", "Gold flame", "#ffc21a"], ["white_hot", "White-hot flame", "#fff3dc"], ["pink", "Pink flame", "#ff4fb8"],
 		["smoke", "Black smoke", "#3a3038"],
@@ -369,7 +373,9 @@ const TRAILS := {
 		# (Dec 16, Ted: the Infernal Dragon "will need to have a Flame color/effect added", so his full set has an aura)
 		["dragonfire", "Dragonfire", "#d23a1e"],
 		# (Dec 25, Ted: The Griefer's own flame, purple and green. Its name is written here and nowhere else.)
-		["griefer_flame", "Sour Grapes", "#8a3df0"]],
+		["griefer_flame", "Sour Grapes", "#8a3df0"],
+		# (Dec 26: the Oddest Cadet's, magenta to orange, its tongues clipped flat like an overdriven wave)
+		["overdrive_flame", "Overdrive", "#ff3d9a"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -783,10 +789,10 @@ const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt",
 	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb", "Alchemist": "potion", "SquirrelAngel": "acorn",
 	"DoomHerald": "herald_dagger", "RainbowKeeper": "rainbow_bubble", "SugarwingSeraph": "rolling_pin",
 	"Harpist": "harp_note", "MoonPriestess": "moon_crescent", "NightGuardian": "coffee_cup", "RoadCaptain": "chrome_wheel", "DiscoAngel": "mirror_ball", "SnowAngel": "snowball",
-	"TheoAngel": "circuit_block",
+	"TheoAngel": "circuit_block", "CadetAngel": "synth_wave",
 	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
 	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
-	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "griefer_flame",
+	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "griefer_flame", "CadetDemon": "overdrive_flame",
 	"InfernalDragon": "dragonfire"}
 # What was a character's own before they got a new one: it still completes their set, so nobody who has the whole set loses
 # its aura and team bonus to an update, and the set wears it while its owner hasn't got the new one (Dec 25: The Griefer
@@ -796,7 +802,10 @@ const OLD_TRAILS := {"TheoDemon": "green"}
 
 # The blessing or flame of `head`'s own outfit ("" when it has none, or that one isn't in this game yet).
 static func own_trail(head: String, role: String) -> String:
-	var t: String = OWN_TRAILS.get(body_piece(head), "")
+	var h := body_piece(head)
+	if h == SaraSet.NAME or h == str(SaraSet.TALL_BODY.get(role, "")):
+		return str(SaraSet.TRAILS.get(role, ""))   # (the owner-only set's is in no list; only its owner's game ever asks)
+	var t: String = OWN_TRAILS.get(h, "")
 	return t if t != "" and TRAILS.get(role, []).any(func(e): return e[0] == t) else ""
 
 
@@ -920,6 +929,7 @@ const SKIN_TWINS := {
 	"own:SysopSeraph": "peach",
 	"own:SugarwingSeraph": "peach", "own:TheoAngel": "peach",
 	"own:Harpist": "pale", "own:MoonPriestess": "pale", "own:NightGuardian": "peach", "own:RoadCaptain": "peach", "own:DiscoAngel": "bronze", "own:SnowAngel": "pale",
+	"own:CadetAngel": "peach", "own:CadetDemon": "hellred",   # (Dec 26: gloved and helmeted, no skin of theirs shows)
 	# Dec 15 (Ted: "too many red-skin options for the demons ... trim those down to just a few that actually look
 	# different", and drop a dark one or two that are hard to tell apart): each to the nearest kept card by CIEDE2000
 	"own:ImpBandleader": "hellred", "own:InfernalDragon": "hellred", "own:FoxfireSwindler": "hellred",
@@ -2222,8 +2232,7 @@ static var _halos := {}
 
 static func _halo_mat() -> ShaderMaterial:
 	if not _halos.has("mat"):
-		var sh := Shader.new()
-		sh.code = HALO_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(HALO_SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_halos["mat"] = m
@@ -2426,8 +2435,7 @@ static func _angel_mat(skin: String) -> ShaderMaterial:
 	if not _wing_mats.has(key):
 		var cols: Array = WING_COLOURS.get(skin, WING_COLOURS["natural"])
 		if not _wing_mats.has("feather_shader"):
-			var sh := Shader.new()
-			sh.code = FEATHER_SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FEATHER_SHADER)
 			_wing_mats["feather_shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _wing_mats["feather_shader"]

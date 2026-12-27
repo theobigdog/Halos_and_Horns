@@ -18,16 +18,41 @@
 # material. Stands on its origin, centred, front +z. Fixed seeds: every copy, real or a disguise, is the same.
 extends RefCounted
 
-const PG = preload("res://scripts/playground.gd")
-const FT = preload("res://scripts/fountains.gd")
-const HL = preload("res://scripts/holy_lights.gd")
-const DD = preload("res://scripts/demon_den.gd")
-const DS = preload("res://scripts/den_skull.gd")
+static var PG: GDScript:
+	get:
+		if PG == null:
+			PG = load("res://scripts/playground.gd")
+		return PG
+static var FT: GDScript:
+	get:
+		if FT == null:
+			FT = load("res://scripts/fountains.gd")
+		return FT
+static var HL: GDScript:
+	get:
+		if HL == null:
+			HL = load("res://scripts/holy_lights.gd")
+		return HL
+static var DD: GDScript:
+	get:
+		if DD == null:
+			DD = load("res://scripts/demon_den.gd")
+		return DD
+static var DS: GDScript:
+	get:
+		if DS == null:
+			DS = load("res://scripts/den_skull.gd")
+		return DS
 const CP = preload("res://scripts/classic_props.gd")
 const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Books = preload("res://scripts/book_set.gd")
-const Finish = preload("res://scripts/finish2_b17.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var Finish: GDScript:
+	get:
+		if Finish == null:
+			Finish = load("res://scripts/finish2_b17.gd")
+		return Finish
 
 const STYLES := ["holy", "hell", "plain", "modern", "medieval"]
 const KINDS := {"holy": "flutter", "hell": "chomp", "plain": "secret", "modern": "topple", "medieval": "rattle"}   # (PropAnims)
@@ -163,7 +188,7 @@ static func material(bucket: String) -> Material:
 
 
 static func _build(t: String) -> Dictionary:
-	var k := PG.Kit.new()
+	var k: RefCounted = PG.Kit.new()
 	var b := {"Cloth": CP._begin(), "Pages": CP._begin(), "Gilt": CP._begin()}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(t)   # (a String's hash: the same on every computer)
@@ -326,7 +351,7 @@ static func _act_opening(c: Dictionary, nm: String, at: Vector3, t: float, h: fl
 	var subs := []
 	for s: float in [-1.0, 1.0]:
 		var pivot := Vector3(s * (a - bd * 0.5), 0, zs)
-		var k := PG.Kit.new()
+		var k: RefCounted = PG.Kit.new()
 		k.cbox(k.st("Cloth2"), Vector3(s * (a - bd * 0.5), h * 0.5, (zs - d * 0.5) * 0.5) - pivot, Vector3(bd, h, zs + d * 0.5), 0.0012, col)
 		# (a gilt frame on the cover: seen when it opens)
 		for y: float in [0.07, 0.93]:
@@ -347,7 +372,7 @@ static func _act_opening(c: Dictionary, nm: String, at: Vector3, t: float, h: fl
 				k.blob(k.st("tongue"), Vector3(0.004, h * 0.5, -d * 0.12) - pivot, Vector3(t * 0.17, h * 0.17, d * 0.3), Color(0.66, 0.1, 0.12), 6, 12)
 		subs.append(_sub("Left" if s < 0.0 else "Right", pivot, k, b))
 	# the spine: a curved shell the covers hang from, two gilt rules
-	var ks := PG.Kit.new()
+	var ks: RefCounted = PG.Kit.new()
 	var st: SurfaceTool = ks.st("Cloth2")
 	var n := 6
 	var outer := []
@@ -614,7 +639,7 @@ static func _secret(c: Dictionary, x0: float, x1: float, y: float, room: float, 
 		c["acts"].append({"name": "CurtainL" if s < 0.0 else "CurtainR", "at": Transform3D(Basis(), Vector3(mid, y, zf)), "info": {"t": t * 2.0, "h": h, "d": d}, "subs": [_sub("Book", Vector3.ZERO, null, b)]})
 	var gone := (t + 0.0025) * 2.0
 	_act_book(c, "Lever", Vector3(mid - gone - 0.031, y, zf - 0.112), [0.055, room * 0.95, 0.22, Color(0.62, 0.1, 0.09), {"round": 0.3, "at": 0.6, "tall": 0.14, "rules": 2, "label": Color(0.14, 0.08, 0.08)}])
-	var k := PG.Kit.new()
+	var k: RefCounted = PG.Kit.new()
 	for s: float in [-1.0, 1.0]:   # the eyes: yellow, a slit in each
 		k.blob(k.st("eyes"), Vector3(s * 0.04, 0, 0), Vector3(0.029, 0.021, 0.013), Color(1.0, 0.78, 0.18), 8, 14)
 		k.blob(k.st("eyes"), Vector3(s * 0.04, 0, 0.0105), Vector3(0.005, 0.0165, 0.0045), Color(0.03, 0.02, 0.02), 6, 8)
@@ -858,7 +883,7 @@ static func _chained(c: Dictionary, x0: float, x1: float, y: float, room: float,
 	_act_book(c, "Book", Vector3(at, y, zf - 0.128), [t, room * 0.9, 0.25, Color(0.42, 0.1, 0.07), {"round": 0.34, "cords": 4}])
 	var sts := {}
 	_links(sts, Vector3.ZERO, 0.055, 0.034)
-	var k := PG.Kit.new()
+	var k: RefCounted = PG.Kit.new()
 	k.sts = sts
 	c["acts"].append({"name": "Chain", "at": Transform3D(Basis(), Vector3(at - 0.03, rod.y, rod.z + 0.004)), "info": {"t": 0.0, "h": 0.0, "d": 0.0}, "subs": [_sub("Links", Vector3.ZERO, k)]})
 	for x: float in [-0.33, 0.24]:

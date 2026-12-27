@@ -244,12 +244,13 @@ class Elbows extends SkeletonModifier3D:
 
 
 # The sneak lifts each knee to her waist: in a long coat it came out over the coat's front, boot and all. A thigh going
-# forward past FROM (radians from straight down) keeps only SHARE of the rest. That is all in the air, before the foot
-# comes down: the planted part of the step, and so its length and pace, stays the animation's own. Runs right after the
-# crouch and before the coat's panels, which follow the thighs.
+# forward past FROM (radians from straight down) keeps only SHARE of the rest, as far as its foot is off the ground: the
+# planted part of the step, and so its length and pace, stays the animation's own. Runs right after the crouch and before
+# the coat's panels, which follow the thighs.
 class Knees extends SkeletonModifier3D:
 	const FROM := 0.7
 	const SHARE := 0.1
+	const LIFTED := Vector2(0.06, 0.34)   # the ankle this far over where it stands: from none of that to all of it
 
 	var _legs := []
 	var _hips := -1
@@ -270,7 +271,7 @@ class Knees extends SkeletonModifier3D:
 			_place.call_deferred()
 			_hips = sk.find_bone("hips")
 			for s in ["l", "r"]:
-				_legs.append([sk.find_bone("upperleg." + s), sk.find_bone("lowerleg." + s)])
+				_legs.append([sk.find_bone("upperleg." + s), sk.find_bone("lowerleg." + s), sk.find_bone("foot." + s)])
 		if _hips < 0 or _legs.any(func(l: Array) -> bool: return l.has(-1)):
 			return
 		var hm := (sk.get_bone_global_pose(_hips) * sk.get_bone_global_rest(_hips).affine_inverse()).basis.orthonormalized()
@@ -285,7 +286,8 @@ class Knees extends SkeletonModifier3D:
 			var over := pitch - FROM
 			# (eased in, so the knee slows into its height instead of stopping)
 			var kept := SHARE * over + (1.0 - SHARE) * 0.15 * (1.0 - exp(-over / 0.15))
-			var b := Basis(hm.x.normalized(), over - kept) * up.basis
+			var lift := sk.get_bone_global_pose(l[2]).origin.y - sk.get_bone_global_rest(l[2]).origin.y
+			var b := Basis(hm.x.normalized(), (over - kept) * smoothstep(LIFTED.x, LIFTED.y, lift)) * up.basis
 			var par := sk.get_bone_global_pose(sk.get_bone_parent(l[0])).basis
 			sk.set_bone_pose_rotation(l[0], (par.inverse() * b).get_rotation_quaternion())
 

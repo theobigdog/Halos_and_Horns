@@ -236,8 +236,7 @@ static func material(bucket: String, low: bool) -> ShaderMaterial:
 	var key := "%s_%d" % [bucket, int(low)]
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = PARTS.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")
+			_shader = load("res://scripts/shader_ahead.gd").of(PARTS.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {"))
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader
 		sm.set_shader_parameter("mode", MODES.get(bucket, 0))

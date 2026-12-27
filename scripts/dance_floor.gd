@@ -270,8 +270,7 @@ static func material(lk: int, k := TEMPO) -> ShaderMaterial:
 	if not _mats.has(key):
 		var sh: Shader = _meshes.get("_shader")
 		if sh == null:
-			sh = Shader.new()
-			sh.code = SHADER
+			sh = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_meshes["_shader"] = sh
 		var m := ShaderMaterial.new()
 		m.shader = sh

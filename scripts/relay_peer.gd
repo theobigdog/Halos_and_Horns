@@ -11,7 +11,8 @@
 #
 # Every payload we send through the relay starts with one byte saying what it is:
 #   GAME [GAME, transfer mode, Godot's packet...]
-#   PING [PING, msec u32]   PONG [PONG, msec u32]   (our own ping: the relay can't see the other players)
+#   PING [PING, msec u32]   PONG [PONG, msec u32]   (our own ping: the relay can't see the other players. 6 is the line's own
+#        answer to a PING, sooner than the game's: relay_line.gd)
 #   BYE  [BYE]              host -> client: you've been kicked, please leave
 #   LEFT [LEFT]             "I'm leaving on purpose" (the last thing said), so the others can tell it from a drop
 extends MultiplayerPeerExtension
@@ -66,6 +67,11 @@ func _started(err: Error) -> Error:
 
 # Round trip to another player in msec (through the relay), or -1 if not known yet.
 func ping_to(id: int) -> int:
+	return _line.ping_to(id, _rtt.get(id, -1))
+
+
+# The same, till their game itself answered and ours read it: as long as something said takes to be seen there and be heard of here.
+func answer_from(id: int) -> int:
 	return _rtt.get(id, -1)
 
 
@@ -196,7 +202,7 @@ func _receive(from: int, bytes: PackedByteArray, channel: int) -> void:
 		_heard[from] = Time.get_ticks_msec()
 	match bytes[0]:
 		GAME:
-			if bytes.size() >= 2 and _status == CONNECTION_CONNECTED:
+			if bytes.size() > 2 and _status == CONNECTION_CONNECTED:
 				_inbox.append([from, bytes.slice(2), bytes[1], channel])
 		PING:
 			if bytes.size() == 5:

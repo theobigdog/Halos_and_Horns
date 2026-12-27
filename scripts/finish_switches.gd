@@ -34,7 +34,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(bucket)
 	if not _mats.has(bucket):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_iron") as ShaderMaterial).shader   # (the same shader, so nothing new to warm up)
+		m.shader = FK.shader(MODES[bucket])
 		m.set_shader_parameter("mode", MODES[bucket])
 		_mats[bucket] = m
 	return _mats[bucket]

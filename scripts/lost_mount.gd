@@ -159,9 +159,8 @@ static func owns(b: String) -> bool:
 static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
 		# (from both sides: a sock's edge can lift off the heap, and a camera that dips into it still sees socks)
-		m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley, cull_disabled;\n" + TILT + {"lm_heap": HEAP, "lm_socks": SOCKS, "lm_knit": KNIT}[b]
+		m.shader = load("res://scripts/shader_ahead.gd").of("shader_type spatial;\nrender_mode diffuse_burley, cull_disabled;\n" + TILT + {"lm_heap": HEAP, "lm_socks": SOCKS, "lm_knit": KNIT}[b])
 		if b != "lm_knit":
 			var f := "sock_heap" if b == "lm_heap" else "socks"
 			m.set_shader_parameter("socks", load(DIR + f + ".webp"))

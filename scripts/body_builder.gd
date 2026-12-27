@@ -413,6 +413,11 @@ static func _better_to_do() -> bool:
 
 static func _warm_up(w: Array) -> void:
 	var PieceCache = Characters.PieceCache
+	# (the first time this reads what is known, run from source every skin's script as well: 0.6 s, 5 s on a busy disk. Not under _mx,
+	# which the main thread wants every frame. Dec 26)
+	Characters.build_lock.lock()
+	PieceCache._read_warm()
+	Characters.build_lock.unlock()
 	_mx.lock()
 	var done: bool = PieceCache.is_warm(w[3])
 	_mx.unlock()
@@ -506,7 +511,7 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 			return
 		FirstDraw.hide(rig)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		await FirstDraw.settle(null, 20000)
+		await FirstDraw.settle(null, 20000, true)
 		for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
 			if is_instance_valid(g):
 				FirstDraw._show(g)
@@ -668,10 +673,14 @@ static func _drawn_header() -> String:
 	return "#card " + RenderingServer.get_video_adapter_name()
 
 
+# (Handing a body over can take 0.1 s, so two that are done at the same time do not share a frame.)
+const HAND_OVER_MS := 8
+
 static func _tick_inner() -> void:
 	var later := []   # [rig, body] the builder's lock kept from being set up this frame
 	var i := 0
-	while i < _waiting.size():
+	var till := Time.get_ticks_msec() + (HAND_OVER_MS if DisplayServer.get_name() != "headless" else 1 << 40)
+	while i < _waiting.size() and Time.get_ticks_msec() < till:
 		var p = _waiting[i]
 		if not is_instance_valid(p) or str(p.pending) == "":
 			_waiting.remove_at(i)

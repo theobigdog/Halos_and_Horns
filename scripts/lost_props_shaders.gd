@@ -563,8 +563,7 @@ static func owns(b: String) -> bool:
 static func material(_b := "lp_thing") -> Material:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = CODE.replace("NOISE", W.NOISE)
+		_mat.shader = load("res://scripts/shader_ahead.gd").of(CODE.replace("NOISE", W.NOISE))
 	return _mat
 
 

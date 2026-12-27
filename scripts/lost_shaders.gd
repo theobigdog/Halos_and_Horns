@@ -232,8 +232,7 @@ static func material(b: String) -> Material:
 	if not _mats.has(b):
 		var bare := {"lf_sky": [SKY, "unshaded, cull_disabled, shadows_disabled"], "lf_beam": [BEAM, "unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, fog_disabled"]}
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode %s;\n" % (bare[b][1] if bare.has(b) else "diffuse_burley, cull_back") + (MARKS if b == "lf_floor" else "") + MS.FUNCS + (bare[b][0] if bare.has(b) else MS.FRAG.replace("BODY", BODY[b]))
+		m.shader = load("res://scripts/shader_ahead.gd").of("shader_type spatial;\nrender_mode %s;\n" % (bare[b][1] if bare.has(b) else "diffuse_burley, cull_back") + (MARKS if b == "lf_floor" else "") + MS.FUNCS + (bare[b][0] if bare.has(b) else MS.FRAG.replace("BODY", BODY[b])))
 		if b == "lf_floor":
 			m.set_shader_parameter("marks", load("res://assets/lost_found/floor_marks.res"))
 		_mats[b] = m

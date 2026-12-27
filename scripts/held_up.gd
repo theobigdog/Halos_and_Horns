@@ -5,7 +5,7 @@
 # Host / practice only. Ten times a second: whoever looks like a prop and has moved, and every prop somebody has knocked
 # (knock.gd says so), "goes": whatever lay on it is watched till that is clear of it, or lies still again. Then, with nothing
 # under it at all, down it comes, straight (knock.gd, let go rather than shoved: so does a practice bot, and a player hiding on
-# top of it does the same by themselves: player.gd _from_under). Where something still has an edge of it, or it only leant on what
+# top of it, or a decoy, does the same by themselves: from_under.gd). Where something still has an edge of it, or it only leant on what
 # went, main._settle_props works out how it falls, and every screen plays that.
 #
 # Not on a belt, nor in a cabin of the big wheel: what rides there on other goods, or on somebody who looks like some, is looked after by the
@@ -71,6 +71,8 @@ func goes(prop: Node3D) -> void:
 func rests(prop: Node3D) -> void:
 	if not _on() or _type(prop) == "":
 		return
+	if prop.has_meta("leans") and prop.has_meta("rests") and not prop.has_meta("prop_index"):
+		_bot_tips(prop)   # (a practice bot, knocked off what it leant on: knock.gd _settle has the host see to a real one)
 	var at := prop.global_position
 	if not prop.has_meta("leans") or _gone.any(func(g: Array) -> bool: return at.distance_to(g[0]) < 3.0):
 		_watch[prop.get_instance_id()] = [_time, -1.0, prop]
@@ -189,6 +191,7 @@ func _left(type: String, mid: Transform3D, by: Node) -> void:
 				skip[on] = true
 				var i := on.get_instance_id()
 				_watch[i] = [_time, _watch[i][1] if _watch.has(i) else -1.0, on]
+				on.remove_meta("rests")
 				from.append([its, at])
 
 
@@ -280,21 +283,27 @@ func _under(p: Node3D, type: String, mid: Transform3D) -> int:
 		for t: Array in _taken:
 			if LookAlikes.under(type, mid, [null, t[0], t[1]]):
 				return HOLDS
-		return NOTHING
+		return HOLDS if _on_a_rim(p, type, mid) else NOTHING
 	var on: Node = hit["collider"]
 	return SHELL if on.has_meta("prop_type") and not on.is_in_group("prop") else HOLDS
 
 
+# Knocked about, it came to rest on an edge of the map's with nothing under its middle (a hair past it, lying across it, or something is in
+# its way there: knock.gd _rim): it stays like that, as long as nothing it lies on goes (_left).
+func _on_a_rim(p: Node3D, type: String, mid: Transform3D) -> bool:
+	return p.has_meta("rests") and p.global_position.distance_to(p.get_meta("rests")) < MOVED and _edge_on(p, type, mid, true)
+
+
 # Does anything still have an edge of it?
-func _edge_on(p: Node3D, type: String, mid: Transform3D) -> bool:
+func _edge_on(p: Node3D, type: String, mid: Transform3D, of_the_map := false) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _shape(type, -SLIM)
 	q.transform = mid.translated(Vector3.DOWN * ON)
 	q.collision_mask = 1
 	q.exclude = [p.get_rid()]
-	if p.get_world_3d().direct_space_state.intersect_shape(q, 24).any(func(h: Dictionary) -> bool: return main.Knock._solid(h["collider"])):
+	if p.get_world_3d().direct_space_state.intersect_shape(q, 24).any(func(h: Dictionary) -> bool: return main.Knock._map_piece(h["collider"]) if of_the_map else main.Knock._solid(h["collider"])):
 		return true
-	return LookAlikes.all(get_tree()).any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] != p and LookAlikes.under(type, mid, e))
+	return not of_the_map and LookAlikes.all(get_tree()).any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] != p and LookAlikes.under(type, mid, e))
 
 
 # Everything prop-shaped that is on the move: [who, type, where its middle is].

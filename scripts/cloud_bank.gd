@@ -79,8 +79,7 @@ static func lie(mi: MeshInstance3D, over: Callable) -> void:
 static func _dress(mi: MeshInstance3D, kind: String, s: Vector3, color: Color, lean: Vector2, dip: float) -> void:
 	var d: Dictionary = LOOKS[kind]
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
+		_shader = load("res://scripts/shader_ahead.gd").of(CODE)
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	m.set_shader_parameter("size", s)

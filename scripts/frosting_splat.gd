@@ -78,8 +78,7 @@ func _ready() -> void:
 	_rect = ColorRect.new()
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
 	var rng := RandomNumberGenerator.new()   # (never the global one: it shifts seeded test layouts)

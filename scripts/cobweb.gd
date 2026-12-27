@@ -82,8 +82,7 @@ static func web(k, corner: Vector3, e1: Vector3, e2: Vector3, a1: float, a2: flo
 static func material(_bucket := "cobweb") -> Material:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = SHADER
+		_mat.shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		_mat.set_shader_parameter("silk", load(PICTURE))
 	return _mat
 

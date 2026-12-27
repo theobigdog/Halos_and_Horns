@@ -477,8 +477,7 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 	var key := m * 2 + int(low)
 	if not _mats.has(key):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader
 		sm.set_shader_parameter("mode", m - THATCH)
@@ -600,14 +599,12 @@ static func dmat(m: String) -> Material:
 			c.cull_mode = BaseMaterial3D.CULL_DISABLED
 			out = c
 		"gilt":
-			var sh := Shader.new()
-			sh.code = GILT
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(GILT)
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			out = sm
 		"art":
-			var sh2 := Shader.new()
-			sh2.code = ART
+			var sh2: Shader = load("res://scripts/shader_ahead.gd").of(ART)
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			out = sm2

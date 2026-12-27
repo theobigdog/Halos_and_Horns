@@ -31,6 +31,10 @@ const BELT := [3.64, 4.1]               # ...and between them a belt, where a ba
 const PIL := 0.48                       # a pilaster's width
 const PIL_END := 0.28                   # ...and that of the half one at each end of a wall: with its neighbor's, or a corner's, a whole one
 const PROUD := 0.055                    # how far it stands out
+# Two walls that meet in a corner run through each other there, so nothing on them lies level: a wall's top falls FALL toward its back, a
+# moulding's top and underside fall LEAN for every meter they stand out. No two then share a plane, and they meet along a miter.
+const FALL := 0.004
+const LEAN := 0.025
 const POST := Vector2(0.2, 0.09)        # an oak post in the arms' room
 const BORDER := 0.42                    # the plain edge of a coffered ceiling: the wall's cornice sits under it
 const BRASS_FRAME := 0.08
@@ -222,16 +226,16 @@ static func wall(k: Dictionary, w: float, h: float, room: int, what: String) -> 
 static func _shell(k: Dictionary, w: float, h: float, room: int, o: Rect2) -> void:
 	var c: Color = [CREAM, WALNUT, WHITE, ASHLAR.darkened(0.1), TEAL, DADO, Color(0.66, 0.61, 0.53, 0.5)][room]
 	var back := FK.s(k, "mr_back")
-	for r: Rect2 in _less(Rect2(-w * 0.5, 0.0, w, h), o):
+	for r: Rect2 in _less(Rect2(-w * 0.5, 0.0, w, h - FALL), o):
 		_flat(back, [Vector3(r.position.x, r.position.y, -HT), Vector3(r.end.x, r.position.y, -HT), Vector3(r.end.x, r.end.y, -HT), Vector3(r.position.x, r.end.y, -HT)], CREAM, Vector3.FORWARD)
 	var st := FK.s(k, "mr_plaster")
 	var gap := GAP if room == 2 else Vector2.ZERO   # (the shadow gap at a white wall's foot shows at its ends)
 	for sg: float in [-1.0, 1.0]:
 		var x := sg * w * 0.5
-		_flat(st, [Vector3(x, gap.x, -HT), Vector3(x, gap.x, HT), Vector3(x, h, HT), Vector3(x, h, -HT)], W.al(c, 0.5), Vector3(sg, 0, 0))
+		_flat(st, [Vector3(x, gap.x, -HT), Vector3(x, gap.x, HT), Vector3(x, h, HT), Vector3(x, h - FALL, -HT)], W.al(c, 0.5), Vector3(sg, 0, 0))
 		if gap.x > 0.0:
 			_flat(st, [Vector3(x, 0.0, -HT), Vector3(x, 0.0, HT - gap.y), Vector3(x, gap.x, HT - gap.y), Vector3(x, gap.x, -HT)], W.al(c, 0.5), Vector3(sg, 0, 0))
-	_flat(st, [Vector3(-w * 0.5, h, -HT), Vector3(w * 0.5, h, -HT), Vector3(w * 0.5, h, HT), Vector3(-w * 0.5, h, HT)], W.al(c, 0.5), Vector3.UP)
+	_flat(st, [Vector3(-w * 0.5, h - FALL, -HT), Vector3(w * 0.5, h - FALL, -HT), Vector3(w * 0.5, h, HT), Vector3(-w * 0.5, h, HT)], W.al(c, 0.5), Vector3.UP)
 
 
 # --- the great hall
@@ -245,7 +249,8 @@ static func _hall(k: Dictionary, w: float, h: float, t: float, o: Rect2, busy: R
 	_face(pl, Rect2(-w * 0.5, 0.0, w, h), o, HT, CREAM)
 	var ch := _cornice(t, 0)
 	var sk := 0.28 if t > 3.4 else 0.2
-	_mould(lu, w - (0.012 if _ends(w, busy) else 0.0), 0.0, [[0.04, 0.0], [0.04, sk * 0.72], [0.032, sk * 0.77, true], [0.028, sk * 0.86], [0.011, sk * 0.97], [0.0, sk]], STONE, busy)
+	# (its ends lie behind the half pilasters, clear of the back of a wall it runs into)
+	_mould(lu, w - (0.02 if _ends(w, busy) else 0.0), 0.0, [[0.04, 0.0], [0.04, sk * 0.72], [0.032, sk * 0.77, true], [0.028, sk * 0.86], [0.011, sk * 0.97], [0.0, sk]], STONE, busy)
 	var two := t > TWO
 	_order(k, w, sk, BELT[0] if two else t - ch, busy, true, not two and t > 5.0)
 	if two:
@@ -397,7 +402,7 @@ static func _pilaster(k: Dictionary, x0: float, x1: float, l: bool, r: bool, y0:
 		F.mitred(g, x1 - x0 - 0.13, b - a - 0.13, [[0.0, 0.0, 0.15], [0.004, 0.006, 0.1], [0.012, 0.006, 0.1], [0.016, 0.0, 0.15]], GILT, Transform3D(Basis(), Vector3((x0 + x1) * 0.5, (a + b) * 0.5, HT + d)))
 	elif l != r and b - a > 0.5:   # (half of one: the line goes on over the joint)
 		var sg := 1.0 if l else -1.0
-		var x := (x0 if l else x1) + sg * 0.065
+		var x := (x0 if l else x1) + sg * 0.055   # (in a corner 7 cm of the half shows: the line stands clear of the other wall's)
 		var end := x1 if l else x0
 		_bar(g, Vector3(x + sg * 0.008, (a + b) * 0.5, HT + d), Vector3.BACK, Vector3.RIGHT, Vector3(0.016, b - a - 0.13, 0.012), GILT)
 		for y: float in [a + 0.073, b - 0.073]:
@@ -892,14 +897,7 @@ static func ceiling(k: Dictionary, w: float, d: float, look: int) -> void:
 						F.board(pt, Vector3(p.x, 0.068, z), Vector3(0.07, 0.026, 0.06), black, 0, 0.003, 0.0)
 				_spot(k, pt, ir, Vector3(p.x, 0.04, p.y), black)
 	# the back of it, and its edges
-	var top := FK.s(k, "mr_back")
-	var ends := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)].map(func(p: Vector3) -> Vector3: return p * Vector3(w, 0, d))
-	var y0 := up if look == 2 else 0.0
-	_flat(top, ends.map(func(p: Vector3) -> Vector3: return p + Vector3(0, up + 0.2, 0)), CREAM.darkened(0.5), Vector3.UP)
-	for i in 4:
-		var a: Vector3 = ends[i]
-		var e: Vector3 = ends[(i + 1) % 4]
-		_flat(top, [a + Vector3(0, y0, 0), e + Vector3(0, y0, 0), e + Vector3(0, up + 0.2, 0), a + Vector3(0, up + 0.2, 0)], CREAM.darkened(0.5), [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][i])
+	W.slab_back(FK.s(k, "mr_back"), w, d, up if look == 2 else 0.0, up + 0.2, CREAM.darkened(0.5))
 
 
 const COFFER := Color(0.86, 0.79, 0.66, 0.5)
@@ -1151,12 +1149,10 @@ static func _dome_back(k: Dictionary) -> void:
 		var q := []
 		for a: float in [TAU * i / n, TAU * (i + 1) / n]:
 			var d := Vector2(cos(a), sin(a))
-			var e := d * h / maxf(absf(d.x), absf(d.y))
+			var e := d * (h - W.SLAB_IN) / maxf(absf(d.x), absf(d.y))
 			q.append([[Vector3(d.x * 8.2, y, d.y * 8.2), c, d * 8.2], [Vector3(e.x, y, e.y), c, e]])
 		FK.quad(st, q[0][0], q[0][1], q[1][1], q[1][0], Vector3.UP)
-	for i in 4:
-		var b := Basis(Vector3.UP, PI * 0.5 * i)
-		_flat(st, [b * Vector3(-h, 0, h), b * Vector3(h, 0, h), b * Vector3(h, y, h), b * Vector3(-h, y, h)], c, b * Vector3.BACK)
+	W.slab_back(st, DOME.x, DOME.z, 0.0, y, c, false)
 	FK.into(st, Transform3D(), func(s: SurfaceTool) -> void:
 		FK.turn(s, [[8.2, y, c], [8.2, 1.42], [8.12, 1.52, c, true], [GLASS.x + 0.02, 1.5, c, true]], n))
 
@@ -1356,9 +1352,9 @@ static func _mould(st: SurfaceTool, w: float, y: float, prof: Array, col: Color,
 	for p: Array in prof:
 		lo = minf(lo, p[1])
 		hi = maxf(hi, p[1])
-		all.append([p[0], p[1], col.a, p.size() > 2 and p[2]])
+		all.append([p[0], p[1] - p[0] * LEAN, col.a, p.size() > 2 and p[2]])
 	all[all.size() - 1][3] = true
-	all.append([prof[0][0], prof[0][1], col.a, true])   # (closed behind: a wall's top shows in Creative)
+	all.append([all[0][0], all[0][1], col.a, true])   # (closed behind: a wall's top shows in Creative)
 	for s: Array in W._spans(w, y + lo, y + hi, cut):
 		F.run(st, all, s[0], s[1], col, Transform3D(Basis(), Vector3(0, y, HT)))
 

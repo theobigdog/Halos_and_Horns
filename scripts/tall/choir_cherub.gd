@@ -23,6 +23,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const ThrowLayer = preload("res://scripts/throw_layer.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const H = preload("res://scripts/tall/choir_cherub_head.gd")
 const NAME := "ChoirCherub"
@@ -292,7 +293,7 @@ class HoldBook extends SkeletonModifier3D:
 				n = n.get_parent()
 		if _ap == null or _ap.current_animation == "":
 			return true
-		var a := _ap.current_animation
+		var a: String = ThrowLayer.now(_ap)[0]
 		for h: String in HOLDS:
 			if a.begins_with(h):
 				return true

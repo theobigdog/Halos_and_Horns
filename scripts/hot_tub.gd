@@ -988,8 +988,7 @@ static func _quads(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVecto
 
 static func _shader(name: String, code: String) -> Shader:
 	if not _shaders.has(name):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		_shaders[name] = sh
 	return _shaders[name]
 

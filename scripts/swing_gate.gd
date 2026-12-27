@@ -69,11 +69,12 @@ func away_from(at: Vector3) -> int:
 
 
 # Our own player (`player`), or a prop knocked about here, ran into it: here if this game decides, or else the host is asked.
-func leaned(at: Vector3, player := true) -> void:
+# (`by_decoy`: not we but our minion. Dec 27: the host looked for us at the gate, and it stayed shut.)
+func leaned(at: Vector3, player := true, by_decoy := false) -> void:
 	if _decides():
 		pushed_from(at, 1 if player else 0)
 	else:
-		_main().net.on_local_swing(key())
+		_main().net.on_local_swing(key(), by_decoy)
 
 
 # Offline, or on the host: somebody (`id`; 0: a knocked prop) at `at` pushed against it. (Coming back, it only goes the way it
@@ -149,6 +150,7 @@ func _physics_process(delta: float) -> void:
 			_tell()
 	var want := float(way)
 	if is_equal_approx(_at, want):
+		_through.clear()
 		if _at != want:
 			_at = want
 			_put_at(_at)
@@ -171,6 +173,7 @@ func _physics_process(delta: float) -> void:
 	if not _was_moving:
 		_play(true)
 	_was_moving = true
+	_let_through(next)
 	_at = next
 	_put_at(_at)
 
@@ -183,6 +186,10 @@ func _put_at(t: float) -> void:
 static func _eased(t: float) -> float:
 	var a := absf(t)
 	return signf(t) * a * a * (3.0 - 2.0 * a)
+
+
+func _leaf_then(l: Array, t: float) -> Transform3D:
+	return _leaf_at(l, t)
 
 
 func _leaf_at(l: Array, t: float) -> Transform3D:

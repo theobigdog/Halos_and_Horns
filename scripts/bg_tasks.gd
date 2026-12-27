@@ -24,6 +24,13 @@ static var _work := {}    # number -> the work itself; the engine is only given 
 static var _numbers := {}   # task id -> its number
 static var _count := 0
 static var _lock := Mutex.new()
+static var running := 0   # threads of the engine's pool at work for us this moment (first_draw.gd looks for the others)
+
+
+static func count(by: int) -> void:
+	_lock.lock()
+	running += by
+	_lock.unlock()
 
 
 static func add(work: Callable, description := "") -> int:
@@ -43,8 +50,10 @@ static func add(work: Callable, description := "") -> int:
 static func _do(number: int) -> void:
 	_lock.lock()
 	var work: Callable = _work[number]
+	running += 1
 	_lock.unlock()
 	work.call()
+	count(-1)
 
 
 # The work, and all that it still held, goes here and not together with the engine's task. The engine frees a task while
@@ -88,6 +97,22 @@ static func pending() -> int:
 			n += 1
 	_lock.unlock()
 	return n
+
+
+# (On a worker.) The engine tells nobody when a pipeline is done, only that its pool makes it (first_draw.gd). So: is every thread of that
+# pool free, or at work for us? A job for each of them at the same time, each holding its thread for a moment: as many as answer are free.
+static func look_round(out: Array) -> void:
+	var n := OS.get_processor_count()   # (the engine's pool has as many)
+	var free := {}
+	var lock := Mutex.new()
+	var ours := running
+	var all := WorkerThreadPool.add_group_task(func(_i: int) -> void:
+		lock.lock()
+		free[OS.get_thread_caller_id()] = true
+		lock.unlock()
+		OS.delay_msec(10), n, n, true, "a look round the pool")
+	WorkerThreadPool.wait_for_group_task_completion(all)
+	out[0] = free.size() + mini(ours, running) >= n
 
 
 # Waits on the main thread while `busy` says another thread is still at work, answering that thread's questions to the

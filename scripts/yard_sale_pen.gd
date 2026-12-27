@@ -14,6 +14,8 @@ const FIGURES := {
 	"7": [0.54, [[false, 0.03, [[0, 1], [0.54, 1], [0.16, 0]]]]],
 	"8": [0.56, [[true, 0.22, [[0.05, 0.54], [0.05, 1], [0.51, 1], [0.51, 0.54]]], [true, 0.26, [[0, 0], [0, 0.54], [0.56, 0.54], [0.56, 0]]]]],
 	"9": [0.56, [[true, 0.27, [[0, 0.44], [0, 1], [0.56, 1], [0.56, 0.44]]], [false, 0.3, [[0.56, 0.7], [0.54, 0.14, 0.4], [0.1, 0]]]]],
+	",": [0.12, [[false, 0.0, [[0.1, 0.07], [0.0, -0.17]]]]], "/": [0.4, [[false, 0.0, [[0, -0.05], [0.4, 1.05]]]]],
+	">": [0.46, [[false, 0.03, [[0, 0.84], [0.46, 0.46], [0, 0.08]]]]], "<": [0.46, [[false, 0.03, [[0.46, 0.84], [0, 0.46], [0.46, 0.08]]]]],
 	"$": [0.58, [[false, 0.25, [[0.54, 0.77], [0.54, 1], [0, 1], [0, 0.52, 0.23], [0.58, 0.52, 0.23], [0.58, 0], [0, 0], [0, 0.23]]], [false, 0.0, [[0.29, 1.16], [0.29, -0.16]]]]]}
 
 var roof := Buf.new()      # shingles: house_kit.gd's shader lays them out by itself
@@ -240,8 +242,7 @@ void fragment() {
 static func nylon_material() -> ShaderMaterial:
 	if _nylon == null:
 		_nylon = ShaderMaterial.new()
-		_nylon.shader = Shader.new()
-		_nylon.shader.code = NYLON
+		_nylon.shader = load("res://scripts/shader_ahead.gd").of(NYLON)
 	return _nylon
 
 

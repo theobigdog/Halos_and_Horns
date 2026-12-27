@@ -13,6 +13,8 @@ extends RefCounted
 
 const Knock = preload("res://scripts/knock.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const LookAlikes = preload("res://scripts/look_alikes.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
 
 # All first guesses.
 const FASTEST := 40.0        # m/s it may move us at (books shoved at a sprint: 14, an apple: 33)
@@ -22,10 +24,12 @@ const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks 
 const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
 const STRAY := 0.3           # m: this far off a fall that was worked out for it, we carry on by ourselves
 const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
+const PAST := 0.04           # m: this far from what it took us through we are past it...
+const ON_TOP := 0.03         # ...and with our foot no further below its top than this we are on it
 
 var over := false            # it has come to rest, or something else has taken us somewhere...
 var keep := false            # ...or it can't go on, and we keep the speed it had
-var passing := []            # bodies we went through, and mustn't be pushed off by where we lie (player.gd lets go of them)
+var knocked := true          # (or it goes down the way that was worked out for it: follow)
 
 var _p: CharacterBody3D
 var _k: Node
@@ -56,48 +60,70 @@ static func slimmer(type_name: String, by: float) -> Array:
 func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float, drops := false) -> void:
 	_p = player
 	_snap = _p.floor_snap_length
+	_k = stand_in(_p, type_name, _p.global_position, yaw, lean, lift)
+	_prop = _k.prop
+	_lean_on(_p, _prop)
+	_k.vel = _p.velocity
+	_k.rode_at = _p.path_t
+	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
+	_at = _p.global_position
+	if drops:
+		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
+	elif _p.is_on_floor():
+		_rise = risen(_k, _at.y)
+
+
+# The prop that somebody looks like whose foot is at `at`, for its own code to move.
+static func stand_in(who: Node3D, type_name: String, at: Vector3, yaw: float, lean: Basis, lift: float) -> Node:
 	var facing := Basis(Vector3.UP, yaw)
 	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
 	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
 	var mid := b * Vector3(0.0, PropLib.height(type_name) * 0.5, 0.0)
 	var stands := lift + PropLib.height(type_name) * 0.5 - mid.y   # (its foot where ours is, looking just as we do now)
-	_prop = StaticBody3D.new()
-	_prop.name = "ShovedAs"
-	_prop.collision_layer = 0
-	_prop.collision_mask = 0
-	_prop.top_level = true
-	_prop.set_meta("prop_type", type_name)
-	_prop.set_meta("ground_offset", stands)
+	var body := StaticBody3D.new()
+	body.name = "ShovedAs"
+	body.collision_layer = 0
+	body.collision_mask = 0
+	body.top_level = true
+	body.set_meta("prop_type", type_name)
+	body.set_meta("ground_offset", stands)
 	var look := Node3D.new()
 	look.set_meta("built", Transform3D.IDENTITY)
 	if round_one:
 		look.transform = Transform3D(lean.orthonormalized(), Vector3.ZERO)
-	_prop.add_child(look)
-	_p.add_child(_prop)
-	_prop.global_transform = Transform3D(b, _p.global_position + Vector3(-mid.x, stands, -mid.z))
-	_k = Knock.new()
-	_k.name = "Knock"
-	_k.by_hand = true
-	_k.prop = _prop
-	_k.vel = _p.velocity
-	_k.rode_at = _p.path_t
-	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
-	_prop.add_child(_k)
-	_at = _p.global_position
-	if drops:
-		_p.floor_snap_length = 0.0   # (off something low we'd be down at once)
-	elif _p.is_on_floor():
-		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
-		var under: float = _k._floor_below()
-		_rise = _at.y - under
-		if _rise > 0.0 and _rise < RISE_MAX:
-			_k.pos.y -= _rise
-		else:
-			_rise = 0.0
+	body.add_child(look)
+	who.add_child(body)
+	body.global_transform = Transform3D(b, at + Vector3(-mid.x, stands, -mid.z))
+	var k := Knock.new()
+	k.name = "Knock"
+	k.by_hand = true
+	k.prop = body
+	body.add_child(k)
+	return k
+
+
+# Their foot is at `y`: standing on a slope, or half over an edge, the ground under its middle is what it slides on (or the edge that holds its
+# side). Down there it goes, by as much as this says.
+static func risen(k: Node, y: float) -> float:
+	var up: float = y - k.floor_here()
+	if up <= 0.0 or up >= RISE_MAX:
+		return 0.0
+	k.pos.y -= up
+	return up
+
+
+# Left leaning by a fall that was worked out for it (knock.gd follow), it doesn't stand itself up when it is shoved again. We remember that as the real
+# one does, till we move by ourselves. (Dec 27: a barrel that lay across another slid on it; a demon who looked like it straightened up and rolled off.)
+static func _lean_on(from: Node, to: Node) -> void:
+	if from.has_meta("leans"):
+		to.set_meta("leans", true)
+	else:
+		to.remove_meta("leans")
 
 
 func hit(impulse: Vector3) -> void:
 	over = false
+	knocked = true
 	_k.hit(impulse)
 
 
@@ -109,8 +135,14 @@ func in_the_air() -> bool:
 # Down the way prop_settle.gd worked out for it: [[seconds, Transform3D], ...].
 func follow(keys: Array, offset: float) -> void:
 	over = false
+	knocked = false
 	_k.follow(keys, offset)
 	_k.grounded = false
+
+
+# Has it come to rest by itself?
+func rests() -> bool:
+	return _k.resting
 
 
 # How fast it's going now (what we keep if we carry on by ourselves).
@@ -118,7 +150,7 @@ func speed() -> Vector3:
 	return _k.vel
 
 
-# Before our move: on it goes, and we after it. `ride`: how far a carousel took us since the last step.
+# Before our move: on it goes, and we after it. `ride`: how far anything but what it stands on took us since the last step.
 func step(delta: float, ride: Vector3) -> void:
 	_k.pos += ride
 	if _p.global_position.distance_to(_at + ride) > 0.05:
@@ -141,25 +173,35 @@ func step(delta: float, ride: Vector3) -> void:
 	_going = Vector3(v.x, 0.0, v.z)
 	if _k.grounded:
 		_over_a_curb(Vector3(v.x, 0.0, v.z) * delta)
+	# (in the air as well: off a ledge, and thrown back by something before it is far down, it is up there again once its middle is. Dec 27: our side
+	# met the ledge first, and we fell where the real one lay on it, up to 1.7 m away)
+	elif _k.vel.y < 0.0 and _k.heading() == null and _over_a_curb(Vector3(v.x, 0.0, v.z) * delta):
+		_p.velocity.y = 0.0   # (onto it first, or we would be down beside it again)
 
 
 # A curb, or a seam between two floors: the prop is up on it when its middle gets there, but our side would stop at it.
-func _over_a_curb(move: Vector3) -> void:
+func _over_a_curb(move: Vector3) -> bool:
 	var from := _p.global_transform
 	var hit := KinematicCollision3D.new()
 	if move.length() < 0.0005 or not _p.test_move(from, move, hit) or not Knock._map_piece(hit.get_collider()):
-		return
+		return false
 	for lift: float in [0.03, 0.12, CURB]:
 		var up := from.translated(Vector3.UP * lift)
 		if not _p.test_move(from, Vector3.UP * lift) and not _p.test_move(up, move):
 			if _p.test_move(up.translated(move), Vector3.DOWN * lift, hit):
 				lift += hit.get_travel().y
 			_p.global_position.y += lift + 0.001
-			return
+			return true
+	return false
 
 
 # After our move: what stopped us, and what holds us up.
 func after(delta: float) -> void:
+	# (over a low edge, the engine's snap had us on the floor below for a step while it only began to fall, or was still held by the last of its side,
+	# which our slimmer box is past already. Dec 27)
+	var dip: float = _k.foot() - _p.global_position.y
+	if _k.heading() == null and dip > 0.005 and dip <= _p.floor_snap_length + 0.02 and not _p.test_move(_p.global_transform, Vector3.UP * dip):
+		_p.global_position.y += dip
 	var here := _p.global_position
 	_at = here
 	var wall := Vector3.ZERO
@@ -167,17 +209,17 @@ func after(delta: float) -> void:
 	for i in _p.get_slide_collision_count():
 		var c := _p.get_slide_collision(i)
 		var n := c.get_normal()
-		if absf(n.y) > 0.5:
-			continue
 		var other := c.get_collider()
+		if absf(n.y) > 0.5 and (_k.heading() == null or not (other.has_meta("prop_type") or Knock.LookAlikes.DoorLeaf.form_of(other) != "")):
+			continue   # (it holds us up; but on a way that was worked out for it we go over the edge of what still had one of us, as it does)
 		if Knock._map_piece(other):
 			# (coming down over the lip of a belt's rail our heel scrapes along it: that is behind us, and stops nobody)
 			if not _k._edges or n.dot(_going) < 0.0:
 				wall += Vector3(n.x, 0.0, n.z)
-		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
+		elif other is PhysicsBody3D and not other in _p._went_through:
 			met = true
 			_p.add_collision_exception_with(other)
-			passing.append(other)
+			_p._went_through.append(other)   # (it mustn't push us off where we lie: let go of once we are past it)
 	if wall != Vector3.ZERO:
 		var gate: Node = _k.would_push()   # (a gate that swings: swing_gate.gd)
 		if gate != null:
@@ -209,6 +251,31 @@ func after(delta: float) -> void:
 		_rise = move_toward(_rise, 0.0, delta)
 	if _k.resting:
 		over = true
+	_p.let_go_past(_k.grounded and _k.heading() == null)
+
+
+# Props (and whoever looks like one) that somebody was taken through are out of their way only as long as they are in them. Past one, or on top
+# of it, it stands there for them again as it does for the real prop. (Dec 27: they stayed out of the way till one moved, so a crate that
+# slid by another, tipped over and came to lie on it sank into it as soon as the shove was spent, if it was a demon.)
+# Which of `went` are those? `by_an_edge`: it holds us up though our middle is beside it. (Whoever can't be seen holds nobody up.)
+static func past(p: CharacterBody3D, shape: CollisionShape3D, went: Array, by_an_edge: bool) -> Array:
+	var out := []
+	var mid := BoxShape3D.new()
+	mid.size = Vector3(0.02, 0.1, 0.02)
+	for b in went:
+		var type := ""
+		if is_instance_valid(b) and b.is_inside_tree():
+			type = str(b.get_meta("prop_type")) if b.has_meta("prop_type") else DoorLeaf.form_of(b)
+		if not PropLib.TYPES.has(type):
+			continue   # (part of a ride, or somebody as they are)
+		var its: Transform3D = b.solid_shape()[1] if b.has_method("solid_shape") else LookAlikes.middle(b, type)
+		var half := PropLib.dims(type) * 0.5
+		if DoorLeaf._into(its, Vector3.ZERO, half, shape.shape, shape.global_transform) <= -PAST:
+			out.append(b)
+		elif not DoorLeaf.unseen(b) and p.global_position.y >= its.origin.y + PropLib.half_tall(type, its.basis) - ON_TOP \
+				and (by_an_edge or DoorLeaf._into(its, Vector3.ZERO, half, mid, Transform3D(Basis(), p.global_position + Vector3.DOWN * 0.05)) > 0.0):
+			out.append(b)
+	return out
 
 
 # How we look: [the turn about our middle, in the world; how far the look is raised for it].
@@ -220,6 +287,7 @@ func look() -> Array:
 func end() -> void:
 	_p.floor_snap_length = _snap
 	if is_instance_valid(_prop):
-		_prop.queue_free()
+		_lean_on(_prop, _p)
+		_k.done_with()
 	_prop = null
 	_k = null
