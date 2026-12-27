@@ -59,6 +59,7 @@ const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
+const Rides = preload("res://scripts/rides.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -76,6 +77,7 @@ const Music = preload("res://scripts/music.gd")
 const Knock = preload("res://scripts/knock.gd")
 const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
+const HeldUp = preload("res://scripts/held_up.gd")
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
 var map_path := ""
@@ -281,6 +283,8 @@ var _solo_until := 0.0
 
 func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
+	held_up.main = self
+	add_child(held_up)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
 	if ClosingLog.on():
 		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
@@ -2928,6 +2932,7 @@ func _reset_round_props(seed_value: int) -> void:
 	_auth_fires.clear()
 	_clear_pools()
 	fires.clear()
+	_pushed_off.clear()
 	_possessions.clear()
 	rng.seed = seed_value
 	bouncies.clear()
@@ -2959,6 +2964,8 @@ func _reset_round_props(seed_value: int) -> void:
 		settle.autostart = true
 		settle.timeout.connect(func(): _settle_props())
 		round_root.add_child(settle)
+	# (every belt and big wheel is at its start when the round begins, on all screens alike: by the host's clock, net_game.gd s_round_start)
+	Rides.round_begins(get_tree(), net.ride_zero if mode == "online" and net != null else Rides.host_now())
 	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
 
 
@@ -4184,6 +4191,7 @@ func _show_menu(message: String) -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())
 	close_tutorial()
 	close_settings()
 	menu_status.text = message
@@ -4359,6 +4367,7 @@ func _enter_editor_mode() -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())   # (no round in Creative: a belt starts when it is put down)
 	mode = "editor"
 	state = State.LOBBY
 	player.frozen = true
@@ -4532,6 +4541,7 @@ func back_to_editor() -> void:
 	player.visual_root.visible = false
 	hud_layer.visible = false
 	editor.wake()
+	Rides.round_begins(get_tree())
 	_restore_build_view()
 	_refresh_mouse()
 
@@ -5077,6 +5087,7 @@ func _process(delta: float) -> void:
 		_check_cherubs(delta)
 		_check_naughty(delta)
 		_check_pools(delta)
+		_check_belts(delta)
 		if state == State.HUNTING:
 			powerups.decider_tick(delta)
 			_check_sense(delta)
@@ -5396,6 +5407,7 @@ func online_back_to_lobby() -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	Rides.round_begins(get_tree())
 	player.end_linger(false)
 	player.frozen = true
 	online_lobby(lobby_names, "lobby")
@@ -6332,8 +6344,9 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	var from: Vector3 = user.global_position
 	authority_release(user_key, from, user.rotation.y)
 	_possessions[user_key] = index
+	held_up.taken(prop, user)   # (what stands on it stands on them now)
 	broadcast_fx("prop_taken", [index])
-	# (whatever was standing on it has nothing under it now)
+	# (whatever leant on it may have nothing to lean on now)
 	var was_at: Vector3 = prop.global_position
 	get_tree().create_timer(0.3).timeout.connect(func(): _settle_props(was_at))
 	broadcast_fx("sparkle", [from, prop.global_position])
@@ -6889,7 +6902,7 @@ func fx(kind: String, args: Array) -> void:
 		"portal":
 			_portal_fx(int(args[0]))
 		"prop_rest":
-			_prop_rest_here(int(args[0]), args[1], float(args[2]))
+			_prop_rest_here(int(args[0]), args[1], float(args[2]), float(args[3]) if args.size() > 3 else -1.0)
 		"prop_fall":
 			_prop_fall_here(int(args[0]), args[1], float(args[2]))
 		"sense_cherub":
@@ -6946,18 +6959,27 @@ func _shriek(where: Vector3) -> void:
 
 
 # Host: how the props differ from the fresh layout right now (taken by demons, or
-# moved by vacuums), so someone joining mid-round sees the same thing as everyone.
+# moved by vacuums), so someone joining mid-round sees the same thing as everyone. (One that was knocked about and rides a belt now:
+# where it is at this moment, and which moment that is.)
 func prop_state() -> Array:
 	var gone := []
 	var moved := []
+	var now := Rides.host_now()
 	for i in props.size():
 		var prop = props[i]
+		var on: Array = Rides.rides_now(get_tree(), prop, now) if is_instance_valid(prop) and prop.has_meta("rides_from") else []
 		if not is_instance_valid(prop) or not prop.is_in_group("prop"):
 			gone.append(i)
+		elif not on.is_empty():
+			moved.append([i, on[0].origin, on[0].basis, prop.get_meta("ground_offset", 0.0), now])
 		elif prop.has_meta("moved_basis"):
 			moved.append([i, prop.get_meta("moved_to"), prop.get_meta("moved_basis"), prop.get_meta("ground_offset", 0.0)])
 		elif prop.has_meta("moved_to"):
 			moved.append([i, prop.get_meta("moved_to")])
+	if moved.any(func(m: Array) -> bool: return m.size() > 4):   # (what rides on other goods after those)
+		moved.sort_custom(func(a: Array, b: Array) -> bool:
+			var by := Rides.how_high(get_tree(), props[a[0]]) - Rides.how_high(get_tree(), props[b[0]])
+			return by < 0 or by == 0 and a[0] < b[0])
 	return [gone, moved]
 
 
@@ -6968,7 +6990,7 @@ func apply_prop_state(gone: Array, moved: Array) -> void:
 		var i := int(m[0])
 		if i >= 0 and i < props.size() and is_instance_valid(props[i]):
 			if m.size() >= 4:
-				_prop_rest_here(i, Transform3D(m[2], m[1]), float(m[3]))
+				_prop_rest_here(i, Transform3D(m[2], m[1]), float(m[3]), float(m[4]) if m.size() > 4 else -1.0)
 			else:
 				props[i].global_position = m[1]
 
@@ -6994,8 +7016,10 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	_stop_knock(prop)
 	if _blast_just(pos):
 		return   # (it blew up, or burst: nothing of it is left behind to fade away in the middle of that)
+	Rides.let_go(get_tree(), prop)
 	prop.global_position = pos
 	prop.rotation = Vector3(0.0, yaw, 0.0)   # back upright, even if it had been knocked over
+	Rides.came_to_rest(get_tree(), prop, prop.global_transform, Rides.host_now())   # (left on a belt it fades away on it)
 	prop.visible = true
 	for c in prop.get_children():
 		if c is CollisionShape3D:
@@ -7005,6 +7029,197 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 	if player and prop is PhysicsBody3D and player.global_position.distance_to(pos) < 3.0:
 		player.let_past(prop)
 	Effects.dissolve(prop, 6.0)
+
+
+# ---------- too big for a hatch (Dec 25: rides.gd) ----------
+# What a belt takes to a wall it doesn't fit through waits there, and those behind it don't. So it is shoved off sideways: a real prop and a
+# demon who looks like one by the same push. Word of a demon takes a moment to come and the push a moment to get there, so real ones
+# aren't pushed the very moment either: each time after a wait of its own, and what the way there and back takes comes off a demon's,
+# with what the others see them late by. All first guesses.
+const PUSH_OFF := 4.0          # m/s at least, whatever it weighs (from the far side of the belt more: as far as it has to slide)
+const PUSH_OFF_AFTER := 0.45   # s it waits at least (with less, a lone demon 200 ms away left visibly later than a real one)...
+const PUSH_OFF_SPREAD := 0.35  # ...and up to this much more
+const SEEN_LATE := 0.15        # s: a player's own moves are drawn so late on the others' screens (remote_player.gd INTERP_DELAY, and the relay)
+# Something lies there already (Dec 26: the second crate shoved off at a hatch ended up inside the first, or on top of it): which way does it go
+# instead? [how far from straight off, back the way the belt comes (radians; PI: to the other side), how much harder], the first that ends
+# in a free spot.
+const PUSH_WAYS := [[0.0, 1.0], [0.7, 1.4], [0.45, 1.4], [0.6, 1.8], [0.85, 1.8], [0.3, 1.8], [1.2, 1.5], [1.1, 2.0], [0.6, 2.3], [PI, 1.0], [PI - 0.6, 1.2]]
+const PUSH_WORKED := 1.0       # s off every belt: then it got there, and what is in its way the next time is another matter
+var _belts_in := 0.0
+const PUSH_NEXT := 1.2         # s after one the next near it is, at least (and up to PUSH_OFF_SPREAD more): by then that one lies where it lies
+const PUSH_NEAR := 3.0         # m: one hatch
+var _pushed_off := {}          # who -> [how often this round, how often running, for how long off every belt by now (s), ways looked at for the next, when it was seen to go, where, is there room that way, since when its turn is due]
+
+
+func _check_belts(delta: float) -> void:
+	_belts_in -= delta
+	if _belts_in > 0.0 or state not in [State.HIDING, State.HUNTING]:
+		return
+	_belts_in = 0.05
+	var belts := Rides.with_paths(get_tree())
+	for id: int in _pushed_off:
+		var p: Array = _pushed_off[id]
+		if int(p[1]) == 0:
+			continue
+		var who := instance_from_id(id) as Node3D
+		var on := who != null and belts.any(func(r) -> bool: return r.part_at(who.global_position, Rides.host_now()) > -2)
+		p[2] = 0.0 if on else p[2] + 0.05
+		if p[2] > PUSH_WORKED:
+			p[1] = 0
+	var waiting := []
+	for r in belts:
+		for p: Node in r.left_in_the_air():
+			_fall_off(p)
+		for h: Array in r.held_props():
+			if h[0].is_in_group("prop") or h[0] is BotDemon:   # (not what is left of one that somebody was)
+				waiting.append([r, h[0], Rides.type_of(h[0]), h[1], 0.0])
+		for h: Array in _held_disguises(r):
+			waiting.append([r] + h)
+	var t := Rides.host_now()
+	var next := _whose_turn(waiting, t)
+	if not next.is_empty():
+		_push_off(next, t)
+
+
+# What it stood on is gone: from where it is it falls as anything does that is shoved off something (knock.gd), and rides on where it lands.
+func _fall_off(prop: Node) -> void:
+	if prop.is_in_group("prop"):
+		knock_prop(int(prop.get_meta("prop_index", -1)), Vector3.ZERO)
+	elif prop is BotDemon:
+		_shove_disguise(prop, Vector3.ZERO)
+
+
+# Who waits there as a prop: [[who, as what, for how long by the ride's time, how much sooner a push has to leave to be seen in time]].
+func _held_disguises(r: Node3D) -> Array:
+	var out: Array = net.held_disguises(r) if mode == "online" and net != null else []
+	var late := SEEN_LATE if mode == "online" else 0.0
+	if player.possessed_type != "" and player.ride_held > 0.0 and player._shove == null and r.part_at(player.global_position, player.path_t) > -2:
+		out.append([player, player.possessed_type, player.ride_held, late])
+	if is_instance_valid(player.minion) and is_authority() and player.minion.form != "" and player.minion.ride_held > 0.0 and r.part_at(player.minion.global_position, player.minion.path_t) > -2:
+		out.append([player.minion, player.minion.form, player.minion.ride_held, late])
+	return out
+
+
+# Whose turn is it to be looked at, of all who wait: [[ride, then as _held_disguises has them], ...]? One each time, however many there are
+# (Dec 26: each of them had its own try in the same picture, and with two dozen waiting that took up to 69 ms). At each hatch it is whoever
+# has been there longest, and between the hatches whoever has been waiting longest for a look. Real or not makes no difference, but that
+# a demon's push leaves as much sooner as it takes to be seen. [] when it is nobody's.
+func _whose_turn(waiting: Array, t: float) -> Array:
+	var all := waiting.filter(func(w: Array) -> bool: return not PropLib.is_fixed(w[2]))
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3] or a[3] == b[3] and _spread(a[1]) < _spread(b[1]))
+	var went := _pushed_off.values().filter(func(p: Array) -> bool: return absf(t - p[4]) < PUSH_NEXT + PUSH_OFF_SPREAD)
+	var first := []
+	var turn := []
+	for w: Array in all:
+		var at: Vector3 = w[1].global_position
+		var p := _pushes_of(w[1])
+		var after := PUSH_NEXT + _spread(w[1]) - float(w[4])
+		var behind := first.any(func(f: Vector3) -> bool: return f.distance_to(at) < PUSH_NEAR)
+		if not behind:
+			first.append(at)
+		if behind or went.any(func(o: Array) -> bool: return t - o[4] < after and at.distance_to(o[5]) < PUSH_NEAR):
+			p[3] = 0   # (by its turn other things may lie there)
+			p[6] = false
+			p[7] = INF
+		elif p[6] and not _its_time(w, t):
+			p[7] = INF
+		else:
+			p[7] = minf(p[7], t)
+			if turn.is_empty() or p[7] < _pushes_of(turn[1])[7]:
+				turn = w
+	if not turn.is_empty():
+		_pushes_of(turn[1])[7] = t
+	return turn
+
+
+func _pushes_of(who: Node3D) -> Array:
+	return _pushed_off.get_or_add(who.get_instance_id(), [0, 0, 0.0, 0, -INF, Vector3.ZERO, false, INF])
+
+
+# (of its own, another each time)
+func _spread(who: Node3D) -> float:
+	return PUSH_OFF_SPREAD * fposmod(sin(who.get_instance_id() % 1009 * 12.9898 + int(_pushes_of(who)[0]) * 78.233) * 43758.5453, 1.0)
+
+
+# Will it have waited long enough, by the ride's time, when a push that leaves now is seen?
+func _its_time(w: Array, t: float) -> bool:
+	return w[3] + w[0].own(t + w[4]) - w[0].own(t) >= PUSH_OFF_AFTER + _spread(w[1])
+
+
+func _has_pushed(w: Array, t: float) -> void:
+	var p := _pushes_of(w[1])
+	_pushed_off[w[1].get_instance_id()] = [int(p[0]) + 1, int(p[1]) + 1, 0.0, 0, t + w[4], w[1].global_position, false, INF]
+
+
+func _push_off(w: Array, t: float) -> void:
+	var r: Node3D = w[0]
+	var who: Node3D = w[1]
+	var type_name: String = w[2]
+	var p := _pushes_of(who)
+	# (outward from the belt; it didn't get off that way three times running: something is in the way there)
+	var inward := int(p[1]) % 4 == 3
+	var way_off: Array = PUSH_WAYS[int(p[3]) % PUSH_WAYS.size()]
+	var speed := maxf(PUSH_OFF, sqrt(2.0 * Knock.FRICTION * maxf(r.to_edge(who.global_position, inward != (way_off[0] > PI * 0.5)) + 0.1, 0.0) + 1.0))
+	# (where will it lie? One way is looked at each time it is its turn: to work it out takes some ms. No room anywhere: straight off)
+	var beside := _lying_about(r, who)
+	var way: Vector3 = r.outward(who.global_position).rotated(Vector3.UP, way_off[0] if inward else -way_off[0])
+	var push: Vector3 = (way * (-speed if inward else speed) * way_off[1] * PropLib.shove_mass(type_name) / GameRules.f("knock")).limit_length(30.0)   # (knock_prop's and s_shoved's own limit: the same for both)
+	if int(p[3]) < PUSH_WAYS.size() and not beside.is_empty() and not _room_there(r, type_name, beside, Knock.tried(round_root, who, type_name, _solid_of(who)[1], push)):
+		p[3] += 1
+		return
+	p[6] = true
+	if not _its_time(w, t):
+		return
+	_has_pushed(w, t)
+	if who.is_in_group("prop"):
+		knock_prop(int(who.get_meta("prop_index", -1)), push)
+		return
+	var on_it := Rides.standing_on(get_tree(), who)
+	if who is Minion:
+		who.shove(push)
+	elif net == null or not net.shove_minion(who, push):
+		_shove_disguise(who, push)
+		return
+	for o: Node in on_it:
+		_fall_off(o)
+
+
+# What is near it and not on the belt, [what _solid_of says of it, ...]: somebody who looks like a thing is in the way as a real one is.
+func _lying_about(r: Node3D, who: Node3D) -> Array:
+	var out := []
+	var at := who.global_position
+	var others := props.filter(func(p) -> bool: return is_instance_valid(p) and p.global_position.distance_squared_to(at) < 64.0 and p.is_in_group("prop"))
+	others.append_array(demon_targets())
+	if mode != "online":
+		others.append(player)
+		if is_instance_valid(player.minion):
+			others.append(player.minion)
+	for o: Node3D in others:
+		if o != who and o.global_position.distance_squared_to(at) < 64.0 and r.part_at(o.global_position, Rides.host_now()) < -1:
+			var solid := _solid_of(o)
+			if not solid.is_empty():
+				out.append(solid)
+	return out
+
+
+# Does it end on the ground, off the belt, and in none of `others`? (`ends`: knock.gd tried)
+func _room_there(r: Node3D, type_name: String, others: Array, ends: Array) -> bool:
+	var at: Transform3D = ends[0]
+	var out: Vector3 = at.basis.inverse() * r.outward(at.origin)
+	var half := (out.abs() * PropLib.dims(type_name)).dot(Vector3.ONE) * 0.5 - 0.04   # (how far it sticks out toward the belt)
+	if not ends[1] is Node or ends[1].is_in_group("prop") or ends[2] or minf(r.to_edge(at.origin), r.to_edge(at.origin, true)) > -half:
+		return false
+	return others.all(func(o: Array) -> bool: return not PropLib.boxes_meet(PropLib.dims(type_name), at, PropLib.dims(o[2]), o[1], 0.04))
+
+
+# What somebody or something looks like, as a thing: [its shape, its middle and how it is turned, what it is]; [] in their own body.
+func _solid_of(who: Node3D) -> Array:
+	var t: Variant = who.get("form") if who.get("form") != null else who.get("possessed_type")
+	if t == null:
+		t = Rides.type_of(who)
+	if not PropLib.TYPES.has(t):
+		return []
+	return (who.solid_shape() if who.has_method("solid_shape") else PropLib.solid_shape(t, who.global_transform, Transform3D.IDENTITY)) + [t]
 
 
 # The vortex drags nearby props toward its middle (vortex.gd moves them every frame). Every computer runs the
@@ -7021,7 +7236,46 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 			continue   # mid-slide: knock.gd has it
 		near.append(prop)
 		prop.set_meta("moved_to", Vortex.final_position(center, prop.global_position))   # (for anyone joining later)
+	# (the lowest first, as it lets go of them in that order: on a belt what stands on another then finds that riding. Dec 26: listed before
+	# it, it hung in the air there. An orb leaves all of them as high as they were)
+	var low := func(p: Node3D) -> float: return p.global_position.y - PropLib.origin_height(str(p.get_meta("prop_type", "")), p.global_basis)
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return low.call(a) < low.call(b))
 	v.pull(near)
+	v.dropped = _vortex_dropped
+
+
+# ...and it has let go of one. On a belt it goes on by that, on every screen from the host's place and moment. Pulled off a belt it hangs as
+# high beside it as it stood, where a demon is set down on the ground: so there it falls, wherever the host has it (Dec 26; on a map with no
+# belt and no wheel nothing falls, as ever).
+var _let_go_at := []           # where it has let go of things in this very step
+
+func _vortex_dropped(prop: Node3D) -> void:
+	var t := Rides.host_now()
+	var rides := Rides.came_to_rest(get_tree(), prop, prop.global_transform, t)
+	if not rides and Rides.with_paths(get_tree()).is_empty():
+		return
+	var offset := PropLib.origin_height(str(prop.get_meta("prop_type", "")), prop.global_basis)
+	if rides or is_authority():
+		prop.set_meta("ground_offset", offset)
+	if not is_authority():
+		return
+	if not rides:
+		prop.set_meta("moved_to", prop.global_position)
+		prop.set_meta("moved_basis", prop.global_basis)
+		if _let_go_at.is_empty():
+			_settle_let_go.call_deferred()
+		_let_go_at.append(prop.global_position)
+	prop_rested(int(prop.get_meta("prop_index")), prop.global_transform, offset, t if rides else -1.0)
+
+
+# (one look does for all that lie near each other: _settle_props takes in 3 m)
+func _settle_let_go() -> void:
+	var looked := []
+	for p: Vector3 in _let_go_at:
+		if looked.all(func(q: Vector3) -> bool: return p.distance_to(q) > 2.5):
+			looked.append(p)
+			_settle_props(p)
+	_let_go_at.clear()
 
 
 # ---------- loose props: shoving them about (see knock.gd) ----------
@@ -7076,6 +7330,7 @@ func _loose_form(thing: Node) -> String:
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
 	push = push.limit_length(30.0)   # (as knock_prop)
+	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
 	if thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
@@ -7083,6 +7338,8 @@ func _shove_disguise(thing: Node, push: Vector3) -> void:
 		net.shove_node(thing, push)
 	elif thing == player:
 		player.shove(push)   # (practice: only the tests shove us)
+	for o: Node in on_it:
+		_fall_off(o)
 
 
 # Host / practice (Ted, Nov 29: "if someone designs a map, and they place a prop in mid-air, unless they check
@@ -7092,8 +7349,8 @@ func _shove_disguise(thing: Node, push: Vector3) -> void:
 # nothing, overhangs an edge or is well stuck into something falls, tips, slides out and leans the way it really would;
 # the host works out the whole fall and sends it ("prop_fall"), and every screen plays it (knock.gd follow).
 # Not touched: fixed props, things made to hang (PropLib.hangs), a palm's coconuts, what hangs on a hook, and the random
-# scatter (all of which are still there to land on). `near`: only props within 3 m of there (something they may have been
-# standing on has just gone).
+# scatter (all of which are still there to land on, and so is whoever is disguised as a prop: held_up.gd). `near`: only props
+# within 3 m of there (something they may have been standing on has just gone). `these`: only these, scattered ones too.
 # Creative's K ("Lock in place") only guards against moving a piece by accident while building: a locked prop falls like
 # any other (Ted, Dec 20: "physics applies to it as soon as the round starts. This is perfect"). "Fixed in place" is
 # what keeps one where it is, whatever happens to it.
@@ -7103,7 +7360,8 @@ const SETTLE_FIRST_MS := 40.0  # (but a whole map's look starts with a longer go
 var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
 var settle_share := 1.0        # (the tests: this much of that time, as on a PC busy with something else)
 var _settling: RefCounted = null
-var _settle_next := []         # (asked for again while one was at work)
+var _settle_next := []         # (asked for again while one was at work: [near, these])
+var held_up := HeldUp.new()    # what lies on a prop, or on somebody who looks like one, when that goes
 
 
 # (Dec 25: a new round's props are none of the last one's business. On a busy PC the last round's look was still at work as
@@ -7116,17 +7374,31 @@ func _stop_settling() -> void:
 	_settle_next.clear()
 
 
-func _settle_props(near := Vector3.INF) -> void:
+# Does a prop stay where it is, whatever goes from under it? (Fixed, made to hang, a palm's coconut, or on a hook)
+func stays_up(index: int) -> bool:
+	var prop: Node3D = props[index]
+	var type_name: String = prop.get_meta("prop_type", "")
+	return index < PLACED_PROPS.size() and PLACED_PROPS[index].size() > 4 and PLACED_PROPS[index][4] or PropLib.is_fixed(type_name) or PropLib.hangs(type_name) \
+			or not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
+			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))   # (until something knocks it down)
+
+
+func _settle_props(near := Vector3.INF, these := []) -> void:
 	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
 		return
 	if _settling != null:
-		if not near in _settle_next:
-			_settle_next.append(near)
+		for n: Array in _settle_next:
+			if not these.is_empty() and not n[1].is_empty():
+				n[1].append_array(these)   # (all of these in one go)
+				return
+		if not [near, these] in _settle_next:
+			_settle_next.append([near, these.duplicate()])
 		return
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5   # (the inner faces of the map's walls: _build_map)
 	s.outline = EDGE
 	var was := {}
+	var where := these.filter(func(i): return i < props.size() and is_instance_valid(props[i])).map(func(i): return props[i].global_position)
 	for i in props.size():
 		var prop = props[i]
 		if not is_instance_valid(prop) or not prop.is_inside_tree() or not prop.is_in_group("prop"):
@@ -7139,21 +7411,24 @@ func _settle_props(near := Vector3.INF) -> void:
 		var xf: Transform3D = prop.global_transform
 		if busy and k.has_method("heading") and k.heading() != null:
 			xf = k.heading()   # (on its way somewhere already: there)
-		var may: bool = i < PLACED_PROPS.size() and not busy and not (PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]) \
-				and not PropLib.is_fixed(type_name) and not PropLib.hangs(type_name) \
-				and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0)
-		if may and not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
-				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
-			may = false   # (hung on a hook: it stays until something knocks it down)
+		var may: bool = (i < PLACED_PROPS.size() or i in these) and not busy \
+				and (i in these or these.is_empty() and (near == Vector3.INF or prop.global_position.distance_to(near) <= 3.0)) and not stays_up(i)
+		if may and Rides.how_high(get_tree(), prop) > 0:
+			may = false   # (it goes with the goods it stands on)
 		if busy and k.heading() == null:
-			continue   # (sliding about: nothing to land on, nor to move)
+			s.ignore([prop.get_rid()])   # (sliding about: nothing to land on, nor to move. Nor is a disguise that does)
+			continue
+		if not may and not these.is_empty() and not where.any(func(w: Vector3) -> bool: return absf(w.x - xf.origin.x) < 8.0 and absf(w.z - xf.origin.z) < 8.0):
+			continue   # (nowhere near: its box in the world will do)
 		s.add(i, type_name, xf, prop.get_rid(), may)
 		if may:
 			was[i] = xf
 	if was.is_empty():
 		return
+	for e: Array in held_up.standing():   # (whoever is disguised as a prop holds things up as that prop does)
+		s.add(e[0], e[1], e[2], RID(), false)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
-	if near == Vector3.INF:
+	if near == Vector3.INF and these.is_empty():
 		s.first_ms = SETTLE_FIRST_MS * settle_share
 	var sent := was.duplicate()   # (where each was last sent to: a prop that falls on again is told again, from there)
 	s.on_moved = func(i, m: Dictionary) -> void:
@@ -7179,8 +7454,36 @@ func _settle_props(near := Vector3.INF) -> void:
 		return   # (stopped: another round has begun)
 	_settling = null
 	if not _settle_next.is_empty():
-		var again: Vector3 = _settle_next.pop_front()
-		_settle_props(again)
+		var again: Array = _settle_next.pop_front()
+		_settle_props(again[0], again[1])
+
+
+# How would the real prop fall from where somebody disguised as one lies? As prop_settle.gd tells it: {"to", "offset", "keys"}; {}: it stays
+# (or they can't be seen). What they lay on has stopped half way out from under them (player.gd _lie_over, in their own game; held_up.gd).
+func fall_of(who: PhysicsBody3D) -> Dictionary:
+	var me: Array = HeldUp.LookAlikes.of(who)
+	if me.is_empty() or round_root == null or held_up._under(who, me[1], me[2]) != HeldUp.NOTHING:
+		return {}
+	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
+	s.edge = MAP_HALF + 0.5
+	s.outline = EDGE
+	for prop in props:
+		if not is_instance_valid(prop) or not prop.is_inside_tree() or not prop.is_in_group("prop") or not PropLib.TYPES.has(prop.get_meta("prop_type", "")) \
+				or absf(prop.global_position.x - who.global_position.x) > 8.0 or absf(prop.global_position.z - who.global_position.z) > 8.0:
+			continue
+		var k: Node = prop.get_node_or_null("Knock")
+		var busy: bool = k != null and k.is_physics_processing()
+		if busy and k.heading() == null:
+			s.ignore([prop.get_rid()])
+		else:
+			s.add(prop.get_instance_id(), prop.get_meta("prop_type"), k.heading() if busy else prop.global_transform, prop.get_rid(), false)
+	for e: Array in HeldUp.LookAlikes.all(get_tree()):
+		if is_instance_valid(e[0]) and e[0] != who:
+			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
+	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
+	s.budget_ms = SETTLE_FRAME_MS * settle_share
+	await s.run(false)
+	return s.moved.get("me", {})
 
 
 # Every screen: a prop falls the way the host worked out (prop_settle.gd), and lies there.
@@ -7201,7 +7504,10 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 		return   # (Fixed in place: as good as a piece of the building, so nobody is even told)
 	if impulse.length() > 30.0:
 		impulse = impulse.limit_length(30.0)
+	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
 	broadcast_fx("knock", [index, impulse])
+	for p: Node in on_it:
+		_fall_off(p)
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:
@@ -7210,13 +7516,14 @@ func _knock_here(index: int, impulse: Vector3) -> void:
 	Knock.on(self, props[index], index).hit(impulse)
 
 
-# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot.
-func prop_rested(index: int, xf: Transform3D, offset: float) -> void:
+# Host: a knocked prop came to rest; make sure everyone has it in exactly the same spot. (`at`: when, by Rides.host_now(), if it rides: on
+# a belt it is somewhere else already as they hear of it.)
+func prop_rested(index: int, xf: Transform3D, offset: float, at := -1.0) -> void:
 	if net and net.is_host:
-		net.send_fx("prop_rest", [index, xf, offset], -1)
+		net.send_fx("prop_rest", [index, xf, offset, at], -1)
 
 
-func _prop_rest_here(index: int, xf: Transform3D, offset: float) -> void:
+func _prop_rest_here(index: int, xf: Transform3D, offset: float, at := -1.0) -> void:
 	if index < 0 or index >= props.size() or not is_instance_valid(props[index]):
 		return
 	var prop: StaticBody3D = props[index]
@@ -7224,10 +7531,14 @@ func _prop_rest_here(index: int, xf: Transform3D, offset: float) -> void:
 	if k and k.is_physics_processing():
 		k.set_physics_process(false)
 		k.queue_free()
+	prop.set_meta("ground_offset", offset)
+	if at >= 0.0 and Rides.came_to_rest(get_tree(), prop, xf, at, true):
+		return
 	prop.set_meta("moved_to", xf.origin)
 	prop.set_meta("moved_basis", xf.basis)
-	prop.set_meta("ground_offset", offset)
-	if prop.global_transform.origin.distance_to(xf.origin) < 0.01:
+	if at < 0.0:   # (whatever this screen made of it: the host says that it doesn't ride)
+		prop.remove_meta("rides_from")
+	if at >= 0.0 or prop.global_transform.origin.distance_to(xf.origin) < 0.01:   # (it may ride in the next step: no gliding there)
 		prop.global_transform = xf
 		return
 	var tw := prop.create_tween()

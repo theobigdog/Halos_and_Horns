@@ -63,6 +63,7 @@ const STORES := {
 	"finish2_b16": ["_edge_meshes", "_heads"],
 	"finish2_b19_cloud": ["_cache"],
 	"finish_street": ["_posts"],
+	"big_wheel": ["_made"], "conveyor_belt": ["_made"],   # look, how wide; look and its measures
 	"flame_fx": ["_meshes"],
 	"flora": ["_cache"],
 	"flora_graves": ["_meshes"],

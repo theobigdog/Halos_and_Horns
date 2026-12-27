@@ -111,6 +111,9 @@ func _own_map() -> Dictionary:
 	put.call({"type": "water", "size": [6, 0.06, 4], "flow": 6, "depth": 0.8, "wade": true})
 	put.call({"type": "water", "size": [6, 0.06, 4], "round": 60, "depth": 2.0, "wade": true, "bare": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "round": [0, 100, 0, 100]})
+	for e in [["conveyor_belt", 0, [1, 1, 1]], ["conveyor_belt", 2, [2, 1, 1.7]], ["conveyor_belt", 3, [1.4, 1.2, 1]], ["big_wheel", 1, [1, 1, 1]], ["big_wheel", 2, [0.4, 0.4, 0.4]], ["big_wheel", 0, [1.5, 1.5, 1.5]]]:
+		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2], "still": true})   # (made again at their size; standing still, or they turn by the clock)
+	put.call({"type": "building", "kind": "conveyor_belt", "look": 1, "still": true, "color": "#336699"})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
 	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)

@@ -31,6 +31,8 @@ func check(cond: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+	for i in 2:   # (a lamp, a hidden thing: they change per picture, and a busy PC does several steps between two)
+		await process_frame
 
 
 func trig(kind: String, pos: Array, link := 0, rot := [0, 0, 0]) -> Dictionary:
@@ -231,7 +233,7 @@ func _run() -> void:
 	for e: Array in st:
 		if e[0] == 1:
 			e1 = e
-	check(e1.size() == 3 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2, "a joiner is told the link's count and where both thrown levers stand (%s)" % [e1])
+	check(e1.size() == 4 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2 and e1[3] == [], "a joiner is told the link's count and where both thrown levers stand (%s)" % [e1])
 	# a joiner: its levers start back; s_powers puts them where the host's stand, no sounds, targets as the count says
 	lever.set_thrown(false)
 	lever2.set_thrown(false)

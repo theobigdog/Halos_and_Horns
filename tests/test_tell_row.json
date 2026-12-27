@@ -1,0 +1,18 @@
+{
+	"name": "Tell row",
+	"size": 40,
+	"ceiling": 30,
+	"random_props": 0,
+	"pieces": [
+		{"type": "angel_spawn", "pos": [0, 0.1, 24]},
+		{"type": "demon_spawn", "pos": [6, 0.1, -3]},
+		{"type": "prop", "prop": "crate", "pos": [-7.4, 0, 0]},
+		{"type": "prop", "prop": "barrel", "pos": [-6, 0, 0]},
+		{"type": "prop", "prop": "crate", "pos": [4.6, 0, 0]},
+		{"type": "prop", "prop": "crate", "pos": [-7.6, 0, 8]},
+		{"type": "prop", "prop": "barrel", "pos": [-6, 0, 8]},
+		{"type": "prop", "prop": "crate", "pos": [4.4, 0, 8]},
+		{"type": "prop", "prop": "barrel", "pos": [0, 0, 2]},
+		{"type": "prop", "prop": "crate", "pos": [0, 1.0, 2]}
+	]
+}
