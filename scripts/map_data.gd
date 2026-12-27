@@ -575,7 +575,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				if wets > 120:
 					continue
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
-				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
+				var bsc := _vec(p.get("size"), PropLib.LifeSize.least_kind(p["kind"]), 10.0, Vector3.ONE)   # (a giant thing: down to a real one)
 				if not bsc.is_equal_approx(Vector3.ONE):
 					c["size"] = _scale_arr(bsc)   # resized (a scale on each axis)
 			if p["kind"] == "lava_moat":
@@ -739,7 +739,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if not PropLib.TYPES.has(p.get("prop")):
 				continue
 			c["prop"] = p["prop"]
-			var psc := PropLib.snap_scale(_num(p.get("scale"), PropLib.SCALE_MIN, PropLib.SCALE_MAX, 1.0))
+			var psc := PropLib.snap_scale(_num(p.get("scale"), PropLib.scale_min(c["prop"]), PropLib.SCALE_MAX, 1.0), c["prop"])
 			if not is_equal_approx(psc, 1.0):
 				c["scale"] = psc   # sized evenly (PropLib.scaled)
 			var st := int(_num(p.get("state"), 0.0, float(PropLib.PropAnims.state_count(c["prop"]) - 1), 0.0))

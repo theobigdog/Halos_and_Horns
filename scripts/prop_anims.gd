@@ -30,6 +30,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 
@@ -188,6 +189,8 @@ static func _build() -> Dictionary:
 	t[Sandcastle.ID] = {"kind": "c_crumble"}   # (Dec 25)
 	for id: String in FlatTV.SPECS:   # (Dec 25)
 		t[id] = {"kind": "v_tv"}
+	for id: String in ClockProps.SPECS:   # (Dec 26: they strike)
+		t[id] = {"kind": ClockProps.act(id)}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
@@ -294,6 +297,8 @@ static func verb(type_name: String) -> String:
 		return Sandcastle.VERBS[kind(type_name)]
 	if CoffinDance.VERBS.has(kind(type_name)):   # (Dec 26)
 		return CoffinDance.VERBS[kind(type_name)]
+	if ClockProps.VERBS.has(kind(type_name)):   # (Dec 26)
+		return ClockProps.VERBS[kind(type_name)]
 	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)

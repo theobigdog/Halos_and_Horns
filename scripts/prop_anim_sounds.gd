@@ -6,6 +6,7 @@ extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
+const FROM_FILES := {"ding": "prop_ding", "s_bell": "bicycle_bell", "s_honk": "bulb_horn"}   # (the oven's bell; the bicycle's bell and the tricycle's horn: Dec 26, tools/sound_lab/bike_bell_horn.py)
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -13,8 +14,8 @@ static var _warming := false
 
 
 static func get_sound(sound_name: String) -> AudioStream:
-	if sound_name == "ding":   # (the oven's bell is a file)
-		return Sfx.file("prop_ding")
+	if FROM_FILES.has(sound_name):
+		return Sfx.file(FROM_FILES[sound_name])
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
@@ -90,8 +91,6 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
 			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
 			"s_pat": buf = _ball_pat(rng)   # (Dec 22: the volleyball)
-			"s_bell": buf = _bike_bell()
-			"s_honk": buf = _bulb_honk(rng)
 			"f_clop": buf = _hollow(rng, 640.0, 26.0)   # (Dec 23: tropical_fruit.gd: coconut halves, a ripe melon, a pip)
 			"f_clip": buf = _hollow(rng, 860.0, 32.0)
 			"f_melon": buf = _hollow(rng, 128.0, 13.0)
@@ -100,6 +99,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
+			"k_ring", "k_door", "k_cuckoo", "k_run", "k_bong", "k_ding", "k_clank", "k_bar_0", "k_bar_1", "k_bar_2", "k_bar_3", "k_doom":
+				buf = load("res://scripts/clock_sounds.gd").make(rng, sound_name)   # (Dec 26: clock_props.gd)
 			"c_flump", "c_glint", "v_on", "v_off": buf = load("res://scripts/home_sounds.gd").make(rng, sound_name)   # (Dec 25: sandcastle.gd, flat_tv.gd)
 			"d_click", "d_rattle", "d_bar_0", "d_bar_1", "d_bar_2", "d_bar_3", "d_bar_4", "d_tada", "d_heap":
 				buf = load("res://scripts/coffin_dance.gd").make(rng, sound_name)   # (Dec 26)
@@ -133,13 +134,13 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
-	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL:   # (Dec 25)
+	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL + load("res://scripts/clock_sounds.gd").ALL:   # (Dec 25)
 		get_sound(s)
 	for s in load("res://scripts/coffin_dance.gd").ALL:   # (Dec 26)
 		get_sound(s)
 	for s in load("res://scripts/pool_sounds.gd").ALL:   # (Dec 24)
 		get_sound(s)
-	for s in ["s_bounce", "s_pat", "s_bell", "s_honk", "f_clop", "f_clip", "f_melon", "f_pip"]:   # (Dec 21: sports_props.gd; Dec 23: tropical_fruit.gd)
+	for s in ["s_bounce", "s_pat", "f_clop", "f_clip", "f_melon", "f_pip"]:   # (Dec 21: sports_props.gd; Dec 23: tropical_fruit.gd)
 		get_sound(s)
 
 
@@ -1258,31 +1259,4 @@ static func _hollow(rng: RandomNumberGenerator, hz: float, decay: float) -> Pack
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), clampf(hz / 2400.0, 0.05, 0.6))
 		ph += TAU * hz * (1.0 + 0.22 * exp(-t * decay * 2.2)) / RATE
 		b[i] = (sin(ph) * 0.8 * exp(-t * decay) + sin(ph * 2.71) * 0.22 * exp(-t * decay * 2.0) + lp * 0.7 * exp(-t * 160.0)) * minf(t / 0.001, 1.0)
-	return b
-
-
-# A bicycle bell's "brring": its dome struck four times quickly by the little hammer, ringing on after.
-static func _bike_bell() -> PackedFloat32Array:
-	var b := _new(0.9)
-	for s in 4:
-		var i0 := int((s * 0.034) * RATE)
-		for j in b.size() - i0:
-			var t := float(j) / RATE
-			var e := minf(t / 0.0015, 1.0) * exp(-t * 7.0) * (0.85 if s % 2 == 1 else 1.0)
-			b[i0 + j] += (sin(TAU * 2350.0 * t) + 0.55 * sin(TAU * 3310.0 * t) * exp(-t * 6.0) + 0.3 * sin(TAU * 4870.0 * t) * exp(-t * 14.0)) * e * 0.16
-	return b
-
-
-# A rubber bulb horn: a reedy squawk that bends up, a breathy tail as the bulb lets go.
-static func _bulb_honk(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.42)
-	var ph := 0.0
-	var lp := 0.0
-	for i in b.size():
-		var t := float(i) / RATE
-		ph += TAU * (360.0 + 70.0 * smoothstep(0.0, 0.08, t) - 25.0 * smoothstep(0.2, 0.3, t)) / RATE
-		var reed := clampf(sin(ph) * 3.0 + 0.6 * sin(ph * 2.0), -1.0, 1.0)
-		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.15)
-		var env := smoothstep(0.0, 0.015, t) * (1.0 - smoothstep(0.22, 0.3, t))
-		b[i] = reed * 0.42 * env + lp * 0.25 * smoothstep(0.22, 0.26, t) * exp(-maxf(t - 0.26, 0.0) * 25.0)
 	return b

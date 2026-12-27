@@ -24,6 +24,7 @@ const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -126,7 +127,9 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
-			if YardProps.TOGGLES.has(e["kind"]):
+			if ClockProps.TIME.has(e["kind"]):
+				_tool_act()   # (Dec 26: clock_props.gd)
+			elif YardProps.TOGGLES.has(e["kind"]):
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
 			elif ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]) or SandboxProps.TIME.has(e["kind"]) or YardProps.TIME.has(e["kind"]) or TropicalFruit.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 20: tool_props.gd)
@@ -377,8 +380,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id):
-		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25)
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ClockProps.has(id):
+		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; clock_props.gd: Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -2569,6 +2572,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):
 		return FlatTV   # (Dec 25)
+	if ClockProps.has(id):
+		return ClockProps   # (Dec 26)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
