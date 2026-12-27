@@ -6,6 +6,7 @@
 #   NAME_solid.res                what you bump into (meta "shapes")
 #   KIT_n.res, KIT_c.res          the pictures its parts share: which way the surface faces (the PART's own axes), alpha how open it is;
 #                                 r how light, g ash lying on it, b rust or grime, a cracks and joints (they glow close to the lava)
+#   KIT_close.res                 what it is like from close by, where stone won't do (OWN_GRAIN)
 # NAME is the kind, with _0, _1 ... after it where a look is another shape (SHAPES). Every corner carries CUSTOM0, how its part is turned
 # (a quaternion), and a colour: r its part lighter or darker, g may it glow at the lava (1 its foot too, 0.5 only its cracks), b what it is
 # made of (0 stone, 0.5 bone, 1 wood), a how open it is where it stands. They stand with their y = 0 at the ground's 0, the lava at LAVA.
@@ -22,10 +23,18 @@ const KINDS := {
 	"basalt_ring": "Basalt columns (a ring with a hollow)",
 	"basalt_tall": "Basalt columns (tall)",
 	"basalt_road": "Basalt columns (up to a road)",
+	"backbone_road_west": "Backbone high road (long and level)",
+	"backbone_road_east": "Backbone high road (down to the ground)",
+	"backbone_road_skull": "Backbone high road (with four steps)",
 }
-const KIT := {"basalt_hill": "basalt", "basalt_ring": "basalt", "basalt_tall": "basalt", "basalt_road": "basalt"}    # whose pictures a kind wears
-const SHAPES := {}               # kinds whose looks are shapes, not colours: kind -> their names
-const WALK_IN := []              # kinds one lives in: made to fit, so they can't be resized
+const KIT := {"basalt_hill": "basalt", "basalt_ring": "basalt", "basalt_tall": "basalt", "basalt_road": "basalt",    # whose pictures a kind wears
+		"backbone_road_west": "bone", "backbone_road_east": "bone", "backbone_road_skull": "bone"}
+const SHAPES := {                # kinds whose looks are shapes, not colours: kind -> their names (a road: its stretches, in the order one walks them)
+	"backbone_road_west": ["By the stump, with a bend", "With three steps", "Between columns", "The far end"],
+	"backbone_road_east": ["From the broad end, on two posts", "The middle", "Down to the ground"],
+	"backbone_road_skull": ["By the columns", "With four steps"],
+}
+const WALK_IN := []    # kinds one lives in: made to fit, so they can't be resized
 const BASALT_LOOKS := ["Hot at the foot", "Gone cold", "Under ash"]
 # by look: [how much the cracks and the foot glow, how much more ash lies on it]
 const LOOK := [[1.0, 0.0], [0.0, 0.0], [0.6, 0.6]]
@@ -36,9 +45,10 @@ const COLORS := {
 	"rust": [Color("#5c3527"), Color("#6b5234"), Color("#2c211a")],
 	"ash": [Color("#8f8984"), Color("#a19a90"), Color("#837c76")],
 }
-# how the close-up grain is laid on, in each part's own axes (times a metre): stone all round; bone long and faint along its height,
-# wood in streaks along its length (z: boards are sculpted lying that way)
-const GRAIN := [Vector3(1.7, 1.7, 1.7), Vector3(2.6, 0.8, 2.6), Vector3(4.2, 4.2, 0.42)]
+# how the close-up grain is laid on, in each part's own axes (times a metre): stone and bone the same all round (a bone's own fibres run
+# another way in each part, and its picture has them), wood in streaks along its length (z: boards are sculpted lying that way)
+const GRAIN := [Vector3(1.7, 1.7, 1.7), Vector3(2.1, 2.1, 2.1), Vector3(4.2, 4.2, 0.42)]
+const OWN_GRAIN := ["bone"]      # kits with a close-up picture of their own (KIT_close.res), not the stone's
 const EMBER := Color("#ff6a2c")
 const EMBER_GLOW := 2.4
 const LAVA_LIGHT := 1.0         # the lava's own light on what stands in it
@@ -70,7 +80,7 @@ static func texture(name: String) -> Texture2D:
 
 
 static func _name(kind: String, look: int) -> String:
-	return "%s_%d" % [kind, clampi(look, 0, SHAPES[kind].size() - 1)] if SHAPES.has(kind) else kind
+	return "%s_%d" % [kind, clampi(look, 0, SHAPES[kind].size() - 1)] if SHAPES.has(kind) and SHAPES[kind].size() > 1 else kind
 
 
 static func mesh(kind: String, low := false, look := 0) -> ArrayMesh:
@@ -97,6 +107,8 @@ static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
 		var m := _plain(low)
 		m.set_shader_parameter("faces", texture(KIT[kind] + "_n"))
 		m.set_shader_parameter("marks", texture(KIT[kind] + "_c"))
+		if KIT[kind] in OWN_GRAIN:
+			m.set_shader_parameter("grain", texture(KIT[kind] + "_close"))
 		m.set_shader_parameter("ember_glow", EMBER_GLOW * LOOK[l][0])
 		m.set_shader_parameter("dust", LOOK[l][1])
 		_mats[key] = m
@@ -147,7 +159,7 @@ varying vec3 op;                 // where on the structure (m)
 varying vec3 gp;                 // where on the grain: in the part's own axes
 varying float free;              // how open it is, among the other parts
 varying flat vec4 turn;
-varying flat vec3 part;          // lighter or darker, may it glow, what it is made of
+varying vec3 part;               // lighter or darker, may it glow, what it is made of (the same all over a part, but for how a tube glows)
 
 vec3 turned(vec4 q, vec3 v) {
 	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -201,8 +213,8 @@ void fragment() {
 			q *= 3.7;
 			dx *= 3.7;
 			dy *= 3.7;
-			if (of == 0) {
-				r = mat2(vec2(0.77, 0.638), vec2(-0.638, 0.77));       // (stone has no direction: askew to the first)
+			if (of < 2) {
+				r = mat2(vec2(0.77, 0.638), vec2(-0.638, 0.77));       // (stone and bone have no direction here: askew to the first)
 			}
 			a = bit(q.zy, dx.zy, dy.zy, r);
 			b = bit(q.xz + 0.37, dx.xz, dy.xz, r);
@@ -224,6 +236,10 @@ void fragment() {
 	c = mix(c, ash[of], k.g * 0.85);
 	c *= clamp(0.35 + 1.35 * light, 0.08, 2.0) * mix(0.76, 1.24, part.x);
 	c *= 0.45 + 0.55 * smoothstep(0.0, 0.75, open);
+	// (what stands in the lava and could burn is sooty a good way up, unevenly)
+	float high = max(op.y - lava, 0.0);
+	float soot = min(part.y * 2.0, 1.0) * min(float(of), 1.0) * (1.0 - smoothstep(0.25, 1.7, high + (light - 0.45) * 1.1));
+	c = mix(c, vec3(0.040, 0.030, 0.025) * (0.5 + light), soot * 0.88);
 	float sn = smoothstep(0.45, 0.8, up + (light - 0.45) * 0.5 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0) * smoothstep(0.2, 0.5, open);
 	c = mix(c, vec3(0.85, 0.88, 0.95), sn);
 	ALBEDO = c;
@@ -232,7 +248,6 @@ void fragment() {
 	ROUGHNESS = 0.92 - 0.16 * smoothstep(0.5, 0.9, light) * (1.0 - k.g);
 	SPECULAR = 0.28;
 	// what the lava does to it: its light from below, the cracks and joints glowing through close over it, its foot red hot
-	float high = max(op.y - lava, 0.0);
 	float hot = k.a * k.a * (3.0 - 2.0 * k.a) * min(part.y * 2.0, 1.0) * (1.0 - smoothstep(0.05, 0.45, high));
 	float foot = (1.0 - smoothstep(0.0, 0.16, high + (light - 0.4) * 0.12)) * smoothstep(0.6, 1.0, part.y);
 	hot = max(hot, foot * 0.48);

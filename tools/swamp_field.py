@@ -299,4 +299,6 @@ A.sky = _sky_of
 if __name__ == "__main__":
     for name in [a for a in sys.argv[2:] if not a.startswith("--")]:
         GROUND = getattr(A.PIECES[name], "grounded", True)
-        {"shape": A.shape, "paint": lambda n: A.paint(n, DRAFT)}[sys.argv[1]](name)
+        {"shape": A.shape, "paint": lambda n: A.paint(n, DRAFT, 6), "grain": lambda n: None}[sys.argv[1]](name)
+        if sys.argv[1] in ("paint", "grain") and hasattr(A.PIECES[name], "close_up"):
+            A.PIECES[name].close_up()                    # (its own grain from close by: KIT_close.png. grain: only that)

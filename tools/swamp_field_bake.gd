@@ -2,6 +2,7 @@
 # laying flat and the packing are ash_bake.gd's own), into assets/swamp/:
 #   godot --headless -s res://tools/swamp_field_bake.gd -- --only=basalt               a kit as sculpted, thinned out and laid flat for its
 #         picture: field_raw/basalt_uv.bin, and basalt_lods.bin with each version's triangles, for the painting and the putting together
+#         (a lava tube: tube_w_solid_thin.bin too, what you bump into; --solids: only that)
 #   godot --headless -s res://tools/swamp_field_bake.gd -- --pictures --only=basalt    its painted pictures, packed for the graphics card:
 #         basalt_n.res, basalt_c.res
 #   godot --headless -s res://tools/swamp_field_bake.gd -- --build [--only=basalt_hill,...]      what tools/swamp_field_build.py put together:
@@ -16,7 +17,6 @@ func _initialize() -> void:
 	RAW = "res://tools/previews/field_raw/"
 	OUT = "res://assets/swamp/"
 	KIT = true
-	FLOOR = -0.008            # (many small undersides, and not all of them came out quite flat)
 	var only := []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
@@ -28,13 +28,38 @@ func _initialize() -> void:
 			if "--pictures" in args:
 				if FileAccess.file_exists(RAW + name + "_n.png"):
 					_pack(name)
-			elif not "--build" in args and FileAccess.file_exists(RAW + name + ".bin"):
-				_bake(name)
+				if FileAccess.file_exists(RAW + name + "_close.png"):     # (its own grain, from close by)
+					_pack(name + "_close", [""])
+			elif not "--build" in args and FileAccess.file_exists(RAW + name + ("_solid.bin" if "--solids" in args else ".bin")):
+				# (a kit's parts stand at 0, with many small undersides, not all of them quite flat; a lava tube stands on its own ground,
+				# at the map's heights, and what is under it was left out when it was sculpted)
+				FLOOR = -99.0 if name.begins_with("tube_") else -0.008
+				if not "--solids" in args:
+					_bake(name)
+				_solid_thinned(name)
 	if "--build" in args:
 		for f in DirAccess.get_files_at(BUILT):
 			if f.get_extension() == "json" and (only.is_empty() or f.get_basename() in only):
 				_built(f.get_basename())
 	quit()
+
+
+# What a whole sculpt (a lava tube) is to bump into, thinned out: its triangles' corners one after the other, for swamp_field_build.py
+# (--solids: only that).
+func _solid_thinned(name: String) -> void:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + ".json"))
+	if int(j["solid_tris"]) <= 0:
+		return
+	var a := _read(RAW + name + "_solid.bin")
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var out := PackedVector3Array()
+	for i in _thin(a, a[Mesh.ARRAY_INDEX], int(j["solid_tris"])):
+		out.append(v[i])
+	var f := FileAccess.open(RAW + name + "_solid_thin.bin", FileAccess.WRITE)
+	f.store_32(out.size())
+	f.store_buffer(out.to_byte_array())
+	f.close()
+	print("   %s: solid %d triangles" % [name, out.size() / 3])
 
 
 # built/NAME.bin: High, then Low. Each: how many corners, how many versions; places, normals, uv, which way its part is turned (a

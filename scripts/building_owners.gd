@@ -419,6 +419,9 @@ const OF := {
 	"basalt_ring": "SwampPieces",
 	"basalt_tall": "SwampPieces",
 	"basalt_road": "SwampPieces",
+	"backbone_road_west": "SwampPieces",
+	"backbone_road_east": "SwampPieces",
+	"backbone_road_skull": "SwampPieces",
 }
 
 const SCALABLE := {
@@ -738,4 +741,7 @@ const SCALABLE := {
 	"basalt_ring": true,
 	"basalt_tall": true,
 	"basalt_road": true,
+	"backbone_road_west": true,
+	"backbone_road_east": true,
+	"backbone_road_skull": true,
 }

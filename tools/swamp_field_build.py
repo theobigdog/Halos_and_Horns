@@ -10,7 +10,10 @@
 #   s = Structure("basalt_ring")
 #   s.put("basalt", "col_a", (0, -1.8, 0), yaw=60)                    one part: where its foot's middle goes, and how it is turned
 #   s.put("wood", "board_20", at, turn=quat(yaw=30, pitch=-8, roll=2), scale=1.0, tint=0.4, glow=0.0, stuff=WOOD)
+#         (level=1: from its plainer version on, for small ones; warp=f: bent first, f(corners in the part's own place) -> corners;
+#          glow=f: f(corners on the structure) -> 0..1, where it differs from place to place)
 #   s.hull(points)  s.box(at, size, rot)  s.faces(corners)            what one bumps into
+#   s.ground = f                                                       f(x, z) -> how high the ground is there: it shades what stands on it
 #   s.finish()
 import json
 import math
@@ -73,9 +76,11 @@ _kits = {}
 
 
 class Thinned:
-    """a kit as swamp_field_bake.gd left it, taken apart into its parts: each version's corners and triangles, a part's foot at 0, 0, 0"""
+    """a kit as swamp_field_bake.gd left it, taken apart into its parts: each version's corners and triangles, a part's foot at 0, 0, 0
+    (a sculpt that is no kit: one part, "all", standing as it was sculpted)"""
     def __init__(self, name):
         self.pc = A.PIECES[name]()
+        self.cells = getattr(self.pc, "PARTS", None) or {"all": (0.0, 0.0, 99.0, 99.0, self.pc.hi[1])}
         with open(os.path.join(A.RAW, name + "_uv.bin"), "rb") as fh:
             n, m, _, _ = [int(i) for i in np.frombuffer(fh.read(16), "<i4")]
             p = np.frombuffer(fh.read(n * 12), "<f4").reshape(-1, 3)
@@ -89,7 +94,7 @@ class Thinned:
         self.air = A.Air(np.load(os.path.join(A.RAW, name + "_grid.npy")), self.pc.lo, self.pc.h)
         self.edge = [e for e, _ in lists]
         self.parts = {}
-        for part, (x, z, hx, hz, _) in self.pc.PARTS.items():
+        for part, (x, z, hx, hz, _) in self.cells.items():
             mine = (np.abs(p[:, 0] - x) < hx) & (np.abs(p[:, 2] - z) < hz)
             vers = []
             for _, f in lists:
@@ -104,7 +109,7 @@ class Thinned:
 
     def dist(self, part, Q):
         """how far points in a part's own place are from it (near its own cell of the kit; farther off about right)"""
-        x, z, hx, hz, h = self.pc.PARTS[part]
+        x, z, hx, hz, h = self.cells[part]
         lo, hi = T([-hx + 0.06, -0.1, -hz + 0.06]), T([hx - 0.06, h + 0.1, hz - 0.06])
         C = torch.minimum(torch.maximum(Q, lo), hi)
         return self.air.at(C + T([x, 0.0, z])) + (Q - C).norm(dim=-1)
@@ -119,18 +124,32 @@ def kit(name):
 # ---------------------------------------------------------------- a structure
 
 class Structure:
-    far = 2.4                # how far off something still takes the light away (m)
+    far = 2.4                # how far off something still takes the light away (m); 0: nothing does (its picture has all of it)
     cell = 0.07
+    ground = None
 
     def __init__(self, name):
         self.name, self.puts, self.hulls, self.solid = name, [], [], []
 
-    def put(self, kit_, part, at, yaw=0.0, turn=None, scale=1.0, tint=0.5, glow=0.0, stuff=STONE):
+    def put(self, kit_, part, at, yaw=0.0, turn=None, scale=1.0, tint=0.5, glow=0.0, stuff=STONE, level=0, warp=None):
         """tint: 0.5 as painted, 0 darker, 1 lighter. glow: 1 its cracks and its foot glow at the lava, 0.5 only its cracks, 0 nothing"""
         q = quat(yaw) if turn is None else np.asarray(turn, dtype=float)
         s = np.broadcast_to(np.asarray(scale, dtype=float), (3,))
-        self.puts.append(dict(kit=kit(kit_), part=part, at=np.asarray(at, dtype=float), q=q, s=s, colour=(tint, glow, stuff)))
+        self.puts.append(dict(kit=kit(kit_), part=part, at=np.asarray(at, dtype=float), q=q, s=s, colour=(tint, glow, stuff), level=level, warp=warp))
         return self.puts[-1]
+
+    @staticmethod
+    def version(u, k):
+        """a part's k-th version where it stands: corners, normals, uv, triangles"""
+        vers = u["kit"].parts[u["part"]]
+        v, nrm, uv, f = vers[min(k + u["level"], len(vers) - 1)]
+        if u["warp"] is not None:
+            v = u["warp"](v)
+        return turned(u["q"], v * u["s"]) + u["at"], nrm, uv, f
+
+    def corners(self, u, pick=lambda v: v[:, 0] < 99):
+        """its corners as they are drawn, of those that pick(corners in its own place) wants"""
+        return self.version(u, 0)[0][pick(u["kit"].parts[u["part"]][min(u["level"], len(u["kit"].edge) - 1)][0])]
 
     def hull(self, pts):
         self.hulls.append([[round(float(c), 4) for c in p] for p in pts])
@@ -149,8 +168,7 @@ class Structure:
         n = np.ceil((hi - lo) / h).astype(int) + 1
         D = np.full(n, 0.9, np.float32)
         for u in self.puts:
-            v = u["kit"].parts[u["part"]][0][0]
-            w = turned(u["q"], v * u["s"]) + u["at"]
+            w = self.version(u, 0)[0]
             a = np.maximum(np.floor((w.min(0) - 0.8 - lo) / h).astype(int), 0)
             b = np.minimum(np.ceil((w.max(0) + 0.8 - lo) / h).astype(int) + 1, n)
             if (b <= a).any():
@@ -162,6 +180,9 @@ class Structure:
                 W[i:i + 1000000, 0] = (u["kit"].dist(u["part"], T(Q)) * float(u["s"].min())).cpu().numpy()
             sub = D[a[0]:b[0], a[1]:b[1], a[2]:b[2]]
             np.minimum(sub, W[:, 0].reshape(sub.shape).astype(np.float32), out=sub)
+        if self.ground is not None:
+            X, Z = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[2] + np.arange(n[2]) * h, indexing="ij")
+            np.minimum(D, (lo[1] + np.arange(n[1])[None, :, None] * h - self.ground(X, Z)[:, None, :]).astype(np.float32), out=D)
         return A.Air(D, lo, h)
 
     def finish(self):
@@ -172,22 +193,31 @@ class Structure:
         for k in range(many):
             P, N, UV, Q, C, F, n = [], [], [], [], [], [], 0
             for u in self.puts:
-                v, nrm, uv, f = u["kit"].parts[u["part"]][min(k, len(u["kit"].edge) - 1)]
-                w = turned(u["q"], v * u["s"]) + u["at"]
+                if u.get("ghost"):          # (only its shade)
+                    continue
+                w, nrm, uv, f = self.version(u, k)
                 f = f[(w[:, 1][f] > HIDDEN).any(axis=1)]
+                if self.ground is not None:
+                    f = f[(w[:, 1] > self.ground(w[:, 0], w[:, 2]) - 0.06)[f].any(axis=1)]
                 used, f = np.unique(f, return_inverse=True)
                 m = nrm[used] / u["s"]
                 P.append(w[used])
                 N.append(turned(u["q"], m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)))
                 UV.append(uv[used])
                 Q.append(np.tile(u["q"], (len(used), 1)))
-                C.append(np.tile(u["colour"], (len(used), 1)))
+                c = np.tile([0.0 if callable(i) else i for i in u["colour"]], (len(used), 1))
+                if callable(u["colour"][1]):
+                    c[:, 1] = u["colour"][1](w[used])
+                C.append(c)
                 F.append(f.reshape(-1, 3) + n)
                 n += len(used)
             level.append([np.concatenate(x) for x in (P, N, UV, Q, C, F)])
         P0 = level[0][0]
-        air = self.grid(P0.min(0) - 0.35, P0.max(0) + 0.35)
+        air = self.grid(P0.min(0) - 0.35, P0.max(0) + 0.35) if self.far > 0 else None
         for l in level:
+            if air is None:
+                l[4] = np.concatenate([l[4], np.ones((len(l[0]), 1))], 1)
+                continue
             seen = [S._sky(air, T(l[0][i:i + 40000]), T(l[1][i:i + 40000]), self.far, 40, False).cpu().numpy() for i in range(0, len(l[0]), 40000)]
             l[4] = np.concatenate([l[4], np.concatenate(seen)[:, None]], 1)
         with open(os.path.join(BUILT, self.name + ".bin"), "wb") as fh:
@@ -214,10 +244,34 @@ LAYOUT = json.load(open(os.path.join(HERE, "swamp_field_layout.json")))
 _places = json.load(open(PLACES)) if os.path.exists(PLACES) else {}
 
 
-def place(group, kind, pos, yaw=0.0, look=0):
-    """what stands where that group of rough blocks stood"""
+def place(group, kind, pos, yaw=0.0, look=0, nth=None):
+    """what stands where that group of rough blocks stood (nth: one of several, counted from 0)"""
     yaw = (yaw + 180) % 360 - 180
-    _places[group] = {"kind": kind, "look": look, "pos": [round(float(c), 3) for c in pos], "rot": [0.0, round(float(yaw), 3), 0.0]}
+    p = {"kind": kind, "look": look, "pos": [round(float(c), 3) for c in pos], "rot": [0.0, round(float(yaw), 3), 0.0]}
+    if nth is None:
+        _places[group] = p
+        return
+    if not isinstance(_places.get(group), list):
+        _places[group] = []
+    _places[group] = _places[group][:nth] + [p] + _places[group][nth + 1:]
+
+
+_land = []
+
+
+def land(x, z):
+    """how high the map's own ground is there, as terrain.gd height_at() has it (under the lava too)"""
+    if not _land:
+        import base64
+        t = json.load(open(os.path.join(HERE, "..", "maps", "lava_swamp.json")))["terrain"]
+        n = int(t["n"])
+        _land.extend([np.frombuffer(base64.b64decode(t["h"]), "<i2").reshape(n, n) / 100.0, n, float(t["step"])])
+    h, n, step = _land
+    fx, fz = [np.clip(np.asarray(c, dtype=float) / step + (n - 1) * 0.5, 0, n - 1.001) for c in (x, z)]
+    i, j = fx.astype(int), fz.astype(int)
+    u, v = fx - i, fz - j
+    a, b, c, d = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]
+    return np.where(u >= v, a + (b - a) * u + (d - b) * v, a + (d - c) * u + (c - a) * v)
 
 
 # ---------------------------------------------------------------- basalt

@@ -93,7 +93,7 @@ class Bone(Kit):
              "stub_a": (3.46, 4.3, 0.3, 0.42, 1.05), "stub_b": (4.06, 4.3, 0.3, 0.42, 1.05), "stub_c": (4.66, 4.3, 0.3, 0.42, 1.05)}
     # (about how many of the triangles each kind should get: a road vertebra 900, a fallen one 1,200, the sacrum 1,500, a leg 400, a stub 200, the disc 200)
     h = 0.025
-    tris = 11500
+    tris = 15500
     tex = 1536
 
     LONG = 0.635                    # half a road vertebra
@@ -194,7 +194,7 @@ class Bone(Kit):
         peel = sm(0.05, 0.6, noise(P * 1.3 + 9, seed + 23))            # (a flake's edge runs out: it hasn't come off all round)
         d = d + 0.011 * depth * calm * peel * sm(0.30, 0.42, fl)
         e, much = self.cracked(name, P)
-        return d + (0.004 + 0.015 * much) * depth * (1 - 0.4 * flat) * (1 - sm(0.002, 0.006 + 0.008 * much, e)) * sm(0.05, 0.3, much)
+        return d + (0.004 + 0.015 * much) * depth * (1 - 0.4 * flat) * (1 - sm(0.002, 0.010 + 0.009 * much, e)) * sm(0.05, 0.3, much)
 
     @staticmethod
     def pits(P, seed, size, r, deep):
@@ -499,7 +499,7 @@ class Bone(Kit):
                 root = self.snap(root, -z - 0.655 + 0.15 * (y - yc), P, s + 24 + k, 0.05, 0.13)
             d = smin(d, root, 0.12)
         if o["back"] != "stumps":
-            arch = oval(x, z + 0.52, T(0.33), T(0.245), 2.4).abs() - (0.055 + 0.015 * noise(P * 3.4, s + 30))
+            arch = oval(x, z + 0.52, T(0.33), T(0.245), 2.4).abs() - (0.078 + 0.015 * noise(P * 3.4, s + 30))
             arch = smax(arch, (y - yc).abs() - 0.18 + 0.05 * sm(0.62, 0.80, -z) + 0.015 * noise(P * 5.0, s + 31), 0.07)
             arch = smax(arch, z + 0.40, 0.03)
             sp = smax(oval(x, y - yc + 0.02, T(0.055), T(0.135), 2.2), z + 0.68, 0.03)
@@ -548,11 +548,11 @@ class Bone(Kit):
                 o = self.onto(name, Q)
                 e, r, a = splits(o + 0.02 * noise(o * 3.0, seed + 40)[:, None] + 0.006 * noise(o * 13.0, seed + 49)[:, None], T(H), seed + 45, ax)
                 a = torch.ones_like(a) if spongy else a
-                hair = (1 - sm(0.0015, 0.0055, e)) * a * sm(0.45, 0.7, r) * sm(-0.1, 0.4, noise(Q * 1.9, seed + 48))
+                hair = (1 - sm(0.002, 0.0095, e)) * a * sm(0.45, 0.7, r) * sm(-0.1, 0.4, noise(Q * 1.9, seed + 48))
                 side = 1 - 0.85 * N[m, ax] ** 2                         # (cut across, bone shows its pores and no grain)
                 bare = (0.3 if spongy else 1.0) * side * (0.15 + 0.85 * sm(0.0, 0.5, noise(Q * 1.6 + 5, seed + 50)))      # (polished smooth elsewhere)
                 h = 0.0016 * fib * bare - 0.0055 * pore - 0.0035 * hair * side
-                out = out + torch.stack([h, 0.30 * fib * bare - 0.7 * pore - 0.8 * hair * side], -1) * w[:, None]
+                out = out + torch.stack([h, 0.62 * fib * (bare if not spongy else 0.35 + bare) - 0.7 * pore - 0.8 * hair * side], -1) * w[:, None]
             return out
         a = self.each(P, one, 0.0)
         return a[:, 0], a[:, 1].clamp(-1.6, 1.2)
@@ -575,7 +575,7 @@ class Bone(Kit):
     def lips(self, name, Q, _):
         """how near the worn lip of a vertebra a place is"""
         if name.startswith("road"):
-            return torch.exp(-((self.LONG - Q[:, 2].abs() - 0.05) / 0.06) ** 2) * sm(0.93, 0.88, Q[:, 0].abs()) * sm(-0.62, -0.55, Q[:, 1] - self.TOP[name])
+            return torch.exp(-((self.LONG - Q[:, 2].abs() - 0.05 + 0.03 * noise(Q * 5.0, 78)) / 0.055) ** 2) * sm(-0.55, 0.35, noise(Q * 3.3, 79)) * sm(0.93, 0.88, Q[:, 0].abs()) * sm(-0.62, -0.55, Q[:, 1] - self.TOP[name])
         if name.startswith("fall"):
             return torch.exp(-((torch.minimum(0.87 - Q[:, 1], Q[:, 1]) - 0.05) / 0.06) ** 2) * sm(0.44, 0.54, Q[:, 0::2].norm(dim=-1))
         return torch.zeros_like(Q[:, 0])
@@ -594,7 +594,7 @@ class Bone(Kit):
             return torch.zeros_like(Q[:, 0])
         x, z = Q[:, 0], Q[:, 2] - self.ROAD[name]["mid"]
         w = noise(Q * 3.0, 77) * 0.12
-        gutter = torch.exp(-((self.LONG - Q[:, 2].abs() - 0.155 + 0.03 * w) / 0.035) ** 2) * (0.75 + 2.0 * w)
+        gutter = torch.exp(-((self.LONG - Q[:, 2].abs() - 0.155 + 0.25 * w) / 0.035) ** 2) * sm(-0.045, 0.05, w) * 0.9
         return gutter.clamp(min=0) * sm(-0.12, -0.03, Q[:, 1] - self.TOP[name]) + sm(-0.12, -0.03, Q[:, 1] - self.TOP[name]) * (sm(1.1, 0.35, ((x.abs() - 0.36) / 0.36).abs() + (z / 0.42).abs() ** 2 + w) - 0.6 * torch.exp(-(x / 0.07) ** 2) * sm(0.5, 0.3, z.abs()))
 
     def colours(self, P, n1, N, fine, light, bulge, ao):
@@ -614,11 +614,54 @@ class Bone(Kit):
         hollow = self.each(P, self.worn, 0.0)
         gristle = self.each(P, lambda name, Q, _: torch.full_like(Q[:, 0], float(name == "disc")), 0.0)
         bored = self.each(P, self.bored, 0.0)
-        r = 0.55 + 0.17 * lip - 0.13 * hollow - 0.24 * gristle + 0.12 * broad + 0.07 * mid + 0.13 * light + 0.30 * rim
+        r = 0.54 + 0.17 * lip - 0.13 * hollow - 0.24 * gristle + 0.16 * broad + 0.13 * mid + 0.24 * light + 0.30 * rim
         r = r - 0.28 * deep - 0.26 * shade - 0.24 * seam - 0.12 * at[:, 1] - 0.34 * bored ** 2
         dirt = (at[:, 0] * (0.10 + 0.32 * sm(-0.2, 0.7, mid + 0.6 * broad + 0.5 * light) * (1 - 0.8 * rim) * (1 - 0.6 * lip) + 0.5 * deep + 0.45 * hollow) * 0.8 + at[:, 1] * 0.45 * sm(-0.4, 0.4, mid)).clamp(0, 1)
         stain = 0.80 * shade + 0.50 * deep + 0.75 * sm(0.0, 0.50, fbm(P * 1.7 + 4, 188, 3)) + 0.25 * at[:, 1] - 0.45 * rim - 0.30 * lip + 0.35 * seam + 0.35 * hollow + 0.5 * gristle + 0.7 * bored
         return torch.stack([r, dirt, stain.clamp(0, 1), seam], -1)
 
 
+def close_up(n=512):
+    """old bone from close by, one tile (it fits on to itself; shown about half a metre across, and again finer): rg which way it faces, b how
+    light. Pores in patches, its outer layer flaked off in steps, short scratches. Nothing in it runs one way more than another."""
+    g = np.random.default_rng(5)
+    y, x = np.mgrid[0:n, 0:n] / n
+
+    def soft(f, seed):
+        """noise f to a tile"""
+        v = np.random.default_rng(seed).uniform(-1, 1, (f, f))
+        a, b = x * f, y * f
+        i, j = a.astype(int), b.astype(int)
+        u, w = a - i, b - j
+        u, w = u * u * (3 - 2 * u), w * w * (3 - 2 * w)
+        q = lambda p, r: v[r % f, p % f]
+        return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w
+    step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
+    big = 0.6 * soft(4, 1) + 0.4 * soft(9, 2)
+    small = 0.5 * soft(23, 3) + 0.3 * soft(47, 4) + 0.2 * soft(96, 6)
+    h = 0.10 * big + 0.13 * small
+    flake = 0.7 * soft(6, 7) + 0.4 * soft(15, 8) + 0.16 * soft(40, 9)
+    h -= 0.13 * step(0.16, 0.22, flake) + 0.09 * step(0.46, 0.51, flake)
+    where = step(-0.1, 0.45, soft(5, 10) + 0.4 * soft(13, 11))
+    for many, lo, hi, deep in ((190, 2.2, 4.6, 0.34), (900, 1.2, 2.3, 0.24)):          # pores, none of them round
+        for px, py, r, sq, tw, k in zip(*(g.uniform(0, n, many) for _ in range(2)), g.uniform(lo, hi, many), g.uniform(0.55, 1.0, many), g.uniform(0, math.pi, many), g.uniform(0.4, 1, many)):
+            if where[int(py), int(px)] < g.random():
+                continue
+            m = int(r * 3) + 2
+            j, i = np.mgrid[int(py) - m:int(py) + m + 1, int(px) - m:int(px) + m + 1]
+            a, b = (i - px) * math.cos(tw) + (j - py) * math.sin(tw), ((j - py) * math.cos(tw) - (i - px) * math.sin(tw)) / sq
+            h[j % n, i % n] -= deep * k * (1 - step(0.35, 1.15, np.hypot(a, b) / r))
+    for px, py, tw, l, k in zip(*(g.uniform(0, n, 70) for _ in range(2)), g.uniform(0, 2 * math.pi, 70), g.uniform(20, 95, 70), g.uniform(0.3, 1, 70)):      # scratches
+        t = np.arange(0, l, 0.5)
+        a = tw + 0.35 * np.sin(t / l * 2.4 + px)
+        i, j = (px + np.cumsum(np.cos(a)) * 0.5).astype(int) % n, (py + np.cumsum(np.sin(a)) * 0.5).astype(int) % n
+        h[j, i] -= 0.10 * k * np.sin(t / l * math.pi) ** 0.5
+    s = A.gaussian_filter(h, 0.7, mode="wrap")
+    gx, gy = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) / 2, (np.roll(s, -1, 0) - np.roll(s, 1, 0)) / 2
+    k = 2.6
+    im = np.stack([0.5 - gx * k, 0.5 - gy * k, 0.5 + (s - s.mean()) * 0.62, np.ones_like(s)], -1).clip(0, 1)
+    A.Image.fromarray((im * 255 + 0.5).astype(np.uint8), "RGBA").save(A.os.path.join(A.RAW, "bone_close.png"))
+
+
+Bone.close_up = staticmethod(close_up)
 A.PIECES["bone"] = Bone
