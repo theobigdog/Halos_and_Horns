@@ -87,7 +87,7 @@ paintings 22 22
 piece_cache 25 46
 pool 108 10
 portals 34 106
-power 71 31
+power 76 31
 practice_start 39 106
 prop_fit 47 32
 prop_tell 321 60

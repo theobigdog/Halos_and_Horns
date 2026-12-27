@@ -295,7 +295,7 @@ static func round_start(main: Node) -> void:
 		var L: Dictionary = links[id]
 		if int(L["count"]) % 2 == 1:
 			for t: Dictionary in L["targets"]:
-				if not t.has("prop") and t["start"] == "":
+				if not t.has("prop") and t["start"] == "" and t["p"].get("kind", "") != "hw_press":   # (the press stands as it stood: a stroke has no off)
 					_flip(t, false, true)
 		L["count"] = 0
 		for t: Dictionary in L["targets"]:
@@ -519,7 +519,8 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0) -> void:
 			elif kind == "mu_bell":
 				nd.get_node("Alarm").set_on(on)
 			elif kind == "hw_press":
-				nd.get_node("Works").stroke()
+				if doors:   # (not for a joiner who is told how the links stand: nobody worked it just now)
+					nd.get_node("Works").stroke()
 		if doors:
 			for d in _with_children(nd):
 				if d.is_in_group("door"):
