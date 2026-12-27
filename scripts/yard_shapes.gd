@@ -167,7 +167,7 @@ static func _bh_shingles(k: Dictionary, p: Array, look: String) -> void:
 				if look == "cedar":
 					c = c.lerp(Color(0.3, 0.4, 0.17), 0.6 * smoothstep(0.5, 0.95, MS._h(i * 1.7 + r * 5.0, 0.21)) * (1.0 - 0.6 * float(r) / rows))
 				var y := -0.014 + r * ex + 0.006 * (MS._h(i * 3.0 + r, 0.9) - 0.5)
-				OH._shingle(_s(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, 0.07 * (MS._h(i + r * 7.0, 0.77) - 0.5)), Vector3((a + b) * 0.5, y, 0.0065)), (b - a) * 0.5 - 0.001, minf(ex * 1.4, run - y - 0.002), 0.0085 + 0.003 * h, c, h, r == 0)
+				OH._shingle(_s(k, "x_wood"), xf * Transform3D(Basis(Vector3.BACK, 0.07 * (MS._h(i + r * 7.0, 0.77) - 0.5)), Vector3((a + b) * 0.5, y, 0.0065)), (b - a) * 0.5 - 0.001, minf(ex * 1.4, run - y - 0.002), 0.0085 + 0.003 * h, c, h, r * 2 + i % 2, a < -hz + 0.012 or b > hz - 0.012)
 		# the barge boards; the cottage's are cut in scallops
 		for sz: float in [-1.0, 1.0]:
 			var way := -sx * sz
