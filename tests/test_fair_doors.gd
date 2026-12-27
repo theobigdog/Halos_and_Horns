@@ -187,6 +187,7 @@ func _run() -> void:
 	check(tried >= 15 and differ.is_empty(), "a door shut on something in its doorway: real one and player end alike in all %d (%.2f m apart at most)" % [tried, most])
 	for d in doors:
 		d.set_open(false, true)
+	await _nobody_there(doors, X, mid)
 	# somebody in their own body: it waits, and pushes nobody
 	body_at(Vector3(X[2] + mid.x, 0, mid.z))
 	await frames(5)
@@ -259,6 +260,62 @@ func _run() -> void:
 	await _walled()
 	print("ALL PASSED (%d)" % passes if failures == 0 else "%d FAILED, %d passed" % [failures, passes])
 	quit(1 if failures > 0 else 0)
+
+
+# An invisible demon in its way (Dec 26: it stopped at them, so a door that stuck in thin air said where they were). It goes as it does with nobody
+# there, whoever looks: 0: nobody; 1: an angel's copy of them, or one a fellow demon has; 2: we ourselves. It doesn't move us, and we aren't shut in.
+func _nobody_there(doors: Array, X: Array, mid: Vector3) -> void:
+	for type: String in ["barrel", "crate", ""]:
+		for shuts: bool in [true, false]:
+			for side: String in ["an angel's", "a fellow demon's"]:
+				var off := Vector3(0, 0, signf(mid.z) * 0.15) if shuts else Vector3(mid.x, 0, signf(mid.z) * maxf(absf(mid.z), 1.0))
+				for d in doors:
+					d.set_open(shuts, true)
+				var other: Node3D = load("res://scripts/remote_player.gd").new()
+				other.eid = 77
+				main.add_child(other)
+				other.apply_state(Vector3(X[1], 0, 0) + off, 0.0, type, "demon")
+				if type == "":
+					body_at(Vector3(X[2], 0, 0) + off)
+				else:
+					await hide_as(type, Vector3(X[2], 0, 0) + off)
+				await frames(5)
+				if side == "an angel's":
+					other.vanish(60.0)
+				else:
+					other.set("unseen_for", 60.0)
+				player.vanish_time = 60.0
+				var at: Vector3 = player.global_position
+				for d in doors:
+					d.set_open(not shuts)
+				var ways := [[], [], []]
+				for step in 90:
+					await physics_frame
+					for i in 3:
+						ways[i].append(doors[i]._t)
+				var what := "%s, invisible, in a door that %s" % [type if type != "" else "in their own body", "shuts" if shuts else "opens"]
+				check(apart(ways[0], ways[1]) < 0.001 and is_equal_approx(doors[1]._t, 0.0 if shuts else 1.0), "%s: it goes as with nobody there on %s screen (%d%%)" % [what, side, roundi(doors[1]._t * 100.0)])
+				if side == "an angel's":
+					check(apart(ways[0], ways[2]) < 0.001 and player.global_position.distance_to(at) < 0.03, "...and on their own, without moving them (%.2f m)" % player.global_position.distance_to(at))
+					# (visible again, the leaf still in them: they walk out of it, to either side; and then it is a door again)
+					player.vanish_time = 0.0
+					player.test_input = {"dir": Vector2(0, signf(mid.z) if not shuts else (-1.0 if type == "crate" else 1.0))}
+					await frames(70)
+					check(player.global_position.distance_to(at) > 1.0 and not player.get("_leaves"), "...they aren't shut in, and walk out of it (%.1f m)" % player.global_position.distance_to(at))
+					player.test_input = {}
+				other.queue_free()
+				player.vanish_time = 0.0
+				body_at(Vector3(X[2], 0, -8))
+				await frames(3)
+	# once out, it stops them again
+	doors[2].set_open(false, true)
+	body_at(Vector3(X[2], 0, 1.2))
+	player.test_input = {"dir": Vector2(0, -1)}
+	await frames(90)
+	check(player.global_position.z > 0.1, "...and nobody walks through a shut door after that (at %.2f)" % player.global_position.z)
+	player.test_input = {}
+	for d in doors:
+		d.set_open(false, true)
 
 
 # A gate against bare rock can't open to anything: it isn't offered (The Undercroft's way in had two, Dec 24). One that hangs free is.

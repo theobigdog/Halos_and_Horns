@@ -2,7 +2,8 @@
 # through a disguise, and came to rest on a real one, so a crate knocked onto a barrel told whether it was somebody).
 # The same three times side by side, the target a real prop, a practice bot disguised as one and a player disguised as one:
 #   1. shoved into it, 2. dropped on it, 3. sliding past, grazing it, 4. lying on it as it is shoved or blown away,
-#   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one.
+#   5. in a pile of three, or on something that stops half way out from under it; then 6. what lies on a demon who walks off, jumps, changes or takes a prop over, 7. an invisible one,
+#   8. a decoy (minion.gd): it used to stand like a rock, 9. lying on somebody else who looks like a prop and moves off.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
@@ -29,7 +30,7 @@ func _run() -> void:
 		quit(0)
 		return
 	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
-			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible]]:
+			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -59,16 +60,16 @@ func head(what: String) -> void:
 
 # The numbers of the three, and (no --table) whether the other two went as the real one did: the way there within `near` m of
 # it, LATE steps sooner or later, and to the same place in the end, lying alike.
-func same(what: String, ways: Array, near := 0.12, end := 0.04, turn := 0.12) -> void:
+func same(what: String, ways: Array, near := 0.12, end := 0.04, turn := 0.12, who := WHO) -> void:
 	print("%-38s | %s" % [what, " | ".join(ways.map(func(w): return "%5.2f on, %5.2f up, %4.2f s" % [w[-1].origin.x - w[0].origin.x, w[-1].origin.y - w[0].origin.y, sum_up(w)[2]]))])
 	if table:
 		return
-	for j in [1, 2]:
+	for j in range(1, ways.size()):
 		var off := on_the_way(ways[0], ways[j])
 		var ends := (ways[0][-1].origin - ways[0][0].origin as Vector3).distance_to(ways[j][-1].origin - ways[j][0].origin)
 		var turned: float = (ways[0][-1].basis.get_rotation_quaternion() as Quaternion).angle_to(ways[j][-1].basis.get_rotation_quaternion())
 		check(off < near and ends < end and turned < turn, "%s: with %s as with a real prop (at most %.0f mm apart on the way, %.0f mm in the end, turned %.0f degrees)"
-				% [what, WHO[j], off * 1000.0, ends * 1000.0, rad_to_deg(turned)])
+				% [what, who[j], off * 1000.0, ends * 1000.0, rad_to_deg(turned)])
 
 
 # How far `b` ever is, two steps running, from anywhere `a` was within LATE steps of then. (A prop whose middle gets over a barrel
@@ -431,6 +432,191 @@ func _invisible() -> void:
 			check(player.global_position.distance_to(at) < 0.05, "...and doesn't push him (%.2f m)" % player.global_position.distance_to(at))
 		player.vanish_time = 0.0
 		await clear([lone, c, player])
+
+
+# ---------------------------------------------------------------- a decoy (Dec 26: shoved, it didn't budge; and what was knocked past it took it along)
+
+const TWO := ["a real prop", "a decoy"]
+
+
+func drawn(n: Node3D) -> Transform3D:
+	var look: Node3D = n.get("_look") if n.has_method("walk_to") else n.get("_visual")   # (a decoy, or somebody else)
+	if look == null or n.get("form") == null:
+		return super(n)
+	var b := look.global_transform.basis.orthonormalized()
+	return Transform3D(b, look.global_position + b * Vector3(0.0, PropLib.height(n.form) * 0.5, 0.0))
+
+
+# Ours, in no mood to walk about.
+func decoy(type: String, at: Vector3) -> Node3D:
+	main._spawn_my_minion(at + Vector3.UP * 0.05, PropLib.type_names().find(type))
+	var m: Node3D = player.minion
+	m.rotation.y = 0.0
+	m._fidget_timer = INF
+	m.life = 1000.0
+	return m
+
+
+func _decoys() -> void:
+	print("\n%-38s | %-26s | %-26s" % (["a decoy, shoved"] + TWO))
+	player.unpossess()
+	player.global_position = Vector3(16, 0.02, 16)
+	for t: String in KINDS + ["restaurant/oven", "lamp"]:
+		for v: float in PUSHES:
+			var them := [real(t, Vector3(-14, 0, LANES[0])), decoy(t, Vector3(-14, 0, LANES[1]))]
+			await frames(10)
+			var watching := watch.bind(them, 480 if t in ["pumpkin", "barrel", "lamp"] else 200)
+			for n in them:
+				main.bump(n, Vector3(v, 0, 0), null)
+			same("%s shoved at %.1f" % [t, v], await watching.call(), 0.05, 0.02, 0.05, TWO)
+			await clear(them)
+	for t: String in KINDS:
+		var them := [real(t, Vector3(-10, 0, LANES[0])), decoy(t, Vector3(-10, 0, LANES[1]))]
+		await frames(10)
+		var watching := watch.bind(them, 480)
+		for z: float in [LANES[0], LANES[1]]:
+			main._blast_props(Vector3(-11.2, 0, z), 4.5, 9.0)
+		same("a blast beside a %s" % t, await watching.call(), 0.05, 0.02, 0.05, TWO)
+		await clear(them)
+	# on their own way they are only pushed off course, as whoever sent them out would be
+	var m := decoy("crate", Vector3(-10, 0, 0))
+	await frames(10)
+	m.walk_to(Vector3(-10, 0, -9))
+	await frames(30)
+	var x := m.global_position.x
+	main.bump(m, Vector3(8.3, 0, 0), null)
+	var most := 0.0
+	for i in 60:
+		await physics_frame
+		most = maxf(most, m.global_position.x - x)
+	if not table:
+		check(most > 0.1 and m.global_position.z < -3.0, "a decoy on its way is pushed aside (%.2f m) and walks on" % most)
+	await clear([m])
+
+
+func _decoys_meet() -> void:
+	print("\n%-38s | %-26s | %-26s" % (["a decoy and other props"] + TWO))
+	player.unpossess()
+	player.global_position = Vector3(16, 0.02, 16)
+	var z := [LANES[0], LANES[1]]
+	var tall := PropLib.height("barrel")
+	for how: String in ["into", "past", "onto"]:
+		for mt: Array in [["crate", "barrel"], ["pumpkin", "crate"], ["pumpkin", "barrel"]]:
+			var t: String = mt[1]
+			var off: Vector3 = {"into": Vector3(-1.6, 0, 0), "past": Vector3(-1.6, 0, PropLib.half_width(t) * 0.9 + 0.02), "onto": Vector3(0, PropLib.height(t) + 0.6, 0)}[how]
+			var them := [real(t, Vector3(-10, 0, z[0])), decoy(t, Vector3(-10, 0, z[1]))]
+			var movers := z.map(func(o): return real(mt[0], Vector3(-10, 0, o) + off))
+			await frames(10)
+			var watching := watch.bind(movers + them, 300)
+			for p in movers:
+				main.knock_prop(p.get_meta("prop_index"), Vector3(0.0 if how == "onto" else 6.0, 0, 0) * PropLib.shove_mass(mt[0]))
+			var ways: Array = await watching.call()
+			same("%s %s a %s" % [mt[0], how, t], ways.slice(0, 2), 0.12, 0.04, 0.12, TWO)
+			same("...the %s" % t, ways.slice(2), 0.12, 0.04, 0.12, TWO)
+			await clear(them + movers)
+	# it slides into another prop, and on that goes: a real one's push and its own alike
+	var them := [real("barrel", Vector3(-14, 0, z[0])), decoy("barrel", Vector3(-14, 0, z[1]))]
+	var behind := z.map(func(o): return real("crate", Vector3(-12.95, 0, o)))
+	await frames(10)
+	var row := watch.bind(them + behind, 300)
+	for n in them:
+		main.bump(n, Vector3(8.3, 0, 0), null)
+	var ways: Array = await row.call()
+	same("a barrel shoved into a crate", ways.slice(0, 2), 0.12, 0.05, 0.12, TWO)
+	same("...the crate", ways.slice(2), 0.12, 0.05, 0.12, TWO)
+	if not table:
+		check(ways[2][-1].origin.x - ways[2][0].origin.x > 0.05, "(...and that did go)")
+	await clear(them + behind)
+	# a crate lies on it as it goes; and it lies on something that goes
+	them = [real("barrel", Vector3(-10, 0, z[0])), decoy("barrel", Vector3(-10, 0, z[1]))]
+	var on := z.map(func(o): return real("crate", Vector3(-10, tall + 0.01, o)))
+	await frames(5)
+	let_go(on)
+	await frames(60)
+	row = watch.bind(them + on, 300)
+	for n in them:
+		main.bump(n, Vector3(9, 0, 0), null)
+	ways = await row.call()
+	same("a barrel with a crate on it", ways.slice(0, 2), 0.25, 0.1, 0.12, TWO)
+	same("...the crate", ways.slice(2), 0.25, 0.1, 0.12, TWO)
+	await clear(them + on)
+	for push: float in [9.0, 4.0]:
+		var low := z.map(func(o): return real("barrel", Vector3(-10, 0, o)))
+		await frames(3)
+		them = [real("crate", Vector3(-10, tall + 0.003, z[0])), decoy("crate", Vector3(-10, tall, z[1]))]
+		await frames(20)
+		row = watch.bind(them + low, 300)
+		for n in low:
+			main.bump(n, Vector3(push, 0, 0), null)
+		ways = await row.call()
+		same("a crate on a barrel shoved at %.0f" % push, ways.slice(0, 2), 0.12, 0.04, 0.12, TWO)
+		await clear(them + low)
+
+
+# ---------------------------------------------------------------- lying on somebody else who looks like a prop (Dec 26)
+# He moves off by himself, or is moved as another's game says. A real crate on him waits till he is clear and comes straight down; one of us
+# on him was carried up with him and tipped over on the side. As another screen has him (remote_player.gd), and as a practice bot.
+
+func _other_as(type: String, at: Vector3) -> Node3D:
+	var r: Node3D = load("res://scripts/remote_player.gd").new()
+	r.eid = 9000 + int(at.z)
+	main.add_child(r)
+	r.apply_state(at, 0.0, type, "demon")
+	r._snaps.clear()   # (they glide by the PC's clock, and this runs faster than that: put where they are by hand)
+	return r
+
+
+func _stacked() -> void:
+	print("\n%-38s | %-26s | %-26s | %-26s" % ["a crate on a disguise that goes", "a real crate", "a decoy", "a player"])
+	var tall := PropLib.height("barrel")
+	var who := ["a real crate", "a decoy", "a player"]
+	for how: Array in [["slowly", 0.02, 150], ["slower still", 0.008, 200], ["walks", 0.05, 80], ["runs", 0.1, 60], ["half way", 0.02, 15], ["hops", 0.0, 40]]:
+		var low := LANES.map(func(z): return _other_as("barrel", Vector3(-10, 0, z)))
+		await frames(3)
+		var them := [real("crate", Vector3(-10, tall + 0.003, LANES[0])), decoy("crate", Vector3(-10, tall, LANES[1]))]
+		player.global_position = Vector3(-10, tall + 0.02, LANES[2])
+		await hide_as("crate", Vector3(-10, tall, LANES[2]))
+		them.append(player)
+		await frames(20)
+		var watching := watch.bind(them + low, 420)
+		_lead(low, how)
+		var ways: Array = await watching.call()
+		same("he goes %s" % how[0], ways.slice(0, 3), 0.12, 0.04, 0.12, who)
+		if not table:
+			var fell: bool = ways[0][-1].origin.y < ways[0][0].origin.y - 0.9
+			check(fell == (how[0] not in ["half way", "hops"]), "(...%s)" % ("and down it came" if fell else "and it stays up"))
+		player.test_input = {"dir": Vector2(0, -1)}   # (nor does it hold him)
+		var at: Vector3 = player.global_position
+		await frames(40)
+		player.test_input = {}
+		if not table:
+			check(player.global_position.distance_to(at) > 1.5, "...and he can walk on (%.1f m)" % player.global_position.distance_to(at))
+		await clear(them + low)
+	# it lies across two of them, and one goes: nothing is under its middle, and the other still has an edge of it. Off it tips, or it stays
+	tall = PropLib.height("crate")
+	for how: Array in [["walks", -0.05, 80], ["slowly", -0.02, 150]]:
+		var low := LANES.map(func(z): return _other_as("crate", Vector3(-10.6, 0, z)))
+		var stay := LANES.map(func(z): return _other_as("crate", Vector3(-9.4, 0, z)))
+		await frames(3)
+		var them := [real("crate", Vector3(-10, tall + 0.003, LANES[0])), decoy("crate", Vector3(-10, tall, LANES[1]))]
+		player.global_position = Vector3(-10, tall + 0.02, LANES[2])
+		await hide_as("crate", Vector3(-10, tall, LANES[2]))
+		them.append(player)
+		them[1].global_position = Vector3(-10, tall + 0.02, LANES[1])   # (sent out there it lands in the gap between them)
+		await frames(20)
+		var watching := watch.bind(them, 420)
+		_lead(low, how)
+		same("one of two %s off" % how[0], await watching.call(), 0.12, 0.05, 0.12, who)
+		await clear(them + low + stay)
+
+
+func _lead(low: Array, how: Array) -> void:
+	for i in how[2]:
+		for r in low:
+			if is_instance_valid(r):
+				r.global_position.x += how[1]
+				r.global_position.y = 0.6 * sin(PI * (i + 1.0) / how[2]) if how[0] == "hops" else 0.0
+		await physics_frame
 
 
 # How long a blast in the middle of 300 props takes, a step (ms): the first, the worst of the rest, and on the whole.

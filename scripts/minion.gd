@@ -30,6 +30,9 @@ const Shoved = preload("res://scripts/shoved.gd")
 const Player = preload("res://scripts/player.gd")   # (its numbers for a belt)
 const Brush = preload("res://scripts/brush.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")
+const GameRules = preload("res://scripts/game_rules.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const FromUnder = preload("res://scripts/from_under.gd")
 var _shape: CollisionShape3D
 var _has_target := false
 var _hop_timer := 3.0
@@ -121,6 +124,13 @@ func _physics_process(delta: float) -> void:
 		pop()
 		return
 	_ride_along()
+	if _shove == null and _lie_over(delta):
+		var here := global_position
+		velocity = Vector3.DOWN * 0.5   # (only to feel what is under us, as player.gd does hanging: else the engine takes us along with who we lay on)
+		move_and_slide()
+		global_position = here
+		velocity = Vector3.ZERO
+		return
 	if _shove != null and _to_go() != Vector3.ZERO:
 		_own_way()
 	elif _shove != null:
@@ -383,22 +393,86 @@ func ridden_as_goods() -> Array:
 	return [on[0], on[0]._part_of(on[1]), get_instance_id(), on[1]]
 
 
-# Off a belt with a shove: just as the real thing goes (shoved.gd), and we lie as it comes to rest until we walk or hop.
-signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd). Nobody hears it yet: the host asks that whoever runs into things stands by them
+# Shoved, we go just as the real thing does (shoved.gd), and lie as it comes to rest until we walk or hop.
+signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd): main.gd _on_minion_bumped
 var _shove: RefCounted = null
 var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_pose)...
 var _lift := 0.0                            # ...and how far that is raised
 
 
 func shove(impulse: Vector3, drops := false) -> void:
-	if form == "" or PropLib.is_fixed(form) or _walks:
+	if form == "" or PropLib.is_fixed(form):
 		return
+	if _walks:   # (on our own way we're only pushed off course: player.gd _carry_on)
+		var dv := (impulse * GameRules.f("knock") / PropLib.shove_mass(form)).limit_length(Player.SHOVE_KEEP)
+		velocity.x += dv.x
+		velocity.z += dv.z
+		return
+	_under_us.forget()
 	if _shove == null:
 		var slim := Shoved.slimmer(form, Player.SLIMMER)
 		_shape.shape = slim[0]
 		_shape.position.y -= slim[1]
 		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift, drops)
 	_shove.hit(impulse)
+
+
+# A loose prop on the move goes by our box as it would by the real one: it mustn't push us (player.gd passed_by). If it is what we lie on, we wait.
+func passed_by(thing: PhysicsBody3D) -> void:
+	if form == "" or _walks or global_position.distance_squared_to(thing.global_position) > 64.0:
+		return
+	var t := FromUnder.looks_like(thing)
+	if t == "" or DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) < -Player.TOUCHING:
+		return
+	var mid := FromUnder.middle(thing, t)
+	if mid.origin.y + PropLib.half_tall(t, mid.basis) < global_position.y + 0.1:   # (that one we stand on)
+		if _shove != null or not is_on_floor() or not _ride_on.is_empty():
+			return
+		_under_us.goes(thing)
+	if not thing in _went_through:
+		_go_through(thing)
+
+
+# What we lie on goes from under us: we stay till it is clear, as a real one does (from_under.gd, just as player.gd _lie_over). true: we wait.
+var _under_us := FromUnder.new()
+
+func _lie_over(delta: float) -> bool:
+	if form == "" or PropLib.is_fixed(form) or _to_go() != Vector3.ZERO or not _under_us.held() and (not is_on_floor() or not _ride_on.is_empty()):
+		_under_us.forget()
+		return false
+	if _under_us.asked:
+		return true
+	for n: PhysicsBody3D in _under_us.look(self, form, solid_shape()[1], delta):
+		if not n in _went_through:
+			_go_through(n)
+	var game := get_tree().get_first_node_in_group("main_game")
+	if not _under_us.held() or game == null or game.get("held_up") == null:
+		return false
+	match _under_us.then(self, form, solid_shape()[1], game.held_up._under, delta):
+		FromUnder.DROPS:
+			shove(Vector3.ZERO, true)
+			return false
+		FromUnder.TIPS:
+			_under_us.asked = true
+			_tip_off(game)
+	return true
+
+
+func _tip_off(game: Node) -> void:
+	var way: Dictionary = await game.fall_of(self, _under_us.going())
+	if not _under_us.asked:
+		return   # (it went off by itself meanwhile, or was shoved)
+	var them := _under_us.all_of_them()
+	_under_us.forget()
+	if not way.is_empty():
+		shove(Vector3.ZERO, true)
+		if _shove != null:
+			_shove.follow(way["keys"], way["offset"])
+		return
+	for n: Node in them:   # (we stand on it as ever)
+		if n in _went_through:
+			remove_collision_exception_with(n)
+			_went_through.erase(n)
 
 
 func went_along(by: Vector3, t: float) -> void:

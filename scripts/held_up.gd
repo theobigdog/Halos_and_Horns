@@ -5,7 +5,7 @@
 # Host / practice only. Ten times a second: whoever looks like a prop and has moved, and every prop somebody has knocked
 # (knock.gd says so), "goes": whatever lay on it is watched till that is clear of it, or lies still again. Then, with nothing
 # under it at all, down it comes, straight (knock.gd, let go rather than shoved: so does a practice bot, and a player hiding on
-# top of it does the same by themselves: player.gd _from_under). Where something still has an edge of it, or it only leant on what
+# top of it, or a decoy, does the same by themselves: from_under.gd). Where something still has an edge of it, or it only leant on what
 # went, main._settle_props works out how it falls, and every screen plays that.
 #
 # Not on a belt, nor in a cabin of the big wheel: what rides there on other goods, or on somebody who looks like some, is looked after by the

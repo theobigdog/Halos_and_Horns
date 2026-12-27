@@ -308,6 +308,8 @@ func _physics_process(delta: float) -> void:
 	var us = main.get("player") if main else null
 	if us is CharacterBody3D and us.has_method(&"passed_by"):
 		us.passed_by(prop)   # (it doesn't push us, if we look like a prop: the real one wouldn't budge either)
+		if is_instance_valid(us.get("minion")):
+			us.minion.passed_by(prop)   # (nor our decoy)
 
 
 func step(delta: float) -> void:

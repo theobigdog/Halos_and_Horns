@@ -149,6 +149,7 @@ func _physics_process(delta: float) -> void:
 			_tell()
 	var want := float(way)
 	if is_equal_approx(_at, want):
+		_through.clear()
 		if _at != want:
 			_at = want
 			_put_at(_at)
@@ -171,6 +172,7 @@ func _physics_process(delta: float) -> void:
 	if not _was_moving:
 		_play(true)
 	_was_moving = true
+	_let_through(next)
 	_at = next
 	_put_at(_at)
 
@@ -183,6 +185,10 @@ func _put_at(t: float) -> void:
 static func _eased(t: float) -> float:
 	var a := absf(t)
 	return signf(t) * a * a * (3.0 - 2.0 * a)
+
+
+func _leaf_then(l: Array, t: float) -> Transform3D:
+	return _leaf_at(l, t)
 
 
 func _leaf_at(l: Array, t: float) -> Transform3D:

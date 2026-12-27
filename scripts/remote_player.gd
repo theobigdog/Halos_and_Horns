@@ -145,6 +145,7 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var unseen_for := 0.0      # s: ...to the angels, and we are on their side: we see them, but nothing may stop at them (door_leaf.gd unseen)
 var _vanished_at := -INF
 const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
@@ -478,6 +479,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if snap and _has_state:
 		_body_rides()
+	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:

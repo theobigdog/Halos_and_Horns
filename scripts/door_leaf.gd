@@ -71,6 +71,7 @@ func _physics_process(delta: float) -> void:
 			_pose(_t)
 		_was_moving = false
 		_look_left = 0   # (the next swing looks round afresh)
+		_through.clear()
 		return
 	var nt := move_toward(_t, want, delta / SWING)
 	if _blocked(nt):
@@ -82,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not _was_moving:
 		_play(true)
 	_was_moving = true
+	_let_through(nt)
 	_t = nt
 	_pose(_t)
 	if is_equal_approx(_t, 0.0):
@@ -177,7 +179,8 @@ func _prop_shapes() -> Array:
 		for n in get_tree().get_nodes_in_group(g):
 			if n is Node3D and not seen.has(n) and form_of(n) != "" and _by(n, here, PROPS_NEAR):
 				seen[n] = true
-				_add_shape(out, n)
+				if _counts(n):
+					_add_shape(out, n)
 	return out
 
 
@@ -234,6 +237,40 @@ static func _into(xf: Transform3D, c: Vector3, h: Vector3, shape: Shape3D, at: T
 	return least
 
 
+# Nobody there, as far as anyone can tell: invisible (us, or an angel's copy of them; the host and the other demons know it too), or not told of yet.
+static func unseen(n: Object) -> bool:
+	if n.get("_has_state") == false or n.get("_vanished") == true or float(n.get("vanish_time") if n.get("vanish_time") != null else 0.0) > 0.0 \
+			or float(n.get("unseen_for") if n.get("unseen_for") != null else 0.0) > 0.0:
+		return true
+	var net = n.get("net")
+	return net != null and net.has_method("is_unseen") and net.is_unseen(n)
+
+
+# Is somebody in its way? Not if they are invisible (Dec 26: where it stopped, it said that somebody was there): it goes on through them, and
+# if they turn up again meanwhile it goes on all the same, to the end of that swing.
+var _through := {}          # instance id -> true
+
+func _counts(n: Node3D) -> bool:
+	if unseen(n):
+		_through[n.get_instance_id()] = true
+	return not _through.has(n.get_instance_id())
+
+
+# ...and doesn't push them about, nor shut them in: they walk out of it, either way (us alone: the others are where their own games say).
+func _let_through(t: float) -> void:
+	for id: int in _through:
+		var n := instance_from_id(id) as Node3D
+		if n == null or not n.has_method("pass_leaf"):
+			continue
+		for l: Array in leaves:
+			n.pass_leaf(l[0], _leaf_then(l, t), l[2], l[3])
+
+
+# Where a leaf is at that point of its swing.
+func _leaf_then(l: Array, t: float) -> Transform3D:
+	return global_transform * Transform3D(Basis(Vector3.UP, float(l[1]) * t * t * (3.0 - 2.0 * t)), (l[0] as Node3D).position)
+
+
 # Everyone near in a body of their own: [feet, radius, height]. (`disguised`: whoever looks like a prop too: swing_gate.gd)
 func _walkers(disguised := false) -> Array:
 	var out := []
@@ -245,7 +282,7 @@ func _walkers(disguised := false) -> Array:
 				continue
 			seen[n] = true
 			var at: Vector3 = (n as Node3D).global_position
-			if at.distance_to(here) > 5.0 or (not disguised and form_of(n) != ""):
+			if at.distance_to(here) > 5.0 or (not disguised and form_of(n) != "") or not _counts(n):
 				continue
 			var d := dims(n)
 			out.append([at, d.x, d.y])
