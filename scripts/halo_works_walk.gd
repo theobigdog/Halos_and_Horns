@@ -102,7 +102,7 @@ static func stair(k: Dictionary, look: int) -> void:
 		var y := RISE * (i + 1)
 		R._flat(pl, [v.call(x0, y, -inner), v.call(x0 + RUN, y, -inner), v.call(x0 + RUN, y, inner), v.call(x0, y, inner)], PLATE, Vector3.UP)
 		R._flat(st, [v.call(x0, y - RISE, -inner), v.call(x0, y - RISE, inner), v.call(x0, y, inner), v.call(x0, y, -inner)], Room.STEEL_DARK, Vector3(-sg, 0, 0), 0.0)
-		R._bar(FK.s(k, "hr_gilt"), v.call(x0 + 0.012, y + 0.001, 0.0), Vector3.UP, Vector3.RIGHT, Vector3(0.03, inner * 2.0, 0.012), Room.GILT)
+		R._bar(FK.s(k, "hr_gilt"), v.call(x0 + 0.005, y + 0.001, 0.0), Vector3.UP, Vector3.RIGHT, Vector3(0.03, inner * 2.0, 0.012), Room.GILT)
 	R._flat(st, [v.call(TOP_X, HIGH - RISE, -inner), v.call(TOP_X, HIGH - RISE, inner), v.call(TOP_X, HIGH, inner), v.call(TOP_X, HIGH, -inner)], Room.STEEL_DARK, Vector3(-sg, 0, 0), 0.0)
 	# underneath: one plate, level with the stringers' lower edges
 	var slope := HIGH / (TOP_X + hx + RUN)

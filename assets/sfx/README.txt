@@ -8,7 +8,7 @@ a seam.
 Most are built (modeled voices, shaped noise, struck metal). angel_laugh_b, distress_b and the angel_giggle_ files were performed by
 a voice model from a description, nobody's own voice (Qwen3-TTS VoiceDesign, Apache-2.0). The giggles are several takes of one taunt
 ("Tee-hee-hee"): the game plays another one each time (tools/sound_lab/giggle_takes.py and giggles.py made them).
-alarm_bell (the museum's) is built too: tools/sound_lab/alarm_bell.py.
+alarm_bell (the museum's) and great_press (the factory's) are built too: tools/sound_lab/alarm_bell.py and great_press.py.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0):
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick

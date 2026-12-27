@@ -173,7 +173,8 @@ static func wall(k: Dictionary, w: float, h: float, room: int, what: String) -> 
 	_pierced(FK.s(k, l[4]), -hw, hw, dado, h, hs, HT, l[5])
 	var busy := _busy(w, h, room, what)
 	if not upper:
-		R._mould(FK.s(k, "hr_plaster"), w, 0.0, [[0.022, 0.0], [0.022, 0.15], [0.012, 0.165, true], [0.0, 0.168]], l[0], busy if busy.position.y < 0.1 else Rect2())
+		var in_col := 0.0 if _columns(w, h, room, what).is_empty() else 0.008   # (it ends inside the half columns at the wall's ends)
+		R._mould(FK.s(k, "hr_plaster"), w - in_col, 0.0, [[0.022, 0.0], [0.022, 0.15], [0.012, 0.165, true], [0.0, 0.168]], l[0], busy if busy.position.y < 0.1 else Rect2())
 	if dado > 0.0:
 		var st := FK.s(k, "hr_steel" if l[2] == "hr_tile" else "hr_gilt")
 		R._mould(st, w, dado, [[0.0, -0.022], [0.014, -0.02], [0.02, -0.01], [0.02, 0.01], [0.014, 0.02], [0.0, 0.022]], STEEL if l[2] == "hr_tile" else GILT, busy)
@@ -315,7 +316,7 @@ static func _column(k: Dictionary, x0: float, x1: float, l: bool, r: bool, y1: f
 	var st := FK.s(k, "hr_steel")
 	var g := FK.s(k, "hr_gilt")
 	var z := HT + PROUD
-	var long := y1 + 0.03
+	var long := y1
 	var whole := x1 - x0 > COL * 0.9
 	FK.grp(st, COL)   # (UV as if it were a whole one: half a column has one row of rivets)
 	var u0 := 0.0 if l else COL * 0.5
@@ -327,17 +328,19 @@ static func _column(k: Dictionary, x0: float, x1: float, l: bool, r: bool, y1: f
 		if l if sg < 0.0 else r:
 			var x := x0 if sg < 0.0 else x1
 			R._flat(st, [Vector3(x, 0.0, HT), Vector3(x, 0.0, z), Vector3(x, long, z), Vector3(x, long, HT)], col.darkened(0.12), Vector3(sg, 0, 0), 0.0)
-	# a second plate up its middle
-	var m0 := x0 + (0.1 if l else 0.0)
-	var m1 := x1 - (0.1 if r else 0.0)
-	R._break(st, m0, m1, l, r, PROUD + 0.012, 0.0, [[PROUD + 0.012, 0.02], [PROUD + 0.012, long - 0.02]], col.lightened(0.05))
-	# gold: a foot, a head, and bands on the way up a tall one
-	var foot := 0.0 if upper else 0.02
 	if not upper:
 		R._break(st, x0, x1, l, r, PROUD, 0.0, [[PROUD + 0.026, 0.0], [PROUD + 0.026, 0.2], [PROUD + 0.0, 0.225, true]], col.darkened(0.25))
-	var bands := [[foot + 0.24, 0.05], [y1 - 0.2, 0.06]]
+	# gold: a foot, bands on the way up a tall one, a head; between them a second plate up its middle (between, not behind: at a wall's end
+	# all of these are cut off in one plane)
+	var bands := [[0.24 if upper else 0.26, 0.05]]
 	if tall:
 		bands.append_array([[4.25, 0.05], [(4.25 + y1) * 0.5, 0.05]])
+	bands.append([y1 - 0.2, 0.06])
+	var from := 0.0 if upper else 0.225
+	for b: Array in bands + [[y1, 0.0]]:
+		if b[0] - from > 0.01:
+			R._break(st, x0 + (0.1 if l else 0.0), x1 - (0.1 if r else 0.0), l, r, PROUD + 0.012, 0.0, [[PROUD + 0.012, from], [PROUD + 0.012, b[0]]], col.lightened(0.05))
+		from = b[0] + b[1]
 	for b: Array in bands:
 		R._break(g, x0, x1, l, r, PROUD, b[0], [[PROUD, 0.0], [PROUD + 0.02, 0.004], [PROUD + 0.026, 0.014], [PROUD + 0.026, b[1] - 0.014], [PROUD + 0.02, b[1] - 0.004], [PROUD, b[1]]], GILT)
 	if whole:   # a knee under the girder
@@ -391,8 +394,8 @@ static func _window(k: Dictionary, o: Array, _room: int) -> void:
 	var path := _outline(o)
 	var pl := FK.s(k, "hr_plaster")
 	var pale := Color(0.97, 0.92, 0.82, 0.8)
-	_round(pl, path, [[0.15, HT, 0.8], [0.15, HT + 0.022, 0.8], [0.135, HT + 0.03, 0.8, true], [0.03, HT + 0.03, 0.8], [0.0, HT + 0.012, 0.8, true], [0.0, 0.012, 0.8, true]], pale)
-	_round(FK.s(k, "hr_gilt"), path, [[0.112, HT + 0.029, 0.15], [0.106, HT + 0.039, 0.1], [0.09, HT + 0.039, 0.1], [0.084, HT + 0.029, 0.15]], GILT)
+	_round(pl, path, [[0.15, HT, 0.8], [0.15, HT + 0.014, 0.8], [0.135, HT + 0.022, 0.8, true], [0.03, HT + 0.022, 0.8], [0.0, HT + 0.012, 0.8, true], [0.0, 0.012, 0.8, true]], pale)
+	_round(FK.s(k, "hr_gilt"), path, [[0.112, HT + 0.021, 0.15], [0.106, HT + 0.026, 0.1], [0.09, HT + 0.026, 0.1], [0.084, HT + 0.021, 0.15]], GILT)
 	_round(FK.s(k, "hr_back"), path, [[0.0, -0.012, 0.8], [0.0, -HT, 0.8]], pale)
 	var w: float = o[1] - o[0]
 	var cx: float = (o[0] + o[1]) * 0.5
@@ -413,7 +416,7 @@ static func _window(k: Dictionary, o: Array, _room: int) -> void:
 	var ny := maxi(roundi((o[3] - o[2]) / 0.72), 1)
 	for i in range(1, ny + 1):
 		var y: float = o[2] + (o[3] - o[2]) * i / ny
-		R._bar(st, Vector3(cx, y, 0.0), Vector3.BACK, Vector3.UP, Vector3(0.026 if i < ny else 0.05, w - fr, 0.036), STEEL_DARK, true)
+		R._bar(st, Vector3(cx, y, 0.0), Vector3.BACK, Vector3.UP, Vector3(0.026 if i < ny else 0.05, w - fr, 0.03), STEEL_DARK, true)
 	# one pane, behind the bars, with a face for each side
 	var gl := FK.s(k, "hr_glass")
 	for sg: float in [1.0, -1.0]:
@@ -428,8 +431,8 @@ static func _window(k: Dictionary, o: Array, _room: int) -> void:
 # An open arch, down to its floor; on the press hall's side a rail across it that one can hop over.
 static func _arch(k: Dictionary, o: Array, room: int) -> void:
 	var path := _outline(o)
-	_round(FK.s(k, "hr_plaster"), path, [[0.13, HT, 0.8], [0.13, HT + 0.024, 0.8], [0.12, HT + 0.03, 0.8, true], [0.0, HT + 0.03, 0.8], [0.0, -HT - 0.005, 0.8, true]], Color(0.97, 0.92, 0.82, 0.8))
-	_round(FK.s(k, "hr_gilt"), path, [[0.09, HT + 0.029, 0.15], [0.084, HT + 0.038, 0.1], [0.068, HT + 0.038, 0.1], [0.062, HT + 0.029, 0.15]], GILT)
+	_round(FK.s(k, "hr_plaster"), path, [[0.13, HT, 0.8], [0.13, HT + 0.016, 0.8], [0.12, HT + 0.022, 0.8, true], [0.0, HT + 0.022, 0.8], [0.0, -HT - 0.005, 0.8, true]], Color(0.97, 0.92, 0.82, 0.8))
+	_round(FK.s(k, "hr_gilt"), path, [[0.09, HT + 0.021, 0.15], [0.084, HT + 0.03, 0.1], [0.068, HT + 0.03, 0.1], [0.062, HT + 0.021, 0.15]], GILT)
 	if room == 0:
 		rail(k, Vector3(o[0] - 0.01, 0.0, 0.0), Vector3(o[1] + 0.01, 0.0, 0.0), 0)
 
