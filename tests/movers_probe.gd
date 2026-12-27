@@ -107,6 +107,9 @@ func _free() -> bool:
 
 
 func step(p) -> void:
+	if main.net and main.net.is_host:   # (no power-ups: a fire burst that a rider came by blew the goods off, one time in five)
+		main.powerups._demon_timer = INF
+		main.powerups._last_angel_help = INF
 	if _decks != null:
 		_decks.step(p)
 		return

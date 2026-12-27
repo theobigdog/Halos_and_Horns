@@ -741,12 +741,15 @@ func be_as(was: Dictionary) -> void:
 		prop.global_transform = Settle.pose_at(_path, _path_t)
 
 
-func set_aside(by: Vector3, secs: float) -> void:
+# (`gains`: it may be the faster for it as well)
+func set_aside(by: Vector3, secs: float, gains := false) -> void:
 	if not _path.is_empty() or by == Vector3.ZERO:
 		return
 	pos += by
 	var into := -vel.dot(by.normalized())
-	if into > 0.0:   # (something was in their way: it cost them that much of their speed)
+	if gains:
+		vel += by / secs
+	elif into > 0.0:   # (something was in their way: it cost them that much of their speed)
 		vel += by.normalized() * minf(into, by.length() / secs)
 	_apply()
 
