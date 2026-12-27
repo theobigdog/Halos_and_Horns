@@ -37,13 +37,11 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley;
 varying vec3 lp;
 varying vec3 ln;
-varying flat vec3 eye;                                    // the camera, in the prop's own space
 NOISE
 const vec3 WHITE = vec3(0.965, 0.945, 0.895);
 void vertex() {
 	lp = VERTEX;
 	ln = NORMAL;
-	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }   // (is a pattern of f to the meter still wider than a dot?)
@@ -481,7 +479,7 @@ void fragment() {
 		rough = 0.95; spec = 0.1;
 	} else if (kind == 10) {                               // ---- a marble
 		vec3 p = normalize(ln);
-		vec3 rd = normalize(lp - eye);
+		vec3 rd = normalize(inverse(mat3(MODEL_MATRIX)) * (inv * -VIEW));   // (the way it is looked at, turned into its own space: no place in it)
 		vec4 c = glass(p, rd, col, UV2.x, int(UV2.y + 0.5));
 		col = c.rgb;
 		glow = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2)) * 0.16;
