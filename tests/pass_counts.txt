@@ -113,7 +113,7 @@ props 127 46
 push_gate 73 30
 quick_presses 44 39
 quit 21 47
-realm_map 170 67
+realm_map 211 67
 relay_drop 21 85
 resized 47 32
 resort_pool 15 25
