@@ -355,7 +355,7 @@ TUNNEL = (0.72, 1.52, 0.45, 7.8)                                  # half as wide
 CHAMBER = (1.85, 2.45, 1.05)                                      # radius, height, its edge's radius
 BURROW = (0.30, 0.87, 0.24)                                       # demons only
 BURROW_N = [(-0.15, -1.3), (-0.05, -3.0), (-0.75, -4.8), (-0.95, -6.2), (-0.95, -7.35)]
-BURROW_S = [(0.95, 1.2), (1.75, 2.6), (2.35, 4.2), (2.85, 5.9), (3.2, 7.5)]
+BURROW_S = [(0.80, 0.98), (1.75, 2.6), (2.35, 4.2), (2.85, 5.9), (3.2, 7.5)]
 SLIDE = 0.75                                                      # half its width
 SCARF = 0.07                                                      # the scarf's thickness
 # little shelves on the steep faces, where somebody can sit: x, z, radius
@@ -839,7 +839,7 @@ def heap_part(g, d, whole):
     hole = np.minimum(np.minimum(d["tun"] - 0.065, d["bur"] - 0.045), d["cham"])
     V, F = nets(np.maximum(d["heap"], -hole), g)
     m = V[F].mean(1)
-    lined = (np.minimum(g.at(d["tun"], m) - 0.065, g.at(d["bur"], m) - 0.045) < 0.05) & (g.at(d["cham"], m) > 0.035) & (g.at(d["heap"], m) < -0.06)
+    lined = (np.minimum(g.at(d["tun"], m) - 0.065, g.at(d["bur"], m) - 0.045) < 0.05) & (g.at(d["cham"], m) > -0.06) & (g.at(d["heap"], m) < -0.06)
     V, F, _ = tidy(V, F[~lined])
     V, F = floor_cut(V, F, -0.04)
     _n, lab = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(len(V), len(V))))
@@ -936,7 +936,7 @@ def tube(part, line, size, wall, start, back, look, n, step, folds, g, whole, se
     end = s[-1]
     inner = 3
     rows = []                    # middle, direction, offset from the passage's own outline, meters from the mouth, shade
-    for off, out in ((0.30, 0.36), (0.23, 0.06), (0.10, -0.02)):      # a rolled edge in the chamber
+    for off, out in ((0.38, 0.30), (0.29, 0.07), (0.11, -0.03)):      # a rolled edge in the chamber
         rows.append((p[0] + t[0] * out, t[0], off * (1 if look < 3 else 0.9), s[0] - end, 0.8))
     for i in range(len(s)):
         rows.append((p[i], t[i], (folds if i % 2 else 0.0) * smooth(0.3, 0.7, end - s[i]) + 0.004, s[i] - end, 0.72 if i % 2 else 0.95))
@@ -1319,8 +1319,8 @@ def build():
     a, b = knit.faces(), 0
     for sgn, look in ((-1, 1), (1, 2)):
         x = np.linspace(1.0, TUNNEL[3], 100) * sgn
-        tube(knit, np.stack([x, np.zeros(100)], 1), TUNNEL[:3], 0.16 if look == 1 else 0.06, 0.60, 2.1 if look == 1 else 2.5, look, 13, 0.29, 0.045, g, whole, 3 + look)
-    for p, s0 in ((BURROW_N, 0.26), (BURROW_S, 0.16)):
+        tube(knit, np.stack([x, np.zeros(100)], 1), TUNNEL[:3], 0.16 if look == 1 else 0.06, 0.40, 2.1 if look == 1 else 2.5, look, 13, 0.29, 0.045, g, whole, 3 + look)
+    for p, s0 in ((BURROW_N, 0.10), (BURROW_S, 0.14)):
         tube(knit, spline(p), BURROW, 0.11, s0, 1.4, 3, 9, 0.33, 0.02, g, whole, 9)
     say("scarf and tubes (%d and %d)" % (a, knit.faces() - a))
     socks = socks_part(g, d, whole, V, F, n)
@@ -1332,6 +1332,7 @@ def build():
     x0, z0 = g.x[:, 0, :], g.z[:, 0, :]
     lane = smooth(0.95, 0.80, np.abs(x0)) * smooth(-0.75, -0.55, z0) * smooth(8.35, 8.15, z0)
     firm = d["firm"] - ((SCARF - 0.005) * 0.85 * lane + 0.012 * d["trail"] * (1 - lane))[:, None, :]
+    ways = np.minimum(ways, d["bur"] - 0.022)         # (a little room to spare: thinning the faces out costs a centimeter or two)
     solid = np.maximum(np.maximum(np.minimum(firm, d["shell"]), -ways), -0.2 - g.y)      # (closed below the hall's floor: nobody gets into it)
     SV, SF = nets(solid, g)
     from scipy.sparse import coo_matrix
@@ -1343,7 +1344,7 @@ def build():
     tr = nd.map_coordinates(np.maximum(d["trail"], lane), [(m[:, 0] - g.lo[0]) / g.s, (m[:, 2] - g.lo[2]) / g.s], order=1)
     slope = nd.map_coordinates(lane, [(m[:, 0] - g.lo[0]) / g.s, (m[:, 2] - g.lo[2]) / g.s], order=1)
     say("solid, %d faces before" % len(SF))
-    SV, SF = fewer(SV, SF, 6000, weight=1 + 3 * tr + 12 * slope + 3 * (g.at(ways, m) < 0.1), longest=1.1)
+    SV, SF = fewer(SV, SF, 6000, weight=1 + 3 * tr + 12 * slope + 9 * (g.at(ways, m) < 0.1), longest=1.1)
     p = Part()
     p.add(SV, normals(SV, SF), [1, 1, 1, 1], [0, 0], [0, 0], SF)
     p.write("solid")

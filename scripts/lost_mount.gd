@@ -27,8 +27,8 @@ vec3 tilted(vec3 n, vec3 p, vec2 q, vec3 m) {
 	float k = inversesqrt(max(max(dot(t, t), dot(u, u)), 1e-20)) * sign(dot(cross(px, py), n));
 	return normalize(t * k * m.x + u * k * m.y + n * m.z);
 }
-// shade in cloth is warm
-vec3 dim(float s) { return mix(vec3(0.17, 0.115, 0.135), vec3(1.0), clamp(s, 0.0, 1.0)); }
+// a color in its shade: shade in cloth is warm; dark wool is lifted, white stays white (most of the heap lies out of the sun)
+vec3 cloth(vec3 c, float s) { return pow(c, vec3(0.80)) * 1.06 * mix(vec3(0.27, 0.205, 0.22), vec3(1.0), clamp(s, 0.0, 1.0)); }
 """
 
 # The heap: hundreds of socks lying every way. A face lies in two flat maps of the texture; the higher sock of the two is seen.
@@ -50,8 +50,8 @@ void fragment() {
 	vec3 na = tilted(NORMAL, VERTEX, UV, vec3(xa, sqrt(max(1.0 - dot(xa, xa), 0.05))));
 	vec3 nb = tilted(NORMAL, VERTEX, UV2, vec3(xb, sqrt(max(1.0 - dot(xb, xb), 0.05))));
 	NORMAL = normalize(mix(nb, na, first));
-	c = mix(c, dot(c, vec3(0.30, 0.55, 0.15)) * vec3(1.05, 1.0, 0.95), COLOR.b * 0.38);   // (drifts of faded ones)
-	ALBEDO = c * dim(COLOR.r * (1.0 - 0.55 * seam)) * 1.12;
+	c = mix(c, dot(c, vec3(0.30, 0.55, 0.15)) * vec3(1.05, 1.0, 0.95), COLOR.b * 0.22);   // (drifts of faded ones)
+	ALBEDO = cloth(c, COLOR.r * (1.0 - 0.55 * seam));
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.18;
 }
@@ -64,7 +64,7 @@ uniform sampler2D bumps : filter_linear_mipmap_anisotropic, repeat_disable;
 void fragment() {
 	vec2 x = texture(bumps, UV).rg * 2.0 - 1.0;
 	NORMAL = tilted(NORMAL, VERTEX, UV * vec2(5.0, 16.0), vec3(x, sqrt(max(1.0 - dot(x, x), 0.05))));
-	ALBEDO = texture(socks, UV).rgb * dim(COLOR.r) * 1.12;
+	ALBEDO = cloth(texture(socks, UV).rgb, COLOR.r);
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.18;
 }
@@ -116,7 +116,7 @@ void fragment() {
 	} else {
 		NORMAL = tilted(NORMAL, VERTEX, UV, normalize(vec3(-g * seen, 1.0)));
 	}
-	ALBEDO = pow(c, vec3(2.2)) * dim(COLOR.r * lit) * 1.10;
+	ALBEDO = cloth(pow(c, vec3(2.2)), COLOR.r * lit) * 0.92;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }
