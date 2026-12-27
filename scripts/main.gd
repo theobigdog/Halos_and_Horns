@@ -330,6 +330,7 @@ func _ready() -> void:
 	while numbers.size() < 3:   # "dev" has no numbers and "0.4" has two: the rest count as 0
 		numbers.append(0)
 	game_build = numbers[0] * 10000 + numbers[1] * 100 + numbers[2]
+	print("[game] version %s on %s" % [game_version, OS.get_name()])   # (whose log is this? report.gd)
 	rng.randomize()
 	_setup_input()
 	graphics = Graphics.new()
@@ -394,6 +395,9 @@ func _ready() -> void:
 	hud_layer.add_child(next_round)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
+	report = load("res://scripts/report.gd").new()
+	report.main = self
+	add_child(report)
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
 		MapCache.read_ahead()
@@ -483,6 +487,8 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
+		if not report.crashed.is_empty():
+			offer_report()
 	if _map_later != "" and token == _map_token:
 		_map_work()
 
@@ -800,7 +806,7 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if tutorial != null:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
-	if settings_screen != null:
+	if settings_screen != null or report_screen != null:
 		return   # (the same: settings_screen.gd)
 	if _offer != null and _offer.visible:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
@@ -857,7 +863,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menu_panel.visible or pause_panel.visible or lobby_panel.visible or (players_panel != null and players_panel.panel.visible) \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or settings_screen != null or shrine_panel.visible or chat_edit.visible \
+			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -3219,6 +3225,7 @@ func _build_pause_menu() -> void:
 	_stop_round_button.visible = false
 	_players_button = _button(box, "Players (mute, report...)", func(): players_panel.open())
 	_button(box, "Settings & controls", open_settings)
+	_button(box, "Something wrong? Save a report", open_report)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
 	# to join later")
@@ -3336,6 +3343,67 @@ func _settings_closed() -> void:
 		_settings_hid.visible = true
 	_settings_hid = null
 	_save_settings()
+	_refresh_mouse()
+
+
+# ---------- Save a report (report.gd puts it together, report_screen.gd shows it) ----------
+# From Settings, a paused round, and the title screen's line after a game that ended by itself. Over whatever it was opened
+# from, as Settings is, and back to that on closing.
+var report: Node               # report.gd, from the start: it keeps the frame rate of the last minutes
+var report_screen: Control = null
+var _report_hid := []          # what we hid while it is open
+
+
+func open_report() -> void:
+	if report_screen != null or report == null:
+		return
+	_report_hid = [menu_panel, pause_panel, lobby_panel, settings_screen].filter(func(p): return p != null and p.visible)
+	for p: Control in _report_hid:
+		p.visible = false
+	report_screen = load("res://scripts/report_screen.gd").show_on(hud_layer, self, report)
+	report_screen.closed.connect(_report_closed)
+	_refresh_mouse()
+
+
+# The last game ended by itself: one quiet line in the corner of the title screen, never a pop-up. Gone once it is clicked, or
+# once something is played.
+var _report_line: Button = null
+
+func offer_report() -> void:
+	if _report_line != null:
+		return
+	_report_line = Button.new()
+	_report_line.flat = true
+	_report_line.focus_mode = Control.FOCUS_NONE
+	_report_line.text = "The game closed unexpectedly last time. Save a report?"
+	_report_line.add_theme_font_override("font", TitleArt.ui_font())
+	_report_line.add_theme_font_size_override("font_size", 16)
+	_report_line.add_theme_color_override("font_color", Color(1.0, 0.93, 0.84, 0.8))
+	_report_line.add_theme_color_override("font_hover_color", TitleArt.GOLD)
+	_report_line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_report_line.add_theme_constant_override("outline_size", 5)
+	hud_layer.add_child(_report_line)
+	hud_layer.move_child(_report_line, 0)   # (under every window)
+	_report_line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
+	_report_line.pressed.connect(func():
+		_report_line.visible = false
+		open_report())
+	menu_panel.visibility_changed.connect(func():
+		if mode != "menu":
+			_report_line.visible = false)
+
+
+func close_report() -> void:
+	if report_screen != null:
+		report_screen.close()
+
+
+func _report_closed() -> void:
+	report_screen = null
+	for p in _report_hid:
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and _still_wanted(p):
+			p.visible = true
+	_report_hid = []
 	_refresh_mouse()
 
 
@@ -4106,6 +4174,8 @@ func close_game() -> void:
 		get_tree().quit()   # (asked twice: go now)
 		return
 	_closing = true
+	if report != null:
+		report.closing()
 	ClosingLog.step("asked to close (%s): frames go on till the body builder (at work: %s) and %d background tasks are done" % [mode,
 			Bodies.BodyBuilder.working(), BgTasks.pending()])
 	if editor != null:
@@ -4216,6 +4286,7 @@ func _show_menu(message: String) -> void:
 		round_root = null
 	Rides.round_begins(get_tree())
 	close_tutorial()
+	close_report()
 	close_settings()
 	menu_status.text = message
 	_show_map_names()
@@ -4229,6 +4300,7 @@ func _show_menu(message: String) -> void:
 
 func _hide_menus() -> void:
 	close_tutorial()
+	close_report()
 	close_settings()
 	players_panel.panel.visible = false
 	menu_panel.visible = false
@@ -4604,6 +4676,7 @@ func online_build_end() -> void:
 
 func _back_from_building() -> void:
 	_keep_editor_view()
+	close_report()
 	close_settings()
 	editor.leave()
 	building_online = false
@@ -5240,6 +5313,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
 	close_tutorial()   # (read in the lobby as the round began)
+	close_report()
 	close_settings()
 	lobby_panel.visible = false
 	pause_panel.visible = false
