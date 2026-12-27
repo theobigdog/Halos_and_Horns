@@ -2,8 +2,9 @@
 # the end of a wall's top or down a stair it stuck out into the air like a sheet; Hellfire's ball hung over edges the same way, and both
 # showed through steps and floors above them).
 #
-# From the fire's middle outward, over a grid: how high the ground is, where it ends (an edge, a wall) and how much room there is above. In the
-# open it is one plane, and the fires are drawn as they always were: that takes a few rays and no more.
+# From the fire's middle outward, over a grid: how high the ground is and how much room there is above it; and straight out to SIDES sides,
+# how far it goes before a wall or an edge ends it. What can only be got to round a corner (behind the end of a wall, past the jamb of a
+# door) is not in the fire. In the open it is one plane, and the fires are drawn as they always were: that takes a few rays and no more.
 #
 # Only what never moves counts (throw_start.gd: no props, disguises, players, doors that stand open, rides), so every screen finds the same,
 # and a prop and a demon dressed as one make no difference to a fire.
@@ -19,42 +20,47 @@ const CLIMB := 0.5        # a step this high it still goes up
 const LOW := 0.12         # ...or as low as this it creeps under something
 const STEEP := 0.35       # what leans more than this (the normal's y) is a wall
 const LEVEL := 0.05       # so far from the plane is still the plane
-const FOLD := 0.02        # so close to where two planes meet is a fold
-const JUMP := 0.04        # so much between two spots a hair apart is a step
-const FINE := 0.01        # how closely an edge is looked for
+const EXACT := 0.05       # how closely an edge is looked for
 const BESIDE := 0.3       # feet this far past the edge still burn
+const POST := 0.3         # what is narrower than this the fire goes round: there is no shadow behind it
 const OPEN := 9.0         # nothing above
-const SIDES := 24         # to so many sides it is measured how far the ground goes
+const FEW := 4            # so many spots of the grid
+const SIDES := 48         # to so many sides it is measured how far the ground goes
+const FINE := 4           # ...and so much finer where it jumps: at the end of a wall, the jamb of a door
+const ALL_SIDES := SIDES * FINE
 const KEEP_MS := 40000    # (the same fire is asked for by its look and by whoever decides who burns)
+
+enum {ON, WALL, EDGE}     # what ends it to one side: nothing, something in its way, or no more ground
 
 var at := Vector3.ZERO    # the fire's middle
 var reach := 1.0          # half the square it looks over
 var low := -0.5           # nothing lower than this from the middle, or higher than that, is in the fire (main.gd's own numbers)
 var high := 1.5
 var tall := 4.0           # how high its flames go
+var wet := false          # a liquid: up a step onto level ground, not onto the sloping top of the wall beside a stair
 var cells := 10
 var found := false        # false: it lies on something else than the map (a crate): drawn as it always was
 var plane := true
 var normal := Vector3.UP
 var middle := Vector3.ZERO   # the ground under the middle
 var cap := OPEN           # (plane) the room above it
-var holes := false        # somewhere in the square there is none
+var holes := false        # it does not go all the way out to every side
 var rays := 0             # (for the tests)
 var _h := PackedFloat32Array()    # a height for every corner of the grid, NAN where the fire does not get
-var _n := PackedVector3Array()
 var _cap := PackedFloat32Array()
-var _edges := {}
-var _mesh: ArrayMesh
-var _cut_so_far := []     # its triangles' corners
-var _next := 0            # the cell to cut next
+var _lean := PackedVector2Array() # how the ground rises there along x and z
+var _link := PackedByteArray()    # from each corner to the next along x, and along z: can one get across? (0 not asked yet, 1 yes, 2 no)
 var _ways := PackedFloat32Array()
+var _ends := PackedByteArray()
+var _fine := PackedFloat32Array()   # the same to ALL_SIDES sides
 var _space: PhysicsDirectSpaceState3D
+var _query := PhysicsRayQueryParameters3D.new()
 var _solid := {}          # collider -> does it count
 
 static var _kept := {}
 
 
-static func of(world: World3D, spot: Vector3, half: float, lowest: float, highest: float, flames: float, n: int) -> RefCounted:
+static func of(world: World3D, spot: Vector3, half: float, lowest: float, highest: float, flames: float, n: int, liquid := false) -> RefCounted:
 	var key := [world.get_rid(), spot.snapped(Vector3.ONE * 0.005), snappedf(half, 0.01), highest]
 	var now := Time.get_ticks_msec()
 	if _kept.has(key) and now - int(_kept[key][1]) < KEEP_MS:
@@ -68,6 +74,7 @@ static func of(world: World3D, spot: Vector3, half: float, lowest: float, highes
 	l.low = lowest
 	l.high = highest
 	l.tall = flames
+	l.wet = liquid
 	l.cells = n
 	l._space = world.direct_space_state
 	l._look()
@@ -81,9 +88,13 @@ static func of(world: World3D, spot: Vector3, half: float, lowest: float, highes
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	var skip: Array[RID] = []
+	_query.collision_mask = ThrowStart.MASK
+	_query.exclude = skip
+	_query.to = to
 	for i in 12:
 		rays += 1
-		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, ThrowStart.MASK, skip))
+		_query.from = from
+		var hit := _space.intersect_ray(_query)
 		if hit.is_empty():
 			return hit
 		var c: Object = hit["collider"]
@@ -91,6 +102,7 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 			_solid[c] = ThrowStart.never_moves(c) or ThrowStart.shut(c)
 		if not _solid[c]:
 			skip.append(hit["rid"])
+			_query.exclude = skip
 			continue
 		if hit["normal"].y > 0.2 and _is_ramp(c, hit["shape"]):   # (the smooth ramp over a stair, that nobody sees: the steps are under it)
 			from = hit["position"] + (to - from).normalized() * 0.004
@@ -134,6 +146,7 @@ func _look() -> void:
 	if not _one_plane():
 		plane = false
 		_grid()
+		_go_out()
 
 
 func plane_y(x: float, z: float) -> float:
@@ -170,40 +183,59 @@ func _point(i: int) -> Vector3:
 	return Vector3(s.x, _h[i], s.y)
 
 
+# The heights, from the middle out: first its row and its column of corners, then sideways from the one of the two that climbs. (So what is
+# left to be asked, whether anything thin stands between two corners that were both got to, is along level ground, where one ray does for many.)
 func _grid() -> void:
 	var m := cells + 1
 	_h.resize(m * m)
 	_h.fill(NAN)
-	_n.resize(m * m)
-	_n.fill(Vector3.UP)
 	_cap.resize(m * m)
 	_cap.fill(OPEN)
-	var first := (cells / 2) * m + cells / 2
+	_lean.resize(m * m)
+	_lean.fill(Vector2.ZERO)
+	_link.resize(m * m * 2)
+	_link.fill(0)
+	var mid := cells / 2
+	var first := mid * m + mid
 	_h[first] = middle.y
-	_n[first] = normal
+	_lean[first] = _rise(normal)
 	_cap[first] = cap
-	var todo := [first]
-	while not todo.is_empty():
-		var i: int = todo.pop_front()
-		var x := i % m
-		var z := i / m
-		for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nx := x + s.x
-			var nz := z + s.y
-			if nx < 0 or nz < 0 or nx >= m or nz >= m:
-				continue
-			var j := nz * m + nx
-			if not is_nan(_h[j]):
-				continue
-			var got := _step(_point(i), _cap[i], _spot(j))
-			if got.is_empty():
-				continue
-			_h[j] = got[0]
-			_n[j] = got[1]
-			_cap[j] = _room(_point(j))
-			todo.append(j)
-	for h in _h:
-		holes = holes or is_nan(h)
+	var arms := [[first], [first]]
+	var climbs := [0, 0]
+	for along in 2:
+		for s: int in [1, -1]:
+			for k in mid:
+				var i := first + (1 if along == 0 else m) * s * k
+				var j := i + (1 if along == 0 else m) * s
+				if not _take(i, j):
+					break
+				arms[along].append(j)
+				climbs[along] += 1 if absf(_h[j] - _h[i]) > LEVEL else 0
+	var todo: Array = arms[0] + arms[1] if climbs[0] >= climbs[1] else arms[1] + arms[0]
+	var next := 0
+	while next < todo.size():
+		var i: int = todo[next]
+		next += 1
+		for j: int in _beside(i):
+			if is_nan(_h[j]) and _take(i, j):
+				todo.append(j)
+	_ask_links()
+
+
+# From one corner to the one beside it, if one can.
+func _take(i: int, j: int) -> bool:
+	var got := _step(_point(i), _cap[i], _spot(j))
+	_link[_between(i, j)] = 2 if got.is_empty() else 1
+	if got.is_empty():
+		return false
+	_h[j] = got[0]
+	_lean[j] = _rise(got[1])
+	_cap[j] = _room(_point(j))
+	return true
+
+
+func _between(i: int, j: int) -> int:
+	return mini(i, j) * 2 + (0 if absi(i - j) == 1 else 1)
 
 
 # From one bit of ground to a spot beside it: at the height of a step, or creeping, then down onto whatever is there.
@@ -212,228 +244,394 @@ func _step(a: Vector3, over: float, to: Vector2) -> Array:
 		if lift < LOW:
 			continue
 		var there := Vector3(to.x, a.y + lift, to.y)
-		if not _open(Vector3(a.x, a.y + lift, a.z), there):
-			continue
-		var got := _down(there, there.y - (at.y + low))
-		return got if not got.is_empty() and got[0] <= at.y + high else []
+		if _open(Vector3(a.x, a.y + lift, a.z), there):
+			return _onto(there, a)
 	return []
 
 
-# ---------------------------------------------------------------- its surface, cut where the ground is
-
-# Between two corners of the grid (a's height is known): [joined?, how far along the fold or a's end is, the height there, how far along b's end
-# is, the height there]. NAN: no fold, or nothing on that side.
-func _edge(a: int, b: int) -> Array:
-	var key := Vector2i(mini(a, b), maxi(a, b))
-	if not _edges.has(key):
-		_edges[key] = _cut(key.x, key.y)
-	var e: Array = _edges[key]
-	if a <= b:
-		return e
-	return [e[0], 1.0 - e[3], e[4], 1.0 - e[1], e[2]]
-
-
-func _cut(a: int, b: int) -> Array:
-	var ha := _h[a]
-	var hb := _h[b]
-	if is_nan(ha) and is_nan(hb):
-		return [false, NAN, NAN, NAN, NAN]
-	var pa := _spot(a)
-	var pb := _spot(b)
-	var long := pa.distance_to(pb)
-	if is_nan(ha) or is_nan(hb):
-		var turned := is_nan(ha)
-		var from := pb if turned else pa
-		var to := pa if turned else pb
-		var end := _end(from, to, hb if turned else ha, _n[b if turned else a], long)
-		return [false, NAN, NAN, 1.0 - end[0], end[1]] if turned else [false, end[0], end[1], NAN, NAN]
-	# both: one plane, two that meet in a fold, or a step
-	var d := pb - pa
-	var sa := -(_n[a].x * d.x + _n[a].z * d.y) / _n[a].y
-	var sb := -(_n[b].x * d.x + _n[b].z * d.y) / _n[b].y
-	if absf(ha + sa - hb) < FOLD and absf(hb - sb - ha) < FOLD:
-		return [true, NAN, NAN, NAN, NAN]
-	var top := maxf(ha, hb) + 0.3
-	if absf(sa - sb) > 0.02:
-		var t := (hb - sb - ha) / (sa - sb)
-		if t > 0.02 and t < 0.98:
-			var there := _at_way(pa, pb, t, minf(top, ha + sa * t + 0.3))
-			if not there.is_empty() and absf(there[0] - ha - sa * t) < FOLD:
-				return [true, t, there[0], t, there[0]]
-	var lo := 0.0
-	var hi := 1.0
-	var yl := ha
-	var yh := hb
-	while absf(yh - yl) > JUMP:
-		if (hi - lo) * long < FINE:
-			return [false, lo, yl, hi, yh]
-		var t := (lo + hi) * 0.5
-		var there := _at_way(pa, pb, t, top)
-		if there.is_empty():
-			return [false, lo, yl, hi, yh]
-		if absf(there[0] - yl) > absf(yh - there[0]):
-			hi = t
-			yh = there[0]
-		else:
-			lo = t
-			yl = there[0]
-	return [true, NAN, NAN, NAN, NAN]
-
-
-func _at_way(pa: Vector2, pb: Vector2, t: float, from: float) -> Array:
-	var p := pa.lerp(pb, t)
-	return _down(Vector3(p.x, from, p.y), from - (at.y + low))
-
-
-# How far the ground goes from one spot toward another, and how high it is there: up to the wall, or to the edge.
-func _end(from: Vector2, to: Vector2, h: float, n: Vector3, long: float) -> Array:
-	var d := to - from
-	var slope := -(n.x * d.x + n.z * d.y) / n.y
-	var hit := _ray(Vector3(from.x, h + LOW, from.y), Vector3(to.x, h + LOW + slope, to.y))
-	var most := 1.0
-	if not hit.is_empty():
-		most = clampf(from.distance_to(Vector2(hit["position"].x, hit["position"].z)) / long, 0.0, 1.0)
-	var good := func(t: float) -> Array:
-		var want := h + slope * t
-		if want < at.y + low or want > at.y + high:
+# ...down onto it, if it is no lower and no higher than the fire goes.
+func _onto(there: Vector3, from: Vector3) -> Array:
+	var got := _down(there, there.y - (at.y + low))
+	if got.is_empty() or got[0] > at.y + high:
+		return []
+	if wet and got[1].y < 0.95 and got[0] > from.y + LOW:
+		var n: Vector3 = got[1]
+		if got[0] - from.y > LOW - (n.x * (there.x - from.x) + n.z * (there.z - from.z)) / n.y:   # (more than the slope itself goes up)
 			return []
-		var got := _at_way(from, to, t, want + LOW)
-		return got if not got.is_empty() and absf(got[0] - want) < JUMP + 0.25 * long * t else []
-	var last: Array = good.call(most * 0.995)
-	if not last.is_empty():
-		return [most, last[0]]
-	var lo := 0.0
-	var hi := most
-	var y := h
-	while (hi - lo) * long > FINE:
-		var t := (lo + hi) * 0.5
-		var got: Array = good.call(t)
-		if got.is_empty():
-			hi = t
-		else:
-			lo = t
-			y = got[0]
-	return [lo, y]
+	return got
 
 
-# The surface as a mesh about the middle (`at`): UV 0 to 1 over the square. Every cell is cut where its ground ends, and folded where it folds.
-# Cut when first asked for (whoever only decides who burns has no use for it), a bit at a time: null until it is done. `usec`: how long
-# this call may take (a stair takes 5 ms in all, too much for one frame while somebody runs about pouring). `rim`: where the picture on it ends
-# (of the way out to the square's side). Ground nearly too high or too low for the fire is drawn that far out, so that it ends there
-# as raggedly as anywhere.
-func mesh(world: World3D, rim := 0.9, usec := 1000000) -> ArrayMesh:
-	if _mesh != null:
-		return _mesh
-	_space = world.direct_space_state
-	var until := Time.get_ticks_usec() + usec
-	var v := _cut_so_far
+# What the heights did not tell: does anything stand between two corners beside each other?
+func _ask_links() -> void:
 	var m := cells + 1
-	while _next < cells * cells and Time.get_ticks_usec() < until:
-		var x := _next % cells
-		var z := _next / cells
-		_next += 1
-		var ring := [z * m + x, z * m + x + 1, (z + 1) * m + x + 1, (z + 1) * m + x]
-		if not ring.all(func(i: int) -> bool: return is_nan(_h[i])):
-			_cell(v, ring)
-	_space = null
-	_solid.clear()
-	if _next < cells * cells:
-		return null
-	var out := ArrayMesh.new()
-	_mesh = out
-	if v.is_empty():
-		return out
-	var uv := PackedVector2Array()
-	uv.resize(v.size())
-	var up := PackedVector3Array()
-	up.resize(v.size())
-	up.fill(Vector3.UP)
-	for i in v.size():
-		var d := Vector2(v[i].x, v[i].z) / reach
-		var climbed: float = v[i].y / (high if v[i].y > 0.0 else low)
-		uv[i] = d * maxf(1.0, climbed * rim / maxf(d.length(), 0.05)) * 0.5 + Vector2(0.5, 0.5)
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array(v)
-	arr[Mesh.ARRAY_NORMAL] = up
-	arr[Mesh.ARRAY_TEX_UV] = uv
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return out
+	for along in 2:
+		var by := 1 if along == 0 else m
+		for line in m:
+			var k := 0
+			while k < cells:
+				var i := line * m + k if along == 0 else k * m + line
+				k += 1
+				if _link[i * 2 + along] != 0 or is_nan(_h[i]) or is_nan(_h[i + by]):
+					continue
+				var j := i + by
+				var least := minf(_cap[i], _cap[j])
+				if absf(_h[j] - _h[i]) > LEVEL:   # (a step: from the one nearer to the middle)
+					var a := i if _spot(i).distance_squared_to(Vector2(at.x, at.z)) < _spot(j).distance_squared_to(Vector2(at.x, at.z)) else j
+					_link[i * 2 + along] = 1 if _h[i + j - a] - _h[a] < CLIMB and not _step(_point(a), _cap[a], _spot(i + j - a)).is_empty() else 2
+					continue
+				while k < cells and _link[j * 2 + along] == 0 and not is_nan(_h[j + by]) and absf(_h[j + by] - _h[i]) < LEVEL:
+					j += by
+					k += 1
+					least = minf(least, _cap[j])
+				_ask_row(i, j, by, along, maxf(minf(CLIMB, least - 0.08), LOW))
 
 
-func _cell(v: Array, ring: Array) -> void:
-	var e := []
-	for k in 4:
-		e.append(_edge(ring[k], ring[(k + 1) % 4]))
-	var way := func(k: int, t: float, y: float) -> Vector3:
-		var p := _spot(ring[k]).lerp(_spot(ring[(k + 1) % 4]), t)
-		return Vector3(p.x, y, p.y)
-	var cuts := range(4).filter(func(k: int) -> bool: return not e[k][0])
-	if cuts.is_empty():
-		var folds := range(4).filter(func(k: int) -> bool: return not is_nan(e[k][1]))
-		var c := ring.map(func(i: int) -> Vector3: return _point(i))
-		if folds.size() == 2:   # (one fold across it: two flat bits)
-			var f0: int = folds[0]
-			var f1: int = folds[1]
-			var p0: Vector3 = way.call(f0, e[f0][1], e[f0][2])
-			var p1: Vector3 = way.call(f1, e[f1][1], e[f1][2])
-			var one := [p0]
-			for k in range(f0 + 1, f1 + 1):
-				one.append(c[k])
-			one.append(p1)
-			var two := [p1]
-			for k in range(f1 + 1, f0 + 5):
-				two.append(c[k % 4])
-			two.append(p0)
-			_fan(v, one)
-			_fan(v, two)
-		elif absf(c[0].y - c[2].y) <= absf(c[1].y - c[3].y):
-			_fan(v, c)
-		else:
-			_fan(v, [c[1], c[2], c[3], c[0]])
+# A whole level run of them with one ray, and on from whatever is met.
+func _ask_row(i: int, j: int, by: int, along: int, lift: float) -> void:
+	while i < j:
+		var a := _point(i) + Vector3.UP * lift
+		var b := _point(j) + Vector3.UP * lift
+		var hit := _ray(a, b)
+		var free: int = (j - i) / by if hit.is_empty() else mini(int(a.distance_to(hit["position"]) / a.distance_to(b) * ((j - i) / by)), (j - i) / by - 1)
+		for n in free:
+			_link[(i + n * by) * 2 + along] = 1
+		i += free * by
+		if hit.is_empty():
+			return
+		var low_open := lift > LOW and _open(_point(i) + Vector3.UP * LOW, _point(i + by) + Vector3.UP * LOW)   # (it creeps under)
+		_link[i * 2 + along] = 1 if low_open else 2
+		i += by
+
+
+# How far the ground goes, straight out to every side. As long as the grid has it all round, it need not be felt out again.
+func _go_out() -> void:
+	_ways.resize(SIDES)
+	_ways.fill(reach)
+	_ends.resize(SIDES)
+	_ends.fill(ON)
+	var whole := PackedByteArray()
+	whole.resize(cells * cells)
+	var m := cells + 1
+	var all := true
+	for c in whole.size():
+		var i := c / cells * m + c % cells
+		whole[c] = 1 if _link[i * 2] == 1 and _link[i * 2 + 1] == 1 and _link[(i + m) * 2] == 1 and _link[(i + 1) * 2 + 1] == 1 else 0
+		all = all and whole[c] == 1
+	if all:
 		return
-	# a step right across it: over its front too, from the upper one's edge down to the lower
-	var steps := cuts.filter(func(k: int) -> bool: return not is_nan(e[k][1]) and not is_nan(e[k][3]) and absf(e[k][2] - e[k][4]) <= CLIMB)
-	if steps.size() == 2 and cuts.size() == 2:
-		var s0: int = steps[0]
-		var s1: int = steps[1]
-		_fan(v, [way.call(s0, e[s0][1], e[s0][2]), way.call(s0, e[s0][3], e[s0][4]), way.call(s1, e[s1][1], e[s1][2]), way.call(s1, e[s1][3], e[s1][4])])
-	# each run of corners that hang together, from one cut to the next
-	for q in cuts.size():
-		var from: int = cuts[q]
-		var to: int = cuts[(q + 1) % cuts.size()]
-		var first := (from + 1) % 4
-		if is_nan(_h[ring[first]]):
+	# (every other side first: between two that end at the same wall or edge the one between them needs no feeling out)
+	for k: int in range(0, SIDES, 2) + range(1, SIDES, 2):
+		var a := posmod(k - 1, SIDES)
+		var b := (k + 1) % SIDES
+		if k % 2 == 1 and _ends[a] != ON and _ends[a] == _ends[b] and absf(_ways[a] - _ways[b]) < 0.35 * minf(_ways[a], _ways[b]):
+			_ways[k] = 2.0 * cos(TAU / SIDES) * _ways[a] * _ways[b] / (_ways[a] + _ways[b])   # (a straight line through those two)
+			_ends[k] = _ends[a]
 			continue
-		var poly := []
-		if not is_nan(e[from][3]):
-			poly.append(way.call(from, e[from][3], e[from][4]))
-		var k := first
-		while true:
-			poly.append(_point(ring[k]))
-			if k == to:
+		var d := Vector2.from_angle(TAU * k / SIDES)
+		var end := _out_to(d, whole)
+		_ways[k] = end[0]
+		_ends[k] = end[1]
+	_past_posts()
+	_refine(whole)
+	# (what was only got to round a corner is not in the fire)
+	for i in _h.size():
+		var d := _spot(i) - Vector2(at.x, at.z)
+		if not is_nan(_h[i]) and d.length() > way(d) + 0.12:
+			_h[i] = NAN
+	for k in SIDES:
+		holes = holes or _ways[k] < reach
+
+
+# How far the ground goes to that side, and what ends it.
+func _out_to(d: Vector2, whole: PackedByteArray) -> Array:
+	var go := _on_grid(d, whole)
+	if go >= reach:
+		return [reach, ON]
+	var from := middle
+	var over := cap
+	if go > 0.0:
+		var p := Vector2(at.x, at.z) + d * go
+		var i := _nearest(d * go)
+		var top := _h[i]
+		for j: int in _beside(i):   # (it may be up on the next step)
+			top = maxf(top, _h[j]) if absf(_h[j] - _h[i]) < CLIMB else top
+		var g := _down(Vector3(p.x, top + minf(0.3, _cap[i] - 0.05), p.y), 1.2)
+		if g.is_empty():
+			go = 0.0
+		else:
+			from = Vector3(p.x, g[0], p.y)
+			over = _cap[i]
+	var end := _walk(from, over, d, reach - go)
+	return [go + end[0], end[1]]
+
+
+# Between two sides where it jumps, the place of the jump: halved twice. (Taken as a slope over the whole of it, a fire behind a door lapped a hand
+# wide over the jamb.)
+func _refine(whole: PackedByteArray) -> void:
+	_fine.resize(ALL_SIDES)
+	var bit := TAU / ALL_SIDES
+	for k in SIDES:
+		var a := _ways[k]
+		var b := _ways[(k + 1) % SIDES]
+		var straight: bool = _ends[k] != ON and _ends[k] == _ends[(k + 1) % SIDES] and maxf(a, b) < minf(a, b) * 1.6
+		for i in FINE:   # (a straight line through those two, or a slope)
+			_fine[k * FINE + i] = sin(bit * FINE) / (sin(bit * (FINE - i)) / a + sin(bit * i) / b) if straight and minf(a, b) > 0.01 else lerpf(a, b, float(i) / FINE)
+		if straight or absf(a - b) < 0.25:
+			continue
+		var lo := 0
+		var hi := FINE
+		var va := a
+		var vb := b
+		while hi - lo > 1:
+			var mid := (lo + hi) / 2
+			var got: float = _out_to(Vector2.from_angle(bit * (k * FINE + mid)), whole)[0]
+			_fine[k * FINE + mid] = got
+			if absf(got - va) < absf(got - vb):
+				lo = mid
+				va = got
+			else:
+				hi = mid
+				vb = got
+		for i in range(1, FINE):
+			if i < lo:
+				_fine[k * FINE + i] = lerpf(a, va, float(i) / lo)
+			elif i > hi:
+				_fine[k * FINE + i] = lerpf(vb, b, float(i - hi) / (FINE - hi))
+
+
+# How far one gets to that side over cells that are ground all round.
+func _on_grid(d: Vector2, whole: PackedByteArray) -> float:
+	var go := 0.0
+	while go < reach:
+		var next := minf(go + reach / cells, reach)
+		var c := (d * next * 0.999 / reach * 0.5 + Vector2(0.5, 0.5)) * cells
+		if whole[int(c.y) * cells + int(c.x)] == 0:
+			break
+		go = next
+	return go
+
+
+func _nearest(d: Vector2) -> int:   # the corner of the grid nearest to it
+	var g := (d / reach * 0.5 + Vector2(0.5, 0.5)) * cells
+	return clampi(roundi(g.y), 0, cells) * (cells + 1) + clampi(roundi(g.x), 0, cells)
+
+
+# On from a spot of ground, straight ahead and a bit at a time: how far it goes, `far` at most, and what ends it there.
+func _walk(from: Vector3, over: float, d: Vector2, far: float) -> Array:
+	var ahead := Vector3(d.x, 0.0, d.y)
+	var gone := 0.0
+	while far - gone > 0.005:
+		var go := minf(reach * 2.0 / cells, far - gone)
+		var wall := -1.0
+		var got := []
+		var up := from
+		for lift: float in [minf(CLIMB, over - 0.08), LOW]:
+			if lift < LOW:
+				continue
+			up = from + Vector3.UP * lift
+			var hit := _ray(up, up + ahead * go)
+			if hit.is_empty():
+				wall = -1.0
+				got = _onto(up + ahead * go, from)
 				break
-			if not is_nan(e[k][1]):
-				poly.append(way.call(k, e[k][1], e[k][2]))
-			k = (k + 1) % 4
-		if not is_nan(e[to][1]):
-			poly.append(way.call(to, e[to][1], e[to][2]))
-		_fan(v, poly)
+			wall = (hit["position"] as Vector3).distance_to(up)
+		if wall >= 0.0:
+			return [gone + wall, WALL]
+		if got.is_empty():
+			var lo := 0.0
+			while go - lo > EXACT:
+				var t := (lo + go) * 0.5
+				if _onto(up + ahead * t, from).is_empty():
+					go = t
+				else:
+					lo = t
+			return [gone + lo, EDGE]
+		gone += go
+		from = Vector3(up.x + ahead.x * go, got[0], up.z + ahead.z * go)
+		over = _room(from) if far - gone > 0.005 else over
+	return [far, ON]
 
 
-func _fan(v: Array, poly: Array) -> void:
-	for i in range(1, poly.size() - 1):
-		var a: Vector3 = poly[0]
-		var b: Vector3 = poly[i]
-		var c: Vector3 = poly[i + 1]
-		if (b - a).cross(c - a).length_squared() > 1e-10:
-			v.append_array([a - at, b - at, c - at])
+# A post, a table's leg, a lamp's foot: the fire closes behind it.
+func _past_posts() -> void:
+	var w := _ways.duplicate()
+	for k in SIDES:
+		if _ends[k] != WALL or w[posmod(k - 1, SIDES)] < w[k] + POST:   # (the first of some that are in the way together)
+			continue
+		var n := 1
+		while n < SIDES / 4 and _ends[(k + n) % SIDES] == WALL and absf(w[(k + n) % SIDES] - w[(k + n - 1) % SIDES]) < POST:
+			n += 1
+		var next := w[(k + n) % SIDES]
+		var a := Vector2.from_angle(TAU * k / SIDES) * w[k]
+		var b := Vector2.from_angle(TAU * (k + n - 1) / SIDES) * w[(k + n - 1) % SIDES]
+		if next < b.length() + POST or a.distance_to(b) + TAU / SIDES * minf(a.length(), b.length()) > POST:
+			continue
+		for i in n:
+			_ways[(k + i) % SIDES] = lerpf(w[posmod(k - 1, SIDES)], next, (i + 1.0) / (n + 1.0))
+			_ends[(k + i) % SIDES] = _ends[posmod(k - 1, SIDES)]
+
+
+# How far it goes in that direction (from the middle).
+func way(d: Vector2) -> float:
+	if _fine.is_empty():
+		return reach
+	var a := fposmod(d.angle() / TAU * ALL_SIDES, ALL_SIDES)
+	var k := int(a) % ALL_SIDES
+	return lerpf(_fine[k], _fine[(k + 1) % ALL_SIDES], a - floorf(a))
+
+
+func ways() -> PackedFloat32Array:
+	return _ways
 
 
 # ---------------------------------------------------------------- for the shaders
 
 func bumpy() -> bool:
 	return found and (not plane or normal.y < 0.995 or cap < tall)
+
+
+# The lowest thing over it. (What hangs over no more than FEW spots, a lamp or a rail, the flames go round.)
+func roof() -> float:
+	if plane:
+		return cap
+	var over := []
+	for i in _h.size():
+		if not is_nan(_h[i]):
+			over.append(_cap[i])
+	over.sort()
+	return over[mini(FEW, over.size() - 1)] if not over.is_empty() else cap
+
+
+# The plane that comes nearest to the ground: [how it rises along x and z, and how high it is under the middle; how far below it the ground goes].
+func near_plane() -> Array:
+	if plane:
+		return [Vector3(-normal.x / normal.y, -normal.z / normal.y, middle.y - at.y), 0.1]
+	var sums := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # 1, x, z, xx, xz, zz, h, hx, hz
+	for i in _h.size():
+		if is_nan(_h[i]):
+			continue
+		var d := _spot(i) - Vector2(at.x, at.z)
+		var h := _h[i] - at.y
+		var w := maxf(1.15 - d.length() / reach, 0.0)
+		for e: Array in [[0, 1.0], [1, d.x], [2, d.y], [3, d.x * d.x], [4, d.x * d.y], [5, d.y * d.y], [6, h], [7, h * d.x], [8, h * d.y]]:
+			sums[e[0]] += w * e[1]
+	var mat := Basis(Vector3(sums[0], sums[1], sums[2]), Vector3(sums[1], sums[3], sums[4]), Vector3(sums[2], sums[4], sums[5]))
+	var got := Vector3(middle.y - at.y, 0.0, 0.0)
+	if absf(mat.determinant()) > 1e-6:
+		got = mat.inverse() * Vector3(sums[6], sums[7], sums[8])
+	got = Vector3(clampf(got.x, -0.3, 0.3), clampf(got.y, -1.2, 1.2), clampf(got.z, -1.2, 1.2))
+	var below := 0.0
+	for i in _h.size():
+		if not is_nan(_h[i]):
+			var d := _spot(i) - Vector2(at.x, at.z)
+			below = maxf(below, got.x + got.y * d.x + got.z * d.y - (_h[i] - at.y))
+	return [Vector3(got.y, got.z, got.x), below + 0.05]
+
+
+# What lies on the ground itself (Liquid Fire, Hellfire's scorch) is drawn onto whatever is seen there, through a box round it: the picture's
+# own depth tells where that is, and this whether it is ground of this fire's. So it lies on every tread as it is, runs down the front of
+# a step and stops at the foot of a wall, with nothing cut to size and nothing in the air.
+const ONTO := """
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler2D lay_cells : filter_nearest, repeat_disable;   // each cell of the grid: its lowest and its highest ground (none: 99, -99), which way it falls (1 long: by a step, half: a slope)
+uniform sampler2D lay_out : filter_linear, repeat_enable;
+uniform vec3 lay_at;
+uniform float lay_reach = 1.0;
+uniform float lay_n = 10.0;
+uniform float lay_sides = 48.0;
+uniform float lay_least = 0.0;       // so far it goes to every side
+uniform float lay_steps = 0.0;       // 1: it is not level all over
+vec3 lay_seen(vec2 uv, mat4 from_screen, mat4 from_eye) {
+	vec4 v = from_screen * vec4(uv * 2.0 - 1.0, textureLod(depth_tex, uv, 0.0).r, 1.0);
+	return (from_eye * vec4(v.xyz / v.w, 1.0)).xyz;
+}
+// Which way what is seen there faces (of two neighbors, the one on the same thing), and whether it is at a fold or a rim (1), where that is
+// a mix of two faces.
+vec4 lay_faces(vec3 p, vec2 uv, vec2 px, mat4 from_screen, mat4 from_eye) {
+	vec3 a = lay_seen(uv + vec2(px.x, 0.0), from_screen, from_eye) - p;
+	vec3 b = p - lay_seen(uv - vec2(px.x, 0.0), from_screen, from_eye);
+	vec3 c = lay_seen(uv + vec2(0.0, px.y), from_screen, from_eye) - p;
+	vec3 d = p - lay_seen(uv - vec2(0.0, px.y), from_screen, from_eye);
+	vec3 n = normalize(cross(dot(a, a) < dot(b, b) ? a : b, dot(c, c) < dot(d, d) ? c : d) + vec3(0.0, 1e-9, 0.0));
+	bool bent = dot(a, b) < 0.98 * sqrt(dot(a, a) * dot(b, b)) || dot(c, d) < 0.98 * sqrt(dot(c, c) * dot(d, d));
+	return vec4(dot(n, from_eye[3].xyz - p) < 0.0 ? -n : n, bent ? 1.0 : 0.0);
+}
+vec4 lay_cell(vec2 d) {
+	return textureLod(lay_cells, clamp((floor((d / lay_reach * 0.5 + 0.5) * lay_n) + 0.5) / lay_n, 0.0, 1.0), 0.0);
+}
+float lay_way(vec2 d) {
+	return textureLod(lay_out, vec2(atan(d.y, d.x) / 6.2831853 + 0.5 / lay_sides, 0.5), 0.0).r;
+}
+"""
+
+
+# For it: every cell's ground.
+func cells_texture() -> ImageTexture:
+	var half := reach / cells
+	var n := 1 if plane else cells
+	var m := cells + 1
+	var img := Image.create(n, n, false, Image.FORMAT_RGBAH)
+	if plane:
+		var y := heights()
+		var fall := Vector2(normal.x, normal.z).normalized()
+		img.set_pixel(0, 0, Color(y.x, y.y, fall.x * 0.5, fall.y * 0.5))
+		return ImageTexture.create_from_image(img)
+	for c in n * n:
+		var i := c / n * m + c % n
+		var four := [_h[i] - at.y, _h[i + 1] - at.y, _h[i + m] - at.y, _h[i + m + 1] - at.y]
+		var lo := 99.0
+		var hi := -99.0
+		for h: float in four:
+			if not is_nan(h):
+				lo = minf(lo, h)
+				hi = maxf(hi, h)
+		var fall := Vector2.ZERO
+		for e: Array in [[0, 1, Vector2.LEFT], [2, 3, Vector2.LEFT], [0, 2, Vector2.UP], [1, 3, Vector2.UP]]:
+			var up: float = four[e[1]] - four[e[0]]
+			if not is_nan(up):
+				fall += e[2] * up
+		# a slope (not just the worn lip of a step at one corner of it): it goes on where a corner is missing, and at a ridge over all of them
+		var leans := 0
+		var there := 0
+		for e in 4:
+			if not is_nan(four[e]):
+				there += 1
+				leans += 1 if _lean[i + e % 2 + e / 2 * m].length() > 0.17 else 0
+		var slope := leans * 2 > there
+		if slope:
+			for e in 4:
+				if is_nan(four[e]):
+					continue
+				var rise := _lean[i + e % 2 + e / 2 * m]
+				var to := Vector2(1 - e % 2 * 2, 1 - e / 2 * 2) * half
+				for so: Vector2 in [to] if there == 4 else [to, to * 2.0, to * Vector2(2, 0), to * Vector2(0, 2)]:
+					lo = minf(lo, four[e] + rise.dot(so))
+					hi = maxf(hi, four[e] + rise.dot(so))
+		fall = fall.normalized() * (0.5 if slope else 1.0) if fall.length() > 0.02 else Vector2.ZERO
+		img.set_pixel(c % n, c / n, Color(lo, hi, fall.x, fall.y))
+	return ImageTexture.create_from_image(img)
+
+
+static func _rise(n: Vector3) -> Vector2:
+	return Vector2(-n.x, -n.z) / maxf(n.y, 0.2)
+
+
+# A material of ONTO's told where it lies.
+func lay_down(m: ShaderMaterial) -> ShaderMaterial:
+	var out: ShaderMaterial = m.duplicate()
+	out.render_priority = m.render_priority
+	var y := heights()
+	for e: Array in [["lay_cells", cells_texture()], ["lay_out", sides()], ["lay_at", at], ["lay_reach", reach], ["lay_n", 1.0 if plane else float(cells)],
+			["lay_sides", float(ALL_SIDES)], ["lay_least", least_way()], ["lay_steps", 1.0 if y.y - y.x > 0.03 else 0.0]]:
+		out.set_shader_parameter(e[0], e[1])
+	return out
+
+
+func least_way() -> float:
+	var least := reach
+	for w in _ways:
+		least = minf(least, w)
+	return least
 
 
 # How high the ground is (red, from the middle) and the room above it (green), over the square.
@@ -482,64 +680,11 @@ func _beside(i: int) -> Array:
 	return out
 
 
-# How far the ground goes, straight out to each of SIDES sides (from +x, by +z).
-func ways(world: World3D) -> PackedFloat32Array:
-	if not _ways.is_empty():
-		return _ways
-	_ways.resize(SIDES)
-	_ways.fill(reach)
-	if not holes:
-		return _ways
-	_space = world.direct_space_state
-	var m := cells + 1
-	var there := func(p: Vector2) -> int:   # the corner of the grid nearest to it
-		var g := ((p - Vector2(at.x, at.z)) / reach * 0.5 + Vector2(0.5, 0.5)) * cells
-		return clampi(roundi(g.y), 0, cells) * m + clampi(roundi(g.x), 0, cells)
-	var bit := reach / cells
-	for k in SIDES:
-		var d := Vector2.from_angle(TAU * k / SIDES)
-		var go := 0.0
-		while go + bit <= reach and not is_nan(_h[there.call(Vector2(at.x, at.z) + d * (go + bit))]):
-			go += bit
-		if go + bit > reach:
-			continue
-		# (the grid is coarse: from the last spot known, feel for the edge or the wall itself. Steps go on, as from one corner of the grid to
-		# the next: a stair's way down ended at its first step, and the fire on it had a notch there)
-		go = maxf(go - bit, 0.0)
-		var p := Vector2(at.x, at.z) + d * go
-		var i: int = there.call(p)
-		var g := _down(Vector3(p.x, _h[i] + 0.3, p.y), 0.8)
-		if g.is_empty():
-			_ways[k] = go
-			continue
-		var from := Vector3(p.x, g[0], p.y)
-		var far := minf(go + bit * 3.0, reach)
-		for turn in 3:   # (a bit at a time, or a step after a step would be one too high to climb)
-			var next := minf(go + bit, far)
-			var q := Vector2(at.x, at.z) + d * next
-			var got := _step(from, _cap[i], q)
-			if got.is_empty():
-				far = next
-				break
-			go = next
-			from = Vector3(q.x, got[0], q.y)
-		while far - go > 0.03:
-			var mid := (go + far) * 0.5
-			if _step(from, _cap[i], Vector2(at.x, at.z) + d * mid).is_empty():
-				far = mid
-			else:
-				go = mid
-		_ways[k] = go
-	_space = null
-	_solid.clear()
-	return _ways
-
-
-func sides(world: World3D) -> ImageTexture:
-	var img := Image.create(SIDES, 1, false, Image.FORMAT_RH)
-	var w := ways(world)
-	for k in SIDES:
-		img.set_pixel(k, 0, Color(w[k], 0.0, 0.0))
+# How far it goes to every side, from +x by +z.
+func sides() -> ImageTexture:
+	var img := Image.create(ALL_SIDES, 1, false, Image.FORMAT_RH)
+	for k in ALL_SIDES:
+		img.set_pixel(k, 0, Color(reach if _fine.is_empty() else _fine[k], 0.0, 0.0))
 	return ImageTexture.create_from_image(img)
 
 
@@ -592,11 +737,23 @@ func burns(feet: Vector3) -> bool:
 		return true
 	if plane:
 		return feet.y - plane_y(feet.x, feet.z) < cap
+	var d := Vector2(feet.x - at.x, feet.z - at.z)
+	if d.length() > way(d) + BESIDE:
+		return false   # (behind the wall, or well past the edge)
 	var near := maxf(BESIDE, reach * 2.0 / cells * 0.75)
+	var best := -1
+	var least := pow(reach * 3.0 / cells, 2.0)
 	for i in _h.size():
 		if is_nan(_h[i]):
 			continue
-		var over := feet.y - _h[i]
-		if over > -0.5 and over < _cap[i] and _spot(i).distance_squared_to(Vector2(feet.x, feet.z)) <= near * near:
+		var off := _spot(i).distance_squared_to(Vector2(feet.x, feet.z))
+		if off <= near * near and _in_flames(i, feet.y):
 			return true
-	return false
+		if off < least:
+			least = off
+			best = i
+	return best >= 0 and least > near * near and _in_flames(best, feet.y)   # (by an edge the nearest corner of the grid can be some way off)
+
+
+func _in_flames(i: int, y: float) -> bool:
+	return y - _h[i] > -0.5 and y - _h[i] < _cap[i]

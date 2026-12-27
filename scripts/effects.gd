@@ -698,7 +698,7 @@ void vertex() {
 			// (blocks, not blades: never much more than twice as long as they are wide)
 			float room = l * sx * BLOCK_SIZE;
 			sx = sqrt(room / 2.3);
-			l = room / sx;
+			l = room / max(sx, 1e-4);
 		}
 		uvv.y = UV.y * (1.0 + ROOT_PAD) - ROOT_PAD;     // (some of the quad stands above the root: room to lick up there)
 		wp = wc + side * (o.x * sx) + along * (uvv.y * l);
