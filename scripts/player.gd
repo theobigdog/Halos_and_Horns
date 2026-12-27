@@ -838,7 +838,7 @@ func _physics_step(delta: float) -> void:
 	if _own_way() or want_jump:
 		_end_shove(true)
 		_let_go_through()
-	elif _shove == null and not _went_through.is_empty():
+	elif _shove == null and not _went_through.is_empty() and not _on_a_path():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 
 	# Walking speed is everything except the dash momentum riding on top of it.

@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	elif _shove != null:
 		_shove_step(delta)
 		return
-	if not _went_through.is_empty():
+	if not _went_through.is_empty() and _ride_on.is_empty():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 	var on_floor := is_on_floor()
 	if not on_floor:
