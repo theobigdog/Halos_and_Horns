@@ -405,7 +405,8 @@ func _swing() -> Array:
 
 
 # A demon who takes over a prop that was put on the map ends up where it stood. (One standing against a ledge put them half
-# a metre under the floor, where the host took them for a cheater: Dec 22.)
+# a metre under the floor, where the host took them for a cheater: Dec 22. One whose roof is in a tree line's leaves hopped 27 cm
+# aside, or 21 down into the ground, by the luck of which of the two the engine felt first: Dec 26.)
 func _take_over() -> void:
 	var n := 0
 	var wrong := []
@@ -431,8 +432,9 @@ func _take_over() -> void:
 		await ticks(4)
 		var off: Vector3 = main.player.global_position - at
 		n += 1
-		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6:
-			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.1)])
+		# (falling already: what it lay on was taken over before it)
+		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6 or (off.y > -0.01 and off.length() > 0.02):
+			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.01)])
 		main.authority_release(0, at, yaw)
 		await ticks(1)
 	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])

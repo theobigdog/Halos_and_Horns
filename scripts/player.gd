@@ -965,11 +965,20 @@ func _physics_step(delta: float) -> void:
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
 	move_and_slide()
-	# (squeezed between a shelf and the board over it, the engine works us sideways a hair a step, for ever: a real one is still)
-	if possessed_type != "" and floored and is_on_floor() and _shove == null and not flying and Vector3(velocity.x, 0.0, velocity.z).length() < 0.01 \
-			and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO \
-			and global_position.distance_to(rests) < AT_REST:
-		global_position = rests
+	if possessed_type != "" and _shove == null and not flying and get_platform_velocity() == Vector3.ZERO:
+		var still := Vector2(velocity.x, velocity.z).length() < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO
+		if still and floored and is_on_floor() and global_position.distance_to(rests) < AT_REST:
+			# (squeezed between a shelf and the board over it, the engine works us sideways a hair a step, for ever: a real one is still)
+			global_position = rests
+		elif pushed.y < 0.01 and _stood_at.distance_to(rests) < 1.0:
+			# (taken over where the real one stands partly in something, an outhouse in a tree line's leaves: the engine works us out of
+			# there at once, up to 50 cm aside or 20 down into the floor, whichever it feels first. The real one stays, so do we. Dec 26)
+			var sunk := _pressed_down(rests)
+			if still and _stood_at.distance_to(rests) < AT_REST and (sunk or global_position.y > rests.y - 0.01):
+				global_position = rests
+				velocity.y = maxf(velocity.y, -1.0)   # (with nothing under us we fall all the same, two steps later)
+			elif sunk and floored:
+				global_position.y = rests.y   # (walking off from there: sideways only)
 	if tips != Vector3.ZERO:   # (that is not our own speed)
 		var own := pushed
 		if is_on_wall() and own.dot(get_wall_normal()) < 0.0:
@@ -1784,6 +1793,17 @@ func _wet_jump(on_floor: bool) -> bool:
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
+# Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
+func _pressed_down(rests: Vector3) -> bool:
+	if global_position.y < rests.y - 0.01:
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i)
+			for k in c.get_collision_count() if c.get_depth() > 0.01 else 0:   # (the floor may come after what presses us)
+				if c.get_normal(k).y > 0.7:
+					return true
+	return false
+
+
 func _fit_to_gaps(delta: float, moved: Vector3) -> void:
 	if possessed_type == "" or _prop_visual() == null or not is_inside_tree():
 		_stuck = 0.0
@@ -2433,6 +2453,7 @@ var hanging := false
 var _hang_at := Vector3.ZERO
 var _hang_walk := false   # the walking keys have been let go since
 var _hang_fly := false    # ...and the flying key
+var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step)
 
 
 var _cam_glide: Tween     # the camera on its way into a prop just possessed
@@ -2445,6 +2466,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	possessed_type = type_name
 	var cam_from := pivot.global_position
 	global_position = pos
+	_stood_at = pos
 	velocity = Vector3.ZERO
 	_apply_form()
 	if PropLib.is_fixed(type_name):
