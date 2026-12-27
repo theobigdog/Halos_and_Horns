@@ -88,6 +88,7 @@ const STORES := {
 	"world_border": ["_meshes"], "world_border_hell": ["_meshes"],
 	# (Dec 26: the map Do Not Touch)
 	"museum_pieces": ["_cache"],                 # kind, look, size
+	"funfair_pieces": ["_built"],                # kind, look, a canvas wall's length and height
 	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
 	# (Dec 26: the other maps that come with the game, their big houses and shops first. "look": the key is the look alone; the detail,
 	# where a script asks for it, is in the file's name.)

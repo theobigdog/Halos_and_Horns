@@ -107,6 +107,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "on / off"
 			if kind == "mu_bell":
 				return "rings / falls silent"
+			if kind == "nr_striker":
+				return "sends the puck up"
 		"model":
 			if str(p.get("model", "")) in DOOR_MODELS:
 				return "opens / shuts"
@@ -154,7 +156,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind == "mu_bell":   # (silent, always: it rings when it is switched on, for a few seconds)
+			if kind in ["mu_bell", "nr_striker"]:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button)
 				return []
 			return _lamp_starts("street_lamp" in kind or "path_light" in kind or kind.begins_with("lamp_post"))
 	return []
@@ -416,6 +418,11 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 		if t.has("prop"):
 			if count != c0 and main != null:
 				_press_prop(main, int(t["prop"]), count, not doors)
+		elif str(t["p"].get("kind", "")) == "nr_striker":   # (every press is a throw of its own; a late joiner sees none of the old ones)
+			if count != c0 and at != Vector3.INF:
+				for nd in t["nodes"]:
+					if is_instance_valid(nd):
+						nd.get_node("Works").strike(count)
 		elif (count - c0) % 2 != 0:
 			_turn(t, on, doors, moment)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.

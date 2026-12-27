@@ -32,6 +32,7 @@ shoot museum      do_not_touch       '8.4,1.7,8.6>-1,3.2,-1@80'   '-10.5,1.7,-13
 shoot restless    restless_acre      '-6.5,1.7,12.5>-14,2.4,20@72' '23,1.7,26>12,1,17@72'
 shoot last_resort last_resort        '30,30,44>0,-3,0@52'         '-1,3.2,26.5>-1,4,0@66'
 shoot well_done   well_done          '-8.2,1.8,-12.6>1,2.2,-7.2@72' '9.4,2.6,14.4>-6,1.2,3@78'
+shoot no_refunds  no_refunds         '0,1.7,26.5>0,4.5,0@74'      '-9,1.7,2>1,8,-20@75'
 shoot undercroft  undercroft         '1.7,1.81,8.7>-0.9,2.9,-8@74' '5.2,1.8,-15.8>-4,1.4,-26@74'
 shoot lava_swamp  lava_swamp         '0,1.9,30>0,2.5,0@72'        '24,12,24>0,0,-2@60'
 shoot ash_island  ash_island         '0,6,14>3,2,-3@75'           '-26,13,26>4,1,-2@60'

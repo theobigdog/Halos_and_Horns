@@ -581,7 +581,8 @@ func _apply_look(t: Dictionary) -> void:
 		t = MapMoods.look(mood, time_of_day, day_cycle, t)
 	if snowed and weather == "snow":
 		t = SnowedLook.light(t)
-	if scenery_hell:
+	var own_hell: bool = scenery_hell and _sky_share() <= 0.0 and MapMoods.own_sky(mood, time_of_day, day_cycle)   # (a mood that keeps its own colors over the hellscape)
+	if scenery_hell and not own_hell:
 		t = _hellish(t, hell_look)
 		w = w.duplicate()
 		w["clouds"] = maxf(w["clouds"], 0.85)
@@ -595,7 +596,7 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
-	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
+	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell and not own_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
