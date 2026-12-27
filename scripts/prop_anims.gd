@@ -33,6 +33,7 @@ const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
@@ -204,6 +205,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": ToyProps.act(id)}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
+	for id: String in OfficeProps.SPECS:   # (Dec 26: the office chair spins...)
+		t[id] = {"kind": OfficeProps.act(id)}
 	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
 		t[id] = {"kind": PoolProps.act(id)}
 	t[CoffinDance.ID] = {"kind": CoffinDance.KIND}   # (Dec 26)
@@ -322,6 +325,8 @@ static func verb(type_name: String) -> String:
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)
 		return TownProps.VERBS[kind(type_name)]
+	if OfficeProps.VERBS.has(kind(type_name)):   # (Dec 26)
+		return OfficeProps.VERBS[kind(type_name)]
 	if PoolProps.VERBS.has(kind(type_name)):   # (Dec 24)
 		return PoolProps.VERBS[kind(type_name)]
 	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), TropicalFruit.VERBS.get(kind(type_name), ""))))))))

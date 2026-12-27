@@ -265,6 +265,7 @@ func _run() -> void:
 	await _on_and_off("conveyor_belt")
 	await _on_a_deck()
 	await _on_and_off("merry_go_round")
+	await _the_clock_put_right()
 	await _rows()
 	print("test_movers_seen: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -303,6 +304,81 @@ func _among_the_goods() -> void:
 		await go(8.0)
 		seen = Callable()
 		check(n[0] > 300 and bad[0] * 100 <= n[0] * 3 and off.max() <= 0.004 and turned.max() < 0.02, "a demon as a %s rides behind a real one, seen in %d pictures (%d as this PC hung): on a good line %.1f mm off, on a bad one %.1f, at the host's %.1f (turned %.1f deg)" % [kind, n[0], bad[0], off[0] * 1000.0, off[1] * 1000.0, off[2] * 1000.0, rad_to_deg(turned.max())])
+		await clear_up([r, real])
+
+
+# Somebody has just joined: their clock is half a second behind the host's, and then it is put right (rides.gd clock_measured). All that rides is
+# further on in that picture, and a demon among the goods as they are, before and after.
+func _the_clock_put_right() -> void:
+	for kind: String in ["conveyor_belt", "merry_go_round"]:
+		var r := ride(kind, ORG)
+		var belt := kind == "conveyor_belt"
+		var top: float = 0.0 if belt else r.path._deck[2]
+		var real := goods("crate", on_belt(r, sd(r, ORG + Vector3(0.5, 0, r.path.bend)).x, 0.1) if belt else Transform3D(Basis(), ORG + Vector3(0.95, top, 0)))
+		for i in 8:
+			await physics_frame
+		var turn: float = 0.0 if belt else r._spin.rotation.y
+		be("crate", on_belt(r, sd(r, real.global_position).x - 2.2, 0.1) if belt else Transform3D(Basis(Vector3.UP, turn + PI), ORG + Vector3(0.95, top, 0).rotated(Vector3.UP, turn + PI)))
+		watch("demon")
+		await go(0.6)
+		var b: Node3D = drawn(0)
+		var solid := Rides.box_of("crate")
+		var on := [Rides.aboard(self, Transform3D(Basis(Vector3.UP, player.shown_yaw()), player.global_position), solid[0], solid[1], player.path_t)]
+		var placed := func(a: Array, t: float) -> Transform3D:
+			a[1]["from"] = r.own(a[2])
+			return r._frame.global_transform * r._place(a[1], r.own(t))
+		# (from here on their game goes by a clock that is right, and we by ours)
+		var between := func(p: Vector3, q: Vector3) -> Vector2:
+			if belt:
+				var at := sd(r, p)
+				var there := sd(r, q)
+				return Vector2(ahead(r, there.x, at.x), at.y - there.y)
+			var inv: Transform3D = r._spin.global_transform.affine_inverse()
+			var by: Vector3 = inv * p - inv * q
+			return Vector2(by.x, by.z)
+		var tick := [0]
+		var theirs: float = b._snaps[-1][0] - _here() + 0.05   # (the clock the words so far were sent by)
+		var hears := func(secs: float) -> void:
+			var till := _here() + secs
+			while _here() < till:
+				await physics_frame
+				tick[0] += 1
+				if tick[0] % 3 == 0:
+					var t := Rides.my_clock()
+					var xf: Transform3D = placed.call(on[0], t)
+					on[0] = Rides.aboard(self, xf, solid[0], solid[1], t)
+					b.apply_state(xf.origin, xf.basis.get_euler().y, "crate", "demon", _here() + theirs, t)
+		await hears.call(1.0)
+		await process_frame
+		var t := Rides.host_now()
+		r._pose(t)
+		var belongs: Vector2 = between.call((placed.call(on[0], t) as Transform3D).origin, (r._frame.global_transform * r._place(r._riders[real.get_instance_id()][1], r.own(t)) as Transform3D).origin)
+		var n := [0, 0]
+		var worst := [0.0, 0.0]   # [how far from its place among the goods, how far all of it went from one picture to the next]
+		var last := [real.global_position]
+		seen = func() -> void:
+			var by: float = (between.call(b.global_position, real.global_position) as Vector2).distance_to(belongs)
+			n[0] += 1
+			if by > 0.004:   # (as this PC hung between placing the one and the other)
+				n[1] += 1
+			worst[0] = maxf(worst[0], minf(by, 0.004) if by < 0.03 else by)
+			worst[1] = maxf(worst[1], real.global_position.distance_to(last[0]))
+			last[0] = real.global_position
+		t = Rides.my_clock()
+		Rides.clock_starts(true)
+		Rides.clock_measured(t - 0.9, t - 0.9, t)
+		var behind := Rides.my_clock() - Rides.host_now()
+		await hears.call(0.6)
+		worst[1] = 0.0
+		t = Rides.my_clock()
+		Rides.clock_measured(t - 0.01, t - 0.005, t)
+		var right := absf(Rides.my_clock() - Rides.host_now())
+		await hears.call(1.0)
+		seen = Callable()
+		Rides.clock_starts(false)
+		check(behind > 0.44 and right < 0.001 and worst[1] > 0.15 and n[0] > 60 and n[1] * 100 <= n[0] * 4 and worst[0] <= 0.004,
+				"on the %s, as a late guest's clock is put right by %.2f s: all of it goes on by %.2f m at once, a demon as a crate stays where he is beside a real one (%.0f mm off, %d pictures, %d as this PC hung)" % [
+				kind, behind, worst[1], worst[0] * 1000.0, n[0], n[1]])
 		await clear_up([r, real])
 
 

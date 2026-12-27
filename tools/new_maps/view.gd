@@ -9,6 +9,7 @@
 # --walk=x,z,x,z;... leaves the footprints of somebody who walked that way (a snowy map).
 # --parts with it: the first shot again and again, each time without one sort of thing, to see what that sort costs.
 # --plain leaves out the words over the shrine.
+# --clock=20: the round's clock stands at that second (where belts and wheels are, what Take a Number's board says).
 # --low loads the map on Low from the start, as a player on Low has it. Compare maps with it on a card nothing else is using
 # (on a busy one the "best" frame comes nearest to the truth). --potato the same on Potato, the lowest.
 # --spots=<file from tests/test_own_faces.gd or test_map_faces.gd --spots=> draws each place where two faces share a plane, from seven eyes a tenth of a
@@ -27,6 +28,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if args.has("clock"):
+		load("res://scripts/rides.gd").preview_time = float(args["clock"])
 	_go.call_deferred()
 
 

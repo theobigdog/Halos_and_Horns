@@ -15,7 +15,7 @@ const PowerLinks = preload("res://scripts/power_links.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 
 const HIDE := 10.0           # (as test_decks_net.sh starts it: a guest isn't told how long the hunt was to be)
-const HUNT := 37.0
+const HUNT := 40.0
 const OUT := 2.66            # m from the carousel's middle to its two crates, between its drum and its figures...
 const BEN := PI / 12.0       # ...and how far round it they are, as the map has them: each between two figures
 const CRATE := -PI / 12.0
@@ -23,8 +23,8 @@ const KNOCK := 13.0          # (the figure it slides past is up on its pole then
 const LIES := KNOCK + 2.5    # (it has come to rest by then, on every screen)
 const STOP := 16.5
 const RUN := 19.5
-const SHOVE := 39.0          # (Late has seen Cal beside it for a while by then)
-const TELL := 44.5
+const SHOVE := 42.0          # (Late has seen Cal beside it for a while by then)
+const TELL := 47.5
 const CORNER := 0.64         # m from a crate's middle to its corners: turned too far or too little, those are off
 const PERIODS := {"carousel": Carousel.PERIOD, "merry_go_round": MerryGoRound.PERIOD}
 
@@ -154,7 +154,8 @@ func watch() -> void:
 	# (Late has it all from the start: how often the lever was pulled comes with the goods)
 	if here > _saw + (0.3 if me == "Late" else 2.5) and t < TELL:
 		_look(t)
-	if t > RUN + 1.5 and t < TELL:
+	# (Late's clock may be half a second off till his second or third asking: rides.gd clock_measured)
+	if t > RUN + 1.5 and t < TELL and here > _saw + (1.5 if me == "Late" else 0.0):
 		for kind: String in _lags:
 			_lags[kind].append(fposmod(_deck(kind).rotation.y / TAU * PERIODS[kind] - Time.get_unix_time_from_system(), PERIODS[kind]))
 	if _once("stands", t > STOP + 1.2):

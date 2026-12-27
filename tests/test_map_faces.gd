@@ -30,8 +30,10 @@ var main: Node
 var fails := 0
 var show_all := false
 var near := NEAR             # (test_own_faces.gd asks for less)
+var slack := 0.0             # m: how far apart the triangles of one flat bit may lie; more than 0: each two are measured where they meet
 var _spots := []
 var _spots_file := ""
+var _asked := {}            # each known spot -> was it found? (over all maps every one must be: a test that sees less finds fewer first)
 var _ways: Array[Vector3] = []
 var _solids := {}            # mesh -> [its shape, its triangles]
 var _faces := {}             # body -> its mesh's triangles
@@ -56,6 +58,7 @@ func _initialize() -> void:
 
 func _go() -> void:
 	var maps := Array(MapData.BUILT_IN)
+	var whole := maps.size()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--maps="):
 			var want := a.substr(7).split(",")
@@ -70,9 +73,13 @@ func _go() -> void:
 	root.add_child(main)
 	while main.world_root == null or main.player == null or not main._settings_loaded:
 		await process_frame
+	_planted()
 	for path: String in maps:
 		await _look_over(path)
 	_drop_solid()
+	if maps.size() == whole:
+		for k: String in _asked:
+			check(_asked[k], "a known spot is still found: %s" % k)
 	if _spots_file != "":
 		FileAccess.open(_spots_file, FileAccess.WRITE).store_string(JSON.stringify(_spots, " "))
 	print("ALL PASSED" if fails == 0 else "FAILED")
@@ -91,6 +98,10 @@ func _wanted(_piece: Node3D) -> bool:
 
 func _apart(a: Array, b: Array) -> bool:   # [piece, normal, distance, box, corners, looks]
 	return a[0] != b[0]
+
+
+func _planted() -> void:
+	pass
 
 
 func _said() -> String:
@@ -133,10 +144,13 @@ func _look_over(path: String) -> void:
 				continue
 		var why := ""
 		for k: Array in _known(name):
+			_asked.get_or_add(str(k), false)
 			var one := "%s (%s)" % [a, f["ma"]]
 			var two := "%s (%s)" % [b, f["mb"]]
 			if (one.match(k[0]) and two.match(k[1])) or (two.match(k[0]) and one.match(k[1])):
 				why = k[2]
+				if seen:
+					_asked[str(k)] = true
 		if seen and why == "":
 			bad += 1
 		elif seen:
@@ -336,6 +350,10 @@ func _put(buckets: Dictionary, c: Node3D, g: GeometryInstance3D, xf: Transform3D
 	for i in bit[2].size():
 		tris[i] = xf * (bit[2][i] as Vector3)
 		box = box.expand(tris[i])
+	var tips := PackedVector3Array()   # (each triangle's own normal, from the mesh's numbers: far from the map's middle a thin one's comes out crooked)
+	if slack > 0.0:
+		for i in range(0, bit[2].size(), 3):
+			tips.append((xf.basis.inverse().transposed() * (bit[2][i + 2] - bit[2][i]).cross(bit[2][i + 1] - bit[2][i])).normalized())
 	if box.end.y < -0.03:
 		return   # (under the floor)
 	var n: Vector3 = (xf.basis.inverse().transposed() * (bit[0] as Vector3)).normalized()
@@ -348,7 +366,7 @@ func _put(buckets: Dictionary, c: Node3D, g: GeometryInstance3D, xf: Transform3D
 		var key := Vector4i(roundi(nn.x * 60.0), roundi(nn.y * 60.0), roundi(nn.z * 60.0), floori(d / 0.002))
 		if not buckets.has(key):
 			buckets[key] = []
-		buckets[key].append([c, nn, d, box.grow(0.0005), tris, mat])
+		buckets[key].append([c, nn, d, box.grow(0.0005), tris, mat, tips])
 
 
 func _mat(g: GeometryInstance3D, bit: Array) -> String:
@@ -366,19 +384,19 @@ func _mat(g: GeometryInstance3D, bit: Array) -> String:
 
 
 func _meet(out: Dictionary, a: Array, b: Array) -> void:
-	if not _apart(a, b) or absf(a[2] - b[2]) > near or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
+	if not _apart(a, b) or absf(a[2] - b[2]) > near + slack or a[1].dot(b[1]) < 0.99995 or not a[3].intersects(b[3]):
 		return
 	var n: Vector3 = a[1]
 	var ax := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
 	var ay := n.cross(ax)
-	var flat := func(t: PackedVector3Array) -> Array:
+	var flat := func(t: PackedVector3Array, tips: PackedVector3Array) -> Array:
 		var r := []
 		for i in range(0, t.size(), 3):
 			var q := PackedVector2Array([Vector2(t[i].dot(ax), t[i].dot(ay)), Vector2(t[i + 1].dot(ax), t[i + 1].dot(ay)), Vector2(t[i + 2].dot(ax), t[i + 2].dot(ay))])
-			r.append([q, Rect2(q[0], Vector2.ZERO).expand(q[1]).expand(q[2])])
+			r.append([q, Rect2(q[0], Vector2.ZERO).expand(q[1]).expand(q[2]), t[i], n if tips.is_empty() else tips[i / 3]])
 		return r
-	var qa: Array = flat.call(a[4])
-	var qb: Array = flat.call(b[4])
+	var qa: Array = flat.call(a[4], a[6])
+	var qb: Array = flat.call(b[4], b[6])
 	var id := [a[0].get_instance_id(), b[0].get_instance_id()]
 	id.sort()
 	id.append(n.snapped(Vector3.ONE * 0.1))
@@ -397,8 +415,14 @@ func _meet(out: Dictionary, a: Array, b: Array) -> void:
 				if area < 0.0001:
 					continue
 				mid /= poly.size()
+				var gap := absf(a[2] - b[2])
+				if slack > 0.0:
+					var foot := ax * mid.x + ay * mid.y   # (from here along n to the one, and to the other)
+					gap = absf((x[3] as Vector3).dot(x[2] - foot) / (x[3] as Vector3).dot(n) - (y[3] as Vector3).dot(y[2] - foot) / (y[3] as Vector3).dot(n))
+					if gap > near:
+						continue
 				if not out.has(id):
-					out[id] = {"a": a[0], "b": b[0], "n": n, "at": [], "area": 0.0, "gap": absf(a[2] - b[2]), "ma": a[5], "mb": b[5]}
+					out[id] = {"a": a[0], "b": b[0], "n": n, "at": [], "area": 0.0, "gap": gap, "ma": a[5], "mb": b[5]}
 				out[id]["area"] += area
 				if out[id]["at"].size() < 24:
 					out[id]["at"].append(ax * mid.x + ay * mid.y + n * a[2])

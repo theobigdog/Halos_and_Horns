@@ -2123,7 +2123,7 @@ func _ask_time(delta: float) -> void:
 	if _time_in > 0.0 or not _on_line():
 		return
 	_time_n += 1
-	_time_in = TIME_GAP if _time_n < TIME_QUICK or Rides.waiting else TIME_EVERY
+	_time_in = TIME_GAP if _time_n < TIME_QUICK or Rides.clock_rough() else TIME_EVERY   # (some of them get lost)
 	if _time_asked.size() > 20:
 		_time_asked.clear()
 	_time_asked[_time_n] = Rides.my_clock()

@@ -9,7 +9,7 @@ body_pack 11 22
 body_rest 6 30
 boot 38 18
 breath 23 8
-bright_days 69 22
+bright_days 75 22
 brush 34 37
 building.sh 14 98
 building_owners 7 52
@@ -73,7 +73,9 @@ lobby_ready 71 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
+map_deal 14 12
 map_edge 240 48
+map_faces 20 245
 map_later 29 69
 map_moods 139 18
 map_same 44 884
@@ -86,9 +88,9 @@ movers 91 60
 movers_net.sh 33 75
 movers_net.sh:relay 33 82
 movers_player 103 32
-movers_riding 78 37
+movers_riding 79 37
 movers_round 148 153
-movers_seen 22 54
+movers_seen 34 54
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 13
@@ -97,8 +99,10 @@ net_courts 44 200
 new_props 224 20
 next_round.sh 20 84
 next_round.sh:relay 20 94
+office 12 12
 on_end 36 120
 over_fit 6 38
+own_faces 20 193
 own_fade 17 15
 paintings 22 22
 piece_cache 25 46
@@ -116,7 +120,7 @@ props 127 46
 push_gate 73 30
 quick_presses 44 39
 quit 21 47
-realm_map 170 67
+realm_map 217 67
 relay_drop 21 85
 resized 47 32
 resort_pool 15 25
@@ -167,7 +171,7 @@ underfoot 22 20
 unlocks 125 39
 volley 70 45
 walls 3 34
-wardrobe 38 75
+wardrobe 39 155
 wardrobe_tiers 24 20
 wardrobe_view 27 10
 water 130 30

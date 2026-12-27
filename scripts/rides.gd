@@ -44,9 +44,9 @@ static var _clock_frame := -1
 const BEST_OF := 6       # how many of the last askings it goes by: the quickest of them
 const EASING := 0.05     # how much faster or slower than a real one it may run while it is put right
 const TRIP_MOST := 10.0  # s: an answer that took longer says nothing
-const TRIP_GOOD := 0.25  # s: the first answer sets the clock if it was that quick...
-const TRIP_TRIES := 3    # ...or the best of so many
-static var waiting := false      # we play in somebody else's game, and haven't been told their time well enough yet: our rides stand
+const TRIP_GOOD := 0.25  # s: if the first answer took longer than that...
+const TRIP_TRIES := 5    # ...a quicker one among so many sets the clock anew, at once
+static var waiting := false      # we play in somebody else's game, and haven't been told their time yet: our rides stand
 static var round_zero := NAN     # when this round began. NAN: no round we were told of (each from when it came into the world); INF: we will be told
 static var _mine_from := NAN     # what makes this PC's ticks a time of day: read once, so it never jumps
 static var _trips := []          # the last answers: [there and back (s), how far the host's clock is ahead of ours]
@@ -123,12 +123,20 @@ static func clock_starts(in_anothers_game: bool) -> void:
 	_clock_no += 1
 
 
+# Is it still worth asking again soon? (no answer yet, or only slow ones, and few of them)
+static func clock_rough() -> bool:
+	return waiting or not _trips.is_empty() and _trips.size() < TRIP_TRIES and _trips.all(func(a: Array) -> bool: return a[0] > TRIP_GOOD)
+
+
 # One answer: `asked` and `answered` by my_clock(), `host` what the host's host_now() was in between.
 static func clock_measured(asked: float, host: float, answered: float) -> void:
 	var trip := answered - asked
 	if not (is_finite(asked) and is_finite(host) and is_finite(answered)) or trip < 0.0 or trip > TRIP_MOST:
 		return
-	var first := waiting or _trips.is_empty()
+	var first := _trips.is_empty()
+	var had := INF   # (how long the best one so far took)
+	for a: Array in _trips:
+		had = minf(had, a[0])
 	_trips.append([trip, host - (asked + answered) * 0.5])
 	if _trips.size() > BEST_OF:
 		_trips.pop_front()
@@ -137,9 +145,9 @@ static func clock_measured(asked: float, host: float, answered: float) -> void:
 		if a[0] < best[0]:
 			best = a
 	# (Dec 27: who came in late asked while the map was still loading. That answer took a second, was half a second off, and the clock took ten to
-	# get over that: so the rides stand for one more asking, 0.3 s. On a line that is always slow it is the best of three.)
-	if first and best[0] > TRIP_GOOD and _trips.size() < TRIP_TRIES:
-		return
+	# get over that. Now it is put right at once, and with it all that rides, goods as disguises. Not by letting the rides stand till then: a
+	# disguise goes by the host's word, and would go on among goods that don't.)
+	first = first or had > TRIP_GOOD and best[0] < had and _trips.size() <= TRIP_TRIES
 	var t := my_clock()
 	_shift = [t, best[1] if first else _ahead_at(t), best[1]]
 	if first:

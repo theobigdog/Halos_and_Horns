@@ -7,6 +7,10 @@
 #   - two see-through films (dirt on a wall) are drawn one over the other in a set order: they never fight.
 #   - UV2.x is a running number that keeps smooth edges apart (kitchen_parts.gd), nothing a shader draws by: only the small numbers of a kit that
 #     picks its stuff by it count (fewer than STUFFS), and only where the shader reads it.
+# Each two triangles are measured where they lie over each other (slack), not by how far each one's plane is from the map's middle: that called
+# boards 0.3 mm apart, and tilted ones 9 mm apart, one plane.
+# Not found by this: a strip as wide as a finger on the barn's hay door's frame, four meters up at the back, that jumps on a graphics card.
+# No two of its faces share a plane there (8.7 mm); why it does is not known.
 # To see for yourself: --spots=<file>, then tools/new_maps/view.gd --spots=<file> draws every place and measures it.
 extends "res://tests/test_map_faces.gd"
 
@@ -15,12 +19,8 @@ const STUFFS := 1000
 
 # What is left, each looked at with tools/new_maps/view.gd --spots (Dec 27): [the piece, one look, the other, why] (* and ? as in a file's name)
 const OWN := [
-	["building *", "Dressing* s6 ???", "Dressing* s0 b??", "a hinge's plate let into a door's edge: still"],
 	["building neon_wall *", "Neon s0 ??? u?", "Neon s0 ??? u?", "the ends of its tubes: a few dots, in their own light"],
-	["model city/building_E_*", "Cards *", "Cards *", "two cards one behind the other in the shop's window: still"],
-	["model city/car_wreck_side *", "Glass *", "Body *", "the last of the broken pane in its rubber: still"],
 	["model medieval/building_home_B_*", "Stone s0 ???", "Stone s0 ???", "two stones of one gray, flush: only their grain changes places"],
-	["building barn *", "FinishShell s0 ??? u0", "FinishShell s0 ??? u0", "a strip as wide as a finger on the hay door's frame, four meters up at the back: it does flicker"],
 	["building crooked_crypt *", "CryptStone s0 ???", "CryptStone s0 ???", "the rims of its slits, five meters up: a finger wide"],
 	["building swamp_stump *", "Shape s0 ???", "Shape s0 ???", "roots through one another: still"],
 	["building dc_wall *", "m_gloss *", "m_gloss *", "the top of the room's wall, over everybody's head: still"],
@@ -32,11 +32,45 @@ var _reads := {}     # material -> [is it a film, does it draw by the corners' c
 
 func _initialize() -> void:
 	near = OWN_NEAR
+	slack = 0.001    # (_bits rounds to half of that, in both: shingles of one color a third of a millimeter apart are one bit, measured by its first triangle)
 	super()
 
 
 func _known(_map: String) -> Array:
 	return OWN.map(func(k: Array) -> Array: return ["%s (%s)" % [k[0], k[1]], "%s (%s)" % [k[0], k[2]], k[3]])
+
+
+# Two pieces made for this check, each of two lumps (one color, all within half a millimeter, numbered past STUFFS as late in a run): what
+# counts is how far apart the boards that lie over each other are, not the first ones of their lumps.
+func _planted() -> void:
+	check(_boards([-0.2, 0.15], [0.24, 0.2]) == 1, "planted: two boards 0.05 mm apart are found, their lumps' first ones 0.44 mm apart")
+	check(_boards([0.0, -0.1], [0.03, 0.2]) == 0, "planted: two boards 0.3 mm apart are left alone, their lumps' first ones 0.03 mm apart")
+
+
+# [the height in mm of a board off by itself, of one in the middle] for each of two colors: how many pairs are found?
+func _boards(one: Array, other: Array) -> int:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var number := STUFFS * 5
+	for lump: Array in [[one, Color(0.33, 0.33, 0.27), -1.0], [other, Color(0.33, 0.27, 0.27), 1.0]]:
+		for i in 2:
+			number += 1
+			for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+				st.set_color(lump[1])
+				st.set_uv2(Vector2(number, 0.0))
+				st.add_vertex(Vector3((0.0 if i == 1 else float(lump[2])) + c.x * 0.1, c.y * 0.1, float(lump[0][i]) * 0.001))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	st.set_material(m)
+	var world := Node3D.new()
+	var piece := MeshInstance3D.new()
+	piece.mesh = st.commit()
+	piece.transform = Transform3D(Basis.from_euler(Vector3(0.6, 0.14, 0.0)), Vector3(8.6, 2.73, -20.6))   # (where the outhouse stands)
+	world.add_child(piece)
+	root.add_child(world)
+	var n := pairs(world).size()
+	world.free()
+	return n
 
 
 func _said() -> String:
