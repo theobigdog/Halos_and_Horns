@@ -119,6 +119,7 @@ var tuning := {
 
 var role := "demon"           # "angel" or "demon"
 var frozen := false           # true while angels wait out the hiding period
+var held := false             # another map is being made and there is no ground: nothing moves us, no gravity either (main.load_map)
 var possessed_type := ""      # prop type the demon currently looks like ("" = demon form)
 var possessed_index := -1     # >= 0 when that's a real map prop we possessed (not a copy)
 var look_target_type := ""    # prop type the demon is aiming at (for the HUD hint)
@@ -720,7 +721,10 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	_trail_from = _step_ahead + Vector3.UP * _step_lift
 	_spring_from = _spring_to
-	_physics_step(delta)
+	if held:
+		velocity = Vector3.ZERO
+	else:
+		_physics_step(delta)
 	_tick_from = from
 	_tick_to = global_position
 	_trail_to = _step_ahead + Vector3.UP * _step_lift

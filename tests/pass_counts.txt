@@ -58,6 +58,7 @@ hud_relics 46 23
 kitchen 29 11
 lava_swamp 41 25
 light_solids 33 60
+lobby_floor 35 49
 lobby_ready 71 46
 locks 51 22
 lore 33 30
