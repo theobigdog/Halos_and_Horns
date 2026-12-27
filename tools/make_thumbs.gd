@@ -45,6 +45,7 @@ func _initialize() -> void:
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.75, 0.75, 0.8)
 	env.environment.ambient_light_energy = 0.9
+	preload("res://scripts/graphics.gd").close_holes(env.environment)   # (a Radeon tore the flat faces of a toy digger, a rake and a rolling pin)
 	vp.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 35, 0)

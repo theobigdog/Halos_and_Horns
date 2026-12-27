@@ -581,7 +581,8 @@ func _apply_look(t: Dictionary) -> void:
 		t = MapMoods.look(mood, time_of_day, day_cycle, t)
 	if snowed and weather == "snow":
 		t = SnowedLook.light(t)
-	if scenery_hell:
+	var own_hell: bool = scenery_hell and _sky_share() <= 0.0 and MapMoods.own_sky(mood, time_of_day, day_cycle)   # (a mood that keeps its own colors over the hellscape)
+	if scenery_hell and not own_hell:
 		t = _hellish(t, hell_look)
 		w = w.duplicate()
 		w["clouds"] = maxf(w["clouds"], 0.85)
@@ -595,7 +596,7 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
-	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
+	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell and not own_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
@@ -607,6 +608,11 @@ func _apply_look(t: Dictionary) -> void:
 		env.ambient_light_color = Color.BLACK.lerp(BrightDays.LOOKS[sky]["shade"], own)
 		fill.light_color = BrightDays.mix(sky, "fill", fill.light_color, own)
 		env.adjustment_saturation = lerpf(1.1, BrightDays.LOOKS[sky]["saturation"], own)
+	elif t.has("shade"):   # (a mood for indoors, map_moods.gd: the rooms have a light of their own, whatever color the sky outside is)
+		env.ambient_light_sky_contribution = t["sky_light"]
+		env.ambient_light_color = t["shade"]
+		fill.light_color = t["fill_color"]
+		fill.light_specular = 0.0   # (it stood on a polished floor like a beam, with no window there)
 	sky_mat.set_shader_parameter("cumulus", BrightDays.cumulus(sky, weather, w, own) if own > 0.0 else 0.0)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:

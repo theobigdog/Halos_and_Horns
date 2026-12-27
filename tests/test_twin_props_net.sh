@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# A demon in a bicycle, a tricycle, any of the clocks or a giant made small is just like the real one beside him, on every screen
+# (Dec 27): the same parts, the hands at the same time, the pendulums together, the same size, the same sounds as loud and as often.
+# Three copies of the game on this computer, on tests/test_twin_row.json: Abe hosts, Ben is the demon, Cal an angel; Dee joins in the
+# middle, when he is something small already. What happens is in tests/twin_probe.gd.
+#
+# Usage: GODOT=/path/to/godot tests/test_twin_props_net.sh        (PORT=7777; RELAY=1 [RPORT=24699]: through a relay server on this computer)
+export HH_ASYNC_BODIES=1
+set -u
+GODOT="${GODOT:-godot}"
+OUT="$(mktemp -d)"
+PORT="${PORT:-7777}"
+cd "$(dirname "$0")/.."
+
+HOST_ARG="--host"
+NET="--port=$PORT"
+JOIN="127.0.0.1"
+RELAY_PID=""
+if [ "${RELAY:-0}" = 1 ]; then
+	RPORT="${RPORT:-24699}"
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=260 > "$OUT/relay.log" 2>&1 &
+	RELAY_PID=$!
+	sleep 2
+	HOST_ARG="--host-relay"
+	NET="--relay=127.0.0.1:$RPORT"
+fi
+timeout 230 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=125 --hunt=4 \
+	--map=res://tests/test_twin_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
+PIDS=($!)
+sleep 3
+if [ -n "$RELAY_PID" ]; then
+	for i in $(seq 90); do
+		JOIN=$(grep -m1 -oE '\[room\] code [A-Z0-9]{5}' "$OUT/host.log" | awk '{print $3}')
+		[ -n "$JOIN" ] && break
+		sleep 0.5
+	done
+fi
+join() {
+	timeout 215 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
+	PIDS+=($!)
+}
+join Ben
+sleep 0.5
+join Cal
+for i in $(seq 360); do
+	grep -q 'twin: the last one' "$OUT/Ben.log" && break
+	sleep 0.5
+done
+join Dee
+wait "${PIDS[@]}"
+[ -n "$RELAY_PID" ] && kill "$RELAY_PID" 2>/dev/null
+
+fail=0
+check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
+line() { grep -m1 -E "^$2 $3 " "$OUT/$1.log" | tr -d '\r'; }
+heard() { grep -m1 "^twin-heard $2 $3 " "$OUT/$1.log" | tr -d '\r' | cut -d' ' -f4-; }
+alike() {   # two lists of sounds: the same ones, as loud, each within 0.2 s of when the other had it
+	[ -n "$1" ] && printf '%s\n%s\n' "$1" "$2" | awk '{for (i = 1; i <= NF; i++) a[NR, i] = $i; n[NR] = NF}
+		END {ok = n[1] == n[2]; for (i = 1; i <= n[1]; i++) {split(a[1, i], p, ":"); split(a[2, i], q, ":"); d = p[3] - q[3]; if (p[1] != q[1] || p[2] != q[2] || d > 2 || d < -2) ok = 0} exit !ok}'
+}
+TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 med_tankard@0.3"
+for t in $TYPES; do
+	who="host Ben Cal"
+	[ $t = med_tankard@0.3 ] && who="$who Dee"
+	for w in $who; do
+		l="$(line $w twin-look $t)"
+		check "$t on $w's screen: he looks as the real one does, part for part, all the while (${l#twin-look * })" "echo '$l' | awk '{exit !(\$4 > 5 && \$6 == 0)}'"
+	done
+	sizes=$(for w in $who; do line $w twin-look $t | awk '{print $8; print $10}'; done | sort -u | tr '\n' ' ')
+	check "...the same size on every screen, real and disguised ($sizes)" "[ $(wc -w <<< "$sizes") = 1 ] && [ '$sizes' != 'none ' ]"
+	case $t in cutlery*) continue;; esac
+	for w in host Ben Cal; do
+		check "...and at E sounds as the real one does at its button on $w's ($(heard $w $t disguise); real $(heard $w $t real))" "[ '$(heard $w $t real)' != nothing ] && alike '$(heard $w $t real)' '$(heard $w $t disguise)'"
+	done
+done
+for s in pickle chest train; do
+	sizes=$(for w in host Ben Cal Dee; do line $w twin-size $s | cut -d' ' -f3-; done | sort -u)
+	check "the map's own small $s is as large on all four screens ($(tr '\n' ' ' <<< "$sizes")m)" "[ $(wc -l <<< "$sizes") = 1 ] && [ '$sizes' != nothing ] && [ -n '$sizes' ]"
+done
+check "coming in after the button and his E, Dee hears neither of them ($(heard Dee med_tankard@0.3 real), $(heard Dee med_tankard@0.3 disguise))" "[ '$(heard Dee med_tankard@0.3 real)$(heard Dee med_tankard@0.3 disguise)' = nothingnothing ]"
+check "Dee came in the middle" "grep -q '^twin-size' '$OUT/Dee.log'"
+check "E was never refused" "! grep -q 'E refused' '$OUT'/*.log"
+check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
+if [ $fail = 0 ]; then echo "ALL PASSED (logs in $OUT)"; else echo "SOME FAILED (logs in $OUT)"; fi
+exit $fail

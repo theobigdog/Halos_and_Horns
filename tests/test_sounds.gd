@@ -73,6 +73,10 @@ func _files() -> void:
 			"stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
 	for t in Taunts.TAKES["angel"]["giggle"]:
 		put_together["angel_giggle_" + t] = "file(\"angel_giggle_%s\""
+	var office: GDScript = load("res://scripts/office_speaker.gd")   # (its lines stand in lists: every one it can say)
+	for t: String in office.REST + [office.DROP[1], office.PRESSED]:
+		put_together[t] = "sfx.file(words)"
+	put_together["ticket_buzz"] = "_sound(\"ticket_buzz\""
 	var unused := Sfx.FILES.filter(func(n): return not n in Sfx.GAME and not code.contains(put_together.get(n, "file(\"%s\")" % n)))
 	check(unused.is_empty(), "every one is played somewhere (not: %s)" % [unused])
 

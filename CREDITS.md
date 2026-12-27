@@ -27,8 +27,9 @@ Alibaba's Qwen team) from a written description, and finished with effects made 
 
 Most sound effects are made for this game, in code or with its own tools (`tools/sound_lab`). A few of them (the angels' laugh and
 giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, all
-**CC0 1.0** (public domain): the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian Studios, and
-"Frankensnare" by Karoryfer Samples. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
+**CC0 1.0** (public domain): the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian Studios,
+"Frankensnare" by Karoryfer Samples, and from freesound.org "Bike bell 1" by pallen33 (sound 405628, the bicycle's bell) and
+"Honk! (Vintage Bicycle Horn)" by Breviceps (sound 468441, the tricycle's horn). `assets/sfx/README.txt` says which is where; the band's recordings are listed in
 `assets/band/README.txt`.
 
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

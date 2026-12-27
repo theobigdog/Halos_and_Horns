@@ -312,6 +312,14 @@ const KINDS := {
 	"snowball": "Snowball (in a drift)", "snowball_big": "Big snowball (in a drift)",   # (Dec 26: no props any more: small_things.gd)
 	# (Dec 25: rides that carry what is on them, conveyor_belt.gd and big_wheel.gd; labels as in rides.gd KINDS)
 	"conveyor_belt": "Conveyor belt (a loop; carries what's on it)", "big_wheel": "Big wheel (turns; ride in its cabins)",
+	# (Dec 26: the map No Refunds, a funfair: funfair_pieces.gd; labels as in its KINDS)
+	"nr_tent": "Fair tent (roof on poles, 9 m)", "nr_canvas": "Fair tent wall (any length)", "nr_stall": "Fair stall (food or prizes)", "nr_kiosk": "Fair ticket kiosk", "nr_striker": "Bell and hammer game (link it to a button)", "nr_wagon": "Fair staff wagon", "nr_stage": "Fair stage (crawl under it)", "nr_gate": "Fair gate (No Refunds)",
+	# (Dec 26: the map Take a Number, a waiting room and the offices behind it: office_pieces.gd; labels as in its KINDS)
+	"tn_wall": "Office wall facing", "tn_opening": "Office doorway", "tn_hatch": "Office staff hatch (both teams, crouching)", "tn_vent": "Office vent (demons only)",
+	"tn_window": "Office windows with blinds", "tn_glass": "Office glass wall or railing", "tn_floor": "Office floor (carpet, vinyl)", "tn_ceiling": "Office ceiling with lamps",
+	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
+	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
+	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -460,6 +468,16 @@ static var MuseumPieces: GDScript:   # (Dec 25: a museum's rooms, dome, dinosaur
 		if MuseumPieces == null:
 			MuseumPieces = load("res://scripts/museum_pieces.gd")
 		return MuseumPieces
+static var FunfairPieces: GDScript:   # (Dec 26: a funfair's tent, canvas walls, stalls, kiosk, bell and hammer, wagon, stage, gate)
+	get:
+		if FunfairPieces == null:
+			FunfairPieces = load("res://scripts/funfair_pieces.gd")
+		return FunfairPieces
+static var OfficePieces: GDScript:   # (Dec 26: a waiting room's walls, windows, ceilings, counter, number board, file shelves)
+	get:
+		if OfficePieces == null:
+			OfficePieces = load("res://scripts/office_pieces.gd")
+		return OfficePieces
 static var AcrePieces: GDScript:   # (Dec 23: the table tomb, falling leaves, the mourning statue)
 	get:
 		if AcrePieces == null:
@@ -480,6 +498,8 @@ static func scalable(kind: String) -> bool:
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
 		or MuseumPieces.has(kind) \
+		or FunfairPieces.has(kind) \
+		or OfficePieces.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
@@ -1602,7 +1622,7 @@ const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for 
 const MUSIC_PAINT_CLEAN := 307
 const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
 	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
-	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
 	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
 	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
 	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
@@ -1704,6 +1724,10 @@ static func _other_size(kind: String) -> Variant:
 		return WellDonePieces.size(kind)
 	if MuseumPieces.has(kind):
 		return MuseumPieces.size(kind)
+	if FunfairPieces.has(kind):
+		return FunfairPieces.size(kind)
+	if OfficePieces.has(kind):
+		return OfficePieces.size(kind)
 	return null
 
 
@@ -1804,6 +1828,10 @@ static func _other(kind: String, look: int) -> Node3D:
 		return WellDonePieces.make(kind, look)
 	if MuseumPieces.has(kind):
 		return MuseumPieces.make(kind, look)
+	if FunfairPieces.has(kind):
+		return FunfairPieces.make(kind, look)
+	if OfficePieces.has(kind):
+		return OfficePieces.make(kind, look)
 	return null
 
 
@@ -1979,7 +2007,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or FunfairPieces.has(kind) or OfficePieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

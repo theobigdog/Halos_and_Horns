@@ -22,9 +22,11 @@ const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
 const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
+const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -118,6 +120,7 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
+		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
@@ -131,7 +134,9 @@ func press(n: int) -> void:
 			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
-			if YardProps.TOGGLES.has(e["kind"]):
+			if ClockProps.TIME.has(e["kind"]):
+				_tool_act()   # (Dec 26: clock_props.gd)
+			elif YardProps.TOGGLES.has(e["kind"]):
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
 			elif ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]) or SandboxProps.TIME.has(e["kind"]) or YardProps.TIME.has(e["kind"]) or TropicalFruit.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 20: tool_props.gd)
@@ -382,8 +387,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id):
-		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, Dec 26)
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id):
+		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -527,7 +532,12 @@ func _tween(key: String) -> Tween:
 	return t
 
 
+static var ear: Callable   # (tests/twin_probe.gd: told of every sound, on games that have none)
+
+
 func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
+	if ear.is_valid() and not quiet:
+		ear.call(self, sound_name, db)
 	if quiet or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	var asp := AudioStreamPlayer3D.new()
@@ -2576,12 +2586,16 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return PoolProps   # (Dec 24)
 	if TownProps.has(id):
 		return TownProps   # (Dec 25)
+	if OfficeProps.has(id):
+		return OfficeProps   # (Dec 26)
 	if Sandcastle.has(id):
 		return Sandcastle   # (Dec 25)
 	if FlatTV.has(id):
 		return FlatTV   # (Dec 25)
 	if ElectronicsProps.has(id):
 		return ElectronicsProps   # (Dec 26)
+	if ClockProps.has(id):
+		return ClockProps   # (Dec 26)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
