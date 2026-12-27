@@ -245,7 +245,7 @@ void fragment() {
 		em = c * (0.06 + 0.08 * nt);
 	}
 	ALBEDO = c;
-	EMISSION = em + c * shine * mix(0.5, 2.4, nt);
+	EMISSION = em + c * shine * mix(0.5, 2.4 * shine, nt);   // (by night only what is a lamp outright)
 	//FOG
 }
 """
@@ -1373,7 +1373,7 @@ static func _tree(kind: String, low: bool) -> ArrayMesh:
 		return BG._tree("fir", low)
 	if not _trees.has(low):
 		var st := _tool()
-		BG._limb(st, [Vector3(0, -0.6, 0), Vector3(0, 2.0, 0)], [0.26, 0.17], 3, Color(0.24, 0.17, 0.12))
+		BG._limb(st, [Vector3(0, -0.6, 0), Vector3(0, 2.0, 0)], [0.26, 0.17], 3, Color(0.11, 0.1, 0.05))   # (dark: a tree in blossom is tinted trunk and all)
 		BG._crown(st, Vector3(0, 3.0, 0), 1.75, 5 if low else 7, 3)
 		if not low:
 			BG._crown(st, Vector3(0.95, 2.45, 0.45), 1.2, 5, 3)
