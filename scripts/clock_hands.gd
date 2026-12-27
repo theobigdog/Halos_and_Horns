@@ -36,9 +36,19 @@ func _ready() -> void:
 	show_time(now())
 
 
+# (The clock is read once a picture, for all of them: read by each, two were a few ms apart now and then on a busy PC.)
+static var _frame := -1
+static var _then := 0.0
+static func _this_picture() -> float:
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_then = now()
+	return hold if hold >= 0.0 else _then
+
+
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
-		show_time(now())
+		show_time(_this_picture())
 
 
 func show_time(t: float) -> void:

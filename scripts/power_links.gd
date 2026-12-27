@@ -415,7 +415,7 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 	for t: Dictionary in L["targets"]:
 		if t.has("prop"):
 			if count != c0 and main != null:
-				_press_prop(main, int(t["prop"]), count)
+				_press_prop(main, int(t["prop"]), count, not doors)
 		elif (count - c0) % 2 != 0:
 			_turn(t, on, doors, moment)
 	# Only the trigger that was worked moves (a 3-way switch): the others in the link stay as they stand.
@@ -427,7 +427,9 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 			break
 
 
-static func _press_prop(main: Node, i: int, count: int) -> void:
+# (`before`: it was all before our time. Put how it stands, not played, as a disguise is (net_game.gd _tell_anims): the real ones all
+# struck, rang and tipped as somebody came in late, and the one that stood still was the demon. Dec 27.)
+static func _press_prop(main: Node, i: int, count: int, before := false) -> void:
 	if i < 0 or i >= main.props.size():
 		return
 	var prop = main.props[i]
@@ -438,7 +440,10 @@ static func _press_prop(main: Node, i: int, count: int) -> void:
 		return
 	for c in prop.get_children():
 		if c is Node3D and not c is CollisionShape3D:
-			PropAnims.press(c, type_name, _placed_state(type_name) + count)
+			if before:
+				PropAnims.set_state(c, type_name, _placed_state(type_name) + count)
+			else:
+				PropAnims.press(c, type_name, _placed_state(type_name) + count)
 			return
 
 

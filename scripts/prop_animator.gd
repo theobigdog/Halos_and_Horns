@@ -530,7 +530,12 @@ func _tween(key: String) -> Tween:
 	return t
 
 
+static var ear: Callable   # (tests/twin_probe.gd: told of every sound, on games that have none)
+
+
 func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
+	if ear.is_valid() and not quiet:
+		ear.call(self, sound_name, db)
 	if quiet or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	var asp := AudioStreamPlayer3D.new()
