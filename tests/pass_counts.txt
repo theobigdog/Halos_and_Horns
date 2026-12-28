@@ -18,7 +18,7 @@ builtin_maps 992 288
 by_the_clock 13 8
 cache_guard 18 1
 carried 20 104
-cheaters 171 20
+cheaters 180 20
 clocks 115 7
 coffin 42 21
 comeback.sh 29 352
@@ -166,8 +166,8 @@ stack_net.sh:relay 11 63
 stairs_smooth 32 15
 start_spots 23 41
 stay_put 25 47
-steam_build 41 12
-steam_peer 78 44 varies
+steam_build 49 12
+steam_peer 81 44 varies
 still.sh 6 78
 switches 67 1
 tent 18 19

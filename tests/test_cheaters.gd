@@ -82,6 +82,7 @@ func _run() -> void:
 	_unseen()
 	_strikes()
 	_doorstep()
+	_steam_names()
 	await _cut_lines()
 	_sent_away()
 	_chat()
@@ -633,6 +634,43 @@ func _doorstep() -> void:
 	check(sent(20, "s_kicked").size() == 1 and sent(21, "s_kicked").is_empty(), "a connection that never says who it is loses its place; one that did doesn't")
 	for ip: Array in [["127.0.0.1", false], ["192.168.1.4", false], ["10.1.2.3", false], ["172.20.0.1", false], ["172.40.0.1", true], ["::1", false], ["fe80::1", false], ["203.0.113.9", true]]:
 		check(Moderation.public_ip(ip[0]) == ip[1], "%s %s say who somebody is" % [ip[0], "may" if ip[1] else "doesn't"])
+
+
+# A room over Steam: every player there has an account, and Steam has a name for it, sooner or later.
+class SteamRoom extends "res://scripts/room_peer.gd":
+	var names := {}
+	func account_of(id: int) -> int: return 7000 + id
+	func name_of(id: int) -> String: return names.get(id, "")
+
+
+# Over Steam everybody goes by their Steam name.
+func _steam_names() -> void:
+	table(1)
+	net.phase = "lobby"
+	net._gone.clear()
+	var room := SteamRoom.new()
+	room._status = MultiplayerPeer.CONNECTION_CONNECTED
+	wire.line = room
+	var door := func(seconds: float) -> void:
+		net.clock += seconds
+		net._tick_door()
+	room.names = {60: "Ada Lovelace, Countess", 61: "Ada Lovelace, Countess", 63: "\u0416\u0416\u0416"}
+	check(hello(60, "", "Somebody Else") and net.peers[60]["name"] == "Ada Lovelace, Co", "over Steam somebody is called what Steam calls them, whatever their game says (%s)" % net.peers[60]["name"])
+	check(hello(61, "", "Bob") and net.peers[61]["name"] == "Ada Lovelace, Co2", "...a second one with that name gets a number")
+	check(not hello(62, "", "Bob"), "Steam doesn't know yet: they wait at the door")
+	door.call(1.0)
+	room.names[62] = "Late"
+	door.call(0.1)
+	check(net.peers.has(62) and net.peers[62]["name"] == "Late", "...and come in when it does")
+	check(hello(63, "", "Bob") and net.peers[63]["name"] == "Player", "a name with no letter this game can show: Player")
+	check(not hello(64, "", "Bob"), "Steam never says:")
+	door.call(net.NAME_WAIT + 0.1)
+	check(net.peers.has(64) and net.peers[64]["name"] == "Player2", "...after %.0f s they come in all the same, and not by the name their game says" % net.NAME_WAIT)
+	net.locked = true
+	check(not hello(65, "", "Bob") and "locked" in str(sent(65, "s_kicked")), "a locked room says so at once")
+	net.locked = false
+	wire.line = null
+	check(hello(66, "a".repeat(32), "Bob") and net.peers[66]["name"] == "Bob", "without Steam a name is what was typed")
 
 
 # A line that ends in the middle of a round: the place stands, the body can be caught, and it is theirs again twice.

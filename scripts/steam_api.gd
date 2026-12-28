@@ -96,6 +96,11 @@ static func start() -> bool:
 	return true
 
 
+# What Steam calls us ("": it isn't running).
+static func my_name() -> String:
+	return str(steam.getPersonaName()) if steam != null else ""
+
+
 # Never inside one of Steam's own signals: that crashes.
 static func stop() -> void:
 	if steam != null:

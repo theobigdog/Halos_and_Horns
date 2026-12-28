@@ -18,6 +18,8 @@ class World:
 	var members_late_ms := 0   # how long the others don't see that somebody came in
 	var deaf := {}             # accounts whose game stands still: a line to them is never answered
 	var taken := []            # every line anybody took: [host's account, the other's]
+	var names := {}            # account -> what Steam calls them
+	var names_late_ms := 0     # how long Steam takes to fetch somebody's name
 
 	func new_id() -> int:
 		next += 1
@@ -32,6 +34,7 @@ var full_queue := 0            # the next so many reliable messages find no room
 var asked: Array = []          # every search: its filters
 var _filters := {}
 var _news: Array = []          # signals for the next run_callbacks
+var _fetched := {}             # account -> when we have their name (msec)
 
 
 func _init(w: World, account: int) -> void:
@@ -49,6 +52,18 @@ func run_callbacks() -> void:
 
 func getSteamID() -> int:
 	return me
+
+
+func getPersonaName() -> String:
+	return world.names.get(me, "Somebody")
+
+
+func requestUserInformation(who: int, _only_name: bool) -> bool:
+	return Time.get_ticks_msec() < int(_fetched.get_or_add(who, Time.get_ticks_msec() + world.names_late_ms))
+
+
+func getFriendPersonaName(who: int) -> String:
+	return world.names.get(who, "[unknown]")
 
 
 func initAuthentication() -> int:

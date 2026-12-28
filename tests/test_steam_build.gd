@@ -7,6 +7,7 @@ extends SceneTree
 
 const SteamApi = preload("res://scripts/steam_api.gd")
 const Updater = preload("res://scripts/updater.gd")
+const FakeSteam = preload("res://tests/fake_steam.gd")
 
 var failures := 0
 
@@ -46,6 +47,20 @@ func _game(steam: bool) -> void:
 	var said := _said(main.menu_panel)
 	check(("Host directly" in said) != steam and ("Port" in said) != steam, "%s: the menu %s by address" % [who, "has no hosting" if steam else "offers hosting"])
 	check("Host a game" in said and "Join a game" in said and ("Room code" if steam else "Room code (or the host's address)") in said, "%s: and hosting and joining by room code" % who)
+
+	main.name_edit.text = "Typed"
+	main._save_settings()
+	main._use_steam_name()
+	check(main.name_edit.editable and main.name_edit.text == "Typed", "%s: without Steam running the name is the one that was typed" % who)
+	var world := FakeSteam.World.new()
+	world.names[9001] = "Ada"
+	SteamApi.steam = FakeSteam.new(world, 9001)
+	main._use_steam_name()
+	SteamApi.steam = null
+	check(main.name_edit.editable != steam and main.name_edit.text == ("Ada" if steam else "Typed"), "%s: with Steam running the box %s" % [who, "shows the Steam name, and can't be typed in" if steam else "is as it was"])
+	check(("Your name (from Steam)" in _said(main.menu_panel)) == steam, "%s: ...and %s" % [who, "says where it is from" if steam else "says nothing of Steam"])
+	main._save_settings()
+	check(main._settings.get_value("player", "name", "") == "Typed", "%s: ...and the name that was typed is still kept" % who)
 
 	if steam:
 		for typed: String in ["127.0.0.1", "example.org", "KX4P", "KX4PZ1", "192.168.0.12:7777"]:

@@ -407,6 +407,8 @@ func _ready() -> void:
 	hud_layer.add_child(vote_bar)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
+	if DisplayServer.get_name() != "headless":
+		_use_steam_name()
 	report = load("res://scripts/report.gd").new()
 	report.main = self
 	add_child(report)
@@ -4249,8 +4251,19 @@ func close_game() -> void:
 	get_tree().quit()
 
 
+# Over Steam everybody goes by their Steam name (Ted, Dec 28; the host's game asks Steam for it: net_game.gd _answer_door). The box shows
+# ours, and the name typed in it for games without Steam stays in the settings.
+func _use_steam_name() -> void:
+	if _steam_way != "on" or not SteamApi.start() or SteamApi.my_name() == "":
+		return
+	name_edit.text = SteamApi.my_name()
+	name_edit.editable = false
+	name_edit.get_parent().get_child(name_edit.get_index() - 1).text = "Your name (from Steam)"
+
+
 func _save_settings() -> void:
-	_settings.set_value("player", "name", name_edit.text)
+	if name_edit.editable:
+		_settings.set_value("player", "name", name_edit.text)
 	_settings.set_value("net", "address", address_edit.text)
 	_settings.set_value("net", "port", int(port_edit.text) if port_edit.text.is_valid_int() else NetGame.DEFAULT_PORT)
 	_settings.set_value("skills", "angel", loadout["angel"])
@@ -4396,6 +4409,7 @@ func _on_host_pressed() -> void:
 
 # Hosting through the relay server (or Steam): friends join with a room code, no port forwarding.
 func _on_host_relay_pressed() -> void:
+	_use_steam_name()   # (Steam may have been started since)
 	_save_settings()
 	_make_net()
 	_room_code = ""
@@ -4441,6 +4455,7 @@ func _on_join_pressed() -> void:
 	if code == "" and SteamApi.is_build():
 		menu_status.text = "That isn't a room code. It's five letters and numbers, like KX4PZ."
 		return
+	_use_steam_name()
 	_save_settings()
 	_make_net()
 	_room_code = code
@@ -8396,6 +8411,7 @@ func _handle_command_line() -> void:
 		_relay_override = args["relay"]
 	if args.has("steam") or args.has("host-steam"):
 		_steam_way = "on" if args.get("steam", "true") == "true" else args["steam"]
+		_use_steam_name()
 	if args.has("autobot"):
 		autobot = load("res://scripts/autobot.gd").new()   # (not in the released game: export_presets.cfg leaves it out)
 		autobot.main = self

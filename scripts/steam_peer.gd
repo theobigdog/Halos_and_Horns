@@ -461,6 +461,14 @@ func account_of(id: int) -> int:
 	return int(_accounts.get(_lines.get(id, 0), 0))
 
 
+func name_of(id: int) -> String:
+	var who := account_of(id)
+	if who == 0 or steam.requestUserInformation(who, true):   # (yes: Steam is still fetching it)
+		return ""
+	var n := str(steam.getFriendPersonaName(who))
+	return "" if n == "[unknown]" else n
+
+
 # (`tell`: what the other end hears, if it is still there)
 func _guest_gone(line: int, why: int, tell := 0) -> void:
 	var id: int = _ids.get(line, 0)

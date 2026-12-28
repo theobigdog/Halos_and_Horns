@@ -510,6 +510,13 @@ func _accounts() -> void:
 	guest._join_room(ava, OK, host.room_code, "Ava", "no")
 	await _until([host, ava], func(): return _in(ava) and " " in guest._my_place.game, 4000)
 	var id := ava.get_unique_id()
+	w.names[5005] = "Ava of Steam"
+	w.names_late_ms = 300
+	check(host.name_of(id) == "", "Steam is asked what they are called: nothing yet")
+	await _wait([host, ava], 400)
+	check(host.name_of(id) == "Ava of Steam", "...and then what it calls them (\"%s\")" % host.name_of(id))
+	w.names.clear()
+	check(host.name_of(id) == "" and host.name_of(12345) == "", "...and \"\" for somebody it doesn't know, or nobody")
 	check(net._keys_of(id, {"who": "%032x" % 7}) == [Moderation.key("steam", "5005")], "over Steam a player's key is their account, whatever their game says it is")
 	check(not guest._with_places({}).has("who"), "...so their game doesn't say")
 	check(guest._my_place.game == host.room_code + " " + Moderation.key("steam", "5001"), "...and a place kept for a crash belongs to the code and the host's account")

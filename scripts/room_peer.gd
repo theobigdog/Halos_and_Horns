@@ -99,6 +99,11 @@ func account_of(_id: int) -> int:
 	return 0
 
 
+# What Steam calls whoever has that account ("": there is none, or it hasn't said yet).
+func name_of(_id: int) -> String:
+	return ""
+
+
 # Host: how a player who is gone went ("left", or "connection lost, ..."). For the log.
 func left_how(id: int) -> String:
 	return str(_left.get(id, "?"))

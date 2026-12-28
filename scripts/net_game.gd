@@ -578,6 +578,7 @@ func _tick_door() -> void:
 
 
 const THE_LOCK := "That room is locked: nobody new can join right now."
+const NAME_WAIT := 2.0   # s (a first guess) at the door for Steam to say what somebody is called
 
 func _answer_door(id: int) -> void:
 	var d: Dictionary = _at_door[id]
@@ -594,12 +595,18 @@ func _answer_door(id: int) -> void:
 			_come_back(id, secret, d["hello"])
 			return
 		wait = wait or float(peers[owner]["heard_at"]) <= float(d["since"]) + 1.0
-	if not wait:
+	if wait:
+		return
+	if locked and not known:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
 		_at_door.erase(id)
-		if locked and not known:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
-			_put_out(id, THE_LOCK)
-		else:
-			_come_in(id, d["hello"])
+		_put_out(id, THE_LOCK)
+		return
+	if _account(id) != 0:   # over Steam everybody goes by their Steam name (Ted, Dec 28), and that is asked of Steam, not of their game
+		d["hello"]["name"] = multiplayer.multiplayer_peer.name_of(id)
+		if d["hello"]["name"] == "" and now() - float(d["since"]) < NAME_WAIT:
+			return   # (_tick_door asks again)
+	_at_door.erase(id)
+	_come_in(id, d["hello"])
 
 
 func _come_back(id: int, secret: String, hello: Dictionary) -> void:
