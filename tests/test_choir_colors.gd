@@ -75,7 +75,7 @@ func _pieces() -> void:
 			if words == "":
 				Pieces.paint(a, kind, look, RED)
 				var b: Node3D = Pieces.make(kind, look)
-				check((kind in PLAIN or (kind == "choir_stair" and look == 2)) and meshes(a).map(func(m): return m.mesh) == meshes(b).map(func(m): return m.mesh), "%s %d: no color, and none does anything" % [kind, look])
+				check((kind in PLAIN or [kind, look] in [["choir_stair", 2], ["choir_opening", 8], ["choir_vent", 8]]) and meshes(a).map(func(m): return m.mesh) == meshes(b).map(func(m): return m.mesh), "%s %d: no color, and none does anything" % [kind, look])
 				a.free()
 				b.free()
 				continue
@@ -97,7 +97,7 @@ func _pieces() -> void:
 			check(most < 0.012, "...the color its picker starts from is its own (%.3f off)" % most)
 			for n in [a, r, again, own]:
 				n.free()
-	check(with == 62, "%d of them take a color" % with)
+	check(with == 60, "%d of them take a color" % with)
 	for id: String in Colors.PROPS:
 		var a: Node3D = PropLib.make_visual(id)
 		var r: Node3D = PropLib.make_visual(PropLib.with_color(id, "#" + RED.to_html(false)))
@@ -170,7 +170,7 @@ func _creative() -> void:
 	ed._put_copy(Vector3(8, 0, 6))
 	check(ed.selected != c and ed.piece(ed.selected).get("color", "") == hex, "...a copy has the color")
 	ed.select(w)
-	check(ed._color_label.text == "Wall color", "a wall in ivory: Wall color")
+	check(ed._color_label.text == "Velvet color", "a wall of the house: Velvet color")
 	ed.set_value(w, "look", 3)
 	check(ed._color_label.text == "Felt color", "...in the practice room's felt: Felt color")
 	ed.select(loft)

@@ -1,7 +1,7 @@
 # The colors one can give the parts of the opera house (choir_pieces.gd) and the chairs that stand in it: a piece's "color", any at all
-# (Creative's Color row). One color for a piece: what it is mostly painted or upholstered in. What is under it in the same room is a darker
-# shade of the same (the velvet and the dado of a painted wall); wood, gilt, stone, brass and iron stay what they are, and so does whatever
-# tells a hatch or a vent from the wall round it.
+# (Creative's Color row). One color for a piece: whatever is peacock green on it, cloth or paint, and where nothing is, what it is mostly
+# painted or papered with. Ivory, gilt, wood, stone, brass and iron stay what they are, and so does whatever tells a hatch or a vent from the
+# wall round it. So a whole room can be given one color at once.
 #
 # Every surface here has its color in its mesh, so another color is another mesh and nothing else: the same shapes, shaders and materials,
 # and two pieces of one color share both. A piece without a color is not touched at all.
@@ -15,42 +15,47 @@ const IVORY := Color(0.9, 0.85, 0.74)
 const GRAY := Color(0.68, 0.655, 0.58)
 const SAGE := Color(0.46, 0.56, 0.48)
 const CLOTH := Color(0.03, 0.30, 0.33)
-const NAVY_FELT := Color(0.09, 0.245, 0.255)
+const CASING := Color(0.09, 0.245, 0.255)
+const ORGAN := Color(0.045, 0.36, 0.39)
 
 # Kind (or "kind#look", which goes first) -> [what the Color row is called, its own color, {bucket: [which colors there change]}]. Whatever is
 # a shade of one of those comes out as the same shade of the new color, next to its own. (No list: the whole bucket.)
 const WALLS := {
-	0: ["Wall color", IVORY, {"mr_plaster": [IVORY], "ch_train": [PEACOCK], "mr_lustro": [DEEP]}],
+	0: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK], "mr_lustro": [DEEP]}],
 	1: ["Wall color", Color(0.075, 0.295, 0.36), {"mr_lustro": [Color(0.075, 0.295, 0.36), Color(0.14, 0.34, 0.40), DEEP], "mr_plaster": [DEEP]}],
-	2: ["Wall color", GRAY, {"ch_brick": [GRAY, Color(0.07, 0.2, 0.225)], "mr_plaster": [GRAY], "mr_paint": [NAVY_FELT]}],
+	2: ["Wall color", GRAY, {"ch_brick": [GRAY, Color(0.07, 0.2, 0.225)], "mr_plaster": [GRAY], "mr_paint": [CASING]}],
 	3: ["Felt color", Color(0.7, 0.55, 0.34), {"ch_quilt": [Color(0.7, 0.55, 0.34)]}],
 	4: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK]}],
 	5: ["Wallpaper color", Color(0.20, 0.47, 0.46), {"ch_stripe": [Color(0.20, 0.47, 0.46)]}],
 	6: ["Wall color", Color(0.72, 0.66, 0.57), {"w_brick": [Color(0.72, 0.66, 0.57)], "mr_plaster": [Color(0.66, 0.61, 0.53)]}],
 	7: ["Paint color", SAGE, {"ch_boards": [SAGE], "mr_paint": [Color(0.52, 0.61, 0.54)], "mr_plaster": [SAGE]}],
-	8: ["Wall color", IVORY, {"mr_plaster": [IVORY], "ch_train": [PEACOCK]}],
+	8: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK]}],
 	9: ["Wall color", Color(0.075, 0.295, 0.36), {"mr_lustro": [Color(0.075, 0.295, 0.36), Color(0.14, 0.34, 0.40)], "mr_plaster": [DEEP]}],
-	10: ["Wall color", GRAY, {"ch_brick": [GRAY], "mr_plaster": [GRAY], "mr_paint": [NAVY_FELT]}],
+	10: ["Wall color", GRAY, {"ch_brick": [GRAY], "mr_plaster": [GRAY], "mr_paint": [CASING]}],
 }
 const WALLED := ["choir_wall", "choir_opening", "choir_hatch", "choir_vent"]
 const PIECES := {
+	"choir_opening#0": ["Panel color", PEACOCK, {"mr_lustro": [DEEP]}],   # (no velvet beside a doorway or a vent)
+	"choir_vent#0": ["Panel color", PEACOCK, {"mr_lustro": [DEEP]}],
+	"choir_opening#8": [],
+	"choir_vent#8": [],
 	"choir_ceiling": ["Ceiling color", Color(0.89, 0.85, 0.76), {"mr_plaster": [IVORY]}],
-	"choir_dome": ["Ceiling color", Color(0.89, 0.85, 0.76), {"mr_plaster": [IVORY], "ch_train": [PEACOCK]}],   # (round the painted sky)
+	"choir_dome": ["Velvet color", PEACOCK, {"ch_train": [PEACOCK]}],   # (its four ovals; the painted sky stays)
 	"choir_column": ["Column color", Color(0.89, 0.84, 0.74), {"mr_pillar": [IVORY, DEEP]}],
 	"choir_balcony": ["Velvet color", PEACOCK, {"w_velvet": [PEACOCK], "ch_plume": [PEACOCK], "ch_carpet": [Color(0.03, 0.24, 0.26)]}],
-	"choir_stair#0": ["Carpet color", PEACOCK, {"w_velvet": [PEACOCK]}],
-	"choir_stair#1": ["Carpet color", PEACOCK, {"w_velvet": [PEACOCK]}],
+	"choir_stair#0": ["Carpet and panels", PEACOCK, {"w_velvet": [PEACOCK], "mr_lustro": [DEEP]}],
+	"choir_stair#1": ["Carpet and panels", PEACOCK, {"w_velvet": [PEACOCK], "mr_lustro": [DEEP]}],
 	"choir_stair#3": ["Paint color", Color(0.93, 0.90, 0.83), {"mr_paint": [Color(0.93, 0.90, 0.83)]}],
 	"choir_stair#4": ["Felt color", PEACOCK, {"ch_quilt": [PEACOCK]}],
-	"choir_stage": ["Floor color", Color(0.235, 0.155, 0.105), {"ch_stage": [Color(0.235, 0.155, 0.105)]}],
+	"choir_stage": ["Podium color", CLOTH, {"ch_plume": [CLOTH], "ch_quilt": [CLOTH], "ch_carpet": [CLOTH], "mr_lustro": [CLOTH]}],
 	"choir_pit": ["Velvet color", CLOTH, {"w_velvet": [CLOTH], "ch_plume": [CLOTH]}],
 	"choir_seats": ["Seat color", CLOTH, {"ch_plume": [CLOTH], "ch_quilt": [CLOTH]}],
 	"choir_curtain": ["Curtain color", CLOTH, {"w_velvet": [CLOTH], "ch_plume": [CLOTH], "mr_paint": [CLOTH]}],
 	"choir_drape": ["Drape color", Color(0.028, 0.15, 0.135), {"w_velvet": [Color(0.028, 0.15, 0.135)]}],
 	"choir_runner": ["Carpet color", CLOTH, {"ch_carpet": [CLOTH]}],
 	"choir_doors": ["Door color", Color(0.035, 0.235, 0.26), {"mr_paint": [Color(0.035, 0.235, 0.26), Color(0.06, 0.32, 0.35)]}],
-	"choir_organ": ["Paint color", IVORY, {"co_paint": [IVORY]}],
-	"choir_keys": ["Cushion color", Color(0.045, 0.36, 0.39), {"w_velvet": [Color(0.045, 0.36, 0.39)]}],
+	"choir_organ": ["Panel color", ORGAN, {"co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)], "co_paint": [ORGAN], "co_night": [Color(0.03, 0.25, 0.29), Color(0.07, 0.28, 0.32)], "w_velvet": [ORGAN]}],
+	"choir_keys": ["Cushion and panels", ORGAN, {"w_velvet": [ORGAN], "co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)]}],
 }
 # The chairs that are props.
 const PROPS := {
@@ -68,9 +73,10 @@ static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
 
 
 static func _row(kind: String, look := 0) -> Array:
-	if kind in WALLED:
-		return WALLS.get(look, [])
-	return PIECES.get("%s#%d" % [kind, look], PIECES.get(kind, PROPS.get(kind, [])))
+	var one := "%s#%d" % [kind, look]
+	if PIECES.has(one):
+		return PIECES[one]
+	return WALLS.get(look, []) if kind in WALLED else PIECES.get(kind, PROPS.get(kind, []))
 
 
 # What the Color row is called ("": it has none).
