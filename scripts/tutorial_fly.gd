@@ -35,7 +35,7 @@ var _high := 0.0                             # the camera's height, following th
 
 func _set_up() -> void:
 	length = 5.6
-	loud = -5.5
+	loud = -1.2
 	angel = cast("angel", ANGEL_FROM, -PI / 2)
 	demon = cast("demon", DEMON_FROM, -PI / 2)
 	_fire = put(Node3D.new(), DEMON_FROM)
