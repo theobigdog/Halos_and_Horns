@@ -211,7 +211,7 @@ func _creative() -> void:
 func _turned(ed, hex: String) -> void:
 	ed.camera.position = Vector3(20, 3, 10)
 	ed.camera.look_at(Vector3(20, 0, 20))
-	for e: Array in [["prop:choir_chair", 180.0], ["prop:rocking_chair", 180.0], ["prop:med_throne", 180.0], ["building:choir_seats", 180.0], ["building:choir_stage", 180.0], ["building:choir_wall", 0.0], ["building:choir_doors", 0.0]]:
+	for e: Array in [["prop:choir_chair", 180.0], ["prop:rocking_chair", 180.0], ["prop:med_throne", 180.0], ["building:choir_seats", 180.0], ["building:choir_stage", 180.0], ["building:choir_curtain", 180.0], ["building:choir_doors", 180.0], ["building:choir_wall", 0.0]]:
 		ed._arm(e[0])
 		var i: int = ed.place(e[0], Vector3(20, 0, 20))
 		ed.placing = ""

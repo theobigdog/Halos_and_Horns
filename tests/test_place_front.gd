@@ -112,7 +112,7 @@ func _run() -> void:
 
 	# on a wall, from both sides of it: its back on the wall, its front into the room, wherever the grid is
 	var crooked := Basis(Vector3.UP, deg_to_rad(30.0)) * Vector3.BACK
-	for kind: String in ["prop:tv_flat_mounted", "building:tn_board", "prop:clock_school_mounted", "building:tn_sign", "model:dungeon/torch_mounted", "building:hook_coat", "model:furniture/shelf_A_big", "prop:painting"]:
+	for kind: String in ["prop:tv_flat_mounted", "building:tn_board", "prop:clock_school_mounted", "building:tn_sign", "model:dungeon/torch_mounted", "building:hook_coat", "building:choir_doors", "building:mu_doors", "building:lf_doors", "model:furniture/shelf_A_big", "prop:painting"]:
 		var deep := back_of(kind)
 		for w: Array in [["the north wall", Vector3(1, 1.7, -12), Vector3.BACK], ["behind it", Vector3(1, 1.7, -12.4), Vector3.FORWARD], ["the east wall", Vector3(14.1, 1.7, 1), Vector3.LEFT],
 				["behind that", Vector3(14.5, 1.7, 1), Vector3.RIGHT], ["a crooked wall", Vector3(-14, 1.7, -14) + crooked * 0.2, crooked]]:
