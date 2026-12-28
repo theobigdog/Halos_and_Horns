@@ -26,6 +26,7 @@ var on_hit: Callable           # practice / host-owned: an angel's hit landed on
 
 const Rides = preload("res://scripts/rides.gd")
 const Shoved = preload("res://scripts/shoved.gd")
+const HoopPlay = preload("res://scripts/hoop_play.gd")
 const Player = preload("res://scripts/player.gd")   # (its numbers for a belt)
 const Brush = preload("res://scripts/brush.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")
@@ -194,6 +195,7 @@ func _physics_process(delta: float) -> void:
 	var tips := _tip.push(rotation.y)
 	var was_at := global_position
 	velocity += tips
+	HoopPlay.let_in(self, form, _hoops)   # (a ball drops through a basketball hoop, as its owner would: player.gd. It stayed up on the ring)
 	move_and_slide()
 	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
 	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
@@ -204,6 +206,8 @@ func _physics_process(delta: float) -> void:
 		var own := pushed.slide(get_wall_normal()) if is_on_wall() and pushed.dot(get_wall_normal()) < 0.0 else pushed
 		velocity.x = own.x
 		velocity.z = own.z
+	if not _hoops.is_empty():
+		HoopPlay.moved(self, form, was_at, delta)
 	if on_floor and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:   # (up a step, or over something low, as its owner goes: Dec 27)
 		_step_lift = maxf(_step_lift - Player.step_onto(self, pushed, delta), -Player.STEP_HEIGHT)
 	velocity.x /= brush

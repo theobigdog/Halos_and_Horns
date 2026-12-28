@@ -65,11 +65,13 @@ heads 8 233
 home_facing 77 20
 honest_moves 108 173
 honest_things 235 200
+hoop_cheer 29 19
 hoop_play 63 45
 host_checks 139 39
 host_rules 183 64
 hot_tub 16 60
 hud_relics 51 23
+instruments 21 15
 jingle 53 50
 jingle_seen 82 128
 kitchen 29 11

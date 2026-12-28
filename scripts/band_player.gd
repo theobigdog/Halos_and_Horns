@@ -9,7 +9,7 @@
 # ready.
 #
 # Looks: the parts the model marks (band.gd ANIMS) move to the notes of its own part: sticks and mallets tap,
-# a bow saws, bellows pump, valves go down, a horn swells, strings shimmer, a bag is squeezed, a lute rocks; and little notes rise.
+# a bow saws, bellows pump, valves go down, a horn swells, strings shimmer, a harp's swing one by one, a bag is squeezed, a lute rocks; and little notes rise.
 extends Node3D
 
 const Band = preload("res://scripts/band.gd")
@@ -17,9 +17,10 @@ const BandMusic = preload("res://scripts/band_music.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Models = preload("res://scripts/models.gd")
+const HarpStrings = preload("res://scripts/harp_strings.gd")
 
 # How it carries (first guesses, nobody has heard them: clearly heard at 25 m, about 21 dB down; gone by 70 m;
-# and a handful at once, close by, well under full scale. All fifteen in one spot add up to 0.82 of it on the loudest
+# and a handful at once, close by, well under full scale. All sixteen in one spot add up to 0.77 of it on the loudest
 # beat: test_band.gd measures it).
 const VOLUME_DB := -9.0
 const UNIT_SIZE := 10.0
@@ -56,6 +57,7 @@ var _base := 0.0              # this machine's standing offset between sound car
 var _based := false
 var _clock := 0.0
 var _glow: Array = []        # the synth's lights: this one's own copies of their shader (band.gd led_material)
+var _strings: ShaderMaterial   # the harp's strings: this one's own copy (harp_strings.gd)
 
 
 func setup(type_id: String, visual: Node3D) -> void:
@@ -86,6 +88,8 @@ func set_on(v: bool) -> void:
 		for m: ShaderMaterial in _glow:
 			m.set_shader_parameter("pulse", 0.0)
 			m.set_shader_parameter("note_i", -1.0)
+		if _strings != null:
+			HarpStrings.still(_strings)
 	set_process(on)
 	set_physics_process(on)
 
@@ -128,6 +132,10 @@ func _build() -> void:
 		var lit: MeshInstance3D = c
 		lit.material_override = lit.material_override.duplicate()
 		_glow.append(lit.material_override)
+	for c in find_children("m_strings__harp", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		_strings = mi.material_override.duplicate()
+		mi.material_override = _strings
 	var at: Vector3 = holder.get_meta("band_notes", Vector3(0.0, 0.5, 0.0))
 	_asp = AudioStreamPlayer3D.new()
 	_asp.name = "Sound"
@@ -384,3 +392,5 @@ func _move(sg: int, pos: float) -> void:
 				for m: ShaderMaterial in _glow:
 					m.set_shader_parameter("pulse", amt * exp(-since / 0.16))
 					m.set_shader_parameter("note_i", float(hit[2]))
+			"strum":    # each of the harp's strings swings when it is plucked, and dies away
+				HarpStrings.play(_strings, sg, pos, _clock)

@@ -212,7 +212,7 @@ static func _build() -> Dictionary:
 	t[CoffinDance.ID] = {"kind": CoffinDance.KIND}   # (Dec 26)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
-	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
+	for id: String in Band.players():   # (the instruments: each plays its own part of the band's song, band_music.gd)
 		t[id] = {"kind": "band"}
 	return t
 
