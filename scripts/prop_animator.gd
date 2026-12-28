@@ -28,6 +28,7 @@ const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
+const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -141,7 +142,13 @@ func press(n: int) -> void:
 			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
-			if ClockProps.TIME.has(e["kind"]):
+			if ShopKit.has(e["kind"]):   # (Dec 27: coffee_props_kit.gd; pressed again, what still sounds stops)
+				_hush()
+				if ShopKit.toggles(e["kind"]).is_empty():
+					_tool_act()
+				else:
+					_toggle_act(odd)
+			elif ClockProps.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 26: clock_props.gd)
 			elif YardProps.TOGGLES.has(e["kind"]):
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
@@ -394,7 +401,7 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id):
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id) or ShopKit.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
@@ -2605,6 +2612,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return ClockProps   # (Dec 26)
 	if ToyProps.has(id):
 		return ToyProps   # (Dec 27)
+	if ShopKit.has(id):
+		return ShopKit   # (Dec 27)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
