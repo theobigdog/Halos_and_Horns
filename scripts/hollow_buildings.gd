@@ -1820,7 +1820,7 @@ static func _other(kind: String, look: int) -> Node3D:
 	if kind in PowerTriggers.KINDS:   # (powerables)
 		return PowerTriggers.make(kind, look)
 	if kind in PLANTS:
-		return Plants.make(kind)
+		return Plants.make(kind, look)
 	if kind in SmallThings.KINDS:
 		return SmallThings.make(kind)
 	if kind in HOLY_LIGHTS:
@@ -1928,7 +1928,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 static func _made(kind: String, look: int, sign) -> Node3D:
 	if use_owners and Owners.OF.has(kind) and Owners.OF[kind] != "":
 		var by := _part(Owners.OF[kind])
-		if Owners.OF[kind] in ["Plants", "SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
+		if Owners.OF[kind] in ["SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
 			var plain: Node3D = by.make(kind)
 			if Owners.OF[kind] == "Curbs":
 				load("res://scripts/models.gd")._add_grime(plain, look)   # (as in _other)

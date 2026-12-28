@@ -25,7 +25,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	for part: Array in [["pickle", _pickle], ["rope", _rope], ["blankets", _blankets], ["drape", _drape], ["stickers", _stickers], ["creative", _creative]]:
+	for part: Array in [["pickle", _pickle], ["rope", _rope], ["blankets", _blankets], ["drape", _drape], ["stickers", _stickers], ["flowers", _flowers], ["creative", _creative]]:
 		if only == "" or only == part[0]:
 			await (part[1] as Callable).call()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
@@ -423,6 +423,83 @@ func _drape_shapes(D: GDScript, d: Vector2) -> void:
 			b.free()
 
 
+# ---------------------------------------------------------------- 5. flowers in other colors
+
+func _colors_of(n: Node3D) -> PackedColorArray:
+	var out := PackedColorArray()
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.name == "Plant":
+			out.append_array(m.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+	for m: MultiMeshInstance3D in n.find_children("*", "MultiMeshInstance3D", true, false):
+		for i in m.multimesh.instance_count:
+			out.append(m.multimesh.get_instance_color(i))
+	return out
+
+
+func _flowers() -> void:
+	var FC = load("res://scripts/flower_colors.gd")
+	# (the headless renderer keeps no colors of a MultiMesh, so for these two only the lists are compared here: look at a picture)
+	var by_picture := ["bush_flowering"]
+	var plants: Array = HB.PLANTS.filter(func(k: String) -> bool: return FC.has(k))
+	check(HB.PLANTS.filter(func(k: String) -> bool: return (k.begins_with("flowers_") or k == "bush_flowering") and not FC.has(k)).is_empty() and plants.size() >= 18, "every flower that grows comes in several colors (%d kinds)" % plants.size())
+	for k: String in plants:
+		var names: Array = FC.names(k)
+		check(HB.look_names(k) == names and names.size() >= 5, "%s: %s" % [k, ", ".join(names)])
+		var seen := {}
+		var many := -1
+		var same := true
+		for look in names.size():
+			var piece: Dictionary = MapData.clean({"size": 40, "pieces": [{"type": "building", "kind": k, "pos": [0, 0, 0], "look": look}]})["pieces"][0]
+			same = same and piece["look"] == look
+			var n: Node3D = HB.make(k, look)
+			var c := _colors_of(n)
+			seen[hash([c, FC.pick(k, look)] if by_picture.has(k) else c)] = true
+			same = same and (many < 0 or c.size() == many)
+			many = c.size()
+			n.free()
+		check(seen.size() == names.size() and same, "...each its own, the same plant every time, and a map keeps which (%d of %d)" % [seen.size(), names.size()])
+	for t: String in ["flower_pot_geraniums", "flower_vase_roses", "flower_bucket_tulips"]:
+		var names: Array = FC.names(t)
+		var seen := {}
+		var ok := true
+		for look in names.size():
+			var p := {"type": "prop", "prop": t, "pos": [0, 0, 0], "color": FC.hex(t, look)}
+			if look == 0:
+				p.erase("color")
+			var kept: Dictionary = MapData.clean({"size": 40, "pieces": [p]})["pieces"][0]
+			var type := PropLib.placed(kept)
+			ok = ok and FC.look_of(t, str(kept.get("color", ""))) == look and (look == 0) == (type == t) and PropLib.TYPES[type]["hp"] == PropLib.TYPES[t]["hp"] and PropLib.dims(type) == PropLib.dims(t)
+			var n: Node3D = PropLib.make_visual(type)
+			var twin: Node3D = PropLib.make_visual(type)
+			var c := _colors_of(n)
+			seen[hash(c)] = true
+			ok = ok and c == _colors_of(twin) and not c.is_empty()
+			n.free()
+			twin.free()
+			var big: Node3D = PropLib.make_visual(PropLib.with_fixed(PropLib.with_color(PropLib.scaled(t, 1.5), FC.hex(t, look)), true))
+			ok = ok and _colors_of(big) == c
+			big.free()
+		check(ok and seen.size() == names.size() and names.size() >= 6, "%s: %s; whoever copies one is its color too" % [PropLib.TYPES[t]["label"], ", ".join(names)])
+		check(PropLib.with_color(t, "#123456") == t and PropLib.with_color(t, "#ffffff") == t, "...and no color that isn't one of its own")
+	# the flowerbed
+	var GB = load("res://scripts/ground_block.gd")
+	var beds := {}
+	var spots := {}
+	for i in GB.styles("flowerbed").size():
+		var g: Dictionary = MapData.clean({"size": 40, "pieces": [{"type": "ground", "look": GB.KINDS.keys().find("flowerbed"), "pos": [0, 0, 0], "size": [4, 0.3, 3], "style": i}]})["pieces"][0]
+		var v: int = GB._variant_of(g, "flowerbed")
+		var cols := [FC.pick("flowerbed", v)]
+		var at := 0
+		for e: Array in GB._get_extras("flowerbed", Vector3(4, 0.3, 3), 2, v):
+			if e[0] is MultiMesh:
+				at += e[0].instance_count
+				for c in e[0].instance_count:
+					cols.append(e[0].get_instance_color(c))
+		beds[hash(cols)] = true
+		spots[at] = true
+	check(beds.size() == GB.styles("flowerbed").size() and spots.size() == 1, "the flowerbed: %s" % ", ".join(GB.styles("flowerbed")))
+
+
 # ---------------------------------------------------------------- all of it in Creative itself
 
 func _creative() -> void:
@@ -488,6 +565,16 @@ func _creative() -> void:
 	ed.drag = ""
 	facing = (ed.nodes[s] as Node3D).global_transform.basis.z
 	check(facing.dot(Vector3.RIGHT) > 0.98 and ed.piece(s)["pos"][0] > 4.2 and ed.piece(s)["pos"][0] < 4.7, "dragged round the corner it lies flat on the other side (x %.3f)" % ed.piece(s)["pos"][0])
+	# a flower prop's color
+	var pot: int = ed.place("prop:flower_pot_geraniums", Vector3(-2, 0, 2))
+	ed.placing = ""
+	ed.select(pot)
+	check(ed._flower_row._row.visible and not ed._rows["color"].visible, "a pot of geraniums has its own list of colors, not the color wheel")
+	ed._flower_row._pick.item_selected.emit(3)
+	var FC = load("res://scripts/flower_colors.gd")
+	check(FC.look_of("flower_pot_geraniums", str(ed.piece(pot).get("color", ""))) == 3 and PropLib.placed(ed.piece(pot)).contains("^"), "...the fourth is chosen")
+	ed._flower_row._pick.item_selected.emit(0)
+	check(PropLib.placed(ed.piece(pot)) == "flower_pot_geraniums", "...and the first is the pot as it always was")
 	ed.sleep()
 	main.queue_free()
 	await process_frame

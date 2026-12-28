@@ -96,6 +96,8 @@ func _one() -> void:
 	vp.add_child(floor_)
 	var x := 0.0
 	var at := []
+	if args.has("props"):   # (every color of the three flower props, a row each)
+		args["set"] = _in_every_color()
 	for id: String in str(args.get("set", "pickle")).split(";", false):
 		var step := -1.0
 		if "@@" in id:
@@ -178,3 +180,17 @@ func _drop(vp: SubViewport, n: Node3D, at: Array) -> void:
 	n.position.y += low - B.UNDER
 	n.drape = D.pack(q, d)
 	B.fit(n)
+
+
+func _in_every_color() -> String:
+	var FC = load("res://scripts/flower_colors.gd")
+	var out := []
+	var row := 0
+	for t: String in ["flower_pot_geraniums", "flower_vase_roses", "flower_bucket_tulips"]:
+		for i in FC.names(t).size():
+			var p := {"type": "prop", "prop": t, "pos": [i * 0.5, 0, -row * 0.75]}
+			if i > 0:
+				p["color"] = FC.hex(t, i)
+			out.append(JSON.stringify(p) + "@@0")
+		row += 1
+	return ";".join(out)

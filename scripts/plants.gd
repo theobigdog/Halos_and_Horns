@@ -80,11 +80,14 @@ static func pickable(n: Node) -> void:
 			(b as StaticBody3D).collision_layer = 1
 
 
-static func make(kind: String) -> Node3D:
+static func make(kind: String, look := 0) -> Node3D:   # (look: a flower's color, flower_colors.gd)
 	var root := Node3D.new()
 	root.name = "Plant"
-	if not EvilFlora.make(kind, root) and not FloraGarden.make(kind, root) and not FloraDivine.make(kind, root):
-		ClassicProps.make(kind, root)
+	if not EvilFlora.make(kind, root) and not FloraGarden.make(kind, root, look) and not FloraDivine.make(kind, root, look):
+		if kind == "flowers_daisies" or kind == "flowers_tulips":
+			load("res://scripts/flora.gd").call(kind.trim_prefix("flowers_"), root, look)
+		else:
+			ClassicProps.make(kind, root)
 	var s := _shape(kind)
 	var e := _book(kind)
 	var body := StaticBody3D.new()

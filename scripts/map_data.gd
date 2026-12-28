@@ -608,6 +608,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if HollowBuildings.is_of(p["kind"], "Blankets"):   # its pattern, how it lies (Dec 27; blanket_props.gd)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Blankets.looks(p["kind"]).size() - 1.0, 0.0))
 				HollowBuildings.Blankets.clean(p, c)
+			if p["kind"] in HollowBuildings.PLANTS and HollowBuildings.Plants.FloraGarden.FlowerColors.has(p["kind"]):   # (a flower's color: Dec 27; flower_colors.gd)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.look_names(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "Stickers"):   # its shape, color, words, picture (Dec 27; sticker_props.gd)
 				HollowBuildings.Stickers.clean(p, c)
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)

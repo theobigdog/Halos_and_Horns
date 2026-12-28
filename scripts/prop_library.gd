@@ -44,6 +44,7 @@ const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
+const FlowerColors = preload("res://scripts/flower_colors.gd")
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -336,6 +337,8 @@ static func with_color(type_name: String, color) -> String:
 	if typeof(color) != TYPE_STRING or not Color.html_is_valid(str(color)) or not TYPES.has(plain) or not colourable(plain):
 		return plain
 	var hex := Color.html(str(color)).to_html(false).to_lower()
+	if FlowerColors.is_prop(plain) and FlowerColors.look_of(base_type(plain), hex) == 0:   # (a flower: one of its own, Dec 27)
+		return plain
 	if hex == "ffffff" and not TYPES[plain].get("white", false):   # (a white wheelie bin is one)
 		return plain
 	var key := "%s^%s" % [plain, hex]
@@ -849,6 +852,8 @@ static func make_visual(type_name: String) -> Node3D:
 		var cv := make_visual(type_name.get_slice("^", 0))
 		if base_type(type_name) == "wheelie_bin":   # (Dec 25)
 			TownProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))
+		elif FlowerColors.is_prop(type_name):   # (Dec 27)
+			FlowerColors.paint(cv, type_name, type_name.get_slice("^", 1))
 		else:
 			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv

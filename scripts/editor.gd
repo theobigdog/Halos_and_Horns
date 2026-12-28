@@ -213,6 +213,7 @@ var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): 
 var _tub_picks := {}           # a hot tub's lights, their color, its jets (Dec 25): key -> OptionButton
 var _blanket_rows := preload("res://scripts/blanket_props_rows.gd").new()   # a blanket's Lies row (Dec 27)
 var _sticker_rows := preload("res://scripts/sticker_props_rows.gd").new()   # a sticker's words, and how it goes flat onto things (Dec 27)
+var _flower_row = preload("res://scripts/flower_colors.gd").Rows.new()   # a flower prop's color (Dec 27)
 var _pool_checks := {}        # a resort pool's bars and sign (Dec 25): key -> CheckBox (on: the map has no such key)
 var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
@@ -5818,6 +5819,7 @@ func _build_ui(slow := false) -> void:
 	outline.build(self, _inspector)
 	_blanket_rows.build(self, _inspector)   # (Dec 27)
 	_sticker_rows.build(self, _inspector)
+	_flower_row.build(self, _inspector)
 	var grow := HBoxContainer.new()
 	_group_label = _label(grow, "")
 	_group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7084,7 +7086,7 @@ func _sync_inspector() -> void:
 	# (a building kind's Color row says what it tints, and only kinds that take a colour have one: building_looks.gd)
 	var color_words := HollowBuildings.color_label(str(p.get("kind", ""))) if t == "building" else "Color"
 	_color_label.text = color_words
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))) and not PropLib.FlowerColors.is_prop(str(p["prop"])))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else GroundBlock.styles(GroundBlock.kind_of(p))   # (a tile floor's stone)
 	var painting := _is_painting(p)
 	if painting:
@@ -7094,6 +7096,8 @@ func _sync_inspector() -> void:
 	var sid := str(p.get("model", ""))
 	(_style_row.get_child(0) as Label).text = "Curbs" if t == "model" and sid.begins_with("city/road_") else ("Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style"))
 	var style_parts := _piece_parts(p) if not styles.is_empty() else []
+	if t == "ground" and GroundBlock.FlowerColors.has(GroundBlock.kind_of(p)):   # (a flowerbed: Dec 27)
+		(_style_row.get_child(0) as Label).text = "Flowers"
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
 	if painting:
@@ -7197,6 +7201,7 @@ func _sync_inspector() -> void:
 	outline.sync(p)
 	_blanket_rows.sync(p)
 	_sticker_rows.sync(p)
+	_flower_row.sync(p)
 	_rows["light"].visible = t == "light"
 	_rows["effect"].visible = t == "effect"
 	if t == "effect":
