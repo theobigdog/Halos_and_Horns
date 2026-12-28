@@ -80,7 +80,7 @@ func _run() -> void:
 		w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, presets)
 		var missing := []
 		var looked := {}   # (slot -> cards seen: a tab that opened empty has no picture missing either)
-		for t in [0, 1, 2, 3, 6]:
+		for t in [0, 1, 2, 3, 4, 6]:
 			w._tabs.current_tab = t
 			w._fill_tab()
 			var slot: String = w.TABS[t][0]
@@ -91,7 +91,7 @@ func _run() -> void:
 				var tr: TextureRect = c.find_children("*", "TextureRect", true, false)[0]
 				if tr.texture == null or tr.texture.get_width() <= 4:
 					missing.append("%s %s" % [slot, c.tooltip_text.get_slice("\n", 0)])
-		check(missing.is_empty() and looked.size() == 5, "%s: every halo/horns, head, upper, lower and matching-set card has its picture the moment its tab opens %s (looked at: %s)" % [team, missing, looked])
+		check(missing.is_empty() and looked.size() == 6, "%s: every halo/horns, head, upper, lower, skin and matching-set card has its picture the moment its tab opens %s (looked at: %s)" % [team, missing, looked])
 	# a matching set with a blessing of its own brings it; one without keeps yours
 	var own_ok := true
 	var any_own := false
@@ -164,6 +164,7 @@ func _run() -> void:
 			"a saved look with an unknown piece is shown (with a stand-in) and kept as saved, never dropped")
 	_sets_tab(w)
 	_skin_cards()
+	_skin_pictures(w)
 	w.queue_free()
 	await process_frame
 	quit(1 if failures > 0 else 0)
@@ -271,6 +272,80 @@ func _sets_tab(w) -> void:
 		d["copies"].erase(item)
 	else:
 		d["copies"][item] = had_copies
+
+
+# A skin color's card is one plain head in that color, the same picture in the Wardrobe, on a voucher and in the Inventory;
+# one whose color moves is a live card that has them all. (For the heads that show a color lighter, the Wardrobe has that
+# head as light as they are.)
+func _skin_pictures(w) -> void:
+	const SkinCard = preload("res://scripts/skin_card.gd")
+	const VoucherPanel = preload("res://scripts/voucher_panel.gd")
+	for look in [["angel", "BasicManAngel", "skin"], ["angel", "SysopSeraph", "skinlight"], ["demon", "Jess", "skin"], ["demon", "TheoDemon", "skinlight"]]:
+		var team: String = look[0]
+		w.team = team
+		var worn := {"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}
+		worn[team] = Characters.with_body(worn[team], "head", look[1], team)
+		w.open(worn, [])
+		w._tabs.current_tab = 4
+		w._fill_tab()
+		var wrong := []
+		var shapes := []   # (the outline of every head: the used part of its picture)
+		var seen := []     # [its middle color, id]
+		var moving := 0
+		for c: Button in w._grids["skin"].get_children():
+			var id: String = c.get_meta("value")
+			var it := Unlocks.item(Unlocks.item_for(team, "skin", id))
+			var pic: Texture2D = OutfitThumbs.baked(Pieces.item_id(team, look[2], id))
+			var usual: Texture2D = OutfitThumbs.baked(Pieces.item_id(team, "skin", id))
+			var there := Button.new()
+			var rect := VoucherPanel.picture_rect(it, there)
+			var img: Image = pic.get_image() if pic != null else Image.create(4, 4, false, Image.FORMAT_RGBA8)
+			if SkinCard.SkinCycle.is_cycle(id):
+				moving += 1
+				for card in [c, there]:
+					var live: Array = card.get_children().filter(func(n): return n is SkinCard)
+					if live.size() != 1 or live[0].skin != id or live[0].texture != (pic if card == c else usual) or not live[0]._whole.visible:
+						wrong.append([id, "isn't live"])
+				for n in SkinCard.COLUMNS * SkinCard.ROWS:
+					var one := img.get_region(Rect2i(Vector2i(n % SkinCard.COLUMNS, n / SkinCard.COLUMNS) * SkinCard.ONE, SkinCard.ONE))
+					shapes.append(one.get_used_rect())
+			else:
+				shapes.append(img.get_used_rect())
+				seen.append([_middle_of(img), id])
+				if pic == null or c.find_children("*", "TextureRect", true, false)[0].texture != pic or rect.texture != usual:
+					wrong.append([id, "another picture"])
+			rect.free()
+			there.free()
+		var first: Rect2i = shapes[0]
+		check(wrong.is_empty() and moving == (1 if team == "angel" else 2), "%s: every skin color shows a head in it, on a voucher and in the Inventory too; %d of them move %s" % [look[1], moving, wrong])
+		check(first.size.x > 80 and shapes.all(func(s): return (s.position - first.position).length() <= 2.0 and (s.end - first.end).length() <= 2.0),
+				"...one head, framed alike in all of them (%d pictures, %s)" % [shapes.size(), first])
+		var near := [999.0, "", ""]
+		for i in seen.size():
+			for j in range(i + 1, seen.size()):
+				var d := SkinCard.SkinCycle.delta_e(seen[i][0], seen[j][0])
+				if d < near[0]:
+					near = [d, seen[i][1], seen[j][1]]
+		check(near[0] > 3.0, "...each in a color of its own: the closest two are %s and %s, CIEDE2000 %.1f" % [near[1], near[2], near[0]])
+		var a: Dictionary = {"id": "x", "role": team, "show": "head", "outfit": Pieces.piece_outfit(team, look[2], "gold")}
+		var b: Dictionary = {"id": "x", "role": team, "show": "head", "outfit": Pieces.piece_outfit(team, look[2], "rose")}
+		check(Pieces.source_hash(a) != Pieces.source_hash(b) and Pieces.source_hash(a) == Pieces.source_hash(a.duplicate(true)), "...and is made again when its color changes")
+
+
+# The middle color of a picture: half of its dots are darker, half are lighter, in red, green and blue.
+func _middle_of(img: Image) -> Color:
+	var by := [[], [], []]
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.95:
+				by[0].append(c.r)
+				by[1].append(c.g)
+				by[2].append(c.b)
+	for b in by:
+		b.sort()
+	var m: int = by[0].size() / 2
+	return Color(by[0][m], by[1][m], by[2][m]) if m > 0 else Color.BLACK
 
 
 func _skin_cards() -> void:

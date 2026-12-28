@@ -105,6 +105,7 @@ const Updater = preload("res://scripts/updater.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: Dec 13)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
+const Inventory = preload("res://scripts/owned_page.gd")
 
 const GAME_CODENAME := "Power-ups"
 const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
@@ -4109,6 +4110,8 @@ func _load_settings() -> void:
 	# worn (own_outfit there), and today's backup is made before anything else touches them (look_backups.gd).
 	wardrobe_presets = LookBackups.clean(_settings.get_value("wardrobe", "presets", [])).slice(0, LookBackups.MAX_LOOKS)
 	LookBackups.keep(wardrobe_presets)
+	Inventory.keep = clampi(int(_settings.get_value("inventory", "keep", 1)), 1, Inventory.KEEP_MOST)
+	Inventory.save_keep = _save_settings
 	var sh = _settings.get_value("wardrobe", "shuffle", {})
 	for team in shuffle_looks:
 		shuffle_looks[team] = sh is Dictionary and sh.get(team) == true
@@ -4261,6 +4264,7 @@ func _save_settings() -> void:
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
+	_settings.set_value("inventory", "keep", Inventory.keep)
 	SafeFile.save_config(_settings, SETTINGS_PATH)
 	LookBackups.keep(wardrobe_presets)   # (a look saved today goes into today's backup too; a delete never shrinks it)
 

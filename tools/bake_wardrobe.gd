@@ -3,7 +3,8 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bake_wardrobe.ps1          (the missing and stale ones)
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bake_wardrobe.ps1 -All     (every one again)
 # Options of this script: --all (forget every hash first), --only=id,id, --seconds=N (stop after about N seconds and
-# print "MORE <n>": render_hidden.ps1 gives a run 5 minutes), --list (print what is stale and stop).
+# print "MORE <n>": render_hidden.ps1 gives a run 5 minutes), --list (print what is stale and stop), --skins (the skin
+# colors' cards alone, those that need it).
 # Pictures nothing lists any more are deleted. The owner-only set is never baked (wardrobe_pieces.gd `jobs`).
 extends SceneTree
 
@@ -29,6 +30,8 @@ func _go() -> void:
 	if args.has("only"):
 		var only: PackedStringArray = str(args["only"]).split(",")
 		todo = every.map(func(j): return j["id"]).filter(func(i): return i in only)
+	if args.has("skins"):
+		todo = todo.filter(func(i): return str(i).get_slice("-", 1).begins_with("skin"))
 	if args.has("list"):
 		print("STALE %d of %d: %s" % [todo.size(), every.size(), ", ".join(todo)])
 		quit()
@@ -65,7 +68,7 @@ func _go() -> void:
 		var model: Node3D = Pieces.build(js[0]["role"], js[0]["outfit"], "all")
 		for j in js:
 			Pieces.show_only(model, j["show"])
-			var img: Image = await thumbs.shoot(model, j["show"], str(j["outfit"]["head"]))
+			var img: Image = await thumbs.shoot_card(model, j["show"], j["outfit"])
 			if img == null or img.is_empty():
 				print("FAILED %s" % j["id"])
 				continue

@@ -14,7 +14,9 @@
 # tests/test_wardrobe.gd fails with "re-bake: <ids>" when one no longer matches. Bump STYLE when the way pictures are
 # shot changes (camera, lights, size: outfit_thumbs.gd `shoot`), so they are all made again.
 #   ids: "<team>-crown-<crown>", "<team>-head-<head>", "<team>-upper-<piece>", "<team>-lower-<piece>",
-#        "<team>-set-<head>-<upper>-<lower>" (a whole outfit with its head's own crown, in its own colours)
+#        "<team>-set-<head>-<upper>-<lower>" (a whole outfit with its head's own crown, in its own colours),
+#        "<team>-skin-<color>" (a skin color: SKIN_HEAD in it; "own:DeepLure" is "own_DeepLure" here), and
+#        "<team>-skinlight-<color>" (the same head in it as the heads in SKIN_LIGHT show it)
 extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
@@ -32,6 +34,16 @@ const RESHOT := {"demon-head-DeepLure": 1, "demon-crown-horns_foxfire": 1, "ange
 		"demon-head-DemonBrawler": 1, "demon-head-DemonDerpy": 1, "demon-head-DemonScamp": 1, "demon-head-DemonTrickster": 1,
 		"demon-head-DemonCultist": 1}
 const PIECE_SLOTS := ["crown", "head", "upper", "lower"]
+# The head every skin color of a team is shown on (Dec 28; it was a disc of the color before): one of the basic ones, a plain
+# face with nothing over the skin.
+const SKIN_HEAD := {"angel": "BasicBuzzAngel", "demon": "BasicPonyDemon"}
+# One color comes out in two ways: these heads' scripts show it as its hex is, all the others deeper. So there are two
+# pictures of each, and the Skin tab has the one that is true for the head you wear (measured Dec 28, tools/skin_colors_view.gd;
+# tools/skin_cycle_check.gd says whether the list is right: run it after adding a skin).
+const SKIN_LIGHT := ["SysopSeraph", "DoomHerald", "BasicManDemon", "BasicEmberDemon", "BasicBruiserDemon", "BasicLocsDemon",
+		"PlagueDoctor", "FoxfireSwindler", "GloatImp", "BrimstoneSaucier", "PanTrickster", "TheoDemon"]
+const SkinCycle = preload("res://scripts/skin_cycle.gd")
+const SKIN_CYCLE_PATH := "res://scripts/skin_cycle.gd"
 # The parts of characters.gd that draw a tall body, and a crown (the rest of it is lists the lead edits every day: a
 # change there must not mark every picture stale).
 const BODY_CODE := ["_build_tall", "_natural_skin", "_piece_on", "LEGS_IN_UPPER", "_move_legs", "_part_mesh",
@@ -56,7 +68,7 @@ static func item_id(role: String, slot: String, value) -> String:
 	var v := str(value)
 	if slot in ["upper", "lower"]:
 		v = Characters.body_piece(v)
-	return "%s-%s-%s" % [role, slot, v]
+	return "%s-%s-%s" % [role, slot, v.replace(":", "_")]
 
 
 # The whole outfit a set picture shows: the head, the pieces drawn under it, the head's own crown (else the team's
@@ -99,9 +111,20 @@ static func swap_outfit(role: String, slot: String, value: String) -> Dictionary
 	return set_outfit(role, Characters.with_body(Characters.classic_outfit(role), slot, value, role))
 
 
+# Which of a skin color's pictures is what it looks like with this head on.
+static func skin_slot(head: String) -> String:
+	return "skinlight" if head in SKIN_LIGHT else "skin"
+
+
 # The outfit a piece's own picture is drawn from (the piece is shown alone): its own outfit; a crown on the outfit
-# that brings it, or the team's default head.
+# that brings it, or the team's default head; a skin color ("skin" or "skinlight": skin_slot) on SKIN_HEAD, and
+# its "card" says which of the two it is.
 static func piece_outfit(role: String, slot: String, value: String) -> Dictionary:
+	if slot.begins_with("skin"):
+		var worn := swap_outfit(role, "head", SKIN_HEAD[role])
+		worn["skin"] = value
+		worn["card"] = slot
+		return worn
 	if slot != "crown":
 		return swap_outfit(role, slot, value)
 	for t in Characters.tall_names(role) + Characters._tall_all(role):
@@ -130,6 +153,10 @@ static func jobs() -> Array:
 				var whole := swap_outfit(role, slot, v)
 				_job(out, item_id(role, slot, v), role, whole, slot)
 				_job(out, set_id(role, whole), role, whole, "all")
+		for o in Characters.options("skin", role):
+			if str(o[0]) != "natural" and not SaraSet.accepts("skin", o[0], role):
+				for slot in ["skin", "skinlight"]:
+					_job(out, item_id(role, slot, o[0]), role, piece_outfit(role, slot, str(o[0])), "head")
 		for m in Characters.matching_sets(role):
 			if SaraSet.worn(m[1]) or not Characters.is_tall(str(m[1]["head"])):
 				continue
@@ -240,6 +267,12 @@ static func source_hash(j: Dictionary) -> String:
 		all.append("reshot %d" % RESHOT[j["id"]])
 	if role == "demon" and show in ["upper", "all"]:
 		all.append("wings open")   # (Dec 20: outfit_thumbs.gd shoot)
+	var skin := str(o.get("skin", "natural"))
+	if skin != "natural":   # (a skin color's card: the color itself, and for one that moves how it does)
+		all.append("%s %s %s" % [o.get("card", "skin"), skin, Characters.skin_hex_of(skin)])
+		if SkinCycle.is_cycle(skin):
+			for c in ["PERIOD", "EMBER_PERIOD", "colour"]:
+				all.append(_chunk(_source(SKIN_CYCLE_PATH), c))
 	for n in names:
 		all.append(n)
 		all.append(_source(n))
@@ -304,6 +337,7 @@ static func build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 
 
 static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
+	var light: bool = outfit.get("card", "") == "skinlight"
 	outfit = Characters.clean_outfit(outfit, role)
 	var head := str(outfit["head"])
 	if not Characters.is_tall(head):
@@ -326,6 +360,9 @@ static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 		ps[slot] = C.tall_script(head if slot == "head" else C._piece_on(str(outfit[slot]), head))
 	var s = ps["head"]
 	var skin_col: String = C.skin_hex_of(str(outfit["skin"]))
+	var moves := SkinCycle.is_cycle(str(outfit["skin"]))
+	if light and skin_col != "" and not moves:   # (SKIN_HEAD's shaders make a color linear twice: handed over the other way first, it comes out as it is)
+		skin_col = "#" + Color(skin_col).linear_to_srgb().to_html(false)
 	var natural: String = skin_col if skin_col != "" else C._natural_skin(s)
 	var before := []
 	for slot in C.BODY_SLOTS:
@@ -350,6 +387,10 @@ static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 	rig.tall_body = ps["lower"]
 	rig.setup(base.find_children("*", "AnimationPlayer", true, false)[0], wings, role)
 	rig.set_meta("wupper", C.body_piece(str(outfit["upper"])))
+	SkinCycle.dress(rig, str(outfit["skin"]))
+	if light and moves:
+		for d in rig.get_node("SkinCycle").drive:
+			d[2] = "srgb" if d[2] == "raw" else d[2]
 	show_only(rig, show)
 	return rig
 

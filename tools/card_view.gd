@@ -1,5 +1,5 @@
 # Sheets of the cards whose pictures reach furthest over their frames, for every kind of card there is (card_frame.gd): the
-# Wardrobe's tabs, the voucher's choices, "My pieces" and the shrine's looks. Four rows each: as they were (the picture over
+# Wardrobe's tabs, the voucher's choices, the Inventory and the shrine's looks. Four rows each: as they were (the picture over
 # the frame), as they are now, and both again for a card that is picked. It also counts, dot by dot, what of a picture lies on
 # its frame in each state (hovered too): now that has to be 0.
 #   tools\render_hidden.ps1 -s res://tools/card_view.gd '--' --out=C:/x/cards [--kinds=head,upper,voucher,shrine] [--each=3]
