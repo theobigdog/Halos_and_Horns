@@ -3,6 +3,7 @@ extends RefCounted
 
 const Pen = preload("res://scripts/yard_sale_pen.gd")
 const S = preload("res://scripts/beach_pieces_shaders.gd")
+const TreeHouses = preload("res://scripts/tree_house_looks.gd")
 
 const WHITE := Color(0.95, 0.94, 0.90)
 const INK := Color(0.10, 0.10, 0.14)
@@ -22,7 +23,9 @@ const GARAGES := [[Color(0.93, 0.92, 0.87), Color(0.78, 0.17, 0.14), Color(0.97,
 static func draw(k: Pen, kind: String, look: int) -> void:
 	match kind:
 		"yard_garage": _garage(k, GARAGES[look % 4], look >= 4)
-		"tree_house": _tree_house(k)
+		"tree_house":
+			if look == 0: _tree_house(k)
+			else: TreeHouses.draw(k, look - 1)
 		"tube_man": _tube_man(k, look)
 
 
