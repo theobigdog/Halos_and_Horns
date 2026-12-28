@@ -329,6 +329,15 @@ func _own_roads() -> void:
 	# none of its own: the three it was drawn for, as before
 	var none: Array = Roads.leaving([_road(0, 0), _road(0, 9)], 52.0, Haven.RING)
 	check(none.is_empty(), "a map whose roads all stay inside has none that leave")
+	# far more road than any map has room for, all of it at the edge: at most six are carried on, and nobody waits for it
+	var heap := []
+	for i in 40:
+		heap.append({"type": "model", "model": "city/road_junction", "pos": [-30.0 + i * 0.01, 0.0, 27.0 + i * 0.01], "size": [0.1, 0.1, 0.1], "repeat": 40, "repeat2": 40})
+	var full: Dictionary = MapData.clean({"backdrop": "haven", "size": 28.0, "pieces": heap})
+	var t0 := Time.get_ticks_msec()
+	var few: Array = Roads.leaving(full["pieces"], 28.0, Haven.RING)
+	var took := Time.get_ticks_msec() - t0
+	check(few.size() <= Roads.MOST and took < 3000, "a map with 64,000 road tiles in a heap at its edge loads as well (%d roads, %d ms)" % [few.size(), took])
 	Graphics.quality = 2
 	var a: Node3D = Backdrop.make("haven", 52.0, "a map")
 	var b: Node3D = Backdrop.make("haven", 52.0, "a map", 0.0, Color.WHITE, null, false, [_road(0, 0), _road(0, 9)])

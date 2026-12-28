@@ -28,6 +28,8 @@ const WALKED := ["sidewalk", "concrete", "paving", "crazy", "cobbles", "pavers",
 const MOST := 6            # roads carried on
 const APART := 21.0        # their gates' middles are at least this far from each other: a pier's width and a bit
 const SHORT := 1.5         # a road that stops this close to the edge still leaves
+const MOST_TILES := 3000   # a map's road tiles looked at (a town over the whole of the largest map has 2,000)
+const MOST_ENDS := 600     # ...and those of their ends that lie out at the edge
 
 
 static func leaving(pieces: Array, half: float, ring: float) -> Array:
@@ -47,6 +49,8 @@ static func leaving(pieces: Array, half: float, ring: float) -> Array:
 		var col = Color(str(p["color"])) if p.has("color") else null
 		for i in maxi(int(p.get("repeat", 1)), 1):
 			for j in maxi(int(p.get("repeat2", 1)), 1):
+				if tiles.size() >= MOST_TILES:
+					break
 				var o := step * i + step2 * j
 				var mid := Vector2(pos.x, pos.z) + Vector2(o.x, o.z).rotated(turn)
 				var t := [mid, Vector2(City.HALF * sc.x, 0).rotated(turn), Vector2(0, City.HALF * sc.z).rotated(turn), col, pos.y, sc.y]
@@ -58,19 +62,22 @@ static func leaving(pieces: Array, half: float, ring: float) -> Array:
 					else:
 						ends.append([t, mid + arm, arm.normalized(), City.HALF * sc.x])
 	var found := []
+	var looked := 0
 	for e: Array in ends:
 		var at: Vector2 = e[1]
 		var dir: Vector2 = e[2]
 		var gone := _past(at, half)
 		if gone < -SHORT or gone > ring - 8.0 or dir.dot(_wall(at)) < 0.5:
 			continue
+		looked += 1
+		if looked > MOST_ENDS:
+			break
 		if tiles.any(func(t: Array) -> bool: return t[0] != e[0][0] and _on(t, at + dir)):
 			continue   # (the next tile takes it on)
 		if found.any(func(f: Dictionary) -> bool: return (f["at"] as Vector2).distance_to(at) < 2.0):
 			continue
 		var x := _across(dir)
-		found.append({"at": at, "dir": dir, "x": x, "w": e[3], "y": e[0][4], "tall": e[0][5], "tint": e[0][3], "lane": -1,
-				"walks": _walks(pieces, at, dir, x, e[3], half)})
+		found.append({"at": at, "dir": dir, "x": x, "w": e[3], "y": e[0][4], "tall": e[0][5], "tint": e[0][3], "lane": -1})
 	var told := drawn_for(half)
 	for f: Dictionary in found:
 		for l: Dictionary in told:
@@ -82,6 +89,7 @@ static func leaving(pieces: Array, half: float, ring: float) -> Array:
 		var g: Vector2 = f["at"] + f["dir"] * (ring - _past(f["at"], half)) / (f["dir"] as Vector2).dot(_wall(f["at"]))
 		if out.size() < MOST and not out.any(func(o: Dictionary) -> bool: return g.distance_to(o["g"]) < APART):
 			f["g"] = g
+			f["walks"] = _walks(pieces, f["at"], f["dir"], f["x"], f["w"], half)
 			out.append(finish(f))
 	return out
 
