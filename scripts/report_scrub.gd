@@ -150,6 +150,15 @@ const ROWS := [
 	"[relay] back in room {c}, nothing lost",
 	"[relay] {t}, room {c}, {t}",
 	"[relay] {t}, room , {t}",
+	"[steam] this game stood still for {n} s (Steam kept the line up)",
+	"[steam] room open (by address, no lobby)",
+	"[steam] room open",
+	"[steam] no game: {t}",
+	# (the {x}: what the other end gave as its reason, in its own words)
+	"[steam] closed ({n} {x}): joined, room {c}, connected {t}",
+	"[steam] closed ({n} {x}): joined, room , connected {t}",
+	"[steam] couldn't set {n} to {n}",
+	"[steam] the plugin at {x} didn't load ({n})",
 
 	"[creative] closing with unsaved changes: {t}",
 	"[creative] memory: {t}",

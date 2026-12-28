@@ -28,6 +28,7 @@ const OWN_WORDS := [
 	["[net] a player's connection was lost (", ["how"]],   # (left_how: its own words)
 	["[perf] ", ["d[\"why\"]", "Graphics.PRESET_NAMES[d[\"preset\"]]", "Graphics.PRESET_NAMES[preset]", "Graphics.PRESET_NAMES[to]"]],
 	["[updater] failed: ", ["reason"]],
+	["[steam] no game: ", ["why"]],   # (steam_peer.gd _fail: its own words)
 ]
 
 var main: Node
@@ -102,6 +103,8 @@ func _lines() -> void:
 	for want: Array in [
 			["[room] code KX4PZ", "[room] code (room code)"],
 			["WARNING: [relay] back in room KX4PZ, nothing lost", "WARNING: [relay] back in room (room code), nothing lost"],
+			["WARNING: [steam] closed (1002 Fennimore Dask): joined, room KX4PZ, connected 66 s, quiet for 20 ms before", "WARNING: [steam] closed (1002 (left out)): joined, room (room code), connected 66 s, quiet for 20 ms before"],
+			["WARNING: [steam] the plugin at C:/Users/Gertrude Snodgrass/steam/steam.gdextension didn't load (2)", "WARNING: [steam] the plugin at (left out) didn't load (2)"],
 			["[net] map: Battleground (1.2 s)", "[net] map: Battleground (1.2 s)"],
 			["[net] map: Aunt Petunia's Attic (1.2 s)", "[net] map: %s (1.2 s)" % Scrub.MAP],
 			["[host] vote for the next map: Cloud Nine, Aunt Petunia's Attic", "[host] vote for the next map: Cloud Nine, %s" % Scrub.MAP],
