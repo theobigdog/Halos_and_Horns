@@ -646,7 +646,7 @@ varying vec2 u2;
 const vec3 HEAD = vec3(-0.261, 2.104, 0.088);
 const vec3 NECK = vec3(-0.2555, 2.042, 0.044);
 const vec3 GEM = vec3(-0.246, 2.012, 0.108);
-// (its halo: theo_angel_cat.gd HALO, HALO_R, its tilt and stones)
+// (its ring of light: where theo_angel_cat.gd puts it, its radius, tilt and how many stones)
 const vec3 RING_C = vec3(-0.2597, 2.2398, 0.0960);
 const float RING_R = 0.072;
 const float RING_TILT = 0.3;

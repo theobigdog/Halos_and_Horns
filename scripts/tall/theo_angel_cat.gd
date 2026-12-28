@@ -220,7 +220,7 @@ static func _mesh() -> ArrayMesh:
 	var T := Q.frame(gem, Vector3(fr.x, 0.22, fr.z))
 	T.basis = T.basis * Basis.from_scale(Vector3(0.0125, 0.0165, 1.0))
 	Q.lathe(b, T, [[0.0, -0.007], [1.0, -0.001], [0.93, 0.0035], [0.5, 0.0085], [0.0, 0.0085]], 4, true)
-	# ---- its halo
+	# ---- its halo (the shader has its middle, radius, tilt and stones too: RING_C ...)
 	Halo.ring(b, _h(Vector3(0, 0.136, 0.0)), 0.072, 0.0021, 6, 0.0092, 0.3, 28, 3, P_LIGHT)
 	_cache["mesh"] = b.commit_rigid()
 	return _cache["mesh"]
