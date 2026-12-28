@@ -1,7 +1,7 @@
 # The coil of rope (medieval_props.gd "med_rope"), wound anew on Dec 27 from a picture: a neat drum of laid three-strand hemp, six turns
 # high, every turn stepping up onto the next at one place, and its end coming out of the middle, over the rim and curling off along the
 # floor. The top turn and the loose end have their three strands in the mesh; the wall's and the inside's are the shader's, the same
-# strands at the same pitch. Two parts: "x_laid" lies still, "x_laid:End" is what E flicks, hinged on the rim (medieval_props.gd m_uncoil).
+# strands at the same pitch. Two parts: "r_laid" lies still, "r_laid:End" is what E flicks, hinged on the rim (medieval_props.gd m_uncoil).
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
@@ -31,7 +31,7 @@ static func material() -> ShaderMaterial:
 
 
 static func build(k: Dictionary) -> void:
-	var st := FK.s(k, "x_laid")
+	var st := FK.s(k, "r_laid")
 	_wall(st, OUT, 1.0, 56, 4)
 	_wall(st, OUT - STEP * 2.0, -1.0, 36, 4)
 	var top := R + STEP * (TURNS - 1)
@@ -58,7 +58,7 @@ static func build(k: Dictionary) -> void:
 	k["@End"] = line[cut]
 	var far := _frames(line)
 	_strands(st, line, far, 0, cut + 1, Vector3.ZERO, 0.0)
-	var en := FK.s(k, "x_laid:End")
+	var en := FK.s(k, "r_laid:End")
 	_strands(en, line, far, cut - 1, line.size() - 1, line[cut], 0.0)
 	_whipped(en, line, far, line[cut])
 
