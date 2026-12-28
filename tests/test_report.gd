@@ -29,6 +29,7 @@ const OWN_WORDS := [
 	["[perf] ", ["d[\"why\"]", "Graphics.PRESET_NAMES[d[\"preset\"]]", "Graphics.PRESET_NAMES[preset]", "Graphics.PRESET_NAMES[to]"]],
 	["[updater] failed: ", ["reason"]],
 	["[steam] no game: ", ["why"]],   # (steam_peer.gd _fail: its own words)
+	["[host] somebody who hadn't joined yet was put out: ", ["what"]],   # (room_limits.gd came, was_read: its own words)
 ]
 
 var main: Node
