@@ -651,6 +651,7 @@ func _creative() -> void:
 	var D = load("res://scripts/blanket_props_drape.gd")
 	var size: Vector2 = HB.Blankets.cloth_size(Vector3.ONE)
 	var many: int = ed.map["pieces"].size()
+	ed._synced = ed._shared_view(ed.map)      # (as when building together starts)
 	var t0 := Time.get_ticks_msec()
 	ed.apply_remote([{"o": "put", "id": "far1", "p": {"id": "far1", "type": "building", "kind": "blanket", "pos": [8, 0, 8], "drape": D._head(size) + "\u6f22".repeat(hung.length() - D._head(size).length())}},
 			{"o": "put", "id": "far2", "p": {"id": "far2", "type": "building", "kind": "blanket", "pos": [-8, 0, 8], "drape": hung}},
