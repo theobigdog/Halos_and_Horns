@@ -46,7 +46,7 @@ static func build(k: Dictionary) -> void:
 	for e: Array in [[4.05, 0.296, R + STEP * 2.0], [3.7, 0.284, 0.107], [3.25, 0.262, 0.142], [2.75, 0.260, 0.186], [2.25, 0.264, 0.216], [1.85, 0.285, over - 0.004], [1.55, 0.325, over + 0.003], [RIM, OUT, over]]:
 		inside.append(Vector3(cos(e[0]) * e[1], e[2], sin(e[0]) * e[1]))
 	var out := [Vector3(cos(RIM) * OUT, over, sin(RIM) * OUT)]
-	for p: Vector3 in [Vector3(0.166, 0.186, 0.418), Vector3(0.215, 0.092, 0.462), Vector3(0.268, 0.0265, 0.505), Vector3(0.335, R, 0.552), Vector3(0.412, R, 0.577), Vector3(0.478, R, 0.553), Vector3(0.514, R, 0.492), Vector3(0.505, R, 0.424), Vector3(0.463, R, 0.387)]:
+	for p: Vector3 in [Vector3(0.166, 0.186, 0.418), Vector3(0.215, 0.092, 0.462), Vector3(0.268, 0.0265, 0.505), Vector3(0.335, R, 0.566), Vector3(0.412, R, 0.5955), Vector3(0.478, R, 0.566), Vector3(0.514, R, 0.492), Vector3(0.505, R, 0.424), Vector3(0.463, R, 0.387)]:
 		out.append(p)
 	# one line, cut at the rim: its strands run on through the cut
 	var line := _even(inside + out.slice(1), LAY / FINE)
