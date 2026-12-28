@@ -942,7 +942,7 @@ static var _plate_spots := {}    # cache key -> that list
 # Keyboard characters only, single spaces, at most PLATE_MAX of them.
 static func clean_plate(t: String) -> String:
 	var out := ""
-	for ch in t.strip_edges():
+	for ch in t.strip_edges().substr(0, 200):      # (no more of it is looked at)
 		var u := ch.unicode_at(0)
 		if u >= 32 and u <= 126:
 			out += ch

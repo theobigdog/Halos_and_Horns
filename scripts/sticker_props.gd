@@ -85,8 +85,13 @@ static func clean(p: Dictionary, c: Dictionary) -> void:
 		c["stamp"] = p["stamp"]
 
 
+# (without the small colored pictures of a phone's keyboard: the font has no outline of those to cut out)
 static func _clean_words(t: String) -> String:
-	return load("res://scripts/town_fronts.gd").clean_sign(t)
+	var out := ""
+	for ch: String in load("res://scripts/town_fronts.gd").clean_sign(t):
+		if ch.unicode_at(0) < 0x1F000:
+			out += ch
+	return out.strip_edges()
 
 
 static func words_of(p: Dictionary) -> String:

@@ -27,6 +27,7 @@ const RUB := 0.8            # how well it holds on to what it lies on
 const FIRST := 35           # the text's letters: from here on, 90 of them, without the backslash
 const LETTERS := 90
 const FAR := 16.0
+const ROOM := 2.0           # no point of it is farther from its middle than this many times the cloth corner to corner
 
 
 # ---------------------------------------------------------------- text and back
@@ -88,15 +89,20 @@ static func _before(had: PackedVector3Array, i: int, j: int, n: Vector2i, d: Vec
 	return Vector3.ZERO
 
 
-# The points again, or none if this isn't one of a cloth this size.
+# The points again, or none if this isn't one of a cloth this size: exactly as many letters, all of them ours, nothing blown up past
+# what a cloth can reach.
 static func unpack(text: String, d: Vector2) -> PackedVector3Array:
 	var none := PackedVector3Array()
 	var head := _head(d)
 	var n := points(d)
-	if not text.begins_with(head) or text.length() != head.length() + n.x * n.y * 3 + 3:
+	var many := n.x * n.y * 3 + 3
+	if not text.begins_with(head) or text.length() != head.length() + many:
 		return none
-	var raw := text.substr(head.length()).to_ascii_buffer()
+	var raw := text.substr(head.length()).to_utf8_buffer()
+	if raw.size() != many:      # (a letter from another alphabet takes more than one byte)
+		return none
 	var span := _span(d, n)
+	var room := pow(d.length() * ROOM, 2.0)
 	var had := PackedVector3Array()
 	had.resize(n.x * n.y)
 	for j in n.y:
@@ -114,12 +120,14 @@ static func unpack(text: String, d: Vector2) -> PackedVector3Array:
 				if q < 0:
 					return none
 				from[a] += (float(q) / (LETTERS - 1) - 0.5) * span * 2.0
+			if from.length_squared() > room:
+				return none
 			had[k] = from
 	return had
 
 
 static func clean(v, d: Vector2) -> String:
-	return v if typeof(v) == TYPE_STRING and v.length() < MOST_POINTS * 4 + 400 and not unpack(v, d).is_empty() else ""
+	return v if typeof(v) == TYPE_STRING and not unpack(v, d).is_empty() else ""
 
 
 # ---------------------------------------------------------------- the mesh of it

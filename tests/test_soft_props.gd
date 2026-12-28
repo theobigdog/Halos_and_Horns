@@ -25,7 +25,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	for part: Array in [["pickle", _pickle], ["rope", _rope], ["blankets", _blankets], ["drape", _drape], ["stickers", _stickers], ["flowers", _flowers], ["creative", _creative]]:
+	for part: Array in [["pickle", _pickle], ["rope", _rope], ["blankets", _blankets], ["drape", _drape], ["stickers", _stickers], ["strangers", _strangers], ["flowers", _flowers], ["creative", _creative]]:
 		if only == "" or only == part[0]:
 			await (part[1] as Callable).call()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
@@ -381,6 +381,88 @@ func _sign_max() -> int:
 	return load("res://scripts/town_fronts.gd").SIGN_MAX
 
 
+# ---------------------------------------------------------------- what a stranger's map, or a friend building along, may say of them
+
+func _lying_flat(D: GDScript, d: Vector2) -> String:
+	var n: Vector2i = D.points(d)
+	var at := PackedVector3Array()
+	for j in n.y:
+		for i in n.x:
+			at.append(Vector3(d.x * (float(i) / (n.x - 1) - 0.5), 0.0, d.y * (float(j) / (n.y - 1) - 0.5)))
+	return D.pack(at, d)
+
+
+func _said(kind: String, more: Dictionary) -> Dictionary:
+	return MapData.clean_piece({"type": "building", "kind": kind, "pos": [0, 1, 0]}.merged(more))
+
+
+func _strangers() -> void:
+	var D = load("res://scripts/blanket_props_drape.gd")
+	var S := HB.Stickers
+	var d: Vector2 = HB.Blankets.cloth_size(Vector3.ONE)
+	var good := _lying_flat(D, d)
+	var head: String = D._head(d)
+	var many := good.length() - head.length()
+	check(_said("blanket", {"drape": good}).get("drape") == good, "a cloth that hangs as one can is kept (%d letters)" % good.length())
+	# as many letters as there should be, but not ours: out at once
+	var t0 := Time.get_ticks_msec()
+	var kept := []
+	for c: int in [0xe9, 0x6f22, 0x200f, 0xffff, 0x1f600]:
+		if _said("blanket", {"drape": head + char(c).repeat(many)}).has("drape") or _said("blanket", {"drape": good.substr(0, good.length() - 1) + char(c)}).has("drape"):
+			kept.append(c)
+	var took := Time.get_ticks_msec() - t0
+	check(kept.is_empty() and took < 1500, "letters that aren't of its alphabet are no cloth, and are found out at once (%d ms, kept %s)" % [took, kept])
+	# one blown up: every step as far as a letter can say
+	kept = []
+	for way: Vector3i in [Vector3i(0, 0, 0), Vector3i(89, 89, 89), Vector3i(45, 89, 45), Vector3i(89, 45, 0)]:
+		var step := char(D._letter(way.x)) + char(D._letter(way.y)) + char(D._letter(way.z))
+		if _said("blanket", {"drape": head + good.substr(head.length(), 6) + step.repeat((many - 6) / 3)}).has("drape"):
+			kept.append(way)
+	if _said("blanket", {"drape": head + "}".repeat(6) + good.substr(head.length() + 6)}).has("drape"):
+		kept.append("its first point far away")
+	check(kept.is_empty(), "nor is one blown up past what a cloth of its size can reach, or far from its place %s" % [kept])
+	# (and a very long, narrow one, which has the most points of all, is still kept)
+	var runner := _lying_flat(D, HB.Blankets.cloth_size(Vector3(10, 1, 0.1)))
+	check(_said("blanket", {"size": [10, 1, 0.1], "drape": runner}).get("drape") == runner, "a runner 20 m long keeps how it hangs (%d letters)" % runner.length())
+	# the wrong sort of thing, and numbers that are none
+	var ok := true
+	for v in [null, 5, -1.5, true, [], {}, [good], {"a": good}, NAN, INF, -INF, 1e300, "", head, good + "!", good.substr(1)]:
+		var a := _said("blanket", {"drape": v, "lie": v, "look": v, "size": v, "pos": v, "rot": v})
+		var b := _said("sticker", {"sign": v, "stamp": v, "color": v, "look": v, "size": [v, v, v], "pos": [v, 0, v]})
+		ok = ok and a.get("kind") == "blanket" and not a.has("drape") and not a.has("lie") and a["look"] >= 0 and a["look"] < HB.Blankets.looks("blanket").size() and MapData.vec(a["pos"]).is_finite()
+		ok = ok and b.get("kind") == "sticker" and not b.has("stamp") and not b.has("color") and b["look"] >= 0 and b["look"] < 4 and MapData.vec(b["pos"]).is_finite() and str(b.get("sign", "")).length() <= _sign_max()
+		if b.has("size"):
+			ok = ok and MapData.vec(b["size"]).is_finite() and b["size"].max() <= 10.0
+	check(ok, "words where a number goes, numbers where words go, no number at all: a blanket and a sticker all the same")
+	# a book where a few words go
+	var TF = load("res://scripts/town_fronts.gd")
+	var HS = load("res://scripts/house_shop.gd")
+	var VH = load("res://scripts/vehicles.gd")
+	var book := "x y ".repeat(75000)
+	t0 = Time.get_ticks_msec()
+	var says: String = _said("sticker", {"sign": book})["sign"]
+	ok = says == "x y x y x y x y x" and TF.clean_streets(book + "|" + book) != "" and HS.clean_sign(book) != "" and VH.clean_plate(book) != ""
+	took = Time.get_ticks_msec() - t0
+	check(ok and took < 1500, "a whole book on a sticker, a shop, a street sign, a number plate: only its first letters are read (%d ms)" % took)
+	# letters nobody can cut out of paper, and marks that show nothing
+	var face := char(0x1f600)
+	check(_said("sticker", {"sign": "hi " + face.repeat(9) + " you"})["sign"] == "hi  you" and _said("sticker", {"sign": face.repeat(18)})["sign"] == "", "a phone's little faces are left off, the words stay")
+	var bad := []
+	for words: String in ["|||||", "| |", "\u200b\u200e\u202e", "\u0301\u0301", "\ufffd", "a b c d e f g h i", "\u6f22\u5b57 \u6f22", "\ufdfa\ufdfa\ufdfa\ufdfa\ufdfa\ufdfa\ufdfa\ufdfa\ufdfa"]:
+		for look in 4:
+			var n: Node3D = HB.make("sticker", look)
+			n.scale = Vector3(10, 0.1, 1) if look % 2 == 0 else Vector3(0.1, 10, 1)
+			S.set_up(n, _said("sticker", {"look": look, "sign": words, "stamp": "paw"}))
+			var p: PackedVector3Array = (n.get_node("Paper") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var far := 0.0
+			for q in p:
+				far = maxf(far, q.length()) if q.is_finite() else INF
+			if p.is_empty() or p.size() > 14000 * 3 or far > 3.0:
+				bad.append([words, look, p.size() / 3, far])
+			n.free()
+	check(bad.is_empty(), "odd marks and foreign letters make a small flat sticker like any other %s" % [bad])
+
+
 # ...and over other shapes: nothing shows through, no thread much longer than it is
 func _drape_shapes(D: GDScript, d: Vector2) -> void:
 	for it: Array in [["a crate, turned", 1.35, [[Vector3(0.8, 0.8, 0.8), Vector3(8, 0.4, 0)]]], ["a small one off its middle", 1.35, [[Vector3(0.6, 0.6, 0.6), Vector3(8.35, 0.3, 0.2)]]],
@@ -565,6 +647,17 @@ func _creative() -> void:
 	ed.drag = ""
 	facing = (ed.nodes[s] as Node3D).global_transform.basis.z
 	check(facing.dot(Vector3.RIGHT) > 0.98 and ed.piece(s)["pos"][0] > 4.2 and ed.piece(s)["pos"][0] < 4.7, "dragged round the corner it lies flat on the other side (x %.3f)" % ed.piece(s)["pos"][0])
+	# from somebody building along: what isn't a cloth comes in as a plain blanket, a real one hangs here too
+	var D = load("res://scripts/blanket_props_drape.gd")
+	var size: Vector2 = HB.Blankets.cloth_size(Vector3.ONE)
+	var many: int = ed.map["pieces"].size()
+	var t0 := Time.get_ticks_msec()
+	ed.apply_remote([{"o": "put", "id": "far1", "p": {"id": "far1", "type": "building", "kind": "blanket", "pos": [8, 0, 8], "drape": D._head(size) + "\u6f22".repeat(hung.length() - D._head(size).length())}},
+			{"o": "put", "id": "far2", "p": {"id": "far2", "type": "building", "kind": "blanket", "pos": [-8, 0, 8], "drape": hung}},
+			{"o": "put", "id": "far3", "p": {"id": "far3", "type": "building", "kind": "sticker", "pos": [-8, 1, 8], "sign": "x".repeat(150000), "look": "one", "stamp": 7}}])
+	var took := Time.get_ticks_msec() - t0
+	check(ed.map["pieces"].size() == many + 3 and not ed.piece(many).has("drape") and ed.piece(many + 1).get("drape") == hung and ed.piece(many + 2)["sign"].length() == _sign_max() and took < 1500,
+			"a friend's edits are read the same way, without a halt (%d ms)" % took)
 	# a flower prop's color
 	var pot: int = ed.place("prop:flower_pot_geraniums", Vector3(-2, 0, 2))
 	ed.placing = ""
