@@ -92,7 +92,6 @@ const ROWS := [
 	"[host] {p} left ({t})",
 	"[host] {p} left",
 	"[host] most from any player so far: {t}",
-	"[host] a player's messages take long to read (nothing is done about it yet)",
 	"[host] somebody who hadn't joined yet was put out: {t}",
 	"[host] {p} is silenced",
 	"[host] {p} may chat again",

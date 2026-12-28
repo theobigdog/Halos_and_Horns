@@ -556,8 +556,28 @@ func _numbers() -> void:
 	var n := 0
 	while l.was_read(2, 8000, 40000, 0) == "":
 		n += 1
-	check(n == 50, "2 s of reading at once is allowed (%d messages of 40 ms)" % n)
+	check(n == 6, "a quarter of a second of reading at once is allowed (%d messages of 40 ms)" % n)
 	check(l.was_read(2, 8000, 40000, 30000) == "", "...and forgotten after a while")
+	l = Limits.new()
+	l.let_in(2)
+	var s := 0
+	while s < 60 and l.was_read(2, 8000, 40000, s * 1000) == "":   # (40 ms of every second)
+		s += 1
+	check(s < 60, "...and 40 ms of every second is too much for playing (after %d s)" % s)
+	# Whoever may build sends whole pieces of a map: far more for them, and for some time after.
+	l = Limits.new()
+	l.let_in(2)
+	l.may_build(2, 0)
+	n = 0
+	while l.was_read(2, 8000, 40000, 0) == "":
+		n += 1
+	check(n == 50, "2 s of it for whoever may build (%d messages of 40 ms)" % n)
+	l.may_build(2, 0)
+	check(l.was_read(2, 8000, 40000, Limits.BUILD_AFTER_MS + 1) == "", "...and what they built is forgotten once they only play")
+	n = 1
+	while l.was_read(2, 8000, 40000, Limits.BUILD_AFTER_MS + 1) == "":
+		n += 1
+	check(n == 6, "...when they get as much as everybody (%d messages)" % n)
 	# Turns.
 	l = Limits.new()
 	l.let_in(2)

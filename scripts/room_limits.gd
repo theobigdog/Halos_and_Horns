@@ -22,10 +22,10 @@ const BUILD_AFTER_MS := 180000
 const NEW_MESSAGES := [20.0, 400.0]
 const NEW_BYTES := 24 * 1024            # in all
 
-# Reading, in ms.
-const READING := [100.0, 2000.0]
+# Reading, in ms. (With three over Steam on Dec 28 the most from anybody was 0.3 ms in one second. Building together wasn't tried.)
+const READING := [30.0, 250.0]
+const BUILD_READING := [100.0, 2000.0]
 const NEW_READING := [30.0, 40.0]       # for all who aren't in yet together: over it they wait, and nobody goes for it
-const NOTED := [30.0, 250.0]            # what READING may become: the log says who got there
 const USEC_FREE := 30.0                 # of each message: an ordinary one takes about 5 (Dec 27), and thousands may come at once
 const USEC_A_BYTE := 6.0                # counted at most: a hiccup of the host's PC is nobody's fault
 const A_PICTURE := 25.0                 # after so much in one picture...
@@ -38,8 +38,6 @@ class Use:
 	var messages := [0.0, 0]            # [what is in it, when that was so (msec)]: it runs out at so much a second
 	var bytes := [0.0, 0]
 	var reading := [0.0, 0]
-	var noted := [0.0, 0]
-	var noted_said := false
 	var in_all := 0
 	var waits := false                  # for the next picture
 	var second := [0, 0, 0, 0.0]        # [since (msec), messages, bytes, ms of reading]
@@ -108,10 +106,11 @@ func was_read(id: int, size: int, usec: int, t: int) -> String:
 	_this_second(u, t, 0, 0, ms)
 	if not u.let_in:
 		_add(_new, ms, NEW_READING, t)
-	if not _add(u.noted, ms, NOTED, t) and not u.noted_said:
-		u.noted_said = true
-		print("[host] a player's messages take long to read (nothing is done about it yet)")
-	return "" if _add(u.reading, ms, READING, t) else "messages that take too long to read"
+	return "" if _add(u.reading, ms, _reading(u, t), t) else "messages that take too long to read"
+
+
+static func _reading(u: Use, t: int) -> Array:
+	return BUILD_READING if t < u.build_till else READING
 
 
 func next_picture() -> void:
@@ -125,7 +124,7 @@ func waits(id: int, t: int) -> bool:
 	var u := of(id)
 	if not u.waits:
 		if u.let_in:
-			u.waits = picture >= A_PICTURE and _level(u.reading, READING[0], t) >= COSTLY
+			u.waits = picture >= A_PICTURE and _level(u.reading, _reading(u, t)[0], t) >= COSTLY
 		else:
 			u.waits = picture >= A_PICTURE or _level(_new, NEW_READING[0], t) >= NEW_READING[1]
 	return u.waits
