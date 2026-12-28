@@ -23,7 +23,7 @@ const HATCH := Vector2(1.1, 1.4)         # both teams: an angel is 0.70 m wide, 
 const VENT := Vector2(0.55, 0.85)        # demons only: 0.46 m wide, 0.70 crouched
 const BELT_Y := 0.6                      # a conveyor belt's top
 const BELT_X := 1.0                      # its two lanes, from the middle of the piece
-const BELT := Vector2(1.2, 1.4)          # an opening over a lane: both teams, crouching
+const BELT := Vector2(4.4, 2.1)          # one opening over both lanes: whoever rides there, out at the rail too, gets through upright (an angel is 0.7 x 1.7 m)
 const BELT_LOW := Vector2(0.55, 0.9)     # demons and small goods
 const BAY := 3.25                        # from column to column, from window to window
 const SILL := 2.2                        # high enough to look at the sky, not at the ground
@@ -92,6 +92,8 @@ static func holes(w: float, h: float, room: int, what: String) -> Array:
 		"belt", "belt_low":
 			var b := BELT if what == "belt" else BELT_LOW
 			var foot := BELT_Y - 0.004   # (the belt runs over the frame, not in one plane with it)
+			if what == "belt":   # (Dec 28: it was a hole of 1.2 x 1.4 m over each lane, and whoever didn't stand in the very middle and crouch stuck there)
+				return [[-b.x * 0.5, b.x * 0.5, BELT_Y - 0.1, BELT_Y + b.y, 0.0]]   # (its sill inside the belt, not across it)
 			return [[-BELT_X - b.x * 0.5, -BELT_X + b.x * 0.5, foot, BELT_Y + b.y, 0.0], [BELT_X - b.x * 0.5, BELT_X + b.x * 0.5, foot, BELT_Y + b.y, 0.0]]
 		"window", "arcade":
 			var out := []
@@ -369,7 +371,7 @@ static func _door(k: Dictionary, o: Array, room: int) -> void:
 		F.board(FK.s(k, "hr_paint"), Vector3(x, 0.32, z + 0.012), Vector3(0.09, 0.4, 0.026), Color(0.13, 0.13, 0.14, 1.0), 1, 0.008, 0.0)
 
 
-# Round a belt's two openings: gold where both teams fit, small dark steel where only a demon does; a short skirt of rubber at the top.
+# Round a belt's opening: gold where both teams fit, two small ones of dark steel where only a demon does; a short skirt of rubber at the top.
 static func _belt(k: Dictionary, hs: Array, both: bool) -> void:
 	var a := 0.09 if both else 0.055
 	var st := FK.s(k, "hr_gilt" if both else "hr_steel")
@@ -382,12 +384,14 @@ static func _belt(k: Dictionary, hs: Array, both: bool) -> void:
 		F.mitred(st, w + a * 2.0, h + a * 2.0, [[0.0, HT, al], [0.0, HT + 0.036, al], [0.008, HT + 0.044, al], [a - 0.008, HT + 0.044, al, true], [a, HT + 0.036, al], [a, -HT - 0.005, al, true], [a + 0.012, -HT - 0.005, al, true], [a + 0.012, -HT + 0.002, al, true]], col, xf)
 		if both:
 			for y: float in [-h * 0.5 - a * 0.5, h * 0.5 + a * 0.5]:
-				for x: float in [-w * 0.36, 0.0, w * 0.36]:
+				for i in 9:
+					var x := w * 0.115 * (i - 4)
 					F.screw(st, xf * Vector3(x, y, HT + 0.044), Vector3.BACK, 0.011, W.al(R.BRASS, 0.1), x * 9.0 + y)
 		var n := roundi(w / 0.09)
 		for i in n:   # (strips of rubber, too short to touch anybody)
 			var x: float = o[0] + 0.012 + (w - 0.024) * (i + 0.5) / n
-			F.board(FK.s(k, "hr_paint"), Vector3(x, o[3] - 0.055, 0.004 * (i % 2)), Vector3((w - 0.024) / n - 0.004, 0.1, 0.006), Color(0.12, 0.12, 0.13, 1.0), 1, 0.001, 0.0)
+			var long := 0.1 if not both else 0.24 + 0.012 * sin(i * 2.3)
+			F.board(FK.s(k, "hr_paint"), Vector3(x, o[3] - 0.005 - long * 0.5, 0.004 * (i % 2)), Vector3((w - 0.024) / n - 0.004, long, 0.006), Color(0.12, 0.12, 0.13, 1.0), 1, 0.001, 0.0)
 
 
 # An arched window: a ring of dressed stone with a gold line, a sill, a steel frame, thin bars, clear glass.
