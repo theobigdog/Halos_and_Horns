@@ -5,7 +5,7 @@
 # round at 4 m. Round it a ring of rooms: arms and armor, modern art, lost worlds; paintings west, everyday life east; gift shop, front hall
 # (the angels' start), store (the demons'). Every room has two ways in or more.
 # Hatches: BOTH teams, crouching, from the gift shop to the paintings and from the store to everyday life. Demons only, through the dark
-# vents: arms to modern art, into the dinosaur's plinth, and the passage behind the room sets.
+# vents: arms to modern art and into the dinosaur's plinth.
 # Rooms are shells of museum_pieces.gd (_shell); every wall between two rooms has a side of its own in each. Floor at 0.02.
 # do_not_touch_cut is the same map without its ceilings and upper walls, for a look from above. Every place and number is a first guess.
 # Not used by the game.
@@ -382,28 +382,26 @@ func _panel(x: float, z: float, w: float, room: int, h := 3.2) -> void:
 	k.take(x, z, w, 0.5, 0.0, "a panel")
 
 
-# Four rooms of long ago (last Tuesday), open to the visitors, along the east wall; behind them a passage 0.55 m wide: demons only.
+# Four rooms of long ago (last Tuesday), open to the visitors, along the east wall. Neighbors share the wall between them, and the room's own wall
+# is the back of all four: no gap anywhere (Dec 28: each had three walls to itself, with 0.3 m of nothing between two and 0.55 m behind).
+const SETS_BACK := 25.845        # the face of the room's east wall
+const SET_DEEP := 3.4
+
 func _everyday() -> void:
-	var back := 25.84 - 0.55 - 0.16      # the sets' back walls: the passage between them and the room's wall
+	for i in 5:
+		var z := -10.0 + 5.0 * i
+		for yaw: float in [0.0, 180.0]:   # (back to back, and 2 cm into the wall behind)
+			k.b("mu_wall", SETS_BACK + 0.02 - SET_DEEP * 0.5, z + (0.0752 if yaw == 0.0 else -0.0752), yaw, {"loose": true, "look": HOME, "size": [snappedf(SET_DEEP / 3.0, 0.0001), 0.9333, 1.0]})
+		k.take(SETS_BACK - SET_DEEP * 0.5, z, SET_DEEP, 0.4, 0.0, "a set's side")
+	var back := SETS_BACK + 0.155        # (what stands in them is counted from here)
 	for i in 4:
 		var z := -7.5 + 5.0 * i
-		_across(back, z, 4.4, 270)
-		for sg: float in [-1.0, 1.0]:   # its sides, 3.4 m deep
-			for yaw: float in [0.0, 180.0]:
-				k.b("mu_wall", back - 1.7, z + sg * 2.2 + (0.08 if yaw == 0.0 else -0.08), yaw, {"loose": true, "look": HOME, "size": [1.1333, 0.9333, 1.0]})
-			k.take(back - 1.7, z + sg * 2.2, 3.4, 0.4, 0.0, "a set's side")
 		k.light(back - 1.8, F + 2.3, z, WARM, 4.4, 1.1)
 		rope(back - 3.9, z - 0.95, back - 3.9, z + 0.95)   # (a way in on either side of it)
 	S("furniture/couch", back - 1.0, -7.5, 270)
 	S("restaurant/fridge_A", back - 1.2, -3.6, 270)
 	S("furniture/bed_single_A", back - 1.5, 2.5, 270)
 	S("furniture/armchair", back - 1.2, 7.5, 250)
-
-
-func _across(x: float, z: float, w: float, yaw: float) -> void:   # a set's back wall, papered on both sides
-	for y: float in [yaw, fposmod(yaw + 180.0, 360.0)]:
-		k.b("mu_wall", x + (0.08 if y == 90.0 else -0.08), z, y, {"loose": true, "look": HOME, "size": [snappedf(w / 3.0, 0.0001), 0.9333, 1.0]})
-	k.take(x, z, 0.4, w, 0.0, "a set's back")
 
 
 func _shop() -> void:
@@ -683,17 +681,17 @@ func _c_lost() -> void:
 
 
 func _c_everyday() -> void:
-	var b := 25.84 - 0.55 - 0.16
+	var b := SETS_BACK + 0.155
 	_group([
 		# last Tuesday's sitting room
-		["furniture/armchair", b - 2.3, -6.13, 180], ["furniture/table_low", b - 2.25, -7.68, 90], ["furniture/lamp_standing", b - 0.65, -9.05, 0], ["furniture/book_set", b - 2.2, -7.2, 80, FORM],
+		["furniture/armchair", b - 2.3, -5.9, 180], ["furniture/table_low", b - 2.25, -7.68, 90], ["furniture/lamp_standing", b - 0.65, -9.3, 0], ["furniture/book_set", b - 2.2, -7.2, 80, FORM],
 		# the kitchen
 		["restaurant/oven", b - 1.1, -1.35, 270], ["restaurant/table_round_A_small", b - 2.75, -2.5, 0], ["restaurant/chair_A", b - 2.8, -3.45, 0], ["restaurant/chair_A", b - 2.8, -1.5, 180], ["restaurant/plate_small", b - 2.85, -2.7, 0, TABLE], ["restaurant/ketchup", b - 2.5, -2.25, 0, TABLE],
 		# the bedroom
-		["furniture/cabinet_small", b - 0.62, 1.0, 270], ["furniture/lamp_table", b - 0.62, 1.0, 0, TABLE, 0.8], ["furniture/cabinet_medium", b - 2.4, 4.05, 180], ["books", b - 2.8, 4.05, 170, TABLE],
-		["plush_raccoon", b - 0.6, 3.7, 240],
+		["furniture/cabinet_small", b - 0.62, 0.78, 270], ["furniture/lamp_table", b - 0.62, 0.78, 0, TABLE, 0.8], ["furniture/cabinet_medium", b - 2.4, 4.35, 180], ["books", b - 2.8, 4.35, 170, TABLE],
+		["plush_raccoon", b - 0.6, 3.95, 240],
 		# the music room
-		["band_harpsichord", b - 0.8, 6.05, 270], ["furniture/chair_stool", b - 1.85, 6.05, 0], ["band_bass", b - 0.45, 8.95, 262], ["bookshelf_low_plain", b - 2.2, 9.25, 180], ["band_violin", b - 2.2, 9.22, 182, 0.905], ["furniture/lamp_standing", b - 2.75, 6.0, 0],
+		["band_harpsichord", b - 0.8, 5.8, 270], ["furniture/chair_stool", b - 1.85, 5.8, 0], ["band_bass", b - 0.45, 9.2, 262], ["bookshelf_low_plain", b - 2.2, 9.53, 180], ["band_violin", b - 2.2, 9.5, 182, 0.905], ["furniture/lamp_standing", b - 2.75, 5.75, 0],
 	])
 	var x := b - 0.155   # pictures on the sets' back walls
 	for e: Array in [[-7.5, 4, 1, 4], [2.5, 2, 1, 8], [7.9, 1, 1, 6]]:
