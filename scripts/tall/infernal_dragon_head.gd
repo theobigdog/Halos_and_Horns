@@ -813,6 +813,8 @@ static func bulk(p: Vector3) -> Vector3:
 # and either side of the back of his head a frill: five spines fanned back and out with fire-veined membrane between.
 # Any demon can wear it: built for his head and fitted to whatever head the hull describes (scaled to its width, set on
 # its top), as Krampus's horns are.
+# A dragon's favorite trick (BREATH, a round of 9 s from TIME): he draws breath, the frill folds back and the heat climbs the
+# rings of his horns; then the frill snaps open and quivers, and two smoke rings puff off each horn's tip and drift away, growing.
 static func crown(hull_pts: PackedVector3Array, mat: Material) -> Node3D:
 	var n := Node3D.new()
 	n.name = "DragonHorns"
@@ -841,8 +843,109 @@ static func crown(hull_pts: PackedVector3Array, mat: Material) -> Node3D:
 		mi.position = Vector3.ZERO
 	else:
 		mi.position = Vector3(0, top - top0 * k, -HEAD_OFF.z * k) if top > -INF else -HEAD_OFF
+	mi.extra_cull_margin = 0.05
+	n.set_meta("card_time", 2.0)
 	n.add_child(mi)
+	var smoke := MeshInstance3D.new()
+	smoke.name = "SmokeRings"
+	smoke.mesh = _smoke_mesh()
+	smoke.material_override = smoke_material()
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.extra_cull_margin = 0.4 * k
+	smoke.scale = mi.scale
+	smoke.position = mi.position
+	n.add_child(smoke)
 	return n
+
+
+static func smoke_material() -> ShaderMaterial:
+	return K.material("dragon_smoke", SMOKE_SHADER.replace("$BREATH", BREATH), {"tip": K.space("head") * (BIG_HORN[-1] as Vector3) + HEAD_OFF})
+
+
+# The smoke rings: two to a horn, each laid out by its shader (UV: round the ring, round its section; COLOR.r which horn, g which puff).
+static func _smoke_mesh() -> ArrayMesh:
+	if _cache.has("smoke"):
+		return _cache["smoke"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip: Vector3 = K.space("head") * BIG_HORN[-1] + HEAD_OFF
+	var base := 0
+	for i in 4:
+		st.set_color(Color(float(i % 2), float(i / 2), 0.0))
+		for a in 25:
+			for c in 9:
+				st.set_uv(Vector2(a / 24.0, c / 8.0))
+				var p := TAU * a / 24.0
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(tip.x * (1.0 if i % 2 == 0 else -1.0), tip.y, tip.z) + Vector3(cos(p), 0.0, sin(p)) * (0.02 + 0.002 * c))
+		for a in 24:
+			for c in 8:
+				var q := base + a * 9 + c
+				for j in [q, q + 1, q + 10, q, q + 10, q + 9]:
+					st.add_index(j)
+		base += 25 * 9
+	_cache["smoke"] = st.commit()
+	return _cache["smoke"]
+
+
+# The great horns' line, his left.
+const BIG_HORN := [Vector3(0.04, 2.128, -0.018), Vector3(0.048, 2.163, -0.035), Vector3(0.064, 2.19, -0.095), Vector3(0.082, 2.203, -0.17), Vector3(0.096, 2.21, -0.25),
+		Vector3(0.104, 2.228, -0.32), Vector3(0.1, 2.265, -0.37)]
+
+const BREATH := """
+float breath_() { return mod(TIME, 9.0); }
+// how far the frill stands out: under 0 folded back as he breathes in, 1 snapped open, quivering
+float flare() {
+	float t = breath_();
+	float open_ = smoothstep(1.62, 1.8, t) * (1.0 - smoothstep(4.9, 7.0, t));
+	float quiver = 0.16 * sin(t * 58.0) * smoothstep(1.7, 1.8, t) * exp(-max(t - 1.8, 0.0) * 2.0);
+	float twitch = 0.3 * smoothstep(7.7, 7.8, t) * (1.0 - smoothstep(7.85, 8.2, t));
+	return -0.45 * smoothstep(0.1, 1.4, t) * (1.0 - smoothstep(1.6, 1.7, t)) + open_ + quiver + twitch + 0.05 * sin(TIME * TAU / 3.0);
+}
+// how hot a horn is at `along` (0 root .. 1 tip)
+float heat(float along) {
+	float t = breath_();
+	return smoothstep(along * 1.35, along * 1.35 + 0.3, t) * (1.0 - smoothstep(1.9 + 0.9 * (1.0 - along), 3.4 + 0.9 * (1.0 - along), t));
+}
+"""
+
+const SMOKE_SHADER := """
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled, cull_back, depth_draw_never, shadows_disabled;
+uniform vec3 tip;
+varying float age;
+$BREATH
+void vertex() {
+	float sd = COLOR.r < 0.5 ? 1.0 : -1.0;
+	age = (breath_() - 1.72 - 0.22 * COLOR.r - 0.85 * COLOR.g) / 3.6;
+	float a = clamp(age, 0.0, 1.0);
+	float gone = 1.0 - (1.0 - a) * (1.0 - a);
+	vec3 up = normalize(vec3(0.16 * sd, 1.0, -0.3));
+	// (they lean over as they go, so the hole shows from in front)
+	vec3 ax = normalize(mix(up, vec3(0.35 * sd, 0.75, 0.75), smoothstep(0.0, 0.5, a)));
+	vec3 e1 = normalize(cross(ax, vec3(0.0, 0.0, 1.0)));
+	vec3 e2 = cross(ax, e1);
+	float p = UV.x * TAU;
+	float c = UV.y * TAU;
+	// (a real one wobbles like a dropped hoop)
+	float big = (0.016 + 0.062 * sqrt(a)) * (1.0 + 0.09 * a * sin(p * 2.0 + TIME * 2.6 + COLOR.g * 2.0) + 0.04 * a * sin(p * 5.0 - TIME * 1.7));
+	float fat = mix(0.0075, 0.0165, a) * (1.0 + 0.16 * sin(p * 7.0 + COLOR.g * 5.0 + TIME));
+	vec3 out_ = e1 * cos(p) + e2 * sin(p);
+	vec3 n = out_ * cos(c) + ax * sin(c);
+	vec3 at = vec3(tip.x * sd, tip.yz) + up * (0.012 + 0.3 * gone) + vec3(0.012 * sin(TIME * 1.1 + sd), 0.0, -0.05 * a * a);
+	float on = step(0.0, age) * step(age, 1.0);
+	VERTEX = at + (out_ * big + ax * 0.02 * a * sin(p + TIME * 1.9) + n * fat) * on;
+	NORMAL = n;
+}
+void fragment() {
+	float face = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	float a = clamp(age, 0.0, 1.0);
+	float lit = 1.0 - smoothstep(0.0, 0.3, a);
+	ALBEDO = mix(vec3(0.62, 0.6, 0.6), vec3(0.9, 0.3, 0.08), 0.6 * lit);
+	EMISSION = vec3(1.0, 0.24, 0.03) * lit * lit * 1.4 + vec3(0.02);
+	ALPHA = pow(face, 1.4) * smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.4, 1.0, age)) * 0.85;
+}
+"""
 
 
 static func crown_mesh() -> ArrayMesh:
@@ -853,9 +956,7 @@ static func crown_mesh() -> ArrayMesh:
 	var to_bone := K.space("head")
 	for s: float in [-1.0, 1.0]:
 		# the great horns: from the top of the skull behind the brows, back, out a little and up at the tips
-		var big := [Vector3(0.04, 2.128, -0.018), Vector3(0.048, 2.163, -0.035), Vector3(0.064, 2.19, -0.095), Vector3(0.082, 2.203, -0.17), Vector3(0.096, 2.21, -0.25),
-				Vector3(0.104, 2.228, -0.32), Vector3(0.1, 2.265, -0.37)]
-		_horn(b, big, s, 0.03, 40, to_bone, 22)
+		_horn(b, BIG_HORN, s, 0.03, 40, to_bone, 22)
 		# the lesser pair, low, from behind the eyes
 		var small := [Vector3(0.058, 2.112, 0.016), Vector3(0.077, 2.12, -0.0), Vector3(0.1, 2.123, -0.055), Vector3(0.122, 2.13, -0.11), Vector3(0.132, 2.145, -0.16)]
 		_horn(b, small, s, 0.017, 28, to_bone, 16)
@@ -870,7 +971,7 @@ static func _horn(b, pts: Array, s: float, r0: float, n: int, to_bone: Transform
 		p.append(to_bone * Vector3(q.x * s, q.y, q.z))
 	var path := K.spline(p, n)
 	var cnt := path.size()
-	b.paint(Color(0, 0, 0, 0.6), P_SPIKE)
+	b.paint(Color(0, 0, 1, 0.6), P_SPIKE)      # (color.b: a part of the crown, which moves)
 	b.group()
 	b.sweep(path, to_bone.basis * Vector3.UP, sides, func(i: int, j: int) -> Vector2:
 		var t := float(i) / (cnt - 1)
@@ -896,7 +997,7 @@ static func _frill(b, s: float, to_bone: Transform3D) -> void:
 		roots.append(root)
 		tips.append(root + dir * len + Vector3(0, 0.01, 0))
 	# the spines
-	b.paint(Color(0, 0, 0, 0.3), P_SPIKE)
+	b.paint(Color(0, 0, 1, 0.3), P_SPIKE)
 	for k in 5:
 		var r: Vector3 = to_bone * (roots[k] as Vector3)
 		var t: Vector3 = to_bone * (tips[k] as Vector3)
@@ -928,13 +1029,13 @@ static func _frill(b, s: float, to_bone: Transform3D) -> void:
 		var base: int = b.v.size()
 		b.grid(rows, func(p: Vector3) -> Vector3: return (to_bone.basis * Vector3(s, 0.2, -0.2)), false, [], uv2s)
 		for q in range(base, b.v.size()):
-			b.col[q] = Color(b.uv2[q].y, 0, 0, 1)
+			b.col[q] = Color(b.uv2[q].y, 0, 1, 1)
 		# the back face (its own vertices, so the normals face the other way)
 		b.group()
 		var base2: int = b.v.size()
 		b.grid(rows, func(p: Vector3) -> Vector3: return -(to_bone.basis * Vector3(s, 0.2, -0.2)), false, [], uv2s)
 		for q in range(base2, b.v.size()):
-			b.col[q] = Color(b.uv2[q].y, 0, 0, 1)
+			b.col[q] = Color(b.uv2[q].y, 0, 1, 1)
 
 
 # ---------------- the material ----------------
@@ -1065,7 +1166,8 @@ static func _code() -> String:
 	if _cache.has("code"):
 		return _cache["code"]
 	var f := eye_frame(1.0)
-	var code := tones_glsl() + SHADER.replace("$EYE_C", _v3(f[0])).replace("$EYE_F", _v3(f[1])).replace("$EYE_U", _v3(f[2])) \
+	var fold: Vector3 = K.space("head") * head_point(-0.0725, 0.5) + HEAD_OFF      # (the middle of the frill's roots, his left)
+	var code := tones_glsl() + SHADER.replace("$BREATH", BREATH).replace("$FRILL_X", "%.5f" % absf(fold.x)).replace("$FRILL_Z", "%.5f" % fold.z).replace("$EYE_C", _v3(f[0])).replace("$EYE_F", _v3(f[1])).replace("$EYE_U", _v3(f[2])) \
 			.replace("$EYE_N", _v3(f[3])).replace("$HINGE", _v3(HINGE))
 	_cache["code"] = code
 	return code
@@ -1093,6 +1195,7 @@ const vec3 EYE_U = $EYE_U;
 const vec3 EYE_N = $EYE_N;
 const vec3 HINGE = $HINGE;
 
+$BREATH
 void vertex() {
 	rp = CUSTOM0.xyz;
 	part = CUSTOM0.w;
@@ -1100,6 +1203,15 @@ void vertex() {
 	vc = COLOR;
 	uvv = UV;
 	uv2v = UV2;
+	if (COLOR.b > 0.5 && (part > 6.5 || part > 2.5 && part < 3.5 && COLOR.a < 0.45)) {
+		// the frill: its spines swing out from the back of his head, their roots stay
+		float sd = VERTEX.x < 0.0 ? -1.0 : 1.0;
+		float a = -0.62 * flare() * smoothstep(0.0, 0.55, UV2.x) * sd;
+		vec3 p = vec3($FRILL_X * sd, 0.0, $FRILL_Z);
+		vec3 q = VERTEX - p;
+		VERTEX = p + vec3(q.x * cos(a) + q.z * sin(a), q.y * (1.0 + 0.2 * max(flare(), 0.0) * UV2.x), q.z * cos(a) - q.x * sin(a));
+		NORMAL = vec3(NORMAL.x * cos(a) + NORMAL.z * sin(a), NORMAL.y, NORMAL.z * cos(a) - NORMAL.x * sin(a));
+	}
 }
 
 // ---- integer-hash lattice noise
@@ -1290,6 +1402,15 @@ void fragment() {
 			c *= 0.85 + 0.2 * ring;
 			h += 0.0008 * ring;
 			c *= mix(0.75, 1.0, smoothstep(0.0, 0.2, t));
+			if (vc.b > 0.5) {
+				// (his breath's heat, out of the grooves between the rings; the tip glows through)
+				float hot = heat(t);
+				float w = clamp(1.6 - fwidth(t) * 40.0, 0.0, 1.0);
+				float gr = mix(0.4, pow(1.0 - ring, 1.6), w);
+				vec3 molten = mix(ember_col, ember_hot_col, 0.35 + 0.5 * t);
+				c = mix(c, molten * 0.6, hot * max(gr, smoothstep(0.7, 1.0, t)) * 0.8);
+				emit += lin(molten) * hot * (gr * 1.9 + 1.6 * smoothstep(0.7, 1.0, t));
+			}
 		} else if (!claw) {
 			c = mix(c, hide_rim_c * 0.5, smoothstep(0.25, 0.0, t) * 0.4);
 			emit += lin(ember_col) * 0.07 * smoothstep(0.1, 0.0, t) * pulse;
