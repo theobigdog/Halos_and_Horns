@@ -27,7 +27,7 @@ const RelayProtocol = preload("res://relay/relay_protocol.gd")
 # game; it's the same server, and Drew asked games to use this name.)
 const RELAY_HOST := "relay.drewburr.com"
 const Effects = preload("res://scripts/effects.gd")
-const Autobot = preload("res://scripts/autobot.gd")
+const Switches = preload("res://scripts/switches.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Cherub = preload("res://scripts/cherub.gd")
 const Fire = preload("res://scripts/fire.gd")
@@ -8329,6 +8329,7 @@ func _apply_volumes() -> void:
 
 
 # ---------- command line (automated testing) ----------
+# The released game takes none of these but --check-bodies and a bare --steam (switches.gd).
 # e.g.  godot -- --host --name=Ted --autostart=3 --hide=5
 #       godot -- --join=127.0.0.1 --name=Bot --autobot
 #       godot -- --host-relay --relay=127.0.0.1 ...   then   --join=KX4PZ --relay=127.0.0.1
@@ -8339,10 +8340,9 @@ func _apply_volumes() -> void:
 # --steam=127.0.0.1:27916 (both ends): the same by a plain address, without the lobby: two games on one PC.
 
 func _handle_command_line() -> void:
-	var args := {}
-	for a in OS.get_cmdline_user_args():
-		var kv: PackedStringArray = a.trim_prefix("--").split("=", true, 1)
-		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if Switches.released():
+		Engine.time_scale = 1.0   # (everybody's clock runs alike, whatever the engine was told)
+	var args := Switches.read(OS.get_cmdline_user_args())
 	if args.is_empty():
 		return
 	if args.has("check-bodies"):   # the release workflow: do the stock sets come ready built?
@@ -8358,7 +8358,7 @@ func _handle_command_line() -> void:
 	if args.has("steam") or args.has("host-steam"):
 		_steam_way = "on" if args.get("steam", "true") == "true" else args["steam"]
 	if args.has("autobot"):
-		autobot = Autobot.new()
+		autobot = load("res://scripts/autobot.gd").new()   # (not in the released game: export_presets.cfg leaves it out)
 		autobot.main = self
 		autobot.options = args
 		add_child(autobot)

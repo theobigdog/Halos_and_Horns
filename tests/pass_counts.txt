@@ -166,6 +166,7 @@ start_spots 23 41
 stay_put 25 47
 steam_peer 29 25 varies
 still.sh 6 78
+switches 67 1
 tent 18 19
 throw_legs 120 60
 throw_start 41 37
