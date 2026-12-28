@@ -44,6 +44,7 @@ const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
+const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27: the closet, folded clothes, brooms, a laundromat's things)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -106,6 +107,7 @@ static func _build_types() -> Dictionary:
 	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
 	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
 	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
+	out.merge(HouseholdProps.types())   # (Dec 27: household_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -285,6 +287,8 @@ static func scaled(type_name: String, k: float, hp := 0) -> String:
 		if d.has("radius"):
 			d["radius"] = d["radius"] * k
 			d["height"] = d["height"] * k
+		if base == HouseholdProps.STACK:
+			d["size"] = HouseholdProps.stack_size(k)   # (folded clothes: sized up there are more of them, no larger. Dec 27)
 		d["hp"] = hp if hp > 0 else int(clampf(d["hp"] * pow(k, 1.2), 20.0, 400.0 * maxf(k, 1.0)))
 		d["speed"] = snappedf(clampf(d["speed"] - 1.5 * (k - 1.0), 3.5, 8.5), 0.1)
 		d["mass"] = snappedf(clampf(d.get("mass", 1.0) * k * k * k, 0.2, 12.0), 0.1)
@@ -856,6 +860,8 @@ static func make_visual(type_name: String) -> Node3D:
 		var sv := make_visual(type_name.get_slice("#", 0))
 		PropAnims.set_state(sv, type_name, state_of(type_name))
 		return sv
+	if "@" in type_name and base_type(type_name) == HouseholdProps.STACK:   # (Dec 27)
+		return HouseholdProps.make(HouseholdProps.STACK, scale_of(type_name))
 	if "@" in type_name:
 		var v := make_visual(base_type(type_name))
 		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
@@ -964,6 +970,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		return hwv
 	if ToyProps.has(type_name):   # (Dec 27)
 		return ToyProps.make(type_name)
+	if HouseholdProps.has(type_name):   # (Dec 27)
+		return HouseholdProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)
