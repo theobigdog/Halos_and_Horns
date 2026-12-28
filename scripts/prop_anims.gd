@@ -41,6 +41,7 @@ const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
 const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
 const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
+const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 
@@ -209,6 +210,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": HouseholdProps.act(id)}
 	for id: String in PropaneProp.SPECS:   # (Dec 27: the propane tank hisses and hops)
 		t[id] = {"kind": PropaneProp.act(id)}
+	for id: String in ShopKit.ids():   # (Dec 27: the coffee shop, the market, the carnival: each has a move of its own)
+		t[id] = {"kind": ShopKit.act(id)}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in OfficeProps.SPECS:   # (Dec 26: the office chair spins...)
@@ -244,7 +247,8 @@ const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty"
 		"c_crumble", "v_tv",   # (Dec 25: sandcastle.gd, flat_tv.gd)
 		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade",   # (Dec 26: electronics_props.gd)
 		"n_lid",   # (Dec 27: toy_props.gd)
-		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold"]   # (Dec 27: household_props.gd)
+		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold",   # (Dec 27: household_props.gd)
+		"coffee_menu_board", "coffee_latte"]   # (Dec 27: coffee_props_kit.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -285,6 +289,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": return ElectronicsProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 26)
 		"n_lid": return ToyProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 27)
 		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold": return HouseholdProps.state_name(kind(type_name), n)   # (Dec 27)
+		"coffee_menu_board", "coffee_latte": return ShopKit.toggles(kind(type_name))[n % 2]   # (Dec 27)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
@@ -333,6 +338,8 @@ static func verb(type_name: String) -> String:
 		return HouseholdProps.VERBS[kind(type_name)]
 	if PropaneProp.VERBS.has(kind(type_name)):   # (Dec 27)
 		return PropaneProp.VERBS[kind(type_name)]
+	if ShopKit.has(kind(type_name)):   # (Dec 27)
+		return ShopKit.verb(kind(type_name))
 	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)

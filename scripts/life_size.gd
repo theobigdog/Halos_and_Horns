@@ -9,6 +9,7 @@ const PROPS := {
 	"med_tankard": 0.3, "cupcake_giant": 0.1, "pickle": 0.1,
 	"fruit_watermelon_giant": 0.4, "fruit_pineapple_big": 0.4, "fruit_banana_giant": 0.2,
 	"weapon_dagger": 0.5,
+	"coffee_latte": 0.2,   # (Dec 27: 16 cm with its saucer)
 }
 const KINDS := {
 	"dc_wall": 0.18, "dc_crib": 0.12, "dc_toy_chest": 0.1, "dc_bookcase": 0.12, "dc_mobile": 0.06,

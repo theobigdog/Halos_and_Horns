@@ -3,8 +3,8 @@
 # structure belongs in, from its name and the model pack it came from. Anything that fits nowhere is "Other".
 extends RefCounted
 
-const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Factory", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Household", "Kitchen", "Laundromat", "Lighting", "Museum", "Music", "Office", "Opera house", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools", "Warehouse",
+const ORDER := ["Apothecary", "Bakery", "Buildings", "Carnival", "Castle", "Coffee shop", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Factory", "Fences/pillars/walls", "Food",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Household", "Kitchen", "Laundromat", "Lighting", "Market", "Museum", "Music", "Office", "Opera house", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools", "Warehouse",
 		"Weapons", "World border", "Other"]   # (World border, Dec 14: tall hedges and border pieces, GroundBlock.BORDER_CATS)
 
 # name fragment -> categories (checked against the name without its pack)
@@ -105,6 +105,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/household_props.gd").cats(name)   # (Dec 27)
 	if name == "propane_tank":
 		out = load("res://scripts/propane_prop.gd").cats(name)   # (Dec 27)
+	if load("res://scripts/coffee_props_kit.gd").has(name):
+		out = load("res://scripts/coffee_props_kit.gd").cats(name)   # (Dec 27: the coffee shop, the market, the carnival)
 	if name.begins_with("tv_flat"):
 		out = load("res://scripts/flat_tv.gd").cats(name)   # (Dec 25)
 	if load("res://scripts/choir_props.gd").has(name):
