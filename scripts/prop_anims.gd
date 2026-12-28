@@ -40,6 +40,7 @@ const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
 const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
+const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 
@@ -206,6 +207,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": ToyProps.act(id)}
 	for id: String in HouseholdProps.SPECS:   # (Dec 27: the closet gasps, the washer turns...)
 		t[id] = {"kind": HouseholdProps.act(id)}
+	for id: String in PropaneProp.SPECS:   # (Dec 27: the propane tank hisses and hops)
+		t[id] = {"kind": PropaneProp.act(id)}
 	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
 		t[id] = {"kind": TownProps.act(id)}
 	for id: String in OfficeProps.SPECS:   # (Dec 26: the office chair spins...)
@@ -328,6 +331,8 @@ static func verb(type_name: String) -> String:
 		return ToyProps.VERBS[kind(type_name)]
 	if HouseholdProps.VERBS.has(kind(type_name)):   # (Dec 27)
 		return HouseholdProps.VERBS[kind(type_name)]
+	if PropaneProp.VERBS.has(kind(type_name)):   # (Dec 27)
+		return PropaneProp.VERBS[kind(type_name)]
 	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
 		return FlatTV.VERBS[kind(type_name)]
 	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)

@@ -122,8 +122,8 @@ static var _hole := 0.0
 static var _snowed := false   # the land lies under snow (map key "snowed", Dec 23: snowed_look.gd); only the mountains know how
 
 
-# `ground`: the map's floor colour (the floating island's top carries the floor on out to its edge).
-static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26), edge: RefCounted = null, snowed := false) -> Node3D:
+# `ground`: the map's floor colour (the floating island's top carries the floor on out to its edge). `pieces`: what stands on the map (haven).
+static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26), edge: RefCounted = null, snowed := false, pieces: Array = []) -> Node3D:
 	_hole = hole
 	_snowed = snowed
 	var n := Node3D.new()
@@ -154,7 +154,7 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 		"lava_swamp":   # (Dec 22; its own file too)
 			load("res://scripts/lava_swamp.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
 		"haven":   # (made for one shared map, a heavenly town, Dec 26)
-			load("res://scripts/haven_scenery.gd").build(n, half, _hole, load("res://scripts/backdrop.gd"))
+			load("res://scripts/haven_scenery.gd").build(n, half, _hole, load("res://scripts/backdrop.gd"), pieces)   # (its roads go on from the map's own)
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n

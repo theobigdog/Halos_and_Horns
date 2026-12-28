@@ -1543,6 +1543,7 @@ render_mode diffuse_burley;
 varying vec3 lp;
 varying vec3 ln;
 varying flat vec2 what;
+uniform float cond = 0.0;   // (Creative's Clean look for the shut one, look_layer.gd CLEAN_COND: under -0.3 it is fresh paint)
 float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1570,19 +1571,20 @@ void fragment() {
 	float rough = 0.6;
 	float spec = 0.45;
 	float metal = 0.0;
+	float wear = cond < -0.3 ? 0.0 : 1.0;
 	if (kind < 0.5) {
 		float side = 1.0 - smoothstep(0.4, 0.7, an.y);
 		bool plate = an.z > 0.93 && an.y < 0.3;                    // (the front and the back, inside and out)
 		float big = fb(lp * 2.3 + sd);
 		float mott = fb(lp * 17.0 + sd);
 		// gloss gone chalky where sun and rain got at it
-		float chalk = smoothstep(0.42, 0.7, fb(lp * vec3(2.6, 1.4, 2.6) + 4.0)) * smoothstep(0.3, 1.2, lp.y);
+		float chalk = smoothstep(0.42, 0.7, fb(lp * vec3(2.6, 1.4, 2.6) + 4.0)) * smoothstep(0.3, 1.2, lp.y) * wear;
 		col *= 0.88 + 0.2 * big + 0.08 * (mott - 0.5);
 		col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * 1.1 + col * 0.3, chalk * 0.34);
 		// water marks down it, mud thrown up at its foot
-		float run = smoothstep(0.5, 0.85, n3(vec3(q.x * 23.0, q.y * 1.1, sd))) * smoothstep(0.35, 0.7, n3(vec3(q.x * 5.0, q.y * 0.9, 3.0)));
+		float run = smoothstep(0.5, 0.85, n3(vec3(q.x * 23.0, q.y * 1.1, sd))) * smoothstep(0.35, 0.7, n3(vec3(q.x * 5.0, q.y * 0.9, 3.0))) * wear;
 		col *= 1.0 - 0.24 * run * side;
-		float foot = 1.0 - smoothstep(0.18, 0.62, lp.y + 0.35 * (fb(lp * vec3(7.0, 3.0, 7.0)) - 0.5));
+		float foot = (1.0 - smoothstep(0.18, 0.62, lp.y + 0.35 * (fb(lp * vec3(7.0, 3.0, 7.0)) - 0.5))) * wear;
 		col = mix(col, vec3(0.25, 0.225, 0.19) * (0.7 + 0.6 * mott), foot * 0.5);
 		// the weld along each rib, dirt in the corner beside it
 		float weld = 0.0;
@@ -1596,7 +1598,7 @@ void fragment() {
 		// where the paint is off: edges and corners first, then the foot, and here and there a knock
 		float nk = fb(lp * 9.0 + sd) * 0.6 + n3(lp * 47.0 + sd) * 0.27 + n3(lp * 130.0) * 0.13;
 		float low = 1.0 - smoothstep(0.17, 0.34, lp.y);
-		float th = 0.315 + 0.25 * worn + 0.1 * low + weld * 0.06;
+		float th = (0.315 + 0.25 * worn + 0.1 * low + weld * 0.06) * wear - (1.0 - wear);
 		float bare = 1.0 - smoothstep(th - 0.012, th + 0.006, nk);
 		float ring = (1.0 - smoothstep(th, th + 0.055, nk)) * (1.0 - bare);
 		// rust running down from the rim, from under each knock's height a run of its own
@@ -1604,7 +1606,7 @@ void fragment() {
 		float start = smoothstep(0.6, 0.72, n3(vec3(rx, 2.0, sd + n.z * 3.0)));
 		float len = 0.08 + 0.75 * pow(n3(vec3(rx, 9.0, sd)), 2.0);
 		float d = 1.238 - lp.y;
-		float drip = start * (1.0 - smoothstep(len * 0.25, len, d)) * smoothstep(-0.01, 0.015, d) * side * (0.55 + 0.45 * n3(vec3(q.x * 110.0, q.y * 3.0, sd)));
+		float drip = start * (1.0 - smoothstep(len * 0.25, len, d)) * smoothstep(-0.01, 0.015, d) * side * (0.55 + 0.45 * n3(vec3(q.x * 110.0, q.y * 3.0, sd))) * wear;
 		vec3 rust = mix(vec3(0.42, 0.21, 0.1), vec3(0.24, 0.125, 0.08), smoothstep(0.3, 0.7, n3(lp * 70.0 + 5.0)));
 		rust = mix(rust, vec3(0.62, 0.35, 0.16), smoothstep(0.62, 0.85, n3(lp * 33.0 + 2.0)) * 0.6);
 		col = mix(col, vec3(0.5, 0.31, 0.18), drip * 0.72);
@@ -1614,7 +1616,7 @@ void fragment() {
 		for (int i = 0; i < 2; i++) {
 			float a0 = 0.06 + 0.5 * float(i) + sd;
 			vec2 sq = vec2(q.x * cos(a0) + q.y * sin(a0), q.y * cos(a0) - q.x * sin(a0));
-			float scr = smoothstep(0.83, 0.87, n3(vec3(sq.x * 5.0, sq.y * 260.0, sd + 7.0))) * smoothstep(0.52, 0.68, n3(vec3(sq * 4.0, sd + 3.0)));
+			float scr = smoothstep(0.83, 0.87, n3(vec3(sq.x * 5.0, sq.y * 260.0, sd + 7.0))) * smoothstep(0.52, 0.68, n3(vec3(sq * 4.0, sd + 3.0))) * wear;
 			col = mix(col, vec3(0.62, 0.61, 0.58), scr * 0.55 * fine * (1.0 - bare));
 			height -= scr * 0.0004 * fine;
 		}
@@ -1627,16 +1629,16 @@ void fragment() {
 		float up = smoothstep(0.35, 0.9, an.y);
 		float grain = n3(lp * 420.0);
 		col *= 0.85 + 0.3 * dust;
-		col = mix(col, vec3(0.34, 0.335, 0.32), up * smoothstep(0.35, 0.75, dust) * 0.34);
-		col = mix(col, vec3(0.42, 0.42, 0.41), smoothstep(0.62, 0.72, fb(lp * 31.0 + sd)) * worn * 0.6);
+		col = mix(col, vec3(0.34, 0.335, 0.32), up * smoothstep(0.35, 0.75, dust) * 0.34 * wear);
+		col = mix(col, vec3(0.42, 0.42, 0.41), smoothstep(0.62, 0.72, fb(lp * 31.0 + sd)) * worn * 0.6 * wear);
 		float a0 = 0.7 + sd;
 		vec2 sq = vec2(q.x * cos(a0) + q.y * sin(a0), q.y * cos(a0) - q.x * sin(a0));
-		float scr = smoothstep(0.8, 0.86, n3(vec3(sq.x * 6.0, sq.y * 240.0, sd))) * smoothstep(0.5, 0.65, n3(vec3(sq * 5.0, sd + 3.0)));
+		float scr = smoothstep(0.8, 0.86, n3(vec3(sq.x * 6.0, sq.y * 240.0, sd))) * smoothstep(0.5, 0.65, n3(vec3(sq * 5.0, sd + 3.0))) * wear;
 		col = mix(col, vec3(0.4), scr * 0.5 * fine);
 		// a puddle that dried, more than once
 		float pud = fb(vec3(lp.xz * 3.1, sd + 6.0));
 		float tide = (1.0 - smoothstep(0.0, 0.011, abs(pud - 0.56))) + 0.6 * (1.0 - smoothstep(0.0, 0.008, abs(pud - 0.6)));
-		col = mix(col, vec3(0.44, 0.42, 0.38), tide * up * 0.4 * mid);
+		col = mix(col, vec3(0.44, 0.42, 0.38), tide * up * 0.4 * mid * wear);
 		height = grain * 0.0003 * fine;
 		rough = 0.58 + 0.2 * dust;
 		spec = 0.4;
@@ -1671,7 +1673,7 @@ void fragment() {
 		vec3 under = vec3(floor(UV.x) / 100.0, UV.y, fract(UV.x));
 		float wn = fb(lp * vec3(21.0, 34.0, 21.0) + sd) * 0.6 + n3(lp * 120.0 + sd) * 0.4;
 		float gone = 1.0 - smoothstep(0.29 + worn * 0.14, 0.32 + worn * 0.14, wn);
-		col = mix(col, under * (0.8 + 0.3 * d1), gone * (0.6 + 0.4 * worn));
+		col = mix(col, under * (0.8 + 0.3 * d1), gone * (0.6 + 0.4 * worn) * wear);
 		rough = 0.5 + 0.2 * d1;
 	}
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
@@ -1714,6 +1716,21 @@ static func dumpster(root: Node3D, look: int, paint: Color) -> void:
 	mi.set_meta("clean", true)
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+
+
+# Its twin with both lids down (Dec 27: the town's dumpster, refined_models.gd _dumpster): the same bin, dents, paints and stickers. Nobody sees
+# into it, so it has no inside and no bags.
+static func shut_dumpster(look: int, paint: Color) -> ArrayMesh:
+	var key := "dumpster_shut%d" % look
+	if not _made.has(key):
+		var st := FK.begin()
+		_dump_bin(st, paint, true)
+		var dark := Color(paint.darkened(0.88), 0.0)   # (dark is what one sees between the lids, not the ground)
+		FK.grp(st, 9.1)
+		FK.quad(st, [Vector3(-1.165, 1.205, -0.69), dark, Vector2.ZERO], [Vector3(1.165, 1.205, -0.69), dark, Vector2.ZERO], [Vector3(1.165, 1.205, 0.69), dark, Vector2.ZERO], [Vector3(-1.165, 1.205, 0.69), dark, Vector2.ZERO], Vector3.UP)
+		_dump_lids(st, true)
+		_made[key] = CP._end(st, true)
+	return _made[key]
 
 
 # A box with its edges taken off by r: faces worn col.a, edges `edge`. 44 triangles (skip: faces nobody sees, "+x" "-y" ...).
@@ -1793,7 +1810,7 @@ static func _dump_end(sx: float, y: float, z: float) -> Vector3:
 	return Vector3(sx * (1.2 - d), y, z)
 
 
-static func _dump_bin(st: SurfaceTool, paint: Color) -> void:
+static func _dump_bin(st: SurfaceTool, paint: Color, shut := false) -> void:
 	var skin := Color(paint, 0.0)
 	var inner := Color(paint.darkened(0.22), 0.3)
 	var lip := Color(paint.darkened(0.12), 0.16)
@@ -1805,7 +1822,7 @@ static func _dump_bin(st: SurfaceTool, paint: Color) -> void:
 		var seed := 1.3 + e * 2.1
 		FK.sheet(st, 13, 36, func(i: int, j: int) -> Array:
 			return [_dump_face(e, -1.19 + 2.38 * j / 36.0, DUMP_Y0 - 0.02 + 1.07 * i / 13.0), skin, Vector2.ZERO], e == 1, seed)
-		FK.sheet(st, 10, 24, func(i: int, j: int) -> Array:
+		if not shut: FK.sheet(st, 10, 24, func(i: int, j: int) -> Array:
 			return [_dump_face(e, -1.19 + 2.38 * j / 24.0, DUMP_Y0 - 0.02 + 1.07 * i / 10.0) - Vector3(0, 0, s * 0.045), inner, Vector2.ZERO], e == 0, seed + 4.0)
 		# the ribs: pressed channels, welded on, cut off slanting at the foot
 		for i in 6:
@@ -1822,7 +1839,7 @@ static func _dump_bin(st: SurfaceTool, paint: Color) -> void:
 			var hz := lerpf(0.625, 0.725, (y - DUMP_Y0) / 1.05) - 0.02
 			return _dump_end(sx, y, lerpf(-hz, hz, float(j) / cols)) - Vector3(sx * in_, 0, 0)
 		FK.sheet(st, 12, 14, func(i: int, j: int) -> Array: return [ends.call(i, j, 12, 14, 0.0), skin, Vector2.ZERO], sx > 0.0, 2.4 + sx)
-		FK.sheet(st, 8, 8, func(i: int, j: int) -> Array: return [ends.call(i, j, 8, 8, 0.045), inner, Vector2.ZERO], sx < 0.0, 6.4 + sx)
+		if not shut: FK.sheet(st, 8, 8, func(i: int, j: int) -> Array: return [ends.call(i, j, 8, 8, 0.045), inner, Vector2.ZERO], sx < 0.0, 6.4 + sx)
 		for s: float in [-1.0, 1.0]:
 			var a := Vector3(sx * 1.183, 0.17, s * 0.606)
 			var b := Vector3(sx * 1.183, 1.25, s * 0.709)
@@ -1964,12 +1981,17 @@ static func _lid(st: SurfaceTool, xf: Transform3D, w: float, d: float, foot: Cal
 				[Vector2(0.013, 0.003), Vector2(0.012, 0.003), Vector2(0.012, 0.003), Vector2(0.012, 0.003), Vector2(0.013, 0.003)], Color(black, 0.6), 6, POLY + seed, xf.basis.z)
 
 
-static func _dump_lids(st: SurfaceTool) -> void:
+static func _dump_lids(st: SurfaceTool, both := false) -> void:
 	var w := DUMP_W * 0.5 - 0.03
 	# the right one, shut: its top is the top of the solid slab, its skirt comes down to the rim
 	var shut := Basis(Vector3.RIGHT, -0.08)
 	var at := Vector3(DUMP_W * 0.25, 1.35, 0.02) + shut.y * 0.04
 	_lid(st, Transform3D(shut, at), w, 1.49, func(z: float) -> float: return (1.302 - (at.y + z * sin(0.08))) / cos(0.08), 1.0)
+	if both:   # (the left one too, in the same place on its side)
+		var twin := Vector3(-at.x, at.y, at.z)
+		_lid(st, Transform3D(shut, twin), w, 1.49, func(z: float) -> float: return (1.302 - (at.y + z * sin(0.08))) / cos(0.08), 4.0)
+		_knuckles(st, true)
+		return
 	# the left one, thrown right over: it hangs down the back, its hollow side out, its foot on the ground
 	var top := Vector3(-DUMP_W * 0.25, 1.335, -0.8)
 	var bot := Vector3(-DUMP_W * 0.25, 0.012, -0.872)
@@ -1979,10 +2001,14 @@ static func _dump_lids(st: SurfaceTool) -> void:
 		y = -y
 	var hang := Basis(y.cross(z), y, z)
 	_lid(st, Transform3D(hang, (top + bot) * 0.5), w, top.distance_to(bot), func(zz: float) -> float: return -0.05 - 0.035 * (zz / 1.32 + 0.5), 4.0)
-	# knuckles round the hinge's rod, three to a lid
+	_knuckles(st, false)
+
+
+# Knuckles round the hinge's rod, three to a lid (a lid that hangs down the back has them turned that way).
+static func _knuckles(st: SurfaceTool, both: bool) -> void:
 	for x: float in [-1.0, -0.6 + 0.06, -0.2, 0.2, 0.6 - 0.06, 1.0]:
 		FK.sweep(st, [Vector3(x - 0.05, 1.32, -0.765), Vector3(x + 0.05, 1.32, -0.765)], [0.024, 0.024], Color(0.12, 0.12, 0.13, 0.5), 10, POLY + 3.0)
-		if x > 0.0:
+		if x > 0.0 or both:
 			_block(st, Vector3(x, 1.327, -0.738), Vector3(0.09, 0.02, 0.05), 0.005, Color(0.12, 0.12, 0.13, 0.3), POLY + 3.0, 0.5)
 		else:
 			_block(st, Vector3(x, 1.312, -0.787), Vector3(0.09, 0.05, 0.02), 0.005, Color(0.12, 0.12, 0.13, 0.3), POLY + 3.0, 0.5)

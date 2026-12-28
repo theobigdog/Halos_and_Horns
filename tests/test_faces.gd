@@ -71,7 +71,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"city/building_A_withoutBase", "city/building_B_withoutBase", "city/building_C_withoutBase",
 		"city/building_D_withoutBase", "city/building_E_withoutBase", "city/building_F_withoutBase",
 		"city/building_G_withoutBase", "city/building_H_withoutBase", "city/trafficlight_A", "city/trafficlight_B",
-		"city/trafficlight_C", "city/watertower", "dungeon/banner_blue", "dungeon/banner_patternA_blue",
+		"city/trafficlight_C", "city/watertower", "city/dumpster", "dungeon/banner_blue", "dungeon/banner_patternA_blue",
 		"dungeon/banner_patternA_red", "dungeon/banner_patternB_blue", "dungeon/banner_patternB_red",
 		"dungeon/banner_patternC_blue", "dungeon/banner_patternC_red", "dungeon/banner_red",
 		"dungeon/banner_shield_blue", "dungeon/banner_shield_red", "dungeon/banner_thin_blue",
@@ -155,7 +155,7 @@ const PROPS := [
 		"prop:choir_music_stand", "prop:choir_chair", "prop:choir_harp", "prop:choir_case", "prop:choir_hat_box",   # (Dec 26: choir_props.gd)
 		"prop:elec_monitor", "prop:elec_crt_tv", "prop:elec_tower", "prop:elec_computer", "prop:elec_laptop", "prop:elec_speaker", "prop:elec_boombox", "prop:elec_phone", "prop:elec_console", "prop:elec_arcade",   # (Dec 26: electronics_props.gd)
 		"prop:clock_school_mounted", "prop:clock_cuckoo_mounted", "prop:clock_halo_mounted", "prop:clock_horns_mounted", "prop:clock_grandfather", "prop:clock_mantel", "prop:clock_castle", "prop:clock_angel", "prop:clock_coffin",   # (Dec 26: clock_props.gd)
-		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train",   # (Dec 27: toy_props.gd; #1: open)
+		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train", "prop:propane_tank",   # (Dec 27: toy_props.gd; #1: open)
 		# (Dec 27: household_props.gd, laundry_props.gd; #1: open, on, folded)
 		"prop:house_closet", "prop:house_closet#1", "prop:house_clothes_stack", "prop:house_clothes_stack@2.0", "prop:house_broom", "prop:house_mop_bucket", "prop:house_dustpan", "prop:house_feather_duster", "prop:house_vacuum",
 		"prop:house_ironing_board", "prop:house_laundry_basket", "prop:house_fan", "prop:house_sewing_machine", "prop:house_toaster",

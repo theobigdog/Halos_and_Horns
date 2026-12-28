@@ -2221,7 +2221,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false))
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false), map_data["pieces"])
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()

@@ -29,6 +29,7 @@ const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
 const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
+const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -128,7 +129,7 @@ func press(n: int) -> void:
 		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
 			_hush()
 			_toggle_act(odd)
-		"n_roll":
+		"n_roll", "g_hiss":   # (g_hiss: propane_prop.gd)
 			_hush()
 			_tool_act()
 		"h_closet": _two_way(odd)   # (Dec 27: household_props.gd)
@@ -404,6 +405,8 @@ func _hand_built() -> Array:
 		return [id]   # (outhouse.gd: the same)
 	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id) or HouseholdProps.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
+	if PropaneProp.has(id):
+		return [id]   # (propane_prop.gd: the same, Dec 27)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -2615,6 +2618,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return ToyProps   # (Dec 27)
 	if HouseholdProps.has(id):
 		return HouseholdProps   # (Dec 27)
+	if PropaneProp.has(id):
+		return PropaneProp   # (Dec 27)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):

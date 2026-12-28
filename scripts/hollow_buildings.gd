@@ -2867,8 +2867,8 @@ static func _gate(b: Bld, look: int, arched: bool, open: bool, leaves := true) -
 # the same green, the front and back leaning in toward the bottom, six ribs, the darker lip round the top, black
 # plastic lids with two ribs each, fork pockets, casters, rust running down from the lip. The left lid hangs
 # down the back from its hinges; the right one is shut (solid: stand on it, or hide under it).
-# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. refined_models.gd _dumpster is
-# the shut one, still in clean paint.)
+# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. The town's shut one is its twin
+# since Dec 27: finish2_b12.gd shut_dumpster(), put together in refined_models.gd _dumpster.)
 const DUMPSTER_PAINT := ["#17532d", "#2f4a6a", "#6a3a2a", "#4a4a4a"]
 
 
