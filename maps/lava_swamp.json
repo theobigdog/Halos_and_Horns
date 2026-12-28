@@ -9,6 +9,7 @@
  "pieces": [
   {
    "kind": "swamp_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     0.0,
@@ -19,6 +20,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     -3.1,
@@ -39,6 +41,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     5.3,
@@ -59,6 +62,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     -3.7,
@@ -79,6 +83,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     5.9,
@@ -99,6 +104,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     -4.3,
@@ -119,6 +125,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 0,
    "pos": [
     6.5,
@@ -139,6 +146,7 @@
   },
   {
    "kind": "bone_ribcage",
+   "locked": true,
    "look": 1,
    "pos": [
     -23.5,
@@ -154,6 +162,7 @@
   },
   {
    "kind": "bone_skull",
+   "locked": true,
    "look": 0,
    "pos": [
     26.5,
@@ -169,6 +178,7 @@
   },
   {
    "kind": "bone_spine",
+   "locked": true,
    "look": 0,
    "pos": [
     24.0,
@@ -189,6 +199,7 @@
   },
   {
    "kind": "bone_spine",
+   "locked": true,
    "look": 2,
    "pos": [
     -27.0,
@@ -209,6 +220,7 @@
   },
   {
    "kind": "bone_heap",
+   "locked": true,
    "look": 1,
    "pos": [
     -16.5,
@@ -229,6 +241,7 @@
   },
   {
    "kind": "bone_heap",
+   "locked": true,
    "look": 0,
    "pos": [
     12.0,
@@ -244,6 +257,7 @@
   },
   {
    "kind": "bone_heap",
+   "locked": true,
    "look": 3,
    "pos": [
     33.0,
@@ -264,6 +278,7 @@
   },
   {
    "kind": "bone_bridge",
+   "locked": true,
    "look": 0,
    "pos": [
     10.4,
@@ -279,6 +294,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 3,
    "pos": [
     20.5,
@@ -294,6 +310,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 2,
    "pos": [
     -22.0,
@@ -314,6 +331,7 @@
   },
   {
    "kind": "bone_rib",
+   "locked": true,
    "look": 1,
    "pos": [
     6.0,
@@ -334,6 +352,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 0,
    "pos": [
     -12.0,
@@ -349,6 +368,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 0,
    "pos": [
     33.0,
@@ -369,6 +389,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 2,
    "pos": [
     -34.0,
@@ -389,6 +410,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 0,
    "pos": [
     16.0,
@@ -409,6 +431,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 1,
    "pos": [
     34.0,
@@ -429,6 +452,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 0,
    "pos": [
     -33.5,
@@ -449,6 +473,7 @@
   },
   {
    "kind": "swamp_tree_snag",
+   "locked": true,
    "look": 0,
    "pos": [
     14.5,
@@ -469,6 +494,7 @@
   },
   {
    "kind": "swamp_tree_split",
+   "locked": true,
    "look": 0,
    "pos": [
     16.5,
@@ -484,6 +510,7 @@
   },
   {
    "kind": "swamp_tree_split",
+   "locked": true,
    "look": 0,
    "pos": [
     -33.0,
@@ -504,6 +531,7 @@
   },
   {
    "kind": "swamp_tree_split",
+   "locked": true,
    "look": 0,
    "pos": [
     33.5,
@@ -524,6 +552,7 @@
   },
   {
    "kind": "swamp_tree_split",
+   "locked": true,
    "look": 2,
    "pos": [
     -22.5,
@@ -544,6 +573,7 @@
   },
   {
    "kind": "swamp_tree_split",
+   "locked": true,
    "look": 1,
    "pos": [
     -11.5,
@@ -564,6 +594,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     21.5,
@@ -579,6 +610,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     -32.5,
@@ -599,6 +631,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 1,
    "pos": [
     9.0,
@@ -619,6 +652,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 2,
    "pos": [
     -20.0,
@@ -634,6 +668,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     34.0,
@@ -649,6 +684,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     -3.5,
@@ -669,6 +705,7 @@
   },
   {
    "kind": "swamp_tree_stump",
+   "locked": true,
    "look": 0,
    "pos": [
     28.0,
@@ -684,6 +721,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     -5.6,
@@ -694,6 +732,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     6.0,
@@ -704,6 +743,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     -13.7,
@@ -714,6 +754,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     -5.1,
@@ -724,6 +765,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     31.5,
@@ -734,6 +776,7 @@
   },
   {
    "kind": "hell_brazier",
+   "locked": true,
    "look": 0,
    "pos": [
     -30.5,
@@ -744,6 +787,7 @@
   },
   {
    "kind": "pillory_cage",
+   "locked": true,
    "look": 0,
    "pos": [
     10.5,
@@ -759,6 +803,7 @@
   },
   {
    "kind": "pillory_cage",
+   "locked": true,
    "look": 0,
    "pos": [
     -29.8,
@@ -773,6 +818,7 @@
    "type": "building"
   },
   {
+   "locked": true,
    "pos": [
     0.0,
     0.185,
@@ -781,6 +827,7 @@
    "type": "angel_spawn"
   },
   {
+   "locked": true,
    "pos": [
     -9.0,
     0.35,
@@ -789,6 +836,7 @@
    "type": "demon_spawn"
   },
   {
+   "locked": true,
    "pos": [
     -11.0,
     0.02,
@@ -1007,6 +1055,7 @@
    "type": "prop"
   },
   {
+   "locked": true,
    "model": "halloween/bone_A",
    "pos": [
     1.04,
@@ -1133,6 +1182,7 @@
    "type": "prop"
   },
   {
+   "locked": true,
    "model": "halloween/bone_A",
    "pos": [
     21.97,
@@ -1399,6 +1449,7 @@
    "type": "prop"
   },
   {
+   "locked": true,
    "model": "halloween/bone_A",
    "pos": [
     -33.97,
@@ -1708,6 +1759,7 @@
   },
   {
    "kind": "basalt_hill",
+   "locked": true,
    "look": 0,
    "pos": [
     -9.5,
@@ -1723,6 +1775,7 @@
   },
   {
    "kind": "basalt_ring",
+   "locked": true,
    "look": 0,
    "pos": [
     -15.0,
@@ -1738,6 +1791,7 @@
   },
   {
    "kind": "basalt_tall",
+   "locked": true,
    "look": 0,
    "pos": [
     1.0,
@@ -1753,6 +1807,7 @@
   },
   {
    "kind": "basalt_road",
+   "locked": true,
    "look": 0,
    "pos": [
     20.389,
@@ -1768,6 +1823,7 @@
   },
   {
    "kind": "basalt_road",
+   "locked": true,
    "look": 0,
    "pos": [
     -20.0,
@@ -1783,6 +1839,7 @@
   },
   {
    "kind": "basalt_road",
+   "locked": true,
    "look": 0,
    "pos": [
     12.242,
@@ -1798,6 +1855,7 @@
   },
   {
    "kind": "backbone_road_east",
+   "locked": true,
    "look": 0,
    "pos": [
     11.662,
@@ -1813,6 +1871,7 @@
   },
   {
    "kind": "backbone_road_east",
+   "locked": true,
    "look": 1,
    "pos": [
     19.051,
@@ -1828,6 +1887,7 @@
   },
   {
    "kind": "backbone_road_east",
+   "locked": true,
    "look": 2,
    "pos": [
     29.041,
@@ -1843,6 +1903,7 @@
   },
   {
    "kind": "backbone_road_west",
+   "locked": true,
    "look": 0,
    "pos": [
     3.209,
@@ -1858,6 +1919,7 @@
   },
   {
    "kind": "backbone_road_west",
+   "locked": true,
    "look": 1,
    "pos": [
     -6.781,
@@ -1873,6 +1935,7 @@
   },
   {
    "kind": "backbone_road_west",
+   "locked": true,
    "look": 2,
    "pos": [
     -16.893,
@@ -1888,6 +1951,7 @@
   },
   {
    "kind": "backbone_road_west",
+   "locked": true,
    "look": 3,
    "pos": [
     -27.756,
@@ -1903,6 +1967,7 @@
   },
   {
    "kind": "backbone_road_skull",
+   "locked": true,
    "look": 0,
    "pos": [
     12.83,
@@ -1918,6 +1983,7 @@
   },
   {
    "kind": "backbone_road_skull",
+   "locked": true,
    "look": 1,
    "pos": [
     20.449,
@@ -1933,6 +1999,7 @@
   },
   {
    "kind": "picker_shack",
+   "locked": true,
    "look": 0,
    "pos": [
     -1.8,
@@ -1948,6 +2015,7 @@
   },
   {
    "kind": "picker_shack",
+   "locked": true,
    "look": 1,
    "pos": [
     26.4,
@@ -1958,6 +2026,7 @@
   },
   {
    "kind": "picker_shack",
+   "locked": true,
    "look": 2,
    "pos": [
     -25.0,
@@ -1973,6 +2042,7 @@
   },
   {
    "kind": "lava_tube_w",
+   "locked": true,
    "look": 0,
    "pos": [
     -34.4,
@@ -1983,6 +2053,7 @@
   },
   {
    "kind": "lava_tube_e",
+   "locked": true,
    "look": 0,
    "pos": [
     34.4,
@@ -1993,6 +2064,7 @@
   },
   {
    "kind": "lava_tube_n",
+   "locked": true,
    "look": 0,
    "pos": [
     24.0,
