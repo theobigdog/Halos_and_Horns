@@ -714,8 +714,11 @@ def shape(name):
     if hasattr(pc, "extras"):
         pc.extras(RAW)
     print("%s: %d solid blocks" % (name, len(hulls)))
+    said = {"tris": pc.tris, "solid_tris": pc.solid_tris, "tex": pc.tex, "hulls": [[[round(float(c), 4) for c in p] for p in h] for h in hulls]}
+    if hasattr(pc, "goals"):          # (a kit that says how many triangles each part gets: swamp_field_bake.gd)
+        said["parts"] = pc.goals()
     with open(os.path.join(RAW, name + ".json"), "w") as fh:
-        json.dump({"tris": pc.tris, "solid_tris": pc.solid_tris, "tex": pc.tex, "hulls": [[[round(float(c), 4) for c in p] for p in h] for h in hulls]}, fh)
+        json.dump(said, fh)
 
 
 # ---------------------------------------------------------------- the pictures
@@ -760,9 +763,23 @@ def chunks(n, k):
     return [slice(i, min(i + k, n)) for i in range(0, n, k)]
 
 
-def raster(p, nrm, uv, f, res, tall):
-    """for every texel a triangle covers: its place, the smooth normal there, and which texel"""
-    P, N, at = [], [], []
+AT_ONCE = 250000 if DEV == "cpu" else 800000         # (a graphics card takes as long over a few places as over a million; over 2 million it runs out of memory)
+
+
+def fields(pc, Ps):
+    """pc.field() of several lists of places, all in one go"""
+    n = len(Ps[0])
+    if DEV == "cpu":
+        return [pc.field(P) for P in Ps]
+    Q = torch.cat(Ps)
+    d = torch.cat([pc.field(Q[s]) for s in chunks(len(Q), 3 * AT_ONCE)])
+    return [d[i * n:(i + 1) * n] for i in range(len(Ps))]
+
+
+def raster(p, nrm, uv, f, res, tall, across=False):
+    """for every texel a triangle covers: its place, the smooth normal there, and which texel
+    (across: also how place and normal change from one texel to the next, [texels, right and down, 3] each)"""
+    P, N, at, G = [], [], [], []
     t = uv * np.array([res, tall])
     for tri in f:
         a, b, c = t[tri]
@@ -787,6 +804,9 @@ def raster(p, nrm, uv, f, res, tall):
         B = np.stack([u[m], v[m], w[m]], -1)
         P.append(B @ p[tri])
         N.append(B @ nrm[tri])
+        if across:
+            by = np.array([[b[1] - c[1], c[1] - a[1], a[1] - b[1]], [c[0] - b[0], a[0] - c[0], b[0] - a[0]]]) / d
+            G.append(np.broadcast_to(np.stack([by @ p[tri], by @ nrm[tri]]).astype(np.float32), (len(B), 2, 2, 3)))
         ins = (u[m] >= 0) & (v[m] >= 0) & (w[m] >= 0)
         at.append(np.stack([(y[m]).astype(int), (x[m]).astype(int), ins.astype(int)], -1))
     P, N, at = np.concatenate(P), np.concatenate(N), np.concatenate(at)
@@ -794,8 +814,12 @@ def raster(p, nrm, uv, f, res, tall):
     key = at[o, 0] * res + at[o, 1]
     _, last = np.unique(key[::-1], return_index=True)
     o = o[::-1][last]
-    N = N[o] / np.maximum(np.linalg.norm(N[o], axis=1, keepdims=True), 1e-9)
-    return P[o].astype(np.float32), N.astype(np.float32), at[o, :2]
+    ln = np.maximum(np.linalg.norm(N[o], axis=1, keepdims=True), 1e-9)
+    out = P[o].astype(np.float32), (N[o] / ln).astype(np.float32), at[o, :2]
+    if across:
+        G = np.concatenate(G)[o]
+        out += G[:, 0], G[:, 1] / ln[:, None].astype(np.float32)
+    return out
 
 
 class Air:
@@ -837,8 +861,10 @@ def sky(air, P, N, far, rays=48, ground=True):
     return seen / rays
 
 
-def paint(name, rough=False):
-    """rough: every other texel each way (a quarter of the time), for a first look"""
+def paint(name, rough=False, more=0):
+    """rough: every other texel each way (a quarter of the time), for a first look
+    more: so many looks more at every texel near which something changes, and the mean of them all. (One look at a texel's middle hits a
+    crack finer than a texel here and misses it there: it came out as a row of dots, like stitching. Ted's lava swamp, Dec 27)"""
     pc = PIECES[name]()
     with open(os.path.join(RAW, name + "_uv.bin"), "rb") as fh:
         nv, nt, res, tall = [int(i) for i in np.frombuffer(fh.read(16), "<i4")]
@@ -846,15 +872,13 @@ def paint(name, rough=False):
         nrm = np.frombuffer(fh.read(nv * 12), "<f4").reshape(-1, 3)
         uv = np.frombuffer(fh.read(nv * 8), "<f4").reshape(-1, 2)
         f = np.frombuffer(fh.read(nt * 12), "<i4").reshape(-1, 3)
-    P0, N0, at = raster(p, nrm, uv, f, res, tall)
+    P0, N0, at, *step = raster(p, nrm, uv, f, res, tall, more > 0)
     if rough:
         k = (at[:, 0] % 2 == 0) & (at[:, 1] % 2 == 0)
         P0, N0, at = P0[k], N0[k], at[k]
     air = Air(np.load(os.path.join(RAW, name + "_grid.npy")), pc.lo, pc.h)
-    nor = np.zeros((len(P0), 4), np.float32)
-    col = np.zeros((len(P0), 4), np.float32)
-    for s in chunks(len(P0), 250000):
-        P, N = T(P0[s]), T(N0[s])
+    def at_places(P, N, seen=None):
+        """normal and openness, colours, and how much sky these places see (seen: known already)"""
         # onto the true surface: the crossing nearest the triangle, along its normal (first by the grid, then by the sculpt itself)
         ts = np.linspace(-0.11, 0.11, 23)
         was, found = None, torch.full((len(P),), BIG, device=DEV)
@@ -870,13 +894,9 @@ def paint(name, rough=False):
         P = P + N * t[:, None]
         for much in (0.05, 0.03, 0.012):
             P = P - N * (pc.field(P) * 0.8).clamp(-much, much)[:, None]
-        g = torch.zeros_like(P)
         e = 0.005
-        for k in range(3):
-            o = torch.zeros(3, device=DEV)
-            o[k] = e
-            g[:, k] = (pc.field(P + o) - pc.field(P - o)) / (2 * e)
-        g = g.clamp(-6, 6)
+        d6 = fields(pc, [P + T([w * e if q == k else 0.0 for q in range(3)]) for k in range(3) for w in (1, -1)])
+        g = torch.stack([(d6[2 * k] - d6[2 * k + 1]) / (2 * e) for k in range(3)], -1).clamp(-6, 6)
         n1 = torch.nn.functional.normalize(g, dim=-1)
         bad = (n1 * N).sum(-1) < 0.05
         n1 = torch.where(bad[:, None], N, n1)
@@ -888,8 +908,9 @@ def paint(name, rough=False):
             up = torch.where(N[:, 1:2].abs() < 0.9, T([[0.0, 1, 0]]), T([[1.0, 0, 0]])).expand_as(N)
             tx = torch.nn.functional.normalize(torch.cross(up, N, dim=-1), dim=-1)
             ty = torch.cross(N, tx, dim=-1)
-            for o in (tx, -tx, ty, -ty):
-                m = m + (pc.field(P + o * r) if r < 0.03 else air.at(P + o * r)) / 4
+            sides = [P + o * r for o in (tx, -tx, ty, -ty)]
+            for q in fields(pc, sides) if r < 0.03 else [air.at(o) for o in sides]:
+                m = m + q / 4
             bulge = bulge + (m / r).clamp(-1.2, 1.2) * 0.5
         up = torch.where(n1[:, 1:2].abs() < 0.9, T([[0.0, 1, 0]]), T([[1.0, 0, 0]])).expand_as(n1)
         tx = torch.nn.functional.normalize(torch.cross(up, n1, dim=-1), dim=-1)
@@ -899,11 +920,20 @@ def paint(name, rough=False):
         dx = pc.grained(P + tx * e, N)[0] - fine
         dy = pc.grained(P + ty * e, N)[0] - fine
         n2 = torch.nn.functional.normalize(n1 - tx * (dx / e)[:, None] - ty * (dy / e)[:, None], dim=-1)
-        ao = sky(air, P, N, pc.ao)
-        ao = ao * (0.72 + 0.28 * sm(-0.7, 0.15, bulge))
-        nor[s, :3] = (n2 * 0.5 + 0.5).cpu().numpy()
-        nor[s, 3] = ao.clamp(0, 1).cpu().numpy()
-        col[s] = pc.colours(P, n1, N, fine, light, bulge, ao).clamp(0, 1).cpu().numpy()
+        if seen is None:
+            seen = sky(air, P, N, pc.ao)
+        ao = seen * (0.72 + 0.28 * sm(-0.7, 0.15, bulge))
+        return torch.cat([n2 * 0.5 + 0.5, ao.clamp(0, 1)[:, None]], -1), pc.colours(P, n1, N, fine, light, bulge, ao).clamp(0, 1), seen
+
+    nor = np.zeros((len(P0), 4), np.float32)
+    col = np.zeros((len(P0), 4), np.float32)
+    open_ = np.zeros(len(P0), np.float32)
+    for s in chunks(len(P0), AT_ONCE):
+        n, c, o = at_places(T(P0[s]), T(N0[s]))
+        nor[s], col[s], open_[s] = n.cpu().numpy(), c.cpu().numpy(), o.cpu().numpy()
+    if more and not rough:
+        looked = closer(P0, N0, at, step, nor, col, open_, res, tall, at_places, more)
+        print("   %s: %d texels looked at %d times" % (name, looked, more + 1), flush=True)
 
     for tag, a, bg in (("_n", nor, (0.5, 1.0, 0.5, 1.0)), ("_c", col, (0.4, 0.0, 0.0, 0.0))):
         img = np.zeros((tall, res, 4), np.float32)
@@ -917,6 +947,46 @@ def paint(name, rough=False):
     if hasattr(pc, "parts"):
         assemble(name, pc, p, nrm, uv)
     print("painted %s: %d of %d texels, %.1f mm each" % (name, len(P0), res * tall, 1000 * math.sqrt(area(p, f) / len(P0))), flush=True)
+
+
+def closer(P0, N0, at, step, nor, col, seen, res, tall, at_places, more):
+    """paint()'s second round: more looks at each texel where one of its neighbours on the same bit of skin came out otherwise, or a
+    neighbour's neighbour did (between two hits of a fine crack lies a miss). nor and col are changed in place"""
+    which = np.full((tall, res), -1)
+    which[at[:, 0], at[:, 1]] = np.arange(len(P0))
+    size = np.linalg.norm(step[0], axis=2).max(1)                      # (m from texel to texel)
+    look_ = np.concatenate([nor[:, :3] * 0.5, nor[:, 3:], col], 1)
+    mark = np.zeros(len(P0), bool)
+    total, many = seen.copy(), np.ones(len(P0), np.float32)
+    ways = [(y, x) for y in (-1, 0, 1) for x in (-1, 0, 1) if y or x]
+    nbs = []
+    for y, x in ways:
+        nb = which[np.clip(at[:, 0] + y, 0, tall - 1), np.clip(at[:, 1] + x, 0, res - 1)]
+        same = (nb >= 0) & (np.linalg.norm(P0[nb] - P0, axis=1) < 3.0 * size)
+        nbs.append((nb, same))
+        mark |= same & (np.abs(look_[nb] - look_).max(1) > 0.08)
+        total += np.where(same, seen[nb], 0)
+        many += same
+    seen = total / many                                               # (what they see of the sky changes little from texel to texel)
+    for _ in range(2):
+        was = mark.copy()
+        for nb, same in nbs:
+            mark |= same & was[nb]
+    k = np.flatnonzero(mark)
+    sums_n, sums_c = nor[k].copy(), col[k].copy()
+    off = np.array([[((0.5 + (i + 1) * g) % 1 - 0.5) * 1.3 for g in (0.7548776662, 0.5698402910)] for i in range(more)], np.float32)
+    for s in chunks(len(k), max(AT_ONCE // more, 1)):                  # (evenly strewn over a little more than the texel)
+        q = k[s]
+        P = P0[q][:, None] + np.einsum("nda,md->nma", step[0][q], off)
+        N = N0[q][:, None] + np.einsum("nda,md->nma", step[1][q], off)
+        n, c, _ = at_places(T(P.reshape(-1, 3)), torch.nn.functional.normalize(T(N.reshape(-1, 3)), dim=-1), T(np.repeat(seen[q], more)))
+        sums_n[s] += n.reshape(-1, more, 4).sum(1).cpu().numpy()
+        sums_c[s] += c.reshape(-1, more, 4).sum(1).cpu().numpy()
+    sums_n, sums_c = sums_n / (more + 1), sums_c / (more + 1)
+    d = sums_n[:, :3] - 0.5
+    sums_n[:, :3] = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * 0.5 + 0.5
+    nor[k], col[k] = sums_n, sums_c
+    return len(k)
 
 
 def assemble(name, pc, p, nrm, uv):

@@ -6,6 +6,7 @@
 #   bone_*             bones of something enormous: a rib, a rib cage you walk under, a rearing backbone, a horned skull you can
 #                      crawl into from behind, a heap.
 #   swamp_tree_*       burnt trees with fire in their cracks: a tall snag, a thick split trunk, a low rotted-out stump.
+#   basalt_*, backbone_road_*, lava_tube_*, picker_shack   what stands on the lava swamp's playing field (Dec 27): made and drawn another way, by swamp_field.gd
 # They're sculpted (tools/swamp_sculpt.py, then tools/swamp_bake.gd) and loaded from assets/swamp/ the first time a map has one.
 # Every corner carries a colour (alpha: how open it is) and CUSTOM0, where it is in its own part (bones: across, across, along in
 # metres, 0 bone / 1 horn / 2 tooth / 3 packed ash; wood: cos and sin round the trunk, half as long on a limb, 0 on a
@@ -14,6 +15,7 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
+const Field = preload("res://scripts/swamp_field.gd")
 const B13 = preload("res://scripts/finish2_b13.gd")   # (the skull's bone, the stump's charcoal)
 
 const DIR := "res://assets/swamp/"
@@ -27,6 +29,17 @@ const KINDS := {
 	"swamp_tree_snag": "Burnt tree: tall snag",
 	"swamp_tree_split": "Burnt tree: split trunk",
 	"swamp_tree_stump": "Burnt tree: low stump",
+	"basalt_hill": "Basalt columns (a hill to climb)",   # (Dec 27: swamp_field.gd; labels as in its KINDS)
+	"basalt_ring": "Basalt columns (a ring with a hollow)",
+	"basalt_tall": "Basalt columns (tall)",
+	"basalt_road": "Basalt columns (up to a road)",
+	"backbone_road_west": "Backbone high road (long and level)",
+	"backbone_road_east": "Backbone high road (down to the ground)",
+	"backbone_road_skull": "Backbone high road (with four steps)",
+	"lava_tube_w": "Lava tube (thick blocks)",
+	"lava_tube_e": "Lava tube (thin flows)",
+	"lava_tube_n": "Lava tube (small columns)",
+	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
 }
 const BONE_LOOKS := ["Aged ivory", "Smoke-stained", "Ash-gray", "Scorched by the lava"]
 const WOOD_LOOKS := ["Burning inside", "Gone cold", "Ashen, embers"]
@@ -52,7 +65,14 @@ static func is_bone(kind: String) -> bool:
 	return kind.begins_with("bone_")
 
 
+# One lives in it: made to fit, so it can't be resized.
+static func walk_in(kind: String) -> bool:
+	return kind == "swamp_stump" or kind in Field.WALK_IN
+
+
 static func looks(kind: String) -> Array:
+	if Field.has(kind):
+		return Field.looks(kind)
 	return BONE_LOOKS if is_bone(kind) else WOOD_LOOKS
 
 
@@ -62,13 +82,17 @@ static func _load(name: String) -> Resource:
 	return _res[name]
 
 
-static func mesh(kind: String, low := false) -> ArrayMesh:
+static func mesh(kind: String, low := false, look := 0) -> ArrayMesh:
+	if Field.has(kind):
+		return Field.mesh(kind, low, look)
 	return _load(kind + ("_low" if low else "_high"))
 
 
 # What you bump into and stand on. The two tall trees' limbs were one block each from trunk to tip, and you stood up to 7 m over a crooked
 # one (Dec 24): they are solid as drawn now, by the plainer mesh, so the same on every graphics setting.
-static func solids(kind: String) -> Array:
+static func solids(kind: String, look := 0) -> Array:
+	if Field.has(kind):
+		return Field.solids(kind, look)
 	if not kind in ["swamp_tree_snag", "swamp_tree_split"]:
 		return _load(kind + "_solid").get_meta("shapes")
 	if not _res.has(kind + "_drawn"):
@@ -80,6 +104,8 @@ static func solids(kind: String) -> Array:
 
 
 static func size(kind: String) -> Vector3:
+	if Field.has(kind):
+		return Field.size(kind)
 	var b := mesh(kind).get_aabb()
 	return Vector3(maxf(b.end.x, -b.position.x) * 2.0, b.end.y, maxf(b.end.z, -b.position.z) * 2.0)
 
@@ -91,14 +117,14 @@ static func make(kind: String, look := 0) -> Node3D:
 	root.name = "SwampPiece"
 	var mi := MeshInstance3D.new()
 	mi.name = "Shape"
-	mi.mesh = mesh(kind, low)
+	mi.mesh = mesh(kind, low, look)
 	mi.material_override = material(kind, look, low)
 	root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
 	root.add_child(body)
-	for s: Shape3D in solids(kind):
+	for s: Shape3D in solids(kind, look):
 		var cs := CollisionShape3D.new()
 		cs.shape = s
 		body.add_child(cs)
@@ -120,6 +146,8 @@ static func make(kind: String, look := 0) -> Node3D:
 # ---------------------------------------------------------------- what they're made of
 
 static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
+	if Field.has(kind):
+		return Field.material(kind, look, low)
 	var bone := is_bone(kind)
 	var key := "%s%d%s" % ["bone" if bone and kind != "bone_skull" else kind, look, low]
 	if _mats.has(key):
@@ -145,7 +173,7 @@ static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
 # (for fx_warmup.gd: drawn once ahead of time)
 static func materials() -> Array:
 	var low := Graphics.quality <= 0
-	return [material("bone_rib", 0, low), material("swamp_tree_snag", 0, low), material("bone_skull", 0, low), material("swamp_stump", 0, low)]
+	return [material("bone_rib", 0, low), material("swamp_tree_snag", 0, low), material("bone_skull", 0, low), material("swamp_stump", 0, low)] + Field.materials()
 
 
 static var _shaders := {}

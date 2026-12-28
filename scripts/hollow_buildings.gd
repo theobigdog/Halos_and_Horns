@@ -346,6 +346,14 @@ const KINDS := {
 	"lf_counter": "Claims counter with a bell", "lf_sign": "Hanging sign (lost property)",
 	# (Dec 27: snow that stays where it is, beside the props of the same names: small_things.gd)
 	"snowball_bare": "Snowball, no drift (scenery)", "snowball_small": "Small snowball (scenery)", "snowman": "Snowman (scenery)", "snowman_angel": "Snowman angel (scenery)", "snowman_demon": "Snowman demon (scenery)",
+	# (Dec 27: the lava swamp's playing field: swamp_field.gd, by way of swamp_pieces.gd; labels as in their KINDS)
+	"basalt_hill": "Basalt columns (a hill to climb)", "basalt_ring": "Basalt columns (a ring with a hollow)", "basalt_tall": "Basalt columns (tall)",
+	"basalt_road": "Basalt columns (up to a road)",
+	"backbone_road_west": "Backbone high road (long and level)", "backbone_road_east": "Backbone high road (down to the ground)", "backbone_road_skull": "Backbone high road (with four steps)",
+	"lava_tube_w": "Lava tube (thick blocks)", "lava_tube_e": "Lava tube (thin flows)", "lava_tube_n": "Lava tube (small columns)",
+	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
+	"blanket": "Blanket, sheet or picnic blanket (any size)",   # (Dec 27: blanket_props.gd)
+	"sticker": "Sticker or price tag (type on it)",   # (Dec 27: sticker_props.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -464,6 +472,16 @@ static var WetStreet: GDScript:   # (Dec 23)
 		if WetStreet == null:
 			WetStreet = load("res://scripts/wet_street.gd")
 		return WetStreet
+static var Blankets: GDScript:   # (Dec 27: made again at its size)
+	get:
+		if Blankets == null:
+			Blankets = load("res://scripts/blanket_props.gd")
+		return Blankets
+static var Stickers: GDScript:   # (Dec 27)
+	get:
+		if Stickers == null:
+			Stickers = load("res://scripts/sticker_props.gd")
+		return Stickers
 static var LogLodge: GDScript:   # (Dec 23)
 	get:
 		if LogLodge == null:
@@ -534,7 +552,7 @@ static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
-		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
+		or kind in AshStone.KINDS or (SwampPieces.has(kind) and not SwampPieces.walk_in(kind)) \
 		or AcrePieces.has(kind) \
 		or UndercroftPieces.has(kind) \
 		or WellDonePieces.has(kind) \
@@ -544,6 +562,7 @@ static func scalable(kind: String) -> bool:
 		or HaloWorksPieces.has(kind) \
 		or ChoirPieces.has(kind) \
 		or LostPieces.has(kind) \
+		or Blankets.has(kind) or Stickers.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
@@ -1666,7 +1685,7 @@ const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for 
 const MUSIC_PAINT_CLEAN := 307
 const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
 	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
-	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces", "LostPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces", "LostPieces", "Blankets", "Stickers", "AcrePieces", "Trees", "SwingOak", "HolyLights",
 	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
 	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
 	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
@@ -1778,6 +1797,10 @@ static func _other_size(kind: String) -> Variant:
 		return ChoirPieces.size(kind)
 	if LostPieces.has(kind):
 		return LostPieces.size(kind)
+	if Blankets.has(kind):
+		return Blankets.size(kind)
+	if Stickers.has(kind):
+		return Stickers.size(kind)
 	return null
 
 
@@ -1797,7 +1820,7 @@ static func _other(kind: String, look: int) -> Node3D:
 	if kind in PowerTriggers.KINDS:   # (powerables)
 		return PowerTriggers.make(kind, look)
 	if kind in PLANTS:
-		return Plants.make(kind)
+		return Plants.make(kind, look)
 	if kind in SmallThings.KINDS:
 		return SmallThings.make(kind)
 	if kind in HOLY_LIGHTS:
@@ -1888,6 +1911,10 @@ static func _other(kind: String, look: int) -> Node3D:
 		return ChoirPieces.make(kind, look)
 	if LostPieces.has(kind):
 		return LostPieces.make(kind, look)
+	if Blankets.has(kind):
+		return Blankets.make(kind, look)
+	if Stickers.has(kind):
+		return Stickers.make(kind, look)
 	return null
 
 
@@ -1901,7 +1928,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 static func _made(kind: String, look: int, sign) -> Node3D:
 	if use_owners and Owners.OF.has(kind) and Owners.OF[kind] != "":
 		var by := _part(Owners.OF[kind])
-		if Owners.OF[kind] in ["Plants", "SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
+		if Owners.OF[kind] in ["SmallThings", "Hooks", "Curbs"]:   # (no looks of their own)
 			var plain: Node3D = by.make(kind)
 			if Owners.OF[kind] == "Curbs":
 				load("res://scripts/models.gd")._add_grime(plain, look)   # (as in _other)
@@ -2063,7 +2090,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or FunfairPieces.has(kind) or OfficePieces.has(kind) or HaloWorksPieces.has(kind) or ChoirPieces.has(kind) or LostPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or FunfairPieces.has(kind) or OfficePieces.has(kind) or HaloWorksPieces.has(kind) or ChoirPieces.has(kind) or Blankets.has(kind) or Stickers.has(kind) or LostPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true
@@ -2861,8 +2888,8 @@ static func _gate(b: Bld, look: int, arched: bool, open: bool, leaves := true) -
 # the same green, the front and back leaning in toward the bottom, six ribs, the darker lip round the top, black
 # plastic lids with two ribs each, fork pockets, casters, rust running down from the lip. The left lid hangs
 # down the back from its hinges; the right one is shut (solid: stand on it, or hide under it).
-# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. refined_models.gd _dumpster is
-# the shut one, still in clean paint.)
+# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. The town's shut one is its twin
+# since Dec 27: finish2_b12.gd shut_dumpster(), put together in refined_models.gd _dumpster.)
 const DUMPSTER_PAINT := ["#17532d", "#2f4a6a", "#6a3a2a", "#4a4a4a"]
 
 

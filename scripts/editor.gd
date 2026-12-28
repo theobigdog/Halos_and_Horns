@@ -129,7 +129,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start", "tub_lights", "tub_color", "tub_jets", "no_bars", "no_sign"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "depth", "wade", "bare", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture", "power_start", "tub_lights", "tub_color", "tub_jets", "no_bars", "no_sign", "lie", "stamp"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -212,6 +212,9 @@ var _broken_check: CheckBox
 var _lit_check: CheckBox
 var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
 var _tub_picks := {}           # a hot tub's lights, their color, its jets (Dec 25): key -> OptionButton
+var _blanket_rows := preload("res://scripts/blanket_props_rows.gd").new()   # a blanket's Lies row (Dec 27)
+var _sticker_rows := preload("res://scripts/sticker_props_rows.gd").new()   # a sticker's words, and how it goes flat onto things (Dec 27)
+var _flower_row = preload("res://scripts/flower_colors.gd").Rows.new()   # a flower prop's color (Dec 27)
 var _pool_checks := {}        # a resort pool's bars and sign (Dec 25): key -> CheckBox (on: the map has no such key)
 var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
@@ -722,6 +725,10 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 				HollowBuildings.Firepit.set_fire(hbn, p["fire"])   # (its Fire row: Dec 22)
 			if HollowBuildings.is_of(p["kind"], "HotTub"):
 				HollowBuildings.HotTub.set_up(hbn, p)   # (its three rows: Dec 25)
+			if HollowBuildings.is_of(p["kind"], "Blankets"):
+				HollowBuildings.Blankets.set_up(hbn, p)   # (its Lies row: Dec 27)
+			if HollowBuildings.is_of(p["kind"], "Stickers"):
+				HollowBuildings.Stickers.set_up(hbn, p)   # (its words and picture: Dec 27)
 			if p["kind"] == "resort_pool":
 				load("res://scripts/resort_hotel_pool.gd").set_up(hbn, p)   # (its two boxes: Dec 25)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
@@ -1209,6 +1216,8 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 		p["color"] = "#8c8c99"
 	if p["type"] in ROTATES and place_yaw != 0.0:
 		p["rot"] = [0.0, place_yaw, 0.0]
+	if kind == _sticker_rows.KIND:
+		p["rot"] = _sticker_rows.rot(place_yaw)
 	return p
 
 
@@ -1725,6 +1734,8 @@ func _stands_in(at: Vector3, body: Node3D) -> bool:
 		var deep: float = body.get_parent().under(at)
 		return deep > 0.0 and deep < body.get_parent().depth - 0.05
 	var cs := body.get_child(0) as CollisionShape3D
+	if not cs.shape is BoxShape3D:   # (a blanket hanging over something: Dec 27)
+		return false
 	var half: Vector3 = (cs.shape as BoxShape3D).size * 0.5
 	var l := cs.to_local(at)
 	return absf(l.x) < half.x and absf(l.z) < half.z and l.y < half.y and l.y > -half.y + 0.05
@@ -1736,9 +1747,9 @@ func _soft_bodies() -> Array:
 	for i in mini(nodes.size(), map["pieces"].size()):   # (asked at every move of the mouse: only the foam and clouds are looked into)
 		var p := piece(i)
 		var n = nodes[i]
-		if ((p["type"] == "ground" and int(p.get("look", 0)) in soft) or (p["type"] == "water" and p.get("wade", false) == true)) and is_instance_valid(n):
+		if ((p["type"] == "ground" and int(p.get("look", 0)) in soft) or (p["type"] == "water" and p.get("wade", false) == true) or (p["type"] == "building" and p["kind"] in ["blanket", "sticker"])) and is_instance_valid(n):
 			for b in (n as Node).find_children("*", "StaticBody3D", true, false):
-				if b.has_meta("soft"):
+				if b.has_meta("soft") or b.has_meta("pick_only"):
 					out.append((b as StaticBody3D).get_rid())
 	return out
 
@@ -1753,6 +1764,8 @@ func _is_piece(n) -> bool:
 
 # Where a click lands: on top of whatever's under the mouse, or the ground plane.
 func _place_point(screen_pos: Vector2) -> Vector3:
+	if placing == _sticker_rows.KIND:   # (flat on what one sees there: Dec 27)
+		return _sticker_rows.spot(self, camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos))
 	var hit := _ray_hit(screen_pos)
 	var p: Vector3
 	if not hit.is_empty():
@@ -1889,6 +1902,9 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 	match drag:
 		"move":
 			var pos := start
+			if axis == "" and _surface and _sticker_rows.is_one(p):   # (along the surfaces, flat on each: Dec 27)
+				_sticker_rows.slide(self, selected, ray_from, ray_dir)
+				return
 			if axis == "" and _surface:
 				# Follow whatever's under the cursor (ground, roofs, other pieces), resting on top of it.
 				var on := _surface_point(ray_from, ray_dir)
@@ -5811,6 +5827,9 @@ func _build_ui(slow := false) -> void:
 	_rows["look"] = look_row
 	_build_shape_row()
 	outline.build(self, _inspector)
+	_blanket_rows.build(self, _inspector)   # (Dec 27)
+	_sticker_rows.build(self, _inspector)
+	_flower_row.build(self, _inspector)
 	var grow := HBoxContainer.new()
 	_group_label = _label(grow, "")
 	_group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6035,7 +6054,7 @@ func _build_ui(slow := false) -> void:
 	tw.tooltip_text = "Cut this floor back to the outside of the walls standing on it, or to the map's edge where there is no wall (Ted, Dec 14). Only cuts; tiles in a row shrink evenly. Ctrl+Z undoes it"
 	var drop := _small_button(brow2, "Drop (gravity)", settle_selected)   # (props only: shown by _sync_inspector; RL 27 note 4)
 	drop.name = "Drop"
-	drop.tooltip_text = "Let the selected props fall straight down and settle on whatever is under them, the way they rest in a round. A prop stuck into something is lifted out onto it first. Ctrl+Z undoes it"
+	drop.tooltip_text = "Let the selected props fall straight down and settle on whatever is under them, the way they rest in a round. A prop stuck into something is lifted out onto it first. A blanket drapes itself over what is under it. Ctrl+Z undoes it"
 	acts.add_child(brow2)
 	_rows["buttons2"] = brow2
 	var acts_box := _lock_cover(acts)
@@ -6207,7 +6226,7 @@ static func walk_in_cats() -> Dictionary:
 		elif bk == "computer_shop" or bk == "pawn_shop" or bk == "laundromat" or bk == "cloister" or bk == "halo_cafe":
 			bcats = ["Buildings"]
 		elif HollowBuildings.SwampPieces.has(bk):   # (Dec 22: the lava swamp's stump, bones and burnt trees)
-			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") else ["Buildings", "Hell garden"]
+			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") or bk.begins_with("basalt_") or bk.begins_with("lava_tube_") else ["Buildings", "Hell garden"]
 		elif bk in HollowBuildings.PowerTriggers.KINDS:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
@@ -6238,6 +6257,10 @@ static func walk_in_cats() -> Dictionary:
 			bcats = HollowBuildings.ChoirPieces.cats(bk)
 		elif HollowBuildings.LostPieces.has(bk):   # (Dec 26)
 			bcats = HollowBuildings.LostPieces.cats(bk)
+		elif HollowBuildings.Blankets.has(bk):   # (Dec 27)
+			bcats = HollowBuildings.Blankets.cats(bk)
+		elif HollowBuildings.Stickers.has(bk):   # (Dec 27)
+			bcats = HollowBuildings.Stickers.cats(bk)
 		out[bk] = bcats
 	return out
 
@@ -6841,6 +6864,10 @@ func settle_selected() -> void:
 	if not _may_edit():
 		return
 	var ids := _settle_ids()
+	var cloths := _blanket_rows.chosen(self)   # (blankets drape themselves over what is under them: Dec 27)
+	if ids.is_empty() and not cloths.is_empty():
+		await _blanket_rows.drop(self, cloths)
+		return
 	if ids.is_empty():
 		_say("Select one or more props to drop (locked ones and ones fixed in place stay put)", 3.0)
 		return
@@ -6871,6 +6898,9 @@ func settle_selected() -> void:
 		# (gone, or moved by someone while it was worked out: left as it is)
 		if i < nodes.size() and is_instance_valid(nodes[i]) and (nodes[i] as Node3D).global_transform.is_equal_approx(was[i]) and piece(i).get("type") == "prop":
 			to[i] = s.moved[i]
+	if to.is_empty() and not cloths.is_empty():
+		await _blanket_rows.drop(self, cloths)
+		return
 	if to.is_empty():
 		_say("Already resting: nothing to drop", 3.0)
 		return
@@ -7055,7 +7085,7 @@ func _sync_inspector() -> void:
 	_extend_button.visible = t == "model" or t in SLABS or _is_moat(p)
 	_sync_corners()
 	_rows["buttons2"].get_node("TrimWalls").visible = t == "ground" or (t == "model" and Models.is_flat(str(p.get("model", ""))))
-	_rows["buttons2"].get_node("Drop").visible = not _settle_ids().is_empty()
+	_rows["buttons2"].get_node("Drop").visible = not _settle_ids().is_empty() or not _blanket_rows.chosen(self).is_empty()
 	var into := _ground_for(str(p.get("model", ""))) if t == "model" else ""
 	_paving_row.visible = into != ""
 	if into != "":
@@ -7066,7 +7096,7 @@ func _sync_inspector() -> void:
 	# (a building kind's Color row says what it tints, and only kinds that take a colour have one: building_looks.gd)
 	var color_words := HollowBuildings.color_label(str(p.get("kind", ""))) if t == "building" else "Color"
 	_color_label.text = color_words
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))) and not PropLib.FlowerColors.is_prop(str(p["prop"])))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else GroundBlock.styles(GroundBlock.kind_of(p))   # (a tile floor's stone)
 	var painting := _is_painting(p)
 	if painting:
@@ -7076,6 +7106,8 @@ func _sync_inspector() -> void:
 	var sid := str(p.get("model", ""))
 	(_style_row.get_child(0) as Label).text = "Curbs" if t == "model" and sid.begins_with("city/road_") else ("Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style"))
 	var style_parts := _piece_parts(p) if not styles.is_empty() else []
+	if t == "ground" and GroundBlock.FlowerColors.has(GroundBlock.kind_of(p)):   # (a flowerbed: Dec 27)
+		(_style_row.get_child(0) as Label).text = "Flowers"
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
 	if painting:
@@ -7177,6 +7209,9 @@ func _sync_inspector() -> void:
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
 	_sync_shape_row(p)
 	outline.sync(p)
+	_blanket_rows.sync(p)
+	_sticker_rows.sync(p)
+	_flower_row.sync(p)
 	_rows["light"].visible = t == "light"
 	_rows["effect"].visible = t == "effect"
 	if t == "effect":

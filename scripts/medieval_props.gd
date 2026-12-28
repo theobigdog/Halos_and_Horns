@@ -78,7 +78,7 @@ static func make(id: String) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.name = "m_%s_%s" % [e[1], e[0]]
 		mi.mesh = e[2]
-		mi.material_override = FK.material(e[0])
+		mi.material_override = FK.material(e[0]) if e[0] != "r_laid" else load("res://scripts/rope_coil.gd").material()   # (rope_coil.gd: Dec 27)
 		FK.dress(mi, e[0])
 		(nodes[e[1]] as Node3D).add_child(mi)
 	if not (c[4] as Array).is_empty():
@@ -94,7 +94,7 @@ static func _put_together(id: String) -> Array:
 	var names := k.keys()
 	names.sort()
 	for b: String in names:
-		if b[0] == "x":
+		if b[0] == "x" or b.begins_with("r_laid"):   # (r_laid: rope_coil.gd)
 			var mesh := CP._end(k[b], true)
 			if mesh.get_surface_count() > 0:
 				out.append([b.get_slice(":", 0), b.get_slice(":", 1) if ":" in b else "Body", mesh])

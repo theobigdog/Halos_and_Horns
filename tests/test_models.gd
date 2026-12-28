@@ -58,7 +58,8 @@ const SHOWPIECES := ["building tavern", "building log_lodge", "building computer
 		"building den", "building ruin",
 		"building carousel",   # (Ted, Dec 15: 60k for the carousel)
 		"building lf_barn",   # (a whole map from the inside: 56 x 48 m, its trusses, forty windows)
-		"building beach_bar", "building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
+		"building beach_bar", "building resort_hotel",   # (its lobby, its terrace and the stairs up to it are walked)
+		"building picker_shack"]
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 # (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
 const BAKERY_TRIANGLES := 77000
@@ -431,15 +432,18 @@ func _run() -> void:
 	as_is.free()
 	scrubbed.free()
 	var bins := []
-	for lk in [1, 6]:
-		bins.append(Models.instance("city/dumpster", Vector3.ONE, lk))
-	var rust_of := func(n: Node) -> Array: return n.find_children("*", "MeshInstance3D", true, false).filter(func(c): return c.has_meta("weather_only"))
-	var bin_mi: MeshInstance3D = bins[1].find_children("*", "MeshInstance3D", true, false)[0]
-	check(rust_of.call(bins[0]).size() == 1 and not rust_of.call(bins[0])[0].visible and rust_of.call(bins[1])[0].visible
-			and (bin_mi.material_overlay as ShaderMaterial).shader == ll.layer_shader() and "blend_mix" in ll.LAYER_SHADER,
+	for lk in [0, 1, 6]:
+		bins.append(Models.instance("city/dumpster", Vector3.ONE, lk).find_children("*", "MeshInstance3D", true, false)[0])
+	var cond_of := func(i: int) -> float: return float(ll._num((bins[i] as MeshInstance3D).material_override, "cond"))
+	check(cond_of.call(0) == 0.0 and cond_of.call(1) == ll.CLEAN_COND and "cond < -0.3" in ((bins[1] as MeshInstance3D).material_override as ShaderMaterial).shader.code
+			and (bins[2].material_overlay as ShaderMaterial).shader == ll.layer_shader() and "blend_mix" in ll.LAYER_SHADER,
 			"a clean dumpster has no rust, and an icy one has frost laid over its paint, not a tint")
-	for b in bins:
-		b.free()
+	for b: Node in bins:
+		var top := b
+		while top.get_parent() != null:
+			top = top.get_parent()
+		top.free()
+	_dumpster()
 	check(not "instance uniform" in ll.LAYER_SHADER and not "TIME" in ll.LAYER_SHADER, "what a look lays on is the same for everybody, every time")
 	mossy.free()
 	var cross := Models.instance("city/road_crossing_end")
@@ -2104,3 +2108,29 @@ func _run() -> void:
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)
+
+
+# The town's shut dumpster is the open one's twin since Dec 27: the same bin and paints, both lids down; and as solid as it ever was, or the maps
+# that have one would fit no more (the shape's own number, taken from the bin before).
+func _dumpster() -> void:
+	var said := ""
+	for v in Models.faces("city/dumpster"):
+		said += "%d %d %d;" % [roundi(v.x * 1000.0), roundi(v.y * 1000.0), roundi(v.z * 1000.0)]
+	check(said.md5_text() == "25e8d25acad62729d3d3c4d79078ece7", "the dumpster is solid as it was before it was redrawn (%s)" % said.md5_text())
+	var open: Array = load("res://scripts/building_looks.gd").names("dumpster_open")
+	check(Models.styles("city/dumpster") == open and open[0] == "Green", "it comes in the open one's paints, green first (%s)" % [open])
+	var seen := []
+	for s in open.size():
+		Models.set_style({"style": s})
+		var n := Models.instance("city/dumpster")
+		var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+		var box := mi.transform * mi.mesh.get_aabb()
+		var tris := mi.mesh.get_faces().size() / 3
+		check(tris < 14000 and absf(box.position.y) < 0.004 and box.size.x < 2.58 and box.size.z < 1.60 and box.size.y < 1.49 and Models.faces("city/dumpster").size() == 358 * 3,
+				"dumpster in %s: %d triangles, %.2f x %.2f x %.2f m, as solid as the others" % [open[s], tris, box.size.x, box.size.y, box.size.z])
+		seen.append(hash(mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]))
+		n.free()
+	Models.set_style({})
+	check(seen.all(func(h: int) -> bool: return seen.count(h) == 1), "...four different ones")
+	var kept: Array = MapData.clean({"pieces": [{"type": "model", "model": "city/dumpster", "pos": [0, 0, 0], "style": 3}, {"type": "model", "model": "city/dumpster", "pos": [5, 0, 0]}]})["pieces"]
+	check(int(kept[0].get("style", 0)) == 3 and not kept[1].has("style"), "a map keeps its paint, and an old map's stays green")

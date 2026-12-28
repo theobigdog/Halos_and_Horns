@@ -71,7 +71,7 @@ const BASKETS := [Vector2(-4.38, 3.3), Vector2(1.78, 3.3)]   # either side of th
 
 static func clean_sign(s: String) -> String:
 	var out := ""
-	for ch in s:
+	for ch in s.substr(0, 200):      # (no more of it is looked at)
 		var c := ch.unicode_at(0)
 		if c >= 32 and c != 127 and not ch in ["\\", "{", "}", "|"]:
 			out += ch

@@ -29,16 +29,20 @@ const STEM := Color(0.42, 0.55, 0.3)
 const SILVER := Color(0.82, 0.83, 0.82)
 
 
-static func make(kind: String, root: Node3D) -> bool:
+static func make(kind: String, root: Node3D, look := 0) -> bool:
 	if not GROWING.has(kind):
 		return false
 	var me: GDScript = load("res://scripts/flora_divine.gd")
 	var mi := MeshInstance3D.new()
 	mi.name = "Plant"
-	mi.mesh = Flora.cached(kind, func(b: Flora.Bag) -> void:
+	var tint: Array = FloraGarden.FlowerColors.pick(kind, look)   # (Dec 27)
+	mi.mesh = Flora.cached(FloraGarden.FlowerColors.key(kind, look), func(b: Flora.Bag) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(kind)
-		me.call("_" + kind.trim_prefix("divine_"), b, rng))
+		if tint.is_empty():
+			me.call("_" + kind.trim_prefix("divine_"), b, rng)
+		else:
+			me.call("_" + kind.trim_prefix("divine_"), b, rng, tint[0]))
 	mi.material_override = Flora.material()
 	root.add_child(mi)
 	# (Ted, Dec 20: "occasionally flapping angel wings or halos or something for holy bushes": peepers.gd)
@@ -87,7 +91,7 @@ static func lily(b: Flora.Bag, at: Vector3, face: Vector3, s: float, col := WHIT
 	b.ball(at + face * s * 0.86, Vector3.ONE * s * 0.03, Color(0.85, 0.95, 0.75), 5, 3, 6)
 
 
-static func _lilies(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _lilies(b: Flora.Bag, rng: RandomNumberGenerator, col := WHITE) -> void:
 	for i in 22:   # long narrow leaves, arching
 		var a := i * 2.4
 		var d := Vector3(cos(a), 0, sin(a))
@@ -116,10 +120,10 @@ static func _lilies(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 			b.glow = 0.0
 			b.tube([top - Vector3(0, 0.03 * k, 0), stalk], [0.003, 0.0026], STEM, 4, 6)
 			b.glow = rng.randf_range(0.7, 1.0)
-			lily(b, stalk, (fd * 0.9 + Vector3.UP * 0.35).normalized(), rng.randf_range(0.085, 0.1))
+			lily(b, stalk, (fd * 0.9 + Vector3.UP * 0.35).normalized(), rng.randf_range(0.085, 0.1), col)
 		if s_i % 2 == 0:   # a bud still closed
 			b.glow = 0.4
-			b.ball(top + Vector3(0, 0.03, 0) + d * 0.02, Vector3(0.012, 0.05, 0.012), WHITE.lerp(STEM, 0.3), 6, 4, 6, Color(-1, 0, 0), Basis(Vector3.FORWARD, 0.4))
+			b.ball(top + Vector3(0, 0.03, 0) + d * 0.02, Vector3(0.012, 0.05, 0.012), col.lerp(STEM, 0.3), 6, 4, 6, Color(-1, 0, 0), Basis(Vector3.FORWARD, 0.4))
 	b.glow = 0.0
 
 
@@ -227,7 +231,7 @@ static func _cloud_blossom(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 
 
 # Halo flowers: slender stems, each topped by a white flower that lights itself, a little gold ring floating over it.
-static func _halo_flowers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _halo_flowers(b: Flora.Bag, rng: RandomNumberGenerator, col := WHITE) -> void:
 	for i in 18:   # a rosette of soft leaves
 		var a := i * 2.4
 		var d := Vector3(cos(a), 0, sin(a))
@@ -249,7 +253,7 @@ static func _halo_flowers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 			for k in 12:
 				var ka := TAU * (k + 0.5 * ring) / 12.0
 				var kd: Vector3 = f[1] * cos(ka) + f[2] * sin(ka)
-				b.leaf(top + kd * 0.006 - face * 0.002 * ring, (kd + face * (0.25 - 0.15 * ring)).normalized(), face, rng.randf_range(0.034, 0.042), 0.014, 22, Color(1.0, 0.95, 0.82), WHITE, 1, 0.2)
+				b.leaf(top + kd * 0.006 - face * 0.002 * ring, (kd + face * (0.25 - 0.15 * ring)).normalized(), face, rng.randf_range(0.034, 0.042), 0.014, 22, Color(1.0, 0.95, 0.82) if col == WHITE else col.darkened(0.06), col, 1, 0.2)
 		b.glow = 0.0
 		b.ball(top + face * 0.002, Vector3(0.011, 0.007, 0.011), Color.WHITE, 7, 3, 7, Color(-1, 0, 0), Basis(f[1], face, f[2]), 0.4, 1.0)
 		b.glow = 1.2
@@ -302,8 +306,7 @@ static func _feather_fern(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 
 
 # Starbells: arching stems with bells hanging along them, each a five-pointed star folded into a bell, glowing.
-static func _starbells(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	var bell := Color(0.82, 0.9, 1.0)
+static func _starbells(b: Flora.Bag, rng: RandomNumberGenerator, bell := Color(0.82, 0.9, 1.0)) -> void:
 	for i in 16:
 		var a := i * 2.4
 		var d := Vector3(cos(a), 0, sin(a))
@@ -331,6 +334,6 @@ static func _starbells(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 			for m in 5:   # five pointed petals, joined in a bell, their points turned out
 				var ma := TAU * m / 5.0 + k
 				var md := Vector3(cos(ma), 0, sin(ma))
-				b.leaf(hang, (Vector3.DOWN + md * 0.45).normalized(), md, s, s * 0.6, 22, bell.darkened(0.05), Color(0.95, 0.97, 1.0), 2, -0.7, 0.3)
+				b.leaf(hang, (Vector3.DOWN + md * 0.45).normalized(), md, s, s * 0.6, 22, bell.darkened(0.05), Color(0.95, 0.97, 1.0) if bell == Color(0.82, 0.9, 1.0) else bell.lightened(0.12), 2, -0.7, 0.3)
 			b.ball(hang - Vector3(0, s * 0.85, 0), Vector3.ONE * 0.0025, GOLD, 4, 2, 33)
 	b.glow = 0.0

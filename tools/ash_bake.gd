@@ -7,13 +7,16 @@
 #         its mesh made once more, from what the painting found out: where on char.res each of its corners lies
 extends SceneTree
 
-const RAW := "res://tools/previews/ash_raw/"
-const OUT := "res://assets/ash/"
+# (where from, where to; swamp_field_bake.gd uses all of this for its kits, with its own folders. KIT: only what is painted and put
+# together later is written, and nothing the game loads)
+var RAW := "res://tools/previews/ash_raw/"
+var OUT := "res://assets/ash/"
+var KIT := false
 # the plainer versions: how far off the true surface (in lengths of the full one's edge), a how manieth of its triangles, how much
 # coarser its own part of the picture, and where under the full one's part that lies (in 1024ths)
 const PLAINER := [[0.22, 3, 3.0, 0], [0.6, 9, 6.0, 348], [1.5, 26, 11.0, 528]]
 const STRIP := 344       # how much taller than wide the picture is for them (in 1024ths)
-const FLOOR := -0.0195
+var FLOOR := -0.0195     # (under this is its underside)
 
 
 func _initialize() -> void:
@@ -176,6 +179,19 @@ func _area(v: PackedVector3Array, x: PackedInt32Array) -> float:
 	return s
 
 
+# (a kit with goals of its own for each part thins every version out of the full one: swamp_field_bake.gd)
+func _plainer_file(_j: Dictionary) -> bool:
+	return true
+
+
+# The k-th version of a piece (0: the full one), thinned out: [arrays, which of their corners].
+func _version(name: String, _j: Dictionary, k: int, a: Array, want: int) -> Array:
+	var idx := _thin(a, a[Mesh.ARRAY_INDEX], want, 0.05 if k < 2 else 0.09)
+	if idx.size() / 3 > want * 1.5:
+		push_error("%s: asked for %d triangles, got %d" % [name, want, idx.size() / 3])
+	return [a, idx]
+
+
 func _bake(name: String) -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + ".json"))
 	var a := _read(RAW + name + ".bin")
@@ -191,14 +207,12 @@ func _bake(name: String) -> void:
 	var said := "%s:" % name
 	for k in PLAINER.size() + 1:
 		var l: Array = [0.0, 1, 1.0, 0] if k == 0 else PLAINER[k - 1]
-		var want := int(j["tris"]) / int(l[1])
-		if k > 0:
+		if k > 0 and _plainer_file(j):
 			a = _read(RAW + name + "_%d.bin" % k)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var idx := _thin(a, a[Mesh.ARRAY_INDEX], want, 0.05 if k < 2 else 0.09)
-		if idx.size() / 3 > want * 1.5:
-			push_error("%s: asked for %d triangles, got %d" % [name, want, idx.size() / 3])
-		var f := _flat(a, idx, res if k == 0 else int((res + 8) / float(l[2])) / 4 * 4 - 8)
+		var got := _version(name, j, k, a, int(j["tris"]) / int(l[1]))
+		var v: PackedVector3Array = got[0][Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = got[1]
+		var f := _flat(got[0], idx, res if k == 0 else int((res + 8) / float(l[2])) / 4 * 4 - 8)
 		var at := Vector2.ZERO if k == 0 else Vector2(int(l[3]) * res / 1024, res + 4)
 		var base := pv.size()
 		pv.append_array(f[0])
@@ -223,7 +237,7 @@ func _bake(name: String) -> void:
 			first = mine
 		else:
 			lods[edge * float(l[0])] = mine
-			if k == 3 and not name in ["stone_tree"] and not name.begins_with("charred"):      # (on its own too: ash_isle.gd measures its rocks by it)
+			if k == 3 and not KIT and not name in ["stone_tree"] and not name.begins_with("charred"):      # (on its own too: ash_isle.gd measures its rocks by it)
 				_far(name, k, f, uv.slice(base))
 		said += " %d triangles (%.0f mm a texel)%s" % [mine.size() / 3, float(f[4]) * 1000.0, "," if k < PLAINER.size() else ";"]
 	var f := FileAccess.open(RAW + name + "_uv.bin", FileAccess.WRITE)
@@ -236,7 +250,7 @@ func _bake(name: String) -> void:
 	f.store_buffer(uv.to_byte_array())
 	f.store_buffer(all.to_byte_array())
 	f.close()
-	if name.begins_with("charred"):
+	if KIT or name.begins_with("charred"):
 		f = FileAccess.open(RAW + name + "_lods.bin", FileAccess.WRITE)
 		f.store_32(1 + lods.size())
 		for e: float in [0.0] + lods.keys():
@@ -245,6 +259,9 @@ func _bake(name: String) -> void:
 			f.store_32(x.size())
 			f.store_buffer(x.to_byte_array())
 		f.close()
+	if KIT:
+		print(said + " %d corners" % pv.size())
+		return
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pv
@@ -291,7 +308,7 @@ func _solid(name: String) -> String:
 
 # A mesh with its corners packed in about half the room. (Packed, a corner's normal and tangent become one turn, and for a few
 # turns the way back is wrong: a corner without a tangent of its own is given one that comes back right.)
-static func small(arr: Array, lods := {}) -> ArrayMesh:
+static func small(arr: Array, lods := {}, more := 0) -> ArrayMesh:
 	var own: bool = arr[Mesh.ARRAY_TANGENT] != null
 	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var t := PackedFloat32Array()
@@ -308,7 +325,7 @@ static func small(arr: Array, lods := {}) -> ArrayMesh:
 		if not own:
 			arr[Mesh.ARRAY_TANGENT] = t
 		m = ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | more)
 		var got: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 		bad = bad.filter(func(i: int) -> bool: return n[i].angle_to(got[i]) > 0.01)
 		if bad.is_empty():

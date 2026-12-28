@@ -7,6 +7,7 @@ extends RefCounted
 
 const FS = preload("res://scripts/fine_shaders.gd")
 const WD = preload("res://scripts/well_done_shaders.gd")
+const HarpStrings = preload("res://scripts/harp_strings.gd")
 
 # id: [label, size (measured: built_size()), its palette sections, whatever more its type says]
 # own_map: only where a map places it, never strewn about at random (prop_library.gd scatter_groups).
@@ -55,6 +56,9 @@ static func make(id: String) -> Node3D:
 		mi.material_override = material(e[0])
 		mi.set_meta("clean", true)   # (no dirt over gold and velvet; snow still settles)
 		root.add_child(mi)
+	if id == "choir_harp":   # (it plays in the band: band.gd GUESTS, band_player.gd)
+		root.set_meta("band_parts", {"strings": Vector3.ZERO})
+		root.set_meta("band_notes", Vector3(0.05, 1.45, 0.0))
 	return root
 
 
@@ -198,6 +202,8 @@ static var _paper: ShaderMaterial
 
 
 static func material(bucket: String) -> Material:
+	if bucket == "strings__harp":
+		return HarpStrings.material()
 	if bucket != "cp_paper":
 		return WD.material(bucket)
 	if _paper == null:
@@ -208,4 +214,4 @@ static func material(bucket: String) -> Material:
 
 # (fx_warmup.gd: what is made here)
 static func materials() -> Array:
-	return [material("cp_paper")]
+	return [material("cp_paper"), HarpStrings.material()]

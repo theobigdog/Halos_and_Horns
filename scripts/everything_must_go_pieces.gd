@@ -43,7 +43,7 @@ const SIGNS := [["Yard sale, arrow right", ["YARD", "SALE"], YELLOW, INK, RED, 1
 	["Also mine", ["ALSO MINE"], TEAL, WHITE, WHITE, 0], ["Haunted, no returns", ["HAUNTED", "NO RETURNS"], CARD, INK, INK, 0], ["Lemonade $1", ["LEMONADE", "$1"], YELLOW, Color(0.20, 0.45, 0.16), RED, 0],
 	["No early birds", ["NO EARLY", "BIRDS"], Color(0.55, 0.80, 0.92), INK, RED, 0], ["Plants $4", ["PLANTS", "$4"], Color(0.24, 0.48, 0.26), CREAM, YELLOW, 0]]
 const LOOKS := {"yard_garage": ["White, red door", "Slate blue, white door", "Barn red, cream door", "Yellow, teal door", "White, door stuck half way", "Slate blue, door stuck half way", "Barn red, door stuck half way", "Yellow, door stuck half way"],
-	"clothes_rack": ["Summer things: $3", "Stage costumes: $8", "Robes and capes: $12"], "sale_banner": ["Red and white", "Blue and yellow"], "tree_house": ["Patched boards"], "trampoline": ["Blue pad", "Red pad"],
+	"clothes_rack": ["Summer things: $3", "Stage costumes: $8", "Robes and capes: $12"], "sale_banner": ["Red and white", "Blue and yellow"], "tree_house": ["Patched boards"] + Big.TreeHouses.NAMES, "trampoline": ["Blue pad", "Red pad"],
 	"tube_man": ["Red, with horns", "White and gold, with a halo"]}
 const BED := 0.70        # the trampoline's bed
 

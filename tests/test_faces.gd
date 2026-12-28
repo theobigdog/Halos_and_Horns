@@ -37,6 +37,7 @@ const ROW_LENGTHS := [12.0, 20.0, 31.0, 13.0]
 const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
 		"cottage", "townhouse", "shop", "barn", "tavern", "log_lodge", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
 		"hell_gate", "pearly_gates",   # (Dec 20: the two gates, solid but walked through)
+		"blanket", "sticker",   # (Dec 27)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
 		# (Dec 20: the 36 solid Heavenly / Hellish buildings, holy_houses.gd; never scanned before, ~2,000 spots on Dec 18.
@@ -71,7 +72,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"city/building_A_withoutBase", "city/building_B_withoutBase", "city/building_C_withoutBase",
 		"city/building_D_withoutBase", "city/building_E_withoutBase", "city/building_F_withoutBase",
 		"city/building_G_withoutBase", "city/building_H_withoutBase", "city/trafficlight_A", "city/trafficlight_B",
-		"city/trafficlight_C", "city/watertower", "dungeon/banner_blue", "dungeon/banner_patternA_blue",
+		"city/trafficlight_C", "city/watertower", "city/dumpster", "dungeon/banner_blue", "dungeon/banner_patternA_blue",
 		"dungeon/banner_patternA_red", "dungeon/banner_patternB_blue", "dungeon/banner_patternB_red",
 		"dungeon/banner_patternC_blue", "dungeon/banner_patternC_red", "dungeon/banner_red",
 		"dungeon/banner_shield_blue", "dungeon/banner_shield_red", "dungeon/banner_thin_blue",
@@ -105,6 +106,9 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
+		"basalt_hill", "basalt_ring", "basalt_tall", "basalt_road",   # (Dec 27: swamp_field.gd, sculpted parts put together)
+		"backbone_road_west", "backbone_road_east", "backbone_road_skull",   # (every look is checked by itself)
+		"lava_tube_w", "lava_tube_e", "lava_tube_n", "picker_shack",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
 		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage",   # (Dec 25: well_done_pieces.gd)
@@ -152,7 +156,14 @@ const PROPS := [
 		"prop:choir_music_stand", "prop:choir_chair", "prop:choir_harp", "prop:choir_case", "prop:choir_hat_box",   # (Dec 26: choir_props.gd)
 		"prop:elec_monitor", "prop:elec_crt_tv", "prop:elec_tower", "prop:elec_computer", "prop:elec_laptop", "prop:elec_speaker", "prop:elec_boombox", "prop:elec_phone", "prop:elec_console", "prop:elec_arcade",   # (Dec 26: electronics_props.gd)
 		"prop:clock_school_mounted", "prop:clock_cuckoo_mounted", "prop:clock_halo_mounted", "prop:clock_horns_mounted", "prop:clock_grandfather", "prop:clock_mantel", "prop:clock_castle", "prop:clock_angel", "prop:clock_coffin",   # (Dec 26: clock_props.gd)
-		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train",   # (Dec 27: toy_props.gd; #1: open)
+		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train", "prop:propane_tank",   # (Dec 27: toy_props.gd; #1: open)
+		# (Dec 27: household_props.gd, laundry_props.gd; #1: open, on, folded)
+		"prop:house_closet", "prop:house_closet#1", "prop:house_clothes_stack", "prop:house_clothes_stack@2.0", "prop:house_broom", "prop:house_mop_bucket", "prop:house_dustpan", "prop:house_feather_duster", "prop:house_vacuum",
+		"prop:house_ironing_board", "prop:house_laundry_basket", "prop:house_fan", "prop:house_sewing_machine", "prop:house_toaster",
+		"prop:laundry_washer", "prop:laundry_dryer", "prop:laundry_cart", "prop:laundry_table", "prop:laundry_table#1", "prop:laundry_detergent", "prop:laundry_powder", "prop:laundry_change", "prop:laundry_vending", "prop:laundry_sock_jar",
+		"prop:coffee_espresso", "prop:coffee_grinder", "prop:coffee_pourover", "prop:coffee_pastry_dome", "prop:coffee_tip_jar", "prop:coffee_menu_board", "prop:coffee_menu_board#1", "prop:coffee_syrups", "prop:coffee_cup_tower", "prop:coffee_beans", "prop:coffee_latte",   # (Dec 27: coffee_props.gd)
+		"prop:market_scale", "prop:market_crate_oranges", "prop:market_crate_peppers", "prop:market_crate_corn", "prop:market_crate_eggplants", "prop:market_eggs", "prop:market_fish", "prop:market_cheese", "prop:market_register", "prop:market_trolley", "prop:market_spices", "prop:market_sunflowers",   # (Dec 27: market_props.gd)
+		"prop:carnival_popcorn", "prop:carnival_cotton_candy", "prop:carnival_ducks", "prop:carnival_ring_toss", "prop:carnival_striker", "prop:carnival_balloons", "prop:carnival_teddy", "prop:carnival_goldfish", "prop:carnival_tickets", "prop:carnival_fortune", "prop:carnival_snow_cone",   # (Dec 27: carnival_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",

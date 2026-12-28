@@ -98,6 +98,7 @@ static func _lines(kind: String, at: Vector3) -> Dictionary:
 	return {"ring": ring, "R": RIM_R + RIM_T, "t": RIM_T, "net": NET_LONG, "foot": 0.162, "wide": BOARD.x * 0.5, "front": ring.z + RIM_R + RIM_T * 2.0,
 			"board": [at + Vector3(0, BOARD_LOW + BOARD.y * 0.5, D + BOARD_TH * 0.5), Vector3.RIGHT, Vector3.UP, (BOARD - Vector2.ONE * BOARD_TH) * 0.5, BOARD_TH * 0.5],
 			"slope": [back + out * 0.5, Vector3.RIGHT, out.normalized(), Vector2(0.1, out.length() * 0.5), 0.0],
+			"top": at + (Vector3(0, BOARD_LOW + BOARD.y, D + BOARD_TH * 0.5) if kind == "hoop_wall" else Vector3(0, 3.76, 0)),   # (hoop_cheer.gd)
 			"bars": bars, "gap": ax * 2.0 - 0.05, "ridge": [at + Vector3(0, over, from), at + Vector3(0, over, D), 0.06]}
 
 

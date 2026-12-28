@@ -166,6 +166,8 @@ static func overlay_for(gi: GeometryInstance3D, look: int, color := Color.WHITE,
 # What the look lies on, for look_layer.gd: 0 stone, plaster and cloth; 1 wood; 2 paint and metal; 3 glass and lamps;
 # 4 bars and poles of it (a swing's frame: splats and moss meant for a wall would miss them).
 static func _surface_of(gi: GeometryInstance3D) -> int:
+	if gi.has_meta("surf"):
+		return gi.get_meta("surf")
 	var n := str(gi.get_meta("part", gi.name)).to_lower()
 	for w in ["glass", "lamp", "window"]:
 		if n.contains(w):
@@ -1233,6 +1235,9 @@ static func _collect(node: Node, xf: Transform3D, out: PackedVector3Array) -> vo
 		xf = xf * (node as Node3D).transform
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh and not node.has_meta("no_collide"):
 		for v in (node as MeshInstance3D).mesh.get_faces():
+			out.append(xf * v)
+	if node.has_meta("solid"):   # (solid as something plainer than what is drawn: the dumpster, Dec 27)
+		for v: Vector3 in node.get_meta("solid"):
 			out.append(xf * v)
 	for c in node.get_children():
 		_collect(c, xf, out)

@@ -28,6 +28,9 @@ const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
+const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
+const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
+const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -127,9 +130,10 @@ func press(n: int) -> void:
 		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
 			_hush()
 			_toggle_act(odd)
-		"n_roll":
+		"n_roll", "g_hiss":   # (g_hiss: propane_prop.gd)
 			_hush()
 			_tool_act()
+		"h_closet": _two_way(odd)   # (Dec 27: household_props.gd)
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
 			if _find_acts():
@@ -141,7 +145,19 @@ func press(n: int) -> void:
 			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
-			if ClockProps.TIME.has(e["kind"]):
+			if HouseholdProps.TOGGLES.has(e["kind"]):   # (Dec 27: household_props.gd; pressed again, what still sounds stops)
+				_hush()
+				_toggle_act(odd)
+			elif HouseholdProps.TIME.has(e["kind"]):
+				_hush()
+				_tool_act()
+			elif ShopKit.has(e["kind"]):   # (Dec 27: coffee_props_kit.gd; pressed again, what still sounds stops)
+				_hush()
+				if ShopKit.toggles(e["kind"]).is_empty():
+					_tool_act()
+				else:
+					_toggle_act(odd)
+			elif ClockProps.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 26: clock_props.gd)
 			elif YardProps.TOGGLES.has(e["kind"]):
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
@@ -394,8 +410,10 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id):
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id) or HouseholdProps.has(id) or ShopKit.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
+	if PropaneProp.has(id):
+		return [id]   # (propane_prop.gd: the same, Dec 27)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -404,7 +422,7 @@ func _hand_built() -> Array:
 		return [id]   # (pool_props.gd: the same, Dec 24)
 	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
-	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
+	if id.begins_with("rocket_") or e["kind"] == "band" or id.begins_with("potion_"):
 		return [id]
 	if Refined.has(id):
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
@@ -2605,6 +2623,12 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return ClockProps   # (Dec 26)
 	if ToyProps.has(id):
 		return ToyProps   # (Dec 27)
+	if HouseholdProps.has(id):
+		return HouseholdProps   # (Dec 27)
+	if PropaneProp.has(id):
+		return PropaneProp   # (Dec 27)
+	if ShopKit.has(id):
+		return ShopKit   # (Dec 27)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):
@@ -2619,6 +2643,32 @@ func _tool_act_at(t: float) -> void:
 		if last < float(s[0]) and t >= float(s[0]):
 			_sound(s[1], s[2], Vector3(0, 0.3, 0))
 	_tool_kit().pose(id.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), _p["acts"], t)
+
+
+# One that comes back another way than it went (Dec 27, household_props.gd TWO_WAY: the closet): from wherever it is, to the end of that way.
+func _two_way(on: bool) -> void:
+	if not _find_acts():
+		return
+	_hush()
+	var kit := _tool_kit()
+	var tw := _tween("tool")   # (whatever it was still doing)
+	var T: float = kit.way_time(e["kind"], on)
+	var from: Array = kit.now(id, _p["acts"])
+	if quiet:
+		tw.kill()
+		kit.go(id, _p["acts"], on, T, from)
+		return
+	_p["act_last"] = -1.0
+	tw.tween_method(_two_way_at.bind(on, from), 0.0, T, T)
+
+
+func _two_way_at(t: float, on: bool, from: Array) -> void:
+	var last: float = _p.get("act_last", -1.0)
+	_p["act_last"] = t
+	for s: Array in _tool_kit().way_sounds(e["kind"], on):
+		if last < float(s[0]) and t >= float(s[0]):
+			_sound(s[1], s[2], Vector3(0, 1.2, 0.2))
+	_tool_kit().go(id, _p["acts"], on, t, from)
 
 
 func _shelf_act() -> void:

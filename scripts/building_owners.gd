@@ -475,6 +475,19 @@ const OF := {
 	"snowman": "SmallThings",
 	"snowman_angel": "SmallThings",
 	"snowman_demon": "SmallThings",
+	"basalt_hill": "SwampPieces",
+	"basalt_ring": "SwampPieces",
+	"basalt_tall": "SwampPieces",
+	"basalt_road": "SwampPieces",
+	"backbone_road_west": "SwampPieces",
+	"backbone_road_east": "SwampPieces",
+	"backbone_road_skull": "SwampPieces",
+	"lava_tube_w": "SwampPieces",
+	"lava_tube_e": "SwampPieces",
+	"lava_tube_n": "SwampPieces",
+	"picker_shack": "SwampPieces",
+	"blanket": "Blankets",
+	"sticker": "Stickers",
 }
 
 const SCALABLE := {
@@ -849,4 +862,13 @@ const SCALABLE := {
 	"snowman": true,
 	"snowman_angel": true,
 	"snowman_demon": true,
+	"basalt_hill": true,
+	"basalt_ring": true,
+	"basalt_tall": true,
+	"basalt_road": true,
+	"backbone_road_west": true,
+	"backbone_road_east": true,
+	"backbone_road_skull": true,
+	"blanket": true,
+	"sticker": true,
 }

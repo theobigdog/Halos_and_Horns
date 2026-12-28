@@ -32,6 +32,7 @@ const HOURS := [["No card", "", false], ["OPEN", "OPEN", true], ["CLOSED", "CLOS
 		["Sorry, we're closed", "Sorry,|we're closed", true], ["Come in, we're open!", "Come in,|we're open!", false]]
 const HOURS_FOR := {"A": 3, "E": 1, "G": 5}
 const SIGN_MAX := 18
+const READ_MAX := 200   # of what a map says a sign says, no more letters than this are looked at
 const SIGN_FOR := {"A": "Halo Florist", "E": "Pitchfork Deli", "G": "Cloud Nine Books"}
 # Lettering: [label, face colour, outline colour, bold, slant, narrower, capitals, gilded]
 const LETTERS := [["Gold leaf", Color(0.86, 0.66, 0.26), Color(0.12, 0.07, 0.03), 0.0, 0.0, 1.0, false, true],
@@ -136,7 +137,7 @@ static func street_pixel_size(name: String, font_size := 40) -> float:
 
 static func clean_street(s: String) -> String:
 	var out := ""
-	for ch in s:
+	for ch in s.substr(0, READ_MAX):
 		var c := ch.unicode_at(0)
 		if c >= 32 and c != 127 and not ch in ["\\", "{", "}", "|"]:
 			out += ch
@@ -154,7 +155,7 @@ static func clean_streets(s: String) -> String:
 # What a map's "sign" may hold: printable characters, at most SIGN_MAX ("|" splits E's two windows).
 static func clean_sign(s: String) -> String:
 	var out := ""
-	for ch in s:
+	for ch in s.substr(0, READ_MAX):
 		var c := ch.unicode_at(0)
 		if c >= 32 and c != 127 and not ch in ["\\", "{", "}"]:
 			out += ch
@@ -1198,6 +1199,7 @@ static func _text_flat(st: SurfaceTool, txt: String, at: Vector3, h: float, fit:
 # ---------------- lettering ----------------
 
 static var _glyph_cache := {}
+static var _letters := {}
 static var _cap := -1.0
 static var _base := 0.0
 
@@ -1269,7 +1271,9 @@ static func glyph_runs(txt: String) -> Array:
 			var upto := font.get_string_size(txt.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
 			var ch := txt.substr(i, 1)
 			if ch.strip_edges() != "":
-				var raw := _tm(ch)
+				if not _letters.has(ch):      # (each letter is cut into triangles once, whatever words it is in)
+					_letters[ch] = _tm(ch)
+				var raw: PackedVector2Array = _letters[ch]
 				var tris := PackedVector2Array()
 				for v in raw:
 					tris.append(Vector2(v.x / _cap, (v.y - _base) / _cap))

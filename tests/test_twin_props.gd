@@ -30,7 +30,9 @@ func _run() -> void:
 	Hands.hold = 40000.25
 	var all := ["sport_bicycle", "sport_tricycle", "beehive_hanging", "clock_grandfather@0.5", "clock_cuckoo_mounted@2", "cutlery_fork@0.25", "med_tankard@0.3", "cupcake_giant@0.25"]
 	all.append_array(Clocks.SPECS.keys())
-	all.append_array(["toy_chest_blue", "toy_chest_pink", "toy_train", "toy_chest_blue@0.5", "toy_train@2"])   # (Dec 27: toy_props.gd)
+	all.append_array(["toy_chest_blue", "toy_chest_pink", "toy_train", "toy_chest_blue@0.5", "toy_train@2", "propane_tank"])   # (Dec 27: toy_props.gd)
+	all.append_array(["house_closet", "house_closet@0.5", "house_clothes_stack@2", "house_vacuum", "house_fan", "laundry_washer", "laundry_table", "laundry_change", "laundry_sock_jar@2"])   # (Dec 27: household_props.gd)
+	all.append_array(load("res://scripts/coffee_props_kit.gd").ids() + ["coffee_espresso@0.5", "coffee_latte@2"])   # (Dec 27: coffee_props_kit.gd)
 	for t: String in all:
 		await _three(t)
 	check(Sounds.get_sound("s_bell") == Sfx.file("bicycle_bell") and Sounds.get_sound("s_honk") == Sfx.file("bulb_horn"), "the bell and the horn are their files, whoever rings them")

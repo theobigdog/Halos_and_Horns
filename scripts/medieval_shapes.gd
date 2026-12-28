@@ -33,7 +33,7 @@ static func build(id: String, k: Dictionary) -> void:
 		"med_sack": _sack(k)
 		"med_apples": _apples(k)
 		"med_casks": _casks(k)
-		"med_rope": _rope_coil(k)
+		"med_rope": load("res://scripts/rope_coil.gd").build(k)   # (wound anew: Dec 27)
 		"med_jar": _jar(k)
 		"med_workbench": _workbench(k)
 		"med_candles": _candles(k)
@@ -715,29 +715,6 @@ static func _casks(k: Dictionary) -> void:
 		else:   # and a bung in the other
 			TS._turn(_s(k, "x_beam"), c + Vector3(0, 0.05, L * 0.5 - 0.022), Vector3.BACK, [[0.026, 0.0, ASH], [0.023, 0.022], [0.0, 0.024]], 14)
 		n += 1
-
-
-static func _rope_coil(k: Dictionary) -> void:
-	var t := 0.034
-	for lay in 3:
-		for r in 3:
-			var R := 0.27 + 0.062 * r + 0.014 * lay * (1.0 - r)
-			var pts := []
-			for i in 33:
-				var a := TAU * i / 32.0
-				pts.append(Vector3(cos(a) * (R + 0.006 * sin(a * 3.0 + lay * 2.0 + r)), t + lay * 0.058 + 0.006 * sin(a * 2.0 + lay + r * 1.7), sin(a) * (R + 0.006 * cos(a * 4.0 + lay))))
-			_rope(k, pts, t, HEMP.darkened(0.06 * _h(lay * 3 + r)), 8, "", true)
-	for a: float in [0.6, 2.7, 4.8]:   # tied in three places
-		var d := Vector3(cos(a), 0, sin(a))
-		for s: float in [-0.022, 0.0, 0.022]:
-			var pts := []
-			for i in 17:
-				var b := TAU * i / 16.0
-				pts.append(d * (0.332 + 0.118 * signf(cos(b)) * pow(absf(cos(b)), 0.6)) + Vector3(0, 0.095 + 0.103 * signf(sin(b)) * pow(absf(sin(b)), 0.6), 0) + d.cross(Vector3.UP) * s)
-			_rope(k, pts, 0.011, Color(0.6, 0.45, 0.27), 5, "", true)
-	k["@End"] = Vector3(0.1, 0.19, 0.31)   # its end, lying over the coil and out along the floor
-	_rope(k, FW.smooth([Vector3(-0.2, 0.0, 0.0), Vector3(-0.08, 0.026, 0.015), Vector3(0.06, 0.02, 0.055), Vector3(0.14, -0.05, 0.125), Vector3(0.2, -0.145, 0.19), Vector3(0.29, -0.154, 0.21), Vector3(0.38, -0.155, 0.16)], 3), t, HEMP, 8, "End")
-	_lash(k, Transform3D(_to(Vector3(0.09, 0.0, -0.05)), Vector3(0.34, -0.1552, 0.183)), t + 0.004, 0.0, 3, 0.007, "End", Color(0.55, 0.4, 0.24))
 
 
 static func _jar(k: Dictionary) -> void:

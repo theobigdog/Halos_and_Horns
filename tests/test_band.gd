@@ -235,7 +235,7 @@ func _run() -> void:
 			save_dir = a.trim_prefix("--save=")
 
 	# ---- the props ----
-	var names: Array = Band.SPECS.keys()
+	var names: Array = Band.players()
 	check(names.size() >= 8 and names.all(func(nm): return PropLib.TYPES.has(nm)), "%d instruments are props" % names.size())
 	var too_big := []
 	var loose := []
@@ -338,7 +338,7 @@ func _run() -> void:
 			var ev := BandMusic.events(s, inst)
 			if not BandMusic.has_part(s, inst) or ev.size() < 8:
 				missing.append(inst)
-			var spelled: bool = inst in ["tuba", "guitar", "accordion", "organ", "xylophone", "lute", "harpsichord"]   # (written from the chords)
+			var spelled: bool = inst in ["tuba", "guitar", "accordion", "organ", "xylophone", "lute", "harpsichord", "harp"]   # (written from the chords)
 			for e: Array in ev:
 				var steps := float(e[0]) / step
 				if absf(steps - roundf(steps)) > 0.001 or float(e[0]) < 0.0 or float(e[0]) >= BandMusic.SONG_LENGTH:
@@ -365,7 +365,7 @@ func _run() -> void:
 	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/band_stems.json"))
 	var stale := []
 	var bad_stems := []
-	var loudest := 0.0          # all fifteen in one spot, right beside you
+	var loudest := 0.0          # all of them in one spot, right beside you
 	var apart := 0.0            # the most a second time round differs from the first
 	var at_ear := db_to_linear(preload("res://scripts/band_player.gd").VOLUME_DB)
 	var reports := []
@@ -522,12 +522,13 @@ func _run() -> void:
 	var trims: Array = Player.BRIGHT["trumpet"]
 	check(trims.size() == songs and trims.max() <= 0.0 and is_equal_approx(bh._asp.volume_db, Player.VOLUME_DB + trims[bh.song]) and is_equal_approx(bh._asp.max_db, 3.0 + trims[bh.song]), "...and is turned down for them, song by song: brighter, not louder (%.1f dB)" % bh._asp.volume_db)
 	var odd := []
-	for inst: String in BandMusic.INSTRUMENTS:
+	for nm: String in names:
+		var inst := Band.instrument(nm)
 		if inst == "trumpet":
 			continue
-		var v: Node3D = PropLib.make_visual("band_" + inst)
+		var v: Node3D = PropLib.make_visual(nm)
 		root.add_child(v)
-		PropAnims.press(v, "band_" + inst, 1)
+		PropAnims.press(v, nm, 1)
 		var p: AudioStreamPlayer3D = _band_of(v)._asp
 		_band_of(v)._set_level(bh.song)
 		if p.bus != Sfx.BUS or p.attenuation_filter_cutoff_hz != 5000.0 or p.attenuation_filter_db != -24.0 or p.volume_db != Player.VOLUME_DB or p.max_db != 3.0:

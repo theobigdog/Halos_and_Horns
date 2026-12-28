@@ -100,7 +100,7 @@ func _in_tune() -> void:
 	for i in 60:
 		var m: int = keys.note(i)
 		var s := Piano.sample(m)
-		var stream: AudioStream = load("res://assets/awning_keys/note_%d.ogg" % s[0]) if ResourceLoader.exists("res://assets/awning_keys/note_%d.ogg" % s[0]) else null
+		var stream: AudioStream = load("res://assets/awning_piano/note_%d.ogg" % s[0]) if ResourceLoader.exists("res://assets/awning_piano/note_%d.ogg" % s[0]) else null
 		ok = ok and stream != null and stream.get_length() > 1.5 and stream.get_length() < 4.0 and not stream.loop
 		worst = maxf(worst, absf(float(s[0]) + 12.0 * log(float(s[1])) / log(2.0) - m))
 		ok = ok and absi(int(s[0]) - m) <= 2

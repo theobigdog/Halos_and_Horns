@@ -44,6 +44,10 @@ const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
+const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27: the closet, folded clothes, brooms, a laundromat's things)
+const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27: the tank beside the grill)
+const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27: the coffee shop, the market, the carnival)
+const FlowerColors = preload("res://scripts/flower_colors.gd")
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -106,6 +110,9 @@ static func _build_types() -> Dictionary:
 	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
 	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
 	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
+	out.merge(HouseholdProps.types())   # (Dec 27: household_props.gd)
+	out.merge(PropaneProp.types())   # (Dec 27: propane_prop.gd)
+	out.merge(ShopKit.types())   # (Dec 27: coffee_props_kit.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -285,6 +292,8 @@ static func scaled(type_name: String, k: float, hp := 0) -> String:
 		if d.has("radius"):
 			d["radius"] = d["radius"] * k
 			d["height"] = d["height"] * k
+		if base == HouseholdProps.STACK:
+			d["size"] = HouseholdProps.stack_size(k)   # (folded clothes: sized up there are more of them, no larger. Dec 27)
 		d["hp"] = hp if hp > 0 else int(clampf(d["hp"] * pow(k, 1.2), 20.0, 400.0 * maxf(k, 1.0)))
 		d["speed"] = snappedf(clampf(d["speed"] - 1.5 * (k - 1.0), 3.5, 8.5), 0.1)
 		d["mass"] = snappedf(clampf(d.get("mass", 1.0) * k * k * k, 0.2, 12.0), 0.1)
@@ -336,6 +345,8 @@ static func with_color(type_name: String, color) -> String:
 	if typeof(color) != TYPE_STRING or not Color.html_is_valid(str(color)) or not TYPES.has(plain) or not colourable(plain):
 		return plain
 	var hex := Color.html(str(color)).to_html(false).to_lower()
+	if FlowerColors.is_prop(plain) and FlowerColors.look_of(base_type(plain), hex) == 0:   # (a flower: one of its own, Dec 27)
+		return plain
 	if hex == "ffffff" and not TYPES[plain].get("white", false):   # (a white wheelie bin is one)
 		return plain
 	var key := "%s^%s" % [plain, hex]
@@ -849,6 +860,8 @@ static func make_visual(type_name: String) -> Node3D:
 		var cv := make_visual(type_name.get_slice("^", 0))
 		if base_type(type_name) == "wheelie_bin":   # (Dec 25)
 			TownProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))
+		elif FlowerColors.is_prop(type_name):   # (Dec 27)
+			FlowerColors.paint(cv, type_name, type_name.get_slice("^", 1))
 		else:
 			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv
@@ -856,6 +869,8 @@ static func make_visual(type_name: String) -> Node3D:
 		var sv := make_visual(type_name.get_slice("#", 0))
 		PropAnims.set_state(sv, type_name, state_of(type_name))
 		return sv
+	if "@" in type_name and base_type(type_name) == HouseholdProps.STACK:   # (Dec 27)
+		return HouseholdProps.make(HouseholdProps.STACK, scale_of(type_name))
 	if "@" in type_name:
 		var v := make_visual(base_type(type_name))
 		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
@@ -964,6 +979,12 @@ static func _make_plain(type_name: String) -> Node3D:
 		return hwv
 	if ToyProps.has(type_name):   # (Dec 27)
 		return ToyProps.make(type_name)
+	if HouseholdProps.has(type_name):   # (Dec 27)
+		return HouseholdProps.make(type_name)
+	if PropaneProp.has(type_name):   # (Dec 27)
+		return PropaneProp.make(type_name)
+	if ShopKit.has(type_name):   # (Dec 27)
+		return ShopKit.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

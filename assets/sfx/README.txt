@@ -10,6 +10,8 @@ tools/sound_lab/counter_bell.py. https://freesound.org/people/pallen33/sounds/40
 Most are built (modeled voices, shaped noise, struck metal). angel_laugh_b, distress_b and the angel_giggle_ files were performed by
 a voice model from a description, nobody's own voice (Qwen3-TTS VoiceDesign, Apache-2.0). The giggles are several takes of one taunt
 ("Tee-hee-hee"): the game plays another one each time (tools/sound_lab/giggle_takes.py and giggles.py made them).
+closet_gasp (the closet that is caught with its doors open) is by the same voice model from a description, nobody's own voice:
+tools/sound_lab/closet_gasp_takes.py and closet_sounds.py.
 alarm_bell (the museum's) and great_press (the factory's) are built too: tools/sound_lab/alarm_bell.py and great_press.py.
 The office_ files are the loudspeaker of Take a Number, spoken by the same voice model from a description, nobody's own voice; the
 loudspeaker, its room and ticket_buzz (the ticket machine) are built: tools/sound_lab/office_voice_lines.py, office_voice_takes.py, office_voice.py.
@@ -39,7 +41,8 @@ accordion    FreePats "Button accordion HN": knock_accordion_a to _c. https://gi
 bagpipes     "Bagpipe Chanter - Low G" by IowaSpaceWizard: knock_bagpipes_a to _c. https://freesound.org/s/527278/
              "Bagpipe Drone - Solo 2" by lonemonk, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut, bent and mixed:
              knock_bagpipes_a to _c. https://freesound.org/s/32878/
-curtains     "Curtains Heavy" by mephisto_egmont: curtain_run. https://freesound.org/s/369926/
+curtains     "Curtains Heavy" by mephisto_egmont: curtain_run, closet_hangers (its last folds, over wooden hangers built by closet_sounds.py).
+             https://freesound.org/s/369926/
 guitar       FreePats "Spanish classical guitar" 2019-06-18, by roberto@zenvoid.org: knock_guitar_a to _c, and its strings moved up or down in
              knock_lute, knock_violin and (humming inside) knock_case. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
 bicycle bell freesound.org 405628, "Bike bell 1" by pallen33: bicycle_bell. https://freesound.org/people/pallen33/sounds/405628/
@@ -52,3 +55,7 @@ toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_tap. https://f
 wooden truck freesound.org 557272, "wooden truck rolled on wooden floor squeak.wav" by itinerantmonk108: toy_train_roll.
              https://freesound.org/people/itinerantmonk108/sounds/557272/
 (the toy chest and the toy train: cut by tools/sound_lab/toy_sounds.py)
+gym buzzer   freesound.org 719952, "High school basketball game with crowd noise" by blurry_bear: hoop_buzzer. https://freesound.org/s/719952/
+little rocket freesound.org 140726, "tiny_rocket.wav" by j1987: hoop_rocket. https://freesound.org/s/140726/
+firework     freesound.org 394174, "Single Firework.wav" by morganpurkis: hoop_pop. https://freesound.org/s/394174/
+(a basket at a hoop: all three cut by tools/sound_lab/hoop_sounds.py from the site's own previews)

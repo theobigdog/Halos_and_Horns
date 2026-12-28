@@ -735,8 +735,9 @@ static func blossom(b: Bag, at: Vector3, face: Vector3, s: float, col: Color, th
 
 # ---------------------------------------------------------------- the props (classic_props.gd)
 
-static func daisies(root: Node3D) -> void:
-	add(root, "daisies", func(b: Bag) -> void:
+static func daisies(root: Node3D, look := 0) -> void:
+	var pick: Array = load("res://scripts/flower_colors.gd").pick("flowers_daisies", look)
+	add(root, "daisies" if pick.is_empty() else "daisies=%d" % look, func(b: Bag) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
 		var green := Color(0.2, 0.42, 0.13)
@@ -757,11 +758,12 @@ static func daisies(root: Node3D) -> void:
 			if i % 6 == 5:   # a bud
 				b.ball(top, Vector3(0.014, 0.018, 0.014), green, 7, 4, 6, Color(0.95, 0.95, 0.88))
 				continue
-			daisy(b, top, Vector3(cos(a) * r * 1.6 + rng.randf_range(-0.25, 0.25), 1.0, sin(a) * r * 1.6 + rng.randf_range(-0.25, 0.25)), rng.randf_range(0.042, 0.054), Color(0.98, 0.97, 0.93), 15))
+			daisy(b, top, Vector3(cos(a) * r * 1.6 + rng.randf_range(-0.25, 0.25), 1.0, sin(a) * r * 1.6 + rng.randf_range(-0.25, 0.25)), rng.randf_range(0.042, 0.054), Color(0.98, 0.97, 0.93) if pick.is_empty() else pick[0], 15))
 
 
-static func tulips(root: Node3D) -> void:
-	add(root, "tulips", func(b: Bag) -> void:
+static func tulips(root: Node3D, look := 0) -> void:
+	var pick: Array = load("res://scripts/flower_colors.gd").pick("flowers_tulips", look)
+	add(root, "tulips" if pick.is_empty() else "tulips=%d" % look, func(b: Bag) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 101
 		var green := Color(0.23, 0.44, 0.24)
@@ -771,6 +773,8 @@ static func tulips(root: Node3D) -> void:
 			b.sway = 0.4
 			b.leaf(d * (0.015 + 0.06 * fposmod(i * 0.37, 1.0)), (d * rng.randf_range(0.2, 0.5) + Vector3.UP).normalized(), (-d + Vector3.UP * 0.3).normalized(), rng.randf_range(0.24, 0.36), rng.randf_range(0.06, 0.085), 1, green.darkened(0.2), green.lightened(0.14), 5, -rng.randf_range(0.4, 1.3), 0.55, 2)
 		var cols := [Color(0.82, 0.08, 0.1), Color(0.98, 0.72, 0.08), Color(0.9, 0.28, 0.46), Color(0.62, 0.16, 0.46), Color(0.98, 0.45, 0.14)]
+		if not pick.is_empty():
+			cols = pick
 		for i in 11:
 			var a := i * 2.4 + 0.9
 			var r := 0.2 * sqrt((i + 0.3) / 11.0)

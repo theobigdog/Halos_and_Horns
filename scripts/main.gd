@@ -80,6 +80,7 @@ const Knock = preload("res://scripts/knock.gd")
 const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
 const HeldUp = preload("res://scripts/held_up.gd")
+const HoopCheer = preload("res://scripts/hoop_cheer.gd")   # (a basket)
 const Works = preload("res://scripts/choir_works.gd")   # (what a knocked instrument says)
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
@@ -703,7 +704,7 @@ func _read_editor() -> void:
 const PROP_PARTS := [
 	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
 	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
-	"pool_toys", "refined_city",
+	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes",
 ]
 var _prop_parts := []   # (held, so they stay)
 
@@ -2006,6 +2007,10 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			if HollowBuildings.is_of(p["kind"], "HotTub"):
 				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
+			if HollowBuildings.is_of(p["kind"], "Blankets"):
+				HollowBuildings.Blankets.set_up(hb, p)   # (how it lies: Dec 27)
+			if HollowBuildings.is_of(p["kind"], "Stickers"):
+				HollowBuildings.Stickers.set_up(hb, p)   # (what it says: Dec 27)
 			if p["kind"] == "resort_pool":
 				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
@@ -2250,7 +2255,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false))
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false), map_data["pieces"])
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()
@@ -3033,6 +3038,7 @@ func _reset_round_props(seed_value: int) -> void:
 		round_root.add_child(settle)
 	# (every belt and big wheel is at its start when the round begins, on all screens alike: by the host's clock, net_game.gd s_round_start)
 	Rides.round_begins(get_tree(), net.ride_zero if mode == "online" and net != null else Rides.host_now())
+	HoopCheer.watch(self)
 	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
 
 
@@ -7140,6 +7146,10 @@ func fx(kind: String, args: Array) -> void:
 			fires[args[0]] = f
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"hoop":
+			var cheer := _fx_parent().get_node_or_null("HoopCheer")
+			if cheer != null and args.size() >= 2 and args[0] is Vector3 and args[1] is int:
+				cheer.told(args[0], args[1])
 		"jingle":
 			if net == null or not net.knocked_there(int(args[0]), args[1], int(args[2])):   # (somebody disguised: heard as they are seen to go)
 				Works.jingle(_fx_parent(), int(args[0]), args[1], int(args[2]))

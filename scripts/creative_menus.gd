@@ -81,6 +81,7 @@ const FAMILIES := {
 	"prop:clock_school_mounted": "Wall clock", "prop:clock_cuckoo_mounted": "Wall clock", "prop:clock_halo_mounted": "Wall clock", "prop:clock_horns_mounted": "Wall clock",   # (Dec 26: clock_props.gd)
 	"prop:clock_grandfather": "Standing clock", "prop:clock_mantel": "Standing clock", "prop:clock_castle": "Standing clock", "prop:clock_angel": "Standing clock", "prop:clock_coffin": "Standing clock",
 	"prop:toy_chest_blue": "Toy chest", "prop:toy_chest_pink": "Toy chest",   # (Dec 27: toy_props.gd)
+	"prop:market_crate_oranges": "Market crate", "prop:market_crate_peppers": "Market crate", "prop:market_crate_corn": "Market crate", "prop:market_crate_eggplants": "Market crate",   # (Dec 27: market_props.gd)
 }
 
 
