@@ -851,7 +851,8 @@ func _set_form() -> void:
 		y += 82.0 + 11.0
 		_form_ops.append({"cough": Vector2(x, y), "wide": wide})
 	var low := H - 36.0 - 20.0
-	_put(["Click: read, put down. Right-click: turn it over. Wheel: bigger, smaller. You can read two at once."], {"px": 14, "lh": 19, "ink": "#7d705b"}, x, low - 38.0, wide - 116.0)
+	var how := Page.flow(["Click: read, put down. Right-click: turn it over. Wheel: bigger, smaller. You can read two at once."], Page.style({"px": 14, "lh": 19, "ink": "#7d705b"}), wide - 116.0, k)
+	_form_ops.append({"text": how, "at": Vector2(x, low - how["h"])})
 	hots.append({"id": "again", "r": Rect2(x + wide - 110.0, low - 22.0, 110, 22), "kind": "link", "text": "Sure? Click again" if Time.get_ticks_msec() < _sure else "Start over"})
 	hots.append({"id": "leave", "r": Rect2(x + wide - 176.0, low - 84.0, 176, 38), "kind": "pill", "text": "Back to the map"})
 	_place_form()
