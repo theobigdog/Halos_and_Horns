@@ -83,7 +83,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
-	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "possesses", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "possesses", "waiting_angels", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	net.queue_free()
@@ -583,6 +583,33 @@ func _possesses() -> void:
 	main.round_root.free()
 	main.round_root = were[2]
 	await physics_frame
+
+
+# While the demons hide, the angels are where they were put.
+func _waiting_angels() -> void:
+	table(2, {3: "demon"})
+	stand(2, Vector3(0, 0, 24))
+	stand(3, Vector3(10, 0, 24))
+	net.phase = "hiding"
+	net.phase_time = 20.0
+	wire.sender = 2
+	for i in 60:
+		net.clock += 1.0 / RATE
+		net.c_state(Vector3(i * 0.2, 0, 24), i * 0.01, "", false)
+	check(net.peers[2]["pos"].x <= 1.5 and absf(net.peers[2]["yaw"] - 0.59) < 0.01, "an angel walks about while the demons hide: it stays where it is (%.1f m), and looks around" % net.peers[2]["pos"].x)
+	check(net.cheat_log.is_empty(), "...and nothing is held against them")
+	net.c_bump(-1, net.peers[3]["eid"], Vector3(1, 0, 0))
+	check(net.peers[2].get("bump_ready", {}).is_empty(), "...nor do they push anything")
+	wire.sender = 3
+	for i in 60:
+		say(Vector3(10 + i * 0.2, 0, 24))
+	check(net.peers[3]["pos"].x > 20.0, "...the demon goes where it likes")
+	wire.sender = 2
+	net.phase_time = 0.3
+	for i in 30:
+		say(Vector3(1.4 + i * 0.2, 0, 24))
+	check(net.peers[2]["pos"].x > 6.0 and net.cheat_log.is_empty(), "with their own clock a little ahead of the hunt: off they go %s" % [net.cheat_log])
+	net.phase = "hunting"
 
 
 # Words that don't get through: what happened meanwhile happened.

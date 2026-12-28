@@ -1684,7 +1684,7 @@ func c_door(at: Vector3) -> void:
 
 
 func _host_door(id: int, at: Vector3) -> void:
-	if not peers.has(id) or not at.is_finite():
+	if not peers.has(id) or not at.is_finite() or _waits(id):
 		return
 	var d = DoorLeaf.find(get_tree(), at)
 	if d == null:
@@ -1727,7 +1727,7 @@ func on_local_swing(at: Vector3, by_decoy := false) -> void:   # (never the host
 @rpc("any_peer", "call_remote", "reliable")
 func swing_ask(at: Vector3, by_decoy := false) -> void:
 	var id := _asks_few("swing", 20.0, 80.0)
-	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
+	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite() or _waits(id):
 		return
 	var g = DoorLeaf.find(get_tree(), at)
 	var who: Dictionary = minions.get(id, {}) if by_decoy else peers[id]
@@ -1781,7 +1781,7 @@ func prop_on_plate(plate: Node3D, own := false) -> void:
 
 
 func _host_power(id: int, at: Vector3) -> void:
-	if not peers.has(id) or not at.is_finite():
+	if not peers.has(id) or not at.is_finite() or _waits(id):
 		return
 	var tr = PowerLinks.find(at)
 	if tr == null:
@@ -3467,6 +3467,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var gap := _silence(rec, t)
 	if from_before_move(rec, pos, t):
 		return
+	if _waits(id) and pos.distance_to(rec["moved_to"]) > WAIT_ROOM:
+		pos = rec["valid_pos"]
 	# Only demons can be props, and only real ones. (First of all: everything below goes by it.)
 	if form != "" and (rec["role"] != "demon" or not PropLib.TYPES.has(form)):
 		form = ""
@@ -3571,6 +3573,15 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
+
+
+# The angels stand where they were put until the demons have hidden (player.gd `frozen`): what their games say of walking about or
+# touching things meanwhile isn't taken. They may look around. (Their own clock may be a little ahead.)
+const WAIT_ROOM := 1.5       # m
+const WAIT_LAST := 0.5       # s
+
+func _waits(id: int) -> bool:
+	return phase == "hiding" and id != 1 and peers.has(id) and peers[id]["role"] == "angel" and phase_time > WAIT_LAST
 
 
 # What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
@@ -5436,7 +5447,7 @@ func c_portal(i: int) -> void:
 
 
 func _portal(id: int, i: int) -> void:
-	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or i < 0 or i >= main.PORTALS.size() or int(main.PORTALS[i]["to"]) < 0:
+	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or _waits(id) or i < 0 or i >= main.PORTALS.size() or int(main.PORTALS[i]["to"]) < 0:
 		return
 	var rec: Dictionary = peers[id]
 	var t := now()
@@ -5461,7 +5472,7 @@ func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 
 
 func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
-	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now():
+	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or _waits(id):
 		return
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
