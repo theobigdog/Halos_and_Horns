@@ -91,6 +91,11 @@ func answer_from(id: int) -> int:
 	return _rtt.get(id, -1)
 
 
+# The Steam account at the other end, as Steam itself says (0: there is none, or nobody knows). Never print it.
+func account_of(_id: int) -> int:
+	return 0
+
+
 # Host: how a player who is gone went ("left", or "connection lost, ..."). For the log.
 func left_how(id: int) -> String:
 	return str(_left.get(id, "?"))

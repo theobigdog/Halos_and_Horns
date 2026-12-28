@@ -13,6 +13,7 @@ const SteamPeer = preload("res://scripts/steam_peer.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const FakeSteam = preload("res://tests/fake_steam.gd")
+const Moderation = preload("res://scripts/moderation.gd")
 
 const STILL_MS := 12500
 const DROP_MS := 5000   # (Steam's patience in the second half: shorter than the standstills, so Steam itself must be keeping the line)
@@ -83,6 +84,10 @@ func _run() -> void:
 		await _command_lines()
 		await _no_steam()
 		await _lobbies()
+		await _the_code()
+		await _one_seat()
+		await _lost_lobby()
+		await _accounts()
 	if opts.get("only", "lines") in ["lines", "still"]:
 		if SteamApi.start():
 			if not opts.has("only") or opts.only == "lines":
@@ -178,11 +183,11 @@ func _lobbies() -> void:
 	var code := host.room_code
 	check(_in(host) and codes == [code] and RP.normalize_code(code) == code, "the host's room opens with a code like the relay's (%s)" % code)
 	var lobby: Dictionary = w.lobbies.values()[0]
-	check(lobby.data == {"game": "halos-and-horns", "build": "build-7", "code": code}, "the lobby says the game, the build and the code, and nothing else (%s)" % str(lobby.data.keys()))
+	check(lobby.data == {"game": "halos-and-horns", "build": "build-7", "letters": code.left(2)}, "the lobby says the game, the build and two letters of the code, and nothing else (%s)" % str(lobby.data))
 	check(lobby.type == 3 and lobby.limit > 3, "...isn't offered in friends' lists, and has seats to spare, or Steam wouldn't find a full game")
 	# (somebody else's lobbies on the same test app)
 	var other := FakeSteam.new(w, 9)
-	for data: Dictionary in [{"game": "another-game", "code": code}, {"game": "halos-and-horns", "code": "ZZZZZ"}]:
+	for data: Dictionary in [{"game": "another-game", "letters": code.left(2)}, {"game": "halos-and-horns", "letters": "??"}]:
 		other.createLobby(2, 8)
 		w.lobbies.values()[-1].data = data
 		w.lobbies.values()[-1].from = 0
@@ -190,11 +195,12 @@ func _lobbies() -> void:
 	var ava := _player(w, 1002)
 	ava.steam.ready_at = Time.get_ticks_msec() + 2500   # (Steam has only just started: connecting now would fail)
 	ava.join(code)
-	ava._on_found([w.lobbies.keys()[-1]])   # (a late answer to some earlier search: ZZZZZ's lobby)
+	ava._on_found([w.lobbies.keys()[-1]])   # (a late answer to some earlier search: the other one's lobby)
 	await _until([host, ava], func(): return _in(ava) and host._clients.size() == 1, 6000)
 	check(_in(ava) and host._clients.keys() == [ava.get_unique_id()], "a friend joins with the code, and both ends agree on their number")
 	var search: Dictionary = ava.steam.asked[0]
-	check(ava.steam.asked.size() >= 2 and search == {"game": ["halos-and-horns", 0], "code": [code, 0], "(distance)": 3}, "...by searching the whole world for our game and that code, again until it was there (%d searches), whatever the build" % ava.steam.asked.size())
+	check(ava.steam.asked.size() >= 2 and search == {"game": ["halos-and-horns", 0], "letters": [code.left(2), 0], "(distance)": 3}, "...by searching the whole world for our game and those letters, again until it was there (%d searches), whatever the build" % ava.steam.asked.size())
+	check(lobby.members.keys() == [1001], "...and once she's in she is out of the lobby again, where the others would see her account (%s)" % str(lobby.members.keys()))
 	_say(ava, 1, "hi")
 	await _wait([host, ava], 100)
 	check(_hear(host) == ["hi"], "...and they can talk")
@@ -224,7 +230,8 @@ func _lobbies() -> void:
 	mine.join(code)
 	await _until([host, mine], func(): return _out(mine))
 	check("your own Steam account" in mine.refusal, "your own game: \"%s\"" % mine.refusal)
-	lobby.members = {1001: 0, 1002: 0, 1005: 0}   # (the stand-in keeps one place an account)
+	if not lobby.members.has(1001):   # (the stand-in keeps one place an account)
+		lobby.members = {1001: 0}
 
 	# Steam's queue is full for a moment: nothing that must arrive is lost or out of order.
 	host.steam.full_queue = 5
@@ -250,7 +257,7 @@ func _lobbies() -> void:
 	ben.poll()
 	check(_hear(ben) == ["because"], "...the reason said just before it still gets there")
 	await _until([ben], func(): return _out(ben))
-	check(ben.refusal == "The host removed you from the game." and not lobby.members.has(1005), "...and they're told: \"%s\"" % ben.refusal)
+	check(ben.refusal == "The host removed you from the game.", "...and they're told: \"%s\"" % ben.refusal)
 
 	# The host's game hangs: given up on in the end. (Its line stays up: that's Steam's own doing.)
 	ava.give_up_ms = 1500
@@ -276,11 +283,252 @@ func _lobbies() -> void:
 	await _until([dropped], func(): return _in(dropped))
 	dropped = null   # (never closed)
 	check(not w.lobbies.values().any(func(l): return l.members.has(1010)), "a host that's thrown away leaves no lobby open behind it")
+	_forget(w)
+	check(SteamPeer._no_ids("lost 76000000000000000 at 27016") == "lost # at 27016", "nobody's Steam id goes in the log")
+
+
+func _forget(w: FakeSteam.World) -> void:
 	for a: FakeSteam in w.accounts.values():   # (they hold each other)
 		a._news.clear()
 	w.accounts.clear()
 	w.lines.clear()
-	check(SteamPeer._no_ids("lost 76000000000000000 at 27016") == "lost # at 27016", "nobody's Steam id goes in the log")
+
+
+# A host with its room open.
+func _room(w: FakeSteam.World, account: int, seats := 4) -> SteamPeer:
+	var p := _player(w, account)
+	p.host("build-7", seats)
+	await _until([p], func(): return p.room_code != "")
+	return p
+
+
+# Another code with the same first letters.
+func _nearly(code: String, i := 0) -> String:
+	var rest := RP.CODE_CHARS[i] + RP.CODE_CHARS[0] + RP.CODE_CHARS[1]
+	return code.left(2) + rest if code.right(3) != rest else code.left(2) + RP.CODE_CHARS[i] + RP.CODE_CHARS[1] + RP.CODE_CHARS[0]
+
+
+# ---------- the code is only ever said to the host ----------
+
+func _the_code() -> void:
+	var w := FakeSteam.World.new()
+	var host := await _room(w, 2001)
+	var second := await _room(w, 2002)
+	second.room_code = _nearly(host.room_code, 3)   # (two rooms whose codes begin alike)
+	w.lobbies[second._lobby].data.letters = host.room_code.left(2)
+	var ava := _player(w, 2003)
+	var ben := _player(w, 2004)
+	ava.join(host.room_code)
+	ben.join(second.room_code)
+	await _until([host, second, ava, ben], func(): return _in(ava) and _in(ben), 6000)
+	check(_in(ava) and _in(ben) and host._clients.keys() == [ava.get_unique_id()] and second._clients.keys() == [ben.get_unique_id()], "two rooms whose codes begin alike: each code gets into its own")
+	check(ava.account_of(1) == 2001 and ben.account_of(1) == 2002 and host.account_of(ava.get_unique_id()) == 2003, "...and each end knows the other's account")
+	check(host.account_of(0) == 0 and host.account_of(12345) == 0 and ava.account_of(77) == 0, "...and nobody's for a number it doesn't know")
+
+	# Nothing in the lobby is enough to get in: whoever joins with what it says is asked for the rest.
+	var data: String = str(w.lobbies[host._lobby].data)
+	check(not host.room_code in data and not second.room_code in str(w.lobbies[second._lobby].data), "the lobby doesn't say the code")
+	var mute := _player(w, 2005)   # (in the lobby, with a line, and says nothing)
+	mute._begin(false)
+	mute.steam.joinLobby(host._lobby)
+	mute._lobby = host._lobby
+	mute._entered = true
+	mute._conn = mute.steam.connectP2P(2001, 0, {})
+	mute._called_at = Time.get_ticks_msec()
+	mute._lines[1] = mute._conn   # (so that it doesn't say the code when the line is up)
+	mute._heard_at = Time.get_ticks_msec()
+	var before := host._clients.size()
+	await _until([host, mute], func(): return host._ids.values().has(0), 1000)
+	check(host._ids.values().has(0) and host._clients.size() == before, "a line that is up isn't a player yet")
+	await _until([host, mute], func(): return not host._ids.values().has(0), 2000)
+	check(not host._ids.values().has(0) and host._clients.size() == before, "...and one that never says the code is closed")
+
+	# Guessing.
+	var bad := []
+	for i in 7:
+		var eve := _player(w, 2006)
+		eve.join(_nearly(host.room_code, 5 + i))
+		await _until([host, second, eve], func(): return _out(eve), 4000)
+		bad.append(eve.refusal)
+	check(bad.slice(0, 5).all(func(b): return b.begins_with("No game with that room code")), "a wrong code with the right first letters: \"%s\"" % bad[0])
+	check(bad[5].begins_with("Too many wrong room codes") and bad[6] == bad[5], "...and after %d of them the host stops listening: \"%s\"" % [SteamPeer.TRIES, bad[5]])
+	var taken: int = w.taken.filter(func(t): return t == [2001, 2006]).size()
+	check(taken == 5, "...without even taking the line (%d taken)" % taken)
+	var eve := _player(w, 2006)
+	eve.join(host.room_code)
+	await _until([host, second, eve], func(): return _out(eve) or _in(eve), 4000)
+	check(_out(eve), "...not even for the right one")
+	host._tries[2006] = [0.0, Time.get_ticks_msec() - int(SteamPeer.TRY_BACK_S * 1000) - 50]
+	eve = _player(w, 2006)
+	eve.join(host.room_code)
+	await _until([host, second, eve], func(): return _out(eve) or _in(eve), 4000)
+	check(_in(eve), "...till a while has gone by (%d s)" % SteamPeer.TRY_BACK_S)
+
+	# A room whose game stands still doesn't hold up whoever wants into another.
+	w.deaf[2002] = true
+	var fay := _player(w, 2007)
+	fay.next_room_ms = 400
+	fay._asked[second._lobby] = 0
+	fay._rooms.append(second._lobby)   # (it is asked first)
+	fay.join(host.room_code)
+	await _until([host, fay], func(): return _in(fay), 6000)
+	check(_in(fay) and host._clients.has(fay.get_unique_id()), "a room that doesn't answer is passed over for the next with those letters")
+	host.close()
+	second.close()
+	_forget(w)
+
+
+# ---------- one seat for each account ----------
+
+func _one_seat() -> void:
+	var w := FakeSteam.World.new()
+	var host := await _room(w, 3001, 2)
+	var first := _player(w, 3002)
+	first.join(host.room_code)
+	await _until([host, first], func(): return _in(first))
+	var old_id := first.get_unique_id()
+	var gone := []
+	host.peer_disconnected.connect(func(id): gone.append(id))
+	var steam: FakeSteam = first.steam   # (the game was started again: the same Steam account)
+	var again := SteamPeer.new()
+	again.steam = steam
+	again.look_for_ms = 1500
+	again.join(host.room_code)
+	await _until([host, first, again], func(): return _in(again) and _out(first), 5000)
+	check(_in(again) and host._clients.keys() == [again.get_unique_id()] and gone == [old_id], "the same account joins again: it has one seat, the new one (%d in)" % host._clients.size())
+	check("joined this game again" in first.ended, "...and the older game is told why it ended: \"%s\"" % first.ended)
+	host.close()
+	_forget(w)
+
+
+# ---------- the room outlives its lobby ----------
+
+func _lost_lobby() -> void:
+	var w := FakeSteam.World.new()
+	var host := _player(w, 4001)
+	host.room_look_ms = 100
+	var codes := []
+	host.room_opened.connect(func(c): codes.append(c))
+	host.host("build-7", 4)
+	await _until([host], func(): return host.room_code != "")
+	var ava := _player(w, 4002)
+	ava.join(host.room_code)
+	await _until([host, ava], func(): return _in(ava))
+	var old := host._lobby
+	host.steam.drops_out()
+	await _until([host, ava], func(): return host._lobby not in [0, old], 3000)
+	check(host._lobby not in [0, old] and w.lobbies.get(host._lobby, {"data": {}}).data.get("letters", "") == host.room_code.left(2), "the lobby is lost: the host opens another for the same code")
+	check(codes == [host.room_code] and _in(ava) and _in(host), "...the room isn't announced twice, and nobody in the game notices")
+	var ben := _player(w, 4003)
+	ben.join(host.room_code)
+	await _until([host, ava, ben], func(): return _in(ben))
+	check(_in(ben) and host._clients.size() == 2, "...and somebody with the code still finds it")
+	var now: int = host._lobby
+	await _wait([host, ava, ben], 600)
+	check(host._lobby == now and w.lobbies.size() == 1, "...one that is fine is left alone (%d open)" % w.lobbies.size())
+	host.steam.silent = true   # (and while Steam says nothing it asks again, now and then)
+	host.steam.drops_out()
+	await _wait([host, ava, ben], 1500)
+	check(_in(host) and _in(ava) and _in(ben), "Steam gone altogether: the game goes on")
+	host.steam.silent = false
+	await _until([host, ava, ben], func(): return w.lobbies.size() == 1, 3000)
+	check(w.lobbies.size() == 1, "...and the room can be found again once Steam is back")
+	host.close()
+	_forget(w)
+
+
+# ---------- bans, kicks and places go by the account ----------
+
+# As much of the game as net_game.gd needs to host and join.
+class Game extends Node:
+	var game_build := "build-7"
+	var game_version := "0"
+	var loadout := {"angel": {}, "demon": {}}
+	var ended := ""
+	func worn_outfits() -> Dictionary:
+		return {}
+	func online_room_code(_code: String) -> void:
+		pass
+	func online_lobby(_names: Array, _phase: String) -> void:
+		pass
+	func online_disconnected(why: String) -> void:
+		ended = why
+	func online_scoreboard(_rows: Array) -> void:
+		pass
+
+
+# (nothing is really sent: only whose line it is matters)
+class Wire extends MultiplayerAPIExtension:
+	var line: MultiplayerPeer
+	func _get_multiplayer_peer() -> MultiplayerPeer:
+		return line
+	func _set_multiplayer_peer(p: MultiplayerPeer) -> void:
+		line = p
+	func _rpc(_peer: int, _object: Object, _method: StringName, _args: Array) -> Error:
+		return OK
+
+
+func _net(api: MultiplayerAPI) -> Node:
+	var net := NetGame.new()
+	net.main = Game.new()
+	net.add_child(net.main)
+	root.add_child(net)
+	net.set_process(false)
+	net.set_physics_process(false)
+	set_multiplayer(api, net.get_path())
+	return net
+
+
+func _accounts() -> void:
+	Moderation.BANS_PATH = "user://bans_steam_test.cfg"
+	Moderation.SafeFile.forget(Moderation.BANS_PATH)
+	Moderation._bans_from = ""
+	var w := FakeSteam.World.new()
+	var host := await _room(w, 5001)
+	var net := _net(Wire.new())
+	net.multiplayer.multiplayer_peer = host
+	host.may_come = net._may_come
+	var src := FileAccess.get_file_as_string("res://scripts/net_game.gd")
+	check("peer.may_come = _may_come" in src.split("func _host_room(")[1].split("\nfunc ")[0], "a host over Steam asks net_game.gd who may come in")
+	var banned_key := Moderation.key("steam", "5002")
+	Moderation.ban("Somebody", [banned_key], "a test")
+	net._back_at[Moderation.key("steam", "5003")] = net.now() + 25.0
+	net._out_of_room[Moderation.key("steam", "5004")] = true
+	var said := {}
+	for account in [5002, 5003, 5004]:
+		var p := _player(w, account)
+		p.join(host.room_code)
+		await _until([host, p], func(): return _out(p) or _in(p), 4000)
+		said[account] = p.refusal
+	check(said[5002] == "The host doesn't want you in this game." and said[5004] == said[5002], "a banned account, and one that was put out of this room for good: \"%s\"" % said[5002])
+	check(said[5003].begins_with("You were kicked. You can come back in 2"), "...one that was kicked a moment ago: \"%s\"" % said[5003])
+	check(w.taken.is_empty(), "...and the host never takes their lines (%s)" % str(w.taken))
+
+	var ava := _player(w, 5005)
+	var guest := _net(SceneMultiplayer.new())
+	ava.join(host.room_code)
+	guest._join_room(ava, OK, host.room_code, "Ava", "no")
+	await _until([host, ava], func(): return _in(ava) and " " in guest._my_place.game, 4000)
+	var id := ava.get_unique_id()
+	check(net._keys_of(id, {"who": "%032x" % 7}) == [Moderation.key("steam", "5005")], "over Steam a player's key is their account, whatever their game says it is")
+	check(not guest._with_places({}).has("who"), "...so their game doesn't say")
+	check(guest._my_place.game == host.room_code + " " + Moderation.key("steam", "5001"), "...and a place kept for a crash belongs to the code and the host's account")
+	net._back_at.clear()
+	net._out_of_room.clear()
+	Moderation.unban(0)
+	check(net._may_come(5002) == 0 and net._may_come(5003) == 0, "...once that's over they may come in")
+	# (without Steam nothing has changed)
+	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	guest.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	check(net._keys_of(5, {"who": "%032x" % 7}).has(Moderation.key("install", "%032x" % 7)) and guest._with_places({}).has("who"), "without Steam it is still the copy of the game")
+	ava.close()
+	host.close()
+	net.queue_free()
+	guest.queue_free()
+	for i in 3:
+		await process_frame
+	Moderation.SafeFile.forget(Moderation.BANS_PATH)
+	_forget(w)
 
 
 # ---------- the lines themselves, by address ----------

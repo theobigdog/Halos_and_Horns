@@ -160,6 +160,8 @@ func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String
 	_room = peer
 	is_host = true
 	Rides.clock_starts(false)
+	if peer is SteamPeer:
+		peer.may_come = _may_come
 	peer.too_much.connect(_sent_too_much, CONNECT_DEFERRED)
 	peer.room_opened.connect(func(code): main.online_room_code(code))
 	multiplayer.peer_connected.connect(_at_the_gate)
@@ -195,8 +197,10 @@ func _join_room(peer: RoomPeer, err: Error, code: String, player_name: String, c
 
 func _client_signals(player_name: String, cant_connect: String) -> void:
 	Rides.clock_starts(true)   # (the host's from here on: _ask_time)
-	multiplayer.connected_to_server.connect(func(): c_hello.rpc_id(1, player_name, main.game_build,
-			main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
+	multiplayer.connected_to_server.connect(func():
+		if _account(1) != 0:   # (over Steam a place belongs to a code AND a host: nobody else is told the secret)
+			_my_place.game += " " + Moderation.key("steam", str(_account(1)))
+		c_hello.rpc_id(1, player_name, main.game_build, main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
 	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, cant_connect)))
 	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, "The host left the game.")))
 
@@ -449,7 +453,8 @@ var _at_door := {}               # host: a new connection -> what it said, while
 func _with_places(worn: Dictionary) -> Dictionary:
 	var secrets := _my_place.left_behind()
 	var o := worn.duplicate()
-	o["who"] = Moderation.my_install()   # (which copy of the game this is, for the host's ban list: moderation.gd)
+	if _account(1) == 0:   # (over Steam the host knows them by their account)
+		o["who"] = Moderation.my_install()   # (which copy of the game this is, for the host's ban list: moderation.gd)
 	if not secrets.is_empty():
 		o["back"] = secrets
 	return o
@@ -919,7 +924,21 @@ func ban_by_name(player_name: String, why := "") -> String:
 
 func ban(id: int, why := "", told := "The host banned you.") -> String:
 	if not is_host or id == 1 or not peers.has(id) or peers[id].has("kicked"):
+# The Steam account at the other end of a line (0: not over Steam). Never print it.
+func _account(id: int) -> int:
+	var peer = multiplayer.multiplayer_peer
+	return peer.account_of(id) if peer is RoomPeer else 0
+
+
+# Over Steam, before a line is even taken: may this account come in? 0: yes. -1: no. Else: in so many seconds.
+func _may_come(account: int) -> int:
+	var keys := [Moderation.key("steam", str(account))]
+	return -1 if Moderation.banned(keys) or _out_of_room.has(keys[0]) else _still_out(keys)
+
+
 		return "They aren't here any more."
+	if _account(id) != 0:
+		return [Moderation.key("steam", str(_account(id)))]
 	var who: String = peers[id]["name"]
 	var kept := Moderation.ban(who, peers[id].get("keys", []), Moderation.clean_text(why))
 	kick(id, told)

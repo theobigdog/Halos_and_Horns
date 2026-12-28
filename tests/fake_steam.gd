@@ -16,6 +16,8 @@ class World:
 	var accounts := {}         # account -> FakeSteam
 	var found_after_ms := 0    # how long a new lobby stays unfound
 	var members_late_ms := 0   # how long the others don't see that somebody came in
+	var deaf := {}             # accounts whose game stands still: a line to them is never answered
+	var taken := []            # every line anybody took: [host's account, the other's]
 
 	func new_id() -> int:
 		next += 1
@@ -105,6 +107,12 @@ func joinLobby(lobby: int) -> void:
 	_news.append(func(): lobby_joined.emit(lobby, 0, false, answer))
 
 
+# Steam drops out for a moment: this account is out of all its lobbies, and somebody else's now owns them.
+func drops_out() -> void:
+	for id: int in world.lobbies.keys():
+		leaveLobby(id)
+
+
 func leaveLobby(lobby: int) -> void:
 	if world.lobbies.has(lobby):
 		world.lobbies[lobby].members.erase(me)
@@ -144,6 +152,9 @@ func connectP2P(who: int, _port: int, _options: Dictionary) -> int:
 	if who == me or not world.doors.has(who) or Time.get_ticks_msec() < ready_at:
 		return 0
 	var here := world.new_id()
+	if world.deaf.has(who):
+		world.lines[here] = {"other": 0, "me": self, "who": who, "socket": 0, "state": 1, "box": [], "number": 0}
+		return here
 	var there := world.new_id()
 	world.lines[here] = {"other": there, "me": self, "who": who, "socket": 0, "state": 1, "box": [], "number": 0}
 	world.lines[there] = {"other": here, "me": world.accounts[who], "who": me, "socket": world.doors[who], "state": 1, "box": [], "number": 0}
@@ -161,6 +172,7 @@ func _tell(line: int, state: int, why := 0) -> void:
 func acceptConnection(line: int) -> int:
 	if not world.lines.has(line):
 		return 8
+	world.taken.append([me, world.lines[line].who])
 	_tell(line, 3)
 	_tell(world.lines[line].other, 3)
 	return 1

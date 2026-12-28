@@ -157,6 +157,7 @@ const ROWS := [
 	"[steam] room open (by address, no lobby)",
 	"[steam] room open",
 	"[steam] no game: {t}",
+	"[steam] the room's lobby was lost: opening another",
 	# (the {x}: what the other end gave as its reason, in its own words)
 	"[steam] closed ({n} {x}): joined, room {c}, connected {t}",
 	"[steam] closed ({n} {x}): joined, room , connected {t}",

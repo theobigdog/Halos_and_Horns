@@ -1,8 +1,12 @@
 # Online play over Steam's free relay: a player still hosts and is still the referee, and Steam carries the packets.
 #
-# A room is a Steam lobby that carries our game id, the build and a five-letter code. Joining = searching every lobby in the
-# world for that code, going into it, and connecting to its owner. The host lets in nobody who isn't in the lobby.
-# ANYBODY can read what a lobby says: never a role, a name, or anything about a round.
+# A room is a Steam lobby that carries our game id, the build and the first two letters of its five-letter code. Joining =
+# searching every lobby in the world for those two, and asking the owners of what is found one after the other: into the lobby,
+# a line to its owner, and the whole code said to them. The host lets in nobody who isn't in the lobby or has the code wrong.
+# ANYBODY can read what a lobby says: never the whole code, a role, a name, or anything about a round. And whoever is in a
+# lobby sees the others' Steam accounts, so a player leaves it again as soon as they are in the game.
+#
+# The host knows each player's Steam account (Steam vouches for it): bans and kicks go by that, and one account has one seat.
 #
 # Steam won't connect an account to itself, so on one PC two games can only talk by plain address (host_at, join_at):
 # the same lines without the lobby and without the relay. Only the tests use that.
@@ -10,6 +14,7 @@
 # A game that stands still needs no help here (relay_line.gd's thread): Steam's own keeps the line up and what comes in
 # waits. What is the same through Drew's relay is in room_peer.gd. Ours alone:
 #   HELLO [HELLO, id u32]   host -> client: you're in, and this is your number
+#   CODE  [CODE, 5 letters] client -> host: the first thing said, or there is no HELLO
 extends "res://scripts/room_peer.gd"
 
 const SteamApi = preload("res://scripts/steam_api.gd")
@@ -17,6 +22,8 @@ const RP = preload("res://relay/relay_protocol.gd")
 const RelayLine = preload("res://scripts/relay_line.gd")
 
 const HELLO := 6
+const CODE := 7
+const TOLD := 2                   # so many letters of the code are in the lobby (961 pairs: rooms with the same two are few)
 
 # Valve's numbers (steamnetworkingtypes.h, isteammatchmaking.h).
 const OK_RESULT := 1
@@ -33,7 +40,9 @@ const LOBBY_GONE := 2
 const LOBBY_FULL := 4
 
 # Why we hung up, for the other end (1000 to 1999 are the game's own).
-enum End { LEFT = 1001, KICKED = 1002, FULL = 1003, STRANGER = 1004 }
+enum End { LEFT = 1001, KICKED = 1002, FULL = 1003, STRANGER = 1004, WRONG_CODE = 1005, TOO_MANY = 1006, BANNED = 1007, ELSEWHERE = 1008,
+	WAIT = 1100 }                 # (WAIT and so many seconds, WAIT_MOST of them at most)
+const WAIT_MOST := 600
 
 const SPARE_SEATS := 8            # Steam doesn't find a full lobby at all, so ours never is: the host says "full" itself
 const LOOK_FOR_MS := 10000        # a new lobby takes a second or two to be found
@@ -42,6 +51,11 @@ const ANSWER_MS := 20000          # how long Steam may take over a lobby
 const KNOCK_MS := 10000           # how long the host waits for Steam to say that somebody is in the lobby
 const PAPERS_MS := 10000          # how long we wait for Steam to be ready before connecting all the same
 const LAST_WORDS_MS := 1200
+const NEXT_ROOM_MS := 10000       # joining: how long one room may take to answer while others wait to be asked
+const ROOM_LOOK_MS := 5000        # how often the host looks whether the lobby is still its own
+const MOST_AT_DOOR := 8           # host: lines taken that haven't said the code yet
+const TRIES := 5.0                # host: wrong codes from one account...
+const TRY_BACK_S := 600.0         # ...and how long till it has one more. (Both first guesses)
 const QUIET_IS_LOST_MS := 4000
 const AT_ONCE := 256
 
@@ -51,6 +65,11 @@ var give_up_ms := RelayLine.GIVE_UP_MS   # a game that says nothing for this lon
 var look_for_ms := LOOK_FOR_MS
 var knock_ms := KNOCK_MS
 var answer_ms := ANSWER_MS
+var next_room_ms := NEXT_ROOM_MS
+var room_look_ms := ROOM_LOOK_MS
+
+# Host, set by net_game.gd: may this Steam account come in? 0: yes. -1: never. Else: in so many seconds.
+var may_come := Callable()
 
 var _events: Array = []           # what Steam told us: acted on in _poll, never inside its own signal
 var _by_address := false
@@ -67,6 +86,16 @@ var _conn := 0                    # joined: our line to the host
 var _lines := {}                  # player id -> their line
 var _ids := {}                    # host: line -> player id (0: let in, not through yet)
 var _knocking := {}               # host: line -> [Steam id, since when]
+var _saying := {}                 # host: line -> since when we listen for the code
+var _accounts := {}               # line -> the Steam id at the other end
+var _tries := {}                  # host: Steam id -> [tries left, when that was (msec)]
+var _looked_at := 0               # host: when we last looked at our lobby...
+var _not_ours := 0                # ...and how often in a row it was no longer ours
+var _making := false              # host: a lobby has been asked for
+var _rooms: Array = []            # joining: lobbies still to be asked
+var _asked := {}                  # joining: lobby -> how often it was
+var _called_at := 0               # joining: when we rang at this one
+var _why_not := ""                # joining: what the last one that had something to say said
 var _later := {}                  # line -> messages that must arrive, for which Steam had no room yet
 var _newest := {}                 # line -> the number of the newest message "in order"
 var _heard_at := 0                # joined: when the host last said anything
@@ -88,8 +117,15 @@ func host(build: String, players: int) -> Error:
 	_listen = steam.createListenSocketP2P(0, {})
 	if _listen == 0:
 		return _cant("Steam couldn't open a game. Try again in a bit.")
-	steam.createLobby(LOBBY_UNLISTED, players + 1 + SPARE_SEATS)
+	_make_lobby()
 	return OK
+
+
+func _make_lobby() -> void:
+	_making = true
+	_looked_at = Time.get_ticks_msec()
+	_not_ours = 0
+	steam.createLobby(LOBBY_UNLISTED, _seats + 1 + SPARE_SEATS)
 
 
 # By plain address ("127.0.0.1:27916").
@@ -148,7 +184,7 @@ func _look() -> void:
 	_asked_at = Time.get_ticks_msec()
 	_asking = true
 	steam.addRequestLobbyListStringFilter("game", GAME_ID, EXACTLY)
-	steam.addRequestLobbyListStringFilter("code", room_code, EXACTLY)
+	steam.addRequestLobbyListStringFilter("letters", room_code.left(TOLD), EXACTLY)
 	steam.addRequestLobbyListDistanceFilter(WORLDWIDE)
 	steam.requestLobbyList()
 
@@ -247,50 +283,113 @@ func _opened(code: String) -> void:
 
 
 func _lobby_made(result: int, lobby: int) -> void:
-	if not _server or _lobby != 0:
+	if not _server or not _making:
+		if result == OK_RESULT and lobby != _lobby:
+			steam.leaveLobby(lobby)   # (one too many)
 		return
+	_making = false
+	var again := room_code != ""   # (the room is open and goes on: only its lobby is new, _look_after_lobby)
 	if result != OK_RESULT:
-		_fail("Steam didn't open a room (%d). Try again in a bit." % result)
+		if not again:
+			_fail("Steam didn't open a room (%d). Try again in a bit." % result)
 		return
 	_lobby = lobby
-	var code := new_code()
+	var code := room_code if again else new_code()
 	# (the build is for a list of open games. A search never asks for it: a player with another one gets in as far as the
 	# host's game, which tells them which version it is.)
-	for pair: Array in [["game", GAME_ID], ["build", _build], ["code", code]]:
+	for pair: Array in [["game", GAME_ID], ["build", _build], ["letters", code.left(TOLD)]]:
 		if not steam.setLobbyData(lobby, pair[0], pair[1]):
-			_fail("Steam didn't take the room code. Try again in a bit.")
+			if again:
+				_lose_lobby()
+			else:
+				_fail("Steam didn't take the room code. Try again in a bit.")
 			return
-	_opened(code)
+	if not again:
+		_opened(code)
 
 
+# Host: when this PC's Steam drops out for a moment it leaves the lobby, and nobody finds the room any more. The players in the
+# game don't need it, whoever wants to join does: a new one, for the same code.
+func _look_after_lobby() -> void:
+	var now := Time.get_ticks_msec()
+	if _by_address or now - _looked_at < room_look_ms:
+		return
+	if _making and now - _looked_at < answer_ms:
+		return
+	_looked_at = now
+	if _lobby != 0:
+		_not_ours = 0 if steam.getLobbyOwner(_lobby) == steam.getSteamID() else _not_ours + 1
+		if _not_ours < 2:
+			return
+		push_warning("[steam] the room's lobby was lost: opening another")
+		_lose_lobby()
+	_make_lobby()
+
+
+func _lose_lobby() -> void:
+	if _lobby != 0:
+		steam.leaveLobby(_lobby)
+	_lobby = 0
+	_not_ours = 0
+
+
+# Joining: what a search found. Each of them may be the one, or somebody else's with the same first letters.
 func _lobbies_found(lobbies: Array) -> void:
 	if _server or _lobby != 0 or not _asking:
 		return
-	# (only ones that say our code: this may be the answer to a search that was given up on)
-	var ours := lobbies.filter(func(l): return steam.getLobbyData(l, "code") == room_code)
+	# (only ones that say our letters: this may be the answer to a search that was given up on)
+	var ours := lobbies.filter(func(l): return steam.getLobbyData(l, "letters") == room_code.left(TOLD))
 	if ours.is_empty() and not lobbies.is_empty():
 		return
 	_asking = false
-	if not ours.is_empty():
-		_lobby = ours[0]
+	for l: int in ours:
+		if not _asked.has(l):
+			_asked[l] = 0
+			_rooms.append(l)
+	_next_room()
+
+
+# Joining: on to the next that may be ours. With none left: look again (_watch_the_clock), till it's time to give up.
+func _next_room() -> void:
+	_leave_room()
+	if not _rooms.is_empty():
+		_lobby = _rooms.pop_front()
+		_asked[_lobby] += 1
 		_asked_at = Time.get_ticks_msec()
 		steam.joinLobby(_lobby)
+	elif _why_not != "":
+		_fail(_why_not)
 	elif Time.get_ticks_msec() - _opened_at >= look_for_ms:
 		_fail("No game with that room code. Check the code with the host.")
+
+
+func _leave_room() -> void:
+	if _conn != 0:
+		steam.closeConnection(_conn, End.LEFT, "", false)
+		_accounts.erase(_conn)
+	if _lobby != 0:
+		steam.leaveLobby(_lobby)
+	_lines.erase(1)
+	_conn = 0
+	_calling = null
+	_lobby = 0
+	_entered = false
 
 
 func _lobby_entered(lobby: int, answer: int) -> void:
 	if _server or lobby != _lobby or _entered:
 		return
 	if answer != ENTERED:
+		if answer != LOBBY_GONE:
+			_why_not = "That game is full." if answer == LOBBY_FULL else "Steam didn't let you into that game (%d)." % answer
 		_lobby = 0
-		_fail("That game is full." if answer == LOBBY_FULL else "That game has ended." if answer == LOBBY_GONE
-				else "Steam didn't let you into that game (%d)." % answer)
+		_next_room()
 		return
 	_entered = true
 	var owner: int = steam.getLobbyOwner(lobby)
 	if owner == steam.getSteamID():
-		_fail("That game is on your own Steam account, and Steam won't connect an account to itself.")
+		_why_not = "That game is on your own Steam account, and Steam won't connect an account to itself."
+		_next_room()
 		return
 	_calling = owner
 
@@ -301,9 +400,19 @@ func _connect() -> void:
 	if steam.initAuthentication() != READY and Time.get_ticks_msec() - _opened_at < PAPERS_MS:
 		return
 	_conn = steam.connectByIPAddress(_calling, {}) if _by_address else steam.connectP2P(_calling, 0, {})
+	if _conn != 0 and not _by_address:
+		_accounts[_conn] = _calling
 	_calling = null
+	_called_at = Time.get_ticks_msec()
 	if _conn == 0:
-		_fail("Couldn't get through to the host's game over Steam. Try again in a bit.")
+		if _by_address:
+			_fail(NO_ANSWER)
+		else:
+			_why_not = NO_ANSWER
+			_next_room()
+
+
+const NO_ANSWER := "Couldn't get through to the host's game over Steam. Try again in a bit."
 
 
 # Host: news of a line to somebody.
@@ -314,26 +423,48 @@ func _guest_line(line: int, about: Dictionary) -> void:
 		Line.CONNECTING:
 			_knocking[line] = [int(about.get("identity", 0)), Time.get_ticks_msec()]
 		Line.CONNECTED:
-			if _ids.get(line, -1) != 0:
+			if _ids.get(line, -1) != 0 or _saying.has(line):
 				return
-			var id := generate_unique_id()
-			while id <= 1 or _clients.has(id) or _left.has(id):
-				id = generate_unique_id()
-			_ids[line] = id
-			_lines[id] = line
-			_clients[id] = true
-			_heard[id] = Time.get_ticks_msec()
-			var p := PackedByteArray([HELLO, 0, 0, 0, 0])
-			p.encode_u32(1, id)
-			_send_raw(id, p, TRANSFER_MODE_RELIABLE)
-			peer_connected.emit(id)
+			if _by_address:
+				_let_in(line)
+			else:
+				_saying[line] = Time.get_ticks_msec()
 		Line.CLOSED_THERE, Line.BROKEN:
 			_guest_gone(line, int(about.get("end_reason", 0)))
 
 
-func _guest_gone(line: int, why: int) -> void:
+# Host: they are in the game from here on.
+func _let_in(line: int) -> void:
+	_saying.erase(line)
+	# One seat for each account. The older line goes: a game that crashed still has one, and it is them who are at the door.
+	var who: int = _accounts.get(line, 0)
+	for old: int in _ids.keys():
+		if old != line and who != 0 and _accounts.get(old, 0) == who:
+			_guest_gone(old, 0, End.ELSEWHERE)
+	if _refusing or _clients.size() >= _seats:
+		_hang_up(line, End.FULL)
+		return
+	var id := generate_unique_id()
+	while id <= 1 or _clients.has(id) or _left.has(id):
+		id = generate_unique_id()
+	_ids[line] = id
+	_lines[id] = line
+	_clients[id] = true
+	_heard[id] = Time.get_ticks_msec()
+	var p := PackedByteArray([HELLO, 0, 0, 0, 0])
+	p.encode_u32(1, id)
+	_send_raw(id, p, TRANSFER_MODE_RELIABLE)
+	peer_connected.emit(id)
+
+
+func account_of(id: int) -> int:
+	return int(_accounts.get(_lines.get(id, 0), 0))
+
+
+# (`tell`: what the other end hears, if it is still there)
+func _guest_gone(line: int, why: int, tell := 0) -> void:
 	var id: int = _ids.get(line, 0)
-	_hang_up(line, 0)
+	_hang_up(line, tell)
 	if id != 0:
 		if why == End.LEFT and not _left.has(id):
 			_left[id] = "left"
@@ -341,20 +472,74 @@ func _guest_gone(line: int, why: int) -> void:
 		_forget(id)
 
 
-# Host: whoever is in our lobby comes in, while there's room.
+# Host: whoever is in our lobby is listened to, and with the right code they come in.
 func _answer_the_door() -> void:
 	for line: int in _knocking.keys():
 		var who: int = _knocking[line][0]
-		if _by_address or _in_lobby(who):
+		if _by_address:
 			_knocking.erase(line)
 			if _refusing or _ids.size() >= _seats:
 				_hang_up(line, End.FULL)
-			elif steam.acceptConnection(line) == OK_RESULT:
-				_ids[line] = 0
 			else:
-				_hang_up(line, 0)
-		elif Time.get_ticks_msec() - int(_knocking[line][1]) > knock_ms:
+				_take_line(line)
+			continue
+		if _knocking[line].size() == 2:   # (asked once for each knock)
+			var no := _turned_away(who)
+			if no != 0:
+				_hang_up(line, no)
+				continue
+			_knocking[line].append(true)
+		if _in_lobby(who):
+			for other: int in _ids.keys():   # (one at a time from each account)
+				if _ids[other] == 0 and _accounts.get(other, 0) == who:
+					_hang_up(other, End.ELSEWHERE)
+			if _ids.values().count(0) < MOST_AT_DOOR:
+				_knocking.erase(line)
+				_accounts[line] = who
+				_take_line(line)
+				continue
+		if _knocking.has(line) and Time.get_ticks_msec() - int(_knocking[line][1]) > knock_ms:
 			_hang_up(line, End.STRANGER)
+	for line: int in _saying.keys():
+		_hear_code(line)
+
+
+func _take_line(line: int) -> void:
+	if steam.acceptConnection(line) == OK_RESULT:
+		_ids[line] = 0
+	else:
+		_hang_up(line, 0)
+
+
+# Host: why somebody isn't even let as far as the code (0: they are).
+func _turned_away(who: int) -> int:
+	var wait := int(may_come.call(who)) if may_come.is_valid() else 0
+	if wait != 0:
+		return End.BANNED if wait < 0 else End.WAIT + mini(wait, WAIT_MOST)
+	return End.TOO_MANY if _tries_left(who) < 1.0 else 0
+
+
+func _tries_left(who: int) -> float:
+	var had: Array = _tries.get(who, [TRIES, 0])
+	return minf(float(had[0]) + (Time.get_ticks_msec() - int(had[1])) / 1000.0 / TRY_BACK_S, TRIES)
+
+
+# Host: the first thing somebody says is the room's code. Nothing else of theirs is looked at before that.
+func _hear_code(line: int) -> void:
+	var got: Array = steam.receiveMessagesOnConnection(line, 1)
+	if got.is_empty():
+		if Time.get_ticks_msec() - int(_saying[line]) > knock_ms:
+			_hang_up(line, End.WRONG_CODE)
+	elif got[0].payload == _my_code():
+		_let_in(line)
+	else:
+		var who: int = _accounts.get(line, 0)
+		_tries[who] = [_tries_left(who) - 1.0, Time.get_ticks_msec()]
+		_hang_up(line, End.WRONG_CODE)
+
+
+func _my_code() -> PackedByteArray:
+	return PackedByteArray([CODE]) + room_code.to_ascii_buffer()
 
 
 func _in_lobby(who: int) -> bool:
@@ -368,8 +553,12 @@ func _in_lobby(who: int) -> bool:
 func _host_line(about: Dictionary) -> void:
 	var state := int(about.connection_state)
 	if state == Line.CONNECTED:
+		if _lines.has(1):
+			return
 		_lines[1] = _conn   # (we're in once the host's game says HELLO)
 		_heard_at = Time.get_ticks_msec()
+		if not _by_address:
+			_send_raw(1, _my_code(), TRANSFER_MODE_RELIABLE)
 	elif state in [Line.CLOSED_THERE, Line.BROKEN]:
 		_ended_by(int(about.get("end_reason", 0)), str(about.get("end_debug", "")))
 
@@ -378,13 +567,20 @@ func _watch_the_clock() -> void:
 	var now := Time.get_ticks_msec()
 	if _status == CONNECTION_CONNECTING:
 		if _by_address or _entered:
-			return   # (the line itself gives up: TIMEOUT_INITIAL)
+			# (the line itself gives up: TIMEOUT_INITIAL. With others still to be asked this one waits its second turn)
+			if _conn != 0 and now - _called_at > next_room_ms and not _rooms.is_empty():
+				if _asked[_lobby] < 2:
+					_rooms.append(_lobby)
+				_why_not = NO_ANSWER
+				_next_room()
+			return
 		if not _server and _lobby == 0 and not _asking:
 			if now - _asked_at >= LOOK_AGAIN_MS:
 				_look()
 		elif now - (_opened_at if _server else _asked_at) > answer_ms:
 			_fail("Steam isn't answering. Is it online?")
 	elif _server:
+		_look_after_lobby()
 		for line: int in _ids.keys():
 			var id: int = _ids[line]
 			if id != 0 and now - int(_heard.get(id, now)) > give_up_ms:
@@ -431,6 +627,9 @@ func _take(from: int, line: int, m: Dictionary) -> bool:
 		if bytes[0] == HELLO and bytes.size() == 5 and _status == CONNECTION_CONNECTING:
 			_my_id = bytes.decode_u32(1)
 			_status = CONNECTION_CONNECTED
+			if _lobby != 0:
+				steam.leaveLobby(_lobby)   # (its work is done, and it shows the players' Steam accounts to each other)
+				_lobby = 0
 			peer_connected.emit(1)
 			return _status == CONNECTION_CONNECTED
 		if bytes[0] == BYE:
@@ -494,6 +693,8 @@ func _disconnect_peer(peer: int, force: bool) -> void:
 func _hang_up(line: int, why: int) -> void:
 	steam.closeConnection(line, why, "", true)
 	_knocking.erase(line)
+	_saying.erase(line)
+	_accounts.erase(line)
 	_ids.erase(line)
 	_later.erase(line)
 	_newest.erase(line)
@@ -510,17 +711,22 @@ func _fail(why: String) -> void:
 func _ended_by(why: int, steam_says: String) -> void:
 	if _over:
 		return
+	if _status == CONNECTION_CONNECTING and not _by_address and why != End.FULL:
+		if why != End.WRONG_CODE:   # (somebody else's room with the same first letters)
+			_why_not = _said_no(why)
+		_next_room()
+		return
 	var quiet := Time.get_ticks_msec() - _heard_at if _heard_at > 0 else 0
 	match why:
 		End.KICKED:
 			refusal = "The host removed you from the game."
 		End.FULL:
 			refusal = "That game is full."
-		End.STRANGER:
-			refusal = "The host's game couldn't find you in its Steam room. Try again."
+		End.ELSEWHERE:
+			ended = "Your Steam account joined this game again, so this one was closed."
 		_:
 			if _status == CONNECTION_CONNECTING:
-				refusal = "Couldn't get through to the host's game over Steam. Try again in a bit."
+				refusal = NO_ANSWER
 			elif _goodbye or why == End.LEFT:
 				ended = "The host left the game."
 			elif quiet >= QUIET_IS_LOST_MS:
@@ -531,6 +737,21 @@ func _ended_by(why: int, steam_says: String) -> void:
 			why, _no_ids(steam_says), room_code, (Time.get_ticks_msec() - _opened_at) / 1000, quiet, _failed_sends, _stood_ms / 1000.0,
 			refusal if refusal != "" else ended])
 	_end_once_read()
+
+
+# Joining: what a host that doesn't take our line means by it.
+static func _said_no(why: int) -> String:
+	if why > End.WAIT and why <= End.WAIT + WAIT_MOST:
+		var s := why - End.WAIT
+		return "You were kicked. You can come back in %d second%s." % [s, "" if s == 1 else "s"]
+	match why:
+		End.BANNED:
+			return "The host doesn't want you in this game."
+		End.TOO_MANY:
+			return "Too many wrong room codes. Try again in a while."
+		End.STRANGER:
+			return "The host's game couldn't find you in its Steam room. Try again."
+	return NO_ANSWER
 
 
 # Nobody's Steam id goes in a log.
@@ -583,6 +804,9 @@ func _let_go() -> void:
 	_lines.clear()
 	_ids.clear()
 	_knocking.clear()
+	_saying.clear()
+	_accounts.clear()
+	_rooms.clear()
 	_later.clear()
 	_conn = 0
 	_listen = 0

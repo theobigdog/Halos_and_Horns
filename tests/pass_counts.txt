@@ -166,7 +166,7 @@ stairs_smooth 32 15
 start_spots 23 41
 stay_put 25 47
 steam_build 41 12
-steam_peer 29 25 varies
+steam_peer 78 44 varies
 still.sh 6 78
 switches 67 1
 tent 18 19
