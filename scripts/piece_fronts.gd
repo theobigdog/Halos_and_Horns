@@ -20,7 +20,7 @@ garden_steps cascade_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_des
 tn_desk tn_shelf tn_pigeon tn_snack tn_complaints lf_rack lf_counter snowman* tube_man
 city/building_* city/car_* city/trafficlight_* city/dumpster city/bench dungeon/bed_* dungeon/keg* dungeon/stairs dungeon/stairs_narrow dungeon/stairs_walled dungeon/stairs_wide dungeon/stairs_wood* dungeon/chair dungeon/chest* dungeon/trunk_*
 dungeon/shelves dungeon/bottle_A_labeled_* furniture/armchair* furniture/bed_* furniture/cabinet_* furniture/chair_A* furniture/chair_B* furniture/chair_C furniture/couch*
-furniture/pictureframe_standing_* halloween/crypt halloween/plaque* halloween/post_skull halloween/bench halloween/grave_* halloween/gravemarker_* halloween/gravestone
+furniture/pictureframe_standing_* halloween/crypt halloween/plaque* halloween/bench halloween/grave_* halloween/gravemarker_* halloween/gravestone
 halloween/shrine* halloween/skull* halloween/pumpkin_orange_jackolantern halloween/pumpkin_yellow_jackolantern
 medieval/building_archeryrange_blue medieval/building_barracks_blue medieval/building_blacksmith_blue medieval/building_castle_blue medieval/building_church_blue
 medieval/building_home_* medieval/building_lumbermill_blue medieval/building_market_blue medieval/building_mine_blue medieval/building_tavern_blue medieval/building_tower_*
@@ -28,7 +28,7 @@ medieval/building_watermill_blue medieval/building_windmill_blue medieval/tent m
 restaurant/kitchencounter_* restaurant/stove_* restaurant/oven restaurant/fridge_* restaurant/kitchentable_sink* restaurant/chair_A restaurant/chair_B restaurant/jar_*
 restaurant/ketchup restaurant/mustard restaurant/menu
 bench evil_pot_* jack_o_lantern_* rocking_chair weaponrack_armed beehive stand_mixer flour_sack cakie honey_pot server_rack pteranodon_* pokey_cactus sandbox_dump_truck
-sandbox_excavator sandbox_sandcastle weapon_shield_* band_bass band_guitar band_violin band_lute band_accordion band_organ band_xylophone band_bassdrum band_synth
+sandbox_excavator sandbox_sandcastle weapon_shield_heater band_bass band_guitar band_violin band_lute band_accordion band_organ band_xylophone band_bassdrum band_synth
 band_harpsichord sarge_penguin printer_hp plush_raccoon tool_tongs_rack tool_box* med_dummy med_stall med_lectern med_cage med_casks med_workbench med_banner med_scarecrow
 med_wheel med_throne fire_extinguisher bookshelf_* bookcase_* sport_ball_machine sport_court_bench beach_lounger lost_suitcase_* lost_backpack_* yard_birdhouse_*
 yard_chair_* acre_cross acre_obelisk acre_tablet_* pool_deck_* pool_sling_* pool_lounger_* pool_lawn_* pool_ducky_* pool_float_* town_grill town_bin waiting_chair
