@@ -20,6 +20,7 @@ extends "res://scripts/room_peer.gd"
 const SteamApi = preload("res://scripts/steam_api.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const RelayLine = preload("res://scripts/relay_line.gd")
+const FrameProbe = preload("res://scripts/frame_probe.gd")
 
 const HELLO := 6
 const CODE := 7
@@ -58,6 +59,7 @@ const TRIES := 5.0                # host: wrong codes from one account...
 const TRY_BACK_S := 600.0         # ...and how long till it has one more. (Both first guesses)
 const QUIET_IS_LOST_MS := 4000
 const AT_ONCE := 256
+const UNREAD_MS := 3000
 
 # (these are only ever set by tests)
 var steam: Object = null          # a stand-in for the plugin
@@ -102,6 +104,7 @@ var _heard_at := 0                # joined: when the host last said anything
 var _polled_at := 0
 var _stood_ms := 0
 var _failed_sends := 0
+var unread := 0                   # how often nothing was read for UNREAD_MS or more
 
 
 func place() -> String:
@@ -221,7 +224,7 @@ func _on_entered(lobby: int, _rights: int, _locked: bool, answer: int) -> void:
 func keep_alive() -> void:
 	if _status != CONNECTION_DISCONNECTED:
 		_polled_at = Time.get_ticks_msec()
-		steam.run_callbacks()
+		_run_callbacks()
 
 
 func quiet_ms() -> int:
@@ -232,15 +235,19 @@ func _poll() -> void:
 	if _status == CONNECTION_DISCONNECTED:
 		return
 	var now := Time.get_ticks_msec()
-	if now - _polled_at > maxi(_stood_ms, 3000):
-		_stood_ms = now - _polled_at
-		push_warning("[steam] this game stood still for %.1f s (Steam kept the line up)" % (_stood_ms / 1000.0))
+	var gap := now - _polled_at
+	_stood_ms = maxi(_stood_ms, gap)
+	if gap >= UNREAD_MS:
+		# (Every time. With a "[still]" line beside it the whole game stood still, and that says why (standstill.gd). Without one the
+		# pictures went on, and only nobody asked for messages.)
+		unread += 1
+		push_warning("[steam] no messages read for %.1f s (Steam kept the line up)" % (gap / 1000.0))
 	_polled_at = now
 	_next_picture()
 	if _over:
 		_shut_down()
 		return
-	steam.run_callbacks()
+	_run_callbacks()
 	_hear()   # (before the endings: somebody's last words are still waiting on a line that has ended)
 	var evs := _events
 	_events = []
@@ -272,6 +279,27 @@ func _poll() -> void:
 		return
 	_ping_all()
 	_send_later()
+
+
+# How long this PC's Steam takes over it is counted apart, here and with each message (frame_probe.gd steam_us).
+func _run_callbacks() -> void:
+	var t := Time.get_ticks_usec()
+	steam.run_callbacks()
+	FrameProbe.steam_us += Time.get_ticks_usec() - t
+
+
+func _get_messages(line: int, most: int) -> Array:
+	var t := Time.get_ticks_usec()
+	var got: Array = steam.receiveMessagesOnConnection(line, most)
+	FrameProbe.steam_us += Time.get_ticks_usec() - t
+	return got
+
+
+func _send_message(line: int, p: PackedByteArray, how: int) -> int:
+	var t := Time.get_ticks_usec()
+	var answer: Dictionary = steam.sendMessageToConnection(line, p, how)
+	FrameProbe.steam_us += Time.get_ticks_usec() - t
+	return _sent(answer)
 
 
 # The host's room is open.
@@ -534,7 +562,7 @@ func _tries_left(who: int) -> float:
 
 # Host: the first thing somebody says is the room's code. Nothing else of theirs is looked at before that.
 func _hear_code(line: int) -> void:
-	var got: Array = steam.receiveMessagesOnConnection(line, 1)
+	var got := _get_messages(line, 1)
 	if got.is_empty():
 		if Time.get_ticks_msec() - int(_saying[line]) > knock_ms:
 			_hang_up(line, End.WRONG_CODE)
@@ -604,7 +632,7 @@ func _hear() -> void:
 		var line: int = _lines[id]
 		var got: Array = []
 		while true:
-			var some: Array = steam.receiveMessagesOnConnection(line, AT_ONCE)
+			var some := _get_messages(line, AT_ONCE)
 			got.append_array(some)
 			if some.size() < AT_ONCE:
 				break
@@ -657,10 +685,10 @@ func _send_raw(to: int, p: PackedByteArray, how: int) -> void:
 	if line == 0:
 		return
 	if how != TRANSFER_MODE_RELIABLE:
-		_sent(steam.sendMessageToConnection(line, p, 0))
+		_send_message(line, p, 0)
 	elif _later.has(line):
 		_later[line].append(p)   # (behind the ones already waiting: they must arrive in order)
-	elif _sent(steam.sendMessageToConnection(line, p, RELIABLE)) == NO_ROOM_NOW:
+	elif _send_message(line, p, RELIABLE) == NO_ROOM_NOW:
 		_later[line] = [p]
 
 
@@ -674,7 +702,7 @@ func _sent(answer: Dictionary) -> int:
 func _send_later() -> void:
 	for line: int in _later.keys():
 		var waiting: Array = _later[line]
-		while not waiting.is_empty() and _sent(steam.sendMessageToConnection(line, waiting[0], RELIABLE)) != NO_ROOM_NOW:
+		while not waiting.is_empty() and _send_message(line, waiting[0], RELIABLE) != NO_ROOM_NOW:
 			waiting.pop_front()
 		if waiting.is_empty():
 			_later.erase(line)

@@ -412,6 +412,10 @@ func _ready() -> void:
 	report = load("res://scripts/report.gd").new()
 	report.main = self
 	add_child(report)
+	var watch := Standstill.new()
+	watch.main = self
+	watch.name = "Standstill"
+	add_child(watch)
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
 		MapCache.read_ahead()
@@ -444,6 +448,7 @@ func _ready() -> void:
 # ---- the opening (Dec 10): loading_screen.gd while the game starts, then title_screen.gd behind the main menu ----
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
+const Standstill = preload("res://scripts/standstill.gd")
 const TitleScreen = preload("res://scripts/title_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
@@ -3451,7 +3456,7 @@ func _report_closed() -> void:
 # One of the settings on its pages.
 func setting(id: String) -> Variant:
 	match id:
-		"graphics": return Graphics.preset_index()
+		"graphics": return Graphics.preset_index() if _graphics_later < 0 else _graphics_later
 		"graphics_auto": return load("res://scripts/perf.gd").by_itself()
 		"render_scale": return load("res://scripts/perf.gd").render_scale
 		"fullscreen": return fullscreen
@@ -3471,7 +3476,7 @@ func setting(id: String) -> Variant:
 # ...changed: it counts at once, and is saved when the screen closes.
 func set_setting(id: String, value: Variant) -> void:
 	match id:
-		"graphics": graphics.apply_preset(value, true)
+		"graphics": _pick_graphics(int(value))
 		"render_scale": load("res://scripts/perf.gd").set_render_scale(value, get_viewport())
 		"fullscreen": _set_fullscreen(value)
 		"show_fps": fps_label.visible = value
@@ -3490,6 +3495,34 @@ func set_setting(id: String, value: Variant) -> void:
 			_set_shared_dir(value)
 			_save_settings()
 		_: push_error("no such setting: %s" % id)
+
+
+# With another Graphics setting Godot drops every finished shader (the sun's shadow filter changes) and the game stands still, 12 to
+# 18 s for High on a good PC (Dec 28), everybody's round with it when it is the host's. So one picked in a round with others counts once that is over
+# (as the game's own steps down do: perf.gd). It is saved at once.
+var _graphics_later := -1        # (-1: none waits)
+
+func graphics_wait() -> bool:
+	return _graphics_later >= 0
+
+
+func _pick_graphics(i: int) -> void:
+	_graphics_later = -1
+	if i == Graphics.preset_index():
+		load("res://scripts/perf.gd").preset_applied(i, true)
+	elif mode == "online" and state in [State.HIDING, State.HUNTING]:
+		_graphics_later = i
+		load("res://scripts/perf.gd").preset_applied(i, true)
+	else:
+		Standstill.did("graphics set to %s" % Graphics.PRESET_NAMES[clampi(i, 0, Graphics.PRESET_NAMES.size() - 1)])
+		graphics.apply_preset(i, true)
+
+
+func _tick_graphics() -> void:
+	if _graphics_later >= 0 and not (mode == "online" and state in [State.HIDING, State.HUNTING]):
+		_pick_graphics(_graphics_later)
+		if settings_screen != null:
+			settings_screen.refresh()
 
 
 func keys_changed() -> void:
@@ -4275,7 +4308,7 @@ func _save_settings() -> void:
 		_settings.set_value("keys", a[0], Keybinds.current(a[0]))
 	_settings.set_value("options", "music", _music_volume)
 	_settings.set_value("options", "sound", _sound_volume)
-	_settings.set_value("options", "graphics", Graphics.quality)
+	_settings.set_value("options", "graphics", maxi(int(setting("graphics")) - 1, 0))
 	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
 	_settings.set_value("rules", "use_custom", rules_use_custom)
 	_settings.set_value("options", "chat_size", chat_font_size)
@@ -5218,6 +5251,7 @@ func _process(delta: float) -> void:
 	if player != null and player.held and not map_pending():
 		player.held = false   # (a map that was dropped half made, and the one wanted instead was there already)
 	_tick_map_later()
+	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()

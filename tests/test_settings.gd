@@ -56,6 +56,7 @@ func _go() -> void:
 	await _every_setting()
 	_old_file()
 	await _keys()
+	_in_a_round()
 	await _reset()
 	await _where_from()
 	await _sizes()
@@ -165,6 +166,37 @@ func _old_file() -> void:
 	for s in ["music", "sound", "graphics", "render_scale", "chat_size", "show_fps", "ui_scale"]:
 		main.set_setting(s, Pages.default_of(s))
 	main.set_setting("shared_maps", "")
+
+
+# Another Graphics setting makes the game stand still, and a round with others with it: picked in one, it counts once that is over.
+func _in_a_round() -> void:
+	check(main.get_node_or_null("Standstill") != null, "somebody writes down when the game stands still (standstill.gd)")
+	main.set_setting("graphics", 2)
+	var was := [main.mode, main.state]
+	main.mode = "online"
+	for phase in [main.State.HIDING, main.State.HUNTING]:
+		main.state = phase
+		main.set_setting("graphics", 3)
+		check(Graphics.quality == 1 and main.setting("graphics") == 3, "High, picked while others %s: nothing is made anew yet, and Settings shows the pick" % ("hide" if phase == main.State.HIDING else "are hunted"))
+		main.set_setting("graphics", 2)
+		check(Graphics.quality == 1 and main.setting("graphics") == 2, "...picked back: nothing waits any more")
+	main.set_setting("graphics", 0)
+	main._tick_graphics()
+	check(Graphics.quality == 1 and not Graphics.potato, "...Potato waits too")
+	main._save_settings()
+	var cfg := ConfigFile.new()
+	main.SafeFile.load_config(cfg, main.SETTINGS_PATH)
+	check(cfg.get_value("options", "graphics") == 0 and cfg.get_value("options", "potato") == true, "...and is saved already, should the game end before the round")
+	main.state = main.State.ENDED
+	main._tick_graphics()
+	check(Graphics.quality == 0 and Graphics.potato and main.setting("graphics") == 0, "the round is over: it counts")
+	main.mode = "practice"
+	main.state = main.State.HUNTING
+	main.set_setting("graphics", 3)
+	check(Graphics.quality == 2, "alone in Practice it counts at once")
+	main.mode = was[0]
+	main.state = was[1]
+	main.set_setting("graphics", 2)
 
 
 func _keys() -> void:

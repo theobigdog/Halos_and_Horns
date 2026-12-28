@@ -13,6 +13,7 @@
 extends MultiplayerPeerExtension
 
 const RoomLimits = preload("res://scripts/room_limits.gd")
+const Probe = preload("res://scripts/frame_probe.gd")
 
 const GAME_ID := "halos-and-horns"   # rooms are per game: a Saucer Showdown code won't work here
 const PING_EVERY_MS := 1000
@@ -202,6 +203,7 @@ func _shut_out(id: int, what: String) -> void:
 
 # Each _poll starts with this.
 func _next_picture() -> void:
+	Probe.note("messages")
 	done_reading()
 	limits.next_picture()
 	for id: int in _no_line.keys():

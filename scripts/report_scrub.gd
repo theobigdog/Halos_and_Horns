@@ -156,7 +156,7 @@ const ROWS := [
 	"[relay] back in room {c}, nothing lost",
 	"[relay] {t}, room {c}, {t}",
 	"[relay] {t}, room , {t}",
-	"[steam] this game stood still for {n} s (Steam kept the line up)",
+	"[steam] no messages read for {n} s (Steam kept the line up)",
 	"[steam] room open (by address, no lobby)",
 	"[steam] room open",
 	"[steam] the room's lobby was lost: opening another",
@@ -166,6 +166,9 @@ const ROWS := [
 	"[steam] closed ({n} {x}): joined, room , connected {t}",
 	"[steam] couldn't set {n} to {n}",
 	"[steam] the plugin at {x} didn't load ({n})",
+
+	# (its own words, and where the game was as report.gd says it: never the name of a map somebody made)
+	"[still] {n} s, {t}",
 
 	"[creative] closing with unsaved changes: {t}",
 	"[creative] memory: {t}",

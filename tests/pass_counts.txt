@@ -150,7 +150,7 @@ saves 62 20
 seen_online 73 100
 set_bonuses 301 15
 set_flames 26 273
-settings 62 21
+settings 71 21
 shove_net.sh 36 75
 shove_net.sh:relay 36 89
 shove_seen 108 110
@@ -169,7 +169,8 @@ stay_put 25 47
 steam_build 49 12
 steam_peer 81 44 varies
 still.sh 6 78
-switches 67 1
+stood_still 14 13
+switches 69 1
 tent 18 19
 throw_legs 120 60
 throw_start 41 37

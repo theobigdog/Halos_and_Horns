@@ -150,6 +150,16 @@ static func _count(now: int) -> void:
 		_asked_ms = now
 
 
+# Did Godot save the pipeline cache in the last so many seconds? (All of it is copied out of the driver for that, 820 MB after one
+# evening, and nothing can be drawn meanwhile: standstill.gd says so.)
+static func saved_within(secs: float) -> bool:
+	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
+	for n in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+		if _is_pipeline_cache(n) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(dir.path_join(n)) <= secs:
+			return true
+	return false
+
+
 # A saved cache longer than its header says is cut to that size. True if it was.
 static func mend(p: String) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ_WRITE)
