@@ -37,6 +37,7 @@ const ROW_LENGTHS := [12.0, 20.0, 31.0, 13.0]
 const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
 		"cottage", "townhouse", "shop", "barn", "tavern", "log_lodge", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
 		"hell_gate", "pearly_gates",   # (Dec 20: the two gates, solid but walked through)
+		"blanket", "sticker",   # (Dec 27)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
 		# (Dec 20: the 36 solid Heavenly / Hellish buildings, holy_houses.gd; never scanned before, ~2,000 spots on Dec 18.

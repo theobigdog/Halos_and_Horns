@@ -25,7 +25,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	for part: Array in [["pickle", _pickle], ["rope", _rope]]:
+	for part: Array in [["pickle", _pickle], ["rope", _rope], ["blankets", _blankets], ["drape", _drape], ["stickers", _stickers], ["creative", _creative]]:
 		if only == "" or only == part[0]:
 			await (part[1] as Callable).call()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
@@ -147,3 +147,347 @@ func _rope() -> void:
 	check(acts.size() == 2 and moved and _shown(v) == rest, "E flicks its end and it lies down again exactly as it was")
 	check(low > -0.03, "...without going through the floor (%.3f m at the lowest)" % low)
 	v.free()
+
+
+# ---------------------------------------------------------------- 3. blankets
+
+const HB = preload("res://scripts/hollow_buildings.gd")
+
+
+func _cloth(n: Node3D) -> MeshInstance3D:
+	return n.get_node("Cloth") as MeshInstance3D
+
+
+func _blankets() -> void:
+	var B := HB.Blankets
+	var names: Array = HB.Blankets.looks("blanket")
+	check(HB.KINDS.has("blanket") and HB.scalable("blanket") and names.size() == B.Looks.LOOKS.size() and names.size() >= 6, "the blanket is in Creative, any size, in %d patterns" % names.size())
+	for word in ["gingham", "flowers", "sheet", "plaid", "stripes", "quilt"]:
+		check(names.any(func(n: String) -> bool: return n.to_lower().contains(word)), "...%s among them" % word)
+	var most := 0
+	for look in names.size():
+		for lie: String in B.LIES:
+			var n: Node3D = HB.make("blanket", look)
+			B.set_up(n, {"lie": lie})
+			var m := _measure(n)
+			most = maxi(most, m[0])
+			if not (m[2] == 0 and m[1].position.y >= 0.0 and m[1].end.y < (0.06 if lie == "" else 0.025) and absf(m[1].size.x - 2.0) < 0.05 and absf(m[1].size.z - 1.6) < 0.05):
+				check(false, "%s, %s: lies on the floor at its size, faces up (%s, %d wrong)" % [names[look], lie, m[1], m[2]])
+			if lie == "" and m[1].end.y < 0.02:
+				check(false, "%s has wrinkles" % names[look])
+			n.free()
+	check(most < 14000, "all of them, flat and wrinkled: on the floor, facing up; %d triangles at the most" % most)
+	# a bigger one has more of its pattern, never a bigger one
+	for at: Vector3 in [Vector3(1, 1, 1), Vector3(3, 1, 2), Vector3(0.4, 2.0, 0.4), Vector3(10, 10, 10)]:
+		var n: Node3D = HB.make("blanket", 0)
+		n.scale = at
+		root.add_child(n)
+		var mi := _cloth(n)
+		var arr := mi.mesh.surface_get_arrays(0)
+		var p: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var off := 0.0
+		for i in p.size():
+			var w := mi.global_transform * p[i]
+			off = maxf(off, Vector2(w.x, w.z).distance_to(uv[i]))
+		var tris := (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		check(off < 0.05 and tris < 18000 and absf((mi.global_transform * mi.mesh.get_aabb()).size.x - 2.0 * at.x) < 0.06,
+				"at %s its pattern is as large as ever (nothing of it more than %.1f cm from where it was printed), %d triangles" % [at, off * 100.0, tris])
+		n.free()
+	# what a map keeps of it, and nothing else
+	var c: Dictionary = MapData.clean({"size": 40, "pieces": [
+		{"type": "building", "kind": "blanket", "pos": [0, 0, 0], "look": 11, "lie": "flat", "size": [2.0, 1.0, 1.5]},
+		{"type": "building", "kind": "blanket", "pos": [0, 0, 0], "look": 99, "lie": "upside down"},
+		{"type": "building", "kind": "oak", "pos": [0, 0, 0], "lie": "flat"}]})
+	var got: Array = c["pieces"]
+	check(got[0]["look"] == 11 and got[0]["lie"] == "flat" and got[0]["size"] == [2.0, 1.0, 1.5], "a map keeps its pattern, how it lies and its size")
+	check(got[1]["look"] == names.size() - 1 and not got[1].has("lie") and not got[2].has("lie"), "...and nothing that isn't so")
+	# nobody bumps into it
+	var solid := 0
+	var bl: Node3D = HB.make("blanket", 0)
+	for b: StaticBody3D in bl.find_children("*", "StaticBody3D", true, false):
+		solid += b.collision_layer
+	check(solid == 0, "in a round nothing bumps into it")
+	HB.Plants.pickable(bl)
+	bl.scale = Vector3(2, 1, 2)
+	B.fit(bl)
+	check((bl.get_node("Body") as StaticBody3D).collision_layer == 1, "...in Creative the mouse feels it, resized too")
+	bl.free()
+
+
+# ---------------------------------------------------------------- ...and Drop
+
+func _solid(size: Vector3, at: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	b.add_child(cs)
+	b.position = at
+	root.add_child(b)
+	return b
+
+
+func _drape() -> void:
+	var D = load("res://scripts/blanket_props_drape.gd")
+	var B := HB.Blankets
+	var floor_ := _solid(Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var table := _solid(Vector3(0.9, 0.7, 0.6), Vector3(0.1, 0.35, 0.0))
+	for i in 3:
+		await physics_frame
+	var d: Vector2 = B.cloth_size(Vector3.ONE)
+	var place := Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.1, 0.7, 0.0))
+	var t0 := Time.get_ticks_usec()
+	var f = D.field(root.get_world_3d().direct_space_state, place, d, [], [])
+	var t1 := Time.get_ticks_usec()
+	var at: PackedVector3Array = await D.fall(f, d)
+	var t2 := Time.get_ticks_usec()
+	print("      looked under it in %.0f ms, it fell in %.0f ms" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0])
+	var n: Vector2i = D.points(d)
+	check(at.size() == n.x * n.y, "a blanket is let go over a table: %d x %d points" % [n.x, n.y])
+	var inside := 0
+	var under := 0
+	var on := 0
+	var low := INF
+	for q in at:
+		var w := place * q
+		low = minf(low, w.y)
+		if w.y < -0.001:
+			under += 1
+		var l := w - Vector3(0.1, 0.35, 0.0)
+		if absf(l.x) < 0.445 and absf(l.y) < 0.345 and absf(l.z) < 0.295:
+			inside += 1
+	check(inside == 0 and under == 0, "...nothing of it is in the table or under the floor (%d, %d)" % [inside, under])
+	var room := 0.9 * 0.6 / (d.x * d.y) * at.size()      # (as many as the table's top has room for, laid flat)
+	var high := 0.0
+	for q in at:
+		var w := place * q - Vector3(0.1, 0.7, 0.0)
+		if absf(w.x) < 0.45 and absf(w.z) < 0.3:
+			on += 1
+			high += w.y
+	high /= maxi(on, 1)
+	check(on > room * 0.85 and on < room * 1.15 and high < 0.035 and low < 0.35, "...it lies on the top (%d points, there is room for %.0f; %.0f mm over it, a soft rim) and hangs down the sides (to %.2f m)" % [on, room, high * 1000.0, low])
+	var worst := 0.0
+	for j in n.y:
+		for i in n.x - 1:
+			worst = maxf(worst, at[j * n.x + i].distance_to(at[j * n.x + i + 1]) / (d.x / (n.x - 1)))
+	check(worst < 1.35, "...as cloth it doesn't stretch much (%.2f times at the most)" % worst)
+	# ...nor does an edge of the table come through between two of its points
+	var hung: ArrayMesh = D.mesh(at, d, 0.007)[0]
+	var feel := hung.generate_triangle_mesh()
+	var through := 0
+	for ix in 45:
+		for iz in 30:
+			var top := place.affine_inverse() * Vector3(0.1 - 0.449 + 0.898 * ix / 44.0, 0.7, -0.299 + 0.598 * iz / 29.0)
+			if feel.intersect_segment(top + Vector3.UP * 0.0005, top + Vector3.UP * 2.0).is_empty():
+				through += 1
+	check(through == 0, "...and all of the table's top is under it (%d of 1350 spots are not)" % through)
+	await _drape_shapes(D, d)
+	# text and back
+	var words: String = D.pack(at, d)
+	var again: PackedVector3Array = D.unpack(words, d)
+	var off := 0.0
+	for i in at.size():
+		off = maxf(off, at[i].distance_to(again[i]))
+	check(off < 0.006 and JSON.parse_string(JSON.stringify({"a": words}))["a"] == words, "kept as %d letters, it comes back within %.1f mm" % [words.length(), off * 1000.0])
+	var piece := {"type": "building", "kind": "blanket", "pos": [0.1, 0.7, 0.0], "look": 0, "drape": words}
+	var kept: Dictionary = MapData.clean({"size": 40, "pieces": [piece, piece.merged({"size": [1.5, 1.0, 1.0]}), piece.merged({"drape": words.substr(3)}, true), piece.merged({"drape": 5}, true), piece.merged({"drape": words.replace(words[20], "\u00e9")}, true)]})
+	check(kept["pieces"][0].get("drape") == words, "a map keeps how it hangs")
+	check(range(1, 5).all(func(i: int) -> bool: return not kept["pieces"][i].has("drape")), "...but not of a cloth of another size, nor anything that isn't one")
+	var a: Node3D = load("res://scripts/main.gd")._make_piece(kept["pieces"][0], {})
+	var b: Node3D = load("res://scripts/main.gd")._make_piece(MapData.clean(JSON.parse_string(JSON.stringify(kept)))["pieces"][0], {})
+	var m := _measure(a)
+	check(m[0] < 14000 and m[2] == 0 and (m[1] as AABB).size.y > 0.4 and _cloth(a).mesh.surface_get_arrays(0) == _cloth(b).mesh.surface_get_arrays(0), "in a round it hangs the same on every screen (%d triangles, %d the wrong way out, %.2f m high)" % [m[0], m[2], (m[1] as AABB).size.y])
+	a.free()
+	b.free()
+	# the grass under one stays down, till it is taken away
+	var gm: ShaderMaterial = load("res://scripts/ground_block.gd")._tufts_mat()
+	var c: Node3D = HB.make("blanket", 0)
+	c.position = Vector3(3, 0, 4)
+	root.add_child(c)
+	await process_frame
+	await process_frame
+	check(gm.get_shader_parameter("cloths") == 1 and gm.get_shader_parameter("cloth_at")[0].is_equal_approx(Vector4(3, 0, 4, 0)) and is_equal_approx(gm.get_shader_parameter("cloth_way")[0].z, 1.0), "no grass comes up through a blanket on a lawn")
+	c.free()
+	await process_frame
+	await process_frame
+	check(gm.get_shader_parameter("cloths") == 0, "...and it is back when the blanket is gone")
+	floor_.free()
+	table.free()
+
+
+# ---------------------------------------------------------------- 4. stickers
+
+func _stickers() -> void:
+	var S := HB.Stickers
+	check(HB.KINDS.has("sticker") and HB.scalable("sticker") and S.SHAPES.size() == 4 and S.STAMPS.size() == S.STAMP_NAMES.size(), "stickers are in Creative, any size, in %d shapes" % S.SHAPES.size())
+	check(S.WORDS[0].contains("\u00a2") and ThemeDB.fallback_font.has_char(0xa2), "the font has a cent sign")
+	# nothing sticks out over its paper, whatever is on it
+	var out := []
+	var most := 0
+	var says := ["25\u00a2", "$2", "MOVING SALE today", "W", "one|two|three", "\u00a1Rebajas!", "", "1234567890abcdefgh"]
+	for look in 4:
+		for words: String in says:
+			for stamp: String in ["", "star", "horns"]:
+				for at: Vector3 in [Vector3.ONE, Vector3(2.5, 0.6, 1)]:
+					var n: Node3D = HB.make("sticker", look)
+					n.scale = at
+					S.set_up(n, {"look": look, "sign": words, "stamp": stamp})
+					var mi := n.get_node("Paper") as MeshInstance3D
+					var h: Vector2 = S.SIZES[look] * Vector2(at.x, at.y) * 0.5
+					var a := mi.mesh.surface_get_arrays(0)
+					var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+					var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+					most = maxi(most, p.size() / 3)
+					for i in p.size():
+						var over := absf(p[i].x) > h.x + 0.0001 or absf(p[i].y) > h.y + 0.0001
+						if look == 0 and u[i].x >= 1.0:
+							over = over or (Vector2(p[i].x, p[i].y) / h).length() > 0.99
+						if u[i].y < 0.5 and (over or p[i].z < 0.0015 or p[i].z > 0.004):
+							out.append([look, words, stamp, at])
+							break
+					if (_measure(n)[2] as int) > 0:
+						out.append(["faces the wrong way", look, words, stamp])
+					n.free()
+	check(out.is_empty(), "words and pictures stay on the paper, flat on it %s" % [out.slice(0, 5)])
+	check(most < 14000, "%d triangles at the most" % most)
+	var blank: Node3D = HB.make("sticker", 1)
+	for stamp: String in S.STAMPS:
+		S.set_up(blank, {"look": 1, "sign": "", "stamp": stamp})
+		var many: int = (blank.get_node("Paper") as MeshInstance3D).mesh.surface_get_array_len(0)
+		if stamp != "" and many < 60:
+			check(false, "the picture %s is drawn" % stamp)
+	blank.free()
+	# what a map keeps
+	var c: Array = MapData.clean({"size": 40, "pieces": [
+		{"type": "building", "kind": "sticker", "pos": [0, 1, 0], "rot": [0, 90, 0], "look": 3, "sign": "SALE|today", "color": "#ff0000", "stamp": "heart", "size": [2, 2, 1]},
+		{"type": "building", "kind": "sticker", "pos": [0, 1, 0], "look": 9, "sign": "{x}\\\n" + "long ".repeat(40), "color": "red-ish", "stamp": "dragon"},
+		{"type": "building", "kind": "sticker", "pos": [0, 1, 0]}]})["pieces"]
+	check(c[0]["sign"] == "SALE|today" and c[0]["color"] == "#ff0000" and c[0]["stamp"] == "heart" and c[0]["look"] == 3, "a map keeps its shape, words, color and picture")
+	check(c[1]["look"] == 3 and c[1]["sign"].length() <= _sign_max() and not "{" in c[1]["sign"] and not c[1].has("color") and not c[1].has("stamp") and S.words_of(c[2]) == S.WORDS[0], "...and nothing else (it says \"%s\")" % c[1]["sign"])
+	# where it sticks: on what one sees, whatever way that faces
+	var R = load("res://scripts/sticker_props_rows.gd")
+	for n: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT, Vector3(0.3, 0.2, -1).normalized(), Vector3(0.01, 1, 0).normalized()]:
+		var b: Basis = R.facing(n, Vector3(0.2, -0.6, -0.8).normalized())
+		check(b.z.is_equal_approx(n) and b.determinant() > 0.99 and (absf(n.y) > 0.86 or b.y.y > 0.5), "stuck on something that faces %s it lies flat on it, the right way up" % n)
+	# nobody bumps into it
+	var st: Node3D = HB.make("sticker", 0)
+	check((st.get_node("Body") as StaticBody3D).collision_layer == 0, "in a round nothing bumps into it")
+	st.free()
+
+
+func _sign_max() -> int:
+	return load("res://scripts/town_fronts.gd").SIGN_MAX
+
+
+# ...and over other shapes: nothing shows through, no thread much longer than it is
+func _drape_shapes(D: GDScript, d: Vector2) -> void:
+	for it: Array in [["a crate, turned", 1.35, [[Vector3(0.8, 0.8, 0.8), Vector3(8, 0.4, 0)]]], ["a small one off its middle", 1.35, [[Vector3(0.6, 0.6, 0.6), Vector3(8.35, 0.3, 0.2)]]],
+			["a chair", 1.4, [[Vector3(0.5, 0.45, 0.5), Vector3(8, 0.225, 0)], [Vector3(0.5, 1.05, 0.06), Vector3(8, 0.525, -0.25)]]], ["a thin post", 1.6, [[Vector3(0.12, 1.1, 0.12), Vector3(8, 0.55, 0)]]],
+			["two at once", 1.35, [[Vector3(0.4, 0.5, 0.4), Vector3(7.5, 0.25, 0)], [Vector3(0.4, 0.8, 0.4), Vector3(8.45, 0.4, 0.1)]]]]:
+		var bodies := []
+		var up := 0.0
+		for b: Array in it[2]:
+			bodies.append(_solid(b[0], b[1]))
+			up = maxf(up, b[1].y + b[0].y * 0.5)
+		for i in 3:
+			await physics_frame
+		var place := Transform3D(Basis(Vector3.UP, 0.4), Vector3(8, up, 0))
+		var at: PackedVector3Array = await D.fall(D.field(root.get_world_3d().direct_space_state, place, d, [], []), d)
+		var n: Vector2i = D.points(d)
+		var worst := 0.0
+		for j in n.y:
+			for i in n.x:
+				var k := j * n.x + i
+				if i < n.x - 1:
+					worst = maxf(worst, at[k].distance_to(at[k + 1]) / (d.x / (n.x - 1)))
+				if j < n.y - 1:
+					worst = maxf(worst, at[k].distance_to(at[k + n.x]) / (d.y / (n.y - 1)))
+		var feel := (D.mesh(at, d, 0.007)[0] as ArrayMesh).generate_triangle_mesh()
+		var bare := 0
+		for b: Array in it[2]:
+			for ix in 25:
+				for iz in 25:
+					var top: Vector3 = place.affine_inverse() * (b[1] + Vector3(b[0].x * 0.998 * (ix / 24.0 - 0.5), b[0].y * 0.5, b[0].z * 0.998 * (iz / 24.0 - 0.5)))
+					if absf(top.x) < d.x * 0.42 and absf(top.z) < d.y * 0.42 and feel.intersect_segment(top + Vector3.UP * 0.0005, top + Vector3.UP * 2.0).is_empty():
+						bare += 1
+		var puffed := 0.0
+		for q in at:
+			var w := place * q
+			for b: Array in it[2]:
+				if b[0].x > 0.3 and b[1].y + b[0].y * 0.5 > up - 0.01 and absf(w.x - b[1].x) < b[0].x * 0.5 and absf(w.z - b[1].z) < b[0].z * 0.5:
+					puffed = maxf(puffed, w.y - up)
+		check(bare < 4 and worst < it[1] and puffed < 0.07, "...over %s: %d of 625 spots bare, %.2f times its length at the most, %.0f mm over it at the most" % [it[0], bare, worst, puffed * 1000.0])
+		for b: Node in bodies:
+			b.free()
+
+
+# ---------------------------------------------------------------- all of it in Creative itself
+
+func _creative() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	for i in 5:
+		await physics_frame
+	main.open_editor()
+	for i in 5:
+		await physics_frame
+	var ed = main.editor
+	ed.enter(MapData.clean({"name": "Soft", "pieces": []}))
+	# a blanket over a crate
+	var crate: int = ed.place("prop:crate", Vector3(4, 0, 4))
+	ed.set_value(crate, "fixed", true)
+	var b: int = ed.place("building:blanket", Vector3(4, 1.4, 4))
+	ed.placing = ""
+	ed.set_value(b, "look", 3)
+	ed.set_value(b, "lie", "flat")
+	check(ed.piece(b).get("look") == 3 and ed.piece(b).get("lie") == "flat" and not ed.piece(b).has("drape"), "Creative puts down a blanket, and its pattern and folds can be chosen")
+	ed.select(b)
+	for i in 3:
+		await physics_frame
+	await ed.settle_selected()
+	var hung: String = str(ed.piece(b).get("drape", ""))
+	check(hung.length() > 500 and ed.piece(b)["pos"][1] < 0.9 and ed.piece(crate)["pos"][1] == 0.0, "Drop drapes it over the crate (its lowest point at %.2f m), and the crate stays put" % ed.piece(b)["pos"][1])
+	ed.undo()
+	check(not ed.piece(b).has("drape") and is_equal_approx(ed.piece(b)["pos"][1], 1.4), "...one Ctrl+Z spreads it out again")
+	ed.redo()
+	check(ed.piece(b).get("drape") == hung, "...and redo hangs it back")
+	ed.select(b)
+	ed.members = []
+	ed.clip_copy()
+	ed.clip_paste()
+	ed._put_copy(Vector3(-4, 0, -4))
+	var twin: Dictionary = ed.piece(ed.selected)
+	check(ed.selected != b and twin.get("drape") == hung and twin.get("look") == 3, "copied and pasted it hangs the same")
+	var saved: Dictionary = MapData.clean(JSON.parse_string(JSON.stringify(ed.map)))
+	check(saved["pieces"][b].get("drape") == hung, "a saved map keeps it")
+	ed.set_value(b, "size", [1.5, 1.0, 1.0])
+	check(not ed.piece(b).has("drape"), "resized, it is spread out again")
+	# a sticker on the crate's side, by what one sees of it
+	ed.set_locked(false)
+	var from := Vector3(4.05, 0.45, 14.0)
+	var at: Vector3 = ed._sticker_rows.spot(ed, from, Vector3.FORWARD)
+	check(at.z > 4.2 and at.z < 4.6 and absf(at.x - 4.05) < 0.01, "the mouse on the crate's front finds its boards (z %.3f)" % at.z)
+	ed.place_yaw = 0.0
+	var s: int = ed.place("building:sticker", at)
+	ed.placing = ""
+	var facing: Vector3 = (ed.nodes[s] as Node3D).global_transform.basis.z
+	check(facing.dot(Vector3.BACK) > 0.98, "a sticker put there lies flat on it, facing out (%s)" % facing)
+	ed.set_value(s, "sign", "25c", "sign")
+	ed.set_value(s, "look", 1)
+	ed.set_value(s, "stamp", "star")
+	ed._sync_inspector()
+	check(ed._sticker_rows._row.visible and ed._sticker_rows._edit.text == "25c" and not ed._blanket_rows._row.visible, "its words can be typed")
+	ed.select(s)
+	ed._surface = true
+	ed.drag = "move"
+	ed.axis = ""
+	ed._drag_piece = ed.piece(s).duplicate(true)
+	ed.drag_update(Vector3(20, 0.4, 4.0), Vector3.LEFT, Vector2.ZERO)
+	ed.drag = ""
+	facing = (ed.nodes[s] as Node3D).global_transform.basis.z
+	check(facing.dot(Vector3.RIGHT) > 0.98 and ed.piece(s)["pos"][0] > 4.2 and ed.piece(s)["pos"][0] < 4.7, "dragged round the corner it lies flat on the other side (x %.3f)" % ed.piece(s)["pos"][0])
+	ed.sleep()
+	main.queue_free()
+	await process_frame

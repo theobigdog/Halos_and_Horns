@@ -361,6 +361,9 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform vec4 base_col : source_color = vec4(0.3, 0.45, 0.15, 1.0);
 global uniform float snow_cover;
+uniform int cloths = 0;                          // blankets on the grass (blanket_props.gd, Dec 27): no grass comes up through them
+uniform vec4 cloth_at[24];                       // its middle, and how high it lies
+uniform vec4 cloth_way[24];                      // which way its x runs, and half its size
 varying float k;
 varying vec3 tint;
 void vertex() {
@@ -370,6 +373,12 @@ void vertex() {
 	float sway = sin(TIME * 1.7 + w.x * 0.8 + w.z * 0.6) * 0.6 + sin(TIME * 3.1 + w.x * 2.3) * 0.25;
 	VERTEX.xz += vec2(sway * 0.035, sway * 0.02) * k * k;
 	VERTEX.y *= 1.0 - snow_cover * 0.5;           // flattened under snow
+	vec3 foot = MODEL_MATRIX[3].xyz;
+	for (int i = 0; i < cloths; i++) {
+		vec2 d = foot.xz - cloth_at[i].xz;
+		vec4 c = cloth_way[i];
+		if (abs(d.x * c.x + d.y * c.y) < c.z && abs(d.y * c.x - d.x * c.y) < c.w && abs(foot.y - cloth_at[i].y) < 0.12) { VERTEX = vec3(0.0); }
+	}
 }
 void fragment() {
 	vec3 c = base_col.rgb * tint * mix(0.65, 1.35, k);

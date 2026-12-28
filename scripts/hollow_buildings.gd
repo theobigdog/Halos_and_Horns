@@ -352,6 +352,8 @@ const KINDS := {
 	"backbone_road_west": "Backbone high road (long and level)", "backbone_road_east": "Backbone high road (down to the ground)", "backbone_road_skull": "Backbone high road (with four steps)",
 	"lava_tube_w": "Lava tube (thick blocks)", "lava_tube_e": "Lava tube (thin flows)", "lava_tube_n": "Lava tube (small columns)",
 	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
+	"blanket": "Blanket, sheet or picnic blanket (any size)",   # (Dec 27: blanket_props.gd)
+	"sticker": "Sticker or price tag (type on it)",   # (Dec 27: sticker_props.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -470,6 +472,16 @@ static var WetStreet: GDScript:   # (Dec 23)
 		if WetStreet == null:
 			WetStreet = load("res://scripts/wet_street.gd")
 		return WetStreet
+static var Blankets: GDScript:   # (Dec 27: made again at its size)
+	get:
+		if Blankets == null:
+			Blankets = load("res://scripts/blanket_props.gd")
+		return Blankets
+static var Stickers: GDScript:   # (Dec 27)
+	get:
+		if Stickers == null:
+			Stickers = load("res://scripts/sticker_props.gd")
+		return Stickers
 static var LogLodge: GDScript:   # (Dec 23)
 	get:
 		if LogLodge == null:
@@ -550,6 +562,7 @@ static func scalable(kind: String) -> bool:
 		or HaloWorksPieces.has(kind) \
 		or ChoirPieces.has(kind) \
 		or LostPieces.has(kind) \
+		or Blankets.has(kind) or Stickers.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
 		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
@@ -1672,7 +1685,7 @@ const MUSIC_PAINT := 303         # (music_store.gd's PAINT and PAINT_CLEAN, for 
 const MUSIC_PAINT_CLEAN := 307
 const PARTS := ["RoadSigns", "Curbs", "Hooks", "RoofSolids", "Plants", "SmallThings", "Waterfall", "Playground", "Rides",
 	"Disco", "DanceFloor", "LogCabin", "SandPile", "PowerTriggers", "AshStone", "WinterPieces", "NeonSigns", "WetStreet",
-	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces", "LostPieces", "AcrePieces", "Trees", "SwingOak", "HolyLights",
+	"LogLodge", "DayPieces", "SnowCaps", "UndercroftPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces", "LostPieces", "Blankets", "Stickers", "AcrePieces", "Trees", "SwingOak", "HolyLights",
 	"ChapelBell", "DemonDen", "ChapelButtress", "ChapelDress", "RuinHouse", "MusicStore", "Bakery", "Classroom", "DemonSchool",
 	"DemonStore", "HouseKit", "HouseShop", "HouseCottage", "Finish2B9", "Finish2B12", "Finish2B12s", "HouseTownhouse", "HouseBarn",
 	"Tavern", "ComputerShop", "WaysideShrine", "PawnShop", "BrimstoneForge", "CloudHouses", "Laundromat", "CrookedCrypt", "Cloister",
@@ -1784,6 +1797,10 @@ static func _other_size(kind: String) -> Variant:
 		return ChoirPieces.size(kind)
 	if LostPieces.has(kind):
 		return LostPieces.size(kind)
+	if Blankets.has(kind):
+		return Blankets.size(kind)
+	if Stickers.has(kind):
+		return Stickers.size(kind)
 	return null
 
 
@@ -1894,6 +1911,10 @@ static func _other(kind: String, look: int) -> Node3D:
 		return ChoirPieces.make(kind, look)
 	if LostPieces.has(kind):
 		return LostPieces.make(kind, look)
+	if Blankets.has(kind):
+		return Blankets.make(kind, look)
+	if Stickers.has(kind):
+		return Stickers.make(kind, look)
 	return null
 
 
@@ -2069,7 +2090,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or AcrePieces.has(kind) or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) or Firepit.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or FunfairPieces.has(kind) or OfficePieces.has(kind) or HaloWorksPieces.has(kind) or ChoirPieces.has(kind) or LostPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or UndercroftPieces.has(kind) or DayPieces.has(kind) or WellDonePieces.has(kind) or MuseumPieces.has(kind) or FunfairPieces.has(kind) or OfficePieces.has(kind) or HaloWorksPieces.has(kind) or ChoirPieces.has(kind) or Blankets.has(kind) or Stickers.has(kind) or LostPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

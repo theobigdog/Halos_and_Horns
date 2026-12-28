@@ -5,6 +5,8 @@
 #             as JSON in {}. "x@@1.5" after a thing's name puts it 1.5 m from the one before instead of by its size
 #   --shots=  name:yaw:pitch:distance[:which thing it looks at, from 0; -1 the middle of all][:fov][:height it looks at]
 #   --time= --weather= --quality=   as in the game;  --press=N, --wait=frames: E first
+#   --job=    a file of several such pictures, JSON [{"out":, "set":, "shots":, ...}, ...], each with its own of the above
+#   A blanket piece with "drop": true falls on what stands under it first.
 extends SceneTree
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -29,14 +31,17 @@ func _initialize() -> void:
 func _thing(id: String) -> Array:   # [node, how wide]
 	if id.begins_with("{"):
 		var MD = load("res://scripts/map_data.gd")
-		var p: Dictionary = MD.clean_piece(JSON.parse_string(id))
-		if p.is_empty():
+		var got: Array = MD.clean({"size": 40, "pieces": [JSON.parse_string(id)]})["pieces"]
+		if got.is_empty():
 			push_error("no such piece: " + id)
 			return [Node3D.new(), 1.0]
-		var ed: Node = load("res://scripts/editor.gd").new()
-		var n: Node3D = ed._make_node(p)
-		ed.free()
-		return [n, 1.0]
+		if got[0]["type"] == "prop":
+			var pt := PropLib.with_color(PropLib.scaled(PropLib.of_piece(got[0]), got[0].get("scale", 1.0)), str(got[0].get("color", "")))
+			var pn: Node3D = PropLib.make_visual(pt)
+			pn.position = MD.vec(got[0]["pos"])
+			pn.rotation = MD.rot_rad(got[0])
+			return [pn, 1.0]
+		return [load("res://scripts/main.gd")._make_piece(got[0], {}), 1.0]
 	if id.begins_with("building:"):
 		var kind := id.substr(9)
 		var n: Node3D = HB.make(kind.get_slice("#", 0), int(kind.get_slice("#", 1)) if "#" in kind else 0)
@@ -53,6 +58,17 @@ func _thing(id: String) -> Array:   # [node, how wide]
 
 
 func _go() -> void:
+	if args.has("job"):
+		for j: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(str(args["job"]))):
+			args = j
+			await _one()
+	else:
+		await _one()
+	print("done")
+	OS.kill(OS.get_process_id())   # (as contact_sheet.gd: quit() can hang a while)
+
+
+func _one() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(args.get("w", "1600")), int(args.get("h", "1000")))
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -73,6 +89,11 @@ func _go() -> void:
 	ground.material_override = gm
 	ground.position.y = -0.002
 	vp.add_child(ground)
+	var floor_ := StaticBody3D.new()   # (for what is dropped)
+	var fs := CollisionShape3D.new()
+	fs.shape = WorldBoundaryShape3D.new()
+	floor_.add_child(fs)
+	vp.add_child(floor_)
 	var x := 0.0
 	var at := []
 	for id: String in str(args.get("set", "pickle")).split(";", false):
@@ -91,6 +112,11 @@ func _go() -> void:
 		at.append(n)
 		if step < 0.0:
 			x += float(t[1]) * 0.5 + 0.25
+	for i in at.size():
+		var n: Node3D = at[i]
+		var js := str(n.get_meta("view_id"))
+		if js.begins_with("{") and JSON.parse_string(js).get("drop", false):
+			await _drop(vp, n, at)
 	if args.has("press"):
 		var PA = load("res://scripts/prop_anims.gd")
 		for f in 5:
@@ -121,5 +147,34 @@ func _go() -> void:
 		for i in 14:
 			await process_frame
 		vp.get_texture().get_image().save_png("res://tools/previews/%s_%s.png" % [args.get("out", "soft"), s[0]])
-	print("done")
-	OS.kill(OS.get_process_id())   # (as contact_sheet.gd: quit() can hang a while)
+	vp.queue_free()
+	await process_frame
+
+
+# As blanket_props_rows.gd's drop(), without an editor.
+func _drop(vp: SubViewport, n: Node3D, at: Array) -> void:
+	var B := HB.Blankets
+	var D = load("res://scripts/blanket_props_drape.gd")
+	for f in 4:
+		await physics_frame
+	var d: Vector2 = B.cloth_size(n.scale)
+	var place := Transform3D(Basis(Vector3.UP, n.rotation.y), n.global_position)
+	var meshes := []
+	var no := []
+	for o: Node3D in at:
+		if o == n:
+			continue
+		meshes.append_array(o.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null and m.is_visible_in_tree()))
+		for b: CollisionObject3D in o.find_children("*", "CollisionObject3D", true, false):
+			no.append(b.get_rid())
+	var t0 := Time.get_ticks_msec()
+	var q: PackedVector3Array = await D.fall(D.field(vp.find_world_3d().direct_space_state, place, d, no, meshes), d)
+	print("dropped in %d ms" % (Time.get_ticks_msec() - t0))
+	var low := INF
+	for e in q:
+		low = minf(low, e.y)
+	for k in q.size():
+		q[k].y -= low
+	n.position.y += low - B.UNDER
+	n.drape = D.pack(q, d)
+	B.fit(n)
