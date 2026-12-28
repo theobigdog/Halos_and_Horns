@@ -4,12 +4,16 @@
 #   - the voucher panel (the Quests panel's "Voucher ready", or the strip's): your level and a voucher's three choices
 #     with their baked Wardrobe pictures (pick one to keep);
 #   - "My pieces" (owned_page.gd): everything you own and how many of each, from the Quests panel or the Rewards one;
+#   - the special voucher (choice_page.gd): any single piece, picked by the player (open_choice), while one is unspent;
 #   - the code panel (the Wardrobe's "Redeem code" button: Ted, Dec 14, "change the Rewards tab of the Wardrobe to just
 #     Redeem Code"): a box for a tester's code, nothing else;
 #   - today's and this week's quests are quest_panel.gd's (left of the main menu and the lobby, with claim buttons);
 #   - locked Wardrobe cards stay in the list, dimmed, with a small drawn padlock; clicking one says how to get it
 #     (lock_card).
 extends PanelContainer
+
+signal closed                    # the panel went away, whichever way (Close, Escape, the menu under it gone)
+signal choice_spent(id: String)  # a special voucher was spent on this piece (it is saved already)
 
 const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
@@ -25,11 +29,13 @@ const OWNED_TIP := "Everything you own, and how many of each"
 const STRIP_SECONDS := 25.0
 
 var on_change: Callable          # something was unlocked (the Wardrobe refills its tab)
-var what := "voucher"            # "voucher" (level, a voucher's choices), "owned" (My pieces) or "code" (the Redeem code box only)
+var what := "voucher"            # "voucher" (level, a voucher's choices), "owned" (My pieces), "choice" (a special voucher) or "code" (the Redeem code box only)
 var opener: CanvasItem           # the panel it was opened from: it closes with that one (a round that begins)
 var _box: VBoxContainer
 var _scroll: ScrollContainer
 var _chosen := ""
+var _won := ""                   # what a special voucher just went on: its page says so until the panel is opened again
+var _up := false
 
 
 # ---------------- the Rewards panel ----------------
@@ -47,9 +53,30 @@ static func open_panel(anchor: Node, changed := Callable(), kind := "voucher") -
 	p.on_change = changed
 	p.what = kind
 	p.opener = anchor as CanvasItem
+	p._won = ""
 	p.refresh()
 	p.visible = true
+	p._up = true
 	return p
+
+
+# Straight to the special voucher's page, over the menu `anchor` is part of (it closes when that one goes). With none to
+# spend it is the ordinary Rewards page.
+static func open_choice(anchor: Node, changed := Callable()) -> PanelContainer:
+	return open_panel(anchor, changed, "choice")
+
+
+func close() -> void:
+	visible = false
+
+
+# Escape, or the mouse's back button. (Taken before anything under the panel sees it: the Wardrobe closes on it too.)
+func _input(event: InputEvent) -> void:
+	if not _up or not is_visible_in_tree():
+		return
+	if event.is_action_pressed("ui_cancel") or event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1:
+		get_viewport().set_input_as_handled()
+		close()
 
 
 func _process(_delta: float) -> void:
@@ -58,6 +85,10 @@ func _process(_delta: float) -> void:
 
 
 func _ready() -> void:
+	visibility_changed.connect(func():
+		if _up and not visible:
+			_up = false
+			closed.emit())
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.1, 0.1, 0.13, 0.98)
 	sb.border_color = Color(GOLD, 0.5)
@@ -90,15 +121,31 @@ func refresh() -> void:
 		c.queue_free()
 	var d := Progress.data()
 	Unlocks.ensure_started()
+	var special := Progress.choices_left()
+	if what == "choice" and special == 0 and _won == "":
+		what = "voucher"
 	var glass := get_viewport_rect().size
 	_scroll.custom_minimum_size = Vector2(560, 150) if what == "code" else Vector2(720, clampf(glass.y * 0.7, 420.0, 640.0))
-	if what == "owned":
+	if what in ["owned", "choice"]:
 		_scroll.custom_minimum_size = Vector2(clampf(glass.x * 0.9 - 40.0, 560.0, 1136.0), clampf(glass.y * 0.84, 420.0, 900.0))
+	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL if what == "choice" else Control.SIZE_FILL   # (its cards take what room is left)
 	var top := HBoxContainer.new()
 	_box.add_child(top)
-	var title := _label({"code": "Redeem code", "owned": "My pieces"}.get(what, "Rewards"), 28)
+	var title := _label({"code": "Redeem code", "owned": "My pieces", "choice": "Special voucher"}.get(what, "Rewards"), 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
+	if special > 0 and what != "code" and (what != "choice" or _won != ""):
+		var mine := Button.new()
+		mine.name = "Special"
+		mine.text = "Another special voucher" if what == "choice" else "Special voucher"
+		mine.tooltip_text = "One piece, your pick"
+		mine.custom_minimum_size = Vector2(130, 36)
+		mine.add_theme_color_override("font_color", GOLD)
+		mine.pressed.connect(func():
+			what = "choice"
+			_won = ""
+			refresh())
+		top.add_child(mine)
 	if what != "code" and (what == "voucher" or int(d["vouchers"]) > 0):
 		var other := Button.new()
 		other.name = "Other"
@@ -109,17 +156,21 @@ func refresh() -> void:
 			what = "owned" if what == "voucher" else "voucher"
 			refresh())
 		top.add_child(other)
-	var close := Button.new()
-	close.text = "Close"
-	close.custom_minimum_size = Vector2(100, 36)
-	close.pressed.connect(func(): visible = false)
-	top.add_child(close)
+	var shut := Button.new()
+	shut.text = "Close"
+	shut.custom_minimum_size = Vector2(100, 36)
+	shut.pressed.connect(close)
+	top.add_child(shut)
 	if what == "code":
 		_code_box()
 		_center.call_deferred()
 		return
 	if what == "owned":
 		_box.add_child(load("res://scripts/owned_page.gd").new(get_script(), _scroll.custom_minimum_size))
+		_center.call_deferred()
+		return
+	if what == "choice":
+		_box.add_child(load("res://scripts/choice_page.gd").new(self, _scroll.custom_minimum_size, _won))
 		_center.call_deferred()
 		return
 	_box.add_child(level_bar(true))
@@ -157,8 +208,19 @@ func refresh() -> void:
 	elif int(d["vouchers"]) > 0:
 		_box.add_child(_label("Nothing to offer right now. Your voucher keeps for whatever comes next.", 16, Color(1, 1, 1), true))
 	else:
-		_box.add_child(_label("No voucher right now: the next one comes with level %d." % (int(d["level"]) + 1), 16, Color(1, 1, 1, 0.7), true))
+		_box.add_child(_label("No %svoucher right now: the next one comes with level %d." % ["other " if special > 0 else "", int(d["level"]) + 1], 16, Color(1, 1, 1, 0.7), true))
 	_center.call_deferred()
+
+
+# The special voucher's page: this piece it is.
+func keep_choice(id: String) -> void:
+	if not Unlocks.pick_choice(id):
+		return
+	_won = id
+	if on_change.is_valid():
+		on_change.call()
+	refresh()
+	choice_spent.emit(id)
 
 
 # The Keep button once a choice is waiting to be confirmed (Ted, Dec 19: "it isn't clear that you need to click the
