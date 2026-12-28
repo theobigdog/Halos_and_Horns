@@ -3,6 +3,7 @@
 #   --shots   of SHOTS below; --times=a,b,c moments of its round, or --frames=108: that many even steps of one whole round (a film that
 #             repeats without a jump: his run and every light on him go by the same clock)
 #   --worn    whose body (default TheoAngel); --tag a word before the file names; --tile pixels; --plain 1: flat gray sky (for a small GIF)
+#   --card    1: nothing but its Wardrobe card, as bake_wardrobe.gd makes it, three times over (the light stands elsewhere in each)
 #   --potato  1: as on the lowest graphics (no bloom)
 #   --energy  a try at another strength (theo_angel_mat.gd ENERGY)
 # Pictures: tools/previews/circuit/<tag><shot>_000.png
@@ -38,6 +39,20 @@ func _arg(name: String, def: String) -> String:
 func _go() -> void:
 	var out := ProjectSettings.globalize_path("res://tools/previews/circuit")
 	DirAccess.make_dir_recursive_absolute(out)
+	if _arg("card", "") != "":
+		var thumbs = load("res://scripts/outfit_thumbs.gd").new()
+		thumbs.use_disk = false
+		get_root().add_child(thumbs)
+		var pieces = load("res://scripts/wardrobe_pieces.gd")
+		for j: Dictionary in pieces.jobs().filter(func(x): return x["id"] == "angel-crown-circuit_halo"):
+			for i in 3:
+				var model: Node3D = pieces.build(j["role"], j["outfit"], "all")
+				pieces.show_only(model, j["show"])
+				var img: Image = await thumbs.shoot(model, j["show"], str(j["outfit"]["head"]))
+				img.save_png("%s/%scard_%d.png" % [out, _arg("tag", ""), i])
+				await create_timer(1.3).timeout
+		OS.kill(OS.get_process_id())
+		return
 	var tile := int(_arg("tile", "400"))
 	var times := []
 	if int(_arg("frames", "0")) > 0:
