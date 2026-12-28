@@ -6,14 +6,13 @@
 # copy toward that, so everyone sees the same door. A door is known by where it stands (`key()`), which comes from
 # the map, so it is the same on every screen without numbering anything.
 #
-# Nobody is ever shut inside a leaf: before each step of a swing the leaf's next place is checked against everything
-# near it, and if it would push further into anyone it waits there until they move (closing or opening). A leaf already
-# overlapping someone (they stood there as the map loaded) may still move away.
+# Only a shut door is solid (Dec 26: it loses its hit box as soon as it starts to move, and shutting it has none until it has
+# finished closing). So whoever opens one walks, throws and looks through it at once, and it goes through
+# whatever is in its way: nobody waits for it, and it pushes nothing about.
 #
-# Fair play (Dec 24). It used to wait for people only: it stopped at a demon who looked like a crate and went straight
-# through a real one, so working a door found demons. Now it stops at real props and disguises by one measure
-# (`_prop_shapes`), and the host gives what stops it a push, a prop and a disguise by the same code (main.bump, knock.gd): a
-# crate in the way slides aside. What it met is never said to anybody.
+# Fair play (Dec 24, 26). Nobody is ever shut inside a leaf: one that has swung shut on somebody or something turns solid when
+# they are out of it, on every screen by itself. People in their own body, disguises and real props all hold that up by where they
+# are, a disguise and the prop it looks like by one measure (`_prop_shapes`), and nothing shows that a shut door isn't solid yet.
 extends Node3D
 
 const Bodies = preload("res://scripts/bodies.gd")
@@ -29,7 +28,8 @@ var kind := "wood"          # "wood" or "iron": its sounds
 var open := false           # where it is going (this is what the host sends)
 var _t := 0.0               # 0 shut .. 1 open, where it is
 var _was_moving := false
-var _waited := false
+var solid := true           # can it be bumped into? (never while it is open or moves)
+var _solid_since := -100.0  # s, by the PC's clock
 var _snd: AudioStreamPlayer3D
 
 
@@ -53,10 +53,11 @@ func toggle() -> void:
 
 func set_open(o: bool, snap := false) -> void:
 	open = o
-	_pushes = 0
 	if snap:
 		_t = 1.0 if o else 0.0
 		_pose(_t)
+	_look_left = 0
+	_harden(snap)
 
 
 func is_moving() -> bool:
@@ -70,22 +71,17 @@ func _physics_process(delta: float) -> void:
 			_t = want
 			_pose(_t)
 		_was_moving = false
-		_look_left = 0   # (the next swing looks round afresh)
+		if not open and not solid:
+			_harden()
 		return
-	var nt := move_toward(_t, want, delta / SWING)
-	if _blocked(nt):
-		if not _waited:
-			_waited = true
-		_push(delta)
-		return   # (someone is in its way: it waits for them)
-	_waited = false
 	if not _was_moving:
 		_play(true)
 	_was_moving = true
-	_t = nt
+	_t = move_toward(_t, want, delta / SWING)
 	_pose(_t)
 	if is_equal_approx(_t, 0.0):
 		_play(false)   # (shut: the thud)
+		_look_left = 0   # (and look round afresh: is anybody in it?)
 
 
 func _pose(t: float) -> void:
@@ -95,69 +91,82 @@ func _pose(t: float) -> void:
 		body.rotation.y = float(l[1]) * e
 
 
-# ---------------------------------------------------------------- nobody shut in
+# ---------------------------------------------------------------- solid, or not
 
-# Would the leaves at swing t push further into anybody than they do now?
-func _blocked(t: float) -> bool:
+# As it should be now: solid if it is shut, and was so already or has nobody and nothing in it. (`afresh`: whatever it was. Somebody
+# who joins has just built it, and it may have been shut on a barrel before that.)
+func _harden(afresh := false) -> void:
+	var now := not open and is_equal_approx(_t, 0.0) and (solid and not afresh or not _filled())
+	if now == solid:
+		return
+	solid = now
+	if solid:
+		_solid_since = Time.get_ticks_msec() / 1000.0
+		_let_through(0.0)
+	else:
+		_let_fall()
+	for l: Array in leaves:
+		(l[0] as CollisionObject3D).collision_layer = 1 if solid else 0
+
+
+# Is anybody or anything in the leaves as they are now? (Something that only grazes one is as well beside it.)
+const GRAZES := 0.03        # m (first guess)
+const ROOM := 0.02          # m: and we ourselves have to be this far clear of it, or it would shove us out of its way
+
+
+func _filled() -> bool:
 	if not is_inside_tree():
 		return false
+	_through.clear()
 	var who := _walkers()
 	var what := _prop_shapes()
-	_met = []
-	if who.is_empty() and what.is_empty():
-		return false
-	var e_now := _t * _t * (3.0 - 2.0 * _t)
-	var e_next := t * t * (3.0 - 2.0 * t)
 	for l: Array in leaves:
-		var body: Node3D = l[0]
-		var base := Transform3D(Basis(), body.position)
+		var at := (l[0] as Node3D).global_transform
 		for w: Array in who:
-			var now := _press(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_now)), l[2], l[3], w)
-			var next := _press(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_next)), l[2], l[3], w)
-			if next > 0.0 and next > now + 0.0005:
+			if _press(at, l[2], l[3], w) > -ROOM:
 				return true
 		for w: Array in what:
-			var next := _into(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_next)), l[2], l[3], w[0], w[1])
-			if next > -CLEAR and next > _into(global_transform * base * Transform3D(Basis(Vector3.UP, float(l[1]) * e_now)), l[2], l[3], w[0], w[1]) + 0.0005:
-				_met = [w[2], body]
+			if _into(at, l[2], l[3], w[0], w[1]) > GRAZES:
+				return true
+			# (our own body as the engine has it, on our own screen, where it is ours to be shoved)
+			if w[2].has_method("force_possess") and w[2].shape_node != null and _into(at, l[2], l[3], w[2].shape_node.shape, w[2].shape_node.global_transform) > -ROOM:
 				return true
 	return false
 
 
-# (first guesses) How hard a leaf pushes what it meets (m/s), how often, and how many times a swing.
-const PUSH := 2.8
-const PUSH_EVERY := 0.35
-const PUSH_MOST := 4
-var _met := []              # [what stopped it, which leaf], if that was a prop or a disguise
-var _pushes := 0
-var _push_left := 0.0
-
-
-# The host (or practice): what stops the leaf goes the way the leaf is going.
-func _push(delta: float) -> void:
-	_push_left -= delta
-	if _met.is_empty() or _push_left > 0.0 or _pushes >= PUSH_MOST:
+# What leant on it comes down, as it does when a prop it leant on is knocked away (knock.gd _settle). The host, or practice.
+func _let_fall() -> void:
+	if not is_inside_tree():
 		return
 	var main: Node = load("res://scripts/power_links.gd")._m()
-	if main == null or not main.is_authority() or not is_instance_valid(_met[0]) or not load("res://scripts/power_links.gd")._in_play(main):
+	if main == null or not main.is_authority() or not load("res://scripts/power_links.gd")._in_play(main):
 		return
-	_pushes += 1
-	_push_left = PUSH_EVERY
-	var leaf: Node3D = _met[1]
-	var way := leaf.global_basis.z.normalized()
-	way = way * signf(way.dot((_met[0] as Node3D).global_position - leaf.global_position))
-	var type := str(_met[0].get_meta("prop_type")) if _met[0].has_meta("prop_type") else form_of(_met[0])
-	main.bump(_met[0], Vector3(way.x, 0.0, way.z) * PUSH * load("res://scripts/prop_library.gd").shove_mass(type), null)
+	for n in get_tree().get_nodes_in_group("prop"):
+		if n is Node3D and n.has_meta("leans") and _by(n, middle(), 2.5):
+			main._settle_props(middle())
+			return
 
 
-# Everything prop-shaped near that a leaf mustn't run into: [its collision shape, where that is, whose]. A real prop, a disguised
+# Did it turn solid only a moment ago? A throw that the thrower saw go through may be told to the host that late (net_game.gd).
+const THROWN_LATE := 0.5           # s (first guess)
+
+static func just_shut(c: Object) -> bool:
+	var n := c as Node
+	for i in 3:
+		if n == null:
+			return false
+		if n.is_in_group("door"):
+			return Time.get_ticks_msec() / 1000.0 - float(n.get("_solid_since")) < THROWN_LATE
+		n = n.get_parent()
+	return false
+
+
+# Everything prop-shaped near that may be in a leaf: [its collision shape, where that is, whose]. A real prop, a disguised
 # player on this screen or another's, and a practice bot all have the very same one (PropLib.make_shape), turned as they are
-# seen to lie. By their real corners: measured any smaller, the leaf touches a disguise's box, and that player is pushed out
-# of its way, which no real crate is.
+# seen to lie. By their real corners.
 # (Which props are near is looked over 10 times a second; where those are, every step.)
 const PROPS_NEAR := 4.0
 const PROPS_LOOK := 6       # steps
-const CLEAR := 0.02         # m the leaf stops short of them
 var _near := []
 var _look_left := 0
 
@@ -177,7 +186,8 @@ func _prop_shapes() -> Array:
 		for n in get_tree().get_nodes_in_group(g):
 			if n is Node3D and not seen.has(n) and form_of(n) != "" and _by(n, here, PROPS_NEAR):
 				seen[n] = true
-				_add_shape(out, n)
+				if _counts(n):
+					_add_shape(out, n)
 	return out
 
 
@@ -234,6 +244,40 @@ static func _into(xf: Transform3D, c: Vector3, h: Vector3, shape: Shape3D, at: T
 	return least
 
 
+# Nobody there, as far as anyone can tell: invisible (us, or an angel's copy of them; the host and the other demons know it too), or not told of yet.
+static func unseen(n: Object) -> bool:
+	if n.get("_has_state") == false or n.get("_vanished") == true or float(n.get("vanish_time") if n.get("vanish_time") != null else 0.0) > 0.0 \
+			or float(n.get("unseen_for") if n.get("unseen_for") != null else 0.0) > 0.0:
+		return true
+	var net = n.get("net")
+	return net != null and net.has_method("is_unseen") and net.is_unseen(n)
+
+
+# Is somebody in it, or in its way? Not if they are invisible (Dec 26): a gate that stopped, or a shut door that isn't solid, said that somebody
+# was there. A gate goes on through them, and if they turn up again meanwhile it goes on all the same, to the end of that swing.
+var _through := {}          # instance id -> true
+
+func _counts(n: Node3D) -> bool:
+	if unseen(n):
+		_through[n.get_instance_id()] = true
+	return not _through.has(n.get_instance_id())
+
+
+# ...and doesn't push them about, nor shut them in: they walk out of it, either way (us alone: the others are where their own games say).
+func _let_through(t: float) -> void:
+	for id: int in _through:
+		var n := instance_from_id(id) as Node3D
+		if n == null or not n.has_method("pass_leaf"):
+			continue
+		for l: Array in leaves:
+			n.pass_leaf(l[0], _leaf_then(l, t), l[2], l[3])
+
+
+# Where a leaf is at that point of its swing.
+func _leaf_then(l: Array, t: float) -> Transform3D:
+	return global_transform * Transform3D(Basis(Vector3.UP, float(l[1]) * t * t * (3.0 - 2.0 * t)), (l[0] as Node3D).position)
+
+
 # Everyone near in a body of their own: [feet, radius, height]. (`disguised`: whoever looks like a prop too: swing_gate.gd)
 func _walkers(disguised := false) -> Array:
 	var out := []
@@ -245,7 +289,7 @@ func _walkers(disguised := false) -> Array:
 				continue
 			seen[n] = true
 			var at: Vector3 = (n as Node3D).global_position
-			if at.distance_to(here) > 5.0 or (not disguised and form_of(n) != ""):
+			if at.distance_to(here) > 5.0 or (not disguised and form_of(n) != "") or not _counts(n):
 				continue
 			var d := dims(n)
 			out.append([at, d.x, d.y])

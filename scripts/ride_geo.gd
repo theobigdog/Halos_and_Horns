@@ -1029,8 +1029,7 @@ static func material(two: bool, tint = null, wear := 0.0) -> ShaderMaterial:
 	if mats.has(key):
 		return mats[key]
 	if not _shaders.has(two):
-		var sh := Shader.new()
-		sh.code = SHADER % ("disabled" if two else "back")
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER % ("disabled" if two else "back"))
 		_shaders[two] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[two]
@@ -1045,6 +1044,9 @@ static func material(two: bool, tint = null, wear := 0.0) -> ShaderMaterial:
 
 # Puts the rides' materials on a mesh instance built from a commit()ed mesh.
 static func dress(mi: GeometryInstance3D, mesh: Mesh, tint = null, wear := 0.0) -> void:
+	if mesh.has_meta("painted_by"):   # (the belt and the wheel have paint of their own: mover_geo.gd)
+		load(mesh.get_meta("painted_by")).put_on(mi, mesh, tint, wear)
+		return
 	var thin_at: int = mesh.get_meta("thin_surface", -1)
 	if mi is MeshInstance3D:
 		for i in mesh.get_surface_count():

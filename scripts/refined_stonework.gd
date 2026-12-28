@@ -246,8 +246,7 @@ static func _mat(m: String) -> Material:
 	if m in ["flag", "earth", "planks", "leaf"]:
 		if not _mats.has(m):
 			if not _mats.has("shader"):
-				var sh := Shader.new()
-				sh.code = SHADER
+				var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 				_mats["shader"] = sh
 			var sm := ShaderMaterial.new()
 			sm.shader = _mats["shader"]
@@ -544,8 +543,9 @@ static func _parapet(k: Dictionary, x: float, xf := Transform3D.IDENTITY) -> voi
 		var hi := 3.825
 		for sg: float in [-1.0, 1.0]:
 			_q(st, Vector3(x + sg * 0.18, 0.38, 1.5), Vector3(x + sg * 0.18, 0.38, -1.5), Vector3(x + sg * 0.18, hi - 0.16, -1.5), Vector3(x + sg * 0.18, lo - 0.16, 1.5), col, Vector3(sg, 0, 0))
-		_q(st, Vector3(x - 0.18, 0.38, 1.5), Vector3(x + 0.18, 0.38, 1.5), Vector3(x + 0.18, lo - 0.16, 1.5), Vector3(x - 0.18, lo - 0.16, 1.5), col, Vector3.BACK)
-		_q(st, Vector3(x - 0.18, 0.38, -1.5), Vector3(x + 0.18, 0.38, -1.5), Vector3(x + 0.18, hi - 0.16, -1.5), Vector3(x - 0.18, hi - 0.16, -1.5), col, Vector3.FORWARD)
+		# (its ends stop where the coping's own begin, 0.17 down: they stand in one plane, and a centimeter of both flickered)
+		_q(st, Vector3(x - 0.18, 0.38, 1.5), Vector3(x + 0.18, 0.38, 1.5), Vector3(x + 0.18, lo - 0.17, 1.5), Vector3(x - 0.18, lo - 0.17, 1.5), col, Vector3.BACK)
+		_q(st, Vector3(x - 0.18, 0.38, -1.5), Vector3(x + 0.18, 0.38, -1.5), Vector3(x + 0.18, hi - 0.17, -1.5), Vector3(x - 0.18, hi - 0.17, -1.5), col, Vector3.FORWARD)
 		# the raked coping: four slabs end to end
 		for j in 4:
 			var t0 := j / 4.0
@@ -558,6 +558,8 @@ static func _parapet(k: Dictionary, x: float, xf := Transform3D.IDENTITY) -> voi
 			_q(st, a - w, a + w, b + w, b - w, c0.lightened(0.06), Vector3(0, 1, 1))
 			for sg: float in [-1.0, 1.0]:
 				_q(st, a + w * sg, b + w * sg, b + w * sg + down, a + w * sg + down, c0, Vector3(sg, 0, 0))
+			# (its underside: it stands 2 cm out over the wall on both sides, and from below you saw through there)
+			_q(st, a - w + down, a + w + down, b + w + down, b - w + down, c0, Vector3(0, -1, -1))
 			if j == 0:
 				_q(st, a - w, a + w, a + w + down, a - w + down, c0, Vector3.BACK)
 			if j == 3:

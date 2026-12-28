@@ -41,7 +41,7 @@ static func looks(kind: String) -> Array:
 
 
 static func cats(_kind: String) -> Array:
-	return ["Buildings", "Heavenly"]
+	return ["Buildings", "Heavenly garden"]
 
 
 # Every material a piece here may use (fx_warmup.gd draws each once behind the menus).

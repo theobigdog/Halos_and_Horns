@@ -71,6 +71,7 @@ instead, or some of the game is lost on the way, the game ends and says why, as 
 | G | Swap skills at the shrine | Swap skills at the shrine |
 | Enter / Backspace | Chat to everyone / to your team | Chat to everyone / to your team |
 | Tab (hold) | Roster | Roster |
+| F5 / F6 | Yes / no, when the players vote on kicking somebody | Yes / no, when the players vote on kicking somebody |
 | Esc | Menu | Menu |
 
 Every key but Esc can be changed in **Settings & controls**, which also has the mouse speed, graphics, sound, text size and
@@ -85,6 +86,13 @@ is ever told which player a disguised demon is.
 
 Somebody the host has to refuse again and again is kicked. The second time, they can't come back to that room. The host can
 switch that off.
+
+Whoever the host kicks can come back after 30 seconds. A second kick is a ban, which the host can lift again. While the host is away,
+four or more players can vote to kick somebody (never the host): **Players**, *Vote to kick*.
+
+In **Build together**, whoever joins can look around and changes nothing until the host lets them build, with one click by their name.
+Saving a copy of the host's map takes a click of its own: for that person, and for that map only. A map you played on in somebody's
+game stays with them too: when you leave, your own last map is back behind the menu.
 
 **Players** (in the lobby, or Esc in a round), or typed in the chat:
 

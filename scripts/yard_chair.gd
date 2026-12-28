@@ -7,7 +7,12 @@
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
-const MS = preload("res://scripts/medieval_shapes.gd")
+# (read when first asked for, not before the menu: it only makes shapes. Dec 25)
+static var MS: GDScript:
+	get:
+		if MS == null:
+			MS = load("res://scripts/medieval_shapes.gd")
+		return MS
 
 const LEAN := 32.0                 # degrees the frame leans back, open
 const PIVOT := 0.4325              # A over the feet's middles
@@ -142,7 +147,7 @@ static func _arch_y(x: float) -> float:
 
 
 static func _frame(k: Dictionary, c: Color, rubber: Color) -> void:
-	var st := MS._s(k, "x_plastic", "Frame")
+	var st: SurfaceTool = MS._s(k, "x_plastic", "Frame")
 	var pts := [Vector3(-HALF, 0.0, 0)]
 	for i in 17:
 		var p := _arch(i / 16.0)
@@ -218,7 +223,7 @@ static func _corner(inset: float, q: int, t: float) -> Vector2:
 
 
 static func _seat(k: Dictionary, c: Color) -> void:
-	var st := MS._s(k, "x_plastic", "Seat")
+	var st: SurfaceTool = MS._s(k, "x_plastic", "Seat")
 	var mid := Vector2(0, (FRONT_EDGE + REAR_EDGE) * 0.5)
 	var flat := 0.03   # (the rolled edge's width; inside it the seat is a shallow dish)
 	var dish := func(q: Vector2) -> float:
@@ -250,7 +255,7 @@ static func _seat(k: Dictionary, c: Color) -> void:
 
 
 static func _rear(k: Dictionary, c: Color, rubber: Color) -> void:
-	var st := MS._s(k, "x_plastic", "Rear")
+	var st: SurfaceTool = MS._s(k, "x_plastic", "Rear")
 	var l := _laid
 	var way := _rear_way()
 	var into := func(p: Vector2) -> Vector2: return (p - (l["foot"] as Vector2)).rotated(-way)   # (along the leg, and behind it)

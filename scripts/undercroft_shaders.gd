@@ -204,8 +204,7 @@ static func _shader() -> Shader:
 				["shift.x : shift.z) * 0.5 + 0.5) * 7.0 + floor(shift.y / 1.5 + 0.5)", "shift.x : shift.z) * 0.5 + 0.507) * 7.0 + floor(shift.y / 1.5 + 0.507)"], ["	ALBEDO = pow(", MORE + "	ALBEDO = pow("]]:
 			assert(code.count(r[0]) == 1, "undercroft_shaders: refined_masonry.gd's shader has changed: " + str(r[0]))
 			code = code.replace(r[0], r[1])
-		_sh = Shader.new()
-		_sh.code = code
+		_sh = load("res://scripts/shader_ahead.gd").of(code)
 	return _sh
 
 
@@ -220,8 +219,7 @@ static func material(name: String) -> Material:
 		return _mats[name]
 	var m := ShaderMaterial.new()
 	if OWN.has(name):
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial;\nrender_mode diffuse_burley;\n" + NOISE + OWN[name]
+		m.shader = load("res://scripts/shader_ahead.gd").of("shader_type spatial;\nrender_mode diffuse_burley;\n" + NOISE + OWN[name])
 	else:
 		m.shader = _shader()
 	match name:

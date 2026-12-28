@@ -31,6 +31,15 @@ func check(cond: bool, what: String) -> void:
 		failures += 1
 
 
+# fine_kit.gd cuts fine_shaders.gd's one long shader down to the substance asked for. A material that borrows another one's draws nothing but its
+# vertex colors, and nothing says so: every rectangle rug was plain white from v0.20.1 to v0.20.2, and beds, books and bananas had lost their grain.
+func _draws_itself(m: Material) -> bool:
+	if not m is ShaderMaterial or m.shader == null or not "uniform vec4 dye" in m.shader.code:
+		return true   # (another kit's)
+	var mode := int(m.get_shader_parameter("mode"))
+	return ("mode == %d)" % mode) in m.shader.code or ("mode == %d " % mode) in m.shader.code
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
@@ -48,6 +57,7 @@ const SHOWPIECES := ["building tavern", "building log_lodge", "building computer
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin",
 		"building carousel",   # (Ted, Dec 15: 60k for the carousel)
+		"building lf_barn",   # (a whole map from the inside: 56 x 48 m, its trusses, forty windows)
 		"building beach_bar", "building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 # (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
@@ -194,9 +204,12 @@ func _run() -> void:
 	check(props.size() > 200 and structures.size() > 200, "the catalog has lots of props (%d) and structures (%d)" % [props.size(), structures.size()])
 	var broken := []
 	var off_centre := []
+	var undrawn := []
 	for id in Models.ids():
 		var n := Models.instance(id)
 		root.add_child(n)
+		if n.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return not _draws_itself(m.material_override)):
+			undrawn.append(id)
 		var b := mesh_box(n)
 		if n.find_children("*", "MeshInstance3D", true, false).is_empty():
 			broken.append(id)
@@ -204,6 +217,46 @@ func _run() -> void:
 			off_centre.append(id)
 		n.free()
 	check(broken.is_empty(), "every model loads and has something to see %s" % [broken.slice(0, 5)])
+	var made_of := 0   # (the same for every substance of the files built on fine_kit.gd: buildings and props use them too)
+	for f: String in DirAccess.get_files_at("res://scripts"):
+		if not f.ends_with(".gd") or not "res://scripts/fine_kit.gd" in FileAccess.get_file_as_string("res://scripts/" + f):
+			continue
+		var s: GDScript = load("res://scripts/" + f)
+		var own = s.get_script_constant_map().get("MODES")
+		if own is Dictionary and s.get_script_method_list().any(func(d: Dictionary) -> bool: return d["name"] == "material"):
+			for b in own:
+				made_of += 1
+				if not _draws_itself(s.material(b)):
+					undrawn.append("%s %s" % [f, b])
+	for b in load("res://scripts/fine_kit.gd").MODES:
+		if not _draws_itself(load("res://scripts/fine_kit.gd").material(b)):
+			undrawn.append(b)
+	for e in load("res://scripts/finish2_b16.gd").EDGES:
+		if not _draws_itself(load("res://scripts/finish2_b16.gd").edge_material(e)):
+			undrawn.append("edging " + e)
+	if not _draws_itself(load("res://scripts/tool_props.gd").material("x_label")):
+		undrawn.append("a tool's label")
+	check(undrawn.is_empty() and made_of > 50, "every surface is drawn by a shader that has its substance in it (%d of the finished pieces' own) %s" % [made_of, undrawn.slice(0, 8)])
+	# the medieval flags: every cloth of them swings in the wind, all of one flag together (they stood still from Dec 24 to 26, and nothing said so)
+	var still_on := []   # (what is laid over a cloth has to swing with it: snow and the line round it once hung where the cloth wasn't)
+	for colour: String in ["blue", "green", "red", "yellow"]:
+		var fl := PropLib.make_visual("medieval/flag_" + colour)
+		var cloths := fl.find_children("Cloth*", "MeshInstance3D", true, false)
+		var times := {}
+		var swings := 0
+		for c: MeshInstance3D in cloths:
+			var m := c.material_override as ShaderMaterial
+			var body := m.shader.code.get_slice("void vertex() {", 1).get_slice("\n}", 0)
+			if m.shader.code.count("void vertex()") == 1 and "fly(" in body and "TIME" in m.shader.code and "VERTEX.x += o;" in body:
+				swings += 1
+			times[m.get_shader_parameter("ph")] = true
+			var line := c.get_meta("outline", null) as ShaderMaterial
+			if c.material_overlay != null or line == null or not "o = fly(p);" in line.shader.code or line.get_shader_parameter("ph") != m.get_shader_parameter("ph") \
+					or line.get_shader_parameter("color") != load("res://scripts/player.gd").OUTLINE_COLOR:
+				still_on.append("%s %s" % [colour, c.name])
+		check(cloths.size() == 4 and swings == 4 and times.size() == 1 and not times.has(null), "the %s flag's cloth, lace, stitching and cord all swing in the wind, together (%d of %d)" % [colour, swings, cloths.size()])
+		fl.free()
+	check(still_on.is_empty(), "nothing hangs still over a flag's swinging cloth, and the line round it swings along %s" % [still_on])
 	check(off_centre.is_empty(), "every model stands on the ground, centred %s" % [off_centre.slice(0, 5)])
 	check(PropLib.TYPES.has("halloween/coffin") and PropLib.TYPES.has("barrel"), "model props join the classic ones in the prop list")
 	var gs: Dictionary = PropLib.TYPES["halloween/gravestone"]
@@ -1042,6 +1095,14 @@ func _run() -> void:
 	var titles: Array = ed._palette_sections.map(func(s): return s[2])
 	var PC = load("res://scripts/palette_cats.gd")
 	check(PC.ORDER.all(func(c): return c in titles), "the palette has every category on her list %s" % [PC.ORDER.filter(func(c): return not c in titles)])
+	# (a category that isn't on the list has no section, so what is only in such a one can't be found: the museum's dinosaur, Dec 26)
+	var in_palette: Array = ed._palette_buttons.map(func(e): return e[4])
+	var nowhere: Array = HollowBuildings.KINDS.keys().filter(func(k): return not ("building:" + k) in in_palette)
+	check(nowhere.is_empty(), "every building and built-in piece is in a section of the palette %s" % [nowhere])
+	var unlisted := []
+	for own: GDScript in [HollowBuildings.MuseumPieces, HollowBuildings.FunfairPieces, HollowBuildings.OfficePieces, HollowBuildings.HaloWorksPieces, HollowBuildings.ChoirPieces, HollowBuildings.LostPieces]:
+		unlisted += own.KINDS.keys().filter(func(k): return own.cats(k).any(func(c): return not c in PC.ORDER))
+	check(unlisted.is_empty(), "...and the museum's, the funfair's, the office's, the factory's, the opera house's and the warehouse's pieces only name categories there are %s" % [unlisted])
 	check(PC.cats("halloween/candle").has("Lighting") and PC.cats("halloween/candle").has("Graveyard")
 			and PC.cats("city/streetlight") == ["Lighting", "Street/Road"], "...and things go in every category they fit")
 	ed._only_switchable = true

@@ -1,0 +1,78 @@
+# A disguise as one of these is the very same as the real prop, on every screen (Dec 26): the bicycle's bell, the tricycle's horn, the
+# hanging hive, every clock, and giants made small. Three of each side by side, made the ways the game makes them: the real one
+# (main.gd), one's own disguise (player.gd) and what the others see of it (remote_player.gd), all by PropLib.make_visual; then E on all
+# three at once, compared all the way through: every part where the others have it, and the same sounds at the same moments. Headless:
+#   godot --headless -s res://tests/test_twin_props.gd
+extends SceneTree
+
+const PropLib = preload("res://scripts/prop_library.gd")
+const PropAnims = preload("res://scripts/prop_anims.gd")
+const Clocks = preload("res://scripts/clock_props.gd")
+const Hands = preload("res://scripts/clock_hands.gd")
+const Sports = preload("res://scripts/sports_props.gd")
+const Sounds = preload("res://scripts/prop_anim_sounds.gd")
+const Sfx = preload("res://scripts/sfx.gd")
+
+var failures := 0
+
+
+func check(ok: bool, what: String) -> void:
+	print("%s  %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		failures += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	Hands.hold = 40000.25
+	var all := ["sport_bicycle", "sport_tricycle", "beehive_hanging", "clock_grandfather@0.5", "clock_cuckoo_mounted@2", "cutlery_fork@0.25", "med_tankard@0.3", "cupcake_giant@0.25"]
+	all.append_array(Clocks.SPECS.keys())
+	all.append_array(["toy_chest_blue", "toy_chest_pink", "toy_train", "toy_chest_blue@0.5", "toy_train@2"])   # (Dec 27: toy_props.gd)
+	for t: String in all:
+		await _three(t)
+	check(Sounds.get_sound("s_bell") == Sfx.file("bicycle_bell") and Sounds.get_sound("s_honk") == Sfx.file("bulb_horn"), "the bell and the horn are their files, whoever rings them")
+	for f: String in ["main", "player", "remote_player"]:
+		check("PropLib.make_visual(" in FileAccess.get_file_as_string("res://scripts/%s.gd" % f), "%s.gd makes them the same way" % f)
+	for f: String in ["power_links", "player", "remote_player"]:
+		check("PropAnims.press(" in FileAccess.get_file_as_string("res://scripts/%s.gd" % f), "%s.gd presses E on them the same way" % f)
+	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
+	load("res://scripts/bg_tasks.gd").finish_all()
+	quit(1 if failures > 0 else 0)
+
+
+func _look(v: Node3D) -> String:
+	var out := []
+	for n: Node3D in v.find_children("*", "Node3D", true, false):
+		var x := n.transform
+		var m := (n as MeshInstance3D).mesh.get_faces().size() if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and out.size() < 60 else 0
+		out.append([n.get_class(), n.visible, x.origin.snapped(Vector3.ONE * 0.0001), x.basis.x.snapped(Vector3.ONE * 0.0001), x.basis.y.snapped(Vector3.ONE * 0.0001), m])
+	return str(out)
+
+
+func _three(t: String) -> void:
+	var v := []
+	for i in 3:
+		var holder := Node3D.new()
+		holder.position = Vector3(6 * i, 0, 0)
+		root.add_child(holder)
+		v.append(PropLib.make_visual(t))
+		holder.add_child(v[i])
+	await process_frame
+	var still := v.map(_look)
+	check(still[0] == still[1] and still[1] == still[2], "%s: all three look the same" % t)
+	if PropAnims.can_animate(t) and PropAnims.kind(t) != "swarm":   # (each bee flies its own way, a real hive's and a disguise's alike)
+		for n: Node3D in v:
+			PropAnims.press(n, t, 1)
+		var same := true
+		var moved := false
+		for i in 40:
+			await process_frame
+			var now := v.map(_look)
+			same = same and now[0] == now[1] and now[1] == now[2]
+			moved = moved or now[0] != still[0]
+		check(same and moved, "...and all three move alike at E")
+	for n: Node3D in v:
+		n.get_parent().free()

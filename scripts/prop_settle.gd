@@ -57,6 +57,7 @@ var _skip_world: Array[RID] = []         # bodies in the world that aren't there
 var _skip_ball: Array[RID] = []          # ...and the basketball hoops' heads: what isn't there for a ball
 var _checked := {}                       # rid -> true: looked at already
 var _since := 0
+var _stood := false                      # (Creative's drop button: what is stood on its end there on purpose stays on it)
 
 static var _solids := {}
 static var _dot := _make_dot()
@@ -240,6 +241,7 @@ func ignore(rids: Array) -> void:
 # `drop`: Creative's button (everything that may move is let go; the least bit stuck comes out). Else as a round starts:
 # only what hangs, leans on nothing or is well stuck, and what rested on those.
 func run(drop: bool) -> void:
+	_stood = drop
 	_since = Time.get_ticks_usec() + int(maxf(first_ms - budget_ms, 0.0) * 1000.0)
 	var may := _bodies.keys().filter(func(k): return _bodies[k]["may"])
 	var low := {}
@@ -789,6 +791,49 @@ static func _before(a: Array, b: Array) -> bool:
 	return false
 
 
+# Lying as nothing was built to, and higher than its foot is wide: on its end, or its head. (By its box, as knock.gd turns it over.
+# One that got there some other way: the next shove brings it down.)
+const ON_END := 1.3      # times as high as its foot is wide (first guess)
+const TOPPLE := [1.25, -1.25, 1.9, -1.9]   # the pushes it gets, one after another: 1 would just do for its box (first guesses)
+const UPRIGHT := 0.94    # (how upright it stands there, 1: quite. A park bench's end is a little slanted. First guess)
+static func on_end(type: String, b: Basis) -> bool:
+	return PropLib.TYPES.has(type) and b.y.normalized().y <= 0.7 and not PropLib.TYPES[type].get("round", false) and _slender(type, b)[0] > ON_END
+
+
+# How many times as high as wide it stands like that, half its height, half its foot's narrower side, the way along the longer one, and
+# which of its ways is up.
+static func _slender(type: String, b: Basis) -> Array:
+	var size := PropLib.dims(type)
+	var up := 1
+	for i: int in [0, 2]:
+		if absf(b[i].normalized().y) > absf(b[up].normalized().y):
+			up = i
+	var p := (up + 1) % 3
+	var q := (up + 2) % 3
+	if size[p] > size[q]:
+		p = q
+		q = (up + 1) % 3
+	return [size[up] / size[p], size[up] * 0.5, size[p] * 0.5, b[q].normalized(), b[up].normalized() * signf(b[up].y)]
+
+
+# Come to rest upright on such an end (let go straight, a bench stands there, and a greatsword balances on its pommel for ever): the
+# push that takes it over the edge of its foot, first the way it leans, then, if something is there, the other, then harder: [how it
+# moves, how it turns], [] if it may stay. The same for a real prop and a disguise: it goes by what it is and how it lies.
+static func _topple(type: String, b: Basis, tries: int) -> Array:
+	if tries >= TOPPLE.size() or not on_end(type, b):
+		return []
+	var s := _slender(type, b)
+	var up: Vector3 = s[4]
+	if up.y < UPRIGHT:
+		return []
+	var axis := Vector3(s[3].x, 0.0, s[3].z).normalized()
+	if up.dot(axis.cross(Vector3.UP)) < 0.0:
+		axis = -axis
+	var far := Vector2(s[1], s[2]).length()
+	var turn: Vector3 = axis * (sqrt(1.5 * GRAVITY * (far - float(s[1]))) / far + 0.2) * float(TOPPLE[tries])
+	return [turn.cross(Vector3.UP * float(s[1]) - turn.cross(Vector3.UP).normalized() * float(s[2])), turn]
+
+
 # Lets it go at `xf` for up to `time` s: {"to", "keys": [[seconds, Transform3D], ...]}; null: nothing under it.
 # (`down`: how fast it is falling already)
 func fall(b: Dictionary, xf: Transform3D, no: Array, time: float, down := 0.0):
@@ -827,6 +872,8 @@ func fall(b: Dictionary, xf: Transform3D, no: Array, time: float, down := 0.0):
 	var was_t := 0.0
 	var next_key := clock + 0.06
 	var top := c.y
+	var topples := 0
+	var calm := CALM
 	while ran < time:
 		if stop:
 			return null
@@ -880,7 +927,7 @@ func fall(b: Dictionary, xf: Transform3D, no: Array, time: float, down := 0.0):
 					v += e[11] * (g2 - e[15])
 					w += e[13] * (g2 - e[15])
 					e[15] = g2
-		var slow := 1.0 - (0.4 if not held else (1.5 if ran < CALM else 6.0)) * dt
+		var slow := 1.0 - (0.4 if not held else (1.5 if ran < calm else 6.0)) * dt
 		v *= slow
 		w *= slow
 		v = v.limit_length(7.0)
@@ -897,17 +944,23 @@ func fall(b: Dictionary, xf: Transform3D, no: Array, time: float, down := 0.0):
 			next_key = clock + 0.06
 		if c.y < top - DEEP:
 			return null
-		if held and v.length() < 0.012 and spin * reach < 0.015:
-			still += dt
-			if still > 0.2:
-				break
-		else:
-			still = 0.0
+		still = still + dt if held and v.length() < 0.012 and spin * reach < 0.015 else 0.0
+		var rests := still > 0.2
 		if ran - was_t >= 0.5:
-			if held and c.distance_to(was_c) < 0.006 and was_r.get_rotation_quaternion().angle_to(r.get_rotation_quaternion()) < 0.06:
-				break
+			rests = rests or held and c.distance_to(was_c) < 0.006 and was_r.get_rotation_quaternion().angle_to(r.get_rotation_quaternion()) < 0.06
 			was_c = c
 			was_r = r
+			was_t = ran
+		if rests:
+			var over := _topple(b["type"], r, topples) if not _stood else []
+			# (one that something holds up from the side, a spade against a wall, may lean there)
+			if over.is_empty() or touch.any(func(e: Array) -> bool: return e[1].y > c.y and (c + r * (e[0] as Vector3) - e[1]).dot(e[2]) < 0.004):
+				break
+			topples += 1
+			v += over[0]
+			w += over[1]
+			calm = minf(ran + 1.5, time)
+			still = 0.0
 			was_t = ran
 	# (whatever it is still sunk into, from landing: lifted out)
 	for go in 3:

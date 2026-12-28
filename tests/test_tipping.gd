@@ -116,10 +116,8 @@ func still(n: int) -> bool:
 
 # The lowest point it is drawn at, above our foot.
 func low() -> float:
-	var v: Node3D = player._prop_visual()
-	var mid := Vector3(0.0, PropLib.height(player.possessed_type) * 0.5, 0.0)
 	var out := INF
-	for q in player._hull(v):
+	for q: Vector3 in player.hull():
 		out = minf(out, (player.prop_pose() * q).y)
 	return out
 
@@ -156,6 +154,8 @@ func _run() -> void:
 		await _hold()
 	if part("still"):
 		await _still()
+	if part("taken"):
+		await _taken()
 	if part("drawn"):
 		await _drawn()
 	if part("room"):
@@ -441,13 +441,18 @@ func _spared() -> void:
 			await frames(1)
 		check(ok and pose() == was and player.hanging, "%s hangs where it hung, with Ctrl as well" % hung)
 		player.test_input = {}
-	# flying, and a step up
+	# flying (in the open, and not frozen: it used to stand stuck in the crate above, and never took off)
+	await clear()
 	await be("lamp")
 	await frames(5)
 	player.loadout["demon"] = ["possess", "fly"]
 	player.hatred = 100.0
+	var froze: bool = player.frozen
+	player.frozen = false
+	var up: Dictionary = await keys(Vector2.ZERO, 10, {"fly": true})
 	var fly: Dictionary = await keys(F, 40, {"fly": true})
-	check(fly["lean"] < 0.001, "a lamp flying doesn't rock (%.3f)" % fly["lean"])
+	check(player.flying and player.global_position.y > 1.0 and up["lean"] < 0.001 and fly["lean"] < 0.001, "a lamp flying doesn't rock (%.3f, %.1f m up)" % [maxf(up["lean"], fly["lean"]), player.global_position.y])
+	player.frozen = froze
 	# carried by a floor that moves: that alone neither rocks nor slides it
 	await clear()
 	await be("lamp")
@@ -488,6 +493,42 @@ func _others() -> void:
 		check(worst < 0.02 and turned < 0.01, "%s going over an edge: others are shown just that (%.3f m, %.3f)" % [t, worst, turned])
 		player.test_input = {}
 	other.queue_free()
+
+
+# ---- taken over where it stands partly in something (Dec 26: an outhouse with its roof in a tree line's leaves): there it stays,
+# standing or in the air as we take it. When what it stood on goes, down it comes
+func _taken() -> void:
+	const T := "outhouse_prop_barn"
+	for over: bool in [false, true]:
+		for in_air: bool in [false, true]:
+			await clear()
+			if over:   # (22 cm into its top, which presses it down)
+				slab(ORG + Vector3(1.55, 3.2, 0.3), Vector3(2, 2, 2), Vector3(0, 0.5, 0))
+			else:      # (20 cm into its side)
+				slab(ORG + Vector3(1.38, 1.0, 0.3), Vector3(2, 2, 2))
+			await be("crate", Vector3(-3, 3.0 if in_air else 0.0, 0))
+			await frames(3 if in_air else 30)
+			var stood := player.is_on_floor()
+			player.become_possessed(T, ORG, 0.0, -1)
+			var most := 0.0
+			for i in 90:
+				await frames(1)
+				most = maxf(most, player.global_position.distance_to(ORG))
+			check(stood != in_air and most < 0.001, "%s with something in its %s, taken over %s: it stays where it stood (%.4f m)" % [T, "top" if over else "side", "from the air" if in_air else "standing", most])
+			if not over:
+				await keys(Vector2(-1, 0), 60)
+				check(player.global_position.x < ORG.x - 1.0 and absf(player.global_position.y - ORG.y) < 0.02, "...and walks off (%s)" % (player.global_position - ORG))
+	for tall: float in [0.05, 0.6]:
+		await clear()
+		var under := slab(ORG + Vector3(0, tall * 0.5, 0), Vector3(3, tall, 3))
+		await frames(2)
+		player.become_possessed("crate", ORG + Vector3(0, tall, 0), 0.0, -1)
+		await frames(30)
+		var up := player.global_position.y - ORG.y
+		things.erase(under)
+		under.free()
+		await frames(60)
+		check(absf(up - tall) < 0.002 and absf(player.global_position.y - ORG.y) < 0.01, "a crate taken over %.2f m up: it stays (%.3f), and comes down when what it stood on goes (%.3f)" % [tall, up, player.global_position.y - ORG.y])
 
 
 # ---- as it is drawn, on the way down: on the floor all along (not floating, not sunk), and falling off something it never jumps

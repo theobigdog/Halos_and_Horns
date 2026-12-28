@@ -1006,8 +1006,7 @@ static func _material(m: String, low: bool) -> Material:
 		mat = DG.material(m)
 	elif MODES.has(m):
 		if not _mats.has("sh"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["sh"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["sh"]
@@ -1023,20 +1022,17 @@ static func _material(m: String, low: bool) -> Material:
 				sm.set_shader_parameter("has_tex", true)
 		mat = sm
 	elif m == "ds_fire" or m == "ds_flame":
-		var sh := Shader.new()
-		sh.code = FIRE if m == "ds_fire" else FLAME
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(FIRE if m == "ds_fire" else FLAME)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		mat = sm
 	elif m == "ds_glass":
-		var sh := Shader.new()
-		sh.code = GLASS
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(GLASS)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		mat = sm
 	elif m == "ds_kglass":   # (DoorKit's glass: white in the mesh, the shop's smoky red here)
-		var sh := Shader.new()
-		sh.code = GLASS.replace("vec3 col = COLOR.rgb;", "vec3 col = vec3(0.24, 0.08, 0.055);")
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(GLASS.replace("vec3 col = COLOR.rgb;", "vec3 col = vec3(0.24, 0.08, 0.055);"))
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		mat = sm
@@ -2176,7 +2172,7 @@ static func _counter_top(k: Dictionary) -> void:
 		DD._point(iron, p + Vector3(0, 0.005, -0.03), Vector3(0.03, 0, 0), Vector3(0, 0, 0.03), p + Vector3(0, 0.12, -0.03), IRON_PALE, 4)
 	# a ledger, open, a black candle in a stick, a bell to ring
 	var y := top + 0.06
-	_ledger(k, Vector3(3.6, y, -1.8), Basis(Vector3.UP, PI + 0.15))
+	_ledger(k, Vector3(3.6, y, -1.8), Basis(Vector3.UP, 0.15))   # (the clerk writes in it: headings away from the clerk, the ink by the right hand, Dec 27)
 	var cs := Vector3(1.25, y, -1.7)
 	DD._lathe(iron, [[0.07, 0.0], [0.07, 0.01], [0.02, 0.03], [0.015, 0.1], [0.035, 0.11], [0.03, 0.12]], cs, 8, IRON)
 	_candle(k, cs + Vector3(0, 0.12, 0), 0.16)

@@ -37,6 +37,7 @@ static func _scatter(sz: Vector3, n: int) -> MultiMesh:
 	mm.use_colors = true
 	mm.mesh = _chip()
 	mm.instance_count = n
+	var to = load("res://scripts/multi_fill.gd").of(mm)
 	for i in n:
 		var at := Vector3(rng.randf_range(-0.5, 0.5) * maxf(sz.x - 0.14, 0.0), sz.y, rng.randf_range(-0.5, 0.5) * maxf(sz.z - 0.14, 0.0))
 		var turn := rng.randf() * TAU
@@ -46,8 +47,9 @@ static func _scatter(sz: Vector3, n: int) -> MultiMesh:
 		var b := Basis(Vector3(cos(way), 0, sin(way)), tip) * Basis(Vector3.UP, turn).scaled(s)
 		at.y += sin(tip) * 0.008
 		var v := rng.randf_range(0.86, 1.1)
-		mm.set_instance_transform(i, Transform3D(b, at))
-		mm.set_instance_color(i, (COLORS[rng.randi() % COLORS.size()] as Color) * v)
+		to.set_instance_transform(i, Transform3D(b, at))
+		to.set_instance_color(i, (COLORS[rng.randi() % COLORS.size()] as Color) * v)
+	to.done()
 	return mm
 
 

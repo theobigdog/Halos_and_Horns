@@ -31,6 +31,8 @@ func check(cond: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+	for i in 2:   # (a lamp, a hidden thing: they change per picture, and a busy PC does several steps between two)
+		await process_frame
 
 
 func trig(kind: String, pos: Array, link := 0, rot := [0, 0, 0]) -> Dictionary:
@@ -38,6 +40,11 @@ func trig(kind: String, pos: Array, link := 0, rot := [0, 0, 0]) -> Dictionary:
 	if link > 0:
 		p["power"] = link
 	return p
+
+
+# Is a ride switched so that it stands, or is coming to a stop? (rides.gd: which way its last switch goes)
+func stands(ride) -> bool:
+	return ride.starts_still == (ride._marks.is_empty() or float(ride._marks[-1][3]) == 0.0)
 
 
 func find_trigger(kind: String) -> Node3D:
@@ -90,6 +97,8 @@ func _run() -> void:
 		trig("power_plate_ceiling_modern", [20, 2.6, 10], 2),
 		{"type": "effect", "kind": "sparkles", "pos": [22, 1, 14], "power": 2},
 		trig("power_lever_floor_medieval", [8, 0, 4]),
+		trig("power_button_modern", [30, 0, 10], 3),
+		trig("mu_bell", [30, 2, 14], 3),
 	]
 	main.load_map(MapData.clean({"pieces": pieces}))
 	main.role = "demon"
@@ -125,7 +134,7 @@ func _run() -> void:
 	# one trigger: everything in its link switches
 	PowerLinks.host_fire(lever)
 	await frames(3)
-	check(int(L1["count"]) == 1 and lever.on and fx != null and not fx.visible and ride != null and ride.still and not doors.is_empty() and doors[0].open
+	check(int(L1["count"]) == 1 and lever.on and fx != null and not fx.visible and ride != null and stands(ride) and not doors.is_empty() and doors[0].open
 			and prop_presses(prop_i) == 1, "the lever: effect hidden, ride still, door opening, the snare playing (press %d), the lever thrown" % prop_presses(prop_i))
 	check(lever2 != null and not lever2.on and lever2._t == 0.0, "...and the other lever in its link doesn't move")
 	await frames(3)
@@ -133,11 +142,29 @@ func _run() -> void:
 	# the second trigger in the same link
 	PowerLinks.host_fire(plate)
 	await frames(3)
-	check(int(L1["count"]) == 2 and lever.on and not lever2.on and fx.visible and not ride.still and not doors[0].open and prop_presses(prop_i) == 2,
+	check(int(L1["count"]) == 2 and lever.on and not lever2.on and fx.visible and not stands(ride) and not doors[0].open and prop_presses(prop_i) == 2,
 			"the plate in the same link switches them all back, and the lever stays thrown (a 3-way switch: only the trigger used moves)")
 	await frames(100)
 	check(lamp.light.visible, "...the light warms up again")
 	check(int(L2["count"]) == 0, "the other link is untouched")
+
+	# ---- the alarm bell: rings when it is switched on, a few seconds, and says nothing when it is switched off ----
+	var bell: Node = get_first_node_in_group("alarm_bell")
+	var button := find_trigger("power_button_modern")
+	check(bell != null and button != null and not bell.is_processing(), "the alarm bell hangs there in silence")
+	if bell != null and button != null:
+		PowerLinks.host_fire(button)
+		await frames(3)
+		check(bell.is_processing(), "...its button makes it ring")
+		PowerLinks.host_fire(button)
+		await frames(3)
+		check(not bell.is_processing(), "...a second press stops it")
+		PowerLinks.host_fire(button)
+		var rang := 0
+		while rang < 700 and bell.is_processing() or rang < 3:
+			await frames(1)
+			rang += 1
+		check(rang > 300 and rang < 500, "...and left alone it stops by itself after some seconds (%d frames)" % rang)
 
 	# ---- plates by contact along their face ----
 	var player = main.player
@@ -204,14 +231,14 @@ func _run() -> void:
 	check(c0 % 2 == 0 and lever.on and not lever2.on and fx.visible, "(link 1 off, the first lever still thrown from before: %d)" % c0)
 	PowerLinks.host_fire(lever2)
 	await frames(3)
-	check(int(L1["count"]) == c0 + 1 and lever2.on and lever.on and not fx.visible and ride.still,
+	check(int(L1["count"]) == c0 + 1 and lever2.on and lever.on and not fx.visible and stands(ride),
 			"the second lever switches everything on and moves; the first, already thrown, stays where it is")
 	var st: Array = PowerLinks.states()
 	var e1: Array = []
 	for e: Array in st:
 		if e[0] == 1:
 			e1 = e
-	check(e1.size() == 3 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2, "a joiner is told the link's count and where both thrown levers stand (%s)" % [e1])
+	check(e1.size() == 4 and e1[1] == c0 + 1 and (e1[2] as Array).size() == 2 and e1[3] == ride.time_mark() and (e1[3] as Array).size() == 5, "a joiner is told the link's count, where both thrown levers stand and how the ride's time went (%s)" % [e1])
 	# a joiner: its levers start back; s_powers puts them where the host's stand, no sounds, targets as the count says
 	lever.set_thrown(false)
 	lever2.set_thrown(false)
@@ -224,7 +251,7 @@ func _run() -> void:
 	# s_power from the host (someone worked the first lever): only that one moves
 	PowerLinks.remote_set(1, c0 + 2, lever.key())
 	await frames(3)
-	check(int(L1["count"]) == c0 + 2 and not lever.on and lever2.on and fx.visible and not ride.still and not plate.on,
+	check(int(L1["count"]) == c0 + 2 and not lever.on and lever2.on and fx.visible and not stands(ride) and not plate.on,
 			"s_power: the first lever goes back, the second stays thrown, everything switches off")
 	var two_up := PowerLinks.states().filter(func(e): return e[0] == 1)
 	check(two_up.size() == 1 and (two_up[0][2] as Array).size() == 1, "...a link that is off but has a lever thrown is still told to joiners")
@@ -232,12 +259,14 @@ func _run() -> void:
 	# ---- every round starts off ----
 	PowerLinks.host_fire(lever)
 	await frames(2)
-	check(int(L1["count"]) % 2 == 1 and ride.still, "(the link left on)")
+	check(int(L1["count"]) % 2 == 1 and stands(ride), "(the link left on)")
 	main.start_practice()
 	await frames(5)
-	check(int(PowerLinks.links[1]["count"]) == 0 and not ride.still and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
+	check(int(PowerLinks.links[1]["count"]) == 0 and not stands(ride) and fx.visible and not lever.on and not lever2.on, "a new round starts with every link off and every lever back")
 
 	await _starts()
+	await _press()
+	await _opera()
 
 	# ---- Creative ----
 	main.open_editor()
@@ -285,6 +314,29 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
+# The Great Press has no on and off, only a stroke each time its lever is worked: none as a round starts, none for a joiner (Dec 27).
+func _press() -> void:
+	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "hw_press", "pos": [0, 0, 14], "power": 1}, trig("power_lever_floor_modern", [8, 0, 14], 1)]}))
+	main.start_practice()
+	await frames(5)
+	var press: Node = get_first_node_in_group("great_press")
+	var lever := find_trigger("power_lever_floor_modern")
+	check(press != null and press.strokes == 0, "(a press and its lever)")
+	PowerLinks.host_fire(lever)
+	await frames(2)
+	check(press.strokes == 1 and press.stamping, "its lever worked, the Great Press stamps")
+	press.stamping = false
+	main.start_practice()
+	await frames(5)
+	press = get_first_node_in_group("great_press")
+	var n: int = press.strokes
+	check(not press.stamping and int(PowerLinks.links[1]["count"]) == 0, "...not once more as the next round starts")
+	PowerLinks.apply_states([[1, 1, [find_trigger("power_lever_floor_modern").key()], []]])
+	check(press.strokes == n and int(PowerLinks.links[1]["count"]) == 1, "...nor for a joiner who is told that its lever is thrown")
+	PowerLinks.remote_set(1, 2, find_trigger("power_lever_floor_modern").key())
+	check(press.strokes == n + 1, "...but it does as somebody pulls the lever back")
+
+
 # How each thing a trigger switches starts a round (Dec 24: power_links.gd START, starts()).
 const DOOR := {"type": "model", "model": "dungeon/wall_door", "pos": [-10, 0, 24], "power": 1}
 
@@ -306,7 +358,7 @@ func _shown() -> Array:
 		if t.has("nodes"):
 			by[t["p"]["type"] + str(float(t["p"]["pos"][0]))] = t["nodes"]
 	return [_doors_of(by["model-10.0"])[0].open, _doors_of(by["model-16.0"])[0].open, by["effect-2.0"][0].visible,
-			by["light2.0"][0].light.visible, by["light6.0"][0].light.visible, not by["building12.0"][0].still, by["building20.0"][0].is_processing(),
+			by["light2.0"][0].light.visible, by["light6.0"][0].light.visible, not stands(by["building12.0"][0]), by["building20.0"][0].is_processing(),
 			(by["building28.0"][0].get_node("FloorGlow") as Light3D).visible]
 
 
@@ -394,6 +446,64 @@ func _starts() -> void:
 func _start_button(ed, i: int) -> Button:
 	var list = ed._inspector.get_node_or_null("PowerStarts/Scroll/List")
 	return list.find_child("Start%d" % i, true, false) if list != null else null
+
+
+# The opera house (choir_works.gd): its curtain runs shut and open, its organ plays the next chord each time. A round's start and somebody
+# who joins find the curtain where it belongs, at once and in silence.
+func _opera() -> void:
+	var map: Dictionary = MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), trig("choir_curtain", [0, 0, 20], 1),
+			trig("choir_curtain", [0, 0, -20], 1).merged({"power_start": "off"}), trig("power_button_modern", [3, 1.0, 10], 2), trig("choir_keys", [24, 0, 20], 2)]})
+	var works := func() -> Array:   # [the curtain, the one that starts shut, the keys]
+		return (PowerLinks.links[1]["targets"] + PowerLinks.links[2]["targets"]).map(func(t): return t["nodes"][0].get_node("Works"))
+	var wide := func(c: Node) -> Array: return ["Left", "Right"].map(func(n): return snappedf(c.get_node(n).scale.x, 0.001))
+	main.load_map(map)
+	main.start_practice()
+	await frames(4)
+	var w: Array = works.call()
+	check(wide.call(w[0]) == [0.14, 0.14] and wide.call(w[1]) == [1.0, 1.0] and w.all(func(n): return n.sounds.is_empty()), "a round starts with the curtain open, or shut if the map says so, and the organ silent (%s)" % [w.map(func(n): return n.sounds)])
+	check(w[0].find_children("*", "CollisionObject3D", true, false).is_empty() and w[0].get_node("Left").get_child_count() > 0, "the curtain's halves have no collision at all")
+	var lever := find_trigger("power_lever_wall_modern")
+	var button := find_trigger("power_button_modern")
+	PowerLinks.host_fire(lever)
+	await frames(90)
+	var half_way: float = w[0]._at
+	check(half_way > 0.2 and half_way < 0.8 and absf(w[1]._at - 1.0 + half_way) < 0.01 and w[0].sounds == ["curtain_run"], "the lever: it runs shut, the other open, with its sound (%.2f of the way after 1.5 s)" % half_way)
+	PowerLinks.host_fire(lever)
+	await process_frame
+	await process_frame
+	var turned: float = w[0]._at
+	await frames(200)
+	check(absf(turned - half_way) < 0.1 and wide.call(w[0]) == [0.14, 0.14] and wide.call(w[1]) == [1.0, 1.0] and not w[0].is_processing(), "pulled again on its way it turns round from there (%.2f), and is open again" % turned)
+	PowerLinks.host_fire(lever)
+	await frames(200)
+	var past := ["Left", "Right"].map(func(n):   # (how far each half reaches past the middle: no slit)
+		var most := INF
+		for mi: MeshInstance3D in w[0].get_node(n).get_children():
+			var box: AABB = w[0].global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+			most = minf(most, box.position.x if n == "Right" else -box.end.x)
+		return -most)
+	check(wide.call(w[0]) == [1.0, 1.0] and past.all(func(v): return v > 0.01), "a third pull leaves it shut, its halves %s m past the middle" % [past.map(func(v): return "%.3f" % v)])
+	var chords := []
+	for i in 6:
+		PowerLinks.host_fire(button)
+		chords.append(w[2].sounds[-1])
+		if i == 2:
+			await frames(2)
+	check(chords == ["a", "b", "c", "d", "e", "a"].map(func(c): return "organ_chord_" + c), "the organ: another chord at every press, on or off, and round again (%s)" % [chords])
+	PowerLinks.host_fire(button)
+	var told: Array = PowerLinks.states()
+	main.load_map(map)
+	main.start_practice()
+	await frames(4)
+	PowerLinks.apply_states(told)
+	w = works.call()
+	check(told.map(func(e): return e[1]) == [3, 7] and wide.call(w[0]) == [1.0, 1.0] and wide.call(w[1]) == [0.14, 0.14] and not w[0].is_processing() and w.all(func(n): return n.sounds.is_empty()),
+			"somebody who joins finds the curtain shut at once, and hears nothing of it or the organ")
+	PowerLinks.remote_set(2, 8, find_trigger("power_button_modern").key())
+	check(w[2].sounds == ["organ_chord_c"], "...and the next chord is everybody's (%s)" % [w[2].sounds])
+	main.start_practice()
+	await frames(2)
+	check(wide.call(w[0]) == [0.14, 0.14] and wide.call(w[1]) == [1.0, 1.0] and w[0].sounds.is_empty() and w[2].sounds.size() == 1, "a new round starts with it open again, at once and without a sound")
 
 
 func _starts_in_creative(ed) -> void:

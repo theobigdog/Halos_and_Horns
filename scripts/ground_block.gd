@@ -2172,8 +2172,10 @@ const MAX_CELLS := 160000      # (400 x 400 squares)
 const MAX_SMOOTH := 4.0
 const _FINE := 0.25            # the ragged edge is worked out on a grid this fine (metres)
 const _MAX_TEXELS := 250000
-static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras keep grid, texture, info]
+static var _shaped := {}       # key -> [mesh, collision rects (Rect2), texture, info]
 static var _shaped_mats := {}
+static var _keeps := {}        # key -> which extras stay (a Callable: not there when map_cache.gd put the shape back from disk)
+static var _sieved := {}       # key and what the extras were made from -> the extras that stayed
 
 
 static func from_piece(p: Dictionary, later := false) -> Node3D:
@@ -2253,7 +2255,9 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 		if _shaped.size() > 64:
 			_shaped.clear()
 			_shaped_mats.clear()
-		_shaped[key] = _build_shaped(kind, size, cells, cell, edge, smooth, straight, plan)
+			_keeps.clear()
+			_sieved.clear()
+		_shape_up(key, kind, size, cells, cell, edge, smooth, straight, plan)
 	var built: Array = _shaped[key]
 	var root := Node3D.new()
 	root.name = "GroundBlock"
@@ -2269,9 +2273,9 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	var mkey := "%s|%d|%s|%d|%d" % [key, 0 if q == 0 else 1, color.to_html(false), wear, variant]
 	if not _shaped_mats.has(mkey):
 		var m: ShaderMaterial = _mat(kind, q, color, wear, variant).duplicate()
-		if built[3] != null:
-			var info: Array = built[4]
-			m.set_shader_parameter("edge_map", built[3])
+		if built[2] != null:
+			var info: Array = built[3]
+			m.set_shader_parameter("edge_map", built[2])
 			m.set_shader_parameter("edge_w", maxf(edge, 0.1))
 			m.set_shader_parameter("jag", 1.0 if edge > 0.0 else 0.0)
 			m.set_shader_parameter("edge_lo", info[0])
@@ -2292,25 +2296,39 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 		body.add_child(cs)
 	root.add_child(body)
 	# the small extras (tufts, stones, plants), kept off the holes and out of the ragged edge
-	var keep: Callable = built[2]
-	var parts := []
-	for e in _get_extras(kind, size, q, variant, color):
-		var item: Array = e
-		if item[0] is MultiMesh:
-			var src: MultiMesh = item[0]
-			var xf := []
-			var cols := []
-			for i in src.instance_count:
-				var t := src.get_instance_transform(i)
-				if keep.call(t.origin):
-					xf.append(t)
-					cols.append(src.get_instance_color(i))
-			if xf.size() > 0:
-				parts.append([_multi(src.mesh, xf, cols), item[1], item[2]] + item.slice(3))
-		elif keep.call((item[3] as Transform3D).origin):
-			parts.append(item)
-	_add_parts(root, parts)
+	# (once for every copy of it, Dec 25: asking for each tuft's place was most of what a shaped piece took)
+	var skey := "%s|%d|%d|%s" % [key, q, variant, color.to_html()]
+	if not _sieved.has(skey):
+		if not _keeps.has(key):
+			_shape_up(key, kind, size, cells, cell, edge, smooth, straight, plan)
+		var keep: Callable = _keeps[key]
+		var parts := []
+		for e in _get_extras(kind, size, q, variant, color):
+			var item: Array = e
+			if item[0] is MultiMesh:
+				var src: MultiMesh = item[0]
+				var xf := []
+				var cols := []
+				var at: Array[Transform3D] = load("res://scripts/multi_fill.gd").places(src)
+				var tint: Array[Color] = load("res://scripts/multi_fill.gd").colors(src)
+				for i in src.instance_count:
+					if keep.call(at[i].origin):
+						xf.append(at[i])
+						cols.append(tint[i])
+				if xf.size() > 0:
+					parts.append([_multi(src.mesh, xf, cols), item[1], item[2]] + item.slice(3))
+			elif keep.call((item[3] as Transform3D).origin):
+				parts.append(item)
+		_sieved[skey] = parts
+	_add_parts(root, _sieved[skey])
 	return root
+
+
+static func _shape_up(key: String, kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth: float, straight: int, plan) -> void:
+	var made := _build_shaped(kind, size, cells, cell, edge, smooth, straight, plan)
+	_keeps[key] = made.pop_at(2)
+	if not _shaped.has(key):
+		_shaped[key] = made
 
 
 static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth := 0.0, straight := 0, plan = null) -> Array:
@@ -2704,8 +2722,7 @@ static func _mix() -> GDScript:
 static func _shader(low: bool) -> Shader:
 	var k := "low" if low else "full"
 	if not _shaders.has(k):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER)
 		_shaders[k] = sh
 	return _shaders[k]
 
@@ -2920,7 +2937,7 @@ static func _mound_mesh(sz: Vector3) -> ArrayMesh:
 			var edge := i == 0 or j == 0 or i == nx or j == nz
 			st.set_uv(Vector2(z if sz.x >= sz.z else x, 0.0))
 			st.set_uv2(Vector2(sz.x, sz.z))
-			st.add_vertex(Vector3(x, 0.0 if edge else _mound_height(x, z, sz), z))
+			st.add_vertex(Vector3(x, -0.01 if edge else _mound_height(x, z, sz), z))   # (its rim in the ground: at 0 its corners lay flat in the lawn)
 	for j in nz:
 		for i in nx:
 			var a := j * (nx + 1) + i
@@ -3268,9 +3285,7 @@ static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	load("res://scripts/multi_fill.gd").fill(mm, xf, cols)
 	return mm
 
 
@@ -3778,8 +3793,7 @@ static func _edge_mat(name: String) -> Material:
 	if _edge_mats.has(name):
 		return _edge_mats[name]
 	if name == "hedge":
-		var sh := Shader.new()
-		sh.code = PLANT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PLANT_SHADER)
 		var hm := ShaderMaterial.new()
 		hm.shader = sh
 		hm.set_shader_parameter("lumpy", 0.014)   # (metres here: the hedge is built at full size)
@@ -3877,8 +3891,7 @@ static func _head() -> SphereMesh:
 
 static func _tufts_mat() -> ShaderMaterial:
 	if _tuft_mat == null:
-		var sh := Shader.new()
-		sh.code = NatureLook.TUFT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(NatureLook.TUFT_SHADER)
 		_tuft_mat = ShaderMaterial.new()
 		_tuft_mat.shader = sh
 		_tuft_mat.set_shader_parameter("base_col", Color(0.36, 0.6, 0.2))
@@ -3887,8 +3900,7 @@ static func _tufts_mat() -> ShaderMaterial:
 
 static func _plants_mat() -> ShaderMaterial:
 	if _plant_mat == null:
-		var sh := Shader.new()
-		sh.code = PLANT_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(PLANT_SHADER)
 		_plant_mat = ShaderMaterial.new()
 		_plant_mat.shader = sh
 	return _plant_mat

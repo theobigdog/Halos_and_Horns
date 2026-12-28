@@ -15,6 +15,7 @@ const T := {"w": "wall", "h": "wall_half", "d": "wall_door", "D": "wall_door_dou
 		# rock is behind it. A door or gate that opens (d, D, c) offers E there all the same)
 const OWN := {"r": "uc_arch", "q": "uc_crawl", "P": "uc_door_arch"}   # (letters of the map's own pieces, as T above)
 const LOW := 4.62                # top of the rock, over the vaults of the lower floor
+const PROUD := 0.004             # how much higher a pier's top is than the walls' it stands between (level with them, the two flickered: Dec 26)
 const SPRING := 3.0              # where those vaults spring from, over the floor
 const TORCH := "#ff9a45"
 const COLD := "#5f86ff"
@@ -81,6 +82,8 @@ func _tiles(x0: float, z0: float, x1: float, z1: float, id: String, y: float, fl
 	var s := 1.5 if "small" in id else 3.0
 	var nx := ceili((x1 - x0) / s - 0.01)
 	var nz := ceili((z1 - z0) / s - 0.01)
+	if absf(nx * s - (x1 - x0)) > 0.01 or absf(nz * s - (z1 - z0)) > 0.01:
+		k.said.append("%s sticks out of the room at %.1f, %.1f" % [id, x0, z0])
 	var p := {"type": "model", "model": "dungeon/" + id, "pos": [x0 + s * 0.5, snappedf(y, 0.001), (z0 + s * 0.5) if not flip else (z0 + s * (nz - 0.5))]}
 	if flip:
 		p["rot"] = [180, 0, 0]
@@ -102,8 +105,9 @@ func _rooms() -> void:
 	_room(-12, -21, -6, -18, "floor_dirt_large", "", 0.0, false)                         # ...and its two side ways
 	_room(6, -21, 12, -18, "floor_tile_large", "", 0.0, false)
 	_room(12, -24, 27, -12, "floor_tile_large", "", 0.0, false)                          # guard room
-	_room(12, -12, 19.5, 12, "floor_tile_large", "", 0.0, false)                         # lock-ups and the cells' passage
-	_room(19.5, -12, 24, 12, "floor_tile_small", "floor_tile_large")                     # cells
+	# (these two are no whole number of 3 m tiles wide: small ones, or a tile sticks out into the next room, level with what lies there. Dec 26)
+	_room(12, -12, 19.5, 12, "floor_tile_small", "", 0.0, false)                         # lock-ups and the cells' passage
+	_room(19.5, -12, 24, 12, "floor_tile_small", "floor_tile_small")                     # cells
 	_room(24, -12, 27, 12, "floor_dirt_large", "floor_wood_large_dark")                  # the tunnel behind them
 	_room(12, 12, 27, 21, "floor_wood_large", "floor_wood_large")                        # bunk room
 	_room(-6, 15, 6, 27, "floor_tile_large", "", 0.0, false)                             # way in
@@ -118,14 +122,15 @@ func _rooms() -> void:
 func _run(along: String, x: float, z: float, row: String, y := 0.0) -> void:
 	var at := Vector2(x, z)
 	var go := Vector2(1, 0) if along == "x" else Vector2(0, 1)
+	var low := y - (0.0 if along == "x" else 0.003)   # (3 mm: where two walls cross, their tops were in one plane. Dec 26)
 	for c in row:
 		var long := 1.5 if c in "h." else 3.0
 		var mid := at + go * long * 0.5
 		if not c in "_.":
 			if OWN.has(c):
-				k.b(OWN[c], mid.x, mid.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": y})
+				k.b(OWN[c], mid.x, mid.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": low})
 			else:
-				k.m("dungeon/" + T[c], mid.x, mid.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": y})
+				k.m("dungeon/" + T[c], mid.x, mid.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": low})
 			if y == 0.0:
 				if c in "doDcrqx":   # (nobody stands in a doorway)
 					k.take(mid.x, mid.y, 2.4, 3.4, 0.0 if along == "x" else 90.0, "a doorway")
@@ -207,7 +212,7 @@ func _walls() -> void:
 	for key: String in ends:
 		var e: Array = ends[key]
 		if e[0] > 0 and e[1] > 0:
-			k.m("dungeon/pillar", e[2].x, e[2].y, 0, {"loose": true})
+			k.m("dungeon/pillar", e[2].x, e[2].y, 0, {"loose": true, "y": PROUD})
 			k.take(e[2].x, e[2].y, 1.2, 1.2, 0, "a pier")
 
 
@@ -225,7 +230,7 @@ func _bays(xs: Array, zs: Array, look := 0, thick := 1.0) -> void:
 func _over(along: String, x: float, z: float, long: float, off := 0.0, y := SPRING, unit := 1.5, up := 0.5) -> void:
 	var n := roundi(long / unit)
 	var at := Vector2(x + unit * 0.5, z + off) if along == "x" else Vector2(x + off, z + long - unit * 0.5)
-	k.m("dungeon/wall", at.x, at.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": y - 0.02, "size": [unit / 3.0, up, 0.3], "repeat": n})
+	k.m("dungeon/wall", at.x, at.y, 0.0 if along == "x" else 90.0, {"loose": true, "y": y - (0.02 if along == "x" else 0.023), "size": [unit / 3.0, up, 0.3], "repeat": n})   # (3 mm, where two cross)
 
 
 func _vaults() -> void:
@@ -375,7 +380,7 @@ func _hall() -> void:
 		k.pieces.append({"type": "block", "pos": [w[0], 4.62, w[1]], "size": [2.4, 2.4, 0.05] if w[2] == 0 else [0.05, 2.4, 2.4], "color": "#1c2f6e"})
 		k.light(w[0] * (0.8 if w[2] == 1 else 1.0), 4.9, w[1] * (0.85 if w[2] == 0 else 1.0), COLD, 4.6, 1.6)
 	for c: Array in [[-9, -12], [9, -12], [-9, 12], [9, 12]]:
-		k.m("dungeon/pillar", c[0], c[1], 0, {"loose": true, "y": UP})
+		k.m("dungeon/pillar", c[0], c[1], 0, {"loose": true, "y": UP + PROUD})
 	for z in [-5.8, 0.0, 5.8]:
 		k.b("hell_chandelier", 0, z, 0, {"loose": true, "y": 5.35, "size": [2.1, 2.1, 2.1]})
 		k.light(0, 5.7, z, "#ffa450", 14.0, 2.6)
@@ -601,7 +606,8 @@ func _more() -> void:
 
 func _bunks() -> void:
 	for x in [15.4, 18.4, 21.4, 24.4]:
-		D("bed_frame" if x != 21.4 else "bed_decorated", x, 19.2, 0)
+		# (pillows to the wall; the one with a table beside it is set over, so that its bed stands in the row and clear of the trunk)
+		D("bed_frame" if x != 21.4 else "bed_decorated", x if x != 21.4 else 20.56, 19.2, 180)
 	D("bed_frame", 22.6, 14.1, 0)
 	P("dungeon/bed_frame", 14.6, 14.3, 0)
 	P("dungeon/trunk_large_A", 16.9, 19.7, 180)

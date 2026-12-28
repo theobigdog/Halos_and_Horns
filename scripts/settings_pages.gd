@@ -20,7 +20,7 @@ const TitleArt = preload("res://scripts/title_art.gd")
 # [id, name, what the page is about, its rows, its colors ("" / "angel" / "demon")], under the headings of the list
 const GROUPS := [
 	["Game", ["graphics", "sound", "text"]],
-	["Mouse and keys", ["moving", "angel", "demon", "both", "creative"]],
+	["Mouse and keys", ["moving", "angel", "demon", "both", "online", "creative"]],
 ]
 
 const PAGES := {
@@ -76,19 +76,23 @@ const PAGES := {
 		{"key": "run", "name": "Turn your prop", "says": "Hold it and move the mouse, and your prop turns along."},
 		{"key": "minion_jump", "name": "Make your Minion jump", "says": "While you have one out."},
 	]},
-	"both": {"name": "Both teams", "says": "Doors, taunts and talking.", "rows": [
+	"both": {"name": "Both teams", "says": "Doors, taunts and the menu.", "rows": [
 		{"key": "taunt_random", "name": "Taunt", "says": "One of your team's taunts, another one every time."},
 		{"key": "animate", "name": "Open or shut a door", "says": "Stand close and look at it. Gates too."},
 		{"key": "power", "name": "Work a switch", "says": "Pull the lever, push the button or turn the wheel you are looking at."},
 		{"key": "shrine", "name": "Swap skills", "says": "At the shrine, or while an angel waits: other skills, another outfit."},
 		{"key": "scoreboard", "name": "Roster", "says": "Hold it to see who is playing on which team."},
-		{"key": "chat_all", "name": "Chat to everyone", "says": "Online. Type, then press Enter to send it."},
-		{"key": "chat_team", "name": "Chat to your team", "says": "Online. Only your own team reads it."},
 		{"fixed": "Esc", "name": "Menu", "says": "Settings, leaving, and closing whatever is open. Always this key."},
 		{"head": "Practice only"},
 		{"key": "switch_role", "name": "Switch sides", "says": "Play on as the other team."},
 		{"key": "restart", "name": "Start over", "says": "A new round at once."},
 		{"key": "skip_hiding", "name": "Skip the wait", "says": "Testing a map from Creative: begin the hunt without waiting."},
+	]},
+	"online": {"name": "Talking & voting", "says": "Online, the same for both teams.", "rows": [
+		{"key": "chat_all", "name": "Chat to everyone", "says": "Type, then press Enter to send it."},
+		{"key": "chat_team", "name": "Chat to your team", "says": "Only your own team reads it."},
+		{"key": "vote_yes", "name": "Vote yes", "says": "While the host is away, the players can vote on kicking somebody: they go."},
+		{"key": "vote_no", "name": "Vote no", "says": "The same vote: they stay."},
 	]},
 	"creative": {"name": "Creative", "says": "Building maps. These keys can't be changed; the box at the bottom of Creative shows the ones you can use at that moment.", "rows": [
 		{"set": "shared_maps", "name": "Shared maps folder", "kind": "folder", "says": "A folder that OneDrive, Dropbox or Google Drive keeps the same on your friends' PCs. Its maps show up next to yours."},

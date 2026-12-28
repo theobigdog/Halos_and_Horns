@@ -288,7 +288,7 @@ static func _lid(k: RefCounted) -> void:
 	k.quad("paper", q[0], q[1], q[2], q[3])
 	flat(k, "gloss", Vector3(-x, LID, -x), Vector3(W, 0, 0), Vector3(0, 0, W), CREAM, Vector3.UP)
 	for s: float in [-1.0, 1.0]:
-		k.box("gloss", Vector3(s * (x - 0.2), 0.225, 0), Vector3(0.4, 0.45, W), 0.05, WHITE, Basis(), 1)
+		k.box("gloss", Vector3(s * (x - 0.2), 0.222, 0), Vector3(0.4, 0.444, W), 0.05, WHITE, Basis(), 1)      # (6 mm under the lid's top)
 		k.box("gloss", Vector3(0, 0.225, s * (x - 0.2)), Vector3(W - 0.8, 0.44, 0.4), 0.05, WHITE, Basis(), 1)
 	var c := (x - 0.4 + 0.2) * 0.5        # a coffer's middle; one beam each way between them
 	k.box("gloss", Vector3(0, 0.235, 0), Vector3(0.4, 0.43, W - 0.8), 0.05, WHITE, Basis(), 1)
@@ -367,7 +367,7 @@ static func _window(k: RefCounted, drawn: bool) -> void:
 		k.box("paint", Vector3(s * (x1 + 0.26), y1 + 0.42, 0.1), Vector3(0.66, 0.66, 0.3), 0.05, WHITE)
 		halo(k, "x_gilt", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (x1 + 0.26), y1 + 0.42, 0.26)), 0.17, 0.035, GOLD, 20)
 	k.box("paint", Vector3(0, y1 + 0.42, 0.07), Vector3(2 * x1 - 0.1, 0.56, 0.2), 0.05, WHITE)
-	k.box("paint", Vector3(0, y0 - 0.11, 0.38), Vector3(2 * x1 + 1.5, 0.22, 1.76), 0.07, WHITE)
+	k.box("paint", Vector3(0, y0 - 0.11, 0.39), Vector3(2 * x1 + 1.5, 0.22, 1.74), 0.07, WHITE)      # (its back a centimeter short of the wall's)
 	k.box("paint", Vector3(0, y0 - 0.5, 0.05), Vector3(2 * x1 + 0.9, 0.52, 0.18), 0.05, WHITE)
 	# the sashes: the lower one in front of the upper
 	var mid := (y0 + y1) * 0.5
@@ -668,7 +668,8 @@ static func _throw(u: float, v: float, hz: float) -> Vector3:
 
 # ---------------------------------------------------------------- the toy chest
 
-static func _chest(k: RefCounted, look: int) -> void:
+# apart: {part: a bag of its own} for what moves on the small one you can be (toy_props.gd); the giant has none.
+static func _chest(k: RefCounted, look: int, apart := {}) -> void:
 	var col := SKY if look == 0 else ROSE
 	var hx := CHEST.x * 0.5
 	var hz := CHEST.z * 0.5
@@ -718,13 +719,14 @@ static func _chest(k: RefCounted, look: int) -> void:
 	halo(k, "x_gilt", e * Transform3D(Basis(Vector3.RIGHT, PI * 0.45), Vector3(0, 0.55, 0.05)), 0.4, 0.055, GOLD, 28)
 	# the lid, thrown open: it leans on two gold stays
 	var lid := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-9.0)), Vector3(0, h + 0.12, -hz + 0.12))
-	k.box("paint", lid * Vector3(0, 2.7, -0.16), Vector3(CHEST.x + 0.1, 5.4, 0.3), 0.1, col, lid.basis)
-	k.frame("paint", lid * at(0, 2.7, -0.012), Vector2(hx - 0.1, 2.55), Vector2(hx - 0.55, 2.1), 0.09, 0.035, WHITE)
-	k.plate("paint", lid * at(0.1, 2.75, -0.012), cloud(4.4), 0.07, 0.025, WHITE)
+	var l: RefCounted = apart.get("Lid", k)
+	l.box("paint", lid * Vector3(0, 2.7, -0.16), Vector3(CHEST.x + 0.1, 5.4, 0.3), 0.1, col, lid.basis)
+	l.frame("paint", lid * at(0, 2.7, -0.012), Vector2(hx - 0.1, 2.55), Vector2(hx - 0.55, 2.1), 0.09, 0.035, WHITE)
+	l.plate("paint", lid * at(0.1, 2.75, -0.012), cloud(4.4), 0.07, 0.025, WHITE)
 	for q: Array in [[-3.0, 3.7, 0.42], [-2.35, 1.55, 0.3], [2.7, 3.9, 0.34], [3.1, 1.75, 0.45], [2.0, 1.1, 0.22]]:
-		k.plate("paint", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, SUN)
+		l.plate("paint", lid * Transform3D(Basis(Vector3.BACK, float(q[0])), Vector3(q[0], q[1], -0.012)), star(q[2]), 0.05, 0.018, SUN)
 	for s: float in [-1.0, 1.0]:
-		k.rod("x_gilt", Vector3(s * (hx - 0.16), h + 0.1, 0.4), lid * Vector3(s * (hx - 0.16), 2.5, 0.02), 0.055, GOLD, 8)
+		(apart.get("StayL" if s < 0 else "StayR", k) as RefCounted).rod("x_gilt", Vector3(s * (hx - 0.16), h + 0.1, 0.4), lid * Vector3(s * (hx - 0.16), 2.5, 0.02), 0.055, GOLD, 8)
 		k.turn("x_gilt", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 2.8 + 0.6, h + 0.12, -hz + 0.02)), [[0.0, 0.0], [0.13, 0.0], [0.13, 1.2], [0.0, 1.2]], 14, GOLD)
 
 
@@ -863,60 +865,153 @@ static func solid_boards() -> Array:
 
 # ---------------------------------------------------------------- the railway
 
+# As a wooden railway's are: at its head a round peg on a neck, at its foot the hole for the next one's, cut right through the board
+# (Dec 26: they were a line drawn on top). The peg goes HAIR short of filling the hole, and two boards end END short of each
+# other: a hairline all round, and no face of one lies in a face of the other, whichever way they are laid.
 const TRACK_W := 2.4
 const TRACK_H := 0.2
 const TRACK_R := 6.0
+const PEG_R := 0.33       # m: its round head
+const PEG_NECK := 0.15    # half as wide as its neck
+const PEG_OUT := 0.6      # from the board's end to the middle of its head
+const HAIR := 0.013
+const END := 0.005
+const PEG_LOW := 0.004    # it is this much thinner than the board, over and under
+const TRACK_RIM := 0.006  # the edges of the peg and the hole, eased
+
+
+static func track_long(look: int) -> float:
+	return 6.0 if look == 0 else TRACK_R * PI * 0.25
+
+
+# u meters along the middle of the board, `across` it (its left is -).
+static func track_at(look: int, u: float, across: float, y: float) -> Vector3:
+	if look == 0:
+		return Vector3(-3.0 + u, y, across)
+	var a := u / TRACK_R - PI * 0.125
+	return Vector3(sin(a) * (TRACK_R + across), y, cos(a) * (TRACK_R + across) - TRACK_R)
+
+
+# The board's foot (0) or head (1): x on the way the track goes there, z across it.
+static func track_end(look: int, e: int) -> Transform3D:
+	var a := 0.0 if look == 0 else (e - 0.5) * PI * 0.25
+	return Transform3D(Basis(Vector3(cos(a), 0, -sin(a)), Vector3.UP, Vector3(sin(a), 0, cos(a))), track_at(look, track_long(look) * e, 0.0, 0.0))
+
+
+# The keyhole's outline, `more` meters fatter than the peg, from the board's end round and back: runs of [where, which way is out of the peg].
+static func _keyhole(more: float, from: float, mouth := 0.0) -> Array:
+	var n := PEG_NECK + more
+	var r := PEG_R + more
+	var x := PEG_OUT - sqrt(r * r - n * n)
+	var side := [[Vector2(from + mouth, n), Vector2(0, 1)], [Vector2(x, n), Vector2(0, 1)]]
+	var head := []
+	var open := atan2(n, -sqrt(r * r - n * n))
+	for i in 23:
+		var d := Vector2.from_angle(lerpf(open, -open, i / 22.0))
+		head.append([Vector2(PEG_OUT, 0) + d * r, d])
+	var back := [[Vector2(x, -n), Vector2(0, -1)], [Vector2(from + mouth, -n), Vector2(0, -1)]]
+	var out := [side, head, back]
+	if mouth > 0.0:   # (its corners eased, so the next one slips in)
+		var d := Vector2(1, 1).normalized()
+		out.push_front([[Vector2(from, n + mouth), d], [Vector2(from + mouth, n), d]])
+		out.append([[Vector2(from + mouth, -n), Vector2(d.x, -d.y)], [Vector2(from, -n - mouth), Vector2(d.x, -d.y)]])
+	return out
 
 
 static func _track(k: RefCounted, look: int) -> void:
-	var n := 1 if look == 0 else 10
-	var at_ := func(t: float, across: float, y: float) -> Vector3:
-		if look == 0:
-			return Vector3(-3.0 + 6.0 * t, y, across)
-		var a := (t - 0.5) * PI * 0.25
-		var r := TRACK_R + across
-		return Vector3(sin(a) * r, y, cos(a) * r - TRACK_R)
-	var side := func(t: float, s: float) -> Vector3:
-		if look == 0:
-			return Vector3(0, 0, s)
-		var a := (t - 0.5) * PI * 0.25
-		return Vector3(sin(a), 0, cos(a)) * s
+	var l := track_long(look)
+	var col := BEECH.lightened(0.12)
+	var us := [END, 1.3, l - END]
+	var zone := 1            # (up to here the hole has its say)
+	if look == 1:
+		us = range(11).map(func(i: int) -> float: return clampf(l * i / 10.0, END, l - END))
+		zone = 3
 	k.next()
+	# grain along the board, bent with it, and on into the peg
+	var grain := func(p: Vector3) -> Vector2:
+		if look == 0:
+			return Vector2(p.x + 3.0, p.z + 0.3 * p.y)
+		return Vector2((atan2(p.x, p.z + TRACK_R) + PI * 0.125) * TRACK_R, Vector2(p.x, p.z + TRACK_R).length() - TRACK_R + 0.3 * p.y)
+	var c := func(p: Vector3, n: Vector3, a: float) -> Array: return [p, n, Color(col, a), grain.call(p)]
+	var wall := func(p: Vector3, n: Vector3, dim: float) -> Array: return [p, n, Color(col * dim, 0.25), grain.call(p)]   # (the light hardly gets into the crack)
+	# a flat face, cut out along `line`: lying (its points are the board's), or standing across an end (across, up)
+	var flat_ := func(line: Array, n: Vector3, a: float) -> void:
+		var x := Vector3(n.y, 0, 0) if absf(n.y) > 0.5 else n.cross(Vector3.UP)
+		var y := n.cross(x) if absf(n.y) > 0.5 else Vector3.UP
+		var pl := PackedVector2Array(line.map(func(p: Vector3) -> Vector2: return Vector2(p.dot(x), p.dot(y))))
+		var idx := Geometry2D.triangulate_polygon(pl)
+		if idx.is_empty():
+			push_error("day_care_shapes: a railway track's face that can't be cut out")
+		for i in range(0, idx.size(), 3):
+			k.tri("beech", c.call(line[idx[i]], n, a), c.call(line[idx[i + 1]], n, a), c.call(line[idx[i + 2]], n, a))
 	# across: edge, groove, middle, groove, edge
 	const G := [[-1.2, 0.0, -1, 0.0], [-1.2, 0.17, -1, 0.0], [-1.17, 0.2, 0, 0.3], [-0.92, 0.2, 0, 1.0], [-0.92, 0.11, 1, 0.2], [-0.62, 0.11, 0, 0.6], [-0.62, 0.2, -1, 0.2], [0.62, 0.2, 0, 1.0], [0.62, 0.11, 1, 0.2], [0.92, 0.11, 0, 0.6], [0.92, 0.2, -1, 0.2], [1.17, 0.2, 0, 1.0], [1.2, 0.17, 0, 0.3], [1.2, 0.0, 1, 0.0]]
-	var l := 6.0 if look == 0 else TRACK_R * PI * 0.25
-	for i in n:
-		var t0 := float(i) / n
-		var t1 := float(i + 1) / n
-		for j in range(1, G.size()):
+	for i in us.size() - 1:
+		for j in range(1, G.size() + 1):   # (the last: its underside)
 			var a: Array = G[j - 1]
-			var c: Array = G[j]
+			var b: Array = G[j % G.size()]
+			if i < zone and (j == 7 or j == G.size()):
+				continue
 			var q := []
-			for e: Array in [[t0, a], [t1, a], [t1, c], [t0, c]]:
-				var nn := Vector3.UP
-				if absf(float(a[1]) - float(c[1])) > 0.02:
-					nn = side.call(e[0], float(c[2]) if j != 1 and j != G.size() - 1 else signf(a[0]))
-				q.append([at_.call(e[0], e[1][0], e[1][1]), nn, Color(BEECH.lightened(0.12), minf(a[3], c[3])), Vector2(float(e[0]) * l, float(e[1][0]) + 0.3 * float(e[1][1]))])
+			for e: Array in [[us[i], a], [us[i + 1], a], [us[i + 1], b], [us[i], b]]:
+				var n := Vector3.UP if j < G.size() else Vector3.DOWN
+				if j < G.size() and absf(float(a[1]) - float(b[1])) > 0.02:
+					n = track_end(look, 0).basis.z if look == 0 else Vector3(sin(float(e[0]) / TRACK_R - PI * 0.125), 0, cos(float(e[0]) / TRACK_R - PI * 0.125))
+					n *= float(b[2]) if j != 1 and j != G.size() - 1 else signf(a[0])
+				q.append(c.call(track_at(look, e[0], e[1][0], e[1][1]), n, minf(a[3], b[3])))
 			k.quad("beech", q[0], q[1], q[2], q[3])
-	for e: float in [0.0, 1.0]:   # the ends
-		var nrm: Vector3 = (at_.call(e, 0.0, 0.0) - at_.call(absf(e - 0.05), 0.0, 0.0)).normalized()
-		for r: Array in [[-1.2, 1.2, 0.0, 0.11], [-1.2, -0.92, 0.11, 0.2], [-0.62, 0.62, 0.11, 0.2], [0.92, 1.2, 0.11, 0.2]]:
-			var q := []
-			for p: Array in [[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]]:
-				q.append([at_.call(e, p[0], p[1]), nrm, Color(BEECH, 0.3), Vector2(p[0], p[1])])
-			k.quad("beech", q[0], q[1], q[2], q[3])
-	# the peg that holds it to the next one, sunk in the middle: a disc and its neck, a dark line round them
-	var j0: Vector3 = at_.call(1.0, 0.0, TRACK_H + 0.003)
-	var d: Vector3 = (at_.call(1.0, 0.0, 0.0) - at_.call(0.96, 0.0, 0.0)).normalized()
-	var yaw := Basis(Vector3.UP, -Vector2(d.x, d.z).angle())
-	for w: Array in [[0.022, 0.0, Color(0.36, 0.23, 0.14)], [0.0, 0.004, BEECH.darkened(0.1)]]:
-		var g: float = w[0]
-		var peg := PackedVector2Array([Vector2(-0.01, 0.13 + g), Vector2(-0.3, 0.13 + g)])
-		for i in 15:
-			var a := lerpf(0.42, TAU - 0.42, i / 14.0)
-			peg.append(Vector2(-0.62, 0) + Vector2(cos(a), sin(a)) * (0.31 + g))
-		peg.append_array([Vector2(-0.3, -0.13 - g), Vector2(-0.01, -0.13 - g)])
-		k.plate("beech", Transform3D(yaw * Basis(Vector3.RIGHT, -PI * 0.5), j0 - Vector3(0, 0.02 - float(w[1]), 0)), peg, 0.022, 0.002, w[2])
+	# the hole: the board's top and its underside round it, its walls, their eased edge
+	var foot := track_end(look, 0)
+	var head := track_end(look, 1)
+	const MOUTH := 0.02
+	var on := func(xf: Transform3D, p: Vector2, y: float) -> Vector3:
+		return track_at(look, END, p.y, y) if xf == foot and p.x <= END else xf * Vector3(p.x, y, p.y)   # (its two ends lie on the board's own end)
+	var low := _keyhole(HAIR, END, MOUTH)
+	var top := _keyhole(HAIR + TRACK_RIM, END, MOUTH)
+	for f: Array in [[top, 0.62, TRACK_H, Vector3.UP, 0.2], [low, 1.2, 0.0, Vector3.DOWN, 0.0]]:
+		var line := []
+		for run: Array in f[0]:
+			for q: Array in run:
+				var p: Vector3 = on.call(foot, q[0], f[2])
+				if line.is_empty() or not p.is_equal_approx(line[-1]):
+					line.append(p)
+		for i in zone + 1:
+			line.append(track_at(look, us[i], -float(f[1]), f[2]))
+		for i in range(zone, -1, -1):
+			line.append(track_at(look, us[i], f[1], f[2]))
+		flat_.call(line, f[3], f[4])
+	var peg := _keyhole(0.0, -END)
+	var peg_top := _keyhole(-TRACK_RIM, -END)
+	for w: Array in [[foot, low, top, 0.0, TRACK_H, -1.0], [head, peg, peg_top, PEG_LOW, TRACK_H - PEG_LOW, 1.0]]:
+		for r in (w[1] as Array).size():
+			for i in (w[1][r] as Array).size() - 1:
+				var rows := []
+				for e: int in [i, i + 1]:
+					var a: Array = w[1][r][e]
+					var b: Array = w[2][r][e]
+					var n: Vector3 = (w[0] as Transform3D).basis * Vector3((a[1] as Vector2).x, 0, (a[1] as Vector2).y) * float(w[5])
+					rows.append([wall.call(on.call(w[0], a[0], w[3]), n, 0.5), wall.call(on.call(w[0], a[0], float(w[4]) - TRACK_RIM), n, 0.72),
+							c.call(on.call(w[0], a[0], float(w[4]) - TRACK_RIM), (n + Vector3.UP).normalized(), 0.0), c.call(on.call(w[0], b[0], w[4]), (n + Vector3.UP).normalized(), 0.0)])
+				k.quad("beech", rows[0][0], rows[1][0], rows[1][1], rows[0][1])
+				k.quad("beech", rows[0][2], rows[1][2], rows[1][3], rows[0][3])
+	for f: Array in [[peg_top, TRACK_H - PEG_LOW, Vector3.UP, 0.2], [peg, PEG_LOW, Vector3.DOWN, 0.0]]:   # the peg's own top and underside
+		var line := []
+		for run: Array in f[0]:
+			for q: Array in run:
+				var p: Vector3 = head * Vector3((q[0] as Vector2).x, f[1], (q[0] as Vector2).y)
+				if line.is_empty() or not p.is_equal_approx(line[-1]):
+					line.append(p)
+		flat_.call(line, f[2], f[3])
+	# the ends: the board's cut through, whole at its head, in two halves at its foot
+	var cut := G.map(func(g: Array) -> Vector2: return Vector2(g[0], g[1]))
+	flat_.call(cut.map(func(p: Vector2) -> Vector3: return track_at(look, l - END, p.x, p.y)), head.basis.x, 0.3)
+	var m := PEG_NECK + HAIR + MOUTH
+	for s: float in [-1.0, 1.0]:
+		var half: Array = cut.filter(func(p: Vector2) -> bool: return p.x * s > 0.0)
+		if s > 0.0:
+			half.reverse()
+		half.append_array([Vector2(s * (m + TRACK_RIM), TRACK_H), Vector2(s * m, TRACK_H - TRACK_RIM), Vector2(s * m, 0.0)])
+		flat_.call(half.map(func(p: Vector2) -> Vector3: return track_at(look, END, p.x, p.y)), -foot.basis.x, 0.3)
 
 
 static func _wheel(k: RefCounted, x: float, z: float, r: float, col: Color) -> void:
@@ -926,14 +1021,15 @@ static func _wheel(k: RefCounted, x: float, z: float, r: float, col: Color) -> v
 	k.turn("x_gilt", xf, [[0.1, 0.1], [0.1, 0.2], [0.05, 0.23], [0.0, 0.235]], 12, GOLD)
 
 
-static func _train(k: RefCounted, look: int) -> void:
+static func _train(k: RefCounted, look: int, apart := {}) -> void:
 	var y0 := 0.62
 	var wheels := [CORAL, SUN, SKY, MINT][look] as Color
 	k.box("beech", Vector3(0, y0 + 0.11, 0), Vector3(4.4, 0.24, 1.9), 0.05, BEECH)
 	for x: float in [-1.35, 1.35]:
-		k.rod("beech", Vector3(x, 0.46, -0.76), Vector3(x, 0.46, 0.76), 0.1, BEECH.darkened(0.2), 10)
+		var w: RefCounted = apart.get("AxleB" if x < 0 else "AxleF", k)
+		w.rod("beech", Vector3(x, 0.46, -0.76), Vector3(x, 0.46, 0.76), 0.1, BEECH.darkened(0.2), 10)
 		for s: float in [-1.0, 1.0]:
-			_wheel(k, x, s * 0.77, 0.46, wheels)
+			_wheel(w, x, s * 0.77, 0.46, wheels)
 	for s: float in [-1.0, 1.0]:   # hook and eye
 		k.box("beech", Vector3(s * 2.28, y0 + 0.08, 0), Vector3(0.3, 0.16, 0.34), 0.05, BEECH.darkened(0.15), Basis(), 1)
 	halo(k, "x_gilt", at(2.52, y0 + 0.08, 0), 0.13, 0.03, GOLD, 18)
@@ -947,7 +1043,7 @@ static func _train(k: RefCounted, look: int) -> void:
 			k.plate("x_gilt", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(2.0, 1.62, 0)), star(0.42), 0.06, 0.02, GOLD)
 			k.box("paint", Vector3(0.72, 0.98, 0), Vector3(2.2, 0.32, 1.3), 0.06, CORAL)
 			k.turn("paint", at(1.45, 2.2, 0), [[0.24, 0.0], [0.22, 0.4], [0.24, 0.5], [0.38, 0.74], [0.4, 0.86], [0.32, 0.9], [0.27, 0.86], [0.0, 0.8]], 24, CORAL)
-			halo(k, "x_gilt", Transform3D(Basis(Vector3.BACK, 0.16), Vector3(1.45, 3.3, 0)), 0.36, 0.055, GOLD, 28)
+			halo(apart.get("Steam", k), "x_gilt", Transform3D(Basis(Vector3.BACK, 0.16), Vector3(1.45, 3.3, 0)), 0.36, 0.055, GOLD, 28)
 			k.turn("x_gilt", at(0.7, 2.28, 0), [[0.27, 0.0], [0.27, 0.12], [0.23, 0.24], [0.12, 0.33], [0.0, 0.35]], 20, GOLD)
 			for q: Array in cab_boards(-1.25):
 				k.box("paint", q[0], q[1], 0.05, CORAL, Basis(), 1)

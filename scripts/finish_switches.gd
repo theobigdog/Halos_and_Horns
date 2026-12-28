@@ -34,7 +34,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(bucket)
 	if not _mats.has(bucket):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_iron") as ShaderMaterial).shader   # (the same shader, so nothing new to warm up)
+		m.shader = FK.shader(MODES[bucket])
 		m.set_shader_parameter("mode", MODES[bucket])
 		_mats[bucket] = m
 	return _mats[bucket]
@@ -678,6 +678,8 @@ static func trigger(k: String, fixed: Dictionary, move: Dictionary, c: Dictionar
 			_button_new(fixed, move, c, lk)
 		"power_button_medieval":
 			_button_old(fixed, move, c, mk)
+		"power_button_bell":
+			_button_bell(fixed, move, lk)
 		"power_plate_modern", "power_plate_wall_modern", "power_plate_ceiling_modern":
 			_plate_new(fixed, move, c, lk)
 		"power_lever_wall_modern":
@@ -919,6 +921,26 @@ static func _plate_new(fixed: Dictionary, move: Dictionary, c: Dictionary, _lk: 
 	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]:
 		_press(mt, _at(q.x * 0.326, 0.0, q.y * 0.326), _circle(0.0165, 16), [[0.0, 0.0415, 0.3, 0.2, 0.8], [0.0014, 0.0428, 0.6, 0.0, 0.2], [0.0028, 0.0428, 1.0, 0.3, 0.6]], Color(0.66, 0.68, 0.71))
 		_socket_screw(move, _at(q.x * 0.326, 0.0426, q.y * 0.326, _h(q.x * 3.0 + q.y) * 1.0), 0.0105)
+
+
+# A service bell for a counter: a turned wooden foot, the cup hung over it on its stem with a gap to ring in, the button on top.
+static func _button_bell(fixed: Dictionary, move: Dictionary, lk: int) -> void:
+	var metal: String = ["x_gilt", "x_steel", "x_enamel", "x_iron"][lk]
+	var col: Color = [Color(0.93, 0.74, 0.33, 0.12), Color(0.82, 0.82, 0.8, 0.5), Color(0.62, 0.07, 0.06, 1.0), Color(0.15, 0.15, 0.17, 0.5)][lk]
+	var foot: Color = [Color(0.36, 0.2, 0.1, 1.0), Color(0.2, 0.13, 0.09, 1.0), Color(0.5, 0.35, 0.2, 1.0), Color(0.42, 0.26, 0.14, 1.0)][lk]
+	var brass := Color(0.93, 0.74, 0.33, 0.12)
+	_fk(fixed, "x_boards", Transform3D(), func(st: SurfaceTool) -> void:
+		FK.turn(st, [[0.0, 0.0, foot], [0.124, 0.0, null, true], [0.124, 0.012, null, true], [0.119, 0.017], [0.114, 0.019, null, true], [0.114, 0.024], [0.108, 0.029], [0.098, 0.031, null, true], [0.0, 0.031]], 40, 0.4))
+	_fk(fixed, "x_gilt", Transform3D(), func(st: SurfaceTool) -> void:   # (the plate the works stand on, the stem)
+		FK.turn(st, [[0.05, 0.031, brass], [0.05, 0.034], [0.047, 0.036, null, true], [0.012, 0.037, null, true], [0.009, 0.045], [0.009, 0.104]], 24, 0.6))
+	_fk(fixed, metal, Transform3D(), func(st: SurfaceTool) -> void:
+		var cup := FK.curve([[0.101, 0.042, col], [0.1025, 0.045], [0.0995, 0.052], [0.094, 0.066], [0.081, 0.086], [0.056, 0.104], [0.026, 0.112], [0.0145, 0.1135]], 3)
+		FK.turn(st, cup, 44, 0.2)
+		FK.turn(st, FK.curve([[0.012, 0.109, col], [0.054, 0.1], [0.078, 0.083], [0.091, 0.064], [0.0965, 0.051], [0.099, 0.043], [0.101, 0.042]], 3), 44, 0.5))
+	_fk(fixed, "x_gilt", Transform3D(), func(st: SurfaceTool) -> void:   # (the collar the button slides in)
+		FK.turn(st, [[0.019, 0.1115, brass], [0.019, 0.116], [0.0165, 0.119, null, true], [0.009, 0.119]], 24, 0.3))
+	_fk(move, "x_gilt", Transform3D(), func(st: SurfaceTool) -> void:
+		FK.turn(st, FK.curve([[0.0075, -0.02, brass], [0.0075, 0.02], [0.009, 0.0225], [0.0185, 0.0245], [0.0205, 0.0285], [0.0185, 0.0325], [0.0105, 0.0355], [0.0, 0.0363]], 2), 24, 0.7))
 
 
 # A block of dressed stone let into the wall, a border of nailheads and a moulding round a square stone button with an iron flower.

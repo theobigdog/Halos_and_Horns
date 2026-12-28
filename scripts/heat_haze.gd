@@ -28,8 +28,7 @@ static var _shader: Shader
 
 static func material() -> ShaderMaterial:
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	return m

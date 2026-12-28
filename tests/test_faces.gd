@@ -79,7 +79,10 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"dungeon/barrel_large_decorated", "dungeon/bed_decorated", "dungeon/box_small_decorated", "dungeon/box_stacked",
 		"dungeon/coin_hoard", "dungeon/floor_tile_small_decorated", "dungeon/keg_decorated", "dungeon/keyring_hanging",
 		"dungeon/pillar_decorated", "dungeon/rubble_half", "dungeon/rubble_large", "dungeon/rubble_plaster",
-		"dungeon/rubble_stone", "dungeon/rubble_wood", "dungeon/shelf_small_candles", "dungeon/sword_shield",
+		"dungeon/rubble_stone", "dungeon/rubble_wood", "dungeon/shelf_small_candles",
+		"dungeon/stairs", "dungeon/stairs_narrow", "dungeon/stairs_wide", "dungeon/stairs_walled", "dungeon/stairs_wall_left",
+		"dungeon/stairs_wall_right", "dungeon/stairs_wood", "dungeon/stairs_wood_decorated",   # (Dec 27: refined_stonework.gd)
+		"dungeon/sword_shield",
 		"dungeon/sword_shield_broken", "dungeon/sword_shield_gold", "dungeon/table_long_decorated_A",
 		"dungeon/table_long_decorated_C", "dungeon/table_long_tablecloth_decorated_A",
 		"dungeon/table_medium_decorated_A", "dungeon/table_medium_tablecloth_decorated_B",
@@ -105,6 +108,11 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
 		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage",   # (Dec 25: well_done_pieces.gd)
+		"mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "mu_dome", "mu_column", "mu_dino", "mu_pedestal", "mu_case", "queue_rope", "mu_desk", "mu_label", "mu_sign", "mu_shelf", "mu_stair", "mu_balcony", "mu_doors", "mu_bell", "mu_crates",   # (Dec 25: museum_pieces.gd)
+		"nr_tent", "nr_canvas", "nr_stall", "nr_kiosk", "nr_striker", "nr_wagon", "nr_stage", "nr_gate",   # (Dec 26: funfair_pieces.gd)
+		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
+		"hw_wall", "hw_window", "hw_door", "hw_hatch", "hw_vent", "hw_belt", "hw_belt_low", "hw_arcade", "hw_ceiling", "hw_catwalk", "hw_stair", "hw_press", "hw_pot", "hw_wheel", "hw_rail", "hw_sign",   # (Dec 26: halo_works_pieces.gd)
+		"lf_barn", "lf_wall", "lf_opening", "lf_hatch", "lf_vent", "lf_beltgate", "lf_doors", "lf_rack", "lf_deck", "lf_rail", "lf_post", "lf_stair", "lf_mount", "lf_umbrella", "lf_counter", "lf_sign",   # (Dec 26: lost_pieces.gd)
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
 		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
 		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
@@ -117,7 +125,8 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"stone_tree", "stone_pillar_leaning", "slab_mound_small", "slab_mound_large", "slab_ledge_low", "slab_ledge_mid", "slab_ledge_high",   # (Dec 24: ash_rock.gd)
 		"dc_wall", "dc_block", "dc_crib", "dc_toy_chest", "dc_bookcase", "dc_track", "dc_train", "dc_mobile",   # (Dec 25: day_care_pieces.gd)
 		"yard_garage", "folding_table", "sale_sign", "clothes_rack", "sale_banner", "tree_house", "trampoline", "tube_man",   # (Dec 25: everything_must_go_pieces.gd)
-		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub"]   # (Dec 25: everything_must_go_pieces.gd)
+		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub",   # (Dec 25: everything_must_go_pieces.gd)
+		"conveyor_belt", "big_wheel"]   # (Dec 25: rides on a path of their own)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -133,10 +142,17 @@ const PROPS := [
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
 		"prop:acre_cross", "prop:acre_obelisk", "prop:acre_tablet_halo", "prop:acre_tablet_horns", "prop:acre_urn", "prop:acre_leaf_heap",
 		"prop:acre_lamp", "prop:acre_basket",   # (Dec 23: acre_props.gd)
+		"prop:waiting_chair", "prop:office_chair", "prop:file_box", "prop:water_cooler", "prop:office_plant",   # (Dec 26: office_props.gd)
+		"prop:halo_stack", "prop:halo_box", "prop:halo_blank", "prop:halo_locker",   # (Dec 26: halo_works_props.gd)
 		"prop:beach_lounger", "prop:beach_surfboard", "prop:beach_ring", "prop:beach_cooler", "prop:beach_towels", "prop:beach_basket",   # (Dec 23: beach_props.gd)
+		"prop:lost_umbrella_red", "prop:lost_suitcase_brown", "prop:lost_suitcase_teal", "prop:lost_suitcase_burgundy", "prop:lost_backpack_purple", "prop:lost_backpack_olive", "prop:lost_socks_stripes", "prop:lost_marbles",   # (Dec 26: lost_props.gd)
 		"prop:tiki_torch",   # (Dec 24)
 		"prop:town_grill", "prop:town_grill#1", "prop:town_bin", "prop:beehive_hanging", "prop:trash_can", "prop:trash_can#1", "prop:wheelie_bin",   # (Dec 25: town_props.gd)
 		"prop:tv_flat_stand", "prop:tv_flat_stand#1", "prop:tv_flat_mounted", "prop:sandbox_sandcastle#1",   # (Dec 25: flat_tv.gd, sandcastle.gd)
+		"prop:choir_music_stand", "prop:choir_chair", "prop:choir_harp", "prop:choir_case", "prop:choir_hat_box",   # (Dec 26: choir_props.gd)
+		"prop:elec_monitor", "prop:elec_crt_tv", "prop:elec_tower", "prop:elec_computer", "prop:elec_laptop", "prop:elec_speaker", "prop:elec_boombox", "prop:elec_phone", "prop:elec_console", "prop:elec_arcade",   # (Dec 26: electronics_props.gd)
+		"prop:clock_school_mounted", "prop:clock_cuckoo_mounted", "prop:clock_halo_mounted", "prop:clock_horns_mounted", "prop:clock_grandfather", "prop:clock_mantel", "prop:clock_castle", "prop:clock_angel", "prop:clock_coffin",   # (Dec 26: clock_props.gd)
+		"prop:toy_chest_blue", "prop:toy_chest_blue#1", "prop:toy_chest_pink", "prop:toy_train",   # (Dec 27: toy_props.gd; #1: open)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",

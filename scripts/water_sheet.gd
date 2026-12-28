@@ -87,8 +87,7 @@ static func material(flow := 0) -> ShaderMaterial:
 	flow = clampi(flow, 0, 10)
 	if not _mats.has(flow):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("flow", flow / 10.0)

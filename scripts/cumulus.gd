@@ -148,7 +148,7 @@ static func looks(kind: String) -> Array:
 
 
 static func cats(_kind: String) -> Array:
-	return ["Ground", "Heavenly"]
+	return ["Ground", "Heavenly garden"]
 
 
 # Every material a piece here may use (fx_warmup.gd draws each once behind the menus).
@@ -168,8 +168,7 @@ static func _material(kind: String, look: int) -> ShaderMaterial:
 		return _mats[key]
 	if _shader == null:
 		CloudBank.globals()
-		_shader = Shader.new()
-		_shader.code = SHADER
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var pic: Dictionary = _baked("picture")
 		var slices: Array[Image] = []
 		var n: int = pic["n"]

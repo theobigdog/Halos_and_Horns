@@ -149,8 +149,7 @@ static func tile_mesh(tint: int) -> Mesh:
 static func material() -> ShaderMaterial:
 	return _cached("mat", func():
 		var m := ShaderMaterial.new()
-		var s := Shader.new()
-		s.code = BALL_SHADER
+		var s: Shader = load("res://scripts/shader_ahead.gd").of(BALL_SHADER)
 		m.shader = s
 		return m)
 

@@ -556,8 +556,7 @@ static func material(bucket: String, clean := false) -> Material:
 	if not _mats.has(key):
 		var sk := "@fan" if fan else "@unit"
 		if not _mats.has(sk):
-			var sh := Shader.new()
-			sh.code = FAN_SHADER if fan else SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(FAN_SHADER if fan else SHADER)
 			_mats[sk] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _mats[sk]

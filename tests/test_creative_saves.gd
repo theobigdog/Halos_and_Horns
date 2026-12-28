@@ -1014,6 +1014,16 @@ func nodes_now() -> Array:
 
 
 func _only_what_changed() -> void:
+	# (the dance floor and the mirror balls at one moment, so they are compared whole. By the clock the floor's lamp is back at the
+	# same color every 4 s, about as long as drawing the map takes: now and then it passed for a piece that stands still)
+	var disco = load("res://scripts/disco.gd")
+	disco.preview_time = 100.0
+	# (so do the rides, the number board that goes by their clock, and the clocks' hands. A big wheel starts anew each time it is made: drawn twice
+	# at once it looked the same now and then, passed for a piece that stands still, and all that followed failed)
+	var rides = load("res://scripts/rides.gd")
+	rides.preview_time = 100.0
+	var hands = load("res://scripts/clock_hands.gd")
+	hands.hold = 40000.0
 	ed.enter(_everything(8))
 	ed._rebuild_all()
 	var a := drawn()
@@ -1024,7 +1034,7 @@ func _only_what_changed() -> void:
 		if a[i] != b[i]:
 			_shaky[kind_of(i)] = true
 	print("      (%d pieces; by the clock: %s)" % [a.size(), _shaky.keys()])
-	check(a.size() > 200 and _shaky.size() < 16, "a map with some of everything")
+	check(a.size() > 200 and _shaky.size() < 13, "a map with some of everything")
 	var last: int = a.size() - 1
 	for at in [["the start", [2]], ["the middle", [last / 2]], ["the end", [last]], ["the start, the middle and the end", [2, last / 3, last / 2, last - 1]]]:
 		var had := nodes_now()
@@ -1158,4 +1168,7 @@ func _only_what_changed() -> void:
 			if not d.is_empty():
 				bad.append([did.slice(-3), d.slice(0, 3)])
 	check(bad.is_empty(), "sixty steps, one after another: always the same %s" % [bad.slice(0, 3)])
+	disco.preview_time = -1.0
+	rides.preview_time = -1.0
+	hands.hold = -1.0
 	ed.new_map()

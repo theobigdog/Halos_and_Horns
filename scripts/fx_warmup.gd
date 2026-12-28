@@ -73,12 +73,12 @@ static func _round_materials() -> Array:
 		mats.append(Effects._mat(key))
 	mats.append(Fire._shader("core", Fire.CORE_SHADER))
 	mats.append(Fire._shader("dome", Fire.DOME_SHADER))
+	mats.append(Fire._shader("body", Fire.BODY_SHADER))
 	mats.append(Fire._shader("ember", Fire.EMBER_SHADER))
 	mats.append(Fire._shader("tongue", Fire.TONGUE_SHADER))
 	for name in VORTEX_SHADERS:
 		if not Vortex._shaders.has(name):
-			var sh := Shader.new()
-			sh.code = Vortex._code(name)
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(Vortex._code(name))
 			Vortex._shaders[name] = sh
 		var m := ShaderMaterial.new()
 		m.shader = Vortex._shaders[name]
@@ -108,6 +108,8 @@ static func _materials() -> Array:
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
 	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
 	mats.append_array(load("res://scripts/tall/theo_demon.gd").materials())   # (The Griefer's coat, face, horns, cat and wings)
+	for set_file in ["cadet_angel", "cadet_demon"]:   # (The Oddest Cadets: suit, helmet and its visor, crown, wings: Dec 26)
+		mats.append_array(load("res://scripts/tall/%s.gd" % set_file).materials())
 	# (town buildings' window insides: one shader for every room kind, Dec 13)
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)
@@ -161,12 +163,18 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/volley_net.gd").materials())   # (volleyball nets and their courts: Dec 22)
 	mats.append_array(load("res://scripts/net_courts.gd").materials())   # (tennis, badminton, pickleball, table tennis: Dec 25)
 	mats.append_array(load("res://scripts/hot_tub.gd").materials())   # (the hot tub: Dec 25)
+	mats.append_array(load("res://scripts/mover_geo.gd").materials())   # (the conveyor belt and the big wheel, each look: Dec 25)
+	mats.append_array(load("res://scripts/conveyor_model.gd").materials())   # (the belt's plates and works)
 	mats.append_array(load("res://scripts/sandcastle.gd").materials())   # (a sandcastle giving way: Dec 25)
 	mats.append_array(load("res://scripts/flat_tv.gd").materials())   # (the TV's shows: Dec 25)
+	mats.append_array(load("res://scripts/electronics_look.gd").materials())   # (the electronics' cases, lights, glass and screens: Dec 26)
+	mats.append_array(load("res://scripts/clock_props.gd").materials())   # (the clocks' dials: Dec 26)
+	mats.append_array(load("res://scripts/toy_props.gd").materials())   # (the toy chest and train: Dec 27)
 	mats.append_array(load("res://scripts/finish2_b9.gd").materials())   # (upper walls, ceilings, hanging lamps: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").thatch())   # (the straw roofs: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").dump_material())   # (the open dumpster: Dec 24)
 	mats.append_array(load("res://scripts/finish2_b12s.gd").materials())   # (the backs of the shops: Dec 24)
+	mats.append_array(load("res://scripts/haven_scenery.gd").materials())   # (the Heavenly countryside scenery: Dec 26)
 	mats.append_array(load("res://scripts/firepit.gd").materials())   # (the backyard fire pits: Dec 22)
 	mats.append_array(load("res://scripts/holy_lights.gd").materials())   # (heavenly and hellish lights: Dec 13)
 	mats.append_array(load("res://scripts/wayside_shrine.gd").materials())   # (the wayside shrine, Dec 13)
@@ -182,6 +190,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/butcher_shop.gd").materials())   # (its display glass: Dec 23)
 	mats.append_array(load("res://scripts/fine_kit.gd").materials())   # (food, bottles, tableware close up: Dec 20)
 	mats.append(load("res://scripts/fine_kit.gd").material("x_cloth"))   # (cloth, straw, rope, clay: medieval_props.gd, Dec 21: the same shader)
+	mats.append(load("res://scripts/finish_banners.gd").rim("blue"))   # (the line round a flag you're about to become: Dec 26)
 	mats.append(load("res://scripts/tool_props.gd").material("x_label"))   # (the tools' print: Dec 20)
 	mats.append(load("res://scripts/extra_props.gd")._keg_mark()[1])   # (the powder keg's three brushed X's, Dec 21)
 	mats.append(load("res://scripts/tall/eq_halo.gd").material())   # (DJ Sqrltail_'s equalizer halo, Dec 13)
@@ -202,10 +211,18 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
 	for n in ["finish2_b19", "finish2_b19_built", "finish2_b19_weather", "finish2_b19_cloud"]:   # (Dec 24: bare trees; the gallows' woods, the glass customs hall; snow, ivy, moss; cloud banks)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
-	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props"]:   # (Dec 23)
+	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge", "day_pieces", "beach_props", "lost_props"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	mats.append_array(load("res://scripts/undercroft_pieces.gd").materials())   # (the dungeon map's stone, bottles, hearth, Dec 23)
 	mats.append_array(load("res://scripts/well_done_pieces.gd").materials())   # (the restaurant map's brick, copper, frost, glowing brick, velvet, Dec 25)
+	mats.append_array(load("res://scripts/museum_pieces.gd").materials())   # (the museum map's walls, dome glass, bones, panes, Dec 25)
+	mats.append_array(load("res://scripts/funfair_pieces.gd").materials())   # (the funfair map's canvas and painted boards, Dec 26)
+	mats.append_array(load("res://scripts/office_pieces.gd").materials())   # (the waiting rooms' walls, floors, ceilings, panes, Dec 26)
+	mats.append_array(load("res://scripts/halo_works_pieces.gd").materials())   # (the factory map's tile, panes, grating, molten gold, Dec 26)
+	mats.append_array(load("res://scripts/choir_shaders.gd").materials())   # (the opera house map's velvet, felt, paper, painted sky, Dec 26)
+	mats.append_array(load("res://scripts/choir_organ_shaders.gd").materials())   # (its Great Organ's pipes, gilt and wood, Dec 27)
+	mats.append_array(load("res://scripts/choir_props.gd").materials())   # (its sheet music, stickers and striped box, Dec 26)
+	mats.append_array(load("res://scripts/lost_pieces.gd").materials())   # (the lost-property map's boards, concrete, noon in a pane, socks, Dec 26)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
@@ -242,6 +259,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/ash_stone.gd",
 	"res://scripts/angel_school_extras.gd",
 	"res://scripts/angel_school_fliers.gd",
+	"res://scripts/big_wheel_model.gd",
 	"res://scripts/bone_bridge.gd",
 	"res://scripts/bookshelves.gd",
 	"res://scripts/brimstone_forge.gd",
@@ -249,6 +267,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/cloister.gd",
 	"res://scripts/cloud_houses.gd",
 	"res://scripts/computer_shop.gd",
+	"res://scripts/conveyor_model.gd",
 	"res://scripts/crooked_crypt.gd",
 	"res://scripts/dance_floor.gd",
 	"res://scripts/darkhouse.gd",
@@ -307,12 +326,20 @@ const WARM_SCRIPTS := [
 	"res://scripts/resort_hotel.gd",
 	"res://scripts/beach_bar.gd",
 	"res://scripts/beach_props.gd",
+	"res://scripts/lost_props.gd",
 	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
 	"res://scripts/realm_map.gd",
 	"res://scripts/vote_screen.gd",
 	"res://scripts/well_done_pieces.gd",
+	"res://scripts/museum_pieces.gd",
+	"res://scripts/funfair_pieces.gd",
+	"res://scripts/office_pieces.gd",
+	"res://scripts/halo_works_pieces.gd",
+	"res://scripts/choir_pieces.gd",
+	"res://scripts/choir_props.gd",
+	"res://scripts/lost_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
@@ -373,7 +400,7 @@ static func shaders(camera: Camera3D) -> void:
 	var main = tree.get_first_node_in_group("main_game")
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built()):
+	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"
@@ -573,6 +600,11 @@ static func _realm_map(tree: SceneTree) -> void:
 	view.disable_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.add_child(load("res://scripts/realm_art.gd").warm_node())
+	var card := ColorRect.new()   # (what keeps a card's picture off its frame: the shrine opens in the middle of a round)
+	card.size = Vector2(8, 8)
+	card.material = ShaderMaterial.new()
+	card.material.shader = load("res://scripts/card_frame.gd").shader()
+	view.add_child(card)
 	tree.root.add_child(view)
 	for i in 4:
 		await tree.process_frame

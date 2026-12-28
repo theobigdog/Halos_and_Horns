@@ -199,6 +199,8 @@ class CaneHold extends "res://scripts/tall/lantern_guide_staff.gd".ArmHold:
 			return
 		_holding()      # (finds the AnimationPlayer)
 		var a := String(_ap.assigned_animation) if _ap != null else ""
+		if _ap != null and _ap.has_meta("over"):   # (throw_layer.gd: a throw over the running legs)
+			a = _ap.get_meta("over")[0]
 		if a != _anim or not _known:
 			_sort(a)
 		var dt := clampf(delta, 0.0, 0.1)

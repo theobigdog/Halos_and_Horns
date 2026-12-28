@@ -36,6 +36,17 @@ func _ask(times: int) -> void:
 		_sh.get_shader_uniform_list()
 
 
+func _all_free(tries: int) -> bool:   # (on a busy PC a thread may be late to answer)
+	for i in tries:
+		var out := [false]
+		var id := BgTasks.add(BgTasks.look_round.bind(out))
+		while not WorkerThreadPool.is_task_completed(id):
+			await process_frame
+		if out[0]:
+			return true
+	return false
+
+
 # Needs the thread pool's lock as it is freed, like a shader whose pipelines are still being made.
 class Last extends RefCounted:
 	static var went := false
@@ -142,6 +153,13 @@ func _run() -> void:
 	var before := BgTasks._ids.size()
 	await FirstDraw.settle(null)
 	check(BgTasks._ids.size() == before + 1, "the job that waits for the pipelines is one BgTasks collects")
+	# (and the look round that tells whether the engine is still making any)
+	var theirs := WorkerThreadPool.add_task(func(): OS.delay_msec(400), true)
+	BgTasks.add(func(): OS.delay_msec(300))
+	check(not await _all_free(1), "a thread of the pool at work for the engine is noticed")
+	WorkerThreadPool.wait_for_task_completion(theirs)
+	BgTasks.add(func(): OS.delay_msec(600))
+	check(await _all_free(10), "one at work for us is not taken for that")
 	BgTasks.finish_all()
 	BgTasks.stopping = false
 	var direct := []

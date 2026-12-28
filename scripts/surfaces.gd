@@ -61,8 +61,7 @@ static func _textures(kind: String) -> void:
 		return
 	var k: Dictionary = KINDS[kind]
 	var alb := NoiseTexture2D.new()
-	alb.width = k.get("size", SIZE)
-	alb.height = k.get("size", SIZE)
+	_sized(alb, k.get("size", SIZE))
 	alb.seamless = true
 	alb.noise = _noise(kind)
 	var ramp := Gradient.new()
@@ -75,13 +74,28 @@ static func _textures(kind: String) -> void:
 	alb.color_ramp = ramp
 	_albedo[kind] = alb
 	var nrm := NoiseTexture2D.new()
-	nrm.width = k.get("size", SIZE)
-	nrm.height = k.get("size", SIZE)
+	_sized(nrm, k.get("size", SIZE))
 	nrm.seamless = true
 	nrm.as_normal_map = true
 	nrm.bump_strength = 6.0
 	nrm.noise = _noise(kind)
 	_normal[kind] = nrm
+
+
+# Godot makes a NoiseTexture2D's first picture on the main thread, whoever asked for it (stone's two held one frame for 0.3 s, wherever
+# stone came up first: Dec 26), and every later one on a thread of the texture's own. So the first is a few pixels, and the real one
+# follows a moment later. (Headless: at once, as before.)
+static func _sized(t: NoiseTexture2D, n: int) -> void:
+	var first := n if DisplayServer.get_name() == "headless" else 4
+	t.width = first
+	t.height = first
+	if first != n:
+		_grow.call_deferred(t, n)   # (after the first: that was asked for just above)
+
+
+static func _grow(t: NoiseTexture2D, n: int) -> void:
+	t.width = n
+	t.height = n
 
 
 # Dress a material as this kind of surface ("" = leave it plain).

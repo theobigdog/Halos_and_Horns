@@ -61,6 +61,10 @@ func _ready() -> void:
 			for m in main.Characters.matching_sets(team).slice(0, 3):
 				main.wardrobe_presets.append({"name": m[0], "team": team, "outfit": main.Characters.clean_outfit(m[1], team)})
 			main.shuffle_looks[team] = true
+	if options.has("movers-probe"):   # (tests/test_movers_net.sh)
+		_movers_probe = load("res://tests/movers_probe.gd").new()
+		_movers_probe.main = main
+		_movers_probe.setup(options)
 
 
 func _between_rounds() -> void:
@@ -225,11 +229,23 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
-	if options.has("gate-probe"):   # (tests/test_gate_net.sh)
+	for probe: String in ["gate", "tell", "decoy", "twin"]:   # (tests/test_gate_net.sh, test_prop_tell_net.sh, test_decoy_net.sh, test_twin_props_net.sh)
+		if not options.has(probe + "-probe"):
+			continue
 		if _gate_probe == null:
-			_gate_probe = load("res://tests/gate_probe.gd").new()
+			_gate_probe = load("res://tests/%s_probe.gd" % probe).new()
 			_gate_probe.main = main
 		_gate_probe.step(p)
+		return
+	if _movers_probe != null:
+		_movers_probe.step(p)
+		return
+	if options.has("deal-probe"):   # (tests/test_deal_net.sh)
+		if _deal_probe == null:
+			_deal_probe = load("res://tests/deal_probe.gd").new()
+			_deal_probe.main = main
+			_deal_probe.file = str(options["deal-probe"])
+		_deal_probe.step(p)
 		return
 	if options.has("comeback-probe"):
 		_comeback_probe(p)
@@ -291,6 +307,8 @@ func _physics_process(delta: float) -> void:
 # --comeback-probe: twice a second, what this game's player is, what it sees of everybody else, and (the host) what it has
 # down for the others.
 var _gate_probe: RefCounted
+var _movers_probe: RefCounted
+var _deal_probe: RefCounted
 var _probe_at := 0.0
 
 func _comeback_probe(p) -> void:
@@ -357,6 +375,8 @@ func _shove_probe(p) -> void:
 	if _shove_n < 0 or (_shove_from > 0.0 and now - _shove_from > SHOVE_FOR):
 		for who: String in _shove_seen:
 			print("shove-seen %d %s %s " % [_shove_n, list[_shove_n].split(":")[0], who], _shove_sums(_shove_seen[who]))
+		if not _shove_seen.is_empty():   # (how much later than the real one the disguise stirs)
+			print("shove-starts %d %s %.3f" % [_shove_n, list[_shove_n].split(":")[0], _shove_starts(_shove_seen["disguise"]) - _shove_starts(_shove_seen["real"])])
 		if _shove_n < 0 and main.net.is_host:   # (the first smite makes its bell, and everything stands still for that: not during a look)
 			main.broadcast_fx("smite", [Vector3(16.0, 0.0, 30.0)])
 		_shove_n += 1
@@ -413,6 +433,14 @@ func _shove_probe(p) -> void:
 		if _shove_from == 0.0 and seen.size() > 20:
 			seen.pop_front()   # (still settling after the last one)
 		seen.append([now, Transform3D(b, at)])
+
+
+# When it first stirred (INF: it never did).
+func _shove_starts(seen: Array) -> float:
+	for s: Array in seen:
+		if (s[1] as Transform3D).origin.distance_to((seen[0][1] as Transform3D).origin) > 0.005:
+			return s[0]
+	return INF
 
 
 # From when it first stirred: how far along the floor its middle got, how far up at most, how long until it was within 5 mm

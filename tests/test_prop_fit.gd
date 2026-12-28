@@ -233,7 +233,7 @@ func _run() -> void:
 		b.global_position = at_roof
 		await frames(3)
 		var tris: PackedVector3Array = (b.get_node("Mesh") as MeshInstance3D).mesh.get_faces()
-		if e[0] == "den":   # (its spine is drawn by its dressing)
+		if e[0] in ["den", "classroom"]:   # (its spine, or its bell dome, is drawn by its dressing)
 			for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 				if mi.name != "Mesh" and mi.mesh:
 					tris.append_array((b.global_transform.affine_inverse() * mi.global_transform) * mi.mesh.get_faces())
@@ -241,7 +241,7 @@ func _run() -> void:
 		var places: Array = {"chapel": [["the ridge cap", 0.0, 0.0, 20.0], ["the ridge cap by the tower", 0.1, 4.9, 11.0], ["the floor under the bell", 0.3, 5.8, 9.5],
 				["the ledge over the roof", 0.3, 5.14, 9.5], ["the ledge at the front", 0.0, 6.45, 9.5], ["the ledge's side", 1.65, 5.8, 9.5],
 				["the tower's roof", 0.9, 5.8, 20.0], ["the tower's eave", 1.75, 5.8, 20.0], ["the tower's ridge", 0.0, 6.2, 14.4]],
-				"den": [["the iron spine", 0.05, -4.45, 9.8]], "classroom": [["the bell dome", 0.3, -0.3, 11.7]],
+				"den": [["the iron spine", 0.05, -4.45, 9.8]], "classroom": [["the bell dome", 0.36, -0.04, 20.0]],   # (from above it: from 11.7 m the look began inside the dome and never saw it)
 				"barn": [["the ridge boards", 0.1, 2.0, 20.0]], "cloister": [["the room's ridge", 0.0, -8.0, 20.0]]}[e[0]]
 		var off := []
 		for w: Array in places:

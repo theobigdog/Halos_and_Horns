@@ -443,22 +443,24 @@ static func _counter(k: Dictionary, c: Dictionary) -> void:
 		CS().text(K.s(k, "hc_glow"), "666", Transform3D(bas, r + Vector3(0, 0.285, 0.02 + sg * 0.048)), 0.04, 0.16, Color(1.0, 0.35, 0.15))
 
 
-# The hanging dial scale over the counter: a chain from a hook in the ceiling, the round dial (a red needle), the pan
-# hung under it on three chains.
+# The hanging dial scale over the counter: a chain from a hook in the ceiling, the round dial with a face each way (the customer and
+# the butcher read the same weight off their red needles), the pan hung under it on three chains.
 static func _scale(k: Dictionary, c: Dictionary) -> void:
 	var iron := K.s(k, "iron")
 	var dark := Color(0.15, 0.14, 0.14)
 	DK.tube(iron, [Vector3(SCALE.x, CEIL - 0.01, SCALE.z), SCALE + Vector3(0, 0.19, 0)], 0.008, dark, 6)
 	var fz := Basis(Vector3.RIGHT, PI * 0.5)
 	P.into(K.s(k, "gloss"), Transform3D(fz, SCALE + Vector3(0, 0, -0.05)), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, 0.0, Color(c["shade"])], [0.18, 0.0], [0.185, 0.03], [0.18, 0.1], [0.16, 0.1, Color(0.97, 0.96, 0.92)], [0.0, 0.1]], Vector3.ZERO, 28))
-	var face := SCALE.z + 0.053
-	for i in 12:
-		var a := TAU * i / 12.0
-		P.hbox(K.s(k, "paint"), Vector3(SCALE.x + cos(a) * 0.13, SCALE.y + sin(a) * 0.13, face), Vector3(0.008, 0.025, 0.002), Color(0.1, 0.1, 0.1),
-				Basis(Vector3.BACK, a - PI * 0.5))
-	P.hbox(K.s(k, "gloss"), SCALE + Vector3(0.03, 0.05, 0.057), Vector3(0.008, 0.13, 0.003), Color(0.85, 0.1, 0.08), Basis(Vector3.BACK, -0.6))
-	CS().text(K.s(k, "gloss"), "SOULS", Transform3D(Basis(), SCALE + Vector3(0, -0.07, 0.054)), 0.025, 0.1, Color(0.6, 0.1, 0.08))
+		var white := Color(0.97, 0.96, 0.92)
+		P.lathe(t, [[0.0, 0.0, white], [0.16, 0.0, Color(c["shade"])], [0.18, 0.0], [0.185, 0.03], [0.185, 0.07], [0.18, 0.1], [0.16, 0.1, white], [0.0, 0.1]], Vector3.ZERO, 28))
+	for turn: float in [0.0, PI]:
+		var side := Transform3D(Basis(Vector3.UP, turn), SCALE)
+		for i in 12:
+			var a := TAU * i / 12.0
+			P.hbox(K.s(k, "paint"), side * Vector3(cos(a) * 0.13, sin(a) * 0.13, 0.053), Vector3(0.008, 0.025, 0.002), Color(0.1, 0.1, 0.1),
+					side.basis * Basis(Vector3.BACK, a - PI * 0.5))
+		P.hbox(K.s(k, "gloss"), side * Vector3(0.03, 0.05, 0.057), Vector3(0.008, 0.13, 0.003), Color(0.85, 0.1, 0.08), side.basis * Basis(Vector3.BACK, -0.6))
+		CS().text(K.s(k, "gloss"), "SOULS", side * Transform3D(Basis(), Vector3(0, -0.07, 0.054)), 0.025, 0.1, Color(0.6, 0.1, 0.08))
 	var pan := SCALE + Vector3(0, -0.5, 0)
 	P.lathe(K.s(k, "steel"), [[0.0, 0.0, Color(0.75, 0.76, 0.78)], [0.12, 0.0], [0.19, 0.05], [0.2, 0.07], [0.185, 0.07], [0.11, 0.015], [0.0, 0.015]], pan, 20)
 	for i in 3:

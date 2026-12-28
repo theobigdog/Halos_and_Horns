@@ -580,8 +580,7 @@ static func material(m: String) -> Material:
 			out = BB.print_material()
 		"show_glass":
 			out = ShaderMaterial.new()
-			out.shader = Shader.new()
-			out.shader.code = SHOW_GLASS
+			out.shader = load("res://scripts/shader_ahead.gd").of(SHOW_GLASS)
 		_:
 			out = FK.material(m) if FK.owns(m) else K.dmat(m)
 	_mats[m] = out

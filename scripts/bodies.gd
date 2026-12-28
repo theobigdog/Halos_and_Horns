@@ -29,6 +29,24 @@ static func make_shape(role: String) -> CapsuleShape3D:
 	return capsule
 
 
+# What a player bumps into things with in their own body, standing or crouched, with its foot at 0: [shape, transform]. One for all of
+# them, only to try things out with (is there room, does it fit through); a body gets its own of make_shape.
+const CROUCH_SHARE := 0.62   # (player.gd says why)
+static var _solids := {}
+
+static func solid(role: String, low := false) -> Array:
+	if not _solids.has([role, low]):
+		var cap := make_shape(role)
+		if low:
+			cap.height = low_height(cap)
+		_solids[[role, low]] = [cap, Transform3D(Basis(), Vector3.UP * cap.height * 0.5)]
+	return _solids[[role, low]]
+
+
+static func low_height(cap: CapsuleShape3D) -> float:
+	return maxf(cap.height * CROUCH_SHARE, cap.radius * 2.0 + 0.05)
+
+
 # A player's body: a character dressed in their outfit (characters.gd). Demons are smaller. Built in the background
 # (Dec 9: building one on the spot froze the game for a second or more, and players were dropped): a body already built
 # comes at once; otherwise a rig that shows the old capsule until its body is ready (body_builder.gd, `pending`).

@@ -29,13 +29,21 @@ const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five st
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
 const BeachProps = preload("res://scripts/beach_props.gd")   # (Dec 23: lounger, surfboard, swim ring...)
+const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 26: umbrellas, suitcases, backpacks...)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
 const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
+const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ChoirProps = preload("res://scripts/choir_props.gd")   # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
+const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
+const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
+const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
+const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
+const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -84,13 +92,20 @@ static func _build_types() -> Dictionary:
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
 	out.merge(BeachProps.types())   # (Dec 23: beach_props.gd)
+	out.merge(LostProps.types())   # (Dec 26: lost_props.gd)
 	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
 	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
 	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
 	out.merge(TikiTorch.types())   # (Dec 24)
 	out.merge(TownProps.types())   # (Dec 25)
+	out.merge(OfficeProps.types())   # (Dec 26)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(ChoirProps.types())   # (Dec 26: choir_props.gd)
+	out.merge(ElectronicsProps.types())   # (Dec 26)
+	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
+	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
+	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -189,10 +204,21 @@ static func is_small(type_name: String) -> bool:
 	return base_type(type_name) in SMALL
 
 
+# HEAPED: a ball with a drift of snow pushed up round its foot (Dec 26: "they don't work as props": the drift rolls along with
+# it, and is no more than a rim seen from below). Scenery now, just as SMALL is: a map that placed one loads it as a structure, where
+# it lay. The balls without a drift are props still, and the snowmen, whose foot is bare now.
+const HEAPED := ["snowball", "snowball_big"]
+
+
+# No prop any more: nobody can be one, and Creative has it under Structures.
+static func is_scenery(type_name: String) -> bool:
+	return is_small(type_name) or base_type(type_name) in HEAPED
+
+
 # On every machine when a round's props have been made (power_links.gd round_start).
 static func guard_small(props: Array) -> void:
 	for q in props:
-		if is_instance_valid(q) and is_small(str(q.get_meta("prop_type", ""))):
+		if is_instance_valid(q) and (is_scenery(str(q.get_meta("prop_type", ""))) or scale_of(str(q.get_meta("prop_type", ""))) < SCALE_MIN):   # (or a giant at life size)
 			q.set_meta("no_possess", true)
 			q.set_meta("no_copy", true)
 
@@ -234,13 +260,19 @@ const HP_MIN := 10
 const HP_MAX := 1000
 
 
-static func snap_scale(k: float) -> float:
-	return snappedf(clampf(k, SCALE_MIN, SCALE_MAX), 0.05)
+# (Dec 26: a giant one goes down to what a real one measures, life_size.gd, in finer steps.)
+static func snap_scale(k: float, type_name := "") -> float:
+	k = clampf(k, scale_min(type_name), SCALE_MAX)
+	return snappedf(k, 0.05) if k >= SCALE_MIN else roundf(k * 200.0) / 200.0
+
+
+static func scale_min(type_name: String) -> float:
+	return LifeSize.least_prop(base_type(type_name), SCALE_MIN)
 
 
 # hp > 0: a health set by hand in Creative (Ted, Dec 2), kept whatever the size ("<type>@<scale>~<hp>").
 static func scaled(type_name: String, k: float, hp := 0) -> String:
-	k = snap_scale(k)
+	k = snap_scale(k, type_name)
 	var base := base_type(type_name)
 	hp = clampi(hp, HP_MIN, HP_MAX) if hp > 0 else 0
 	if (is_equal_approx(k, 1.0) and hp == 0) or not TYPES.has(base):
@@ -283,6 +315,12 @@ static func of_piece(p: Dictionary) -> String:
 		var c := Paintings.parse(key)
 		TYPES[key] = Paintings.entry(c[0], c[1])
 	return key
+
+
+# The kind of prop a placed piece is in a game, with all that was set on it in Creative.
+static func placed(p: Dictionary) -> String:
+	return with_fixed(with_color(with_state(scaled(of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
+			bool(p.get("fixed", false)))
 
 
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
@@ -384,8 +422,8 @@ static func scatter_groups() -> Array:
 	if _scatter.is_empty():
 		var by := {}
 		for t: String in TYPES.keys():
-			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false):
-				continue   # (Cakie is placed by hand, hidden: never scattered about)
+			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false) or TYPES[t].get("own_map", false):
+				continue   # (Cakie is placed by hand, hidden: never scattered about; own_map: only where a map puts it, choir_props.gd)
 			var c := category(t)
 			if not by.has(c):
 				by[c] = []
@@ -431,7 +469,7 @@ const NOT_IN_PALETTE := ["dungeon/torch", "weapon_dagger"]
 
 
 static func in_palette(type_name: String) -> bool:
-	return not type_name in NOT_IN_PALETTE and not type_name in SMALL
+	return not type_name in NOT_IN_PALETTE and not type_name in SMALL and not type_name in HEAPED
 
 
 # Max health for a demon in this form ("" = demon form).
@@ -606,6 +644,8 @@ const ALL_ROUND := [
 		"restaurant/table_round_B", "tool_nails",
 		"med_apples", "med_candles", "med_churn",   # (Dec 21)
 		"acre_leaf_heap", "acre_lamp",   # (Dec 23)
+		"halo_stack", "halo_blank",   # (Dec 26)
+		"choir_hat_box",   # (Dec 26)
 ]
 
 
@@ -681,6 +721,24 @@ static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -
 	var mid := pose * Vector3(0.0, height(type_name) * 0.5, 0.0)
 	var b := Basis() if TYPES[type_name].get("round", false) else pose.basis.orthonormalized()
 	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
+
+
+# Are two boxes of these sizes, their middles at `a` and `b`, in each other, by more than `slack` m?
+static func boxes_meet(size_a: Vector3, a: Transform3D, size_b: Vector3, b: Transform3D, slack: float) -> bool:
+	var sides := [a.basis.x, a.basis.y, a.basis.z, b.basis.x, b.basis.y, b.basis.z]
+	for i in 3:
+		for j in range(3, 6):
+			sides.append((sides[i] as Vector3).cross(sides[j]))
+	for n: Vector3 in sides:
+		if n.length() < 0.01:
+			continue
+		n = n.normalized()
+		var reach := 0.0
+		for i in 3:
+			reach += (absf(n.dot(a.basis[i])) * size_a[i] + absf(n.dot(b.basis[i])) * size_b[i]) * 0.5
+		if absf(n.dot(b.origin - a.origin)) >= reach - slack:
+			return false
+	return true
 
 
 # The nearest way its box can lie flat on one face to a prop drawn turned like `b`: whichever of its own axes is
@@ -858,6 +916,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var acv := AcreProps.make(type_name)
 		PropAnims.dress(acv, type_name)
 		return acv
+	if LostProps.has(type_name):   # (Dec 26: lost_props.gd)
+		var lpv := LostProps.make(type_name)
+		PropAnims.dress(lpv, type_name)
+		return lpv
 	if BeachProps.has(type_name):   # (Dec 23: beach_props.gd)
 		var bpv := BeachProps.make(type_name)
 		PropAnims.dress(bpv, type_name)
@@ -878,12 +940,30 @@ static func _make_plain(type_name: String) -> Node3D:
 		var ttv := TikiTorch.make(type_name)
 		PropAnims.dress(ttv, type_name)
 		return ttv
+	if OfficeProps.has(type_name):   # (Dec 26: office_props.gd)
+		var opv := OfficeProps.make(type_name)
+		PropAnims.dress(opv, type_name)
+		return opv
 	if TownProps.has(type_name):   # (Dec 25: town_props.gd)
 		var twv := TownProps.make(type_name)
 		PropAnims.dress(twv, type_name)
 		return twv
+	if ChoirProps.has(type_name):   # (Dec 26: choir_props.gd)
+		var chv := ChoirProps.make(type_name)
+		PropAnims.dress(chv, type_name)
+		return chv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
+	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
+		return ElectronicsProps.make(type_name)
+	if ClockProps.has(type_name):   # (Dec 26)
+		return ClockProps.make(type_name)
+	if HaloWorksProps.has(type_name):   # (Dec 26: halo_works_props.gd)
+		var hwv := HaloWorksProps.make(type_name)
+		PropAnims.dress(hwv, type_name)
+		return hwv
+	if ToyProps.has(type_name):   # (Dec 27)
+		return ToyProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

@@ -145,8 +145,9 @@ func _walk(x0: float, z0: float, x1: float, z1: float) -> void:
 # Solid buildings all round, their fronts to the middle, wall to wall, each row's ends let into the houses of the next: [letter, x, z, yaw, what is
 # behind the windows]
 const ROUND := [
+	# (the first one stands 1 cm back: its front was in one plane with the trim of the next row's end. Dec 26)
 	# west end, then north (behind the lot, across the leg's end, behind the computer shop), east end, south
-	["F", -33, -30.6, 90, 8], ["C", -33, -23.4, 90, 0], ["E", -32.8, -16.2, 90, 11], ["D", -33, -8.1, 90, 1], ["F", -33, 0.0, 90, 0], ["H", -33, 9.0, 90, 10],
+	["F", -33.01, -30.6, 90, 8], ["C", -33, -23.4, 90, 0], ["E", -32.8, -16.2, 90, 11], ["D", -33, -8.1, 90, 1], ["F", -33, 0.0, 90, 0], ["H", -33, 9.0, 90, 10],
 	["B", -33, 17.1, 90, 0], ["G", -32.8, 25.2, 90, 4], ["A", -32.8, 32.4, 90, 0],
 	["F", -25.85, -33, 0, 0], ["D", -17.75, -33, 0, 1], ["G", -9.65, -32.8, 0, 9], ["H", -0.65, -33, 0, 10], ["F", 8.35, -33, 0, 0], ["A", 15.55, -32.8, 0, 6], ["C", 20.95, -33, 0, 1], ["B", 27.25, -33, 0, 0],
 	["E", 32.8, -31.3, 270, 2], ["D", 33, -23.2, 270, 0], ["G", 32.8, -15.1, 270, 11], ["F", 33, -6.1, 270, 1], ["H", 33, 2.9, 270, 10], ["E", 32.8, 11.9, 270, 7],
@@ -156,12 +157,19 @@ const ROUND := [
 const WIDE := {"A": 5.4, "B": 7.2, "C": 5.4, "D": 7.2, "E": 9.0, "F": 9.0, "G": 9.0, "H": 9.0}
 
 
+# Two houses that touch have their rims, bands and roofs at one height, and where those meet they flickered (Dec 26). So each stands a few
+# millimeters deeper in the ground than the one beside it, and the two rows whose ends run into the others deeper than those.
+const DEEPER := 0.004
+
+
 func _buildings() -> void:
-	for q: Array in ROUND:
-		M("building_%s_withoutBase" % q[0], q[1], q[2], q[3], {"lit": true, "inside": q[4]})
+	for yaw: int in [90, 0, 270, 180]:
+		var row := _row(yaw)
+		for q: Array in ROUND.filter(func(h: Array) -> bool: return h[3] == yaw):
+			M("building_%s_withoutBase" % q[0], q[1], q[2], q[3], {"lit": true, "inside": q[4], "y": -DEEPER * ((row.find(q) % 2) + (2 if yaw in [0, 180] else 0))})
 	_backs()
-	M("building_A_withoutBase", 28.4, -3.3, 0, {"lit": true, "inside": 3})      # beside the demon store
-	M("building_D_withoutBase", 26.5, 18.6, 180, {"lit": true, "inside": 1})    # beside the pawn shop
+	M("building_A_withoutBase", 28.4, -3.3, 0, {"lit": true, "inside": 3, "y": -DEEPER * 2.0})      # beside the demon store
+	M("building_D_withoutBase", 26.5, 18.6, 180, {"lit": true, "inside": 1, "y": -DEEPER * 2.0})    # beside the pawn shop
 
 
 # Half a meter was left between the backs of those houses and the map's edge: a demon got in there and was stuck (Dec 24). Solid now, from inside
@@ -199,6 +207,11 @@ func _backs() -> void:
 				one[-1][1] = r[1]
 			else:
 				one.append(r)
+		for i in one.size() - 1:   # (where the height changes: the end of the high one 2 cm inside its house's side wall, not in one plane with it. Dec 26)
+			if one[i][2] != one[i + 1][2] or one[i][3] != one[i + 1][3]:   # (or how deep it starts, at the two corners)
+				var in_by := 0.02 if one[i + 1][2] > one[i][2] or (one[i + 1][2] == one[i][2] and i == 0) else -0.02
+				one[i][1] += in_by
+				one[i + 1][0] += in_by
 		for r: Array in one:
 			var mid := (float(r[0]) + float(r[1])) * 0.5
 			var long := float(r[1]) - float(r[0])
@@ -333,6 +346,10 @@ func _walks() -> void:
 	P("band_bassdrum", -13.7, 1.0, 20, WALK)
 	P("band_tuba", -6.6, 0.9, 340, WALK)
 	P("band_organ", -4.6, 0.7, 0, WALK)
+	# (Dec 27: and the crates it all came in, a way up to the awning's keys with plain jumps: one, two, three high; at the other end the blade sign is in the way)
+	for c: Array in [[-14.96, 1.25, [2, -3, 4]], [-14.94, 2.06, [-2, 3]], [-14.13, 2.08, [5]]]:
+		for i in c[2].size():
+			k.m("dungeon/box_small", c[0], c[1], c[2][i], {"loose": true, "y": WALK + 0.762 * i})
 	for b: Array in [[-18.6, 1.7, 0], [-15.2, 13.9, 180], [0.0, 13.6, 180], [15.0, 1.6, 0], [10.6, -12.0, 270], [-2.0, -20.5, 90]]:
 		P("city/bench", b[0], b[1], b[2], WALK)
 	for b: Array in [[21.8, 1.3], [10.7, -9.6], [-27.4, 13.6]]:

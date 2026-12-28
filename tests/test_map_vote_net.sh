@@ -62,8 +62,9 @@ for who in Ben Cal Dee; do
 	check "$who saw the same three" "[ \"\$(cards $who)\" = \"\$(cards host)\" ]"
 done
 check "Cal's second vote counted, not the first; the latecomer's too" "grep -q 'the vote is over: .* (most votes, \[1, 3, 0\])' '$OUT/host.log'"
+# only up to "connection ended": when the host quits first, a guest's game goes back to the title's Playground
 for who in host Ben Cal Dee; do
-	check "$who ended up on the winner ($WON)" "[ -n \"\$WON\" ] && grep 'is on ' '$OUT/$who.log' | tail -1 | tr -d '\r' | grep -qF \"is on \$WON\""
+	check "$who ended up on the winner ($WON)" "[ -n \"\$WON\" ] && sed '/connection ended/,\$d' '$OUT/$who.log' | grep 'is on ' | tail -1 | tr -d '\r' | grep -qF \"is on \$WON\""
 	check "no script errors ($who)" "! grep -q 'SCRIPT ERROR' '$OUT/$who.log'"
 done
 check "the second round started by itself" "[ $(count 'starts by itself' host) = 1 ] && [ $(count 'round started' host) = 2 ]"

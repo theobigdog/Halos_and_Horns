@@ -1,0 +1,11423 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "island",
+ "ceiling": 14.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#8b8478",
+ "mood": "morning_shift",
+ "name": "Halo Works",
+ "pieces": [
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -22.92
+   ],
+   "size": [
+    8.6667,
+    4.0333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.9,
+    0.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.0,
+    0.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    3.4667,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.0,
+    0.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.9,
+    0.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    0.02,
+    -20.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    0.02,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    0.02,
+    -9.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.5333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    0.02,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    0.02,
+    2.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    0.02,
+    -20.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    0.02,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    0.02,
+    -9.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    3.5333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    0.02,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    0.02,
+    2.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.5333,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_arcade",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    4.02,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    0.9667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    6.92,
+    2.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    1.7333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    4.02,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    0.9667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.92,
+    6.92,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    1.7333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    4.02,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    0.9667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.92,
+    6.92,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    8.6667,
+    1.7333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    11.02,
+    -10.0
+   ],
+   "size": [
+    8.66,
+    1.0,
+    8.66
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -8.667,
+    10.07,
+    -18.667
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -8.667,
+    10.07,
+    -10.0
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -8.667,
+    10.07,
+    -1.333
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    10.07,
+    -18.667
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    10.07,
+    -10.0
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    10.07,
+    -1.333
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    8.667,
+    10.07,
+    -18.667
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    8.667,
+    10.07,
+    -10.0
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    8.667,
+    10.07,
+    -1.333
+   ],
+   "power": 11,
+   "power_start": "off",
+   "range": 12.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffdcae",
+   "energy": 0.55,
+   "locked": true,
+   "pos": [
+    0.0,
+    6.07,
+    -10.0
+   ],
+   "range": 16.1,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -10.9,
+    0.02,
+    3.08
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -7.0,
+    0.02,
+    3.08
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    0.0,
+    0.02,
+    3.08
+   ],
+   "size": [
+    3.4667,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    7.0,
+    0.02,
+    3.08
+   ],
+   "size": [
+    1.2,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    10.9,
+    0.02,
+    3.08
+   ],
+   "size": [
+    1.4,
+    1.3333,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_arcade",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    0.0,
+    4.02,
+    3.08
+   ],
+   "size": [
+    8.6667,
+    0.9667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -7.75,
+    0.02,
+    21.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    3.5,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    0.0,
+    0.02,
+    21.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.6667,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    7.75,
+    0.02,
+    21.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    3.5,
+    2.3,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    3.35
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.2333,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    10.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.9667,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    17.825
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.6833,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_vent",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    -12.92,
+    0.02,
+    21.175
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.55,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.92,
+    0.02,
+    3.35
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.2333,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.92,
+    0.02,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.92,
+    0.02,
+    11.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    2.9667,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.92,
+    0.02,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.92,
+    0.02,
+    20.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    2.2987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.52,
+    12.5
+   ],
+   "size": [
+    8.66,
+    1.0,
+    6.3267
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -8.667,
+    5.92,
+    6.167
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -8.667,
+    5.92,
+    12.5
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -8.667,
+    5.92,
+    18.833
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.92,
+    6.167
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.92,
+    12.5
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.92,
+    18.833
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    8.667,
+    5.92,
+    6.167
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    8.667,
+    5.92,
+    12.5
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    8.667,
+    5.92,
+    18.833
+   ],
+   "power": 12,
+   "power_start": "off",
+   "range": 9.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffdcae",
+   "energy": 0.5,
+   "locked": true,
+   "pos": [
+    0.0,
+    3.595,
+    12.5
+   ],
+   "range": 16.1,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.0,
+    0.02,
+    -22.92
+   ],
+   "size": [
+    4.6667,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -26.35,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.4333,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_hatch",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -24.5,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -21.05,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -17.0,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -14.1,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    2.2667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -26.92,
+    0.02,
+    -15.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    2.2653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -13.08,
+    0.02,
+    -20.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    2.2653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -13.08,
+    0.02,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.2653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -13.08,
+    0.02,
+    -11.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    2.4,
+    2.2653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.0,
+    6.42,
+    -15.5
+   ],
+   "size": [
+    4.66,
+    1.0,
+    4.9933
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffc38a",
+   "energy": 0.6,
+   "locked": true,
+   "pos": [
+    -23.5,
+    5.82,
+    -19.25
+   ],
+   "power": 13,
+   "range": 8.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffc38a",
+   "energy": 0.6,
+   "locked": true,
+   "pos": [
+    -23.5,
+    5.82,
+    -11.75
+   ],
+   "power": 13,
+   "range": 8.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffc38a",
+   "energy": 0.6,
+   "locked": true,
+   "pos": [
+    -16.5,
+    5.82,
+    -19.25
+   ],
+   "power": 13,
+   "range": 8.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffc38a",
+   "energy": 0.6,
+   "locked": true,
+   "pos": [
+    -16.5,
+    5.82,
+    -11.75
+   ],
+   "power": 13,
+   "range": 8.5,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffc38a",
+   "energy": 0.2,
+   "locked": true,
+   "pos": [
+    -20.0,
+    3.54,
+    -15.5
+   ],
+   "range": 9.3,
+   "type": "light"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    20.0,
+    0.02,
+    -22.92
+   ],
+   "size": [
+    4.6667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.1,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    17.0,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    21.275,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.65,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_vent",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    24.5,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.125,
+    0.02,
+    -8.08
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.5833,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    -20.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.4,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    -11.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    2.4,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.92,
+    0.02,
+    -15.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    5.0,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.0,
+    5.02,
+    -15.5
+   ],
+   "size": [
+    4.66,
+    1.0,
+    4.9933
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    4.42,
+    -19.25
+   ],
+   "power": 14,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    4.42,
+    -11.75
+   ],
+   "power": 14,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    4.42,
+    -19.25
+   ],
+   "power": 14,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    4.42,
+    -11.75
+   ],
+   "power": 14,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff1dc",
+   "energy": 0.5,
+   "locked": true,
+   "pos": [
+    20.0,
+    2.77,
+    -15.5
+   ],
+   "range": 9.3,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.35,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.4333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_hatch",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -24.5,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.8,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -21.05,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    1.5,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -17.0,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -14.1,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.7333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -22.9,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    2.7333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -17.0,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -14.1,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -26.92,
+    0.02,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.08,
+    0.02,
+    -6.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.1333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.08,
+    0.02,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.08,
+    0.02,
+    2.55
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.7667,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.08,
+    0.02,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    -13.08,
+    0.02,
+    7.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.2333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.0,
+    5.02,
+    0.0
+   ],
+   "size": [
+    4.66,
+    1.0,
+    5.3267
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    -23.5,
+    4.42,
+    -4.0
+   ],
+   "power": 15,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    -23.5,
+    4.42,
+    4.0
+   ],
+   "power": 15,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    -16.5,
+    4.42,
+    -4.0
+   ],
+   "power": 15,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    -16.5,
+    4.42,
+    4.0
+   ],
+   "power": 15,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffdcae",
+   "energy": 0.55,
+   "locked": true,
+   "pos": [
+    -20.0,
+    2.77,
+    0.0
+   ],
+   "range": 9.9,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.1,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.7333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    17.0,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    21.275,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    1.65,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_vent",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    24.5,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.5,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.125,
+    0.02,
+    -7.92
+   ],
+   "size": [
+    0.5833,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.6,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.4,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    16.0,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt_low",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    21.0,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0667,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    25.6,
+    0.02,
+    7.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9333,
+    1.8,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    -6.3
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.1333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    2.55
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.7667,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    13.08,
+    0.02,
+    7.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.2333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    26.92,
+    0.02,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    5.3333,
+    1.7987,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.0,
+    5.02,
+    0.0
+   ],
+   "size": [
+    4.66,
+    1.0,
+    5.3267
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    4.42,
+    -4.0
+   ],
+   "power": 16,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    4.42,
+    4.0
+   ],
+   "power": 16,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    4.42,
+    -4.0
+   ],
+   "power": 16,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#fff1dc",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    4.42,
+    4.0
+   ],
+   "power": 16,
+   "range": 8.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#fff1dc",
+   "energy": 0.5,
+   "locked": true,
+   "pos": [
+    20.0,
+    2.77,
+    0.0
+   ],
+   "range": 9.9,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -22.9,
+    0.02,
+    8.08
+   ],
+   "size": [
+    2.7333,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -17.0,
+    0.02,
+    8.08
+   ],
+   "size": [
+    1.2,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -14.1,
+    0.02,
+    8.08
+   ],
+   "size": [
+    0.7333,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -20.0,
+    0.02,
+    21.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    4.6667,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -26.92,
+    0.02,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    4.6667,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.08,
+    0.02,
+    10.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.7333,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.08,
+    0.02,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.08,
+    0.02,
+    17.825
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.6833,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_vent",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.08,
+    0.02,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.08,
+    0.02,
+    21.175
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.55,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.0,
+    4.02,
+    15.0
+   ],
+   "size": [
+    4.66,
+    1.0,
+    4.66
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -23.5,
+    3.42,
+    11.5
+   ],
+   "power": 17,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -23.5,
+    3.42,
+    18.5
+   ],
+   "power": 17,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -16.5,
+    3.42,
+    11.5
+   ],
+   "power": 17,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.1,
+   "locked": true,
+   "pos": [
+    -16.5,
+    3.42,
+    18.5
+   ],
+   "power": 17,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffdcae",
+   "energy": 0.5,
+   "locked": true,
+   "pos": [
+    -20.0,
+    2.22,
+    15.0
+   ],
+   "range": 8.7,
+   "type": "light"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    13.6,
+    0.02,
+    8.08
+   ],
+   "size": [
+    0.4,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.0,
+    0.02,
+    8.08
+   ],
+   "size": [
+    1.2,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_belt_low",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    21.0,
+    0.02,
+    8.08
+   ],
+   "size": [
+    1.0667,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    25.6,
+    0.02,
+    8.08
+   ],
+   "size": [
+    0.9333,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    20.0,
+    0.02,
+    21.92
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    4.6667,
+    1.4667,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    13.08,
+    0.02,
+    12.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    2.7333,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_door",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    13.08,
+    0.02,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wall",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    13.08,
+    0.02,
+    20.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_window",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    26.92,
+    0.02,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    4.6667,
+    1.4653,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_ceiling",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.0,
+    4.02,
+    15.0
+   ],
+   "size": [
+    4.66,
+    1.0,
+    4.66
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    3.42,
+    11.5
+   ],
+   "power": 18,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    16.5,
+    3.42,
+    18.5
+   ],
+   "power": 18,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    3.42,
+    11.5
+   ],
+   "power": 18,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "angle": 62.0,
+   "color": "#ffdcae",
+   "energy": 1.0,
+   "locked": true,
+   "pos": [
+    23.5,
+    3.42,
+    18.5
+   ],
+   "power": 18,
+   "range": 7.0,
+   "rot": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "spot": true,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffdcae",
+   "energy": 0.45,
+   "locked": true,
+   "pos": [
+    20.0,
+    2.22,
+    15.0
+   ],
+   "range": 8.7,
+   "type": "light"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.6,
+    1.12,
+    2.835
+   ],
+   "power": 11,
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.835,
+    1.12,
+    7.9
+   ],
+   "power": 12,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -13.165,
+    1.12,
+    -14.8
+   ],
+   "power": 13,
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.165,
+    1.12,
+    -14.8
+   ],
+   "power": 14,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.6,
+    1.12,
+    -7.835
+   ],
+   "power": 15,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.6,
+    1.12,
+    -7.835
+   ],
+   "power": 16,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.6,
+    1.12,
+    8.165
+   ],
+   "power": 17,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    13.165,
+    1.12,
+    15.8
+   ],
+   "power": 18,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    0.0,
+    -0.08,
+    -10.0
+   ],
+   "size": [
+    26.0,
+    0.1,
+    26.0
+   ],
+   "style": 1,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 10,
+   "pos": [
+    0.0,
+    -0.08,
+    12.5
+   ],
+   "size": [
+    26.0,
+    0.1,
+    19.0
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 11,
+   "pos": [
+    -20.0,
+    -0.08,
+    -15.5
+   ],
+   "size": [
+    14.0,
+    0.1,
+    15.0
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    20.0,
+    -0.08,
+    -15.5
+   ],
+   "size": [
+    14.0,
+    0.1,
+    15.0
+   ],
+   "style": 1,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -20.0,
+    -0.08,
+    0.0
+   ],
+   "size": [
+    14.0,
+    0.1,
+    16.0
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    20.0,
+    -0.08,
+    0.0
+   ],
+   "size": [
+    14.0,
+    0.1,
+    16.0
+   ],
+   "style": 1,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 61,
+   "pos": [
+    -20.0,
+    -0.08,
+    15.0
+   ],
+   "size": [
+    14.0,
+    0.1,
+    14.0
+   ],
+   "style": 5,
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 10,
+   "pos": [
+    20.0,
+    -0.08,
+    15.0
+   ],
+   "size": [
+    14.0,
+    0.1,
+    14.0
+   ],
+   "type": "ground"
+  },
+  {
+   "kind": "hw_press",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -13.2
+   ],
+   "power": 9,
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a3c",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    0.0,
+    3.22,
+    -13.2
+   ],
+   "range": 4.0,
+   "type": "light"
+  },
+  {
+   "kind": "conveyor_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -13.2
+   ],
+   "power": 1,
+   "size": [
+    1.3448,
+    1.0,
+    2.087
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "conveyor_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    -1.6
+   ],
+   "power": 2,
+   "size": [
+    3.4138,
+    1.0,
+    0.7826
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "conveyor_belt",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    0.02,
+    8.0
+   ],
+   "power": 3,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.7759,
+    1.0,
+    0.7826
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    3.72,
+    -21.85
+   ],
+   "size": [
+    7.2,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    3.72,
+    1.821
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    3.6,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.0,
+    3.72,
+    1.821
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0667,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.0,
+    3.72,
+    1.821
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0667,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.7,
+    3.72,
+    1.821
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    9.7,
+    3.72,
+    1.821
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.7333,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -11.85,
+    3.72,
+    -21.85
+   ],
+   "size": [
+    0.7,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.85,
+    3.72,
+    -21.85
+   ],
+   "size": [
+    0.7,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -11.85,
+    3.72,
+    1.821
+   ],
+   "size": [
+    0.7,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.85,
+    3.72,
+    1.821
+   ],
+   "size": [
+    0.7,
+    1.0,
+    0.9282
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.85,
+    3.72,
+    -4.65
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    3.6333,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -11.85,
+    3.72,
+    -10.85
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.85,
+    3.72,
+    -12.05
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.3,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -11.85,
+    3.72,
+    -13.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.4667,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.85,
+    3.72,
+    -16.15
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -11.85,
+    3.72,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.85,
+    3.72,
+    -19.65
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.7667,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.85,
+    3.72,
+    -17.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9333,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    11.85,
+    3.72,
+    -14.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.0667,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    11.85,
+    3.72,
+    -5.85
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    4.4333,
+    1.0,
+    0.9545
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.1,
+    3.72,
+    -13.2
+   ],
+   "size": [
+    2.4667,
+    1.0,
+    0.6364
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_catwalk",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.1,
+    3.72,
+    -13.2
+   ],
+   "size": [
+    2.4667,
+    1.0,
+    0.6364
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_stair",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.2,
+    0.02,
+    -8.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_stair",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.2,
+    0.02,
+    -17.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    7.62,
+    -6.0
+   ],
+   "size": [
+    4.2667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -12.46,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    12.46,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -10.773,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -8.08,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -5.387,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -2.693,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    0.0,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    2.693,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    5.387,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    8.08,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    10.773,
+    10.44,
+    -6.0
+   ],
+   "size": [
+    0.05,
+    3.12,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "kind": "power_lever_floor_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    0.02,
+    -7.4
+   ],
+   "power": 9,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_floor_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    0.02,
+    -7.4
+   ],
+   "power": 1,
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.6,
+    1.12,
+    2.835
+   ],
+   "power": 2,
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    7.64,
+    2.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 9,
+   "pos": [
+    0.0,
+    1.52,
+    2.845
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -12.845,
+    2.97,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    12.845,
+    2.97,
+    -17.06
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -7.0,
+    2.97,
+    2.845
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    7.0,
+    2.97,
+    2.845
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.785,
+    2.44,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.785,
+    2.44,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    1.6,
+    0.82,
+    -22.84
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -3.47,
+    1.02,
+    2.84
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -9.7,
+    0.02,
+    -13.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    9.55,
+    0.02,
+    -10.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_pot",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -24.6,
+    0.02,
+    -20.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_pot",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -19.6,
+    0.02,
+    -20.8
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_pot",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -25.2,
+    0.02,
+    -14.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a3c",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -24.6,
+    2.7,
+    -20.6
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff9a3c",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -19.6,
+    2.7,
+    -20.8
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff9a3c",
+   "energy": 3.4,
+   "locked": true,
+   "pos": [
+    -25.2,
+    2.7,
+    -14.2
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -17.0,
+    2.97,
+    -8.155
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wheel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.2,
+    0.02,
+    -22.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wheel",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    20.0,
+    0.02,
+    -22.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wheel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    23.8,
+    0.02,
+    -22.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wheel",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.2,
+    0.02,
+    -18.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_wheel",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    26.2,
+    0.02,
+    -12.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    17.0,
+    2.97,
+    -8.155
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -26.2,
+    0.02,
+    3.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.3,
+    0.02,
+    3.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -20.4,
+    0.02,
+    3.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "mu_crates",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -24.5,
+    0.02,
+    -4.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -17.0,
+    2.97,
+    -7.845
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -17.0,
+    2.97,
+    7.845
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.155,
+    2.97,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    -13.16,
+    1.02,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "power_lever_wall_modern",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.5,
+    1.12,
+    7.835
+   ],
+   "power": 3,
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    17.0,
+    2.97,
+    -7.845
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    16.0,
+    2.97,
+    7.845
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    13.155,
+    2.97,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    13.16,
+    1.02,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    25.6,
+    1.02,
+    7.84
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    -20.0,
+    0.14,
+    15.0
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    22.0,
+    0.14,
+    17.4
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -20.0,
+    2.97,
+    8.155
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -26.845,
+    2.02,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -17.0,
+    2.97,
+    8.155
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    -13.155,
+    2.97,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "mu_doors",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.02,
+    21.825
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    4.32,
+    14.0
+   ],
+   "size": [
+    4.2667,
+    1.0,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -12.46,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    12.46,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -10.773,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -8.08,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -5.387,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    -2.693,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    0.0,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    2.693,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    5.387,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    8.08,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "color": "#2e3238",
+   "locked": true,
+   "pos": [
+    10.773,
+    6.19,
+    14.0
+   ],
+   "size": [
+    0.05,
+    1.22,
+    0.05
+   ],
+   "type": "cylinder"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -8.2,
+    0.02,
+    10.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -5.1,
+    0.02,
+    10.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    5.1,
+    0.02,
+    10.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    8.2,
+    0.02,
+    10.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -7.6,
+    0.02,
+    15.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    7.6,
+    0.02,
+    15.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "mu_crates",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.02,
+    6.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 11,
+   "pos": [
+    0.0,
+    3.52,
+    21.785
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 7,
+   "pos": [
+    -12.845,
+    2.97,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    12.845,
+    2.97,
+    5.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 8,
+   "pos": [
+    -12.845,
+    2.97,
+    15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 6,
+   "pos": [
+    12.845,
+    2.97,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    15.95,
+    0.02,
+    21.36
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wd_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    24.3,
+    0.02,
+    11.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 4,
+   "pos": [
+    16.0,
+    2.97,
+    8.155
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    13.155,
+    2.97,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hw_sign",
+   "locked": true,
+   "look": 10,
+   "pos": [
+    25.6,
+    1.02,
+    8.16
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "pos": [
+    20.6,
+    0.03,
+    -15.4
+   ],
+   "type": "shrine"
+  },
+  {
+   "pos": [
+    0.0,
+    4.774,
+    -22.3
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    4.02,
+    -22.35
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.95,
+    4.02,
+    -22.35
+   ],
+   "prop": "furniture/chair_C",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    4.02,
+    -22.5
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.3,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.6,
+    4.02,
+    -22.5
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "scale": 1.3,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.45,
+    4.02,
+    -6.6
+   ],
+   "prop": "tool_box",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.36,
+    4.02,
+    -7.5
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    4.02,
+    -8.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    4.02,
+    -7.55
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    4.02,
+    -5.9
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.71,
+    2.665,
+    -13.74
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.56,
+    2.665,
+    -10.94
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.21,
+    2.665,
+    4.54
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.31,
+    2.665,
+    2.86
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.41,
+    2.665,
+    4.34
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.94,
+    2.665,
+    10.39
+   ],
+   "prop": "city/box_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.94,
+    2.665,
+    10.39
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.69,
+    2.665,
+    21.37
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.21,
+    2.665,
+    21.37
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    181.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.29,
+    2.665,
+    10.86
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.69,
+    1.865,
+    -12.26
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.69,
+    1.865,
+    -13.74
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.54,
+    1.865,
+    -11.28
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    269.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.56,
+    1.865,
+    -10.6
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.19,
+    1.865,
+    4.54
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.29,
+    1.865,
+    4.34
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.29,
+    1.865,
+    2.86
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.39,
+    1.865,
+    3.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.41,
+    1.865,
+    2.52
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.36,
+    1.865,
+    10.41
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.36,
+    1.865,
+    10.41
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.84,
+    1.865,
+    10.41
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.86,
+    1.865,
+    15.61
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.86,
+    1.865,
+    15.61
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.69,
+    1.865,
+    21.35
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    179.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.31,
+    1.865,
+    12.34
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.31,
+    1.865,
+    10.86
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.7,
+    1.065,
+    -12.26
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.7,
+    1.065,
+    -13.74
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.55,
+    1.065,
+    -10.94
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    271.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.55,
+    1.065,
+    -9.8
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    269.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.54,
+    1.065,
+    -9.12
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.065,
+    4.54
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    1.065,
+    3.06
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    1.065,
+    4.34
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    1.065,
+    3.2
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.29,
+    1.065,
+    2.52
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    1.065,
+    4.34
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    1.065,
+    2.86
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.94,
+    1.065,
+    10.4
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.46,
+    1.065,
+    10.4
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.18,
+    1.065,
+    10.4
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.5,
+    1.065,
+    10.41
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.84,
+    1.065,
+    10.4
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.12,
+    1.065,
+    10.4
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.8,
+    1.065,
+    10.41
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.34,
+    1.065,
+    15.6
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.86,
+    1.065,
+    15.6
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.34,
+    1.065,
+    15.6
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    359.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.03,
+    1.065,
+    21.36
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    181.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.35,
+    1.065,
+    21.35
+   ],
+   "prop": "pool_ducky_devil",
+   "rot": [
+    0.0,
+    179.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.21,
+    1.065,
+    21.36
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    179.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.3,
+    1.065,
+    12.34
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.3,
+    1.065,
+    11.2
+   ],
+   "prop": "pool_ducky_devil",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.31,
+    1.065,
+    10.52
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.35,
+    0.924,
+    -20.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.55,
+    0.924,
+    -5.95
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    13.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.924,
+    -6.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.2,
+    0.924,
+    -20.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.25,
+    0.924,
+    -12.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    98.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.924,
+    -8.75
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.3,
+    0.924,
+    2.25
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.3,
+    0.924,
+    2.3
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    101.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.7,
+    0.924,
+    -0.95
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.7,
+    0.924,
+    -0.95
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.95,
+    0.924,
+    21.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.0,
+    0.924,
+    21.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    99.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.0,
+    0.924,
+    21.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.2,
+    0.924,
+    10.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    98.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.55,
+    0.924,
+    17.5
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.924,
+    18.7
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.5,
+    0.924,
+    18.75
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.35,
+    0.924,
+    18.75
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.55,
+    0.924,
+    21.25
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.7,
+    0.864,
+    -22.2
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.9,
+    0.864,
+    -22.2
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.3,
+    0.864,
+    -11.95
+   ],
+   "prop": "tool_drill",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.3,
+    0.864,
+    -11.2
+   ],
+   "prop": "tool_nails",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.35,
+    0.864,
+    -13.2
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.55,
+    0.864,
+    -13.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.864,
+    -5.3
+   ],
+   "prop": "furniture/lamp_table",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.864,
+    -5.3
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.48,
+    0.864,
+    -5.3
+   ],
+   "prop": "furniture/lamp_table",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.2,
+    0.864,
+    -5.3
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.1,
+    0.864,
+    -2.1
+   ],
+   "prop": "furniture/lamp_table",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.68,
+    0.864,
+    -2.1
+   ],
+   "prop": "band_tambourine",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.14,
+    0.864,
+    -2.1
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.55,
+    0.864,
+    -2.1
+   ],
+   "prop": "donut_tower",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.35,
+    0.864,
+    -2.1
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.48,
+    0.864,
+    1.1
+   ],
+   "prop": "furniture/lamp_table",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.28,
+    0.864,
+    1.1
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.35,
+    0.864,
+    21.35
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.15,
+    0.864,
+    21.35
+   ],
+   "prop": "tool_nails",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.65,
+    0.819,
+    21.25
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.35,
+    0.818,
+    -6.0
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    102.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.818,
+    -7.3
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    99.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.818,
+    -6.25
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.818,
+    2.65
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.95,
+    0.818,
+    21.2
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.2,
+    0.818,
+    21.2
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.3,
+    0.818,
+    18.8
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.9,
+    0.774,
+    -4.3
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.0,
+    0.774,
+    -3.95
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    18.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.7,
+    0.774,
+    -4.5
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.7,
+    0.774,
+    -4.1
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.774,
+    -4.4
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.12,
+    0.774,
+    -4.1
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.1,
+    0.774,
+    -22.3
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.9,
+    0.774,
+    -22.3
+   ],
+   "prop": "tool_chisel_roll",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.35,
+    0.774,
+    -15.6
+   ],
+   "prop": "beach_towels",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.5,
+    0.774,
+    -8.62
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.25,
+    0.774,
+    -8.62
+   ],
+   "prop": "party_disco_ball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.05,
+    0.774,
+    -8.62
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.51,
+    0.774,
+    -8.6
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.97,
+    0.774,
+    -8.62
+   ],
+   "prop": "restaurant/papertowel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.8,
+    0.774,
+    -13.3
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.75,
+    0.774,
+    -12.5
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.85,
+    0.774,
+    -11.8
+   ],
+   "prop": "beach_towels",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.5,
+    0.774,
+    -18.9
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.1,
+    0.774,
+    -18.7
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.85,
+    0.774,
+    -18.95
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.774,
+    -7.3
+   ],
+   "prop": "printer_hp",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.774,
+    -6.55
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.774,
+    10.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.774,
+    10.95
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.774,
+    12.55
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.774,
+    11.85
+   ],
+   "prop": "flower_vase_roses",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.0,
+    0.774,
+    13.8
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.1,
+    0.774,
+    13.75
+   ],
+   "prop": "tool_tape",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.65,
+    0.774,
+    14.25
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.65,
+    0.774,
+    13.75
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    0.774,
+    14.35
+   ],
+   "prop": "tool_tape",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.95,
+    0.774,
+    14.0
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    0.774,
+    15.5
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    0.625,
+    -9.2
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.476,
+    0.625,
+    -9.2
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.691,
+    0.625,
+    -10.241
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    42.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.808,
+    0.625,
+    -14.424
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    107.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.147,
+    0.625,
+    -17.032
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    163.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.063,
+    0.625,
+    -17.2
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.501,
+    0.625,
+    -16.908
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    202.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.801,
+    0.625,
+    -14.447
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    251.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.709,
+    0.625,
+    -10.257
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    317.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.5,
+    0.625,
+    -0.6
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.452,
+    0.625,
+    -0.6
+   ],
+   "prop": "crate",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.596,
+    0.625,
+    -0.6
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.744,
+    0.625,
+    -0.6
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.191,
+    0.625,
+    -0.618
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.151,
+    0.625,
+    -2.6
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.103,
+    0.625,
+    -2.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.945,
+    0.625,
+    -2.6
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.093,
+    0.625,
+    -2.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.625,
+    9.5
+   ],
+   "prop": "pool_ducky_angel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.913,
+    0.625,
+    4.892
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "rot": [
+    0.0,
+    114.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    0.625,
+    6.2
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.024,
+    0.625,
+    10.919
+   ],
+   "prop": "pool_ducky_yellow",
+   "rot": [
+    0.0,
+    282.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.468,
+    -19.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.468,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.65,
+    0.468,
+    -22.3
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.4,
+    0.468,
+    -17.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.95,
+    0.468,
+    12.55
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    355.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.3,
+    0.399,
+    9.75
+   ],
+   "prop": "sport_racket_bag",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.399,
+    18.25
+   ],
+   "prop": "books",
+   "rot": [
+    0.0,
+    14.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.4,
+    0.399,
+    18.25
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.9,
+    0.399,
+    10.4
+   ],
+   "prop": "beach_towels",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.71,
+    0.265,
+    -12.26
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.71,
+    0.265,
+    -13.74
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.56,
+    0.265,
+    -11.28
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.55,
+    0.265,
+    -10.6
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    271.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.56,
+    0.265,
+    -9.46
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    271.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.21,
+    0.265,
+    4.88
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.265,
+    4.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.21,
+    0.265,
+    3.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.265,
+    2.72
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.31,
+    0.265,
+    4.34
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.31,
+    0.265,
+    2.86
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.41,
+    0.265,
+    4.34
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.41,
+    0.265,
+    3.2
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.265,
+    2.52
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    89.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.28,
+    0.265,
+    10.39
+   ],
+   "prop": "crate",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.265,
+    10.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.36,
+    0.265,
+    10.39
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.36,
+    0.265,
+    10.39
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.94,
+    0.265,
+    10.39
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.34,
+    0.265,
+    15.59
+   ],
+   "prop": "crate",
+   "scale": 0.7,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.52,
+    0.265,
+    15.59
+   ],
+   "prop": "halo_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.2,
+    0.265,
+    15.6
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.69,
+    0.265,
+    21.37
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.21,
+    0.265,
+    21.37
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    181.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.29,
+    0.265,
+    12.34
+   ],
+   "prop": "pumpkin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.29,
+    0.265,
+    10.86
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.1,
+    0.254,
+    12.35
+   ],
+   "prop": "pool_ring_candy",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.95,
+    0.244,
+    -22.2
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    17.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.0,
+    0.244,
+    -22.3
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    77.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.25,
+    0.244,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    37.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.244,
+    -19.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    22.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.3,
+    0.244,
+    -19.45
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    87.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.244,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.65,
+    0.244,
+    -22.3
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    57.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.72,
+    0.244,
+    -21.35
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    117.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.4,
+    0.244,
+    -17.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.45,
+    0.244,
+    -17.75
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    107.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.244,
+    -13.0
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    42.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.95,
+    0.244,
+    12.55
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    7.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.85,
+    0.244,
+    12.5
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    67.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.25,
+    0.244,
+    21.2
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.4,
+    0.02,
+    -4.22
+   ],
+   "prop": "furniture/table_medium_long",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.02,
+    -4.22
+   ],
+   "prop": "furniture/table_medium_long",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.02,
+    -14.6
+   ],
+   "prop": "tool_anvil",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    0.02,
+    -11.4
+   ],
+   "prop": "tool_anvil",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.0,
+    0.02,
+    -13.2
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.9,
+    0.02,
+    -8.62
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.5,
+    0.02,
+    -8.62
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.8,
+    0.02,
+    -12.6
+   ],
+   "prop": "furniture/table_medium_long",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.02,
+    -18.9
+   ],
+   "prop": "furniture/table_medium_long",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.02,
+    -5.3
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.98,
+    0.02,
+    -5.3
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.6,
+    0.02,
+    -2.1
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.98,
+    0.02,
+    -2.1
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.98,
+    0.02,
+    1.1
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.02,
+    8.45
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.38,
+    0.02,
+    8.45
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.56,
+    0.02,
+    8.45
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.02,
+    8.45
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.08,
+    0.02,
+    8.45
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.55,
+    0.02,
+    18.05
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.55,
+    0.02,
+    18.87
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.55,
+    0.02,
+    20.51
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.55,
+    0.02,
+    21.33
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    11.46
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.48,
+    0.02,
+    11.46
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.66,
+    0.02,
+    11.46
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.02,
+    11.46
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.3,
+    0.02,
+    11.95
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.66,
+    0.02,
+    11.95
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.84,
+    0.02,
+    11.95
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.0,
+    0.02,
+    11.95
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    0.02,
+    19.38
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.18,
+    0.02,
+    19.38
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.54,
+    0.02,
+    19.38
+   ],
+   "prop": "halo_locker",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    0.02,
+    19.87
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.36,
+    0.02,
+    19.87
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.54,
+    0.02,
+    19.87
+   ],
+   "prop": "halo_locker",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.02,
+    14.0
+   ],
+   "prop": "furniture/table_medium_long",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    0.02,
+    14.0
+   ],
+   "prop": "furniture/table_medium_long",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.1,
+    0.02,
+    17.4
+   ],
+   "prop": "furniture/couch",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.95,
+    0.02,
+    -22.2
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.0,
+    0.02,
+    -22.3
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.5,
+    0.02,
+    -21.35
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.25,
+    0.02,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.02,
+    -22.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.35,
+    0.02,
+    -20.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.55,
+    0.02,
+    -5.95
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.4,
+    0.02,
+    -6.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.35,
+    0.02,
+    -6.0
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.4,
+    0.02,
+    -19.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.3,
+    0.02,
+    -19.45
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.2,
+    0.02,
+    -20.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.25,
+    0.02,
+    -12.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.25,
+    0.02,
+    -11.5
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.02,
+    -22.2
+   ],
+   "prop": "med_workbench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.2,
+    0.02,
+    -21.35
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.2,
+    0.02,
+    -22.3
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.95,
+    0.02,
+    -22.32
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.45,
+    0.02,
+    -22.3
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.25,
+    0.02,
+    -21.55
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.2,
+    0.02,
+    -22.25
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.45,
+    0.02,
+    -5.95
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.4,
+    0.02,
+    -6.15
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.43,
+    0.02,
+    -6.2
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.9,
+    0.02,
+    -5.24
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.3,
+    0.02,
+    -11.3
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.45,
+    0.02,
+    -11.05
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.2,
+    0.02,
+    -15.1
+   ],
+   "prop": "tool_box",
+   "rot": [
+    0.0,
+    32.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.3,
+    0.02,
+    -11.7
+   ],
+   "prop": "med_workbench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.35,
+    0.02,
+    -10.1
+   ],
+   "prop": "tool_grindstone",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    0.02,
+    -8.9
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.25,
+    0.02,
+    -7.6
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.25,
+    0.02,
+    -5.7
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.55,
+    0.02,
+    -14.4
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    0.02,
+    2.35
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    0.02,
+    2.35
+   ],
+   "prop": "town_bin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.35,
+    0.02,
+    2.45
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.4,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    0.02,
+    2.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.2,
+    0.02,
+    2.2
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.35,
+    0.02,
+    2.35
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.45,
+    0.02,
+    2.35
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.85,
+    0.02,
+    -4.2
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.85,
+    0.02,
+    -4.2
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.0,
+    0.02,
+    -20.2
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.35,
+    0.02,
+    -20.3
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.25,
+    0.02,
+    -20.35
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.02,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.65,
+    0.02,
+    -22.3
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.72,
+    0.02,
+    -21.35
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    110.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.02,
+    -21.4
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.02,
+    -22.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.4,
+    0.02,
+    -17.6
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.45,
+    0.02,
+    -17.75
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.02,
+    -13.0
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    35.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.02,
+    -12.1
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.02,
+    -8.75
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.85,
+    0.02,
+    -10.1
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.02,
+    -8.9
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.4,
+    0.02,
+    -19.5
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.42,
+    0.02,
+    -18.85
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.42,
+    0.02,
+    -18.1
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    85.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.3,
+    0.02,
+    -17.05
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.3,
+    0.02,
+    -16.1
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.2,
+    0.02,
+    -9.8
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.4,
+    0.02,
+    -8.55
+   ],
+   "prop": "tool_tongs_rack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.05,
+    0.02,
+    -8.5
+   ],
+   "prop": "tool_box_medieval",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.5,
+    0.02,
+    -8.65
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.05,
+    0.02,
+    -15.4
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.45,
+    0.02,
+    -10.95
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    110.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.5,
+    0.02,
+    -13.7
+   ],
+   "prop": "tool_hammer_smith",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.02,
+    -11.2
+   ],
+   "prop": "tool_tongs",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.55,
+    0.02,
+    -13.5
+   ],
+   "prop": "tool_bellows",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.0,
+    0.02,
+    -12.35
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    0.02,
+    -17.3
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.02,
+    -21.3
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    0.02,
+    -21.3
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.7,
+    0.02,
+    -21.3
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.3,
+    0.02,
+    -18.6
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.2,
+    0.02,
+    -12.5
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.1,
+    0.02,
+    -22.3
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.9,
+    0.02,
+    -22.3
+   ],
+   "prop": "furniture/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.35,
+    0.02,
+    -15.6
+   ],
+   "prop": "furniture/cabinet_small",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.02,
+    -22.35
+   ],
+   "prop": "med_bucket",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.5,
+    0.02,
+    -22.35
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    0.02,
+    -21.5
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.7,
+    0.02,
+    -19.9
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.55,
+    0.02,
+    -20.9
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -13.7
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -12.98
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.02,
+    -11.55
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -10.83
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.33,
+    0.02,
+    -13.35
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -9.9
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -9.05
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.35,
+    0.02,
+    -9.95
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    0.02,
+    -8.75
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.65,
+    0.02,
+    -12.6
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.2,
+    0.02,
+    -17.75
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.6,
+    0.02,
+    -11.1
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.02,
+    -11.1
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.3,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.3,
+    0.02,
+    2.25
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.3,
+    0.02,
+    2.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.2,
+    0.02,
+    3.3
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.7,
+    0.02,
+    -0.95
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    356.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.7,
+    0.02,
+    -0.95
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.02,
+    -7.3
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.02,
+    -6.25
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.25,
+    0.02,
+    3.2
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.65,
+    0.02,
+    0.05
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.75,
+    0.02,
+    -0.02
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.75,
+    0.02,
+    -7.4
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.75,
+    0.02,
+    -5.3
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.98,
+    0.02,
+    -7.36
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.84,
+    0.02,
+    -7.33
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.72,
+    0.02,
+    -7.36
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.42,
+    0.02,
+    -7.42
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.68,
+    0.02,
+    -7.4
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    354.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.35,
+    0.02,
+    7.42
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.3,
+    0.02,
+    7.4
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.6,
+    0.02,
+    7.55
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.8,
+    0.02,
+    7.55
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    184.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.3,
+    0.02,
+    7.55
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.15,
+    0.02,
+    7.4
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.1,
+    0.02,
+    7.4
+   ],
+   "prop": "lamp",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.02,
+    7.32
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.78,
+    0.02,
+    7.32
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.65,
+    0.02,
+    -4.54
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.03,
+    0.02,
+    -4.54
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.65,
+    0.02,
+    -1.34
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.03,
+    0.02,
+    -1.34
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.03,
+    0.02,
+    1.86
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.02,
+    -6.95
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.05,
+    0.02,
+    -7.6
+   ],
+   "prop": "bookcase_tall_modern",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.12,
+    0.02,
+    -7.6
+   ],
+   "prop": "bookcase_tall_modern",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.26,
+    0.02,
+    -7.6
+   ],
+   "prop": "bookcase_tall_modern",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    -5.4
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.4,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.02,
+    2.15
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.62,
+    0.02,
+    2.87
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.0,
+    0.02,
+    2.5
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.72,
+    0.02,
+    2.55
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.3,
+    0.02,
+    3.25
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.38,
+    0.02,
+    5.0
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.4,
+    0.02,
+    3.6
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.38,
+    0.02,
+    6.5
+   ],
+   "prop": "town_bin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.02,
+    2.65
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.1,
+    0.02,
+    9.75
+   ],
+   "prop": "halloween/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.0,
+    0.02,
+    18.25
+   ],
+   "prop": "halloween/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.4,
+    0.02,
+    10.4
+   ],
+   "prop": "halloween/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.0,
+    0.02,
+    11.7
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.38,
+    0.02,
+    15.0
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.4,
+    0.02,
+    13.55
+   ],
+   "prop": "flower_pot_geraniums",
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.4,
+    0.02,
+    16.45
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.6,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.02,
+    10.6
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.02,
+    12.2
+   ],
+   "prop": "furniture/cabinet_medium",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.65,
+    0.02,
+    9.3
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.02,
+    17.75
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.62,
+    0.02,
+    21.35
+   ],
+   "prop": "yard_umbrella_yellow",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.5,
+    0.02,
+    21.5
+   ],
+   "prop": "beach_basket",
+   "rot": [
+    0.0,
+    183.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.3,
+    0.02,
+    21.3
+   ],
+   "prop": "sport_racket_bag",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.02,
+    21.5
+   ],
+   "prop": "sport_basketball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.8,
+    0.02,
+    21.4
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    186.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.95,
+    0.02,
+    21.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.0,
+    0.02,
+    21.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.95,
+    0.02,
+    21.2
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.0,
+    0.02,
+    21.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.2,
+    0.02,
+    10.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.2,
+    0.02,
+    21.2
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    87.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.55,
+    0.02,
+    17.5
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.45,
+    0.02,
+    17.45
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    92.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.02,
+    18.7
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.5,
+    0.02,
+    18.75
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    93.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.1,
+    0.02,
+    19.8
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.3,
+    0.02,
+    18.8
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.35,
+    0.02,
+    18.75
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.1,
+    0.02,
+    12.35
+   ],
+   "prop": "pool_ring_donut",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.4,
+    0.02,
+    9.0
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.2,
+    0.02,
+    10.0
+   ],
+   "prop": "weapon_shield_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.15,
+    0.02,
+    11.15
+   ],
+   "prop": "beach_ring",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    0.02,
+    12.85
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.4,
+    0.02,
+    12.85
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.3,
+    0.02,
+    18.45
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    0.02,
+    17.7
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    86.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.7,
+    0.02,
+    19.85
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    178.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.95,
+    0.02,
+    19.75
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.3,
+    0.02,
+    3.65
+   ],
+   "prop": "trash_can",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.1,
+    0.02,
+    3.6
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.38,
+    0.02,
+    3.6
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.94,
+    0.02,
+    3.62
+   ],
+   "prop": "halo_stack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.1,
+    0.02,
+    3.5
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.9,
+    0.02,
+    3.5
+   ],
+   "prop": "halo_box",
+   "rot": [
+    0.0,
+    357.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.25,
+    0.02,
+    7.8
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.25,
+    0.02,
+    8.78
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.35,
+    0.02,
+    13.2
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.55,
+    0.02,
+    14.6
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.3,
+    0.02,
+    21.35
+   ],
+   "prop": "winter_present_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.5,
+    0.02,
+    21.35
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.3,
+    0.02,
+    20.5
+   ],
+   "prop": "winter_present_round",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.95,
+    0.02,
+    12.55
+   ],
+   "prop": "halo_blank",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.85,
+    0.02,
+    12.5
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.4,
+    0.02,
+    13.4
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.25,
+    0.02,
+    21.2
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.35,
+    0.02,
+    21.25
+   ],
+   "prop": "halo_blank",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    0.02,
+    14.6
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.4,
+    0.02,
+    13.35
+   ],
+   "prop": "sport_tricycle",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.5,
+    0.02,
+    14.4
+   ],
+   "prop": "pumpkin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    8.8
+   ],
+   "prop": "fruit_pineapple_big",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.55,
+    0.02,
+    10.0
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.65,
+    0.02,
+    11.1
+   ],
+   "prop": "pumpkin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.02,
+    12.2
+   ],
+   "prop": "halo_stack",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.55,
+    0.02,
+    13.1
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.42,
+    0.02,
+    12.4
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    91.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.2,
+    0.02,
+    8.6
+   ],
+   "prop": "band_tuba",
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.25,
+    0.02,
+    8.75
+   ],
+   "prop": "pumpkin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.5,
+    0.02,
+    10.6
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.4,
+    0.02,
+    14.2
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    0.02,
+    15.45
+   ],
+   "prop": "furniture/table_small",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.3,
+    0.02,
+    19.2
+   ],
+   "prop": "furniture/lamp_standing",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    21.35
+   ],
+   "prop": "med_workbench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.02,
+    20.55
+   ],
+   "prop": "dungeon/stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.3,
+    0.02,
+    21.4
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.55,
+    0.02,
+    21.25
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.65,
+    0.02,
+    21.25
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    94.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.0,
+    0.02,
+    21.25
+   ],
+   "prop": "barrel",
+   "type": "prop"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 27.7,
+ "terrain": {},
+ "time": "day",
+ "wall_color": "#cfc4ae",
+ "weather": "clear"
+}

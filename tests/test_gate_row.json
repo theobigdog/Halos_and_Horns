@@ -15,6 +15,8 @@
 		{"type": "model", "model": "yard/privacy_gate_push", "pos": [0, 0, 0], "style": 18},
 		{"type": "model", "model": "yard/privacy_gate_push", "pos": [6, 0, 0], "style": 24},
 		{"type": "model", "model": "yard/privacy_gate_push", "pos": [12, 0, 0], "style": 3},
-		{"type": "model", "model": "yard/privacy_gate_push", "pos": [18, 0, 0], "style": 9}
+		{"type": "model", "model": "yard/privacy_gate_push", "pos": [18, 0, 0], "style": 9},
+		{"type": "model", "model": "yard/privacy_gate_push", "pos": [-6, 0, 12], "style": 12},
+		{"type": "model", "model": "yard/privacy_gate_push", "pos": [6, 0, 12], "style": 12}
 	]
 }

@@ -4,7 +4,8 @@
 #        interface that much bigger, as in Settings)
 #   by itself, in an empty window (15 s for all of them; --boats=N community maps, made up for the picture):
 #        full, hover_angel|amp|demon|harbor, angel, amp, demon, card:<id>, card2:<id> (its second picture), hover:<id>,
-#        harbor, list, surprise, surprise_won, pot, guest, vote, vote_counts, vote_tie, vote_draw, vote_won
+#        harbor, harbor:<id> (the boat with that card chosen, RealmData.HARBOR_CARDS), harbor2:<id>, list, surprise, surprise_won, pot, guest, vote, vote_counts, vote_tie, vote_draw, vote_won
+#        --cards: the community maps that have a card lie in the harbor too, and surprise and the vote show them
 #   --game: inside the real game: menu, menu_map (opened from it), lobby, lobby_guest, change:<map file> (that map picked: the
 #        loading screen, and how long it took)
 #   --time: how long it takes to open, to fly to each land and back, the longest frames, the graphics memory
@@ -101,6 +102,12 @@ func _go() -> void:
 
 func _opts(what: String) -> Dictionary:
 	var maps: Array = MapData.list_maps().filter(func(m): return m["built_in"])
+	if _arg("cards", "") != "":
+		for id: String in Data.HARBOR_CARDS:
+			var its: Array = Data.HARBOR_CARDS[id]
+			var file := "user://maps/%s.json" % id
+			maps.append({"path": file, "name": its[Data.SPOT], "built_in": false, "shared": true})
+			Data.keep(file, 0, {"by": MAKERS[maps.size() % MAKERS.size()], "half": its[Data.SIZE].to_float() * 0.5, "time": "day", "weather": "clear", "pieces": 200, "shrine": true})
 	for i in int(_arg("boats", "0")):
 		var path := "user://maps/made_up_%d.json" % i
 		maps.append({"path": path, "name": NAMES[i % NAMES.size()], "built_in": false, "shared": i % 3 == 2})
@@ -173,15 +180,32 @@ func _page(what: String) -> void:
 			page.go(page._of[path]["land"])
 			await _there()
 			_point_at(page._on_screen(page.land, page._of[path]["at"].x, page._of[path]["at"].y))
-		"harbor", "list", "surprise", "pot":
+		"harbor", "harbor2":
+			if ":" in what:
+				page.pages.boat = "user://maps/%s.json" % id
+			page.show_page("harbor")
+			if what.begins_with("harbor2"):
+				page.pages._pic = 1
+				page.show_page("harbor")
+		"list", "pot":
+			page.show_page(what)
+		"surprise":
+			_table()
 			page.show_page(what)
 		"surprise_won":
+			_table()
 			page.show_page("surprise")
 			await create_timer(1.6).timeout
 			page.pages._take(1)
 	await create_timer(0.2).timeout
 	await _there()
 	await create_timer(1.6 if what == "surprise" else 0.6).timeout
+
+
+# --cards: both of them on the table, one of the game's own between them.
+func _table() -> void:
+	if _arg("cards", "") != "":
+		page.pages.dealt = ["user://maps/battleground.json", "res://maps/restless_acre.json", "user://maps/holy_haven.json"]
 
 
 func _vote(what: String) -> void:
@@ -191,6 +215,8 @@ func _vote(what: String) -> void:
 		cards.append([p, MapData._name_in(p), ""])
 	if what == "vote":
 		cards[1] = ["", "Barrel Boulevard", "Pip"]
+	if _arg("cards", "") != "":   # (as a guest is sent them)
+		cards = [["", Data.HARBOR_CARDS["battleground"][Data.SPOT], "Pip"], cards[0], ["", Data.HARBOR_CARDS["holy_haven"][Data.SPOT], "Juno"]]
 	on.next_round.left = 24.0 if what != "vote_counts" else 13.6
 	var s = load("res://scripts/vote_screen.gd").open(on, root, cards, [0, 0, 0])
 	on.vote_screen = s

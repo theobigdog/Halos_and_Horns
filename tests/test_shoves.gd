@@ -328,7 +328,10 @@ func _in_the_way() -> void:
 	check(gone[0][1] > 0.1 and absf(gone[0][1] - gone[1][1]) < 0.15 * gone[0][1] + 0.05 and absf(gone[0][0] - gone[1][0]) < 0.1, "slid into another prop, a player shoves it on as a real one does (%.2f m, real %.2f; himself %.2f, %.2f)" % [gone[1][1], gone[0][1], gone[1][0], gone[0][0]])
 	# past somebody: a real one slides through people, so nobody stops him either, nor pushes him off where he lies
 	await hide_as("books", Vector3(-20, 0, 0))
-	var other := bot("crate", Vector3(-17.9, 0, 0.3))
+	var other: Node3D = load("res://scripts/remote_player.gd").new()   # (somebody in a body of their own)
+	main.add_child(other)
+	other.apply_state(Vector3(-17.9, 0, 0.3), 0.0, "", "angel")
+	await frames(3)
 	var p0: Vector3 = player.global_position
 	main.bump(player, Vector3(5.2, 0, 0), null)
 	await frames(180)
@@ -342,6 +345,24 @@ func _in_the_way() -> void:
 	await frames(20)
 	check(player.global_position.z < -1.0 and not other in player.get_collision_exceptions(), "...he walks out as ever, and they are solid to him again")
 	await clear([other, player])
+	# ...but somebody disguised as a crate stops him where a real crate stops the real one (Dec 26: he used to slide through them)
+	var stopped := []
+	for who in 2:
+		var there: Node3D = real("crate", Vector3(-17.9, 0, -4)) if who == 0 else bot("crate", Vector3(-17.9, 0, 4))
+		var first: Node3D = player
+		if who == 0:
+			first = real("lamp", Vector3(-20, 0, -4))
+		else:
+			await hide_as("lamp", Vector3(-20, 0, 4))
+		await frames(2)
+		var f0 := drawn(first).origin
+		var t0 := drawn(there).origin
+		main.bump(first, Vector3(8.3, 0, 0), null)
+		await frames(300)
+		stopped.append([drawn(first).origin.x - f0.x, drawn(there).origin.x - t0.x])
+		await clear([there, first])
+	check(stopped[0][1] > 0.02 and absf(stopped[0][0] - stopped[1][0]) < 0.1 and absf(stopped[0][1] - stopped[1][1]) < 0.1,
+			"somebody disguised as a crate stops him as a crate stops the real one (%.2f m, real %.2f; the crate goes on %.2f, %.2f)" % [stopped[1][0], stopped[0][0], stopped[1][1], stopped[0][1]])
 	# a slope: he slides over it, and lies on it no further off it than he stood
 	await start({"size": 40, "pieces": [{"type": "block", "pos": [0, -1.2, 0], "size": [20, 2, 20], "rot": [0, 0, 12]}]})
 	var top: Vector3 = main.ground_below(Vector3(-2, 8, 0))

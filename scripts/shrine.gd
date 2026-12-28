@@ -12,6 +12,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 
 const RADIUS := 2.5           # how close you have to stand to use it
 const SWAP_TIME := 3.0        # a swap takes this long in total
+const STEP_TOP := 0.375       # m: the top of its upper step, rug and all
 
 var _crystal: Node3D
 var _pillar: MeshInstance3D
@@ -44,6 +45,15 @@ func build() -> void:
 	shape.shape = cyl
 	shape.position.y = 0.125
 	dais.add_child(shape)
+	# (and the smaller step on top of it, with its rug: only drawn till Dec 26, so all that stood or lay there was 12 cm down in it)
+	var step := CollisionShape3D.new()
+	var top := CylinderShape3D.new()
+	top.radius = 1.2
+	top.height = STEP_TOP
+	step.shape = top
+	step.position.y = STEP_TOP * 0.5
+	dais.add_child(step)
+	_solid_pillars(dais)
 	var dmesh := CylinderMesh.new()
 	dmesh.top_radius = 1.6
 	dmesh.bottom_radius = 1.75
@@ -385,8 +395,7 @@ func _d20(r: float) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = D20_SHADER
+	var sh: Shader = load("res://scripts/shader_ahead.gd").of(D20_SHADER)
 	mat.shader = sh
 	mi.material_override = mat
 	n.add_child(mi)
@@ -504,6 +513,57 @@ func _cyl(top: float, bottom: float, h: float, sides := 24) -> CylinderMesh:
 	return c
 
 
+# Where the foot of each of its four pillars stands, on the lower step: 0 and 2 the angels', 1 and 3 the demons'.
+static func pillar_at(k: int) -> Vector3:
+	var a := TAU * k / 4.0 + PI / 4.0
+	return Vector3(cos(a), 0, sin(a)) * 1.45 + Vector3(0, 0.25, 0)
+
+
+# The pillars, solid as they are drawn (Ted, Dec 27: they could be walked through): foot, shaft and cap, then the angels' halo (a disc
+# where it bobs) or the demons' knot and horns. Worked out from the numbers they are drawn by, never from the mesh: that is coarser
+# on Low, and every player's have to be the host's. Each shape is named after its pillar (Pillar0 to Pillar3).
+func _solid_pillars(body: StaticBody3D) -> void:
+	for k in 4:
+		for s: Array in [[0.15, 0.0, 0.11, 0.12], [0.1, 0.12, 0.08, 1.22], [0.1, 1.22, 0.13, 1.32]]:   # [radius, height] below and above
+			_hull(body, k, _ring(s[0], s[1]) + _ring(s[2], s[3]))
+		if k % 2 == 0:
+			_hull(body, k, _ring(0.135, 1.5) + _ring(0.135, 1.61))
+			continue
+		var knot := PackedVector3Array()
+		for deg: float in [-60.0, -20.0, 20.0, 60.0, 85.0]:
+			knot += _ring(0.15 * cos(deg_to_rad(deg)), 1.36 + 0.1 * sin(deg_to_rad(deg)))
+		_hull(body, k, knot)
+		for side: float in [-1.0, 1.0]:
+			for span: Vector2 in [Vector2(0.0, 0.3), Vector2(0.3, 0.6), Vector2(0.6, 0.85), Vector2(0.85, 1.0)]:   # (it bends: a piece at a time)
+				var pts := PackedVector3Array()
+				for i in 3:
+					var u := lerpf(span.x, span.y, i / 2.0)
+					var way := (_horn_path(minf(u + 0.01, 1.0)) - _horn_path(maxf(u - 0.01, 0.0))).normalized()
+					var x := way.cross(Vector3.BACK).normalized()
+					var y := way.cross(x)
+					for j in 8:
+						var p := _horn_path(u) + (x * cos(TAU * j / 8.0) + y * sin(TAU * j / 8.0)) * maxf(0.096 * pow(1.0 - u, 0.9) + 0.006, 0.02)   # (the tip a little blunter than drawn)
+						pts.append(Vector3(p.x * side, p.y, p.z))
+				_hull(body, k, pts)
+
+
+static func _ring(r: float, y: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 12:
+		out.append(Vector3(cos(TAU * i / 12.0) * r, y, sin(TAU * i / 12.0) * r))
+	return out
+
+
+func _hull(body: StaticBody3D, k: int, pts: PackedVector3Array) -> void:
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	var cs := CollisionShape3D.new()
+	cs.name = "Pillar%d_%d" % [k, body.get_child_count()]
+	cs.shape = s
+	cs.position = pillar_at(k)
+	body.add_child(cs)
+
+
 func _build_ornaments() -> void:
 	var stone := PropLib.mat(Color(0.82, 0.8, 0.76), "stone")
 	var dark := PropLib.mat(Color(0.22, 0.18, 0.2), "stone")
@@ -526,8 +586,7 @@ func _build_ornaments() -> void:
 	rq.size = Vector2(2.24, 2.24)
 	rug.mesh = rq
 	var rug_mat := ShaderMaterial.new()
-	var rug_sh := Shader.new()
-	rug_sh.code = SIGIL_SHADER
+	var rug_sh: Shader = load("res://scripts/shader_ahead.gd").of(SIGIL_SHADER)
 	rug_mat.shader = rug_sh
 	rug_mat.set_shader_parameter("detail", preload("res://scripts/graphics.gd").quality > 0)
 	rug.material_override = rug_mat
@@ -572,10 +631,8 @@ func _build_ornaments() -> void:
 	var ivory := PropLib.mat(Color(1.0, 0.96, 0.86), "marble")
 	ivory.roughness = 0.25
 	for k in 4:
-		var a := TAU * k / 4.0 + PI / 4.0
-		var at := Vector3(cos(a), 0, sin(a)) * 1.45
 		var holy := k % 2 == 0   # opposite corners match
-		var pil := at + Vector3(0, 0.25, 0)
+		var pil := pillar_at(k)
 		_put(_static, _cyl(0.11, 0.15, 0.12, 12 if holy else 8), gold if holy else dark, pil + Vector3(0, 0.06, 0))
 		_put(_static, _cyl(0.08, 0.1, 1.1, 12 if holy else 8), ivory if holy else dark, pil + Vector3(0, 0.67, 0))
 		_put(_static, _cyl(0.13, 0.1, 0.1, 12 if holy else 8), gold if holy else dark, pil + Vector3(0, 1.27, 0))
@@ -706,8 +763,7 @@ static var _horn_cache := {}
 func _horn_mat() -> ShaderMaterial:
 	if not _horn_cache.has("mat"):
 		var m := ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = HORN_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(HORN_SHADER)
 		m.shader = sh
 		_horn_cache["mat"] = m
 	return _horn_cache["mat"]

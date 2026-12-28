@@ -1,7 +1,7 @@
 # A disguise that goes over, and falls off what doesn't hold it up (Dec 25: "as a prop, you should be able to fall over
 # fairly easily if oriented top-heavy or side-heavy or whatever"; as a hay bale on a pumpkin: "I should fall right off").
 #
-# player.gd has one of these for the prop it looks like, and asks it once a physics step (_update_prop_pose). It works out
+# player.gd has one of these for the prop it looks like, and asks it once a physics step (_update_prop_pose); so has a decoy (minion.gd). It works out
 #   - how far it leans: starting, stopping, turning, landing and running into things rock it on the edge of its foot. A small
 #     rock swings back and dies away; past the point where its middle is over that edge it goes over and lies on its side.
 #     How easily comes from its own shape (assets/prop_solids.res: its center of mass, the foot it stands on), never from a list
@@ -62,6 +62,7 @@ var _kicked := Vector2.ZERO   # what our moving added to that this step
 var base := Basis()           # the way it lay before it leaned
 var going := Vector2.ZERO     # going right over, this way (ZERO: not)
 var off := false              # sliding off what doesn't hold it
+var jolts := true             # its own moving rocks it (not a decoy: only an edge does)
 var just_fell := false        # it has come down on its side since the last look
 var edge := INF               # m: how far its middle is from the edge it leans over, that way (INF: it stands on flat ground)
 
@@ -209,6 +210,43 @@ func lift(h: float) -> float:
 	return (half + edge * sin(a)) / maxf(cos(a), 0.3) - h * 0.5
 
 
+var _hangs := 0.0             # m its far side hangs down past the edge it goes over on
+
+# How far up it is drawn, turned like `b` about its middle (its height is `h`; `now`: so far): it rests on whatever part of it is lowest
+# (bumps and corners lift it as it goes over).
+func lifted(p: CharacterBody3D, b: Basis, h: float, now: float, delta: float) -> float:
+	var to := 0.0
+	if not b.is_equal_approx(Basis()):
+		var centre := Vector3(0.0, h * 0.5, 0.0)
+		var low := Vector3.INF
+		for q: Vector3 in p.hull():
+			var at := b * (q - centre) + centre
+			if at.y < low.y:
+				low = at
+		to = -low.y if low.y < INF else 0.0
+		# (over an edge it turns on that, and its far side hangs down past it; so it falls, and comes to the ground)
+		if edge != INF and busy():
+			_hangs = maxf(to - lift(h), 0.0)
+		elif p.is_on_floor() and not off:
+			_hangs = maxf(_hangs - delta * 6.0, 0.0)
+		if _hangs > 0.0:
+			_hangs = minf(_hangs, _room_under(p, Basis(Vector3.UP, p.shown_yaw()) * low))
+			to -= _hangs
+	else:
+		_hangs = 0.0
+	var ease := 1.0 if _hangs > 0.0 else minf(1.0, delta * (45.0 if busy() else 20.0))
+	return lerpf(now, to, ease) if absf(now - to) > 0.0002 else to
+
+
+# How far below its foot the ground is, under that corner of it.
+static func _room_under(p: CharacterBody3D, corner: Vector3) -> float:
+	var foot := p.global_position
+	var from := Vector3(foot.x + corner.x, foot.y + 0.1, foot.z + corner.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, p.collision_mask, p._not_us())
+	var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+	return maxf(foot.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
+
+
 # What to add to our speed for this step (world): sliding off, and its middle swinging out over its edge as it goes over.
 func push(yaw: float) -> Vector3:
 	var v := _shift + _way * _slip
@@ -220,7 +258,7 @@ func push(yaw: float) -> Vector3:
 # took it since the last step (rides.gd; anything else that moves with things on it goes the same way).
 func step(p: CharacterBody3D, delta: float, upright: bool, left_be: bool, lies: Basis, floor_moved := Vector3.ZERO) -> void:
 	just_fell = false
-	_type = p.possessed_type
+	_type = _looks_like(p)
 	var now := Vector2(p.velocity.x, p.velocity.z)
 	var dv := now - _speed
 	var went: Vector3 = p.global_position - _was - floor_moved if _known else Vector3.ZERO
@@ -260,7 +298,7 @@ func step(p: CharacterBody3D, delta: float, upright: bool, left_be: bool, lies: 
 		going = Vector2.ZERO
 		return
 	_kicked = Vector2.ZERO
-	if rocks and going == Vector2.ZERO and not off and base.y.y > 0.97:
+	if rocks and jolts and going == Vector2.ZERO and not off and base.y.y > 0.97:
 		_jolt(p, delta, _flat(inv * Vector3(dv.x, 0.0, dv.y)), _flat(inv * Vector3(before.x, 0.0, before.y)), landed, inv)
 	if busy() or off or _kicked != Vector2.ZERO:
 		_swing(p, delta)

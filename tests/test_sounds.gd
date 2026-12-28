@@ -16,6 +16,7 @@ const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const PropAnimSounds = preload("res://scripts/prop_anim_sounds.gd")
 const Stage = preload("res://scripts/tutorial_stage.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Works = preload("res://scripts/choir_works.gd")
 const DIR := "res://assets/sfx/"
 const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught"]
 # still made in code
@@ -73,6 +74,13 @@ func _files() -> void:
 			"stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
 	for t in Taunts.TAKES["angel"]["giggle"]:
 		put_together["angel_giggle_" + t] = "file(\"angel_giggle_%s\""
+	var office: GDScript = load("res://scripts/office_speaker.gd")   # (its lines stand in lists: every one it can say)
+	for t: String in office.REST + [office.DROP[1], office.PRESSED]:
+		put_together[t] = "sfx.file(words)"
+	put_together["ticket_buzz"] = "_sound(\"ticket_buzz\""
+	for says: Array in Works.SAYS:   # (the table the game picks a knocked instrument's sound from: a file that isn't in it is played by nobody)
+		for take in Works.TAKES:
+			put_together["knock_%s_%s" % [says[1], "abc"[take]]] = "file(\"knock_%s_%s\""
 	var unused := Sfx.FILES.filter(func(n): return not n in Sfx.GAME and not code.contains(put_together.get(n, "file(\"%s\")" % n)))
 	check(unused.is_empty(), "every one is played somewhere (not: %s)" % [unused])
 

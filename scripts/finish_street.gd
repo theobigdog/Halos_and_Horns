@@ -29,7 +29,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(b)
 	if not _mats.has(b):
 		var m := ShaderMaterial.new()
-		m.shader = (FK.material("x_moist") as ShaderMaterial).shader   # (the kit's one shader: nothing new to warm up)
+		m.shader = FK.shader(MODES[b])
 		m.set_shader_parameter("mode", MODES[b])
 		_mats[b] = m
 	return _mats[b]
@@ -1340,8 +1340,7 @@ void fragment() {
 static var _sack_mat: ShaderMaterial
 static func sack_material() -> Material:
 	if _sack_mat == null:
-		var sh := Shader.new()
-		sh.code = SACK_SHADER
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SACK_SHADER)
 		_sack_mat = ShaderMaterial.new()
 		_sack_mat.shader = sh
 		_sack_mat.set_shader_parameter("print_tex", load("res://assets/textures/bakery/sack.png"))
@@ -1718,16 +1717,29 @@ static func snowball(root: Node3D, r: float, drift: bool) -> void:
 				var tall := lerpf(0.1, 0.27, fore) * (1.0 + 0.45 * _nz(o * 2.6, 43))
 				var y := r * (tall * pow(f, 1.35) + 0.035 * _nz(o * lerpf(7.0, 4.5, f) + Vector3(0, f * 3.0, 0), 44) * smoothstep(0.0, 0.3, f) + 0.018 * smoothstep(0.0, 0.12, f))
 				return [Vector3(cos(a) * rr, maxf(y, 0.0) if i > 0 else 0.0, sin(a) * rr), Color(0.88, 0.93, 0.99).lerp(Color.WHITE, clampf(0.5 + 3.0 * y / r, 0.0, 1.0)), Vector2(j / 56.0, f)], true, 0.3)
-		for i in 9:   # crumbs, on it and beside it
+			var rim := func(j: int) -> Vector3:   # (and its underside, from its edge in to the ball: Dec 26)
+				var o := Vector3(cos(TAU * j / 56.0), 0, sin(TAU * j / 56.0))
+				return o * r * (0.93 + 0.07 * (0.5 + 0.5 * cos(TAU * j / 56.0 - 1.0)) + 0.06 * _nz(o * 1.7, 41 + seed) + 0.07 * _nz(o * 4.5, 42))
+			var under := Color(0.8, 0.87, 0.96)
+			FK.grp(st, 0.3)
+			for j in 56:
+				var p0: Vector3 = rim.call(j)
+				var p1: Vector3 = rim.call((j + 1) % 56)
+				var q0 := (p0.normalized() * 0.62 + Vector3(0, 0.045, 0)) * r
+				var q1 := (p1.normalized() * 0.62 + Vector3(0, 0.045, 0)) * r
+				FK.quad(st, [p0, under, Vector2.ZERO], [p1, under, Vector2.ZERO], [q1, under, Vector2.ZERO], [q0, under, Vector2.ZERO], Vector3.DOWN)
+		for i in 9:   # crumbs, on it and beside it (with no drift they stay on it: it rolls, and they went round with it. Dec 26)
 			var a := i * 2.4 + r * 9.0
 			var on := i % 3 == 0
+			if not on and not drift:
+				continue
 			var d := Vector3(cos(a), -0.1 + 0.4 * CP._h(i * 3.0), sin(a)).normalized()
 			var cr := r * (0.028 + 0.03 * CP._h(i * 7.0)) * (1.7 if drift and not on else 1.0)
 			if on:
 				_crumb(st, d * r * (1.0 + _packed(d, seed)) + Vector3(0, r * 0.82, 0), cr, i)
 			else:
-				var far := r * (lerpf(0.76, 0.9, CP._h(i * 5.0)) if drift else lerpf(0.66, 0.82, CP._h(i * 5.0)))
-				_crumb(st, Vector3(cos(a) * far, (r * 0.07 if drift else 0.0) + cr * 0.7, sin(a) * far), cr, i)
+				var far := r * lerpf(0.76, 0.9, CP._h(i * 5.0))
+				_crumb(st, Vector3(cos(a) * far, r * 0.07 + cr * 0.7, sin(a) * far), cr, i)
 		# what it picked up as it rolled: a twig, two dead leaves, blades of grass
 		var skin := func(a: float, y: float) -> Array:
 			var d := Vector3(cos(a), y, sin(a)).normalized()
@@ -1800,7 +1812,7 @@ static func _vane(st: SurfaceTool, at: Callable, rows: int, cols: int, thick: fl
 				row.append([(mid[i][j] as Vector3) + n * thick * edge * sg, c, Vector2(size.x * i / rows + absf(v) * size.y * 0.9, size.y * v)])
 			g.append(row)
 		FK.grp(st, seed)
-		_grid(st, g, sg < 0.0)
+		_grid(st, g, sg > 0.0)   # (each sheet faces out, away from the other: Dec 27, they faced each other)
 
 
 const SNOW_WOOL := {"": [Color(0.74, 0.09, 0.1), Color(0.95, 0.9, 0.8)], "angel": [Color(0.93, 0.72, 0.2), Color(0.98, 0.96, 0.91)], "demon": [Color(0.1, 0.09, 0.1), Color(0.68, 0.07, 0.06)]}
@@ -1842,10 +1854,9 @@ static func _snowman_made(variant: String) -> Dictionary:
 	var on := func(foot: float, r: float, seed: int, deep: float, o: Vector3, y: float) -> Vector3:   # (a ball's own skin, a hair under it)
 		var d := Vector3(o.x, 0, o.z) * sqrt(maxf(1.0 - pow((y - foot - r * 0.82) / r, 2.0), 0.0)) + Vector3(0, (y - foot - r * 0.82) / r, 0)
 		return Vector3(0, foot + r * 0.82, 0) + d * (r * (1.0 + _packed(d, seed, deep)) - 0.005)
-	_fillet(snow, 36, func(o: Vector3, f: float) -> Vector3:   # (snow pressed into the join, and drifted round his foot)
+	# (snow pressed into the join. It had drifted round his foot too: gone, Dec 26, a prop brings no ground along)
+	_fillet(snow, 36, func(o: Vector3, f: float) -> Vector3:
 		return on.call(0.0, 0.4, 1, 0.7, o, 0.632) if f < 0.5 else on.call(0.6, 0.29, 2, 0.6, o, 0.692), 0.021, 0.015, 3)
-	_fillet(snow, 40, func(o: Vector3, f: float) -> Vector3:
-		return o * (0.312 + 0.03 * _nz(o * 1.3, 64) + 0.025 * _nz(o * 4.0, 65)) if f < 0.5 else on.call(0.0, 0.4, 1, 0.7, o, 0.034), 0.004, 0.005, 5)
 	var head := Vector3(0, 1.02 + 0.21 * 0.82, 0)
 	var way := func(yaw: float, pitch: float) -> Vector3: return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var face := func(yaw: float, pitch: float, sink: float) -> Vector3:

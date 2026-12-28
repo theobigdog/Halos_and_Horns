@@ -62,8 +62,7 @@ static func material(part: String, look := 0) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if not _shaders.has(part):
-		var s := Shader.new()
-		s.code = {"Blades": BLADE_SHADER, "Mat": MAT_SHADER, "Fire": FIRE_SHADER}[part]
+		var s: Shader = load("res://scripts/shader_ahead.gd").of({"Blades": BLADE_SHADER, "Mat": MAT_SHADER, "Fire": FIRE_SHADER}[part])
 		_shaders[part] = s
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[part]

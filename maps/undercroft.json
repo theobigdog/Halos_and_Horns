@@ -124,14 +124,14 @@
   },
   {
    "locked": true,
-   "model": "dungeon/floor_tile_large",
+   "model": "dungeon/floor_tile_small",
    "pos": [
-    13.5,
+    12.75,
     0.0,
-    -10.5
+    -11.25
    ],
-   "repeat": 3,
-   "repeat2": 8,
+   "repeat": 5,
+   "repeat2": 16,
    "type": "model"
   },
   {
@@ -148,14 +148,14 @@
   },
   {
    "locked": true,
-   "model": "dungeon/floor_tile_large",
+   "model": "dungeon/floor_tile_small",
    "pos": [
-    21.0,
+    20.25,
     3.226,
-    10.5
+    11.25
    ],
-   "repeat": 2,
-   "repeat2": 8,
+   "repeat": 3,
+   "repeat2": 16,
    "rot": [
     180.0,
     0.0,
@@ -452,7 +452,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -467,7 +467,7 @@
    "model": "dungeon/wall_arched",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -483,7 +483,7 @@
    "look": 0,
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -498,7 +498,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -513,7 +513,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -529,7 +529,7 @@
    "look": 0,
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -544,7 +544,7 @@
    "model": "dungeon/wall_arched",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -559,7 +559,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -574,7 +574,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -590,7 +590,7 @@
    "look": 0,
    "pos": [
     9.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -605,7 +605,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -620,7 +620,7 @@
    "model": "dungeon/wall_arched",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -635,7 +635,7 @@
    "model": "dungeon/wall_arched",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -650,7 +650,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -666,7 +666,7 @@
    "look": 0,
    "pos": [
     9.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -681,7 +681,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -858,7 +858,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -13.5
    ],
    "rot": [
@@ -873,7 +873,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -888,7 +888,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -903,7 +903,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -918,7 +918,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -933,7 +933,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -948,7 +948,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -963,7 +963,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -978,7 +978,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -993,7 +993,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     13.5
    ],
    "rot": [
@@ -1008,7 +1008,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -13.5
    ],
    "rot": [
@@ -1024,7 +1024,7 @@
    "look": 0,
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -1039,7 +1039,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -1054,7 +1054,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -1070,7 +1070,7 @@
    "look": 0,
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -1086,7 +1086,7 @@
    "look": 0,
    "pos": [
     12.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -1101,7 +1101,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -1117,7 +1117,7 @@
    "look": 0,
    "pos": [
     12.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -1132,7 +1132,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -1147,7 +1147,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     13.5
    ],
    "rot": [
@@ -1212,7 +1212,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -25.5
    ],
    "rot": [
@@ -1227,7 +1227,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1242,7 +1242,7 @@
    "model": "dungeon/wall_cracked",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1257,7 +1257,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1272,7 +1272,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -13.5
    ],
    "rot": [
@@ -1287,7 +1287,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -25.5
    ],
    "rot": [
@@ -1302,7 +1302,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1318,7 +1318,7 @@
    "look": 0,
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1333,7 +1333,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1439,7 +1439,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     -25.5
    ],
    "rot": [
@@ -1454,7 +1454,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1469,7 +1469,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1484,7 +1484,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1499,7 +1499,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     -25.5
    ],
    "rot": [
@@ -1514,7 +1514,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1529,7 +1529,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1544,7 +1544,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1689,7 +1689,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1704,7 +1704,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1719,7 +1719,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1734,7 +1734,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -22.5
    ],
    "rot": [
@@ -1749,7 +1749,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -19.5
    ],
    "rot": [
@@ -1764,7 +1764,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -16.5
    ],
    "rot": [
@@ -1779,7 +1779,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -13.5
    ],
    "rot": [
@@ -1854,7 +1854,7 @@
    "model": "dungeon/wall",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -1869,7 +1869,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -1884,7 +1884,7 @@
    "model": "dungeon/wall",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -1900,7 +1900,7 @@
    "look": 0,
    "pos": [
     24.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -1915,7 +1915,7 @@
    "model": "dungeon/wall_cracked",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -1930,7 +1930,7 @@
    "model": "dungeon/wall",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -1945,7 +1945,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -1960,7 +1960,7 @@
    "model": "dungeon/wall",
    "pos": [
     24.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -1975,7 +1975,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -1990,7 +1990,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -2005,7 +2005,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -2020,7 +2020,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -2035,7 +2035,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -2050,7 +2050,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -2065,7 +2065,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -2080,7 +2080,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     19.5,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -2198,7 +2198,7 @@
    "model": "dungeon/wall_gated",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -2213,7 +2213,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -2228,7 +2228,7 @@
    "model": "dungeon/wall",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -2244,7 +2244,7 @@
    "look": 0,
    "pos": [
     16.5,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -2260,7 +2260,7 @@
    "look": 0,
    "pos": [
     16.5,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -2275,7 +2275,7 @@
    "model": "dungeon/wall",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -2290,7 +2290,7 @@
    "model": "dungeon/wall_cell_door",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -2305,7 +2305,7 @@
    "model": "dungeon/wall_gated",
    "pos": [
     16.5,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -2360,7 +2360,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -2375,7 +2375,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -2390,7 +2390,7 @@
    "model": "dungeon/wall_cracked",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -2405,7 +2405,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -2420,7 +2420,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -2435,7 +2435,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -2450,7 +2450,7 @@
    "model": "dungeon/wall_cracked",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -2465,7 +2465,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -2570,7 +2570,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     13.5
    ],
    "rot": [
@@ -2585,7 +2585,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -2600,7 +2600,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -2665,7 +2665,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -2680,7 +2680,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     12.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -2695,7 +2695,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -2710,7 +2710,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -2725,7 +2725,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     22.5
    ],
    "rot": [
@@ -2740,7 +2740,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    0.113,
+    0.11,
     25.5
    ],
    "rot": [
@@ -2755,7 +2755,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -2770,7 +2770,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -2785,7 +2785,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     22.5
    ],
    "rot": [
@@ -2800,7 +2800,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    0.113,
+    0.11,
     25.5
    ],
    "rot": [
@@ -2976,7 +2976,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     13.5
    ],
    "rot": [
@@ -2991,7 +2991,7 @@
    "model": "dungeon/wall_cracked",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -3006,7 +3006,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -3021,7 +3021,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     22.5
    ],
    "rot": [
@@ -3076,7 +3076,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     16.5
    ],
    "rot": [
@@ -3091,7 +3091,7 @@
    "model": "dungeon/wall_door",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     19.5
    ],
    "rot": [
@@ -3106,7 +3106,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    0.113,
+    0.11,
     22.5
    ],
    "rot": [
@@ -3121,7 +3121,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     4.5
    ],
    "rot": [
@@ -3136,7 +3136,7 @@
    "model": "dungeon/wall_archedwindow_gated",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     7.5
    ],
    "rot": [
@@ -3151,7 +3151,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    0.113,
+    0.11,
     10.5
    ],
    "rot": [
@@ -3166,7 +3166,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -10.5
    ],
    "rot": [
@@ -3181,7 +3181,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -7.5
    ],
    "rot": [
@@ -3196,7 +3196,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -4.5
    ],
    "rot": [
@@ -3211,7 +3211,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     -1.5
    ],
    "rot": [
@@ -3226,7 +3226,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    0.113,
+    0.11,
     1.5
    ],
    "rot": [
@@ -3291,7 +3291,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -9.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3301,7 +3301,7 @@
    "model": "dungeon/pillar",
    "pos": [
     9.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3311,7 +3311,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -9.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3321,7 +3321,7 @@
    "model": "dungeon/pillar",
    "pos": [
     9.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3331,7 +3331,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     -15.0
    ],
    "type": "model"
@@ -3341,7 +3341,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     -15.0
    ],
    "type": "model"
@@ -3351,7 +3351,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     -15.0
    ],
    "type": "model"
@@ -3361,7 +3361,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -15.0
    ],
    "type": "model"
@@ -3371,7 +3371,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     15.0
    ],
    "type": "model"
@@ -3381,7 +3381,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     15.0
    ],
    "type": "model"
@@ -3391,7 +3391,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     15.0
    ],
    "type": "model"
@@ -3401,7 +3401,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     15.0
    ],
    "type": "model"
@@ -3411,7 +3411,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3421,7 +3421,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -3431,7 +3431,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3441,7 +3441,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3451,7 +3451,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -3.0
    ],
    "type": "model"
@@ -3461,7 +3461,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -3471,7 +3471,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3481,7 +3481,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -27.0,
-    0.113,
+    0.117,
     -27.0
    ],
    "type": "model"
@@ -3491,7 +3491,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     -27.0
    ],
    "type": "model"
@@ -3501,7 +3501,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -27.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3511,7 +3511,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     -21.0
    ],
    "type": "model"
@@ -3521,7 +3521,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     -18.0
    ],
    "type": "model"
@@ -3531,7 +3531,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     -27.0
    ],
    "type": "model"
@@ -3541,7 +3541,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     -27.0
    ],
    "type": "model"
@@ -3551,7 +3551,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     -21.0
    ],
    "type": "model"
@@ -3561,7 +3561,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     -18.0
    ],
    "type": "model"
@@ -3571,7 +3571,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     -21.0
    ],
    "type": "model"
@@ -3581,7 +3581,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     -18.0
    ],
    "type": "model"
@@ -3591,7 +3591,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -21.0
    ],
    "type": "model"
@@ -3601,7 +3601,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -18.0
    ],
    "type": "model"
@@ -3611,7 +3611,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     -24.0
    ],
    "type": "model"
@@ -3621,7 +3621,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     -24.0
    ],
    "type": "model"
@@ -3631,7 +3631,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3641,7 +3641,7 @@
    "model": "dungeon/pillar",
    "pos": [
     16.5,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3651,7 +3651,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3661,7 +3661,7 @@
    "model": "dungeon/pillar",
    "pos": [
     24.0,
-    0.113,
+    0.117,
     -12.0
    ],
    "type": "model"
@@ -3671,7 +3671,7 @@
    "model": "dungeon/pillar",
    "pos": [
     24.0,
-    0.113,
+    0.117,
     -6.0
    ],
    "type": "model"
@@ -3681,7 +3681,7 @@
    "model": "dungeon/pillar",
    "pos": [
     24.0,
-    0.113,
+    0.117,
     0.0
    ],
    "type": "model"
@@ -3691,7 +3691,7 @@
    "model": "dungeon/pillar",
    "pos": [
     24.0,
-    0.113,
+    0.117,
     6.0
    ],
    "type": "model"
@@ -3701,7 +3701,7 @@
    "model": "dungeon/pillar",
    "pos": [
     24.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3711,7 +3711,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     -9.0
    ],
    "type": "model"
@@ -3721,7 +3721,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     -6.0
    ],
    "type": "model"
@@ -3731,7 +3731,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     -3.0
    ],
    "type": "model"
@@ -3741,7 +3741,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     0.0
    ],
    "type": "model"
@@ -3751,7 +3751,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -3761,7 +3761,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     6.0
    ],
    "type": "model"
@@ -3771,7 +3771,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     9.0
    ],
    "type": "model"
@@ -3781,7 +3781,7 @@
    "model": "dungeon/pillar",
    "pos": [
     19.5,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3791,7 +3791,7 @@
    "model": "dungeon/pillar",
    "pos": [
     16.5,
-    0.113,
+    0.117,
     -3.0
    ],
    "type": "model"
@@ -3801,7 +3801,7 @@
    "model": "dungeon/pillar",
    "pos": [
     16.5,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -3811,7 +3811,7 @@
    "model": "dungeon/pillar",
    "pos": [
     16.5,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3821,7 +3821,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     -6.0
    ],
    "type": "model"
@@ -3831,7 +3831,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     0.0
    ],
    "type": "model"
@@ -3841,7 +3841,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     6.0
    ],
    "type": "model"
@@ -3851,7 +3851,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3861,7 +3861,7 @@
    "model": "dungeon/pillar",
    "pos": [
     27.0,
-    0.113,
+    0.117,
     21.0
    ],
    "type": "model"
@@ -3871,7 +3871,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     21.0
    ],
    "type": "model"
@@ -3881,7 +3881,7 @@
    "model": "dungeon/pillar",
    "pos": [
     12.0,
-    0.113,
+    0.117,
     18.0
    ],
    "type": "model"
@@ -3891,7 +3891,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     18.0
    ],
    "type": "model"
@@ -3901,7 +3901,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     21.0
    ],
    "type": "model"
@@ -3911,7 +3911,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -6.0,
-    0.113,
+    0.117,
     27.0
    ],
    "type": "model"
@@ -3921,7 +3921,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     18.0
    ],
    "type": "model"
@@ -3931,7 +3931,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     21.0
    ],
    "type": "model"
@@ -3941,7 +3941,7 @@
    "model": "dungeon/pillar",
    "pos": [
     6.0,
-    0.113,
+    0.117,
     27.0
    ],
    "type": "model"
@@ -3951,7 +3951,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     18.0
    ],
    "type": "model"
@@ -3961,7 +3961,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     21.0
    ],
    "type": "model"
@@ -3971,7 +3971,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -24.0,
-    0.113,
+    0.117,
     12.0
    ],
    "type": "model"
@@ -3981,7 +3981,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -24.0,
-    0.113,
+    0.117,
     24.0
    ],
    "type": "model"
@@ -3991,7 +3991,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -12.0,
-    0.113,
+    0.117,
     24.0
    ],
    "type": "model"
@@ -4001,7 +4001,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -24.0,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -4011,7 +4011,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -27.0,
-    0.113,
+    0.117,
     3.0
    ],
    "type": "model"
@@ -5635,7 +5635,7 @@
    "model": "dungeon/wall",
    "pos": [
     -27.0,
-    3.093,
+    3.09,
     -12.75
    ],
    "repeat": 10,
@@ -5672,7 +5672,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    3.093,
+    3.09,
     14.25
    ],
    "repeat": 28,
@@ -5709,7 +5709,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    3.093,
+    3.09,
     -15.75
    ],
    "repeat": 8,
@@ -5730,7 +5730,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    3.093,
+    3.09,
     -15.75
    ],
    "repeat": 8,
@@ -5847,7 +5847,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    3.093,
+    3.09,
     14.25
    ],
    "repeat": 26,
@@ -5884,7 +5884,7 @@
    "model": "dungeon/wall",
    "pos": [
     27.0,
-    3.093,
+    3.09,
     -12.75
    ],
    "repeat": 8,
@@ -5921,7 +5921,7 @@
    "model": "dungeon/wall",
    "pos": [
     16.5,
-    3.093,
+    3.09,
     11.25
    ],
    "repeat": 16,
@@ -5942,7 +5942,7 @@
    "model": "dungeon/wall",
    "pos": [
     19.5,
-    3.093,
+    3.09,
     11.25
    ],
    "repeat": 16,
@@ -6011,7 +6011,7 @@
    "model": "dungeon/wall",
    "pos": [
     -6.0,
-    3.093,
+    3.09,
     26.25
    ],
    "repeat": 8,
@@ -6032,7 +6032,7 @@
    "model": "dungeon/wall",
    "pos": [
     6.0,
-    3.093,
+    3.09,
     26.25
    ],
    "repeat": 8,
@@ -6133,7 +6133,7 @@
    "model": "dungeon/wall",
    "pos": [
     -12.0,
-    3.093,
+    3.09,
     20.25
    ],
    "repeat": 2,
@@ -6154,7 +6154,7 @@
    "model": "dungeon/wall",
    "pos": [
     12.0,
-    3.093,
+    3.09,
     20.25
    ],
    "repeat": 2,
@@ -6175,7 +6175,7 @@
    "model": "dungeon/wall",
    "pos": [
     -24.0,
-    3.093,
+    3.09,
     11.25
    ],
    "repeat": 6,
@@ -6260,7 +6260,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.28,
-    3.093,
+    3.09,
     11.25
    ],
    "repeat": 16,
@@ -6281,7 +6281,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.28,
-    3.093,
+    3.09,
     11.25
    ],
    "repeat": 16,
@@ -6662,7 +6662,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    6.093,
+    6.09,
     10.8
    ],
    "repeat": 10,
@@ -6683,7 +6683,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    6.093,
+    6.09,
     10.8
    ],
    "repeat": 10,
@@ -7508,7 +7508,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     -10.5
    ],
    "rot": [
@@ -7523,7 +7523,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     -7.5
    ],
    "rot": [
@@ -7538,7 +7538,7 @@
    "model": "dungeon/wall_archedwindow_gated",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     -4.5
    ],
    "rot": [
@@ -7553,7 +7553,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     -1.5
    ],
    "rot": [
@@ -7568,7 +7568,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     1.5
    ],
    "rot": [
@@ -7583,7 +7583,7 @@
    "model": "dungeon/wall_archedwindow_gated",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     4.5
    ],
    "rot": [
@@ -7598,7 +7598,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     7.5
    ],
    "rot": [
@@ -7613,7 +7613,7 @@
    "model": "dungeon/wall",
    "pos": [
     -9.0,
-    3.113,
+    3.11,
     10.5
    ],
    "rot": [
@@ -7628,7 +7628,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     -10.5
    ],
    "rot": [
@@ -7643,7 +7643,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     -7.5
    ],
    "rot": [
@@ -7658,7 +7658,7 @@
    "model": "dungeon/wall_archedwindow_gated",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     -4.5
    ],
    "rot": [
@@ -7673,7 +7673,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     -1.5
    ],
    "rot": [
@@ -7688,7 +7688,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     1.5
    ],
    "rot": [
@@ -7703,7 +7703,7 @@
    "model": "dungeon/wall_archedwindow_gated",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     4.5
    ],
    "rot": [
@@ -7718,7 +7718,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     7.5
    ],
    "rot": [
@@ -7733,7 +7733,7 @@
    "model": "dungeon/wall",
    "pos": [
     9.0,
-    3.113,
+    3.11,
     10.5
    ],
    "rot": [
@@ -8058,7 +8058,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -9.0,
-    3.113,
+    3.117,
     -12.0
    ],
    "type": "model"
@@ -8068,7 +8068,7 @@
    "model": "dungeon/pillar",
    "pos": [
     9.0,
-    3.113,
+    3.117,
     -12.0
    ],
    "type": "model"
@@ -8078,7 +8078,7 @@
    "model": "dungeon/pillar",
    "pos": [
     -9.0,
-    3.113,
+    3.117,
     12.0
    ],
    "type": "model"
@@ -8088,7 +8088,7 @@
    "model": "dungeon/pillar",
    "pos": [
     9.0,
-    3.113,
+    3.117,
     12.0
    ],
    "type": "model"
@@ -11628,6 +11628,11 @@
     0.113,
     19.2
    ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
    "type": "model"
   },
   {
@@ -11638,15 +11643,25 @@
     0.113,
     19.2
    ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
    "type": "model"
   },
   {
    "locked": true,
    "model": "dungeon/bed_decorated",
    "pos": [
-    21.4,
+    20.56,
     0.113,
     19.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
    ],
    "type": "model"
   },
@@ -11657,6 +11672,11 @@
     24.4,
     0.113,
     19.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
    ],
    "type": "model"
   },

@@ -1,15 +1,18 @@
 # Testing only (tests/test_gate_net.sh, --gate-probe): what the bots of that match do at the gates of tests/test_gate_row.json,
 # by the round's own clock, and what each game sees the gates do.
 #   Ben, a demon who joined, hides as a crate; the host knocks him and a real crate into a gate each, the same way at the same
-#   moment; he stands behind a gate as a real one stands behind another, and the host opens both; he walks into a gate; and he
-#   asks the host for one he is nowhere near. Cal, an angel who joined, walks into one in the hunt. One stands open round a
+#   moment; he stands behind a gate as a real one stands behind another, and the host opens both; he walks into a gate; he
+#   asks the host for one he is nowhere near; and the host knocks his minion, a crate, into one as he did the real crate, while
+#   he is far from it himself; before that, another of his walks through one, with him far off. Cal, an angel who joined, walks into one in the hunt. One stands open round a
 #   crate from the start: that is what somebody who joins later must find.
 extends RefCounted
 
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 
-const GATES := {"real": -6.0, "disguise": 0.0, "real-behind": -12.0, "disguise-behind": 6.0, "walked": 12.0, "far": 18.0, "held": -18.0}
+const GATES := {"real": -6.0, "disguise": 0.0, "real-behind": -12.0, "disguise-behind": 6.0, "walked": 12.0, "far": 18.0, "held": -18.0, "decoy": -6.0, "strolled": 6.0}
+const DECOY_Z := 12.0        # (that one stands by itself)
 const HIDE := 36.0
+const HUNT := 16.0           # (as test_gate_net.sh starts it: a guest isn't told how long the hunt was to be)
 
 var main
 var _done := {}
@@ -26,7 +29,7 @@ func _once(what: String, now: bool) -> bool:
 
 
 func gate(n: String) -> Node:
-	return DoorLeaf.find(main.get_tree(), Vector3(GATES[n], 0, 0))
+	return DoorLeaf.find(main.get_tree(), Vector3(GATES[n], 0, DECOY_Z if n in ["decoy", "strolled"] else 0.0))
 
 
 # Walk toward there. True once we are.
@@ -54,7 +57,7 @@ func _stand(p, what: String, at: Vector3) -> void:
 func step(p) -> void:
 	p.test_input = {}
 	var hunting: bool = main.state == main.State.HUNTING
-	var t: float = HIDE - main.time_left if not hunting else HIDE + main.net.hunt_time - main.time_left
+	var t: float = HIDE - main.time_left if not hunting else HIDE + HUNT - main.time_left
 	_watch(t)
 	if _once("slid", t > 11.0):
 		print("gate-slid real crate to %.2f, disguise to %.2f" % [_crate_z(true), _crate_z(false)])
@@ -79,6 +82,14 @@ func step(p) -> void:
 		if _once("behind", t > 19.0):
 			for n: String in ["real-behind", "disguise-behind"]:
 				gate(n).worked(Vector3(GATES[n], 0, -3))
+		if _once("strolled off", t > 40.5):   # (the one that walked goes, before Ben sends out the next)
+			for owner: int in main.net.minions.keys():
+				main.net._minion_gone(owner, true)
+		if _once("knock the decoy", t > 43.0):
+			for owner: int in main.net.minions:
+				var m: Dictionary = main.net.minions[owner]
+				print("gate-probe: knocked the decoy, %.1f m from whoever sent it" % (m["pos"] as Vector3).distance_to(main.net.peers[owner]["pos"]))
+				main.bump(main.net.remotes[m["eid"]], Vector3(0, 0, -12.0) * load("res://scripts/prop_library.gd").shove_mass("crate"), null)
 	elif main.role == "demon":
 		if _once("hide", t > 2.0):
 			p.force_possess("crate")
@@ -95,6 +106,20 @@ func step(p) -> void:
 		if _once("ask", t > 31.0):
 			print("gate-probe: asking for one %.1f m off" % p.global_position.distance_to(Vector3(GATES["far"], 0, 0)))
 			main.net.on_local_swing(gate("far").key())
+		if _once("stroller", t > 37.0):
+			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(GATES["strolled"] + 0.1, 0.05, DECOY_Z + 2.4), load("res://scripts/prop_library.gd").type_names().find("crate"))
+			p.minion._fidget_timer = INF
+			p.minion._hop_timer = INF
+			p.minion.rotation.y = 0.0
+		if _once("strolls", t > 37.8) and is_instance_valid(p.minion):
+			print("gate-probe: his minion walks, %.1f m from him" % p.global_position.distance_to(p.minion.global_position))
+			p.minion.walk_to(Vector3(GATES["strolled"] + 0.1, 0, DECOY_Z - 4.0))
+		if _once("strolled through", t > 40.2) and is_instance_valid(p.minion):
+			print("gate-probe: his minion got to %.1f" % (p.minion.global_position.z - DECOY_Z))
+		if _once("decoy", t > 41.0):
+			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(GATES["decoy"] + 0.1, 0.05, DECOY_Z + 1.3), load("res://scripts/prop_library.gd").type_names().find("crate"))
+			p.minion._fidget_timer = INF
+			p.minion.rotation.y = 0.0
 	elif hunting and main.name_edit.text == "Cal":
 		if _done.has("round") or _to(p, Vector3(GATES["walked"], 0, 2.6), 0.4):
 			_done["round"] = true

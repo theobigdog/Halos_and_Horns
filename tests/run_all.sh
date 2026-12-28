@@ -36,9 +36,9 @@ SUM="$OUT/summary.txt"; : > "$SUM"
 rm -rf "$OUT/claims"; mkdir "$OUT/claims"
 
 # These time things by the real clock, so they can't run faster than it (--fixed-fps 60 does the physics as fast as the PC can).
-REAL_TIME=" skills power portals ride_props ride_gait worn_and_shrunk band music map_vote "
+REAL_TIME=" skills power portals ride_props ride_gait movers_seen worn_and_shrunk band music map_vote even_pictures ball_floor thuds jingle_seen shove_seen "
 # These start several copies of the game: one at a time, or they fight over the PC. (:relay = the same through a local relay)
-NET_LANE="maps building multiplayer multiplayer:relay fall_net fall_net:relay next_round next_round:relay map_vote_net map_vote_net:relay stack_net stack_net:relay still wedged_net shove_net shove_net:relay gate_net gate_net:relay water_net water_net:relay comeback comeback:relay updater"
+NET_LANE="maps building multiplayer multiplayer:relay fall_net fall_net:relay next_round next_round:relay map_vote_net map_vote_net:relay stack_net stack_net:relay still wedged_net shove_net shove_net:relay gate_net gate_net:relay prop_tell_net prop_tell_net:relay twin_props_net twin_props_net:relay water_net water_net:relay movers_net movers_net:relay decks_net decks_net:relay comeback comeback:relay updater decoy_net decoy_net:relay"
 
 jobs_all() {   # every suite, the longest first (by the seconds in pass_counts.txt; an unknown one counts as long)
 	{
@@ -75,6 +75,7 @@ run_job() {
 			*.sh:relay) RELAY=1 exec bash "tests/test_${job%.sh:relay}.sh";;
 			*.sh) exec bash "tests/test_${job%.sh}.sh";;
 			*) case "$REAL_TIME" in *" $job "*) fast="";; *) fast="--fixed-fps 60";; esac
+				[ "$job" = stairs_smooth ] && fast="--fixed-fps 144"   # (more pictures than physics steps, or there is nothing to smooth)
 				exec "$GODOT" --headless $fast -s "res://tests/test_$job.gd";;
 		esac
 	) > "$log" 2>&1 &

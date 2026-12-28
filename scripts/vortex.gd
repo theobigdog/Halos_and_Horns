@@ -21,6 +21,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 
 var caught := false        # set before adding to the tree (the state at the start)
 var ground_y := NAN        # world height of the ground under the centre (main.gd sets it)
+var dropped := Callable()  # ...and what is to be done with each prop it has let go of at the end: dropped.call(prop)
 
 var _age := 0.0
 var _travel := 0.0         # how far the streaks have travelled (speeds up as it tightens)
@@ -331,7 +332,10 @@ func _finish_props() -> void:
 	_move_props(_dur())
 	for p in _pulls:
 		if p[0] != null:
+			var prop: Node3D = p[0]
 			_let_go(p)
+			if dropped.is_valid():
+				dropped.call(prop)
 
 
 func _exit_tree() -> void:
@@ -345,8 +349,7 @@ func _exit_tree() -> void:
 
 func _mat(name: String) -> ShaderMaterial:
 	if not _shaders.has(name):
-		var sh := Shader.new()
-		sh.code = _code(name)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(_code(name))
 		_shaders[name] = sh
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[name]

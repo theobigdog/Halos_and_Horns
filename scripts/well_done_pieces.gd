@@ -30,8 +30,9 @@ const SIZES := {
 }
 const LOOKS := {
 	"wd_wall": ["Kitchen: gray tile", "Dining room: walnut and damask", "Freezer: frosted panels", "Storeroom: limewashed brick"],
-	"wd_opening": ["Doorway, kitchen", "Doorway, dining room", "Doorway, freezer (its door open)", "Doorway, storeroom",
-			"Low hatch, kitchen", "Low hatch, dining room", "Low hatch, freezer", "Low hatch, storeroom"],
+	"wd_opening": ["Doorway, kitchen", "Doorway, dining room", "Doorway, freezer", "Doorway, storeroom",
+			"Low hatch, kitchen", "Low hatch, dining room", "Low hatch, freezer", "Low hatch, storeroom", "Doorway, kitchen, to a walk-in freezer (its door open)",
+			"Doorway, kitchen, to a walk-in freezer (its door folded back)"],
 	"wd_ceiling": ["Pressed copper", "Walnut coffers", "Frosted panels", "Boards on joists"],
 	"wd_oven": ["Glowing", "Glowing, bread on the runners", "Cooling down"],
 	"wd_rack": ["Timber", "Steel", "Steel, frosted"],
@@ -39,7 +40,8 @@ const LOOKS := {
 	"wd_stage": ["Red velvet", "Violet velvet"],
 }
 const FITTED := ["wd_wall", "wd_opening", "wd_ceiling", "wd_rack"]   # (made again at their size)
-const KEPT := 80                                                    # sizes other than 1 kept ready
+const KEPT := 160                                                   # sizes other than 1 kept ready: more than any one map has (Well Done: 124), for
+                                                                    # map_cache.gd misses a new one that pushes an old one out
 
 static var _cache := {}
 static var _sized := []
@@ -286,14 +288,13 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 	match kind:
 		"wd_wall": return [_box(-d.x * 0.5, d.x * 0.5, 0.0, d.y, -ht, ht)] + ([_box(-d.x * 0.5, d.x * 0.5, Shapes.PLATE_RAIL - 0.04, Shapes.PLATE_RAIL + 0.1, ht, ht + 0.28)] if look == 0 and d.y > Shapes.PLATE_RAIL + 0.9 else [])
 		"wd_opening":
-			var o: Rect2 = Shapes.hole(d.x, d.y, look >= 4)
+			var o: Rect2 = Shapes.hole(d.x, d.y, Shapes.is_hatch(look))
 			var out := [_box(-d.x * 0.5, o.position.x, 0.0, d.y, -ht, ht), _box(o.end.x, d.x * 0.5, 0.0, d.y, -ht, ht), _box(o.position.x, o.end.x, o.end.y, d.y, -ht, ht)]
-			if look == 2:   # the cold store's door
-				var w := minf(o.size.x - 0.06, 1.7)
-				var h := o.size.y - 0.05
-				var b := Basis(Vector3.UP, deg_to_rad(-94.0))
-				out.append(_turned(Vector3(-o.size.x * 0.5 + 0.02, 0.03, ht + 0.12) + b * Vector3(w * 0.5, h * 0.5, 0.0), Vector3(w, h, 0.15), b))
-			elif look >= 4:   # its slide, run up over it
+			if look >= Shapes.WALK_IN:   # the cold store's door
+				for e: Array in Shapes.cold_leaves(o, look == Shapes.WALK_IN_BACK):
+					var at: Transform3D = e[0]
+					out.append(_turned(at * Vector3(e[1] * (e[2] + e[3]) * 0.5, e[4] * 0.5, -0.06), Vector3(e[3] - e[2], e[4], 0.14), at.basis))
+			elif Shapes.is_hatch(look):   # its slide, run up over it
 				out.append(_box(-o.size.x * 0.5 - 0.03, o.size.x * 0.5 + 0.03, o.end.y + 0.02, o.end.y + 0.98, ht, ht + 0.08))
 			return out
 		"wd_ceiling":

@@ -27,7 +27,9 @@ class Guest extends Node3D:
 	func worn_outfits() -> Dictionary: return outfits
 	func in_online_round() -> bool: return false
 	func map_pending() -> bool: return false
-	func load_map(m) -> void: map_data = m
+	func take_map(m, _text, then) -> void:
+		map_data = m
+		then.call()
 	func online_next_round(kind, seconds, names, loading) -> void: told.append([kind, seconds, names, loading])
 	func online_vote_open(_c, _n) -> void: pass
 	func online_vote_count(_n) -> void: pass
@@ -143,10 +145,17 @@ func _run() -> void:
 	await _screen()
 	await _start()
 	await _looks()
+	await _pings()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	for g in guests:
 		g.net.leave()
 	quit(1 if failures > 0 else 0)
+
+
+# Everybody's ping, for the host's log (net_game.gd _note_pings).
+func _pings() -> void:
+	var rec := {"name": "Ben", "pings": [4, 1000, 180, 400]}
+	check(net._pings_said(rec) == "Ben 250 ms (180 to 400)" and net._pings_said(rec) == "", "pings: the average, the lowest and the highest, said once")
 
 
 func _timer() -> void:
@@ -159,10 +168,17 @@ func _timer() -> void:
 	await pause(0.3)
 	check(not net.peers.values().any(func(r): return r.get("ready", false)), "...and nothing to be ready for")
 
+	net._note_pings()
+	check(not net.peers.values().any(func(r): return r.has("pings")), "no pings are kept in the lobby")
 	net.start_round()
 	await pause(0.2)
 	check(net.phase == "hiding" and kind() == 0, "none during a round")
+	net._note_pings()
+	var kept: Array = net.peers.values().filter(func(r): return r.has("pings")).map(func(r): return r["name"])
+	kept.sort()
+	check(kept == ["Ben", "Cal"], "in a round every guest's ping is kept, and not the host's (%s)" % ", ".join(kept))
 	net.host_stop_round()
+	check(not net.peers.values().any(func(r): return r.has("pings")), "...and written out when the round is stopped: the next one starts afresh")
 	await wait_for(func(): return kind() == 1)
 	var left: float = main.next_round.seconds_left()
 	check(kind() == 1 and left > 28.0 and left <= 30.0, "a round over, three in the lobby: the countdown starts (%.1f s)" % left)

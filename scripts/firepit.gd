@@ -123,8 +123,7 @@ static func material(bucket: String) -> Material:
 		return FK.material(bucket)
 	if not _mats.has(bucket):
 		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = SHADER
+			_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("mode", MODES[bucket])

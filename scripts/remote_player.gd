@@ -13,6 +13,9 @@ const Bodies = preload("res://scripts/bodies.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
+const Rides = preload("res://scripts/rides.gd")
+const KnockHeard = preload("res://scripts/knock_heard.gd")
+const ShoveSeen = preload("res://scripts/shove_seen.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
 var role := ""
@@ -46,7 +49,7 @@ var _has_state := false
 const INTERP_DELAY := 0.1
 const EXTRAPOLATE := 0.1      # s: nothing newer yet, carry on the way it was going for at most this long
 const EXTRAPOLATE_ACCEL := 30.0   # m/s^2: at most this much of a turn or a fall's speeding up carries on with it
-var _snaps := []          # [time it was true there (their clock), position, yaw, a disguise's roll or tip], oldest first
+var _snaps := []          # [time it was true there (their clock), position, yaw, a disguise's roll or tip, when they rode there (-1: not), on what (_by_now)], oldest first
 var _off := 0.0           # our clock minus theirs, as near as we can tell
 var _off_set := false
 var _off_shown := 0.0     # ...and the one the slide uses: it eases to _off (a sudden change of _off, when an update
@@ -144,12 +147,14 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var unseen_for := 0.0      # s: ...to the angels, and we are on their side: we see them, but nothing may stop at them (door_leaf.gd unseen)
 var _vanished_at := -INF
 const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
 
 func vanish(seconds := 7.0) -> void:
 	_vanished = true
+	_forget_going()
 	_vanish_left = seconds
 	_vanished_at = _here()
 	if _aura:
@@ -162,6 +167,8 @@ func vanish(seconds := 7.0) -> void:
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
+	else:
+		_let_us_by(true)
 
 
 static func _here() -> float:
@@ -169,7 +176,8 @@ static func _here() -> float:
 
 
 # `at`: when this was true, by the sender's clock (net_game.tick_time()); -1: not known (timed as it arrives).
-func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, at := -1.0) -> void:
+# `ride_at`: they stood there on a belt or in a cabin at this moment, Rides.host_now() (-1: they don't ride). See _by_now.
+func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, at := -1.0, ride_at := -1.0) -> void:
 	if _vanished and not snap:
 		if new_role == role and _here() - _vanished_at < VANISH_LATE:
 			return   # (it would show them again, standing where they vanished, till the time is up)
@@ -178,6 +186,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 	_target_pos = pos
 	_target_yaw = yaw
 	var here := _here()
+	_told_at = here
 	if at >= 0.0:
 		var lag := here - at
 		if not _off_set:
@@ -199,6 +208,8 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		var jump := _snaps.is_empty() or (_snaps[-1][1] as Vector3).distance_to(pos) > maxf(3.0, 40.0 * (at - float(_snaps[-1][0])))
 		if not _has_state or jump:
 			_snaps.clear()
+			_forget_going()
+			_rides_by = -1.0
 			global_position = pos
 			rotation.y = yaw
 			if _visual:
@@ -208,9 +219,9 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 				_shape.disabled = false
 				visible = true
 		if not _snaps.is_empty() and absf(at - float(_snaps[-1][0])) <= 0.0001:
-			_snaps[-1] = [at, pos, yaw, _pose_to]   # (the same moment again: the newer word on it)
+			_snaps[-1] = [at, pos, yaw, _pose_to, ride_at, null]   # (the same moment again: the newer word on it)
 		else:
-			_snaps.append([at, pos, yaw, _pose_to])   # (set_pose, next, says if it has turned since)
+			_snaps.append([at, pos, yaw, _pose_to, ride_at, null])   # (set_pose, next, says if it has turned since)
 		while _snaps.size() > 20:
 			_snaps.pop_front()
 	if snap:
@@ -222,6 +233,8 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		form = new_form
 		role = new_role
 		_rebuild()
+	if snap:
+		_body_rides()
 
 
 # Host: this demon was caught while invisible. It's an angel now, and angels are never hidden.
@@ -239,6 +252,19 @@ func _unvanish() -> void:
 		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
+	_let_us_by(false)
+
+
+# The host's copy keeps its body (hits are judged by it), but an angel who hosts walks and looks right through it, as every other
+# angel does (Dec 27: they bumped into somebody who wasn't to be seen).
+func _let_us_by(on: bool) -> void:
+	if snap and net != null and is_instance_valid(net.main.player):
+		net.main.player.let_by(self, on)
+
+
+func _exit_tree() -> void:
+	if _vanished:
+		_let_us_by(false)
 
 
 func _rebuild() -> void:
@@ -254,6 +280,10 @@ func _rebuild() -> void:
 		if is_instance_valid(_visual):
 			_visual.queue_free()
 	_visual = null
+	if _heard != null:
+		_heard.end()
+		_heard = null
+	_forget_going()
 	if role == "":
 		return
 	var h: float
@@ -281,7 +311,10 @@ func _rebuild() -> void:
 	_pose_to = Transform3D.IDENTITY
 	for s: Array in _snaps:
 		s[3] = _pose_to   # (how the last look lay isn't how this one does)
+		s[5] = null
 	add_child(_visual)
+	if form != "":
+		PropLib.corners(form, _visual, _built)   # (for _on_the_ground, now that it is as it was built: not first asked in the middle of a bounce)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
 	_nameplate.text = player_name
@@ -305,13 +338,137 @@ func _on_body_ready(v: Node3D) -> void:
 	_visual.visible = not _vanished
 
 
+# The moment the picture now being made shows. The clock itself is read when our turn comes in a picture, later by however long
+# the physics step before it took: 5 ms of that was a runner 3 cm to and fro (Dec 26; as darkhouse.gd shown()).
+const CLOCK_EASE := 0.5      # of what it is off by, a second
+const CLOCK_JUMP := 0.06     # s off: set at once
+static var _moment := -1.0e9
+static var _moment_in := -1
+
+static func _picture(delta: float) -> float:
+	if Engine.get_process_frames() != _moment_in:
+		_moment_in = Engine.get_process_frames()
+		_moment += delta
+		var off := _here() - _moment
+		_moment += off if absf(off) > CLOCK_JUMP else off * minf(CLOCK_EASE * delta, 1.0)
+	return _moment
+
+
+# ---- On a belt, or in a cabin of the big wheel (Dec 25: rides.gd) ----
+# The goods beside them go by the clock, so they are where they are now; a player is drawn as they were a moment ago, 10 to 30 cm of
+# belt behind: that would give a disguise away. So each update is taken on by the belt from its moment to now, as far as the walls let
+# that body, and only what they do by themselves is a moment old.
+const RIDES_IN := 0.25       # s it takes to go over to that as they step on, and back as they step off (a first guess)
+var _rides_by := -1.0        # how far over to it they are, 0..1; -1: not drawn yet since they turned up
+var _taken := Vector3.ZERO   # how much further it has them now...
+var _taken_turn := 0.0       # ...and turned
+
+
+# An update, taken on to now ([]: they stood on nothing that goes anywhere).
+func _by_now(s: Array) -> Array:
+	if s[4] < 0.0:
+		return []
+	if s[5] == null or not (s[5].is_empty() or (is_instance_valid(s[5][0]) and s[5][0].is_inside_tree())):
+		var solid := Rides.box_of(form, PropLib.lying((s[3] as Transform3D).basis)) if form != "" else Bodies.solid(role, _crouched())
+		s[5] = Rides.aboard(get_tree(), Transform3D(Basis(Vector3.UP, s[2]), s[1]), solid[0], solid[1], s[4])
+	if s[5].is_empty():
+		return []
+	var xf := Rides.aboard_now(s[5], _till_it_went(s, Rides.host_now()) if form != "" else Rides.host_now())
+	return [s[0], xf.origin, s[2] + wrapf(xf.basis.get_euler().y - s[2], -PI, PI), s[3]]
+
+
+# They look like a thing that stood on goods, and those are gone on this screen, before word comes that they fall (Dec 26: the belt under them
+# took them on till then, up to 0.3 m through the air, where a real one falls straight down). They go no further than they were as it went.
+var _it_went := -1.0         # when, by the host's clock (-1: it is there)
+
+func _till_it_went(s: Array, t: float) -> float:
+	var r: Node3D = s[5][0]
+	var seat: Dictionary = s[5][1]
+	if seat.has("on"):
+		if Rides.goods(get_tree(), instance_from_id(seat["on"])).is_empty():
+			if _it_went < 0.0:
+				_it_went = t
+			seat["till"] = minf(seat["till"], r.own(_it_went))
+		elif s[4] > _it_went:
+			_it_went = -1.0
+	elif _it_went >= 0.0:
+		if not r.on_its_floor(s[1], s[4]):
+			return minf(t, maxf(_it_went, s[4]))
+		if s[4] > _it_went:
+			_it_went = -1.0
+	return t
+
+
+# Does a wall hold them up there, as far as we have heard?
+func ride_waits() -> bool:
+	if _snaps.is_empty() or _by_now(_snaps[-1]).is_empty():
+		return false
+	var on: Array = _snaps[-1][5]
+	return on[0].waited(on[1], on[0].own(Rides.host_now())) >= 0.0
+
+
+# To whoever stands on them: a prop that rides, as a real one is (Rides.goods). In their own body nobody can stand on them.
+func ridden_as_goods() -> Array:
+	if form == "" or _snaps.is_empty() or _by_now(_snaps[-1]).is_empty():
+		return []
+	var on: Array = _snaps[-1][5]
+	on[1]["from"] = on[0].own(on[2])
+	return [on[0], on[0]._part_of(on[1]), get_instance_id(), on[1]]
+
+
+func _crouched() -> bool:
+	return is_instance_valid(_visual) and _visual.get("crouching") == true
+
+
+# Host: the body itself, which hits are judged on, is where it is now as well.
+func _body_rides() -> void:
+	var to := _by_now(_snaps[-1]) if not _snaps.is_empty() else []
+	if not to.is_empty():
+		global_position = to[1]
+		rotation.y = to[2]
+
+
+# As _smoothed, and taken on by what they ride.
+func _shown(delta: float) -> Array:
+	var rt := _picture(delta) - _off_shown - INTERP_DELAY
+	_drawn_at = rt
+	var sm := _between(_snaps, rt)
+	var i := _snaps.size() - 1
+	while i > 0 and rt < float(_snaps[i - 1][0]):
+		i -= 1
+	var b := _by_now(_snaps[i])
+	var a := _by_now(_snaps[i - 1]) if i > 0 else b
+	if not b.is_empty() and not a.is_empty():
+		var with := [a, b] if i > 0 else [b]
+		if i > 1:
+			var c := _by_now(_snaps[i - 2])
+			if not c.is_empty():
+				with.push_front(c)
+		var to := _between(with, rt)
+		_taken = to[0] - sm[0]
+		_taken_turn = wrapf(to[1] - sm[1], -PI, PI)
+	elif not b.is_empty() or not a.is_empty():   # (just on it, or just off)
+		var at: Array = _snaps[i] if a.is_empty() else _snaps[i - 1]
+		var to := b if a.is_empty() else a
+		_taken = to[1] - at[1]
+		_taken_turn = wrapf(to[2] - at[2], -PI, PI)
+	var on := 0.0 if b.is_empty() else 1.0
+	_rides_by = on if _rides_by < 0.0 else move_toward(_rides_by, on, delta / RIDES_IN)
+	if _rides_by <= 0.0:
+		return sm
+	return [sm[0] + _taken * _rides_by, sm[1] + _taken_turn * _rides_by, sm[2]]
+
+
 # Where this player was INTERP_DELAY seconds ago (by their clock), between the two updates around then.
-func _smoothed() -> Array:
-	var rt := _here() - _off_shown - INTERP_DELAY
-	if _snaps.size() == 1 or rt <= _snaps[0][0]:
-		return [_snaps[0][1], _snaps[0][2], _snaps[0][3]]
-	var a: Array = _snaps[-2]
-	var b: Array = _snaps[-1]
+func _smoothed(moment := -1.0) -> Array:
+	return _between(_snaps, (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY)
+
+
+func _between(snaps: Array, rt: float) -> Array:
+	if snaps.size() == 1 or rt <= snaps[0][0]:
+		return [snaps[0][1], snaps[0][2], snaps[0][3]]
+	var a: Array = snaps[-2]
+	var b: Array = snaps[-1]
 	if rt >= float(b[0]):
 		# nothing newer yet (a late update): carry on a moment the way it was going, speeding up as it was (a fall
 		# keeps falling faster), then hold
@@ -321,19 +478,52 @@ func _smoothed() -> Array:
 			return [b[1], b[2], b[3]]
 		var vel: Vector3 = ((b[1] as Vector3) - (a[1] as Vector3)) / span
 		var acc := Vector3.ZERO
-		if _snaps.size() >= 3:
-			var c: Array = _snaps[-3]
+		if snaps.size() >= 3:
+			var c: Array = snaps[-3]
 			var span0 := maxf(float(a[0]) - float(c[0]), 0.001)
 			acc = ((vel - ((a[1] as Vector3) - (c[1] as Vector3)) / span0) / (0.5 * (span + span0))).limit_length(EXTRAPOLATE_ACCEL)
+			# (What has braked stands: it doesn't go back the way it came, nor up from where it landed. Dec 27: with the next word late, a
+			# crate that had just come to rest went back 25 cm on others' screens, and there again. A real one never does.)
+			acc.y = minf(acc.y, 0.0)
+			var went := Vector3(vel.x, 0.0, vel.z)
+			var brakes := Vector3(acc.x, 0.0, acc.z)
 			vel += acc * span * 0.5   # (the slope between the last two was their middle's; now is at the last one)
+			var goes := Vector3(vel.x, 0.0, vel.z)
+			if brakes.dot(went) <= 0.0 and brakes != Vector3.ZERO:
+				var on := 0.0 if goes.dot(went) <= 0.0 else minf(ahead, -goes.dot(goes) / minf(goes.dot(brakes), -0.0001))   # s till it stands
+				var flat := goes * on + brakes * (0.5 * on * on)
+				return [Vector3(b[1].x + flat.x, b[1].y + vel.y * ahead + acc.y * (0.5 * ahead * ahead), b[1].z + flat.z), b[2], b[3]]
 		return [(b[1] as Vector3) + vel * ahead + acc * (0.5 * ahead * ahead), b[2], b[3]]
-	for i in range(_snaps.size() - 1, 0, -1):
-		a = _snaps[i - 1]
-		b = _snaps[i]
+	for i in range(snaps.size() - 1, 0, -1):
+		a = snaps[i - 1]
+		b = snaps[i]
 		if rt >= a[0]:
 			var f: float = (rt - a[0]) / maxf(b[0] - a[0], 0.001)
-			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), (a[3] as Transform3D).interpolate_with(b[3], f)]
-	return [_snaps[-1][1], _snaps[-1][2], _snaps[-1][3]]
+			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), _turning(a[3], b[3], f)]
+	return [snaps[-1][1], snaps[-1][2], snaps[-1][3]]
+
+
+# How a disguise lies between two updates: turned about its middle, as it rolls. (About its foot, as Transform3D.interpolate_with does
+# it, a ball going fast bobbed 3 cm into the floor and out again on others' screens, and a real one doesn't. Dec 26)
+func _turning(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
+	var t := a.interpolate_with(b, f)
+	if form != "" and not a.basis.is_equal_approx(b.basis):
+		var mid := Vector3(0.0, PropLib.height(form) * 0.5, 0.0)
+		t.origin = (a * mid).lerp(b * mid, f) - t.basis * mid
+	return t
+
+
+# It was coming down, and nothing newer has come: it falls on for a moment (_between), but not into what lies under it. (Dec 26: with
+# word late as it landed, others saw a ball deep in the floor, or right through it. A real one never is.)
+func _not_through(sm: Array) -> void:
+	var to: Vector3 = sm[0]
+	var last: Vector3 = _snaps[-1][1]
+	if _snaps.size() < 2 or to.y >= last.y or last.y >= (_snaps[-2][1] as Vector3).y or not _by_now(_snaps[-1]).is_empty():
+		return   # (nor is it a fall when what they ride goes down with them: its body is up to a step behind the picture)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(to.x, last.y + 0.3, to.z), to, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["normal"].y > 0.5:
+		sm[0] = Vector3(to.x, hit["position"].y, to.z)
 
 
 # Placed for every drawn picture (see INTERP_DELAY): the look only. The host's own copy keeps its body where the
@@ -342,8 +532,19 @@ func _process(delta: float) -> void:
 	if not _has_state or _snaps.is_empty():
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
-	var sm := _smoothed()
+	var sm := _shown(delta)
+	_not_through(sm)
+	if _going != null:
+		sm = _going.drawn(delta, sm, _snaps)
+		if _going.over:
+			_forget_going()
+		if not snap:   # (what is seen of them is what is run into here, as it is of a real one)
+			_box_lies(sm[2] if _going != null else _pose_to)
 	_pose = sm[2]
+	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
+		if _heard == null:
+			_heard = KnockHeard.new(self, form)
+		_heard.drawn(_snaps, _drawn_at, Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * Vector3(0.0, PropLib.height(form) * 0.5, 0.0), _going != null)
 	if snap:
 		if _visual:
 			_visual.top_level = true
@@ -362,7 +563,97 @@ func _process(delta: float) -> void:
 			_old_visual.transform = _visual.transform
 
 
+# Looking like a loose prop they land, run into things and go over as one, and are heard to (knock_heard.gd).
+var _heard: RefCounted = null
+var _drawn_at := 0.0         # the moment they are drawn at, by their clock
+
+
+# Something loose has been shoved, from there (main.gd _tell_shove): was it them?
+func shoved_there(at: Vector3, push: Vector3) -> void:
+	if lies_there(at):
+		_heard.may_go(push)
+
+
+# Looking like a loose prop, are they there (their middle), by the last we heard?
+func lies_there(at: Vector3) -> bool:
+	if _heard == null or _snaps.is_empty():
+		return false
+	var mid := Vector3.UP * PropLib.height(form) * 0.5
+	return _snaps.slice(-3).any(func(s: Array) -> bool: return (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * mid)).distance_to(at) < KnockHeard.REACH)
+
+
+# The instrument they look like is knocked (net_game.gd knocked_there).
+func rings(ring: Dictionary) -> void:
+	_heard.rings(ring)
+
+
+# A blast, which every screen works out for itself (main.gd _blast_props).
+func blown(push_at: Callable) -> void:
+	if _heard != null and not _snaps.is_empty():
+		var push: Vector3 = push_at.call(_snaps[-1][1])
+		if push != Vector3.ZERO:
+			_heard.may_go(push.limit_length(30.0))   # (as main.gd _send_off)
+			sets_off(push.limit_length(30.0))
+
+
+# Shoved, they set off at once on this screen too, as a real prop does (shove_seen.gd: their own game's word comes later). null: they are drawn by that.
+var _going: RefCounted = null
+var _told_at := -INF         # when we last heard of them
+
+
+# How far from their middle is that? (INF: they look like no loose prop)
+func off_from(at: Vector3) -> float:
+	if _snaps.is_empty() or _vanished or form == "" or not PropLib.TYPES.has(form) or PropLib.is_fixed(form):
+		return INF
+	if _going != null and _going.making:
+		return _going.near(at)
+	var s: Array = _snaps[-1]
+	return (s[1] + Basis(Vector3.UP, s[2]) * ((s[3] as Transform3D) * (Vector3.UP * PropLib.height(form) * 0.5)) as Vector3).distance_to(at)
+
+
+# ...and how far may it be to be them?
+func may_be_off() -> float:
+	return ShoveSeen.HERE_GOING if _going != null and _going.making else ShoveSeen.HERE
+
+
+func sets_off(push: Vector3) -> void:
+	if push == Vector3.ZERO or not _has_state or _vanished or _visual == null or not is_inside_tree():
+		return
+	if _going == null or not _going.making:
+		if not ShoveSeen.lies_still(_snaps):
+			return   # (on their own way: the shove only puts them off it)
+		_forget_going()
+		var going := ShoveSeen.new(self, form, _smoothed())
+		if not going.stands():
+			going.end()
+			return
+		_going = going
+	_going.hit(push)
+	if _heard != null:
+		_heard.set_off_here()
+
+
+# s since a shove last set them off here (INF: they are drawn by their own game's word)
+func set_off_for() -> float:
+	return _going.since() if _going != null and _going.making else INF
+
+
+func heard_from() -> float:
+	return _here() - _told_at
+
+
+func _forget_going() -> void:
+	if _going != null:
+		_going.end()
+		_going = null
+
+
 func _physics_process(delta: float) -> void:
+	if snap and _has_state:
+		_body_rides()
+	if _going != null:
+		_going.step(delta)
+	unseen_for = maxf(unseen_for - delta, 0.0)
 	if _vanished:
 		_vanish_left -= delta
 		if _vanish_left <= 0.0:
@@ -420,18 +711,24 @@ func set_pose(t: Transform3D) -> void:
 		_pose_to = _on_the_ground(t)
 	if not _snaps.is_empty():
 		_snaps[-1][3] = _pose_to
+		_snaps[-1][5] = null
 	if form != "" and PropLib.TYPES.has(form) and _pose_to.basis.is_finite():
 		# (Dec 14) its box lies the way it is drawn (up on edge through a gap, knocked over), so a shot at what you
 		# see hits what is there: the host judges hits on this body
-		var b := PropLib.lying(_pose_to.basis)
-		var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(form, b))
-		if not _shape.transform.is_equal_approx(xf):
-			_shape.transform = xf
+		if _going == null or snap:
+			_box_lies(_pose_to)
+
+
+func _box_lies(pose: Transform3D) -> void:
+	var b := PropLib.lying(pose.basis)
+	var xf := Transform3D(b, Vector3.UP * PropLib.half_tall(form, b))
+	if not _shape.transform.is_equal_approx(xf):
+		_shape.transform = xf
 
 
 # Its box to a door swinging at it (door_leaf.gd): as it is drawn, rocking and all, as a real one's is.
 func solid_shape() -> Array:
-	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose_to)
+	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose if _going != null and not snap else _pose_to)
 
 
 func play_taunt(taunt_name: String) -> void:

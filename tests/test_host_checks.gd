@@ -148,6 +148,8 @@ func _run() -> void:
 	await _plates()
 	_shrine()
 	_building()
+	await _gone_silent()
+	await _past_a_cherub()
 	net.queue_free()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
@@ -189,6 +191,25 @@ func _speed() -> void:
 		net.c_minion_state((net.minions[0]["pos"] as Vector3) + Vector3(1.15, 0, 0) if net.minions[0]["pos"].x < 55.0 else net.minions[0]["pos"], 0.0)
 	var ran: float = net.minions[0]["pos"].x + 55.0
 	check(ran / 5.0 < PropLib.speed("crate") * 1.6 * 1.2 + 0.5 and ran > 5.0, "...nor a minion (%.0f m in 5 s)" % ran)
+	# (by the Custom rule for how fast demons are it walks as they do: Dec 27, it was held back)
+	for rule: float in [1.0, 1.8, 0.5]:
+		GameRules.current = GameRules.clean({"demon_speed": rule})
+		var walks: float = PropLib.speed("crate") * rule
+		for fast: float in [1.0, 4.0]:
+			net.minions[0] = {"eid": net._new_eid(), "pos": Vector3(-55, 0, -55), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+			var tells := -55.0
+			for i in roundi((10.0 if fast == 1.0 else 5.0) * RATE):   # (long enough to use up what is let through on top)
+				net.clock += 1.0 / RATE
+				tells = minf(tells + walks * fast / RATE, 55.0)
+				net.c_minion_state(Vector3(tells, 0, -55), 0.0)
+				if fast > 1.0:
+					tells = net.minions[0]["pos"].x
+			var got: float = net.minions[0]["pos"].x + 55.0
+			if fast == 1.0:
+				check(absf(net.minions[0]["pos"].x - tells) < 0.01 and got > 5.0, "demons x%.1f: a minion that walks as they do is never held back (%.0f m)" % [rule, got])
+			else:
+				check(got / 5.0 < PropLib.speed("crate") * maxf(rule, 1.0) * 1.6 * 1.2 + 0.5, "...nor may it go four times as fast (%.0f m)" % got)
+	GameRules.current = GameRules.clean({})
 	net.minions.clear()
 	# shoved: an apple hit at a sprint leaves at 33 m/s and rolls off
 	if net.has_method("_let_push"):
@@ -794,6 +815,22 @@ func _told() -> void:
 	for i in 20:
 		net.swing_ask(gate.key())
 	check(wire.sent.is_empty(), "...asking again and again does nothing more")
+	# their minion runs into it, and they are far off (Dec 27: the host looked for them there, and it stayed shut)
+	gate.go(0, true)
+	gate._due = []
+	net.peers[8]["pos"] = Vector3(24, 0, 40)
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "a gate doesn't open for a minion that isn't there")
+	net.minions[8] = {"pos": Vector3(24, 0, 31), "eid": 80}
+	net.swing_ask(gate.key(), true)
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for one that is 5 m away")
+	net.minions[8]["pos"] = Vector3(24, 0, 27)
+	net.swing_ask(gate.key())
+	check(gate.way == 0 and gate._due.is_empty(), "...nor for whoever sent it out, who is 14 m away")
+	net.swing_ask(gate.key(), true)
+	gate._physics_process(0.2)
+	check(gate.way == 1, "...but for one that runs into it, away from where the host has the minion")
+	net.minions.erase(8)
 	main.net = null
 	stands.free()
 	# claims of a hit
@@ -808,6 +845,10 @@ func _told() -> void:
 	# names
 	net.peers[2]["name"] = "Ben"
 	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
+
+
+class Seen extends StaticBody3D:   # (somebody as the host sees them)
+	var eid := 0
 
 
 # A plate answers whoever steps on it as late as the others see them get there, and a prop knocked onto it at once (Dec 24):
@@ -849,11 +890,34 @@ func _plates() -> void:
 		await process_frame
 		late += root.get_process_delta_time()
 	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "a plate somebody steps on: as late as they are seen there (%.2f s)" % late)
-	check(told.call().all(func(m): return m[2] == [1, 2, plate.key()]), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
+	check(told.call().all(func(m): return m[2].size() == 4 and m[2].slice(0, 3) == [1, 2, plate.key()] and m[2][3] is float), "...and nobody is told who (%s)" % [told.call()[0][2] if not told.call().is_empty() else null])
 	net.clock += 1.0
 	wire.sent.clear()
 	net.prop_on_plate(plate)
-	check(told.call().size() == net._client_ids().size() and told.call()[0][2] == [1, 3, plate.key()], "a prop knocked onto it: at once, and told the very same way")
+	check(told.call().size() == net._client_ids().size() and told.call()[0][2].slice(0, 3) == [1, 3, plate.key()] and told.call()[0][2].size() == 4, "a prop knocked onto it: at once, and told the very same way")
+	# (a decoy: Dec 27. A guest's the host sees as late as everybody does, his own he sees at once)
+	net.clock += 1.0
+	wire.sent.clear()
+	net.prop_on_plate(plate, true)
+	early = told.call().size()
+	late = 0.0
+	while told.call().is_empty() and late < 1.0:
+		await process_frame
+		late += root.get_process_delta_time()
+	check(early == 0 and told.call().size() == net._client_ids().size() and absf(late - load("res://scripts/remote_player.gd").INTERP_DELAY) < 0.04, "the host's own decoy on it: as late as it is seen there (%.2f s)" % late)
+	var seen := Seen.new()
+	main.add_child(seen)
+	net.minions[8] = {"eid": net._new_eid(), "pos": Vector3(24, 0, 30), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+	for who: Array in [[net.minions[8]["eid"], true, "a guest's decoy on it: at once"], [net.peers[8]["eid"], false, "a guest himself: nothing, till his own game says so"]]:
+		net.clock += 1.0
+		plate._steps.clear()
+		plate.set_meta("used_at", -100.0)
+		seen.eid = who[0]
+		wire.sent.clear()
+		Power.plate_touched(plate, seen, true)
+		check(told.call().size() == (net._client_ids().size() if who[1] else 0), who[2])
+	net.minions.erase(8)
+	seen.free()
 	net.clock += 1.0
 	net.peers[8]["pos"] = Vector3(24, 0, 12)
 	wire.sent.clear()
@@ -958,8 +1022,91 @@ func _building() -> void:
 	main.editor = ed
 	wire.sender = 3
 	wire.sent.clear()
+	net.build_can[3] = true
 	net.c_build_ops(JSON.stringify([{"o": "put", "id": "p0", "p": {"text": "x".repeat(210000)}}, {"o": "put", "id": "p9", "p": {}}]))
 	main.editor = kept
 	var back: Array = wire.sent.filter(func(m): return m[0] == 3 and m[1] == "s_build_ops")
 	check(back.size() == 1 and JSON.parse_string(back[0][2][0]).size() == 2, "a message too long for the host gets an answer, not silence")
 	net.phase = "hunting"
+
+
+# Dec 26: a player whose game hung hung in the air for 43 s, a target nobody was behind. After QUIET_FOR they are on the
+# ground, after LET_GO_AFTER the round goes on without them, and their place is kept.
+func _gone_silent() -> void:
+	var wire := Wire.new()
+	set_multiplayer(wire, net.get_path())
+	var up := Vector3(5, 8, 5)
+	for w: Array in [["angel", "", "an angel"], ["demon", "crate", "a demon hidden as a crate"]]:
+		var rec := up_there(w[0], up, w[1])
+		rec["secret"] = "ab" + str(w[0]).md5_text()
+		net.peers = {7: rec}
+		rec["heard_at"] = net.clock
+		rec["last_time"] = net.clock
+		net.clock += net.QUIET_FOR - 0.5
+		net._ticked_at = net.clock
+		net._tick_silent()
+		check(rec["pos"].is_equal_approx(up), "%s silent for %.1f s stays where they were" % [w[2], net.QUIET_FOR - 0.5])
+		net.clock += 1.0
+		net._ticked_at = net.clock
+		net._tick_silent()
+		var told: Array = wire.sent.filter(func(m): return m[0] == 7 and m[1] == "s_correct")
+		check(absf(rec["pos"].y) < 0.1 and told.size() == 1, "...after %.1f s they stand on the ground, and their game is told (y %.2f, told %d)" % [net.QUIET_FOR + 0.5, rec["pos"].y, told.size()])
+		# (awake again: they go on from there)
+		rec["heard_at"] = net.clock
+		var at: Vector3 = rec["pos"]
+		for i in 30:
+			net.clock += 1.0 / RATE
+			rec["heard_at"] = net.clock
+			at += Vector3(5.0 / RATE, 0, 0)
+			wire.sender = 7
+			net.c_state(at, 0.0, w[1], false)
+		net._ticked_at = net.clock
+		net._tick_silent()
+		check(rec["pos"].distance_to(at) < 0.01 and not rec.has("let_go"), "...and awake again they play on")
+		# (and this time for good)
+		wire.sent.clear()
+		net.clock += net.LET_GO_AFTER + 0.5
+		net._ticked_at = net.clock
+		net._tick_silent()
+		var out: Array = wire.sent.filter(func(m): return m[1] == "s_kicked" and m[2][0] == net.LET_GO)
+		check(out.size() == 1 and not net.peers.has(7) and net._how_gone(rec, "removed") == "lost", "...%.1f s silent and the round goes on without them, as if their line was lost" % (net.LET_GO_AFTER + 0.5))
+		wire.sent.clear()
+	# a big map, still being built: never
+	var busy := up_there("angel", up)
+	net.peers = {7: busy}
+	busy["loading"] = true
+	busy["heard_at"] = net.clock
+	busy["last_time"] = net.clock
+	net.clock += 60.0
+	net._ticked_at = net.clock
+	net._tick_silent()
+	check(not busy.has("let_go") and wire.sent.is_empty(), "somebody still building the map is waited for")
+	wire.sender = 0
+	net.peers = {}
+	set_multiplayer(null, net.get_path())
+
+
+# An alarm cherub floating between them is no wall: it is never quite in the same place on two screens.
+func _past_a_cherub() -> void:
+	for i in 2:   # (those who went silent are still at the map's middle, for the engine, till it has gone on a step)
+		await physics_frame
+	var entry := {"origin": Vector3(0, 1.2, 10), "vel": Vector3(0, 0, -20), "g": 0.0}
+	check(net._path_clear(entry, 0.8, 0, 0), "nothing in the way of a throw")
+	var c = load("res://scripts/cherub.gd").new()
+	c.cherub_id = 99
+	main.add_child(c)
+	c.launch(Vector3(0, 0.9, 2), Vector3.ZERO)
+	main.cherubs[99] = c
+	c.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var ray: Dictionary = main._ray(Vector3(0, 1.2, 10), Vector3(0, 1.2, -6), [])
+	check(not ray.is_empty() and ray["collider"] == c, "(the cherub is right in its path)")
+	check(net._path_clear(entry, 0.8, 0, 0), "an alarm cherub in its path is no wall")
+	var b := block(Vector3(0, 1, 0), Vector3(4, 3, 0.3))
+	await physics_frame
+	await physics_frame
+	check(not net._path_clear(entry, 0.8, 0, 0), "...a wall still is")
+	b.free()
+	main.cherubs.erase(99)
+	c.free()

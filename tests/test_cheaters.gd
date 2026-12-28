@@ -74,6 +74,8 @@ func _run() -> void:
 	await _throws()
 	_floods()
 	_hiding()
+	_decoy_shoves()
+	_unseen()
 	_strikes()
 	_doorstep()
 	_chat()
@@ -331,6 +333,166 @@ func _hiding() -> void:
 	check(net._states_for(2).size() == 4, "...two seconds before the hunt it is, so that nothing changes before their eyes")
 	net.phase = "hunting"
 	check(net._states_for(2).size() == 4, "the hunt begins: now it has to be told what to draw")
+
+
+# A decoy that goes with a shove shoves what it slides into, as the prop would (Dec 26). Its owner's game says so; the host only
+# believes that while something has it on the move, and only of what is right beside it.
+func _decoy_shoves() -> void:
+	table(3, {3: "demon"})
+	var hit := []
+	var was: Array = main.props
+	var root_was: Node = main.round_root
+	var net_was: Node = main.net
+	main.net = net
+	main.props = []
+	main.round_root = Node3D.new()
+	main.add_child(main.round_root)
+	for x: float in [6.0, 14.0]:
+		main._spawn_prop("crate", Vector3(x, 0, 9), Vector3.ZERO)
+	var knocked := func(i: int) -> bool: return main.props[i].has_node("Knock") and main.props[i].get_node("Knock").is_physics_processing()
+	var m := {"pos": Vector3(5, 0, 9), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock, "pushed": 0.0, "pushed_until": 0.0}
+	wire.sender = 3
+	net.c_bump(0, -1, Vector3(20, 0, 0), true)
+	check(not knocked.call(0), "a demon says their decoy shoved a crate: not without a decoy")
+	net.minions[3] = m
+	net._new_body(m)
+	net.clock += 5.0
+	net.c_bump(1, -1, Vector3(20, 0, 0), true)
+	check(not knocked.call(1), "...with one: nor a crate nine meters from it")
+	net.c_bump(0, -1, Vector3(20, 0, 0), true)
+	check(knocked.call(0), "...the one right beside it goes: it may have walked into that")
+	var r: Node3D = net._get_or_make_remote(m["eid"])
+	r.apply_state(m["pos"], 0.0, "crate", "demon")
+	r.global_position = m["pos"]
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))
+	check(sent(3, "s_minion_shoved").is_empty(), "they run into their own decoy, from far away: no")
+	net._place(net.peers[3], Vector3(4, 0, 9))
+	net.clock += 1.0
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))
+	check(sent(3, "s_minion_shoved").size() == 1, "...from beside it: it goes, and nobody had to tell them its number")
+	net.clock += 1.0
+	wire.sent.clear()
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0), true)
+	net.c_bump(-1, m["eid"], Vector3(5, 0, 0), true)
+	check(sent(3, "s_minion_shoved").is_empty(), "...it doesn't run into itself, to get along faster than it walks")
+	net.c_bump(1, 777, Vector3(20, 0, 0), true)
+	net.c_bump(-1, 777, Vector3(20, 0, 0), true)
+	net.c_bump(-1, net.OWN_DECOY, Vector3(NAN, 0, 0))
+	wire.sender = 2
+	net.c_bump(-1, net.OWN_DECOY, Vector3(5, 0, 0))   # (they have none)
+	check(true, "...and junk does nothing")
+	_hard_shoves(m)
+	main.round_root.queue_free()
+	main.round_root = root_was
+	main.net = net_was
+	main.props = was
+	net.minions.clear()
+	net._remove_remote(m["eid"])
+
+
+# How hard may somebody disguised shove what they say they have slid into? As hard as the host's own shove could have them going, once, that way
+# and soon after it, and as what they were then. Everything else is worth what running into it is (Dec 26), or for a decoy walking into it.
+func _hard_shoves(m: Dictionary) -> void:
+	const FRIDGE := "restaurant/fridge_B"
+	wire.sender = 3
+	var rec: Dictionary = net.peers[3]
+	var walk: float = PropLib.speed("crate") * main.Player.BUMP_SHARE
+	var full: float = 20.0 / PropLib.shove_mass(FRIDGE) * PropLib.mass(FRIDGE) * main.Knock.CHAIN_SHARE   # (of a shove of 20)
+	for decoy: bool in [false, true]:
+		var who: Dictionary = m if decoy else rec
+		var what := "a decoy" if decoy else "a demon"
+		var other := "books"
+		# they say `push`, `after` s from now: how hard is the crate beside them shoved?
+		var says := func(push: Vector3, after := 0.4) -> float:
+			net.clock += after
+			var k: Node = main.props[0].get_node_or_null("Knock")
+			if k:
+				main.props[0].remove_child(k)
+				k.free()
+			net.c_bump(0, -1, push, decoy)
+			k = main.props[0].get_node_or_null("Knock")
+			return (k.vel as Vector3).length() * PropLib.shove_mass("crate") if k else 0.0
+		var body := func(form: String) -> Node3D:   # (they are that from now on, right beside the crate)
+			net.clock += 60.0
+			who["form"] = form
+			who["pushed_until"] = 0.0
+			who.erase("sent")
+			if not decoy:
+				net._place(who, Vector3(5, 0, 9))
+			var r: Node3D = net._get_or_make_remote(who["eid"])
+			r.apply_state(Vector3(5, 0, 9), 0.0, form, "demon")
+			r.global_position = Vector3(5, 0, 9)
+			return r
+		var near := func(a: float, b: float) -> bool: return absf(a - b) < 0.05
+		var got: Array = []
+		body.call("crate")
+		got = [says.call(Vector3(30, 0, 0))]
+		check(near.call(got[0], walk if decoy else 10.0), "%s nobody has shoved says 30: %.1f, as %s" % [what, got[0], "it walks (%.1f)" % walk if decoy else "ever"])
+		for rule: float in [0.5, 1.8] if decoy else []:   # (it walks by the Custom rule, so it shoves by it: Dec 27)
+			main.GameRules.current = main.GameRules.clean({"demon_speed": rule})
+			body.call("crate")
+			got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(walk * rule - 0.1, 0, 0))]
+			check(near.call(got[0], walk * rule) and near.call(got[1], walk * rule - 0.1), "...demons x%.1f: %.1f, as it walks then, and an honest %.1f is not cut" % [rule, got[0], got[1]])
+			main.GameRules.current = main.GameRules.clean({})
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(30, 0, 0))]
+		check(near.call(got[0], full) and full > 14.0, "...one just shoved with 20 as a fridge: %.1f, what the real one gives (%.1f)" % [got[0], full])
+		check(near.call(got[1], 10.0), "...and that once: then %.1f" % got[1])
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		got = [says.call(Vector3(full * 0.8, 0, 0))]
+		check(near.call(got[0], full * 0.8), "...what they say if it is less (%.1f)" % got[0])
+		for how: Array in [["the other way", Vector3(-30, 0, 0), 0.4], ["across", Vector3(0, 0, 30), 0.4], ["five seconds later", Vector3(30, 0, 0), 5.0], ["straight up", Vector3(0, 30, 0), 0.4]]:
+			main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+			got = [says.call(how[1], how[2])]
+			check(got[0] < 10.05, "...%s: no more than 10 (%.1f)" % [how[0], got[0]])
+		# (twice, one right after the other: what they hit in between they may tell of late, but the second one is worth no more for it)
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		net.clock += 0.1
+		main.bump(net.remotes[who["eid"]], Vector3(20, 0, 0), null, 30.0)
+		got = [says.call(Vector3(30, 0, 0), 0.0), says.call(Vector3(0.5, 0, 0), 0.301), says.call(Vector3(30, 0, 0), 0.301)]
+		check(near.call(got[0], minf(full * 2.0, 30.0)) and got[2] < 11.0, "...shoved twice in a row: %.1f, and that once too (a light one, then %.1f)" % [got[0], got[2]])
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		net.clock += 0.1
+		main.bump(net.remotes[who["eid"]], Vector3(20, 0, 0), null, 30.0)
+		got = [says.call(Vector3(full, 0, 0), 0.0), says.call(Vector3(30, 0, 0), 0.301), says.call(Vector3(30, 0, 0), 0.301)]
+		check(near.call(got[0], full) and got[1] > full and got[1] < full * 1.36 and got[2] < 10.05, "...or one hit before the second and one after: %.1f, %.1f, then %.1f" % got)
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		got = [says.call(Vector3(18, 24, 0))]
+		check(got[0] < full + 0.05 and main.props[0].get_node("Knock").vel.y < 0.05, "...slanting upward: no harder, and nothing of it up (%.1f)" % got[0])
+		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		who["form"] = other
+		got = [says.call(Vector3(30, 0, 0))]
+		check(near.call(got[0], 10.0), "...as something else by then: 10 (%.1f)" % got[0])
+	# They and their decoy, each off the other for ten seconds, as hard as they like: that works neither of them up.
+	for rule: float in [1.0, 2.0]:
+		net.clock += 60.0
+		main.GameRules.current = main.GameRules.clean({"knock": rule})
+		for who: Dictionary in [rec, m]:
+			who["form"] = FRIDGE
+			who.erase("sent")
+			who["pushed_until"] = 0.0
+			var r: Node3D = net._get_or_make_remote(who["eid"])
+			r.apply_state(Vector3(5, 0, 9), 0.0, FRIDGE, "demon")
+			r.global_position = Vector3(5, 0, 9)
+		var most := 0.0
+		for i in 30:
+			net.clock += 0.35
+			net.c_bump(-1, net.OWN_DECOY, Vector3(30, 0, 0))
+			net.c_bump(-1, rec["eid"], Vector3(30, 0, 0), true)
+			for who: Dictionary in [rec, m]:
+				most = maxf(most, net._still_going(who))
+		check(most > 0.0 and most <= 10.0 * rule / PropLib.shove_mass(FRIDGE) + 0.01, "they and their decoy shove each other on and on (the rule for shoves x %.0f): never faster than one such shove has them going (%.1f m/s)" % [rule, most])
+	main.GameRules.current = main.GameRules.clean({})
+	rec["form"] = ""
+	net._remove_remote(rec["eid"])
+
+
+# Who is invisible: the angels' games drop them, and their own side's are told as well, so that a door goes through them there too (Dec 26).
+func _unseen() -> void:
+	table(4, {3: "demon", 4: "demon"})
+	net.set_vanished(3, 8.0)
+	var told := range(2, 6).map(func(id: int) -> Array: return sent(id, "s_vanish").map(func(s: Array) -> bool: return (s[2] as Array).size() > 2 and s[2][2]))
+	check(told == [[false], [], [true], [false]], "a demon goes invisible: the angels' games drop them, a fellow demon's only hears of it, their own is told nothing %s" % [told])
 
 
 func _strikes() -> void:

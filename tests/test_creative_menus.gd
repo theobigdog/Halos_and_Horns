@@ -128,6 +128,44 @@ func _run() -> void:
 		var sorted := labels.duplicate()
 		sorted.sort_custom(CreativeMenus.before)
 		check(labels == sorted, "Special structures are A to Z %s" % [labels])
+	# (the first time, behind a loading screen, the panels are made a part a frame and the lists filled in after that)
+	var once := []
+	for way in ["at once", "slowly", "slowly, a list opened first"]:
+		var e2 = load("res://scripts/editor.gd").new()
+		e2.main = main
+		main.add_child(e2)
+		if way != "at once":
+			e2.fill_at_once = false
+			await e2.get_ready()
+			var first: int = e2._palette_buttons.size()   # (the spawns and the like, above the lists)
+			check(e2._unfilled.size() > 20 and first < 40, "made %s: the lists are still empty (%d to come)" % [way, e2._unfilled.size()])
+			var signs: Array = e2._palette_sections.filter(func(s): return s[2] == "Signs")[0]
+			if way.contains("opened"):
+				signs[0].pressed.emit()
+				check(signs[1].visible and signs[1].get_child_count() > 5 and e2._palette_buttons.slice(first).all(func(b): return b[2] == signs[1]),
+						"...one that is opened is filled there and then, by itself (%d)" % signs[1].get_child_count())
+				e2._filter_palette("blacksmith")
+				check(not e2._palette_buttons.any(func(b): return b[0].visible and "blacksmith" in b[4]) and e2._filter_due, "...and a search waits till all are in")
+			var goes := 0
+			while not e2._unfilled.is_empty() and goes < 5000:
+				e2._fill_palette(0.5)
+				goes += 1
+			check(goes > 5 and goes < 5000, "...they fill in a few at a time (%d goes)" % goes)
+			if way.contains("opened"):
+				check(e2._palette_buttons.any(func(b): return b[0].visible and "blacksmith" in b[4]), "...then the search is done")
+				e2._filter_palette("")
+				signs[0].pressed.emit()
+		e2.enter(MapData.empty_map())
+		await create_timer(1.5).timeout   # (counts and lists that are brought up to date now and then)
+		var got := [_panel_lines(e2.ui), e2._palette_buttons.map(func(b): return [b[0].text, b[1], b[3], b[4], b[5]])]
+		if once.is_empty():
+			once = got
+		else:
+			var other := range(mini(got[0].size(), once[0].size())).filter(func(i): return got[0][i] != once[0][i]).map(func(i): return "%s / %s" % [got[0][i], once[0][i]])
+			check(got[0].size() == once[0].size() and other.is_empty(), "Creative's panels made %s are the same (%d parts, %d) %s" % [way, got[0].size(), once[0].size(), other.slice(0, 6)])
+			check(got[1] == once[1], "...and its lists, in the same order (%d)" % got[1].size())
+		e2.free()
+	ed.enter(MapData.empty_map())
 	# the top bar's drawers
 	ed.open_drawer("File")
 	check(ed.drawer_open(), "the top bar's File drawer opens")
@@ -637,3 +675,20 @@ func _lines_match(ed) -> bool:
 			return false
 		seen[r[0]] = true
 	return seen.size() == ed.map["pieces"].size() and seen.size() == ed.nodes.size()
+
+
+# What is in the panels, part by part.
+func _panel_lines(n: Node, out := []) -> Array:
+	var line := n.get_class()
+	if n is Control:
+		line += " %s %s" % [n.visible, n.tooltip_text]
+	if n is Button or n is Label:
+		line += " " + n.text
+	if n is Button and n.icon != null:
+		line += " with a picture"
+	if n is OptionButton:
+		line += " %d" % n.item_count
+	out.append(line)
+	for c in n.get_children():
+		_panel_lines(c, out)
+	return out

@@ -15,6 +15,7 @@ const RM = preload("res://scripts/refined_models.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
 const SR = preload("res://scripts/shop_roofs.gd")
+const AwningPiano = preload("res://scripts/awning_piano.gd")
 
 const W := 11.0
 const D := 9.0
@@ -366,8 +367,7 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 	var key := m * 2 + int(low)
 	if not _mats.has(key):
 		if not _mats.has("sh"):
-			var sh := Shader.new()
-			sh.code = SHADER
+			var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER)
 			_mats["sh"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["sh"]
@@ -392,8 +392,7 @@ static func wd(col: Color, axis: int, boards := false) -> Color:
 
 static func _own(code: String, key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = code
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		_mats[key] = sm
@@ -443,16 +442,18 @@ static func build(b, look: int, HB) -> void:
 	# the floor: oak boards running in from the door
 	b.ab(WOOD, Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, hd - T), wd(Color("#8f6238"), 2, true))
 	HB._step(b, DOOR_X, hd, 2.4, stone)
-	# the awning: the keys are dress()'s; this is what they lie on, and what you land on
-	var out := 1.35
-	var hi := 3.62
-	var lo := 3.2
+	# the awning: the keys are dress()'s; this is what they lie on, and what you land on (as high as the white ones' tops)
+	var out := AWNING_OUT
+	var hi := AWNING_HI
+	var lo := AWNING_LO
 	var slope := Vector3(0, lo - hi, out)
 	var nrm := Vector3.RIGHT.cross(slope.normalized())
 	if nrm.y < 0.0:
 		nrm = -nrm
 	var bas := Basis(Vector3.RIGHT, nrm, Vector3.RIGHT.cross(nrm))
-	b.box(HB.TRIM, Vector3(0, (hi + lo) * 0.5, hd + out * 0.5), Vector3(W - 0.3, 0.05, slope.length()), EBONY, true, bas)
+	b.box(HB.TRIM, Vector3(0, (hi + lo) * 0.5, hd + out * 0.5), Vector3(W - 0.3, 0.05, slope.length()), EBONY, false, bas)
+	var thick := 0.025 + AWNING_LIFT + AwningPiano.TOP
+	b.cbox(Vector3(0, (hi + lo) * 0.5, hd + out * 0.5) + nrm * (thick * 0.5 - 0.025), Vector3(W - 0.3, thick, slope.length()), bas)
 	b.ab(PAINT, Vector3(-hw + 0.16, lo - 0.03, hd + out - 0.02), Vector3(hw - 0.16, lo + 0.02, hd + out + 0.02), paint, false)   # (the rail the valance hangs from: the cloth is dress()'s)
 	# the raised floors in the two display windows
 	for sh: Array in [[-hw + T, -1.12], [2.02, hw - T]]:
@@ -834,8 +835,7 @@ const DOOR_PAINT_VERTEX := "void vertex() { lp = VERTEX; ln = NORMAL; vec3 an = 
 static func door_paint(low: bool) -> ShaderMaterial:
 	var key := "door_paint_%d" % int(low)
 	if not _mats.has(key):
-		var sh := Shader.new()
-		sh.code = SHADER.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", DOOR_PAINT_VERTEX)
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", DOOR_PAINT_VERTEX))
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("mode", PAINT - BRICKW)
@@ -933,6 +933,7 @@ static func dress(root: Node3D, look := -1) -> void:
 	cloth.mesh = _cache["cloth"]
 	cloth.material_override = _own(CLOTH, "cloth")
 	root.add_child(cloth)
+	root.add_child(AwningPiano.make(_awning_at(), W - 0.36, Vector2(AWNING_OUT, AWNING_HI - AWNING_LO).length(), IVORY, EBONY))
 	for at: Vector3 in [Vector3(-2.6, 3.0, 0.0), Vector3(3.7, 3.0, 0.0)]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.86, 0.64)
@@ -1381,26 +1382,21 @@ static func _glazing(q: Dictionary) -> void:
 
 
 # The awning is a keyboard: white keys with gaps between them, the black ones in their twos and threes, a red felt.
+# (The keys go down and light up as somebody runs along them, and play: awning_piano.gd. The felt is here.)
+const AWNING_HI := 3.62
+const AWNING_LO := 3.2
+const AWNING_OUT := 1.35
+const AWNING_LIFT := 0.028   # the keyboard over the board it lies on, from the board's middle
+
+
+static func _awning_at() -> Transform3D:
+	var bas := Basis(Vector3.RIGHT, atan2(AWNING_HI - AWNING_LO, AWNING_OUT))
+	return Transform3D(bas, Vector3(0, AWNING_HI, D * 0.5) + bas.y * AWNING_LIFT)
+
+
 static func _awning(k: Dictionary) -> void:
-	var st := _s(k, "key")
-	var z0 := D * 0.5
-	var hi := 3.62
-	var lo := 3.2
-	var out := 1.35
-	var ang := atan2(hi - lo, out)
-	var bas := Basis(Vector3.RIGHT, ang)
-	var L := sqrt(out * out + (hi - lo) * (hi - lo))
-	var n := 35
-	var kw := (W - 0.36) / n
-	var top := bas * Vector3.UP
-	var along := bas * Vector3.BACK
-	var root := Vector3(0, hi, z0) + top * 0.028
-	for i in n:
-		var x := -(W - 0.36) * 0.5 + kw * (i + 0.5)
-		P.sb(st, root + Vector3(x, 0, 0) + along * (L * 0.5 + 0.05) + top * 0.024, Vector3(kw - 0.016, 0.05, L - 0.06), 0.012, IVORY, bas, 2)
-		if i % 7 in [0, 1, 3, 4, 5] and i < n - 1:
-			P.sb(st, root + Vector3(x + kw * 0.5, 0, 0) + along * (L * 0.33 + 0.05) + top * 0.075, Vector3(kw * 0.56, 0.075, L * 0.6), 0.016, EBONY, bas, 2)
-	P.sb(_s(k, "paint"), root + along * 0.035 + top * 0.03, Vector3(W - 0.34, 0.07, 0.06), 0.02, Color(0.62, 0.08, 0.1), bas, 2)
+	var at := _awning_at()
+	P.sb(_s(k, "paint"), at * Vector3(0, 0.03, 0.035), Vector3(W - 0.34, 0.07, 0.06), 0.02, Color(0.62, 0.08, 0.1), at.basis, 2)
 
 
 # A treble clef, `s` tall-ish, its middle at c, standing off the wall on two pins: one drawn line thick and thin.

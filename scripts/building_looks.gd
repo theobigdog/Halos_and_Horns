@@ -80,6 +80,7 @@ const NAMES := {
 # Powerables (power_triggers.gd): every modern kind shares M_HOUSING / M_ACCENT, every medieval one O_METAL / O_WOOD.
 const POWER_MODERN := ["Safety yellow, red", "Steel gray, black", "Fire red, black", "White, red"]
 const POWER_MEDIEVAL := ["Black iron, oak", "Bronze, dark oak", "Dark iron, pale wood", "Gilded, ebony"]
+const POWER_BELL := ["Brass", "Steel", "Red enamel", "Black"]
 
 # What the Color row tints, for the kinds that take a "color" (editor.gd's _make_node: Models.tint, Playground.paint,
 # Rides.recolor, Disco.recolor). Every other building kind has no Color row.
@@ -97,9 +98,12 @@ const COLOR_LABELS := {
 	"fountain_small_neutral": "Stone color", "fountain_small_holy": "Stone color", "fountain_small_evil": "Stone color",
 	"fountain_medium_neutral": "Stone color", "fountain_medium_holy": "Stone color", "fountain_medium_evil": "Stone color",
 	"fountain_large_neutral": "Stone color", "fountain_large_holy": "Stone color", "fountain_large_evil": "Stone color",
-	# rides: merry_go_round.gd "repaints the main wedges", carousel.gd "the roof's coloured stripes and the valance"
+	# rides: merry_go_round.gd "repaints the main wedges", carousel.gd "the roof's coloured stripes and the valance",
+	# conveyor_belt.gd "the side panels", big_wheel.gd "the cabins"
 	"merry_go_round": "Deck color",
 	"carousel": "Roof stripe color",
+	"conveyor_belt": "Side panel color",
+	"big_wheel": "Cabin color",
 	# disco.gd recolor: the spots it throws and the mirror tiles
 	"disco_ball": "Light color",
 	"disco_ball_stand": "Light color",
@@ -124,7 +128,7 @@ static func names(kind: String) -> Array:
 	if kind in HB.PLANTS or kind in HB.SmallThings.KINDS or kind in HB.HOOKS or kind in HB.HOLY_LIGHTS:
 		return []   # (built the same whatever the look)
 	if kind in HB.PowerTriggers.KINDS:
-		return POWER_MEDIEVAL if kind.ends_with("_medieval") else POWER_MODERN
+		return POWER_BELL if kind == "power_button_bell" else POWER_MEDIEVAL if kind.ends_with("_medieval") else POWER_MODERN
 	if kind in HB.Trees.EVERGREEN:
 		return []   # (the seasons pass them by)
 	if kind in HB.TREES:   # (seasons, or which fire an evil tree burns with)
@@ -191,6 +195,18 @@ static func names(kind: String) -> Array:
 		return HB.UndercroftPieces.looks(kind)
 	if HB.WellDonePieces.has(kind):   # (Dec 25)
 		return HB.WellDonePieces.looks(kind)
+	if HB.MuseumPieces.has(kind):   # (Dec 25)
+		return HB.MuseumPieces.looks(kind)
+	if HB.FunfairPieces.has(kind):   # (Dec 26)
+		return HB.FunfairPieces.looks(kind)
+	if HB.OfficePieces.has(kind):   # (Dec 26)
+		return HB.OfficePieces.looks(kind)
+	if HB.HaloWorksPieces.has(kind):   # (Dec 26)
+		return HB.HaloWorksPieces.looks(kind)
+	if HB.ChoirPieces.has(kind):   # (Dec 26)
+		return HB.ChoirPieces.looks(kind)
+	if HB.LostPieces.has(kind):   # (Dec 26)
+		return HB.LostPieces.looks(kind)
 	return FALLBACK
 
 

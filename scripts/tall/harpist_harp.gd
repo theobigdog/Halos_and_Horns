@@ -18,6 +18,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const ThrowLayer = preload("res://scripts/throw_layer.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const ST = preload("res://scripts/tall/lantern_guide_staff.gd")
 
@@ -246,11 +247,12 @@ class HoldHarp extends SkeletonModifier3D:
 			return
 		if not _looked:
 			_find()
-		var a := String(_ap.current_animation) if _ap != null else ""
+		var played: Array = ThrowLayer.now(_ap) if _ap != null else ["", 0.0]
+		var a: String = played[0]
 		var hold := a == ""
 		for h: String in HOLDS:
 			hold = hold or a.begins_with(h)
-		if a == "Throw" and _ap.current_animation_position > _ap.current_animation_length * THROW_DONE:
+		if a == "Throw" and played[1] > _ap.get_animation("Throw").length * THROW_DONE:
 			hold = true
 		var d := clampf(delta, 0.0, 0.1)
 		_w = move_toward(_w, 1.0 if hold else 0.0, d * (BACK if hold else AWAY))

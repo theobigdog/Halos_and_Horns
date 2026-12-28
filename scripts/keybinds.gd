@@ -26,6 +26,8 @@ const ACTIONS := [
 	["chat_all", "Chat to everyone", "key:%d" % KEY_ENTER, "", "online"],
 	["chat_team", "Chat to your team", "key:%d" % KEY_BACKSPACE, "", "online"],
 	["scoreboard", "Roster", "key:%d" % KEY_TAB, "", ""],
+	["vote_yes", "Vote yes", "key:%d" % KEY_F5, "", "online"],   # (a vote to kick somebody: kick_vote_bar.gd)
+	["vote_no", "Vote no", "key:%d" % KEY_F6, "", "online"],
 	["switch_role", "Switch sides", "key:%d" % KEY_F2, "", "practice"],
 	["restart", "Start over", "key:%d" % KEY_R, "", "practice"],
 	["skip_hiding", "Skip the wait", "key:%d" % KEY_ENTER, "", "practice"],

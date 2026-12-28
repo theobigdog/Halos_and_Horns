@@ -43,6 +43,11 @@ func _started(err: Error) -> Error:
 	return err
 
 
+# Round trip to another player in msec (through the relay), or -1 if not known yet: by the line alone, however slowly either game draws.
+func ping_to(id: int) -> int:
+	return _line.ping_to(id, _rtt.get(id, -1))
+
+
 # Ted's #28 (Dec 12): a first join of a big map froze the game long enough for the relay to drop it. During long
 # loads main.keep_net_alive() calls this: the relay is serviced (acks, pings) but nothing is acted on; what came in
 # waits for the next real poll. (Since Dec 20 relay_line.gd's thread does that by itself for anything long.)
