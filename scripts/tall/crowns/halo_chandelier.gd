@@ -1,6 +1,9 @@
 # Chandelier: two gold rings, a laurel-worked one and a smaller one above it, joined by ten scrolling arms that run on out
 # under the big ring and curl up to hold a drip pan and a lit ivory candle each. Swags of cut crystal hang from arm to arm,
-# with a long pendant under each arm and a shorter one between. The flames sway, the pendants stir, the crystal glints.
+# with a long pendant under each arm and a shorter one between. The flames sway, the crystal glints, and the whole of it swings
+# a little from a ceiling nobody sees, the pendants after it. Every 15 s (ROOM, from TIME) a draft runs round and blows the candles
+# out one by one, a wisp of smoke over each; only the last holds on. Then that flame picks itself up, hops from wick to wick,
+# lights them all again and goes home.
 extends RefCounted
 
 const C = preload("res://scripts/tall/crowns/crown_kit.gd")
@@ -23,13 +26,31 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("ChandelierHalo", hull, 0.115, TILT)
-	C.put(h[1], "Gold", _mesh("gold"), C.mat("chandelier_gold", GOLD, {}))
-	C.put(h[1], "Candles", _mesh("candles"), C.mat("chandelier_wax", WAX, {"ivory": "#efe3c4", "shade": "#c9a878", "warm": "#ffb45a"}))
-	C.put(h[1], "Crystal", _mesh("crystal"), C.mat("chandelier_crystal", CRYSTAL, {"deep": "#3d5378", "mid": "#9db6d6", "clear": "#f2f8ff", "warm": "#ffc873"},
+	h[0].set_meta("card_time", 3.4)      # (every candle lit)
+	C.put(h[1], "Gold", _mesh("gold"), C.mat("chandelier_gold", ROOM + HANGS + GOLD, {}))
+	C.put(h[1], "Candles", _mesh("candles"), C.mat("chandelier_wax", ROOM + HANGS + WAX, {"ivory": "#efe3c4", "shade": "#c9a878", "warm": "#ffb45a"}))
+	C.put(h[1], "Crystal", _mesh("crystal"), C.mat("chandelier_crystal", ROOM + CRYSTAL, {"deep": "#3d5378", "mid": "#9db6d6", "clear": "#f2f8ff", "warm": "#ffc873"},
 			"diffuse_burley, depth_draw_always")).extra_cull_margin = 0.02
-	C.put(h[1], "Flames", _mesh("flames"), C.flame_mat("chandelier_flame", FLAME)).extra_cull_margin = 0.02
-	C.put(h[1], "Glow", _mesh("glow"), C.glow_mat("chandelier_glow", "#ffac3a", "#ffe6a8")).extra_cull_margin = 0.05
+	var wicks := PackedVector3Array()
+	for i in N:
+		wicks.append(_wick_top(i))
+	C.put(h[1], "Flames", _mesh("flames"), C.mat("chandelier_flame", ROOM + LEAP + _with(C.FLAME, [
+			["VERTEX.y += t * h * 0.07 * sin(TIME * 2.2 + a * 3.0);", "VERTEX.y += t * h * 0.07 * sin(TIME * 2.2 + a * 3.0);\n" + FLAME_ACT],
+			["ALPHA = ", "ALBEDO = mix(vec3(0.3, 0.29, 0.3), ALBEDO, lit_);\n\tALPHA = mix(0.42 * smoothstep(0.1, 0.9, face) * (1.0 - t) * smoke_, 1.0, lit_) * "]]),
+			{"h": FLAME, "rim": "#ff6a12", "body": "#ffb436", "core": "#fff2bd", "root": "#3f55e0", "wicks": wicks}, "unshaded, shadows_disabled, depth_draw_never")).extra_cull_margin = 0.08
+	C.put(h[1], "Glow", _mesh("glow"), C.mat("chandelier_glow", ROOM + LEAP + _with(C.GLOW, [
+			["	VERTEX += (right", "	int i = int(vc.b * 10.0 + 0.5);\n	VERTEX += leap(i);\n	hang(VERTEX, none);\n	VERTEX += (right"],
+			["	mat3 inv =", "	vec3 none = vec3(0.0);\n	mat3 inv ="],
+			["bright = vc.g *", "bright = burn(int(vc.b * 10.0 + 0.5)) * vc.g *"]]),
+			{"tint": "#ffac3a", "core": "#ffe6a8", "breathe": 0.14, "wicks": wicks}, "unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.1
 	return h[0]
+
+
+static func _with(code: String, swaps: Array) -> String:
+	code = code.replace("\r", "")
+	for s: Array in swaps:
+		code = code.replace(s[0], s[1])
+	return code
 
 
 static func _mesh(what: String) -> ArrayMesh:
@@ -45,10 +66,16 @@ static func _mesh(what: String) -> ArrayMesh:
 				_crystal(b)
 			"flames":
 				for i in N:
+					var from: int = b.v.size()
 					C.flame(b, _wick_top(i), FLAME * lerpf(0.88, 1.08, K.hash1(i * 2.3 + 5.0)), K.hash1(i * 4.1))
+					for v in range(from, b.v.size()):
+						b.col[v].b = i / 10.0      # (which candle's it is)
 			"glow":
 				for i in N:
+					var from: int = b.v.size()
 					C.glow(b, _wick_top(i) + Vector3(0, FLAME * 0.42, 0), 0.034, K.hash1(i * 4.1), 0.8)
+					for v in range(from, b.v.size()):
+						b.col[v].b = i / 10.0
 		_cache[what] = b.commit_rigid()
 	return _cache[what]
 
@@ -268,6 +295,88 @@ static func _drop(b, p: Vector3, down: Vector3, k: float, turn: float, hang: flo
 
 # ---------------- shaders ----------------
 
+# What goes on with the candles, for every shader here: 15 s round, four times a minute. Candle 9 is the one that never goes out.
+const ROOM := """
+const float HOP = 0.42;
+float round_() { return mod(TIME, 15.0); }
+// how brightly candle i burns, 0 .. 1, a little more as it catches
+float burn(int i) {
+	float t = round_();
+	float out_ = 5.0 + 0.15 * float(i);
+	float again = 7.6 + HOP * float(i + 1);
+	if (i > 8) {
+		return 1.0 - 0.6 * smoothstep(out_, out_ + 0.15, t) * (1.0 - smoothstep(6.9, 7.4, t));
+	}
+	float b = 1.0 - smoothstep(out_ + 0.08, out_ + 0.24, t) + smoothstep(again, again + 0.1, t);
+	return b + 0.55 * smoothstep(again, again + 0.12, t) * (1.0 - smoothstep(again + 0.15, again + 0.7, t));
+}
+// it hangs from a point over it, and swings
+void hang(inout vec3 v, inout vec3 n) {
+	float x = 0.055 * sin(TIME * TAU / 3.75) + 0.05 * smoothstep(4.9, 5.4, round_()) * (1.0 - smoothstep(6.0, 9.5, round_())) * sin(TIME * TAU / 1.875);
+	float z = 0.045 * sin(TIME * TAU / 5.0 + 1.0);
+	vec3 p = vec3(0.0, 0.22, 0.0);
+	mat3 m = mat3(vec3(cos(z), sin(z), 0.0), vec3(-sin(z), cos(z), 0.0), vec3(0.0, 0.0, 1.0)) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(x), sin(x)), vec3(0.0, -sin(x), cos(x)));
+	v = m * (v - p) + p;
+	n = m * n;
+}
+"""
+
+const HANGS := """
+void vertex() {
+	rp = CUSTOM0.xyz;
+	pt = CUSTOM0.w;
+	vc = COLOR.rgb;
+	hang(VERTEX, NORMAL);
+}
+"""
+
+# The last flame's way round: wick to wick in little leaps, and home.
+const LEAP := """
+uniform vec3 wicks[10];
+varying float lit_;
+varying float smoke_;
+vec3 leap(int i) {
+	if (i < 9) {
+		return vec3(0.0);
+	}
+	float n = clamp((round_() - 7.6) / HOP, 0.0, 9.9999);
+	int k = int(n);
+	float f = smoothstep(0.18, 0.95, fract(n));
+	vec3 from = wicks[(k + 9) % 10];
+	vec3 to = wicks[k];
+	return mix(from, to, f) + vec3(0.0, 0.05 * 4.0 * f * (1.0 - f), 0.0) * step(0.0001, n) * step(n, 9.999) - wicks[9];
+}
+"""
+
+# (in the flames' own vertex(), after their swaying)
+const FLAME_ACT := """
+	int i = int(vc.b * 10.0 + 0.5);
+	float b = burn(i);
+	lit_ = clamp(b * 1.6, 0.0, 1.0);
+	vec3 foot = wicks[i];
+	float out_ = 5.0 + 0.15 * float(i);
+	float gone = round_() - out_ - 0.16;
+	// the draft: it leans over along the ring, then goes out, and a wisp of smoke climbs from the wick
+	vec3 along = normalize(vec3(-foot.z, 0.0, foot.x));
+	VERTEX += along * t * t * h * 1.1 * smoothstep(-0.55, -0.1, gone) * (1.0 - smoothstep(0.0, 0.3, gone));
+	float smoke = i < 9 ? smoothstep(0.0, 0.1, gone) * (1.0 - smoothstep(0.3, 1.9, gone)) : 0.0;
+	smoke_ = smoke;
+	float grow = mix(b, 1.0, smoke);
+	vec3 q = VERTEX - foot;
+	q.y *= grow * mix(1.0, 1.0 + 2.2 * clamp(gone / 1.6, 0.0, 1.0), smoke);
+	q.xz *= grow * mix(1.0, 0.55, smoke);
+	q.x += smoke * t * h * 0.35 * sin(t * 7.0 - TIME * 4.0);
+	// (hopping, it stretches on the way and squats where it lands)
+	if (i > 8) {
+		float n = clamp((round_() - 7.6) / HOP, 0.0, 9.9999);
+		float f = fract(n) * step(0.0001, n) * step(n, 9.999);
+		float up_ = sin(PI * smoothstep(0.18, 0.95, f));
+		q *= vec3(1.0 - 0.2 * up_, 1.0 + 0.5 * up_ - 0.35 * smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.1, 0.2, f)), 1.0 - 0.2 * up_) * mix(1.0, 1.35, smoothstep(0.0, 0.3, n) * (1.0 - smoothstep(9.6, 9.99, n)));
+	}
+	VERTEX = foot + q + leap(i);
+	hang(VERTEX, NORMAL);
+"""
+
 const GOLD := """
 void fragment() {
 	float h = 0.0;
@@ -350,8 +459,8 @@ void fragment() {
 		NORMAL = relief(VERTEX, NORMAL, run * 0.0011 + mott * 0.00025);
 		face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		c = mix(shade, ivory, 0.35 + 0.65 * smoothstep(0.1, 0.8, face)) * (0.9 + 0.14 * mott + 0.05 * run);
-		// the flame shines down through the top of it
-		float lit = pow(clamp(t, 0.0, 1.0), 4.0);
+		// the flame shines down through the top of it (while it burns)
+		float lit = pow(clamp(t, 0.0, 1.0), 4.0) * min(burn(int(vc.b * 10.0 + 0.5)), 1.2);
 		c = mix(c, warm, 0.3 * lit);
 		EMISSION = lin(c) * 0.14 + lin(warm) * lit * 0.55;
 		ROUGHNESS = 0.36;
@@ -367,9 +476,10 @@ void vertex() {
 	rp = CUSTOM0.xyz;
 	pt = CUSTOM0.w;
 	vc = COLOR.rgb;
-	// the pendants stir on their hooks
-	VERTEX.x += vc.g * 0.0035 * sin(TIME * 0.9 + vc.b * TAU);
-	VERTEX.z += vc.g * 0.0035 * sin(TIME * 0.74 + vc.b * TAU * 1.7);
+	// the pendants stir on their hooks, and swing on after the rest
+	VERTEX.x += vc.g * 0.0065 * sin(TIME * TAU / 5.0 + vc.b * TAU);
+	VERTEX.z += vc.g * 0.0065 * sin(TIME * TAU / 3.75 - 0.9 + vc.b * TAU * 0.5);
+	hang(VERTEX, NORMAL);
 }
 void fragment() {
 	// every facet throws back a different piece of the room: dark, pale or white, changing as you walk by
