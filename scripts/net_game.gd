@@ -21,6 +21,7 @@ const Effects = preload("res://scripts/effects.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const MapCost = preload("res://scripts/map_cost.gd")
 const RoomPeer = preload("res://scripts/room_peer.gd")   # (what the next two have in common)
 const RelayPeer = preload("res://scripts/relay_peer.gd")
 const SteamPeer = preload("res://scripts/steam_peer.gd")
@@ -1860,15 +1861,25 @@ func send_map_to_all() -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_map(packed: Array) -> void:
 	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(text)
 	if m.is_empty():
-		push_warning("The host's map couldn't be read.")
 		return
 	_map_came = Time.get_ticks_msec()
 	if main.map_pending() or MapData.fingerprint(m) != map_print():   # (pending: only part built)
 		main.take_map(m, text, _map_there)
 	else:
 		_map_there()
+
+
+# The host's map, checked. {}: there is none to be had; one too heavy for this PC (map_cost.gd) sends us back to the menu.
+func _their_map(text: String) -> Dictionary:
+	var m := MapData.from_text(text)
+	if m.is_empty():
+		push_warning("The host's map couldn't be read.")
+	elif MapCost.too_heavy(m):
+		main.online_disconnected(MapCost.TOO_HEAVY)
+		return {}
+	return m
 
 
 var _map_came := 0   # (msec) when the host's last map came
@@ -1888,10 +1899,7 @@ func _say_map_ready() -> void:
 
 
 # A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):
-# [original size, zstd bytes]. Both ends are the same build.
-const MAP_MAX_BYTES := 8 * 1024 * 1024   # (nothing bigger is unpacked)
-
-
+# [original size, zstd bytes]. Both ends are the same build. Nothing bigger than a map file may be is unpacked.
 static func pack_map(text: String) -> Array:
 	var raw := text.to_utf8_buffer()
 	return [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
@@ -1901,12 +1909,43 @@ static func unpack_map(packed: Array) -> String:
 	if packed.size() != 2 or typeof(packed[0]) != TYPE_INT or typeof(packed[1]) != TYPE_PACKED_BYTE_ARRAY:
 		return ""
 	var n: int = packed[0]
-	if n <= 0 or n > MAP_MAX_BYTES:
+	if n <= 0 or n > MapData.MAX_BYTES:
 		return ""
 	var raw: PackedByteArray = (packed[1] as PackedByteArray).decompress(n, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != n:
+	if raw.size() != n or not is_text(raw):
 		return ""
 	return raw.get_string_from_utf8()
+
+
+# Are these bytes text (UTF-8)? Asked before they are made into it: Godot writes a line in the log for every one that isn't.
+# (Eight at a time while they are plain letters, as nearly all of a map is: 400 KB in some 10 ms.)
+const HIGH_BITS := -0x7F7F7F7F7F7F7F80
+
+static func is_text(raw: PackedByteArray) -> bool:
+	if raw.has(0):
+		return false
+	var i := 0
+	var n := raw.size()
+	while i < n:
+		if i + 8 <= n and raw.decode_s64(i) & HIGH_BITS == 0:
+			i += 8
+			continue
+		var c := raw[i]
+		if c < 0x80:
+			i += 1
+			continue
+		var more := 1 if c >= 0xC2 and c < 0xE0 else 2 if c >= 0xE0 and c < 0xF0 else 3 if c >= 0xF0 and c < 0xF5 else 0
+		if more == 0 or i + more >= n:
+			return false
+		var code := c & (0x3F >> more)
+		for j in range(1, more + 1):
+			if raw[i + j] & 0xC0 != 0x80:
+				return false
+			code = code << 6 | raw[i + j] & 0x3F
+		if more == 2 and (code < 0x800 or code >= 0xD800 and code < 0xE000) or more == 3 and (code < 0x10000 or code > 0x10FFFF):
+			return false
+		i += more + 1
+	return true
 
 
 # ---- how everyone looks ----
@@ -5416,8 +5455,7 @@ func _send_build_start(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_build_start(packed: Array, allowed: bool) -> void:
-	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(unpack_map(packed))
 	if m.is_empty():
 		return
 	main.online_build_start(m, allowed)
@@ -5552,6 +5590,7 @@ func c_build_ops(text: String) -> void:
 		return
 	var ok := []
 	var refused := []
+	_weight = -1.0
 	# (each checked just before it is made, so the next check sees it; the map is redrawn once, after the last. One at a
 	# time, a group deleted from a big map held the host up for seconds.)
 	main.editor.apply_remote(parsed, func(op) -> Dictionary:
@@ -5564,8 +5603,38 @@ func c_build_ops(text: String) -> void:
 		_build_refuse(id, refused, "")
 
 
+# How heavy the map being built together is (map_cost.gd), while one message of edits is looked at. Only added up when an edit
+# makes it heavier: moving things about costs nothing.
+var _weight := -1.0   # (-1: not added up yet)
+
+
+# Does this edit (a cleaned one) leave the map light enough for everybody? If so, it counts.
+func _light_enough(op: Dictionary) -> bool:
+	var map: Dictionary = main.editor.map
+	var more := 0.0
+	if op["o"] == "set":
+		if op["k"] == "random_props":
+			more = (float(op["v"]) - float(map.get("random_props", 0))) * MapCost.KINDS["prop"]
+	else:
+		var i: int = main.editor.index_of(op["id"])
+		more = (MapCost.piece(op["p"]) if op["o"] == "put" else 0.0) - (MapCost.piece(map["pieces"][i]) if i >= 0 else 0.0)
+	if more > 0.0:
+		if _weight < 0.0:
+			_weight = MapCost.of(map)
+		if _weight + more > MapCost.MOST:
+			return false
+	if _weight >= 0.0:
+		_weight += more
+	return true
+
+
 # Host: is this edit fine? Returns it, cleaned, or {} if not.
 func _build_check(id: int, op) -> Dictionary:
+	var fine := _build_fine(id, op)
+	return fine if fine.is_empty() or _light_enough(fine) else {}
+
+
+func _build_fine(id: int, op) -> Dictionary:
 	if typeof(op) != TYPE_DICTIONARY:
 		return {}
 	var ed = main.editor
@@ -5636,8 +5705,32 @@ func _build_refuse(id: int, ops: Array, why: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_build_ops(text: String) -> void:
 	var parsed = JSON.parse_string(text)
-	if typeof(parsed) == TYPE_ARRAY and main.editor != null:
-		main.editor.apply_remote(parsed)
+	if typeof(parsed) != TYPE_ARRAY or main.editor == null or main.editor.map.is_empty():
+		return
+	_weight = -1.0
+	var over := [false]
+	main.editor.apply_remote(parsed, func(said):
+		var op := _edit_told(said)
+		over[0] = over[0] or not op.is_empty() and not _light_enough(op)
+		return null if over[0] or op.is_empty() else op)
+	if over[0]:
+		main.online_disconnected(MapCost.TOO_HEAVY)
+
+
+# An edit the host tells us of, cleaned ({}: none).
+func _edit_told(op) -> Dictionary:
+	if typeof(op) != TYPE_DICTIONARY:
+		return {}
+	match op.get("o"):
+		"set":
+			var v = MapData.clean_setting(op.get("k"), op.get("v"))
+			return {"o": "set", "k": op["k"], "v": v} if v != null else {}
+		"put":
+			var p := MapData.clean_piece(op.get("p"))
+			return {"o": "put", "id": p["id"], "p": p} if p.get("id", "") != "" else {}
+		"del":
+			return {"o": "del", "id": str(op.get("id", ""))}
+	return {}
 
 
 # Host: opened another map or started a new one: everyone gets it.
@@ -5654,8 +5747,7 @@ func build_reset() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_build_map(packed: Array) -> void:
-	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(unpack_map(packed))
 	if not m.is_empty() and main.editor != null:
 		main.editor.load_shared(m)
 

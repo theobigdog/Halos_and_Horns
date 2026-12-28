@@ -81,6 +81,7 @@ lobby_ready 75 46
 locks 51 22
 lore 33 30
 low_ceiling 43 30
+map_cost 36 51
 map_deal 14 12
 map_edge 240 48
 map_faces 25 245

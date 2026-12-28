@@ -25,8 +25,10 @@ class Me extends Node3D:
 class Ed extends RefCounted:
 	var got := []            # every edit sent to us
 	var online = null
+	var map := {"pieces": []}
 	func set_builders(_l) -> void: pass
-	func apply_remote(ops: Array) -> void: got.append_array(ops)
+	func index_of(_id: String) -> int: return -1
+	func apply_remote(ops: Array, check: Callable) -> void: got.append_array(ops.map(check).filter(func(o): return o != null))
 	func claim_denied(_p) -> void: pass
 	func set_can_edit(_a) -> void: pass
 	func host_lets_keep(_no, _may) -> void: pass

@@ -43,6 +43,7 @@ const Bouncy = preload("res://scripts/bouncy.gd")
 const Models = preload("res://scripts/models.gd")
 const Shrine = preload("res://scripts/shrine.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const MapCost = preload("res://scripts/map_cost.gd")
 var _editor_gd: GDScript = null   # (editor.gd: one of the biggest scripts, read when Creative is opened, or behind the menu)
 const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
@@ -1022,6 +1023,11 @@ func play_next_map(path: String, surprise := false) -> void:
 var _in_slices := OS.has_environment("HH_IN_SLICES")   # (a test asks for them)
 
 func change_map(path: String, then := Callable()) -> void:
+	if mode == "online" and path != map_path and not path in MapData.BUILT_IN and MapCost.too_heavy(MapData.load_file(path)):
+		_toast(MapCost.TOO_HEAVY, 6.0)   # (the guests' games would refuse it: the one we are on stays)
+		if then.is_valid():
+			then.call()
+		return
 	var there := func():
 		if map_path != path:
 			_toast("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
@@ -1041,6 +1047,15 @@ func change_map(path: String, then := Callable()) -> void:
 			if not m.is_empty():
 				load_map(m, path)
 	_when_map_ready(there)
+
+
+# Hosting begins on the map behind the menu, unless that is too heavy for the others' games (map_cost.gd).
+func _no_heavy_map() -> void:
+	while map_pending() and mode == "online":
+		await get_tree().process_frame
+	if mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online and MapCost.too_heavy(map_data):
+		_toast(MapCost.TOO_HEAVY, 6.0)
+		change_map(MapData.BUILT_IN[0])
 
 
 # A guest gets the host's map (net_game.s_map): made the same way, behind the loading screen. The copies (piece_copies.gd) read it from
@@ -1746,7 +1761,7 @@ func _fresh_map() -> void:
 	if sig == "" or sig == _map_sig:
 		return
 	var m := MapData.load_file(map_path)
-	if m.is_empty():
+	if m.is_empty() or mode == "online" and MapCost.too_heavy(m):
 		return
 	load_map(m, map_path)
 	_toast("Loaded the latest \"%s\"%s" % [map_data["name"], (" (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else ""], 4.0)
@@ -4376,6 +4391,7 @@ func _on_host_pressed() -> void:
 	_hide_menus()
 	_fetch_public_ip()
 	online_lobby(lobby_names, "lobby")
+	_no_heavy_map()
 
 
 # Hosting through the relay server (or Steam): friends join with a room code, no port forwarding.
@@ -4393,6 +4409,7 @@ func _on_host_relay_pressed() -> void:
 	net.send_loadout(loadout)
 	_hide_menus()
 	online_lobby(lobby_names, "lobby")
+	_no_heavy_map()
 
 
 # The relay server's address: the public one, or --relay=HOST[:PORT] (say, one

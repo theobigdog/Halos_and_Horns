@@ -29,6 +29,7 @@
 extends Node
 
 const MapData = preload("res://scripts/map_data.gd")
+const MapCost = preload("res://scripts/map_cost.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
@@ -1233,7 +1234,7 @@ func place(kind: String, at: Vector3) -> int:
 				_say("A map has just one of those: moved it here.", 3.0)
 				_after_change()
 				return i
-	if not _piece_room(1):
+	if not _piece_room(1, [p]):
 		return -1
 	_begin_change()
 	map["pieces"].append(_cleaned_piece(p))
@@ -1262,7 +1263,12 @@ func _cloud_room(pieces: Array) -> bool:
 var _full := false   # (a pull ran out of room: said again when it is let go)
 
 
-func _piece_room(more: int) -> bool:
+# (`what`: the pieces themselves)
+func _piece_room(more: int, what := []) -> bool:
+	if online and MapCost.too_heavy(map, what):   # (the others' games refuse one that is heavier)
+		_full = true
+		_say("This map is as heavy as it can be with others in it. Take something big out first: a floor of many tiles, a house, a wide piece of ground.", 5.0)
+		return false
 	if map["pieces"].size() + more <= MapData.MAX_PIECES:
 		return true
 	_full = true
@@ -1437,7 +1443,8 @@ func duplicate_selected() -> int:
 	if p["type"] in ONLY_ONE:
 		_say("A map has just one of those.", 3.0)
 		return -1
-	if not _cloud_room(([selected] + members).map(func(m: int) -> Dictionary: return piece(m))) or not _piece_room(members.size() + 1):
+	var twins := ([selected] + members).map(func(m: int) -> Dictionary: return piece(m))
+	if not _cloud_room(twins) or not _piece_room(twins.size(), twins):
 		return -1
 	_begin_change()
 	var others: Array = []
@@ -2307,7 +2314,7 @@ func run_put(q: Dictionary, first: bool) -> void:
 	var k := selected if first else _index_of_id(str(q["id"]))
 	var c := _cleaned_piece(q)
 	if k < 0:
-		if not _piece_room(1):
+		if not _piece_room(1, [c]):
 			return
 		map["pieces"].append(c)
 		nodes.append(_make_node(c, map["pieces"].size() - 1))
@@ -2708,7 +2715,7 @@ func _moat_corner(row_end: Vector3, out_dir: Vector3, w: float, off: Vector3, y:
 # The corner piece itself (a moat's bend), while a tab is pulled: put it in the map or change it.
 func _put_bend(q: Dictionary) -> void:
 	var k := _index_of_id(_bend_id)
-	if k < 0 and not _piece_room(1):
+	if k < 0 and not _piece_room(1, [q]):
 		return
 	if _bend_id == "":
 		_bend_id = _new_id()
@@ -2735,7 +2742,7 @@ func _index_of_id(id: String) -> int:
 # The piece a corner started while a tab is being pulled (see _corner_id): put it in the map (or change it)...
 func _put_corner(q: Dictionary) -> void:
 	var k := _corner_index()
-	if k < 0 and not _piece_room(1):
+	if k < 0 and not _piece_room(1, [q]):
 		return
 	if _corner_id == "":
 		_corner_id = _new_id()
@@ -3847,6 +3854,9 @@ func _open_file(file_path: String) -> bool:
 	var m := MapData.load_file(file_path)
 	if m.is_empty():
 		_say("Couldn't open that map.", 4.0)
+		return false
+	if online and MapCost.too_heavy(m):
+		_say(MapCost.TOO_HEAVY, 8.0)
 		return false
 	_end_drag(false)
 	_begin_change()
@@ -7838,7 +7848,7 @@ func _put_copy(target: Vector3, again := false) -> int:
 	if _clip.is_empty() or not _may_edit():
 		placing = ""
 		return -1
-	if not _cloud_room(_clip) or not _piece_room(_clip.size()):
+	if not _cloud_room(_clip) or not _piece_room(_clip.size(), _clip):
 		return -1
 	_begin_change()
 	var turn := Basis(Vector3.UP, deg_to_rad(_clip_yaw))
