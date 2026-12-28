@@ -186,6 +186,7 @@ uniform float flat_face = 0.0;    // 1: spots on one upright face, seen from its
 uniform float alpha = 1.0;
 uniform float oneshot = -1.0;    // a single burst (a rocket prop going off): how far through it is, 0 to 1
 uniform float seed_u = 0.0;
+uniform float rising = 0.24;      // ...from where on (0: its rocket goes up first, `height` m)
 uniform float own_time = -1.0;    // 0 or more: it keeps this time of its own, wherever it is
 uniform float additive = 1.0;     // a glow: added to what is behind it (but see the end of fragment())
 uniform vec4 col_a : source_color = vec4(1.0);
@@ -288,10 +289,10 @@ void vertex() {
 		float tt = time / life + bi / nb;
 		float n = floor(tt) + bi * 13.0;
 		float f = fract(tt);
-		if (oneshot >= 0.0) { n = seed_u; f = 0.24 + 0.76 * clamp(oneshot, 0.0, 1.0); }
+		if (oneshot >= 0.0) { n = seed_u; f = mix(rising, 1.0, clamp(oneshot, 0.0, 1.0)); }
 		float hb = hash(n * 7.3 + home.x);
 		vec3 c = vec3((hash(n * 3.1 + 1.0 + home.z) - 0.5) * radius, height * (0.75 + 0.25 * hb), (hash(n * 5.7 + 2.0 + home.x) - 0.5) * radius);
-		if (oneshot >= 0.0) { c = vec3(0.0); }
+		if (oneshot >= 0.0) { c = vec3(0.0, height, 0.0); }
 		int pat = pattern;
 		float hp = hash(n * 1.7 + 0.3);
 		if (pat == -1) { pat = int(floor(hp * 11.999)); }
@@ -1031,7 +1032,8 @@ const BURST := {"mode": 4, "shape": 0, "add": true, "n": 150, "radius": 0.0, "he
 		"a": Color(1.0, 1.0, 1.0), "b": Color(1.0, 1.0, 1.0), "c": Color(1.0, 1.0, 1.0), "glow": 5.0, "rainbow": 1.0}
 
 
-static func burst(parent: Node, at: Vector3, pattern: int, colors: Array, big := 1.0, seed := 1.0, life := 2.8) -> MultiMeshInstance3D:
+# (`rise`: it goes up so many m first, from `at`, in the first 24% of its life: hoop_cheer.gd)
+static func burst(parent: Node, at: Vector3, pattern: int, colors: Array, big := 1.0, seed := 1.0, life := 2.8, rise := 0.0) -> MultiMeshInstance3D:
 	var m := ShaderMaterial.new()
 	m.shader = _shader(true)
 	for u in UNIFORMS:
@@ -1041,6 +1043,9 @@ static func burst(parent: Node, at: Vector3, pattern: int, colors: Array, big :=
 	m.set_shader_parameter("shape", 1 if pattern == 4 else 0)
 	m.set_shader_parameter("seed_u", seed)
 	m.set_shader_parameter("oneshot", 0.0)
+	if rise > 0.0:
+		m.set_shader_parameter("rising", 0.0)
+		m.set_shader_parameter("height", rise / big)
 	_colour(m, BURST, colors)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Burst"

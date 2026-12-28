@@ -52,3 +52,7 @@ toy box      freesound.org 52097, "toybox.wav" by gyzhor: toy_lid_tap. https://f
 wooden truck freesound.org 557272, "wooden truck rolled on wooden floor squeak.wav" by itinerantmonk108: toy_train_roll.
              https://freesound.org/people/itinerantmonk108/sounds/557272/
 (the toy chest and the toy train: cut by tools/sound_lab/toy_sounds.py)
+gym buzzer   freesound.org 719952, "High school basketball game with crowd noise" by blurry_bear: hoop_buzzer. https://freesound.org/s/719952/
+little rocket freesound.org 140726, "tiny_rocket.wav" by j1987: hoop_rocket. https://freesound.org/s/140726/
+firework     freesound.org 394174, "Single Firework.wav" by morganpurkis: hoop_pop. https://freesound.org/s/394174/
+(a basket at a hoop: all three cut by tools/sound_lab/hoop_sounds.py from the site's own previews)
