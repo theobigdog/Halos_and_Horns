@@ -28,6 +28,7 @@ const RelayProtocol = preload("res://relay/relay_protocol.gd")
 const RELAY_HOST := "relay.drewburr.com"
 const Effects = preload("res://scripts/effects.gd")
 const Switches = preload("res://scripts/switches.gd")
+const ByTheClock = preload("res://scripts/by_the_clock.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Cherub = preload("res://scripts/cherub.gd")
 const Fire = preload("res://scripts/fire.gd")
@@ -8358,7 +8359,7 @@ func _apply_volumes() -> void:
 
 func _handle_command_line() -> void:
 	if Switches.released():
-		Engine.time_scale = 1.0   # (everybody's clock runs alike, whatever the engine was told)
+		ByTheClock.start(get_tree())
 	var args := Switches.read(OS.get_cmdline_user_args())
 	if args.is_empty():
 		return
