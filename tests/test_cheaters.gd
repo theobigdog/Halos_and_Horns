@@ -83,7 +83,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
-	for part: String in ["moves", "speeds", "dashes", "silences", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	net.queue_free()
@@ -348,6 +348,100 @@ func _dashes() -> void:
 			check(dash.call(Vector3(0, 0, 24)), "the word of a dash comes 0.3 s after the first places: it is taken")
 	check(net.cheat_log.is_empty(), "...and nobody is refused %s" % [net.cheat_log])
 	check(not dash.call(net.peers[2]["pos"]), "...and it was one dash, not two")
+
+
+# As high as something takes them, and in the air as long as they fall.
+func _heights() -> void:
+	var up := func(role: String, loadout: Array, speed: float, secs := 6.0) -> float:
+		table(1, {2: role})
+		net.peers[2]["loadout"][role] = loadout
+		stand(2, Vector3(0, 0, 24))
+		for i in int(secs * RATE):
+			say(Vector3(0, i * speed / RATE, 24))
+			if not net.cheat_log.is_empty():
+				break
+		return net.peers[2]["valid_pos"].y
+	var most: float = up.call("angel", ["kick", "cherub"], 5.0)
+	check(most < 5.0 and got("higher than anything"), "up into the air bit by bit, from the ground: no higher than a jump and a pull-up (%.1f m) %s" % [most, net.cheat_log])
+	most = up.call("demon", ["possess", "teleport"], 5.0)
+	check(most < 3.0 and got("higher than anything"), "...a demon no higher than a jump (%.1f m)" % most)
+	most = up.call("angel", ["leap", "cherub"], 5.0)
+	check(most > 7.0 and most < 9.0, "...with Leap of Faith as high as that takes them (%.1f m)" % most)
+	# from the ground onto a roof 8 m up, and a wall to climb by
+	var high := block(Vector3(0, 4, 14), Vector3(8, 8, 8))
+	var low := block(Vector3(20, 1.5, 14), Vector3(8, 3, 8))
+	await physics_frame
+	await physics_frame
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(0, 0, 19))
+	for i in 60:
+		say(Vector3(0, minf(i * 0.15, 8.0), 18.6 if i < 55 else 17.0))
+	check(net.peers[2]["valid_pos"].y < 5.0, "onto a roof 8 m up without anything that gets them there: no (%.1f m)" % net.peers[2]["valid_pos"].y)
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(20, 0, 18.6))
+	for i in 40:   # (a jump, hands on the edge, and up)
+		say(Vector3(20, minf(i * 0.1, 3.0), 18.6 if i < 32 else 17.5))
+	for i in 20:
+		say(Vector3(20, 3.0 + minf(i, 10) * 0.1, 17.5))
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].y > 3.9, "over the edge of one 3 m up, and a jump from there: fine %s" % [net.cheat_log])
+	high.free()
+	low.free()
+	await physics_frame
+	# in the air with the ground not far below: a jump is over soon
+	for e: Array in [[2.0, true], [0.0, false]]:
+		table(1)
+		stand(2, Vector3(0, 0, 24))
+		for i in 6:
+			say(Vector3(0, minf(i * 0.18, 0.9), 24))
+		for i in 300:
+			say(Vector3((i % 60) * 0.2 if i % 120 < 60 else 12.0 - (i % 60) * 0.2, e[0], 24))
+		check(got("floating") == e[1], "ten seconds' walk %.0f m over the ground: %s %s" % [e[0], "pulled down" if e[1] else "fine", net.cheat_log.slice(0, 2)])
+	# a dash straight up, and no more than one
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["dash", "cherub"]
+	stand(2, Vector3(0, 0, 24))
+	net._skill_allowed(2, "dash", Vector3(0, 1.3, 24))
+	net.grant_dash(2)
+	var y := 0.0
+	var v := 22.0
+	for i in 110:
+		y += v / RATE
+		if i >= 12:
+			v -= net._gravity() * (1.0 if v > 0.0 else main.player.tuning["fall_multiplier"]) / RATE
+		elif i == 11:
+			v = 16.5
+		say(Vector3(0, maxf(y, 0.0), 24))
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].y < 0.1, "a dash straight up, and down again: fine %s" % [net.cheat_log])
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["dash", "cherub"]
+	stand(2, Vector3(0, 0, 24))
+	net._skill_allowed(2, "dash", Vector3(0, 1.3, 24))
+	net.grant_dash(2)
+	for i in 90:
+		say(Vector3(0, minf(i * 0.6, 38.0), 24))
+	check(net.peers[2]["valid_pos"].y < 28.0 and got("higher than anything"), "...38 m up with one: no (%.1f m)" % net.peers[2]["valid_pos"].y)
+	# a bouncy pad, passed while nothing got through
+	main.BOUNCIES.append(Vector3(3, 0, 24))
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(0, 0, 24))
+	say(Vector3(5, 9, 24), "", 0.8)
+	check(net.cheat_log.is_empty(), "over a bouncy pad while nothing came from them for 0.8 s, and 9 m up: fine %s" % [net.cheat_log])
+	main.BOUNCIES.clear()
+	# on the run, through a portal, and on: all of it comes in at once
+	var had: Array = main.PORTALS.duplicate()
+	main.PORTALS.clear()
+	main.PORTALS.append_array([{"xf": Transform3D(Basis(), Vector3(5, 1.2, 24)), "r": 1.3, "to": 1, "color": "ffffff"}, {"xf": Transform3D(Basis(), Vector3(-20, 1.2, 24)), "r": 1.3, "to": 0, "color": "ffffff"}])
+	table(1, {2: "demon"})
+	stand(2, Vector3(0, 0, 24))
+	net.clock += 1.9
+	for i in 57:
+		say(Vector3(i * 0.33 if i < 15 else -20.0 + (i - 15) * 0.33, 0, 24), "", 0.0)
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].x > -7.0, "1.9 s that come in at once, through a portal on the run: fine %s" % [net.cheat_log.slice(0, 2)])
+	main.PORTALS.clear()
+	main.PORTALS.append_array(had)
 
 
 # Words that don't get through: what happened meanwhile happened.

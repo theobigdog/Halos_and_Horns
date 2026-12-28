@@ -33,6 +33,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
+const Bouncy = preload("res://scripts/bouncy.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
@@ -1602,6 +1603,7 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["sent_back"] = false
 	rec["last_time"] = now()
 	rec["grace_until"] = now() + 1.0
+	_jump_from(rec, pos.y)
 
 
 # An update from before the host moved them (a catch, a teleport): it says they are still at the old place. They come in
@@ -2840,7 +2842,8 @@ const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
-const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at"]
+const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
+		"raised", "raised_until", "gap_up"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -2890,6 +2893,12 @@ func _dash_starts(rec: Dictionary, t: float) -> void:
 	rec["dash_seen"] = t
 	rec["dash_going"] = main.player.tuning["dash_speed"] * main.player.tuning["dash_carry"] * Skills.dash_speed_mult()
 	rec["dash_until"] = t + DASH_WINDOW
+	# (straight up: the burst, and as far as the speed that is left takes them)
+	var burst: float = main.player.tuning["dash_speed"] * main.player.tuning["dash_time"] * Skills.dash_speed_mult()
+	var up: float = rec["dash_going"]
+	var long: float = main.player.tuning["dash_time"] + up / _gravity()
+	_throws_up(rec, rec["valid_pos"].y + burst + up * up / (2.0 * _gravity()) + RAISED_SPARE, long)
+	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), t + long + 0.5)   # (that long in the air isn't floating)
 
 
 # How far their dash may still take them just now (m).
@@ -2973,7 +2982,106 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, c
 	if up <= room:
 		cost["rise"] = up
 		return false
-	return not _carried(rec, pos, t) and not _through_portal(rec["valid_pos"], pos, max_speed, rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0)
+	var gap: float = rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0
+	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap) and not _by_portal(rec, pos, max_speed, gap, t)
+
+
+# ---------- how high (Dec 28) ----------
+# From where they last stood on something ("high_ok", _jump_from) a jump takes them so high and no higher; and what the host knows of may throw
+# them up further than that (_throws_up). Anything higher is refused, however slowly they got there.
+const HAND_OVER := 0.6       # m over that: a step up, a nudge
+const RAISED_SPARE := 2.5    # m: by then they may be higher up than when we last heard
+const RAISED_LAG := 1.5      # s
+
+func _jump_from(rec: Dictionary, y: float) -> void:
+	var up := highest_launch(rec)
+	rec["high_ok"] = y + up * up / (2.0 * _gravity()) + 0.5
+	rec["gap_up"] = 0.0
+
+
+# Something throws them up, as high as `y` at most, over `seconds`. (Standing on the ground until then doesn't end it.)
+func _throws_up(rec: Dictionary, y: float, seconds: float) -> void:
+	var t := now()
+	if t < float(rec.get("raised_until", 0.0)):
+		y = maxf(y, rec["raised"])
+	rec["raised"] = y
+	rec["raised_until"] = maxf(float(rec.get("raised_until", 0.0)), t + seconds + RAISED_LAG)
+
+
+func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float, cost: Dictionary) -> bool:
+	var most: float = rec.get("high_ok", INF)
+	if t < float(rec.get("raised_until", 0.0)):
+		most = maxf(most, rec["raised"])
+	most += HAND_OVER
+	if rec["role"] == "angel":   # (hands over the edge of something, and up: player.gd _try_ledge_grab)
+		most += Bodies.height_for("angel") + (main.Player.DASH_LEDGE_REACH if t < float(rec.get("dash_from", -100.0)) + main.Player.DASH_GRAB_TIME + RAISED_LAG else main.Player.LEDGE_REACH) - HAND_OVER
+	if pos.y <= most or _host_stalled() or t < float(rec.get("flung_until", 0.0)):
+		return false
+	if gap > WALL_GAP:
+		# (they may have stood somewhere higher meanwhile: as much as one jump more, till we see them stand again)
+		var up := highest_launch(rec)
+		var more := minf(max_speed * gap, up * up / (2.0 * _gravity()) + 1.5) - float(rec.get("gap_up", 0.0))
+		if pos.y <= most + more:
+			cost["gap_up"] = most - pos.y   # (less than nothing: it is added)
+			return false
+	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * gap if gap > WALL_GAP else 0.0):
+		rec["bounce_until"] = t + 6.0
+		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * gap), 2.0)
+		return false
+	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t)
+
+
+# As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside). -INF: there is none by the way.
+func _pad_top(a: Vector3, b: Vector3, about := 0.0) -> float:
+	var top := -INF
+	for l: Array in [[main.BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.ONE_USE_BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.SUPER_BOUNCIES, Bouncy.SUPER_BOUNCE_VELOCITY]]:
+		for p: Vector3 in l[0]:
+			var near := Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z))
+			if near.distance_to(Vector3(p.x, 0, p.z)) < 2.5 + about and minf(a.y, b.y) - p.y < 2.5 + about:
+				top = maxf(top, p.y + float(l[1]) * float(l[1]) / (2.0 * _gravity()) + RAISED_SPARE)
+	return top
+
+
+# Did a portal take them there? Then for a while they may be as high up, or as fast, as it throws them out.
+func _by_portal(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float) -> bool:
+	if not _through_portal(rec["valid_pos"], pos, max_speed, gap):
+		return false
+	rec["bounce_until"] = t + 4.0
+	rec["flung_until"] = t + 4.0
+	return true
+
+
+# Do they stand on something at `pos`, water or a ladder or a ride too? Loose things lie a little differently on each screen: with one
+# close by (or somebody else), whatever is under them in the next 2.5 m will do.
+const NEAR := 0.6            # m under their feet that still counts as standing on it
+const NEAR_LOOSE := 2.0      # m
+
+func _stands(rec: Dictionary, pos: Vector3) -> bool:
+	var body = remotes.get(rec["eid"])
+	return DeepWater.depth_at(get_tree(), pos) > 0.0 or Ladders.near(get_tree(), pos) or Rides.deck_speed(get_tree(), pos) > 0.0 or _on_ride(pos) \
+			or _has_ground_below(pos, body, NEAR) or _held_up(body, NEAR, pos)
+
+
+func _on_something(rec: Dictionary, pos: Vector3, _t := 0.0) -> bool:
+	if _stands(rec, pos):
+		return true
+	var body = remotes.get(rec["eid"])
+	var loose := false
+	for q in main.props:
+		if is_instance_valid(q) and (q as Node3D).is_inside_tree():
+			var off: Vector3 = pos - q.global_position
+			var form := str(q.get_meta("prop_type", ""))
+			if absf(off.x) < 6.0 and absf(off.z) < 6.0 and Vector2(off.x, off.z).length() < NEAR_LOOSE + PropLib.half_width(form) and off.y > -1.0 and off.y < PropLib.height(form) + 2.5:
+				loose = true
+				break
+	if not loose:
+		loose = remotes.values().any(func(r) -> bool: return is_instance_valid(r) and r != body and (r as Node3D).global_position.distance_to(pos) < NEAR_LOOSE + 1.0)
+	return loose and (_has_ground_below(pos, body) or _held_up(body, 2.5, pos))
+
+
+func _on_ride(pos: Vector3) -> bool:
+	var t := Rides.host_now()
+	return Rides.with_paths(get_tree()).any(func(r) -> bool: return r.part_at(pos, t) > -2)
 
 
 # Something the host knows of may be moving them just now: a shove, a pull, a portal, a dash, a ride's figures, a ladder, water, a pad.
@@ -3247,7 +3355,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var again := false
 	if problem == "":
 		for k: String in cost:
-			rec[k] = maxf(float(rec[k]) - cost[k], 0.0)
+			rec[k] = maxf(float(rec.get(k, 0.0)) - cost[k], 0.0)
+		rec["high_ok"] = float(rec.get("high_ok", INF)) - float(cost.get("gap_up", 0.0))
 	elif problem.begins_with("going through") or problem.begins_with("going into"):
 		# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
 		again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
@@ -3344,6 +3453,8 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 		return "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, maxf(gap, 1.0 / SEND_RATE), _short(from), _short(pos)]
 	if _rose_too_fast(rec, pos, t, max_speed, cost):
 		return "going up too fast (%.1f m, from %s)" % [pos.y - from.y, _short(from)]
+	if _too_high(rec, pos, max_speed, gap, t, cost):
+		return "going up higher than anything takes them (at %s, %.1f m at most)" % [_short(pos), rec["high_ok"]]
 	if _through_wall(rec, pos, form, unheard, t, pose):
 		return "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
 	if _too_big_there(rec, pos, yaw, form, sneaking, pose, unheard, t):
@@ -3567,23 +3678,26 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			return
 	if main.near_pad(pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
+		_throws_up(rec, _pad_top(pos, pos), 2.0)
 	# (in water one wades in, holding Jump keeps them up: by the map's own water where the host has them, between its bed and
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
-	var wet := DeepWater.depth_at(get_tree(), pos)
-	var excused: bool = wet > 0.0 or flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
-			or Ladders.near(get_tree(), pos) or main.hangs_at(id, pos)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
-	if excused or _has_ground_below(pos, remotes.get(rec["eid"])) or _held_up(remotes.get(rec["eid"])):
+	if flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or _stands(rec, pos):
 		_landed(rec)
-		var up := highest_launch(rec)
-		rec["high_ok"] = pos.y + wet + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
+		_jump_from(rec, pos.y + DeepWater.depth_at(get_tree(), pos))   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
+		return
+	if t < float(rec.get("raised_until", 0.0)):
+		rec["high_ok"] = maxf(rec["high_ok"], rec["raised"])   # (off the ground: thrown up by now)
+	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0):
+		_landed(rec)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
 	if rec["air_time"] > float_limit(rec):
 		_landed(rec)
 		# (standing a little IN what is under them, a low step or a rug's block, the rays above start inside it and find nothing)
-		if _held_up(remotes.get(rec["eid"])) or main.ground_below(pos, [remotes.get(rec["eid"])]).y > pos.y - 0.05:
+		if _on_something(rec, pos) or not main._ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 0.05, [remotes.get(rec["eid"])]).is_empty():
+			_jump_from(rec, pos.y)
 			return
 		var same: bool = pos.distance_to(rec.get("float_at", Vector3.INF)) < 0.5   # (whatever holds them up on their own screen: that is one time)
 		rec["float_at"] = pos
@@ -3618,17 +3732,23 @@ static func hung_for(rec: Dictionary, y: float, dt: float) -> float:
 	return dt - stall - fell / FALLING
 
 
-# Is their own shape held up by something within the 2.5 m that count as ground? Asked before an alarm only: standing on a
-# thin wall, or a wide prop on a roof's edge, all five rays above go past what they stand on. (A wall beside them, or a
-# ceiling, holds nobody up.)
-static func _held_up(body) -> bool:
+# Is their own shape held up by something within the next `down` m (2.5: what counts as ground at most)? Standing on a thin wall, or a
+# wide prop on a roof's edge, all five rays above go past what they stand on. (A wall beside them, or a ceiling, holds nobody up.)
+# `at`: where they stand (else: where the host shows them just now, which is a moment behind).
+static func _held_up(body, down := 2.5, at := Vector3.INF) -> bool:
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return false
-	var hit: KinematicCollision3D = body.move_and_collide(Vector3.DOWN * 2.5, true, 0.01, true, 6)
-	if hit == null:
+	var q := PhysicsTestMotionParameters3D.new()
+	q.from = Transform3D(body.global_basis, at if at.is_finite() else body.global_position)
+	q.motion = Vector3.DOWN * down
+	q.margin = 0.01
+	q.recovery_as_collision = true
+	q.max_collisions = 6
+	var hit := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(body.get_rid(), q, hit):
 		return false
 	for i in hit.get_collision_count():
-		if hit.get_normal(i).y > 0.3:
+		if hit.get_collision_normal(i).y > 0.3:
 			return true
 	return false
 
@@ -3663,7 +3783,7 @@ func float_limit(rec: Dictionary) -> float:
 
 
 # Ground anywhere under the player's footprint (not just the center, so standing
-# on the very edge of a roof still counts).
+# on the very edge of a roof still counts), in the next `down` m.
 func _has_ground_below(pos: Vector3, body, down := 2.5) -> bool:
 	for offset in [Vector3.ZERO, Vector3(0.45, 0, 0), Vector3(-0.45, 0, 0), Vector3(0, 0, 0.45), Vector3(0, 0, -0.45)]:
 		var from: Vector3 = pos + offset + Vector3.UP * 0.2
@@ -4669,6 +4789,8 @@ func _host_animate(id: int, n: int, as_what := "") -> void:
 		rec["rocket_serial"] = int(rec.get("rocket_serial", 0)) + 1
 		rec["rocket_until"] = t + PropLib.PropAnims.ROCKET_TIME
 		rec["bounce_until"] = t + 8.0
+		var up: float = PropLib.PropAnims.ROCKET_SPEED
+		_throws_up(rec, rec["pos"].y + up * PropLib.PropAnims.ROCKET_BURN + up * up / (2.0 * _gravity()) + RAISED_SPARE, PropLib.PropAnims.ROCKET_TIME)
 		print("[host] %s lit a rocket" % rec["name"])
 		get_tree().create_timer(PropLib.PropAnims.ROCKET_TIME + 0.15).timeout.connect(_rocket_bang.bind(id, int(rec["rocket_serial"])))
 
@@ -5342,6 +5464,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	# (a blast throws it up as well: that long in the air isn't floating)
 	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
+	_throws_up(rec, rec["pos"].y + up * up / (2.0 * main.Knock.GRAVITY) + RAISED_SPARE, up / main.Knock.GRAVITY)
 	if id == 1:
 		main.online_shoved(impulse)
 	else:
@@ -5430,6 +5553,7 @@ func affect_node(node: Node3D, target: Vector3, hatred_drain: float, lockout: fl
 	rec["locked_until"] = maxf(rec["locked_until"], t + lockout)
 	rec["grace_until"] = t + 1.3     # they're about to move fast: not cheating
 	_let_push(rec, Vector2(target.x - rec["pos"].x, target.z - rec["pos"].z).length(), 1.3)
+	_throws_up(rec, maxf(target.y, rec["pos"].y) + RAISED_SPARE, 1.3)
 	_landed(rec)
 	if id == 1:
 		main.online_affected(target, hatred_drain, lockout, label)
