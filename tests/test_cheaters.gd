@@ -398,6 +398,26 @@ func _heights() -> void:
 		for i in 300:
 			say(Vector3((i % 60) * 0.2 if i % 120 < 60 else 12.0 - (i % 60) * 0.2, e[0], 24))
 		check(got("floating") == e[1], "ten seconds' walk %.0f m over the ground: %s %s" % [e[0], "pulled down" if e[1] else "fine", net.cheat_log.slice(0, 2)])
+	# leap after leap, and every time they come down the words are lost
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["leap", "cherub"]
+	stand(2, Vector3(0, 0, 24))
+	var lost := 0.0
+	for i in int(4 * 1.651 * RATE):
+		var s := fmod(i / float(RATE), 1.651)
+		var high_up := 12.0 * s - 6.6 * s * s if s < 0.909 else 5.45 - 9.9 * (s - 0.909) * (s - 0.909)
+		lost += 1.0 / RATE
+		if i < 5 or high_up > 1.6:
+			say(Vector3(0, maxf(high_up, 0.0), 24), "", lost)
+			lost = 0.0
+	check(net.cheat_log.is_empty(), "four leaps in a row, and no word from near the ground: fine %s" % [net.cheat_log.slice(0, 2)])
+	table(1)
+	stand(2, Vector3(0, 0, 24))
+	for i in 6:
+		say(Vector3(0, minf(i * 0.18, 0.9), 24))
+	for i in 100:
+		say(Vector3(0, 2.0, 24), "", 0.13)
+	check(got("floating"), "13 s in the air 2 m up, with a word every 0.13 s: pulled down %s" % [net.cheat_log.slice(0, 1)])
 	# a dash straight up, and no more than one
 	table(1)
 	net.peers[2]["loadout"]["angel"] = ["dash", "cherub"]
@@ -521,7 +541,9 @@ func _underground() -> void:
 	table(1)
 	stand(2, Vector3(0, 0, 24))
 	say(Vector3(0, -0.8, 24))
-	say(Vector3(0, -2.9, 24))
+	say(Vector3(0, 0, 24))
+	check(net.cheat_log.is_empty() and sent(2, "s_teleport").is_empty(), "under the ground for one word: nothing is done about it")
+	say(Vector3(0, -0.8, 24))
 	for i in 30:
 		say(Vector3(0, -2.9, 24))
 	check(net.peers[2]["valid_pos"].y > -0.1 and got("under the ground") and strikes() == 0.0, "under the ground: no (%.2f), and nothing held against them" % net.peers[2]["valid_pos"].y)

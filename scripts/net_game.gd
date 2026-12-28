@@ -2879,7 +2879,7 @@ const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push)
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
 const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
-		"raised", "raised_until", "gap_up", "wall_from", "blind_at", "looked_at", "sunk", "under"]
+		"raised", "raised_until", "gap_up", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -3044,6 +3044,8 @@ func _throws_up(rec: Dictionary, y: float, seconds: float) -> void:
 	rec["raised_until"] = maxf(float(rec.get("raised_until", 0.0)), t + seconds + RAISED_LAG)
 
 
+const LOST := 0.05           # s between two reports: at least one is missing (they may have been on the ground just then)
+
 func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float, cost: Dictionary) -> bool:
 	var most: float = rec.get("high_ok", INF)
 	if t < float(rec.get("raised_until", 0.0)):
@@ -3053,7 +3055,7 @@ func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: f
 		most += Bodies.height_for("angel") + (main.Player.DASH_LEDGE_REACH if t < float(rec.get("dash_from", -100.0)) + main.Player.DASH_GRAB_TIME + RAISED_LAG else main.Player.LEDGE_REACH) - HAND_OVER
 	if pos.y <= most or _host_stalled() or t < float(rec.get("flung_until", 0.0)):
 		return false
-	if gap > WALL_GAP:
+	if gap > LOST:
 		# (they may have stood somewhere higher meanwhile: as much as one jump more, till we see them stand again)
 		var up := highest_launch(rec)
 		var more := minf(max_speed * gap, up * up / (2.0 * _gravity()) + 1.5) - float(rec.get("gap_up", 0.0))
@@ -3288,6 +3290,7 @@ func _stone(from: Vector3, to: Vector3) -> Dictionary:
 # Nothing on any map is down there: their feet no lower than the land, or the bottom of a hole in it (a grave), or the bed of some water.
 # A little lower is a prop that lies in the ground somewhat; but not so that all of it is in there (_check_sunk).
 const UNDER := 0.5           # m
+const UNDER_FOR := 0.15      # s before anything is done about it
 const SUNK := 0.05           # m: their middle that far under it...
 const SUNK_LOOK := 0.5       # ...at every look, one in so many s...
 const SUNK_LOOKS := 3        # ...so many times running, and they are put on top of it
@@ -3534,6 +3537,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec["came"] = true   # (where the host last put them: _carried_through)
 	var again := false
 	if problem == "":
+		rec.erase("under_at")
 		for k: String in cost:
 			rec[k] = maxf(float(rec.get(k, 0.0)) - cost[k], 0.0)
 		rec["high_ok"] = float(rec.get("high_ok", INF)) - float(cost.get("gap_up", 0.0))
@@ -3546,6 +3550,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			return   # just after the host moved them: stale updates are expected, not cheating
 		if t < rec["moved_until"] and pos.distance_to(rec["moved_from"]) < 4.0:
 			return   # a late update from before the host moved them
+		if problem.begins_with("under") and t - float(rec.get_or_add("under_at", t)) < UNDER_FOR:
+			return   # (their own game squeezed them into the floor, and has them out again at once)
 		if t - rec["last_correct"] > 0.3:
 			rec["last_correct"] = t
 			if main.lost_at(rec["valid_pos"]):
@@ -3884,6 +3890,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
 	if flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or _stands(rec, pos):
 		_landed(rec)
+		rec["maybe_landed"] = false
 		_jump_from(rec, pos.y + DeepWater.depth_at(get_tree(), pos))   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
 		return
 	if t < float(rec.get("raised_until", 0.0)):
@@ -3892,6 +3899,10 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 		_landed(rec)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
+	# (words missing, and something close by below: they may have come down on it and be off again. Once, till we see them stand)
+	if dt > LOST and not rec.get("maybe_landed", false) and rec["air_time"] > 1.0 and (_has_ground_below(pos, remotes.get(rec["eid"])) or _held_up(remotes.get(rec["eid"]), 2.5, pos)):
+		rec["maybe_landed"] = true
+		_landed(rec)
 	if rec["air_time"] > float_limit(rec):
 		_landed(rec)
 		# (standing a little IN what is under them, a low step or a rug's block, the rays above start inside it and find nothing)
