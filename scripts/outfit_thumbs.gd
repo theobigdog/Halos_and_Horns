@@ -8,7 +8,7 @@
 # What can't be baked (saved looks, what you have on, the owner-only set, a skin not baked yet) is drawn here, one at a
 # time in the background, and kept in memory and on disk (user://outfit_thumbs/) under a name made from what drew it
 # (each piece's baked hash), so an update only redraws looks whose pieces changed.
-#   piece(team, slot, value)      -> one piece alone (crown, head, upper, lower)
+#   piece(team, slot, value)      -> one piece alone (crown, head, upper, lower), or a skin color ("skin", "skinlight": a head in it)
 #   texture(team, outfit, frame)  -> a whole outfit ("body"; "head": close on the head)
 #   either returns a blank picture while one is being made; then `made` fires with its key (piece_key / key).
 extends Node
@@ -19,6 +19,7 @@ const Characters = preload("res://scripts/characters.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const Builder = preload("res://scripts/body_builder.gd")
+const SkinCard = preload("res://scripts/skin_card.gd")
 # Pictures drawn here of pieces that aren't baked (the owner-only set, a skin not baked yet) are drawn again when this
 # goes up. Baked pieces don't need it: their hashes name the pictures (wardrobe_pieces.gd).
 const VERSION := 26   # (26, Dec 20: demons' wings open; 25, Dec 15 night: the owner-only set's heads were redone; its pictures on that machine were still the old faces)
@@ -157,14 +158,15 @@ static func baked(id: String) -> Texture2D:
 	return tex
 
 
-# One piece alone: a halo or horns, a head, an upper or a lower body.
+# One piece alone: a halo or horns, a head, an upper or a lower body; or a skin color (one that moves: all its heads side by
+# side, for SkinCard).
 func piece(team: String, slot: String, value) -> Texture2D:
 	if SaraSet.accepts(slot, value, team) and not SaraSet.owned():
 		return _blank   # (one person's own set: never drawn or kept on disk on anyone else's machine)
 	var b := baked(Pieces.item_id(team, slot, value))
 	if b != null:
 		return b
-	return _wanted(piece_key(team, slot, value), team, Pieces.piece_outfit(team, slot, str(value)), slot)
+	return _wanted(piece_key(team, slot, value), team, Pieces.piece_outfit(team, slot, str(value)), "head" if slot.begins_with("skin") else slot)
 
 
 func texture(team: String, outfit: Dictionary, frame := "body") -> Texture2D:
@@ -255,7 +257,7 @@ func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
 			_busy = false
 			return
 		model.visible = true
-	var img: Image = await shoot(model, show, str(outfit.get("head", "")))
+	var img: Image = await shoot_card(model, show, outfit)
 	if img != null and not img.is_empty():
 		if use_disk:
 			img.save_png("%s/%s.png" % [DIR, k])
@@ -273,6 +275,27 @@ static func card_lift(model: Node3D, show: String) -> float:
 			if n.has_meta("card_lift"):
 				return float(n.get_meta("card_lift"))
 	return LIFT.get(show, 0.12)
+
+
+# A card's picture of a model wearing `outfit`.
+func shoot_card(model: Node3D, show: String, outfit: Dictionary) -> Image:
+	var head := str(outfit.get("head", ""))
+	if not outfit.has("card") or not model.has_node("SkinCycle"):
+		return await shoot(model, show, head)
+	# (a skin whose color moves: the head as it is at COLUMNS x ROWS moments of its round, all in one pose, side by side)
+	await shoot(model, show, head)
+	var was := model.process_mode
+	model.process_mode = Node.PROCESS_MODE_DISABLED
+	var all := Image.create(SIZE.x * SkinCard.COLUMNS, SIZE.y * SkinCard.ROWS, false, Image.FORMAT_RGBA8)
+	for n in SkinCard.COLUMNS * SkinCard.ROWS:
+		SkinCard.hold(model, float(n) / (SkinCard.COLUMNS * SkinCard.ROWS))
+		var one: Image = await shoot(model, show, head)
+		if one == null or one.is_empty():
+			return null
+		@warning_ignore("integer_division")
+		all.blit_rect(one, Rect2i(Vector2i.ZERO, SIZE), Vector2i(n % SkinCard.COLUMNS, n / SkinCard.COLUMNS) * SIZE)
+	model.process_mode = was
+	return all
 
 
 # A picture of `model` (on the stage from now on: the last one is freed), framed on what it shows: it is drawn once
@@ -649,11 +672,6 @@ static func chin_point(model: Node3D, head: String):
 	return sk.global_transform * (pose * (rest.affine_inverse() * Vector3(0.0, low - CHIN_SLIVER, low_z)))
 
 
-# A swatch for a colour (skin, a blessing's or a flame's): a soft disc with a shine.
-static var _swatches := {}
-
-
-# `pad`: room round the disc (the Skin tab's big cards: 0.3), drawn finer.
 # The No halo card (Dec 9): a faint gold ring seen from a little above, struck through.
 static var _no_crown: Texture2D = null
 static func no_crown() -> Texture2D:
@@ -676,26 +694,22 @@ static func no_crown() -> Texture2D:
 	return _no_crown
 
 
-static func swatch(c: Color, flame := false, pad := 0.0) -> Texture2D:
-	var sk := "%s|%s|%s" % [c.to_html(false), flame, pad]
+# A blessing's or a flame's color as a small flame, white-hot at its root (for the tools: the cards show the real thing).
+static var _swatches := {}
+
+
+static func swatch(c: Color) -> Texture2D:
+	var sk := c.to_html(false)
 	if _swatches.has(sk):
 		return _swatches[sk]
-	var n := 96 if pad <= 0.0 else 160
+	var n := 96
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
-			var p := (Vector2(x + 0.5, y + 0.5) / n - Vector2(0.5, 0.5)) * (1.0 + pad)
-			var r := p.length() * 2.0
-			var a := clampf((1.0 - r) * 18.0, 0.0, 1.0)
-			var col := c
-			if flame:   # a flame: a teardrop, white-hot at its root
-				var q := Vector2(p.x * 2.0, p.y * 2.0 + 0.15)
-				var w := 0.55 * sqrt(maxf(0.0, (q.y + 0.85) / 1.6)) * (1.0 - smoothstep(0.35, 0.75, q.y))
-				a = clampf((w - absf(q.x)) * 30.0, 0.0, 1.0) * float(q.y > -0.85 and q.y < 0.75)
-				col = c.lerp(Color(1, 0.95, 0.8), clampf((q.y + 0.2) * 1.4 * (1.0 - absf(q.x) * 2.5), 0.0, 0.8))
-			else:
-				var shine := clampf(1.0 - (p - Vector2(-0.14, -0.14)).length() * 4.0, 0.0, 1.0)
-				col = c.darkened(0.25 * r).lerp(Color.WHITE, shine * 0.35)
+			var q := (Vector2(x + 0.5, y + 0.5) / n - Vector2(0.5, 0.5)) * 2.0 + Vector2(0, 0.15)
+			var w := 0.55 * sqrt(maxf(0.0, (q.y + 0.85) / 1.6)) * (1.0 - smoothstep(0.35, 0.75, q.y))
+			var a := clampf((w - absf(q.x)) * 30.0, 0.0, 1.0) * float(q.y > -0.85 and q.y < 0.75)
+			var col := c.lerp(Color(1, 0.95, 0.8), clampf((q.y + 0.2) * 1.4 * (1.0 - absf(q.x) * 2.5), 0.0, 0.8))
 			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
 	_swatches[sk] = ImageTexture.create_from_image(img)
 	return _swatches[sk]

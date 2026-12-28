@@ -40,6 +40,7 @@ const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks ke
 const SkinCycle = preload("res://scripts/skin_cycle.gd")   # (moving skins: Dec 15)
 const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")   # (rarity frames and sorting: Dec 17)
 const CardFrame = preload("res://scripts/card_frame.gd")
+const SkinCard = preload("res://scripts/skin_card.gd")
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (the effect under the preview: Dec 21)
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
@@ -352,12 +353,12 @@ func _fill_tab() -> void:
 		var fits := not body or (Characters.head_fits(ok, kind) if slot == "head" else Characters.piece_fits(ok, kind))
 		(mine if fits else later).append([WardrobeTiers.option_tier(team, slot, o[0], fits), o[1], o])
 	for e in WardrobeTiers.sort(mine):   # (Ted, Dec 17: highest tier first, then by name)
-		_option_card(grid, slot, e[2], cur, true, null, "", e[0])
+		_option_card(grid, slot, e[2], cur, true, null, e[0])
 	if later.is_empty():
 		return
 	_new_row(grid)
 	for e in WardrobeTiers.sort(later):   # (rated by the outfit they put on)
-		_option_card(grid, slot, e[2], cur, false, null, "", e[0])
+		_option_card(grid, slot, e[2], cur, false, null, e[0])
 
 
 # The rest of the grid's row left empty (what follows starts a new row).
@@ -385,20 +386,18 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 		var o: Array = e[2]
 		var id := str(o[0])
 		var hex := Characters.skin_hex_of(id)
-		if id == Characters.SaraSet.SKIN:
-			hex = Characters.SaraSet.skin_hex(team)
 		var on: bool = cur.get("skin") == id or (cur.get("skin") == "natural" and ((id in outfit_ids and own_hex != "" and hex.to_lower() == own_hex) or id == folds))
-		_option_card(grid, "skin", o, cur, true, on, hex, e[0])
+		_option_card(grid, "skin", o, cur, true, on, e[0])
 		var card: Button = grid.get_child(grid.get_child_count() - 1)
-		card.tooltip_text = "%s%s\n%s" % [o[1], "\n" + WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "", ("Shifts slowly through its colors, the whole body at once" if SkinCycle.is_cycle(id) else "A plain colour") if id in plain else ("An outfit's own skin colour (%s)" % o[1] if id in outfit_ids else "")]
+		card.tooltip_text = "%s%s\n%s" % [o[1], "\n" + WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "", ("Shifts slowly through its colors, the whole body at once" if SkinCycle.is_cycle(id) else "A plain color") if id in plain else ("An outfit's own skin color (%s)" % o[1] if id in outfit_ids else "")]
 		if SkinCycle.is_cycle(id) and str(cur["head"]) in SkinCycle.STILL:
 			card.tooltip_text += "\n(Not on this outfit: its own fur, scales or armor keep their colors.)"
 
 
 # One option's card. A piece for your body (and any halo or horns): that piece alone. `fits` false: made for another
-# body (marked FULL OUTFIT SWAP: picking it puts on that outfit), so the card shows that whole outfit. A skin: its colour
-# (`hex`). The frame is `tier`'s colour (wardrobe_tiers.gd).
-func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null, hex := "", tier := WardrobeTiers.NONE) -> void:
+# body (marked FULL OUTFIT SWAP: picking it puts on that outfit), so the card shows that whole outfit. A skin: one
+# plain head in it (wardrobe_pieces.gd SKIN_HEAD, skin_slot). The frame is `tier`'s colour (wardrobe_tiers.gd).
+func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null, tier := WardrobeTiers.NONE) -> void:
 	var wear := Characters.with_body(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
 	if not slot in Characters.BODY_SLOTS:
 		wear[slot] = o[0]
@@ -413,13 +412,19 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 		tex = live.get_texture()
 	elif slot == "crown" and o[0] == "none":   # (No halo: nothing to picture, so a faint ring struck through)
 		tex = OutfitThumbs.no_crown()
-	elif slot == "skin":   # (the colour itself, big: Krampus's head ignores skin, so a picture of him wouldn't say)
-		# (as the tall bodies wear it, Dec 13 note: "the example color circles... do not match": their shaders take the
-		# hex in a vec3 uniform, which arrives linear, and turn it linear again, so on a lit body a colour shows as its
-		# linear value: deeper and richer than the hex. Measured on Jess, Karen, Vesper, Liora, Amari in the Preview.)
-		tex = OutfitThumbs.swatch(Color(hex).srgb_to_linear(), false, 0.3) if hex != "" else null
-		if SkinCycle.is_cycle(str(o[0])):   # (a moving skin, Dec 15: the colours it goes through)
-			tex = SkinCycle.card(str(o[0]))
+	elif slot == "skin" and Characters.SaraSet.accepts(slot, o[0], team):   # (only that set has this color: its own head)
+		var own: String = Characters.SaraSet.tall_outfit(team)["head"] if Characters.SaraSet.has_tall(team) else Characters.SaraSet.NAME
+		tex = thumbs.piece(team, "head", own)
+		key = OutfitThumbs.piece_key(team, "head", own)
+	elif slot == "skin" and SkinCycle.is_cycle(str(o[0])):   # (its color moves: so does its card's)
+		var on := Pieces.skin_slot(str(cur["head"]))
+		live = SkinCard.new(str(o[0]), thumbs.piece(team, on, o[0]))
+		tex = live.get_texture()
+		_cards[OutfitThumbs.piece_key(team, on, o[0])] = [live]   # (a picture still being made goes to it, not to the card)
+	elif slot == "skin":
+		var on := Pieces.skin_slot(str(cur["head"]))
+		tex = thumbs.piece(team, on, o[0])
+		key = OutfitThumbs.piece_key(team, on, o[0])
 	elif fits:
 		tex = thumbs.piece(team, slot, o[0])
 		key = OutfitThumbs.piece_key(team, slot, o[0])

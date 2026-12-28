@@ -389,8 +389,12 @@ func _over(it: Dictionary, n: int, at: Vector2, wide: float) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.position = Vector2(2, 3)
 	row.add_theme_constant_override("separation", 7)
-	row.add_child(panel._label("%s  ·  %s" % [str(it["role"]).capitalize(), slot_name(it["kind"], it["role"])], 14, Color(1.0, 0.88, 0.62)))
-	row.add_child(panel._label(str(n), 13, Color(1, 1, 1, 0.5)))
+	var words := [str(it["role"]).capitalize(), slot_name(it["kind"], it["role"])]
+	if n > 1:
+		row.add_child(panel._label("%s  ·  %s" % words, 14, Color(1.0, 0.88, 0.62)))
+		row.add_child(panel._label(str(n), 13, Color(1, 1, 1, 0.5)))
+	else:   # (over one card there is just room for the longest: "Demon · Upper body")
+		row.add_child(panel._label("%s · %s" % words, 13, Color(1.0, 0.88, 0.62)))
 	box.add_child(row)
 	var line := ColorRect.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE

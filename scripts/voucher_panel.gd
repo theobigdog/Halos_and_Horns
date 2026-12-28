@@ -19,6 +19,7 @@ const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const CardFrame = preload("res://scripts/card_frame.gd")
+const SkinCard = preload("res://scripts/skin_card.gd")
 
 const GOLD := Color(1.0, 0.82, 0.38)
 const OWNED_TIP := "Everything you own, and how many of each"
@@ -301,6 +302,10 @@ static func picture_rect(it: Dictionary, card: Control) -> TextureRect:
 		var live := BlessingPreview.new(str(it["value"]), str(it["role"]), Characters.trail_color(str(it["role"]), {"trail": it["value"]}))
 		card.add_child(live)
 		tr.texture = live.get_texture()
+	elif it["kind"] == "skin" and SkinCard.SkinCycle.is_cycle(str(it["value"])):
+		var moves := SkinCard.new(str(it["value"]), picture(it))
+		card.add_child(moves)
+		tr.texture = moves.get_texture()
 	else:
 		tr.texture = picture(it)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -331,8 +336,8 @@ static func kind_name(it: Dictionary) -> String:
 	return t
 
 
-# Its baked Wardrobe picture (assets/wardrobe_thumbs, through the manifest's ids); a colour drawn, and for a flame a patch
-# of its colour (for the tools: on a card picture_rect() shows the flame itself).
+# Its baked Wardrobe picture (assets/wardrobe_thumbs, through the manifest's ids); for a blessing or a flame a patch of its
+# colour (for the tools: on a card picture_rect() shows the real thing).
 static func picture(it: Dictionary) -> Texture2D:
 	var role: String = it["role"]
 	var v: String = it["value"]
@@ -341,10 +346,7 @@ static func picture(it: Dictionary) -> Texture2D:
 			var whole := OutfitThumbs.baked("%s-set-%s-%s-%s" % [role, v, v, v])
 			return whole if whole != null else OutfitThumbs.baked(Pieces.item_id(role, "head", v))
 		"trail":
-			return OutfitThumbs.swatch(Characters.trail_color(role, {"trail": v}), true)
-		"skin":
-			var hex := Characters.skin_hex_of(v)
-			return OutfitThumbs.swatch(Color(hex).srgb_to_linear(), false, 0.3) if hex != "" else null
+			return OutfitThumbs.swatch(Characters.trail_color(role, {"trail": v}))
 		"crown":
 			if v == "none":
 				return OutfitThumbs.no_crown()
