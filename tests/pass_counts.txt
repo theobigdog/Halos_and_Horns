@@ -9,15 +9,17 @@ battleground 40 7
 body_pack 11 24
 body_rest 6 24
 boot 38 9
+box27 268 36
 breath 23 4
 bright_days 99 15
 brush 34 27
 building.sh 14 88
 building_owners 7 55
-builtin_maps 992 211
+builtin_maps 996 211
 cache_guard 18 3
 carried 20 100
 cheaters 132 11
+choice_voucher 80 22
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274
@@ -133,7 +135,7 @@ props 134 64
 push_gate 103 22
 quick_presses 59 40
 quit 21 29
-realm_map 232 58
+realm_map 280 85
 relay_drop 21 78
 report 113 13
 resized 47 21
