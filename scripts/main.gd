@@ -261,7 +261,7 @@ var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
 var _relay_override := ""     # --relay=HOST[:PORT]
 const SteamApi = preload("res://scripts/steam_api.gd")
-var _steam_way := ""          # --steam: rooms are on Steam instead ("on"), or by a plain address (a test on one PC)
+var _steam_way := "on" if SteamApi.is_build() else ""   # rooms are on Steam ("on": Steam's own build, or --steam), or by a plain address (a test on one PC)
 var _settings := ConfigFile.new()
 var ping_label: Label
 var scoreboard_panel: PanelContainer
@@ -3179,14 +3179,18 @@ func _build_menu() -> void:
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
 	box.add_child(HSeparator.new())
 	_button(box, "Host a game", _when_map_ready.bind(_on_host_relay_pressed))
-	address_edit = _field(box, "Room code (or the host's address)", "e.g. KX4PZ")
+	address_edit = _field(box, "Room code" if SteamApi.is_build() else "Room code (or the host's address)", "e.g. KX4PZ")
 	_button(box, "Join a game", _on_join_pressed)
+	var by_address := VBoxContainer.new()
+	by_address.add_theme_constant_override("separation", 8)
+	by_address.visible = not SteamApi.is_build()   # (over Steam nobody sees anybody's address, so Steam's own build has no way round it)
+	box.add_child(by_address)
 	var direct := Label.new()
 	direct.text = "Without the relay server (LAN, or a forwarded port):"
 	direct.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(direct)
-	port_edit = _field(box, "Port", str(NetGame.DEFAULT_PORT))
-	_button(box, "Host directly", _when_map_ready.bind(_on_host_pressed))
+	by_address.add_child(direct)
+	port_edit = _field(by_address, "Port", str(NetGame.DEFAULT_PORT))
+	_button(by_address, "Host directly", _when_map_ready.bind(_on_host_pressed))
 	box.add_child(HSeparator.new())
 	var text_row := HBoxContainer.new()
 	text_row.add_theme_constant_override("separation", 8)
@@ -4356,6 +4360,8 @@ func _make_net() -> void:
 
 
 func _on_host_pressed() -> void:
+	if SteamApi.is_build():
+		return
 	_save_settings()
 	_make_net()
 	_room_code = ""   # (no room without the relay: the last one's code stayed)
@@ -4410,12 +4416,15 @@ func online_room_code(code: String) -> void:
 func _on_join_pressed() -> void:
 	var address := address_edit.text.strip_edges()
 	if address == "":
-		menu_status.text = "Type the room code (or the host's address) first."
+		menu_status.text = "Type the room code first." if SteamApi.is_build() else "Type the room code (or the host's address) first."
+		return
+	# Five letters/numbers is a room code; anything else is an address (Steam's own build takes codes only).
+	var code := RelayProtocol.normalize_code(address)
+	if code == "" and SteamApi.is_build():
+		menu_status.text = "That isn't a room code. It's five letters and numbers, like KX4PZ."
 		return
 	_save_settings()
 	_make_net()
-	# Five letters/numbers is a room code; anything else is an address.
-	var code := RelayProtocol.normalize_code(address)
 	_room_code = code
 	var err: Error
 	if code != "":
@@ -4441,14 +4450,22 @@ func _on_join_pressed() -> void:
 # The host's internet address, to share with friends (asks a free lookup service).
 func _fetch_public_ip() -> void:
 	var req := HTTPRequest.new()
+	req.timeout = 10.0
+	req.body_size_limit = 64
 	add_child(req)
 	req.request_completed.connect(func(result, code, _headers, body):
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-			_public_ip = body.get_string_from_utf8().strip_edges()
+			_public_ip = _an_address(body)
 			if net and lobby_panel.visible:
 				online_lobby(lobby_names, "lobby")
 		req.queue_free())
 	req.request("https://api.ipify.org")
+
+
+# What the lookup service answered, if that is an address and nothing else.
+static func _an_address(answer: PackedByteArray) -> String:
+	var said := answer.get_string_from_ascii().strip_edges() if answer.size() <= 64 else ""
+	return said if said.is_valid_ip_address() else ""
 
 
 # Real network addresses only, labeled with the adapter name ("Ethernet", "Wi-Fi").
@@ -8329,7 +8346,7 @@ func _apply_volumes() -> void:
 
 
 # ---------- command line (automated testing) ----------
-# The released game takes none of these but --check-bodies and a bare --steam (switches.gd).
+# The released game takes none of these but --check-bodies and a bare --steam (switches.gd). Steam's own build needs no --steam.
 # e.g.  godot -- --host --name=Ted --autostart=3 --hide=5
 #       godot -- --join=127.0.0.1 --name=Bot --autobot
 #       godot -- --host-relay --relay=127.0.0.1 ...   then   --join=KX4PZ --relay=127.0.0.1

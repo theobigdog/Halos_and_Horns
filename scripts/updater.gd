@@ -24,12 +24,14 @@
 # its place, starts it and quits. The new copy deletes the ".old" file.
 #
 # Only exported Windows and Linux builds check. Run from the Godot editor (or
-# from source) this does nothing.
+# from source) this does nothing. Nor does it in the game Steam hands out:
+# there Steam does the updating, and no other file may take the place of its own.
 extends Node
 
 signal changed   # state, button_text or note changed: the menu redraws its update row
 
 const UpdateKey = preload("res://scripts/update_key.gd")
+const SteamApi = preload("res://scripts/steam_api.gd")
 const REPO := "theobigdog/Halos_and_Horns"
 const API_URL := "https://api.github.com/repos/" + REPO + "/releases/latest"
 const DOWNLOAD_PREFIX := "https://github.com/" + REPO + "/releases/download/"
@@ -115,6 +117,9 @@ func _show(new_state: String, new_button: String, new_note := "") -> void:
 
 # Called once at startup with the running game's version.
 func check(current_version: String) -> void:
+	if SteamApi.is_build():
+		print("[updater] off (Steam build)")   # (the release workflow looks for this line)
+		return
 	if not OS.has_feature("template") or not ASSETS.has(OS.get_name()):
 		return
 	if version_numbers(current_version).is_empty():
@@ -198,6 +203,8 @@ func _read_release(json: String, current_version: String) -> void:
 
 # The menu's update button.
 func install() -> void:
+	if SteamApi.is_build():
+		return
 	if state == "failed" or (state == "available" and not signed):
 		_open_page()
 		return
@@ -240,6 +247,8 @@ func _download_game() -> void:
 
 # Always the fixed GitHub address, never anything the release info says.
 func _open_page() -> void:
+	if SteamApi.is_build():
+		return
 	print("[updater] opening the download page")
 	if not _testing:
 		OS.shell_open(PAGE_URL)

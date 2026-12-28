@@ -375,7 +375,8 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 		return   # (already in: a second hello would hand them a fresh record, full health included)
 	_not_said.erase(id)
 	if version != main.game_build:
-		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. Download that version to join." % main.game_version)
+		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. %s" % [main.game_version,
+				"Let Steam update the game, at both ends." if room_on() == "Steam" else "Download that version to join."])
 		get_tree().create_timer(0.5).timeout.connect(func():
 			if multiplayer.multiplayer_peer:
 				multiplayer.multiplayer_peer.disconnect_peer(id))

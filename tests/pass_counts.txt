@@ -164,6 +164,7 @@ stack_net.sh:relay 11 63
 stairs_smooth 32 15
 start_spots 23 41
 stay_put 25 47
+steam_build 41 12
 steam_peer 29 25 varies
 still.sh 6 78
 switches 67 1

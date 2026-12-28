@@ -36,6 +36,15 @@ static var steam: Object = null
 static var trouble := ""
 
 
+# Is this the game as Steam hands it out? (The "Steam" presets in export_presets.cfg say so, never whether Steam happens to
+# be running.) Then rooms are on Steam and nowhere else, nobody plays by address, and updates are Steam's (updater.gd).
+static func is_build() -> bool:
+	return _build
+
+
+static var _build := OS.has_feature("steam")   # (only ever set by tests: from source there is no such feature)
+
+
 # Is there nothing on the command line but what goes with playing over Steam? Any other option means a test or a tool, and
 # main.gd then builds a map in one go, stays out of full screen and offers no Tutorial (main._played_by_hand). It has to be asked:
 # --steam used to count as one, and the first game over Steam stood still for 12.6 s on a big map (Dec 26).

@@ -170,6 +170,7 @@ const ROWS := [
 	"[updater] version {n} is available ({t})",
 	"[updater] installed version {n}, restarting",
 	"[updater] opening the download page",
+	"[updater] off (Steam build)",
 	"[updater] failed: {t}",
 	"[game] version {t}",
 	"[report] {x}",
