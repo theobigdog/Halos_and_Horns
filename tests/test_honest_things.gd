@@ -26,7 +26,7 @@ func _run() -> void:
 	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+	var parts := {"tubs": _tubs, "placed": _placed, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
@@ -127,6 +127,28 @@ func _tubs() -> void:
 		var foot := mid + Vector3(0, 0.05, half.y + 1.0 + float(d["tread"]) * int(d["steps"]))
 		var goals := [mid, mid, mid + Vector3(half.x * 0.7, 0, half.y * 0.6), mid - Vector3(half.x * 0.7, 0, half.y * 0.6), foot, foot, mid + Vector3(half.x + 1.5, 0, 0), mid - Vector3(half.x + 1.5, 0, 0), mid - Vector3(0, 0, half.y + 1.5)]
 		await _all_over("a hot tub at %s" % s, goals, foot, 14.0, ["", "sport_beachball", "sport_court_bench"] + TINY)
+
+
+# Put beside a tub by the host just when a line goes quiet, and off round it or over it at once.
+func _placed() -> void:
+	for s: Vector3 in [Vector3.ONE, Vector3(2, 1.4, 1.6), Vector3(2, 2.6, 2)]:
+		_map([{"type": "building", "kind": "hot_tub", "pos": [0, 0, 0], "size": [s.x, s.y, s.z]}])
+		var d := Tub.dims(s)
+		var half: Vector2 = d["half"]
+		var mid := Vector3(0, 0, d["z"])
+		var foot := mid + Vector3(0, 0.05, half.y + 1.0 + float(d["tread"]) * int(d["steps"]))
+		var goals := [mid, foot, mid + Vector3(half.x + 1.5, 0, 0), mid - Vector3(half.x + 1.5, 0, 0), mid - Vector3(0, 0, half.y + 1.5)]
+		await _round("demon")
+		_watch("demon")
+		for go in 24:
+			_put(foot, (["", "sport_beachball", "sport_court_bench"] + TINY)[go % (3 + TINY.size())])
+			var from := clock + randf_range(-0.2, 0.6)
+			while clock < from:
+				await _tell()
+			gap = [clock, clock + randf_range(0.7, 2.5)]
+			hangs = [clock, clock + randf_range(0.7, 2.5)]
+			await _roam(goals, 3.5)
+		await _clean("put beside a hot tub at %s just when a line goes quiet" % s)
 
 
 func _courts() -> void:

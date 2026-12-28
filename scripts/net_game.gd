@@ -3566,8 +3566,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	# (a short way, just over a wall say: words from before may have come in since then. The first one from the new place is judged from there)
 	if t < rec["moved_until"] and not rec.get("arrived", true) and pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["moved_from"]):
 		rec["arrived"] = true
-		rec["valid_pos"] = rec["moved_to"]
-		rec["wall_from"] = rec["moved_to"]
+		if pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["valid_pos"]):   # (else they have long gone on from there)
+			rec["valid_pos"] = rec["moved_to"]
+			rec["wall_from"] = rec["moved_to"]
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	var cost := {}
 	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
