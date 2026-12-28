@@ -9,7 +9,7 @@ const F = preload("res://scripts/finish_kitchen_fittings.gd")
 const HT := 0.075                       # half a wall facing's thickness
 const DOOR_H := 2.4                     # how high a doorway is, if its wall lets it
 const ARCH_H := 3.4                     # ...and an arch as wide as a hall
-const PLATE_RAIL := 3.75                 # a tall kitchen wall's shelf
+const PLATE_RAIL := 3.75                 # a tall kitchen wall's shelf (its top; the little train's)
 const DOOR_SIDE := 0.6                  # the wall left each side of it
 const HATCH := Vector2(1.2, 0.82)       # a hatch: a demon runs through; an angel never fits, even crouched (1.05)
 
@@ -207,30 +207,16 @@ static func _kitchen(k: Dictionary, w: float, h: float, hole: Rect2, out: Rect2)
 			F.board(cu, Vector3(x, py, HT + 0.048), Vector3(0.03, 0.09, 0.092), al(BRASS, 0.4), 1, 0.004, 0.0)
 
 
-# High on a tall kitchen wall: a shelf on brackets, and on it the domed covers and the big dishes that only come out for a feast.
+# High on a tall kitchen wall: a shelf on brackets, for the little train and nothing else (Dec 28: the covers and dishes on it are gone; its corners
+# and its brass rail come with the train, well_done_train.gd).
 static func _plate_rail(k: Dictionary, w: float) -> void:
 	var s := FK.s(k, "x_steel")
 	F.board(s, Vector3(0, PLATE_RAIL - 0.02, HT + 0.14), Vector3(w - 0.02, 0.04, 0.28), al(STEEL, 0.2), 0, 0.006, 0.0)
-	FK.sweep(s, [Vector3(-w * 0.5 + 0.02, PLATE_RAIL + 0.07, HT + 0.27), Vector3(w * 0.5 - 0.02, PLATE_RAIL + 0.07, HT + 0.27)], [0.009, 0.009], al(BRASS, 0.7), 6)
 	var n := maxi(roundi(w / 1.5), 1)
 	for i in n:
 		var x := -w * 0.5 + w * (i + 0.5) / n
 		FK.sweep(s, [Vector3(x, PLATE_RAIL - 0.3, HT + 0.012), Vector3(x, PLATE_RAIL - 0.2, HT + 0.06), Vector3(x, PLATE_RAIL - 0.09, HT + 0.17), Vector3(x, PLATE_RAIL - 0.045, HT + 0.26)], [0.012, 0.012, 0.012, 0.012], al(DARK_STEEL, 0.3), 6)
 		F.board(s, Vector3(x, PLATE_RAIL - 0.17, HT + 0.006), Vector3(0.05, 0.3, 0.012), al(DARK_STEEL, 0.3), 1, 0.003, 0.0)
-		FK.sweep(s, [Vector3(x, PLATE_RAIL, HT + 0.27), Vector3(x, PLATE_RAIL + 0.07, HT + 0.27)], [0.007, 0.007], al(BRASS, 0.6), 6)
-	var m := int(w / 0.62)
-	for i in m:
-		var what := (i * 5 + int(w * 2.0)) % 7
-		if what == 6:
-			continue
-		var at := Vector3(-w * 0.5 + w * (i + 0.5) / m, PLATE_RAIL, HT + 0.14)
-		if what in [0, 2, 3, 5]:   # a cover: a dome, a rolled rim, a knob
-			var r: float = [0.125, 0.0, 0.11, 0.128, 0.0, 0.118][what]
-			var c := al(COPPER, 0.75) if what != 3 else al(STEEL, 0.4)
-			FK.into(s, Transform3D(Basis(), at), func(t: SurfaceTool) -> void: FK.turn(t, [[r, 0.0, c], [r + 0.008, 0.008], [r, 0.016], [r * 0.96, 0.05], [r * 0.82, 0.095], [r * 0.55, 0.13], [r * 0.2, 0.147], [0.014, 0.15, al(BRASS, 0.7), true], [0.01, 0.165], [0.021, 0.178], [0.018, 0.194], [0.0, 0.2]], 22))
-		else:                      # a dish stood on its edge against the wall
-			var r2 := 0.19 if what == 1 else 0.165
-			FK.into(FK.s(k, "x_glaze"), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.2), at + Vector3(0, r2, -0.03)), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 0.0, Color(0.9, 0.86, 0.78, 0.9)], [r2 * 0.6, 0.0], [r2 * 0.68, 0.012, Color(0.5, 0.09, 0.08, 0.9)], [r2 * 0.74, 0.016, Color(0.9, 0.86, 0.78, 0.9)], [r2, 0.026], [r2, 0.018], [r2 * 0.6, -0.012], [0.0, -0.012]], 24))
 
 
 # Walnut to the chair rail, crimson damask over it, a gilt picture rail, a dark frieze and a cornice; fluted pilasters.
