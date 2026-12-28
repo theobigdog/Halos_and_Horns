@@ -259,10 +259,181 @@ def small():
     t.done(sheet)
 
 
+def burst(t, cx, cy, r0, r1, n, col):
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 0.5) / n
+        t.poly([(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1), (cx + math.cos(b) * r1, cy + math.sin(b) * r1), (cx + math.cos(b) * r0, cy + math.sin(b) * r0)], col)
+
+
+def crate(name, big, small_, bg, ray, fg, edge, draw):   # an old fruit crate's label
+    t = Tile(name, bg)
+    burst(t, 116, 134, 0, 560, 26, ray)
+    draw(t, 116, 134)
+    t.text(big[0], 344, 70, 62, fg, "fat", 262, (INK, 3, 3))
+    t.text(big[1], 344, 134, 62, fg, "fat", 262, (INK, 3, 3))
+    t.box(236, 180, 452, 222, edge, None, 0, 8)
+    t.text(small_, 344, 201, 28, fg, "slab", 200)
+    t.box(7, 7, 489, 241, None, edge, 8, 14)
+    t.box(15, 15, 481, 233, None, fg, 2, 9)
+    t.worn(0.07)
+    t.done(sheet)
+
+
+def face(t, cx, cy, s, col, mean=False):
+    for q in (-1, 1):
+        t.oval(cx + q * 17 * s, cy, 5.5 * s, 8 * s, col)
+        if mean:
+            t.path([(cx + q * 30 * s, cy - 20 * s), (cx + q * 9 * s, cy - 11 * s)], col, 5 * s)
+    t.path(arc(cx, cy + 12 * s, 17 * s, 13 * s, 15, 165, 12), col, 5 * s)
+
+
+def market():
+    def orange(t, x, y):
+        for q in (-1, 1):   # (wings)
+            for i in range(3):
+                t.poly([(x + q * 40, y - 6 + i * 14)] + arc(x + q * 70, y - 16 + i * 17, q * (36 - 7 * i), 13, 200, 20, 12), (250, 246, 236))
+        t.oval(x, y + 8, 60, 58, (206, 96, 22))
+        t.oval(x - 3, y + 5, 56, 54, (242, 142, 34))
+        t.oval(x - 20, y - 18, 15, 10, (252, 186, 92))
+        t.poly([(x, y - 46), (x + 18, y - 66), (x + 44, y - 62), (x + 24, y - 46)], (84, 138, 62))
+        t.oval(x, y - 82, 38, 10, None, (246, 208, 84), 7)
+        face(t, x, y + 4, 1.0, INK)
+
+    def pepper(t, x, y):
+        t.poly([(x - 70, y + 60), (x - 78, y - 6), (x - 52, y + 14), (x - 46, y - 52), (x - 18, y - 20), (x, y - 96), (x + 22, y - 24), (x + 48, y - 60), (x + 52, y + 12), (x + 78, y - 12), (x + 70, y + 60)], (250, 176, 44))
+        t.poly([(x - 50, y - 6)] + arc(x - 28, y - 10, 24, 22, 180, 330, 8) + arc(x + 28, y - 10, 24, 22, 210, 360, 8) + [(x + 46, y + 40), (x + 24, y + 86), (x, y + 74), (x - 24, y + 86), (x - 46, y + 40)], (186, 30, 24))
+        t.path([(x, y - 14), (x + 4, y - 34), (x + 20, y - 44)], (84, 138, 62), 11)
+        t.oval(x - 30, y + 6, 6, 18, (226, 96, 76))
+        face(t, x, y + 26, 1.0, (255, 240, 210), True)
+
+    def corn(t, x, y):
+        t.oval(x, y - 6, 39, 84, (214, 150, 30))
+        for i in range(-4, 5):
+            for j in range(-10, 11):
+                px, py = x + i * 9.4, y - 6 + j * 8.2 + (i % 2) * 4
+                if ((px - x) / 36) ** 2 + ((py - y + 6) / 80) ** 2 < 0.96:
+                    t.oval(px, py, 4.5, 3.9, (252, 214, 84))
+        t.oval(x, y - 6, 30, 26, (252, 222, 110))
+        for q in (-1, 1):
+            t.poly([(x + q * 6, y + 98), (x + q * 58, y + 58), (x + q * 66, y - 6), (x + q * 40, y + 20), (x + q * 18, y + 52)], (92, 146, 60) if q < 0 else (72, 122, 48))
+        face(t, x, y - 12, 1.0, INK)
+
+    def eggplant(t, x, y):
+        t.oval(x, y + 32, 54, 58, (66, 28, 80))
+        t.oval(x + 4, y - 24, 36, 48, (66, 28, 80))
+        t.oval(x - 26, y + 18, 8, 26, (150, 104, 168))
+        for q in (-1, 1):
+            t.poly([(x + 4 + q * 14, y - 60), (x + 4 + q * 34, y - 44), (x + 4 + q * 46, y - 94)], (206, 52, 40))
+        t.poly([(x - 28, y - 44), (x - 12, y - 74), (x + 4, y - 60), (x + 20, y - 74), (x + 36, y - 44), (x + 18, y - 50), (x + 4, y - 32), (x - 10, y - 50)], (92, 138, 66))
+        t.path([(x + 4, y - 66), (x + 8, y - 92)], (92, 138, 66), 11)
+        face(t, x, y + 28, 1.05, (250, 226, 150), True)
+
+    crate("crate_oranges", ("SOUR", "SAINTS"), "ORANGES", (42, 92, 150), (58, 112, 172), (252, 238, 200), (226, 120, 34), orange)
+    crate("crate_peppers", ("HOT", "HEADS"), "PEPPERS", (222, 98, 38), (234, 120, 50), (255, 242, 206), (140, 24, 22), pepper)
+    crate("crate_corn", ("CORNY", "JOKES"), "SWEET CORN", (44, 104, 74), (56, 122, 88), (255, 236, 170), (212, 146, 36), corn)
+    crate("crate_eggplants", ("UNDER-", "WORLD"), "EGGPLANTS", (190, 150, 206), (204, 168, 218), (255, 244, 214), (84, 34, 98), eggplant)
+
+    t = Tile("dial", (246, 242, 230))   # from nothing, clockwise, to too much
+    t.oval(150, 150, 146, 146, (248, 245, 235), (62, 58, 54), 4)
+    t.path(arc(150, 150, 122, 122, 128, 206, 20), (206, 58, 48), 16)
+    for i in range(50):
+        a = math.radians(i * 7.2 - 90)
+        r = 100 if i % 5 == 0 else 113
+        t.path([(150 + math.cos(a) * 131, 150 + math.sin(a) * 131), (150 + math.cos(a) * r, 150 + math.sin(a) * r)], (46, 42, 40), 4 if i % 5 == 0 else 2)
+    for i in range(10):
+        a = math.radians(i * 36 - 90)
+        if i not in (6, 7):
+            t.text(str(i), 150 + math.cos(a) * 83, 150 + math.sin(a) * 83, 29, (46, 42, 40), "slab")
+    t.text("OOF", 150 + math.cos(math.radians(152)) * 78, 150 + math.sin(math.radians(152)) * 78, 31, (196, 44, 36), "fat")
+    t.text("HONEST", 158, 108, 19, (46, 92, 70), "rock", 78)
+    t.text("WEIGHT", 158, 190, 19, (46, 92, 70), "rock", 78)
+    t.done(sheet)
+
+    t = Tile("plaid", (150, 40, 44))   # nobody's tartan
+    band = [(0, 44, (150, 40, 44)), (44, 62, (32, 52, 76)), (62, 68, (236, 222, 190)), (68, 86, (32, 52, 76)), (86, 128, (150, 40, 44))]
+    a = Image.new("RGB", t.im.size)
+    b2 = Image.new("RGB", t.im.size)
+    for im, up in ((a, True), (b2, False)):
+        d = ImageDraw.Draw(im)
+        for k in range(2):
+            for x0, x1, c in band:
+                q = [(x0 + k * 128) * S, 0, (x1 + k * 128) * S, 256 * S]
+                d.rectangle(q if up else [q[1], q[0], q[3], q[2]], c)
+    m = Image.new("L", t.im.size)   # (over and under, slantwise)
+    px = m.load()
+    for y in range(m.height):
+        for x in range(m.width):
+            px[x, y] = 255 if (x + y) // 3 % 4 < 2 else 0
+    t.im = Image.composite(a, b2, m)
+    t.done(sheet)
+
+    t = Tile("holey", (246, 224, 150))
+    t.oval(120, 120, 117, 117, (250, 238, 200), (150, 40, 34), 7)
+    t.oval(120, 120, 84, 84, None, (150, 40, 34), 3)
+    t.around("HOLEY CHEESE", 120, 120, 98, 26, (150, 40, 34), "slab")
+    t.around("SINCE ALWAYS", 120, 120, 98, 18, (150, 40, 34), "slab", 90.0, inside=True)
+    t.poly([(62, 146), (178, 146), (178, 118), (142, 92), (62, 118)], (240, 180, 54))
+    t.poly([(62, 118), (178, 118), (142, 92)], (252, 210, 100))
+    for x, y, r in ((84, 134, 8), (118, 130, 6), (150, 136, 9), (104, 141, 4)):
+        t.oval(x, y, r, r * 0.8, (186, 118, 28))
+    t.oval(122, 76, 32, 8, None, (222, 168, 40), 6)
+    t.worn(0.04)
+    t.done(sheet)
+
+    t = Tile("fresh", (246, 242, 230))
+    t.box(6, 6, 258, 144, None, (40, 92, 140), 5, 10)
+    t.text("FRESH-ISH", 132, 54, 50, (40, 92, 140), "fat", 232)
+    t.text("ask the cat", 132, 108, 32, (188, 60, 50), "hand", 220)
+    t.worn(0.04)
+    t.done(sheet)
+
+    t = Tile("sunny")
+    t.box(5, 5, 205, 145, None, (92, 118, 60), 4, 10)
+    burst(t, 105, 52, 26, 42, 12, (232, 158, 40))
+    t.oval(105, 52, 24, 24, (246, 190, 60))
+    face(t, 105, 48, 0.62, INK)
+    t.text("NO SHADE", 105, 116, 34, (92, 70, 30), "fat", 180)
+    t.worn(0.05)
+    t.done(sheet)
+
+    for i, (w, c, n) in enumerate([("HOT", (206, 130, 20), 1), ("HOTTER", (196, 74, 24), 2), ("OOPS", (156, 26, 22), 3)]):
+        t = Tile("spice_%d" % i)
+        t.box(5, 5, 211, 115, None, c, 4, 8)
+        t.text(w, 108, 40, 46, c, "fat", 184)
+        for k in range(n):   # (little flames)
+            x = 108 + (k - (n - 1) / 2) * 34
+            t.poly([(x - 12, 100), (x - 13, 84), (x - 6, 88), (x + 1, 68), (x + 8, 86), (x + 13, 80), (x + 11, 100)], c)
+        t.worn(0.06)
+        t.done(sheet)
+
+    t = Tile("souls", (112, 74, 38))
+    t.box(4, 4, 296, 66, None, (232, 196, 120), 3, 8)
+    t.text("CASH OR SOULS", 150, 35, 36, (246, 220, 160), "slab", 262, ((56, 34, 16), 2, 2))
+    t.done(sheet)
+
+    t = Tile("no_sale", (238, 232, 214))
+    t.box(5, 5, 195, 115, None, INK, 3, 4)
+    t.text("NO", 100, 34, 40, INK, "slab")
+    t.text("REFUNDS", 100, 82, 40, INK, "slab", 170)
+    t.done(sheet)
+
+    t = Tile("maker", (28, 66, 62))
+    t.box(5, 5, 327, 85, None, (226, 188, 104), 3, 10)
+    t.text("SOULS & SONS", 166, 34, 38, (240, 212, 140), "slab", 296)
+    t.text("honest since never", 166, 66, 22, (240, 226, 190), "hand", 250)
+    t.done(sheet)
+
+    t = Tile("price", (246, 240, 224))
+    t.box(5, 5, 195, 115, None, (190, 40, 34), 3, 4)
+    t.text("6.66", 100, 60, 82, (190, 40, 34), "slab", 174)
+    t.done(sheet)
+
+
 sheet = Image.new("RGB", (2048, 2048), CREAM)
 menu_a()
 menu_b()
 small()
+market()
 out = os.path.join(HERE, "assets/textures/shop/print.png")
 sheet.save(out, optimize=True)
 print(out, os.path.getsize(out) // 1024, "KB")

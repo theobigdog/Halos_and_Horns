@@ -13,6 +13,7 @@ const DG = preload("res://scripts/display_goods.gd")
 
 const SETS := {
 	"coffee_": preload("res://scripts/coffee_props.gd"),
+	"market_": preload("res://scripts/market_props.gd"),
 }
 const PRINT := "res://assets/textures/shop/print.png"   # (tools/make_shop_print.py draws it)
 
@@ -239,6 +240,11 @@ const FX := {
 	"fx_beans": {"code": "FLY", "kind": 1, "gloss": 0.55, "spin": 9.0},                       # beans whirled round in a hopper
 	"fx_toss": {"code": "FLY", "kind": 0, "gloss": 0.5, "high": 0.26, "flight": 0.62, "spread": 0.55, "spin": 11.0},   # beans thrown up, which land where they lie
 	"fx_latte": {"code": "LATTE"},
+	# (Dec 27, the market's: skins the kit had none of)
+	"fx_peel": {"code": "SKIN", "kind": 0}, "fx_waxy": {"code": "SKIN", "kind": 1}, "fx_corn": {"code": "SKIN", "kind": 2}, "fx_shell": {"code": "SKIN", "kind": 3},
+	"fx_scales": {"code": "SKIN", "kind": 4}, "fx_seeds": {"code": "SKIN", "kind": 5},
+	"fx_pop": {"code": "FLY", "kind": 0, "gloss": 0.15, "high": 0.52, "flight": 0.85, "spread": 0.5, "spin": 9.0},   # popcorn out of a crate, gone where it came from
+	"fx_spice": {"code": "PUFF", "soft": true, "idle": 0.0, "rise": 0.26, "wide": 1.6, "gap": 0.3},   # a cloud of spice
 }
 
 static func material(bucket: String) -> Material:

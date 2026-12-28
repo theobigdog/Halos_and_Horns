@@ -8,6 +8,10 @@ const SHEET := {
 	"tips": [1280, 8, 420, 300], "beans": [1280, 324, 420, 420], "daily": [1716, 8, 324, 130], "wake": [1716, 154, 324, 110], "gauge": [1716, 280, 300, 300],
 	"syrup_0": [1280, 760, 180, 250], "syrup_1": [1468, 760, 180, 250], "syrup_2": [1656, 760, 180, 250], "syrup_3": [1844, 760, 180, 250],
 	"last_one": [1716, 596, 324, 150],
+	"crate_oranges": [8, 1030, 496, 248], "crate_peppers": [518, 1030, 496, 248], "crate_corn": [1028, 1030, 496, 248], "crate_eggplants": [1538, 1030, 496, 248],
+	"dial": [8, 1292, 300, 300], "plaid": [322, 1292, 256, 256], "holey": [592, 1292, 240, 240], "fresh": [846, 1292, 264, 150], "sunny": [1124, 1292, 210, 150],
+	"spice_0": [1348, 1292, 216, 120], "spice_1": [1578, 1292, 216, 120], "spice_2": [1808, 1292, 216, 120],
+	"souls": [846, 1456, 300, 70], "no_sale": [1160, 1456, 200, 120], "price": [1374, 1456, 200, 120], "maker": [1588, 1456, 332, 90],
 }
 
 # Puffs of steam or spice that face whoever looks. VERTEX where it comes out, UV its corner, UV2 (when, how big), COLOR its tint.
@@ -156,5 +160,97 @@ void fragment() {
 	ALBEDO = pow(col, vec3(2.2));
 	ROUGHNESS = mix(0.36, 0.6, white);
 	SPECULAR = 0.45;
+}
+"""
+
+# The skins of what grows, hatches or swims (market_props.gd). COLOR as seen, UV2.y a number of its own, UV x once round, y foot to stalk.
+# kind 0 citrus peel; 1 waxy (a pepper, an eggplant); 2 a corn cob; 3 an eggshell (alpha: how speckled); 4 a fish (v tail to head,
+# u 0.25 its back; alpha 1 scaled); 5 a sunflower's face (UV its middle at 0, its rim at 1).
+const SKIN := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform int kind = 0;
+varying vec3 lp;
+NOISE
+void vertex() { lp = VERTEX; }
+float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
+void fragment() {
+	float w = max(length(dFdx(lp)), length(dFdy(lp)));
+	float sd = UV2.y * 37.0;
+	vec3 col = COLOR.rgb;
+	vec3 g = vec3(0.0);        // (the slope of its little hills and dimples)
+	float rough = 0.4;
+	float spec = 0.45;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	if (kind == 0) {
+		float ks = seen(330.0, w);
+		vec3 q = lp * 330.0 + sd;
+		float p0 = n3(q);
+		g = (vec3(n3(q + vec3(0.3, 0.0, 0.0)), n3(q + vec3(0.0, 0.3, 0.0)), n3(q + vec3(0.0, 0.0, 0.3))) - p0) * 0.85 * ks;
+		col *= 0.94 + 0.10 * n3(lp * 17.0 + sd) + 0.10 * (p0 - 0.5) * ks;
+		col = mix(col, col * vec3(0.80, 0.86, 0.5), smoothstep(0.93, 1.0, UV.y) * 0.6);
+		rough = 0.40 + 0.14 * p0;
+	} else if (kind == 1) {
+		float st = n3(vec3(UV.x * 26.0, UV.y * 2.2, sd));
+		float big = n3(lp * 9.0 + sd);
+		col *= 0.88 + 0.12 * st + 0.14 * big;
+		col = mix(col, col * 1.25 + 0.05, smoothstep(0.88, 0.94, n3(lp * 300.0 + sd)) * 0.4 * seen(300.0, w));
+		col += vec3(0.9, 0.95, 1.0) * fres * 0.10;
+		rough = 0.17 + 0.10 * st;
+		spec = 0.6;
+	} else if (kind == 2) {
+		vec2 q = vec2(UV.x * 16.0, UV.y * 30.0 + 0.5 * mod(floor(UV.x * 16.0), 2.0));
+		vec2 id = floor(q);
+		vec2 f = fract(q) - 0.5;
+		float d = length(f * vec2(1.0, 1.05));
+		float far = 1.0 - smoothstep(0.2, 0.7, fwidth(q.y));
+		float tone = h3(vec3(mod(id.x, 16.0), id.y, floor(sd)));
+		col *= 0.86 + 0.22 * tone;
+		col = mix(col, vec3(0.98, 0.92, 0.70), step(0.86, tone) * 0.6);
+		col *= mix(0.88, mix(0.45, 1.06, smoothstep(0.58, 0.34, d)), far);
+		col = mix(col, vec3(1.0, 0.97, 0.80), smoothstep(0.22, 0.05, length(f - vec2(-0.12, 0.14))) * 0.35 * far);
+		rough = 0.30;
+	} else if (kind == 3) {
+		float sp = smoothstep(0.80, 0.86, n3(lp * 210.0 + sd)) * seen(210.0, w) + 0.7 * smoothstep(0.80, 0.85, n3(lp * 95.0 + sd * 2.0)) * seen(95.0, w);
+		col *= 0.95 + 0.07 * n3(lp * 24.0 + sd);
+		col = mix(col, vec3(0.36, 0.22, 0.13), clamp(sp, 0.0, 1.0) * COLOR.a * 0.75);
+		col += COLOR.rgb * vec3(0.10, 0.07, 0.05) * fres;
+		rough = 0.48;
+	} else if (kind == 4) {
+		float back = 0.5 + 0.5 * sin(UV.x * 6.28318);              // (1 along its back, 0 its belly)
+		vec2 q = vec2(UV.x * 34.0, UV.y * 30.0);
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 f = vec2(fract(q.x) - 0.5, fract(q.y));
+		float far = (1.0 - smoothstep(0.25, 0.8, fwidth(q.x))) * COLOR.a;
+		float edge = smoothstep(0.10, 0.0, abs(length(f * vec2(1.0, 0.85) - vec2(0.0, 0.82)) - 0.62));
+		float tone = h3(vec3(floor(q), 3.0));
+		vec3 silver = vec3(0.86, 0.88, 0.90);
+		vec3 body = mix(silver, col, smoothstep(0.38, 0.78, back + 0.10 * (n3(vec3(UV.y * 22.0, UV.x * 9.0, sd)) - 0.5)));
+		body = mix(body, vec3(0.95, 0.70, 0.66), smoothstep(0.12, 0.0, abs(back - 0.44)) * 0.35);
+		body *= 0.94 + 0.12 * tone * far;
+		body = mix(body, body * 0.60, edge * far * 0.7);
+		body = mix(body, body * 0.35, smoothstep(0.78, 0.84, n3(vec3(UV.y * 46.0, UV.x * 40.0, sd))) * smoothstep(0.6, 0.8, back) * 0.7);
+		body += (0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + fres * 1.2 + UV.y))) * 0.08 * (0.3 + fres);
+		col = mix(col * (0.9 + 0.16 * n3(lp * 40.0)), body, COLOR.a);
+		rough = 0.20 + 0.15 * tone;
+		spec = 0.65;
+	} else {
+		float r = length(UV);
+		float an = atan(UV.y, UV.x);
+		float far = seen(260.0, w);
+		// seeds in their two sets of spirals
+		float s1 = 0.5 + 0.5 * sin(an * 21.0 + sqrt(r) * 46.0);
+		float s2 = 0.5 + 0.5 * sin(an * 34.0 - sqrt(r) * 60.0);
+		float seed = mix(0.5, s1 * s2 * 1.7, far);
+		col = mix(vec3(0.30, 0.26, 0.10), vec3(0.17, 0.09, 0.05), smoothstep(0.15, 0.5, r));
+		col = mix(col, vec3(0.62, 0.40, 0.12), smoothstep(0.70, 0.95, r + 0.1 * (seed - 0.5)));
+		col *= 0.55 + 0.75 * seed;
+		rough = 0.85;
+		spec = 0.15;
+	}
+	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * g, 0.0)).xyz);
+	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 }
 """

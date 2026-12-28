@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Coffee shop", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Factory", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Museum", "Music", "Office", "Opera house", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools", "Warehouse",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Market", "Museum", "Music", "Office", "Opera house", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools", "Warehouse",
 		"Weapons", "World border", "Other"]   # (World border, Dec 14: tall hedges and border pieces, GroundBlock.BORDER_CATS)
 
 # name fragment -> categories (checked against the name without its pack)
