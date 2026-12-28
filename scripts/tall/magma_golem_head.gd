@@ -6,7 +6,9 @@
 # about), with boulders at its corners, a round chin, two stubby tusks and a gap-toothed row of square stone teeth;
 # the face steps back behind the crack into a glowing maw (painted from rest position: the shader's MOUTH_*).
 # Everything is shaped at unit size round HEAD_C and drawn HS times bigger (the shader divides by HS too).
-# The crown: two curved obsidian horns sweeping out and up and forward, lava glowing in their cracks and at the tips.
+# The crown: two curved obsidian horns sweeping out and up and forward, lava glowing in their cracks and at the tips. He has
+# eaten too fast (GULP, a round of 8 s from TIME, the horns by turns): a lump of lava works its way up inside a horn, gulp by gulp,
+# the glass over it bulging and cracking; at the tip it swells into a bubble, pops up into the air, and the horn catches it again.
 # Model space at rest as tall_kit.gd. Part ids are magma_golem.gd's (the same numbers).
 extends RefCounted
 
@@ -330,8 +332,107 @@ static func crown(hull: PackedVector3Array, mat: Material) -> Node3D:
 	var k := hs / hs0 if hs0 > 0.0 and hs > 0.0 else 1.0
 	mi.scale = Vector3.ONE * k
 	mi.position = Vector3(0, top - top0 * k, 0) if top > -INF else Vector3.ZERO
+	mi.extra_cull_margin = 0.02
+	n.set_meta("card_time", 5.35)
 	n.add_child(mi)
+	var drop := MeshInstance3D.new()
+	drop.name = "LavaDrops"
+	drop.mesh = _drop_mesh()
+	drop.material_override = drop_material()
+	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drop.extra_cull_margin = 0.2 * k
+	drop.scale = mi.scale
+	drop.position = mi.position
+	n.add_child(drop)
 	return n
+
+
+static func drop_material() -> ShaderMaterial:
+	return K.material("golem_drops", DROP_SHADER.replace("$GULP", GULP), {"tip": _horn_tip()})
+
+
+static func _horn_tip() -> Vector3:
+	return K.space("head") * (HEAD_C + (HORN_LINE[-1] as Vector3) * HS)
+
+
+# What comes out of the horns: a big drop to each and three small ones that fly off it. COLOR.r which horn (0 his right), g which drop.
+static func _drop_mesh() -> ArrayMesh:
+	if _cache.has("drops"):
+		return _cache["drops"]
+	var b := K.Bag.new()
+	b.use(K.HEAD)
+	var tip := _horn_tip()
+	for side in 2:
+		for i in 4:
+			b.group()
+			b.paint(Color(side, i / 4.0, 0.0), 0.0)
+			b.blob(tip * Vector3(side * 2.0 - 1.0, 1, 1), 12 if i == 0 else 4, 18 if i == 0 else 6, func(d: Vector3) -> Vector3: return d * 0.01)
+	_cache["drops"] = b.commit_rigid()
+	return _cache["drops"]
+
+
+const GULP := """
+// c: how far this horn's round has gone, s (x: which side a point is on; the left horn comes four seconds after the right)
+float round_of(float x) { return mod(TIME + (x > 0.0 ? 4.0 : 0.0), 8.0); }
+float gulp(float along, float x) {
+	float c = round_of(x);
+	float step_ = c / 0.42;                                             // five gulps up
+	float at = min(floor(step_) + smoothstep(0.25, 0.95, fract(step_)), 5.0) * 0.21 - 0.05;
+	float up = exp(-pow((along - at) / mix(0.1, 0.06, clamp(at, 0.0, 1.0)), 2.0)) * smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.1, 2.5, c));
+	float back = max(c - 3.62, 0.0);                                    // swallowed again: a smaller one runs down and is gone
+	float down = 0.6 * exp(-pow((along - (1.0 - back * 1.1)) / 0.08, 2.0)) * step(0.0001, back) * (1.0 - smoothstep(0.3, 0.8, back));
+	return up * mix(1.0, 0.75, along) + down;
+}
+"""
+
+const DROP_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform vec3 tip;
+varying float hot;
+varying vec3 skin_;
+$GULP
+void vertex() {
+	float sd = COLOR.r * 2.0 - 1.0;
+	float c = round_of(sd);
+	int i = int(COLOR.g * 4.0 + 0.5);
+	vec3 home = vec3(tip.x * sd, tip.yz);
+	vec3 q = (VERTEX - home) / 0.01;
+	float swell = smoothstep(1.95, 2.55, c);
+	float f = clamp((c - 2.6) / 1.0, 0.0, 1.0);        // in the air
+	float r;
+	vec3 at = home;
+	if (i == 0) {
+		r = 0.031 * swell * (1.0 - smoothstep(3.55, 3.68, c)) * (1.0 + 0.1 * sin(c * 22.0) * swell * (1.0 - f));
+		at += vec3(0.0, 0.62 * f * (1.0 - f) + 0.014 * swell * (1.0 - f), 0.02 * sin(PI * f));
+		float fast = (1.0 - 2.0 * f) * step(0.001, f) * step(f, 0.999);
+		q *= vec3(1.0 - 0.18 * abs(fast), 1.0 + 0.35 * abs(fast), 1.0 - 0.18 * abs(fast));
+		q += 0.09 * sin(q.yzx * 4.0 + TIME * 7.0);
+	} else {
+		float g = clamp((c - 2.6) / (0.55 + 0.12 * float(i)), 0.0, 1.0);
+		float a = float(i) * 2.2 + sd;
+		at += vec3(cos(a) * 0.07 * g, 0.5 * g * (1.0 - 0.95 * g), sin(a) * 0.07 * g);
+		r = 0.009 * step(0.001, g) * (1.0 - g);
+	}
+	VERTEX = at + q * r;
+	hot = 1.0 - 0.35 * f;
+	skin_ = (VERTEX - at) / max(r, 0.0001);
+}
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	vec3 c = mix(vec3(0.72, 0.1, 0.01), vec3(1.0, 0.3, 0.02), smoothstep(0.1, 0.5, f));
+	c = mix(c, vec3(1.0, 0.56, 0.1), smoothstep(0.62, 1.0, f));
+	// (a skin forms on it in the air, swimming about)
+	vec3 s = skin_ * 3.1 + vec3(0.0, TIME * 0.9, 0.4 * TIME);
+	float crust = smoothstep(0.25, 0.75, sin(s.x + sin(s.y * 1.7)) * sin(s.y + sin(s.z * 1.3)) + sin(s.z * 1.9 + s.x) * 0.5);
+	c = mix(c, vec3(0.42, 0.045, 0.01), crust * (1.0 - 0.75 * hot * hot) * 0.9);
+	ALBEDO = c * (0.85 + 0.35 * hot * smoothstep(0.5, 1.0, f));
+}
+"""
+
+# The horns' line, his left (unit size, from HEAD_C).
+const HORN_LINE := [Vector3(0.06, 0.045, 0.0), Vector3(0.11, 0.07, -0.01), Vector3(0.158, 0.088, -0.012), Vector3(0.196, 0.118, 0.0),
+		Vector3(0.214, 0.162, 0.02), Vector3(0.208, 0.207, 0.046), Vector3(0.188, 0.24, 0.072), Vector3(0.165, 0.255, 0.09)]
 
 
 static func _horn_mesh() -> ArrayMesh:
@@ -342,17 +443,15 @@ static func _horn_mesh() -> ArrayMesh:
 	b.paint(Color(OBSIDIAN), P_HORN)
 	var to_bone := K.space("head")
 	for side: float in [-1.0, 1.0]:
-		var rel := [Vector3(0.06, 0.045, 0.0), Vector3(0.11, 0.07, -0.01), Vector3(0.158, 0.088, -0.012), Vector3(0.196, 0.118, 0.0),
-				Vector3(0.214, 0.162, 0.02), Vector3(0.208, 0.207, 0.046), Vector3(0.188, 0.24, 0.072), Vector3(0.165, 0.255, 0.09)]
 		var pts := []
-		for q: Vector3 in rel:
+		for q: Vector3 in HORN_LINE:
 			pts.append(to_bone * (HEAD_C + Vector3(q.x * side, q.y, q.z) * HS))
-		var path := K.spline(pts, 46)
+		var path := K.spline(pts, 64)
 		var cnt := path.size()
 		b.group()
-		b.sweep(path, to_bone.basis * Vector3.BACK, 10, func(i: int, j: int) -> Vector2:
+		b.sweep(path, to_bone.basis * Vector3.BACK, 14, func(i: int, j: int) -> Vector2:
 			var t := float(i) / (cnt - 1)
-			var a := TAU * j / 10.0
+			var a := TAU * j / 14.0
 			var r := lerpf(0.046, 0.004, pow(t, 0.8)) * HS * (1.0 + 0.07 * pow(absf(sin(t * 38.0)), 0.6) * (1.0 - t))
 			var flat := 1.0 - 0.15 * maxf(0.0, cos(a))
 			return Vector2(cos(a) * r * flat, sin(a) * r), true)
