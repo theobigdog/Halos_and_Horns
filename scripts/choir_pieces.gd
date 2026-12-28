@@ -16,6 +16,7 @@ const Room = preload("res://scripts/choir_room.gd")
 const Stage = preload("res://scripts/choir_stage.gd")
 const Things = preload("res://scripts/choir_things.gd")
 const Organ = preload("res://scripts/choir_organ.gd")
+const Colors = preload("res://scripts/choir_colors.gd")   # (a piece's "color")
 
 const KINDS := {
 	"choir_wall": "Opera house wall facing", "choir_opening": "Opera house doorway", "choir_hatch": "Opera house hatch (both teams, crouching)",
@@ -51,6 +52,7 @@ class Fitted extends Node3D:
 	@export var kind := ""
 	@export var look := 0
 	@export var made_at := Vector3.ONE
+	@export var color := ""   # (choir_colors.gd; "": as it comes)
 
 	func _init() -> void:
 		set_notify_local_transform(true)
@@ -135,13 +137,22 @@ static func fit(root: Fitted) -> void:
 				c.free()
 	if s.is_equal_approx(Vector3.ONE):
 		_fill(root, root.kind, root.look, Vector3.ONE)
-		return
-	var real := Node3D.new()
-	real.name = "Fit"
-	real.set_meta(&"ch_part", true)
-	real.scale = Vector3.ONE / Vector3(maxf(s.x, 0.001), maxf(s.y, 0.001), maxf(s.z, 0.001))
-	_fill(real, root.kind, root.look, s)
-	root.add_child(real)
+	else:
+		var real := Node3D.new()
+		real.name = "Fit"
+		real.set_meta(&"ch_part", true)
+		real.scale = Vector3.ONE / Vector3(maxf(s.x, 0.001), maxf(s.y, 0.001), maxf(s.z, 0.001))
+		_fill(real, root.kind, root.look, s)
+		root.add_child(real)
+	if root.color != "":
+		Colors.paint(root, root.kind, root.look, Color(root.color))
+
+
+# A piece just made, in another color. (One that is made again at its size stays so.)
+static func paint(root: Node3D, kind: String, look: int, color: Color) -> void:
+	if root is Fitted:
+		root.color = color.to_html(false)
+	Colors.paint(root, kind, look, color)
 
 
 static func _fill(root: Node3D, kind: String, look: int, at: Vector3) -> void:
