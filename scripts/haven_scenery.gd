@@ -3,10 +3,11 @@
 # surrounding background."
 # Laid out by that map's compass (x east, z south; places in metres on a map of half-size 52, moved in or out with the map's
 # size), never at random: its dice have a seed of their own, so renaming the map changes nothing.
-#   north        her road runs on between its sidewalks to a white gate, and from there as a street of gold up to a shining
-#                city on a hill, a halo over it
+#   north        her road runs on between its sidewalks to a white gate, and from there as a street of gold, just as wide and between
+#                the same sidewalks, up to a shining city on a hill, a halo over it
 #   north east   a lake, an island floating over it with a waterfall
 #   west         her two roads, two more gates, and golden lanes to a village of white cottages with a bell tower
+#                (which roads there are, and what walks beside them, is read off the map's own pieces: haven_roads.gd)
 #   south        a tree in blossom as big as a hill
 #   south east   her rows of house backs carry on: more rows behind the trees, and up the hill
 #   all round    woods behind her tree lines, a blossom hedge RING metres out, fields of lavender and wheat, floating islands,
@@ -28,13 +29,9 @@ const SEED := 1226
 const SIZE := 52.0             # the half-size of the map it was drawn for
 const RING := 48.0             # the hedge and the gates, this far past the map's edge
 const NEAR_Y := 0.27           # the land inside the ring: a little under the map's own grass (0.32), over its thinnest strips (0.24)
+const Roads = preload("res://scripts/haven_roads.gd")   # (which roads leave the map, and the walks beside them)
 const TILE := 9.0              # one road tile
-# her three roads: the middle line's place, and how far past the edge her own last tile ends (city/road_straight, 4.5 m either side)
-const ROADS := [["n", -15.265, 11.51], ["w", -23.015, 12.41], ["w", 21.99, 12.77]]
-# her walks beside them: which road's side, the middle line, width, foot, height, how far past the edge hers ends, its ground kind (and Appearance)
-const WALKS := [["n", -20.64, 1.75, 0.08, 0.24, 11.71, "sidewalk"], ["n", -9.895, 1.75, 0.08, 0.24, 11.95, "sidewalk"],
-		["w", -28.38, 1.75, 0.08, 0.24, 12.42, "sidewalk"], ["w", 16.68, 1.88, 0.2, 0.11, 12.7, "crazy", 1]]
-const ROAD_TINT := Color("#c1bbbb")   # what her roads are tinted
+const SILL := 1.7              # half as deep as a gate's threshold, which covers the last of the asphalt and the first of the gold
 const CITY := Vector2(-16.0, -306.0)
 const CITY_Y := 38.0
 const VILLAGE := Vector2(-206.0, -2.0)
@@ -45,9 +42,12 @@ const TERRACES := Vector2(158.0, 146.0)
 # the lanes of gold on from the gates (their first point is the gate's)
 const LANES := [
 	[Vector2(-15.265, -130.0), Vector2(-9.0, -158.0), Vector2(9.0, -186.0), Vector2(8.0, -214.0), Vector2(-10.0, -234.0), Vector2(-16.0, -252.0)],
-	[Vector2(-130.0, -23.0), Vector2(-156.0, -17.0), Vector2(-180.0, -7.0), Vector2(-198.0, -3.0)],
-	[Vector2(-130.0, 22.0), Vector2(-154.0, 17.0), Vector2(-176.0, 6.0), Vector2(-192.0, -1.0)]]
-const LANE_HALF := 3.4
+	[Vector2(-130.0, -23.0), Vector2(-156.0, -17.0), Vector2(-176.0, -5.0), Vector2(-190.0, -2.0)],
+	[Vector2(-130.0, 22.0), Vector2(-158.0, 25.0), Vector2(-187.0, 22.0), Vector2(-198.0, 4.5)]]
+const SQUARE := Vector2(-198.0, -2.0)        # the round square before the village, where its lanes meet
+const SQUARE_R := 10.6
+const WALL := 0.5              # the walls' inner faces, past the edge (map_edge.gd FACE)
+const LANE_HALF := 3.4         # (what the distances from a lane are measured for: `Land.lane_near` takes off what one is wider)
 
 const MARBLE := Color(0.93, 0.91, 0.87)
 const CREAM := Color(0.95, 0.87, 0.74)
@@ -64,6 +64,13 @@ const TILES := 3      # a roof
 const STONE := 4      # coursed stone
 const PAVED := 5      # setts of gold
 const METAL := 6      # gilded
+const SLABS := 7      # a sidewalk's concrete slabs
+const BROKEN := 8     # ...or broken stone fitted together
+const SMALL := 9      # ...or small stones
+# what the walks beside the gold are painted, by the ground kind they carry on: [how it is laid, its color]
+const WALK_LOOKS := {"sidewalk": [SLABS, Color(0.757, 0.757, 0.737)], "concrete": [PLAIN, Color(0.757, 0.757, 0.737)], "paving": [BROKEN, Color(0.647, 0.608, 0.549)],
+		"crazy": [BROKEN, Color(0.643, 0.584, 0.494)], "cobbles": [SMALL, Color(0.42, 0.41, 0.4)], "pavers": [SMALL, Color(0.58, 0.34, 0.27)],
+		"marble": [SLABS, Color(0.88, 0.87, 0.85)], "granite": [SLABS, Color(0.55, 0.54, 0.55)]}
 
 const FOG_VARS := """
 uniform vec3 haze = vec3(0.85, 0.62, 0.62);
@@ -181,6 +188,10 @@ float h2(vec2 p) {
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.x + p3.y) * p3.z);
 }
+float n2(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
 void vertex() {
 	what = UV2.x + 0.5;
 	wide = UV2.y;
@@ -243,6 +254,32 @@ void fragment() {
 		METALLIC = 0.55;
 		ROUGHNESS = 0.38;
 		em = c * (0.06 + 0.08 * nt);
+	} else if (k == 7) {      // (as ground_block.gd lays a sidewalk: a tooled joint every 1.5 m, each slab a touch lighter or darker)
+		vec2 cs = vec2(1.5, wide / max(1.0, floor(wide / 1.8 + 0.5)));
+		vec2 b = UV / cs;
+		vec2 f = min(fract(b), 1.0 - fract(b)) * cs;
+		float d = min(f.x, f.y);
+		c *= mix(0.94 + 0.1 * h2(floor(b)), 0.99, smoothstep(0.3, 0.9, px)) * (0.9 + 0.2 * (n2(wp.xz * 1.3) * 0.6 + n2(wp.xz * 5.0) * 0.4));
+		c *= 1.0 + 0.12 * (h2(floor(wp.xz * 120.0)) - 0.5) * (1.0 - smoothstep(0.004, 0.012, px));
+		float line_ = (1.0 - smoothstep(0.004, 0.011 + px * 0.6, d)) * min(1.0, 0.011 / max(px, 0.001));
+		c = mix(c, vec3(0.09, 0.09, 0.085), line_ * 0.85);
+	} else if (k == 8 || k == 9) {
+		vec2 q = wp.xz * (k == 8 ? 1.9 : 7.0);
+		vec2 o = floor(q);
+		float d1 = 9.0;
+		float d2 = 9.0;
+		float id = 0.0;
+		for (int y = -1; y <= 1; y++)
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = o + vec2(float(x), float(y));
+			float r = length(g + 0.15 + 0.7 * vec2(h2(g + 1.7), h2(g + 9.3)) - q);
+			if (r < d1) { d2 = d1; d1 = r; id = h2(g + 4.1); }
+			else if (r < d2) { d2 = r; }
+		}
+		float w = px * (k == 8 ? 1.9 : 7.0);
+		float line_ = (1.0 - smoothstep(0.03, 0.08 + w * 0.6, d2 - d1)) * min(1.0, 0.1 / max(w, 0.001));
+		c *= mix(0.82 + 0.34 * id, 1.0, smoothstep(0.3, 1.2, w)) * (0.92 + 0.16 * n2(wp.xz * 5.0));
+		c *= 1.0 - 0.5 * line_;
 	}
 	ALBEDO = c;
 	EMISSION = em + c * shine * mix(0.5, 2.4 * shine, nt);   // (by night only what is a lamp outright)
@@ -382,10 +419,11 @@ class Land:
 	var ridge: FastNoiseLite
 	var wood: FastNoiseLite
 	var flats: Array = []              # [centre, radius, height, how far it eases out]
-	var lanes: Array = []              # of PackedVector3Array: the lanes' middle lines, on their surface
+	var roads: Array = []              # haven_roads.gd: the roads out; here each gets `gate` (how far along it its gate stands), `inner` and `span` too
+	var lanes: Array = []              # of PackedVector3Array: the lanes' middle lines, on their surface, a road's own in its place
 	var drawn: TriangleMesh            # the land as it is drawn
 
-	func setup(h: float, b) -> void:
+	func setup(h: float, b, roads_: Array) -> void:
 		half = h
 		k = h / SIZE
 		B = b
@@ -394,9 +432,14 @@ class Land:
 		ridge = B._noise(SEED + 2, 0.0042, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
 		ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 		wood = B._noise(SEED + 4, 0.015, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
-		flats = [[out(CITY), 60.0, CITY_Y, 78.0], [out(VILLAGE), 26.0, 13.0, 52.0], [out(LAKE), 34.0, -3.4, 20.0], [out(TREE), 20.0, 30.0, 85.0],
+		flats = [[out(CITY), 60.0, CITY_Y, 78.0], [out(VILLAGE), 32.0, 13.0, 50.0], [out(LAKE), 34.0, -3.4, 20.0], [out(TREE), 20.0, 30.0, 85.0],
 				[out(TERRACES), 30.0, 20.0, 62.0]]
-		for i in LANES.size():
+		roads = roads_
+		for r: Dictionary in roads:
+			r["gate"] = _to_ring(r["at"], r["dir"])
+			r["inner"] = maxf(6.4, r["out"] + 0.15)      # (half as wide as the opening between its piers)
+			r["span"] = r["inner"] + 7.9                # (and as the whole of it, walls and all)
+		for i in roads.size():
 			_lay(i)
 
 	# A place given for a map of half-size SIZE, as far past this map's edge as it was past that one's.
@@ -430,6 +473,8 @@ class Land:
 				h = lerpf(near.y - 0.35, h, smoothstep(5.0 + e * 0.02, 18.0 + e * 0.05, near.x))
 		else:   # inside the ring: level by the map, the roads and the ring, a little up and down between
 			h += maxf(fine.get_noise_2d(x * 0.8, z * 0.8) + 0.1, 0.0) * 2.2 * smoothstep(14.0, 26.0, past(x, z)) * smoothstep(0.0, 14.0, -e) * smoothstep(9.0, 20.0, road_off(p))
+			if e > -2.0 and not lanes.is_empty():   # (a little lower where a lane comes out of its gate)
+				h -= 0.12 * smoothstep(-2.0, 0.0, e) * (1.0 - smoothstep(5.0, 9.0, lane_near(p).x))
 		return h
 
 	# The land as drawn: far out its triangles are big, and cut metres over or under `height`. What stands on it goes by this.
@@ -437,53 +482,99 @@ class Land:
 		var hit := drawn.intersect_ray(Vector3(x, 900.0, z), Vector3.DOWN)
 		return height(x, z) if hit.is_empty() else (hit["position"] as Vector3).y
 
-	# Metres from the middle line of the nearest of the three roads (inside the ring).
+	# How far along `dir` from `at` the hedge's line is.
+	func _to_ring(at: Vector2, dir: Vector2) -> float:
+		var lo := 0.0
+		var hi := RING * 3.0
+		for i in 40:
+			var t := (lo + hi) * 0.5
+			var p := at + dir * t
+			if p.length() < ring(p.angle()):
+				lo = t
+			else:
+				hi = t
+		return (lo + hi) * 0.5
+
+	# Metres from the middle line of the nearest road (inside the ring), less what it is wider than the first one with its walks.
 	func road_off(p: Vector2) -> float:
 		var best := 1e9
-		for r: Array in ROADS:
-			var c: float = r[1] * k
-			if r[0] == "n" and p.y < 0.0:
-				best = minf(best, absf(p.x - c))
-			elif r[0] == "w" and p.x < 0.0:
-				best = minf(best, absf(p.y - c))
+		for r: Dictionary in roads:
+			var d: Vector2 = p - r["at"]
+			if d.dot(r["dir"]) > -30.0:
+				best = minf(best, absf(d.dot(r["x"])) - (float(r["inner"]) - 6.4))
 		return best
 
-	# [how far the nearest lane is, how high it is there]
+	# [how far the nearest lane is (from its edge, and LANE_HALF more), how high it is there]
 	func lane_near(p: Vector2) -> Vector2:
 		var best := Vector2(1e9, 0.0)
-		for lane: PackedVector3Array in lanes:
+		for l in lanes.size():
+			var lane: PackedVector3Array = lanes[l]
+			var more := float(roads[l]["out"]) - LANE_HALF
 			for i in lane.size() - 1:
 				var a := Vector2(lane[i].x, lane[i].z)
 				var b := Vector2(lane[i + 1].x, lane[i + 1].z)
 				var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
-				var d := p.distance_to(a.lerp(b, t))
+				var d := p.distance_to(a.lerp(b, t)) - more
 				if d < best.x:
 					best = Vector2(d, lerpf(lane[i].y, lane[i + 1].y, t))
 		return best
 
 	func _lay(which: int) -> void:
-		var r: Array = ROADS[which]
-		var g: float = half + RING + 1.0
-		var pts := [Vector2(r[1] * k, -g) if r[0] == "n" else Vector2(-g, r[1] * k)]
-		for p: Vector2 in LANES[which]:
-			pts.append(out(p) if p != LANES[which][0] else (Vector2(r[1] * k, -(half - p.y - SIZE)) if r[0] == "n" else Vector2(-(half - p.x - SIZE), r[1] * k)))
+		var r: Dictionary = roads[which]
+		var g: Vector2 = r["at"] + r["dir"] * r["gate"]
+		var pts := [g + r["dir"] * 1.0, g + r["dir"] * 14.0, g + r["dir"] * 30.0]   # (straight on for the first of it, as the road came)
+		if r["lane"] >= 0:
+			for p: Vector2 in LANES[r["lane"]].slice(1):
+				pts.append(out(p))
+		else:
+			pts.append_array(_way(which, pts[2], r["dir"]))
 		var line := PackedVector3Array()
 		for i in pts.size() - 1:
 			var a: Vector2 = pts[i]
 			var b: Vector2 = pts[i + 1]
 			var pre: Vector2 = pts[i - 1] if i > 0 else a - (b - a)
 			var post: Vector2 = pts[i + 2] if i + 2 < pts.size() else b + (b - a)
-			for q in 5:
-				var p := a.cubic_interpolate(b, pre, post, q / 5.0)
+			var steps := 5 if i > 0 else 2
+			for q in steps:
+				var p := a.cubic_interpolate(b, pre, post, float(q) / steps)
 				line.append(Vector3(p.x, height(p.x, p.y), p.y))
 		for pass_ in 16:   # (a road takes a hill evenly)
 			for i in range(1, line.size() - 1):
+				if Vector2(line[i].x, line[i].z).distance_to(out(SQUARE)) < SQUARE_R + 3.0:   # (level where the village's square will lie)
+					continue
 				line[i].y = (line[i - 1].y + line[i].y * 2.0 + line[i + 1].y) * 0.25
 		for i in line.size():
 			line[i].y += 0.35
-		line[0].y = NEAR_Y + 0.13
+		line[0].y = float(r["y"]) + City.ROAD_Y * float(r["tall"])   # (level with the asphalt)
 		line[1].y = minf(line[1].y, NEAR_Y + 0.6)
 		lanes.append(line)
+
+
+	# Where a road goes that the scenery has no lane of its own for: to the city or the village if one lies ahead and no other road leads
+	# there, else out over the country to a little temple, clear of the lake and whatever else stands there.
+	func _way(which: int, from: Vector2, dir: Vector2) -> Array:
+		for d: Array in [[CITY, 54.0, 0], [VILLAGE, 9.0, 1]]:
+			var c := out(d[0])
+			var to := c - c.normalized() * float(d[1])
+			var taken := roads.any(func(o: Dictionary) -> bool: return o["lane"] == d[2] or o.get("goes", -1) == d[2] or (d[2] == 1 and o["lane"] == 2))
+			if not taken and absf(dir.angle_to(to - from)) < 0.6:
+				roads[which]["goes"] = d[2]
+				var front := to - c.normalized() * 26.0
+				return [from.lerp(front, 0.5) + dir * 8.0, front, to]
+		for turn: float in [0.12, -0.12, 0.35, -0.35, 0.6, -0.6, 0.85, -0.85]:
+			var way := dir.rotated(turn)
+			var to := from + way * 118.0
+			var clear := true
+			for f: Array in flats:
+				for t: float in [0.35, 0.7, 1.0]:
+					clear = clear and from.lerp(to, t).distance_to(f[0]) > float(f[1]) + 34.0
+			for i in lanes.size():
+				for q: Vector3 in lanes[i]:
+					clear = clear and Vector2(q.x, q.z).distance_to(to) > 40.0 and Vector2(q.x, q.z).distance_to(from.lerp(to, 0.5)) > 24.0
+			if clear or turn == -0.85:
+				roads[which]["temple"] = to
+				return [from + dir.rotated(turn * 0.4) * 38.0, from + dir.rotated(turn * 1.3) * 80.0, to]
+		return []
 
 
 # ---------------------------------------------------------------- materials
@@ -564,7 +655,8 @@ static func _tool() -> SurfaceTool:
 # ---------------------------------------------------------------- building it
 
 # Backdrop.make's node `n`; `hole`: how far a map with land keeps clear (0 on a flat map); `B`: backdrop.gd.
-static func build(n: Node3D, half: float, hole: float, B) -> void:
+# `pieces`: the map's own, for the roads that leave it.
+static func build(n: Node3D, half: float, hole: float, B, pieces: Array = []) -> void:
 	var low := _low()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -572,18 +664,20 @@ static func build(n: Node3D, half: float, hole: float, B) -> void:
 	haze.name = "Haze"
 	n.add_child(haze)
 	var land := Land.new()
-	land.setup(half, B)
+	var roads := Roads.leaving(pieces, half, RING)
+	land.setup(half, B, roads if not roads.is_empty() else Roads.drawn_for(half))
 	_ground(n, land, hole, low, haze)
 	_roads(n, land)
 	var near := _tool()
 	var far := _tool()
 	var puffs := []
-	for i in ROADS.size():
+	for i in land.roads.size():
 		_gate(near, land, i)
 		_lane(far, land, i, low)
 	_rows(near, far, land, low)
 	_city(far, land, low)
 	_village(far, land, low)
+	_square(far, land)
 	var fall := _tool()
 	var groves := []
 	_islands(far, fall, puffs, groves, land, low, B)
@@ -702,53 +796,81 @@ static func _wooded(land: Land, x: float, z: float) -> float:
 	return v
 
 
-# ---------------------------------------------------------------- her roads and walks, on to the ring
+# ---------------------------------------------------------------- the map's roads and walks, on to the ring
 
-# The road's own tile and the walks' own ground (refined_city.gd, ground_block.gd), laid on from where hers end: the asphalt's grain, its
-# patches and the paint run on across the join, for they are laid in world metres. Under her last tiles there is another, a hair
-# smaller and lower: were hers taken away, the road would still come up to the wall.
+# The road's own tile and the walks' own ground (refined_city.gd, ground_block.gd), laid on from where the map's end: the asphalt's grain, its
+# patches and the paint run on across the join, for they are laid in world metres. Under the map's last tiles there is another, a hair
+# smaller and lower: were those taken away, the road would still come up to the wall. The last tile ends under the gate's threshold, and
+# so do the walks: nothing gray comes out on the other side of it (the gold used to lie on the end of the asphalt).
 static func _roads(n: Node3D, land: Land) -> void:
-	var tiles := []
-	for r: Array in ROADS:
-		var ends: float = land.half + float(r[2])
-		var c: float = r[1] * land.k
-		for i in range(-1, 5):
-			var at := ends + (i + 0.5) * TILE
-			var long := 1.0
-			if at - TILE * 0.5 > land.half + RING:
-				continue
-			if i < 0:   # (cut to what lies past the walls)
-				at = (ends + land.half + 1.7) * 0.5
-				long = (ends - land.half - 1.7) / TILE - 0.002
-			var b := Basis() if r[0] == "n" else Basis(Vector3.UP, -PI * 0.5)
-			b = b * Basis.from_scale(Vector3(0.996 if i < 0 else 1.0, 1.0, long))
-			tiles.append(Transform3D(b, (Vector3(c, 0, -at) if r[0] == "n" else Vector3(-at, 0, c)) - Vector3(0, 0.03 if i < 0 else 0.0, 0)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = City._road_mesh(0)
-	mm.instance_count = tiles.size()
-	for i in tiles.size():
-		mm.set_instance_transform(i, tiles[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "Roads"
-	mmi.multimesh = mm
-	mmi.material_override = City._road_mat(0)
-	mmi.material_overlay = Models.grime_for(1, ROAD_TINT)   # (the very overlay a tinted road has: models.gd tint)
-	mmi.set_meta("spots", tiles)   # (for the tests: without a window the engine keeps no places for a MultiMesh)
-	n.add_child(mmi)
+	var tints := {}   # tint -> the tiles' places
+	var half := land.half
+	for i in land.roads.size():
+		var r: Dictionary = land.roads[i]
+		var at: Vector2 = r["at"]
+		var dir: Vector2 = r["dir"]
+		var gate: float = r["gate"]
+		var wide: float = r["w"] / City.HALF
+		var b := Basis(Vector3.UP, atan2(-dir.x, -dir.y))
+		var tiles: Array = tints.get_or_add(r["tint"], [])
+		var many := maxi(roundi(gate / TILE), 1)
+		var long := 1.0
+		if absf(many * TILE - gate) > SILL - 0.3:   # (a road that doesn't come out even: each tile a little longer or shorter)
+			long = gate / (many * TILE)
+		var slant := maxf(Roads.to_past(at + r["x"] * r["w"], dir, half, SILL), Roads.to_past(at - r["x"] * r["w"], dir, half, SILL))   # (all of it past the walls)
+		if slant < -0.05:
+			tiles.append(_flat_at(at + dir * slant * 0.5, float(r["y"]) - 0.03, b * Basis.from_scale(Vector3(0.996 * wide, r["tall"], -slant / TILE - 0.002))))
+		for t in many:
+			var xf := _flat_at(at + dir * (t + 0.5) * TILE * long, r["y"], b * Basis.from_scale(Vector3(wide, r["tall"], long)))
+			if t * TILE * long < slant - SILL + WALL - 0.001:   # (it would come in past the wall)
+				var cut := _mesh(n, "RoadCut%d_%d" % [i, t], Roads.trimmed(City._road_mesh(0), xf, at, half, WALL), City._road_mat(0))
+				cut.transform = xf
+				cut.material_overlay = null if r["tint"] == null else Models.grime_for(1, r["tint"])
+			else:
+				tiles.append(xf)
+	for tint in tints:
+		var tiles: Array = tints[tint]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = City._road_mesh(0)
+		mm.instance_count = tiles.size()
+		for i in tiles.size():
+			mm.set_instance_transform(i, tiles[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Roads" if tint == tints.keys()[0] else "Roads%d" % tints.keys().find(tint)
+		mmi.multimesh = mm
+		mmi.material_override = City._road_mat(0)
+		mmi.material_overlay = null if tint == null else Models.grime_for(1, tint)   # (the very overlay a tinted road has: models.gd tint)
+		mmi.set_meta("spots", tiles)   # (for the tests: without a window the engine keeps no places for a MultiMesh)
+		n.add_child(mmi)
 	GroundBlock._globals()
-	for i in WALKS.size():
-		var w: Array = WALKS[i]
-		var from: float = land.half + float(w[5])
-		var to: float = land.half + RING - 0.9
-		var c: float = float(w[1]) * land.k
-		for part in 2:   # (the second: under hers)
-			var a := from if part == 0 else land.half + 1.7
-			var b := to if part == 0 else from - 0.01
-			var wide: float = float(w[2]) - 0.02 * part
-			var size := Vector3(wide, w[4], b - a) if w[0] == "n" else Vector3(b - a, w[4], wide)
-			var mi := _mesh(n, "Walk%d%s" % [i, "" if part == 0 else "b"], GroundBlock._box_mesh(size, GroundBlock._bevel(w[6])), GroundBlock._mat(w[6], Graphics.quality, Color.WHITE, int(w[7]) if w.size() > 7 else 0))
-			mi.position = Vector3(c, float(w[3]) - 0.03 * part, -(a + b) * 0.5) if w[0] == "n" else Vector3(-(a + b) * 0.5, float(w[3]) - 0.03 * part, c)
+	var count := 0
+	for r: Dictionary in land.roads:
+		var dir: Vector2 = r["dir"]
+		for w: Dictionary in r["walks"]:
+			var mid: Vector2 = r["at"] + r["x"] * w["off"]
+			var from := maxf(w["end"], Roads.to_past(mid, dir, half, WALL))
+			var to: float = r["gate"] - 0.9
+			var under := maxf(Roads.to_past(mid + r["x"] * w["wide"] * 0.5, dir, half, SILL), Roads.to_past(mid - r["x"] * w["wide"] * 0.5, dir, half, SILL))
+			for part in 2:   # (the second: under the map's own)
+				var a := from if part == 0 else under
+				var b := to if part == 0 else from - 0.01
+				if b - a < 0.05:
+					continue
+				var wide: float = float(w["wide"]) - 0.02 * part
+				var turned := absf(dir.x) > 0.999   # (a block that runs along x has its length in x: its slabs are laid by that)
+				var size := Vector3(b - a, w["high"], wide) if turned else Vector3(wide, w["high"], b - a)
+				var xf := _flat_at(mid + dir * (a + b) * 0.5, float(w["foot"]) - 0.03 * part, Basis() if turned or absf(dir.y) > 0.999 else Basis(Vector3.UP, atan2(-dir.x, -dir.y)))
+				var mesh: Mesh = GroundBlock._box_mesh(size, GroundBlock._bevel(w["kind"]))
+				if a < under - SILL + WALL - 0.001:
+					mesh = Roads.trimmed(mesh, xf, r["at"], half, WALL)
+				var mi := _mesh(n, "Walk%d%s" % [count, "" if part == 0 else "b"], mesh, GroundBlock._mat(w["kind"], Graphics.quality, w["tint"], w["wear"]))
+				mi.transform = xf
+			count += 1
+
+
+static func _flat_at(p: Vector2, y: float, b: Basis) -> Transform3D:
+	return Transform3D(b, Vector3(p.x, y, p.y))
 
 
 # ---------------------------------------------------------------- shapes
@@ -886,29 +1008,41 @@ static func _house(st: SurfaceTool, at: Vector3, yaw: float, w: float, d: float,
 # White piers with gold on top, a round arch between them, a halo over it, and a low wall either side as far as the hedge. The threshold
 # covers the last of the asphalt and the first of the gold.
 static func _gate(st: SurfaceTool, land: Land, i: int) -> void:
-	var r: Array = ROADS[i]
-	var c: float = r[1] * land.k
-	var g := land.half + RING
-	var at := Vector3(c, 0, -g) if r[0] == "n" else Vector3(-g, 0, c)
-	var yaw := 0.0 if r[0] == "n" else PI * 0.5
+	var r: Dictionary = land.roads[i]
+	var dir: Vector2 = r["dir"]
+	var g: Vector2 = r["at"] + dir * r["gate"]
+	var at := Vector3(g.x, 0, g.y)
+	var yaw := atan2(-dir.x, -dir.y)
 	var bs := Basis(Vector3.UP, yaw)
-	_box(st, at - bs.z * 0.0, 6.4, 0.47, 1.7, yaw, MARBLE, PLAIN)
+	var inner: float = r["inner"]
+	var sill := 0.47   # (over the kerbs, and over the walks if they lie higher)
+	sill = maxf(sill, float(r["y"]) + City.KERB_Y * float(r["tall"]) + 0.02)
+	for w: Dictionary in r["walks"]:
+		sill = maxf(sill, float(w["foot"]) + float(w["high"]) + 0.02)
+	_box(st, at, inner, sill, SILL, yaw, MARBLE, PLAIN)
 	for sg: float in [-1.0, 1.0]:
-		var p := at + bs.x * 7.7 * sg
+		var p := at + bs.x * (inner + 1.3) * sg
 		_box(st, p, 1.55, 1.0, 1.55, yaw, MARBLE.darkened(0.06), STONE)
 		_box(st, p + Vector3(0, 1.0, 0), 1.2, 7.0, 1.2, yaw, MARBLE, STONE)
 		_box(st, p + Vector3(0, 8.0, 0), 1.6, 0.5, 1.6, yaw, GOLD, METAL)
 		_dome(st, p + Vector3(0, 8.5, 0), 1.0, 8, 3, GOLD)
-		var w := at + bs.x * 11.6 * sg
-		_box(st, w, 2.7, 2.3, 0.45, yaw, MARBLE, STONE)
-		_box(st, w + Vector3(0, 2.3, 0), 2.7, 0.22, 0.62, yaw, GOLD, METAL)
+		# the wall, from the pier to where the hedge is cut off for it (straight on, unless the road goes out at a slant)
+		var a := at + bs.x * (inner + 2.5) * sg
+		var o := Vector2(bs.x.x, bs.x.z) * float(r["span"]) * sg
+		var e: Vector2 = r["at"] + o + dir * land._to_ring(r["at"] + o, dir)
+		if absf(dir.x) > 0.999 or absf(dir.y) > 0.999:
+			e = g + o
+		var b := Vector3(e.x, 0, e.y)
+		var turn := yaw if absf(dir.x) > 0.999 or absf(dir.y) > 0.999 else atan2(-(b - a).z, (b - a).x)
+		_box(st, (a + b) * 0.5, a.distance_to(b) * 0.5, 2.3, 0.45, turn, MARBLE, STONE)
+		_box(st, (a + b) * 0.5 + Vector3(0, 2.3, 0), a.distance_to(b) * 0.5, 0.22, 0.62, turn, GOLD, METAL)
 	var n := 8 if _low() else 12
 	for q in n:   # the arch: a band with a face either way, an inside and a top
 		var e := []
 		for j in 2:
 			var a := PI * (q + j) / n
 			var d: Vector3 = bs.x * cos(a) + Vector3(0, sin(a) * 0.62, 0)
-			e.append([at + Vector3(0, 6.0, 0) + d * 6.5, at + Vector3(0, 6.0, 0) + d * 7.9])
+			e.append([at + Vector3(0, 6.0, 0) + d * (inner + 0.1), at + Vector3(0, 6.0, 0) + d * (inner + 1.5)])
 		for sg: float in [-1.0, 1.0]:
 			var o := bs.z * 0.7 * sg
 			_quad(st, e[0][0] + o, e[1][0] + o, e[1][1] + o, e[0][1] + o, bs.z * sg, MARBLE)
@@ -919,42 +1053,194 @@ static func _gate(st: SurfaceTool, land: Land, i: int) -> void:
 	_halo(st, at + Vector3(0, 13.6, 0), 2.3, 0.22, 0.35, 14 if _low() else 20, 4 if _low() else 5)
 
 
+# The gold carries on just as the asphalt came: as wide, with a kerb of white marble where its kerbs were, and beside that the same walks, on
+# the sides that have one. Far off the kerbs lose their chamfer.
 static func _lane(st: SurfaceTool, land: Land, which: int, low: bool) -> void:
+	var r: Dictionary = land.roads[which]
 	var L := PackedVector3Array()
 	var on := []
 	var lane: PackedVector3Array = land.lanes[which]
 	for i in lane.size():
 		L.append(lane[i])
 		on.append(smoothstep(0.0, 3.0, i))
+		if i == 0:   # (level a little way out from under the threshold)
+			L.append(lane[0] + Vector3(r["dir"].x, 0, r["dir"].y) * 2.5)
+			on.append(0.0)
 		if i + 1 < lane.size() and i > 0:   # (short steps, or the hill comes through between two)
 			L.append(lane[i].lerp(lane[i + 1], 0.5))
 			on.append(smoothstep(0.0, 3.0, i + 0.5))
-	var row := []
+	var flip := 1.0 if Vector2(r["dir"]).cross(r["x"]) > 0.0 else -1.0   # (which way `x` lies from the way the lane goes)
+	var s: float = r["w"] / City.HALF
+	var tall: float = r["tall"]
+	var top: float = L[0].y
+	# across it, from one side to the other: [how far, how much higher than the gold, what lies from here to the next, its color, UV2.y]
+	var bands := [[], []]   # near the gate, and far off
+	var edge := {}
+	for sg: float in [-1.0, 1.0]:
+		var walk := {}
+		for w: Dictionary in r["walks"]:
+			if signf(w["off"]) * flip == sg:
+				walk = w
+		var kerb := (City.KERB_Y - City.ROAD_Y) * tall
+		var near := [[City.EDGE * s, 0.0, null], [City.TOPE * s, kerb, [PLAIN, MARBLE, 1.0]], [City.HALF * s, kerb, [PLAIN, MARBLE, 1.0]]]
+		var far := [[City.EDGE * s, 0.0, null], [City.HALF * s, kerb, [PLAIN, MARBLE, 1.0]]]
+		var out: float = City.HALF * s
+		if not walk.is_empty():
+			var look: Array = WALK_LOOKS[walk["kind"]]
+			var up: float = float(walk["foot"]) + float(walk["high"]) - top
+			var from: float = City.HALF * s   # (right against the kerb, where the map's own may leave a finger's width)
+			out = absf(walk["off"]) + float(walk["wide"]) * 0.5
+			var apart: bool = out - float(walk["wide"]) - from > 0.15   # (a strip of grass between the two stays one)
+			var paint := [look[0], (look[1] as Color) * (walk["tint"] as Color), float(walk["wide"]) if apart else out - from]
+			if not apart:   # (far off without the kerb's outer face)
+				far.append([out, up, paint])
+			for b: Array in ([near, far] if apart else [near]):
+				if apart:
+					b.append([from, -1.1, [PLAIN, MARBLE.darkened(0.12), 1.0]])
+					b.append([out - float(walk["wide"]), -1.1, [PLAIN, MARBLE, 1.0]])
+				b.append([out - float(walk["wide"]) if apart else from, up, [PLAIN, MARBLE.darkened(0.12), 1.0]])
+				b.append([out, up, paint])
+		for b: Array in [near, far]:
+			b.append([out, -1.1, [PLAIN, (MARBLE if walk.is_empty() else (WALK_LOOKS[walk["kind"]][1] as Color)).darkened(0.12), 1.0]])   # (its outside, sunk in the grass)
+		edge[sg] = [near, far]
+	for q in 2:
+		var left: Array = edge[-1.0][q]
+		for i in range(left.size() - 1, -1, -1):
+			bands[q].append([-float(left[i][0]), left[i][1], left[i][2]])   # (what lies from here in to the one before)
+		bands[q][left.size() - 1][2] = [PAVED, Color(0.93, 0.74, 0.38), 1.0]   # the gold, from kerb to kerb
+		for i in edge[1.0][q].size():
+			bands[q].append([edge[1.0][q][i][0], edge[1.0][q][i][1], null])
+			if i > 0:
+				bands[q][-2][2] = edge[1.0][q][i][2]
+	var rows := [[], []]
+	var side_ := []
+	var run := 0.0
+	var runs := []
 	for i in L.size():
 		var dir := L[mini(i + 1, L.size() - 1)] - L[maxi(i - 1, 0)]
 		dir.y = 0.0
 		var side := Vector3(-dir.z, 0, dir.x).normalized()
-		var e := []
-		for x: float in [-1.0, -0.86, 0.0, 0.86, 1.0]:   # (kerbs of white marble, their outsides sunk in the grass)
-			var at := L[i] + side * lerpf(4.4, LANE_HALF, on[i]) * x
-			at.y = lerpf(at.y, land.ground(at.x, at.z) + 0.36, on[i])
-			e.append(at + Vector3(0, -1.1 if absf(x) > 0.9 else 0.0, 0))
-		row.append(e)
-		if i > 1 and i % (6 if low else 4) == 0:   # (a lamp either side, by turns)
-			var s := 1.0 if i % 8 == 0 else -1.0
-			var p := L[i] + side * s * (LANE_HALF + 1.1)
+		if i == 0:   # (square to the gate, as the road is)
+			side = Vector3(-Vector2(r["dir"]).y, 0, Vector2(r["dir"]).x)
+		run += 0.0 if i == 0 else L[i].distance_to(L[i - 1])
+		runs.append(run)
+		side_.append(side)
+		for q in 2:
+			var e := []
+			for b: Array in bands[q]:
+				var at := L[i] + side * float(b[0])
+				at.y = lerpf(at.y, land.ground(at.x, at.z) + 0.36, on[i])
+				e.append(at + Vector3(0, b[1], 0))
+			rows[q].append(e)
+		if i > 2 and i % (6 if low else 4) == 0:   # (a lamp either side, by turns)
+			var sg := 1.0 if i % 8 == 0 else -1.0
+			var p := L[i] + side * sg * (absf(float(bands[0][0 if sg < 0.0 else -1][0])) + 0.75)
 			p.y = land.ground(p.x, p.z) - 0.2
 			_prism(st, p, 0.2, 0.14, 4.2, 4, GOLD, METAL, false)
 			_prism(st, p + Vector3(0, 4.2, 0), 0.25, 0.55, 0.7, 5, HS._glow(Color(1.0, 0.86, 0.55), 1.0), PLAIN, true)
+	# (far out the land's triangles are big: where one bulges up between two rows, both are lifted over it)
+	var lift := PackedFloat32Array()
+	lift.resize(L.size())
+	for i in L.size() - 1:
+		var most := 0.0
+		for x: float in [-1.0, -0.72, -0.36, 0.0, 0.36, 0.72, 1.0]:
+			var a := _over(rows[1][i], bands[1], x)
+			var b := _over(rows[1][i + 1], bands[1], x)
+			for t: float in [0.2, 0.4, 0.6, 0.8]:
+				var p := a.lerp(b, t)
+				most = maxf(most, land.ground(p.x, p.z) + (0.24 if low else 0.14) - p.y)
+		if on[i] > 0.0:
+			lift[i] = maxf(lift[i], most)
+		lift[i + 1] = maxf(lift[i + 1], most if on[i + 1] > 0.0 else 0.0)
+	for q in 2:
+		for i in L.size():
+			for j in rows[q][i].size():
+				rows[q][i][j] += Vector3(0, lift[i], 0)
+	for i in L.size() - 1:
+		var q := 0 if runs[i] < (12.0 if low else 28.0) else 1
+		var row: Array = rows[q]
+		var b: Array = bands[q]
+		for j in b.size() - 1:
+			var what: Array = b[j][2]
+			var a: Vector3 = row[i][j]
+			var c: Vector3 = row[i][j + 1]
+			var face := Vector3.UP
+			if b[j][0] == b[j + 1][0]:   # (upright: out to its own side)
+				face = side_[i] * signf(b[j][0])
+				if (float(b[j + 1][1]) > float(b[j][1])) == (float(b[j][0]) > 0.0):
+					face = -face
+			elif absf(float(b[j][1]) - float(b[j + 1][1])) > 0.02:
+				face = (c - a).cross(side_[i].cross(Vector3.UP)).normalized()
+				face = face if face.y > 0.0 else -face
+			st.set_normal(face)
+			st.set_color(what[1])
+			st.set_uv2(Vector2(what[0], what[2]))
+			var from := absf(float(b[j][0]))
+			for t: Array in [[[i, j], [i + 1, j], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i, j + 1]]]:
+				var v := []
+				for e: Array in t:
+					v.append([row[e[0]][e[1]], Vector2(runs[e[0]], absf(absf(float(b[e[1]][0])) - from))])
+				if ((v[1][0] as Vector3) - v[0][0]).cross((v[2][0] as Vector3) - v[0][0]).dot(face) > 0.0:
+					v = [v[0], v[2], v[1]]
+				for e: Array in v:
+					st.set_uv(e[1])
+					st.add_vertex(e[0])
+	r["ends"] = -1e9   # (the highest of its last rows: the square of the village lies over them)
+	for i in range(L.size() - 3, L.size()):
+		for v: Vector3 in rows[1][i]:
+			r["ends"] = maxf(r["ends"], v.y)
+	if r.has("temple"):   # (a lane that leads to nothing else the scenery has ends at a round white temple)
+		var p: Vector2 = r["temple"]
+		_temple(st, Vector3(p.x, land.ground(p.x, p.y) + 1.0, p.y), 8.0, low)
+
+
+# Where the village's lanes come together: a round of gold setts with a white rim, over the ends of them all.
+static func _square(st: SurfaceTool, land: Land) -> void:
+	var top := -1e9
+	for r: Dictionary in land.roads:
+		if r["lane"] in [1, 2] or r.get("goes", -1) == 1:
+			top = maxf(top, float(r["ends"]) + 0.07)
+	if top < -1e8:
+		return
+	var c2 := land.out(SQUARE)
+	for q in 12:   # (and over the land)
+		for f: float in [0.5, 1.0]:
+			var e := c2 + Vector2.from_angle(TAU * q / 12.0) * SQUARE_R * f
+			top = maxf(top, land.ground(e.x, e.y) + 0.12)
+	var n := 16
+	st.set_uv2(Vector2(PAVED, 1.0))
+	st.set_color(Color(0.93, 0.74, 0.38))
+	st.set_normal(Vector3.UP)
+	for i in n:
+		for e: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * i / n) * (SQUARE_R - 0.7), Vector2.from_angle(TAU * (i + 1) / n) * (SQUARE_R - 0.7)]:
+			st.set_uv(e)
+			st.add_vertex(Vector3(c2.x + e.x, top, c2.y + e.y))
+	for i in n:
+		var d0 := Vector3(cos(TAU * i / n), 0, sin(TAU * i / n))
+		var d1 := Vector3(cos(TAU * (i + 1) / n), 0, sin(TAU * (i + 1) / n))
+		var at := Vector3(c2.x, top, c2.y)
+		_quad(st, at + d0 * (SQUARE_R - 0.7), at + d1 * (SQUARE_R - 0.7), at + d1 * SQUARE_R, at + d0 * SQUARE_R, Vector3.UP, MARBLE)
+		_quad(st, at + d0 * SQUARE_R, at + d1 * SQUARE_R, at + d1 * SQUARE_R - Vector3(0, 2.2, 0), at + d0 * SQUARE_R - Vector3(0, 2.2, 0), d0 + d1, MARBLE.darkened(0.1))
+
+
+# The point of a row of the lane's, `x` of the way from its middle (0) to its edge (-1, 1), on the gold's own height.
+static func _over(row: Array, bands: Array, x: float) -> Vector3:
+	var l: Vector3 = row[0]
+	var e: Vector3 = row[-1]
+	var w0 := float(bands[0][0])
+	var w1 := float(bands[-1][0])
+	var at := l.lerp(e, (x * (w1 if x > 0.0 else -w0) - w0) / (w1 - w0))
 	for i in row.size() - 1:
-		for q in 4:
-			var kerb := q in [0, 3]
-			for t: Array in [[row[i][q], row[i + 1][q], row[i + 1][q + 1]], [row[i][q], row[i + 1][q + 1], row[i][q + 1]]]:
-				st.set_normal(Vector3.UP)
-				st.set_color(MARBLE if kerb else Color(0.93, 0.74, 0.38))
-				st.set_uv(Vector2.ZERO)
-				st.set_uv2(Vector2(PLAIN if kerb else PAVED, 1.0))
-				HS._tri(st, t[0], t[1], t[2], Vector3.UP)
+		var a: Vector3 = row[i]
+		var b: Vector3 = row[i + 1]
+		var o0 := float(bands[i][0])
+		var o1 := float(bands[i + 1][0])
+		var o := x * (w1 if x > 0.0 else -w0)
+		if o >= o0 - 0.001 and o <= o1 + 0.001 and o1 - o0 > 0.01:
+			var t := (o - o0) / (o1 - o0)
+			at.y = lerpf(a.y - float(bands[i][1]), b.y - float(bands[i + 1][1]), t)
+			break
+	return at
 
 
 # ---------------------------------------------------------------- the hedge round it all
@@ -980,7 +1266,7 @@ static func _hedge(land: Land, low: bool) -> ArrayMesh:
 			var rough := land.fine.get_noise_2d(p.x * 6.0 + j * 40.0, p.y * 6.0)
 			row.append(Vector3(p.x + out.x * (pr.x + rough * 0.5), NEAR_Y + pr.y * (1.0 + (rough * 0.5 if pr.y > 0.0 else 0.0)), p.y + out.y * (pr.x + rough * 0.5)))
 		rows.append(row)
-		gone.append(land.road_off(p) < 13.2)
+		gone.append(land.road_off(p) < 13.2)   # (as far as the gates' walls)
 	for i in n:
 		if gone[i] and gone[i + 1]:
 			continue
@@ -1139,7 +1425,7 @@ static func _village(st: SurfaceTool, land: Land, low: bool) -> void:
 	var c := land.out(VILLAGE)
 	var face := atan2(-c.x, -c.y)
 	var bs := Basis(Vector3.UP, face)
-	var homes := [[-26, -10, 0.2], [-15, -16, -0.15], [-19, 3, 0.5], [-34, 6, 0.9], [14, -15, 0.1], [27, -9, -0.3], [20, 5, -0.6], [36, 9, -0.8], [-9, 17, 0.1], [-24, 21, 0.35], [24, 21, -0.25],
+	var homes := [[-38, -14, 0.3], [-9, -36, -0.15], [-19, 3, 0.5], [-34, 6, 0.9], [14, -15, 0.1], [27, -9, -0.3], [20, 5, -0.6], [36, 9, -0.8], [-9, 17, 0.1], [-24, 21, 0.35], [24, 21, -0.25],
 			[10, 19, -0.1], [-42, -14, 0.4], [40, -16, -0.5], [2, -27, 0.0]]
 	var dice := RandomNumberGenerator.new()
 	dice.seed = SEED + 7
@@ -1413,14 +1699,18 @@ static func _woods(n: Node3D, land: Land, groves: Array, rng: RandomNumberGenera
 	var far_f := []
 	var far_o := []
 	var half := land.half
-	for r: Array in ROADS:   # the avenues: slim dark trees, a pair every 7 m
+	for r: Dictionary in land.roads:   # the avenues: slim dark trees, a pair every 7 m
+		var wall := Roads.to_past(r["at"], r["dir"], half, 0.0)
 		for i in 5:
 			for sg: float in [-1.0, 1.0]:
-				var d := half + 14.5 + i * 7.0
-				var o: float = float(r[1]) * land.k + 9.6 * sg
 				var s := rng.randf_range(0.94, 1.08)
-				var p := Vector2(o, -d) if r[0] == "n" else Vector2(-d, o)
-				near_f.append([Vector3(p.x, land.ground(p.x, p.y), p.y), 1.75 * s, rng.randf() * TAU, 1.05, LEAF * rng.randf_range(0.9, 1.05), 0.52])
+				var turn := rng.randf() * TAU
+				var tint := LEAF * rng.randf_range(0.9, 1.05)
+				var t := wall + 14.5 + i * 7.0
+				var p: Vector2 = r["at"] + r["dir"] * t + r["x"] * (9.6 + float(r["inner"]) - 6.4) * sg
+				if t > float(r["gate"]) - 4.0 or land.past(p.x, p.y) < 9.0:
+					continue
+				near_f.append([Vector3(p.x, land.ground(p.x, p.y), p.y), 1.75 * s, turn, 1.05, tint, 0.52])
 	for tries in 7000:
 		if near_f.size() + near_o.size() >= 130 and far_f.size() + far_o.size() >= 108:
 			break
@@ -1470,7 +1760,7 @@ static func _woods(n: Node3D, land: Land, groves: Array, rng: RandomNumberGenera
 		if low:   # (fewer, in the same places; the avenues whole)
 			spots = []
 			for i in (l[2] as Array).size():
-				if i % 2 == 0 or (l[0] == "NearFirs" and i < 30):
+				if i % 2 == 0 or (l[0] == "NearFirs" and i < 10 * land.roads.size()):
 					spots.append(l[2][i])
 		_plant(n, l[0], l[1], spots, low, _material(l[3], half), haze if l[3] == "far_leaf" else null)
 	_plant(n, "IslandTrees", "oak", groves, low, _material("far_leaf", half), haze)
