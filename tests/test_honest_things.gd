@@ -85,6 +85,10 @@ func _clean(what: String) -> void:
 	main.player.test_input = {}
 	for i in 400:   # (till they stand still, and a good while after)
 		await _tell()
+	for i in 600:   # (and till no line is quiet just now: what they stand on may go on)
+		if clock > maxf(maxf(float(gap[1]), float(hangs[1])), blocked) + 0.2:
+			break
+		await _tell()
 	var bad := []
 	for n in LINES.size():
 		var rec: Dictionary = hosts[n].peers[7]
@@ -339,6 +343,10 @@ func _shoves() -> void:
 				var things := _crates(6, PropLib.half_width(form) + 0.6) + _crates(9, PropLib.half_width(form) + 1.9)   # (only now: they need room to change)
 				for i in 20:
 					await _tell()
+				for i in 300:      # (and till each host has heard what they are now: one is only as heavy as it knows)
+					if hosts.all(func(h: Node) -> bool: return h.peers[7]["form"] == p.possessed_type):
+						break
+					await _tell()
 				for r: Dictionary in recs:
 					r.erase("sent")
 				said.clear()
@@ -507,6 +515,9 @@ func _about_there(what: String, goals: Array, start: Vector3, secs: float, ways:
 		_watch(w[0], w[1])
 		_put(start, w[2])
 		var most := -INF
+		if top > -INF:      # (all the way up first: picking at random, they don't always get there)
+			await _roam([goals[1]], 6.0)
+			most = highest
 		for part in 4:
 			await _roam(goals, secs * 0.25)
 			most = maxf(most, highest)
