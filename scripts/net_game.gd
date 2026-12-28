@@ -1608,6 +1608,7 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["came"] = false
 	rec["arrived"] = false
 	rec["wall_from"] = pos
+	rec.erase("looked_at")
 	rec["moved_wait"] = now() + (MOVED_WAIT if rec["pos"].distance_to(pos) > MOVED_FAR else 0.0)
 	rec["pos"] = pos
 	rec["valid_pos"] = pos
@@ -2866,8 +2867,8 @@ func _send_state() -> void:
 # ---------------- movement checks (host) ----------------
 
 # `form`: the prop they are, or say they are: a thin one gets closer to the wall than a body does.
-func _in_bounds(pos: Vector3, form := "") -> bool:
-	var past: float = main.EDGE.FACE + 0.1   # (a dash into the wall: their middle is at its face for a moment)
+func _in_bounds(pos: Vector3, form := "", more := 0.0) -> bool:
+	var past := 0.4 + more
 	if PropLib.TYPES.has(form):
 		# (Dec 22: a candle against the wall stands 0.44 m past the map's line, and was thrown back 17 times in 7 s)
 		var d := PropLib.dims(form)
@@ -2926,6 +2927,7 @@ func _silence(rec: Dictionary, t: float) -> float:
 # It takes them so many metres, on top of what they run: the burst, then what is left of it, less and less (player.gd _dash_step,
 # _update_dash_momentum). The host counts those out as the dash goes on, from when it heard of it. A new one starts it again: two of
 # them don't add up to more than one and the end of another.
+const DASH_PAST := 0.2       # m: a dash into the wall round the map: their middle is at its face for a moment
 const DASH_SPARE := 1.5      # m
 const DASH_HOLD := 0.4       # s of it that may come at once
 const DASH_LEFT := 6.0       # m that may still be on their way from the dash before
@@ -3230,7 +3232,7 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: f
 		# (a little further, or over the top, by steps or things they may have climbed: that can't be told from here)
 		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0)) > 0:
 			looked[1] = 0
-		rec["looked_at"] = looked
+		rec["looked_at"] = [t if looked[1] != 1 else t - 1.5, looked[1]]   # (found: that was quick)
 	var way: int = looked[1] if t == looked[0] else mini(looked[1], 0)
 	if way == 0 and gap > WALL_BLIND and t - float(rec.get("blind_at", -100.0)) > BLIND_FOR:
 		rec["blind_at"] = t
@@ -3251,7 +3253,7 @@ func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
 # as far as they jump (`up`), or as b is higher.
 const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
 const WAY_UP := 1.0                             # m
-const FURTHER := 1.3                            # (from spot to spot it is a zigzag)
+const FURTHER := 1.1                            # (from spot to spot it is a zigzag)
 const CLIMBS := 0.5                             # m up for each m they run, by steps (half of the way, that is: they come down again)
 
 func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
@@ -3265,8 +3267,8 @@ func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
 			left -= 1
 			var at: Vector3i = next.pop_front()[1]
 			var here := a + Vector3(at.x * step, at.y * WAY_UP, at.z * step)
-			if here.distance_to(b) < step * 1.8 + WAY_UP and _open_way(here, b):
-				return 1
+			if seen[at] + Vector2(here.x - b.x, here.z - b.z).length() <= far and _open_way(here, b):
+				return 1   # (straight there from here)
 			for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1), Vector3i(-1, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 				var to := at + d
 				if seen.has(to):
@@ -3542,6 +3544,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
+	var told: float = rec.get("told_at", rec["last_time"])
 	var gap := _silence(rec, t)
 	if from_before_move(rec, pos, t):
 		return
@@ -3596,6 +3599,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec["wall_at"] = rec["valid_pos"]
 	if problem != "":
 		if t < rec["grace_until"]:
+			if t < rec["moved_until"]:
+				rec["told_at"] = told   # (no word yet that counts, since the host moved them)
 			return   # just after the host moved them: stale updates are expected, not cheating
 		if t < rec["moved_until"] and pos.distance_to(rec["moved_from"]) < 4.0:
 			return   # a late update from before the host moved them
@@ -3681,7 +3686,7 @@ func _waits(id: int) -> bool:
 # What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
 # of what they are allowed, for c_state to take off once it is all right.
 func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
-	if not _in_bounds(pos, form):
+	if not _in_bounds(pos, form, DASH_PAST if rec.has("dash_from") or rec["role"] == "angel" and gap > WALL_GAP else 0.0):
 		return "out of bounds %s" % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
 	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()

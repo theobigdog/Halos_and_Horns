@@ -367,6 +367,14 @@ func _heights() -> void:
 	check(most < 3.0 and got("higher than anything"), "...a demon no higher than a jump (%.1f m)" % most)
 	most = up.call("angel", ["leap", "cherub"], 5.0)
 	check(most > 7.0 and most < 9.0, "...with Leap of Faith as high as that takes them (%.1f m)" % most)
+	# a dash into the wall round the map
+	for dashes: bool in [true, false]:
+		table(1)
+		stand(2, Vector3(main.MAP_HALF - 1.0, 0, 24))
+		if dashes:
+			net.grant_dash(2)
+		say(Vector3(main.MAP_HALF + 0.47, 0, 24), "", 0.1)
+		check(net.cheat_log.is_empty() == dashes, "into the wall round the map as far as their middle, %s: %s" % ["dashing" if dashes else "on foot", ("fine" if dashes else "no") + " %s" % [net.cheat_log]])
 	# nothing heard since the round began: that is a silence too
 	table(1)
 	net._place(net.peers[2], Vector3(0, 0, 24))
@@ -575,6 +583,13 @@ func _walls() -> void:
 	for b: Node in [low] + room:
 		b.free()
 	await physics_frame
+	# a silence, a way looked for; then put somewhere by the host, and round a wall from there while nothing gets through
+	table(1)
+	stand(2, Vector3(5, 0, 9))
+	say(Vector3(4, 0, 11), "", 0.65)
+	net._place(net.peers[2], Vector3(5, 0, 9))
+	say(Vector3(4, 0, 11), "", 1.2)
+	check(net.peers[2]["valid_pos"].z > 10.0, "put somewhere, then 1.2 s without a word, and round through a gap 5 m off: fine")
 	# round it with words missing is fine
 	table(1)
 	stand(2, Vector3(5, 0, 9))
