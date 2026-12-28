@@ -23,6 +23,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"n_wheels": return Sfx.file("toy_train_roll")
 		"h_gasp": return Sfx.file("closet_gasp")   # (the closet, household_props_closet.gd: tools/sound_lab/closet_sounds.py, Dec 27)
 		"h_hangers": return Sfx.file("closet_hangers")
+		"i_snap": return Sfx.file("camera_snap")   # (the instant camera, camera_props.gd: tools/sound_lab/camera_sounds.py, Dec 28)
+		"i_motor": return Sfx.file("camera_motor")
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()

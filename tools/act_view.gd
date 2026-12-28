@@ -2,7 +2,7 @@
 # negative pitch takes the floor away), which is where holes hide. Run it through render_hidden.ps1:
 #   tools\render_hidden.ps1 -s res://tools/act_view.gd '--' --id=sandbox_sandcastle '--at=0,0.3,0.6,1' '--views=30:-50,30:20' --out=E:/x/castle.png
 #   --id=     a prop's type, or "building:<kind>#<look>" (still)
-#   --at=     seconds into what E does; for one that stays as it is left (a toggle): how far from 1 (as built) to 0 (0..1, as "1-u")
+#   --at=     seconds into what E does (3.0@2: at the second press, for what isn't the same each time); for one that stays as it is left (a toggle): how far from 1 (as built) to 0 (0..1, as "1-u")
 #   --views=  yaw:pitch in degrees, :zoom if wanted (1: the whole prop), :x:y:z a point to look at (m)
 #   --more=building:dc_track#1@3,0,0,-22.5|...   more of them beside it: where, and how far turned (degrees)
 #   --cell=360x320   --k=1 (its scale)   --fov=30   --size=x,y,z (what to frame, if E makes it bigger)   --dark   --lay=x,y,z (turned over, degrees)
@@ -22,7 +22,8 @@ func _go() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	var id := str(args.get("id", "sandbox_sandcastle"))
-	var times := Array(str(args.get("at", "0")).split(",")).map(func(s): return float(s))
+	var nth := Array(str(args.get("at", "0")).split(",")).map(func(s): return int(s.get_slice("@", 1)) if "@" in s else 1)
+	var times := Array(str(args.get("at", "0")).split(",")).map(func(s): return float(s.get_slice("@", 0)))
 	var views := Array(str(args.get("views", "30:20")).split(",")).map(func(s): return Array(s.split(":")).map(func(q): return float(q)))
 	var cell := Vector2i(int(str(args.get("cell", "360x320")).get_slice("x", 0)), int(str(args.get("cell", "360x320")).get_slice("x", 1)))
 	var vp := SubViewport.new()
@@ -99,17 +100,18 @@ func _go() -> void:
 		for t: Tween in an._tw.values():
 			t.kill()
 	var sheet := Image.create(cell.x * times.size(), cell.y * views.size(), false, Image.FORMAT_RGBA8)
-	for i in times.size():
 	var folds := n.get_node_or_null("Fold")   # (a parasol: parasol_fold.gd, Dec 28)
-		if an != null:
+	for i in times.size():
 		if folds != null:
 			folds.set_physics_process(false)
 			folds._pose(times[i])
+		if an != null:
 			if not an.has_method("_tool_act_at") or not (stays or an._tool_kit().TIME.has(PropAnims.kind(id))):
 				pass   # (its trick is not one of the kits: only how it stands)
 			elif stays:
 				an._toggle_to(1.0 - times[i])
 			else:
+				(an._p["acts"]["Body"] as Node3D).set_meta("n", nth[i])
 				an._tool_act_at(times[i])
 		for j in views.size():
 			var v: Array = views[j]

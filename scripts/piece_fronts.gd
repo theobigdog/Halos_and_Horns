@@ -36,7 +36,7 @@ office_chair water_cooler tv_flat_stand choir_music_stand choir_chair choir_harp
 halo_box halo_locker toy_chest_* house_closet house_fan house_sewing_machine laundry_washer laundry_dryer laundry_detergent laundry_powder laundry_change laundry_vending
 laundry_sock_jar coffee_espresso coffee_grinder coffee_pastry_dome coffee_tip_jar coffee_menu_board coffee_syrups coffee_beans market_scale market_crate_* market_register
 market_spices carnival_popcorn carnival_cotton_candy carnival_ducks carnival_ring_toss carnival_striker carnival_teddy carnival_goldfish carnival_tickets carnival_fortune
-carnival_snow_cone
+carnival_snow_cone camera_red camera_teal camera_black
 """
 # ...and those that hang: put on a wall, their back lies on it.
 const HANGS := """

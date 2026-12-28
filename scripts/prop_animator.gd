@@ -2514,6 +2514,7 @@ func _tool_act() -> void:
 	if not _find_acts():
 		return
 	_p["act_last"] = -1.0
+	(_p["acts"]["Body"] as Node3D).set_meta("n", presses)   # (which press this is: camera_props.gd shows another picture each time)
 	var T: float = _tool_kit().TIME[e["kind"]]
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
 
@@ -2607,9 +2608,9 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return SandboxProps   # (Dec 22)
 	if YardProps.has(id):
 		return YardProps   # (Dec 22)
-	if id.begins_with("fruit_"):
 	if LostProps.has(id):
 		return LostProps   # (Dec 28)
+	if id.begins_with("fruit_"):
 		return TropicalFruit   # (Dec 23)
 	if id.begins_with("pool_"):
 		return PoolProps   # (Dec 24)

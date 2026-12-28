@@ -15,6 +15,7 @@ const SETS := {
 	"coffee_": preload("res://scripts/coffee_props.gd"),
 	"market_": preload("res://scripts/market_props.gd"),
 	"carnival_": preload("res://scripts/carnival_props.gd"),
+	"camera_": preload("res://scripts/camera_props.gd"),   # (Dec 28)
 }
 const PRINT := "res://assets/textures/shop/print.png"   # (tools/make_shop_print.py draws it)
 
@@ -256,6 +257,7 @@ const FX := {
 	"fx_duck_0": {"code": "DRIFT", "kind": 1, "phase": 0.0}, "fx_duck_1": {"code": "DRIFT", "kind": 1, "phase": 1.3}, "fx_duck_2": {"code": "DRIFT", "kind": 1, "phase": 2.6},
 	"fx_duck_3": {"code": "DRIFT", "kind": 1, "phase": 3.9}, "fx_duck_4": {"code": "DRIFT", "kind": 1, "phase": 5.2},
 	"fx_water": {"code": "WATER"}, "fx_pond": {"code": "POND", "soft": true}, "fx_bulb": {"code": "LAMP"}, "fx_ball": {"code": "BALL"},
+	"fx_flash": {"code": "FLASH", "soft": true}, "fx_photo": {"code": "PHOTO"},   # (Dec 28: camera_props.gd)
 }
 
 static func material(bucket: String) -> Material:
