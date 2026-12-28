@@ -279,6 +279,7 @@ var _spins := {}               # "pos0".."size2" -> SpinBox
 var _rows := {}                # "pos" / "rot" / "size" -> row container
 var _color_pick: ColorPickerButton
 var _color_label: Label        # (a building's says what it tints: HollowBuildings.color_label)
+var _color_own: Button
 var _state_button: Button
 var _fixed_check: CheckBox
 var _search_box: LineEdit
@@ -711,6 +712,8 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 				HollowBuildings.Rides.recolor(hbn, Color(p["color"]))
 			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 				HollowBuildings.Disco.recolor(hbn, Color(p["color"]))   # (the light's colour)
+			elif p.has("color") and HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 28)
+				HollowBuildings.ChoirPieces.paint(hbn, p["kind"], int(p.get("look", 0)), Color(p["color"]))
 			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.set_still(hbn, true)   # (the "Turning" box off)
 			if p.get("dry", false) == true and p["kind"] in HollowBuildings.FOUNTAINS:
@@ -5505,6 +5508,8 @@ func _build_ui(slow := false) -> void:
 	_color_pick.color_changed.connect(func(c): set_value(selected, "color", "#" + c.to_html(false)))
 	_tame_picker(_color_pick)
 	crow.add_child(_color_pick)
+	_color_own = _small_button(crow, "×", func(): set_value(selected, "color", null, "own-color"))   # (the opera house and its chairs: Dec 28)
+	_color_own.tooltip_text = "Back to its own color"
 	_inspector.add_child(crow)
 	_rows["color"] = crow
 	var lrow := HBoxContainer.new()
@@ -7084,7 +7089,11 @@ func _sync_inspector() -> void:
 	if scaled and int(p.get("repeat", 1)) * int(p.get("repeat2", 1)) > 1:
 		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
 	# (a building kind's Color row says what it tints, and only kinds that take a colour have one: building_looks.gd)
-	var color_words := HollowBuildings.color_label(str(p.get("kind", ""))) if t == "building" else "Color"
+	var color_words := HollowBuildings.color_label(str(p.get("kind", "")), int(p.get("look", 0))) if t == "building" else "Color"
+	var choir: String = PropLib.ChoirColors.label(PropLib.base_type(str(p.get("prop", p.get("kind", "")))), int(p.get("look", 0)))   # (Dec 28)
+	color_words = choir if choir != "" else color_words
+	_color_own.visible = choir != ""
+	_color_own.disabled = not p.has("color")
 	_color_label.text = color_words
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))) and not PropLib.FlowerColors.is_prop(str(p["prop"])))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else GroundBlock.styles(GroundBlock.kind_of(p))   # (a tile floor's stone)
@@ -7275,6 +7284,8 @@ func _sync_inspector() -> void:
 		_color_pick.color = MapFx.own_color(str(p.get("kind", "sparkles")), 0)
 	elif t == "prop" and PropLib.colourable(str(p["prop"])):
 		_color_pick.color = PropLib.own_color(p["prop"])
+	elif choir != "":
+		_color_pick.color = PropLib.ChoirColors.own(p["kind"], int(p.get("look", 0)))
 	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["prop_size"].visible = t == "prop"

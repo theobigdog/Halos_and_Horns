@@ -6,7 +6,7 @@
 # HollowBuildings.look_names(kind) / color_label(kind) and nothing else, so a new kind only needs a line here.
 #   names(kind)        the Appearance list, one name per look (look 0 first); [] = the look changes nothing, so
 #                      Creative hides the row. A kind not listed anywhere falls back to "Colors 1..4".
-#   color_label(kind)  what the Color row tints ("" = the row is hidden: a colour would do nothing there).
+#   color_label(kind)  what the Color row tints ("" = the row is hidden: a colour would do nothing there). The opera house's: choir_colors.gd
 # On-screen text is American spelling. The map still stores "look" as a number: renaming here changes no map.
 extends RefCounted
 
@@ -218,5 +218,6 @@ static func names(kind: String) -> Array:
 
 
 # What the Color row is called for a building kind ("" = no Color row).
-static func color_label(kind: String) -> String:
-	return str(COLOR_LABELS.get(kind, ""))
+static func color_label(kind: String, look := 0) -> String:
+	var choir: String = load("res://scripts/choir_colors.gd").label(kind, look)   # (the opera house: Dec 28)
+	return choir if choir != "" else str(COLOR_LABELS.get(kind, ""))

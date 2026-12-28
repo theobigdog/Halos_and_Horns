@@ -82,8 +82,13 @@ func _pick(set_name: String) -> Array:
 
 func _make(id: String) -> Array:   # [node, size]
 	if id.begins_with("building:"):
-		var bk := id.substr(9).get_slice("#", 0)   # ("building:oak#4": its look)
-		return [HollowBuildings.make(bk, int(id.get_slice("#", 1)) if "#" in id else 0), HollowBuildings.size(bk)]
+		var plain := id.substr(9).get_slice("~", 0)
+		var bk := plain.get_slice("#", 0)   # ("building:oak#4": its look)
+		var look := int(plain.get_slice("#", 1)) if "#" in plain else 0
+		var bn: Node3D = HollowBuildings.make(bk, look)
+		if "~" in id:   # ("building:choir_seats#0~9e1b22": an opera house part in a color)
+			HollowBuildings.ChoirPieces.paint(bn, bk, look, Color(id.get_slice("~", 1)))
+		return [bn, HollowBuildings.size(bk)]
 	if id.begins_with("effect:"):   # (a placeable effect: map_fx.gd. Use --dark to see the glowing ones)
 		var fx = load("res://scripts/map_fx.gd")
 		var fparts := id.substr(7).split("~")   # ("effect:fire~ff2a12~5a0612": with its own colours)
@@ -96,6 +101,8 @@ func _make(id: String) -> Array:   # [node, size]
 	if id.begins_with("ground:"):
 		var gs: Vector3 = GroundBlock.DEFAULT_SIZES.get(id.substr(7), Vector3(4, 0.3, 4))
 		return [GroundBlock.make(id.substr(7), gs), gs]
+	if "^" in id:   # ("choir_chair^9e1b22": a prop in a color)
+		PropLib.with_color(id.get_slice("^", 0), id.get_slice("^", 1))
 	if PropLib.TYPES.has(id):
 		var d: Dictionary = PropLib.TYPES[id]
 		var s: Vector3 = d["size"] if d["shape"] == "box" else Vector3(d["radius"] * 2.0, d["height"], d["radius"] * 2.0)

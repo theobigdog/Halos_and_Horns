@@ -39,6 +39,7 @@ const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waitin
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ChoirProps = preload("res://scripts/choir_props.gd")   # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
+const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 28: its chairs in any color)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
 const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
@@ -143,6 +144,8 @@ static func _build_types() -> Dictionary:
 		d["grown"] = g
 		if GROWN_LABELS.has(t):
 			d["label"] = GROWN_LABELS[t]
+	for t: String in ChoirColors.PROPS:   # (Dec 28: they take a color, white too)
+		out[t].merge({"tint": true, "white": true}, true)
 	return out
 
 
@@ -367,6 +370,8 @@ static func color_of(type_name: String) -> String:
 static func own_color(type_name: String) -> Color:
 	if base_type(type_name) == "wheelie_bin":
 		return TownProps.own_color("wheelie_bin")
+	if ChoirColors.PROPS.has(base_type(type_name)):
+		return ChoirColors.own(base_type(type_name))
 	return ExtraProps.PotionProps.own_color(base_type(type_name))
 
 
@@ -862,6 +867,8 @@ static func make_visual(type_name: String) -> Node3D:
 			TownProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))
 		elif FlowerColors.is_prop(type_name):   # (Dec 27)
 			FlowerColors.paint(cv, type_name, type_name.get_slice("^", 1))
+		elif ChoirColors.PROPS.has(base_type(type_name)):   # (Dec 28)
+			ChoirColors.paint(cv, base_type(type_name), 0, Color("#" + type_name.get_slice("^", 1)))
 		else:
 			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv

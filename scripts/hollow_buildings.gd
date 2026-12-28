@@ -815,8 +815,8 @@ static var BuildingLooks: GDScript:
 		return BuildingLooks
 static func look_names(kind: String) -> Array:
 	return BuildingLooks.names(kind)
-static func color_label(kind: String) -> String:
-	return BuildingLooks.color_label(kind)
+static func color_label(kind: String, look := 0) -> String:
+	return BuildingLooks.color_label(kind, look)
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
