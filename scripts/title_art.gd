@@ -6,7 +6,8 @@
 #                run with bright lava (the Dec 11-13 treatment she asked to have back) and sparks, horns on the H,
 #                under a thick glossy gold halo with the chapel's star inside it. The shapes are
 #                baked by tools/make_wordmark.py; everything you see of them is lit and animated here, on the GPU.
-#   Motes        halos falling on the left, embers rising on the right (drawn by hand: no particles).
+#   Motes        halos falling on the left, embers (on the loading screen little pitchforks) rising on the right (drawn by
+#                hand: no particles).
 #   menu_theme() buttons, panels and fields for the title menu.
 # Fonts (assets/fonts, SIL Open Font License, licences beside them): New Rocker (lobby titles), Inter for the UI.
 # (No class_name: use it through `const TitleArt = preload("res://scripts/title_art.gd")`.)
@@ -516,9 +517,11 @@ class Logo extends Control:
 # Halos falling from heaven on the left, embers rising from the ashes on the right. `density` scales how many.
 # (Ted, Dec 11: "remove the star from those" so they read as halos, "and make them fall from the sky (heaven), while
 # the embers still rise": each halo is a plain gold ring, tumbling a little as it drifts down, back half dimmer.)
+# With `forks` the embers are little glowing pitchforks (Dec 28, the loading screen's): as many, where and when they were.
 class Motes extends Control:
 	var density := 1.0
 	var speed := 1.0
+	var forks := false
 	var longest_step := INF   # (as the Logo's)
 	var _p: Array = []      # [pos, vel, age, life, kind, size, phase]
 	var _rng := RandomNumberGenerator.new()
@@ -566,7 +569,13 @@ class Motes extends Control:
 		for p in _p:
 			var life_a := clampf(p[2] / 0.8, 0.0, 1.0) * clampf((p[3] - p[2]) / 1.5, 0.0, 1.0)
 			var at := Vector2(p[0].x * s.x, p[0].y * s.y)
-			if p[4] == 1:
+			if p[4] == 1 and forks:
+				# swaying as it goes up, turned a little to one side and the other, glowing and fading like a coal
+				var hot := 0.82 + 0.18 * sin(_t * 3.1 + p[6] * 5.0)
+				var high: float = FORK_HIGH * p[5] * unit
+				var at_fork := Transform2D(sin(_t * 0.8 + p[6]) * 0.3, Vector2(high * (0.86 + 0.14 * sin(_t * 0.7 + p[6] * 2.0)), high), 0.0, at)
+				draw_mesh(fork_mesh(), null, at_fork, Color(1.0, hot, hot, life_a))
+			elif p[4] == 1:
 				var fl := 0.6 + 0.4 * sin(_t * 11.0 + p[6] * 5.0)
 				var r: float = 2.6 * p[5] * unit
 				draw_circle(at, r * 3.2, Color(1.0, 0.35, 0.05, 0.12 * life_a * fl))
@@ -586,6 +595,73 @@ class Motes extends Control:
 				draw_arc(Vector2.ZERO, r, 0.0, PI, 16, Color(1.0, 0.9, 0.55, 0.95 * a), w * 1.15, true)
 				draw_arc(Vector2.ZERO, r, PI * 0.2, PI * 0.8, 10, Color(1.0, 1.0, 0.9, 0.7 * a * tw), w * 0.45, true)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# The little pitchfork: one flat mesh for all of them, a unit high, its middle at the origin, tines up. The two outer
+	# tines are curved like horns, the middle one is a barbed spearhead, and there is a ball on the end of the shaft. Around it a dark
+	# edge (it reads on the morning sky too) and a red glow. Every edge fades out over about a pixel, so it needs no smoothing.
+	const FORK_HIGH := 46.0    # (pixels of a 1080 high screen, times 0.6 to 1.4)
+	static var _fork: ArrayMesh
+
+	static func fork_mesh() -> ArrayMesh:
+		if _fork != null:
+			return _fork
+		var parts := [PackedVector2Array([Vector2(-0.026, -0.1), Vector2(0.026, -0.1), Vector2(0.03, 0.46), Vector2(-0.03, 0.46)]),   # the shaft
+				PackedVector2Array([Vector2(-0.027, -0.05), Vector2(-0.027, -0.34), Vector2(-0.075, -0.315), Vector2(0.0, -0.5), Vector2(0.075, -0.315),
+				Vector2(0.027, -0.34), Vector2(0.027, -0.05)]),   # the spearhead
+				PackedVector2Array([Vector2(-0.06, -0.075), Vector2(0.06, -0.075), Vector2(0.06, -0.025), Vector2(-0.06, -0.025)])]   # the collar
+		var ball := PackedVector2Array()
+		for i in 10:
+			ball.append(Vector2(0.0, 0.455) + Vector2.from_angle(TAU * i / 10.0) * 0.045)
+		parts.append(ball)
+		for side: float in [-1.0, 1.0]:   # the horns: out from the collar, up, and the points a little outward again
+			var out := PackedVector2Array()
+			var back := PackedVector2Array()
+			for i in 13:
+				var u := i / 12.0
+				var c := Vector2(0.0, -0.05).bezier_interpolate(Vector2(0.23, -0.02), Vector2(0.19, -0.2), Vector2(0.215, -0.42), u)
+				var n := Vector2(0.0, -0.05).bezier_derivative(Vector2(0.23, -0.02), Vector2(0.19, -0.2), Vector2(0.215, -0.42), u).normalized().orthogonal()
+				var w := lerpf(0.036, 0.004, u * u)
+				out.append((c + n * w) * Vector2(side, 1.0))
+				back.append((c - n * w) * Vector2(side, 1.0))
+			back.reverse()
+			out.append_array(back)
+			parts.append(out)
+		var whole: PackedVector2Array = parts[0]
+		for i in range(1, parts.size()):
+			whole = Geometry2D.merge_polygons(whole, parts[i])[0]   # (each of them touches what is there: the first is the outline)
+		var v := PackedVector2Array()
+		var col := PackedColorArray()
+		# [how far out, its color there, how far out it is gone]: the glow, the dark edge, the fork itself
+		for layer: Array in [[0.0, Color(1.0, 0.25, 0.04, 0.3), 0.16], [0.018, Color(0.2, 0.03, 0.0, 0.7), 0.045], [0.0, Color.TRANSPARENT, 0.022]]:
+			var from: PackedVector2Array = whole if layer[0] == 0.0 else Geometry2D.offset_polygon(whole, layer[0])[0]
+			var shade := func(p: Vector2, a: float) -> Color:
+				if layer[1] != Color.TRANSPARENT:
+					return Color(layer[1], layer[1].a * a)
+				var heat := smoothstep(0.5, -0.5, p.y)   # (hottest at the points)
+				return Color(Color(0.86, 0.17, 0.05).lerp(Color(1.0, 0.55, 0.16), minf(heat * 1.7, 1.0)).lerp(Color(1.0, 0.9, 0.55), maxf(heat * 1.7 - 1.0, 0.0)), a)
+			if layer[2] < 0.1:   # (the glow is only round it: under it nothing would show)
+				for i in Geometry2D.triangulate_polygon(from):
+					v.append(from[i])
+					col.append(shade.call(from[i], 1.0))
+			var n := from.size()
+			var turn := -1.0 if Geometry2D.is_polygon_clockwise(from) else 1.0
+			var off := []
+			for i in n:
+				var a := (from[i] - from[(i + n - 1) % n]).normalized().orthogonal()
+				var b := (from[(i + 1) % n] - from[i]).normalized().orthogonal()
+				off.append(from[i] + (a + b).normalized() * float(layer[2]) * turn)
+			for i in n:
+				var j := (i + 1) % n
+				for q: Array in [[from[i], 1.0], [from[j], 1.0], [off[j], 0.0], [from[i], 1.0], [off[j], 0.0], [off[i], 0.0]]:
+					v.append(q[0])
+					col.append(shade.call(q[0], q[1]))
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_COLOR] = col
+		_fork = ArrayMesh.new()
+		_fork.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		return _fork
 
 
 static func _box(bg: Color, border: Color, bw: int, radius: int, pad := Vector2(14, 8)) -> StyleBoxFlat:

@@ -2,7 +2,7 @@
 # chapel's lamps come on one after another, then the Den's, as the game loads, and over the last of the loading the sun
 # comes up, till the picture has the title screen's own light. Three still pictures of one set (tools/make_splash.gd) and
 # one shader. Over them the logo, live, on the very spot and from the very moment the boot splash has it baked, halos
-# and embers drifting slowly behind the two characters, and the bar.
+# and little pitchforks drifting slowly behind the two characters, and the bar.
 # boot.gd puts it up on the first frame and main.gd takes it over; main.gd's startup is split into steps
 # (main._boot_step) so this gets frames between them. `finish()` fades it away into the title screen.
 # Practice and Host put one up too while the map is still being made (main._when_map_ready).
@@ -152,6 +152,7 @@ func _ready() -> void:
 	_motes.longest_step = LONGEST_STEP
 	_motes.speed = 0.55
 	_motes.density = 0.7
+	_motes.forks = true
 	_motes.material = _made(BEHIND, {"night": _pic.texture})
 	_motes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_back.add_child(_motes)
