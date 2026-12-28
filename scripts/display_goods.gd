@@ -825,7 +825,7 @@ static func layer_cake(st: SurfaceTool, xf: Transform3D, kind: int, r := 0.15, n
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.4
 			rosette(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y - 0.001, sin(a) * 0.098)), 0.026, Color(0.98, 0.9, 0.82), 10)
-			_dome(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y + 0.018, sin(a) * 0.098)), GLAZE + 0.1 * i, Vector3(0.0145, 0.0128, 0.0145), Color(0.95, 0.88, 0.74) if i % 2 == 1 else Color(0.42, 0.24, 0.14), 3, 7, 0.8)
+			_dome(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y + 0.018, sin(a) * 0.098)), GLAZE + 0.1 * i, Vector3(0.0145, 0.0128, 0.0145), Color(0.95, 0.88, 0.74) if i % 2 == 1 else Color(0.42, 0.24, 0.14), 2, 7, 0.8)
 		rose(st, xf * Transform3D(Basis(), Vector3(0, y, 0)), 0.045, Color(0.98, 0.9, 0.82))
 	else:
 		_turn(st, xf, CREAM + 0.5, [[r - 0.004, y - 0.001, Color(cr, 0.55)], [r + 0.006, y + 0.006], [r - 0.012, y + 0.013], [0.0, y + 0.014]], n, func(v: float, a: float) -> float: return 1.0 + (0.016 * sin(a * 5.0 + 1.0) * sin(a * 2.0) if v > 0.1 and v < 0.6 else 0.0),
@@ -834,10 +834,10 @@ static func layer_cake(st: SurfaceTool, xf: Transform3D, kind: int, r := 0.15, n
 		var rng := _rng(12)
 		for i in 6:   # (rosettes of pink cream, blueberries and blackberries in the gaps between)
 			var a := TAU * i / 6.0
-			rosette(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.103, y - 0.002, sin(a) * 0.103)), 0.024, Color(0.98, 0.66, 0.76), 10)
-			for e: Array in [[-0.17, 0.094, 0.0125, Color(0.2, 0.22, 0.44, 0.0)], [0.15, 0.099, 0.0115, Color(0.22, 0.25, 0.50, 0.0)], [0.02, 0.078, 0.0140, Color(0.23, 0.09, 0.24, 0.5)]]:
+			rosette(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.103, y - 0.002, sin(a) * 0.103)), 0.024, Color(0.98, 0.66, 0.76), 8)
+			for e: Array in [[-0.12, 0.092, 0.0145, Color(0.2, 0.22, 0.44, 0.0)], [0.14, 0.088, 0.0150, Color(0.23, 0.09, 0.24, 0.5)]]:
 				var at := a + PI / 6.0 + float(e[0]) + rng.randf_range(-0.03, 0.03)
-				_dome(st, xf * Transform3D(Basis(Vector3.UP, at * 5.0), Vector3(cos(at) * float(e[1]), y - 0.002, sin(at) * float(e[1]))), BERRY + 0.1 * i, Vector3.ONE * float(e[2]), e[3], 3, 7, 0.7)
+				_dome(st, xf * Transform3D(Basis(Vector3.UP, at * 5.0), Vector3(cos(at) * float(e[1]), y - 0.002, sin(at) * float(e[1]))), BERRY + 0.1 * i, Vector3.ONE * float(e[2]), e[3], 2, 7, 0.7)
 		rose(st, xf * Transform3D(Basis(Vector3.UP, 0.4), Vector3(0, y - 0.003, 0)), 0.046, Color(0.96, 0.56, 0.69))
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.3

@@ -751,8 +751,8 @@ static func register(food: SurfaceTool, goods: SurfaceTool, atlas: SurfaceTool, 
 	_box(paint, xf, Vector3(0, 0.258, zb + 0.004), Vector3(0.35, 0.165, 0.008), GOLD.darkened(0.1), GOLD.darkened(0.1), true)
 	_pic(atlas, xf * Vector3(0, 0.258, zb + 0.0085), bas * Vector3(0.165, 0, 0), bas * Vector3(0, 0.0785, 0), bas * Vector3.BACK, Rect2(768, 612, 256, 122))
 	# a swirl of cream on top, a gold sugar pearl on its tip
-	_rev(food, xf * Transform3D(Basis().scaled(Vector3(0.68, 0.95, 0.68)), Vector3(0.11, 0.4006, 0.13)), SWIRL, 18, _c(0.98, 0.93, 0.85, ICING), func(i: int, j: int) -> float: return 1.0 + (0.13 * cos(TAU * 6.0 * j / 18.0) if i > 0 and i < SWIRL.size() - 1 else 0.0), 0.42)
-	_egg(food, xf, Vector3(0.11, 0.519, 0.13), Vector3.ONE * 0.0075, _c(0.92, 0.75, 0.36, GLOSS), 4, 8)
+	_rev(food, xf * Transform3D(Basis().scaled(Vector3(0.68, 0.95, 0.68)), Vector3(0.11, 0.4006, 0.13)), SWIRL_LO, 15, _c(0.98, 0.93, 0.85, ICING), func(i: int, j: int) -> float: return 1.0 + (0.13 * cos(TAU * 5.0 * j / 15.0) if i > 0 and i < SWIRL_LO.size() - 1 else 0.0), 0.42)
+	_egg(food, xf, Vector3(0.11, 0.519, 0.13), Vector3.ONE * 0.0075, _c(0.92, 0.75, 0.36, GLOSS), 2, 6)
 	# the crank: a candy cane on the right side, red and white
 	var hub := Vector3(x1 + 0.012, 0.25, 0.06)
 	P.into(food, Transform3D(bas * Basis(Vector3.FORWARD, PI * 0.5), xf * hub), func(t: SurfaceTool) -> void:
