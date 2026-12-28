@@ -261,8 +261,9 @@ static func build(b, look: int, HB) -> void:
 		b.ab(HB.DRESSED, Vector3(x - 0.34, F1, FZ - 0.05), Vector3(x + 0.34, CAP, FZ + 0.07), stone.lightened(0.12), false)
 	# ---- the podium and the portico: a marble floor, two steps the width of the front
 	b.ab(HB.CHECKER, Vector3(-hw, 0.0, FZ), Vector3(hw, F1, hd), stone)
-	b.ab(HB.PAVED, Vector3(-hw, 0.0, hd), Vector3(hw, F1 - 0.1, hd + 0.33), stone.darkened(0.06))
-	b.ab(HB.PAVED, Vector3(-hw, 0.0, hd + 0.33), Vector3(hw, F1 - 0.2, hd + 0.66), stone.darkened(0.1))
+	HB.step(b, Vector3(-hw, 0.0, hd), Vector3(hw, F1 - 0.1, hd + 0.33), Vector3.BACK, 1, stone.darkened(0.06))
+	HB.step(b, Vector3(-hw, 0.0, hd + 0.33), Vector3(hw, F1 - 0.2, hd + 0.66), Vector3.BACK, 0, stone.darkened(0.1))
+	HB.step(b, Vector3(-hw + 0.01, F1 - 0.1, hd - 0.02), Vector3(hw - 0.01, F1 - 0.006, hd + 0.012), Vector3.BACK, 2, stone.darkened(0.06), false)   # (the last riser: the podium's own edge)
 	for x: float in COLS:   # the columns (drawn in dress(): what you bump into)
 		b.cbox(Vector3(x, (F1 + CAP) * 0.5, PZ), Vector3(0.6, CAP - F1, 0.6))
 	# the entablature: architrave, frieze (the name goes on it), cornice; round the portico's sides to the wall

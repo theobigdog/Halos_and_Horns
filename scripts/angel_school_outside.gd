@@ -29,11 +29,11 @@ static func build(b, look: int, HB) -> void:
 	var hw := C.W * 0.5
 	var hd := C.D * 0.5
 	var sw := float(sd[1]) * 0.5 + 0.35
-	b.ab(HB.PAVED, Vector3(hw, 0.0, float(sd[0]) - sw), Vector3(hw + 0.33, C.F1 - 0.1, float(sd[0]) + sw), stone.darkened(0.06))
-	b.ab(HB.PAVED, Vector3(hw + 0.33, 0.0, float(sd[0]) - sw), Vector3(hw + 0.66, C.F1 - 0.2, float(sd[0]) + sw), stone.darkened(0.1))
+	HB.step(b, Vector3(hw, 0.0, float(sd[0]) - sw), Vector3(hw + 0.33, C.F1 - 0.1, float(sd[0]) + sw), Vector3.RIGHT, 1, stone.darkened(0.06))
+	HB.step(b, Vector3(hw + 0.33, 0.0, float(sd[0]) - sw), Vector3(hw + 0.66, C.F1 - 0.2, float(sd[0]) + sw), Vector3.RIGHT, 0, stone.darkened(0.1))
 	var bw := float(bd[1]) * 0.5 + 0.35
-	b.ab(HB.PAVED, Vector3(float(bd[0]) - bw, 0.0, -hd - 0.33), Vector3(float(bd[0]) + bw, C.F1 - 0.1, -hd), stone.darkened(0.06))
-	b.ab(HB.PAVED, Vector3(float(bd[0]) - bw, 0.0, -hd - 0.66), Vector3(float(bd[0]) + bw, C.F1 - 0.2, -hd - 0.33), stone.darkened(0.1))
+	HB.step(b, Vector3(float(bd[0]) - bw, 0.0, -hd - 0.33), Vector3(float(bd[0]) + bw, C.F1 - 0.1, -hd), Vector3.FORWARD, 1, stone.darkened(0.06))
+	HB.step(b, Vector3(float(bd[0]) - bw, 0.0, -hd - 0.66), Vector3(float(bd[0]) + bw, C.F1 - 0.2, -hd - 0.33), Vector3.FORWARD, 0, stone.darkened(0.1))
 
 
 # An outer door's marble surround (door space: x along the wall from the door's middle, y up from its foot, z out of
@@ -494,7 +494,7 @@ static func bell_at() -> Vector3:
 
 # ---------------------------------------------------------------- the foundation
 
-# Big bevelled stones round the foot of the walls, stopping at the doors, and down the podium's sides and front.
+# Big bevelled stones round the foot of the walls, stopping at the doors, and down the podium's sides.
 static func _plinth(k: Dictionary, stone: Color) -> void:
 	var st := _st(k, "plinth")
 	var hw := C.W * 0.5
@@ -516,10 +516,9 @@ static func _plinth(k: Dictionary, stone: Color) -> void:
 	for seg: Array in [[-hd + 0.02, s0], [s1, C.FZ]]:
 		bx(st, Vector3(hw - 0.02, -0.01, seg[0]), Vector3(hw + o, y1, seg[1]), col)
 	bx(st, Vector3(-hw - o, -0.01, -hd + 0.02), Vector3(-hw + 0.02, y1, C.FZ), col)
-	# the podium under the portico: its sides and front, a little proud of the marble floor's edge
+	# the podium's sides under the portico, a little proud of the marble floor's edge (its front is the last riser: classroom.gd)
 	for sx: float in [-1.0, 1.0]:
 		bx(st, Vector3(sx * hw - 0.02 * sx, -0.01, C.FZ), Vector3(sx * (hw + o), C.F1 - 0.006, hd + o), col)
-	bx(st, Vector3(-hw + 0.01, C.F1 - 0.1, hd - 0.02), Vector3(hw - 0.01, C.F1 - 0.006, hd + 0.012), col)
 
 
 # ---------------------------------------------------------------- windows

@@ -822,7 +822,7 @@ const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
 
 # Materials (one mesh surface each).
-enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW, CARVED, PAVED }
+enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW, CARVED, PAVED, STEP }
 
 const SHADER := """
 shader_type spatial;
@@ -958,7 +958,7 @@ void fragment() {
 			base = t * mix(vec3(1.0), base / max(dot(base, vec3(0.3333)), 0.05), 0.4);
 			height = texture(paving_h, uv / 4.5).r * 0.006;
 			rough = 0.85;
-		} else if (mode == 2 || mode == 8 || mode == 23) {
+		} else if (mode == 2 || mode == 8 || mode == 23 || mode == 24) {
 			// (Ted, Dec 14: "This texture ... is awful. It's a remnant from an old version that I hated": flat blocks
 			// mottled by two big octaves of noise, in soft grey joints, on every STONE band and footing, every FLAG
 			// floor and the sides and fronts of every PAVED step. Gone.) FLAG floors are the AI flagstones (the
@@ -977,7 +977,10 @@ void fragment() {
 				float ch = 0.3;   // a course
 				float L = 0.8;    // a cell along it: one stone, or two
 				float row = floor(uv.y / ch);
-				float x = uv.x / L + h21(vec2(row, 3.1)) * 3.0;
+				if (mode == 24) {   // STEP: blocks one course high, each its riser and its tread in one (step() below; which step: COLOR.a)
+					row = 0.0;
+				}
+				float x = uv.x / L + h21(vec2(row, 3.1)) * 3.0 + (mode == 24 ? floor((1.0 - COLOR.a) * 8.0 + 0.5) * 0.43 : 0.0);
 				float cell = floor(x);
 				float fx = fract(x);
 				float cut = h21(vec2(cell, row) + 2.7) > 0.55 ? 0.35 + 0.3 * h21(vec2(cell, row) + 8.1) : 1.0;
@@ -985,9 +988,9 @@ void fragment() {
 				float lx = (fx < cut ? fx : fx - cut) * L;
 				float wx = (fx < cut ? cut : 1.0 - cut) * L;
 				float fy = fract(uv.y / ch) * ch;
-				float e = min(min(lx, wx - lx), min(fy, ch - fy));
+				float e = min(min(lx, wx - lx), mode == 24 ? 1.0 : min(fy, ch - fy));
 				vec2 id = vec2(sid, row);
-				if (abs(up_y) > 0.5) {   // a top or an underside (a cap, a coping, a sill, a footing's top): one stone
+				if (abs(up_y) > 0.5 && mode != 24) {   // a top or an underside (a cap, a coping, a sill, a footing's top): one stone
 					e = 1.0;
 					id = floor(uv / 1.6);
 				}
@@ -2250,6 +2253,13 @@ static func _c(hex: String) -> Color:
 
 static func _op(u: float, w: float, b: float, t: float, k: String = "win") -> Dictionary:
 	return {"u": u, "w": w, "b": b, "t": t, "k": k}
+
+
+# A step between two corners, its riser facing `out`: sawn blocks side by side, the joints going over the edge from riser to tread.
+# nth: which step of the flight (0 to 7), so the joints of two steps don't line up.
+static func step(b: Bld, p0: Vector3, p1: Vector3, out: Vector3, nth: int, col: Color, collide := true) -> void:
+	var bas := Basis(Vector3.UP.cross(out), Vector3.UP, out)
+	b.box(STEP, (p0 + p1) * 0.5, (bas.transposed() * (p1 - p0)).abs(), Color(col, 1.0 - nth / 8.0), collide, bas)
 
 
 # A squared timber 0.2 m thick from a to b (centre line), solid, with the grain along it. (Solid whatever its

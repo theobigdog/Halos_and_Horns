@@ -1,0 +1,327 @@
+# Sculpts the clouds the three cloud houses stand on (scripts/cloud_houses.gd) and writes assets/cloud_feet.res: a skin and a shadow shape
+# each. Needed again only when a shape here or in cloud_houses.gd `puffs_of` changes (two minutes, headless):
+#   godot --headless --path . -s res://tools/cloud_foot_bake.gd [-- --only=cloud_tower --dry]
+# The sculptor is tools/cumulus_bake.gd's (its distance field, its billows, what each corner of the skin knows). The body here is the houses' own
+# puffs, the ones one stands on, drawn in a little and melted together; the billows packed over it bring it back out to them, no farther than a hand
+# wherever somebody could stand, so feet and skin agree and nothing can hide in the fluff. What the house's plinth hides is left out. It is
+# finished underneath as well: some houses hang in the air. The shadow shape, a hand inside the skin, is drawn too: what shows through a frayed crest.
+extends "res://tools/cumulus_bake.gd"
+
+const CloudHouses = preload("res://scripts/cloud_houses.gd")
+
+const SPEC := {"sc": 0.8, "step": 0.055, "soft": 0.050}
+const TRIS := {"cloud_cottage": 9500, "cloud_villa": 14400, "cloud_tower": 10400}
+const DRAWN_IN := Vector3(0.09, 0.045, 0.09)
+const PLINTH := {"cloud_cottage": Vector2(2.58, 1.98), "cloud_villa": Vector2(4.08, 2.48), "cloud_tower": Vector2(1.95, 1.95)}   # (half of it; the tower's is round)
+const PLINTH_FOOT := {"cloud_cottage": 0.7, "cloud_villa": 0.8, "cloud_tower": 0.7}   # (how high its underside is)
+
+
+# A puff as the solids have it (cloud_houses.gd `_sf`), melted in over k metres.
+static func _melt_in(f: Field, c: Vector3, r: Vector3, e: float, k: float) -> void:
+	var i := 0
+	for z in f.nz:
+		for y in f.ny:
+			var q := Vector3(f.o.x, f.o.y + y * f.h, f.o.z + z * f.h) - c
+			for x in f.nx:
+				var far := q.length()
+				var g := pow(CloudHouses._sf(q, r, e), 1.0 / e)
+				var d := far * (1.0 - 1.0 / g) if g > 0.05 else -r.y
+				# (along the way out from its middle: too long where the skin leans away from that)
+				if e < 3.0 and g > 0.05:
+					d = g * (g - 1.0) / maxf(Vector3(q.x / (r.x * r.x), q.y / (r.y * r.y), q.z / (r.z * r.z)).length(), 0.0001)
+				elif g > 0.05:
+					d *= clampf(absf((q / maxf(far, 0.001)).dot(CloudHouses._sn(q, r, e))), 0.12, 1.0)
+				var cur := f.d[i]
+				var t := maxf(k - absf(cur - d), 0.0) / k
+				f.d[i] = minf(cur, d) - t * t * k * 0.25
+				q.x += f.h
+				i += 1
+
+
+# The deck as one stands on it: its solid is a plain hull, a good deal lower toward the rim than the round shape it is made from (up to 40 cm: feet
+# sank that far into a cloud drawn round). And a low bank round the plinth's foot, which would hang in the air at the corners.
+static func _deck_in(f: Field, planes: Array, hid: Vector2, foot: float, turned: bool) -> void:
+	var i := 0
+	for z in f.nz:
+		for y in f.ny:
+			for x in f.nx:
+				var p := Vector3(f.o.x + x * f.h, f.o.y + y * f.h, f.o.z + z * f.h)
+				if f.d[i] > -0.3:
+					var d := -9.0
+					for pl: Plane in planes:
+						d = maxf(d, pl.distance_to(p))
+					d += 0.04
+					var q := Vector2(Vector2(p.x, p.z).length() - hid.x, -9.0) if turned else Vector2(absf(p.x) - hid.x, absf(p.z) - hid.y)
+					var out := Vector3(maxf(q.x, 0.0), maxf(absf(p.y - foot + 0.3) - 0.3, 0.0), maxf(q.y, 0.0)).length() - 0.10
+					d = minf(d, out)
+					var t := maxf(0.09 - absf(f.d[i] - d), 0.0) / 0.09
+					f.d[i] = minf(f.d[i], d) - t * t * 0.09 * 0.25
+				i += 1
+
+
+static func _height(planes: Array, x: float, z: float) -> float:
+	var up := 9.0
+	for p: Plane in planes:
+		if p.normal.y > 0.001:
+			up = minf(up, (p.d - p.normal.x * x - p.normal.z * z) / p.normal.y)
+	return up
+
+
+func _foot(kind: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	var sc: float = SPEC["sc"]
+	var puffs: Array = CloudHouses.puffs_of(kind, CloudHouses.rng_of(kind))
+	var lo := Vector3.ONE * 99.0
+	var hi := -lo
+	for p: Array in puffs:
+		lo = lo.min(p[0] - p[1])
+		hi = hi.max(p[0] + p[1])
+	var f := Field.new(lo - Vector3.ONE * 0.45, hi + Vector3.ONE * 0.45, SPEC["step"])
+	for p: Array in puffs.slice(1):
+		_melt_in(f, p[0], (p[1] as Vector3) - DRAWN_IN, p[2], 0.09)
+	var deck := _planes(CloudHouses._puff_solid(puffs[0][0], puffs[0][1], puffs[0][2]).points)
+	_deck_in(f, deck, PLINTH[kind], PLINTH_FOOT[kind], kind == "cloud_tower")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = {"cloud_cottage": 401, "cloud_villa": 402, "cloud_tower": 403}[kind]
+	# (billows are looked for round these: the rim's puffs, and places all over the deck between them and the house)
+	var near := puffs.slice(1)
+	for i in 40:
+		var a := i * 2.39996
+		var out := lerpf(0.5, 0.9, (i % 5) / 4.0)
+		var at := Vector3(cos(a) * (puffs[0][1] as Vector3).x * out, 0.0, sin(a) * (puffs[0][1] as Vector3).z * out)
+		near.append([Vector3(at.x, _height(deck, at.x, at.z) - 0.4, at.z), Vector3(0.7, 0.4, 0.7)])
+	var some := 0
+	# [biggest, smallest, tries, how close, how far they stand out, small ones?, ...]
+	for pass_: Array in [[0.66, 0.36, 6000, 0.58, 0.60, false, {"flat": 0.05, "flank": 0.17, "low": -0.1}], [0.31, 0.16, 20000, 0.55, 0.62, true, {"flat": 0.03, "flank": 0.08, "low": 0.02}]]:
+		for b: Array in _billows(f, near, rng, pass_[0] * sc, pass_[1] * sc, pass_[2], pass_[3], pass_[4], sc, pass_[5], pass_[6]):
+			f.add(b[0], Vector3.ONE * float(b[1]), b[2])
+			some += 1
+	var raw := f.skin()
+	# what stands inside the house's plinth nobody sees
+	var hid: Vector2 = PLINTH[kind]
+	var round_one := kind == "cloud_tower"
+	var under := func(p: Vector3) -> bool:
+		return p.y > 0.45 and (Vector2(p.x, p.z).length() < hid.x - 0.12 if round_one else absf(p.x) < hid.x - 0.12 and absf(p.z) < hid.y - 0.12)
+	var vs: PackedVector3Array = raw[0]
+	var ids := PackedInt32Array()
+	for t in range(0, raw[1].size(), 3):
+		if not (under.call(vs[raw[1][t]]) and under.call(vs[raw[1][t + 1]]) and under.call(vs[raw[1][t + 2]])):
+			ids.append_array([raw[1][t], raw[1][t + 1], raw[1][t + 2]])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_INDEX] = ids
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	var slim := _pack(vs, st.generate_lod(1.0, int(TRIS[kind]) * 3))
+	ids = slim[1]
+	var known := _corners(f, slim[0], SPEC)
+	vs = known[4]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = known[0]
+	arrays[Mesh.ARRAY_COLOR] = known[1]
+	arrays[Mesh.ARRAY_TEX_UV] = known[2]
+	arrays[Mesh.ARRAY_TEX_UV2] = known[3]
+	arrays[Mesh.ARRAY_INDEX] = ids
+	st = SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	var lods := {}
+	for l: Array in [[0.42, 0.030], [0.15, 0.085]]:
+		lods[l[1] * sc] = st.generate_lod(1.0, int(ids.size() / 3 * l[0]) * 3)
+	var sh := f.skin(-0.2 * sc, 2)
+	arr[Mesh.ARRAY_VERTEX] = sh[0]
+	arr[Mesh.ARRAY_INDEX] = sh[1]
+	st = SurfaceTool.new()
+	st.create_from_arrays(arr)
+	var shade := _pack(sh[0], st.generate_lod(1.0, 1000 * 3))
+	var inner := []
+	inner.resize(Mesh.ARRAY_MAX)
+	inner[Mesh.ARRAY_VERTEX] = shade[0]
+	inner[Mesh.ARRAY_INDEX] = shade[1]
+	var tells := _corners(f, (shade[0] as PackedVector3Array).duplicate(), SPEC)
+	inner[Mesh.ARRAY_NORMAL] = tells[0]
+	inner[Mesh.ARRAY_COLOR] = tells[1]
+	inner[Mesh.ARRAY_TEX_UV] = tells[2]
+	var none := PackedVector2Array()
+	none.resize(shade[0].size())
+	inner[Mesh.ARRAY_TEX_UV2] = none
+	var pokes := -9.0
+	for t in range(0, shade[1].size(), 3):   # (it must stay inside)
+		pokes = maxf(pokes, f.at(((shade[0][shade[1][t]] as Vector3) + shade[0][shade[1][t + 1]] + shade[0][shade[1][t + 2]]) / 3.0))
+	var past := []   # (and how far the skin reaches past what one bumps into)
+	var hulls := puffs.map(func(u: Array) -> Array: return _planes(CloudHouses._puff_solid(u[0], u[1], u[2]).points))
+	for p: Vector3 in vs:
+		var least := 9.0
+		for h: Array in hulls:
+			var d := -9.0
+			for pl: Plane in h:
+				d = maxf(d, pl.distance_to(p))
+			least = minf(least, d)
+		past.append(least)
+	past.sort()
+	lock.lock()
+	done[kind] = {"arrays": arrays, "lods": lods, "shadow": inner, "fluff": _fluff(kind, vs, known, under)}
+	lock.unlock()
+	print("%s: past the solid: half %.3f, 99%% %.3f, most %.3f; the inner shape %.3f from the skin" % [kind, past[past.size() / 2], past[past.size() * 99 / 100], past[past.size() - 1], -pokes])
+	print("%s: %d billows, %d raw -> %d triangles (%d corners), far %s, shadow %d, %s, %.1f s" % [kind, some, raw[1].size() / 3, ids.size() / 3, vs.size(), str(lods.values().map(func(x): return x.size() / 3)),
+			shade[1].size() / 3, _agree(f, puffs, under), (Time.get_ticks_msec() - t0) / 1000.0])
+
+
+# The soft fringe: puffs of vapor, each a square that turns to whoever looks (cloud_house_skin.gd FLUFF), its middle a little inside the skin, so
+# only its rim shows past the skin's outline. All over the flanks and shoulders, none on the deck. VERTEX the middle (four times), NORMAL the
+# skin's, COLOR as the skin's, UV which corner, UV2 [half its size, a number of its own].
+func _fluff(kind: String, vs: PackedVector3Array, known: Array, under: Callable) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90 + kind.length()
+	var got := []
+	var large := 0
+	for i in 15000:
+		if i == 9000:
+			large = got.size()
+		var j := rng.randi() % vs.size()
+		var p := vs[j]
+		var n: Vector3 = known[0][j]
+		var s := lerpf(0.62, 0.30, pow(minf(i / 9000.0, 1.0), 0.5)) * rng.randf_range(0.85, 1.15)
+		if i >= 9000:   # (then small ones over them, on the flanks: one puff's edge in front of the next)
+			if got.size() >= large + 170:
+				break
+			s *= 0.85
+			if n.y > 0.7:
+				continue
+		if n.y > 0.86 or n.y < -0.85 or p.y < -0.25 or under.call(p):
+			continue
+		var free := true
+		for g: Array in (got.slice(large) if i >= 9000 else got):
+			if p.distance_to(g[0]) < 0.56 * (s + float(g[2])):
+				free = false
+				break
+		if free:
+			got.append([p, n, s, known[1][j], rng.randf()])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var cs := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var ids := PackedInt32Array()
+	for g: Array in got:
+		var s: float = g[2]
+		var at := v.size()
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			v.append((g[0] as Vector3) - (g[1] as Vector3) * s * 0.40)
+			ns.append(g[1])
+			cs.append(g[3])
+			uv.append(c)
+			uv2.append(Vector2(s, g[4]))
+		ids.append_array([at, at + 1, at + 2, at, at + 2, at + 3])
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = ids
+	print("%s: %d puffs of vapor" % [kind, got.size()])
+	return arr
+
+
+# How far the skin is over what one stands on, wherever that is level enough to stand
+func _agree(f: Field, puffs: Array, under: Callable) -> String:
+	var hulls := []
+	for p: Array in puffs:
+		hulls.append(_planes(CloudHouses._puff_solid(p[0], p[1], p[2]).points))
+	var g := 0.12
+	var off := []
+	var nx := int(f.nx * f.h / g)
+	var nz := int(f.nz * f.h / g)
+	var tops := PackedFloat32Array()
+	for iz in nz:
+		for ix in nx:
+			var x := f.o.x + ix * g
+			var z := f.o.z + iz * g
+			var y := -9.0
+			for h: Array in hulls:
+				var up := 9.0
+				var low := -9.0
+				for p: Plane in h:
+					var free := p.d - p.normal.x * x - p.normal.z * z
+					if p.normal.y > 0.001:
+						up = minf(up, free / p.normal.y)
+					elif p.normal.y < -0.001:
+						low = maxf(low, free / p.normal.y)
+					elif free < 0.0:
+						up = -9.0
+				if up > low:
+					y = maxf(y, up)
+			tops.append(y)
+	for iz in range(1, nz - 1):
+		for ix in range(1, nx - 1):
+			var i := iz * nx + ix
+			var x := f.o.x + ix * g
+			var z := f.o.z + iz * g
+			if tops[i] < 0.3 or under.call(Vector3(x, 1.2, z)) or Vector2(tops[i + 1] - tops[i - 1], tops[i + nx] - tops[i - nx]).length() / (2.0 * g) > 1.0:
+				continue
+			var q := Vector3(x, tops[i] + 0.6, z)
+			for s in 80:
+				var d := f.at(q)
+				if d < 0.002:
+					break
+				q.y -= d * 0.8
+			off.append(q.y - tops[i])
+	off.sort()
+	var n := off.size()
+	return "skin over solid where one stands: 1%% %.3f, half %.3f, 99%% %.3f, most %.3f" % [off[n / 100], off[n / 2], off[n * 99 / 100], off[n - 1]]
+
+
+func _planes(pts: PackedVector3Array) -> Array:
+	var mid := Vector3.ZERO
+	for p in pts:
+		mid += p
+	mid /= pts.size()
+	var out := []
+	var at := func(i: int, j: int) -> Vector3:
+		return pts[0] if i == 0 else (pts[pts.size() - 1] if i == 6 else pts[1 + (i - 1) * 12 + j % 12])
+	for i in 6:
+		for j in 12:
+			var a: Vector3 = at.call(i, j)
+			var b: Vector3 = at.call(i, j + 1)
+			var c: Vector3 = at.call(i + 1, j)
+			var d: Vector3 = at.call(i + 1, j + 1)
+			var n := (d - a).cross(c - b) if i > 0 and i < 5 else ((c - a).cross(d - a) if i == 0 else (b - a).cross(c - a))
+			n = n.normalized()
+			var m := (a + b + c + d) / 4.0
+			if n.dot(m - mid) < 0.0:
+				n = -n
+			var far := -99.0
+			for p in pts:
+				far = maxf(far, n.dot(p))
+			out.append(Plane(n, far))
+	return out
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	var jobs: Array = CloudHouses.FOOT.keys().filter(func(k: String) -> bool: return not args.has("only") or k in str(args["only"]).split(","))
+	var g := WorkerThreadPool.add_group_task(func(i: int): _foot(jobs[i]), jobs.size(), -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(g)
+	if args.has("dry"):
+		quit()
+		return
+	var pack: Resource = load(CloudHouses.FOOT_FILE) if FileAccess.file_exists(CloudHouses.FOOT_FILE) else Resource.new()
+	for kind: String in jobs:
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, done[kind]["arrays"], [], done[kind]["lods"])
+		var shadow := ArrayMesh.new()
+		shadow.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, done[kind]["shadow"])
+		pack.set_meta(kind, mesh)
+		pack.set_meta(kind + "__shadow", shadow)
+		var fluff := ArrayMesh.new()
+		fluff.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, done[kind]["fluff"])
+		pack.set_meta(kind + "__fluff", fluff)
+	var err := ResourceSaver.save(pack, CloudHouses.FOOT_FILE, ResourceSaver.FLAG_COMPRESS)
+	print("saved %s: %s, %d KB" % [CloudHouses.FOOT_FILE, error_string(err), FileAccess.get_file_as_bytes(CloudHouses.FOOT_FILE).size() / 1024])
+	quit()
