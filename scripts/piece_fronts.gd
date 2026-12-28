@@ -16,9 +16,9 @@ holy_castle hell_castle holy_church hell_church holy_market hell_market holy_win
 holy_townhouse hell_townhouse holy_town_* hell_town_* hell_gate log_lodge beach_bar resort_hotel lifeguard_tower yard_garage picker_shack lf_barn nr_stall nr_kiosk
 nr_striker nr_wagon nr_stage nr_gate wd_stage choir_stage choir_organ choir_keys choir_seats choir_scene
 sign_* resort_sign sale_sign sale_banner neon_arch hoop_pole bone_skull dumpster_open mourning_angel uc_stair uc_hearth uc_wine_rack surf_rack dc_toy_chest dc_bookcase
-garden_steps cascade_stair choir_stair hw_stair mu_stair tn_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_desk mu_shelf hw_press tn_counter tn_ticket tn_cubicle
+garden_steps cascade_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_desk mu_shelf hw_press tn_counter tn_ticket tn_cubicle
 tn_desk tn_shelf tn_pigeon tn_snack tn_complaints lf_rack lf_counter snowman* tube_man
-city/building_* city/car_* city/trafficlight_* city/dumpster city/bench dungeon/bed_* dungeon/keg* dungeon/stairs* dungeon/chair dungeon/chest* dungeon/trunk_*
+city/building_* city/car_* city/trafficlight_* city/dumpster city/bench dungeon/bed_* dungeon/keg* dungeon/stairs dungeon/stairs_narrow dungeon/stairs_walled dungeon/stairs_wide dungeon/stairs_wood* dungeon/chair dungeon/chest* dungeon/trunk_*
 dungeon/shelves dungeon/bottle_A_labeled_* furniture/armchair* furniture/bed_* furniture/cabinet_* furniture/chair_A* furniture/chair_B* furniture/chair_C furniture/couch*
 furniture/pictureframe_standing_* halloween/crypt halloween/plaque* halloween/post_skull halloween/bench halloween/grave_* halloween/gravemarker_* halloween/gravestone
 halloween/shrine* halloween/skull* halloween/pumpkin_orange_jackolantern halloween/pumpkin_yellow_jackolantern
@@ -40,7 +40,7 @@ carnival_snow_cone
 """
 # ...and those that hang: put on a wall, their back lies on it.
 const HANGS := """
-holy_sconce hell_sconce sconce_* hook_wall hook_coat hook_pegs hook_nail hook_bracket hook_rail hoop_wall power_lever_wall_* power_button_* power_plate_wall_*
+holy_sconce hell_sconce sconce_* hook_wall hook_coat hook_pegs hook_nail hook_bracket hook_rail hoop_wall power_lever_wall_* power_button_modern power_button_medieval power_plate_wall_*
 power_wheel_* neon_sign neon_blade neon_wall uc_niche mu_label mu_sign mu_bell choir_sign hw_sign wd_sign lf_sign tn_board tn_exit tn_sign tn_speaker
 dungeon/banner_* dungeon/shelf_* dungeon/sword_shield* dungeon/torch_mounted dungeon/keyring_hanging furniture/pictureframe_large_* furniture/pictureframe_medium
 furniture/pictureframe_small_* furniture/shelf_* medieval/ladder_wall restaurant/extractorhood restaurant/kitchencabinet* restaurant/shelf_papertowel* restaurant/towelrail
@@ -81,7 +81,7 @@ static func has(kind: String) -> bool:
 # under the mouse faces, or nothing.
 static func turn(kind: String, eye: Basis, wall := Vector3.ZERO) -> float:
 	if wall != Vector3.ZERO and hangs(kind):
-		return rad_to_deg(atan2(wall.x, wall.z))   # (as the wall runs, crooked ones too)
+		return snappedf(rad_to_deg(atan2(wall.x, wall.z)), 0.01)   # (as the wall runs, crooked ones too)
 	var back := eye.z * Vector3(1, 0, 1)   # (from what is looked at to who looks)
 	if back.length() < 0.05:               # (straight down: whoever looks stands at the foot of the picture)
 		back = -eye.y * Vector3(1, 0, 1) * signf(eye.z.y)

@@ -217,7 +217,7 @@ static func _drawn(a: float) -> float:
 static func skin(a: float, th: float) -> Vector3:
 	var g := _drawn(a)
 	var ro := lerpf(0.1615 + 0.0030 * sin(a * 3.0 + 1.0) + 0.0022 * sin(a * 7.0 + 2.0), 0.108 + 0.005 * sin(a * 9.0), g)
-	var yb := lerpf(H + 0.0125 + 0.0022 * sin(a * 5.0 + 0.5), ALE + 0.0145, g)
+	var yb := lerpf(H + 0.0048 + 0.0022 * sin(a * 5.0 + 0.5), ALE + 0.0145, g)
 	var r := ro * pow(maxf(cos(th), 0.0), 0.52) if th >= 0.0 else ro - 0.030 * (1.0 - cos(th))
 	var y := yb + (H + TOP - yb) * pow(sin(th), 0.86) if th >= 0.0 else yb + lerpf(0.014, 0.0165, g) * sin(th)
 	var up := maxf(sin(th), 0.0)
@@ -326,12 +326,16 @@ static func pour(acts: Dictionary, t: float) -> void:
 	var on := t > 0.0 and t < TIME
 	var rise := smoothstep(0.35, 1.5, t) * (1.0 - smoothstep(2.9, 4.9, t)) if on else 0.0
 	var foam: MeshInstance3D = _mesh_of(acts["Foam"])
-	if foam != null and (on or foam.has_meta("own")):
+	if foam != null and on:
 		_put(foam, "rise", rise)
+	elif foam != null:
+		_wear(foam, false)
 	var out := on and t > 0.72
 	(acts["Spill"] as Node3D).visible = out
 	var spill: MeshInstance3D = _mesh_of(acts["Spill"])
-	if spill != null and out:
+	if spill != null and not out:
+		_wear(spill, false)
+	elif spill != null:
 		_put(spill, "rise", rise)
 		_put(spill, "go", t - 0.72)
 		_put(spill, "melt", smoothstep(3.2, TIME - 0.12, t))
@@ -346,12 +350,24 @@ static func _mesh_of(n: Node) -> MeshInstance3D:
 
 # One of the numbers that move, in this copy's own materials (what it looks like, and the line round it when somebody aims at it).
 static func _put(mi: MeshInstance3D, name: String, v: float) -> void:
-	if not mi.has_meta("own"):
-		mi.set_meta("own", true)
-		mi.material_override = mi.material_override.duplicate()
-		mi.set_meta("outline", (mi.get_meta("outline") as Material).duplicate())
+	_wear(mi, true)
 	(mi.material_override as ShaderMaterial).set_shader_parameter(name, v)
 	(mi.get_meta("outline") as ShaderMaterial).set_shader_parameter(name, v)
+
+
+# Its own two materials while it moves, the ones all tankards share while it doesn't.
+static func _wear(mi: MeshInstance3D, own: bool) -> void:
+	if mi.get_meta("own", false) == own:
+		return
+	if own and not mi.has_meta("mine"):
+		mi.set_meta("mine", [mi.material_override.duplicate(), (mi.get_meta("outline") as Material).duplicate()])
+		mi.set_meta("theirs", [mi.material_override, mi.get_meta("outline")])
+	var two: Array = mi.get_meta("mine" if own else "theirs")
+	if mi.material_overlay != null and mi.material_overlay == mi.get_meta("outline"):   # (somebody is aiming at it right now)
+		mi.material_overlay = two[1]
+	mi.material_override = two[0]
+	mi.set_meta("outline", two[1])
+	mi.set_meta("own", own)
 
 
 # ---------------------------------------------------------------- the materials
