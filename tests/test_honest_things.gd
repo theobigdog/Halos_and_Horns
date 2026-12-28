@@ -18,11 +18,17 @@ const COPIES := [["town_grill", {}], ["town_grill", {"scale": 4.0}], ["town_bin"
 		["wheelie_bin", {"color": "c02020"}], ["wheelie_bin", {"color": "20a040", "scale": 2.0}], ["trash_can", {"state": 1}], ["trash_can", {"state": 2, "color": "4060c0"}]]
 
 
+var highest := 0.0
+
+
 func _run() -> void:
+	day = Time.get_unix_time_from_system() - clock
+	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves}
-	var only := OS.get_environment("ONLY").split(",", false)
+	var parts := {"tubs": _tubs, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
+	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
 		if only.is_empty() or k in only:
 			await parts[k].call()
@@ -46,7 +52,7 @@ func _put(at: Vector3, form := "") -> void:
 	p.teleport_to(at)
 	if form != "":
 		p.force_possess(form)
-	held = [[], [], []]
+	held = _none()
 	last = p.global_position
 	_moved_by_host(last)
 
@@ -57,6 +63,7 @@ func _roam(goals: Array, secs: float, no_run := false) -> void:
 	var to: Vector3 = goals.pick_random()
 	var left := 0
 	var run := false
+	highest = p.global_position.y
 	for i in int(secs * 60.0):
 		var way: Vector3 = to - p.global_position
 		if left <= 0 or Vector2(way.x, way.z).length() < 0.25:
@@ -65,12 +72,12 @@ func _roam(goals: Array, secs: float, no_run := false) -> void:
 			run = randf() < 0.6 and not no_run
 		left -= 1
 		way = to - p.global_position
-		p.test_input = {"dir": Vector2(way.x, way.z).normalized(), "run": run, "jump": i % 37 < 3 or i % 400 > 340, "fly": p.role == "demon" and i % 900 > 820 and p.hatred > 30.0,
+		p.test_input = {"dir": Vector2(way.x, way.z).normalized(), "run": run, "jump": i % 37 < 3 or i % 400 > 340, "fly": "fly" in p.loadout["demon"] and p.role == "demon" and i % 900 > 820 and p.hatred > 30.0,
 				"sneak": i % 500 > 460}
-		if p.role == "angel" and i % 170 == 169 and p.use_skill(0):
-			for h in hosts:
-				h.grant_dash(7)
+		if p.role == "angel" and i % 170 == 169:
+			_dash()
 		await _tell()
+		highest = maxf(highest, p.global_position.y)
 	p.test_input = {}
 
 
@@ -79,7 +86,7 @@ func _clean(what: String) -> void:
 	for i in 400:   # (till they stand still, and a good while after)
 		await _tell()
 	var bad := []
-	for n in 3:
+	for n in LINES.size():
 		var rec: Dictionary = hosts[n].peers[7]
 		if float(rec.get("strikes", 0.0)) > 0.0 or rec["form"] != main.player.possessed_type or (rec["pos"] as Vector3).distance_to(main.player.global_position) > 0.3:
 			bad.append([n, rec.get("strikes", 0.0), rec["form"], rec["pos"], main.player.global_position])
@@ -225,7 +232,7 @@ func _copies() -> void:
 				furthest = [reach, "%s, %s" % [type, how]]
 			last = p.global_position
 			_moved_by_host(last)
-			held = [[], [], []]
+			held = _none()
 			clock += 5.0
 			p.force_possess(type)
 			if p.possessed_type != type:
@@ -238,7 +245,7 @@ func _copies() -> void:
 			p.test_input = {}
 			for i in 30:
 				await _tell()
-			for n in 3:
+			for n in LINES.size():
 				if hosts[n].peers[7]["form"] != type or not hosts[n].cheat_log.is_empty():
 					refused.append("%s, %s, %.1f m off, line %d: a %s there %s" % [type, how, reach, n, hosts[n].peers[7]["form"], hosts[n].cheat_log.slice(0, 2)])
 				hosts[n]._clear_remotes()
@@ -268,7 +275,7 @@ func _possess() -> void:
 			main._possessions[7] = 0
 			for h in hosts:
 				h.tell_possessed(7, type, q.global_position, q.rotation.y, 0)
-			held = [[], [], []]
+			held = _none()
 			last = p.global_position
 			for i in 200:   # (a hive that is fixed hangs there till it lets go)
 				await _tell()
@@ -278,7 +285,7 @@ func _possess() -> void:
 			p.test_input = {}
 			for i in 40:
 				await _tell()
-			for n in 3:
+			for n in LINES.size():
 				if p.possessed_type != type or hosts[n].peers[7]["form"] != type or not hosts[n].cheat_log.is_empty():
 					bad.append("%s, line %d: %s %s" % [type, n, hosts[n].peers[7]["form"], hosts[n].cheat_log.slice(0, 2)])
 				hosts[n]._clear_remotes()
@@ -291,7 +298,7 @@ func _possess() -> void:
 
 # ---------------------------------------------------------------- shoved (Dec 26)
 
-const SENDS := [0.02, 0.09, 0.22]     # s: how long the host's word takes to them, and theirs to the host, over each of the lines
+const SENDS := [0.02, 0.09, 0.22, 0.05, 0.12]     # s: how long the host's word takes to them, and theirs to the host, over each of the lines
 
 # As one thing or another among crates: shoved this way and that, now and then a second time while they still go, and what they slide into they
 # shove, as their game says. Each host knows only its own shove: does it give that thing all they say? (It gives it to a crate of its own, that
@@ -346,21 +353,22 @@ func _shoves() -> void:
 					if go % 2 == 1:   # (whoever ran into them runs on into them)
 						shoves.append([0.3 + randf_range(0.35, 0.6), way.rotated(Vector3.UP, randf_range(-0.6, 0.6)) * randf_range(8.3, 10.0) * PropLib.angel_shove(form)])
 				var from := clock
-				var told := shoves.map(func(_s: Array) -> Array: return [false, false, false, false])
-				var heard := [0, 0, 0]
+				var told := shoves.map(func(_s: Array) -> Array: return SENDS.map(func(_n: float) -> bool: return false) + [false])
+				var heard := SENDS.map(func(_n: float) -> int: return 0)
+				var most: float = SENDS.max()
 				while clock < from + 3.4:
 					await _tell()
 					for i in shoves.size():
-						for n in 4:   # (each host so long before their game hears of it)
-							if not told[i][n] and clock >= from + shoves[i][0] + SENDS[-1] - (SENDS[n] if n < 3 else 0.0):
+						for n in SENDS.size() + 1:   # (each host so long before their game hears of it)
+							if not told[i][n] and clock >= from + shoves[i][0] + most - (SENDS[n] if n < SENDS.size() else 0.0):
 								told[i][n] = true
-								if n == 3:
+								if n == SENDS.size():
 									who.shove(shoves[i][1])
 								elif decoy:
 									hosts[n].shove_minion(hosts[n].remotes[recs[n]["eid"]], shoves[i][1])
 								else:
 									hosts[n].shove_node(hosts[n].remotes[recs[n]["eid"]], shoves[i][1])
-					for n in 3:
+					for n in LINES.size():
 						if decoy and tick % 2 == 0:
 							recs[n]["pos"] = who.global_position
 						while heard[n] < said.size() and clock >= said[heard[n]][0] + SENDS[n]:
@@ -374,7 +382,7 @@ func _shoves() -> void:
 							hard += int(claim.length() > 10.0)
 							hardest = maxf(hardest, claim.length())
 							if got < claim.length() - 0.05:
-								cut.append("%s, line %d, %.2f s after, says %.1f, gets %.1f (it was asked for %d times)" % [form, n, s[0] - from - (shoves[0][0] + SENDS[-1] if not walks else 0.0), claim.length(), got, said.filter(func(o: Array) -> bool: return o[2] == s[2]).size()])
+								cut.append("%s, line %d, %.2f s after, says %.1f, gets %.1f (it was asked for %d times)" % [form, n, s[0] - from - (shoves[0][0] + most if not walks else 0.0), claim.length(), got, said.filter(func(o: Array) -> bool: return o[2] == s[2]).size()])
 				if decoy:
 					for h in hosts:
 						h._remove_remote(h.minions[7]["eid"])
@@ -386,7 +394,7 @@ func _shoves() -> void:
 					t.queue_free()
 				await _tell()
 			var what := "%s, the rule for shoves x %.0f" % ["their decoy" if decoy else "a demon who joined", knock]
-			check(given > 24 and hard > (9 if knock > 1.0 else -1), "%s: slides into crates %d times, %d of them harder than anybody runs into one (%.1f at most)" % [what, given / 3, hard / 3, hardest])
+			check(given > 8 * LINES.size() and hard > (3 * LINES.size() if knock > 1.0 else -1), "%s: slides into crates %d times, %d of them harder than anybody runs into one (%.1f at most)" % [what, given / LINES.size(), hard / LINES.size(), hardest])
 			check(cut.is_empty(), "...and each gets all of it, whichever the line (%d cut) %s" % [cut.size(), cut.slice(0, 8)])
 	main.GameRules.current = main.GameRules.clean({})
 	p.bumped.connect(main._on_player_bumped)
@@ -488,3 +496,179 @@ func _settings() -> void:
 		p.test_input = {}
 		check(main.settings_screen == null, "the Settings screen is shut again")
 		await _clean("the settings changed in the middle of a round, %s" % who)
+
+
+# ---------------------------------------------------------------- every way there is of getting about (Dec 28)
+# (`top`: how high they have to have been, or nothing was tried.)
+
+func _about_there(what: String, goals: Array, start: Vector3, secs: float, ways: Array, top := -INF) -> void:
+	for w: Array in ways:      # [who, their skills, as what]
+		await _round(w[0])
+		_watch(w[0], w[1])
+		_put(start, w[2])
+		var most := -INF
+		for part in 4:
+			await _roam(goals, secs * 0.25)
+			most = maxf(most, highest)
+		if top > -INF:
+			check(most >= top, "%s, %s with %s%s: up to %.1f m" % [what, w[0], w[1][1], "" if w[2] == "" else " as a " + w[2], most])
+		await _clean("%s, %s with %s%s" % [what, w[0], w[1][1], "" if w[2] == "" else " as a " + w[2]])
+
+
+const LEAPER := ["angel", ["dash", "leap"], ""]
+const JUMPER := ["angel", ["dash", "cherub"], ""]
+const FLYER := ["demon", ["possess", "fly"], ""]
+const WALKER := ["demon", ["possess", "teleport"], ""]
+
+
+func _ladders() -> void:
+	for kind: String in ["medieval/ladder_wall", "dungeon/ladder_iron", "medieval/ladder_lean", "medieval/ladder_step", "medieval/ladder"]:
+		var high: float = 6.0 if kind.ends_with("_wall") or kind.ends_with("_iron") or kind.ends_with("_lean") else 2.0
+		var back := 1.9 if kind.ends_with("_lean") else 0.25
+		var pieces := [{"type": "model", "model": kind, "pos": [0, 0, 0], "size": [1, 2 if high > 3.0 else 1, 1]}]
+		if high > 3.0:
+			pieces.append({"type": "block", "pos": [0, high * 0.5, -back - 2.0], "size": [5, high, 4]})
+		_map(pieces)
+		var foot := Vector3(0, 0.05, 2.0)
+		await _about_there(kind, [foot, Vector3(0, 0, -back - 2.0), Vector3(0, 0, -back - 2.0), Vector3(3.5, 0, 1.0)], foot, 24.0, [LEAPER, JUMPER, WALKER], high * 0.6 if high > 3.0 else -INF)
+
+
+func _gate(pos: Array, rot: Array, channel: int, radius := 1.2) -> Dictionary:
+	return {"type": "portal", "pos": pos, "rot": rot, "channel": channel, "way": 0, "radius": radius}
+
+
+func _portals() -> void:
+	# (wall to wall; the floor below a high ledge to a wall, and to the floor somewhere else: what they fell comes out sideways, or up)
+	_map([_gate([0, 1.3, -6], [0, 0, 0], 1), _gate([14, 1.3, 0], [0, -90, 0], 1), _gate([-8, 0.06, 0], [-90, 0, 0], 2, 1.6), _gate([0, 1.3, 14], [0, 180, 0], 2), _gate([-8, 0.06, 8], [-90, 0, 0], 3, 1.6),
+			_gate([10, 0.06, 12], [-90, 0, 0], 3, 1.6), {"type": "bouncy", "pos": [-13, 0.05, 4]}, {"type": "block", "pos": [-13, 4, 0], "size": [4, 8, 4]}])
+	var goals := [Vector3(0, 0, -7.5), Vector3(15.5, 0, 0), Vector3(-8, 0, 0), Vector3(0, 0, 15.5), Vector3(-8, 0, 8), Vector3(10, 0, 12), Vector3(0, 0, 0), Vector3(-13, 0, 4), Vector3(-13, 0, 0)]
+	await _about_there("through portals", goals, Vector3(0, 0.05, 0), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["possess", "teleport"], "barrel"]])
+
+
+func _rides() -> void:
+	for e: Array in [["carousel", [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 1), Vector3(0, 0, 8), Vector3(8, 0, 0)]], ["merry_go_round", [Vector3.ZERO, Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0.5), Vector3(0, 0, 5), Vector3(5, 0, 0)]],
+			["conveyor_belt", [Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(3, 0, 3), Vector3(-3, 0, -3), Vector3(0, 0, 1)]], ["big_wheel", [Vector3(0, 0, 0.5), Vector3(2, 0, 1), Vector3(-2, 0, 1), Vector3(0, 0, 6), Vector3(5, 0, 3)]]]:
+		_map([{"type": "building", "kind": e[0], "pos": [0, 0, 0]}])
+		await _about_there("a " + e[0], e[1], Vector3(0.5, 0.05, 7), 30.0, [LEAPER, JUMPER, WALKER, ["demon", ["possess", "fly"], "crate"], ["demon", ["possess", "teleport"], "apple"]])
+
+
+func _pads() -> void:
+	_map([{"type": "bouncy", "pos": [0, 0.05, 0]}, {"type": "bouncy_super", "pos": [8, 0.05, 0]}, {"type": "bouncy_once", "pos": [-8, 0.05, 0]}, {"type": "bouncy_once", "pos": [-8, 0.05, 5]}, {"type": "bouncy", "pos": [0, 8.05, -6]},
+			{"type": "block", "pos": [0, 4, -7], "size": [10, 8, 6]}])
+	var goals := [Vector3(0, 0, 0), Vector3(8, 0, 0), Vector3(-8, 0, 0), Vector3(-8, 0, 5), Vector3(0, 0, -6), Vector3(4, 0, -7), Vector3(0, 0, 9), Vector3(14, 0, 6)]
+	await _about_there("bouncy pads", goals, Vector3(0, 0.05, 6), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["possess", "teleport"], "crate"]], 12.0)
+
+
+func _slopes() -> void:
+	var pieces := []
+	for i in 3:      # (ramps of 20, 32 and 44 degrees, up onto a block and off its far side)
+		var turn := deg_to_rad([20.0, 32.0, 44.0][i])
+		var long := 6.0 / sin(turn)
+		pieces += [{"type": "block", "pos": [i * 9 - 9, 3.0 - 0.15 * cos(turn), 0], "rot": [rad_to_deg(turn), 0, 0], "size": [4, 0.3, long]}, {"type": "block", "pos": [i * 9 - 9, 3.0, -3.0 * cos(turn) / sin(turn) - 2.0], "size": [4, 6, 4]}]
+	pieces += [{"type": "model", "model": "dungeon/stairs", "pos": [16, 0, 8], "size": [1, 1, 1]}, {"type": "model", "model": "dungeon/stairs_narrow", "pos": [-18, 0, 8], "size": [1, 1, 1]}]
+	_map(pieces)
+	for i in 3:
+		var turn := deg_to_rad([20.0, 32.0, 44.0][i])
+		var far_end := 3.0 * cos(turn) / sin(turn)
+		await _about_there("a slope of %d degrees" % [20, 32, 44][i], [Vector3(i * 9 - 9, 0, far_end + 2.0), Vector3(i * 9 - 9, 0, -far_end - 2.0), Vector3(i * 9 - 5.5, 0, -far_end - 2.0)], Vector3(i * 9 - 9, 0.05, far_end + 1.5), 24.0,
+				[LEAPER, JUMPER, WALKER, ["demon", ["possess", "teleport"], "crate"], ["demon", ["possess", "teleport"], "apple"]], 5.0 if i < 2 else -INF)
+	await _about_there("stairs", [Vector3(16, 0, 5), Vector3(16, 0, 11), Vector3(16, 0, 8), Vector3(18, 0, 8)], Vector3(16, 0.05, 13), 24.0, [LEAPER, WALKER, ["demon", ["possess", "teleport"], "crate"]])
+
+
+# Dashes off a roof, straight up, over walls, one after the other as fast as they come (and three times as fast as that), and a leap
+# or a stomp at the end of one.
+func _dashes() -> void:
+	_map([{"type": "block", "pos": [0, 6, 0], "size": [8, 12, 8]}, {"type": "block", "pos": [0, 2, 14], "size": [16, 4, 1]}, {"type": "block", "pos": [14, 3, 0], "size": [6, 6, 6]}, {"type": "block", "pos": [-16, 1, -6], "size": [4, 2, 4]}])
+	for skills: Array in [["dash", "leap"], ["dash", "cherub"]]:
+		for quick: bool in [false, true]:
+			await _round("angel")
+			_watch("angel", skills)
+			var p = main.player
+			var dashes := 0
+			var most := 0.0
+			for go in 9:
+				_put([Vector3(0, 12.05, 3), Vector3(0, 0.05, 8), Vector3(14, 6.05, 0)][go % 3])
+				if quick:
+					p.apply_powerup("quick_skills")
+					for h in hosts:
+						h.peers[7]["quick_skills_until"] = clock + 15.0
+						h.peers[7]["skill_ready"] = {}
+				for i in 540:
+					if i % 30 == 0:
+						p.pivot.rotation = Vector3([0.0, 1.3, 0.6, -0.5][randi() % 4], randf() * TAU, 0)
+						p.test_input = {"dir": Vector2(0, -1) if randf() < 0.7 else Vector2.ZERO, "run": randf() < 0.7}
+					p.test_input["jump"] = i % 50 < 3
+					if _dash():
+						dashes += 1
+					elif skills[1] == "leap" and not p.is_on_floor() and randf() < 0.01:
+						p.use_skill(1)
+					await _tell()
+					most = maxf(most, p.global_position.y)
+			check(dashes > (30 if quick else 14) and most > 18.0, "%d dashes, up to %.1f m" % [dashes, most])
+			await _clean("dash after dash with %s%s" % [skills[1], ", three times as fast" if quick else ""])
+
+
+# The Custom rules that change how fast, how high and how hard everybody falls.
+func _rules() -> void:
+	for e: Array in [["low gravity, everything high and fast", {"gravity": 0.4, "angel_jump": 2.0, "demon_jump": 2.0, "leap_jump": 1.6, "angel_speed": 1.8, "demon_speed": 1.8, "dash_speed": 2.0, "fly_rise": 2.0, "fly_drain": 0.25}],
+			["low gravity alone", {"gravity": 0.4}], ["heavy and slow", {"gravity": 2.0, "angel_jump": 0.5, "demon_jump": 0.5, "angel_speed": 0.5, "demon_speed": 0.5, "dash_speed": 0.5}]]:
+		_map([{"type": "block", "pos": [0, 2, 0], "size": [6, 4, 6]}, {"type": "block", "pos": [9, 1, 0], "size": [6, 2, 6]}, {"type": "bouncy", "pos": [-9, 0.05, 0]}])
+		main.GameRules.current = main.GameRules.clean(e[1])
+		var goals := [Vector3(0, 0, 0), Vector3(9, 0, 0), Vector3(-9, 0, 0), Vector3(-9, 0, 9), Vector3(9, 0, 9), Vector3(16, 0, -16), Vector3(-16, 0, -16)]
+		for w: Array in [LEAPER, JUMPER, FLYER, WALKER]:
+			await _round(w[0])
+			main.GameRules.current = main.GameRules.clean(e[1])
+			_watch(w[0], w[1])
+			_put(Vector3(0, 0.05, 6))
+			await _roam(goals, 30.0)
+			await _clean("%s, %s with %s" % [e[0], w[0], w[1][1]])
+	main.GameRules.current = main.GameRules.clean({})
+
+
+# The host puts them somewhere (a Teleport): it knows of it first, words from the old place are still on their way, and they run on at once.
+func _teleports() -> void:
+	_map([{"type": "block", "pos": [0, 2, 0], "size": [10, 4, 0.4]}, {"type": "block", "pos": [8, 1.5, 6], "size": [0.4, 3, 8]}])
+	for near: bool in [true, false]:      # (just over the wall, or far off)
+		await _round("demon")
+		_watch("demon", ["possess", "teleport"])
+		var p = main.player
+		_put(Vector3(0, 0.05, 3))
+		for go in 24:
+			var side := 1.0 if go % 2 == 1 else -1.0
+			var dest := Vector3(randf_range(-3, 3), 0.05, side * (1.2 if near else 12.0))
+			gap = [0.0, clock]      # (no hole just now: what the host says comes through)
+			hangs = [0.0, clock]
+			for i in 6:
+				p.test_input = {"dir": Vector2(0, side), "run": true}      # (on at the wall all the while)
+				await _tell()
+			for h in hosts:
+				h._place(h.peers[7], dest)
+				h._landed(h.peers[7])
+			for i in 9:
+				await _tell()
+			p.teleport_to(dest)
+			last = dest
+			var way := Vector2.from_angle(randf() * TAU)
+			for i in 100:
+				p.test_input = {"dir": way if i % 50 < 40 else -way, "run": true, "jump": i % 45 < 3}
+				await _tell()
+		await _clean("put %s by the host" % ("just across a wall" if near else "far off"))
+
+
+# Wherever on the maps one can stand lower than the land about it (graves, ditches, basins).
+func _low() -> void:
+	for m: String in Array(DirAccess.get_files_at("res://maps")).filter(func(f): return f.ends_with(".json")).map(func(f): return f.get_basename()):
+		main.load_map(MapData.load_file("res://maps/%s.json" % m))
+		await _round("demon")
+		_watch("demon", ["possess", "teleport"])
+		var spots := low_spots(0.3)
+		var least := 0.0
+		for q: Vector3 in spots:
+			least = minf(least, q.y - main.terrain_height(Vector2(q.x, q.z)))
+		spots.shuffle()
+		for q: Vector3 in spots.slice(0, 12):
+			_put(q + Vector3.UP * 0.02, "" if randf() < 0.4 else ["crate", "apple", "barrel"].pick_random())
+			for i in 150:
+				main.player.test_input = {"dir": Vector2.from_angle(int(i / 40) * 1.7), "run": i % 80 > 40, "jump": i % 45 < 3}
+				await _tell()
+		await _clean("%s: %d low spots, the lowest %.2f m under the land" % [m, spots.size(), least])
