@@ -214,7 +214,7 @@ func _claims() -> void:
 	B("lf_counter", 0, 15.7, 180)
 	k.take(0, 15.7, 7.4, 1.4, 0.0, "the counter")
 	B("power_button_bell", -1.55, 15.6, 180, {"y": 1.1})        # "Ring for service." It rings. Nobody comes.
-	k.b("lf_rack", -6.6, 23.0, 0, {"look": 3, "size": [snappedf(4.32 / 13.0, 0.0001), 1.0, 1.0], "pad": 0.05})
+	k.b("lf_rack", -6.6, 23.0, 0, {"look": 4, "size": [snappedf(4.32 / 13.0, 0.0001), 1.0, 1.0], "pad": 0.05})
 	k.b("lf_rack", 6.6, 23.0, 0, {"look": 0, "size": [snappedf(4.32 / 13.0, 0.0001), 1.0, 1.0], "pad": 0.05})
 	k.starts(Vector2(2.0, 20.0), Vector2(21.0, -10.6))
 
@@ -291,7 +291,7 @@ const SORT := 0.8                # on a folding table
 # An id may carry "*1.2" (a scale) and "@90" (turned).
 const YOUTH_RACKS := [[-18.5, -3.2, 0, 0, 13.0], [-18.5, 1.8, 0, 2, 13.0], [-18.5, 6.8, 0, 1, 13.0]]
 const FIGHT_RACKS := [[14.6, 3.0, 90, 1, 13.0], [19.6, 3.0, 90, 0, 13.0], [24.6, 3.0, 90, 2, 13.0]]
-const CLAIM_RACKS := [[-6.6, 23.0, 0, 3, 4.32], [6.6, 23.0, 0, 0, 4.32]]
+const CLAIM_RACKS := [[-6.6, 23.0, 0, 4, 4.32], [6.6, 23.0, 0, 0, 4.32]]
 
 func shelf(rack: Array, level: int, bay: int, side: int, ids: Array) -> void:
 	var w: float = rack[4]

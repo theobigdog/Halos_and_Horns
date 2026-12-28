@@ -64,6 +64,20 @@ const BODY := {
 	rough = mix(0.62, 0.8, al);
 	spec = 0.22;
 """,
+	# Old brown board, or paper pasted on it: u along its flutes, v across them. Alpha: 1 whole, 0 rubbed pale at an edge.
+	"lf_card": """
+	vec2 q = vec2(u, v) + sd * 7.0;
+	float big = fb2(q * 5.0);
+	float flute = cos(v * 1496.0);
+	float fiber = n2(q * vec2(70.0, 260.0));
+	float speck = smoothstep(0.86, 0.96, n2(q * vec2(120.0, 190.0) + 20.0));
+	col *= 0.86 + 0.24 * big + 0.035 * flute * seen(238.0, far) + 0.1 * (fiber - 0.5) * seen(260.0, far) - 0.12 * speck * seen(190.0, far);
+	float bare = (1.0 - al) * smoothstep(0.3, 0.75, n2(q * 43.0) * 0.7 + (1.0 - al) * 0.45);
+	col = mix(col, vec3(0.75, 0.6, 0.42) * (0.88 + 0.2 * fiber), bare * 0.7);
+	nn = tip(nn, VERTEX, UV, vec2(0.0, sin(v * 1496.0) * 0.12) * seen(238.0, far));
+	rough = 0.92;
+	spec = 0.14;
+""",
 	# A lit bulb.
 	"lf_bulb": """
 	glow = col * 1.7;
