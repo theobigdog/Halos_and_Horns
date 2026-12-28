@@ -147,6 +147,9 @@ float lit(float t, float u) {
 	float bad = smoothstep(7.7, 8.2, t) * step(t, POP);
 	return on * (1.0 - bad * step(0.62, rnd(ivec3(int(t * 14.0), 2, 5))));
 }
+// how high the plug flies when it is thrown out, and the socket when it hops out of the way
+float flung(float t) { float x = t - POP; return x > 0.0 ? 0.11 * exp(-2.4 * x) * sin(min(x * 3.6, 3.14159)) : 0.0; }
+float hop(float t) { return 0.05 * bumpy(t, 1.2, 0.16, 0.34) + 0.06 * bumpy(t, 2.6, 0.16, 0.36); }
 // where the cable is: x out from the ring, y up, z its angle
 vec3 wire(float t, float u) {
 	float g = gap(t);
@@ -158,6 +161,7 @@ vec3 wire(float t, float u) {
 	float a = mix(from, to, u);
 	float y = 0.017 * sin(u * 17.0 + t * 8.0) * env * loose * bunch;
 	float o = 0.008 * sin(u * 11.0 + t * 6.0 + 1.0) * env * loose * bunch;
+	y += flung(t) * exp(-u * u * 90.0) + hop(t) * exp(-(1.0 - u) * (1.0 - u) * 90.0);
 	// a shiver when it is overloaded
 	y += 0.004 * sin(u * 60.0 + t * 90.0) * smoothstep(7.7, POP, t) * step(t, POP);
 	return vec3(o, y, a);
@@ -214,13 +218,12 @@ void vertex() {
 		vec3 v = VERTEX * 1.18;
 		v.x *= 1.0 + 0.28 * bumpy(t, 1.05, 0.15, 0.3) + 0.28 * bumpy(t, 2.45, 0.15, 0.3) + 0.35 * bumpy(t, 4.6, 0.12, 0.1) - 0.3 * hit;
 		v.yz *= 1.0 + 0.22 * hit + 0.12 * bad * abs(sin(t * 20.0));
-		vec3 off = vec3(0.0, run * 0.014 * abs(sin(t * 6.5)) + (x > 0.0 ? 0.11 * exp(-2.4 * x) * sin(min(x * 3.6, 3.14159)) : 0.0), 0.0);
+		vec3 off = vec3(0.0, run * 0.014 * abs(sin(t * 6.5)) + flung(t), 0.0);
 		off.y += 0.005 * bad * sin(t * 80.0);
 		set_down(VERTEX, NORMAL, v, NORMAL, q - g, off, tip, tumble, 0.0);
 	} else if (pt < 2.5) {
 		// the socket: looks back at it and hops out of its way
 		on = lit(t, 1.0);
-		float hop = 0.05 * bumpy(t, 1.2, 0.16, 0.34) + 0.06 * bumpy(t, 2.6, 0.16, 0.36);
 		float jog = free_ * 0.012 * abs(sin(t * 8.0 + 1.0)) * (1.0 - smoothstep(3.6, 3.8, t) * step(t, CLICK));
 		vec3 v = VERTEX * 1.25;
 		// (it stretches tall with fright, and wags while it teases)
@@ -228,7 +231,7 @@ void vertex() {
 		v.y *= 1.0 + 0.22 * fright + 0.18 * hit;
 		v.z *= 1.0 - 0.12 * fright + 0.18 * hit;
 		float wag = 0.4 * sin(t * 14.0) * smoothstep(3.6, 3.8, t) * step(t, 4.45);
-		set_down(VERTEX, NORMAL, v, NORMAL, q, vec3(0.0, hop + jog + 0.005 * bad * sin(t * 80.0 + 1.0), 0.0), 0.1 * free_ * sin(t * 8.0), wag, 0.75 * smoothstep(0.1, 0.5, g));
+		set_down(VERTEX, NORMAL, v, NORMAL, q, vec3(0.0, hop(t) + jog + 0.005 * bad * sin(t * 80.0 + 1.0), 0.0), 0.1 * free_ * sin(t * 8.0), wag, 0.75 * smoothstep(0.1, 0.5, g));
 	} else if (pt < 3.5) {
 		float u = UV2.x;
 		vec3 w = wire(t, u);
