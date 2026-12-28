@@ -19,6 +19,7 @@ const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 uniform float rough_base = 0.8;
+uniform float old = 0.0;  // 1: a house's timbers, hewn, dried out and weathered (UV, UV2.x: half the board, across, through, along). 0: a prop's wood
 varying vec3 g;           // x across the board, y along it, z through it (metres)
 varying flat float bd;    // which board (flat: the dice below must not see it rounded differently from pixel to pixel)
 NOISE
@@ -67,10 +68,45 @@ void fragment() {
 	float nz = n3(g * vec3(60.0, 23.0, 60.0) + bd) * 0.6 + n3(g * 130.0 + bd) * 0.4;
 	float rub = smoothstep(0.55, 1.0, e * 0.95 + (nz - 0.5) * 0.7) * step(0.02, e);
 	col = mix(col, min(COLOR.rgb * vec3(1.2, 1.22, 1.22) + 0.045, vec3(1.0)) * (0.88 + 0.2 * fib), rub * 0.6);
+	float hewn = 0.0;
+	float split = 0.0;
+	if (old > 0.0) {
+		vec3 in3 = vec3(UV.x, UV2.x, UV.y) - abs(g);
+		float edge = max(min(in3.x, in3.y), min(max(in3.x, in3.y), in3.z));       // (the middle one of the three: how far to the nearest arris)
+		float a = mix(g.x, g.z, step(abs(fn.z), abs(fn.x)));                       // across this face, whichever it is
+		float side = step(abs(fn.z), abs(fn.x)) * 31.0;
+		// streaks that carry across a street, and the gray that weather leaves
+		float st1 = n3(vec3(a * 19.0, g.y * 0.8, bd + side));
+		float st2 = n3(vec3(a * 48.0, g.y * 1.7, bd + side + 9.0));
+		col *= mix(0.8 + 0.27 * st1 + 0.16 * (st2 - 0.5), 1.0, endg);
+		float gray = smoothstep(0.35, 0.8, n3(vec3(a * 9.0, g.y * 1.1, bd + 5.0))) * 0.42;
+		col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.06, 1.02, 0.96), gray);
+		// drying checks: lens-shaped splits running with the grain, in lanes 4.5 cm apart
+		float ln = a / 0.045 + bd * 3.0 + side;
+		float lane = floor(ln);
+		float cut = g.y / 0.7 + h3(vec3(lane, bd, 8.0));
+		float has = h3(vec3(lane, floor(cut), bd + 2.0));
+		float t = (fract(cut) - 0.5) / (0.16 + 0.3 * h3(vec3(lane, floor(cut), bd + 4.0)));
+		float lx = (fract(ln) - 0.5) * 0.045 + (n3(vec3(g.y * 7.0, lane, bd)) - 0.5) * 0.013;
+		float w = 0.0021 * max(1.0 - t * t, 0.0) * step(0.52, has);
+		split = (1.0 - smoothstep(w, w + max(wc, 0.0007), abs(lx))) * min(1.0, w * 2.5 / wc) * step(0.0001, w);
+		// and from the heart out across a sawn end
+		float turn = atan(q.y, q.x) * 1.432 + n3(vec3(length(q) * 60.0, bd, 1.0)) * 0.5;
+		float ray = abs(fract(turn) - 0.5) * length(q) * 0.7;
+		float open = 0.0016 * step(0.45, h3(vec3(floor(turn), bd, 3.0)));
+		split = mix(split, (1.0 - smoothstep(open, open + max(wc, 0.0006), ray)) * step(0.0001, open), endg);
+		col *= 1.15 - 0.82 * split;   // (the streaks and the gray take that much: it stays the color it was given)
+		// ends drink water: darker toward them; arrises worn round and pale
+		col *= 1.0 - 0.2 * smoothstep(0.16, 0.0, in3.y) * (1.0 - endg);
+		float worn = smoothstep(0.02, 0.0, edge + (nz - 0.42) * 0.03);
+		col = mix(col, min(COLOR.rgb * vec3(1.26, 1.24, 1.2) + 0.03, vec3(1.0)) * (0.86 + 0.24 * fib), worn * 0.6);
+		// the adze's shallow scallops along it
+		hewn = (n3(vec3(a * 8.0, g.y * 6.5 + a * 3.0, bd + side)) * 0.0034 + n3(vec3(a * 21.0, g.y * 2.0, bd + side)) * 0.0011) * (1.0 - smoothstep(0.02, 0.06, wc));
+	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	ROUGHNESS = clamp(rough_base + 0.08 * (big - 0.5) + 0.1 * por - 0.06 * late + 0.06 * rub, 0.05, 1.0);
 	SPECULAR = 0.35;
-	float hh = (late * 0.00016 - por * 0.00022 + str * 0.00022) * seen(190.0, wc) + fib * 0.00006;
+	float hh = (late * 0.00016 - por * 0.00022 + str * 0.00022) * seen(190.0, wc) + fib * 0.00006 + hewn - 0.0016 * split * seen(190.0, wc);
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 r1 = cross(dy, NORMAL);
@@ -88,14 +124,25 @@ static var _mats := {}
 
 static func material(rough := 0.8) -> ShaderMaterial:
 	if not _mats.has(rough):
-		if _shader == null:
-			_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("NOISE", FS.NOISE))
-		var m := ShaderMaterial.new()
-		m.shader = _shader
-		m.set_shader_parameter("rough_base", rough)
-		m.set_meta("vc", true)   # (a burning one keeps its color: effects.gd _dissolve_mat)
-		_mats[rough] = m
+		_mats[rough] = _new(rough)
 	return _mats[rough]
+
+
+static func _new(rough: float) -> ShaderMaterial:
+	if _shader == null:
+		_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("NOISE", FS.NOISE))
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("rough_base", rough)
+	m.set_meta("vc", true)   # (a burning one keeps its color: effects.gd _dissolve_mat)
+	return m
+
+
+# The same wood as a house's old timbers (`old` in the shader): for boards that say how big they are (cloud_house_skin.gd plank()). Whoever asks keeps it.
+static func timbers(rough := 0.84) -> ShaderMaterial:
+	var m := _new(rough)
+	m.set_shader_parameter("old", 1.0)
+	return m
 
 
 # The same mesh, every corner told its place in its own board. (Its first surface is the wood: one bucket, one mesh.)

@@ -226,7 +226,9 @@ func _swell(p: Vector3, s: float, sc: float) -> float:
 
 
 # Packs billows over the skin: big ones first, smaller ones into the room that is left. Returns [middle, radius, melt].
-func _billows(f: Field, lobes: Array, rng: RandomNumberGenerator, big: float, small: float, tries: int, tight: float, tall: float, sc: float, fine: bool) -> Array:
+# care (cloud_foot_bake.gd's; none: as the clouds of Cloud Nine have it): "flat" the most one may stand out where somebody could stand, "flank"
+# the most elsewhere, "low" how far down they go (metres).
+func _billows(f: Field, lobes: Array, rng: RandomNumberGenerator, big: float, small: float, tries: int, tight: float, tall: float, sc: float, fine: bool, care := {}) -> Array:
 	var got := []    # [spot, radius]
 	var out := []
 	for i in tries:
@@ -251,7 +253,7 @@ func _billows(f: Field, lobes: Array, rng: RandomNumberGenerator, big: float, sm
 			continue
 		var n := f.out(p, r * 0.5)
 		var foot := p.y / sc
-		if foot < (0.45 if fine else 0.22) or n.y < -0.35:
+		if p.y < float(care["low"]) or n.y < -0.7 if not care.is_empty() else foot < (0.45 if fine else 0.22) or n.y < -0.35:
 			continue
 		if fine:
 			# (they crowd on the crowns and shoulders, and leave the flanks and the hollows between smoother)
@@ -267,51 +269,21 @@ func _billows(f: Field, lobes: Array, rng: RandomNumberGenerator, big: float, sm
 			continue
 		got.append([p, r])
 		var flat := _smooth(0.48, 0.78, n.y)   # (where somebody could stand they stay low, so feet and solids agree)
-		var up := lerpf(tall * r, minf(tall * 0.62 * r, 0.06 if fine else 0.13), flat) * rng.randf_range(0.8, 1.15)
+		var up := lerpf(tall * r, minf(tall * 0.62 * r, float(care.get("flat", 0.06 if fine else 0.13))), flat) * rng.randf_range(0.8, 1.15)
 		up *= lerpf(0.55, 1.0, _smooth(0.2, 1.0, foot))
 		var melt := lerpf(0.34, 0.08, _smooth(0.25, 1.1, foot)) * r
+		if not care.is_empty():
+			up = minf(tall * r, lerpf(float(care["flank"]), float(care["flat"]), flat)) * rng.randf_range(0.7, 1.2)
+			melt = 0.10 * r
 		out.append([p + n * (up - r), r, melt])
 	return out
 
 
-func _sculpt(name: String, kind: String, s: Dictionary) -> void:
-	var t0 := Time.get_ticks_msec()
-	var spec: Dictionary = KINDS[kind]
+# What each corner of the skin `vs` knows (and each is moved onto the skin): which way it looks, [how open, how deep in a fold, how thin, how
+# round], which way it sees most sky, how far its outline may be frayed. spec: "sc", "step", "soft" as in KINDS.
+func _corners(f: Field, vs: PackedVector3Array, spec: Dictionary) -> Array:
 	var sc: float = spec["sc"]
 	var step: float = spec["step"]
-	var lobes: Array = s["lobes"]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = s["seed"]
-	var lo := Vector3.ONE * 99.0
-	var hi := -lo
-	for l: Array in lobes:
-		lo = lo.min(l[0] - l[1])
-		hi = hi.max(l[0] + l[1])
-	lo.y = 0.0
-	var f := Field.new(lo - Vector3.ONE * 0.8 * sc, hi + Vector3.ONE * 0.8 * sc, step)
-	for l: Array in lobes:
-		f.add(l[0], l[1], 0.22 * sc, true)
-	var some := 0
-	for pass_: Array in [[0.74, 0.36, 1600, 0.58, spec["tall"], false], [spec["fine"][0], spec["fine"][1], 6000, 0.56, 0.62, true]]:
-		var bs := _billows(f, lobes, rng, pass_[0] * sc, pass_[1] * sc, pass_[2], pass_[3], pass_[4], sc, pass_[5])
-		for b: Array in bs:
-			f.add(b[0], Vector3.ONE * float(b[1]), b[2])
-		some += bs.size()
-	f.cut_foot(0.24 * sc)
-
-	var raw := f.skin()
-	var st := SurfaceTool.new()
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = raw[0]
-	arr[Mesh.ARRAY_INDEX] = raw[1]
-	st.create_from_arrays(arr)
-	var ids := st.generate_lod(1.0, int(spec["tris"]) * 3)
-	var slim := _pack(raw[0], ids)
-	var vs: PackedVector3Array = slim[0]
-	ids = slim[1]
-
-	# what each corner knows
 	var ns := PackedVector3Array()
 	var cols := PackedColorArray()
 	var uvs := PackedVector2Array()
@@ -360,6 +332,52 @@ func _sculpt(name: String, kind: String, s: Dictionary) -> void:
 		cols.append(Color(open, clampf(fold * 1.6, 0.0, 1.0), thin, clampf(lap * 0.5 * sc / 8.0, 0.0, 1.0)))   # (a: one over how round it is, eighths, at a bank's size)
 		uvs.append(_oct(bent))
 		frays.append(Vector2(_fray(f, p, n, sc), 0.0))
+	return [ns, cols, uvs, frays, vs]
+
+
+func _sculpt(name: String, kind: String, s: Dictionary) -> void:
+	var t0 := Time.get_ticks_msec()
+	var spec: Dictionary = KINDS[kind]
+	var sc: float = spec["sc"]
+	var step: float = spec["step"]
+	var lobes: Array = s["lobes"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = s["seed"]
+	var lo := Vector3.ONE * 99.0
+	var hi := -lo
+	for l: Array in lobes:
+		lo = lo.min(l[0] - l[1])
+		hi = hi.max(l[0] + l[1])
+	lo.y = 0.0
+	var f := Field.new(lo - Vector3.ONE * 0.8 * sc, hi + Vector3.ONE * 0.8 * sc, step)
+	for l: Array in lobes:
+		f.add(l[0], l[1], 0.22 * sc, true)
+	var some := 0
+	for pass_: Array in [[0.74, 0.36, 1600, 0.58, spec["tall"], false], [spec["fine"][0], spec["fine"][1], 6000, 0.56, 0.62, true]]:
+		var bs := _billows(f, lobes, rng, pass_[0] * sc, pass_[1] * sc, pass_[2], pass_[3], pass_[4], sc, pass_[5])
+		for b: Array in bs:
+			f.add(b[0], Vector3.ONE * float(b[1]), b[2])
+		some += bs.size()
+	f.cut_foot(0.24 * sc)
+
+	var raw := f.skin()
+	var st := SurfaceTool.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = raw[0]
+	arr[Mesh.ARRAY_INDEX] = raw[1]
+	st.create_from_arrays(arr)
+	var ids := st.generate_lod(1.0, int(spec["tris"]) * 3)
+	var slim := _pack(raw[0], ids)
+	var vs: PackedVector3Array = slim[0]
+	ids = slim[1]
+
+	var known := _corners(f, vs, spec)
+	var ns: PackedVector3Array = known[0]
+	var cols: PackedColorArray = known[1]
+	var uvs: PackedVector2Array = known[2]
+	var frays: PackedVector2Array = known[3]
+	vs = known[4]
 
 	# to its exact size, standing on y 0
 	var a := AABB(vs[0], Vector3.ZERO)

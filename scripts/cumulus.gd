@@ -45,6 +45,7 @@ uniform vec3 in_open;
 uniform vec3 in_fold;
 uniform vec3 edge;
 uniform float gild = 0.45;
+uniform float drift = 0.0;       // 1: its small billows roll over very slowly (a whole number of times in the hour after which TIME starts again)
 varying vec3 q;                 // places are the piece's own, so scaling one scales its billows too
 varying vec3 on;
 varying vec3 sky_way;
@@ -74,9 +75,10 @@ void vertex() {
 
 void fragment() {
 	// billows too small for the shape: middling ones, little ones on them, and a fine grain close by
-	vec4 a = texture(puffs, q / 1.05 + 0.13);
-	vec4 b = texture(puffs, q.zxy / 0.41 + 0.37);
-	vec4 c = texture(puffs, q.yzx / 0.115 + 0.71);
+	float hour = drift * TIME / 3600.0;
+	vec4 a = texture(puffs, q / 1.05 + 0.13 - hour * vec3(5.0, 14.0, 3.0));
+	vec4 b = texture(puffs, q.zxy / 0.41 + 0.37 - hour * vec3(6.0, 11.0, 24.0));
+	vec4 c = texture(puffs, q.yzx / 0.115 + 0.71 - hour * vec3(48.0, 12.0, 20.0));
 	float crown = smoothstep(0.05, 0.55, high);
 	vec3 n0 = normalize(on);
 	vec3 g = (a.rgb * 2.0 - 1.0) * 0.42 * (0.4 + 0.6 * crown) + (b.gbr * 2.0 - 1.0) * (0.26 + 0.12 * crown) + (c.brg * 2.0 - 1.0) * 0.13;
@@ -163,12 +165,35 @@ static func _baked(what: String) -> Variant:
 
 
 static func _material(kind: String, look: int) -> ShaderMaterial:
-	var key := "%s_%d" % [kind, look]
+	return cloth("%s_%d" % [kind, look], BILLOW[kind], (SIZES[kind] as Vector3).y, COLORS[look])
+
+
+# The same cloud stuff for another cloud (cloud_houses.gd's): how big its billows are, how tall it stands, its light (as in COLORS), 1 if it drifts.
+# Its skin carries what this shader reads: tools/cumulus_bake.gd `_corners`.
+static func cloth(key: String, billow: float, tall: float, c: Dictionary, drift := 0.0) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if _shader == null:
 		CloudBank.globals()
 		_shader = load("res://scripts/shader_ahead.gd").of(SHADER)
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("puffs", billows())
+	m.set_shader_parameter("billow", billow)
+	m.set_shader_parameter("tall", tall)
+	m.set_shader_parameter("drift", drift)
+	m.set_shader_parameter("in_sun", c["sun"])
+	m.set_shader_parameter("in_open", c["open"])
+	m.set_shader_parameter("in_fold", c["fold"])
+	m.set_shader_parameter("edge", c["edge"])
+	m.set_shader_parameter("gild", c["gild"])
+	_mats[key] = m
+	return m
+
+
+# The small tiling 3-D picture of billows: rgb which way each looks, a how high it stands.
+static func billows() -> ImageTexture3D:
+	if _puffs == null:
 		var pic: Dictionary = _baked("picture")
 		var slices: Array[Image] = []
 		var n: int = pic["n"]
@@ -180,19 +205,7 @@ static func _material(kind: String, look: int) -> ShaderMaterial:
 			n /= 2
 		_puffs = ImageTexture3D.new()
 		_puffs.create(Image.FORMAT_RGBA8, pic["n"], pic["n"], pic["n"], true, slices)
-	var m := ShaderMaterial.new()
-	m.shader = _shader
-	var c: Dictionary = COLORS[look]
-	m.set_shader_parameter("puffs", _puffs)
-	m.set_shader_parameter("billow", BILLOW[kind])
-	m.set_shader_parameter("tall", (SIZES[kind] as Vector3).y)
-	m.set_shader_parameter("in_sun", c["sun"])
-	m.set_shader_parameter("in_open", c["open"])
-	m.set_shader_parameter("in_fold", c["fold"])
-	m.set_shader_parameter("edge", c["edge"])
-	m.set_shader_parameter("gild", c["gild"])
-	_mats[key] = m
-	return m
+	return _puffs
 
 
 static func make(kind: String, look := 0) -> Node3D:

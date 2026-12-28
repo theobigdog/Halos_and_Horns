@@ -1,7 +1,8 @@
 # Pictures of any walk-in or "building" kind under the game's own sky, light and graphics settings: several shots in one run. Hidden:
 #   tools\render_hidden.ps1 -s res://tools/building_view.gd '--' '--shots=street=cloud_villa#1:9,1.7,14>0,4,0@55;wall=cloud_villa:2,2.5,5.4>2,2.5,2.4@45|low' --out=new
 # A shot is name=kind#look:eye>target@field of view, then |low, |potato, |night, |dusk, |wait=N (frames before the picture), |up=1.5 (how high it stands).
-# Writes tools/previews/<out>_<shot>.png and prints each kind's triangles, shapes and the time its first build took.
+# |hide=Name takes out its nodes of that name. Writes tools/previews/<out>_<shot>.png and prints each kind's triangles, shapes, the time its
+# first build took, and what each picture costs the graphics card.
 extends SceneTree
 
 const Graphics = preload("res://scripts/graphics.gd")
@@ -43,6 +44,7 @@ func _go() -> void:
 	var cam: Camera3D
 	var stands := ""
 	var time := ""
+	var away := []
 	for s: String in str(args["shots"]).split(";", false):
 		var opt := s.split("|")
 		var name := opt[0].get_slice("=", 0)
@@ -61,6 +63,7 @@ func _go() -> void:
 			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			vp.own_world_3d = true
 			root.add_child(vp)
+			RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 			g = Graphics.new()
 			vp.add_child(g)
 			if "potato" in opt:
@@ -103,6 +106,12 @@ func _go() -> void:
 					HollowBuildings.size(kind), ms])
 		world.position.y = 0.0
 		var wait := 24
+		for n: Node3D in away:
+			if is_instance_valid(n):
+				n.show()
+		away = world.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return n.visible and ("hide=" + String(n.name)) in opt)
+		for n: Node3D in away:
+			n.hide()
 		for o: String in opt:
 			if o.begins_with("up="):
 				world.position.y = float(o.substr(3))
@@ -111,8 +120,13 @@ func _go() -> void:
 		cam.fov = float(rest.get_slice("@", 1)) if "@" in rest else 55.0
 		cam.position = _v3(eye)
 		cam.look_at(_v3(at))
+		var cost: Array[float] = []
 		for f in wait:
 			await process_frame
+			cost.append(RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()))
+		cost = cost.slice(cost.size() / 2)
+		cost.sort()
+		print("%s: %.2f ms on the card" % [name, cost[cost.size() / 2]])
 		var file := "res://tools/previews/%s_%s.png" % [args.get("out", "building"), name]
 		if vp.get_texture().get_image().save_png(file) != OK:
 			print("NOT SAVED ", file)
