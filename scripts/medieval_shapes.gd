@@ -38,7 +38,7 @@ static func build(id: String, k: Dictionary) -> void:
 		"med_workbench": _workbench(k)
 		"med_candles": _candles(k)
 		"med_banner": _banner(k)
-		"med_tankard": _tankard(k)
+		"med_tankard": load("res://scripts/ale_tankard.gd").build(k)   # (Dec 28)
 		"med_scarecrow": _scarecrow(k)
 		"med_churn": _churn(k)
 		"med_wheel": _wheel(k)
@@ -895,32 +895,6 @@ static func _banner(k: Dictionary) -> void:
 			var p3: Vector3 = mid[i] + t.cross(Vector3.BACK) * (j - 1.0) * (0.045 * pow(1.0 - float(i) / (m - 1), 0.8) + 0.0008)
 			var p := Vector2(p3.x * sx, p3.y)
 			return [lay.call(p), GOLD.lightened(0.1), p], Vector3.BACK, 0.5)
-
-
-static func _tankard(k: Dictionary) -> void:
-	var h := 0.5
-	var rad := func(v: float) -> float: return lerpf(0.215, 0.172, pow(v, 0.8))
-	_staves(k, Transform3D(), rad, h, 13, 0.02, OAK.lightened(0.08), 0.8, "x_wood", "", 3)
-	for y: Array in [[0.03, 0.085], [0.39, 0.435]]:
-		_turn(_s(k, "x_pewter"), Transform3D(), [[float(rad.call(y[0] / h)) - 0.014, y[0], Color(0.62, 0.63, 0.65, 0.5)], [float(rad.call(y[0] / h)) + 0.007, y[0] + 0.004], [float(rad.call(y[1] / h)) + 0.007, y[1] - 0.004], [float(rad.call(y[1] / h)) - 0.014, y[1]]], 32)
-		for i in 8:
-			var a := TAU * (i + 0.5) / 8.0
-			var d := Vector3(cos(a), 0, sin(a))
-			TS._rivet(_s(k, "x_pewter"), d * (float(rad.call((y[0] + y[1]) * 0.5 / h)) + 0.006) + Vector3(0, (y[0] + y[1]) * 0.5, 0), d, 0.009, Color(0.7, 0.71, 0.73, 0.5))
-	TS._loft(_s(k, "x_wood"), [[Vector3(0.18, 0.425, 0), 0.034, 0.022], [Vector3(0.25, 0.435, 0), 0.032, 0.022], [Vector3(0.325, 0.395, 0), 0.03, 0.021], [Vector3(0.345, 0.29, 0), 0.029, 0.02], [Vector3(0.32, 0.17, 0), 0.029, 0.02], [Vector3(0.26, 0.085, 0), 0.03, 0.02], [Vector3(0.2, 0.062, 0), 0.032, 0.02]], Vector3.BACK, OAK.darkened(0.08), 0.6, 4, 16)
-	_turn(_s(k, "x_moist"), Transform3D(), [[0.165, h * 0.82, Color(0.72, 0.42, 0.1, 0.8)], [0.0, h * 0.82]], 20)
-	# the head on it, one dribble over the side
-	k["@Foam"] = Vector3(0, h - 0.03, 0)
-	var foam := Color(0.97, 0.94, 0.85, 0.15)
-	FK.egg(_s(k, "x_moist", "Foam"), Vector3(0.156, 0.075, 0.156), foam, 10, 22, 0.1, func(d: Vector3) -> float: return 0.06 * sin(d.x * 9.0 + 1.0) * cos(d.z * 8.0) + 0.03 * sin(d.x * 21.0) * sin(d.z * 19.0))
-	for i in 9:
-		var a := TAU * i / 9.0 + 0.2
-		var r := 0.105 if i % 3 else 0.06
-		var s := 0.042 + 0.018 * _h(i, 0.2)
-		var at := Vector3(cos(a) * r, 0.032 + 0.02 * _h(i), sin(a) * r)
-		_blob(k, "x_moist", at, Vector3(s, s * 0.75, s), foam, "Foam")
-	_blob(k, "x_moist", Vector3(0.05, 0.032, 0.155), Vector3(0.042, 0.03, 0.035), foam, "Foam")
-	TS._loft(_s(k, "x_moist"), [[Vector3(0.05, h + 0.005, 0.166), 0.03, 0.016, foam], [Vector3(0.054, h - 0.05, 0.176), 0.026, 0.012], [Vector3(0.056, h - 0.115, 0.18), 0.02, 0.012], [Vector3(0.056, h - 0.17, 0.184), 0.023, 0.014], [Vector3(0.056, h - 0.19, 0.185), 0.012, 0.008]], Vector3.RIGHT, foam, 1.0, 3, 12)
 
 
 static func _blob(k: Dictionary, b: String, at: Vector3, r: Vector3, col: Color, part := "") -> void:

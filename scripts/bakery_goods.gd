@@ -541,8 +541,8 @@ static func stand(china: SurfaceTool, brass: SurfaceTool, at: Vector3, r: float,
 	P.lathe(brass, [[r * 1.021, h - 0.012, GOLD], [r * 1.035, h - 0.004], [r * 1.021, h + 0.0015]], at, 24)
 
 
-# A cake on its stand for the window: naked sponge layers with cream between (kind 0 vanilla and berries, 1
-# chocolate with a ganache drip and cherries), its top heaped with fruit.
+# A cake on its stand for the window: naked sponge layers with cream between (kind 0 vanilla, a sugar rose and dark berries, 1
+# chocolate with a ganache drip and truffles).
 static func stand_cake(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, kind: int) -> void:
 	stand(china, brass, at, 0.2, 0.2)
 	DG.layer_cake(food, Transform3D(Basis(Vector3.UP, 0.4 + kind), at + Vector3(0, 0.2, 0)), kind)
@@ -680,7 +680,7 @@ static func donut_stand(food: SurfaceTool, k: Dictionary, at: Vector3) -> void:
 # The cash register, made as a layer cake: the cash drawer a layer of sponge (a chocolate-bar handle), cream
 # between, the key deck a slope of pink fondant with macaron keys and an eclair for the long key, a ganache
 # readout box with the price flag popped up over it, the shop's name plate on its back, a candy-cane crank on
-# its side, a cherry on top, a roll of receipt paper. Its keys face -z (the clerk).
+# its side, a swirl of cream on top, a roll of receipt paper. Its keys face -z (the clerk).
 static func register(food: SurfaceTool, goods: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, c: Vector3, bas: Basis) -> void:
 	var xf := Transform3D(bas, c)
 	var sponge := _c(0.9, 0.68, 0.38, SPONGE)
@@ -750,9 +750,9 @@ static func register(food: SurfaceTool, goods: SurfaceTool, atlas: SurfaceTool, 
 	# the name plate on its back, to the customers
 	_box(paint, xf, Vector3(0, 0.258, zb + 0.004), Vector3(0.35, 0.165, 0.008), GOLD.darkened(0.1), GOLD.darkened(0.1), true)
 	_pic(atlas, xf * Vector3(0, 0.258, zb + 0.0085), bas * Vector3(0.165, 0, 0), bas * Vector3(0, 0.0785, 0), bas * Vector3.BACK, Rect2(768, 612, 256, 122))
-	# the cherry on top
-	_egg(food, xf, Vector3(0.11, 0.473, 0.13), Vector3(0.024, 0.023, 0.024), _c(0.72, 0.03, 0.08, GLOSS), 4, 9)
-	_tube(food, [xf * Vector3(0.11, 0.49, 0.13), xf * Vector3(0.115, 0.52, 0.125), xf * Vector3(0.13, 0.54, 0.12)], 0.0025, _c(0.35, 0.4, 0.15, MATT), 4)
+	# a swirl of cream on top, a gold sugar pearl on its tip
+	_rev(food, xf * Transform3D(Basis().scaled(Vector3(0.68, 0.95, 0.68)), Vector3(0.11, 0.4006, 0.13)), SWIRL_LO, 15, _c(0.98, 0.93, 0.85, ICING), func(i: int, j: int) -> float: return 1.0 + (0.13 * cos(TAU * 5.0 * j / 15.0) if i > 0 and i < SWIRL_LO.size() - 1 else 0.0), 0.42)
+	_egg(food, xf, Vector3(0.11, 0.519, 0.13), Vector3.ONE * 0.0075, _c(0.92, 0.75, 0.36, GLOSS), 2, 6)
 	# the crank: a candy cane on the right side, red and white
 	var hub := Vector3(x1 + 0.012, 0.25, 0.06)
 	P.into(food, Transform3D(bas * Basis(Vector3.FORWARD, PI * 0.5), xf * hub), func(t: SurfaceTool) -> void:

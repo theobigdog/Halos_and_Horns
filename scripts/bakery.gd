@@ -1368,7 +1368,7 @@ static func _window_goods(k: Dictionary, look: int) -> void:
 		BG.cake_box(_s(k, "paint"), _t(k, "atlas"), Vector3(5.25 + j * 0.01, SHOW_Y + j * 0.13, zc + 0.05), 0.36 - j * 0.04, 0.13, Color(STRIPE[look]))
 
 
-# The cake under the dome on the plinth: three tiers, piped borders, a strawberry on top.
+# The cake under the dome on the plinth: three tiers, piped borders, a sugar rose on top.
 static func _plinth(k: Dictionary) -> void:
 	var c := ISLAND + Vector3(0, 0.92 - FLOOR, 0)
 	var china := _s(k, "china")
@@ -1391,7 +1391,7 @@ static func brass_or(k: Dictionary) -> SurfaceTool:
 # The cash register (Ted, Dec 6: "shaped like a fun bakery item but clearly a register"): an old brass-age till
 # made as a layer cake. The cash drawer is the bottom layer of sponge (a chocolate-bar handle), the key deck a
 # slope of pink fondant with macaron keys in three rows, the tall back carries the pop-up price flag and the
-# name plate, a candy-cane crank on its side, a cherry on top, a roll of receipt paper.
+# name plate, a candy-cane crank on its side, a swirl of cream on top, a roll of receipt paper.
 static func _register(k: Dictionary) -> void:
 	var c := Vector3((CASE[1] - 1.9) * 0.5 - 0.02, 1.03, (CASE[2] + CASE[3]) * 0.5 - 0.12)
 	BG.register(_s(k, "food"), DG.tool(k), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
@@ -2149,7 +2149,7 @@ void fragment() {
 
 
 # The pictures: UV -1..1 over the canvas, a mat round it, the design by COLOR.r * 8 (0 cupcake, 1 donut, 2 layer cake,
-# 3 ice-cream cone, 4 macarons, 5 croissant, 6 strawberry tart, 7 pancakes). Flat, cheerful, original.
+# 3 ice-cream cone, 4 macarons, 5 croissant, 6 blueberry tart, 7 pancakes). Flat, cheerful, original.
 const ART := """
 shader_type spatial;
 render_mode diffuse_burley;
@@ -2177,7 +2177,8 @@ void fragment() {
 		float fr = min(min(sd_ell(p, vec2(0.0, -0.16), vec2(0.34, 0.12)), sd_ell(p, vec2(0.0, 0.02), vec2(0.26, 0.11))), sd_ell(p, vec2(0.0, 0.17), vec2(0.16, 0.1)));
 		col = mix(col, vec3(0.97, 0.62, 0.76), fill(fr, px));
 		col = mix(col, vec3(0.99, 0.82, 0.88), fill(fr + 0.05, px) * step(0.0, p.y + p.x * 0.4 - 0.05) * 0.5);
-		col = mix(col, vec3(0.82, 0.08, 0.14), fill(sd_circle(p, vec2(0.0, 0.33), 0.07), px));
+		vec2 wf = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * (p - vec2(0.08, 0.33));   // (a rolled wafer stuck in it)
+		col = mix(col, mix(vec3(0.90, 0.66, 0.36), vec3(0.45, 0.25, 0.14), step(0.62, fract((wf.y + wf.x * 0.6) * 11.0))), fill(sd_box(wf, vec2(0.0), vec2(0.035, 0.15)), px) * (1.0 - fill(fr, px)));
 		for (int i = 0; i < 9; i++) {
 			vec2 c = vec2(h21(vec2(float(i), 1.0)) - 0.5, h21(vec2(float(i), 2.0)) * 0.4 - 0.2) * vec2(0.5, 1.0);
 			col = mix(col, vec3(0.3, 0.7, 0.95) * (0.6 + 0.6 * h21(vec2(float(i), 3.0))), fill(sd_box(p, c, vec2(0.025, 0.008)), px) * fill(fr, px));
@@ -2201,7 +2202,7 @@ void fragment() {
 		vec3 lay = mix(vec3(0.45, 0.26, 0.14), vec3(0.98, 0.93, 0.84), step(0.72, layer));
 		col = mix(col, lay, fill(wedge, px));
 		col = mix(col, vec3(0.98, 0.93, 0.84), fill(max(wedge, -(r.y - 0.4)), px));
-		col = mix(col, vec3(0.82, 0.08, 0.14), fill(sd_circle(p, vec2(0.0, 0.33), 0.07), px));
+		col = mix(col, vec3(0.97, 0.62, 0.76), fill(min(sd_ell(p, vec2(0.0, 0.29), vec2(0.11, 0.06)), sd_ell(p, vec2(0.0, 0.35), vec2(0.06, 0.055))), px));   // (a pink rosette)
 		col = mix(col, vec3(0.97, 0.97, 0.98), fill(sd_ell(p, vec2(0.0, -0.24), vec2(0.42, 0.06)), px) * step(p.y, -0.22));
 	} else if (design == 3) {   // an ice-cream cone
 		vec2 r = p - vec2(0.0, -0.05);
@@ -2212,7 +2213,8 @@ void fragment() {
 		col = mix(col, waf, fill(cone, px));
 		col = mix(col, vec3(0.62, 0.88, 0.74), fill(sd_circle(p, vec2(0.0, 0.08), 0.21), px));
 		col = mix(col, vec3(0.97, 0.62, 0.76), fill(sd_circle(p, vec2(0.0, 0.32), 0.18), px));
-		col = mix(col, vec3(0.82, 0.08, 0.14), fill(sd_circle(p, vec2(0.04, 0.5), 0.05), px));
+		vec2 fl = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * (p - vec2(0.12, 0.5));   // (a flake of chocolate)
+		col = mix(col, mix(vec3(0.45, 0.25, 0.14), vec3(0.33, 0.17, 0.09), step(0.5, fract(fl.x * 30.0))), fill(sd_box(fl, vec2(0.0), vec2(0.04, 0.12)), px));
 	} else if (design == 4) {   // a stack of macarons
 		vec3 mc[4] = vec3[](vec3(0.97, 0.62, 0.76), vec3(0.62, 0.88, 0.74), vec3(0.8, 0.7, 0.95), vec3(0.98, 0.84, 0.35));
 		for (int i = 0; i < 4; i++) {
@@ -2228,7 +2230,7 @@ void fragment() {
 			float s = 0.16 - abs(t) * 0.07;
 			col = mix(col, mix(vec3(0.86, 0.56, 0.24), vec3(0.95, 0.75, 0.42), 0.5 + 0.5 * cos(float(i) * 1.3)), fill(sd_ell(p, c, vec2(s * 0.7, s)), px));
 		}
-	} else if (design == 6) {   // a strawberry tart
+	} else if (design == 6) {   // a blueberry tart
 		vec2 r = p - vec2(0.0, -0.08);
 		col = mix(col, vec3(0.97, 0.97, 0.98), fill(sd_ell(r, vec2(0.0, -0.1), vec2(0.46, 0.14)), px));
 		col = mix(col, vec3(0.8, 0.52, 0.24), fill(sd_ell(r, vec2(0.0, -0.06), vec2(0.4, 0.17)), px));
@@ -2241,10 +2243,10 @@ void fragment() {
 			float an = (i < 10 ? fi / 10.0 : (fi - 10.0) / 4.0 + 0.12) * 6.2832;
 			vec2 c = vec2(cos(an) * 0.25, sin(an) * 0.085) * ring + vec2(0.0, 0.01);
 			float b = sd_ell(r, c, vec2(0.05, 0.045));
-			vec3 berry = mix(vec3(0.62, 0.04, 0.08), vec3(0.92, 0.14, 0.16), smoothstep(-0.04, 0.03, r.y - c.y));
+			vec3 berry = mix(vec3(0.13, 0.12, 0.33), vec3(0.36, 0.40, 0.74), smoothstep(-0.04, 0.03, r.y - c.y));
 			col = mix(col, berry, fill(b, px));
-			col = mix(col, vec3(1.0, 0.8, 0.8), fill(sd_ell(r, c + vec2(-0.015, 0.015), vec2(0.012, 0.008)), px) * 0.8);
-			col = mix(col, vec3(0.98, 0.85, 0.35), fill(length(fract((r - c) * 55.0) - 0.5) - 0.12, 0.08) * fill(b + 0.01, px) * 0.7);
+			col = mix(col, vec3(0.86, 0.90, 1.0), fill(sd_ell(r, c + vec2(-0.015, 0.015), vec2(0.012, 0.008)), px) * 0.8);
+			col = mix(col, vec3(0.10, 0.09, 0.25), fill(abs(sd_ell(r, c + vec2(0.008, 0.002), vec2(0.016, 0.013))) - 0.003, px) * 0.8);   // (its crown)
 		}
 		col = mix(col, vec3(0.3, 0.62, 0.3), fill(sd_ell(r, vec2(0.04, 0.1), vec2(0.05, 0.022)), px));
 	} else {                    // a stack of pancakes, butter and syrup

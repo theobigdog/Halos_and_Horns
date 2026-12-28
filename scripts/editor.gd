@@ -51,6 +51,7 @@ const Portal = preload("res://scripts/portal.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const Characters = preload("res://scripts/characters.gd")
 const HornCrowns = preload("res://scripts/horn_crowns.gd")
+const Fronts = preload("res://scripts/piece_fronts.gd")
 
 const PIECES := [
 	["block", "Block"], ["cylinder", "Cylinder"],   # (old maps only: not in the palette since Ted's Nov 26 notes)
@@ -174,6 +175,10 @@ var _bend_id := ""             # ...and, for a lava moat, the corner piece at th
 const CORNER_ANGLE := 30.0     # swing the mouse further off the row than this (degrees) to turn a corner
 var _tab_balls := []           # the pull tabs you see             # ...from the far end (1) or the near end (-1)
 var place_yaw := 0.0           # degrees: how the next placed piece is turned (Shift + wheel)
+var _plain_yaw := 0.0          # ...the turn the walls and floors were left at, while a thing with a front is being placed
+var _armed := ""               # ...the kind picked last
+var _wall := Vector3.ZERO      # placing what hangs on a wall (piece_fronts.gd): the way the wall under the mouse faces, if it is one
+var _hang_back := {}           # ...its kind -> how far its back is behind its middle
 
 # Building together online
 const BUILDER_COLORS := [Color(0.3, 0.8, 1.0), Color(1.0, 0.45, 0.8), Color(0.5, 1.0, 0.4), Color(1.0, 0.6, 0.2),
@@ -1216,8 +1221,11 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 		p["size"] = [2.0, 3.0, 2.0]
 		p["pos"][1] = at.y + 1.5
 		p["color"] = "#8c8c99"
-	if p["type"] in ROTATES and place_yaw != 0.0:
-		p["rot"] = [0.0, place_yaw, 0.0]
+	var yaw := place_yaw
+	if Fronts.has(kind):   # (its front to the builder, or its back to the wall)
+		yaw = wrapf(yaw + Fronts.turn(kind, camera.global_basis, _wall), -180.0, 180.0)
+	if p["type"] in ROTATES and yaw != 0.0:
+		p["rot"] = [0.0, yaw, 0.0]
 	if kind == _sticker_rows.KIND:
 		p["rot"] = _sticker_rows.rot(place_yaw)
 	return p
@@ -1760,6 +1768,7 @@ func _is_piece(n) -> bool:
 
 # Where a click lands: on top of whatever's under the mouse, or the ground plane.
 func _place_point(screen_pos: Vector2) -> Vector3:
+	_wall = Vector3.ZERO
 	if placing == _sticker_rows.KIND:   # (flat on what one sees there: Dec 27)
 		return _sticker_rows.spot(self, camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos))
 	var hit := _ray_hit(screen_pos)
@@ -1774,7 +1783,21 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 	if _snap_on():
 		p.x = snappedf(p.x, grid)
 		p.z = snappedf(p.z, grid)
+	if not hit.is_empty() and Fronts.hangs(placing):
+		_wall = Fronts.wall(hit["normal"])
+		if _wall != Vector3.ZERO:   # (its back on the wall, wherever the grid is)
+			p += _wall * (_wall.dot(hit["position"] - p) + _back_of(placing))
 	return p
+
+
+# How far a thing that hangs on a wall has its back behind its middle (measured on one, once).
+func _back_of(kind: String) -> float:
+	if not _hang_back.has(kind):
+		var n := _make_node(_new_piece(kind, Vector3.ZERO), -1)
+		_boxes.erase(-1)
+		_hang_back[kind] = Fronts.depth_behind(n)
+		n.free()
+	return _hang_back[kind]
 
 
 # What hangs by its top (town_props.gd BY_ITS_TOP: the beehive on a stem) goes with it against the underside of a branch, a beam
@@ -6925,6 +6948,14 @@ func settle_selected() -> void:
 func _arm(kind: String) -> void:
 	_end_drag(true)
 	placing = kind
+	if Fronts.has(kind):   # (it starts out facing the builder; the turn the walls were left at waits for the next wall)
+		if not Fronts.has(_armed):
+			_plain_yaw = place_yaw
+		if kind != _armed:
+			place_yaw = 0.0
+	elif Fronts.has(_armed):
+		place_yaw = _plain_yaw
+	_armed = kind
 	var label := kind
 	for p in PIECES:
 		if p[0] == kind:

@@ -3271,7 +3271,7 @@ void fragment() {
 	// (135 to 139: home and bakery things, finish2_b17.gd. The whole part of UV2.y is a kind, the rest its seed)
 	float kind = floor(UV2.y + 0.0005);
 	float s17 = fract(UV2.y + 0.0005) * 57.0;
-	if (mode == 135) {                     // from the oven and the piping bag. 0 flaky crust, 1 buttercream, 2 fondant, 3 a cupcake's paper, 4 a cake's top, 5 a glazed cherry, 6 a sprinkle
+	if (mode == 135) {                     // from the oven and the piping bag. 0 flaky crust, 1 buttercream, 2 fondant, 3 a cupcake's paper, 4 a cake's top, 5 a rolled wafer, 6 a sprinkle
 		float a1 = n3(lp * 27.0 + s17);
 		float a2 = mix(0.5, n3(lp * 95.0 + s17), seen(95.0, w));
 		float a3 = mix(0.5, n3(lp * 330.0 + s17), seen(330.0, w));
@@ -3355,18 +3355,19 @@ void fragment() {
 			spec = 0.3;
 			hh = -hole * 0.0013 * (0.3 + 0.7 * split) - split * 0.0024 + a1 * 0.0035 + a2 * 0.0010;
 		} else if (kind < 5.5) {
-			// a cherry out of the jar: dark at the heart, red where light comes through, syrup over it
-			float mot = fb(lp * 9.0 + s17);
-			col *= 0.72 + 0.5 * mot;
-			col = mix(col, vec3(0.98, 0.30, 0.14), smoothstep(0.55, 0.8, mot) * 0.35);
-			col = mix(col, vec3(1.0, 0.62, 0.42), smoothstep(0.85, 0.9, n3(lp * 105.0 + s17)) * 0.35 * seen(105.0, w));
-			col = mix(col, vec3(0.30, 0.02, 0.04), smoothstep(0.90, 0.99, v) * 0.8);
-			float rm = room(rv, 0.03);
-			col += vec3(1.0, 0.94, 0.90) * (smoothstep(0.96, 1.35, rm) * 0.42 + fres * 0.10);
-			rough = 0.07 + 0.05 * mot;
-			spec = 0.7;
-			glow = COLOR.rgb * vec3(0.30, 0.06, 0.05) * (0.25 + 1.6 * fres);
-			hh = mot * 0.0040;
+			// a rolled wafer: a thin sheet wound on itself, a band of chocolate running round it, toasted at its lip
+			float wind = fract(u + v * 2.4);
+			float pw = fwidth(v) * 2.4 + 0.004;
+			float choc = smoothstep(0.30 - pw, 0.30 + pw, wind) * (1.0 - smoothstep(0.62 - pw, 0.62 + pw, wind));
+			float seam = 1.0 - smoothstep(0.0, 0.012 + pw, abs(wind - 0.985));
+			float grid = n3(vec3(u * 40.0, v * 60.0, s17));
+			col = mix(col * vec3(0.90, 0.82, 0.74), mix(col, vec3(1.0, 0.86, 0.60), 0.45), a1 * 0.5 + a2 * 0.5);
+			col = mix(col, col * vec3(0.72, 0.52, 0.36), smoothstep(0.86, 1.0, v) * 0.55);
+			col = mix(col, vec3(0.36, 0.19, 0.11) * (0.9 + 0.2 * a2), choc * 0.92);
+			col *= 1.0 - 0.45 * seam;
+			rough = mix(0.62, 0.40, choc);
+			spec = 0.4;
+			hh = grid * 0.0004 + choc * 0.0005 - seam * 0.0014;
 		} else {
 			// a sprinkle: hard sugar, a little rubbed where it lay with the others
 			col *= 0.92 + 0.14 * a2;

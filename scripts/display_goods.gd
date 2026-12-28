@@ -514,7 +514,7 @@ static func croissant(st: SurfaceTool, xf: Transform3D, seed := 0, plain := fals
 
 # [case, striped?, frosting, how it is piped (0 a tall swirl, 1 a rose, 2 spread), what sits on it]
 const CUPS := [
-	[Color(0.96, 0.58, 0.72), 1.0, Color(0.99, 0.7, 0.8), 0, "cherry"],
+	[Color(0.96, 0.58, 0.72), 1.0, Color(0.99, 0.7, 0.8), 0, "wafer"],
 	[Color(0.86, 0.68, 0.34), 0.0, Color(0.42, 0.24, 0.14), 1, "pearls"],
 	[Color(0.55, 0.83, 0.74), 1.0, Color(0.98, 0.94, 0.83), 2, "sprinkles"],
 	[Color(0.75, 0.62, 0.91), 0.0, Color(0.83, 0.71, 0.96), 0, "flower"],
@@ -556,9 +556,13 @@ static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12, full := f
 	var rng := _rng(31 + v * 7)
 	var put := func(p: Vector3, b := Basis()) -> Transform3D: return xf * Transform3D(b, p)
 	match String(cu[4]):
-		"cherry":
-			_dome(st, put.call(Vector3(0, top - 0.004, 0)), BERRY + ts, Vector3(0.0125, 0.0115, 0.0125), Color(0.74, 0.03, 0.08, 0.0), 3 if full else 2, 8 if full else 7, 0.9)
-			_rod(st, xf, CRUST + ts, Vector3(0, top + 0.016, 0), Vector3(0.01, top + 0.038, 0.004), 0.0011, Color(0.36, 0.42, 0.14, 0.4))
+		"wafer":   # (a rolled wafer, its end dipped in chocolate. No red ball sits on any cake since Dec 28: they read as tomatoes)
+			var foot := Vector3(0.004, top - 0.022, 0.002)
+			var tip := Vector3(0.0185, top + 0.033, 0.0065)
+			var sides := 7 if full else 5
+			_rod(st, xf, CRUST + ts, foot, tip, 0.0046, Color(0.90, 0.66, 0.36, 0.3), sides)
+			_rod(st, xf, GLAZE + ts, foot.lerp(tip, 0.66), tip, 0.0053, Color(0.30, 0.16, 0.09), sides)
+			_dome(st, put.call(tip, Basis(Quaternion(Vector3.UP, (tip - foot).normalized()))), GLAZE + ts, Vector3(0.0053, 0.0022, 0.0053), Color(0.30, 0.16, 0.09), 1, sides, 0.0)
 		"sprinkles", "lemon":
 			for i in (16 if full else (6 if cu[4] == "sprinkles" else 0)):
 				var a := (i + rng.randf()) * 2.4
@@ -579,8 +583,9 @@ static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12, full := f
 					func(vv: float, a: float) -> float: return 0.6 + 0.46 * absf(cos(a * 2.5)))
 			_dome(st, put.call(Vector3(0, top - 0.001, 0)), SPONGE + ts, Vector3(0.0055, 0.004, 0.0055), Color(0.99, 0.78, 0.2), 2, 6)
 		"berry":
-			_dome(st, put.call(Vector3(0, top - 0.004, 0)), BERRY + ts, Vector3(0.0125, 0.0145, 0.0125), Color(0.84, 0.13, 0.28, 0.5), 3, 7, 0.4)
-			_leaf(st, xf, Vector3(0.008, top - 0.002, 0.004), Vector3(0.9, 0.25, 0.5).normalized(), 0.02, 0.011, Color(0.32, 0.62, 0.24))
+			for i in 3:   # (three blueberries)
+				var a := TAU * i / 3.0 + 0.5
+				_dome(st, put.call(Vector3(cos(a) * 0.0095, top - 0.005, sin(a) * 0.0095), Basis(Vector3.UP, a)), BERRY + ts, Vector3.ONE * (0.0092 - 0.0008 * i), Color(0.2, 0.22, 0.44, 0.0), 3 if full else 2, 7 if full else 6, 0.7)
 		"choc":
 			for s: float in [-1.0, 1.0]:
 				_rod(st, xf, GLAZE + ts, Vector3(s * 0.004, top - 0.012, s * 0.003), Vector3(s * 0.016, top + 0.024, s * 0.006 + 0.004), 0.0042, Color(0.32, 0.17, 0.09), 5)
@@ -621,7 +626,7 @@ static func macaron(st: SurfaceTool, xf: Transform3D, shell: Color, fill: Color,
 	_turn(st, xf, SHELL + seed, [[0.0345, 0.0226, shell], [0.0325, 0.0268], [0.0225, 0.0312], [0.0, 0.0328]] if lod == 0 else [[0.0348, 0.0226, shell], [0.026, 0.0305], [0.0, 0.0328]], n)
 
 
-# A fruit tart: a fluted shell, vanilla custard, glazed berries round a slice of kiwi.
+# A fruit tart: a fluted shell, vanilla custard, orange, blackberries and blueberries round a slice of kiwi.
 static func tart(st: SurfaceTool, xf: Transform3D, seed: int) -> void:
 	var pas := Color(0.89, 0.63, 0.3)
 	var ts := fposmod(seed * 0.173, 0.9)
@@ -630,14 +635,13 @@ static func tart(st: SurfaceTool, xf: Transform3D, seed: int) -> void:
 	_turn(st, xf, JELLY + ts, [[0.0575, 0.0215, Color(0.99, 0.86, 0.5)], [0.03, 0.0255], [0.0, 0.0265]], 12)
 	var rng := _rng(seed + 5)
 	citrus(st, xf * Transform3D(Basis(Vector3.RIGHT, 0.22), Vector3(0.004, 0.032, 0.0)), 0.021, Color(0.52, 0.76, 0.2, 0.0), 11, false)
-	for i in 3:
+	for i in 3:   # (slices of orange, leaning on the kiwi)
 		var a := TAU * i / 3.0 + 0.6
-		var b := Basis(Vector3.UP, -a) * Basis(Vector3.BACK, -0.95)
-		_dome(st, xf * Transform3D(b, Vector3(cos(a) * 0.034, 0.029, sin(a) * 0.034)), BERRY + ts, Vector3(0.0125, 0.021, 0.0125), Color(0.86, 0.08, 0.1, 0.9), 3, 8, 0.45, 0.0, Color(0.9, 0.16, 0.12, 0.9))
+		citrus(st, xf * Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, -0.62), Vector3(cos(a) * 0.036, 0.034, sin(a) * 0.036)), 0.0175, Color(0.99, 0.62, 0.16), 10, false)
 	for i in 5:
 		var a := TAU * (i / 5.0) + 0.1 + rng.randf_range(-0.12, 0.12)
-		var rasp := i % 2 == 0
-		_dome(st, xf * Transform3D(Basis(Vector3.UP, a * 3.0), Vector3(cos(a) * 0.045, 0.0225, sin(a) * 0.045)), BERRY + ts, Vector3.ONE * (0.0095 if rasp else 0.0085), Color(0.82, 0.12, 0.25, 0.5) if rasp else Color(0.2, 0.22, 0.44, 0.0), 2, 7, 0.7)
+		var black := i % 2 == 0
+		_dome(st, xf * Transform3D(Basis(Vector3.UP, a * 3.0), Vector3(cos(a) * 0.045, 0.0225, sin(a) * 0.045)), BERRY + ts, Vector3.ONE * (0.0095 if black else 0.0085), Color(0.23, 0.09, 0.24, 0.5) if black else Color(0.2, 0.22, 0.44, 0.0), 2, 7, 0.7)
 
 
 # An eclair: a long choux finger under a poured glaze, a thread of icing over it.
@@ -702,10 +706,10 @@ static func slice(st: SurfaceTool, xf: Transform3D, kind: int) -> void:
 	_turn(st, xf * Transform3D(Basis(), rp), CREAM + 0.3, [[0.017, 0.0, Color(0.99, 0.95, 0.88, 0.95) if kind == 0 else Color(0.98, 0.66, 0.76, 0.95)], [0.0235, 0.006], [0.019, 0.0145], [0.009, 0.021], [0.0, 0.023]], 14, Callable(),
 			func(v: float, f: float) -> Vector2: return Vector2(f * 7.0 + v * 2.6, v * 1.7 - f))
 	if kind == 0:
-		_dome(st, xf * Transform3D(Basis(), rp + Vector3.UP * 0.0195), BERRY + 0.4, Vector3(0.0105, 0.0098, 0.0105), Color(0.74, 0.03, 0.08, 0.0), 3, 9, 0.8)
-		_rod(st, xf, CRUST + 0.4, rp + Vector3(0, 0.036, 0), rp + Vector3(0.008, 0.055, 0.004), 0.001, Color(0.36, 0.42, 0.14, 0.4))
+		for s: float in [-1.0, 1.0]:   # (two sticks of chocolate, crossed)
+			_rod(st, xf, GLAZE + 0.4, rp + Vector3(-s * 0.010, 0.010, s * 0.004), rp + Vector3(s * 0.017, 0.050, s * 0.003), 0.0036, Color(0.30, 0.16, 0.09) if s > 0.0 else Color(0.95, 0.88, 0.74), 5)
 	else:
-		_dome(st, xf * Transform3D(Basis(Vector3.RIGHT, 0.3), rp + Vector3.UP * 0.018), BERRY + 0.4, Vector3(0.0125, 0.0185, 0.0125), Color(0.86, 0.08, 0.1, 0.9), 4, 10, 0.45)
+		macaron(st, xf * Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 1.1).scaled(Vector3.ONE * 0.5), rp + Vector3(0, 0.030, -0.006)), Color(0.80, 0.66, 0.94), Color(0.99, 0.95, 0.9), 9, 1)
 
 
 # A lemon bar: shortbread, a thick layer of curd set over it, icing sugar on top.
@@ -797,8 +801,8 @@ static func tray(st: SurfaceTool, china: SurfaceTool, c: Vector3, w: float, d: f
 		return [Vector3(e.x, 0, e.y), Color(x, 0.0, 0.0, z), e], true)
 
 
-# A naked layer cake for a stand in the window, 0.17 tall: kind 0 vanilla under a heap of berries, 1 chocolate under a poured
-# ganache with cherries on rosettes.
+# A naked layer cake for a stand in the window, 0.17 tall: kind 0 vanilla under a sugar rose, piped pink, dark berries between, 1 chocolate under a poured
+# ganache with chocolate truffles on rosettes.
 static func layer_cake(st: SurfaceTool, xf: Transform3D, kind: int, r := 0.15, n := 22) -> void:
 	var sp := Color(0.96, 0.82, 0.54) if kind == 0 else Color(0.38, 0.21, 0.13)
 	var cr := Color(0.99, 0.96, 0.9, 0.0) if kind == 0 else Color(0.98, 0.9, 0.82, 0.0)
@@ -821,22 +825,20 @@ static func layer_cake(st: SurfaceTool, xf: Transform3D, kind: int, r := 0.15, n
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.4
 			rosette(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y - 0.001, sin(a) * 0.098)), 0.026, Color(0.98, 0.9, 0.82), 10)
-			_dome(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y + 0.018, sin(a) * 0.098)), BERRY + 0.1 * i, Vector3(0.0145, 0.0135, 0.0145), Color(0.66, 0.02, 0.07, 0.0), 3, 7, 0.8)
+			_dome(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.098, y + 0.018, sin(a) * 0.098)), GLAZE + 0.1 * i, Vector3(0.0145, 0.0128, 0.0145), Color(0.95, 0.88, 0.74) if i % 2 == 1 else Color(0.42, 0.24, 0.14), 2, 7, 0.8)
 		rose(st, xf * Transform3D(Basis(), Vector3(0, y, 0)), 0.045, Color(0.98, 0.9, 0.82))
 	else:
 		_turn(st, xf, CREAM + 0.5, [[r - 0.004, y - 0.001, Color(cr, 0.55)], [r + 0.006, y + 0.006], [r - 0.012, y + 0.013], [0.0, y + 0.014]], n, func(v: float, a: float) -> float: return 1.0 + (0.016 * sin(a * 5.0 + 1.0) * sin(a * 2.0) if v > 0.1 and v < 0.6 else 0.0),
 				func(v: float, f: float) -> Vector2: return Vector2(0.5, v * 5.0 - f))
 		y += 0.0125
 		var rng := _rng(12)
-		for i in 8:   # (strawberries leaning in on each other, raspberries and blueberries between)
-			var a := TAU * i / 8.0
-			var o := Vector3(cos(a), 0, sin(a))
-			if i % 2 == 0:
-				var b := Basis(Vector3.UP, -a) * Basis(Vector3.BACK, 0.75 + rng.randf() * 0.4)
-				_dome(st, xf * Transform3D(b, o * 0.082 + Vector3(0, y + 0.004, 0)), BERRY + 0.1 * i, Vector3(0.0175, 0.028, 0.0175), Color(0.87, 0.08, 0.1, 0.9), 3, 9, 0.45)
-			else:
-				_dome(st, xf * Transform3D(Basis(Vector3.UP, a), o * 0.092 + Vector3(0, y - 0.001, 0)), BERRY + 0.1 * i, Vector3.ONE * 0.0135, Color(0.82, 0.12, 0.25, 0.5) if i % 4 == 1 else Color(0.2, 0.22, 0.44, 0.0), 3, 7, 0.7)
-		_dome(st, xf * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, y, 0)), BERRY + 0.3, Vector3(0.023, 0.038, 0.023), Color(0.87, 0.08, 0.1, 0.9), 3, 9, 0.45)
+		for i in 6:   # (rosettes of pink cream, blueberries and blackberries in the gaps between)
+			var a := TAU * i / 6.0
+			rosette(st, xf * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 0.103, y - 0.002, sin(a) * 0.103)), 0.024, Color(0.98, 0.66, 0.76), 8)
+			for e: Array in [[-0.12, 0.092, 0.0145, Color(0.2, 0.22, 0.44, 0.0)], [0.14, 0.088, 0.0150, Color(0.23, 0.09, 0.24, 0.5)]]:
+				var at := a + PI / 6.0 + float(e[0]) + rng.randf_range(-0.03, 0.03)
+				_dome(st, xf * Transform3D(Basis(Vector3.UP, at * 5.0), Vector3(cos(at) * float(e[1]), y - 0.002, sin(at) * float(e[1]))), BERRY + 0.1 * i, Vector3.ONE * float(e[2]), e[3], 2, 7, 0.7)
+		rose(st, xf * Transform3D(Basis(Vector3.UP, 0.4), Vector3(0, y - 0.003, 0)), 0.046, Color(0.96, 0.56, 0.69))
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.3
 			_leaf(st, xf, Vector3(cos(a) * 0.03, y + 0.003, sin(a) * 0.03), Vector3(cos(a), 0.35, sin(a)).normalized(), 0.038, 0.022, Color(0.3, 0.6, 0.22))

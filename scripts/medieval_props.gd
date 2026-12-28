@@ -7,6 +7,7 @@ extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Ale = preload("res://scripts/ale_tankard.gd")   # (Dec 28: the tankard, its foam)
 
 # id: [label, size (measured: built_size()), E kind, its other palette section beside Castle]
 const SPECS := {
@@ -78,8 +79,12 @@ static func make(id: String) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.name = "m_%s_%s" % [e[1], e[0]]
 		mi.mesh = e[2]
-		mi.material_override = FK.material(e[0]) if e[0] != "r_laid" else load("res://scripts/rope_coil.gd").material()   # (rope_coil.gd: Dec 27)
-		FK.dress(mi, e[0])
+		if e[0].begins_with("ale_"):
+			mi.material_override = Ale.material(e[0])
+			Ale.dress(mi, e[0])
+		else:
+			mi.material_override = FK.material(e[0]) if e[0] != "r_laid" else load("res://scripts/rope_coil.gd").material()   # (rope_coil.gd: Dec 27)
+			FK.dress(mi, e[0])
 		(nodes[e[1]] as Node3D).add_child(mi)
 	if not (c[4] as Array).is_empty():
 		root.set_meta("flame_spots", (c[4] as Array).duplicate())
@@ -94,7 +99,7 @@ static func _put_together(id: String) -> Array:
 	var names := k.keys()
 	names.sort()
 	for b: String in names:
-		if b[0] == "x" or b.begins_with("r_laid"):   # (r_laid: rope_coil.gd)
+		if b[0] == "x" or b.begins_with("r_laid") or b.begins_with("ale_"):   # (r_laid: rope_coil.gd; ale_: ale_tankard.gd)
 			var mesh := CP._end(k[b], true)
 			if mesh.get_surface_count() > 0:
 				out.append([b.get_slice(":", 0), b.get_slice(":", 1) if ":" in b else "Body", mesh])
@@ -128,7 +133,7 @@ static func built_size(id: String) -> Vector3:
 # ---------------------------------------------------------------- E
 
 const TIME := {"m_bubble": 2.8, "m_spin": 2.6, "m_roll": 2.4, "m_flap": 1.8, "m_page": 1.8, "m_door": 2.4, "m_handle": 1.8, "m_squash": 1.2, "m_pop": 1.4, "m_wobble": 1.3,
-	"m_uncoil": 1.5, "m_teeter": 2.2, "m_vice": 2.6, "m_wave": 2.6, "m_cheers": 1.8, "m_look": 2.8, "m_churn": 2.4, "m_whirl": 3.0}
+	"m_uncoil": 1.5, "m_teeter": 2.2, "m_vice": 2.6, "m_wave": 2.6, "m_cheers": 5.4, "m_look": 2.8, "m_churn": 2.4, "m_whirl": 3.0}
 const VERBS := {"m_bubble": "stir and bubble", "m_spin": "take a hit", "m_roll": "roll on the spot", "m_flap": "flap its awning", "m_page": "turn a page", "m_door": "swing its door", "m_handle": "swing its handle",
 	"m_squash": "slump", "m_pop": "juggle its apples", "m_wobble": "creak and wobble", "m_uncoil": "flick its end", "m_teeter": "teeter round", "m_vice": "work its vice", "m_wave": "wave", "m_cheers": "say cheers",
 	"m_look": "look about", "m_churn": "churn", "m_whirl": "spin its wheel"}
@@ -151,7 +156,7 @@ static func sounds(kind: String) -> Array:
 		"m_teeter": return [[0.1, "t_grind", -20.0], [1.7, "t_tap", -12.0]]
 		"m_vice": return [[0.1, "t_crank", -14.0]]
 		"m_wave": return [[0.1, "t_whish", -16.0], [0.9, "t_whish", -17.0], [1.6, "t_whish", -18.0]]
-		"m_cheers": return [[0.35, "t_slosh", -11.0], [0.9, "t_tap", -11.0]]
+		"m_cheers": return [[0.35, "t_slosh", -11.0], [0.9, "t_tap", -11.0], [1.0, "foam_spray", -25.0], [1.15, "p_slosh", -17.0], [2.3, "p_slosh", -21.0]]
 		"m_look": return [[0.1, "creak", -14.0], [1.5, "creak", -15.0]]
 		"m_churn": return [[0.1, "t_slosh", -13.0], [0.9, "t_slosh", -13.0], [1.7, "t_slosh", -14.0]]
 		"m_whirl": return [[0.05, "creak", -16.0], [0.2, "t_whish", -19.0], [1.2, "creak", -18.0]]
@@ -175,6 +180,8 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 		nd.visible = nd.get_meta("shown", true)
 	if not TIME.has(kind):
 		return
+	if kind == "m_cheers":
+		Ale.pour(acts, t)
 	var T: float = TIME[kind]
 	if t <= 0.0 or t >= T:
 		return
@@ -232,7 +239,6 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 		"m_cheers":
 			var up := _hump(t, 0.0, 1.0)
 			acts["Body"].transform = Transform3D(body.basis * Basis(Vector3.BACK, -0.3 * _hump(t, 0.12, 0.95)), body.origin + Vector3(0, 0.2 * up, 0))
-			acts["Foam"].transform = rest.call("Foam") * Transform3D(Basis().scaled(Vector3.ONE + Vector3(-0.03, 0.22, -0.03) * _hump(t, 0.3, 1.3)), Vector3.ZERO)
 		"m_look":   # its head comes round one way, then the other
 			acts["Head"].transform = rest.call("Head") * Transform3D(Basis(Vector3.UP, 0.95 * sin(t * TAU / T) * ease) * Basis(Vector3.BACK, 0.16 * sin(t * 5.0) * ease), Vector3.ZERO)
 		"m_churn":

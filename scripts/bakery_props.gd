@@ -329,16 +329,38 @@ static func _rosette(st: SurfaceTool, xf: Transform3D, at: Vector3, s: float, co
 	P.into(st, xf, func(t: SurfaceTool) -> void: P.blob(t, at + Vector3(0, s * 0.3, 0), Vector3(s * 0.4, s * 0.5, s * 0.4), col, 0.1, 0.0, Color(-1, 0, 0), 5))
 
 
-# A strawberry, point down, its leaves on top.
-static func _strawberry(food: SurfaceTool, xf: Transform3D, at: Vector3, s: float, tilt := 0.0) -> void:
-	var red := _c(0.82, 0.1, 0.12, GLOSS)
-	var bas := Basis(Vector3.RIGHT, tilt)
-	_lathe(food, xf * Transform3D(bas, at), [[0.0, 0.0, red], [s * 0.35, s * 0.18], [s * 0.5, s * 0.45], [s * 0.48, s * 0.68], [s * 0.36, s * 0.84],
-			[s * 0.12, s * 0.92, _c(0.25, 0.5, 0.15, MATT)], [0.0, s * 0.95]], 10)
-	for i in 5:   # leaves
-		var a := TAU * i / 5.0
-		var tip := at + bas * Vector3(cos(a) * s * 0.42, s * 0.98, sin(a) * s * 0.42)
-		P.into(food, xf, func(t: SurfaceTool) -> void: P.tube(t, [at + bas * Vector3(0, s * 0.93, 0), tip], s * 0.05, _c(0.22, 0.48, 0.14, MATT), 4))
+# A curl of chocolate shaved off the block: a thin ribbon rolled up on itself, its middle at xf, lying along x. (Dec 28: these
+# took the place of round red strawberries with a star of leaves, which read as cherry tomatoes. No red ball on a sweet cake.)
+static func _curl(food: SurfaceTool, xf: Transform3D, len: float, r: float, col: Color, turns := 1.45, n := 13) -> void:
+	var at := func(i: int, inner: bool) -> Vector3:
+		var f := float(i) / n
+		var a := f * turns * TAU
+		var rr := r * lerpf(0.42, 1.0, f) - (r * 0.13 if inner else 0.0)
+		return Vector3(0.0, cos(a) * rr, sin(a) * rr)
+	var half := Vector3(len * 0.5, 0, 0)
+	var skew := Vector3(len * 0.09, 0, 0)   # (its ends aren't cut square)
+	for face in 4:   # outside, inside, its two ends
+		P.grp(food)
+		for i in n:
+			var out: Vector3 = ((at.call(i, false) as Vector3) + (at.call(i + 1, false) as Vector3)).normalized()
+			var s0 := skew * sin(i * 0.9)
+			var s1 := skew * sin((i + 1) * 0.9)
+			var o0: Vector3 = at.call(i, face == 1)
+			var o1: Vector3 = at.call(i + 1, face == 1)
+			if face < 2:
+				CP._quad(food, xf * (o0 - half + s0), xf * (o1 - half + s1), xf * (o1 + half + s1), xf * (o0 + half + s0), col if face == 0 else col.darkened(0.12), xf.basis * (out if face == 0 else -out))
+			else:
+				var e := half if face == 2 else -half
+				CP._quad(food, xf * (o0 + e + s0), xf * (o1 + e + s1), xf * ((at.call(i + 1, true) as Vector3) + e + s1), xf * ((at.call(i, true) as Vector3) + e + s0), col.lightened(0.06), xf.basis * e)
+	P.grp(food)
+	CP._quad(food, xf * ((at.call(n, false) as Vector3) - half + skew * sin(n * 0.9)), xf * ((at.call(n, true) as Vector3) - half + skew * sin(n * 0.9)), xf * ((at.call(n, true) as Vector3) + half + skew * sin(n * 0.9)),
+			xf * ((at.call(n, false) as Vector3) + half + skew * sin(n * 0.9)), col.lightened(0.06), xf.basis * Vector3.RIGHT.cross(at.call(n, false) as Vector3))   # (the ribbon's last edge looks the way it was rolling)
+	P.grp0(food)
+
+
+# A sugar pearl.
+static func _pearl(food: SurfaceTool, xf: Transform3D, at: Vector3, r: float, col := Color(0.93, 0.76, 0.4, GLOSS)) -> void:
+	P.into(food, xf, func(t: SurfaceTool) -> void: P.blob(t, at - Vector3(0, r, 0), Vector3(r, r, r), col, 0.0, 0.0, Color(-1, 0, 0), 4))
 
 
 # A sprinkle (a little rod of sugar).
@@ -353,7 +375,7 @@ const SPRINKLES := [Color(0.95, 0.3, 0.45, GLOSS), Color(0.98, 0.82, 0.2, GLOSS)
 # ---------------------------------------------------------------- the props
 
 # A chocolate layer cake on a white china stand: three layers of sponge with cream between showing at the sides
-# ("naked" sides, lightly scraped), a ganache top running down in drips, cream rosettes and strawberries.
+# ("naked" sides, lightly scraped), a ganache top running down in drips, cream rosettes and a heap of chocolate curls.
 static func _layer_cake(k: Dictionary, xf: Transform3D, stand := true) -> void:
 	var food := _s(k, "food")
 	var y := 0.0
@@ -396,14 +418,20 @@ static func _layer_cake(k: Dictionary, xf: Transform3D, stand := true) -> void:
 		P.into(food, xf, func(t: SurfaceTool) -> void:
 			P.tube(t, [p0, p1], 0.012, gan, 6)
 			P.blob(t, p1 + Vector3(0, -0.012, 0) - o * 0.002, Vector3(0.016, 0.017, 0.016), gan, 0.0, 0.0, Color(-1, 0, 0), 4))
-	# cream rosettes round the edge, strawberries in the middle
+	# cream rosettes round the edge, a sugar pearl on each, chocolate curls heaped in the middle
 	for i in 8:
 		var a := TAU * i / 8.0
-		_rosette(food, xf, Vector3(cos(a) * 0.235, top + 0.03, sin(a) * 0.235), 0.05, cream)
-	for i in 5:
-		var a := TAU * i / 5.0 + 0.3
-		_strawberry(food, xf, Vector3(cos(a) * 0.1, top + 0.025, sin(a) * 0.1), 0.085, 0.3)
-	_strawberry(food, xf, Vector3(0, top + 0.03, 0), 0.1)
+		BG._rev(food, xf * Transform3D(Basis(Vector3.UP, a).scaled(Vector3(1.08, 1.25, 1.08)), Vector3(cos(a) * 0.235, top + 0.025 - 0.052 * 1.25, sin(a) * 0.235)), BG.ROSE, 24, cream,
+				func(r: int, j: int) -> float: return 1.0 + (0.12 * cos(TAU * 6.0 * j / 24.0) if r > 0 and r < BG.ROSE.size() - 1 else 0.0), 0.5)
+		_pearl(food, xf, Vector3(cos(a) * 0.235, top + 0.0745, sin(a) * 0.235), 0.0085)
+	var chocs := [_c(0.3, 0.155, 0.085, GLAZE), _c(0.5, 0.29, 0.17, GLAZE), _c(0.95, 0.87, 0.72, GLAZE)]   # (dark, milk, white)
+	for i in 21:   # (from the edge in, and up)
+		var ring := 0 if i < 10 else (1 if i < 17 else 2)
+		var a := TAU * (i * 0.618 + 0.05) if ring < 2 else TAU * (i - 17) / 4.0 + 0.4
+		var out: float = [0.112, 0.062, 0.022][ring] * rng.randf_range(0.88, 1.1)
+		var r1 := rng.randf_range(0.0125, 0.0185)
+		var lie := Basis(Vector3.UP, a + PI * 0.5 + rng.randf_range(-0.75, 0.75)) * Basis(Vector3.BACK, rng.randf_range(-0.22, 0.22) if ring < 2 else rng.randf_range(0.5, 0.95)) * Basis(Vector3.RIGHT, rng.randf() * TAU)
+		_curl(food, xf * Transform3D(lie, Vector3(cos(a) * out, top + [0.046, 0.071, 0.088][ring], sin(a) * out)), rng.randf_range(0.075, 0.115), r1, chocs[[0, 1, 0, 2, 1][i % 5]])
 
 
 # A wicker basket of loaves (Ted, Dec 6: the bread's scoring floated over it, the bread over the basket's floor):
@@ -498,8 +526,8 @@ static func _donut_tower(k: Dictionary) -> void:
 
 
 # Cakie: a round two-layer cake in lilac buttercream with pink shell borders, a little face piped on the front
-# (two chocolate eyes with a shine, rosy cheeks, a smile), sprinkles, three candles lit on top and a big
-# strawberry. E: it squashes and squirts frosting at you (prop_animator.gd's _frost; main.gd puts the splat on
+# (two chocolate eyes with a shine, rosy cheeks, a smile), sprinkles, three candles lit on top round a big
+# swirl of pink buttercream. E: it squashes and squirts frosting at you (prop_animator.gd's _frost; main.gd puts the splat on
 # your own screen).
 static func _cakie(k: Dictionary) -> void:
 	var food := _s(k, "food")
@@ -547,7 +575,9 @@ static func _cakie(k: Dictionary) -> void:
 			on = Vector3(cos(a) * 0.288, rng.randf_range(0.07, 0.4), sin(a) * 0.288)
 			dir = Vector3(-sin(a), rng.randf_range(-1, 1), cos(a)).normalized()
 		_sprinkle(food, Transform3D.IDENTITY, on, dir, SPRINKLES[rng.randi() % SPRINKLES.size()], 0.024)
-	_strawberry(food, Transform3D.IDENTITY, Vector3(0.0, 0.44, 0.0), 0.11, -0.2)
+	# a tall swirl of buttercream, a sugar pearl on its tip
+	BG._rev(food, Transform3D(Basis().scaled(Vector3(1.5, 1.45, 1.5)), Vector3(0, 0.44 - 0.052 * 1.45, 0)), BG.SWIRL, 36, pink, func(i: int, j: int) -> float: return 1.0 + (0.13 * cos(TAU * 6.0 * j / 36.0) if i > 0 and i < BG.SWIRL.size() - 1 else 0.0), 0.42)
+	_pearl(food, Transform3D.IDENTITY, Vector3(0, 0.5475, 0), 0.0125)
 	# three candles, striped, lit
 	for c in 3:
 		var a := TAU * c / 3.0 + 0.6

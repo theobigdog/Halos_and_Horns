@@ -10,7 +10,7 @@
 #              2 rolled fondant: u, v metres; alpha 1 smooth, 0 dusted in a crease
 #              3 a cupcake's paper: u in pleats, v foot to lip; alpha 1 a printed stripe
 #              4 a cake's baked top: u, v metres; alpha how brown
-#              5 a glazed cherry: u once round, v foot to stalk
+#              5 a rolled wafer: u once round, v foot to lip (to Dec 28 a glazed cherry, which read as a tomato)
 #              6 a sugar sprinkle
 #   hb_wax     u once round, v metres up; alpha how thin (how much of the flame comes through); 1 a pool still wet
 #   hb_page    0 leaves on edge: u metres across them (over the book's thickness), v along
@@ -368,7 +368,7 @@ const CREAM := 1.0
 const FONDANT := 2.0
 const PAPER := 3.0
 const SPONGE := 4.0
-const CHERRY_FRUIT := 5.0
+const WAFER := 5.0
 const SUGAR := 6.0
 const PINK := Color(0.985, 0.70, 0.79)
 const CASE := Color(0.95, 0.52, 0.67)
@@ -391,7 +391,7 @@ static func bake(root: Node3D, id: String) -> void:
 		"stand_mixer": _mixer(root)
 
 
-# Where the piped rope is, t 0 (tucked in at its foot) to 1 (its tip, under the cherry): [middle, radius, along, out, up].
+# Where the piped rope is, t 0 (tucked in at its foot) to 1 (its tip): [middle, radius, along, out, up].
 static func _coil(t: float) -> Array:
 	var r0 := 0.084
 	var r1 := 0.034
@@ -453,18 +453,16 @@ static func _cupcake(k: Dictionary) -> void:
 		var p: Vector3 = (c[0] as Vector3) + ((c[3] as Vector3) * cos(b) * 1.04 + (c[4] as Vector3) * sin(b) * 0.96) * float(c[1]) * float(l[0]) * tuck
 		var deep := smoothstep(-0.15, 0.75, (c[3] as Vector3).dot(((c[3] as Vector3) * cos(b) + (c[4] as Vector3) * sin(b))) + 0.35)   # (shaded where one turn lies on the next)
 		return [p, _a(PINK, float(l[1]) * (0.35 + 0.65 * deep)), Vector2(j * float(LOBES) / nb, t * 3.2)], true, CREAM + 0.3)
-	# the cherry, its dimple and its bent stalk
-	var cy := 0.846
-	FK.into(st, Transform3D(Basis(Vector3(0.3, 0, 1).normalized(), 0.16), Vector3(0.004, cy, 0.0)), func(t: SurfaceTool) -> void:
-		FK.egg(t, Vector3(0.061, 0.0555, 0.061), Color(0.80, 0.045, 0.075), 18, 28, CHERRY_FRUIT + 0.3, func(d: Vector3) -> float:
-			return -0.30 * exp(-pow((1.0 - d.y) / 0.075, 2.0) * 1.2) + 0.035 * d.y - 0.03 * exp(-pow(d.x / 0.16, 2.0)) * maxf(d.z, 0.0)))
-	var stalk := []
-	var thick := []
-	for i in 11:
-		var t := i / 10.0
-		stalk.append(Vector3(0.002 - 0.006 * t + 0.052 * t * t, cy + 0.036 + 0.105 * t + 0.012 * sin(PI * t), 0.012 * sin(PI * t) * (1.0 - t)))
-		thick.append(0.0036 + 0.0032 * pow(absf(t - 0.35), 2.0) * 3.0 + (0.0038 if i > 8 else 0.0))
-	FK.sweep(FK.s(k, "x_moist"), stalk, thick, range(11).map(func(i: int) -> Color: return Color(0.42, 0.44, 0.13, 0.35).lerp(Color(0.40, 0.22, 0.10, 0.2), smoothstep(6.0, 10.0, i))), 8, 0.2, Vector3.BACK)
+	# a rolled wafer stuck in beside the tip, its spiral open at the top, and three curls of chocolate leaning on it
+	var wafer := Transform3D(Basis(Vector3(0.25, 0, -1).normalized(), 0.30), Vector3(0.018, 0.722, 0.008))
+	FK.into(st, wafer, func(t: SurfaceTool) -> void:
+		var wc := Color(0.90, 0.66, 0.36, 0.5)
+		FK.turn(t, [[0.0215, 0.0, wc], [0.0222, 0.10], [0.0218, 0.217], [0.0208, 0.2195, null, true], [0.0186, 0.2185], [0.0180, 0.170, null, true]], 22, WAFER + 0.3)
+		FK.turn(t, [[0.0140, 0.170, wc], [0.0143, 0.2135], [0.0133, 0.2150, null, true], [0.0112, 0.2140], [0.0108, 0.170, null, true]], 18, WAFER + 0.6)   # (the next turn of it, inside)
+		FK.turn(t, [[0.0062, 0.170, wc], [0.0064, 0.2090], [0.0050, 0.2100, null, true], [0.0, 0.2085]], 12, WAFER + 0.8)
+		FK.disc(t, 0.0195, 0.171, wc.darkened(0.45), 18, true, WAFER + 0.3))
+	for e: Array in [[Vector3(-0.036, 0.798, 0.030), 0.9, 0.55, 0.092, 0.0150, Color(0.27, 0.135, 0.075)], [Vector3(-0.026, 0.806, -0.034), -0.7, 0.75, 0.080, 0.0135, Color(0.47, 0.27, 0.155)], [Vector3(0.012, 0.790, 0.055), 2.5, 0.30, 0.070, 0.0125, Color(0.95, 0.88, 0.74)]]:
+		_curl(st, Transform3D(Basis(Vector3.UP, e[1]) * Basis(Vector3.BACK, e[2]), e[0]), e[3], e[4], e[5])
 	# sprinkles, pressed in where they fell, each in a hollow of its own: only on what faces up and out
 	for i in 54:
 		var t := 0.035 + 0.86 * fposmod(i * 0.61803 + 0.13, 1.0)
@@ -475,6 +473,37 @@ static func _cupcake(k: Dictionary) -> void:
 		var p: Vector3 = (c[0] as Vector3) + nrm * (float(c[1]) * float(l[0]) + 0.0044)
 		var d := nrm.cross(Vector3(FK.CP._h(i * 3.0) - 0.5, FK.CP._h(i * 5.0 + 1.0) - 0.5, FK.CP._h(i * 11.0 + 2.0) - 0.5)).normalized()
 		_sprinkle(st, p, d, 0.0165, 0.0062, SPRINKLES[i % 6], 0.02 * i)
+
+
+# A curl of chocolate shaved off the block, its middle at xf, lying along x: a thin ribbon rolled up on itself.
+static func _curl(st: SurfaceTool, xf: Transform3D, len: float, r: float, col: Color, turns := 1.4, n := 16) -> void:
+	var at := func(i: int, in_: float) -> Vector3:
+		var f := float(i) / n
+		var rr := r * (lerpf(0.42, 1.0, f) - in_)
+		return Vector3(len * 0.07 * sin(i * 0.7), cos(f * turns * TAU) * rr, sin(f * turns * TAU) * rr)
+	var ends := [Vector3(-len * 0.5, 0, 0), Vector3(len * 0.5, 0, 0)]
+	for face in 4:   # its outside, its inside, its two ends
+		FK.grp(st, FONDANT + 0.1 + 0.2 * face)
+		for i in n:
+			var mid: Vector3 = (at.call(i, 0.0) as Vector3) + (at.call(i + 1, 0.0) as Vector3)
+			mid.x = 0.0
+			var q := []
+			if face < 2:
+				var t := 0.13 * face
+				q = [(at.call(i, t) as Vector3) + ends[0], (at.call(i + 1, t) as Vector3) + ends[0], (at.call(i + 1, t) as Vector3) + ends[1], (at.call(i, t) as Vector3) + ends[1]]
+			else:
+				var e: Vector3 = ends[face - 2]
+				mid = e
+				q = [(at.call(i, 0.0) as Vector3) + e, (at.call(i + 1, 0.0) as Vector3) + e, (at.call(i + 1, 0.13) as Vector3) + e, (at.call(i, 0.13) as Vector3) + e]
+			var c := []
+			for k in 4:
+				c.append([xf * (q[k] as Vector3), _a(col if face != 1 else col.darkened(0.15), 1.0), Vector2(0.0 if k == 0 or k == 3 else 1.0, i * 0.2)])
+			FK.quad(st, c[0], c[1], c[2], c[3], xf.basis * (mid if face != 1 else -mid))
+	FK.grp(st, FONDANT + 0.9)
+	var lip := []
+	for p: Vector3 in [(at.call(n, 0.0) as Vector3) + ends[0], (at.call(n, 0.13) as Vector3) + ends[0], (at.call(n, 0.13) as Vector3) + ends[1], (at.call(n, 0.0) as Vector3) + ends[1]]:
+		lip.append([xf * p, _a(col.lightened(0.05), 1.0), Vector2(0.5, 0.5)])
+	FK.quad(st, lip[0], lip[1], lip[2], lip[3], xf.basis * (at.call(n, 0.0) as Vector3).cross(Vector3.RIGHT) * -1.0)
 
 
 static func _sprinkle(st: SurfaceTool, at: Vector3, d: Vector3, half: float, r: float, col: Color, seed: float) -> void:
@@ -997,11 +1026,11 @@ static func _badge(k: Dictionary, at: Vector3, sx: float) -> void:
 	var rim := range(21).map(func(j: int) -> Vector3: return oval.call(1.0, 0.0022, TAU * j / 20.0))
 	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sheet(q, 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.03, [0.0022, -0.021][i], TAU * (j % 20) / 20.0), CHROME, Vector2(j, i)], true, 0.2))   # (its edge, down into the head)
 	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sweep(q, rim, range(21).map(func(_i): return Vector2(0.0038, 0.0062)), CHROME, 5, 0.2, bas.y, false))
-	# the cake on it: a case, a round of frosting, a cherry
-	var red := _a(Color(0.74, 0.16, 0.20), 1.0)
+	# the cake on it: a case, a round of frosting, a star of sugar
+	var sugar := _a(Color(0.86, 0.63, 0.22), 1.0)
 	for part: Array in [[[Vector2(-0.0115, -0.0185), Vector2(0.0115, -0.0185), Vector2(0.0160, -0.0010), Vector2(-0.0160, -0.0010)], MINT.darkened(0.25)],
 			[[Vector2(-0.0195, 0.0008), Vector2(0.0195, 0.0008), Vector2(0.0165, 0.0085), Vector2(0.0070, 0.0145), Vector2(-0.0070, 0.0145), Vector2(-0.0165, 0.0085)], MINT.darkened(0.25)],
-			[[Vector2(0.0042, 0.0195), Vector2(0.0, 0.0237), Vector2(-0.0042, 0.0195), Vector2(0.0, 0.0153)], red]]:
+			[[Vector2(0.0042, 0.0195), Vector2(0.0, 0.0237), Vector2(-0.0042, 0.0195), Vector2(0.0, 0.0153)], sugar]]:
 		var ring: Array = part[0]
 		for m in range(1, ring.size() - 1):
 			var c := []
