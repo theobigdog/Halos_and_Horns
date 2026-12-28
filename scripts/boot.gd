@@ -7,6 +7,7 @@ extends Node
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")   # (last round's shaders, made while the scripts are being read)
+const MemoryMark = preload("res://scripts/memory_mark.gd")   # (Linux: out of memory, the game goes before anything else that is open)
 const PieceCopies = preload("res://scripts/piece_copies.gd")   # (after an update: copies of the game that make the map's pieces side by side)
 const GAME := "res://main.tscn"
 
@@ -15,6 +16,8 @@ var _closing := false   # the window's X, pressed before the game was there to c
 
 
 func _ready() -> void:
+	if MemoryMark.go_first():   # (before anything that takes memory)
+		print("boot: if this PC runs out of memory, the game is closed first")
 	if PieceCopies.is_copy():
 		PieceCopies.work()   # (this is one of them: it never comes back)
 		return

@@ -30,6 +30,7 @@ extends Node
 
 const MapData = preload("res://scripts/map_data.gd")
 const MapCost = preload("res://scripts/map_cost.gd")
+const MemoryMark = preload("res://scripts/memory_mark.gd")   # (Linux: what the game starts mustn't inherit its mark)
 const MapCache = preload("res://scripts/map_cache.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
@@ -5032,7 +5033,7 @@ func _build_ui(slow := false) -> void:
 	_new_button = _small_button(file_row, "New map", func():
 		_close_drawers()
 		new_map())
-	_small_button(file_row, "Open maps folder", func(): OS.shell_open(ProjectSettings.globalize_path(MapData.USER_DIR)))
+	_small_button(file_row, "Open maps folder", func(): MemoryMark.open(ProjectSettings.globalize_path(MapData.USER_DIR)))
 	_open_pick = OptionButton.new()
 	_open_pick.custom_minimum_size.x = 260
 	_open_pick.focus_mode = Control.FOCUS_NONE

@@ -8,7 +8,7 @@ basics 28 184
 battleground 40 14
 body_pack 11 22
 body_rest 6 30
-boot 38 18
+boot 45 18
 breath 23 8
 bright_days 99 22
 brush 34 37
@@ -129,7 +129,7 @@ prop_tell_net.sh:relay 44 101
 props 134 57
 push_gate 103 45
 quick_presses 52 39
-quit 21 47
+quit 23 47
 realm_map 232 67
 relay_drop 21 85
 report 115 15
