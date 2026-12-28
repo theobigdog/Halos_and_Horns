@@ -61,14 +61,18 @@ static func set_tier(role: String, outfit: Dictionary) -> int:
 	return outfit_tier(role, outfit, slots)
 
 
-# Entries [tier, name, ...] highest tier first, then by name (case and numbers read naturally); NONE last.
+# Entries [tier, name, ...] highest tier first, then by name (case and numbers read naturally); NONE last. Two of the same
+# tier and name (the plain heads) stay as they came, whatever else is in the list.
 static func sort(entries: Array) -> Array:
-	var out := entries.duplicate()
-	out.sort_custom(func(a, b):
+	var order := range(entries.size())
+	order.sort_custom(func(i, j):
+		var a: Array = entries[i]
+		var b: Array = entries[j]
 		if a[0] != b[0]:
 			return a[0] > b[0]
-		return str(a[1]).naturalnocasecmp_to(str(b[1])) < 0)
-	return out
+		var by_name := str(a[1]).naturalnocasecmp_to(str(b[1]))
+		return by_name < 0 if by_name != 0 else i < j)
+	return order.map(func(i): return entries[i])
 
 
 static func color(tier: int) -> Color:

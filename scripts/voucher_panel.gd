@@ -3,7 +3,7 @@
 #     when a level was filled (show_award);
 #   - the voucher panel (the Quests panel's "Voucher ready", or the strip's): your level and a voucher's three choices
 #     with their baked Wardrobe pictures (pick one to keep);
-#   - "My pieces" (owned_page.gd): everything you own and how many of each, from the Quests panel or the Rewards one;
+#   - the Inventory (owned_page.gd): everything you own and how many of each, from the Quests panel or the Rewards one;
 #   - the code panel (the Wardrobe's "Redeem code" button: Ted, Dec 14, "change the Rewards tab of the Wardrobe to just
 #     Redeem Code"): a box for a tester's code, nothing else;
 #   - today's and this week's quests are quest_panel.gd's (left of the main menu and the lobby, with claim buttons);
@@ -25,7 +25,7 @@ const OWNED_TIP := "Everything you own, and how many of each"
 const STRIP_SECONDS := 25.0
 
 var on_change: Callable          # something was unlocked (the Wardrobe refills its tab)
-var what := "voucher"            # "voucher" (level, a voucher's choices), "owned" (My pieces) or "code" (the Redeem code box only)
+var what := "voucher"            # "voucher" (level, a voucher's choices), "owned" (the Inventory) or "code" (the Redeem code box only)
 var opener: CanvasItem           # the panel it was opened from: it closes with that one (a round that begins)
 var _box: VBoxContainer
 var _scroll: ScrollContainer
@@ -96,13 +96,13 @@ func refresh() -> void:
 		_scroll.custom_minimum_size = Vector2(clampf(glass.x * 0.9 - 40.0, 560.0, 1136.0), clampf(glass.y * 0.84, 420.0, 900.0))
 	var top := HBoxContainer.new()
 	_box.add_child(top)
-	var title := _label({"code": "Redeem code", "owned": "My pieces"}.get(what, "Rewards"), 28)
+	var title := _label({"code": "Redeem code", "owned": "Inventory"}.get(what, "Rewards"), 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	if what != "code" and (what == "voucher" or int(d["vouchers"]) > 0):
 		var other := Button.new()
 		other.name = "Other"
-		other.text = "My pieces" if what == "voucher" else "Voucher ready"
+		other.text = "Inventory" if what == "voucher" else "Voucher ready"
 		other.tooltip_text = OWNED_TIP if what == "voucher" else ""
 		other.custom_minimum_size = Vector2(130, 36)
 		other.pressed.connect(func():

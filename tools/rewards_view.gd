@@ -1,6 +1,7 @@
 # Pictures of the Rewards panel (voucher_panel.gd) with an offer of your choice, off screen, and what its cards cost:
 #   tools\render_hidden.ps1 -s res://tools/rewards_view.gd '--' '--offer=angel:trail:holy_fire,demon:trail:magma,demon:trail:venom_flame' --out=C:/x/rewards
-#        --owned   the page of what you own instead (with some made-up copies)      --spares  only what you own more than once
+#        --owned   the Inventory instead (with some made-up copies)   --many=140  from this many vouchers   --all  ...on top of an everything-code
+#                  --team=demon --slot=trail --tiers=4,3  what is picked on it   --spares --keep=2  only what is over that many   --down=600  scrolled
 #        --trails  every blessing and flame, as Rewards cards, on two sheets          --secs=3  how long they burn before the picture
 #        --quests  the Quests panel by itself
 #        --low     as on Low graphics                                                 --cost    ...and how long a frame takes with them
@@ -130,7 +131,45 @@ func _owned() -> void:
 		Progress.data()["offer"] = ids
 		Progress.data()["vouchers"] = 1
 		Unlocks.pick(ids[rng.randi() % ids.size()])
+	Progress.data()["vouchers"] = 0
+	Progress.data()["all_items"] = _args.has("all")
+	var script = load("res://scripts/owned_page.gd")
+	script.keep = int(_args.get("keep", "1"))
+	for f in 60:
+		await process_frame
+	var was := Time.get_ticks_usec()
 	var p = load("res://scripts/voucher_panel.gd").open_panel(_vp.get_child(0), Callable(), "owned")
-	if _args.has("spares"):
-		p.find_child("Spares", true, false).button_pressed = true
+	var page = p.find_children("*", "", true, false).filter(func(c): return c.get_script() == script)[0]
+	if _args.has("cost"):   # (opened, then from the top to the bottom in 5 seconds: the longest frames of each)
+		var long: Array[float] = []
+		var bar: float = page._sheet.custom_minimum_size.y
+		var had := 0
+		for f in 390:
+			if f == 90:
+				long.sort()
+				print("Inventory opened: the longest frames %.0f, %.0f and %.0f ms" % [long[-1], long[-2], long[-3]])
+				long.clear()
+			if f >= 90:
+				page._scroll.scroll_vertical = int(bar * (f - 90) / 300.0)
+			await process_frame
+			var now := Time.get_ticks_usec()
+			long.append((now - was) / 1000.0)
+			was = now
+			var ids: Array = page._sheet.get_children().filter(func(c): return c.has_meta("id")).map(func(c): return c.get_meta("id"))
+			if long[-1] > 100.0:
+				print("  %.0f ms at frame %d, with these new: %s" % [long[-1], f, ids.slice(had)])
+			had = ids.size()
+		long.sort()
+		print("...and scrolled through: %.0f, %.0f and %.0f ms, half of them under %.1f (%d cards made, %d not)" % [long[-1], long[-2], long[-3], long[150],
+				page._sheet.get_children().filter(func(c): return c.has_meta("id")).size(), page._left.size()])
+	page.team = str(_args.get("team", ""))
+	page.slot = str(_args.get("slot", ""))
+	if _args.has("tiers"):
+		page.tiers = Array(str(_args["tiers"]).split(",")).map(func(t): return int(t))
+	page.spares = _args.has("spares")
+	page.fill()
+	if _args.has("down"):
+		for f in 5:
+			await process_frame
+		page._scroll.scroll_vertical = int(_args["down"])
 	await _shoot("")

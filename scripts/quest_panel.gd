@@ -108,7 +108,7 @@ func refresh() -> void:
 	top.add_child(title)
 	var mine := Button.new()   # (Dec 26: how many of each piece you own, for trading one day)
 	mine.name = "Mine"
-	mine.text = "My pieces"
+	mine.text = "Inventory"
 	mine.tooltip_text = VoucherPanel.OWNED_TIP
 	mine.focus_mode = Control.FOCUS_NONE
 	mine.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "owned"))
