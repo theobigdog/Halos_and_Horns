@@ -112,16 +112,16 @@ static func frames(k: Pen, col: Color, sub: int, wide := 0.085, thick := 0.10, s
 	for w: Array in walls():
 		for h: Array in w[4]:
 			for sg: float in [-1.0, 1.0]:
-				k.board(on_wall(w, (h[1] if sg > 0.0 else h[0]) + sg * wide * 0.42, (h[2] + h[3]) * 0.5), Vector3(h[3] - h[2], thick, wide), upright(w), col, sub, 0.007)
-			k.board(on_wall(w, (h[0] + h[1]) * 0.5, h[3] + wide * 0.44), Vector3(h[1] - h[0] + wide * 2.0 + 0.03, thick + 0.012, wide), level(w), col, sub, 0.007)
+				k.board(on_wall(w, (h[1] if sg > 0.0 else h[0]) + sg * wide * 0.42, (h[2] - 0.005 + h[3]) * 0.5), Vector3(h[3] - h[2] + 0.005, thick, wide), upright(w), col, sub, 0.007)
+			k.board(on_wall(w, (h[0] + h[1]) * 0.5, h[3] + wide * 0.40), Vector3(h[1] - h[0] + wide * 2.0 + 0.03, thick + 0.012, wide), level(w), col, sub, 0.007)
 			if sill and h[2] > DECK + 0.1:
 				k.board(on_wall(w, (h[0] + h[1]) * 0.5, h[2] - 0.022, 0.03), Vector3(h[1] - h[0] + wide * 2.0 + 0.06, 0.036, 0.19), Basis(w[1], Vector3.UP, (w[1] as Vector3).cross(Vector3.UP)), col, sub, 0.007)
 
 
-static func corners(k: Pen, col: Color, sub: int, wide := 0.10, top := EAVE) -> void:
+static func corners(k: Pen, col: Color, sub: int, wide := 0.10, top := EAVE + 0.005) -> void:   # (a little past the walls each way: no two faces in one plane)
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [WZ0, WZ1]:
-			k.board(Vector3(sx * WX, (DECK + top) * 0.5, z), Vector3(top - DECK, wide, wide), Basis(Vector3.UP, Vector3.BACK, Vector3.UP.cross(Vector3.BACK)), col, sub, 0.010)
+			k.board(Vector3(sx * WX, (DECK - 0.005 + top) * 0.5, z), Vector3(top - DECK + 0.005, wide, wide), Basis(Vector3.UP, Vector3.BACK, Vector3.UP.cross(Vector3.BACK)), col, sub, 0.010)
 
 
 # ---------------------------------------------------------------- the deck and the stair
@@ -225,7 +225,7 @@ static func slope(k: Pen, r0: Vector3, r1: Vector3, down: Vector3, thick: float,
 # The two gable ends under a plain ridge, solid like the walls.
 static func gables(k: Pen, ridge: float, col: Color, sub: int) -> void:
 	for z: float in [WZ0, WZ1]:
-		k.plate(PackedVector2Array([Vector2(-WX, EAVE - 0.02), Vector2(WX, EAVE - 0.02), Vector2(0, ridge - 0.03)]), 0.035, Transform3D(Basis(), Vector3(0, 0, z)), col, sub)
+		k.plate(PackedVector2Array([Vector2(-WX, EAVE), Vector2(WX, EAVE), Vector2(0, ridge - 0.03)]), 0.035, Transform3D(Basis(), Vector3(0, 0, z)), col, sub)
 		k.hull([Vector3(-WX, EAVE, z - 0.03), Vector3(WX, EAVE, z - 0.03), Vector3(0, ridge - 0.04, z - 0.03), Vector3(-WX, EAVE, z + 0.03), Vector3(WX, EAVE, z + 0.03), Vector3(0, ridge - 0.04, z + 0.03)])
 
 

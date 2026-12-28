@@ -270,10 +270,10 @@ static func _forge(k: Pen) -> void:
 	for sx: float in [-1.0, 1.0]:
 		k.board(Vector3(sx * (P.HX - 0.12), P.DECK - 0.115, (P.Z0 + P.Z1) * 0.5), Vector3(P.Z1 - P.Z0 + 0.06, 0.14, 0.06), P.ALONG_Z, IRON.darkened(0.05), S.METAL, 0.006)
 		for e: Array in [[P.Z0 + 0.12, 1.0], [P.Z1 - 0.12, -1.0]]:   # (gussets)
-			k.plate(PackedVector2Array([Vector2(0.06, 0), Vector2(0.44, 0), Vector2(0.06, -0.44)]), 0.018, Transform3D(Basis(Vector3(0, 0, e[1]), Vector3.UP, Vector3(0, 0, e[1]).cross(Vector3.UP)), Vector3(sx * (P.HX - 0.12), P.DECK - 0.18, e[0])), RUST, S.METAL)
+			k.plate(PackedVector2Array([Vector2(0.06, 0), Vector2(0.44, 0), Vector2(0.06, -0.44)]), 0.028, Transform3D(Basis(Vector3(0, 0, e[1]), Vector3.UP, Vector3(0, 0, e[1]).cross(Vector3.UP)), Vector3(sx * (P.HX - 0.12), P.DECK - 0.18, e[0])), RUST, S.METAL)
 			for q in 3:
 				for sg: float in [-1.0, 1.0]:
-					P.rivet(k, Vector3(sx * (P.HX - 0.12) + sg * 0.008, P.DECK - 0.225, float(e[0]) + float(e[1]) * (0.13 + 0.11 * q)), Vector3(sg, 0, 0), 0.013, IRON.lightened(0.1), S.METAL, 5)
+					P.rivet(k, Vector3(sx * (P.HX - 0.12) + sg * 0.013, P.DECK - 0.225, float(e[0]) + float(e[1]) * (0.13 + 0.11 * q)), Vector3(sg, 0, 0), 0.013, IRON.lightened(0.1), S.METAL, 5)
 	P.deck(k, 8, func(i: int) -> Color: return IRON.lerp(RUST, 0.45 * Pen.h(i, 3)), S.METAL)
 	for i in 8:
 		var z := P.Z0 + (P.Z1 - P.Z0) * (i + 0.5) / 8.0
@@ -325,7 +325,7 @@ static func _forge(k: Pen) -> void:
 	# walls: plates with a finger of light between them, as if the inside were all fire
 	for wi in 4:
 		var w: Array = P.walls()[wi]
-		for r: Array in Pen.cut(-w[3] + 0.01, w[3] - 0.01, P.DECK + 0.01, P.EAVE - 0.01, w[4]):
+		for r: Array in Pen.cut(-w[3] + 0.01, w[3] - 0.01, P.DECK + 0.014, P.EAVE - 0.014, w[4]):
 			k.board(P.on_wall(w, (r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5), Vector3(r[1] - r[0], 0.010, r[3] - r[2]), P.level(w), Pen.a(EMBER.darkened(0.12), 0.75), S.GLOW, 0.001)
 		var nu := 4 if wi < 2 else 3
 		for i in nu:
@@ -555,7 +555,7 @@ static func _thorns(k: Pen) -> void:
 			var b := Basis(x, y, nn).orthonormalized() * Basis(Vector3.RIGHT, -0.13)
 			var w: float = TAU * 0.5 * (c0.distance_to(c1)) / n * 1.02
 			var col := PLUM.lerp(Color(0.12, 0.10, 0.14), Pen.h(i, r + 80)).lerp(Color(0.44, 0.13, 0.16), 0.55 if Pen.h(i, r + 90) > 0.86 else 0.0)
-			k.plate(P.tongue(w, 0.235, 0), 0.014, Transform3D(b, here + y * 0.150 + nn * (0.016 + 0.004 * (i % 2))), col, S.GLOSS)
+			k.plate(P.tongue(w, 0.235, 0), 0.014, Transform3D(b, here + y * 0.150 + nn * (0.016 + 0.004 * (2 if i == n - 1 and n % 2 else i % 2))), col, S.GLOSS)
 	var tip := []   # its tip, bent over
 	for t: float in [0.78, 0.89, 1.0]:
 		var c := Vector3.ZERO

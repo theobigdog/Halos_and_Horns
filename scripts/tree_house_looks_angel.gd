@@ -79,7 +79,7 @@ static func _chapel(k: Pen) -> void:
 				if r[1] - r[0] > 0.03:
 					k.board(P.on_wall(w, u, (r[2] + r[3]) * 0.5, 0.022), Vector3(r[3] - r[2], 0.022, 0.034), P.upright(w), Color(0.80, 0.88, 0.95), S.PAINT, 0.006)
 		for r: Array in Pen.cut(-w[3], w[3], P.DECK, P.DECK + 0.16, w[4]):
-			k.board(P.on_wall(w, (r[0] + r[1]) * 0.5, P.DECK + 0.08, 0.040), Vector3(r[1] - r[0], 0.022, 0.16), P.level(w), SKY, S.PAINT, 0.006)
+			k.board(P.on_wall(w, (r[0] + r[1]) * 0.5, P.DECK + 0.08, 0.034), Vector3(r[1] - r[0], 0.022, 0.16), P.level(w), SKY, S.PAINT, 0.006)
 	P.corners(k, WHITE, S.PAINT, 0.13)
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [P.WZ0, P.WZ1]:
@@ -105,7 +105,7 @@ static func _chapel(k: Pen) -> void:
 		P.tiles(k, Vector3(0, ridge, P.WM + 0.01) + down * 0.01, Vector3(0, 0, -sx), down * 1.015, nn, 2.18, down.length() * 0.985, 0.182, 0.152,
 				func(r: int, q: int, rows: int) -> Color: return Color(0.97, 0.97, 0.98).lerp(SKY.darkened(0.10), clampf(float(r) / (rows - 1) * 1.15 - 0.08 + 0.12 * (Pen.h(q, r + 11) - 0.5), 0.0, 1.0)), S.PAINT)
 		for z: float in [P.WZ0 - 0.235, P.WZ1 + 0.255]:   # (barge boards, scalloped with gold beads)
-			k.board(Vector3(0, ridge - 0.06, z) + down * 0.5, Vector3(down.length() + 0.05, 0.15, 0.030), Pen.basis_x(down), WHITE, S.PAINT, 0.007)
+			k.board(Vector3(0, ridge - 0.06, z + 0.002 * sx) + down * 0.5, Vector3(down.length() + 0.05, 0.15, 0.030), Pen.basis_x(down), WHITE, S.PAINT, 0.007)
 			for q in 9:
 				k.egg(Vector3(0, ridge - 0.15, z) + down * (0.09 + 0.108 * q), Vector3.ONE * 0.024, 5, 7, GOLD, S.METAL)
 	k.tube([Vector3(0, ridge + 0.045, P.WZ0 - 0.25), Vector3(0, ridge + 0.045, P.WZ1 + 0.27)], 0.036, 9, GOLD, S.METAL)
@@ -321,7 +321,7 @@ static func _stars(k: Pen) -> void:
 			moon.append(Vector2(-v.x * full, v.y))
 		k.plate(P.disc(18, 0.084), 0.004, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3(0, 0.0015, 0.0)), NIGHT, S.GLOSS)
 		if i > 0:
-			k.plate(moon, 0.004, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3(0, 0.0045, 0.0)), Pen.a(Color(1.0, 0.94, 0.74), 0.55), S.GLOW))
+			k.plate(moon, 0.004, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3(0, 0.0060, 0.0)), Pen.a(Color(1.0, 0.94, 0.74), 0.55), S.GLOW))
 	for h: Array in P.handrails():
 		k.lathe(h[0], [[0.036, 0.0], [0.036, 0.06], [0.026, 0.10], [0.024, 1.04], [0.036, 1.08], [0.036, 1.12], [0.0, 1.13]], 8, NIGHT, S.PAINT)
 		k.plate(P.star(5, 0.070, 0.42), 0.018, Transform3D(Basis(), (h[0] as Vector3) + Vector3(0, 1.185, 0)), GOLD, S.METAL)
@@ -379,7 +379,7 @@ static func _stars(k: Pen) -> void:
 		for j in range(0, ny + 1):
 			var y := lerpf(y0, P.EAVE, j / float(ny))
 			for s: Array in Pen._spans(-w[3], w[3], y - (0.004 if j == ny else 0.0), w[4]):
-				k.board(P.on_wall(w, (s[0] + s[1]) * 0.5, y), Vector3(s[1] - s[0], 0.050 if j in [0, ny] else 0.032, 0.030 if j in [0, ny] else 0.013), P.level(w), GOLD, S.METAL, 0.003)
+				k.board(P.on_wall(w, (s[0] + s[1]) * 0.5, y), Vector3(s[1] - s[0], 0.056 if j in [0, ny] else 0.030, (0.042 if absf(w[2].x) > 0.5 else 0.046) if j == ny else 0.030 if j == 0 else 0.013), P.level(w), GOLD, S.METAL, 0.003)
 	P.corners(k, NIGHT, S.PAINT, 0.11)
 	P.frames(k, NIGHT.lightened(0.05), S.PAINT, 0.08, 0.10)
 	# the moon in the back wall, asleep, seen from both sides
@@ -447,8 +447,8 @@ static func _stars(k: Pen) -> void:
 	var e := m + Vector3(0, 0.19, 0)
 	for t: Array in [[-0.30, -0.02, 0.030], [-0.04, 0.22, 0.038], [0.20, 0.44, 0.047]]:
 		k.tube([e + d * t[0], e + d * t[1]], t[2], 14, GOLD, S.METAL)
-		k.tube([e + d * (float(t[1]) - 0.03), e + d * t[1] * 1.0], float(t[2]) + 0.005, 14, GOLD.darkened(0.2), S.METAL)
-	k.tube([e + d * 0.4395, e + d * 0.4425], 0.040, 14, Pen.a(Color(0.62, 0.80, 1.0), 0.3), S.GLOW)
+		k.tube([e + d * (float(t[1]) - 0.03), e + d * (float(t[1]) + 0.004)], float(t[2]) + 0.005, 14, GOLD.darkened(0.2), S.METAL)
+	k.tube([e + d * 0.4395, e + d * 0.4480], 0.040, 14, Pen.a(Color(0.62, 0.80, 1.0), 0.3), S.GLOW)
 	k.tube([e - d * 0.34, e - d * 0.30], 0.022, 10, Color(0.12, 0.10, 0.12), S.GLOSS)
 
 

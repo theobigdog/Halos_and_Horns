@@ -72,10 +72,10 @@ static func _pirate(k: Pen) -> void:
 	P.deck(k, 16, func(i: int) -> Color: return oak.lightened(0.10).darkened(0.16 * Pen.h(i, 3)), S.VARNISH, oak.lightened(0.12))
 	# her side: a red strake with a gold line, all round but at the stair
 	for e: Array in [[Vector3(-P.HX - 0.035, 0, P.Z0), Vector3(-P.HX - 0.035, 0, P.Z1 + 0.02), Vector3.LEFT], [Vector3(P.HX + 0.035, 0, P.Z1 + 0.02), Vector3(P.HX + 0.035, 0, P.Z0), Vector3.RIGHT],
-			[Vector3(P.HX + 0.02, 0, P.Z0 - 0.016), Vector3(-P.HX - 0.02, 0, P.Z0 - 0.016), Vector3.FORWARD], [Vector3(-0.40, 0, P.Z1 + 0.016), Vector3(P.HX + 0.02, 0, P.Z1 + 0.016), Vector3.BACK]]:
+			[Vector3(P.HX + 0.02, 0, P.Z0 - 0.022), Vector3(-P.HX - 0.02, 0, P.Z0 - 0.022), Vector3.FORWARD], [Vector3(-0.40, 0, P.Z1 + 0.022), Vector3(P.HX + 0.02, 0, P.Z1 + 0.022), Vector3.BACK]]:
 		var d: Vector3 = (e[1] as Vector3) - e[0]
 		var b := Basis(d.normalized(), e[2], d.normalized().cross(e[2]))
-		k.board(((e[0] as Vector3) + e[1]) * 0.5 + Vector3.UP * 2.30, Vector3(d.length(), 0.030, 0.17), b, red, S.PAINT, 0.008)
+		k.board(((e[0] as Vector3) + e[1]) * 0.5 + Vector3.UP * (2.306 if absf(d.x) > 0.5 else 2.300), Vector3(d.length(), 0.030, 0.17), b, red, S.PAINT, 0.008)
 		k.board(((e[0] as Vector3) + e[1]) * 0.5 + Vector3.UP * 2.300 + (e[2] as Vector3) * 0.017, Vector3(d.length() - 0.01, 0.010, 0.026), b, GOLD, S.METAL, 0.003)
 	# the stair: a gangway's boards, tarred strings
 	for s: Array in P.strings():
@@ -332,7 +332,7 @@ static func _crayons(k: Pen) -> void:
 		P.tiles(k, Vector3(0, ridge, P.WM + 0.01) + down * 0.012, Vector3(0, 0, -sx), down * 1.01, nn, 2.18, down.length() * 0.98, 0.218, down.length() * 0.98 / 7.0,
 				func(r: int, q: int, _rows: int) -> Color: return (bow[r] as Color).darkened(0.05 * Pen.h(q, r)), S.PAINT)
 		for z: float in [P.WZ0 - 0.232, P.WZ1 + 0.252]:
-			k.board(Vector3(0, ridge - 0.045, z) + down * 0.5, Vector3(down.length() + 0.04, 0.10, 0.026), Pen.basis_x(down), white, S.PAINT, 0.006)
+			k.board(Vector3(0, ridge - 0.045, z + 0.002 * sx) + down * 0.5, Vector3(down.length() + 0.04, 0.10, 0.026), Pen.basis_x(down), white, S.PAINT, 0.006)
 	k.board(Vector3(0, ridge + 0.040, P.WM + 0.01), Vector3(P.WZ1 - P.WZ0 + 0.50, 0.036, 0.13), P.ALONG_Z, white, S.PAINT, 0.012)
 	# a pinwheel on top
 	var o := Vector3(0, ridge + 0.05, P.WZ1 + 0.10)
@@ -390,7 +390,7 @@ static func _drawings(k: Pen, wi: int) -> void:
 		var o := PackedVector2Array()
 		for q: Vector2 in pts:
 			o.append(q)
-		k._stroke(o, closed, wide, 0.0, 0.0011 * nr[0] / 12.0, Pen.flat(xf), c, S.GLOSS)
+		k._stroke(o, closed, wide, 0.0, 0.0003 * nr[0], Pen.flat(xf), c, S.GLOSS)
 	var round_ := func(c: Vector2, r: float, col: Color, wide := 0.020, n := 16) -> void:
 		var o := []
 		for q in n:
@@ -442,7 +442,7 @@ static func _drawings(k: Pen, wi: int) -> void:
 			line.call([Vector2(0.60, 0.42), Vector2(0.44, 0.74), Vector2(0.58, 0.68), Vector2(0.66, 0.80), Vector2(0.72, 0.62)], WAX[6], 0.024)
 			line.call([Vector2(0.95, 0.915), Vector2(0.95, 0.922)], INK, 0.024)
 			for q in 3:
-				line.call([Vector2(1.05, 0.76 - 0.01 * q), Vector2(1.075, 0.66 - 0.05 * q), Vector2(1.04, 0.60 - 0.07 * q)], WAX[q % 2], 0.016)
+				line.call([Vector2(1.015 + 0.028 * q, 0.755), Vector2(1.005 + 0.040 * q, 0.66 - 0.02 * (q % 2)), Vector2(0.985 + 0.052 * q, 0.58 - 0.05 * (q % 2))], WAX[q % 2], 0.016)
 		2:   # a rocket past a moon
 			var c := Vector2(-0.60, 0.22)
 			line.call([c + Vector2(-0.055, 0), c + Vector2(-0.060, 0.24), c + Vector2(0, 0.38), c + Vector2(0.060, 0.24), c + Vector2(0.055, 0)], WAX[4], 0.022, true)
