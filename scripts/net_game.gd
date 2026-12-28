@@ -3085,19 +3085,23 @@ func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: f
 	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t) and not (gap > WALL_GAP and _climbed(rec, pos, most))
 
 
-# Somebody not heard from for a while: may they have walked up there? Along the straight way each bit of ground has to be in reach from the
-# one before it (`most`: how high they may be at the start of it), and `pos` from the last.
+# Somebody not heard from for a while: may they have walked up there? Along the straight way, or a little beside it, each bit of ground has to
+# be in reach from the one before it (`most`: how high they may be at the start of it), and `pos` from the last.
 const CLIMB_LOOK := 0.5      # m between two looks
+const CLIMB_BESIDE := 1.5    # m
 func _climbed(rec: Dictionary, pos: Vector3, most: float) -> bool:
 	var a: Vector3 = rec["valid_pos"]
 	var jump := highest_launch(rec)
 	jump = jump * jump / (2.0 * _gravity()) + 0.5
+	var beside := Vector3(pos.z - a.z, 0.0, a.x - pos.x).normalized() * CLIMB_BESIDE
 	var looks := mini(ceili(Vector2(pos.x - a.x, pos.z - a.z).length() / CLIMB_LOOK), 40)
 	for i in looks:
 		var at := a.lerp(pos, (i + 1.0) / looks)
-		var hit: Dictionary = main._ray(Vector3(at.x, most, at.z), Vector3(at.x, a.y - 3.0, at.z), [remotes.get(rec["eid"])])
-		if not hit.is_empty():
-			most = maxf(most, (hit["position"] as Vector3).y + jump + HAND_OVER)
+		var here := most
+		for off: Vector3 in [Vector3.ZERO, beside, -beside]:
+			var hit: Dictionary = main._ray(Vector3(at.x, here, at.z) + off, Vector3(at.x, a.y - 3.0, at.z) + off, [remotes.get(rec["eid"])])
+			if not hit.is_empty():
+				most = maxf(most, (hit["position"] as Vector3).y + jump + HAND_OVER)
 	return pos.y <= most
 
 
@@ -3228,9 +3232,10 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: f
 		up = up * up / (2.0 * _gravity())
 		var a := from + Vector3.UP * mid
 		var b := pos + Vector3.UP * mid
-		looked = [t, _way_round(a, b, far, up)]
+		var low := LOW_WALL - mid if heights[2] <= LOW_WALL else 0.0
+		looked = [t, _way_round(a, b, far, up, low)]
 		# (a little further, or over the top, by steps or things they may have climbed: that can't be told from here)
-		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0)) > 0:
+		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0), low) > 0:
 			looked[1] = 0
 		rec["looked_at"] = [t if looked[1] != 1 else t - 1.5, looked[1]]   # (found: that was quick)
 	var way: int = looked[1] if t == looked[0] else mini(looked[1], 0)
@@ -3250,13 +3255,13 @@ func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
 
 # Is there a way from a to b through the open that is no longer than `far`? 1: yes, -1: none (every one ends sooner), 0: looked at so many
 # that it can't tell. It goes from spot to spot, first where it gets nearer to b: in big steps, then in ones that find a door. Up over something
-# as far as they jump (`up`), or as b is higher.
+# as far as they jump (`up`), or as b is higher. (`low`: something flat may lie a little in the foot of what it leans on: looked at from so much higher too)
 const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
 const WAY_UP := 1.0                             # m
 const FURTHER := 1.1                            # (from spot to spot it is a zigzag)
 const CLIMBS := 0.5                             # m up for each m they run, by steps (half of the way, that is: they come down again)
 
-func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
+func _way_round(a: Vector3, b: Vector3, far: float, up: float, low := 0.0) -> int:
 	var all_seen := false
 	for look: Array in WAY_LOOKS:
 		var step: float = look[0]
@@ -3267,7 +3272,7 @@ func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
 			left -= 1
 			var at: Vector3i = next.pop_front()[1]
 			var here := a + Vector3(at.x * step, at.y * WAY_UP, at.z * step)
-			if seen[at] + Vector2(here.x - b.x, here.z - b.z).length() <= far and _open_way(here, b):
+			if seen[at] + Vector2(here.x - b.x, here.z - b.z).length() <= far and (_open_way(here, b) or low > 0.0 and _open_way(here + Vector3.UP * low, b + Vector3.UP * low)):
 				return 1   # (straight there from here)
 			for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1), Vector3i(-1, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 				var to := at + d
@@ -3603,6 +3608,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				rec["told_at"] = told   # (no word yet that counts, since the host moved them)
 			return   # just after the host moved them: stale updates are expected, not cheating
 		if t < rec["moved_until"] and pos.distance_to(rec["moved_from"]) < 4.0:
+			rec["told_at"] = told
 			return   # a late update from before the host moved them
 		if problem.begins_with("under") and t - float(rec.get_or_add("under_at", t)) < UNDER_FOR:
 			return   # (their own game squeezed them into the floor, and has them out again at once)
@@ -3617,10 +3623,10 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				_note_cheat(id, problem, false)   # (they may have found a hole in the map, and fall)
 				_lift_out(id, rec["valid_pos"])
 				return
-			# (after a silence nobody can be sure which way they came: they go back, and nothing is held against them)
+			# (after a silence nobody can be sure which way they came, or how they got up there: they go back, and nothing is held against them)
 			# (straight up is no strike either: with their head in a thin roof, their own game squeezes them out on top of it)
 			var straight_up: bool = Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < 0.05 and pos.y > rec["valid_pos"].y
-			_note_cheat(id, problem, not again and not ((gap > WALL_BLIND or straight_up) and problem.begins_with("going through")))
+			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess

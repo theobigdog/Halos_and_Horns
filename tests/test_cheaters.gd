@@ -405,6 +405,13 @@ func _heights() -> void:
 		stand(2, Vector3(34.6, 0, 24))
 		say(Vector3(46.5, 7.2, 24), "", 2.2)
 		check(net.cheat_log.is_empty() == there, "2.2 s without a word, then 7 m up, %s: %s %s" % ["at the end of a ramp" if there else "with nothing there", "fine" if there else "no", net.cheat_log])
+		check(strikes() == 0.0, "...and no strike for it either way")
+		# (up it, and off its side)
+		table(1, {2: "demon"})
+		net.peers[2]["loadout"]["demon"] = ["possess", "teleport"]
+		stand(2, Vector3(34.6, 0, 26.6))
+		say(Vector3(43.5, 5.4, 26.8), "", 1.6)
+		check(net.cheat_log.is_empty() == there, "1.6 s without a word, then 5 m up beside it, %s" % ["up the ramp and off its side: fine" if there else "with nothing there: no"])
 		if there:
 			ramp.free()
 			top.free()
