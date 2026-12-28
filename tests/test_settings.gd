@@ -55,6 +55,7 @@ func _go() -> void:
 	_words()
 	await _every_setting()
 	_old_file()
+	_first_volume()
 	await _keys()
 	_in_a_round()
 	await _reset()
@@ -197,6 +198,29 @@ func _in_a_round() -> void:
 	main.mode = was[0]
 	main.state = was[1]
 	main.set_setting("graphics", 2)
+
+
+# A first start is a quiet one (Dec 28: the title came in as loud as a finished record). Whoever has played before keeps the volume they
+# had, also if it is the old first one, which nobody ever chose.
+func _first_volume() -> void:
+	var was: Array = [main.setting("music"), main.setting("sound")]
+	var heard := func() -> Array:
+		return ["Music", "SFX", "SFX bright"].map(func(b): return snappedf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b)), 0.1))
+	var got := []
+	for had: Array in [[], [0.6, 1.0], [0.09, 0.15]]:
+		var cfg := ConfigFile.new()
+		if not had.is_empty():
+			cfg.set_value("options", "music", had[0])
+			cfg.set_value("options", "sound", had[1])
+		main.SafeFile.save_config(cfg, main.SETTINGS_PATH)
+		main._load_settings()
+		got.append(heard.call())
+	check(got[0][0] <= -20.0 and got[0][1] <= -8.0 and got[0][1] == got[0][2], "a first start: the music at %.1f dB, the sounds at %.1f" % [got[0][0], got[0][1]])
+	check(str(got.slice(1)) == "[[-8.9, 0.0, 0.0], [-41.8, -33.0, -33.0]]", "a volume that was saved stays what it was (%s)" % [got.slice(1)])
+	check(Pages.default_of("music") == 0.3 and Pages.default_of("sound") == 0.6, "...and Settings calls the first start's the usual one")
+	main.set_setting("music", was[0])
+	main.set_setting("sound", was[1])
+	main._save_settings()
 
 
 func _keys() -> void:

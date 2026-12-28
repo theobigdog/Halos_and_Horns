@@ -138,13 +138,21 @@ static func shared(action: String) -> bool:
 	return ids().filter(func(id): return rows(id).any(func(r): return r.get("key", "") == action)).size() > 1
 
 
+# How loud a first start is, on the two sliders (Dec 28: it was 0.6 and 1.0, and the title came in as loud as a finished record, 15 to 20 dB
+# over most sounds of a round). By the squared curve (main._apply_volumes) that is 12 dB less music and 9 dB less of the rest. Whoever
+# has a settings file has both numbers in it, and keeps them.
+const MUSIC := 0.3
+const SOUND := 0.6
+
+
 # What a setting is before anyone touches it. (Graphics: what the game would pick for this PC.)
 static func default_of(id: String) -> Variant:
 	match id:
 		"graphics": return Perf.suits()["preset"]
 		"render_scale": return Perf.suits()["scale"]
-		"music": return 0.6
-		"sound", "ui_scale", "mouse_speed": return 1.0
+		"music": return MUSIC
+		"sound": return SOUND
+		"ui_scale", "mouse_speed": return 1.0
 		"chat_size": return 22
 		"tutorial_voice": return true
 		"fullscreen", "show_fps", "invert_look": return false
