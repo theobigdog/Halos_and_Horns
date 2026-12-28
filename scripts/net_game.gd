@@ -234,9 +234,11 @@ func _patient(id: int) -> void:
 # The game is closing (or this went without leave()): say goodbye, so the others are told we left and nobody waits for us.
 func _exit_tree() -> void:
 	if _reads:
-		get_tree().process_frame.disconnect(_read_guests)
-		get_tree().multiplayer_poll = true
 		_reads = false
+		_reading -= 1
+		get_tree().multiplayer_poll = _reading <= 0
+	if is_inside_tree() and get_tree().process_frame.is_connected(_read_guests):
+		get_tree().process_frame.disconnect(_read_guests)
 	var peer = multiplayer.multiplayer_peer if is_inside_tree() else null
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_my_place.forget()
@@ -1604,6 +1606,7 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["moved_until"] = now() + 3.0
 	rec["moved_to"] = pos
 	rec["came"] = false
+	rec["arrived"] = false
 	rec["wall_from"] = pos
 	rec["moved_wait"] = now() + (MOVED_WAIT if rec["pos"].distance_to(pos) > MOVED_FAR else 0.0)
 	rec["pos"] = pos
@@ -2518,23 +2521,31 @@ const STALL_GRACE := 2.0
 var _ticked_at := -1.0
 var _stall_until := 0.0
 var _reads := false          # the host reads its guests' words by itself (else Godot does)
+static var _reading := 0     # how many here do (one; in some tests a host and its guests are all in one game)
 var _read_from := -1.0       # it is reading, since then
 var _read_took := 0.0        # s of that since the last tick
 
 
 # At the very point of each picture where Godot would do it (SceneTree.process: before process_frame).
 func _reads_for_itself() -> void:
-	if _reads:
+	if _reads or not get_tree().multiplayer_poll and _reading == 0:   # (a test that reads for everybody)
 		return
 	_reads = true
+	_reading += 1
 	get_tree().multiplayer_poll = false
+
+
+func _enter_tree() -> void:
 	get_tree().process_frame.connect(_read_guests)
 
 
 func _read_guests() -> void:
-	if not is_inside_tree() or multiplayer.multiplayer_peer == null:
+	if _reading == 0 or not is_inside_tree() or multiplayer.multiplayer_peer == null:
 		return
-	get_tree().multiplayer_poll = false   # (another game's end may have turned it on again)
+	if not _reads:
+		if can_process():
+			multiplayer.poll()   # (Godot does it for nobody now)
+		return
 	_read_from = now()
 	multiplayer.poll()
 	_read_took += now() - _read_from
@@ -2856,7 +2867,7 @@ func _send_state() -> void:
 
 # `form`: the prop they are, or say they are: a thin one gets closer to the wall than a body does.
 func _in_bounds(pos: Vector3, form := "") -> bool:
-	var past := 0.4
+	var past: float = main.EDGE.FACE + 0.1   # (a dash into the wall: their middle is at its face for a moment)
 	if PropLib.TYPES.has(form):
 		# (Dec 22: a candle against the wall stands 0.44 m past the map's line, and was thrown back 17 times in 7 s)
 		var d := PropLib.dims(form)
@@ -2901,7 +2912,7 @@ func _most_speed(rec: Dictionary, form: String, t: float) -> float:
 # How long nothing had come from somebody before what they say now (s). What comes in a bunch at the end of a silence is still part
 # of it: some of it may be missing.
 func _silence(rec: Dictionary, t: float) -> float:
-	var gap := clampf(t - float(rec.get("told_at", t)), 0.0, QUIET)
+	var gap := clampf(t - float(rec.get("told_at", rec.get("last_time", t))), 0.0, QUIET)   # (nothing yet: since the host put them there)
 	rec["told_at"] = t
 	if gap > WALL_GAP:
 		rec["gap"] = gap
@@ -2921,7 +2932,7 @@ const DASH_LEFT := 6.0       # m that may still be on their way from the dash be
 
 func _dash_starts(rec: Dictionary, t: float) -> void:
 	# (nothing from them lately: all of the last one may still be to come)
-	var quiet: float = t - float(rec.get("told_at", t))
+	var quiet: float = t - float(rec.get("told_at", rec.get("last_time", t)))
 	var left := _dash_room(rec, t, quiet)
 	rec["dash"] = left if quiet > WALL_GAP else minf(left, DASH_LEFT)
 	rec["dash_at"] = t
@@ -3019,7 +3030,8 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, c
 		cost["rise"] = up
 		return false
 	var gap: float = rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0
-	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap) and not _by_portal(rec, pos, max_speed, gap, t)
+	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap, gap) and not _by_portal(rec, pos, max_speed, gap, t) \
+			and not (gap > WALL_GAP and _climbed(rec, pos, float(rec.get("high_ok", INF)) + HAND_OVER))
 
 
 # ---------- how high (Dec 28) ----------
@@ -3059,23 +3071,44 @@ func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: f
 		# (they may have stood somewhere higher meanwhile: as much as one jump more, till we see them stand again)
 		var up := highest_launch(rec)
 		var more := minf(max_speed * gap, up * up / (2.0 * _gravity()) + 1.5) - float(rec.get("gap_up", 0.0))
+		if rec["role"] == "demon" and "fly" in rec["loadout"]["demon"]:   # (or flown all that time, as long as their Hatred lasts)
+			more += main.Player.FLY_MAX_RISE * GameRules.f("fly_rise") * minf(gap, maxf(rec["hatred"], 0.0) / maxf(HATRED_FLY_DRAIN * GameRules.f("fly_drain"), 0.1))
 		if pos.y <= most + more:
 			cost["gap_up"] = most - pos.y   # (less than nothing: it is added)
 			return false
-	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * gap if gap > WALL_GAP else 0.0):
+	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * gap if gap > WALL_GAP else 0.0, gap):
 		rec["bounce_until"] = t + 6.0
-		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * gap), 2.0)
+		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * gap, gap), 2.0)
 		return false
-	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t)
+	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t) and not (gap > WALL_GAP and _climbed(rec, pos, most))
 
 
-# As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside). -INF: there is none by the way.
-func _pad_top(a: Vector3, b: Vector3, about := 0.0) -> float:
+# Somebody not heard from for a while: may they have walked up there? Along the straight way each bit of ground has to be in reach from the
+# one before it (`most`: how high they may be at the start of it), and `pos` from the last.
+const CLIMB_LOOK := 0.5      # m between two looks
+func _climbed(rec: Dictionary, pos: Vector3, most: float) -> bool:
+	var a: Vector3 = rec["valid_pos"]
+	var jump := highest_launch(rec)
+	jump = jump * jump / (2.0 * _gravity()) + 0.5
+	var looks := mini(ceili(Vector2(pos.x - a.x, pos.z - a.z).length() / CLIMB_LOOK), 40)
+	for i in looks:
+		var at := a.lerp(pos, (i + 1.0) / looks)
+		var hit: Dictionary = main._ray(Vector3(at.x, most, at.z), Vector3(at.x, a.y - 3.0, at.z), [remotes.get(rec["eid"])])
+		if not hit.is_empty():
+			most = maxf(most, (hit["position"] as Vector3).y + jump + HAND_OVER)
+	return pos.y <= most
+
+
+# As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside; in `gap` s they may have come down on it from higher up).
+# -INF: there is none by the way.
+const PAD_FALL := 20.0       # m/s they may have been falling with already
+func _pad_top(a: Vector3, b: Vector3, about := 0.0, gap := 0.0) -> float:
+	var down := 2.5 + about + ((PAD_FALL + _gravity() * gap) * gap if gap > WALL_GAP else 0.0)
 	var top := -INF
 	for l: Array in [[main.BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.ONE_USE_BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.SUPER_BOUNCIES, Bouncy.SUPER_BOUNCE_VELOCITY]]:
 		for p: Vector3 in l[0]:
 			var near := Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z))
-			if near.distance_to(Vector3(p.x, 0, p.z)) < 2.5 + about and minf(a.y, b.y) - p.y < 2.5 + about:
+			if near.distance_to(Vector3(p.x, 0, p.z)) < 2.5 + about and minf(a.y, b.y) - p.y < down:
 				top = maxf(top, p.y + float(l[1]) * float(l[1]) / (2.0 * _gravity()) + RAISED_SPARE)
 	return top
 
@@ -3178,7 +3211,7 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: f
 		var a := from + Vector3.UP * h
 		var b := pos + Vector3.UP * h
 		for off: Vector3 in asides:
-			if off == Vector3.ZERO:
+			if off == Vector3.ZERO or off.y > 0.0 and h > mid:   # (over it: their middle, not just their head)
 				continue
 			for along: float in ([0.5] if close else [0.5, 0.15, 0.85]):
 				var by := a.lerp(b, along) + off
@@ -3190,7 +3223,13 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: f
 	var looked: Array = rec.get("looked_at", [-100.0, 0])
 	if t - float(looked[0]) > 2.0:
 		var up := highest_launch(rec)
-		looked = [t, _way_round(from + Vector3.UP * mid, pos + Vector3.UP * mid, far, up * up / (2.0 * _gravity()))]
+		up = up * up / (2.0 * _gravity())
+		var a := from + Vector3.UP * mid
+		var b := pos + Vector3.UP * mid
+		looked = [t, _way_round(a, b, far, up)]
+		# (a little further, or over the top, by steps or things they may have climbed: that can't be told from here)
+		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0)) > 0:
+			looked[1] = 0
 		rec["looked_at"] = looked
 	var way: int = looked[1] if t == looked[0] else mini(looked[1], 0)
 	if way == 0 and gap > WALL_BLIND and t - float(rec.get("blind_at", -100.0)) > BLIND_FOR:
@@ -3212,6 +3251,8 @@ func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
 # as far as they jump (`up`), or as b is higher.
 const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
 const WAY_UP := 1.0                             # m
+const FURTHER := 1.3                            # (from spot to spot it is a zigzag)
+const CLIMBS := 0.5                             # m up for each m they run, by steps (half of the way, that is: they come down again)
 
 func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
 	var all_seen := false
@@ -3513,6 +3554,11 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		form = rec.get("form", "")   # (too soon: they stay what they were, and are judged as that. The next report asks again)
 		pose = rec.get("pose", Transform3D.IDENTITY)
 	rec["sneak"] = sneaking
+	# (a short way, just over a wall say: words from before may have come in since then. The first one from the new place is judged from there)
+	if t < rec["moved_until"] and not rec.get("arrived", true) and pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["moved_from"]):
+		rec["arrived"] = true
+		rec["valid_pos"] = rec["moved_to"]
+		rec["wall_from"] = rec["moved_to"]
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	var cost := {}
 	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
@@ -3521,7 +3567,10 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		for k in ["dash", "dash_at", "dash_from", "dash_seen", "dash_going", "dash_until"]:
 			were[k] = rec.get(k)
 		_dash_starts(rec, t)
-		rec["dash"] = float(main.player.tuning["dash_speed"]) * float(main.player.tuning["dash_time"]) * Skills.dash_speed_mult() + DASH_LEFT   # (the burst is behind them)
+		# (the burst is behind them, and what they glided on in the air since then)
+		var glide := clampf(gap - float(main.player.tuning["dash_time"]), 0.0, rec["dash_going"] / float(main.player.tuning["dash_air_drag"]))
+		glide = rec["dash_going"] * glide - float(main.player.tuning["dash_air_drag"]) * glide * glide * 0.5
+		rec["dash"] = float(main.player.tuning["dash_speed"]) * float(main.player.tuning["dash_time"]) * Skills.dash_speed_mult() + maxf(DASH_LEFT, glide)
 		cost.clear()
 		problem = _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
 		if problem == "":
@@ -3564,7 +3613,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				_lift_out(id, rec["valid_pos"])
 				return
 			# (after a silence nobody can be sure which way they came: they go back, and nothing is held against them)
-			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going through")))
+			# (straight up is no strike either: with their head in a thin roof, their own game squeezes them out on top of it)
+			var straight_up: bool = Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < 0.05 and pos.y > rec["valid_pos"].y
+			_note_cheat(id, problem, not again and not ((gap > WALL_BLIND or straight_up) and problem.begins_with("going through")))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess

@@ -367,6 +367,39 @@ func _heights() -> void:
 	check(most < 3.0 and got("higher than anything"), "...a demon no higher than a jump (%.1f m)" % most)
 	most = up.call("angel", ["leap", "cherub"], 5.0)
 	check(most > 7.0 and most < 9.0, "...with Leap of Faith as high as that takes them (%.1f m)" % most)
+	# nothing heard since the round began: that is a silence too
+	table(1)
+	net._place(net.peers[2], Vector3(0, 0, 24))
+	net.peers[2].erase("told_at")
+	net.clock += 1.5
+	say(Vector3(8, 0, 24), "", 0.0)
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].x > 7.0, "8 m from their start, 1.5 s after it, the first word there is: fine (%.1f)" % net.peers[2]["valid_pos"].x)
+	# up with Fly while no word gets through, and let go of it by the first one
+	for flies: bool in [true, false]:
+		table(1, {2: "demon"})
+		net.peers[2]["loadout"]["demon"] = ["possess", "fly" if flies else "teleport"]
+		net.peers[2]["hatred"] = 90.0
+		stand(2, Vector3(0, 0, 24))
+		say(Vector3(4, 13, 24), "", 1.8)
+		check(net.cheat_log.is_empty() == flies, "13 m up after 1.8 s without a word, %s: %s" % ["with Fly" if flies else "without Fly", "fine" if flies else "no"])
+	# up a ramp 6 m high while no word gets through, and a jump at the top of it. (Without the ramp: no)
+	for there: bool in [true, false]:
+		var ramp := block(Vector3(40, 3, 24), Vector3(12, 0.3, 4))
+		ramp.rotation.z = asin(0.5)
+		var top := block(Vector3(48.2, 5.85, 24), Vector3(6, 0.3, 4))
+		if not there:
+			ramp.free()
+			top.free()
+		await physics_frame
+		await physics_frame
+		table(1, {2: "demon"})
+		net.peers[2]["loadout"]["demon"] = ["possess", "teleport"]
+		stand(2, Vector3(34.6, 0, 24))
+		say(Vector3(46.5, 7.2, 24), "", 2.2)
+		check(net.cheat_log.is_empty() == there, "2.2 s without a word, then 7 m up, %s: %s %s" % ["at the end of a ramp" if there else "with nothing there", "fine" if there else "no", net.cheat_log])
+		if there:
+			ramp.free()
+			top.free()
 	# from the ground onto a roof 8 m up, and a wall to climb by
 	var high := block(Vector3(0, 4, 14), Vector3(8, 8, 8))
 	var low := block(Vector3(20, 1.5, 14), Vector3(8, 3, 8))
@@ -515,6 +548,33 @@ func _walls() -> void:
 		say(Vector3(20, 3.1 - i * 0.05, 0))
 	# (the middle of them decides: up to their waist in it, and no further)
 	check(net.peers[2]["valid_pos"].y > 3.1 - Bodies.height_for("angel") * 0.5 - 0.05 and got("through a wall"), "down through the floor of a story, 5 cm at a time: no (%.2f m up)" % net.peers[2]["valid_pos"].y)
+	# put just over the wall by the host, while words from before are still coming in; then off from there
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	net._place(net.peers[2], Vector3(0, 0, -11.2))
+	for i in 9:
+		say(Vector3(0, 0, -9))
+	for i in 40:
+		say(Vector3(i * 0.15, 0, -11.2 - i * 0.1))
+	check(past.call() and net.cheat_log.is_empty() and net.peers[2]["valid_pos"].x > 5.0, "put just over a wall by the host, with words from before still coming in: they stay there %s" % [net.cheat_log])
+	# over a wall 3 m high, by steps the host knows nothing of: that may be, once in a while. Into a room with a lid: never
+	var low := block(Vector3(-45, 1.5, 0), Vector3(40, 3, 0.3))
+	var room := [block(Vector3(40, 2, -2), Vector3(4, 4, 0.2)), block(Vector3(40, 2, 2), Vector3(4, 4, 0.2)), block(Vector3(38, 2, 0), Vector3(0.2, 4, 4)), block(Vector3(42, 2, 0), Vector3(0.2, 4, 4)), block(Vector3(40, 4.1, 0), Vector3(4.4, 0.2, 4.4))]
+	for i in 2:
+		await physics_frame
+	table(1)
+	stand(2, Vector3(-40, 0, 1.0))
+	say(Vector3(-40, 0, -1.0), "", 1.5)
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].z < 0.0, "1.5 s without a word, and over a wall 3 m high: that may be %s" % [net.cheat_log])
+	say(Vector3(-40, 0, 1.0), "", 1.5)
+	check(net.peers[2]["valid_pos"].z < 0.0 and strikes() == 0.0, "...and straight back the same way: no, once in 20 s will do")
+	table(1)
+	stand(2, Vector3(40, 0, 3.0))
+	say(Vector3(40, 0, 1.0), "", 0.7)
+	check(net.peers[2]["valid_pos"].z > 2.0, "0.7 s without a word, and in a closed room: no")
+	for b: Node in [low] + room:
+		b.free()
+	await physics_frame
 	# round it with words missing is fine
 	table(1)
 	stand(2, Vector3(5, 0, 9))
@@ -642,7 +702,11 @@ func _host_reads() -> void:
 	wire.line = OfflineMultiplayerPeer.new()
 	var read := func() -> void:
 		if net.has_method("_read_guests"):
+			net._reads = true
+			net._reading = 1
 			net._read_guests()
+			net._reads = false
+			net._reading = 0
 		else:
 			wire.poll()
 	for e: Array in [[0.0, 3.0, true], [1.6, 0.0, false]]:

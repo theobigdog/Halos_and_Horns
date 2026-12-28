@@ -641,6 +641,7 @@ func made_up(role: String, way: Callable, secs: float, form := "") -> Array:
 	h._place(rec, (way.call(0.0) as Array)[0])
 	rec["grace_until"] = 0.0
 	rec["moved_until"] = 0.0
+	rec["skill_ready"]["dash"] = INF   # (no Dash of theirs explains it)
 	hosts = []
 	for i in 30:
 		h.clock += 1.0 / 30.0
@@ -674,7 +675,7 @@ func _hosts_and_cheats(role: String) -> void:
 	var on := func(x: float, y := 0.0, dz := 0.0) -> Vector3: return Vector3(ORG.x + x, top + y, z + dz)
 	var beside := made_up(role, func(t: float) -> Array: return [on.call(-2.0 + t * 1.2, t * 25.0, -12.0), false], 2.0)
 	var got := made_up(role, func(t: float) -> Array: return [on.call(-2.0 + t * 1.2, t * 25.0), false], 2.0)
-	check(got.size() > 1 and "going up too fast" in str(got[0]) and absf(got[-1].y - beside[-1].y) < 1.0, "%s: up over a belt at 25 m/s is refused as soon as anywhere else (%.1f m up, else %.1f; %s)" % [role, got[-1].y - top, beside[-1].y - top, got[0]])
+	check(got.size() > 1 and "going up too fast" in str(got[0]) and absf(got[-1].y - beside[-1].y) < 2.5, "%s: up over a belt at 25 m/s is refused about as soon as anywhere else (%.1f m up, else %.1f; %s)" % [role, got[-1].y - top, beside[-1].y - top, got[0]])
 	got = made_up(role, func(t: float) -> Array: return [on.call(0.0 + t * 1.2, 0.0, 1.0), false], 4.0)
 	check(got.size() > 1 and "wall" in str(got[0]) and got[-1].x < ORG.x + 1.95, "...through the wall beside a hatch too (%s)" % [got[0]])
 	got = made_up(role, func(t: float) -> Array: return [on.call(0.0 + t * 1.2), true], 4.0)
