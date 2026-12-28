@@ -1,7 +1,7 @@
 # Lost & Found: heaven's lost-property warehouse at noon, all indoors, 56 x 48 m. Writes the map file; "-- --ship" writes
 # maps/lost_and_found.json, "--rough" leaves the clutter out.
 #   godot --headless --path . -s res://tools/new_maps/lost_and_found.gd [-- --ship]
-# North is -z. In the middle, right under the round skylight, Mount Sock: climb it (three ridges), slide down it (south), go through it (a
+# North is -z. In the middle, right under the round skylight, Mount Sock: climb it (three ridges, and the scarf from the south), go through it (a
 # tunnel west to east for both teams, a burrow for demons). Round it the sections, named after sayings: Lost at Sea north-west with the
 # shrine, Lost Way north, the sorting room north-east (the demons' start) with its roof a deck, Lost Youth west and Lost Battles east with three racks each,
 # Lost Sleep, the claims desk (the angels' start) and Lost Appetite along the south wall.
@@ -184,7 +184,7 @@ func _up() -> void:
 func _mountain() -> void:
 	B("lf_mount", 0, -1.0)
 	k.take(0, -1.0, 17.0, 16.0, 45.0, "Mount Sock")
-	k.take(0, 5.0, 3.2, 6.0, 0.0, "the slide's end")
+	k.take(0, 5.8, 3.2, 7.4, 0.0, "the scarf's end")
 	# the umbrella road: from the deck's corner to the top, and down to the middle rack of Lost Youth
 	var at := [[9.35, -5.35, 4.85, 0], [7.1, -4.0, 5.7, 1], [4.95, -3.1, 6.55, 2], [2.75, -1.75, 7.35, 4], [-2.85, -0.9, 7.25, 3], [-5.4, -0.25, 6.45, 0], [-7.95, 0.5, 5.65, 1], [-10.45, 1.25, 4.85, 2]]
 	for i in at.size():
