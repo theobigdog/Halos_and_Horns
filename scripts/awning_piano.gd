@@ -26,7 +26,7 @@ const WHITES := 35
 const BLACK_AFTER := [0, 1, 3, 4, 5]     # (C D F G A: a black key after each)
 const LOWEST := 36                       # C2, as MIDI counts; then up the white keys
 const STEPS := [0, 2, 4, 5, 7, 9, 11]
-# assets/awning_keys: every fourth note is a file, the ones between are played a little faster or slower
+# assets/awning_piano (a real upright, Dec 27): every fourth note is a file, the ones between are played a little faster or slower
 const FILES_FROM := 37
 const FILES_TO := 93
 const FILES_EVERY := 4
@@ -423,13 +423,13 @@ func _ready() -> void:
 static func _read_all() -> void:
 	var got := {}
 	for m in range(FILES_FROM, FILES_TO + 1, FILES_EVERY):
-		got[m] = load("res://assets/awning_keys/note_%d.ogg" % m)
+		got[m] = load("res://assets/awning_piano/note_%d.ogg" % m)
 	(func() -> void: _streams.merge(got)).call_deferred()
 
 
 static func _stream(m: int) -> AudioStream:
 	if not _streams.has(m):
-		_streams[m] = load("res://assets/awning_keys/note_%d.ogg" % m)
+		_streams[m] = load("res://assets/awning_piano/note_%d.ogg" % m)
 	return _streams[m]
 
 

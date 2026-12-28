@@ -35,6 +35,8 @@ chanter by IowaSpaceWizard and curtains by mephisto_egmont. One asks to be named
 cut, bent and mixed for this game. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
 `assets/band/README.txt`.
 
+The piano on the music store's awning is a real one, "Upright Piano, Knight" from the Versilian Community Sample Library, **CC0 1.0**.
+
 The service bell on a counter is one stroke of a real bell: "Bike bell 1" by pallen33 (freesound.org, sound 405628), **CC0 1.0** (public domain).
 
 The toy chest and the toy train are real recordings from freesound.org. The lid creaks with
