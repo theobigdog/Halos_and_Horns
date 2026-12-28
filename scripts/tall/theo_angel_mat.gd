@@ -1,5 +1,5 @@
-# The Master Crafter's materials (theo_angel.gd): MAIN paints the clothes, armor and gear, his halo and the cat's red things, WING
-# the wings, CAT the cat. His head has its own (theo_angel_head.gd).
+# The Master Crafter's materials (theo_angel.gd): MAIN paints the clothes, armor and gear, WING the wings, CAT the cat, HALO and
+# HALO_GLOW his halo, CURRENT what runs round it and round the cat's. His head has its own (theo_angel_head.gd).
 # The red light: a slow pulse running outward along every line (UV2.x: metres from his chest), brighter at the round nodes. One
 # round of it takes PERIOD seconds, by the game's own clock (`clock` stays below 0; a tool making a looping picture sets it).
 # Colours are written as seen and turned linear once at the end (L).
@@ -8,6 +8,11 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 
 const PERIOD := 3.0
+
+# How strong the current in the Circuit halo is: the one number to turn it up or down. 0 only the slow swell under it, 1 as made,
+# 0.6 quiet, 1.4 a lot. His cat's small one runs at CAT_ENERGY of it.
+const ENERGY := 1.0
+const CAT_ENERGY := 0.6
 
 const P_CLOTH := 0.0     # dark gray, the oilslick over it. COLOR.g the edge band: 0 none, 0.1 the collar's gold, 0.25 a thin line,
                          # 0.5 knotwork, 0.75 the front panel's figures. Its back faces are the lining
@@ -37,12 +42,22 @@ static func wing() -> ShaderMaterial:
 
 
 static func cat(phase := 0.0) -> ShaderMaterial:
-	return K.material("theo_angel_cat", "shader_type spatial;\nrender_mode diffuse_burley;\n" + COMMON + CAT, {"phase": phase})
+	return K.material("theo_angel_cat", "shader_type spatial;\nrender_mode diffuse_burley;\n" + COMMON + CURRENT + CAT, {"phase": phase, "energy": ENERGY * CAT_ENERGY})
+
+
+# The halo's wires, stones and grains (theo_angel_halo.gd ring), and the soft light that goes round it with the waves. r, tilt: its own.
+static func halo(r: float, tilt: float) -> ShaderMaterial:
+	return K.material("theo_angel_halo", "shader_type spatial;\nrender_mode diffuse_burley;\n" + COMMON + CURRENT + HALO, {"ring_r": r, "ring_tilt": tilt, "energy": ENERGY})
+
+
+static func halo_glow(r: float, tilt: float) -> ShaderMaterial:
+	return K.material("theo_angel_halo_glow", "shader_type spatial;\nrender_mode unshaded, cull_front, depth_draw_never, shadows_disabled;\n" + COMMON + CURRENT + HALO_GLOW,
+			{"ring_r": r, "ring_tilt": tilt, "energy": ENERGY})
 
 
 # (fx_warmup.gd: drawn once before a round, so nobody's first sight of him makes them)
 static func materials() -> Array:
-	return [main("#ecd0bb"), main("#ecd0bb", true), wing(), cat()]
+	return [main("#ecd0bb"), main("#ecd0bb", true), wing(), cat(), halo(0.142, 0.3), halo_glow(0.142, 0.3)]
 
 
 const COMMON := """
@@ -85,6 +100,143 @@ vec3 bump(vec3 n, vec3 pos, float h) {
 }
 float line(float d, float w) { float fw = fwidth(d); return 1.0 - smoothstep(w - fw * 0.5, w + fw, abs(d)); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+"""
+
+# The current in a ring of light (Dec 28): soft waves going round it along its two wires, each wire with its own, wide and slow ones
+# and narrower ones that catch them up, each with a ripple or two in its wake; a slow swell of the whole ring under them. The wires
+# swell where a wave is; a stone takes it in, lights up from inside, lifts and turns a little, and a small ripple runs out from it
+# both ways along the wire. The loose grains drift round with it. One round of it all takes ROUND seconds (a whole number of them
+# goes into the hour after which the game's TIME starts over). No spot brightens more often than about twice a second.
+# The ring's points (theo_angel_halo.gd ring): UV2.x how far round (0..1), COLOR.r 0 a wire, 1 a stone, 0.3 a grain, COLOR.g which
+# wire, UV: a stone's half size, a grain's own number.
+const CURRENT := """
+uniform float energy = 1.0;
+const float ROUND = 9.0;
+const float STONES = 8.0;
+
+// A wave at spot u (all in turns round the ring), its crest at `at`, m of them evenly round, w wide: up softly, down slower, ripples behind
+float wave(float u, float at, float m, float w) {
+	float d = (fract((at - u) * m + 0.5) - 0.5) / m;
+	float x = d / (d < 0.0 ? w * 0.9 : w * 1.25);
+	return exp(-x * x) + step(0.0, d) * 0.34 * (0.5 - 0.5 * cos(d * TAU / 0.125)) * exp(-d / 0.16);
+}
+// a crest dwells at each of the n stones and hurries on to the next
+float hop(float at, float n) { return at - 0.05 * sin(at * TAU * n) / n; }
+// how much light is at u on wire k (0 or 1), t seconds in: about 0.15 at rest, 1 on a crest, 1.4 where two meet
+float current(float u, float k, float t, float n) {
+	float r = t / ROUND;
+	float rest = 0.15 + 0.05 * sin(TAU * 2.0 * r) + 0.05 * sin(TAU * (u - r));
+	float a = hop(k < 0.5 ? 2.0 * r : 1.5 * r + 0.31, n);
+	float e = 0.85 * wave(u, a, 2.0, k < 0.5 ? 0.044 : 0.052);
+	e += k < 0.5 ? 0.48 * wave(u, hop(3.0 * r + 0.2, n), 1.0, 0.042) : 0.34 * wave(u, r + 0.6, 1.0, 0.09);
+	// (out of the stone the crest has just gone through, and the one it is coming to, both ways along the wire)
+	float s = floor(u * n + 0.5) / n;
+	float gone = (fract((a - s) * 2.0 + 0.5) - 0.5) / 2.0;
+	float x = (abs(u - s) - max(gone, 0.0) * 0.6) / 0.017;
+	e += 0.26 * exp(-x * x) * smoothstep(0.0, 0.04, gone) * exp(-gone / 0.06);
+	e = rest + energy * e;
+	return e * 1.3 / (1.0 + 0.3 * e);
+}
+// what a stone or a grain at u has of it: both wires, softer
+float taken(float u, float t, float n) {
+	float r = t / ROUND;
+	float e = 0.7 * wave(u, 2.0 * r - 0.015, 2.0, 0.055) + 0.6 * wave(u, 1.5 * r + 0.295, 2.0, 0.062) + 0.25 * wave(u, 3.0 * r + 0.18, 1.0, 0.045);
+	e = 0.15 + 0.05 * sin(TAU * 2.0 * r) + energy * e;
+	return e * 1.3 / (1.0 + 0.3 * e);
+}
+// deep red, hot orange, pale gold (linear light)
+vec3 heat(float e) {
+	vec3 c = mix(vec3(0.42, 0.002, 0.004), vec3(1.25, 0.022, 0.008), smoothstep(0.0, 0.5, e));
+	c = mix(c, vec3(2.0, 0.23, 0.008), smoothstep(0.45, 0.95, e));
+	return mix(c, vec3(2.1, 0.98, 0.24), smoothstep(0.98, 1.38, e));
+}
+vec3 turn(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
+vec3 ring_out(float u, float tilt) { return vec3(sin(u * TAU), -sin(tilt) * cos(u * TAU), cos(tilt) * cos(u * TAU)); }
+
+// Moves a point of the ring round c with the current; returns how much light it has (a wire works its own out again, pixel by pixel).
+float ring_move(inout vec3 v, inout vec3 n, vec3 c, float r, float tilt, float count, vec3 col, vec2 uv, float u, float t) {
+	vec3 up = vec3(0.0, cos(tilt), sin(tilt));
+	vec3 o = ring_out(u, tilt);
+	vec3 p = c + o * r;
+	if (col.r < 0.15) {
+		float e = current(u, col.g, t, count);
+		v = p + (v - p) * (0.94 + 0.3 * e) + n * r * 0.017 * e;
+		return e;
+	}
+	float e = taken(u, t, count);
+	if (col.r > 0.6) {
+		float a = 0.45 * (e - 0.2);
+		v = p + turn(v - p, o, a) * (0.98 + 0.1 * e) + up * r * 0.055 * (e - 0.2);
+		n = turn(n, o, a);
+		return e;
+	}
+	float lap = t / ROUND * (uv.x > 0.7 ? 2.0 : 1.0) + 0.02 * sin(TAU * (2.0 * t / ROUND + uv.x));
+	e = taken(fract(u + lap), t, count);
+	v = c + turn(v - c, up, lap * TAU) + up * r * (0.05 * sin(TAU * (t / ROUND * 2.0 + uv.x * 3.0)) + 0.06 * e);
+	n = turn(n, up, lap * TAU);
+	return e;
+}
+vec3 ring_light(float e, float facing, vec3 col, float core) {
+	// a wire is hottest along its middle, a stone in the middle of its faces: the light is inside
+	float k = col.r < 0.15 ? mix(0.78, 1.08, smoothstep(0.3, 0.95, facing)) : (col.r > 0.6 ? mix(0.42, 1.04, core) : 0.9);
+	return heat(e * k) * (col.r > 0.6 ? mix(0.5, 1.0, facing) * mix(0.6, 1.0, core) : 1.0);
+}
+"""
+
+const HALO := """
+uniform float ring_r;
+uniform float ring_tilt;
+varying float lit;
+varying vec3 from;
+varying vec2 ab;
+void vertex() {
+	rp = CUSTOM0.xyz; part = CUSTOM0.w; vc = COLOR;
+	float t = clock < 0.0 ? TIME : clock;
+	vec3 v = VERTEX;
+	vec3 n = NORMAL;
+	from = (v - ring_out(UV2.x, ring_tilt) * ring_r) / max(UV.x, 0.0001);
+	ab = vec2(UV2.x, COLOR.g);
+	lit = ring_move(v, n, vec3(0.0), ring_r, ring_tilt, STONES, COLOR.rgb, UV, UV2.x, t);
+	if (COLOR.r < 0.15) {
+		// (from far off the wires stay about a pixel and a half wide, so the waves in them can be seen)
+		float px = -(MODELVIEW_MATRIX * vec4(v, 1.0)).z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / length(MODEL_MATRIX[0].xyz);
+		v += n * clamp(0.75 * px - 0.0029, 0.0, 0.0045);
+	}
+	VERTEX = v;
+	NORMAL = n;
+}
+void fragment() {
+	float t = clock < 0.0 ? TIME : clock;
+	vec3 n = normalize(NORMAL);
+	float f = clamp(dot(n, VIEW), 0.0, 1.0);
+	float e = vc.r < 0.15 ? current(ab.x, ab.y, t, STONES) : lit;
+	ALBEDO = L(vec3(0.42, 0.02, 0.015));
+	EMISSION = ring_light(e, f, vc.rgb, 1.0 - smoothstep(1.0, 1.5, length(from)));
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.15;
+}
+"""
+
+const HALO_GLOW := """
+uniform float ring_r;
+uniform float ring_tilt;
+varying float lit;
+void vertex() {
+	float t = clock < 0.0 ? TIME : clock;
+	float u = UV2.x;
+	float e = max(current(u, 0.0, t, STONES), current(u, 1.0, t, STONES));
+	vec3 p = ring_out(u, ring_tilt) * ring_r;
+	VERTEX = p + (VERTEX - p) * (0.6 + 0.4 * min(e, 1.3));
+	lit = e;
+}
+void fragment() {
+	// (only its far side is drawn: the light stands behind the wires and stones and never veils them)
+	float f = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
+	float k = smoothstep(0.35, 1.2, lit);
+	// (as much laid over as lit: light only added is lost against a bright sky, and is a black square on a Wardrobe card)
+	ALBEDO = mix(vec3(1.25, 0.04, 0.006), vec3(1.7, 0.27, 0.012), k * f);
+	ALPHA = clamp(k * pow(f, 2.6) * 0.62, 0.0, 1.0);
+}
 """
 
 const MAIN := """
@@ -494,6 +646,13 @@ varying vec2 u2;
 const vec3 HEAD = vec3(-0.261, 2.104, 0.088);
 const vec3 NECK = vec3(-0.2555, 2.042, 0.044);
 const vec3 GEM = vec3(-0.246, 2.012, 0.108);
+// (its halo: theo_angel_cat.gd HALO, HALO_R, its tilt and stones)
+const vec3 RING_C = vec3(-0.2597, 2.2398, 0.0960);
+const float RING_R = 0.072;
+const float RING_TILT = 0.3;
+const float CAT_STONES = 6.0;
+varying float lit;
+varying vec3 from;
 
 vec3 rot_x(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 vec3 rot_y(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
@@ -554,6 +713,10 @@ void vertex() {
 	if (pose.w > 0.5) { yaw = pose.x; pitch = pose.y; tilt = 0.0; }
 	float hw = (part > 0.5 && part < 2.5) || (part > 4.5 && part < 6.5) || part > 8.5 ? 1.0 : 0.0;
 	if (part < 0.5) { hw = smoothstep(2.035, 2.09, rp.y) * smoothstep(-0.02, 0.03, rp.z) * smoothstep(-0.17, -0.2, rp.x); }
+	if (part > 8.5) {                                                                         // (its ring of light)
+		from = (v - RING_C - ring_out(UV2.x, RING_TILT) * RING_R) / max(UV.x, 0.0001);
+		lit = ring_move(v, n, RING_C, RING_R, RING_TILT, CAT_STONES, COLOR.rgb, UV, UV2.x, clock < 0.0 ? TIME : clock);
+	}
 	if (hw > 0.0) {
 		vec3 q = v - NECK;
 		q = rot_z(q, tilt * hw); n = rot_z(n, tilt * hw);
@@ -669,7 +832,7 @@ void fragment() {
 		rough = 0.45; spec = 0.08;
 	} else if (part > 8.5) {
 		c = vec3(0.42, 0.02, 0.015);
-		em = redlight(u2.x, vc.r, tc);
+		em = ring_light(vc.r < 0.15 ? current(u2.x, vc.g, tc, CAT_STONES) : lit, facing, vc.rgb, 1.0 - smoothstep(1.0, 1.5, length(from)));
 	}
 	// (the stone's light on the fur round it)
 	if (part < 0.5) { em += vec3(0.075, 0.001, 0.001) * exp(-dot(rp - GEM, rp - GEM) / 0.0009) * (0.8 + 0.5 * pulse(0.5, tc)); }
