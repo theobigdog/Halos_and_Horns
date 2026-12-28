@@ -844,7 +844,7 @@ static func crown(hull_pts: PackedVector3Array, mat: Material) -> Node3D:
 	else:
 		mi.position = Vector3(0, top - top0 * k, -HEAD_OFF.z * k) if top > -INF else -HEAD_OFF
 	mi.extra_cull_margin = 0.05
-	n.set_meta("card_time", 2.0)
+	n.set_meta("card_time", 1.7)
 	n.add_child(mi)
 	var smoke := MeshInstance3D.new()
 	smoke.name = "SmokeRings"
@@ -928,8 +928,8 @@ void vertex() {
 	float p = UV.x * TAU;
 	float c = UV.y * TAU;
 	// (a real one wobbles like a dropped hoop)
-	float big = (0.016 + 0.062 * sqrt(a)) * (1.0 + 0.09 * a * sin(p * 2.0 + TIME * 2.6 + COLOR.g * 2.0) + 0.04 * a * sin(p * 5.0 - TIME * 1.7));
-	float fat = mix(0.0075, 0.0165, a) * (1.0 + 0.16 * sin(p * 7.0 + COLOR.g * 5.0 + TIME));
+	float big = (0.016 + 0.062 * sqrt(a)) * (1.0 + 0.09 * a * sin(p * 2.0 + TIME * 2.6 + COLOR.g * 2.0) + 0.025 * a * sin(p * 3.0 - TIME * 1.7));
+	float fat = mix(0.0075, 0.0165, a) * (1.0 + 0.14 * sin(p * 2.0 + COLOR.g * 5.0 + TIME) + 0.05 * sin(p * 9.0 - TIME * 1.3));
 	vec3 out_ = e1 * cos(p) + e2 * sin(p);
 	vec3 n = out_ * cos(c) + ax * sin(c);
 	vec3 at = vec3(tip.x * sd, tip.yz) + up * (0.012 + 0.3 * gone) + vec3(0.012 * sin(TIME * 1.1 + sd), 0.0, -0.05 * a * a);
