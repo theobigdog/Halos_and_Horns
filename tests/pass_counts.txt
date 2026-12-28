@@ -18,7 +18,7 @@ builtin_maps 992 288
 by_the_clock 13 8
 cache_guard 18 1
 carried 20 104
-cheaters 147 18
+cheaters 171 20
 clocks 115 7
 coffin 42 21
 comeback.sh 29 352
@@ -139,7 +139,7 @@ ribs 11 80
 ride_gait 24 40
 ride_props 29 113
 roofs 62 31
-room_limits 45 27
+room_limits 55 37
 round_decks 52 48
 round_ends 37 55
 rules 133 32

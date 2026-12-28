@@ -441,7 +441,7 @@ func _let_in(line: int) -> void:
 	for old: int in _ids.keys():
 		if old != line and who != 0 and _accounts.get(old, 0) == who:
 			_guest_gone(old, 0, End.ELSEWHERE)
-	if _refusing or _clients.size() >= _seats:
+	if _refusing or _with_line().size() >= _seats:
 		_hang_up(line, End.FULL)
 		return
 	var id := generate_unique_id()

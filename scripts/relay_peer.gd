@@ -173,7 +173,7 @@ func _get_unique_id() -> int:
 
 # Leaving on purpose: say so first (the relay passes it on before it tells anyone we've gone).
 func _close() -> void:
-	var hearers: Array = _clients.keys() if _server else [1]
+	var hearers: Array = _with_line() if _server else [1]
 	var tell := _status == CONNECTION_CONNECTED and not hearers.is_empty()
 	if tell:
 		for id in hearers:

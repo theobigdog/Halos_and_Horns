@@ -87,6 +87,8 @@ const ROWS := [
 	"[host] {p} joined a solo round",
 	"[host] {p} joined",
 	"[host] {p} is back",
+	"[host] {p}'s line has ended: their place stands for up to {n} s",
+	"[host] {p} hid in this round, and comes in again with the next",
 	"[host] {p} left ({t})",
 	"[host] {p} left",
 	"[host] most from any player so far: {t}",

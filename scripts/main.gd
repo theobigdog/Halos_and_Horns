@@ -5341,6 +5341,8 @@ func _sync_kick() -> void:
 func _guest_lobby_info(host_phase: String) -> String:
 	if host_phase == "building":
 		return "The host is building a map. Joining in..."
+	if host_phase == "wait":
+		return "A round is in progress. You hid with the demons in it, so you play again from the next one."
 	if host_phase != "lobby":
 		return "A round is in progress. You'll join it as an angel in a moment..."
 	return "Waiting for the host to start the round..." if next_round.kind == 0 else "The next round starts by itself, or as soon as everybody is ready."
@@ -5431,6 +5433,8 @@ func online_back(b: Dictionary) -> void:
 	player.skill_cd = b["waits"].duplicate()
 	player.skill_lock = b["locked"]
 	player.exhausted = b["exhausted"]
+	player.throw_stamina = b["stamina"]
+	player.sprint_stamina = b["sprint"]
 	player.powerups = b["powers"].duplicate()
 	player.vanish_time = b["vanished"]
 	if role == "demon":

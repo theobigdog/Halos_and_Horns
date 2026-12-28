@@ -27,9 +27,12 @@ class Host extends NetGame:
 class Wire extends MultiplayerAPIExtension:
 	var sender := 0
 	var sent := []
+	var line: MultiplayerPeer = null
 	func _rpc(peer: int, _object: Object, method: StringName, args: Array) -> Error:
 		sent.append([peer, str(method), args])
 		return OK
+	func _get_multiplayer_peer() -> MultiplayerPeer:
+		return line
 	func _get_remote_sender_id() -> int:
 		return sender
 	func _get_unique_id() -> int:
@@ -79,6 +82,7 @@ func _run() -> void:
 	_unseen()
 	_strikes()
 	_doorstep()
+	await _cut_lines()
 	_sent_away()
 	_chat()
 	_reports()
@@ -563,6 +567,7 @@ func _strikes() -> void:
 func hello(id: int, who: String, player_name := "Dee", extra := {}) -> bool:
 	net.peers.erase(id)
 	net._at_door.erase(id)
+	net._told_to_go.erase(id)
 	wire.sender = id
 	wire.sent.clear()
 	var o := {"who": who}
@@ -628,6 +633,107 @@ func _doorstep() -> void:
 	check(sent(20, "s_kicked").size() == 1 and sent(21, "s_kicked").is_empty(), "a connection that never says who it is loses its place; one that did doesn't")
 	for ip: Array in [["127.0.0.1", false], ["192.168.1.4", false], ["10.1.2.3", false], ["172.20.0.1", false], ["172.40.0.1", true], ["::1", false], ["fe80::1", false], ["203.0.113.9", true]]:
 		check(Moderation.public_ip(ip[0]) == ip[1], "%s %s say who somebody is" % [ip[0], "may" if ip[1] else "doesn't"])
+
+
+# A line that ends in the middle of a round: the place stands, the body can be caught, and it is theirs again twice.
+func _cut_lines() -> void:
+	wire.line = OfflineMultiplayerPeer.new()
+	var whose := func(id: int) -> String: return "%032x" % id
+	var set_up := func(guests: int, roles: Dictionary) -> void:
+		table(guests, roles)
+		for id in net.peers:
+			net.peers[id]["secret"] = "secret of %d" % id
+			net.peers[id]["outfits"] = {"angel": {}, "demon": {}}
+		wire.sent.clear()
+	var later := func(seconds: float) -> void:
+		net.clock += seconds
+		net._ticked_at = net.clock
+		for id in net.peers:
+			if not net.peers[id].has("away"):
+				net.peers[id]["heard_at"] = net.clock
+		net._tick_silent()
+	var told := func(method: String) -> int: return wire.sent.filter(func(m): return m[1] == method).size()
+	var back := func(id: int, was: int) -> bool: return hello(id, whose.call(was % 100), "P%d" % (was % 100), {"back": [net.peers[was]["secret"]]})
+
+	set_up.call(4, {2: "demon", 3: "demon"})
+	net.peers[2]["heard_at"] = net.clock
+	check(net._line_ended(2) and net._silent(2) and net._demons_left() == 2, "a demon's line ends: they are still in the round, and known to be gone")
+	later.call(10.0)
+	check(net.peers.has(2) and told.call("s_remove") == 0 and told.call("s_count") == 0, "...10 s on their body stands there, and no game has been told anything of it")
+	var hp: float = net.peers[2]["hp"]
+	net.damage_player(2, 1, 4)
+	check(not net.peers.has(2) or net.peers[2]["hp"] < hp or net.peers[2]["role"] == "angel", "...and it can be hit")
+	later.call(5.5)
+	check(not net.peers.has(2) and told.call("s_remove") == 3 and net._gone.has("secret of 2"), "...after 15 s it goes, and the place is kept")
+	set_up.call(3, {2: "demon"})
+	net.peers[2]["loading"] = true
+	net.peers[2]["heard_at"] = net.clock
+	net._line_ended(2)
+	later.call(14.5)
+	check(net.peers.has(2), "the same for somebody who has just come back, and is still building the map")
+	later.call(1.0)
+	check(not net.peers.has(2), "...no longer than the others")
+	net.phase = "lobby"
+	check(not net._line_ended(3), "in the lobby they go at once")
+
+	set_up.call(2, {2: "demon"})
+	net.peers[2]["heard_at"] = net.clock
+	net._line_ended(2)
+	later.call(8.0)
+	check(net.phase == "hunting", "the last demon's line ends: the round goes on")
+	net._nobody_won = false
+	for i in 20:
+		net.damage_player(2, 20, 3)
+	check(net.phase == "ended" and not net._nobody_won, "...caught where they stood, it is the angels' win")
+
+	set_up.call(4, {2: "demon", 3: "demon"})
+	var rec: Dictionary = net.peers[2]
+	rec["stamina"] = 10.0
+	rec["stamina_time"] = net.clock
+	rec["fly_sprint"] = 30.0
+	net._line_ended(2)
+	check(back.call(102, 2) and net.peers[102] == rec and not net.peers.has(2) and told.call("s_remove") == 0, "back at once: the same body, and nobody else hears of it")
+	var start: Array = sent(102, "s_round_start")
+	check(start.size() == 1 and start[0][2][8]["stamina"] < 11.0 and start[0][2][8]["sprint"] == 30.0 and rec["stamina"] < 11.0, "...with the stamina they had, on both sides (%s)" % [start.map(func(m): return m[2][8].get("stamina"))])
+	net._line_ended(102)
+	check(back.call(202, 102) and net.peers[202] == rec and not rec.has("away"), "...a second time too")
+	net._line_ended(202)
+	check(back.call(302, 202) and net.peers.has(202) and net.peers[302] != rec, "the third time in one round they are somebody new, and the body stands on without them")
+	check(net.peers[302].has("waits") and not net.peers[302]["in_round"] and sent(302, "s_lobby")[-1][2][1] == "wait", "...who hid with the demons, and waits for the next round")
+	wire.sender = 302
+	net.peers[302]["loading"] = true
+	net.c_map_ready()
+	check(not net.peers[302]["in_round"], "...with the map built, too")
+	net._back_to_lobby()
+	check(not net.peers[302].has("waits") and sent(302, "s_lobby")[-1][2][1] == "lobby", "...which begins with everybody")
+
+	set_up.call(4, {2: "demon"})
+	net.peers[3]["backs"] = net.BACKS
+	net._line_ended(3)
+	net.locked = true
+	check(back.call(103, 3) and net.peers[103]["in_round"] and net.peers[103]["role"] == "angel" and net.peers.has(3), "an angel the third time: a new angel, in a locked room as well")
+	net.locked = false
+
+	set_up.call(5, {2: "demon", 3: "demon", 5: "demon"})
+	net._on_peer_disconnected(2)
+	check(hello(40, whose.call(2)) and net.peers[40].has("waits"), "a demon who left and joins again without their place waits for the next round")
+	check(hello(41, whose.call(41)) and net.peers[41]["in_round"] and net.peers[41]["role"] == "angel", "...somebody else hunts at once")
+	net._catch(3)
+	net._on_peer_disconnected(3)
+	check(hello(42, whose.call(3)) and net.peers[42]["in_round"], "...and so does one who had been caught")
+	check(hello(43, whose.call(4)) and net.peers[43]["in_round"], "...and an angel's second game")
+
+	set_up.call(4, {2: "demon", 3: "demon"})
+	net.kick(4, "Out.")
+	check(net.peers[4].has("kicked"), "somebody is kicked")
+	await process_frame
+	check(not net.peers.has(4) and told.call("s_remove") == 3, "...and gone for the others at once, however long their line takes")
+	wire.sender = 4
+	net._out_of_room.clear()
+	net.c_hello("P4", main.game_build, [], [], {"who": "f".repeat(32)})
+	check(not net.peers.has(4), "...what they say on it after that is too late")
+	net.phase = "lobby"
+	wire.line = null
 
 
 # What a host's game says on our own menu.

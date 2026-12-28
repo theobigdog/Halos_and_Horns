@@ -64,6 +64,7 @@ class Guest extends Node3D:
 	func online_round_start(_s, _r, _p, _ph, _t) -> void: pass
 	func online_lobby(_n, _p) -> void: pass
 	func online_scoreboard(_r) -> void: pass
+	func online_back(_b) -> void: pass
 	func online_phase(_p, _s) -> void: pass
 	func online_count(_n) -> void: pass
 	func online_round_end(_m) -> void: pass
@@ -74,6 +75,7 @@ class Guest extends Node3D:
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
 	func chat_line(_a, _b = null, _c = null) -> void: pass
+	func show_chat(_who, _role, _text, _team) -> void: pass
 	func fx(_k, _a) -> void: pass
 	func apply_prop_state(_a, _b) -> void: pass
 
@@ -251,6 +253,7 @@ func _run() -> void:
 	await _building()
 	await _why_we_went()
 	if not measure:
+		await _cut_line()
 		await _honest()
 		_numbers()
 	main.net.leave()
@@ -400,12 +403,12 @@ func _why_we_went() -> void:
 	net.s_kicked.rpc_id(ann.line.me, WHY)
 	host.disconnect_peer(ann.line.me)
 	await until(func(): return not ann.ended.is_empty(), 2.0)
-	check(ann.ended == [WHY], "sent away while the game stood still: the real reason is shown (%s)" % [ann.ended])
+	check(ann.ended == ["The host says: " + WHY], "sent away while the game stood still: the real reason is shown (%s)" % [ann.ended])
 	var bob := await join("Bob")
 	net.s_kicked.rpc_id(bob.line.me, WHY)
 	bob.line.evs.append(["closed"])
 	await until(func(): return not bob.ended.is_empty(), 2.0)
-	check(bob.ended == [WHY], "...also when the line itself went right after (%s)" % [bob.ended])
+	check(bob.ended == ["The host says: " + WHY], "...also when the line itself went right after (%s)" % [bob.ended])
 	var cat := await join("Cat")
 	cat.line.evs.append(["closed"])
 	await until(func(): return not cat.ended.is_empty(), 2.0)
@@ -414,6 +417,77 @@ func _why_we_went() -> void:
 	host.disconnect_peer(dan.line.me)
 	await until(func(): return not dan.ended.is_empty(), 2.0)
 	check(dan.ended == ["The host removed you from the game."], "...or that the host did it (%s)" % [dan.ended])
+	await empty_room()
+
+
+# A line that ends without a goodbye in the middle of a round.
+func _cut_line() -> void:
+	var ann := await join("Ann")
+	var bob := await join("Bob")
+	net.set_process(false)
+	net.test_round = true   # (it never ends by itself)
+	net.phase = "hunting"
+	for w: Array in [[ann, "demon", 5.0], [bob, "angel", -5.0]]:
+		var r: Dictionary = net.peers[w[0].line.me]
+		r["role"] = w[1]
+		net._new_body(r)
+		r["in_round"] = true
+		r["loading"] = false
+		net._reset_round_mirrors(r)
+		net._place(r, Vector3(w[2], 0, 0))
+	var cut := func(g: Guest) -> void:
+		line.others.erase(g.line.me)
+		line.evs.append(["peer_out", g.line.me])
+	var id: int = ann.line.me
+	var rec: Dictionary = net.peers[id]
+	rec["heard_at"] = net.now()
+	cut.call(ann)
+	await pictures(3)
+	check(net.peers.has(id) and id in net.multiplayer.get_peers() and net._silent(id), "a line ends in a round: the player's place stands, and the host knows at once that nobody is there")
+	var n := errors.n
+	line.heard.clear()
+	for to in [id, bob.line.me]:
+		net.s_announce.rpc_id(to, "Anybody?")
+	host._last_ping = 0
+	await pictures(3)
+	check(errors.n == n and not line.heard.any(func(m): return m[0] == id) and line.heard.any(func(m): return m[0] == bob.line.me), "...what is said to them goes nowhere, and to nobody's harm")
+	ann.net._my_place.let_go()   # (as when her game has crashed: the next one finds her place on disk)
+	var again := await join("Ann")
+	var now_id: int = again.line.me
+	check(net.peers.has(now_id) and net.peers[now_id] == rec and not net.peers.has(id) and rec["role"] == "demon" and rec["in_round"], "...back in time, they are who they were")
+	await until(func(): return not id in net.multiplayer.get_peers(), 2.0)
+	check(gone(id) and net.peers.has(now_id), "...and the old line is let go")
+	cut.call(again)
+	await pictures(3)
+	rec["heard_at"] = net.now() - net.LET_GO_AFTER - 0.5
+	rec["last_time"] = rec["heard_at"]
+	net._ticked_at = net.now()
+	net._tick_silent()
+	check(not net.peers.has(now_id) and net._gone.has(rec["secret"]), "not back in time: the round goes on, and the place is kept")
+	await until(func(): return gone(now_id), 2.0)
+	check(gone(now_id), "...the line goes too")
+	var cat := await join("Cat")
+	net.peers[cat.line.me]["in_round"] = true
+	net.peers[cat.line.me]["loading"] = false
+	cut.call(cat)
+	await pictures(3)
+	check(net.peers.has(cat.line.me), "(another)")
+	host._no_line[cat.line.me] -= host.STAYS_MS
+	await pictures(3)
+	check(gone(cat.line.me), "a line that nobody lets go goes by itself")
+	bytes_from(bob.line.me, PackedByteArray([5]))   # (LEFT)
+	cut.call(bob)
+	await pictures(3)
+	check(gone(bob.line.me), "somebody who says goodbye is gone at once")
+	net.phase = "lobby"
+	net.test_round = false
+	net._gone.clear()
+	net._clear_remotes()
+	net.set_process(true)
+	var dan := await join("Dan")
+	cut.call(dan)
+	await pictures(3)
+	check(gone(dan.line.me), "...and so is everybody whose line ends in the lobby")
 	await empty_room()
 
 
@@ -435,6 +509,8 @@ func _honest() -> void:
 	check(net.peers.has(ann.line.me) and net.peers.has(ben.line.me), "...and nobody goes for it")
 	# The same with what a game really says all the time (the host answers for 4,500 of them at once: net_game.gd _asks).
 	host.limits.most.ms = 0.0
+	for g: Guest in [ann, ben]:   # (some time later: 400 of the 15,000 come back each second)
+		host.limits.of(g.line.me).messages[0] = 0.0
 	for i in 4000:
 		for g: Guest in [ann, ben]:
 			g.net.c_state.rpc_id(1, Vector3(i * 0.01, 1.0, 0.0), 0.5, "", false, false, Transform3D.IDENTITY, i / 30.0, -1.0)

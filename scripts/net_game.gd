@@ -163,6 +163,7 @@ func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String
 	Rides.clock_starts(false)
 	if peer is SteamPeer:
 		peer.may_come = _may_come
+	peer.stays = _line_ended
 	peer.too_much.connect(_sent_too_much, CONNECT_DEFERRED)
 	peer.room_opened.connect(func(code): main.online_room_code(code))
 	multiplayer.peer_connected.connect(_at_the_gate)
@@ -376,8 +377,8 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 	if _room != null:
 		_room.done_reading()
 	var id := multiplayer.get_remote_sender_id()
-	if peers.has(id) or _at_door.has(id):
-		return   # (already in: a second hello would hand them a fresh record, full health included)
+	if peers.has(id) or _at_door.has(id) or _told_to_go.has(id):
+		return   # (already in: a second hello would hand them a fresh record, full health included. Or already out)
 	_not_said.erase(id)
 	if version != main.game_build:
 		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. %s" % [main.game_version,
@@ -417,6 +418,9 @@ func _come_in(id: int, hello: Dictionary) -> void:
 
 
 func _welcome(id: int) -> void:
+	if in_round_now() and not solo_round and _hid_this_round(id):
+		peers[id]["waits"] = true
+		print("[host] %s hid in this round, and comes in again with the next" % peers[id]["name"])
 	send_map(id)
 	_broadcast_lobby()
 	vote.tell_open(id)
@@ -424,7 +428,8 @@ func _welcome(id: int) -> void:
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
-		_add_late_joiner(id)
+		if not peers[id].has("waits"):
+			_add_late_joiner(id)
 	elif phase == "building":
 		build_can[id] = build_can.get(id, _may_at_first(id))
 		_build_color(id)
@@ -441,8 +446,10 @@ func _welcome(id: int) -> void:
 # Only a place with nobody in it can be had: its owner has been silent for QUIET_FOR s, or was dropped earlier this round.
 # (How long a silent player is waited for hasn't changed: DIRECT_DROP_MS, relay_line.gd.)
 # The others' games are told nothing of it: the body that stood there moves again, that's all.
+# In a round it works BACKS times. After that they are somebody new, who comes in late.
 const Comeback = preload("res://scripts/comeback.gd")
 const QUIET_FOR := 4.0           # s of silence (each game says it's there once a second)
+const BACKS := 2                 # (a first guess)
 var _my_place := Comeback.new()  # our own, in somebody else's game
 var _here_at := 0.0              # when to say that we're still here
 var _gone := {}                  # host: secret -> the record of a player dropped this round
@@ -502,7 +509,7 @@ func _places_of(said) -> Array:
 
 
 func _silent(id: int) -> bool:
-	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
+	return id != 1 and (peers[id].has("away") or not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR)
 
 
 # Somebody in the round whose game says nothing any more (Dec 26: one hung in the air over Last Call for 43 s, there to be
@@ -517,7 +524,7 @@ func _tick_silent() -> void:
 		return
 	for id in peers.keys():
 		var rec: Dictionary = peers[id]
-		if not rec["in_round"] or rec.get("loading", false) or rec.has("let_go"):
+		if not rec["in_round"] or rec.get("loading", false) and not rec.has("away") or rec.has("let_go"):
 			continue
 		if not _silent(id) or now() - float(rec["last_time"]) < QUIET_FOR:
 			rec.erase("set_down")
@@ -575,16 +582,21 @@ const THE_LOCK := "That room is locked: nobody new can join right now."
 func _answer_door(id: int) -> void:
 	var d: Dictionary = _at_door[id]
 	var wait := false
+	var known := false
 	for secret in _places_of(d["back"]):
 		var owner := _owner_of(secret)
 		if owner == 0 or _silent(owner):
+			var rec: Dictionary = peers[owner] if owner != 0 else _gone[secret]
+			if in_round_now() and rec["in_round"] and int(rec.get("backs", 0)) >= BACKS:
+				known = true
+				continue
 			_at_door.erase(id)
 			_come_back(id, secret, d["hello"])
 			return
 		wait = wait or float(peers[owner]["heard_at"]) <= float(d["since"]) + 1.0
 	if not wait:
 		_at_door.erase(id)
-		if locked:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
+		if locked and not known:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
 			_put_out(id, THE_LOCK)
 		else:
 			_come_in(id, d["hello"])
@@ -608,7 +620,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
 	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until", "sent",
-			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go"]:
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go", "away"]:
 		rec.erase(k)
 	rec["ready"] = false
 	rec["heard_at"] = now()
@@ -628,13 +640,11 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		return
 	if old == 0:
 		rec["xp_from"] = float(rec.get("xp_from", now())) + now() - float(rec["gone_at"])   # (paid for the time they were here)
+	rec["backs"] = int(rec.get("backs", 0)) + 1
 	var was := _as_they_were(id)
 	other_clock(rec)
 	_place(rec, rec["pos"])
 	_landed(rec)
-	rec["stamina"] = THROW_STAMINA_MAX
-	rec["stamina_time"] = now()
-	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	_send_round_start(id, was)
 	_send_props(id)
 	if old == 0:
@@ -670,6 +680,7 @@ func _as_they_were(id: int) -> Dictionary:
 			powers[kind] = rec[kind + "_until"] - t - 0.5   # (without the slack give_powerup adds)
 	return {"form": rec["form"], "index": main.possessed_index_of(id), "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
 			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
+			"stamina": clampf(throw_stamina(rec, t), 0.0, THROW_STAMINA_MAX), "sprint": clampf(rec["fly_sprint"], 0.0, SPRINT_MAX_MIRROR),
 			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
 			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"]}
 
@@ -687,7 +698,10 @@ func _how_gone(rec: Dictionary, relay_says: String) -> String:
 	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
 
 
+var _told_to_go := {}   # host: connections that were told to go: what they say now is too late
+
 func _put_out(id: int, why: String) -> void:
+	_told_to_go[id] = true
 	s_kicked.rpc_id(id, why)
 	get_tree().create_timer(0.5).timeout.connect(func():
 		if multiplayer.multiplayer_peer and id in multiplayer.get_peers():
@@ -721,6 +735,9 @@ func _on_peer_disconnected(id: int) -> void:
 		print("[host] ping until then: " + pings)
 	_solo_waiting.erase(id)
 	var went := _how_gone(rec, how)
+	if rec["in_round"] and rec["role"] == "demon" and in_round_now():
+		for k in _keys_alone(rec):
+			_hid[k] = true
 	if rec["in_round"]:
 		if went == "lost" and phase in ["hiding", "hunting"] and rec.has("secret"):
 			rec["gone_at"] = now()
@@ -734,6 +751,38 @@ func _on_peer_disconnected(id: int) -> void:
 		_refresh_set_bonuses()
 		_check_round_over(went, rec["role"])
 	_broadcast_lobby()
+
+
+# ---------- a line that ends in the middle of a round ----------
+# Host of a room: somebody's line has ended without a goodbye (a crash, a cable). They stay what a silent player is (_tick_silent): where
+# they stood, there to be caught, till LET_GO_AFTER s have gone by since they were last heard. Back by then, they go on from there.
+# (By address a line only ends after such a silence, or with a goodbye.)
+func _line_ended(id: int) -> bool:
+	if not peers.has(id) or not in_round_now():
+		return false
+	var rec: Dictionary = peers[id]
+	if not rec["in_round"] or rec.has("kicked") or rec.has("let_go"):
+		return false
+	rec["away"] = true
+	print("[host] %s's line has ended: their place stands for up to %.0f s" % [rec["name"], LET_GO_AFTER])
+	return true
+
+
+# Whoever hid with the demons in this round knows where they are. Gone, and in again as somebody new, they wait for the next one.
+# (With their own place they are a demon again: _come_back. Somebody who was caught is an angel by the rules.)
+var _hid := {}   # host: key -> true
+
+func _hid_this_round(id: int) -> bool:
+	if any_copy or test_round:   # (tests: all the players are one copy of the game)
+		return false
+	return _keys_alone(peers[id]).any(func(k: String) -> bool:
+		return _hid.has(k) or peers.keys().any(func(o: int) -> bool:
+			return o != id and peers[o]["in_round"] and peers[o]["role"] == "demon" and k in peers[o].get("keys", [])))
+
+
+# (An address says nothing between two in one house.)
+static func _keys_alone(rec: Dictionary) -> Array:
+	return rec.get("keys", []).filter(func(k: String) -> bool: return not k.begins_with("ip:"))
 
 
 # What a host's game says when it sends somebody away (# = a number). Anything else is the host's own words, and the menu says so.
@@ -810,6 +859,9 @@ func kick(id: int, reason: String, what := "was kicked") -> void:
 	peers[id]["kicked"] = true
 	peers[id].erase("secret")   # (their place isn't theirs to take back)
 	_put_out(id, reason)
+	(func() -> void:   # (gone at once for everybody else, however long their line takes to end)
+		if peers.has(id) and peers[id].has("kicked"):
+			_on_peer_disconnected(id)).call_deferred()
 
 
 # ---------- kicked by a person (Dec 27) ----------
@@ -1153,7 +1205,7 @@ func _broadcast_lobby() -> void:
 		names.append(peers[id]["name"])
 	main.online_lobby(names, phase)
 	for id in _client_ids():
-		s_lobby.rpc_id(id, names, phase)
+		s_lobby.rpc_id(id, names, "wait" if peers[id].has("waits") else phase)
 	_send_scoreboards()
 	_send_prebuild()
 
@@ -1241,7 +1293,7 @@ func c_map_ready() -> void:
 	if is_host and peers.has(id) and peers[id].get("loading", false):
 		peers[id]["loading"] = false
 		print("[host] %s has the map (%.1f s)" % [peers[id]["name"], now() - float(peers[id].get("loading_since", now()))])
-		if in_round_now() and not peers[id]["in_round"] and not solo_round:
+		if in_round_now() and not peers[id]["in_round"] and not solo_round and not peers[id].has("waits"):
 			_add_late_joiner(id)   # (the round didn't wait: start_round)
 
 
@@ -1450,6 +1502,10 @@ func start_round(by_itself := false) -> void:
 	GameRules.current = main.active_rules()
 	_used_eids.clear()
 	_gone.clear()
+	_hid.clear()
+	for id in peers:
+		peers[id].erase("waits")
+		peers[id].erase("backs")
 	minions.clear()
 	_clear_remotes()
 	var ids := _who_plays()
@@ -2343,6 +2399,7 @@ func _back_to_lobby() -> void:
 	_after_round = not test_round and not solo_round
 	for id in peers:
 		peers[id]["in_round"] = false
+		peers[id].erase("waits")
 	minions.clear()
 	_clear_remotes()
 	_broadcast_lobby()
@@ -3568,6 +3625,16 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	if t < rec.get("exhausted_until", 0.0):
 		return false
+	throw_stamina(rec, t)
+	var cost := THROW_COST * GameRules.f("throw_cost")
+	if rec["stamina"] < -cost:
+		return false
+	rec["stamina"] -= cost
+	return true
+
+
+# What it has come to by now.
+func throw_stamina(rec: Dictionary, t: float) -> float:
 	var regen := THROW_REGEN * (6.0 if t < rec.get("quick_throw_until", 0.0) else 1.0) * GameRules.f("throw_regen")
 	regen *= TeamLean.allow("angel", "blessing")   # (team ahead: Steady Grace)
 	# (stamina_time can be ahead of now: exhaustion holds the stamina at 0 until it ends)
@@ -3576,11 +3643,7 @@ func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	var slow := clampf(rec.get("scalded_until", 0.0) - rec["stamina_time"], 0.0, dt)
 	rec["stamina"] = minf(rec["stamina"] + regen * (dt - slow * (1.0 - Skills.scald_regen())), THROW_STAMINA_MAX)
 	rec["stamina_time"] = maxf(t, rec["stamina_time"])
-	var cost := THROW_COST * GameRules.f("throw_cost")
-	if rec["stamina"] < -cost:
-		return false
-	rec["stamina"] -= cost
-	return true
+	return rec["stamina"]
 
 
 # The Hatred Neutralizer's cost, in the host's mirror: no stamina and no throws until it wears off. The angel's own game

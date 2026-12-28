@@ -17,6 +17,7 @@ const RoomLimits = preload("res://scripts/room_limits.gd")
 const GAME_ID := "halos-and-horns"   # rooms are per game: a Saucer Showdown code won't work here
 const PING_EVERY_MS := 1000
 const MAX_PACKET := 250 * 1024       # the relay drops anything over 256 KB, Steam anything over 512 KB
+const STAYS_MS := 15000              # (net_game.gd LET_GO_AFTER, which is up first: a first guess)
 
 enum { GAME = 1, PING = 2, PONG = 3, BYE = 4, LEFT = 5 }
 
@@ -30,6 +31,8 @@ var ended := ""                  # why it ended, in words for the player ("" = n
 var _status := CONNECTION_DISCONNECTED
 var _server := false
 var _clients := {}               # host: client id -> true
+var stays := Callable()          # host: (id) -> bool: is somebody whose line has just ended still a player for a moment? (net_game.gd)
+var _no_line := {}               # host: ...those who are: id -> since when (msec). What is sent to them goes nowhere
 var _kicked := {}                # host: ids we dropped; their packets are ignored
 var _inbox: Array = []           # [from, bytes, mode]
 var _at := 0                     # ...which of them is next
@@ -101,16 +104,31 @@ func left_how(id: int) -> String:
 	return str(_left.get(id, "?"))
 
 
+# Host: their line has ended.
 func _forget(id: int) -> void:
+	var lost := not _left.has(id) and not _shut.has(id)
 	if not _left.has(id):
 		_left[id] = "connection lost, last heard %.1f s before" % ((Time.get_ticks_msec() - int(_heard.get(id, 0))) / 1000.0)
+	_rtt.erase(id)
+	if lost and _clients.has(id) and stays.is_valid() and stays.call(id):
+		_no_line[id] = Time.get_ticks_msec()
+	else:
+		_gone_now(id)
+
+
+func _gone_now(id: int) -> void:
 	_kicked.erase(id)
 	_shut.erase(id)
-	_rtt.erase(id)
 	_heard.erase(id)
+	_no_line.erase(id)
 	limits.forget(id)
 	if _clients.erase(id):
 		peer_disconnected.emit(id)
+
+
+# Host: those there is a line to.
+func _with_line() -> Array:
+	return _clients.keys().filter(func(id: int) -> bool: return not _no_line.has(id))
 
 
 func _ping_all() -> void:
@@ -119,7 +137,7 @@ func _ping_all() -> void:
 	_last_ping = Time.get_ticks_msec()
 	var p := PackedByteArray([PING, 0, 0, 0, 0])
 	p.encode_u32(1, _last_ping)
-	for id in (_clients.keys() if _server else [1]):
+	for id in (_with_line() if _server else [1]):
 		_send_raw(id, p, TRANSFER_MODE_UNRELIABLE_ORDERED)
 
 
@@ -181,6 +199,9 @@ func _shut_out(id: int, what: String) -> void:
 func _next_picture() -> void:
 	done_reading()
 	limits.next_picture()
+	for id: int in _no_line.keys():
+		if Time.get_ticks_msec() - int(_no_line[id]) > STAYS_MS:
+			_gone_now(id)
 	if not _waiting.is_empty():
 		_inbox = _waiting + _inbox.slice(_at)
 		_waiting = []
@@ -222,6 +243,7 @@ func _empty() -> void:
 	done_reading()
 	_inbox.clear()
 	_waiting.clear()
+	_no_line.clear()
 	_at = 0
 
 
@@ -271,14 +293,11 @@ func _put_packet_script(buffer: PackedByteArray) -> Error:
 	p.append_array(buffer)
 	if not _server:
 		_send_raw(1, p, _mode)
-	elif _target == 0:
-		for id in _clients:
-			_send_raw(id, p, _mode)
 	elif _target > 0:
-		if _clients.has(_target):
+		if _clients.has(_target) and not _no_line.has(_target):
 			_send_raw(_target, p, _mode)
 	else:
-		for id in _clients:
+		for id in _with_line():   # (0: everybody; less: everybody but one)
 			if id != -_target:
 				_send_raw(id, p, _mode)
 	return OK
@@ -333,7 +352,8 @@ func _is_refusing_new_connections() -> bool:
 func _disconnect_peer(peer: int, _force: bool) -> void:
 	if not _server or not _clients.has(peer):
 		return
-	_send_raw(peer, PackedByteArray([BYE]), TRANSFER_MODE_RELIABLE)
+	if not _no_line.erase(peer):
+		_send_raw(peer, PackedByteArray([BYE]), TRANSFER_MODE_RELIABLE)
 	_clients.erase(peer)
 	_kicked[peer] = true
 	_shut.erase(peer)

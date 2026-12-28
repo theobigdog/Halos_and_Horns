@@ -117,6 +117,7 @@ func sent(to: int, method: String) -> Array:
 
 func hello(id: int, n: int, player_name := "Dee") -> bool:
 	net._at_door.erase(id)
+	net._told_to_go.erase(id)   # (a new line each time)
 	wire.sender = id
 	wire.sent.clear()
 	net.c_hello(player_name, main.game_build, [], [], {"who": who(n)})
