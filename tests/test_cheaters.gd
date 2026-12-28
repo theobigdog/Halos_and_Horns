@@ -83,7 +83,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
-	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "possesses", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	net.queue_free()
@@ -543,6 +543,46 @@ func _underground() -> void:
 		await physics_frame
 	check(sent(2, "s_teleport").is_empty() and net.cheat_log.is_empty(), "...one that lies 4 cm in it stays")
 	net._ticked_at = -1.0
+
+
+# Possessing what they can't have aimed at.
+func _possesses() -> void:
+	var were := [main.mode, main.net, main.round_root]
+	main.round_root = Node3D.new()
+	main.add_child(main.round_root)
+	main.mode = "online"
+	main.net = net
+	var wall := block(Vector3(0, 3, -10), Vector3(20, 6, 0.3))
+	var rail := block(Vector3(0, 0.45, 5), Vector3(20, 0.9, 0.2))
+	for e: Array in [[Vector3(0, 0, -11.5), Vector3(0, 0, -8), false, "behind a wall"], [Vector3(3, 0, -5), Vector3(0, 0, -8), true, "4 m off"],
+			[Vector3(0, 0, 3.6), Vector3(0, 0, 6.5), true, "behind a rail as high as their waist, right under it"], [Vector3(0, 0, 10), Vector3(0, 0, 24), false, "14 m off"]]:
+		var had: int = main.props.size()
+		main._spawn_prop("crate", e[0], Vector3.ZERO)
+		for i in 3:
+			await physics_frame
+		table(1, {2: "demon"})
+		net.peers[2]["loadout"]["demon"] = ["possess", "fly"]
+		net.peers[2]["hatred"] = 100.0
+		stand(2, e[1])
+		net._get_or_make_remote(net.peers[2]["eid"]).apply_state(e[1], 0.0, "", "demon")
+		net.remotes[net.peers[2]["eid"]].global_position = e[1]
+		await physics_frame
+		await physics_frame
+		wire.sender = 2
+		net.c_skill("possess", Vector3(e[1]) + Vector3.UP * 1.3, Vector3.FORWARD, e[0], had)
+		check((net.peers[2]["form"] == "crate") == e[2], "possessing a crate %s: %s" % [e[3], "yes" if e[2] else "no"])
+		main.authority_release(2, e[1], 0.0)
+		for q in main.props.slice(had):
+			if is_instance_valid(q):
+				q.free()
+		main.props.resize(had)
+	wall.free()
+	rail.free()
+	main.mode = were[0]
+	main.net = were[1]
+	main.round_root.free()
+	main.round_root = were[2]
+	await physics_frame
 
 
 # Words that don't get through: what happened meanwhile happened.
