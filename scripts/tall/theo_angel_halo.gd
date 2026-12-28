@@ -14,18 +14,7 @@ const TILT := 0.3              # leaning forward, so it shows as a ring from in 
 static var _cache := {}
 
 
-# Work in progress: three tries at a new one, none chosen yet. "now" is today's; "snake", "reboot" and "plug" are the tries.
-const TRY := "now"
-const TRIES := {"snake": "res://scripts/tall/crowns/circuit_snake.gd", "reboot": "res://scripts/tall/crowns/circuit_reboot.gd", "plug": "res://scripts/tall/crowns/circuit_plug.gd"}
-
-
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
-	return look(TRY, hull_pts)
-
-
-static func look(which: String, hull_pts: PackedVector3Array) -> Node3D:
-	if TRIES.has(which):
-		return load(TRIES[which]).crown(hull_pts)
 	var n := Node3D.new()
 	n.name = "CircuitHalo"
 	var top := -INF
