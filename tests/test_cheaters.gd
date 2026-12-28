@@ -64,6 +64,7 @@ func _run() -> void:
 	net.main = main
 	net.is_host = true
 	net.phase = "hunting"
+	net.touch_wait = 0.0   # (what they are allowed is looked at here; when it is seen, test_touch_seen.gd)
 	root.add_child(net)
 	net.set_process(false)
 	net.set_physics_process(false)

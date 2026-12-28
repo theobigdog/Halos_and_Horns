@@ -855,10 +855,16 @@ func _shove_other(other: Node3D, flat: Vector3) -> void:
 	var i: int = other.get_meta("prop_index", -1)
 	if chain.is_valid():
 		chain.call(other, push)
-	elif i >= 0:
+		return
+	var net = main.get("net")
+	if net != null:
+		net.late_like(index)   # (the others see this one that much later: net_game.gd, "is seen to touch it")
+	if i >= 0:
 		main.knock_prop(i, push)
 	elif main._loose_form(other) != "":
 		main._shove_disguise(other, push)
+	if net != null:
+		net.late_like(-1)
 
 
 # A ray against the world: map pieces, other props and whoever is disguised as one (look_alikes.gd), never this prop

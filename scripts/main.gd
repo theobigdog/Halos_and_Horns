@@ -6960,7 +6960,7 @@ func broadcast_fx(kind: String, args: Array, except_key := -1) -> void:
 	var we_caused_it := except_key == 0 or except_key == 1   # practice player or the host
 	# Orbs and books: the decider's own real projectile is already flying here.
 	var real_one_here := kind == "orb" or kind == "scripture"
-	if not real_one_here:
+	if not real_one_here and (net == null or net.only_to == 0):
 		fx(kind, args)
 	if net and net.is_host:
 		net.send_fx(kind, args, except_key)
@@ -7579,7 +7579,9 @@ func _shove_disguise(thing: Node, push: Vector3) -> void:
 func _send_off(thing: Node, push: Vector3) -> void:
 	push = push.limit_length(SHOVE_MOST)   # (as knock_prop)
 	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
-	if thing is BotDemon:
+	if net != null and net.only_to != 0:
+		pass   # (so far it is only told: net_game.gd _touched)
+	elif thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
 	elif thing is Minion:
@@ -7777,7 +7779,8 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 	var solid := _solid_of(thing)
 	if not solid.is_empty():
 		var at: Vector3 = solid[1].origin
-		net.shoved_there(at, push)
+		if net.only_to == 0:
+			net.shoved_there(at, push)
 		net.tell_shove(thing, at, push)
 
 
@@ -7807,6 +7810,8 @@ var _jingles := 0            # how many went out this round: their takes go roun
 
 
 func _jingle_of(who) -> void:
+	if net != null and net.only_to != 0:
+		return   # (it sounds as it goes on everybody's screen, once)
 	var it := _instrument(who)
 	if not it.is_empty():
 		_jingle(it[0], it[1], it[2])
