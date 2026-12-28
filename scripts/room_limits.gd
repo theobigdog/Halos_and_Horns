@@ -26,6 +26,7 @@ const NEW_BYTES := 24 * 1024            # in all
 const READING := [100.0, 2000.0]
 const NEW_READING := [30.0, 40.0]       # for all who aren't in yet together: over it they wait, and nobody goes for it
 const NOTED := [30.0, 250.0]            # what READING may become: the log says who got there
+const USEC_FREE := 30.0                 # of each message: an ordinary one takes about 5 (Dec 27), and thousands may come at once
 const USEC_A_BYTE := 6.0                # counted at most: a hiccup of the host's PC is nobody's fault
 const A_PICTURE := 25.0                 # after so much in one picture...
 const COSTLY := 1.0                     # ...whoever took that much lately waits for the next
@@ -102,7 +103,7 @@ func came(id: int, size: int, t: int) -> String:
 # Godot took `usec` over reading one. -> "" or what was too much.
 func was_read(id: int, size: int, usec: int, t: int) -> String:
 	var u := of(id)
-	var ms := minf(usec, size * USEC_A_BYTE) / 1000.0
+	var ms := clampf(usec - USEC_FREE, 0.0, size * USEC_A_BYTE) / 1000.0
 	picture += ms
 	_this_second(u, t, 0, 0, ms)
 	if not u.let_in:

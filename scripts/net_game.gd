@@ -2962,6 +2962,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var t := now()
 	if from_before_move(rec, pos, t):
 		return
+	if form != rec.get("form", "") and _changes_left(rec, t) < 1.0:
+		form = rec.get("form", "")   # (too soon: they stay what they were, and are judged as that. The next report asks again)
+		pose = rec.get("pose", Transform3D.IDENTITY)
 	rec["sneak"] = sneaking
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	# (since they were last sent back from a wall we have taken nothing from them: that isn't words gone missing, so no way round is looked for)
@@ -3055,6 +3058,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if form != rec.get("form", ""):
 		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
 		rec["form_at"] = t
+		rec["changes"] = [_changes_left(rec, t) - 1.0, t]
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
@@ -3065,6 +3069,16 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
+
+
+# Changing shape builds a new look here and on every screen, so only so many: somebody turning the wheel through the props around
+# them changes 2 or 3 times a second. (First guesses.)
+const CHANGES_A_SECOND := 4.0
+const CHANGES_AT_ONCE := 6.0
+
+static func _changes_left(rec: Dictionary, t: float) -> float:
+	var had: Array = rec.get("changes", [CHANGES_AT_ONCE, t])
+	return minf(float(had[0]) + maxf(t - float(had[1]), 0.0) * CHANGES_A_SECOND, CHANGES_AT_ONCE)
 
 
 # Shut inside something (Ted, Dec 17: a portal put him inside the closed blacksmith, "and I was just stuck there").

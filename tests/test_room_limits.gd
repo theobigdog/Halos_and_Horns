@@ -433,6 +433,21 @@ func _honest() -> void:
 	await pictures(20)
 	check(got[0] == 28000, "140 s of messages handed over at once: every one is heard (%d of 28000)" % got[0])
 	check(net.peers.has(ann.line.me) and net.peers.has(ben.line.me), "...and nobody goes for it")
+	# The same with what a game really says all the time (the host answers for 4,500 of them at once: net_game.gd _asks).
+	host.limits.most.ms = 0.0
+	for i in 4000:
+		for g: Guest in [ann, ben]:
+			g.net.c_state.rpc_id(1, Vector3(i * 0.01, 1.0, 0.0), 0.5, "", false, false, Transform3D.IDENTITY, i / 30.0, -1.0)
+	ann.net.c_chat.rpc_id(1, "done", false)
+	var took := 0
+	longest = 0.0
+	while took < 200 and (took == 0 or not host._waiting.is_empty()):
+		took += 1
+		await picture()
+	note("4,000 positions from each at once: %d picture(s), %.0f ms, of which %.1f ms counted as reading for one of them" % [took, longest, host.limits.most.ms])
+	check(host.limits.most.ms < 5.0, "reading ordinary messages counts for next to nothing (%.1f ms)" % host.limits.most.ms)
+	check(took == 1, "their positions of two minutes are all read in one picture (%d)" % took)
+	check(net.peers.has(ann.line.me) and net.peers.has(ben.line.me), "...and nobody goes for that either")
 	check(Engine.print_error_messages, "errors are printed as ever")
 	Engine.print_error_messages = false
 	bytes_from(ann.line.me, plain(5))

@@ -71,6 +71,7 @@ func _run() -> void:
 	set_multiplayer(wire, net.get_path())
 	await _moves()
 	_copies()
+	_changes_shape()
 	await _throws()
 	_floods()
 	_hiding()
@@ -272,6 +273,34 @@ func _copies() -> void:
 	check(net.peers[2]["form"] == "" and got("with none near"), "a trowel, where the map has none: no")
 	main.props = were
 	crate.free()
+
+
+# One shape and another, over and over: a new look is built for each change, so only so many are taken.
+func _changes_shape() -> void:
+	var crate := Node3D.new()
+	crate.set_meta("prop_type", "crate")
+	main.add_child(crate)
+	crate.global_position = Vector3(20, 0, 8)
+	main.props.append(crate)
+	for every: int in [1, 10]:
+		table(1, {2: "demon"})
+		stand(2, Vector3(20, 0, 14))
+		var changes := 0
+		var asked := 0
+		var want := ""
+		for i in 300:   # (10 s of a game's messages)
+			if i % every == 0:
+				want = "crate" if want == "" else ""
+				asked += 1
+			var was: String = net.peers[2]["form"]
+			say(Vector3(20, 0, 14), want)
+			changes += int(net.peers[2]["form"] != was)
+		if every == 1:
+			check(changes >= 30 and changes <= 46 and net.cheat_log.is_empty(), "a new shape with every message: %d of %d in 10 s %s" % [changes, asked, net.cheat_log])
+		else:
+			check(changes == asked and net.cheat_log.is_empty(), "three a second, as with the mouse wheel: all of them (%d of %d) %s" % [changes, asked, net.cheat_log])
+	main.props.erase(crate)
+	crate.queue_free()
 
 
 func _throws() -> void:

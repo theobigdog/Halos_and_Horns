@@ -17,7 +17,7 @@ building_owners 7 52
 builtin_maps 992 288
 cache_guard 18 1
 carried 20 104
-cheaters 132 13
+cheaters 134 13
 clocks 115 7
 coffin 42 21
 comeback.sh 29 352
@@ -137,7 +137,7 @@ ribs 11 80
 ride_gait 24 40
 ride_props 29 113
 roofs 62 31
-room_limits 42 27
+room_limits 45 27
 round_decks 52 48
 round_ends 37 55
 rules 133 32
