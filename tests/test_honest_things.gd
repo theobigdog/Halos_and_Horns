@@ -30,11 +30,17 @@ func _run() -> void:
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
-		if only.is_empty() or k in only:
+		if k in (_mine() if only.is_empty() else Array(only)):
 			await parts[k].call()
 	print("%d failed" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures > 0 else 0)
+
+
+# Which of them are this suite's (all together they take too long for one): the rest are test_honest_hands.gd's, test_honest_ways.gd's
+# and test_honest_climbs.gd's. ONLY= takes any of them in any of these.
+func _mine() -> Array:
+	return ["tubs", "courts", "chair", "water"]
 
 
 func _map(pieces: Array, size := 80) -> void:
