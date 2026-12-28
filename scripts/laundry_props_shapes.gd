@@ -378,7 +378,7 @@ static func powder(k: Dictionary) -> void:
 			star.append(Vector2(cos(a) * 0.122, sin(a) * 0.112) * (1.0 if i % 2 == 0 else 0.80))
 		EK.put(k, b, xf * EK.at(0, 0.055, 0), EK.poly(star), [[0.0, 0.0], [0.0, 0.0006]], Color(0.96, 0.82, 0.24), c + 0.5, 0.5, {"bev": 0.0})
 		EK.words(k, b, xf * EK.at(0, 0.080, 0.0012), "HOLY", 0.044, 0.17, Color(0.80, 0.14, 0.16), c + 0.5, 0.5)
-		EK.words(k, b, xf * EK.at(0, 0.026, 0.0012), "WHITE", 0.044, 0.18, Color(0.80, 0.14, 0.16), c + 0.5, 0.5)
+		EK.words(k, b, xf * EK.at(0, 0.026, 0.0012), "SUDS", 0.044, 0.18, Color(0.80, 0.14, 0.16), c + 0.5, 0.5)
 		EK.words(k, b, xf * EK.at(0, -0.090, 0.0008), "GETS THE DEVIL OUT", 0.018, 0.24, Color(0.96, 0.95, 0.92), c + 0.5, 0.5)
 		EK.stroke(k, b, xf * EK.at(0, -0.116, 0.0008), [Vector2(-0.105, 0), Vector2(0.105, 0)], 0.0014, Color(0.96, 0.82, 0.24), c + 0.5, 0.5)
 		EK.words(k, b, xf * EK.at(0, -0.140, 0.0008), "NOW WITH LESS LYE", 0.012, 0.22, Color(0.96, 0.82, 0.24), c + 0.5, 0.5)
