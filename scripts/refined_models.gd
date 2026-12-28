@@ -232,6 +232,8 @@ static func styles(id: String) -> Array:
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	if id.begins_with("city/road_") and has(id):
 		return _script_for(id).styles(id)   # (a crosswalk on plain asphalt: with curbs or without, Dec 24)
+	if id == "city/dumpster":
+		return DUMPSTER_PAINTS
 	if id == "medieval/tent" and has(id):
 		return _late("finish_tent").styles()   # (its colors by its condition, Dec 23)
 	if id.begins_with("yard/") and has(id):
@@ -527,54 +529,63 @@ static func _streetlight(root: Node3D, _id: String) -> void:
 	_put(root, Street.streetlight_lens(), _glow(Color(1.0, 0.92, 0.75), 2.5), false).name = "Lens"
 
 
-# The town dumpster, shut: a steel bin tapering a little toward the bottom, ribbed, a lip round the top, two
-# black plastic lids, fork pockets on the ends, casters, and some dents and rust. (2.55 x 1.43 x 1.59)
+# The town dumpster, shut. (Dec 27: the twin of the open one one climbs into, hollow_buildings.gd "dumpster_open": finish2_b12.gd draws both, the
+# same dented bin and the same four paints, this one with both its lids down.) What is SOLID is still the plain bin it was until then, to the
+# millimetre, so a map that has one keeps fitting. (2.55 x 1.43 x 1.59)
+const DUMPSTER_PAINTS := ["Green", "Blue", "Rust red", "Gray"]   # (hollow_buildings.gd DUMPSTER_PAINT)
+
+
 static func _dumpster(root: Node3D, _id: String) -> void:
-	var parts := _cached("dumpster", func() -> Array:
-		var st := CP._begin()
-		var green := Color(0.13, 0.42, 0.24)
-		var w := 2.4
-		var d := 1.45
-		var y0 := 0.2
-		var top := 1.25
-		# body: front and back lean in toward the bottom
-		var lo := Vector3(w * 0.5, y0, d * 0.5 - 0.1)
-		var hi := Vector3(w * 0.5, top, d * 0.5)
-		var corners := [Vector3(-lo.x, lo.y, -lo.z), Vector3(lo.x, lo.y, -lo.z), Vector3(lo.x, lo.y, lo.z), Vector3(-lo.x, lo.y, lo.z),
-				Vector3(-hi.x, hi.y, -hi.z), Vector3(hi.x, hi.y, -hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(-hi.x, hi.y, hi.z)]
-		for f in [[0, 1, 5, 4, Vector3(0, 0, -1)], [1, 2, 6, 5, Vector3(1, 0, 0)], [2, 3, 7, 6, Vector3(0, 0, 1)], [3, 0, 4, 7, Vector3(-1, 0, 0)], [0, 3, 2, 1, Vector3.DOWN]]:
-			CP._quad(st, corners[f[0]], corners[f[1]], corners[f[2]], corners[f[3]], green, f[4])
-		# ribs on front and back, and the top lip
-		for k in 6:
-			var x := -w * 0.5 + w * (k + 0.5) / 6.0
-			for sz: float in [-1.0, 1.0]:
-				CP._box(st, Vector3(x, (y0 + top) * 0.5, sz * (d * 0.5 - 0.03)), Vector3(0.07, top - y0 - 0.1, 0.1), green.darkened(0.12), Basis(Vector3.RIGHT, -sz * 0.09))
-		CP._box(st, Vector3(0, top + 0.02, 0), Vector3(w + 0.08, 0.06, d + 0.08), green.darkened(0.2))
-		for sx: float in [-1.0, 1.0]:
-			for z: float in [-0.4, 0.4]:
-				CP._box(st, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), green.darkened(0.3))
-		# rust streaks and dents (darker patches)
-		var rust := CP._begin()   # (Dec 24: a part of its own, so the Clean look can leave it off)
-		for k in 6:   # rust running down from the lip
-			var x := -w * 0.45 + w * 0.9 * CP._h(k * 7.1)
-			CP._box(rust, Vector3(x, top - 0.15 - 0.1 * CP._h(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * CP._h(k), 0.2 + 0.2 * CP._h(k * 1.7), 0.004), Color(0.3, 0.2, 0.1))
-		var lids := CP._begin()
-		var black := Color(0.08, 0.08, 0.09)
-		for sx: float in [-1.0, 1.0]:
-			_rbox(lids, Vector3(sx * w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), 0.04, black, Basis(Vector3.RIGHT, -0.08))
-			for z: float in [-0.35, 0.35]:
-				CP._box(lids, Vector3(sx * w * 0.25, top + 0.15, z), Vector3(w * 0.5 - 0.2, 0.03, 0.08), black.lightened(0.05), Basis(Vector3.RIGHT, -0.08))
-		var wheels := CP._begin()
-		for sx: float in [-1.0, 1.0]:
-			for sz: float in [-1.0, 1.0]:
-				var c := Vector3(sx * (w * 0.5 - 0.2), 0.0, sz * (d * 0.5 - 0.25))
-				CP._box(wheels, c + Vector3(0, 0.16, 0), Vector3(0.1, 0.08, 0.1), Color(0.3, 0.3, 0.32))
-				CP._tube(wheels, [c + Vector3(-0.03, 0.07, 0), c + Vector3(0.03, 0.07, 0)], [0.07, 0.07], Color(0.05, 0.05, 0.05), 10)
-		return [CP._end(st, false), CP._end(lids, false), CP._end(wheels, false), CP._end(rust, false)])
-	_put(root, parts[0], _paint(Color.WHITE, 0.55, 0.5))
-	_put(root, parts[1], _paint(Color.WHITE, 0.7, 0.0))
-	_put(root, parts[2], _paint(Color.WHITE, 0.6, 0.3), false)
-	_put(root, parts[3], _paint(Color.WHITE, 0.55, 0.5), false).set_meta("weather_only", true)   # (Models._own_look)
+	var s := clampi(style, 0, DUMPSTER_PAINTS.size() - 1)
+	var B12 := _late("finish2_b12")
+	var solid: Array = _cached("dumpster_solid", _dumpster_solid)
+	var mi := _put(root, B12.shut_dumpster(s, Color(_late("hollow_buildings").DUMPSTER_PAINT[s])), B12.dump_material(), false)
+	mi.name = "Bin"
+	mi.position = -(solid[1] as Vector3)
+	mi.set_meta("clean", true)   # (its wear is in its own shader)
+	mi.set_meta("surf", 2)       # (paint: look_layer.gd)
+	root.set_meta("solid", solid[0])
+	root.set_meta("stood", true)
+
+
+# [its solid shape, how far that was moved to stand in the middle]: a bin with six ribs a side, a lip, fork pockets, two lids.
+static func _dumpster_solid() -> Array:
+	var st := CP._begin()
+	var w := 2.4
+	var d := 1.45
+	var y0 := 0.2
+	var top := 1.25
+	var c := Color.WHITE
+	var lo := Vector3(w * 0.5, y0, d * 0.5 - 0.1)
+	var hi := Vector3(w * 0.5, top, d * 0.5)
+	var corners := [Vector3(-lo.x, lo.y, -lo.z), Vector3(lo.x, lo.y, -lo.z), Vector3(lo.x, lo.y, lo.z), Vector3(-lo.x, lo.y, lo.z),
+			Vector3(-hi.x, hi.y, -hi.z), Vector3(hi.x, hi.y, -hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(-hi.x, hi.y, hi.z)]
+	for f in [[0, 1, 5, 4, Vector3(0, 0, -1)], [1, 2, 6, 5, Vector3(1, 0, 0)], [2, 3, 7, 6, Vector3(0, 0, 1)], [3, 0, 4, 7, Vector3(-1, 0, 0)], [0, 3, 2, 1, Vector3.DOWN]]:
+		CP._quad(st, corners[f[0]], corners[f[1]], corners[f[2]], corners[f[3]], c, f[4])
+	for k in 6:
+		var x := -w * 0.5 + w * (k + 0.5) / 6.0
+		for sz: float in [-1.0, 1.0]:
+			CP._box(st, Vector3(x, (y0 + top) * 0.5, sz * (d * 0.5 - 0.03)), Vector3(0.07, top - y0 - 0.1, 0.1), c, Basis(Vector3.RIGHT, -sz * 0.09))
+	CP._box(st, Vector3(0, top + 0.02, 0), Vector3(w + 0.08, 0.06, d + 0.08), c)
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-0.4, 0.4]:
+			CP._box(st, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), c)
+	var lids := CP._begin()
+	for sx: float in [-1.0, 1.0]:
+		_rbox(lids, Vector3(sx * w * 0.25, top + 0.1, 0.02), Vector3(w * 0.5 - 0.03, 0.08, d + 0.04), 0.04, c, Basis(Vector3.RIGHT, -0.08))
+		for z: float in [-0.35, 0.35]:
+			CP._box(lids, Vector3(sx * w * 0.25, top + 0.15, z), Vector3(w * 0.5 - 0.2, 0.03, 0.08), c, Basis(Vector3.RIGHT, -0.08))
+	var wheel := CP._begin()   # (never solid; it reaches the ground, so it counts for how the bin stands)
+	CP._tube(wheel, [Vector3(0.97, 0.07, 0.475), Vector3(1.03, 0.07, 0.475)], [0.07, 0.07], c, 10)
+	var body: Mesh = CP._end(st, false)
+	var over: Mesh = CP._end(lids, false)
+	var box := body.get_aabb().merge(over.get_aabb()).merge((CP._end(wheel, false) as Mesh).get_aabb())
+	var shift := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var out := PackedVector3Array()
+	for m: Mesh in [body, over]:
+		for v in m.get_faces():
+			out.append(v - shift)
+	return [out, shift]
 
 
 # A park bench: five slatted boards (three on the seat, two on the back) on two cast-iron ends with scrolls,
