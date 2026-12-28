@@ -551,6 +551,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	var k := clampf(rx / 0.12, 0.7, 2.0)
 	var holder := Node3D.new()
 	holder.name = "Rose"
+	n.set_meta("card_time", 10.3)      # (just open again)
 	holder.position = Vector3(0.0, top - ROSE_DROP * k, zb - ROSE_BACK * k)
 	holder.scale = Vector3.ONE * k
 	n.add_child(holder)
@@ -644,9 +645,23 @@ static func _corona_mesh() -> ArrayMesh:
 
 # The rose window, for any shader that has the PALETTE's colours as uniforms: p over its face (-1..1), `t` the time.
 # Twelve pointed petals round a golden heart, roundels between their tips, a gold rim; every piece leaded. Each petal's
-# colour slowly gives way to the next jewel's, a wave of colour going round. Returns the colour as seen; `lead` 1 on
-# the cames, `glow` how bright the glass is there.
+# colour slowly gives way to the next jewel's, a wave of colour going round. And it is a rose: every 12 s the petals draw in to
+# a bud one after another round the window, and it opens again petal by petal, a wave of light going out from its heart
+# (rose_open, rose_light: `at` which petal, 0..1 round; r how far out). Returns the colour as seen; `lead` 1 on the cames,
+# `glow` how bright the glass is there.
 const ROSE_CODE := """
+// how far a petal stands open: 1, 0 a bud, a little over 1 as it springs out
+float rose_open(float at, float t) {
+	float c = mod(t, 12.0);
+	float shut = smoothstep(0.0, 0.8, c - 6.0 - at * 1.1);
+	float x = clamp((c - 8.3 - at * 1.5) / 1.1, 0.0, 1.0);
+	return 1.0 - shut * (1.0 - (1.0 - pow(1.0 - x, 3.0) + 0.42 * sin(PI * x) * x));
+}
+// the light that goes out over the glass as it opens
+float rose_light(float r, float t) {
+	float c = mod(t, 12.0) - 8.6;
+	return smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.2, 3.4, c)) * exp(-pow((r - c * 0.5) / 0.2, 2.0));
+}
 vec3 jewel(int n) {
 	int i = n % 6;
 	return i == 0 ? ruby_col : (i == 1 ? sapphire_col : (i == 2 ? emerald_col : (i == 3 ? amethyst_col : (i == 4 ? goldglass_col : azure_col))));
@@ -677,13 +692,14 @@ vec3 rose_window(vec2 p, float t, out float lead, out float glow) {
 		glow = 1.25;
 	} else {
 		// the petals: pointed lancets between radial cames, each split down its middle, a little roundel in each
-		float tip = 0.7 - 0.36 * abs(sf);
+		float open_ = rose_open(mod(si, N) / N, t);
+		float tip = mix(0.3, 0.7, open_) - 0.36 * abs(sf) * mix(0.25, 1.0, open_);
 		if (r < tip) {
 			float x = sf * sw * r;
 			d = min(d, abs(r - 0.22));
 			d = min(d, abs(abs(sf) - 0.5) * sw * r);
 			d = min(d, abs(r - tip) * 0.85);
-			float oc = length(vec2(x, r - 0.5)) - 0.055;
+			float oc = length(vec2(x, r - mix(0.2, 0.5, open_))) - 0.055 * smoothstep(0.55, 0.9, open_);
 			d = min(d, abs(oc));
 			if (oc > 0.0 && r > 0.27) { d = min(d, abs(x)); }
 			float ph = t * 0.11 + si / N;
@@ -709,6 +725,7 @@ vec3 rose_window(vec2 p, float t, out float lead, out float glow) {
 	lead = 1.0 - smoothstep(lw - fw, lw + fw, d);
 	// (glass is brightest in the middle of each piece)
 	glow *= mix(0.75, 1.1, smoothstep(lw, lw + 0.06, d));
+	glow *= 1.0 + 1.5 * rose_light(r, t);
 	return col;
 }
 """
@@ -781,9 +798,14 @@ void vertex() {
 void fragment() {
 	float r = st.x;
 	float a = smoothstep(0.7, 1.0, r) * pow(clamp((1.6 - r) / 0.6, 0.0, 1.0), 2.0);
-	// faint rays turning slowly
+	// faint rays turning slowly; as the rose opens they grow long and take the colors of its glass
 	float rays = 0.75 + 0.25 * sin(st.y * 6.28318 * 24.0 + TIME * 0.4);
-	vec3 lit = pow(glow_col, vec3(2.2)) * a * rays * 0.35;
+	float c = mod(TIME, 12.0) - 9.2;
+	float burst = smoothstep(0.0, 0.8, c) * (1.0 - smoothstep(1.4, 2.8, c));
+	float dim = smoothstep(6.0, 7.4, mod(TIME, 12.0)) * (1.0 - smoothstep(8.4, 9.4, mod(TIME, 12.0)));
+	float long_ = smoothstep(0.7, 1.0, r) * pow(clamp((1.6 - r) / 0.6, 0.0, 1.0), 1.5) * pow(0.5 + 0.5 * sin(st.y * 6.28318 * 12.0 - TIME * 0.4), 5.0);
+	vec3 tint = 0.5 + 0.5 * cos(6.28318 * (st.y * 3.0 + vec3(0.0, 0.33, 0.67)));
+	vec3 lit = pow(glow_col, vec3(2.2)) * a * rays * 0.35 * (1.0 - 0.6 * dim) + pow(mix(glow_col, tint, 0.75), vec3(2.2)) * long_ * burst * 1.7;
 	// (still light only added, the same in the game. Its alpha follows its brightness: at 1 the Wardrobe's card, which has no
 	// background, came out with a black disc round the window. Added light counts its alpha twice there, hence the root)
 	ALPHA = sqrt(clamp(max(lit.r, max(lit.g, lit.b)), 0.0001, 1.0));
