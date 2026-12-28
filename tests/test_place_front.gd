@@ -79,9 +79,12 @@ func _run() -> void:
 	# the list and the palette: every word stands for something one can place, nothing is in both halves by mistake
 	var kinds: Array = ed._palette_buttons.map(func(e): return str(e[4])).filter(func(k): return k != "")
 	check(kinds.size() > 1000, "the palette has its pieces (%d)" % kinds.size())
+	# (a checkout on Windows ends the lines of the script with \r\n: no word may keep the \r)
+	check(Fronts._in("a_one b_*\r\nc_three d_*\r\n", "prop:c_three") and Fronts._in("a_one b_two\r\nc_three\r\n", "prop:b_two")
+		and Fronts._in("a_one b_*\r\nc_three\r\n", "prop:b_four"), "the lists read the same with Windows line ends")
 	for list: String in [Fronts.FRONT, Fronts.HANGS]:
 		var lost := []
-		for w: String in list.replace("\n", " ").split(" ", false):
+		for w: String in Fronts.words(list):
 			if not kinds.any(func(k: String) -> bool: return Fronts._in(w, k)):
 				lost.append(w)
 		check(lost.is_empty(), "every word of the list is a piece in the palette %s" % [lost])

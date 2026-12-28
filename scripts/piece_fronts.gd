@@ -50,11 +50,17 @@ apron_* tv_flat_mounted clock_school_mounted clock_cuckoo_mounted clock_halo_mou
 static var _lists := {}
 
 
+# The words of a list, whatever ends its lines: git writes this file with \r\n on Windows, and the last word of every
+# line would carry the \r along.
+static func words(list: String) -> PackedStringArray:
+	return list.replace("\r", " ").replace("\n", " ").split(" ", false)
+
+
 static func _in(list: String, kind: String) -> bool:
 	if not _lists.has(list):
 		var whole := {}
 		var starts := PackedStringArray()
-		for w: String in list.replace("\n", " ").split(" ", false):
+		for w: String in words(list):
 			if w.ends_with("*"):
 				starts.append(w.left(-1))
 			else:
