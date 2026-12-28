@@ -977,15 +977,30 @@ static func natural_skin_of(head: String) -> String:
 	return str(tall_info(head)[4]) if is_tall(head) else ""
 
 
-# A skin slot's colour as seen: a plain one's (SKINS), an outfit's own ("own:<head>"), "" for "natural" and anything
-# else (the head's own then; the Sara set's is its own pieces' business).
+# A skin slot's colour as seen: a plain one's (SKINS), an outfit's own ("own:<head>"), a hex as it is (_set_skin), "" for
+# "natural" and anything else (the head's own then; the Sara set's is its own pieces' business, and _set_skin's).
 static func skin_hex_of(skin: String) -> String:
+	if skin.begins_with("#"):
+		return skin
 	for k in SKINS:
 		if k[0] == skin:
 			return k[2]
 	if skin.begins_with(OWN_SKIN):
 		return natural_skin_of(skin.trim_prefix(OWN_SKIN))
 	return ""
+
+
+# The owner-only set's skin on any other head: handed on as its hex, so the whole body (a skeleton's wings too) is that colour. By its
+# id nothing below knew it, and the body came out in the head's own colour instead of the one on the card (until Dec 28).
+static func _set_skin(outfit: Dictionary, role: String) -> Dictionary:
+	if outfit["skin"] != SaraSet.SKIN or SaraSet.accepts("head", outfit["head"], role):
+		return outfit
+	var c := Color(SaraSet.skin_hex(role))
+	if outfit["head"] in load("res://scripts/wardrobe_pieces.gd").SKIN_LIGHT:
+		c = c.srgb_to_linear()   # (these show a hex as it is, the others deeper: this skin has one card, so every body is as deep as that)
+	var out := outfit.duplicate()
+	out["skin"] = "#" + c.to_html(false)
+	return out
 
 
 # Any outfit read from a file or another player is checked against these.
@@ -1210,7 +1225,7 @@ static func _build(role: String, outfit: Dictionary, height: float) -> Node3D:
 		var sc: Script = load("res://scripts/skin_cycle.gd")   # (moving skins, Dec 15: a STILL head in its own colour, the rest set moving)
 		# (Dec 16: a full set's aura, set_auras.gd, and the Infernal Dragon's fire breath, dragon_breath.gd: from the
 		# outfit alone, nothing sent)
-		var bare := _build_tall(rig, base, sk, role, head_crown(sc.fit(outfit)))
+		var bare := _build_tall(rig, base, sk, role, head_crown(sc.fit(_set_skin(outfit, role))))
 		if bare == null:
 			return null   # (stopped part way: yield_build)
 		var built: Node3D = load("res://scripts/set_auras.gd").dress(sc.dress(bare, str(outfit["skin"])), outfit, role)

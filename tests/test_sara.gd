@@ -6,6 +6,7 @@ extends SceneTree
 const Characters = preload("res://scripts/characters.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
+const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const SaraBody = preload("res://scripts/sara/sara_body.gd")
 
 var failures := 0
@@ -197,10 +198,61 @@ func _run() -> void:
 		colours.append(c.to_html(false))
 	check(colours[0] != colours[1] and colours[1] == Color(SaraSet.TRAIL_COLOURS["sara_hearts"]).to_html(false), "her trails have their own colours %s" % str(colours))
 
+	_skin_on_others()
+
 	SaraSet.force_owned = null
 	Characters.release()
 	print("\n%s (%d failures)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)
+
+
+# A Skin card's color is the color the body turns, on any head: the set's own too (until Dec 28 no other head knew it, and showed its
+# own color instead). There is a plain card of the very same color ("pale"): in either, a body has to be the same all over. Only the
+# heads that show a color lighter than the others (wardrobe_pieces.gd SKIN_LIGHT) get this one deeper, so that it is the card's there too.
+func _skin_on_others() -> void:
+	SaraSet.force_owned = true
+	var looks := {"angel": ["BasicManAngel", "Alchemist"], "demon": ["BasicManDemon", "BasicBruiserDemon", "Jess", "TallSkeletonMinion"]}
+	for role: String in looks:
+		check(Characters.skin_hex_of("pale") == SaraSet.skin_hex(role), "%s: the plain card is that color" % role)
+		for head: String in looks[role]:
+			var o := Characters.classic_outfit(role)
+			for slot in ["head", "upper", "lower"]:
+				o[slot] = head
+			o = Characters.clean_outfit(o, role)   # (a head of the basic bodies: on one of those)
+			var got := {}
+			for skin: String in ["natural", "pale", SaraSet.SKIN]:
+				o["skin"] = skin
+				var b := Characters.build(role, o, 1.7)
+				got[skin] = _colors(b)
+				b.free()
+			if Pieces.skin_slot(head) == "skinlight":
+				var sum := func(v) -> float: return v.r + v.g + v.b if v is Color else v.x + v.y + v.z
+				var skin_of := func(x: String) -> Array: return got[x].keys().filter(func(k): return got[x][k] != got["natural"].get(k))
+				var on: Array = skin_of.call("pale")
+				check(not on.is_empty() and skin_of.call(SaraSet.SKIN) == on and on.all(func(k): return sum.call(got[SaraSet.SKIN][k]) < sum.call(got["pale"][k])),
+						"%s in the set's skin color: on all the %d surfaces that show the skin, and deeper than the plain card's there" % [head, on.size()])
+				continue
+			var apart := func(x: String, y: String) -> int: return got[x].keys().filter(func(k): return got[x][k] != got[y].get(k)).size()
+			check(apart.call("natural", "pale") > 0 and got["pale"].size() == got[SaraSet.SKIN].size() and apart.call("pale", SaraSet.SKIN) == 0,
+					"%s in the set's skin color: as in the plain card of that color (%d of its %d colors aren't; its own skin differs in %d)" % [head,
+					apart.call("pale", SaraSet.SKIN), got["pale"].size(), apart.call("natural", "pale")])
+
+
+# Every color a body's materials hold: {surface and name: color}. (By number, not by name: some are named as they are made.)
+func _colors(body: Node3D) -> Dictionary:
+	var out := {}
+	var n := 0
+	for g: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		n += 1
+		for i in g.mesh.get_surface_count() if g.mesh != null else 0:
+			var m := g.get_active_material(i) as ShaderMaterial
+			if m == null or m.shader == null:
+				continue
+			for u in m.shader.get_shader_uniform_list():
+				var v = m.get_shader_parameter(u["name"])
+				if v is Color or v is Vector3:
+					out["%s %d %s" % [n, i, u["name"]]] = v
+	return out
 
 
 # The set's Wardrobe names (Dec 17: "Purple Pixie" / "Violet Vixen") are as private as its old one.
