@@ -395,7 +395,7 @@ func _everyday() -> void:
 		k.light(back - 1.8, F + 2.3, z, WARM, 4.4, 1.1)
 		rope(back - 3.9, z - 0.95, back - 3.9, z + 0.95)   # (a way in on either side of it)
 	S("furniture/couch", back - 1.0, -7.5, 270)
-	S("restaurant/fridge_A", back - 1.2, -3.6, 270)
+	S("restaurant/fridge_A", back - 0.8, -3.6, 270)
 	S("furniture/bed_single_A", back - 1.5, 2.5, 270)
 	S("furniture/armchair", back - 1.2, 7.5, 250)
 

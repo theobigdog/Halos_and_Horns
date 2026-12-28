@@ -819,7 +819,7 @@ func _fridge() -> void:
 	for k in 2:
 		var f := Models.instance(foods[(presses + k) % foods.size()])
 		f.scale = Vector3.ONE * 0.6
-		f.position = Vector3(-0.2 + 0.3 * k, 0.9 + 0.3 * k, 0.3)
+		f.position = Vector3(-0.15 + 0.25 * k, 0.9 + 0.3 * k, -0.04)
 		add_child(f)
 		var land := Vector3(-0.35 + 0.55 * k + _rng.randf_range(-0.1, 0.1), 0.0, 0.85 + _rng.randf_range(0.0, 0.4))
 		var ft := create_tween()

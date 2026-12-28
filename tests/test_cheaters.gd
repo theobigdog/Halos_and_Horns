@@ -393,11 +393,11 @@ func _decoy_shoves() -> void:
 # How hard may somebody disguised shove what they say they have slid into? As hard as the host's own shove could have them going, once, that way
 # and soon after it, and as what they were then. Everything else is worth what running into it is (Dec 26), or for a decoy walking into it.
 func _hard_shoves(m: Dictionary) -> void:
-	const FRIDGE := "restaurant/fridge_B"
+	const HEAVY := "restaurant/oven"
 	wire.sender = 3
 	var rec: Dictionary = net.peers[3]
 	var walk: float = PropLib.speed("crate") * main.Player.BUMP_SHARE
-	var full: float = 20.0 / PropLib.shove_mass(FRIDGE) * PropLib.mass(FRIDGE) * main.Knock.CHAIN_SHARE   # (of a shove of 20)
+	var full: float = 20.0 / PropLib.shove_mass(HEAVY) * PropLib.mass(HEAVY) * main.Knock.CHAIN_SHARE   # (of a shove of 20)
 	for decoy: bool in [false, true]:
 		var who: Dictionary = m if decoy else rec
 		var what := "a decoy" if decoy else "a demon"
@@ -434,32 +434,32 @@ func _hard_shoves(m: Dictionary) -> void:
 			got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(walk * rule - 0.1, 0, 0))]
 			check(near.call(got[0], walk * rule) and near.call(got[1], walk * rule - 0.1), "...demons x%.1f: %.1f, as it walks then, and an honest %.1f is not cut" % [rule, got[0], got[1]])
 			main.GameRules.current = main.GameRules.clean({})
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(30, 0, 0)), says.call(Vector3(30, 0, 0))]
-		check(near.call(got[0], full) and full > 14.0, "...one just shoved with 20 as a fridge: %.1f, what the real one gives (%.1f)" % [got[0], full])
+		check(near.call(got[0], full) and full > 14.0, "...one just shoved with 20 as an oven: %.1f, what the real one gives (%.1f)" % [got[0], full])
 		check(near.call(got[1], 10.0), "...and that once: then %.1f" % got[1])
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(full * 0.8, 0, 0))]
 		check(near.call(got[0], full * 0.8), "...what they say if it is less (%.1f)" % got[0])
 		for how: Array in [["the other way", Vector3(-30, 0, 0), 0.4], ["across", Vector3(0, 0, 30), 0.4], ["five seconds later", Vector3(30, 0, 0), 5.0], ["straight up", Vector3(0, 30, 0), 0.4]]:
-			main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+			main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 			got = [says.call(how[1], how[2])]
 			check(got[0] < 10.05, "...%s: no more than 10 (%.1f)" % [how[0], got[0]])
 		# (twice, one right after the other: what they hit in between they may tell of late, but the second one is worth no more for it)
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		net.clock += 0.1
 		main.bump(net.remotes[who["eid"]], Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(30, 0, 0), 0.0), says.call(Vector3(0.5, 0, 0), 0.301), says.call(Vector3(30, 0, 0), 0.301)]
 		check(near.call(got[0], minf(full * 2.0, 30.0)) and got[2] < 11.0, "...shoved twice in a row: %.1f, and that once too (a light one, then %.1f)" % [got[0], got[2]])
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		net.clock += 0.1
 		main.bump(net.remotes[who["eid"]], Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(full, 0, 0), 0.0), says.call(Vector3(30, 0, 0), 0.301), says.call(Vector3(30, 0, 0), 0.301)]
 		check(near.call(got[0], full) and got[1] > full and got[1] < full * 1.36 and got[2] < 10.05, "...or one hit before the second and one after: %.1f, %.1f, then %.1f" % got)
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(18, 24, 0))]
 		check(got[0] < full + 0.05 and main.props[0].get_node("Knock").vel.y < 0.05, "...slanting upward: no harder, and nothing of it up (%.1f)" % got[0])
-		main.bump(body.call(FRIDGE), Vector3(20, 0, 0), null, 30.0)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		who["form"] = other
 		got = [says.call(Vector3(30, 0, 0))]
 		check(near.call(got[0], 10.0), "...as something else by then: 10 (%.1f)" % got[0])
@@ -468,11 +468,11 @@ func _hard_shoves(m: Dictionary) -> void:
 		net.clock += 60.0
 		main.GameRules.current = main.GameRules.clean({"knock": rule})
 		for who: Dictionary in [rec, m]:
-			who["form"] = FRIDGE
+			who["form"] = HEAVY
 			who.erase("sent")
 			who["pushed_until"] = 0.0
 			var r: Node3D = net._get_or_make_remote(who["eid"])
-			r.apply_state(Vector3(5, 0, 9), 0.0, FRIDGE, "demon")
+			r.apply_state(Vector3(5, 0, 9), 0.0, HEAVY, "demon")
 			r.global_position = Vector3(5, 0, 9)
 		var most := 0.0
 		for i in 30:
@@ -481,7 +481,7 @@ func _hard_shoves(m: Dictionary) -> void:
 			net.c_bump(-1, rec["eid"], Vector3(30, 0, 0), true)
 			for who: Dictionary in [rec, m]:
 				most = maxf(most, net._still_going(who))
-		check(most > 0.0 and most <= 10.0 * rule / PropLib.shove_mass(FRIDGE) + 0.01, "they and their decoy shove each other on and on (the rule for shoves x %.0f): never faster than one such shove has them going (%.1f m/s)" % [rule, most])
+		check(most > 0.0 and most <= 10.0 * rule / PropLib.shove_mass(HEAVY) + 0.01, "they and their decoy shove each other on and on (the rule for shoves x %.0f): never faster than one such shove has them going (%.1f m/s)" % [rule, most])
 	main.GameRules.current = main.GameRules.clean({})
 	rec["form"] = ""
 	net._remove_remote(rec["eid"])

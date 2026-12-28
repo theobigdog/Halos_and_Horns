@@ -556,7 +556,7 @@ func _entrance() -> void:
 func _snacks() -> void:
 	for i in 3:
 		T("tn_snack", -23.9 + 1.12 * i, 9.6, 0)
-	P("restaurant/fridge_A", -23.8, 19.7, 90)
+	P("restaurant/fridge_A", -24.2, 19.7, 90)
 	for e: Array in [[-13.6, 20.35], [-12.0, 20.35], [-10.4, 20.35]]:   # the kitchenette: desks nobody sits at, their backs to the window
 		T("tn_desk", e[0], e[1], 0)
 	for e: Array in [[1, -13.9, 20.3], [5, -12.2, 20.3], [1, -11.7, 20.4], [5, -10.1, 20.35], [7, -13.2, 20.3]]:

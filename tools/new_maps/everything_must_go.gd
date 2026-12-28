@@ -585,7 +585,7 @@ func _alley() -> void:
 	says(4, -2.0, 1.7, 200)
 	p("furniture/couch", -4.2, -0.6, 8)
 	p("rocking_chair", -1.9, -0.9, 20)
-	p("restaurant/fridge_A", 0.3, -1.0, -6)
+	p("restaurant/fridge_A", 0.34, -1.4, -6)
 	p("furniture/chair_A", -5.9, -0.9, 60)
 	p("furniture/lamp_standing", -3.0, 0.4, 15)
 	p("tool_paint_white", -5.0, 0.6)

@@ -405,7 +405,7 @@ func _c_appetite() -> void:
 		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.725, 15.263, 0, 0.656, [18.7, 52.6, -16.3]],   # (askew on the others' bows, as it comes to rest: put there upright it tipped over as the hunt began)
 		# seconds: everything that had wheels or a handle got in line for the oven
 		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.25, 19.2, 0, TOP], ["restaurant/plate_dirty", 21.75, 19.3, 30, TOP], ["restaurant/plate_dirty", 21.35, 19.75, 60, TOP], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
-		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
+		["restaurant/fridge_B", 26.2, 23.3, 180], ["restaurant/fridge_B", 25.1, 23.3, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 23.3, 180],
 		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["wheelie_bin", 16.2, 23.4, 180], ["wheelie_bin", 15.4, 23.4, 176],
 		# picnic things that never got to the picnic
 		["beach_cooler", 13.8, 23.3, 180], ["lost_umbrella_yellow", 13.4, 21.9, 30],

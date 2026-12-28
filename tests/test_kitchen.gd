@@ -116,7 +116,7 @@ func _run() -> void:
 
 	# ---- E actions ----
 	var a = pressed("restaurant/fridge_A")
-	check(a._p.get("doors", []).size() == 4 and a._p["doors"].all(func(pv): return pv.position.x > 0.6), "the fridge's two doors (and their handles) swing on their right-hand hinges")
+	check(a._p.get("doors", []).size() == 4 and a._p["doors"].all(func(pv): return pv.position.x > 0.36), "the fridge's two doors (and their handles) swing on their right-hand hinges")
 	a = pressed("restaurant/fridge_B")
 	check(a._p.get("doors", []).size() == 2, "the one-door fridge has one")
 	a = pressed("restaurant/oven")
