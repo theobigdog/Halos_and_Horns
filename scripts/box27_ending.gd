@@ -386,9 +386,10 @@ func _draw_one(on: CanvasItem, n: int, at: Vector2, q: float) -> void:
 	var put := func(text: String, st: Dictionary, y: float):
 		var s := Page.style(st.merged({"al": "c"}))
 		var f := Page.flow([text], s, wide - 4.0, u)
-		Page.write(on, f, o / u + Vector2(11.0, y + (32.0 - f["h"]) * 0.5 if st.has("mid") else y), u)
+		Page.write(on, f, o / u + Vector2(11.0, y), u)
 	put.call("BOX %d" % n, {"hand": "rock", "bold": 1, "px": 21, "lh": 24}, 20.0)
-	put.call((clerk if clerk != "" else "the new clerk") if n == 27 else Words.CLERKS[n - 1], {"hand": "guardian", "px": 13, "lh": 16, "ink": "#3a3a52", "mid": 1}, 44.0)
+	var who := clerk_words((clerk if clerk != "" else "the new clerk") if n == 27 else Words.CLERKS[n - 1], u)
+	Page.write(on, who, o / u + Vector2(11.0, 44.0 + (32.0 - who["h"]) * 0.5), u)
 	var ink := "#2a6b45" if solved else "#a5281f"
 	var c := o + Vector2(ONE.x * 0.5, 90.0) * u
 	on.draw_set_transform(c, deg_to_rad(-3.0))
@@ -399,6 +400,18 @@ func _draw_one(on: CanvasItem, n: int, at: Vector2, q: float) -> void:
 	on.draw_set_transform(Vector2.ZERO)
 	if _days >= n:
 		put.call("on time" if solved else "1 day over" if n == 1 else "%d days over" % n, {"bold": 1, "px": 17, "lh": 22, "ink": "#40250b"}, 116.0)
+
+
+# A clerk's name for a label, in letters small enough for it.
+static func clerk_words(who: String, u: float) -> Dictionary:
+	var wide := ONE.x - 22.0
+	var px := 13.0
+	while true:
+		var f := Page.flow([who], Page.style({"hand": "guardian", "px": px, "lh": 16, "ink": "#3a3a52", "al": "c"}), wide, u)
+		if f["w"] <= wide and f["lines"].size() < 3 or px < 6.0:
+			return f
+		px -= 0.5
+	return {}
 
 
 func _rim(on: CanvasItem, r: Rect2, deep: float, c: Color) -> void:

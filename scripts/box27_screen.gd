@@ -21,6 +21,7 @@ const SafeFile = preload("res://scripts/safe_file.gd")
 signal closed
 signal to_map
 signal stamped(kind: String)
+signal unstamped                 # the ending is left, and it's back to the desk
 
 const BIGGER := 1.3                            # an open paper, against the size its words were written for
 const FORM_W := 488.0
@@ -123,12 +124,16 @@ func _ready() -> void:
 
 
 func close() -> void:
+	if is_queued_for_deletion():               # (two keys in one frame: one goodbye)
+		return
 	save()
 	closed.emit()
 	queue_free()
 
 
 func leave() -> void:
+	if is_queued_for_deletion():
+		return
 	close()
 	to_map.emit()
 
@@ -417,7 +422,7 @@ func _lay_out(now := true) -> void:
 			var b: Node2D = sheets["note%d" % n]
 			b.rest = 0.3
 			if not b.own:
-				b.home = Vector2(26.0 + cw * 0.5 + 8.0 + n * 4.0, 16.0 + rh * 0.82 - n * 3.0)
+				b.home = Vector2(26.0 + cw * 0.5 + (n - 3) * 12.0, 16.0 + rh * 0.82 - n * 3.0)      # (a strip of each stays in sight)
 	if sheets.has("final"):
 		var f: Node2D = sheets["final"]
 		var n := Words.PAPERS.size() + 1
@@ -431,6 +436,8 @@ func _lay_out(now := true) -> void:
 
 
 func _settle(it: Node2D) -> void:
+	if it.own:                                 # (the window may have become smaller)
+		it.home = _on_desk(it.home)
 	if it.big:
 		it.go(_between(it, it.position), it.s, 0.0, 0.0)
 	else:
@@ -510,7 +517,11 @@ func drop(it: Node2D) -> void:
 # It stays where the player put it.
 func _keep(it: Node2D) -> void:
 	it.own = true
-	it.home = Vector2(_mid(it.position.x, 60.0, D - 40.0), _mid(it.position.y, 60.0, H - 60.0))
+	it.home = _on_desk(it.position)
+
+
+func _on_desk(at: Vector2) -> Vector2:
+	return Vector2(_mid(at.x, 60.0, D - 40.0), _mid(at.y, 60.0, H - 60.0))
 
 
 func drop_all() -> void:
@@ -554,12 +565,13 @@ func open_box() -> void:
 	busy = true
 	var back: bool = not _saved.is_empty() and _saved["step"] > 0.0
 	step = int(_saved["step"]) if back else 0
-	picks = _saved["picks"].map(func(p): return int(p) if p is float else p) if back else []
-	hints = int(_saved.get("hints", 0)) if back else 0
+	picks = _saved["picks"].duplicate() if back else []
+	hints = clampi(int(_saved["hints"]), 0, 4) if back and _saved.get("hints") is float else 0
 	said = _saved["said"] if back else []
-	sig = str(_saved.get("sig", "")).left(22) if back else ""
+	sig = _saved["sig"].left(22) if back and _saved.get("sig") is String else ""
 	_name.text = sig
 	_fix_picks()
+	_fix_said()
 	queue_redraw()
 	_box.queue_redraw()
 	_move_lid(true, 0.8)
@@ -581,17 +593,30 @@ func open_box() -> void:
 	save()
 	if step == 0:
 		await _wait(0.42)
-		if step == 0 and not any_open():
+		if step == 0 and not busy and not any_open():
 			lift(sheets["memo"])
 	elif step > 5:
 		lift(sheets["final"])
 
 
+# One for each blank, out of its own list, whatever the saved file says.
 func _fix_picks() -> void:
-	var need: int = Words.FORM[step]["blanks"].size() if step < 6 else 0
-	if picks.size() != need:
+	var blanks: Array = Words.FORM[step]["blanks"] if step < 6 else []
+	if picks.size() != blanks.size():
 		picks = []
-		picks.resize(need)
+		picks.resize(blanks.size())
+	for i in blanks.size():
+		var v = picks[i]
+		if blanks[i]["list"] is String:
+			picks[i] = v if v is String and Words.WHO.has(v) else null
+		else:
+			picks[i] = int(v) if (v is float or v is int) and v >= 0 and v < blanks[i]["list"].size() else null
+
+
+# From the saved file: only what can have been said (a wrong answer's few words, or a hint).
+func _fix_said() -> void:
+	if not (said.is_empty() or said.size() == 1 and said[0] is String and said[0].length() < 90):
+		said = [] if step > 5 or hints == 0 else _soot() if hints > 3 else Words.FORM[step]["hints"][hints - 1]
 
 
 func _push_form(v: float) -> void:
@@ -606,9 +631,15 @@ func hint() -> void:
 		hints += 1
 	else:
 		hints = 4
-		said = [{"s": {"hand": "soot", "ink": "#1b1b2b", "px": 18}, "c": ["I left it lying here face up by accident: %s." % ", ".join(f["blanks"].map(func(b): return word(b, b["right"])))]}]
+		said = _soot()
 	_set_form()
 	save()
+
+
+# He tells.
+func _soot() -> Array:
+	var right: Array = Words.FORM[step]["blanks"].map(func(b): return word(b, b["right"]))
+	return [{"s": {"hand": "soot", "ink": "#1b1b2b", "px": 18}, "c": ["I left it lying here face up by accident: %s." % ", ".join(right)]}]
 
 
 func hand_in() -> void:
@@ -651,19 +682,22 @@ func _solved() -> void:
 	_lay_out(false)
 	await _from_box(news, 0.14)
 	await _wait(0.15)
-	# the two letters come out open, side by side
+	# the two letters come out open, side by side (in a narrow window closer together, or a little smaller)
+	var sizes := lets.map(func(it): return minf(BIGGER if it.id == "final" else BIGGER * 1.08, (H - 40.0) / it.h()))
+	var wides := [lets[0].w * sizes[0], lets[1].w * sizes[1]]
+	var by := minf(1.0, (D - 28.0) / (wides[0] + wides[1]))
+	var first := minf(D * (0.29 if step < 6 else 0.21), D - 14.0 - (wides[0] * 0.5 + wides[1]) * by)
+	var mids := [first, maxf(D * (0.70 if step < 6 else 0.68), first + 8.0 + (wides[0] + wides[1]) * 0.5 * by)]
 	for i in 2:
 		var it: Node2D = lets[i]
-		var last := i == 1 and step == 6
 		it.big = true
 		it.fresh = false
 		_up(it)
-		var s := minf(BIGGER if last else BIGGER * 1.08, (H - 40.0) / it.h())
+		var s: float = sizes[i] * by
 		it.go(Vector2(_box_goal.x, _box_goal.y), 0.1, 0.0, 0.0)
 		it.visible = true
 		it.s = s
-		var x: float = [0.29, 0.70][i] if step < 6 else [0.21, 0.68][i]
-		it.go(_between(it, Vector2(D * x, H * 0.45)), s, 0.0, _secs(0.42))
+		it.go(_between(it, Vector2(mids[i], H * 0.45)), s, 0.0, _secs(0.42))
 		_last = it
 		await _wait(0.37)
 	busy = false
@@ -755,6 +789,7 @@ func stamp(kind: String) -> void:
 	ending.pack.connect(func():
 		ending.queue_free()
 		ending = null
+		unstamped.emit()
 		start_over())
 	ending.leave.connect(leave)
 	ending.reward.connect(func(): pick_reward.call())
@@ -765,6 +800,7 @@ func stamp(kind: String) -> void:
 func _again() -> void:
 	var was := ending
 	ending = null
+	unstamped.emit()
 	was.fade_out()
 	_saved = load_place()
 	_empty()
@@ -854,7 +890,7 @@ func _set_form() -> void:
 	var how := Page.flow(["Click: read, put down. Right-click: turn it over. Wheel: bigger, smaller. You can read two at once."], Page.style({"px": 14, "lh": 19, "ink": "#7d705b"}), wide - 116.0, k)
 	_form_ops.append({"text": how, "at": Vector2(x, low - how["h"])})
 	hots.append({"id": "again", "r": Rect2(x + wide - 110.0, low - 22.0, 110, 22), "kind": "link", "text": "Sure? Click again" if Time.get_ticks_msec() < _sure else "Start over"})
-	hots.append({"id": "leave", "r": Rect2(x + wide - 176.0, low - 84.0, 176, 38), "kind": "pill", "text": "Back to the map"})
+	hots.append({"id": "leave", "r": Rect2(x + wide - 176.0, low - how["h"] - 46.0, 176, 38), "kind": "pill", "text": "Back to the map"})
 	_place_form()
 
 
@@ -909,7 +945,7 @@ func _draw_form() -> void:
 			_form.draw_set_transform(o["found"] * k, deg_to_rad(-14.0), Vector2(s, s))
 			var c := Color("#2f7a4a", 0.82)
 			_form.draw_arc(Vector2.ZERO, 26.5 * k, 0.0, TAU, 48, c, 3.0 * k, true)
-			var f := Page.flow(["FOUND"], Page.style({"hand": "rock", "bold": 1, "px": 12.4, "lh": 16, "al": "c", "ls": 0.4}), 56.0, k)
+			var f := Page.flow(["FOUND"], Page.style({"hand": "rock", "bold": 1, "px": 10.8, "lh": 16, "al": "c", "ls": 0.3}), 56.0, k)
 			Page.write(_form, f, Vector2(-28, -8), k, c)
 			_form.draw_set_transform(Vector2.ZERO)
 		elif o.has("cough") and _hot in ["solved", "unsolved"]:
