@@ -57,7 +57,7 @@ const RULES := {
 	"still_taunt": ["demons", "Voice", "Forced taunt after sitting still", 10.0, 120.0, 5.0, 30.0, "s", "A demon that doesn't move for this long during the hunt taunts anyway, and again every time this passes."],
 	# ---------------- Angels ----------------
 	"damage": ["angels", "Blessings", "All angel damage", 0.25, 3.0, 0.25, 1.0, "x", "How much every angel hit on a demon does (blessings, skills, melee), on top of each one's own damage rule."],
-	"blessing_damage": ["angels", "Blessings", "Blessing damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a thrown blessing hurts a demon (x1: 25, four hits catch a demon)."],
+	"blessing_damage": ["angels", "Blessings", "Blessing damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a thrown blessing hurts a demon (x1: 20, five hits catch a demon)."],
 	"throw_cost": ["angels", "Blessings", "Stamina per throw", 0.25, 3.0, 0.25, 1.0, "x", "How much blessing stamina each throw uses (x1: 10 throws from full)."],
 	"throw_regen": ["angels", "Blessings", "Throwing stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast blessing stamina comes back."],
 	"throw_speed": ["angels", "Blessings", "Blessing speed", 0.4, 2.0, 0.1, 1.0, "x", "How fast thrown blessings fly."],
@@ -70,7 +70,7 @@ const RULES := {
 	# ---------------- Skills (angels) ----------------
 	"cd_dash": ["skills", "Flying Dash", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"dash_speed": ["skills", "Flying Dash", "Dash speed", 0.5, 2.0, 0.1, 1.0, "x", "How fast (and so how far) the dash goes."],
-	"dash_damage": ["skills", "Flying Dash", "Punch damage", 0.0, 3.0, 0.25, 1.0, "x", "How much it hurts a demon you dash into (x1: 20)."],
+	"dash_damage": ["skills", "Flying Dash", "Punch damage", 0.0, 3.0, 0.25, 1.0, "x", "How much it hurts a demon you dash into (x1: 16)."],
 	"dash_push": ["skills", "Flying Dash", "Punch knock-back", 0.0, 3.0, 0.25, 1.0, "x", "How far the punch knocks the demon on (x1: 3 m)."],
 	"cd_cherub": ["skills", "Alarm Cherub", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"cherub_radius": ["skills", "Alarm Cherub", "Detection range", 0.5, 2.5, 0.1, 1.0, "x", "How close a demon has to be to set it off (x1: 6 m)."],
@@ -84,7 +84,7 @@ const RULES := {
 	"cd_leap": ["skills", "Leap of Faith", "Stomp cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before Cloud Stomp can be used again."],
 	"leap_jump": ["skills", "Leap of Faith", "Jump height", 0.5, 1.6, 0.05, 1.0, "x", "How high Leap of Faith jumps go."],
 	"stomp_min_drop": ["skills", "Leap of Faith", "Cloud Stomp lowest drop", 0.0, 10.0, 0.5, 3.0, "m", "Come down from less than this and the stomp does nothing (no hop-stomping)."],
-	"stomp_damage": ["skills", "Leap of Faith", "Cloud Stomp damage", 0.0, 3.0, 0.25, 1.0, "x", "How much Cloud Stomp hurts (x1: 25 in the middle from an ordinary leap)."],
+	"stomp_damage": ["skills", "Leap of Faith", "Cloud Stomp damage", 0.0, 3.0, 0.25, 1.0, "x", "How much Cloud Stomp hurts (x1: 20 in the middle from an ordinary leap)."],
 	"stomp_damage_grow": ["skills", "Leap of Faith", "...damage growth with height", 0.0, 3.0, 0.25, 1.0, "x", "How much more it hurts from higher up (x1: double from 15 m; 0: the same from any height)."],
 	"stomp_radius": ["skills", "Leap of Faith", "Cloud Stomp damage reach", 0.5, 2.0, 0.1, 1.0, "x", "How far from where you land Cloud Stomp hurts (x1: 5 m from an ordinary leap)."],
 	"stomp_radius_grow": ["skills", "Leap of Faith", "...reach growth with height", 0.0, 3.0, 0.25, 1.0, "x", "How much the damage reach grows from higher up (x1: 3 m from the lowest drop, 7.5 m from 15 m; 0: always 5 m)."],
@@ -108,7 +108,7 @@ const RULES := {
 	"cd_neutralize": ["skills", "Hatred Neutralizer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"neutralize_range": ["skills", "Hatred Neutralizer", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far the pulse reaches (x1: 10 m)."],
 	"neutralize_exhaust": ["skills", "Hatred Neutralizer", "Exhausted afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long the angel who used it has no blessing stamina and can't throw (x1: 2 s; 0: not at all)."],
-	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: three hits catch a demon)."],
+	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits catch a demon)."],
 	# ---------------- Skills (demons) ----------------
 	"cd_minion": ["dskills", "Minion", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"hc_minion": ["dskills", "Minion", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],

@@ -2,6 +2,7 @@
 #   godot --headless -s res://tests/test_skills.gd
 extends SceneTree
 
+const ThrownAt = preload("res://scripts/projectile.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -990,10 +991,18 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	await frames(20)
 
+	# What the words say it takes, it takes (Dec 28: a fifth less than before).
+	var rule := func(k: String) -> String: return str(preload("res://scripts/game_rules.gd").RULES[k][8])
+	var hits := func(damage: int) -> int: return ceili(100.0 / damage)
+	check(hits.call(ThrownAt.blessing_damage()) == 5 and "x1: %d, five hits" % ThrownAt.blessing_damage() in rule.call("blessing_damage") and hits.call(Skills.melee_damage()) == 4 and "four hits" in rule.call("melee_damage"),
+			"a demon in their own body takes five blessings or four swings, and the rules' words say so (%d, %d)" % [ThrownAt.blessing_damage(), Skills.melee_damage()])
+	check("for %d damage" % Skills.KICK_DAMAGE in Skills.SKILLS["kick"]["desc"] and "x1: %d)" % Skills.DASH_DAMAGE in rule.call("dash_damage") and "x1: %d in the middle" % Skills.STOMP_DAMAGE in rule.call("stomp_damage"),
+			"...and what the kick, the dash and the stomp are said to do, they do")
+
 	# Cloud Stomp damage: most in the middle, more from higher up (to a limit), none past the edge.
-	check(Skills.stomp_damage(0.0, 5.0) == 25 and Skills.stomp_damage(0.0, 15.0) == 50 and Skills.stomp_damage(0.0, 40.0) == 50,
-			"Cloud Stomp: 25 in the middle from a normal leap, double from high up, no more than that")
-	check(Skills.stomp_damage(3.0, 5.0) < 25 and Skills.stomp_damage(3.0, 5.0) > Skills.stomp_damage(4.5, 5.0) and Skills.stomp_damage(4.9, 5.0) == 5 and Skills.stomp_damage(5.5, 5.0) == 0,
+	check(Skills.stomp_damage(0.0, 5.0) == 20 and Skills.stomp_damage(0.0, 15.0) == 40 and Skills.stomp_damage(0.0, 40.0) == 40,
+			"Cloud Stomp: 20 in the middle from a normal leap, double from high up, no more than that")
+	check(Skills.stomp_damage(3.0, 5.0) < 20 and Skills.stomp_damage(3.0, 5.0) > Skills.stomp_damage(4.5, 5.0) and Skills.stomp_damage(4.9, 5.0) == 4 and Skills.stomp_damage(5.5, 5.0) == 0,
 			"...less further out, a little at the edge, nothing past it")
 	check(Skills.stomp_damage(0.0, Skills.STOMP_MIN_DROP - 0.5) == 0 and Skills.stomp_damage(0.0, Skills.STOMP_MIN_DROP + 0.2) > 0,
 			"...and none at all from a hop (under %.0f m)" % Skills.STOMP_MIN_DROP)
