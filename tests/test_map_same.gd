@@ -160,7 +160,7 @@ func _own_map() -> Dictionary:
 		put.call({"type": "building", "kind": e[0], "look": e[1], "size": e[2]})
 	put.call({"type": "effect", "kind": "demon_eyes", "flat": true})
 	put.call({"type": "ice", "size": [6, 0.06, 4], "oval": true})
-	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys() + load("res://scripts/office_props.gd").SPECS.keys() + load("res://scripts/halo_works_props.gd").SPECS.keys() + load("res://scripts/choir_props.gd").SPECS.keys() + load("res://scripts/toy_props.gd").SPECS.keys():
+	for k in ["snowman", "snowman_angel", "snowman_demon"] + load("res://scripts/electronics_props.gd").SPECS.keys() + load("res://scripts/clock_props.gd").SPECS.keys() + load("res://scripts/office_props.gd").SPECS.keys() + load("res://scripts/halo_works_props.gd").SPECS.keys() + load("res://scripts/choir_props.gd").SPECS.keys() + load("res://scripts/toy_props.gd").SPECS.keys() + ["propane_tank"]:
 		put.call({"type": "prop", "prop": k})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})

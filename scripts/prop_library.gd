@@ -44,6 +44,7 @@ const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
 const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
 const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
+const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27: the tank beside the grill)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -106,6 +107,7 @@ static func _build_types() -> Dictionary:
 	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
 	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
 	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
+	out.merge(PropaneProp.types())   # (Dec 27: propane_prop.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -964,6 +966,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		return hwv
 	if ToyProps.has(type_name):   # (Dec 27)
 		return ToyProps.make(type_name)
+	if PropaneProp.has(type_name):   # (Dec 27)
+		return PropaneProp.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)
