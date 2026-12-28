@@ -21,6 +21,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"n_shut": return Sfx.file("toy_lid_shut")
 		"n_tap": return Sfx.file("toy_lid_tap")
 		"n_wheels": return Sfx.file("toy_train_roll")
+		"h_gasp": return Sfx.file("closet_gasp")   # (the closet, household_props_closet.gd: tools/sound_lab/closet_sounds.py, Dec 27)
+		"h_hangers": return Sfx.file("closet_hangers")
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
@@ -111,6 +113,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 				buf = load("res://scripts/electronics_sounds.gd").make(rng, sound_name)   # (Dec 26: electronics_props.gd)
 			"d_click", "d_rattle", "d_bar_0", "d_bar_1", "d_bar_2", "d_bar_3", "d_bar_4", "d_tada", "d_heap":
 				buf = load("res://scripts/coffin_dance.gd").make(rng, sound_name)   # (Dec 26)
+			"h_flump", "h_drips", "h_steam", "h_pop", "h_click", "h_vacuum", "h_sew", "h_fan_on", "h_fan_off", "l_washer_on", "l_washer_off", "l_dryer_on", "l_dryer_off":
+				buf = load("res://scripts/household_props_sounds.gd").make(rng, sound_name)   # (Dec 27: household_props.gd, laundry_props.gd)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer", "b_fire"])
 		_lock.lock()
@@ -144,6 +148,8 @@ static func _make_all() -> void:
 	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL + load("res://scripts/clock_sounds.gd").ALL:   # (Dec 25)
 		get_sound(s)
 	for s in load("res://scripts/electronics_sounds.gd").ALL:   # (Dec 26)
+		get_sound(s)
+	for s in load("res://scripts/household_props_sounds.gd").ALL:   # (Dec 27)
 		get_sound(s)
 	for s in load("res://scripts/coffin_dance.gd").ALL:   # (Dec 26)
 		get_sound(s)

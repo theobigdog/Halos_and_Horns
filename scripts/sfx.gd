@@ -30,6 +30,7 @@ const FILES := [
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
 	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
 	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll",
+	"closet_gasp", "closet_hangers",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",
 	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
