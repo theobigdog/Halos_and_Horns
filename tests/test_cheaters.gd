@@ -73,6 +73,9 @@ func _run() -> void:
 	wire = Wire.new()
 	set_multiplayer(wire, net.get_path())
 	await _moves()
+	_speeds()
+	_dashes()
+	_silences()
 	_copies()
 	_changes_shape()
 	await _throws()
@@ -123,7 +126,7 @@ func stand(id: int, at: Vector3) -> void:
 	net.clock += 5.0
 	if id != 1:
 		wire.sender = id
-		for i in 12:
+		for i in 20:   # (long enough to be somebody heard from all along)
 			say(at, rec["form"])
 
 
@@ -163,6 +166,7 @@ func _moves() -> void:
 	check(got("going up too fast") and net.peers[2]["pos"].y < 1.0, "from the ground onto a roof at once: refused %s" % [net.cheat_log])
 	check(sent(2, "s_correct").size() == 1, "...and put back")
 	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
 	stand(2, Vector3(0, 0, 16))
 	net.clock += 1.0
 	for i in 20:
@@ -249,6 +253,142 @@ func _moves() -> void:
 	wall.free()
 	for i in 2:
 		await physics_frame
+
+
+# Runs this far a second for so long, back and forth over 40 m of open ground: how far they got.
+func run(speed: float, secs: float, form := "") -> float:
+	var x := 0.0
+	var way := 1.0
+	var went := 0.0
+	for i in int(secs * RATE):
+		x += way * speed / RATE
+		if absf(x) > 20.0:
+			way = -signf(x)
+			x = 20.0 * signf(x)
+		var was: Vector3 = net.peers[2]["valid_pos"]
+		say(Vector3(x, 0, 24), form)
+		went += was.distance_to(net.peers[2]["valid_pos"])
+	return went
+
+
+func strikes() -> float:
+	return float(net.peers[2].get("strikes", 0.0))
+
+
+func _speeds() -> void:
+	for e: Array in [["angel", "", 9.6, false], ["angel", "", 13.5, true], ["demon", "", 10.4, false], ["demon", "", 13.8, true]]:
+		table(1, {2: e[0]})
+		stand(2, Vector3(0, 0, 24))
+		run(e[2], 20.0, e[1])
+		check(got("moving too fast") == e[3], "%s at %.1f m/s for 20 s: %s %s" % [e[0], e[2], "refused" if e[3] else "fine", net.cheat_log.slice(0, 2)])
+	var slow := ""      # (the slowest thing there is)
+	for k: String in PropLib.type_names():
+		if slow == "" or PropLib.speed(k) < PropLib.speed(slow):
+			slow = k
+	for fast: bool in [false, true]:
+		table(1, {2: "demon"})
+		net.peers[2]["form"] = slow
+		stand(2, Vector3(0, 0, 24))
+		run(10.4 if fast else PropLib.speed(slow) * 1.6, 20.0, slow)
+		check(got("moving too fast") == fast, "a %s %s: %s %s" % [slow, "as fast as a demon runs" if fast else "at a run of its own", "refused" if fast else "fine", net.cheat_log.slice(0, 2)])
+	NetGame.GameRules.current["angel_speed"] = 1.8
+	table(1)
+	stand(2, Vector3(0, 0, 24))
+	run(9.6 * 1.8, 20.0)
+	check(net.cheat_log.is_empty(), "angels x1.8 by the rules: as fast as that %s" % [net.cheat_log.slice(0, 2)])
+	NetGame.GameRules.current.erase("angel_speed")
+
+
+# The dash: once, as far as it goes, and no more often than its cooldown.
+func _dashes() -> void:
+	var dash := func(at: Vector3) -> bool:
+		if not net._skill_allowed(2, "dash", at + Vector3.UP * 1.3):
+			return false
+		net.grant_dash(2)
+		return true
+	var dasher := func() -> void:
+		table(1)
+		net.peers[2]["loadout"]["angel"] = ["dash", "cherub"]
+		stand(2, Vector3(0, 0, 24))
+	dasher.call()
+	check(dash.call(Vector3(0, 0, 24)), "a dash")
+	var x := 0.0
+	var going := 16.5
+	for i in 60:   # (as player.gd does it, running on the ground meanwhile)
+		x += (22.0 if i < 12 else 9.6 + going) / RATE
+		going -= 9.0 / RATE if i >= 12 and going > 0.0 else 0.0
+		say(Vector3(x * 0.6, 0, 24 - x * 0.8))
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].distance_to(Vector3(0, 0, 24)) > 30.0, "...takes them as far as it does %s" % [net.cheat_log.slice(0, 2)])
+	dasher.call()
+	dash.call(Vector3(0, 0, 24))
+	var went := run(40.0, 4.0)
+	check(got("moving too fast") and went < 110.0, "...and not on and on: at 40 m/s they are stopped (%.0f m in 4 s)" % went)
+	dasher.call()
+	net.peers[2]["quick_skills_until"] = net.clock + 1000.0
+	var cd := Skills.cooldown("dash", true) / 3.0
+	var many := 0
+	for i in int(60.0 * RATE):
+		say(Vector3(0, 0, 24))
+		many += int(dash.call(Vector3(0, 0, 24)))
+	check(many >= int(60.0 / cd) and many <= int(60.0 / cd) + 1, "asked for all the time, in a minute no more dashes than the cooldown (%.1f s) gives: %d" % [cd, many])
+	# its word comes 0.3 s late, after the places it led to
+	dasher.call()
+	for i in 21:
+		say(Vector3(0, minf(i * 22.0 / RATE, 8.8) * 0.9, 24 - minf(i * 22.0 / RATE, 8.8) * 0.4))
+		if i == 9:
+			check(dash.call(Vector3(0, 0, 24)), "the word of a dash comes 0.3 s after the first places: it is taken")
+	check(net.cheat_log.is_empty(), "...and nobody is refused %s" % [net.cheat_log])
+	check(not dash.call(net.peers[2]["pos"]), "...and it was one dash, not two")
+
+
+# Words that don't get through: what happened meanwhile happened.
+func _silences() -> void:
+	table(1)
+	stand(2, Vector3(-10, 0, 24))
+	say(Vector3(12, 0, 24), "", 2.4)
+	check(net.cheat_log.is_empty() and net.peers[2]["pos"].x > 11.0, "2.4 s without a word, and 22 m further on, running: fine %s" % [net.cheat_log])
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(-20, 0, 24))
+	say(Vector3(20, 0, 24), "", 2.4)
+	check(got("moving too fast"), "...and 40 m further: no")
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(-20, 0, 24))
+	for i in 30:
+		say(Vector3(-20 + minf(i, 1) * 5.0 + i * 1.2, 0, 24))
+	check(got("moving too fast"), "...nor 36 m/s with nothing missing")
+	table(1)
+	net.peers[2]["loadout"]["angel"] = ["kick", "cherub"]
+	stand(2, Vector3(0, 0, 24))
+	for i in 5:
+		say(Vector3(0, 0, 24 - (i + 1) * 0.7))
+	for i in 12:
+		say(Vector3(i + 1.0, 0, 20.5))
+	var there: Vector3 = net.peers[2]["pos"]
+	check(net._skill_allowed(2, "cherub", Vector3(0, 1.3, 24)) and there.x > 5.0 and net.cheat_log.is_empty(), "a skill from where they were half a second ago: its word was held up %s" % [net.cheat_log])
+	check(not net._skill_allowed(2, "kick", Vector3(-20, 1.3, 0)) and got("somewhere they aren't"), "...and from the other end of the map: no")
+	# in the air, at the same spot, over and over: once
+	table(1)
+	stand(2, Vector3(0, 0, 24))
+	for n in 4:
+		net.peers[2]["air_time"] = 100.0
+		net.peers[2]["valid_pos"] = Vector3(0, 6, 24)
+		net.peers[2]["grace_until"] = 0.0
+		net.peers[2]["bounce_until"] = 0.0
+		net.peers[2]["high_ok"] = 7.0
+		say(Vector3(0, 6, 24))
+		net.clock += 0.1
+	check(got("floating") and strikes() <= 1.0, "held up in the same spot of the air by something only they have: held against them once (%d noted)" % net.cheat_log.size())
+	table(1, {2: "demon"})
+	stand(2, Vector3(0, 0, 24))
+	net.peers[2]["hatred"] = 10.0
+	say(Vector3(0, 0, 24), "", 2.5)
+	check(net.peers[2]["hatred"] > 10.0 + 2.4 * 4.0 * NetGame.GameRules.f("hatred_regen"), "their Hatred fills up in 2.5 s without a word as in any other (%.1f)" % net.peers[2]["hatred"])
+	table(1)
+	stand(2, Vector3(0, 0, 24))
+	net._shrine_swap(2, ["dash", "cherub"])
+	check(got("without the shrine") and strikes() == 0.0, "a swap away from the shrine: no, and nothing held against them")
 
 
 func _copies() -> void:

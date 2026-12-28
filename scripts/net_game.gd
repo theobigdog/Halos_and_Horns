@@ -51,15 +51,15 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 16
 const SEND_RATE := 30.0          # joined players report their position this many times a second
 const RELAY_RATE := 20.0         # host sends everyone's positions this many times a second
-const MAX_MOVE_SPEED := 14.0     # m/s; sprinting is ~10.4, the rest is slack for lag
+const RUN_SLACK := 1.15          # the host lets everybody go so much faster than they run, for lag (a first guess)
 const DEMON_HEALTH := 100
 const END_SCREEN_TIME := 8.0
 const THROW_COST := 10.0          # (must match player.gd; was 12 here after player.gd went to 10)
 const THROW_STAMINA_MAX := 100.0
 const THROW_REGEN := 18.0
 const SCOREBOARD_RATE := 1.0     # roster (Tab) updates per second
-const DASH_MOVE_SPEED := 46.0     # allowed speed for a while after a dash the host approved (roomy: a dash itself does 22)
-const DASH_WINDOW := 4.0          # seconds that allowance lasts: the burst, then the momentum fading out
+const FLUNG_SPEED := 46.0         # m/s: out of a portal, as fast sideways as they fell into it
+const DASH_WINDOW := 4.0          # s after a dash in which other things (going up, where a skill starts) allow for it
 const HATRED_REGEN := 4.0         # must match player.gd (mirrored to catch fly hacks)
 const HATRED_FLY_DRAIN := 22.0
 const HATRED_MAX_MIRROR := 100.0
@@ -627,7 +627,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
 	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until", "sent",
-			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go", "away"]:
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go", "away"] + OF_THE_MOMENT:
 		rec.erase(k)
 	rec["ready"] = false
 	rec["heard_at"] = now()
@@ -1574,7 +1574,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["hatred"] = HATRED_MAX_MIRROR   # demons start each round with full Hatred
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	rec.erase("fs_at")
-	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"]:
+	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"] + OF_THE_MOMENT:
 		rec.erase(k)
 	rec["flying"] = false   # (their game says nothing until it has started the round: no roar left over from the last one)
 	rec["sneak"] = false
@@ -2833,11 +2833,102 @@ func _in_bounds(pos: Vector3, form := "") -> bool:
 # up and dropped off in a bunch add up right (Dec 22: one that came right behind another, with a few lost between them,
 # was refused, and an honest player pulled back a metre), and however many come, they add up to no more than full speed
 # (each one used to get 1.5 m on top: a flood of them came to 57 m/s).
-const ROOM_FOR := 1.0      # s of full speed it holds for someone heard from all along: also the most one report may jump
+const ROOM_FOR := 1.0      # s of full speed it holds for someone heard from all along: also the most one report may jump, but after a silence
 const ROOM_SPARE := 1.5    # m on top of that
 const QUIET := 3.0         # s of silence that still count in full, for the bunch of reports that ends it...
 const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
+
+# What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
+const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at"]
+
+# How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
+func run_speed(role: String, form: String) -> float:
+	var angel := role == "angel"
+	var walk: float = main.Player.ANGEL_SPEED if angel else PropLib.speed(form)
+	return walk * maxf(1.0, GameRules.f("angel_speed" if angel else "demon_speed")) * TeamLean.allow(role, "speed") * main.Player.RUN_MULTIPLIER
+
+
+# ...and how fast the host lets them go. Changing shape, for a moment as fast as the faster of the two.
+const STILL_FAST := 1.0      # s
+
+func _most_speed(rec: Dictionary, form: String, t: float) -> float:
+	var fast := maxf(run_speed(rec["role"], form), run_speed(rec["role"], rec.get("form", "")))
+	if t < float(rec.get("was_fast_until", 0.0)):
+		fast = maxf(fast, rec["was_fast"])
+	return fast * RUN_SLACK
+
+
+# How long nothing had come from somebody before what they say now (s). What comes in a bunch at the end of a silence is still part
+# of it: some of it may be missing.
+func _silence(rec: Dictionary, t: float) -> float:
+	var gap := clampf(t - float(rec.get("told_at", t)), 0.0, QUIET)
+	rec["told_at"] = t
+	if gap > WALL_GAP:
+		rec["gap"] = gap
+		rec["gap_until"] = t + BUNCH_FOR
+	elif t < float(rec.get("gap_until", 0.0)):
+		return rec["gap"]
+	return gap
+
+
+# ---------- a dash (Dec 28) ----------
+# It takes them so many metres, on top of what they run: the burst, then what is left of it, less and less (player.gd _dash_step,
+# _update_dash_momentum). The host counts those out as the dash goes on, from when it heard of it. A new one starts it again: two of
+# them don't add up to more than one and the end of another.
+const DASH_SPARE := 1.5      # m
+const DASH_HOLD := 0.4       # s of it that may come at once
+const DASH_LEFT := 6.0       # m that may still be on their way from the dash before
+
+func _dash_starts(rec: Dictionary, t: float) -> void:
+	rec["dash"] = minf(float(rec.get("dash", 0.0)), DASH_LEFT)
+	rec["dash_at"] = t
+	rec["dash_from"] = t
+	rec["dash_seen"] = t
+	rec["dash_going"] = main.player.tuning["dash_speed"] * main.player.tuning["dash_carry"] * Skills.dash_speed_mult()
+	rec["dash_until"] = t + DASH_WINDOW
+
+
+# How far their dash may still take them just now (m).
+func _dash_room(rec: Dictionary, t: float, gap: float) -> float:
+	if not rec.has("dash_from"):
+		return 0.0
+	var since: float = t - rec["dash_seen"]
+	if since > 0.0:
+		var burst: float = main.player.tuning["dash_time"]
+		var from: float = rec["dash_seen"] - rec["dash_from"]
+		var went: float = maxf(minf(from + since, burst) - from, 0.0) * main.player.tuning["dash_speed"] * Skills.dash_speed_mult()
+		var after := maxf(from + since - maxf(from, burst), 0.0)
+		# (what is lost of it on the ground, they lose; not knowing where they were, in the air)
+		var lost: float = main.player.tuning["dash_ground_drag" if gap <= WALL_GAP and _feet_down(rec) else "dash_air_drag"]
+		var going: float = rec["dash_going"]
+		var time := minf(after, going / lost)
+		went += going * time - lost * time * time * 0.5
+		rec["dash_going"] = going - lost * time
+		rec["dash_seen"] = t
+		room_left(rec, t, went / since, DASH_SPARE, "dash", DASH_HOLD)
+	if rec["dash_going"] <= 0.01 and rec["dash"] <= DASH_SPARE:
+		rec.erase("dash_from")
+	return maxf(rec["dash"], 0.0)
+
+
+# Did they stand on something when we last heard?
+const FEET := 0.15           # m
+func _feet_down(rec: Dictionary) -> bool:
+	return _has_ground_below(rec["valid_pos"], remotes.get(rec["eid"]), FEET)
+
+
+# Too far or too high, but they have a dash ready: its word may have got lost on the way and is being sent again, while where it
+# took them is here already. Then it starts now, and its word, when it comes, is that one's.
+# (No faster than a dash goes, that is. Nobody is anywhere at once.)
+const OWED_FOR := 3.0        # s it may take
+const OWED_STEP := 0.3       # m
+
+func _dash_unheard(rec: Dictionary, pos: Vector3, gap: float, t: float) -> bool:
+	if pos.distance_to(rec["valid_pos"]) > main.player.tuning["dash_speed"] * Skills.dash_speed_mult() * maxf(gap, 1.0 / SEND_RATE) + OWED_STEP:
+		return false
+	return rec["role"] == "angel" and "dash" in rec["loadout"]["angel"] and phase == "hunting" and not rec.has("dash_owed") and t + READY_SLACK >= float(rec["skill_ready"].get("dash", 0.0))
+
 
 # (`key`, `hold`: the same for something else that is counted so: "rise", how far up.)
 static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM_SPARE, key := "room", hold := ROOM_FOR, held_most := INF) -> float:
@@ -2849,7 +2940,8 @@ static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM
 	var held: float = rec[key + "_held"] if t < float(rec.get(key + "_held_until", 0.0)) else 0.0
 	rec[key] = minf(float(rec.get(key, INF)) + max_speed * since, most + held)
 	rec[key + "_at"] = t
-	return minf(rec[key], most) if key == "room" else rec[key]
+	# (the one that ends a silence may have come as far as they run in all of it)
+	return minf(rec[key], maxf(most, held)) if key == "room" else rec[key]
 
 
 # ---------- up, and through walls (Dec 25) ----------
@@ -2861,7 +2953,7 @@ const RISE_SPARE := 1.2      # m on top (a step up, a nudge)
 const RISE_HOLD := 0.12      # s of it at once
 const PAD_RISE := 32.0       # m/s: more than the strongest pad
 
-func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float) -> bool:
+func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, cost: Dictionary) -> bool:
 	var launch := highest_launch(rec)
 	var fast := maxf(launch, max_speed) * 1.2
 	if not (main.BOUNCIES.is_empty() and main.ONE_USE_BOUNCIES.is_empty() and main.SUPER_BOUNCIES.is_empty()):
@@ -2876,9 +2968,9 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float) -
 	if up <= 0.0:
 		return false
 	if up <= room:
-		rec["rise"] -= up
+		cost["rise"] = up
 		return false
-	return not _carried(rec, pos, t) and not main.portal_jump_ok(rec["valid_pos"], pos)
+	return not _carried(rec, pos, t) and not _through_portal(rec["valid_pos"], pos, max_speed, rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0)
 
 
 # Something the host knows of may be moving them just now: a shove, a pull, a portal, a dash, a ride's figures, a ladder, water, a pad.
@@ -2917,7 +3009,7 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t
 		return false
 	if passed <= WALL_GAP:
 		return true
-	var reach := minf(MAX_MOVE_SPEED * passed, 6.0)
+	var reach := minf(_most_speed(rec, form, t) * passed, 6.0)
 	var side := Vector3(pos.z - from.z, 0.0, from.x - pos.x).normalized()
 	for h: float in heights:
 		var a := from + Vector3.UP * h
@@ -3117,8 +3209,12 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
+	var gap := _silence(rec, t)
 	if from_before_move(rec, pos, t):
 		return
+	# Only demons can be props, and only real ones. (First of all: everything below goes by it.)
+	if form != "" and (rec["role"] != "demon" or not PropLib.TYPES.has(form)):
+		form = ""
 	if form != rec.get("form", "") and _changes_left(rec, t) < 1.0:
 		form = rec.get("form", "")   # (too soon: they stay what they were, and are judged as that. The next report asks again)
 		pose = rec.get("pose", Transform3D.IDENTITY)
@@ -3126,45 +3222,34 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	# (since they were last sent back from a wall we have taken nothing from them: that isn't words gone missing, so no way round is looked for)
 	var unheard := passed if not rec.get("sent_back", false) else 0.0
-	# (Two updates can arrive in the same instant; count at least one update's worth of time.)
-	var dt := maxf(passed, 1.0 / SEND_RATE)
-	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
-	var problem := ""
-	var again := false
-	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
-		problem = "out of bounds %s" % _short(pos)
-	else:
-		# (Custom rules can make everyone faster: the allowance grows with them)
-		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
-		fast *= TeamLean.allow_speed()   # (team ahead: Fleet Feet, and a moment after it goes)
-		var max_speed := DASH_MOVE_SPEED * maxf(1.0, Skills.dash_speed_mult()) if t < rec["dash_until"] else MAX_MOVE_SPEED * fast
-		if t < float(rec.get("flung_until", 0.0)):
-			max_speed = maxf(max_speed, DASH_MOVE_SPEED)   # (out of a portal: as fast sideways as they fell into it, maybe)
-		# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)
-		max_speed += Rides.carry_speed(get_tree(), pos)
-		var room := room_left(rec, t, max_speed)
-		var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
-		if flat > max_speed * dt + ROOM_SPARE and main.portal_jump_ok(rec["valid_pos"], pos):
-			rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
-			rec["flung_until"] = t + 4.0
-		elif flat <= room or _host_stalled():
-			rec["room"] = maxf(rec["room"] - flat, 0.0)
-		elif flat <= room + pushed:
-			rec["pushed"] = pushed - (flat - room)
-			rec["room"] -= room
+	var cost := {}
+	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, unheard, gap, t, cost)
+	if (problem.begins_with("moving") or problem.begins_with("going up")) and _dash_unheard(rec, pos, gap, t):
+		var were := {}
+		for k in ["dash", "dash_at", "dash_from", "dash_seen", "dash_going", "dash_until"]:
+			were[k] = rec.get(k)
+		_dash_starts(rec, t)
+		rec["dash"] = float(main.player.tuning["dash_speed"]) * float(main.player.tuning["dash_time"]) * Skills.dash_speed_mult() + DASH_LEFT   # (the burst is behind them)
+		cost.clear()
+		problem = _whats_wrong(rec, pos, yaw, form, sneaking, pose, unheard, gap, t, cost)
+		if problem == "":
+			rec["dash_owed"] = t
+			_starts_cooldown(rec, "dash", t)
 		else:
-			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
-		if problem == "" and _rose_too_fast(rec, pos, t, max_speed):
-			problem = "going up too fast (%.1f m, from %s)" % [pos.y - rec["valid_pos"].y, _short(rec["valid_pos"])]
-		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", unheard, t, pose):
-			problem = "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
-		elif problem == "" and _too_big_there(rec, pos, yaw, form if rec["role"] == "demon" else "", sneaking, pose, unheard, t):
-			problem = "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
-		if problem.begins_with("going through") or problem.begins_with("going into"):
-			# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
-			again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
-			rec["wall_at"] = rec["valid_pos"]
-			rec["sent_back"] = t >= rec["grace_until"] and t >= rec["moved_until"]
+			for k: String in were:
+				if were[k] == null:
+					rec.erase(k)
+				else:
+					rec[k] = were[k]
+	var again := false
+	if problem == "":
+		for k: String in cost:
+			rec[k] = maxf(float(rec[k]) - cost[k], 0.0)
+	elif problem.begins_with("going through") or problem.begins_with("going into"):
+		# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
+		again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
+		rec["wall_at"] = rec["valid_pos"]
+		rec["sent_back"] = t >= rec["grace_until"] and t >= rec["moved_until"]
 	if problem != "":
 		if t < rec["grace_until"]:
 			return   # just after the host moved them: stale updates are expected, not cheating
@@ -3180,10 +3265,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			_note_cheat(id, problem, not again)
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
-	# Only demons can be props, and only real ones.
-	if form != "" and (rec["role"] != "demon" or not PropLib.TYPES.has(form)):
-		form = ""
-	# ...and not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
+	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
 	if form != "" and form != rec.get("form", "") and not main.copy_allowed(form, id):
 		if t - float(rec.get("copy_noted", -100.0)) > 5.0:
 			rec["copy_noted"] = t
@@ -3216,6 +3298,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
 		rec["form_at"] = t
 		rec["changes"] = [_changes_left(rec, t) - 1.0, t]
+		rec["was_fast"] = run_speed(rec["role"], rec.get("form", ""))
+		rec["was_fast_until"] = t + STILL_FAST
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
@@ -3226,6 +3310,56 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
+
+
+# What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
+# of what they are allowed, for c_state to take off once it is all right.
+func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, unheard: float, gap: float, t: float, cost: Dictionary) -> String:
+	if not _in_bounds(pos, form):
+		return "out of bounds %s" % _short(pos)
+	var from: Vector3 = rec["valid_pos"]
+	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()
+	var max_speed := _most_speed(rec, form, t)
+	if t < float(rec.get("flung_until", 0.0)):
+		max_speed = maxf(max_speed, FLUNG_SPEED)
+	# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)
+	max_speed += maxf(Rides.carry_speed(get_tree(), pos), Rides.carry_speed(get_tree(), from) if gap > WALL_GAP else 0.0)
+	var room := room_left(rec, t, max_speed)
+	var dash := _dash_room(rec, t, gap)
+	var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
+	if flat > max_speed * maxf(gap, 1.0 / SEND_RATE) + ROOM_SPARE and _through_portal(from, pos, max_speed, gap):
+		rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
+		rec["flung_until"] = t + 4.0
+	elif flat <= room + dash + pushed or _host_stalled():
+		# (the dash first: what isn't used of that is soon gone)
+		if dash > 0.0:
+			cost["dash"] = minf(flat, dash)
+		cost["room"] = minf(maxf(flat - dash, 0.0), room)
+		if pushed > 0.0:
+			cost["pushed"] = clampf(flat - dash - room, 0.0, pushed)
+	else:
+		return "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, maxf(gap, 1.0 / SEND_RATE), _short(from), _short(pos)]
+	if _rose_too_fast(rec, pos, t, max_speed, cost):
+		return "going up too fast (%.1f m, from %s)" % [pos.y - from.y, _short(from)]
+	if _through_wall(rec, pos, form, unheard, t, pose):
+		return "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
+	if _too_big_there(rec, pos, yaw, form, sneaking, pose, unheard, t):
+		return "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
+	return ""
+
+
+# From a to b through a portal? With words missing they may have walked up to it, or on from it, meanwhile.
+func _through_portal(a: Vector3, b: Vector3, fast: float, gap: float) -> bool:
+	if main.portal_jump_ok(a, b):
+		return true
+	if gap <= WALL_GAP:
+		return false
+	for p: Dictionary in main.PORTALS:
+		if int(p["to"]) >= 0:
+			var q: Dictionary = main.PORTALS[int(p["to"])]
+			if maxf(a.distance_to((p["xf"] as Transform3D).origin) - float(p["r"]), 0.0) + maxf(b.distance_to((q["xf"] as Transform3D).origin) - float(q["r"]), 0.0) <= fast * 1.5 * gap + 3.0:
+				return true
+	return false
 
 
 # Changing shape builds a new look here and on every screen, so only so many: somebody turning the wheel through the props around
@@ -3414,7 +3548,11 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	if rec["role"] == "demon":
 		var regen := HATRED_REGEN * GameRules.f("hatred_regen") * (PowerUps.surge_mult() if now() < rec.get("fast_hatred_until", 0.0) else 1.0)
 		regen *= TeamLean.allow("demon", "hatred")   # (team ahead: Simmering Hatred)
-		rec["hatred"] = clampf(rec["hatred"] + regen * dt - (HATRED_FLY_DRAIN * GameRules.f("fly_drain") * dt if flying else 0.0), -50.0, 100.0)
+		# (it fills up while nothing comes from them as well, unless they fly)
+		var filled := dt if flying or rec.get("flew", false) else maxf(dt, clampf(t - float(rec.get("flight_at", t)), 0.0, QUIET))
+		rec["flew"] = flying
+		rec["flight_at"] = t
+		rec["hatred"] = clampf(rec["hatred"] + regen * filled - (HATRED_FLY_DRAIN * GameRules.f("fly_drain") * dt if flying else 0.0), -50.0, 100.0)
 		if flying and rec["hatred"] < -15.0:
 			rec["hatred"] = 0.0
 			_note_cheat(id, "flying without enough Hatred")
@@ -3444,7 +3582,9 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 		# (standing a little IN what is under them, a low step or a rug's block, the rays above start inside it and find nothing)
 		if _held_up(remotes.get(rec["eid"])) or main.ground_below(pos, [remotes.get(rec["eid"])]).y > pos.y - 0.05:
 			return
-		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y])
+		var same: bool = pos.distance_to(rec.get("float_at", Vector3.INF)) < 0.5   # (whatever holds them up on their own screen: that is one time)
+		rec["float_at"] = pos
+		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y], not same)
 		_drop_to_ground(id, rec, pos)
 
 
@@ -3521,10 +3661,10 @@ func float_limit(rec: Dictionary) -> float:
 
 # Ground anywhere under the player's footprint (not just the center, so standing
 # on the very edge of a roof still counts).
-func _has_ground_below(pos: Vector3, body) -> bool:
+func _has_ground_below(pos: Vector3, body, down := 2.5) -> bool:
 	for offset in [Vector3.ZERO, Vector3(0.45, 0, 0), Vector3(-0.45, 0, 0), Vector3(0, 0, 0.45), Vector3(0, 0, -0.45)]:
 		var from: Vector3 = pos + offset + Vector3.UP * 0.2
-		if not main._ray(from, from + Vector3.DOWN * 2.7, [body]).is_empty():
+		if not main._ray(from, from + Vector3.DOWN * (down + 0.2), [body]).is_empty():
 			return true
 	return false
 
@@ -3587,7 +3727,7 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not Blessings.KINDS.has(kind) or velocity.length() > 85.0 * maxf(1.0, GameRules.f("throw_speed")) 			or gravity < minf(3.9, drop - 0.1) or gravity > maxf(16.1, drop + 0.1):
 		return
 	if not _origin_ok(rec, origin):
-		_note_cheat(id, "throwing from somewhere they aren't")
+		_note_cheat(id, "throwing from somewhere they aren't", _not_told(rec, now()) < WALL_BLIND)
 		return
 	# (A throw starts at their hand. One that says it started past a wall starts at their head instead, and hits the wall. An
 	# honest one can poke through a thin wall they hug, so it's nobody's cheat.)
@@ -4714,7 +4854,7 @@ func _shrine_swap(id: int, skills: Array) -> void:
 	# The full swap time has to have passed (a little slack for lag), standing at the shrine.
 	if now() - float(rec.get("shrine_at", INF)) < 2.7 or not main.near_shrine(pos, SHRINE_SLACK) or (rec["form"] != "" and id != 1):
 		if id != 1:
-			_note_cheat(id, "swapping skills without the shrine")
+			_note_cheat(id, "swapping skills without the shrine", false)   # (a plain no: they may have been moved away just then)
 		return
 	rec.erase("shrine_at")
 	rec["loadout"][rec["role"]] = Skills.clean_loadout(rec["role"], skills)
@@ -4776,16 +4916,25 @@ func s_chat(sender: String, sender_role: String, text: String, team_only: bool) 
 
 
 # Skills start at the player's camera, which can sit ~4 m behind them in third person.
+# They, and throws, come another way than positions, which may be late, lost, or here before them: so near where they were a moment ago
+# is good too, and so is as far as they may have run since they last said where they are. (Dec 25: on a busy PC an honest angel's throws
+# were refused, and noted as cheating.)
 func _origin_ok(rec: Dictionary, origin: Vector3) -> bool:
+	var t := now()
 	# Mid-dash a player covers a lot of ground between position updates.
-	var fast := now() < float(rec.get("dash_until", 0.0))
+	var fast := t < float(rec.get("dash_until", 0.0))
 	var slack := 9.0 if fast else 5.0
-	# (and what they may have run since they last said where they are: throws come another way than positions, which may be
-	# late or lost. Dec 25: on a busy PC an honest angel's throws were refused, and noted as cheating)
-	slack += (24.0 if fast else MAX_MOVE_SPEED) * clampf(now() - float(rec["last_time"]) - 0.1, 0.0, 0.6)
+	slack += (24.0 if fast else _most_speed(rec, rec.get("form", ""), t)) * _not_told(rec, t)
 	if _host_stalled():
 		slack += 10.0
-	return origin.distance_to(rec["pos"] + Vector3.UP * 1.3) <= slack
+	if origin.distance_to(rec["pos"] + Vector3.UP * 1.3) <= slack:
+		return true
+	return rec.get("hist", []).any(func(h: Array) -> bool: return t - h[0] < 2.5 and origin.distance_to(h[1] + Vector3.UP * 1.3) <= 5.0)
+
+
+# For how long they haven't said where they are, past what is usual.
+func _not_told(rec: Dictionary, t: float) -> float:
+	return clampf(t - float(rec["last_time"]) - 0.1, 0.0, QUIET)
 
 
 # Is this player allowed to use this skill right now? (Also starts its cooldown.)
@@ -4810,10 +4959,12 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	if rec["role"] == "demon" and t < rec["locked_until"]:
 		print("[host] refused %s's %s: skills locked (vacuumed or smitten)" % [rec["name"], skill])
 		return false
-	if t + 0.3 < rec["skill_ready"].get(skill, 0.0):   # a little slack for lag
+	if skill == "dash" and t - float(rec.get("dash_owed", -100.0)) < OWED_FOR:
+		return true   # (the word of the one we have seen already: _dash_unheard)
+	if t + _early_ok(rec, t) < rec["skill_ready"].get(skill, 0.0):
 		return false
-	if not _origin_ok(rec, origin):
-		_note_cheat(id, "using a skill from somewhere they aren't")
+	if skill != "dash" and not _origin_ok(rec, origin):   # (nothing goes by where a dash is said to start)
+		_note_cheat(id, "using a skill from somewhere they aren't", _not_told(rec, t) < WALL_BLIND)
 		return false
 	var cost := Skills.hatred_cost(skill)
 	if cost > 0.0 and id != 1:   # the host's own Hatred is counted on its own player
@@ -4828,11 +4979,23 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 			if t - h[0] < 2.5:
 				peak = maxf(peak, h[1].y)
 		rec["leap_peak"] = minf(peak, float(rec.get("high_ok", INF)))
-	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
-	rec["skill_ready"][skill] = t + cd
+	_starts_cooldown(rec, skill, t)
 	if skill == "neutralize":
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
 	return true
+
+
+# A word may come sooner after the last one than it was said: that one was held up. So being early is fine, and it is taken off the next
+# time: over a while nobody gets more of them than the cooldown gives. After a silence it may be as early as that was long.
+const READY_SLACK := 0.5     # s
+
+func _early_ok(rec: Dictionary, t: float) -> float:
+	return READY_SLACK + (float(rec["gap"]) if t < float(rec.get("gap_until", 0.0)) else _not_told(rec, t))
+
+
+func _starts_cooldown(rec: Dictionary, skill: String, t: float) -> void:
+	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
+	rec["skill_ready"][skill] = maxf(t, float(rec["skill_ready"].get(skill, 0.0))) + cd
 
 
 # Cloud Stomp from a joined player: how far they really came down (what the host saw, plus a little slack). No higher than
@@ -4925,8 +5088,14 @@ func c_release() -> void:
 
 
 func grant_dash(id: int) -> void:
-	if peers.has(id):
-		peers[id]["dash_until"] = now() + DASH_WINDOW
+	if not peers.has(id):
+		return
+	var rec: Dictionary = peers[id]
+	if now() - float(rec.get("dash_owed", -100.0)) < OWED_FOR:
+		rec.erase("dash_owed")   # (that one is under way: _dash_unheard)
+		return
+	rec.erase("dash_owed")
+	_dash_starts(rec, now())
 
 
 # Every demon in the round, as bodies the host can measure and hit.
