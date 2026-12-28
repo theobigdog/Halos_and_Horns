@@ -24,6 +24,7 @@ const HANDED_DOWN := ["hand", "px", "lh", "ink", "bold", "slant", "under", "al",
 
 static var _fonts := {}
 static var _pictures := {}
+static var _asked := {}           # pictures being read in the background
 static var _grain: ImageTexture
 static var _shake: FastNoiseLite
 
@@ -50,12 +51,26 @@ static func font(hand: String, bold := false, slant := false, apart := 0) -> Fon
 
 static func picture(name: String) -> Texture2D:
 	if not _pictures.has(name):
-		_pictures[name] = load(PICTURES + name + (".webp" if name.begins_with("p_") else ".jpg"))
+		_pictures[name] = ResourceLoader.load_threaded_get(_file(name)) if _asked.has(name) else load(_file(name))
+		_asked.erase(name)
 	return _pictures[name]
+
+
+# These are wanted soon: read in the background. (A big one takes a third of a second, and an ending stood still for it.)
+static func ask(names: Array) -> void:
+	for n in names:
+		if not _pictures.has(n) and not _asked.has(n) and ResourceLoader.load_threaded_request(_file(n)) == OK:
+			_asked[n] = true
+
+
+static func _file(name: String) -> String:
+	return PICTURES + name + (".webp" if name.begins_with("p_") else ".jpg")
 
 
 # Nothing of it stays in memory once the box is put away.
 static func forget() -> void:
+	for n in _asked.keys():
+		picture(n)   # (one that was asked for has to be taken, or it stays for good)
 	_pictures.clear()
 	_fonts.clear()
 

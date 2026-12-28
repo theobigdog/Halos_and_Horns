@@ -90,7 +90,7 @@ func _ready() -> void:
 			_up = false
 			closed.emit())
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.1, 0.13, 0.98)
+	sb.bg_color = Color(0.1, 0.1, 0.13)
 	sb.border_color = Color(GOLD, 0.5)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)

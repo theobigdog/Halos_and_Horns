@@ -747,6 +747,7 @@ func stamp(kind: String) -> void:
 	save()
 	stamped_as = kind
 	stamped.emit(kind)
+	Page.ask(Ending.PICS[kind] + ["hdawn"])
 	var waits: bool = reward.is_valid() and reward.call()
 	_name.visible = false
 	drop_all()
