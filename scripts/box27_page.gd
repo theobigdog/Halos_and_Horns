@@ -169,21 +169,40 @@ static func flow(items: Array, st: Dictionary, wide: float, u: float) -> Diction
 	var out := {"lines": [], "h": lines.size() * lh, "w": most, "boxes": []}
 	for i in lines.size():
 		var segs := []
-		var long := 0.0
+		var boxes := []
+		var slip := 0.0                        # a line in one go is a little shorter than its words one by one: what comes after it moves up
+		var end := 0.0
 		for w in lines[i]:
-			long = w[0] + w[1]["w"]
-		var from: float = {"l": 0.0, "c": (wide - long) * 0.5, "r": wide - long}[st["al"]]
-		for w in lines[i]:
-			var at: float = from + w[0]
+			var at: float = w[0] + slip
 			for p in w[1]["p"]:
+				var on_it: bool = p[0] is String and not segs.is_empty() and segs[-1]["open"] and segs[-1]["st"] == p[1]
+				if not on_it and not segs.is_empty() and segs[-1]["open"]:
+					var last: Dictionary = segs[-1]
+					last["open"] = false
+					var real: float = last["font"].get_string_size(last["t"], HORIZONTAL_ALIGNMENT_LEFT, -1, last["px"]).x / u
+					var by: float = last["x"] + real - last["end"]
+					last["end"] += by
+					slip += by
+					at += by
 				if p[0] is Dictionary:
-					out["boxes"].append([p[0]["box"], Rect2(at, i * lh, p[2], lh)])
-				elif not segs.is_empty() and segs[-1]["st"] == p[1] and absf(segs[-1]["end"] - at) < 40.0:
-					segs[-1]["t"] += (" " if at - segs[-1]["end"] > 0.3 else "") + p[0]    # (whole lines in one go: better spaced)
+					boxes.append([p[0]["box"], Rect2(at, i * lh, p[2], lh)])
+				elif on_it:
+					segs[-1]["t"] += (" " if at - segs[-1]["end"] > 0.3 else "") + p[0]
 					segs[-1]["end"] = at + p[2]
 				else:
-					segs.append({"t": p[0], "x": at, "end": at + p[2], "st": p[1], "font": _font_of(p[1], u), "px": dots(p[1], u)})
+					segs.append({"t": p[0], "x": at, "end": at + p[2], "st": p[1], "font": _font_of(p[1], u), "px": dots(p[1], u), "open": true})
 				at += p[2]
+				end = at
+		if not segs.is_empty() and segs[-1]["open"]:
+			end = segs[-1]["x"] + segs[-1]["font"].get_string_size(segs[-1]["t"], HORIZONTAL_ALIGNMENT_LEFT, -1, segs[-1]["px"]).x / u
+			segs[-1]["end"] = end
+		var from: float = {"l": 0.0, "c": (wide - end) * 0.5, "r": wide - end}[st["al"]]
+		for g in segs:
+			g["x"] += from
+			g["end"] += from
+		for q in boxes:
+			q[1].position.x += from
+			out["boxes"].append(q)
 		out["lines"].append({"segs": segs, "y": i * lh + base})
 	return out
 

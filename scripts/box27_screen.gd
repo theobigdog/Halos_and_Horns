@@ -332,7 +332,8 @@ func _photo_of(on: CanvasItem, who: String) -> void:
 	var holy: bool = Words.WHO[who]["side"] == "holy"
 	var c := [Color("#dfe7ee"), Color("#8fa3b4")] if holy else [Color("#f0dcc6"), Color("#a97a62")]
 	on.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([c[0], c[0], c[1], c[1]]))
-	on.draw_texture_rect_region(Page.picture("p_" + who), Rect2(Vector2(13, 17) * u, Vector2(210, 218) * u), Rect2(0, 0, 504, 523.2))
+	var t := Page.picture("p_" + who)
+	on.draw_texture_rect_region(t, Rect2(Vector2(13, 17) * u, Vector2(210, 218) * u), Rect2(0, 0, t.get_width(), t.get_width() * 218.0 / 210.0))
 	on.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x * 0.75, 0), r.position + Vector2(0, r.size.y * 0.55)]),
 			PackedColorArray([Color(1, 1, 1, 0.26), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]))
 	rim(on, r, 22.0 * u, Color(0.24, 0.16, 0.08, 0.3))
@@ -411,6 +412,7 @@ func _lay_out(now := true) -> void:
 			a.rest = 0.25
 			if not a.own:
 				a.home = sheets["p_" + Words.OWN[n]].home + Vector2(44, 46)
+				a.home.y = minf(a.home.y, H - a.h() * a.rest * 0.5 - 12.0)
 		if sheets.has("note%d" % n):
 			var b: Node2D = sheets["note%d" % n]
 			b.rest = 0.3
@@ -906,7 +908,7 @@ func _draw_form() -> void:
 			_form.draw_set_transform(o["found"] * k, deg_to_rad(-14.0), Vector2(s, s))
 			var c := Color("#2f7a4a", 0.82)
 			_form.draw_arc(Vector2.ZERO, 26.5 * k, 0.0, TAU, 48, c, 3.0 * k, true)
-			var f := Page.flow(["FOUND"], Page.style({"hand": "rock", "bold": 1, "px": 13, "lh": 16, "al": "c", "ls": 0.5}), 56.0, k)
+			var f := Page.flow(["FOUND"], Page.style({"hand": "rock", "bold": 1, "px": 12.4, "lh": 16, "al": "c", "ls": 0.4}), 56.0, k)
 			Page.write(_form, f, Vector2(-28, -8), k, c)
 			_form.draw_set_transform(Vector2.ZERO)
 		elif o.has("cough") and _hot in ["solved", "unsolved"]:
