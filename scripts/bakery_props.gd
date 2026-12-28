@@ -354,7 +354,7 @@ static func _curl(food: SurfaceTool, xf: Transform3D, len: float, r: float, col:
 				CP._quad(food, xf * (o0 + e + s0), xf * (o1 + e + s1), xf * ((at.call(i + 1, true) as Vector3) + e + s1), xf * ((at.call(i, true) as Vector3) + e + s0), col.lightened(0.06), xf.basis * e)
 	P.grp(food)
 	CP._quad(food, xf * ((at.call(n, false) as Vector3) - half + skew * sin(n * 0.9)), xf * ((at.call(n, true) as Vector3) - half + skew * sin(n * 0.9)), xf * ((at.call(n, true) as Vector3) + half + skew * sin(n * 0.9)),
-			xf * ((at.call(n, false) as Vector3) + half + skew * sin(n * 0.9)), col.lightened(0.06), xf.basis * (at.call(n, false) as Vector3).cross(Vector3.RIGHT))
+			xf * ((at.call(n, false) as Vector3) + half + skew * sin(n * 0.9)), col.lightened(0.06), xf.basis * Vector3.RIGHT.cross(at.call(n, false) as Vector3))   # (the ribbon's last edge looks the way it was rolling)
 	P.grp0(food)
 
 

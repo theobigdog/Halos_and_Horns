@@ -91,10 +91,10 @@ static func _cooper(k: Dictionary) -> void:
 			var deep: float = [0.0052, 0.010, WALL - 0.0045][r]
 			return [_round(a0 + da * float(fr[j]), rad(H) + out_ - deep - float(ease_in[j]) * (1.0 if r == 0 else 0.4), top + [-0.003, 0.0, -0.0026][r]), Color(c.r * 1.06, c.g * 1.04, c.b, 1.0),
 					Vector2(100.0 + (float(fr[j]) - 0.5) * wide, deep)], Vector3.UP, sd)
-		# down its inside to under the ale
-		_sheet(st, 2, 2, func(r: int, j: int) -> Array:
-			var y: float = [top - 0.0026, top - 0.012, ALE - 0.02][r]
-			return [_round(a0 + da * j * 0.5, rad(H) + out_ - WALL + (0.0045 if r == 0 else 0.0), y), Color(c.r * 0.62, c.g * 0.58, c.b * 0.54, 1.0), Vector2(y + i * 0.71, (j * 0.5 - 0.5) * wide)],
+		# down its inside to under the ale (corner to corner with the sawn end: with fewer of them a slit was left between the two)
+		_sheet(st, 1, 6, func(r: int, j: int) -> Array:
+			var y: float = [top - 0.0026, ALE - 0.02][r]
+			return [_round(a0 + da * float(fr[j]), rad(H) + out_ - (WALL - 0.0045 + float(ease_in[j]) * 0.4 if r == 0 else WALL), y), Color(c.r * 0.62, c.g * 0.58, c.b * 0.54, 1.0), Vector2(y + i * 0.71, (float(fr[j]) - 0.5) * wide)],
 					func(p: Vector3) -> Vector3: return -p * Vector3(1, 0, 1), sd)
 	# its bottom, let in between them
 	_sheet(st, 1, 28, func(r: int, j: int) -> Array:
