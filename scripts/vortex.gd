@@ -7,7 +7,8 @@
 # it turns blazing white-gold, the rays flare, it crackles, and the caught_loop sound comes in; back when not.
 #
 # Props are pulled here, every frame, with pure maths of (time, centre, start position), so every screen shows
-# exactly the same thing (prop_offset() below). Demons are moved by the host (main.gd _vacuum_pulse).
+# exactly the same thing (prop_offset() below). Which demons are caught the host says (main.gd _vacuum_pulse), and the orb on their own screen drags
+# them (drag_at).
 extends Node3D
 
 const Skills = preload("res://scripts/skills.gd")
@@ -112,6 +113,23 @@ static func in_reach(offset: Vector3) -> bool:
 	return offset.length() <= Skills.vacuum_radius() and Vector2(offset.x, offset.z).length() > 0.01
 
 
+# How a demon the host says is caught is dragged at this moment, standing there (on their own screen: player.gd _drag): toward the middle, the nearer the
+# slower and the harder as it goes. As strong as the yanks it took before: as much of the way in that much time (Skills.vacuum_pull, VACUUM_PULSE).
+const DEMON_NEAR := 0.6    # m from the middle it leaves them (first guess: where they ended up before)
+const CAUGHT := "VACUUMED!"   # what they are told
+
+static func drag_at(tree: SceneTree, at: Vector3) -> Vector3:
+	var out := Vector3.ZERO
+	for v in tree.get_nodes_in_group("vortex"):
+		var off: Vector3 = v.global_position - at
+		if v._age >= _dur() or off.length() > radius_at(v._age):
+			continue
+		var flat := Vector3(off.x, 0.0, off.z)
+		var hard := -log(1.0 - Skills.vacuum_pull(power_at(v._age))) / Skills.VACUUM_PULSE
+		out += flat.normalized() * maxf(flat.length() - DEMON_NEAR, 0.0) * hard
+	return out
+
+
 # ---------- setup ----------
 
 # main.gd hands us the props in reach (same list on every screen).
@@ -131,6 +149,7 @@ static func final_position(center: Vector3, start: Vector3) -> Vector3:
 
 
 func _ready() -> void:
+	add_to_group("vortex")
 	var q: int = Effects.quality
 	_heat = 1.0 if caught else 0.0
 
