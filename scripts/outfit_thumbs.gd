@@ -277,6 +277,30 @@ static func card_lift(model: Node3D, show: String) -> float:
 	return LIFT.get(show, 0.12)
 
 
+# A piece that acts out a little play names the moment its picture shows ("card_time", in seconds, on the node its script makes): its
+# shaders' clock is stopped there, on this picture's own copies, or a card would catch a chandelier half blown out.
+static var _clock := RegEx.create_from_string("\\bTIME\\b")
+
+
+static func hold_still(model: Node3D) -> void:
+	for n: Node in model.find_children("*", "Node3D", true, false):
+		if not n.has_meta("card_time"):
+			continue
+		for mi: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+			var m := (mi as MeshInstance3D).material_override as ShaderMaterial if mi is MeshInstance3D else null
+			if m != null and m.shader != null:
+				var sh := Shader.new()
+				sh.code = _clock.sub(m.shader.code, "%.4f" % float(n.get_meta("card_time")), true)
+				var held := ShaderMaterial.new()      # (never duplicate(): it loses the colors, skin_cycle.gd `_copy`)
+				held.shader = sh
+				held.render_priority = m.render_priority
+				for u: Dictionary in m.shader.get_shader_uniform_list():
+					var v = m.get_shader_parameter(u["name"])
+					if v != null:
+						held.set_shader_parameter(u["name"], v)
+				mi.material_override = held
+
+
 # A card's picture of a model wearing `outfit`.
 func shoot_card(model: Node3D, show: String, outfit: Dictionary) -> Image:
 	var head := str(outfit.get("head", ""))
@@ -309,6 +333,7 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 			c.free()
 	if model.get_parent() == null:
 		_stage.add_child(model)
+	hold_still(model)
 	model.set("wings_open", true)   # (Ted, Dec 20: a demon's wings are out and open in every picture; in the game they shut)
 	model.rotation.y = YAW.get(show, 0.35)
 	var dir := Vector3(0, card_lift(model, show), -1).normalized()
