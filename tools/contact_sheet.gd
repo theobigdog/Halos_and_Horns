@@ -82,11 +82,12 @@ func _pick(set_name: String) -> Array:
 
 func _make(id: String) -> Array:   # [node, size]
 	if id.begins_with("building:"):
-		var bk := id.substr(9).get_slice("#", 0)   # ("building:oak#4": its look)
-		var bn: Node3D = HollowBuildings.make(bk.get_slice("~", 0), int(id.get_slice("#", 1)) if "#" in id else 0)
-		bk = bk.get_slice("~", 0)
+		var plain := id.substr(9).get_slice("~", 0)
+		var bk := plain.get_slice("#", 0)   # ("building:oak#4": its look)
+		var look := int(plain.get_slice("#", 1)) if "#" in plain else 0
+		var bn: Node3D = HollowBuildings.make(bk, look)
 		if "~" in id:   # ("building:choir_seats#0~9e1b22": an opera house part in a color)
-			HollowBuildings.ChoirPieces.paint(bn, bk, int(id.get_slice("#", 1)) if "#" in id else 0, Color(id.get_slice("~", 1)))
+			HollowBuildings.ChoirPieces.paint(bn, bk, look, Color(id.get_slice("~", 1)))
 		return [bn, HollowBuildings.size(bk)]
 	if id.begins_with("effect:"):   # (a placeable effect: map_fx.gd. Use --dark to see the glowing ones)
 		var fx = load("res://scripts/map_fx.gd")

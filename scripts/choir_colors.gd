@@ -29,16 +29,12 @@ const WALLS := {
 	5: ["Wallpaper color", Color(0.20, 0.47, 0.46), {"ch_stripe": [Color(0.20, 0.47, 0.46)]}],
 	6: ["Wall color", Color(0.72, 0.66, 0.57), {"w_brick": [Color(0.72, 0.66, 0.57)], "mr_plaster": [Color(0.66, 0.61, 0.53)]}],
 	7: ["Paint color", SAGE, {"ch_boards": [SAGE], "mr_paint": [Color(0.52, 0.61, 0.54)], "mr_plaster": [SAGE]}],
-	8: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK]}],
-	9: ["Wall color", Color(0.075, 0.295, 0.36), {"mr_lustro": [Color(0.075, 0.295, 0.36), Color(0.14, 0.34, 0.40)], "mr_plaster": [DEEP]}],
+	8: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK], "mr_lustro": [DEEP]}],   # (green only where it stands high, or wide)
+	9: ["Wall color", Color(0.075, 0.295, 0.36), {"mr_lustro": [Color(0.075, 0.295, 0.36), Color(0.14, 0.34, 0.40), DEEP], "mr_plaster": [DEEP]}],
 	10: ["Wall color", GRAY, {"ch_brick": [GRAY], "mr_plaster": [GRAY], "mr_paint": [CASING]}],
 }
 const WALLED := ["choir_wall", "choir_opening", "choir_hatch", "choir_vent"]
 const PIECES := {
-	"choir_opening#0": ["Panel color", PEACOCK, {"mr_lustro": [DEEP]}],   # (no velvet beside a doorway or a vent)
-	"choir_vent#0": ["Panel color", PEACOCK, {"mr_lustro": [DEEP]}],
-	"choir_opening#8": [],
-	"choir_vent#8": [],
 	"choir_ceiling": ["Ceiling color", Color(0.89, 0.85, 0.76), {"mr_plaster": [IVORY]}],
 	"choir_dome": ["Velvet color", PEACOCK, {"ch_train": [PEACOCK]}],   # (its four ovals; the painted sky stays)
 	"choir_column": ["Column color", Color(0.89, 0.84, 0.74), {"mr_pillar": [IVORY, DEEP]}],
@@ -50,7 +46,7 @@ const PIECES := {
 	"choir_stage": ["Podium color", CLOTH, {"ch_plume": [CLOTH], "ch_quilt": [CLOTH], "ch_carpet": [CLOTH], "mr_lustro": [CLOTH]}],
 	"choir_pit": ["Velvet color", CLOTH, {"w_velvet": [CLOTH], "ch_plume": [CLOTH]}],
 	"choir_seats": ["Seat color", CLOTH, {"ch_plume": [CLOTH], "ch_quilt": [CLOTH]}],
-	"choir_curtain": ["Curtain color", CLOTH, {"w_velvet": [CLOTH], "ch_plume": [CLOTH], "mr_paint": [CLOTH]}],
+	"choir_curtain": ["Curtain color", CLOTH, {"w_velvet": [CLOTH, Color(0.055, 0.467, 0.49)], "ch_plume": [CLOTH], "mr_paint": [CLOTH]}],
 	"choir_drape": ["Drape color", Color(0.028, 0.15, 0.135), {"w_velvet": [Color(0.028, 0.15, 0.135)]}],
 	"choir_runner": ["Carpet color", CLOTH, {"ch_carpet": [CLOTH]}],
 	"choir_doors": ["Door color", Color(0.035, 0.235, 0.26), {"mr_paint": [Color(0.035, 0.235, 0.26), Color(0.06, 0.32, 0.35)]}],

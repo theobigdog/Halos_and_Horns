@@ -10,6 +10,7 @@ const Pieces = preload("res://scripts/choir_pieces.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const RED := Color(0.62, 0.07, 0.09)
+const HIGH := [["choir_opening", 8], ["choir_vent", 8]]
 const PLAIN := ["choir_loft", "choir_bridge", "choir_scene", "choir_sign"]   # (bare wood and iron, painted pictures, lettering)
 
 
@@ -75,7 +76,7 @@ func _pieces() -> void:
 			if words == "":
 				Pieces.paint(a, kind, look, RED)
 				var b: Node3D = Pieces.make(kind, look)
-				check((kind in PLAIN or [kind, look] in [["choir_stair", 2], ["choir_opening", 8], ["choir_vent", 8]]) and meshes(a).map(func(m): return m.mesh) == meshes(b).map(func(m): return m.mesh), "%s %d: no color, and none does anything" % [kind, look])
+				check((kind in PLAIN or (kind == "choir_stair" and look == 2)) and meshes(a).map(func(m): return m.mesh) == meshes(b).map(func(m): return m.mesh), "%s %d: no color, and none does anything" % [kind, look])
 				a.free()
 				b.free()
 				continue
@@ -85,9 +86,15 @@ func _pieces() -> void:
 			Pieces.paint(again, kind, look, RED)
 			var d := between(a, r)
 			with += 1
+			if [kind, look] in HIGH:   # (nothing green on it as it comes: only where it stands higher)
+				check(d[2] and d[0].is_empty(), "%s %d, %s: nothing to color as it comes" % [kind, look, words])
+				for n: Node3D in [a, r, again]:
+					n.scale = Vector3(1, 2.3, 1)
+				d = between(a, r)
 			check(d[2] and not d[0].is_empty() and not d[0].keys().any(func(c: Color) -> bool: return gold(c) and Colors.own(kind, look).g < 0.5), "%s %d, %s: %d colors of it change, nothing else and no gilding" % [kind, look, words, d[0].size()])
 			check(meshes(r).map(func(m): return m.mesh) == meshes(again).map(func(m): return m.mesh), "...and two of one color share their meshes")
 			var own: Node3D = Pieces.make(kind, look)
+			own.scale = a.scale
 			Pieces.paint(own, kind, look, Colors.own(kind, look))
 			var most := 0.0
 			var o := between(a, own)
@@ -97,7 +104,7 @@ func _pieces() -> void:
 			check(most < 0.012, "...the color its picker starts from is its own (%.3f off)" % most)
 			for n in [a, r, again, own]:
 				n.free()
-	check(with == 60, "%d of them take a color" % with)
+	check(with == 62, "%d of them take a color" % with)
 	for id: String in Colors.PROPS:
 		var a: Node3D = PropLib.make_visual(id)
 		var r: Node3D = PropLib.make_visual(PropLib.with_color(id, "#" + RED.to_html(false)))
@@ -107,8 +114,26 @@ func _pieces() -> void:
 		r.free()
 
 
-# Made again at its size, first painted or first sized.
+# Made again at its size, first painted or first sized. And whatever comes with a size (velvet over a high doorway) has the color too.
 func _sizes() -> void:
+	for kind: String in Pieces.KINDS:
+		for look in maxi(Pieces.looks(kind).size(), 1):
+			if Colors.label(kind, look) == "":
+				continue
+			var left := {}
+			for s: Vector3 in [Vector3.ONE, Vector3(1, 2.3, 1), Vector3(3, 1, 1), Vector3(2.5, 2.3, 1), Vector3(1.4, 0.6, 1.4)] if Pieces.fits(kind) else [Vector3.ONE]:
+				var n: Node3D = Pieces.make(kind, look)
+				n.scale = s
+				Pieces.paint(n, kind, look, RED)
+				for m in meshes(n):
+					for i in m.mesh.get_surface_count():
+						var cols = m.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]
+						for c: Color in cols if cols != null else []:
+							for g: Color in [Colors.PEACOCK, Colors.DEEP, Colors.CLOTH, Colors.ORGAN, Color(0.055, 0.467, 0.49)]:
+								if absf(c.r - g.r) < 0.004 and absf(c.g - g.g) < 0.004 and absf(c.b - g.b) < 0.004:
+									left["%s at %s: %s" % [m.name, s, c.to_html(false)]] = true
+				n.free()
+			check(left.is_empty(), "%s %d: no peacock green left at any size (%s)" % [kind, look, left.keys()])
 	for kind: String in Pieces.FITTED:
 		var a: Node3D = Pieces.make(kind, 0)
 		a.scale = Vector3(1.4, 1.1, 1.3)
