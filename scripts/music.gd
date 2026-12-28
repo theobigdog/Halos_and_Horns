@@ -38,6 +38,7 @@ var _names := ["", ""]
 var _sting: AudioStreamPlayer
 var _duck := 1.0
 var hushed := false                # somebody is talking (the Tutorial is open): it steps back
+var silent := false                # ...or a bell rings alone (the end of Box 27): not a sound of it
 
 
 func _ready() -> void:
@@ -125,7 +126,7 @@ func _switch() -> void:
 
 
 func _process(delta: float) -> void:
-	var duck_target := STING_DUCK if _sting.playing or hushed else 1.0
+	var duck_target := 0.0 if silent else STING_DUCK if _sting.playing or hushed else 1.0
 	_duck = move_toward(_duck, duck_target, delta * 2.0)
 	for i in 2:
 		var p: AudioStreamPlayer = _players[i]

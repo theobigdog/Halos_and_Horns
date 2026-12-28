@@ -73,7 +73,8 @@ static func doc() -> Dictionary:
 			land["outline"] = land["outline"].map(_points)
 			for m in land["maps"] + land["ideas"] + land["open"]:
 				m["shape"] = m["shape"].map(_points)
-		raw["harbor"]["outline"] = raw["harbor"]["outline"].map(_points)
+		for k in ["harbor", "hall"]:
+			raw[k]["outline"] = raw[k]["outline"].map(_points)
 		_doc = raw
 	return _doc
 
