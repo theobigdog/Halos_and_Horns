@@ -1597,10 +1597,11 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["moved_from"] = rec["pos"]
 	rec["moved_until"] = now() + 3.0
 	rec["moved_to"] = pos
+	rec["came"] = false
+	rec["wall_from"] = pos
 	rec["moved_wait"] = now() + (MOVED_WAIT if rec["pos"].distance_to(pos) > MOVED_FAR else 0.0)
 	rec["pos"] = pos
 	rec["valid_pos"] = pos
-	rec["sent_back"] = false
 	rec["last_time"] = now()
 	rec["grace_until"] = now() + 1.0
 	_jump_from(rec, pos.y)
@@ -2569,6 +2570,7 @@ func _host_tick(delta: float) -> void:
 		_record_history(1, me["pos"])
 	_check_still_demons()
 	_check_trapped(delta)
+	_check_sunk(delta)
 	if minions.has(1) and is_instance_valid(main.player.minion):
 		minions[1]["pos"] = main.player.minion.global_position
 		minions[1]["yaw"] = main.player.minion.rotation.y
@@ -2843,7 +2845,7 @@ const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push)
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
 const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
-		"raised", "raised_until", "gap_up"]
+		"raised", "raised_until", "gap_up", "wall_from", "blind_at", "looked_at", "sunk", "under"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -3093,44 +3095,115 @@ func _carried(rec: Dictionary, pos: Vector3, t: float) -> bool:
 
 
 # Did they go through something solid that never moves? The way their middle went is looked at, low, at half height and high,
-# and all three have to be shut. Doors, gates, loose props and people never count (each screen has those a moment apart). When
-# reports went missing the way round a corner looks like one through it: then a way round of a few metres is good too, and
-# after a longer silence nothing can be told.
+# and all three have to be shut. (Not where it is a floor or a ceiling that shuts their middle's: nobody is half through one of those.)
+# Doors, gates, loose props and people never count (each screen has those a moment apart). When
+# reports went missing the way round a corner looks like one through it: then a way round is good too, as long as they had time for it.
 # Up a step or off an edge, somebody goes up and then on, or on and then down: in between two reports the straight way cuts the
 # corner off, and all of a small prop is lower than that (Dec 25: an apple was refused on the edge of a court and on the steps of a tub).
 const WALL_GAP := 0.12       # s between two reports: more than this and some are missing
-const WALL_BLIND := 0.6      # s: longer, and nobody can say which way they came
+const WALL_BLIND := 0.6      # s: longer, and nobody can be sure which way they came...
+const BLIND_FOR := 20.0      # ...so where the host can't tell, it lets them through once in so many s
+const WALL_STEP := 0.02      # m: less than that is looked at together with what comes next
+const CORNER := 0.25         # m: a small thing rounds a corner between two reports
 const LOW_WALL := 0.3        # m: anybody just steps over this much, and a flat prop may lie a little in the ground at the end of a fall
 
-# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25.)
-func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float, pose := Transform3D.IDENTITY) -> bool:
-	var from: Vector3 = rec["valid_pos"]
-	if passed > WALL_BLIND or from.distance_to(pos) < 0.02 or form != rec.get("form", ""):
-		return false   # (changing shape may put you a step aside, over something low)
-	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(rec["role"])
-	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
-		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
-	var heights := [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
-	for h: float in heights:
-		if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
-			return false
-	if _over_an_edge(rec, from, pos, tall * 0.5, passed, t):
+# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25. `far`: how far they may
+# have gone, all in all. Changing shape may put them a step aside, over something low: then what they were is looked at too, and round about.)
+func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: float, pose := Transform3D.IDENTITY, far := 0.0) -> bool:
+	var from: Vector3 = rec.get("wall_from", rec["valid_pos"])
+	if from.distance_to(pos) < WALL_STEP:
 		return false
-	if _carried_through(rec, t) or main.portal_jump_ok(from, pos) or Ladders.near(get_tree(), from) or Rides.deck_speed(get_tree(), pos) > 0.0:
+	var was: String = rec.get("form", "")
+	var heights := _heights_of(rec["role"], form, pose)
+	if form != was:
+		heights += _heights_of(rec["role"], was, rec.get("pose", Transform3D.IDENTITY))
+	var mid: float = heights[0]
+	var shut := _stone(from + Vector3.UP * mid, pos + Vector3.UP * mid)
+	if shut.is_empty() and (not _buried(pos + Vector3.UP * mid) or _buried(from + Vector3.UP * mid)):
 		return false
-	if passed <= WALL_GAP:
-		return true
-	var reach := minf(_most_speed(rec, form, t) * passed, 6.0)
-	var side := Vector3(pos.z - from.z, 0.0, from.x - pos.x).normalized()
+	if not shut.is_empty() and absf((shut["normal"] as Vector3).y) < 0.7:
+		for h: float in heights.slice(1):
+			if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
+				return false
+	if _over_an_edge(rec, from, pos, mid, gap, t):
+		return false
+	if _carried_through(rec, pos, t) or Ladders.near(get_tree(), from) or Rides.deck_speed(get_tree(), pos) > 0.0 or _through_portal(from, pos, _most_speed(rec, form, t), gap):
+		return false
+	var reach := clampf(_most_speed(rec, form, t) * gap, main.Player.COPY_NUDGE + 0.2 if form != was else CORNER, 6.0) if gap > WALL_GAP or form != was else CORNER
+	var side := Vector3(pos.z - from.z, 0.0, from.x - pos.x).normalized() * reach
+	# (between two reports as they should come it is only a corner cut off: a few looks. This runs for everybody who leans on a wall)
+	var close := gap <= WALL_GAP and form == was
+	var asides := [side, -side] if close else [side * 0.35, side * -0.35, side * 0.7, side * -0.7, side, -side, Vector3.UP * minf(reach, 2.0)]
+	var looked_at := []
 	for h: float in heights:
+		if looked_at.any(func(had: float) -> bool: return absf(had - h) < 0.1):
+			continue
+		looked_at.append(h)
 		var a := from + Vector3.UP * h
 		var b := pos + Vector3.UP * h
-		for off: Vector3 in [side * reach * 0.35, side * reach * -0.35, side * reach * 0.7, side * reach * -0.7, Vector3.UP * minf(reach, 2.0)]:
-			for along: float in [0.5, 0.15, 0.85]:
+		for off: Vector3 in asides:
+			if off == Vector3.ZERO:
+				continue
+			for along: float in ([0.5] if close else [0.5, 0.15, 0.85]):
 				var by := a.lerp(b, along) + off
-				if _open_way(a, by) and _open_way(by, b):
+				if _open_way(a, by) and _open_way(by, b) and not _buried(by):
 					return false
-	return true
+	if gap <= WALL_GAP:
+		return true
+	# (a proper look for a way costs a few ms: not over and over)
+	var looked: Array = rec.get("looked_at", [-100.0, 0])
+	if t - float(looked[0]) > 2.0:
+		var up := highest_launch(rec)
+		looked = [t, _way_round(from + Vector3.UP * mid, pos + Vector3.UP * mid, far, up * up / (2.0 * _gravity()))]
+		rec["looked_at"] = looked
+	var way: int = looked[1] if t == looked[0] else mini(looked[1], 0)
+	if way == 0 and gap > WALL_BLIND and t - float(rec.get("blind_at", -100.0)) > BLIND_FOR:
+		rec["blind_at"] = t
+		way = 1
+	return way != 1
+
+
+# The three heights at which the way somebody went is looked at, their middle first.
+func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
+	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(role)
+	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
+		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
+	return [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
+
+
+# Is there a way from a to b through the open that is no longer than `far`? 1: yes, -1: none (every one ends sooner), 0: looked at so many
+# that it can't tell. It goes from spot to spot, first where it gets nearer to b: in big steps, then in ones that find a door. Up over something
+# as far as they jump (`up`), or as b is higher.
+const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
+const WAY_UP := 1.0                             # m
+
+func _way_round(a: Vector3, b: Vector3, far: float, up: float) -> int:
+	var all_seen := false
+	for look: Array in WAY_LOOKS:
+		var step: float = look[0]
+		var left: int = look[1]
+		var seen := {Vector3i.ZERO: 0.0}
+		var next := [[a.distance_to(b), Vector3i.ZERO]]
+		while not next.is_empty() and left > 0:
+			left -= 1
+			var at: Vector3i = next.pop_front()[1]
+			var here := a + Vector3(at.x * step, at.y * WAY_UP, at.z * step)
+			if here.distance_to(b) < step * 1.8 + WAY_UP and _open_way(here, b):
+				return 1
+			for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1), Vector3i(-1, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+				var to := at + d
+				if seen.has(to):
+					continue
+				var there := a + Vector3(to.x * step, to.y * WAY_UP, to.z * step)
+				var gone: float = seen[at] + here.distance_to(there) * (0.0 if d.y != 0 else 1.0)
+				var whole := gone + Vector2(there.x - b.x, there.z - b.z).length()
+				if whole > far or there.y > maxf(a.y, b.y) + up or there.y < minf(a.y, b.y) - WAY_UP or not _open_way(here, there):
+					continue
+				seen[to] = gone
+				var e := [whole - gone * 0.5, to]
+				next.insert(next.bsearch_custom(e, func(x: Array, y: Array) -> bool: return x[0] < y[0]), e)
+		all_seen = next.is_empty()
+	return -1 if all_seen else 0
 
 
 # (Up only as far as a step and a jump go in that time. Down through the top of something low as well: a long flat prop that ends up a
@@ -3150,22 +3223,89 @@ func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, pas
 			and not main._ray(pos + Vector3.UP * 0.05, Vector3(pos.x, from.y - SQUEEZED, pos.z), [remotes.get(rec["eid"])]).is_empty()
 
 
-# (the host's own shoves and pulls go by another way on their screen, sometimes a little through things)
-func _carried_through(rec: Dictionary, t: float) -> bool:
-	return _host_stalled() or t < rec["grace_until"] or t < rec["moved_until"] or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0))
+# (the host's own shoves and pulls go by another way on their screen, sometimes a little through things. And whoever it has just put somewhere
+# else may still say where they were, until the first word from the new place.)
+func _carried_through(rec: Dictionary, pos: Vector3, t: float) -> bool:
+	return _host_stalled() or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0)) \
+			or t < rec["moved_until"] and not rec.get("came", true) and pos.distance_to(rec["moved_from"]) <= pos.distance_to(rec["moved_to"])
+
+
+func _buried(at: Vector3) -> bool:
+	return ThrowStart.buried(main.get_world_3d().direct_space_state, at)
 
 
 func _open_way(from: Vector3, to: Vector3) -> bool:
+	return _stone(from, to).is_empty()
+
+
+# The first thing between the two that never moves ({}: nothing), as a ray finds it.
+func _stone(from: Vector3, to: Vector3) -> Dictionary:
 	var skip: Array[RID] = []
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
 	for i in 8:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, skip))
-		if hit.is_empty():
-			return true
-		if _never_moves(hit["collider"]):
-			return false
+		if hit.is_empty() or _never_moves(hit["collider"]):
+			return hit
 		skip.append(hit["rid"])
-	return true
+	return {}
+
+
+# ---------- under the ground (Dec 28) ----------
+# Nothing on any map is down there: their feet no lower than the land, or the bottom of a hole in it (a grave), or the bed of some water.
+# A little lower is a prop that lies in the ground somewhat; but not so that all of it is in there (_check_sunk).
+const UNDER := 0.5           # m
+const SUNK := 0.05           # m: their middle that far under it...
+const SUNK_LOOK := 0.5       # ...at every look, one in so many s...
+const SUNK_LOOKS := 3        # ...so many times running, and they are put on top of it
+
+func _under_ground(pos: Vector3) -> bool:
+	var land: float = main.terrain_height(Vector2(pos.x, pos.z))
+	return pos.y < land - UNDER and pos.y < _floor_from(pos, land + 0.3, land) - UNDER and DeepWater.depth_at(get_tree(), pos) <= 0.0
+
+
+# How high the ground is there: the first thing down from `top` that never moves (nothing: `else_at`).
+func _floor_from(at: Vector3, top: float, else_at: float) -> float:
+	var hit := _stone(Vector3(at.x, top, at.z), Vector3(at.x, top - 4.3, at.z))
+	return hit["position"].y if not hit.is_empty() else else_at
+
+
+# (the land, or a block of ground they are in)
+func _in_the_ground(mid: Vector3) -> bool:
+	var land: float = main.terrain_height(Vector2(mid.x, mid.z))
+	if mid.y < land - SUNK:
+		return mid.y < _floor_from(mid, land + 0.1, land) - SUNK and DeepWater.depth_at(get_tree(), mid) <= 0.0
+	return mid.y < main.ground_height(Vector2(mid.x, mid.z)) - SUNK and _buried(mid)
+
+
+# Up onto the ground where they are. Whoever falls through it time after time goes back to the start.
+func _lift_out(id: int, at: Vector3) -> void:
+	var rec: Dictionary = peers[id]
+	var under: Array = rec.get("under", [0, 0.0])
+	under = [int(under[0]) + 1 if now() - float(under[1]) < 20.0 else 1, now()]
+	rec["under"] = under
+	var land: float = main.terrain_height(Vector2(at.x, at.z))
+	at.y = maxf(at.y, maxf(_floor_from(at, land + 0.3, land), main.ground_height(Vector2(at.x, at.z)) if _in_the_ground(at) else -INF) + 0.05)
+	teleport_player(id, at if under[0] < 5 else main.rescue_spot(rec["role"]))
+
+
+var _sunk_left := SUNK_LOOK
+
+func _check_sunk(delta: float) -> void:
+	_sunk_left -= delta
+	if _sunk_left > 0.0 or not phase in ["hiding", "hunting"] or _host_stalled():
+		return
+	_sunk_left = SUNK_LOOK
+	for id in _client_ids():
+		var rec: Dictionary = peers[id]
+		var body = remotes.get(rec["eid"])
+		if not rec["in_round"] or _silent(id) or not is_instance_valid(body) or not is_instance_valid(body._shape) or not _in_the_ground(rec["pos"] + body._shape.global_position - body.global_position):
+			rec.erase("sunk")
+			continue
+		rec["sunk"] = int(rec.get("sunk", 0)) + 1
+		if rec["sunk"] >= SUNK_LOOKS:
+			rec.erase("sunk")
+			print("[host] %s was in the ground at %s: put on top of it" % [rec["name"], _short(rec["pos"])])
+			_lift_out(id, rec["pos"])
 
 
 static func _never_moves(c: Object) -> bool:
@@ -3261,8 +3401,12 @@ func _taken_on(rec: Dictionary, t: float) -> Dictionary:
 const HATCH_LOOK := 0.3      # m between two looks along the way: less than any wall and body together
 
 func _too_big_there(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, passed: float, t: float) -> bool:
-	if Rides.with_paths(get_tree()).is_empty() or form != rec.get("form", "") or _carried_through(rec, t):
+	if Rides.with_paths(get_tree()).is_empty() or _carried_through(rec, pos, t):
 		return false
+	if form != rec.get("form", ""):
+		if rec["valid_pos"].distance_to(pos) <= main.Player.COPY_NUDGE:
+			return false   # (they changed shape there, whatever it is they are in)
+		form = rec.get("form", "")   # (they came as what they were)
 	var ways: Array = [Bodies.solid(rec["role"], sneaking)]
 	if form != "":
 		if not PropLib.TYPES.has(form):
@@ -3331,10 +3475,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		pose = rec.get("pose", Transform3D.IDENTITY)
 	rec["sneak"] = sneaking
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
-	# (since they were last sent back from a wall we have taken nothing from them: that isn't words gone missing, so no way round is looked for)
-	var unheard := passed if not rec.get("sent_back", false) else 0.0
 	var cost := {}
-	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, unheard, gap, t, cost)
+	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
 	if (problem.begins_with("moving") or problem.begins_with("going up")) and _dash_unheard(rec, pos, gap, t):
 		var were := {}
 		for k in ["dash", "dash_at", "dash_from", "dash_seen", "dash_going", "dash_until"]:
@@ -3342,7 +3484,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		_dash_starts(rec, t)
 		rec["dash"] = float(main.player.tuning["dash_speed"]) * float(main.player.tuning["dash_time"]) * Skills.dash_speed_mult() + DASH_LEFT   # (the burst is behind them)
 		cost.clear()
-		problem = _whats_wrong(rec, pos, yaw, form, sneaking, pose, unheard, gap, t, cost)
+		problem = _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
 		if problem == "":
 			rec["dash_owed"] = t
 			_starts_cooldown(rec, "dash", t)
@@ -3352,6 +3494,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 					rec.erase(k)
 				else:
 					rec[k] = were[k]
+	if pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["moved_from"]):
+		rec["came"] = true   # (where the host last put them: _carried_through)
 	var again := false
 	if problem == "":
 		for k: String in cost:
@@ -3361,7 +3505,6 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
 		again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
 		rec["wall_at"] = rec["valid_pos"]
-		rec["sent_back"] = t >= rec["grace_until"] and t >= rec["moved_until"]
 	if problem != "":
 		if t < rec["grace_until"]:
 			return   # just after the host moved them: stale updates are expected, not cheating
@@ -3374,7 +3517,12 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				# the start (main._rescue_lost_player). Sending them back down there would leave them stuck under it.)
 				teleport_player(id, main.rescue_spot(rec["role"]))
 				return
-			_note_cheat(id, problem, not again)
+			if problem.begins_with("under"):
+				_note_cheat(id, problem, false)   # (they may have found a hole in the map, and fall)
+				_lift_out(id, rec["valid_pos"])
+				return
+			# (after a silence nobody can be sure which way they came: they go back, and nothing is held against them)
+			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going through")))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
@@ -3403,6 +3551,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec["leap_peak"] = maxf(rec.get("leap_peak", pos.y), minf(pos.y, float(rec.get("high_ok", INF))))
 	_record_history(id, pos)
 	rec["valid_pos"] = pos
+	if (rec.get("wall_from", Vector3.INF) as Vector3).distance_to(pos) >= WALL_STEP:
+		rec["wall_from"] = pos
 	rec["yaw"] = yaw
 	if rec.has("shrine_at") and not main.near_shrine(pos, SHRINE_SLACK):
 		rec.erase("shrine_at")   # (walked off: a swap starts over)
@@ -3416,7 +3566,6 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
 	rec["moving"] = true   # (their game is there: _away_loading)
-	rec["sent_back"] = false
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
@@ -3426,7 +3575,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 
 # What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
 # of what they are allowed, for c_state to take off once it is all right.
-func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, unheard: float, gap: float, t: float, cost: Dictionary) -> String:
+func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
 	if not _in_bounds(pos, form):
 		return "out of bounds %s" % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
@@ -3455,9 +3604,11 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 		return "going up too fast (%.1f m, from %s)" % [pos.y - from.y, _short(from)]
 	if _too_high(rec, pos, max_speed, gap, t, cost):
 		return "going up higher than anything takes them (at %s, %.1f m at most)" % [_short(pos), rec["high_ok"]]
-	if _through_wall(rec, pos, form, unheard, t, pose):
+	if _under_ground(pos):
+		return "under the ground %s" % _short(pos)
+	if _through_wall(rec, pos, form, gap, t, pose, max_speed * gap + ROOM_SPARE + dash + pushed):
 		return "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
-	if _too_big_there(rec, pos, yaw, form, sneaking, pose, unheard, t):
+	if _too_big_there(rec, pos, yaw, form, sneaking, pose, gap, t):
 		return "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
 	return ""
 

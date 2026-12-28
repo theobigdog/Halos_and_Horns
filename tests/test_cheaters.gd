@@ -83,7 +83,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
-	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	net.queue_free()
@@ -442,6 +442,107 @@ func _heights() -> void:
 	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].x > -7.0, "1.9 s that come in at once, through a portal on the run: fine %s" % [net.cheat_log.slice(0, 2)])
 	main.PORTALS.clear()
 	main.PORTALS.append_array(had)
+
+
+# Through a wall, by every way there is of saying so.
+func _walls() -> void:
+	var wall := block(Vector3(0, 3, -10), Vector3(30, 6, 0.3))
+	var gate := [block(Vector3(-9, 3, 10), Vector3(17, 6, 0.3)), block(Vector3(9, 3, 10), Vector3(17, 6, 0.3))]   # (a gap of 1 m in the middle)
+	var story := block(Vector3(20, 3.0, 0), Vector3(8, 0.2, 8))
+	var crate := Node3D.new()
+	crate.set_meta("prop_type", "crate")
+	main.add_child(crate)
+	crate.global_position = Vector3(0, 0, -7)
+	main.props.append(crate)
+	for i in 3:
+		await physics_frame
+	var past := func() -> bool: return net.peers[2]["valid_pos"].z < -10.0
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	say(Vector3(0, 0, -11), "", 0.7)
+	check(not past.call() and got("through a wall") and strikes() == 0.0, "0.7 s without a word, then on the other side of a long wall: put back, and nothing held against them")
+	for i in 10:
+		say(Vector3(0, 0, -11), "", 0.8)
+	check(not past.call(), "...again and again: still no")
+	table(1)
+	stand(2, Vector3(0, 0, -9.7))
+	for i in 60:
+		say(Vector3(0, 0, -9.7 - i * 0.019))
+	check(not past.call() and got("through a wall"), "through it 1.9 cm at a time: no (z %.2f)" % net.peers[2]["valid_pos"].z)
+	for kinds: Array in [["", "crate"], ["not a thing", "nor this"]]:
+		table(1, {2: "demon"})
+		stand(2, Vector3(0, 0, -9.4))
+		for i in 12:
+			say(Vector3(0, 0, -9.4 - i * 0.25), kinds[i % 2])
+		check(not past.call(), "changing shape on the way (%s): no" % [kinds])
+	table(1)
+	stand(2, Vector3(0, 0, -30))
+	net._place(net.peers[2], Vector3(0, 0, -9))
+	for i in 3:
+		say(Vector3(0, 0, -9))
+	for i in 12:
+		say(Vector3(0, 0, -9 - i * 0.25))
+	check(not past.call(), "just after the host put them before it: no")
+	table(1)
+	stand(2, Vector3(0, 0, -9))
+	net.scare_player(2, Vector3(0, 0, -5), 2.0)
+	for i in 90:
+		say(Vector3(0, 0, -9 - minf(i * 0.25, 2.5)))
+	check(not past.call(), "running away in fear: no")
+	table(1)
+	stand(2, Vector3(20, 3.1, 0))
+	for i in 40:
+		say(Vector3(20, 3.1 - i * 0.05, 0))
+	# (the middle of them decides: up to their waist in it, and no further)
+	check(net.peers[2]["valid_pos"].y > 3.1 - Bodies.height_for("angel") * 0.5 - 0.05 and got("through a wall"), "down through the floor of a story, 5 cm at a time: no (%.2f m up)" % net.peers[2]["valid_pos"].y)
+	# round it with words missing is fine
+	table(1)
+	stand(2, Vector3(5, 0, 9))
+	say(Vector3(4, 0, 11), "", 1.2)
+	check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].z > 10.0, "1.2 s without a word, and round through a gap 5 m off: fine %s" % [net.cheat_log])
+	table(1)
+	stand(2, Vector3(5, 0, 9))
+	say(Vector3(4, 0, 11), "", 0.65)
+	check(net.peers[2]["valid_pos"].z < 10.0, "...in 0.65 s: it is too far")
+	table(1, {2: "demon"})
+	stand(2, Vector3(0.3, 0, 8.5))
+	for i in 12:
+		say(Vector3(0.3 - minf(i * 0.1, 0.3), 0, 8.5 + i * 0.3), "" if i < 4 else "crate")
+	check(net.cheat_log.filter(func(l: String) -> bool: return "wall" in l).is_empty(), "through the gap, changing shape: fine %s" % [net.cheat_log])
+	main.props.erase(crate)
+	crate.free()
+	for b: Node in [wall, story] + gate:
+		b.free()
+	await physics_frame
+
+
+# Nothing is under the ground.
+func _underground() -> void:
+	table(1)
+	stand(2, Vector3(0, 0, 24))
+	say(Vector3(0, -0.8, 24))
+	say(Vector3(0, -2.9, 24))
+	for i in 30:
+		say(Vector3(0, -2.9, 24))
+	check(net.peers[2]["valid_pos"].y > -0.1 and got("under the ground") and strikes() == 0.0, "under the ground: no (%.2f), and nothing held against them" % net.peers[2]["valid_pos"].y)
+	table(1, {2: "demon"})
+	net.peers[2]["form"] = "apple"
+	stand(2, Vector3(0, 0, 24))
+	wire.sender = 2
+	for i in 90:
+		say(Vector3(0, -0.4, 24), "apple")
+		net._host_tick(1.0 / RATE)
+		await physics_frame
+	check(net.peers[2]["valid_pos"].y > -0.1, "an apple all the way in the ground: put on top of it (%.2f)" % net.peers[2]["valid_pos"].y)
+	table(1, {2: "demon"})
+	net.peers[2]["form"] = "apple"
+	stand(2, Vector3(0, 0, 24))
+	for i in 90:
+		say(Vector3(0, -0.04, 24), "apple")
+		net._host_tick(1.0 / RATE)
+		await physics_frame
+	check(sent(2, "s_teleport").is_empty() and net.cheat_log.is_empty(), "...one that lies 4 cm in it stays")
+	net._ticked_at = -1.0
 
 
 # Words that don't get through: what happened meanwhile happened.
