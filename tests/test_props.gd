@@ -10,6 +10,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const PlayerBody = preload("res://scripts/player.gd")
 
 var main: Node
 var failures := 0
@@ -598,7 +599,28 @@ func _run() -> void:
 	check(absf(bell.angle) < 0.15, "...and it settles down again (%.2f rad)" % bell.angle)
 	chapel.queue_free()
 
+	# What a disguise rests on is worked out from its look, part by part, as each part was built ("rest"). The snapping plant kept a number
+	# under that name: no shape at all came out, and an error at every step (Dec 27).
+	var shapeless := []
+	for t: String in PropLib.TYPES:
+		var look := PropLib.make_visual(t)
+		main.add_child(look)
+		PlayerBody._hulls.erase(t)
+		if PlayerBody.hull_of(t, look, look.transform).is_empty():
+			shapeless.append(t)
+		look.free()
+	check(shapeless.is_empty(), "every one of the %d disguises has a shape to rest on %s" % [PropLib.TYPES.size(), shapeless])
+	var snapping := PropLib.make_visual("evil_pot_gnasher")
+	main.add_child(snapping)
+	var shut: PackedVector3Array = PlayerBody._hulls["evil_pot_gnasher"]
+	for jaw in ["JawUpper", "JawLower", "Head"]:
+		(snapping.find_child(jaw, true, false) as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(0.0, 0.1, 0.0))
+	PlayerBody._hulls.erase("evil_pot_gnasher")
+	check(PlayerBody.hull_of("evil_pot_gnasher", snapping, snapping.transform) == shut, "the snapping plant's shape is the same whether or not it is snapping when first asked")
+	snapping.free()
+
 	# ---- Animated props (E) ----
+
 	var missing := PropAnims.TABLE.keys().filter(func(t): return not PropLib.TYPES.has(t) and not PropLib.RETIRED.has(t))   # (retired ones load as scenery)
 	check(missing.is_empty(), "every animated prop is a real prop type %s" % str(missing))
 	var quiet := true

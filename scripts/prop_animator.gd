@@ -2191,7 +2191,7 @@ func _gnash(n: int) -> void:
 	var parts: Dictionary = _p.get("gn_parts", {})
 	if not parts.has("JawUpper"):
 		return
-	var rest: float = (parts["JawUpper"][0] as Node3D).get_meta("rest")
+	var rest: float = (parts["JawUpper"][0] as Node3D).get_meta("gape")
 	var snaps := 3 if n % 3 == 0 else 2
 	# keys: [time, rear (stem leans back), pitch (head tips up), jaw (each jaw off the face line), how it eases in]
 	var keys := [[0.0, 0.0, 0.0, rest, "io"], [0.38, 0.2, 0.18, GNASH_WIDE - 0.04, "out"], [0.56, 0.22, 0.2, GNASH_WIDE, "io"]]
@@ -2273,7 +2273,7 @@ func _gnash_pose(t: float) -> void:
 	var jw: Node3D = parts["JawUpper"][0]
 	var axis: Vector3 = jw.get_meta("axis")
 	var face: Vector3 = jw.get_meta("face")
-	var rest: float = jw.get_meta("rest")
+	var rest: float = jw.get_meta("gape")
 	# the pot shudders on its foot, the stem leans from the soil, the head tips and shakes on top of it
 	var pot := Transform3D(Basis(Vector3.BACK, 0.03 * sh) * Basis(Vector3.RIGHT, 0.012 * sh), Vector3.ZERO)
 	var about := func(nm: String, b: Basis) -> Transform3D:

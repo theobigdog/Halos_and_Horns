@@ -125,7 +125,7 @@ prop_fit 47 32
 prop_tell 882 105
 prop_tell_net.sh 44 81
 prop_tell_net.sh:relay 44 101
-props 132 57
+props 134 57
 push_gate 103 45
 quick_presses 52 39
 quit 21 47

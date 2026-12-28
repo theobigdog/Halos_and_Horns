@@ -758,7 +758,8 @@ static func _gnasher_parts(root: Node3D) -> void:
 			"Tongue": mi.set_meta("pivot", GNASH_TOP + GNASH_FACE * GNASH_S * 0.15)
 		mi.set_meta("axis", side)
 		mi.set_meta("face", GNASH_FACE)
-		mi.set_meta("rest", GNASH_GAPE * 0.7)
+		mi.set_meta("gape", GNASH_GAPE * 0.7)   # (how far each jaw is open when nothing happens)
+		mi.set_meta("rest", mi.transform)   # ("rest" is a place for every part: player.gd's hull_of reads it as one)
 
 
 # ---------------------------------------------------------------- bushes
