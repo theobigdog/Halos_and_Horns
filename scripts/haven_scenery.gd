@@ -42,8 +42,8 @@ const TERRACES := Vector2(158.0, 146.0)
 # the lanes of gold on from the gates (their first point is the gate's)
 const LANES := [
 	[Vector2(-15.265, -130.0), Vector2(-9.0, -158.0), Vector2(9.0, -186.0), Vector2(8.0, -214.0), Vector2(-10.0, -234.0), Vector2(-16.0, -252.0)],
-	[Vector2(-130.0, -23.0), Vector2(-156.0, -17.0), Vector2(-176.0, -5.0), Vector2(-190.0, -2.0)],
-	[Vector2(-130.0, 22.0), Vector2(-158.0, 25.0), Vector2(-187.0, 22.0), Vector2(-198.0, 4.5)]]
+	[Vector2(-130.0, -23.0), Vector2(-156.0, -17.0), Vector2(-178.0, -4.0), Vector2(-194.5, -2.0)],
+	[Vector2(-130.0, 22.0), Vector2(-158.0, 25.0), Vector2(-187.0, 23.0), Vector2(-198.0, 1.0)]]
 const SQUARE := Vector2(-198.0, -2.0)        # the round square before the village, where its lanes meet
 const SQUARE_R := 10.6
 const WALL := 0.5              # the walls' inner faces, past the edge (map_edge.gd FACE)
@@ -1185,10 +1185,12 @@ static func _lane(st: SurfaceTool, land: Land, which: int, low: bool) -> void:
 				for e: Array in v:
 					st.set_uv(e[1])
 					st.add_vertex(e[0])
-	r["ends"] = -1e9   # (the highest of its last rows: the square of the village lies over them)
-	for i in range(L.size() - 3, L.size()):
-		for v: Vector3 in rows[1][i]:
-			r["ends"] = maxf(r["ends"], v.y)
+	r["ends"] = -1e9   # (the highest of it near the village's square, which lies over its end)
+	var sq := land.out(SQUARE)
+	for row: Array in rows[1]:
+		for v: Vector3 in row:
+			if Vector2(v.x, v.z).distance_to(sq) < SQUARE_R + 1.5:
+				r["ends"] = maxf(r["ends"], v.y)
 	if r.has("temple"):   # (a lane that leads to nothing else the scenery has ends at a round white temple)
 		var p: Vector2 = r["temple"]
 		_temple(st, Vector3(p.x, land.ground(p.x, p.y) + 1.0, p.y), 8.0, low)
