@@ -80,7 +80,8 @@ static func _wall(st: SurfaceTool, r: float, way: float, n: int, m: int) -> void
 			var loose := 0.0016 * sin(a * 3.0 + turn * 2.4 + way) + 0.0013 * sin(a * 7.0 + turn * 4.1)
 			var up := _up(a)
 			var fat := lerpf(1.0, 0.68 if way > 0.0 else 0.93, smoothstep(TURNS - 1.4, TURNS - 1.05, turn + up))      # (inside the top turn, which has its own mesh)
-			var y := R + STEP * (turn + up) + sin(b) * R * 1.03 * fat
+			var deep := lerpf(fat, 1.0, smoothstep(0.8, 1.45, -b))      # (its foot still reaches the turn under it: the top turn's strands leave gaps there)
+			var y := R + STEP * (turn + up) + sin(b) * R * 1.03 * deep
 			var rr := r + loose * fat + way * cos(b) * R * fat
 			if y < 0.0012 or y > most:      # (under the floor, or up inside the top turn: drawn together to a line there)
 				y = clampf(y, 0.0012, most)
