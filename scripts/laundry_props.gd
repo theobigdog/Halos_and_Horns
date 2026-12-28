@@ -159,7 +159,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var up: float = M._held(t, 0.10, 0.45, 2.30, 2.58) + 0.10 * M._toss(t, 0.40, 0.62, 1.0)
 			var look: float = 0.85 * (M._held(t, 0.60, 0.78, 1.10, 1.28) - M._held(t, 1.28, 1.44, 1.95, 2.15))
 			var talk: float = absf(sin((t - 0.55) * 21.0)) * (M._held(t, 0.55, 0.60, 0.85, 0.95) + M._held(t, 1.35, 1.40, 1.72, 1.85))
-			var by := Transform3D(Basis(Y, look) * Basis(X, 0.10 * sin(t * 6.0) * minf(up, 1.0)), Vector3(0, 0.255 * up, 0))
+			var by := Transform3D(Basis(Y, look) * Basis(X, 0.10 * sin(t * 6.0) * minf(up, 1.0)), Vector3(0, 0.200 * up, 0))
 			_shift(acts, "puppet", by)
 			var j: Node3D = acts["jaw"]
 			var p: Node3D = acts["puppet"]

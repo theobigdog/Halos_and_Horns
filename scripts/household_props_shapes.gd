@@ -158,7 +158,7 @@ static func mop_bucket(k: Dictionary) -> void:
 	for e: Array in [[-0.115, 0.055, 0.036], [-0.070, 0.085, 0.028], [-0.130, 0.005, 0.026], [0.105, 0.080, 0.032], [0.135, 0.040, 0.022], [0.060, 0.100, 0.022], [-0.030, 0.105, 0.018], [0.14, -0.02, 0.02]]:
 		K.turn(k, "water|soft", EK.at(e[0], 0.0, e[1]), [[float(e[2]), 0.0], [float(e[2]) * 0.92, float(e[2]) * 0.30], [float(e[2]) * 0.6, float(e[2]) * 0.52], [0.0, float(e[2]) * 0.60]], 10, Color(0.95, 0.97, 0.99), K.CARD + 0.2, 0.4)
 	var w := EK.at(0, 0.345, -0.115)
-	EK.rise(k, CASE, w * EK.at(0, 0.0, 0), EK.rr(0.30, 0.13, 0.02, 3), [[0.018, 0.0], [0.0, 0.10], [0.0, 0.125], [0.002, 0.128], [0.009, 0.128], [0.011, 0.124], [0.026, 0.0]], dark, EK.P, 0.35, {"cap": false, "bev": 0.0})
+	EK.rise(k, CASE, w * EK.at(0, 0.0, 0), EK.rr(0.30, 0.13, 0.02, 3), [[0.018, 0.0], [0.0, 0.10], [0.0, 0.125], [0.002, 0.128], [0.009, 0.128], [0.011, 0.124], [0.026, 0.0], [0.018, 0.0]], dark, EK.P, 0.35, {"cap": false, "bev": 0.0})
 	for i in 7:
 		EK.box(k, CASE, w * Vector3(-0.114 + i * 0.038, 0.030, 0), Vector3(0.016, 0.008, 0.095), 0.0, dark.lightened(0.1), EK.P, 0.3)
 	for s: float in [-1.0, 1.0]:
@@ -272,7 +272,7 @@ static func vacuum(k: Dictionary) -> void:
 	EK.put(k, CASE, EK.face(Vector3(0, 0.0835, 0.105), Y, -Z) * EK.turn(PI), EK.rr(0.17, 0.040, 0.012, 3), [[0.0, -0.004], [0.0, 0.002], [0.004, 0.004]], dark, EK.P, 0.9, {"bev": 0.0})
 	EK.words(k, CASE, EK.face(Vector3(0, 0.0880, 0.105), Y, -Z), "DIRT DEVOURER", 0.013, 0.15, EK.GOLD, EK.M, 0.7)
 	var nose := EK.face(Vector3(0, 0.047, 0.1735), Z)
-	EK.put(k, CASE, nose, EK.rr(0.120, 0.026, 0.012, 4), [[0.0, -0.012], [0.0, 0.002], [0.0025, 0.004], [0.006, 0.002]], K.CHROME, EK.M, 0.8, {"bev": 0.0})
+	EK.put(k, CASE, nose, EK.rr(0.120, 0.026, 0.012, 4), [[0.0, -0.012], [0.0, 0.002], [0.0025, 0.004], [0.006, 0.002]], K.CHROME, EK.M, 0.8, {"foot": true, "bev": 0.0})
 	EK.pane(k, "body|lit", nose * EK.at(0, 0, 0.0030), 0.100, 0.016, Color(1.0, 0.93, 0.70), 0.0, 0.10)
 	for s: float in [-1.0, 1.0]:
 		K.turn(k, CASE, Transform3D(Basis(Z, PI * 0.5 * -s), Vector3(s * 0.135, 0.036, -0.075)), [[0.0, -0.014], [0.030, -0.014], [0.036, -0.010], [0.036, 0.010], [0.030, 0.014], [0.014, 0.012], [0.0, 0.014]], 18, EK.BLACK, EK.R, 0.3)
@@ -394,7 +394,7 @@ static func _iron(k: Dictionary) -> void:
 	var hull := []
 	for e: Array in [[0.955, 0.0145], [0.950, 0.028], [0.915, 0.042], [0.82, 0.054], [0.64, 0.0615], [0.40, 0.064], [0.01, 0.0645]]:
 		hull.append(sole.call(e[0]).map(func(q: Array) -> Vector3: return Vector3(q[0].x + 0.004, e[1], q[0].y)))
-	K.skin(k, b, Transform3D(), hull, blue, EK.P, {"closed": true, "al": 0.8, "flip": true})
+	K.skin(k, b, Transform3D(), hull, blue, EK.P, {"closed": true, "al": 0.8})
 	EK.rise(k, b, EK.at(0.002, 0.0125, 0), sole.call(0.965), [[0.0, 0.0], [0.0, 0.003]], EK.GOLD, EK.M, 0.7, {"bev": 0.0})
 	K.bar(k, b, [Vector3(-0.052, 0.055, 0), Vector3(-0.050, 0.088, 0), Vector3(-0.026, 0.110, 0), Vector3(0.050, 0.114, 0), Vector3(0.074, 0.098, 0), Vector3(0.076, 0.055, 0)], 0.0125, EK.BLACK, EK.P, 0.55, 10, 4)
 	K.turn(k, b, EK.at(0.012, 0.060, 0), [[0.022, 0.0], [0.022, 0.008], [0.019, 0.011], [0.0, 0.012]], 18, K.CREAM, EK.P, 0.5)
@@ -422,7 +422,7 @@ static func fan(k: Dictionary) -> void:
 	var zf := 0.070      # (the middle of the blades)
 	K.turn(k, h, Transform3D(Basis(X, PI * 0.5), Vector3.ZERO), [[0.0, -0.118], [0.026, -0.114], [0.046, -0.098], [0.056, -0.070], [0.058, -0.020], [0.054, 0.012], [0.044, 0.022], [0.0, 0.022]], 24, mint, EK.P, 0.7)
 	K.turn(k, h, Transform3D(Basis(X, PI * 0.5), Vector3.ZERO), [[0.0575, -0.030], [0.0598, -0.028], [0.0592, -0.018], [0.0570, -0.016]], 24, K.CHROME, EK.M, 0.85)
-	K.turn(k, h, EK.at(0, -0.062, -0.02), [[0.018, -0.010], [0.021, 0.0], [0.024, 0.020]], 14, mint, EK.P, 0.6)
+	K.turn(k, h, EK.at(0, -0.062, -0.02), [[0.0, -0.010], [0.018, -0.010], [0.021, 0.0], [0.024, 0.020]], 14, mint, EK.P, 0.6)
 	K.bar(k, h, [Vector3(0, 0.05, -0.05), Vector3(0, 0.074, -0.05)], 0.006, K.CHROME, EK.M, 0.8, 8)
 	for f: float in [-1.0, 1.0]:      # (the guard: a rim in two halves, 28 bent wires each)
 		SW._round(S.bag(k, h), Transform3D(), EK.oval(0.222, 0.222, 32).map(func(p: Vector2) -> Vector3: return Vector3(p.x, p.y, zf + f * 0.0045)), 0.0045, 5, Color(0.80, 0.82, 0.85, 0.8), {"closed": true, "side": Z, "seed": EK.M})
@@ -435,7 +435,7 @@ static func fan(k: Dictionary) -> void:
 			S.pipe(k, h, pts, 0.0014, 3, Color(0.80, 0.82, 0.85, 0.7), [0, 0], {"seed": EK.M})
 		SW._round(S.bag(k, h), Transform3D(), EK.oval(0.125, 0.125, 24).map(func(p: Vector2) -> Vector3: return Vector3(p.x, p.y, zf + f * 0.0450)), 0.0018, 4, Color(0.80, 0.82, 0.85, 0.7), {"closed": true, "side": Z, "seed": EK.M})
 	var fr := Transform3D(Basis(), Vector3(0, 0, zf + 0.050))
-	EK.put(k, h, fr, EK.circle(0.034, 24), [[0.0, 0.0], [0.0, 0.004], [0.003, 0.007], [0.010, 0.008]], mint, EK.P, 0.7, {"bev": 0.0})
+	EK.put(k, h, fr, EK.circle(0.034, 24), [[0.0, 0.0], [0.0, 0.004], [0.003, 0.007], [0.010, 0.008]], mint, EK.P, 0.7, {"foot": true, "bev": 0.0})
 	EK.mark(k, h, fr * EK.at(0, 0, 0.0084), 0.036, EK.GOLD, EK.EMBER, EK.M, 0.8, 0.0012)
 	EK.piv(k, "blades", EK.at(0, 0.945, zf))
 	var bl := S.bag(k, "blades|live")

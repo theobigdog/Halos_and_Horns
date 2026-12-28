@@ -231,7 +231,7 @@ static func cart(k: Dictionary) -> void:
 	var rail := 1.660
 	K.bar(k, CASE, [Vector3(-w * 0.5 - 0.004, 0.205, 0), Vector3(-w * 0.5 - 0.006, 0.60, 0), Vector3(-w * 0.5 - 0.006, rail - 0.05, 0), Vector3(-w * 0.5 + 0.038, rail, 0), Vector3(w * 0.5 - 0.038, rail, 0), Vector3(w * 0.5 + 0.006, rail - 0.05, 0), Vector3(w * 0.5 + 0.006, 0.60, 0), Vector3(w * 0.5 + 0.004, 0.205, 0)],
 			0.0115, steel, EK.M, 0.9, 10, 5)
-	EK.rise(k, CASE, EK.at(0, 0.560, 0), EK.rr(w + 0.022, d + 0.022, 0.080, 6), [[0.004, 0.0], [0.0, 0.004], [0.0, 0.022], [0.004, 0.026], [0.012, 0.026], [0.014, 0.022], [0.014, 0.004]], SEA, EK.R, 0.4, {"cap": false, "bev": 0.0})
+	EK.rise(k, CASE, EK.at(0, 0.560, 0), EK.rr(w + 0.022, d + 0.022, 0.080, 6), [[0.004, 0.0], [0.0, 0.004], [0.0, 0.022], [0.004, 0.026], [0.012, 0.026], [0.014, 0.022], [0.014, 0.004], [0.004, 0.0]], SEA, EK.R, 0.4, {"cap": false, "bev": 0.0})
 	EK.put(k, CASE, EK.at(0, 0.405, d * 0.5 + 0.004), EK.rr(0.210, 0.086, 0.008, 3), [[0.0, -0.002], [0.0, 0.0012], [0.001, 0.002]], WHITE, EK.P, 0.4, {"foot": true, "bev": 0.0})
 	EK.words(k, CASE, EK.at(0, 0.418, d * 0.5 + 0.0064), "THOU SHALT NOT", 0.017, 0.19, SEA.darkened(0.2), EK.P, 0.4)
 	EK.words(k, CASE, EK.at(0, 0.390, d * 0.5 + 0.0064), "RIDE IN THE CART", 0.015, 0.19, SEA.darkened(0.2), EK.P, 0.4)
@@ -324,18 +324,18 @@ static func detergent(k: Dictionary) -> void:
 	var b := "jug|case"
 	# the jug: a rounded body, a shoulder that runs up to the neck on the left, a grip on the right with room for a hand
 	var rows := []
-	for e: Array in [[0.0, 0.124, 0.074, 0.0], [0.004, 0.134, 0.084, 0.0], [0.014, 0.140, 0.090, 0.0], [0.040, 0.140, 0.090, 0.0], [0.055, 0.137, 0.087, 0.0], [0.200, 0.137, 0.087, 0.0], [0.215, 0.140, 0.090, 0.0], [0.232, 0.139, 0.089, 0.0], [0.262, 0.114, 0.084, -0.020],
-			[0.292, 0.080, 0.070, -0.046], [0.318, 0.054, 0.054, -0.062], [0.336, 0.043, 0.043, -0.066], [0.350, 0.041, 0.041, -0.066]]:
-		rows.append(K.ring(1.0, 32).map(func(p: Vector2) -> Vector3: return Vector3(signf(p.x) * pow(absf(p.x), 0.62) * float(e[1]) + float(e[3]), e[0], signf(p.y) * pow(absf(p.y), 0.62) * float(e[2]))))
+	for e: Array in [[0.0, 0.124, 0.074, 0.0, 0.36], [0.004, 0.134, 0.084, 0.0, 0.36], [0.014, 0.140, 0.090, 0.0, 0.36], [0.040, 0.140, 0.090, 0.0, 0.36], [0.055, 0.137, 0.087, 0.0, 0.36], [0.200, 0.137, 0.087, 0.0, 0.36], [0.215, 0.140, 0.090, 0.0, 0.36], [0.232, 0.139, 0.089, 0.0, 0.40], [0.262, 0.114, 0.084, -0.020, 0.55],
+			[0.292, 0.080, 0.070, -0.046, 0.75], [0.318, 0.054, 0.054, -0.062, 0.92], [0.336, 0.043, 0.043, -0.066, 1.0], [0.350, 0.041, 0.041, -0.066, 1.0]]:      # (e[4]: how round it is there, 1 a circle)
+		rows.append(K.ring(1.0, 32).map(func(p: Vector2) -> Vector3: return Vector3(signf(p.x) * pow(absf(p.x), e[4]) * float(e[1]) + float(e[3]), e[0], signf(p.y) * pow(absf(p.y), e[4]) * float(e[2]))))
 	K.skin(k, b, Transform3D(), rows, violet, EK.P, {"closed": true, "flip": true, "al": 0.45})
-	EK.rise(k, b, Transform3D(), K.ring(1.0, 32).map(func(p: Vector2) -> Array: return [Vector2(signf(p.x) * pow(absf(p.x), 0.62) * 0.124, signf(p.y) * pow(absf(p.y), 0.62) * 0.074), p, p]), [[0.0, 0.0002], [0.0, 0.0006]], violet, EK.P, 0.3, {"bev": 0.0})
+	EK.rise(k, b, Transform3D(), K.ring(1.0, 32).map(func(p: Vector2) -> Array: return [Vector2(signf(p.x) * pow(absf(p.x), 0.36) * 0.124, signf(p.y) * pow(absf(p.y), 0.36) * 0.074), p, p]), [[0.0, 0.0002], [0.0, 0.0006]], violet, EK.P, 0.3, {"bev": 0.0})
 	K.loft(k, b, Transform3D(), S.bend([Vector3(-0.040, 0.326, 0), Vector3(0.030, 0.338, 0), Vector3(0.094, 0.318, 0), Vector3(0.118, 0.272, 0), Vector3(0.116, 0.222, 0)], 4), K.ring(0.0175, 12, 1.25), violet, EK.P, {"side": Vector3(0, 1, 0), "al": 0.45, "ends": [0, 0]})
 	for f: float in [1.0, -1.0]:
 		var xf := EK.face(Vector3(0, 0.127, f * 0.0872), Z * f)
-		EK.put(k, b, xf, EK.rr(0.210, 0.128, 0.014, 4), [[0.0, -0.001], [0.0, 0.0008]], K.CREAM, EK.P, 0.35, {"bev": 0.0})
-		EK.put(k, b, xf * EK.at(0, 0.022, 0.0008), EK.poly(EK.oval(0.094, 0.034, 28)), [[0.0, 0.0], [0.0, 0.0006]], violet, EK.P, 0.35, {"bev": 0.0})
+		EK.put(k, b, xf, EK.rr(0.192, 0.128, 0.014, 4), [[0.0, -0.0045], [0.0, 0.0008]], K.CREAM, EK.P, 0.35, {"bev": 0.0})
+		EK.put(k, b, xf * EK.at(0, 0.022, 0.0008), EK.poly(EK.oval(0.088, 0.034, 28)), [[0.0, 0.0], [0.0, 0.0006]], violet, EK.P, 0.35, {"bev": 0.0})
 		EK.words(k, b, xf * EK.at(0, 0.022, 0.0018), "PURGATORY", 0.022, 0.158, EK.GOLD, EK.P, 0.4)
-		EK.words(k, b, xf * EK.at(0, -0.026, 0.0012), "GETS EVERYTHING OUT", 0.0115, 0.18, violet.darkened(0.3), EK.P, 0.35)
+		EK.words(k, b, xf * EK.at(0, -0.026, 0.0012), "GETS EVERYTHING OUT", 0.0115, 0.172, violet.darkened(0.3), EK.P, 0.35)
 		EK.words(k, b, xf * EK.at(0, -0.045, 0.0012), "EVENTUALLY", 0.0095, 0.18, violet.darkened(0.3), EK.P, 0.35)
 	K.turn(k, b, EK.at(-0.066, 0.350, 0), [[0.036, 0.0], [0.036, 0.022], [0.031, 0.024], [0.029, 0.004], [0.0, 0.003]], 20, violet.darkened(0.25), EK.P, 0.4)
 	EK.piv(k, "cap", EK.at(-0.066, 0.352, 0))
@@ -451,7 +451,7 @@ static func change(k: Dictionary) -> void:
 	EK.flat(k, CASE, tr * EK.at(0, 0.030, 0.0018), 0.300, 0.190, EK.SOOT, EK.P, 0.2)
 	EK.put(k, CASE, tr * EK.at(0, 0.108, 0.0), EK.rr(0.120, 0.034, 0.008, 3), [[0.0, 0.0], [0.0, 0.026], [0.004, 0.030]], K.CHROME, EK.M, 0.7, {"bev": 0.0})
 	var cup := []
-	for e: Array in [[0.0, 0.138, 0.016], [-0.006, 0.150, 0.080], [0.012, 0.156, 0.092], [0.050, 0.158, 0.096], [0.052, 0.154, 0.092], [0.010, 0.150, 0.086], [0.004, 0.140, 0.070], [0.004, 0.006, 0.004]]:
+	for e: Array in [[-0.004, 0.006, 0.004], [-0.007, 0.138, 0.060], [-0.004, 0.150, 0.080], [0.012, 0.156, 0.092], [0.049, 0.158, 0.096], [0.0530, 0.156, 0.094], [0.049, 0.154, 0.092], [0.010, 0.150, 0.086], [0.004, 0.140, 0.070], [0.004, 0.006, 0.004]]:
 		var line := []
 		for i in 17:
 			var a := PI * i / 16.0
@@ -556,7 +556,7 @@ static func vending(k: Dictionary) -> void:
 static func sock_jar(k: Dictionary) -> void:
 	var r := 0.152
 	# the jar: thick glass, inside and out, a rolled rim; a paper label tied on with string
-	K.turn(k, GLASS, Transform3D(), [[r - 0.022, 0.0005], [r - 0.006, 0.004], [r, 0.018], [r, 0.330], [r - 0.006, 0.366], [r - 0.026, 0.396], [r - 0.034, 0.412], [r - 0.034, 0.432], [r - 0.026, 0.438], [r - 0.024, 0.446], [r - 0.032, 0.452], [r - 0.042, 0.448], [r - 0.044, 0.430]], 40, Color(0.74, 0.86, 0.88), 0.0, 0.10)
+	K.turn(k, GLASS, Transform3D(), [[r - 0.022, 0.0005], [r - 0.006, 0.004], [r, 0.018], [r, 0.330], [r - 0.006, 0.366], [r - 0.026, 0.396], [r - 0.034, 0.412], [r - 0.034, 0.432], [r - 0.026, 0.438], [r - 0.024, 0.446], [r - 0.032, 0.452], [r - 0.042, 0.448], [r - 0.044, 0.430], [r - 0.040, 0.408], [r - 0.032, 0.392], [r - 0.012, 0.362], [r - 0.006, 0.330], [r - 0.006, 0.020], [r - 0.012, 0.008], [r - 0.030, 0.005], [0.0, 0.005]], 40, Color(0.74, 0.86, 0.88), 0.0, 0.10)
 	K.turn(k, CASE, Transform3D(), [[0.0, 0.0], [r - 0.024, 0.0], [r - 0.022, 0.002]], 32, Color(0.62, 0.72, 0.74), EK.P, 0.8)
 	var lab := []
 	for y: float in [0.262, 0.128]:
@@ -584,7 +584,7 @@ static func sock_jar(k: Dictionary) -> void:
 	for i in 21:      # (rolled up, three rings of seven, room in the middle for somebody)
 		var lay := i / 7
 		var a := TAU * (i % 7) / 7.0 + lay * 0.45
-		var at := Vector3(cos(a) * 0.096, 0.052 + lay * 0.080, sin(a) * 0.096)
+		var at := Vector3(cos(a) * 0.092, 0.054 + lay * 0.080, sin(a) * 0.092)
 		K.crumple(k, "socks|soft", Transform3D(Basis(Vector3(sin(i * 2.0), 0.6, cos(i * 3.0)).normalized(), i * 1.9), at), 0.046, 0.042, cols[(i * 3) % 8], float(kinds[(i * 5) % 8]) + fposmod(0.13 + i * 0.17, 0.9), {"round": true, "n": 12, "rings": 4, "rough": 0.11, "pat": 0.018, "al": 0.5})
 	# the puppet: a striped sock on nobody's hand, button eyes, a red mouth, two knots for horns
 	EK.piv(k, "puppet", EK.at(0, 0.0, 0))
