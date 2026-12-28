@@ -486,6 +486,8 @@ const OF := {
 	"lava_tube_e": "SwampPieces",
 	"lava_tube_n": "SwampPieces",
 	"picker_shack": "SwampPieces",
+	"blanket": "Blankets",
+	"sticker": "Stickers",
 }
 
 const SCALABLE := {
@@ -867,4 +869,6 @@ const SCALABLE := {
 	"backbone_road_west": true,
 	"backbone_road_east": true,
 	"backbone_road_skull": true,
+	"blanket": true,
+	"sticker": true,
 }

@@ -85,6 +85,7 @@ const POWER_BELL := ["Brass", "Steel", "Red enamel", "Black"]
 # What the Color row tints, for the kinds that take a "color" (editor.gd's _make_node: Models.tint, Playground.paint,
 # Rides.recolor, Disco.recolor). Every other building kind has no Color row.
 const COLOR_LABELS := {
+	"sticker": "Color",   # (its paper: Dec 27)
 	"curb": "Concrete color", "curb_corner": "Concrete color", "curb_post": "Concrete color", "curb_inner": "Concrete color",
 	# playground.gd PARTS: what takes the colour in each
 	"picnic_table": "Wood stain",
@@ -125,6 +126,8 @@ static func names(kind: String) -> Array:
 	var HB := _HB()
 	if HB.HolyLights.StreetLamps.has(kind):   # (Dec 22)
 		return HB.HolyLights.StreetLamps.LOOKS
+	if kind in HB.PLANTS and HB.Plants.FloraGarden.FlowerColors.has(kind):   # (its flowers' colors: Dec 27)
+		return HB.Plants.FloraGarden.FlowerColors.names(kind)
 	if kind in HB.PLANTS or kind in HB.SmallThings.KINDS or kind in HB.HOOKS or kind in HB.HOLY_LIGHTS:
 		return []   # (built the same whatever the look)
 	if kind in HB.PowerTriggers.KINDS:
@@ -207,6 +210,10 @@ static func names(kind: String) -> Array:
 		return HB.ChoirPieces.looks(kind)
 	if HB.LostPieces.has(kind):   # (Dec 26)
 		return HB.LostPieces.looks(kind)
+	if HB.Blankets.has(kind):   # (Dec 27)
+		return HB.Blankets.looks(kind)
+	if HB.Stickers.has(kind):
+		return HB.Stickers.looks(kind)
 	return FALLBACK
 
 

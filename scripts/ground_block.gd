@@ -132,11 +132,14 @@ const TILES := {"marble": ["White", "Cream", "Black", "Green", "Rose", "Black an
 
 
 static func styles(kind: String) -> Array:
+	if kind == "flowerbed":   # (its flowers' colors: Dec 27)
+		return FlowerColors.names(kind)
 	return PrivacyFence.styles() if kind == PrivacyFence.KIND else TILES.get(kind, [])
 
 
 # Grass is one kind with a slider now (key "grow": grass_growth.gd). The two older kinds stay in KINDS so that old maps load
 # and look as they did, but Creative no longer offers them; a piece with "grow" is drawn by the slider whichever it was.
+const FlowerColors = preload("res://scripts/flower_colors.gd")
 const GrassGrowth = preload("res://scripts/grass_growth.gd")
 const Outline = preload("res://scripts/ground_outline.gd")   # (round corners, a side cropped off: Dec 22)
 const GRASSES := ["grass", "grass_messy", "grass_meadow"]
@@ -153,6 +156,8 @@ static func grow_of(p: Dictionary) -> int:
 
 # What a piece's kind has more than one of: a tile's stone, or how far its grass has grown (-1: drawn as ever).
 static func _variant_of(p: Dictionary, kind: String) -> int:
+	if kind == "flowerbed":
+		return clampi(int(p["style"]), 0, styles(kind).size() - 1) if int(p.get("style", 0)) > 0 else -1
 	if TILES.has(kind) or kind == PrivacyFence.KIND:
 		return clampi(int(p.get("style", 0)), 0, styles(kind).size() - 1)
 	return clampi(int(p["grow"]), 0, GrassGrowth.KEMPT) if kind in GRASSES and p.has("grow") else -1   # (p may lack "type" here)
@@ -2756,7 +2761,7 @@ static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0, variant 
 		if variant >= 0:
 			if TILES.has(kind):
 				m.set_shader_parameter("stone_look", variant)
-			else:
+			elif kind != "flowerbed":
 				m.set_shader_parameter("grow", GrassGrowth.shade(variant))
 		if ai_textures and q != 0 and AI.has(kind):
 			var ai: Array = AI[kind]
@@ -2980,11 +2985,11 @@ static func _get_extras(kind: String, sz: Vector3, q: int, variant := -1, color 
 	if not _extras.has(key):
 		while _extras.size() >= EDGES_KEPT:   # (the slider dragged up and down, a block pulled about)
 			_extras.erase(_extras.keys()[0])
-		_extras[key] = _build_extras(kind, sz, q) if variant < 0 else GrassGrowth.extras(variant, sz, q)
+		_extras[key] = _build_extras(kind, sz, q, variant) if variant < 0 or kind == "flowerbed" else GrassGrowth.extras(variant, sz, q)
 	return _extras[key]
 
 
-static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
+static func _build_extras(kind: String, sz: Vector3, q: int, variant := -1) -> Array:
 	var out := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s|%.2f|%.2f|%.2f" % [kind, sz.x, sz.y, sz.z])
@@ -3170,7 +3175,7 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 		"flowerbed":
 			var edge := 0.08
 			_timber_edging(out, sz, edge)
-			_plants(out, sz, rng, edge + 0.04, clampi(int(area / 8.0), 0, 3), clampi(int(area * 4.0), 3, 52), q)
+			_plants(out, sz, rng, edge + 0.04, clampi(int(area / 8.0), 0, 3), clampi(int(area * 4.0), 3, 52), q, FlowerColors.pick(kind, variant))
 	return out
 
 
@@ -3335,7 +3340,7 @@ static func _timber_edging(out: Array, sz: Vector3, w: float) -> void:
 
 
 # Shrubs and flower clusters scattered on the bed (kept off the edging and off each other).
-static func _plants(out: Array, sz: Vector3, rng: RandomNumberGenerator, margin: float, shrubs: int, flowers: int, q: int) -> void:
+static func _plants(out: Array, sz: Vector3, rng: RandomNumberGenerator, margin: float, shrubs: int, flowers: int, q: int, pick := []) -> void:
 	var top := sz.y
 	var hx := sz.x / 2.0 - margin
 	var hz := sz.z / 2.0 - margin
@@ -3366,6 +3371,8 @@ static func _plants(out: Array, sz: Vector3, rng: RandomNumberGenerator, margin:
 		# coloured beads on it)
 		var kind: String = Flora.BED[rng.randi() % Flora.BED.size()]
 		var pc: Color = petals[rng.randi() % petals.size()]
+		if not pick.is_empty():
+			pc = pick[i % pick.size()]
 		if not beds.has(kind):
 			beds[kind] = [[], []]
 		var heads := rng.randi_range(4, 7) if q >= 1 else 3

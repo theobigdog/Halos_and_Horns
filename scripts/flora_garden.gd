@@ -13,6 +13,7 @@
 extends RefCounted
 
 const Flora = preload("res://scripts/flora.gd")
+const FlowerColors = preload("res://scripts/flower_colors.gd")
 const KP = preload("res://scripts/kitchen_parts.gd")
 const Potting = preload("res://scripts/potting.gd")
 
@@ -37,9 +38,9 @@ const GROWING := {
 }
 # Potted and cut flowers are props (PropLib merges these, as it does EvilFlora.TYPES).
 const TYPES := {
-	"flower_pot_geraniums": {"shape": "cylinder", "radius": 0.2, "height": 0.5, "label": "Potted geraniums", "hp": 45, "speed": 7.0, "mass": 0.6, "cat": "Village & nature"},
-	"flower_vase_roses": {"shape": "cylinder", "radius": 0.15, "height": 0.62, "label": "Vase of roses", "hp": 40, "speed": 7.2, "mass": 0.5, "cat": "Village & nature"},
-	"flower_bucket_tulips": {"shape": "cylinder", "radius": 0.19, "height": 0.6, "label": "Bucket of tulips", "hp": 45, "speed": 7.0, "mass": 0.6, "cat": "Village & nature"},
+	"flower_pot_geraniums": {"shape": "cylinder", "radius": 0.2, "height": 0.5, "label": "Potted geraniums", "tint": true, "hp": 45, "speed": 7.0, "mass": 0.6, "cat": "Village & nature"},
+	"flower_vase_roses": {"shape": "cylinder", "radius": 0.15, "height": 0.62, "label": "Vase of roses", "tint": true, "hp": 40, "speed": 7.2, "mass": 0.5, "cat": "Village & nature"},
+	"flower_bucket_tulips": {"shape": "cylinder", "radius": 0.19, "height": 0.6, "label": "Bucket of tulips", "tint": true, "hp": 45, "speed": 7.0, "mass": 0.6, "cat": "Village & nature"},
 }
 
 const LEAF := Color(0.2, 0.38, 0.14)
@@ -50,15 +51,16 @@ const PAINT := Color(0.9, 0.9, 0.86)
 static var sun_necks := []   # the sunflowers' necks, where each head turns (filled as their mesh is built)
 
 
-static func make(kind: String, root: Node3D) -> bool:
+# (`look`: which of its colors: flower_colors.gd, Dec 27)
+static func make(kind: String, root: Node3D, look := 0) -> bool:
 	if kind in ["bush", "bush_flowering"]:   # (plants.gd asks here before classic_props)
-		_garden_bush(root, kind == "bush_flowering")
+		_garden_bush(root, kind == "bush_flowering", look)
 		return true
 	if not GROWING.has(kind) and not TYPES.has(kind):
 		return false
 	var mi := MeshInstance3D.new()
 	mi.name = "Plant"
-	mi.mesh = mesh(kind)
+	mi.mesh = mesh(kind, look)
 	mi.material_override = Flora.sun_material(sun_necks) if kind == "flowers_sunflowers" else Flora.material()
 	root.add_child(mi)
 	if kind == "flower_pot_geraniums":   # (its pot and the bucket, with their soil: potting.gd, Dec 20)
@@ -68,12 +70,13 @@ static func make(kind: String, root: Node3D) -> bool:
 	return true
 
 
-static func mesh(kind: String) -> ArrayMesh:
+static func mesh(kind: String, look := 0) -> ArrayMesh:
 	var me: GDScript = load("res://scripts/flora_garden.gd")
-	return Flora.cached(kind, func(b: Flora.Bag) -> void:
+	var pick := FlowerColors.pick(kind, look)
+	return Flora.cached(FlowerColors.key(kind, look), func(b: Flora.Bag) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(kind)
-		me.call("_" + kind, b, rng))
+		me.call("_" + kind, b, rng, pick))
 
 
 # ---------------------------------------------------------------- kit
@@ -225,7 +228,7 @@ static func cup(b: Flora.Bag, at: Vector3, face: Vector3, s: float, col: Color, 
 
 # Climbing roses on a white trellis (1.3 x 2.1 m, 12 cm deep): two posts, rails and slats in a grid, canes winding up
 # through it, leaves all over, roses thickest at the top.
-static func _flowers_roses_climbing(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_roses_climbing(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var W := 1.2
 	var H := 2.05
 	b.sway = 0.0
@@ -272,7 +275,7 @@ static func _flowers_roses_climbing(b: Flora.Bag, rng: RandomNumberGenerator) ->
 				tips.append(q)
 		tips.append(pts[-1])
 	var cols := [Color(0.82, 0.08, 0.16), Color(0.92, 0.42, 0.55), Color(0.95, 0.75, 0.78)]
-	var col: Color = cols[0]
+	var col: Color = cols[0] if pick.is_empty() else pick[0]
 	for i in tips.size():
 		var q: Vector3 = tips[i]
 		b.sway = 0.3
@@ -286,9 +289,11 @@ static func _flowers_roses_climbing(b: Flora.Bag, rng: RandomNumberGenerator) ->
 
 
 # A rose bush in bloom: canes arching out of the ground, leaves along them, roses and buds at their ends.
-static func _flowers_rose_bush(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_rose_bush(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var cols := [Color(0.85, 0.1, 0.14), Color(0.96, 0.55, 0.62), Color(0.98, 0.82, 0.3), Color(0.98, 0.95, 0.9)]
 	var col: Color = cols[rng.randi() % 2]
+	if not pick.is_empty():
+		col = pick[0]
 	for c in 14:
 		var a := c * 2.4 + rng.randf_range(-0.3, 0.3)
 		var d := Vector3(cos(a), 0, sin(a))
@@ -331,20 +336,20 @@ const ROSE_COLOURS := {"red": Color(0.74, 0.03, 0.09), "pink": Color(0.95, 0.52,
 		"yellow": Color(0.99, 0.8, 0.22)}
 
 
-static func _flowers_roses_red(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	_roses(b, rng, ROSE_COLOURS["red"])
+static func _flowers_roses_red(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
+	_roses(b, rng, ROSE_COLOURS["red"] if pick.is_empty() else pick[0])
 
 
-static func _flowers_roses_pink(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	_roses(b, rng, ROSE_COLOURS["pink"])
+static func _flowers_roses_pink(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
+	_roses(b, rng, ROSE_COLOURS["pink"] if pick.is_empty() else pick[0])
 
 
-static func _flowers_roses_white(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	_roses(b, rng, ROSE_COLOURS["white"])
+static func _flowers_roses_white(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
+	_roses(b, rng, ROSE_COLOURS["white"] if pick.is_empty() else pick[0])
 
 
-static func _flowers_roses_yellow(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	_roses(b, rng, ROSE_COLOURS["yellow"])
+static func _flowers_roses_yellow(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
+	_roses(b, rng, ROSE_COLOURS["yellow"] if pick.is_empty() else pick[0])
 
 
 static func _roses(b: Flora.Bag, rng: RandomNumberGenerator, col: Color) -> void:
@@ -416,7 +421,7 @@ static func _arch_point(u: float, sx: float) -> Vector3:
 	return Vector3(sx * ARCH_X * cos(th), ARCH_Y + ARCH_X * sin(th), 0)
 
 
-static func _flowers_rose_arch(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_rose_arch(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	b.sway = 0.0
 	var paint := PAINT
 	for sx: float in [-1.0, 1.0]:
@@ -440,7 +445,7 @@ static func _flowers_rose_arch(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 		var p := Vector3(ARCH_X * cos(th), ARCH_Y + ARCH_X * sin(th), 0)
 		box(b, p - Vector3(0, 0, ARCH_Z - 0.03), p + Vector3(0, 0, ARCH_Z - 0.03), 0.028, 0.028, paint.darkened(0.03), 31, Vector3(cos(th), sin(th), 0))
 	# canes: three up each side, winding in and out of the rungs, the longest reaching past the crown
-	var col: Color = (ROSE_COLOURS["pink"] as Color).lerp(ROSE_COLOURS["red"], 0.35)
+	var col: Color = (ROSE_COLOURS["pink"] as Color).lerp(ROSE_COLOURS["red"], 0.35) if pick.is_empty() else pick[0]
 	var tips := []
 	for sx: float in [-1.0, 1.0]:
 		for c in 4:
@@ -489,8 +494,9 @@ static func _flowers_rose_arch(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 
 
 # Wildflowers: a clump of meadow grasses with poppies, cornflowers, ox-eye daisies, buttercups and cow parsley in it.
-static func _flowers_wild(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_wild(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var grass := Color(0.3, 0.48, 0.16)
+	var pc: Array = [Color(0.92, 0.12, 0.06), Color(0.2, 0.32, 0.85), Color(0.35, 0.5, 1.0), Color(0.98, 0.97, 0.94), Color(1.0, 0.86, 0.1)] if pick.is_empty() else pick
 	for i in 150:
 		var a := i * 2.4
 		var r := 0.42 * sqrt(i / 150.0)
@@ -518,18 +524,18 @@ static func _flowers_wild(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		var face := (Vector3.UP + d * 0.5 + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))).normalized()
 		match kind:
 			"poppy":
-				cup(b, top, face, rng.randf_range(0.035, 0.045), Color(0.92, 0.12, 0.06), Color(0.15, 0.04, 0.04), 4, 0.45)
+				cup(b, top, face, rng.randf_range(0.035, 0.045), pc[0], Color(0.15, 0.04, 0.04), 4, 0.45)
 			"corn":   # a cornflower: a ring of ragged blue florets round a darker heart
 				var f: Array = _frame(face)
 				for k in 9:
 					var ka := TAU * k / 9.0
 					var kd: Vector3 = f[1] * cos(ka) + f[2] * sin(ka)
-					b.leaf(top, (kd + face * 0.35).normalized(), face, 0.028, 0.016, 3, Color(0.2, 0.32, 0.85), Color(0.35, 0.5, 1.0), 1, 0.2)
+					b.leaf(top, (kd + face * 0.35).normalized(), face, 0.028, 0.016, 3, pc[1], pc[2], 1, 0.2)
 				b.ball(top, Vector3(0.008, 0.006, 0.008), Color(0.18, 0.12, 0.45), 6, 3, 6)
 			"daisy":
-				Flora.daisy(b, top, face, rng.randf_range(0.03, 0.038), Color(0.98, 0.97, 0.94), 14)
+				Flora.daisy(b, top, face, rng.randf_range(0.03, 0.038), pc[3], 14)
 			"butter":
-				cup(b, top, face, 0.017, Color(1.0, 0.86, 0.1), Color(0.95, 0.72, 0.05), 5, 0.5, Color(0.9, 0.75, 0.2))
+				cup(b, top, face, 0.017, pc[4], Color(0.95, 0.72, 0.05) if pick.is_empty() else (pc[4] as Color).darkened(0.12), 5, 0.5, Color(0.9, 0.75, 0.2))
 			"parsley":   # cow parsley: an umbrella of little white heads
 				var f: Array = _frame(Vector3.UP)
 				for k in 8:
@@ -543,7 +549,7 @@ static func _flowers_wild(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 
 
 # Lavender: a mound of narrow grey-green leaves, and a crowd of stalks, each with its spike of purple florets.
-static func _flowers_lavender(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_lavender(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var leaf := Color(0.4, 0.5, 0.35)
 	for i in 320:
 		var a := i * 2.4
@@ -562,7 +568,7 @@ static func _flowers_lavender(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.tube([base, base.lerp(top, 0.55) + Vector3(0, 0.02, 0), top], [0.0024, 0.002, 0.0017], leaf.darkened(0.1), 3, 6)
 		var dir := (top - base.lerp(top, 0.55)).normalized()
 		var spike := rng.randf_range(0.075, 0.11)
-		var col := Color(0.5, 0.38, 0.76).lerp(Color(0.62, 0.46, 0.85), rng.randf())
+		var col := (Color(0.5, 0.38, 0.76) if pick.is_empty() else pick[0] as Color).lerp(Color(0.62, 0.46, 0.85) if pick.is_empty() else pick[1], rng.randf())
 		var side := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized()
 		for e in 2:   # two crossed cards: the shader draws the whorls of florets
 			var out := side.rotated(dir, PI * 0.5 * e)
@@ -570,7 +576,7 @@ static func _flowers_lavender(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 
 
 # Sunflowers: four stalks, two of them head high, with broad rough leaves and great heads turned to the sun.
-static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var stalk := Color(0.32, 0.46, 0.16)
 	var spots := [[Vector3(0.0, 0, 0.0), 1.95], [Vector3(0.16, 0, -0.12), 1.7], [Vector3(-0.17, 0, -0.06), 1.55], [Vector3(0.05, 0, 0.18), 1.25]]
 	for s_i in spots.size():
@@ -617,8 +623,8 @@ static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator) -> voi
 			for k in n:
 				var a := TAU * (k + 0.5 * ring) / n
 				var d: Vector3 = f[1] * cos(a) + f[2] * sin(a)
-				var y := Color(1.0, 0.76, 0.08).lerp(Color(1.0, 0.85, 0.2), fposmod(k * 0.37, 1.0))
-				b.leaf(c + d * r * 0.88 - face * 0.004 * ring, (d + face * (0.18 - 0.12 * ring)).normalized(), face, r * rng.randf_range(0.62, 0.78), r * 0.24, 27, y.darkened(0.15), y, 2, rng.randf_range(0.1, 0.5) + 0.15 * ring)
+				var y := (Color(1.0, 0.76, 0.08) if pick.is_empty() else pick[0] as Color).lerp(Color(1.0, 0.85, 0.2) if pick.is_empty() else pick[1], fposmod(k * 0.37, 1.0))
+				b.leaf(c + d * r * 0.88 - face * 0.004 * ring, (d + face * (0.18 - 0.12 * ring)).normalized(), face, r * rng.randf_range(0.62, 0.78), r * 0.24, 27, y.darkened(0.15) if pick.is_empty() else pick[2], y, 2, rng.randf_range(0.1, 0.5) + 0.15 * ring)
 		# the disc: a low dome the shader fills with florets
 		var mid := b.put(c + face * 0.012, face, Color.WHITE, Vector2(50.5, 0.5), b.sway)
 		var ring_ids := []
@@ -635,8 +641,10 @@ static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator) -> voi
 
 
 # Hollyhocks: five tall spikes, round leaves at their feet, open cups up the stems, buds at the top.
-static func _flowers_hollyhocks(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_hollyhocks(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var cols := [Color(0.95, 0.5, 0.68), Color(0.97, 0.95, 0.92), Color(0.45, 0.05, 0.16), Color(0.98, 0.7, 0.5), Color(0.98, 0.88, 0.45)]
+	for i in (0 if pick.is_empty() else 5):
+		cols[i] = (pick[i % pick.size()] as Color).lightened(0.05 * (i % 3) - 0.04)
 	for i in 26:   # the leaves at the foot: big, round, rough
 		var a := i * 2.4
 		var d := Vector3(cos(a), 0, sin(a))
@@ -672,7 +680,7 @@ static func _flowers_hollyhocks(b: Flora.Bag, rng: RandomNumberGenerator) -> voi
 
 # A round flower bed: a low mound of dark soil inside a ring of stones; tulips in the middle, pansies, marigolds and
 # bells round them, and a ruff of greenery at the stones.
-static func _flowers_bed_round(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flowers_bed_round(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var R := 0.78
 	b.sway = 0.0
 	disc(b, Vector3(0, 0.0, 0), R, 0.08, Color(0.32, 0.22, 0.15), 32, 28)
@@ -700,6 +708,8 @@ static func _flowers_bed_round(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 	var green := Color(0.23, 0.44, 0.24)
 	var tulip_cols := [Color(0.85, 0.08, 0.12), Color(0.98, 0.75, 0.1), Color(0.95, 0.4, 0.58)]
 	var tc: Color = tulip_cols[rng.randi() % 3]
+	if not pick.is_empty():
+		tc = pick[0]
 	for i in 9:   # tulips in the middle
 		var a := i * 2.4
 		var r := 0.17 * sqrt((i + 0.3) / 9.0)
@@ -711,6 +721,8 @@ static func _flowers_bed_round(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 		Flora.tulip(b, top, Vector3(cos(a) * 0.15, 1, sin(a) * 0.15), 0.075, tc.lightened(rng.randf_range(-0.05, 0.08)), rng.randf_range(0.1, 0.5), true)
 	var kinds := ["pansy", "marigold", "bell", "pansy", "marigold"]
 	var kc := [Color(0.62, 0.4, 0.9), Color(1.0, 0.65, 0.15), Color(0.5, 0.55, 0.98), Color(0.98, 0.9, 0.4), Color(0.95, 0.35, 0.25)]
+	for i in (0 if pick.is_empty() else 5):
+		kc[i] = pick[i + 1]
 	b.sway = 0.0
 	for i in 26:   # a ring of bedding plants (the beds' own meshes, so they match the flowerbed blocks)
 		var a := TAU * i / 26.0 + 0.1
@@ -731,7 +743,7 @@ static func _flowers_bed_round(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 # smaller, and twice the shoots at two thirds the size, each rooted inside its clump (ClassicProps "spray"), so the
 # mound reads as dense small leaves growing out of it rather than big leaves standing off it. Stems reach up into
 # every clump. (Footprint and collision as before: plants.gd SPECS.)
-static func _garden_bush(root: Node3D, flowering: bool) -> void:
+static func _garden_bush(root: Node3D, flowering: bool, look := 0) -> void:
 	var CP: GDScript = load("res://scripts/classic_props.gd")
 	var key := "bush_gf" if flowering else "bush_g"   # (a "bush" key: _foliage draws its shoots with flora.gd)
 	var k := 0.85 if flowering else 1.0
@@ -749,7 +761,8 @@ static func _garden_bush(root: Node3D, flowering: bool) -> void:
 	CP._add(root, parts[1], CP._vmat("wood", 0.9))
 	CP._foliage(root, key, spots, 1050 if not flowering else 850, 0.2 * k, [Color(0.17, 0.36, 0.1), Color(0.13, 0.29, 0.08), Color(0.22, 0.42, 0.12), Color(0.3, 0.5, 0.15), Color(0.4, 0.58, 0.2)], 21 if flowering else 17, "spray")
 	if flowering:
-		CP._foliage(root, key + "_bloom", spots, 150, 0.048, [Color(1.0, 0.62, 0.78), Color(1.0, 0.95, 0.96), Color(0.98, 0.45, 0.62)], 33, "blossom")
+		var pick := FlowerColors.pick("bush_flowering", look)
+		CP._foliage(root, key + "_bloom" + ("" if pick.is_empty() else "=%d" % look), spots, 150, 0.048, [Color(1.0, 0.62, 0.78), Color(1.0, 0.95, 0.96), Color(0.98, 0.45, 0.62)] if pick.is_empty() else pick, 33, "blossom")
 
 
 # ---------------------------------------------------------------- props
@@ -781,7 +794,7 @@ static func _tulip_bucket(pot: SurfaceTool, soil: SurfaceTool) -> void:
 
 # Geraniums in a terracotta pot: round scalloped leaves with a dark ring in them, red heads of little flowers held up
 # above them on bare stalks.
-static func _flower_pot_geraniums(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flower_pot_geraniums(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var leaf := Color(0.26, 0.45, 0.18)
 	for i in 30:
 		var a := i * 2.4
@@ -792,7 +805,7 @@ static func _flower_pot_geraniums(b: Flora.Bag, rng: RandomNumberGenerator) -> v
 		b.sway = 0.25
 		b.tube([at, tip], [0.003, 0.0025], leaf, 3, 6)
 		b.leaf(tip, (d + Vector3.UP * rng.randf_range(0.0, 0.5)).normalized(), Vector3.UP, rng.randf_range(0.06, 0.08), rng.randf_range(0.07, 0.09), 0, leaf.darkened(0.25), leaf.lightened(0.08), 2, 0.4, 0.3, 2)
-	var red := Color(0.9, 0.12, 0.12)
+	var red: Color = Color(0.9, 0.12, 0.12) if pick.is_empty() else pick[0]
 	for h in 6:
 		var a := h * 2.4 + 0.6
 		var d := Vector3(cos(a), 0, sin(a))
@@ -809,13 +822,15 @@ static func _flower_pot_geraniums(b: Flora.Bag, rng: RandomNumberGenerator) -> v
 
 
 # A bunch of roses in a glazed vase, with sprays of gypsophila among them.
-static func _flower_vase_roses(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flower_vase_roses(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	b.sway = 0.0
 	var glaze := Color(0.2, 0.32, 0.55)
 	lathe(b, Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.07, 0.0), Vector2(0.075, 0.008), Vector2(0.094, 0.034), Vector2(0.108, 0.066), Vector2(0.116, 0.097),
 			Vector2(0.118, 0.125), Vector2(0.113, 0.158), Vector2(0.101, 0.196), Vector2(0.083, 0.232), Vector2(0.062, 0.26),
 			Vector2(0.056, 0.285), Vector2(0.07, 0.305), Vector2(0.075, 0.31), Vector2(0.066, 0.312), Vector2(0.05, 0.29), Vector2(0.045, 0.27)], glaze, 28, 24)
 	var col := Color(0.82, 0.07, 0.14) if rng.randf() < 0.6 else Color(0.96, 0.6, 0.66)
+	if not pick.is_empty():
+		col = pick[0]
 	var neck := Vector3(0, 0.29, 0)
 	for i in 9:
 		var a := i * 2.4
@@ -842,10 +857,12 @@ static func _flower_vase_roses(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 
 
 # A florist's galvanised bucket packed with tulips.
-static func _flower_bucket_tulips(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+static func _flower_bucket_tulips(b: Flora.Bag, rng: RandomNumberGenerator, pick := []) -> void:
 	var green := Color(0.23, 0.44, 0.24)
 	var cols := [Color(0.88, 0.08, 0.12), Color(0.98, 0.72, 0.08), Color(0.92, 0.36, 0.55), Color(0.98, 0.95, 0.9)]
 	var col: Color = cols[rng.randi() % cols.size()]
+	if not pick.is_empty():
+		col = pick[0]
 	for i in 15:
 		var a := i * 2.4
 		var r := 0.12 * sqrt((i + 0.3) / 15.0)
