@@ -96,9 +96,10 @@ func _clean(what: String) -> void:
 			break
 		await _tell()
 	var bad := []
+	var off: float = 0.3 + main.player.velocity.length() * 0.15   # (a crate left on a bouncy pad goes on bouncing: a line may be that late)
 	for n in LINES.size():
 		var rec: Dictionary = hosts[n].peers[7]
-		if float(rec.get("strikes", 0.0)) > 0.0 or rec["form"] != main.player.possessed_type or (rec["pos"] as Vector3).distance_to(main.player.global_position) > 0.3:
+		if float(rec.get("strikes", 0.0)) > 0.0 or rec["form"] != main.player.possessed_type or (rec["pos"] as Vector3).distance_to(main.player.global_position) > off:
 			bad.append([n, rec.get("strikes", 0.0), rec["form"], rec["pos"], main.player.global_position])
 	check(bad.is_empty(), "%s: no strikes, and on every line they are what and where they are on their own screen %s" % [what, bad])
 	_verdict(what)

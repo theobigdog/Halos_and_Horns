@@ -597,6 +597,15 @@ func _walls() -> void:
 	net._place(net.peers[2], Vector3(5, 0, 9))
 	say(Vector3(4, 0, 11), "", 1.2)
 	check(net.peers[2]["valid_pos"].z > 10.0, "put somewhere, then 1.2 s without a word, and round through a gap 5 m off: fine")
+	# far off, and back again round the wall while nothing gets through: words that may be from before don't end that silence
+	table(1)
+	stand(2, Vector3(5, 0, 14))
+	net._place(net.peers[2], Vector3(5, 0, 6))
+	for i in 3:
+		say(Vector3(4, 0, 11.5), "", 0.4)
+	for i in 3:
+		say(Vector3(4, 0, 9.4))
+	check(net.peers[2]["valid_pos"].z > 9.0 and net.cheat_log.is_empty(), "put before a wall from behind it, and back up to it after 1.2 s: fine %s" % [net.cheat_log])
 	# round it with words missing is fine
 	table(1)
 	stand(2, Vector3(5, 0, 9))

@@ -3552,6 +3552,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var told: float = rec.get("told_at", rec["last_time"])
 	var gap := _silence(rec, t)
 	if from_before_move(rec, pos, t):
+		rec["told_at"] = told   # (nothing from the new place yet: the silence goes on)
 		return
 	if _waits(id) and pos.distance_to(rec["moved_to"]) > WAIT_ROOM:
 		pos = rec["valid_pos"]
