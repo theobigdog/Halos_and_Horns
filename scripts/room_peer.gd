@@ -12,6 +12,8 @@
 #   LEFT [LEFT]             "I'm leaving on purpose" (the last thing said), so the others can tell it from a drop
 extends MultiplayerPeerExtension
 
+const RoomLimits = preload("res://scripts/room_limits.gd")
+
 const GAME_ID := "halos-and-horns"   # rooms are per game: a Saucer Showdown code won't work here
 const PING_EVERY_MS := 1000
 const MAX_PACKET := 250 * 1024       # the relay drops anything over 256 KB, Steam anything over 512 KB
@@ -19,6 +21,7 @@ const MAX_PACKET := 250 * 1024       # the relay drops anything over 256 KB, Ste
 enum { GAME = 1, PING = 2, PONG = 3, BYE = 4, LEFT = 5 }
 
 signal room_opened(code: String)
+signal too_much(id: int, what: String)   # host: they went over a limit. Nothing more of theirs is read; net_game.gd puts them out
 
 var room_code := ""
 var refusal := ""                # why we were turned away, for the menu
@@ -29,6 +32,10 @@ var _server := false
 var _clients := {}               # host: client id -> true
 var _kicked := {}                # host: ids we dropped; their packets are ignored
 var _inbox: Array = []           # [from, bytes, mode]
+var _at := 0                     # ...which of them is next
+var _waiting: Array = []         # host: the ones that wait for the next picture (room_limits.gd)
+var _shut := {}                  # host: ids over a limit, till they are put out
+var _over := false               # joined: it has ended, but what came in before that hasn't been read yet
 var _target := 0
 var _mode := TRANSFER_MODE_RELIABLE
 var _channel := 0
@@ -39,6 +46,11 @@ var _opened_at := 0
 var _goodbye := false            # joined: the host said it was leaving
 var _left := {}                  # host: client id -> how it went, for the log (left_how)
 var _heard := {}                 # host: client id -> when it last said anything (msec)
+var limits := RoomLimits.new()   # host: how much each of them may send
+var _reading := 0                # host: whose packet Godot is reading (0: none)...
+var _read_size := 0
+var _read_from := 0              # ...since when (usec)...
+var _prints := true              # ...and whether errors are printed otherwise
 
 
 # ---------- what each kind has its own of ----------
@@ -88,8 +100,10 @@ func _forget(id: int) -> void:
 	if not _left.has(id):
 		_left[id] = "connection lost, last heard %.1f s before" % ((Time.get_ticks_msec() - int(_heard.get(id, 0))) / 1000.0)
 	_kicked.erase(id)
+	_shut.erase(id)
 	_rtt.erase(id)
 	_heard.erase(id)
+	limits.forget(id)
 	if _clients.erase(id):
 		peer_disconnected.emit(id)
 
@@ -105,12 +119,18 @@ func _ping_all() -> void:
 
 
 func _receive(from: int, bytes: PackedByteArray) -> void:
-	if bytes.is_empty() or _kicked.has(from):
+	if _kicked.has(from) or _shut.has(from):
 		return
 	if _server:
 		if not _clients.has(from):
 			return
 		_heard[from] = Time.get_ticks_msec()
+		var much := limits.came(from, bytes.size(), _heard[from])
+		if much != "":
+			_shut_out(from, much)
+			return
+	if bytes.is_empty():
+		return
 	match bytes[0]:
 		GAME:
 			if bytes.size() > 2 and _status == CONNECTION_CONNECTED:
@@ -125,7 +145,7 @@ func _receive(from: int, bytes: PackedByteArray) -> void:
 		BYE:
 			if not _server:
 				refusal = "The host removed you from the game."
-				_shut_down()
+				_end_once_read()
 		LEFT:
 			if _server:
 				_left[from] = "left"
@@ -133,24 +153,103 @@ func _receive(from: int, bytes: PackedByteArray) -> void:
 				_goodbye = true
 
 
+# Joined: that was the end of it. What came in before it is read first: why we were sent away, for one.
+func _end_once_read() -> void:
+	if _status == CONNECTION_CONNECTED and not _server and _next():
+		_over = true   # (_poll ends it)
+	else:
+		_shut_down()
+
+
+# ---------- reading ----------
+# Godot reads everything that has come in at each picture, in the order it came. At the host whoever's messages take long to read
+# waits for the next picture, and everybody else goes on (room_limits.gd).
+
+# Host: over a limit. Said once, and acted on in net_game.gd once Godot is done here.
+func _shut_out(id: int, what: String) -> void:
+	if _clients.has(id) and not _shut.has(id):
+		_shut[id] = true
+		too_much.emit(id, what)
+
+
+# Each _poll starts with this.
+func _next_picture() -> void:
+	done_reading()
+	limits.next_picture()
+	if not _waiting.is_empty():
+		_inbox = _waiting + _inbox.slice(_at)
+		_waiting = []
+		_at = 0
+
+
+# Is there one to read now? _at is where it is then. (What is left of somebody who is gone, or over a limit, is passed over.)
+func _next() -> bool:
+	while _at < _inbox.size():
+		if not _server:
+			return true
+		var from: int = _inbox[_at][0]
+		if _clients.has(from) and not _shut.has(from):
+			if not limits.waits(from, Time.get_ticks_msec()):
+				return true
+			_waiting.append(_inbox[_at])
+		_at += 1
+	if _at > 0:
+		_inbox.clear()
+		_at = 0
+	return false
+
+
+# Host: Godot has read what it took, and from here on it is our own work (net_game.gd _asks), or the next one's turn.
+# While it reads it prints nothing: it has an error for every letter that isn't one.
+func done_reading() -> void:
+	if _reading == 0:
+		return
+	var took := Time.get_ticks_usec() - _read_from
+	var id := _reading
+	_reading = 0
+	Engine.print_error_messages = _prints
+	var much := limits.was_read(id, _read_size, took, Time.get_ticks_msec())
+	if much != "":
+		_shut_out(id, much)
+
+
+func _empty() -> void:
+	done_reading()
+	_inbox.clear()
+	_waiting.clear()
+	_at = 0
+
+
 # ---------- MultiplayerPeer ----------
 
 func _get_available_packet_count() -> int:
-	return _inbox.size()
+	done_reading()
+	return _inbox.size() - _at if _next() else 0
 
 
 # Godot asks who sent the NEXT packet (and how) before it reads it, so these
-# look at the front of the queue, and only _get_packet_script takes it off.
+# look at the one that is next, and only _get_packet_script goes on to the one after it.
 func _get_packet_script() -> PackedByteArray:
-	return _inbox.pop_front()[1]
+	done_reading()
+	if not _next():
+		return PackedByteArray()
+	var next: Array = _inbox[_at]
+	_at += 1
+	if _server:
+		_reading = next[0]
+		_read_size = next[1].size()
+		_prints = Engine.print_error_messages
+		Engine.print_error_messages = false
+		_read_from = Time.get_ticks_usec()
+	return next[1]
 
 
 func _get_packet_peer() -> int:
-	return _inbox[0][0] if not _inbox.is_empty() else 0
+	return _inbox[_at][0] if _at < _inbox.size() else 0
 
 
 func _get_packet_mode() -> TransferMode:
-	return _inbox[0][2] if not _inbox.is_empty() else TRANSFER_MODE_RELIABLE
+	return _inbox[_at][2] if _at < _inbox.size() else TRANSFER_MODE_RELIABLE
 
 
 func _get_packet_channel() -> int:
@@ -212,8 +311,9 @@ func _get_connection_status() -> ConnectionStatus:
 	return _status
 
 
+# (Godot's own passing on from player to player, not Drew's relay)
 func _is_server_relay_supported() -> bool:
-	return true   # clients only ever talk to the host, which passes things on
+	return false   # clients only ever talk to the host, and what the others hear is what net_game.gd tells them
 
 
 func _set_refuse_new_connections(enable: bool) -> void:
@@ -231,6 +331,8 @@ func _disconnect_peer(peer: int, _force: bool) -> void:
 	_send_raw(peer, PackedByteArray([BYE]), TRANSFER_MODE_RELIABLE)
 	_clients.erase(peer)
 	_kicked[peer] = true
+	_shut.erase(peer)
 	_left[peer] = "removed"
 	_rtt.erase(peer)
+	limits.forget(peer)
 	peer_disconnected.emit(peer)

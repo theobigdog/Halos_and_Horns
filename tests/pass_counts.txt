@@ -19,7 +19,6 @@ cache_guard 18 1
 carried 20 104
 cheaters 132 13
 clocks 115 7
-toys 50 5
 coffin 42 21
 comeback.sh 29 352
 comeback.sh:relay 29 370
@@ -67,7 +66,7 @@ honest_moves 108 173
 honest_things 235 200
 hoop_play 63 45
 host_checks 139 39
-host_rules 183 64
+host_rules 184 64
 hot_tub 16 60
 hud_relics 51 23
 jingle 53 50
@@ -131,13 +130,14 @@ quick_presses 52 39
 quit 21 47
 realm_map 232 67
 relay_drop 21 85
-report 113 15
+report 115 15
 resized 47 32
 resort_pool 15 25
 ribs 11 80
 ride_gait 24 40
 ride_props 29 113
 roofs 62 31
+room_limits 42 27
 round_decks 52 48
 round_ends 37 55
 rules 133 32
@@ -174,6 +174,7 @@ tipping 335 107
 title_motion 24 53
 town 38 8
 toy_track 29 11
+toys 50 5
 tree_tops 13 69
 tropics 93 15
 tutorial 46 49

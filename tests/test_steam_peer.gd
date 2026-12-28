@@ -311,6 +311,8 @@ func _lines() -> void:
 	if not _in(ava):
 		return
 	var id := ava.get_unique_id()
+	host.limits.let_in(id)   # (as net_game.gd does once she has said hello: room_limits.gd)
+	host.limits.may_build(id, Time.get_ticks_msec())
 
 	# Every kind of message, both ways.
 	var kinds := {"must arrive": MultiplayerPeer.TRANSFER_MODE_RELIABLE, "newest only": MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, "any order": MultiplayerPeer.TRANSFER_MODE_UNRELIABLE}

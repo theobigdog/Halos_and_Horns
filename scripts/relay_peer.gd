@@ -98,11 +98,17 @@ func quiet_ms() -> int:
 func _poll() -> void:
 	if _status == CONNECTION_DISCONNECTED:
 		return
+	_next_picture()
+	if _over:
+		_shut_down()
+		return
 	var stood := _line.stood_ms
 	var evs := _line.read()
 	if _line.stood_ms > maxi(stood, 3000):
 		push_warning("[relay] this game stood still for %.1f s (the line to the relay was kept going)" % (_line.stood_ms / 1000.0))
 	for ev: Array in evs:
+		if _over:
+			break
 		if ev[0] in ["refused", "failed", "closed"] or ev == ["resumed", false]:
 			_log_end(ev)
 		match ev[0]:
@@ -138,7 +144,7 @@ func _poll() -> void:
 				refusal = _refusal_text(ev[1], ev[2])
 				_shut_down()
 			"failed", "closed":
-				_shut_down()
+				_end_once_read()
 	_ping_all()
 	_line.flush()
 
@@ -186,7 +192,7 @@ func _shut_down() -> void:
 		return
 	_line.close()
 	_status = CONNECTION_DISCONNECTED
-	_inbox.clear()
+	_empty()
 	for id in _clients:
 		peer_disconnected.emit(id)
 	_clients.clear()

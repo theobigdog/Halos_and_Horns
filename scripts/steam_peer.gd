@@ -69,7 +69,6 @@ var _ids := {}                    # host: line -> player id (0: let in, not thro
 var _knocking := {}               # host: line -> [Steam id, since when]
 var _later := {}                  # line -> messages that must arrive, for which Steam had no room yet
 var _newest := {}                 # line -> the number of the newest message "in order"
-var _over := false                # it has ended, but what came in before that hasn't been read yet
 var _heard_at := 0                # joined: when the host last said anything
 var _polled_at := 0
 var _stood_ms := 0
@@ -201,6 +200,7 @@ func _poll() -> void:
 		_stood_ms = now - _polled_at
 		push_warning("[steam] this game stood still for %.1f s (Steam kept the line up)" % (_stood_ms / 1000.0))
 	_polled_at = now
+	_next_picture()
 	if _over:
 		_shut_down()
 		return
@@ -424,6 +424,7 @@ func _hear() -> void:
 func _take(from: int, line: int, m: Dictionary) -> bool:
 	var bytes: PackedByteArray = m.payload
 	if bytes.is_empty():
+		_receive(from, bytes)   # (at the host it counts)
 		return true
 	if not _server:
 		_heard_at = Time.get_ticks_msec()
@@ -529,10 +530,7 @@ func _ended_by(why: int, steam_says: String) -> void:
 	push_warning("[steam] closed (%d %s): joined, room %s, connected %d s, quiet for %d ms before, %d failed send(s), longest standstill %.1f s: %s" % [
 			why, _no_ids(steam_says), room_code, (Time.get_ticks_msec() - _opened_at) / 1000, quiet, _failed_sends, _stood_ms / 1000.0,
 			refusal if refusal != "" else ended])
-	if _inbox.is_empty():
-		_shut_down()
-	else:
-		_over = true
+	_end_once_read()
 
 
 # Nobody's Steam id goes in a log.
@@ -562,7 +560,7 @@ func _shut_down() -> void:
 		return
 	_status = CONNECTION_DISCONNECTED
 	_let_go()
-	_inbox.clear()
+	_empty()
 	for id in _clients:
 		peer_disconnected.emit(id)
 	_clients.clear()

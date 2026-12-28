@@ -95,12 +95,23 @@ func now() -> float:
 
 # ---------------- connecting ----------------
 
+var _room: RoomPeer              # host: the room, if it has one (relay or Steam)
+
+# (Godot can pass packets on from one player to another by itself. Nobody here needs that: players only ever talk to the host.)
+func _play_through(peer: MultiplayerPeer) -> void:
+	var api := multiplayer as SceneMultiplayer
+	if api != null:
+		api.multiplayer_peer = null   # (it can only be told so while there is no line)
+		api.server_relay = false
+	multiplayer.multiplayer_peer = peer
+
+
 func host(port: int, player_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, MAX_PLAYERS)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	is_host = true
 	Rides.clock_starts(false)
 	multiplayer.peer_connected.connect(_patient)
@@ -117,7 +128,7 @@ func join(address: String, port: int, player_name: String) -> Error:
 	var err := peer.create_client(address, port)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	_my_place.game = "%s:%d" % [address.strip_edges().to_lower(), port]
 	_client_signals(player_name, "Couldn't connect. Check the address, and that the host's port is open.")
 	multiplayer.connected_to_server.connect(_patient.bind(1))
@@ -145,9 +156,11 @@ func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String
 	if err != OK:
 		cant = peer.refusal
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
+	_room = peer
 	is_host = true
 	Rides.clock_starts(false)
+	peer.too_much.connect(_sent_too_much, CONNECT_DEFERRED)
 	peer.room_opened.connect(func(code): main.online_room_code(code))
 	multiplayer.peer_connected.connect(_at_the_gate)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -174,7 +187,7 @@ func _join_room(peer: RoomPeer, err: Error, code: String, player_name: String, c
 	if err != OK:
 		cant = peer.refusal
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	_my_place.game = code
 	_client_signals(player_name, cant_connect)
 	return OK
@@ -230,6 +243,7 @@ func leave() -> void:
 			_my_place.forget()   # (we're the one who goes: a line that was lost is no longer connected by now)
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
+	_room = null
 	Rides.clock_starts(false)
 	_my_place.let_go()
 	_clear_remotes()
@@ -250,7 +264,7 @@ func _new_record(player_name: String) -> Dictionary:
 const NAME_RAW := 64   # characters of a name looked at (16 are kept): checking a huge one would hold the host up
 
 func _clean_name(n: String) -> String:
-	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16)
+	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16).strip_edges()   # (the cut may leave a space at the end)
 	if n == "":
 		n = "Player"
 	var taken := []
@@ -354,6 +368,8 @@ static func _own_time(rec: Dictionary) -> float:
 func c_hello(player_name: String, version: int, angel_skills: Array, demon_skills: Array, outfits := {}) -> void:
 	if not is_host:
 		return
+	if _room != null:
+		_room.done_reading()
 	var id := multiplayer.get_remote_sender_id()
 	if peers.has(id) or _at_door.has(id):
 		return   # (already in: a second hello would hand them a fresh record, full health included)
@@ -388,6 +404,8 @@ func _come_in(id: int, hello: Dictionary) -> void:
 	peers[id]["outfits"] = _clean_outfits(hello["outfits"])
 	peers[id]["keys"] = hello["keys"]
 	print("[host] %s joined" % peers[id]["name"])
+	if _room != null:
+		_room.limits.let_in(id)
 	_give_place(id)
 	_welcome(id)
 
@@ -584,6 +602,8 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 	rec["heard_at"] = now()
 	rec["keys"] = hello["keys"]
 	print("[host] %s is back" % rec["name"])
+	if _room != null:
+		_room.limits.let_in(id)
 	_give_place(id, secret)
 	if rec.has("owed"):   # (the round ended while nobody was there to be told what it paid)
 		s_award.rpc_id(id, rec["owed"])
@@ -819,6 +839,8 @@ var _too_much := {}              # host: peer -> how many were refused
 
 
 func _asks() -> int:
+	if _room != null:
+		_room.done_reading()
 	var id := multiplayer.get_remote_sender_id()
 	if Moderation.allowed(_sent.get_or_add(id, {}), "all", ASKS_A_SECOND, ASKS_AT_ONCE, now()):
 		return id
@@ -829,6 +851,19 @@ func _asks() -> int:
 		else:
 			_put_out(id, "Too many messages.")
 	return NOBODY
+
+
+# The room heard more from somebody than any game sends (room_limits.gd), and reads nothing more of theirs.
+func _sent_too_much(id: int, what: String) -> void:
+	if multiplayer.multiplayer_peer == null or not id in multiplayer.get_peers():
+		return   # (gone meanwhile)
+	if peers.has(id):
+		_throw_out(id, "flooding the host with messages (%s)" % what)
+	else:
+		print("[host] somebody who hadn't joined yet was put out: %s" % what)
+		_at_door.erase(id)
+		_not_said.erase(id)
+		_put_out(id, "Too many messages.")
 
 
 # A dearer thing to look at (doors, switches, building): only so many of them a second.
@@ -5144,6 +5179,8 @@ func _log_pings() -> void:
 	var said := _client_ids().map(func(id): return _pings_said(peers[id])).filter(func(t): return t != "")
 	if not said.is_empty():
 		print("[host] pings this round, average (lowest to highest): " + ", ".join(said))
+		if _room != null:
+			print("[host] most from any player so far: " + _room.limits.most_said())
 
 
 # Our own ping to the host (the host itself has none).
@@ -5699,6 +5736,9 @@ func _build_tick(delta: float) -> void:
 	if _build_cam_accum < 1.0 / BUILD_CAM_RATE:
 		return
 	_build_cam_accum = 0.0
+	if _room != null:
+		for id in _client_ids().filter(may_build):
+			_room.limits.may_build(id, Time.get_ticks_msec())   # (a big edit is a big message)
 	var all := []
 	for id in peers:
 		var cam: Array = build_cams.get(id, [Vector3(0, 20, 30), Vector2.ZERO])
