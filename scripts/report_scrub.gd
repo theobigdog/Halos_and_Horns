@@ -133,6 +133,7 @@ const ROWS := [
 	"[net] a prop animated",
 	"[net] caught up on the props: {n} gone, {n} moved",
 	# (the reason may come from the host's game: only what starts as the game's own reasons do)
+	"[net] connection ended: The host says: {x}",
 	"[net] connection ended: The {t}",
 	"[net] connection ended: Couldn't {t}",
 	"[net] connection ended: Lost the connection {t}",
@@ -156,8 +157,8 @@ const ROWS := [
 	"[steam] this game stood still for {n} s (Steam kept the line up)",
 	"[steam] room open (by address, no lobby)",
 	"[steam] room open",
-	"[steam] no game: {t}",
 	"[steam] the room's lobby was lost: opening another",
+	"[steam] no game: {t}",
 	# (the {x}: what the other end gave as its reason, in its own words)
 	"[steam] closed ({n} {x}): joined, room {c}, connected {t}",
 	"[steam] closed ({n} {x}): joined, room , connected {t}",

@@ -79,6 +79,7 @@ func _run() -> void:
 	_unseen()
 	_strikes()
 	_doorstep()
+	_sent_away()
 	_chat()
 	_reports()
 	await _words()
@@ -602,7 +603,19 @@ func _doorstep() -> void:
 	check(not hello(17, "f".repeat(32), "Fay") and "locked" in str(sent(17, "s_kicked")), "the room is locked: nobody new")
 	net.peers[13]["heard_at"] = net.clock - 30.0
 	check(hello(18, "e".repeat(32), "Eve", {"back": [net.peers[13]["secret"]]}), "...but somebody whose game crashed has their place back")
+	net.peers[18]["heard_at"] = net.clock
+	check(not hello(19, "9".repeat(32), "Gus", {"back": [net.peers[18]["secret"]]}) and net._at_door.has(19), "...somebody new shows the secret of a player who is there: they wait at the door")
+	net.clock += 6.0
+	net.peers[18]["heard_at"] = net.clock
+	net._tick_door()
+	check(not net.peers.has(19) and not net._at_door.has(19) and "locked" in str(sent(19, "s_kicked")) and net.peers.has(18), "...and it stays shut: %s" % [sent(19, "s_kicked")])
 	net.set_locked(false)
+	check(not hello(19, "9".repeat(32), "Gus", {"back": [net.peers[18]["secret"]]}), "...unlocked, the same")
+	net.clock += 6.0
+	net.peers[18]["heard_at"] = net.clock
+	net._tick_door()
+	check(net.peers.has(19) and net.peers[19]["name"] == "Gus", "...comes in as somebody new")
+	net.peers.erase(19)
 	net._at_the_gate(20)
 	net._at_the_gate(21)
 	net.clock += 1.0
@@ -615,6 +628,60 @@ func _doorstep() -> void:
 	check(sent(20, "s_kicked").size() == 1 and sent(21, "s_kicked").is_empty(), "a connection that never says who it is loses its place; one that did doesn't")
 	for ip: Array in [["127.0.0.1", false], ["192.168.1.4", false], ["10.1.2.3", false], ["172.20.0.1", false], ["172.40.0.1", true], ["::1", false], ["fe80::1", false], ["203.0.113.9", true]]:
 		check(Moderation.public_ip(ip[0]) == ip[1], "%s %s say who somebody is" % [ip[0], "may" if ip[1] else "doesn't"])
+
+
+# What a host's game says on our own menu.
+class Menu extends Node:
+	var said := ""
+	func online_disconnected(why: String) -> void:
+		said = why
+	func announce(text: String) -> void:
+		said = text
+
+
+func _sent_away() -> void:
+	# Every reason our own game gives is known as such.
+	var reasons := {}
+	var find := RegEx.create_from_string("(?:_put_out|kick|ban|s_kicked\\.rpc_id)\\((?:id|old|who), (?:\"Kicked twice\", )?\"((?:[^\"\\\\]|\\\\.)+)\"|told := \"([^\"]+)\"|\telse \"(The others[^\"]+)\"")
+	for file in ["net_game", "kick_vote"]:
+		var src := FileAccess.get_file_as_string("res://scripts/%s.gd" % file)
+		for m in find.search_all(src):
+			reasons[m.get_string(1) + m.get_string(2) + m.get_string(3)] = true
+	reasons[NetGame.LET_GO] = true
+	reasons[NetGame.THE_LOCK] = true
+	var off := []
+	for r: String in reasons:
+		var text := r
+		if r.begins_with("Version mismatch"):
+			for how in ["Let Steam update the game, at both ends.", "Download that version to join."]:
+				check(NetGame.why_sent_away(r % ["0.21.1", how]) == r % ["0.21.1", how] and NetGame.why_sent_away(r % ["dev", how]) == r % ["dev", how], "\"%s\" is our own" % (r % ["0.21.1", how]))
+			continue
+		if "%d second%s" in r:
+			text = r % [1, ""]
+			if NetGame.why_sent_away(r % [600, "s"]) != r % [600, "s"]:
+				off.append(r)
+		elif "%d" in r:
+			text = r % 30
+		if NetGame.why_sent_away(text) != text:
+			off.append(text)
+	check(reasons.size() >= 15 and off.is_empty(), "the menu knows our own game's %d reasons for sending somebody away %s" % [reasons.size(), off])
+	# ...and what isn't one of them is the host's own words, on one line and not too long.
+	var there := NetGame.new()
+	there.main = Menu.new()
+	there.s_kicked("Your version is outdated, get it at example.com")
+	check(there.main.said == "The host says: Your version is outdated, get it at example.com", "anything else: \"%s\"" % there.main.said)
+	there.s_kicked("Version mismatch: the host is running version example.com. Download that version to join.")
+	check(there.main.said.begins_with("The host says: "), "...nearly ours isn't ours")
+	there.s_kicked("a\n\n\nb\u202Ec " + "x".repeat(100000))
+	check(there.main.said.length() < 230 and not "\n" in there.main.said and not "\u202E" in there.main.said, "...one line of %d letters" % there.main.said.length())
+	there.s_kicked("\u200B\n")
+	check(there.main.said == "The host removed you from the game.", "...or nothing at all: \"%s\"" % there.main.said)
+	there.s_kicked(NetGame.LET_GO)
+	check(there.main.said == NetGame.LET_GO, "a game that stood still is told so, in our own words")
+	there.s_announce("P1 was\nkicked\u202E." + "y".repeat(5000))
+	check(there.main.said.begins_with("P1 was kicked.") and there.main.said.length() == 80, "news from the host: one line, 80 letters at most")
+	there.main.free()
+	there.free()
 
 
 func _chat() -> void:

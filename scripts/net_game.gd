@@ -395,7 +395,7 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 		_put_out(id, "You were kicked. You can come back in %d second%s." % [wait, "" if wait == 1 else "s"])
 		return
 	if locked and _places_of(outfits.get("back")).is_empty():   # (a crashed player still has their place)
-		_put_out(id, "That room is locked: nobody new can join right now.")
+		_put_out(id, THE_LOCK)
 		return
 	var hello := {"name": player_name, "outfits": outfits, "keys": keys, "loadout": {"angel": Skills.clean_loadout("angel", angel_skills),
 			"demon": Skills.clean_loadout("demon", demon_skills)}}
@@ -569,6 +569,8 @@ func _tick_door() -> void:
 		_answer_door(id)
 
 
+const THE_LOCK := "That room is locked: nobody new can join right now."
+
 func _answer_door(id: int) -> void:
 	var d: Dictionary = _at_door[id]
 	var wait := false
@@ -581,7 +583,10 @@ func _answer_door(id: int) -> void:
 		wait = wait or float(peers[owner]["heard_at"]) <= float(d["since"]) + 1.0
 	if not wait:
 		_at_door.erase(id)
-		_come_in(id, d["hello"])
+		if locked:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
+			_put_out(id, THE_LOCK)
+		else:
+			_come_in(id, d["hello"])
 
 
 func _come_back(id: int, secret: String, hello: Dictionary) -> void:
@@ -730,11 +735,40 @@ func _on_peer_disconnected(id: int) -> void:
 	_broadcast_lobby()
 
 
+# What a host's game says when it sends somebody away (# = a number). Anything else is the host's own words, and the menu says so.
+const SENT_AWAY := [
+	LET_GO,
+	"Version mismatch: the host is running version #. Download that version to join.",
+	"Version mismatch: the host is running version #. Let Steam update the game, at both ends.",
+	"The host doesn't want you in this game.",
+	THE_LOCK,
+	"You were kicked. You can come back in # second.",
+	"You were kicked. You can come back in # seconds.",
+	"You were kicked for being idle (no moving or looking around for a while).",
+	"You're back in this game in another window.",
+	"Too many messages.",
+	"Your game took too long to join.",
+	"The host kicked you. You can come back in # seconds.",
+	"The host kicked you a second time, so you can't come back.",
+	"The host banned you.",
+	"The host's game kicked you: it had to refuse too much of what your game sent.",
+	"The others voted you out. You can come back in # seconds.",
+	"The others voted you out a second time, so you can't come back to this room.",
+]
+
 @rpc("authority", "call_remote", "reliable")
 func s_kicked(message: String) -> void:
 	if message == LET_GO:
 		_my_place.let_go()   # (still ours: joining again gives it back)
-	main.online_disconnected(message)
+	main.online_disconnected(why_sent_away(message))
+
+
+static func why_sent_away(message: String) -> String:
+	var text := Moderation.clean_text(message, 200)
+	if text == "":
+		return "The host removed you from the game."
+	var bare := RegEx.create_from_string("(?<=version )dev|\\d{1,5}(\\.\\d{1,5}){0,3}").sub(text, "#", true)
+	return text if bare in SENT_AWAY else "The host says: " + text
 
 
 # ---------------- lobby ----------------
@@ -890,7 +924,21 @@ func _tick_gate() -> void:
 			_put_out(id, "Your game took too long to join.")
 
 
+# The Steam account at the other end of a line (0: not over Steam). Never print it.
+func _account(id: int) -> int:
+	var peer = multiplayer.multiplayer_peer
+	return peer.account_of(id) if peer is RoomPeer else 0
+
+
+# Over Steam, before a line is even taken: may this account come in? 0: yes. -1: no. Else: in so many seconds.
+func _may_come(account: int) -> int:
+	var keys := [Moderation.key("steam", str(account))]
+	return -1 if Moderation.banned(keys) or _out_of_room.has(keys[0]) else _still_out(keys)
+
+
 func _keys_of(id: int, said: Dictionary) -> Array:
+	if _account(id) != 0:
+		return [Moderation.key("steam", str(_account(id)))]
 	var keys := []
 	if Moderation.good_install(said.get("who")):
 		keys.append(Moderation.key("install", said["who"]))
@@ -924,21 +972,7 @@ func ban_by_name(player_name: String, why := "") -> String:
 
 func ban(id: int, why := "", told := "The host banned you.") -> String:
 	if not is_host or id == 1 or not peers.has(id) or peers[id].has("kicked"):
-# The Steam account at the other end of a line (0: not over Steam). Never print it.
-func _account(id: int) -> int:
-	var peer = multiplayer.multiplayer_peer
-	return peer.account_of(id) if peer is RoomPeer else 0
-
-
-# Over Steam, before a line is even taken: may this account come in? 0: yes. -1: no. Else: in so many seconds.
-func _may_come(account: int) -> int:
-	var keys := [Moderation.key("steam", str(account))]
-	return -1 if Moderation.banned(keys) or _out_of_room.has(keys[0]) else _still_out(keys)
-
-
 		return "They aren't here any more."
-	if _account(id) != 0:
-		return [Moderation.key("steam", str(_account(id)))]
 	var who: String = peers[id]["name"]
 	var kept := Moderation.ban(who, peers[id].get("keys", []), Moderation.clean_text(why))
 	kick(id, told)
@@ -3928,7 +3962,7 @@ func s_you_were_caught(pos: Vector3, by_name: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_announce(text: String) -> void:
-	main.announce(text.substr(0, 80))
+	main.announce(Moderation.clean_text(text, 80))
 
 
 @rpc("authority", "call_remote", "reliable")
