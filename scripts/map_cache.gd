@@ -45,6 +45,8 @@ const STORES := {
 	"disco": ["_cache", "_painted"],
 	"carousel": ["_figures"],
 	"classic_props": ["_cache"],
+	"lost_pieces": ["_cache"],                   # kind, look, size
+	"lost_props": ["_cache"],                    # the prop's name
 	"crooked_crypt": ["_cache", "_skull_cache", "_fine_cache"],
 	"chapel_dress": ["_cache"],
 	# (Dec 25, all that Battleground and its props make. tests/test_map_same.gd builds each twice, fresh and from disk, and looks
@@ -91,6 +93,8 @@ const STORES := {
 	"funfair_pieces": ["_built"],                # kind, look, a canvas wall's length and height
 	"well_done_pieces": ["_cache"],              # the same (not its neon sign, which holds materials of its own)
 	"office_pieces": ["_cache"],                 # kind, look, size
+	"halo_works_pieces": ["_cache"],             # kind, look, size
+	"choir_pieces": ["_cache"], "choir_props": ["_cache"],   # (Dec 26: the map Choir Practice) the same; what it is
 	# (Dec 26: the other maps that come with the game, their big houses and shops first. "look": the key is the look alone; the detail,
 	# where a script asks for it, is in the file's name.)
 	"beach_bar": ["_built"],                     # look
@@ -145,7 +149,7 @@ const STORES := {
 	"extra_props": ["_cache"],
 	"keepsake_props": ["_cache"],
 	"paintings": ["_canvas_meshes"],
-	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"], "clock_props": ["_cache"], "office_props": ["_cache"],   # the prop's name
+	"medieval_props": ["_cache"], "pool_props": ["_cache"], "potion_props": ["_cache"], "town_props": ["_cache"], "clock_props": ["_cache"], "office_props": ["_cache"], "toy_props": ["_cache"],   # the prop's name
 	"penguin_prop": ["_meshes"],
 	"sundry_props": ["_cache"],
 	"tool_props": ["_cache"],
@@ -588,6 +592,11 @@ static func _enc_res(o: Object, w: Dictionary):
 			return {"@no": "a shadow mesh"}
 		var surfaces := []
 		for s: Dictionary in o.get("_surfaces"):
+			if int(s.get("vertex_count", 0)) == 0:
+				# (Dec 27: the engine makes no surface without corners, so this one was lost. Seen without a window only, when two
+				# threads made meshes at once. Kept, the hole would be there at every start till the next update. A mesh with no surface at all is one that was made so.)
+				w["lost"] = true
+				return {"@no": "a mesh that is lost"}
 			var c := s.duplicate()
 			var m = c.get("material")
 			c.erase("material")

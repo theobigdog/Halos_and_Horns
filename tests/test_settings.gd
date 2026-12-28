@@ -302,6 +302,8 @@ func _sizes() -> void:
 			var said: String = View.overflow(s)
 			if said != "all fits":
 				bad.append("%s: %s" % [page, said])
+			if View.overlaps(s) != "":
+				bad.append("%s: %s" % [page, View.overlaps(s)])
 			if page == "both":
 				# (the longest there is to say)
 				s._pressed_for("taunt_random", Keybinds.code_for("animate"))

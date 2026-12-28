@@ -29,6 +29,7 @@ const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five st
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
 const BeachProps = preload("res://scripts/beach_props.gd")   # (Dec 23: lounger, surfboard, swim ring...)
+const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 26: umbrellas, suitcases, backpacks...)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
@@ -37,9 +38,12 @@ const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
 const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
+const ChoirProps = preload("res://scripts/choir_props.gd")   # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
 const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
+const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
+const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 
@@ -88,6 +92,7 @@ static func _build_types() -> Dictionary:
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
 	out.merge(BeachProps.types())   # (Dec 23: beach_props.gd)
+	out.merge(LostProps.types())   # (Dec 26: lost_props.gd)
 	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
 	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
@@ -96,8 +101,11 @@ static func _build_types() -> Dictionary:
 	out.merge(TownProps.types())   # (Dec 25)
 	out.merge(OfficeProps.types())   # (Dec 26)
 	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
+	out.merge(ChoirProps.types())   # (Dec 26: choir_props.gd)
 	out.merge(ElectronicsProps.types())   # (Dec 26)
 	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
+	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
+	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -414,8 +422,8 @@ static func scatter_groups() -> Array:
 	if _scatter.is_empty():
 		var by := {}
 		for t: String in TYPES.keys():
-			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false):
-				continue   # (Cakie is placed by hand, hidden: never scattered about)
+			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false) or TYPES[t].get("own_map", false):
+				continue   # (Cakie is placed by hand, hidden: never scattered about; own_map: only where a map puts it, choir_props.gd)
 			var c := category(t)
 			if not by.has(c):
 				by[c] = []
@@ -636,6 +644,8 @@ const ALL_ROUND := [
 		"restaurant/table_round_B", "tool_nails",
 		"med_apples", "med_candles", "med_churn",   # (Dec 21)
 		"acre_leaf_heap", "acre_lamp",   # (Dec 23)
+		"halo_stack", "halo_blank",   # (Dec 26)
+		"choir_hat_box",   # (Dec 26)
 ]
 
 
@@ -906,6 +916,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var acv := AcreProps.make(type_name)
 		PropAnims.dress(acv, type_name)
 		return acv
+	if LostProps.has(type_name):   # (Dec 26: lost_props.gd)
+		var lpv := LostProps.make(type_name)
+		PropAnims.dress(lpv, type_name)
+		return lpv
 	if BeachProps.has(type_name):   # (Dec 23: beach_props.gd)
 		var bpv := BeachProps.make(type_name)
 		PropAnims.dress(bpv, type_name)
@@ -934,12 +948,22 @@ static func _make_plain(type_name: String) -> Node3D:
 		var twv := TownProps.make(type_name)
 		PropAnims.dress(twv, type_name)
 		return twv
+	if ChoirProps.has(type_name):   # (Dec 26: choir_props.gd)
+		var chv := ChoirProps.make(type_name)
+		PropAnims.dress(chv, type_name)
+		return chv
 	if FlatTV.has(type_name):   # (Dec 25)
 		return FlatTV.make(type_name)
 	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
 		return ElectronicsProps.make(type_name)
 	if ClockProps.has(type_name):   # (Dec 26)
 		return ClockProps.make(type_name)
+	if HaloWorksProps.has(type_name):   # (Dec 26: halo_works_props.gd)
+		var hwv := HaloWorksProps.make(type_name)
+		PropAnims.dress(hwv, type_name)
+		return hwv
+	if ToyProps.has(type_name):   # (Dec 27)
+		return ToyProps.make(type_name)
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

@@ -20,13 +20,13 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=230 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=240 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 180 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=61 --skills=possess,minion \
+timeout 190 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=68 --skills=possess,minion \
 	--map=res://tests/test_decoy_row.json --quit-after-round --roles=Abe:demon,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -38,7 +38,7 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 for n in Ben Cal; do
-	timeout 160 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
+	timeout 170 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	sleep 0.5
 done
@@ -80,6 +80,11 @@ for who in host Ben Cal; do
 	line=$(same $who own books disguise 0.25)
 	check "on $who's screen, Abe's decoy walks into books and Ben's into Ben, who looks like some: they go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	check "...and they did go" "seen $who walk real crate | awk '{ok = \$6 > 0.25} END {exit !ok}' && seen $who walk real books | awk '{ok = \$6 > 1.0} END {exit !ok}' && seen $who pass real crate | awk '{ok = \$6 > 1.9} END {exit !ok}' && seen $who own real books | awk '{ok = \$6 > 1.0} END {exit !ok}'"
+	for one in Ben Abe; do
+		line=$(printf '%s\n%s\n' "$(seen $who edge real Ben)" "$(seen $who edge disguise $one)" | awk '{for (i = 1; i <= NF; i++) a[NR, i] = $i; if (NF > 17) n++}
+			END {x = a[1, 6] - a[2, 6]; y = a[1, 7] - a[2, 7]; o = a[1, 14] - a[2, 14]; printf "he %.2f m on, %.2f up, %d over; it %.2f, %.2f, %d|%d", a[1, 6], a[1, 7], a[1, 14], a[2, 6], a[2, 7], a[2, 14], (n == 2 && a[1, 7] < -0.7 && x < 0.2 && x > -0.2 && y < 0.05 && y > -0.05 && o < 8 && o > -8)}')
+		check "on $who's screen, $one's decoy stops with its middle past an edge, and goes down as Ben does there (${line%|*})" "[ ${line#*|} = 1 ]"
+	done
 	line=$(grep -oE 'plates-seen .*' "$OUT/$who.log" | tr -d '\r' | tr '\n' ' ')
 	check "on $who's screen, Abe's decoy and Ben's each set off the plate they walk over, once ($line)" "[ \"$line\" = \"plates-seen before Abe's 0 Ben's 0 plates-seen after Abe's 1 Ben's 1 \" ]"
 	for what in shuts opens; do
@@ -97,7 +102,7 @@ done
 # (the last each game saw of every one of them: in the same place on all three)
 for it in "into disguise barrel" "host real barrel" "host disguise barrel" "host real crate" "host disguise crate" "angel real barrel" "angel disguise barrel" "angel real crate" "angel disguise crate" "lies disguise crate" \
 		"walk real crate" "walk disguise crate" "walk real books" "walk disguise books" "walk disguise Abe" "walk disguise Ben" "pass real crate" "pass Abe crate" "pass Ben crate" "pass decoy crate" \
-		"pass Ben fridge" "pass decoy fridge" "own real books" "own disguise books"; do
+		"pass Ben fridge" "pass decoy fridge" "own real books" "own disguise books" "edge disguise Ben" "edge disguise Abe"; do
 	far=$(for who in host Ben Cal; do seen $who $it; done | awk '
 		NF > 17 {n++; for (i = 16; i <= 18; i++) {if (n == 1 || $i < lo[i]) lo[i] = $i; if (n == 1 || $i > hi[i]) hi[i] = $i}}
 		END {for (i = 16; i <= 18; i++) if (hi[i] - lo[i] > d) d = hi[i] - lo[i]; printf "%.3f", (n == 3 ? d : 99)}')

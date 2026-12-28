@@ -15,6 +15,7 @@ GODOT="${GODOT:-godot}"
 OUT="$(mktemp -d)"
 PORT="${PORT:-7777}"
 LATE="${LATE:-2}"
+STARTS="${STARTS:-0.07}"   # s the disguise may set off before or after the real one
 cd "$(dirname "$0")/.."
 
 # (crate, oven, fridge, bed, couch, books: at a jog or a sprint; the same numbers as the map's props. "blast": a smite beside it. The last, by an angel)
@@ -79,6 +80,11 @@ for who in Ben host Cal; do
 			}')
 		check "on $who's screen, ${line%|*}" "[ ${line#*|} = 1 ]"
 	done
+done
+# (Dec 27: the disguise was drawn as word of it came back from its own game, 0.1 to 0.3 s after the real one had set off. One of nine may be off: a picture that takes long)
+for who in Ben host Cal; do
+	s=$(grep -oE 'shove-starts .*' "$OUT/$who.log" | tr -d '\r' | awk '$2 >= 0 {n++; d = $4 < 0 ? -$4 : $4; if (d < '"$STARTS"') ok++; l = l " " sprintf("%.0f", $4 * 1000)} END {printf "%d of %d within %.0f ms:%s|%d", ok, n, '"$STARTS"' * 1000, l, n == 9 && ok >= 8}')
+	check "on $who's screen, they set off with the real ones (${s%|*})" "[ ${s#*|} = 1 ]"
 done
 check "an angel who joined shoves an oven further than a demon would" "awk '\$2 == 8 && \$4 == \"disguise\" && \$6 > 1.0 {ok = 1} END {exit !ok}' '$OUT/host.seen'"
 check "the host blocked nothing" "! grep -qE 'host blocked: .*(too fast|floating|out of bounds)' '$OUT/host.log'"

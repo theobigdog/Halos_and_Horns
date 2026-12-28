@@ -83,18 +83,20 @@ func _alone() -> void:
 			continue
 		var took := []
 		var shown := 0
+		var refused := 0
 		for i in 10:
 			var on := i % 2 == 0
 			var at := Time.get_ticks_msec()
 			var f := Engine.get_process_frames()
-			p.try_animate()
+			refused += int(not p.try_animate())
 			while not is_as(v, on) and Engine.get_process_frames() - f < 5:
 				await process_frame
 			took.append(Engine.get_process_frames() - f)
 			shown += int(is_as(v, on))
-			while Time.get_ticks_msec() - at < EVERY * 1000.0:
+			# (with --fixed-fps the game's own time stands almost still while a full PC draws: 0.125 s can be two frames there, less than the pause between two presses)
+			while Time.get_ticks_msec() - at < EVERY * 1000.0 or p._anim_cd > 0.0:
 				await process_frame
-		check(shown == 10 and took.max() <= 1 and p.anim_presses == 10, "%s, alone: ten presses at 8 a second, %d of them shown, frames from press to light %s" % [form, shown, took])
+		check(shown == 10 and took.max() <= 1 and p.anim_presses == 10, "%s, alone: ten presses at 8 a second, %d of them shown (%d refused), frames from press to light %s" % [form, shown, refused, took])
 	# (the key's own way, player._unhandled_input, goes straight here; without a window there is no mouse to hold it with)
 	p.force_possess(PUMPKIN)
 	await pause(0.6)

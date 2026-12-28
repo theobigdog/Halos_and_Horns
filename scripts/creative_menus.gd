@@ -80,6 +80,7 @@ const FAMILIES := {
 	"prop:tv_flat_stand": "Flat screen TV", "prop:tv_flat_mounted": "Flat screen TV",   # (Dec 25: flat_tv.gd)
 	"prop:clock_school_mounted": "Wall clock", "prop:clock_cuckoo_mounted": "Wall clock", "prop:clock_halo_mounted": "Wall clock", "prop:clock_horns_mounted": "Wall clock",   # (Dec 26: clock_props.gd)
 	"prop:clock_grandfather": "Standing clock", "prop:clock_mantel": "Standing clock", "prop:clock_castle": "Standing clock", "prop:clock_angel": "Standing clock", "prop:clock_coffin": "Standing clock",
+	"prop:toy_chest_blue": "Toy chest", "prop:toy_chest_pink": "Toy chest",   # (Dec 27: toy_props.gd)
 }
 
 
@@ -87,6 +88,8 @@ const FAMILIES := {
 static func family(kind: String) -> String:
 	if FAMILIES.has(kind):
 		return FAMILIES[kind]
+	if kind.begins_with("prop:lost_"):   # (Dec 26)
+		return load("res://scripts/lost_props.gd").family(kind.substr(5))
 	if kind.begins_with("prop:pool_"):   # (Dec 24: the list there says)
 		return load("res://scripts/pool_props.gd").family(kind.substr(5))
 	if kind.begins_with("building:"):

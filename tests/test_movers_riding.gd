@@ -316,6 +316,18 @@ func _the_clock() -> void:
 	check(asks == [true, false, true, true, true, true, false], "...it asks again soon till an answer was quick, or there have been five (%s)" % [asks])
 	check(got[0] < 0.6001 and got[1] < 0.0201 and stood == 0, "a first answer that took a second sets the clock, and the next one puts it right at once (%.0f ms off, then %.0f)" % [got[0] * 1000.0, got[1] * 1000.0])
 	check(got[2] < 0.4501 and got[3] < 0.3001 and got.slice(4).max() < 0.3001, "...where every answer is slow the rides don't wait for a better one, and go by the quickest (%s ms off)" % [got.slice(2).map(func(g: float) -> int: return roundi(g * 1000.0))])
+	# (the quick one comes late, as the others got lost: by then somebody is looking)
+	Rides.clock_starts(true)
+	Rides.preview_time = clock + 1.0
+	_ask(1.0, 1.2, 0.9)
+	clock += 6.0
+	Rides.preview_time = clock + 1.0
+	var off_by := absf(Rides.host_now() - clock)
+	_ask(1.0, 0.04, 0.5)
+	var just := absf(Rides.host_now() - clock)
+	clock += 12.0
+	Rides.preview_time = clock + 1.0
+	check(off_by > 0.4 and absf(just - off_by) < 0.01 and absf(Rides.host_now() - clock) < 0.001, "...a quick answer that comes six seconds later doesn't make them jump: it is %.0f ms off, still %.0f, and right twelve seconds on" % [off_by * 1000.0, just * 1000.0])
 	# nonsense
 	Rides.clock_starts(false)
 	Rides.preview_time = clock

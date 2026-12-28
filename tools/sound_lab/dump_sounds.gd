@@ -53,7 +53,7 @@ func _init() -> void:
 		_put("world", "door_%s_open" % k, D._make_creak(k), "door_leaf.gd")
 	var T2 := load("res://scripts/power_triggers.gd")
 	for nm in T2.SOUNDS:
-		if nm != "pull_o":
+		if not nm in ["pull_o", "button_bell"]:   # (these two are files)
 			_put("world", "switch_" + nm, T2._make_sound(nm), "power_triggers.gd")
 	_put("world", "portal", load("res://scripts/portal.gd").sound(), "portal.gd")
 	_put("world", "leaves", load("res://scripts/brush.gd").rustle_sound(), "brush.gd")

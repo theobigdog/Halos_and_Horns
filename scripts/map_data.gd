@@ -32,7 +32,7 @@ const FORMAT := 1
 const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json",
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
 		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
-		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json", "res://maps/take_a_number.json"]
+		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json", "res://maps/take_a_number.json", "res://maps/halo_works.json", "res://maps/choir_practice.json", "res://maps/lost_and_found.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -591,12 +591,20 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
+			if p["kind"] == "wd_opening":   # (the last two have the walk-in's door: Dec 27)
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.WellDonePieces.looks("wd_opening").size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "MuseumPieces"):   # (sixteen labels, eleven signs: Dec 25)
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.MuseumPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "FunfairPieces"):   # (sixteen canvas walls, seven stalls: Dec 26)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.FunfairPieces.looks(p["kind"]).size() - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "OfficePieces"):   # (eleven signs: Dec 26)
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.OfficePieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+			if HollowBuildings.is_of(p["kind"], "HaloWorksPieces"):   # (seven rooms, twelve signs: Dec 26)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.HaloWorksPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+			if HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 26)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.ChoirPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+			if HollowBuildings.is_of(p["kind"], "LostPieces"):   # (thirteen signs, five umbrellas: Dec 26)
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.LostPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
 				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DanceFloor.LOOKS.size() - 1.0, 0.0))
 				var tempo := int(_num(p.get("tempo"), 0.0, HollowBuildings.DanceFloor.TEMPOS.size() - 1.0, HollowBuildings.DanceFloor.TEMPO))

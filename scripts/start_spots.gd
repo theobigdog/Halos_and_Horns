@@ -14,6 +14,7 @@ const Unstick = preload("res://scripts/unstick.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")
+const MapDeal = preload("res://scripts/map_deal.gd")
 
 # (first guesses)
 const WIDE_STEP := 1.5    # m: a step of the first walk (where the old starts were: a spot to a step, and quick)...
@@ -119,8 +120,16 @@ static func _drop(space: PhysicsDirectSpaceState3D, body: Shape3D, rel: Transfor
 # What to keep clear of, round about: [where, how far from its middle, how high]
 static func _keep_off(main: Node, base: Vector3) -> Array:
 	var out := []
+	var most := {}   # (props dealt anew each round, map_deal.gd: a group -> how wide and how high the largest of it are)
 	for pp: Array in main.PLACED_PROPS:
-		if PropLib.TYPES.has(pp[0]):
+		if pp.size() > MapDeal.AT and PropLib.TYPES.has(pp[0]):
+			var was: Vector2 = most.get(pp[MapDeal.AT][0], Vector2.ZERO)
+			most[pp[MapDeal.AT][0]] = was.max(Vector2(PropLib.half_width(pp[0]), PropLib.height(pp[0])))
+	for pp: Array in main.PLACED_PROPS:
+		if pp.size() > MapDeal.AT and most.has(pp[MapDeal.AT][0]):   # (any of its group may lie here, as far off as it may stray: the starts are found once, for every round)
+			var m: Vector2 = most[pp[MapDeal.AT][0]]
+			out.append([pp[1], m.x + float(pp[MapDeal.AT][1]), m.y])
+		elif PropLib.TYPES.has(pp[0]):
 			out.append([pp[1], PropLib.half_width(pp[0]), PropLib.height(pp[0])])
 	for g: Dictionary in main.PORTALS:
 		out.append([(g["xf"] as Transform3D).origin + Vector3.DOWN * float(g["r"]), float(g["r"]), float(g["r"]) * 2.0])

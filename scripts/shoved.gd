@@ -20,6 +20,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const FASTEST := 40.0        # m/s it may move us at (books shoved at a sprint: 14, an apple: 33)
 const FALL := 14.0           # ...and down
 const RISE_MAX := 0.6        # m our foot may stand above its (on a slope our near side holds us up; it goes by its middle)
+const UPRIGHT := 0.17        # a normal that points up no more than this: a wall, and no bank (80 degrees)
 const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks for walls from there up)
 const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
 const STRAY := 0.3           # m: this far off a fall that was worked out for it, we carry on by ourselves
@@ -40,6 +41,7 @@ var _rise := 0.0
 var _held := 0.0
 var _way := Vector3.ZERO
 var _going := Vector3.ZERO   # the way we were sent in this step
+var _banks := []             # what of the map's we have met that is too steep to stand on: that is for it to go by, not for us (knock.gd _on_steep)
 
 
 # Its own box, slimmer (player.gd SLIMMER): what the body of whoever goes with a shove is like meanwhile. [the shape, by how much].
@@ -145,6 +147,20 @@ func rests() -> bool:
 	return _k.resting
 
 
+# ...where something too steep to stand on is at its side? It may lie a little in that, and then we lie there too.
+func rests_by_a_bank() -> bool:
+	return _k.resting and not _banks.is_empty()
+
+
+# Did something of the map's that is too steep to stand on stop `p`, or push it, in its last move?
+static func by_a_bank(p: CharacterBody3D) -> bool:
+	for i in p.get_slide_collision_count():
+		var c := p.get_slide_collision(i)
+		if c.get_normal().y > UPRIGHT and c.get_normal().y < Knock.TOO_STEEP and Knock._map_piece(c.get_collider()):
+			return true
+	return false
+
+
 # How fast it's going now (what we keep if we carry on by ourselves).
 func speed() -> Vector3:
 	return _k.vel
@@ -158,6 +174,7 @@ func step(delta: float, ride: Vector3) -> void:
 		_p.velocity = Vector3.ZERO
 		return
 	_k.step(delta)
+	_go_by(_k.slides_on)
 	_p.went_along(_k.rode, _k.rode_at)   # (a belt under it, or a cabin's floor: we go where it goes)
 	var to: Vector3 = _k.shown().origin
 	var here := _p.global_position
@@ -179,11 +196,21 @@ func step(delta: float, ride: Vector3) -> void:
 		_p.velocity.y = 0.0   # (onto it first, or we would be down beside it again)
 
 
+# A bank too steep to stand on: our own body has another shape than the prop, and it would push us off our way, and that after us.
+func _go_by(bank: PhysicsBody3D) -> void:
+	if bank != null and not bank in _banks:
+		_p.add_collision_exception_with(bank)
+		_banks.append(bank)
+
+
 # A curb, or a seam between two floors: the prop is up on it when its middle gets there, but our side would stop at it.
 func _over_a_curb(move: Vector3) -> bool:
 	var from := _p.global_transform
 	var hit := KinematicCollision3D.new()
 	if move.length() < 0.0005 or not _p.test_move(from, move, hit) or not Knock._map_piece(hit.get_collider()):
+		return false
+	if _k.goes_on_up(hit.get_position(), hit.get_normal()):
+		_go_by(hit.get_collider())   # (no curb: a bank)
 		return false
 	for lift: float in [0.03, 0.12, CURB]:
 		var up := from.translated(Vector3.UP * lift)
@@ -206,10 +233,16 @@ func after(delta: float) -> void:
 	_at = here
 	var wall := Vector3.ZERO
 	var met := false
+	var slope: bool = _k.slopes
 	for i in _p.get_slide_collision_count():
 		var c := _p.get_slide_collision(i)
 		var n := c.get_normal()
 		var other := c.get_collider()
+		if n.y > UPRIGHT and n.y < Knock.TOO_STEEP and Knock._map_piece(other):
+			_go_by(other)
+			met = true
+			continue
+		slope = slope or n.y > 0.5 and n.y < 0.99 and Knock._map_piece(other)
 		if absf(n.y) > 0.5 and (_k.heading() == null or not (other.has_meta("prop_type") or Knock.LookAlikes.DoorLeaf.form_of(other) != "")):
 			continue   # (it holds us up; but on a way that was worked out for it we go over the edge of what still had one of us, as it does)
 		if Knock._map_piece(other):
@@ -229,14 +262,15 @@ func after(delta: float) -> void:
 	if _k.heading() != null:
 		over = over or off.length() > STRAY   # (its way is worked out already: something of the map's keeps us from it)
 	# (...but costs our body a few cm in that step, which the prop doesn't lose: no wall, so we catch up)
-	elif not met and off.length() > (0.1 if _k._edges and wall == Vector3.ZERO else 0.004):
+	# (...and what slopes under us holds us by our side: that puts us a little aside, and not the prop, which goes by its middle. Dec 27)
+	elif not met and off.length() > (RISE_MAX if slope and wall == Vector3.ZERO else 0.1 if _k._edges and wall == Vector3.ZERO else 0.004):
 		_k.pos += off
 		if wall.length() > 0.01 and _k.vel.dot(wall) < 0.0:
 			_k.bounce_off(wall.normalized())   # (we're a little wider than it, some of us: it hadn't got there yet)
 	var flat := Vector3(_k.vel.x, 0.0, _k.vel.z)
 	if flat.length() > 0.2:
 		_way = flat.normalized()
-	if _k.grounded:
+	if _k.grounded or _k.slopes:   # (down a slope it goes in small hops, our side on it all the way)
 		_held = 0.0
 		_rise = clampf(here.y - _k.foot(), 0.0, RISE_MAX) if _p.is_on_floor() else 0.0
 	elif _p.is_on_floor() and here.y > _k.foot() + _rise + 0.05:
@@ -286,6 +320,10 @@ func look() -> Array:
 
 func end() -> void:
 	_p.floor_snap_length = _snap
+	for b in _banks:
+		if is_instance_valid(b):
+			_p.remove_collision_exception_with(b)
+	_banks.clear()
 	if is_instance_valid(_prop):
 		_lean_on(_prop, _p)
 		_k.done_with()

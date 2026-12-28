@@ -258,6 +258,13 @@ func _build() -> void:
 	_all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_all.theme = TitleArt.menu_theme()
 	add_child(_all)
+	_make_frame("Settings & Controls")
+	_make_nav()
+	_show_page()
+
+
+# (report_screen.gd lies in the same one)
+func _make_frame(called: String) -> void:
 	var frame := Panel.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass := _box(Color(0.055, 0.04, 0.06, 0.965), Color(1.0, 0.8, 0.45, 0.5), 2.0, 20.0)
@@ -275,15 +282,13 @@ func _build() -> void:
 	scrolls.draw.connect(func(): TitleArt._lobby_frame(scrolls))
 	_put(_all, scrolls, Rect2(FRAME.position, FRAME.size / (0.62 * k)))
 	scrolls.scale = Vector2.ONE * 0.62 * k   # (drawn in whole pixels there: scaled, they stay clear of the buttons at any size)
-	var title := _word("Settings & Controls", 28, GOLD, TitleArt.logo_font())
+	var title := _word(called, 28, GOLD, TitleArt.logo_font())
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(_all, title, Rect2(NAV.position + Vector2(6, 0), Vector2(NAV.size.x - 6, 44)))
 	var line := ColorRect.new()
 	line.color = Color(1.0, 0.8, 0.45, 0.22)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put(_all, line, Rect2(NAV.end.x + 12.0, NAV.position.y, 1.5, NAV.size.y))
-	_make_nav()
-	_show_page()
 
 
 func _put(on: Control, c: Control, where: Rect2) -> void:
@@ -340,8 +345,15 @@ func _plain(text: String, px: float, does: Callable, color := TitleArt.IVORY) ->
 
 # ---------------------------------------------------------------- the list
 
+# The report's button, the room's code and Done keep their places at the foot; the pages above move closer together when there are more.
+const NAV_TOP := 52.0
+const REPORT_AT := 536.0
+const ROOM_AT := 580.0
+
 func _make_nav() -> void:
-	var y := 52.0
+	var y := NAV_TOP
+	var each := minf(51.0, (REPORT_AT - 8.0 - NAV_TOP - 30.0 * Pages.GROUPS.size()) / Pages.ids().size())
+	var high := each - 3.0
 	for g in Pages.GROUPS:
 		var head := _word(g[0], 13, SOFT)
 		head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -349,23 +361,25 @@ func _make_nav() -> void:
 		y += 30.0
 		for id in g[1]:
 			var b := _button("", 18, go.bind(id), _box(Color.TRANSPARENT), _box(Color(1, 1, 1, 0.07)))
-			_put(_all, b, Rect2(NAV.position + Vector2(0, y), Vector2(NAV.size.x, 48)))
+			_put(_all, b, Rect2(NAV.position + Vector2(0, y), Vector2(NAV.size.x, high)))
 			var icon: Control = Icons.make(id)
-			_put(b, icon, Rect2(10, 5, 38, 38))
+			_put(b, icon, Rect2(10, (high - 38.0) / 2.0, 38, 38))
 			var says := _word(Pages.PAGES[id]["name"], 18, TitleArt.IVORY)
 			says.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_put(b, says, Rect2(60, 0, NAV.size.x - 90, 48))
+			_put(b, says, Rect2(60, 0, NAV.size.x - 90, high))
 			var dot := _word("!", 20, WARN)
 			dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_put(b, dot, Rect2(NAV.size.x - 30, 0, 24, 48))
+			_put(b, dot, Rect2(NAV.size.x - 30, 0, 24, high))
 			_nav[id] = [b, says, dot]
-			y += 51.0
+			y += each
+	if game != null and game.has_method("open_report"):   # (report.gd: for when something goes wrong)
+		_put(_all, _plain("Something wrong? Save a report", 15, game.open_report, SOFT), Rect2(NAV.position + Vector2(0, REPORT_AT), Vector2(NAV.size.x, 36)))
 	var code: String = game.room_code() if game != null and game.has_method("room_code") else ""
 	if code != "":
 		var room := Panel.new()
 		room.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0.35), Color(1.0, 0.8, 0.45, 0.25), 1.0))
-		_put(_all, room, Rect2(NAV.position.x, NAV.end.y - 118.0, NAV.size.x, 58))
+		_put(_all, room, Rect2(NAV.position + Vector2(0, ROOM_AT), Vector2(NAV.size.x, 58)))
 		var head := _word("Room code", 13, SOFT)
 		_put(room, head, Rect2(14, 6, 120, 18))
 		var it := _word(code, 22, GOLD)

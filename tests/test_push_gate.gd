@@ -120,6 +120,10 @@ func _run() -> void:
 		b.queue_free()
 	player = main.player
 	await frames(3)
+	if "--only=decoys" in OS.get_cmdline_user_args():
+		await _decoys_walk_in()
+		done()
+		return
 	if "--only=unseen" in OS.get_cmdline_user_args():
 		await _nobody_there()
 		done()
@@ -279,7 +283,52 @@ func _run() -> void:
 				g.go(0, true)
 			await frames(3)
 	await _nobody_there()
+	await _decoys_walk_in()
 	done()
+
+
+# A decoy that walks into one (Dec 27: it stood before a shut gate, and whoever sent it out goes through): it opens just as for them, and lets it through.
+func _decoys_walk_in() -> void:
+	const PropLib = preload("res://scripts/prop_library.gd")
+	for type: String in ["", "crate", "barrel"]:
+		for side: float in [1.0, -1.0]:
+			var two := [gate(2.5), gate(-7.5)]   # (his, its)
+			for g in two:
+				g.go(0, true)
+			var turn := 0.0 if side > 0.0 else PI
+			if type == "":
+				body_at(Vector3(2.7, 0, 2.2 * side))
+			else:
+				await hide_as(type, Vector3(2.7, 0, 2.2 * side), turn)
+			main._spawn_my_minion(Vector3(-7.3, 0.05, 2.2 * side), PropLib.type_names().find(type))
+			var m: Node3D = player.minion
+			m.rotation.y = turn
+			m._fidget_timer = INF
+			m._hop_timer = INF
+			player.pivot.rotation.y = 0.0
+			await frames(10)
+			check(two.all(func(g): return g.way == 0), "nobody at either gate: shut")
+			player.test_input = {"dir": Vector2(0, -side)}
+			m.walk_to(Vector3(-7.3, 0, -6.0 * side))
+			create_timer(1.6, true, true).timeout.connect(func() -> void:
+				player.test_input = {}
+				m.stop()
+				m._fidget_timer = INF)
+			var seen: Array = await watch(two, 420)
+			var what := type if type != "" else "their own body"
+			check(absf(seen[1].max() if side > 0.0 else seen[1].min()) > 0.99 and apart(seen[0], seen[1], 4) < 0.05, "a decoy, %s, walks into a gate from %s: it opens away from it as from him (%.2f and %.2f, %.3f apart)" % [
+					what, "in front" if side > 0.0 else "behind", seen[1].max() + seen[1].min(), seen[0].max() + seen[0].min(), apart(seen[0], seen[1], 4)])
+			check(m.global_position.z * side < -1.0 and player.global_position.z * side < -1.0, "...and it gets through, as he does (to %.1f, he to %.1f)" % [m.global_position.z, player.global_position.z])
+			check(two.all(func(g): return is_zero_approx(g._at)), "...and both come back")
+			# standing at it, or sent there and stopped short, it opens nothing
+			m.global_position = Vector3(-7.3, 0.02, 0.75 * side)
+			m.stop()
+			m._fidget_timer = INF
+			await frames(60)
+			check(two[1].way == 0, "...one that only stands at it opens nothing")
+			m.queue_free()
+			body_at(Vector3(2.6, 0, 12))
+			await frames(3)
 
 
 func done() -> void:

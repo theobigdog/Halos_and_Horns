@@ -346,6 +346,10 @@ func _walks() -> void:
 	P("band_bassdrum", -13.7, 1.0, 20, WALK)
 	P("band_tuba", -6.6, 0.9, 340, WALK)
 	P("band_organ", -4.6, 0.7, 0, WALK)
+	# (Dec 27: and the crates it all came in, a way up to the awning's keys with plain jumps: one, two, three high; at the other end the blade sign is in the way)
+	for c: Array in [[-14.96, 1.25, [2, -3, 4]], [-14.94, 2.06, [-2, 3]], [-14.13, 2.08, [5]]]:
+		for i in c[2].size():
+			k.m("dungeon/box_small", c[0], c[1], c[2][i], {"loose": true, "y": WALK + 0.762 * i})
 	for b: Array in [[-18.6, 1.7, 0], [-15.2, 13.9, 180], [0.0, 13.6, 180], [15.0, 1.6, 0], [10.6, -12.0, 270], [-2.0, -20.5, 90]]:
 		P("city/bench", b[0], b[1], b[2], WALK)
 	for b: Array in [[21.8, 1.3], [10.7, -9.6], [-27.4, 13.6]]:

@@ -457,7 +457,7 @@ func _living_room() -> void:
 	b("furniture/rug_rectangle_A", 3.0, -2.6, 0, {"loose": true, "scale": 1.1})
 	p("furniture/couch", 3.0, -4.3, 0)
 	p("furniture/table_low", 3.0, -2.6, 0, 0.035)
-	p("furniture/armchair", 4.9, -2.5, 270 + 180)
+	p("furniture/armchair", 4.9, -2.5, 270)
 	p("furniture/lamp_standing", 4.9, -4.3)
 	p("bookcase_tall_plain", 1.2, -4.5, 0)
 	p("flower_vase_roses", 3.0, -2.6, 0, 0.415)
@@ -561,7 +561,7 @@ func _street() -> void:
 	# the way in: signs for whoever drives by, a table with coffee for the early ones
 	k.b("sale_sign", -24.0, -3.25, 10.0, {"look": 0, "pad": 0.0})
 	k.b("sale_sign", -2.3, 5.4, 270.0, {"look": 1, "pad": 0.0})
-	for e: Array in [["maple", -12.6, 8.4, 0.75], ["maple", 4.4, -9.4, 0.62], ["park_round", -29.4, 11.4, 0.9], ["park_round", 14.6, 9.4, 0.8], ["park_round", -12.5, -8.6, 0.8], ["birch", -29.4, -11.6, 0.9]]:
+	for e: Array in [["maple", -12.6, 6.9, 0.75], ["maple", 4.4, -9.4, 0.62], ["park_round", -29.4, 11.4, 0.9], ["park_round", 14.6, 9.4, 0.8], ["park_round", -12.5, -8.6, 0.8], ["birch", -29.4, -11.6, 0.9]]:
 		tree(e[0], e[1], e[2], 70.0 * e[1], e[3], 0.7)
 
 

@@ -1812,7 +1812,7 @@ static func _vane(st: SurfaceTool, at: Callable, rows: int, cols: int, thick: fl
 				row.append([(mid[i][j] as Vector3) + n * thick * edge * sg, c, Vector2(size.x * i / rows + absf(v) * size.y * 0.9, size.y * v)])
 			g.append(row)
 		FK.grp(st, seed)
-		_grid(st, g, sg < 0.0)
+		_grid(st, g, sg > 0.0)   # (each sheet faces out, away from the other: Dec 27, they faced each other)
 
 
 const SNOW_WOOL := {"": [Color(0.74, 0.09, 0.1), Color(0.95, 0.9, 0.8)], "angel": [Color(0.93, 0.72, 0.2), Color(0.98, 0.96, 0.91)], "demon": [Color(0.1, 0.09, 0.1), Color(0.68, 0.07, 0.06)]}

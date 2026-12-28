@@ -191,6 +191,25 @@ func _speed() -> void:
 		net.c_minion_state((net.minions[0]["pos"] as Vector3) + Vector3(1.15, 0, 0) if net.minions[0]["pos"].x < 55.0 else net.minions[0]["pos"], 0.0)
 	var ran: float = net.minions[0]["pos"].x + 55.0
 	check(ran / 5.0 < PropLib.speed("crate") * 1.6 * 1.2 + 0.5 and ran > 5.0, "...nor a minion (%.0f m in 5 s)" % ran)
+	# (by the Custom rule for how fast demons are it walks as they do: Dec 27, it was held back)
+	for rule: float in [1.0, 1.8, 0.5]:
+		GameRules.current = GameRules.clean({"demon_speed": rule})
+		var walks: float = PropLib.speed("crate") * rule
+		for fast: float in [1.0, 4.0]:
+			net.minions[0] = {"eid": net._new_eid(), "pos": Vector3(-55, 0, -55), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+			var tells := -55.0
+			for i in roundi((10.0 if fast == 1.0 else 5.0) * RATE):   # (long enough to use up what is let through on top)
+				net.clock += 1.0 / RATE
+				tells = minf(tells + walks * fast / RATE, 55.0)
+				net.c_minion_state(Vector3(tells, 0, -55), 0.0)
+				if fast > 1.0:
+					tells = net.minions[0]["pos"].x
+			var got: float = net.minions[0]["pos"].x + 55.0
+			if fast == 1.0:
+				check(absf(net.minions[0]["pos"].x - tells) < 0.01 and got > 5.0, "demons x%.1f: a minion that walks as they do is never held back (%.0f m)" % [rule, got])
+			else:
+				check(got / 5.0 < PropLib.speed("crate") * maxf(rule, 1.0) * 1.6 * 1.2 + 0.5, "...nor may it go four times as fast (%.0f m)" % got)
+	GameRules.current = GameRules.clean({})
 	net.minions.clear()
 	# shoved: an apple hit at a sprint leaves at 33 m/s and rolls off
 	if net.has_method("_let_push"):
@@ -1003,6 +1022,7 @@ func _building() -> void:
 	main.editor = ed
 	wire.sender = 3
 	wire.sent.clear()
+	net.build_can[3] = true
 	net.c_build_ops(JSON.stringify([{"o": "put", "id": "p0", "p": {"text": "x".repeat(210000)}}, {"o": "put", "id": "p9", "p": {}}]))
 	main.editor = kept
 	var back: Array = wire.sent.filter(func(m): return m[0] == 3 and m[1] == "s_build_ops")

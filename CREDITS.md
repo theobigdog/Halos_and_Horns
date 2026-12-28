@@ -26,10 +26,22 @@ Alibaba's Qwen team) from a written description, and finished with effects made 
 ## Sounds
 
 Most sound effects are made for this game, in code or with its own tools (`tools/sound_lab`). A few of them (the angels' laugh and
-giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, all
-**CC0 1.0** (public domain): the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian Studios,
-"Frankensnare" by Karoryfer Samples, and from freesound.org "Bike bell 1" by pallen33 (sound 405628, the bicycle's bell) and
-"Honk! (Vintage Bicycle Horn)" by Breviceps (sound 468441, the tricycle's horn). `assets/sfx/README.txt` says which is where; the band's recordings are listed in
+giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, nearly
+all **CC0 1.0** or otherwise in the public domain: the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian
+Studios, "Frankensnare" by Karoryfer Samples, instruments by FreePats, a Hammond by Wikipedia-ce, and from Freesound "Bike bell 1" by
+pallen33 (sound 405628, the bicycle's bell), "Honk! (Vintage Bicycle Horn)" by Breviceps (sound 468441, the tricycle's horn), a bagpipe
+chanter by IowaSpaceWizard and curtains by mephisto_egmont. One asks to be named: the drones in a bumped bagpipe are from
+["Bagpipe Drone - Solo 2"](https://freesound.org/s/32878/) by **lonemonk**, **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**,
+cut, bent and mixed for this game. `assets/sfx/README.txt` says which is where; the band's recordings are listed in
 `assets/band/README.txt`.
+
+The service bell on a counter is one stroke of a real bell: "Bike bell 1" by pallen33 (freesound.org, sound 405628), **CC0 1.0** (public domain).
+
+The toy chest and the toy train are real recordings from freesound.org. The lid creaks with
+["creaky 05.wav"](https://freesound.org/people/tim.kahn/sounds/144451/) by tim.kahn,
+[**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/) (cut shorter, with fades). The rest are **CC0 1.0** (public domain): the lid falls shut with
+["Wooden Chest Closed Soft"](https://freesound.org/people/LewisEmmott5/sounds/732683/) by LewisEmmott5 and knocks with
+["toybox.wav"](https://freesound.org/people/gyzhor/sounds/52097/) by gyzhor, and the train rolls with
+["wooden truck rolled on wooden floor squeak.wav"](https://freesound.org/people/itinerantmonk108/sounds/557272/) by itinerantmonk108.
 
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

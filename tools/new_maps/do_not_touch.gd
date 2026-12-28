@@ -525,7 +525,7 @@ func _c_front() -> void:
 		["furniture/chair_C", -11.3, 19.2, 90],
 		# the desk: flowers and leaflets for the visitors, the staff's things behind
 		["flower_vase_roses", 6.2, 18.05, 0, COUNTER], ["books", 8.28, 18.07, 176, COUNTER], ["furniture/book_set", 5.65, 18.47, 180, WORKTOP],
-		["furniture/chair_stool", 7.7, 19.45, 0], ["furniture/cabinet_small", 9.55, 18.6, 180], ["printer_hp", 9.55, 18.6, 0, TABLE], ["city/box_B", 9.6, 19.5, 100],
+		["furniture/chair_stool", 7.7, 19.45, 0], ["furniture/cabinet_small", 9.55, 18.6, 0], ["printer_hp", 9.55, 18.6, 0, TABLE], ["city/box_B", 9.6, 19.5, 100],
 		# left luggage: called for by nobody
 		["dungeon/trunk_large_C", 11.0, 23.05, 200], ["dungeon/trunk_medium_A", 11.25, 21.95, 268], ["dungeon/trunk_small_C", 10.1, 23.4, 175], ["dungeon/trunk_medium_B", 11.25, 21.1, 275], ["sport_racket_bag", 10.15, 22.2, 330],
 	])
@@ -538,7 +538,7 @@ func _c_hall() -> void:
 	for e: Array in chairs:   # tonight's lecture, in two rows, one chair taken out of its place
 		P("yard_chair_blue", e[0], e[1], e[2])
 	_group([
-		["med_lectern", 5.7, 4.5, 0],
+		["med_lectern", 5.7, 4.5, 180],   # (the speaker stands with the beast behind)
 		# benches to look at the beast from; the bins by two of them
 		["city/bench", -7.1, 6.8, 180], ["city/bench", -4.2, 6.8, 180], ["city/bench", -7.7, -4.8, 90], ["city/bench", 7.7, -4.8, 270], ["town_bin", -5.65, 7.0, 0],
 		# a pot either side of both side doors, jars in the corners

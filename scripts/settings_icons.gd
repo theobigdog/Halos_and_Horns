@@ -59,8 +59,17 @@ func _g_page_moving() -> void:
 	stroke("M50 31 L50 39", 3.2, {"c1": EMBER, "c2": EMBER2, "mat": GLOW, "line": 1.4}, 1)
 
 
-# Two talking: one of each.
+# A door that stands open a little.
 func _g_page_both() -> void:
+	poly("M18 92 L18 40 C18 20 32 8 50 8 C68 8 82 20 82 40 L82 92 Z", {"c1": GOLD, "c2": GOLD2, "mat": METAL, "bevel": 5.0, "line": 2.4}, 1)
+	poly("M27 92 L27 41 C27 26 37 17 50 17 C63 17 73 26 73 41 L73 92 Z", {"c1": Color(1.0, 0.72, 0.3), "c2": Color(0.62, 0.2, 0.08), "bevel": 3.0, "line": 1.6}, 1)
+	poly("M27 92 L27 41 C27 27 36 19 47 17 C57 21 63 30 63 43 L63 96 Z", {"c1": Color(0.72, 0.45, 0.25), "c2": Color(0.36, 0.18, 0.1), "bevel": 5.0, "line": 2.0}, 1)
+	stroke("M39 25 L39 90 M51 24 L51 92", 0.9, {"c1": Color(0.24, 0.12, 0.08)}, 1)
+	poly(ring(Vector2(56, 60), 4.6, -1.0, 20), {"c1": GOLD, "c2": GOLD2, "mat": METAL, "bevel": 3.0, "line": 1.6})
+
+
+# Two talking: one of each.
+func _g_page_online() -> void:
 	poly("M34 12 C52 12 62 22 62 35 C62 48 51 57 35 57 C31 57 28 56 25 55 L11 63 L15 49 C9 45 6 41 6 35 C6 22 17 12 34 12 Z",
 			{"c1": IVORY, "c2": IVORY2, "bevel": 7.0, "line": 2.2}, 8)
 	stroke([ring(Vector2(34, 34), 14.0, 5.0, 32, 0.0, TAU - 0.001)], 2.8, {"c1": GOLD, "c2": GOLD2, "mat": METAL, "line": 1.4})

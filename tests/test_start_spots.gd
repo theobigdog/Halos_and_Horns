@@ -4,6 +4,7 @@
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
+const MapDeal = preload("res://scripts/map_deal.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const Bodies = preload("res://scripts/bodies.gd")
@@ -106,6 +107,24 @@ func _run() -> void:
 	await load_and_wait(MapData.clean({"size": 40, "random_props": 0, "pieces": pieces}))
 	look_at("a cluttered start", "demon")
 	check(main.spawn_point("demon", 0).distance_to(main.DEMON_SPAWN) < 0.12, "...the first still at the start itself")
+
+	# ---- props dealt anew each round (map_deal.gd): thin candles round the start and barrels far off, as the map file has them; a round may
+	# have it the other way round. The spots are the same in every round, so they keep clear of whatever may come to lie there.
+	pieces = [{"type": "angel_spawn", "pos": [0, 0.1, -20]}, {"type": "demon_spawn", "pos": [0, 0.1, 0]}]
+	var by_start := [Vector2(0.75, 0.75), Vector2(-0.75, 0.75), Vector2(0.75, -2.25), Vector2(-2.25, -0.75), Vector2(3.75, 0.75), Vector2(-0.75, 3.75)]
+	for i in by_start.size():
+		pieces.append({"type": "prop", "prop": "dungeon/candle", "pos": [by_start[i].x, 0, by_start[i].y], "deal": 7, "stray": 0.5})
+		pieces.append({"type": "prop", "prop": "barrel", "pos": [i * 4.0 - 10.0, 0, 18], "deal": 7, "stray": 0.5})
+	await load_and_wait(MapData.clean({"size": 40, "random_props": 0, "pieces": pieces}))
+	look_at("a start among things dealt anew each round", "demon")
+	var room_left := INF
+	var barrels := 0
+	for seed_value in 60:
+		for pp: Array in MapDeal.of(main.PLACED_PROPS, seed_value):
+			barrels += int(pp[0] == "barrel" and pp[1].z < 6.0)
+			for s: Vector3 in main.start_spots("demon"):
+				room_left = minf(room_left, Vector2(pp[1].x - s.x, pp[1].z - s.z).length() - PropLib.half_width(pp[0]) - Bodies.BODY_RADIUS * Bodies.scale_for("demon"))
+	check(barrels > 60 and room_left >= 0.099, "...and in 60 rounds (%d barrels round the start) nothing dealt comes closer to a start than 0.1 m: %.2f m" % [barrels, room_left])
 
 	# ---- a start walled in all round: a small room with no way out. Nobody outside it, and still no two in one spot
 	var wall := func(x: float, z: float, turn: float) -> Dictionary: return {"type": "model", "model": "dungeon/wall", "pos": [x, 0, z], "rot": [0, turn, 0]}

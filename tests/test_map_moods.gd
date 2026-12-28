@@ -30,7 +30,8 @@ func _go() -> void:
 		check(m["time"] == "any" or G.TIMES.has(m["time"]), "%s: made for a time of day there is" % name)
 		check(m["weather"] == "any" or G.WEATHER.has(m["weather"]), "%s: made for a weather there is" % name)
 		for k: String in m["look"]:
-			check(G.TIMES["night"].has(k) or k in ["fill_color", "mist", "shade", "sky_light"], "%s: the sky knows '%s'" % [name, k])
+			# ("reach" and "bare_sun" are the sun's, not the sky's: graphics.gd _apply_look reads both, perf.gd reach() takes the first on)
+			check(G.TIMES["night"].has(k) or k in ["fill_color", "mist", "shade", "sky_light", "mist_thick", "mirror", "reach", "bare_sun"], "%s: the sky knows '%s'" % [name, k])
 		check(m["look"].has("shade") == m["look"].has("sky_light") and (not m["look"].has("shade") or m["look"].has("fill_color")), "%s: rooms with a light of their own say all of it" % name)
 		for k: String in m["sky"]:
 			check(G.WEATHER["clear"].has(k), "%s: the weather knows '%s'" % [name, k])
@@ -90,4 +91,4 @@ func _go() -> void:
 # What a mood has a say in, as the world has it.
 func _light(g: Node) -> Array:
 	var e: Environment = g.env
-	return [g.sun.light_color, g.sun.light_energy, g.sun.rotation, g.fill.light_color, g.fill.light_energy, e.ambient_light_energy, e.fog_light_color, e.fog_density, e.tonemap_exposure]
+	return [g.sun.light_color, g.sun.light_energy, g.sun.rotation, g.fill.light_color, g.fill.light_energy, e.ambient_light_energy, e.fog_light_color, e.fog_density, e.tonemap_exposure, e.reflected_light_source, e.volumetric_fog_density]

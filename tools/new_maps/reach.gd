@@ -80,7 +80,8 @@ func _go() -> void:
 					if free < c.height:
 						continue
 					ask.shape = c
-					ask.transform = Transform3D(Basis.IDENTITY, Vector3(x, at + 0.09 + c.height * 0.5, z))
+					# (on a slope a round foot stands higher over the point right under it)
+					ask.transform = Transform3D(Basis.IDENTITY, Vector3(x, at + 0.09 + c.radius * (1.0 / hit["normal"].y - 1.0) + c.height * 0.5, z))
 					if space.intersect_shape(ask, 1).is_empty():
 						who |= 1 << k
 				if who > 0:

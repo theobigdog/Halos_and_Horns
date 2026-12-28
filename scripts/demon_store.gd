@@ -2172,7 +2172,7 @@ static func _counter_top(k: Dictionary) -> void:
 		DD._point(iron, p + Vector3(0, 0.005, -0.03), Vector3(0.03, 0, 0), Vector3(0, 0, 0.03), p + Vector3(0, 0.12, -0.03), IRON_PALE, 4)
 	# a ledger, open, a black candle in a stick, a bell to ring
 	var y := top + 0.06
-	_ledger(k, Vector3(3.6, y, -1.8), Basis(Vector3.UP, PI + 0.15))
+	_ledger(k, Vector3(3.6, y, -1.8), Basis(Vector3.UP, 0.15))   # (the clerk writes in it: headings away from the clerk, the ink by the right hand, Dec 27)
 	var cs := Vector3(1.25, y, -1.7)
 	DD._lathe(iron, [[0.07, 0.0], [0.07, 0.01], [0.02, 0.03], [0.015, 0.1], [0.035, 0.11], [0.03, 0.12]], cs, 8, IRON)
 	_candle(k, cs + Vector3(0, 0.12, 0), 0.16)

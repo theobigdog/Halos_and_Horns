@@ -10,6 +10,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const PlayerBody = preload("res://scripts/player.gd")
 
 var main: Node
 var failures := 0
@@ -176,6 +177,27 @@ func _run() -> void:
 		was.free()
 	check(hp_bad.is_empty() and PropLib.HEAPED.size() == 2, "a map's snowball in a drift loads as a structure, in its place and size, and nobody can be one %s" % [hp_bad])
 	check(["snowball_bare", "snowball_small", "snowman", "snowman_angel", "snowman_demon"].all(func(t): return PropLib.in_palette(t) and t in PropLib.scatter_names() and not PropLib.is_scenery(t)), "...the plain balls and the snowmen are props still")
+	# ...and are there as scenery as well (Dec 27): a structure of the same name, the same look, solid as that looks, nothing on E
+	var sc_bad := []
+	for t: String in ["snowball_bare", "snowball_small", "snowman", "snowman_angel", "snowman_demon"]:
+		var kept := MapData.clean({"pieces": [{"type": "prop", "prop": t, "pos": [3, 1, 2]}, {"type": "building", "kind": t, "pos": [5, 1, 2], "size": [1.5, 1.5, 1.5]}]})["pieces"] as Array
+		var node: Node3D = HollowBuildings.make(t)
+		var was := PropLib.make_visual(t)
+		var look := _bounds(was, Transform3D.IDENTITY)
+		var top := 0.0
+		var wide := 0.0
+		for c: CollisionShape3D in node.find_children("*", "CollisionShape3D", true, false):
+			var box: AABB = c.transform * c.shape.get_debug_mesh().get_aabb()
+			top = maxf(top, box.end.y)
+			wide = maxf(wide, box.size.x)
+		var tall := {"snowball_bare": 0.62, "snowball_small": 0.355, "snowman": 1.503, "snowman_angel": 1.4, "snowman_demon": 1.4}[t] as float   # (without the halo and the horns)
+		if kept[0]["type"] != "prop" or kept[1]["type"] != "building" or kept[1]["kind"] != t or kept[1]["size"] != [1.5, 1.5, 1.5] or not HollowBuildings.scalable(t) \
+				or _bounds(node, Transform3D.IDENTITY).size.distance_to(look.size) > 0.01 or absf(top - tall) > 0.02 or wide > look.size.x + 0.01 or node.find_children("*", "StaticBody3D", true, false).is_empty() \
+				or node.is_in_group("prop") or not str(HollowBuildings.KINDS[t]).ends_with("(scenery)") or HollowBuildings.KINDS.keys().find(t) < HollowBuildings.KINDS.keys().find("tn_small"):
+			sc_bad.append([t, kept, top, wide, look.size])
+		node.free()
+		was.free()
+	check(sc_bad.is_empty(), "...and the same five as scenery: fixed, solid, no disguise, while a map's props of those names stay props %s" % [sc_bad])
 	var in_snow: Dictionary = MapData.clean(JSON.parse_string(FileAccess.get_file_as_string("res://maps/snowed_in.json")))
 	var heaps: Array = in_snow["pieces"].filter(func(p): return p.get("kind", "") in PropLib.HEAPED)
 	check(heaps.size() == 35 and in_snow["pieces"].all(func(p): return not p.get("prop", "") in PropLib.HEAPED), "Snowed In: its 35 are all there still, as structures (%d)" % heaps.size())
@@ -541,6 +563,13 @@ func _run() -> void:
 		await frames(2)
 		check(Graphics.quality == q and Effects.quality == q, "graphics quality %s applies" % Graphics.QUALITY_NAMES[q])
 		check(main.graphics.sun.directional_shadow_mode == q, "%s: the sun's shadow has %d layer(s)" % [Graphics.QUALITY_NAMES[q], [1, 2, 4][q]])
+	# (the bakery's stone and its aprons, which are props too: made once and shared, so all of them change together)
+	var bakery: GDScript = load("res://scripts/bakery.gd")
+	var shared: Array = ["quarry", "slab", "granite", "chamber", "apron"].map(func(m: String) -> Material: return bakery._mat(m))
+	for q in [0, 2, 0, 1]:
+		main.graphics.apply(q)
+		check(shared.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("detail") == (q > 0)) and is_same(bakery._mat("apron"), shared[4]),
+				"%s: the bakery's stone and aprons that are there already are drawn %s their fine detail" % [Graphics.QUALITY_NAMES[q], "with" if q > 0 else "without"])
 	# Text size: scales everything, steps with Ctrl +/-, and is remembered
 	main.set_ui_scale(1.5)
 	check(is_equal_approx(main.get_window().content_scale_factor, 1.5), "text size 150% makes everything bigger")
@@ -570,7 +599,28 @@ func _run() -> void:
 	check(absf(bell.angle) < 0.15, "...and it settles down again (%.2f rad)" % bell.angle)
 	chapel.queue_free()
 
+	# What a disguise rests on is worked out from its look, part by part, as each part was built ("rest"). The snapping plant kept a number
+	# under that name: no shape at all came out, and an error at every step (Dec 27).
+	var shapeless := []
+	for t: String in PropLib.TYPES:
+		var look := PropLib.make_visual(t)
+		main.add_child(look)
+		PlayerBody._hulls.erase(t)
+		if PlayerBody.hull_of(t, look, look.transform).is_empty():
+			shapeless.append(t)
+		look.free()
+	check(shapeless.is_empty(), "every one of the %d disguises has a shape to rest on %s" % [PropLib.TYPES.size(), shapeless])
+	var snapping := PropLib.make_visual("evil_pot_gnasher")
+	main.add_child(snapping)
+	var shut: PackedVector3Array = PlayerBody._hulls["evil_pot_gnasher"]
+	for jaw in ["JawUpper", "JawLower", "Head"]:
+		(snapping.find_child(jaw, true, false) as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(0.0, 0.1, 0.0))
+	PlayerBody._hulls.erase("evil_pot_gnasher")
+	check(PlayerBody.hull_of("evil_pot_gnasher", snapping, snapping.transform) == shut, "the snapping plant's shape is the same whether or not it is snapping when first asked")
+	snapping.free()
+
 	# ---- Animated props (E) ----
+
 	var missing := PropAnims.TABLE.keys().filter(func(t): return not PropLib.TYPES.has(t) and not PropLib.RETIRED.has(t))   # (retired ones load as scenery)
 	check(missing.is_empty(), "every animated prop is a real prop type %s" % str(missing))
 	var quiet := true

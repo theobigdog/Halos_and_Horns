@@ -27,6 +27,7 @@ const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
 const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
 const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
 const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
+const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
 const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
 const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
@@ -123,6 +124,12 @@ func press(n: int) -> void:
 		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
+		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
+			_hush()
+			_toggle_act(odd)
+		"n_roll":
+			_hush()
+			_tool_act()
 		"c_crumble": _toggle_act(odd)   # (Dec 25: sandcastle.gd)
 		"v_tv":   # (Dec 25: flat_tv.gd: a press is on or off, whatever is on)
 			if _find_acts():
@@ -387,7 +394,7 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
-	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id):
+	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
@@ -2184,7 +2191,7 @@ func _gnash(n: int) -> void:
 	var parts: Dictionary = _p.get("gn_parts", {})
 	if not parts.has("JawUpper"):
 		return
-	var rest: float = (parts["JawUpper"][0] as Node3D).get_meta("rest")
+	var rest: float = (parts["JawUpper"][0] as Node3D).get_meta("gape")
 	var snaps := 3 if n % 3 == 0 else 2
 	# keys: [time, rear (stem leans back), pitch (head tips up), jaw (each jaw off the face line), how it eases in]
 	var keys := [[0.0, 0.0, 0.0, rest, "io"], [0.38, 0.2, 0.18, GNASH_WIDE - 0.04, "out"], [0.56, 0.22, 0.2, GNASH_WIDE, "io"]]
@@ -2266,7 +2273,7 @@ func _gnash_pose(t: float) -> void:
 	var jw: Node3D = parts["JawUpper"][0]
 	var axis: Vector3 = jw.get_meta("axis")
 	var face: Vector3 = jw.get_meta("face")
-	var rest: float = jw.get_meta("rest")
+	var rest: float = jw.get_meta("gape")
 	# the pot shudders on its foot, the stem leans from the soil, the head tips and shakes on top of it
 	var pot := Transform3D(Basis(Vector3.BACK, 0.03 * sh) * Basis(Vector3.RIGHT, 0.012 * sh), Vector3.ZERO)
 	var about := func(nm: String, b: Basis) -> Transform3D:
@@ -2596,6 +2603,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return ElectronicsProps   # (Dec 26)
 	if ClockProps.has(id):
 		return ClockProps   # (Dec 26)
+	if ToyProps.has(id):
+		return ToyProps   # (Dec 27)
 	if CoffinDance.has(id):
 		return CoffinDance   # (Dec 26)
 	if id.begins_with(Outhouse.PROP):

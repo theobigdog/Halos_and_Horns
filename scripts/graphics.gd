@@ -12,6 +12,8 @@ const QUALITY_NAMES := ["Low", "Medium", "High"]
 # laptops). It is quality 0 plus the `potato` flag, so everything that reads `quality` treats it as Low.
 const PRESET_NAMES := ["Potato", "Low", "Medium", "High"]
 static var potato := false
+var bare_sun := 1.0       # (map_moods.gd: the sun's share where nothing casts a shadow, and how far its shadows go at least)
+var shadow_reach := 0.0
 
 # The sky: heavenly lavender overhead, a hellish glow at the horizon, a soft sun
 # and slow drifting clouds. (A sky shader, so there are no image files.)
@@ -473,6 +475,7 @@ const SnowedLook = preload("res://scripts/snowed_look.gd")
 # A map with a light of its own (map key "mood", Dec 23: map_moods.gd); main.gd sets it before the time and the weather. "" = the game's own.
 var mood := ""
 var _mist := Color(1.0, 0.85, 0.85)   # the light shafts' haze (High)
+var _mist_thick := 1.0                # (how much of it there is: a mood's, map_moods.gd)
 const MapMoods = preload("res://scripts/map_moods.gd")
 
 
@@ -593,13 +596,18 @@ func _apply_look(t: Dictionary) -> void:
 		t = BrightDays.light(sky, t)
 	sun.rotation = Vector3(deg_to_rad(t["sun_rot"]), deg_to_rad(30), 0)
 	sun.light_color = t["sun_color"]
-	sun.light_energy = t["sun_energy"] * w["sun"]
+	bare_sun = float(t.get("bare_sun", 1.0))
+	shadow_reach = float(t.get("reach", 0.0))
+	sun.light_energy = t["sun_energy"] * w["sun"] * (bare_sun if potato and quality == 0 else 1.0)
+	load("res://scripts/perf.gd").reach(self)
 	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
 	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell and not own_hell else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	_mist = _mist_color(t)
 	env.volumetric_fog_albedo = _mist
+	_mist_thick = t.get("mist_thick", 1.0)
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.adjustment_saturation = 1.1
 	env.ambient_light_sky_contribution = 0.85
 	env.ambient_light_color = Color.BLACK
@@ -629,6 +637,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25)
 	env.fog_light_color = t["fog"]
 	env.fog_density = 0.0045 * w["fog"]
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if t.get("mirror", true) else Environment.REFLECTION_SOURCE_DISABLED   # (map_moods.gd)
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
 	gloom_light = [t, w, scenery_hell]   # (how much daylight a darkhouse can drink. Not read for this: it brings the whole darkhouse, 1 s of every start)
@@ -689,7 +698,7 @@ func _tint_lean() -> void:
 		var c: Color = t[k] * Color.WHITE.lerp(m[k], s)
 		sky_mat.set_shader_parameter(k + "_color", Vector3(c.r, c.g, c.b))
 	sun.light_color = t["sun_color"] * Color.WHITE.lerp(m["sun"], s)
-	sun.light_energy = t["sun_energy"] * w["sun"] * lerpf(1.0, m["energy"], s)
+	sun.light_energy = t["sun_energy"] * w["sun"] * lerpf(1.0, m["energy"], s) * (bare_sun if potato and quality == 0 else 1.0)
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25) * lerpf(1.0, m["ambient"], s)
 	env.fog_light_color = t["fog"] * Color.WHITE.lerp(m["fog"], s)
 	env.fog_density = 0.0045 * w["fog"] * lerpf(1.0, m["haze"], s)
@@ -773,6 +782,8 @@ func apply(level: int) -> void:
 	Effects.quality = quality
 	Models.set_grime(quality >= 1)
 	Models.smooth_on = quality >= 1   # (Low keeps the models as they come: fewer triangles)
+	if ResourceLoader.has_cached("res://scripts/bakery.gd"):   # (a big script: not read for this alone)
+		load("res://scripts/bakery.gd").set_detail(quality >= 1)
 	var vp := get_viewport()
 	if _fall:
 		_make_fall(WEATHER[weather]["fall"])   # (more drops on higher settings)
@@ -786,7 +797,7 @@ func apply(level: int) -> void:
 	env.ssil_enabled = quality >= 2
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2
-	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_density = 0.006 * _mist_thick
 	env.volumetric_fog_albedo = _mist
 	env.volumetric_fog_anisotropy = 0.5
 	env.volumetric_fog_length = 48.0
@@ -825,6 +836,8 @@ func apply_preset(i: int, by_hand := false) -> void:
 	i = clampi(i, 0, PRESET_NAMES.size() - 1)
 	potato = i == 0
 	apply(maxi(i - 1, 0))
+	if bare_sun < 1.0:   # (Potato's sun is weaker in a hall it would shine right into)
+		_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	load("res://scripts/perf.gd").preset_applied(i, by_hand)
 
 

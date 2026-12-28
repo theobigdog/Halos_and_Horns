@@ -28,6 +28,7 @@
 		{"type": "building", "kind": "power_plate_modern", "pos": [-19.4, 0, 18.5], "power": 1},
 		{"type": "effect", "kind": "sparkles", "pos": [-22, 1, 6], "power": 1},
 		{"type": "building", "kind": "power_plate_modern", "pos": [-19.4, 0, 21], "power": 2},
-		{"type": "effect", "kind": "sparkles", "pos": [-22, 1, 4], "power": 2}
+		{"type": "effect", "kind": "sparkles", "pos": [-22, 1, 4], "power": 2},
+		{"type": "block", "pos": [-3.5, 0.45, -14.5], "size": [5, 0.9, 10]}
 	]
 }

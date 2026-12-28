@@ -24,12 +24,25 @@ const FILES := [
 	"angel_trumpet_a", "angel_laugh_b", "angel_whistle_a", "angel_sing_song_a", "angel_signature_a",
 	"angel_giggle_a", "angel_giggle_b", "angel_giggle_c", "angel_giggle_d", "angel_giggle_e", "angel_giggle_f", "angel_giggle_g",
 	"demon_laugh_a", "demon_whistle_a", "demon_wolf_whistle_a", "demon_over_here_a", "demon_signature_a",
+	"counter_bell",
 	"dash", "kick", "word_a", "throw_book", "impact_book", "impact_vacuum",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
-	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "bicycle_bell", "bulb_horn",
+	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
+	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",
+	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
+	# (what an instrument says when it is knocked: choir_works.gd SAYS)
+	"knock_accordion_a", "knock_accordion_b", "knock_accordion_c", "knock_bagpipes_a", "knock_bagpipes_b", "knock_bagpipes_c",
+	"knock_bass_a", "knock_bass_b", "knock_bass_c", "knock_bassdrum_a", "knock_bassdrum_b", "knock_bassdrum_c",
+	"knock_case_a", "knock_case_b", "knock_case_c", "knock_guitar_a", "knock_guitar_b", "knock_guitar_c",
+	"knock_harp_a", "knock_harp_b", "knock_harp_c", "knock_harpsichord_a", "knock_harpsichord_b", "knock_harpsichord_c",
+	"knock_lute_a", "knock_lute_b", "knock_lute_c", "knock_organ_a", "knock_organ_b", "knock_organ_c",
+	"knock_snare_a", "knock_snare_b", "knock_snare_c", "knock_stand_a", "knock_stand_b", "knock_stand_c",
+	"knock_tambourine_a", "knock_tambourine_b", "knock_tambourine_c", "knock_trumpet_a", "knock_trumpet_b", "knock_trumpet_c",
+	"knock_tuba_a", "knock_tuba_b", "knock_tuba_c", "knock_violin_a", "knock_violin_b", "knock_violin_c",
+	"knock_xylophone_a", "knock_xylophone_b", "knock_xylophone_c",
 ]
 static var _files := {}
 static var _files_lock := Mutex.new()

@@ -216,7 +216,7 @@ var voice: AudioStreamPlayer3D
 
 func _ready() -> void:
 	add_to_group("snow_walker")   # (leaves footprints in snow: snow_tracks.gd)
-	floor_max_angle = deg_to_rad(50.0)   # (stairs' smooth ramps are about 45 degrees)
+	floor_max_angle = deg_to_rad(Shoved.Knock.STANDS)   # (stairs' smooth ramps are about 45 degrees)
 	# Never get carried or launched by something moving under or next to us (other
 	# players' bodies jump around as positions arrive). There are no moving platforms.
 	platform_floor_layers = 0
@@ -935,8 +935,7 @@ func _physics_step(delta: float) -> void:
 		var direction := move_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
 		direction.y = 0.0
 		direction = direction.normalized()
-		var speed := ANGEL_SPEED * GameRules.f("angel_speed") if role == "angel" else PropLib.speed(possessed_type) * GameRules.f("demon_speed")
-		speed *= TeamLean.mult(role, "speed")   # (team ahead: Fleet Feet)
+		var speed := ANGEL_SPEED * GameRules.f("angel_speed") * TeamLean.mult("angel", "speed") if role == "angel" else demon_walk(possessed_type)
 		if burning > 0.0:
 			speed *= maxf(1.0 - (1.0 - Skills.FIRE_SLOW) * GameRules.f("fire_slow"), 0.1)
 		if running:
@@ -1201,6 +1200,11 @@ func goes_with_a_shove() -> bool:
 	return _shove != null
 
 
+# How fast a demon walks in their own body ("") or looking like that prop: we, and our decoy (minion.gd. Dec 27: it went by neither the Custom rule nor the help).
+static func demon_walk(type_name: String) -> float:
+	return PropLib.speed(type_name) * GameRules.f("demon_speed") * TeamLean.mult("demon", "speed")   # (team ahead: Fleet Feet)
+
+
 # Moving by ourselves (as of the last step)?
 func _own_way() -> bool:
 	return _move_dir != Vector2.ZERO or flying or _jump_buffer > 0.0 or _dash_time > 0.0 or _rocket_burn > 0.0
@@ -1219,6 +1223,8 @@ func _end_shove(keep := false) -> void:
 		return
 	var going: Vector3 = _shove.speed()
 	let_go_past(true)
+	if _shove.rests_by_a_bank():
+		_stood_at = global_position   # (the slant behind a ledge is there for us again now, and pushed us off the ledge. Dec 27)
 	_shove.end()
 	_shove = null
 	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
@@ -1414,58 +1420,34 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 	elif _tip.busy() or _tip.just_fell:
 		_tumble = _tip.pose()
 	else:
-		var flat := Vector3(moved.x, 0.0, moved.z)
-		var dist := flat.length()
-		var round := bool(PropLib.TYPES.get(possessed_type, {}).get("round", false))
-		var across := flat
-		if not round and is_tipped():   # (across its length only)
-			var along := (Basis(Vector3.UP, shown_yaw()) * Vector3(_tumble.y.x, 0.0, _tumble.y.z)).normalized()
-			across = flat - along * flat.dot(along) if Tipping.is_tube(possessed_type) else Vector3.ZERO
-		var rolled := across.length()
-		if dist < 2.0 and rolled > 0.001 and (round or is_tipped()):
-			var local := Basis(Vector3.UP, -shown_yaw()) * (across / rolled)
-			var axis := Vector3.UP.cross(Vector3(local.x, 0.0, local.z)).normalized()
-			_tumble = (Basis(axis, rolled / maxf(PropLib.half_width(possessed_type), 0.05)) * _tumble).orthonormalized()
-			if not round:
-				_turn_to(settled(possessed_type, _tumble), minf(1.0, delta * 7.0))
-		elif (dist <= 0.001 or not round) and is_on_floor():
-			# (Ted, Nov 28: a barrel landed at an angle and stayed that way. Standing still, it comes to rest
-			# the way the real thing would: upright, or flat on its side.)
-			_turn_to(settled(possessed_type, _tumble), minf(1.0, delta * 7.0))
-	# rest on whatever part of it is lowest now (bumps and corners lift it as it goes over)
-	var lift := 0.0
-	if not _tumble.is_equal_approx(Basis()):
-		var low := Vector3.INF
-		for q in _hull(v):
-			var at := _tumble * (q - centre) + centre
-			if at.y < low.y:
-				low = at
-		lift = -low.y if low.y < INF else 0.0
-		# (over an edge it turns on that, and its far side hangs down past it; so it falls, and comes to the ground)
-		if _tip.edge != INF and _tip.busy():
-			_hangs = maxf(lift - _tip.lift(h), 0.0)
-		elif is_on_floor() and not _tip.off:
-			_hangs = maxf(_hangs - delta * 6.0, 0.0)
-		if _hangs > 0.0:
-			_hangs = minf(_hangs, _room_under(Basis(Vector3.UP, shown_yaw()) * low))
-			lift -= _hangs
-	else:
-		_hangs = 0.0
+		_tumble = goes_on(possessed_type, _tumble, moved, shown_yaw(), is_on_floor(), delta)
+	_pose_lift = _tip.lifted(self, _tumble, h, _pose_lift, delta)
 	if not steady:
 		_box_lies()
-	var ease := 1.0 if _hangs > 0.0 else minf(1.0, delta * (45.0 if _tip.busy() else 20.0))
-	_pose_lift = lerpf(_pose_lift, lift, ease) if absf(_pose_lift - lift) > 0.0002 else lift
 	_draw_prop_pose(v, centre)
 
 
-var _hangs := 0.0             # m its far side hangs down past the edge it goes over on
-
-# How far below our foot the ground is, under that corner of it.
-func _room_under(corner: Vector3) -> float:
-	var from := Vector3(global_position.x + corner.x, global_position.y + 0.1, global_position.z + corner.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, collision_mask, _not_us())
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return maxf(global_position.y - hit["position"].y, 0.0) if not hit.is_empty() else INF
+# How a prop that lies like `b` lies a step on, having gone `moved`: what is round rolls, and what stands still settles. (We, and our decoy.)
+static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_floor: bool, delta: float) -> Basis:
+	var flat := Vector3(moved.x, 0.0, moved.z)
+	var dist := flat.length()
+	var round := Tipping.is_round(type_name)
+	var tipped := b.y.y < 0.7
+	var across := flat
+	if not round and tipped:   # (across its length only)
+		var along := (Basis(Vector3.UP, yaw) * Vector3(b.y.x, 0.0, b.y.z)).normalized()
+		across = flat - along * flat.dot(along) if Tipping.is_tube(type_name) else Vector3.ZERO
+	var rolled := across.length()
+	if dist < 2.0 and rolled > 0.001 and (round or tipped):
+		var local := Basis(Vector3.UP, -yaw) * (across / rolled)
+		var axis := Vector3.UP.cross(Vector3(local.x, 0.0, local.z)).normalized()
+		b = (Basis(axis, rolled / maxf(PropLib.half_width(type_name), 0.05)) * b).orthonormalized()
+		return b if round else turned_to(b, settled(type_name, b), minf(1.0, delta * 7.0))
+	if (dist <= 0.001 or not round) and on_floor:
+		# (Ted, Nov 28: a barrel landed at an angle and stayed that way. Standing still, it comes to rest
+		# the way the real thing would: upright, or flat on its side.)
+		return turned_to(b, settled(type_name, b), minf(1.0, delta * 7.0))
+	return b
 
 
 # Our own box lies the way we do, as it does on every other screen (remote_player.set_pose), once there is room for it to.
@@ -1492,9 +1474,12 @@ func _room_to_stand() -> bool:
 
 # (all the way at the last: easing alone never quite gets there, and a disguise at rest is still)
 func _turn_to(to: Basis, share: float) -> void:
-	_tumble = _tumble.slerp(to, share).orthonormalized()
-	if _tumble.x.distance_squared_to(to.x) + _tumble.y.distance_squared_to(to.y) < 0.000004:
-		_tumble = to
+	_tumble = turned_to(_tumble, to, share)
+
+
+static func turned_to(b: Basis, to: Basis, share: float) -> Basis:
+	b = b.slerp(to, share).orthonormalized()
+	return to if b.x.distance_squared_to(to.x) + b.y.distance_squared_to(to.y) < 0.000004 else b
 
 
 func _draw_prop_pose(v: Node3D, centre: Vector3) -> void:
@@ -1652,9 +1637,13 @@ static func settled(type_name: String, b: Basis) -> Basis:
 	return PropLib.rest_basis(type_name, b)
 
 
-func _hull(v: Node3D) -> PackedVector3Array:
-	if _hulls.has(possessed_type):
-		return _hulls[possessed_type]
+func hull() -> PackedVector3Array:
+	return hull_of(possessed_type, _prop_visual(), _prop_built)
+
+
+static func hull_of(type_name: String, v: Node3D, built: Transform3D) -> PackedVector3Array:
+	if _hulls.has(type_name):
+		return _hulls[type_name]
 	var pts := PackedVector3Array()
 	for c in v.find_children("*", "MeshInstance3D", true, false):   # (at the size it is, not the size it was modelled)
 		var mi: MeshInstance3D = c
@@ -1667,20 +1656,20 @@ func _hull(v: Node3D) -> PackedVector3Array:
 		while up != null and up != v:
 			xf = (up.get_meta("rest", up.transform) as Transform3D) * xf
 			up = up.get_parent() as Node3D
-		xf = _prop_built * xf
+		xf = built * xf
 		for s in mi.mesh.get_surface_count():
 			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 			var stride := maxi(1, verts.size() / 120)
 			for i in range(0, verts.size(), stride):
 				pts.append(xf * verts[i])
 	if pts.is_empty():
-		var hw := PropLib.half_width(possessed_type)
-		var hh := PropLib.height(possessed_type)
+		var hw := PropLib.half_width(type_name)
+		var hh := PropLib.height(type_name)
 		for x in [-hw, hw]:
 			for y in [0.0, hh]:
 				for z in [-hw, hw]:
 					pts.append(Vector3(x, y, z))
-	_hulls[possessed_type] = pts
+	_hulls[type_name] = pts
 	return pts
 
 
@@ -2533,7 +2522,7 @@ var hanging := false
 var _hang_at := Vector3.ZERO
 var _hang_walk := false   # the walking keys have been let go since
 var _hang_fly := false    # ...and the flying key
-var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step)
+var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step), or a shove left us beside a slant
 
 
 var _cam_glide: Tween     # the camera on its way into a prop just possessed
@@ -2609,16 +2598,22 @@ var _bump_ready := {}        # thing -> time it can be bumped again
 
 
 func _check_bumps(before: Vector3) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	for i in get_slide_collision_count():
-		var thing := get_slide_collision(i).get_collider()
-		var n := get_slide_collision(i).get_normal()
-		if thing == null or not _in_the_way(self, n) or not thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
-			continue
-		if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
-			_bump_ready[thing] = t + SwingGate.TELL
-			thing.get_parent().leaned(global_position)
+	if _own_way():
+		push_gates(self, before, _bump_ready)
 	run_into(self, before, _bump_ready)
+
+
+# A gate that swings away from whoever walks into it (Dec 23): us, or our decoy (Dec 27: it stood before a shut one).
+static func push_gates(who: CharacterBody3D, before: Vector3, ready: Dictionary, decoy := false) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in who.get_slide_collision_count():
+		var thing := who.get_slide_collision(i).get_collider()
+		var n := who.get_slide_collision(i).get_normal()
+		if thing == null or not _in_the_way(who, n) or not thing.is_in_group(SwingGate.LEAF):
+			continue
+		if t >= ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
+			ready[thing] = t + SwingGate.TELL
+			thing.get_parent().leaned(who.global_position, true, decoy)
 
 
 # (floors and ceilings don't count: but what is too steep to walk up is no floor. An angel's round foot meets a fiddle on

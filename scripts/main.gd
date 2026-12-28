@@ -78,6 +78,7 @@ const Knock = preload("res://scripts/knock.gd")
 const StartSpots = preload("res://scripts/start_spots.gd")
 const Settle = preload("res://scripts/prop_settle.gd")   # (where props come to rest: Dec 21)
 const HeldUp = preload("res://scripts/held_up.gd")
+const Works = preload("res://scripts/choir_works.gd")   # (what a knocked instrument says)
 # The current map's layout (filled in by load_map from the map file).
 var map_data := {}
 var map_path := ""
@@ -195,7 +196,9 @@ var lobby_map_label: Label
 var _map_button: Button          # host: which map (its name and picture; opens the realm map)
 var _look_button: Button         # everybody else: the same, only to look
 var _menu_map: Button            # the main menu's
-var _kick_pick: OptionButton     # host: who to kick
+var _kick_pick: OptionButton     # host: who to kick (each item knows its connection's number)
+var _kick_button: Button
+var _kick_sure := 0              # whose ban the first click was for
 var _time_pick := {}            # picker label -> chosen index
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
 var heat_rect: ColorRect         # Hellfire screen distortion
@@ -332,6 +335,7 @@ func _ready() -> void:
 	while numbers.size() < 3:   # "dev" has no numbers and "0.4" has two: the rest count as 0
 		numbers.append(0)
 	game_build = numbers[0] * 10000 + numbers[1] * 100 + numbers[2]
+	print("[game] version %s on %s" % [game_version, OS.get_name()])   # (whose log is this? report.gd)
 	rng.randomize()
 	_setup_input()
 	graphics = Graphics.new()
@@ -394,8 +398,14 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	hud_layer.add_child(next_round)
+	var vote_bar := preload("res://scripts/kick_vote_bar.gd").new()
+	vote_bar.main = self
+	hud_layer.add_child(vote_bar)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
+	report = load("res://scripts/report.gd").new()
+	report.main = self
+	add_child(report)
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
 		MapCache.read_ahead()
@@ -485,6 +495,8 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
+		if not report.crashed.is_empty():
+			offer_report()
 	if _map_later != "" and token == _map_token:
 		_map_work()
 
@@ -802,7 +814,7 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if tutorial != null:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
-	if settings_screen != null:
+	if settings_screen != null or report_screen != null:
 		return   # (the same: settings_screen.gd)
 	if _offer != null and _offer.visible:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
@@ -859,7 +871,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menu_panel.visible or pause_panel.visible or lobby_panel.visible or (players_panel != null and players_panel.panel.visible) \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or settings_screen != null or shrine_panel.visible or chat_edit.visible \
+			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -1089,7 +1101,7 @@ func _show_map_names() -> void:
 	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
 	if not map_pending():
 		called = str(map_data.get("name", "?"))
-		if _settings_loaded and str(_settings.get_value("maps", "last", "")) == map_path:
+		if _settings_loaded and map_path != "" and str(_settings.get_value("maps", "last", "")) == map_path:   # (a host's has none)
 			_settings.set_value("maps", "last_name", called)
 	_menu_map.text = "Map" + (": " + called if called != "" else "")
 	if mode != "online":
@@ -1566,8 +1578,7 @@ func _chat_command(text: String) -> bool:
 			elif word == "/ban":
 				said = net.ban_by_name(who if who != "" else rest, why)
 			elif who != "" and word == "/kick":
-				net.kick_by_name(who, "The host kicked you.")
-				said = "Kicked %s." % who
+				said = net.kick_clicked(net._named(who))
 			elif who != "":
 				net.silence_by_name(who, word == "/silence")
 				said = "%s %s." % [who, "is silenced" if word == "/silence" else "may chat again"]
@@ -2954,6 +2965,8 @@ func _reset_round_props(seed_value: int) -> void:
 	_clear_pools()
 	fires.clear()
 	_pushed_off.clear()
+	_jingled.clear()
+	_jingles = 0
 	_hatches.clear()
 	_on_rail.clear()
 	_possessions.clear()
@@ -3225,6 +3238,7 @@ func _build_pause_menu() -> void:
 	_stop_round_button.visible = false
 	_players_button = _button(box, "Players (mute, report...)", func(): players_panel.open())
 	_button(box, "Settings & controls", open_settings)
+	_button(box, "Something wrong? Save a report", open_report)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
 	# to join later")
@@ -3342,6 +3356,66 @@ func _settings_closed() -> void:
 		_settings_hid.visible = true
 	_settings_hid = null
 	_save_settings()
+	_refresh_mouse()
+
+
+# ---------- Save a report (report.gd puts it together, report_screen.gd shows it) ----------
+# From Settings, a paused round, and the title screen's line after a game that ended by itself. Over whatever it was opened
+# from, as Settings is, and back to that on closing.
+var report: Node               # report.gd, from the start: it keeps the frame rate of the last minutes
+var report_screen: Control = null
+var _report_hid := []          # what we hid while it is open
+
+
+func open_report() -> void:
+	if report_screen != null or report == null:
+		return
+	_report_hid = [menu_panel, pause_panel, lobby_panel, settings_screen].filter(func(p): return p != null and p.visible)
+	for p: Control in _report_hid:
+		p.visible = false
+	report_screen = load("res://scripts/report_screen.gd").show_on(hud_layer, self, report)
+	report_screen.closed.connect(_report_closed)
+	_refresh_mouse()
+
+
+# The last game ended by itself: one quiet line at the top of the title screen's menu, never a pop-up. Gone once it is clicked, or
+# once something is played.
+var _report_line: Button = null
+
+func offer_report() -> void:
+	if _report_line != null:
+		return
+	_report_line = Button.new()
+	_report_line.flat = true
+	_report_line.focus_mode = Control.FOCUS_NONE
+	_report_line.text = "The game closed unexpectedly last time. Save a report?"
+	_report_line.add_theme_font_override("font", TitleArt.ui_font())
+	_report_line.add_theme_font_size_override("font_size", 15)
+	_report_line.add_theme_color_override("font_color", Color(1.0, 0.93, 0.84, 0.85))
+	_report_line.add_theme_color_override("font_hover_color", TitleArt.GOLD)
+	for what in ["normal", "hover", "pressed"]:
+		_report_line.add_theme_stylebox_override(what, StyleBoxEmpty.new())
+	update_button.get_parent().add_child(_report_line)   # (under the version: beside the menu the quests cover it on a small screen)
+	update_button.get_parent().move_child(_report_line, update_button.get_index())
+	_report_line.pressed.connect(func():
+		_report_line.visible = false
+		open_report())
+	menu_panel.visibility_changed.connect(func():
+		if mode != "menu":
+			_report_line.visible = false)
+
+
+func close_report() -> void:
+	if report_screen != null:
+		report_screen.close()
+
+
+func _report_closed() -> void:
+	report_screen = null
+	for p in _report_hid:
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and _still_wanted(p):
+			p.visible = true
+	_report_hid = []
 	_refresh_mouse()
 
 
@@ -3542,13 +3616,19 @@ func _build_lobby() -> void:
 	lobby_times.add_child(kick_row)
 	_kick_pick = OptionButton.new()
 	_kick_pick.custom_minimum_size.x = 200
+	_kick_pick.item_selected.connect(func(_i): _sync_kick())
 	kick_row.add_child(_kick_pick)
-	var kick_btn := Button.new()
-	kick_btn.text = "Kick"
-	kick_btn.pressed.connect(func():
-		if net and _kick_pick.selected >= 0:
-			net.kick_by_name(_kick_pick.get_item_text(_kick_pick.selected), "The host kicked you."))
-	kick_row.add_child(kick_btn)
+	_kick_button = Button.new()
+	_kick_button.pressed.connect(func():
+		var id := _kick_id()
+		if net and id != 0 and net.next_kick_bans(id) and _kick_sure != id:
+			_kick_sure = id   # (a ban takes two clicks, as in the Players window)
+		elif net and id != 0:
+			_kick_sure = 0
+			host_note(net.kick_clicked(id))
+		_sync_kick())
+	kick_row.add_child(_kick_button)
+	_sync_kick()
 	var rules_row := HBoxContainer.new()
 	var rules_lbl := Label.new()
 	rules_lbl.text = "Game rules"
@@ -4112,6 +4192,8 @@ func close_game() -> void:
 		get_tree().quit()   # (asked twice: go now)
 		return
 	_closing = true
+	if report != null:
+		report.closing()
 	ClosingLog.step("asked to close (%s): frames go on till the body builder (at work: %s) and %d background tasks are done" % [mode,
 			Bodies.BodyBuilder.working(), BgTasks.pending()])
 	if editor != null:
@@ -4178,6 +4260,7 @@ func _save_settings() -> void:
 func _show_menu(message: String) -> void:
 	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
 		FirstDraw.now_known("map " + map_path)   # (just played on)
+	var a_guest: bool = net != null and not net.is_host
 	if net:
 		net.leave()
 		net.name = "NetOld"
@@ -4199,7 +4282,9 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-	if was_building or _map_later == FROM_HOST:   # (the host's, half made, is nobody's now)
+	# (a host's map was there to play or build on with them: our own last one stands behind the menu again, all of it or half made.
+	# To keep one there is "Save a copy", in Build together. With no file and nothing on its way, it is the host's)
+	if was_building or _map_later == FROM_HOST or a_guest and map_path == "" and _map_later == "":
 		if _map_can_wait() or _in_slices:
 			_drop_map_later()
 			_map_later = "waiting"
@@ -4222,6 +4307,7 @@ func _show_menu(message: String) -> void:
 		round_root = null
 	Rides.round_begins(get_tree())
 	close_tutorial()
+	close_report()
 	close_settings()
 	menu_status.text = message
 	_show_map_names()
@@ -4235,6 +4321,7 @@ func _show_menu(message: String) -> void:
 
 func _hide_menus() -> void:
 	close_tutorial()
+	close_report()
 	close_settings()
 	players_panel.panel.visible = false
 	menu_panel.visible = false
@@ -4254,7 +4341,7 @@ func _make_net() -> void:
 	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
 	net.set_next_map(_next_map_pick.selected)
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
-	net.guests_build = bool(_settings.get_value("host", "guests_build", true))
+	net.guests_build = bool(_settings.get_value("host", "guests_build", false))
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -4610,6 +4697,7 @@ func online_build_end() -> void:
 
 func _back_from_building() -> void:
 	_keep_editor_view()
+	close_report()
 	close_settings()
 	editor.leave()
 	building_online = false
@@ -4639,6 +4727,8 @@ func leave_editor() -> void:
 
 # Creative's map as it is now, for the next time it opens.
 func _keep_editor_map() -> void:
+	if not editor.may_keep():
+		return
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path
 	_editor_map["_base"] = editor._disk_sig   # (what its file held: coming back, a newer save is opened instead)
@@ -5146,9 +5236,15 @@ func _phase_to_state(phase: String) -> State:
 func online_lobby(names: Array, host_phase: String) -> void:
 	lobby_names = names
 	if _kick_pick and net and net.is_host:
+		var picked := _kick_id()
 		_kick_pick.clear()
-		for n in names.slice(1):   # everyone but the host (always first)
-			_kick_pick.add_item(n)
+		for id in net.peers:
+			if id != 1:
+				_kick_pick.add_item(net.peers[id]["name"])
+				_kick_pick.set_item_metadata(_kick_pick.item_count - 1, id)
+				if id == picked:   # (somebody else came or went: the same one stays picked)
+					_kick_pick.select(_kick_pick.item_count - 1)
+		_sync_kick()
 	if state != State.LOBBY or building_online:
 		return   # mid-round (or building): the list updates, the panel stays hidden
 	_fill_lobby_players()
@@ -5184,6 +5280,20 @@ func online_lobby(names: Array, host_phase: String) -> void:
 		lobby_info.text = _guest_lobby_info(host_phase)
 	lobby_panel.visible = not players_panel.panel.visible   # (the Players window goes back to it when it closes)
 	_refresh_mouse()
+
+
+func _kick_id() -> int:
+	return int(_kick_pick.get_selected_metadata()) if _kick_pick.selected >= 0 else 0
+
+
+func _sync_kick() -> void:
+	var id := _kick_id()
+	var bans: bool = net != null and id != 0 and net.next_kick_bans(id)
+	if _kick_sure != id:
+		_kick_sure = 0
+	_kick_button.disabled = id == 0
+	_kick_button.text = "Kick (30 s)" if not bans else "Sure?" if _kick_sure != 0 else "Kick (ban)"
+	_kick_button.tooltip_text = "Out for 30 seconds. A second kick is a ban." if not bans else "Their second kick: out, and not let back in. (Players: let them back in.)"
 
 
 func _guest_lobby_info(host_phase: String) -> String:
@@ -5246,6 +5356,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
 	close_tutorial()   # (read in the lobby as the round began)
+	close_report()
 	close_settings()
 	lobby_panel.visible = false
 	pause_panel.visible = false
@@ -5455,12 +5566,14 @@ func online_disconnected(message: String) -> void:
 # menu freed Creative's map). Building together when the connection ends: the map is kept in memory, so
 # opening Creative carries on with it, unsaved changes and all (the host's Save still goes to the real file),
 # and a copy goes in the local maps folder, "<name> (rescued HH.MM)", never over anyone's map. A joiner's copy
-# is the host's map as last seen: worth keeping when it was the host that dropped.
+# is the host's map as last seen: worth keeping when it was the host that dropped, if the host had let them save one.
 func _rescue_building() -> String:
 	if editor == null or not building_online or editor.map.is_empty():
 		return ""
 	if not (editor.active() or editor.testing):
 		return ""
+	if not editor.may_keep():
+		return "\nThe map stays with the host."
 	var hosting: bool = editor.hosting
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path if hosting else ""
@@ -5683,7 +5796,7 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	m.form = types[form_index] if form_index >= 0 and form_index < types.size() else ""
 	m.outfit = player.outfits["demon"]
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
-	m.jump_velocity = player.tuning["jump_velocity"]
+	m.jump_velocity = player.tuning["jump_velocity"] * sqrt(GameRules.f("demon_jump"))   # (as its owner jumps: player.gd)
 	round_root.add_child(m)
 	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
 	m.rotation.y = player.shown_yaw()
@@ -5894,6 +6007,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
 				return
 			var hit_at: Vector3 = c.global_position   # (a last hit moves them to the angels' start at once)
+			_jingle_of(c)   # (as _boot_prop's does)
 			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
 				user.confirm_hit()
 				var away := Vector3(dir.x, 0.0, dir.z).normalized()
@@ -6931,6 +7045,9 @@ func fx(kind: String, args: Array) -> void:
 			fires[args[0]] = f
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"jingle":
+			if net == null or not net.knocked_there(int(args[0]), args[1], int(args[2])):   # (somebody disguised: heard as they are seen to go)
+				Works.jingle(_fx_parent(), int(args[0]), args[1], int(args[2]))
 		"shoved":
 			if net and args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
 				net.shoved_there(args[0], args[1])
@@ -7438,6 +7555,8 @@ func _loose_form(thing: Node) -> String:
 # Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
 func _shove_disguise(thing: Node, push: Vector3) -> void:
 	_tell_shove(thing, push.limit_length(SHOVE_MOST))
+	if push != Vector3.ZERO:
+		_jingle_of(thing)
 	_send_off(thing, push)
 
 
@@ -7626,6 +7745,8 @@ func knock_prop(index: int, impulse: Vector3) -> void:
 	var on_it := Rides.standing_on(get_tree(), props[index]) if impulse != Vector3.ZERO and is_instance_valid(props[index]) else []
 	if is_instance_valid(props[index]) and props[index].is_in_group("prop"):
 		_tell_shove(props[index], impulse)
+	if impulse != Vector3.ZERO:
+		_jingle_of(props[index])
 	broadcast_fx("knock", [index, impulse])
 	for p: Node in on_it:
 		_fall_off(p)
@@ -7642,6 +7763,72 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 		var at: Vector3 = solid[1].origin
 		net.shoved_there(at, push)
 		net.tell_shove(thing, at, push)
+
+
+# Is the middle of any loose prop no further from there than that?
+func prop_within(at: Vector3, far: float) -> bool:
+	for p in props:
+		if is_instance_valid(p) and p.is_in_group("prop") and p.global_position.distance_squared_to(at) < 25.0:
+			var solid := _solid_of(p)
+			if not solid.is_empty() and (solid[1].origin as Vector3).distance_to(at) <= far:
+				return true
+	return false
+
+
+# The sound of a knocked instrument (Dec 26: a fiddle squeaks, a tuba honks). THE HOST MAKES IT, never knock.gd: a real one is knocked by every
+# screen for itself, somebody disguised as one in their own game alone, and a sound made there would tell the two apart. So whatever is
+# knocked comes here: a real one, a practice bot, a player, a minion, whoever or whatever knocked it. All that counts is what anybody can
+# see: which instrument it looks like and where its middle is, to half a meter. One "jingle" goes to everybody, the same words for all of
+# them, and says nothing of whom. Each screen plays it as it sees that one go: a real one at once, somebody disguised as well where the shove sets them off
+# at once (shove_seen.gd), else a moment later, as they are drawn (net_game.gd knocked_there; Dec 27: it was heard before they went). The rules, the same for all: a thing sounds once in JINGLE_EVERY; one fixed in place, one that only falls
+# as what it lay on has gone (a shove of nothing), and an invisible demon don't; nor does anything while the demons hide, as the angels who
+# wait in the dark would hear where they are.
+const JINGLE_EVERY := 0.3    # s
+const JINGLE_GRID := 0.5     # m
+const JINGLES := 4           # a blast makes this many sound, the nearest ones
+var _jingled := {}           # which one it was (instance id) -> the physics step it last sounded in
+var _jingles := 0            # how many went out this round: their takes go round by it
+
+
+func _jingle_of(who) -> void:
+	var it := _instrument(who)
+	if not it.is_empty():
+		_jingle(it[0], it[1], it[2])
+
+
+# The loose instrument anybody sees there: [its number (choir_works.gd SAYS), its place, which one it is]; []: none.
+func _instrument(who) -> Array:
+	if not is_instance_valid(who) or not who.is_inside_tree() or who.has_meta("prop_index") and not who.is_in_group("prop"):
+		return []   # (gone, or an empty shell that fades)
+	var looks := _solid_of(who)
+	if looks.is_empty() or PropLib.is_fixed(looks[2]) or HeldUp.DoorLeaf.unseen(who):
+		return []
+	var n := Works.number(looks[2])
+	return [n, (looks[1] as Transform3D).origin.snapped(Vector3.ONE * JINGLE_GRID), who.get_instance_id()] if n >= 0 else []
+
+
+func _jingle(number: int, place: Vector3, which: int) -> void:
+	var step := Engine.get_physics_frames()
+	if not is_authority() or state == State.HIDING and not _in_test_round() \
+			or _jingled.has(which) and step - int(_jingled[which]) < JINGLE_EVERY * Engine.physics_ticks_per_second:
+		return
+	_jingled[which] = step
+	broadcast_fx("jingle", [number, place, _jingles % Works.TAKES])
+	_jingles += 1
+
+
+# A blast: the nearest few of all the instruments it reaches, real or not, by how far off they are and nothing else. (Whoever set it off or was
+# hurt by it as well, though they don't fly: _blast_disguises.)
+func _jingle_blast(center: Vector3, radius: float, strength: float) -> void:
+	var near := []
+	for who in props + _disguised():
+		if is_instance_valid(who) and _blast_push(who.global_position - center, radius, strength) != Vector3.ZERO:
+			var it := _instrument(who)
+			if not it.is_empty():
+				near.append([center.distance_squared_to(it[1])] + it)
+	near.sort()   # (as far off as each other: by which instrument, then by where)
+	for it: Array in near.slice(0, JINGLES):
+		_jingle(it[1], it[2], it[3])
 
 
 func _knock_here(index: int, impulse: Vector3) -> void:
@@ -8030,6 +8217,8 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 # Everyone runs this from the same blast, so every screen shoves the same props
 # the same way (like the vortex). Nearer = harder. The host (or practice) sends off whoever hides as one.
 func _blast_props(center: Vector3, radius: float, strength: float) -> void:
+	if is_authority():
+		_jingle_blast(center, radius, strength)
 	for i in props.size():
 		var prop = props[i]
 		if not is_instance_valid(prop) or not prop.is_in_group("prop"):
@@ -8059,17 +8248,21 @@ static func _blast_push(off: Vector3, radius: float, strength: float) -> Vector3
 # Host / practice: a blast sends a disguised demon off as it does the real prop (Dec 22: the real ones flew, and the one
 # thing left standing was the demon). Not whoever set it off, nor anybody the same blow has just hurt and thrown (spare).
 func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
-	var them := demon_targets()
-	if mode == "practice" and role == "demon":
-		them.append(player)
-		if is_instance_valid(player.minion):
-			them.append(player.minion)
-	for d in them:
+	for d in _disguised():
 		if not is_instance_valid(d) or int(d.get_meta("spared", -1)) == Engine.get_physics_frames() or _loose_form(d) == "":
 			continue
 		var push := _blast_push(d.global_position - center, radius, strength)
 		if push != Vector3.ZERO:
 			_send_off(d, push)
+
+
+func _disguised() -> Array:
+	var them := demon_targets()
+	if mode == "practice" and role == "demon":
+		them.append(player)
+		if is_instance_valid(player.minion):
+			them.append(player.minion)
+	return them
 
 
 # Leave them out of the blasts of this very moment.
@@ -8676,6 +8869,8 @@ const BLAST_SHOVE := 7.0
 # A blessing (or book) hit a disguised demon: it's shoved like the prop it looks like would be (Ted, Nov 27:
 # "props and demons-as-props can be knocked over by... projectiles").
 func shove_hit(thing: Node, shot_velocity: Vector3) -> void:
+	if is_authority() and thing is BotDemon:
+		_jingle_of(thing)
 	if is_authority() and is_instance_valid(thing) and not thing is BotDemon:   # (players; practice bots stay put)
 		var flat := Vector3(shot_velocity.x, 0.0, shot_velocity.z)
 		bump(thing, flat.normalized() * minf(flat.length() * 0.02, 1.6), null)   # (a blessing is light: a nudge)

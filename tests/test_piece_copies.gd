@@ -33,6 +33,7 @@ func _run() -> void:
 	_rules()
 	_scripts()
 	_places()
+	_meshes()
 	var m := MapData.empty_map("Copies")
 	var i := 0
 	for k in ["chapel", "tavern", "hell_cottage", "oak", "bone_bridge", "ruin", "gallows", "maple", "fountain", "hell_market"]:
@@ -159,6 +160,45 @@ func _places() -> void:
 	MultiFill.places(bad)
 	check(MultiFill.lost, "...and reading it says so")
 	MultiFill.lost = false
+
+
+# Nor is a mesh that the engine has lost (Halo Works, Dec 27: made on two threads at once without a window, it came back empty, was kept
+# so, and each later start had the hole).
+func _meshes() -> void:
+	var new_w := func() -> Dictionary: return {"res": [], "ids": {}, "no": {}, "on": {}}
+	var make := func() -> ArrayMesh:
+		var a := ArrayMesh.new()
+		a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+		return a
+	var w: Dictionary = new_w.call()
+	check(MapCache._enc([make.call()], w) is Array and not w.has("lost"), "a mesh is kept")
+	w = new_w.call()
+	MapCache._enc([ArrayMesh.new()], w)
+	check(not w.has("lost") and w["res"].size() == 1, "one with no surface, made so, as well")
+	var hole: ArrayMesh = make.call()
+	RenderingServer.mesh_clear(hole.get_rid())   # (what is left of a lost one: a surface, and nothing in it)
+	w = new_w.call()
+	check(hole.get_surface_count() == 1 and MapCache._enc([hole], w) is Dictionary and w.has("lost"), "one that is lost isn't")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = hole
+	mm.instance_count = 1
+	MultiFill.fill(mm, [Transform3D.IDENTITY])
+	w = new_w.call()
+	check(MapCache._enc([mm], w) is Dictionary and w.has("lost"), "...nor what is made of it")
+	# (and the whole way: the piece's file)
+	var was: String = MapCache.dir
+	MapCache.dir = DIR
+	var shelf: Dictionary = MapCache._script("sundry_props")._cache
+	for bad: bool in [false, true]:
+		var key := "meshes_%s" % bad
+		var had: Dictionary = MapCache._sizes()
+		shelf[key] = [hole if bad else make.call()]
+		MapCache._keep(key, had, 50.0)
+		shelf.erase(key)
+		check(FileAccess.file_exists(MapCache._path(key)) == not bad, "a piece with it leaves no file" if bad else "a piece with a whole one leaves a file")
+	_empty(DIR)
+	MapCache.dir = was
 
 
 func _empty(d: String) -> void:

@@ -36,7 +36,7 @@ SUM="$OUT/summary.txt"; : > "$SUM"
 rm -rf "$OUT/claims"; mkdir "$OUT/claims"
 
 # These time things by the real clock, so they can't run faster than it (--fixed-fps 60 does the physics as fast as the PC can).
-REAL_TIME=" skills power portals ride_props ride_gait movers_seen worn_and_shrunk band music map_vote even_pictures ball_floor thuds "
+REAL_TIME=" skills power portals ride_props ride_gait movers_seen worn_and_shrunk band music map_vote even_pictures ball_floor thuds jingle_seen shove_seen "
 # These start several copies of the game: one at a time, or they fight over the PC. (:relay = the same through a local relay)
 NET_LANE="maps building multiplayer multiplayer:relay fall_net fall_net:relay next_round next_round:relay map_vote_net map_vote_net:relay stack_net stack_net:relay still wedged_net shove_net shove_net:relay gate_net gate_net:relay prop_tell_net prop_tell_net:relay twin_props_net twin_props_net:relay water_net water_net:relay movers_net movers_net:relay decks_net decks_net:relay comeback comeback:relay updater decoy_net decoy_net:relay"
 

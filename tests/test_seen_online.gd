@@ -29,6 +29,7 @@ class Ed extends RefCounted:
 	func apply_remote(ops: Array) -> void: got.append_array(ops)
 	func claim_denied(_p) -> void: pass
 	func set_can_edit(_a) -> void: pass
+	func host_lets_keep(_no, _may) -> void: pass
 
 
 # As much of main.gd as a guest's net_game.gd needs.
@@ -438,6 +439,7 @@ func _building(ben: Guest) -> void:
 	await pause(0.3)
 	net.start_building()
 	await wait_for(func(): return ben.editor != null)
+	net.build_set_can(ben.id, true)
 	var ed = main.editor
 	var many := []
 	for i in 300:
