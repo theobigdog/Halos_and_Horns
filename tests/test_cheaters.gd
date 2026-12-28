@@ -83,7 +83,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
-	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "possesses", "waiting_angels", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+	for part: String in ["moves", "speeds", "dashes", "silences", "heights", "walls", "underground", "possesses", "waiting_angels", "host_reads", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	net.queue_free()
@@ -610,6 +610,46 @@ func _waiting_angels() -> void:
 		say(Vector3(1.4 + i * 0.2, 0, 24))
 	check(net.peers[2]["pos"].x > 6.0 and net.cheat_log.is_empty(), "with their own clock a little ahead of the hunt: off they go %s" % [net.cheat_log])
 	net.phase = "hunting"
+
+
+# The host's own standing still excuses what comes in after it. The time it takes to read what the others sent doesn't.
+func _host_reads() -> void:
+	var wall := block(Vector3(0, 3, -10), Vector3(20, 6, 0.3))
+	await physics_frame
+	await physics_frame
+	wire.line = OfflineMultiplayerPeer.new()
+	var read := func() -> void:
+		if net.has_method("_read_guests"):
+			net._read_guests()
+		else:
+			wire.poll()
+	for e: Array in [[0.0, 3.0, true], [1.6, 0.0, false]]:
+		table(1)
+		stand(2, Vector3(0, 0, -9))
+		net._ticked_at = net.clock
+		net._stall_until = 0.0
+		net.clock += e[0]
+		wire.reads = func() -> void:
+			for i in 300:   # (what they say that takes so long, and that they are where they were)
+				net.clock += e[1] / 300.0
+				net.c_state(Vector3(0, 0, -9), 0.0, "", false)
+			net.c_state(Vector3(0, 0, -11.5), 0.0, "", false)
+			net.c_state(Vector3(0, 0, -11.5), 0.0, "", false)
+		read.call()
+		check((net.peers[2]["valid_pos"].z > -10.0) == e[2], "%s, and somebody is past a wall: %s" % ["it takes the host 3 s to read what came" if e[2] else "the host stood still for 1.6 s", "no" if e[2] else "that is let go"])
+		wire.reads = Callable()
+		net._ticked_at = net.clock
+		net._stall_until = 0.0
+	wire.line = null
+	net._ticked_at = -1.0
+	wall.free()
+	# a shape the map has nothing of, over and over: a look at all of its props for each, so only so many
+	table(1, {2: "demon"})
+	stand(2, Vector3(0, 0, 24))
+	for i in 10:
+		say(Vector3(0, 0, 24), "tool_trowel")
+	check(net.peers[2]["form"] == "" and net._changes_left(net.peers[2], net.clock) < 1.0, "asking for a shape the map has nothing of counts like a change (%.1f left)" % net._changes_left(net.peers[2], net.clock))
+	await physics_frame
 
 
 # Words that don't get through: what happened meanwhile happened.

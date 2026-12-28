@@ -115,6 +115,7 @@ func host(port: int, player_name: String) -> Error:
 		return err
 	_play_through(peer)
 	is_host = true
+	_reads_for_itself()
 	Rides.clock_starts(false)
 	multiplayer.peer_connected.connect(_patient)
 	multiplayer.peer_connected.connect(_at_the_gate)
@@ -161,6 +162,7 @@ func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String
 	_play_through(peer)
 	_room = peer
 	is_host = true
+	_reads_for_itself()
 	Rides.clock_starts(false)
 	if peer is SteamPeer:
 		peer.may_come = _may_come
@@ -231,6 +233,10 @@ func _patient(id: int) -> void:
 
 # The game is closing (or this went without leave()): say goodbye, so the others are told we left and nobody waits for us.
 func _exit_tree() -> void:
+	if _reads:
+		get_tree().process_frame.disconnect(_read_guests)
+		get_tree().multiplayer_poll = true
+		_reads = false
 	var peer = multiplayer.multiplayer_peer if is_inside_tree() else null
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_my_place.forget()
@@ -2505,16 +2511,43 @@ static func _ticks_for(rate: float) -> int:
 
 # The host's own game stood still (it built something big): everything the others did meanwhile arrives in one go, as if
 # done in an instant. For that moment, and STALL_GRACE after, speed and stamina say nothing about them (Dec 20: honest
-# players were snapped back; before, they had been dropped). Where the map ends still counts, and nobody but the host
-# can make the host stall.
+# players were snapped back; before, they had been dropped). Where the map ends still counts.
+# The time it takes to read what the others sent is not part of that: it is theirs, and measured apart (_read_guests, Dec 28).
 const STALL := 1.0
 const STALL_GRACE := 2.0
 var _ticked_at := -1.0
 var _stall_until := 0.0
+var _reads := false          # the host reads its guests' words by itself (else Godot does)
+var _read_from := -1.0       # it is reading, since then
+var _read_took := 0.0        # s of that since the last tick
+
+
+# At the very point of each picture where Godot would do it (SceneTree.process: before process_frame).
+func _reads_for_itself() -> void:
+	if _reads:
+		return
+	_reads = true
+	get_tree().multiplayer_poll = false
+	get_tree().process_frame.connect(_read_guests)
+
+
+func _read_guests() -> void:
+	if not is_inside_tree() or multiplayer.multiplayer_peer == null:
+		return
+	get_tree().multiplayer_poll = false   # (another game's end may have turned it on again)
+	_read_from = now()
+	multiplayer.poll()
+	_read_took += now() - _read_from
+	_read_from = -1.0
+
+
+# How long our own game has been standing still by now (s), a picture's time as well.
+func _stood_still() -> float:
+	return maxf((now() if _read_from < 0.0 else _read_from) - _ticked_at - _read_took, 0.0) if _ticked_at >= 0.0 else 0.0
 
 
 func _host_stalled() -> bool:
-	return now() < _stall_until or (_ticked_at >= 0.0 and now() - _ticked_at > STALL)
+	return now() < _stall_until or _stood_still() > STALL
 
 
 func _host_tick(delta: float) -> void:
@@ -2523,6 +2556,7 @@ func _host_tick(delta: float) -> void:
 			_next_at += now() - _ticked_at   # (the host's game stood still: nobody's Ready got through meanwhile)
 		_stall_until = now() + STALL_GRACE
 	_ticked_at = now()
+	_read_took = 0.0
 	_score_accum += delta
 	if _score_accum >= SCOREBOARD_RATE:
 		_score_accum = 0.0
@@ -3323,7 +3357,7 @@ func _ride_moment(at, pos: Vector3) -> float:
 	if typeof(at) != TYPE_FLOAT or not is_finite(at) or at < 0.0:
 		return -1.0
 	var t := Rides.host_now()
-	var stood := clampf(now() - _ticked_at, 0.0, RIDE_STOOD) if _ticked_at >= 0.0 else 0.0
+	var stood := minf(_stood_still(), RIDE_STOOD)
 	at = clampf(at, t - RIDE_BEHIND - stood, t + RIDE_AHEAD)
 	for r in Rides.with_paths(get_tree()):
 		if r.part_at(pos, at) > -2:
@@ -3528,6 +3562,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
+	var asked := form
 	if form != "" and form != rec.get("form", "") and not main.copy_allowed(form, id):
 		if t - float(rec.get("copy_noted", -100.0)) > 5.0:
 			rec["copy_noted"] = t
@@ -3538,6 +3573,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			rec["copy_noted"] = t
 			_note_cheat(id, "changed into a %s with none near" % form)
 		form = ""
+	if form != asked and form == rec.get("form", ""):
+		rec["changes"] = [_changes_left(rec, t) - 1.0, t]   # (a no costs a look at every prop of the map as well)
 	flying = flying and rec["role"] == "demon"
 	if flying and not "fly" in rec["loadout"]["demon"]:
 		_note_cheat(id, "flying without the Fly skill")
