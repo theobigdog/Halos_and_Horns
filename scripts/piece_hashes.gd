@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "a0845de140141df2ab8220313dad89427b25bd7b",
+	"crowns": "5089073550b35e0410444a0a21cd99415934793c",
 	"res://scripts/tall/knight.gd": "d9129314eefaa03a6b0a4e754b55d8705ebaf60a",
 	"res://scripts/tall/knight_bare.gd": "cceb0c8ebb0f47db64b20a1e12fdf7d98ee1c9bf",
 	"res://scripts/tall/knight_amari.gd": "a04d91d32bfc95423789b5b6cbcbc7cd2f7eebe8",
@@ -86,7 +86,7 @@ const HASHES := {
 	"res://scripts/tall/gloat_imp.gd": "3d04dea6da2b5fb2760d32876cd9dad75fb1e6e6",
 	"res://scripts/tall/sugarwing_seraph.gd": "985ae396333be25a2c2d46581f96f55f6fc4f158",
 	"res://scripts/tall/brimstone_saucier.gd": "e8c0374925c3380136991c0982b9e073d765e856",
-	"res://scripts/tall/theo_angel.gd": "ae0022989e9d71f1bde4a6ac8f693ec48a1376d3",
+	"res://scripts/tall/theo_angel.gd": "3de246aec303d044bd49410cbabdfe47a9106cf3",
 	"res://scripts/tall/theo_demon.gd": "8d2805553696249039ba1865b9ad0a3237c5d45a",
 	"res://scripts/tall/camo/stone_man.gd": "87056c87159dd18df0bf1b2f57112d7cadba9462",
 	"res://scripts/tall/camo/stone_woman.gd": "971fc84375186b0f62679fba1334befe6c27c6c0",

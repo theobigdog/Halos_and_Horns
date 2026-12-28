@@ -389,7 +389,7 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 		var on: bool = cur.get("skin") == id or (cur.get("skin") == "natural" and ((id in outfit_ids and own_hex != "" and hex.to_lower() == own_hex) or id == folds))
 		_option_card(grid, "skin", o, cur, true, on, e[0])
 		var card: Button = grid.get_child(grid.get_child_count() - 1)
-		card.tooltip_text = "%s%s\n%s" % [o[1], "\n" + WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "", ("Shifts slowly through its colors, the whole body at once" if SkinCycle.is_cycle(id) else "A plain color") if id in plain else ("An outfit's own skin color (%s)" % o[1] if id in outfit_ids else "")]
+		card.tooltip_text = "%s%s\n%s" % [o[1], "\n" + WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "", ("Shifts slowly through its colors, the whole body at once" if SkinCycle.is_cycle(id) else "A plain color") if id in plain else ("" if not id in outfit_ids else "A skin color of its own" if Characters.SKIN_NAMES.has(id) else "An outfit's own skin color (%s)" % o[1])]
 		if SkinCycle.is_cycle(id) and str(cur["head"]) in SkinCycle.STILL:
 			card.tooltip_text += "\n(Not on this outfit: its own fur, scales or armor keep their colors.)"
 

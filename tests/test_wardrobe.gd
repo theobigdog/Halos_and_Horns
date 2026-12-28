@@ -389,6 +389,21 @@ func _skin_cards() -> void:
 				bad.append("%s -> %s (nearest %s)" % [k, got, best])
 		check(near_ok, "%s: a hidden outfit colour, saved or sent, becomes its nearest kept card %s" % [team, bad])
 		check(Characters.options("skin", team).any(func(o): return o[0] == "rainbow"), "%s Skin tab has the cycling rainbow" % team)
+	# a color with a name of its own (Characters.SKIN_NAMES): called that wherever a color is named, never after the head it is drawn from; the
+	# head keeps its name, and the id (saves, codes, Steam) is what it was
+	var items: Array = JSON.parse_string(FileAccess.get_file_as_string("res://steam/itemdefs.json"))["items"]
+	for id: String in Characters.SKIN_NAMES:
+		var called: String = Characters.SKIN_NAMES[id]
+		var head := id.trim_prefix(Characters.OWN_SKIN)
+		var team: String = Characters.tall_info(head)[0]
+		var card: Array = Characters.options("skin", team).filter(func(o): return o[0] == id)
+		var it: Dictionary = load("res://scripts/unlocks.gd").item("%s:skin:%s" % [team, id])
+		var steam: Array = items.filter(func(d): return ("game_id:%s/skin/own/%s" % [team, head]) in str(d.get("tags", "")))
+		check(card.size() == 1 and card[0][1] == called and it.get("label", "") == called and steam.size() == 1 and steam[0]["name"] == called,
+				"the skin color %s is called %s on its card, in vouchers and the Inventory, and on Steam" % [id, called])
+		check(Characters.head_label(head, team) != called and Characters.clean_outfit({"skin": id}, team)["skin"] == id, "...the head it is drawn from keeps its own name, and a look saved with the color its color")
+		var tab: Array = [called.to_lower()] + Characters.options("skin", team).map(func(o): return str(o[1]).to_lower())
+		check(tab.count(called.to_lower()) == 2, "...and no other color of the team is called so")
 	var demon_ids: Array = Characters.options("skin", "demon").map(func(o): return o[0])
 	check(["pale", "peach", "tan", "bronze", "brown", "dark", "ghost", "ember"].all(func(i): return i in demon_ids)
 			and not "ember" in Characters.options("skin", "angel").map(func(o): return o[0]),

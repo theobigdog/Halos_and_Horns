@@ -955,6 +955,11 @@ static func skin_card(skin: String) -> String:
 	return SKIN_TWINS.get(skin, skin)
 
 
+# What such a color is called where the name of the head it is drawn from is no name for one (the Skin tab, vouchers, the Inventory, Steam's
+# item list: tools/make_steam_itemdefs.gd). Only the name: the id is still the head's, and the head keeps its own.
+const SKIN_NAMES := {"own:BasicWomanDemon": "Rosewood"}
+
+
 static func outfit_skins(role: String) -> Array:
 	var out := []
 	var seen := {}
@@ -963,7 +968,7 @@ static func outfit_skins(role: String) -> Array:
 		if hex == "" or seen.has(hex) or SKIN_TWINS.has(OWN_SKIN + t):
 			continue
 		seen[hex] = true
-		out.append([OWN_SKIN + t, head_label(t, role), hex])
+		out.append([OWN_SKIN + t, SKIN_NAMES.get(OWN_SKIN + t, head_label(t, role)), hex])
 	return out
 
 
