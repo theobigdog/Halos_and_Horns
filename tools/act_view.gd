@@ -100,7 +100,11 @@ func _go() -> void:
 			t.kill()
 	var sheet := Image.create(cell.x * times.size(), cell.y * views.size(), false, Image.FORMAT_RGBA8)
 	for i in times.size():
+	var folds := n.get_node_or_null("Fold")   # (a parasol: parasol_fold.gd, Dec 28)
 		if an != null:
+		if folds != null:
+			folds.set_physics_process(false)
+			folds._pose(times[i])
 			if not an.has_method("_tool_act_at") or not (stays or an._tool_kit().TIME.has(PropAnims.kind(id))):
 				pass   # (its trick is not one of the kits: only how it stands)
 			elif stays:

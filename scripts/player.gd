@@ -2331,7 +2331,7 @@ func _step_off_top(g: Dictionary) -> bool:
 # ---- Doors (Ted, Dec 6 note 9) ----
 # E works the door you're aiming at, or else the nearest one in reach. A disguised demon whose prop has an E action
 # of its own only works a door it aims at (otherwise E is the prop's). Offline it just swings; online the host says.
-var door_hint := ""          # for the HUD: "open" / "shut" (what E would do to the door in reach) / ""
+var door_hint := ""          # for the HUD: "open the door" (what E would do to the one in reach) / ""
 var _door_hint_left := 0.0
 
 
@@ -2367,7 +2367,7 @@ func _door_hint() -> String:
 	var door := _door_target()
 	if door == null:
 		return ""
-	return "shut" if door.open else "open"
+	return door.hint()
 
 
 # A bouncy flung us upward. (Returns whether it took: frozen players don't bounce.)

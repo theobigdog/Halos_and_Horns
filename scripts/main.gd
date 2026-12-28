@@ -9107,7 +9107,7 @@ func _update_hud(delta: float) -> void:
 			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
 		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:
-		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
+		hint_label.text = "%s: %s" % [Keybinds.key_name("animate"), player.door_hint]
 	elif PowerLinks.hint != "" and in_game:
 		hint_label.text = PowerLinks.hint   # (powerables: "X: throw the lever")
 	else:

@@ -1517,6 +1517,11 @@ func _host_door(id: int, at: Vector3) -> void:
 	if d.has_method("worked"):   # (a gate that swings either way: away from them; it tells everyone itself)
 		d.worked(main.player.global_position if id == 1 else rec["pos"])
 		return
+	work_door(d)
+
+
+# (an umbrella opens again by itself too: parasol_fold.gd)
+func work_door(d: Node) -> void:
 	d.toggle()
 	for other in _client_ids():
 		s_door.rpc_id(other, d.key(), d.open)
