@@ -2881,7 +2881,10 @@ const DASH_HOLD := 0.4       # s of it that may come at once
 const DASH_LEFT := 6.0       # m that may still be on their way from the dash before
 
 func _dash_starts(rec: Dictionary, t: float) -> void:
-	rec["dash"] = minf(float(rec.get("dash", 0.0)), DASH_LEFT)
+	# (nothing from them lately: all of the last one may still be to come)
+	var quiet: float = t - float(rec.get("told_at", t))
+	var left := _dash_room(rec, t, quiet)
+	rec["dash"] = left if quiet > WALL_GAP else minf(left, DASH_LEFT)
 	rec["dash_at"] = t
 	rec["dash_from"] = t
 	rec["dash_seen"] = t
@@ -3327,7 +3330,7 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 	var room := room_left(rec, t, max_speed)
 	var dash := _dash_room(rec, t, gap)
 	var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
-	if flat > max_speed * maxf(gap, 1.0 / SEND_RATE) + ROOM_SPARE and _through_portal(from, pos, max_speed, gap):
+	if flat > max_speed / SEND_RATE + ROOM_SPARE and main.portal_jump_ok(from, pos) or flat > max_speed * maxf(gap, 1.0 / SEND_RATE) + ROOM_SPARE and _through_portal(from, pos, max_speed, gap):
 		rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
 		rec["flung_until"] = t + 4.0
 	elif flat <= room + dash + pushed or _host_stalled():
@@ -4990,12 +4993,18 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 const READY_SLACK := 0.5     # s
 
 func _early_ok(rec: Dictionary, t: float) -> float:
-	return READY_SLACK + (float(rec["gap"]) if t < float(rec.get("gap_until", 0.0)) else _not_told(rec, t))
+	return READY_SLACK + _held_up_for(rec, t)
+
+
+# How long ago something may have been said that comes in now (s).
+func _held_up_for(rec: Dictionary, t: float) -> float:
+	return float(rec["gap"]) if t < float(rec.get("gap_until", 0.0)) else _not_told(rec, t)
 
 
 func _starts_cooldown(rec: Dictionary, skill: String, t: float) -> void:
 	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
-	rec["skill_ready"][skill] = maxf(t, float(rec["skill_ready"].get(skill, 0.0))) + cd
+	# (from when it may have been said, but never before the last one was over)
+	rec["skill_ready"][skill] = maxf(t - _held_up_for(rec, t), float(rec["skill_ready"].get(skill, 0.0))) + cd
 
 
 # Cloud Stomp from a joined player: how far they really came down (what the host saw, plus a little slack). No higher than

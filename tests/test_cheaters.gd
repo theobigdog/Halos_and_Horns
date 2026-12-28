@@ -4,6 +4,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_cheaters.gd
 extends SceneTree
 
+const Bodies = preload("res://scripts/bodies.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const Moderation = preload("res://scripts/moderation.gd")
 const MapData = preload("res://scripts/map_data.gd")
@@ -28,6 +29,11 @@ class Wire extends MultiplayerAPIExtension:
 	var sender := 0
 	var sent := []
 	var line: MultiplayerPeer = null
+	var reads := Callable()   # what comes in at the next poll
+	func _poll() -> Error:
+		if reads.is_valid():
+			reads.call()
+		return OK
 	func _rpc(peer: int, _object: Object, method: StringName, args: Array) -> Error:
 		sent.append([peer, str(method), args])
 		return OK
@@ -72,25 +78,14 @@ func _run() -> void:
 	net.set_physics_process(false)
 	wire = Wire.new()
 	set_multiplayer(wire, net.get_path())
-	await _moves()
-	_speeds()
-	_dashes()
-	_silences()
-	_copies()
-	_changes_shape()
-	await _throws()
-	_floods()
-	_hiding()
-	_decoy_shoves()
-	_unseen()
-	_strikes()
-	_doorstep()
-	_steam_names()
-	await _cut_lines()
-	_sent_away()
-	_chat()
-	_reports()
-	await _words()
+	# --only=walls,heights: just those (parts of it may run side by side)
+	var only := PackedStringArray()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=").split(",")
+	for part: String in ["moves", "speeds", "dashes", "silences", "copies", "changes_shape", "throws", "floods", "hiding", "decoy_shoves", "unseen", "strikes", "doorstep", "steam_names", "cut_lines", "sent_away", "chat", "reports", "words"]:
+		if only.is_empty() or part in only:
+			await call("_" + part)
 	net.queue_free()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
@@ -331,6 +326,20 @@ func _dashes() -> void:
 		say(Vector3(0, 0, 24))
 		many += int(dash.call(Vector3(0, 0, 24)))
 	check(many >= int(60.0 / cd) and many <= int(60.0 / cd) + 1, "asked for all the time, in a minute no more dashes than the cooldown (%.1f s) gives: %d" % [cd, many])
+	# the word of one held up, the word of the next one not
+	cd = Skills.cooldown("dash", true)
+	dasher.call()
+	say(Vector3(0, 0, 24), "", 2.0)
+	check(dash.call(Vector3(0, 0, 24)), "a dash at the end of 2 s without a word: it may have been two seconds ago")
+	for i in int((cd - 1.9) * RATE):
+		say(Vector3(0, 0, 24))
+	check(dash.call(Vector3(0, 0, 24)), "...so the next one comes 1.9 s sooner: fine")
+	dasher.call()
+	many = 0
+	for i in 60:   # (two minutes of nothing but that)
+		say(Vector3(0, 0, 24), "", 2.0)
+		many += int(dash.call(Vector3(0, 0, 24)))
+	check(many <= int(120.0 / cd) + 1, "going quiet before every one: no more of them than the cooldown (%.1f s) gives: %d in two minutes" % [cd, many])
 	# its word comes 0.3 s late, after the places it led to
 	dasher.call()
 	for i in 21:
