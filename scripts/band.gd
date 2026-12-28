@@ -2,7 +2,7 @@
 # the same time, so if multiple demons were instruments, everything is still on beat and in-tune together. But
 # with different instruments, including some percussion if possible").
 #
-# Fifteen instruments, hand-built with the kitchen's kit (kitchen_parts.gd) like the armoury. A demon disguised as
+# Fifteen instruments, hand-built with the kitchen's kit (kitchen_parts.gd) like the armoury, and the opera house's harp (GUESTS). A demon disguised as
 # one presses E to play and E again to stop (prop_anims.gd kind "band"); what it plays is its own part of the
 # band's current song (band_music.gd), and band_player.gd keeps it on the wall clock and moves its sticks,
 # bow, bellows, valves... in time.
@@ -109,7 +109,11 @@ static var ANIMS := {
 			{"part": "course2", "do": "shimmer", "axis": Vector3(0, -0.5, 0.85), "amt": 0.0026, "of": [3, 2]},
 			{"part": "course3", "do": "shimmer", "axis": Vector3(0, -0.5, 0.85), "amt": 0.003, "of": [3, 0]}],
 	"band_harpsichord": _harpsichord_anims(),
+	"choir_harp": [{"part": "strings", "do": "strum", "amt": 1.0}],   # (harp_strings.gd: each string by itself)
 }
+
+# Instruments that are props of another set, and play in the band all the same: prop -> its part of the music.
+const GUESTS := {"choir_harp": "harp"}   # (Dec 27: choir_props.gd)
 
 static var _types := {}
 
@@ -150,7 +154,12 @@ static func has(type_name: String) -> bool:
 # Which part of the music this prop plays ("band_tuba" -> "tuba"; "" if it is not one of the band).
 static func instrument(type_name: String) -> String:
 	var id := type_name.get_slice("!", 0).get_slice("#", 0).get_slice("@", 0)
-	return id.trim_prefix("band_") if SPECS.has(id) else ""
+	return id.trim_prefix("band_") if SPECS.has(id) else str(GUESTS.get(id, ""))
+
+
+# Every prop that plays in the band.
+static func players() -> Array:
+	return SPECS.keys() + GUESTS.keys()
 
 
 static func make(type_name: String) -> Node3D:

@@ -30,7 +30,7 @@ const SONG_SLOT := SONG_LENGTH * SLOT_LOOPS
 const TOLERANCE := 0.04               # s an instrument may be off the clock before it is put right
 
 const INSTRUMENTS := ["bass", "guitar", "violin", "trumpet", "tuba", "accordion", "organ", "xylophone", "snare",
-		"bassdrum", "tambourine", "synth", "bagpipes", "lute", "harpsichord"]
+		"bassdrum", "tambourine", "synth", "bagpipes", "lute", "harpsichord", "harp"]
 const PERCUSSION := ["snare", "bassdrum", "tambourine"]
 # How loud each stem SOUNDS (K-weighted, as broadcasters measure it: dB; -21 is twice as strong as -27). They were set by
 # their highest peaks until Dec 21, which left the tuba 5 dB louder than the synth; Ted: "make sure they match well in
@@ -38,7 +38,7 @@ const PERCUSSION := ["snare", "bassdrum", "tambourine"]
 # through at less. (tools/band_stems.py has the same table and sets them; test_band.gd measures them.)
 const LOUD := {"bass": -21.0, "guitar": -21.5, "violin": -20.5, "trumpet": -20.5, "tuba": -21.0, "accordion": -21.5,
 		"organ": -22.0, "xylophone": -21.0, "snare": -24.5, "bassdrum": -24.5, "tambourine": -25.0, "synth": -21.5,
-		"bagpipes": -20.5, "lute": -20.5, "harpsichord": -21.0}
+		"bagpipes": -20.5, "lute": -20.5, "harpsichord": -21.0, "harp": -21.0}
 
 const NOTE := {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 const QUALITY := {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10], "dim": [0, 3, 6, 9],
@@ -410,6 +410,11 @@ static func _songs() -> Array:
 				"1+a - c d c b", "1 c d - b c", "1+b - d c - b", "1+x - - d c b"], "over": {15: "1+x - - 5 a b", 23: "1+x - - - - ."}},
 			"harpsichord": {"lo": 38, "clo": 63, "bars": ["1+d! - c b c -", "1+a b c - d -", "1+d! - b c 5+b -", "1+c b a b c d",
 				"1+d! - c b c b", "1 a b - 5+c d", "1+d! - c - b c", "1+x - d c b -"], "over": {15: "1+x - - d c b", 23: "1+x - d! - - ."}},
+			# (the harp, Dec 27: every accent is run up to over the strings below it: harp_strings.gd, tools/band_stems.py)
+			"harp": {"lo": 43, "clo": 55, "bars": [
+				"1 5 a b c d", "b^ - d c b a", "1 5 a b c d", "c^ b^ d c b -", "1 5 a b c d", "c^ - b^ d c b", "1 a b c d -", "1+x^! - - - d c",
+				"1 - x - x^ -", "1 - x - d b", "1 - x - x^ -", "1 - x - b^ d", "1 - x - x^ -", "1 - x - d b", "1 a b c - -", "1+x^! - - - - .",
+				"1 a c b^ d c", "b d c b^ c^ -", "1 a c b^ d c", "c^ b^ d c b a", "1 a c b^ d c", "b d c b^ c^ -", "1 a b c - -", "1+x^! - - - - ."]},
 		}})
 
 	# 2. "Pitchfork Parade": G minor, a brass-band march that brightens to B flat. The trumpet leads here.
@@ -454,6 +459,9 @@ static func _songs() -> Array:
 			"harpsichord": {"res": 4, "lo": 38, "clo": 62, "bars": [
 				"1+x - - c d! - c - 5+b - c - d - - c", "1+x - - b c - b a 5+b - - - d - c b",
 				"1+x - - c d! - c b 5+c - b - c - d -", "1+x - d c b c b a 5+x - - - - - . ."]},
+			"harp": {"res": 4, "lo": 43, "clo": 55, "bars": [
+				"1 - a b c d b^ c^ d^ - c^ b^ d - c -", "1 - b c d b^ c^ - b^ - d - c - b -", "1 - a b c d b^ c^ d^ - c^ - b^ - - -",
+				"1+x^! - - - d - c - x - - - c - b -"], "over": {7: "1+x^! - - - d - c - 1 - - - . . . .", 15: "1+x^! - - - - - . . 1 - c d b^ - - -"}},
 		}})
 
 	# 3. "Slink": a twelve-bar minor blues in A, swung, on tiptoe. Trumpet calls, fiddle answers, the bass walks.
@@ -495,6 +503,9 @@ static func _songs() -> Array:
 				"1+a - c d - b 5+c - - a - c", "1+d - b c - - 1+b - c d c b", "1+a - c - - d 5+c - b a - -", "1+x - - - - c 5+d - b c - a"]},
 			"harpsichord": {"lo": 38, "clo": 62, "bars": [
 				"1+a - d c - b 5+d! - - b - a", "1+d - - c - a^ 5+c - b a - b", "1+a - d c - - 5+b - c d! - c", "1+x - - - - b 5+c d c b - -"]},
+			"harp": {"lo": 43, "clo": 55, "bars": [
+				"1 - - x - - c d a^ - - c", "5 - - x - b^ a^ - d c - b", "1 - - x - - a b c d - -", "1+x^! - - - - d c - - b - a"],
+				"over": {11: "1+x^! - - - - - . . . . . ."}},
 		}})
 
 	# 4. "Pandemonium Polka": C major and far too fast, with a turn through A minor. The fiddle saws away.
@@ -538,5 +549,7 @@ static func _songs() -> Array:
 			"lute": {"lo": 43, "clo": 57, "bars": ["1+a c b - 5+d - b c", "1+a - c b 5+d c b -", "1+a c b c 5+d - c -", "1+b - c - 5+x - - -"],
 				"over": {23: "1+x - - - 1+d - . ."}},
 			"harpsichord": {"lo": 36, "clo": 62, "bars": ["1+a d c d 5+b - c -", "1+a - c d 5+b d c -", "1+d c b a 5+b - d -", "1+d! - b - 5+x - x -"]},
+			"harp": {"lo": 43, "clo": 55, "bars": ["1 - b c d b^ c^ -", "b^ d c b x - x -", "1 - b c d - - -", "1+x^! - - - d c b -"],
+				"over": {7: "1+x^! - - - 1 b d -", 23: "1+x^! - - - - . . ."}},
 		}})
 	return songs

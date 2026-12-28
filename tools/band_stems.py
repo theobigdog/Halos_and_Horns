@@ -8,7 +8,7 @@ changing a part, a song's chords or its tempo (test_band.gd fails until it is do
   3. the same with  --ship  at the end                                             -> also assets/band/*.ogg and tests/band_stems.json
   4. godot --headless --path . --import, then tests/test_band.gd
 
---only=violin,lute does just those (all fifteen take a few minutes). Needs numpy and scipy, and libsndfile (1.0.18 or later
+--only=violin,lute does just those (all sixteen take a few minutes). Needs numpy and scipy, and libsndfile (1.0.18 or later
 with Vorbis and FLAC; found by itself, or --sndfile=<path>).
 The same parts and recordings give the same .wav files to the last bit. tools/band_stems.sha256 has those Ted heard: after a
 change that is not meant to be heard, "sha256sum -c <repo>/tools/band_stems.sha256" run in C:/work must still pass.
@@ -22,8 +22,9 @@ It may be several folders, with ; between them. In it, a folder for each:
   organ, xylophone, bassdrum, tambourine    VCSL: pipe organ (Man3Quiet, Man3Open), Xylo_Hard, BDrumNew + HiHat + cymbal_crash2, its tambourines
   accordion                           FreePats button accordion HN
   snare_b/14p_basic/top, btm, oh      Karoryfer "Frankensnare"
+  harp/*.wav                          VCSL "Concert Harp", # written as s
 On Ted's PC they are in  "E:/PersonalProjects/v015_previews/band_dec21/src;E:/PersonalProjects/v015_previews/band_rest_dec21/src"
-(in that order: the second one's guitar is another one, not used).
+(in that order: the second one's guitar is another one, not used), and the harp in "E:/PersonalProjects/v015_previews/rl_dec27/sound/src".
 """
 import ctypes, ctypes.util, glob, json, os, re, sys, wave
 os.environ['OPENBLAS_NUM_THREADS'] = '1'    # (before numpy: a sum split between threads does not repeat to the last bit)
@@ -37,7 +38,8 @@ LEN = 32 * SR
 SCALE = {'waltz': (2, [0, 2, 3, 5, 7, 8, 11]), 'march': (7, [0, 2, 3, 5, 7, 8, 11]), 'swing': (9, [0, 2, 3, 5, 7, 8, 11]),
          'polka': (0, [0, 2, 4, 5, 7, 9, 11])}                      # each song's key and scale, for the ornaments
 LOUD = {'bass': -21., 'guitar': -21.5, 'violin': -20.5, 'trumpet': -20.5, 'tuba': -21., 'accordion': -21.5, 'organ': -22., 'xylophone': -21.,
-        'snare': -24.5, 'bassdrum': -24.5, 'tambourine': -25., 'synth': -21.5, 'bagpipes': -20.5, 'lute': -20.5, 'harpsichord': -21.}  # as band_music.gd's
+        'snare': -24.5, 'bassdrum': -24.5, 'tambourine': -25., 'synth': -21.5, 'bagpipes': -20.5, 'lute': -20.5, 'harpsichord': -21.,
+        'harp': -21.}  # as band_music.gd's
 DEEP = ('bass', 'tuba', 'bassdrum')                                 # these keep what lies between 28 and 45 Hz
 DRUMS = ('snare', 'bassdrum', 'tambourine')
 TOP = .62                                                           # no pluck's peak goes over this...
@@ -323,6 +325,23 @@ def harpsichords():         # its notes, and the sound of each key let go
     return b, rel
 
 
+def harps(folder='harp', name=r'KSHarp_(.*?)_(mf|f)\d', off=1):   # its notes, each plucked gently and firmly (in that order)
+    b = Bank()
+    got = {}
+    for f, z in files(folder, name):
+        got.setdefault(midi(z[1].replace('s', '#'), off), []).append((z[2], f))
+    for m in sorted(got):
+        if 40 <= m <= 89:
+            for _, f in sorted(got[m], key=lambda e: e[0] in ('f', 'v3')):
+                x, r = rd(f)
+                y = cut(x[:, 0], r, pre=.006, thr=.06)
+                y = S.sosfilt(S.butter(2, hz(m) * .6, 'hp', fs=r, output='sos'), y)     # (nothing of the hall's rumble under the note)
+                b.add(m, y, r, tune(y, r, m, .08))
+    b.match(.6, colour=.45, level=.8)                       # (strings of gut, wire and nylon: they may differ a little)
+    b.ready()
+    return b
+
+
 def pipes():                # the chanter's notes, and the drones
     b = Bank()
     d = Bank()
@@ -569,6 +588,62 @@ def harpsichord(q, banks, rng):     # one set of strings
             else:
                 pluck(m, tk, held, db)
     return room(wrapeq(out, {80: -1, 300: 0, 1500: 0, 4000: -1.5, 9000: -2.5}), rng, 1.15, -12, 7000)
+
+
+RUN = 13                    # a run up to an accent: so many strings...
+RUN_STEP = .033             # ...so long after one another (s). harp_strings.gd has the same two: it moves the strings it is played on
+
+
+def harp(q, banks, rng):    # nothing damps a harp's strings but the player's hands: they ring till the harmony moves on
+    b = banks
+    out = np.zeros(LEN)
+    dr = smooth(rng, .006, .1, .9)
+    E = q.e
+    N = len(E)
+
+    def pluck(m, t, held, db, firm=False):
+        x = b.note(m, held + .9, n=1 if firm else 0, cents=rng.normal(0, 1.5))
+        fade = .55 if m < 55 else .38
+        add(out, release(softer(x, db), held, fade), t)
+
+    for i, e in enumerate(E):
+        t, dur, ps, v = e
+        ps = sorted(ps)
+        b1 = t / q.bar % 1 < .01
+        t0 = t + q.lilt(t) + at(dr, t) + rng.normal(0, .004)
+        firm = v > .9
+        db = q.shape(t) + (1.5 if firm else 0) + (.8 if b1 else 0)
+        ch = min(q.change(t) + .06, 32 + E[0][0] + .06)
+        if firm:            # the back of a finger drawn up over the strings below, faster and louder as it goes
+            m = max(ps)
+            run = []
+            for k in range(RUN):
+                m -= 1
+                while (m - SCALE[q.id][0]) % 12 not in SCALE[q.id][1]:
+                    m -= 1
+                run.append(m)
+            tk = t0
+            for k, m in enumerate(run):
+                tk -= RUN_STEP * (.86 + .28 * k / RUN) + rng.normal(0, .0035)
+                if m >= 43:
+                    pluck(m, tk % 32, t0 - tk + rng.uniform(.02, .1), db - 5.5 - .45 * k + rng.normal(0, 1.1))
+        roll = 0. if len(ps) < 2 else (.03 if q.id == 'polka' else .046) * rng.uniform(.75, 1.35)
+        for k, m in enumerate(ps):
+            tk = t0 + roll * k + rng.normal(0, .005)
+            end = ch
+            for j in range(i + 1, i + 40):      # till its own string is wanted again
+                g = E[j % N]
+                gt = g[0] + (32 if j >= N else 0)
+                if gt >= end:
+                    break
+                if m in g[2]:
+                    end = gt - .012
+                    break
+            d = db + rng.normal(0, 1.1) + (-1. if len(ps) > 2 and k < len(ps) - 1 else .6 if k == len(ps) - 1 else 0) - (.8 if (t / q.beat) % 1 > .05 else 0)
+            if rng.random() < .05:
+                d -= 3.5                        # (now and then a finger only half catches one)
+            pluck(m, tk, max(.12, end - tk), d, firm or m < 50)
+    return room(wrapeq(out, {80: -3, 200: -1.5, 700: 0, 2000: 1.5, 5000: 2.5, 10000: 2}), rng, 1.3, -13, 7000)
 
 
 def bagpipes(q, banks, rng):    # an unbroken reed with a piper's grace notes, over drones that never change
@@ -1531,7 +1606,8 @@ def on(play, banks):
 
 PLAYERS = {'bass': bass, 'guitar': guitar, 'violin': violin, 'trumpet': trumpet, 'tuba': tuba, 'accordion': accordion, 'organ': organ,
            'xylophone': xylophone, 'snare': snare, 'bassdrum': bassdrum, 'tambourine': tambourine, 'synth': lambda: synth,
-           'bagpipes': lambda: on(bagpipes, pipes()), 'lute': lambda: on(lute, guitars()), 'harpsichord': lambda: on(harpsichord, harpsichords())}
+           'bagpipes': lambda: on(bagpipes, pipes()), 'lute': lambda: on(lute, guitars()), 'harpsichord': lambda: on(harpsichord, harpsichords()),
+           'harp': lambda: on(harp, harps())}
 
 
 if __name__ == '__main__':

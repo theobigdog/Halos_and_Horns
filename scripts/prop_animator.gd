@@ -404,7 +404,7 @@ func _hand_built() -> Array:
 		return [id]   # (pool_props.gd: the same, Dec 24)
 	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
-	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
+	if id.begins_with("rocket_") or e["kind"] == "band" or id.begins_with("potion_"):
 		return [id]
 	if Refined.has(id):
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):

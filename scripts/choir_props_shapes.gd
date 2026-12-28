@@ -455,15 +455,16 @@ static func _harp(k: Dictionary) -> void:
 		var head := Vector3(x, y - 0.012, 0)
 		var r := lerpf(0.0024, 0.0013, f)
 		var tone := PEACOCK.lightened(0.05) if i % 7 == 3 else (Color(0.16, 0.13, 0.12, 1.0) if i % 7 == 6 else IVORY)
-		_string(g if i < 7 else pa, foot - back * 0.006, head, r, BRASS if i < 7 else tone)
+		_string(FK.s(k, "strings__harp"), i, foot - back * 0.006, head, r, _al(BRASS, 0.0) if i < 7 else tone)
 		for sg: float in [-1.0, 1.0]:
 			_turned(g, head + Vector3(0, 0.0045 if i % 2 == 0 else -0.0045, sg * 0.021), [[0.0042, 0.0, GILT], [0.0036, 0.009], [0.0, 0.0105]], 5, Vector3(0, 0, sg))
 
 
-static func _string(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color) -> void:
-	FK.sheet(st, 1, 3, func(i: int, j: int) -> Array:
+# (in 8 lengths, so that it can bend, and with its number: harp_strings.gd)
+static func _string(st: SurfaceTool, number: int, a: Vector3, b: Vector3, r: float, col: Color) -> void:
+	FK.sheet(st, 8, 3, func(i: int, j: int) -> Array:
 		var an := TAU * (j % 3) / 3.0
-		return [(b if i == 1 else a) + Vector3(cos(an) * r, 0, sin(an) * r), col, Vector2(j / 3.0, i)], true, 0.3)
+		return [a.lerp(b, i / 8.0) + Vector3(cos(an) * r, 0, sin(an) * r), col, Vector2(j / 3.0, i / 8.0)], true, number)
 
 
 # A leaf in low relief on a face looking along xf's z, pointing to sg's side.
