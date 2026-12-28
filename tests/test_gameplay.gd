@@ -837,7 +837,7 @@ func _run() -> void:
 	still_net._check_still_demons()
 	# A place sent before the host moved you (you were caught) and arriving late is not believed: believing it made your
 	# next, true one look like a leap (Dec 20: an honest player "moving too fast").
-	var moved := {"pos": Vector3(-3.4, 0.0, -16.2)}
+	var moved := {"role": "angel", "loadout": {"angel": []}, "pos": Vector3(-3.4, 0.0, -16.2)}
 	still_net._place(moved, Vector3(0.0, 0.0, -24.0))
 	var soon: float = still_net.now() + 1.4
 	check(N.from_before_move(moved, Vector3(-3.3, 0.0, -16.4), soon) and N.from_before_move(moved, Vector3(-3.5, 0.0, -15.0), soon + 3.0),
