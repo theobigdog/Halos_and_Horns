@@ -2,7 +2,8 @@
 # Hall, six questions (one answered wrong first), away and back in the middle, the one stamp, the voucher, and then the other stamp.
 #   powershell -File tools\render_hidden.ps1 --resolution 1920x1080 -s res://tools/box27_play.gd '--' '--size=1920x1080' '--out=C:/x/b'
 # Pictures on the way (C:/x/b_01_menu.png ...), the longest frames of each part, and a line WRONG for whatever isn't as it should be.
-# It takes about 4 minutes. The box's saved place is the tools' own, and the voucher is only given in memory.
+#   --end: only the stamps, the endings and the voucher
+# It takes nearly 5 minutes. The box's saved place is the tools' own, and the voucher is only given in memory.
 extends SceneTree
 
 const Screen = preload("res://scripts/box27_screen.gd")
@@ -17,6 +18,7 @@ var _n := 0
 var _last := 0
 var _frames: Array = []
 var _bad := 0
+var _began := 0
 
 
 func _initialize() -> void:
@@ -27,6 +29,8 @@ func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		_frames.append((now - _last) / 1000.0)
+		if now - _last > 100000 and s != null and is_instance_valid(s) and s.ending != null:
+			print("   %d ms: %s, %d pictures, the shelf %s, box %d, %.1f s into it" % [(now - _last) / 1000, s.ending.kind, s.ending._pics.get_child_count(), s.ending.on_shelf, s.ending._days, (now - _began) / 1e6])
 	_last = now
 	return false
 
@@ -199,18 +203,21 @@ func _go() -> void:
 	Progress.reset_memory()
 	await snap("menu")
 	part("getting there")
+	var end := "--end" in OS.get_cmdline_user_args()
+	if end:
+		Screen.SafeFile.write(Screen.save_path(), JSON.stringify({"step": 6, "hints": 0, "picks": [], "said": [], "sig": ""}).to_utf8_buffer(), Screen._whole, 0.0)
 	await click(mid(main._menu_map))
 	await until(func(): return main.tutorial != null, "the map")
-	await into_the_box("Open Box 27")
+	await into_the_box("Carry on" if end else "Open Box 27")
 	part("the map")
 	await snap("shut")
 	await click(of(s, Vector2(s.W, s.H) * 0.5 * s.k))
 	await still()
-	ok(s.step == 0 and s.sheets["memo"].big, "the box is open, the letter lies there open")
+	ok(s.step == (6 if end else 0) and s.sheets["final" if end else "memo"].big, "the box is open, the letter lies there open")
 	await snap("open")
 	await key(KEY_ESCAPE)
 	await still()
-	for step in 6:
+	for step in 0 if end else 6:
 		await _look_round(step)
 		var blanks: Array = Words.FORM[step]["blanks"]
 		var right := blanks.map(func(b): return b["right"])
@@ -307,6 +314,7 @@ func _look_round(step: int) -> void:
 func _stamp(kind: String, look: float) -> void:
 	await click(form(kind))
 	await until(func(): return s.ending != null, "the ending")
+	_began = Time.get_ticks_usec()
 	part("the stamp")
 	await create_timer(look).timeout
 	await snap(kind)
