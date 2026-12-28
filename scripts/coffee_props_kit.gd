@@ -14,6 +14,7 @@ const DG = preload("res://scripts/display_goods.gd")
 const SETS := {
 	"coffee_": preload("res://scripts/coffee_props.gd"),
 	"market_": preload("res://scripts/market_props.gd"),
+	"carnival_": preload("res://scripts/carnival_props.gd"),
 }
 const PRINT := "res://assets/textures/shop/print.png"   # (tools/make_shop_print.py draws it)
 
@@ -90,7 +91,7 @@ static func make(id: String) -> Node3D:
 		mi.mesh = e[2]
 		mi.material_override = material(e[0])
 		FK.dress(mi, e[0])
-		if String(e[0]).begins_with("fx_") and FX[e[0]]["code"] != "SKIN":   # (its shader moves it past its own box)
+		if String(e[0]).begins_with("fx_") and not FX[e[0]]["code"] in ["SKIN", "FK", "LAMP", "BALL", "WATER"]:   # (its shader moves it past its own box)
 			mi.extra_cull_margin = 0.8
 			mi.set_meta("no_grime", true)
 			if FX[e[0]].has("soft"):
@@ -245,6 +246,16 @@ const FX := {
 	"fx_scales": {"code": "SKIN", "kind": 4}, "fx_seeds": {"code": "SKIN", "kind": 5},
 	"fx_pop": {"code": "FLY", "kind": 0, "gloss": 0.15, "high": 0.52, "flight": 0.85, "spread": 0.5, "spin": 9.0},   # popcorn out of a crate, gone where it came from
 	"fx_spice": {"code": "PUFF", "soft": true, "idle": 0.0, "rise": 0.26, "wide": 1.6, "gap": 0.3},   # a cloud of spice
+	# (the carnival's)
+	"fx_plush": {"code": "FK", "mode": 139}, "fx_floss": {"code": "FK", "mode": 139}, "fx_kernel": {"code": "SKIN", "kind": 6},
+	"fx_popcorn": {"code": "FLY", "kind": 0, "gloss": 0.15, "from": 1.0, "src": Vector3(0, 0.605, 0), "high": 0.045, "flight": 0.55, "spread": 1.7, "spin": 8.0},   # out of the kettle onto the heap
+	"fx_sugar": {"code": "FLY", "kind": 1, "gloss": 0.3, "spin": 6.0}, "fx_drops": {"code": "FLY", "kind": 0, "gloss": 1.0, "high": 0.13, "flight": 0.5, "spread": 0.16, "spin": 4.0},
+	"fx_flakes": {"code": "FLY", "kind": 0, "gloss": 0.2, "from": 1.0, "src": Vector3(0, 0.302, 0.07), "high": 0.0, "flight": 0.24, "spread": 1.85, "spin": 5.0},
+	"fx_balloon": {"code": "DRIFT", "kind": 0, "tall": 1.2, "amp": 0.055, "glow": 0.30}, "fx_string": {"code": "DRIFT", "kind": 0, "tall": 1.2, "amp": 0.055},
+	"fx_weed": {"code": "DRIFT", "kind": 0, "base": 0.05, "tall": 0.12, "amp": 0.007}, "fx_goldie": {"code": "DRIFT", "kind": 2},
+	"fx_duck_0": {"code": "DRIFT", "kind": 1, "phase": 0.0}, "fx_duck_1": {"code": "DRIFT", "kind": 1, "phase": 1.3}, "fx_duck_2": {"code": "DRIFT", "kind": 1, "phase": 2.6},
+	"fx_duck_3": {"code": "DRIFT", "kind": 1, "phase": 3.9}, "fx_duck_4": {"code": "DRIFT", "kind": 1, "phase": 5.2},
+	"fx_water": {"code": "WATER"}, "fx_pond": {"code": "POND", "soft": true}, "fx_bulb": {"code": "LAMP"}, "fx_ball": {"code": "BALL"},
 }
 
 static func material(bucket: String) -> Material:
@@ -262,7 +273,7 @@ static func material(bucket: String) -> Material:
 			m.set_shader_parameter("sheet", load(PRINT))
 	else:
 		var d: Dictionary = FX[bucket]
-		m.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/coffee_props_shaders.gd").get(d["code"]).replace("NOISE", load("res://scripts/fine_shaders.gd").NOISE))
+		m.shader = FK.shader(d["mode"]) if d["code"] == "FK" else load("res://scripts/shader_ahead.gd").of(load("res://scripts/coffee_props_shaders.gd").get(d["code"]).replace("NOISE", load("res://scripts/fine_shaders.gd").NOISE))
 		for key: String in d:
 			if key != "code" and key != "soft":
 				m.set_shader_parameter(key, d[key])

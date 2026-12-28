@@ -429,11 +429,167 @@ def market():
     t.done(sheet)
 
 
+def imp(t, cx, cy, s, skin, dark):   # his face: a grin and two horns
+    for q in (-1, 1):
+        t.poly([(cx + q * 20 * s, cy - 44 * s), (cx + q * 46 * s, cy - 30 * s), (cx + q * 64 * s, cy - 92 * s)], dark)
+        t.poly([(cx + q * 50 * s, cy - 14 * s), (cx + q * 100 * s, cy - 34 * s), (cx + q * 54 * s, cy + 14 * s)], skin)
+    t.poly([(cx - 58 * s, cy - 20 * s)] + arc(cx, cy - 14 * s, 58 * s, 44 * s, 180, 360, 20) + [(cx + 58 * s, cy + 10 * s), (cx + 26 * s, cy + 52 * s), (cx, cy + 66 * s), (cx - 26 * s, cy + 52 * s), (cx - 58 * s, cy + 10 * s)], skin)
+    t.poly([(cx - 11 * s, cy + 58 * s), (cx + 11 * s, cy + 58 * s), (cx, cy + 92 * s)], dark)
+    for q in (-1, 1):
+        t.poly([(cx + q * 12 * s, cy - 6 * s), (cx + q * 44 * s, cy - 20 * s), (cx + q * 36 * s, cy + 6 * s)], (252, 220, 110))
+        t.oval(cx + q * 28 * s, cy - 5 * s, 3.4 * s, 7 * s, dark)
+    t.path(arc(cx, cy + 14 * s, 32 * s, 24 * s, 12, 168, 14), dark, 5 * s)
+
+
+def carnival():
+    red, navy, gold, teal = (186, 34, 34), (28, 62, 104), (228, 176, 64), (20, 104, 108)
+    global SHEET
+    x, y, w, h = SHEET["strike"]   # (drawn standing, printed lying: its foot to the left)
+    SHEET["strike"] = [x, y, h, w]
+    t = Tile("strike", navy)
+    steps = [("WIMP", (92, 138, 184)), ("GHOST", (110, 168, 170)), ("MORTAL", (126, 172, 98)), ("SAINT", (232, 190, 72)), ("IMP", (228, 122, 48)), ("LEGEND", (206, 52, 40))]
+    for i, (a, c) in enumerate(steps):
+        y0 = 584 - 8 - (i + 1) * 94.6
+        t.box(8, y0 + 4, 126, y0 + 92, c, CREAM, 3, 8)
+        t.text(a, 67, y0 + 48, 30, CREAM if i in (0, 1, 2, 4, 5) else INK, "fat", 104, (INK, 2, 2) if i in (0, 1, 2, 4, 5) else None)
+        for k in range(1, 4):
+            for q in (12, 114):
+                t.path([(q, y0 + k * 23), (q + 8, y0 + k * 23)], CREAM, 3)
+    t.worn(0.04)
+    im = t.im.resize((134, 584), Image.LANCZOS).rotate(-90, expand=True)
+    sheet.paste(im.resize((584 + 12, 134 + 12)), (x - 6, y - 6))
+    sheet.paste(im, (x, y))
+
+    t = Tile("pop_side", red)
+    for i in range(12):
+        t.box(i * 30, 0, i * 30 + 15, 115, CREAM)
+    t.box(48, 16, 302, 99, red, gold, 5, 14)
+    t.text("FRESH POPPED", 175, 46, 38, CREAM, "circus", 226, ((90, 10, 12), 2, 2), gap=2)
+    t.text("butter costs extra", 175, 78, 22, (250, 214, 130), "hand", 210)
+    t.worn(0.04)
+    t.done(sheet)
+
+    t = Tile("pop_sign", red)
+    t.box(6, 6, 344, 94, None, gold, 4, 14)
+    t.text("HEAVENLY POP", 175, 50, 54, (252, 236, 190), "fat", 320, ((96, 12, 14), 3, 3))
+    t.done(sheet)
+
+    t = Tile("spun", (244, 236, 226))
+    t.box(6, 6, 344, 98, None, (206, 84, 120), 5, 16)
+    t.text("SPUN SUGAR", 175, 42, 50, (206, 84, 120), "fat", 300)
+    t.text("mostly air, no regrets", 175, 78, 21, (84, 116, 150), "hand", 260)
+    t.done(sheet)
+
+    t = Tile("on_a_stick", (244, 236, 226))
+    t.text("A CLOUD", 81, 24, 28, (84, 130, 176), "fat", 140)
+    t.text("on a stick", 81, 54, 24, (206, 84, 120), "hand", 130)
+    t.done(sheet)
+
+    t = Tile("first", gold)
+    t.oval(38, 38, 36, 36, (246, 212, 120), (178, 120, 30), 3)
+    t.text("1ST", 38, 38, 27, (140, 60, 20), "fat", 56)
+    t.done(sheet)
+
+    t = Tile("bottle", (244, 234, 208))
+    t.box(3, 3, 81, 67, None, red, 3, 6)
+    t.oval(42, 15, 14, 4, None, gold, 3)
+    t.text("POP", 42, 42, 30, red, "fat", 66)
+    t.done(sheet)
+
+    t = Tile("hook_a_duck", (246, 238, 214))
+    t.box(5, 5, 235, 91, None, teal, 4, 12)
+    t.text("HOOK A DUCK", 120, 38, 34, red, "fat", 208)
+    t.text("the duck always wins", 120, 70, 20, teal, "hand", 200)
+    t.worn(0.05)
+    t.done(sheet)
+
+    t = Tile("three_rings", (246, 238, 214))
+    t.box(6, 6, 414, 112, None, navy, 4, 12)
+    t.text("THREE RINGS", 210, 42, 48, navy, "fat", 350)
+    t.text("NO REFUNDS", 210, 86, 32, red, "slab", 300, gap=4)
+    t.worn(0.05)
+    t.done(sheet)
+
+    t = Tile("ring_sign", red)
+    t.box(7, 7, 383, 103, None, gold, 4, 14)
+    t.text("RING TOSS", 195, 58, 66, (252, 236, 190), "circus", 330, ((90, 10, 12), 3, 3), gap=5)
+    t.worn(0.04)
+    t.done(sheet)
+
+    t = Tile("hold_on", (214, 178, 116))
+    t.text("HOLD ON", 75, 35, 30, (92, 44, 26), "slab", 134)
+    t.worn(0.10)
+    t.done(sheet)
+
+    t = Tile("his_name", (246, 238, 214))
+    t.text("hello, I am", 62, 18, 17, (84, 116, 150), "hand", 108)
+    t.text("LUCKY", 62, 45, 32, (214, 92, 26), "fat", 108)
+    t.done(sheet)
+
+    t = Tile("tickets", (246, 238, 214))
+    t.box(5, 5, 197, 93, None, red, 4, 10)
+    t.text("TICKETS", 101, 38, 38, red, "circus", 170, gap=3)
+    t.text("one soul each", 101, 70, 21, navy, "hand", 164)
+    t.worn(0.05)
+    t.done(sheet)
+
+    t = Tile("soul", (240, 178, 130))
+    t.box(7, 7, 161, 109, None, (150, 40, 30), 3, 4)
+    for q in (0, 168):
+        t.oval(q, 58, 11, 11, (206, 140, 98))
+    t.text("ADMIT", 84, 31, 25, (150, 40, 30), "rock", 128, gap=2)
+    t.text("ONE SOUL", 84, 64, 34, (150, 40, 30), "fat", 126)
+    t.text("not returnable", 84, 93, 15, (150, 40, 30), "hand", 112)
+    t.worn(0.05)
+    t.done(sheet)
+
+    t = Tile("ask", (64, 14, 26))   # (flames behind him, a card fan before him: no moons, no stars)
+    for i in range(11):
+        x0 = 15 + i * 30
+        t.poly([(x0 - 26, 214), (x0 - 18, 150 - 26 * math.sin(i * 1.7)), (x0 - 4, 170), (x0 + 4, 96 - 30 * math.sin(i * 2.3 + 1)), (x0 + 16, 160), (x0 + 26, 140 - 16 * math.sin(i * 1.1)), (x0 + 30, 214)], (150, 34, 26))
+        t.poly([(x0 - 14, 214), (x0 - 8, 176), (x0 + 2, 186), (x0 + 6, 140 - 22 * math.sin(i * 2.3 + 1)), (x0 + 14, 184), (x0 + 20, 214)], (222, 102, 36))
+    t.box(0, 212, 330, 300, (64, 14, 26))
+    imp(t, 165, 128, 1.02, (196, 44, 38), (34, 10, 16))
+    t.text("ASK THE IMP", 165, 246, 44, (244, 204, 116), "fat", 284, ((20, 4, 8), 3, 3))
+    t.text("he knew you would", 165, 280, 21, (246, 228, 196), "hand", 240)
+    t.box(6, 6, 324, 294, None, (222, 166, 70), 5, 12)
+    t.worn(0.04)
+    t.done(sheet)
+
+    t = Tile("imp_knows", (64, 14, 26))
+    t.text("THE IMP KNOWS", 265, 54, 74, (246, 206, 112), "circus", 470, ((20, 4, 8), 3, 3), gap=5)
+    t.done(sheet)
+
+    t = Tile("fate", (246, 236, 208))
+    t.box(7, 7, 281, 181, None, (120, 28, 34), 4, 8)
+    t.box(14, 14, 274, 174, None, (206, 150, 60), 2, 5)
+    t.text("YOUR FORTUNE", 144, 36, 20, (120, 28, 34), "rock", 200, gap=2)
+    t.text("YOU WILL", 144, 74, 38, INK, "fat", 230)
+    t.text("ASK ME", 144, 112, 38, (186, 34, 34), "fat", 230)
+    t.text("AGAIN", 144, 150, 38, INK, "fat", 230)
+    t.worn(0.05)
+    t.done(sheet)
+
+    t = Tile("brain_freeze", (30, 92, 140))
+    t.box(5, 5, 195, 105, None, (232, 246, 252), 4, 14)
+    t.text("BRAIN", 100, 36, 40, (240, 250, 255), "fat", 160, ((14, 48, 84), 2, 2))
+    t.text("FREEZE", 100, 74, 40, (240, 250, 255), "fat", 170, ((14, 48, 84), 2, 2))
+    t.done(sheet)
+
+    for i, (a, b2, c) in enumerate([("CHERUB", "CHERRY", (186, 24, 46)), ("BLUE", "BLAZES", (24, 84, 176)), ("HALO", "LEMON", (190, 124, 10))]):
+        t = Tile("snow_%d" % i, (248, 244, 232))
+        t.box(4, 4, 112, 114, None, c, 4, 8)
+        t.text(a, 58, 42, 30, c, "fat", 94)
+        t.text(b2, 58, 80, 30, c, "fat", 94)
+        t.done(sheet)
+
+
 sheet = Image.new("RGB", (2048, 2048), CREAM)
 menu_a()
 menu_b()
 small()
 market()
+carnival()
 out = os.path.join(HERE, "assets/textures/shop/print.png")
 sheet.save(out, optimize=True)
 print(out, os.path.getsize(out) // 1024, "KB")

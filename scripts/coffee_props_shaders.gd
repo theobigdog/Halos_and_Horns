@@ -12,6 +12,11 @@ const SHEET := {
 	"dial": [8, 1292, 300, 300], "plaid": [322, 1292, 256, 256], "holey": [592, 1292, 240, 240], "fresh": [846, 1292, 264, 150], "sunny": [1124, 1292, 210, 150],
 	"spice_0": [1348, 1292, 216, 120], "spice_1": [1578, 1292, 216, 120], "spice_2": [1808, 1292, 216, 120],
 	"souls": [846, 1456, 300, 70], "no_sale": [1160, 1456, 200, 120], "price": [1374, 1456, 200, 120], "maker": [1588, 1456, 332, 90],
+	"strike": [8, 884, 584, 134],
+	"pop_side": [122, 1606, 350, 115], "pop_sign": [122, 1735, 350, 100], "spun": [122, 1849, 350, 104], "on_a_stick": [122, 1967, 162, 76], "first": [298, 1967, 76, 76], "bottle": [388, 1967, 84, 70],
+	"hook_a_duck": [486, 1606, 240, 96], "three_rings": [486, 1716, 420, 118], "ring_sign": [486, 1848, 390, 110], "hold_on": [486, 1972, 150, 70], "his_name": [650, 1972, 124, 70],
+	"tickets": [740, 1606, 202, 98], "soul": [972, 1606, 168, 116], "ask": [920, 1736, 330, 300], "imp_knows": [1264, 1606, 530, 104], "fate": [1264, 1724, 288, 188],
+	"brain_freeze": [1264, 1926, 200, 110], "snow_0": [1566, 1724, 116, 118], "snow_1": [1696, 1724, 116, 118], "snow_2": [1826, 1724, 116, 118],
 }
 
 # Puffs of steam or spice that face whoever looks. VERTEX where it comes out, UV its corner, UV2 (when, how big), COLOR its tint.
@@ -234,6 +239,12 @@ void fragment() {
 		col = mix(col * (0.9 + 0.16 * n3(lp * 40.0)), body, COLOR.a);
 		rough = 0.20 + 0.15 * tone;
 		spec = 0.65;
+	} else if (kind == 6) {              // popped corn
+		float soft = n3(lp * 130.0 + sd);
+		col *= 0.90 + 0.13 * soft;
+		col += COLOR.rgb * 0.05 * fres;
+		rough = 0.86;
+		spec = 0.25;
 	} else {
 		float r = length(UV);
 		float an = atan(UV.y, UV.x);
@@ -252,5 +263,110 @@ void fragment() {
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
+}
+"""
+
+# What never stands still, by the clock alone. kind 0: held at its foot (`base`), its top swaying: `amp` meters at `tall` above it.
+# 1: afloat, bobbing (`phase`). 2: going round its own y, a tail wagging behind it. COLOR's alpha: how glossy.
+const DRIFT := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform int kind = 0;
+uniform float base = 0.0;
+uniform float tall = 1.0;
+uniform float amp = 0.05;
+uniform float phase = 0.0;
+uniform float glow = 0.0;
+varying vec3 lp;
+NOISE
+vec2 spin(vec2 v, float a) { return vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a)); }
+void vertex() {
+	lp = VERTEX;
+	if (kind == 0) {
+		float k = pow(max(VERTEX.y - base, 0.0) / tall, 1.7) * amp;
+		VERTEX.x += k * (sin(TIME * 1.05) + 0.45 * sin(TIME * 1.9 + lp.x * 5.0 + lp.z * 4.0));
+		VERTEX.z += k * (0.8 * cos(TIME * 0.83 + 1.0) + 0.35 * sin(TIME * 2.2 + lp.x * 4.0 - lp.z * 5.0));
+	} else if (kind == 1) {
+		float r1 = 0.075 * sin(TIME * 1.55 + phase);
+		float r2 = 0.060 * sin(TIME * 1.9 + phase * 1.7);
+		VERTEX.xy = spin(VERTEX.xy, r1);
+		VERTEX.zy = spin(VERTEX.zy, r2);
+		NORMAL.xy = spin(NORMAL.xy, r1);
+		NORMAL.zy = spin(NORMAL.zy, r2);
+		VERTEX.y += 0.0045 * sin(TIME * 1.9 + phase * 2.3);
+	} else {
+		float w = smoothstep(0.012, -0.075, VERTEX.z);
+		VERTEX.x += w * 0.017 * sin(TIME * 7.5 + VERTEX.z * 38.0);
+		float a = TIME * 0.75;
+		VERTEX.xz = spin(VERTEX.xz, a);
+		NORMAL.xz = spin(NORMAL.xz, a);
+		VERTEX.y += 0.016 * sin(TIME * 0.61) + 0.006 * sin(TIME * 1.7);
+	}
+}
+void fragment() {
+	vec3 col = COLOR.rgb * (0.95 + 0.08 * n3(lp * 40.0));
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	ALBEDO = pow(col, vec3(2.2));
+	EMISSION = pow(col, vec3(2.2)) * glow * (0.35 + fres);   // (rubber with the light through it)
+	ROUGHNESS = mix(0.75, 0.16, COLOR.a);
+	SPECULAR = 0.5;
+}
+"""
+
+const RIPPLE := """
+varying vec3 lp;
+NOISE
+void vertex() { lp = VERTEX; }
+float waves(vec2 p) {
+	return n3(vec3(p * 26.0 + vec2(TIME * 0.35, 0.0), TIME * 0.55)) * 0.65 + n3(vec3(p * 60.0 - vec2(0.0, TIME * 0.5), TIME * 0.8)) * 0.35;
+}
+void fragment() {
+	float h0 = waves(lp.xz);
+	vec2 g = vec2(waves(lp.xz + vec2(0.004, 0.0)) - h0, waves(lp.xz + vec2(0.0, 0.004)) - h0) * 1.6;
+	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz);
+	float line = smoothstep(0.075, 0.0, abs(h0 - 0.52));
+	vec3 col = COLOR.rgb * (0.80 + 0.35 * h0) + vec3(0.55, 0.75, 0.78) * line * 0.22;
+	ALBEDO = pow(col, vec3(2.2));
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.6;
+"""
+# The top of the water in a tub, and in a bowl one looks through.
+const WATER := "shader_type spatial;\nrender_mode diffuse_burley;\n" + RIPPLE + "}\n"
+const POND := "shader_type spatial;\nrender_mode diffuse_burley, cull_disabled, depth_draw_never;\n" + RIPPLE + "	ALPHA = COLOR.a * (0.55 + 0.45 * line);\n}\n"
+
+# Little lamps lit in turn (UV2.y: 0, a third, two thirds), by the clock.
+const LAMP := """
+shader_type spatial;
+render_mode diffuse_burley;
+void fragment() {
+	float x = fract(TIME * 0.55 + UV2.y);
+	float on = smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.42, 0.52, x));
+	vec3 col = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = col * 0.6;
+	EMISSION = col * mix(0.16, 1.7, on);
+	ROUGHNESS = 0.2;
+}
+"""
+
+# The imp's ball: embers turning slowly in the dark; u 1 wide awake.
+const BALL := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform float u = 0.0;
+varying vec3 lp;
+NOISE
+void vertex() { lp = VERTEX; }
+void fragment() {
+	vec3 q = lp * 22.0;
+	float a = TIME * 0.35 + q.y * 0.5;
+	q.xz = vec2(q.x * cos(a) - q.z * sin(a), q.x * sin(a) + q.z * cos(a));
+	float n = fb(q + vec3(0.0, -TIME * 0.45, 0.0));
+	float veins = smoothstep(0.16, 0.0, abs(n - 0.5)) * 0.8 + smoothstep(0.55, 0.8, n) * 0.6;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	vec3 hot = mix(vec3(0.80, 0.10, 0.03), vec3(1.0, 0.72, 0.20), clamp(veins * (0.6 + 0.6 * u), 0.0, 1.0));
+	ALBEDO = vec3(0.05, 0.015, 0.03);
+	EMISSION = hot * veins * mix(0.45, 2.6, u) + vec3(0.9, 0.25, 0.12) * fres * mix(0.12, 0.6, u);
+	ROUGHNESS = 0.06;
+	SPECULAR = 0.7;
 }
 """

@@ -3,7 +3,7 @@
 # structure belongs in, from its name and the model pack it came from. Anything that fits nowhere is "Other".
 extends RefCounted
 
-const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Coffee shop", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Factory", "Fences/pillars/walls", "Food",
+const ORDER := ["Apothecary", "Bakery", "Buildings", "Carnival", "Castle", "Coffee shop", "Creatures", "Decorations", "Dungeon", "Electronics", "Explosives", "Factory", "Fences/pillars/walls", "Food",
 		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Market", "Museum", "Music", "Office", "Opera house", "Party", "Plants/landscaping", "Playground", "Powerables", "Signs", "Street/Road", "Tools", "Warehouse",
 		"Weapons", "World border", "Other"]   # (World border, Dec 14: tall hedges and border pieces, GroundBlock.BORDER_CATS)
 

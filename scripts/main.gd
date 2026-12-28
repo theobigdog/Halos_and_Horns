@@ -687,7 +687,7 @@ func _read_editor() -> void:
 const PROP_PARTS := [
 	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
 	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
-	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes",
+	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes",
 ]
 var _prop_parts := []   # (held, so they stay)
 
