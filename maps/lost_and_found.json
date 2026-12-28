@@ -1557,20 +1557,18 @@
    "type": "building"
   },
   {
-   "kind": "rowing_boat",
-   "locked": true,
-   "look": 0,
    "pos": [
     -22.6,
     0.02,
     -9.6
    ],
+   "prop": "rowboat_red",
    "rot": [
     0.0,
     78.0,
     0.0
    ],
-   "type": "building"
+   "type": "prop"
   },
   {
    "kind": "lifeguard_tower",

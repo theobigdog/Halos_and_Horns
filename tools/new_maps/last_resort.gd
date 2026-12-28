@@ -431,9 +431,9 @@ func bay() -> void:
 	k.take(STAGE.x, 24.0, 5.6, 8.4, 0.0, "landing stage")
 	k.b("resort_sign", 3.0, 13.2, -8, {"look": 0})
 	k.b("lifeguard_tower", 7.2, 17.6, -16, {"look": 0})
-	# boats: two on the sand, two afloat
-	k.b("rowing_boat", -7.4, 16.8, -22, {"look": 0})
-	k.b("rowing_boat", 11.6, 18.8, 12, {"look": 2})
+	# boats: two little ones on the sand, which one can become; two big ones afloat (a prop would stand on top of this sea, not in it)
+	k.prop("rowboat_red", -7.4, 16.8, 338)
+	k.prop("rowboat_wood", 11.6, 18.8, 12)
 	put("rowing_boat", Vector2(1.6, 19.4), 172, SEA - 0.1, {"look": 1})
 	put("rowing_boat", Vector2(-9.0, 25.0), 60, SEA - 0.1, {"look": 2})
 	# rocks in the shallows

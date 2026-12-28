@@ -238,7 +238,7 @@ func _signs() -> void:
 
 
 func _big_things() -> void:
-	k.b("rowing_boat", -22.6, -9.6, 78)
+	k.prop("rowboat_red", -22.6, -9.6, 78)
 	k.b("lifeguard_tower", -13.6, -8.6, 205)
 	k.b("surf_rack", -12.5, -19.6, 90)
 	B("lf_deck", -18.2, -7.55, 0, {"size": [1.5, 1.0, 0.45]})                    # a pier, out into the painted sea
