@@ -171,6 +171,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/clock_props.gd").materials())   # (the clocks' dials: Dec 26)
 	mats.append_array(load("res://scripts/toy_props.gd").materials())   # (the toy chest and train: Dec 27)
 	mats.append_array(load("res://scripts/pickle_prop.gd").materials())   # (the pickle's skin: Dec 27)
+	mats.append_array(load("res://scripts/rope_coil.gd").materials())   # (the coil of laid rope: Dec 27)
 	mats.append_array(load("res://scripts/finish2_b9.gd").materials())   # (upper walls, ceilings, hanging lamps: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").thatch())   # (the straw roofs: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").dump_material())   # (the open dumpster: Dec 24)

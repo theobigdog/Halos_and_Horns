@@ -78,7 +78,7 @@ static func make(id: String) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.name = "m_%s_%s" % [e[1], e[0]]
 		mi.mesh = e[2]
-		mi.material_override = FK.material(e[0])
+		mi.material_override = FK.material(e[0]) if e[0] != "x_laid" else load("res://scripts/rope_coil.gd").material()   # (rope_coil.gd: Dec 27)
 		FK.dress(mi, e[0])
 		(nodes[e[1]] as Node3D).add_child(mi)
 	if not (c[4] as Array).is_empty():
