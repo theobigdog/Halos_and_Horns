@@ -99,14 +99,19 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			acts["Ring"].transform = Transform3D(Basis(Vector3(cos(way), 0, sin(way)).normalized(), wob) * Basis(Vector3.RIGHT, -TAU * (a if t < 0.52 else 0.0) + TAU * b) * Basis(Vector3.UP, 0.0), at)
 		"carnival_striker":   # the mallet, the puck, the bell
 			var up: float = smoothstep(0.0, 0.20, t)
-			var hit: float = smoothstep(0.22, 0.36, t)
-			var home := smoothstep(0.62, 1.15, t)
+			var hit := pow(clampf((t - 0.22) / 0.14, 0.0, 1.0), 2.0)   # (quicker and quicker, till the pad stops it)
+			var home := smoothstep(0.66, 1.2, t)
 			var m0: Transform3D = acts["Mallet"].get_meta("rest")
-			# (from where it lies to standing over the pad, down on it, and back to where it lies)
-			var ready := Transform3D(Basis(Vector3.UP, 0.10) * Basis(Vector3.RIGHT, 1.25), Vector3(0.0, 0.060, 0.330))
-			var struck := Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, 0.02), Vector3(0.0, 0.080, 0.300))
-			var m := m0.interpolate_with(ready, up)
-			m = m.interpolate_with(struck, hit)
+			# (from where it lies on its side to standing over the pad, a quarter turned on its handle; down on it with the flat end of its head,
+			# like a gavel; a hop, and back to where it lies. `held`: the end of the handle; the head's middle is 0.18 from it.)
+			var held := func(tilt: float, at: Vector3) -> Transform3D:
+				var b := Basis(Vector3.RIGHT, tilt) * Basis(Vector3.BACK, PI * 0.5)
+				return Transform3D(b, at - b * Vector3(0, 0.030, 0))
+			var high := Vector3(0.0, 0.150, 0.310)
+			var low := Vector3(0.0, 0.116 + 0.008 * smoothstep(0.42, 0.52, t), 0.300)   # (the pad comes up again under it)
+			var m := m0.interpolate_with(held.call(1.55, high), up)
+			if t > 0.22:
+				m = held.call(1.55 * (1.0 - hit) + 0.22 * K.hump(t, 0.36, 0.52) + 0.07 * K.hump(t, 0.52, 0.62), high.lerp(low, hit))
 			acts["Mallet"].transform = m.interpolate_with(m0, home)
 			K.move(acts, "Pad", Transform3D(Basis.from_scale(Vector3(1.0 + 0.10 * K.hump(t, 0.34, 0.52), 1.0 - 0.5 * K.hump(t, 0.34, 0.52), 1.0 + 0.10 * K.hump(t, 0.34, 0.52))), Vector3.ZERO))
 			var run: float = shapes().RUN
