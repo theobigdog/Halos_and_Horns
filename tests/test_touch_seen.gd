@@ -137,7 +137,7 @@ func _mail() -> void:
 					var r := row.duplicate()
 					r[1] += off
 					return r))
-			elif m[2][0] == "knock":
+			elif m[2][0] == "knock" and targets.has(g[1]):   # (after a long picture one may still be on its way when all is put away)
 				main._knock_here(int(targets[g[1]].get_meta("prop_index")), m[2][1][1])
 		for b: Node3D in g[0].remotes.values():
 			b.collision_layer = 0
@@ -146,7 +146,7 @@ func _mail() -> void:
 
 
 func _told_me(what: String, args: Array) -> void:
-	if what == "knock":
+	if what == "knock" and targets.has("their own screen"):
 		main._knock_here(int(targets["their own screen"].get_meta("prop_index")), args[1])
 
 
