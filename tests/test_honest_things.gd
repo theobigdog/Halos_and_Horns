@@ -26,7 +26,7 @@ func _run() -> void:
 	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "two_spots": _two_spots, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
@@ -174,6 +174,46 @@ func _hatches() -> void:
 				for i in 90:   # (and just carried along)
 					await _tell()
 			_verdict("%s of a belt, %s" % [what, form if form != "" else "a demon"])
+
+
+# Two hatches on Halo Works, the same words every time: a demon the belt takes in under the low edge, standing up (as a player's own
+# game said it), and a crate that turns in the big one (made up). And who is too big stays out.
+func _two_spots() -> void:
+	main.load_map(MapData.load_file("res://maps/halo_works.json"))
+	var under := [Vector3(22.001, 0.618, 8.338), Vector3(22.0, 0.615, 8.318), Vector3(21.999, 0.608, 8.297), Vector3(21.999, 0.602, 8.286), Vector3(21.999, 0.591, 8.229),
+			Vector3(21.998, 0.567, 8.124), Vector3(21.998, 0.577, 8.114), Vector3(21.997, 0.575, 8.101), Vector3(21.996, 0.62, 7.57), Vector3(21.997, 0.62, 7.513), Vector3(21.997, 0.62, 7.265)]
+	var turns := []
+	for i in 12:
+		turns.append([Vector3(-12.9 + i * 0.01, 0.621, -0.5), minf(i * 0.1, 0.6)])
+	for i in 12:
+		turns.append([Vector3(-12.78 + i * 0.03, 0.621, -0.5), maxf(0.6 - i * 0.1, 0.0)])
+	var through := range(20).map(func(i: int) -> Vector3: return Vector3(22.0, 0.621, 8.65 - i * 0.07))
+	for it: Array in [["a demon under the edge of the small hatch", "demon", "", under, true], ["a crate that turns in the big hatch", "demon", "crate", turns, true],
+			["a barrel through the small hatch", "demon", "barrel", through, false], ["an angel through the small hatch", "angel", "", through, false]]:
+		await _round(it[1])
+		_watch(it[1])
+		var h = hosts[0]
+		var rec: Dictionary = h.peers[7]
+		var words: Array = (it[3] as Array).map(func(w) -> Array: return w if w is Array else [w, 0.0])
+		rec["form"] = it[2]
+		h._place(rec, words[0][0])
+		for i in 150:   # (long there)
+			h.clock += 1.0 / 30.0
+			h.c_state(words[0][0], words[0][1], it[2], false, false, Transform3D.IDENTITY, -1.0, -1.0)
+		var before: int = h.cheat_log.size()
+		for w: Array in words:
+			h.clock += 1.0 / 30.0
+			h.c_state(w[0], w[1], it[2], false, false, Transform3D.IDENTITY, -1.0, -1.0)
+		var log: Array = Array(h.cheat_log).slice(before)
+		var there: float = (rec["valid_pos"] as Vector3).distance_to(words[-1][0])
+		if it[4]:
+			check(before == 0 and log.is_empty() and there < 0.05, "%s: the host leaves them be, and they get where they are going (%.2f m off, %s)" % [it[0], there, log])
+		else:
+			check(before == 0 and there > 1.0, "%s: too big, and stays on this side (%.2f m off, %s)" % [it[0], there, log])
+		for other in hosts:
+			other._clear_remotes()
+			other.free()
+		hosts = []
 
 
 func _courts() -> void:
