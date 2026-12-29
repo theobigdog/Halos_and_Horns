@@ -149,15 +149,23 @@ static func _boat(k: Kit, look: int, deck := 0.16) -> void:   # deck: how high i
 	k.board(Vector3(0, _sheer(-1.0) + 0.004, -LONG + 0.014), Vector3(0.96, 0.034, 0.052), Basis(), seat if not hell else body, ps, 0.008)
 	# the floor, five boards
 	var m := func(z: float) -> float: return _width(z / LONG, deck)
+	var half := 0.60   # how far out they reach
+	for i in 15:
+		half = maxf(half, m.call(lerpf(-LONG + 0.03, cut * LONG, i / 14.0)))
 	for b in 5:
 		var fc := inner.darkened(0.16 * Kit.h(b, 21))
 		k.sheet(14, 3, func(i: int, j: int) -> Array:
 			var z := lerpf(-LONG + 0.03, cut * LONG, i / 14.0)
 			var w: float = m.call(z)
-			var x0 := clampf(-0.60 + 0.24 * b, -w, w)
-			var x1 := clampf(-0.60 + 0.24 * (b + 1), -w, w)
+			var x0 := clampf(half * (-1.0 + 0.4 * b), -w, w)
+			var x1 := clampf(half * (-1.0 + 0.4 * (b + 1)), -w, w)
 			var x: float = [x0, minf(x0 + 0.008, (x0 + x1) * 0.5), maxf(x1 - 0.008, (x0 + x1) * 0.5), x1][j]
 			return [Vector3(x, deck if j == 1 or j == 2 else deck - 0.008, z), Kit.a(fc, 1.0 if j == 1 or j == 2 else 0.4), Vector2(z, x)], Vector3.UP, ws)
+	if deck > 0.2:   # (so high over the keel it has an underside)
+		k.sheet(14, 1, func(i: int, j: int) -> Array:
+			var z := lerpf(-LONG + 0.03, cut * LONG, i / 14.0)
+			var x: float = m.call(z) * (j * 2.0 - 1.0)
+			return [Vector3(x, deck - 0.012, z), Kit.a(inner.darkened(0.3), 0.4), Vector2(z, x)], Vector3.DOWN, ws)
 	# the foredeck and its bulkhead
 	k.sheet(6, 8, func(i: int, j: int) -> Array:
 		var t := lerpf(cut, 0.985, i / 6.0)
