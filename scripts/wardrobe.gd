@@ -33,6 +33,7 @@ const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const Builder = preload("res://scripts/body_builder.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")   # (unlocks, v0.13.0)
+const Progress = preload("res://scripts/progress.gd")
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")   # (unlocks)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 const SkinCycle = preload("res://scripts/skin_cycle.gd")   # (moving skins: Dec 15)
@@ -240,7 +241,7 @@ func open(current: Dictionary, saved: Array) -> void:
 	for p in presets:   # (your saved looks are the only pictures drawn here: started now, ready by the time you look)
 		var r := str(p.get("team", ""))
 		if r in ["angel", "demon"]:
-			thumbs.warm(r, Unlocks.saved_look(p, r))
+			thumbs.warm(r, _saved(p, r))
 	_set_team(team)
 
 
@@ -318,7 +319,7 @@ func _what_it_is() -> Array:
 		if str(s[1]["head"]) == str(o["head"]) and Unlocks.set_look(s[1], team, o) == o:
 			return [s[0], WardrobeTiers.set_tier(team, Unlocks.clean_set(s[1], team))]
 	for p in presets:
-		if p.get("team") == team and Unlocks.saved_look(p, team) == o:
+		if p.get("team") == team and _saved(p, team) == o:
 			return [p["name"], WardrobeTiers.NONE]
 	if _tabs.current_tab < SLOTS.size():
 		var slot: String = SLOTS[_tabs.current_tab][0]
@@ -634,7 +635,7 @@ func _fill_looks(grid: GridContainer) -> void:
 		if p.get("team") != team:
 			continue
 		mine += 1
-		var o := Unlocks.saved_look(p, team)
+		var o := _saved(p, team)
 		var pname: String = p["name"]
 		var card := _card(grid, _thumb(o, "body"), pname, o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
 		card.tooltip_text = pname + "\nRight-click: delete this look"
@@ -673,12 +674,28 @@ func _fill_sets(grid: GridContainer) -> void:
 			card.add_child(_tag("In my looks", Color(0.75, 1.0, 0.78), Color(0.55, 0.95, 0.6, 0.85), Color(0.05, 0.08, 0.06, 0.86)))
 
 
+# What a saved look puts on (Unlocks.saved_look), kept until you own something else: it takes 12 ms, and was asked of every look again for
+# every set of yours (four seconds with a few looks, each time the Sets tab was filled).
+static var _as_worn := {}
+static var _owned_then := []
+static func _saved(p: Dictionary, r: String) -> Dictionary:
+	var d := Progress.data()
+	var now := [Unlocks.all_unlocked(), d.get("all_items", false), d["owned"].size(), Characters.SaraSet.owned()]
+	if now != _owned_then:
+		_owned_then = now
+		_as_worn.clear()
+	var k := "%s %s %s" % [r, p.get("v", 1), p.get("outfit", {})]
+	if not _as_worn.has(k):
+		_as_worn[k] = Unlocks.saved_look(p, r)
+	return _as_worn[k].duplicate()
+
+
 # Is this set already one of your saved looks (the same head, upper, lower and halo or horns; its blessing or colour may differ)?
 func _in_looks(o: Dictionary) -> bool:
 	for p in presets:
 		if p.get("team") != team:
 			continue
-		var s := Unlocks.saved_look(p, team)
+		var s := _saved(p, team)
 		if ["head", "upper", "lower", "crown"].all(func(k): return s.get(k) == o.get(k)):
 			return true
 	return false
@@ -866,7 +883,7 @@ func _apply() -> void:
 
 # Is what you wear one of your saved looks already?
 func is_saved() -> bool:
-	return presets.any(func(p): return p["team"] == team and Unlocks.saved_look(p, team) == outfits[team])
+	return presets.any(func(p): return p["team"] == team and _saved(p, team) == outfits[team])
 
 
 # A name for the look you wear, nobody's else: the set's, or "Look 7".

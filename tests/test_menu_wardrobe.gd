@@ -378,6 +378,16 @@ func _opening() -> void:
 		m.back()
 		await frames(2)
 	print("      the Wardrobe opened on tab %d in %s ms" % [pages._tab, took])
+	# (a saved look is worked out once, not for every set's card: and again as soon as you own something else)
+	var stale := []
+	for all in [true, false, true]:
+		Unlocks.force_all = all
+		for p in main.wardrobe_presets:
+			for i in 2:
+				if pages.Wardrobe._saved(p, p["team"]) != Unlocks.saved_look(p, p["team"]):
+					stale.append("%s, everything yours: %s" % [p["name"], all])
+	Unlocks.force_all = null
+	check(main.wardrobe_presets.size() > 0 and stale.is_empty(), "%d saved looks: always as they are worn now %s" % [main.wardrobe_presets.size(), stale])
 	pages._tab = pages.Wardrobe.SETS_TAB   # (where it opens the first time)
 	for i in 2:
 		var t := Time.get_ticks_usec()
