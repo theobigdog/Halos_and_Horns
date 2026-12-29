@@ -84,7 +84,7 @@ const RULES := {
 	"cd_vacuum": ["skills", "Vacuum Orb", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"vacuum_radius": ["skills", "Vacuum Orb", "Reach", 0.5, 2.0, 0.1, 1.0, "x", "How far the vortex sucks from (x1: 4.5 m, shrinking to 1.75 m)."],
 	"vacuum_time": ["skills", "Vacuum Orb", "Sucks for", 0.4, 3.0, 0.1, 1.0, "x", "How long the vortex keeps sucking (x1: 2.5 s)."],
-	"vacuum_pull": ["skills", "Vacuum Orb", "Pull strength", 0.25, 2.0, 0.05, 1.0, "x", "How hard it drags demons (and props) to its middle (x1: each yank pulls a demon 45-80% of the way)."],
+	"vacuum_pull": ["skills", "Vacuum Orb", "Pull strength", 0.25, 2.0, 0.05, 1.0, "x", "How hard it drags demons (and props) to its middle (x1: a demon up to 7 or 8 m/s near the middle, about 1 at the rim)."],
 	"vacuum_drain": ["skills", "Vacuum Orb", "Hatred drained", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it drains from a caught demon."],
 	"vacuum_lock": ["skills", "Vacuum Orb", "Skill lock afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long a vacuumed demon can't use skills or fly after it lets go (x1: 2 s)."],
 	"cd_leap": ["skills", "Leap of Faith", "Stomp cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before Cloud Stomp can be used again."],

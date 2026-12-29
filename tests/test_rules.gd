@@ -410,7 +410,7 @@ func plain_reads() -> Dictionary:
 		"cherub_time": [SCALES, func(): return Skills.cherub_lifetime()],
 		"vacuum_radius": [SCALES, func(): return Skills.vacuum_radius()],
 		"vacuum_time": [SCALES, func(): return Skills.vacuum_time()],
-		"vacuum_pull": [UP, func(): return Skills.vacuum_pull(0.0)],
+		"vacuum_pull": [SCALES, func(): return Skills.vacuum_pull(0.0)],
 		"stomp_min_drop": [SCALES, func(): return Skills.stomp_min_drop()],
 		"stomp_damage": [SCALES, func(): return Skills.stomp_damage(0.0, low), WHOLE],
 		"stomp_damage_grow": [UP, func(): return Skills.stomp_damage(0.0, high)],

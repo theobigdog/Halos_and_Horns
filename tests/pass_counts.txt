@@ -155,7 +155,7 @@ prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
 propane 23 4
 props 134 64
-pulled 77 286
+pulled 118 380
 push_gate 103 22
 quick_presses 60 40
 quit 23 47
