@@ -14,6 +14,7 @@ signal melee_used(origin, dir)
 signal released_possessed                 # we left a real (possessed) prop behind
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
+signal no_landing                         # aimed a Teleport where there is no room for us as we are
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
@@ -42,6 +43,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const Unstick = preload("res://scripts/unstick.gd")
+const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
@@ -182,6 +184,7 @@ var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
+var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
 var blind_fade := 1.0         # ...this many at the end for the world to come back
@@ -574,7 +577,10 @@ func look(mouse_move: Vector2) -> void:
 	if linger_left > 0.0 or _free_looking():
 		pivot.rotation.y = wrapf(pivot.rotation.y + turn, -PI, PI)   # only the camera swings round
 	else:
+		var held_back := possessed_type != "" and _turns_into(Basis(Vector3.UP, shown_yaw() + turn) * _fit)
 		rotate_y(turn)                                                # you (or your prop) turn too
+		if held_back:   # (no room for that: the view turns, and the prop stays as it is)
+			visual_root.rotation.y = wrapf(visual_root.rotation.y - turn, -PI, PI)
 	pivot.rotation.x = clampf(pivot.rotation.x - mouse_move.y * MOUSE_SENSITIVITY, LOOK_DOWN, LOOK_UP)
 
 
@@ -996,7 +1002,12 @@ func _physics_step(delta: float) -> void:
 	velocity += tips
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
+	var going := velocity
 	move_and_slide()
+	if _pressed_into_a_wall(rests):
+		global_position = rests
+		velocity = going
+		move_and_slide()
 	if possessed_type != "" and _shove == null and not flying and get_platform_velocity() == Vector3.ZERO:
 		var still := Vector2(velocity.x, velocity.z).length() < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO
 		if still and floored and is_on_floor() and global_position.distance_to(rests) < AT_REST:
@@ -1632,7 +1643,7 @@ func _face_home(delta: float, held: bool, input_dir: Vector2) -> void:
 # Turn our facing by that much if there is room to, a small step aside for our corners included.
 func _turn_by(turn: float) -> bool:
 	var b := Basis(Vector3.UP, shown_yaw() + turn) * _fit
-	if not _pose_clear(b, global_position) and _pose_clear(Basis(Vector3.UP, shown_yaw()) * _fit, global_position):
+	if _turns_into(b):
 		var from := global_position
 		if _home_aside >= HOME_ASIDE or not _nudge_for(b):
 			return false
@@ -1643,23 +1654,44 @@ func _turn_by(turn: float) -> bool:
 	return true
 
 
+# Would our box, turned like `b` right here, be in something, and further than it is as it stands now? (Until Dec 28 whoever touched anything
+# at all, if only by a hair, turned as if nothing were there: a gravestone swung 12 cm into a box beside it, and that threw it into a wall.)
+const TURN_DEEP := [0.0, 0.01, 0.03, 0.06, 0.1, 0.2]   # m (first guesses)
+
+func _turns_into(b: Basis) -> bool:
+	if _pose_clear(b, global_position):
+		return false
+	return _turns_deeper(b, true) or _turns_deeper(b, false)   # (walls by themselves: lying in a loose crate is no leave to turn into one)
+
+
+func _turns_deeper(b: Basis, walls_only: bool) -> bool:
+	var now := Basis(Vector3.UP, shown_yaw()) * _fit
+	for deep: float in TURN_DEEP:
+		if _pose_clear(now, global_position, deep, walls_only):
+			return not _pose_clear(b, global_position, deep, walls_only)
+	return false   # (deep in it already: any way out will do)
+
+
 # Our box can't be turned like `b` right here, but a few cm aside it can? Then there we go: as we stand now we get there
 # without touching anything (so never through a wall or a prop), and there it is clear.
 func _nudge_for(b: Basis) -> bool:
 	var now := Basis(Vector3.UP, shown_yaw()) * _fit
+	var by := 0.0 if _pose_clear(now, global_position) else TURN_DEEP[1]   # (what it is in already wouldn't stop it: _slides)
+	if by > 0.0 and not _pose_clear(now, global_position, by):
+		return false
 	for d: float in HOME_NUDGES:
 		for k in 16:
 			var move := Vector3(cos(TAU * k / 16.0), 0.0, sin(TAU * k / 16.0)) * d
-			if _pose_clear(b, global_position + move) and _slides(now, move):
+			if _pose_clear(b, global_position + move) and _slides(now, move, by):
 				global_position += move
 				return true
 	return false
 
 
 # Does our box, turned like `b`, get along `move` without running into anything? (At its foot: _ahead would step over a lip.)
-func _slides(b: Basis, move: Vector3) -> bool:
+func _slides(b: Basis, move: Vector3, slim := 0.0) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = shape_node.shape
+	q.shape = shape_node.shape if slim <= 0.0 else Unstick._slimmer(shape_node.shape, slim)
 	q.collision_mask = collision_mask
 	q.exclude = _not_us()
 	q.motion = move
@@ -1900,6 +1932,35 @@ func _wet_jump(on_floor: bool) -> bool:
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
+# Something that moves is in us while a wall holds us up (goods riding on behind us, a crate shoved our way, somebody walking into us): the
+# engine works a body out of whatever is deepest in it first, and that took us into the wall, 5 to 30 mm a step (Dec 28: a crate at a
+# belt's hatch it is too wide for). Then they go through us, till they are clear of us (_unpin), and we do
+# the step again without them. True: there was something like that.
+const PRESSED := 0.01   # m it must be in us, or it only stands beside us (first guess)
+
+func _pressed_into_a_wall(rests: Vector3) -> bool:
+	if shape_node.shape == null or shape_node.disabled:
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape_node.shape
+	q.transform = shape_node.global_transform.translated(Unstick.HAIR * 2.0)   # (not the floor)
+	q.collision_mask = 1
+	q.exclude = _not_in_way()
+	if not space.intersect_shape(q, 16).any(func(hit: Dictionary) -> bool: return Rides.ConveyorBelt.is_wall(hit["collider"])):
+		return false
+	q.shape = Unstick._slimmer(shape_node.shape, PRESSED)
+	q.transform.origin += rests - global_position
+	var found := false
+	for hit in space.intersect_shape(q, 16):
+		var it: Object = hit["collider"]
+		if it is PhysicsBody3D and not _pinned_by.has(it) and (_looks_like(it) != "" or _is_someone(it)):
+			add_collision_exception_with(it)
+			_pinned_by[it] = true
+			found = true
+	return found
+
+
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
 func _pressed_down(rests: Vector3) -> bool:
 	if global_position.y < rests.y - 0.01:
@@ -2006,16 +2067,16 @@ func _try_fit(dir: Vector3) -> bool:
 
 
 # Would our box, turned like `b` (world), be clear of everything solid standing at `at`? (Other players and the prop
-# we possess don't count, as in _fits.)
-func _pose_clear(b: Basis, at: Vector3) -> bool:
+# we possess don't count, as in _fits.) `slim`: m all round that may be in something all the same.
+func _pose_clear(b: Basis, at: Vector3, slim := 0.0, walls_only := false) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = shape_node.shape
+	q.shape = shape_node.shape if slim <= 0.0 else Unstick._slimmer(shape_node.shape, slim)
 	q.transform = Transform3D(b, at + Vector3.UP * (PropLib.half_tall(possessed_type, b) + FIT_LIFT))
 	q.collision_mask = collision_mask
 	q.exclude = _not_us()
-	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 16 if walls_only else 8):
 		var c: Object = hit.get("collider")
-		if c is CharacterBody3D or not c is PhysicsBody3D:
+		if c is CharacterBody3D or not c is PhysicsBody3D or (walls_only and not Rides.ConveyorBelt.is_wall(c)):
 			continue
 		if possessed_index >= 0 and c.get_meta("prop_index", -1) == possessed_index:
 			continue
@@ -2427,12 +2488,25 @@ signal bounced
 
 
 # The decider moved us (Teleport).
+const ANSWER_IN := 3.0     # s: the answer to what we asked for comes within that (first guess)
+
 func teleport_to(pos: Vector3) -> void:
-	global_position = pos + Vector3.UP * 0.05
+	global_position = pos + Vector3.UP * TeleportSpot.LIFT
 	velocity = Vector3.ZERO
 	clear_dash()
 	_mantle_time = 0.0
 	_let_go()
+	# (Room was looked for as our prop faced then. Online the answer takes a moment: turned since to where it has none, the prop is
+	# turned back. The view stays, as in look().)
+	if possessed_type != "" and Time.get_ticks_msec() / 1000.0 - _asked[1] < ANSWER_IN and not _pose_clear(Basis(Vector3.UP, shown_yaw()) * _fit, global_position) \
+			and _pose_clear(Basis(Vector3.UP, _asked[0]) * _fit, global_position):
+		visual_root.rotation.y = wrapf(_asked[0] - rotation.y, -PI, PI)
+		_sync_shape()
+
+
+# What has to have room where a Teleport puts us: our own body (standing, though we may be crouched), or our prop as it lies and faces.
+func lands_as() -> Array:
+	return Bodies.solid(role) if possessed_type == "" else TeleportSpot.disguise(possessed_type, shown_yaw(), _fit)
 
 
 func is_mantling() -> bool:
@@ -2472,8 +2546,12 @@ func use_skill(slot: int) -> bool:
 			var aimed: Vector3 = spot["position"] - dir * 0.5 if not spot.is_empty() else origin + dir * 150.0
 			var reach := Vector3(aimed.x - global_position.x, 0.0, aimed.z - global_position.z).limit_length(Skills.teleport_range())
 			point = Vector3(global_position.x + reach.x, aimed.y if reach.length() < Skills.teleport_range() - 0.01 else 20.0, global_position.z + reach.z)
-			if teleport_dest.is_valid() and teleport_dest.call(global_position, point) == Vector3.INF:
-				return false   # (it would go nowhere: no Hatred, no cooldown)
+			if teleport_dest.is_valid():
+				point = teleport_dest.call(global_position, point)   # (the very spot: the host puts us there too)
+				if point == Vector3.INF:
+					no_landing.emit()
+					return false   # (it would go nowhere: no Hatred, no cooldown)
+			_asked = [shown_yaw(), Time.get_ticks_msec() / 1000.0]
 			hatred -= Skills.hatred_cost(id)
 		"minion":
 			if is_instance_valid(minion):

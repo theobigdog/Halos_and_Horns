@@ -125,15 +125,18 @@ func _about(m: String, role: String, secs: float, skills: Array) -> void:
 				if main.EDGE.within(by.x, by.z, 1.0) and _room(by):
 					to = by
 					break
+			# (In their own body, which is what `_room` found room for. Until Dec 28 the last disguise came along, a tent now and then
+			# to where a person just fits, and stood in the wall from the start: no game puts anybody so.)
+			if p.possessed_type != "":
+				p._leave_possessed()
+				p.possessed_type = ""
+				p._apply_form()
 			p.teleport_to(to)
 			_moved_by_host(to)
 			held = _none()
 			last = to
-			if role == "demon":
-				if randf() < 0.75:
-					p.force_possess(forms.pick_random())
-				elif p.possessed_type != "":
-					p.unpossess()
+			if role == "demon" and randf() < 0.75:
+				p.force_possess(forms.pick_random())
 		if i % 40 == 0:
 			dir = Vector2.from_angle(randf() * TAU) if randf() < 0.6 else dir
 			p.pivot.rotation.y = randf() * TAU if randf() < 0.3 else p.pivot.rotation.y
@@ -169,6 +172,8 @@ func low_spots(deep: float) -> Array:
 # Room for somebody standing there?
 func _room(at: Vector3) -> bool:
 	var h: float = Bodies.height_for(main.player.role)
+	if not main.player._fits(Bodies.make_shape(main.player.role), h, true, at):
+		return false   # (nor in a keg: it would be thrown out of it)
 	return Unstick.fits(main.get_world_3d().direct_space_state, Bodies.make_shape(main.player.role), Transform3D(Basis(), Vector3.UP * h * 0.5), at, [main.player.get_rid()])
 
 

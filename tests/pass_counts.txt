@@ -87,6 +87,7 @@ information 35 25
 instruments 21 17
 jingle 53 15
 jingle_seen 82 51
+kept_out 39 45
 kitchen 29 7
 kitchen_train 12 19
 lava_swamp 113 51
@@ -203,6 +204,7 @@ steps_and_clouds 22 11
 still.sh 6 66
 stood_still 15 30
 switches 69 1
+teleport_room 61 45
 tent 18 9
 throw_legs 120 29
 throw_start 41 36
