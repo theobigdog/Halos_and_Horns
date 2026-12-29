@@ -17,6 +17,7 @@ const BALL := "sport_basketball"
 class Line extends Node:
 	var is_host := true
 	var said := []
+	var only_to := 0
 	func send_fx(kind: String, args: Array, _except: int) -> void:
 		if kind == "hoop":
 			said.append(args)
