@@ -6,9 +6,10 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 
-const HIDE := 143.0
+const HIDE := 156.0
 const FROM := 4.0
 const EACH := 6.0
+const POURS := 3.0   # (that much later comes the last one's turn: the button for the one before set the real tankard off too, and it pours for 5.4 s)
 # (One button for all of them, so a chest stands shut before his turn only after an even number of presses: not two chests in a row.)
 const TYPES := ["sport_bicycle", "sport_tricycle", "clock_school_mounted", "clock_cuckoo_mounted", "clock_halo_mounted", "clock_horns_mounted",
 		"clock_grandfather", "clock_mantel", "clock_castle", "clock_angel", "clock_coffin", "cutlery_fork@0.25",
@@ -129,8 +130,8 @@ func step(p) -> void:
 			var n := _at(SMALL[what])
 			print("twin-size %s %s" % [what, "nothing" if n == null else "%.3f %.3f %.3f" % [_tall(n).x, _tall(n).y, _tall(n).z]])
 	for i in TYPES.size():
-		var s := t - FROM - i * EACH
 		var last := i == TYPES.size() - 1
+		var s := t - FROM - i * EACH - (POURS if last else 0.0)
 		if s < 0.0:
 			break
 		if main.role == "demon":
@@ -163,17 +164,17 @@ func _watch() -> void:
 		return
 	var s := _now() - _since
 	var last := i == TYPES.size() - 1
-	if s > (0.0 if _late else 0.7) and (s < 1.6 or _late or last and s > 7.0):   # (as they stand, before the press; the last one long after it too)
+	if s > (0.0 if _late else 0.7) and (s < 1.6 or _late or last and s > 9.5):   # (as they stand, before the press; the last one long after it too: E at 2.2 s, and it pours for 5.4)
 		var l: Array = _looked.get_or_add(i, [0, 0, ""])
 		var d := _unlike(_real(i), _ben())
 		l[0] += 1
 		if d != "":
 			l[1] += 1
 			if l[2] == "":
-				l[2] = d
+				l[2] = "%s, from %.1f s on" % [d, s]
 		_last[i] = _tall(_ben())
 		_last["real %d" % i] = _tall(_real(i))
-	if last and s > 20.0:
+	if last and s > 22.5:
 		_say(i)
 
 
