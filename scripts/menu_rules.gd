@@ -50,13 +50,19 @@ func setup(frame) -> void:
 	saved = Saved.new(m, main.host_sets.rules, {"title": "Saved rules", "save": "Save these as...", "window": "Save These Rules", "first": "My rules"})
 	m.pages["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "lit": "R", "make": _make}
 	m.changed.connect(func():
-		if not m.has_page("rules"):   # (left: the next time from the start)
-			page = "main"
-			_shown = ""
-			_let_go()
-			_rows.clear()
-			_later.clear()
-			saved.fresh())
+		if not m.has_page("rules"):
+			_left())
+	m.tree_exiting.connect(_left)
+
+
+# The next time from the start. (And nothing may hold on to this file when the game closes: the rows and Undo do.)
+func _left() -> void:
+	page = "main"
+	_shown = ""
+	_let_go()
+	_rows.clear()
+	_later.clear()
+	saved.fresh()
 
 
 # Another page of these.

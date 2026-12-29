@@ -53,7 +53,7 @@ fire_lay 39 4
 flat_faces 21 73
 flat_tv 40 9
 foam_cloud 61 37
-gameplay 167 31
+gameplay 178 31
 gate_net.sh 35 66
 gate_net.sh:relay 35 71
 grant_codes 288 5
@@ -101,6 +101,8 @@ map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
 maps.sh 72 845
+menu_maps 49 40
+menu_rules 103 60
 models 2262 169
 mouse_hold 14 8
 movers 91 56

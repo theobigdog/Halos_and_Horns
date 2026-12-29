@@ -101,7 +101,7 @@ func count(land: String) -> String:
 
 func _rotation() -> void:
 	await go_there()
-	check(menus.at("maps") and "Maps in Your Rotation" in menus.words(), "Custom Server > Choose the maps: the rotation")
+	check(menus.at("rotation") and "Maps in Your Rotation" in menus.words(), "Custom Server > Choose the maps: the rotation")
 	var seen := []
 	var wrong := []
 	for l in page.LANDS:
@@ -225,25 +225,32 @@ func _how() -> void:
 
 # ---------------------------------------------------------------- the ways there and back
 
+# A button for the map to play now. That is picked on the map itself (main.open_maps), never in the rotation.
+func _to_the_map(b: String, from: String, what: String) -> void:
+	check(menus.press(b) and not menus.at("rotation") and (main.tutorial != null or not menus.at(from)), "%s leads to the map" % what)
+	if main.tutorial != null:
+		main.tutorial.close()
+	else:
+		menus.esc()
+	await frames(3)
+	check(menus.at(from) and menus.visible, "...and back")
+
+
 func _ways() -> void:
 	await go_there()
 	menus.press("Save this one as...")
 	menus.esc()
-	check(menus.windows.is_empty() and menus.at("maps"), "Esc: first the window")
+	check(menus.windows.is_empty() and menus.at("rotation"), "Esc: first the window")
 	menus.press("Heinous Hellscape")
 	menus.esc()
 	check(menus.at("custom") and main.chosen_map_name() in menus.words(), "...then the page, to the new room, which says what comes first")
 	menus.press("Choose the maps")
 	check(page.land == "angel", "...and the next time it begins with the first land")
 	menus.esc()
-	menus.press("First map")   # (the page to pick one is somebody else's: main.open_maps)
-	check(main.tutorial != null or not menus.at("custom"), "First map leads to the maps")
-	if main.tutorial != null:
-		main.tutorial.close()
-	else:
-		menus.esc()
-	await frames(3)
-	check(menus.at("custom") and menus.visible, "...and back")
+	await _to_the_map("First map", "custom", "First map")
+	menus.back()
+	menus.press("Practice Alone")
+	await _to_the_map("Click the map for another one", "practice", "Practice, a click on its map")
 	# the lobby
 	for host in [true, false]:
 		var n := Net.new()
@@ -263,6 +270,7 @@ func _ways() -> void:
 			check(not "res://maps/cloud_nine.json" in pot(), "...and so does what it is chosen from")
 			menus.esc()
 			check(menus.at("lobby") and menus.windows.is_empty(), "...Esc: the lobby")
+			await _to_the_map("Next map", "lobby", "Next map")
 		else:
 			check(menus.button("Rotation") == null, "...not for a guest")
 		main._show_menu("", [["main", null]])

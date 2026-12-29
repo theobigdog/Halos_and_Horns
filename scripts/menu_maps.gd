@@ -1,6 +1,8 @@
 # Maps in Your Rotation (Dec 28): what the vote and the surprise are dealt from (map_vote.gd), land by land, with the rotations saved by
 # name and how the next map is chosen. The maps are the game's own and, in the harbor, everybody's from the player's maps folder and the
-# shared one. (Picking the one to play now: main.open_maps.)
+# shared one.
+#   menus.go("maps", "rot")    this page ("rotation")
+#   menus.go("maps", "next")   the map to play now: that is picked on the map itself (main.open_maps)
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
@@ -30,17 +32,28 @@ func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	saved = Saved.new(m, main.host_sets.maps, {"title": "Saved rotations", "save": "Save this one as...", "window": "Save This Rotation", "first": "My maps"})
-	m.pages["maps"] = {"title": "Maps in Your Rotation", "crumb": "Maps", "bg": [0, 0, 1.5, 0.8, 0.8], "lit": "LR", "make": _make}
+	m.pages["maps"] = {"title": "Maps", "open": func(how):
+		if how == "next":
+			main.open_maps()
+		else:
+			m.go("rotation")}
+	m.pages["rotation"] = {"title": "Maps in Your Rotation", "crumb": "Maps", "bg": [0, 0, 1.5, 0.8, 0.8], "lit": "LR", "make": _make}
 	m.changed.connect(func():
-		if not m.has_page("maps"):   # (left)
-			land = LANDS[0][0]
-			all = []
-			_rows.clear()
-			saved.fresh())
+		if not m.has_page("rotation"):
+			_left())
+	m.tree_exiting.connect(_left)
 	main.get_window().focus_entered.connect(func():   # (back from the folder: there may be more now)
-		if m.at("maps"):
+		if m.at("rotation"):
 			all = []
 			m.redraw())
+
+
+# The next time from the start. (And nothing may hold on to this file when the game closes: the rows and Undo do.)
+func _left() -> void:
+	land = LANDS[0][0]
+	all = []
+	_rows.clear()
+	saved.fresh()
 
 
 static func land_of(e: Dictionary) -> String:
