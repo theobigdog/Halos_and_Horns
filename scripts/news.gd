@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.22.0", "date": "December 29", "title": "New menus", "look": "hv", "map": "cloud_nine",
+		"says": "Every menu is new: heaven on the left, hell on the right, and Play a Game in the middle. The Wardrobe, the maps, house rules and settings have pages of their own.",
+		"also": "Also: passwords for rooms, a little rowing boat and an instant camera."},
 	{"version": "0.21.1", "date": "December 28", "title": "Lava Swamp, finished", "look": "hl", "map": "lava_swamp",
 		"says": "Basalt columns, a high road of giant backbones, three lava tubes to run through, and the bone pickers' three shacks.",
 		"also": "Also: a coffee shop, a market and a carnival, 33 new things to be."},
