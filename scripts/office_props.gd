@@ -10,9 +10,12 @@ const SPECS := {
 	"file_box": ["Box of files", Vector3(0.5, 0.395, 0.42), "w_lid", ["Furniture", "Decorations"]],
 	"water_cooler": ["Water cooler", Vector3(0.385, 1.38, 0.38), "w_glug", ["Kitchen", "Furniture"]],
 	"office_plant": ["Office plant", Vector3(0.723, 0.893, 0.758), "w_rustle", ["Plants/landscaping", "Decorations"]],
+	# (Dec 29: snack_machine.gd, which draws the structure "tn_snack" too)
+	"snack_machine": ["Snack machine", Vector3(1.0, 1.94, 0.868), "w_vend", ["Kitchen", "Furniture"]],
+	"snack_machine_empty": ["Snack machine (sold out)", Vector3(1.0, 1.94, 0.868), "w_stuck", ["Kitchen", "Furniture"]],
 }
-const TIME := {"w_tip": 1.7, "w_spin": 2.6, "w_lid": 1.9, "w_glug": 2.3, "w_rustle": 1.5}
-const VERBS := {"w_tip": "tip back and drop", "w_spin": "spin round", "w_lid": "lift its lid", "w_glug": "glug", "w_rustle": "shake its leaves"}
+const TIME := {"w_tip": 1.7, "w_spin": 2.6, "w_lid": 1.9, "w_glug": 2.3, "w_rustle": 1.5, "w_vend": 3.2, "w_stuck": 2.9}
+const VERBS := {"w_tip": "tip back and drop", "w_spin": "spin round", "w_lid": "lift its lid", "w_glug": "glug", "w_rustle": "shake its leaves", "w_vend": "drop a snack", "w_stuck": "be shaken for its last bag"}
 const REAR := Vector3(0, 0.0, -0.262)        # the waiting chair's back feet: it tips over them
 
 static var _cache := {}
@@ -60,6 +63,8 @@ static func make(id: String) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.name = "m_" + str(e[0])
 		mi.mesh = e[1]
+		if e[0] == "Pane":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("clean", true)   # (plastic, steel and paper wear what they are painted with)
 		to.add_child(mi)
 	return root
@@ -79,6 +84,10 @@ static func sounds(kind: String) -> Array:
 		"w_lid": return [[0.05, "rustle", -11.0], [0.7, "rustle", -14.0], [1.52, "thump", -13.0]]
 		"w_glug": return [[0.1, "glug", -8.0], [0.95, "glug", -11.0]]
 		"w_rustle": return [[0.03, "y_rustle", -10.0], [0.6, "y_rustle", -14.0]]
+		# (a key, the coil, what it drops landing, the flap up, the flap down: the times are snack_machine.gd LANDS, OUT and BACK)
+		"w_vend": return [[0.02, "h_click", -13.0], [0.12, "t_ratchet", -13.0], [1.32, "thump", -10.0], [1.56, "y_clack", -17.0], [2.58, "y_clack", -12.0]]
+		# (the coil, three heaves, the coil back)
+		"w_stuck": return [[0.02, "h_click", -13.0], [0.12, "t_ratchet", -13.0], [1.12, "thump", -12.0], [1.53, "thump", -14.0], [1.90, "thump", -18.0], [2.15, "t_ratchet", -17.0]]
 	return []
 
 
@@ -114,6 +123,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				bub.position = Vector3(0.05 * sin(i * 2.6), 1.075 + 0.19 * u, 0.0)
 				bub.position.z = sqrt(maxf(0.142 * 0.142 - bub.position.x * bub.position.x, 0.0)) + 0.001
 			body.position.x += 0.0035 * sin(t * 47.0) * (1.0 - smoothstep(0.6, 1.9, t))
+		"w_vend", "w_stuck": load("res://scripts/snack_machine.gd").pose(kind, acts, t)
 		"w_rustle":
 			var on := 1.0 - smoothstep(0.7, T, t)
 			(acts["Leaves"] as Node3D).basis = Basis(Vector3.BACK, 0.11 * sin(t * 26.0) * on) * Basis(Vector3.RIGHT, 0.08 * sin(t * 31.0 + 1.0) * on)
