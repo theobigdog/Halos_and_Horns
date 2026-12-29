@@ -567,6 +567,7 @@ func _make_window(w: Dictionary) -> void:
 		w["node"].queue_free()
 	var all := _layer("Window")
 	w["node"] = all
+	all.z_index = 20 * (windows.find(w) + 1)   # (over the halos and horns of what lies under it: they have a z of their own)
 	all.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dark := ColorRect.new()
 	dark.color = Color(0.03, 0.02, 0.055, 0.72)
@@ -656,6 +657,7 @@ func say(words: String, seconds := 5.0) -> void:
 	_pill = PanelContainer.new()
 	_pill.add_theme_stylebox_override("panel", Kit.box("on", 14.0, Vector2(30, 14)))
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pill.z_index = 1000
 	var l := Kit.label(words, 28.0, Kit.CREAM, false, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pill.add_child(l)

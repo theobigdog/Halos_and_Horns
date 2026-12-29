@@ -104,6 +104,7 @@ func _back_to_the_start() -> void:
 	m.go("custom")
 	m.press("Connection")
 	check(m.windows.size() == 1, "a window over a page")
+	check(m.windows[0]["node"].z_index > 6, "...and over its halos and horns too")
 	await press(KEY_ESCAPE)
 	check(m.windows.is_empty() and m.at("custom"), "...Esc shuts that one first")
 	for id in ["rules", "me", "quit", "info", "join", "practice", "creative"]:
