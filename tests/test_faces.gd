@@ -116,9 +116,9 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"nr_tent", "nr_canvas", "nr_stall", "nr_kiosk", "nr_striker", "nr_wagon", "nr_stage", "nr_gate",   # (Dec 26: funfair_pieces.gd)
 		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
 		"hw_wall", "hw_window", "hw_door", "hw_hatch", "hw_vent", "hw_belt", "hw_belt_low", "hw_arcade", "hw_ceiling", "hw_catwalk", "hw_stair", "hw_press", "hw_pot", "hw_wheel", "hw_rail", "hw_sign",   # (Dec 26: halo_works_pieces.gd)
-		"lf_barn", "lf_wall", "lf_opening", "lf_hatch", "lf_vent", "lf_beltgate", "lf_doors", "lf_rack", "lf_deck", "lf_rail", "lf_post", "lf_stair", "lf_mount", "lf_umbrella", "lf_counter", "lf_sign",   # (Dec 26: lost_pieces.gd)
+		"lf_barn", "lf_wall", "lf_opening", "lf_hatch", "lf_vent", "lf_beltgate", "lf_doors", "lf_rack", "lf_deck", "lf_rail", "lf_post", "lf_stair", "lf_mount", "lf_umbrella", "lf_umbrella:furled", "lf_counter", "lf_sign",   # (Dec 26: lost_pieces.gd)
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
-		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
+		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_parasol:furled", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
 		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
 		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
 		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale",   # (tropical_fruit.gd)
@@ -164,6 +164,7 @@ const PROPS := [
 		"prop:coffee_espresso", "prop:coffee_grinder", "prop:coffee_pourover", "prop:coffee_pastry_dome", "prop:coffee_tip_jar", "prop:coffee_menu_board", "prop:coffee_menu_board#1", "prop:coffee_syrups", "prop:coffee_cup_tower", "prop:coffee_beans", "prop:coffee_latte",   # (Dec 27: coffee_props.gd)
 		"prop:market_scale", "prop:market_crate_oranges", "prop:market_crate_peppers", "prop:market_crate_corn", "prop:market_crate_eggplants", "prop:market_eggs", "prop:market_fish", "prop:market_cheese", "prop:market_register", "prop:market_trolley", "prop:market_spices", "prop:market_sunflowers",   # (Dec 27: market_props.gd)
 		"prop:carnival_popcorn", "prop:carnival_cotton_candy", "prop:carnival_ducks", "prop:carnival_ring_toss", "prop:carnival_striker", "prop:carnival_balloons", "prop:carnival_teddy", "prop:carnival_goldfish", "prop:carnival_tickets", "prop:carnival_fortune", "prop:carnival_snow_cone",   # (Dec 27: carnival_props.gd)
+		"prop:camera_red", "prop:camera_black", "prop:rowboat_red", "prop:rowboat_wood", "prop:lost_umbrella_red#1", "prop:yard_umbrella_red#1",   # (Dec 28: camera_props.gd, boat_props.gd; #1: shut)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
@@ -319,6 +320,9 @@ func _run() -> void:
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]
 				b = GroundBlock.make(rk, Vector3(ROW_LENGTHS[look], rs.y, rs.z), Color.WHITE, 0, kind.ends_with("+rough"))
 				_fill(b)
+			elif kind.ends_with(":furled"):   # (an umbrella that folds up: parasol_fold.gd)
+				b = HB.make(kind.trim_suffix(":furled"), look)
+				b.get_node("Fold").set_open(true, true)   # (as a door, a furled one is an open one)
 			elif "#" in kind:
 				Models.set_style({"style": int(kind.get_slice("#", 1))})
 				b = Models.make_structure(kind.get_slice("#", 0), Vector3.ONE, look)

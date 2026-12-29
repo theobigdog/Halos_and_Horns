@@ -9,6 +9,8 @@ extends RefCounted
 const Kit = preload("res://scripts/beach_pieces_kit.gd")
 const S = preload("res://scripts/beach_pieces_shaders.gd")
 const Big = preload("res://scripts/beach_pieces_big.gd")
+const Fold = preload("res://scripts/umbrella_fold.gd")
+const ParasolFold = preload("res://scripts/parasol_fold.gd")   # (E)
 
 const KINDS := {"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack"}
 const SIZES := {"beach_parasol": Vector3(2.8, 2.7, 2.8), "beach_jetty": Vector3(2.4, 1.2, 4.0), "beach_jetty_end": Vector3(4.6, 2.0, 4.0), "rowing_boat": Vector3(1.5, 0.75, 3.6), "lifeguard_tower": Vector3(2.4, 4.2, 3.2), "resort_sign": Vector3(4.4, 3.4, 0.7), "surf_rack": Vector3(2.4, 2.3, 0.9)}   # x, y, z in metres; origin = bottom middle, front +z
@@ -68,15 +70,20 @@ static func make(kind: String, look := 0) -> Node3D:
 	body.name = "Body"
 	body.collision_layer = 1
 	root.add_child(body)
-	for s: Array in d[1]:
+	var canopy: StaticBody3D = null
+	if d.size() > 2:   # (it folds: its canopy is a body of its own)
+		canopy = StaticBody3D.new()
+		canopy.collision_layer = 1
+		ParasolFold.hang(root, mi, [d[0]] + d[2], canopy, LOW - 0.055, 2.55, RIM * cos(PI / 8.0), PI / 8.0)
+	for i in d[1].size():
 		var cs := CollisionShape3D.new()
-		cs.shape = s[0]
-		cs.transform = s[1]
-		body.add_child(cs)
+		cs.shape = d[1][i][0]
+		cs.transform = d[1][i][1]
+		(canopy if canopy != null and i < CANOPY else body).add_child(cs)
 	return root
 
 
-static func _data(kind: String, look: int) -> Array:   # [mesh, solids]
+static func _data(kind: String, look: int) -> Array:   # [mesh, solids, a parasol's: [furled, on its way there]]
 	var key := "%s:%d" % [kind, look]
 	_guard.lock()
 	if not _built.has(key):
@@ -86,7 +93,7 @@ static func _data(kind: String, look: int) -> Array:   # [mesh, solids]
 			"beach_jetty": _jetty(k, look)
 			"beach_jetty_end": _jetty_end(k, look)
 			_: Big.draw(k, kind, look)
-		_built[key] = [k.mesh(), k.shapes]
+		_built[key] = [k.mesh(), k.shapes] + ([_stages(k, look)] if kind == "beach_parasol" else [])
 	var out: Array = _built[key]
 	_guard.unlock()
 	return out
@@ -97,23 +104,61 @@ static func _data(kind: String, look: int) -> Array:   # [mesh, solids]
 const RIM := 1.378      # from the pole to a rib's tip
 const LOW := 2.06       # how high the tips are
 const PEAK := 2.50
+const CANOPY := 33      # its first so many solids are what one stands on
+const STRAP := 0.100    # how thick it is where it is tied up...
+const TIED := 0.62      # ...and how far down its canvas that is (one of the rows it is drawn in)
+
+
+# How it folds (umbrella_fold.gd): drawn again at each stage; which corners make a face stays as it is when it is open.
+static func _stages(k: Kit, look: int) -> Array:
+	var drawn := Fold.stages_of("parasol of hell" if look == 3 else "parasol", func(i: int) -> Array:   # (its valance is flames, and it has horns)
+		var at := Kit.new()
+		_parasol(at, look, 1.0 - float(i) / Fold.KEYS)
+		return [[at.solid.v, at.solid.n], [at.cloth.v, at.cloth.n]])
+	var steps := [drawn.map(func(e: Array) -> Array: return e[0]), drawn.map(func(e: Array) -> Array: return e[1])]
+	var tie := Kit.new()
+	var y := _spoke(0.0).at(TIED).y
+	var two: Color = [RED, TEAL, YELLOW, EMBER][look]
+	tie.lathe(Vector3(0, y, 0), [[STRAP - 0.004, -0.019], [STRAP + 0.003, -0.017], [STRAP + 0.005, 0.0], [STRAP + 0.003, 0.017], [STRAP - 0.004, 0.019]], 24, two.darkened(0.3), S.GLOSS)
+	tie.lathe(Vector3(0, y, 0), [[STRAP - 0.004, 0.019], [STRAP - 0.004, -0.019]], 24, two.darkened(0.45), S.GLOSS)   # (its inside)
+	tie.egg(Vector3(STRAP + 0.006, y, 0), Vector3(0.006, 0.011, 0.011), 5, 8, IRON if look == 3 else BRASS, S.METAL)
+	var out := Fold.meshes([k.solid.arrays(), k.cloth.arrays()], steps, {0: tie.solid.arrays()})
+	for m: ArrayMesh in out:
+		for i in 2:
+			m.surface_set_material(i, S.material(i == 1))
+	return out
+
+
+static func _spoke(open: float) -> Fold.Rib:
+	return Fold.Rib.new(func(rho: float) -> Vector2: return Vector2(RIM * rho, _rib(rho, 0.0).y), 0.05, open, TIED)
+
 
 static func _rib(rho: float, an: float) -> Vector3:
 	return Vector3(cos(an) * RIM * rho, lerpf(PEAK, LOW, rho) + 0.144 * rho * (1.0 - rho), sin(an) * RIM * rho)
 
 
 # The canvas: rho 0 the crown to 1 the rim, s -1..1 across segment g; it sags between its ribs, and its edge is drawn in.
-static func _canvas(g: int, rho: float, s: float) -> Vector3:
+static func _canvas(g: int, rho: float, s: float, now: Fold.Rib = null) -> Vector3:
 	var a0 := TAU * (g - 1) / 8.0
 	var p := _rib(rho, a0).lerp(_rib(rho, a0 + TAU / 8.0), s * 0.5 + 0.5)
 	var soft := 1.0 - s * s
 	p.x *= 1.0 - 0.035 * soft * rho * rho
 	p.z *= 1.0 - 0.035 * soft * rho * rho
 	p.y -= 0.038 * soft * smoothstep(0.0, 0.6, rho)
-	return p
+	return p if now == null else Fold.cloth(now, 8, a0, s, rho, p, STRAP)
 
 
-static func _parasol(k: Kit, look: int) -> void:
+static func _parasol(k: Kit, look: int, open := 1.0) -> void:   # open: 1, or on its way to furled, 0
+	var now := _spoke(open)
+	var spoke := func(rho: float, an: float, off: float) -> Vector3:   # (what lies `off` over a rib)
+		var p := now.over(rho, off)
+		return Vector3(cos(an) * p.x, p.y, sin(an) * p.x)
+	# the collar the struts stand on: down the pole it goes, not as far as the crank
+	var run := 1.845
+	if open < 1.0:
+		var far := _rib(0.52, 0.0) - Vector3(0.052, 1.845 + 0.036, 0)
+		var to := now.over(0.52, -0.036)
+		run = maxf(to.y - sqrt(maxf(far.length_squared() - pow(to.x - 0.052, 2.0), 0.0)), 1.60)
 	var hell := look == 3
 	var two: Array = [[RED, WHITE], [TEAL, WHITE], [YELLOW, WHITE], [EMBER, SOOT]][look]
 	var metal := IRON if hell else BRASS
@@ -122,15 +167,17 @@ static func _parasol(k: Kit, look: int) -> void:
 	for g in 8:
 		var c: Color = Kit.a((two[g % 2] as Color).darkened(0.03 * Kit.h(g)), 0.0)
 		var low := Kit.a(c.darkened(0.42), 0.0) if hell else c
+		var away := Vector3(cos(TAU * (g - 0.5) / 8.0), 0, sin(TAU * (g - 0.5) / 8.0))
+		var faces := Vector3.UP * open + away * (1.0 - open)
 		k.sheet(5, 6, func(i: int, j: int) -> Array:
 			var rho := lerpf(0.05, 1.0, i / 5.0)
 			var s := j / 3.0 - 1.0
 			var wide := RIM * rho * sin(PI / 8.0)
-			return [_canvas(g, rho, s), c.lerp(low, smoothstep(0.35, 1.0, rho)), Vector2(s * wide, rho * RIM), Vector2(wide * (1.0 - absf(s)), 1.0)], Vector3.UP, 0, k.cloth)
+			return [_canvas(g, rho, s, now), c.lerp(low, smoothstep(0.35, 1.0, rho)), Vector2(s * wide, rho * RIM), Vector2(wide * (1.0 - absf(s)), 1.0)], faces, 0, k.cloth)
 		# the valance, sewn on just inside the rim: three scallops a segment (hell: tongues of flame)
 		k.sheet(2, 18, func(i: int, j: int) -> Array:
 			var s := j / 9.0 - 1.0
-			var p := _canvas(g, 0.994, s) + Vector3.UP * 0.0025   # (its top a hair through the canvas, so no light gets between them)
+			var p := _canvas(g, 0.994, s, now) + Vector3.UP * 0.0025   # (its top a hair through the canvas, so no light gets between them)
 			var u := fposmod(j / 6.0, 1.0)
 			var deep := 0.085 + (0.110 * pow(1.0 - absf(u * 2.0 - 1.0), 1.5) * (0.75 + 0.35 * Kit.h(g * 3 + j / 6)) if hell else 0.072 * sqrt(sin(PI * u)))
 			var t := i / 2.0
@@ -144,9 +191,10 @@ static func _parasol(k: Kit, look: int) -> void:
 			var rho := 0.27 * i / 2.0
 			var s := j / 2.0 - 1.0
 			var p := _canvas(g, maxf(rho, 0.012), s)
-			p.y = lerpf(2.548, 2.476, i / 2.0) - 0.010 * (1.0 - s * s) * i / 2.0
+			var over := lerpf(2.548, 2.476, i / 2.0) - 0.010 * (1.0 - s * s) * i / 2.0 - p.y
+			p = _canvas(g, maxf(rho if i != 1 else lerpf(0.07, rho, open), 0.012), s, now) + Vector3.UP * over * (open if i > 0 else 1.0) + (Vector3(p.x, 0, p.z).normalized() * 0.014 * (1.0 - open) if i > 0 else Vector3.ZERO)
 			var wide := RIM * rho * sin(PI / 8.0)
-			return [p, cc, Vector2(s * wide, rho * RIM), Vector2(wide * (1.0 - absf(s)) + 0.0001, RIM * 0.27 * (1.0 - i / 2.0))], Vector3.UP, 0, k.cloth)
+			return [p, cc, Vector2(s * wide, rho * RIM), Vector2(wide * (1.0 - absf(s)) + 0.0001, RIM * 0.27 * (1.0 - i / 2.0))], faces, 0, k.cloth)
 		# what one stands on: each half segment in two rows
 		for hs: Array in [[-1.0, 0.0], [0.0, 1.0]]:
 			for r: Array in [[0.05, 0.5], [0.5, 1.0]]:
@@ -161,11 +209,11 @@ static func _parasol(k: Kit, look: int) -> void:
 		var out := Vector3(cos(an), 0, sin(an))
 		var pts := []
 		for i in 5:
-			pts.append(_rib(0.04 + 0.955 * i / 4.0, an) - Vector3.UP * 0.0165)
+			pts.append(spoke.call(0.04 + 0.955 * i / 4.0, an, -0.0165))
 		k.tube(pts, [Vector2(0.012, 0.013), Vector2(0.012, 0.013), Vector2(0.012, 0.013), Vector2(0.010, 0.011), Vector2(0.008, 0.009)], 6, wood, grain, 0, false, out.cross(Vector3.UP))
-		k.egg(_rib(1.0, an) + out * 0.006 - Vector3.UP * 0.012, Vector3.ONE * 0.017, 5, 8, metal, S.METAL)
-		var knee := _rib(0.52, an) - Vector3.UP * 0.036
-		var foot := out * 0.052 + Vector3.UP * 1.845
+		k.egg(spoke.call(1.0, an, -0.012) + out * 0.006, Vector3.ONE * 0.017, 5, 8, metal, S.METAL)
+		var knee: Vector3 = spoke.call(0.52, an, -0.036)
+		var foot := out * 0.052 + Vector3.UP * run
 		k.tube([foot, knee], 0.0085, 6, wood, grain, 2)
 		var across := out.cross(Vector3.UP) * 0.019
 		k.tube([knee - across, knee + across], 0.011, 6, metal, S.METAL)
@@ -177,7 +225,7 @@ static func _parasol(k: Kit, look: int) -> void:
 	cap.append(Vector3(0, 2.55, 0))
 	k.hull(cap)
 	k.lathe(Vector3.ZERO, [[0.0, 2.35], [0.030, 2.352], [0.062, 2.375], [0.070, 2.40], [0.070, 2.43], [0.050, 2.452], [0.0, 2.455]], 16, wood, grain)
-	k.lathe(Vector3.ZERO, [[0.026, 1.76], [0.036, 1.768], [0.038, 1.79], [0.034, 1.80], [0.052, 1.815], [0.062, 1.83], [0.062, 1.86], [0.050, 1.875], [0.036, 1.885], [0.026, 1.89]], 16, metal, S.METAL)
+	k.lathe(Vector3.UP * (run - 1.845), [[0.026, 1.76], [0.036, 1.768], [0.038, 1.79], [0.034, 1.80], [0.052, 1.815], [0.062, 1.83], [0.062, 1.86], [0.050, 1.875], [0.036, 1.885], [0.026, 1.89]], 16, metal, S.METAL)
 	# the pole: turned, in two lengths
 	k.lathe(Vector3.ZERO, [[0.031, 0.06], [0.031, 0.16], [0.040, 0.172], [0.040, 0.186], [0.030, 0.20], [0.037, 0.235], [0.030, 0.27], [0.040, 0.284], [0.040, 0.298], [0.030, 0.31], [0.029, 1.03]], 12, wood, grain)
 	k.lathe(Vector3.ZERO, [[0.027, 1.14], [0.027, 1.22], [0.035, 1.232], [0.035, 1.246], [0.026, 1.26], [0.025, 2.37]], 12, wood, grain)

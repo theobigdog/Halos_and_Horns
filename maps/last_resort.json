@@ -4561,36 +4561,32 @@
    "type": "building"
   },
   {
-   "kind": "rowing_boat",
-   "locked": true,
-   "look": 0,
    "pos": [
     -7.4,
     0.68,
     16.8
    ],
+   "prop": "rowboat_red",
    "rot": [
     0.0,
-    -22.0,
+    338.0,
     0.0
    ],
-   "type": "building"
+   "type": "prop"
   },
   {
-   "kind": "rowing_boat",
-   "locked": true,
-   "look": 2,
    "pos": [
     11.6,
     0.68,
     18.8
    ],
+   "prop": "rowboat_wood",
    "rot": [
     0.0,
     12.0,
     0.0
    ],
-   "type": "building"
+   "type": "prop"
   },
   {
    "kind": "rowing_boat",

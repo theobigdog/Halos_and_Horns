@@ -1557,20 +1557,18 @@
    "type": "building"
   },
   {
-   "kind": "rowing_boat",
-   "locked": true,
-   "look": 0,
    "pos": [
     -22.6,
     0.02,
     -9.6
    ],
+   "prop": "rowboat_red",
    "rot": [
     0.0,
     78.0,
     0.0
    ],
-   "type": "building"
+   "type": "prop"
   },
   {
    "kind": "lifeguard_tower",
@@ -3376,9 +3374,9 @@
   },
   {
    "pos": [
-    26.9,
+    26.2,
     0.02,
-    22.9
+    23.3
    ],
    "prop": "restaurant/fridge_B",
    "rot": [
@@ -3390,9 +3388,9 @@
   },
   {
    "pos": [
-    25.2,
+    25.1,
     0.02,
-    22.9
+    23.3
    ],
    "prop": "restaurant/fridge_B",
    "rot": [
@@ -3448,7 +3446,7 @@
    "pos": [
     11.2,
     0.02,
-    22.9
+    23.3
    ],
    "prop": "restaurant/fridge_B",
    "rot": [

@@ -380,7 +380,7 @@ func _use_shrine(side: String) -> void:
 func _doors() -> Array:
 	var walled := []
 	var doors: Array = main.world_root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.is_in_group("door"))
-	for d: Node3D in doors:
+	for d: Node3D in doors.filter(func(n: Node) -> bool: return n.name != "Fold"):   # (an umbrella folds into itself: the next one in the road, whose rim it touches, doesn't stop it)
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.collision_mask = 1
 		q.shape = BoxShape3D.new()

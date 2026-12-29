@@ -690,7 +690,8 @@ func _read_editor() -> void:
 const PROP_PARTS := [
 	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
 	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
-	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes",
+	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes", "camera_props_shapes",
+	"beach_pieces_big",
 ]
 var _prop_parts := []   # (held, so they stay)
 
@@ -9129,7 +9130,7 @@ func _update_hud(delta: float) -> void:
 			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
 		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:
-		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
+		hint_label.text = "%s: %s" % [Keybinds.key_name("animate"), player.door_hint]
 	elif PowerLinks.hint != "" and in_game:
 		hint_label.text = PowerLinks.hint   # (powerables: "X: throw the lever")
 	else:

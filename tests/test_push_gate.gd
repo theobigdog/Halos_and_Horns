@@ -265,7 +265,7 @@ func _run() -> void:
 
 	# ---- and standing in its way
 	for type: String in ["crate", "barrel", "books", "restaurant/fridge_A"]:
-		for z: float in [-0.75, -1.15] if type != "restaurant/fridge_A" else [-2.35, -2.6]:
+		for z: float in [-0.75, -1.15] if type != "restaurant/fridge_A" else [-1.95, -2.2]:
 			var three := [gate(-7.5), gate(-2.5), gate(2.5)]
 			var them := [real(type, Vector3(-7.1, 0, z), 0.3), bot(type, Vector3(-2.1, 0, z), 0.3), player]
 			await hide_as(type, Vector3(2.9, 0, z), 0.3)

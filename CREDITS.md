@@ -50,4 +50,7 @@ What a basket at a hoop sets off is real too, from freesound.org, all **CC0 1.0*
 ["High school basketball game with crowd noise"](https://freesound.org/s/719952/) by blurry_bear, the little rocket from
 ["tiny_rocket.wav"](https://freesound.org/s/140726/) by j1987 and its bang from ["Single Firework.wav"](https://freesound.org/s/394174/) by morganpurkis.
 
+The instant camera clicks with the latches of an old trunk, ["Opening Antique Trunk"](https://freesound.org/people/OverlookHotelRecords/sounds/271378/) by
+OverlookHotelRecords, and its motor is ["toy_car.m4a"](https://freesound.org/people/meck64/sounds/666285/) by meck64, both **CC0 1.0** (public domain).
+
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

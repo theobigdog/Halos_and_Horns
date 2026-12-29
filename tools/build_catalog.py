@@ -97,6 +97,8 @@ def main():
             # where the model's own origin sits relative to its bottom-centre (we stand everything on y = 0)
             "offset": [round(-(lo[0] + s[0] / 2), 3), round(-lo[1], 3), round(-(lo[2] + s[2] / 2), 3)],
         }
+        if key.startswith("restaurant/fridge_"):   # (ours is as big as a real one: finish_kitchen_ware.gd, Dec 28)
+            entry.update({"size": [0.9, 1.875, 0.88], "offset": [0.0, 0.0, -0.1]})
         if kind == "prop" and any(re.search(p, key) for p in ROUND):
             entry["round"] = True
         out.append(entry)
