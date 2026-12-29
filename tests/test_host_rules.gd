@@ -149,11 +149,13 @@ func says(id: int, ops: Array) -> void:
 func _setting() -> void:
 	for had in [null, true, false]:
 		main._settings.set_value("host", "guests_build", had)   # (null takes it out)
+		main._load_host_settings()
 		main._make_net()
 		check(main.net.guests_build == (had == true), "the host's setting %s: whoever joins %s" % ["was never touched" if had == null else "is on" if had else "is off", "may build" if had else "can only look"])
 		main.net.free()
 		main.net = null
 	main._settings.set_value("host", "guests_build", null)
+	main._load_host_settings()
 
 
 func _visitors() -> void:
@@ -222,13 +224,13 @@ func _visitors() -> void:
 
 # ---------------------------------------------------------------- kicks
 
+# The Players page's, as they are now.
 func _buttons() -> Array:
-	if not main.players_panel.panel.visible:
+	if not main.menus.at("players"):
+		main.menus.open("lobby")
 		main.players_panel.open()
 	main.players_panel._shown = ""
-	for c in main.players_panel._rows.get_children():
-		c.free()
-	main.players_panel.refresh()
+	main.players_panel._fill()
 	return main.players_panel._rows.find_children("*", "Button", true, false)
 
 
@@ -236,11 +238,18 @@ func _press(text: String, nth := 0) -> void:
 	_buttons().filter(func(b): return b.text == text)[nth].pressed.emit()
 
 
+# "Kick" beside a name: what the window says that asks first.
+func _kick_asks(nth := 0) -> String:
+	_press("Kick", nth)
+	return main.menus.words() if not main.menus.windows.is_empty() else ""
+
+
 func _kicks() -> void:
 	table(3)
-	check(_buttons().filter(func(b): return b.text == "Kick (30 s)").size() == 3, "the Players window: the button says 30 s")
+	check(_buttons().filter(func(b): return b.text == "Kick").size() == 3, "the Players page: a button for each of the others")
 	wire.sent.clear()
-	_press("Kick (30 s)")
+	check("30 seconds" in _kick_asks() and not net.peers[2].has("kicked") and sent(2, "s_kicked").is_empty(), "...which asks first, and says for how long")
+	main.menus.press("Kick")
 	check(net.peers[2].has("kicked") and "30 seconds" in str(sent(2, "s_kicked")[0][2]), "the first kick: they go, and read for how long")
 	check(net.kick_clicked(2) != "" and Moderation.bans().is_empty() and net.next_kick_bans(2), "...a double click counts once")
 	goes(2)
@@ -250,10 +259,10 @@ func _kicks() -> void:
 	check(hello(13, 9, "Eve"), "...somebody else comes in meanwhile")
 	net.clock += 21.0
 	check(hello(12, 2), "after 30 s they are let in")
-	check(_buttons().filter(func(b): return b.text == "Kick (ban)").size() == 1, "...and the button says beforehand that the next one is a ban")
-	_press("Kick (ban)")
-	check(not net.peers[12].has("kicked") and _buttons().any(func(b): return b.text == "Sure?"), "...which takes two clicks")
-	_press("Sure?")
+	var nth: int = net.peers.keys().filter(func(id): return id != 1 and not net.peers[id].has("kicked")).find(12)
+	check("not let back" in _kick_asks(nth), "...and the question says beforehand that the next one is a ban")
+	check(not net.peers[12].has("kicked") and main.menus.button("Kick") == null and main.menus.button("Kick and ban") != null, "...which takes two clicks")
+	main.menus.press("Kick and ban")
 	check(net.peers[12].has("kicked") and Moderation.bans().size() == 1 and Moderation.bans()[0]["name"] == "Dee", "the second kick: a ban, in the host's list")
 	goes(12)
 	net.clock += 1000.0
@@ -281,7 +290,8 @@ func _kicks() -> void:
 	table(3)
 	net.peers[2]["name"] = "Bob the builder"
 	net.peers[3]["name"] = "Bob the builder "
-	_press("Kick (30 s)", 1)
+	_kick_asks(1)
+	main.menus.press("Kick")
 	check(net.peers[3].has("kicked") and not net.peers[2].has("kicked"), "two names that differ by a space: the one clicked goes")
 	net.peers[3].erase("kicked")
 	check(net._named("Bob the builder ") == 3 and net._named("bob the BUILDER") == 2, "...by name too")
@@ -474,12 +484,13 @@ func _bar() -> void:
 		await process_frame
 		check(not bar.visible, "nothing to show for %s" % [junk])
 	main.online_scoreboard([["P1", "", 0, [], false, false, true], ["P2", "", 9, [], false, true, false], ["P3", "", 9, [], false, false, false]])
-	check(_buttons().filter(func(b): return b.text == "Vote to kick").size() == 1 and main.players_panel._away.visible, "the Players window: a vote about anybody but the host and oneself")
+	check(_buttons().filter(func(b): return b.text == "Vote out").size() == 1 and "host seems to be away" in main.menus.words(), "the Players page: a vote about anybody but the host and oneself")
 	wire.sent.clear()
-	_press("Vote to kick")
+	_press("Vote out")
+	check(sent(1, "vote_kick_ask").is_empty() and main.menus.press("Start the vote"), "...which asks first")
 	check(sent(1, "vote_kick_ask").map(func(m): return m[2]) == [["P3"]], "...a click asks the host's game")
 	net.kick_vote.told(false, [])
-	check(not _buttons().any(func(b): return b.text == "Vote to kick") and not main.players_panel._away.visible, "...and with the host there, no such button")
+	check(not _buttons().any(func(b): return b.text == "Vote out") and not "host seems to be away" in main.menus.words(), "...and with the host there, no such button")
 	main.menus.close()
 	net.is_host = true
 

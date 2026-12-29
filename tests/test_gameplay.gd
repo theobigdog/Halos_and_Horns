@@ -909,15 +909,19 @@ func _run() -> void:
 		await process_frame
 	check(main.menus.visible and main.menus.at("rules"), "...closed: back where it was opened")
 	main.menus.jump(0)
+	var size_was := root.size
+	root.size = Vector2i(1920, 1080)   # (without a screen the window is 64 pixels wide)
+	await process_frame
 	var plate: BaseButton = main.menus.find_child("Plate", true, false)
 	plate.pressed.emit()
 	for i in 3:
 		await process_frame
 	var qp: Array = main.menus.find_children("QuestPanel", "", true, false).filter(func(q): return q.is_visible_in_tree())
-	check(qp.size() == 1 and root.get_visible_rect().encloses(qp[0].get_global_rect()), "the quests are behind the name plate, all of them on the screen")
+	check(qp.size() == 1 and root.get_visible_rect().encloses(qp[0].get_global_rect()), "the quests are behind the name plate, all of them on the screen (%s in %s)" % [qp.map(func(q): return q.get_global_rect()), root.get_visible_rect()])
 	main.menus.back()
 	await frames(2)
 	check(main.menus.at("main") and not is_instance_valid(qp[0]), "...and go with the page")
+	root.size = size_was
 	if base_was == "":
 		main.menus.close()
 
