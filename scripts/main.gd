@@ -230,7 +230,7 @@ var _taunt_label_time := 0.0
 
 # ---- the menus (Dec 28): the main menu, the lobby, Esc and every page behind them. menu_frame.gd holds them, main keeps what they set ----
 var menus                          # menu_frame.gd
-var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "rules", "maps", "players" (players_panel.gd)
+var menu_pages := {}               # the files with the pages, by the names in setup() below: "play" (menu_play.gd), "lobby", "info", "rules", "wardrobe" ...
 var players_panel                  # menu_pages["players"]: mute, report, and for the host kick, ban and lock
 var my_name := ""                  # what the others see (saved, but for one that is Steam's)
 var name_is_steams := false
@@ -379,7 +379,7 @@ func _ready() -> void:
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
 			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
-			"settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
+			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -540,7 +540,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not menus.at("wardrobe")
-			and tutorial == null and not menus.has_page("settings") and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
+			and not watching() and not menus.has_page("settings") and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -811,8 +811,8 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if tutorial != null:
-		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
+	if tutorial != null or menus != null and menu_pages["info"].reading():
+		return   # (their own keys are taken before this; R or G must not reach the round behind them)
 	if menus.base != "" and menus.stack.size() > menus.floor_at + 1:
 		return   # (the same on every page further in than Esc's own)
 	if mode == "editor":
@@ -905,49 +905,29 @@ func _refresh_mouse() -> void:
 		mouse_hold.want(Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED)
 
 
-# ---------- the Tutorial (Ted, Dec 23) ----------
-# Every skill and power-up in a short live scene, with a narrator (tutorial_screen.gd). From the main menu, from the "?"
-# beside a skill picker (menu, lobby, shrine), and offered once, at the very first start. It lies over whatever is open and
-# touches nothing of the round; when the round needs you (it begins, the shrine closes) it goes by itself.
-var tutorial: Control = null          # the screen, while it is open
-var tutorial_voice := true            # its narrator speaks (saved)
+# ---------- the Tutorials (Ted, Dec 23) ----------
+# Every skill and power-up in a short live scene, with a narrator. Pages of the menus now, as are the Lore and the News
+# (menu_info.gd). Opened from the main menu, from the "?" beside a skill (lobby, shrine), from Esc in a round, and offered once,
+# at the very first start. They touch nothing of the round; when it needs you (it begins, the shrine closes) they go by themselves.
+var tutorial: Control = null          # an older screen that lies over the menus, while one is open: the realm map (open_maps)
+var tutorial_voice := true            # the narrator speaks (saved)
 var _offer_due := false               # the question at the very first start is not answered yet (saved)
 
 
-# `start`: the skill or power-up to open at ("": the first page). (Not preloaded: it would make every start longer.)
+# `start`: the skill or power-up to open at ("": the list of them all).
 func open_tutorial(start := "") -> void:
-	if tutorial != null:
-		return
-	var picked := loadout.duplicate(true)
-	if shrine_panel.visible:
-		picked[role] = _shrine_pick.duplicate()   # (what key a skill is on: as picked so far)
-	tutorial = load("res://scripts/tutorial_screen.gd").open(hud_layer, start,
-			{"skills": picked, "voice": tutorial_voice, "team": role if mode != "menu" and state != State.LOBBY else "angel"}, outfits)
-	tutorial.closed.connect(_tutorial_closed)
-	tutorial.voice_changed.connect(func(on: bool):
-		tutorial_voice = on
-		_save_settings())
-	music.hushed = true
-	if title_screen != null:
-		title_screen.hold(true)   # (nobody sees it)
+	menu_pages["info"].open_tutorial(start)
 	_refresh_mouse()
 
 
-# The Lore book (lore_screen.gd; Dec 25), from the main menu. It is kept where the Tutorial is, only ever one of the two:
-# so all that waits for the Tutorial to close, or closes it, does the same for this.
-func open_lore() -> void:
-	if tutorial != null:
-		return
-	tutorial = load("res://scripts/lore_screen.gd").open(hud_layer)
-	tutorial.closed.connect(_tutorial_closed)
-	if title_screen != null:
-		title_screen.hold(true)
-	_refresh_mouse()
+# Is a lesson, the Lore book or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
+func watching() -> bool:
+	return tutorial != null or menu_pages.has("info") and menu_pages["info"].moving()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
 # Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
-# the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
+# the lobby is the host's; the others may only look. Kept in `tutorial`, above. After a round everybody may
 # vote (map_vote.gd on the host, vote_screen.gd shows it).
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote_screen: Control = null
@@ -1152,11 +1132,12 @@ func online_vote_done(card: int, end: int, counts: Array) -> void:
 func close_tutorial() -> void:
 	if tutorial != null:
 		tutorial.close()
+	if menus.base == "over":   # (a lesson over a round, at the shrine)
+		menus.close()
 
 
 func _tutorial_closed() -> void:
 	tutorial = null
-	music.hushed = false
 	if title_screen != null:
 		title_screen.hold(false)
 	_refresh_mouse()
@@ -3424,6 +3405,16 @@ func _skills_here() -> void:
 	_skills_held = not off.is_empty()
 
 
+# "Try it in practice" under a skill's lesson (menu_info.gd): one we haven't picked, in this round only. Nothing of it is saved, and the
+# next round starts with our own two.
+func lend_skill(id: String) -> void:
+	if role != Skills.SKILLS.get(id, {}).get("team", "") or id in player.loadout[role]:
+		return
+	player.loadout[role] = [id, player.loadout[role][0]]
+	_skills_held = true
+	_toast("%s: %s, for this round" % [Keybinds.key_name("skill_1"), Skills.label(id)], 4.0)
+
+
 func _skills_for_round() -> void:
 	if _skills_held or not GameRules.current.get("skills_off", {}).is_empty():
 		_skills_here()
@@ -4674,10 +4665,10 @@ func _process(delta: float) -> void:
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not watching() and not (editor != null and (editor.active() or editor.testing))
 	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
-	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
+	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:

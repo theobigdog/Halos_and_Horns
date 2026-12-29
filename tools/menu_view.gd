@@ -70,7 +70,7 @@ func _go() -> void:
 	while Time.get_ticks_msec() - t < 40000 and (main.title_screen == null or not main.title_screen.built() or main.map_pending()):
 		await process_frame
 	await _wait(1.5)
-	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,me,wardrobe,wardrobe_demon,wardrobe_more,inventory,inventory_spares,voucher,won,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
+	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,tutorials,lesson,lesson_skill,lesson_power,lesson_rest,lesson_shrine,lore,news,me,wardrobe,wardrobe_demon,wardrobe_more,inventory,inventory_spares,voucher,won,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
 	var names: Array = LONG if o.get("names", "") == "16" else NAMES
 	if o.has("names"):
 		tail += "_full"
@@ -162,6 +162,20 @@ func _show(what: String, names: Array) -> void:
 		"wardrobe", "wardrobe_demon", "wardrobe_more": _wardrobe("demon" if what == "wardrobe_demon" else "angel", what == "wardrobe_more")
 		"inventory", "inventory_spares", "voucher", "won": await _mine(what)
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
+		"tutorials", "lore", "news": _menu(); main.menus.go("info"); main.menus.go(what)
+		"lesson", "lesson_skill", "lesson_power", "lesson_rest":
+			_menu(); main.menus.go("info"); main.open_tutorial()
+			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "possess", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
+			await _lesson_plays()
+		"lesson_shrine":   # (over a round, from the "?" of the shrine's window)
+			_menu()
+			main.role = "angel"
+			main.start_practice()
+			await _wait(1.0)
+			main.state = main.State.HIDING
+			main._try_open_shrine()
+			main.open_tutorial(main._shrine_pick[0])
+			await _lesson_plays()
 		"custom", "practice", "creative", "connection":
 			_menu(); main.menus.go("play"); main.menus.go("create")
 			main.menus.go(what if what != "connection" else "custom")
@@ -280,6 +294,14 @@ func _some_pieces() -> void:
 	d["vouchers"] = 1
 
 
+# A lesson's clip, well under way.
+func _lesson_plays() -> void:
+	var t := Time.get_ticks_msec()
+	var card: Node = main.menu_pages["info"].card
+	while is_instance_valid(card) and card.stage != null and (not card.stage.ready_to_play or card.stage.t < 2.5) and Time.get_ticks_msec() - t < 30000:
+		await process_frame
+
+
 func _shot(what: String) -> void:
 	for i in 3:
 		await process_frame
@@ -289,5 +311,6 @@ func _shot(what: String) -> void:
 	for c in main.menus.find_children("*", "Label", true, false):
 		if c.is_visible_in_tree() and not c.clip_text and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_combined_minimum_size().x > c.size.x + 2.0:
 			over.append(c.text)
-	print("%s: %s%s" % [what, img.get_size(), "  TOO LONG: %s" % [over] if not over.is_empty() else ""])
+	var bad: String = main.menus.overflow()
+	print("%s: %s%s%s" % [what, img.get_size(), "  TOO LONG: %s" % [over] if not over.is_empty() else "", "  DOESN'T FIT: " + bad if bad != "" else ""])
 	img.save_png("%s/%s%s.png" % [out, what, tail])

@@ -1,5 +1,5 @@
-# The Lore book (Ted, Dec 25): every chapter has its words, notes and picture and fits its pages at every size of screen, it
-# opens from the main menu, turns by keys, mouse and list, and is gone on Esc, on Back and as a round begins.
+# The Lore book (Ted, Dec 25): every chapter has its words, notes and picture and fits its pages at every size of screen, or
+# scrolls there; it opens from the menus' Information, turns by keys, mouse and list, and is gone on Esc and as a round begins.
 #   godot --headless -s res://tests/test_lore.gd
 extends SceneTree
 
@@ -85,55 +85,57 @@ func _words() -> void:
 
 # ---------------------------------------------------------------- on the screen
 
-# Everything with words in it lies inside its page or list row, none over another.
+# Everything with words in it lies inside its page, none over another; a page with too many of them for the letters' size scrolls to
+# its last line, and every chapter has its button in the list.
 func _fits(want: Array) -> void:
-	var size := Vector2(want[0], want[1])
-	var vp := SubViewport.new()
-	vp.disable_3d = true
-	vp.size = Vector2i(size)
-	vp.size_2d_override = Vector2i(size / float(want[2]))
-	vp.size_2d_override_stretch = true
-	root.add_child(vp)
-	var s = load("res://scripts/lore_screen.gd").open(vp, Story.CHAPTERS[0]["id"])
+	root.size = Vector2i(want[0], want[1])
+	main.set_ui_scale(want[2])
 	await frames(2)
+	main.menus.open("main", [], [["info", null], ["lore", null]])
+	await frames(2)
+	var s = main.menu_pages["info"].book
 	var wrong := []
 	var small := 99.0
+	var scrolled := []
 	for i in s.pages():
 		s.go(i)
 		s._settle()
-		await frames(1)
+		await frames(2)
 		for page in [s._left, s._right]:
 			wrong.append_array(_check_page(page, i))
+			if page.has_meta("scroll") and page.get_meta("ends") > s._room():
+				scrolled.append("%d%s by %.0f" % [i, "L" if page == s._left else "R", page.get_meta("ends") - s._room()])
+				var sc: ScrollContainer = page.get_meta("scroll")
+				if sc.get_v_scroll_bar().max_value < page.get_meta("ends") * s.k:
+					wrong.append("%d: scrolls to %.0f of %.0f" % [i, sc.get_v_scroll_bar().max_value, page.get_meta("ends") * s.k])
 		small = minf(small, s.letters_used.get(i, 99.0))
-	for r in s._rows:
-		var says: Label = r.get_meta("says")
-		if says.position.y < -0.5 or says.position.y + says.size.y > r.size.y + 0.5 or says.position.x + says.get_minimum_size().x > r.size.x + 0.5:
-			wrong.append("list: %s %s in %s" % [says.text, says.get_rect(), r.size])
-	for c: Control in s._all.get_children():
-		if not Rect2(Vector2(-1, -1), s.size + Vector2(2, 2)).encloses(c.get_rect()):
-			wrong.append("off the screen: %s" % c.get_rect())
-	check(wrong.is_empty() and s.over.is_empty(), "%dx%d at %.0f %%: all %d pages fit, letters from %.1f (wrong: %s %s)" % [want[0], want[1], want[2] * 100, s.pages(), small, wrong, s.over])
-	s.close()
-	await frames(2)
-	vp.queue_free()
+		var b: Button = main.menus._page.find_child("Chapter%d" % i, true, false)
+		if b == null or not b.chosen or b.text != s.called(i):
+			wrong.append("list: no button for %d" % i)
+	var over: String = main.menus.overflow()
+	check(wrong.is_empty() and over == "", "%dx%d at %.0f %%: all %d pages fit, letters from %.1f, longer than a page: %s (wrong: %s %s)" % [want[0], want[1], want[2] * 100, s.pages(), small, scrolled, wrong, over])
+	check(small >= 24.0, "...with letters as big as the menus' own")
 
 
 func _check_page(page: Control, i: int) -> Array:
 	var out := []
 	var rects := []
+	var sheet: Control = page.get_meta("scroll") if page.has_meta("scroll") else null
 	for l: Control in page.find_children("*", "Control", true, false):
 		if not (l is Label or l is Button or l is Art) or l.is_queued_for_deletion():
 			continue
-		var r := Rect2(l.global_position - page.global_position, l.size)
-		if not Rect2(Vector2.ZERO, page.size).grow(0.6).encloses(r) or l.get_minimum_size().x > l.size.x + 0.6 or l.get_minimum_size().y > l.size.y + 0.6:
-			out.append("%d: %s of %s" % [i, r, page.size])
+		var on_sheet: bool = sheet != null and sheet.is_ancestor_of(l)   # (how long that is, is not the page's business)
+		var on: Control = sheet.get_child(0) if on_sheet else page
+		var r := Rect2(l.global_position - on.global_position, l.size)
+		if not Rect2(Vector2.ZERO, on.size).grow(0.6).encloses(r) or l.get_minimum_size().x > l.size.x + 0.6 or l.get_minimum_size().y > l.size.y + 0.6:
+			out.append("%d: %s of %s" % [i, r, on.size])
 		if l is Label and l.get_visible_line_count() < l.get_line_count():
 			out.append("%d: \"%s\" is cut" % [i, l.text.left(20)])
-		for o: Rect2 in rects:
-			var both := o.intersection(r)
+		for o: Array in rects:
+			var both: Rect2 = o[0].intersection(r) if o[1] == on_sheet else Rect2()
 			if both.size.x > 2.0 and both.size.y > 2.5:
-				out.append("%d: %s lies over %s" % [i, r, o])
-		rects.append(r)
+				out.append("%d: %s lies over %s" % [i, r, o[0]])
+		rects.append([r, on_sheet])
 	return out
 
 
@@ -144,30 +146,38 @@ func _buttons(under: Node, text: String) -> Array:
 
 
 func _menu() -> void:
+	root.size = Vector2i(1920, 1080)
+	main.set_ui_scale(1.0)
+	await frames(2)
+	main.menus.open("main")
+	var page = main.menu_pages["info"]
 	check(main.menus.press("Information") and main.menus.at("info"), "the main menu has a page for it")
-	check(main.menus.button("Lore") != null and main.menus.button("Tutorials") != null and main.menus.button("Map") != null, "...with a door to the Lore, beside the Tutorials and the Map")
+	check(main.menus.button("Lore") != null and main.menus.button("Tutorials") != null and main.menus.button("Map") != null and main.menus.button("News") != null, "...with a door to the Lore, beside the Tutorials, the Map and the News")
 	main.menus.press("Lore")
 	await frames(2)
-	var s = main.tutorial
-	check(s != null and s.get_script() == load("res://scripts/lore_screen.gd") and main._any_panel_open(), "it opens the book")
+	var s = page.book
+	check(s != null and s.get_script() == load("res://scripts/lore_screen.gd") and main.menus.at("lore") and main._any_panel_open(), "it opens the book")
 	s.go(0)
 	var seen := [s.at]
-	for i in s.pages() + 3:
+	var steps := 0
+	while s.at < s.pages() - 1 and steps < 40:
+		steps += 1
 		await press(KEY_RIGHT)
 		if not s.at in seen:
 			seen.append(s.at)
+	await press(KEY_RIGHT)
 	check(seen == range(s.pages()) and s.at == s.pages() - 1, "the arrow keys go through all %d pages and stop at the last" % seen.size())
 	await create_timer(0.6).timeout
 	check(s._book.get_child_count() == 2 and s._left.scale.x == 1.0 and s._right.scale.x == 1.0, "every turned page is gone, two lie flat")
 	await press(KEY_LEFT)
-	await press(KEY_PAGEUP)
+	await press(KEY_LEFT)
 	check(s.at == s.pages() - 3, "and back")
 	await press(KEY_HOME)
 	check(s.at == 0, "Home: the first")
 	await press(KEY_LEFT)
 	check(s.at == 0, "nothing before it")
-	s._rows[5].pressed.emit()
-	check(s.at == 5, "a row of the list opens its chapter")
+	main.menus.press(Story.CHAPTERS[5]["title"])
+	check(s.at == 5 and main.menus._page.find_child("Chapter5", true, false).chosen and not main.menus._page.find_child("Chapter0", true, false).chosen, "a button of the list opens its chapter, and wears the horns")
 	_click(s._right)
 	check(s.at == 6, "a click on the right page turns on")
 	_click(s._left)
@@ -175,23 +185,40 @@ func _menu() -> void:
 	_buttons(s._right, "Next  >")[0].pressed.emit()
 	check(s.at == 6, "so do the buttons at the foot")
 	await press(KEY_G)
-	check(main.tutorial == s and s.at == 6 and not main.chat_edit.visible, "other keys do nothing")
+	check(page.book == s and s.at == 6 and not main.chat_edit.visible, "other keys do nothing")
 	await press(KEY_ESCAPE)
 	await frames(1)
-	check(main.tutorial == null and not is_instance_valid(s) and main.menus.visible and main.menus.at("info"), "Esc: back at the page it was opened from")
-	main.open_lore()
+	check(page.book == null and not is_instance_valid(s) and main.menus.visible and main.menus.at("info"), "Esc: back at the page it was opened from")
+	main.menus.press("Lore")
 	await frames(1)
-	check(main.tutorial.at == 6, "it opens where it was left")
-	_buttons(main.tutorial, "Back")[0].pressed.emit()
+	check(page.book.at == 6, "it opens where it was left")
+	# A small screen and big letters: what is longer than the page comes down line by line, and only then does it turn.
+	root.size = Vector2i(1280, 720)
+	main.set_ui_scale(1.5)
+	await frames(3)
+	s = page.book
+	check(s.at == 6, "another size of text: still at that chapter")
+	var steps_down := 0
+	for i in s.pages():
+		s.go(i)
+		s._settle()
+		await frames(2)
+		if s._right.has_meta("scroll") and s._right.get_meta("scroll").get_v_scroll_bar().max_value > s._right.get_meta("scroll").size.y + 4.0:
+			break
+	var there: int = s.at
+	var sheet: ScrollContainer = s._right.get_meta("scroll")
+	while s.at == there and steps_down < 30:
+		steps_down += 1
+		await press(KEY_SPACE)
+		if s.at == there and not is_instance_valid(sheet):
+			break
+	check(steps_down > 1 and s.at == there + 1, "Space reads on down a long page, and turns at its end (%d times)" % steps_down)
+	root.size = Vector2i(1920, 1080)
+	main.set_ui_scale(1.0)
 	await frames(2)
-	check(main.tutorial == null, "Back closes it too")
-	main.open_lore()
-	main.open_tutorial()
-	await frames(1)
-	check(main.tutorial.get_script() == load("res://scripts/lore_screen.gd"), "the Tutorial doesn't open on top of it")
 	main.start_practice()
 	await frames(3)
-	check(main.tutorial == null and main.mode == "practice", "a round begins: it is gone")
+	check(page.book == null and main.menus.base == "" and main.mode == "practice", "a round begins: it is gone")
 
 
 func _click(on: Control) -> void:

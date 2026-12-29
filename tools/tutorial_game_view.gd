@@ -1,11 +1,9 @@
 # The Tutorial inside the real game (main.tscn), hidden and silent: how long it stops the game the first time it opens, and
-# pictures of where it can be opened from. (The screen by itself, at any size: tutorial_screen_view.gd.)
+# pictures of where it can be opened from. (The pages themselves, at any size: menu_view.gd.)
 #   powershell -File tools\render_hidden.ps1 --resolution 1920x1080 -s res://tools/tutorial_game_view.gd '--' --time
 #        opens it from the menu as a first-time player would (the pipeline cache is off, so this is the worst there is) and
 #        leafs through the cards; for each: the seconds until it plays and the longest frames till then
 #        '--cards=round_angel,leap'  these cards (all of a team's: "angel", "demon")     --wait=0  don't wait for the warm-up
-#        --bare   without the game round it (20 s instead of 3 minutes): its screen in an empty window, after the warm-up's
-#                 own part for it (or --wait=0)
 #        --probe  and what the longest frames were spent on (frame_probe.gd)
 #   ... '--' --wait=0 '--shots=menu,offer,lobby,shrine,open' '--sizes=1920x1080,1280x720@1.5' --out=C:/x/g
 #        pictures: C:/x/g_1920x1080_menu.png ... ("@1.5": the interface that much bigger, as in Settings)
@@ -48,36 +46,8 @@ func _mark() -> void:
 	_since = Time.get_ticks_msec()
 
 
-# What main.gd has of the Tutorial, with nothing else.
-class Bare extends Node:
-	const outfits := {}
-	var tutorial: Control
-
-	func open_tutorial(start := "") -> void:
-		tutorial = load("res://scripts/tutorial_screen.gd").open(self, start, {"voice": true}, outfits)
-
-
 func _go() -> void:
 	FrameProbe.on = _arg("probe", "") != ""
-	if _arg("bare", "") != "":
-		load("res://scripts/keybinds.gd").setup({})
-		main = Bare.new()
-		root.add_child(main)
-		var bb = load("res://scripts/body_builder.gd")
-		for role in ["angel", "demon"]:   # (both bodies built and drawn, as they are in the menus)
-			var b = load("res://scripts/bodies.gd").make(role, load("res://scripts/characters.gd").default_outfit(role))
-			main.add_child(b)
-			while str(b.get("pending")) != "":
-				await process_frame
-			b.position.z = -3
-		await create_timer(1.0).timeout
-		if _arg("wait", "1") != "0":
-			bb.predraw_ok = true
-			_mark()
-			await FxWarmup._tutorial(self)
-			print("its own warm-up %d ms, frames over 33 ms: %s" % [Time.get_ticks_msec() - _since, _tell(_long)])
-		await _time()
-		OS.kill(OS.get_process_id())
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	while not main.booted:
@@ -88,8 +58,7 @@ func _go() -> void:
 	if _arg("time", "") != "":
 		await _time()
 	if _arg("shots", "") != "":
-		if main.tutorial != null:
-			main.close_tutorial()
+		main.menus.open("main")
 		await create_timer(1.5).timeout   # (the title screen fades in)
 		for size in _arg("sizes", "1920x1080").split(","):
 			root.size = Vector2i(int(size.get_slice("x", 0)), int(size.get_slice("x", 1).get_slice("@", 0)))
@@ -124,14 +93,9 @@ func _time() -> void:
 		FrameProbe.report("before")
 		_mark()
 		var t := Time.get_ticks_msec()
-		if main.tutorial == null:
-			main.open_tutorial(c)
-		else:
-			if load("res://scripts/tutorial_clips.gd").team(c) != main.tutorial.team:
-				main.tutorial.turn_to(load("res://scripts/tutorial_clips.gd").team(c))
-			main.tutorial.go(c)
+		main.menu_pages["info"].go_lesson(c)
 		var called := Time.get_ticks_msec() - t
-		while main.tutorial.card == null or (main.tutorial.card.stage != null and not main.tutorial.card.stage.ready_to_play):
+		while _card().stage != null and not _card().stage.ready_to_play:
 			await process_frame
 		var plays := Time.get_ticks_msec() - t
 		await process_frame
@@ -143,8 +107,12 @@ func _time() -> void:
 		print("%-14s call %4d ms, plays after %5d ms, frames over 33 ms till then: %s | in the clip: %s" % [c, called, plays, _tell(before), _tell(_long)])
 
 
+func _card() -> Node:
+	return main.menu_pages["info"].card
+
+
 func _len(_c: String) -> float:
-	var s = main.tutorial.card.stage
+	var s = _card().stage
 	return 0.3 if s == null else (s.length + 0.2 if _arg("whole", "") != "" else 2.0)
 
 
@@ -174,7 +142,7 @@ func _shot(what: String, size: String) -> void:
 			await create_timer(1.0).timeout
 		"open":
 			main.open_tutorial(_arg("start", "leap"))
-			while main.tutorial.card.stage != null and (not main.tutorial.card.stage.ready_to_play or main.tutorial.card.stage.t < 3.0):
+			while _card().stage != null and (not _card().stage.ready_to_play or _card().stage.t < 3.0):
 				await process_frame
 	main._fit_panels()
 	for i in 20:
@@ -187,13 +155,11 @@ func _shot(what: String, size: String) -> void:
 		var panel: Control = main.shrine_panel
 		said = "panel %s of %s, needs %s" % [panel.get_global_rect(), root.get_visible_rect().size,
 				main._scroll_panels.filter(func(e): return panel.is_ancestor_of(e[0]))[0][1].get_combined_minimum_size()]
-	elif what != "open":
+	else:
 		said = main.menus.overflow()
 	print("%s  %s" % [path.get_file(), said])
 	if what == "offer":
 		main.menus.shut()
-	elif what == "open":
-		main.close_tutorial()
 	main.shrine_panel.visible = false
 	main.menus.open("main")
 	main.set_process(true)

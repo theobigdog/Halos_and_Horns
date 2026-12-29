@@ -1,12 +1,12 @@
-# Draws Tutorial cards (scripts/tutorial_card.gd) into pictures or a run of frames, hidden and silent.
+# Draws the Tutorials' clips (scripts/tutorial_card.gd) into pictures or a run of frames, hidden and silent.
 #   powershell -File tools\render_hidden.ps1 -s res://tools/tutorial_view.gd '--' '--id=leap,dash' '--stills=1.8,3.9/0.5,2.2' --out=C:/x/s
-#        -> C:/x/s_leap_1_8.png ... several cards play side by side in one run; "/" between their moments
-#   ... '--' --id=leap --film=C:/x/leap.raw --wav=C:/x/leap.wav      (one card: 24-bit frames for ffmpeg, whose size is
+#        -> C:/x/s_leap_1_8.png ... several clips play side by side in one run; "/" between their moments
+#   ... '--' --id=leap --film=C:/x/leap.raw --wav=C:/x/leap.wav      (one clip: 24-bit frames for ffmpeg, whose size is
 #        printed, and the clip's own sounds, recorded and never played)
 #   ... '--' --id=leap,dash --films=C:/x      (the same for several, one after the other: C:/x/leap.raw, C:/x/leap.wav, ...)
 #   --loops=2    how many times round, filmed
-#   --clip       only the clip (with the marks over it), not the card round it
-#   --scale=1.5  how many pixels to one of the card's
+#   --scale=1.5  how many pixels to one of the clip's (736x414)
+# (The page round it, with its words and keys: menu_view.gd --only=lesson,lesson_skill)
 #   --quality=0  0 low, 1 medium, 2 high
 #   --floor=a,b,c  other ground kinds for its garden and hedge (ground_block.gd), to try them
 #   --team=demon the other team's garden and colors (only to look at them)
@@ -67,7 +67,7 @@ func _card(id: String, wants: Array) -> void:
 	var scale := float(_arg("scale", "1.5"))
 	var vp := SubViewport.new()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.size = Vector2i(1200, 1400)
+	vp.size = Vector2i(load("res://scripts/tutorial_card.gd").CLIP * scale)
 	vp.disable_3d = true
 	get_root().add_child(vp)
 	var bg := ColorRect.new()
@@ -84,23 +84,19 @@ func _card(id: String, wants: Array) -> void:
 	if voice != "":
 		card.voice = AudioStreamWAV.load_from_file(voice)
 		card.line_at = Array(_arg("lines", "0").split(",")).map(func(s): return float(s))
+	card.k = scale
 	vp.add_child(card)
-	card.scale = Vector2.ONE * scale
+	vp.add_child(card.clip)
+	card.clip.size = card.CLIP * scale
 	card.view.size = Vector2i(card.CLIP * scale)
 	card.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	while not card.stage.ready_to_play:
 		await process_frame
 	print("%s: ready after %d ms" % [id, Time.get_ticks_msec() - t0])
 	await card.stage.looped   # (once through unseen: the first use of each effect stalls a frame)
-	card.position = Vector2(20, 20)
-	card.reset_size()
-	await process_frame
-	vp.size = Vector2i(card.size * scale) + Vector2i(40, 40)
 	vp.size += vp.size % 2
 	await process_frame
 	var cut := Rect2i(Vector2i.ZERO, vp.size)
-	if _arg("clip", "") != "":
-		cut = Rect2i(card._over.get_global_rect().position, card.CLIP * scale)
 	card.spoke.connect(func(): _log.append(["voice", _clock]))
 	card.stage.restart()
 	card._heard = false

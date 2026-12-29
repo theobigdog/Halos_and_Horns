@@ -1,34 +1,34 @@
-# One card of the Tutorial (Dec 23-24): the clip, playing live in a world of its own, then the icon and name, one or two
-# sentences, and the key to press. A voice may read the sentences: the one being read is lit, so the words on the card are
-# the caption, and the button turns the voice off.
-#   var card := TutorialCard.new("leap"); card.looks = {"angel": outfit, "demon": outfit}; add_child(card)
-# Also a team's first round (four lines with an icon each, and the keys to begin with) and the last card, which holds one
-# sentence and nothing else. `k` makes all of it bigger or smaller, and stays sharp (`scale` would blur the words).
+# One lesson of the Tutorials (Dec 23-28): its clip, playing live in a world of its own, its one or two sentences, and the keys
+# to press. A voice may read the sentences: the one being read is lit, so the words on the page are the caption.
+#   var card := TutorialCard.new("leap"); card.k = 1.4; card.looks = {"angel": outfit, "demon": outfit}; page.add_child(card)
+# Then its parts are there, to be put wherever they belong (menu_info.gd): `clip` (CLIP times k big), `words` and `keys`. The
+# last lesson of a team has no clip and no keys, only its one sentence. The card itself is nothing one sees: it keeps the time.
 # Drawn only while it can be seen.
-extends PanelContainer
+extends Node
 
 const Clips = preload("res://scripts/tutorial_clips.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Stage = preload("res://scripts/tutorial_stage.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 
 const CLIP := Vector2(736, 414)          # 16:9
-const SIDE := 16.0                       # the card's own edge round it
-const TALL := 698.0                      # how high a card with three rows of words is
 const VOICE_AFTER := 0.5                 # seconds into the clip before the voice starts
 const HUSH_DB := -9.0                    # the clip's own sounds while the voice speaks
 
 signal spoke                             # the voice started (the preview tool mixes it in itself)
-signal voice_switched(on: bool)          # ...by the button
 
 var id := ""
 var team := "angel"
 var looks := {}                          # what the clip's players wear: {"angel": outfit, "demon": outfit}
 var slot := 1                            # the key this skill is on (1 or 2; 0: it isn't one of the two picked)
-var k := 1.0                             # how many of the screen's units to one of the card's (say so before it is added)
-var stage: Node3D                        # (null on the last card, as is the view)
+var k := 1.0                             # how many of the screen's units to one of the clip's (say so before it is added)
+var clip: Control                        # its parts (null: it has none)
+var words: VBoxContainer
+var keys: Control
+var stage: Node3D                        # (null on the last lesson, as is the view)
 var view: SubViewport
 var voice_on := true
 var voice: AudioStream                   # its recording (null: none yet)
@@ -37,8 +37,7 @@ var _over: Overlay
 var _words: Array = []                   # a Label a sentence
 var _speaker: AudioStreamPlayer
 var _level := 0.0                            # dB: how far the clip's own sounds are down now
-var _caps := {}                          # the keys on the card ("skill": its own, "run"...): each goes down when the clip's does
-var _voice_button: Button
+var _caps := {}                          # the keys ("skill": its own, "run"...): each goes down when the clip's does
 var _said := -1.0                        # seconds since the voice started, else -1
 var _heard := false                      # read once: it doesn't start over with every loop
 var _age := 0.0
@@ -50,115 +49,95 @@ func _init(skill := "leap") -> void:
 
 
 func _color() -> Color:
-	return Color(1.0, 0.82, 0.4) if team == "angel" else Color(1.0, 0.36, 0.14)
+	return Kit.GOLD if team == "angel" else Kit.HOT
 
 
 func _ready() -> void:
-	theme = theme_at(k)
 	if voice == null:
 		voice = Clips.voice(id)
 		line_at = Clips.line_starts(id)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.075, 0.13) if team == "angel" else Color(0.1, 0.045, 0.05)
-	sb.border_color = Color(_color(), 0.6)
-	sb.set_border_width_all(ceili(2 * k))
-	sb.set_corner_radius_all(roundi(16 * k))
-	sb.set_content_margin_all(SIDE * k)
-	add_theme_stylebox_override("panel", sb)
 	Sfx.setup_bus()   # (the preview tools have no main.gd to do it)
 	_speaker = AudioStreamPlayer.new()
 	_speaker.bus = Sfx.VOICE_BUS
 	add_child(_speaker)
 	if Clips.is_rest(id):
-		add_child(_make_rest())
+		words = Kit.col(0)
+		var w := Kit.carved(Clips.lines(id)[0], 84.0, _color())
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		w.add_theme_constant_override("outline_size", roundi(Kit.f(84.0) * 0.14))
+		w.add_theme_color_override("font_outline_color", Color("1b1024"))
+		words.add_child(w)
+		_words.append(w)
 		return
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", roundi(10 * k))
-	add_child(box)
-	box.add_child(_make_clip())
-	box.add_child(_make_heading())
-	box.add_child(_make_lines())
-	var rule := HSeparator.new()
-	rule.add_theme_constant_override("separation", roundi(4 * k))
-	box.add_child(rule)
-	box.add_child(_make_foot())
+	clip = _make_clip()
+	words = _make_lines()
+	keys = _make_keys()
 
 
-# The menus' look with everything in it this many times bigger.
-static func theme_at(times: float) -> Theme:
-	var th := TitleArt.menu_theme()
-	th.default_font_size = roundi(th.default_font_size * times)
-	var done := []
-	for type in th.get_stylebox_type_list():
-		for what in th.get_stylebox_list(type):
-			var sb := th.get_stylebox(what, type) as StyleBoxFlat
-			if sb == null or sb in done:
-				continue
-			done.append(sb)
-			for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-				sb.set_content_margin(side, sb.get_content_margin(side) * times)
-			for corner in [CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT]:
-				sb.set_corner_radius(corner, roundi(sb.get_corner_radius(corner) * times))
-			sb.shadow_size = roundi(sb.shadow_size * times)
-	return th
-
-
-# A letter's size, that many times bigger. Rounded down where it's small: up would be so much wider that a line more is needed.
-static func letters(px: float, times: float) -> int:
-	return maxi(1, floori(px * times) if times < 0.8 else roundi(px * times))
-
-
-func _label(text: String, px: float) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", letters(px, k))
-	return l
-
-
-# What it says: a row or two for each line; on a first-round page two by two, each beside its icon.
-func _make_lines() -> Control:
+# What it says: a line or two for each sentence; on a first-round page each beside its icon.
+func _make_lines() -> VBoxContainer:
 	var icons := Clips.line_icons(id)
-	var box: Container = VBoxContainer.new() if icons.is_empty() else GridContainer.new()
-	if icons.is_empty():
-		box.add_theme_constant_override("separation", roundi(8 * k))
-		box.custom_minimum_size.y = 104 * k
-	else:
-		box.columns = 2
-		box.add_theme_constant_override("h_separation", roundi(20 * k))
-		box.add_theme_constant_override("v_separation", roundi(10 * k))
+	var box := Kit.col(30.0 if icons.is_empty() else 20.0)
 	var said := Clips.lines(id)
 	for i in said.size():
-		var w := _label(said[i], 22 if icons.is_empty() else 17)
-		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		w.add_theme_constant_override("line_spacing", roundi((3 if icons.is_empty() else 1) * k))
+		var w := Kit.label(said[i], 36.0 if icons.is_empty() else 33.0, Kit.CREAM, true)
+		w.name = "Line%d" % i
+		w.add_theme_constant_override("line_spacing", roundi(Kit.r(5.0 if icons.is_empty() else 2.0)))
 		_words.append(w)
 		if icons.is_empty():
-			w.custom_minimum_size.x = CLIP.x * k
 			box.add_child(w)
 			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", roundi(10 * k))
+		var row := Kit.row(18)
 		var icon := Clips.icon(icons[i])
-		icon.custom_minimum_size = Vector2(54, 54) * k
+		icon.custom_minimum_size = Vector2(Kit.r(76), Kit.r(76))
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(icon)
-		w.custom_minimum_size = Vector2((CLIP.x - 20.0) / 2.0 - 64.0, 66) * k
-		w.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(w)
+		w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(Kit.fill(w))
 		box.add_child(row)
 	return box
 
 
-# The last card: its one sentence, and nothing else.
-func _make_rest() -> Control:
-	var w := _label(Clips.lines(id)[0], 38)
-	w.add_theme_font_override("font", TitleArt.logo_font())
-	w.add_theme_color_override("font_color", _color())
-	w.custom_minimum_size = Vector2(CLIP.x, TALL - SIDE * 2.0) * k
-	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	w.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.append(w)
-	return w
+# The keys, each with what it does, and under them when it works again or how long it lasts.
+func _make_keys() -> Control:
+	var box := Kit.col(14)
+	var notes := Array(Clips.when(id).split("\n", false))
+	if Clips.is_round(id):
+		var line := HFlowContainer.new()
+		line.add_theme_constant_override("h_separation", roundi(Kit.r(34)))
+		line.add_theme_constant_override("v_separation", roundi(Kit.r(14)))
+		for what in Clips.first_keys(id):
+			line.add_child(_make_key(what[0], what[1]))
+		box.add_child(line)
+	elif Clips.is_skill(id):
+		var how: String = ", " + Clips.CLIPS[id]["when"] if Clips.CLIPS[id].has("when") else ""
+		if how != "":
+			notes.pop_front()   # (it stands beside the key)
+		if slot != 0:
+			box.add_child(_make_key("skill", ["your first skill", "your second skill"][slot - 1] + how))
+		else:                   # (not picked: it can go on either key)
+			box.add_child(_make_key("skill", "as your first skill" + how))
+			box.add_child(_make_key("other", "as your second" + how))
+	if not notes.is_empty():
+		var says := ". ".join(notes.map(func(n: String): return n.left(1).to_upper() + n.substr(1))) + "."
+		var l := Kit.label(says, 26.0, Kit.DIM, true)
+		l.name = "Notes"
+		box.add_child(l)
+	return box
+
+
+func _make_key(key: String, does: String) -> Control:
+	var row := Kit.row(12)
+	var cap: PanelContainer = load("res://scripts/menu_frame.gd").key(key_text(key))
+	cap.name = "Key_" + key
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(cap)
+	_caps[key] = {"box": cap.get_theme_stylebox("panel"), "word": cap.get_child(0), "mark": {}, "down": 0.0}
+	var l := Kit.label(does, 28.0)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	return row
 
 
 func _exit_tree() -> void:
@@ -180,8 +159,10 @@ static func clip_view(px: Vector2i) -> SubViewport:
 # The live clip, with the keys, the height mark and the rest drawn over it at the screen's own sharpness.
 func _make_clip() -> Control:
 	var frame := Control.new()
+	frame.name = "Clip"
 	frame.custom_minimum_size = CLIP * k
 	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# (as many pixels as it covers, up to as many as a round has on such a screen)
 	var px := clampf(k * get_viewport().get_screen_transform().get_scale().x, 0.8, ([720.0, 900.0, 1080.0][clampi(Graphics.quality, 0, 2)]) / CLIP.y)
 	view = clip_view(Vector2i((CLIP * px).round()))
@@ -195,96 +176,36 @@ func _make_clip() -> Control:
 	var pic := TextureRect.new()
 	pic.texture = view.get_texture()
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(pic)
 	_over = Overlay.new()
 	_over.card = self
-	_over.size = CLIP            # (it draws in the card's own units, whatever k is)
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.size = CLIP            # (it draws in the clip's own units, whatever k is)
 	_over.scale = Vector2.ONE * k
 	frame.add_child(_over)
 	return frame
 
 
-func _make_heading() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(14 * k))
-	var icon := Clips.icon(id)
-	icon.custom_minimum_size = Vector2(58, 58) * k
-	row.add_child(icon)
-	var title := _label(Clips.label(id), 42)
-	title.add_theme_font_override("font", TitleArt.logo_font())
-	title.add_theme_color_override("font_color", _color())
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(title)
-	return row
+# ---------------------------------------------------------------- what the page's buttons do
+
+func set_voice(on: bool) -> void:
+	voice_on = on
+	_hush()
 
 
-# The key, when it works, and the two buttons. (A first round: the keys to begin with.)
-func _make_foot() -> Control:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 50 * k
-	row.add_theme_constant_override("separation", roundi(12 * k))
-	if Clips.is_round(id):
-		row.add_theme_constant_override("separation", roundi(8 * k))
-		for what in Clips.first_keys(id):
-			row.add_child(_make_cap(what[0], 36))
-			var does := _label(what[1], 16)
-			does.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(does)
-			row.add_child(_gap(4))
-	elif Clips.is_skill(id):
-		row.add_child(_make_cap("skill", 50 if slot > 0 else 40))
-		if slot == 0:            # (not picked: it can go on either key)
-			var either := _label("or", 17)
-			either.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(either)
-			row.add_child(_make_cap("other", 40))
-	if Clips.when(id) != "":
-		var when := _label(Clips.when(id), 17)
-		when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(when)
-	var rest := _gap(0)
-	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(rest)
-	_voice_button = _button("", 116, func():
-		voice_on = not voice_on
-		_hush()
-		_show_voice()
-		voice_switched.emit(voice_on))
-	_voice_button.visible = voice != null
-	row.add_child(_voice_button)
-	row.add_child(_button("Again", 86, func():
-		_hush()
-		stage.restart()))
-	_show_voice()
-	return row
+# The clip, and the voice, from the start.
+func again() -> void:
+	_hush()
+	if stage != null and stage.ready_to_play:
+		stage.restart()
 
 
-func _gap(wide: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size.x = wide * k
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
-
-
-func _make_cap(key: String, high: float) -> KeyCap:
-	var cap := KeyCap.new()
-	cap.text = key_text(key)
-	cap.high = high * k
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_caps[key] = cap
-	return cap
-
-
-func _button(text: String, wide: float, does: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(wide, 42) * k
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(does)
-	return b
+# Still, and silent: something else covers it.
+func stop() -> void:
+	_speaker.stop()
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 # Quiet, and ready to be read from the start again.
@@ -294,11 +215,7 @@ func _hush() -> void:
 	_speaker.stop()
 
 
-func _show_voice() -> void:
-	_voice_button.text = "Voice: on" if voice_on else "Voice: off"
-
-
-# What stands on a key of the clip's: "skill" is this card's own, "other" the other skill's; else an action's (keybinds.gd).
+# What stands on a key of the clip's: "skill" is this lesson's own, "other" the other skill's; else an action's (keybinds.gd).
 func key_text(key: String) -> String:
 	if key == "skill" or key == "other":
 		var mine := maxi(slot, 1)
@@ -308,7 +225,7 @@ func key_text(key: String) -> String:
 
 func _on_pressed(key: String, mark: Dictionary) -> void:
 	if _caps.has(key):
-		_caps[key].mark = mark
+		_caps[key]["mark"] = mark
 
 
 func _process(delta: float) -> void:
@@ -332,8 +249,16 @@ func _process(delta: float) -> void:
 		if _said >= 0.0 and i < line_at.size():
 			var from: float = line_at[i]
 			var to: float = line_at[i + 1] if i + 1 < line_at.size() else INF
-			lit = 1.0 if _said >= from and _said < to else 0.5
+			lit = 1.0 if _said >= from and _said < to else 0.6
 		_words[i].modulate.a = move_toward(_words[i].modulate.a, lit, delta * 4.0)
+	for c in _caps.values():     # a key goes down, and gold, as the clip presses it
+		var m: Dictionary = c["mark"]
+		var is_down: bool = not m.is_empty() and m in stage.marks and m.get("down", true) and (m["held"] or stage.t < m["from"] + 0.3)
+		var to := move_toward(c["down"], 1.0 if is_down else 0.0, delta * 12.0)
+		if to != c["down"]:
+			c["down"] = to
+			(c["box"] as StyleBoxFlat).bg_color = Color(0.1, 0.07, 0.15, 0.9).lerp(Kit.GOLD, to)
+			c["word"].add_theme_color_override("font_color", Kit.CREAM.lerp(Kit.BROWN, to))
 
 
 # ---------------------------------------------------------------- drawn over the clip
@@ -361,40 +286,13 @@ static func draw_key(on: CanvasItem, at: Vector2, text: String, h: float, down :
 	return w
 
 
-class KeyCap extends Control:
-	var text := "Q"
-	var high := 50.0
-	var mark := {}               # the clip's press it goes down with
-	var _down := 0.0
-
-	func _ready() -> void:
-		custom_minimum_size = Vector2(maxf(TitleArt.ui_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(1, int(high * 0.5))).x + high * 0.7, high), high)
-
-	func _process(delta: float) -> void:
-		var stage: Node3D = find_parent_stage()
-		var is_down: bool = not mark.is_empty() and mark in stage.marks and mark.get("down", true) and (mark["held"] or stage.t < mark["from"] + 0.3)
-		var was := _down
-		_down = move_toward(_down, 1.0 if is_down else 0.0, delta * 12.0)
-		if _down != was:
-			queue_redraw()
-
-	func find_parent_stage() -> Node3D:
-		var n := get_parent()
-		while n != null and not "stage" in n:
-			n = n.get_parent()
-		return n.stage
-
-	func _draw() -> void:
-		load("res://scripts/tutorial_card.gd").draw_key(self, Vector2.ZERO, text, high, _down)
-
-
 # The stage's marks (tutorial_stage.gd), drawn over its picture.
 class Overlay extends Control:
 	const GOLD := Color(1.0, 0.83, 0.38)
 	const RED := Color(1.0, 0.36, 0.28)
 	const BARS := {"hatred": Color(1.0, 0.22, 0.13), "blessing": Color(1.0, 0.85, 0.35), "health": Color(0.4, 0.92, 0.4),
 			"breath": Color(0.5, 0.85, 1.0)}
-	var card: Control
+	var card: Node
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
