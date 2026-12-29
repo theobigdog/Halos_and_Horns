@@ -78,6 +78,7 @@ host_sets 95 30
 hot_tub 16 24
 household 228 7
 hud_relics 51 15
+information 35 25
 instruments 21 17
 jingle 53 15
 jingle_seen 82 51
@@ -88,7 +89,7 @@ light_solids 33 34
 lobby_floor 35 38
 lobby_ready 75 47
 locks 51 16
-lore 33 16
+lore 42 24
 low_ceiling 43 32
 map_cost 36 51
 map_deal 14 10
@@ -196,7 +197,7 @@ toys 50 5
 tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
-tutorial 46 29
+tutorial 59 40
 twin_props 138 9
 twin_props_net.sh 117 176
 twin_props_net.sh:relay 117 183
