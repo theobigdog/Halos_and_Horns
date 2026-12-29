@@ -83,7 +83,13 @@ func _mail() -> void:
 		paths.get_or_add("their own screen", []).append([tick / 60.0, player.global_position - Vector3(0, 0, MINE)])
 
 
+# Back to the start for the next go. (The host first, with nothing of the last go under way any more: hearing of them there while it still had them behind
+# the wall, it refused that and put them back behind it.)
 func _put(as_type: String, at: Vector3) -> void:
+	in_box.clear()
+	out_box.clear()
+	wire.sent.clear()
+	host._place(host.peers[PLAYER], at + Vector3(0, 0, HOSTS - MINE))
 	if as_type != "":
 		await hide_as(as_type, at)
 	else:
@@ -100,6 +106,9 @@ func _put(as_type: String, at: Vector3) -> void:
 	rec["hatred"] = 100.0
 	player.skill_lock = 0.0
 	await create_timer(0.8).timeout
+	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > 0.3:
+		check(false, "they stand at the start (%.2f m from it)" % player.global_position.distance_to(at))
+	put_back = 0   # (from here on it counts)
 
 
 # One orb goes off 3 m from them. How do they go, on every screen?
@@ -182,10 +191,10 @@ func _dragged(as_type: String, runs: bool, line_s: float, picture: int) -> void:
 func _under_a_deck() -> void:
 	print("\nunder a deck %.1f m up" % UNDER)
 	for as_type: String in ["crate", ""]:
-		for up: float in [0.5, 1.6, 2.4]:
+		for up: float in [0.5, 1.6, 2.4, UNDER + 0.8]:   # (the last: up on the deck)
 			await _pull(as_type, false, 0.065, 1, Vector3(DECK - 18.0, up, 0), Vector3(DECK - 20.0, 0, 0))
 			var h := _how(paths["their own screen"], Vector3(DECK - 18.0, 0, 0))
-			check(h[4] < 0.5, "%s, the orb %.1f m up: they stay on the floor (%.1f m up at most, %.1f m/s)" % ["as a crate" if as_type != "" else "in their own body", up, h[4], h[0]])
+			check(h[4] < 0.5 and put_back == 0, "%s, the orb %.1f m up: they stay on the floor (%.1f m up at most, %.1f m/s, put back %d times)" % ["as a crate" if as_type != "" else "in their own body", up, h[4], h[0], put_back])
 
 
 # Nothing else holds them up there: they fly up against it, change what they look like (into something taller, too), and let go. Down they come.
@@ -261,16 +270,15 @@ func _punched_under_a_board() -> void:
 	await frames(5)
 
 
-# Their game stands still in the middle of it, for longer than the host lets a push last, too; on open ground, with a wall in between, and with crates.
-# Nobody is put back for it, and in the end the host has them where they are.
+# Their game stands still in the middle of it, for longer than the host lets a push last, too; on open ground, with a wall in between, with crates, and
+# up a ledge that the orb lies on. Nobody is put back for it, the host has them where they are in the end, and nobody gets through the wall, on any screen.
 func _while_their_game_stands_still() -> void:
-	for between: String in ["open ground", "a wall in between", "crates in between"]:
-		var there := _solids(Vector3(1.6, 1.0, 0), Vector3(0.3, 2.0, 3.0)) if between == "a wall in between" else []
+	for between: String in ["open ground", "a wall in between", "crates in between", "up on a ledge"]:
+		var there := _solids(Vector3(1.6, 1.0, 0), Vector3(0.3, 2.0, 3.0)) if between == "a wall in between" else _solids(Vector3(3.0, 0.5, 0), Vector3(2.0, 1.0, 3.0)) if between == "up on a ledge" else []
 		for as_type: String in ["crate", ""]:
 			for nap: float in [0.0, 0.7, 2.0]:
 				if between == "crates in between":
 					there = [real("crate", Vector3(1.7, 0, MINE)), real("crate", Vector3(1.7, 0, HOSTS))]
-				put_back = 0
 				var falls_asleep := func() -> void:
 					await create_timer(0.8 + 0.7).timeout   # (_put takes the first 0.8 s)
 					if nap <= 0.0:
@@ -281,11 +289,18 @@ func _while_their_game_stands_still() -> void:
 					player.set_physics_process(true)
 					asleep = false
 				falls_asleep.call()
-				await _pull(as_type, false, 0.065, 1)
+				await _pull(as_type, false, 0.065, 1, Vector3(3, 1.5 if between == "up on a ledge" else 0.5, 0))
 				var rec: Dictionary = host.peers[PLAYER]
 				var apart: float = (rec["pos"] - player.global_position - Vector3(0, 0, HOSTS - MINE)).length()
-				check(put_back == 0 and apart < 0.5, "%s, %s, their game stands still for %.1f s: put back %d times, the host has them %.2f m from where they are" % [
-						between, "as a crate" if as_type != "" else "in their own body", nap, put_back, apart])
+				var far := 0.0
+				var high := 0.0
+				for screen: String in paths:
+					if screen != "a real prop":
+						for w: Array in paths[screen]:
+							far = maxf(far, w[1].x)
+							high = maxf(high, w[1].y)
+				check(put_back == 0 and apart < 0.5 and (between != "a wall in between" or far < 1.45), "%s, %s, their game stands still for %.1f s: put back %d times, the host has them %.2f m from where they are (they got %.2f m on, %.2f m up)" % [
+						between, "as a crate" if as_type != "" else "in their own body", nap, put_back, apart, far, high])
 				if between == "crates in between":
 					for c: Node in there:
 						if is_instance_valid(c):
