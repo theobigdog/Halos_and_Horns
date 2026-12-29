@@ -496,15 +496,9 @@ func _help() -> void:
 	await frames(2)
 	check(main.menus.overflow() == "", "...all of which fits (%s)" % main.menus.overflow())
 	u._show("idle", "")
-	check((main.menus.button("What's new") != null) == main.menus.pages.has("news"), "What's new is there when there is such a page")
-	if not main.menus.pages.has("news"):
-		main.menus.pages["news"] = {"title": "News", "make": func(_ui, _arg): pass}
-		s.refresh()
-		check(main.menus.press("What's new") and main.menus.at("news"), "...and goes there")
-		await press(KEY_ESCAPE)
-		check(main.menus.at("settings") and s.page == "help", "...and back")
-		main.menus.pages.erase("news")
-		s.refresh()
+	check(main.menus.press("What's new") and main.menus.at("news"), "What's new goes to the News")
+	await press(KEY_ESCAPE)
+	check(main.menus.at("settings") and s.page == "help", "...and back")
 	check(main.menus.press("Make one") and main.menus.at("report"), "a report is made from here")
 	await press(KEY_ESCAPE)
 	check(main.menus.at("settings") and s.page == "help", "...Esc: back to this page")

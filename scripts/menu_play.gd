@@ -119,8 +119,10 @@ func _join(ui: Control, _arg) -> void:
 	p.minimum_size_changed.connect(func(): p.size = Vector2(Kit.r(1000), 0.0))
 	m.live.append(func():
 		port.visible = not codes_only and main.join_address.strip_edges() != "" and main.RelayProtocol.normalize_code(main.join_address.strip_edges()) == "")
-	typed.grab_focus.call_deferred()
-	typed.select_all.call_deferred()
+	(func():
+		if is_instance_valid(typed) and typed.is_inside_tree():   # (one may be gone again already)
+			typed.grab_focus()
+			typed.select_all()).call_deferred()
 
 
 func _create(ui: Control, _arg) -> void:
