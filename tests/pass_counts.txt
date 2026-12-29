@@ -10,13 +10,13 @@ boat 29 17
 body_pack 11 24
 body_rest 6 24
 boot 46 18
-box27 269 36
+box27 270 36
 breath 23 4
 bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 7 55
-builtin_maps 996 232
+builtin_maps 1000 232
 by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
