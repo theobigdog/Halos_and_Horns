@@ -258,6 +258,47 @@ func _run() -> void:
 	check(absf(p._dist_on - 3.5) < 0.003 and at_home() and not p._reset.visible, "...at the shrine to its own distance")
 	p.queue_free()
 
+	# the lobby's figures: room around their place for wings that stretch, and as large as without it
+	var lobby = load("res://scripts/menu_lobby.gd")
+	var place := Control.new()
+	get_root().add_child(place)
+	for e in [["angel", "Rowan"], ["angel", "Veiled Warden"], ["angel", "Pegasus Maiden"], ["demon", "Prismatic Fiend"], ["demon", "The Oddest Cadet"]]:
+		p = Wardrobe.Preview.new()
+		p.set_distance(3.45)   # (menu_lobby.gd _stand_in)
+		place.size = Vector2(412, 470)
+		place.add_child(p)
+		p.size = place.size
+		await wear(outfit("TallKnightAmari"))
+		var plain: float = on_screen(Vector3(0, 1.7, 0)).distance_to(on_screen(Vector3.ZERO)) / place.size.y
+		p.lie_on(place, lobby.WINGS)
+		var set_: Array = Characters.matching_sets(e[0]).filter(func(s): return s[0] == e[1])[0]
+		p.show_outfit(e[0], set_[1])
+		for i in 5:
+			await process_frame
+		var wings = p.model.get("_wm")
+		wings._event = "stretch"
+		wings._event_t = 0.0
+		wings._event_len = 2.4
+		wings._event_side = 0
+		wings._event_in = 1000.0
+		var reach := Rect2(on_screen(Vector3(0, 1, 0)), Vector2.ZERO)
+		var end := Time.get_ticks_msec() + 2600
+		while Time.get_ticks_msec() < end:
+			await process_frame
+			p._points_of = 0
+			for q in p._find_points():
+				reach = reach.expand(on_screen(q))
+		check(Rect2(Vector2.ZERO, p.size).encloses(reach) and not Rect2(-p.position, place.size).encloses(reach), "the lobby's %s stretches past its place (%s), and nothing of it is cut off (%s in %s)" % [e[1], place.size, Rect2i(reach), p.size])
+		for small in [Vector2(275, 313), Vector2(412, 470)]:
+			place.size = small
+			await process_frame
+			var tall: float = on_screen(Vector3(0, 1.7, 0)).distance_to(on_screen(Vector3.ZERO)) / small.y
+			check(absf(tall - plain) < 0.005 and (p.position + p.size * 0.5).distance_to(small * 0.5) < 1.0 and not p._has_point(-p.position - Vector2(3, 3)) and p._has_point(-p.position + Vector2(3, 3)) and not p._has_point(small - p.position + Vector2(3, 3)),
+					"...in %s: as large as without the room (%.3f of the place's height, %.3f), in its middle, and only the place takes the mouse" % [small, tall, plain])
+		p.queue_free()
+	place.queue_free()
+	await process_frame
+
 	# the real thing: the Wardrobe open, the mouse over its preview
 	var w = Wardrobe.new()
 	get_root().size = Vector2i(1600, 900)

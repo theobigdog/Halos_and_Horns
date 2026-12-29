@@ -959,6 +959,7 @@ class Preview extends SubViewportContainer:
 	# reach past it.
 	const COLUMN := 0.42
 	const ROOM := 0.12                  # ...and this far outside it
+	const FOV := 38.0
 	var model: Node3D
 	var _next: Node3D       # the look being built to replace it
 	var _view: SubViewport
@@ -984,6 +985,7 @@ class Preview extends SubViewportContainer:
 	var _points_of := 0     # ...of this model...
 	var _top := 1.78        # ...and how high the middle of it goes: a head, a hat, horns
 	var _look_again := 0    # frames until a new body is checked for being where we're looking
+	var _beyond := Vector2.ONE   # how much larger than its place the picture is (lie_on)
 	var _reset: Button      # "Reset view", there while the view is any other
 
 	func _init() -> void:
@@ -1011,7 +1013,7 @@ class Preview extends SubViewportContainer:
 		sun.rotation_degrees = Vector3(-35, -30, 0)
 		_view.add_child(sun)
 		_cam = Camera3D.new()
-		_cam.fov = 38.0
+		_cam.fov = FOV
 		_view.add_child(_cam)
 		_stand = TextureRect.new()
 		_stand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1099,9 +1101,34 @@ class Preview extends SubViewportContainer:
 		if vs.y < 2.0:
 			return
 		var mid := Vector3(0, 1.0, 0)
-		var h := vs.y * clampf(0.8 * 4.1 / maxf(-(_cam.transform.affine_inverse() * mid).z, 0.1), 0.3, 6.0)
+		var h := vs.y / _beyond.y * clampf(0.8 * 4.1 / maxf(-(_cam.transform.affine_inverse() * mid).z, 0.1), 0.3, 6.0)
 		_stand.size = Vector2(h * 0.8, h)
 		_stand.position = (_cam.unproject_position(mid) if _cam.is_inside_tree() else vs * 0.5) - _stand.size * 0.5
+
+	# On this control, with room around it: wings that stretch now and then reach far out of the place a figure stands in, and were cut off
+	# at its edge. The picture is `far` halves of the place's height wide to each side and high up and down; the figure stays as large as
+	# it is with `far` 1. Only the place itself can be dragged. (Draw what is to stand before the wings after it.)
+	func lie_on(place: Control, far: Vector2) -> void:
+		if get_parent() != null:
+			get_parent().remove_child(self)
+		place.add_child(self)
+		set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV) * 0.5) * far.y))
+		var lay := func():
+			if get_parent() != place or place.size.x < 1.0 or place.size.y < 1.0:
+				return
+			size = far * place.size.y
+			position = (place.size - size) * 0.5
+			_beyond = size / place.size
+			_reset.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 0)
+			_reset.position += position - Vector2(6, 6)
+			if _stand.visible:
+				_place_stand()
+		place.resized.connect(lay)
+		lay.call()
+
+	func _has_point(at: Vector2) -> bool:
+		return Rect2(size * (Vector2.ONE - Vector2.ONE / _beyond) * 0.5, size / _beyond).has_point(at)
 
 	# How far the camera stands for the whole body (the wheel still zooms from there).
 	func set_distance(d: float) -> void:

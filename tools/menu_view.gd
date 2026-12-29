@@ -81,7 +81,7 @@ func _go() -> void:
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
 		if what == "loading":
 			_loading.queue_free()
@@ -137,7 +137,7 @@ func _house() -> void:
 
 func _menu() -> void:
 	if main.net != null:
-		main._show_menu("", [["main", null]])
+		main._show_menu("", [["main", "main_says", null]])
 	main.menus._shut_all()
 	main.my_name = "Ada"
 	if main.menus.base != "main" or main.mode != "menu":
@@ -229,6 +229,9 @@ func _show(what: String, names: Array) -> void:
 			while Time.get_ticks_msec() - t < 40000 and _loading._dawn < 0.999:
 				await process_frame
 		"main": _menu()
+		"main_says":   # (a short message there)
+			_menu()
+			main.menus.say("Room code copied. Send it to a friend.", 60.0)
 		"main_heaven", "main_hell": _menu(); main.menus._lamp("L" if what == "main_heaven" else "R")
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)
 		"wardrobe", "wardrobe_demon", "wardrobe_more": _wardrobe("demon" if what == "wardrobe_demon" else "angel", what == "wardrobe_more")
@@ -278,6 +281,20 @@ func _show(what: String, names: Array) -> void:
 			main.updater.changed.emit()
 		"lobby_host": _room(true, names)
 		"lobby_guest": _room(false, names)
+		"lobby_wings":   # (the widest wings there are, in the middle of a stretch)
+			for e in [["angel", "Rowan"], ["demon", "Prismatic Fiend"]]:
+				main.outfits[e[0]] = main.Characters.clean_outfit(main.Characters.matching_sets(e[0]).filter(func(s): return s[0] == e[1])[0][1], e[0])
+			_room(true, names)
+			var its: Dictionary = main.menu_pages["lobby"]._figures
+			var t := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t < 90000 and its.values().any(func(f): return not is_instance_valid(f.model) or str(f.model.get("pending")) != "" or f.model.get("_wm") == null):
+				await process_frame
+			for f in its.values():
+				var wings = f.model.get("_wm")
+				wings._event = "stretch"
+				wings._event_side = 0
+				wings._event_len = 1000.0   # (it holds there)
+				wings._event_t = 460.0
 		"lobby_built", "lobby_guest_by":   # (a room opened for building; and whose map it is)
 			_room(what == "lobby_built", names)
 			main._to_build = what == "lobby_built"

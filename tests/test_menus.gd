@@ -52,6 +52,7 @@ func _go() -> void:
 	await _nothing_behind()
 	await _short_words()
 	await _the_foot()
+	await _in_nobodys_way()
 	await _fails_at_once()
 	await _made_by()
 	await _password()
@@ -271,6 +272,7 @@ func _the_foot() -> void:
 		var left: float = strip.left
 		check(line.visible and not strip.visible and not pill.intersects(count) and m.get_global_rect().encloses(pill) and m.get_global_rect().encloses(count) and count.size.y > 10.0,
 				"...on another page the countdown is at the foot, the message above it, and no strip (%s, %s)" % [pill, count])
+		check(under(pill).is_empty() and m._title.modulate.a < 0.1, "...and not on the host's switches: in the title's place (%s)" % [under(pill)])
 		m._pill_left = 0.0
 		main.online_next_round(0, 0.0, [], 0)
 		await frames(4)
@@ -299,6 +301,64 @@ func _the_foot() -> void:
 
 
 # ---------------------------------------------------------------- a way in that fails at once
+
+# What can be clicked under this (a hair at its edge doesn't count).
+func under(what: Rect2) -> Array:
+	var out := []
+	for c: Control in m.find_children("*", "Control", true, false):
+		if not (c is BaseButton or c is LineEdit or c is Slider) or not c.is_visible_in_tree() or c.is_queued_for_deletion():
+			continue
+		var at: Rect2 = (c.get_meta("half") if c.has_meta("half") else c).get_global_rect()
+		var p := c.get_parent()
+		while p != m:
+			if p is ScrollContainer:
+				at = at.intersection(p.get_global_rect()) if at.intersects(p.get_global_rect()) else Rect2()
+			p = p.get_parent()
+		if at.has_area() and at.intersects(what.grow(-m.Kit.r(6.5))):
+			out.append(c.name if not c is Button or c.text == "" else c.text)
+	return out
+
+
+# A short message lies on nothing one could want to click just then, on any page; and it doesn't jump about.
+func _in_nobodys_way() -> void:
+	for at in [[Vector2i(1920, 1080), 1.0], [Vector2i(1280, 720), 1.5]]:
+		root.size = at[0]
+		main.set_ui_scale(at[1])
+		var on := []
+		var up := []
+		home()
+		for id in ["main", "play", "join", "create", "custom", "practice", "creative", "quit", "me", "info", "lobby", "players", "esc", "esc_players"]:
+			if id == "lobby":
+				room(true, ["Ada", "Bram", "Cleo"])
+			elif id == "esc":
+				main.online_round_start(7, "demon", main.DEMON_SPAWN, "hunting", 170.0)
+				m.open("esc")
+			elif id != "main":
+				m.go(id.trim_prefix("esc_"))
+			await frames(3)
+			m.say("Room code copied. Send it to a friend.")
+			await frames(4)
+			var pill: Rect2 = m._pill.get_global_rect()
+			if id == "main" and pill.position.y < m.size.y * (0.57 if at[1] == 1.0 else 0.5):   # (title_art.gd SPLASH_LOGO, less the air under it)
+				on.append("on the logo")
+			if not under(pill).is_empty() or not m.get_global_rect().encloses(pill):
+				on.append([id, under(pill)])
+			if pill.position.y < m.size.y * 0.75:
+				up.append(id)
+			for i in 20:
+				await frames(1)
+				if m._pill.global_position.distance_to(pill.position) > 0.5:
+					on.append([id, "it moves", pill, m._pill.get_global_rect()])
+					break
+			m.say("")
+			if id in ["play", "join", "create", "custom", "practice", "creative", "quit", "me", "info"]:
+				m.back()
+				await frames(1)
+		check(on.is_empty() and "main" in up and ("players" in up or at[1] == 1.0), "%d x %d, text at %d %%: a short message lies on no button of any page %s (over the title: %s)" % [at[0].x, at[0].y, roundi(at[1] * 100.0), on, ", ".join(up)])
+		home()
+	root.size = Vector2i(1920, 1080)
+	main.set_ui_scale(1.0)
+
 
 func _fails_at_once() -> void:
 	home()

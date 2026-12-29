@@ -385,10 +385,11 @@ func _side(team: String) -> Control:
 	var hv := team == "angel"
 	var all := Kit.col(12)
 	all.name = "Side_" + team
-	all.add_child(Kit.title("If you're an angel" if hv else "If you're a demon", 40.0, "hv" if hv else "hl"))
+	var says := Kit.title("If you're an angel" if hv else "If you're a demon", 40.0, "hv" if hv else "hl")
+	says.z_index = 1   # (before the wings, when they stretch)
+	all.add_child(says)
 	var stand := Control.new()
 	stand.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stand.clip_contents = false
 	all.add_child(stand)
 	if main.shuffle_looks[team]:
 		var q := Kit.title("?", 220.0, "hv" if hv else "hl")
@@ -433,19 +434,17 @@ func _on_here(id: String) -> bool:
 
 
 # The character itself, turning when it is dragged. Kept from page to page: making a body takes a moment.
+# Standing about it stretches its wings now and then, over the panel's edge: the widest whole sets' reach (tests/test_wardrobe_view.gd).
+const WINGS := Vector2(1.3, 1.85)
+
 func _stand_in(stand: Control, team: String) -> void:
 	var f = _figures.get(team)
 	if f == null or not is_instance_valid(f):
 		f = load("res://scripts/wardrobe.gd").Preview.new()
 		f.spares = false
-		f.set_distance(3.35)
+		f.set_distance(3.45)
 		_figures[team] = f
-	if f.get_parent() != null:
-		f.get_parent().remove_child(f)
-	stand.add_child(f)
-	f.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	f.offset_left = Kit.r(-20)
-	f.offset_right = Kit.r(20)
+	f.lie_on(stand, WINGS)
 	f.show_outfit(team, main.outfits[team], main.outfit_thumbs.texture(team, main.outfits[team]))
 
 

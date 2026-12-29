@@ -4,7 +4,7 @@
 #   menus.open("main")                     what is up: "main", "lobby" or "esc" (`base`; "": nothing, one is playing)
 #   menus.go("rules")  menus.go("maps", "rot")   a page further in, with what it needs to know; menus.back() is Esc
 #   menus.ask("Leave?", "...", [["Stay"], ["Leave", func, "hl"]])   a question; menus.window(title, make) a window of any kind
-#   menus.say("Copied.")                   a short message at the foot; `said` keeps the last one
+#   menus.say("Copied.")                   a short message at the foot (over the title, where the foot has buttons); `said` keeps the last one
 # A page:
 #   menus.pages["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "shade": "page", "make": func(ui, arg)}
 #     title, sub, crumb, esc: words, or a function that gives them. make: puts the page together on `ui` (menus.body(ui) for the usual place).
@@ -37,6 +37,8 @@ var _page: Control
 var _over: Control
 var _pill: PanelContainer
 var _pill_left := 0.0
+var _pill_up := 0          # 1, 2: it stands further up, over the title: something to click lies at the foot
+var _pill_new := 0         # frames in which a new message, or a new page under it, is looked at again: the page is still being laid out
 var _tick := 0.0
 var _size := Vector2.ZERO
 var _made: Array = []      # what _page was made for
@@ -230,6 +232,7 @@ func redraw() -> void:
 	_run_live()
 	_put_back(_page, kept)
 	sync()
+	_pill_new = 5
 	changed.emit()
 
 
@@ -685,27 +688,67 @@ func say(words: String, seconds := 5.0) -> void:
 	_pill.reset_size()
 	_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, roundi(Kit.r(26)))
 	_pill_left = seconds
+	_pill_up = 0
+	_pill_new = 5
 	_at_the_foot()
+	_out_of_the_way()
 
 
 func _drop_pill() -> void:
 	if _pill != null:
 		_pill.queue_free()
 		_pill = null
+		if _title != null:
+			_title.modulate.a = 1.0
 
 
 # What lies at the foot of the screen, over the page: a short message, the countdown to the next round (next_round.gd) and the strip after a
-# round (voucher_panel.gd). The message stands above the countdown. The strip is to be seen over the lobby and over the game itself, where
-# nothing of a page lies under it; it waits while there is a message or anything else is up.
+# round (voucher_panel.gd). The message stands above the countdown, or in the title's place where that would cover something to click. The
+# strip is to be seen over the lobby and over the game itself, where nothing of a page lies under it; it waits while there is a message or
+# anything else is up.
 func _at_the_foot() -> void:
 	var counts: bool = visible and main.next_round != null and main.next_round.visible
 	if _pill != null:
 		_pill.position.y = size.y - _pill.size.y - (Kit.r(26) if not counts else Kit.r(24) + main.next_round.size.y)
+		if _pill_up > 0:   # (the main menu has no title: over Play a Game, or above the buttons at the sides too when it is a long one)
+			_pill.position.y = maxf(Kit.r(140) - _pill.size.y * 0.5, Kit.r(94)) if _title != null else Kit.r(high() - (359.0 if _pill_up == 1 else 440.0)) - _pill.size.y
+		if _title != null:
+			_title.modulate.a = 1.0 - _pill.modulate.a if _pill_up > 0 else 1.0
 	var view := get_viewport()
 	var strip = view.get_meta("award_strip") if view.has_meta("award_strip") else null
 	if strip != null and is_instance_valid(strip):
 		strip.visible = _pill == null and not counts and (base == "" and main.mode != "editor"
 				or at("lobby") and windows.is_empty() and (main.vote_screen == null or not main.vote_screen.visible))
+
+
+# Is there anything to click under the message? Then it stands elsewhere, and stays there as long as nothing to click comes to lie under it.
+func _out_of_the_way() -> void:
+	if _pill == null or base == "" or not _on_something():
+		return
+	for at in [1, 2, 0]:   # (0: it is no better up there, with a high window)
+		_pill_up = at
+		_at_the_foot()
+		if not _on_something():
+			return
+
+
+func _on_something() -> bool:
+	var there := _pill.get_global_rect().grow(-Kit.r(6))
+	var on: Node = windows[-1]["node"] if not windows.is_empty() else _page
+	if on == null:
+		return false
+	for c: Control in on.find_children("*", "Control", true, false):
+		if not (c is BaseButton or c is LineEdit or c is Slider) or not c.is_visible_in_tree() or c.is_queued_for_deletion():
+			continue
+		var at: Rect2 = (c.get_meta("half") if c.has_meta("half") else c).get_global_rect()   # (a half of the screen: its writing)
+		var p := c.get_parent()
+		while p != on and at.has_area():
+			if p is ScrollContainer:
+				at = at.intersection(p.get_global_rect()) if at.intersects(p.get_global_rect()) else Rect2()
+			p = p.get_parent()
+		if at.has_area() and at.intersects(there):
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- all the time
@@ -720,10 +763,14 @@ func _process(delta: float) -> void:
 		_pill.modulate.a = clampf(_pill_left * 3.0, 0.0, 1.0)
 		if _pill_left <= 0.0:
 			_drop_pill()
+		elif _pill_new > 0:
+			_pill_new -= 1
+			_out_of_the_way()
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25
 		_run_live()
+		_out_of_the_way()
 
 
 # Something about the room changed: what stands on the page, now.
