@@ -197,6 +197,7 @@ func _play(path: String) -> void:
 	var doors := _doors()
 	check(doors[1].is_empty(), "...none of its %d doors is walled up (E would be offered there, and nothing would come of it) %s" % [doors[0], doors[1]])
 	await _shrine()
+	_old_box(path)
 	for side in ["angel", "demon"]:
 		main.role = side
 		main.start_practice()
@@ -291,6 +292,37 @@ func _shrine() -> void:
 	for side in ["angel", "demon"]:
 		var s: Vector3 = main.spawn_point(side, 0)
 		check(walk.any(func(w: Vector3) -> bool: return Vector2(w.x - s.x, w.z - s.z).length() < 0.7 and absf(w.y - s.y) < 1.0), "......there is a way to it from the %ss' start" % side)
+
+
+# The old box on a rack of Lost & Found (lost_racks.gd): one in all the maps, a part of its rack and as solid, its label in plain sight of whoever
+# walks by, and nothing to be or to take lies in it or in front of it.
+func _old_box(path: String) -> void:
+	const Racks := preload("res://scripts/lost_racks.gd")
+	var racks: Array = main.map_data["pieces"].filter(func(p: Dictionary) -> bool: return p.get("kind", "") == "lf_rack" and int(p.get("look", 0)) == Racks.BOXED)
+	if path.get_file() != "lost_and_found.json":
+		if not racks.is_empty():
+			check(false, "...the old box stands in Lost & Found and nowhere else")
+		return
+	check(racks.size() == 1 and racks[0].get("locked", false), "...one of its racks, locked, has the old box on it (%d)" % racks.size())
+	if racks.size() != 1:
+		return
+	var to := Transform3D(Basis.from_euler(MapData.vec(racks[0].get("rot", [0, 0, 0])) * PI / 180.0), MapData.vec(racks[0]["pos"]))
+	var at: Vector3 = Racks.box_at(Racks.RACK.x * MapData.vec(racks[0].get("size", [1, 1, 1])).x)
+	var box := AABB(at - Vector3(Racks.BOX.x * 0.5, 0, Racks.BOX.z * 0.5), Racks.BOX)
+	var space: PhysicsDirectSpaceState3D = main.get_viewport().find_world_3d().direct_space_state
+	var label := Vector3(at.x, at.y + 0.17, box.position.z)
+	var hidden := []
+	for far: float in [1.5, 3.0, 5.0]:   # (from the floor before it, at the eyes of a demon, of an angel, and of the camera behind one)
+		for high: float in [1.0, 1.6, 2.3]:
+			for aside: float in [-1.0, 0.0, 1.0]:
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(to * Vector3(at.x + aside, high, box.position.z - far), to * (label + Vector3.BACK * 0.02), 1))
+				if hit.is_empty() or not hit["collider"] is StaticBody3D or (to.affine_inverse() * (hit["position"] as Vector3)).distance_to(label) > 0.05:
+					hidden.append([far, high, aside])
+	check(hidden.is_empty(), "......its label is in plain sight from the floor before it, 1.5 to 5 m off %s" % [hidden])
+	var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(to * (at + Vector3.UP * 0.9), to * at, 1))
+	check(not top.is_empty() and absf(top["position"].y - (to * at).y - Racks.BOX.y) < 0.01, "......and it is solid: one stands on its lid")
+	var by: Array = main.map_data["pieces"].filter(func(p: Dictionary) -> bool: return p["type"] == "prop" and box.grow(0.3).has_point(to.affine_inverse() * MapData.vec(p["pos"])))
+	check(by.is_empty(), "......none of the map's props lies in it or right beside it %s" % [by.map(func(p: Dictionary) -> String: return p["prop"])])
 
 
 # (Dec 27: its pillars are solid.) Nothing stands in one of them.

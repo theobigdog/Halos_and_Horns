@@ -380,7 +380,7 @@ func _ready() -> void:
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
 			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "realm": "res://scripts/menu_realm.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
-			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
+			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd", "box27": "res://scripts/menu_box27.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -913,9 +913,9 @@ func open_tutorial(start := "") -> void:
 	_refresh_mouse()
 
 
-# Is a lesson, the Lore book or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
+# Is a lesson, the Lore book, Box 27 or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
 func watching() -> bool:
-	return menu_pages.has("info") and menu_pages["info"].moving() or _over_the_lands()
+	return menu_pages.has("info") and menu_pages["info"].moving() or menu_pages.has("box27") and menu_pages["box27"].box != null or _over_the_lands()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
@@ -934,6 +934,11 @@ func open_maps(how := "") -> void:
 # One of those pages is up that fly over the painting: nothing is built behind it, or it would stutter.
 func _over_the_lands() -> bool:
 	return menus != null and menus.visible and (menus.at("realm") or menus.at("land") or menus.at("surprise"))
+
+
+# Box 27, the little detective game in the Truce Hall on that map: a page of the menus too, from the main menu only (menu_box27.gd).
+func open_box27() -> void:
+	menu_pages["box27"].open()
 
 
 func pick_map(path: String) -> void:

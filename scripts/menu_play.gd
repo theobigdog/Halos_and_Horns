@@ -432,6 +432,7 @@ func _me(ui: Control, _arg) -> void:
 		quests.more.append(name_)
 		quests.more.append(Kit.label("It comes from Steam." if main.name_is_steams else "What the others see.", 24.0, Kit.DIM))
 	quests.voucher = main.menu_pages["wardrobe"].voucher
+	quests.special = main.menu_pages["wardrobe"].special
 	quests.more.append(Kit.btn("Redeem a code", main.menu_pages["wardrobe"].code))
 	if m.base != "esc":   # (not in the middle of a round)
 		quests.more.append(Kit.btn("Your inventory", m.go.bind("inventory"), "mix", false, "Everything you own, and how many of each"))

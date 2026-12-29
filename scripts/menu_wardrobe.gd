@@ -1,4 +1,4 @@
-# The Wardrobe and the Inventory on the menus' frame, a voucher's three choices and the box for a code (Dec 28). What is on them is made
+# The Wardrobe and the Inventory on the menus' frame, a voucher's three choices, a special voucher's one and the box for a code (Dec 28). What is on them is made
 # by wardrobe.gd, owned_page.gd and voucher_panel.gd; this file puts them up, opens the windows over them, and lets go of them.
 # menu_frame.gd says how a page is made.
 #   - From the main menu only: in the lobby one picks a finished outfit (menu_lobby.gd), in a round the shrine has its own screen.
@@ -10,6 +10,7 @@ extends RefCounted
 const Kit = preload("res://scripts/menu_kit.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const OwnedPage = preload("res://scripts/owned_page.gd")
+const ChoicePage = preload("res://scripts/choice_page.gd")
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")
 const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")
 const LookBackups = preload("res://scripts/look_backups.gd")
@@ -30,6 +31,7 @@ var _put_on := {}                # an item to put on as the page opens (_wear)
 var _kept := {}                  # what the Inventory shows (owned_page.gd's)
 var _picked := ""                # the voucher's choice clicked, not kept yet
 var _code_said := ""
+var _spent := Callable()         # who wants to know what a special voucher went on
 
 
 # Always there, never seen: the big figure's place while the Wardrobe is shut.
@@ -178,6 +180,7 @@ static func _day(d: String) -> String:
 func _inventory(ui: Control, _arg) -> void:
 	var page := OwnedPage.new(Vector2(minf(m.wide() - 120.0, 2040.0), m.high() - 270.0), _kept)
 	page.voucher = voucher
+	page.special = special
 	if m.base == "main":
 		page.wear = _wear
 	m.body(ui, page, 190.0, 80.0)
@@ -276,8 +279,46 @@ func _keep() -> void:
 	m.window(it["label"], _won.bind(it), 760.0)
 
 
-# It's yours.
-func _won(box: VBoxContainer, it: Dictionary) -> void:
+# The special voucher (progress.gd give_choice; Box 27's first stamp earns one): any single piece you don't own yet. With none to spend it
+# is the ordinary one. `spent` gets the id of what it went on.
+func special(spent := Callable()) -> void:
+	if Progress.choices_left() == 0:
+		voucher()
+		return
+	if m.base == "":
+		m.open("esc")
+	_spent = spent
+	m.window("Special Voucher", _special, 1700.0)
+
+
+func _special(box: VBoxContainer) -> void:
+	Unlocks.ensure_started()
+	if ChoicePage.all_owned():
+		for words in [["You already own every single piece there is. Show-off.", 30.0, Kit.GOLD], ["Your voucher keeps until there is something new to spend it on.", 26.0, Kit.CREAM]]:
+			var l := Kit.label(words[0], words[1], words[2], true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(l)
+		box.add_child(m.answers([["Fair enough"]]))
+		return
+	# (the window's own height, without its title and what is around the page: menu_frame.gd _make_window)
+	var page := ChoicePage.new(Vector2(minf(m.wide() - 160.0, 1700.0) - 26.0, m.high() - 220.0 - 38.0), _keep_special)
+	box.add_child(page)
+	box.add_child(page.foot)
+
+
+func _keep_special(id: String) -> void:
+	if not Unlocks.pick_choice(id):
+		return
+	var it := Unlocks.item(id)
+	m._drop_top()
+	_mine_changed()
+	m.window(it["label"], _won.bind(it, true), 760.0)
+	if _spent.is_valid():
+		_spent.call(id)
+
+
+# It's yours. `chosen`: by a special voucher.
+func _won(box: VBoxContainer, it: Dictionary, chosen := false) -> void:
 	var card := Kit.Btn.new()   # (a frame for its picture: the live ones need a card round them)
 	card.focus_mode = Control.FOCUS_NONE
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -296,12 +337,19 @@ func _won(box: VBoxContainer, it: Dictionary) -> void:
 	line.add_child(WardrobeTiers.pill(LootTable.tier_of(str(it["id"]))))
 	line.add_child(Kit.label("It's yours." if n == 1 else "That makes %d of them." % n, 28.0))
 	box.add_child(line)
+	var body := Unlocks.waits_for_body(it) if chosen else ""
+	if body != "":
+		var says := Kit.label("It can go on once you own a whole outfit for %s." % Characters.body_label(body), 26.0, Kit.DIM, true)
+		says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(says)
 	var can := []
-	if m.base == "main":
+	if m.base == "main" and body == "" and not m.at("box27"):   # (from the desk one doesn't leave for the Wardrobe)
 		can.append(["Wear it now", _wear.bind(it), "go"])
-	if int(Progress.data()["vouchers"]) > 0:
+	if chosen and Progress.choices_left() > 0:
+		can.append(["Another special voucher", special.bind(_spent)])
+	elif not chosen and int(Progress.data()["vouchers"]) > 0:
 		can.append(["Use the next voucher", voucher])
-	can.append(["Later" if m.base == "main" else "Done"])
+	can.append(["Lovely" if chosen and can.is_empty() else "Later" if m.base == "main" else "Done"])
 	box.add_child(m.answers(can))
 
 

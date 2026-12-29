@@ -19,6 +19,7 @@
 #
 # Vouchers (loot_table.gd): three different things by rarity tier, duplicates allowed, with a no-repeat memory and a
 # pity timer. A duplicate kept is counted ("copies"): for Steam's inventory later (tools/make_steam_itemdefs.gd).
+# A special voucher (Progress.give_choice) is one single piece the player picks from all there is (pick_choice).
 #
 # Headless runs (the tests) and the `-s` tools see everything unlocked, so nothing they check changes.
 #
@@ -49,6 +50,7 @@ const CODE_TAG := "HHV1"
 const LootTable = preload("res://scripts/loot_table.gd")
 const LookBackups = preload("res://scripts/look_backups.gd")
 const STARTERS_KEPT := 2   # starter sets per team (Ted)
+const CHOICE_KINDS := ["head", "upper", "lower", "crown", "trail"]   # what a special voucher can be spent on: one piece, never a whole body
 
 static var force_all = null          # tests and the preview tool: true / false instead of asking the run
 static var _catalogue := {}          # role -> [item, ...]  (item: {id, role, kind, value, label})
@@ -450,6 +452,59 @@ static func pick(id: String) -> bool:
 	d["offer"] = []
 	Progress.save()
 	return true
+
+
+# What a special voucher offers a team: every single piece of the catalogue (what the other vouchers deal from) that you
+# don't own yet, of any rarity. Whole bodies are three pieces in one and a color isn't a piece, so neither is in it.
+static func choice_items(role: String) -> Array:
+	ensure_started()
+	return catalogue(role).filter(_can_choose)
+
+
+static func _can_choose(it: Dictionary) -> bool:
+	return it.get("kind", "") in CHOICE_KINDS and not _owned(str(it["id"]))
+
+
+# Spends a special voucher on a piece: the piece in and the voucher out in the same save, so a crash leaves either both or
+# neither. False, and nothing changed, when there is no voucher or the piece isn't one it can be spent on.
+static func pick_choice(id: String) -> bool:
+	ensure_started()
+	var why := Progress.next_choice()
+	if why == "" or not _can_choose(item(id)):
+		return false
+	var d := Progress.data()
+	grant([id], false)
+	LootTable.remember(d["recent"], [id])
+	d["choices"][why] = id
+	Progress.save()
+	return true
+
+
+# "" when a piece could be put on today if it were yours; otherwise the body it is cut for, which the Wardrobe can't put you
+# in yet: that takes a whole outfit of yours on it (card_locked). Said before a special voucher goes on such a piece.
+static func waits_for_body(it: Dictionary) -> String:
+	var role: String = it["role"]
+	var slot: String = it["kind"]
+	if not slot in Characters.BODY_SLOTS:
+		return ""
+	var kind := Characters.body_kind(str(it["value"]))
+	var home := home_outfit(role)
+	var fits := func(body: String) -> bool: return Characters.head_fits(kind, body) if slot == "head" else Characters.piece_fits(kind, body)
+	if fits.call(Characters.worn_body(home)):
+		return ""
+	for o in Characters.options("head", role):
+		var h := str(o[0])
+		if not owns(role, "head", h) or not (Characters.body_kind(h) == "skeleton" or fits.call(Characters.body_kind(h))):
+			continue   # (looked at first: dressing up in every one of them took a sixth of a second)
+		var wear := Characters.with_body(home, "head", h, role)
+		if look_owned(wear, role) and fits.call(Characters.worn_body(wear)):
+			return ""
+	for o in Characters.options(slot, role):   # (or it is the last piece you lack of its own outfit)
+		if item_for(role, slot, o[0]) == it["id"]:
+			var whole := Characters.with_body(home, slot, str(o[0]), role)
+			if Characters.BODY_SLOTS.all(func(s): return s == slot or owns(role, s, whole[s])):
+				return ""
+	return kind
 
 
 # What the host sent, applied (the only way XP comes in): see Progress.apply_award.

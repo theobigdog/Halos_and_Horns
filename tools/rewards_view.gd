@@ -5,6 +5,9 @@
 #                  --team=demon --slot=trail --tiers=4,3  what is picked on it   --spares --keep=2  only what is over that many   --down=600  scrolled
 #        --trails  every blessing and flame, as a voucher's cards, on two sheets          --secs=3  how long they burn before the picture
 #        --quests  the Quests panel by itself
+#        --choice  what a special voucher can be spent on   --team=demon --kind=upper  which cards   --pick=3  the fourth one picked out   --keep  ...and kept
+#                  --all  with everything owned already
+#        --special  one that waits, with --quests or --owned
 #        --low     as on Low graphics                                                 --cost    ...and how long a frame takes with them
 #        --size=1600x1000
 # Nothing is read from or written to anybody's progress (a tool's run keeps it in memory).
@@ -12,6 +15,7 @@ extends SceneTree
 
 const Unlocks = preload("res://scripts/unlocks.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 
 var _args := {}
 var _vp: SubViewport
@@ -38,6 +42,7 @@ func _go() -> void:
 	bg.size = _vp.size
 	_vp.add_child(bg)
 	Unlocks.force_all = false
+	Unlocks.SaraSet.force_owned = false   # (as on anybody's PC)
 	Progress.reset_memory()
 	var d := Progress.data()
 	d["home"] = {"angel": "AngelNovice", "demon": "DemonScamp"}
@@ -46,7 +51,11 @@ func _go() -> void:
 	d["level"] = 14
 	d["xp"] = 310
 	d["offer"] = Array(str(_args.get("offer", "angel:trail:holy_fire,demon:trail:magma,demon:head:Krampus")).split(","))
-	if _args.has("quests"):
+	if _args.has("choice") or _args.has("special"):
+		Progress.give_choice("a_picture")
+	if _args.has("choice"):
+		await _choice()
+	elif _args.has("quests"):
 		var q = load("res://scripts/quest_panel.gd").new()
 		q.position = Vector2(40, 40)
 		bg.add_child(q)
@@ -124,6 +133,32 @@ func _trails() -> void:
 				grid.add_child(panel.choice_card(it))
 		await _shoot("_" + role)
 		grid.queue_free()
+
+
+func _choice() -> void:
+	var page = load("res://scripts/choice_page.gd")
+	page.team = str(_args.get("team", "angel"))
+	page.kind = str(_args.get("kind", "head"))
+	Progress.data()["all_items"] = _args.has("all")
+	var p := PanelContainer.new()   # (in the game: a window, menu_wardrobe.gd special())
+	p.add_theme_stylebox_override("panel", Kit.box("dark", 20.0, Vector2(30, 24)))
+	var rows := Kit.col(16)
+	p.add_child(rows)
+	var on = page.new(Vector2(1500, 860), func(id: String): print("kept " + id))
+	rows.add_child(on)
+	rows.add_child(on.foot)
+	_vp.add_child(p)
+	for f in 120:   # (the cards come in a few at a time)
+		await process_frame
+	if _args.has("pick"):
+		var card: Button = on._grid.get_child(int(_args["pick"]))
+		var was := Time.get_ticks_usec()
+		card.button_pressed = true
+		card.pressed.emit()
+		print("picked out in %.1f ms" % ((Time.get_ticks_usec() - was) / 1000.0))
+		if _args.has("keep"):
+			on._keep.pressed.emit()
+	await _shoot("")
 
 
 func _owned() -> void:

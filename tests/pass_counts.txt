@@ -10,6 +10,7 @@ boat 29 17
 body_pack 11 24
 body_rest 6 24
 boot 46 18
+box27 269 36
 breath 23 4
 bright_days 99 15
 brush 34 27
@@ -22,6 +23,7 @@ camera 18 7
 carried 20 100
 cheaters 265 14
 choir_colors 367 41
+choice_voucher 86 22
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274
@@ -159,7 +161,7 @@ pulled 77 286
 push_gate 103 22
 quick_presses 60 40
 quit 23 47
-realm_map 275 60
+realm_map 319 60
 relay_drop 21 78
 report 139 20
 resized 47 21

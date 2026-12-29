@@ -18,6 +18,31 @@ The characters in `assets/kaykit_characters/` are also by Kay Lousberg, CC0: **K
 Adventurers 1.0** and **KayKit: Character Pack Skeletons 1.0** (licence files next to the models). The halos,
 horns, wings and skin colours on top of them are made in code for this game.
 
+## Fonts
+
+All under the **SIL Open Font License 1.1** (the license texts are next to them in `assets/fonts`). The logo's lettering is New
+Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida; buttons and captions are Inter by The Inter Project Authors.
+The papers of Box 27, and nothing else, are written with these:
+
+- Courier Prime, by The Courier Prime Project Authors
+- Damion, by The Damion Project Authors
+- Gelasio, by The Gelasio Project Authors (Sorkin Type)
+- Gochi Hand, by Juan Pablo del Peral
+- Kalam, by Indian Type Foundry
+- La Belle Aurore, by Kimberly Geswein
+- Macondo, by John Vargas Beltrán
+- Mansalva, by The Mansalva Project Authors
+- Merienda, by The Merienda Project Authors
+- Neucha, by Jovanny Lemonad
+- Patrick Hand, by Patrick Wagesreiter
+- Rokkitt, by The Rokkit Project Authors
+- Short Stack, by Sorkin Type Co
+
+## Pictures
+
+The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard) were made with an
+AI image model (SDXL) on our own PC. None of them is a copy of anybody's work. The pictures on the maps' cards are the game itself.
+
 ## Voices
 
 The Tutorial's two narrators are nobody's real voice: they were made with an AI voice model (Qwen3-TTS VoiceDesign, by

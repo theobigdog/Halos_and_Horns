@@ -616,6 +616,7 @@ static func _realm_map(tree: SceneTree) -> void:
 	card.material = ShaderMaterial.new()
 	card.material.shader = load("res://scripts/card_frame.gd").shader()
 	view.add_child(card)
+	view.add_child(load("res://scripts/box27_light.gd").warm_node())   # (the daylight on the desk of Box 27)
 	tree.root.add_child(view)
 	for i in 4:
 		await tree.process_frame

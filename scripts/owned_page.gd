@@ -122,6 +122,7 @@ static var save_keep := Callable()   # main.gd's: writes the settings
 
 var wear := Callable()           # puts an item on (gets it); none: they can only be looked at
 var voucher := Callable()        # opens the vouchers waiting
+var special := Callable()        # ...and a special one
 var team := ""                   # "" for both
 var slot := ""                   # "" for all of them
 var tiers := []                  # the rarities asked for; none: any
@@ -455,6 +456,8 @@ func _say() -> void:
 		if wear.is_valid() and n > 0:
 			_foot.add_child(_mid(Kit.btn("Wear it", func(): wear.call(it), "mix", false, "Puts it on and goes to the Wardrobe")))
 	var many := int(Progress.data()["vouchers"])
+	if special.is_valid() and Progress.choices_left() > 0:
+		_foot.add_child(_mid(Kit.btn("Special voucher", special, "go", false, "One piece, your pick")))
 	if voucher.is_valid() and many > 0:
 		_foot.add_child(_mid(Kit.btn("%d voucher%s ready" % [many, "" if many == 1 else "s"], voucher, "go", false, "Pick one of three things, and keep it")))
 

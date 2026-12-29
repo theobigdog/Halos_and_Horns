@@ -1,7 +1,8 @@
 # Today's and this week's quests: on the page behind your name plate (menu_play.gd "me"; till Dec 28 at the left of the main menu and
 # the lobby). How many are waiting to be claimed stands on the plate, on every page. Ted, Dec 14: "Once the quest is complete, the
 # player can just click a verification button... and then they'll get whatever the reward is".
-#   - your level and its bar, and a button for the voucher a level has given you (menu_wardrobe.gd's three choices);
+#   - your level and its bar, and a button for the voucher a level has given you (menu_wardrobe.gd's three choices), and for a special
+#     one (any single piece, your pick) while it is unspent;
 #   - each quest with how far along you are; a finished one has a Claim button that pays its XP (Progress.claim, once);
 #   - quests finished on an earlier day or week and never claimed stay here to claim ("Finished earlier").
 # Nothing here can make a quest finish: only the host's awards count toward them (progress.gd's header).
@@ -14,6 +15,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const GREEN := Color(0.6, 1.0, 0.6)
 
 var voucher := Callable()         # opens the voucher waiting (menu_wardrobe.gd)
+var special := Callable()         # ...and the special one
 var more: Array[Control] = []     # (the page's own, under the level: the player's name)
 var _level: VBoxContainer
 var _list: VBoxContainer
@@ -52,7 +54,7 @@ func _process(delta: float) -> void:
 # off the clock).
 func _signature() -> String:
 	var d := Progress.data()
-	return var_to_str([int(d["level"]), int(d["xp"]), int(d["vouchers"]), Progress.quest_status(false), Progress.quest_status(true),
+	return var_to_str([int(d["level"]), int(d["xp"]), int(d["vouchers"]), Progress.choices_left(), Progress.quest_status(false), Progress.quest_status(true),
 			Progress.late_quests(), Progress.seconds_left(false) / 60, _said != "" and Time.get_ticks_msec() / 1000.0 < _said_until])
 
 
@@ -80,6 +82,13 @@ func refresh() -> void:
 		vb.name = "Voucher"
 		vb.custom_minimum_size.y = Kit.r(70)
 		_level.add_child(vb)
+	if Progress.choices_left() > 0:
+		var n := Progress.choices_left()
+		var sb := Kit.btn("Use your special voucher" if n == 1 else "Use a special voucher (%d)" % n, func(): if special.is_valid(): special.call(), "go",
+				false, "One piece, your pick")
+		sb.name = "Special"
+		sb.custom_minimum_size.y = Kit.r(70)
+		_level.add_child(sb)
 	_section("Today", "hv", Progress.seconds_left(false))
 	for q in Progress.quest_status(false):
 		_row(str(q[0]), q[1], q[2], q[3], q[4], str(q[5]), Progress.DAILY_QUEST_XP)

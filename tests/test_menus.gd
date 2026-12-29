@@ -5,6 +5,7 @@ extends SceneTree
 
 const View = preload("res://tools/menu_view.gd")   # (its room: a net that never calls anybody)
 const Characters = preload("res://scripts/characters.gd")
+const Progress = preload("res://scripts/progress.gd")
 
 var main: Node
 var m
@@ -661,7 +662,7 @@ func _two_lines() -> void:
 # Every page there is, the way the menus open it (the lobby's and the paused menu's own are walked through in _fits). Nothing more to add
 # for a new one but its name here: the check below says when one was forgotten.
 const EVERY := ["join", "create", "custom", "practice", "creative", "quit", "me", "rules", "rotation", "wardrobe", "inventory", "settings", "report", "info", "tutorials", "lesson", "lore", "news", "realm", "land", "next", "surprise"]
-const ELSEWHERE := ["main", "play", "lobby", "players", "esc", "maps", "building", "over"]   # ("maps" leads to "rotation" or the map; the last two lie under a page of another place)
+const ELSEWHERE := ["main", "play", "lobby", "players", "esc", "maps", "building", "over", "box27"]   # ("maps" leads to "rotation" or the map; "building" and "over" lie under a page of another place; the desk of Box 27 has its own ways out: test_box27.gd)
 
 func open(id: String) -> void:
 	match id:
@@ -707,6 +708,18 @@ func _fits() -> void:
 		realm.its().card("res://maps/undercroft.json")
 		await look("a map's card", bad)
 		m._shut_all()
+		realm.its().hall()
+		await look("the Truce Hall's card", bad)
+		m._shut_all()
+		Progress.give_choice("a_test")
+		for id in ["me", "inventory", "play"]:   # (each has a button for a special voucher)
+			m.jump(0)
+			m.go(id)
+			await look(id + " with a special voucher", bad)
+		main.menu_pages["wardrobe"].special()
+		await look("the special voucher", bad)
+		m._shut_all()
+		Progress.data()["choices"].erase("a_test")
 		m.jump(0)
 		m.go("custom")
 		main.room_password = "Swordfish"
