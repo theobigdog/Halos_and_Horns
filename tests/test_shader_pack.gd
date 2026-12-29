@@ -113,6 +113,9 @@ func _ours() -> void:
 	for l in FileAccess.get_file_as_string("res://export_presets.cfg").split("\n"):
 		if l.begins_with("include_filter="):
 			check("assets/shaders/*.pack" in l, "a build takes the pack along")
+	var flow := FileAccess.get_file_as_string("res://.github/workflows/release-builds.yml")
+	check("res://tools/make_shader_pack.gd" in flow and "-- " + ShaderPack.CHECK in flow, "the release workflow makes it and asks the finished game")
+	check(load("res://scripts/switches.gd").read([ShaderPack.CHECK], true).has(ShaderPack.CHECK.trim_prefix("--")), "which answers")
 	var ours := ShaderPack.read_index(ShaderPack.FILE) if FileAccess.file_exists(ShaderPack.FILE) else []
 	var n := 0
 	for b in ours:

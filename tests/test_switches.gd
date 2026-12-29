@@ -41,7 +41,7 @@ func _run() -> void:
 		var bare := Switches.read(PackedStringArray(["--" + k]), true)
 		check(bare == ({k: "true"} if k in Switches.PLAYERS else {}), "released: --%s %s" % [k, "arrives" if k in Switches.PLAYERS else "is nothing"])
 		check(Switches.read(PackedStringArray(["--%s=1" % k]), true).is_empty(), "released: --%s=1 is nothing" % k)
-	check(Switches.read(line, true) == {"steam": "true", "check-bodies": "true"}, "released: all of them at once leave the players' two")
+	check(Switches.read(line, true) == {"steam": "true", "check-bodies": "true", "check-shaders": "true"}, "released: all of them at once leave the players' three")
 	for odd: String in ["autobot", "-autobot", "----autobot", "steam", "+steam", "--", "--=", "--steam=", "--steam=127.0.0.1:27916", "--Steam"]:
 		check(Switches.read(PackedStringArray([odd]), true).is_empty(), "released: \"%s\" is nothing" % odd)
 	check(Switches.read(PackedStringArray(["+connect_lobby", "109775240000000001", "--steam"]), true) == {"steam": "true"}, "released: a Steam invite's own words don't get in the way")
