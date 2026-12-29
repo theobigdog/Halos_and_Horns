@@ -265,7 +265,7 @@ static func _built(b: Node) -> bool:
 
 
 func _menu_up() -> bool:
-	return main == null or (main.menu_panel != null and main.menu_panel.visible)
+	return main == null or main.menus == null or main.menus.shows("main")
 
 
 func _process(delta: float) -> void:

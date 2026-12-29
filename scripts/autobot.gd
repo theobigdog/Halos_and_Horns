@@ -102,7 +102,7 @@ func _voting() -> void:
 
 
 func log_line(text: String) -> void:
-	print("BOT %s: %s" % [main.name_edit.text, text])
+	print("BOT %s: %s" % [main.my_name, text])
 
 
 func _physics_process(delta: float) -> void:
@@ -173,7 +173,7 @@ func _physics_process(delta: float) -> void:
 		_was_online = true
 	elif _was_online and main.mode == "menu" and options.has("quit-after-round") and not _quitting:
 		_quitting = true
-		log_line("back at the menu before a round was over: " + main.menu_status.text.replace("\n", " "))
+		log_line("back at the menu before a round was over: " + main.menus.said.replace("\n", " "))
 		get_tree().create_timer(1.0).timeout.connect(main.close_game)
 	# Log every side switch, even one that happens as the round ends.
 	if main.mode == "online" and main.state != main.State.LOBBY and main.role != _last_role:

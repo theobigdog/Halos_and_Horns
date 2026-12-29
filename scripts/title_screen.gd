@@ -18,7 +18,6 @@ var stage: TitleStage
 var _vp: SubViewport
 var _root: Control
 var _logo: TitleArt.Logo
-var _shade: TextureRect
 var _still: TextureRect          # the splash picture, over the 3D set until that can be drawn without stopping the game
 var _on := false
 var _looks := ""                # the outfits the stage's bodies wear (rebuilt when the Wardrobe changes them)
@@ -49,21 +48,7 @@ func _ready() -> void:
 	_still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # (as the loading screen draws it)
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_still)
-	# the right side darkens behind the menu, the edges a touch everywhere
-	_shade = TextureRect.new()
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0))
-	g.set_color(1, Color(0.02, 0.0, 0.03, 0.6))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0.45, 0)
-	gt.fill_to = Vector2(1, 0)
-	_shade.texture = gt
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_shade)
+	# the edges darken a touch (what lies under a menu's writing is menu_back.gdshader's)
 	var vig := TextureRect.new()
 	var vg := Gradient.new()
 	vg.set_color(0, Color(0, 0, 0, 0))
@@ -192,25 +177,14 @@ func _set_on(on: bool) -> void:
 # the menu, and that room's middle is about where the angel stands at every shape of screen. Now its left edge starts
 # just past the angel and it grows to the right, as big as the room before the menu allows (at most
 # MAX_LOGO_H of the height: it was 0.6, and on wide screens that reached down over where the chase's demon hovers).
-# The 3D view keeps its height (Camera3D keep_aspect), so everything in the set sits at the screen's middle plus some
-# share of its HEIGHT: ANGEL_CLEAR is that share for the angel's far wing tip (title_stage.gd ANGEL_SPOT, measured on
-# renders with big wings, the Rainbow Keeper's, at the camera drift's rightmost; the art's own transparent margin adds a
-# little more). Wide screens: the logo stands over the path between the chapel and the Den, at the same place in the
-# set whatever the width. 16:9 and 16:10: it shrinks a little to fit before the menu. Only on squarer screens than that
-# (MIN_LOGO_H) does it slide back left over the angel's wing rather than get any smaller.
-const ANGEL_CLEAR := 0.27     # x share of the screen height, left of the middle
+# In the middle at the top, over the path between the chapel and the Den (Dec 28: the menu stands along the foot).
 const MAX_LOGO_H := 0.56      # shares of the screen height
-const MIN_LOGO_H := 0.46
 const LOGO_TOP := 0.015
 
 
-func _place_logo(s: Vector2, right_edge: float) -> void:
-	var left := s.x * 0.5 - ANGEL_CLEAR * s.y
-	var h := minf(s.y * MAX_LOGO_H, (right_edge - left) / TitleArt.WORDMARK_ASPECT)
-	if h < s.y * MIN_LOGO_H:
-		h = minf(s.y * MIN_LOGO_H, (right_edge - s.x * 0.03) / TitleArt.WORDMARK_ASPECT)
-		left = right_edge - h * TitleArt.WORDMARK_ASPECT
-	_logo.position = Vector2(left, s.y * LOGO_TOP)
+func _place_logo(s: Vector2) -> void:
+	var h := minf(s.y * MAX_LOGO_H, s.x * 0.5 / TitleArt.WORDMARK_ASPECT)
+	_logo.position = Vector2((s.x - h * TitleArt.WORDMARK_ASPECT) * 0.5, s.y * LOGO_TOP)
 	_logo.size = Vector2(h * TitleArt.WORDMARK_ASPECT, h)
 
 
@@ -245,17 +219,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var s := _root.size
-	var panel: Control = main.menu_panel
-	var margin := maxf(24.0, s.x * 0.04)
-	var panel_x := s.x - panel.size.x - margin
-	if panel.visible:
-		panel.position.x = panel_x
 	if main.wardrobe != null and main.wardrobe.visible:
 		_refresh_bodies.call_deferred()   # (cheap: only rebuilds when the looks changed)
-	_place_logo(s, panel_x - s.x * 0.025)
-	_logo.modulate.a = move_toward(_logo.modulate.a, 1.0 if panel.visible else 0.18, delta * 3.0)
-	# a newer version waiting: its gold button breathes
-	var ub: Control = main.update_button
-	if ub != null and ub.visible:
-		var k := 0.5 + 0.5 * sin(_t * 3.2)
-		ub.modulate = Color(1.0 + 0.12 * k, 1.0 + 0.1 * k, 1.0 + 0.05 * k)
+	_place_logo(s)
+	_logo.modulate.a = move_toward(_logo.modulate.a, 1.0 if main.menus.at("main") and main.menus.visible else 0.0, delta * 5.0)

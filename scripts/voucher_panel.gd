@@ -6,7 +6,7 @@
 #   - the Inventory (owned_page.gd): everything you own and how many of each, from the Quests panel or the Rewards one;
 #   - the code panel (the Wardrobe's "Redeem code" button: Ted, Dec 14, "change the Rewards tab of the Wardrobe to just
 #     Redeem Code"): a box for a tester's code, nothing else;
-#   - today's and this week's quests are quest_panel.gd's (left of the main menu and the lobby, with claim buttons);
+#   - today's and this week's quests are quest_panel.gd's (behind the name plate, with claim buttons);
 #   - locked Wardrobe cards stay in the list, dimmed, with a small drawn padlock; clicking one says how to get it
 #     (lock_card).
 extends PanelContainer

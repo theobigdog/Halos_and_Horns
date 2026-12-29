@@ -8,40 +8,41 @@ const SkillIcon = preload("res://scripts/hud_skill_icon.gd")
 const CELL := 64             # (shown at 32 to 36: still sharp with the interface scaled up)
 const COLUMNS := 6
 
-static var _view: SubViewport
-static var _cut := {}        # id -> its AtlasTexture
+static var _sheets := {}     # how big a cell is -> [the view it is drawn in, {id: its AtlasTexture}]
 
 
 static func ids() -> Array:
 	return SkillIcon.ANGELS + SkillIcon.DEMONS
 
 
-static func of(home: Node, id: String) -> Texture2D:
-	if not is_instance_valid(_view):
-		_draw_all(home)
-	return _cut.get(id)
+# `px`: how many pixels of the screen it will fill, for one that is shown bigger (the menus): sharp at just that size.
+static func of(home: Node, id: String, px := CELL) -> Texture2D:
+	if not _sheets.has(px) or not is_instance_valid(_sheets[px][0]):
+		_sheets[px] = _draw_all(home, px)
+	return _sheets[px][1].get(id)
 
 
-static func _draw_all(home: Node) -> void:
-	_cut.clear()
-	_view = SubViewport.new()
-	_view.name = "SkillPictures"
-	_view.transparent_bg = true
-	_view.disable_3d = true
-	_view.gui_disable_input = true
-	_view.size = Vector2i(COLUMNS * CELL, ceili(float(ids().size()) / COLUMNS) * CELL)
-	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	home.add_child(_view)
+static func _draw_all(home: Node, cell: int) -> Array:
+	var cut := {}
+	var view := SubViewport.new()
+	view.name = "SkillPictures"
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.gui_disable_input = true
+	view.size = Vector2i(COLUMNS * cell, ceili(float(ids().size()) / COLUMNS) * cell)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	home.add_child(view)
 	var n := 0
 	for id in ids():
 		var ic: SkillIcon = SkillIcon.new()
-		_view.add_child(ic)
-		var at := Vector2(n % COLUMNS, n / COLUMNS) * CELL
+		view.add_child(ic)
+		var at := Vector2(n % COLUMNS, n / COLUMNS) * cell
 		ic.position = at + Vector2.ONE
-		ic.size = Vector2(CELL - 2, CELL - 2)
+		ic.size = Vector2(cell - 2, cell - 2)
 		ic.set_skill(id)
 		var t := AtlasTexture.new()
-		t.atlas = _view.get_texture()
-		t.region = Rect2(at, Vector2(CELL, CELL))
-		_cut[id] = t
+		t.atlas = view.get_texture()
+		t.region = Rect2(at, Vector2(cell, cell))
+		cut[id] = t
 		n += 1
+	return [view, cut]

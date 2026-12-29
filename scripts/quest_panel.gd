@@ -1,13 +1,10 @@
-# Today's and this week's quests, always on show at the left of the main menu and the lobby (Ted, Dec 14: "For the
-# Dailies and Weeklies, I am of the opinion that they should always be shown on the menu screen and the Lobby screen, on
-# the left side for both. Once the quest is complete, the player can just click a verification button... and then
-# they'll get whatever the reward is").
+# Today's and this week's quests: on the page behind your name plate (menu_play.gd "me"; till Dec 28 at the left of the main menu and
+# the lobby). How many are waiting to be claimed stands on the plate, on every page. Ted, Dec 14: "Once the quest is complete, the
+# player can just click a verification button... and then they'll get whatever the reward is".
 #   - your level and its bar, and "Voucher ready" when a level has given you one (voucher_panel.gd's picker);
 #   - each quest with how far along you are; a finished one has a Claim button that pays its XP (Progress.claim, once);
 #   - quests finished on an earlier day or week and never claimed stay here to claim ("Finished earlier").
 # Nothing here can make a quest finish: only the host's awards count toward them (progress.gd's header).
-# Main menu: bottom left (the logo is top left). Lobby: top left (its chat is bottom left). Hidden whenever neither
-# panel is up, or while the lobby's Game rules editor is open over it.
 extends PanelContainer
 
 const Progress = preload("res://scripts/progress.gd")
@@ -18,10 +15,8 @@ const TitleArt = preload("res://scripts/title_art.gd")
 const GOLD := Color(1.0, 0.82, 0.38)
 const GREEN := Color(0.6, 1.0, 0.6)
 const DIM := Color(1, 1, 1, 0.55)
-const MARGIN := 16.0
 const WIDTH := 400.0
 
-var main                          # main.gd (null in a test: always shown, never moved)
 var _box: VBoxContainer
 var _sig := ""
 var _poll := 0.0
@@ -42,45 +37,16 @@ func _ready() -> void:
 	_box.custom_minimum_size.x = WIDTH
 	_box.add_theme_constant_override("separation", 6)
 	margin.add_child(_box)
-	visible = false
 	refresh()
 
 
 func _process(delta: float) -> void:
-	var want := _wanted()
-	if want != visible:
-		visible = want
-		if want:
-			_sig = ""   # (fresh as it comes up: an award may have come in meanwhile)
-	if not visible:
-		return
 	_poll -= delta
 	if _poll <= 0.0:
 		_poll = 0.5
 		var s := _signature()
 		if s != _sig:
 			refresh()
-	_place()
-
-
-func _wanted() -> bool:
-	if main == null:
-		return true
-	if main.menu_panel == null or main.lobby_panel == null:
-		return false
-	if main.rules_panel != null and main.rules_panel.visible:
-		return false
-	return main.menu_panel.visible or main.lobby_panel.visible
-
-
-func _place() -> void:
-	if main == null:
-		return
-	var vs := get_viewport_rect().size
-	if main.menu_panel.visible:
-		position = Vector2(maxf(MARGIN, vs.x * 0.03), vs.y - size.y - MARGIN)
-	else:
-		position = Vector2(MARGIN, MARGIN)
 
 
 # What the panel shows, as a string: rebuilt only when this changes (an award came in, a claim, a new day, a minute

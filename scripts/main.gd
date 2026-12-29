@@ -90,7 +90,6 @@ var _barrier: Node3D             # the map edge's shimmer (map_barrier.gd), insi
 var editor                       # Creative mode (made the first time it's opened)
 var _editor_map := {}            # the last map built in Creative (reopened next time)
 var building_online := false     # in Creative with everyone (net_game.gd's "building together")
-var _back_to_editor: Button
 var SHRINE_POS := Vector3(0, -1000, 0)   # the map's one shrine (far away if it has none)
 var BOUNCIES := []               # permanent bouncy spots
 var ONE_USE_BOUNCIES := []       # one-use bouncy spots (they come back each round)
@@ -152,7 +151,6 @@ var _auth_fires := {}        # decider: fire id -> {owner, pos, lit_at, until} (
 var _naughty_tick := 0.0
 var _cherub_check := 0.0
 var _possessions := {}       # who possesses which prop: user key -> prop index (decider only)
-var _loadout_buttons: Array = []   # [team, slot, OptionButton]
 var relics: HudRelics           # health, sprint, Hatred / Blessing, the skills and their keys
 var _hud_keys := ["", "", ""]   # the binds of skill 1, skill 2 and melee, looked up twice a second
 var _cd_whole := {}             # skill id -> how long its running cooldown was when it began
@@ -190,20 +188,8 @@ var _scroll_panels := []         # [ScrollContainer, its contents]: panels that 
 var chat_font_size := 22         # Settings: how big chat text is (each player picks their own; was 17)
 var fps_label: Label            # (Settings: "Show FPS", off by default; Ted, Nov 26)
 var _fps_tick := 0.0
-var lobby_chat: PanelContainer   # the lobby's own chat: a log and a box to type in
-var _lobby_chat_log: VBoxContainer
-var _lobby_chat_scroll: ScrollContainer
-var _lobby_chat_edit: LineEdit
+var lobby_log: Array = []        # the lobby's own: [{who, text, color}], the last 60 lines (menu_lobby.gd shows them)
 var _chat_lines := []           # [Label, seconds left on screen]
-var lobby_times: VBoxContainer   # host's round-length pickers
-var lobby_map_label: Label
-var _map_button: Button          # host: which map (its name and picture; opens the realm map)
-var _look_button: Button         # everybody else: the same, only to look
-var _menu_map: Button            # the main menu's
-var _kick_pick: OptionButton     # host: who to kick (each item knows its connection's number)
-var _kick_button: Button
-var _kick_sure := 0              # whose ban the first click was for
-var _time_pick := {}            # picker label -> chosen index
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
 var heat_rect: ColorRect         # Hellfire screen distortion
 var hold_bar: ColorRect          # "returning to demon form" progress, under the crosshair
@@ -215,8 +201,6 @@ var net: Node = null
 var game_version: String = ProjectSettings.get_setting("application/config/version", "dev")
 var game_build := 0          # the same version as one number (0.4.1 -> 401); only equal builds can play together
 var updater: Updater          # checks GitHub for a newer version (see updater.gd)
-var update_button: Button
-var update_note: Label
 var autobot: Node = null
 var round_root: Node3D
 var rng := RandomNumberGenerator.new()
@@ -247,21 +231,30 @@ var taunt_label: Label
 var hud_layer: CanvasLayer
 var _taunt_label_time := 0.0
 
-var menu_panel: PanelContainer
-var name_edit: LineEdit
-var address_edit: LineEdit
-var port_edit: LineEdit
-var menu_status: Label
-var pause_panel: PanelContainer
-var lobby_panel: PanelContainer
-var lobby_players: Label
-var lobby_info: Label
-var lobby_start: Button
-var lobby_build: Button
-var quest_panel: PanelContainer   # quest_panel.gd: today's and this week's quests, left of the main menu and the lobby
+# ---- the menus (Dec 28): the main menu, the lobby, Esc and every page behind them. menu_frame.gd holds them, main keeps what they set ----
+var menus                          # menu_frame.gd
+var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "players" (players_panel.gd)
+var players_panel                  # menu_pages["players"]: mute, report, and for the host kick, ban and lock
+var my_name := ""                  # what the others see (saved, but for one that is Steam's)
+var name_is_steams := false
+var join_address := ""             # a room code, or an address (saved)
+var join_port := str(NetGame.DEFAULT_PORT)   # ...and its port, or the one we host on (saved)
+var joining := ""                  # on the way into a room: which ("" once the host has answered)
+var host_phase := "lobby"          # what the host's game is at, as the lobby was told
+var waiting_for := 0               # host: the round was started, but so many games are still building the map
+# A host's own settings (saved under [host]).
+var hide_secs := HIDE_CHOICES[2]
+var hunt_secs := HUNT_CHOICES[2]
+var idle_secs := IDLE_CHOICES[0]
+var auto_next := true              # the next round starts by itself...
+var auto_secs: int = NetGame.NEXT_SECS   # ...after so many seconds
+var next_map_how: int = MapVote.VOTE     # MapVote.PICK, VOTE or SURPRISE
+var guests_build := false          # Creative with visitors: may they?
+var host_direct := false           # friends join by our address, not with a room code
+var password_on := false
+var password_kept := ""            # what is typed there, on or off. Never print it, never put it in a report
 var _public_ip := ""
 var _room_code := ""          # the relay room code (the host's, or the one we joined with)
-var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
 var _relay_override := ""     # --relay=HOST[:PORT]
 const SteamApi = preload("res://scripts/steam_api.gd")
@@ -284,11 +277,6 @@ var rules_custom := GameRules.standard()
 var rules_use_custom := false
 var rules_panel: Control
 var _rules_inputs := {}           # rule -> SpinBox / CheckBox
-var _rules_pick: OptionButton     # lobby: Standard / Custom
-var _rules_summary: Label
-var _switch_side: Button          # pause menu, practice / testing a map: play the other team
-var _solo_pick: OptionButton      # lobby, host alone: which team you play
-var _solo_row: HBoxContainer
 var _solo_popup: Control          # host alone: someone joined mid-round
 var _solo_label: Label
 var _solo_until := 0.0
@@ -392,18 +380,14 @@ func _ready() -> void:
 	player.melee_used.connect(_on_player_melee)
 	player.released_possessed.connect(_on_player_released)
 	await _boot_step(0.6, 0.63, "menus")
-	_build_menu()
-	_build_pause_menu()
-	_build_lobby()
-	_build_wardrobe()
-	_build_shrine_panel()
-	players_panel = load("res://scripts/players_panel.gd").new()
-	players_panel.setup(self)
-	get_viewport().size_changed.connect(_fit_panels)
 	_build_chat()
-	_build_lobby_chat()
 	next_round = NextRound.new()
 	next_round.main = self
+	menus = load("res://scripts/menu_frame.gd").new()
+	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	_build_wardrobe()
+	_build_shrine_panel()
+	get_viewport().size_changed.connect(_fit_panels)
 	hud_layer.add_child(next_round)
 	var vote_bar := preload("res://scripts/kick_vote_bar.gd").new()
 	vote_bar.main = self
@@ -436,7 +420,7 @@ func _ready() -> void:
 	_handle_command_line()
 	updater = Updater.new()
 	add_child(updater)
-	updater.changed.connect(_refresh_update_row)
+	updater.changed.connect(menu_pages["play"].update_told)
 	updater.check(game_version)
 	if loading != null:
 		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:
@@ -835,16 +819,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
 	if settings_screen != null or report_screen != null:
 		return   # (the same: settings_screen.gd)
-	if _offer != null and _offer.visible:
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
-			_answer_offer(false)
-			get_viewport().set_input_as_handled()
+	# (Esc in the menus: menu_frame.gd. These lie over them)
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
+		_close_wardrobe()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
+		_close_rules()
+		get_viewport().set_input_as_handled()
 		return
 	if mode == "editor":
 		return   # Creative handles its own keys
 	if mode == "menu":
-		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
-			_close_wardrobe()
 		return
 	if chat_edit.visible:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
@@ -861,21 +847,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and shrine_panel.visible:
 		_close_shrine()
 		return
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
-		_close_rules()
-		return
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and players_panel.panel.visible:
-		players_panel.close()
-		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
-		pause_panel.visible = not pause_panel.visible
-		# (a test round from Creative: a way back to building, offline or as the host online)
-		_back_to_editor.visible = (mode == "practice" and editor != null and editor.testing) 				or (mode == "online" and net != null and net.is_host and net.test_round)
-		_switch_side.visible = mode == "practice"
-		_players_button.visible = mode == "online"
-		_stop_round_button.visible = _can_stop_round()
-		_switch_side.text = "Switch to the %s" % ("demons" if role == "angel" else "angels")
-		_refresh_mouse()
+		if not _any_panel_open():
+			menus.open("esc")
+			get_viewport().set_input_as_handled()
 	elif mode == "practice":
 		if event.is_action_pressed("restart"):
 			start_round()
@@ -888,7 +863,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # The mouse is free whenever a menu or panel is open; otherwise it steers.
 func _any_panel_open() -> bool:
-	return menu_panel.visible or pause_panel.visible or lobby_panel.visible or (players_panel != null and players_panel.panel.visible) \
+	return menus.base != "" \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
 			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
@@ -930,6 +905,7 @@ func _tick_waiting_game() -> void:
 var mouse_hold := preload("res://scripts/mouse_hold.gd").new()   # (lets go of it while another window is in front)
 
 func _refresh_mouse() -> void:
+	menus.sync()
 	if mode == "editor":
 		player.input_enabled = false
 		if DisplayServer.get_name() != "headless":
@@ -949,8 +925,7 @@ func _refresh_mouse() -> void:
 # touches nothing of the round; when the round needs you (it begins, the shrine closes) it goes by itself.
 var tutorial: Control = null          # the screen, while it is open
 var tutorial_voice := true            # its narrator speaks (saved)
-var _offer: Control                   # the question at the very first start
-var _offer_due := false               # ...not answered yet (saved)
+var _offer_due := false               # the question at the very first start is not answered yet (saved)
 
 
 # `start`: the skill or power-up to open at ("": the first page). (Not preloaded: it would make every start longer.)
@@ -990,7 +965,6 @@ func open_lore() -> void:
 # vote (map_vote.gd on the host, vote_screen.gd shows it).
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote_screen: Control = null
-var _next_map_pick: OptionButton      # the host's setting
 
 func open_maps() -> void:
 	if tutorial != null or _map_screen != null:
@@ -1013,11 +987,29 @@ func open_maps() -> void:
 func pick_map(path: String) -> void:
 	if mode == "menu":
 		_remember_map(path)
-		change_map(path, start_practice)
+		_settings.set_value("maps", "last_name", map_name(path))
+		if menus.stack.size() > 1 and menus.stack[-1][0] != "info":   # (picked for the game one is about to begin)
+			_map_behind_menu(path)
+		else:
+			change_map(path, start_practice)
 	elif mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online:
 		_remember_map(path)
 		net.vote.picked_by_hand()
 		change_map(path)
+
+
+# The menu goes on; whoever needs the map later waits for what is left of it (_when_map_ready).
+func _map_behind_menu(path: String) -> void:
+	if path == map_path and not map_pending():
+		return
+	if _map_can_wait() or _in_slices:
+		_drop_map_later()
+		_map_later = "waiting"
+		_map_work(path)
+	else:
+		var m := MapData.load_file(path)
+		if not m.is_empty():
+			load_map(m, path)
 
 
 # What the vote or the surprise came to.
@@ -1127,33 +1119,25 @@ func maps_in_the_pot() -> Array:
 	return MapVote.pot(MapVote.clean_rotation(_settings.get_value("maps", "rotation", {})), MapData.list_maps()).map(func(e): return e["path"])
 
 
-# The buttons that say which map it is.
+# Its name. (In the menu it may still be on its way: the name is kept, so no file is read for it while the game starts.)
+func chosen_map_name() -> String:
+	return str(map_data.get("name", "?")) if not map_pending() else str(_settings.get_value("maps", "last_name", "..."))
+
+
 func _show_map_names() -> void:
-	if _map_button == null or _menu_map == null:
-		return
-	var called := str(_settings.get_value("maps", "last_name", ""))   # (kept, so no file is read for it while the game starts)
 	if not map_pending():
-		called = str(map_data.get("name", "?"))
+		var called := str(map_data.get("name", "?"))
 		if _settings_loaded and map_path != "" and str(_settings.get_value("maps", "last", "")) == map_path:   # (a host's has none)
 			_settings.set_value("maps", "last_name", called)
-	_menu_map.text = "Map" + (": " + called if called != "" else "")
-	if mode != "online":
-		return
-	_map_button.text = called
-	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
-	var notes := PackedStringArray()
-	if not map_data.get("author", "") in ["", "Halos & Horns"]:
-		notes.append("by " + map_data["author"])
-	if MapData.saved_note(map_data) != "":
-		notes.append("saved by " + MapData.saved_note(map_data))
-	_map_button.tooltip_text = "Pick another map" + ("\n%s: %s" % [called, ", ".join(notes)] if not notes.is_empty() else "")
-	if DisplayServer.get_name() != "headless":
-		load("res://scripts/realm_art.gd").thumb(map_path, func(t: Texture2D): _map_button.icon = t, called)
+	menus.refresh()
 
 
-func _next_map_picked() -> void:
-	if net and net.is_host:
-		net.set_next_map(_next_map_pick.selected)
+# The menus changed one of the host's settings: told to the room we host, and saved.
+func host_settings_changed() -> void:
+	if net != null and net.is_host:
+		net.set_next_round(auto_next, auto_secs)
+		net.set_next_map(next_map_how)
+		net.idle_limit = idle_secs
 	if _settings_loaded:
 		_save_settings()
 
@@ -1190,38 +1174,14 @@ func _tutorial_closed() -> void:
 
 # The very first start: would you like to see it? Skipping is as easy as saying yes, and it is never asked again.
 func _offer_tutorial() -> void:
-	if not _offer_due or _offer != null or mode != "menu":
+	if not _offer_due or mode != "menu" or not menus.windows.is_empty():
 		return
-	_offer = ColorRect.new()
-	_offer.color = Color(0.02, 0.0, 0.03, 0.62)
-	_offer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hud_layer.add_child(_offer)
-	var parts := _panel(440)
-	parts[0].theme = menu_panel.theme
-	parts[0].reparent(_offer, false)
-	var box: VBoxContainer = parts[1]
-	box.add_theme_constant_override("separation", 16)
-	for line in [["First time here?", 26], ["The Tutorial shows you every skill and power-up, a few seconds each. It stays in the main menu, so you can look any time.", 17]]:
-		var l := Label.new()
-		l.text = line[0]
-		l.add_theme_font_size_override("font_size", line[1])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(l)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	box.add_child(row)
-	for b in [["Show me", true], ["Skip", false]]:
-		var btn := _button(row, b[0], _answer_offer.bind(b[1]))
-		btn.custom_minimum_size.y = 52
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.size_flags_stretch_ratio = 1.0
-	_fit_panels.call_deferred()
+	menus.ask("Welcome to Halos & Horns", "Demons hide by becoming things. Angels find them. Do you want to see how it works? The Tutorial takes two minutes, and it stays in the menu.",
+			[["Show me", _answer_offer.bind(true), "go"], ["Later", _answer_offer.bind(false)]], "seam", _answer_offer.bind(false))
 
 
 func _answer_offer(yes: bool) -> void:
 	_offer_due = false
-	_offer.visible = false
 	_save_settings()
 	if yes:
 		open_tutorial()
@@ -1438,7 +1398,6 @@ func _update_shrine(delta: float) -> void:
 		loadout[role] = Skills.clean_loadout(role, _shrine_pick)
 		player.loadout = loadout.duplicate(true)
 		player.skill_cd.clear()   # a swap refreshes every cooldown, new skills and old (Ted, Nov 20)
-		_sync_loadout_buttons()
 		_save_settings()
 		if net:
 			net.shrine_swap(loadout[role])
@@ -1484,72 +1443,14 @@ func _build_chat() -> void:
 	_place_hud_lines()   # (the gauges were laid out before there was any chat to move)
 
 
-# The lobby's chat (Ted, Nov 18): everything said, and a box to type in, while you wait for a round.
-func _build_lobby_chat() -> void:
-	lobby_chat = PanelContainer.new()
-	lobby_chat.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	lobby_chat.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	lobby_chat.position += Vector2(16, -16)
-	hud_layer.add_child(lobby_chat)
-	if DisplayServer.get_name() != "headless":
-		lobby_chat.theme = TitleArt.menu_theme()   # (Dec 11: dressed like the lobby beside it)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	lobby_chat.add_child(margin)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(440, 0)
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = "Chat"
-	title.add_theme_font_size_override("font_size", 22)
-	box.add_child(title)
-	_lobby_chat_scroll = ScrollContainer.new()
-	_lobby_chat_scroll.custom_minimum_size = Vector2(440, 260)
-	_lobby_chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(_lobby_chat_scroll)
-	_lobby_chat_log = VBoxContainer.new()
-	_lobby_chat_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lobby_chat_scroll.add_child(_lobby_chat_log)
-	_lobby_chat_edit = LineEdit.new()
-	_lobby_chat_edit.placeholder_text = "Say something to everyone (Enter sends)"
-	_lobby_chat_edit.max_length = 120
-	_lobby_chat_edit.text_submitted.connect(func(text: String):
-		text = text.strip_edges()
-		_lobby_chat_edit.text = ""
-		if text != "" and net:
-			net.send_chat(text, false))
-	box.add_child(_lobby_chat_edit)
-	lobby_chat.visible = false
-
-
-func _lobby_chat_line(text: String, color: Color) -> void:
-	if _lobby_chat_log == null:
-		return
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 420
-	l.add_theme_font_size_override("font_size", chat_font_size)
-	l.add_theme_color_override("font_color", color)
-	_lobby_chat_log.add_child(l)
-	while _lobby_chat_log.get_child_count() > 60:
-		_lobby_chat_log.get_child(0).free()
-	await get_tree().process_frame
-	_lobby_chat_scroll.scroll_vertical = int(_lobby_chat_scroll.get_v_scroll_bar().max_value)
-
-
 # Settings: chat text size. Changes the lines already showing too.
 func _set_chat_size(size: int) -> void:
 	chat_font_size = size
 	for n in chat_box.get_children():
 		(n as Label).add_theme_font_size_override("font_size", size)
-	if _lobby_chat_log:
-		for n in _lobby_chat_log.get_children():
-			(n as Label).add_theme_font_size_override("font_size", size)
 	chat_edit.add_theme_font_size_override("font_size", size)
-	if _lobby_chat_edit:
-		_lobby_chat_edit.add_theme_font_size_override("font_size", size)
+	if menus.at("lobby"):
+		menus.redraw()
 
 
 func _open_chat(team_only: bool) -> void:
@@ -1625,6 +1526,7 @@ func _chat_command(text: String) -> bool:
 func host_note(text: String) -> void:
 	print("[note] " + text)
 	_chat_line(text, Color(0.75, 0.9, 1.0))
+	_lobby_line("", text, Color(0.75, 0.9, 1.0))
 
 
 var muted := {}   # names whose chat and taunts we don't want, till the game is closed
@@ -1644,7 +1546,7 @@ func report_player(who: String, why: String) -> String:
 	if net.is_host:
 		net.send_report(who, why)
 		return "Saved a report about %s in the game's reports folder." % who
-	var path := NetGame.Moderation.write_report(who, name_edit.text, why, ["Room: %s, map: %s, version %s" % [_room_code if _room_code != "" else "direct", map_data.get("name", "?"), game_version]])
+	var path := NetGame.Moderation.write_report(who, my_name, why, ["Room: %s, map: %s, version %s" % [_room_code if _room_code != "" else "direct", map_data.get("name", "?"), game_version]])
 	net.send_report(who, why)
 	return "Told the host about %s%s" % [who, ", and saved a report in the game's reports folder." if path != "" else "."]
 
@@ -1675,6 +1577,7 @@ func show_chat(sender: String, sender_role: String, text: String, team_only: boo
 		color = Color(1.0, 0.55, 0.5)
 	print("[chat] " + line)
 	_chat_line(line, color)
+	_lobby_line(sender + (" (team)" if team_only else ""), text, Color(1.0, 0.969, 0.93))   # (there without a side's color)
 
 
 func _chat_line(text: String, color: Color) -> void:
@@ -1684,17 +1587,23 @@ func _chat_line(text: String, color: Color) -> void:
 	lbl.text = text
 	lbl.add_theme_color_override("font_color", color)
 	chat_box.add_child(lbl)
-	_lobby_chat_line(text, color)
 	_chat_lines.append([lbl, 12.0])
 	while _chat_lines.size() > 8:
 		_chat_lines[0][0].queue_free()
 		_chat_lines.pop_front()
 
 
+# The same for the lobby, which keeps more of them.
+func _lobby_line(who: String, text: String, color: Color) -> void:
+	lobby_log.append({"who": who, "text": text, "color": color})
+	if lobby_log.size() > 60:
+		lobby_log = lobby_log.slice(-60)
+		menu_pages["lobby"].log_moved()
+	menus.refresh()
+
+
 func _update_chat(delta: float) -> void:
-	if lobby_chat:
-		lobby_chat.visible = lobby_panel.visible and mode == "online"
-		chat_box.visible = not lobby_chat.visible   # (the lobby shows its own)
+	chat_box.visible = menus.base != "lobby"   # (the lobby shows its own)
 	for entry in _chat_lines:
 		if not chat_edit.visible:
 			entry[1] -= delta
@@ -2762,7 +2671,6 @@ const Wardrobe = preload("res://scripts/wardrobe.gd")
 const CardFrame = preload("res://scripts/card_frame.gd")
 var wardrobe: PanelContainer
 var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit", "v"}] (LookBackups.clean, Unlocks.saved_look)
-var _wardrobe_hid: Control
 
 
 func _build_wardrobe() -> void:
@@ -2779,9 +2687,6 @@ func _build_wardrobe() -> void:
 
 func _open_wardrobe() -> void:
 	OffMain.wait()   # (a map piece being made: the crowns are made with some of the same scripts)
-	_wardrobe_hid = menu_panel if menu_panel.visible else (lobby_panel if lobby_panel.visible else (pause_panel if pause_panel.visible else null))
-	if _wardrobe_hid:
-		_wardrobe_hid.visible = false
 	_outfits_at_open = worn_outfits().duplicate(true)
 	wardrobe.open(outfits, wardrobe_presets)
 	_refresh_mouse()
@@ -2789,9 +2694,6 @@ func _open_wardrobe() -> void:
 
 func _close_wardrobe() -> void:
 	wardrobe.visible = false
-	if _wardrobe_hid and _still_wanted(_wardrobe_hid):
-		_wardrobe_hid.visible = true
-		_wardrobe_hid = null
 	_check_round_looks()
 	if worn_outfits() != _outfits_at_open:
 		set_outfits(outfits)   # (your body in its new look, and everyone told, once: not on every click)
@@ -3123,11 +3025,9 @@ func set_ui_scale(v: float, announce := false) -> void:
 	ui_scale = clampf(v, UI_SCALES[0], UI_SCALES[-1])
 	get_window().content_scale_factor = ui_scale
 	_fit_panels.call_deferred()
+	menus.measure()
 	if announce:
-		_toast("Text size %d%%
-Ctrl +  /  Ctrl -  to change" % roundi(ui_scale * 100.0), 3.0)
-		if menu_status and mode == "menu":
-			menu_status.text = "Text size %d%%  (Ctrl + / Ctrl - to change)" % roundi(ui_scale * 100.0)
+		_toast("Text size %d%%   (Ctrl + / Ctrl - to change)" % roundi(ui_scale * 100.0), 3.0)
 
 
 func _step_ui_scale(dir: int) -> void:
@@ -3148,196 +3048,32 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 	return b
 
 
-func _field(parent: Control, label_text: String, placeholder: String) -> LineEdit:
-	var lbl := Label.new()
-	lbl.text = label_text
-	parent.add_child(lbl)
-	var e := LineEdit.new()
-	e.placeholder_text = placeholder
-	parent.add_child(e)
-	return e
+# ---------- the paused menu (its page: menu_lobby.gd) ----------
+
+func close_pause() -> void:
+	menus.close()
 
 
-func _build_menu() -> void:
-	var parts := _panel(420)
-	menu_panel = parts[0]
-	# (Dec 10: the title screen's look: themed panel and buttons; the logo is title_screen.gd's, beside the panel.
-	# Headless keeps Godot's plain theme: nothing there is drawn.)
-	if DisplayServer.get_name() != "headless":
-		menu_panel.theme = TitleArt.menu_theme()
-	var box: VBoxContainer = parts[1]
-	box.add_theme_constant_override("separation", 8)   # (not 10: with the Tutorial's button it no longer fit a 1080 screen without scrolling)
-	var title := Label.new()
-	title.text = "MAIN MENU"
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45, 0.9))
-	if DisplayServer.get_name() != "headless":
-		title.add_theme_font_override("font", TitleArt.spaced(TitleArt.ui_font(), 4))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var version := Label.new()
-	version.text = "version %s" % game_version   # (the old "(Power-ups)" nickname was stale)
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	version.add_theme_font_size_override("font_size", 13)
-	version.add_theme_color_override("font_color", Color(1.0, 0.92, 0.8, 0.55))
-	box.add_child(version)
-	# Hidden unless a newer version is out (see _refresh_update_row): gold, and it breathes (title_screen.gd).
-	update_button = _button(box, "", func(): updater.install())
-	TitleArt.style_update_button(update_button)
-	update_button.visible = false
-	update_note = Label.new()
-	update_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	update_note.add_theme_color_override("font_color", Color(1.0, 0.7, 0.5))
-	update_note.visible = false
-	box.add_child(update_note)
-	name_edit = _field(box, "Your name", "Name")
-	name_edit.text_changed.connect(func(_t): if _settings_loaded: _save_settings())   # (kept between games and updates)
-	_build_loadout(box)
-	var read := HBoxContainer.new()   # (side by side: another row, and the menu no longer fits a 1080 screen)
-	read.add_theme_constant_override("separation", 8)
-	box.add_child(read)
-	_button(read, "Tutorial (skills and power-ups)", open_tutorial).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(read, "Lore (the story so far)", open_lore).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var play := HBoxContainer.new()
-	play.add_theme_constant_override("separation", 8)
-	box.add_child(play)
-	_button(play, "Practice (single player)", _when_map_ready.bind(start_practice)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_menu_map = _button(play, "Map", open_maps)
-	_menu_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_menu_map.custom_minimum_size.x = 196
-	_menu_map.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_menu_map.tooltip_text = "All the maps. Pick one, and Practice starts there."
-	# (no Game rules here: Ted, Dec 14, "Those should only be set from the lobby". Practice still plays the ones last set there.)
-	_button(box, "Creative (build maps)", creative_pressed)   # (has a map of its own: no waiting for this one)
-	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
-	box.add_child(HSeparator.new())
-	_button(box, "Host a game", _when_map_ready.bind(_on_host_relay_pressed))
-	address_edit = _field(box, "Room code" if SteamApi.is_build() else "Room code (or the host's address)", "e.g. KX4PZ")
-	_button(box, "Join a game", _on_join_pressed)
-	var by_address := VBoxContainer.new()
-	by_address.add_theme_constant_override("separation", 8)
-	by_address.visible = not SteamApi.is_build()   # (over Steam nobody sees anybody's address, so Steam's own build has no way round it)
-	box.add_child(by_address)
-	var direct := Label.new()
-	direct.text = "Without the relay server (LAN, or a forwarded port):"
-	direct.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	by_address.add_child(direct)
-	port_edit = _field(by_address, "Port", str(NetGame.DEFAULT_PORT))
-	_button(by_address, "Host directly", _when_map_ready.bind(_on_host_pressed))
-	box.add_child(HSeparator.new())
-	var text_row := HBoxContainer.new()
-	text_row.add_theme_constant_override("separation", 8)
-	box.add_child(text_row)
-	var tlab := Label.new()
-	tlab.text = "Text size"
-	tlab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_row.add_child(tlab)
-	for d in [[-1, "A -"], [1, "A +"]]:
-		var tb := Button.new()
-		tb.text = d[1]
-		tb.custom_minimum_size = Vector2(70, 40)
-		tb.add_theme_font_size_override("font_size", 22 if d[0] > 0 else 15)
-		var dir: int = d[0]
-		tb.pressed.connect(func(): _step_ui_scale(dir))
-		text_row.add_child(tb)
-	_button(box, "Settings & controls", open_settings)
-	_button(box, "Quit", close_game)
-	menu_status = Label.new()
-	menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	menu_status.add_theme_color_override("font_color", Color(1.0, 0.7, 0.5))
-	box.add_child(menu_status)
+# Practice, or testing a map: try it from either side (Ted, Nov 26).
+func switch_side() -> void:
+	menus.close()
+	role = "demon" if role == "angel" else "angel"
+	if editor != null:
+		editor.test_role = role
+	start_round()
+	_refresh_mouse()
 
 
-func _refresh_update_row() -> void:
-	update_button.text = updater.button_text
-	update_button.visible = updater.state != "idle"
-	update_note.text = updater.note
-	update_note.visible = updater.note != ""
-
-
-func _build_pause_menu() -> void:
-	var parts := _panel(300)
-	pause_panel = parts[0]
-	var box: VBoxContainer = parts[1]
-	var title := Label.new()
-	title.text = "Paused (the game keeps running)"
-	box.add_child(title)
-	_button(box, "Resume", func():
-		pause_panel.visible = false
-		_refresh_mouse())
-	_back_to_editor = _button(box, "Back to Creative", back_to_editor)
-	_back_to_editor.visible = false
-	# (testing a map: try it from either side; Ted, Nov 26)
-	_switch_side = _button(box, "Switch side", func():
-		pause_panel.visible = false
-		role = "demon" if role == "angel" else "angel"
-		if editor != null:
-			editor.test_role = role
-		start_round()
-		_refresh_mouse())
-	_switch_side.visible = false
-	# (Ted, Dec 3: stopping a real round mid-way meant leaving the room; the host can now end it for everyone
-	# and keep the room. Two clicks, as leaving: it stops everybody's round.)
-	_stop_round_button = _button(box, "End the round: back to the lobby", _try_stop_round)
-	_stop_round_button.visible = false
-	_players_button = _button(box, "Players (mute, report...)", func(): players_panel.open())
-	_button(box, "Settings & controls", open_settings)
-	_button(box, "Something wrong? Save a report", open_report)
-	_leave_button = _button(box, "Leave to main menu", _try_leave)
-	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
-	# to join later")
-	_pause_code_row = HBoxContainer.new()
-	_pause_code_row.add_theme_constant_override("separation", 10)
-	_pause_code_label = Label.new()
-	_pause_code_label.add_theme_font_size_override("font_size", 22)
-	_pause_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pause_code_row.add_child(_pause_code_label)
-	var copy := Button.new()
-	copy.text = "Copy"
-	copy.custom_minimum_size = Vector2(80, 34)
-	copy.pressed.connect(func():
-		DisplayServer.clipboard_set(_room_code)
-		copy.text = "Copied"
-		get_tree().create_timer(2.0).timeout.connect(func(): copy.text = "Copy"))
-	_pause_code_row.add_child(copy)
-	_pause_code_row.visible = false
-	box.add_child(_pause_code_row)
-	pause_panel.visible = false
-
-
-var _players_button: Button
-var players_panel                # players_panel.gd: mute, report, and for the host kick, ban and lock
-var _pause_code_row: HBoxContainer
-var _pause_code_label: Label
-
-
-# Online, leaving takes a second click (Nov 21: Esc out of a test round, one click on the wrong button and
-# you'd left the whole game).
-var _leave_button: Button
-var _leave_armed := 0.0
-
-
-var _stop_round_button: Button
-var _stop_armed := 0.0
-const STOP_ROUND_TEXT := "End the round: back to the lobby"
-
-
+# (Ted, Dec 3: stopping a real round mid-way meant leaving the room; the host can end it for everyone and keep the room.)
 func _can_stop_round() -> bool:
 	return mode == "online" and net != null and net.is_host and not net.test_round \
 			and state in [State.HIDING, State.HUNTING, State.ENDED]
 
 
-func _try_stop_round() -> void:
+func stop_round() -> void:
 	if not _can_stop_round():
 		return
-	if Time.get_ticks_msec() / 1000.0 > _stop_armed:
-		_stop_armed = Time.get_ticks_msec() / 1000.0 + 4.0
-		_stop_round_button.text = "Click again to end it for everyone"
-		get_tree().create_timer(4.0).timeout.connect(func(): _stop_round_button.text = STOP_ROUND_TEXT)
-		return
-	_stop_armed = 0.0
-	_stop_round_button.text = STOP_ROUND_TEXT
-	pause_panel.visible = false
+	menus.close()
 	net.host_stop_round()
 	_refresh_mouse()
 
@@ -3346,31 +3082,22 @@ func _try_leave() -> void:
 	if mode == "practice" and editor != null and editor.testing and editor.dirty:
 		back_to_editor()   # (Test play with changes that aren't saved: asked about them as when leaving Creative itself)
 		editor.ask_leave()
-		return
-	if mode == "online" and Time.get_ticks_msec() / 1000.0 > _leave_armed:
-		_leave_armed = Time.get_ticks_msec() / 1000.0 + 4.0
-		_leave_button.text = "Click again to leave the game"
-		get_tree().create_timer(4.0).timeout.connect(func(): _leave_button.text = "Leave to main menu")
-		return
-	_show_menu("")
+	elif mode == "online":
+		menu_pages["lobby"].ask_leave()   # (asked first: one click on the wrong button, and you'd left the whole game)
+	else:
+		_show_menu("")
 
 
 # ---------- Settings & Controls (settings_screen.gd; what is on its pages: settings_pages.gd) ----------
 # Over whatever it was opened from (the main menu, the lobby, a paused round, Creative), and back to that on closing. Only made
 # when it is opened; what was saved counts from the start (_load_settings).
 var settings_screen: Control = null
-var _settings_hid: Control     # the menu we hid while it is open
 
 
 # `page`: where to open it ("": where it was last). (Not preloaded: it would make every start longer.)
 func open_settings(page := "") -> void:
 	if settings_screen != null:
 		return
-	_settings_hid = null
-	for p: Control in [menu_panel, pause_panel, lobby_panel]:
-		if p.visible and _settings_hid == null:
-			_settings_hid = p
-			p.visible = false
 	settings_screen = load("res://scripts/settings_screen.gd").open(hud_layer, self, page)
 	settings_screen.closed.connect(_settings_closed)
 	_refresh_mouse()
@@ -3381,24 +3108,11 @@ func close_settings() -> void:
 		settings_screen.close()
 
 
-# Closing the wardrobe or settings goes back to the menu it was opened from, unless that menu has gone
-# since (playtest, Nov 26: settings opened in the lobby, the round started, and closing settings brought
-# the lobby back over the hunt, with the controls locked).
-func _still_wanted(panel: Control) -> bool:
-	if panel == lobby_panel:
-		return state == State.LOBBY and mode == "online" and not building_online
-	# (the paused menu, over a round that has ended meanwhile: the lobby is where one is now)
-	return panel != pause_panel or not _still_wanted(lobby_panel)
-
-
 func _settings_closed() -> void:
 	settings_screen = null
 	if mode == "editor" and editor != null and editor.active():
 		editor.ui.visible = true
 		hud_layer.visible = false
-	if _settings_hid and _still_wanted(_settings_hid):
-		_settings_hid.visible = true
-	_settings_hid = null
 	_save_settings()
 	_refresh_mouse()
 
@@ -3408,45 +3122,24 @@ func _settings_closed() -> void:
 # from, as Settings is, and back to that on closing.
 var report: Node               # report.gd, from the start: it keeps the frame rate of the last minutes
 var report_screen: Control = null
-var _report_hid := []          # what we hid while it is open
 
 
 func open_report() -> void:
 	if report_screen != null or report == null:
 		return
-	_report_hid = [menu_panel, pause_panel, lobby_panel, settings_screen].filter(func(p): return p != null and p.visible)
-	for p: Control in _report_hid:
-		p.visible = false
+	if settings_screen != null:
+		settings_screen.visible = false
 	report_screen = load("res://scripts/report_screen.gd").show_on(hud_layer, self, report)
 	report_screen.closed.connect(_report_closed)
 	_refresh_mouse()
 
 
-# The last game ended by itself: one quiet line at the top of the title screen's menu, never a pop-up. Gone once it is clicked, or
-# once something is played.
-var _report_line: Button = null
+# The last game ended by itself: one quiet line in the main menu, never a pop-up. Gone once it is clicked, or once something is played.
+var report_offered := false
 
 func offer_report() -> void:
-	if _report_line != null:
-		return
-	_report_line = Button.new()
-	_report_line.flat = true
-	_report_line.focus_mode = Control.FOCUS_NONE
-	_report_line.text = "The game closed unexpectedly last time. Save a report?"
-	_report_line.add_theme_font_override("font", TitleArt.ui_font())
-	_report_line.add_theme_font_size_override("font_size", 15)
-	_report_line.add_theme_color_override("font_color", Color(1.0, 0.93, 0.84, 0.85))
-	_report_line.add_theme_color_override("font_hover_color", TitleArt.GOLD)
-	for what in ["normal", "hover", "pressed"]:
-		_report_line.add_theme_stylebox_override(what, StyleBoxEmpty.new())
-	update_button.get_parent().add_child(_report_line)   # (under the version: beside the menu the quests cover it on a small screen)
-	update_button.get_parent().move_child(_report_line, update_button.get_index())
-	_report_line.pressed.connect(func():
-		_report_line.visible = false
-		open_report())
-	menu_panel.visibility_changed.connect(func():
-		if mode != "menu":
-			_report_line.visible = false)
+	report_offered = true
+	menus.redraw()
 
 
 func close_report() -> void:
@@ -3456,10 +3149,8 @@ func close_report() -> void:
 
 func _report_closed() -> void:
 	report_screen = null
-	for p in _report_hid:
-		if is_instance_valid(p) and not p.is_queued_for_deletion() and _still_wanted(p):
-			p.visible = true
-	_report_hid = []
+	if settings_screen != null and is_instance_valid(settings_screen):
+		settings_screen.visible = true
 	_refresh_mouse()
 
 
@@ -3606,189 +3297,25 @@ func _input(event: InputEvent) -> void:
 			return
 
 
-func _build_lobby() -> void:
-	var parts := _panel(460)
-	lobby_panel = parts[0]
-	var box: VBoxContainer = parts[1]
-	var title := Label.new()
-	title.text = "Lobby"
-	title.add_theme_font_size_override("font_size", 30)
-	box.add_child(title)
-	TitleArt.dress_lobby(lobby_panel, title)   # (Dec 11: the title menu's look; headless keeps the plain one)
-	lobby_players = Label.new()
-	box.add_child(lobby_players)
-	lobby_info = Label.new()
-	lobby_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(lobby_info)
-	_build_loadout(box)
-	# Host only: how long the hiding and hunting phases last.
-	lobby_map_label = Label.new()
-	box.add_child(lobby_map_label)
-	_look_button = _button(box, "Look at all the maps", open_maps)
-	lobby_times = VBoxContainer.new()
-	box.add_child(lobby_times)
-	# Host: which map to play. (Its two buttons are the realm map's: open_maps.)
-	var map_row := HBoxContainer.new()
-	var map_lbl := Label.new()
-	map_lbl.text = "Map"
-	map_lbl.custom_minimum_size.x = 140
-	map_row.add_child(map_lbl)
-	_map_button = Button.new()
-	_map_button.custom_minimum_size = Vector2(260, 58)
-	_map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_map_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_map_button.expand_icon = true
-	_map_button.add_theme_constant_override("h_separation", 12)
-	_map_button.pressed.connect(open_maps)
-	map_row.add_child(_map_button)
-	var home := Button.new()
-	home.text = "Make home"
-	home.tooltip_text = "The game opens the last map you picked here. If that one is ever gone (deleted, renamed, the shared folder missing), it opens your home map instead."
-	home.focus_mode = Control.FOCUS_NONE
-	home.pressed.connect(func(): _make_home(map_path))
-	map_row.add_child(home)
-	lobby_times.add_child(map_row)
-	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 2)   # 0:30
-	_time_choice(lobby_times, "Hunting time", HUNT_CHOICES, 2)   # 3:00
-	_time_choice(lobby_times, "Kick idle angels", IDLE_CHOICES, 0, func(i): if net: net.idle_limit = IDLE_CHOICES[i])
-	var next_row := HBoxContainer.new()
-	var next_lbl := Label.new()
-	next_lbl.text = "Next round"
-	next_lbl.custom_minimum_size.x = 140
-	next_row.add_child(next_lbl)
-	_auto_next_pick = CheckBox.new()
-	_auto_next_pick.text = "starts by itself after"
-	_auto_next_pick.tooltip_text = "After a round, with %d or more players, the next one starts on its own after this long, or as soon as everybody has clicked Ready." % NetGame.NEXT_MIN_PLAYERS
-	_auto_next_pick.toggled.connect(func(_on): _next_round_picked())
-	next_row.add_child(_auto_next_pick)
-	_auto_secs_pick = SpinBox.new()
-	_auto_secs_pick.min_value = NetGame.NEXT_SECS_MIN
-	_auto_secs_pick.max_value = NetGame.NEXT_SECS_MAX
-	_auto_secs_pick.step = 5
-	_auto_secs_pick.suffix = "s"
-	_auto_secs_pick.tooltip_text = _auto_next_pick.tooltip_text
-	_auto_secs_pick.value_changed.connect(func(_v): _next_round_picked())
-	next_row.add_child(_auto_secs_pick)
-	lobby_times.add_child(next_row)
-	var after_row := HBoxContainer.new()
-	var after_lbl := Label.new()
-	after_lbl.text = "Next map"
-	after_lbl.custom_minimum_size.x = 140
-	after_row.add_child(after_lbl)
-	_next_map_pick = OptionButton.new()
-	for words in ["I pick", "Everybody votes", "A surprise"]:   # (as MapVote.PICK, VOTE, SURPRISE)
-		_next_map_pick.add_item(words)
-	_next_map_pick.custom_minimum_size.x = 200
-	_next_map_pick.tooltip_text = "What everybody plays after this round. The vote needs %d or more players and the countdown above. Which maps are in the pot: Map, then Surprise me." % NetGame.NEXT_MIN_PLAYERS
-	_next_map_pick.item_selected.connect(func(_i): _next_map_picked())
-	after_row.add_child(_next_map_pick)
-	lobby_times.add_child(after_row)
-	var kick_row := HBoxContainer.new()
-	lobby_times.add_child(kick_row)
-	_kick_pick = OptionButton.new()
-	_kick_pick.custom_minimum_size.x = 200
-	_kick_pick.item_selected.connect(func(_i): _sync_kick())
-	kick_row.add_child(_kick_pick)
-	_kick_button = Button.new()
-	_kick_button.pressed.connect(func():
-		var id := _kick_id()
-		if net and id != 0 and net.next_kick_bans(id) and _kick_sure != id:
-			_kick_sure = id   # (a ban takes two clicks, as in the Players window)
-		elif net and id != 0:
-			_kick_sure = 0
-			host_note(net.kick_clicked(id))
-		_sync_kick())
-	kick_row.add_child(_kick_button)
-	_sync_kick()
-	var rules_row := HBoxContainer.new()
-	var rules_lbl := Label.new()
-	rules_lbl.text = "Game rules"
-	rules_lbl.custom_minimum_size.x = 140
-	rules_row.add_child(rules_lbl)
-	_rules_pick = OptionButton.new()
-	_rules_pick.add_item("Standard")
-	_rules_pick.add_item("Custom")
-	_rules_pick.item_selected.connect(func(i):
-		rules_use_custom = i == 1
-		_sync_rules_ui()
-		_save_settings())
-	rules_row.add_child(_rules_pick)
-	var rules_edit := Button.new()
-	rules_edit.text = "Edit custom..."
-	rules_edit.pressed.connect(_open_rules)
-	rules_row.add_child(rules_edit)
-	lobby_times.add_child(rules_row)
-	_rules_summary = Label.new()
-	_rules_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rules_summary.custom_minimum_size.x = 400
-	_rules_summary.add_theme_color_override("font_color", Color(1.0, 0.85, 0.66))
-	lobby_times.add_child(_rules_summary)
-	_solo_row = HBoxContainer.new()
-	var solo_lbl := Label.new()
-	solo_lbl.text = "Play alone as"
-	solo_lbl.custom_minimum_size.x = 140
-	_solo_row.add_child(solo_lbl)
-	_solo_pick = OptionButton.new()
-	_solo_pick.add_item("Demon")
-	_solo_pick.add_item("Angel")
-	_solo_pick.item_selected.connect(func(i):
-		if net:
-			net.solo_role = "angel" if i == 1 else "demon")
-	_solo_row.add_child(_solo_pick)
-	lobby_times.add_child(_solo_row)
-	lobby_start = _button(box, "Start round", start_online_round)
-	lobby_build = _button(box, "Build together (Creative)", func():
-		if net:
-			_fresh_map()
-			net.start_building())
-	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
-	_button(box, "Wardrobe", _open_wardrobe)
-	var pair := HBoxContainer.new()   # (side by side: another row, and the lobby no longer fits a 1080 screen)
-	pair.add_theme_constant_override("separation", 8)
-	box.add_child(pair)
-	_button(pair, "Players (mute, report...)", func(): players_panel.open()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(pair, "Settings & controls", open_settings).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(box, "Leave", func(): _show_menu(""))
-	lobby_panel.visible = false
-	# Quests, left of the main menu and the lobby (Ted, Dec 14): shows and places itself (quest_panel.gd).
-	quest_panel = load("res://scripts/quest_panel.gd").new()
-	quest_panel.main = self
-	hud_layer.add_child(quest_panel)
-
-
 # Host: Start round, pressed or (net_game._tick_next_round) come to by itself.
 func start_online_round(by_itself := false) -> void:
 	if net == null:
 		return
 	_fresh_map()
 	if not _times_given:
-		net.hide_time = HIDE_CHOICES[_time_pick["Hiding time"]]
-		net.hunt_time = HUNT_CHOICES[_time_pick["Hunting time"]]
+		net.hide_time = hide_secs
+		net.hunt_time = hunt_secs
 	net.start_round(by_itself)
 
 
 # ---------------- the next round by itself (Ted, Dec 21; net_game.gd decides, next_round.gd shows it) ----------------
-var _auto_next_pick: CheckBox
-var _auto_secs_pick: SpinBox
 var next_round                   # the countdown and the Ready button
 var _times_given := false        # tests: --hide= / --hunt= given
 
 
-func _next_round_picked() -> void:
-	_auto_secs_pick.editable = _auto_next_pick.button_pressed
-	if net and net.is_host:
-		net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
-	if _settings_loaded:
-		_save_settings()
-
-
 func online_next_round(kind: int, seconds: float, names: Array, loading: int) -> void:
 	next_round.told(kind, seconds, names, loading)
-	if lobby_panel.visible and state == State.LOBBY:
-		_fill_lobby_players()
-		if net != null and not net.is_host:
-			lobby_info.text = _guest_lobby_info("lobby")
+	menus.refresh()
 
 
 # The name the lobby knows us by (the host may have changed the one we typed).
@@ -3844,6 +3371,39 @@ func _solo_tick() -> void:
 	get_tree().create_timer(0.25).timeout.connect(_solo_tick)
 
 
+# ---------------- what a host sets for the room (Dec 28): begin ----------------
+# (what the menus need of it; host_sets.gd's own side comes with that branch)
+signal password_wanted(wrong: bool)   # a guest: the room has a password. Answer: answer_password. (wrong: what was typed last was)
+signal house_changed                  # a guest: the host has said what the room plays by, or changed something
+var room_password := ""               # host: who comes in has to know it ("": nobody has to). Never print it
+
+
+# net_game.gd: the host asks for the password.
+func ask_password(wrong: bool) -> void:
+	password_wanted.emit(wrong)
+
+
+# False: nothing was typed, or nobody asked.
+func answer_password(word: String) -> bool:
+	return net != null and net.has_method("say_word") and net.say_word(word)
+
+
+# The times, where the menus keep them. (These two are all that knows of them.)
+func _house_times() -> Dictionary:
+	return {"hide": hide_secs, "hunt": hunt_secs, "idle": idle_secs, "auto_next": auto_next, "auto_secs": auto_secs}
+
+
+func _use_house_times(h: Dictionary) -> void:
+	hide_secs = _nearest(HIDE_CHOICES, h["hide"])
+	hunt_secs = _nearest(HUNT_CHOICES, h["hunt"])
+	idle_secs = _nearest(IDLE_CHOICES, h["idle"])
+	auto_next = h["auto_next"]
+	auto_secs = int(h["auto_secs"])
+	host_settings_changed()
+	menus.redraw()
+# ---------------- what a host sets for the room: end ----------------
+
+
 # ---------------- game rules ----------------
 
 func active_rules() -> Dictionary:
@@ -3851,10 +3411,6 @@ func active_rules() -> Dictionary:
 
 
 func _sync_rules_ui() -> void:
-	if _rules_pick:
-		_rules_pick.select(1 if rules_use_custom else 0)
-	if _rules_summary:
-		_rules_summary.text = GameRules.summary(active_rules())
 	for k in _rules_inputs:
 		var w: Control = _rules_inputs[k]
 		if w is SpinBox:
@@ -3877,6 +3433,7 @@ func _open_rules() -> void:
 
 func _close_rules() -> void:
 	rules_panel.visible = false
+	menus.redraw()
 	_sync_rules_ui()
 	_save_settings()
 	_refresh_mouse()
@@ -4030,55 +3587,6 @@ func _build_rules_panel() -> void:
 	rules_panel.visible = false
 
 
-func _time_choice(parent: Control, label_text: String, choices: Array, default_index: int, on_pick := Callable()) -> void:
-	var row := HBoxContainer.new()
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size.x = 140
-	row.add_child(lbl)
-	var ob := OptionButton.new()
-	for secs in choices:
-		ob.add_item(("None" if label_text == "Hiding time" else "Off") if secs == 0 else "%d:%02d" % [int(secs) / 60, int(secs) % 60])
-	ob.select(default_index)
-	_time_pick[label_text] = default_index
-	ob.item_selected.connect(func(i):
-		_time_pick[label_text] = i
-		if on_pick.is_valid():
-			on_pick.call(i))
-	row.add_child(ob)
-	parent.add_child(row)
-
-
-# Pick 2 skills per side. Shown on the main menu and in the lobby (between rounds).
-func _build_loadout(parent: Control) -> void:
-	var title := Label.new()
-	title.text = "Your skills (2 per side)"
-	parent.add_child(title)
-	for team in ["angel", "demon"]:
-		var row := HBoxContainer.new()
-		var lbl := Label.new()
-		lbl.text = "Angel:" if team == "angel" else "Demon:"
-		lbl.custom_minimum_size.x = 64
-		row.add_child(lbl)
-		var keys: Array = ["Skill 1", "Skill 2"]   # (the keys are in Settings)
-		for slot in 2:
-			var ob := OptionButton.new()
-			ob.add_item("%s: none" % keys[slot])
-			ob.set_item_metadata(0, "")
-			_skill_icons_on(ob)
-			for id in Skills.for_team(team):
-				ob.add_icon_item(SkillPictures.of(self, id), "%s: %s" % [keys[slot], Skills.label(id)])
-				ob.set_item_metadata(ob.item_count - 1, id)
-				ob.set_item_tooltip(ob.item_count - 1, Skills.SKILLS[id]["desc"])
-			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ob.item_selected.connect(func(i): _on_loadout_pick(team, slot, ob.get_item_metadata(i)))
-			row.add_child(ob)
-			_ask_button(row, ob, team)
-			_loadout_buttons.append([team, slot, ob])
-		parent.add_child(row)
-	_sync_loadout_buttons()
-
-
 # A skill picker with the skills' icons, on the button and down its list.
 const PICKER_ICON := 34
 
@@ -4101,40 +3609,20 @@ func _ask_button(row: Control, ob: OptionButton, team := "") -> void:
 	row.add_child(b)
 
 
-func _on_loadout_pick(team: String, slot: int, id: String) -> void:
-	var picked: Array = loadout[team].duplicate()
-	if id != "" and id in picked:
-		picked[picked.find(id)] = ""   # picking it in the other slot moves it
-	picked[slot] = id
-	loadout[team] = Skills.clean_loadout(team, picked)
-	_apply_loadout()
-	_save_settings()
-
-
 func _apply_loadout() -> void:
 	player.loadout = loadout.duplicate(true)
-	_sync_loadout_buttons()
 	if _settings_loaded:
 		_save_settings()
 	if net:
 		net.send_loadout(loadout)
 
 
-func _sync_loadout_buttons() -> void:
-	for entry in _loadout_buttons:
-		var ob: OptionButton = entry[2]
-		var id: String = loadout[entry[0]][entry[1]]
-		for i in ob.item_count:
-			if ob.get_item_metadata(i) == id:
-				ob.select(i)
-
-
 func _load_settings() -> void:
 	_settings_loaded = false   # (nothing saves until it's all read back in, or half-loaded settings would overwrite the file)
 	SafeFile.load_config(_settings, SETTINGS_PATH)
-	name_edit.text = _settings.get_value("player", "name", "")
-	address_edit.text = _settings.get_value("net", "address", "")
-	port_edit.text = str(_settings.get_value("net", "port", NetGame.DEFAULT_PORT))
+	my_name = str(_settings.get_value("player", "name", ""))
+	join_address = str(_settings.get_value("net", "address", ""))
+	join_port = str(_settings.get_value("net", "port", NetGame.DEFAULT_PORT))
 	for team in ["angel", "demon"]:
 		loadout[team] = Skills.clean_loadout(team, _settings.get_value("skills", team, Skills.DEFAULTS[team]))
 	# Picks saved before Fly became a skill (v0.3.1) wouldn't include it: reset once.
@@ -4178,10 +3666,7 @@ func _load_settings() -> void:
 	var sh = _settings.get_value("wardrobe", "shuffle", {})
 	for team in shuffle_looks:
 		shuffle_looks[team] = sh is Dictionary and sh.get(team) == true
-	_auto_next_pick.set_pressed_no_signal(bool(_settings.get_value("host", "auto_next", true)))
-	_auto_secs_pick.set_value_no_signal(clampi(int(_settings.get_value("host", "auto_secs", NetGame.NEXT_SECS)), NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX))
-	_auto_secs_pick.editable = _auto_next_pick.button_pressed
-	_next_map_pick.select(clampi(int(_settings.get_value("host", "next_map", MapVote.VOTE)), 0, MapVote.SURPRISE))
+	_load_host_settings()
 	# New players are dealt two random starter sets a team (Ted, Dec 17), no choice to make. Before the look is read: what you
 	# don't own falls back to your starter set, and with none dealt yet that was Novice and Scamp for everyone (Dec 26).
 	var unl = load("res://scripts/unlocks.gd")
@@ -4196,6 +3681,37 @@ func _load_settings() -> void:
 
 
 var _settings_loaded := false
+
+
+# What a host sets, read back. (An older version may have saved none of it, or a value of another kind: then what it comes with.)
+func _load_host_settings() -> void:
+	var was := func(key: String, or_else):
+		var v = _settings.get_value("host", key, or_else)
+		return v if typeof(v) == typeof(or_else) or (v is int or v is float) and (or_else is int or or_else is float) else or_else
+	auto_next = was.call("auto_next", true)
+	auto_secs = clampi(int(was.call("auto_secs", int(NetGame.NEXT_SECS))), int(NetGame.NEXT_SECS_MIN), int(NetGame.NEXT_SECS_MAX))
+	next_map_how = clampi(int(was.call("next_map", MapVote.VOTE)), 0, MapVote.SURPRISE)
+	hide_secs = _nearest(HIDE_CHOICES, was.call("hide", hide_secs))
+	hunt_secs = _nearest(HUNT_CHOICES, was.call("hunt", hunt_secs))
+	idle_secs = _nearest(IDLE_CHOICES, was.call("idle", idle_secs))
+	guests_build = was.call("guests_build", false)
+	host_direct = was.call("direct", false)
+	password_on = was.call("password_on", false)
+	password_kept = was.call("password", "")
+
+
+func _save_host_settings() -> void:
+	for v in [["auto_next", auto_next], ["auto_secs", auto_secs], ["next_map", next_map_how], ["hide", hide_secs], ["hunt", hunt_secs], ["idle", idle_secs],
+			["guests_build", guests_build], ["direct", host_direct], ["password_on", password_on], ["password", password_kept]]:
+		_settings.set_value("host", v[0], v[1])
+
+
+static func _nearest(of: Array, to: float) -> float:
+	var best: float = of[0]
+	for v in of:
+		if absf(v - to) < absf(best - to):
+			best = v
+	return best
 
 
 # Every look the Wardrobe is likely to show, its pieces kept on disk in the background (Ted, Dec 10: the Wardrobe "still
@@ -4301,16 +3817,15 @@ func close_game() -> void:
 func _use_steam_name() -> void:
 	if _steam_way != "on" or not SteamApi.start() or SteamApi.my_name() == "":
 		return
-	name_edit.text = SteamApi.my_name()
-	name_edit.editable = false
-	name_edit.get_parent().get_child(name_edit.get_index() - 1).text = "Your name (from Steam)"
+	my_name = SteamApi.my_name()
+	name_is_steams = true
 
 
 func _save_settings() -> void:
-	if name_edit.editable:
-		_settings.set_value("player", "name", name_edit.text)
-	_settings.set_value("net", "address", address_edit.text)
-	_settings.set_value("net", "port", int(port_edit.text) if port_edit.text.is_valid_int() else NetGame.DEFAULT_PORT)
+	if not name_is_steams:
+		_settings.set_value("player", "name", my_name)
+	_settings.set_value("net", "address", join_address)
+	_settings.set_value("net", "port", _port())
 	_settings.set_value("skills", "angel", loadout["angel"])
 	_settings.set_value("skills", "demon", loadout["demon"])
 	_settings.set_value("skills", "version", 2)
@@ -4332,9 +3847,7 @@ func _save_settings() -> void:
 	_settings.set_value("options", "shared_maps", MapData.shared_dir)
 	if waiting_game != null:
 		_settings.set_value("options", "imp_best", waiting_game.best)
-	_settings.set_value("host", "auto_next", _auto_next_pick.button_pressed)
-	_settings.set_value("host", "auto_secs", int(_auto_secs_pick.value))
-	_settings.set_value("host", "next_map", _next_map_pick.selected)
+	_save_host_settings()
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
@@ -4343,7 +3856,12 @@ func _save_settings() -> void:
 	LookBackups.keep(wardrobe_presets)   # (a look saved today goes into today's backup too; a delete never shrinks it)
 
 
-func _show_menu(message: String) -> void:
+# `way`: the pages to stand at, [["main", null], ["play", null], ...]. Left out: the main menu, or from a lobby where one came in.
+func _show_menu(message: String, way: Array = []) -> void:
+	if way.is_empty() and menus.base == "lobby":
+		way = menus.stack.slice(0, menus.floor_at)
+	joining = ""
+	waiting_for = 0
 	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
 		FirstDraw.now_known("map " + map_path)   # (just played on)
 	var a_guest: bool = net != null and not net.is_host
@@ -4363,8 +3881,6 @@ func _show_menu(message: String) -> void:
 	next_round.told(0, 0.0, [], 0)
 	if editor:
 		editor.leave()
-	if _back_to_editor:
-		_back_to_editor.visible = false
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
@@ -4379,8 +3895,6 @@ func _show_menu(message: String) -> void:
 			_open_remembered_map()
 	mode = "menu"
 	state = State.LOBBY
-	if players_panel != null:
-		players_panel.panel.visible = false
 	player.net_mode = ""
 	player.frozen = true
 	player.set_role("demon")
@@ -4395,13 +3909,13 @@ func _show_menu(message: String) -> void:
 	close_tutorial()
 	close_report()
 	close_settings()
-	menu_status.text = message
-	_show_map_names()
-	menu_panel.visible = true
-	pause_panel.visible = false
-	lobby_panel.visible = false
 	blind_rect.visible = false
 	center_label.text = ""
+	_show_map_names()
+	menus.open("main", [], way.slice(1))
+	if message != "":
+		menus.ask("Back in the Menu", message, [["All right"]])
+	menus.said = message
 	_refresh_mouse()
 
 
@@ -4409,25 +3923,24 @@ func _hide_menus() -> void:
 	close_tutorial()
 	close_report()
 	close_settings()
-	players_panel.panel.visible = false
-	menu_panel.visible = false
-	pause_panel.visible = false
-	lobby_panel.visible = false
+	report_offered = false
+	menus.close()
 	_refresh_mouse()
 
 
 func _port() -> int:
-	return int(port_edit.text) if port_edit.text.is_valid_int() else NetGame.DEFAULT_PORT
+	return int(join_port) if join_port.strip_edges().is_valid_int() else NetGame.DEFAULT_PORT
 
 
 func _make_net() -> void:
 	net = NetGame.new()
 	net.name = "Net"     # must be the same path on every computer
 	net.main = self
-	net.set_next_round(_auto_next_pick.button_pressed, _auto_secs_pick.value)
-	net.set_next_map(_next_map_pick.selected)
+	net.set_next_round(auto_next, auto_secs)
+	net.set_next_map(next_map_how)
+	net.idle_limit = idle_secs
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
-	net.guests_build = bool(_settings.get_value("host", "guests_build", false))
+	net.guests_build = guests_build
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -4439,8 +3952,9 @@ func _on_host_pressed() -> void:
 		return
 	_save_settings()
 	_make_net()
+	room_password = password_kept.strip_edges() if password_on else ""
 	_room_code = ""   # (no room without the relay: the last one's code stayed)
-	var err: Error = net.host(_port(), name_edit.text)
+	var err: Error = net.host(_port(), my_name)
 	if err != OK:
 		_show_menu("Couldn't host on port %d (error %d). Is another copy already hosting?" % [_port(), err])
 		return
@@ -4458,9 +3972,10 @@ func _on_host_relay_pressed() -> void:
 	_use_steam_name()   # (Steam may have been started since)
 	_save_settings()
 	_make_net()
+	room_password = password_kept.strip_edges() if password_on else ""
 	_room_code = ""
 	var r := _relay_address()
-	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), name_edit.text) if _steam_way != "" else net.host_relay(r[0], r[1], name_edit.text)
+	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), my_name) if _steam_way != "" else net.host_relay(r[0], r[1], my_name)
 	if err != OK:
 		_show_menu(net.cant if net.cant != "" else "Couldn't reach the relay server (error %d)." % err)
 		return
@@ -4487,19 +4002,22 @@ func online_room_code(code: String) -> void:
 	_room_code = code
 	print("[room] code %s" % code)
 	DisplayServer.clipboard_set(code)
-	if net and lobby_panel.visible:
-		online_lobby(lobby_names, "lobby")
+	menus.refresh()
+	if menus.base == "lobby":
+		menus.say("Your room is open. Its code is %s: copied, so you can paste it to your friends." % code, 8.0)
+	elif building_online and editor != null:
+		editor._say("Your room is open. Its code is %s (copied): friends type it under Join a Game, and build with you." % code, 20.0)
 
 
 func _on_join_pressed() -> void:
-	var address := address_edit.text.strip_edges()
+	var address := join_address.strip_edges()
 	if address == "":
-		menu_status.text = "Type the room code first." if SteamApi.is_build() else "Type the room code (or the host's address) first."
+		menus.say("Type the room code first." if SteamApi.is_build() else "Type the room code (or the host's address) first.")
 		return
 	# Five letters/numbers is a room code; anything else is an address (Steam's own build takes codes only).
 	var code := RelayProtocol.normalize_code(address)
 	if code == "" and SteamApi.is_build():
-		menu_status.text = "That isn't a room code. It's five letters and numbers, like KX4PZ."
+		menus.say("That isn't a room code. It's five letters and numbers, like KX4PZ.")
 		return
 	_use_steam_name()
 	_save_settings()
@@ -4508,9 +4026,9 @@ func _on_join_pressed() -> void:
 	var err: Error
 	if code != "":
 		var r := _relay_address()
-		err = net.join_steam(_steam_way.trim_prefix("on"), code, name_edit.text) if _steam_way != "" else net.join_relay(r[0], r[1], code, name_edit.text)
+		err = net.join_steam(_steam_way.trim_prefix("on"), code, my_name) if _steam_way != "" else net.join_relay(r[0], r[1], code, my_name)
 	else:
-		err = net.join(address, _port(), name_edit.text)
+		err = net.join(address, _port(), my_name)
 	if err != OK:
 		_show_menu(net.cant if net.cant != "" else "Couldn't start connecting (error %d)." % err)
 		return
@@ -4518,12 +4036,16 @@ func _on_join_pressed() -> void:
 	player.net_mode = "client"
 	player.on_claim = func(seq, eid, point): if net: net.claim_hit(seq, eid, point)
 	_hide_menus()
-	lobby_players.text = ("Joining room %s..." % code) if code != "" else ("Connecting to %s..." % address)
-	lobby_info.text = ""
-	lobby_start.visible = false
-	lobby_build.visible = false
-	lobby_panel.visible = true
-	_refresh_mouse()
+	joining = "room %s" % code if code != "" else address
+	menus.open("lobby", _way_in())
+
+
+# The pages before the lobby: where Leave goes back to, and what stands at the top left.
+var _to_build := false    # (the room was opened for Creative with visitors)
+
+func _way_in() -> Array:
+	var way := [["main", null], ["play", null]]
+	return way + ([["create", null], ["creative" if _to_build else "custom", null]] if net != null and net.is_host else [["join", null]])
 
 
 # The host's internet address, to share with friends (asks a free lookup service).
@@ -4535,8 +4057,7 @@ func _fetch_public_ip() -> void:
 	req.request_completed.connect(func(result, code, _headers, body):
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
 			_public_ip = _an_address(body)
-			if net and lobby_panel.visible:
-				online_lobby(lobby_names, "lobby")
+			menus.refresh()
 		req.queue_free())
 	req.request("https://api.ipify.org")
 
@@ -4689,18 +4210,59 @@ func creative_pressed() -> void:
 	_map_screen = null
 
 
+# From the menu's Creative page. `from`: a map's file, "new", or "" (the last one built, as it was left). With visitors a room opens
+# as for a game, and everybody who comes in builds along, or looks on.
+func build_a_map(from: String, visitors: bool) -> void:
+	if not visitors:
+		if from != "":
+			_editor_map = {}
+		await creative_pressed()
+		if mode == "editor" and from != "" and from != "new":
+			editor.open_shown(from)
+		return
+	var open_it := func():
+		_to_build = true
+		if host_direct:
+			_on_host_pressed()
+		else:
+			_on_host_relay_pressed()
+		_to_build = false
+		if mode == "online" and net != null and net.is_host:
+			net.start_building()
+	if from == "new":
+		_when_map_ready(func():
+			var m := MapData.empty_map()
+			m["author"] = my_name.strip_edges()
+			load_map(m)
+			open_it.call())
+	elif from != "":
+		_remember_map(from)
+		change_map(from, open_it)
+	else:
+		var m := _editor_map.duplicate(true)
+		var file: String = m.get("_path", "")
+		if m.get("_base", "") != "" and MapData.disk_sig(file) != m["_base"]:
+			file = ""   # (somebody has saved it since: ours is a map of its own now)
+		var unsaved: bool = m.get("_dirty", false)
+		_when_map_ready(func():
+			load_map(m, file)
+			open_it.call()
+			if building_online and unsaved:
+				editor.dirty = true)
+
+
 func open_editor() -> void:
 	_enter_editor_mode()
 	var start: Dictionary = _editor_map if not _editor_map.is_empty() else MapData.empty_map()
 	if _editor_map.is_empty():
-		start["author"] = name_edit.text.strip_edges()
+		start["author"] = my_name.strip_edges()
 	var from: String = _editor_map.get("_path", "")
 	var base: String = _editor_map.get("_base", "")
 	var was_dirty: bool = _editor_map.get("_dirty", false)
 	var holder := MapData.lock_holder(from)
 	if holder != "":
 		start = MapData.empty_map()
-		start["author"] = name_edit.text.strip_edges()
+		start["author"] = my_name.strip_edges()
 		from = ""
 		base = ""
 		was_dirty = false
@@ -4718,7 +4280,6 @@ func test_map_from_editor(map: Dictionary) -> void:
 	player.camera.current = true
 	player.visual_root.visible = true
 	load_map(map, "")
-	_back_to_editor.visible = true
 	start_practice()
 	_stand_in = 3
 	_refresh_mouse()   # (the editor left the mouse free and the player's input off: you couldn't move until Esc, Resume)
@@ -4734,8 +4295,7 @@ func back_to_editor() -> void:
 		player.possessed_type = ""
 		player.fuse_lit = false
 		player._apply_form()
-	pause_panel.visible = false
-	_back_to_editor.visible = false
+	menus.close()
 	if mode == "online":
 		if net != null:
 			net.build_test_stop()   # everyone back to building together
@@ -5317,7 +4877,7 @@ func _process(delta: float) -> void:
 	_update_hud(delta)
 	TeamLean.main_tick(self, delta)   # (team ahead: practice works it out; the sky and a HUD line follow it)
 	SetBonuses.main_tick(self, delta)   # (full-set team bonuses: the round's list as it starts, the Saint's shimmer)
-	_update_room_watermark()
+	_update_room_label()
 
 
 # ---------- online (called by net_game.gd) ----------
@@ -5337,114 +4897,34 @@ func _phase_to_state(phase: String) -> State:
 	return State.LOBBY
 
 
-func online_lobby(names: Array, host_phase: String) -> void:
+func online_lobby(names: Array, phase: String) -> void:
 	lobby_names = names
-	if _kick_pick and net and net.is_host:
-		var picked := _kick_id()
-		_kick_pick.clear()
-		for id in net.peers:
-			if id != 1:
-				_kick_pick.add_item(net.peers[id]["name"])
-				_kick_pick.set_item_metadata(_kick_pick.item_count - 1, id)
-				if id == picked:   # (somebody else came or went: the same one stays picked)
-					_kick_pick.select(_kick_pick.item_count - 1)
-		_sync_kick()
+	host_phase = phase
 	if state != State.LOBBY or building_online:
-		return   # mid-round (or building): the list updates, the panel stays hidden
-	_fill_lobby_players()
-	var is_host: bool = net != null and net.is_host
-	if is_host:
+		menus.refresh()
+		return   # mid-round (or building): the list updates, the lobby stays away
+	if net != null and net.is_host:
 		_fresh_map()
-	lobby_map_label.visible = not is_host   # (the host's button says it)
-	_look_button.visible = not is_host
+	waiting_for = 0
+	var was_joining := joining != ""
+	joining = ""
+	if menus.base != "lobby":
+		menus.open("lobby", _way_in())
+	elif was_joining:
+		menus.redraw()   # (we're in)
 	_show_map_names()
-	lobby_start.visible = is_host
-	lobby_build.visible = is_host
-	lobby_times.visible = is_host
-	if is_host:
-		lobby_start.disabled = false
-		lobby_start.text = "Start round" if names.size() >= 2 else "Start round (just you, for now)"
-		_solo_row.visible = names.size() < 2
-		_solo_pick.select(1 if net.solo_role == "angel" else 0)
-		_rules_summary.text = GameRules.summary(active_rules())
-		if net.room_on() != "":
-			if _room_code == "":
-				lobby_info.text = "Opening a room on %s..." % ("the relay server" if net.room_on() == "relay" else net.room_on())
-			else:
-				lobby_info.text = "Room code:  %s\nFriends type it under Join a game. (It's copied, so you can paste it into Discord.)" % _room_code
-		else:
-			var lines := ["Friends join with your address and port %d:" % _port()]
-			if _public_ip != "":
-				lines.append("  Over the internet: %s  (needs the port forwarded on your router)" % _public_ip)
-			var lan := _local_ips()
-			if not lan.is_empty():
-				lines.append("  Same house / same Wi-Fi: %s" % ", ".join(lan))
-			lobby_info.text = "\n".join(lines)
-	else:
-		lobby_info.text = _guest_lobby_info(host_phase)
-	lobby_panel.visible = not players_panel.panel.visible   # (the Players window goes back to it when it closes)
 	_refresh_mouse()
-
-
-func _kick_id() -> int:
-	return int(_kick_pick.get_selected_metadata()) if _kick_pick.selected >= 0 else 0
-
-
-func _sync_kick() -> void:
-	var id := _kick_id()
-	var bans: bool = net != null and id != 0 and net.next_kick_bans(id)
-	if _kick_sure != id:
-		_kick_sure = 0
-	_kick_button.disabled = id == 0
-	_kick_button.text = "Kick (30 s)" if not bans else "Sure?" if _kick_sure != 0 else "Kick (ban)"
-	_kick_button.tooltip_text = "Out for 30 seconds. A second kick is a ban." if not bans else "Their second kick: out, and not let back in. (Players: let them back in.)"
-
-
-func _guest_lobby_info(host_phase: String) -> String:
-	if host_phase == "building":
-		return "The host is building a map. Joining in..."
-	if host_phase == "wait":
-		return "A round is in progress. You hid with the demons in it, so you play again from the next one."
-	if host_phase != "lobby":
-		return "A round is in progress. You'll join it as an angel in a moment..."
-	return "Waiting for the host to start the round..." if next_round.kind == 0 else "The next round starts by itself, or as soon as everybody is ready."
-
-
-func _fill_lobby_players() -> void:
-	lobby_players.text = "Players (%d):\n  %s" % [lobby_names.size(), "\n  ".join(_lobby_lines(lobby_names))]
-
-
-# Lobby list with pings when the host has sent them.
-func _lobby_lines(names: Array) -> Array:
-	var lines := []
-	for n in names:
-		var line: String = n
-		for row in scoreboard_rows:
-			if row[0] == n:
-				if row[6]:
-					line += "   (host)"
-				elif row[2] >= 0:
-					line += "   %d ms" % row[2]
-				if row[5]:
-					line += "   <- you"
-		if next_round.kind != 0 and n in next_round.ready_names:
-			line += "   READY"
-		lines.append(line)
-	return lines
 
 
 func online_scoreboard(rows: Array) -> void:
 	scoreboard_rows = rows
-	players_panel.refresh()
-	if lobby_panel.visible and state == State.LOBBY:
-		_fill_lobby_players()
+	menus.refresh()
 	if scoreboard_panel.visible:
 		_fill_scoreboard()
 
 
 func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: String, seconds: float) -> void:
 	_host_map_now()
-	players_panel.panel.visible = false
 	if shrine_panel.visible:
 		_close_shrine()
 	_reset_round_props(seed_value)
@@ -5464,8 +4944,9 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	close_tutorial()   # (read in the lobby as the round began)
 	close_report()
 	close_settings()
-	lobby_panel.visible = false
-	pause_panel.visible = false
+	joining = ""
+	waiting_for = 0
+	menus.close()
 	_refresh_mouse()
 	if new_role == "angel":
 		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") if state == State.HIDING else "You're an ANGEL. Find the demons!", 4.0)
@@ -5478,7 +4959,6 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 func online_back(b: Dictionary) -> void:
 	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
 	player.loadout = loadout.duplicate(true)
-	_sync_loadout_buttons()
 	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
 	player.outfits = worn_outfits()
 	my_health = clampf(b["health"], 0.0, PowerUps.MAX_HEALTH)
@@ -5536,7 +5016,8 @@ func online_phase(phase: String, seconds: float) -> void:
 
 # Host: Start was pressed, but some games are still building the map (net_game._hold_for_loaders).
 func online_loaders(n: int) -> void:
-	lobby_start.text = "Waiting for %d player%s to load the map...  (click: start now)" % [n, "" if n == 1 else "s"]
+	waiting_for = n
+	menus.refresh()
 
 
 # Joined: nothing has come from the host for a while.
@@ -8484,9 +7965,9 @@ func _handle_command_line() -> void:
 		close_game()
 		return
 	if args.has("name"):
-		name_edit.text = args["name"]
+		my_name = args["name"]
 	if args.has("port"):
-		port_edit.text = args["port"]
+		join_port = args["port"]
 	if args.has("relay"):
 		_relay_override = args["relay"]
 	if args.has("steam") or args.has("host-steam"):
@@ -8543,7 +8024,7 @@ func _handle_command_line() -> void:
 				var kv: PackedStringArray = pair.split(":")
 				net.forced_roles[kv[0]] = kv[1]
 	elif args.has("join"):
-		address_edit.text = args["join"]
+		join_address = args["join"]
 		_on_join_pressed()
 
 
@@ -8558,15 +8039,8 @@ func _make_label(size: int) -> Label:
 	return l
 
 
-func _update_room_watermark() -> void:
-	var show := mode == "online" and state == State.LOBBY and _room_code != "" and net != null
-	_room_watermark.visible = show
-	if _pause_code_row != null:
-		_pause_code_row.visible = mode == "online" and net != null and _room_code != ""
-		_pause_code_label.text = "Room code:  %s" % _room_code
-	if show:
-		_room_watermark.text = "ROOM  %s" % _room_code
-	# (small, while you play: Ted, Dec 21, "in the upper-right (or somewhere subtle)". The lobby has the big one.)
+func _update_room_label() -> void:
+	# (small, while you play: Ted, Dec 21, "in the upper-right (or somewhere subtle)". The lobby and Esc have it to copy.)
 	var small := mode == "online" and state != State.LOBBY and _room_code != "" and net != null
 	if small != room_label.visible:
 		room_label.visible = small
@@ -8579,21 +8053,6 @@ func _build_hud() -> void:
 	var hud := CanvasLayer.new()
 	hud_layer = hud
 	add_child(hud)
-
-	# The room code, big and faint behind everything while in the lobby (so it's there when friends ask).
-	_room_watermark = Label.new()
-	_room_watermark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_room_watermark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_room_watermark.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_room_watermark.add_theme_font_size_override("font_size", 130)
-	# (Ted, Dec 2: faint white was lost against the clouds: a darker slate grey, a touch more there, a soft outline)
-	_room_watermark.add_theme_color_override("font_color", Color(0.2, 0.22, 0.3))
-	_room_watermark.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.35))
-	_room_watermark.add_theme_constant_override("outline_size", 6)
-	_room_watermark.modulate = Color(1, 1, 1, 0.32)
-	_room_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_room_watermark.visible = false
-	hud.add_child(_room_watermark)
 
 	# Burning in Hellfire: the whole view wobbles and swims with heat (HUD stays readable).
 	heat_rect = ColorRect.new()
@@ -8799,7 +8258,7 @@ func _build_scoreboard(hud: CanvasLayer) -> void:
 func _fill_scoreboard() -> void:
 	var rows := scoreboard_rows
 	if mode == "practice":
-		rows = [[name_edit.text if name_edit.text != "" else "You", role, 0, [], false, true, false]]
+		rows = [[my_name if my_name != "" else "You", role, 0, [], false, true, false]]
 	for team in ["angel", "demon"]:
 		var grid: GridContainer = _scoreboard_columns[team]
 		for c in grid.get_children():
@@ -9076,6 +8535,9 @@ func forced_taunt(taunt_name: String) -> void:
 
 
 func _toast(text: String, seconds: float) -> void:
+	if menus.base in ["main", "lobby"]:
+		menus.say(text, seconds)   # (they lie over it)
+		return
 	center_label.text = text
 	_toast_time = seconds
 
@@ -9132,8 +8594,8 @@ func _update_hud(delta: float) -> void:
 	if at_shrine and not _was_at_shrine and not shrine_panel.visible:
 		_toast("Press %s to swap your skills" % Keybinds.key_name("shrine") + (" (leave your prop first)" if player.possessed_type != "" else ""), 2.5)
 	_was_at_shrine = at_shrine
-	var want_board := mode != "menu" and Input.is_action_pressed("scoreboard") \
-			and not pause_panel.visible and not menu_panel.visible
+	var want_board: bool = mode != "menu" and Input.is_action_pressed("scoreboard") \
+			and menus.base == ""
 	if want_board and not scoreboard_panel.visible:
 		_fill_scoreboard()
 	scoreboard_panel.visible = want_board

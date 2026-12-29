@@ -295,11 +295,11 @@ static func _value(r: Dictionary, v: Variant, pages: GDScript) -> String:
 
 # What this game itself knows of names, codes and this PC, before any log is read. Whoever saves the report is Player 1.
 func _hide_mine() -> void:
-	scrub.name_of(main.name_edit.text)
+	scrub.name_of(main.my_name)
 	if main.net != null:
 		for id in main.net.peers:
 			scrub.name_of(str(main.net.peers[id]["name"]))
-	var typed: String = main.address_edit.text
+	var typed: String = main.join_address
 	scrub.hide(typed, Scrub.CODE if main.RelayProtocol.normalize_code(typed) != "" else Scrub.ADDRESS)
 	scrub.hide(main.room_code(), Scrub.CODE)
 	hide_pc()

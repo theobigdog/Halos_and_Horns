@@ -113,8 +113,7 @@ func _in_lobby() -> bool:
 
 
 func _wanted() -> bool:
-	return not aside and main.lobby_panel.visible and main.tutorial == null and main.settings_screen == null and not main.wardrobe.visible \
-			and not main.pause_panel.visible and not (main.rules_panel != null and main.rules_panel.visible)
+	return not aside and main.menus.at("lobby") and main.menus.shows("lobby")   # (not over another page, nor over the Wardrobe or Settings)
 
 
 # ---------------------------------------------------------------- what the host says, and what we say

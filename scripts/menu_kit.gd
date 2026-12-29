@@ -52,6 +52,11 @@ static func r(n: float) -> float:
 	return n * u
 
 
+# How many real pixels of the screen that is.
+static func on_screen(n: float) -> int:
+	return maxi(roundi(n * u * text), 8)
+
+
 # Writing. The text size works in full on what one reads, and on headings (big already) by less, or they leave the screen.
 static func f(n: float) -> int:
 	var more := text if n <= 32.0 else 1.0 + (text - 1.0) * 0.35
@@ -169,6 +174,8 @@ class Btn extends Button:
 	var _horns := []
 	var _show: Tween
 	var small := false
+	var _halo_at := Vector2.INF        # (where it is wanted, if not in the middle over the button; layout sizes)
+	var _halo_size := Vector2.ZERO
 
 	func _ready() -> void:
 		mouse_entered.connect(_point.bind(true))
@@ -180,18 +187,24 @@ class Btn extends Button:
 		var kit = load("res://scripts/menu_kit.gd")
 		if kit.plain or disabled:
 			return
-		var wide: float = kit.r(80.0 if small else 110.0)
+		var big: Vector2 = _halo_size if _halo_size != Vector2.ZERO else Vector2(80, 29) if small else Vector2(200, 72) if size.y > kit.r(160) else Vector2(110, 40)
 		if _halo == null:
-			_halo = kit.picture(kit.art("halo"), Vector2(80, 29) if small else Vector2(110, 40))
+			_halo = kit.picture(kit.art("halo"), big)
 			_halo.modulate.a = 0.0
 			_halo.z_index = 6
 			add_child(_halo)
-		_halo.position.x = (size.x - wide) * 0.5
+		_halo.position.x = (size.x - kit.r(big.x)) * 0.5 if _halo_at == Vector2.INF else kit.r(_halo_at.x - big.x * 0.5)
+		var from: float = 0.0 if _halo_at == Vector2.INF else kit.r(_halo_at.y)
 		if _show:
 			_show.kill()
 		_show = create_tween().set_parallel()
 		_show.tween_property(_halo, "modulate:a", 1.0 if on else 0.0, 0.16)
-		_show.tween_property(_halo, "position:y", -_halo.custom_minimum_size.y * (0.88 if on else 1.25), 0.2)
+		_show.tween_property(_halo, "position:y", from - kit.r(big.y) * (0.88 if on else 1.25), 0.2)
+
+	# Its middle and its size, in the drawing's pixels.
+	func place_halo(at: Vector2, how_big: Vector2) -> void:
+		_halo_at = at
+		_halo_size = how_big
 
 	func choose(on: bool) -> void:
 		chosen = on
@@ -265,7 +278,9 @@ static func big(words: String, says: String, act: Callable, look := "mix", size 
 	var c := col(0)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, roundi(r(24)))
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.offset_left = r(24)
+	c.offset_right = -r(24)
 	b.add_child(c)
 	var ink := BROWN if look == "go" else CREAM
 	c.add_child(carved(words, size, ink))
@@ -273,10 +288,37 @@ static func big(words: String, says: String, act: Callable, look := "mix", size 
 		c.add_child(label(says, 25.0, Color("5b2c0c") if look == "go" else DIM))
 	for l: Label in c.get_children():
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if middle else HORIZONTAL_ALIGNMENT_LEFT
-	var fit := func(): b.custom_minimum_size = c.get_combined_minimum_size() + Vector2(r(52), r(28))
+	var fit := func(): b.custom_minimum_size = b.custom_minimum_size.max(c.get_combined_minimum_size() + Vector2(r(52), r(28)))
 	c.minimum_size_changed.connect(fit)
 	fit.call()
+	if look == "go":
+		glow(b)
+	b.set_meta("words", c.get_child(0))
+	b.set_meta("says", c.get_child(1) if says != "" else null)
 	return b
+
+
+# Light around a golden button, breathing.
+static func glow(b: Control) -> void:
+	if plain:
+		return
+	var g := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(1.0, 0.65, 0.2, 0.0)
+	s.set_corner_radius_all(roundi(r(24)))
+	s.shadow_color = Color(1.0, 0.62, 0.18, 0.5)
+	s.shadow_size = roundi(r(34))
+	s.draw_center = false
+	g.add_theme_stylebox_override("panel", s)
+	g.show_behind_parent = true
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, roundi(r(6)))
+	b.add_child(g)
+	b.move_child(g, 0)
+	g.tree_entered.connect(func():
+		var t := g.create_tween().set_loops()
+		t.tween_property(g, "modulate:a", 0.45, 1.3).set_trans(Tween.TRANS_SINE)
+		t.tween_property(g, "modulate:a", 1.0, 1.3).set_trans(Tween.TRANS_SINE), CONNECT_ONE_SHOT)
 
 
 # ---------- laying things out ----------
@@ -414,7 +456,7 @@ static func switch(on: bool, act: Callable) -> Switch:
 
 
 # One of a few: [[value, words], ...]. `act` gets the value.
-static func choice(of: Array, now, act: Callable) -> HFlowContainer:
+static func choice(of: Array, now, act: Callable, most := 1150.0) -> HFlowContainer:
 	var b := HFlowContainer.new()
 	b.add_theme_constant_override("h_separation", roundi(r(18)))
 	b.add_theme_constant_override("v_separation", roundi(r(26)))
@@ -423,6 +465,56 @@ static func choice(of: Array, now, act: Callable) -> HFlowContainer:
 		var x := btn(o[1], act.bind(o[0]), "mix", o[0] == now)
 		x.set_meta("value", o[0])
 		b.add_child(x)
+	var fit := func():
+		var wide := 0.0
+		for x: Control in b.get_children():
+			wide += x.get_combined_minimum_size().x + r(18) + 1.0
+		b.custom_minimum_size.x = minf(wide, r(most))
+	b.ready.connect(fit)
+	fit.call()
+	return b
+
+
+# A picture with round corners, filling its place. Put writing on it as children.
+static func photo(t: Texture2D, radius := 16.0) -> Panel:
+	var hole := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("241a2e")
+	s.set_corner_radius_all(roundi(r(radius)))
+	hole.add_theme_stylebox_override("panel", s if not plain else StyleBoxEmpty.new())
+	hole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not plain:
+		hole.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var p := picture(t, Vector2(10, 10), true)
+	p.name = "Seen"
+	p.custom_minimum_size = Vector2.ZERO
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hole.add_child(p)
+	return hole
+
+
+# The round "?" beside a skill.
+static func what(act: Callable, tip := "See how it works", size := 54.0) -> Btn:
+	var b := btn("?", act, "mix", false, tip)
+	b.custom_minimum_size = Vector2(r(size), r(size))
+	b.add_theme_font_size_override("font_size", maxi(roundi(r(size * 0.52)), 8))
+	for s in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		var c := StyleBoxFlat.new()
+		c.bg_color = Color(0.09, 0.07, 0.14, 0.9) if s != "hover" else Color(0.35, 0.22, 0.1, 0.95)
+		c.border_color = GOLD if s in ["hover", "focus"] else Color("c9a24e")
+		c.set_border_width_all(maxi(roundi(r(2.5)), 1))
+		c.set_corner_radius_all(roundi(r(size * 0.5)))
+		c.anti_aliasing_size = 0.7
+		b.add_theme_stylebox_override(s, c)
+	return b
+
+
+# Words one can click, on a dark strip.
+static func link(words: String, act: Callable, size := 26.0) -> Btn:
+	var b := btn(words, act, "dark")
+	dress(b, "dark", 11.0, Vector2(18, 7), size)
+	b.add_theme_color_override("font_hover_color", GOLD)
+	b.add_theme_color_override("font_focus_color", GOLD)
 	return b
 
 
@@ -482,7 +574,9 @@ static func door(kind: String, seen: Texture2D, name: String, says: String, act:
 		var hole := picture(_made[k + " in"], pic)
 		hole.clip_children = CanvasItem.CLIP_CHILDREN_ONLY   # (its rim lies over the hard edge)
 		b.add_child(hole)
-		hole.add_child(picture(seen, pic, true))
+		var inside := picture(seen, pic, true)
+		hole.add_child(inside)
+		b.set_meta("seen", inside)
 		b.add_child(picture(_made[k], pic))
 		if kind == "&":
 			var and_ := picture(art("and"), Vector2(64, 58) * wide / 300.0)
@@ -494,6 +588,7 @@ static func door(kind: String, seen: Texture2D, name: String, says: String, act:
 	words.size.x = r(wide)
 	b.add_child(words)
 	words.add_child(title(name, 56.0, {"hv": "hv", "hl": "hl", "&": "seam"}[kind]))
+	b.set_meta("words", words.get_child(0))
 	var s := label(says, 26.0, CREAM, true)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.add_child(s)

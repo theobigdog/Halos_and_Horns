@@ -3705,7 +3705,7 @@ func _unsaved_path() -> String:
 
 
 func _my_name() -> String:
-	return main.name_edit.text.strip_edges() if main and main.name_edit else ""
+	return main.my_name.strip_edges() if main else ""
 
 
 # A copy goes by its own name (Ted, Nov 29: "multiple copies of maps with the same name are being created").
@@ -3931,7 +3931,7 @@ func new_map() -> void:
 	_begin_change()
 	_next_file()
 	map = MapData.empty_map()
-	map["author"] = main.name_edit.text.strip_edges() if main.name_edit else ""
+	map["author"] = main.my_name.strip_edges()
 	map = MapData.clean(map)
 	path = ""
 	_behind = false
