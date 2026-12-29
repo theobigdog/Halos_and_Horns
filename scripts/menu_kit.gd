@@ -622,3 +622,28 @@ static func balanced(words: String, font: Font, letters: int, room: float) -> St
 			best = words.left(at) + "\n" + words.substr(at + 1)
 		at = words.find(" ", at + 1)
 	return best
+
+
+# A page's list with its big button right under it. When there is no room for both it is the list that scrolls: the button stays in sight.
+class Under extends Container:
+	var gap := 0.0
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN or get_child_count() < 2:
+			return
+		var list: ScrollContainer = get_child(0)
+		var foot: Control = get_child(1)
+		var low := foot.get_combined_minimum_size().y
+		var tall_ := minf(list.get_child(0).get_combined_minimum_size().y, maxf(size.y - low - gap, 0.0))
+		fit_child_in_rect(list, Rect2(0.0, 0.0, size.x, tall_))
+		fit_child_in_rect(foot, Rect2(0.0, tall_ + gap, size.x, low))
+
+
+static func under(inside: Control, keep: String, foot: Control, gap := 46.0) -> Under:
+	var u := Under.new()
+	var list := scroll(inside, keep, 10.0)
+	u.gap = r(gap - 14.0)   # (the scroll has a margin of its own at the foot)
+	u.add_child(list)
+	u.add_child(foot)
+	list.get_child(0).minimum_size_changed.connect(u.queue_sort)
+	return u

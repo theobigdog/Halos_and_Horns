@@ -508,6 +508,7 @@ func _pick_outfit(team: String) -> void:
 			g.add_child(_outfit_card(team, "A new one each round", null, main.shuffle_looks[team]))
 		g.columns = clampi(g.get_child_count(), 1, 5)
 		var foot := Kit.row(30)
+		foot.name = "Foot"
 		foot.add_child(Kit.fill(Kit.label("Your whole sets and your saved looks. You make those in the Wardrobe, in the main menu.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 900.0, "hv" if hv else "hl", m.redraw)
@@ -573,6 +574,7 @@ func _pick_skills(team: String) -> void:
 		for id in Skills.for_team(team):
 			g.add_child(_skill_card(team, id))
 		var foot := Kit.row(30)
+		foot.name = "Foot"
 		foot.add_child(Kit.fill(Kit.label("The ? shows how it works, the × takes one off again. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 1500.0, "hv" if hv else "hl", m.redraw)

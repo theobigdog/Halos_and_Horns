@@ -182,9 +182,6 @@ func _custom(ui: Control, _arg) -> void:
 	maps.add_child(Kit.btn("Choose the maps", m.go.bind("maps", "rot")))
 	rows.add_child(Kit.setting("Maps", "First up: %s. %s" % [main.chosen_map_name(), NEXT_SAYS[main.next_map_how]], maps))
 	rows.add_child(Kit.setting("House rules", rules_in_short(), Kit.btn("Change the rules", m.go.bind("rules"))))
-	var p := Kit.panel(rows, "panel", Vector2(40, 22))
-	var all := Kit.col(46)
-	all.add_child(p)
 	var line := Kit.row(40)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var by := Kit.btn("Connection", _connection)
@@ -199,8 +196,7 @@ func _custom(ui: Control, _arg) -> void:
 	same.custom_minimum_size.x = Kit.r(200)
 	same.visible = by.visible
 	line.add_child(same)
-	all.add_child(line)
-	m.body(ui, Kit.scroll(all, "custom", 10.0))
+	m.body(ui, Kit.under(Kit.panel(rows, "panel", Vector2(40, 22)), "custom", line))
 
 
 const NEXT_SAYS := ["Then you pick the next one.", "Then everybody votes.", "Then a surprise each time."]   # (as MapVote.PICK, VOTE, SURPRISE)
@@ -375,15 +371,12 @@ func _creative(ui: Control, _arg) -> void:
 		_password(rows)
 		if not SteamApi.is_build():   # (as on Custom Server)
 			rows.add_child(Kit.setting("Connection", "Direct: friends join with your address." if main.host_direct else "Through the relay: the room gets a code.", Kit.btn("Change", _connection)))
-	var all := Kit.col(50)
-	all.add_child(Kit.panel(rows, "panel", Vector2(40, 22)))
 	var line := Kit.row(0)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var go := Kit.big("Start building", "", start_building, "go", 64.0, true)
 	go.custom_minimum_size = Vector2(Kit.r(600), Kit.r(130))
 	line.add_child(go)
-	all.add_child(line)
-	m.body(ui, Kit.scroll(all, "creative", 10.0))
+	m.body(ui, Kit.under(Kit.panel(rows, "panel", Vector2(40, 22)), "creative", line))
 
 
 # (a page of menu_realm.gd: the official maps by their lands, or yours; one is picked, and it is back here)

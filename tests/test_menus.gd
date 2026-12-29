@@ -725,6 +725,13 @@ func look(what: String, bad: Array) -> void:
 	var wrong: String = m.overflow()
 	if wrong != "":
 		bad.append("%s: %s" % [what, wrong.left(400)])
+	for words in ["Start building", "Open the gates", "Done"]:   # (what one came for: never only after scrolling down)
+		var b: Control = m.button(words)
+		var on: Node = b.get_parent() if b != null else null
+		while on != null and on != m:
+			if on is ScrollContainer and not on.get_global_rect().grow(1.0).encloses(b.get_global_rect()):
+				bad.append("%s: \"%s\" is out of sight" % [what, words])
+			on = on.get_parent()
 	var way: Control = m._page.find_child("WayHere", true, false)
 	var me: Control = m._page.find_child("Plate", true, false)
 	if way != null and me != null and way.get_global_rect().intersects(me.get_global_rect()):

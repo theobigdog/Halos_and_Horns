@@ -596,10 +596,22 @@ func _make_window(w: Dictionary) -> void:
 	mid.add_child(p)
 	_over.add_child(all)
 	w["make"].call(box)
+	var foot: Control = box.get_node_or_null("Foot")   # (a last row of that name stays in sight while the rest scrolls)
+	var under: MarginContainer = null
+	if foot != null:
+		box.remove_child(foot)
+		under = MarginContainer.new()
+		under.add_theme_constant_override("margin_left", roundi(Kit.r(10)))
+		under.add_theme_constant_override("margin_right", roundi(Kit.r(16)))
+		under.add_child(foot)
+		parts_.add_child(under)
 	var fit := func():
 		var need := box.get_combined_minimum_size() + Vector2(Kit.r(26), Kit.r(36))
-		s.custom_minimum_size = Vector2(maxf(need.x, Kit.r(minf(w["wide"], wide() - 160.0))), minf(need.y + 1.0, Kit.r(high() - 220.0)))
+		var low := under.get_combined_minimum_size().y if under != null else 0.0
+		s.custom_minimum_size = Vector2(maxf(need.x, Kit.r(minf(w["wide"], wide() - 160.0))), minf(need.y + 1.0, Kit.r(high() - 220.0) - low))
 	box.minimum_size_changed.connect(fit)
+	if under != null:
+		under.minimum_size_changed.connect(fit)
 	fit.call()
 	_put_back(all, kept)
 
