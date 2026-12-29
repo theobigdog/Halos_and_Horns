@@ -25,6 +25,7 @@ var no_room := 0
 # The host's end of it, only as far as a Teleport goes.
 class Host extends Node:
 	var is_host := true
+	var only_to := 0         # (net_game.gd: nobody's touch is being told just now)
 	var put := Vector3.INF
 	func send_fx(_kind: String, _args: Array, _except := -1) -> void:
 		pass
