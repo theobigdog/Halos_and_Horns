@@ -1,9 +1,10 @@
-# The Tutorial (Ted, Dec 23: "a quick example video of each one in use, along with a brief description"): its cards, its
+# The Tutorials (Ted, Dec 23: "a quick example video of each one in use, along with a brief description"): its cards, its
 # clips, its voices, and the ways in and out of it in the real game.
 #   godot --headless -s res://tests/test_tutorial.gd
 # Every skill and power-up has a card, a clip that plays through twice and leaves nothing behind, and a recording whose
-# line starts fit its words; it opens from the menu, the pickers' "?" and the first start's question, and is gone on Esc,
-# as the shrine closes and as a round begins; no key pressed in it reaches the round behind it; what is chosen is saved.
+# line starts fit its words; they open from the menu, the pickers' "?" and the first start's question, and are gone on Esc,
+# as the shrine closes and as a round begins; no key pressed in one reaches the round behind it; what is chosen is saved.
+# (Every button of these pages, Esc's order and the sizes of screen: test_information.gd.)
 extends SceneTree
 
 const Skills = preload("res://scripts/skills.gd")
@@ -146,11 +147,12 @@ func _buttons(under: Node, text: String) -> Array:
 
 
 func _menu() -> void:
+	var page = main.menu_pages["info"]
 	main.menus.go("info")
-	check(main.menus.button("Tutorials") != null, "it is one of the doors under Information")
+	check(main.menus.button("Tutorials") != null, "they are one of the doors under Information")
 	main.menus.open("main")
 	var short: BaseButton = main.menus.button("New here? Learn it in two minutes")
-	check(short != null and short.get_global_rect().position.y > main.menus.button("Play a Game").get_global_rect().position.y, "...and the main menu has it, right below Play")
+	check(short != null and short.get_global_rect().position.y > main.menus.button("Play a Game").get_global_rect().position.y, "...and the main menu has them, right below Play")
 	main.menus.open("lobby")
 	check(_buttons(main.menus, "?").size() == 4 and _buttons(main.shrine_panel, "?").size() == 2, "a \"?\" beside every skill picker: lobby and shrine")
 	for team in ["angel", "demon"]:
@@ -160,37 +162,45 @@ func _menu() -> void:
 	main.menus.open("main")
 	main.menus.button("New here? Learn it in two minutes").pressed.emit()
 	await frames(2)
-	var s = main.tutorial
-	check(s != null and s.id == "round_angel" and main._any_panel_open(), "it opens at the first page")
+	check(main.menus.at("tutorials") and main._any_panel_open(), "it opens the page with all of them")
+	check(main.menus._page.find_child("Lesson_round_angel", true, false).get_index() == 0, "...the first round first")
+	main.menus._page.find_child("Lesson_round_angel", true, false).pressed.emit()
+	await frames(2)
+	var s = page.card
+	check(main.menus.at("lesson") and s != null and s.id == "round_angel", "...from which a lesson opens")
 	check(s.looks == main.outfits, "its players wear what you picked")
 	check(main.music.hushed, "the music steps back")
 	var bus := AudioServer.get_bus_index("Voice")
-	check(bus != -1 and AudioServer.get_bus_effect_count(bus) == 0 and s.card._speaker.bus == &"Voice", "the voice has a channel of its own, with nothing on it")
+	check(bus != -1 and AudioServer.get_bus_effect_count(bus) == 0 and s._speaker.bus == &"Voice", "the voice has a channel of its own, with nothing on it")
 	var seen := []
-	for team in ["angel", "demon"]:
-		s.turn_to(team)
-		for i in 20:
-			if s.id in seen:
-				break
-			seen.append(s.id)
-			s._moved = -1.0           # (as slowly as somebody reading)
-			await press(KEY_RIGHT)
-	check(seen.size() == Clips.CLIPS.size(), "the arrow keys go through all %d cards" % seen.size())
-	s.go("fly")
+	for i in Clips.CLIPS.size() + 3:
+		if not page.card.id in seen:
+			seen.append(page.card.id)
+		await press(KEY_RIGHT)
+	check(seen == _all("angel") + _all("demon") and page.card.id == seen[-1], "the arrow keys go through all %d lessons, the angels' and then the demons', and stop at the last" % seen.size())
+	check(page.card._words.size() == 1 and page.card._words[0].text == LAST and page.card.stage == null, "which says one thing only")
+	page.go_lesson("fly")
 	await frames(1)
-	s.card._voice_button.pressed.emit()
-	check(not main.tutorial_voice, "the voice can be switched off")
+	check(page.card._words.map(func(w): return w.text) == Array(Clips.lines("fly")), "a lesson's words, all of them")
+	s = page.card
+	main.menus.press("Voice: on")
+	check(not main.tutorial_voice and not s.voice_on and main.menus.button("Voice: off") != null, "the voice can be switched off")
+	s.stage.t = 2.0
+	main.menus.press("Again")
+	check(s.stage.t < 1.0, "Again: the clip from the start")
 	await press(KEY_ESCAPE)
-	check(main.tutorial == null and not is_instance_valid(s) and main.menus.shows("main") and not main.music.hushed, "Esc: back in the menu, the music as before")
+	check(page.card == null and not is_instance_valid(s) and main.menus.at("tutorials") and not main.music.hushed, "Esc: back at the page with all of them, the music as before")
+	await press(KEY_ESCAPE)
+	check(main.menus.shows("main") and main.menus.at("main"), "...and from there in the main menu")
 	main.loadout["demon"] = ["fear", "pour"]
 	main._apply_loadout()
 	main.menus.open("lobby")
 	_buttons(main.menus, "?")[3].pressed.emit()
 	await frames(2)
-	check(main.tutorial.id == "pour" and main.tutorial.team == "demon" and main.tutorial.card.slot == 2, "a picker's \"?\" opens at the skill picked there, on its key")
-	check(not main.tutorial.voice_on and not main.tutorial.card.voice_on, "...with the voice still off")
-	main.close_tutorial()
-	await frames(2)
+	check(page.card.id == "pour" and page.card.team == "demon" and page.card.slot == 2, "a picker's \"?\" opens at the skill picked there, on its key")
+	check(not page.card.voice_on, "...with the voice still off")
+	await press(KEY_ESCAPE)
+	check(page.card == null and main.menus.at("lobby"), "Esc: in the lobby again")
 	main.menus.open("main")
 	main._save_settings()
 	var saved := ConfigFile.new()
@@ -213,7 +223,7 @@ func _first_start() -> void:
 	var no: Button = main.menus.button("Later")
 	check(main.menus.windows.size() == 1 and main._any_panel_open() and yes.size.is_equal_approx(no.size) and yes.size.y >= main.menus.Kit.r(60.0), "a first start asks, Later as big as Show me")
 	await press(KEY_ESCAPE)
-	check(main.menus.windows.is_empty() and main.tutorial == null and not main._offer_due, "Esc skips it")
+	check(main.menus.windows.is_empty() and main.menus.at("main") and not main._offer_due, "Esc skips it")
 	var saved := ConfigFile.new()
 	saved.load(main.SETTINGS_PATH)
 	check(saved.get_value("tutorial", "offer") == false, "and it is never asked again")
@@ -221,19 +231,21 @@ func _first_start() -> void:
 	main._offer_tutorial()
 	main.menus.press("Show me")
 	await frames(2)
-	check(main.tutorial != null and main.menus.windows.is_empty(), "Show me opens it")
-	main.close_tutorial()
+	check(main.menus.at("tutorials") and main.menus.windows.is_empty(), "Show me opens them")
+	main.menus.open("main")
 	await frames(2)
 
 
 # ---------------------------------------------------------------- over a round
 
 func _in_a_round() -> void:
-	main.open_tutorial()
+	var page = main.menu_pages["info"]
+	main.open_tutorial("leap")
 	await frames(1)
+	check(page.card != null, "a lesson is open")
 	main.start_practice()
 	await frames(3)
-	check(main.tutorial == null and main.mode == "practice", "a round begins: it is gone")
+	check(page.card == null and main.menus.base == "" and not main.music.hushed and main.mode == "practice", "a round begins: it is gone")
 	main.role = "angel"
 	main.state = main.State.HIDING
 	main._try_open_shrine()
@@ -242,17 +254,18 @@ func _in_a_round() -> void:
 	main._on_shrine_pick(0, "word")
 	_buttons(main.shrine_panel, "?")[0].pressed.emit()
 	await frames(2)
-	check(main.tutorial != null and main.tutorial.id == "word" and main.tutorial.card.slot == 1, "its \"?\" shows the skill just picked")
+	check(page.card != null and page.card.id == "word" and page.card.slot == 1 and main.menus.visible and main.menus.get_index() > main.shrine_panel.get_index(), "its \"?\" shows the skill just picked, over it all")
 	var round_state = main.state
 	var where: Vector3 = main.player.global_position
 	for key in [KEY_G, KEY_R, KEY_E, KEY_T, KEY_SPACE, KEY_ENTER]:
 		await press(key)
-	check(main.tutorial != null and main.shrine_panel.visible and main.state == round_state and not main.chat_edit.visible, "no key pressed in it reaches the round")
+	check(page.card != null and page.card.id == "word" and main.shrine_panel.visible and main.state == round_state and not main.chat_edit.visible, "no key pressed in it reaches the round")
 	check(main.player.global_position.distance_to(where) < 0.5, "nor moves you")
 	await press(KEY_ESCAPE)
-	check(main.tutorial == null and main.shrine_panel.visible, "Esc closes it, and leaves the shrine open")
+	check(page.card == null and main.menus.base == "" and main.shrine_panel.visible, "Esc closes it, and leaves the shrine open")
+	check(main.menus.get_index() < main.shrine_panel.get_index(), "...with the menus under it again, as before")
 	_buttons(main.shrine_panel, "?")[1].pressed.emit()
 	await frames(1)
 	main._close_shrine()
 	await frames(2)
-	check(main.tutorial == null and not main.shrine_panel.visible, "the shrine closes: it goes too")
+	check(page.card == null and main.menus.base == "" and not main.shrine_panel.visible, "the shrine closes: it goes too")

@@ -355,7 +355,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/tall/drip_fx.gd",
 	"res://scripts/tall/frost_trail.gd",
 	"res://scripts/tall/rainbow_trail.gd",
-	"res://scripts/tutorial_screen.gd",   # (the Tutorial: its first opening compiled all of this, half a second)
+	"res://scripts/tutorial_card.gd",   # (the Tutorials: the first lesson opened compiled all of this, half a second)
 	"res://scripts/tutorial_cherub.gd",
 	"res://scripts/tutorial_dash.gd",
 	"res://scripts/tutorial_fast_hatred.gd",

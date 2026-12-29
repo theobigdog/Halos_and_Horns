@@ -1,5 +1,5 @@
-# The main menu and the way into a game (Dec 28): Play, Join, Create and its three doors, Quit; and for now Information, your name plate's
-# page and the rules, in plain form. menu_frame.gd says how a page is made.
+# The main menu and the way into a game (Dec 28): Play, Join, Create and its three doors, Quit; and for now your name plate's page
+# and the rules, in plain form. menu_frame.gd says how a page is made.
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
@@ -26,7 +26,6 @@ func setup(frame) -> void:
 	p["practice"] = {"title": "Practice Alone", "crumb": "Practice", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _practice}
 	p["creative"] = {"title": "Your Creative Session", "crumb": "Creative session", "bg": [16, 4, 1.8, 0.6, 0.9], "lit": "L", "make": _creative}
 	p["quit"] = {"title": "Leaving Already?", "crumb": "Quit", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _quit}
-	p["info"] = {"title": "Information", "crumb": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "lit": "LR", "make": _info}
 	p["me"] = {"title": "Quests & Rewards", "crumb": "Quests & rewards", "bg": [0, 3, 1.5, 0.8, 0.8], "lit": "LR", "make": _me}
 	p["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "lit": "R", "make": _rules}
 	p["maps"] = {"title": "Maps", "open": func(_how): main.open_maps()}   # ("rot": what is in the rotation, "next": the one to play)
@@ -53,7 +52,7 @@ func _main(ui: Control, _arg) -> void:
 			main.report_offered = false
 			main.open_report(), 24.0), m._edge(), 104, 10, 46)
 	m.wings(ui, [["Wardrobe", "Dress your angel and your demon", main._open_wardrobe], ["Inventory", "Everything you own, and how many", _inventory]],
-			[["Information", "Tutorials, map, lore", m.go.bind("info")], ["Settings & Controls", "Picture, sound, text, keys", main.open_settings]], 90.0)
+			[["Information", "Tutorials, map, lore, news", m.go.bind("info")], ["Settings & Controls", "Picture, sound, text, keys", main.open_settings]], 90.0)
 	var play := Kit.big("Play a Game", "", m.go.bind("play"), "go", 86.0, true)
 	play.set_meta("lit", "LR")
 	m.put(ui, play, m.wide() * 0.5 - 260.0, m.high() - 343.0, 520, 170)
@@ -426,12 +425,6 @@ func _really_build() -> void:
 
 func _quit(ui: Control, _arg) -> void:
 	m.halves(ui, ["Stay", "One more round", m.back], ["Quit", "The demons will wait", main.close_game])
-
-
-func _info(ui: Control, _arg) -> void:
-	doors(ui, [["hv", "choir", "Tutorials", "Every skill, a few seconds each", main.open_tutorial],
-			["&", "world", "Map", "The three lands and everything on them", main.open_maps],
-			["hl", "undercroft", "Lore", "A book by an angel and her inkwell", main.open_lore]], 290.0)
 
 
 # (for now: today's list of quests, and the name one goes by)

@@ -383,7 +383,7 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
-	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd", "info": "res://scripts/menu_info.gd"})
 	_build_wardrobe()
 	_build_shrine_panel()
 	get_viewport().size_changed.connect(_fit_panels)
@@ -814,8 +814,8 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if tutorial != null:
-		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
+	if tutorial != null or menus != null and menu_pages["info"].reading():
+		return   # (their own keys are taken before this; R or G must not reach the round behind them)
 	if settings_screen != null or report_screen != null:
 		return   # (the same: settings_screen.gd)
 	# (Esc in the menus: menu_frame.gd. These lie over them)
@@ -918,49 +918,24 @@ func _refresh_mouse() -> void:
 		mouse_hold.want(Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED)
 
 
-# ---------- the Tutorial (Ted, Dec 23) ----------
-# Every skill and power-up in a short live scene, with a narrator (tutorial_screen.gd). From the main menu, from the "?"
-# beside a skill picker (menu, lobby, shrine), and offered once, at the very first start. It lies over whatever is open and
-# touches nothing of the round; when the round needs you (it begins, the shrine closes) it goes by itself.
-var tutorial: Control = null          # the screen, while it is open
-var tutorial_voice := true            # its narrator speaks (saved)
+# ---------- the Tutorials (Ted, Dec 23) ----------
+# Every skill and power-up in a short live scene, with a narrator. Pages of the menus now, as are the Lore and the News
+# (menu_info.gd). Opened from the main menu, from the "?" beside a skill (lobby, shrine), from Esc in a round, and offered once,
+# at the very first start. They touch nothing of the round; when it needs you (it begins, the shrine closes) they go by themselves.
+var tutorial: Control = null          # an older screen that lies over the menus, while one is open: the realm map (open_maps)
+var tutorial_voice := true            # the narrator speaks (saved)
 var _offer_due := false               # the question at the very first start is not answered yet (saved)
 
 
-# `start`: the skill or power-up to open at ("": the first page). (Not preloaded: it would make every start longer.)
+# `start`: the skill or power-up to open at ("": the list of them all).
 func open_tutorial(start := "") -> void:
-	if tutorial != null:
-		return
-	var picked := loadout.duplicate(true)
-	if shrine_panel.visible:
-		picked[role] = _shrine_pick.duplicate()   # (what key a skill is on: as picked so far)
-	tutorial = load("res://scripts/tutorial_screen.gd").open(hud_layer, start,
-			{"skills": picked, "voice": tutorial_voice, "team": role if mode != "menu" and state != State.LOBBY else "angel"}, outfits)
-	tutorial.closed.connect(_tutorial_closed)
-	tutorial.voice_changed.connect(func(on: bool):
-		tutorial_voice = on
-		_save_settings())
-	music.hushed = true
-	if title_screen != null:
-		title_screen.hold(true)   # (nobody sees it)
-	_refresh_mouse()
-
-
-# The Lore book (lore_screen.gd; Dec 25), from the main menu. It is kept where the Tutorial is, only ever one of the two:
-# so all that waits for the Tutorial to close, or closes it, does the same for this.
-func open_lore() -> void:
-	if tutorial != null:
-		return
-	tutorial = load("res://scripts/lore_screen.gd").open(hud_layer)
-	tutorial.closed.connect(_tutorial_closed)
-	if title_screen != null:
-		title_screen.hold(true)
+	menu_pages["info"].open_tutorial(start)
 	_refresh_mouse()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
 # Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
-# the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
+# the lobby is the host's; the others may only look. Kept in `tutorial`, above. After a round everybody may
 # vote (map_vote.gd on the host, vote_screen.gd shows it).
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote_screen: Control = null
@@ -1165,11 +1140,12 @@ func online_vote_done(card: int, end: int, counts: Array) -> void:
 func close_tutorial() -> void:
 	if tutorial != null:
 		tutorial.close()
+	if menus.base == "over":   # (a lesson over a round, at the shrine)
+		menus.close()
 
 
 func _tutorial_closed() -> void:
 	tutorial = null
-	music.hushed = false
 	if title_screen != null:
 		title_screen.hold(false)
 	_refresh_mouse()
@@ -3436,6 +3412,16 @@ func _skills_here() -> void:
 	var off: Dictionary = GameRules.current.get("skills_off", {})
 	player.loadout = {"angel": Skills.without(loadout["angel"], off), "demon": Skills.without(loadout["demon"], off)}
 	_skills_held = not off.is_empty()
+
+
+# "Try it in practice" under a skill's lesson (menu_info.gd): one we haven't picked, in this round only. Nothing of it is saved, and the
+# next round starts with our own two.
+func lend_skill(id: String) -> void:
+	if role != Skills.SKILLS.get(id, {}).get("team", "") or id in player.loadout[role]:
+		return
+	player.loadout[role] = [id, player.loadout[role][0]]
+	_skills_held = true
+	_toast("%s: %s, for this round" % [Keybinds.key_name("skill_1"), Skills.label(id)], 4.0)
 
 
 func _skills_for_round() -> void:
