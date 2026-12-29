@@ -266,7 +266,8 @@ func _make_page(side: int) -> Control:
 		if side == 1:
 			var art := Art.new()
 			art.show_picture("thumb")
-			_put(p, art, Rect2((page.x - 440.0) / 2.0, 190, 440, 275))
+			var wide := minf(440.0, page.x - OUTER * 2.0)
+			_put(p, art, Rect2((page.x - wide) / 2.0, 190, wide, wide * Art.SHEET.y / Art.SHEET.x))
 		return p
 	var number := _word(str(at * 2 + side + 1), _px(20.0), FAINT, _plain())
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -385,6 +386,7 @@ func _fill_right(p: Control) -> void:
 func _set_words(on: Control, px: float) -> float:
 	var y := 0.0
 	var gap := px * 0.5
+	var into := maxf(24.0, px * 0.75 + 6.0)   # (a dot, and what stands behind it)
 	var before := ""
 	for text: String in Story.CHAPTERS[at]["page"]:
 		var kind := text.left(2) if text.left(2) in ["- ", "| ", "# "] else ""
@@ -394,10 +396,10 @@ func _set_words(on: Control, px: float) -> float:
 		match kind:
 			"- ":
 				var dot := _word("•", px, Color(0.62, 0.15, 0.07), _plain())
-				_set_down(on, dot, INNER + 6.0, y, 16.0)
-				y = _set_down(on, _word(said, px, INK, _plain()), INNER + 24.0, y, column - 24.0, 2.0)
+				_set_down(on, dot, INNER + 6.0, y, into - 6.0)
+				y = _set_down(on, _word(said, px, INK, _plain()), INNER + into, y, column - into, 2.0)
 			"| ":
-				y = _set_down(on, _word(said, px, Color(0.42, 0.1, 0.07), _slanted()), INNER + 24.0, y, column - 24.0, 1.0)
+				y = _set_down(on, _word(said, px, Color(0.42, 0.1, 0.07), _slanted()), INNER + into, y, column - into, 1.0)
 			"# ":
 				y = _set_down(on, _word(said, px + 3.0, Color(0.5, 0.11, 0.07), TitleArt.logo_font()), INNER, y, column)
 			_:
