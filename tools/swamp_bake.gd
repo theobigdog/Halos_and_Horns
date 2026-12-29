@@ -1,6 +1,7 @@
 # Thins out what tools/swamp_sculpt.py sculpted and saves what the game loads (scripts/swamp_pieces.gd):
 #   godot --headless -s res://tools/swamp_bake.gd [-- --only=bone_rib,swamp_stump] [--skin]      (--skin: only what you see up
 #                                 close, High and Low; what you bump into and the far one stay as they are)
+#   ... -- --plainer [--only=...]   makes only the plainer versions again, from the saved meshes themselves (the sculpts aren't needed)
 # From tools/previews/swamp_raw/NAME.bin + .json, into assets/swamp/:
 #   NAME_high.res, NAME_low.res   the mesh for Medium and High, and for Low (each with two plainer versions the engine swaps to
 #                                 as it gets smaller on screen)
@@ -26,6 +27,7 @@ const TARGET := {
 }
 
 const FIRE_DEPTH := 0.35
+const FARTHEST := 0.6    # metres: a plainer version farther than this off the true surface would first show beyond any map's edge
 const STUCK := 1.15      # got this many times what it asked for: it gave up, and the result isn't to be trusted
 
 
@@ -37,7 +39,10 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for name: String in TARGET:
 		if only.is_empty() or name in only:
-			_bake(name)
+			if "--plainer" in OS.get_cmdline_user_args():
+				_again(name)
+			else:
+				_bake(name)
 	quit()
 
 
@@ -67,22 +72,17 @@ func _bake(name: String) -> void:
 		var a: Array = full[0] if k < 2 else _read(name + "_far")[0]
 		var idx := _thin(a, t[k], not name.begins_with("bone_"))
 		var part := _only(a, idx, not name.begins_with("bone_"))
-		var lods := {}
-		if k < 2:
-			# (how far off the true surface each plainer version is, in metres, near enough: the engine shows it once that's under a pixel)
-			var edge := sqrt(_area(part) / (idx.size() / 3.0))
-			for l: Array in [[0.16, t[k] / 3], [0.48, t[k] / 9]]:
-				var plainer := _thin(part, l[1])
-				if plainer.size() / 3 <= l[1] * STUCK:
-					lods[edge * l[0]] = plainer
-			said += " (%d plainer)" % lods.size()
-		var m := ArrayMesh.new()
 		var custom: PackedFloat32Array = part[Mesh.ARRAY_CUSTOM0]
 		var half := PackedByteArray()
 		half.resize(custom.size() * 2)
 		for i in custom.size():
 			half.encode_half(i * 2, custom[i])
 		part[Mesh.ARRAY_CUSTOM0] = half
+		var lods := {}
+		if k < 2:
+			lods = {} if name.begins_with("swamp_tree_") else _plainer(part)      # (the trees never had any: their bark doesn't thin)
+			said += " (%d plainer)" % lods.size()
+		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part, [], lods, Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var path: String = OUT + name + str(["_high", "_low", "_far"][k]) + ".res"
 		ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
@@ -120,13 +120,41 @@ func _bake(name: String) -> void:
 	print(said)
 
 
-func _area(a: Array) -> float:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var x: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var s := 0.0
-	for i in range(0, x.size(), 3):
-		s += (v[x[i + 1]] - v[x[i]]).cross(v[x[i + 2]] - v[x[i]]).length() * 0.5
-	return s
+# The plainer versions the engine swaps to: {how far off the true surface, in metres: its corners}. It shows one once that is under a
+# pixel, so the number has to be true. Until Dec 28 it was a guess from the size of a triangle, 4 to 16 times too small, and the backbone
+# changed shape a few steps away. The engine's own thinning (as every imported model gets) minds which way the surface faces and says
+# how far off it is; measured, the farthest spot is about where it says.
+func _plainer(a: Array) -> Dictionary:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	im.generate_lods(60.0, 60.0, [])
+	var lods := {}
+	for k in im.get_surface_lod_count(0):
+		if im.get_surface_lod_size(0, k) <= FARTHEST:
+			lods[im.get_surface_lod_size(0, k)] = im.get_surface_lod_indices(0, k)
+	return lods
+
+
+# --plainer: the saved meshes with their plainer versions made again. Every corner and triangle seen up close stays as it is.
+func _again(name: String) -> void:
+	if name.begins_with("swamp_tree_"):
+		return
+	for q: String in ["_high", "_low"]:
+		var path := OUT + name + q + ".res"
+		var old: ArrayMesh = load(path)
+		var a := old.surface_get_arrays(0)
+		var lods := _plainer(a)
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var b := m.surface_get_arrays(0)      # (its normals are packed anew: they turn by up to 0.01 degrees)
+		if [Mesh.ARRAY_VERTEX, Mesh.ARRAY_COLOR, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_INDEX].any(func(k: int) -> bool: return b[k] != a[k]) or m.surface_get_format(0) != old.surface_get_format(0):
+			push_error("%s%s didn't come out as it went in: not saved" % [name, q])
+			continue
+		ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
+		var said := "%s%s: %d triangles, then" % [name, q, (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3]
+		for e: float in lods:
+			said += " %d (%.0f mm off)" % [(lods[e] as PackedInt32Array).size() / 3, e * 1000.0]
+		print(said + ", %d KB" % (FileAccess.get_file_as_bytes(path).size() / 1024))
 
 
 # The corners to keep for about `tris` triangles.
