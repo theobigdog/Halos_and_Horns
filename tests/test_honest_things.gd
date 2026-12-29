@@ -348,8 +348,10 @@ func _shoves() -> void:
 				var from := clock
 				var told := shoves.map(func(_s: Array) -> Array: return [false, false, false, false])
 				var heard := [0, 0, 0]
+				var asked := {}   # the thing -> when they last shoved it by walking into it
 				while clock < from + 3.4:
 					await _tell()
+					_by_our_clock(who._bump_ready, asked)
 					for i in shoves.size():
 						for n in 4:   # (each host so long before their game hears of it)
 							if not told[i][n] and clock >= from + shoves[i][0] + SENDS[-1] - (SENDS[n] if n < 3 else 0.0):
@@ -391,6 +393,17 @@ func _shoves() -> void:
 	main.GameRules.current = main.GameRules.clean({})
 	p.bumped.connect(main._on_player_bumped)
 	await _clean("shoved about as something heavy, and their decoy")
+
+
+# Whoever walks into something shoves it again 0.35 s later at the soonest, by the real clock; the hosts take the next one after 0.3 s, by the test's.
+# On a PC that stalled for a moment they asked again too soon, which no real host would ever see (Dec 28). So this goes by the test's clock too.
+func _by_our_clock(ready: Dictionary, asked: Dictionary) -> void:
+	for thing in ready:
+		if float(ready[thing]) != 0.0 and ready[thing] != INF:   # (the game has just written it down)
+			asked[thing] = clock
+			ready[thing] = INF
+		elif ready[thing] == INF and clock >= asked.get(thing, -INF) + 0.35:
+			ready[thing] = 0.0
 
 
 # So many crates about the middle, that far from it or a little more.
