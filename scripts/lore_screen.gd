@@ -17,9 +17,9 @@ signal turned(to: int)
 
 const HIGH := 738.0
 const COVER := 11.0                            # the cover's rim round the pages
-const OUTER := 32.0                            # a page's margins: outside, at the spine, at the top
-const INNER := 34.0
-const TOP := 26.0
+const OUTER := 28.0                            # a page's margins: outside, at the spine, at the top
+const INNER := 30.0
+const TOP := 22.0
 const BIGGEST := 28.0                          # the words' size in the menus' letters (Kit.f), and how small they may get to fit the page
 const SMALLEST := 24.0
 const LEAST_PICTURE := 0.6                     # how much smaller the picture may get to make room for the notes
@@ -271,7 +271,8 @@ func _make_page(side: int) -> Control:
 	var number := _word(str(at * 2 + side + 1), _px(20.0), FAINT, _plain())
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_put(p, number, Rect2(page.x / 2.0 - 40.0, page.y - foot, 80, foot - 8.0))
+	var wide := _px(20.0) * 1.6
+	_put(p, number, Rect2((page.x - wide) / 2.0, page.y - foot, wide, foot - 8.0))
 	if side == 0:
 		_fill_left(p)
 	else:
@@ -315,17 +316,21 @@ func _sheet(p: Control) -> Control:
 	return on
 
 
+# How high they may stand without that. (Two pixels less than there is: every line sits on a whole one.)
+func _room() -> float:
+	return page.y - foot - TOP - 2.0 / k
+
+
 # `ends`: how high the words stand on it. Fewer than the page takes: a little lower, not hung from the top edge.
 func _settle_sheet(p: Control, on: Control, ends: float) -> void:
-	var room := page.y - foot - TOP
 	p.set_meta("ends", ends)
-	if ends > room:
+	if ends > _room():
 		on.custom_minimum_size.y = ceilf((ends + 10.0) * k)
 		return
-	var down := roundf(clampf((room - ends) * 0.38, 0.0, 70.0) * k)
+	var down := roundf(clampf((_room() - ends) * 0.38, 0.0, 70.0) * k)
 	for part: Control in on.get_children():
 		part.position.y += down
-	on.custom_minimum_size.y = floorf(ends * k) + down
+	on.custom_minimum_size.y = ceilf(ends * k) + 1.0 + down
 
 
 func _fill_left(p: Control) -> void:
@@ -353,7 +358,7 @@ func _fill_left(p: Control) -> void:
 		notes.append_array(on.get_children().slice(from))
 	# (the picture takes what the words leave it, but never too little)
 	var most := column + 14.0
-	var wide := clampf((page.y - foot - TOP - top - 12.0 - y) * Art.SHEET.x / Art.SHEET.y, most * LEAST_PICTURE, most)
+	var wide := clampf((_room() - top - 12.0 - y) * Art.SHEET.x / Art.SHEET.y, most * LEAST_PICTURE, most)
 	var tall := wide * Art.SHEET.y / Art.SHEET.x
 	art.position = (Vector2(OUTER - 7.0 + (most - wide) / 2.0, top) * k).round()
 	art.size = (Vector2(wide, tall) * k).round()
@@ -366,7 +371,7 @@ func _fill_right(p: Control) -> void:
 	var on := _sheet(p)
 	var size_ := BIGGEST
 	var tall := _set_words(on, _px(size_))
-	while tall > page.y - foot - TOP and size_ > SMALLEST:
+	while tall > _room() and size_ > SMALLEST:
 		for l in on.get_children():
 			on.remove_child(l)
 			l.queue_free()
@@ -379,7 +384,7 @@ func _fill_right(p: Control) -> void:
 # The chapter's words with letters this big; says how high they stand.
 func _set_words(on: Control, px: float) -> float:
 	var y := 0.0
-	var gap := px * 0.56
+	var gap := px * 0.5
 	var before := ""
 	for text: String in Story.CHAPTERS[at]["page"]:
 		var kind := text.left(2) if text.left(2) in ["- ", "| ", "# "] else ""
@@ -396,7 +401,7 @@ func _set_words(on: Control, px: float) -> float:
 			"# ":
 				y = _set_down(on, _word(said, px + 3.0, Color(0.5, 0.11, 0.07), TitleArt.logo_font()), INNER, y, column)
 			_:
-				y = _set_down(on, _word(said, px, INK, _plain()), INNER, y, column, 3.0)
+				y = _set_down(on, _word(said, px, INK, _plain()), INNER, y, column, 2.0)
 		before = kind if kind != "" else "p"
 	return y
 

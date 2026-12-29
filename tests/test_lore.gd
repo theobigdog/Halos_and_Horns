@@ -96,15 +96,15 @@ func _fits(want: Array) -> void:
 	var s = main.menu_pages["info"].book
 	var wrong := []
 	var small := 99.0
-	var scrolled := 0
+	var scrolled := []
 	for i in s.pages():
 		s.go(i)
 		s._settle()
 		await frames(2)
 		for page in [s._left, s._right]:
 			wrong.append_array(_check_page(page, i))
-			if page.has_meta("scroll") and page.get_meta("ends") > s.page.y - s.foot - s.TOP:
-				scrolled += 1
+			if page.has_meta("scroll") and page.get_meta("ends") > s._room():
+				scrolled.append("%d%s by %.0f" % [i, "L" if page == s._left else "R", page.get_meta("ends") - s._room()])
 				var sc: ScrollContainer = page.get_meta("scroll")
 				if sc.get_v_scroll_bar().max_value < page.get_meta("ends") * s.k:
 					wrong.append("%d: scrolls to %.0f of %.0f" % [i, sc.get_v_scroll_bar().max_value, page.get_meta("ends") * s.k])
@@ -113,7 +113,7 @@ func _fits(want: Array) -> void:
 		if b == null or not b.chosen or b.text != s.called(i):
 			wrong.append("list: no button for %d" % i)
 	var over: String = main.menus.overflow()
-	check(wrong.is_empty() and over == "", "%dx%d at %.0f %%: all %d pages fit, letters from %.1f, %d scroll (wrong: %s %s)" % [want[0], want[1], want[2] * 100, s.pages(), small, scrolled, wrong, over])
+	check(wrong.is_empty() and over == "", "%dx%d at %.0f %%: all %d pages fit, letters from %.1f, longer than a page: %s (wrong: %s %s)" % [want[0], want[1], want[2] * 100, s.pages(), small, scrolled, wrong, over])
 	check(small >= 24.0, "...with letters as big as the menus' own")
 
 

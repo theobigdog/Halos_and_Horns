@@ -61,7 +61,7 @@ func _go() -> void:
 			s.go(i)
 			s._settle()
 			await _shot(vp, "%s_%02d_%s" % [size, i + 1, id])
-			print("  %s: letters %s, left ends %.0f, right ends %.0f of %.0f" % [id, s.letters_used.get(i), s._left.get_meta("ends", 0.0), s._right.get_meta("ends", 0.0), s.page.y - s.foot - s.TOP])
+			print("  %s: letters %s, left ends %.0f, right ends %.0f of %.0f" % [id, s.letters_used.get(i), s._left.get_meta("ends", 0.0), s._right.get_meta("ends", 0.0), s._room()])
 		if _arg("turn", "") != "":
 			s.go(2)
 			s._settle()

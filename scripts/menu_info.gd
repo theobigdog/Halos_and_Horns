@@ -8,7 +8,6 @@ extends RefCounted
 const Kit = preload("res://scripts/menu_kit.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Clips = preload("res://scripts/tutorial_clips.gd")
-const Keybinds = preload("res://scripts/keybinds.gd")
 const SkillPictures = preload("res://scripts/skill_pictures.gd")
 const PowerUpPictures = preload("res://scripts/powerup_pictures.gd")
 const News = preload("res://scripts/news.gd")
@@ -391,7 +390,7 @@ func _lore(ui: Control, _arg) -> void:
 	for b: Button in rows.get_children():
 		b.clip_text = most + 32.0 > w * 0.38
 	m.put(ui, Kit.scroll(rows, "chapters", 26.0), left - 10.0, 200, list, m.high() - 200.0 - 76.0)
-	m.put(ui, book, left + list + 24.0, 206, w - list - 24.0, m.high() - 206.0 - 26.0)
+	m.put(ui, book, left + list + 24.0, 198, w - list - 24.0, m.high() - 198.0 - 22.0)
 	book.turned.connect(func(to: int):
 		for i in rows.get_child_count():
 			var b: Button = rows.get_child(i)
