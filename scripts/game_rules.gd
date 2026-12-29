@@ -35,7 +35,7 @@ const RULES := {
 	"time": ["general", "World", "Time of day", 0, 0, 0, 0, "choice", "Use each map's own time of day, or force one."],
 	"cycle": ["general", "World", "Day / night cycle", 0, 0, 0, 0, "choice", "Use each map's own setting, or force the cycle off or to a length."],
 	# (Dec 28: the host says how many. net_game.gd angels_for; never everybody, and not when somebody plays alone)
-	"angels": ["general", "Teams", "Angels at the start", 0, 8, 1, 0, "n", "How many players start the round as angels. 0: by itself, about one for every three players. At least one always starts as a demon."],
+	"angels": ["general", "Teams", "Angels at the start", 0, 8, 1, 0, "n", "How many players start the round as angels. By itself: about one for every three. At least one always starts as a demon."],
 	"blast": ["general", "Everyone", "Blast range", 0.5, 2.5, 0.25, 1.0, "x", "Multiplies how far blasts reach (x1 = standard): an explosive prop going off (a TNT crate, dynamite or a powder keg dazes angels within 6 m, and shoves props and breaks windows a little further), the Fire Burst power-up (7 m), and how far Hellfire's extra splash pools hop from the first one (2.5 to 5 m)."],
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],

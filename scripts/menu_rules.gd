@@ -311,12 +311,12 @@ func _line(on: VBoxContainer, name: String, says: String, what: Control) -> void
 	on.add_child(all)
 
 
-# A rule under its own name.
+# A rule under its own name. ("(x1: 20)" and "3 m)" stay in one piece at the end of a line.)
 func _rule(on: VBoxContainer, k: String) -> void:
 	if GameRules.is_check(k):
 		_check(on, k)
 	else:
-		_number(on, k, GameRules.RULES[k][2], GameRules.RULES[k][8])
+		_number(on, k, GameRules.RULES[k][2], GameRules.RULES[k][8].replace("x1: ", "x1:\u00a0").replace(" m)", "\u00a0m)").replace(" s)", "\u00a0s)"))
 
 
 # - number +, and under a changed one what it is as standard. A click there puts it back.
