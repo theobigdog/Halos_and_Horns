@@ -389,6 +389,7 @@ func _lists(lists: Array) -> Control:
 		var g := Kit.grid(2 if Kit.text < 1.6 else 1, Vector2(30, 9))
 		for e in l[1]:
 			var one := Kit.row(12)
+			one.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # (or a neighbor of two lines moves its words down, away from their key)
 			var cap: Control = m.key(e[0])
 			cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			one.add_child(cap)
