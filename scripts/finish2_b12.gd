@@ -773,7 +773,7 @@ static func straws(spec: Array) -> ArrayMesh:
 # bucket -> the shader's mode. b_cwall: limestone (COLOR.a 1 and 0.5 the paving of the villa's two roofs, 0.2 the cottage's chimney), b_cshaft: the
 # tower's ashlar under its coat of lime (whole and clean, as the cottage's plaster is), b_ctile: glazed tiles (UV: across the tile -1..1, up it from its foot in courses), b_croom: a window's room.
 # b_crender: the villa's render, b_clime: the cottage's lime plaster, b_cmarble: their marble (COLOR.a 1 in one piece, 0.85 a box in
-# blocks, 0.7 a round one in blocks). The three walls (b_cshaft, b_crender, b_clime) read UV.x: how much dirt would gather there (the villa's shows it, the other two only a soft shade);
+# blocks, 0.7 a round one in blocks). The three walls (b_cshaft, b_crender, b_clime) read UV.x: how much dirt would gather there (none does: it stands in a soft shade);
 # b_crender also UV2: metres to the nearest joint, along the wall and up it (scripts/cloud_house_skin.gd lays all of that).
 const CLOUD_MODES := {"b_cwall": 0, "b_cshaft": 1, "b_ctile": 2, "b_croom": 3, "b_crender": 4, "b_clime": 5, "b_cmarble": 6}
 
@@ -818,12 +818,6 @@ vec4 strokes(vec2 p, float cell, float turn) {
 		}
 	}
 	return got;
-}
-// dirt gathered on a wall: `much` 0..1 from its corners, broken up, drawn down a little by the rain
-vec3 soiled(vec3 c, float much, vec2 q) {
-	float b = vn(vec2(q.x * 8.0, q.y * 1.3)) * 0.5 + vn(q * 3.1 + 9.0) * 0.3 + vn(q * 21.0) * 0.2;
-	float a = smoothstep(0.12, 1.05, much * (0.45 + 1.1 * b) + (b - 0.5) * 0.12);
-	return mix(c, c * vec3(0.68, 0.645, 0.6), a);
 }
 // a wall that is kept clean: where dirt would gather (`much`) it only stands in a soft shade, no stain and no edge to it
 vec3 shaded(vec3 c, float much, vec2 q) {
@@ -948,7 +942,7 @@ void fragment() {
 		col *= 1.0 - 0.09 * torn * fine;
 		float d = min(UV2.x, UV2.y);
 		float gap = joint(d, 0.0055, px);
-		col = soiled(col, UV.x * 0.62 + 0.14 * smoothstep(0.1, 0.0, d), w);
+		col = shaded(col, UV.x + 0.2 * smoothstep(0.1, 0.0, d), w);
 		col *= 1.0 - 0.62 * gap;
 		height = grit * 0.0011 * fine - torn * 0.0011 * fine + sweep * 0.0009 * seen - 0.008 * gap;
 		swell = vn(w * 0.9 + 5.0) * 0.012 + vn(w * 2.6) * 0.0035;
@@ -1001,7 +995,7 @@ void fragment() {
 		col = mix(col, col * vec3(0.52, 0.55, 0.62), min(vein, 1.0) * 0.8);
 		float gap = joint(d, 0.003, px);
 		col *= 1.0 - 0.5 * gap;
-		col = soiled(col, 0.5 * smoothstep(1.55, 1.2, lp.y) * step(lp.y, 1.6), vec2(u, lp.y));
+		col = shaded(col, 0.8 * smoothstep(1.55, 1.2, lp.y) * step(lp.y, 1.6), vec2(u, lp.y));
 		height = -0.003 * gap - 0.0012 * smoothstep(0.012, 0.0, d);
 		rough = 0.46 - 0.05 * min(vein, 1.0) + 0.05 * a3.x;
 		spec = 0.5;
