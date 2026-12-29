@@ -3,7 +3,7 @@
 # painted or papered with. Ivory, gilt, wood, stone, brass and iron stay what they are, and so does whatever tells a hatch or a vent from the
 # wall round it. So a whole room can be given one color at once.
 # The bare stools and benches too, and the signs: painted wood keeps its grain, its dirt and its worn edges. On a sign the board or the paper
-# changes, and lettering that could no longer be read on it gets darker or paler, as little as it takes; frames, screws and chains stay.
+# changes, and lettering that could no longer be read on it gets darker or paler until it can; frames, screws and chains stay.
 #
 # Every surface here has its color in its mesh, so another color is another mesh and nothing else: the same shapes, shaders and materials,
 # and two pieces of one color share both. A piece without a color is not touched at all.
@@ -101,11 +101,12 @@ const PROPS := {
 	"furniture/chair_stool_wood": ["Wood color", Color(0.627, 0.408, 0.243), {"h_wood": []}],
 	"restaurant/chair_stool": ["Seat color", Color(0.929, 0.439, 0.118), {"x_vinyl": [Color(0.929, 0.439, 0.118)]}],
 	"city/bench": ["Wood color", Color(0.557, 0.369, 0.20), {"": [Color(0.557, 0.369, 0.20)]}],
-	"sport_court_bench": ["Paint color", Color(0.098, 0.267, 0.188), {"x_paint": []}],
+	"sport_court_bench": ["Wood color", Color(0.722, 0.533, 0.333), {"x_stave": []}],
 }
 const NEAR := 0.07        # how far a color may be from one in the lists, its lightest part put at 1, to count as a shade of it
 const KEPT := 400         # meshes kept ready
-const READ := 4.0         # lettering has at least this much contrast with a new color round it (1 none, 21 black on white), or as much as it had
+const READ := 4.0         # lettering stays as it is with this much contrast to the new color round it (1 none, 21 black on white), or as much as it had
+const CLEAR := 7.0        # lettering that has to change gets this much, or the most there is (at 4 it looks washed out in the sun)
 
 static var _made := {}    # [the plain mesh, its row's name, color] -> [that mesh, the colored one]
 static var _order := []
@@ -239,10 +240,10 @@ static func readable(c: Color, own_color: Color, to: Color) -> Color:
 	var ends := [Color(0, 0, 0, c.a), Color(1, 1, 1, c.a)]
 	if c.get_luminance() > to.get_luminance():
 		ends.reverse()   # (paler if it was the paler one, as long as that is enough)
-	var end: Color = ends[0] if contrast(ends[0], to) >= need else ends[1]
+	var end: Color = ends[0] if contrast(ends[0], to) >= READ else ends[1]
 	for i in range(1, 20):
 		var got := c.lerp(end, i / 20.0)
-		if contrast(got, to) >= need:
+		if contrast(got, to) >= CLEAR:
 			return got
 	return end
 

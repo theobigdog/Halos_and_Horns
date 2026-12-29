@@ -163,7 +163,8 @@ func ratio(a: Color, b: Color) -> float:
 	return maxf(light(a), light(b)) / minf(light(a), light(b))
 
 
-# Every sign on every color: the board takes it, frames and screws stay, and the words have at least 4 : 1 to it (or what they always had).
+# Every sign on every color: the board takes it, frames and screws stay, and the words have at least 4 : 1 to it (or what they always had);
+# words that had to change have 7 : 1, or the most there is.
 func _signs() -> void:
 	for kind: String in SIGNS:
 		var with := 0
@@ -204,7 +205,8 @@ func _signs() -> void:
 								continue
 							done[p[v]] = true
 							seen_ += 1
-							if ratio(q[v], to) < minf(4.0, ratio(p[v], own)) - 0.08:   # (8 bits a color)
+							var enough := ratio(q[v], to) >= minf(4.0, ratio(p[v], own)) - 0.08   # (8 bits a color)
+							if not enough or (q[v] != p[v] and ratio(q[v], to) < 6.9 and Color(q[v], 1.0) not in [Color.BLACK, Color.WHITE]):
 								bad.append("%s on %s %.1f" % [q[v].to_html(false), hex, ratio(q[v], to)])
 				b.free()
 				again.free()
