@@ -55,8 +55,8 @@ func _run() -> void:
 	SaraSet.force_owned = null
 	var mine := ("halos-and-horns:sara:" + OS.get_unique_id()).sha256_text() in SaraSet.OWNERS
 	check(SaraSet.owned() == mine, "the gate is the machine check (this machine %s the owner)" % ("is" if mine else "is not"))
-	check(SaraSet.OWNERS.size() == 1 and SaraSet.OWNERS.all(func(h): return str(h).length() == 64 and str(h).is_valid_hex_number()),
-		"one owner, kept only as a sha256 hash (hand-over: replace that one line)")
+	check(SaraSet.OWNERS.size() == 2 and SaraSet.OWNERS.all(func(h): return str(h).length() == 64 and str(h).is_valid_hex_number()),
+		"one owner (one PC, before and after a Windows upgrade), kept only as sha256 hashes")
 	var ids := {"head": SaraSet.NAME, "upper": SaraSet.NAME, "lower": SaraSet.NAME, "crown": SaraSet.CROWN, "skin": SaraSet.SKIN}
 
 	# ---- not the owner: nothing listed, nothing named, but every id accepted ----

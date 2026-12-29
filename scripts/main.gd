@@ -490,6 +490,7 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
+		_tell_of_kept_save()
 		if not report.crashed.is_empty():
 			offer_report()
 	if _map_later != "" and token == _map_token:
@@ -1127,6 +1128,15 @@ func _offer_tutorial() -> void:
 		return
 	menus.ask("Welcome to Halos & Horns", "Demons hide by becoming things. Angels find them. Do you want to see how it works? The Tutorial takes two minutes, and it stays in the menu.",
 			[["Show me", _answer_offer.bind(true), "go"], ["Later", _answer_offer.bind(false)]], "seam", _answer_offer.bind(false))
+
+
+# What they had earned couldn't be opened (progress.gd): said once, at the start it happens.
+func _tell_of_kept_save() -> void:
+	if not NetGame.Progress.trouble or mode != "menu" or not menus.windows.is_empty():
+		return
+	NetGame.Progress.trouble = false
+	menus.ask("Your Progress Won't Open", "The game can't read what you had earned, so you start fresh. Nothing is thrown away: the old save is kept beside the new one. If you were given a code, it works again.",
+			[["All right"]])
 
 
 func _answer_offer(yes: bool) -> void:
