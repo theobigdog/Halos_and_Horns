@@ -15,7 +15,7 @@ bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 7 55
-builtin_maps 994 211
+builtin_maps 996 232
 by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
@@ -47,7 +47,7 @@ edges 36 63
 effects 153 32
 electronics 119 6
 even_pictures 6 24
-faces 1159 589
+faces 1167 685
 fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
@@ -67,7 +67,7 @@ guest_map 63 81
 haven 351 16
 heads 8 170
 home_facing 77 22
-honest_belts 49 131
+honest_belts 50 113
 honest_climbs 351 268
 honest_hands 201 306
 honest_moves 90 231
@@ -229,14 +229,14 @@ visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
 walls 3 23
-wardrobe 57 122
+wardrobe 58 71
 wardrobe_tiers 24 16
 wardrobe_view 43 27
 water 134 29
 water_net.sh 17 51
 water_net.sh:relay 17 56
 wedged 20 42
-wedged_net.sh 5 50
+wedged_net.sh 9 65
 wings 7 38
 worn_and_shrunk 24 25
 yard 18 20
