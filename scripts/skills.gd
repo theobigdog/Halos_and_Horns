@@ -155,9 +155,10 @@ const CHERUB_BURN_TIME := 1.5     # an Alarm Cherub left in Hellfire this long b
 const VACUUM_RADIUS := 4.5         # reach when it bursts open (Nov 18: 6 "does very little", then 8; Ted, Nov 26: about 2/3-3/4 of 8; Dec 13: was 5.5)
 const VACUUM_RADIUS_END := 1.75    # ...shrinking to this by the end while the suction gets stronger (Ted, Nov 24; Dec 13: was 2)
 const VACUUM_TIME := 2.5           # the vortex keeps sucking this long (was a single tug at impact; Dec 13: was 3)
-const VACUUM_PULL := 0.45          # share of the way to its middle each yank pulls a demon... (Dec 13: was 0.55)
-const VACUUM_PULL_GROW := 0.35     # ...plus this much more by the end, as it tightens (Dec 13: was 0.4)
-const VACUUM_PULSE := 0.4          # how often it yanks every demon in range toward its middle
+const VACUUM_PULL := 7.0           # m/s it drags a demon with near its middle... (Dec 29: it was hardest at its rim, and nobody got out)
+const VACUUM_PULL_GROW := 1.0      # ...plus this much more by the end, as it tightens
+const VACUUM_EDGE := 0.15          # ...and this share of it at the rim of its reach: "weakest at the edges, so yes, you can power through one" (Ted, Dec 29; the numbers are first guesses)
+const VACUUM_PULSE := 0.4          # how often the host looks which demons it has hold of
 const VACUUM_HATRED_DRAIN := 40.0  # the first time it catches a demon...
 const VACUUM_PULSE_DRAIN := 5.0    # ...and every yank after that
 const VACUUM_LOCKOUT := 2.0        # seconds a vacuumed demon can't use skills or fly, after the vortex lets go
@@ -283,9 +284,9 @@ static func vacuum_time() -> float:
 	return VACUUM_TIME * GameRules.f("vacuum_time") * SetBonuses.mult("vacuum_time")
 
 
-# Share of the way to the middle one yank pulls a demon, 'power' 0 (just opened) .. 1 (the end).
+# How hard it drags a demon near its middle, m/s, 'power' 0 (just opened) .. 1 (the end). (Less further out: vortex.gd _demon_speed.)
 static func vacuum_pull(power: float) -> float:
-	return clampf((VACUUM_PULL + VACUUM_PULL_GROW * power) * GameRules.f("vacuum_pull"), 0.0, 0.98)
+	return (VACUUM_PULL + VACUUM_PULL_GROW * power) * GameRules.f("vacuum_pull")
 
 
 static func pour_time() -> float:

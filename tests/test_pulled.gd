@@ -1,14 +1,19 @@
 # A demon caught in a Vacuum Orb is dragged in, in one go: not flung a step, stopped dead, and flung again. On their own screen, the host's, and another
 # guest's; disguised or not, standing still or running for it; on a quick line, at 130 ms there and back, and on a slow PC. The orb drags them along the
-# floor, as it does the real props: never up against what is over their heads.
-#   godot --headless -s res://tests/test_pulled.gd        (NOT with --fixed-fps: other players go by the real clock. -- --only=still,runs,over,fly,punch,stops)
+# floor, as it does the real props: never up against what is over their heads. Weakest at the rim of its reach: who runs gets out from there, near the
+# middle nobody does, and standing still helps nobody (Dec 29).
+#   godot --headless -s res://tests/test_pulled.gd        (NOT with --fixed-fps: other players go by the real clock. -- --only=shape,still,runs,over,fly,punch,stops)
 extends "res://tests/test_touch_seen.gd"
 
+const Vortex := preload("res://scripts/vortex.gd")
 const DECK := 40.0          # m along x: a deck to walk under, there
 const UNDER := 3.5          # ...its underside, m up
-const JOLT := 8.0           # m/s: nobody goes faster than that in an orb, standing still...
+const JOLT := 10.0          # m/s: nobody is seen going faster than that in an orb, standing still (it drags them 5.7; at 15 pictures a second and 130 ms others see up to 9)...
 const FLING := 20.0         # ...nor than that running, as others see it (by themselves they run 10; it was 35 to 48 on a slow line)
 const BACK := 0.2           # m: on their way in nobody is seen further back out than that
+const RIM := 3.9            # m from the middle: near the rim (4.5 m)...
+const DEEP := 2.0           # ...and well inside
+const NOTICE := 0.35        # s until they run for it
 
 var paths := {}             # screen -> [[when, where], ...]
 var orb_at := Vector3.ZERO
@@ -29,13 +34,16 @@ func _run() -> void:
 	main.mode = "online"
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("--only="))
 	var wanted := func(part: String) -> bool: return only.is_empty() or part in only[0].trim_prefix("--only=").split(",")
+	if wanted.call("shape"):
+		_shape()
 	for l: Array in [[0.0, 1], [0.065, 1], [0.065, 4]]:
-		if wanted.call("still"):
-			await _dragged("crate", false, l[0], l[1])
-			await _dragged("", false, l[0], l[1])
-		if wanted.call("runs"):
-			await _dragged("crate", true, l[0], l[1])
-			await _dragged("", true, l[0], l[1])
+		for as_type: String in ["crate", ""]:
+			if wanted.call("still"):
+				for from: float in [3.0, RIM]:
+					await _dragged(as_type, false, l[0], l[1], from)
+			if wanted.call("runs"):
+				for from: float in [DEEP, RIM]:
+					await _dragged(as_type, true, l[0], l[1], from)
 	if wanted.call("over"):
 		await _under_a_deck()
 	if wanted.call("fly"):
@@ -112,7 +120,37 @@ func _put(as_type: String, at: Vector3) -> void:
 	put_back = 0   # (from here on it counts)
 
 
-# One orb goes off 3 m from them. How do they go, on every screen?
+# How hard it drags, by the numbers alone.
+func _shape() -> void:
+	print("\nhow hard it drags")
+	var softer := []
+	var ends := 0.0
+	for age: float in [0.0, 0.8, 1.6, 2.3]:
+		var reach := Vortex.radius_at(age)
+		var last := 0.0
+		var r := reach - 0.01
+		while r > Vortex.DEMON_NEAR + Vortex.DEMON_SOFT:
+			var v := Vortex._demon_speed(Vector3(r, 0, 0), age)
+			if v <= last:
+				softer.append("%.1f m at %.1f s" % [r, age])
+			last = v
+			r -= 0.1
+	check(softer.is_empty(), "the nearer the middle the harder, all through (%s)" % [softer])
+	var rim := Vortex._demon_speed(Vector3(Skills.vacuum_radius() - 0.01, 0, 0), 0.0)
+	var walks: float = player.DEMON_SPEED * player.DRAG_STEER
+	check(rim > 0.5 and rim < walks * 0.5, "at the rim it is weak: %.1f m/s, and whoever walks against it does %.1f" % [rim, walks])
+	var deep := Vortex._demon_speed(Vector3(1.4, 0, 0), 0.0)
+	check(deep > walks * player.RUN_MULTIPLIER, "near the middle nobody gets away: %.1f m/s, and whoever runs against it does %.1f" % [deep, walks * player.RUN_MULTIPLIER])
+	check(Vortex._demon_speed(Vector3(Skills.vacuum_radius() + 0.01, 0, 0), 0.0) == 0.0 and Vortex._demon_speed(Vector3(1, 0, 0), Skills.vacuum_time()) == 0.0, "out of its reach, or once it is over, nothing")
+	for from: float in [0.7, 1.5, 3.0, 4.0, 4.45]:   # (a practice demon goes by these steps: main.gd _vacuum_pulse)
+		var off := Vector3(from, 0, 0)
+		for n in int(Skills.vacuum_time() / Skills.VACUUM_PULSE) + 1:
+			off = Vortex.dragged(off, n * Skills.VACUUM_PULSE, Skills.VACUUM_PULSE)
+		ends = maxf(ends, off.length())
+	check(ends < Vortex.DEMON_NEAR + 0.15, "whoever stands still ends up at the middle, from the rim too (%.2f m from it at most)" % ends)
+
+
+# One orb goes off so far from them. How do they go, on every screen?
 func _pull(as_type: String, runs: bool, line_s: float, picture: int, center := Vector3(3, 0.5, 0), at := Vector3.ZERO) -> void:
 	delay = line_s
 	bunch = picture
@@ -120,14 +158,16 @@ func _pull(as_type: String, runs: bool, line_s: float, picture: int, center := V
 	await _put(as_type, at + Vector3(0, 0, MINE))
 	things = {}
 	if as_type != "" and not runs:
-		things["a real prop"] = real(as_type, at + Vector3(6, 0, MINE))   # (the same way off, on the other side)
+		things["a real prop"] = real(as_type, Vector3(center.x * 2.0 - at.x, at.y, at.z + MINE))   # (the same way off, on the other side)
 	await frames(5)
 	longest = 0.0
 	orb_at = center + Vector3(0, 0, HOSTS)
 	main._vacuum_at(orb_at)
 	player.pivot.rotation.y = 0.0
+	player.test_input = {}
+	await create_timer(NOTICE).timeout
 	player.test_input = {"dir": Vector2(-1, 0), "run": true} if runs else {}
-	await create_timer(Skills.vacuum_time()).timeout
+	await create_timer(Skills.vacuum_time() - NOTICE).timeout
 	orb_at = Vector3.ZERO
 	player.test_input = {}
 	await create_timer(1.8).timeout
@@ -219,22 +259,33 @@ func _evenly(path: Array, center: Vector3) -> Array:
 	return [top, starts, back, outs]
 
 
-func _dragged(as_type: String, runs: bool, line_s: float, picture: int) -> void:
+# How far from the middle they are, so long after it went off.
+func _off_at(path: Array, center: Vector3, s: float) -> float:
+	for p: Array in path:
+		if p[0] - path[0][0] >= s:
+			return Vector2(p[1].x - center.x, p[1].z - center.z).length()
+	return INF
+
+
+func _dragged(as_type: String, runs: bool, line_s: float, picture: int, from: float) -> void:
+	var center := Vector3(from, 0, 0)
 	for go in GOES:
-		await _pull(as_type, runs, line_s, picture)
+		await _pull(as_type, runs, line_s, picture, center + Vector3(0, 0.5, 0))
 		if longest <= BUSY:
 			break
 		if go < GOES - 1:
 			print("once more (longest picture %.0f ms)" % (longest * 1000.0))
-	print("\n%s, %s, %.0f ms there and back%s (longest picture %.0f ms)" % ["as a " + as_type if as_type != "" else "in their own body", "running away" if runs else "standing still", line_s * 2000.0, "" if picture == 1 else ", %d pictures a second" % (60 / picture), longest * 1000.0])
+	print("\n%s, %s, %.1f m from the middle, %.0f ms there and back%s (longest picture %.0f ms)" % ["as a " + as_type if as_type != "" else "in their own body", "running away" if runs else "standing still", from, line_s * 2000.0, "" if picture == 1 else ", %d pictures a second" % (60 / picture), longest * 1000.0])
 	for screen: String in paths:
-		var h := _how(paths[screen], Vector3(3, 0, 0))
-		var e := _evenly(paths[screen], Vector3(3, 0, 0))
-		var what := "%s: %.1f m/s at most, ends %.1f m from the middle (nearest %.1f); dragged in: %.1f m/s at most, sets off %d times, %.2f m back at worst; %d times out" % [screen, h[0], h[2], h[3], e[0], e[1], e[2], e[3]]
+		var h := _how(paths[screen], center)
+		var e := _evenly(paths[screen], center)
+		var late := _off_at(paths[screen], center, 1.7)
+		var what := "%s: %.1f m/s at most, ends %.1f m from the middle (nearest %.1f, after 1.7 s %.1f); dragged in: %.1f m/s at most, sets off %d times, %.2f m back at worst; %d times out; put back %d times" % [screen, h[0], h[2], h[3], late, e[0], e[1], e[2], e[3], put_back]
 		if screen == "a real prop":
 			print("      " + what)
 		else:
-			check(h[0] < (FLING if runs else JOLT) and h[3] < 2.6 and (runs or h[2] < 1.0) and e[0] < JOLT and e[1] <= 1 and e[2] < BACK and e[3] <= 2 * int(runs), what)
+			var right: bool = h[2] < 1.0 if not runs else late < 2.6 if from == DEEP else late > Skills.vacuum_radius() and h[3] > DEEP   # (held, or out of it)
+			check(right and h[0] < (FLING if runs else JOLT) and e[0] < JOLT and e[1] <= 1 and e[2] < BACK and e[3] <= 2 * int(runs) and put_back == 0, what)
 
 
 # It goes off against a shelf, higher up than they stand, under a deck.
