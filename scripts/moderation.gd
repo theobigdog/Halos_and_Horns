@@ -5,8 +5,8 @@
 #   - install: a random number each copy of the game makes for itself and says when it joins. Whoever deletes the file (or
 #     writes their own game) is somebody new: it stops the lazy, not the determined. Nothing better exists without accounts.
 #   - ip: only for a game hosted directly. Through the relay the host never sees an address. A house shares one.
-#   - steam: once the game is on Steam, net_game._keys_of adds "steam:<id>", from a ticket Steam has confirmed, never from
-#     what the player's game says it is. That one can't be made up. Nothing else here has to change.
+#   - steam: over Steam the only key (net_game._keys_of): the account Steam itself names at the other end of the line, never
+#     what the player's game says it is. That one can't be made up.
 # Only fingerprints (SHA-256) are kept, never the number or the address itself.
 extends RefCounted
 

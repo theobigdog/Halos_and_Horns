@@ -27,7 +27,8 @@ const RelayProtocol = preload("res://relay/relay_protocol.gd")
 # game; it's the same server, and Drew asked games to use this name.)
 const RELAY_HOST := "relay.drewburr.com"
 const Effects = preload("res://scripts/effects.gd")
-const Autobot = preload("res://scripts/autobot.gd")
+const Switches = preload("res://scripts/switches.gd")
+const ByTheClock = preload("res://scripts/by_the_clock.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Cherub = preload("res://scripts/cherub.gd")
 const Fire = preload("res://scripts/fire.gd")
@@ -42,6 +43,7 @@ const Bouncy = preload("res://scripts/bouncy.gd")
 const Models = preload("res://scripts/models.gd")
 const Shrine = preload("res://scripts/shrine.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const MapCost = preload("res://scripts/map_cost.gd")
 var _editor_gd: GDScript = null   # (editor.gd: one of the biggest scripts, read when Creative is opened, or behind the menu)
 const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
@@ -262,6 +264,8 @@ var _room_code := ""          # the relay room code (the host's, or the one we j
 var _room_watermark: Label     # the code, big and faint, behind the lobby
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
 var _relay_override := ""     # --relay=HOST[:PORT]
+const SteamApi = preload("res://scripts/steam_api.gd")
+var _steam_way := "on" if SteamApi.is_build() else ""   # rooms are on Steam ("on": Steam's own build, or --steam), or by a plain address (a test on one PC)
 var _settings := ConfigFile.new()
 var ping_label: Label
 var scoreboard_panel: PanelContainer
@@ -406,9 +410,15 @@ func _ready() -> void:
 	hud_layer.add_child(vote_bar)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
+	if DisplayServer.get_name() != "headless":
+		_use_steam_name()
 	report = load("res://scripts/report.gd").new()
 	report.main = self
 	add_child(report)
+	var watch := Standstill.new()
+	watch.main = self
+	watch.name = "Standstill"
+	add_child(watch)
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
 		MapCache.read_ahead()
@@ -441,6 +451,7 @@ func _ready() -> void:
 # ---- the opening (Dec 10): loading_screen.gd while the game starts, then title_screen.gd behind the main menu ----
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
+const Standstill = preload("res://scripts/standstill.gd")
 const TitleScreen = preload("res://scripts/title_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
@@ -527,7 +538,12 @@ var _map_rest := 0              # no slice before this (usec)
 
 
 func _map_can_wait() -> bool:
-	return DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty() and SETTINGS_PATH != "user://settings_tool.cfg"
+	return DisplayServer.get_name() != "headless" and _played_by_hand()
+
+
+# Somebody is playing, rather than a test or a tool running. (Playing over Steam, or by a Steam invite, is playing.)
+static func _played_by_hand() -> bool:
+	return SteamApi.only_steam(OS.get_cmdline_user_args()) and SETTINGS_PATH != "user://settings_tool.cfg"
 
 
 func map_pending() -> bool:
@@ -1017,6 +1033,11 @@ func play_next_map(path: String, surprise := false) -> void:
 var _in_slices := OS.has_environment("HH_IN_SLICES")   # (a test asks for them)
 
 func change_map(path: String, then := Callable()) -> void:
+	if mode == "online" and path != map_path and not path in MapData.BUILT_IN and MapCost.too_heavy(MapData.load_file(path)):
+		_toast(MapCost.TOO_HEAVY, 6.0)   # (the guests' games would refuse it: the one we are on stays)
+		if then.is_valid():
+			then.call()
+		return
 	var there := func():
 		if map_path != path:
 			_toast("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
@@ -1036,6 +1057,15 @@ func change_map(path: String, then := Callable()) -> void:
 			if not m.is_empty():
 				load_map(m, path)
 	_when_map_ready(there)
+
+
+# Hosting begins on the map behind the menu, unless that is too heavy for the others' games (map_cost.gd).
+func _no_heavy_map() -> void:
+	while map_pending() and mode == "online":
+		await get_tree().process_frame
+	if mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online and MapCost.too_heavy(map_data):
+		_toast(MapCost.TOO_HEAVY, 6.0)
+		change_map(MapData.BUILT_IN[0])
 
 
 # A guest gets the host's map (net_game.s_map): made the same way, behind the loading screen. The copies (piece_copies.gd) read it from
@@ -1741,7 +1771,7 @@ func _fresh_map() -> void:
 	if sig == "" or sig == _map_sig:
 		return
 	var m := MapData.load_file(map_path)
-	if m.is_empty():
+	if m.is_empty() or mode == "online" and MapCost.too_heavy(m):
 		return
 	load_map(m, map_path)
 	_toast("Loaded the latest \"%s\"%s" % [map_data["name"], (" (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else ""], 4.0)
@@ -3182,14 +3212,18 @@ func _build_menu() -> void:
 	_button(box, "Wardrobe (your angel and demon)", _open_wardrobe)
 	box.add_child(HSeparator.new())
 	_button(box, "Host a game", _when_map_ready.bind(_on_host_relay_pressed))
-	address_edit = _field(box, "Room code (or the host's address)", "e.g. KX4PZ")
+	address_edit = _field(box, "Room code" if SteamApi.is_build() else "Room code (or the host's address)", "e.g. KX4PZ")
 	_button(box, "Join a game", _on_join_pressed)
+	var by_address := VBoxContainer.new()
+	by_address.add_theme_constant_override("separation", 8)
+	by_address.visible = not SteamApi.is_build()   # (over Steam nobody sees anybody's address, so Steam's own build has no way round it)
+	box.add_child(by_address)
 	var direct := Label.new()
 	direct.text = "Without the relay server (LAN, or a forwarded port):"
 	direct.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(direct)
-	port_edit = _field(box, "Port", str(NetGame.DEFAULT_PORT))
-	_button(box, "Host directly", _when_map_ready.bind(_on_host_pressed))
+	by_address.add_child(direct)
+	port_edit = _field(by_address, "Port", str(NetGame.DEFAULT_PORT))
+	_button(by_address, "Host directly", _when_map_ready.bind(_on_host_pressed))
 	box.add_child(HSeparator.new())
 	var text_row := HBoxContainer.new()
 	text_row.add_theme_constant_override("separation", 8)
@@ -3432,7 +3466,7 @@ func _report_closed() -> void:
 # One of the settings on its pages.
 func setting(id: String) -> Variant:
 	match id:
-		"graphics": return Graphics.preset_index()
+		"graphics": return Graphics.preset_index() if _graphics_later < 0 else _graphics_later
 		"graphics_auto": return load("res://scripts/perf.gd").by_itself()
 		"render_scale": return load("res://scripts/perf.gd").render_scale
 		"fullscreen": return fullscreen
@@ -3452,7 +3486,7 @@ func setting(id: String) -> Variant:
 # ...changed: it counts at once, and is saved when the screen closes.
 func set_setting(id: String, value: Variant) -> void:
 	match id:
-		"graphics": graphics.apply_preset(value, true)
+		"graphics": _pick_graphics(int(value))
 		"render_scale": load("res://scripts/perf.gd").set_render_scale(value, get_viewport())
 		"fullscreen": _set_fullscreen(value)
 		"show_fps": fps_label.visible = value
@@ -3471,6 +3505,34 @@ func set_setting(id: String, value: Variant) -> void:
 			_set_shared_dir(value)
 			_save_settings()
 		_: push_error("no such setting: %s" % id)
+
+
+# With another Graphics setting Godot drops every finished shader (the sun's shadow filter changes) and the game stands still, 12 to
+# 18 s for High on a good PC (Dec 28), everybody's round with it when it is the host's. So one picked in a round with others counts once that is over
+# (as the game's own steps down do: perf.gd). It is saved at once.
+var _graphics_later := -1        # (-1: none waits)
+
+func graphics_wait() -> bool:
+	return _graphics_later >= 0
+
+
+func _pick_graphics(i: int) -> void:
+	_graphics_later = -1
+	if i == Graphics.preset_index():
+		load("res://scripts/perf.gd").preset_applied(i, true)
+	elif mode == "online" and state in [State.HIDING, State.HUNTING]:
+		_graphics_later = i
+		load("res://scripts/perf.gd").preset_applied(i, true)
+	else:
+		Standstill.did("graphics set to %s" % Graphics.PRESET_NAMES[clampi(i, 0, Graphics.PRESET_NAMES.size() - 1)])
+		graphics.apply_preset(i, true)
+
+
+func _tick_graphics() -> void:
+	if _graphics_later >= 0 and not (mode == "online" and state in [State.HIDING, State.HUNTING]):
+		_pick_graphics(_graphics_later)
+		if settings_screen != null:
+			settings_screen.refresh()
 
 
 func keys_changed() -> void:
@@ -4234,8 +4296,19 @@ func close_game() -> void:
 	get_tree().quit()
 
 
+# Over Steam everybody goes by their Steam name (Ted, Dec 28; the host's game asks Steam for it: net_game.gd _answer_door). The box shows
+# ours, and the name typed in it for games without Steam stays in the settings.
+func _use_steam_name() -> void:
+	if _steam_way != "on" or not SteamApi.start() or SteamApi.my_name() == "":
+		return
+	name_edit.text = SteamApi.my_name()
+	name_edit.editable = false
+	name_edit.get_parent().get_child(name_edit.get_index() - 1).text = "Your name (from Steam)"
+
+
 func _save_settings() -> void:
-	_settings.set_value("player", "name", name_edit.text)
+	if name_edit.editable:
+		_settings.set_value("player", "name", name_edit.text)
 	_settings.set_value("net", "address", address_edit.text)
 	_settings.set_value("net", "port", int(port_edit.text) if port_edit.text.is_valid_int() else NetGame.DEFAULT_PORT)
 	_settings.set_value("skills", "angel", loadout["angel"])
@@ -4247,7 +4320,7 @@ func _save_settings() -> void:
 		_settings.set_value("keys", a[0], Keybinds.current(a[0]))
 	_settings.set_value("options", "music", _music_volume)
 	_settings.set_value("options", "sound", _sound_volume)
-	_settings.set_value("options", "graphics", Graphics.quality)
+	_settings.set_value("options", "graphics", maxi(int(setting("graphics")) - 1, 0))
 	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
 	_settings.set_value("rules", "use_custom", rules_use_custom)
 	_settings.set_value("options", "chat_size", chat_font_size)
@@ -4362,6 +4435,8 @@ func _make_net() -> void:
 
 
 func _on_host_pressed() -> void:
+	if SteamApi.is_build():
+		return
 	_save_settings()
 	_make_net()
 	_room_code = ""   # (no room without the relay: the last one's code stayed)
@@ -4375,23 +4450,26 @@ func _on_host_pressed() -> void:
 	_hide_menus()
 	_fetch_public_ip()
 	online_lobby(lobby_names, "lobby")
+	_no_heavy_map()
 
 
-# Hosting through the relay server: friends join with a room code, no port forwarding.
+# Hosting through the relay server (or Steam): friends join with a room code, no port forwarding.
 func _on_host_relay_pressed() -> void:
+	_use_steam_name()   # (Steam may have been started since)
 	_save_settings()
 	_make_net()
 	_room_code = ""
 	var r := _relay_address()
-	var err: Error = net.host_relay(r[0], r[1], name_edit.text)
+	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), name_edit.text) if _steam_way != "" else net.host_relay(r[0], r[1], name_edit.text)
 	if err != OK:
-		_show_menu("Couldn't reach the relay server (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't reach the relay server (error %d)." % err)
 		return
 	mode = "online"
 	player.net_mode = "server"
 	net.send_loadout(loadout)
 	_hide_menus()
 	online_lobby(lobby_names, "lobby")
+	_no_heavy_map()
 
 
 # The relay server's address: the public one, or --relay=HOST[:PORT] (say, one
@@ -4416,21 +4494,25 @@ func online_room_code(code: String) -> void:
 func _on_join_pressed() -> void:
 	var address := address_edit.text.strip_edges()
 	if address == "":
-		menu_status.text = "Type the room code (or the host's address) first."
+		menu_status.text = "Type the room code first." if SteamApi.is_build() else "Type the room code (or the host's address) first."
 		return
+	# Five letters/numbers is a room code; anything else is an address (Steam's own build takes codes only).
+	var code := RelayProtocol.normalize_code(address)
+	if code == "" and SteamApi.is_build():
+		menu_status.text = "That isn't a room code. It's five letters and numbers, like KX4PZ."
+		return
+	_use_steam_name()
 	_save_settings()
 	_make_net()
-	# Five letters/numbers is a room code; anything else is an address.
-	var code := RelayProtocol.normalize_code(address)
 	_room_code = code
 	var err: Error
 	if code != "":
 		var r := _relay_address()
-		err = net.join_relay(r[0], r[1], code, name_edit.text)
+		err = net.join_steam(_steam_way.trim_prefix("on"), code, name_edit.text) if _steam_way != "" else net.join_relay(r[0], r[1], code, name_edit.text)
 	else:
 		err = net.join(address, _port(), name_edit.text)
 	if err != OK:
-		_show_menu("Couldn't start connecting (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't start connecting (error %d)." % err)
 		return
 	mode = "online"
 	player.net_mode = "client"
@@ -4447,14 +4529,22 @@ func _on_join_pressed() -> void:
 # The host's internet address, to share with friends (asks a free lookup service).
 func _fetch_public_ip() -> void:
 	var req := HTTPRequest.new()
+	req.timeout = 10.0
+	req.body_size_limit = 64
 	add_child(req)
 	req.request_completed.connect(func(result, code, _headers, body):
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-			_public_ip = body.get_string_from_utf8().strip_edges()
+			_public_ip = _an_address(body)
 			if net and lobby_panel.visible:
 				online_lobby(lobby_names, "lobby")
 		req.queue_free())
 	req.request("https://api.ipify.org")
+
+
+# What the lookup service answered, if that is an address and nothing else.
+static func _an_address(answer: PackedByteArray) -> String:
+	var said := answer.get_string_from_ascii().strip_edges() if answer.size() <= 64 else ""
+	return said if said.is_valid_ip_address() else ""
 
 
 # Real network addresses only, labeled with the adapter name ("Ethernet", "Wi-Fi").
@@ -5174,6 +5264,7 @@ func _process(delta: float) -> void:
 	if player != null and player.held and not map_pending():
 		player.held = false   # (a map that was dropped half made, and the one wanted instead was there already)
 	_tick_map_later()
+	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	preload("res://scripts/cache_guard.gd").tick()
@@ -5276,9 +5367,9 @@ func online_lobby(names: Array, host_phase: String) -> void:
 		_solo_row.visible = names.size() < 2
 		_solo_pick.select(1 if net.solo_role == "angel" else 0)
 		_rules_summary.text = GameRules.summary(active_rules())
-		if net.using_relay():
+		if net.room_on() != "":
 			if _room_code == "":
-				lobby_info.text = "Opening a room on the relay server..."
+				lobby_info.text = "Opening a room on %s..." % ("the relay server" if net.room_on() == "relay" else net.room_on())
 			else:
 				lobby_info.text = "Room code:  %s\nFriends type it under Join a game. (It's copied, so you can paste it into Discord.)" % _room_code
 		else:
@@ -5312,6 +5403,8 @@ func _sync_kick() -> void:
 func _guest_lobby_info(host_phase: String) -> String:
 	if host_phase == "building":
 		return "The host is building a map. Joining in..."
+	if host_phase == "wait":
+		return "A round is in progress. You hid with the demons in it, so you play again from the next one."
 	if host_phase != "lobby":
 		return "A round is in progress. You'll join it as an angel in a moment..."
 	return "Waiting for the host to start the round..." if next_round.kind == 0 else "The next round starts by itself, or as soon as everybody is ready."
@@ -5402,6 +5495,8 @@ func online_back(b: Dictionary) -> void:
 	player.skill_cd = b["waits"].duplicate()
 	player.skill_lock = b["locked"]
 	player.exhausted = b["exhausted"]
+	player.throw_stamina = b["stamina"]
+	player.sprint_stamina = b["sprint"]
 	player.powerups = b["powers"].duplicate()
 	player.vanish_time = b["vanished"]
 	if role == "demon":
@@ -6484,6 +6579,32 @@ func _set_bot_down(bot: Node3D, target: Vector3) -> void:
 	tw.tween_property(bot, "global_position", Vector3(at.x - mid.x, target.y + lift, at.y - mid.y), 0.3)
 
 
+# Could they have it in their sights from where they are? From their own eyes, or from anywhere their camera may be, behind them and
+# around, in the open; from a step or two aside as well (they may be a moment further on). Any part of it will do.
+const SEEN_FROM := 1.5       # m aside
+
+func _could_aim_at(user: Node3D, prop: Node3D) -> bool:
+	var space := get_world_3d().direct_space_state
+	var form := str(prop.get_meta("prop_type", ""))
+	var size := PropLib.dims(form) * 0.45
+	var tall := PropLib.height(form)
+	var parts := [Vector3(0, tall * 0.5, 0), Vector3(0, tall * 0.95, 0)]
+	for sx: float in [-size.x, size.x]:
+		for sz: float in [-size.z, size.z]:
+			parts.append(Vector3(sx, tall * 0.85, sz))
+			parts.append(Vector3(sx, tall * 0.2, sz))
+	parts = parts.map(func(p: Vector3) -> Vector3: return prop.global_transform * p)
+	var head := ThrowStart.of(user, ThrowStart.tall(user) * 0.9)
+	var over := ThrowStart.of(user, ThrowStart.tall(user) + Player.CAMERA_ABOVE_HEAD)
+	var spots := [head, over]
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
+		spots.append(ThrowStart.reach(space, head, head + way * SEEN_FROM))
+		for up: float in [0.0, 0.6, 1.2]:
+			spots.append(ThrowStart.reach(space, over, over + way.rotated(way.cross(Vector3.UP).normalized(), up) * Player.THIRD_PERSON_DISTANCE))
+	return spots.any(func(from: Vector3) -> bool: return parts.any(func(to: Vector3) -> bool: return ThrowStart.open(space, from, to)))
+
+
 func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	if index < 0 or index >= props.size():
 		return
@@ -6493,6 +6614,9 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))):
 		return   # placed as "can't be possessed", or under the floor (copying its look is fine)
 	if user.global_position.distance_to(prop.global_position) > 12.0:
+		return
+	if user_key > 1 and not _could_aim_at(user, prop):
+		print("[decider] no way from there to see a %s: not possessed" % str(prop.get_meta("prop_type", "")))
 		return
 	var from: Vector3 = user.global_position
 	authority_release(user_key, from, user.rotation.y)
@@ -8339,17 +8463,20 @@ func _apply_volumes() -> void:
 
 
 # ---------- command line (automated testing) ----------
+# The released game takes none of these but --check-bodies and a bare --steam (switches.gd). Steam's own build needs no --steam.
 # e.g.  godot -- --host --name=Ted --autostart=3 --hide=5
 #       godot -- --join=127.0.0.1 --name=Bot --autobot
 #       godot -- --host-relay --relay=127.0.0.1 ...   then   --join=KX4PZ --relay=127.0.0.1
 # --host hosts directly and --host-relay through the relay server. --join takes an
 # address or a room code. --relay=HOST[:PORT] picks another relay server.
+# --steam: rooms (hosted and joined, the menu's buttons too) are on Steam, not the relay. --host-steam hosts one at once:
+#       godot -- --host-steam ...   then, on a PC with another Steam account,   --join=KX4PZ --steam
+# --steam=127.0.0.1:27916 (both ends): the same by a plain address, without the lobby: two games on one PC.
 
 func _handle_command_line() -> void:
-	var args := {}
-	for a in OS.get_cmdline_user_args():
-		var kv: PackedStringArray = a.trim_prefix("--").split("=", true, 1)
-		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if Switches.released():
+		ByTheClock.start(get_tree())
+	var args := Switches.read(OS.get_cmdline_user_args())
 	if args.is_empty():
 		return
 	if args.has("check-bodies"):   # the release workflow: do the stock sets come ready built?
@@ -8362,8 +8489,11 @@ func _handle_command_line() -> void:
 		port_edit.text = args["port"]
 	if args.has("relay"):
 		_relay_override = args["relay"]
+	if args.has("steam") or args.has("host-steam"):
+		_steam_way = "on" if args.get("steam", "true") == "true" else args["steam"]
+		_use_steam_name()
 	if args.has("autobot"):
-		autobot = Autobot.new()
+		autobot = load("res://scripts/autobot.gd").new()   # (not in the released game: export_presets.cfg leaves it out)
 		autobot.main = self
 		autobot.options = args
 		add_child(autobot)
@@ -8385,8 +8515,8 @@ func _handle_command_line() -> void:
 		add_child(bb)
 	if args.has("practice"):
 		start_practice()
-	elif args.has("host") or args.has("host-relay"):
-		if args.has("host-relay"):
+	elif args.has("host") or args.has("host-relay") or args.has("host-steam"):
+		if args.has("host-relay") or args.has("host-steam"):
 			_on_host_relay_pressed()
 		else:
 			_on_host_pressed()

@@ -117,6 +117,7 @@ func sent(to: int, method: String) -> Array:
 
 func hello(id: int, n: int, player_name := "Dee") -> bool:
 	net._at_door.erase(id)
+	net._told_to_go.erase(id)   # (a new line each time)
 	wire.sender = id
 	wire.sent.clear()
 	net.c_hello(player_name, main.game_build, [], [], {"who": who(n)})
@@ -284,6 +285,11 @@ func _kicks() -> void:
 	check(net.peers[3].has("kicked") and not net.peers[2].has("kicked"), "two names that differ by a space: the one clicked goes")
 	net.peers[3].erase("kicked")
 	check(net._named("Bob the builder ") == 3 and net._named("bob the BUILDER") == 2, "...by name too")
+	table(3)
+	net.peers[2]["name"] = net._clean_name("Bob the builder, the second")
+	net.peers[3]["name"] = net._clean_name("Bob the builder x")
+	check(net._clean_name("Abe the builder x") == "Abe the builder" and net.peers[3]["name"] == "Bob the builder" and net._clean_name("Bob the builder y") == "Bob the builder2",
+			"a name cut at a space ends at the word, and the next one like it gets a number")
 	table(3)
 	for id in [2, 3]:
 		net.peers[id]["keys"].append("ip:house")

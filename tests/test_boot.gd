@@ -5,6 +5,7 @@ extends SceneTree
 
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
+const MemoryMark = preload("res://scripts/memory_mark.gd")
 const LONG := 3.0   # (seconds) one long frame
 
 var failures := 0
@@ -21,6 +22,7 @@ func check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	_memory_mark()
 	_pictures()
 	await _screen()
 	await _night_to_dawn()
@@ -28,6 +30,34 @@ func _run() -> void:
 	await _boot()
 	print("%d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# Linux ends the game before anything else when memory runs out (memory_mark.gd). A file stands in for the system's.
+func _memory_mark() -> void:
+	var file := "user://test_boot_mark.txt"
+	DirAccess.remove_absolute(file)
+	var linux := OS.get_name() == "Linux"
+	check(MemoryMark.go_first() == linux, "the system takes the mark on Linux, and only there is one")
+	if linux:
+		check(MemoryMark._read(MemoryMark.FILE) == "1000", "...and says so")
+		MemoryMark.as_before()
+	MemoryMark._was = ""
+	check(not MemoryMark.go_first(file) and not MemoryMark.as_before(file) and not FileAccess.file_exists(file), "where there is no such file, none is made")
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string("200\n")
+	f.close()
+	check(MemoryMark.go_first(file) and MemoryMark._read(file) == "1000", "the game is the first to go (%s)" % MemoryMark._read(file))
+	check(MemoryMark.as_before(file) and MemoryMark._read(file) == "200", "what it starts is not (%s)" % MemoryMark._read(file))
+	check(MemoryMark.go_first(file) and MemoryMark.as_before(file) and MemoryMark._read(file) == "200", "twice over, it still knows what it was started with")
+	MemoryMark._was = ""
+	DirAccess.remove_absolute(file)
+	var src := FileAccess.get_file_as_string("res://scripts/boot.gd").replace("\r\n", "\n")
+	check(src.contains("func _ready() -> void:\n\tif MemoryMark.go_first():"), "the game marks itself before it does anything else")
+	var plain := []
+	for n in DirAccess.get_files_at("res://scripts"):
+		if n.ends_with(".gd") and n != "memory_mark.gd" and FileAccess.get_file_as_string("res://scripts/" + n).contains("OS.shell_open("):
+			plain.append(n)
+	check(plain.is_empty(), "no page or folder is opened past MemoryMark.open%s" % ("" if plain.is_empty() else ": " + ", ".join(plain)))
 
 
 func _screen() -> void:

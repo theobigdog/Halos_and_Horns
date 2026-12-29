@@ -21,7 +21,10 @@ const Effects = preload("res://scripts/effects.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const MapCost = preload("res://scripts/map_cost.gd")
+const RoomPeer = preload("res://scripts/room_peer.gd")   # (what the next two have in common)
 const RelayPeer = preload("res://scripts/relay_peer.gd")
+const SteamPeer = preload("res://scripts/steam_peer.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
@@ -30,6 +33,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
+const Bouncy = preload("res://scripts/bouncy.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
@@ -48,15 +52,15 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 16
 const SEND_RATE := 30.0          # joined players report their position this many times a second
 const RELAY_RATE := 20.0         # host sends everyone's positions this many times a second
-const MAX_MOVE_SPEED := 14.0     # m/s; sprinting is ~10.4, the rest is slack for lag
+const RUN_SLACK := 1.15          # the host lets everybody go so much faster than they run, for lag (a first guess)
 const DEMON_HEALTH := 100
 const END_SCREEN_TIME := 8.0
 const THROW_COST := 10.0          # (must match player.gd; was 12 here after player.gd went to 10)
 const THROW_STAMINA_MAX := 100.0
 const THROW_REGEN := 18.0
 const SCOREBOARD_RATE := 1.0     # roster (Tab) updates per second
-const DASH_MOVE_SPEED := 46.0     # allowed speed for a while after a dash the host approved (roomy: a dash itself does 22)
-const DASH_WINDOW := 4.0          # seconds that allowance lasts: the burst, then the momentum fading out
+const FLUNG_SPEED := 46.0         # m/s: out of a portal, as fast sideways as they fell into it
+const DASH_WINDOW := 4.0          # s after a dash in which other things (going up, where a skill starts) allow for it
 const HATRED_REGEN := 4.0         # must match player.gd (mirrored to catch fly hacks)
 const HATRED_FLY_DRAIN := 22.0
 const HATRED_MAX_MIRROR := 100.0
@@ -93,13 +97,25 @@ func now() -> float:
 
 # ---------------- connecting ----------------
 
+var _room: RoomPeer              # host: the room, if it has one (relay or Steam)
+
+# (Godot can pass packets on from one player to another by itself. Nobody here needs that: players only ever talk to the host.)
+func _play_through(peer: MultiplayerPeer) -> void:
+	var api := multiplayer as SceneMultiplayer
+	if api != null:
+		api.multiplayer_peer = null   # (it can only be told so while there is no line)
+		api.server_relay = false
+	multiplayer.multiplayer_peer = peer
+
+
 func host(port: int, player_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, MAX_PLAYERS)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	is_host = true
+	_reads_for_itself()
 	Rides.clock_starts(false)
 	multiplayer.peer_connected.connect(_patient)
 	multiplayer.peer_connected.connect(_at_the_gate)
@@ -115,7 +131,7 @@ func join(address: String, port: int, player_name: String) -> Error:
 	var err := peer.create_client(address, port)
 	if err != OK:
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	_my_place.game = "%s:%d" % [address.strip_edges().to_lower(), port]
 	_client_signals(player_name, "Couldn't connect. Check the address, and that the host's port is open.")
 	multiplayer.connected_to_server.connect(_patient.bind(1))
@@ -126,19 +142,37 @@ func join(address: String, port: int, player_name: String) -> Error:
 # code. main.online_room_code() gets the code once the relay has opened the room.
 func host_relay(relay_host: String, relay_port: int, player_name: String) -> Error:
 	var peer := RelayPeer.new()
-	var err := peer.host(relay_host, relay_port, MAX_PLAYERS - 1)
+	return _host_room(peer, peer.host(relay_host, relay_port, MAX_PLAYERS - 1), player_name,
+			"Couldn't reach the relay server. Check your internet connection.", "Lost the connection to the relay server.")
+
+
+# The same over Steam's relay (steam_peer.gd). `address`: by plain address instead, for tests on one PC.
+func host_steam(address: String, player_name: String) -> Error:
+	var peer := SteamPeer.new()
+	var err: Error = peer.host_at(address, MAX_PLAYERS - 1) if address != "" else peer.host(str(main.game_build), MAX_PLAYERS - 1)
+	return _host_room(peer, err, player_name, "Steam didn't open a room. Try again in a bit.", "Lost the connection to Steam.")
+
+
+var cant := ""   # why hosting or joining never even started ("" = nothing to add)
+
+func _host_room(peer: RoomPeer, err: Error, player_name: String, no_room: String, lost: String) -> Error:
 	if err != OK:
+		cant = peer.refusal
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
+	_room = peer
 	is_host = true
+	_reads_for_itself()
 	Rides.clock_starts(false)
+	if peer is SteamPeer:
+		peer.may_come = _may_come
+	peer.stays = _line_ended
+	peer.too_much.connect(_sent_too_much, CONNECT_DEFERRED)
 	peer.room_opened.connect(func(code): main.online_room_code(code))
 	multiplayer.peer_connected.connect(_at_the_gate)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.connection_failed.connect(func(): main.online_disconnected(
-			_relay_trouble(peer, "Couldn't reach the relay server. Check your internet connection.")))
-	multiplayer.server_disconnected.connect(func(): main.online_disconnected(
-			_relay_trouble(peer, "Lost the connection to the relay server.")))
+	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(peer, no_room)))
+	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(peer, lost)))
 	peers[1] = _new_record(_clean_name(player_name))
 	peers[1]["outfits"] = _clean_outfits(main.worn_outfits())
 	_broadcast_lobby()
@@ -147,28 +181,40 @@ func host_relay(relay_host: String, relay_port: int, player_name: String) -> Err
 
 func join_relay(relay_host: String, relay_port: int, code: String, player_name: String) -> Error:
 	var peer := RelayPeer.new()
-	var err := peer.join(relay_host, relay_port, code)
+	return _join_room(peer, peer.join(relay_host, relay_port, code), code, player_name, "Couldn't reach the relay server. Check your internet connection.")
+
+
+func join_steam(address: String, code: String, player_name: String) -> Error:
+	var peer := SteamPeer.new()
+	return _join_room(peer, peer.join_at(address) if address != "" else peer.join(code), code, player_name,
+			"Couldn't get through to the host's game over Steam. Try again in a bit.")
+
+
+func _join_room(peer: RoomPeer, err: Error, code: String, player_name: String, cant_connect: String) -> Error:
 	if err != OK:
+		cant = peer.refusal
 		return err
-	multiplayer.multiplayer_peer = peer
+	_play_through(peer)
 	_my_place.game = code
-	_client_signals(player_name, "Couldn't reach the relay server. Check your internet connection.")
+	_client_signals(player_name, cant_connect)
 	return OK
 
 
 func _client_signals(player_name: String, cant_connect: String) -> void:
 	Rides.clock_starts(true)   # (the host's from here on: _ask_time)
-	multiplayer.connected_to_server.connect(func(): c_hello.rpc_id(1, player_name, main.game_build,
-			main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
+	multiplayer.connected_to_server.connect(func():
+		if _account(1) != 0:   # (over Steam a place belongs to a code AND a host: nobody else is told the secret)
+			_my_place.game += " " + Moderation.key("steam", str(_account(1)))
+		c_hello.rpc_id(1, player_name, main.game_build, main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
 	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, cant_connect)))
 	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, "The host left the game.")))
 
 
-# The relay's reason, when it gave one (wrong code, game full...).
+# The relay's reason (or Steam's), when it gave one (wrong code, game full...).
 static func _relay_trouble(peer, fallback: String) -> String:
-	if peer is RelayPeer and peer.refusal != "":
+	if peer is RoomPeer and peer.refusal != "":
 		return peer.refusal
-	if peer is RelayPeer and peer.ended != "":   # (what really ended it, not a guess: Dec 20)
+	if peer is RoomPeer and peer.ended != "":   # (what really ended it, not a guess: Dec 20)
 		return peer.ended
 	return fallback
 
@@ -187,15 +233,23 @@ func _patient(id: int) -> void:
 
 # The game is closing (or this went without leave()): say goodbye, so the others are told we left and nobody waits for us.
 func _exit_tree() -> void:
+	if _reads:
+		_reads = false
+		_reading -= 1
+		get_tree().multiplayer_poll = _reading <= 0
+	if is_inside_tree() and get_tree().process_frame.is_connected(_read_guests):
+		get_tree().process_frame.disconnect(_read_guests)
 	var peer = multiplayer.multiplayer_peer if is_inside_tree() else null
 	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_my_place.forget()
-	if peer is RelayPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+	if peer is RoomPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		peer.close()
 
 
-func using_relay() -> bool:
-	return multiplayer.multiplayer_peer is RelayPeer
+# What this game's room is on: "relay", "Steam", or "" (by address: no room, and no code).
+func room_on() -> String:
+	var peer = multiplayer.multiplayer_peer
+	return peer.place() if peer is RoomPeer else ""
 
 
 func leave() -> void:
@@ -204,6 +258,7 @@ func leave() -> void:
 			_my_place.forget()   # (we're the one who goes: a line that was lost is no longer connected by now)
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
+	_room = null
 	Rides.clock_starts(false)
 	_my_place.let_go()
 	_clear_remotes()
@@ -224,7 +279,7 @@ func _new_record(player_name: String) -> Dictionary:
 const NAME_RAW := 64   # characters of a name looked at (16 are kept): checking a huge one would hold the host up
 
 func _clean_name(n: String) -> String:
-	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16)
+	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16).strip_edges()   # (the cut may leave a space at the end)
 	if n == "":
 		n = "Player"
 	var taken := []
@@ -328,12 +383,15 @@ static func _own_time(rec: Dictionary) -> float:
 func c_hello(player_name: String, version: int, angel_skills: Array, demon_skills: Array, outfits := {}) -> void:
 	if not is_host:
 		return
+	if _room != null:
+		_room.done_reading()
 	var id := multiplayer.get_remote_sender_id()
-	if peers.has(id) or _at_door.has(id):
-		return   # (already in: a second hello would hand them a fresh record, full health included)
+	if peers.has(id) or _at_door.has(id) or _told_to_go.has(id):
+		return   # (already in: a second hello would hand them a fresh record, full health included. Or already out)
 	_not_said.erase(id)
 	if version != main.game_build:
-		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. Download that version to join." % main.game_version)
+		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. %s" % [main.game_version,
+				"Let Steam update the game, at both ends." if room_on() == "Steam" else "Download that version to join."])
 		get_tree().create_timer(0.5).timeout.connect(func():
 			if multiplayer.multiplayer_peer:
 				multiplayer.multiplayer_peer.disconnect_peer(id))
@@ -348,7 +406,7 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 		_put_out(id, "You were kicked. You can come back in %d second%s." % [wait, "" if wait == 1 else "s"])
 		return
 	if locked and _places_of(outfits.get("back")).is_empty():   # (a crashed player still has their place)
-		_put_out(id, "That room is locked: nobody new can join right now.")
+		_put_out(id, THE_LOCK)
 		return
 	var hello := {"name": player_name, "outfits": outfits, "keys": keys, "loadout": {"angel": Skills.clean_loadout("angel", angel_skills),
 			"demon": Skills.clean_loadout("demon", demon_skills)}}
@@ -362,11 +420,16 @@ func _come_in(id: int, hello: Dictionary) -> void:
 	peers[id]["outfits"] = _clean_outfits(hello["outfits"])
 	peers[id]["keys"] = hello["keys"]
 	print("[host] %s joined" % peers[id]["name"])
+	if _room != null:
+		_room.limits.let_in(id)
 	_give_place(id)
 	_welcome(id)
 
 
 func _welcome(id: int) -> void:
+	if in_round_now() and not solo_round and _hid_this_round(id):
+		peers[id]["waits"] = true
+		print("[host] %s hid in this round, and comes in again with the next" % peers[id]["name"])
 	send_map(id)
 	_broadcast_lobby()
 	vote.tell_open(id)
@@ -374,7 +437,8 @@ func _welcome(id: int) -> void:
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
-		_add_late_joiner(id)
+		if not peers[id].has("waits"):
+			_add_late_joiner(id)
 	elif phase == "building":
 		build_can[id] = build_can.get(id, _may_at_first(id))
 		_build_color(id)
@@ -391,8 +455,10 @@ func _welcome(id: int) -> void:
 # Only a place with nobody in it can be had: its owner has been silent for QUIET_FOR s, or was dropped earlier this round.
 # (How long a silent player is waited for hasn't changed: DIRECT_DROP_MS, relay_line.gd.)
 # The others' games are told nothing of it: the body that stood there moves again, that's all.
+# In a round it works BACKS times. After that they are somebody new, who comes in late.
 const Comeback = preload("res://scripts/comeback.gd")
 const QUIET_FOR := 4.0           # s of silence (each game says it's there once a second)
+const BACKS := 2                 # (a first guess)
 var _my_place := Comeback.new()  # our own, in somebody else's game
 var _here_at := 0.0              # when to say that we're still here
 var _gone := {}                  # host: secret -> the record of a player dropped this round
@@ -404,7 +470,8 @@ var _at_door := {}               # host: a new connection -> what it said, while
 func _with_places(worn: Dictionary) -> Dictionary:
 	var secrets := _my_place.left_behind()
 	var o := worn.duplicate()
-	o["who"] = Moderation.my_install()   # (which copy of the game this is, for the host's ban list: moderation.gd)
+	if _account(1) == 0:   # (over Steam the host knows them by their account)
+		o["who"] = Moderation.my_install()   # (which copy of the game this is, for the host's ban list: moderation.gd)
 	if not secrets.is_empty():
 		o["back"] = secrets
 	return o
@@ -451,7 +518,7 @@ func _places_of(said) -> Array:
 
 
 func _silent(id: int) -> bool:
-	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
+	return id != 1 and (peers[id].has("away") or not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR)
 
 
 # Somebody in the round whose game says nothing any more (Dec 26: one hung in the air over Last Call for 43 s, there to be
@@ -466,7 +533,7 @@ func _tick_silent() -> void:
 		return
 	for id in peers.keys():
 		var rec: Dictionary = peers[id]
-		if not rec["in_round"] or rec.get("loading", false) or rec.has("let_go"):
+		if not rec["in_round"] or rec.get("loading", false) and not rec.has("away") or rec.has("let_go"):
 			continue
 		if not _silent(id) or now() - float(rec["last_time"]) < QUIET_FOR:
 			rec.erase("set_down")
@@ -519,19 +586,36 @@ func _tick_door() -> void:
 		_answer_door(id)
 
 
+const THE_LOCK := "That room is locked: nobody new can join right now."
+const NAME_WAIT := 2.0   # s (a first guess) at the door for Steam to say what somebody is called
+
 func _answer_door(id: int) -> void:
 	var d: Dictionary = _at_door[id]
 	var wait := false
+	var known := false
 	for secret in _places_of(d["back"]):
 		var owner := _owner_of(secret)
 		if owner == 0 or _silent(owner):
+			var rec: Dictionary = peers[owner] if owner != 0 else _gone[secret]
+			if in_round_now() and rec["in_round"] and int(rec.get("backs", 0)) >= BACKS:
+				known = true
+				continue
 			_at_door.erase(id)
 			_come_back(id, secret, d["hello"])
 			return
 		wait = wait or float(peers[owner]["heard_at"]) <= float(d["since"]) + 1.0
-	if not wait:
+	if wait:
+		return
+	if locked and not known:   # (what they showed isn't a place of theirs that stands empty: they are somebody new)
 		_at_door.erase(id)
-		_come_in(id, d["hello"])
+		_put_out(id, THE_LOCK)
+		return
+	if _account(id) != 0:   # over Steam everybody goes by their Steam name (Ted, Dec 28), and that is asked of Steam, not of their game
+		d["hello"]["name"] = multiplayer.multiplayer_peer.name_of(id)
+		if d["hello"]["name"] == "" and now() - float(d["since"]) < NAME_WAIT:
+			return   # (_tick_door asks again)
+	_at_door.erase(id)
+	_come_in(id, d["hello"])
 
 
 func _come_back(id: int, secret: String, hello: Dictionary) -> void:
@@ -552,12 +636,14 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		peers[id] = rec
 	# (what belonged to the old connection, or to things their old game had in hand)
 	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until", "sent",
-			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go"]:
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at", "set_down", "let_go", "away"] + OF_THE_MOMENT:
 		rec.erase(k)
 	rec["ready"] = false
 	rec["heard_at"] = now()
 	rec["keys"] = hello["keys"]
 	print("[host] %s is back" % rec["name"])
+	if _room != null:
+		_room.limits.let_in(id)
 	_give_place(id, secret)
 	if rec.has("owed"):   # (the round ended while nobody was there to be told what it paid)
 		s_award.rpc_id(id, rec["owed"])
@@ -570,13 +656,11 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		return
 	if old == 0:
 		rec["xp_from"] = float(rec.get("xp_from", now())) + now() - float(rec["gone_at"])   # (paid for the time they were here)
+	rec["backs"] = int(rec.get("backs", 0)) + 1
 	var was := _as_they_were(id)
 	other_clock(rec)
 	_place(rec, rec["pos"])
 	_landed(rec)
-	rec["stamina"] = THROW_STAMINA_MAX
-	rec["stamina_time"] = now()
-	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	_send_round_start(id, was)
 	_send_props(id)
 	if old == 0:
@@ -612,6 +696,7 @@ func _as_they_were(id: int) -> Dictionary:
 			powers[kind] = rec[kind + "_until"] - t - 0.5   # (without the slack give_powerup adds)
 	return {"form": rec["form"], "index": main.possessed_index_of(id), "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
 			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
+			"stamina": clampf(throw_stamina(rec, t), 0.0, THROW_STAMINA_MAX), "sprint": clampf(rec["fly_sprint"], 0.0, SPRINT_MAX_MIRROR),
 			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
 			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"]}
 
@@ -624,12 +709,15 @@ func _how_gone(rec: Dictionary, relay_says: String) -> String:
 		return "kicked"
 	if rec.has("let_go"):
 		return "lost"
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		return "left" if relay_says == "left" else "lost"
 	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
 
 
+var _told_to_go := {}   # host: connections that were told to go: what they say now is too late
+
 func _put_out(id: int, why: String) -> void:
+	_told_to_go[id] = true
 	s_kicked.rpc_id(id, why)
 	get_tree().create_timer(0.5).timeout.connect(func():
 		if multiplayer.multiplayer_peer and id in multiplayer.get_peers():
@@ -653,7 +741,7 @@ func _on_peer_disconnected(id: int) -> void:
 	build_cams.erase(id)
 	build_can.erase(id)
 	var how := ""
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		how = multiplayer.multiplayer_peer.left_how(id)
 	print("[host] %s left%s" % [rec["name"], "" if how in ["", "left", "?"] else " (%s)" % how])
 	if how.begins_with("connection lost"):
@@ -663,6 +751,9 @@ func _on_peer_disconnected(id: int) -> void:
 		print("[host] ping until then: " + pings)
 	_solo_waiting.erase(id)
 	var went := _how_gone(rec, how)
+	if rec["in_round"] and rec["role"] == "demon" and in_round_now():
+		for k in _keys_alone(rec):
+			_hid[k] = true
 	if rec["in_round"]:
 		if went == "lost" and phase in ["hiding", "hunting"] and rec.has("secret"):
 			rec["gone_at"] = now()
@@ -678,11 +769,72 @@ func _on_peer_disconnected(id: int) -> void:
 	_broadcast_lobby()
 
 
+# ---------- a line that ends in the middle of a round ----------
+# Host of a room: somebody's line has ended without a goodbye (a crash, a cable). They stay what a silent player is (_tick_silent): where
+# they stood, there to be caught, till LET_GO_AFTER s have gone by since they were last heard. Back by then, they go on from there.
+# (By address a line only ends after such a silence, or with a goodbye.)
+func _line_ended(id: int) -> bool:
+	if not peers.has(id) or not in_round_now():
+		return false
+	var rec: Dictionary = peers[id]
+	if not rec["in_round"] or rec.has("kicked") or rec.has("let_go"):
+		return false
+	rec["away"] = true
+	print("[host] %s's line has ended: their place stands for up to %.0f s" % [rec["name"], LET_GO_AFTER])
+	return true
+
+
+# Whoever hid with the demons in this round knows where they are. Gone, and in again as somebody new, they wait for the next one.
+# (With their own place they are a demon again: _come_back. Somebody who was caught is an angel by the rules.)
+var _hid := {}   # host: key -> true
+
+func _hid_this_round(id: int) -> bool:
+	if any_copy or test_round:   # (tests: all the players are one copy of the game)
+		return false
+	return _keys_alone(peers[id]).any(func(k: String) -> bool:
+		return _hid.has(k) or peers.keys().any(func(o: int) -> bool:
+			return o != id and peers[o]["in_round"] and peers[o]["role"] == "demon" and k in peers[o].get("keys", [])))
+
+
+# (An address says nothing between two in one house.)
+static func _keys_alone(rec: Dictionary) -> Array:
+	return rec.get("keys", []).filter(func(k: String) -> bool: return not k.begins_with("ip:"))
+
+
+# What a host's game says when it sends somebody away (# = a number). Anything else is the host's own words, and the menu says so.
+const SENT_AWAY := [
+	LET_GO,
+	"Version mismatch: the host is running version #. Download that version to join.",
+	"Version mismatch: the host is running version #. Let Steam update the game, at both ends.",
+	"The host doesn't want you in this game.",
+	THE_LOCK,
+	"You were kicked. You can come back in # second.",
+	"You were kicked. You can come back in # seconds.",
+	"You were kicked for being idle (no moving or looking around for a while).",
+	"You're back in this game in another window.",
+	"Too many messages.",
+	"Your game took too long to join.",
+	"The host kicked you. You can come back in # seconds.",
+	"The host kicked you a second time, so you can't come back.",
+	"The host banned you.",
+	"The host's game kicked you: it had to refuse too much of what your game sent.",
+	"The others voted you out. You can come back in # seconds.",
+	"The others voted you out a second time, so you can't come back to this room.",
+]
+
 @rpc("authority", "call_remote", "reliable")
 func s_kicked(message: String) -> void:
 	if message == LET_GO:
 		_my_place.let_go()   # (still ours: joining again gives it back)
-	main.online_disconnected(message)
+	main.online_disconnected(why_sent_away(message))
+
+
+static func why_sent_away(message: String) -> String:
+	var text := Moderation.clean_text(message, 200)
+	if text == "":
+		return "The host removed you from the game."
+	var bare := RegEx.create_from_string("(?<=version )dev|\\d{1,5}(\\.\\d{1,5}){0,3}").sub(text, "#", true)
+	return text if bare in SENT_AWAY else "The host says: " + text
 
 
 # ---------------- lobby ----------------
@@ -723,6 +875,9 @@ func kick(id: int, reason: String, what := "was kicked") -> void:
 	peers[id]["kicked"] = true
 	peers[id].erase("secret")   # (their place isn't theirs to take back)
 	_put_out(id, reason)
+	(func() -> void:   # (gone at once for everybody else, however long their line takes to end)
+		if peers.has(id) and peers[id].has("kicked"):
+			_on_peer_disconnected(id)).call_deferred()
 
 
 # ---------- kicked by a person (Dec 27) ----------
@@ -793,6 +948,8 @@ var _too_much := {}              # host: peer -> how many were refused
 
 
 func _asks() -> int:
+	if _room != null:
+		_room.done_reading()
 	var id := multiplayer.get_remote_sender_id()
 	if Moderation.allowed(_sent.get_or_add(id, {}), "all", ASKS_A_SECOND, ASKS_AT_ONCE, now()):
 		return id
@@ -803,6 +960,19 @@ func _asks() -> int:
 		else:
 			_put_out(id, "Too many messages.")
 	return NOBODY
+
+
+# The room heard more from somebody than any game sends (room_limits.gd), and reads nothing more of theirs.
+func _sent_too_much(id: int, what: String) -> void:
+	if multiplayer.multiplayer_peer == null or not id in multiplayer.get_peers():
+		return   # (gone meanwhile)
+	if peers.has(id):
+		_throw_out(id, "flooding the host with messages (%s)" % what)
+	else:
+		print("[host] somebody who hadn't joined yet was put out: %s" % what)
+		_at_door.erase(id)
+		_not_said.erase(id)
+		_put_out(id, "Too many messages.")
 
 
 # A dearer thing to look at (doors, switches, building): only so many of them a second.
@@ -823,7 +993,21 @@ func _tick_gate() -> void:
 			_put_out(id, "Your game took too long to join.")
 
 
+# The Steam account at the other end of a line (0: not over Steam). Never print it.
+func _account(id: int) -> int:
+	var peer = multiplayer.multiplayer_peer
+	return peer.account_of(id) if peer is RoomPeer else 0
+
+
+# Over Steam, before a line is even taken: may this account come in? 0: yes. -1: no. Else: in so many seconds.
+func _may_come(account: int) -> int:
+	var keys := [Moderation.key("steam", str(account))]
+	return -1 if Moderation.banned(keys) or _out_of_room.has(keys[0]) else _still_out(keys)
+
+
 func _keys_of(id: int, said: Dictionary) -> Array:
+	if _account(id) != 0:
+		return [Moderation.key("steam", str(_account(id)))]
 	var keys := []
 	if Moderation.good_install(said.get("who")):
 		keys.append(Moderation.key("install", said["who"]))
@@ -917,7 +1101,7 @@ func _throw_out(id: int, what: String) -> void:
 # What the host has seen of somebody, for a report.
 func _facts(id: int) -> Array:
 	var rec: Dictionary = peers[id]
-	var out := ["Room: %s, map: %s, version %s" % ["relay" if using_relay() else "direct", main.map_data.get("name", "?"), main.game_version],
+	var out := ["Room: %s, map: %s, version %s" % [room_on() if room_on() != "" else "direct", main.map_data.get("name", "?"), main.game_version],
 			"Ping: %d ms" % ping_to(id), "This round: %d throws, %d hits" % [rec["throws"], rec["hits"]], "Known by: %s" % ", ".join(rec.get("keys", [])),
 			"", "What the host refused of theirs:"]
 	var refused: Array = rec.get("refused", [])
@@ -1037,7 +1221,7 @@ func _broadcast_lobby() -> void:
 		names.append(peers[id]["name"])
 	main.online_lobby(names, phase)
 	for id in _client_ids():
-		s_lobby.rpc_id(id, names, phase)
+		s_lobby.rpc_id(id, names, "wait" if peers[id].has("waits") else phase)
 	_send_scoreboards()
 	_send_prebuild()
 
@@ -1125,7 +1309,7 @@ func c_map_ready() -> void:
 	if is_host and peers.has(id) and peers[id].get("loading", false):
 		peers[id]["loading"] = false
 		print("[host] %s has the map (%.1f s)" % [peers[id]["name"], now() - float(peers[id].get("loading_since", now()))])
-		if in_round_now() and not peers[id]["in_round"] and not solo_round:
+		if in_round_now() and not peers[id]["in_round"] and not solo_round and not peers[id].has("waits"):
 			_add_late_joiner(id)   # (the round didn't wait: start_round)
 
 
@@ -1334,6 +1518,10 @@ func start_round(by_itself := false) -> void:
 	GameRules.current = main.active_rules()
 	_used_eids.clear()
 	_gone.clear()
+	_hid.clear()
+	for id in peers:
+		peers[id].erase("waits")
+		peers[id].erase("backs")
 	minions.clear()
 	_clear_remotes()
 	var ids := _who_plays()
@@ -1395,7 +1583,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["hatred"] = HATRED_MAX_MIRROR   # demons start each round with full Hatred
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	rec.erase("fs_at")
-	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"]:
+	for k in ["room", "rise", "pushed_until", "sent", "flung_until", "high_ok", "shrine_at", "late_swap"] + OF_THE_MOMENT:
 		rec.erase(k)
 	rec["flying"] = false   # (their game says nothing until it has started the round: no roar left over from the last one)
 	rec["sneak"] = false
@@ -1417,12 +1605,16 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["moved_from"] = rec["pos"]
 	rec["moved_until"] = now() + 3.0
 	rec["moved_to"] = pos
+	rec["came"] = false
+	rec["arrived"] = false
+	rec["wall_from"] = pos
+	rec.erase("looked_at")
 	rec["moved_wait"] = now() + (MOVED_WAIT if rec["pos"].distance_to(pos) > MOVED_FAR else 0.0)
 	rec["pos"] = pos
 	rec["valid_pos"] = pos
-	rec["sent_back"] = false
 	rec["last_time"] = now()
 	rec["grace_until"] = now() + 1.0
+	_jump_from(rec, pos.y)
 
 
 # An update from before the host moved them (a catch, a teleport): it says they are still at the old place. They come in
@@ -1502,7 +1694,7 @@ func c_door(at: Vector3) -> void:
 
 
 func _host_door(id: int, at: Vector3) -> void:
-	if not peers.has(id) or not at.is_finite():
+	if not peers.has(id) or not at.is_finite() or _waits(id):
 		return
 	var d = DoorLeaf.find(get_tree(), at)
 	if d == null:
@@ -1545,7 +1737,7 @@ func on_local_swing(at: Vector3, by_decoy := false) -> void:   # (never the host
 @rpc("any_peer", "call_remote", "reliable")
 func swing_ask(at: Vector3, by_decoy := false) -> void:
 	var id := _asks_few("swing", 20.0, 80.0)
-	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
+	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite() or _waits(id):
 		return
 	var g = DoorLeaf.find(get_tree(), at)
 	var who: Dictionary = minions.get(id, {}) if by_decoy else peers[id]
@@ -1599,7 +1791,7 @@ func prop_on_plate(plate: Node3D, own := false) -> void:
 
 
 func _host_power(id: int, at: Vector3) -> void:
-	if not peers.has(id) or not at.is_finite():
+	if not peers.has(id) or not at.is_finite() or _waits(id):
 		return
 	var tr = PowerLinks.find(at)
 	if tr == null:
@@ -1745,15 +1937,25 @@ func send_map_to_all() -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_map(packed: Array) -> void:
 	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(text)
 	if m.is_empty():
-		push_warning("The host's map couldn't be read.")
 		return
 	_map_came = Time.get_ticks_msec()
 	if main.map_pending() or MapData.fingerprint(m) != map_print():   # (pending: only part built)
 		main.take_map(m, text, _map_there)
 	else:
 		_map_there()
+
+
+# The host's map, checked. {}: there is none to be had; one too heavy for this PC (map_cost.gd) sends us back to the menu.
+func _their_map(text: String) -> Dictionary:
+	var m := MapData.from_text(text)
+	if m.is_empty():
+		push_warning("The host's map couldn't be read.")
+	elif MapCost.too_heavy(m):
+		main.online_disconnected(MapCost.TOO_HEAVY)
+		return {}
+	return m
 
 
 var _map_came := 0   # (msec) when the host's last map came
@@ -1773,10 +1975,7 @@ func _say_map_ready() -> void:
 
 
 # A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):
-# [original size, zstd bytes]. Both ends are the same build.
-const MAP_MAX_BYTES := 8 * 1024 * 1024   # (nothing bigger is unpacked)
-
-
+# [original size, zstd bytes]. Both ends are the same build. Nothing bigger than a map file may be is unpacked.
 static func pack_map(text: String) -> Array:
 	var raw := text.to_utf8_buffer()
 	return [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
@@ -1786,12 +1985,43 @@ static func unpack_map(packed: Array) -> String:
 	if packed.size() != 2 or typeof(packed[0]) != TYPE_INT or typeof(packed[1]) != TYPE_PACKED_BYTE_ARRAY:
 		return ""
 	var n: int = packed[0]
-	if n <= 0 or n > MAP_MAX_BYTES:
+	if n <= 0 or n > MapData.MAX_BYTES:
 		return ""
 	var raw: PackedByteArray = (packed[1] as PackedByteArray).decompress(n, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != n:
+	if raw.size() != n or not is_text(raw):
 		return ""
 	return raw.get_string_from_utf8()
+
+
+# Are these bytes text (UTF-8)? Asked before they are made into it: Godot writes a line in the log for every one that isn't.
+# (Eight at a time while they are plain letters, as nearly all of a map is: 400 KB in some 10 ms.)
+const HIGH_BITS := -0x7F7F7F7F7F7F7F80
+
+static func is_text(raw: PackedByteArray) -> bool:
+	if raw.has(0):
+		return false
+	var i := 0
+	var n := raw.size()
+	while i < n:
+		if i + 8 <= n and raw.decode_s64(i) & HIGH_BITS == 0:
+			i += 8
+			continue
+		var c := raw[i]
+		if c < 0x80:
+			i += 1
+			continue
+		var more := 1 if c >= 0xC2 and c < 0xE0 else 2 if c >= 0xE0 and c < 0xF0 else 3 if c >= 0xF0 and c < 0xF5 else 0
+		if more == 0 or i + more >= n:
+			return false
+		var code := c & (0x3F >> more)
+		for j in range(1, more + 1):
+			if raw[i + j] & 0xC0 != 0x80:
+				return false
+			code = code << 6 | raw[i + j] & 0x3F
+		if more == 2 and (code < 0x800 or code >= 0xD800 and code < 0xE000) or more == 3 and (code < 0x10000 or code > 0x10FFFF):
+			return false
+		i += more + 1
+	return true
 
 
 # ---- how everyone looks ----
@@ -2189,6 +2419,7 @@ func _back_to_lobby() -> void:
 	_after_round = not test_round and not solo_round
 	for id in peers:
 		peers[id]["in_round"] = false
+		peers[id].erase("waits")
 	minions.clear()
 	_clear_remotes()
 	_broadcast_lobby()
@@ -2258,7 +2489,7 @@ var _quiet_said := 0
 
 func _tick_quiet() -> void:
 	var peer = multiplayer.multiplayer_peer
-	if not peer is RelayPeer or peer.quiet_ms() < QUIET_SAY_MS or Time.get_ticks_msec() - _quiet_said < 1000:
+	if not peer is RoomPeer or peer.quiet_ms() < QUIET_SAY_MS or Time.get_ticks_msec() - _quiet_said < 1000:
 		return
 	_quiet_said = Time.get_ticks_msec()
 	main.online_quiet(peer.quiet_ms() / 1000)
@@ -2284,16 +2515,51 @@ static func _ticks_for(rate: float) -> int:
 
 # The host's own game stood still (it built something big): everything the others did meanwhile arrives in one go, as if
 # done in an instant. For that moment, and STALL_GRACE after, speed and stamina say nothing about them (Dec 20: honest
-# players were snapped back; before, they had been dropped). Where the map ends still counts, and nobody but the host
-# can make the host stall.
+# players were snapped back; before, they had been dropped). Where the map ends still counts.
+# The time it takes to read what the others sent is not part of that: it is theirs, and measured apart (_read_guests, Dec 28).
 const STALL := 1.0
 const STALL_GRACE := 2.0
 var _ticked_at := -1.0
 var _stall_until := 0.0
+var _reads := false          # the host reads its guests' words by itself (else Godot does)
+static var _reading := 0     # how many here do (one; in some tests a host and its guests are all in one game)
+var _read_from := -1.0       # it is reading, since then
+var _read_took := 0.0        # s of that since the last tick
+
+
+# At the very point of each picture where Godot would do it (SceneTree.process: before process_frame).
+func _reads_for_itself() -> void:
+	if _reads or not get_tree().multiplayer_poll and _reading == 0:   # (a test that reads for everybody)
+		return
+	_reads = true
+	_reading += 1
+	get_tree().multiplayer_poll = false
+
+
+func _enter_tree() -> void:
+	get_tree().process_frame.connect(_read_guests)
+
+
+func _read_guests() -> void:
+	if _reading == 0 or not is_inside_tree() or multiplayer.multiplayer_peer == null:
+		return
+	if not _reads:
+		if can_process():
+			multiplayer.poll()   # (Godot does it for nobody now)
+		return
+	_read_from = now()
+	multiplayer.poll()
+	_read_took += now() - _read_from
+	_read_from = -1.0
+
+
+# How long our own game has been standing still by now (s), a picture's time as well.
+func _stood_still() -> float:
+	return maxf((now() if _read_from < 0.0 else _read_from) - _ticked_at - _read_took, 0.0) if _ticked_at >= 0.0 else 0.0
 
 
 func _host_stalled() -> bool:
-	return now() < _stall_until or (_ticked_at >= 0.0 and now() - _ticked_at > STALL)
+	return now() < _stall_until or _stood_still() > STALL
 
 
 func _host_tick(delta: float) -> void:
@@ -2302,6 +2568,7 @@ func _host_tick(delta: float) -> void:
 			_next_at += now() - _ticked_at   # (the host's game stood still: nobody's Ready got through meanwhile)
 		_stall_until = now() + STALL_GRACE
 	_ticked_at = now()
+	_read_took = 0.0
 	_score_accum += delta
 	if _score_accum >= SCOREBOARD_RATE:
 		_score_accum = 0.0
@@ -2349,6 +2616,7 @@ func _host_tick(delta: float) -> void:
 		_record_history(1, me["pos"])
 	_check_still_demons()
 	_check_trapped(delta)
+	_check_sunk(delta)
 	if minions.has(1) and is_instance_valid(main.player.minion):
 		minions[1]["pos"] = main.player.minion.global_position
 		minions[1]["yaw"] = main.player.minion.rotation.y
@@ -2599,8 +2867,8 @@ func _send_state() -> void:
 # ---------------- movement checks (host) ----------------
 
 # `form`: the prop they are, or say they are: a thin one gets closer to the wall than a body does.
-func _in_bounds(pos: Vector3, form := "") -> bool:
-	var past := 0.4
+func _in_bounds(pos: Vector3, form := "", more := 0.0) -> bool:
+	var past := 0.4 + more
 	if PropLib.TYPES.has(form):
 		# (Dec 22: a candle against the wall stands 0.44 m past the map's line, and was thrown back 17 times in 7 s)
 		var d := PropLib.dims(form)
@@ -2615,11 +2883,113 @@ func _in_bounds(pos: Vector3, form := "") -> bool:
 # up and dropped off in a bunch add up right (Dec 22: one that came right behind another, with a few lost between them,
 # was refused, and an honest player pulled back a metre), and however many come, they add up to no more than full speed
 # (each one used to get 1.5 m on top: a flood of them came to 57 m/s).
-const ROOM_FOR := 1.0      # s of full speed it holds for someone heard from all along: also the most one report may jump
+const ROOM_FOR := 1.0      # s of full speed it holds for someone heard from all along: also the most one report may jump, but after a silence
 const ROOM_SPARE := 1.5    # m on top of that
 const QUIET := 3.0         # s of silence that still count in full, for the bunch of reports that ends it...
 const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
+
+# What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
+const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
+		"raised", "raised_until", "gap_up", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed"]
+
+# How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
+func run_speed(role: String, form: String) -> float:
+	var angel := role == "angel"
+	var walk: float = main.Player.ANGEL_SPEED if angel else PropLib.speed(form)
+	return walk * maxf(1.0, GameRules.f("angel_speed" if angel else "demon_speed")) * TeamLean.allow(role, "speed") * main.Player.RUN_MULTIPLIER
+
+
+# ...and how fast the host lets them go. Changing shape, for a moment as fast as the faster of the two.
+const STILL_FAST := 1.0      # s
+
+func _most_speed(rec: Dictionary, form: String, t: float) -> float:
+	var fast := maxf(run_speed(rec["role"], form), run_speed(rec["role"], rec.get("form", "")))
+	if t < float(rec.get("was_fast_until", 0.0)):
+		fast = maxf(fast, rec["was_fast"])
+	return fast * RUN_SLACK
+
+
+# How long nothing had come from somebody before what they say now (s). What comes in a bunch at the end of a silence is still part
+# of it: some of it may be missing.
+func _silence(rec: Dictionary, t: float) -> float:
+	var gap := clampf(t - float(rec.get("told_at", rec.get("last_time", t))), 0.0, QUIET)   # (nothing yet: since the host put them there)
+	rec["told_at"] = t
+	if gap > WALL_GAP:
+		rec["gap"] = gap
+		rec["gap_until"] = t + BUNCH_FOR
+	elif t < float(rec.get("gap_until", 0.0)):
+		return rec["gap"]
+	return gap
+
+
+# ---------- a dash (Dec 28) ----------
+# It takes them so many metres, on top of what they run: the burst, then what is left of it, less and less (player.gd _dash_step,
+# _update_dash_momentum). The host counts those out as the dash goes on, from when it heard of it. A new one starts it again: two of
+# them don't add up to more than one and the end of another.
+const DASH_PAST := 0.2       # m: a dash into the wall round the map: their middle is at its face for a moment
+const DASH_SPARE := 1.5      # m
+const DASH_HOLD := 0.4       # s of it that may come at once
+const DASH_LEFT := 6.0       # m that may still be on their way from the dash before
+
+func _dash_starts(rec: Dictionary, t: float) -> void:
+	# (nothing from them lately: all of the last one may still be to come)
+	var quiet: float = t - float(rec.get("told_at", rec.get("last_time", t)))
+	var left := _dash_room(rec, t, quiet)
+	rec["dash"] = left if quiet > WALL_GAP else minf(left, DASH_LEFT)
+	rec["dash_at"] = t
+	rec["dash_from"] = t
+	rec["dash_seen"] = t
+	rec["dash_going"] = main.player.tuning["dash_speed"] * main.player.tuning["dash_carry"] * Skills.dash_speed_mult()
+	rec["dash_until"] = t + DASH_WINDOW
+	# (straight up: the burst, and as far as the speed that is left takes them)
+	var burst: float = main.player.tuning["dash_speed"] * main.player.tuning["dash_time"] * Skills.dash_speed_mult()
+	var up: float = rec["dash_going"]
+	var long: float = main.player.tuning["dash_time"] + up / _gravity()
+	_throws_up(rec, rec["valid_pos"].y + burst + up * up / (2.0 * _gravity()) + RAISED_SPARE, long)
+	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), t + long + 0.5)   # (that long in the air isn't floating)
+
+
+# How far their dash may still take them just now (m).
+func _dash_room(rec: Dictionary, t: float, gap: float) -> float:
+	if not rec.has("dash_from"):
+		return 0.0
+	var since: float = t - rec["dash_seen"]
+	if since > 0.0:
+		var burst: float = main.player.tuning["dash_time"]
+		var from: float = rec["dash_seen"] - rec["dash_from"]
+		var went: float = maxf(minf(from + since, burst) - from, 0.0) * main.player.tuning["dash_speed"] * Skills.dash_speed_mult()
+		var after := maxf(from + since - maxf(from, burst), 0.0)
+		# (what is lost of it on the ground, they lose; not knowing where they were, in the air)
+		var lost: float = main.player.tuning["dash_ground_drag" if gap <= WALL_GAP and _feet_down(rec) else "dash_air_drag"]
+		var going: float = rec["dash_going"]
+		var time := minf(after, going / lost)
+		went += going * time - lost * time * time * 0.5
+		rec["dash_going"] = going - lost * time
+		rec["dash_seen"] = t
+		room_left(rec, t, went / since, DASH_SPARE, "dash", DASH_HOLD)
+	if rec["dash_going"] <= 0.01 and rec["dash"] <= DASH_SPARE:
+		rec.erase("dash_from")
+	return maxf(rec["dash"], 0.0)
+
+
+# Did they stand on something when we last heard?
+const FEET := 0.15           # m
+func _feet_down(rec: Dictionary) -> bool:
+	return _has_ground_below(rec["valid_pos"], remotes.get(rec["eid"]), FEET)
+
+
+# Too far or too high, but they have a dash ready: its word may have got lost on the way and is being sent again, while where it
+# took them is here already. Then it starts now, and its word, when it comes, is that one's.
+# (No faster than a dash goes, that is. Nobody is anywhere at once.)
+const OWED_FOR := 3.0        # s it may take
+const OWED_STEP := 0.3       # m
+
+func _dash_unheard(rec: Dictionary, pos: Vector3, gap: float, t: float) -> bool:
+	if pos.distance_to(rec["valid_pos"]) > main.player.tuning["dash_speed"] * Skills.dash_speed_mult() * maxf(gap, 1.0 / SEND_RATE) + OWED_STEP:
+		return false
+	return rec["role"] == "angel" and "dash" in rec["loadout"]["angel"] and phase == "hunting" and not rec.has("dash_owed") and t + READY_SLACK >= float(rec["skill_ready"].get("dash", 0.0))
+
 
 # (`key`, `hold`: the same for something else that is counted so: "rise", how far up.)
 static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM_SPARE, key := "room", hold := ROOM_FOR, held_most := INF) -> float:
@@ -2631,7 +3001,8 @@ static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM
 	var held: float = rec[key + "_held"] if t < float(rec.get(key + "_held_until", 0.0)) else 0.0
 	rec[key] = minf(float(rec.get(key, INF)) + max_speed * since, most + held)
 	rec[key + "_at"] = t
-	return minf(rec[key], most) if key == "room" else rec[key]
+	# (the one that ends a silence may have come as far as they run in all of it)
+	return minf(rec[key], maxf(most, held)) if key == "room" else rec[key]
 
 
 # ---------- up, and through walls (Dec 25) ----------
@@ -2643,7 +3014,7 @@ const RISE_SPARE := 1.2      # m on top (a step up, a nudge)
 const RISE_HOLD := 0.12      # s of it at once
 const PAD_RISE := 32.0       # m/s: more than the strongest pad
 
-func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float) -> bool:
+func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, cost: Dictionary) -> bool:
 	var launch := highest_launch(rec)
 	var fast := maxf(launch, max_speed) * 1.2
 	if not (main.BOUNCIES.is_empty() and main.ONE_USE_BOUNCIES.is_empty() and main.SUPER_BOUNCIES.is_empty()):
@@ -2658,9 +3029,136 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float) -
 	if up <= 0.0:
 		return false
 	if up <= room:
-		rec["rise"] -= up
+		cost["rise"] = up
 		return false
-	return not _carried(rec, pos, t) and not main.portal_jump_ok(rec["valid_pos"], pos)
+	var gap: float = rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0
+	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap, gap) and not _by_portal(rec, pos, max_speed, gap, t) \
+			and not (gap > WALL_GAP and _climbed(rec, pos, float(rec.get("high_ok", INF)) + HAND_OVER))
+
+
+# ---------- how high (Dec 28) ----------
+# From where they last stood on something ("high_ok", _jump_from) a jump takes them so high and no higher; and what the host knows of may throw
+# them up further than that (_throws_up). Anything higher is refused, however slowly they got there.
+const HAND_OVER := 0.6       # m over that: a step up, a nudge
+const RAISED_SPARE := 2.5    # m: by then they may be higher up than when we last heard
+const RAISED_LAG := 1.5      # s
+
+func _jump_from(rec: Dictionary, y: float) -> void:
+	var up := highest_launch(rec)
+	rec["high_ok"] = y + up * up / (2.0 * _gravity()) + 0.5
+	rec["gap_up"] = 0.0
+
+
+# Something throws them up, as high as `y` at most, over `seconds`. (Standing on the ground until then doesn't end it.)
+func _throws_up(rec: Dictionary, y: float, seconds: float) -> void:
+	var t := now()
+	if t < float(rec.get("raised_until", 0.0)):
+		y = maxf(y, rec["raised"])
+	rec["raised"] = y
+	rec["raised_until"] = maxf(float(rec.get("raised_until", 0.0)), t + seconds + RAISED_LAG)
+
+
+const LOST := 0.05           # s between two reports: at least one is missing (they may have been on the ground just then)
+
+func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float, cost: Dictionary) -> bool:
+	var most: float = rec.get("high_ok", INF)
+	if t < float(rec.get("raised_until", 0.0)):
+		most = maxf(most, rec["raised"])
+	most += HAND_OVER
+	if rec["role"] == "angel":   # (hands over the edge of something, and up: player.gd _try_ledge_grab)
+		most += Bodies.height_for("angel") + (main.Player.DASH_LEDGE_REACH if t < float(rec.get("dash_from", -100.0)) + main.Player.DASH_GRAB_TIME + RAISED_LAG else main.Player.LEDGE_REACH) - HAND_OVER
+	if pos.y <= most or _host_stalled() or t < float(rec.get("flung_until", 0.0)):
+		return false
+	if gap > LOST:
+		# (they may have stood somewhere higher meanwhile: as much as one jump more, till we see them stand again)
+		var up := highest_launch(rec)
+		var more := minf(max_speed * gap, up * up / (2.0 * _gravity()) + 1.5) - float(rec.get("gap_up", 0.0))
+		if rec["role"] == "demon" and "fly" in rec["loadout"]["demon"]:   # (or flown all that time, as long as their Hatred lasts)
+			more += main.Player.FLY_MAX_RISE * GameRules.f("fly_rise") * minf(gap, maxf(rec["hatred"], 0.0) / maxf(HATRED_FLY_DRAIN * GameRules.f("fly_drain"), 0.1))
+		if pos.y <= most + more:
+			cost["gap_up"] = most - pos.y   # (less than nothing: it is added)
+			return false
+	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * gap if gap > WALL_GAP else 0.0, gap):
+		rec["bounce_until"] = t + 6.0
+		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * gap, gap), 2.0)
+		return false
+	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t) and not (gap > WALL_GAP and _climbed(rec, pos, most))
+
+
+# Somebody not heard from for a while: may they have walked up there? Along the straight way, or a little beside it, each bit of ground has to
+# be in reach from the one before it (`most`: how high they may be at the start of it), and `pos` from the last.
+const CLIMB_LOOK := 0.5      # m between two looks
+const CLIMB_BESIDE := 1.5    # m
+func _climbed(rec: Dictionary, pos: Vector3, most: float) -> bool:
+	var a: Vector3 = rec["valid_pos"]
+	var jump := highest_launch(rec)
+	jump = jump * jump / (2.0 * _gravity()) + 0.5
+	var beside := Vector3(pos.z - a.z, 0.0, a.x - pos.x).normalized() * CLIMB_BESIDE
+	var looks := mini(ceili(Vector2(pos.x - a.x, pos.z - a.z).length() / CLIMB_LOOK), 40)
+	for i in looks:
+		var at := a.lerp(pos, (i + 1.0) / looks)
+		var here := most
+		for off: Vector3 in [Vector3.ZERO, beside, -beside]:
+			var hit: Dictionary = main._ray(Vector3(at.x, here, at.z) + off, Vector3(at.x, a.y - 3.0, at.z) + off, [remotes.get(rec["eid"])])
+			if not hit.is_empty():
+				most = maxf(most, (hit["position"] as Vector3).y + jump + HAND_OVER)
+	return pos.y <= most
+
+
+# As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside; in `gap` s they may have come down on it from higher up).
+# -INF: there is none by the way.
+const PAD_FALL := 20.0       # m/s they may have been falling with already
+func _pad_top(a: Vector3, b: Vector3, about := 0.0, gap := 0.0) -> float:
+	var down := 2.5 + about + ((PAD_FALL + _gravity() * gap) * gap if gap > WALL_GAP else 0.0)
+	var top := -INF
+	for l: Array in [[main.BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.ONE_USE_BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.SUPER_BOUNCIES, Bouncy.SUPER_BOUNCE_VELOCITY]]:
+		for p: Vector3 in l[0]:
+			var near := Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z))
+			if near.distance_to(Vector3(p.x, 0, p.z)) < 2.5 + about and minf(a.y, b.y) - p.y < down:
+				top = maxf(top, p.y + float(l[1]) * float(l[1]) / (2.0 * _gravity()) + RAISED_SPARE)
+	return top
+
+
+# Did a portal take them there? Then for a while they may be as high up, or as fast, as it throws them out.
+func _by_portal(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float) -> bool:
+	if not _through_portal(rec["valid_pos"], pos, max_speed, gap):
+		return false
+	rec["bounce_until"] = t + 4.0
+	rec["flung_until"] = t + 4.0
+	return true
+
+
+# Do they stand on something at `pos`, water or a ladder or a ride too? Loose things lie a little differently on each screen: with one
+# close by (or somebody else), whatever is under them in the next 2.5 m will do.
+const NEAR := 0.6            # m under their feet that still counts as standing on it
+const NEAR_LOOSE := 2.0      # m
+
+func _stands(rec: Dictionary, pos: Vector3) -> bool:
+	var body = remotes.get(rec["eid"])
+	return DeepWater.depth_at(get_tree(), pos) > 0.0 or Ladders.near(get_tree(), pos) or Rides.deck_speed(get_tree(), pos) > 0.0 or _on_ride(pos) \
+			or _has_ground_below(pos, body, NEAR) or _held_up(body, NEAR, pos)
+
+
+func _on_something(rec: Dictionary, pos: Vector3, _t := 0.0) -> bool:
+	if _stands(rec, pos):
+		return true
+	var body = remotes.get(rec["eid"])
+	var loose := false
+	for q in main.props:
+		if is_instance_valid(q) and (q as Node3D).is_inside_tree():
+			var off: Vector3 = pos - q.global_position
+			var form := str(q.get_meta("prop_type", ""))
+			if absf(off.x) < 6.0 and absf(off.z) < 6.0 and Vector2(off.x, off.z).length() < NEAR_LOOSE + PropLib.half_width(form) and off.y > -1.0 and off.y < PropLib.height(form) + 2.5:
+				loose = true
+				break
+	if not loose:
+		loose = remotes.values().any(func(r) -> bool: return is_instance_valid(r) and r != body and (r as Node3D).global_position.distance_to(pos) < NEAR_LOOSE + 1.0)
+	return loose and (_has_ground_below(pos, body) or _held_up(body, 2.5, pos))
+
+
+func _on_ride(pos: Vector3) -> bool:
+	var t := Rides.host_now()
+	return Rides.with_paths(get_tree()).any(func(r) -> bool: return r.part_at(pos, t) > -2)
 
 
 # Something the host knows of may be moving them just now: a shove, a pull, a portal, a dash, a ride's figures, a ladder, water, a pad.
@@ -2672,44 +3170,124 @@ func _carried(rec: Dictionary, pos: Vector3, t: float) -> bool:
 
 
 # Did they go through something solid that never moves? The way their middle went is looked at, low, at half height and high,
-# and all three have to be shut. Doors, gates, loose props and people never count (each screen has those a moment apart). When
-# reports went missing the way round a corner looks like one through it: then a way round of a few metres is good too, and
-# after a longer silence nothing can be told.
+# and all three have to be shut. (Not where it is a floor or a ceiling that shuts their middle's: nobody is half through one of those.)
+# Doors, gates, loose props and people never count (each screen has those a moment apart). When
+# reports went missing the way round a corner looks like one through it: then a way round is good too, as long as they had time for it.
 # Up a step or off an edge, somebody goes up and then on, or on and then down: in between two reports the straight way cuts the
 # corner off, and all of a small prop is lower than that (Dec 25: an apple was refused on the edge of a court and on the steps of a tub).
 const WALL_GAP := 0.12       # s between two reports: more than this and some are missing
-const WALL_BLIND := 0.6      # s: longer, and nobody can say which way they came
+const WALL_BLIND := 0.6      # s: longer, and nobody can be sure which way they came...
+const BLIND_FOR := 20.0      # ...so where the host can't tell, it lets them through once in so many s
+const WALL_STEP := 0.02      # m: less than that is looked at together with what comes next
+const CORNER := 0.25         # m: a small thing rounds a corner between two reports
 const LOW_WALL := 0.3        # m: anybody just steps over this much, and a flat prop may lie a little in the ground at the end of a fall
 
-# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25.)
-func _through_wall(rec: Dictionary, pos: Vector3, form: String, passed: float, t: float, pose := Transform3D.IDENTITY) -> bool:
-	var from: Vector3 = rec["valid_pos"]
-	if passed > WALL_BLIND or from.distance_to(pos) < 0.02 or form != rec.get("form", ""):
-		return false   # (changing shape may put you a step aside, over something low)
-	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(rec["role"])
-	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
-		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
-	var heights := [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
-	for h: float in heights:
-		if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
-			return false
-	if _over_an_edge(rec, from, pos, tall * 0.5, passed, t):
+# (`pose`: as they say they lie. A disguise on its side is as high as it lies, not as it stands: tipping.gd, Dec 25. `far`: how far they may
+# have gone, all in all. Changing shape may put them a step aside, over something low: then what they were is looked at too, and round about.)
+func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: float, pose := Transform3D.IDENTITY, far := 0.0) -> bool:
+	var from: Vector3 = rec.get("wall_from", rec["valid_pos"])
+	if from.distance_to(pos) < WALL_STEP:
 		return false
-	if _carried_through(rec, t) or main.portal_jump_ok(from, pos) or Ladders.near(get_tree(), from) or Rides.deck_speed(get_tree(), pos) > 0.0:
+	var was: String = rec.get("form", "")
+	var heights := _heights_of(rec["role"], form, pose)
+	if form != was:
+		heights += _heights_of(rec["role"], was, rec.get("pose", Transform3D.IDENTITY))
+	var mid: float = heights[0]
+	var shut := _stone(from + Vector3.UP * mid, pos + Vector3.UP * mid)
+	if shut.is_empty() and (not _buried(pos + Vector3.UP * mid) or _buried(from + Vector3.UP * mid)):
 		return false
-	if passed <= WALL_GAP:
-		return true
-	var reach := minf(MAX_MOVE_SPEED * passed, 6.0)
-	var side := Vector3(pos.z - from.z, 0.0, from.x - pos.x).normalized()
+	if not shut.is_empty() and absf((shut["normal"] as Vector3).y) < 0.7:
+		for h: float in heights.slice(1):
+			if _open_way(from + Vector3.UP * h, pos + Vector3.UP * h):
+				return false
+	if _over_an_edge(rec, from, pos, mid, gap, t):
+		return false
+	if _carried_through(rec, pos, t) or Ladders.near(get_tree(), from) or Rides.deck_speed(get_tree(), pos) > 0.0 or _through_portal(from, pos, _most_speed(rec, form, t), gap):
+		return false
+	var reach := clampf(_most_speed(rec, form, t) * gap, main.Player.COPY_NUDGE + 0.2 if form != was else CORNER, 6.0) if gap > WALL_GAP or form != was else CORNER
+	var side := Vector3(pos.z - from.z, 0.0, from.x - pos.x).normalized() * reach
+	# (between two reports as they should come it is only a corner cut off: a few looks. This runs for everybody who leans on a wall)
+	var close := gap <= WALL_GAP and form == was
+	var asides := [side, -side] if close else [side * 0.35, side * -0.35, side * 0.7, side * -0.7, side, -side, Vector3.UP * minf(reach, 2.0)]
+	var looked_at := []
 	for h: float in heights:
+		if looked_at.any(func(had: float) -> bool: return absf(had - h) < 0.1):
+			continue
+		looked_at.append(h)
 		var a := from + Vector3.UP * h
 		var b := pos + Vector3.UP * h
-		for off: Vector3 in [side * reach * 0.35, side * reach * -0.35, side * reach * 0.7, side * reach * -0.7, Vector3.UP * minf(reach, 2.0)]:
-			for along: float in [0.5, 0.15, 0.85]:
+		for off: Vector3 in asides:
+			if off == Vector3.ZERO or off.y > 0.0 and h > mid:   # (over it: their middle, not just their head)
+				continue
+			for along: float in ([0.5] if close else [0.5, 0.15, 0.85]):
 				var by := a.lerp(b, along) + off
-				if _open_way(a, by) and _open_way(by, b):
+				if _open_way(a, by) and _open_way(by, b) and not _buried(by):
 					return false
-	return true
+	if gap <= WALL_GAP:
+		return true
+	# (a proper look for a way costs a few ms: not over and over)
+	var looked: Array = rec.get("looked_at", [-100.0, 0])
+	if t - float(looked[0]) > 2.0:
+		var up := highest_launch(rec)
+		up = up * up / (2.0 * _gravity())
+		var a := from + Vector3.UP * mid
+		var b := pos + Vector3.UP * mid
+		var low := LOW_WALL - mid if heights[2] <= LOW_WALL else 0.0
+		looked = [t, _way_round(a, b, far, up, low)]
+		# (a little further, or over the top, by steps or things they may have climbed: that can't be told from here)
+		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0), low) > 0:
+			looked[1] = 0
+		rec["looked_at"] = [t if looked[1] != 1 else t - 1.5, looked[1]]   # (found: that was quick)
+	var way: int = looked[1] if t == looked[0] else mini(looked[1], 0)
+	if way == 0 and gap > WALL_BLIND and t - float(rec.get("blind_at", -100.0)) > BLIND_FOR:
+		rec["blind_at"] = t
+		way = 1
+	return way != 1
+
+
+# The three heights at which the way somebody went is looked at, their middle first.
+func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
+	var tall: float = PropLib.height(form) if form != "" else Bodies.height_for(role)
+	if form != "" and pose.is_finite() and pose.basis.determinant() > 0.1:
+		tall = minf(tall, PropLib.half_tall(form, PropLib.lying(pose.basis)) * 2.0)
+	return [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
+
+
+# Is there a way from a to b through the open that is no longer than `far`? 1: yes, -1: none (every one ends sooner), 0: looked at so many
+# that it can't tell. It goes from spot to spot, first where it gets nearer to b: in big steps, then in ones that find a door. Up over something
+# as far as they jump (`up`), or as b is higher. (`low`: something flat may lie a little in the foot of what it leans on: looked at from so much higher too)
+const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
+const WAY_UP := 1.0                             # m
+const FURTHER := 1.1                            # (from spot to spot it is a zigzag)
+const CLIMBS := 0.5                             # m up for each m they run, by steps (half of the way, that is: they come down again)
+
+func _way_round(a: Vector3, b: Vector3, far: float, up: float, low := 0.0) -> int:
+	var all_seen := false
+	for look: Array in WAY_LOOKS:
+		var step: float = look[0]
+		var left: int = look[1]
+		var seen := {Vector3i.ZERO: 0.0}
+		var next := [[a.distance_to(b), Vector3i.ZERO]]
+		while not next.is_empty() and left > 0:
+			left -= 1
+			var at: Vector3i = next.pop_front()[1]
+			var here := a + Vector3(at.x * step, at.y * WAY_UP, at.z * step)
+			if seen[at] + Vector2(here.x - b.x, here.z - b.z).length() <= far and (_open_way(here, b) or low > 0.0 and _open_way(here + Vector3.UP * low, b + Vector3.UP * low)):
+				return 1   # (straight there from here)
+			for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1), Vector3i(-1, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+				var to := at + d
+				if seen.has(to):
+					continue
+				var there := a + Vector3(to.x * step, to.y * WAY_UP, to.z * step)
+				var gone: float = seen[at] + here.distance_to(there) * (0.0 if d.y != 0 else 1.0)
+				var whole := gone + Vector2(there.x - b.x, there.z - b.z).length()
+				if whole > far or there.y > maxf(a.y, b.y) + up or there.y < minf(a.y, b.y) - WAY_UP or not _open_way(here, there):
+					continue
+				seen[to] = gone
+				var e := [whole - gone * 0.5, to]
+				next.insert(next.bsearch_custom(e, func(x: Array, y: Array) -> bool: return x[0] < y[0]), e)
+		all_seen = next.is_empty()
+	return -1 if all_seen else 0
 
 
 # (Up only as far as a step and a jump go in that time. Down through the top of something low as well: a long flat prop that ends up a
@@ -2729,22 +3307,90 @@ func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, pas
 			and not main._ray(pos + Vector3.UP * 0.05, Vector3(pos.x, from.y - SQUEEZED, pos.z), [remotes.get(rec["eid"])]).is_empty()
 
 
-# (the host's own shoves and pulls go by another way on their screen, sometimes a little through things)
-func _carried_through(rec: Dictionary, t: float) -> bool:
-	return _host_stalled() or t < rec["grace_until"] or t < rec["moved_until"] or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0))
+# (the host's own shoves and pulls go by another way on their screen, sometimes a little through things. And whoever it has just put somewhere
+# else may still say where they were, until the first word from the new place.)
+func _carried_through(rec: Dictionary, pos: Vector3, t: float) -> bool:
+	return _host_stalled() or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0)) \
+			or t < rec["moved_until"] and not rec.get("came", true) and pos.distance_to(rec["moved_from"]) <= pos.distance_to(rec["moved_to"])
+
+
+func _buried(at: Vector3) -> bool:
+	return ThrowStart.buried(main.get_world_3d().direct_space_state, at)
 
 
 func _open_way(from: Vector3, to: Vector3) -> bool:
+	return _stone(from, to).is_empty()
+
+
+# The first thing between the two that never moves ({}: nothing), as a ray finds it.
+func _stone(from: Vector3, to: Vector3) -> Dictionary:
 	var skip: Array[RID] = []
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
 	for i in 8:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, skip))
-		if hit.is_empty():
-			return true
-		if _never_moves(hit["collider"]):
-			return false
+		if hit.is_empty() or _never_moves(hit["collider"]):
+			return hit
 		skip.append(hit["rid"])
-	return true
+	return {}
+
+
+# ---------- under the ground (Dec 28) ----------
+# Nothing on any map is down there: their feet no lower than the land, or the bottom of a hole in it (a grave), or the bed of some water.
+# A little lower is a prop that lies in the ground somewhat; but not so that all of it is in there (_check_sunk).
+const UNDER := 0.5           # m
+const UNDER_FOR := 0.15      # s before anything is done about it
+const SUNK := 0.05           # m: their middle that far under it...
+const SUNK_LOOK := 0.5       # ...at every look, one in so many s...
+const SUNK_LOOKS := 3        # ...so many times running, and they are put on top of it
+
+func _under_ground(pos: Vector3) -> bool:
+	var land: float = main.terrain_height(Vector2(pos.x, pos.z))
+	return pos.y < land - UNDER and pos.y < _floor_from(pos, land + 0.3, land) - UNDER and DeepWater.depth_at(get_tree(), pos) <= 0.0
+
+
+# How high the ground is there: the first thing down from `top` that never moves (nothing: `else_at`).
+func _floor_from(at: Vector3, top: float, else_at: float) -> float:
+	var hit := _stone(Vector3(at.x, top, at.z), Vector3(at.x, top - 4.3, at.z))
+	return hit["position"].y if not hit.is_empty() else else_at
+
+
+# (the land, or a block of ground they are in)
+func _in_the_ground(mid: Vector3) -> bool:
+	var land: float = main.terrain_height(Vector2(mid.x, mid.z))
+	if mid.y < land - SUNK:
+		return mid.y < _floor_from(mid, land + 0.1, land) - SUNK and DeepWater.depth_at(get_tree(), mid) <= 0.0
+	return mid.y < main.ground_height(Vector2(mid.x, mid.z)) - SUNK and _buried(mid)
+
+
+# Up onto the ground where they are. Whoever falls through it time after time goes back to the start.
+func _lift_out(id: int, at: Vector3) -> void:
+	var rec: Dictionary = peers[id]
+	var under: Array = rec.get("under", [0, 0.0])
+	under = [int(under[0]) + 1 if now() - float(under[1]) < 20.0 else 1, now()]
+	rec["under"] = under
+	var land: float = main.terrain_height(Vector2(at.x, at.z))
+	at.y = maxf(at.y, maxf(_floor_from(at, land + 0.3, land), main.ground_height(Vector2(at.x, at.z)) if _in_the_ground(at) else -INF) + 0.05)
+	teleport_player(id, at if under[0] < 5 else main.rescue_spot(rec["role"]))
+
+
+var _sunk_left := SUNK_LOOK
+
+func _check_sunk(delta: float) -> void:
+	_sunk_left -= delta
+	if _sunk_left > 0.0 or not phase in ["hiding", "hunting"] or _host_stalled():
+		return
+	_sunk_left = SUNK_LOOK
+	for id in _client_ids():
+		var rec: Dictionary = peers[id]
+		var body = remotes.get(rec["eid"])
+		if not rec["in_round"] or _silent(id) or not is_instance_valid(body) or not is_instance_valid(body._shape) or not _in_the_ground(rec["pos"] + body._shape.global_position - body.global_position):
+			rec.erase("sunk")
+			continue
+		rec["sunk"] = int(rec.get("sunk", 0)) + 1
+		if rec["sunk"] >= SUNK_LOOKS:
+			rec.erase("sunk")
+			print("[host] %s was in the ground at %s: put on top of it" % [rec["name"], _short(rec["pos"])])
+			_lift_out(id, rec["pos"])
 
 
 static func _never_moves(c: Object) -> bool:
@@ -2762,7 +3408,7 @@ func _ride_moment(at, pos: Vector3) -> float:
 	if typeof(at) != TYPE_FLOAT or not is_finite(at) or at < 0.0:
 		return -1.0
 	var t := Rides.host_now()
-	var stood := clampf(now() - _ticked_at, 0.0, RIDE_STOOD) if _ticked_at >= 0.0 else 0.0
+	var stood := minf(_stood_still(), RIDE_STOOD)
 	at = clampf(at, t - RIDE_BEHIND - stood, t + RIDE_AHEAD)
 	for r in Rides.with_paths(get_tree()):
 		if r.part_at(pos, at) > -2:
@@ -2840,8 +3486,12 @@ func _taken_on(rec: Dictionary, t: float) -> Dictionary:
 const HATCH_LOOK := 0.3      # m between two looks along the way: less than any wall and body together
 
 func _too_big_there(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, passed: float, t: float) -> bool:
-	if Rides.with_paths(get_tree()).is_empty() or form != rec.get("form", "") or _carried_through(rec, t):
+	if Rides.with_paths(get_tree()).is_empty() or _carried_through(rec, pos, t):
 		return false
+	if form != rec.get("form", ""):
+		if rec["valid_pos"].distance_to(pos) <= main.Player.COPY_NUDGE:
+			return false   # (they changed shape there, whatever it is they are in)
+		form = rec.get("form", "")   # (they came as what they were)
 	var ways: Array = [Bodies.solid(rec["role"], sneaking)]
 	if form != "":
 		if not PropLib.TYPES.has(form):
@@ -2899,56 +3549,71 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
+	var told: float = rec.get("told_at", rec["last_time"])
+	var gap := _silence(rec, t)
 	if from_before_move(rec, pos, t):
+		rec["told_at"] = told   # (nothing from the new place yet: the silence goes on)
 		return
+	if _waits(id) and pos.distance_to(rec["moved_to"]) > WAIT_ROOM:
+		pos = rec["valid_pos"]
+	# Only demons can be props, and only real ones. (First of all: everything below goes by it.)
+	if form != "" and (rec["role"] != "demon" or not PropLib.TYPES.has(form)):
+		form = ""
+	if form != rec.get("form", "") and _changes_left(rec, t) < 1.0:
+		form = rec.get("form", "")   # (too soon: they stay what they were, and are judged as that. The next report asks again)
+		pose = rec.get("pose", Transform3D.IDENTITY)
 	rec["sneak"] = sneaking
+	# (a short way, just over a wall say: words from before may have come in since then. The first one from the new place is judged from there)
+	if t < rec["moved_until"] and not rec.get("arrived", true) and pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["moved_from"]):
+		rec["arrived"] = true
+		if pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["valid_pos"]):   # (else they have long gone on from there)
+			rec["valid_pos"] = rec["moved_to"]
+			rec["wall_from"] = rec["moved_to"]
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
-	# (since they were last sent back from a wall we have taken nothing from them: that isn't words gone missing, so no way round is looked for)
-	var unheard := passed if not rec.get("sent_back", false) else 0.0
-	# (Two updates can arrive in the same instant; count at least one update's worth of time.)
-	var dt := maxf(passed, 1.0 / SEND_RATE)
-	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
-	var problem := ""
-	var again := false
-	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
-		problem = "out of bounds %s" % _short(pos)
-	else:
-		# (Custom rules can make everyone faster: the allowance grows with them)
-		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
-		fast *= TeamLean.allow_speed()   # (team ahead: Fleet Feet, and a moment after it goes)
-		var max_speed := DASH_MOVE_SPEED * maxf(1.0, Skills.dash_speed_mult()) if t < rec["dash_until"] else MAX_MOVE_SPEED * fast
-		if t < float(rec.get("flung_until", 0.0)):
-			max_speed = maxf(max_speed, DASH_MOVE_SPEED)   # (out of a portal: as fast sideways as they fell into it, maybe)
-		# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)
-		max_speed += Rides.carry_speed(get_tree(), pos)
-		var room := room_left(rec, t, max_speed)
-		var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
-		if flat > max_speed * dt + ROOM_SPARE and main.portal_jump_ok(rec["valid_pos"], pos):
-			rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
-			rec["flung_until"] = t + 4.0
-		elif flat <= room or _host_stalled():
-			rec["room"] = maxf(rec["room"] - flat, 0.0)
-		elif flat <= room + pushed:
-			rec["pushed"] = pushed - (flat - room)
-			rec["room"] -= room
+	var cost := {}
+	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
+	if (problem.begins_with("moving") or problem.begins_with("going up")) and _dash_unheard(rec, pos, gap, t):
+		var were := {}
+		for k in ["dash", "dash_at", "dash_from", "dash_seen", "dash_going", "dash_until"]:
+			were[k] = rec.get(k)
+		_dash_starts(rec, t)
+		# (the burst is behind them, and what they glided on in the air since then)
+		var glide := clampf(gap - float(main.player.tuning["dash_time"]), 0.0, rec["dash_going"] / float(main.player.tuning["dash_air_drag"]))
+		glide = rec["dash_going"] * glide - float(main.player.tuning["dash_air_drag"]) * glide * glide * 0.5
+		rec["dash"] = float(main.player.tuning["dash_speed"]) * float(main.player.tuning["dash_time"]) * Skills.dash_speed_mult() + maxf(DASH_LEFT, glide)
+		cost.clear()
+		problem = _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
+		if problem == "":
+			rec["dash_owed"] = t
+			_starts_cooldown(rec, "dash", t)
 		else:
-			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
-		if problem == "" and _rose_too_fast(rec, pos, t, max_speed):
-			problem = "going up too fast (%.1f m, from %s)" % [pos.y - rec["valid_pos"].y, _short(rec["valid_pos"])]
-		elif problem == "" and _through_wall(rec, pos, form if rec["role"] == "demon" else "", unheard, t, pose):
-			problem = "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
-		elif problem == "" and _too_big_there(rec, pos, yaw, form if rec["role"] == "demon" else "", sneaking, pose, unheard, t):
-			problem = "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(rec["valid_pos"]), _short(pos)]
-		if problem.begins_with("going through") or problem.begins_with("going into"):
-			# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
-			again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
-			rec["wall_at"] = rec["valid_pos"]
-			rec["sent_back"] = t >= rec["grace_until"] and t >= rec["moved_until"]
+			for k: String in were:
+				if were[k] == null:
+					rec.erase(k)
+				else:
+					rec[k] = were[k]
+	if pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["moved_from"]):
+		rec["came"] = true   # (where the host last put them: _carried_through)
+	var again := false
+	if problem == "":
+		rec.erase("under_at")
+		for k: String in cost:
+			rec[k] = maxf(float(rec.get(k, 0.0)) - cost[k], 0.0)
+		rec["high_ok"] = float(rec.get("high_ok", INF)) - float(cost.get("gap_up", 0.0))
+	elif problem.begins_with("going through") or problem.begins_with("going into"):
+		# (whoever their own game keeps pushing through the same spot, we keep putting back: that is one time, not twenty)
+		again = rec["valid_pos"].distance_to(rec.get("wall_at", Vector3.INF)) < 0.5
+		rec["wall_at"] = rec["valid_pos"]
 	if problem != "":
 		if t < rec["grace_until"]:
+			if t < rec["moved_until"]:
+				rec["told_at"] = told   # (no word yet that counts, since the host moved them)
 			return   # just after the host moved them: stale updates are expected, not cheating
 		if t < rec["moved_until"] and pos.distance_to(rec["moved_from"]) < 4.0:
+			rec["told_at"] = told
 			return   # a late update from before the host moved them
+		if problem.begins_with("under") and t - float(rec.get_or_add("under_at", t)) < UNDER_FOR:
+			return   # (their own game squeezed them into the floor, and has them out again at once)
 		if t - rec["last_correct"] > 0.3:
 			rec["last_correct"] = t
 			if main.lost_at(rec["valid_pos"]):
@@ -2956,13 +3621,18 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 				# the start (main._rescue_lost_player). Sending them back down there would leave them stuck under it.)
 				teleport_player(id, main.rescue_spot(rec["role"]))
 				return
-			_note_cheat(id, problem, not again)
+			if problem.begins_with("under"):
+				_note_cheat(id, problem, false)   # (they may have found a hole in the map, and fall)
+				_lift_out(id, rec["valid_pos"])
+				return
+			# (after a silence nobody can be sure which way they came, or how they got up there: they go back, and nothing is held against them)
+			# (straight up is no strike either: with their head in a thin roof, their own game squeezes them out on top of it)
+			var straight_up: bool = Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < 0.05 and pos.y > rec["valid_pos"].y
+			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
-	# Only demons can be props, and only real ones.
-	if form != "" and (rec["role"] != "demon" or not PropLib.TYPES.has(form)):
-		form = ""
-	# ...and not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
+	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
+	var asked := form
 	if form != "" and form != rec.get("form", "") and not main.copy_allowed(form, id):
 		if t - float(rec.get("copy_noted", -100.0)) > 5.0:
 			rec["copy_noted"] = t
@@ -2973,6 +3643,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			rec["copy_noted"] = t
 			_note_cheat(id, "changed into a %s with none near" % form)
 		form = ""
+	if form != asked and form == rec.get("form", ""):
+		rec["changes"] = [_changes_left(rec, t) - 1.0, t]   # (a no costs a look at every prop of the map as well)
 	flying = flying and rec["role"] == "demon"
 	if flying and not "fly" in rec["loadout"]["demon"]:
 		_note_cheat(id, "flying without the Fly skill")
@@ -2988,22 +3660,99 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		rec["leap_peak"] = maxf(rec.get("leap_peak", pos.y), minf(pos.y, float(rec.get("high_ok", INF))))
 	_record_history(id, pos)
 	rec["valid_pos"] = pos
+	if (rec.get("wall_from", Vector3.INF) as Vector3).distance_to(pos) >= WALL_STEP:
+		rec["wall_from"] = pos
 	rec["yaw"] = yaw
 	if rec.has("shrine_at") and not main.near_shrine(pos, SHRINE_SLACK):
 		rec.erase("shrine_at")   # (walked off: a swap starts over)
 	if form != rec.get("form", ""):
 		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
 		rec["form_at"] = t
+		rec["changes"] = [_changes_left(rec, t) - 1.0, t]
+		rec["was_fast"] = run_speed(rec["role"], rec.get("form", ""))
+		rec["was_fast_until"] = t + STILL_FAST
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
 	rec["moving"] = true   # (their game is there: _away_loading)
-	rec["sent_back"] = false
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
+
+
+# The angels stand where they were put until the demons have hidden (player.gd `frozen`): what their games say of walking about or
+# touching things meanwhile isn't taken. They may look around. (Their own clock may be a little ahead.)
+const WAIT_ROOM := 1.5       # m
+const WAIT_LAST := 0.5       # s
+
+func _waits(id: int) -> bool:
+	return phase == "hiding" and id != 1 and peers.has(id) and peers[id]["role"] == "angel" and phase_time > WAIT_LAST
+
+
+# What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
+# of what they are allowed, for c_state to take off once it is all right.
+func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
+	if not _in_bounds(pos, form, DASH_PAST if rec.has("dash_from") or rec["role"] == "angel" and gap > WALL_GAP else 0.0):
+		return "out of bounds %s" % _short(pos)
+	var from: Vector3 = rec["valid_pos"]
+	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()
+	var max_speed := _most_speed(rec, form, t)
+	if t < float(rec.get("flung_until", 0.0)):
+		max_speed = maxf(max_speed, FLUNG_SPEED)
+	# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)
+	max_speed += maxf(Rides.carry_speed(get_tree(), pos), Rides.carry_speed(get_tree(), from) if gap > WALL_GAP else 0.0)
+	var room := room_left(rec, t, max_speed)
+	var dash := _dash_room(rec, t, gap)
+	var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
+	if flat > max_speed / SEND_RATE + ROOM_SPARE and main.portal_jump_ok(from, pos) or flat > max_speed * maxf(gap, 1.0 / SEND_RATE) + ROOM_SPARE and _through_portal(from, pos, max_speed, gap):
+		rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
+		rec["flung_until"] = t + 4.0
+	elif flat <= room + dash + pushed or _host_stalled():
+		# (the dash first: what isn't used of that is soon gone)
+		if dash > 0.0:
+			cost["dash"] = minf(flat, dash)
+		cost["room"] = minf(maxf(flat - dash, 0.0), room)
+		if pushed > 0.0:
+			cost["pushed"] = clampf(flat - dash - room, 0.0, pushed)
+	else:
+		return "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, maxf(gap, 1.0 / SEND_RATE), _short(from), _short(pos)]
+	if _rose_too_fast(rec, pos, t, max_speed, cost):
+		return "going up too fast (%.1f m, from %s)" % [pos.y - from.y, _short(from)]
+	if _too_high(rec, pos, max_speed, gap, t, cost):
+		return "going up higher than anything takes them (at %s, %.1f m at most)" % [_short(pos), rec["high_ok"]]
+	if _under_ground(pos):
+		return "under the ground %s" % _short(pos)
+	if _through_wall(rec, pos, form, gap, t, pose, max_speed * gap + ROOM_SPARE + dash + pushed):
+		return "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
+	if _too_big_there(rec, pos, yaw, form, sneaking, pose, gap, t):
+		return "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
+	return ""
+
+
+# From a to b through a portal? With words missing they may have walked up to it, or on from it, meanwhile.
+func _through_portal(a: Vector3, b: Vector3, fast: float, gap: float) -> bool:
+	if main.portal_jump_ok(a, b):
+		return true
+	if gap <= WALL_GAP:
+		return false
+	for p: Dictionary in main.PORTALS:
+		if int(p["to"]) >= 0:
+			var q: Dictionary = main.PORTALS[int(p["to"])]
+			if maxf(a.distance_to((p["xf"] as Transform3D).origin) - float(p["r"]), 0.0) + maxf(b.distance_to((q["xf"] as Transform3D).origin) - float(q["r"]), 0.0) <= fast * 1.5 * gap + 3.0:
+				return true
+	return false
+
+
+# Changing shape builds a new look here and on every screen, so only so many: somebody turning the wheel through the props around
+# them changes 2 or 3 times a second. (First guesses.)
+const CHANGES_A_SECOND := 4.0
+const CHANGES_AT_ONCE := 6.0
+
+static func _changes_left(rec: Dictionary, t: float) -> float:
+	var had: Array = rec.get("changes", [CHANGES_AT_ONCE, t])
+	return minf(float(had[0]) + maxf(t - float(had[1]), 0.0) * CHANGES_A_SECOND, CHANGES_AT_ONCE)
 
 
 # Shut inside something (Ted, Dec 17: a portal put him inside the closed blacksmith, "and I was just stuck there").
@@ -3182,7 +3931,11 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	if rec["role"] == "demon":
 		var regen := HATRED_REGEN * GameRules.f("hatred_regen") * (PowerUps.surge_mult() if now() < rec.get("fast_hatred_until", 0.0) else 1.0)
 		regen *= TeamLean.allow("demon", "hatred")   # (team ahead: Simmering Hatred)
-		rec["hatred"] = clampf(rec["hatred"] + regen * dt - (HATRED_FLY_DRAIN * GameRules.f("fly_drain") * dt if flying else 0.0), -50.0, 100.0)
+		# (it fills up while nothing comes from them as well, unless they fly)
+		var filled := dt if flying or rec.get("flew", false) else maxf(dt, clampf(t - float(rec.get("flight_at", t)), 0.0, QUIET))
+		rec["flew"] = flying
+		rec["flight_at"] = t
+		rec["hatred"] = clampf(rec["hatred"] + regen * filled - (HATRED_FLY_DRAIN * GameRules.f("fly_drain") * dt if flying else 0.0), -50.0, 100.0)
 		if flying and rec["hatred"] < -15.0:
 			rec["hatred"] = 0.0
 			_note_cheat(id, "flying without enough Hatred")
@@ -3194,25 +3947,35 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			return
 	if main.near_pad(pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
+		_throws_up(rec, _pad_top(pos, pos), 2.0)
 	# (in water one wades in, holding Jump keeps them up: by the map's own water where the host has them, between its bed and
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
-	var wet := DeepWater.depth_at(get_tree(), pos)
-	var excused: bool = wet > 0.0 or flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
-			or Ladders.near(get_tree(), pos) or main.hangs_at(id, pos)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
-	if excused or _has_ground_below(pos, remotes.get(rec["eid"])) or _held_up(remotes.get(rec["eid"])):
+	if flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or _stands(rec, pos):
 		_landed(rec)
-		var up := highest_launch(rec)
-		rec["high_ok"] = pos.y + wet + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
+		rec["maybe_landed"] = false
+		_jump_from(rec, pos.y + DeepWater.depth_at(get_tree(), pos))   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
+		return
+	if t < float(rec.get("raised_until", 0.0)):
+		rec["high_ok"] = maxf(rec["high_ok"], rec["raised"])   # (off the ground: thrown up by now)
+	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0):
+		_landed(rec)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
+	# (words missing, and something close by below: they may have come down on it and be off again. Once, till we see them stand)
+	if dt > LOST and not rec.get("maybe_landed", false) and rec["air_time"] > 1.0 and (_has_ground_below(pos, remotes.get(rec["eid"])) or _held_up(remotes.get(rec["eid"]), 2.5, pos)):
+		rec["maybe_landed"] = true
+		_landed(rec)
 	if rec["air_time"] > float_limit(rec):
 		_landed(rec)
 		# (standing a little IN what is under them, a low step or a rug's block, the rays above start inside it and find nothing)
-		if _held_up(remotes.get(rec["eid"])) or main.ground_below(pos, [remotes.get(rec["eid"])]).y > pos.y - 0.05:
+		if _on_something(rec, pos) or not main._ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 0.05, [remotes.get(rec["eid"])]).is_empty():
+			_jump_from(rec, pos.y)
 			return
-		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y])
+		var same: bool = pos.distance_to(rec.get("float_at", Vector3.INF)) < 0.5   # (whatever holds them up on their own screen: that is one time)
+		rec["float_at"] = pos
+		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y], not same)
 		_drop_to_ground(id, rec, pos)
 
 
@@ -3243,17 +4006,23 @@ static func hung_for(rec: Dictionary, y: float, dt: float) -> float:
 	return dt - stall - fell / FALLING
 
 
-# Is their own shape held up by something within the 2.5 m that count as ground? Asked before an alarm only: standing on a
-# thin wall, or a wide prop on a roof's edge, all five rays above go past what they stand on. (A wall beside them, or a
-# ceiling, holds nobody up.)
-static func _held_up(body) -> bool:
+# Is their own shape held up by something within the next `down` m (2.5: what counts as ground at most)? Standing on a thin wall, or a
+# wide prop on a roof's edge, all five rays above go past what they stand on. (A wall beside them, or a ceiling, holds nobody up.)
+# `at`: where they stand (else: where the host shows them just now, which is a moment behind).
+static func _held_up(body, down := 2.5, at := Vector3.INF) -> bool:
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return false
-	var hit: KinematicCollision3D = body.move_and_collide(Vector3.DOWN * 2.5, true, 0.01, true, 6)
-	if hit == null:
+	var q := PhysicsTestMotionParameters3D.new()
+	q.from = Transform3D(body.global_basis, at if at.is_finite() else body.global_position)
+	q.motion = Vector3.DOWN * down
+	q.margin = 0.01
+	q.recovery_as_collision = true
+	q.max_collisions = 6
+	var hit := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(body.get_rid(), q, hit):
 		return false
 	for i in hit.get_collision_count():
-		if hit.get_normal(i).y > 0.3:
+		if hit.get_collision_normal(i).y > 0.3:
 			return true
 	return false
 
@@ -3288,11 +4057,11 @@ func float_limit(rec: Dictionary) -> float:
 
 
 # Ground anywhere under the player's footprint (not just the center, so standing
-# on the very edge of a roof still counts).
-func _has_ground_below(pos: Vector3, body) -> bool:
+# on the very edge of a roof still counts), in the next `down` m.
+func _has_ground_below(pos: Vector3, body, down := 2.5) -> bool:
 	for offset in [Vector3.ZERO, Vector3(0.45, 0, 0), Vector3(-0.45, 0, 0), Vector3(0, 0, 0.45), Vector3(0, 0, -0.45)]:
 		var from: Vector3 = pos + offset + Vector3.UP * 0.2
-		if not main._ray(from, from + Vector3.DOWN * 2.7, [body]).is_empty():
+		if not main._ray(from, from + Vector3.DOWN * (down + 0.2), [body]).is_empty():
 			return true
 	return false
 
@@ -3355,7 +4124,7 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not Blessings.KINDS.has(kind) or velocity.length() > 85.0 * maxf(1.0, GameRules.f("throw_speed")) 			or gravity < minf(3.9, drop - 0.1) or gravity > maxf(16.1, drop + 0.1):
 		return
 	if not _origin_ok(rec, origin):
-		_note_cheat(id, "throwing from somewhere they aren't")
+		_note_cheat(id, "throwing from somewhere they aren't", _not_told(rec, now()) < WALL_BLIND)
 		return
 	# (A throw starts at their hand. One that says it started past a wall starts at their head instead, and hits the wall. An
 	# honest one can poke through a thin wall they hug, so it's nobody's cheat.)
@@ -3400,6 +4169,16 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	if t < rec.get("exhausted_until", 0.0):
 		return false
+	throw_stamina(rec, t)
+	var cost := THROW_COST * GameRules.f("throw_cost")
+	if rec["stamina"] < -cost:
+		return false
+	rec["stamina"] -= cost
+	return true
+
+
+# What it has come to by now.
+func throw_stamina(rec: Dictionary, t: float) -> float:
 	var regen := THROW_REGEN * (6.0 if t < rec.get("quick_throw_until", 0.0) else 1.0) * GameRules.f("throw_regen")
 	regen *= TeamLean.allow("angel", "blessing")   # (team ahead: Steady Grace)
 	# (stamina_time can be ahead of now: exhaustion holds the stamina at 0 until it ends)
@@ -3408,11 +4187,7 @@ func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	var slow := clampf(rec.get("scalded_until", 0.0) - rec["stamina_time"], 0.0, dt)
 	rec["stamina"] = minf(rec["stamina"] + regen * (dt - slow * (1.0 - Skills.scald_regen())), THROW_STAMINA_MAX)
 	rec["stamina_time"] = maxf(t, rec["stamina_time"])
-	var cost := THROW_COST * GameRules.f("throw_cost")
-	if rec["stamina"] < -cost:
-		return false
-	rec["stamina"] -= cost
-	return true
+	return rec["stamina"]
 
 
 # The Hatred Neutralizer's cost, in the host's mirror: no stamina and no throws until it wears off. The angel's own game
@@ -3833,7 +4608,7 @@ func s_you_were_caught(pos: Vector3, by_name: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_announce(text: String) -> void:
-	main.announce(text.substr(0, 80))
+	main.announce(Moderation.clean_text(text, 80))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -4288,6 +5063,8 @@ func _host_animate(id: int, n: int, as_what := "") -> void:
 		rec["rocket_serial"] = int(rec.get("rocket_serial", 0)) + 1
 		rec["rocket_until"] = t + PropLib.PropAnims.ROCKET_TIME
 		rec["bounce_until"] = t + 8.0
+		var up: float = PropLib.PropAnims.ROCKET_SPEED
+		_throws_up(rec, rec["pos"].y + up * PropLib.PropAnims.ROCKET_BURN + up * up / (2.0 * _gravity()) + RAISED_SPARE, PropLib.PropAnims.ROCKET_TIME)
 		print("[host] %s lit a rocket" % rec["name"])
 		get_tree().create_timer(PropLib.PropAnims.ROCKET_TIME + 0.15).timeout.connect(_rocket_bang.bind(id, int(rec["rocket_serial"])))
 
@@ -4476,7 +5253,7 @@ func _shrine_swap(id: int, skills: Array) -> void:
 	# The full swap time has to have passed (a little slack for lag), standing at the shrine.
 	if now() - float(rec.get("shrine_at", INF)) < 2.7 or not main.near_shrine(pos, SHRINE_SLACK) or (rec["form"] != "" and id != 1):
 		if id != 1:
-			_note_cheat(id, "swapping skills without the shrine")
+			_note_cheat(id, "swapping skills without the shrine", false)   # (a plain no: they may have been moved away just then)
 		return
 	rec.erase("shrine_at")
 	rec["loadout"][rec["role"]] = Skills.clean_loadout(rec["role"], skills)
@@ -4538,16 +5315,25 @@ func s_chat(sender: String, sender_role: String, text: String, team_only: bool) 
 
 
 # Skills start at the player's camera, which can sit ~4 m behind them in third person.
+# They, and throws, come another way than positions, which may be late, lost, or here before them: so near where they were a moment ago
+# is good too, and so is as far as they may have run since they last said where they are. (Dec 25: on a busy PC an honest angel's throws
+# were refused, and noted as cheating.)
 func _origin_ok(rec: Dictionary, origin: Vector3) -> bool:
+	var t := now()
 	# Mid-dash a player covers a lot of ground between position updates.
-	var fast := now() < float(rec.get("dash_until", 0.0))
+	var fast := t < float(rec.get("dash_until", 0.0))
 	var slack := 9.0 if fast else 5.0
-	# (and what they may have run since they last said where they are: throws come another way than positions, which may be
-	# late or lost. Dec 25: on a busy PC an honest angel's throws were refused, and noted as cheating)
-	slack += (24.0 if fast else MAX_MOVE_SPEED) * clampf(now() - float(rec["last_time"]) - 0.1, 0.0, 0.6)
+	slack += (24.0 if fast else _most_speed(rec, rec.get("form", ""), t)) * _not_told(rec, t)
 	if _host_stalled():
 		slack += 10.0
-	return origin.distance_to(rec["pos"] + Vector3.UP * 1.3) <= slack
+	if origin.distance_to(rec["pos"] + Vector3.UP * 1.3) <= slack:
+		return true
+	return rec.get("hist", []).any(func(h: Array) -> bool: return t - h[0] < 2.5 and origin.distance_to(h[1] + Vector3.UP * 1.3) <= 5.0)
+
+
+# For how long they haven't said where they are, past what is usual.
+func _not_told(rec: Dictionary, t: float) -> float:
+	return clampf(t - float(rec["last_time"]) - 0.1, 0.0, QUIET)
 
 
 # Is this player allowed to use this skill right now? (Also starts its cooldown.)
@@ -4572,10 +5358,12 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	if rec["role"] == "demon" and t < rec["locked_until"]:
 		print("[host] refused %s's %s: skills locked (vacuumed or smitten)" % [rec["name"], skill])
 		return false
-	if t + 0.3 < rec["skill_ready"].get(skill, 0.0):   # a little slack for lag
+	if skill == "dash" and t - float(rec.get("dash_owed", -100.0)) < OWED_FOR:
+		return true   # (the word of the one we have seen already: _dash_unheard)
+	if t + _early_ok(rec, t) < rec["skill_ready"].get(skill, 0.0):
 		return false
-	if not _origin_ok(rec, origin):
-		_note_cheat(id, "using a skill from somewhere they aren't")
+	if skill != "dash" and not _origin_ok(rec, origin):   # (nothing goes by where a dash is said to start)
+		_note_cheat(id, "using a skill from somewhere they aren't", _not_told(rec, t) < WALL_BLIND)
 		return false
 	var cost := Skills.hatred_cost(skill)
 	if cost > 0.0 and id != 1:   # the host's own Hatred is counted on its own player
@@ -4590,11 +5378,29 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 			if t - h[0] < 2.5:
 				peak = maxf(peak, h[1].y)
 		rec["leap_peak"] = minf(peak, float(rec.get("high_ok", INF)))
-	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
-	rec["skill_ready"][skill] = t + cd
+	_starts_cooldown(rec, skill, t)
 	if skill == "neutralize":
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
 	return true
+
+
+# A word may come sooner after the last one than it was said: that one was held up. So being early is fine, and it is taken off the next
+# time: over a while nobody gets more of them than the cooldown gives. After a silence it may be as early as that was long.
+const READY_SLACK := 0.5     # s
+
+func _early_ok(rec: Dictionary, t: float) -> float:
+	return READY_SLACK + _held_up_for(rec, t)
+
+
+# How long ago something may have been said that comes in now (s).
+func _held_up_for(rec: Dictionary, t: float) -> float:
+	return float(rec["gap"]) if t < float(rec.get("gap_until", 0.0)) else _not_told(rec, t)
+
+
+func _starts_cooldown(rec: Dictionary, skill: String, t: float) -> void:
+	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
+	# (from when it may have been said, but never before the last one was over)
+	rec["skill_ready"][skill] = maxf(t - _held_up_for(rec, t), float(rec["skill_ready"].get(skill, 0.0))) + cd
 
 
 # Cloud Stomp from a joined player: how far they really came down (what the host saw, plus a little slack). No higher than
@@ -4687,8 +5493,14 @@ func c_release() -> void:
 
 
 func grant_dash(id: int) -> void:
-	if peers.has(id):
-		peers[id]["dash_until"] = now() + DASH_WINDOW
+	if not peers.has(id):
+		return
+	var rec: Dictionary = peers[id]
+	if now() - float(rec.get("dash_owed", -100.0)) < OWED_FOR:
+		rec.erase("dash_owed")   # (that one is under way: _dash_unheard)
+		return
+	rec.erase("dash_owed")
+	_dash_starts(rec, now())
 
 
 # Every demon in the round, as bodies the host can measure and hit.
@@ -4747,7 +5559,7 @@ func c_portal(i: int) -> void:
 
 
 func _portal(id: int, i: int) -> void:
-	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or i < 0 or i >= main.PORTALS.size() or int(main.PORTALS[i]["to"]) < 0:
+	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or _waits(id) or i < 0 or i >= main.PORTALS.size() or int(main.PORTALS[i]["to"]) < 0:
 		return
 	var rec: Dictionary = peers[id]
 	var t := now()
@@ -4772,7 +5584,7 @@ func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 
 
 func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
-	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now():
+	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or _waits(id):
 		return
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
@@ -4926,6 +5738,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	# (a blast throws it up as well: that long in the air isn't floating)
 	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
+	_throws_up(rec, rec["pos"].y + up * up / (2.0 * main.Knock.GRAVITY) + RAISED_SPARE, up / main.Knock.GRAVITY)
 	if id == 1:
 		main.online_shoved(impulse)
 	else:
@@ -5014,6 +5827,7 @@ func affect_node(node: Node3D, target: Vector3, hatred_drain: float, lockout: fl
 	rec["locked_until"] = maxf(rec["locked_until"], t + lockout)
 	rec["grace_until"] = t + 1.3     # they're about to move fast: not cheating
 	_let_push(rec, Vector2(target.x - rec["pos"].x, target.z - rec["pos"].z).length(), 1.3)
+	_throws_up(rec, maxf(target.y, rec["pos"].y) + RAISED_SPARE, 1.3)
 	_landed(rec)
 	if id == 1:
 		main.online_affected(target, hatred_drain, lockout, label)
@@ -5077,9 +5891,9 @@ func s_fx(kind: String, args: Array) -> void:
 # ---------------- ping and the Tab roster ----------------
 
 # Round-trip time in milliseconds, as measured by the network library (or by
-# relay_peer.gd, through the relay).
+# room_peer.gd, through the relay or Steam).
 func ping_to(id: int) -> int:
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		return multiplayer.multiplayer_peer.ping_to(id)
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if enet == null:
@@ -5118,6 +5932,8 @@ func _log_pings() -> void:
 	var said := _client_ids().map(func(id): return _pings_said(peers[id])).filter(func(t): return t != "")
 	if not said.is_empty():
 		print("[host] pings this round, average (lowest to highest): " + ", ".join(said))
+		if _room != null:
+			print("[host] most from any player so far: " + _room.limits.most_said())
 
 
 # Our own ping to the host (the host itself has none).
@@ -5127,7 +5943,7 @@ func my_ping() -> int:
 
 # A ping till their game itself has answered: with its slow pictures, which the ping shown leaves out (relay_line.gd).
 func _answer_from(id: int) -> int:
-	if multiplayer.multiplayer_peer is RelayPeer:
+	if multiplayer.multiplayer_peer is RoomPeer:
 		return multiplayer.multiplayer_peer.answer_from(id)
 	return ping_to(id)
 
@@ -5285,8 +6101,7 @@ func _send_build_start(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_build_start(packed: Array, allowed: bool) -> void:
-	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(unpack_map(packed))
 	if m.is_empty():
 		return
 	main.online_build_start(m, allowed)
@@ -5421,6 +6236,7 @@ func c_build_ops(text: String) -> void:
 		return
 	var ok := []
 	var refused := []
+	_weight = -1.0
 	# (each checked just before it is made, so the next check sees it; the map is redrawn once, after the last. One at a
 	# time, a group deleted from a big map held the host up for seconds.)
 	main.editor.apply_remote(parsed, func(op) -> Dictionary:
@@ -5433,8 +6249,38 @@ func c_build_ops(text: String) -> void:
 		_build_refuse(id, refused, "")
 
 
+# How heavy the map being built together is (map_cost.gd), while one message of edits is looked at. Only added up when an edit
+# makes it heavier: moving things about costs nothing.
+var _weight := -1.0   # (-1: not added up yet)
+
+
+# Does this edit (a cleaned one) leave the map light enough for everybody? If so, it counts.
+func _light_enough(op: Dictionary) -> bool:
+	var map: Dictionary = main.editor.map
+	var more := 0.0
+	if op["o"] == "set":
+		if op["k"] == "random_props":
+			more = (float(op["v"]) - float(map.get("random_props", 0))) * MapCost.KINDS["prop"]
+	else:
+		var i: int = main.editor.index_of(op["id"])
+		more = (MapCost.piece(op["p"]) if op["o"] == "put" else 0.0) - (MapCost.piece(map["pieces"][i]) if i >= 0 else 0.0)
+	if more > 0.0:
+		if _weight < 0.0:
+			_weight = MapCost.of(map)
+		if _weight + more > MapCost.MOST:
+			return false
+	if _weight >= 0.0:
+		_weight += more
+	return true
+
+
 # Host: is this edit fine? Returns it, cleaned, or {} if not.
 func _build_check(id: int, op) -> Dictionary:
+	var fine := _build_fine(id, op)
+	return fine if fine.is_empty() or _light_enough(fine) else {}
+
+
+func _build_fine(id: int, op) -> Dictionary:
 	if typeof(op) != TYPE_DICTIONARY:
 		return {}
 	var ed = main.editor
@@ -5505,8 +6351,32 @@ func _build_refuse(id: int, ops: Array, why: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_build_ops(text: String) -> void:
 	var parsed = JSON.parse_string(text)
-	if typeof(parsed) == TYPE_ARRAY and main.editor != null:
-		main.editor.apply_remote(parsed)
+	if typeof(parsed) != TYPE_ARRAY or main.editor == null or main.editor.map.is_empty():
+		return
+	_weight = -1.0
+	var over := [false]
+	main.editor.apply_remote(parsed, func(said):
+		var op := _edit_told(said)
+		over[0] = over[0] or not op.is_empty() and not _light_enough(op)
+		return null if over[0] or op.is_empty() else op)
+	if over[0]:
+		main.online_disconnected(MapCost.TOO_HEAVY)
+
+
+# An edit the host tells us of, cleaned ({}: none).
+func _edit_told(op) -> Dictionary:
+	if typeof(op) != TYPE_DICTIONARY:
+		return {}
+	match op.get("o"):
+		"set":
+			var v = MapData.clean_setting(op.get("k"), op.get("v"))
+			return {"o": "set", "k": op["k"], "v": v} if v != null else {}
+		"put":
+			var p := MapData.clean_piece(op.get("p"))
+			return {"o": "put", "id": p["id"], "p": p} if p.get("id", "") != "" else {}
+		"del":
+			return {"o": "del", "id": str(op.get("id", ""))}
+	return {}
 
 
 # Host: opened another map or started a new one: everyone gets it.
@@ -5523,8 +6393,7 @@ func build_reset() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_build_map(packed: Array) -> void:
-	var text := unpack_map(packed)
-	var m := MapData.from_text(text)
+	var m := _their_map(unpack_map(packed))
 	if not m.is_empty() and main.editor != null:
 		main.editor.load_shared(m)
 
@@ -5673,6 +6542,9 @@ func _build_tick(delta: float) -> void:
 	if _build_cam_accum < 1.0 / BUILD_CAM_RATE:
 		return
 	_build_cam_accum = 0.0
+	if _room != null:
+		for id in _client_ids().filter(may_build):
+			_room.limits.may_build(id, Time.get_ticks_msec())   # (a big edit is a big message)
 	var all := []
 	for id in peers:
 		var cam: Array = build_cams.get(id, [Vector3(0, 20, 30), Vector2.ZERO])

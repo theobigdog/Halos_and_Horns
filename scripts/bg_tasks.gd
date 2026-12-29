@@ -99,10 +99,16 @@ static func pending() -> int:
 	return n
 
 
+# How many threads the engine's pool has: one per processor, unless the project (or an override.cfg beside the game) sets a number.
+static func pool_size() -> int:
+	var n := int(ProjectSettings.get_setting_with_override("threading/worker_pool/max_threads"))
+	return OS.get_processor_count() if n < 0 else maxi(n, 1)   # (0: none, whoever waits does the work)
+
+
 # (On a worker.) The engine tells nobody when a pipeline is done, only that its pool makes it (first_draw.gd). So: is every thread of that
 # pool free, or at work for us? A job for each of them at the same time, each holding its thread for a moment: as many as answer are free.
 static func look_round(out: Array) -> void:
-	var n := OS.get_processor_count()   # (the engine's pool has as many)
+	var n := pool_size()
 	var free := {}
 	var lock := Mutex.new()
 	var ours := running

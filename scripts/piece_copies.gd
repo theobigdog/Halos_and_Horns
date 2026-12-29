@@ -21,6 +21,8 @@
 # (Only scripts that are quick to read may be preloaded here: boot.gd reads this one before the loading screen is up.)
 extends RefCounted
 
+const SteamApi = preload("res://scripts/steam_api.gd")
+
 const ARG := "--make-pieces="       # the one user argument of a copy, and the folder it works in
 const DIR := "user://piece_copies/"
 const NOTE := "user://map_cache/ahead.json"
@@ -62,9 +64,9 @@ static func build() -> String:
 
 # ---------------- the game's side ----------------
 
-# Somebody playing the released game: no test, no tool, no run from source, nothing asked for on the command line.
+# Somebody playing the released game: no test, no tool, no run from source, nothing asked for on the command line (but to play over Steam).
 static func _may() -> bool:
-	return OS.has_feature("template") and DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty() \
+	return OS.has_feature("template") and DisplayServer.get_name() != "headless" and SteamApi.only_steam(OS.get_cmdline_user_args()) \
 			and not "-s" in OS.get_cmdline_args() and not "--script" in OS.get_cmdline_args() and _pids.is_empty() and _dir == ""
 
 

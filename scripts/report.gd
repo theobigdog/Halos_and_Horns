@@ -14,6 +14,7 @@ extends Node
 const Scrub = preload("res://scripts/report_scrub.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const SteamApi = preload("res://scripts/steam_api.gd")
 
 const SLICE := 10.0              # s: the frame rate is kept in pieces this long...
 const KEEP := 30                 # ...and this many of them: the last five minutes
@@ -52,7 +53,7 @@ func _ready() -> void:
 
 # Somebody is playing (not a tool, a test or a copy of the game that makes pieces: those would leave notes and find each other's).
 func watching() -> bool:
-	return main != null and DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty() and main.SETTINGS_PATH != "user://settings_tool.cfg"
+	return main != null and DisplayServer.get_name() != "headless" and SteamApi.only_steam(OS.get_cmdline_user_args()) and main.SETTINGS_PATH != "user://settings_tool.cfg"
 
 
 # ---------------------------------------------------------------- while the game runs
@@ -88,7 +89,8 @@ func _ping() -> int:
 
 
 func _way() -> String:
-	return "through the relay server" if main.net.using_relay() else "directly, without the relay server"
+	var on: String = main.net.room_on()
+	return "through the relay server" if on == "relay" else "over Steam" if on == "Steam" else "directly, without the relay server"
 
 
 # "Rounds, the last 4.2 minutes: 143 frames a second on average, 96 in the slowest 10 seconds, longest single frame 84 ms"
@@ -553,5 +555,5 @@ func save(text: String, folders := PackedStringArray()) -> String:
 
 # The folder in the PC's own file window, with the file picked. (Never by a test or a tool: somebody may be at the PC.)
 func show_file(path: String) -> void:
-	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty():
+	if DisplayServer.get_name() != "headless" and SteamApi.only_steam(OS.get_cmdline_user_args()):
 		OS.shell_show_in_file_manager(path, true)

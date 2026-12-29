@@ -182,7 +182,8 @@ func _speed() -> void:
 			if (rec["valid_pos"] as Vector3).is_equal_approx(to):
 				went += at.distance_to(to)
 				at = to
-		check(went / 5.0 < 14.0 + 15.5 / 5.0 + 0.5, "%s: they get %.0f m in 5 s, no more than anybody could run (%.1f m/s)" % [flood[2], went, went / 5.0])
+		var most: float = net.run_speed("demon", "apple") * NetGame.RUN_SLACK
+		check(went / 5.0 < most + (most * NetGame.ROOM_FOR + NetGame.ROOM_SPARE) / 5.0 + 0.5, "%s: they get %.0f m in 5 s, no more than anybody could run (%.1f m/s)" % [flood[2], went, went / 5.0])
 	# the same for a minion
 	var owner := someone("demon", Vector3(-55, 0, -55), "apple")
 	net.minions[0] = {"eid": net._new_eid(), "pos": Vector3(-55, 0, -55), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}

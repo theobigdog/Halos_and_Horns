@@ -3,9 +3,15 @@
 # end (`report()`, when a loading screen goes) it prints the longest frames, each with the longest piece of marked work
 # in it, and the longest pieces of work overall (headless runs have no real frames, so those are what count there).
 #   HH_FRAME_LOG=1 godot ...      (then look for "frames:" in the log)
+# Always on: which parts of this picture took LONG_US or more (`long`), and Steam's share (`steam_us`). standstill.gd says them
+# in the log when the game stood still, and starts them afresh with every picture.
 # HH_QUIT_AT=<seconds> as well: the game closes itself, properly, that long after the first loading screen has gone.
 # (No class_name: use it through `const FrameProbe = preload("res://scripts/frame_probe.gd")`.)
 extends RefCounted
+
+const LONG_US := 100000
+static var long: Array = []        # [ms, label]
+static var steam_us := 0           # how long Steam took over what steam_peer.gd asked of it
 
 static var on := OS.get_environment("HH_FRAME_LOG") == "1"
 static var _seg_label := ""
@@ -24,16 +30,17 @@ static var _pipes := [0, 0, 0, 0, 0]
 
 # Main-thread work called `what` starts now (and whatever was marked before ends).
 static func note(what: String) -> void:
-	if not on:
-		return
 	var now := Time.get_ticks_usec()
 	if _seg_label != "":
 		var d := now - _seg_us
-		_segs.append([d / 1000.0, _seg_label])
-		_frame_sum_us += d
-		if d > _frame_top_us:
-			_frame_top_us = d
-			_frame_top = _seg_label
+		if d >= LONG_US and long.size() < 100:   # (nobody empties it where there is no standstill.gd)
+			long.append([d / 1000.0, _seg_label])
+		if on:
+			_segs.append([d / 1000.0, _seg_label])
+			_frame_sum_us += d
+			if d > _frame_top_us:
+				_frame_top_us = d
+				_frame_top = _seg_label
 	_seg_label = what
 	_seg_us = now
 
@@ -96,6 +103,13 @@ static func frame() -> void:
 static func pipelines() -> Array:
 	return [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
 			Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION].map(func(m): return int(Performance.get_monitor(m)))
+
+
+# All of them together, every picture (standstill.gd).
+static func asked_for() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)
+			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
 
 
 static func _since(now: Array, was: Array) -> String:

@@ -13,6 +13,9 @@ const Keybinds = preload("res://scripts/keybinds.gd")
 
 
 class StandIn extends RefCounted:   # (what main.gd has of the settings, with nothing behind it)
+	func graphics_wait() -> bool:
+		return false
+
 	var values := {"graphics": 2, "graphics_auto": false, "render_scale": 1.0, "fullscreen": false, "show_fps": false, "music": 0.6, "sound": 1.0,
 			"tutorial_voice": true, "ui_scale": 1.0, "chat_size": 22, "mouse_speed": 1.0, "invert_look": false, "shared_maps": ""}
 	var code := ""

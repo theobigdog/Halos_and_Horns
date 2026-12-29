@@ -11,6 +11,11 @@
 # - The characters go in ready built (tools/make_body_pack.gd), so a new player's
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
+# - The two "Steam" builds are the game for Steam: rooms on Steam, and no
+#   updates of our own (the custom feature "steam" in export_presets.cfg says
+#   so). They are neither signed nor attached to the release: whoever publishes
+#   on Steam takes them from the run page. The plugin that talks to Steam isn't
+#   in them; it goes in a folder "steam" beside the game (scripts/steam_api.gd).
 # - It can also be run by hand from the Actions tab; the builds are then
 #   available as downloadable artifacts on the run page.
 name: Release builds
@@ -43,12 +48,23 @@ jobs:
           # preset: the name in export_presets.cfg
           # template: Godot's export template file for that platform
           # file: the name of the finished game file
+          # steam: a build for Steam, never signed or attached here
           - preset: Windows
             template: windows_release_x86_64.exe
             file: HalosAndHorns.exe
+            steam: false
           - preset: Linux
             template: linux_release.x86_64
             file: HalosAndHorns.x86_64
+            steam: false
+          - preset: Windows Steam
+            template: windows_release_x86_64.exe
+            file: HalosAndHorns.exe
+            steam: true
+          - preset: Linux Steam
+            template: linux_release.x86_64
+            file: HalosAndHorns.x86_64
+            steam: true
     steps:
       # Third-party steps are pinned to an exact commit (not a tag that could be moved).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -105,12 +121,22 @@ jobs:
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
-      - name: Check the build starts
-        if: matrix.preset == 'Linux'
-        run: timeout 60 "builds/${{ matrix.file }}" --headless --quit-after 10
+      # The game for Steam says that it leaves updates to Steam, and no other
+      # build may say so. (The Windows ones can't be run here: their presets are
+      # checked against the Linux ones by tests/test_steam_build.gd.)
+      - name: Check the build starts, and who updates it
+        if: startsWith(matrix.preset, 'Linux')
+        run: |
+          set -o pipefail
+          timeout 60 "builds/${{ matrix.file }}" --headless --quit-after 10 | tee "$RUNNER_TEMP/start.txt"
+          if grep -qF "[updater] off (Steam build)" "$RUNNER_TEMP/start.txt"; then off=true; else off=false; fi
+          if [ "$off" != "${{ matrix.steam }}" ]; then
+            echo "::error::Is this the game for Steam? The preset says ${{ matrix.steam }}, the game says $off"
+            exit 1
+          fi
 
       - name: Check every stock set comes ready built
-        if: matrix.preset == 'Linux'
+        if: startsWith(matrix.preset, 'Linux')
         run: |
           timeout 900 "builds/${{ matrix.file }}" --headless -- --check-bodies | tee "$RUNNER_TEMP/bodies.txt"
           grep -q "every stock set comes ready built" "$RUNNER_TEMP/bodies.txt"
@@ -120,7 +146,7 @@ jobs:
       # game (scripts/update_key.gd), so a key mix-up fails here, not on
       # players' computers.
       - name: Sign the build for the in-game updater
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' && !matrix.steam
         env:
           TAG: ${{ github.event.release.tag_name }}
           SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
@@ -148,7 +174,7 @@ jobs:
           path: builds/${{ matrix.file }}
 
       - name: Attach to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' && !matrix.steam
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

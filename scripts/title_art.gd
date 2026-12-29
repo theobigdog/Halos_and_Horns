@@ -711,6 +711,8 @@ static func menu_theme() -> Theme:
 	var field_focus := _box(Color(0.05, 0.03, 0.05, 0.95), Color(1.0, 0.82, 0.5, 0.9), 2, 9, Vector2(12, 7))
 	th.set_stylebox("normal", "LineEdit", field)
 	th.set_stylebox("focus", "LineEdit", field_focus)
+	th.set_stylebox("read_only", "LineEdit", field)
+	th.set_color("font_uneditable_color", "LineEdit", Color(IVORY, 0.7))
 	th.set_color("font_color", "LineEdit", IVORY)
 	th.set_color("font_placeholder_color", "LineEdit", Color(1, 0.9, 0.8, 0.35))
 	th.set_color("caret_color", "LineEdit", GOLD)

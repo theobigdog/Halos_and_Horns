@@ -498,6 +498,8 @@ func _says(r: Dictionary) -> String:
 				out.append(o[2])
 		if r["set"] == "graphics" and game.setting("graphics_auto"):
 			out.append("Picked by the game for your PC; until you choose one yourself it may still lower it.")
+		if r["set"] == "graphics" and game.graphics_wait():
+			out.append("Counts once this round is over: the game would stand still for some seconds now. Render scale counts at once.")
 	if r.has("key") and Pages.shared(r["key"]):
 		var others := Pages.other_names(r["key"], page, r["name"])
 		out.append("(Same key for both teams.)" if others.is_empty() else "(Same key as \"%s\".)" % "\" and \"".join(others))

@@ -28,6 +28,8 @@ const OWN_WORDS := [
 	["[net] a player's connection was lost (", ["how"]],   # (left_how: its own words)
 	["[perf] ", ["d[\"why\"]", "Graphics.PRESET_NAMES[d[\"preset\"]]", "Graphics.PRESET_NAMES[preset]", "Graphics.PRESET_NAMES[to]"]],
 	["[updater] failed: ", ["reason"]],
+	["[steam] no game: ", ["why"]],   # (steam_peer.gd _fail: its own words)
+	["[host] somebody who hadn't joined yet was put out: ", ["what"]],   # (room_limits.gd came, was_read: its own words)
 ]
 
 var main: Node
@@ -102,6 +104,8 @@ func _lines() -> void:
 	for want: Array in [
 			["[room] code KX4PZ", "[room] code (room code)"],
 			["WARNING: [relay] back in room KX4PZ, nothing lost", "WARNING: [relay] back in room (room code), nothing lost"],
+			["WARNING: [steam] closed (1002 Fennimore Dask): joined, room KX4PZ, connected 66 s, quiet for 20 ms before", "WARNING: [steam] closed (1002 (left out)): joined, room (room code), connected 66 s, quiet for 20 ms before"],
+			["WARNING: [steam] the plugin at C:/Users/Gertrude Snodgrass/steam/steam.gdextension didn't load (2)", "WARNING: [steam] the plugin at (left out) didn't load (2)"],
 			["[net] map: Battleground (1.2 s)", "[net] map: Battleground (1.2 s)"],
 			["[net] map: Aunt Petunia's Attic (1.2 s)", "[net] map: %s (1.2 s)" % Scrub.MAP],
 			["[host] vote for the next map: Cloud Nine, Aunt Petunia's Attic", "[host] vote for the next map: Cloud Nine, %s" % Scrub.MAP],
@@ -120,6 +124,9 @@ func _lines() -> void:
 			["[host] blocked Wobbletop: going through a wall as a barrel (from (1.0, 2.0, 3.0) to (1.5, 2.0, 3.0))", "[host] blocked %s: going through a wall(left out)" % s.name_of("Wobbletop")],
 			["[host] blocked Wobbletop: moving too fast (9.0 m in 0.20 s, from (1.0, 2.0, 3.0) to (1.5, 2.0, 3.0))", "[host] blocked %s: moving too fast (9.0 m in 0.20 s, from (left out) to (left out))" % s.name_of("Wobbletop")],
 			["[host] blocked Wobbletop: floating without flying (at (1.0, 2.0, 3.0), 4.0 m up)", "[host] blocked %s: floating without flying (left out)" % s.name_of("Wobbletop")],
+			["[host] blocked Wobbletop: going up higher than anything takes them (at (1.0, 2.0, 3.0), 4.0 m at most)", "[host] blocked %s: going up higher than anything takes them (at (left out), 4.0 m at most)" % s.name_of("Wobbletop")],
+			["[host] blocked Wobbletop: under the ground (1.0, 2.0, 3.0)", "[host] blocked %s: under the ground (left out)" % s.name_of("Wobbletop")],
+			["[host] Wobbletop was in the ground at (1.0, 2.0, 3.0): put on top of it", "[host] %s was in the ground at (left out): put on top of it" % s.name_of("Wobbletop")],
 			["[host] Wobbletop was wedged between things at (1.0, 2.0, 3.0), and pushing: moved out to (1.5, 2.0, 3.0)", "[host] %s was wedged between things at (left out), and pushing: moved out to (left out)" % s.name_of("Wobbletop")],
 			["       [0] _log_end (res://scripts/relay_peer.gd:103)", "       [0] _log_end (res://scripts/relay_peer.gd:103)"],
 			["ERROR: Can't open file 'user://maps/Moated Grange.json'.", "ERROR: Can't open file 'user://maps/(a file)"],
