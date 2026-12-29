@@ -15,7 +15,8 @@ class Net extends "res://scripts/net_game.gd":   # a room nobody can come to: it
 	func _ready() -> void:
 		set_process(false)
 		set_physics_process(false)
-	func room_on() -> String: return "relay"
+	var way := "relay"   # ("": hosting by address)
+	func room_on() -> String: return way
 	func my_ping() -> int: return 41
 	func send_outfits(_o) -> void: pass
 	func send_loadout(_l) -> void: pass
@@ -80,7 +81,7 @@ func _go() -> void:
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "lobby_built", "outfits", "outfits_all", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
 		if what == "loading":
 			_loading.queue_free()
@@ -275,8 +276,38 @@ func _show(what: String, names: Array) -> void:
 			main.updater.changed.emit()
 		"lobby_host": _room(true, names)
 		"lobby_guest": _room(false, names)
+		"lobby_built", "lobby_guest_by":   # (a room opened for building; and whose map it is)
+			_room(what == "lobby_built", names)
+			main._to_build = what == "lobby_built"
+			main.map_data = main.map_data.duplicate()
+			main.map_data["author"] = "Pip"
+			main.map_data["saved_by"] = "Juno"
+			main.menus.open("lobby", main._way_in())
+		"creative_visitors":
+			_menu(); main.menus.go("play"); main.menus.go("create")
+			main.menu_pages["play"].visitors = true
+			main.menus.go("creative")
+		"creative_menu", "creative_menu_direct", "players_building":   # (over Creative, with visitors)
+			_room(true, names)
+			main.net.phase = "building"
+			main.begin_building_host()
+			await _wait(1.0)
+			if what == "creative_menu_direct":
+				main._room_code = ""
+				main._public_ip = "203.0.113.7"
+				main.net.way = ""
+			if what == "players_building":
+				main.open_players_from_editor()
+			else:
+				main.editor.ask_leave()
+		"foot":   # (the countdown on another page, a short message, and the strip after a round waiting for both)
+			_room(true, names)
+			load("res://scripts/voucher_panel.gd").show_award(main, {"xp": 85, "lines": [["Played", 40], ["Survived", 45]], "quests": []})
+			main.menus.go("players")
+			main.menus.say("Room code copied. Send it to a friend.", 60.0)
 		"players_host", "players_guest": _room(what == "players_host", names); main.menus.go("players")
-		"skills", "outfits":
+		"skills", "outfits", "outfits_all":
+			load("res://scripts/unlocks.gd").force_all = what == "outfits_all"
 			_room(true, names)
 			if what == "skills":
 				main.menu_pages["lobby"]._pick_skills("angel")

@@ -2,7 +2,7 @@
 # name and how the next map is chosen. The maps are the game's own and, in the harbor, everybody's from the player's maps folder and the
 # shared one.
 #   menus.go("maps", "rot")    this page ("rotation")
-#   menus.go("maps", "next")   the map to play now: that is picked on the map itself (main.open_maps)
+#   The map to play now is picked on the map itself (main.open_maps).
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
@@ -32,11 +32,7 @@ func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	saved = Saved.new(m, main.host_sets.maps, {"title": "Saved rotations", "save": "Save this one as...", "window": "Save This Rotation", "first": "My maps"})
-	m.pages["maps"] = {"title": "Maps", "open": func(how):
-		if how == "next":
-			main.open_maps()
-		else:
-			m.go("rotation")}
+	m.pages["maps"] = {"title": "Maps", "open": func(_how): m.go("rotation")}
 	m.pages["rotation"] = {"title": "Maps in Your Rotation", "crumb": "Maps", "bg": [0, 0, 1.5, 0.8, 0.8], "lit": "LR", "make": _make}
 	m.changed.connect(func():
 		if not m.has_page("rotation"):

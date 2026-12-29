@@ -49,10 +49,17 @@ func _go() -> void:
 	await _back_to_the_start()
 	await _in_a_room()
 	await _in_a_round()
+	await _nothing_behind()
+	await _short_words()
+	await _the_foot()
+	await _fails_at_once()
+	await _made_by()
 	await _password()
 	await _asked_for_it()
 	await _old_file()
 	await _own_mix()
+	await _whole_sets()
+	_empty_place()
 	_two_lines()
 	await _fits()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
@@ -169,6 +176,201 @@ func _in_a_round() -> void:
 		check(said["angel"] == said["demon"], "the menu of %s is word for word the same on both sides" % ("a host" if host else "a guest"))
 		check(not ["angel", "demon", "disguise", "blindfold", "hiding", "hunting"].any(func(w): return w in low), "...and says nothing of who is what")
 	home()
+
+
+# What the play screen writes is out of sight under a menu, also what is only made later, and even while one is up.
+func _nothing_behind() -> void:
+	room(true, ["Ada", "Bram", "Cleo"])
+	main.online_round_start(7, "demon", main.ANGEL_SPAWN, "hunting", 170.0)
+	await frames(2)
+	var late := []
+	for i in 2:
+		late.append(Label.new())
+		late[i].text = "Catching up: angels"
+		main.hud_layer.add_child(late[i])
+		await frames(2)
+		if i == 0:
+			check(late[0].visibility_layer != 0, "a gauge made long after the menus: seen while one plays")
+			main.menus.open("esc")
+			await frames(2)
+	check(late.all(func(l): return l.visibility_layer == 0), "...not under the paused menu, nor one that only comes then")
+	var seen: Array = main.hud_layer.get_children().filter(func(c): return c is CanvasItem and c.visible and c.visibility_layer != 0 and c != m and not c is ColorRect and c != main.waiting_game and not c.has_meta("over_menus"))
+	check(seen.is_empty(), "...and nothing else that hasn't said it may be seen there (%s)" % [seen])
+	check(main.next_round.visibility_layer == 1 and main.shrine_panel.visibility_layer == 1, "...the countdown and the windows over a menu may")
+	m.close()
+	await frames(2)
+	check(late.all(func(l): return l.visibility_layer == 1), "...there again when it is shut")
+	for l in late:
+		l.queue_free()
+	home()
+
+
+# ---------------------------------------------------------------- short messages, and what else lies at the foot
+
+func _short_words() -> void:
+	room(false, ["Ada", "Bram", "Cleo"])
+	main.online_round_start(7, "demon", main.DEMON_SPAWN, "hunting", 170.0)
+	m.open("esc")
+	main.online_quiet(5)
+	check("Nothing from the host" in m.said and m._pill != null, "nothing from the host for a while: it is seen over the paused menu")
+	m.said = ""
+	main._toast("You're a DEMON! Hide!", 4.0)
+	check(m.said == "", "...what tells of the round is not: it says which side one is on")
+	main.set_ui_scale(1.0, true)
+	check("Text size 100%" in m.said, "...the size of the writing is")
+	m.close()
+	check(m._pill == null, "the menu is shut: the message goes with it")
+	m.open("esc")
+	check(m._pill == null, "...and isn't there again with the next one")
+	main.online_quiet(6)
+	m.close()
+	main.online_quiet(7)
+	check("7 seconds" in main.center_label.text, "...while one plays it stands in the middle, as ever")
+	home()
+	main.open_editor()
+	main.set_ui_scale(1.0, true)
+	check("Text size 100%" in main.editor.status.text and main.editor.status.visible, "in Creative: on Creative's own line")
+	main.open_settings_from_editor()
+	main.online_quiet(8)
+	check("8 seconds" in m.said and m._pill != null, "...and over the settings there")
+	main.close_settings()
+	main.leave_editor()
+	main._editor_map = {}
+	home()
+
+
+func _the_foot() -> void:
+	for at in [[Vector2i(1920, 1080), 1.0], [Vector2i(1280, 720), 1.5]]:
+		root.size = at[0]
+		main.set_ui_scale(at[1])
+		var size := "%d x %d, text at %d %%" % [at[0].x, at[0].y, roundi(at[1] * 100.0)]
+		room(true, ["Ada", "Bram", "Cleo"])
+		main.online_next_round(1, 24.0, ["Bram"], 0)
+		load("res://scripts/progress.gd").data()["vouchers"] = 1
+		var line: Control = main.next_round
+		var strip: Control
+		for quests in [[["Survive 1 round as a demon", 120]], []]:
+			load("res://scripts/voucher_panel.gd").put_strip(main, {"xp": 85, "lines": [["Played", 40], ["Survived", 45]], "quests": quests})
+			await frames(4)
+			strip = root.get_meta("award_strip")
+			var on := []
+			for c in [m.button("Start the round"), m.button("Ready"), m.find_child("EscDoes", true, false), m.find_child("EscDoes", true, false).get_parent()]:
+				if c == null or not c.is_visible_in_tree() or c.get_global_rect().intersects(strip.get_global_rect()):
+					on.append(c)
+			check(strip.visible and not line.visible and m._pill == null and on.is_empty() and m.get_global_rect().encloses(strip.get_global_rect()),
+					"%s, the lobby after a round: the strip is at the foot, and touches nothing (%s, %s)" % [size, strip.get_global_rect(), on.map(func(c): return c.get_global_rect() if c != null else "?")])
+		load("res://scripts/progress.gd").data()["vouchers"] = 0
+		m.say("Room code copied. Send it to a friend.")
+		await frames(3)
+		check(not strip.visible and m._pill != null, "...it makes way for a short message")
+		m.go("players")
+		m.say("Room code copied. Send it to a friend.")
+		await frames(4)
+		var pill: Rect2 = m._pill.get_global_rect()
+		var count: Rect2 = line.get_global_rect()
+		var left: float = strip.left
+		check(line.visible and not strip.visible and not pill.intersects(count) and m.get_global_rect().encloses(pill) and m.get_global_rect().encloses(count) and count.size.y > 10.0,
+				"...on another page the countdown is at the foot, the message above it, and no strip (%s, %s)" % [pill, count])
+		m._pill_left = 0.0
+		main.online_next_round(0, 0.0, [], 0)
+		await frames(4)
+		check(m._pill == null and not line.visible and not strip.visible and strip.left == left, "...with neither it still waits: it would lie over the page's own buttons, and its time doesn't run")
+		m.back()
+		await frames(4)
+		check(strip.visible and strip.left < left, "...the lobby: there it is again")
+		m.back()
+		await frames(2)
+		check(m.windows.size() == 1 and not strip.visible, "...not under a window")
+		m.shut()
+		main.online_round_start(7, "demon", main.DEMON_SPAWN, "hunting", 170.0)
+		await frames(2)
+		check(m.base == "" and strip.visible, "...in the round it is there")
+		m.open("esc")
+		await frames(2)
+		check(not strip.visible, "...not over the paused menu")
+		home()
+		await frames(2)
+		check(m.at("main") and not strip.visible, "...nor over the main menu")
+		strip.get_parent().queue_free()
+		await frames(2)
+	main.set_ui_scale(1.0)
+	root.size = Vector2i(1920, 1080)
+	await frames(2)
+
+
+# ---------------------------------------------------------------- a way in that fails at once
+
+func _fails_at_once() -> void:
+	home()
+	main._steam_way = "on"   # (this isn't Steam's build: it can't start, and says so at once)
+	for id in ["play", "create", "custom"]:
+		m.go(id)
+	main.menu_pages["play"].open_the_gates()
+	await frames(2)
+	check(main.net == null and m.stack.map(func(s): return s[0]) == ["main", "play", "create", "custom"] and m.windows.size() == 1 and m.said != "" and m.said in m.words(),
+			"a room that can't be opened: a window says why, over the page it was tried from (%s)" % m.said.left(60))
+	m.jump(1)
+	m._shut_all()
+	m.go("join")
+	main.join_address = "KX4PZ"
+	main._on_join_pressed()
+	await frames(2)
+	check(main.net == null and m.at("join") and m.windows.size() == 1, "...and one that can't be joined")
+	var play = main.menu_pages["play"]
+	m._shut_all()
+	m.jump(1)
+	for id in ["create", "creative"]:
+		m.go(id)
+	play._build = "new"
+	play.visitors = true
+	m.press("Start building")
+	await frames(2)
+	check(main.net == null and m.at("creative") and m.windows.size() == 1 and play._build == "new" and play.visitors and not main._to_build, "...nor built in: with what was set there")
+	m._shut_all()
+	m.press("Start building")
+	await frames(2)
+	check(m.at("creative") and m.windows.size() == 1, "...and it can be tried again")
+	play._build = ""
+	play.visitors = false
+	main._steam_way = ""
+	main.join_address = ""
+	home()
+
+
+# ---------------------------------------------------------------- whose map it is
+
+func _made_by() -> void:
+	var was: Dictionary = main.map_data
+	for at in [[Vector2i(1920, 1080), 1.0], [Vector2i(1280, 720), 1.5]]:
+		root.size = at[0]
+		main.set_ui_scale(at[1])
+		for host in [true, false]:
+			for c in [["Pip", "", "by Pip"], ["Pip", "Pip", "by Pip"], ["Pip", "Juno", "by Pip, saved by Juno"], ["", "Juno", "saved by Juno"], ["", "", ""], ["Halos & Horns", "", ""]]:
+				var its := was.duplicate()
+				its["author"] = c[0]
+				its["saved_by"] = c[1]
+				main.map_data = its
+				room(host, ["Ada", "Bram", "Cleo"])
+				main._to_build = host
+				main._house_told = {"told": true} if not host else {}
+				m.redraw()
+				await frames(3)
+				var by: Label = m.find_child("By", true, false)
+				var map: Control = m.find_child("Map", true, false)
+				var all: bool = map.get_node("Words").get_children().all(func(l): return not l.visible or map.get_global_rect().encloses(l.get_global_rect()))
+				if by.text != c[2] or by.visible != (c[2] != "") or not all or m.overflow() != "":
+					check(false, "%s sees whose map it is: \"%s\" (it says \"%s\"; all of it on the map's picture: %s) %s" % ["the host" if host else "a guest", c[2], by.text, all, m.overflow()])
+	check(true, "the lobby says who made the map and who saved it, to everybody, and nothing about the game's own")
+	main._house_told = {}
+	main.map_data = was
+	main.set_ui_scale(1.0)
+	root.size = Vector2i(1920, 1080)
+	home()
+	var its_card = main.menu_pages["realm"].its()
+	var data = load("res://scripts/realm_data.gd")
+	data.keep("user://maps/made_up.json", 0, {"by": "Pip", "saved_by": "Juno", "half": 24.0, "time": "day", "weather": "clear", "pieces": 9, "shrine": true})
+	check(its_card.by({"path": "user://maps/made_up.json", "name": "Made up", "built_in": false, "shared": true}) == "by Pip, saved by Juno, shared folder", "...and so does its card")
+	data._heads.erase("user://maps/made_up.json")
 
 
 # ---------------------------------------------------------------- the password
@@ -322,6 +524,64 @@ func _own_mix() -> void:
 	home()
 
 
+# Every whole set one owns can be worn from the lobby, and the list is there at once.
+func _whole_sets() -> void:
+	var unlocks = load("res://scripts/unlocks.gd")
+	var all_was = unlocks.force_all
+	unlocks.force_all = false
+	load("res://scripts/progress.gd").reset_memory()
+	unlocks.deal_starters()
+	main.set_outfits({})
+	room(true, ["Ada", "Bram"])
+	var lobby = main.menu_pages["lobby"]
+	var named := func() -> Array: return lobby.finished_outfits("demon").map(func(e): return e[0]).filter(func(n): return n != "Your own mix")
+	var few: Array = named.call()
+	check(few.size() == unlocks.owned_starters("demon").size(), "with two starter sets: those (%s)" % [few])
+	var sets: Array = Characters.matching_sets("demon")
+	var new_one: Array = sets.filter(func(s): return not unlocks.look_owned(s[1], "demon"))[0]
+	for slot in ["head", "upper", "lower"]:
+		unlocks.grant([unlocks.item_for("demon", slot, new_one[1][slot])], false)
+	main.wardrobe_presets.append({"name": "Kept", "team": "demon", "outfit": lobby.finished_outfits("demon")[-1][1].duplicate(), "v": preload("res://scripts/look_backups.gd").V})
+	main.wardrobe_presets[-1]["outfit"]["skin"] = Characters.options("skin", "demon")[-1][0]
+	var now: Array = named.call()
+	check(now == few + ["Kept", new_one[0]] or now == few + [new_one[0]], "a whole set more: it stands after the saved looks, by its name (%s)" % [now])
+	lobby._wear("demon", lobby.finished_outfits("demon").filter(func(e): return e[0] == new_one[0])[0][1])
+	check(lobby._outfit_name("demon") == new_one[0], "...and can be worn")
+	main.wardrobe_presets.clear()
+	unlocks.force_all = true
+	var t := Time.get_ticks_usec()
+	var all: Array = lobby.finished_outfits("demon")
+	var took := (Time.get_ticks_usec() - t) / 1000.0
+	check(sets.all(func(s): return all.any(func(e): return e[0] == s[0])), "with everything owned: every set there is (%d)" % all.size())
+	t = Time.get_ticks_usec()
+	m.redraw()
+	print("the list took %.1f ms, the whole lobby %.1f ms" % [took, (Time.get_ticks_usec() - t) / 1000.0])
+	check(took < 60.0, "...and the list is made at once (%.1f ms)" % took)
+	unlocks.force_all = all_was
+	main.set_outfits({})
+	home()
+
+
+func _empty_place() -> void:
+	room(true, ["Ada", "Bram"])
+	var was: Array = main.loadout["angel"].duplicate()
+	var lobby = main.menu_pages["lobby"]
+	main.loadout["angel"] = ["dash", "cherub"]
+	lobby._pick_skills("angel")
+	var off: BaseButton = m.find_child("Off_dash", true, false)
+	check(off != null and m.find_child("Off_cherub", true, false) != null and m.find_children("Off_*", "", true, false).size() == 2, "a skill one has can be taken off again")
+	off.pressed.emit()
+	check(main.loadout["angel"] == ["", "cherub"] and main.player.loadout["angel"] == ["", "cherub"] and main._settings.get_value("skills", "angel") == ["", "cherub"], "...its place stays empty, and is saved so")
+	m._shut_all()
+	m.redraw()
+	check(m.button("Pick a skill") != null and m.overflow() == "", "...the lobby says there is one to pick")
+	lobby.pick_skill("angel", "dash")
+	check(main.loadout["angel"] == ["dash", "cherub"], "...the next one picked goes there")
+	main.loadout["angel"] = was
+	main._apply_loadout()
+	home()
+
+
 func _two_lines() -> void:
 	var font := ThemeDB.fallback_font
 	var long := "Pick the maps, bend the rules, invite everybody"
@@ -391,12 +651,27 @@ func _fits() -> void:
 		m.press("Connection")
 		await look("the connection", bad)
 		m._shut_all()
+		main.menu_pages["play"].visitors = true
+		m.jump(0)
+		m.go("creative")
+		await look("creative with visitors", bad)
+		main.menu_pages["play"].visitors = false
 		for host in [true, false]:
 			var who := "host" if host else "guest"
 			room(host, View.LONG)
 			await look("the lobby, " + who, bad)
+			if host:
+				main._to_build = true
+				m.redraw()
+				await look("the lobby after building", bad)
+				main._to_build = false
 			m.go("players")
 			await look("the players, " + who, bad)
+			if host:
+				main.building_online = true
+				m.redraw()
+				await look("the players while one builds", bad)
+				main.building_online = false
 			for q in ["Report", "Kick", "Ban", "Vote out"]:
 				if m.button(q) != null and not m.button(q).disabled:
 					m.press(q)

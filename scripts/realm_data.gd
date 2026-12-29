@@ -148,6 +148,6 @@ static func read_head(path: String) -> Dictionary:
 	if not raw is Dictionary or not raw.get("pieces") is Array:
 		return {}
 	var half = raw.get("size")
-	return {"by": MapData._text(raw.get("author"), "", 40), "half": clampf(float(half) if typeof(half) in [TYPE_FLOAT, TYPE_INT] else 28.0, 5.0, 500.0),
+	return {"by": MapData._text(raw.get("author"), "", 40), "saved_by": MapData._text(raw.get("saved_by"), "", 16), "half": clampf(float(half) if typeof(half) in [TYPE_FLOAT, TYPE_INT] else 28.0, 5.0, 500.0),
 			"time": MapData._text(raw.get("time"), "day", 12), "weather": MapData._text(raw.get("weather"), "clear", 16), "pieces": raw["pieces"].size(),
 			"shrine": raw["pieces"].any(func(p): return p is Dictionary and str(p.get("type", "")) == "shrine")}

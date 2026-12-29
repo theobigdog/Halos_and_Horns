@@ -61,7 +61,7 @@ func _run() -> void:
 	await frames(5)
 	var ed = main.editor
 	check(not ed.open(path) and ed.path != path, "Creative won't open it")
-	check("Sara" in ed.locked_note(path) and "Build together" in ed.locked_note(path) and "Task Manager" in ed.locked_note(path), "...and says who to ask: " + ed.locked_note(path))
+	check("Sara" in ed.locked_note(path) and "Creative Session" in ed.locked_note(path) and "Task Manager" in ed.locked_note(path), "...and says who to ask: " + ed.locked_note(path))
 	check(not MapData.take_lock(path, "Theo") and MapData.lock_holder(path) == "Sara", "...nor take it from her")
 	# Saving another map over it is refused too.
 	ed.new_map()

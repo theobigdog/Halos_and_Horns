@@ -1,8 +1,9 @@
 # Drives "building together" for tests/test_building.sh: one of three scripted builders.
 #   --buildbot=host   (Abe) starts building once everyone's in, places a block, tries to grab
-#                     Ava's piece (must be refused), makes Cid view-only, then ends building.
+#                     Ava's piece (must be refused), makes Cid view-only, then ends building, and takes the room back into it once
+#                     (the lobby's "Back to building").
 #   --buildbot=ava    places a crate and a wall, moves the host's block, deletes and un-deletes
-#                     the wall, and keeps her crate selected (claimed).
+#                     the wall, and keeps her crate selected (claimed). She stays for the second time.
 #   --buildbot=tphost / tpjoin   test play from building together, three times, the joiner joining mid-build.
 #   --buildbot=cheat  (Cid) a modified game: sends junk edits straight to the host, floods it,
 #                     touches Ava's claimed crate, and keeps building after being made view-only.
@@ -57,9 +58,16 @@ func _process(delta: float) -> void:
 		_t = -1.0
 		return
 	if role != "host" and role != "tphost" and not main.building_online:
-		log_line("%s: building ended" % role)
-		_quit_at = 1.0
+		if role != "ava" or _done.has("again"):
+			_quit_at = 1.0
+		if _quit_at > 0.0 or not _done.has("ended"):
+			_done["ended"] = true
+			log_line("%s: building ended" % role)
 		return
+	if role == "ava" and _done.has("ended") and not _done.has("again"):
+		_done["again"] = true
+		_t = 20.0   # (everything she does in the first one is over by then)
+		log_line("ava is building again")
 	_t += delta
 	match role:
 		"tphost": _tphost(ed)
@@ -119,7 +127,15 @@ func _host(ed) -> void:
 		main.net.build_end()
 	if at(13.0, "lobby"):
 		log_line("lobby map has %d pieces, building=%s" % [main.map_data["pieces"].size(), main.building_online])
-		_quit_at = 2.0
+	if at(14.0, "again"):
+		main._to_build = true   # (as in a room that was opened for building)
+		main.back_to_building()
+		log_line("back to building: building=%s" % main.building_online)
+	if at(22.0, "again_print"):   # (Ava needs a moment to be in it)
+		log_line("again %s" % _fingerprint(ed))
+	if at(23.0, "again_end"):
+		main.net.build_end()
+		_quit_at = 3.0
 
 
 func _ava(ed) -> void:
@@ -151,6 +167,8 @@ func _ava(ed) -> void:
 		ed.select(find(ed, func(p): return p.get("prop", "") == "crate" and p["pos"][0] < -3.0))
 	if at(10.5, "print"):
 		log_line("final %s" % _fingerprint(ed))
+	if at(22.0, "again_print"):
+		log_line("again %s" % _fingerprint(ed))
 
 
 # A cheater's game: edits go straight to the host, and its own screen shows them (until put right).

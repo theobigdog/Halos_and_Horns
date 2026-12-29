@@ -140,8 +140,22 @@ static func picture(it: Dictionary) -> Texture2D:
 # ---------------- the strip after a round ----------------
 
 static func show_award(main, shown: Dictionary) -> void:
-	if main == null or not is_instance_valid(main) or DisplayServer.get_name() == "headless":
-		return
+	if main != null and is_instance_valid(main) and DisplayServer.get_name() != "headless":
+		put_strip(main, shown)
+
+
+# At the foot of the screen, over the lobby and over the game itself: menu_frame.gd's _at_the_foot says when. It goes by itself, but only
+# the time it can be seen counts.
+class Strip extends PanelContainer:
+	var left := STRIP_SECONDS
+	func _process(delta: float) -> void:
+		if visible:
+			left -= delta
+			if left <= 0.0:
+				get_parent().queue_free()
+
+
+static func put_strip(main, shown: Dictionary) -> void:
 	var vp: Viewport = main.get_viewport()
 	var old = vp.get_meta("award_strip") if vp.has_meta("award_strip") else null
 	if old != null and is_instance_valid(old):
@@ -149,7 +163,9 @@ static func show_award(main, shown: Dictionary) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 105
 	vp.add_child(layer)
-	var strip := PanelContainer.new()
+	var most_was := Kit.most
+	Kit.most = 1.25   # (as the lobby's own writing: there is one line's room under its button)
+	var strip := Strip.new()
 	strip.add_theme_stylebox_override("panel", Kit.box("panel", 14.0, Vector2(22, 5)))
 	strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -165,13 +181,15 @@ static func show_award(main, shown: Dictionary) -> void:
 	var parts := [Kit.label("+%d XP" % int(shown.get("xp", 0)), 28.0, Kit.GOLD, false, true)]
 	var why := " · ".join(shown.get("lines", []).map(func(l): return "%s +%d" % [l[0], l[1]]))
 	var finished: Array = shown.get("quests", [])
+	var quiet := []   # (what is left out first where there is no room for all of it: the pointer on the strip says it too)
 	strip.tooltip_text = "\n".join([why] + finished.map(func(q): return "Quest done: %s, +%d XP" % [q[0], int(q[1])]))
 	if not finished.is_empty():
 		parts.append(Kit.label("%s done! Claim %s behind your name plate." % ["Quest" if finished.size() == 1 else "%d quests" % finished.size(), "it" if finished.size() == 1 else "them"], 24.0, Kit.MINT))
-	elif Kit.text < 1.2:   # (big letters: the pointer on it says why)
+	else:
 		parts.append(Kit.label(why, 24.0, Kit.DIM))
-	if finished.is_empty() or Kit.text < 1.2:
-		parts.append(level_bar(150.0))   # (short: "Esc" stands to its left)
+		quiet.append(parts[-1])
+	parts.append(level_bar(150.0))
+	quiet.append(parts[-1])
 	if int(Progress.data()["vouchers"]) > 0:
 		parts.append(Kit.btn("Voucher ready", func():
 			layer.queue_free()
@@ -180,10 +198,13 @@ static func show_award(main, shown: Dictionary) -> void:
 	for c: Control in parts:
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(c)
+	Kit.most = most_was
+	var room: float = vp.get_visible_rect().size.x - 2.0 * Kit.r(main.menus._edge() + 200.0)   # ("Esc Leave" stands to its left)
+	for c: Control in quiet:
+		if strip.get_combined_minimum_size().x > room:
+			c.visible = false
 	strip.reset_size.call_deferred()
-	main.get_tree().create_timer(STRIP_SECONDS).timeout.connect(func():
-		if is_instance_valid(layer):
-			layer.queue_free())
+	main.menus._at_the_foot()
 
 
 # ---------------- the Wardrobe's side ----------------

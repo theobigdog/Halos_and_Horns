@@ -3753,7 +3753,7 @@ func _lock_beat(delta: float) -> void:
 	if not MapData.take_lock(_held, _my_name()) and not _lock_warned:
 		# (both opened it before the folder had synced: whoever's lock got there holds it)
 		_lock_warned = true
-		_say("%s opened \"%s\" at the same moment as you and holds it now. If you save, yours goes in a copy: better to join their Build together session." % [MapData.lock_holder(_held), map["name"]], 12.0)
+		_say("%s opened \"%s\" at the same moment as you and holds it now. If you save, yours goes in a copy: better to join them, in a Creative Session with visitors." % [MapData.lock_holder(_held), map["name"]], 12.0)
 
 
 # "Sara has "Town" open..." (for a map somebody else holds), or "".
@@ -3761,7 +3761,7 @@ func locked_note(file_path: String) -> String:
 	var who := MapData.lock_holder(file_path)
 	if who == "" or file_path == _held:
 		return ""
-	return ("%s has that map open right now, so it's locked. Ask %s to host a Build together session, and join it." % [who, who]
+	return ("%s has that map open right now, so it's locked. Ask %s to open a Creative Session with visitors, and join it." % [who, who]
 			+ " (If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there, and the map frees itself within 4 minutes.)" % who)
 
 
@@ -3999,6 +3999,7 @@ func portal_note(i: int) -> String:
 # "Leave Creative?" (Ted, Nov 28: "hitting escape opens a do you want to close window, and then you can leave
 # or stop and save or whatever"). Esc with nothing to cancel opens it; Esc again, or Keep building, shuts it.
 var _leave_holder: Control
+var _leave_room: VBoxContainer
 var _leave_text: Label
 var _leave_buttons: VBoxContainer
 
@@ -4026,15 +4027,21 @@ func ask_leave() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 10)
 		pad.add_child(box)
+		_leave_room = VBoxContainer.new()
+		_leave_room.add_theme_constant_override("separation", 6)
+		box.add_child(_leave_room)
 		_leave_text = Label.new()
 		_leave_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(_leave_text)
 		_leave_buttons = VBoxContainer.new()
 		_leave_buttons.add_theme_constant_override("separation", 6)
 		box.add_child(_leave_buttons)
-	for c in _leave_buttons.get_children():
+	for c in _leave_buttons.get_children() + _leave_room.get_children():
 		c.free()
 	var shut := func(): _leave_holder.visible = false
+	_leave_room.visible = online
+	if online:
+		_say_the_room(shut)
 	if online and hosting:
 		_leave_text.text = "Finished building?\nEveryone goes back to the lobby, with this map ready to play."
 		_small_button(_leave_buttons, "Done building", func():
@@ -4067,6 +4074,43 @@ func ask_leave() -> void:
 			save())
 	_small_button(_leave_buttons, "Keep building  (Esc)", shut)
 	_leave_holder.visible = true
+
+
+# With visitors: how they get in, as long as the room is open (its code, or the addresses of a room without one), and for the host who
+# is here. The status line only shows the code while it is new.
+func _say_the_room(shut: Callable) -> void:
+	var code: String = main._room_code
+	if code != "":
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", 12)
+		_leave_room.add_child(line)
+		var l := Label.new()
+		l.text = "Room code:  " + code
+		l.add_theme_font_size_override("font_size", 24)
+		l.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
+		line.add_child(l)
+		var copy := _small_button(line, "Copy", func(): pass)
+		copy.pressed.connect(func():
+			DisplayServer.clipboard_set(code)
+			copy.text = "Copied")
+	elif hosting:
+		var l := Label.new()
+		l.text = "Opening a room..." if main.net.room_on() != "" else main.menu_pages["lobby"].ways_in()
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_leave_room.add_child(l)
+	if hosting:
+		var here: int = main.net.peers.values().filter(func(p): return not p.has("kicked")).size()
+		_small_button(_leave_room, "Players  (%d)" % here, func():
+			shut.call()
+			main.open_players_from_editor())
+	_leave_room.add_child(HSeparator.new())
+
+
+# The room has its code now, or we know our address.
+func room_told() -> void:
+	if leave_asked():
+		ask_leave()
 
 
 func _copy_note() -> String:

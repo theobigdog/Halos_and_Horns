@@ -41,6 +41,15 @@ static func maker(map: Dictionary) -> String:
 	return "" if by == OURS else by
 
 
+# ..."by Ada", and who saved it last if that was somebody else: "by Ada, saved by Bram". "" for the game's own.
+static func credits(author: String, saved_by: String) -> String:
+	var by := author.strip_edges()
+	var last := saved_by.strip_edges()
+	if by == OURS:
+		return ""
+	return ", ".join(PackedStringArray((["by " + by] if by != "" else []) + (["saved by " + last] if not last in ["", by] else [])))
+
+
 func show_map(map: Dictionary) -> void:
 	var by := maker(map)
 	_name.text = str(map.get("name", ""))

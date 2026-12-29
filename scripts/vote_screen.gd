@@ -50,6 +50,7 @@ func names() -> Array:
 
 func _ready() -> void:
 	name = "VoteScreen"
+	set_meta("over_menus", true)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_shelf.want(["world"], 500)

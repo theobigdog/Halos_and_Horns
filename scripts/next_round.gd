@@ -22,6 +22,7 @@ var _line: Label
 
 func _ready() -> void:
 	name = "NextRound"
+	set_meta("over_menus", true)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_line = Label.new()
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE

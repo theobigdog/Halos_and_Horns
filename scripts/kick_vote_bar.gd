@@ -9,6 +9,7 @@ var _line: Label
 
 func _ready() -> void:
 	name = "KickVoteBar"
+	set_meta("over_menus", true)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 20   # (over the lobby and the other windows)
 	var box := StyleBoxFlat.new()

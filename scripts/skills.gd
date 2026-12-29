@@ -52,7 +52,6 @@ const SKILLS := {
 }
 
 const DEFAULTS := {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]}
-const SLOT_KEYS := ["Q", "Right click"]
 
 # Tuning
 const CHERUB_THROW_SPEED := 11.0 # thrown from the angel's hands: lands and skids ~10-14 m away

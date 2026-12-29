@@ -108,7 +108,6 @@ const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: Dec 13)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 const Inventory = preload("res://scripts/owned_page.gd")
 
-const GAME_CODENAME := "Power-ups"
 const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
 const HUNT_TIME := 180.0
 const BOT_COUNT := 3
@@ -798,14 +797,6 @@ func _when_map_ready(go: Callable) -> void:
 
 # ---------- input ----------
 
-func _add_key(action: String, key: Key) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
-	var ev := InputEventKey.new()
-	ev.physical_keycode = key
-	InputMap.action_add_event(action, ev)
-
-
 func _setup_input() -> void:
 	Keybinds.setup({})   # defaults now; saved choices are applied when settings load
 
@@ -970,7 +961,7 @@ func _map_behind_menu(path: String) -> void:
 # What the vote or the surprise came to.
 func play_next_map(path: String, surprise := false) -> void:
 	if surprise:
-		_toast("Surprise! Next up: %s" % map_name(path), 4.0)
+		notice("Surprise! Next up: %s" % map_name(path), 4.0)
 	if path != map_path:
 		change_map(path)
 
@@ -981,13 +972,13 @@ var _in_slices := OS.has_environment("HH_IN_SLICES")   # (a test asks for them)
 
 func change_map(path: String, then := Callable()) -> void:
 	if mode == "online" and path != map_path and not path in MapData.BUILT_IN and MapCost.too_heavy(MapData.load_file(path)):
-		_toast(MapCost.TOO_HEAVY, 6.0)   # (the guests' games would refuse it: the one we are on stays)
+		notice(MapCost.TOO_HEAVY, 6.0)   # (the guests' games would refuse it: the one we are on stays)
 		if then.is_valid():
 			then.call()
 		return
 	var there := func():
 		if map_path != path:
-			_toast("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
+			notice("That map wouldn't open: \"%s\"" % path.get_file(), 4.0)
 			return
 		if mode == "online" and net != null and net.is_host:
 			net.send_map_to_all()
@@ -1011,7 +1002,7 @@ func _no_heavy_map() -> void:
 	while map_pending() and mode == "online":
 		await get_tree().process_frame
 	if mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online and MapCost.too_heavy(map_data):
-		_toast(MapCost.TOO_HEAVY, 6.0)
+		notice(MapCost.TOO_HEAVY, 6.0)
 		change_map(MapData.BUILT_IN[0])
 
 
@@ -1633,7 +1624,7 @@ func _fresh_map() -> void:
 	if m.is_empty() or mode == "online" and MapCost.too_heavy(m):
 		return
 	load_map(m, map_path)
-	_toast("Loaded the latest \"%s\"%s" % [map_data["name"], (" (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else ""], 4.0)
+	notice("Loaded the latest \"%s\"%s" % [map_data["name"], (" (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else ""], 4.0)
 	if mode == "online" and net and net.is_host:
 		net.send_map_to_all()
 
@@ -2933,6 +2924,7 @@ func _panel(min_width: float) -> Array:
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.set_meta("over_menus", true)
 	hud_layer.add_child(panel)
 	# It scrolls if it's taller than the screen (big text sizes).
 	var scroll := ScrollContainer.new()
@@ -2969,7 +2961,7 @@ func set_ui_scale(v: float, announce := false) -> void:
 	_fit_panels.call_deferred()
 	menus.measure()
 	if announce:
-		_toast("Text size %d%%   (Ctrl + / Ctrl - to change)" % roundi(ui_scale * 100.0), 3.0)
+		notice("Text size %d%%   (Ctrl + / Ctrl - to change)" % roundi(ui_scale * 100.0), 3.0)
 
 
 func _step_ui_scale(dir: int) -> void:
@@ -3058,14 +3050,19 @@ func close_settings() -> void:
 	if not menus.has_page("settings"):
 		return
 	if menus.base == "settings":
-		menus.close()
-		if mode == "editor" and editor != null and editor.active():
-			editor.ui.visible = true
-			hud_layer.visible = false
+		_off_the_editor()
 	else:
 		_before_page("settings")
 	_save_settings()
 	_refresh_mouse()
+
+
+# A page that lay over Creative goes.
+func _off_the_editor() -> void:
+	menus.close()
+	if mode == "editor" and editor != null and editor.active():
+		editor.ui.visible = true
+		hud_layer.visible = false
 
 
 # Back to the page before that one, whatever lies over it.
@@ -3437,17 +3434,16 @@ func _skill_icons_on(ob: OptionButton) -> void:
 	ob.get_popup().add_theme_constant_override("icon_max_width", PICKER_ICON)
 
 
-# The "?" beside a skill picker: the Tutorial, at the skill picked there. (`team` "": the side you're on, at the shrine.)
-func _ask_button(row: Control, ob: OptionButton, team := "") -> void:
+# The "?" beside a skill picker of the shrine: the Tutorial, at the skill picked there.
+func _ask_button(row: Control, ob: OptionButton) -> void:
 	var b := Button.new()
 	b.text = "?"
 	b.custom_minimum_size = Vector2(30, 0)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "See this skill in action"
 	b.pressed.connect(func():
-		var side := team if team != "" else role
 		var id := str(ob.get_selected_metadata()) if ob.selected >= 0 else ""
-		open_tutorial(id if id != "" else Skills.for_team(side)[0]))
+		open_tutorial(id if id != "" else Skills.for_team(role)[0]))
 	row.add_child(b)
 
 
@@ -3729,11 +3725,17 @@ func _show_menu(message: String, way: Array = []) -> void:
 	blind_rect.visible = false
 	center_label.text = ""
 	_show_map_names()
+	_to_build = false
 	menus.open("main", [], way.slice(1))
 	if message != "":
 		menus.ask("Back in the Menu", message, [["All right"]])
 	menus.said = message
 	_refresh_mouse()
+
+
+# Where one is in the main menu, for a way in that fails at once: back to the page it was tried from.
+func _page_now() -> Array:
+	return menus.stack.duplicate(true) if menus.base == "main" else []
 
 
 func _hide_menus() -> void:
@@ -3770,7 +3772,7 @@ func _on_host_pressed() -> void:
 	_room_code = ""   # (no room without the relay: the last one's code stayed)
 	var err: Error = net.host(_port(), my_name)
 	if err != OK:
-		_show_menu("Couldn't host on port %d (error %d). Is another copy already hosting?" % [_port(), err])
+		_show_menu("Couldn't host on port %d (error %d). Is another copy already hosting?" % [_port(), err], _page_now())
 		return
 	mode = "online"
 	player.net_mode = "server"
@@ -3790,7 +3792,7 @@ func _on_host_relay_pressed() -> void:
 	var r := _relay_address()
 	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), my_name) if _steam_way != "" else net.host_relay(r[0], r[1], my_name)
 	if err != OK:
-		_show_menu(net.cant if net.cant != "" else "Couldn't reach the relay server (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't reach the relay server (error %d)." % err, _page_now())
 		return
 	mode = "online"
 	player.net_mode = "server"
@@ -3816,10 +3818,11 @@ func online_room_code(code: String) -> void:
 	print("[room] code %s" % code)
 	DisplayServer.clipboard_set(code)
 	menus.refresh()
-	if menus.base == "lobby":
+	if menus.base != "":
 		menus.say("Your room is open. Its code is %s: copied, so you can paste it to your friends." % code, 8.0)
 	elif building_online and editor != null:
-		editor._say("Your room is open. Its code is %s (copied): friends type it under Join a Game, and build with you." % code, 20.0)
+		editor._say("Your room is open. Its code is %s (copied): friends type it under Join a Game, and build with you. Esc shows it again." % code, 20.0)
+		editor.room_told()
 
 
 func _on_join_pressed() -> void:
@@ -3843,7 +3846,7 @@ func _on_join_pressed() -> void:
 	else:
 		err = net.join(address, _port(), my_name)
 	if err != OK:
-		_show_menu(net.cant if net.cant != "" else "Couldn't start connecting (error %d)." % err)
+		_show_menu(net.cant if net.cant != "" else "Couldn't start connecting (error %d)." % err, _page_now())
 		return
 	mode = "online"
 	player.net_mode = "client"
@@ -3854,7 +3857,7 @@ func _on_join_pressed() -> void:
 
 
 # The pages before the lobby: where Leave goes back to, and what stands at the top left.
-var _to_build := false    # (the room was opened for Creative with visitors)
+var _to_build := false    # (the room was opened for Creative with visitors: as long as it is open)
 
 func _way_in() -> Array:
 	var way := [["main", null], ["play", null]]
@@ -3871,6 +3874,8 @@ func _fetch_public_ip() -> void:
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
 			_public_ip = _an_address(body)
 			menus.refresh()
+			if building_online and editor != null:
+				editor.room_told()
 		req.queue_free())
 	req.request("https://api.ipify.org")
 
@@ -3922,6 +3927,7 @@ func _enter_editor_mode() -> void:
 		editor = load("res://scripts/editor.gd").new()
 		editor.main = self
 		add_child(editor)
+	menu_pages["play"].building_began()
 
 
 # ---- Creative <-> Test play: the view stays where it was (Ted, Nov 29: "I would like my POV to remain
@@ -4039,7 +4045,6 @@ func build_a_map(from: String, visitors: bool) -> void:
 			_on_host_pressed()
 		else:
 			_on_host_relay_pressed()
-		_to_build = false
 		if mode == "online" and net != null and net.is_host:
 			net.start_building()
 	if from == "new":
@@ -4052,16 +4057,43 @@ func build_a_map(from: String, visitors: bool) -> void:
 		_remember_map(from)
 		change_map(from, open_it)
 	else:
-		var m := _editor_map.duplicate(true)
-		var file: String = m.get("_path", "")
-		if m.get("_base", "") != "" and MapData.disk_sig(file) != m["_base"]:
-			file = ""   # (somebody has saved it since: ours is a map of its own now)
-		var unsaved: bool = m.get("_dirty", false)
-		_when_map_ready(func():
+		_on_last_built(open_it)
+
+
+# The map that was built last, as it was left and with its file, becomes the one we are on. Then `go`, which may start building on it.
+func _on_last_built(go: Callable) -> void:
+	var m := _editor_map.duplicate(true)
+	var file: String = m.get("_path", "")
+	var unsaved: bool = m.get("_dirty", false)
+	if m.get("_base", "") != "" and MapData.disk_sig(file) != m["_base"]:   # (somebody has saved it since)
+		var newer := {} if unsaved else MapData.load_file(file)
+		if newer.is_empty():
+			file = ""   # (ours is a map of its own now)
+			unsaved = true
+		else:
+			m = newer
+	elif unsaved and MapData.lock_holder(file) != "":
+		file = ""
+	_when_map_ready(func():
+		if net == null or not is_same(map_data, net._built) or map_path != file:
 			load_map(m, file)
-			open_it.call()
-			if building_online and unsaved:
-				editor.dirty = true)
+		go.call()
+		if building_online and unsaved:
+			editor.dirty = true)
+
+
+# The lobby's button in a room that was opened for building: everybody in it goes back into Creative, on the map that was built there.
+func can_build_on() -> bool:
+	return _to_build and net != null and net.is_host
+
+
+func back_to_building() -> void:
+	if not can_build_on() or net.phase != "lobby":
+		return
+	if net._built == null:   # (it never began: somebody had the map open)
+		net.start_building()
+	elif _editor_map.get("_dirty", false) or not net.build_locked(_editor_map.get("_path", "")):
+		_on_last_built(net.start_building)
 
 
 func open_editor() -> void:
@@ -4074,14 +4106,16 @@ func open_editor() -> void:
 	var was_dirty: bool = _editor_map.get("_dirty", false)
 	var holder := MapData.lock_holder(from)
 	if holder != "":
-		start = MapData.empty_map()
-		start["author"] = my_name.strip_edges()
 		from = ""
 		base = ""
-		was_dirty = false
+		if not was_dirty:
+			start = MapData.empty_map()
+			start["author"] = my_name.strip_edges()
 	editor.enter(start, from, base, was_dirty)
-	if holder != "":
-		editor._say("%s has that map open right now, so it's locked: this is a new, empty one. Ask %s to host a Build together session, and join it." % [holder, holder], 12.0)
+	if holder != "" and was_dirty:
+		editor._say("%s has that map open right now. What you hadn't saved is still here, as a map of its own." % holder, 12.0)
+	elif holder != "":
+		editor._say("%s has that map open right now, so it's locked: this is a new, empty one. Ask %s to open a Creative Session with visitors, and join it." % [holder, holder], 12.0)
 	_refresh_mouse()
 
 
@@ -4152,15 +4186,17 @@ func online_build_start(m: Dictionary, allowed: bool) -> void:
 
 # Host: done building, or off to a test round. The map becomes the lobby's map, ready to play. What isn't saved yet is saved
 # first, while its lock is still ours: into its own file, or into a copy if somebody else has that one open or has saved it since.
-func end_building_host() -> void:
+# Saved or not, it is what "Back to building" and "Carry on" open next.
+func end_building_host(for_a_test := false) -> void:
 	var called: String = editor.map["name"]
 	if editor.dirty:
 		if not editor.autosave():
-			alert(editor.status.text + "\nWhat you built isn't saved yet: Build together again to carry on with it.", 12.0)
+			alert(editor.status.text + "\nWhat you built isn't saved yet. " + ("You go back to building after this test." if for_a_test else "Click \"Back to building\" to carry on with it."), 12.0)
 		elif editor.map["name"] != called:
 			alert("What you built is saved as a map of its own: \"%s\"\n(\"%s\" is as it was.)" % [editor.map["name"], called], 12.0)
 	var m: Dictionary = editor.map.duplicate(true)
 	var p: String = editor.path if editor.path != "" else map_path
+	_keep_editor_map()
 	_back_from_building()
 	load_map(m, p)
 	online_lobby(lobby_names, "lobby")
@@ -4175,6 +4211,7 @@ func _back_from_building() -> void:
 	_keep_editor_view()
 	close_report()
 	close_settings()
+	close_players()
 	editor.leave()
 	building_online = false
 	mode = "online"
@@ -4194,6 +4231,19 @@ func open_settings_from_editor() -> void:
 	editor.ui.visible = false
 	hud_layer.visible = true   # (the settings screen lives there)
 	open_settings()
+
+
+# The host's Players button in Creative: who is here, without ending the building for it.
+func open_players_from_editor() -> void:
+	editor.ui.visible = false
+	hud_layer.visible = true
+	menus.open("players", [["building", null]])
+
+
+func close_players() -> void:
+	if menus.base == "players":
+		_off_the_editor()
+		_refresh_mouse()
 
 
 func leave_editor() -> void:
@@ -4843,7 +4893,7 @@ func online_loaders(n: int) -> void:
 
 # Joined: nothing has come from the host for a while.
 func online_quiet(seconds: int) -> void:
-	_toast("Nothing from the host for %d seconds. Hanging on..." % seconds, 1.5)
+	notice("Nothing from the host for %d seconds. Hanging on..." % seconds, 1.5)
 
 
 func online_count(n: int) -> void:
@@ -6384,7 +6434,6 @@ func _check_cherubs(delta: float) -> void:
 # Show an effect here and on everyone else's screen. `except_key` is the player
 # who caused it: they already drew their own orb, so they don't get a copy.
 func broadcast_fx(kind: String, args: Array, except_key := -1) -> void:
-	var we_caused_it := except_key == 0 or except_key == 1   # practice player or the host
 	# Orbs and books: the decider's own real projectile is already flying here.
 	var real_one_here := kind == "orb" or kind == "scripture"
 	if not real_one_here:
@@ -8353,6 +8402,17 @@ func forced_taunt(taunt_name: String) -> void:
 	player.forced_taunt(taunt_name)
 	if _still_count != null:
 		_still_count.stop()
+
+
+# A short message that has nothing to do with the round (the connection, the size of the writing): to be seen over any page, and in Creative.
+# What tells of the round itself is _toast's: it stays out of sight under the paused menu, as it may say which side one is on.
+func notice(text: String, seconds: float) -> void:
+	if menus.base != "":
+		menus.say(text, seconds)
+	elif mode == "editor" and editor != null:
+		editor._say(text, seconds)
+	else:
+		_toast(text, seconds)
 
 
 func _toast(text: String, seconds: float) -> void:

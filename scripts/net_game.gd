@@ -45,9 +45,8 @@ const VoucherPanel = preload("res://scripts/voucher_panel.gd")   # (unlocks)
 const HostSets = preload("res://scripts/host_sets.gd")   # (what a host keeps for their rooms, and how it is told: Dec 28)
 const Moderation = preload("res://scripts/moderation.gd")   # (bans, reports, how fast anyone may talk to us: Dec 25)
 
-const PROTOCOL_VERSION := 5      # (old) kept for reference; joining now checks main.game_build
 # Only the exact same build can join. The build number comes from the release tag
-# (see game_build in main.gd), and is sent where older versions sent PROTOCOL_VERSION,
+# (see game_build in main.gd), and is sent where older versions sent a protocol number,
 # so they get a clear message too.
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 16
@@ -975,9 +974,8 @@ func _client_ids() -> Array:
 
 var idle_limit := 0.0   # seconds an ANGEL can go without moving or looking around before the host kicks them (0 = never)
 # Demons are never kicked for sitting still (hiding is the whole point), but a demon
-# that hasn't moved for this long during the hunt taunts, whether it likes it or not,
+# that hasn't moved for so long (House rules: still_taunt) during the hunt taunts, whether it likes it or not,
 # and again every time this long passes. Taunting by choice resets the clock.
-const STILL_TAUNT_AFTER := 30.0   # standard (was 20; Ted, Nov 27: "a little too frequent"); Custom rules: still_taunt
 const STILL_WARNING := 5.0     # (heads-up this long before)
 
 
@@ -6187,7 +6185,7 @@ func _clear_remotes() -> void:
 
 
 # ---------------- building together (Creative, online) ----------------
-# The host picks "Build together" in the lobby and everyone goes into Creative on the same map.
+# The host opens a Creative Session with visitors and everyone goes into Creative on the same map.
 # The host's editor holds the real map. Builders send small edits (editor.gd's _diff_ops); the
 # host checks each one (a real piece, not someone else's selected piece, one shrine, not too many
 # pieces, not too fast, and only from players allowed to build), applies it, and passes it on.
@@ -6205,10 +6203,6 @@ var build_colors := {}              # host: peer -> colour number
 var _build_window := {}             # host: peer -> [window start, messages in it]
 var _build_cam_accum := 0.0
 var build_refused := 0              # host: edits refused (for tests)
-
-
-func is_building() -> bool:
-	return phase == "building"
 
 
 # What the host clicked holds until the room closes, also for somebody who leaves and comes back. (Never by address: a house shares one.)
@@ -6235,13 +6229,19 @@ func set_guests_build(on: bool) -> void:
 			_build_let(id, true)
 
 
+# Host: has somebody else that map open in Creative? Then it says so.
+func build_locked(file: String) -> bool:
+	var holder := MapData.lock_holder(file)
+	if holder != "":
+		main.alert("%s has that map open in Creative right now, so it's locked.\nAsk %s to open a Creative Session with visitors, and join it.\n(If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there.)" % [holder, holder, holder], 12.0)
+	return holder != ""
+
+
 # Host: everyone into Creative, on the lobby's map.
 func start_building() -> void:
 	if not is_host or phase != "lobby":
 		return
-	var holder := MapData.lock_holder(main.map_path)
-	if holder != "":
-		main.alert("%s has that map open in Creative right now, so it's locked.\nAsk %s to host the Build together session, and join it.\n(If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there.)" % [holder, holder, holder], 12.0)
+	if build_locked(main.map_path):
 		return
 	phase = "building"
 	_after_round = false
@@ -6284,13 +6284,13 @@ func s_build_start(packed: Array, allowed: bool) -> void:
 	main.online_build_start(m, allowed)
 
 
-# Host: done building. The map goes back to the lobby, ready to play (or save).
-func build_end() -> void:
+# Host: done building (or off to a test round). The map goes back to the lobby, ready to play (or save).
+func build_end(for_a_test := false) -> void:
 	if not is_host or phase != "building":
 		return
 	phase = "lobby"
 	build_claims.clear()
-	main.end_building_host()
+	main.end_building_host(for_a_test)
 	_built = main.map_data
 	for id in _client_ids():
 		send_map(id)
@@ -6308,7 +6308,7 @@ func s_build_end() -> void:
 func build_test_play() -> void:
 	if not is_host or phase != "building":
 		return
-	build_end()
+	build_end(true)
 	test_round = true
 	start_round()
 	main._stand_in = 4   # (the host starts the test under where Creative's camera was: main._stand_under_view)

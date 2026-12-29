@@ -16,6 +16,7 @@ wait
 fails=0
 check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fails=$((fails+1)); fi; }
 final() { grep -o 'final [0-9a-f]*' "$OUT/$1.log" | head -1; }
+again() { grep -o 'again [0-9a-f]* ([0-9]* pieces' "$OUT/$1.log" | head -1; }
 check "everyone went into Creative together" "grep -q 'host is building' '$OUT/host.log' && grep -q 'ava is building' '$OUT/Ava.log' && grep -q 'cheat is building' '$OUT/Cid.log'"
 check "everyone ends up with the same map ($(final host))" "[ -n \"\$(final host)\" ] && [ \"\$(final host)\" = \"\$(final Ava)\" ] && [ \"\$(final host)\" = \"\$(final Cid)\" ]"
 check "the host can't grab a piece Ava has selected" "grep -q 'tried to grab .*selected=-1' '$OUT/host.log'"
@@ -28,6 +29,7 @@ check "a silly map size was clamped" "grep -q 'size 200' '$OUT/host.log'"
 check "flooding and view-only edits were refused" "grep -q 'too fast' '$OUT/host.log' && grep -q 'view-only)' '$OUT/host.log' && grep -q 'Cid is view-only' '$OUT/host.log'"
 check "the view-only player's block never appeared" "! grep -q '#123456' '$OUT/host.log' && grep -q 'can_edit=false' '$OUT/Cid.log'"
 check "done building: the map is the lobby's map" "grep -q 'lobby map has .* pieces, building=false' '$OUT/host.log' && grep -q 'building ended' '$OUT/Ava.log'"
+check "back to building from the lobby: the same room, on the same map ($(again host))" "grep -q 'back to building: building=true' '$OUT/host.log' && [ -n \"\$(again host)\" ] && [ \"\$(again host)\" = \"\$(again Ava)\" ]"
 # Test play from building together, three times (the third with no changes), the joiner joining mid-build:
 # she must play the host's map every time (Ted, Nov 26: she saw no structures and walked through them).
 "$GODOT" --headless -- --host --port=$PORT --name=Abe --buildbot=tphost --map=res://tests/test_map.json > "$OUT/tphost.log" 2>&1 &

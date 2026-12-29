@@ -2,7 +2,7 @@
 # with what Esc does, the picture behind it all, windows and short messages. The pages themselves: menu_play.gd, menu_lobby.gd...
 # One of it in the game: main.menus, on the HUD's layer.
 #   menus.open("main")                     what is up: "main", "lobby" or "esc" (`base`; "": nothing, one is playing)
-#   menus.go("rules")  menus.go("maps", "next")   a page further in, with what it needs to know; menus.back() is Esc
+#   menus.go("rules")  menus.go("maps", "rot")   a page further in, with what it needs to know; menus.back() is Esc
 #   menus.ask("Leave?", "...", [["Stay"], ["Leave", func, "hl"]])   a question; menus.window(title, make) a window of any kind
 #   menus.say("Copied.")                   a short message at the foot; `said` keeps the last one
 # A page:
@@ -14,7 +14,7 @@
 #   What changes while a page is up (a countdown, who is ready): menus.live.append(func), called at once and four times a second.
 #   A page is made anew when it is gone to, when the window or the text size changes, and at menus.redraw(). What was typed, the
 #   caret and how far down one was stay, for fields and scrolls that have a name.
-# The screens that are older than this (Settings, Tutorial, Wardrobe...) lie over it: it is out of sight till they are gone.
+#   open (instead of make): what gone to it does, for a name that only leads on to another page ("maps").
 extends Control
 
 const Kit = preload("res://scripts/menu_kit.gd")
@@ -114,6 +114,7 @@ func close() -> void:
 		return
 	base = ""
 	stack = []
+	_drop_pill()
 	_shut_all()
 	_drop_page()
 	main._refresh_mouse()
@@ -122,7 +123,7 @@ func close() -> void:
 func go(id: String, arg = null) -> void:
 	if base == "":
 		return
-	if pages[id].has("open"):   # (an older screen, over this one)
+	if pages[id].has("open"):
 		pages[id]["open"].call(arg)
 		return
 	_shut_all()
@@ -171,19 +172,22 @@ func sync() -> void:
 	_clear_view(base == "")
 
 
-# What the play screen writes (the gauges, the toasts, the disguise's name) isn't drawn under a menu: it says which side one is on. What
-# covers the view stays, above all the blindfold: a look through the paused menu at where the demons hide would be worth a lot.
+# What the play screen writes (the gauges, the toasts, the disguise's name) isn't drawn while a menu is up: it says which side one is on.
+# What covers the view stays, above all the blindfold: a look through the paused menu at where the demons hide would be worth a lot.
+# Looked at anew on every frame, as a gauge may only be made when it is first needed. What is to be seen over a menu says so itself, with
+# set_meta("over_menus", true): anything new is out of sight until somebody has thought about it.
 var _view_clear := true
 
 func _clear_view(on: bool) -> void:
-	if on == _view_clear:
+	if on and _view_clear:
 		return
 	_view_clear = on
+	var over := false
 	for c in main.hud_layer.get_children():
 		if c == self:
-			break
-		if c is CanvasItem and not c is ColorRect and c != main.waiting_game:
-			c.visibility_layer = 1 if on else 0
+			over = true
+		elif c is CanvasItem and not c is ColorRect and c != main.waiting_game:
+			c.visibility_layer = 1 if on or over and c.has_meta("over_menus") else 0
 
 
 # ---------------------------------------------------------------- the page
@@ -642,9 +646,7 @@ func _drop_top() -> void:
 
 func say(words: String, seconds := 5.0) -> void:
 	said = words
-	if _pill != null:
-		_pill.queue_free()
-		_pill = null
+	_drop_pill()
 	if words == "" or base == "" or not is_inside_tree():
 		return
 	_pill = PanelContainer.new()
@@ -661,20 +663,41 @@ func say(words: String, seconds := 5.0) -> void:
 	_pill.reset_size()
 	_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, roundi(Kit.r(26)))
 	_pill_left = seconds
+	_at_the_foot()
+
+
+func _drop_pill() -> void:
+	if _pill != null:
+		_pill.queue_free()
+		_pill = null
+
+
+# What lies at the foot of the screen, over the page: a short message, the countdown to the next round (next_round.gd) and the strip after a
+# round (voucher_panel.gd). The message stands above the countdown. The strip is to be seen over the lobby and over the game itself, where
+# nothing of a page lies under it; it waits while there is a message or anything else is up.
+func _at_the_foot() -> void:
+	var counts: bool = visible and main.next_round != null and main.next_round.visible
+	if _pill != null:
+		_pill.position.y = size.y - _pill.size.y - (Kit.r(26) if not counts else Kit.r(24) + main.next_round.size.y)
+	var view := get_viewport()
+	var strip = view.get_meta("award_strip") if view.has_meta("award_strip") else null
+	if strip != null and is_instance_valid(strip):
+		strip.visible = _pill == null and not counts and (base == "" and main.mode != "editor"
+				or at("lobby") and windows.is_empty() and (main.vote_screen == null or not main.vote_screen.visible))
 
 
 # ---------------------------------------------------------------- all the time
 
 func _process(delta: float) -> void:
 	sync()
+	_at_the_foot()
 	if not visible:
 		return
 	if _pill != null:
 		_pill_left -= delta
 		_pill.modulate.a = clampf(_pill_left * 3.0, 0.0, 1.0)
 		if _pill_left <= 0.0:
-			_pill.queue_free()
-			_pill = null
+			_drop_pill()
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.25

@@ -272,6 +272,7 @@ func _connection() -> void:
 				else "Off: friends join with your address. Same house, or a port forwarded on your router.", Kit.switch(not main.host_direct, func(on):
 			main.host_direct = not on
 			main._save_settings()
+			m.redraw()   # (the page under it may say which)
 			m.again())))
 		if main.host_direct:
 			var port := Kit.field(str(main.join_port), str(NetGame.DEFAULT_PORT), Callable(), func(t): main.join_port = t)
@@ -372,6 +373,8 @@ func _creative(ui: Control, _arg) -> void:
 			main._save_settings()
 			m.redraw())))
 		_password(rows)
+		if not SteamApi.is_build():   # (as on Custom Server)
+			rows.add_child(Kit.setting("Connection", "Direct: friends join with your address." if main.host_direct else "Through the relay: the room gets a code.", Kit.btn("Change", _connection)))
 	var all := Kit.col(50)
 	all.add_child(Kit.panel(rows, "panel", Vector2(40, 22)))
 	var line := Kit.row(0)
@@ -407,7 +410,12 @@ func start_building() -> void:
 
 func _really_build() -> void:
 	main.build_a_map("" if _build == "on" else "new" if _build == "new" else str(_build_from["path"]), visitors)
+
+
+# Creative is open: next time the page begins with carrying on. (Till then it stays as it was set: a room may not open.)
+func building_began() -> void:
 	_build = ""
+	_build_from = {}
 
 
 # ---------------------------------------------------------------- the rest

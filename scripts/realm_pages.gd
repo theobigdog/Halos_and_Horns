@@ -11,6 +11,7 @@ const RealmMap = preload("res://scripts/realm_map.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const MapVote = preload("res://scripts/map_vote.gd")
 const VoteScreen = preload("res://scripts/vote_screen.gd")
+const MapName = preload("res://scripts/hud_map_name.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 
 const OURS := ["realm", "land", "surprise", "next"]
@@ -200,8 +201,10 @@ func picture_of(e: Dictionary) -> String:
 func by(e: Dictionary) -> String:
 	if e["built_in"]:
 		return ""
-	var who := str(Data.head(e["path"]).get("by", "")) if Data.known(e["path"]) else ""
-	var out := "by " + who if who != "" else "" if e.get("shared", false) else "yours"
+	var head: Dictionary = Data.head(e["path"]) if Data.known(e["path"]) else {}
+	var out: String = MapName.credits(str(head.get("by", "")), str(head.get("saved_by", "")))
+	if str(head.get("by", "")) == "" and not e.get("shared", false):
+		out = "yours"
 	if e.get("shared", false):
 		out += ", shared folder" if out != "" else "shared folder"
 	return out + (", open: %s" % e["open_by"] if str(e.get("open_by", "")) != "" else "")

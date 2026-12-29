@@ -9,7 +9,7 @@
 #     so the saved look itself is never changed and never dropped;
 #   - a copy of the saved looks goes into user://backups/looks_YYYYMMDD.json (local date): made at the first start of
 #     each day, and looks added that day are put in too (a delete never shrinks it); the newest KEEP days are kept;
-#   - the Wardrobe's Saved looks tab has "Restore..." (restore(): a backup's looks come back BESIDE yours; nothing of
+#   - the Wardrobe's "More..." has "Restore..." (restore(): a backup's looks come back BESIDE yours; nothing of
 #     yours is replaced or removed).
 # Headless and `-s` tool runs keep theirs in user://backups_test/ (a test never touches the real ones).
 extends RefCounted

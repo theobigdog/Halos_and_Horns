@@ -8,7 +8,6 @@
 #                baked by tools/make_wordmark.py; everything you see of them is lit and animated here, on the GPU.
 #   Motes        halos falling on the left, embers (on the loading screen little pitchforks) rising on the right (drawn by
 #                hand: no particles).
-#   menu_theme() buttons, panels and fields for the title menu.
 # Fonts (assets/fonts, SIL Open Font License, licences beside them): New Rocker (lobby titles), Inter for the UI.
 # (No class_name: use it through `const TitleArt = preload("res://scripts/title_art.gd")`.)
 extends RefCounted
@@ -40,7 +39,6 @@ static func splash_logo(pic: Rect2) -> Rect2:
 
 
 const GOLD := Color(1.0, 0.82, 0.42)
-const IVORY := Color(1.0, 0.96, 0.88)
 const EMBER := Color(1.0, 0.42, 0.12)
 const INK := Color(0.07, 0.03, 0.04)
 
@@ -664,93 +662,3 @@ class Motes extends Control:
 		_fork = ArrayMesh.new()
 		_fork.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		return _fork
-
-
-static func _box(bg: Color, border: Color, bw: int, radius: int, pad := Vector2(14, 8)) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = pad.x
-	sb.content_margin_right = pad.x
-	sb.content_margin_top = pad.y
-	sb.content_margin_bottom = pad.y
-	sb.anti_aliasing = true
-	return sb
-
-
-# The title menu's look: dark glass panels edged in gold, buttons that warm to ember when hovered.
-static func menu_theme() -> Theme:
-	var th := Theme.new()
-	th.default_font = ui_font()
-	th.default_font_size = 17
-	var panel := _box(Color(0.055, 0.04, 0.06, 0.86), Color(1.0, 0.8, 0.45, 0.45), 2, 18, Vector2(6, 6))
-	panel.shadow_color = Color(0, 0, 0, 0.45)
-	panel.shadow_size = 26
-	panel.shadow_offset = Vector2(0, 8)
-	th.set_stylebox("panel", "PanelContainer", panel)
-	var normal := _box(Color(0.13, 0.095, 0.12, 0.92), Color(1.0, 0.8, 0.45, 0.28), 1, 11)
-	var hover := _box(Color(0.24, 0.12, 0.1, 0.96), Color(1.0, 0.7, 0.35, 0.95), 2, 11)
-	hover.shadow_color = Color(1.0, 0.45, 0.12, 0.28)
-	hover.shadow_size = 10
-	var pressed := _box(Color(0.42, 0.13, 0.07, 1.0), Color(1.0, 0.82, 0.5, 1.0), 2, 11)
-	var disabled := _box(Color(0.1, 0.09, 0.1, 0.7), Color(1, 1, 1, 0.08), 1, 11)
-	var focus := _box(Color(0, 0, 0, 0), Color(1.0, 0.88, 0.55, 0.9), 2, 11)
-	for kind in ["Button", "OptionButton"]:
-		th.set_stylebox("normal", kind, normal)
-		th.set_stylebox("hover", kind, hover)
-		th.set_stylebox("pressed", kind, pressed)
-		th.set_stylebox("hover_pressed", kind, pressed)
-		th.set_stylebox("disabled", kind, disabled)
-		th.set_stylebox("focus", kind, focus)
-		th.set_color("font_color", kind, IVORY)
-		th.set_color("font_hover_color", kind, Color(1.0, 0.9, 0.62))
-		th.set_color("font_pressed_color", kind, Color(1, 1, 1))
-		th.set_color("font_focus_color", kind, IVORY)
-		th.set_color("font_disabled_color", kind, Color(1, 1, 1, 0.35))
-	var field := _box(Color(0.03, 0.02, 0.035, 0.9), Color(1.0, 0.8, 0.45, 0.25), 1, 9, Vector2(12, 7))
-	var field_focus := _box(Color(0.05, 0.03, 0.05, 0.95), Color(1.0, 0.82, 0.5, 0.9), 2, 9, Vector2(12, 7))
-	th.set_stylebox("normal", "LineEdit", field)
-	th.set_stylebox("focus", "LineEdit", field_focus)
-	th.set_stylebox("read_only", "LineEdit", field)
-	th.set_color("font_uneditable_color", "LineEdit", Color(IVORY, 0.7))
-	th.set_color("font_color", "LineEdit", IVORY)
-	th.set_color("font_placeholder_color", "LineEdit", Color(1, 0.9, 0.8, 0.35))
-	th.set_color("caret_color", "LineEdit", GOLD)
-	th.set_color("font_color", "Label", Color(1.0, 0.93, 0.84))
-	var sep := StyleBoxLine.new()
-	sep.color = Color(1.0, 0.75, 0.4, 0.3)
-	sep.thickness = 1
-	sep.grow_begin = -8
-	sep.grow_end = -8
-	th.set_stylebox("separator", "HSeparator", sep)
-	th.set_constant("separation", "HSeparator", 14)
-	var pop := _box(Color(0.08, 0.055, 0.075, 0.98), Color(1.0, 0.8, 0.45, 0.4), 1, 10, Vector2(6, 6))
-	th.set_stylebox("panel", "PopupMenu", pop)
-	th.set_stylebox("hover", "PopupMenu", _box(Color(0.35, 0.14, 0.08, 1.0), Color(0, 0, 0, 0), 0, 7))
-	th.set_color("font_color", "PopupMenu", IVORY)
-	th.set_color("font_hover_color", "PopupMenu", Color(1.0, 0.9, 0.62))
-	return th
-
-
-# A thin gold frame inside the panel's edge, with a scroll curling at each corner.
-static func _lobby_frame(c: Control) -> void:
-	var r := Rect2(Vector2(7, 7), c.size - Vector2(14, 14))
-	if r.size.x < 40 or r.size.y < 40:
-		return
-	var col := Color(1.0, 0.8, 0.45, 0.32)
-	c.draw_rect(r.grow(-1), col, false, 1.0, true)
-	for k in 4:
-		var corner := Vector2(r.position.x if k % 2 == 0 else r.end.x, r.position.y if k < 2 else r.end.y)
-		var sx := 1.0 if k % 2 == 0 else -1.0
-		var sy := 1.0 if k < 2 else -1.0
-		var pts := PackedVector2Array()
-		for i in 25:
-			var t := float(i) / 24.0
-			var ang := t * PI * 1.6
-			var rad := 11.0 * (1.0 - 0.6 * t)
-			pts.append(corner + Vector2(sx, sy) * (Vector2(12, 12) + Vector2(-cos(ang), -sin(ang)) * rad))
-		c.draw_polyline(pts, Color(1.0, 0.82, 0.48, 0.75), 2.0, true)
-		c.draw_line(corner + Vector2(sx * 24, sy * 1), corner + Vector2(sx * 60, sy * 1), Color(1.0, 0.82, 0.48, 0.6), 2.0, true)
-		c.draw_line(corner + Vector2(sx * 1, sy * 24), corner + Vector2(sx * 1, sy * 60), Color(1.0, 0.82, 0.48, 0.6), 2.0, true)

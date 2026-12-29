@@ -35,7 +35,7 @@ func setup(frame) -> void:
 	m.pages["building"] = {"title": "Creative", "crumb": "Creative"}   # (never up: in the way here, over the map editor)
 	m.changed.connect(func():
 		if not m.has_page("settings"):
-			binding = ""
+			_never_mind()
 			asking = {}
 			note = "")
 
@@ -80,6 +80,8 @@ class Ears extends Node:
 			view.set_input_as_handled()
 
 	func _exit_tree() -> void:
+		if not of.m.at("settings"):   # (else the page is only made again)
+			of._never_mind()
 		if of._unsaved and not of.main._closing and not of.main.is_queued_for_deletion():
 			of.save()
 
@@ -124,7 +126,7 @@ func _calm(s: ScrollContainer) -> ScrollContainer:
 
 func go(to: String) -> void:
 	page = to
-	binding = ""
+	_never_mind()
 	asking = {}
 	note = ""
 	m.redraw()
@@ -495,8 +497,7 @@ func heard(event: InputEvent) -> bool:
 		if event is InputEventKey and event.echo:
 			return true
 		if event is InputEventKey and (event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE):
-			binding = ""
-			m.say("")
+			_never_mind()
 			m.redraw()
 			return true
 		var code := Keybinds.code_of(event)
@@ -520,7 +521,17 @@ func bind_key(action: String) -> void:
 	binding = action
 	note = ""
 	m.redraw()
-	m.say("Press the key or mouse button for \"%s\". Esc: leave it as it is." % _name_here(action), 3600.0)
+	_asks = "Press the key or mouse button for \"%s\". Esc: leave it as it is." % _name_here(action)
+	m.say(_asks, 3600.0)
+
+
+# No key is waited for any more, whatever ended it, and nothing asks for one.
+var _asks := ""
+
+func _never_mind() -> void:
+	if binding != "" and m.said == _asks:
+		m.say("")
+	binding = ""
 
 
 func _pressed_for(action: String, code: String) -> void:

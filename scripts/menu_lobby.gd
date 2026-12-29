@@ -11,6 +11,7 @@ const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const MapName = preload("res://scripts/hud_map_name.gd")
 
 const TICK := "\u2713"
 
@@ -86,12 +87,25 @@ func _lobby(ui: Control, _arg) -> void:
 	facts.name = "Facts"
 	facts.clip_text = true
 	facts.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var by := Kit.label("", 24.0, Kit.DIM)   # (who made the map, and who saved it: not for the game's own)
+	by.name = "By"
+	by.clip_text = true
+	by.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	map.get_node("Words").add_child(by)
 	map.get_node("Words").add_child(facts)
-	m.live.append(func(): facts.text = _facts())
+	m.live.append(func():
+		by.text = "" if main.map_pending() else MapName.credits(str(main.map_data.get("author", "")), str(main.map_data.get("saved_by", "")))
+		by.visible = by.text != ""
+		facts.text = _facts())
 	mid.add_child(map)
 	var line := Kit.row(12)
-	for b in ([["Next map", main.open_maps.bind("next")], ["Rotation", m.go.bind("maps", "rot")], ["House rules", m.go.bind("rules")]] if hosting else [["What's different here?", _different]]):
-		line.add_child(Kit.fill(Kit.btn(b[0], b[1])))
+	var under := [["Next map", main.open_maps.bind("next")], ["Rotation", m.go.bind("maps", "rot")], ["House rules", m.go.bind("rules")]] if hosting else [["What's different here?", _different]]
+	if main.can_build_on():
+		under.push_front(["Back to building", main.back_to_building])
+	for b in under:
+		var its := Kit.btn(b[0], b[1])
+		Kit.fit(its, (w - 968.0 - 12.0 * (under.size() - 1)) / under.size() - 37.0)
+		line.add_child(Kit.fill(its))
 	mid.add_child(line)
 	mid.add_child(Kit.tall(_people()))
 	mid.add_child(_big_button())
@@ -105,7 +119,7 @@ func _first_line() -> Control:
 			DisplayServer.clipboard_set(main._room_code)
 			m.say("Room code copied. Send it to a friend.")
 		else:
-			_addresses())
+			m.ask("How Friends Get In", ways_in(), [["Done"]]))
 	code.name = "Code"
 	code.add_theme_color_override("font_color", Kit.GOLD)
 	line.add_child(code)
@@ -122,15 +136,15 @@ func _first_line() -> Control:
 	return line
 
 
-# A room without a code: the ways in, as read out to a friend.
-func _addresses() -> void:
+# A room without a code: the ways in, as read out to a friend. (Creative's own menu shows them too: editor.gd)
+func ways_in() -> String:
 	var lines := ["Friends type your address under Join a Game, and port %d." % main._port()]
 	if main._public_ip != "":
 		lines.append("Over the internet: %s (the port has to be forwarded on your router)" % main._public_ip)
 	var lan: Array = main._local_ips()
 	if not lan.is_empty():
 		lines.append("In the same house: %s" % ", ".join(lan))
-	m.ask("How Friends Get In", "\n".join(lines), [["Done"]])
+	return "\n".join(lines)
 
 
 func _facts() -> String:
@@ -142,9 +156,8 @@ func _facts() -> String:
 			"wait": return "A round is going. You hid with the demons in it, so you play again from the next one."
 			"lobby": pass
 			_: return "A round is going. You join it as an angel in a moment..."
-		var by := str(main.map_data.get("author", ""))
 		if main._house_told.is_empty():
-			return "By %s" % by if not by in ["", "Halos & Horns"] else "The host picks the map and the rules"
+			return "The host picks the map and the rules"
 	var h: Dictionary = main.house_here()
 	return "Hide %s \u00b7 Hunt %s \u00b7 %s" % [main.menu_pages["play"].clock(h["hide"]), main.menu_pages["play"].clock(h["hunt"]), GameRules.summary(h["rules"])]
 
@@ -436,20 +449,25 @@ func _drop_figures() -> void:
 
 # ---------- which outfit ----------
 
-# What there is to pick: [[name, outfit], ...]: the starter sets you have, then your saved looks. (A mix that is neither: first.)
+# What there is to pick: [[name, outfit], ...]: the starter sets you have, then your saved looks, then every other whole set you have (as at
+# the shrine). (A mix that is none of them: first.)
 var _mixes := {}      # team -> the last one
 
 func finished_outfits(team: String) -> Array:
 	var out := []
+	var more := []
 	var starters: Array = Unlocks.owned_starters(team)
 	for s in Characters.matching_sets(team):
 		if Characters.body_piece(str(s[1]["head"])) in starters or str(s[1]["head"]) in starters:
 			out.append([s[0], Unlocks.set_look(s[1], team, main.outfits[team])])
+		elif Unlocks.look_owned(s[1], team):
+			more.append([s[0], Unlocks.set_look(s[1], team, main.outfits[team])])
 	for p in main.wardrobe_presets:
 		if p.get("team") == team:
 			out.append([p["name"], Unlocks.saved_look(p, team)])
-	# A mix of one's own that was never saved stays in the list while the game runs: with another outfit picked it would be gone.
 	var known := func(o) -> bool: return out.any(func(e): return e[1] == o)
+	out.append_array(more.filter(func(e): return not known.call(e[1])))   # (saved under a name of its own: once)
+	# A mix of one's own that was never saved stays in the list while the game runs: with another outfit picked it would be gone.
 	if not known.call(main.outfits[team]):
 		_mixes[team] = main.outfits[team].duplicate()
 	if _mixes.has(team) and not known.call(_mixes[team]):
@@ -481,7 +499,7 @@ func _pick_outfit(team: String) -> void:
 			g.add_child(_outfit_card(team, "Another one each round", null, main.shuffle_looks[team]))
 		g.columns = clampi(g.get_child_count(), 1, 5)
 		var foot := Kit.row(30)
-		foot.add_child(Kit.fill(Kit.label("Your starter sets and your saved looks. You make those in the Wardrobe, in the main menu.", 24.0, Kit.DIM, true)))
+		foot.add_child(Kit.fill(Kit.label("Your whole sets and your saved looks. You make those in the Wardrobe, in the main menu.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 900.0, "hv" if hv else "hl", m.redraw)
 
@@ -546,7 +564,7 @@ func _pick_skills(team: String) -> void:
 		for id in Skills.for_team(team):
 			g.add_child(_skill_card(team, id))
 		var foot := Kit.row(30)
-		foot.add_child(Kit.fill(Kit.label("The ? shows how it works. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
+		foot.add_child(Kit.fill(Kit.label("The ? shows how it works, the × takes one off again. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 1500.0, "hv" if hv else "hl", m.redraw)
 
@@ -590,7 +608,25 @@ func _skill_card(team: String, id: String) -> Control:
 	ask.offset_right = -Kit.r(12)
 	ask.offset_top = Kit.r(12)
 	ask.offset_bottom = Kit.r(62)
+	if at >= 0:
+		var off := Kit.what(func():
+			drop_skill(team, id)
+			m.again(), "Take it off: its key does nothing", 50.0)
+		off.name = "Off_" + id
+		off.text = "×"
+		b.add_child(off)
+		off.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		off.offset_left = -Kit.r(62)
+		off.offset_right = -Kit.r(12)
+		off.offset_top = -Kit.r(62)
+		off.offset_bottom = -Kit.r(12)
 	return b
+
+
+# An empty place, as at the shrine.
+func drop_skill(team: String, id: String) -> void:
+	main.loadout[team] = Skills.clean_loadout(team, main.loadout[team].map(func(s): return "" if s == id else s))
+	main._apply_loadout()
 
 
 func pick_skill(team: String, id: String) -> void:

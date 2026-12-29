@@ -295,6 +295,20 @@ func _keys() -> void:
 	main.open_settings()
 	check(s.binding == "" and s.controls["jump" if s.page == "moving" else "power"].text != "Press a key...", "thrown out while a key was waited for: nothing waits any more")
 	main.close_settings()
+	# ...the same however the page goes, and nothing asks for a key then
+	for how in ["another page of them", "a page further in", "the menus shut", "the picture"]:
+		main.open_settings("both")
+		s.bind_key("vote_yes")
+		match how:
+			"another page of them": s.go("sound")
+			"a page further in": main.menus.go("news")
+			"the menus shut": main.menus.close()
+			"the picture": main.menus.open("main")
+		await frames(2)
+		var asks: bool = main.menus._pill != null
+		await press(KEY_K)
+		check(s.binding == "" and not asks and Keybinds.key_name("vote_yes") != "K", "waiting for a key, then %s: nothing waits, nothing asks, and the next key is nobody's" % how)
+		main._show_menu("")
 
 
 # What is saved, as the file has it now.

@@ -6,7 +6,6 @@ extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
 const Moderation = preload("res://scripts/moderation.gd")
-const KickVote = preload("res://scripts/kick_vote.gd")
 
 var m           # menu_frame.gd
 var main
@@ -17,7 +16,17 @@ var _shown := ""          # what the rows were last made from
 func setup(frame) -> void:
 	m = frame
 	main = frame.main
-	m.pages["players"] = {"title": "Players", "crumb": "Players", "bg": [0, 3, 1.5, 0.8, 0.8], "make": _make}
+	m.pages["players"] = {"title": "Players", "crumb": "Players", "bg": [0, 3, 1.5, 0.8, 0.8], "make": _make, "out": _out,
+			"esc": func(): return "Back to building" if m.base == "players" else "Back"}
+
+
+# (over Creative it is the first page: main.open_players_from_editor)
+func _out(_i: int) -> void:
+	if m.base == "players":
+		main.close_players()
+	else:
+		m.stack.pop_back()
+		m.redraw()
 
 
 func open() -> void:
@@ -27,7 +36,7 @@ func open() -> void:
 
 # What the host answered (a vote asked for).
 func say(text: String) -> void:
-	m.say(text)
+	main.notice(text, 5.0)
 
 
 # The roster came (once a second), or somebody was muted, kicked...
@@ -52,15 +61,17 @@ func _host_strip() -> Control:
 	var line := HFlowContainer.new()
 	line.add_theme_constant_override("h_separation", roundi(Kit.r(30)))
 	line.add_theme_constant_override("v_separation", roundi(Kit.r(12)))
-	for s in [["Lock the room", "Nobody new can join. Somebody whose game crashed can still come back to their place.", main.net.locked, func(on): main.net.set_locked(on)],
+	var switches := [["Lock the room", "Nobody new can join. Somebody whose game crashed can still come back to their place.", main.net.locked, func(on): main.net.set_locked(on)],
 			["Kick cheaters by itself", "Somebody whose moves the host has to refuse again and again is kicked, and the second time can't come back to this room.", main.net.auto_kick, func(on):
 				main.net.auto_kick = on
 				main._settings.set_value("host", "auto_kick", on)
-				main._save_settings()],
-			["Everybody may build", "When you build together. Off: they look around until you let them, one by one.", main.net.guests_build, func(on):
+				main._save_settings()]]
+	if main.building_online:
+		switches.append(["Everybody may build", "Off: they look around until you let them, one by one.", main.net.guests_build, func(on):
 				main.net.set_guests_build(on)
 				main.guests_build = on
-				main._save_settings()]]:
+				main._save_settings()])
+	for s in switches:
 		var pair := Kit.row(14)
 		pair.tooltip_text = s[1]
 		var l := Kit.label(s[0], 26.0, Kit.CREAM, false, true)
