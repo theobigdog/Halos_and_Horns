@@ -1,7 +1,8 @@
 # The title screen's live backdrop (Ted, Dec 10: the menu sat over "the most recently referenced map"): its own small
 # world, drawn in a SubViewport behind the title menu (title_screen.gd). The chapel and the Demon Den face each other
 # across a path at dusk, heaven's gold on one side and hell's embers on the other, Amari and Krampus (or whatever the
-# player wears) in front. Now and then the demon hops into a pumpkin disguise in a puff of smoke, wiggles, and pops
+# player wears) in front. Since Dec 28 it is night there, and the lamps of a side come on while something of that side is pointed at in the
+# menu (`want`; title_art.gd TITLE_AT_NIGHT: false brings the dusk back). Now and then the demon hops into a pumpkin disguise in a puff of smoke, wiggles, and pops
 # back out with a taunt; the angel spreads her wings (open_wings.gd). The camera drifts slowly. tools/make_splash.gd poses
 # the same set as a still.
 extends Node3D
@@ -16,6 +17,7 @@ const FrameProbe = preload("res://scripts/frame_probe.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const OpenWings = preload("res://scripts/open_wings.gd")
+const TitleArt = preload("res://scripts/title_art.gd")
 
 var still := false                  # a still picture (make_splash): no drifting, no gags
 var angel: Node3D
@@ -27,12 +29,17 @@ var _prop_rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _gag_at := 9.0
 var _demon_away := false           # hiding as the pumpkin
-# (the title screen's framing: the pair sits left of the menu panel, the Den peeks out beside it)
-var _look_from := Vector3(0.5, 1.7, 11.0)
-var _look_at := Vector3(2.0, 2.9, -6.0)
+var env: Environment
+var want := Vector2.ZERO           # how much of heaven's lamps and of hell's should be on...
+var _lit := Vector2.ONE            # ...and are (the loading screen ends with all of them lit)
+var _lamps := []                   # [the light, how strong, its side (0 heaven, 1 hell)]
+var _sun: DirectionalLight3D
+# (framed as the opening pictures are, which the loading screen ends in: the camera looks a little high, for the logo's sake)
+var _look_from := Vector3(0, 1.55, 11.0)
+var _look_at := Vector3(0, 3.85, -6)
 
-const ANGEL_SPOT := Vector3(-1.5, 0, 5.4)
-const DEMON_SPOT := Vector3(1.6, 0, 5.7)
+const ANGEL_SPOT := Vector3(-1.85, 0, 4.7)
+const DEMON_SPOT := Vector3(1.7, 0, 5.5)
 # Where the ground's top is (Ted, Dec 13: everyone on the title "walking in deep dirt - their feet and ankles mostly all
 # get trimmed off", and "the church entryway floor flickers really badly"). The ground blocks used to sit ON y = 0, so
 # their tops were 10 cm up: the bodies stood in them to the ankle, and the grass's top was exactly level with the
@@ -45,6 +52,32 @@ const CHAPEL_AT := Vector3(-13.5, LAND_TOP, -13)
 const CHAPEL_YAW := 32.0
 const DEN_AT := Vector3(13.5, LAND_TOP, -13)
 const DEN_YAW := -32.0
+
+const NIGHT_SKY := """
+shader_type sky;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+void sky() {
+	vec3 d = EYEDIR;
+	float up = clamp(d.y, 0.0, 1.0);
+	float side = smoothstep(-0.5, 0.5, d.x);           // 0 heaven (left) .. 1 hell (right)
+	vec3 col = mix(mix(vec3(0.045, 0.07, 0.165), vec3(0.006, 0.012, 0.045), pow(up, 0.5)), mix(vec3(0.12, 0.028, 0.032), vec3(0.018, 0.006, 0.02), pow(up, 0.5)), side);
+	vec2 uv = d.xz / max(d.y + 0.25, 0.05);
+	float c = smoothstep(0.42, 0.85, fbm(uv * 1.3 + vec2(3.1, 0.7)));
+	col = mix(col, mix(vec3(0.10, 0.13, 0.22), vec3(0.09, 0.03, 0.035), side), c * 0.7 * smoothstep(0.0, 0.25, up));
+	// the stars, fewer and fainter on hell's side
+	vec2 g = d.xy / max(-d.z, 0.05) * 60.0;
+	vec2 id = floor(g);
+	float r = h21(id);
+	float s = smoothstep(0.16, 0.0, length(fract(g) - 0.5 - (vec2(h21(id + 3.1), h21(id + 7.7)) - 0.5) * 0.6));
+	col += vec3(0.9, 0.93, 1.0) * s * step(0.93, r) * (1.0 - c) * smoothstep(0.05, 0.3, up) * mix(1.0, 0.35, side) * (0.35 + 0.65 * h21(id + 1.3));
+	COLOR = col;
+}
+"""
 
 const SKY_SHADER := """
 shader_type sky;
@@ -77,7 +110,7 @@ void sky() {
 
 
 func _ready() -> void:
-	var env := WorldEnvironment.new()
+	var world := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
@@ -100,8 +133,9 @@ func _ready() -> void:
 	e.fog_sky_affect = 0.0
 	e.fog_light_color = Color(0.8, 0.58, 0.5)
 	preload("res://scripts/graphics.gd").close_holes(e)   # (a Radeon left holes in what stands here)
-	env.environment = e
-	add_child(env)
+	world.environment = e
+	env = e
+	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-22, -64, 0)    # low, from the chapel's side
 	sun.light_color = Color(1.0, 0.86, 0.66)
@@ -109,6 +143,7 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)
+	_sun = sun
 	_ember = OmniLight3D.new()
 	_ember.light_color = Color(1.0, 0.3, 0.07)
 	_ember.light_energy = 3.2
@@ -131,6 +166,9 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	_place_cam(0.0)
+	if TitleArt.TITLE_AT_NIGHT and not still:
+		night()
+		light_lamps(_lit)
 	if not still:
 		_pumpkin = Node3D.new()   # (what he hides as is made when he does: _disguise. Dec 25: a pumpkin nobody ever saw, 0.2 s of every start)
 		_pumpkin.visible = false
@@ -253,20 +291,56 @@ func put_bodies(a: Node3D, d: Node3D) -> void:
 	add_child(demon)
 
 
-# The opening pictures' framing (tools/make_splash.gd). The pair stands a step further back than on the title screen and the
-# camera looks a little higher: that leaves her spread wings and halo clear of the logo above her.
-func frame_for_splash() -> void:
-	angel.position = Vector3(-1.85, 0, 4.7)
-	demon.position = Vector3(1.7, 0, 5.5)
-	_look_from = Vector3(0, 1.55, 11.0)
-	_look_at = Vector3(0, 3.85, -6)
-	_place_cam(0.0)
+# The sun goes down, every lamp out. (What tools/make_splash.gd draws the opening pictures of, too.)
+func night() -> void:
+	(env.sky.sky_material as ShaderMaterial).shader = load("res://scripts/shader_ahead.gd").of(NIGHT_SKY)
+	env.ambient_light_color = Color(0.42, 0.52, 0.95)
+	env.ambient_light_energy = 0.17
+	env.fog_light_color = Color(0.07, 0.08, 0.16)
+	_sun.light_color = Color(0.55, 0.68, 1.0)   # (the moon)
+	_sun.light_energy = 0.16
+	for l in get_children():
+		if l is OmniLight3D:
+			l.visible = false
+	# the chapel's door and windows spill gold, the Den's mouth and braziers spill embers
+	var gold := Color(1.0, 0.72, 0.34)
+	_lamp(0, from_chapel(0.0, 4.4) + Vector3.UP * 2.2, gold, 14.0, 12.0, true)
+	_lamp(0, from_chapel(0.0, 9.4) + Vector3.UP * 1.7, gold, 4.4, 15.0)                           # (out over the grass)
+	_lamp(0, from_chapel(0.0, 8.4) + Vector3.UP * 5.2, Color(1.0, 0.8, 0.46), 2.8, 10.0)          # (the rose window)
+	_lamp(0, from_chapel(0.0, 5.4) + Vector3.UP * 10.2, Color(1.0, 0.76, 0.38), 9.0, 7.0, true)   # (under the bell)
+	_lamp(1, from_den(0.0, 3.2) + Vector3.UP * 1.6, Color(1.0, 0.25, 0.05), 14.0, 11.0, true)
+	_lamp(1, from_den(0.0, 8.4) + Vector3.UP * 1.3, Color(1.0, 0.27, 0.05), 7.0, 14.0)
+	_lamp(1, from_den(-2.9, 6.4) + Vector3.UP * 2.0, Color(1.0, 0.42, 0.1), 5.0, 6.5)
+	_lamp(1, from_den(2.9, 6.4) + Vector3.UP * 2.0, Color(1.0, 0.42, 0.1), 5.0, 6.5)
+	_lamp(1, from_den(0.0, 8.0) + Vector3.UP * 5.4, Color(1.0, 0.34, 0.08), 4.0, 7.5)
+	_lamp(0, ANGEL_SPOT + Vector3(0.1, 2.1, 0.7), Color(1.0, 0.84, 0.5), 1.8, 4.0)
+	_lamp(1, DEMON_SPOT + Vector3(-0.45, 0.7, 0.8), Color(1.0, 0.36, 0.09), 1.6, 3.2)
+	light_lamps(Vector2.ZERO)
+
+
+func _lamp(side: int, at: Vector3, color: Color, energy: float, reach: float, shadow := false) -> void:
+	var l := OmniLight3D.new()
+	l.position = at
+	l.light_color = color
+	l.omni_range = reach
+	l.light_specular = 0.1
+	l.shadow_enabled = shadow
+	add_child(l)
+	_lamps.append([l, energy, side])
+
+
+func light_lamps(how: Vector2) -> void:
+	_lit = how
+	for l in _lamps:
+		var k: float = how[l[2]]
+		l[0].light_energy = l[1] * k
+		l[0].visible = k > 0.004
 
 
 func _place_cam(t: float) -> void:
 	if cam == null:
 		return
-	var drift := Vector3(sin(t * 0.05) * 1.1, sin(t * 0.083) * 0.18, sin(t * 0.037) * 0.5)
+	var drift := Vector3(sin(t * 0.05) * 0.3, sin(t * 0.083) * 0.12, sin(t * 0.037) * 0.4)   # (little sideways: she stands between two buttons)
 	cam.position = _look_from + drift
 	cam.look_at(_look_at + Vector3(drift.x * 0.35, 0, 0))
 
@@ -285,6 +359,8 @@ func _process(delta: float) -> void:
 		demon.visible = _built(demon) and not _demon_away
 	# (a slow, gentle breath: every part of it under 1 Hz. It was +-0.6 at up to ~1.6 Hz: flicker is a safety issue)
 	_ember.light_energy = 3.0 + 0.35 * sin(_t * 2.2) * sin(_t * 1.3)
+	if not _lamps.is_empty() and _lit != want:   # (slowly: they come up over half a second and more, and never flicker)
+		light_lamps(Vector2(move_toward(_lit.x, want.x, delta * 1.6), move_toward(_lit.y, want.y, delta * 1.6)))
 	if _t >= _gag_at and is_instance_valid(demon) and _built(demon):
 		_gag_at = _t + 16.0
 		_disguise()

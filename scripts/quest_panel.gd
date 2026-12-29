@@ -5,19 +5,18 @@
 #   - each quest with how far along you are; a finished one has a Claim button that pays its XP (Progress.claim, once);
 #   - quests finished on an earlier day or week and never claimed stay here to claim ("Finished earlier").
 # Nothing here can make a quest finish: only the host's awards count toward them (progress.gd's header).
-extends PanelContainer
+extends HBoxContainer
 
 const Progress = preload("res://scripts/progress.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")
-const TitleArt = preload("res://scripts/title_art.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 
-const GOLD := Color(1.0, 0.82, 0.38)
 const GREEN := Color(0.6, 1.0, 0.6)
-const DIM := Color(1, 1, 1, 0.55)
-const WIDTH := 400.0
 
-var _box: VBoxContainer
+var more: Array[Control] = []     # (the page's own, under the level: the player's name)
+var _level: VBoxContainer
+var _list: VBoxContainer
 var _sig := ""
 var _poll := 0.0
 var _said := ""                   # "+120 XP" for a moment after a claim
@@ -26,17 +25,17 @@ var _said_until := 0.0
 
 func _ready() -> void:
 	name = "QuestPanel"
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	if DisplayServer.get_name() != "headless":
-		theme = TitleArt.menu_theme()
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 4)
-	add_child(margin)
-	_box = VBoxContainer.new()
-	_box.custom_minimum_size.x = WIDTH
-	_box.add_theme_constant_override("separation", 6)
-	margin.add_child(_box)
+	add_theme_constant_override("separation", roundi(Kit.r(24)))
+	_level = Kit.col(14)
+	var left := Kit.col(20)
+	left.add_child(_level)
+	for c in more:
+		left.add_child(c)
+	var side := Kit.panel(Kit.scroll(left, "level", 6.0), "panel_hv", Vector2(24, 24))
+	side.custom_minimum_size.x = Kit.r(620)
+	add_child(side)
+	_list = Kit.col(14)
+	add_child(Kit.fill(Kit.panel(Kit.scroll(_list, "quests", 6.0), "panel", Vector2(34, 18))))
 	refresh()
 
 
@@ -58,111 +57,94 @@ func _signature() -> String:
 
 
 func refresh() -> void:
-	if _box == null:
+	if _list == null:
 		return
 	_sig = _signature()
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	for box in [_level, _list]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	var d := Progress.data()
-	var top := HBoxContainer.new()
-	_box.add_child(top)
-	var title := _label("QUESTS", 15, Color(1.0, 0.8, 0.45, 0.9))
-	if DisplayServer.get_name() != "headless":
-		title.add_theme_font_override("font", TitleArt.spaced(TitleArt.ui_font(), 4))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var mine := Button.new()   # (Dec 26: how many of each piece you own, for trading one day)
-	mine.name = "Mine"
-	mine.text = "Inventory"
-	mine.tooltip_text = VoucherPanel.OWNED_TIP
-	mine.focus_mode = Control.FOCUS_NONE
-	mine.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "owned"))
-	top.add_child(mine)
+	var cost := Progress.level_cost(Unlocks.owned_extra() + int(d["vouchers"]))
+	var top := Kit.title("Level %d" % int(d["level"]), 64.0, "hv")
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	top.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_level.add_child(top)
+	_level.add_child(_bar(int(d["xp"]), cost))
+	var claimed := _said != "" and Time.get_ticks_msec() / 1000.0 < _said_until
+	_level.add_child(Kit.label(_said if claimed else "%d of %d XP. Each level brings a voucher." % [int(d["xp"]), cost], 26.0, Kit.GOLD if claimed else Kit.DIM, true))
 	if int(d["vouchers"]) > 0:
-		var vb := Button.new()
+		var n := int(d["vouchers"])
+		var vb := Kit.btn("Use your voucher" if n == 1 else "Use a voucher (%d)" % n, func(): VoucherPanel.open_panel(self, Callable(), "voucher"), "go",
+				false, "Pick one of three things, and keep it")
 		vb.name = "Voucher"
-		vb.text = "Voucher ready" + (" (%d)" % int(d["vouchers"]) if int(d["vouchers"]) > 1 else "")
-		vb.tooltip_text = "Pick one of three things, and keep it"
-		vb.add_theme_color_override("font_color", GOLD)
-		vb.focus_mode = Control.FOCUS_NONE
-		vb.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "voucher"))
-		top.add_child(vb)
-	_box.add_child(VoucherPanel.level_bar())
-	if _said != "" and Time.get_ticks_msec() / 1000.0 < _said_until:
-		_box.add_child(_label(_said, 18, GOLD))
-	_section("Today", Progress.DAILY_QUEST_XP, Progress.seconds_left(false))
+		vb.custom_minimum_size.y = Kit.r(70)
+		_level.add_child(vb)
+	_section("Today", "hv", Progress.seconds_left(false))
 	for q in Progress.quest_status(false):
 		_row(str(q[0]), q[1], q[2], q[3], q[4], str(q[5]), Progress.DAILY_QUEST_XP)
-	_section("This week", Progress.WEEKLY_QUEST_XP, Progress.seconds_left(true))
+	_section("This week", "hl", Progress.seconds_left(true))
 	for q in Progress.quest_status(true):
 		_row(str(q[0]), q[1], q[2], q[3], q[4], str(q[5]), Progress.WEEKLY_QUEST_XP)
 	var late := Progress.late_quests()
 	if not late.is_empty():
-		_section("Finished earlier", 0, -1)
+		_section("Finished earlier", "mint", -1)
 		for q in late:
 			_row(str(q[0]), 1, 1, true, false, str(q[2]), int(q[1]))
-	reset_size.call_deferred()
 
 
-func _section(text: String, xp: int, left: int) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_box.add_child(row)
-	var t := _label(text + ("  ·  +%d XP each" % xp if xp > 0 else ""), 16, Color(1.0, 0.88, 0.62))
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _bar(xp: int, cost: int) -> Control:
+	var bar := ProgressBar.new()
+	bar.max_value = cost
+	bar.value = xp
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = Kit.r(22)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for s in [["fill", Color("ff9a3c")], ["background", Color("1b1024")]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = s[1]
+		b.set_corner_radius_all(roundi(Kit.r(11)))
+		bar.add_theme_stylebox_override(s[0], b)
+	return bar
+
+
+func _section(text: String, look: String, left: int) -> void:
+	var row := Kit.row(14)
+	_list.add_child(row)
+	var t := Kit.title(text, 42.0, look)
 	row.add_child(t)
 	if left >= 0:
-		row.add_child(_label("new in " + _span(left), 13, DIM))
+		row.add_child(Kit.label("new ones in " + _span(left), 26.0, Kit.DIM))
 
 
 func _row(text: String, have, need, done: bool, claimed: bool, key: String, xp: int) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_box.add_child(row)
-	var t := _label(text, 15, DIM if claimed else Color(1, 1, 1, 0.92), true)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(t)
+	var row := Kit.row(24)
+	row.custom_minimum_size.y = Kit.r(62)
+	_list.add_child(row)
+	row.add_child(Kit.fill(Kit.label(text, 28.0, Kit.DIM if claimed else Kit.CREAM, true)))
 	if claimed:
-		row.add_child(_label("Claimed", 14, Color(GREEN, 0.7)))
+		row.add_child(Kit.label("Claimed", 26.0, Color(GREEN, 0.8)))
 	elif done:
-		var b := Button.new()
+		var b := Kit.btn("Claim %d XP" % xp, func(): claim(key), "go", false, "Quest done: collect its XP")
 		b.name = "Claim"
-		b.text = "Claim +%d XP" % xp
-		b.tooltip_text = "Quest done: collect its XP"
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_color_override("font_color", GOLD)
 		b.set_meta("key", key)
-		b.pressed.connect(func(): claim(key))
 		row.add_child(b)
 	else:
-		row.add_child(_label("%d / %d" % [int(have), int(need)], 15, DIM))
+		row.add_child(Kit.label("%d XP" % xp, 24.0, Color(Kit.DIM, 0.55)))
+		row.add_child(Kit.label("%d / %d" % [int(have), int(need)], 28.0, Kit.DIM))
+	_list.add_child(Kit.line())
 
 
 # A Claim button (tests call it too): the quest's XP, once; the panel redraws after this click is done.
 func claim(key: String) -> int:
 	var xp := Unlocks.claim_quest(key)
 	if xp > 0:
-		_said = "+%d XP" % xp + ("   ·   Voucher ready!" if int(Progress.data()["vouchers"]) > 0 else "")
+		_said = "+%d XP" % xp + (". Voucher ready!" if int(Progress.data()["vouchers"]) > 0 else "")
 		_said_until = Time.get_ticks_msec() / 1000.0 + 4.0
 	refresh.call_deferred()   # (never free the button inside its own pressed signal)
 	return xp
 
 
 static func _span(s: int) -> String:
-	if s >= 86400:
-		return "%dd %dh" % [s / 86400, (s % 86400) / 3600]
-	if s >= 3600:
-		return "%dh %02dm" % [s / 3600, (s % 3600) / 60]
-	return "%dm" % maxi(1, s / 60)
-
-
-static func _label(t: String, size: int, col := Color(1, 1, 1), wrap := false) -> Label:
-	var l := Label.new()
-	l.text = t
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+	var n := maxi(1, s / 86400 if s >= 86400 else s / 3600 if s >= 3600 else s / 60)
+	return "%d %s%s" % [n, "day" if s >= 86400 else "hour" if s >= 3600 else "minute", "" if n == 1 else "s"]

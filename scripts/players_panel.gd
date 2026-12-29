@@ -40,7 +40,7 @@ func _make(ui: Control, _arg) -> void:
 	var all := Kit.col(18)
 	_rows = Kit.col(8)
 	_shown = ""
-	var list := Kit.panel(Kit.scroll(_rows, "players", 6.0), "panel", Vector2(30, 6))
+	var list := Kit.panel(Kit.scroll(_rows, "players", 14.0), "panel", Vector2(30, 8))
 	all.add_child(Kit.tall(list))
 	m.live.append(_fill)
 	if main.net != null and main.net.is_host:

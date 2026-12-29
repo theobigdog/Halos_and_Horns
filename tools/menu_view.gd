@@ -51,6 +51,10 @@ func _go() -> void:
 	main.my_name = "Ada"
 	main._offer_due = false
 	main.report_offered = false
+	var mine: Dictionary = load("res://scripts/progress.gd").data()   # (somebody who has played a while; nothing here is anybody's own)
+	mine["level"] = 14
+	mine["xp"] = 310
+	mine["vouchers"] = 1
 	main.set_ui_scale(float(o.get("text", "100")) / 100.0)
 	if o.get("text", "100") != "100":
 		tail += "_text" + o["text"]
@@ -88,11 +92,11 @@ func _room(host: bool, names: Array) -> void:
 	main.net = n
 	main.add_child(n)
 	main.mode = "online"
-	main.my_name = names[0]
+	main.my_name = names[0 if host else 2]
 	main._room_code = "KX4PZ"
 	main.scoreboard_rows = []
 	for i in names.size():
-		n.peers[i + 1] = {"name": names[i]}
+		n.peers[i + 1] = {"name": names[i], "in_round": false, "role": "angel"}
 		main.scoreboard_rows.append([names[i], "angel", -1 if i == 0 else 24 + i * 7, [], false, i == (0 if host else 2), i == 0])
 	main.lobby_log = []
 	main._lobby_line(names[1], "one more, then I have to feed the cat", main.menus.Kit.CREAM)

@@ -401,7 +401,7 @@ func _stand_in(stand: Control, team: String) -> void:
 	if f == null or not is_instance_valid(f):
 		f = load("res://scripts/wardrobe.gd").Preview.new()
 		f.spares = false
-		f.set_distance(3.0)
+		f.set_distance(3.35)
 		_figures[team] = f
 	if f.get_parent() != null:
 		f.get_parent().remove_child(f)
@@ -524,7 +524,7 @@ func _pick_skills(team: String) -> void:
 		for id in Skills.for_team(team):
 			g.add_child(_skill_card(team, id))
 		var foot := Kit.row(30)
-		foot.add_child(Kit.fill(Kit.label("The ? shows how it works. The third one you click takes the place of the first; a click on one you have swaps their keys.", 24.0, Kit.DIM, true)))
+		foot.add_child(Kit.fill(Kit.label("The ? shows how it works. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 1500.0, "hv" if hv else "hl", m.redraw)
 

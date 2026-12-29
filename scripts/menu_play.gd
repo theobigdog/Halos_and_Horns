@@ -18,17 +18,17 @@ func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	var p: Dictionary = m.pages
-	p["main"] = {"crumb": "Main menu", "bg": [0, 0, 1.0], "shade": "main", "lamps": true, "bare": true, "make": _main, "out": func(_i): m.go("quit")}
-	p["play"] = {"title": "Play a Game", "crumb": "Play", "bg": [0, 1.5, 1.04], "shade": "doors", "lamps": true, "make": _play}
-	p["join"] = {"title": "Join a Game", "crumb": "Join", "bg": [8, 2, 1.3, 0.4, 0.95], "make": _join}
+	p["main"] = {"crumb": "Main menu", "bg": [0, 0, 1.0], "shade": "main", "bare": true, "make": _main, "out": func(_i): m.go("quit")}
+	p["play"] = {"title": "Play a Game", "crumb": "Play", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _play}
+	p["join"] = {"title": "Join a Game", "crumb": "Join", "bg": [8, 2, 1.3, 0.4, 0.95], "lit": "L", "make": _join}
 	p["create"] = {"title": "Create a Game", "crumb": "Create", "bg": [-8, 2, 1.3, 0.4, 0.95], "make": _create}
-	p["custom"] = {"title": "Your Custom Server", "crumb": "Custom server", "bg": [-16, 4, 1.8, 0.6, 0.9], "make": _custom}
-	p["practice"] = {"title": "Practice Alone", "crumb": "Practice", "bg": [0, 1.5, 1.04], "shade": "doors", "lamps": true, "make": _practice}
-	p["creative"] = {"title": "Your Creative Session", "crumb": "Creative session", "bg": [16, 4, 1.8, 0.6, 0.9], "make": _creative}
-	p["quit"] = {"title": "Leaving Already?", "crumb": "Quit", "bg": [0, 1.5, 1.04], "shade": "doors", "lamps": true, "make": _quit}
-	p["info"] = {"title": "Information", "crumb": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "make": _info}
-	p["me"] = {"title": "Quests & Rewards", "crumb": "Quests & rewards", "bg": [0, 3, 1.5, 0.8, 0.8], "make": _me}
-	p["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "make": _rules}
+	p["custom"] = {"title": "Your Custom Server", "crumb": "Custom server", "bg": [-16, 4, 1.8, 0.6, 0.9], "lit": "R", "make": _custom}
+	p["practice"] = {"title": "Practice Alone", "crumb": "Practice", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _practice}
+	p["creative"] = {"title": "Your Creative Session", "crumb": "Creative session", "bg": [16, 4, 1.8, 0.6, 0.9], "lit": "L", "make": _creative}
+	p["quit"] = {"title": "Leaving Already?", "crumb": "Quit", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _quit}
+	p["info"] = {"title": "Information", "crumb": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "lit": "LR", "make": _info}
+	p["me"] = {"title": "Quests & Rewards", "crumb": "Quests & rewards", "bg": [0, 3, 1.5, 0.8, 0.8], "lit": "LR", "make": _me}
+	p["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "lit": "R", "make": _rules}
 	p["maps"] = {"title": "Maps", "open": func(_how): main.open_maps()}   # ("rot": what is in the rotation, "next": the one to play)
 
 
@@ -218,7 +218,7 @@ func _custom(ui: Control, _arg) -> void:
 	m.body(ui, Kit.scroll(all, "custom", 10.0))
 
 
-const NEXT_SAYS := ["Then you pick the next one", "Then everybody votes", "Then a surprise each time"]   # (as MapVote.PICK, VOTE, SURPRISE)
+const NEXT_SAYS := ["Then you pick the next one.", "Then everybody votes.", "Then a surprise each time."]   # (as MapVote.PICK, VOTE, SURPRISE)
 
 
 static func clock(secs: float) -> String:
@@ -395,28 +395,29 @@ func _quit(ui: Control, _arg) -> void:
 
 
 func _info(ui: Control, _arg) -> void:
-	doors(ui, [["hv", "choir", "Tutorials", "Every skill and power-up, a few seconds each", main.open_tutorial],
+	doors(ui, [["hv", "choir", "Tutorials", "Every skill, a few seconds each", main.open_tutorial],
 			["&", "world", "Map", "The three lands and everything on them", main.open_maps],
 			["hl", "undercroft", "Lore", "A book by an angel and her inkwell", main.open_lore]], 290.0)
 
 
 # (for now: today's list of quests, and the name one goes by)
 func _me(ui: Control, _arg) -> void:
-	var all := Kit.col(26)
+	var quests: Control = load("res://scripts/quest_panel.gd").new()
 	if m.base == "main":
-		var name_ := Kit.field(main.my_name, "Name", Callable(), func(t):
+		quests.more.append(Kit.line())
+		var name_ := Kit.field(main.my_name, "Your name", Callable(), func(t):
 			main.my_name = t
 			main._save_settings())
 		name_.name = "MyName"
 		name_.editable = not main.name_is_steams
 		name_.max_length = 24
-		name_.custom_minimum_size.x = Kit.r(420)
-		all.add_child(Kit.panel(Kit.setting("Your name", "From Steam." if main.name_is_steams else "What the others see.", name_), "panel", Vector2(40, 22)))
-	var mid := CenterContainer.new()
-	var quests: Control = load("res://scripts/quest_panel.gd").new()
-	mid.add_child(quests)
-	all.add_child(mid)
-	m.body(ui, Kit.scroll(all, "me", 10.0), 230.0, 80.0, 1100.0)
+		quests.more.append(Kit.label("Your name", 28.0, Kit.CREAM, false, true))
+		quests.more.append(name_)
+		quests.more.append(Kit.label("It comes from Steam." if main.name_is_steams else "What the others see.", 24.0, Kit.DIM))
+	var panel := load("res://scripts/voucher_panel.gd")
+	quests.more.append(Kit.btn("Redeem a code", func(): panel.open_panel(quests, Callable(), "code")))
+	quests.more.append(Kit.btn("Your inventory", func(): panel.open_panel(quests, Callable(), "owned"), "mix", false, panel.OWNED_TIP))
+	m.body(ui, quests, 200.0, 80.0, 1800.0)
 
 
 # (for now: what the lobby had; every other rule is in today's editor)

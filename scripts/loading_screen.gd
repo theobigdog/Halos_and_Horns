@@ -108,6 +108,7 @@ var _to_come := []    # which of LATER aren't there yet
 var _lit: Array[float] = []   # how long each lamp has been on (seconds), -1 before that
 var _next_lamp := FIRST_LAMP
 var _dawn := 0.0      # 0 night .. 1 day
+var to_day := true     # false: no sunrise, it ends with every lamp lit (before the main menu, where it is night too: Dec 28)
 var _left := 0.0      # how much of the sunrise there was left when the game was ready
 var _closing := false
 var _fade := 0.0
@@ -209,7 +210,7 @@ func finish() -> void:
 	_closing = true
 	FrameProbe.report("loading screen")
 	step(1.0, "")
-	_left = 1.0 - _dawn if _t >= NIGHT and _to_come.is_empty() else 0.0
+	_left = 1.0 - _dawn if to_day and _t >= NIGHT and _to_come.is_empty() else 0.0
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -261,7 +262,7 @@ func _sunrise(d: float, goal: float) -> void:
 	if _closing:
 		if _left > 0.0:
 			_dawn = minf(_dawn + d * maxf(1.0 / DAWN_TIME, _left / DAWN_END), 1.0)
-	elif _t >= NIGHT and _to_come.is_empty():
+	elif to_day and _t >= NIGHT and _to_come.is_empty():
 		var to := clampf(inverse_lerp(DAWN[0], DAWN[1], goal), 0.0, 1.0)
 		var most := d / DAWN_TIME
 		_dawn = maxf(_dawn, minf(to, _dawn + clampf((to - _dawn) * (1.0 - exp(-d * 4.0)), most * 0.25, most)))

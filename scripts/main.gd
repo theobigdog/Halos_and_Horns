@@ -311,6 +311,7 @@ func _ready() -> void:
 		# Headless (the tests) never awaits: _boot_step returns at once and all of this runs in one go.)
 		if loading == null:
 			loading = LoadingScreen.new()
+			loading.to_day = not TitleArt.TITLE_AT_NIGHT
 			add_child(loading)
 		_loading_up(true)
 		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:

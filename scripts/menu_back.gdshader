@@ -8,8 +8,6 @@ uniform vec3 look = vec3(0.0, 0.0, 1.0);   // moved by (shares of the screen), h
 uniform float blur = 0.0;                  // its radius, in screen heights
 uniform float light = 1.0;
 uniform vec4 shade = vec4(0.0);            // main, doors, page, round: how much of each
-uniform float lamps = 0.0;                 // dimmed till something is pointed at...
-uniform vec2 lit = vec2(0.0);              // ...on the left, on the right
 
 vec3 over(vec3 c, vec3 with, float a) {
 	return mix(c, with, clamp(a, 0.0, 1.0));
@@ -38,8 +36,6 @@ void fragment() {
 	c *= light;
 	float x = SCREEN_UV.x;
 	float y = SCREEN_UV.y;
-	float left = 1.0 - smoothstep(0.42, 0.62, x);
-	c *= mix(1.0, mix(0.74, 1.12, mix(lit.y, lit.x, left)), lamps);
 	vec3 night = vec3(0.039, 0.024, 0.063);
 	c = over(c, night, shade.x * 0.72 * smoothstep(0.58, 1.0, y));
 	c = over(c, night, shade.y * 0.6 * (1.0 - smoothstep(0.0, 0.26, y)));

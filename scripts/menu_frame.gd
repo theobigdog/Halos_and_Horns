@@ -9,6 +9,7 @@
 #   menus.pages["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "shade": "page", "make": func(ui, arg)}
 #     title, sub, crumb, esc: words, or a function that gives them. make: puts the page together on `ui` (menus.body(ui) for the usual place).
 #     bg: how the picture behind it lies: x and y in hundredths of the screen, how near, how blurred, how light.
+#     lit: whose lamps are on in the scene behind the main menu ("L" heaven's, "R" hell's, "LR"; a button's own: its meta "lit").
 #     out: what Esc and the arrow do instead of going back.   bare: no title, no way back shown (it draws its own).
 #   What changes while a page is up (a countdown, who is ready): menus.live.append(func), called at once and four times a second.
 #   A page is made anew when it is gone to, when the window or the text size changes, and at menus.redraw(). What was typed, the
@@ -511,7 +512,7 @@ func _paint(p: Dictionary) -> void:
 	var b: Array = p.get("bg", [0, 0, 1.06, 0.6, 0.8]) if base != "esc" else [0, 0, 1.0, 0.25, 1.0]
 	var more := maxf(1.0, 2.4 * high() / wide())   # (the title's picture keeps its height: on a narrower screen its sides are further out)
 	var to := {"look": Vector3(b[0] * 0.01 * more, b[1] * 0.01, b[2]), "blur": float(b[3] if b.size() > 3 else 0.0) * 0.01, "light": float(b[4] if b.size() > 4 else 1.0),
-			"shade": SHADES[p.get("shade", "page") if base != "esc" else "round"], "lamps": 1.0 if p.get("lamps", false) and base == "main" else 0.0}
+			"shade": SHADES[p.get("shade", "page") if base != "esc" else "round"]}
 	if _tween != null:
 		_tween.kill()
 	if mat.get_shader_parameter("look") == null or not visible:
@@ -523,16 +524,13 @@ func _paint(p: Dictionary) -> void:
 		_tween.tween_property(mat, "shader_parameter/" + k, to[k], 0.9 if k == "look" else 0.5)
 
 
-# Heaven's lamps (L) or hell's (R) while something of theirs is pointed at.
-var _lamps: Tween
+# Heaven's lamps (L) or hell's (R) while something of theirs is pointed at, in the scene behind the main menu. (`lit` of a page: which are
+# on when nothing is.)
 func _lamp(which: String) -> void:
-	var mat := _back.material as ShaderMaterial
-	if mat == null:
-		return
-	if _lamps != null:
-		_lamps.kill()
-	_lamps = create_tween()
-	_lamps.tween_property(mat, "shader_parameter/lit", Vector2(1.0 if "L" in which else 0.0, 1.0 if "R" in which else 0.0), 0.35)
+	if main.title_screen != null and main.title_screen.stage != null and not _made.is_empty():
+		if which == "":
+			which = pages[_made[0]].get("lit", "")
+		main.title_screen.stage.want = Vector2(1.0 if "L" in which else 0.0, 1.0 if "R" in which else 0.0)
 
 
 # ---------------------------------------------------------------- windows

@@ -41,7 +41,7 @@ func _ready() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	box.add_child(_vp)
 	_still = TextureRect.new()
-	_still.texture = load("res://assets/splash/splash_bg.png")
+	_still.texture = load("res://assets/splash/splash_lamps.png" if TitleArt.TITLE_AT_NIGHT else "res://assets/splash/splash_bg.png")   # (what the loading screen ends in)
 	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
