@@ -3,8 +3,8 @@ still made in code (scripts/sfx.gd, *_sounds.gd, *_taunts.gd). A file here that 
 tests/test_sounds.gd. They play through "SFX bright", which keeps their highs (Sfx.put sees to it).
 44.1 kHz Ogg Vorbis, quality 6, one side where the game plays them at a place in the map, two sides where they play in your own ears.
 Made by tools/sound_lab (render.py, level.py, ship.py); each is about as long as the sound it replaced (Fear rings 1 s longer) and at
-most as loud, for the same volume in the game (Fear: 6 dB louder; the giggles 4 dB, like the other angel taunts). fire_burn, fly_loop, vacuum_suck and vacuum_caught go round without
-a seam.
+most as loud, for the same volume in the game (Fear: 6 dB louder; the giggles 4 dB, like the other angel taunts). fire_burn, fly_loop, vacuum_suck, vacuum_caught and train_rattle go round
+without a seam.
 counter_bell is one stroke of a real bell: "Bike bell 1" by pallen33, freesound.org 405628, public domain (CC0 1.0), cut by
 tools/sound_lab/counter_bell.py. https://freesound.org/people/pallen33/sounds/405628/
 Most are built (modeled voices, shaped noise, struck metal). angel_laugh_b, distress_b and the angel_giggle_ files were performed by
@@ -64,3 +64,11 @@ trunk        freesound.org 271378, "Opening Antique Trunk - Latches and Opening.
              https://freesound.org/people/OverlookHotelRecords/sounds/271378/
 toy car      freesound.org 666285, "toy_car.m4a" by meck64: camera_motor. https://freesound.org/people/meck64/sounds/666285/
 (the instant camera: both cut by tools/sound_lab/camera_sounds.py from the site's own previews)
+toy train    freesound.org 850301, "Toy Train" by TILE_SFX: train_rattle. https://freesound.org/people/TILE_SFX/sounds/850301/
+garden gate  freesound.org 456763, "Gate door drawbridge wooden creaky opens closes hinge.wav" by WavJunction.com: gate_open, gate_back.
+             https://freesound.org/people/WavJunction.com/sounds/456763/
+its latch    freesound.org 546160, "gate_OpenClose.wav" by quality83: gate_open, gate_shut. https://freesound.org/people/quality83/sounds/546160/
+wooden gate  freesound.org 788015, "Wooden Gate" by RealSquink: gate_shut. https://freesound.org/people/RealSquink/sounds/788015/
+duck         freesound.org 517791, "FEMALE DUCK - 2" by SamuelGremaud: ducky_laugh_b. https://freesound.org/people/SamuelGremaud/sounds/517791/
+duck call    freesound.org 788306, "Duck Laughing" by RealSquink: ducky_laugh_c. https://freesound.org/people/RealSquink/sounds/788306/
+(the kitchen's little train, the privacy fence's gate and the devil ducky: cut by tools/sound_lab/train_gate_duck.py from the site's own previews)

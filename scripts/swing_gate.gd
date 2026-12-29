@@ -178,6 +178,14 @@ func _physics_process(delta: float) -> void:
 	_put_at(_at)
 
 
+# A real hinge and a real latch (Dec 29): short as it is pushed open, longer on its way back, and the leaf falling to. When they are heard is
+# as before, and the same whoever or whatever pushed it.
+func _voice(moves: bool) -> AudioStream:
+	if not moves:
+		return Sfx.file("gate_shut")
+	return Sfx.file("gate_open") if way != 0 else Sfx.file("gate_back")
+
+
 func _put_at(t: float) -> void:
 	for l: Array in leaves:
 		(l[0] as Node3D).rotation.y = float(l[1]) * _eased(t)

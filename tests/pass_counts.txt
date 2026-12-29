@@ -91,7 +91,7 @@ jingle 53 15
 jingle_seen 82 51
 kept_out 85 71
 kitchen 29 7
-kitchen_train 12 19
+kitchen_train 16 19
 lava_swamp 113 51
 legend_hidden 48 18
 life_size 67 18
@@ -147,9 +147,9 @@ piece_cache 25 39
 piece_copies 42 58
 ping_true 9 54
 place_front 453 45
-pool 108 8
+pool 119 8
 portals 34 92
-power 85 40
+power 88 40
 practice_start 45 118
 prop_fit 47 24
 prop_tell 882 91
@@ -158,7 +158,7 @@ prop_tell_net.sh:relay 44 66
 propane 23 4
 props 134 64
 pulled 77 286
-push_gate 103 22
+push_gate 106 22
 quick_presses 60 40
 quit 23 47
 realm_map 319 60
@@ -221,8 +221,8 @@ tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
 tutorial 59 40
-twin_props 144 9
-twin_props_net.sh 117 176
+twin_props 147 20
+twin_props_net.sh 124 176
 twin_props_net.sh:relay 117 183
 umbrellas 80 27
 underfoot 22 19

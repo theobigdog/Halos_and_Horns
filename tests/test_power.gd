@@ -70,6 +70,49 @@ func prop_presses(i: int) -> int:
 	return 0
 
 
+# A devil ducky laughs another way at every other press. One on a lever has been worked any number of times when a demon in one like it (a loose
+# one: a linked one can't be possessed) joins in: he laughs as it just did, however often he did before.
+func _joins_in() -> void:
+	var Pool = load("res://scripts/pool_props.gd")
+	var Animator = load("res://scripts/prop_animator.gd")
+	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "prop", "prop": "pool_ducky_devil", "pos": [0, 0, 14], "power": 1},
+			{"type": "prop", "prop": "pool_ducky_devil", "pos": [3, 0, 14]}], "time": "day"}))
+	main.role = "demon"
+	main.start_practice()
+	await frames(6)
+	var real := -1
+	for t: Dictionary in PowerLinks.links[1]["targets"]:
+		real = int(t.get("prop", real))
+	var p = main.player
+	p.force_possess("pool_ducky_devil")
+	await frames(3)
+	var said := {}
+	Animator.ear = func(a: Node, what: String, _db: float) -> void: said["real" if main.props[real].is_ancestor_of(a) else ("his" if p.is_ancestor_of(a) else "?")] = what
+	var his := []
+	for i in 2:   # (alone: by turns)
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)   # (it starts 0.06 s after the press)
+		his.append(said.get("his", ""))
+	check(his == [Pool.LAUGHS[0][0], Pool.LAUGHS[1][0]], "a demon in a devil ducky laughs, one way and then the other (%s)" % [his])
+	var both := []
+	for i in 7:
+		said.clear()
+		PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+		await frames(3)
+		if i in [2, 5]:
+			await frames(12)
+			continue   # (he lets one go by)
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		both.append([said.get("real", ""), said.get("his", "")])
+	Animator.ear = Callable()
+	check(both.size() == 5 and both.all(func(b: Array) -> bool: return b[0] != "" and b[0] == b[1]) and both[0] != both[1], "...and with one on a lever just as that one does, every time (%s)" % [both])
+	check(PowerLinks.next_press("pool_ducky_yellow", 4) == 5 and PowerLinks.next_press("band_snare", 1) == 2, "...anything else counts on by one")
+	p.unpossess()
+
+
 func _run() -> void:
 	await frames(5)
 	# ---- the map format ----
@@ -429,6 +472,7 @@ func _starts() -> void:
 	main.start_practice()
 	await frames(4)
 	check(_shown() == first, "a new round starts as the first did: %s" % [_shown()])
+	await _joins_in()
 	# a dusk light told to be off stays off after dark; one told nothing follows the daylight as it always has
 	var Lamp = load("res://scripts/lamp.gd")
 	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "light", "pos": [2, 2, 14], "power": 1, "power_start": "off"},

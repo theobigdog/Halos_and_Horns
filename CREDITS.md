@@ -78,4 +78,11 @@ What a basket at a hoop sets off is real too, from freesound.org, all **CC0 1.0*
 The instant camera clicks with the latches of an old trunk, ["Opening Antique Trunk"](https://freesound.org/people/OverlookHotelRecords/sounds/271378/) by
 OverlookHotelRecords, and its motor is ["toy_car.m4a"](https://freesound.org/people/meck64/sounds/666285/) by meck64, both **CC0 1.0** (public domain).
 
+The little train in the kitchen rattles like a real one, ["Toy Train"](https://freesound.org/people/TILE_SFX/sounds/850301/) by TILE_SFX. The privacy
+fence's gate creaks with ["Gate door drawbridge wooden creaky opens closes hinge.wav"](https://freesound.org/people/WavJunction.com/sounds/456763/) by
+WavJunction.com and falls to with ["Wooden Gate"](https://freesound.org/people/RealSquink/sounds/788015/) by RealSquink, its latch is from
+["gate_OpenClose.wav"](https://freesound.org/people/quality83/sounds/546160/) by quality83. The devil ducky's laughs are a duck,
+["FEMALE DUCK - 2"](https://freesound.org/people/SamuelGremaud/sounds/517791/) by SamuelGremaud, and a duck call,
+["Duck Laughing"](https://freesound.org/people/RealSquink/sounds/788306/) by RealSquink. All from freesound.org, all **CC0 1.0** (public domain).
+
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

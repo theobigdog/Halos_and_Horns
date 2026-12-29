@@ -2,6 +2,8 @@
 # Nothing reaches the speakers: headless Godot has no sound device, and every channel is muted after its recorder.
 #   godot --headless --path . -s res://tools/sound_lab/through_bus.gd -- <jobs.json>
 # jobs.json: [{"in": "a.wav" or ".ogg", "out": "b.wav", "bus": "SFX" / "SFX bright" / "Voice", "seconds": 3.2, "loop": false, "pitch": 1.0}, ...]
+# A job with "away" (meters) is heard from that far off, as the game's own 3D players do it: "db", "unit" and "far" are the player's volume_db,
+# unit_size and max_distance (the engine dulls what is quiet or far as well).
 # Forty at a time, so 400 sounds take about a minute.
 extends SceneTree
 
@@ -18,6 +20,10 @@ func _init() -> void:
 
 
 func _run() -> void:
+	root.audio_listener_enable_3d = true
+	var ear := Camera3D.new()   # (3D players are heard only where a camera is)
+	root.add_child(ear)
+	ear.make_current()
 	var base := AudioServer.bus_count
 	for i in AT_ONCE:
 		AudioServer.add_bus()
@@ -40,7 +46,7 @@ func _run() -> void:
 			var hush := AudioEffectAmplify.new()
 			hush.volume_db = -80.0
 			AudioServer.add_bus_effect(idx, hush)
-			var p := AudioStreamPlayer.new()
+			var p: Node = AudioStreamPlayer3D.new() if j.has("away") else AudioStreamPlayer.new()
 			var s: AudioStream
 			if String(j["in"]).ends_with(".ogg"):
 				s = AudioStreamOggVorbis.load_from_file(j["in"])
@@ -56,13 +62,18 @@ func _run() -> void:
 			p.bus = "lab %d" % i
 			p.pitch_scale = float(j.get("pitch", 1.0))
 			root.add_child(p)
+			if j.has("away"):
+				(p as AudioStreamPlayer3D).position = Vector3(0, 0, -float(j["away"]))
+				p.unit_size = float(j["unit"])
+				p.max_distance = float(j["far"])
+				p.volume_db = float(j["db"])
 			players.append([p, rec, j])
 			longest = maxf(longest, float(j["seconds"]))
 		await create_timer(0.1).timeout
 		for x in players:
 			(x[1] as AudioEffectRecord).set_recording_active(true)
 		for x in players:
-			(x[0] as AudioStreamPlayer).play()
+			x[0].play()
 		await create_timer(longest + 0.25).timeout
 		for x in players:
 			(x[1] as AudioEffectRecord).set_recording_active(false)
@@ -71,7 +82,7 @@ func _run() -> void:
 				print("NOTHING RECORDED ", x[2]["out"])
 			else:
 				got.save_to_wav(x[2]["out"])
-			(x[0] as AudioStreamPlayer).stop()
-			(x[0] as AudioStreamPlayer).queue_free()
+			x[0].stop()
+			x[0].queue_free()
 		print("%d of %d" % [mini(from + AT_ONCE, _jobs.size()), _jobs.size()])
 	quit()

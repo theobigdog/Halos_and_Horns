@@ -25,6 +25,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"h_hangers": return Sfx.file("closet_hangers")
 		"i_snap": return Sfx.file("camera_snap")   # (the instant camera, camera_props.gd: tools/sound_lab/camera_sounds.py, Dec 28)
 		"i_motor": return Sfx.file("camera_motor")
+		"p_laugh_b": return Sfx.file("ducky_laugh_b")   # (the devil ducky, pool_props.gd: tools/sound_lab/train_gate_duck.py, Dec 29)
+		"p_laugh_c": return Sfx.file("ducky_laugh_c")
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
@@ -104,7 +106,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"f_clip": buf = _hollow(rng, 860.0, 32.0)
 			"f_melon": buf = _hollow(rng, 128.0, 13.0)
 			"f_pip": buf = _hollow(rng, 1450.0, 75.0)
-			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
+			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_squeak_big", "p_squeak_big2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
@@ -118,7 +120,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"h_flump", "h_drips", "h_steam", "h_pop", "h_click", "h_vacuum", "h_sew", "h_fan_on", "h_fan_off", "l_washer_on", "l_washer_off", "l_dryer_on", "l_dryer_off":
 				buf = load("res://scripts/household_props_sounds.gd").make(rng, sound_name)   # (Dec 27: household_props.gd, laundry_props.gd)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
-		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer", "b_fire"])
+		have = _wav(buf, 0.64 if sound_name.begins_with("p_squeak_big") else 0.8, sound_name in ["buzz", "mixer", "b_fire"])
 		_lock.lock()
 		_cache[sound_name] = have
 		_lock.unlock()
