@@ -56,7 +56,8 @@ func _main(ui: Control, _arg) -> void:
 			[["Information", "Tutorials, map, lore", m.go.bind("info")], ["Settings & Controls", "Picture, sound, text, keys", main.open_settings]], 90.0)
 	var play := Kit.big("Play a Game", "", m.go.bind("play"), "go", 86.0, true)
 	play.set_meta("lit", "LR")
-	m.put(ui, play, m.wide() * 0.5 - 260.0, m.high() - 343.0, 520, 170)
+	m.put(ui, play, 0, m.high() - 343.0, 520, 170)
+	play.position.x = (Kit.r(m.wide()) - play.size.x) * 0.5
 	for l in [["New here? Learn it in two minutes", main.open_tutorial, 158.0], ["Quit", m.go.bind("quit"), 91.0]]:
 		var b := Kit.link(l[0], l[1])
 		m.put(ui, b, 0, m.high() - l[2], 10, 50)
@@ -115,6 +116,7 @@ func _join(ui: Control, _arg) -> void:
 	var hint := Kit.label("Five letters and numbers. Whoever hosts has them at the top of the lobby, and can copy them for you."
 			+ ("" if codes_only else "\nAn address works too, for a room without a code."), 26.0, Kit.DIM, true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.custom_minimum_size.x = Kit.r(870)   # (how many lines it takes is known at once)
 	box.add_child(hint)
 	var p := Kit.panel(box, "panel", Vector2(60, 44))
 	m.put(ui, p, m.wide() * 0.5 - 500.0, 280, 1000, 100)
@@ -123,11 +125,11 @@ func _join(ui: Control, _arg) -> void:
 	var under := func(): go.position.y = p.position.y + p.size.y + Kit.r(52)
 	p.resized.connect(under)
 	under.call()
+	# (words that wrap ask for a tall box before they know how wide they are)
 	m.live.append(func():
 		port.visible = not codes_only and main.join_address.strip_edges() != "" and main.RelayProtocol.normalize_code(main.join_address.strip_edges()) == ""
-		if not port.visible and p.size.y > p.get_combined_minimum_size().y:
-			p.reset_size()
-			p.size.x = Kit.r(1000))
+		if p.size.y > p.get_combined_minimum_size().y + 1.0:
+			p.size = Vector2(Kit.r(1000), 0.0))
 	typed.grab_focus.call_deferred()
 	typed.select_all.call_deferred()
 

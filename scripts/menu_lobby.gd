@@ -24,7 +24,7 @@ var _logged := 0      # how many of main.lobby_log are in it
 func setup(frame) -> void:
 	m = frame
 	main = frame.main
-	m.pages["lobby"] = {"title": _room_name, "crumb": "Lobby", "bg": [0, 2, 1.15, 0.5, 0.95], "make": _lobby, "esc": func(): return "Never mind" if main.joining != "" else "Leave", "out": leave}
+	m.pages["lobby"] = {"title": _room_name, "crumb": "Lobby", "bg": [0, 2, 1.15, 0.5, 0.95], "text": 1.25, "make": _lobby, "esc": func(): return "Never mind" if main.joining != "" else "Leave", "out": leave}
 	m.pages["esc"] = {"title": "Halos & Horns", "sub": _esc_says, "crumb": "Menu", "make": _esc, "esc": "Return to the game", "out": func(_i): main.close_pause()}
 	m.changed.connect(func():
 		if m.base != "lobby":
@@ -79,7 +79,7 @@ func _lobby(ui: Control, _arg) -> void:
 	mid.add_child(_first_line())
 	var play = main.menu_pages["play"]
 	var map: Button = play.map_button(main.open_maps, 44.0)
-	map.custom_minimum_size.y = Kit.r(210)
+	map.custom_minimum_size.y = Kit.r(210.0 - 240.0 * clampf(Kit.text - 1.0, 0.0, 0.25))   # (larger text: the picture makes room)
 	map.tooltip_text = "All the maps" if not hosting else "Pick another map"
 	map.get_node("Words/Called").add_theme_font_override("font", Kit.TitleArt.logo_font())
 	var facts := Kit.label("", 26.0)
@@ -390,6 +390,7 @@ func _side(team: String) -> Control:
 		b.custom_minimum_size.y = Kit.r(72)
 		if id != "":
 			b.icon = SkillPictures.of(main, id, Kit.on_screen(56.0))
+		Kit.fit(b, 460.0 - 48.0 - 12.0 - 54.0 - (56.0 + 14.0 if id != "" else 0.0) - 38.0)
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", roundi(Kit.r(56)))
 		b.add_theme_constant_override("h_separation", roundi(Kit.r(14)))
@@ -520,6 +521,7 @@ func _outfit_card(team: String, called: String, o, on: bool) -> Button:
 	l.max_lines_visible = 2
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.custom_minimum_size.y = Kit.f(25.0) * 2.5
+	b.custom_minimum_size.y = maxf(Kit.r(360), Kit.r(270 + 24) + l.custom_minimum_size.y)
 	c.add_child(l)
 	b.set_meta("words", l)
 	return b
@@ -573,6 +575,7 @@ func _skill_card(team: String, id: String) -> Control:
 	p.modulate.a = 1.0 if here else 0.4
 	c.add_child(p)
 	var l := Kit.label(Skills.label(id), 28.0, Kit.CREAM, false, true)
+	Kit.fit(l, 326.0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)
 	b.set_meta("words", l)

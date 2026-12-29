@@ -211,6 +211,7 @@ func redraw() -> void:
 	add_child(_page)
 	move_child(_page, _back.get_index() + 1)
 	_paint(p)
+	Kit.most = p.get("text", INF)   # (writing no larger than this on a full page)
 	p["make"].call(_page, here[1])
 	if not p.get("bare", false):
 		_title = Kit.title(_of(p, "title"), 76.0)
@@ -277,15 +278,19 @@ func body(ui: Control, inside: Control, top := 230.0, bottom := 80.0, most := 20
 # The buttons to the left and right of a menu's middle.
 func wings(ui: Control, left: Array, right: Array, bottom: float) -> void:
 	var out := maxf(wide() * 0.5 - 1140.0, 44.0)
-	for side in [[left, "hv", out, "L"], [right, "hl", wide() - out - 500.0, "R"]]:
+	var w := minf(500.0 * maxf(Kit.text, 1.0), 560.0)   # (larger text: a little wider, and what is still too long a little smaller)
+	for side in [[left, "hv", out, "L"], [right, "hl", wide() - out - w, "R"]]:
 		var c := Kit.col(34)
 		c.alignment = BoxContainer.ALIGNMENT_END
 		for b in side[0]:
 			var x := Kit.big(b[0], b[1], b[2], side[1])
-			x.custom_minimum_size = Vector2(Kit.r(500), Kit.r(130))
+			if x.has_meta("says"):
+				Kit.fit(x.get_meta("says"), w - 52.0)
+			Kit.fit(x.get_meta("words"), w - 52.0)
+			x.custom_minimum_size = Vector2(Kit.r(w), Kit.r(130))
 			x.set_meta("lit", side[3])
 			c.add_child(x)
-		put(ui, c, side[2], high() - bottom - 640.0, 500, 640)
+		put(ui, c, side[2], high() - bottom - 640.0, w, 640)
 
 
 # Two halves of the screen, one of them heaven's: [words, says, act] each. The writing stands under the chapel and the Den.
@@ -306,8 +311,12 @@ func halves(ui: Control, left: Array, right: Array) -> void:
 		s.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 		words.add_child(s)
 		put(ui, b, side[2], 200, wide() * 0.5, high() - 200.0)
-		put(b, words, side[3] - 400.0, high() - 200.0 - 90.0 - 150.0, 800, 150)
+		var room := 2.0 * minf(side[3], wide() * 0.5 - side[3])
+		Kit.fit(words.get_child(0), room - 40.0)
+		Kit.fit(s, room - 40.0)
+		put(b, words, side[3] - room * 0.5, high() - 200.0 - 90.0 - 150.0, room, 150)
 		b.set_meta("words", words.get_child(0))
+		b.set_meta("half", words)
 		b.place_halo(Vector2(side[3], high() - 200.0 - 90.0 - 170.0), Vector2(260, 94))
 
 
@@ -504,7 +513,7 @@ func _put_back(on: Control, kept: Dictionary) -> void:
 
 # ---------------------------------------------------------------- the picture behind it
 
-const SHADES := {"main": Vector4(1, 0, 0, 0), "doors": Vector4(0, 1, 0, 0), "page": Vector4(0, 0, 1, 0), "round": Vector4(0, 0, 0, 1), "none": Vector4.ZERO}
+const SHADES := {"main": Vector3(1, 0, 0), "doors": Vector3(0, 1, 0), "page": Vector3(0, 0, 1), "none": Vector3.ZERO}
 
 func _paint(p: Dictionary) -> void:
 	var mat := _back.material as ShaderMaterial
@@ -513,7 +522,7 @@ func _paint(p: Dictionary) -> void:
 	var b: Array = p.get("bg", [0, 0, 1.06, 0.6, 0.8]) if base != "esc" else [0, 0, 1.0, 0.25, 1.0]
 	var more := maxf(1.0, 2.4 * high() / wide())   # (the title's picture keeps its height: on a narrower screen its sides are further out)
 	var to := {"look": Vector3(b[0] * 0.01 * more, b[1] * 0.01, b[2]), "blur": float(b[3] if b.size() > 3 else 0.0) * 0.01, "light": float(b[4] if b.size() > 4 else 1.0),
-			"shade": SHADES[p.get("shade", "page") if base == "main" else "page"], "deep": 0.0 if base == "main" else 1.0}   # (a map in bright daylight, or a cellar)
+			"shade": SHADES[p.get("shade", "page") if base == "main" else "page"]}
 	if _tween != null:
 		_tween.kill()
 	if mat.get_shader_parameter("look") == null or not visible:
@@ -683,6 +692,7 @@ func refresh() -> void:
 
 
 func _run_live() -> void:
+	Kit.most = pages[_made[0]].get("text", INF) if not _made.is_empty() else INF
 	for l in live.duplicate():
 		if l.is_valid():
 			l.call()
@@ -692,6 +702,7 @@ func _run_live() -> void:
 			_title.text = t
 			_fit_title()
 			_title.resized.emit()   # (the colors run over the words)
+	Kit.most = INF
 
 
 # A long name's room: smaller letters, or it runs under the plate at the right.
@@ -805,7 +816,7 @@ func overflow() -> String:
 			continue
 		var called: String = str(c.get("text")) if "text" in c and str(c.get("text")) != "" else c.get_meta("words").text if c.has_meta("words") and is_instance_valid(c.get_meta("words")) else str(c.name)
 		if not all.encloses(at):
-			bad.append("%s past the screen" % called)
+			bad.append("%s past the screen (%s of %s)" % [called, Rect2i(at), Rect2i(all)])
 		var font: Font = c.get_theme_font("font") if not c is PanelContainer else null
 		if c is Button and c.text != "" and not c.clip_text:
 			var most := 0.0
@@ -816,6 +827,8 @@ func overflow() -> String:
 		elif c is Label and c.text != "" and not c.clip_text and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_minimum_size().x > c.size.x + 1.0:
 			bad.append("\"%s\" is cut short" % called)
 		if c is BaseButton or c is LineEdit:
+			if c.has_meta("half"):   # (a half of the screen: other buttons may stand on it, but not on its writing)
+				at = c.get_meta("half").get_global_rect()
 			for b in buttons:
 				if b[0].intersection(at).get_area() > 4.0 and not b[1].is_ancestor_of(c) and not c.is_ancestor_of(b[1]):
 					bad.append("\"%s\" lies over \"%s\"" % [called, b[2]])

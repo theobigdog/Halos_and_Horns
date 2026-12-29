@@ -33,6 +33,7 @@ const LOOKS := {
 
 static var u := 1.0        # one of the drawing's pixels, in the canvas' own
 static var text := 1.0     # the player's text size
+static var most := INF       # ...but no larger than this on the page being made (the lobby is full: menu_frame.gd redraw)
 static var plain := false  # without a window: nothing is drawn, so nothing is painted either
 static var _made := {}     # pictures of the boxes, by look and size
 
@@ -60,7 +61,8 @@ static func on_screen(n: float) -> int:
 
 # Writing. The text size works in full on what one reads, and on headings (big already) by less, or they leave the screen.
 static func f(n: float) -> int:
-	var more := text if n <= 32.0 else 1.0 + (text - 1.0) * 0.35
+	var t := minf(text, most)
+	var more := t if n <= 32.0 else 1.0 + (t - 1.0) * 0.35
 	return maxi(roundi(n * u * more), 8)
 
 
@@ -113,6 +115,14 @@ static func label(words: String, size := 26.0, color := CREAM, wrap := false, bo
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
+
+
+# Smaller letters, if the words are longer than `room` (layout pixels).
+static func fit(l: Control, room: float) -> void:
+	var size := l.get_theme_font_size("font_size")
+	var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if wide > r(room):
+		l.add_theme_font_size_override("font_size", maxi(floori(size * r(room) / wide), 8))
 
 
 # The carved letters, one color.

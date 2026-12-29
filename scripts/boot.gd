@@ -26,7 +26,6 @@ func _ready() -> void:
 		return
 	get_tree().set_auto_accept_quit(false)
 	_screen = LoadingScreen.new()
-	_screen.to_day = not LoadingScreen.TitleArt.TITLE_AT_NIGHT
 	add_child(_screen)
 	_screen.step(0.5, "scripts")
 	# (two frames first: the screen's own pictures are on the graphics card before the thread starts asking it for things)

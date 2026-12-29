@@ -1,6 +1,6 @@
 # Pictures of the menus as the real game shows them (Dec 28). Hidden only, with invented names, and never the mouse:
-#   powershell -File tools/render_hidden.ps1 -s res://tools/menu_view.gd -- --out=<folder> [--size=3440x1440] [--text=150] [--only=main,play,lobby_host] [--names=16] [--dusk]
-#   ("loading": the loading screen's last moment. --dusk: with title_art.gd's TITLE_AT_NIGHT off)
+#   powershell -File tools/render_hidden.ps1 -s res://tools/menu_view.gd -- --out=<folder> [--size=3440x1440] [--text=150] [--only=main,play,lobby_host] [--names=16] 
+#   ("loading": the loading screen's last moment; "main_heaven", "main_hell": with something of that side pointed at)
 # Every page is put up the way the game does it (main.gd's own functions); a room is a net that never calls anybody.
 extends SceneTree
 
@@ -45,9 +45,6 @@ func _go() -> void:
 		size = Vector2i(int(o["size"].get_slice("x", 0)), int(o["size"].get_slice("x", 1)))
 	root.size = size
 	AudioServer.set_bus_mute(0, true)
-	if "--dusk" in OS.get_cmdline_user_args():
-		load("res://scripts/title_art.gd").TITLE_AT_NIGHT = false
-		tail += "_dusk"
 	main = load("res://main.tscn").instantiate()
 	main.set_script(Main)
 	root.add_child(main)
@@ -131,13 +128,13 @@ func _show(what: String, names: Array) -> void:
 		"loading":
 			_menu()
 			_loading = load("res://scripts/loading_screen.gd").new()
-			_loading.to_day = not load("res://scripts/title_art.gd").TITLE_AT_NIGHT
 			root.add_child(_loading)
 			_loading.step(1.0, "title")
 			var t := Time.get_ticks_msec()
-			while Time.get_ticks_msec() - t < 40000 and (_loading._dawn < 0.999 if _loading.to_day else _loading._lit.min() < 2.0):
+			while Time.get_ticks_msec() - t < 40000 and _loading._dawn < 0.999:
 				await process_frame
 		"main": _menu()
+		"main_heaven", "main_hell": _menu(); main.menus._lamp("L" if what == "main_heaven" else "R")
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
 		"custom", "practice", "creative", "rules", "connection":

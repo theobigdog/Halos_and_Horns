@@ -7,8 +7,7 @@ uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear_mi
 uniform vec3 look = vec3(0.0, 0.0, 1.0);   // moved by (shares of the screen), how near
 uniform float blur = 0.0;                  // its radius, in screen heights
 uniform float light = 1.0;
-uniform vec4 shade = vec4(0.0);            // main, doors, page, round: how much of each
-uniform float deep = 0.0;                  // 1: over a map, whatever its light: only faintly there under the page's blue and red
+uniform vec3 shade = vec3(0.0);            // main, doors, page: how much of each
 
 vec3 over(vec3 c, vec3 with, float a) {
 	return mix(c, with, clamp(a, 0.0, 1.0));
@@ -37,7 +36,8 @@ void fragment() {
 	c *= light;
 	float bright = dot(c, vec3(0.299, 0.587, 0.114));
 	vec3 side = mix(vec3(0.42, 0.5, 1.25), vec3(1.3, 0.4, 0.34), smoothstep(0.2, 0.8, SCREEN_UV.x));
-	c = mix(c, mix(vec3(bright), c, 0.25) * side * 0.6 / (0.55 + bright), deep);
+	float deep = 1.2 * mix(1.0, bright * 1.6, 0.7 * smoothstep(0.0, 0.4, bright));   // (bright things apart from less bright ones, or a chapel before the evening sky is gone)
+	c = mix(c, mix(vec3(bright), c, 0.25) * side * deep * 0.6 / (0.55 + bright), shade.z);   // (a page: what is behind it, a map in bright daylight or a cellar, only faintly there)
 	float x = SCREEN_UV.x;
 	float y = SCREEN_UV.y;
 	vec3 night = vec3(0.039, 0.024, 0.063);
@@ -45,7 +45,6 @@ void fragment() {
 	c = over(c, night, shade.y * 0.6 * (1.0 - smoothstep(0.0, 0.26, y)));
 	c = over(c, night, shade.y * 0.78 * smoothstep(0.55, 1.0, y));
 	vec3 wash = x < 0.5 ? mix(vec3(0.063, 0.078, 0.22), vec3(0.047, 0.031, 0.078), min(x / 0.45, 1.0)) : mix(vec3(0.047, 0.031, 0.078), vec3(0.235, 0.055, 0.039), max((x - 0.55) / 0.45, 0.0));
-	c = over(c, wash, shade.z * mix(1.0, 1.2, deep) * (x < 0.5 ? mix(0.42, 0.6, min(x / 0.45, 1.0)) : mix(0.6, 0.4, max((x - 0.55) / 0.45, 0.0))));
-	c = over(c, vec3(0.047, 0.031, 0.078), shade.w * mix(0.86, 0.6, min(length((SCREEN_UV - 0.5) * 2.0) / 1.414, 1.0)));
+	c = over(c, wash, shade.z * 1.2 * (x < 0.5 ? mix(0.42, 0.6, min(x / 0.45, 1.0)) : mix(0.6, 0.4, max((x - 0.55) / 0.45, 0.0))));
 	COLOR = vec4(c, 1.0);
 }

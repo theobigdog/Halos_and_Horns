@@ -309,7 +309,6 @@ func _ready() -> void:
 		# Headless (the tests) never awaits: _boot_step returns at once and all of this runs in one go.)
 		if loading == null:
 			loading = LoadingScreen.new()
-			loading.to_day = not TitleArt.TITLE_AT_NIGHT
 			add_child(loading)
 		_loading_up(true)
 		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:
@@ -384,6 +383,7 @@ func _ready() -> void:
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
 	get_viewport().size_changed.connect(_fit_panels)
@@ -482,7 +482,7 @@ func _finish_loading() -> void:
 		loading = null
 		_loading_up(false)
 		if title_screen != null and title_screen.visible:
-			title_screen.reveal()
+			title_screen.take_over(screen)
 	var token := _map_token
 	# (one lot of new shaders at a time: only a start without last run's waits for the title's set. Else the worker takes the map and
 	# the set turn about, and once somebody waits for the map it has the worker to itself: title_screen.paused)

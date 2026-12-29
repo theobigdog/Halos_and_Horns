@@ -28,6 +28,32 @@ const OpenWings = preload("res://scripts/open_wings.gd")
 const H := 1080
 const W := int(H * TitleArt.SPLASH_ASPECT)
 
+const NIGHT_SKY := """
+shader_type sky;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+void sky() {
+	vec3 d = EYEDIR;
+	float up = clamp(d.y, 0.0, 1.0);
+	float side = smoothstep(-0.5, 0.5, d.x);           // 0 heaven (left) .. 1 hell (right), as in title_stage.gd
+	vec3 col = mix(mix(vec3(0.045, 0.07, 0.165), vec3(0.006, 0.012, 0.045), pow(up, 0.5)), mix(vec3(0.12, 0.028, 0.032), vec3(0.018, 0.006, 0.02), pow(up, 0.5)), side);
+	vec2 uv = d.xz / max(d.y + 0.25, 0.05);
+	float c = smoothstep(0.42, 0.85, fbm(uv * 1.3 + vec2(3.1, 0.7)));
+	col = mix(col, mix(vec3(0.10, 0.13, 0.22), vec3(0.09, 0.03, 0.035), side), c * 0.7 * smoothstep(0.0, 0.25, up));
+	// the stars, fewer and fainter on hell's side
+	vec2 g = d.xy / max(-d.z, 0.05) * 60.0;
+	vec2 id = floor(g);
+	float r = h21(id);
+	float s = smoothstep(0.16, 0.0, length(fract(g) - 0.5 - (vec2(h21(id + 3.1), h21(id + 7.7)) - 0.5) * 0.6));
+	col += vec3(0.9, 0.93, 1.0) * s * step(0.93, r) * (1.0 - c) * smoothstep(0.05, 0.3, up) * mix(1.0, 0.35, side) * (0.35 + 0.65 * h21(id + 1.3));
+	COLOR = col;
+}
+"""
+
 var args := {}
 
 
@@ -147,12 +173,33 @@ func _render_set(vp: SubViewport, dir: String) -> void:
 	img.save_png(dir.path_join("splash_bg.png"))
 
 	# night, every lamp out
-	stage.night()
-	var env: Environment = stage.env
+	var env: Environment = (stage.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	var sky: ShaderMaterial = env.sky.sky_material
+	var night_sky := Shader.new()
+	night_sky.code = NIGHT_SKY
+	sky.shader = night_sky
+	env.ambient_light_color = Color(0.42, 0.52, 0.95)
+	env.ambient_light_energy = 0.17
+	env.fog_light_color = Color(0.07, 0.08, 0.16)
+	var sun: DirectionalLight3D = stage.find_children("*", "DirectionalLight3D", true, false)[0]
+	sun.light_color = Color(0.55, 0.68, 1.0)   # (the moon)
+	sun.light_energy = 0.16
+	for l in stage.find_children("*", "OmniLight3D", true, false):
+		if l.get_parent() == stage:
+			l.visible = false
 	var night := await _shot(vp)
 
 	# every lamp lit: the chapel's door and windows spill gold, the Den's mouth and braziers spill embers
-	stage.light_lamps(Vector2.ONE)
+	var gold := Color(1.0, 0.72, 0.34)
+	_light(stage, TitleStage.from_chapel(0.0, 4.4) + Vector3.UP * 2.2, gold, 14.0, 12.0, true)
+	_light(stage, TitleStage.from_chapel(0.0, 9.4) + Vector3.UP * 1.7, gold, 4.4, 15.0)                           # (out over the grass)
+	_light(stage, TitleStage.from_chapel(0.0, 8.4) + Vector3.UP * 5.2, Color(1.0, 0.8, 0.46), 2.8, 10.0)         # (the rose window)
+	_light(stage, TitleStage.from_chapel(0.0, 5.4) + Vector3.UP * 10.2, Color(1.0, 0.76, 0.38), 9.0, 7.0, true)  # (under the bell)
+	_light(stage, TitleStage.from_den(0.0, 3.2) + Vector3.UP * 1.6, Color(1.0, 0.25, 0.05), 14.0, 11.0, true)
+	_light(stage, TitleStage.from_den(0.0, 8.4) + Vector3.UP * 1.3, Color(1.0, 0.27, 0.05), 7.0, 14.0)
+	_light(stage, TitleStage.from_den(-2.9, 6.4) + Vector3.UP * 2.0, Color(1.0, 0.42, 0.1), 5.0, 6.5)
+	_light(stage, TitleStage.from_den(2.9, 6.4) + Vector3.UP * 2.0, Color(1.0, 0.42, 0.1), 5.0, 6.5)
+	_light(stage, TitleStage.from_den(0.0, 8.0) + Vector3.UP * 5.4, Color(1.0, 0.34, 0.08), 4.0, 7.5)
 	_light(stage, angel.position + Vector3(0.1, 2.1, 0.7), Color(1.0, 0.84, 0.5), 1.8, 4.0)
 	_light(stage, demon.position + Vector3(-0.45, 0.7, 0.8), Color(1.0, 0.36, 0.09), 1.6, 3.2)
 	img = await _shot(vp)

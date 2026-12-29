@@ -1,16 +1,16 @@
 # The title screen (Ted, Dec 10: the menu was "a basic transparent menu with the most recently reference map open in the
 # background"; "if we're eventually going to be releasing this on Steam, we'll need better"). Behind the main menu while
 # main.mode is "menu": a live 3D backdrop in its own world (title_stage.gd: chapel and Den at dusk, your own angel and
-# demon, the pumpkin gag), the logo just right of your angel (_place_logo), sparkles and embers, the menu panel moved to the right and themed
-# (title_art.gd menu_theme). While it shows, the game's own 3D view is switched off (viewport disable_3d), so the map
-# behind it costs nothing; anything else (practice, Creative, online) turns it off and the map comes back as before.
-# Every menu button and the updater row are main.gd's own, unchanged; only their look and place changed.
+# demon, the pumpkin gag), the logo over the path (_place_logo), sparkles and embers. The menu over it is menu_frame.gd's. While it
+# shows, the game's own 3D view is switched off (viewport disable_3d), so the map behind it costs nothing; anything else (practice,
+# Creative, online) turns it off and the map comes back as before.
 extends CanvasLayer
 
 const GroundMix = preload("res://scripts/ground_mix.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const TitleStage = preload("res://scripts/title_stage.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 
 var main: Node                  # main.gd
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	box.add_child(_vp)
 	_still = TextureRect.new()
-	_still.texture = load("res://assets/splash/splash_lamps.png" if TitleArt.TITLE_AT_NIGHT else "res://assets/splash/splash_bg.png")   # (what the loading screen ends in)
+	_still.texture = load("res://assets/splash/splash_bg.png")   # (what the loading screen ends in)
 	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -70,7 +70,7 @@ func _ready() -> void:
 	motes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(motes)
 	_logo = TitleArt.Logo.new()
-	_logo.align = 0.5
+	_logo.longest_step = LoadingScreen.LONGEST_STEP   # (in step with the loading screen's: take_over)
 	_root.add_child(_logo)
 	visible = false
 
@@ -172,20 +172,12 @@ func _set_on(on: bool) -> void:
 			reveal()
 
 
-# Where the logo goes (Ted, Dec 16: on his ultra-wide screen "HORNS" sat over the angel's head and wings: "can we move it
-# a little to the right so we can see the chosen angel a little better?"). It used to be centred in all the room left of
-# the menu, and that room's middle is about where the angel stands at every shape of screen. Now its left edge starts
-# just past the angel and it grows to the right, as big as the room before the menu allows (at most
-# MAX_LOGO_H of the height: it was 0.6, and on wide screens that reached down over where the chase's demon hovers).
-# In the middle at the top, over the path between the chapel and the Den (Dec 28: the menu stands along the foot).
-const MAX_LOGO_H := 0.56      # shares of the screen height
-const LOGO_TOP := 0.015
-
-
+# Where the logo goes: in the middle at the top, over the path between the chapel and the Den, on the very spot where the boot splash and
+# the loading screen have it (Dec 28: the menu stands along the foot; before, it was at the right, and the logo had to make way for it).
 func _place_logo(s: Vector2) -> void:
-	var h := minf(s.y * MAX_LOGO_H, s.x * 0.5 / TitleArt.WORDMARK_ASPECT)
-	_logo.position = Vector2((s.x - h * TitleArt.WORDMARK_ASPECT) * 0.5, s.y * LOGO_TOP)
-	_logo.size = Vector2(h * TitleArt.WORDMARK_ASPECT, h)
+	var at := TitleArt.splash_logo(TitleArt.splash_rect(s))
+	_logo.position = at.position
+	_logo.size = at.size
 
 
 # A body has taken its stand-in's place: hidden till its pipelines are there (new ones, together, stopped a frame for 9 s).
@@ -204,6 +196,14 @@ func hold(on: bool) -> void:
 	_held = on
 	if _on and _built:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+
+
+# The loading screen fades: its logo is this one already, in the same place and at the same moment of its shine, so nothing jumps.
+func take_over(from: LoadingScreen) -> void:
+	_logo._t = from._logo._t
+	_logo.reveal = 1.0
+	_logo.modulate.a = 1.0
+	_place_logo(_root.size)
 
 
 # The logo's entrance: letters rise into place, the halo drops on, the horns grow.
