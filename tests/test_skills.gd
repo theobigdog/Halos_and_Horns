@@ -738,6 +738,24 @@ func _run() -> void:
 	check(player.global_position.x < 28.6, "the invisible map wall still stops a dash (x %.1f)" % player.global_position.x)
 	check(player.dash_momentum() == 0.0, "...and running into it ends the momentum")
 	check(Skills.clean_loadout("angel", ["grapple", "leap"]) == ["dash", "leap"], "a saved Grappling Hook pick becomes the Flying Dash")
+	check(Skills.DEFAULTS == {"angel": ["cherub", "dash"], "demon": ["minion", "fly"]} and Skills.DEFAULTS.keys().all(func(t): return Skills.clean_loadout(t, Skills.DEFAULTS[t]) == Skills.DEFAULTS[t]), "what a new player starts with (Dec 29)")
+	# two random skills (Dec 29)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	for team in ["angel", "demon"]:
+		var pool: Array = Skills.for_team(team)
+		var last := []
+		var seen := {}
+		var bad := []
+		for i in 400:
+			var two: Array = Skills.draw(pool, last, rng)
+			if two[0] == two[1] or not two[0] in pool or not two[1] in pool or two[0] in last and two[1] in last:
+				bad.append([last, two])
+			last = two
+			seen[two[0]] = true
+			seen[two[1]] = true
+		check(bad.is_empty() and seen.size() == pool.size(), "random skills, %s: two different ones, never the same two twice running, and every skill has its turn %s" % [team, bad.slice(0, 2)])
+	check(Skills.draw(["dash"], ["dash", ""], rng) == ["dash", ""] and Skills.draw([], ["dash", "leap"], rng) == ["", ""] and Skills.draw(["dash", "leap"], ["dash", "leap"], rng).all(func(id): return id in ["dash", "leap"]), "...with one skill left in the room, or none: that, or nothing")
 
 	# Holy Leap: picked, every jump goes MUCH higher; its key on the ground does nothing.
 	player.global_position = Vector3(-20, 0.1, -20)

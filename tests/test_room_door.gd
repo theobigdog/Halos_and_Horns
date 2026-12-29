@@ -56,6 +56,8 @@ class Guest extends Node3D:
 	var game_version := "dev"
 	var loadout := {"angel": ["dash", "cherub"], "demon": ["fire", "fly"]}
 	func skills_now() -> Dictionary: return loadout
+	var told_skills := []     # every skills_told
+	func skills_told(two: Dictionary) -> void: told_skills.append(two)
 	var map_data := {}
 	var outfits := {"angel": {}, "demon": {}}
 	var net
@@ -583,7 +585,29 @@ func _skills_off() -> void:
 	net.start_round()
 	await pictures(5)
 	check("fire" in rec["loadout"]["demon"] and "fear" in rec["loadout"]["demon"] and "dash" in rec["loadout"]["angel"] and main.player.loadout["angel"] == own["angel"], "...then everybody has what they picked, without having to pick it again")
+	# a pick that comes when the round has begun: too late for it, and whoever sent it hears what they have
+	var has: Dictionary = rec["loadout"].duplicate(true)
+	ann.net.c_loadout.rpc_id(1, ["vacuum", "leap"], ["possess", "minion"])
+	await until(func(): return not ann.told_skills.is_empty())
+	check(ann.told_skills == [has] and rec["loadout"] == has, "a pick on its way as the round began: not for this one, and their game is told (%s)" % [ann.told_skills])
 	net.host_stop_round()
+	# two random skills for the host, of what is on
+	main.host_sets.change("dash", false)
+	main.set_random_skills("angel", true)
+	var pairs := {}
+	for i in 5:
+		net.start_round()
+		await pictures(4)
+		var two: Array = main.player.loadout["angel"]
+		if "dash" in two or "" in two or net.peers[1]["loadout"]["angel"] != two:
+			check(false, "random skills: %s, and for the host's game %s" % [two, net.peers[1]["loadout"]["angel"]])
+		pairs["+".join(two)] = true
+		net.host_stop_round()
+		await pictures(3)
+	check(pairs.size() > 1 and main.loadout == own, "random skills: new ones for each round, never one that is off, the same for the referee, and one's own picks as they were %s" % [pairs.keys()])
+	main.set_random_skills("angel", false)
+	check(main.player.loadout["angel"] == ["", own["angel"][1]], "...switched off: one's own again (one of them is off here)")
+	main.host_sets.change("dash", true)
 	# all of them off: a round all the same
 	for id in GameRules.SKILL_IDS:
 		main.host_sets.change(id, false)
