@@ -21,8 +21,8 @@ made them, mostly from the band's recordings (below), bent, damped and knocked a
 knock_organ_b and _c (a tonewheel organ and its turning speaker, modeled), and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
-Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but two, the bagpipe drones
-and the toy chest's creak (CC BY 4.0, credits below):
+Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but five, the bagpipe drones,
+the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0; credits below):
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ").
@@ -63,3 +63,21 @@ trunk        freesound.org 271378, "Opening Antique Trunk - Latches and Opening.
              https://freesound.org/people/OverlookHotelRecords/sounds/271378/
 toy car      freesound.org 666285, "toy_car.m4a" by meck64: camera_motor. https://freesound.org/people/meck64/sounds/666285/
 (the instant camera: both cut by tools/sound_lab/camera_sounds.py from the site's own previews)
+matches      freesound.org 256803, "Striking a Match 5" by HunteR4708: teleport_out. https://freesound.org/people/HunteR4708/sounds/256803/
+             freesound.org 172146, "Strike a Match" by Kacko282: teleport_out. https://freesound.org/people/Kacko282/sounds/172146/
+gas stove    freesound.org 256510, "Gas Start" by HunteR4708: teleport_out, fire_burst. https://freesound.org/people/HunteR4708/sounds/256510/
+a hard blow  freesound.org 671503, "short_hard_blow.wav" by Mikes-MultiMedia: teleport_in. https://freesound.org/people/Mikes-MultiMedia/sounds/671503/
+firecrackers freesound.org 140710, "rope firecracker" by j1987: fire_burst. https://freesound.org/people/j1987/sounds/140710/
+bedsheet     freesound.org 637534, "flap flag throw unfurl dramatically, or laundry sheet or blanket.flac" by kyles: vanish_on.
+             https://freesound.org/people/kyles/sounds/637534/
+cape         freesound.org 161415, "cape-swoosh" by CosmicEmbers, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), cut shorter, a little faster,
+             with fades: vanish_off. https://freesound.org/people/CosmicEmbers/sounds/161415/
+parachute    freesound.org 72853, "Parachute.wav" by Benboncan, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut shorter, a little slower,
+             with fades: leap. https://freesound.org/people/Benboncan/sounds/72853/
+bamboo       freesound.org 850164, 850165 and 850166, "swoosh_bamboo_01" to "_03" by Evan_McLoud: melee_stick_1 to _3.
+             https://freesound.org/people/Evan_McLoud/sounds/850164/
+             freesound.org 855844, "Whoosh - Long Bamboo stick - OS ST 13" by Sadiquecat: melee_stick_1 to _3. https://freesound.org/people/Sadiquecat/sounds/855844/
+pillow       freesound.org 609353, "Pillow Hits" by CheChoDj, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut and mixed with itself,
+             with fades: melee_pillow_1 to _3. https://freesound.org/people/CheChoDj/sounds/609353/
+soap bubbles freesound.org 507006, "Soap bubbles pop" by bojan_t95: minion_pop. https://freesound.org/people/bojan_t95/sounds/507006/
+(Teleport, Fire Burst, Invisibility, the Leap of Faith's jump, the melee and a Minion's end: cut by tools/sound_lab/skill_sounds.py from the site's own previews)

@@ -31,6 +31,9 @@ const FILES := [
 	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
 	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll", "camera_snap", "camera_motor",
 	"closet_gasp", "closet_hangers",
+	# (the skills that had no sound, the melee, a Minion's end: skill_fx.gd, and vanish_ in the user's own ears alone, main.gd)
+	"teleport_out", "teleport_in", "fire_burst", "leap", "minion_pop", "vanish_on", "vanish_off",
+	"melee_stick_1", "melee_stick_2", "melee_stick_3", "melee_pillow_1", "melee_pillow_2", "melee_pillow_3",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",
 	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
