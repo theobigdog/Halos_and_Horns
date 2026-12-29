@@ -1070,7 +1070,7 @@ void fragment() {
 		spec = 0.55;
 	} else if (part < 11.5) {
 		// the sash: sky-blue satin, sheen along its folds
-		float fres = pow(1.0 - abs(dot(nv, VIEW)), 2.0);
+		float fres = pow(abs(1.0 - abs(dot(nv, VIEW))), 2.0);
 		c = sash_col * (0.78 + 0.35 * fres) * (0.95 + 0.05 * n3(rp * 200.0));
 		rough = 0.35;
 		spec = 0.6;

@@ -1602,7 +1602,7 @@ void fragment() {
 	vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float ndv = abs(dot(wn, wv));
-	float fres = pow(1.0 - ndv, 2.0);
+	float fres = pow(abs(1.0 - ndv), 2.0);
 	vec3 c = jelly_col;
 	float op = 0.4;
 	vec3 emit = vec3(0.0);

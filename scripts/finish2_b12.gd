@@ -1649,7 +1649,7 @@ void fragment() {
 		float r1 = 1.0 - abs(2.0 * n3(p) - 1.0);
 		float r2 = 1.0 - abs(2.0 * n3(p * 2.3 + 3.0) - 1.0);
 		float r3 = 1.0 - abs(2.0 * n3(p * 5.1 + 8.0) - 1.0);
-		float cr = pow(max(r1, 0.0), 5.0) * 0.6 + pow(max(r2, 0.0), 5.0) * 0.3 + pow(r3, 4.0) * 0.14 * fine;
+		float cr = pow(max(r1, 0.0), 5.0) * 0.6 + pow(max(r2, 0.0), 5.0) * 0.3 + pow(abs(r3), 4.0) * 0.14 * fine;
 		height = cr * 0.012;
 		col *= 0.88 + 0.35 * cr;
 		col = mix(col, vec3(0.3, 0.27, 0.22), smoothstep(0.5, 0.85, fb(lp * 8.0 + sd)) * 0.18);

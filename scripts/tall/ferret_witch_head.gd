@@ -1093,11 +1093,11 @@ void fragment() {
 			// the face: a dark rim round each eye, the grin, the philtrum, whisker dots
 			float ax = abs(q.x);
 			vec2 e = vec2(ax - EYE_C.x, p.y - EYE_C.y);
-			float rim = exp(-pow((length(e * vec2(0.88, 1.06)) - 0.0195) / 0.0026, 2.0)) * step(0.0, q.z);
+			float rim = exp(-pow(abs((length(e * vec2(0.88, 1.06)) - 0.0195) / 0.0026), 2.0)) * step(0.0, q.z);
 			c = mix(c, mask_dark_col, rim * 0.85);
 			float lift = q.x > 0.0 ? 0.017 : 0.011;
 			float my = -0.033 + lift * smoothstep(0.112, 0.055, q.z);
-			float mouth = exp(-pow((q.y - my) / 0.0021, 2.0)) * smoothstep(0.04, 0.056, q.z) * step(ax, 0.036);
+			float mouth = exp(-pow(abs((q.y - my) / 0.0021), 2.0)) * smoothstep(0.04, 0.056, q.z) * step(ax, 0.036);
 			float phil = (1.0 - smoothstep(0.0008, 0.0016, ax)) * step(my, q.y) * step(q.y, -0.013) * smoothstep(0.095, 0.115, q.z);
 			c = mix(c, lip_col, max(mouth, phil) * 0.9);
 			// a dimple at the grin's high corner
@@ -1163,7 +1163,7 @@ void fragment() {
 		// the upper lid, half down and slanting up toward the outside (sly), a dark lash line on its edge
 		float lidy = (sx > 0.0 ? 0.4 : 0.64) - 0.18 * (e.x * sx);
 		float lid = smoothstep(lidy - 0.03, lidy + 0.03, e.y);
-		float lline = exp(-pow((e.y - lidy) / 0.07, 2.0));
+		float lline = exp(-pow(abs((e.y - lidy) / 0.07), 2.0));
 		c = mix(c, mask_col * 0.9, lid);
 		emit *= 1.0 - lid;
 		c = mix(c, lash_col, lline * 0.9);

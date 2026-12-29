@@ -255,7 +255,7 @@ void fragment() {
 	float e = 1.0 - pow(max(1.0 - age, 0.0), 3.0);
 	float rr = mix(0.06, 1.0, e);
 	float w = width * (0.6 + age);
-	float ring = exp(-pow((r - rr) / w, 2.0));
+	float ring = exp(-pow(abs((r - rr) / w), 2.0));
 	float ang = atan(rp.y, rp.x);
 	float br = 0.65 + 0.7 * vnoise(vec3(cos(ang) * 3.0, sin(ang) * 3.0, seed * 5.0 + age * 3.0));
 	float fade = 1.0 - age;
@@ -385,7 +385,7 @@ void vertex() {
 	uvv = UV;
 }
 void fragment() {
-	float head = 1.3 * (1.0 - pow(1.0 - age, 2.0));
+	float head = 1.3 * (1.0 - pow(abs(1.0 - age), 2.0));
 	float behind = head - uvv.x;
 	float tail = behind >= 0.0 ? exp(-behind * 3.0) : exp(behind * 30.0);
 	float radial = smoothstep(0.0, 0.5, uvv.y) * (0.2 + 0.8 * pow(max(uvv.y, 0.0), 3.0)) * (1.0 - smoothstep(0.9, 1.0, uvv.y));
@@ -997,7 +997,7 @@ void fragment() {
 				float r = length(q) + (n1 - 0.5) * 0.25;
 				float sz = 0.72 * (1.0 - 0.2 * age);
 				float v = 1.0 - r / sz;
-				float ring = exp(-pow((r - sz * 0.72) * 7.0, 2.0)) * (0.4 + 0.6 * pulse);
+				float ring = exp(-pow(abs((r - sz * 0.72) * 7.0), 2.0)) * (0.4 + 0.6 * pulse);
 				h = v * 1.0 + ring * 0.25 - age * 0.35 + 0.05;
 				a = (smoothstep(0.0, 0.7, v) * 0.85 + ring * 0.25) * fade * box;
 				lit = pulse;
@@ -1029,7 +1029,7 @@ void fragment() {
 				float wb = sin(tt * 6.0 + rnd * 30.0) * 0.06;
 				vec2 q = vec2(p.x * (1.0 + wb), p.y * (1.0 - wb));
 				float r = length(q);
-				float rim = exp(-pow((r - 0.62) * 10.0, 2.0));
+				float rim = exp(-pow(abs((r - 0.62) * 10.0), 2.0));
 				float hl = exp(-dot(q - vec2(-0.24, 0.26), q - vec2(-0.24, 0.26)) * 45.0);
 				float fill = (1.0 - smoothstep(0.58, 0.62, r)) * 0.12;
 				a = (rim * 0.75 + fill + hl * 0.9) * smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.85, 1.0, age)) * box;
@@ -1124,7 +1124,7 @@ void fragment() {
 						// (the green always keeps a violet edge: that is what shows it against grass and leaves)
 						sour = (kind < 0.45 ? past : 1.0 - past) * smoothstep(0.1, 0.22, v);
 						h = v * 0.72 + (1.0 - y) * 0.33 + 0.1 - age * 0.45 + (n3 - 0.5) * 0.2;
-						h -= 0.18 * exp(-pow((at - y) * 9.0, 2.0));   // (a dark seam where they pass)
+						h -= 0.18 * exp(-pow(abs((at - y) * 9.0), 2.0));   // (a dark seam where they pass)
 					}
 				} else if (LOOK == 14) {
 					// a small equalizer: four columns side by side, uneven as stairs, easing up and down past each other, all of them lower as

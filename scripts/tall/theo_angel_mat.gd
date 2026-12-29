@@ -68,7 +68,7 @@ float vn(vec3 p) {
 // the pulse at s metres from his chest, t seconds in: a soft swell running outward, and a fine shimmer riding on it
 float pulse(float s, float t) {
 	float w = fract(s / 0.95 - t / PERIOD);
-	float p = exp(-pow((w - 0.5) * 6.2, 2.0));
+	float p = exp(-pow(abs((w - 0.5) * 6.2), 2.0));
 	return clamp(p + 0.1 * sin(6.2832 * (t * 5.0 / PERIOD) + s * 60.0) * (0.35 + p), 0.0, 1.3);
 }
 vec3 redlight(float s, float node, float t) {
@@ -108,7 +108,7 @@ vec2 plait(vec2 q) {
 		float f = q.y + float(k) * 2.0944;
 		float x = 0.58 * sin(f);
 		float z = sin(2.0 * f);
-		float d = abs(q.x - x) / sqrt(1.0 + pow(0.58 * cos(f) * 1.35, 2.0));
+		float d = abs(q.x - x) / sqrt(1.0 + pow(abs(0.58 * cos(f) * 1.35), 2.0));
 		float in_o = step(d, 0.3);
 		if (in_o > 0.5 && z > best) { best = z; m = 1.0 - smoothstep(0.17, 0.23, d); sh = 0.72 + 0.28 * z; }
 	}
@@ -334,7 +334,7 @@ void fragment() {
 			float ed = 1.112 + 0.004 * (vn(rp * 90.0) - 0.5);
 			float gl = 1.0 - smoothstep(ed - 0.001, ed + 0.001, abs(rp.x));
 			c = mix(c, vec3(0.33, 0.19, 0.115) * (0.65 + 0.6 * w), gl);
-			c *= 1.0 - 0.45 * exp(-pow((abs(rp.x) - ed) / 0.004, 2.0));
+			c *= 1.0 - 0.45 * exp(-pow(abs((abs(rp.x) - ed) / 0.004), 2.0));
 			rough = mix(0.5, 0.55, gl);
 			back *= 1.0 - gl;
 		}
@@ -469,7 +469,7 @@ void fragment() {
 		float s = vc.a * 1.6 + u * len;
 		float on = smoothstep(vc.g - 0.08, vc.g + 0.04, u) * (1.0 - smoothstep(vc.b, vc.b + 0.13, u)) * step(0.01, vc.b);
 		float near = exp(-av * av * 9.0) * on;
-		float nd = exp(-(pow(v * 0.045, 2.0) + pow((u - vc.b) * len, 2.0)) / 0.0011) * step(0.01, vc.b);
+		float nd = exp(-(pow(abs(v * 0.045), 2.0) + pow(abs((u - vc.b) * len), 2.0)) / 0.0011) * step(0.01, vc.b);
 		float p = pulse(s, t);
 		emit = vec3(1.0, 0.012, 0.008) * (near * (0.02 + 0.08 * p) + nd * (0.04 + 0.16 * p)) * (FRONT_FACING ? 1.0 : 0.0);
 	}
@@ -592,9 +592,9 @@ void fragment() {
 		float front = smoothstep(0.012, 0.03, hp.z);
 		// soft planes in the black: paler along the bridge, over the brows, on the pads and the cheeks; darker beside the nose
 		float lift = 0.5 * exp(-pow(ax / 0.0075, 2.0)) * smoothstep(-0.012, 0.004, hp.y) * smoothstep(0.04, 0.016, hp.y);
-		lift += 0.55 * exp(-pow((hp.y - 0.0195 - 0.12 * ax) / 0.0042, 2.0)) * smoothstep(0.006, 0.014, ax) * smoothstep(0.046, 0.034, ax);
+		lift += 0.55 * exp(-pow(abs((hp.y - 0.0195 - 0.12 * ax) / 0.0042), 2.0)) * smoothstep(0.006, 0.014, ax) * smoothstep(0.046, 0.034, ax);
 		lift += 0.6 * exp(-dot(vec2(ax - 0.0095, hp.y + 0.0235) / vec2(0.0075, 0.0052), vec2(ax - 0.0095, hp.y + 0.0235) / vec2(0.0075, 0.0052)));
-		lift += 0.4 * exp(-pow((hp.y + 0.017 + 0.25 * (ax - 0.04)) / 0.008, 2.0)) * smoothstep(0.024, 0.036, ax);
+		lift += 0.4 * exp(-pow(abs((hp.y + 0.017 + 0.25 * (ax - 0.04)) / 0.008), 2.0)) * smoothstep(0.024, 0.036, ax);
 		lift += 0.45 * exp(-dot(vec2(ax, hp.y + 0.0395) / vec2(0.0085, 0.0045), vec2(ax, hp.y + 0.0395) / vec2(0.0085, 0.0045)));   // (the chin)
 		c = mix(c, hi * 0.72, 0.5 * clamp(lift, 0.0, 1.0) * front * (0.45 + 1.1 * g));
 		c *= 1.0 - 0.45 * front * exp(-dot(vec2(ax - 0.0125, hp.y + 0.009) / vec2(0.0055, 0.0075), vec2(ax - 0.0125, hp.y + 0.009) / vec2(0.0055, 0.0075)));

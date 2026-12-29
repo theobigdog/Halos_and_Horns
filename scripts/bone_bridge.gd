@@ -969,7 +969,7 @@ void fragment() {
 		float cn = vn(on * 5.2 + 21.0) * 0.7 + vn(on * 13.0 + 2.0) * 0.3;
 		float crack = (1.0 - smoothstep(0.0, 0.016 + fwidth(cn) * 1.2, abs(cn - 0.5))) * (1.0 - smoothstep(0.02, 0.06, px));
 		float lit = exp(-max(in_by, 0.0) / 0.055);        // (light from the melt on the crust beside it)
-		float lip = exp(-pow((in_by - 0.016) / 0.012, 2.0));
+		float lip = exp(-pow(abs((in_by - 0.016) / 0.012), 2.0));
 		float thin = crack * smoothstep(0.11, 0.03, in_by) * smoothstep(0.35, 0.6, lump);
 		vec3 crust_c = crust * (0.62 + 0.55 * lump + 0.4 * (grit - 0.5) + 0.35 * (fine - 0.5) * (1.0 - smoothstep(0.004, 0.012, px)));
 		crust_c *= (1.0 + 0.6 * (ropes - 0.4)) * (1.0 - 0.6 * crack) * (0.85 + 0.5 * pl.y);

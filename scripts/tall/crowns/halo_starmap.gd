@@ -229,7 +229,7 @@ float pulse(float u, float id) {
 	float t = TIME / 5.5;
 	float now = mod(floor(t) * 5.0, 6.0);                          // (not the next one round the ring: the one across it)
 	float at = fract(t) * 1.7 - 0.35;
-	return step(abs(id - now), 0.5) * exp(-pow((u - at) / 0.2, 2.0));
+	return step(abs(id - now), 0.5) * exp(-pow(abs((u - at) / 0.2), 2.0));
 }
 float twinkle(float phase) { return pow(0.5 + 0.5 * sin(TIME * 0.9 - phase * TAU), 4.0); }
 """
@@ -325,9 +325,9 @@ void fragment() {
 			float along = dot(p, way);
 			float off = dot(p, vec2(-way.y, way.x)) - 0.022 - 0.016 * sin(along * 24.0 + 0.6);
 			float wisp = n3(vec3(p * 62.0, 8.0)) * 0.55 + n3(vec3(p * 150.0, 3.0)) * 0.3 + n3(vec3(p * 340.0, 1.0)) * 0.15;
-			float river = exp(-pow(off / 0.027, 2.0)) * smoothstep(0.24, 0.68, wisp + 0.16);
-			float heart = exp(-pow(off / 0.0125, 2.0)) * smoothstep(0.3, 0.7, wisp + 0.1);
-			float lane = exp(-pow((off - 0.004 * sin(along * 70.0)) / 0.0036, 2.0)) * smoothstep(0.35, 0.6, n3(vec3(p * 80.0, 12.0)) + 0.1);
+			float river = exp(-pow(abs(off / 0.027), 2.0)) * smoothstep(0.24, 0.68, wisp + 0.16);
+			float heart = exp(-pow(abs(off / 0.0125), 2.0)) * smoothstep(0.3, 0.7, wisp + 0.1);
+			float lane = exp(-pow(abs((off - 0.004 * sin(along * 70.0)) / 0.0036), 2.0)) * smoothstep(0.35, 0.6, n3(vec3(p * 80.0, 12.0)) + 0.1);
 			c = mix(c, milk * vec3(0.62, 0.6, 0.95), river * 0.72);
 			c = mix(c, mix(milk, warm, 0.8), heart * 0.8);
 			c = mix(c, night, lane * 0.75);

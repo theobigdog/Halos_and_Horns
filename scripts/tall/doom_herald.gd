@@ -1574,7 +1574,7 @@ void fragment() {
 			float burn = 0.86 + 0.06 * vn(v * 6.0, seed * 3.0) - 0.08 * (kind < 0.5 ? 1.0 : 0.0) + 0.14 * hs;
 			float sc = smoothstep(burn - 0.025, burn + 0.04, u) * (hs < 0.55 ? 0.9 : 0.35);
 			col = mix(col, shade_col, smoothstep(0.6, 1.0, u) * 0.3);
-			gold = 0.5 * exp(-pow((u - burn + 0.03) / 0.018, 2.0)) * step(hs, 0.55);
+			gold = 0.5 * exp(-pow(abs((u - burn + 0.03) / 0.018), 2.0)) * step(hs, 0.55);
 			col = mix(col, soot_col * (0.9 + 0.35 * h1(seed * 9.0)), sc);
 		} else {
 			// coverts: gilded round their edges, the greater coverts more
@@ -1982,7 +1982,7 @@ void fragment() {
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.25, 0.24, 0.23), vec3(0.92, 0.93, 0.95), sky);
-	env += vec3(1.0, 0.98, 0.9) * 0.45 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
+	env += vec3(1.0, 0.98, 0.9) * 0.45 * exp(-pow(abs((r.y - 0.08) / 0.07), 2.0));
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;

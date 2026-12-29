@@ -1176,7 +1176,7 @@ void fragment() {
 		if (is(17.0) > 0.5) {
 			float cd = helm_crack(rp);
 			float gap = aa(cd - 0.0013);
-			float halo = exp(-pow(cd / 0.005, 2.0));
+			float halo = exp(-pow(abs(cd / 0.005), 2.0));
 			col = mix(col * (1.0 - 0.55 * halo), vec3(0.015, 0.005, 0.0), gap);
 			emit += ember * (gap * 3.0 + halo * 0.4) * fl;
 			height -= gap * 0.0012;

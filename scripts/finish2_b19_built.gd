@@ -263,10 +263,10 @@ float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
 // (little to reflect out here: a pale sky, a dark horizon, two bright spots in it)
 float room(vec3 r, float blur) {
 	float up = smoothstep(-0.15 - blur, 0.55 + blur, r.y);
-	float hor = exp(-pow((r.y - 0.02) / (0.16 + blur), 2.0));
+	float hor = exp(-pow(abs((r.y - 0.02) / (0.16 + blur)), 2.0));
 	float az = atan(r.x, r.z);
-	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, r.y);
-	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, r.y);
+	float win = exp(-pow(abs((az + 0.75) / (0.16 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, r.y);
+	win += 0.6 * exp(-pow(abs((az - 1.9) / (0.22 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, r.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
 vec3 marble(vec2 q, float sd, float w) {

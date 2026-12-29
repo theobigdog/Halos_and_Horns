@@ -252,7 +252,7 @@ void fragment() {
 		float band = inside(abs(r - 2.24) - 0.2, aa);
 		col = mix(col, cool, band);
 		vec2 fe = vec2(r * f32, r - 2.24);
-		float feather = max(fe.x - 0.075 * sqrt(max(1.0 - pow(fe.y / 0.15, 2.0), 0.0)) * (0.75 - 1.6 * fe.y), abs(fe.y) - 0.15);
+		float feather = max(fe.x - 0.075 * sqrt(max(1.0 - pow(abs(fe.y / 0.15), 2.0), 0.0)) * (0.75 - 1.6 * fe.y), abs(fe.y) - 0.15);
 		g = max(g, inside(feather, aa) * (1.0 - 0.8 * line(fe.x, 0.006, aa)));
 		g = max(g, line(r - 2.04, 0.022, aa));
 		g = max(g, line(r - 2.44, 0.022, aa));
@@ -316,7 +316,7 @@ void fragment() {
 		vec2 w = vec2(0.6675 - abs(p.x), p.y);
 		float frame = max(w.x - 0.17, abs(w.y) - 0.56);
 		g = max(g, line(frame, 0.012, aa));
-		float fea = max(w.x - 0.085 * sqrt(max(1.0 - pow(w.y / 0.44, 2.0), 0.0)) * (0.8 + 0.5 * w.y), abs(w.y) - 0.44);
+		float fea = max(w.x - 0.085 * sqrt(max(1.0 - pow(abs(w.y / 0.44), 2.0), 0.0)) * (0.8 + 0.5 * w.y), abs(w.y) - 0.44);
 		g = max(g, inside(fea, aa));
 		tilt -= vec2(sign(p.x) * clamp(w.x / 0.03, 0.0, 1.0) * 0.55 * inside(fea, aa), 0.0);
 		rough = 0.45;

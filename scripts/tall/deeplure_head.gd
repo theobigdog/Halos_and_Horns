@@ -878,10 +878,10 @@ vec4 eye(vec2 q, float side, inout vec3 emit, out float wet) {
 // and a patch on each temple
 float freck_mask(vec2 p) {
 	float ax = abs(p.x);
-	float cheeks = exp(-pow((p.y + 0.013 - 0.2 * ax) / 0.0125, 2.0)) * (1.0 - smoothstep(0.068, 0.088, ax));
+	float cheeks = exp(-pow(abs((p.y + 0.013 - 0.2 * ax) / 0.0125), 2.0)) * (1.0 - smoothstep(0.068, 0.088, ax));
 	cheeks *= 0.55 + 0.45 * smoothstep(0.0, 0.016, ax);
-	cheeks *= 1.0 - 0.7 * exp(-pow((ax - EYE.x) / 0.02, 2.0) - pow((p.y - EYE.y + 0.012) / 0.006, 2.0));
-	float temples = exp(-pow((ax - 0.094) / 0.012, 2.0) - pow((p.y - 0.034) / 0.022, 2.0));
+	cheeks *= 1.0 - 0.7 * exp(-pow(abs((ax - EYE.x) / 0.02), 2.0) - pow(abs((p.y - EYE.y + 0.012) / 0.006), 2.0));
+	float temples = exp(-pow(abs((ax - 0.094) / 0.012), 2.0) - pow(abs((p.y - 0.034) / 0.022), 2.0));
 	return 0.42 * cheeks + 0.3 * temples;
 }
 
@@ -929,20 +929,20 @@ vec3 face(vec3 base, vec3 p, float lower, inout float rough, inout float spec, i
 	float edge_d = smoothstep(0.04, 0.115, length(vec2(f.x, (f.y + 0.012) * 0.72)));
 	c = mix(c, skin_deep_col, edge_d * 0.62);
 	// a pearly cool light on the high planes: cheekbones, the bridge, the chin, the middle of the forehead
-	float hi = exp(-pow((ax - 0.064) / 0.014, 2.0) - pow((f.y + 0.004) / 0.006, 2.0)) * 0.8
-		+ exp(-pow(f.x / 0.0055, 2.0) - pow((f.y + 0.012) / 0.02, 2.0)) * 0.55
-		+ exp(-pow(f.x / 0.015, 2.0) - pow((f.y - CHIN_Y - 0.003) / 0.009, 2.0)) * 0.45
-		+ exp(-pow(f.x / 0.03, 2.0) - pow((f.y - 0.066) / 0.02, 2.0)) * 0.3;
+	float hi = exp(-pow(abs((ax - 0.064) / 0.014), 2.0) - pow(abs((f.y + 0.004) / 0.006), 2.0)) * 0.8
+		+ exp(-pow(abs(f.x / 0.0055), 2.0) - pow(abs((f.y + 0.012) / 0.02), 2.0)) * 0.55
+		+ exp(-pow(abs(f.x / 0.015), 2.0) - pow(abs((f.y - CHIN_Y - 0.003) / 0.009), 2.0)) * 0.45
+		+ exp(-pow(abs(f.x / 0.03), 2.0) - pow(abs((f.y - 0.066) / 0.02), 2.0)) * 0.3;
 	c = mix(c, skin_light_col, hi * 0.2);
 	// contour: under the cheekbones, beside the nose, round the sockets
-	c *= 1.0 - 0.14 * exp(-pow((ax - 0.072) / 0.02, 2.0) - pow((f.y + 0.03) / 0.014, 2.0));
-	c *= 1.0 - 0.06 * exp(-pow((ax - 0.0078) / 0.0035, 2.0) - pow((f.y + 0.004) / 0.02, 2.0)) * smoothstep(NOSE_Y - 0.002, NOSE_Y + 0.01, f.y);
-	c *= 1.0 - 0.1 * exp(-pow(f.x / 0.0075, 2.0) - pow((f.y - NOSE_Y + 0.0092) / 0.0022, 2.0));
+	c *= 1.0 - 0.14 * exp(-pow(abs((ax - 0.072) / 0.02), 2.0) - pow(abs((f.y + 0.03) / 0.014), 2.0));
+	c *= 1.0 - 0.06 * exp(-pow(abs((ax - 0.0078) / 0.0035), 2.0) - pow(abs((f.y + 0.004) / 0.02), 2.0)) * smoothstep(NOSE_Y - 0.002, NOSE_Y + 0.01, f.y);
+	c *= 1.0 - 0.1 * exp(-pow(abs(f.x / 0.0075), 2.0) - pow(abs((f.y - NOSE_Y + 0.0092) / 0.0022), 2.0));
 	// the nostrils: barely there (the shared nose has its own wings)
 	c *= 1.0 - 0.18 * exp(-pow(length((vec2(ax, f.y) - vec2(0.0058, NOSE_Y - 0.0064)) / vec2(0.0022, 0.001)), 2.0));
 	// the temples' scales, shimmering teal to violet as they turn
-	float sm = exp(-pow((abs(fa.x) - 0.096) / 0.016, 2.0) - pow((fa.y - 0.026) / 0.027, 2.0))
-		+ 0.7 * exp(-pow((abs(fa.x) - 0.086) / 0.011, 2.0) - pow((fa.y + 0.004) / 0.012, 2.0));
+	float sm = exp(-pow(abs((abs(fa.x) - 0.096) / 0.016), 2.0) - pow(abs((fa.y - 0.026) / 0.027), 2.0))
+		+ 0.7 * exp(-pow(abs((abs(fa.x) - 0.086) / 0.011), 2.0) - pow(abs((fa.y + 0.004) / 0.012), 2.0));
 	sm = smoothstep(0.0, 1.5, sm) * smoothstep(0.02, 0.06, q3.z);
 	vec2 sc = scales(fa);
 	if (sm > 0.01) {
@@ -965,14 +965,14 @@ vec3 face(vec3 base, vec3 p, float lower, inout float rough, inout float spec, i
 	// thin high brows, feathered, three tiny glowing dots along each tail
 	vec2 bq = vec2(ax - EYE.x - 0.004, f.y - EYE.y - 0.03);
 	float bt = bq.x / 0.029;
-	float by = bq.y - 0.0062 * (1.0 - pow((bt - 0.2) / 1.2, 2.0)) + 0.002 * bt;
+	float by = bq.y - 0.0062 * (1.0 - pow(abs((bt - 0.2) / 1.2), 2.0)) + 0.002 * bt;
 	float bw = mix(0.0019, 0.0006, smoothstep(-0.9, 1.0, bt));
 	float brow = band(by, bw) * smoothstep(-1.05, -0.8, bt) * (1.0 - smoothstep(0.75, 0.95, bt));
 	brow *= 0.75 + 0.25 * n3(vec3(f.x * 3000.0, f.y * 900.0, 1.0));
 	c = mix(c, brows_col, clamp(brow, 0.0, 1.0) * 0.85);
 	for (int k = 0; k < 3; k++) {
 		float tk = 0.78 + 0.14 * float(k);
-		vec2 dp = vec2(tk * 0.029, 0.0062 * (1.0 - pow((tk - 0.2) / 1.2, 2.0)) - 0.002 * tk);
+		vec2 dp = vec2(tk * 0.029, 0.0062 * (1.0 - pow(abs((tk - 0.2) / 1.2), 2.0)) - 0.002 * tk);
 		float dd = length(bq - dp);
 		float pul = 0.6 + 0.4 * sin(TIME * 0.5 + float(k) * 1.9 + side * 0.7);
 		emit += glow_col * (inside(dd - 0.0006) * 0.9 + exp(-pow(dd / 0.0018, 2.0)) * 0.25) * pul;
@@ -990,14 +990,14 @@ vec3 face(vec3 base, vec3 p, float lower, inout float rough, inout float spec, i
 	emit += freckle_col * (fd * 1.1 + halo * 0.18);
 	// the lips: dark plum, small and full, a gloss on the lower one; the line between them is the shell's split
 	float mx = f.x / MW;
-	float top = MOUTH_Y + 0.0058 * pow(max(1.0 - mx * mx, 0.0), 0.5) - 0.0013 * exp(-pow(f.x / 0.003, 2.0));
-	float bot = MOUTH_Y - 0.0072 * pow(max(1.0 - pow(f.x / (MW * 0.95), 2.0), 0.0), 0.6);
+	float top = MOUTH_Y + 0.0058 * pow(max(1.0 - mx * mx, 0.0), 0.5) - 0.0013 * exp(-pow(abs(f.x / 0.003), 2.0));
+	float bot = MOUTH_Y - 0.0072 * pow(max(1.0 - pow(abs(f.x / (MW * 0.95)), 2.0), 0.0), 0.6);
 	float lip = (lower > 0.5 ? inside(bot - f.y) : inside(f.y - top)) * (1.0 - smoothstep(0.96, 1.04, abs(mx)));
 	lip *= step(MOUTH_Y - 0.012, f.y) * step(f.y, MOUTH_Y + 0.012);
 	vec3 lc = mix(lips_col, lips_dark_col, smoothstep(0.0032, 0.0, abs(f.y - MOUTH_Y)) * 0.5 + smoothstep(0.55, 1.0, abs(mx)) * 0.35);
 	lc *= lower > 0.5 ? 1.08 : 0.88;
 	c = mix(c, lc, lip);
-	float gloss = exp(-pow((f.x + 0.002) / 0.0045, 2.0) - pow((f.y - MOUTH_Y + 0.0042) / 0.0014, 2.0)) * step(0.5, lower);
+	float gloss = exp(-pow(abs((f.x + 0.002) / 0.0045), 2.0) - pow(abs((f.y - MOUTH_Y + 0.0042) / 0.0014), 2.0)) * step(0.5, lower);
 	c = mix(c, vec3(0.95, 0.85, 1.0), gloss * 0.3);
 	if (lip > 0.5) { rough = 0.28; spec = 0.6; }
 	// the line, and the corners tucked up a touch (a faint knowing smile)
@@ -1073,7 +1073,7 @@ void fragment() {
 		// the throat: near black, plum low down, a faint glow deep in it
 		float y = (rp.y - DC.y) / FS;
 		c = mix(throat_col, lips_dark_col * 0.9, smoothstep(MOUTH_Y - 0.004, MOUTH_Y - 0.014, y) * 0.7);
-		emit += glow_col * 0.05 * exp(-pow(rp.x / 0.006, 2.0) - pow((y - MOUTH_Y + 0.002) / 0.005, 2.0));
+		emit += glow_col * 0.05 * exp(-pow(abs(rp.x / 0.006), 2.0) - pow(abs((y - MOUTH_Y + 0.002) / 0.005), 2.0));
 		rough = 0.95;
 		spec = 0.05;
 		rim = 0.0;
@@ -1092,7 +1092,7 @@ void fragment() {
 		float an = UV.x;
 		float rho = UV.y;
 		float ray = 0.0;
-		for (int k = 0; k < 4; k++) { ray = max(ray, exp(-pow((an - RAYS[k]) / 0.022, 2.0))); }
+		for (int k = 0; k < 4; k++) { ray = max(ray, exp(-pow(abs((an - RAYS[k]) / 0.022), 2.0))); }
 		vec3 mem = mix(skin_col, fin_col, smoothstep(0.05, 0.45, rho));
 		mem = mix(mem, skin_deep_col, 0.3 * (1.0 - ray) * smoothstep(0.3, 0.9, rho));
 		mem *= 0.9 + 0.12 * sin(an * 120.0 + rho * 6.0);
@@ -1115,7 +1115,7 @@ void fragment() {
 		float az = atan(abs(q.x), q.z);
 		float root = smoothstep(0.0, 0.035, q.y - hairline(az));
 		vec3 hc = mix(hair_dark_col, hair_col, 0.3 + 0.5 * root) * groove * tone * (0.93 + 0.1 * fine);
-		hc *= 1.0 - 0.35 * exp(-pow(q.x / 0.006, 2.0)) * smoothstep(0.0, 0.06, q.z);
+		hc *= 1.0 - 0.35 * exp(-pow(abs(q.x / 0.006), 2.0)) * smoothstep(0.0, 0.06, q.z);
 		float sh = smoothstep(0.25, 0.6, vn.y) * (1.0 - smoothstep(0.7, 0.95, vn.y));
 		float ir = 0.5 + 0.5 * sin(vn.x * 5.0 + rp.y * 40.0 + TIME * 0.3);
 		hc = mix(hc, hair_light_col * mix(vec3(0.7, 0.85, 1.0), vec3(0.85, 0.75, 1.0), ir), sh * (0.2 + 0.25 * fine));
@@ -1134,14 +1134,14 @@ void fragment() {
 		float len = vcol.g;
 		vec3 hc = mix(mix(hair_dark_col, hair_col, 0.45), hair_col, smoothstep(0.0, 0.3, t));
 		hc = mix(hc, mix(hair_col, hair_tip_col, 0.75), smoothstep(0.45, 1.0, t));
-		float rib = exp(-pow(v / 0.09, 2.0));
+		float rib = exp(-pow(abs(v / 0.09), 2.0));
 		float rays = 0.5 + 0.5 * sin(t * len * 300.0 - abs(v) * 10.0 + seed * 20.0);
 		hc *= 0.82 + 0.24 * rays * (1.0 - rib);
 		hc = mix(hc, hair_light_col, rib * 0.22);
 		float edge = smoothstep(0.55, 1.0, abs(v));
 		hc = mix(hc, hair_tip_col, edge * 0.25 * smoothstep(0.1, 0.6, t));
 		if (!FRONT_FACING) { hc *= 0.8; }
-		float sh = pow(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz))), 2.0);
+		float sh = pow(abs(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz)))), 2.0);
 		hc = mix(hc, hair_light_col, sh * 0.25);
 		alpha = mix(1.0, 0.3, smoothstep(0.45, 1.0, t)) * (1.0 - 0.3 * edge * smoothstep(0.2, 0.7, t));
 		emit += hair_tip_col * (0.03 + 0.28 * smoothstep(0.5, 1.0, t)) * (0.7 + 0.3 * edge);

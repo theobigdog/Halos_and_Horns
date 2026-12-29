@@ -104,7 +104,7 @@ float studio(vec3 r, float sweep) {
 	vec3 k = normalize(KEY);
 	float up = -r.y;
 	float l = 0.34 + 0.36 * smoothstep(-0.5, 0.8, up) - 0.14 * r.x;
-	l -= 0.2 * exp(-pow((r.y - 0.08) / 0.16, 2.0));                 // the horizon's dark band
+	l -= 0.2 * exp(-pow(abs((r.y - 0.08) / 0.16), 2.0));                 // the horizon's dark band
 	l += 0.85 * pow(max(dot(r, k), 0.0), 18.0);                       // the key light
 	l += 0.3 * pow(max(dot(r, normalize(vec3(0.7, -0.45, 0.55))), 0.0), 8.0);
 	vec3 s = normalize(vec3(cos(sweep) * 0.9, -0.25 + 0.2 * sin(sweep * 0.7), 0.42));

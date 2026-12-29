@@ -409,7 +409,7 @@ void fragment() {
 			float v = abs(fract(UV.x * 2.0) - 0.5) * 2.0 / 0.62;           // 0 along the middle of its front and its back, past 1 on its edges
 			float n = t * 11.0 - v * 0.9;
 			float f = fract(n);
-			float leaf = sqrt(max(1.0 - pow(2.0 * f - 1.0, 2.0), 0.0)) * smoothstep(1.05, 0.8, v) * smoothstep(0.0, 0.13, v);
+			float leaf = sqrt(max(1.0 - pow(abs(2.0 * f - 1.0), 2.0), 0.0)) * smoothstep(1.05, 0.8, v) * smoothstep(0.0, 0.13, v);
 			float on = step(t, 0.78) * step(0.16, t);
 			float disc = length(vec2(t * 3.1, v * 0.9));
 			float ed = et * 3.1;

@@ -336,7 +336,7 @@ void fragment() {
 		float s = abs(along) / 0.0062;
 		float v = abs(g) / 0.2;
 		float f = fract(s + v * 0.75);
-		float leaf = sqrt(max(1.0 - pow(2.0 * f - 1.0, 2.0), 0.0)) * smoothstep(1.0, 0.75, v) * smoothstep(0.02, 0.12, v);
+		float leaf = sqrt(max(1.0 - pow(abs(2.0 * f - 1.0), 2.0), 0.0)) * smoothstep(1.0, 0.75, v) * smoothstep(0.02, 0.12, v);
 		float on = step(v, 1.12) * step(0.0125, abs(along));
 		float far = clamp(1.6 - ex / 0.0016, 0.0, 1.0);
 		h = on * leaf * 0.0007 * far;
@@ -350,7 +350,7 @@ void fragment() {
 		float far = clamp(1.5 - fwidth(tw) * 2.0, 0.0, 1.0);
 		float c1 = 0.5 + 0.5 * cos(tw * TAU);
 		h = c1 * 0.0006 * far;
-		gr = pow(1.0 - c1, 2.0) * 0.7 * far + 0.15 * (1.0 - far);
+		gr = pow(abs(1.0 - c1), 2.0) * 0.7 * far + 0.15 * (1.0 - far);
 	} else if (pt < 2.5) {
 		// the bands: two lines at each edge and a row of lozenges between
 		float s = UV2.x;
@@ -393,7 +393,7 @@ void fragment() {
 	float slide;
 	if (pt > 2.5) {
 		float s = fract(TIME * (0.07 + 0.04 * own) + own) * 0.3 - 0.06;
-		slide = exp(-pow((-y - x * 0.5 - s) / 0.0085, 2.0));
+		slide = exp(-pow(abs((-y - x * 0.5 - s) / 0.0085), 2.0));
 	} else {
 		float d = abs(fract(UV.x * 2.0 - TIME * 0.045) - 0.5);
 		slide = pt > 1.5 ? 0.0 : exp(-pow(d / 0.045, 2.0));

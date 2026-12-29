@@ -553,7 +553,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL && bow > 0.5) {
 		float ang = degrees(acos(clamp(dot(VIEW, LIGHT), -1.0, 1.0)));
 		vec3 peak = vec3(42.0, 41.1, 40.3);
-		vec3 b = exp(-pow((vec3(ang) - peak) / 0.9, vec3(2.0)));
+		vec3 b = exp(-pow(abs((vec3(ang) - peak) / 0.9), vec3(2.0)));
 		DIFFUSE_LIGHT += b * LIGHT_COLOR * ATTENUATION * ALPHA * 0.9;
 	}
 }

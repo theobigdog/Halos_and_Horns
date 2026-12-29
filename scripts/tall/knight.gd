@@ -1585,7 +1585,7 @@ void fragment() {
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.3, 0.28, 0.26), vec3(0.95, 0.97, 1.0), sky);
-	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
+	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow(abs((r.y - 0.08) / 0.07), 2.0));
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;

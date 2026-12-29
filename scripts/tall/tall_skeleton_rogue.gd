@@ -1606,7 +1606,7 @@ void fragment() {
 			float hole = 1.0 - smoothstep(jag - 0.0012, jag + 0.0012, kd);
 			col = mix(col, col * 0.25, (1.0 - smoothstep(jag, jag * 2.2, kd)) * 0.8);
 			col = mix(col, vec3(0.01, 0.006, 0.006), hole);
-			emit += ember * exp(-pow((kd - jag) / 0.0016, 2.0)) * (1.4 + 0.4 * sin(TIME * 3.1 + kd * 700.0));
+			emit += ember * exp(-pow(abs((kd - jag) / 0.0016), 2.0)) * (1.4 + 0.4 * sin(TIME * 3.1 + kd * 700.0));
 		}
 	} else if (part < 1.5) {
 		// the hood's rolled trim: dark leather, sewn on with ember thread (the stitches on its outer side)

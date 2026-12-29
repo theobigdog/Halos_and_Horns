@@ -1137,7 +1137,7 @@ void fragment() {
 	vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071;
 	float ray8 = (exp(-abs(q.y) / 0.025) * (1.0 - smoothstep(0.1, 0.55, abs(q.x))) + exp(-abs(q.x) / 0.025) * (1.0 - smoothstep(0.1, 0.55, abs(q.y)))) * 0.6;
 	float core = exp(-r * r / 0.012) * 2.2 + exp(-r * r / 0.06) * 0.5;
-	float rim = exp(-pow((r - 0.3) / 0.05, 2.0)) * 0.25 * (1.0 - smoothstep(0.6, 1.0, r));
+	float rim = exp(-pow(abs((r - 0.3) / 0.05), 2.0)) * 0.25 * (1.0 - smoothstep(0.6, 1.0, r));
 	vec3 c = vec3(1.0, 0.98, 0.94) * (ray4 + ray8 + core) * beat + hue(fract(ang / 6.2832 + TIME * 0.1)) * rim;
 	c *= 1.0 - smoothstep(0.85, 1.0, r);
 	vec3 lit = pow(max(c, vec3(0.0)), vec3(2.2)) * 1.4;
@@ -1549,7 +1549,7 @@ void fragment() {
 	// now and then a glint runs out along a flight feather to its tip
 	float tick = floor(TIME * 0.6 + seed * 13.0);
 	float run = fract(TIME * 0.6 + seed * 13.0);
-	float spark = step(0.86, h3(vec3(seed * 71.0, tick, 3.0))) * exp(-pow((u - run) / 0.05, 2.0)) * (kind < 1.5 ? 1.0 : 0.0) * (1.0 - smoothstep(0.1, 0.4, av));
+	float spark = step(0.86, h3(vec3(seed * 71.0, tick, 3.0))) * exp(-pow(abs((u - run) / 0.05), 2.0)) * (kind < 1.5 ? 1.0 : 0.0) * (1.0 - smoothstep(0.1, 0.4, av));
 	vec3 lin = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ALBEDO = lin;
 	ROUGHNESS = 0.55;

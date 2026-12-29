@@ -1621,7 +1621,7 @@ void fragment() {
 	float gum = (mine && skull) ? vc.b : 0.0;
 	if (mine && part < 0.5) {
 		// the jaw's bone edge along its teeth
-		gum = exp(-pow((q.y - 2.0015) / 0.0035, 2.0)) * smoothstep(0.02, 0.06, q.z);
+		gum = exp(-pow(abs((q.y - 2.0015) / 0.0035), 2.0)) * smoothstep(0.02, 0.06, q.z);
 	}
 	vec3 grime = seen0 * vec3(0.5, 0.42, 0.32);
 	if (part < 1.5 || skull) {
@@ -1679,7 +1679,7 @@ void fragment() {
 			float cd = crack_d(q);
 			// (its coverage: a hair-thin line far off glows faint, not a blur the width of a pixel)
 			float gap = aa(cd - 0.0014) * clamp(0.0014 / max(fwidth(cd), 1e-5), 0.0, 1.0);
-			float halo = exp(-pow(cd / 0.0045, 2.0));
+			float halo = exp(-pow(abs(cd / 0.0045), 2.0));
 			col = mix(col * (1.0 - 0.35 * halo), col * 0.1, gap);
 			float fl = 0.85 + 0.15 * sin(TIME * 2.6 + q.y * 90.0);
 			emit += eye_lin * (gap * 2.4 + halo * 0.3) * crack * fl;
@@ -1702,7 +1702,7 @@ void fragment() {
 		c = mix(c, c * vec3(0.9, 0.79, 0.56), smoothstep(0.85, 0.52, hh) * 0.85);
 		float root = smoothstep(0.505, 0.47, hh);
 		c = mix(c, ivory * vec3(0.62, 0.47, 0.29), root);
-		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow((hh - 0.5) / 0.03, 2.0)) * 0.6);
+		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow(abs((hh - 0.5) / 0.03), 2.0)) * 0.6);
 		c = mix(c, vec3(0.8, 0.83, 0.84), smoothstep(0.9, 1.0, hh) * 0.3);
 		float craze = smoothstep(0.88, 0.96, n3(vec3(q.x * 900.0, q.y * 70.0, q.z * 900.0)));
 		c *= 1.0 - 0.22 * craze * near;

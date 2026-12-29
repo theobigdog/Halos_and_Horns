@@ -117,7 +117,7 @@ const FRAGMENT := """
 			// the flame inside: a small teardrop flickering slowly (its height breathing, under 1 Hz)
 			float fh = 0.13 + 0.025 * sin(tm * 2.3 + rnd * 17.0);
 			vec2 fq = vec2(q.x * (1.0 + 0.6 * max(q.y + 0.2, 0.0) / fh), q.y + 0.2);
-			float flame = exp(-(fq.x * fq.x * 70.0 + pow(max(fq.y, -fq.y * 2.2) / fh, 2.0) * 1.2));
+			float flame = exp(-(fq.x * fq.x * 70.0 + pow(abs(max(fq.y, -fq.y * 2.2) / fh), 2.0) * 1.2));
 			float lightin = exp(-dot(q - vec2(0.0, -0.18), q - vec2(0.0, -0.18)) * 6.0);
 			float soot = smoothstep(-0.12, 0.0, glass) * 0.5;                        // (darker into each pane's corners)
 			vec3 paneCol = mix(lin(vec3(0.33, 0.72, 0.55)) * 0.9, lin(vec3(0.72, 1.0, 0.86)) * 1.5, lightin) * (1.0 - soot);

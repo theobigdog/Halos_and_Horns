@@ -301,7 +301,7 @@ void fragment() {
 	float rr = length(out_) * (1.0 + 0.22 * (n3(vec3(normalize(out_ + 1e-5) * 2.2, 2.0)) - 0.5));
 	float size = stem > 0.5 ? 0.031 : 0.016;
 	float scar = (1.0 - smoothstep(size * 0.80, size, rr)) * smoothstep(0.55, 0.75, end);
-	float lip = exp(-pow((rr - size * 1.2) / (size * 0.30), 2.0)) * smoothstep(0.55, 0.75, end);
+	float lip = exp(-pow(abs((rr - size * 1.2) / (size * 0.30)), 2.0)) * smoothstep(0.55, 0.75, end);
 	vec3 cork = mix(ink(vec3(0.560, 0.500, 0.300)), ink(vec3(0.360, 0.300, 0.160)), n3(lp * 130.0));
 	col = mix(col, cork, scar * (stem > 0.5 ? 0.92 : 0.8));
 	col = mix(col, deep, lip * 0.22);

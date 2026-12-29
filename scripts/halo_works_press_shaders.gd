@@ -34,10 +34,10 @@ float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
 // a bright hall for metal to show: light above, a dark horizon, two windows
 float room(vec3 rv, float blur) {
 	float up = smoothstep(-0.15 - blur, 0.55 + blur, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / (0.16 + blur), 2.0));
+	float hor = exp(-pow(abs((rv.y - 0.02) / (0.16 + blur)), 2.0));
 	float az = atan(rv.x, rv.z);
-	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
-	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	float win = exp(-pow(abs((az + 0.75) / (0.16 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	win += 0.6 * exp(-pow(abs((az - 1.9) / (0.22 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
 // stoved paint on steel (al: 1 the face, 0 an edge, where it has chipped)

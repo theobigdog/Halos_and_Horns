@@ -1559,7 +1559,7 @@ void fragment() {
 		float r = abs(UV.y);
 		float fold = sin(a);
 		// (a fine crease where each loop turns into the next, the loops themselves round: light on their crowns)
-		float deep = pow(1.0 - abs(fold), 4.0) * smoothstep(0.05, 0.7, r);
+		float deep = pow(abs(1.0 - abs(fold)), 4.0) * smoothstep(0.05, 0.7, r);
 		c = robe_col * mix(0.92, 1.03, sqrt(abs(fold)));
 		c = mix(c, robe_shade_col, 0.4 * deep + 0.1 * (1.0 - r));
 		if (UV.y < 0.0) { c = mix(c, robe_shade_col, 0.25); }

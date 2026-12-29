@@ -343,7 +343,7 @@ void fragment() {
 	vec2 dr = vec2(cos(an), sin(an));
 	float len = 0.72 + 0.4 * h1;
 	q = vec2(dot(q, dr) + len * 0.46, dot(q, vec2(-dr.y, dr.x)));
-	q.y += 0.12 * len * pow(q.x / len, 2.0) * (h1 > 0.5 ? 1.0 : -1.0);
+	q.y += 0.12 * len * pow(abs(q.x / len), 2.0) * (h1 > 0.5 ? 1.0 : -1.0);
 	float ink = h3(vec3(id, 9.0)) > 0.36 ? fern(q, len, w) : broad(q, len * 0.78, w);
 	ink *= (0.42 + 0.5 * smoothstep(0.3, 0.6, fb(vec3(p * 13.0, 3.0)))) * COLOR.a;
 	col = mix(col, vec3(0.33, 0.185, 0.115) * (0.85 + 0.3 * grain), clamp(ink, 0.0, 1.0));

@@ -211,7 +211,7 @@ void fragment() {
 		float row = floor(q.y);
 		float fx = fract(q.x * 0.5 + 0.5 * mod(row, 2.0));
 		float over = sin(fx * 6.28318);
-		float round_ = sqrt(max(1.0 - pow((fract(q.y) - 0.5) * 2.0, 2.0), 0.0));
+		float round_ = sqrt(max(1.0 - pow(abs((fract(q.y) - 0.5) * 2.0), 2.0), 0.0));
 		float k = seen(1.0 / max(UV2.x, 0.004), w);
 		float strand = 0.5 + 0.5 * n3(vec3(q.x * 2.0, UV.y * 1600.0, sd + row));
 		float e = round_ * (0.58 + 0.42 * over);
@@ -221,7 +221,7 @@ void fragment() {
 		spec = 0.35;
 	} else if (kind < 10.5) {                                 // yarn: strands twisted round each other
 		float tw = fract(UV.y / max(UV2.x, 0.004) + UV.x / max(UV2.x, 0.004) * 0.9);
-		float r = sqrt(max(1.0 - pow(tw * 2.0 - 1.0, 2.0), 0.0));
+		float r = sqrt(max(1.0 - pow(abs(tw * 2.0 - 1.0), 2.0), 0.0));
 		float k = seen(1.0 / max(UV2.x, 0.004), w);
 		col *= mix(0.80, 0.42 + 0.66 * r, k) * (0.90 + 0.18 * big);
 		h = 0.0016 * r * k;
@@ -245,7 +245,7 @@ void fragment() {
 		vec3 rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz);
 		float blur = 0.5 - 0.35 * al;
 		float sky = smoothstep(-0.10 - blur, 0.50 + blur, rv.y);
-		float hor = exp(-pow((rv.y - 0.02) / (0.14 + blur * 0.6), 2.0));
+		float hor = exp(-pow(abs((rv.y - 0.02) / (0.14 + blur * 0.6)), 2.0));
 		float lit = 0.34 + 0.74 * sky - 0.24 * hor + 0.35 * al * smoothstep(0.55, 0.85, sin(atan(rv.x, rv.z) * 2.0 + 0.6)) * smoothstep(0.0, 0.4, rv.y);
 		col *= lit * (0.94 + 0.10 * big);
 		col += fres * 0.20 * al;

@@ -505,7 +505,7 @@ void fragment() {
 			float m = x - 0.1440;
 			gr = max(cut(abs(m) - 0.0066, 0.00028, ex), cut(x - 0.1522, 0.0002, ex));
 			float s = sin(u * TAU * 48.0) * 0.0046;
-			float sl = 1.0 / sqrt(1.0 + pow(cos(u * TAU * 48.0) * 0.0046 * 48.0 / 0.144, 2.0));
+			float sl = 1.0 / sqrt(1.0 + pow(abs(cos(u * TAU * 48.0) * 0.0046 * 48.0 / 0.144), 2.0));
 			gr = max(gr, max(cut((m - s) * sl, 0.0005, px), cut((m + s) * sl, 0.0005, px)) * step(abs(m), 0.006) * clamp(1.75 - px / 0.0007, 0.35, 1.0));
 			gr = max(gr, cut(marks(u, 120.0, 0.153), 0.00035, eu) * step(0.1522, x));
 			gr = max(gr, cut(marks(u, 24.0, 0.153), 0.0007, eu) * step(0.1522, x));
@@ -611,7 +611,7 @@ void fragment() {
 			float n = 12.0;
 			float p = abs(fract(a * n) - 0.5) * 2.0;
 			float q = (x - 0.008) / 0.019;
-			float petal = p - sqrt(max(1.0 - pow(q * 2.0 - 1.0, 2.0), 0.0)) * 0.86;
+			float petal = p - sqrt(max(1.0 - pow(abs(q * 2.0 - 1.0), 2.0), 0.0)) * 0.86;
 			gr = cut(petal * x * PI / n, 0.0004, px) * step(0.0, q) * step(q, 1.0);
 			gr = max(gr, max(cut(x - 0.0075, 0.0003, px), cut(x - 0.0278, 0.0003, px)));
 			edge = 0.4 * smoothstep(0.0, -0.3, petal) * step(0.0, q) * step(q, 1.0);

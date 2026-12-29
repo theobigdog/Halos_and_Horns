@@ -1392,7 +1392,7 @@ void fragment() {
 			if (dd < 1.6) {
 				dd *= 1.0 + 0.3 * (n3(rp * 140.0 + vec3(float(i) * 7.0)) - 0.5);
 				float ins = 1.0 - smoothstep(0.62, 0.8, dd);
-				float rim = exp(-pow((dd - 0.86) / 0.2, 2.0));
+				float rim = exp(-pow(abs((dd - 0.86) / 0.2), 2.0));
 				c = mix(c, rot_col * 0.7, rim * 0.85);
 				float fl = n3(rp * 180.0 + vec3(0.0, -TIME * 0.6, float(i)));
 				vec3 fire = mix(ember_col, ember_hot_col, smoothstep(0.45, 0.85, fl));
@@ -1405,7 +1405,7 @@ void fragment() {
 		{
 			float dd = length(rp - KNEE) / 0.036;
 			dd *= 1.0 + 0.28 * (n3(rp * 120.0) - 0.5);
-			float rim = exp(-pow((dd - 0.92) / 0.16, 2.0));
+			float rim = exp(-pow(abs((dd - 0.92) / 0.16), 2.0));
 			c = mix(c, rot_col * 0.75, rim * 0.85);
 		}
 		// the hole in his chest: a ragged edge, the skin peeling back round it, dark inside, embers deep down
@@ -1414,7 +1414,7 @@ void fragment() {
 			float dep = smoothstep(1.0, 0.62, cr);
 			float lip = smoothstep(1.1, 1.0, cr) * smoothstep(0.92, 0.99, cr);
 			c = mix(c, skin_light_col * 0.85, lip * 0.45);
-			float rim = exp(-pow((cr - 0.96) / 0.03, 2.0));
+			float rim = exp(-pow(abs((cr - 0.96) / 0.03), 2.0));
 			c = mix(c, rot_col * 0.6, rim * 0.9);
 			float inn = 1.0 - smoothstep(0.9, 0.97, cr);
 			vec3 wall = mix(rot_col * 0.75, cavity_col, smoothstep(0.15, 0.7, dep));
@@ -1531,7 +1531,7 @@ void fragment() {
 		c = mix(c, c * vec3(0.9, 0.79, 0.56), smoothstep(0.85, 0.52, hh) * 0.85);
 		float root = smoothstep(0.505, 0.47, hh);
 		c = mix(c, ivory * vec3(0.62, 0.47, 0.29), root);
-		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow((hh - 0.5) / 0.03, 2.0)) * 0.6);
+		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow(abs((hh - 0.5) / 0.03), 2.0)) * 0.6);
 		c = mix(c, vec3(0.8, 0.83, 0.84), smoothstep(0.9, 1.0, hh) * 0.3);
 		if (vc.a > 0.5) {
 			float cav = smoothstep(0.58, 0.68, n3(rp * 260.0 + vec3(seed))) * smoothstep(0.62, 0.85, hh);

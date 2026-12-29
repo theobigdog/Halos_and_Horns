@@ -685,7 +685,7 @@ void fragment() {
 		colr = tint * (0.84 + 0.32 * cloud(q * 2.2 + rnd * 9.0 + 3.0));
 	} else if (sh == 5) {
 		vec2 q = vec2(abs(d.x), d.y + 0.1) * 2.6;
-		float hrt = q.x * q.x + pow(q.y - sqrt(q.x) * 0.75, 2.0);
+		float hrt = q.x * q.x + pow(abs(q.y - sqrt(q.x) * 0.75), 2.0);
 		a = 1.0 - smoothstep(0.86, 1.0, hrt);
 		colr = tint * (1.0 - 0.28 * smoothstep(0.2, 1.0, hrt));
 		colr = mix(colr, tint2, 0.8 * exp(-dot(d - vec2(-0.13, 0.12), d - vec2(-0.13, 0.12)) * 190.0));
@@ -702,7 +702,7 @@ void fragment() {
 		colr = mix(colr, tint3, clamp(glint, 0.0, 1.0));
 	} else if (sh == 7) {
 		// bright and wide at the head (uv.x = 1), thinning and fading down the tail
-		a = (1.0 - smoothstep(0.0, 0.5 * (0.2 + 0.8 * uv.x), abs(d.y))) * pow(uv.x, 2.0) * (1.0 - smoothstep(0.94, 1.0, uv.x));
+		a = (1.0 - smoothstep(0.0, 0.5 * (0.2 + 0.8 * uv.x), abs(d.y))) * pow(abs(uv.x), 2.0) * (1.0 - smoothstep(0.94, 1.0, uv.x));
 	} else if (sh == 8) {
 		// A leaf, one of two kinds: a toothed oval one with a midrib and side veins, or a five-lobed maple.
 		// Its second colour blotches in from the edges; a stalk at the bottom.
@@ -746,8 +746,8 @@ void fragment() {
 		// mouth that opens and shuts, fading away toward the hem.
 		vec2 q = d;
 		q.x += 0.03 * sin(tm * 1.7 + q.y * 7.0 + rnd * 30.0) * (0.4 - q.y);
-		float halfw = q.y > 0.13 ? 0.21 * sqrt(max(0.0, 1.0 - pow((q.y - 0.13) / 0.29, 2.0))) : 0.21 + (0.13 - q.y) * 0.16;
-		halfw += 0.07 * exp(-pow((q.y - 0.0) / 0.055, 2.0));
+		float halfw = q.y > 0.13 ? 0.21 * sqrt(max(0.0, 1.0 - pow(abs((q.y - 0.13) / 0.29), 2.0))) : 0.21 + (0.13 - q.y) * 0.16;
+		halfw += 0.07 * exp(-pow(abs((q.y - 0.0) / 0.055), 2.0));
 		float hem = -0.37 + 0.04 * sin(q.x * 30.0 + tm * 3.0 + rnd * 20.0);
 		float body = smoothstep(0.0, 0.022, halfw - abs(q.x)) * smoothstep(0.0, 0.02, q.y - hem);
 		float holes = max(max(ell(q - vec2(-0.085, 0.22), vec2(0.042, 0.06)), ell(q - vec2(0.085, 0.22), vec2(0.042, 0.06))),

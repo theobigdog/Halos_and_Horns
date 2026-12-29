@@ -1285,7 +1285,7 @@ void fragment() {
 	} else if (part < 3.5) {
 		// gems: a deep glow from inside, brighter facing you
 		float fr = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		c = mix(vc.rgb * 0.4, gem_hot_col, pow(fr, 4.0) * 0.6);
+		c = mix(vc.rgb * 0.4, gem_hot_col, pow(abs(fr), 4.0) * 0.6);
 		emit = lin(mix(gem_col, gem_hot_col, pow(max(fr, 0.0), 3.0))) * (1.1 + 0.15 * sin(TIME * 1.9 + rp.x * 20.0));
 		rough = 0.12;
 		spec = 0.8;
@@ -1368,7 +1368,7 @@ void fragment() {
 # The face's lines, per pixel (the same as upper_lip(), lower_lip(), _eye_q(), nose_d()).
 const FACE := """
 float upper_lip(float ax) {
-	if (ax < MW) { return GUM_Y + 0.008 + 0.009 * pow(ax / MW, 2.0); }
+	if (ax < MW) { return GUM_Y + 0.008 + 0.009 * pow(abs(ax / MW), 2.0); }
 	return mix(GUM_Y + 0.017, CORNER.y, pow(clamp((ax - MW) / (CORNER.x - MW), 0.0, 1.0), 0.8));
 }
 float lower_lip(float ax) { return LIP_Y + (CORNER.y - LIP_Y) * pow(max(min(ax / CORNER.x, 1.0), 0.0), 2.6); }

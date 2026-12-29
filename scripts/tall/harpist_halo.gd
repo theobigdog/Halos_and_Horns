@@ -119,7 +119,7 @@ void vertex() {
 void fragment() {
 	// the player's hand runs across them and back in about nine seconds; each string glows and fades as it passes
 	float hand = 0.5 + 0.55 * sin(TIME * 0.7);
-	float near = exp(-pow((which + 0.045 - hand) / 0.17, 2.0));
+	float near = exp(-pow(abs((which + 0.045 - hand) / 0.17), 2.0));
 	// (held to the string: read off its end, seen edge on, the color went below zero, and pow() of that is no number)
 	float mid = 1.0 - 0.35 * pow(abs(clamp(UV.y, 0.0, 1.0) * 2.0 - 1.0), 2.0);
 	vec3 c = mix(light_col, teal_col, 0.25 + 0.5 * near * mid);

@@ -281,7 +281,7 @@ vec3 carve(vec2 uv) {
 	float slope = -bow * PI / 0.0564 * cos(PI * x);
 	float dy = (p.y - ys) / sqrt(1.0 + slope * slope);
 	float best = abs(dy) - 0.0025;
-	float h = 0.75 * sqrt(max(1.0 - pow(dy / 0.0029, 2.0), 0.0)) + 0.1;
+	float h = 0.75 * sqrt(max(1.0 - pow(abs(dy / 0.0029), 2.0), 0.0)) + 0.1;
 	float kind = 1.0;
 	if (odd < 0.5) {
 		// a cloud: four curls and a long wisp under them
@@ -427,7 +427,7 @@ void fragment() {
 			float ex = length(vec2(fwidth(x), fwidth(arc))) * 0.8;
 			// two lines plaited round it, with a bead in every eye between them
 			float amp = 0.0042;
-			float steep = 1.0 / sqrt(1.0 + pow(amp * cos(wv) * 12.0 / 0.0275, 2.0));
+			float steep = 1.0 / sqrt(1.0 + pow(abs(amp * cos(wv) * 12.0 / 0.0275), 2.0));
 			float d1 = abs(x - amp * sin(wv)) * steep;
 			float d2 = abs(x + amp * sin(wv)) * steep;
 			gr = max(max(cut(d1 - 0.0009, 0.00028, ex), cut(d2 - 0.0009, 0.00028, ex)), 0.0);

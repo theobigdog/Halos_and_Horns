@@ -1159,7 +1159,7 @@ vec3 ember_eye(vec2 q) {
 float nose_d(float ax, float y) {
 	float u = (y - nose_teeth.x) / 0.036;
 	float halfw = 0.0165 * pow(clamp(u, 0.0, 1.0), 0.55) * (1.0 - 0.35 * smoothstep(0.82, 1.05, u));
-	halfw *= 1.0 - smoothstep(0.75, 1.0, u) * exp(-pow(ax / 0.005, 2.0));
+	halfw *= 1.0 - smoothstep(0.75, 1.0, u) * exp(-pow(abs(ax / 0.005), 2.0));
 	float d = ax - halfw;
 	d = max(d, -u * 0.036);
 	return max(d, (u - 1.0) * 0.036);
@@ -1214,7 +1214,7 @@ void fragment() {
 		float hole = aa(r - 0.9) * face;
 		col = mix(col, col * mix(0.04, 0.3, smoothstep(0.35, 0.9, r)), hole);
 		emit += eye_lin * hole * (0.12 + 0.5 * smoothstep(0.9, 0.3, r)) * (0.92 + 0.08 * sin(TIME * 3.0));
-		col *= 1.0 + 0.12 * exp(-pow((r - 1.0) / 0.08, 2.0)) * face;
+		col *= 1.0 + 0.12 * exp(-pow(abs((r - 1.0) / 0.08), 2.0)) * face;
 		// the nose, dark inside its crisp edge
 		float nd = nose_d(ax, sp.y);
 		float nose = aa(nd) * face;
@@ -1233,7 +1233,7 @@ void fragment() {
 			// a crack: a dark, crisp-edged gap with the fire inside showing through it, the bone scorched round it
 			float cd = crack_d(sp);
 			float gap = aa(cd - 0.0014);
-			float halo = exp(-pow(cd / 0.0045, 2.0));
+			float halo = exp(-pow(abs(cd / 0.0045), 2.0));
 			col = mix(col * (1.0 - 0.3 * halo), col * 0.12, gap);
 			float fl = 0.85 + 0.15 * sin(TIME * 2.6 + sp.y * 90.0);
 			emit += eye_lin * (gap * 2.4 + halo * 0.3) * crack * fl;

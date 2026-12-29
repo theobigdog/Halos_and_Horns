@@ -312,7 +312,7 @@ void fragment() {
 		float d2 = mod(ang + 1.5708, 6.2832);
 		float band = smoothstep(0.55, 0.75, r) * (1.0 - smoothstep(0.88, 0.98, r));
 		float fan = band * (exp(-d1 * 2.4) + exp(-d2 * 2.4)) * 0.3;
-		float arc = exp(-pow((r - 0.86) * 15.0, 2.0)) * (exp(-d1 * 1.7) + exp(-d2 * 1.7)) * 0.5;
+		float arc = exp(-pow(abs((r - 0.86) * 15.0), 2.0)) * (exp(-d1 * 1.7) + exp(-d2 * 1.7)) * 0.5;
 		a = fan + arc;
 	} else if (shape == 1) {
 		// a sprinkle: a little rounded rod (turned by `spin`), a pale streak of shine along it

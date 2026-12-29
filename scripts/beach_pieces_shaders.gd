@@ -59,8 +59,8 @@ vec3 lean(vec3 nn, vec3 px, vec3 py, vec2 qx, vec2 qy, vec2 g) {
 // a made-up sky and beach for metal to show
 float room(vec3 rv) {
 	float up = smoothstep(-0.2, 0.6, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / 0.2, 2.0));
-	return mix(0.5, 1.0, up) - 0.3 * hor + 0.45 * exp(-pow((atan(rv.x, rv.z) + 0.7) / 0.3, 2.0)) * smoothstep(-0.1, 0.3, rv.y);
+	float hor = exp(-pow(abs((rv.y - 0.02) / 0.2), 2.0));
+	return mix(0.5, 1.0, up) - 0.3 * hor + 0.45 * exp(-pow(abs((atan(rv.x, rv.z) + 0.7) / 0.3), 2.0)) * smoothstep(-0.1, 0.3, rv.y);
 }
 // cracks a board dried with: long, along the grain, closing to nothing
 float cracks(vec2 q, float sd, float pw) {

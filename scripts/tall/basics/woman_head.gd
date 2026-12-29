@@ -1877,7 +1877,7 @@ float freckles(vec2 p) {
 			vec2 c = cell + vec2(float(i), float(j));
 			vec2 cen = (c + 0.5 + (vec2(h3(vec3(c, 1.1)), h3(vec3(c, 2.3))) - 0.5) * 0.85) * S;
 			float ax = abs(cen.x);
-			float m = exp(-pow((cen.y + 0.016 - 0.12 * (ax - 0.03)) / 0.012, 2.0)) * (1.0 - smoothstep(0.066, 0.082, ax));
+			float m = exp(-pow(abs((cen.y + 0.016 - 0.12 * (ax - 0.03)) / 0.012), 2.0)) * (1.0 - smoothstep(0.066, 0.082, ax));
 			m *= 1.0 - 0.95 * smoothstep(o_eye.y - 0.011, o_eye.y - 0.006, cen.y);
 			if (h3(vec3(c, 3.7)) > 0.6 * m * o_freckles) { continue; }
 			float r = mix(0.00045, 0.00095, h3(vec3(c, 5.9)));
@@ -1949,7 +1949,7 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 		}
 		for (int k = 0; k < 2; k++) {
 			float fy = 0.058 + 0.012 * float(k) + 0.0012 * cos(f.x * 90.0 + float(k));
-			c *= 1.0 - o_age * 0.09 * exp(-pow((f.y - fy) / 0.0008, 2.0)) * smoothstep(0.034, 0.018, ax);
+			c *= 1.0 - o_age * 0.09 * exp(-pow(abs((f.y - fy) / 0.0008), 2.0)) * smoothstep(0.034, 0.018, ax);
 		}
 	}
 	// brows: a soft feathered start, an arch a little past the middle, thinning to a fine tail; drawn as fine hairs
@@ -2253,7 +2253,7 @@ void fragment() {
 			vec3 nr = unit(q, vec3(0.0, 1.0, 0.0));
 			float rj = h3(vec3(floor(UV.x * 62.0), 4.0, 2.0)) * 0.5 + fine * 0.5 - 0.5;
 			float lit_k = smoothstep(-0.2, 0.7, dot(nv, lv));
-			shine += ring_k * exp(-pow((nr.y - 0.66 - rj * 0.16) / 0.085, 2.0)) * (0.35 + 0.65 * fine) * lit_k;
+			shine += ring_k * exp(-pow(abs((nr.y - 0.66 - rj * 0.16) / 0.085), 2.0)) * (0.35 + 0.65 * fine) * lit_k;
 		}
 		hc += hair_light_col * shine * sheen_k * mix(1.0, 0.75, curly) * (1.0 - fire);
 		// (each strand turned a little its own way: the light breaks up along them, never one smooth shell's hot spot)

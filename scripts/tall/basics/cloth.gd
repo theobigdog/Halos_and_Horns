@@ -2574,7 +2574,7 @@ void fragment() {
 			if (e < 0.03) {
 				c *= mix(0.72, 1.0, smoothstep(0.0, 0.0022, e));
 				st = max(st, stitch(e - 0.0042, UV.x + UV.y, stitch_w));
-				h -= 0.0003 * exp(-pow((e - 0.0042) / 0.0012, 2.0));
+				h -= 0.0003 * exp(-pow(abs((e - 0.0042) / 0.0012), 2.0));
 			}
 			rough = 0.48;
 			spec = 0.45;
@@ -2660,7 +2660,7 @@ void fragment() {
 					c = star_band(cell, cell.y - floor((arm ? band_at.y : band_at.x) / 0.0094 + 0.5), c);
 				}
 				float f = fine(UV.x, 0.01271);
-				float leg = sqrt(max(1.0 - pow((abs(fx) - 0.25) / 0.25, 2.0), 0.0));
+				float leg = sqrt(max(1.0 - pow(abs((abs(fx) - 0.25) / 0.25), 2.0), 0.0));
 				float ply = 0.5 + 0.5 * cos(TAU * (v + 0.1));
 				float k2 = leg * (0.62 + 0.38 * ply);
 				h += k2 * 0.0026 * f + wr * 0.0014;
@@ -2701,7 +2701,7 @@ void fragment() {
 						st = max(st, stitch(d - 0.003, UV.y, stitch_w));
 						st = max(st, stitch(d - 0.0265, UV.y, stitch_w));
 						h += 0.0006 * (1.0 - smoothstep(0.028, 0.0292, d));
-						c *= 1.0 - 0.16 * exp(-pow((d - 0.0296) / 0.0011, 2.0));
+						c *= 1.0 - 0.16 * exp(-pow(abs((d - 0.0296) / 0.0011), 2.0));
 					}
 					if (singe > 0.0 && e < 0.12) {
 						// (the same all the way up, or the fire leaves islands)
@@ -2709,7 +2709,7 @@ void fragment() {
 						float t = e - singe * (0.2 + 1.35 * n1);
 						c = mix(c, c * 0.42, smoothstep(0.022, 0.0, t));
 						c = mix(c, vec3(0.055, 0.045, 0.045) * (0.8 + 0.5 * n3(rp * 260.0)), smoothstep(0.004, -0.001, t));
-						float g = exp(-pow(t / 0.0017, 2.0)) * smoothstep(0.25, 0.6, n3(rp * 45.0 + 3.0));
+						float g = exp(-pow(abs(t / 0.0017), 2.0)) * smoothstep(0.25, 0.6, n3(rp * 45.0 + 3.0));
 						c = mix(c, ember, g);
 						lit = ember * g * 0.9;
 						st *= smoothstep(0.0, 0.004, t);
@@ -2819,7 +2819,7 @@ void fragment() {
 			c *= mix(0.95, 0.82 + 0.22 * k, f);
 			float barb = 0.5 + 0.5 * sin(TAU * t / 0.021);
 			c *= 0.9 + 0.12 * barb;
-			c *= 1.0 - 0.22 * exp(-pow(u / 0.07, 2.0)) - 0.16 * smoothstep(0.8, 1.0, abs(u));
+			c *= 1.0 - 0.22 * exp(-pow(abs(u / 0.07), 2.0)) - 0.16 * smoothstep(0.8, 1.0, abs(u));
 			rough = 0.42;
 			spec = 0.45;
 			sheen = 0.2;
@@ -2871,7 +2871,7 @@ void fragment() {
 		c = mix(c, stripe_col * (0.96 + 0.05 * n3(rp * 90.0)), cover(d - stripe_w));
 		float e = abs(d - stripe_w);
 		c = mix(c, stripe_edge, cover(e - 0.0024));
-		h += 0.0014 * exp(-pow(e / 0.0024, 2.0));
+		h += 0.0014 * exp(-pow(abs(e / 0.0024), 2.0));
 	}
 	// hems: two rows of stitching, the turned cloth a little thicker inside them
 	bool jersey = part < 2.5 || (part > 17.5 && part < 18.5);
@@ -2882,14 +2882,14 @@ void fragment() {
 			float s2 = jersey ? 0.0135 : 0.0035;
 			st = max(stitch(e - s1, UV.x + (jersey ? 0.0 : UV.y), stitch_w), stitch(e - s2, UV.x + (jersey ? 0.0 : UV.y) + 0.0021, stitch_w));
 			h += 0.0006 * (1.0 - smoothstep(s1 + 0.0004, s1 + 0.0018, e));
-			h -= 0.0005 * exp(-pow((e - s1) / 0.0012, 2.0));
-			c *= 1.0 - 0.13 * exp(-pow((e - s1 - 0.0012) / 0.0016, 2.0));
+			h -= 0.0005 * exp(-pow(abs((e - s1) / 0.0012), 2.0));
+			c *= 1.0 - 0.13 * exp(-pow(abs((e - s1 - 0.0012) / 0.0016), 2.0));
 		}
 		float d = UV2.y;
 		if (abs(d) < 0.02 && flat_on < 0.5) {
 			// a sewn seam: a fine valley, its two lips
-			float v = exp(-pow(d / 0.0011, 2.0));
-			h += (-0.0011 * v + 0.0005 * exp(-pow((abs(d) - 0.003) / 0.002, 2.0))) * fine(d, 0.004);
+			float v = exp(-pow(abs(d / 0.0011), 2.0));
+			h += (-0.0011 * v + 0.0005 * exp(-pow(abs((abs(d) - 0.003) / 0.002), 2.0))) * fine(d, 0.004);
 			c *= 1.0 - 0.2 * v * min(1.0, 0.0022 / max(fwidth(d), 1e-5));
 			if (!jersey) { st = max(st, stitch(d - 0.0045, UV.y, stitch_w)); }
 		}

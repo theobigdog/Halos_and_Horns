@@ -221,7 +221,7 @@ void fragment() {
 		white = mix(white, vec3(0.7, 0.1, 0.08), vein * smoothstep(0.35, 0.95, r) * 0.85);
 		float iris = 1.0 - smoothstep(0.4, 0.43, r);
 		vec3 ic = col * (0.55 + 0.6 * vn(vec2(a * 7.0, r * 3.0))) * (0.6 + 0.8 * smoothstep(0.43, 0.15, r));
-		float slit = 1.0 - smoothstep(0.0, 0.02, abs(e.x) - 0.06 * sqrt(max(1.0 - pow(e.y / 0.17, 2.0), 0.0)));
+		float slit = 1.0 - smoothstep(0.0, 0.02, abs(e.x) - 0.06 * sqrt(max(1.0 - pow(abs(e.y / 0.17), 2.0), 0.0)));
 		slit *= step(abs(e.y), 0.17);
 		col = mix(white, ic, iris);
 		col = mix(col, vec3(0.16, 0.02, 0.02), (1.0 - smoothstep(0.0, 0.035, abs(r - 0.42))) * 0.8);

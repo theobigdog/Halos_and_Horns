@@ -525,7 +525,7 @@ void fragment() {
 		float s = tl - k * DRIP_P;   // (since drop k landed)
 		if (h1(k) < SKIP || s > SPLASH_LIFE) { discard; }
 		float front = 0.15 + 0.85 * (1.0 - exp(-s * 7.0));
-		float ring = exp(-pow((q - front) / 0.08, 2.0));
+		float ring = exp(-pow(abs((q - front) / 0.08), 2.0));
 		float film = 1.0 - smoothstep(front - 0.08, front, q);
 		uvec2 c = uvec2(ivec2(floor(lp.xz * 160.0)) + 4096);
 		float bub = float(uh(c.x * 7919u + c.y * 104729u) & 255u) / 255.0;

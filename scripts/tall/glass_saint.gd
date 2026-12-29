@@ -1368,7 +1368,7 @@ float voro(vec3 p, int salt, out ivec3 id) {
 // A slow beam of sunlight sliding down her now and then, and each pane breathing a little.
 float sunbeam(vec3 p, float t) {
 	float s = 2.9 - mod(t * 0.12, 4.2);
-	return exp(-pow((p.y - 0.35 * p.x - 0.15 * p.z - s) / 0.09, 2.0));
+	return exp(-pow(abs((p.y - 0.35 * p.x - 0.15 * p.z - s) / 0.09), 2.0));
 }
 
 // A pane of glass: its colour g (as seen), how far into it from the lead (md, cell units) and the lead's half width

@@ -785,7 +785,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	float fres = pow(1.0 - clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0), 3.0);
 	// a soft diagonal sheen across each lens (the office lights), stronger toward the edges
-	float streak = exp(-pow((UV.x * 0.8 + UV.y * 1.6 - 0.032 * sign(UV.x)) / 0.006, 2.0));
+	float streak = exp(-pow(abs((UV.x * 0.8 + UV.y * 1.6 - 0.032 * sign(UV.x)) / 0.006), 2.0));
 	ALBEDO = vec3(0.85, 0.9, 1.0);
 	ROUGHNESS = 0.05;
 	SPECULAR = 0.9;

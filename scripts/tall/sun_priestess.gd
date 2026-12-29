@@ -1146,7 +1146,7 @@ void fragment() {
 		c = mix(gold, gold_hi_col, 0.2 * t + 0.25 * ridge);
 		c = mix(c, gold_dark_col, 0.25 * (1.0 - t) * (1.0 - ridge) * 0.5);
 		float run = fract(TIME * 0.22 + who.y * 7.0);
-		float pulse = exp(-pow((t - run * 1.4 + 0.2) * 7.0, 2.0));
+		float pulse = exp(-pow(abs((t - run * 1.4 + 0.2) * 7.0), 2.0));
 		emit += gold_hi_col * (0.1 * t + 0.45 * pulse);
 	} else {
 		// a dark steel point: blued steel, a thin gold edge
@@ -1628,7 +1628,7 @@ float n3(vec3 p) {
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
 $HALTER
-float ridge(float d, float w) { return exp(-pow(d / w, 2.0)); }
+float ridge(float d, float w) { return exp(-pow(abs(d / w), 2.0)); }
 
 // Relief from a height field h (model units) on the surface: the normal tipped by h's slope across the screen.
 vec3 bump(vec3 n, vec3 pos, float h, float k) {

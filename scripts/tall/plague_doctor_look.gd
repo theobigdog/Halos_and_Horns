@@ -184,7 +184,7 @@ vec3 vest(vec3 p, float facing) {
 
 // a crow's black feather: blue-violet sheen where the light glances off it
 vec3 crowf(vec3 base, float facing) {
-	return base + C_SHEEN * 0.35 * pow(1.0 - facing, 2.0);
+	return base + C_SHEEN * 0.35 * pow(abs(1.0 - facing), 2.0);
 }
 
 float hole_d(vec3 p, vec3 c) {
@@ -286,9 +286,9 @@ void fragment() {
 				float f = 0.0;
 				for (int k = -1; k <= 1; k++) {
 					float kk = float(k);
-					f += exp(-pow((ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk) / 0.004, 2.0)) * (1.0 - 0.3 * abs(kk));
+					f += exp(-pow(abs((ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk) / 0.004), 2.0)) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.25 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.25 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 				c *= 1.0 - 0.35 * band(rp.z + 0.035, 0.0007) * step(rp.y, 1.82);
 			} else if (a > 0.45) {
 				// the collar's outside: stitched along its top

@@ -597,7 +597,7 @@ void fragment() {
 	c = mix(c, vec3(1.0, 0.95, 0.72), hi);
 	c = mix(c, dark, gr);
 	// light running over a coin as it turns
-	float slide = pt > 2.5 ? exp(-pow((UV.x + 0.6 * UV.y - 2.2 * sin(TIME * TAU / 9.0 + own * 9.0)) / 0.30, 2.0)) : 0.0;
+	float slide = pt > 2.5 ? exp(-pow(abs((UV.x + 0.6 * UV.y - 2.2 * sin(TIME * TAU / 9.0 + own * 9.0)) / 0.30), 2.0)) : 0.0;
 	c = mix(c, vec3(1.0, 0.97, 0.84), 0.45 * slide * (1.0 - gr));
 	ALBEDO = lin(c);
 	METALLIC = 0.36 * (1.0 - gr);

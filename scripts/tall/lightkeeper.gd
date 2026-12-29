@@ -1911,8 +1911,8 @@ float anchor(vec2 q) {
 // one rope cable: x across it (-1..1), t along it (a crossing every unit)
 float rope_cable(float x, float t) {
 	float ca = 0.5 * cos(3.14159 * t);
-	float ha = sqrt(max(0.0, 1.0 - pow((x - ca) / 0.56, 2.0)));
-	float hb = sqrt(max(0.0, 1.0 - pow((x + ca) / 0.56, 2.0)));
+	float ha = sqrt(max(0.0, 1.0 - pow(abs((x - ca) / 0.56), 2.0)));
+	float hb = sqrt(max(0.0, 1.0 - pow(abs((x + ca) / 0.56), 2.0)));
 	bool a_top = fract(t * 0.5) > 0.5;
 	return max(a_top ? ha : hb, (a_top ? hb : ha) * 0.6);
 }
@@ -2214,7 +2214,7 @@ void fragment() {
 		vec3 q = vec3(0.0);
 #endif
 		float fl = 0.8 + 0.2 * sin(TIME * 11.0 + 2.0 * sin(TIME * 5.3)) * sin(TIME * 7.7 + 1.0);
-		float core = exp(-pow((q.y + 0.004) / 0.013, 2.0)) * pow(ndv, 2.0);
+		float core = exp(-pow(abs((q.y + 0.004) / 0.013), 2.0)) * pow(ndv, 2.0);
 		c = vec3(0.95, 0.85, 0.62);
 		emit = glow_col * (0.4 + 1.8 * core * fl) + vec3(1.0, 0.96, 0.85) * core * core * fl * 0.6;
 		rough = 0.05;

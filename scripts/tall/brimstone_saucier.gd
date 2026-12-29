@@ -982,7 +982,7 @@ void fragment() {
 				c *= 1.0 - 0.35 * lin(arm, 0.0009);
 				c = mix(c, piping_col * 0.75, gk_stitch(arm - 0.003, rp.y + rp.z, 0.0005, 0.005) * 0.55);
 				float ex = ax - 0.629;
-				c *= 1.0 - 0.15 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.15 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 			}
 			if (shell) {
 				// the hem's turn: a pressed line a finger's width up, piped, stitched

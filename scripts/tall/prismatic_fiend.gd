@@ -1393,7 +1393,7 @@ void fragment() {
 		// the trailing edge: scalloped between the fingertips like a bat's (deepest mid-panel), torn in short
 		// nicks and the odd notch
 		float k = across * 7.0 + panel * 2.3 + 0.6 * n2(vec2(across * 3.0 + panel, 1.0));
-		float tooth = pow(1.0 - abs(fract(k) - 0.5) * 2.0, 2.0);
+		float tooth = pow(abs(1.0 - abs(fract(k) - 0.5) * 2.0), 2.0);
 		float notch = smoothstep(0.7, 0.85, n2(vec2(across * 4.0 + panel * 3.1, 7.0)));
 		float edge = 0.985 - 0.2 * pow(max(thin, 0.0), 0.8) - 0.035 * tooth - 0.07 * notch - 0.02 * n2(vec2(across * 31.0, panel)) - 0.012 * (jag - 0.5);
 		float d = edge - pv.x;

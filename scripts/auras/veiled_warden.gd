@@ -140,7 +140,7 @@ const FRAGMENT := """
 			// two narrow eyes in his blue, in a soft patch of dark
 			float op = md.z;
 			vec2 q = vec2(abs(p.x) - 0.42, p.y + (abs(p.x) - 0.42) * 0.25);
-			float h = op * 0.5 * max(1.0 - pow(q.x / 0.3, 2.0), 0.0);
+			float h = op * 0.5 * max(1.0 - pow(abs(q.x / 0.3), 2.0), 0.0);
 			float eye = smoothstep(0.0, 0.1, h - abs(q.y));
 			float halo = exp(-(q.x * q.x * 10.0 + q.y * q.y * 14.0)) * 0.35 * op;
 			float ea = eye + halo;
@@ -157,7 +157,7 @@ const FRAGMENT := """
 		} else {
 			// a thin ring of blue light
 			float rr = sqrt(r2);
-			a = exp(-pow((rr - 0.72) * 9.0, 2.0)) * 0.55;
+			a = exp(-pow(abs((rr - 0.72) * 9.0), 2.0)) * 0.55;
 			col = lin(vec3(0.25, 0.53, 1.0)) * 1.5;
 			glow = 0.95;
 		}

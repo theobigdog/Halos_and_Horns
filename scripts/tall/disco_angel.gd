@@ -1229,7 +1229,7 @@ void fragment() {
 			c = mix(c, white_shade_col * 0.92, 0.5 * lin(abs(u - 0.75) * round_m, 0.0011));
 			float cr = min(abs(u), abs(1.0 - u)) * round_m;
 			c = mix(c, min(white_col * 1.05, vec3(0.96)), 0.5 * exp(-pow(cr / 0.004, 2.0)) * smoothstep(0.15, 0.3, UV.y));
-			c = mix(c, white_shade_col, 0.22 * exp(-pow((cr - 0.009) / 0.005, 2.0)) * smoothstep(0.15, 0.3, UV.y));
+			c = mix(c, white_shade_col, 0.22 * exp(-pow(abs((cr - 0.009) / 0.005), 2.0)) * smoothstep(0.15, 0.3, UV.y));
 			if (rp.y > 0.98) {
 				// the hips: slanted pockets, the fly, welts behind; shade under the belt
 				float seam = 0.0;
@@ -1284,7 +1284,7 @@ void fragment() {
 		spec = 0.45;
 		if (part > 0.5) {
 			// his chest: light on the pectorals and the collarbones, a soft shade down the middle and along the cloth
-			c = mix(c, c * vec3(1.16, 1.1, 1.04), 0.45 * exp(-pow((ax - 0.05) / 0.03, 2.0) - pow((rp.y - 1.70) / 0.05, 2.0)));
+			c = mix(c, c * vec3(1.16, 1.1, 1.04), 0.45 * exp(-pow(abs((ax - 0.05) / 0.03), 2.0) - pow(abs((rp.y - 1.70) / 0.05), 2.0)));
 			c *= 1.0 - 0.2 * exp(-pow(ax / 0.007, 2.0)) * smoothstep(1.8, 1.74, rp.y);
 			float od = open_d(rp);
 			c *= 1.0 - 0.34 * smoothstep(0.014, 0.0, od) * step(rp.y, 1.875);

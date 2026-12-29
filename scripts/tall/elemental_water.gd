@@ -994,14 +994,14 @@ void fragment() {
 		if (abs(part - 10.0) < 0.5) {
 			// the face: dark round the eyes, the maw behind the grin glowing deep inside
 			vec2 e = vec2(ax - EYE.x, q.y - EYE.y - SLANT * (ax - EYE.x));
-			float socket = exp(-pow(e.x / 0.03, 2.0) - pow(e.y / 0.018, 2.0)) * step(0.0, q.z);
+			float socket = exp(-pow(abs(e.x / 0.03), 2.0) - pow(abs(e.y / 0.018), 2.0)) * step(0.0, q.z);
 			c = mix(c, deep_col * 0.5, socket * 0.55);
 			emit += lin(glow_col) * socket * 0.12;
 			bool jaw = vc.a < 0.75;
 			float ym = MOUTH_Y + MOUTH_K * q.x * q.x;
 			if (!jaw) {
 				float maw = smoothstep(ym + 0.0015, ym - 0.004, q.y) * smoothstep(MOUTH_W + 0.012, MOUTH_W - 0.004, ax) * step(0.04, q.z);
-				float lip = exp(-pow((q.y - ym - 0.004) / 0.003, 2.0)) * smoothstep(MOUTH_W + 0.01, MOUTH_W - 0.01, ax) * step(0.04, q.z);
+				float lip = exp(-pow(abs((q.y - ym - 0.004) / 0.003), 2.0)) * smoothstep(MOUTH_W + 0.01, MOUTH_W - 0.01, ax) * step(0.04, q.z);
 				c = mix(c, maw_col, maw);
 				c = mix(c, deep_col * 0.6, lip * 0.5);
 				emit = mix(emit, vec3(0.0), maw);
@@ -1010,7 +1010,7 @@ void fragment() {
 				// the jaw: the floor of the mouth (its flat top) dark and faintly lit, a dark gum line round it
 				float top = ym - 0.004;
 				float floor_m = smoothstep(0.35, 0.7, rn.y) * smoothstep(top - 0.01, top - 0.003, q.y);
-				float gum = exp(-pow((q.y - top + 0.004) / 0.003, 2.0)) * step(0.02, q.z);
+				float gum = exp(-pow(abs((q.y - top + 0.004) / 0.003), 2.0)) * step(0.02, q.z);
 				c = mix(c, maw_col, max(floor_m, gum * 0.6));
 				emit = mix(emit, lin(glow_col) * (0.1 + 0.9 * mouth_open) * n3(rp * 70.0), floor_m);
 			}

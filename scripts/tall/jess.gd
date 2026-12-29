@@ -1329,12 +1329,12 @@ vec3 denim(vec3 p, float side, float ang, float fres, inout vec3 back, inout flo
 	float tw = fract((p.y * 1.0 + ang * 0.02) / 0.0016 + n3(p * 700.0) * 0.3);
 	float rib = smoothstep(0.2, 0.5, tw) * (1.0 - smoothstep(0.6, 0.9, tw));
 	rib = mix(rib, 0.5, smoothstep(0.3, 1.0, fwidth(p.y / 0.0016)));
-	float fade = smoothstep(0.55, 0.95, cos(ang)) * (0.5 + 0.5 * smoothstep(0.5, 1.0, p.y)) + 0.6 * exp(-pow((p.y - 0.62) / 0.06, 2.0)) * smoothstep(0.2, 0.9, cos(ang));
+	float fade = smoothstep(0.55, 0.95, cos(ang)) * (0.5 + 0.5 * smoothstep(0.5, 1.0, p.y)) + 0.6 * exp(-pow(abs((p.y - 0.62) / 0.06), 2.0)) * smoothstep(0.2, 0.9, cos(ang));
 	vec3 c = mix(denim_dark_col, denim_col, 0.6 + 0.4 * rib);
 	c = mix(c, denim_light_col, clamp(fade, 0.0, 1.0) * 0.5 * (0.8 + 0.4 * n3(p * 90.0)));
 	// whiskers at the hip crease and behind the knee
 	float wh = smoothstep(0.6, 0.95, n3(vec3(p.x * 30.0, p.y * 400.0, side)));
-	c *= 1.0 - 0.18 * wh * (exp(-pow((p.y - 0.98) / 0.05, 2.0)) + exp(-pow((p.y - 0.6) / 0.04, 2.0)) * smoothstep(0.0, -0.8, cos(ang)));
+	c *= 1.0 - 0.18 * wh * (exp(-pow(abs((p.y - 0.98) / 0.05), 2.0)) + exp(-pow(abs((p.y - 0.6) / 0.04), 2.0)) * smoothstep(0.0, -0.8, cos(ang)));
 	// the outer seam: gold topstitching down her outside
 	float seam = band(ang - 1.5708, 0.035);
 	c = mix(c, thread_col, seam * 0.75 * smoothstep(0.3, 0.6, fract(p.y / 0.006)));
@@ -1439,7 +1439,7 @@ void fragment() {
 			c = skin(rp, back, rough, spec);
 		} else {
 			c = leather(rp, fres, rough, spec);
-			float elbow = exp(-pow((ax - 0.63) / 0.03, 2.0));
+			float elbow = exp(-pow(abs((ax - 0.63) / 0.03), 2.0));
 			c *= 1.0 - 0.25 * elbow * smoothstep(0.3, 0.7, n3(vec3(ax * 260.0, rp.y * 40.0, rp.z * 40.0)));
 			// a seam down the back of the arm
 			c = mix(c, leather_dark_col * 0.7, band(rp.z + 0.032, 0.0011) * step(0.3, ax) * 0.6);
