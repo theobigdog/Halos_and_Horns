@@ -441,6 +441,8 @@ static func _strap(b: S.Bag, xf: Transform3D, k: float, look: int, tall: float, 
 	var y := Fold.Rib.new(func(v: float) -> Vector2: return Vector2(REACH * v, tall - dome * v * v), 0.04, 0.0).at(Fold.TIED).y
 	var u: Array = UMBRELLAS.values()[look]
 	S.turn(b, t * at(0, y, 0), [[STRAP - 0.002, -0.0125], [STRAP + 0.0018, -0.0115], [STRAP + 0.003, 0.0], [STRAP + 0.0018, 0.0115], [STRAP - 0.002, 0.0125]], 20, M.ink("web", (u[0] as Color).darkened(0.25)), Vector2(0.0125 * k, 0))
+	S.turn(b, t * at(0, y, 0), [[STRAP - 0.002, 0.0125], [STRAP - 0.002, -0.0125]], 20, M.ink("web", (u[0] as Color).darkened(0.4)), Vector2.ZERO)   # (its inside, over the hollows between the folds)
+	S.turn(b, t, [[0.0, tall - 0.004], [0.036, tall - 0.004]], 12, M.ink("canopy", u[0]), Vector2(0, REACH * k))   # (under the cap: furled, the cloth is narrower than it)
 	stud(b, t * Vector3(STRAP + 0.0025, y, 0), (t.basis * X).normalized(), 0.0075 * k, M.ink("metal", u[2]), 9)
 
 

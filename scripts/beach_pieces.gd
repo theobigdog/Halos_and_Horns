@@ -120,6 +120,7 @@ static func _stages(k: Kit, look: int) -> Array:
 	var y := _spoke(0.0).at(TIED).y
 	var two: Color = [RED, TEAL, YELLOW, EMBER][look]
 	tie.lathe(Vector3(0, y, 0), [[STRAP - 0.004, -0.019], [STRAP + 0.003, -0.017], [STRAP + 0.005, 0.0], [STRAP + 0.003, 0.017], [STRAP - 0.004, 0.019]], 24, two.darkened(0.3), S.GLOSS)
+	tie.lathe(Vector3(0, y, 0), [[STRAP - 0.004, 0.019], [STRAP - 0.004, -0.019]], 24, two.darkened(0.45), S.GLOSS)   # (its inside)
 	tie.egg(Vector3(STRAP + 0.006, y, 0), Vector3(0.006, 0.011, 0.011), 5, 8, IRON if look == 3 else BRASS, S.METAL)
 	var out := Fold.meshes([k.solid.arrays(), k.cloth.arrays()], steps, {0: tie.solid.arrays()})
 	for m: ArrayMesh in out:
