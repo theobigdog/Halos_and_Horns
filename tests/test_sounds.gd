@@ -110,7 +110,7 @@ func _who_gets_what() -> void:
 			BlessingSounds.throw("book"), BlessingSounds.impact("book"), BlessingSounds.impact("vacuum"), PropAnimSounds.get_sound("ding")].all(is_file),
 			"the vortex, the Neutralizer, the book, the orb landing and the oven's bell are files")
 	for what in ["throw", "impact"]:
-		var harp := BlessingSounds.call(what, "harp_note") as AudioStreamRandomizer
+		var harp := (BlessingSounds.throw("harp_note") if what == "throw" else BlessingSounds.impact("harp_note")) as AudioStreamRandomizer
 		check(harp != null and range(harp.streams_count).map(func(i): return harp.get_stream(i)) == ["a", "b", "c"].map(func(t): return Sfx.file("%s_harp_%s" % [what, t]))
 				and harp.playback_mode == AudioStreamRandomizer.PLAYBACK_SEQUENTIAL and harp.random_pitch == 1.0 and harp.random_volume_offset_db == 0.0
 				and Sfx.bus_for(harp) == Sfx.BRIGHT_BUS, "the Harpist's %s: three takes of real strings, taking turns" % what)

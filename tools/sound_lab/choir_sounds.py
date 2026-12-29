@@ -23,7 +23,7 @@ TAU = 2 * np.pi
 WORK = 'E:/PersonalProjects/v015_previews/choir_practice/sound/work'
 RECORDINGS = 'E:/PersonalProjects/v015_previews/band_dec21/src;E:/PersonalProjects/v015_previews/band_rest_dec21/src;E:/PersonalProjects/v015_previews/choir_practice/sound/src2'
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-KNOCK, CHORD, CURTAIN, THROW, LAND = -16., -13., -18., -24., -24.      # how loud each kind is heard (LUFS, its loudest fifth of a second)
+KNOCK, CHORD, CURTAIN, THROW, LAND = -16., -13., -18., -29.5, -28.      # how loud each kind is heard (LUFS, its loudest fifth of a second)
 TOP = .84                                                       # no peak over this (-1.5 dBFS: Vorbis may add a little)
 
 
@@ -362,8 +362,9 @@ def organ(rng, k):
     """the little pipe organ, with the very pipes it plays its part in the band with (band_stems.py organ): somebody lands on its keys with a hip (a), an elbow
     slides up them (b), it is shoved, honks, and its wind runs out (c)"""
     y = Buf(2.2)
-    y.put(wood(rng, [104, 118, 96][k], .07, .45), 0, [-5, -9, -3][k])
+    y.put(wood(rng, [104, 118, 96][k], .07, .45), 0, [-4, -8, -2][k])
     z = np.zeros(len(y.y))
+    blown = np.zeros(len(z))    # how many pipes have wind just now
     # the wind: a small bellows that is bumped shakes every pipe at once, and sinks when too many of them open together
     t = np.arange(len(z)) / SR
     shake, sink = [(30., 14.), (12., 9.), (55., 26.)][k]
@@ -376,19 +377,22 @@ def organ(rng, k):
         n = int((held + off) * SR)
         c = wind[i:i + n] + line([(0, 0), (held, 0), (held + off, -45)], n)     # (a pipe goes flat as its wind is shut off)
         x = np.zeros(n)
-        for b, up, h in (('quiet', 0, 0.), ('open', 0, -3.), ('open', 12, -9.)):     # (its two stops as in the band, and a little of the octave)
-            pipe = bank(b)
+        for b, up, h in (('open', 0, 0.), ('quiet', 0, -7.), ('open', 12, -7.)):     # (its two stops as in the band, and some of the octave. The open pipes
+            pipe = bank(b)                                                          #  lead: the quiet ones are flutes, nearly a pure tone, and sound electric)
             if m + up <= max(pipe.t) + 3:
                 j, take = pipe.pick(m + up, rng, [], 1.6)
-                x += B.grab(j, take, m + up, n, 0., rng.normal(0, 2.5), c) * db(h)
+                o = B.grab(j, take, m + up, n, 0., rng.normal(0, 4.), c + 3. * wander(rng, n, 9)) * db(h)
+                x += o * db(line([(0, 0), (.62, 0), (1.12, -5), (2.2, -14)], len(z))[i:i + n]) if k == 2 and b == 'open' else o     # (little wind: the overtones go first)
         r = int(off * SR)
         x[-r:] *= B.fall(r)
         z[i:i + n] += x * db(g) * db(line([(0, 0), (.62, 0), (1.12, -7), (2.2, -20)], len(z))[i:i + n] if k == 2 else 0)
-        y.put(wood(rng, rng.uniform(380, 520), .012, .8), max(0, at - .006), -21)    # (the key's own clack, down and up again)
-        y.put(wood(rng, rng.uniform(300, 400), .012, .5), at + held, -25)
+        blown[i:i + n] += 1
+        y.put(wood(rng, rng.uniform(330, 560), .012, .8), max(0, at - .006), rng.normal(-16.5, 1.5))     # (the key's own clack, down and up again)
+        y.put(wood(rng, rng.uniform(260, 420), .012, .5), at + held + rng.uniform(0, .02), rng.normal(-20, 1.5))
     if k == 0:                  # a handful of neighbors, none of them quite together; the last one sticks
-        for m, at, held, g in ((62, .004, .37, 0), (64, .013, .33, -1), (65, .021, .41, 0), (67, .038, .30, -2), (69, .062, .36, -1), (60, .050, .78, 1)):
+        for m, at, held, g in ((62, .004, .37, 0), (64, .013, .29, -1), (65, .021, .41, 0), (67, .038, .26, -2), (69, .071, .34, -1), (60, .050, .53, -3)):
             key(m, at, held, g)
+        y.put(wood(rng, 122, .06, .4), .40, -10)                                    # (and it rocks back)
     elif k == 1:
         whites = [m for m in range(55, 80) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
         at = .004
@@ -401,7 +405,11 @@ def organ(rng, k):
         for m, at, held, g in ((48, .004, .19, 2), (55, .016, .15, 0), (56, .030, .12, -2), (60, .285, .72, 1), (64, .300, .78, 0), (66, .322, .60, -1), (72, .41, .74, -1)):
             key(m, at, held, g)
     y.put(B.curve(z, {120: 0, 400: 0, 1500: 1, 4000: 0, 9000: -3}, SR), 0, 1)
-    return tail(y.y, rng, 1.1, -11, 5000), [1.45, 1.3, 1.6][k]
+    air = rng.normal(size=len(z) + 500)                                             # the wind itself: it leaks and hisses around the pipes that are open
+    air = (band(air, 300, 1200) + .8 * band(air, 1800, 5200))[500:] * (1 + .45 * wander(rng, len(z), 22))
+    much = gaussian_filter1d(np.minimum(blown, 5.) / 5, .012 * SR)
+    y.put(air * much * (line([(0, .7), (.62, .8), (1.0, 1.), (2.2, 0)], len(z)) if k == 2 else 1), 0, [-13, -13, -11][k])
+    return tail(y.y, rng, .8, -14, 5000), [1.25, 1.2, 1.55][k]
 
 
 def xylophone(rng, k):
@@ -713,12 +721,14 @@ def harp_strings():
     return _banks['harp']
 
 
-def hand(rng, y, notes, t, gap, held, sec=1.8):     # fingers over the strings, [(note, dB), ...] from second t on: never quite even. A hand shuts them up after `held`
-    H = harp_strings()
+def hand(rng, y, notes, t, gap, held, sec=1.8, dead=-1):        # fingers over the strings, [(note, dB), ...] from second t on: never quite even or quite in tune. A
+    H = harp_strings()                                          # hand shuts them up one by one around `held`; string number `dead` is touched and hardly sounds
     for i, (m, g) in enumerate(notes):
-        x = H.note(m, sec, n=i % 2, cents=rng.normal(0, 4))
-        y.put(x if held is None else die(x, held - t + rng.uniform(-.02, .02), .09), t, g + rng.normal(0, .8))
-        t += gap * rng.lognormal(0, .24)
+        x = H.note(m, sec, n=i % 2, cents=rng.normal(0, 7))
+        x = die(x, .014, .03) if i == dead else die(x, held - t + rng.uniform(-.09, .05), .07)
+        y.put(x, t, g + rng.normal(0, 1.2))
+        y.put(puff(rng, .06, 900, 4200, .007), max(0., t - .004), g - 21 + rng.normal(0, 2))    # (the fingertip)
+        t += gap * rng.lognormal(0, .32)
     return t
 
 
@@ -727,8 +737,10 @@ def harp_throw(rng, k):
     y = Buf(1.6)
     hand(rng, y, [[(67, -1), (71, 0), (74, -7), (77, -1), (79, 1)],
                   [(62, 0), (67, -1), (71, 0), (74, 0), (77, -5.5)],
-                  [(71, 0), (74, -1), (77, 0), (79, -6), (83, 0)]][k], .003, .044, .50)
-    return band(tail(y.y, rng, .5, -17, 6000), 90, 0), .80
+                  [(71, 0), (74, -1), (77, 0), (79, -6), (83, 0)]][k], .003, .044, .46, dead=[2, 4, 3][k])
+    n = int(.42 * SR)           # (a sleeve and some air: it is thrown, not played)
+    y.put(shape(band(rng.normal(size=n), 500, 2600) * (1 + .4 * wander(rng, n, 20)), [(0, .1), (.13, 1), (.42, 0)]), 0, -13)
+    return band(tail(y.y, rng, .5, -18, 6000), 90, 0), .78
 
 
 def harp_land(rng, k):
@@ -741,11 +753,12 @@ def harp_land(rng, k):
     e = np.sqrt(S.fftconvolve(x ** 2, np.ones(1323) / 1323, 'same').clip(1e-9))
     buzz = band(np.maximum(0, x / (1.41 * e) - .45) * e * line([(0, 1), (.1, .7), (.3, 0)], len(x)), 1200, 6000)
     y.put(die(x + 2.6 * buzz, .16, .05), late, -3)
-    y.put(modes(rng, .5, [(104, 1, .05), (181, .8, .045), (270, .6, .03), (430, .35, .02)], .0018) + .2 * puff(rng, .5, 300, 2400, .008), 0, -7)
+    y.put(modes(rng, .5, [(104, 1, .05), (181, .8, .045), (270, .6, .03), (430, .35, .02)], .0018) + .2 * puff(rng, .5, 300, 2400, .008), 0, -4)
     hand(rng, y, [[(48, 0), (60, -1), (64, 0), (67, -2), (72, 0), (76, -4)],
                   [(55, -1), (60, 0), (64, -5), (67, 0), (72, -1), (79, -3)],
-                  [(48, -1), (55, -2), (64, 0), (67, 0), (72, -6), (76, 0)]][k], .022, .031, .95, 2.2)
-    return band(tail(y.y, rng, .7, -15, 6000), 70, 0), 1.45
+                  [(48, -1), (55, -2), (64, 0), (67, 0), (72, -6), (76, 0)]][k], .022, .034, .66, 1.9, [3, 2, 4][k])
+    y.put(modes(rng, .3, [(148, 1, .03), (262, .7, .025), (505, .3, .015)], .0015) + .3 * puff(rng, .3, 400, 3000, .006), [.31, .27, .36][k], -14)     # (the frame, once more)
+    return band(tail(y.y, rng, .6, -17, 6000), 70, 0), 1.2
 
 
 def case(rng, k):

@@ -191,7 +191,7 @@ shrine_solid 32 30
 skills 276 168
 snow_and_rain 441 16
 soft_props 124 26
-sounds 30 15
+sounds 32 18
 sports 18 16
 stack_net.sh 11 32
 stack_net.sh:relay 11 37
