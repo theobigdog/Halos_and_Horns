@@ -252,13 +252,13 @@ func _person(n: String, ready: bool, mine: bool, host: bool) -> Control:
 	line.add_child(l)
 	if host:
 		line.add_child(Kit.label("host", 24.0, Kit.DIM))
-	# (as long as the name is, cut only where the column ends)
+	# (as long as the name is, cut only where the column ends: a pixel before it, or the rounding widens the column again and again)
 	line.resized.connect(func():
 		var room := line.size.x
 		for c: Control in line.get_children():
 			if c != l:
 				room -= c.get_combined_minimum_size().x + Kit.r(6)
-		l.custom_minimum_size.x = clampf(natural, 0.0, maxf(room, 1.0)))
+		l.custom_minimum_size.x = clampf(natural, 0.0, maxf(floorf(room) - 1.0, 1.0)))
 	return line
 
 
