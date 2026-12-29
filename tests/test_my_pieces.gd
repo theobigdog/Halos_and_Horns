@@ -232,15 +232,15 @@ func _page() -> void:
 			"Demon: the demon's, and the slot looked at stays %s" % [cards(page)])
 	page._slots["body"].pressed.emit()
 	page._teams["angel"].pressed.emit()
-	check(page.slot == "" and page._slots[""].button_pressed, "...all of them again where the other team has no such slot")
+	check(page.slot == "" and page._slots[""].chosen, "...all of them again where the other team has no such slot")
 	page._teams["angel"].pressed.emit()
-	check(page.team == "" and page._teams[""].button_pressed and not page._teams["angel"].button_pressed, "pressing the team that is on goes back to both")
+	check(page.team == "" and page._teams[""].chosen and not page._teams["angel"].chosen, "pressing the team that is on goes back to both")
 	# rarities: more than one at a time
 	page._tiers[LootTable.tier_of("demon:trail:magma")].pressed.emit()
 	page._tiers[LootTable.tier_of("demon:crown:horns_nubs")].pressed.emit()
 	await _made(page)
 	var want := [LootTable.tier_of("demon:trail:magma"), LootTable.tier_of("demon:crown:horns_nubs")]
-	check(want[0] != want[1] and cards(page).size() > 1 and cards(page).all(func(c): return LootTable.tier_of(c[0]) in want) and page._tiers[want[0]].button_pressed and page._tiers[want[1]].button_pressed,
+	check(want[0] != want[1] and cards(page).size() > 1 and cards(page).all(func(c): return LootTable.tier_of(c[0]) in want) and page._tiers[want[0]].chosen and page._tiers[want[1]].chosen,
 			"two rarities at once (%d cards)" % cards(page).size())
 	for t in want:
 		page._tiers[t].pressed.emit()

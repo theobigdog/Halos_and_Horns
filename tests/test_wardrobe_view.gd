@@ -268,7 +268,7 @@ func _run() -> void:
 	p = w.figure
 	var r: Rect2 = p.get_global_rect()
 	check(not w.find_children("*", "Label", true, false).any(func(l): return "Drag" in l.text), "no line of help under the preview (Dec 26)")
-	var side: Control = w.get_child(0)
+	var side: Control = w._side
 	check(absf(side.size.x - side.custom_minimum_size.x) < 1.0, "nothing in the preview's column makes it wider than it is meant to be (%d of %d)" % [side.size.x, side.custom_minimum_size.x])
 	for on_button in [false, true]:
 		var e := InputEventMouseButton.new()

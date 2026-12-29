@@ -357,6 +357,12 @@ func _sizes() -> void:
 
 # Not slower than it was: one tab's cards at a time, the figure's body kept from one visit to the next.
 func _opening() -> void:
+	var odd := []
+	for role in ["angel", "demon"]:
+		for s in Characters.matching_sets(role):
+			if Unlocks.clean_set(s[1], role) != Characters.clean_outfit(s[1], role):
+				odd.append(s[0])
+	check(odd.is_empty(), "a set needs no looking up: the same outfit either way %s" % [odd])
 	var took := []
 	var kept := true
 	var model = null

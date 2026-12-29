@@ -316,7 +316,7 @@ func _what_it_is() -> Array:
 	var o: Dictionary = outfits[team]
 	for s in Characters.matching_sets(team):
 		if str(s[1]["head"]) == str(o["head"]) and Unlocks.set_look(s[1], team, o) == o:
-			return [s[0], WardrobeTiers.set_tier(team, Characters.clean_outfit(s[1], team))]
+			return [s[0], WardrobeTiers.set_tier(team, Unlocks.clean_set(s[1], team))]
 	for p in presets:
 		if p.get("team") == team and Unlocks.saved_look(p, team) == o:
 			return [p["name"], WardrobeTiers.NONE]
@@ -655,7 +655,7 @@ func _fill_looks(grid: GridContainer) -> void:
 func _fill_sets(grid: GridContainer) -> void:
 	var sets := []   # (Dec 17: rated by the set's own items, sorted by tier then name)
 	for m in Characters.matching_sets(team):
-		sets.append([WardrobeTiers.set_tier(team, Characters.clean_outfit(m[1], team)), m[0], m])
+		sets.append([WardrobeTiers.set_tier(team, Unlocks.clean_set(m[1], team)), m[0], m])
 	for e in WardrobeTiers.sort(sets):
 		var m: Array = e[2]
 		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Dec 26)

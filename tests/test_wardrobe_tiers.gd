@@ -88,12 +88,16 @@ func _run() -> void:
 			w._fill_tab()
 			var slot: String = w.TABS[t][0]
 			var last := [99, ""]
+			var swapping := false
 			for c in w._grids[slot].get_children():
 				if not c is Button:
 					last = [99, ""]   # (a row's filler: a new section starts)
 					continue
 				if not c.has_meta("tier") or slot == "looks":
 					continue
+				if str(c.tooltip_text).contains("FULL OUTFIT SWAP") and not swapping:   # (no filler if the ones before it fill their row: 4 to a row since Dec 28)
+					swapping = true
+					last = [99, ""]
 				var tier: int = c.get_meta("tier")
 				var nm := str(c.tooltip_text).get_slice("\n", 0).trim_prefix("Matching set: ")
 				if tier > last[0] or (tier == last[0] and nm.naturalnocasecmp_to(last[1]) < 0):
