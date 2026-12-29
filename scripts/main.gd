@@ -111,9 +111,6 @@ const Inventory = preload("res://scripts/owned_page.gd")
 const GAME_CODENAME := "Power-ups"
 const HIDE_TIME := 3.0     # s, only when testing a map from Creative (Nov 21: no waiting around). Practice has none (Dec 25); online: the lobby's
 const HUNT_TIME := 180.0
-const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
-const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
-const HUNT_CHOICES := [60.0, 120.0, 180.0, 240.0, 300.0]   # (Ted, Dec 9: "1,2,3,4,5 minutes")
 const BOT_COUNT := 3
 var PROP_COUNT := 45            # random props each round (from the map)
 var MAP_HALF := 28.0
@@ -233,7 +230,7 @@ var _taunt_label_time := 0.0
 
 # ---- the menus (Dec 28): the main menu, the lobby, Esc and every page behind them. menu_frame.gd holds them, main keeps what they set ----
 var menus                          # menu_frame.gd
-var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "players" (players_panel.gd)
+var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "rules", "maps", "players" (players_panel.gd)
 var players_panel                  # menu_pages["players"]: mute, report, and for the host kick, ban and lock
 var my_name := ""                  # what the others see (saved, but for one that is Steam's)
 var name_is_steams := false
@@ -243,9 +240,9 @@ var joining := ""                  # on the way into a room: which ("" once the 
 var host_phase := "lobby"          # what the host's game is at, as the lobby was told
 var waiting_for := 0               # host: the round was started, but so many games are still building the map
 # A host's own settings (saved under [host]).
-var hide_secs := HIDE_CHOICES[2]
-var hunt_secs := HUNT_CHOICES[2]
-var idle_secs := IDLE_CHOICES[0]
+var hide_secs: float = HostSets.TIMES["hide"][0]
+var hunt_secs: float = HostSets.TIMES["hunt"][0]
+var idle_secs: float = HostSets.TIMES["idle"][0]   # angels who haven't moved or looked around for this long are kicked (0: never; demons never are)
 var auto_next := true              # the next round starts by itself...
 var auto_secs := float(NetGame.NEXT_SECS)   # ...after so many seconds
 var next_map_how: int = MapVote.VOTE     # MapVote.PICK, VOTE or SURPRISE
@@ -273,8 +270,6 @@ var _sound_volume := SettingsPages.SOUND
 # Game rules (game_rules.gd): Standard, or the player's own Custom set (saved). The host's count online.
 var rules_custom := GameRules.standard()
 var rules_use_custom := false
-var rules_panel: Control
-var _rules_inputs := {}           # rule -> SpinBox / CheckBox
 var _solo_popup: Control          # host alone: someone joined mid-round
 var _solo_label: Label
 var _solo_until := 0.0
@@ -383,6 +378,7 @@ func _ready() -> void:
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
+			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd",
 			"settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
@@ -824,10 +820,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_wardrobe()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
-		_close_rules()
-		get_viewport().set_input_as_handled()
-		return
 	if mode == "editor":
 		return   # Creative handles its own keys
 	if mode == "menu":
@@ -864,7 +856,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # The mouse is free whenever a menu or panel is open; otherwise it steers.
 func _any_panel_open() -> bool:
 	return menus.base != "" \
-			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
+			or (_solo_popup != null and _solo_popup.visible) \
 			or tutorial != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
@@ -3422,7 +3414,6 @@ func use_house(h: Dictionary) -> void:
 	if rules_use_custom:
 		rules_custom = GameRules.clean(h["rules"])
 	_use_house_times(h)
-	_sync_rules_ui()
 
 
 # The room we are in, whoever is its host. house_words: what isn't standard there, line by line.
@@ -3469,7 +3460,10 @@ func _use_house_times(h: Dictionary) -> void:
 	auto_next = h["auto_next"]
 	auto_secs = h["auto_secs"]
 	_tell_room()
-	menus.redraw()
+	if menus.at("rules"):
+		menu_pages["rules"].told()   # (in place: a hundred rows aren't made anew for one number)
+	else:
+		menus.redraw()
 # ---------------- what a host sets for the room: end ----------------
 
 
@@ -3477,183 +3471,6 @@ func _use_house_times(h: Dictionary) -> void:
 
 func active_rules() -> Dictionary:
 	return GameRules.clean(rules_custom) if rules_use_custom else GameRules.standard()
-
-
-func _sync_rules_ui() -> void:
-	for k in _rules_inputs:
-		var w: Control = _rules_inputs[k]
-		if w is SpinBox:
-			(w as SpinBox).set_value_no_signal(rules_custom.get(k, GameRules.RULES[k][6]))
-		elif w is OptionButton:
-			(w as OptionButton).select(int(rules_custom.get(k, GameRules.RULES[k][6])))
-		elif w is CheckBox and GameRules.RULES.has(k):   # (an on/off rule, Dec 13)
-			(w as CheckBox).set_pressed_no_signal(bool(rules_custom.get(k, GameRules.RULES[k][6])))
-		elif w is CheckBox:
-			(w as CheckBox).set_pressed_no_signal(rules_custom["powerups"][k])
-
-
-func _open_rules() -> void:
-	if rules_panel == null:
-		_build_rules_panel()
-	_sync_rules_ui()
-	rules_panel.visible = true
-	_refresh_mouse()
-
-
-func _close_rules() -> void:
-	rules_panel.visible = false
-	menus.redraw()
-	_sync_rules_ui()
-	_save_settings()
-	_refresh_mouse()
-
-
-# The Custom rules (Ted, Nov 26). Changing anything here switches the game to Custom.
-# Nov 27: tabs (General, Demons, Angels, Skills, Power-ups), built from GameRules.RULES, each rule under its
-# section heading, and a solid background (the menu behind showed through and made it hard to read).
-func _build_rules_panel() -> void:
-	var parts := _panel(560)
-	rules_panel = parts[0]
-	var solid := StyleBoxFlat.new()
-	solid.bg_color = Color(0.07, 0.075, 0.11, 0.985)
-	solid.border_color = Color(0.55, 0.5, 0.75, 0.9)
-	solid.set_border_width_all(2)
-	solid.set_corner_radius_all(10)
-	solid.shadow_color = Color(0, 0, 0, 0.55)
-	solid.shadow_size = 14
-	rules_panel.add_theme_stylebox_override("panel", solid)
-	var box: VBoxContainer = parts[1]
-	var title := Label.new()
-	title.text = "Custom game rules"
-	title.add_theme_font_size_override("font_size", 22)
-	box.add_child(title)
-	var note := Label.new()
-	note.text = "Used when the rules are set to Custom (in the lobby, or for practice). Online, the host's rules count. " 			+ "Hover over a rule to see what it does. x1 is the game as standard. On the skill tabs, click a skill to open it."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = 540
-	box.add_child(note)
-	var tabs := TabContainer.new()
-	box.add_child(tabs)
-	var pages := {}
-	for t in GameRules.TABS:
-		var page := VBoxContainer.new()
-		page.name = t[1]
-		page.add_theme_constant_override("separation", 6)
-		tabs.add_child(page)
-		pages[t[0]] = page
-	# Power-ups first on their tab: which ones can turn up at all
-	var pl := Label.new()
-	pl.text = "Power-ups that can turn up"
-	pl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	pages["powerups"].add_child(pl)
-	var pgrid := GridContainer.new()
-	pgrid.columns = 2
-	pages["powerups"].add_child(pgrid)
-	for k in GameRules.POWERUP_KINDS:
-		var cb := CheckBox.new()
-		cb.text = "%s (%s)" % [PowerUps.LABELS[k], "angels" if k in PowerUps.ANGEL_KINDS else "demons"]
-		cb.toggled.connect(func(on):
-			rules_custom["powerups"][k] = on
-			rules_use_custom = true
-			_sync_rules_ui())
-		pgrid.add_child(cb)
-		_rules_inputs[k] = cb
-	# Every rule, under its section's heading
-	var grids := {}
-	for k in GameRules.RULES:
-		var r: Array = GameRules.RULES[k]
-		var gkey: String = r[0] + "/" + r[1]
-		if not grids.has(gkey):
-			var grid := GridContainer.new()
-			grid.columns = 2
-			grid.add_theme_constant_override("h_separation", 14)
-			if r[0] in ["skills", "dskills"]:
-				# Dec 13: each skill folds open (closed at first), so the long skill tabs stay usable
-				var fold := Button.new()
-				fold.flat = true
-				fold.toggle_mode = true
-				fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				fold.text = "+  " + r[1]
-				fold.tooltip_text = "Click to show or hide this skill's rules."
-				for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-					fold.add_theme_color_override(c, Color(1.0, 0.85, 0.45))
-				var sec: String = r[1]
-				fold.toggled.connect(func(open):
-					grid.visible = open
-					fold.text = ("-  " if open else "+  ") + sec)
-				grid.visible = false
-				pages[r[0]].add_child(fold)
-			else:
-				var head := Label.new()
-				head.text = r[1]
-				head.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-				pages[r[0]].add_child(head)
-			pages[r[0]].add_child(grid)
-			grids[gkey] = grid
-		var lbl := Label.new()
-		lbl.text = "    " + r[2]
-		lbl.tooltip_text = r[8]
-		lbl.mouse_filter = Control.MOUSE_FILTER_PASS
-		lbl.custom_minimum_size.x = 300
-		grids[gkey].add_child(lbl)
-		if GameRules.is_choice(k):
-			var ob := OptionButton.new()
-			for c in GameRules.CHOICES[k]:
-				ob.add_item(c[1])
-			ob.tooltip_text = r[8]
-			ob.custom_minimum_size.x = 190
-			ob.item_selected.connect(func(i):
-				rules_custom[k] = i
-				rules_use_custom = true
-				_sync_rules_ui())
-			grids[gkey].add_child(ob)
-			_rules_inputs[k] = ob
-			continue
-		if GameRules.is_check(k):   # an on/off rule (Dec 13: "Hellfire drains Blessing")
-			var ck := CheckBox.new()
-			ck.text = "On"
-			ck.tooltip_text = r[8]
-			ck.custom_minimum_size.x = 190
-			ck.toggled.connect(func(on):
-				rules_custom[k] = on
-				rules_use_custom = true
-				_sync_rules_ui())
-			grids[gkey].add_child(ck)
-			_rules_inputs[k] = ck
-			continue
-		var sb := SpinBox.new()
-		sb.min_value = r[3]
-		sb.max_value = r[4]
-		sb.step = r[5]
-		sb.tooltip_text = r[8]
-		sb.custom_minimum_size.x = 190
-		match r[7]:
-			"x": sb.prefix = "x"
-			"s": sb.suffix = "s"
-			"m": sb.suffix = "m"
-		sb.value_changed.connect(func(v):
-			rules_custom[k] = int(v) if GameRules.is_count(k) else v
-			rules_use_custom = true
-			_sync_rules_ui())
-		grids[gkey].add_child(sb)
-		_rules_inputs[k] = sb
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	box.add_child(row)
-	_button(row, "Reset this tab", func():
-		var tab: String = GameRules.TABS[tabs.current_tab][0]
-		var std := GameRules.standard()
-		for k in GameRules.RULES:
-			if GameRules.RULES[k][0] == tab:
-				rules_custom[k] = std[k]
-		if tab == "powerups":
-			rules_custom["powerups"] = std["powerups"]
-		_sync_rules_ui())
-	_button(row, "Reset all to standard", func():
-		rules_custom = GameRules.standard()
-		_sync_rules_ui())
-	_button(box, "Done", _close_rules)
-	rules_panel.visible = false
 
 
 # A skill picker with the skills' icons, on the button and down its list.

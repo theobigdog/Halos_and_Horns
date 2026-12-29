@@ -176,7 +176,7 @@ class Shelf:
 		return ""
 
 	func write() -> String:
-		return JSON.stringify(kept)
+		return JSON.stringify(kept, "", false)   # (in the order they were saved)
 
 	func read(text, name) -> void:
 		kept = {}
@@ -306,10 +306,9 @@ func _keep() -> void:
 	main._save_settings()
 
 
-# One thing in the house in use: a rule ("gravity"), a time ("hunt", in seconds; "auto_next", true or false), a power-up or a skill
-# (true: it is on).
-func value(what: String):
-	var h: Dictionary = main.house_now()
+# One thing in the house in use (or in `h`): a rule ("gravity"), a time ("hunt", in seconds; "auto_next", true or false), a power-up or a
+# skill (true: it is on).
+func value(what: String, h: Dictionary = main.house_now()):
 	if what in GameRules.SKILL_IDS:
 		return GameRules.skill_on(what, h["rules"])
 	return h[what] if h.has(what) else h["rules"]["powerups"][what] if what in GameRules.POWERUP_KINDS else h["rules"].get(what)
@@ -317,7 +316,22 @@ func value(what: String):
 
 # (False: that is nothing a host can set.)
 func change(what: String, to) -> bool:
+	return change_all({what: to})
+
+
+# Several at once: {what: to}. `keep` false: not written down yet (a button is held: the last one is).
+func change_all(of: Dictionary, keep := true) -> bool:
 	var h: Dictionary = main.house_now()
+	for what in of:
+		if not _put(h, what, of[what]):
+			return false
+	main.use_house(whole(h))
+	if keep:
+		_keep()
+	return true
+
+
+static func _put(h: Dictionary, what: String, to) -> bool:
 	if what in GameRules.SKILL_IDS:
 		h["rules"]["skills_off"].erase(what)
 		if not yes(to, true):
@@ -330,8 +344,24 @@ func change(what: String, to) -> bool:
 		h[what] = to
 	else:
 		return false
-	main.use_house(whole(h))
-	main._save_settings()
+	return true
+
+
+# A map (as MapData.list_maps has it) into the rotation in use, or out of it. `all`: the whole list. False: too few would be left to
+# choose from.
+func put_map(e: Dictionary, in_it: bool, all: Array) -> bool:
+	var r := MapVote.clean_rotation(main._settings.get_value("maps", "rotation", {}))
+	if in_it == MapVote.in_pot(e, r):
+		return true
+	if not in_it and all.filter(MapVote.in_pot.bind(r)).size() <= MapVote.FEWEST:
+		return false
+	var list: Array = r["out" if MapVote.in_pot(e, {}) else "in"]   # (what is in by itself is written down when it is out, the others when they are in)
+	if e["path"] in list:
+		list.erase(e["path"])
+	else:
+		list.append(e["path"])
+	_use_maps(_tidy_maps(r))
+	_keep()
 	return true
 
 

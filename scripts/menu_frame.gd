@@ -192,8 +192,7 @@ func _clear_view(on: bool) -> void:
 
 
 func _covered() -> bool:
-	return main.tutorial != null or (main.wardrobe != null and main.wardrobe.visible) \
-			or (main.rules_panel != null and main.rules_panel.visible)
+	return main.tutorial != null or (main.wardrobe != null and main.wardrobe.visible)
 
 
 # ---------------------------------------------------------------- the page

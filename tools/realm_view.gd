@@ -45,7 +45,6 @@ class Stub extends Node:
 		func shows(id: String) -> bool: return id == "lobby"
 	var menus := Menus.new()
 	var wardrobe := Control.new()
-	var rules_panel: Control = null
 	var tutorial: Control = null
 	var settings_screen: Control = null
 	var vote_screen: Control = null
