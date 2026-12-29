@@ -178,6 +178,12 @@ func _looks() -> void:
 	(named("LookName") as LineEdit).text_submitted.emit("Sunday Best")
 	await process_frame
 	check(m.windows.is_empty() and main.wardrobe_presets[0]["name"] == "Sunday Best", "Enter keeps the name too")
+	w.name_look(main.wardrobe_presets[0], "The Quite Long Friday One")
+	await frames()
+	var words: Label = _cards(w)[0].find_children("*", "Label", true, false).filter(func(l): return l.text == "The Quite Long Friday One")[0]
+	check(words.get_line_count() <= words.max_lines_visible, "a long name is all there, in smaller letters (%d lines)" % words.get_line_count())
+	w.name_look(main.wardrobe_presets[0], "Sunday Best")
+	await process_frame
 	# two looks, one name
 	var one: Dictionary = main.outfits["angel"].duplicate()
 	var other: Dictionary = Characters.matching_sets("angel").map(func(s): return s[1]).filter(func(o): return o != one)[0]

@@ -365,9 +365,10 @@ func _show(what: String, names: Array) -> void:
 			if what != "looks":
 				var w = main.menu_pages["wardrobe"].shown
 				if what == "look_about":
-					w._wear(w.presets.filter(func(p): return p["team"] == "demon")[1]["outfit"])
+					w._wear(w._saved(w.presets.filter(func(p): return p["team"] == "demon")[1], "demon"))
 				main.menus.press("Save this look" if what == "look_save" else "Name this look")
 		"skills", "outfits":
+			main.set_random_skills("angel", false)
 			_room(true, names)
 			if what == "skills":
 				main.menu_pages["lobby"]._pick_skills("angel")
