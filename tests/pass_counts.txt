@@ -188,7 +188,7 @@ shove_seen 108 90
 shoves 91 21
 shrine_pillars 58 120
 shrine_solid 32 30
-skill_sounds 102 28
+skill_sounds 103 28
 skills 276 168
 snow_and_rain 441 16
 soft_props 124 26

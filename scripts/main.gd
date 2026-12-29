@@ -5398,9 +5398,11 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			if dest == Vector3.INF:
 				return
 			broadcast_fx("teleport", [from, dest])
-			# (whoever goes hears both ends: their body is still at the first as the second is sent)
-			broadcast_near("teleport_out", [from + Vector3.UP * 0.9], SkillFx.REACH["teleport_out"], -1, user_key)
-			broadcast_near("teleport_in", [dest + Vector3.UP * 0.9], SkillFx.REACH["teleport_in"], -1, user_key)
+			broadcast_near("teleport_out", [from + Vector3.UP * 0.9], SkillFx.REACH["teleport_out"], user_key)
+			broadcast_near("teleport_in", [dest + Vector3.UP * 0.9], SkillFx.REACH["teleport_in"], user_key)
+			# (whoever goes hears both where they come out: the first end is too far behind them by then)
+			for end: String in ["teleport_out", "teleport_in"]:
+				fx_for(user_key, end, [dest + Vector3.UP * 0.9])
 			if mode == "practice":
 				player.teleport_to(dest)
 			elif net:
@@ -6514,13 +6516,21 @@ func broadcast_fx(kind: String, args: Array, except_key := -1) -> void:
 		net.send_fx(kind, args, except_key)
 
 
-# The same for a sound that dies out `reach` m from args[0]: only whoever is near enough to hear it is sent it. `except_key`: whoever did it has
-# heard it already (0 or 1: us, here). `always_key` is sent it wherever they are.
-func broadcast_near(kind: String, args: Array, reach: float, except_key := -1, always_key := -1) -> void:
+# The same for a sound that dies out `reach` m from args[0]: only whoever is near enough to hear it is sent it. `except_key`: whoever did it
+# hears it in their own way (0 or 1: us, here).
+func broadcast_near(kind: String, args: Array, reach: float, except_key := -1) -> void:
 	if not except_key in [0, 1] and not _dark_here(kind):
 		fx(kind, args)
 	if net and net.is_host:
-		net.send_fx_near(kind, args, reach, except_key, always_key)
+		net.send_fx_near(kind, args, reach, except_key)
+
+
+# For one of us alone.
+func fx_for(key: int, kind: String, args: Array) -> void:
+	if key in [0, 1]:
+		fx(kind, args)
+	elif net and net.is_host:
+		net.send_fx_to(key, kind, args)
 
 
 # Host: our own screen is as dark as a guest's while the demons hide (net_game.gd kept_from).

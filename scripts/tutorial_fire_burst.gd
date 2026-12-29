@@ -26,7 +26,7 @@ var _smokes := 0
 
 func _set_up() -> void:
 	length = 6.3
-	loud = 4.5
+	loud = 6.0
 	demon = cast("demon", START, PI)
 	angels.clear()
 	for h in HUNTERS:

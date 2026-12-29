@@ -27,7 +27,9 @@ const Sfx = preload("res://scripts/sfx.gd")
 const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
 		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
 
-# How far off these are heard (m; first guesses): they die out there, and main.gd broadcast_near sends them to nobody further away.
+# How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
+# out only close by does so BEHIND further, or whoever was sent it couldn't hear it: the ear is the camera, some way behind the player.
+const BEHIND := 4.0
 const REACH := {"teleport_out": 15.0, "teleport_in": 8.0, "leap": 15.0, "minion_pop": 10.0, "fire_burst": 60.0}
 # An angel's swing (F): a bamboo stick or a pillow, another of the six each time (main.gd _next_swing; the number goes along, so everybody
 # hears the same one), and how far off that one is heard.
@@ -200,7 +202,7 @@ static func leap_of(on: Node, who: Node3D) -> void:
 # One that is only heard close by. A clip is watched from further off than a player's camera is from them: heard from there, most of these were gone.
 static func _near(on: Node, parent: Node, stream: AudioStream, at: Vector3, reach: float) -> void:
 	var off: float = on.stands_off if "stands_off" in on else 1.0
-	_ring(parent, stream, at, 5.0 * off, reach * off)
+	_ring(parent, stream, at, 5.0 * off, reach * off if "stands_off" in on else reach + BEHIND)
 
 
 # A sound of the effect's own, from where it is.

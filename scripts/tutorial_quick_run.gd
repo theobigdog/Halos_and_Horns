@@ -29,6 +29,7 @@ var _eye := 0.0
 
 func _set_up() -> void:
 	length = 6.1
+	loud = -1.5
 	angel = cast("angel", Vector3(FROM, 0.0, LANE), -PI / 2)
 	friend = cast("angel", Vector3(FROM + 2.1, 0.0, -1.2), -PI / 2)
 	demon = cast("demon", Vector3(FROM + 4.7, 0.0, 0.5), -PI / 2)

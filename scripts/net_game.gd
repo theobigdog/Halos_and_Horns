@@ -6210,12 +6210,17 @@ func send_fx(kind: String, args: Array, except_id: int) -> void:
 			_say_fx(id, kind, args, wait)
 
 
-# Only to whoever is within `reach` m of args[0] (main.gd broadcast_near), and `always_id`.
-func send_fx_near(kind: String, args: Array, reach: float, except_id: int, always_id: int) -> void:
+# Only to whoever is within `reach` m of args[0] (main.gd broadcast_near).
+func send_fx_near(kind: String, args: Array, reach: float, except_id: int) -> void:
 	for id in _client_ids():
 		if id != except_id and peers[id]["in_round"] and not kept_from(id, kind) \
-				and (id == always_id or (peers[id]["pos"] as Vector3).distance_to(args[0]) <= reach):
+				and (peers[id]["pos"] as Vector3).distance_to(args[0]) <= reach:
 			s_fx.rpc_id(id, kind, args)
+
+
+func send_fx_to(id: int, kind: String, args: Array) -> void:
+	if peers.has(id) and peers[id]["in_round"]:
+		s_fx.rpc_id(id, kind, args)
 
 
 # These say where a demon is, or was: not for an angel whose screen is still dark.

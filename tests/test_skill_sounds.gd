@@ -247,11 +247,11 @@ func _teleports() -> void:
 	var from: Vector3 = p.global_position
 	_listen()
 	check(p.use_skill(0) and p.global_position.distance_to(from) > 5.0, "(a Teleport, %.1f m)" % p.global_position.distance_to(from))
-	check(_names() == ["teleport_out", "teleport_in"], "a Teleport is heard once at each end (%s)" % [_names()])
-	var out := _as_heard(from).filter(func(one): return one[0] == "teleport_out")
+	check(_names() == ["teleport_out", "teleport_in"], "a Teleport is heard as they go and as they come, once each (%s)" % [_names()])
+	var out := _as_heard(p.global_position).filter(func(one): return one[0] == "teleport_out")
 	var into := _as_heard(p.global_position).filter(func(one): return one[0] == "teleport_in")
-	check(out.size() == 1 and out[0][6].distance_to(MIDDLE) < 0.1 and out[0][5] == 15.0, "...going, from where they were, up to 15 m off")
-	check(into.size() == 1 and into[0][6].distance_to(MIDDLE) < 0.1 and into[0][5] == 8.0, "...coming, from where they are, up to 8 m off")
+	check(out.size() == 1 and out[0][6].distance_to(MIDDLE) < 0.1 and out[0][5] == 15.0 + SkillFx.BEHIND, "...both from where they are now, for whoever goes: the other end is out of earshot")
+	check(into.size() == 1 and into[0][6].distance_to(MIDDLE) < 0.1 and into[0][5] == 8.0 + SkillFx.BEHIND, "...the second for the ears of whoever is within 8 m, and a camera is some way behind them")
 
 
 func _bursts() -> void:
@@ -339,7 +339,7 @@ func _minions() -> void:
 		await frames(20)
 		check(not is_instance_valid(m) and _names() == ["minion_pop"], "a Minion %s: its end is heard, once (%s)" % [how, _names()])
 		if how == "shot":
-			check(from.size() == 1 and from[0][6].length() < 0.5 and from[0][5] == 10.0, "...from where it was, up to 10 m off")
+			check(from.size() == 1 and from[0][6].length() < 0.5 and from[0][5] == 10.0 + SkillFx.BEHIND, "...from where it was, up to 10 m off")
 
 
 # ---- As the host of ten: 1 (us), 2 and 3 are angels, the rest demons ----
@@ -383,8 +383,8 @@ func _sent(kind: String) -> Array:
 
 
 # What comes with it: the same for all of them, or null.
-func _with(kind: String) -> Variant:
-	var args := wire.sent.filter(func(m): return m[1] == "s_fx" and m[2][0] == kind).map(func(m): return m[2][1])
+func _with(kind: String, but := 0) -> Variant:   # (`but`: leaving them out)
+	var args := wire.sent.filter(func(m): return m[1] == "s_fx" and m[2][0] == kind and m[0] != but).map(func(m): return m[2][1])
 	return args[0] if not args.is_empty() and args.all(func(a): return a == args[0]) else null
 
 
@@ -418,7 +418,8 @@ func _host_teleports() -> void:
 	check(went[0] and net.cheat_log.is_empty(), "(a guest's Teleport, 18 m)")
 	check(_sent("teleport_out") == [2, 5, 7], "the host tells only those within 15 m of where a demon was that they went %s" % [_sent("teleport_out")])
 	check(_sent("teleport_in") == [3, 5, 7], "...only those within 8 m of where they are now that they came, and whoever went of both %s" % [_sent("teleport_in")])
-	check(_with("teleport_out") == [a + MIDDLE] and _with("teleport_in") == [net.peers[5]["pos"] + MIDDLE], "...each of one end only: where the other is isn't in it (%s, %s)" % [_with("teleport_out"), _with("teleport_in")])
+	check(_with("teleport_out", 5) == [a + MIDDLE] and _with("teleport_in") == [net.peers[5]["pos"] + MIDDLE], "...each of one end only: where the other is isn't in it (%s, %s)" % [_with("teleport_out", 5), _with("teleport_in")])
+	check(wire.sent.any(func(m): return m[0] == 5 and m[2] == ["teleport_out", [net.peers[5]["pos"] + MIDDLE]]), "...but whoever went hears both where they are now")
 	check(_names() == ["teleport_out", "teleport_in"], "...and plays them itself (%s)" % [_names()])
 	# (their screens are still dark, and what they'd hear would say where to look)
 	_hides(20.0)
