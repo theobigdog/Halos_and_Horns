@@ -109,7 +109,7 @@ map_same 56 774
 map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
-map_ways 43 444
+map_ways 57 160
 maps.sh 72 845
 menu_building 47 30
 menu_maps 49 40

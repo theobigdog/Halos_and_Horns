@@ -1,6 +1,7 @@
 # Ways through three finished maps that have to stay open for both teams, walked and ridden by the real player (Dec 28). Run:
 #   godot --headless --fixed-fps 60 -s res://tests/test_map_ways.gd
 # - Halo Works, Lost & Found: whoever rides a conveyor belt standing up goes through every wall it runs through, wherever on it they stand.
+#   But for belt 3 of Halo Works: a demon who crouches in the middle of a lane rides through its small openings, an angel never does.
 # - Lost & Found: the giant scarf on Mount Sock is walked up from the floor to the top, and one stands still on it.
 # - The Last Resort: off the slide's platform, down the chute, over the pool's rim and into the water; nothing of the slide is in the pool.
 # The clock is the test's own, as in test_movers.gd.
@@ -9,8 +10,10 @@ extends SceneTree
 const MapData = preload("res://scripts/map_data.gd")
 const Rides = preload("res://scripts/rides.gd")
 const Bodies = preload("res://scripts/bodies.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 const DT := 1.0 / 60.0
 const BESIDE := [-0.7, 0.0, 0.7]     # m off the belt's middle: as far out as one stands on it
+const WALL_3 := 8.0                  # z of the wall belt 3 of Halo Works goes through
 
 var main: Node
 var player
@@ -102,26 +105,37 @@ func _toward(to: Vector3, run := false) -> void:
 
 func _belts(m: String, role: String) -> void:
 	var gates := []      # every wall piece with room for a belt in it: [where, its yaw]
+	var small := []      # ...and the ones for demons only
 	for p: Dictionary in main.map_data["pieces"]:
 		if p.get("kind", "") in ["hw_belt", "hw_belt_low", "lf_beltgate"]:
 			gates.append(Transform3D(Basis(Vector3.UP, deg_to_rad(float(MapData.vec(p.get("rot", [0, 0, 0])).y))), MapData.vec(p["pos"])))
+			if p["kind"] == "hw_belt_low":
+				small.append(gates[-1])
 	var seen := 0
 	var worst := 0.0
 	var bad := []
+	var low_ones := 0
 	var h: float = Bodies.height_for(role)
 	for r: Node3D in get_nodes_in_group("rides"):
 		if not r.get("path") or not is_instance_valid(r._frame) or not r.path.has_method("loop"):
 			continue
 		var loop: float = r.path.loop()
 		var through := []      # the s where it goes through a wall (two walls back to back are one)
+		var tight := []        # ...and of these the small ones
 		for g: Transform3D in gates:
 			var was := 0.0
 			for i in int(loop / 0.05) + 1:
 				var q: Vector3 = g.affine_inverse() * (r._frame.global_transform * (r.path.at(i * 0.05, 0.0, r.path.top) as Vector3))
 				if i > 0 and signf(q.z) != signf(was) and absf(q.x) < 3.2 and absf(q.y) < 2.0 and not through.any(func(o): return absf(o - i * 0.05) < 0.6):
 					through.append(i * 0.05)
+					if g in small:
+						tight.append(i * 0.05)
 				was = q.z
 		for s: float in through:
+			if s in tight:
+				low_ones += 1
+				await _small(role, r, s)
+				continue
 			seen += 1
 			for d: float in BESIDE:
 				_put(r._frame.global_transform * (r.path.at(s - 1.6, d, r.path.top + 0.03) as Vector3))
@@ -143,8 +157,54 @@ func _belts(m: String, role: String) -> void:
 				worst = maxf(worst, side)
 				if absf(gone) < 3.3 or side > 0.03 or low:
 					bad.append("%s at %.1f, %.2f off the middle: went %.2f m, pushed %.2f aside%s" % [r.name, s, d, gone, side, ", crouched" if low else ""])
-	check(seen >= (6 if m == "halo_works" else 2), "%s: the belts go through %d walls in all" % [m, seen])
+	check(seen >= (4 if m == "halo_works" else 2) and low_ones == (2 if m == "halo_works" else 0), "%s: the belts go through %d walls in all, and %d times through a small opening" % [m, seen, low_ones])
 	check(bad.is_empty(), "%s: %s of %.1f m rides through every one of them standing, at %d places across the belt (pushed aside %.3f m at most) %s" % [m, "an " + role if role == "angel" else "a " + role, h, BESIDE.size(), worst, bad.slice(0, 6)])
+
+
+# The small openings of belt 3 (Ted, Dec 28: "keep one just demon-sized"), in the middle of the lane, standing and crouched. Whoever doesn't
+# get through is held up in front of it, or slid off the belt on their own side: never in the wall.
+func _small(role: String, r: Node3D, s: float) -> void:
+	for low: bool in [false, true]:
+		_put(r._frame.global_transform * (r.path.at(s - 1.6, 0.0, r.path.top + 0.03) as Vector3))
+		player.test_input = {"sneak": low}
+		await step(12)
+		var side: float = signf(player.global_position.z - WALL_3)
+		var over := false
+		var deep := 0.0
+		for i in 420:
+			await step()
+			over = over or signf(player.global_position.z - WALL_3) != side and absf(player.global_position.z - WALL_3) > 1.0
+			if over:
+				break
+			if i % 5 == 0:
+				deep = maxf(deep, _deep_in_a_wall())
+		var how := "%s %s, at %.1f" % [role, "crouched" if low else "standing", s]
+		if role == "angel":
+			check(not over, "the small opening of belt 3 keeps out an " + how)
+		elif low:
+			check(over, "the small opening of belt 3 lets through a " + how)
+		check(deep <= 0.01, "...and is never in its wall: %s (%.0f mm at most)" % [how, deep * 1000.0])
+	player.test_input = {}
+
+
+
+# How deep they are in a building piece (m): the least their body has to be slimmed by to be free of it. (Goods that ride on behind somebody the
+# wall holds up go through them, as they should.)
+func _deep_in_a_wall() -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.transform = player.shape_node.global_transform
+	q.collision_mask = 1
+	q.exclude = player._not_us()
+	for by: float in [0.0, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12]:
+		q.shape = Unstick._slimmer(player.shape_node.shape, by)
+		var in_it := false
+		for hit in player.get_world_3d().direct_space_state.intersect_shape(q, 16):
+			var it: Node = hit["collider"]
+			if not it is AnimatableBody3D and not it.is_in_group("prop") and absf(player.global_position.z - WALL_3) < 1.0:
+				in_it = true
+		if not in_it:
+			return by
+	return 0.2
 
 
 # ---------------------------------------------------------------- the scarf
