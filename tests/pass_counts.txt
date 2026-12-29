@@ -14,7 +14,7 @@ bright_days 99 15
 brush 34 27
 building.sh 14 88
 building_owners 7 55
-builtin_maps 992 211
+builtin_maps 994 211
 by_the_clock 13 8
 cache_guard 18 3
 carried 20 100
@@ -119,7 +119,7 @@ movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 11
-my_pieces 59 4
+my_pieces 77 4
 net_courts 44 46
 new_props 224 12
 next_round.sh 20 67
