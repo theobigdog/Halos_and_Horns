@@ -37,7 +37,7 @@ def rms(y):
 def even(y, secs=0.35):
     """Its slow swells taken out (somebody's hand pushed it): what is left is as loud all along, its ticks and grains untouched."""
     n = int(secs * SR)
-    slow = np.sqrt(np.convolve(np.pad(y ** 2, n, mode='reflect'), np.hanning(n) / np.hanning(n).sum(), 'same')[n:-n])
+    slow = np.sqrt(np.maximum(S.fftconvolve(np.pad(y ** 2, n, mode='reflect'), np.hanning(n) / np.hanning(n).sum(), 'same')[n:-n], 0))
     return y / np.maximum(slow, slow.max() * 0.05)
 
 
@@ -99,6 +99,12 @@ def trains(src):
     t = ring([tick / rms(tick), tick2 / rms(tick2)], 7.0, 0.2)
     u = ring([y / rms(y) for y in under], 7.0, 0.18)
     out['train_b'] = t + 0.8 * u
+    # C: a tin train pushed over a table in little shoves, one running into the next, so that it chugs
+    x = cut(src, 335376, 0.0, 31.0, 200, 9000)
+    slow = np.sqrt(np.maximum(S.fftconvolve(x ** 2, np.ones(2205) / 2205, 'same'), 0))
+    on = np.flatnonzero(np.diff((slow > 0.1 * slow.max()).astype(int)))
+    tins = [x[a:b] for a, b in zip(on[::2], on[1::2]) if 0.17 * SR < b - a < 0.45 * SR]
+    out['train_c'] = ring([S.resample(y / rms(y), int(len(y) / 0.8)) for y in tins], 6.4, 0.08)
     return out
 
 
@@ -113,6 +119,40 @@ def gates(src):
     out['gate_b_open'] = fades(tame(cut(src, 696462, 6.33, 7.12, 180)), 0.004, 0.16)
     out['gate_b_back'] = fades(cut(src, 696462, 4.2, 5.56, 180), 0.03, 0.08)
     out['gate_b_shut'] = fades(cut(src, 402143, 2.855, 3.3, 60), 0.003, 0.14)
+    # C: garden gates: a latch lifted and a dry hinge, the same hinge all the way back, wood on wood and the latch dropping in
+    hinge = cut(src, 456763, 0.62, 1.52, 170, 9000, 1.15)
+    latch = fades(cut(src, 546160, 1.13, 1.30, 200), 0.002, 0.06)
+    y = np.zeros(int(0.06 * SR) + len(hinge)); y[-len(hinge):] = fades(hinge, 0.03, 0.16) / np.abs(hinge).max(); y[:len(latch)] += 0.7 * latch / np.abs(latch).max()
+    out['gate_c_open'] = y
+    out['gate_c_back'] = fades(cut(src, 456763, 3.09, 4.76, 170, 9000, 1.24), 0.02, 0.1)
+    wood, drop = cut(src, 788015, 2.2, 2.62, 60), cut(src, 546160, 4.2, 4.38, 300)
+    y = np.zeros(int(0.52 * SR)); y[:len(wood)] = wood / np.abs(wood).max(); k = int(0.2 * SR); y[k:k + len(drop)] += 0.4 * fades(drop, 0.002, 0.05) / np.abs(drop).max()
+    out['gate_c_shut'] = fades(y, 0.003, 0.12)
+    return out
+
+
+def row(parts, secs):
+    """[when, sound, how loud] put one after the other"""
+    y = np.zeros(int(secs * SR))
+    for t, x, v in parts:
+        k = int(t * SR); x = x[:len(y) - k]
+        y[k:k + len(x)] += v * x / np.abs(x).max()
+    return y
+
+
+def ducks(src):
+    """The devil ducky laughs (Sara: an evil quacking sound), and a real quack for the big float."""
+    out = {}
+    # A: a duck call blown so that it laughs, just as it was recorded
+    out['laugh_a'] = fades(cut(src, 788306, 0.19, 1.62, 220), 0.008, 0.1)
+    # B: a real duck working itself up, slower and so lower
+    out['laugh_b'] = fades(cut(src, 517791, 3.90, 5.82, 180, None, 0.82), 0.008, 0.08)
+    # C: the duck call's three quacks laid out as a villain laughs: a long one, short ones tumbling down, a last long one
+    one, two, three = (0.205, 0.59), (0.755, 1.075), (1.325, 1.50)
+    q = lambda w, v, most=9.0: fades(cut(src, 788306, w[0], min(w[1], w[0] + most), 220, None, v), 0.006, 0.05)
+    out['laugh_c'] = row([(0.0, q(one, 0.80), 1.0), (0.53, q(two, 0.90, 0.17), 0.75), (0.75, q(three, 0.86, 0.17), 0.8), (0.98, q(two, 0.80, 0.17), 0.8), (1.21, q(three, 0.75, 0.17), 0.8), (1.46, q(two, 0.64), 0.95)], 2.0)
+    d = lambda a, b, v: fades(cut(src, 517791, a, b, 180, None, v), 0.004, 0.04)
+    out['quack'] = row([(0.0, d(0.86, 1.03, 0.74), 0.8), (0.27, d(1.055, 1.26, 0.74), 1.0), (0.86, d(0.30, 0.48, 0.70), 0.9)], 1.14)
     return out
 
 
@@ -121,7 +161,7 @@ PEAKS = {'open': 0.45, 'back': 0.35, 'shut': 0.6}
 
 def main(src, dst):
     os.makedirs(dst, exist_ok=True)
-    made = {**trains(src), **gates(src)}
+    made = {**trains(src), **gates(src), **ducks(src)}
     for n, y in made.items():
         y = y * PEAKS.get(n.split('_')[-1], 0.7) / np.abs(y).max()
         wav = os.path.join(dst, n + '.wav'); sf.write(wav, y, SR)
