@@ -1,12 +1,14 @@
 # What the Angel School's steps and the cloud houses' clouds look like against what one stands on (Dec 28). Run:
 #   godot --headless --fixed-fps 60 -s res://tests/test_steps_and_clouds.gd
 # Every tread of the school is drawn as its riser is: one stone, not flags on top of dressed blocks. And the skin of a house's cloud lies on the
-# solids under it wherever somebody can stand, so nobody sinks in out of sight; it is one cloud on every graphics setting.
+# solids under it wherever somebody can stand, so nobody sinks in out of sight; it is one cloud on every graphics setting. The banks round the
+# Pearly Gates too, all four looks, and those leave the way through the gate, its open leaves and the desk free.
 extends SceneTree
 
 const HB = preload("res://scripts/hollow_buildings.gd")
 const School = preload("res://scripts/classroom.gd")
 const Clouds = preload("res://scripts/cloud_houses.gd")
+const Gates = preload("res://scripts/pearly_checkpoint.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const G := 0.1     # m between the places looked at
 const N := 200     # that many each way
@@ -30,7 +32,9 @@ func _initialize() -> void:
 func _go() -> void:
 	_steps()
 	for kind: String in Clouds.KINDS:
-		_cloud(kind)
+		_cloud(kind, 0, Clouds.puffs_of(kind, Clouds.rng_of(kind)))
+	for look in Gates.LOOKS.size():
+		_cloud("pearly_gates", look, Gates.puffs_of(look))
 	print("ALL PASSED (%d)" % passes if fails == 0 else "%d FAILED, %d passed" % [fails, passes])
 	quit(1 if fails > 0 else 0)
 
@@ -103,9 +107,10 @@ static func _tops(tris: PackedVector3Array) -> PackedFloat32Array:
 	return out
 
 
-func _cloud(kind: String) -> void:
+func _cloud(kind: String, look: int, puffs: Array) -> void:
+	var who := kind if kind != "pearly_gates" else "%s, look %d" % [kind, look]
 	var solid := PackedVector3Array()
-	for p: Array in Clouds.puffs_of(kind, Clouds.rng_of(kind)):
+	for p: Array in puffs:
 		var pts: PackedVector3Array = Clouds._puff_solid(p[0], p[1], p[2]).points
 		for i in 6:   # (the rings it is made of)
 			for j in 12:
@@ -121,25 +126,55 @@ func _cloud(kind: String) -> void:
 		Graphics.quality = q
 		if house != null:
 			house.free()
-		house = HB.make(kind, 0)
+		house = HB.make(kind, look)
 		meshes.append(["Cloud", "Shade", "Fluff"].map(func(n: String) -> Array:
 			var mi: MeshInstance3D = house.find_child(n, true, false)
 			return [mi.mesh, mi.material_override, mi.visible]))
 	Graphics.quality = was
-	check(meshes[0] == meshes[1], "%s: the same cloud on Low and on High" % kind)
+	check(meshes[0] == meshes[1], "%s: the same cloud on Low and on High" % who)
 	var over := _tops((meshes[0][0][0] as Mesh).get_faces())
 	var gaps := []
-	var foot: Vector2 = {"cloud_cottage": Vector2(2.58, 1.98), "cloud_villa": Vector2(4.08, 2.48), "cloud_tower": Vector2(1.95, 1.95)}[kind] + Vector2.ONE * 0.2
+	var foot: Vector2 = {"cloud_cottage": Vector2(2.58, 1.98), "cloud_villa": Vector2(4.08, 2.48), "cloud_tower": Vector2(1.95, 1.95)}.get(kind, Vector2.ONE * -9.0) + Vector2.ONE * 0.2
+	var marble := _blocks(house) if kind == "pearly_gates" else []
 	for iz in range(1, N - 1):
 		for ix in range(1, N - 1):
 			var i := iz * N + ix
 			var at := Vector2(ix - N / 2, iz - N / 2) * G
 			var house_there := at.length() < foot.x if kind == "cloud_tower" else absf(at.x) < foot.x and absf(at.y) < foot.y
+			for b: AABB in marble:   # (a pier or a curb stands there)
+				house_there = house_there or b.grow(0.02).has_point(Vector3(at.x, under[i], at.y))
 			# (where it is too steep to stand it may billow as it likes)
 			if under[i] > 0.3 and not house_there and Vector2(under[i + 1] - under[i - 1], under[i + N] - under[i - N]).length() / (2.0 * G) < 1.0:
 				gaps.append(over[i] - under[i])
 	gaps.sort()
 	var n := gaps.size()
-	check(n > 2000 and gaps[n / 50] > -0.08 and gaps[n / 2] < 0.05 and gaps[n * 19 / 20] < 0.12,
-			"%s: the cloud lies on what one stands on (%d places: 2%% %.3f, half %.3f, 95%% %.3f, most %.3f m over it)" % [kind, n, gaps[n / 50], gaps[n / 2], gaps[n * 19 / 20], gaps[n - 1]])
+	check(n > (500 if kind == "pearly_gates" else 2000) and gaps[n / 50] > -0.08 and gaps[n / 2] < 0.05 and gaps[n * 19 / 20] < 0.12,
+			"%s: the cloud lies on what one stands on (%d places: 2%% %.3f, half %.3f, 95%% %.3f, most %.3f m over it)" % [who, n, gaps[n / 50], gaps[n / 2], gaps[n * 19 / 20], gaps[n - 1]])
+	if kind == "pearly_gates":
+		_way_free(who, house, meshes[0])
 	house.free()
+
+
+# The boxes one bumps into that are thick all ways (piers, curbs, posts, the desk).
+static func _blocks(house: Node3D) -> Array:
+	var out := []
+	for cs: CollisionShape3D in house.find_child("Body", true, false).get_children():
+		if cs.shape is BoxShape3D and (cs.shape.size as Vector3)[(cs.shape.size as Vector3).min_axis_index()] > 0.28:
+			out.append(cs.transform * AABB(-cs.shape.size * 0.5, cs.shape.size))
+	return out
+
+
+# Nothing of the clouds, vapor and all, on the causeway, at the leaves that stand open or over the desk beside it.
+func _way_free(who: String, house: Node3D, meshes: Array) -> void:
+	var from := 99.0
+	var low := 0
+	for part in [0, 2]:
+		var arr := (meshes[part][0] as Mesh).surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in vs.size():
+			var wide: float = 0.0 if part == 0 else (arr[Mesh.ARRAY_TEX_UV2] as PackedVector2Array)[i].x
+			from = minf(from, absf(vs[i].x) - wide)
+			for b: AABB in _blocks(house):   # (the desk: the one block in front that is lower than a pier)
+				if b.position.z > 1.9 and b.end.y < 1.6 and absf(b.get_center().x) > 2.0 and b.grow(wide).has_point(vs[i]):
+					low += 1
+	check(from > 1.65 and low == 0, "%s: its clouds leave the way through free (%.2f m from the middle, %d corners at the desk)" % [who, from, low])
