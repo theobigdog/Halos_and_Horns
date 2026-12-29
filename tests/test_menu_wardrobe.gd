@@ -377,5 +377,13 @@ func _opening() -> void:
 		model = w.figure.model
 		m.back()
 		await frames(2)
-	print("      the Wardrobe opened in %s ms" % [took])
+	print("      the Wardrobe opened on tab %d in %s ms" % [pages._tab, took])
+	pages._tab = pages.Wardrobe.SETS_TAB   # (where it opens the first time)
+	for i in 2:
+		var t := Time.get_ticks_usec()
+		m.go("wardrobe")
+		print("      ...on its first tab in %d ms" % ((Time.get_ticks_usec() - t) / 1000))
+		await frames(4)
+		m.back()
+		await frames(2)
 	check(kept, "opening it fills the open tab only, and the figure's body is the same one each time")
