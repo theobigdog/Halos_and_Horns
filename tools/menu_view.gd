@@ -81,7 +81,7 @@ func _go() -> void:
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "lobby_built", "outfits", "outfits_all", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
 		if what == "loading":
 			_loading.queue_free()
@@ -308,8 +308,7 @@ func _show(what: String, names: Array) -> void:
 			main.menus.go("players")
 			main.menus.say("Room code copied. Send it to a friend.", 60.0)
 		"players_host", "players_guest": _room(what == "players_host", names); main.menus.go("players")
-		"skills", "outfits", "outfits_all":
-			load("res://scripts/unlocks.gd").force_all = what == "outfits_all"
+		"skills", "outfits":
 			_room(true, names)
 			if what == "skills":
 				main.menu_pages["lobby"]._pick_skills("angel")

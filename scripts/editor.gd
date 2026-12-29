@@ -4022,7 +4022,7 @@ func ask_leave() -> void:
 		centre.add_child(panel)
 		var under := panel.get_theme_stylebox("panel").duplicate()
 		if under is StyleBoxFlat:
-			under.bg_color.a = 0.97   # (in big writing it lies over the keys' list: a code has to be read off it)
+			under.bg_color = Color(0.22, 0.22, 0.22, 0.97)   # (in big writing it lies over the keys' list: a code has to be read off it)
 			panel.add_theme_stylebox_override("panel", under)
 		var pad := MarginContainer.new()
 		for side in ["left", "right", "top", "bottom"]:
