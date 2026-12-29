@@ -5,7 +5,7 @@
 #
 # So the frame is the one colour a card carries, and it is the tier's (LootTable.TIER_COLORS, as on the voucher cards).
 # The body tints are gone: a FULL OUTFIT SWAP card says which body in words, under its cyan tag. The card you wear keeps
-# its tier frame, thicker, with a white glow (the old gold frame would read as Legendary). Drawn here at run time, never
+# its tier frame, gets horns (Kit.Btn.choose) and an ember glow behind it, as whatever is chosen in a menu does. Drawn here at run time, never
 # baked into the pictures, so moving an item on Ted's tier board never needs a re-bake. Items are found by id
 # (Unlocks.item_for), so new and renamed items need no list here.
 extends RefCounted
@@ -14,14 +14,17 @@ const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 
 const NONE := -1   # free things (no halo, the classic body, the owner-only set...): a plain frame, sorted last
 const SWAP_SLOTS := ["head", "upper", "lower"]
 const BODY_BADGES := {"man": "Men's body", "woman": "Women's body", "skeleton": "Skeleton body",
 		"angel_starter": "Starter body", "demon_starter": "Starter body", "classic": "Classic body"}
-const PLAIN_BG := Color(0.16, 0.16, 0.19)
+const PLAIN_BG := Color("2c2746")
+const ON_BG := Color("6b2b1c")
 
-static var _styles := {}
+static var _styles := {}   # [tier, the menus' size] -> the frame's looks
+static var _shades := {}   # the menus' size -> what is darker toward a card's foot
 
 
 # An item's tier, or NONE for "" (not an item).
@@ -88,71 +91,110 @@ static func body_badge(kind: String) -> String:
 	return BODY_BADGES.get(kind, "Own body")
 
 
-# A card's frame in its tier's colour. Worn (pressed): the same colour, thicker, with a white glow.
+# A card's frame in its tier's colour. Worn (pressed): the same colour, thicker, glowing underneath.
 static func dress(b: BaseButton, tier: int) -> void:
-	if not _styles.has(tier):
+	var what := [tier, Kit.u]
+	if not _styles.has(what):
+		if _styles.size() > 60:   # (a window pulled to another size makes new ones)
+			_styles.clear()
 		var rim := color(tier)
-		var group := {}
-		for k: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var group := {"focus": StyleBoxEmpty.new()}
+		for k: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var s := StyleBoxFlat.new()
 			var on: bool = k.contains("pressed")
-			s.bg_color = PLAIN_BG.lightened(0.12 if on else (0.06 if k == "hover" else 0.0))
-			s.border_color = Color(rim, 1.0) if tier != NONE else Color(1, 1, 1, 0.85 if on else (0.3 if k == "hover" else 0.12))
-			if tier != NONE and k == "normal":
+			s.bg_color = ON_BG if on else PLAIN_BG
+			if k.begins_with("hover"):
+				s.bg_color = s.bg_color.lightened(0.1)
+			s.border_color = Color(rim, 1.0) if tier != NONE else Color(1, 1, 1, 0.7 if on else (0.35 if k == "hover" else 0.16))
+			if tier != NONE and k in ["normal", "disabled"]:
 				s.border_color = rim.darkened(0.12)
-			s.set_border_width_all(4 if on else 2)
-			s.set_corner_radius_all(6)
+			s.set_border_width_all(maxi(roundi(Kit.r(5.0 if on else 3.5)), 2))
+			s.set_corner_radius_all(roundi(Kit.r(14)))
 			if on:
-				s.shadow_color = Color(1, 1, 1, 0.55)
-				s.shadow_size = 7
+				s.shadow_color = Color(1.0, 0.45, 0.15, 0.45)
+				s.shadow_size = roundi(Kit.r(10))
 			group[k] = s
-		_styles[tier] = group
-	for k in _styles[tier]:
-		b.add_theme_stylebox_override(k, _styles[tier][k])
+		_styles[what] = group
+	for k in _styles[what]:
+		b.add_theme_stylebox_override(k, _styles[what][k])
+
+
+# Darker toward its foot, where the name is. (Before anything else is put on the card.)
+static func shade(b: Control) -> void:
+	if Kit.plain:
+		return
+	if not _shades.has(Kit.u):
+		_shades.clear()
+		var s := StyleBoxTexture.new()
+		s.texture = DPITexture.create_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><defs><linearGradient id='a' x2='0' y2='1'>"
+				+ "<stop offset='0.15' stop-opacity='0'/><stop offset='1' stop-opacity='0.5'/></linearGradient></defs><rect width='100' height='100' rx='10' fill='url(#a)'/></svg>", Kit.u)
+		s.set_texture_margin_all(ceilf(Kit.r(11)))
+		_shades[Kit.u] = s
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", _shades[Kit.u])
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(p)
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(Kit.r(4)))
+
+
+# The name at a card's foot, two lines of it at most.
+static func card_name(words: String, wide: float, size := 24.0) -> Label:
+	var l := Kit.label(words, size, Kit.CREAM, true, true)   # (long names went off both ends: "keleton Warrior (no cap")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.max_lines_visible = 2
+	l.add_theme_constant_override("line_spacing", 0)
+	l.custom_minimum_size.x = wide - Kit.r(20)
+	return l
+
+
+# "Legendary" in its color, on a light strip with round ends.
+static func pill(tier: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(1, 1, 1, 0.1)
+	s.set_corner_radius_all(roundi(Kit.r(20)))
+	s.content_margin_left = Kit.r(15)
+	s.content_margin_right = Kit.r(15)
+	s.content_margin_top = Kit.r(3)
+	s.content_margin_bottom = Kit.r(4)
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(Kit.label("", 24.0, Kit.CREAM, false, true))
+	write_pill(p, tier)
+	return p
+
+
+static func write_pill(p: PanelContainer, tier: int) -> void:
+	var l: Label = p.get_child(0)
+	l.text = tier_name(tier)
+	l.add_theme_color_override("font_color", color(tier).lightened(0.1))
 
 
 # How many of an item you have (Dec 21, for trading later; Dec 26: "how many of each thing I own"): "x2" on a dark
-# chip in the picture's bottom-right corner, clear of the name; faint for a single one, gold-rimmed when there are spares.
-static func count_tag(n: int, card_size: Vector2) -> Control:
+# chip in the card's top right corner, `top` from its edge; in gold when there are spares.
+static func count_tag(n: int, top := -1.0) -> Control:
 	var tag := PanelContainer.new()
-	var many := n >= 2
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.04, 0.06, 0.88 if many else 0.6)
-	sb.border_color = Color(1.0, 0.82, 0.38, 0.95) if many else Color(1, 1, 1, 0.22)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
+	sb.bg_color = Color(Kit.INK, 0.9)
+	sb.set_corner_radius_all(roundi(Kit.r(9)))
+	sb.content_margin_left = Kit.r(9)
+	sb.content_margin_right = Kit.r(9)
+	sb.content_margin_top = Kit.r(1)
+	sb.content_margin_bottom = Kit.r(2)
 	tag.add_theme_stylebox_override("panel", sb)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = "x%d" % n if n < 100 else "x99+"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 13 if many else 12)
-	l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.62) if many else Color(1, 1, 1, 0.6))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_child(l)
-	var w := 22.0 + 7.0 * l.text.length()
-	tag.custom_minimum_size = Vector2(w, 20)
-	tag.size = tag.custom_minimum_size
-	tag.position = Vector2(card_size.x - w - 8.0, card_size.y - (58.0 if card_size.y > 180.0 else 28.0))   # (above a name, when the card has one)
+	tag.add_child(Kit.label("x%d" % n if n < 100 else "x99+", 23.0, Kit.GOLD if n >= 2 else Kit.CREAM, false, true))
+	# (held by its right end: how wide its words are isn't known before it is on the screen)
+	tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tag.offset_right = -Kit.r(9)
+	tag.offset_left = tag.offset_right
+	tag.offset_top = top if top >= 0.0 else Kit.r(9)
+	tag.offset_bottom = tag.offset_top
 	return tag
 
 
-# A small key to the frame colours: five coloured words in a row.
-static func key_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lead := Label.new()
-	lead.text = "Frame = rarity:"
-	lead.add_theme_font_size_override("font_size", 12)
-	lead.modulate = Color(1, 1, 1, 0.6)
-	row.add_child(lead)
-	for t in range(LootTable.TIER_NAMES.size() - 1, -1, -1):
-		var l := Label.new()
-		l.text = LootTable.TIER_NAMES[t]
-		l.add_theme_font_size_override("font_size", 12)
-		l.add_theme_color_override("font_color", color(t))
-		row.add_child(l)
-	return row
+# How wide a line of words is, for one that isn't on the screen yet (a Label then says how wide it is in Godot's own letters).
+static func wide_of(l: Label) -> float:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x

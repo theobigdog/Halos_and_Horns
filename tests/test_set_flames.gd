@@ -81,7 +81,8 @@ func at_the_shrine(role: String, saved: Array) -> Array:
 
 # And each card of the Wardrobe's Sets or Saved looks tab.
 func in_the_wardrobe(role: String, saved: Array, tab: String) -> Array:
-	var w = main.wardrobe
+	var w = load("res://scripts/wardrobe.gd").new()
+	get_root().add_child(w)
 	var worn := {"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}
 	worn[role]["trail"] = OTHER[role]
 	w.team = role
@@ -92,7 +93,7 @@ func in_the_wardrobe(role: String, saved: Array, tab: String) -> Array:
 	for c in w._grids[tab].get_children():
 		if c is Button and c.has_meta("look"):
 			out.append([str(c.get_meta("set_name", "")), c.get_meta("look")])
-	w.visible = false
+	w.free()
 	return out
 
 
@@ -149,7 +150,8 @@ func _old_looks() -> void:
 func _rules() -> void:
 	var own := "griefer_flame"
 	# saved since: the Green flame was picked for him on purpose
-	var w = main.wardrobe
+	var w = load("res://scripts/wardrobe.gd").new()
+	get_root().add_child(w)
 	w.team = "demon"
 	w.open({"angel": Characters.default_outfit("angel"), "demon": whole("demon", GRIEFER, "green")}, [])
 	w._save_preset()
@@ -158,7 +160,7 @@ func _rules() -> void:
 	check(w.presets.size() == 1, "...and is not saved twice")
 	var kept := LookBackups.clean(JSON.parse_string(JSON.stringify(w.presets)))
 	check(kept.size() == 1 and _u.saved_look(kept[0], "demon")["trail"] == "green", "...also through the settings file and a backup")
-	w.visible = false
+	w.free()
 	main.wardrobe_presets = []
 	# the owner-only set, by its set card and by a full outfit swap
 	for role in ["angel", "demon"]:

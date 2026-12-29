@@ -86,7 +86,7 @@ lava_swamp 113 51
 life_size 67 18
 light_solids 33 34
 lobby_floor 35 38
-lobby_ready 75 47
+lobby_ready 76 47
 locks 51 16
 lore 33 16
 low_ceiling 43 32
@@ -103,7 +103,8 @@ map_vote_net.sh:relay 16 113
 maps.sh 72 845
 menu_maps 49 40
 menu_rules 103 60
-menus 75 60
+menu_wardrobe 56 120
+menus 76 60
 models 2262 169
 mouse_hold 14 8
 movers 91 56
@@ -116,7 +117,7 @@ movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 11
-my_pieces 36 4
+my_pieces 59 4
 net_courts 44 46
 new_props 224 12
 next_round.sh 20 67
@@ -209,7 +210,7 @@ visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
 walls 3 23
-wardrobe 39 122
+wardrobe 57 122
 wardrobe_tiers 24 16
 wardrobe_view 28 12
 water 130 29

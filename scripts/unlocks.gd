@@ -1,5 +1,5 @@
 # What there is to own, what you own, and what you may wear (Ted, Dec 13, v0.13.0). progress.gd keeps the numbers and
-# the sealed save; voucher_panel.gd draws it.
+# the sealed save; the menus show it (voucher_panel.gd, menu_wardrobe.gd).
 #
 # An item is "<team>:<kind>:<value>", one of:
 #   body   a linked body: head, upper and lower together, ONLY for a skin on a body of its own (no Characters.TALL_FIGURE
@@ -342,10 +342,18 @@ static func look_owned(o: Dictionary, role: String) -> bool:
 # aura and team bonus need it); one without keeps yours. Of a set you own, a crown, flame or color you don't own is swapped
 # as always (owned_outfit); a set whose body isn't yours comes back whole, for its locked card.
 static func set_look(set_outfit: Dictionary, role: String, worn: Dictionary) -> Dictionary:
-	var o := Characters.clean_outfit(set_outfit, role)
+	var o := clean_set(set_outfit, role)
 	if Characters.own_trail(str(o["head"]), role) == "":
 		o["trail"] = worn.get("trail", o["trail"])
 	return owned_outfit(o, role, worn) if look_owned(o, role) else o
+
+
+# Characters.clean_outfit of a matching set, without looking each of its pieces up in the Wardrobe's lists: it was made from them. (12 ms a
+# time, twice a card: over a second of the Sets tab, which the Wardrobe opens on since Dec 28. test_menu_wardrobe.gd compares the two.)
+static func clean_set(set_outfit: Dictionary, role: String) -> Dictionary:
+	var o := set_outfit.duplicate()
+	o["skin"] = Characters.skin_card(str(o["skin"]))
+	return Characters._lock_trail(Characters._fit_body(o, "head", role), role)
 
 
 # What one of your saved looks puts on, everywhere it is shown or worn: as it was saved, with what you don't own swapped.
@@ -375,7 +383,7 @@ static func how_to_get(role: String, slot: String, value) -> String:
 	var id := item_for(role, slot, value)
 	var whole := id.contains(":body:")
 	return ("Locked. %sPlay online rounds and finish quests to earn XP: every level gives a voucher, and a voucher lets you "
-			+ "pick one of three things (Quests, on the main menu and in the lobby).") % ["It comes as a whole body (head, upper and lower together). " if whole else ""]
+			+ "pick one of three things. Both are behind your name plate.") % ["It comes as a whole body (head, upper and lower together). " if whole else ""]
 
 
 # ---------------- vouchers ----------------

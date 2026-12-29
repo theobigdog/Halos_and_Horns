@@ -265,12 +265,11 @@ func _run() -> void:
 	w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [])
 	for i in 6:
 		await process_frame
-	p = w._preview
+	p = w.figure
 	var r: Rect2 = p.get_global_rect()
-	var rows := p.get_parent().get_children()
 	check(not w.find_children("*", "Label", true, false).any(func(l): return "Drag" in l.text), "no line of help under the preview (Dec 26)")
-	check(rows.all(func(q): return q.get_combined_minimum_size().x <= rows[0].get_combined_minimum_size().x),
-		"nothing in the preview's column makes it wider than its top row %s" % [rows.map(func(q): return int(q.get_combined_minimum_size().x))])
+	var side: Control = w._side
+	check(absf(side.size.x - side.custom_minimum_size.x) < 1.0, "nothing in the preview's column makes it wider than it is meant to be (%d of %d)" % [side.size.x, side.custom_minimum_size.x])
 	for on_button in [false, true]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_WHEEL_UP

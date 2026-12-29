@@ -88,12 +88,16 @@ func _run() -> void:
 			w._fill_tab()
 			var slot: String = w.TABS[t][0]
 			var last := [99, ""]
+			var swapping := false
 			for c in w._grids[slot].get_children():
 				if not c is Button:
 					last = [99, ""]   # (a row's filler: a new section starts)
 					continue
 				if not c.has_meta("tier") or slot == "looks":
 					continue
+				if str(c.tooltip_text).contains("FULL OUTFIT SWAP") and not swapping:   # (no filler if the ones before it fill their row: 4 to a row since Dec 28)
+					swapping = true
+					last = [99, ""]
 				var tier: int = c.get_meta("tier")
 				var nm := str(c.tooltip_text).get_slice("\n", 0).trim_prefix("Matching set: ")
 				if tier > last[0] or (tier == last[0] and nm.naturalnocasecmp_to(last[1]) < 0):
@@ -101,7 +105,7 @@ func _run() -> void:
 				last = [tier, nm]
 				counted += 1
 				var sb: StyleBoxFlat = c.get_theme_stylebox("normal")
-				var want := WT.color(tier).darkened(0.12) if tier != WT.NONE else Color(1, 1, 1, 0.12)
+				var want := WT.color(tier).darkened(0.12) if tier != WT.NONE else Color(1, 1, 1, 0.16)   # (0.12 till Dec 28: hard to see on the menus' darker cards)
 				if not sb.border_color.is_equal_approx(want) or not sb.bg_color.is_equal_approx(WT.PLAIN_BG):
 					bad_frame.append("%s %s %s" % [team, slot, nm])
 				if str(c.tooltip_text).contains("FULL OUTFIT SWAP"):
@@ -132,20 +136,18 @@ func _run() -> void:
 					over.append_array(await _states(c))
 			check(not cards.is_empty() and over.is_empty(), "%s, %s: each of %d pictures ends inside its own frame (%d kinds of card, picked and hovered too) %s" % [
 					team, w.TABS[t][0], cards.size(), here.size(), over.slice(0, 4)])
-	var panel = load("res://scripts/voucher_panel.gd").new()
-	get_root().add_child(panel)
+	var panel = load("res://scripts/voucher_panel.gd")
 	var row := HBoxContainer.new()
 	get_root().add_child(row)
 	var bad := []
 	for id in ["head", "upper", "crown", "body", "trail"]:
-		var c: Button = panel._choice_card(Unlocks.every_item().filter(func(i): return i["kind"] == id)[0])
+		var c: Button = panel.choice_card(Unlocks.every_item().filter(func(i): return i["kind"] == id)[0])
 		row.add_child(c)
 		await process_frame
 		await process_frame
 		bad.append_array(await _states(c))
 	check(bad.is_empty(), "a voucher's three choices too %s" % [bad])
 	row.queue_free()
-	panel.queue_free()
 	w.queue_free()
 	await process_frame
 	quit(1 if failures > 0 else 0)
