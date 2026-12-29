@@ -313,7 +313,7 @@ void fragment() {
 	vec2 q = p * 2.4;
 	vec2 nw = vec2(fbm(q + vec2(TIME * 0.02, 3.0)), fbm(q + vec2(7.0, -TIME * 0.015)));
 	float n1 = fbm(q + nw * 1.6);
-	float fil = pow(1.0 - abs(2.0 * fbm(q * 0.9 + nw * 2.2 + 11.0) - 1.0), 3.0);   // soft wisps
+	float fil = pow(max(1.0 - abs(2.0 * fbm(q * 0.9 + nw * 2.2 + 11.0) - 1.0), 0.0), 3.0);   // soft wisps
 	vec3 neb = vec3(0.012, 0.006, 0.035);
 	neb = mix(neb, vec3(0.17, 0.05, 0.4), smoothstep(0.35, 0.7, n1));
 	neb = mix(neb, vec3(0.07, 0.15, 0.55), smoothstep(0.5, 0.8, fbm(q * 1.5 + 4.0 + nw)) * 0.7);
@@ -349,8 +349,8 @@ void fragment() {
 	float f = fbm(fq + warp * 1.8 + vec2(0.0, -TIME * 0.25));
 	float ridge = 1.0 - abs(2.0 * fbm(fq * 1.6 + warp * 2.4 + vec2(3.0, -TIME * 0.45)) - 1.0);
 	float burns = smoothstep(0.36, 0.62, fbm(p * 1.5 + vec2(4.0, TIME * 0.05)));   // (the rest is black char)
-	float heat = clamp((f * 1.12 + pow(ridge, 3.0) * 0.5) * burns, 0.0, 1.0);
-	float cracks = pow(1.0 - abs(2.0 * fbm(p * 5.0 + 20.0) - 1.0), 8.0);
+	float heat = clamp((f * 1.12 + pow(max(ridge, 0.0), 3.0) * 0.5) * burns, 0.0, 1.0);
+	float cracks = pow(max(1.0 - abs(2.0 * fbm(p * 5.0 + 20.0) - 1.0), 0.0), 8.0);
 	vec3 fire = vec3(0.035, 0.012, 0.008) + vec3(0.3, 0.035, 0.0) * cracks * 0.6;
 	fire = mix(fire, vec3(0.45, 0.03, 0.0), smoothstep(0.25, 0.45, heat));
 	fire = mix(fire, vec3(0.95, 0.28, 0.02), smoothstep(0.42, 0.6, heat));

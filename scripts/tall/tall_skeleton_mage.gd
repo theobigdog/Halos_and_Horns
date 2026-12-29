@@ -1743,7 +1743,7 @@ float n3(vec3 p) {
 	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 to_linear(vec3 c) { return mix(c / 12.92, pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), step(0.04045, c)); }
 // the nearest of a scatter of points (one a cell), and that cell's own number
 vec2 cells(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p);
@@ -1976,7 +1976,7 @@ void fragment() {
 		c = mix(c, vec3(0.25, 0.16, 0.1), spot);
 		c *= 0.85 + 0.25 * wuv.x;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 	BACKLIGHT = vec3(0.35, 0.25, 0.15);

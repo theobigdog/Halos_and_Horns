@@ -1368,7 +1368,7 @@ void fragment() {
 	}
 	float glit = step(0.72, hv(floor(vec2(u * len * 320.0, v * 14.0)) + seed * 91.0));
 	col = mix(col, gold_col * (0.85 + 0.4 * glit), gold * 0.85);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.85, 0.32, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1585,12 +1585,12 @@ void fragment() {
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.3, 0.28, 0.26), vec3(0.95, 0.97, 1.0), sky);
-	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
-	ALBEDO = pow(col, vec3(2.2));
+	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow(abs((r.y - 0.08) / 0.07), 2.0));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	EMISSION = pow(emit, vec3(2.2)) + pow(col * env, vec3(2.2)) * shine * 0.22;
+	EMISSION = pow(emit, vec3(2.2)) + pow(max(col * env, vec3(0.0)), vec3(2.2)) * shine * 0.22;
 	BACKLIGHT = is(5.0) || is(4.0) ? vec3(0.25, 0.08, 0.06) : vec3(0.0);
 }
 """

@@ -1152,7 +1152,7 @@ void fragment() {
 		c = mix(c, deep * 0.8, 0.3 * worn * smoothstep(0.5, 0.85, n3(rp * vec3(9.0, 5.0, 9.0) + 2.0)));     // (faded, long worn)
 		if (strip > 0.0) {
 			float run = vc.a > 0.45 ? ax : 1.6 - rp.y;
-			float pu = exp(-pow((fract(run * 0.8 - TIME * 0.16) - 0.5) / 0.15, 2.0));
+			float pu = exp(-pow(abs((fract(run * 0.8 - TIME * 0.16) - 0.5) / 0.15), 2.0));
 			emit = light_col;
 			burn = strip * (0.42 + 0.6 * pu);
 			c = mix(c, light_col * 0.7, strip);
@@ -1370,7 +1370,7 @@ void fragment() {
 		// ================ a patch cable: a clear sheath lit from inside, brighter pulses traveling slowly along it
 		vec3 lc = light_of(vc.r);
 		float s = UV2.x;
-		float pu = exp(-pow((fract(s * 1.7 - TIME * 0.2 + vc.r * 0.7) - 0.5) / 0.15, 2.0));
+		float pu = exp(-pow(abs((fract(s * 1.7 - TIME * 0.2 + vc.r * 0.7) - 0.5) / 0.15), 2.0));
 		float core = 0.62 + 0.38 * smoothstep(0.1, 0.9, face);
 		float bare = 1.0;
 		// (the overdriven ones are braided; one has worn through)

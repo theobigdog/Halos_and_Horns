@@ -103,7 +103,7 @@ float studio(vec3 r, float sweep) {
 	vec3 k = normalize(KEY);
 	float up = -r.y;
 	float l = 0.34 + 0.36 * smoothstep(-0.5, 0.8, up) - 0.14 * r.x;
-	l -= 0.2 * exp(-pow((r.y - 0.08) / 0.16, 2.0));                 // the horizon's dark band
+	l -= 0.2 * exp(-pow(abs((r.y - 0.08) / 0.16), 2.0));                 // the horizon's dark band
 	l += 0.85 * pow(max(dot(r, k), 0.0), 18.0);                       // the key light
 	l += 0.3 * pow(max(dot(r, normalize(vec3(0.7, -0.45, 0.55))), 0.0), 8.0);
 	vec3 s = normalize(vec3(cos(sweep) * 0.9, -0.25 + 0.2 * sin(sweep * 0.7), 0.42));
@@ -204,7 +204,7 @@ void fragment() {
 	s_col = mix(s_col, lava_ramp(lv * 0.82), clamp(f.r * 1.5, 0.0, 1.0));
 	// --- horns: dark, polished, ridged
 	vec3 h_col = base.rgb * (0.25 + 0.95 * dif) + vec3(1.0, 0.92, 0.85) * pow(max(dot(r, k), 0.0), 26.0) * 0.55
-			+ vec3(1.0, 0.5, 0.3) * pow(1.0 - n.z, 3.0) * 0.12;
+			+ vec3(1.0, 0.5, 0.3) * pow(max(1.0 - n.z, 0.0), 3.0) * 0.12;
 	// ... and cracked with the letters' lava (Dec 21), its light on the horn round it
 	h_col += vec3(1.0, 0.3, 0.05) * lava_near.r * 0.3;
 	h_col = mix(h_col, lava_ramp(lv * 0.82), clamp(f.r * 1.5, 0.0, 1.0));

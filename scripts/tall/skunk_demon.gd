@@ -1066,7 +1066,7 @@ void fragment() {
 		rough = 0.32;
 		spec = 0.55;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;

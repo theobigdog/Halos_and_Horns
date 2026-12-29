@@ -131,7 +131,7 @@ uniform vec3 white; uniform vec3 blush; uniform vec3 pink; uniform vec3 deep; un
 void fragment() {
 	float u = 1.0 - pow(1.0 - clamp(UV.y, 0.0, 1.0), 1.35);
 	float x = (UV.x - 0.5) * 2.0;
-	float wide = u < 0.56 ? 0.36 + 0.64 * sin(PI * 0.5 * u / 0.56) : 1.0 - pow((u - 0.56) / 0.44, 1.75);
+	float wide = u < 0.56 ? 0.36 + 0.64 * sin(PI * 0.5 * u / 0.56) : 1.0 - pow(max((u - 0.56) / 0.44, 0.0), 1.75);
 	float edge = (1.0 - abs(x)) * wide * UV2.y;                  // how far in from the petal's edge, in meters
 	float face = abs(dot(normalize(NORMAL), VIEW));
 	float cloud = n3(vec3(x * 2.5, u * 3.0, vc.r * 40.0));

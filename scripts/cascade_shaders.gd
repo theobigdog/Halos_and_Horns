@@ -136,7 +136,7 @@ void fragment() {
 	// each strand is round: it catches the sun on one side
 	float bump = (vn(vec2(x * 27.0 + 5.35, go * 3.3 + 9.0)) - s2) * 0.55 + (vn(vec2(x * 11.0 + 0.3, go * 2.1)) - s1) * 0.5;
 	NORMAL = normalize(NORMAL - across * bump * (0.35 + 0.65 * fall));
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = col * (lava > 0.5 ? 0.6 : 0.92);
 	EMISSION = lava > 0.5 ? col * hot * 1.25 : col * 0.1;
 	ROUGHNESS = lava > 0.5 ? 0.75 - 0.3 * hot : mix(0.12, 0.6, white);
@@ -212,7 +212,7 @@ void fragment() {
 		glint = 0.0;
 	}
 	a = clamp(max(max(a, foam * 0.94), glint), 0.0, 0.96);
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	NORMAL = n;
 	ALBEDO = col;
 	EMISSION = lava > 0.5 ? col * 1.1 : col * (0.1 + 0.4 * glint);
@@ -274,7 +274,7 @@ void fragment() {
 	float l2 = net(c * 1.37 + 5.0, t * 0.8 + 3.0);
 	float web = smoothstep(0.5, 0.92, l1) * 0.7 + smoothstep(0.5, 0.92, l2) * 0.45;
 	web *= mix(0.4, 1.0, 1.0 - smoothstep(0.03, 0.14, px));
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = col * (0.8 + 0.45 * web);
 	EMISSION = (lava > 0.5 ? vec3(0.75, 0.16, 0.02) : vec3(0.25, 0.6, 0.6)) * web * 0.28;
 	ROUGHNESS = 0.3;

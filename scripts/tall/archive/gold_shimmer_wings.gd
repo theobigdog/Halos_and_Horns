@@ -98,7 +98,7 @@ void fragment() {
 	float small = 1.0 - smoothstep(0.25, 0.7, max(fwidth(gp.x), fwidth(gp.y)));
 	float glint = on * dot_shape * facing * small;
 	col = mix(col, hi_col, glint * 0.55);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.62;
 	METALLIC = 0.2;
 	SPECULAR = 0.35;

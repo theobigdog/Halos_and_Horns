@@ -264,7 +264,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * vv;
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));   // (the colours are given in sRGB)
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));   // (the colours are given in sRGB)
 	float rough = 0.35;
 	float metal = 0.0;
 	if (wear == 1) {           // faded by the sun: paler, chalky

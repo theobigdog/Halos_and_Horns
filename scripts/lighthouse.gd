@@ -1137,7 +1137,7 @@ void vertex() {
 void fragment() {
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float a = strength * smoothstep(0.0, 0.05, along) * pow(clamp(1.0 - along, 0.0, 1.0), 1.6) * face * face;
-	ALBEDO = pow(tint, vec3(2.2)) * a;
+	ALBEDO = pow(max(tint, vec3(0.0)), vec3(2.2)) * a;
 	ALPHA = 0.0;
 }
 """
@@ -1158,7 +1158,7 @@ void fragment() {
 	float weave = mix(0.5, 0.5 + 0.5 * sin(lp.y * 1400.0) * sin(a * 130.0), 1.0 - smoothstep(0.0007, 0.002, px));
 	vec3 c = mix(vec3(0.98, 0.62, 0.26), vec3(1.0, 0.90, 0.68), smoothstep(0.05, 0.75, face));
 	c *= 1.0 - (0.16 * pleat + 0.12 * weave) * (1.0 - 0.75 * face);
-	ALBEDO = pow(c, vec3(2.2)) * lamp;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * lamp;
 }
 """
 

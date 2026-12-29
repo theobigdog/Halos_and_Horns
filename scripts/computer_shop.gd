@@ -992,7 +992,7 @@ void fragment() {
 	col = mix(col, vec3(0.62, 0.64, 0.66), mix(0.25, grille, sharp));
 	float hole = 1.0 - smoothstep(0.86 - pr, 0.86 + pr, r);
 	col = mix(COLOR.rgb, col, hole);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	EMISSION = vec3(0.32, 0.05, 0.015) * hot * hole * (1.0 - blade) * (1.0 - grille * sharp) * step(0.21, r);
 	ROUGHNESS = 0.55;
 	METALLIC = 0.3;

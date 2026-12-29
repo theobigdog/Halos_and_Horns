@@ -294,13 +294,13 @@ void fragment() {
 	vec3 vcol = mix(vec3(1.0, 0.9, 0.62), vec3(0.85, 0.95, 1.0), u);           // veins: gold near the root, silver out
 	// --- the shimmer: a soft bright band running slowly out along the wing, a sprinkle of glints in it
 	float sweep = fract(TIME * 0.16 + lobe * 0.45);
-	float band = exp(-pow((u - sweep * 1.3 + 0.15) * 6.0, 2.0));
+	float band = exp(-pow(abs((u - sweep * 1.3 + 0.15) * 6.0), 2.0));
 	vec2 cell = floor(vec2(u * 46.0, v * 14.0));
 	float tw = step(0.93, h21(cell + floor(TIME * 2.0 + h21(cell) * 3.0)));
 	vec2 fc = fract(vec2(u * 46.0, v * 14.0)) - 0.5;
 	float glint = tw * exp(-dot(fc, fc) * 30.0) * (0.3 + 0.7 * band);
 	vec3 c = mix(col, vcol, vein);
-	vec3 lin = pow(c, vec3(2.2));
+	vec3 lin = pow(max(c, vec3(0.0)), vec3(2.2));
 	ALBEDO = lin * 0.45;
 	ROUGHNESS = 0.18;
 	SPECULAR = 0.65;
@@ -542,7 +542,7 @@ void fragment() {
 		col = gold * (0.55 + 0.6 * sky) * (0.85 + 0.3 * vc.g);
 		float a = atan(lp.z, lp.x);
 		float glint = pow(max(0.0, sin(a - TIME * 1.4)), 6.0) * (1.0 - far);
-		emit = pow(gold, vec3(1.6)) * 0.55 + vec3(1.0, 0.85, 0.5) * glint * 0.25;
+		emit = pow(max(gold, vec3(0.0)), vec3(1.6)) * 0.55 + vec3(1.0, 0.85, 0.5) * glint * 0.25;
 		metal = 0.55 * (1.0 - 0.6 * far);
 		rough = mix(0.24, 0.6, far);
 		spec = 0.7;
@@ -576,7 +576,7 @@ void fragment() {
 		spec = 0.3;
 	} else if (k == 4) {
 		col = vec3(1.0, 0.85, 0.35);
-		float dots = pow(0.5 + 0.5 * sin(uv.y * 6.2832 * 7.0) * sin(uv.x * 9.0), 4.0);
+		float dots = pow(abs(0.5 + 0.5 * sin(uv.y * 6.2832 * 7.0) * sin(uv.x * 9.0)), 4.0);
 		emit = vec3(1.0, 0.8, 0.3) * (0.55 + 0.3 * dots) * (0.85 + 0.15 * sin(TIME * 2.0 + vc.r * 6.0));
 		rough = 0.7;
 	} else if (k == 5) {
@@ -602,7 +602,7 @@ void fragment() {
 		float rim = smoothstep(0.82, 0.93, abs(s)) + smoothstep(0.9, 0.98, uv.x);
 		col = mix(col, vec3(1.0, 0.82, 0.4) * (0.7 + 0.5 * sky), clamp(rim, 0.0, 1.0));
 		float g = fract(TIME * 0.2 + vc.r * 0.37);
-		float glint = exp(-pow((uv.x + s * 0.4 - g * 2.6 + 0.6) * 9.0, 2.0)) * (1.0 - far);
+		float glint = exp(-pow(abs((uv.x + s * 0.4 - g * 2.6 + 0.6) * 9.0), 2.0)) * (1.0 - far);
 		emit = vec3(1.0, 0.92, 0.7) * glint * 0.7 + col * 0.05;
 		metal = 0.6;
 		rough = 0.32;
@@ -650,7 +650,7 @@ void fragment() {
 	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 c = mix(vec3(0.7, 1.0, 0.75), vec3(1.0, 0.97, 0.8), f);
 	float tw = 0.8 + 0.2 * sin(TIME * 9.0 + lag * 5.0);
-	ALBEDO = pow(c, vec3(2.2)) * (1.6 - lag * 1.2) * (0.35 + 0.65 * f) * tw;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (1.6 - lag * 1.2) * (0.35 + 0.65 * f) * tw;
 }
 """
 
@@ -1307,7 +1307,7 @@ vec4 green_heart(vec2 q, float s, vec3 at, out float edge, out vec3 glow) {
 // a pointed leaf from y = 0 down to -len (narrow at both ends)
 float sd_leaf(vec2 p, float w, float len) {
 	float t = clamp(-p.y / len, 0.0, 1.0);
-	float hw = w * pow(sin(3.1416 * pow(t, 0.8)), 0.8);
+	float hw = w * pow(max(sin(3.1416 * pow(t, 0.8)), 0.0), 0.8);
 	return max(abs(p.x) - hw, max(p.y, -p.y - len));
 }
 
@@ -1534,7 +1534,7 @@ void fragment() {
 			gold = max(gold, fill(abs(y - (top - 0.008)) - 0.0022));
 		}
 	}
-	float glint = exp(-pow((rp.y - (fract(TIME * 0.11) * 2.6 - 0.2)) * 22.0, 2.0));
+	float glint = exp(-pow(abs((rp.y - (fract(TIME * 0.11) * 2.6 - 0.2)) * 22.0), 2.0));
 	vec3 gc = vec3(0.98, 0.78, 0.38);
 	col = mix(col, gc, gold);
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));

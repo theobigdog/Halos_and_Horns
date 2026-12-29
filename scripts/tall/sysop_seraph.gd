@@ -1009,8 +1009,8 @@ void fragment() {
 	col = mix(col, mix(tip_col, metal_col, 0.5), silver);
 	col = mix(col, trace_col * 0.85, trace * 0.75);
 	// a soft pulse travelling out along the traces: one every 5 s, gentle
-	float pulse = exp(-pow((fract(TIME * 0.2 - seed * 0.13) - u) * 6.0, 2.0));
-	ALBEDO = pow(col, vec3(2.2));
+	float pulse = exp(-pow(abs((fract(TIME * 0.2 - seed * 0.13) - u) * 6.0), 2.0));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.82, 0.35, silver);
 	METALLIC = silver * 0.55;
 	SPECULAR = 0.3;

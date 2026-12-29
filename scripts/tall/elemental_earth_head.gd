@@ -993,7 +993,7 @@ float bark_h(vec3 p, vec3 T, vec3 n, float sc, bool knots, out float fis) {
 			vec3 dq = dv - T * dl;
 			float dqs = length(dq);
 			if (dqs < r * 5.0 && abs(dl) < r * 8.0) {
-				float infl = exp(-pow(dl / (r * 2.6), 2.0)) * exp(-pow(dqs / (r * 2.4), 2.0));
+				float infl = exp(-pow(abs(dl / (r * 2.6)), 2.0)) * exp(-pow(abs(dqs / (r * 2.4)), 2.0));
 				float a1 = dot(dq, B1);
 				float a2 = dot(dq, B2);
 				u1 += sign(a1) * r * 0.9 * infl * (1.0 - exp(-abs(a1) / r * 4.0));
@@ -1016,7 +1016,7 @@ float bark_h(vec3 p, vec3 T, vec3 n, float sc, bool knots, out float fis) {
 	float eye = 1.0 - smoothstep(0.8, 1.05, kd);
 	float rings = 0.5 + 0.5 * cos(kd * 17.0);
 	fis = mix(fis, clamp(0.3 + 0.45 * (1.0 - kd) + 0.25 * rings, 0.0, 1.0), eye);
-	h = mix(h, 0.2 + 0.3 * rings, eye) + 0.3 * exp(-pow((kd - 1.1) / 0.18, 2.0));
+	h = mix(h, 0.2 + 0.3 * rings, eye) + 0.3 * exp(-pow(abs((kd - 1.1) / 0.18), 2.0));
 	return h;
 }
 

@@ -532,8 +532,8 @@ void fragment() {
 	float r = length(xz);
 	float a = atan(xz.y, xz.x);
 	float band = 0.18 + 0.12 * heat;
-	float ring = exp(-pow((r - radius) / band, 2.0));
-	ring += 0.35 * exp(-pow((r - radius - 0.35) / 0.08, 2.0)) * (0.5 + 0.5 * sin(a * 24.0 - age * 6.0));
+	float ring = exp(-pow(abs((r - radius) / band), 2.0));
+	ring += 0.35 * exp(-pow(abs((r - radius - 0.35) / 0.08), 2.0)) * (0.5 + 0.5 * sin(a * 24.0 - age * 6.0));
 	// Spiral arms of light sliding inward.
 	float arms = pow(0.5 + 0.5 * sin(a * 4.0 + log(r + 0.2) * 7.0 + travel * 7.0), 6.0);
 	arms *= smoothstep(radius + 0.2, radius * 0.4, r) * smoothstep(0.2, 1.2, r);

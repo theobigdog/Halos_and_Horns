@@ -616,8 +616,8 @@ void vertex() {
 	vec2 to = at.xz - CAMERA_POSITION_WORLD.xz;
 	far_ = length(to);
 	to /= max(far_, 0.01);
-	wide = 0.10 + 0.90 * pow(t, 0.8);
-	float bend = INSTANCE_CUSTOM.y * pow(t, 1.55) + sin(t * 5.0 - TIME * 0.11 + seed * 40.0) * INSTANCE_CUSTOM.z * 0.10 * t;
+	wide = 0.10 + 0.90 * pow(max(t, 0.0), 0.8);
+	float bend = INSTANCE_CUSTOM.y * pow(max(t, 0.0), 1.55) + sin(t * 5.0 - TIME * 0.11 + seed * 40.0) * INSTANCE_CUSTOM.z * 0.10 * t;
 	vec3 p = at + vec3(0.0, t * tall, 0.0);
 	p.xz += vec2(0.86, 0.51) * bend + vec2(-to.y, to.x) * (UV.x * 2.0 - 1.0) * INSTANCE_CUSTOM.z * wide;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;

@@ -1528,7 +1528,7 @@ void fragment() {
 			// a primary's last stretch frozen: clear ice, its edge ragged
 			float edge = 0.76 - 0.04 * h1(seed * 1300.0) + 0.025 * sin(av * 9.0 + seed * 20.0);
 			ice = smoothstep(edge - 0.02, edge + 0.02, u);
-			float line = exp(-pow((u - edge) / 0.018, 2.0));
+			float line = exp(-pow(abs((u - edge) / 0.018), 2.0));
 			col = mix(col, vec3(1.0), line * 0.5);
 			vec3 ic = icec(nv, VIEW, INV_VIEW_MATRIX, 0.5 - 0.5 * av);
 			float fc = h1(floor(u * 18.0 + v * 2.5) + seed * 6100.0);
@@ -1761,7 +1761,7 @@ vec3 furc(vec3 p, vec3 wn, float facing) {
 	float strands = n3(vec3(p.x * sp, p.y * 110.0, p.z * sp));
 	strands = mix(strands, 0.5, smoothstep(0.3, 1.0, fwidth(p.x * sp)));
 	vec3 c = mix(fur_shade_col, fur_col, 0.68 + 0.32 * smoothstep(0.25, 0.75, clump)) * (0.9 + 0.13 * strands);
-	c = mix(c, vec3(1.0), pow(1.0 - facing, 1.6) * 0.4);
+	c = mix(c, vec3(1.0), pow(max(1.0 - facing, 0.0), 1.6) * 0.4);
 	return c * (0.85 + 0.15 * smoothstep(-0.6, 0.6, wn.y));
 }
 
@@ -1828,7 +1828,7 @@ void fragment() {
 		if (a > 0.75) {
 			float e = uv2v.x;
 			// the rolled rim polished bright; an ice-blue inlay line round inside it; swirls engraved and frosted inside that
-			float bead = exp(-pow((e - 0.0048) / 0.0032, 2.0));
+			float bead = exp(-pow(abs((e - 0.0048) / 0.0032), 2.0));
 			float inlay = thread(abs(e - 0.0125), 0.0011);
 			vec2 q = lay(rp, vcol.r);
 			float sd = scroll_d(q);
@@ -1852,7 +1852,7 @@ void fragment() {
 			float lz = (rp.z - 0.035) / 0.05;
 			float d = abs(fract(lz + 0.5) - 0.5) * 0.05;
 			c = mix(c, plate_dark_col * 0.55, thread(d, 0.0008) * 0.85);
-			c = mix(c, plate_hi_col, exp(-pow((fract(lz) - 0.1) / 0.06, 2.0)) * 0.25);
+			c = mix(c, plate_hi_col, exp(-pow(abs((fract(lz) - 0.1) / 0.06), 2.0)) * 0.25);
 		}
 	} else if (part < 4.5) {
 		// ice: deep blue in its heart, clear toward its points and white at its rims, a few flaws inside

@@ -1371,7 +1371,7 @@ float n3(vec3 p) {
 	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 to_linear(vec3 c) { return mix(c / 12.92, pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), step(0.04045, c)); }
 float is(float p) { return 1.0 - step(0.5, abs(part - p)); }
 float aa(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
 
@@ -1561,7 +1561,7 @@ float n3(vec3 p) {
 	return mix(mix(mix(hi(i), hi(i + ivec3(1, 0, 0)), f.x), mix(hi(i + ivec3(0, 1, 0)), hi(i + ivec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hi(i + ivec3(0, 0, 1)), hi(i + ivec3(1, 0, 1)), f.x), mix(hi(i + ivec3(0, 1, 1)), hi(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
 }
-vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 to_linear(vec3 c) { return mix(c / 12.92, pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), step(0.04045, c)); }
 float aa(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
 
 // the eye's ember (as SKF's): white-hot in the middle, an iris ring with streaks, a slit pupil, the fire moving in it
@@ -1621,7 +1621,7 @@ void fragment() {
 	float gum = (mine && skull) ? vc.b : 0.0;
 	if (mine && part < 0.5) {
 		// the jaw's bone edge along its teeth
-		gum = exp(-pow((q.y - 2.0015) / 0.0035, 2.0)) * smoothstep(0.02, 0.06, q.z);
+		gum = exp(-pow(abs((q.y - 2.0015) / 0.0035), 2.0)) * smoothstep(0.02, 0.06, q.z);
 	}
 	vec3 grime = seen0 * vec3(0.5, 0.42, 0.32);
 	if (part < 1.5 || skull) {
@@ -1679,7 +1679,7 @@ void fragment() {
 			float cd = crack_d(q);
 			// (its coverage: a hair-thin line far off glows faint, not a blur the width of a pixel)
 			float gap = aa(cd - 0.0014) * clamp(0.0014 / max(fwidth(cd), 1e-5), 0.0, 1.0);
-			float halo = exp(-pow(cd / 0.0045, 2.0));
+			float halo = exp(-pow(abs(cd / 0.0045), 2.0));
 			col = mix(col * (1.0 - 0.35 * halo), col * 0.1, gap);
 			float fl = 0.85 + 0.15 * sin(TIME * 2.6 + q.y * 90.0);
 			emit += eye_lin * (gap * 2.4 + halo * 0.3) * crack * fl;
@@ -1702,7 +1702,7 @@ void fragment() {
 		c = mix(c, c * vec3(0.9, 0.79, 0.56), smoothstep(0.85, 0.52, hh) * 0.85);
 		float root = smoothstep(0.505, 0.47, hh);
 		c = mix(c, ivory * vec3(0.62, 0.47, 0.29), root);
-		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow((hh - 0.5) / 0.03, 2.0)) * 0.6);
+		c = mix(c, ivory * vec3(0.36, 0.27, 0.16), exp(-pow(abs((hh - 0.5) / 0.03), 2.0)) * 0.6);
 		c = mix(c, vec3(0.8, 0.83, 0.84), smoothstep(0.9, 1.0, hh) * 0.3);
 		float craze = smoothstep(0.88, 0.96, n3(vec3(q.x * 900.0, q.y * 70.0, q.z * 900.0)));
 		c *= 1.0 - 0.22 * craze * near;

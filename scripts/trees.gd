@@ -276,7 +276,7 @@ void fragment() {
 	float dash = smoothstep(0.7, 0.8, n3(op * vec3(22.0, 95.0, 22.0)));         // small dark dashes, lying across
 	float eye = smoothstep(0.8, 0.88, n3(op * vec3(5.0, 8.0, 5.0) + 3.0));     // a black eye now and then
 	vec3 col = mix(white, vec3(0.1, 0.09, 0.08), max(dash * 0.9, eye));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.85;
 }
 """

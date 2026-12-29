@@ -127,7 +127,7 @@ void fragment() {
 	hot = mix(hot, vec3(1.0, 0.97, 0.8), 0.6 * core);
 	float a = pow(max(1.0 - t, 0.0), 1.3) * pow(edge, 0.8) * (0.95 + 0.05 * sin(TIME * 3.4 + t * 6.0));
 	a *= 1.0 - 0.45 * smoothstep(12.0, 40.0, length(VERTEX));
-	ALBEDO = pow(hot, vec3(2.2)) * a * (0.5 + 0.25 * core);
+	ALBEDO = pow(max(hot, vec3(0.0)), vec3(2.2)) * a * (0.5 + 0.25 * core);
 }
 """
 

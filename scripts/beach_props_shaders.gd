@@ -163,7 +163,7 @@ vec3 painting(vec2 p, float px) {
 		float x = p.x / wide + 0.5 * mod(fi, 2.0);
 		float id = floor(x + 0.5);
 		float f = x - id;                                  // (0 on the crest)
-		float up = pow(1.0 - abs(f) * 2.0, 1.9);
+		float up = pow(max(1.0 - abs(f) * 2.0, 0.0), 1.9);
 		float top = 1.015 - 0.165 * fi + 0.014 * sin(id * 2.3 + fi);
 		float y = 0.953 - 0.165 * fi + (top - 0.953 + 0.165 * fi) * up;
 		float d = (p.y - y) * 0.72;
@@ -413,12 +413,12 @@ void fragment() {
 		float cloud = smoothstep(0.35, 0.75, n3(lp * 31.0 + 4.0));
 		col = mix(col, vec3(0.97, 0.995, 1.0), 0.45 * cloud + 0.3 * ck);
 		col = mix(col, shore(rv, 0.02), 0.22 + 0.55 * rim);
-		glow = pow(col, vec3(2.2)) * 0.12;                   // (the light goes through it)
+		glow = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.12;                   // (the light goes through it)
 		rough = 0.07; spec = 0.7;
 	} else if (kind == 15) {                               // ---- a bottle's glass, with the light behind it
 		col *= 0.55 + 0.85 * pow(ndv, 1.5);
 		col = mix(col, shore(rv, 0.02), 0.1 + 0.6 * rim);
-		glow = pow(col, vec3(2.2)) * 0.1;
+		glow = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.1;
 		rough = 0.06; spec = 0.7;
 	} else if (kind == 16) {                               // ---- a sunglass lens
 		col = mix(col * 1.9, col * 0.55, smoothstep(0.1, 0.9, q.y));

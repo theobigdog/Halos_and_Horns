@@ -7453,7 +7453,7 @@ void fragment() {
 	// cracks running on from the points to the frame
 	float crack = (1.0 - hole) * step(abs(f - 0.5), 0.5) * step(min(f, 1.0 - f) * r, 0.012);
 	vec3 col = mix(vec3(0.82, 0.9, 0.95), vec3(0.035, 0.04, 0.055) * (0.6 + 0.8 * r), hole);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.2, 0.95, hole);
 	ALPHA = max(hole, crack);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

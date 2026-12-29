@@ -154,7 +154,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley;
 uniform float night = 0.0;
 void fragment() {
-	vec3 tint = pow(COLOR.rgb, vec3(2.2));
+	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float fc = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 rf = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float edge = pow(1.0 - fc, 2.0);

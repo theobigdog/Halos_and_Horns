@@ -989,7 +989,7 @@ vec3 art13(vec2 p) {   // a storm at sea, a little boat on the crest
 	return c;
 }
 
-float ridge(float x, float f, float o) { return pow(1.0 - abs(fract(x * f + o) * 2.0 - 1.0), 1.4) + 0.12 * (n2(vec2(x * 18.0, o)) - 0.5); }
+float ridge(float x, float f, float o) { return pow(max(1.0 - abs(fract(x * f + o) * 2.0 - 1.0), 0.0), 1.4) + 0.12 * (n2(vec2(x * 18.0, o)) - 0.5); }
 vec3 mtn(vec2 p) {
 	vec3 c = mix(vec3(1.0, 0.8, 0.64), vec3(0.52, 0.66, 0.88), smoothstep(0.45, 1.0, p.y));
 	c += vec3(0.25, 0.12, 0.0) * exp(-length((p - vec2(0.3, 0.55)) * vec2(1.0, 3.0)) * 4.0);
@@ -1474,7 +1474,7 @@ vec3 art34(vec2 p) {   // a golden gate standing on the clouds
 	vec3 gold = vec3(0.93, 0.74, 0.3);
 	for (int i = 0; i < 9; i++) {
 		float x = 0.5 + (float(i) - 4.0) * 0.03;
-		float top = 0.6 + sqrt(max(0.0169 - pow(x - 0.5, 2.0), 0.0));
+		float top = 0.6 + sqrt(max(0.0169 - pow(abs(x - 0.5), 2.0), 0.0));
 		c = mix(c, gold * 0.8, fill(abs(p.x - x) - 0.0045, 0.0012) * step(0.36, p.y) * step(p.y, top) * step(0.04, abs(x - 0.5)));
 	}
 	c = mix(c, gold, fill(abs(length(p - vec2(0.5, 0.6)) - 0.14) - 0.012, 0.002) * step(0.6, p.y));

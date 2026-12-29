@@ -1266,7 +1266,7 @@ float n3(vec3 p) {
 }
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
-float crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
+float crease(float d, float w) { return exp(-pow(abs(d / w), 2.0)) - 0.5 * exp(-pow(abs((d - w * 1.6) / w), 2.0)); }
 
 // polished gold: the room's light faked from the reflected view, warm and a touch of its own light
 vec3 goldc(vec3 n, vec3 view, mat4 ivm) {
@@ -1316,7 +1316,7 @@ vec3 navyc(vec3 p, vec3 n, vec3 view, float damask) {
 
 // the waistcoat's V (the shirt shows above it) and its hem, by x at y
 float vneck(float ax) { return 1.69 + 2.4 * ax; }
-float vhem(float ax) { return 1.19 + 0.055 * smoothstep(0.05, 0.17, ax) - 0.024 * exp(-pow((ax - 0.04) / 0.028, 2.0)); }
+float vhem(float ax) { return 1.19 + 0.055 * smoothstep(0.05, 0.17, ax) - 0.024 * exp(-pow(abs((ax - 0.04) / 0.028), 2.0)); }
 
 void fragment() {
 	vec3 c = vec3(1.0);
@@ -1371,7 +1371,7 @@ void fragment() {
 					float kk = float(k);
 					f += crease(ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk, 0.0035) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.12 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.12 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 				// a gold band round the upper arm (the alchemist's guild), and a small sigil on it
 				float ua = abs(rp.x) - 0.4;
 				gold = band(ua, 0.0028) + band(ua - 0.011, 0.0011) + band(ua + 0.011, 0.0011);

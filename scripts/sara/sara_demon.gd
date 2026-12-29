@@ -1184,7 +1184,7 @@ void vertex() {
 		float k = floor((TIME + ph) / P);
 		float tau = mod(TIME + ph, P) - fract(sin(k * 12.9898) * 43758.5453) * 3.0;
 		float flick = tau > 0.0 ? exp(-tau * 2.6) * sin(tau * 13.0) * 0.75 : 0.0;
-		float yaw = (sway + flick) * pow(t, 1.2);
+		float yaw = (sway + flick) * pow(max(t, 0.0), 1.2);
 		float pitch = (sin(TIME * 0.9 + ph * 1.3 - t * 1.6) * 0.14 + flick * 0.3) * t;
 		mat3 r = rot(vec3(0.0, 1.0, 0.0), yaw) * rot(vec3(1.0, 0.0, 0.0), pitch);
 		VERTEX = r * VERTEX;

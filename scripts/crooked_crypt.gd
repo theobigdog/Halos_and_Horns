@@ -1582,7 +1582,7 @@ void vertex() {
 void fragment() {
 	float y = UV.y;
 	float x = abs(UV.x * 2.0 - 1.0);
-	float w = pow(sin(3.14159 * clamp(y * 0.85 + 0.05, 0.0, 1.0)), 0.75) * (1.0 - 0.55 * y);
+	float w = pow(max(sin(3.14159 * clamp(y * 0.85 + 0.05, 0.0, 1.0)), 0.0), 0.75) * (1.0 - 0.55 * y);
 	float a = 1.0 - smoothstep(w * 0.55, w, x);
 	float core = (1.0 - smoothstep(0.0, w * 0.6, x)) * (1.0 - smoothstep(0.15, 0.7, y));
 	vec3 outer = vec3(1.0, 0.5, 0.17);

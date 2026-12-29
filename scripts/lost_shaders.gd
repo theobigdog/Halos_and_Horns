@@ -209,7 +209,7 @@ void fragment() {
 	float rim = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
 	c = mix(c, vec3(0.86, 0.85, 0.78), (1.0 - smoothstep(0.0, 0.2, rim)) * 0.4 * COLOR.a + 0.05);
 	c *= 0.94 + 0.1 * h2(id + 21.0);
-	c = c * COLOR.rgb + vec3(0.5, 0.5, 0.45) * pow(1.0 - face, 3.0) * 0.25;
+	c = c * COLOR.rgb + vec3(0.5, 0.5, 0.45) * pow(max(1.0 - face, 0.0), 3.0) * 0.25;
 	ALBEDO = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(2.2)) * 1.5;   // (the brightest thing in the hall)
 }
 """

@@ -1863,7 +1863,7 @@ vec3 rgb2hsv(vec3 c) {
 	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
 }
 vec3 to_linear(vec3 c) {
-	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+	return mix(c / 12.92, pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), step(0.04045, c));
 }
 float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) {
@@ -2244,7 +2244,7 @@ void fragment() {
 	METALLIC = 0.45 * (1.0 - 0.6 * far);
 	ROUGHNESS = mix(0.42, 0.65, far);
 	SPECULAR = 0.4 * (1.0 - 0.6 * far);
-	EMISSION = pow(gold, vec3(1.6)) * 0.85 + vec3(1.0, 0.8, 0.45) * glint * 0.18 + vec3(1.0, 0.93, 0.7) * tw * 0.9;
+	EMISSION = pow(max(gold, vec3(0.0)), vec3(1.6)) * 0.85 + vec3(1.0, 0.8, 0.45) * glint * 0.18 + vec3(1.0, 0.93, 0.7) * tw * 0.9;
 }
 """
 static var _halos := {}

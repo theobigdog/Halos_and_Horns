@@ -773,7 +773,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	float fres = pow(1.0 - clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0), 3.0);
 	// a soft diagonal sheen across each lens, and a faint warm edge where the glass is thickest
-	float streak = exp(-pow((UV.x * 0.8 + UV.y * 1.6 - 0.03 * sign(UV.x)) / 0.006, 2.0));
+	float streak = exp(-pow(abs((UV.x * 0.8 + UV.y * 1.6 - 0.03 * sign(UV.x)) / 0.006), 2.0));
 	float edge = smoothstep(0.012, 0.026, length((UV - vec2(0.0405 * sign(UV.x), 0.0032)) * vec2(1.0, 1.4)));
 	ALBEDO = mix(vec3(0.92, 0.9, 0.86), vec3(0.95, 0.76, 0.5), edge * 0.5);
 	ROUGHNESS = 0.05;
@@ -924,7 +924,7 @@ void vertex() {
 		if (!smoke) {
 			float L = (mouth ? 0.08 : 0.135) * (0.3 + 0.7 * smoothstep(0.0, 0.14, age));
 			float r = mouth ? (0.006 + 0.03 * sqrt(t)) * sqrt(max(1.0 - t * t, 0.0))
-					: (0.0024 + 0.017 * pow(t, 0.6)) * sqrt(max(1.0 - pow(t, 2.5), 0.0));
+					: (0.0024 + 0.017 * pow(max(t, 0.0), 0.6)) * sqrt(max(1.0 - pow(max(t, 0.0), 2.5), 0.0));
 			r *= mix(0.45, 1.0, env) * (0.9 + 0.2 * n3(vec3(t * 4.0 - TIME * 9.0, a, float(j) * 5.0)));
 			vec3 wob = (sv * sin(t * 9.0 - TIME * 31.0 + float(j)) + uv * cos(t * 7.0 - TIME * 27.0)) * 0.006 * t;
 			p = ROOT[j] + d * t * L + wob + vec3(0.0, 1.0, 0.0) * t * t * 0.018 + rad * r;
@@ -961,13 +961,13 @@ void fragment() {
 		vec3 col = mix(cool, mid, smoothstep(0.12, 0.5, heat));
 		col = mix(col, hot, smoothstep(0.58, 0.92, heat));
 		float a = 0.85 * v_env * smoothstep(0.08, 0.6, ndv) * (1.0 - smoothstep(0.45, 1.0, v_t + 0.5 * (n - 0.5)));
-		ALBEDO = pow(col, vec3(2.2)) * 1.7;
+		ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * 1.7;
 		ALPHA = clamp(a * (0.75 + 0.35 * n), 0.0, 1.0);
 	} else {
 		// smoke: a soft grey wisp, thinning as it rises
 		vec3 col = vec3(0.34, 0.32, 0.31);
 		float a = v_env * 0.42 * smoothstep(0.0, 0.6, ndv) * (1.0 - v_t) * smoothstep(0.0, 0.2, v_t) * smoothstep(0.25, 0.7, n + 0.2);
-		ALBEDO = pow(col, vec3(2.2));
+		ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 		ALPHA = clamp(a, 0.0, 1.0);
 	}
 }

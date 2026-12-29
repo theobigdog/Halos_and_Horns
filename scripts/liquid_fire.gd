@@ -233,7 +233,7 @@ void vertex() {
 }
 void fragment() {
 	float y = uvv.y;
-	float prof = pow(1.0 - y, 1.1) * (0.55 + 0.45 * smoothstep(0.0, 0.3, y));
+	float prof = pow(max(1.0 - y, 0.0), 1.1) * (0.55 + 0.45 * smoothstep(0.0, 0.3, y));
 	float f = vnoise(vec3(uvv.x * 4.0, y * 3.0 - TIME * 4.0, sd * 17.0));
 	float f2 = vnoise(vec3(uvv.x * 9.0, y * 6.0 - TIME * 6.5, sd * 5.0));
 	float d = abs(uvv.x - 0.5 + (f - 0.5) * 0.75 * y) * 2.0 / max(prof, 0.001);
