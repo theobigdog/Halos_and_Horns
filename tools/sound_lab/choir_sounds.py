@@ -23,7 +23,7 @@ TAU = 2 * np.pi
 WORK = 'E:/PersonalProjects/v015_previews/choir_practice/sound/work'
 RECORDINGS = 'E:/PersonalProjects/v015_previews/band_dec21/src;E:/PersonalProjects/v015_previews/band_rest_dec21/src;E:/PersonalProjects/v015_previews/choir_practice/sound/src2'
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-KNOCK, CHORD, CURTAIN = -16., -13., -18.                        # how loud each kind is heard (LUFS, its loudest fifth of a second)
+KNOCK, CHORD, CURTAIN, THROW, LAND = -16., -13., -18., -24., -24.      # how loud each kind is heard (LUFS, its loudest fifth of a second)
 TOP = .84                                                       # no peak over this (-1.5 dBFS: Vorbis may add a little)
 
 
@@ -358,80 +358,50 @@ def accordion(rng, k):
     return tail(y.y, rng, .5, -15), [1.15, 1.1, 1.5][k]
 
 
-# (a tonewheel organ: 91 toothed wheels turning before 91 coils, each a plain tone; a key closes nine contacts, one a drawbar)
-GEARS = [85 / 104, 71 / 82, 67 / 73, 105 / 108, 103 / 100, 84 / 77, 74 / 64, 98 / 80, 96 / 74, 88 / 64, 67 / 46, 108 / 70]        # C to B
-WHEELS = np.array([20 * GEARS[i % 12] * (2 << i // 12) if i < 84 else 20 * GEARS[i - 79] * 192 for i in range(91)])
-FEET = [-12, 7, 0, 12, 19, 24, 28, 31, 36]
-LESLIE = 'made/leslie_sequence.wav'
-
-
-def tonewheels(rng, keys, bars, sec):   # keys: [(note, on, off, dB), ...]; bars: nine drawbars, 0 to 8. The first key down also strikes the percussion
-    n = int(sec * SR)
-    t = np.arange(n) / SR
-    ph = rng.uniform(0, TAU, 91)
-    x = sum(np.sin(TAU * f * t + p) for f, p in zip(WHEELS, ph)) * .0011        # (they all leak a little)
-    for j, (m, on, off, g) in enumerate(keys):
-        for feet, b in zip(FEET, bars):
-            if not b:
-                continue
-            i = m - 24 + feet
-            while i > 90:
-                i -= 12
-            a = on + rng.uniform(0, .005)           # no two contacts close together, and they bounce: that is the click
-            gate = ((t > a) & (t < off + rng.uniform(0, .004))) * 1.
-            gate[(t > a + .0007) & (t < a + .0007 + rng.uniform(.0002, .0012))] = 0
-            x += np.sin(TAU * WHEELS[i] * t + ph[i]) * gate * db(g - 3 * (8 - b) - .05 * max(0, i - 40))
-    m, on = keys[0][:2]
-    i = m - 24 + 19
-    x += 1.5 * np.sin(TAU * WHEELS[i] * t + ph[i]) * (t > on) * np.exp(-np.maximum(t - on, 0) / .11)
-    q = B.quad(x)                                   # the scanner's chorus
-    x = .6 * x + .6 * B.read(q, np.arange(n) - (.0006 + .0005 * np.sin(TAU * 6.9 * t)) * SR)
-    x = x / np.sqrt((x ** 2).mean()) * .5           # the tubes
-    return np.tanh(1.3 * x + .18) - np.tanh(.18)
-
-
-def leslie(rng, x, hz=6.6):     # the horn for the highs, the drum for the lows, going round in a wooden box: near and far, sharp and flat, and the walls answer
-    n = len(x)
-    t = np.arange(n) / SR
-    lo = S.sosfilt(S.butter(4, 800, 'lp', fs=SR, output='sos'), x)
-    hi = S.sosfilt(S.butter(4, 800, 'hp', fs=SR, output='sos'), x)
-    qh, ql = B.quad(hi), B.quad(lo)
-    y = np.zeros(n)
-    at = rng.uniform(0, TAU)
-    for late, g, turn in ((0, 1., 0.), (.0031, .5, 2.2), (.0067, .36, 4.1), (.0118, .24, 5.3)):
-        a = TAU * hz * t + at + turn
-        front = .5 + .5 * np.cos(a)
-        y += g * B.read(qh, np.arange(n) - (late + .0007 + .00055 * np.sin(a)) * SR) * (.62 + .38 * front)
-        a = -TAU * hz * .87 * t + at + turn
-        y += g * B.read(ql, np.arange(n) - (late + .0005 + .0002 * np.sin(a)) * SR) * (.8 + .2 * np.cos(a))
-    return B.curve(y, {90: -3, 200: -2, 700: 0, 1500: 3, 3000: 3, 5000: -3, 8000: -16}, SR)
-
-
 def organ(rng, k):
-    """a Hammond with its Leslie at full speed: a real one is wiped down with a palm (a), a forearm lies down on it (b), an elbow slides up (c)"""
-    y = Buf(1.9)
-    y.put(wood(rng, [128, 116, 137][k], .06, .5), 0, -7)
-    if k == 0:                  # (that chord follows the wipe on the recording; its pedal is left out)
-        x = rec(LESLIE, at=0)
-        i = int((22.957 - .0) * SR)
-        x = x[i:i + int(1.02 * SR)].copy()
-        x[:60] *= np.linspace(0, 1, 60)
-        x = B.curve(band(band(x, 170, 0), 170, 0), {150: -3, 400: 0, 900: 3, 2000: 5, 4500: 6}, SR)
-        y.put(die(x, .86, .018), .004, 1)
+    """the little pipe organ, with the very pipes it plays its part in the band with (band_stems.py organ): somebody lands on its keys with a hip (a), an elbow
+    slides up them (b), it is shoved, honks, and its wind runs out (c)"""
+    y = Buf(2.2)
+    y.put(wood(rng, [104, 118, 96][k], .07, .45), 0, [-5, -9, -3][k])
+    z = np.zeros(len(y.y))
+    # the wind: a small bellows that is bumped shakes every pipe at once, and sinks when too many of them open together
+    t = np.arange(len(z)) / SR
+    shake, sink = [(30., 14.), (12., 9.), (55., 26.)][k]
+    wind = -shake * np.exp(-t / .19) * np.cos(TAU * 6.3 * t) - sink * (1 - np.exp(-t / .16)) + 2.5 * wander(rng, len(z), 7)
+    if k == 2:                  # (nobody pumps any more)
+        wind += line([(0, 0), (.62, 0), (1.12, -260), (2.2, -420)], len(z))
+
+    def key(m, at, held, g):
+        i, off = int(at * SR), rng.uniform(.045, .075)
+        n = int((held + off) * SR)
+        c = wind[i:i + n] + line([(0, 0), (held, 0), (held + off, -45)], n)     # (a pipe goes flat as its wind is shut off)
+        x = np.zeros(n)
+        for b, up, h in (('quiet', 0, 0.), ('open', 0, -3.), ('open', 12, -9.)):     # (its two stops as in the band, and a little of the octave)
+            pipe = bank(b)
+            if m + up <= max(pipe.t) + 3:
+                j, take = pipe.pick(m + up, rng, [], 1.6)
+                x += B.grab(j, take, m + up, n, 0., rng.normal(0, 2.5), c) * db(h)
+        r = int(off * SR)
+        x[-r:] *= B.fall(r)
+        z[i:i + n] += x * db(g) * db(line([(0, 0), (.62, 0), (1.12, -7), (2.2, -20)], len(z))[i:i + n] if k == 2 else 0)
+        y.put(wood(rng, rng.uniform(380, 520), .012, .8), max(0, at - .006), -21)    # (the key's own clack, down and up again)
+        y.put(wood(rng, rng.uniform(300, 400), .012, .5), at + held, -25)
+    if k == 0:                  # a handful of neighbors, none of them quite together; the last one sticks
+        for m, at, held, g in ((62, .004, .37, 0), (64, .013, .33, -1), (65, .021, .41, 0), (67, .038, .30, -2), (69, .062, .36, -1), (60, .050, .78, 1)):
+            key(m, at, held, g)
+    elif k == 1:
+        whites = [m for m in range(55, 80) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
+        at = .004
+        for i, m in enumerate(whites[:-2]):
+            key(m, at, rng.uniform(.085, .125), rng.normal(-1, 1.2))
+            at += .043 * (1 - .35 * i / len(whites)) * rng.lognormal(0, .22)
+        key(whites[-2], at, .34, 0)
+        key(whites[-1], at + .021, .27, 0)
     else:
-        if k == 1:
-            down = [(m, .004 + t, off, g) for m, t, off, g in ((60, 0, .50, 0), (62, .006, .47, -1), (63, .011, .55, 0), (65, .019, .52, 0), (66, .024, .44, -2), (67, .03, .74, 0))]
-            x = tonewheels(rng, down, [8, 8, 8, 6, 5, 5, 3, 3, 5], 1.0)
-        else:
-            t, down = .004, []
-            whites = [m for m in range(55, 85) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
-            for i, m in enumerate(whites[:-2]):
-                down.append((m, t, t + rng.uniform(.05, .075), rng.normal(-1, 1)))
-                t += .026 * (1 - .4 * i / len(whites)) * rng.uniform(.8, 1.2)
-            down += [(whites[-2], t, t + .36, 0), (whites[-1], t + .018, t + .42, 0), (50, t + .47, t + .53, 1), (52, t + .475, t + .54, 1)]
-            x = tonewheels(rng, down, [8, 8, 8, 4, 0, 4, 0, 0, 5], t + .7)
-        y.put(leslie(rng, x), 0, 1)
-    return tail(y.y, rng, .7, -13, 4500), [1.35, 1.15, 1.35][k]
+        for m, at, held, g in ((48, .004, .19, 2), (55, .016, .15, 0), (56, .030, .12, -2), (60, .285, .72, 1), (64, .300, .78, 0), (66, .322, .60, -1), (72, .41, .74, -1)):
+            key(m, at, held, g)
+    y.put(B.curve(z, {120: 0, 400: 0, 1500: 1, 4000: 0, 9000: -3}, SR), 0, 1)
+    return tail(y.y, rng, 1.1, -11, 5000), [1.45, 1.3, 1.6][k]
 
 
 def xylophone(rng, k):
@@ -670,9 +640,7 @@ def harps():                # a concert harp, string by string (two strokes each
 def harp(rng, k):
     """a harp that is bumped, not played: the box booms, every string it has shivers along, a few are caught, no two alike"""
     y = Buf(2.6)
-    if 'harp' not in _banks:
-        _banks['harp'] = harps()
-    H = _banks['harp']
+    H = harp_strings()
     white = [m for m in range(43, 94) if m % 12 in (0, 2, 4, 5, 7, 9, 11)]
 
     def pull(m, t, g, held=None, buzz=0., snag=0., n=0):        # held: a hand is on it after so long; buzz: it rattles on something; snag: it was pulled aside
@@ -737,6 +705,47 @@ def harp(rng, k):
         box(.65, -6, 131)
         cloth(.60, .14, -13)
     return band(die(tail(y.y, rng, .8, -14, 6000), [1.3, 1.45, 1.05][k], .3), 70, 0), [2.0, 2.2, 1.75][k]
+
+
+def harp_strings():
+    if 'harp' not in _banks:
+        _banks['harp'] = harps()
+    return _banks['harp']
+
+
+def hand(rng, y, notes, t, gap, held, sec=1.8):     # fingers over the strings, [(note, dB), ...] from second t on: never quite even. A hand shuts them up after `held`
+    H = harp_strings()
+    for i, (m, g) in enumerate(notes):
+        x = H.note(m, sec, n=i % 2, cents=rng.normal(0, 4))
+        y.put(x if held is None else die(x, held - t + rng.uniform(-.02, .02), .09), t, g + rng.normal(0, .8))
+        t += gap * rng.lognormal(0, .24)
+    return t
+
+
+def harp_throw(rng, k):
+    """the Harpist's blessing leaves her hand: a quick run up five strings that wants to resolve (G7), one of them hardly caught"""
+    y = Buf(1.6)
+    hand(rng, y, [[(67, -1), (71, 0), (74, -7), (77, -1), (79, 1)],
+                  [(62, 0), (67, -1), (71, 0), (74, 0), (77, -5.5)],
+                  [(71, 0), (74, -1), (77, 0), (79, -6), (83, 0)]][k], .003, .044, .50)
+    return band(tail(y.y, rng, .5, -17, 6000), 90, 0), .80
+
+
+def harp_land(rng, k):
+    """...and lands, its strings going: one snaps aside and rattles, the frame thuds, and the rest fall into the chord the run was asking for (C)"""
+    y = Buf(2.4)
+    H = harp_strings()
+    s = 1.0
+    m, late = [(57, .0), (62, .004), (55, .0)][k]
+    x = H.note(m, s, n=1, cents=rng.normal(0, 8), bend=line([(0, 85.), (.06, 12.), (.2, -25.)], int(s * SR)))
+    e = np.sqrt(S.fftconvolve(x ** 2, np.ones(1323) / 1323, 'same').clip(1e-9))
+    buzz = band(np.maximum(0, x / (1.41 * e) - .45) * e * line([(0, 1), (.1, .7), (.3, 0)], len(x)), 1200, 6000)
+    y.put(die(x + 2.6 * buzz, .16, .05), late, -3)
+    y.put(modes(rng, .5, [(104, 1, .05), (181, .8, .045), (270, .6, .03), (430, .35, .02)], .0018) + .2 * puff(rng, .5, 300, 2400, .008), 0, -7)
+    hand(rng, y, [[(48, 0), (60, -1), (64, 0), (67, -2), (72, 0), (76, -4)],
+                  [(55, -1), (60, 0), (64, -5), (67, 0), (72, -1), (79, -3)],
+                  [(48, -1), (55, -2), (64, 0), (67, 0), (72, -6), (76, 0)]][k], .022, .031, .95, 2.2)
+    return band(tail(y.y, rng, .7, -15, 6000), 70, 0), 1.45
 
 
 def case(rng, k):
@@ -964,6 +973,9 @@ def every():                # name -> (what makes it, how loud, its floor in Hz,
     for c, a in zip(CHORDS, 'abcde'):
         out['organ_chord_' + a] = (lambda rng, c=c: chord(rng, c), CHORD, 26, .9)
     out['curtain_run'] = (curtain, CURTAIN, 40, .12)
+    for k, a in enumerate('abc'):
+        out['throw_harp_' + a] = (lambda rng, k=k: harp_throw(rng, k), THROW, 80, .25)
+        out['impact_harp_' + a] = (lambda rng, k=k: harp_land(rng, k), LAND, 60, .4)
     return out
 
 

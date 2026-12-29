@@ -18,17 +18,18 @@ loudspeaker, its room and ticket_buzz (the ticket machine) are built: tools/soun
 Choir Practice: knock_<instrument>_a to _c (somebody bumped into it: three takes each, all equally loud), organ_chord_a to _e (the Great
 Organ, one a press; d has a wrong note on purpose, e resolves them all) and curtain_run. One side, quality 7. tools/sound_lab/choir_sounds.py
 made them, mostly from the band's recordings (below), bent, damped and knocked about. Built, no recording inside: knock_stand_a to _c,
-knock_organ_b and _c (a tonewheel organ and its turning speaker, modeled), and the wooden, brass and leather thumps under the others.
+and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but two, the bagpipe drones
 and the toy chest's creak (CC BY 4.0, credits below):
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
-pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ").
+pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ");
+             knock_organ_a to _c ("Pipe Organ", the same pipes the little organ plays in the band).
              https://github.com/sgossner/VCSL
-Hammond      "LezlieCabinetSequence" by Wikipedia-ce, public domain: knock_organ_a. https://commons.wikimedia.org/wiki/File:LezlieCabinetSequence.ogg
-harp         Versilian Community Sample Library, "Concert Harp": knock_harp_a to _c
+harp         Versilian Community Sample Library, "Concert Harp": knock_harp_a to _c; throw_harp_a to _c and impact_harp_a to _c (the Harpist's blessing thrown
+             and landing, three takes each, taking turns: tools/sound_lab/choir_sounds.py)
 xylophone    Versilian Community Sample Library: knock_xylophone_a to _c
 tambourine   Versilian Community Sample Library: knock_tambourine_a to _c
 harpsichord  Versilian Community Sample Library, "Harpsichord, French": knock_harpsichord_a to _c
