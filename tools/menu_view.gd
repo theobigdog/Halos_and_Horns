@@ -28,6 +28,7 @@ var out := ""
 var main
 var size := Vector2i(1920, 1080)
 var tail := ""
+var tab := "sets"                # of the Wardrobe
 
 
 func _init() -> void:
@@ -66,13 +67,13 @@ func _go() -> void:
 	while Time.get_ticks_msec() - t < 40000 and (main.title_screen == null or not main.title_screen.built() or main.map_pending()):
 		await process_frame
 	await _wait(1.5)
-	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,me,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
+	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,me,wardrobe,wardrobe_demon,wardrobe_more,inventory,inventory_spares,voucher,won,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
 	var names: Array = LONG if o.get("names", "") == "16" else NAMES
 	if o.has("names"):
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(1.6 if not what in ["lobby_host", "lobby_guest", "outfits"] else 5.0)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_guest", "outfits", "inventory", "inventory_spares", "voucher", "won"] else 1.6)
 		await _shot(what)
 	OS.kill(OS.get_process_id())
 
@@ -118,9 +119,16 @@ func _menu() -> void:
 
 
 func _show(what: String, names: Array) -> void:
+	if what.left(6) in ["angel_", "demon_"]:   # (angel_crown, demon_looks...: a tab of the Wardrobe)
+		tab = what.substr(6)
+		_wardrobe(what.left(5), false)
+		tab = "sets"
+		return
 	match what:
 		"main": _menu()
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)
+		"wardrobe", "wardrobe_demon", "wardrobe_more": _wardrobe("demon" if what == "wardrobe_demon" else "angel", what == "wardrobe_more")
+		"inventory", "inventory_spares", "voucher", "won": await _mine(what)
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
 		"custom", "practice", "creative", "rules", "connection":
 			_menu(); main.menus.go("play"); main.menus.go("create")
@@ -145,6 +153,9 @@ func _show(what: String, names: Array) -> void:
 			else:
 				main.menu_pages["lobby"]._pick_outfit("demon")
 		"leave": _room(true, names); main.menus.back()
+		"award":   # (the strip after a round, over the lobby)
+			_room(true, names)
+			load("res://scripts/voucher_panel.gd").show_award(main, {"xp": 85, "lines": [["Played", 40], ["Survived", 45]], "quests": [["Survive 1 round as a demon", 120]]})
 		"joining", "password":
 			_room(false, names)
 			main.joining = "room KX4PZ"
@@ -161,6 +172,65 @@ func _show(what: String, names: Array) -> void:
 			main.start_practice()
 			await _wait(1.0)
 			main.menus.open("esc")
+
+
+# Somebody with a good part of everything, in a whole set.
+func _wardrobe(team: String, more: bool) -> void:
+	_some_pieces()
+	var set_ = main.Characters.matching_sets(team).filter(func(s): return load("res://scripts/unlocks.gd").look_owned(s[1], team))[0]
+	main.outfits[team] = main.Characters.clean_outfit(set_[1], team)
+	_menu()
+	main.menus.go("wardrobe")
+	var w = main.menu_pages["wardrobe"].shown
+	w._set_team(team)
+	for t in w.TABS.size():
+		if w.TABS[t][0] == tab:
+			w._tabs.current_tab = t
+	if more:
+		main.menus.press("More...")
+
+
+func _mine(what: String) -> void:
+	_some_pieces()
+	_menu()
+	main.menus.go("inventory")
+	var page = main.menus.find_children("Inventory", "", true, false).filter(func(c): return c.get_script() == load("res://scripts/owned_page.gd"))[0]
+	if what == "inventory":
+		page._choose(load("res://scripts/owned_page.gd").listed()[2]["item"]["id"])
+	elif what == "inventory_spares":
+		main.menus.find_child("Spares", true, false).button_pressed = true
+		main.menus.find_child("Spares", true, false).pressed.emit()
+	else:
+		load("res://scripts/progress.gd").data()["vouchers"] = 1
+		main.menu_pages["wardrobe"].voucher()
+		await _wait(0.5)
+		var three: Array = main.menus.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("label") and b.is_visible_in_tree())
+		three[1].pressed.emit()
+		if what == "won":
+			main.menus.find_child("Keep", true, false).pressed.emit()
+
+
+var _have := false
+
+func _some_pieces() -> void:
+	if _have:
+		return
+	_have = true
+	var unl := load("res://scripts/unlocks.gd")
+	unl.force_all = false
+	var all: Array = unl.every_item()
+	var d: Dictionary = load("res://scripts/progress.gd").data()
+	for i in all.size():
+		if i % 3 != 0:
+			unl.grant([all[i]["id"]], false)
+			d["copies"][all[i]["id"]] = 1 + (i % 7) / 3
+	for team in ["angel", "demon"]:   # (and two whole sets of each)
+		for s in main.Characters.matching_sets(team).slice(0, 2):
+			for slot in ["head", "upper", "lower", "crown", "skin", "trail"]:
+				var id: String = unl.item_for(team, slot, s[1].get(slot, ""))
+				if id != "":
+					unl.grant([id], false)
+	d["vouchers"] = 1
 
 
 func _shot(what: String) -> void:

@@ -1,4 +1,4 @@
-# Rewards and the Inventory (voucher_panel.gd, owned_page.gd): blessings and flames shown as they really are, how many of each
+# Vouchers and the Inventory (menu_wardrobe.gd, voucher_panel.gd, owned_page.gd): blessings and flames shown as they really are, how many of each
 # piece you own, and the renamed Vintage Virago (her inner id, saved looks and codes stay).
 #   godot --headless -s res://tests/test_my_pieces.gd
 extends SceneTree
@@ -31,7 +31,7 @@ func _go() -> void:
 	_counts()
 	_list()
 	await _page()
-	await _panel()
+	await _windows()
 	_name()
 	await _keep_saved()
 	print("ALL PASSED" if fails == 0 else "%d FAILED" % fails)
@@ -50,14 +50,13 @@ func lives(under: Node) -> Array:
 
 # Every blessing and flame on a voucher's card is the real thing, not a patch of its color.
 func _cards() -> void:
-	var panel = VoucherPanel.new()
 	var bad := []
 	var n := 0
 	for it in Unlocks.every_item():
 		if it["kind"] != "trail":
 			continue
 		n += 1
-		var card: Button = panel._choice_card(it)
+		var card: Button = VoucherPanel.choice_card(it)
 		get_root().add_child(card)
 		var l := lives(card)
 		var shown := card.find_children("*", "TextureRect", true, false)
@@ -67,16 +66,14 @@ func _cards() -> void:
 			bad.append(it["id"] + " (its color)")
 		card.free()
 	check(n >= 40 and bad.is_empty(), "all %d blessings and flames: a voucher's card shows the real throw or fire %s" % [n, bad])
-	var piece: Button = panel._choice_card(Unlocks.item("angel:crown:halo"))
+	var piece: Button = VoucherPanel.choice_card(Unlocks.item("angel:crown:halo"))
 	check(lives(piece).is_empty(), "a halo's card has its picture, and nothing running")
 	piece.free()
-	panel.free()
-	# (nothing burns behind a shut panel)
-	Progress.data()["vouchers"] = 1
-	Progress.data()["offer"] = ["angel:trail:feather", "demon:trail:magma", "demon:trail:blue"]
-	var host := Control.new()
-	get_root().add_child(host)
-	var p = VoucherPanel.open_panel(host)
+	# (nothing burns behind shut menus)
+	var p := HBoxContainer.new()
+	get_root().add_child(p)
+	for id in ["angel:trail:feather", "demon:trail:magma", "demon:trail:blue"]:
+		p.add_child(VoucherPanel.choice_card(Unlocks.item(id)))
 	for f in 5:
 		await process_frame
 	var l := lives(p)
@@ -86,8 +83,8 @@ func _cards() -> void:
 	p.visible = false
 	for f in 3:
 		await process_frame
-	check(fires.all(func(v): return not v._flames.emitting) and l.filter(func(v): return v.role == "angel")[0]._shot == null, "the panel shut: no fire, nothing thrown")
-	host.free()
+	check(fires.all(func(v): return not v._flames.emitting) and l.filter(func(v): return v.role == "angel")[0]._shot == null, "out of sight: no fire, nothing thrown")
+	p.free()
 
 
 func _counts() -> void:
@@ -213,7 +210,7 @@ func _page() -> void:
 		_win(id)
 	var was := var_to_str(Progress.data())
 	OwnedPage.keep = 1
-	var page = OwnedPage.new(VoucherPanel, Vector2(1112, 604))
+	var page = OwnedPage.new(Vector2(1800, 810))
 	get_root().add_child(page)
 	await _made(page)
 	check(cards(page).map(func(c): return c[0]) == listed_ids(page) and cards(page).size() == Progress.data()["owned"].size() and page.team == "" and not page.spares,
@@ -222,16 +219,16 @@ func _page() -> void:
 	check("pieces, 3 to spare" in _words(page), "the page says how many are to spare")
 	var over: Array = page._sheet.get_children().filter(func(c): return c.has_meta("over")).map(func(c): return c.get_meta("over"))
 	check(over.slice(0, 4) == [["angel", "crown"], ["demon", "crown"], ["angel", "head"], ["demon", "head"]], "slot after slot, an angel's then a demon's %s" % [over])
-	# the menu on the right is the team's own
-	var said := func() -> Array: return page._slots.values().map(func(b): return b.text)
-	check(said.call() == ["All slots", "Halo / Horns", "Head", "Upper body", "Lower body", "Whole body", "Skin", "Blessing / Flame"], "both teams' slots %s" % [said.call()])
+	# the choices on the left is the team's own
+	var said := func() -> Array: return page._slots.values().map(func(b): return b.text)   # ("All slots" is "Everything" since Dec 28)
+	check(said.call() == ["Everything", "Halo / Horns", "Head", "Upper body", "Lower body", "Whole body", "Skin", "Blessing / Flame"], "both teams' slots %s" % [said.call()])
 	page._teams["angel"].pressed.emit()
 	await _made(page)
-	check(said.call() == ["All slots", "Halo", "Head", "Upper body", "Lower body", "Skin", "Blessing"] and cards(page).all(func(c): return str(c[0]).begins_with("angel")), "Angel: the angel's %s" % [said.call()])
+	check(said.call() == ["Everything", "Halo", "Head", "Upper body", "Lower body", "Skin", "Blessing"] and cards(page).all(func(c): return str(c[0]).begins_with("angel")), "Angel: the angel's %s" % [said.call()])
 	page._slots["crown"].pressed.emit()
 	page._teams["demon"].pressed.emit()
 	await _made(page)
-	check(said.call().slice(0, 2) == ["All slots", "Horns"] and said.call()[-1] == "Flame" and page.slot == "crown" and cards(page).map(func(c): return c[0]) == ["demon:crown:horns_nubs"],
+	check(said.call().slice(0, 2) == ["Everything", "Horns"] and said.call()[-1] == "Flame" and page.slot == "crown" and cards(page).map(func(c): return c[0]) == ["demon:crown:horns_nubs"],
 			"Demon: the demon's, and the slot looked at stays %s" % [cards(page)])
 	page._slots["body"].pressed.emit()
 	page._teams["angel"].pressed.emit()
@@ -250,14 +247,14 @@ func _page() -> void:
 	await _made(page)
 	check(cards(page).size() == Progress.data()["owned"].size(), "...and off again")
 	# only spares, and how many of each are kept
-	page.find_child("Spares", true, false).pressed.emit()
+	flip(page.find_child("Spares", true, false))
 	await _made(page)
-	check(cards(page).map(func(c): return c[0]) == ["demon:trail:magma", "demon:trail:venom_flame"] and page._teams["angel"].text == "Angel  (0)" and page._teams["demon"].text == "Demon  (2)",
+	check(cards(page).map(func(c): return c[0]) == ["demon:trail:magma", "demon:trail:venom_flame"] and behind(page._teams["angel"]) == "0" and behind(page._teams["demon"]) == "2",
 			"only spares: the two there are more than one of; each team's button says how many are behind it")
 	page.find_child("More", true, false).pressed.emit()
 	await _made(page)
 	var c0: Control = page._sheet.get_children().filter(func(c): return c.has_meta("id"))[0]
-	check(cards(page).map(func(c): return c[0]) == ["demon:trail:magma"] and OwnedPage.keep == 2 and page.find_child("Kept", true, false).text == "2", "keep 2: only what there are three of")
+	check(cards(page).map(func(c): return c[0]) == ["demon:trail:magma"] and OwnedPage.keep == 2 and page._kept.text == "2", "keep 2: only what there are three of")
 	check(c0.get_meta("spare") == 1 and "1 to spare" in _words(c0) and "You have 3: 1 to spare if you keep 2" in c0.tooltip_text, "its card and its tooltip say one is to spare (%s)" % c0.tooltip_text.get_slice("\n", 3))
 	page.find_child("More", true, false).pressed.emit()
 	check(cards(page).is_empty() and page._none.visible and "no more than 3" in page._none.text, "nothing to spare: said in words")
@@ -270,7 +267,7 @@ func _page() -> void:
 	page.free()
 	# everything at once: only the cards in sight and near it, a few milliseconds at a time; the others as they come near
 	Progress.data()["all_items"] = true
-	page = OwnedPage.new(VoucherPanel, Vector2(1112, 604))
+	page = OwnedPage.new(Vector2(1800, 810))
 	get_root().add_child(page)
 	var first := cards(page).size()
 	while page._busy:
@@ -296,6 +293,15 @@ func _made(page) -> void:
 	await process_frame
 
 
+func behind(b: Button) -> String:
+	return b.find_child("Count", true, false).text
+
+
+func flip(b: Button) -> void:
+	b.button_pressed = not b.button_pressed
+	b.pressed.emit()
+
+
 func listed_ids(page) -> Array:
 	return OwnedPage.listed(page.team, [] if page.slot == "" else [page.slot], page.tiers, OwnedPage.keep if page.spares else 0).map(func(e): return e["item"]["id"])
 
@@ -317,7 +323,7 @@ func _keep_saved() -> void:
 	main._settings = ConfigFile.new()
 	main._load_settings()
 	check(OwnedPage.keep == 1, "somebody new keeps one of each")
-	var page = OwnedPage.new(VoucherPanel, Vector2(1112, 604))
+	var page = OwnedPage.new(Vector2(1800, 810))
 	get_root().add_child(page)
 	page.set_keep(4)
 	page.free()
@@ -339,27 +345,52 @@ func _words(n: Node) -> String:
 	return " | ".join(n.find_children("*", "Label", true, false).map(func(l): return l.text))
 
 
-# The one panel holds the voucher and the pieces: a button from one to the other, and it closes with what opened it.
-func _panel() -> void:
+# In the menus: from the quests to the Inventory, from there to a voucher waiting, and what is won can be put on.
+func _windows() -> void:
 	_start()
-	Progress.data()["vouchers"] = 1
-	Progress.data()["offer"] = []
-	var host := Control.new()
-	get_root().add_child(host)
-	var p = VoucherPanel.open_panel(host, Callable(), "owned")
-	await process_frame
-	check("Inventory" in _words(p) and p.find_children("*", "", true, false).any(func(c): return c.get_script() == OwnedPage), "the Inventory opens from the Quests panel")
-	p.find_child("Other", true, false).pressed.emit()
-	await process_frame
-	check("pick one to keep" in _words(p), "...a voucher waiting is one click away")
-	p.find_child("Other", true, false).pressed.emit()
-	await process_frame
-	check("Inventory" in _words(p), "...and back")
-	host.visible = false
-	for f in 3:
+	var main = load("res://main.tscn").instantiate()
+	get_root().add_child(main)
+	for f in 5:
 		await process_frame
-	check(not p.visible, "it shuts when the menu it came from goes (a round begins)")
-	host.free()
+	var m = main.menus
+	m.open("main")
+	Progress.data()["vouchers"] = 2
+	Progress.data()["offer"] = []
+	m.go("me")
+	await process_frame
+	check(m.press("Your inventory") and m.at("inventory"), "the Inventory opens from the quests")
+	await process_frame
+	var page = m.find_children("Inventory", "", true, false).filter(func(c): return c.get_script() == OwnedPage)[0]
+	check(m.press("2 vouchers ready") and "stay until you choose" in m.words(), "...a voucher waiting is one click away")
+	var keep: Button = m.find_child("Keep", true, false)
+	var offer: Array = Unlocks.voucher_offer()
+	check(keep.disabled and keep.text == "Click one of the three", "nothing can be kept before one is clicked")
+	var three: Array = m.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("label") and b.is_visible_in_tree())
+	check(three.map(func(b): return b.get_meta("id")) == offer.map(func(i): return i["id"]) and three.size() == 3, "the three of Unlocks.voucher_offer, in order")
+	three[1].pressed.emit()
+	check(not keep.disabled and keep.text == "Keep %s" % offer[1]["label"] and Progress.data()["vouchers"] == 2 and Unlocks.copies(offer[1]["id"]) == 0, "clicking one only chooses it: \"%s\"" % keep.text)
+	three[2].pressed.emit()
+	m.shut()
+	check(Progress.data()["vouchers"] == 2 and m.at("inventory"), "shut without keeping: the voucher is still there")
+	await process_frame
+	m.press("2 vouchers ready")
+	await process_frame
+	check(m.find_child("Keep", true, false).disabled and Unlocks.voucher_offer().map(func(i): return i["id"]) == offer.map(func(i): return i["id"]), "...with the same three, none of them chosen")
+	three = m.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("label") and b.is_visible_in_tree())
+	three[1].pressed.emit()
+	m.find_child("Keep", true, false).pressed.emit()
+	await process_frame
+	check(Progress.data()["vouchers"] == 1 and Unlocks.copies(offer[1]["id"]) == 1 and "It's yours." in m.words() and offer[1]["label"] in m.words(), "kept: it's yours, for one voucher")
+	page = m.find_children("Inventory", "", true, false).filter(func(c): return c.get_script() == OwnedPage and not c.is_queued_for_deletion())[0]
+	check(OwnedPage.listed().any(func(e): return e["item"]["id"] == offer[1]["id"]) and "1 voucher ready" in _texts(page), "...the Inventory under it has it already")
+	check(m.button("Use the next voucher") != null and m.button("Wear it now") != null, "...the next voucher and wearing it are one click away")
+	m.shut()
+	main.queue_free()
+	await process_frame
+
+
+func _texts(n: Node) -> Array:
+	return n.find_children("*", "Button", true, false).map(func(b): return b.text)
 
 
 # The renamed one: a new name to read, the same id underneath.

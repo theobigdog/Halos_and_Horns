@@ -110,7 +110,7 @@ static func slot_name(kind: String, role := "") -> String:
 
 # ---------------- the page ----------------
 
-const CHOICES := 450.0           # in the drawing's pixels (menu_kit.gd): how wide the choices on the left are...
+const CHOICES := 450.0           # in the drawing's pixels (menu_kit.gd): how wide the choices on the left are (half as much more for big text)...
 const FOOT := 100.0              # ...how high the strip at the foot (two lines of big text need more)...
 const CARD := Vector2(190, 250)  # ...and a card (at least this wide: the cards fill the row)
 const GAP := Vector2(18, 30)
@@ -174,7 +174,7 @@ func _init(room: Vector2, was := {}) -> void:
 	_head = roundf(Kit.f(26) * 1.3 + Kit.r(30))
 	var foot := maxf(Kit.r(FOOT), Kit.f(28) * 2.7 + Kit.r(24))
 	_high = Kit.r(room.y - 28.0) - foot
-	_across = Kit.r(room.x - CHOICES - 24.0 - 20.0 - 26.0) - _scroll.get_v_scroll_bar().get_combined_minimum_size().x - 2.0
+	_across = Kit.r(room.x - _left_wide() - 24.0 - 20.0 - 26.0) - _scroll.get_v_scroll_bar().get_combined_minimum_size().x - 2.0
 	_card = Vector2(floorf((_across + _gap.x) / _columns() - _gap.x), roundf(Kit.r(CARD.y) * (1.0 + (Kit.text - 1.0) * 0.35)))
 	_none = Kit.label("", 28.0, Kit.CREAM, true)
 	_none.position = Vector2(Kit.r(6), Kit.r(20))
@@ -188,6 +188,10 @@ func _init(room: Vector2, was := {}) -> void:
 	strip.custom_minimum_size.y = foot
 	right.add_child(strip)
 	fill()
+
+
+static func _left_wide() -> float:
+	return CHOICES * lerpf(1.0, Kit.text, 0.5)
 
 
 func _columns() -> int:
@@ -248,7 +252,7 @@ func _choices() -> Control:
 	_less.tooltip_text = "Keep fewer of each for yourself"
 	_more.tooltip_text = "Keep more of each for yourself. The rest are to spare"
 	var p := Kit.panel(Kit.scroll(all, "choices", 24.0), "panel", Vector2(12, 2))
-	p.custom_minimum_size.x = Kit.r(CHOICES)
+	p.custom_minimum_size.x = Kit.r(_left_wide())
 	return p
 
 

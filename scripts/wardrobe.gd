@@ -115,10 +115,10 @@ func _figure_side() -> Control:
 	if figure == null:
 		figure = Preview.new()
 		figure.spares = false   # (the builder free for the next look clicked; the one you close on is built then: main.gd)
-		figure.set_distance(2.95)   # (a smaller place than it had: as big as it was)
+		figure.set_distance(3.25)   # (a smaller place than it had: as big as it was)
 	stand.add_child(figure)
 	figure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	figure.offset_top = Kit.r(38)   # (wings and horns go up behind the two buttons)
+	figure.offset_top = Kit.r(12)   # (wings and horns go up behind the two buttons)
 	figure.dress()
 	var line := Kit.row(14)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -501,10 +501,15 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 		card.add_child(swap)
 		swap.reset_size()   # (its letters are its own from here on)
 	var down := Kit.r(14) + (swap.size.y if swap != null else 0.0)   # (the corner under the tag)
+	var locked := Unlocks.card_locked(team, slot, o[0], wear)
 	if count >= 1:
-		card.add_child(WardrobeTiers.count_tag(count, down if swap != null else Kit.r(9)))
+		var tag := WardrobeTiers.count_tag(count, down if swap != null else Kit.r(9))
+		if locked:   # (yours, but not the rest of the outfit it comes with: beside the padlock)
+			tag.offset_right -= Kit.r(46)
+			tag.offset_left -= Kit.r(46)
+		card.add_child(tag)
 		_tip_count.call_deferred(card, count)   # (after the tooltip below is written)
-	if Unlocks.card_locked(team, slot, o[0], wear):   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
+	if locked:   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
 		VoucherPanel.lock_card(card, tell, Unlocks.how_to_get(team, slot, o[0]), down)
 	if slot == "trail" and Characters.locked_trail(cur, team) != "":
 		_lock_card(card, o[0] == Characters.locked_trail(cur, team))

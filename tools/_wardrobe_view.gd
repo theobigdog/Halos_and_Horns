@@ -33,6 +33,7 @@ func _go() -> void:
 				U.grant([it["id"]], false)
 				P.data()["copies"][it["id"]] = 1 + (i % 7) / 3
 	var w = load("res://scripts/wardrobe.gd").new()
+	w.position = Vector2(60, 60)
 	vp.add_child(w)
 	var teams: Array = ["angel", "demon"] if args.get("team", "demon") == "both" else [args.get("team", "demon")]
 	for team in teams:

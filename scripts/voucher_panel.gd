@@ -24,7 +24,7 @@ const STRIP_SECONDS := 25.0
 
 
 # "Level N", a bar, and how far to the next voucher.
-static func level_bar() -> Control:
+static func level_bar(wide := 300.0) -> Control:
 	var d := Progress.data()
 	var cost := Progress.level_cost(Unlocks.owned_extra() + int(d["vouchers"]))
 	var row := Kit.row(16)
@@ -34,7 +34,7 @@ static func level_bar() -> Control:
 	bar.max_value = cost
 	bar.value = int(d["xp"])
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(Kit.r(300), Kit.r(20))
+	bar.custom_minimum_size = Vector2(Kit.r(wide), Kit.r(20))
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for s in [["fill", Color("ff9a3c")], ["background", Color("1b1024")]]:
@@ -150,8 +150,7 @@ static func show_award(main, shown: Dictionary) -> void:
 	layer.layer = 105
 	vp.add_child(layer)
 	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", Kit.box("panel", 14.0, Vector2(24, 10)))
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_theme_stylebox_override("panel", Kit.box("panel", 14.0, Vector2(22, 5)))
 	strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -159,29 +158,28 @@ static func show_award(main, shown: Dictionary) -> void:
 	strip.offset_bottom = -Kit.r(8)
 	layer.add_child(strip)
 	vp.set_meta("award_strip", strip)
-	var col := Kit.col(2)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_child(col)
+	# (one line, under the lobby's page: any higher and it lies over "Start the round" and "Ready")
+	var line := Kit.row(18)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(line)
+	var parts := [Kit.label("+%d XP" % int(shown.get("xp", 0)), 28.0, Kit.GOLD, false, true)]
 	var why := " · ".join(shown.get("lines", []).map(func(l): return "%s +%d" % [l[0], l[1]]))
-	var top := Kit.row(16)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	top.add_child(Kit.label("+%d XP" % int(shown.get("xp", 0)), 28.0, Kit.GOLD, false, true))
-	top.add_child(Kit.label(why, 24.0, Kit.DIM))
-	var bottom := Kit.row(16)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(bottom)
 	var finished: Array = shown.get("quests", [])
+	strip.tooltip_text = "\n".join([why] + finished.map(func(q): return "Quest done: %s, +%d XP" % [q[0], int(q[1])]))
 	if not finished.is_empty():
-		col.add_child(Kit.label("Quest%s done: %s. Claim %s behind your name plate." % ["" if finished.size() == 1 else "s",
-				", ".join(finished.map(func(q): return str(q[0]))),
-				"the XP" if finished.size() > 1 else "+%d XP" % int(finished[0][1])], 24.0, Kit.MINT))
-	bottom.add_child(level_bar())
+		parts.append(Kit.label("%s done! Claim %s behind your name plate." % ["Quest" if finished.size() == 1 else "%d quests" % finished.size(), "it" if finished.size() == 1 else "them"], 24.0, Kit.MINT))
+	elif Kit.text < 1.2:   # (big letters: the pointer on it says why)
+		parts.append(Kit.label(why, 24.0, Kit.DIM))
+	if finished.is_empty() or Kit.text < 1.2:
+		parts.append(level_bar(150.0))   # (short: "Esc" stands to its left)
 	if int(Progress.data()["vouchers"]) > 0:
-		bottom.add_child(Kit.btn("Voucher ready", func():
+		parts.append(Kit.btn("Voucher ready", func():
 			layer.queue_free()
 			main.menu_pages["wardrobe"].voucher(), "go"))
-	bottom.add_child(Kit.btn("×", func(): layer.queue_free(), "dark", false, "Away with it"))
+	parts.append(Kit.btn("×", func(): layer.queue_free(), "dark", false, "Away with it"))
+	for c: Control in parts:
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(c)
 	strip.reset_size.call_deferred()
 	main.get_tree().create_timer(STRIP_SECONDS).timeout.connect(func():
 		if is_instance_valid(layer):

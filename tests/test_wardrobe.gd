@@ -148,11 +148,21 @@ func _run() -> void:
 			and Characters.with_body(warden, "lower", "TallKnightAmari", "angel")["trail"] == "warden_orb"
 			and Characters.with_body(off, "trail", "feather", "angel")["trail"] == "feather" and amari_orb["trail"] == "warden_orb" and locked_ok,
 		"the Veiled Warden's head or robes lock his orb blessing (Wardrobe card locked, saved looks load with it); other angels pick it freely")
-	# Dec 14 (Ted 10, 11): the Rewards button is just "Redeem code"; a saved look with a piece the game doesn't know (or
-	# you don't own) is shown with a stand-in and kept exactly as saved; Saved looks has Restore... for the daily backups
-	var texts: Array = w.find_children("*", "Button", true, false).map(func(b): return str(b.text))
-	check("Redeem code" in texts and not texts.any(func(t): return t.begins_with("Rewards")) and "Restore..." in texts,
-			"the Wardrobe has Redeem code (no Rewards) and Saved looks has Restore...")
+	# Dec 14 (Ted 10, 11): a code can be redeemed here; a saved look with a piece the game doesn't know (or you don't own) is
+	# shown with a stand-in and kept exactly as saved; the daily backups can be brought back. (Both under "More..." since Dec 28)
+	var asked := []
+	w.asks = func(what): asked.append(what)
+	w._names["more"].pressed.emit()
+	var box := _more(w)
+	for words in ["Restore...", "Redeem it", "Reset the view", "Add it"]:
+		var b: Array = box.find_children("*", "Button", true, false).filter(func(x): return x.text == words)
+		if b.size() == 1 and words != "Add it":
+			b[0].pressed.emit()
+		elif b.size() != 1:
+			asked.append("no " + words)
+	check(asked == ["more", "restore", "code"] and box.find_child("Random", true, false) != null,
+			"\"More...\" has the older looks, the code, the view, the set and the random look %s" % [asked])
+	box.free()
 	var odd := {"name": "Look 9", "team": "angel", "outfit": {"head": "SkinFromTheFuture", "upper": "SkinFromTheFuture", "lower": "SkinFromTheFuture", "crown": "halo", "trail": "holy_light", "skin": "natural"}}
 	w.team = "angel"
 	w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [odd])
@@ -175,6 +185,13 @@ func _run() -> void:
 # made with), a hidden outfit colour becomes its nearest card, and the moving skins move gently.
 # Ted, Dec 21: (1) the set's effect under the preview only while every piece is on; (2) the built-in sets in a Sets tab
 # of their own, Saved looks only yours, "Add ... to my looks"; (4) a count on a card when you have two or more.
+func _more(w) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	get_root().add_child(box)
+	w.more(box)
+	return box
+
+
 func _sets_tab(w) -> void:
 	var mine := {"name": "Look 1", "team": "demon", "outfit": Characters.with_body(Characters.default_outfit("demon"), "crown", "horns_goat", "demon")}
 	w.team = "demon"
@@ -193,7 +210,9 @@ func _sets_tab(w) -> void:
 	var set_crowns: Array = sets.map(func(c): return c.get_meta("look")["crown"])
 	var odd_crown: String = Characters.options("crown", "demon").map(func(o): return str(o[0])).filter(func(c): return not c in set_crowns)[0]
 	w._pick("crown", odd_crown)
-	check(w._worn_set() == null and w._add_set.disabled, "Add to my looks: off while you aren't wearing a set")
+	var box := _more(w)
+	check(w._worn_set().is_empty() and w._add_set.disabled, "Add this set to my looks: off while you aren't wearing one")
+	box.free()
 	# (1) a set with a bonus: its words under the preview, the HUD's own
 	var with_bonus: Array = sets.filter(func(c): return SetBonuses.set_of(Characters.own_outfit(c.get_meta("look"), "demon"), "demon") != "")
 	check(not with_bonus.is_empty(), "some demon sets have a bonus (%d)" % with_bonus.size())
@@ -201,12 +220,12 @@ func _sets_tab(w) -> void:
 	card.pressed.emit()
 	var id := SetBonuses.set_of(w.outfits["demon"], "demon")
 	var want: String = SetBonuses.BONUSES[id]["text"]
-	check(id != "" and w._aura_text.text.to_lower() == want.to_lower() and w._aura_name.text.begins_with(SetBonuses.name_of(id)),
-			"wearing the whole %s set: its effect is written under the preview (\"%s\" / \"%s\")" % [id, w._aura_name.text, w._aura_text.text])
+	check(id != "" and w._aura_text.text.to_lower() == "full set: " + want.to_lower() and w._aura_text.visible,
+			"wearing the whole %s set: its effect is written under the preview (\"%s\")" % [id, w._aura_text.text])
 	var other: String = Characters.options("crown", "demon").map(func(o): return str(o[0])).filter(func(c): return c != str(w.outfits["demon"]["crown"]))[0]
 	w._tabs.current_tab = 0
 	w._pick("crown", other)
-	check(w._aura_text.text == "" and w._aura_name.text == "", "one piece off (other horns): nothing written")
+	check(w._aura_text.text == "", "one piece off (other horns): nothing written")
 	w._tabs.current_tab = w.SETS_TAB
 	w._fill_tab()
 	var plain: Array = w._grids["sets"].get_children().filter(func(c): return c is Button and SetBonuses.set_of(Characters.own_outfit(c.get_meta("look"), "demon"), "demon") == "")
@@ -218,15 +237,20 @@ func _sets_tab(w) -> void:
 		if c is Button and c.get_meta("set_name", "") == card.get_meta("set_name"):
 			c.pressed.emit()
 			break
-	check(not w._add_set.disabled and w._add_set.text.contains(str(card.get_meta("set_name"))), "wearing a set: \"%s\"" % w._add_set.text)
+	box = _more(w)
+	var says: Array = box.find_children("*", "Label", true, false).map(func(l): return l.text).filter(func(t): return str(card.get_meta("set_name")) in t)
+	check(not w._add_set.disabled and says.size() == 1, "wearing a set: %s" % [says])
 	w._add_set.pressed.emit()
 	var added: Dictionary = w.presets[w.presets.size() - 1]
 	var tagged: Array = w._grids["sets"].get_children().filter(func(c): return c is Button and str(c.tooltip_text).contains("In your Saved looks"))
 	check(w.presets.size() == 2 and added["team"] == "demon" and Characters.own_outfit(added["outfit"], "demon") == Characters.clean_outfit(added["outfit"], "demon")
-			and Characters.own_outfit(added["outfit"], "demon") == w.outfits["demon"] and tagged.size() == 1 and w._add_set.disabled,
-			"Add to my looks: the set goes into Saved looks as worn (wearable, so the random look can pick it), tagged In my looks, once")
+			and Characters.own_outfit(added["outfit"], "demon") == w.outfits["demon"] and tagged.size() == 1 and added["name"] == card.get_meta("set_name"),
+			"Add to my looks: the set goes into Saved looks as worn (wearable, so the random look can pick it), tagged In my looks, under its own name, once")
 	w._add_set.pressed.emit()
-	check(w.presets.size() == 2, "adding it again does nothing")
+	box.free()
+	box = _more(w)
+	check(w.presets.size() == 2 and w._add_set.disabled, "adding it again does nothing")
+	box.free()
 	w._tabs.current_tab = w.LOOKS_TAB
 	w._fill_tab()
 	check(w._grids["looks"].get_children().filter(func(c): return c is Button).size() == 2, "and it shows in Saved looks")
@@ -239,7 +263,7 @@ func _sets_tab(w) -> void:
 	for c in w._grids["sets"].get_children():
 		if c is Button:
 			want_locked += 0 if Unlocks.look_owned(c.get_meta("look"), "demon") else 1
-			locked += 1 if str(c.tooltip_text).contains("Locked") or c.get_children().any(func(k): return k is Control and k.custom_minimum_size == Vector2(18, 22)) else 0
+			locked += 1 if str(c.tooltip_text).contains("Locked") or c.has_node("Locked") else 0
 	check(want_locked > 0 and locked == want_locked, "a fresh player: the sets they don't own are locked on Sets, as before (%d of %d)" % [locked, want_locked])
 	Unlocks.force_all = null
 	# (4) a count on every card you own, from the first one

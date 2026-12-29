@@ -338,10 +338,10 @@ func _comings_and_goings() -> void:
 	main.next_round._vote.pressed.emit()
 	await pause(0.1)
 	check(s.visible, "...which brings the cards back")
-	main.wardrobe.visible = true
+	main.menus.go("wardrobe")
 	await pause(0.1)
 	check(not s.visible, "the cards never lie over the Wardrobe")
-	main.wardrobe.visible = false
+	main.menus.back()
 
 	# below three players there is no countdown, and no vote
 	await leave(cal)

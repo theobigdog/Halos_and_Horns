@@ -101,9 +101,8 @@ func _wardrobe(kind: String, team: String) -> Array:
 
 
 func _items(kind: String, team: String) -> Array:
-	var p = load("res://scripts/voucher_panel.gd").new()
-	_vp.add_child(p)
-	var page = load("res://scripts/owned_page.gd").new(p.get_script(), Vector2(1200, 900))
+	var p = load("res://scripts/voucher_panel.gd")
+	var page = load("res://scripts/owned_page.gd").new(Vector2(1500, 900))
 	var g := GridContainer.new()
 	g.columns = 7
 	_vp.add_child(g)
@@ -111,7 +110,7 @@ func _items(kind: String, team: String) -> Array:
 	for it in Unlocks.catalogue(team):
 		live += int(it["kind"] == "trail")
 		if it["kind"] in ["upper", "head", "body"] or it["kind"] == "trail" and live <= 4:
-			g.add_child(p._choice_card(it) if kind == "voucher" else page._card(it, 1, 2))
+			g.add_child(p.choice_card(it) if kind == "voucher" else page._make(it, 1, 2))
 	page.free()
 	await create_timer(2.5).timeout
 	return g.get_children()

@@ -1,8 +1,9 @@
-# Pictures of the Rewards panel (voucher_panel.gd) with an offer of your choice, off screen, and what its cards cost:
+# Pictures of a voucher's choices (voucher_panel.gd) with an offer of your choice, off screen, and what the cards cost. (In the game's own
+# window: tools/menu_view.gd, --only=voucher,inventory.)
 #   tools\render_hidden.ps1 -s res://tools/rewards_view.gd '--' '--offer=angel:trail:holy_fire,demon:trail:magma,demon:trail:venom_flame' --out=C:/x/rewards
 #        --owned   the Inventory instead (with some made-up copies)   --many=140  from this many vouchers   --all  ...on top of an everything-code
 #                  --team=demon --slot=trail --tiers=4,3  what is picked on it   --spares --keep=2  only what is over that many   --down=600  scrolled
-#        --trails  every blessing and flame, as Rewards cards, on two sheets          --secs=3  how long they burn before the picture
+#        --trails  every blessing and flame, as a voucher's cards, on two sheets          --secs=3  how long they burn before the picture
 #        --quests  the Quests panel by itself
 #        --low     as on Low graphics                                                 --cost    ...and how long a frame takes with them
 #        --size=1600x1000
@@ -60,7 +61,11 @@ func _go() -> void:
 			await process_frame
 		for again in 2:   # (the first time, and once more: what the first one had to make ready)
 			var was := Time.get_ticks_usec()
-			var p = load("res://scripts/voucher_panel.gd").open_panel(bg)
+			var p := HBoxContainer.new()
+			p.position = Vector2(120, 200)
+			bg.add_child(p)
+			for it in Unlocks.voucher_offer():
+				p.add_child(load("res://scripts/voucher_panel.gd").choice_card(it))
 			var long: Array[float] = []
 			while long.size() < 90:
 				await process_frame
@@ -72,7 +77,6 @@ func _go() -> void:
 				print("opened: the longest frames %.0f, %.0f and %.0f ms" % [long[-1], long[-2], long[-3]])
 			if again == 1:
 				await _shoot("")
-			_vp.remove_meta("rewards_panel")
 			p.free()
 			await process_frame
 	OS.kill(OS.get_process_id())
@@ -114,13 +118,12 @@ func _trails() -> void:
 		grid.columns = 8
 		grid.position = Vector2(8, 8)
 		_vp.add_child(grid)
-		var panel = load("res://scripts/voucher_panel.gd").new()
+		var panel = load("res://scripts/voucher_panel.gd")
 		for it in Unlocks.every_item():
 			if it["kind"] == "trail" and it["role"] == role:
-				grid.add_child(panel._choice_card(it))
+				grid.add_child(panel.choice_card(it))
 		await _shoot("_" + role)
 		grid.queue_free()
-		panel.free()
 
 
 func _owned() -> void:
@@ -138,8 +141,11 @@ func _owned() -> void:
 	for f in 60:
 		await process_frame
 	var was := Time.get_ticks_usec()
-	var p = load("res://scripts/voucher_panel.gd").open_panel(_vp.get_child(0), Callable(), "owned")
-	var page = p.find_children("*", "", true, false).filter(func(c): return c.get_script() == script)[0]
+	var kit = load("res://scripts/menu_kit.gd")
+	kit.measure(Vector2(_vp.size), 1.0)
+	var page = script.new(Vector2(_vp.size) / kit.u - Vector2(120, 120))
+	page.position = Vector2(60, 60) * kit.u
+	_vp.get_child(0).add_child(page)
 	if _args.has("cost"):   # (opened, then from the top to the bottom in 5 seconds: the longest frames of each)
 		var long: Array[float] = []
 		var bar: float = page._sheet.custom_minimum_size.y

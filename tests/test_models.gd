@@ -718,30 +718,32 @@ func _run() -> void:
 	player.test_input = {}
 	await frames(30)
 	check(crouch_amount > 0.9 and player.visual_root.get_child(0)._crouch.amount < 0.1, "sneaking crouches you down, and you stand back up (%.2f)" % crouch_amount)
-	main._open_wardrobe()
+	main.menus.open("main")
+	main.menus.go("wardrobe")
+	var ward = main.menu_pages["wardrobe"].shown
 	await frames(2)
-	main.wardrobe._set_team("demon")
-	main.wardrobe._tabs.current_tab = 0
+	ward._set_team("demon")
+	ward._tabs.current_tab = 0
 	await frames(1)
-	var crown_cards: int = main.wardrobe._grids["crown"].get_child_count()
-	main.wardrobe._pick("crown", "horns_goat")
-	main.wardrobe._save_preset()
+	var crown_cards: int = ward._grids["crown"].get_child_count()
+	ward._pick("crown", "horns_goat")
+	ward._save_preset()
 	var goaty := func(p): return p["team"] == "demon" and p["outfit"]["crown"] == "horns_goat"
-	main.wardrobe._tabs.current_tab = main.wardrobe.LOOKS_TAB
+	ward._tabs.current_tab = ward.LOOKS_TAB
 	await frames(1)
-	var look_cards: int = main.wardrobe._grids["looks"].get_children().filter(func(c): return c is Button).size()
-	main.wardrobe._tabs.current_tab = main.wardrobe.SETS_TAB
+	var look_cards: int = ward._grids["looks"].get_children().filter(func(c): return c is Button).size()
+	ward._tabs.current_tab = ward.SETS_TAB
 	await frames(1)
-	var set_cards: int = main.wardrobe._grids["sets"].get_children().filter(func(c): return c is Button).size()
+	var set_cards: int = ward._grids["sets"].get_children().filter(func(c): return c is Button).size()
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty) and crown_cards == Characters.options("crown", "demon").size()
 			and look_cards == main.wardrobe_presets.filter(func(p): return p["team"] == "demon").size() and set_cards == Characters.matching_sets("demon").size(),
 			"the wardrobe changes your outfit (a card for each choice: %d) and saves looks, shown as pictures (%d cards)" % [crown_cards, look_cards])
 	# the blessings: each card the real throw flying across it (Ted, Dec 2: "just showing up as colored spheres")
-	main.wardrobe._set_team("angel")
-	main.wardrobe._tabs.current_tab = 5
+	ward._set_team("angel")
+	ward._tabs.current_tab = 5
 	for i in 5:
 		await process_frame   # (drawn frames: the previews move in _process)
-	var bgrid: GridContainer = main.wardrobe._grids["trail"]
+	var bgrid: GridContainer = ward._grids["trail"]
 	var flying := 0
 	for c in bgrid.get_children():
 		for v in c.get_children():
@@ -759,7 +761,7 @@ func _run() -> void:
 		await frames(2)
 		clicked = clicked and main.outfits["angel"]["trail"] == want and bgrid.get_child_count() == Blessings.names().size()
 	check(clicked, "clicking each blessing card wears it, and the tab refills without trouble")
-	main.wardrobe._tabs.current_tab = 0
+	ward._tabs.current_tab = 0
 	for i in 5:
 		await process_frame
 	var idle := true
@@ -770,7 +772,7 @@ func _run() -> void:
 				stages += 1
 				idle = idle and v._shot == null
 	check(idle and stages > 0, "on another tab, nothing is thrown unseen (%d cards' own little stages)" % stages)
-	main._close_wardrobe()
+	main.menus.close()
 	main._load_settings()
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty), "...and remembers them")
 	main.wardrobe_presets = []

@@ -265,19 +265,21 @@ func _timer() -> void:
 	check(early and ben.rounds == 2 and cal.rounds == 1, "everybody ready: the round starts right away, for everybody")
 	check(net.hide_time == 600.0 and not net.peers.values().any(func(r): return r.get("ready", false)), "...and nobody is ready for the one after")
 
-	# the time runs out, with the host in the Wardrobe
+	# the time runs out, with the host in the Wardrobe (no button leads there from the lobby since Dec 28; were it open, it shuts)
 	net.host_stop_round()
 	await wait_for(func(): return kind() == 1)
-	main._open_wardrobe()
+	check(main.menus.button("Wardrobe") == null and not "Wardrobe" in main.menus.words(), "the lobby has no way to the Wardrobe")
+	main.menus.go("wardrobe")
 	await pause(0.1)
-	check(main.next_round.visible and main.next_round.position.y < 40.0 and "Next round in" in main.next_round._line.text and main.next_round.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-			"the Wardrobe open: one line at the top says so (%s)" % main.next_round._line.text)
+	check(main.next_round.visible and "Next round in" in main.next_round._line.text and main.next_round.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"another page open over the lobby: one line says so (%s)" % main.next_round._line.text)
+	var over: Control = main.menu_pages["wardrobe"].shown
 	net._next_at = net.now() + 0.5
 	var started: bool = await wait_for(func(): return net.phase == "hiding", 4.0)
 	await pause(0.1)
-	check(started and main.state == main.State.HIDING and main.wardrobe.visible and not main.next_round.visible, "the time is up: the round starts, the Wardrobe stays open over it")
-	main._close_wardrobe()
-	check(not main.menus.shows("lobby"), "...and closing it doesn't bring the lobby back")
+	check(started and main.state == main.State.HIDING and main.menu_pages["wardrobe"].shown == null and not is_instance_valid(over) and not main.next_round.visible and main._outfits_at_open.is_empty(),
+			"the time is up: the round starts, and the Wardrobe is shut")
+	check(not main.menus.shows("lobby") and main.menus.base == "", "...with no menu over the round")
 
 	# not after these
 	net.solo_round = true
@@ -501,13 +503,15 @@ func _looks() -> void:
 	main._load_settings()
 	check(main.outfits == chosen and main.shuffle_looks == {"angel": false, "demon": true}, "saved: the switch, and the outfit you chose, not the picked one")
 	# the switch in the Wardrobe
-	main._open_wardrobe()
-	main.wardrobe._set_team("demon")
-	main.wardrobe._tabs.current_tab = main.wardrobe.LOOKS_TAB
-	main.wardrobe._fill_tab()
-	check(main.wardrobe._random.button_pressed and "3 saved looks" in main.wardrobe._random_note.text, "the Wardrobe's switch shows it (%s)" % main.wardrobe._random_note.text.strip_edges())
-	main.wardrobe._random.button_pressed = false
-	main._close_wardrobe()
+	main.menus.go("wardrobe")
+	main.menu_pages["wardrobe"].shown._set_team("demon")
+	main.menus.press("More...")
+	var random: Button = main.menus.find_child("Random", true, false)
+	check(random.button_pressed and "3 saved looks" in main.menus.words(), "the Wardrobe's switch shows it, under \"More...\"")
+	random.button_pressed = false
+	random.pressed.emit()
+	main.menus.back()
+	main.menus.back()
 	check(net.peers[1]["outfits"]["demon"] == chosen["demon"] and main.player.outfits["demon"] == chosen["demon"], "switched off: back in the outfit you chose, and everyone is told")
 
 	# practice: every restart too, the next one made ready during the round
