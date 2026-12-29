@@ -177,14 +177,12 @@ func _hatches() -> void:
 
 
 # Two hatches on Halo Works, the same words every time: a demon the belt takes in under the low edge, standing up (as a player's own
-# game said it), and a crate that turns in the big one (made up). And who is too big stays out. (The map's own openings let everybody through
-# since Dec 28. The small kind is still there for Creative, so it is put back where it was.)
+# game said it), and a crate that turns in the big one (made up). And who is too big stays out.
 func _two_spots() -> void:
 	var works: Dictionary = MapData.load_file("res://maps/halo_works.json")
 	var small := 0
 	for piece: Dictionary in works["pieces"]:
-		if piece.get("kind", "") == "hw_belt" and is_equal_approx(float(piece["pos"][0]), 21.0):
-			piece["kind"] = "hw_belt_low"
+		if piece.get("kind", "") == "hw_belt_low" and is_equal_approx(float(piece["pos"][0]), 21.0):
 			small += 1
 	check(small == 2, "the small hatches are where they were, on both sides of the wall")
 	main.load_map(works)

@@ -10,18 +10,20 @@ boat 29 17
 body_pack 11 24
 body_rest 6 24
 boot 46 18
+box27 270 36
 breath 23 4
 bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 7 55
-builtin_maps 996 232
+builtin_maps 1000 232
 by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
 carried 20 100
 cheaters 265 14
 choir_colors 367 41
+choice_voucher 86 22
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274
@@ -109,7 +111,7 @@ map_same 56 774
 map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
-map_ways 43 444
+map_ways 57 160
 maps.sh 72 845
 menu_building 47 30
 menu_maps 49 40
@@ -159,7 +161,7 @@ pulled 77 286
 push_gate 103 22
 quick_presses 60 40
 quit 23 47
-realm_map 275 60
+realm_map 319 60
 relay_drop 21 78
 report 139 20
 resized 47 21
@@ -176,7 +178,7 @@ rules 138 25
 run_round 3 39
 sandcastle 52 8
 sara 33 25
-saves 62 8
+saves 89 8
 seen_online 73 82
 set_bonuses 301 7
 set_flames 26 45
@@ -219,7 +221,7 @@ toys 50 5
 tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
-tutorial 59 40
+tutorial 62 40
 twin_props 144 9
 twin_props_net.sh 117 176
 twin_props_net.sh:relay 117 183

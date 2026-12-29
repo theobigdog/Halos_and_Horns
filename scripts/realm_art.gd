@@ -22,12 +22,14 @@ const LANDS := ["angel", "amp", "demon"]
 const NAMES := {"angel": "Holy Horizon", "amp": "Human Heartland", "demon": "Heinous Hellscape", "harbor": "Community Harbor"}
 const LINES := {"angel": "She's fast asleep up here. Please hide quietly.", "amp": "Real life. It's what lies between Halos and Horns.",
 		"demon": "A demon in mid-pounce. He's been told to calm down."}
-# A name's thick edge, its three colors from top to bottom, the thin light round the edge and the shadow.
+# A name's thick edge, its three colors from top to bottom, the thin light round the edge and the shadow. Three more colors: it
+# begins in the first three and ends in those.
 const LETTERING := {
 	"angel": ["16265e", "fff0a8", "ffd23e", "f0a21c", Color(0.98, 0.98, 0.98, 0.9), Color(0.04, 0.08, 0.27, 0.75)],
 	"amp": ["04324a", "ffffff", "c9fff0", "5fe0c4", Color(0.745, 1.0, 0.94, 0.55), Color(0.0, 0.08, 0.176, 0.85)],
 	"demon": ["1c0206", "fff3dc", "ffc0a0", "ff5a48", Color(0.08, 0.0, 0.016, 1.0), Color(0, 0, 0, 0.95)],
 	"harbor": ["0b2546", "ffffff", "ffe9c6", "ff9a5e", Color(1.0, 0.925, 0.784, 0.6), Color(0.0, 0.063, 0.157, 0.85)],
+	"hall": ["1c1020", "fff0a8", "ffd23e", "f0a21c", Color(1.0, 0.92, 0.82, 0.55), Color(0.02, 0.02, 0.08, 0.88), "fff3dc", "ffb894", "ff5a48"],
 	"": ["", "fff1c4", "ffcf6e", "ff8c3a", Color(0, 0, 0, 0), Color(0.118, 0.03, 0.016, 0.8)],
 }
 const CARD_COLORS := {"angel": Color("ffd98a"), "amp": Color("a5f3d8"), "demon": Color("ff9a80"), "harbor": Color("ffc2a3")}
@@ -235,16 +237,28 @@ shader_type canvas_item;
 uniform vec3 top;
 uniform vec3 mid;
 uniform vec3 low;
+uniform vec3 end_top;
+uniform vec3 end_mid;
+uniform vec3 end_low;
 uniform vec2 span;
+uniform float wide = 0.0;   // (above 0: how wide the words are that go over into the end's colors)
 varying float at;
+varying float across;
 varying float fill;
 void vertex() {
 	at = VERTEX.y;
+	across = VERTEX.x;
 	fill = step(0.99, min(COLOR.r, min(COLOR.g, COLOR.b)));   // (the letters are drawn white, their edge and shadow never are)
+}
+vec3 shade(vec3 a, vec3 b, vec3 c, float t) {
+	return t < 0.5 ? mix(a, b, clamp((t - 0.12) / 0.38, 0.0, 1.0)) : mix(b, c, clamp((t - 0.5) / 0.38, 0.0, 1.0));
 }
 void fragment() {
 	float t = (at - span.x) / span.y;
-	vec3 g = t < 0.5 ? mix(top, mid, clamp((t - 0.12) / 0.38, 0.0, 1.0)) : mix(mid, low, clamp((t - 0.5) / 0.38, 0.0, 1.0));
+	vec3 g = shade(top, mid, low, t);
+	if (wide > 0.0) {
+		g = mix(g, shade(end_top, end_mid, end_low, t), smoothstep(0.3, 0.72, across / wide));
+	}
 	COLOR.rgb = mix(COLOR.rgb, g, fill);
 }
 """
@@ -283,10 +297,14 @@ void fragment() {
 		for i in 3:
 			var c := Color(look[1 + i])
 			m.set_shader_parameter(["top", "mid", "low"][i], Vector3(c.r, c.g, c.b))
+			if look.size() > 6:
+				c = Color(look[6 + i])
+				m.set_shader_parameter(["end_top", "end_mid", "end_low"][i], Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("span", Vector2(_edge(), _row() * _lines.size()))
 		material = m
 		custom_minimum_size = _asked()
 		size = custom_minimum_size
+		m.set_shader_parameter("wide", size.x if look.size() > 6 else 0.0)
 		queue_redraw()
 
 	func _edge() -> float:
@@ -353,6 +371,20 @@ static func fill(on: CanvasItem, t: Texture2D, r: Rect2, tint := Color.WHITE) ->
 	var k := maxf(r.size.x / ts.x, r.size.y / ts.y)
 	var part := r.size / k
 	on.draw_texture_rect_region(t, r, Rect2((ts - part) * 0.5, part), tint)
+
+
+# The same with round corners.
+static func fill_round(on: CanvasItem, t: Texture2D, r: Rect2, radius: float) -> void:
+	var part := r.size / maxf(r.size.x / t.get_width(), r.size.y / t.get_height()) / t.get_size()
+	var inner := r.grow(-radius)
+	var mids := [inner.end, Vector2(inner.position.x, inner.end.y), inner.position, Vector2(inner.end.x, inner.position.y)]
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for i in 4:
+		for j in 7:
+			pts.append(mids[i] + Vector2.from_angle((i + j / 6.0) * PI * 0.5) * radius)
+			uv.append((pts[-1] - r.position) / r.size * part + (Vector2.ONE - part) * 0.5)
+	on.draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, t)
 
 
 # No picture: a paper boat on the open sea.

@@ -1,8 +1,8 @@
-# The painted map (Dec 25; in the menus' frame since Dec 28): three lands on one painting, and the Community Harbor. A click on a land
-# flies there; there the names of its maps lie on the places they stand for. What is written around it, the maps' pictures and cards, and
+# The painted map (Dec 25; in the menus' frame since Dec 28): three lands on one painting, the Community Harbor, and between heaven and
+# hell the Truce Hall with Box 27 in it. A click on a land flies there; there the names of its maps lie on the places they stand for. What is written around it, the maps' pictures and cards, and
 # the way through are realm_pages.gd's, which keeps one of these on its page:
 #   var s := RealmMap.make(maps, the path of the map in use)       maps: as MapData.list_maps gives them
-#   s.chosen(what)                 a land, "harbor" or a map's path was clicked, or its name got Enter
+#   s.chosen(what)                 a land, "harbor", "hall" or a map's path was clicked, or its name got Enter
 #   s.go("demon", names, dark)     to a land, "harbor", or ("") all three; names: they lie on it and can be clicked; dark: 0 to 1
 #   s.show_place(path)             a map's place, lit until something else is clicked
 # Places, outlines and names: assets/realms/realms.json (RealmData.doc). Unfinished places lie under fog and have no names.
@@ -12,6 +12,8 @@ extends Control
 const Kit = preload("res://scripts/menu_kit.gd")
 const Art = preload("res://scripts/realm_art.gd")
 const Data = preload("res://scripts/realm_data.gd")
+const Box27 = preload("res://scripts/box27_screen.gd")
+const Progress = preload("res://scripts/progress.gd")
 
 signal chosen(what: String)
 
@@ -35,10 +37,10 @@ var shelf := Art.Shelf.new()
 
 var _view := Vector3(1, 0, 0)      # scale, x, y
 var _goal := Vector3(1, 0, 0)
-var _hot := ""                     # what the mouse is over: a land, "harbor", a map's path
+var _hot := ""                     # what the mouse is over: a land, "harbor", "hall", a map's path
 var _mix := {"angel": 0.0, "amp": 0.0, "demon": 0.0, "harbor": 0.0}    # how much of a land's own pictures one sees
 var _fog := {"angel": FOG, "amp": FOG, "demon": FOG}
-var _harbor_there := 1.0
+var _harbor_there := 1.0           # (and the hall)
 var _since := 0.0                  # since the last time it set off
 var _risen := 0.0                  # the pictures come up when they are there
 var _set_off := false              # it has been anywhere yet
@@ -55,6 +57,7 @@ var _pics := {}
 var _fogs := {}
 var _harbor: Node2D
 var _boats: Node2D
+var _hall: Node2D
 var _ink: Node2D
 var _sea: TextureRect
 var _motes: Art.Motes
@@ -126,13 +129,8 @@ func _build() -> void:
 			for f in ["_fog_open", "_fog_idea"]:
 				if shelf.of(k + f) != null:
 					c.draw_texture_rect(shelf.of(k + f), DRAWING, false))
-	var h: Array = _doc["harbor"]["place"]
-	_harbor = _part(_cam, func(c):
-		var r: Array = _doc["harbor"]["crop"]
-		if shelf.of("harbor_island") != null:
-			c.draw_texture_rect(shelf.of("harbor_island"), Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), false))
-	_harbor.position = Vector2(h[1], h[2])
-	_harbor.scale = Vector2(h[0], h[0])
+	_harbor = _island("harbor", "harbor_island")
+	_hall = _island("hall", "hall")
 	var light := Art.Light.new()
 	light.position = Vector2(_doc["harbor"]["lamp"][0], _doc["harbor"]["lamp"][1])
 	_harbor.add_child(light)
@@ -159,6 +157,26 @@ func _build() -> void:
 	for c: Control in [_sea, _motes, _shade, _dark]:
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_plates = _node(self)
+
+
+# What lies between the lands: its own small drawing, on the full map only.
+func _island(k: String, picture: String) -> Node2D:
+	var its: Dictionary = _doc[k]
+	var g := _part(_cam, func(c):
+		var r: Array = its["crop"]
+		if shelf.of(picture) != null:
+			c.draw_texture_rect(shelf.of(picture), Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), false))
+	g.position = Vector2(its["place"][1], its["place"][2])
+	g.scale = Vector2(its["place"][0], its["place"][0])
+	return g
+
+
+# How far the player is with Box 27: the step it was left at, and whether it ever got its stamp.
+static func how_far() -> String:
+	var step := int(Box27.load_place().get("step", 0))
+	if step > 0 and step < 6:
+		return "half done"
+	return "stamped" if Progress.data()["choices"].has("box27") else "half done" if step > 0 else "unopened"
 
 
 func entry(path: String) -> Dictionary:
@@ -234,6 +252,7 @@ func _ask_pictures() -> void:
 	for p in PARTS:
 		want["world" + p] = px * PARTS[p].size.x / DRAWING.size.x * (0.5 if p == "_far" else 1.0)
 	want["harbor_island"] = px * 0.4 * 0.588
+	want["hall"] = px * (_doc["hall"]["crop"][2] - _doc["hall"]["crop"][0]) * _doc["hall"]["place"][0] / DRAWING.size.x
 	if land == "harbor" or land == "" and _hot == "harbor" or _mix["harbor"] > 0.0:
 		want["harbor"] = size.x * _fine()
 	for k in Art.LANDS:
@@ -259,7 +278,7 @@ func _draw_parts(on: CanvasItem, k: String) -> void:
 func _process(delta: float) -> void:
 	_since += delta
 	if shelf.tick():
-		for c: CanvasItem in [_world, _harbor] + _pics.values() + _fogs.values():
+		for c: CanvasItem in [_world, _harbor, _hall] + _pics.values() + _fogs.values():
 			c.queue_redraw()
 		_sea.texture = shelf.of("harbor")
 	if _risen < 1.0 and shelf.has_all(_land_pictures("world")):
@@ -285,8 +304,9 @@ func _process(delta: float) -> void:
 		_fogs[k].visible = _fog[k] > 0.0
 	_world.visible = not _mix.values().has(1.0)
 	_harbor_there = move_toward(_harbor_there, 1.0 if land in ["", "harbor"] else 0.0, delta / 0.4)
-	_harbor.modulate.a = _harbor_there
-	_harbor.visible = _harbor_there > 0.0 and _mix["harbor"] < 1.0
+	for c: Node2D in [_harbor, _hall]:
+		c.modulate.a = _harbor_there
+		c.visible = _harbor_there > 0.0 and _mix["harbor"] < 1.0
 	if _harbor.visible:
 		_boats.queue_redraw()
 	if busy:
@@ -359,17 +379,22 @@ func _look(v: Vector3) -> void:
 	_ink.queue_redraw()
 
 
+# What realms.json says of a land, "harbor" or "hall".
+func _its(k: String) -> Dictionary:
+	return _doc["lands"][k] if k in Art.LANDS else _doc[k]
+
+
 # A point of a land's drawing (or of the full map's) on the screen, and back.
 func _on_screen(k: String, x: float, y: float) -> Vector2:
 	var p := Vector2(x, y)
 	if k != "":
-		var at: Array = _doc["lands"][k]["place"] if k != "harbor" else _doc["harbor"]["place"]
+		var at: Array = _its(k)["place"]
 		p = p * at[0] + Vector2(at[1], at[2])
 	return p * _view.x + Vector2(_view.y, _view.z)
 
 
 func _in_drawing(k: String, on_screen: Vector2) -> Vector2:
-	var at: Array = _doc["lands"][k]["place"] if k != "harbor" else _doc["harbor"]["place"]
+	var at: Array = _its(k)["place"]
 	return ((on_screen - Vector2(_view.y, _view.z)) / _view.x - Vector2(at[1], at[2])) / at[0]
 
 
@@ -383,13 +408,11 @@ static func inside(p: Vector2, outlines: Array) -> bool:
 	return n % 2 == 1
 
 
-# What lies there: a land or "harbor" on the full map, a map's path in a land, or "".
+# What lies there: a land, "harbor" or "hall" on the full map, a map's path in a land, or "".
 func at_point(p: Vector2) -> String:
 	if land == "":
-		if inside(_in_drawing("harbor", p), _doc["harbor"]["outline"]):
-			return "harbor"
-		for k in Art.LANDS:
-			if inside(_in_drawing(k, p), _doc["lands"][k]["outline"]):
+		for k in ["hall", "harbor"] + Art.LANDS:
+			if inside(_in_drawing(k, p), _its(k)["outline"]):
 				return k
 		return ""
 	if land == "harbor":
@@ -499,19 +522,18 @@ func _dashed(path: String) -> Array:
 
 
 func _place_of(k: String) -> Transform2D:
-	var at: Array = _doc["lands"][k]["place"] if k != "harbor" else _doc["harbor"]["place"]
+	var at: Array = _its(k)["place"]
 	return Transform2D(0.0, Vector2(at[0], at[0]), 0.0, Vector2(at[1], at[2]))
 
 
 func _draw_ink(on: CanvasItem) -> void:
 	if land == "":
-		if _hot == "" or not (_hot in Art.LANDS or _hot == "harbor"):
+		if not (_hot in Art.LANDS or _hot in ["harbor", "hall"]):
 			return
 		on.draw_set_transform_matrix(_place_of(_hot))
-		var outlines: Array = _doc["harbor"]["outline"] if _hot == "harbor" else _doc["lands"][_hot]["outline"]
-		_fill(on, _hot, outlines, Color8(255, 240, 205, 33))
-		for o in outlines:
-			_round(on, o, Color8(255, 232, 176, 242), 9.5 if _hot == "harbor" else 7.0)
+		_fill(on, _hot, _its(_hot)["outline"], Color8(255, 240, 205, 33))
+		for o in _its(_hot)["outline"]:
+			_round(on, o, Color8(255, 232, 176, 242), {"harbor": 9.5, "hall": 11.0}.get(_hot, 7.0))
 		return
 	var a: float = smoothstep(0.0, 1.0, _mix[land])
 	if a <= 0.0 or land == "harbor" or not names:
@@ -691,7 +713,9 @@ func _put_plates() -> void:
 		for k in Art.LANDS:
 			var tag: Array = _doc["lands"][k]["tag"]
 			_add_plate(Plate.big(k, Art.NAMES[k].replace(" ", "\n") if k == "amp" else Art.NAMES[k], big, many(maps_of(k).size()), px), _on_screen("", tag[0], tag[1]), "top")
-		var at: Array = _doc["harbor"]["tag"]
+		var at: Array = _doc["hall"]["tag"]
+		_add_plate(Plate.big("hall", "Truce Hall", roundi(Kit.r(50.0)), "Box 27, " + how_far(), px), _on_screen("", at[0], at[1]), "top")
+		at = _doc["harbor"]["tag"]
 		_add_plate(Plate.big("harbor", "Community\nHarbor", roundi(Kit.r(50.0)), many(boats.size(), "community map") if not boats.is_empty() else "No boats yet", px), _on_screen("", at[0], at[1]), "top")
 	elif land != "harbor":
 		for m in maps_of(land):

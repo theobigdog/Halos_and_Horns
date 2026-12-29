@@ -2471,7 +2471,7 @@
    "type": "building"
   },
   {
-   "kind": "hw_belt",
+   "kind": "hw_belt_low",
    "locked": true,
    "look": 2,
    "pos": [
@@ -2496,7 +2496,7 @@
    "locked": true,
    "look": 2,
    "pos": [
-    24.575,
+    25.6,
     0.02,
     7.92
    ],
@@ -2506,49 +2506,7 @@
     0.0
    ],
    "size": [
-    0.25,
-    1.8,
-    1.0
-   ],
-   "type": "building"
-  },
-  {
-   "kind": "hw_vent",
-   "locked": true,
-   "look": 2,
-   "pos": [
-    25.7,
-    0.02,
-    7.92
-   ],
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "size": [
-    0.5,
-    1.8,
-    1.0
-   ],
-   "type": "building"
-  },
-  {
-   "kind": "hw_wall",
-   "locked": true,
-   "look": 2,
-   "pos": [
-    26.725,
-    0.02,
-    7.92
-   ],
-   "rot": [
-    0.0,
-    180.0,
-    0.0
-   ],
-   "size": [
-    0.1833,
+    0.9333,
     1.8,
     1.0
    ],
@@ -3134,7 +3092,7 @@
    "type": "building"
   },
   {
-   "kind": "hw_belt",
+   "kind": "hw_belt_low",
    "locked": true,
    "look": 6,
    "pos": [
@@ -3154,44 +3112,12 @@
    "locked": true,
    "look": 6,
    "pos": [
-    24.575,
+    25.6,
     0.02,
     8.08
    ],
    "size": [
-    0.25,
-    1.4667,
-    1.0
-   ],
-   "type": "building"
-  },
-  {
-   "kind": "hw_vent",
-   "locked": true,
-   "look": 6,
-   "pos": [
-    25.7,
-    0.02,
-    8.08
-   ],
-   "size": [
-    0.5,
-    1.4667,
-    1.0
-   ],
-   "type": "building"
-  },
-  {
-   "kind": "hw_wall",
-   "locked": true,
-   "look": 6,
-   "pos": [
-    26.725,
-    0.02,
-    8.08
-   ],
-   "size": [
-    0.1833,
+    0.9333,
     1.4667,
     1.0
    ],
@@ -5024,8 +4950,8 @@
    "locked": true,
    "look": 10,
    "pos": [
-    25.7,
-    1.87,
+    25.6,
+    1.02,
     7.84
    ],
    "rot": [
@@ -5525,8 +5451,8 @@
    "locked": true,
    "look": 10,
    "pos": [
-    25.7,
-    1.87,
+    25.6,
+    1.02,
     8.16
    ],
    "type": "building"
@@ -11397,7 +11323,7 @@
    "pos": [
     26.25,
     0.02,
-    9.5
+    8.75
    ],
    "prop": "pumpkin",
    "type": "prop"

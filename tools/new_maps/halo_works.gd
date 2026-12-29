@@ -4,9 +4,9 @@
 # North is -z. In the middle the press hall, 26 x 26 m and 11 m high, with the Great Press, belt 1 round it and a catwalk all round at
 # 4 m. West of it foundry (dark, lit by its pots) and stores, east polishing and quality control; south packing between the lockers (the
 # angels' start) and the rejects (the demons'). Every room has two ways in or more.
-# Belts: 1 round the press; 2 from the stores through the hall to quality control; 3 from quality control to the rejects. Both teams fit through
-# their openings standing, wherever on the belt they are. Hatches: foundry to stores for both teams; vents from polishing to quality control, from
-# there to the rejects (beside belt 3) and from the lockers to packing, and the crawl under the press, for demons only.
+# Belts: 1 round the press; 2 from the stores through the hall to quality control: both teams fit through its openings standing, wherever on it
+# they are; 3 from quality control to the rejects (demons only: Ted wants one that is just their size). Other hatches: foundry to stores for both
+# teams; vents from polishing to quality control and from the lockers to packing, and the crawl under the press, for demons only.
 # The sun is always 30 degrees off south (graphics.gd): it comes in at the south and east windows, and over packing's roof onto the press.
 # Rooms are shells of halo_works_pieces.gd (_shell); every wall between two rooms has a side of its own in each. Floor at 0.02.
 # halo_works_cut is the same map without its ceilings and upper walls, for a look from above. Every place and number is a first guess.
@@ -95,8 +95,8 @@ func _cut(file: String) -> void:
 
 # An opening in the line between two rooms: `clear` m wide. along x: the line runs along x at z = `line`.
 func _gap(along_x: bool, line: float, mid: float, what := "door", clear := 2.4) -> void:
-	gaps.append([along_x, line, mid, {"door": clear + 1.2, "hatch": 2.4, "vent": 1.5, "belt": 6.0 if along_x == false else 6.4}[what], what])
-	if what == "belt":   # (the belt itself speaks for its floor)
+	gaps.append([along_x, line, mid, {"door": clear + 1.2, "hatch": 2.4, "vent": 1.5, "belt": 6.0, "belt_low": 6.4}[what], what])
+	if "belt" in what:   # (the belt itself speaks for its floor)
 		return
 	clear = {"door": clear, "hatch": 1.1, "vent": 0.55}[what]
 	var deep := 3.2 if what == "door" else 2.4
@@ -225,8 +225,7 @@ func _plan() -> void:
 	_gap(false, 13.0, 18.0)                   # rejects, packing
 	_gap(false, -13.0, -1.6, "belt")          # belt 2
 	_gap(false, 13.0, -1.6, "belt")
-	_gap(true, 8.0, 21.0, "belt")             # belt 3
-	_gap(true, 8.0, 25.7, "vent")             # ...and beside it, quality control to the rejects: demons
+	_gap(true, 8.0, 21.0, "belt_low")         # belt 3, demons and small goods
 	_gap(true, -8.0, -24.5, "hatch")          # foundry, stores: both teams
 	_gap(true, -8.0, 24.5, "vent")            # polishing, quality control: demons
 	_gap(false, -13.0, 19.6, "vent")          # lockers, packing: demons
@@ -352,7 +351,7 @@ func _quality() -> void:
 	for e: Array in TABLES:
 		S("med_workbench", e[0], e[1], 0)
 	_switch(3, 24.5, 7.835, 180)   # (belt 3's lever, where one sees what it does)
-	for e: Array in [[3, 17.0, 2.95, -7.845, 0], [6, 16.0, 2.95, 7.845, 180], [5, 13.155, 2.95, 5.5, 90], [10, 13.155, 1.0, 2.5, 90], [10, 25.7, 1.85, 7.845, 180]]:
+	for e: Array in [[3, 17.0, 2.95, -7.845, 0], [6, 16.0, 2.95, 7.845, 180], [5, 13.155, 2.95, 5.5, 90], [10, 13.155, 1.0, 2.5, 90], [10, 25.6, 1.0, 7.845, 180]]:
 		_sign(e[0], e[1], e[2], e[3], e[4])
 
 
@@ -396,7 +395,7 @@ func _rejects() -> void:
 	B("wd_rack", 15.95, 21.36, 180, {"look": 1})
 	B("wd_rack", 24.3, 11.6, 90, {"look": 1})
 	S("furniture/couch", 26.1, 17.4, 270)
-	for e: Array in [[4, 16.0, 2.95, 8.155, 0], [5, 13.155, 2.95, 18.0, 90], [10, 25.7, 1.85, 8.155, 0]]:
+	for e: Array in [[4, 16.0, 2.95, 8.155, 0], [5, 13.155, 2.95, 18.0, 90], [10, 25.6, 1.0, 8.155, 0]]:
 		_sign(e[0], e[1], e[2], e[3], e[4])
 
 
@@ -690,7 +689,7 @@ func _c_rejects() -> void:
 		# along the wall: a penguin, a pineapple, a pumpkin; how they got onto the line is being looked into
 		["fruit_pineapple_big", 13.6, 8.8, 0], ["sarge_penguin", 13.55, 10.0, 90], ["pumpkin", 13.65, 11.1, 0], ["halo_stack", 13.6, 12.2, 0], ["sarge_penguin", 13.55, 13.1, 75],
 		# and what else came down the belt: things with wheels, mostly
-		["sport_bicycle", 26.42, 12.4, 91], ["band_tuba", 24.2, 8.6, 5], ["pumpkin", 26.25, 9.5, 0], ["med_wheel", 26.5, 10.6, 270], ["winter_sled", 26.4, 14.2, 2],
+		["sport_bicycle", 26.42, 12.4, 91], ["band_tuba", 24.2, 8.6, 5], ["pumpkin", 26.25, 8.75, 0], ["med_wheel", 26.5, 10.6, 270], ["winter_sled", 26.4, 14.2, 2],
 		# a couch that was one leg short, and has been the best seat in the building ever since
 		["furniture/table_small", 26.3, 15.45, 270], ["med_tankard", 26.3, 15.5, 250, TABLE], ["furniture/lamp_standing", 26.3, 19.2, 0],
 		# mending, for those who believe in second chances

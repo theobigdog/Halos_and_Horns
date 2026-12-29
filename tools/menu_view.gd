@@ -29,7 +29,7 @@ const LONG := ["Archibald Featherstonehaugh", "Bartholomew the Unready", "Counte
 
 # The map pages (menu_realm.gd). 21, 32, 33, 34: numbered as in the drawings they were built from.
 const LANDS := ["32_map", "33_land", "34_map_card", "21_next_map", "land_heaven", "land_hell", "land_names", "card_angel", "card_demon", "card_boat", "harbor", "harbor_boats", "harbor_empty",
-		"surprise", "surprise_won", "map_shown", "pick_a_map", "map_guest", "map_paused"]
+		"surprise", "surprise_won", "map_shown", "pick_a_map", "map_guest", "map_paused", "hall_card", "hall_paused"]
 
 var out := ""
 var main
@@ -167,7 +167,7 @@ func _land(what: String, names: Array) -> void:
 		_room(true, names)
 	elif what == "map_guest":
 		_room(false, names)
-	elif what == "map_paused":
+	elif what in ["map_paused", "hall_paused"]:
 		_menu()
 		main.start_practice()
 		await _wait(1.0)
@@ -204,6 +204,9 @@ func _land(what: String, names: Array) -> void:
 	if card != "":
 		await _wait(1.5)
 		its.card(card)
+	elif what.begins_with("hall_"):   # (the Truce Hall, with Box 27 in it)
+		await _wait(1.5)
+		its.hall()
 	await _wait(0.5)
 	var t := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t < 30000 and not (its.shelf.has_all(its.shelf.names()) and (its.stage == null or its.stage.shelf.has_all(its.stage.shelf.names()))):
@@ -236,6 +239,25 @@ func _show(what: String, names: Array) -> void:
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)
 		"wardrobe", "wardrobe_demon", "wardrobe_more": _wardrobe("demon" if what == "wardrobe_demon" else "angel", what == "wardrobe_more")
 		"inventory", "inventory_spares", "voucher", "won": await _mine(what)
+		"box27", "me_special", "special", "special_picked", "special_won":
+			_menu()
+			if what == "box27":   # (the desk, before the box is opened)
+				main.menus.go("info")
+				main.open_maps()
+				main.open_box27()
+				return
+			var Progress = load("res://scripts/progress.gd")
+			Progress.data()["choices"].erase("a_picture")
+			Progress.give_choice("a_picture")
+			main.menus.go("me")
+			if what != "me_special":
+				main.menu_pages["wardrobe"].special()
+				await _wait(3.0)
+				var page = main.menus.windows[-1]["node"].find_children("*", "VBoxContainer", true, false).filter(func(c): return c.get_script() == load("res://scripts/choice_page.gd"))[0]
+				if what != "special":
+					page._grid.get_child(3).pressed.emit()
+				if what == "special_won":
+					page._keep.pressed.emit()
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
 		"tutorials", "lore", "news": _menu(); main.menus.go("info"); main.menus.go(what)
 		"lesson", "lesson_skill", "lesson_vacuum", "lesson_power", "lesson_rest":

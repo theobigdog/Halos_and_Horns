@@ -381,7 +381,7 @@ func _ready() -> void:
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
 			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "realm": "res://scripts/menu_realm.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
-			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
+			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd", "box27": "res://scripts/menu_box27.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -491,6 +491,7 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
+		_tell_of_kept_save()
 		if not report.crashed.is_empty():
 			offer_report()
 	if _map_later != "" and token == _map_token:
@@ -935,9 +936,9 @@ func open_tutorial(start := "") -> void:
 	_refresh_mouse()
 
 
-# Is a lesson, the Lore book or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
+# Is a lesson, the Lore book, Box 27 or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
 func watching() -> bool:
-	return menu_pages.has("info") and menu_pages["info"].moving() or _over_the_lands()
+	return menu_pages.has("info") and menu_pages["info"].moving() or menu_pages.has("box27") and menu_pages["box27"].box != null or _over_the_lands()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
@@ -956,6 +957,11 @@ func open_maps(how := "") -> void:
 # One of those pages is up that fly over the painting: nothing is built behind it, or it would stutter.
 func _over_the_lands() -> bool:
 	return menus != null and menus.visible and (menus.at("realm") or menus.at("land") or menus.at("surprise"))
+
+
+# Box 27, the little detective game in the Truce Hall on that map: a page of the menus too, from the main menu only (menu_box27.gd).
+func open_box27() -> void:
+	menu_pages["box27"].open()
 
 
 func pick_map(path: String) -> void:
@@ -1144,6 +1150,15 @@ func _offer_tutorial() -> void:
 		return
 	menus.ask("Welcome to Halos & Horns", "Demons hide by becoming things. Angels find them. Do you want to see how it works? The Tutorial takes two minutes, and it stays in the menu.",
 			[["Show me", _answer_offer.bind(true), "go"], ["Later", _answer_offer.bind(false)]], "seam", _answer_offer.bind(false))
+
+
+# What they had earned couldn't be opened (progress.gd): said once, at the start it happens.
+func _tell_of_kept_save() -> void:
+	if not NetGame.Progress.trouble or mode != "menu" or not menus.windows.is_empty():
+		return
+	NetGame.Progress.trouble = false
+	menus.ask("Your Progress Won't Open", "The game can't read what you had earned, so you start fresh. Nothing is thrown away: the old save is kept beside the new one. If you were given a code, it works again.",
+			[["All right"]])
 
 
 func _answer_offer(yes: bool) -> void:

@@ -13,6 +13,7 @@ a voice model from a description, nobody's own voice (Qwen3-TTS VoiceDesign, Apa
 closet_gasp (the closet that is caught with its doors open) is by the same voice model from a description, nobody's own voice:
 tools/sound_lab/closet_gasp_takes.py and closet_sounds.py.
 alarm_bell (the museum's) and great_press (the factory's) are built too: tools/sound_lab/alarm_bell.py and great_press.py.
+chapel_bell (the chapels', and the one at the end of Box 27) is built as well, a modeled bronze bell: tools/sound_lab/new_others.py.
 The office_ files are the loudspeaker of Take a Number, spoken by the same voice model from a description, nobody's own voice; the
 loudspeaker, its room and ticket_buzz (the ticket machine) are built: tools/sound_lab/office_voice_lines.py, office_voice_takes.py, office_voice.py.
 Choir Practice: knock_<instrument>_a to _c (somebody bumped into it: three takes each, all equally loud), organ_chord_a to _e (the Great

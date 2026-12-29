@@ -1,5 +1,5 @@
 # The map pages (menu_realm.gd has the list of them): the three lands on the painting (realm_map.gd), one land with its maps as big
-# pictures or as names on their places, the Community Harbor, a map's card, Surprise me, and picking a map from a list.
+# pictures or as names on their places, the Community Harbor, a map's card and the Truce Hall's, Surprise me, and picking a map from a list.
 # Pictures are read in the background (realm_art.gd Shelf) and hung up when they are there; so is what the community maps' files say.
 # All of it is let go when one leaves these pages.
 extends RefCounted
@@ -288,10 +288,12 @@ func realm(ui: Control) -> void:
 		p.position = Vector2(Kit.r(m.wide() - 100.0) - p.size.x, Kit.r(m.high() - 126.0) - p.size.y)
 
 
-# A land, the harbor or a map's place was clicked on the painting.
+# A land, the harbor, the Truce Hall or a map's place was clicked on the painting.
 func _chosen(what: String) -> void:
 	if what in ALL:
 		m.go("land", what)
+	elif what == "hall":
+		hall()
 	else:
 		card(what)
 
@@ -668,6 +670,51 @@ func _two_pictures(e: Dictionary, known: Dictionary) -> Control:
 		b.position = Vector2(Kit.r(14.0 if side == "prev" else 800.0 - 14.0 - 58.0), Kit.r((520.0 - 58.0) * 0.5))
 		b.size = Vector2(Kit.r(58), Kit.r(58))
 	return hole
+
+
+# ---------------------------------------------------------------- the Truce Hall, and Box 27 in it
+
+# Its card, as a map has one. The box opens from the main menu only (menu_box27.gd): in a lobby and in a paused round the card says so.
+func hall() -> void:
+	m.window("", _hall, 1610.0)
+	m.windows[-1]["id"] = "hall"
+
+
+func _hall(box: Control) -> void:
+	var line := Kit.row(40)
+	box.add_child(line)
+	var hole := _framed("cards/truce_hall_1", 800.0)
+	hole.name = "Picture"
+	hole.custom_minimum_size = Vector2(Kit.r(800), Kit.r(520))
+	hole.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(hole)
+	var c := Kit.col(16)
+	Kit.fill(c)
+	c.custom_minimum_size.x = Kit.r(700)
+	line.add_child(c)
+	var called := Kit.title("Box 27", 60.0)
+	called.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	c.add_child(called)
+	c.add_child(Kit.label("Lost Property Office. One bell, missing. Eight guests, one evening, and nobody saw a thing. You are the new clerk.", 29.0, Kit.CREAM, true))
+	c.add_child(Kit.label("A small mystery to work out on paper, for one, or two at one screen. 20 to 30 minutes, and it keeps your place.", 26.0, Kit.DIM, true))
+	c.add_child(Kit.label("Where: The Truce Hall, halfway between heaven and hell.", 26.0, Kit.DIM, true))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = Kit.r(8)
+	c.add_child(Kit.tall(gap))
+	if main.menu_pages["box27"].may():
+		var go := Kit.btn("Carry on" if int(RealmMap.Box27.load_place().get("step", 0)) > 0 else "Open Box 27", main.open_box27, "go")
+		go.name = "Go"
+		c.add_child(go)
+		if by_key:
+			_give_keys.call_deferred(weakref(go))
+	else:
+		var l := Kit.label("Come by from the main menu some time. The box will keep.", 26.0, Kit.GOLD, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+	c.add_child(Kit.btn("Close", m.shut))
+	for b in c.get_children():
+		if b is Button:
+			b.custom_minimum_size.y = Kit.r(62)
 
 
 # ---------------------------------------------------------------- a map to pick

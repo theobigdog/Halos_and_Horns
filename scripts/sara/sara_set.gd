@@ -10,6 +10,9 @@
 #   $g=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\IDConfigDB\Hardware Profiles\0001').HwProfileGuid
 #   -join ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes('halos-and-horns:sara:'+$g)) | % { $_.ToString('x2') })
 # ) and bump OutfitThumbs.VERSION so the old owner's cached pictures are not reused.
+# A big Windows upgrade can give the same PC a new id (Dec 29). So the owner's game notes with its progress that the set is
+# theirs (Progress.keep_own_set), and goes by that when the id is no longer in the list. (After a hand-over, the old owner's
+# game would still have that note.)
 #
 # The pieces: scripts/sara/sara_body.gd (her face, hair and figure, both teams), sara_angel.gd and sara_demon.gd
 # (each team's extras: head / upper / lower / crown / wings / trail). Either of those may be missing: every call
@@ -18,6 +21,7 @@ extends RefCounted
 
 const OWNERS := [
 	"858266c016e5f872e1f134bbd5952e4d7b53428dc785c0642a2973f840681ad3",   # her PC (handed over Dec 3)
+	"52fc579c8a1f8252dad96d5b3c6394315c1e6f8eed9e0619b42df6a22773b721",   # the same PC after its Windows upgrade of Dec 29
 ]
 const SALT := "halos-and-horns:sara:"
 
@@ -58,7 +62,12 @@ static func owned() -> bool:
 	if force_owned != null:
 		return bool(force_owned)
 	if _owned == null:
-		_owned = (SALT + OS.get_unique_id()).sha256_text() in OWNERS
+		var progress = load("res://scripts/progress.gd")
+		_owned = (SALT + progress._id()).sha256_text() in OWNERS
+		if _owned:
+			progress.keep_own_set()
+		else:
+			_owned = bool(progress.data()["own_set"])
 	return _owned
 
 

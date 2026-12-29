@@ -377,7 +377,7 @@ func _edge() -> float:
 
 # Finished quests to claim, and vouchers to open.
 static func waiting() -> int:
-	return Progress.claimable() + int(Progress.data()["vouchers"])
+	return Progress.claimable() + int(Progress.data()["vouchers"]) + Progress.choices_left()
 
 
 func _plate() -> void:
