@@ -383,7 +383,8 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
-	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
+			"wardrobe": "res://scripts/menu_wardrobe.gd"})
 	_build_wardrobe()
 	_build_shrine_panel()
 	get_viewport().size_changed.connect(_fit_panels)
@@ -542,7 +543,7 @@ func _busy_menu() -> bool:
 
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
-	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
+	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not menus.at("wardrobe")
 			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
@@ -819,10 +820,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if settings_screen != null or report_screen != null:
 		return   # (the same: settings_screen.gd)
 	# (Esc in the menus: menu_frame.gd. These lie over them)
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
-		_close_wardrobe()
-		get_viewport().set_input_as_handled()
-		return
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and rules_panel != null and rules_panel.visible:
 		_close_rules()
 		get_viewport().set_input_as_handled()
@@ -864,8 +861,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menus.base != "" \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible \
-			or (wardrobe != null and wardrobe.visible)
+			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible
 
 
 # Testing a map from Creative, on your own or as the host of a build-together test round: the angel's wait is only the
@@ -2672,7 +2668,7 @@ var outfits := {"angel": Characters.default_outfit("angel"), "demon": Characters
 
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const CardFrame = preload("res://scripts/card_frame.gd")
-var wardrobe: PanelContainer
+var wardrobe = null              # (a page of the menus since Dec 28, menu_wardrobe.gd: nothing lies over them; menu_frame.gd still asks)
 var wardrobe_presets := []       # saved outfits: [{"name", "team", "outfit", "v"}] (LookBackups.clean, Unlocks.saved_look)
 
 
@@ -2680,34 +2676,27 @@ func _build_wardrobe() -> void:
 	if outfit_thumbs == null:
 		outfit_thumbs = load("res://scripts/outfit_thumbs.gd").new()
 		add_child(outfit_thumbs)
-	wardrobe = Wardrobe.new()
-	wardrobe.thumbs = outfit_thumbs
-	wardrobe.main = self
-	wardrobe.visible = false
-	wardrobe.on_done = _close_wardrobe
-	hud_layer.add_child(wardrobe)
+	hud_layer.add_child(menu_pages["wardrobe"].ready_up(outfit_thumbs))
 
 
-func _open_wardrobe() -> void:
+# The Wardrobe's page came up (menu_wardrobe.gd)...
+func _wardrobe_opened() -> void:
 	OffMain.wait()   # (a map piece being made: the crowns are made with some of the same scripts)
 	_outfits_at_open = worn_outfits().duplicate(true)
-	wardrobe.open(outfits, wardrobe_presets)
-	_refresh_mouse()
 
 
-func _close_wardrobe() -> void:
-	wardrobe.visible = false
+# ...and was left, whichever way: back, or a lobby or a round that came up over it.
+func _wardrobe_shut() -> void:
 	_check_round_looks()
 	if worn_outfits() != _outfits_at_open:
 		set_outfits(outfits)   # (your body in its new look, and everyone told, once: not on every click)
 	_outfits_at_open = {}
 	_save_settings()
-	_refresh_mouse()
 
 
 # ---------- a random saved look each round (Ted, Dec 21) ----------
 # "...take all of your saved looks and randomly choose one for each round, rather than having to select one each round."
-# A switch for each team, in the Wardrobe's Saved looks tab. The pick goes on over `outfits` (what you chose, which stays
+# A switch for each team, in the Wardrobe under "More...". The pick goes on over `outfits` (what you chose, which stays
 # as it is, in settings too) and out through the same messages, always in the lobby before the round (or as we join),
 # so everybody's game can build it ahead (net_game s_prebuild) and nothing about a disguise is said mid-round.
 var shuffle_looks := {"angel": false, "demon": false}   # saved

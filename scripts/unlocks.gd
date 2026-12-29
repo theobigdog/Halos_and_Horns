@@ -1,5 +1,5 @@
 # What there is to own, what you own, and what you may wear (Ted, Dec 13, v0.13.0). progress.gd keeps the numbers and
-# the sealed save; voucher_panel.gd draws it.
+# the sealed save; the menus show it (voucher_panel.gd, menu_wardrobe.gd).
 #
 # An item is "<team>:<kind>:<value>", one of:
 #   body   a linked body: head, upper and lower together, ONLY for a skin on a body of its own (no Characters.TALL_FIGURE
@@ -375,7 +375,7 @@ static func how_to_get(role: String, slot: String, value) -> String:
 	var id := item_for(role, slot, value)
 	var whole := id.contains(":body:")
 	return ("Locked. %sPlay online rounds and finish quests to earn XP: every level gives a voucher, and a voucher lets you "
-			+ "pick one of three things (Quests, on the main menu and in the lobby).") % ["It comes as a whole body (head, upper and lower together). " if whole else ""]
+			+ "pick one of three things. Both are behind your name plate.") % ["It comes as a whole body (head, upper and lower together). " if whole else ""]
 
 
 # ---------------- vouchers ----------------

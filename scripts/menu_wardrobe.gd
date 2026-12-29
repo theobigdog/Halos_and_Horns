@@ -1,0 +1,347 @@
+# The Wardrobe and the Inventory on the menus' frame, a voucher's three choices and the box for a code (Dec 28). What is on them is made
+# by wardrobe.gd, owned_page.gd and voucher_panel.gd; this file puts them up, opens the windows over them, and lets go of them.
+# menu_frame.gd says how a page is made.
+#   - From the main menu only: in the lobby one picks a finished outfit (menu_lobby.gd), in a round the shrine has its own screen.
+#   - The Wardrobe's page is made anew with the window's size. What was looked at stays, and so does the big figure (`_rest`), which
+#     would take a moment to build again. It is shut when its page goes, whichever way that is: back, home, the plate, a round or a
+#     lobby that opens over it. Then main.gd puts the new look on you and tells the others, once (_wardrobe_shut).
+extends RefCounted
+
+const Kit = preload("res://scripts/menu_kit.gd")
+const Wardrobe = preload("res://scripts/wardrobe.gd")
+const OwnedPage = preload("res://scripts/owned_page.gd")
+const VoucherPanel = preload("res://scripts/voucher_panel.gd")
+const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")
+const LookBackups = preload("res://scripts/look_backups.gd")
+const CardFrame = preload("res://scripts/card_frame.gd")
+const LootTable = preload("res://scripts/loot_table.gd")
+const Characters = preload("res://scripts/characters.gd")
+const Unlocks = preload("res://scripts/unlocks.gd")
+const Progress = preload("res://scripts/progress.gd")
+
+var m           # menu_frame.gd
+var main
+var shown: Wardrobe              # the Wardrobe while its page is up, else null
+var _figure: Wardrobe.Preview    # the big one, kept from one visit to the next
+var _rest: Rest                  # ...here in between
+var _team := "angel"             # what was looked at last
+var _tab := Wardrobe.SETS_TAB
+var _put_on := {}                # an item to put on as the page opens (_wear)
+var _kept := {}                  # what the Inventory shows (owned_page.gd's)
+var _picked := ""                # the voucher's choice clicked, not kept yet
+var _code_said := ""
+
+
+# Always there, never seen: the big figure's place while the Wardrobe is shut.
+class Rest extends Control:
+	var thumbs
+	func _process(_delta: float) -> void:
+		Wardrobe.pace(thumbs)
+
+
+func setup(frame) -> void:
+	m = frame
+	main = frame.main
+	var p: Dictionary = m.pages
+	p["wardrobe"] = {"title": "Wardrobe", "crumb": "Wardrobe", "bg": [14, 4, 1.9, 0.8, 0.8], "lit": "L", "make": _wardrobe}
+	p["inventory"] = {"title": "Inventory", "crumb": "Inventory", "bg": [-14, 4, 1.9, 0.8, 0.8], "lit": "R", "make": _inventory}
+
+
+# (main.gd, once the pictures' maker is there)
+func ready_up(thumbs) -> Control:
+	_rest = Rest.new()
+	_rest.name = "WardrobeRest"
+	_rest.thumbs = thumbs
+	_rest.visible = false
+	_rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return _rest
+
+
+# ---------------------------------------------------------------- the Wardrobe
+
+func _wardrobe(ui: Control, _arg) -> void:
+	if shown == null:
+		main._wardrobe_opened()
+	var w := Wardrobe.new()
+	w.main = main
+	w.thumbs = main.outfit_thumbs
+	w.team = _team
+	w.tab = _tab
+	w.room = Vector2(minf(m.wide() - 120.0, 2040.0), m.high() - 270.0)
+	w.asks = _asked
+	if is_instance_valid(_figure):
+		if _figure.get_parent() != null:
+			_figure.get_parent().remove_child(_figure)
+		w.figure = _figure
+	w.moved.connect(func():
+		_team = w.team
+		_tab = w.tab
+		m.pages["wardrobe"]["lit"] = "L" if _team == "angel" else "R"
+		m._lamp(""))
+	w.tree_exiting.connect(_gone.bind(w))
+	shown = w
+	m.body(ui, w, 190.0, 80.0)
+	_figure = w.figure
+	w.open(main.outfits, main.wardrobe_presets)
+	if not _put_on.is_empty():
+		var it := _put_on
+		_put_on = {}
+		w._pick(_slot_of(it), it["value"])
+
+
+# Its page goes: made anew, or left for good.
+func _gone(w: Wardrobe) -> void:
+	if is_instance_valid(_rest) and _rest.is_inside_tree() and is_instance_valid(_figure):   # (not when the whole game goes)
+		if _figure.get_parent() != null:
+			_figure.get_parent().remove_child(_figure)
+		_rest.add_child(_figure)
+	if w != shown or m.at("wardrobe"):
+		return
+	shown = null
+	w.leave()
+	main._wardrobe_shut()
+
+
+func _asked(what: String) -> void:
+	match what:
+		"save": _save_look()
+		"more": m.window("More", _more, 1000.0)
+		"restore": m.window("Bring Back Older Looks", _restore, 900.0)
+		"code": code()
+
+
+func _save_look() -> void:
+	if shown.is_saved():
+		shown.tell("You've already got this look saved.")
+		return
+	m.window("Save This Look", func(box: VBoxContainer):
+		if shown == null:
+			return
+		var says := Kit.label("What shall it be called?", 28.0, Kit.CREAM, true)
+		says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(says)
+		var typed := [null]
+		var keep := func():
+			var called: String = typed[0].text
+			m._drop_top()
+			shown._save_preset(called)
+		typed[0] = Kit.field(shown.a_name(), "Its name", func(_t): keep.call())
+		typed[0].name = "LookName"
+		typed[0].max_length = 26
+		typed[0].alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(typed[0])
+		typed[0].select_all_on_focus = true
+		_type_in.call_deferred(typed[0])
+		var line := Kit.row(34)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(Kit.btn("Save it", keep, "go"))
+		line.add_child(Kit.btn("Never mind", m.shut))
+		box.add_child(line))
+
+
+func _type_in(e: LineEdit) -> void:
+	if is_instance_valid(e) and e.is_inside_tree():
+		e.grab_focus()
+
+
+func _more(box: VBoxContainer) -> void:
+	if shown != null:
+		shown.more(box, m.again)
+	box.add_child(m.answers([["Done"]]))
+
+
+func _restore(box: VBoxContainer) -> void:
+	var all := LookBackups.list()
+	if all.is_empty() or shown == null:
+		box.add_child(Kit.label("There are none yet. The first is made the day you save a look.", 28.0, Kit.CREAM, true))
+	else:
+		box.add_child(Kit.label("They come back beside the looks you have. Nothing of yours is replaced.", 26.0, Kit.DIM, true))
+	for b in (all if shown != null else []):
+		var have: int = LookBackups.restore(b["path"], shown.presets)[1]
+		var back := Kit.btn("Bring back", func():
+			shown.restore_backup(b["path"])
+			m.again())
+		back.disabled = have == 0
+		box.add_child(Kit.setting(_day(b["day"]), "%d look%s, %s" % [b["count"], "" if b["count"] == 1 else "s", "all of them here now" if have == 0 else "%d not here" % have], back))
+	box.add_child(m.answers([["Done"]]))
+
+
+# "2026-12-14" -> "December 14"
+static func _day(d: String) -> String:
+	const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+	var n := int(d.get_slice("-", 1))
+	return "%s %d" % [MONTHS[n - 1], int(d.get_slice("-", 2))] if n >= 1 and n <= 12 else d
+
+
+# ---------------------------------------------------------------- the Inventory
+
+func _inventory(ui: Control, _arg) -> void:
+	var page := OwnedPage.new(Vector2(minf(m.wide() - 120.0, 2040.0), m.high() - 270.0), _kept)
+	page.voucher = voucher
+	if m.base == "main":
+		page.wear = _wear
+	m.body(ui, page, 190.0, 80.0)
+	page._say()   # (it knows now whether things can be put on from here)
+
+
+# The slot whose card puts this item on (a whole body: any of its three).
+static func _slot_of(it: Dictionary) -> String:
+	return "head" if it["kind"] == "body" else str(it["kind"])
+
+
+# Puts something of yours on, and shows it in the Wardrobe. (Main menu only.)
+func _wear(it: Dictionary) -> void:
+	var slot := _slot_of(it)
+	var on := Characters.with_body(main.outfits[it["role"]], slot, str(it["value"]), it["role"])
+	if Unlocks.card_locked(it["role"], slot, it["value"], on):
+		m.say("That is for another body, and the rest of its outfit isn't yours yet.")
+		return
+	_team = it["role"]
+	for t in Wardrobe.SLOTS.size():
+		if Wardrobe.SLOTS[t][0] == slot:
+			_tab = t
+	_put_on = it
+	m.go("wardrobe")
+
+
+# ---------------------------------------------------------------- vouchers and codes
+
+# The three things a voucher lets you pick from. (The strip after a round has a button for it as well: over the game, if no menu is up.)
+func voucher() -> void:
+	if m.base == "":
+		m.open("esc")
+	_picked = ""
+	m.window("Pick one, and keep it", _voucher, 1240.0)
+
+
+func _voucher(box: VBoxContainer) -> void:
+	Unlocks.ensure_started()
+	var d := Progress.data()
+	var offer := Unlocks.voucher_offer()
+	if int(d["vouchers"]) <= 0 or offer.is_empty():
+		var none := Kit.label("Nothing to offer right now. Your voucher keeps for whatever comes next." if int(d["vouchers"]) > 0
+				else "No voucher right now: the next one comes with level %d." % (int(d["level"]) + 1), 28.0, Kit.CREAM, true)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(none)
+		box.add_child(m.answers([["Done"]]))
+		return
+	var line := Kit.row(30)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	var room := MarginContainer.new()   # (the halo of the one pointed at)
+	room.add_theme_constant_override("margin_top", roundi(Kit.r(30)))
+	room.add_child(line)
+	box.add_child(room)
+	var keep := Kit.btn("Click one of the three", _keep)
+	keep.name = "Keep"
+	keep.disabled = true
+	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	keep.custom_minimum_size = Vector2(Kit.r(420), Kit.r(70))
+	var cards := []
+	var light := func():
+		for c in cards:
+			c.set_pressed_no_signal(c.get_meta("id") == _picked)
+			c.choose(c.button_pressed)
+			if c.button_pressed:
+				keep.disabled = false
+				keep.text = "Keep %s" % c.get_meta("label")
+				# (Ted, Dec 19: "it isn't clear that you need to click the 'keep' button... Make it highlight when you need to confirm your choice")
+				if not keep.has_meta("glow"):
+					keep.set_meta("glow", true)
+					Kit.dress(keep, "go", 14.0, Vector2(26, 9), 30.0)
+					Kit.glow(keep)
+	for it in offer:
+		var c := VoucherPanel.choice_card(it)
+		c.set_meta("id", it["id"])
+		c.set_meta("label", it["label"])
+		c.pressed.connect(func():
+			_picked = it["id"]
+			light.call())
+		line.add_child(c)
+		cards.append(c)
+	light.call()
+	var says := Kit.label(("" if int(d["vouchers"]) == 1 else "You have %d vouchers. " % int(d["vouchers"]))
+			+ "Nothing disappears if you wait: the same three stay until you choose.", 26.0, Kit.DIM, true)
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(says)
+	box.add_child(keep)
+
+
+func _keep() -> void:
+	var it := Unlocks.item(_picked)
+	if it.is_empty() or not Unlocks.pick(_picked):
+		return
+	_picked = ""
+	m._drop_top()
+	_mine_changed()
+	m.window(it["label"], _won.bind(it), 760.0)
+
+
+# It's yours.
+func _won(box: VBoxContainer, it: Dictionary) -> void:
+	var card := Kit.Btn.new()   # (a frame for its picture: the live ones need a card round them)
+	card.focus_mode = Control.FOCUS_NONE
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(Kit.r(400), Kit.r(440))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	WardrobeTiers.dress(card, LootTable.tier_of(str(it["id"])))
+	WardrobeTiers.shade(card)
+	var pic := VoucherPanel.picture_rect(it, card)
+	card.add_child(pic)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, roundi(Kit.r(12)))
+	CardFrame.behind(card, pic)
+	box.add_child(card)
+	var n := Unlocks.copies(str(it["id"]))
+	var line := Kit.row(16)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(WardrobeTiers.pill(LootTable.tier_of(str(it["id"]))))
+	line.add_child(Kit.label("It's yours." if n == 1 else "That makes %d of them." % n, 28.0))
+	box.add_child(line)
+	var can := []
+	if m.base == "main":
+		can.append(["Wear it now", _wear.bind(it), "go"])
+	if int(Progress.data()["vouchers"]) > 0:
+		can.append(["Use the next voucher", voucher])
+	can.append(["Later" if m.base == "main" else "Done"])
+	box.add_child(m.answers(can))
+
+
+# Something new is yours: whatever page is up shows it.
+func _mine_changed() -> void:
+	if shown != null:
+		shown._fill_tab()
+	elif m.at("inventory"):
+		m.redraw()
+	m.refresh()
+
+
+# A tester's code (Unlocks.redeem_code).
+func code() -> void:
+	_code_said = ""
+	m.window("Got a code?", _code, 900.0)
+
+
+func _code(box: VBoxContainer) -> void:
+	var says := Kit.label("Paste it here to unlock what it holds.", 28.0, Kit.CREAM, true)
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(says)
+	var said := Kit.label(_code_said, 26.0, Kit.GOLD, true)
+	said.name = "CodeSaid"
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var typed := [null]
+	var redeem := func():
+		var r := Unlocks.redeem_code(typed[0].text)
+		_code_said = r[1]
+		said.text = r[1]
+		if r[0]:
+			typed[0].text = ""
+			_mine_changed()
+	typed[0] = Kit.field("", "Your code", func(_t): redeem.call())
+	typed[0].name = "RewardCode"
+	box.add_child(typed[0])
+	_type_in.call_deferred(typed[0])
+	box.add_child(said)
+	var line := Kit.row(34)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(Kit.btn("Redeem it", redeem, "go"))
+	line.add_child(Kit.btn("Done", m.shut))
+	box.add_child(line)

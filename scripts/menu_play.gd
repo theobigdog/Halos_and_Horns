@@ -8,7 +8,6 @@ const NetGame = preload("res://scripts/net_game.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const MapVote = preload("res://scripts/map_vote.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
-const VoucherPanel = preload("res://scripts/voucher_panel.gd")
 
 var m           # menu_frame.gd
 var main
@@ -52,7 +51,7 @@ func _main(ui: Control, _arg) -> void:
 		m.put(ui, Kit.link("The game closed unexpectedly last time. Save a report?", func():
 			main.report_offered = false
 			main.open_report(), 24.0), m._edge(), 104, 10, 46)
-	m.wings(ui, [["Wardrobe", "Dress your angel and your demon", main._open_wardrobe], ["Inventory", "Everything you own, and how many", _inventory]],
+	m.wings(ui, [["Wardrobe", "Dress your angel and your demon", m.go.bind("wardrobe")], ["Inventory", "Everything you own, and how many", m.go.bind("inventory")]],
 			[["Information", "Tutorials, map, lore", m.go.bind("info")], ["Settings & Controls", "Picture, sound, text, keys", main.open_settings]], 90.0)
 	var play := Kit.big("Play a Game", "", m.go.bind("play"), "go", 86.0, true)
 	play.set_meta("lit", "LR")
@@ -86,10 +85,6 @@ func update_told() -> void:
 	m.refresh()
 	if not m.windows.is_empty() and m.windows[-1].get("id") == "version":
 		m.again()
-
-
-func _inventory() -> void:
-	VoucherPanel.open_panel(m._page, Callable(), "owned")
 
 
 # ---------------------------------------------------------------- play, join, create
@@ -448,9 +443,10 @@ func _me(ui: Control, _arg) -> void:
 		quests.more.append(Kit.label("Your name", 28.0, Kit.CREAM, false, true))
 		quests.more.append(name_)
 		quests.more.append(Kit.label("It comes from Steam." if main.name_is_steams else "What the others see.", 24.0, Kit.DIM))
-	var panel := load("res://scripts/voucher_panel.gd")
-	quests.more.append(Kit.btn("Redeem a code", func(): panel.open_panel(quests, Callable(), "code")))
-	quests.more.append(Kit.btn("Your inventory", func(): panel.open_panel(quests, Callable(), "owned"), "mix", false, panel.OWNED_TIP))
+	quests.voucher = main.menu_pages["wardrobe"].voucher
+	quests.more.append(Kit.btn("Redeem a code", main.menu_pages["wardrobe"].code))
+	if m.base != "esc":   # (not in the middle of a round)
+		quests.more.append(Kit.btn("Your inventory", m.go.bind("inventory"), "mix", false, "Everything you own, and how many of each"))
 	m.body(ui, quests, 200.0, 80.0, 1800.0)
 
 

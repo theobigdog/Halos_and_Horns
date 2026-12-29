@@ -74,8 +74,8 @@ static func list() -> Array:
 	return out
 
 
-# `current` (the saved looks now) with a backup's looks that aren't among them added after them, each under a name of
-# its own, up to MAX_LOOKS: [the new list, how many came back].
+# `current` (the saved looks now) with a backup's looks that aren't among them added after them, each under a name no other
+# has, up to MAX_LOOKS: [the new list, how many came back].
 static func restore(path: String, current: Array) -> Array:
 	var out := current.duplicate(true)
 	var names := out.map(func(p): return str(p.get("name", "")))
@@ -86,9 +86,10 @@ static func restore(path: String, current: Array) -> Array:
 		if _has(out, l):
 			continue
 		var n := 1
-		while ("Look %d" % n) in names:
-			n += 1
-		l["name"] = "Look %d" % n
+		if str(l.get("name", "")) == "" or l["name"] in names:   # (its own name, if none of yours has it: they are chosen since Dec 28)
+			while ("Look %d" % n) in names:
+				n += 1
+			l["name"] = "Look %d" % n
 		names.append(l["name"])
 		out.append(l)
 		added += 1

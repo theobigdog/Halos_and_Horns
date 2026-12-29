@@ -1,7 +1,7 @@
 # Today's and this week's quests: on the page behind your name plate (menu_play.gd "me"; till Dec 28 at the left of the main menu and
 # the lobby). How many are waiting to be claimed stands on the plate, on every page. Ted, Dec 14: "Once the quest is complete, the
 # player can just click a verification button... and then they'll get whatever the reward is".
-#   - your level and its bar, and "Voucher ready" when a level has given you one (voucher_panel.gd's picker);
+#   - your level and its bar, and a button for the voucher a level has given you (menu_wardrobe.gd's three choices);
 #   - each quest with how far along you are; a finished one has a Claim button that pays its XP (Progress.claim, once);
 #   - quests finished on an earlier day or week and never claimed stay here to claim ("Finished earlier").
 # Nothing here can make a quest finish: only the host's awards count toward them (progress.gd's header).
@@ -9,11 +9,11 @@ extends HBoxContainer
 
 const Progress = preload("res://scripts/progress.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
-const VoucherPanel = preload("res://scripts/voucher_panel.gd")
 const Kit = preload("res://scripts/menu_kit.gd")
 
 const GREEN := Color(0.6, 1.0, 0.6)
 
+var voucher := Callable()         # opens the voucher waiting (menu_wardrobe.gd)
 var more: Array[Control] = []     # (the page's own, under the level: the player's name)
 var _level: VBoxContainer
 var _list: VBoxContainer
@@ -75,7 +75,7 @@ func refresh() -> void:
 	_level.add_child(Kit.label(_said if claimed else "%d of %d XP. Each level brings a voucher." % [int(d["xp"]), cost], 26.0, Kit.GOLD if claimed else Kit.DIM, true))
 	if int(d["vouchers"]) > 0:
 		var n := int(d["vouchers"])
-		var vb := Kit.btn("Use your voucher" if n == 1 else "Use a voucher (%d)" % n, func(): VoucherPanel.open_panel(self, Callable(), "voucher"), "go",
+		var vb := Kit.btn("Use your voucher" if n == 1 else "Use a voucher (%d)" % n, func(): if voucher.is_valid(): voucher.call(), "go",
 				false, "Pick one of three things, and keep it")
 		vb.name = "Voucher"
 		vb.custom_minimum_size.y = Kit.r(70)

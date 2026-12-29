@@ -219,7 +219,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var s := _root.size
-	if main.wardrobe != null and main.wardrobe.visible:
+	if main.menus.at("wardrobe"):
 		_refresh_bodies.call_deferred()   # (cheap: only rebuilds when the looks changed)
 	_place_logo(s)
 	_logo.modulate.a = move_toward(_logo.modulate.a, 1.0 if main.menus.at("main") and main.menus.visible else 0.0, delta * 5.0)
