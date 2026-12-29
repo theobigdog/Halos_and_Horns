@@ -140,23 +140,6 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
-	# Its longest shaders, the ground's, are asked for while the rest is still being made.
-	var longest := preload("res://scripts/longest_first.gd").new()
-	root.add_child(longest)
-	var box := MeshInstance3D.new()
-	box.mesh = BoxMesh.new()
-	box.mesh.material = StandardMaterial3D.new()
-	var bits := {1: [{}, preload("res://scripts/ground_block.gd").make("grass", Vector3(4, 0.2, 4))], 2: [{}, box]}
-	longest.look(bits)
-	check(longest.asked == 1, "of a lawn and a box, the lawn's shader is asked for ahead (%d)" % longest.asked)
-	longest.look(bits)
-	bits[3] = [{}, preload("res://scripts/ground_block.gd").make("dirt", Vector3(4, 0.2, 4))]
-	longest.look(bits)
-	check(longest.asked == 1, "...once, whatever the ground is of (%d)" % longest.asked)
-	for k in bits:
-		bits[k][1].free()
-	longest.free()
-
 	# Practice, pressed straight away (twice: the second press does nothing).
 	_pend(a)
 	var before_it: bool = main.map_going_in()   # (as the effects' little view asks: fx_warmup.gd)

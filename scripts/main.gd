@@ -55,7 +55,6 @@ const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
-const LongestFirst = preload("res://scripts/longest_first.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const ClosingLog = preload("res://scripts/closing_log.gd")
 const Graphics = preload("res://scripts/graphics.gd")
@@ -625,11 +624,6 @@ func _map_work(want := "") -> void:
 			var got = await OffMain.run(_warm_pieces.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, token, made), "map pieces", true)
 			n = got if got is int else m["pieces"].size()   # (a script error there: the build below makes the rest)
 			_map_done = 0.85 * n / m["pieces"].size()
-			if _map_screen != null and _longest == null and not FirstDraw.known("map " + path) and _map_can_wait():
-				_longest = LongestFirst.new()
-				add_child(_longest)
-			if _longest != null:
-				_longest.look(made)
 		if token != _map_token:
 			_free_made(made)
 			return
@@ -770,7 +764,6 @@ func _first_map(bare: bool) -> void:
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
 var _map_screen: CanvasLayer = null
-var _longest: LongestFirst = null   # (till the map has been drawn once)
 var _map_in := -1               # the _map_token of the map that went into the world last, till _draw_ahead is through with it
 
 # (fx_warmup.gd draws none of the effects meanwhile)
@@ -801,9 +794,6 @@ func _when_map_ready(go: Callable) -> void:
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
-		if _longest != null:
-			_longest.queue_free()
-			_longest = null
 		while state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the effects had to wait for the map)
 			await get_tree().process_frame
