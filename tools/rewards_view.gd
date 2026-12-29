@@ -3,6 +3,9 @@
 #        --owned   the page of what you own instead (with some made-up copies)      --spares  only what you own more than once
 #        --trails  every blessing and flame, as Rewards cards, on two sheets          --secs=3  how long they burn before the picture
 #        --quests  the Quests panel by itself
+#        --choice  the special voucher's page   --team=demon --kind=upper  which cards   --pick=3  the fourth one picked out   --keep  ...and kept
+#                  --all  with everything owned already
+#        --special  one that waits, on the ordinary page or (with --quests) the Quests panel
 #        --low     as on Low graphics                                                 --cost    ...and how long a frame takes with them
 #        --size=1600x1000
 # Nothing is read from or written to anybody's progress (a tool's run keeps it in memory).
@@ -36,6 +39,7 @@ func _go() -> void:
 	bg.size = _vp.size
 	_vp.add_child(bg)
 	Unlocks.force_all = false
+	Unlocks.SaraSet.force_owned = false   # (as on anybody's PC)
 	Progress.reset_memory()
 	var d := Progress.data()
 	d["home"] = {"angel": "AngelNovice", "demon": "DemonScamp"}
@@ -44,7 +48,11 @@ func _go() -> void:
 	d["level"] = 14
 	d["xp"] = 310
 	d["offer"] = Array(str(_args.get("offer", "angel:trail:holy_fire,demon:trail:magma,demon:head:Krampus")).split(","))
-	if _args.has("quests"):
+	if _args.has("choice") or _args.has("special"):
+		Progress.give_choice("a_picture")
+	if _args.has("choice"):
+		await _choice()
+	elif _args.has("quests"):
 		var q = load("res://scripts/quest_panel.gd").new()
 		q.position = Vector2(40, 40)
 		bg.add_child(q)
@@ -120,6 +128,26 @@ func _trails() -> void:
 		await _shoot("_" + role)
 		grid.queue_free()
 		panel.free()
+
+
+func _choice() -> void:
+	var page = load("res://scripts/choice_page.gd")
+	page.team = str(_args.get("team", "angel"))
+	page.kind = str(_args.get("kind", "head"))
+	Progress.data()["all_items"] = _args.has("all")
+	var p = load("res://scripts/voucher_panel.gd").open_choice(_vp.get_child(0))
+	for f in 120:   # (the cards come in a few at a time)
+		await process_frame
+	if _args.has("pick"):
+		var on = p.find_children("*", "", true, false).filter(func(c): return c.get_script() == page)[0]
+		var card: Button = on._grid.get_child(int(_args["pick"]))
+		var was := Time.get_ticks_usec()
+		card.button_pressed = true
+		card.pressed.emit()
+		print("picked out in %.1f ms" % ((Time.get_ticks_usec() - was) / 1000.0))
+		if _args.has("keep"):
+			on._keep.pressed.emit()
+	await _shoot("")
 
 
 func _owned() -> void:

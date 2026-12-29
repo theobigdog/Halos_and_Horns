@@ -19,6 +19,7 @@
 #   - The copy is no way to undo a spent voucher: SETTLE seconds after a save, and as the game closes or starts, it is
 #     made the same as the file (same_copy), so damaging the file brings back what was in it. Somebody who puts back an
 #     old copy of the files they made themselves still can, as always.
+#   - A special voucher (give_choice) is the one thing a player's own game gives by itself: once for each reason, ever.
 # Being honest: with no server of our own, a modified game can still cheat (a hacked host can award itself anything,
 # and anyone who reads this code can rebuild the key on their own PC). This keeps out casual editing of a save file,
 # not a determined cheat. A cheat only changes what that cheater wears.
@@ -145,7 +146,8 @@ static func fresh() -> Dictionary:
 			"start": 0, "codes": [], "all_items": false, "qday": -1, "qd": {}, "qd_done": [], "qd_claimed": [],
 			"qweek": -1, "qw": {}, "qw_done": [], "qw_claimed": [], "late": [],
 			"copies": {}, "recent": [], "dry": 0,   # (loot_table.gd: copies owned, the no-repeat memory, the pity count)
-			"code_items": []}   # (unlocks.gd: items a redeemed code names that this version doesn't have yet)
+			"code_items": [],   # (unlocks.gd: items a redeemed code names that this version doesn't have yet)
+			"choices": {}}      # (special vouchers: what each was given for -> the piece it went on, "" while it waits)
 
 
 # Start over in memory (tests; and the headless and tool runs never touch the file at all).
@@ -301,6 +303,34 @@ static func unseal(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
 		if not parsed.has(p[0]):   # (saved before claiming, v0.13.4 and older: finished quests were already paid then)
 			d[p[0]] = d[p[1]].duplicate()
 	return d
+
+
+# ---------------- special vouchers ----------------
+
+# A voucher for one single piece of the player's own choice (unlocks.gd says which there are and spends it: pick_choice),
+# given once for each `why`, ever: false when that one was given before, spent or not. The reason stays in the save with
+# what it was spent on, so nothing has to be counted twice. Saved at once.
+static func give_choice(why: String) -> bool:
+	var d := data()
+	if why == "" or d["choices"].has(why):
+		return false
+	d["choices"][why] = ""
+	save()
+	return true
+
+
+# How many special vouchers wait to be spent.
+static func choices_left() -> int:
+	return data()["choices"].values().count("")
+
+
+# What the next one to spend was given for ("" for none).
+static func next_choice() -> String:
+	var d := data()
+	for why in d["choices"]:
+		if typeof(d["choices"][why]) == TYPE_STRING and d["choices"][why] == "":
+			return str(why)
+	return ""
 
 
 # ---------------- applying what the host sent ----------------

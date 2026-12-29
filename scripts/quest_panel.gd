@@ -87,7 +87,7 @@ func _place() -> void:
 # off the clock).
 func _signature() -> String:
 	var d := Progress.data()
-	return var_to_str([int(d["level"]), int(d["xp"]), int(d["vouchers"]), Progress.quest_status(false), Progress.quest_status(true),
+	return var_to_str([int(d["level"]), int(d["xp"]), int(d["vouchers"]), Progress.choices_left(), Progress.quest_status(false), Progress.quest_status(true),
 			Progress.late_quests(), Progress.seconds_left(false) / 60, _said != "" and Time.get_ticks_msec() / 1000.0 < _said_until])
 
 
@@ -122,6 +122,14 @@ func refresh() -> void:
 		vb.focus_mode = Control.FOCUS_NONE
 		vb.pressed.connect(func(): VoucherPanel.open_panel(self, Callable(), "voucher"))
 		top.add_child(vb)
+	if Progress.choices_left() > 0:   # (a row of its own: three buttons beside the title are wider than the panel)
+		var sb := Button.new()
+		sb.name = "Special"
+		sb.text = "Special voucher: one piece, your pick"
+		sb.add_theme_color_override("font_color", GOLD)
+		sb.focus_mode = Control.FOCUS_NONE
+		sb.pressed.connect(func(): VoucherPanel.open_choice(self))
+		_box.add_child(sb)
 	_box.add_child(VoucherPanel.level_bar())
 	if _said != "" and Time.get_ticks_msec() / 1000.0 < _said_until:
 		_box.add_child(_label(_said, 18, GOLD))

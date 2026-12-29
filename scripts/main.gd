@@ -980,16 +980,53 @@ func open_maps() -> void:
 	var host: bool = mode == "online" and net != null and net.is_host
 	tutorial = load("res://scripts/realm_map.gd").open(hud_layer, {"can_pick": host or mode == "menu", "room": mode == "online", "here": _shown_map(),
 			"here_name": str(map_data.get("name", "")), "home": str(_settings.get_value("maps", "home", "")),
-			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE})
+			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE, "box": mode == "menu"})
 	tutorial.closed.connect(_tutorial_closed)
 	tutorial.picked.connect(pick_map)
 	tutorial.home_picked.connect(_make_home)
 	tutorial.pot_changed.connect(func(pot: Dictionary):
 		_settings.set_value("maps", "rotation", pot)
 		SafeFile.save_config(_settings, SETTINGS_PATH))
+	tutorial.box_opened.connect(open_box27)
 	if title_screen != null:
 		title_screen.hold(true)
 	_refresh_mouse()
+
+
+# Box 27 (box27_screen.gd; Dec 28), the little detective game in the Truce Hall on the realm map. Kept where the Tutorial is, too.
+# Its first stamp earns a special voucher, once ever, which can be spent right there.
+func open_box27() -> void:
+	if tutorial != null or _map_screen != null or mode != "menu":
+		return
+	var box: Control = load("res://scripts/box27_screen.gd").open(hud_layer)
+	tutorial = box
+	box.closed.connect(_tutorial_closed)
+	box.to_map.connect(open_maps)
+	box.reward = func() -> bool:
+		NetGame.Progress.give_choice("box27")
+		return NetGame.Progress.choices_left() > 0
+	box.pick_reward = _pick_box27_reward
+	box.stamped.connect(func(kind: String): music.silent = kind == "solved")   # (the bell rings alone)
+	box.unstamped.connect(func(): music.silent = false)
+	music.hushed = true
+	if title_screen != null:
+		title_screen.hold(true)
+	_refresh_mouse()
+
+
+func _pick_box27_reward() -> void:
+	var panel: Control = NetGame.VoucherPanel.open_choice(tutorial)
+	if not panel.choice_spent.is_connected(_box27_reward_spent):   # (there is only one such panel, for everything)
+		panel.choice_spent.connect(_box27_reward_spent)
+	for left in [tutorial.closed, tutorial.unstamped]:
+		if not left.is_connected(panel.close):
+			left.connect(panel.close)
+
+
+func _box27_reward_spent(_id: String) -> void:
+	var ending = tutorial.get("ending") if tutorial != null else null
+	if ending != null and NetGame.Progress.choices_left() == 0:
+		ending.reward_taken()
 
 
 func pick_map(path: String) -> void:
@@ -1151,6 +1188,7 @@ func close_tutorial() -> void:
 func _tutorial_closed() -> void:
 	tutorial = null
 	music.hushed = false
+	music.silent = false
 	if title_screen != null:
 		title_screen.hold(false)
 	_refresh_mouse()

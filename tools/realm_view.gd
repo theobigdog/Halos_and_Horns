@@ -3,7 +3,7 @@
 #        '--sizes=1920x1080,1000x700@1.5' --out=C:/x/r          pictures: C:/x/r_1920x1080_full.png ... ("@1.5": the
 #        interface that much bigger, as in Settings)
 #   by itself, in an empty window (15 s for all of them; --boats=N community maps, made up for the picture):
-#        full, hover_angel|amp|demon|harbor, angel, amp, demon, card:<id>, card2:<id> (its second picture), hover:<id>,
+#        full, hover_angel|amp|demon|harbor|hall, hall (its card open), hall_guest (in a lobby), angel, amp, demon, card:<id>, card2:<id> (its second picture), hover:<id>,
 #        harbor, harbor:<id> (the boat with that card chosen, RealmData.HARBOR_CARDS), harbor2:<id>, list, surprise, surprise_won, pot, guest, vote, vote_counts, vote_tie, vote_draw, vote_won
 #        --cards: the community maps that have a card lie in the harbor too, and surprise and the vote show them
 #   --game: inside the real game: menu, menu_map (opened from it), lobby, lobby_guest, change:<map file> (that map picked: the
@@ -113,7 +113,7 @@ func _opts(what: String) -> Dictionary:
 		maps.append({"path": path, "name": NAMES[i % NAMES.size()], "built_in": false, "shared": i % 3 == 2})
 		Data.keep(path, 0, {"by": MAKERS[i % MAKERS.size()], "half": 24.0 + i * 3 % 26, "time": ["day", "dusk", "night"][i % 3], "weather": ["sunny_cloudy", "rain", "snow", "clear"][i % 4],
 				"pieces": 200, "shrine": true})
-	return {"maps": maps, "can_pick": what != "guest", "room": true, "votes": true, "here": "res://maps/playground.json", "home": "res://maps/cloud_nine.json", "pot": {}}
+	return {"maps": maps, "can_pick": not what in ["guest", "hall_guest"], "room": not what in ["hall", "hover_hall"], "box": what in ["hall", "hover_hall"], "votes": true, "here": "res://maps/playground.json", "home": "res://maps/cloud_nine.json", "pot": {}}
 
 
 func _wait(until: Callable, most := 6.0) -> void:
@@ -163,12 +163,14 @@ func _page(what: String) -> void:
 		if page._of[p].get("id", "") == id:
 			path = p
 	match what.get_slice(":", 0):
-		"hover_angel", "hover_amp", "hover_demon", "hover_harbor":
+		"hover_angel", "hover_amp", "hover_demon", "hover_harbor", "hover_hall":
 			var k := what.trim_prefix("hover_")
-			var tag: Array = page._doc["harbor"]["lamp"] if k == "harbor" else {"angel": [800, 640], "amp": [756, 409], "demon": [936, 589]}[k]
+			var tag: Array = page._doc["harbor"]["lamp"] if k == "harbor" else {"angel": [800, 640], "amp": [756, 409], "demon": [936, 589], "hall": [500, 560]}[k]
 			_point_at(page._on_screen(k, tag[0], tag[1]))
 		"angel", "amp", "demon":
 			page.go(what)
+		"hall", "hall_guest":
+			page.open_hall()
 		"card", "card2":
 			page.go(page._of[path]["land"], path)
 			await _there()

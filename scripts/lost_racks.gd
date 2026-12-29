@@ -19,8 +19,10 @@ const BAY := 2.1
 const MID := 1.62                 # the middle board's top
 # One letter a bay, the lowest shelf then the middle one: . open, E the way through, d drawers, b bundles, r rolled carpets, t a trunk's
 # worth of small drawers. Repeated or cut to the number of bays.
-const FILLED := [["d.E.b.", ".r..d."], [".bE..d", "d...b."], ["..rE.d", ".b.d.r"], ["d...E.", "..b..."]]
-const RACKS := ["Drawers first", "Bundles first", "Carpets first", "Mostly open"]
+const FILLED := [["d.E.b.", ".r..d."], [".bE..d", "d...b."], ["..rE.d", ".b.d.r"], ["d...E.", "..b..."], ["d...E.", "..b..."]]
+const RACKS := ["Drawers first", "Bundles first", "Carpets first", "Mostly open", "Mostly open, an old box on it"]
+const BOXED := 4                  # the look with the box: one rack of the whole hall has it
+const BOX := Vector3(0.62, 0.4, 0.43)
 const COUNTER := Vector3(7.0, 1.3, 0.96)
 const COUNTER_TOP := 1.1
 const CRAWL := [-2.62, -2.0]      # the way under the counter, demons only
@@ -41,6 +43,7 @@ const RED := Barn.RED
 const BRASS := Color(0.93, 0.74, 0.33, 0.2)
 const IRON := Color(0.15, 0.15, 0.16, 0.45)
 const PAPER := Color(0.87, 0.78, 0.58, 1.0)
+const CARD := Color(0.6, 0.48, 0.355, 1.0)
 
 
 # ---------------------------------------------------------------- the rack
@@ -107,6 +110,45 @@ static func rack(k: Dictionary, w: float, look: int) -> void:
 				for sg: float in [-1.0, 1.0]:   # claim tags, on the shelf's edge and nowhere else
 					if (i * 3 + lv * 2 + look + int(sg)) % 4 != 0:
 						_tag(k, Vector3(x + 0.55 * sin(i * 2.1 + lv + sg), y0 - 0.012, sg * (hd + 0.004)), sg, 0.12 * sin(i * 5.3 + lv * 1.7 + sg))
+	if look == BOXED:
+		_old_box(k, Transform3D(Basis(Vector3.UP, PI), box_at(w)))
+
+
+# Where the old box stands: the middle shelf (an eye's height or a little more), the middle of its second bay, near the front, which is the rack's -z.
+static func box_at(w: float) -> Vector3:
+	var n := bays(w)
+	var bw := (w - 0.12) / n
+	return Vector3(-w * 0.5 + 0.06 + bw * (mini(1, n - 1) + 0.5), TOPS[1], -(RACK.z - BOX.z) * 0.5 + 0.045)
+
+
+# A box of brown board in a frame of wood, with a lid and string round it, that nobody ever came for. It stands square to its shelf like all that
+# belongs to a rack (loose things lie a little askew), and it is solid (rack_solids). `xf`: the middle of its foot, its label along +z.
+static func _old_box(k: Dictionary, xf: Transform3D) -> void:
+	var cd := FK.s(k, "lf_card")
+	var tb := FK.s(k, "lf_timber")
+	var ink := FK.s(k, "lf_lacquer_small")
+	var b := xf.basis
+	F.board(tb, xf * Vector3(0, 0.018, 0), Vector3(0.602, 0.036, 0.42), HONEY_DARK, 0, 0.005, 0.008, b)
+	F.board(cd, xf * Vector3(0, 0.17, 0), Vector3(0.578, 0.28, 0.398), CARD, 1, 0.003, 0.0, b)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			F.board(tb, xf * Vector3(sx * 0.2785, 0.1705, sz * 0.1875), Vector3(0.036, 0.277, 0.036), HONEY_DARK, 1, 0.004, 0.007, b)
+		F.board(tb, xf * Vector3(sx * 0.299, 0.215, 0), Vector3(0.022, 0.032, 0.17), HONEY, 2, 0.006, 0.0, b)   # (to lift it by)
+		# the string, tight from the lid's rim to the foot
+		var line := []
+		for p: Vector2 in [Vector2(0.2095, 0.0), Vector2(0.2175, 0.306), Vector2(0.2175, 0.394), Vector2(0.209, 0.4035), Vector2(-0.209, 0.4035), Vector2(-0.2175, 0.394), Vector2(-0.2175, 0.306), Vector2(-0.2095, 0.0)]:
+			line.append(xf * Vector3(sx * 0.2325, p.y, p.x))
+		FK.sweep(FK.s(k, "lf_rope"), line, F._same(0.0042, line.size()), Color(0.8, 0.72, 0.55, 1.0), 5, 0.3, b.x, false)
+	F.board(cd, xf * Vector3(0, 0.3525, 0), Vector3(0.62, 0.095, 0.43), CARD.lightened(0.08), 1, 0.005, 0.016, b)
+	# its label, pasted on by hand
+	var at := xf * Transform3D(Basis(Vector3.BACK, 0.012), Vector3(0, 0.1695, 0.2))
+	F.board(cd, at.origin, Vector3(0.4, 0.222, 0.004), Color(0.94, 0.88, 0.73, 1.0), 1, 0.001, 0.014, at.basis)
+	var z := 0.0032
+	var black := Color(0.14, 0.12, 0.11, 1.0)
+	W.word(ink, "LOST PROPERTY OFFICE", at, Vector3(0, 0.082, z), 0.0185, black, 0.34)
+	Barn.face(ink, at, Rect2(-0.17, 0.0605, 0.34, 0.0028), z, black)
+	W.word(ink, "BOX 27", at, Vector3(0, 0.0, z), 0.088, black, 0.35)
+	W.word(ink, "One bell", at, Vector3(0, -0.081, z), 0.024, black, 0.34)
 
 
 # A paper tag on a string, hanging down from `at` on a face looking along sg * z.
@@ -242,6 +284,9 @@ static func rack_solids(w: float, look: int) -> Array:
 				out.append(Barn._box(x - bw * 0.5 + 0.06, x + bw * 0.5 - 0.06, y0, top, -hd + 0.06, hd - 0.06))
 			elif what in ["b", "r"]:
 				out.append(Barn._box(x - bw * 0.5 + 0.06, x + bw * 0.5 - 0.06, y0, y0 + (1.1 if what == "b" else 0.88), -hd + 0.09, hd - 0.09))
+	if look == BOXED:
+		var at := box_at(w)
+		out.append(Barn._box(at.x - BOX.x * 0.5, at.x + BOX.x * 0.5, at.y, at.y + BOX.y, at.z - BOX.z * 0.5, at.z + BOX.z * 0.5))
 	return out
 
 

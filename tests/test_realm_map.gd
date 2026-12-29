@@ -1,7 +1,7 @@
 # The realm map (Dec 25: realm_map.gd, realm_pages.gd, realm_data.gd): every map of the game has its place, its words and
 # its pictures; at every size of window all of it can be read and pressed; the mouse and the keys get everywhere and back;
-# a guest can look but not pick; the harbor with no boats and with many; Surprise me; the pot; and it does in the game what
-# the drop-down list did.
+# a guest can look but not pick; the harbor with no boats and with many; the Truce Hall with Box 27 in it; Surprise me; the pot;
+# and it does in the game what the drop-down list did.
 #   godot --headless -s res://tests/test_realm_map.gd
 extends SceneTree
 
@@ -10,7 +10,10 @@ const Data = preload("res://scripts/realm_data.gd")
 const Art = preload("res://scripts/realm_art.gd")
 const MapVote = preload("res://scripts/map_vote.gd")
 const MapData = preload("res://scripts/map_data.gd")
-const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [1366, 768, 1.0], [1000, 700, 1.0], [3440, 1440, 1.0], [2560, 1440, 1.0], [1024, 768, 1.0], [1920, 1200, 1.0], [1920, 1080, 1.5], [1280, 720, 1.4]]
+const Box27 = preload("res://scripts/box27_screen.gd")
+const Progress = preload("res://scripts/progress.gd")
+const SafeFile = preload("res://scripts/safe_file.gd")
+const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [980, 620, 1.0], [1366, 768, 1.0], [1000, 700, 1.0], [3440, 1440, 1.0], [2560, 1440, 1.0], [1024, 768, 1.0], [1920, 1200, 1.0], [1920, 1080, 1.5], [1280, 720, 1.4]]
 
 var USUAL := MapData.BUILT_IN.size() - MapVote.RESTING.size()   # the game's own maps in the pot from the start
 var failures := 0
@@ -99,6 +102,7 @@ func open(more := {}, boat_count := 0) -> Control:
 	page.picked.connect(func(p): got.append(["picked", p]))
 	page.home_picked.connect(func(p): got.append(["home", p]))
 	page.pot_changed.connect(func(p): got.append(["pot", p]))
+	page.box_opened.connect(func(): got.append(["box"]))
 	return page
 
 
@@ -148,6 +152,7 @@ func _run() -> void:
 	root.content_scale_factor = 1.0
 	await _mouse()
 	await _keys()
+	await _hall()
 	await _guest()
 	await _harbor()
 	await _harbor_cards()
@@ -197,11 +202,11 @@ func _facts() -> void:
 		for f in DirAccess.get_files_at(Art.DIR + dir):
 			if f.ends_with(".webp"):
 				pics.append(dir + f)
-	var cards := (MapData.BUILT_IN.size() + Data.HARBOR_CARDS.size()) * 2
+	var cards := (MapData.BUILT_IN.size() + Data.HARBOR_CARDS.size()) * 2 + 1   # (one more: the Truce Hall)
 	var dim: Array = Art.LANDS.filter(func(k: String) -> bool: return not Data.doc()["lands"][k]["ideas"].is_empty())   # (a land with nothing left to build has no picture of that fog)
 	check(Art.LANDS.all(func(k: String) -> bool: return (k + "_fog_idea.webp" in pics) == (k in dim)), "the fog over what isn't built yet, where there is any (%s)" % ", ".join(dim))
-	var rest := 29 + dim.size()
-	check(cards == (ours + 2) * 2 and (pics.size() == rest + 12 + cards or pics.size() == rest + cards), "all the pictures (%d)" % pics.size())
+	var rest := 30 + dim.size()
+	check(cards == (ours + 2) * 2 + 1 and (pics.size() == rest + 12 + cards or pics.size() == rest + cards), "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -251,6 +256,35 @@ func _fits(s: Array) -> void:
 		for p in page._plates.get_children():
 			if t.get_global_rect().intersects(p.get_global_rect()):
 				bad.append("the title lies over %s" % p.what)
+	# the Truce Hall's card, with Box 27 to be opened and not
+	for may in [true, false]:
+		page.ask["box"] = may
+		page.open_hall()
+		await frames()
+		bad.append_array(_look("the hall", page))
+		var its: Rect2 = page._card.get_global_rect()
+		if not root.get_visible_rect().encloses(its):
+			bad.append("the hall: its card sticks out %s" % its)
+		var parts: Array = page._card.get_children().map(func(c: Control) -> Rect2: return c.get_global_rect())
+		for i in parts.size():
+			if not its.grow(-10.0 * page._k).encloses(parts[i]) and i != page._card.get_node("Shut").get_index():
+				bad.append("the hall: a part of its card sticks out of it %s" % parts[i])
+			for j in i:
+				if parts[i].grow(-0.5).intersects(parts[j].grow(-0.5)):
+					bad.append("the hall: two parts of its card lie over each other %s %s" % [parts[j], parts[i]])
+		for t in page._card.find_children("*", "Label", true, false):
+			if t.get_line_count() != t.get_visible_line_count():
+				bad.append("the hall: \"%s\" is cut off" % t.text)
+		for p in page._plates.get_children():
+			if p.visible and p.get_global_rect().intersects(its):
+				bad.append("the hall: %s lies under its card" % p.what)
+			if p.what == "hall" and not p.visible:
+				bad.append("the hall: its card hides its own name")
+		var o: PackedVector2Array = Data.doc()["hall"]["outline"][0]
+		if Array(o).any(func(v: Vector2) -> bool: return its.has_point(_screen("hall", v)) or not root.get_visible_rect().has_point(_screen("hall", v))):
+			bad.append("the hall: its card hides the hall itself")
+		page.back()
+		await frames()
 	for k in Art.LANDS:
 		page.go(k)
 		await arrive()
@@ -334,7 +368,7 @@ func _beside(path: String) -> Vector2:
 func _mouse() -> void:
 	open({}, 3)
 	await arrive()
-	check(page._plates.get_child_count() == 4 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in words(page)) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
+	check(page._plates.get_child_count() == 5 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in words(page)) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has, and the Truce Hall")
 	for k in ["cloud", "Halo Works", "Do Not Touch", "No Refunds", "idea", "Idea"]:
 		check(not k in words(page), "no word of \"%s\"" % k)
 	# the & is a letter: its two holes are sea
@@ -427,6 +461,120 @@ func _keys() -> void:
 	check(page.over == "" and got.is_empty(), "Escape: back to the map")
 	await press(KEY_ESCAPE)
 	check(got == [["closed"]], "Escape: out")
+	await frames()
+
+
+# ---------------------------------------------------------------- the Truce Hall, with Box 27 in it
+
+func _place(step: int) -> void:
+	SafeFile.forget(Box27.save_path())
+	if step >= 0:
+		var f := FileAccess.open(Box27.save_path(), FileAccess.WRITE)
+		f.store_string(JSON.stringify({"step": step, "hints": 0, "picks": [], "said": [], "sig": ""}))
+		f.close()
+
+
+func _hall() -> void:
+	_place(-1)
+	Progress.reset_memory()
+	open({"box": true, "room": false}, 2)
+	await arrive()
+	var at := _screen("hall", Vector2(500, 560))
+	check(page.at_point(at / page._k) == "hall" and page.at_point(page._on_screen("hall", 500, 800)) == "", "the hall is where it lies, and the sea round it is sea")
+	check("Truce Hall" in words(page) and "Box 27, unopened" in words(page), "its name, and that nobody has opened the box")
+	var m := InputEventMouseMotion.new()
+	m.position = at
+	m.global_position = at
+	root.push_input(m, true)
+	await frames(1)
+	check(page._hot == "hall" and page._stage.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND, "it lights up under the mouse")
+	await click(at)
+	check(page.hall and page._card != null and page.land == "" and page.sel == "" and "One bell, missing." in words(page._card), "a click on it: its card, over the full map")
+	check(page.shelf.names().has("cards/truce_hall_1") and button("Open Box 27") != null and not button("Open Box 27").disabled and "It keeps your place." in words(page._card), "...with its picture, a button, and how long it takes")
+	await click(at)
+	check(page.hall and page._card != null, "another click on it changes nothing")
+	await click(_screen("harbor", Vector2(100, 100)))
+	check(not page.hall and page._card == null and page.land == "" and got.is_empty(), "a click on the sea closes the card")
+	page.open_hall()
+	page._card.get_node("Shut").pressed.emit()
+	check(page._card == null, "...so does its close button")
+	page.open_hall()
+	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
+	check(page._card == null and got.is_empty(), "...and the mouse's back button")
+	page.open_hall()
+	page._back.pressed.emit()
+	check(page._card == null and got.is_empty(), "...and Back, which only goes one step")
+	page.open_hall()
+	button("List").pressed.emit()
+	await frames()
+	check(page.over == "list" and not page._card.visible, "the list opens over it")
+	await press(KEY_ESCAPE)
+	check(page.over == "" and page.hall and page._card.visible, "...and it is still there after that")
+	page.go("angel")
+	await arrive()
+	check(not page.hall and page._card == null and not "Truce Hall" in words(page), "off to a land: the card is gone, and the hall's name")
+	check(await until(func(): return not page._hall.visible, 3.0), "...and the hall itself, once it has faded")
+	page.go("")
+	await arrive()
+	root.size = Vector2i(1300, 800)
+	page.open_hall()
+	await frames(3)
+	root.size = Vector2i(1920, 1080)
+	await frames(3)
+	check(page.hall and page._card != null and page._card.size.x == 560.0 and root.get_visible_rect().encloses(page._card.get_global_rect()), "another size of window: the card is there, made anew")
+	button("Open Box 27").pressed.emit()
+	check(got == [["closed"], ["box"]], "Open Box 27: the page is gone, and the box asked for")
+	await frames()
+
+	# the keys
+	open({"box": true}, 2)
+	await arrive()
+	await press(KEY_TAB)
+	for i in 8:
+		if _focus() != null and _focus().get("what") == "hall":
+			break
+		await press(KEY_TAB)
+	check(_focus().get("what") == "hall" and page._hot == "hall", "Tab gets to the hall's name, and the hall lights up")
+	await press(KEY_ENTER)
+	check(page.hall and _focus() == button("Open Box 27"), "Enter opens the card, on its button")
+	await press(KEY_ESCAPE)
+	check(not page.hall and got.is_empty() and _focus().get("what") == "hall", "Escape closes it, back on the name")
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	check(got == [["closed"], ["box"]], "Enter twice: the box")
+	await frames()
+
+	# how far one is
+	for how in [[0, false, "unopened", "Open Box 27"], [1, false, "half done", "Carry on"], [5, false, "half done", "Carry on"], [6, false, "half done", "Carry on"], [6, true, "stamped", "Carry on"], [-1, true, "stamped", "Open Box 27"], [2, true, "half done", "Carry on"]]:
+		_place(how[0])
+		Progress.reset_memory()
+		if how[1]:
+			Progress.give_choice("box27")
+		open({"box": true})
+		await arrive()
+		page.open_hall()
+		check("Box 27, " + how[2] + "\n" in words(page) and button(how[3]) != null, "left at step %d%s: \"%s\", \"%s\"" % [how[0], ", stamped before" if how[1] else "", how[2], how[3]])
+		page.close()
+		await frames()
+	_place(-1)
+	Progress.reset_memory()
+
+	# in a lobby
+	open({"can_pick": false}, 2)
+	await arrive()
+	await click(at)
+	check(page.hall and button("Open Box 27").disabled and "main menu" in words(page._card), "in a lobby: the card is there, the button is off, and it says when to come by")
+	page.open_box()
+	button("Open Box 27").pressed.emit()
+	check(got.is_empty() and page.is_inside_tree(), "...and no way round it")
+	page.back()
+	await press(KEY_TAB)
+	page._plates.get_children().filter(func(p): return p.what == "hall")[0].grab_focus()
+	await press(KEY_ENTER)
+	check(page.hall and page._card.is_ancestor_of(_focus()), "...by the keys as well")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	check(got == [["closed"]], "Escape, Escape: out")
 	await frames()
 
 
@@ -628,6 +776,7 @@ func _in_the_game() -> void:
 	check(main.tutorial is RealmMap and main.tutorial.can_pick(), "...and opens the realm map")
 	main.close_tutorial()
 	check(main.tutorial == null, "closed again")
+	await _box()
 	main.open_maps()
 	page = main.tutorial
 	page.go("amp", "res://maps/last_resort.json")
@@ -662,6 +811,12 @@ func _in_the_game() -> void:
 	main.open_maps()
 	page = main.tutorial
 	check(str(page.ask["here"]) == "res://maps/undercroft.json", "opened again: it knows where we are")
+	page.open_hall()
+	check(button("Open Box 27").disabled, "Box 27 stays shut in a lobby")
+	page.open_box()
+	main.open_box27()
+	check(main.tutorial == page, "...whoever asks")
+	page.back()
 	# ...a slice at a time, as with a window (headless runs build a map at once)
 	main._in_slices = true
 	page.go("amp", "res://maps/everything_must_go.json")
@@ -696,3 +851,67 @@ func _in_the_game() -> void:
 	main.close_tutorial()
 	main._settings.set_value("maps", "last", keep_last)
 	main._settings.set_value("maps", "home", keep_home)
+
+
+# Box 27 from the main menu, and what main.gd does for it.
+func _box() -> void:
+	_place(-1)
+	Progress.reset_memory()
+	main.open_maps()
+	page = main.tutorial
+	page.open_hall()
+	button("Open Box 27").pressed.emit()
+	var box: Control = main.tutorial
+	check(box is Box27 and (not is_instance_valid(page) or page.is_queued_for_deletion()), "Open Box 27: the desk instead of the map")
+	check(main.music.hushed and not main.music.silent, "...and the music steps back")
+	main.open_maps()
+	main.open_lore()
+	check(main.tutorial == box, "...only ever one of them")
+	await frames(3)
+	await press(KEY_ESCAPE)
+	check(main.tutorial is RealmMap and not main.music.hushed, "Escape at the box: back to the map")
+	page = main.tutorial
+	page.open_hall()
+	button("Open Box 27").pressed.emit()
+	box = main.tutorial
+	box.stamped.emit("unsolved")
+	check(not main.music.silent, "one stamp leaves the music alone")
+	box.stamped.emit("solved")
+	check(main.music.silent, "...the other one silences it")
+	box.unstamped.emit()
+	check(not main.music.silent and main.music.hushed, "...until the ending is left")
+	box.stamped.emit("solved")
+	check(box.reward.call() and Progress.choices_left() == 1 and box.reward.call() and Progress.choices_left() == 1, "a stamp earns one special voucher, once")
+	box.pick_reward.call()
+	box.pick_reward.call()
+	await frames(3)
+	var panel: Control = root.get_meta("rewards_panel")
+	check(panel.visible and panel.what == "choice" and panel.choice_spent.get_connections().size() == 1, "it can be spent at once")
+	await press(KEY_ESCAPE)
+	check(not panel.visible and main.tutorial == box, "Escape puts that panel away and nothing under it")
+	box.ending = Ended.new()
+	box.add_child(box.ending)
+	panel.choice_spent.emit("nothing")
+	check(not box.ending.taken, "a voucher left: the ending keeps its button")
+	Progress.data()["choices"]["box27"] = "spent"
+	panel.choice_spent.emit("nothing")
+	check(box.ending.taken and not box.reward.call(), "none left: the ending is told")
+	box.pick_reward.call()
+	box.leave()
+	check(not panel.visible and main.tutorial is RealmMap and not main.music.silent, "Back to the map: the panel goes too, and the music is back")
+	panel.choice_spent.emit("nothing")   # (nobody is asked anything any more)
+	main.close_tutorial()
+	main.open_box27()
+	main.close_tutorial()   # (as a round that begins does)
+	check(main.tutorial == null and not main.music.hushed, "a round beginning puts the box away, without the map after it")
+	_place(-1)
+	Progress.reset_memory()
+	await frames(3)
+
+
+class Ended extends Control:
+	var taken := false
+	func reward_taken() -> void:
+		taken = true
+	func escape() -> void:
+		pass
