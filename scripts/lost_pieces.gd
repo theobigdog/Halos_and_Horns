@@ -45,6 +45,7 @@ class Fitted extends Node3D:
 	@export var kind := ""
 	@export var look := 0
 	@export var made_at := Vector3.ONE
+	@export var color := ""   # (a sign's: choir_colors.gd)
 
 	func _init() -> void:
 		set_notify_local_transform(true)
@@ -137,13 +138,15 @@ static func fit(root: Fitted) -> void:
 				c.free()
 	if s.is_equal_approx(Vector3.ONE):
 		_fill(root, root.kind, root.look, Vector3.ONE)
-		return
-	var real := Node3D.new()
-	real.name = "Fit"
-	real.set_meta(&"lf_part", true)
-	real.scale = Vector3.ONE / Vector3(maxf(s.x, 0.001), maxf(s.y, 0.001), maxf(s.z, 0.001))
-	_fill(real, root.kind, root.look, s)
-	root.add_child(real)
+	else:
+		var real := Node3D.new()
+		real.name = "Fit"
+		real.set_meta(&"lf_part", true)
+		real.scale = Vector3.ONE / Vector3(maxf(s.x, 0.001), maxf(s.y, 0.001), maxf(s.z, 0.001))
+		_fill(real, root.kind, root.look, s)
+		root.add_child(real)
+	if root.color != "":
+		load("res://scripts/choir_colors.gd").paint(root, root.kind, root.look, Color(root.color))
 
 
 static func _fill(root: Node3D, kind: String, look: int, at: Vector3) -> void:

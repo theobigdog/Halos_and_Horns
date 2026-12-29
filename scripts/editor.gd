@@ -717,7 +717,7 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 				HollowBuildings.Rides.recolor(hbn, Color(p["color"]))
 			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 				HollowBuildings.Disco.recolor(hbn, Color(p["color"]))   # (the light's colour)
-			elif p.has("color") and HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 28)
+			elif p.has("color") and PropLib.ChoirColors.label(p["kind"], int(p.get("look", 0))) != "":   # (Dec 28; the signs: Dec 29)
 				HollowBuildings.ChoirPieces.paint(hbn, p["kind"], int(p.get("look", 0)), Color(p["color"]))
 			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.set_still(hbn, true)   # (the "Turning" box off)
