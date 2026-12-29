@@ -93,10 +93,11 @@ func find(ed, pred: Callable) -> int:
 func _host(ed) -> void:
 	# The host's clock follows Ava's: joiners open Creative a second or two after the host (more pieces, more to
 	# build: 1.5 s on Dec 13), so on a fixed clock the host tried to grab the crate before Ava had claimed it and
-	# ended building before Ava's final line. It starts when her crate (placed at her 1.0 s) arrives; 10 s at most.
+	# ended building before Ava's final line. It starts when her crate (placed at her 1.0 s) arrives; 40 s at most (on a busy PC
+	# her game stands still for 9 to 20 s as it opens Creative: with 10 s, until Dec 29, the host went ahead without her).
 	if not _done.has("synced"):
 		_wait += get_process_delta_time()
-		if find(ed, func(p): return p.get("prop", "") == "crate" and p["pos"][0] < -3.0) >= 0 or _wait > 10.0:
+		if find(ed, func(p): return p.get("prop", "") == "crate" and p["pos"][0] < -3.0) >= 0 or _wait > 40.0:
 			_done["synced"] = true
 			_t = 1.1
 		else:
