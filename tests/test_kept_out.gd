@@ -1,6 +1,7 @@
 # Nobody's own game puts them into a wall (Dec 28): neither something that moves and has got into them (goods riding on behind them at a
 # belt's hatch, a keg shoved their way), nor a turn. Here: things too big for a belt's hatch, held up at it, walking, jumping and
-# standing, with goods coming on behind; a keg in somebody beside a wall; and turning beside one, with Shift and by the mouse.
+# standing, with goods coming on behind; a keg and a fridge that come into somebody beside a wall, and a fridge that only stands there
+# or that they shove (Dec 29: that stays solid); and turning beside one, with Shift and by the mouse.
 #   godot --headless --fixed-fps 60 -s res://tests/test_kept_out.gd
 extends SceneTree
 
@@ -10,6 +11,8 @@ const Rides = preload("res://scripts/rides.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 
 const DEEP := 0.012   # m: no further into a wall than this
+const FRIDGE := "restaurant/fridge_A"
+const AWAY := Vector3(-9.0, 0.0, 9.0)
 
 var main: Node
 var p: Node
@@ -36,6 +39,8 @@ func _run() -> void:
 		await physics_frame
 	await _hatch()
 	await _keg()
+	await _fridges()
+	await _at_a_fridge()
 	await _turns()
 	await _mouse()
 	print("%d failed" % failures)
@@ -123,7 +128,7 @@ func _hatch() -> void:
 		check(p._pinned_by.is_empty(), "%s, away from there: the goods are solid to it again" % who)
 
 
-# A keg that has got into somebody who stands beside a wall.
+# A keg that comes into somebody who stands beside a wall, 17 cm a step, and stays there.
 func _keg() -> void:
 	var wall := {"type": "block", "pos": [0, 0, 0], "size": [8, 14, 0.15], "color": "808080"}  # Too high for an angel to climb.
 	for it: Array in [["", "demon"], ["", "angel"], ["halloween/skull", "demon"], ["outhouse_prop_garden", "demon"]]:
@@ -137,13 +142,146 @@ func _keg() -> void:
 		var girth: float = p.PropLib.dims("dungeon/keg").z * 0.5
 		var worst := 0
 		for into: float in [0.05, 0.15, 0.3]:
+			var to := 0.075 + half * 2.0 + 0.005 + girth - into
+			keg.global_position = Vector3(1.0, 0.02, to + 1.7)
+			await _step()   # (the engine only knows of it a step later)
 			p.teleport_to(Vector3(1.0, 0.03, 0.075 + half + 0.005))
-			keg.global_position = Vector3(1.0, 0.02, 0.075 + half * 2.0 + 0.005 + girth - into)
-			for i in 40:
+			for i in 50:
+				keg.global_position.z = maxf(keg.global_position.z - 0.17, to)
 				p.test_input = {"dir": Vector2(0.3, -1)}
 				await _step()
 				worst += int(_in_wall() or p.global_position.z < 0.075)
 		check(worst == 0, "%s beside a wall, and a keg in them: not pushed into it (for %d steps)" % [who, worst])
+
+
+# The fridge: the real one, or a demon who looks like it.
+func _fridge(real: bool) -> Node3D:
+	if real:
+		main._spawn_prop(FRIDGE, AWAY, Vector3.ZERO)
+		return main.props[-1]
+	var it: Node3D = load("res://scripts/remote_player.gd").new()
+	main.round_root.add_child(it)
+	it.apply_state(AWAY, 0.0, FRIDGE, "demon")
+	it.set_process(false)
+	return it
+
+
+# Puts us at `at`, at rest, and the fridge there: that first, with nobody near it. (The engine only knows of it a step later.)
+func _set_down(at: Vector3, it: Node3D, there: Vector3) -> void:
+	p.test_input = {}
+	p.teleport_to(Vector3(-4.0, 0.0, 3.0))
+	it.global_transform = Transform3D(Basis(), there)
+	for i in 3:
+		await _step()
+	p.rotation = Vector3.ZERO
+	p.pivot.rotation = Vector3.ZERO
+	p.visual_root.rotation = Vector3.ZERO
+	p._struggled = 0.0
+	p.teleport_to(at)
+
+
+# How deep is our box in it? (the deepest of these it is in by)
+func _deep_in(it: Node3D) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.transform = p.shape_node.global_transform
+	q.exclude = [p.get_rid()]
+	for by: float in [0.2, 0.1, 0.05, 0.03]:
+		q.shape = Unstick._slimmer(p.shape_node.shape, by)
+		if p.get_world_3d().direct_space_state.intersect_shape(q, 16).any(func(h: Dictionary) -> bool: return h["collider"] == it):
+			return by
+	return 0.0
+
+
+# Somebody beside a wall (at z 0) with a fridge on their other side (and a block over it, or an angel climbs it), the real one or a demon
+# who looks like it. One that stands there is solid, whatever they do: 1.5 cm in them it holds them where they are, as two walls would. One
+# that comes at them doesn't press them into the wall, nor lift them, on its way or come to rest in them.
+func _fridges() -> void:
+	for who: Array in [["", "demon"], ["", "angel"], ["crate", "demon"]]:
+		await _round(who[1], [{"type": "block", "pos": [0, 0, 0], "size": [12, 14, 0.15], "color": "808080"},
+				{"type": "block", "pos": [0, 3.45, 2.1], "size": [3, 3, 2], "color": "808080"}])
+		var name: String = who[0] if who[0] != "" else ("somebody (%s) in their own body" % who[1])
+		_be(who[0], Vector3(-4.0, 0.1, 3.0))
+		for i in 20:
+			await _step()
+		var wide: float = p.PropLib.dims(who[0]).z if who[0] != "" else p.shape_node.shape.radius * 2.0
+		var half: float = p.PropLib.dims(FRIDGE).z * 0.5
+		for real: bool in [true, false]:
+			var it := _fridge(real)
+			var what := "a fridge" if real else "a demon who looks like a fridge"
+			for how: String in ["walking", "jumping", "turning", "shoving it"]:
+				var deepest := 0.0
+				var off := 0
+				for gap: float in ([-0.015, 0.003] if how != "shoving it" or who[0] == "" else [0.003]):   # (what a disguise is in and shoves goes by it: passed_by)
+					for k in 8:
+						await _set_down(Vector3(0.0, 0.0, 0.075 + 0.002 + wide * 0.5), it, Vector3(0.0, 0.0, 0.075 + 0.002 + wide + gap + half))
+						p._bump_ready.clear()
+						if how != "shoving it":
+							p._bump_ready[it] = INF
+						var at: Vector3 = p.global_position
+						for i in 45:
+							p.test_input = {"dir": Vector2.from_angle(TAU * k / 8.0), "jump": how == "jumping" and i % 20 < 3}
+							if how == "turning" or how == "shoving it" and i > 5:
+								p.look(Vector2(-10.0, 0.0))
+							await _step()
+							deepest = maxf(deepest, _deep_in(it))
+						off += int(gap < 0.0 and how != "shoving it" and p.global_position.distance_to(at) > 0.1)
+				check(deepest == 0.0 and off == 0, "%s between a wall and %s that stands there, %s: it is solid (%.2f m into it, %d got off)" % [name, what, how, deepest, off])
+			var pressed := 0
+			var top := 0.0
+			var met := 0
+			for speed: float in [2.0, 12.0]:
+				for gap: float in [0.002, 0.2]:   # (at the wall already, or taken to it)
+					for dir: Vector2 in [Vector2.ZERO, Vector2(0.3, -1)]:
+						var to := 0.075 + gap + wide - 0.3 + half
+						await _set_down(Vector3(0.0, 0.0, 0.075 + gap + wide * 0.5), it, Vector3(0.0, 0.0, to + 1.5))
+						for i in 150:
+							it.global_position.z = move_toward(it.global_position.z, to, speed / 60.0)
+							p.test_input = {"dir": dir}
+							await _step()
+							pressed += int(_in_wall() or p.global_position.z < 0.075)
+							top = maxf(top, p.global_position.y)
+							met += int(p._pinned_by.has(it))
+			check(pressed == 0 and met > 0, "%s beside a wall, and %s comes into them and stays there: not pressed into it (for %d steps; it went through them for %d)" % [name, what, pressed, met])
+			check(top < 0.1, "...nor lifted (%.2f m)" % top)
+			await _set_down(Vector3(0.0, 0.0, 3.0), it, AWAY)
+			for i in 3:
+				await _step()
+			check(p._pinned_by.is_empty(), "...and it is solid to them again once it is away")
+			if not real:
+				it.queue_free()
+
+
+# An angel who turns about at a fridge that stands by a wall (a block over it, or she would climb it), walking and running at it for ten
+# seconds, hopping or not. A real one gives way, rocks, and comes back at her: what she shoves herself is never let through her.
+func _at_a_fridge() -> void:
+	const FACE := -4.0   # (the wall's, x)
+	var size: Vector3 = p.PropLib.dims(FRIDGE)
+	await _round("angel", [{"type": "block", "pos": [FACE - 0.25, 2.5, 0], "size": [0.5, 5, 16], "color": "808080"},
+			{"type": "block", "pos": [FACE + size.x * 0.5, size.y + 1.55, 0], "size": [size.x, 3, 1.2], "color": "808080"}])
+	for real: bool in [true, false]:
+		for hops: bool in [false, true]:
+			var through := 0
+			for n: int in [5, 6, 16, 23]:   # (hopping, she came down on it as it rocked back, and was let through it: each of these did it once)
+				seed(n)
+				var it := _fridge(real)
+				it.global_position = Vector3(FACE + size.x * 0.5, 0, 0)
+				_be("", Vector3(FACE + 0.6, 0.03, 1.7))
+				for i in 10:
+					await _step()
+				for i in 600:
+					if i % 20 == 0:
+						p.rotation.y = randf_range(-0.9, 0.9)
+					if i % 21 == 0:   # (she may shove it again: that wait goes by the real clock, and this runs much faster)
+						p._bump_ready.clear()
+					p.sprint_stamina = 100.0
+					p.test_input = {"dir": Vector2(0, -1), "run": i % 90 < 60, "jump": hops and i % 50 < 3}
+					await _step()
+					through += int(p._pinned_by.has(it))
+				p.test_input = {}
+				main.props.erase(it)
+				it.free()
+				await _step()
+			check(through == 0, "an angel turning about at %s by a wall%s, 40 seconds: solid to her, also what she shoves herself (let through for %d steps)" % ["a fridge" if real else "a demon who looks like one", ", hopping" if hops else "", through])
 
 
 # Beside a wall and a box, touching the box by a hair, and turned.

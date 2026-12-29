@@ -81,7 +81,7 @@ hud_relics 51 15
 instruments 21 17
 jingle 53 15
 jingle_seen 82 51
-kept_out 39 45
+kept_out 85 71
 kitchen 29 7
 lava_swamp 113 51
 life_size 67 18

@@ -998,7 +998,7 @@ func _physics_step(delta: float) -> void:
 	var rests := global_position
 	var going := velocity
 	move_and_slide()
-	if _pressed_into_a_wall(rests):
+	if _pressed_into_a_wall(rests, delta):
 		global_position = rests
 		velocity = going
 		move_and_slide()
@@ -1894,14 +1894,23 @@ func _wet_jump(on_floor: bool) -> bool:
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
-# Something that moves is in us while a wall holds us up (goods riding on behind us, a crate shoved our way, somebody walking into us): the
-# engine works a body out of whatever is deepest in it first, and that took us into the wall, 5 to 30 mm a step (Dec 28: a crate at a
-# belt's hatch it is too wide for). Then they go through us, till they are clear of us (_unpin), and we do
+# Something that moves has got into us while a wall holds us up (goods riding on behind us, a crate shoved our way, somebody walking into
+# us): the engine works a body out of whatever is deepest in it first, and that took us into the wall, 5 to 30 mm a step (Dec 28: a crate
+# at a belt's hatch it is too wide for). Then they go through us, till they are clear of us (_unpin), and we do
 # the step again without them. True: there was something like that.
-const PRESSED := 0.01   # m it must be in us, or it only stands beside us (first guess)
+# What stands still is as solid as ever, whoever put us in it, and so is what we push away from us; the real prop and somebody disguised
+# as it go by the same rule (Dec 29).
+const PRESSED := 0.01      # m it must be in us, or it only stands beside us (first guess)
+const WATCHED := 1.0       # m round us that we look for what moves: more than anything goes in a step, so it is seen coming (first guess)
+const JUST_MOVED := 1.0    # s it must have lain still to count as standing there: we may only meet the wall some steps later (first guess)
+var _near := {}            # the box of each thing near us -> [how it lay when it set out, how it last lay, s it has lain so]
+var _fixed_near: Array[RID] = []   # ...and what else is there (the map): looked up once a second, as a big mesh takes the engine up to 1 ms
 
-func _pressed_into_a_wall(rests: Vector3) -> bool:
+func _pressed_into_a_wall(rests: Vector3, delta: float) -> bool:
 	if shape_node.shape == null or shape_node.disabled:
+		return false
+	var moving := _what_moves(delta)
+	if moving.is_empty():
 		return false
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -1916,11 +1925,63 @@ func _pressed_into_a_wall(rests: Vector3) -> bool:
 	var found := false
 	for hit in space.intersect_shape(q, 16):
 		var it: Object = hit["collider"]
-		if it is PhysicsBody3D and not _pinned_by.has(it) and (_looks_like(it) != "" or _is_someone(it)):
+		if moving.has(it) and not _pinned_by.has(it) and _came_in(it, moving[it], q):
 			add_collision_exception_with(it)
 			_pinned_by[it] = true
 			found = true
 	return found
+
+
+# The props and people near us that aren't where they last stood still: each with how it got from there to where it is.
+# (By their boxes: somebody disguised who goes over turns that, not themselves.)
+func _what_moves(delta: float) -> Dictionary:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = Unstick._slimmer(shape_node.shape, -WATCHED)
+	q.transform = shape_node.global_transform
+	q.collision_mask = 1
+	if Engine.get_physics_frames() % 60 == 0:
+		_fixed_near.clear()
+	q.exclude = _not_us() + _fixed_near
+	var were := _near
+	var moving := {}
+	_near = {}
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 64):
+		var it: Object = hit["collider"]
+		if not it is PhysicsBody3D or (_looks_like(it) == "" and not _is_someone(it)):
+			_fixed_near.append(hit["rid"])
+			continue
+		var box: Node3D = it.shape_owner_get_owner(it.shape_find_owner(hit["shape"]))
+		var lies := box.global_transform
+		var was: Array = were.get(box, [lies, lies, 0.0])   # (seen for the first time: as far as we know it stands still)
+		if _lies_off(was[1], lies):
+			was = [was[0], lies, 0.0]
+		elif was[2] > JUST_MOVED:
+			was = [was[1], was[1], was[2]]
+		else:
+			was = [was[0], was[1], was[2] + delta]
+		_near[box] = was
+		if _lies_off(was[0], lies):
+			moving[it] = lies * (was[0] as Transform3D).affine_inverse()
+	return moving
+
+
+static func _lies_off(a: Transform3D, b: Transform3D) -> bool:
+	return maxf(a.origin.distance_to(b.origin), maxf(a.basis.x.distance_to(b.basis.x), a.basis.y.distance_to(b.basis.y))) > PRESSED
+
+
+# Is it further in us (`us`: our box where we were) than if it still lay where it set out? (It hasn't come into us if we shoved it off.)
+func _came_in(it: Object, by: Transform3D, us: PhysicsShapeQueryParameters3D) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = 1
+	q.exclude = us.exclude + _fixed_near
+	var is_in := func(at: Transform3D) -> bool:
+		q.transform = at
+		return get_world_3d().direct_space_state.intersect_shape(q, 16).any(func(hit: Dictionary) -> bool: return hit["collider"] == it)
+	for deep: float in TURN_DEEP:
+		q.shape = Unstick._slimmer(shape_node.shape, deep)
+		if not is_in.call(by * us.transform):
+			return is_in.call(us.transform)
+	return false
 
 
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
@@ -2678,7 +2739,10 @@ var _bump_ready := {}        # thing -> time it can be bumped again
 func _check_bumps(before: Vector3) -> void:
 	if _own_way():
 		push_gates(self, before, _bump_ready)
-	run_into(self, before, _bump_ready)
+	for it: Node in run_into(self, before, _bump_ready):
+		for box in it.get_children():
+			if _near.has(box):   # (it sets out from here, by our own shove: _pressed_into_a_wall)
+				_near[box] = [box.global_transform, box.global_transform, 0.0]
 
 
 # A gate that swings away from whoever walks into it (Dec 23): us, or our decoy (Dec 27: it stood before a shut one).
@@ -2701,7 +2765,9 @@ static func _in_the_way(who: CharacterBody3D, n: Vector3) -> bool:
 
 
 # What somebody has run into in this step, going at `before`, they shove: we, or our decoy (minion.gd. Dec 26: things stood like rocks in its way).
-static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -> void:
+# Returns what that was.
+static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -> Array:
+	var shoved := []
 	var t := Time.get_ticks_msec() / 1000.0
 	for i in who.get_slide_collision_count():
 		var thing := who.get_slide_collision(i).get_collider()
@@ -2714,9 +2780,11 @@ static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -
 		if into < BUMP_MIN or t < ready.get(thing, 0.0):
 			continue
 		ready[thing] = t + 0.35
+		shoved.append(thing)
 		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
 	if ready.size() > 40:
 		ready.clear()
+	return shoved
 
 
 static func _in_disguise(thing: Object) -> bool:
