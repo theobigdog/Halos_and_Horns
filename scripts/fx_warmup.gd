@@ -107,6 +107,9 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
 	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
+	# (three crowns' own effects: the dragon horns' smoke rings, the magma horns' drops, the mirror ball halo's spots: Dec 28)
+	mats.append_array([load("res://scripts/tall/infernal_dragon_head.gd").smoke_material(), load("res://scripts/tall/magma_golem_head.gd").drop_material(),
+			load("res://scripts/tall/disco_angel_halo.gd").spot_material()])
 	mats.append_array(load("res://scripts/tall/theo_demon.gd").materials())   # (The Griefer's coat, face, horns, cat and wings)
 	for set_file in ["cadet_angel", "cadet_demon"]:   # (The Oddest Cadets: suit, helmet and its visor, crown, wings: Dec 26)
 		mats.append_array(load("res://scripts/tall/%s.gd" % set_file).materials())

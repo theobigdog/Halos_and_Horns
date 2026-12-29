@@ -725,7 +725,7 @@ static func _params() -> Dictionary:
 static func _code() -> String:
 	var v := func(p: Vector3) -> String: return "%.4f, %.4f, %.4f" % [absf(p.x), p.y, p.z]
 	var hp := _torso_p(HEART_Y, 0.0)
-	return SHADER.replace("$HC", v.call(GH.HEAD_C)).replace("$HS", "%.4f" % GH.HS) \
+	return SHADER.replace("$GULP", GH.GULP).replace("$HC", v.call(GH.HEAD_C)).replace("$HS", "%.4f" % GH.HS) \
 			.replace("$MY", "%.4f" % GH.MOUTH_Y).replace("$MK", "%.4f" % GH.MOUTH_K).replace("$MW", "%.4f" % GH.MOUTH_W) \
 			.replace("$MT", "%.4f" % GH.MOUTH_T).replace("$MC", "%.4f" % GH.MOUTH_C) \
 			.replace("$EX", "%.4f" % GH.EYE_X).replace("$EY", "%.4f" % GH.EYE_Y) \
@@ -830,10 +830,15 @@ const vec3 J_HI = vec3($JH);
 const vec3 J_KN = vec3($JK);
 const vec3 J_AN = vec3($JA);
 
+// the horns' hiccup (magma_golem_head.gd GULP): how much a horn bulges here
+$GULP
 void vertex() {
 	rp = CUSTOM0.xyz;
 	part = CUSTOM0.w;
 	vcol = COLOR;
+	if (part > 5.5 && part < 6.5) {
+		VERTEX += NORMAL * 0.018 * gulp(UV.y, CUSTOM0.x);
+	}
 }
 """ + NOISE + """
 vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
@@ -962,10 +967,13 @@ void fragment() {
 		c = obsidian_col * (0.75 + 0.35 * ridge);
 		vec2 k = cracks(rp * 12.0);
 		float fw = max(fwidth(k.x), 1e-4);
-		float cr = (1.0 - smoothstep(0.03 - fw, 0.03 + fw, k.x)) * step(0.5, k.y) * smoothstep(0.2, 0.55, t);
+		float lump = clamp(gulp(t, rp.x), 0.0, 1.0);      // (a lump of lava on its way up inside: the glass over it cracks and glows)
+		float cr = (1.0 - smoothstep(0.03 + 0.05 * lump - fw, 0.03 + 0.05 * lump + fw, k.x)) * max(step(0.5, k.y) * smoothstep(0.2, 0.55, t), smoothstep(0.1, 0.4, lump));
 		float tip = smoothstep(0.62, 0.95, t + 0.04 * (n3(rp * 40.0) - 0.5));
 		c = mix(c, lv * 0.5, max(cr, tip));
 		emit += lin(lv) * (cr * 1.8 + tip * 2.8) * pulse;
+		c = mix(c, lv * 0.45, lump * 0.45);
+		emit += lin(lv) * lump * 0.75 + lin(lava_hot_col) * cr * lump * 1.2;
 		rough = mix(0.1, 0.5, cr);
 		spec = 0.9;
 	} else if (part < 7.5) {
