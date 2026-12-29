@@ -36,7 +36,7 @@ const PARTY := Vector2(12.6, 4.4)
 const STAGE := Vector2(-2.0, 22.0)              # the landing stage: the angels' start
 # paved ways on the headland: [half their width, points...]
 const WAYS := [[2.0, Vector2(3.0, -8.6), Vector2(6.2, -5.0)], [1.2, Vector2(-9.0, -9.6), Vector2(-15.6, -9.9), Vector2(-20.6, -9.7)], [1.5, Vector2(-16.0, -9.9), Vector2(-16.0, -6.0)],
-		[1.2, Vector2(4.0, -11.4), Vector2(9.4, -12.2), Vector2(14.0, -10.0)], [1.1, Vector2(9.4, -12.2), Vector2(12.4, -17.0)], [1.1, Vector2(-14.4, -9.9), Vector2(-15.4, -16.6)]]
+		[1.2, Vector2(4.0, -11.4), Vector2(9.4, -12.2), Vector2(14.0, -10.0)], [1.1, Vector2(9.4, -12.2), Vector2(12.4, -17.0)], [1.1, Vector2(-14.4, -9.9), Vector2(-15.4, -16.6)], [1.3, Vector2(-9.6, -8.4), Vector2(-11.2, -7.6)]]
 const TERRACE := Rect2(-10.6, -17.6, 18.8, 11.4)   # round the pool and before the hotel
 var k
 var front := PackedVector2Array()       # FRONT, rounded
@@ -405,8 +405,9 @@ func buildings() -> void:
 	k.take(HOTEL.x, HOTEL.y + 5.8, 3.0, 4.6, 0.0, "the hotel's door")
 	k.b("resort_pool", POOL.x, POOL.y, 0, {"look": 0, "loose": true})
 	k.take(POOL.x, POOL.y, 11.6, 7.0, 0.0, "pool")
-	k.b("slide", POOL.x - 7.1, POOL.y + 0.6, 90, {"look": 1, "loose": true})
-	k.take(POOL.x - 7.1, POOL.y + 0.6, 4.6, 1.8, 0.0, "slide")
+	# over the rim from the south-west, square to it: past the bars at the west end by 0.3 m, its front feet on the paving, its end over the water
+	k.b("slide", POOL.x - 6.64, POOL.y + 2.05, 119.5, {"look": 1, "loose": true})
+	k.take(POOL.x - 6.35, POOL.y + 1.89, 4.6, 1.8, 29.5, "slide")
 	k.b("cottage", -17.6, -20.6, 28, {"look": 2, "pad": 0.0})
 	k.b("cottage", 14.8, -21.2, -30, {"look": 1, "pad": 0.0})
 	k.b("lighthouse", LIGHTHOUSE.x, LIGHTHOUSE.y, 67, {"look": 1, "loose": true})
@@ -431,9 +432,9 @@ func bay() -> void:
 	k.take(STAGE.x, 24.0, 5.6, 8.4, 0.0, "landing stage")
 	k.b("resort_sign", 3.0, 13.2, -8, {"look": 0})
 	k.b("lifeguard_tower", 7.2, 17.6, -16, {"look": 0})
-	# boats: two on the sand, two afloat
-	k.b("rowing_boat", -7.4, 16.8, -22, {"look": 0})
-	k.b("rowing_boat", 11.6, 18.8, 12, {"look": 2})
+	# boats: two little ones on the sand, which one can become; two big ones afloat (a prop would stand on top of this sea, not in it)
+	k.prop("rowboat_red", -7.4, 16.8, 338)
+	k.prop("rowboat_wood", 11.6, 18.8, 12)
 	put("rowing_boat", Vector2(1.6, 19.4), 172, SEA - 0.1, {"look": 1})
 	put("rowing_boat", Vector2(-9.0, 25.0), 60, SEA - 0.1, {"look": 2})
 	# rocks in the shallows
@@ -614,7 +615,7 @@ func things() -> void:
 	k.b("beach_parasol", 5.6, -13.4, 10, {"look": 1, "loose": true})
 	k.take(5.6, -13.4, 0.5, 0.5, 0.0, "parasol")
 	lot([["beach_lounger", 4.6, -13.2, 350], ["beach_lounger", 6.6, -13.0, 8], ["beach_towels", 5.7, -14.6], ["beach_ring", 3.8, -9.4], ["restaurant/table_round_A_small", 7.0, -9.2, 0], ["furniture/chair_B", 7.0, -10.3, 0], ["flower_pot_geraniums", 0.6, -15.4, 0], ["flower_pot_geraniums", 3.6, -16.4, 0],
-			["yard_umbrella_red", -9.8, -14.4, 0], ["bench", -9.6, -7.0, 180]])
+			["yard_umbrella_red", -9.8, -14.4, 0], ["bench", -7.6, -6.8, 180]])
 	# --- the west lawn, the lighthouse, the bungalow there
 	var lh := floor_y(LIGHTHOUSE.x, LIGHTHOUSE.y)
 	within(LIGHTHOUSE, 67.0, lh, [["barrel", -3.05, 0.6, 0, 0.9], ["med_rope", 3.1, 0.6, 0, 0.9], ["crate", 0.6, -3.0, 0, 0.9], ["dungeon/stool", 0.0, -2.45, 0, 12.9]])

@@ -685,7 +685,8 @@ func _read_editor() -> void:
 const PROP_PARTS := [
 	"prop_animator", "acre_shapes", "winter_shapes", "beach_props_shapes", "tropical_shapes", "fine_ware", "bakery_goods", "finish_street", "finish2_b17", "finish2_b18",
 	"holy_lights", "fountains", "playground", "demon_den", "den_skull", "finish_kitchen_fittings", "medieval_shapes", "tool_shapes", "finish_switches", "pool_chairs",
-	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes",
+	"pool_toys", "refined_city", "coffee_props_shapes", "coffee_props_shaders", "market_props_shapes", "carnival_props_shapes", "camera_props_shapes",
+	"beach_pieces_big",
 ]
 var _prop_parts := []   # (held, so they stay)
 
@@ -4460,7 +4461,7 @@ func _tick_dashes() -> void:
 				demon_hit_fx(mid)
 				var away := Vector3(mid.x - chest.x, 0.0, mid.z - chest.z)
 				away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
-				_affect_demon(d, ground_below(d.global_position + away * Skills.dash_push() + Vector3.UP * 1.0, [d] + props + demon_targets()), 0.0, 0.0, "PUNCHED!")
+				_affect_demon(d, _comes_down(d.global_position + away * Skills.dash_push() + Vector3.UP * 1.5, [d.global_position], d), 0.0, 0.0, "PUNCHED!")
 				print("[decider] flying dash punched a demon")
 			_dash_watch.remove_at(k)
 			break
@@ -4926,8 +4927,11 @@ func online_shoved(impulse: Vector3) -> void:
 
 # The angels yanked us (vacuum orb, kick).
 func online_affected(target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
-	player.shoved(target - player.global_position)   # (a disguise may go over: Ted, Nov 27)
-	player.pull_to(target, 1.0)
+	if label == Vortex.CAUGHT:
+		player.drag_in(Skills.VACUUM_PULSE)
+	else:
+		player.shoved(target - player.global_position)   # (a disguise may go over: Ted, Nov 27)
+		player.pull_to(target, 1.0)
 	player.hatred = maxf(player.hatred - hatred_drain, 0.0)
 	player.skill_lock = maxf(player.skill_lock, lockout)
 	_hurt_time = 0.2
@@ -5473,7 +5477,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
 				user.confirm_hit()
 				var away := Vector3(dir.x, 0.0, dir.z).normalized()
-				var land := ground_below(c.global_position + away * Skills.KICK_PUSH * GameRules.f("kick_push") + Vector3.UP * 1.0, [c] + props + demon_targets())
+				var land := _comes_down(c.global_position + away * Skills.KICK_PUSH * GameRules.f("kick_push") + Vector3.UP * 1.5, [c.global_position], c)
 				_affect_demon(c, land, 0.0, 0.0, "KICKED!")
 				broadcast_fx("kick", [hit_at + Vector3.UP * 0.6])
 				print("[decider] holy kick sent a demon flying")
@@ -5491,7 +5495,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 					# ...and the shockwave shoves them outward.
 					var out := Vector3(off.x, 0.0, off.z)
 					out = out.normalized() if out.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-					_affect_demon(d, ground_below(d.global_position + out * Skills.stomp_push() + Vector3.UP * 1.0, [d] + props + demon_targets()), 0.0, Skills.stomp_stun(), "STUNNED!")
+					_affect_demon(d, _comes_down(d.global_position + out * Skills.stomp_push() + Vector3.UP * 1.5, [d.global_position], d), 0.0, Skills.stomp_stun(), "STUNNED!")
 			if hurt > 0 and user.has_method("confirm_hit"):
 				user.confirm_hit()
 			broadcast_fx("stomp", [origin, drop])
@@ -5692,7 +5696,7 @@ func _smite(user: Node3D, at: Vector3) -> void:
 			hurt += 1
 			var out := Vector3(off.x, 0.0, off.z)
 			out = out.normalized() if out.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-			_affect_demon(d, ground_below(d.global_position + out * Skills.SMITE_PUSH + Vector3.UP * 1.0, [d] + props + demon_targets()), 0.0,
+			_affect_demon(d, _comes_down(d.global_position + out * Skills.SMITE_PUSH + Vector3.UP * 1.5, [d.global_position], d), 0.0,
 				Skills.smite_lockout(), "SMITTEN!")
 	if hurt > 0 and is_instance_valid(user) and user.has_method("confirm_hit"):
 		user.confirm_hit()
@@ -5824,9 +5828,10 @@ func _vacuum_at(center: Vector3) -> void:
 	print("[decider] vacuum orb %s" % ("CAUGHT a demon" if caught else "found nothing"))
 
 
-# Host / practice: every VACUUM_PULSE seconds until it dies, the vortex yanks every demon in its (shrinking) reach
-# most of the way to its middle, harder as it goes, so running away doesn't work: far stronger than the props'
-# pull, whatever the demon looks like. 'seen' keeps track of who it already caught (they get the smaller drain).
+# Host / practice: every VACUUM_PULSE seconds until it dies, the vortex has hold of every demon in its (shrinking) reach
+# and takes them most of the way to its middle, harder as it goes, so running away doesn't work: far stronger than the props'
+# pull, whatever the demon looks like. (A player's own game does the dragging, evenly, as long as they hear that they are caught: player.gd
+# _drag, Dec 28; a practice demon is set down there.) 'seen' keeps track of who it already caught (they get the smaller drain).
 # When "is a demon caught right now" changes, everyone hears about it (just that, never who).
 func _vacuum_pulse(center: Vector3, seen: Dictionary, n: int, id: int, was: bool) -> bool:
 	if not is_inside_tree() or state == State.ENDED:
@@ -5843,12 +5848,11 @@ func _vacuum_pulse(center: Vector3, seen: Dictionary, n: int, id: int, was: bool
 			var flat_to: Vector3 = d.global_position.lerp(center, pull) + Vector3(cos(a), 0.0, sin(a)) * 0.3
 			# (pulled across the ground and set down on whatever's there: never into a wall or block the
 			# orb happened to hit)
-			var to: Vector3 = ground_below(Vector3(flat_to.x, maxf(d.global_position.y, center.y) + 1.5, flat_to.z),
-					[d] + props + demon_targets())   # (onto the ground or structures, not onto the props piling in)
+			var to := _comes_down(Vector3(flat_to.x, maxf(d.global_position.y, center.y) + 2.0, flat_to.z), [d.global_position, center], d)
 			var first := not seen.has(d)
 			seen[d] = true
 			_affect_demon(d, to, (Skills.VACUUM_HATRED_DRAIN if first else Skills.VACUUM_PULSE_DRAIN) * GameRules.f("vacuum_drain"),
-				Skills.vacuum_time() - t + Skills.vacuum_lockout(), "VACUUMED!")
+				Skills.vacuum_time() - t + Skills.vacuum_lockout(), Vortex.CAUGHT)
 		i += 1
 	_vacuum_minions(center, reach)
 	if n > 0 and caught != was:
@@ -5896,6 +5900,18 @@ func _can_see(a: Node3D, b: Node3D) -> bool:
 			return false   # part of the map (a wall, a block): blocked
 		skip.append(hit["rid"])   # props and people don't block the shriek
 	return true
+
+
+# Where a demon comes down who is sent to below `over`: on the ground or on a structure, not on props. Never up on what is over their heads, or over
+# whatever sends them (`under`): an orb that went off high up on a shelf set them on the deck above, and held them against the underside of it. (Dec 28)
+func _comes_down(over: Vector3, under: Array, who: Node3D) -> Vector3:
+	var skip: Array = [who] + props + demon_targets()
+	for from: Vector3 in under:
+		if over.y > from.y + 0.1:
+			var roof := _ray(from + Vector3.UP * 0.1, Vector3(from.x, over.y, from.z), skip)
+			if not roof.is_empty():
+				over.y = minf(over.y, roof["position"].y - 0.02)
+	return ground_below(over + Vector3.DOWN * 0.5, skip)
 
 
 func _affect_demon(node: Node3D, target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
@@ -6438,7 +6454,7 @@ func _check_cherubs(delta: float) -> void:
 func broadcast_fx(kind: String, args: Array, except_key := -1) -> void:
 	# Orbs and books: the decider's own real projectile is already flying here.
 	var real_one_here := kind == "orb" or kind == "scripture"
-	if not real_one_here:
+	if not real_one_here and (net == null or net.only_to == 0):
 		fx(kind, args)
 	if net and net.is_host:
 		net.send_fx(kind, args, except_key)
@@ -7057,7 +7073,9 @@ func _shove_disguise(thing: Node, push: Vector3) -> void:
 func _send_off(thing: Node, push: Vector3) -> void:
 	push = push.limit_length(SHOVE_MOST)   # (as knock_prop)
 	var on_it := Rides.standing_on(get_tree(), thing) if push != Vector3.ZERO else []
-	if thing is BotDemon:
+	if net != null and net.only_to != 0:
+		pass   # (so far it is only told: net_game.gd _touched)
+	elif thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
 	elif thing is Minion:
@@ -7255,7 +7273,8 @@ func _tell_shove(thing: Node3D, push: Vector3) -> void:
 	var solid := _solid_of(thing)
 	if not solid.is_empty():
 		var at: Vector3 = solid[1].origin
-		net.shoved_there(at, push)
+		if net.only_to == 0:
+			net.shoved_there(at, push)
 		net.tell_shove(thing, at, push)
 
 
@@ -7285,6 +7304,8 @@ var _jingles := 0            # how many went out this round: their takes go roun
 
 
 func _jingle_of(who) -> void:
+	if net != null and net.only_to != 0:
+		return   # (it sounds as it goes on everybody's screen, once)
 	var it := _instrument(who)
 	if not it.is_empty():
 		_jingle(it[0], it[1], it[2])
@@ -8584,7 +8605,7 @@ func _update_hud(delta: float) -> void:
 			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
 		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:
-		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
+		hint_label.text = "%s: %s" % [Keybinds.key_name("animate"), player.door_hint]
 	elif PowerLinks.hint != "" and in_game:
 		hint_label.text = PowerLinks.hint   # (powerables: "X: throw the lever")
 	else:

@@ -17,6 +17,8 @@ const Racks = preload("res://scripts/lost_racks.gd")
 const Mount = preload("res://scripts/lost_mount.gd")
 const Brolly = preload("res://scripts/lost_props_shapes.gd")
 const PS = preload("res://scripts/lost_props_shaders.gd")
+const ParasolFold = preload("res://scripts/parasol_fold.gd")   # (E: the umbrella's)
+const COMES_BACK := 5.0      # s the hanging umbrella stays shut: nobody could reach it to open it again (first guess)
 
 const KINDS := {
 	"lf_barn": "Great barn from the inside (56 x 48 m)", "lf_wall": "Barn partition", "lf_opening": "Barn doorway",
@@ -166,6 +168,16 @@ static func _fill(root: Node3D, kind: String, look: int, at: Vector3) -> void:
 		cs.position = s[1]
 		body.add_child(cs)
 	root.add_child(body)
+	if c.size() > 2:   # (it folds: its canopy, the first of its solids, is a body of its own)
+		var canopy := StaticBody3D.new()
+		canopy.collision_layer = 1
+		body.get_child(0).reparent(canopy, false)
+		var mi := root.get_child(0) as MeshInstance3D
+		var top := Brolly.BIG_TALL * Brolly.BIG
+		var fold := ParasolFold.hang(root, mi, [mi.mesh] + c[2], canopy, top - Brolly.BIG_DOME * Brolly.BIG, top, Brolly.REACH * Brolly.BIG * cos(PI / 8.0), 0.0)
+		fold.set_meta(&"lf_part", true)
+		fold.chest_high = top - 0.2
+		fold.comes_back = COMES_BACK
 
 
 # The size a piece has at this scale. (A wall's thickness, a rack's height and depth stay.)
@@ -244,7 +256,7 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		var mesh := CP._end(k[b], true)
 		if mesh.get_surface_count() > 0:
 			out.append([b, mesh])
-	_cache[key] = [out, solid]
+	_cache[key] = [out, solid] + ([Brolly.big_umbrella_stages(look)] if kind == "lf_umbrella" else [])
 	if not unit:
 		_sized.append(key)
 		if _sized.size() > KEPT:

@@ -370,3 +370,112 @@ void fragment() {
 	SPECULAR = 0.7;
 }
 """
+
+# (Dec 28, camera_props.gd) The flash of a camera: a soft star turned to whoever looks, `t` how bright. Added to what is behind it.
+const FLASH := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float t = 0.0;
+void vertex() {
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	v.xy += UV * UV2.y * 0.5 * (0.55 + 0.45 * t) * length(MODEL_MATRIX[0].xyz);
+	v.xyz *= 1.0 - min(0.10 / max(length(v.xyz), 0.2), 0.5);   // (a hand nearer, so that its own dish does not cut it)
+	VERTEX = (inverse(MODELVIEW_MATRIX) * v).xyz;
+}
+void fragment() {
+	float r = length(UV);
+	float a = atan(UV.y, UV.x);
+	float soft = pow(clamp(1.0 - r, 0.0, 1.0), 2.6);
+	float ray = pow(abs(cos(a * 2.0)), 24.0) * pow(clamp(1.0 - r, 0.0, 1.0), 1.4) * 0.5;
+	float core = 1.0 - smoothstep(0.10, 0.26, r);
+	ALBEDO = COLOR.rgb * (soft * 0.75 + ray + core * 1.6) * t * t;
+}
+"""
+
+# What the camera's print shows: `t` is which picture (its whole part, 0 to 4) and how far it has come up (the rest of it). UV: 0..1, up is up.
+const PHOTO := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform float t = -1.0;
+NOISE
+float at(float d, float e) { return smoothstep(-e, e, d); }                       // (1 where d is over 0, its edge as wide as a dot on the screen)
+float disc(vec2 p, vec2 c, float r, float e) { return at(r - length(p - c), e); }
+float seg(vec2 p, vec2 a, vec2 b, float r, float e) { vec2 q = p - a; vec2 d = b - a; return at(r - length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)), e); }
+float tri(vec2 p, vec2 a, vec2 b, vec2 c, float e) {
+	vec3 s = vec3((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x), (c.x - b.x) * (p.y - b.y) - (c.y - b.y) * (p.x - b.x), (a.x - c.x) * (p.y - c.y) - (a.y - c.y) * (p.x - c.x));
+	s /= vec3(length(b - a), length(c - b), length(a - c));
+	return at(min(s.x, min(s.y, s.z)), e);                                         // (a, b, c the other way round from a clock)
+}
+float cloud(vec2 p, vec2 c, float s, float e) {
+	return max(max(disc(p, c, 0.055 * s, e), disc(p, c + vec2(0.065, -0.012) * s, 0.042 * s, e)), max(disc(p, c - vec2(0.065, 0.016) * s, 0.038 * s, e), disc(p, c + vec2(0.02, 0.03) * s, 0.04 * s, e)));
+}
+vec3 hills(vec2 p, float e) {
+	vec3 c = mix(vec3(0.98, 0.90, 0.72), vec3(0.40, 0.68, 0.86), smoothstep(0.35, 0.95, p.y));
+	c = mix(c, vec3(1.0, 0.93, 0.62), disc(p, vec2(0.74, 0.74), 0.095, e));
+	c = mix(c, vec3(1.0, 0.99, 0.95), max(cloud(p, vec2(0.27, 0.80), 1.3, e), cloud(p, vec2(0.55, 0.64), 0.8, e)));
+	c = mix(c, vec3(0.45, 0.62, 0.66), at(0.44 + 0.07 * sin(p.x * 7.0 + 0.6) - p.y, e));
+	c = mix(c, vec3(0.36, 0.60, 0.36), at(0.33 + 0.06 * sin(p.x * 5.0 + 3.4) - p.y, e));
+	c = mix(c, vec3(0.22, 0.46, 0.26), at(0.17 + 0.07 * sin(p.x * 4.2 + 1.2) - p.y, e));
+	c = mix(c, vec3(0.36, 0.22, 0.14), seg(p, vec2(0.30, 0.20), vec2(0.30, 0.38), 0.014, e));
+	c = mix(c, vec3(0.16, 0.38, 0.20), max(disc(p, vec2(0.30, 0.46), 0.085, e), max(disc(p, vec2(0.24, 0.41), 0.055, e), disc(p, vec2(0.365, 0.415), 0.055, e))));
+	return c;
+}
+vec3 sea(vec2 p, float e) {
+	vec3 c = mix(vec3(1.0, 0.72, 0.48), vec3(0.62, 0.62, 0.82), smoothstep(0.45, 1.0, p.y));
+	c = mix(c, vec3(1.0, 0.88, 0.60), disc(p, vec2(0.28, 0.52), 0.12, e));
+	vec3 w = mix(vec3(0.10, 0.34, 0.48), vec3(0.22, 0.56, 0.64), smoothstep(0.0, 0.45, p.y));
+	w = mix(w, vec3(0.95, 0.80, 0.62), at(sin(p.y * 95.0 + 2.0 * sin(p.x * 9.0)) - 0.72, 0.25) * 0.55 * (1.0 - smoothstep(0.03, 0.17, abs(p.x - 0.28))));
+	c = mix(c, w, at(0.45 - p.y, e));
+	c = mix(c, vec3(0.97, 0.95, 0.89), tri(p, vec2(0.61, 0.40), vec2(0.82, 0.40), vec2(0.63, 0.80), e));
+	c = mix(c, vec3(0.90, 0.46, 0.34), tri(p, vec2(0.47, 0.42), vec2(0.59, 0.40), vec2(0.60, 0.72), e));
+	c = mix(c, vec3(0.30, 0.18, 0.12), seg(p, vec2(0.605, 0.36), vec2(0.605, 0.82), 0.007, e));
+	c = mix(c, vec3(0.62, 0.17, 0.13), at(0.375 - p.y, e) * at(p.y - 0.30, e) * at(0.20 - abs(p.x - 0.64) - (0.375 - p.y) * 0.9, e));
+	return c;
+}
+vec3 pot(vec2 p, float e) {
+	vec3 c = mix(vec3(0.93, 0.76, 0.46), vec3(0.96, 0.86, 0.64), p.y);
+	c = mix(c, vec3(0.50, 0.32, 0.22), at(0.16 - p.y, e));
+	c = mix(c, vec3(0.24, 0.48, 0.26), max(seg(p, vec2(0.5, 0.3), vec2(0.5, 0.62), 0.013, e), max(disc(p * vec2(0.6, 1.0), vec2(0.255, 0.47), 0.038, e), disc(p * vec2(0.6, 1.0), vec2(0.345, 0.42), 0.038, e))));
+	c = mix(c, vec3(0.74, 0.34, 0.20), at(0.33 - p.y, e) * at(p.y - 0.10, e) * at(0.10 + p.y * 0.17 - abs(p.x - 0.5), e));
+	c = mix(c, vec3(0.83, 0.42, 0.25), at(0.37 - p.y, e) * at(p.y - 0.31, e) * at(0.175 - abs(p.x - 0.5), e));
+	vec2 q = p - vec2(0.5, 0.68);
+	float a = atan(q.y, q.x);
+	c = mix(c, vec3(0.86, 0.24, 0.32), at(0.125 + 0.055 * cos(a * 6.0) - length(q), e));
+	c = mix(c, vec3(0.94, 0.50, 0.52), at(0.080 + 0.035 * cos(a * 6.0) - length(q), e));
+	return mix(c, vec3(0.99, 0.84, 0.34), disc(p, vec2(0.5, 0.68), 0.052, e));
+}
+vec3 night(vec2 p, float e) {
+	vec3 c = mix(vec3(0.34, 0.30, 0.52), vec3(0.07, 0.09, 0.24), smoothstep(0.25, 0.9, p.y));
+	vec2 g = p * 7.0;
+	vec2 id = floor(g);
+	vec2 j = vec2(h3(vec3(id, 3.0)), h3(vec3(id, 8.0))) * 0.6 + 0.2;
+	c = mix(c, vec3(0.98, 0.95, 0.80), at(0.075 * h3(vec3(id, 5.0)) - length(fract(g) - j), e * 7.0) * step(0.45, h3(vec3(id, 1.0))));
+	c = mix(c, vec3(0.98, 0.93, 0.72), disc(p, vec2(0.68, 0.74), 0.13, e) * (1.0 - disc(p, vec2(0.735, 0.775), 0.115, e)));
+	float m = max(0.52 - abs(p.x - 0.30) * 0.95, 0.40 - abs(p.x - 0.78) * 0.80);
+	c = mix(c, vec3(0.20, 0.20, 0.38), at(m - p.y, e));
+	c = mix(c, vec3(0.88, 0.90, 0.98), at(m - p.y, e) * at(p.y - m + 0.045 + 0.02 * sin(p.x * 70.0), e) * at(p.y - 0.36, e));
+	c = mix(c, vec3(0.08, 0.13, 0.20), at(0.15 + 0.05 * abs(fract(p.x * 9.0) - 0.5) * 2.0 + 0.03 * sin(p.x * 8.0) - p.y, e));
+	return mix(c, vec3(1.0, 0.76, 0.32), at(0.011 - max(abs(p.x - 0.60), abs(p.y - 0.115)), e));
+}
+void fragment() {
+	int k = int(max(floor(t), 0.0));
+	float up = max(fract(max(t, 0.0)) / 0.99, 0.0);
+	vec2 e2 = fwidth(UV);
+	float e = max(max(e2.x, e2.y), 0.004);
+	float n = fb(vec3(UV * 6.0, 4.0));
+	vec2 p = UV + (vec2(n3(vec3(UV * 14.0, 1.0)), n3(vec3(UV * 14.0, 6.0))) - 0.5) * 0.014;   // (a brush's edge)
+	vec3 c = k == 0 || k == 4 ? hills(p, e) : k == 1 ? sea(p, e) : k == 2 ? pot(p, e) : night(p, e);
+	if (k == 4) {                                                                              // (a thumb before the lens)
+		float d = 0.36 - length((p - vec2(0.93, 0.12)) * vec2(0.86, 1.0) - vec2(0.0, 0.10) * (p.x - 0.5));
+		c = mix(c, mix(vec3(0.62, 0.32, 0.25), vec3(0.93, 0.66, 0.54), smoothstep(0.0, 0.22, d)), smoothstep(-0.035, 0.035, d));
+	}
+	c *= 0.93 + 0.14 * n3(vec3(UV.x * 34.0, UV.y * 9.0, 2.0));
+	c *= 1.0 - 0.25 * dot(UV - 0.5, UV - 0.5);
+	float on = smoothstep(0.0, 1.0, clamp(up * 1.45 - n * 0.45, 0.0, 1.0));
+	vec3 blank = vec3(0.33, 0.37, 0.35) * (0.9 + 0.2 * n);
+	c = mix(blank, mix(vec3(dot(c, vec3(0.33))), c, smoothstep(0.2, 1.0, on)), on);
+	ALBEDO = pow(c, vec3(2.2));
+	ROUGHNESS = 0.28;
+	SPECULAR = 0.4;
+}
+"""

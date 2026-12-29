@@ -45,6 +45,7 @@ const Unstick = preload("res://scripts/unstick.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
+const Vortex = preload("res://scripts/vortex.gd")   # (dragged in by a Vacuum Orb: _drag)
 
 const ANGEL_SPEED := 6.0
 const DEMON_SPEED := 6.5
@@ -279,6 +280,7 @@ func set_role(new_role: String) -> void:
 	melee_cd = 0.0
 	clear_dash()
 	_pull_time = 0.0
+	_drag_left = 0.0
 	burning = 0.0
 	scalded = 0.0
 	blinded = 0.0
@@ -832,7 +834,7 @@ func _physics_step(delta: float) -> void:
 		# (let go for a key pressed since we took it over, or because something moved or shoved us)
 		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
 		_hang_fly = _hang_fly or not want_fly
-		if (_hang_walk and input_dir != Vector2.ZERO) or want_jump or _jump_buffer > 0.0 or _pull_time > 0.0 or _shove != null or _rocket_burn > 0.0 \
+		if (_hang_walk and input_dir != Vector2.ZERO) or want_jump or _jump_buffer > 0.0 or _yanked() or _shove != null or _rocket_burn > 0.0 \
 				or not velocity.is_zero_approx() or global_position.distance_to(_hang_at) > 0.01:
 			hanging = false
 		else:
@@ -862,6 +864,7 @@ func _physics_step(delta: float) -> void:
 	elif _shove == null and not _went_through.is_empty() and not _on_a_path():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 
+	var dragged := _drag(delta)
 	# Walking speed is everything except the dash momentum riding on top of it.
 	var current := Vector2(velocity.x, velocity.z) - _momentum
 	_ladder_cool = maxf(_ladder_cool - delta, 0.0)
@@ -944,6 +947,8 @@ func _physics_step(delta: float) -> void:
 			speed *= SNEAK_MULTIPLIER
 		if _tip.going != Vector2.ZERO:   # (going over: not much steering in that)
 			speed *= Tipping.STEER
+		if dragged != Vector3.ZERO:
+			speed *= DRAG_STEER
 		# Accelerate toward the wanted speed instead of snapping to it: gives weight.
 		var target := Vector2(direction.x, direction.z) * speed
 		var rate: float
@@ -987,6 +992,7 @@ func _physics_step(delta: float) -> void:
 	var brush := _push_through(delta)
 	var pushed := velocity
 	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
+	tips += dragged
 	velocity += tips
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
@@ -1017,6 +1023,8 @@ func _physics_step(delta: float) -> void:
 		_slide_on(pushed, rests, delta)   # (however slow: stopped every step, we never get any faster)
 		if Vector2(pushed.x, pushed.z).length() > 0.5:
 			_try_step_up(pushed, delta)
+	elif floored and dragged.length() > 0.5 and _shove == null and is_on_wall():
+		_try_step_up(dragged, delta)   # (a curb holds the real things in an orb no more than this)
 	velocity.x /= brush
 	velocity.z /= brush
 	if hanging:
@@ -1306,6 +1314,34 @@ func _pull_step(delta: float) -> void:
 	velocity = to.normalized() * minf(PULL_SPEED, to.length() / maxf(delta, 0.001))
 
 
+# Caught in a Vacuum Orb (Dec 28). The host says that we are, over and over while it lasts, and the orb on our own screen drags us: all in one go, along
+# the floor, on top of what we do ourselves. (Before, each word of the host's flung us 24 m/s to a spot worked out from where it had last heard of us and
+# stopped us dead, six times an orb: everybody saw a caught demon skip about, and one who ran, on a slow line, jumped back and forth between the two.)
+const DRAG_STEER := 0.5      # of our own speed is left to run against it with (first guess: you get no further than at 130 ms before, and only the rim lets you go)
+const DRAG_LATE := 0.3       # s the host's next word may be late before the orb lets go (first guess)
+var _drag_left := 0.0
+
+
+func drag_in(seconds: float) -> void:
+	if _drag_left <= 0.0:
+		_let_go()
+		_end_shove()
+		clear_dash()
+	_drag_left = seconds + DRAG_LATE
+
+
+func _drag(delta: float) -> Vector3:
+	if _drag_left <= 0.0:
+		return Vector3.ZERO
+	_drag_left -= delta
+	return Vortex.drag_at(get_tree(), global_position) if _pull_time <= 0.0 and _shove == null else Vector3.ZERO   # (kicked, or knocked out of it like a real one)
+
+
+# Something else moves us: an orb, a kick.
+func _yanked() -> bool:
+	return _pull_time > 0.0 or _drag_left > 0.0
+
+
 # Called when the host (or practice game) yanks us somewhere.
 # ---- Props that roll, tumble and get knocked over (Ted, Nov 27) ----
 # As a prop, moving about without Shift or Ctrl: round things roll the way you go, riding up and down over their own lumps;
@@ -1356,7 +1392,7 @@ func _kept_upright() -> bool:
 
 # Does it rock, go over, or slide off what it stands on (tipping.gd)? Not while something else has it, nor with Ctrl held.
 func _tip_step(delta: float) -> void:
-	if _prop_visual() == null or _shove != null or hanging or flying or sneaking or _fit_on or _tip_left > 0.0 or _pull_time > 0.0 or not _ladder.is_empty() \
+	if _prop_visual() == null or _shove != null or hanging or flying or sneaking or _fit_on or _tip_left > 0.0 or _yanked() or not _ladder.is_empty() \
 			or _rocket_burn > 0.0 or _wet > _form_height * 0.5:
 		_tip.forget()
 		return
@@ -1374,6 +1410,8 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 	var v := _prop_visual()
 	var moved := global_position - _last_pose_pos - _ride_step
 	_last_pose_pos = global_position
+	if _drag_left > 0.0 and _move_dir == Vector2.ZERO:
+		moved = Vector3(0.0, moved.y, 0.0)   # (an orb drags the real ones along as they stand: nothing rolls)
 	if v == null:
 		_tumble = Basis()
 		_tip_left = 0.0
@@ -2132,7 +2170,7 @@ func is_climbing() -> bool:
 
 
 func _may_climb() -> bool:
-	return (role == "angel" or possessed_type == "") and not flying and not frozen and _pull_time <= 0.0 \
+	return (role == "angel" or possessed_type == "") and not flying and not frozen and not _yanked() \
 			and _dash_time <= 0.0 and _mantle_time <= 0.0 and not _stomping
 
 
@@ -2331,7 +2369,7 @@ func _step_off_top(g: Dictionary) -> bool:
 # ---- Doors (Ted, Dec 6 note 9) ----
 # E works the door you're aiming at, or else the nearest one in reach. A disguised demon whose prop has an E action
 # of its own only works a door it aims at (otherwise E is the prop's). Offline it just swings; online the host says.
-var door_hint := ""          # for the HUD: "open" / "shut" (what E would do to the door in reach) / ""
+var door_hint := ""          # for the HUD: "open the door" (what E would do to the one in reach) / ""
 var _door_hint_left := 0.0
 
 
@@ -2367,7 +2405,7 @@ func _door_hint() -> String:
 	var door := _door_target()
 	if door == null:
 		return ""
-	return "shut" if door.open else "open"
+	return door.hint()
 
 
 # A bouncy flung us upward. (Returns whether it took: frozen players don't bounce.)
@@ -2851,7 +2889,7 @@ func _ride_along() -> void:
 			_mantle_from += by
 	elif _shove != null:   # (what we go with is taken along, and we with it: shoved.gd, went_along)
 		_ride_seat = {}
-	elif _pull_time <= 0.0:   # (pulled somewhere, the goods beside us don't go by the belt either: vortex.gd)
+	elif not _yanked():   # (pulled somewhere, the goods beside us don't go by the belt either: vortex.gd)
 		_ride_path(on, host_t)
 	if _slid_off != null:
 		_off_its_rail(host_t - path_t)
@@ -2922,7 +2960,7 @@ var _slid_off: Node3D = null
 
 func _off_its_rail(delta: float) -> void:
 	var r := _slid_off
-	if not is_instance_valid(r) or possessed_type != "" or _own_way() or _mantle_time > 0.0 or _pull_time > 0.0 \
+	if not is_instance_valid(r) or possessed_type != "" or _own_way() or _mantle_time > 0.0 or _yanked() \
 			or not is_on_floor() or r.part_at(global_position, path_t) < -1 and r.to_edge(global_position) < -Bodies.solid(role)[0].radius - 0.05 \
 			or r.part_at(global_position, path_t) > -2 and ride_held <= HELD_ON:
 		_slid_off = null
@@ -3037,7 +3075,7 @@ func _ride_check() -> void:
 
 # Do we stand, as a thing and without moving ourselves, on goods that ride?
 func _on_goods_as_one(on: Array) -> bool:
-	return on.size() > 2 and is_instance_valid(on[0]) and possessed_type != "" and _shove == null and _pull_time <= 0.0 and not PropLib.is_fixed(possessed_type) and not _own_way()
+	return on.size() > 2 and is_instance_valid(on[0]) and possessed_type != "" and _shove == null and not _yanked() and not PropLib.is_fixed(possessed_type) and not _own_way()
 
 
 func _ride_at(from: Vector3, down: float) -> Array:

@@ -1,6 +1,8 @@
 # Twin serpents: two emerald snakes with black-edged gold bands, coiled once on the head and rising out of it in an S to face
 # each other at the top. Keeled scales with a sheen, pale gold plates down the belly, slit gold eyes under a hard brow, fangs.
-# Their necks sway a little, and now and then a forked tongue slides out and back. The coil lies on whatever head it's given.
+# The coil lies on whatever head it's given. They are alive, all of it worked out from TIME in the shader (ACT, a play of 24 s):
+# they look about, slide up out of their coils and back, peek down at who wears them, and then one notices the other: a sniff,
+# a fright, a staring match with rattling tails, a boop on the nose, a moment brow to brow, and both look away as if nothing was.
 extends RefCounted
 
 const C = preload("res://scripts/tall/crowns/crown_kit.gd")
@@ -33,6 +35,9 @@ const LONG := 0.057
 const OPEN := 0.42             # the jaw, radians
 const WIDE := [[0.0, 0.0122], [0.14, 0.0146], [0.32, 0.0214], [0.44, 0.0218], [0.6, 0.0178], [0.78, 0.013], [0.92, 0.0097], [0.98, 0.0067], [1.0, 0.003]]
 const TOP := [[0.0, 0.012], [0.18, 0.013], [0.38, 0.0149], [0.54, 0.0144], [0.68, 0.0111], [0.84, 0.0079], [0.95, 0.0056], [1.0, 0.0018]]
+# where the raised neck bends (points of RISE), and there from which point of the whole snake to which it takes up the turn
+static var JOINTS := PackedVector4Array([Vector4(-0.012, 0.027, 0.032, 11.0), Vector4(0.05, 0.116, 0.0, 13.2), Vector4(0.04, 0.183, 0.0, 15.2),
+		Vector4(0.051, 0.243, 0.0, 17.2), Vector4(0.0545, 0.281, 0.004, 19.0)])
 const UNDER := [[0.0, 0.012], [0.12, 0.0118], [0.26, 0.0099], [0.36, 0.0044], [0.46, 0.0018], [1.0, 0.0014]]
 
 static var _cache := {}
@@ -41,16 +46,25 @@ static var _cache := {}
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var n := Node3D.new()
 	n.name = "SerpentHorns"
+	n.set_meta("card_time", 17.0)      # (brow to brow)
 	var look := LOOK.normalized()
 	var left := Vector3.UP.cross(look).normalized()
 	var mat: ShaderMaterial = C.mat("serpent", SHADER, {"green": "#0a8a42", "deep": "#03361b", "lime": "#3fbf55", "gold": "#f2a81f", "belly": "#ead7a2", "ink": "#0a0d0b", "flesh": "#c65a62",
-			"red": "#d3202c", "bone": "#f6eed8", "h0": HEAD, "hd": look, "hs": left, "hu": look.cross(left).normalized(), "long_": LONG}, "diffuse_burley, cull_disabled")
+			"red": "#d3202c", "bone": "#f6eed8", "h0": HEAD, "hd": look, "hs": left, "hu": look.cross(left).normalized(), "long_": LONG,
+			"joints": JOINTS, "meet": _meet(hull)}, "diffuse_burley, cull_disabled")
 	for side: float in [1.0, -1.0]:
 		var mi: MeshInstance3D = C.put(n, "HornL" if side > 0.0 else "HornR", _snake(side, _coil(hull, side)), mat)
 		mi.position = C.root(hull, DIR, side, 0.0)
 		mi.scale = Vector3.ONE * C.head(hull)["k"] * C.HORNS
-		mi.extra_cull_margin = 0.03
+		mi.extra_cull_margin = 0.12      # (as far as a neck leans out)
 	return n
+
+
+# How far each has to lean in on this head for their noses to touch (a horn's own measures).
+static func _meet(hull: PackedVector3Array) -> float:
+	var u: float = C.head(hull)["k"] * C.HORNS
+	var apart := (C.root(hull, DIR, 1.0, 0.0).x - C.root(hull, DIR, -1.0, 0.0).x) / u * 0.5
+	return snappedf(clampf(apart + HEAD.x + LOOK.normalized().x * LONG, 0.0, 0.07), 0.002)
 
 
 # Where the head's surface lies under the coil, on this head: its points, and which way is out there (a horn's own measures,
@@ -115,14 +129,13 @@ static func _snake(side: float, coil: Array) -> ArrayMesh:
 		var up: Vector3 = back[i]
 		up = (up - t * up.dot(t)).normalized()
 		var sd := t.cross(up) * side
-		var free := smoothstep(COIL.size() + 0.5, pts.size() - 1.0, float(i) / RINGS * (pts.size() - 1))
 		var ring := []
 		for j in SIDES:
 			# from the middle of the belly round; flat below, a little keeled along the back
 			var a := TAU * j / SIDES
 			ring.append((path[i] as Vector3) + (up * -cos(a) * (0.9 if cos(a) > 0.0 else 1.04) + sd * sin(a)) * r)
 		rings.append(ring)
-		u2.append(Vector2(rows, free))
+		u2.append(Vector2(rows, float(i) / RINGS * (pts.size() - 1)))      # (scales passed since the tail, which point of the snake)
 	b.group()
 	b.paint(Color(ph, 0, 0), 0.0)
 	b.tube(rings, true, u2, true)
@@ -141,7 +154,7 @@ static func _head(b, side: float, ph: float) -> void:
 		return Vector3(p.x * side, p.y, p.z)
 	var one := func(from: int) -> void:
 		for i in range(from, b.v.size()):
-			b.uv2[i] = Vector2(b.uv[i].y, 1.0)
+			b.uv2[i] = Vector2(b.uv[i].y, 21.0)
 	# skull and upper jaw: a wedge, a hard brow over each eye, hollow cheeks before it
 	var rings := []
 	for i in 19:
@@ -197,8 +210,8 @@ static func _head(b, side: float, ph: float) -> void:
 		b.paint(Color(ph, 0, 0), 4.0)
 		b.round_tube([at.call(0.84, sg * 0.0072, -0.0004), at.call(0.85, sg * 0.0074, -0.0052), at.call(0.825, sg * 0.0072, -0.0108)], look, 6, func(t: float) -> float: return 0.0019 * pow(1.0 - t, 0.7) + 0.0002)
 		one.call(from)
-	# the tongue, forked: drawn sliding along `look` (color.gb)
-	var slide := Color(ph, look.x * side * 0.5 + 0.5, look.z * 0.5 + 0.5)
+	# the tongue, forked: drawn in by the shader
+	var slide := Color(ph, 0, 0)
 	var root: Vector3 = at.call(0.3, 0.0, -0.0036)
 	var fork: Vector3 = at.call(1.12, 0.0, -0.0062)
 	from = b.v.size()
@@ -216,24 +229,125 @@ static func _head(b, side: float, ph: float) -> void:
 
 const SHADER := """
 uniform vec3 green; uniform vec3 deep; uniform vec3 lime; uniform vec3 gold; uniform vec3 belly; uniform vec3 ink; uniform vec3 flesh; uniform vec3 red; uniform vec3 bone;
-uniform vec3 h0; uniform vec3 hd; uniform vec3 hs; uniform vec3 hu; uniform float long_;
+uniform vec3 h0; uniform vec3 hd; uniform vec3 hs; uniform vec3 hu; uniform float long_; uniform vec4 joints[5]; uniform float meet;
 varying vec3 on;
+varying vec3 mood;      // how far the body has slid out of its coil (rows of scales), how wide its pupils are, how alarmed it is
+// up from 0 at a to 1 at b, held till c, back to 0 at d
+float beat(float t, float a, float b, float c, float d) { return smoothstep(a, b, t) * (1.0 - smoothstep(c, d, t)); }
+// a flick of the tongue, begun at a
+float lick(float t, float a) { return beat(t, a, a + 0.1, a + 0.75, a + 0.95); }
+// v and n turned about p: nodding (z), tilting (x), then round the upright (y)
+void bend(inout vec3 v, inout vec3 n, vec3 p, vec3 a) {
+	vec3 c = cos(a);
+	vec3 s = sin(a);
+	mat3 m = mat3(vec3(c.y, 0.0, -s.y), vec3(0.0, 1.0, 0.0), vec3(s.y, 0.0, c.y)) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c.x, s.x), vec3(0.0, -s.x, c.x))
+			* mat3(vec3(c.z, s.z, 0.0), vec3(-s.z, c.z, 0.0), vec3(0.0, 0.0, 1.0));
+	v = m * (v - p) + p;
+	n = m * n;
+}
 void vertex() {
 	rp = CUSTOM0.xyz;
 	pt = CUSTOM0.w;
 	vc = COLOR.rgb;
 	on = NORMAL;
-	// the raised neck sways, more toward the head
-	float g = UV2.y;
 	float sd = vc.r < 0.25 ? 1.0 : -1.0;
-	VERTEX += g * vec3(0.0034 * sd * sin(TIME * 0.6 + vc.r * 5.0), 0.0016 * sin(TIME * 0.45 + vc.r * 9.0), 0.007 * sin(TIME * 0.41 + 0.6 + vc.r * 6.0));
-	if (pt > 4.5) {
-		// the tongue: in most of the time, then out for a few seconds, its tips stirring
-		float out_ = smoothstep(0.35, 0.92, sin(TIME * 0.52 + 1.25 - vc.r * 2.6));
-		vec3 d = vec3(vc.g * 2.0 - 1.0, hd.y, vc.b * 2.0 - 1.0);
-		VERTEX -= d * long_ * 0.4 * (1.0 - out_);
-		VERTEX.y += (pt > 5.2 ? 0.0004 + 0.0016 * UV2.x : 0.0004 * UV2.x) * sin(TIME * 2.1 + vc.r * 4.0) * out_;
+	bool left = sd > 0.0;
+	float s = UV2.y;          // which point of the snake: 0 its tail, 11 where it leaves the head, 21 its head
+	// ACT. Both are worked out as if they were the left one: the other is toward -x, the face toward +z.
+	float t = mod(TIME, 24.0);
+	float slow = TIME * TAU / 24.0;
+	float fright = beat(t, 8.5, 8.72, 9.7, 11.0);          // the one is sniffed at, whips round, and both rear back
+	float stare = beat(t, 10.0, 10.6, 12.6, 13.3);         // swaying before each other, tails rattling
+	float boop = beat(t, 13.4, 14.25, 14.38, 14.62);
+	float fond = beat(t, 15.7, 16.6, 17.6, 18.0);          // brow to brow
+	float away = beat(t, 18.0, 18.35, 20.6, 22.4);         // nothing happened
+	float sniff = 0.0;
+	float peek = 0.0;
+	float yawn = 0.0;
+	float turn_ = 1.1;        // where the head looks: 0 at the other, 1.2 ahead, 2.1 away
+	float tongue;
+	float high = beat(t, 8.5, 8.8, 12.7, 13.8);            // how far it has slid up out of its coil
+	if (left) {
+		sniff = beat(t, 6.9, 8.0, 8.42, 8.6);
+		yawn = beat(t, 21.2, 22.0, 22.7, 23.3);
+		turn_ = mix(turn_, 2.05, smoothstep(1.9, 2.3, t));
+		turn_ = mix(turn_, 0.75, smoothstep(4.3, 4.8, t));
+		turn_ = mix(turn_, 0.0, smoothstep(6.2, 6.6, t));
+		high += 0.8 * beat(t, 1.6, 3.0, 4.4, 6.0) - 0.7 * sniff;
+		tongue = lick(t, 2.9) + lick(t, 5.2) + lick(t, 7.6) + lick(t, 12.0) + lick(t, 14.9) + lick(t, 19.3);
+	} else {
+		peek = beat(t, 2.2, 3.3, 5.0, 5.9);
+		turn_ = mix(turn_, 1.35, smoothstep(2.0, 2.8, t));
+		turn_ = mix(turn_, 2.15, smoothstep(5.9, 6.3, t));
+		turn_ = mix(turn_, 0.0, smoothstep(8.48, 8.66, t));
+		high += -0.5 * peek + 0.5 * beat(t, 6.0, 7.0, 8.0, 8.5);
+		tongue = lick(t, 1.0) + lick(t, 4.0) + lick(t, 7.0) + lick(t, 11.3) + lick(t, 15.1) + lick(t, 20.4);
 	}
+	turn_ = mix(turn_, left ? 2.1 : 1.95, smoothstep(17.9, 18.25, t));
+	turn_ = mix(turn_, 1.1, smoothstep(20.8, left ? 21.6 : 22.4, t));
+	high -= 0.6 * away + 0.25 * fond;
+	float hiss = left ? beat(t, 8.72, 8.85, 9.4, 9.9) : beat(t, 8.52, 8.66, 9.7, 10.2);
+	float jaw = clamp(0.13 + 0.62 * hiss + 0.8 * yawn + 0.05 * tongue, 0.0, 0.95);
+	float meet_ = meet / 0.2085;      // (leaning in by so much, their noses touch)
+	float lean = 0.02 * sin(slow * 5.0 + vc.r * 5.0) + (meet_ + 0.1) * sniff - 0.27 * fright + meet_ * boop - 0.1 * beat(t, 14.42, 14.62, 14.9, 15.6) + (meet_ + 0.1) * fond - 0.1 * away - 0.07 * stare;
+	lean += 0.13 * stare * sd * sin(TAU * t / 1.3);
+	float ahead = 0.03 * sin(slow * 4.0 + 0.6 + vc.r * 6.0) + 0.5 * peek + 0.06 * stare * sin(TAU * t / 2.6);
+	float nod = 0.08 * sin(slow * 7.0 + vc.r * 9.0) + 0.8 * lean - 0.55 * peek - 0.45 * fond + 0.16 * fright + 0.3 * yawn + 0.22 * away
+			+ (left ? 0.3 * beat(t, 2.0, 2.6, 3.9, 4.5) : 0.0);
+	float tilt = 0.4 * beat(t, 14.7, 15.0, 15.5, 16.0) * sd + 0.2 * stare * sd * sin(TAU * t / 1.3 + 0.6);
+	mood = vec3(8.0 * high * (1.0 - smoothstep(10.5, 20.5, s)), mix(0.17, 0.52, max(max(stare, boop), max(fond, sniff))), max(fright, stare));
+
+	vec3 v = vec3(VERTEX.x * sd, VERTEX.yz);
+	vec3 n = vec3(NORMAL.x * sd, NORMAL.yz);
+	vec3 q = v - h0;
+	if (pt > 1.5 && pt < 2.5 || pt > 3.9 && pt < 4.5) {
+		// the lower jaw on its hinge; the fangs fold back against the roof as it shuts
+		bool fang = pt > 3.0;
+		float a = fang ? -1.25 * (1.0 - smoothstep(0.1, 0.42, jaw)) : 0.42 - jaw;
+		vec2 hinge = fang ? vec2(0.84 * long_, -0.0004) : vec2(0.26 * long_, -0.0008);
+		vec2 o = vec2(dot(q, hd), dot(q, hu)) - hinge;
+		vec2 m = vec2(dot(n, hd), dot(n, hu));
+		vec2 to = vec2(o.x * cos(a) - o.y * sin(a), o.x * sin(a) + o.y * cos(a)) - o;
+		v += hd * to.x + hu * to.y;
+		n += hd * (m.x * cos(a) - m.y * sin(a) - m.x) + hu * (m.x * sin(a) + m.y * cos(a) - m.y);
+	}
+	if (pt > 4.7) {
+		// the tongue: in, or out and fluttering
+		float far = clamp(dot(q, hd) / long_ - 0.3, 0.0, 1.0);
+		v += hd * long_ * mix(-0.42, 0.34, tongue) - hu * long_ * 0.12 * tongue * far * far;
+		v += hu * 0.0075 * far * far * sin(TIME * TAU * 5.0) * tongue;
+	}
+	// the coil breathes, and swells where the body slides through it
+	float coil = 1.0 - smoothstep(9.0, 12.0, s);
+	v += n * coil * smoothstep(0.0, 3.0, s) * (0.0007 * sin(slow * 6.0 - s * 0.8) + 0.0009 * high * sin(s * 2.2 - TIME * 3.0));
+	// the tail's tip curls and, when they are roused, rattles
+	float tip = 1.0 - clamp(s / 3.2, 0.0, 1.0);
+	tip *= tip;
+	v += tip * vec3(0.012 * sin(slow * 9.0 + vc.r * 7.0) + 0.006 * mood.z * sin(TIME * TAU * 8.0), 0.012 + 0.01 * sin(slow * 7.0 + vc.r * 4.0) + 0.012 * mood.z, 0.0);
+	// the neck, joint by joint from the head down: every bend carries what is above it
+	float bow = -0.3 * high;
+	for (int j = 4; j >= 0; j--) {
+		float w = smoothstep(joints[j].w, joints[j].w + 2.0, s);
+		if (w <= 0.0) {
+			continue;
+		}
+		vec3 a = vec3(0.0, 0.0, 0.035 * sin(slow * 8.0 - float(j) * 1.1 + vc.r * 8.0));
+		if (j == 4) {
+			a += vec3(tilt - 0.6 * ahead, 0.5 * turn_, -nod);
+		} else if (j == 3) {
+			a += vec3(-0.2 * ahead, 0.3 * turn_, 1.2 * bow);
+		} else if (j == 2) {
+			a += vec3(0.4 * ahead, 0.2 * turn_, -2.0 * bow + 0.2 * lean);
+		} else if (j == 1) {
+			a += vec3(0.4 * ahead, 0.0, 2.0 * bow + 0.3 * lean);
+		} else {
+			a += vec3(0.35 * ahead, 0.0, -bow + 0.5 * lean);
+		}
+		bend(v, n, joints[j].xyz, a * w);
+	}
+	v.y += 0.02 * high * smoothstep(11.0, 21.0, s);
+	VERTEX = vec3(v.x * sd, v.yz);
+	NORMAL = normalize(vec3(n.x * sd, n.yz));
 }
 // scales laid like tiles on their points: xy which scale, z how far up its own slope (0 tucked in .. 1 its free point), w its edge
 vec4 scales(vec2 p) {
@@ -254,7 +368,7 @@ void fragment() {
 	vec3 l = vec3(dot(q, hs), dot(q, hu), dot(q, hd) / long_);      // on the head: to its left, up, neck to nose
 	float mott = n3(rp * 60.0);
 	if (pt < 0.5) {
-		float row = UV2.x;
+		float row = UV2.x - mood.x;
 		float around = abs(fract(UV.x + 0.5) - 0.5) * 2.0;             // 0 the belly .. 1 the back
 		float near = clamp(1.5 - fwidth(row) * 2.4, 0.0, 1.0);
 		vec4 s = scales(vec2(UV.x * 24.0, row));
@@ -337,7 +451,7 @@ void fragment() {
 		float d = length(e) + (dot(n, f) < 0.0 ? 2.0 : 0.0);
 		c = mix(vec3(1.0, 0.86, 0.25), vec3(0.93, 0.45, 0.05), smoothstep(0.2, 0.8, d + 0.12 * sin(atan(e.y, e.x) * 24.0)));
 		c = mix(c, ink, smoothstep(0.76, 0.86, d));
-		c = mix(c, ink * 0.4, smoothstep(0.03, -0.03, abs(e.x) - 0.19 * (1.0 - pow(min(abs(e.y) / 0.8, 1.0), 2.0))) * step(d, 0.9));
+		c = mix(c, ink * 0.4, smoothstep(0.03, -0.03, abs(e.x) - mood.y * (1.0 - pow(min(abs(e.y) / 0.8, 1.0), 2.0))) * step(d, 0.9));
 		glow = 0.55;
 		ROUGHNESS = 0.05;
 		vec3 rr = mirror(INV_VIEW_MATRIX, VIEW, NORMAL);

@@ -768,7 +768,7 @@ func _junk() -> void:
 	p("sport_tricycle", 13.0, 12.6, 30)
 	p("furniture/armchair", 20.4, 22.0, 200)
 	p("tv_flat_stand", 19.4, 24.3, 10)
-	p("restaurant/fridge_A", 29.3, 24.3, 270)
+	p("restaurant/fridge_A", 29.7, 24.3, 270)
 	p("tool_sawhorse", 21.6, 15.6, 30)
 	p("tool_sawhorse", 23.0, 16.2, 40)
 	p("tool_box", 22.0, 17.4, 70)

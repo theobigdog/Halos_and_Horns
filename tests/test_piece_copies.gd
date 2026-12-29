@@ -111,8 +111,8 @@ const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "
 	"neutralize_fx.gd", "prop_animator.gd", "rides.gd", "sandcastle.gd", "set_auras.gd", "shrine.gd", "tall/basics/motes.gd", "tall/drip_fx.gd", "tall/frost_trail.gd",
 	"tall/plague_doctor_censer.gd", "tall/rainbow_trail.gd", "transform_fx.gd", "vortex.gd"]
 # (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself; the piano awning's notes, which only sound
-# with a window; a note for the tests on a row of one piece, on its node, which nobody keeps)
-const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd"]
+# with a window; a note for the tests on a row of one piece, on its node, which nobody keeps; the loading screen's little pitchforks)
+const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd", "title_art.gd"]
 # (looked at: the pupils' sounds and the piano awning's; reading files ahead, which only a game with a window does)
 const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd"]
 var _found := []
@@ -355,6 +355,8 @@ func _turns() -> void:
 func _alive(pid: int) -> bool:
 	var said := []
 	if OS.get_name() == "Windows":
-		OS.execute("tasklist", ["/NH", "/FI", "PID eq %d" % pid], said)
-		return str(said).contains(str(pid))
+		if OS.execute("tasklist", ["/NH", "/FI", "PID eq %d" % pid], said, true) == 0 and not str(said).contains("ERROR"):
+			return str(said).contains(str(pid))
+		# (over SSH without admin rights tasklist says "Access denied", and every process looked dead)
+		return OS.execute("powershell", ["-NoProfile", "-Command", "if (Get-Process -Id %d -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" % pid], said) == 0
 	return OS.execute("kill", ["-0", str(pid)], said) == 0

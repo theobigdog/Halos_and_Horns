@@ -11,7 +11,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Skills = preload("res://scripts/skills.gd")
 
-const TYPES := ["crate", "restaurant/oven", "restaurant/fridge_A", "furniture/bed_double_A", "furniture/couch", "books", "barrel", "lamp", "pumpkin"]
+const TYPES := ["crate", "restaurant/oven", "restaurant/fridge_A", "furniture/bed_double_A", "furniture/couch", "books", "barrel", "lamp", "pumpkin", "rowboat_red"]
 const PUSHES := [5.2, 8.3]      # (a jog and a sprint into it: 0.8 of the speed)
 
 var main: Node

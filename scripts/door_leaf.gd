@@ -60,6 +60,19 @@ func set_open(o: bool, snap := false) -> void:
 	_harden(snap)
 
 
+# (what an umbrella to stand on has otherwise: parasol_fold.gd)
+func swing() -> float:
+	return SWING
+
+
+func reach() -> float:
+	return REACH
+
+
+func hint() -> String:   # what E would do to it, for the HUD
+	return "shut the door" if open else "open the door"
+
+
 func is_moving() -> bool:
 	return not is_equal_approx(_t, 1.0 if open else 0.0)
 
@@ -77,7 +90,7 @@ func _physics_process(delta: float) -> void:
 	if not _was_moving:
 		_play(true)
 	_was_moving = true
-	_t = move_toward(_t, want, delta / SWING)
+	_t = move_toward(_t, want, delta / swing())
 	_pose(_t)
 	if is_equal_approx(_t, 0.0):
 		_play(false)   # (shut: the thud)
@@ -383,18 +396,18 @@ static func pick(tree: SceneTree, chest: Vector3, aim_point = null, aim_collider
 		var n: Node = aim_collider
 		while n != null:
 			if n.is_in_group("door"):
-				return n if (n.middle() as Vector3).distance_to(chest) <= REACH + 0.8 else null
+				return n if (n.middle() as Vector3).distance_to(chest) <= n.reach() + 0.8 else null
 			n = n.get_parent()
 	var best: Node = null
 	var bd := INF
 	for d in all(tree):
 		var mid: Vector3 = d.middle()
 		var dist := mid.distance_to(chest)
-		if dist > REACH + 0.8 or d.walled_up():
+		if dist > d.reach() + 0.8 or d.walled_up():
 			continue
-		if aim_point is Vector3 and (aim_point as Vector3).distance_to(mid) < 1.3 and dist <= REACH + 0.8:
+		if aim_point is Vector3 and (aim_point as Vector3).distance_to(mid) < 1.3:
 			return d
-		if not only_aimed and dist <= REACH and dist < bd:
+		if not only_aimed and dist <= d.reach() and dist < bd:
 			bd = dist
 			best = d
 	return best

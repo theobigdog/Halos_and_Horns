@@ -78,7 +78,9 @@ func _run() -> void:
 
 	var hits := [0]
 	player.hit_confirmed.connect(func(): hits[0] += 1)
+	var needed := 0   # (as many as their health takes)
 	for bot in get_nodes_in_group("demon").duplicate():
+		needed += ceili(bot.health / float(load("res://scripts/skills.gd").BLESSING_DAMAGE))
 		var lined_up: bool = await aim_at(player, bot, 0.3)
 		check(lined_up, "found a clear shot at a %s demon" % bot.prop_type)
 		var shots := 0
@@ -95,7 +97,7 @@ func _run() -> void:
 	check(main.bots_left == 0, "no demons left")
 	check(main.state == main.State.ENDED, "round ends when every demon is caught")
 	check(main.center_label.text.begins_with("All demons caught"), "win message shown")
-	check(hits[0] == 12, "every catching hit confirmed back to the angel (got %d)" % hits[0])
+	check(needed > 0 and hits[0] == needed, "every catching hit confirmed back to the angel (got %d of %d)" % [hits[0], needed])
 
 	# ---- View toggle ----
 	check(player.spring.spring_length == 0.0, "angel starts in first person")
@@ -250,6 +252,13 @@ func _run() -> void:
 	await frames(60)
 
 	# ---- Props roll, tumble, go over and right themselves (Ted, Nov 27) ----
+	# (nothing stands in its way: where a seeded round puts its props changes whenever some are added to the game, and a table that had gone over a
+	# spatula there was rocking yet when it was looked at. Dec 28)
+	var in_the_way := {}
+	for thing: Node in get_nodes_in_group("prop"):
+		if thing is CollisionObject3D and absf((thing as Node3D).global_position.z - 20.0) < 4.0:
+			in_the_way[thing] = (thing as CollisionObject3D).collision_layer
+			(thing as CollisionObject3D).collision_layer = 0
 	player.global_position = Vector3(0, 0.1, 20)
 	player.force_possess("apple")
 	await frames(3)
@@ -282,6 +291,9 @@ func _run() -> void:
 	# ---- Jumping ----
 	player.global_position = Vector3(0, 0.05, 20)
 	player.velocity = Vector3.ZERO
+	for thing in in_the_way:
+		if is_instance_valid(thing):
+			thing.collision_layer = in_the_way[thing]
 	await frames(10)
 	var ground_y: float = player.global_position.y
 	player.test_input = {"jump": true}

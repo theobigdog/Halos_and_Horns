@@ -422,7 +422,7 @@ func _still_makes_none() -> void:
 
 # Shoved the same way through the same water.
 func _alike() -> void:
-	for t: String in ["crate", "barrel", "books", "pumpkin", "restaurant/oven", "furniture/couch", "lamp"]:
+	for t: String in ["crate", "barrel", "books", "pumpkin", "restaurant/oven", "furniture/couch", "lamp", "rowboat_red"]:
 		for v: float in [5.2, 8.3]:
 			for deep: float in ([0.4] if t != "crate" else [0.06, 0.4, 1.2]):
 				var key := {"wade": true}

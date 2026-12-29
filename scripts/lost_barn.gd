@@ -45,8 +45,8 @@ const POST := 0.035                      # ...and how far its posts stand out of
 const HATCH := Vector2(1.1, 1.4)         # both teams, crouching (museum_room.gd's)
 const VENT := Vector2(0.55, 0.85)        # demons only
 const LANE := 1.5                        # the baggage hatches: each this far from the gate's middle
-const LANE_W := 1.6
-const LANE_TOP := 1.95
+const LANE_W := 2.4                      # (whoever rides out at the rail fits as well, upright: an angel is 0.7 x 1.7 m, the belt 0.6 high)
+const LANE_TOP := 2.75
 
 
 # (at the posts' line there are two roofs, one over the other: `aisle` asks for the lower one)
@@ -626,10 +626,10 @@ static func beltgate(k: Dictionary, w: float, h: float) -> void:
 			var at := xf * Vector3(0, LANE_TOP + 0.36, HT)
 			F.board(FK.s(k, "lf_lacquer"), at + xf.basis.z * 0.02, Vector3(1.34, 0.34, 0.036), Color(0.12, 0.3, 0.27, 1.0), 0, 0.008, 0.0, xf.basis)
 			W.word(FK.s(k, "lf_lacquer"), "BAGGAGE", Transform3D(xf.basis, at), Vector3(0, 0, 0.0395), 0.17, LIME, 1.12)
-		for i in 7:   # the strips hang a little askew
-			var sx := x + (i - 3) * (LANE_W - 0.06) / 7.0
+		for i in 11:   # the strips hang a little askew
+			var sx := x + (i - 5) * (LANE_W - 0.06) / 11.0
 			var lean := 0.05 * sin(i * 2.7 + x)
-			F.board(FK.s(k, "lf_lacquer"), Vector3(sx, LANE_TOP - 0.36 + 0.02 * sin(i * 4.1), lean * 0.36), Vector3(0.2, 0.7, 0.012), Color(0.1, 0.1, 0.105, 1.0), 1, 0.003, 0.0, Basis(Vector3.RIGHT, -lean))
+			F.board(FK.s(k, "lf_lacquer"), Vector3(sx, LANE_TOP - 0.21 + 0.02 * sin(i * 4.1), lean * 0.21), Vector3(0.2, 0.4, 0.012), Color(0.1, 0.1, 0.105, 1.0), 1, 0.003, 0.0, Basis(Vector3.RIGHT, -lean))
 
 
 static func wall_solids(w: float, h: float, what: String) -> Array:

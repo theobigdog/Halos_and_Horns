@@ -1,4 +1,4 @@
-# The coffee shop's, the market's and the carnival's things you can be (coffee_props_kit.gd and its SETS), Dec 27: sizes, budgets,
+# The coffee shop's, the market's, the carnival's things you can be and the cameras (coffee_props_kit.gd and its SETS), Dec 27: sizes, budgets,
 # palette and pictures; every one moves on E and ends exactly as built (or stays as it was left); its sounds are there. Headless:
 #   godot --headless --fixed-fps 60 -s res://tests/test_shop_props.gd
 extends SceneTree
@@ -28,6 +28,9 @@ func _initialize() -> void:
 func _run() -> void:
 	for set: String in Kit.SETS:
 		var g: GDScript = Kit.SETS[set]
+		if not SHOP.has(set):   # (Dec 28: the cameras, three in Decorations: tests/test_camera.gd; all that follows is asked of them as well)
+			check(g.SPECS.keys().all(func(id: String) -> bool: return id.begins_with(set)), "%s: %d props" % [set, g.SPECS.size()])
+			continue
 		check(g.SPECS.size() >= 8 and g.SPECS.keys().all(func(id: String) -> bool: return id.begins_with(set)), "%s: %d props" % [SHOP[set], g.SPECS.size()])
 		check(Cats.ORDER.has(SHOP[set]), "...a section of their own in Creative")
 	for id: String in Kit.ids():
@@ -71,7 +74,7 @@ func _one(id: String) -> void:
 	var mid := box.get_center()
 	check(Vector2(mid.x, mid.z).length() < (0.03 if round else 0.006), "...in the middle")
 	var set := id.left(id.find("_") + 1)
-	check(Cats.cats(id) == Kit.SPECS[id][2] and SHOP[set] in Cats.cats(id) and Cats.cats(id).all(func(c: String) -> bool: return Cats.ORDER.has(c)) and PropLib.in_palette(id), "...in the palette: %s" % ", ".join(Cats.cats(id)))
+	check(Cats.cats(id) == Kit.SPECS[id][2] and (SHOP[set] in Cats.cats(id) if SHOP.has(set) else true) and Cats.cats(id).all(func(c: String) -> bool: return Cats.ORDER.has(c)) and PropLib.in_palette(id), "...in the palette: %s" % ", ".join(Cats.cats(id)))
 	check(PropLib.TYPES[id]["label"] == Kit.SPECS[id][0] and Kit.ids().filter(func(o: String) -> bool: return Kit.SPECS[o][0] == Kit.SPECS[id][0]).size() == 1, "...called \"%s\"" % Kit.SPECS[id][0])
 	check(ResourceLoader.exists("res://assets/thumbs/prop_%s.png" % id), "...with a picture")
 	check(PropAnims.can_animate(id) and PropAnims.verb(id) != "", "...E: %s" % PropAnims.verb(id))

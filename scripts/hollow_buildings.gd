@@ -295,6 +295,7 @@ const KINDS := {
 	"wd_wall": "Wall facing (kitchen, dining room, freezer, storeroom)", "wd_opening": "Doorway or low hatch in a wall facing",
 	"wd_ceiling": "Ceiling (kitchen, dining room, freezer, storeroom)", "wd_oven": "Great oven (run through)",
 	"wd_range": "Great range under a copper hood", "wd_rack": "Storage rack", "wd_sign": "Restaurant sign", "wd_stage": "Small stage with a curtain",
+	"wd_train": "Little train on its track, the Hot Line (nobody can be it)",   # (Dec 28: well_done_train.gd)
 	# (Dec 25: courts for net games, net_courts.gd; what lies about on them, net_gear.gd; labels as in their KINDS)
 	"tennis_court": "Tennis court", "tennis_net": "Tennis net (on its own feet)", "badminton_court": "Badminton court", "badminton_net": "Badminton net (on its own feet)",
 	"pickle_court": "Pickleball court", "pickle_net": "Pickleball net (on its own feet)", "pong_table": "Table tennis table", "pong_net": "Table tennis net (for any table)",

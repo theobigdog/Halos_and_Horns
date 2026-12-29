@@ -27,6 +27,7 @@ const TIP_BASE := 3.0           # push speed (m/s) that tips a prop as wide as i
 const WOBBLE_SPRING := 70.0
 const WOBBLE_DAMP := 7.0
 const WOBBLE_MAX := 0.3         # radians
+const ROCK_BACK := 3.0          # radians/s at most: how hard it rocks back off a wall it is pushed against (_rocks_clear)
 const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too...
 const CHAIN_SHARE := 0.6        # ...with this share of its own speed and weight
 const MAX_TIME := 8.0           # give up and settle after this long, whatever happens
@@ -564,7 +565,13 @@ func step(delta: float) -> void:
 	# Wobbling: a springy rock back and forth that dies away.
 	if _wobble != 0.0 or _wobble_vel != 0.0:
 		_wobble_vel += (-WOBBLE_SPRING * _wobble - WOBBLE_DAMP * _wobble_vel) * delta
-		_wobble = clampf(_wobble + _wobble_vel * delta, -WOBBLE_MAX, WOBBLE_MAX)
+		var next := clampf(_wobble + _wobble_vel * delta, -WOBBLE_MAX, WOBBLE_MAX)
+		if _rocks_clear(next):
+			_wobble = next
+		else:   # (a wall is there: it stays on this side of it, and rocks back off it)
+			if not _rocks_clear(_wobble):   # (it has slid nearer since)
+				_wobble = 0.0
+			_wobble_vel = -signf(next) * minf(absf(_wobble_vel) * WALL_BOUNCE, ROCK_BACK)
 		if absf(_wobble) < 0.002 and absf(_wobble_vel) < 0.02:
 			_wobble = 0.0
 			_wobble_vel = 0.0
@@ -629,6 +636,35 @@ func _finish_tipping() -> void:
 		dust(get_tree(), at, type_name)
 
 
+# Rocking by `angle` (+: the way it was pushed), is it clear of the map's walls? (Dec 28: a picture shot off its nail is pushed at the wall right behind it.
+# It had no room to go over that way, so it rocked instead, and leant up to half a meter into the wall on its way down. A real one and somebody who
+# looks like it differed there, too: his body doesn't go into a wall.) What it stands on, or against a bank, is no wall.
+func _rocks_clear(angle: float) -> bool:
+	if absf(angle) < 0.002 or not prop.is_inside_tree():
+		return true
+	var xf := _rocked(angle)
+	var q := _box_query(xf.basis, xf.origin + Vector3.UP * 0.015, 0.01, 0.0)
+	var space := prop.get_world_3d().direct_space_state
+	var skip: Array[RID] = [prop.get_rid()]
+	for attempt in 6:
+		q.exclude = skip
+		var info := space.get_rest_info(q)
+		if info.is_empty():
+			return true
+		if absf((info["normal"] as Vector3).y) < 0.5 and _map_piece(instance_from_id(info["collider_id"])):
+			return false
+		skip.append(info["rid"])
+	return true
+
+
+# On the bottom edge it leans toward.
+func _rocked(angle: float) -> Transform3D:
+	var lean := _wobble_dir if angle > 0.0 else -_wobble_dir
+	var edge := _foot_middle() + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
+	var r := Basis(Vector3.UP.cross(lean).normalized(), absf(angle))
+	return Transform3D(r, edge - r * edge) * Transform3D(basis, pos)
+
+
 func _apply() -> void:
 	var xf := Transform3D(basis, pos)
 	if _tilt > 0.0:
@@ -636,11 +672,7 @@ func _apply() -> void:
 		var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), _tilt)
 		xf = Transform3D(r, _pivot - r * _pivot) * xf
 	elif _wobble != 0.0:
-		# rock on the bottom edge it's leaning toward
-		var lean := _wobble_dir if _wobble > 0.0 else -_wobble_dir
-		var edge := _foot_middle() + lean * (_tip_reach if _tip_reach > 0.0 else _radius())
-		var r := Basis(Vector3.UP.cross(lean).normalized(), absf(_wobble))
-		xf = Transform3D(r, edge - r * edge) * xf
+		xf = _rocked(_wobble)
 	prop.global_transform = xf
 	if (_round() or _lying_roller()) and _visual:
 		# Spin the look around its middle; the collision shape stays put.
@@ -855,10 +887,16 @@ func _shove_other(other: Node3D, flat: Vector3) -> void:
 	var i: int = other.get_meta("prop_index", -1)
 	if chain.is_valid():
 		chain.call(other, push)
-	elif i >= 0:
+		return
+	var net = main.get("net")
+	if net != null:
+		net.late_like(index)   # (the others see this one that much later: net_game.gd, "is seen to touch it")
+	if i >= 0:
 		main.knock_prop(i, push)
 	elif main._loose_form(other) != "":
 		main._shove_disguise(other, push)
+	if net != null:
+		net.late_like(-1)
 
 
 # A ray against the world: map pieces, other props and whoever is disguised as one (look_alikes.gd), never this prop
