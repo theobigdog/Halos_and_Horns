@@ -9,19 +9,20 @@ The latest version is always on the [Releases page](https://github.com/theobigdo
 
 ## What's in it
 
-- **Online play** for friends: one player hosts, everyone else joins with a five-letter room code. Windows and
-  Linux play together.
+- **Online play** for friends: one player opens a room, everyone else joins with its code. Windows and Linux play
+  together.
 - **Mobification:** caught demons are redeemed and join the angels (about one angel per three players).
 - **Skills:** pick two per side. Angels get Flying Dash, Alarm Cherub, Vacuum Orb, Leap of Faith, Holy Scripture,
-  Holy Kick and Holy Word. Demons get Possess, Fly, Teleport, Minion, Hellfire, Liquid Fire, Blinding Powder and Fear.
+  Holy Kick, Holy Word and Hatred Neutralizer. Demons get Possess, Fly, Teleport, Minion, Hellfire, Liquid Fire,
+  Blinding Powder and Fear.
 - **Props that do things:** as a disguised demon, **E** lights a candle, opens a chest, takes a bite of food,
   launches a firework rocket or lights a fuse. It's risky, because it can give you away.
 - **Creative:** build your own maps from hundreds of props, structures, walk-in buildings, ground blocks, trees,
-  effects, portals and land templates you can sculpt. You can build alone or together online, and share maps
-  through a synced folder.
+  effects, portals and land templates you can sculpt. You can build alone or with visitors online, and share
+  maps through a synced folder.
 - **Wardrobe:** dress your angel and your demon piece by piece: halos, horns, wings, skins and trails.
 - **Original music and sounds,** composed and synthesized in the game's own code.
-- **Practice mode** for one player, and Custom rules for tuning almost every number.
+- **Practice** for one player, and **House rules** for tuning almost every number.
 
 ## Playing
 
@@ -35,17 +36,23 @@ chmod +x HalosAndHorns.x86_64
 ./HalosAndHorns.x86_64
 ```
 
-**Updating:** when a newer version is out, the main menu shows an **Update** button. The game downloads the new
-version, checks its signature, replaces itself and restarts. It only installs a build signed with the project's
-update key for that exact version and file.
+**Updating:** when a newer version is out, the top left corner of the main menu says **Update ready**, in gold. Click it,
+and update from there: the game downloads the new version, checks its signature, replaces itself and restarts.
+It only installs a build signed with the project's update key for that exact version and file.
 
 ## Hosting and joining
 
-- **Host:** click **Host a game**. The lobby shows a room code, already copied for pasting into Discord. Pick the
-  map, the times and the rules, then **Start round**. You can also play alone on either side.
-- **Join:** type the room code and click **Join a game**. Everyone needs the same version as the host.
-- **Without the relay:** the host clicks **Host directly** and shares an address. On the same Wi-Fi this just
-  works. Over the internet it needs UDP port 7777 forwarded to the host's PC.
+Everything starts at **Play a Game**.
+
+- **Host:** **Create a Game**, then **Custom Server**. Pick the maps, the house rules and, if you like, a password, then
+  **Open the gates**. The lobby shows a room code, already copied for pasting into Discord. **Start the round** when
+  everybody is in, or let it start by itself.
+- **Join:** **Join a Game**, type the room code (and the password, if the room has one). Everyone needs the same version
+  as the host.
+- **Alone:** **Create a Game**, then **Practice Alone**, as an angel or as a demon.
+- **Without the relay:** under **Connection**, on the Custom Server page, the host switches the relay off and shares an
+  address, which goes where the room code would. On the same Wi-Fi this just works. Over the internet it needs UDP port
+  7777 forwarded to the host's PC.
 
 Room codes go through [game-relay](https://github.com/drewburr-labs/game-relay), a relay Drew runs. It passes
 packets between players without reading them, so nobody forwards ports and nobody sees anyone else's IP address.
@@ -74,7 +81,7 @@ instead, or some of the game is lost on the way, the game ends and says why, as 
 | F5 / F6 | Yes / no, when the players vote on kicking somebody | Yes / no, when the players vote on kicking somebody |
 | Esc | Menu | Menu |
 
-Every key but Esc can be changed in **Settings & controls**, which also has the mouse speed, graphics, sound, text size and
+Every key but Esc can be changed in **Settings & Controls**, which also has the mouse speed, graphics, sound, text size and
 the list of Creative's keys. **Ctrl +** / **Ctrl -** change the text size anywhere.
 
 ## Fair play
@@ -85,12 +92,13 @@ near it, and limits how much anyone may send. While the demons hide, no angel's 
 is ever told which player a disguised demon is.
 
 Somebody the host has to refuse again and again is kicked. The second time, they can't come back to that room. The host can
-switch that off.
+switch that off, under **Players**.
 
 Whoever the host kicks can come back after 30 seconds. A second kick is a ban, which the host can lift again. While the host is away,
-four or more players can vote to kick somebody (never the host): **Players**, *Vote to kick*.
+four or more players can vote to kick somebody (never the host): **Players**, *Vote out*.
 
-In **Build together**, whoever joins can look around and changes nothing until the host lets them build, with one click by their name.
+In a **Creative Session** with visitors, whoever joins can look around and changes nothing until the host lets them build, with one
+click by their name, or everybody at once.
 Saving a copy of the host's map takes a click of its own: for that person, and for that map only. A map you played on in somebody's
 game stays with them too: when you leave, your own last map is back behind the menu.
 
