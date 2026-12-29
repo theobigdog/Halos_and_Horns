@@ -181,7 +181,7 @@ func _map_files(dir: String) -> Array:
 func _play(path: String) -> void:
 	var title := str(MapData.load_file(path)["name"])
 	check(MapData.list_maps().any(func(e): return e["path"] == path and e["name"] == title), "%s: in the list the realm map shows" % title)
-	main._remember_map(path)   # (main.pick_map does these two, and starts Practice by itself: test_realm_map.gd)
+	main._remember_map(path)   # (main.pick_map does these two: test_realm_map.gd)
 	main.change_map(path)
 	await ticks(3)
 	check(main.map_path == path and main.map_data["name"] == title, "...picking it loads it")

@@ -140,7 +140,7 @@ props 134 64
 push_gate 103 22
 quick_presses 59 40
 quit 23 47
-realm_map 232 58
+realm_map 275 60
 relay_drop 21 78
 report 123 15
 resized 47 21
