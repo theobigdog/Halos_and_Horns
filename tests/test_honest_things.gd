@@ -26,7 +26,7 @@ func _run() -> void:
 	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "placed": _placed, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
@@ -149,6 +149,31 @@ func _placed() -> void:
 			hangs = [clock, clock + randf_range(0.7, 2.5)]
 			await _roam(goals, 3.5)
 		await _clean("put beside a hot tub at %s just when a line goes quiet" % s)
+
+
+# On Halo Works' belts, at the hatches they go through: walking, jumping and carried, everything that fits, and an angel, who
+# is held up at the demons'.
+func _hatches() -> void:
+	main.load_map(MapData.load_file("res://maps/halo_works.json"))
+	var y := 0.65
+	var places := {
+		"the demons' hatch": [Vector3(22.1, y, 8.6), Vector3(22.1, y, 7.4), Vector3(21.7, y, 8.35), Vector3(22.5, y, 8.35), Vector3(21.7, y, 7.65), Vector3(22.5, y, 7.65),
+				Vector3(22.1, y, 8.3), Vector3(22.0, y, 9.5), Vector3(22.0, y, 6.6), Vector3(23.4, 0.1, 8.5)],
+		"the big hatch": [Vector3(-12.3, y, -0.5), Vector3(-13.7, y, -0.5), Vector3(-12.65, y, -0.1), Vector3(-12.65, y, -0.9), Vector3(-13.35, y, -0.1), Vector3(-13.35, y, -0.9),
+				Vector3(-12.7, y, -0.5), Vector3(-11.5, y, -0.5), Vector3(-14.5, y, -0.5), Vector3(-12.3, 0.1, 0.8)]}
+	for what: String in places:
+		var goals: Array = places[what]
+		for form: String in ["", "angel", "apple"] + (["crate", "barrel", "pumpkin"] if what == "the big hatch" else []):
+			var role := "angel" if form == "angel" else "demon"
+			await _round(role)
+			_watch(role)
+			for go in 5:
+				_put(goals[go % goals.size()], "" if form == "angel" else form)
+				await _roam(goals, 6.0, go % 2 == 0)
+				main.player.test_input = {}
+				for i in 90:   # (and just carried along)
+					await _tell()
+			_verdict("%s of a belt, %s" % [what, form if form != "" else "a demon"])
 
 
 func _courts() -> void:
