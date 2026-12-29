@@ -15,6 +15,7 @@ const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
 const Rides = preload("res://scripts/rides.gd")
 const KnockHeard = preload("res://scripts/knock_heard.gd")
+const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const ShoveSeen = preload("res://scripts/shove_seen.gd")
 
 var eid := 0                  # entity id for this round (not the player's network id)
@@ -729,6 +730,11 @@ func _box_lies(pose: Transform3D) -> void:
 # Its box to a door swinging at it (door_leaf.gd): as it is drawn, rocking and all, as a real one's is.
 func solid_shape() -> Array:
 	return PropLib.solid_shape(form, Transform3D(global_basis, global_position), _pose if _going != null and not snap else _pose_to)
+
+
+# What has to have room where the host's Teleport puts them (as player.lands_as).
+func lands_as() -> Array:
+	return Bodies.solid(role) if form == "" else TeleportSpot.disguise(form, rotation.y, _shape.basis, _pose_to.basis.y.angle_to(_shape.basis.y) > 0.1)
 
 
 func play_taunt(taunt_name: String) -> void:

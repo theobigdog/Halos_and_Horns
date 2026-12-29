@@ -14,6 +14,7 @@ signal melee_used(origin, dir)
 signal released_possessed                 # we left a real (possessed) prop behind
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
+signal no_landing                         # aimed a Teleport where there is no room for us as we are
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
@@ -42,6 +43,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
 const SwingGate = preload("res://scripts/swing_gate.gd")
 const Unstick = preload("res://scripts/unstick.gd")
+const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
@@ -181,6 +183,7 @@ var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
+var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
 var blind_fade := 1.0         # ...this many at the end for the world to come back
@@ -2447,12 +2450,25 @@ signal bounced
 
 
 # The decider moved us (Teleport).
+const ANSWER_IN := 3.0     # s: the answer to what we asked for comes within that (first guess)
+
 func teleport_to(pos: Vector3) -> void:
-	global_position = pos + Vector3.UP * 0.05
+	global_position = pos + Vector3.UP * TeleportSpot.LIFT
 	velocity = Vector3.ZERO
 	clear_dash()
 	_mantle_time = 0.0
 	_let_go()
+	# (Room was looked for as our prop faced then. Online the answer takes a moment: turned since to where it has none, the prop is
+	# turned back. The view stays, as in look().)
+	if possessed_type != "" and Time.get_ticks_msec() / 1000.0 - _asked[1] < ANSWER_IN and not _pose_clear(Basis(Vector3.UP, shown_yaw()) * _fit, global_position) \
+			and _pose_clear(Basis(Vector3.UP, _asked[0]) * _fit, global_position):
+		visual_root.rotation.y = wrapf(_asked[0] - rotation.y, -PI, PI)
+		_sync_shape()
+
+
+# What has to have room where a Teleport puts us: our own body (standing, though we may be crouched), or our prop as it lies and faces.
+func lands_as() -> Array:
+	return Bodies.solid(role) if possessed_type == "" else TeleportSpot.disguise(possessed_type, shown_yaw(), _fit)
 
 
 func is_mantling() -> bool:
@@ -2492,8 +2508,12 @@ func use_skill(slot: int) -> bool:
 			var aimed: Vector3 = spot["position"] - dir * 0.5 if not spot.is_empty() else origin + dir * 150.0
 			var reach := Vector3(aimed.x - global_position.x, 0.0, aimed.z - global_position.z).limit_length(Skills.teleport_range())
 			point = Vector3(global_position.x + reach.x, aimed.y if reach.length() < Skills.teleport_range() - 0.01 else 20.0, global_position.z + reach.z)
-			if teleport_dest.is_valid() and teleport_dest.call(global_position, point) == Vector3.INF:
-				return false   # (it would go nowhere: no Hatred, no cooldown)
+			if teleport_dest.is_valid():
+				point = teleport_dest.call(global_position, point)   # (the very spot: the host puts us there too)
+				if point == Vector3.INF:
+					no_landing.emit()
+					return false   # (it would go nowhere: no Hatred, no cooldown)
+			_asked = [shown_yaw(), Time.get_ticks_msec() / 1000.0]
 			hatred -= Skills.hatred_cost(id)
 		"minion":
 			if is_instance_valid(minion):
