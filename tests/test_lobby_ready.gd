@@ -134,9 +134,9 @@ func all_told():
 
 func _run() -> void:
 	main._save_settings()
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
-	main._next_map_pick.select(main.MapVote.PICK)   # (no vote in between: test_map_vote.gd has that)
+	main.join_port = str(port)
+	main.my_name = "Abe"
+	main.next_map_how = main.MapVote.PICK   # (no vote in between: test_map_vote.gd has that)
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 600.0
@@ -184,12 +184,12 @@ func _timer() -> void:
 	check(kind() == 1 and left > 28.0 and left <= 30.0, "a round over, three in the lobby: the countdown starts (%.1f s)" % left)
 	await wait_for(func(): return all_told() == [1, [], 0])
 	check(all_told() == [1, [], 0] and absf(cal.told[-1][1] - 30.0) < 1.0, "...on every guest's screen too")
-	check(main.next_round.visible and main.next_round._box.visible and main.next_round._button.is_visible_in_tree(), "the host has the Ready button in the lobby")
+	check(main.menus.shows("lobby") and lobby_button("Ready") != null, "the host has the Ready button in the lobby")
 
 	# ready / not ready
 	ben.net.send_ready(true)
 	await wait_for(func(): return all_told() == [1, ["Ben"], 0])
-	check(all_told() == [1, ["Ben"], 0] and "Ben" in main.next_round.ready_names and "READY" in main.lobby_players.text, "Ben is ready: everybody sees it")
+	check(all_told() == [1, ["Ben"], 0] and "Ben" in main.next_round.ready_names and ticked("Ben") and not ticked("Cal"), "Ben is ready: everybody sees it")
 	ben.net.c_ready.rpc_id(1, "yes please")
 	ben.net.c_ready.rpc_id(1, 0)
 	await pause(0.4)
@@ -203,7 +203,7 @@ func _timer() -> void:
 	ben.net.send_ready(true)
 	main.next_round.press()
 	await wait_for(func(): return "Abe" in main.next_round.ready_names and "Ben" in main.next_round.ready_names)
-	check(net.phase == "lobby" and main.next_round.is_ready_now() and main.next_round._button.button_pressed, "the host's own button works, and two of three ready starts nothing")
+	check(net.phase == "lobby" and main.next_round.is_ready_now() and lobby_button("Ready \u2713") != null, "the host's own button works, and two of three ready starts nothing")
 	await pause(0.35)
 	main.next_round.press()
 	await wait_for(func(): return not "Abe" in main.next_round.ready_names)
@@ -240,15 +240,15 @@ func _timer() -> void:
 	check(main.next_round.seconds_left() > 28.0, "...then the whole time")
 
 	# the host's switch and seconds
-	main._auto_secs_pick.value = 45
+	rule("auto_secs", 45)
 	await wait_for(func(): return main.next_round.seconds_left() > 40.0)
 	check(net.auto_secs == 45.0 and main.next_round.seconds_left() > 43.0, "the host picks 45 s: counting again from there")
-	main._auto_next_pick.button_pressed = false
+	rule("auto_next", false)
 	await wait_for(func(): return kind() == 0)
 	check(kind() == 0 and not net.auto_next, "switched off: no countdown")
 	main._load_settings()
-	check(not main._auto_next_pick.button_pressed and int(main._auto_secs_pick.value) == 45, "...and both are remembered")
-	main._auto_next_pick.button_pressed = true
+	check(not main.auto_next and main.auto_secs == 45, "...and both are remembered")
+	rule("auto_next", true)
 	net.set_next_round(true, 3.0)
 	check(net.auto_secs == NetGame.NEXT_SECS_MIN, "never shorter than %d s" % NetGame.NEXT_SECS_MIN)
 	await wait_for(func(): return kind() == 1)
@@ -268,14 +268,14 @@ func _timer() -> void:
 	await wait_for(func(): return kind() == 1)
 	main._open_wardrobe()
 	await pause(0.1)
-	check(main.next_round.visible and not main.next_round._box.visible and "Next round in" in main.next_round._line.text and main.next_round.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+	check(main.next_round.visible and main.next_round.position.y < 40.0 and "Next round in" in main.next_round._line.text and main.next_round.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"the Wardrobe open: one line at the top says so (%s)" % main.next_round._line.text)
 	net._next_at = net.now() + 0.5
 	var started: bool = await wait_for(func(): return net.phase == "hiding", 4.0)
 	await pause(0.1)
 	check(started and main.state == main.State.HIDING and main.wardrobe.visible and not main.next_round.visible, "the time is up: the round starts, the Wardrobe stays open over it")
 	main._close_wardrobe()
-	check(not main.lobby_panel.visible, "...and closing it doesn't bring the lobby back")
+	check(not main.menus.shows("lobby"), "...and closing it doesn't bring the lobby back")
 
 	# not after these
 	net.solo_round = true
@@ -524,3 +524,25 @@ func _looks() -> void:
 	main._show_menu("")
 	check(main.player.outfits == chosen, "the menu: the outfit you chose")
 	Unlocks.force_all = null
+
+
+# The lobby's button with these words, when it is there to be seen.
+func lobby_button(called: String) -> BaseButton:
+	main.menus.refresh()
+	var b: BaseButton = main.menus.button(called)
+	return b if b != null and b.is_visible_in_tree() else null
+
+
+# Is there a tick beside this name?
+func ticked(who: String) -> bool:
+	main.menus.refresh()
+	for l in main.menus.find_child("People", true, false).get_children():
+		var words: Array = l.get_children().filter(func(c): return c is Label).map(func(c): return c.text)
+		if who in words:
+			return "\u2713" in words
+	return false
+
+
+# One of the host's rules, as its control sets it.
+func rule(what: String, v) -> void:
+	main.menu_pages["play"]._rule(what, v)

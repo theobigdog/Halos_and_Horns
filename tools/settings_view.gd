@@ -142,8 +142,7 @@ func _in_game() -> void:
 	root.add_child(main)
 	while not main.booted:
 		await process_frame
-	if main._offer != null and main._offer.visible:
-		main._answer_offer(false)
+	main._offer_due = false
 	main.close_tutorial()
 	await create_timer(1.5).timeout   # (the title screen fades in)
 	for place in _arg("places", "menu").split(","):

@@ -90,9 +90,9 @@ func _host_picks(m: Dictionary) -> void:
 
 
 func _join(all_of_it := true) -> void:
-	g.address_edit.text = "127.0.0.1"
-	g.port_edit.text = str(port)
-	g.name_edit.text = "Ben"
+	g.join_address = "127.0.0.1"
+	g.join_port = str(port)
+	g.my_name = "Ben"
 	g._on_join_pressed()
 	if all_of_it:
 		await wait_for(func(): return net.peers.size() == 2 and net._loaders() == 0)
@@ -138,8 +138,8 @@ func _run() -> void:
 	g.load_map(MapData.load_file(mine), mine)
 
 	main.load_map(_map("Host's first", WALLS), "")
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 600.0
@@ -170,7 +170,7 @@ func _lobby() -> void:
 	check(early == 0 and Engine.get_process_frames() - began > 5, "...which he does when all of it is there and the screen is gone, not before (%d frames went by)" % (Engine.get_process_frames() - began))
 	check(_same(), "the same world as the host's (%s)" % _census(g))
 	check(g.map_path == "" and g._map_later == "" and _clean(), "...nothing left over from the making")
-	check("Host's first" in g.lobby_map_label.text and g.lobby_panel.visible, "...and the lobby names it (%s)" % g.lobby_map_label.text)
+	check(_names_it(g, "Host's first") and g.menus.shows("lobby"), "...and the lobby names it")
 	check(MapData.fingerprint(MapData.load_file(g.HOST_MAP)) == MapData.fingerprint(main.map_data), "the copies of the game have a file to read it from")
 	check(not MapData.list_maps().any(func(e): return e["path"] == g.HOST_MAP or e["name"] == "Host's first") and str(g._settings.get_value("maps", "last", "")) == mine,
 			"...which isn't among the player's maps, nor the one that is remembered")
@@ -179,6 +179,12 @@ func _lobby() -> void:
 	net.send_map_to_all()
 	await wait_for(func(): return net._loaders() == 0)
 	check(g.world_root == world, "the same map again: nothing is built")
+
+
+# The map's picture in his lobby says which one it is.
+func _names_it(game, called: String) -> bool:
+	game.menus.refresh()
+	return game.menus.button(called) != null and game.menus.button(called).is_visible_in_tree()
 
 
 # ---- another map while one is being made ----
@@ -194,7 +200,7 @@ func _another() -> void:
 	check(await wait_for(func(): return net._loaders() == 0) and early == 0, "...and hears of it once")
 	watching = false
 	check(g.map_data["name"] == "Third" and _same(), "the newer one is the one that stands (%s)" % _census(g))
-	check(_clean() and "Third" in g.lobby_map_label.text, "...nothing of the other is left")
+	check(_clean() and _names_it(g, "Third"), "...nothing of the other is left")
 	# two in the same breath
 	_host_picks(_map("Fourth", WALLS))
 	_host_picks(_map("Fifth", 100))
@@ -299,7 +305,7 @@ func _away() -> void:
 			"loses the host":
 				net.leave()
 		await wait_for(func(): return g.mode == "menu", 45.0)
-		check(g.mode == "menu" and g.net == null and g.menu_panel.visible and not g.lobby_panel.visible, "he %s meanwhile: the menu (%s)" % [how, g.menu_status.text])
+		check(g.mode == "menu" and g.net == null and g.menus.shows("main") and not g.menus.has_page("lobby"), "he %s meanwhile: the menu (%s)" % [how, g.menus.said])
 		_go_on()
 		g._map_hurry = true   # (else it waits till the mouse is left alone)
 		check(await wait_for(func(): return not g.map_pending()), "...his own map is made again")

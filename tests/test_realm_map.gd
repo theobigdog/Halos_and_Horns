@@ -615,6 +615,12 @@ func _pot() -> void:
 
 # ---------------------------------------------------------------- in the game itself
 
+# Is that button on the menu's page, to be seen?
+func _on_menu(called: String) -> bool:
+	main.menus.refresh()
+	return main.menus.button(called) != null and main.menus.button(called).is_visible_in_tree()
+
+
 func _in_the_game() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -623,12 +629,21 @@ func _in_the_game() -> void:
 	await frames(4)
 	var keep_last = main._settings.get_value("maps", "last", "")
 	var keep_home = main._settings.get_value("maps", "home", "")
-	check(main._menu_map.is_visible_in_tree() and main._menu_map.text == "Map: " + main.map_data["name"], "the main menu's button says which map it is (%s)" % main._menu_map.text)
-	main._menu_map.pressed.emit()
+	main.menus.go("play")
+	main.menus.go("create")
+	main.menus.go("practice")
+	check(_on_menu(main.map_data["name"]), "Practice Alone says which map it is (%s)" % main.map_data["name"])
+	main.menus.press(main.map_data["name"])
 	check(main.tutorial is RealmMap and main.tutorial.can_pick(), "...and opens the realm map")
-	main.close_tutorial()
-	check(main.tutorial == null, "closed again")
-	main.open_maps()
+	page = main.tutorial
+	page.go("demon", "res://maps/undercroft.json")
+	button("Play this map").pressed.emit()
+	check(await until(func(): return main.map_path == "res://maps/undercroft.json" and not main.map_pending(), 60.0) and main.mode == "menu", "a map picked for something settles the map, and nothing starts yet")
+	await frames(3)
+	check(main.tutorial == null and main.menus.at("practice") and _on_menu("The Undercroft"), "...back at the page it was opened from, which names it")
+	main.menus.open("main")
+	main.menus.go("info")
+	main.menus.press("Map")
 	page = main.tutorial
 	page.go("amp", "res://maps/last_resort.json")
 	button("Play this map").pressed.emit()
@@ -645,11 +660,11 @@ func _in_the_game() -> void:
 	main.net.phase = "lobby"
 	main.mode = "online"
 	main._hide_menus()
-	main.online_lobby([main.name_edit.text], "lobby")
+	main.online_lobby([main.my_name], "lobby")
 	await frames(3)
-	check(main._map_button.is_visible_in_tree() and main._map_button.text == main.map_data["name"], "the lobby's button names the map")
-	check(not main._look_button.visible and not main.lobby_map_label.visible, "...and the host needs no other")
-	main._map_button.pressed.emit()
+	check(_on_menu(main.map_data["name"]), "the lobby's picture names the map")
+	check(_on_menu("Next map") and _on_menu("Rotation"), "...and the host has the next map and the rotation")
+	main.menus.press(main.map_data["name"])
 	page = main.tutorial
 	check(page is RealmMap and page.can_pick() and page.ask["room"], "it opens the realm map")
 	page.go("demon", "res://maps/undercroft.json")
@@ -658,7 +673,7 @@ func _in_the_game() -> void:
 	button("Play this map").pressed.emit()
 	check(await until(func(): return main.map_path == "res://maps/undercroft.json" and not main.map_pending(), 60.0), "Play this map: the host's game loads it")
 	await frames(3)
-	check(main._map_button.text == "The Undercroft" and main.mode == "online" and main.lobby_panel.visible, "...and the lobby says so")
+	check(_on_menu("The Undercroft") and main.mode == "online" and main.menus.shows("lobby"), "...and the lobby says so")
 	main.open_maps()
 	page = main.tutorial
 	check(str(page.ask["here"]) == "res://maps/undercroft.json", "opened again: it knows where we are")
@@ -668,7 +683,7 @@ func _in_the_game() -> void:
 	button("Play this map").pressed.emit()
 	check(main.map_pending() and main._map_screen != null and main.map_path == "res://maps/undercroft.json", "built in slices: the loading screen is up, the old map still there")
 	check(await until(func(): return not main.map_pending() and main._map_screen == null, 90.0), "...and then it is done")
-	check(main.map_path == "res://maps/everything_must_go.json" and main._map_button.text == "Everything Must Go" and main.lobby_panel.visible, "...the new map is there, and so is the lobby")
+	check(main.map_path == "res://maps/everything_must_go.json" and _on_menu("Everything Must Go") and main.menus.shows("lobby"), "...the new map is there, and so is the lobby")
 	main.open_maps()
 	page = main.tutorial
 	page.go("amp", "res://maps/playground.json")
@@ -689,9 +704,9 @@ func _in_the_game() -> void:
 
 	# as a guest
 	main.net.is_host = false
-	main.online_lobby([main.name_edit.text, "Pip"], "lobby")
-	check(main._look_button.visible and main.lobby_map_label.visible and "Playground" in main.lobby_map_label.text, "a guest reads the map's name, and may look at all of them")
-	main._look_button.pressed.emit()
+	main.online_lobby([main.my_name, "Pip"], "lobby")
+	check(_on_menu("Playground") and not _on_menu("Next map"), "a guest reads the map's name, and may look at all of them")
+	main.menus.press("Playground")
 	check(main.tutorial != null and not main.tutorial.can_pick(), "...but not pick")
 	main.close_tutorial()
 	main._settings.set_value("maps", "last", keep_last)

@@ -144,10 +144,9 @@ func _buttons(under: Node, text: String) -> Array:
 
 
 func _menu() -> void:
-	var there := _buttons(main.menu_panel, "Lore (the story so far)")
-	check(there.size() == 1, "the main menu has a Lore button")
-	check(there[0].get_parent() == _buttons(main.menu_panel, "Tutorial (skills and power-ups)")[0].get_parent(), "...beside the Tutorial, so the menu is no taller")
-	there[0].pressed.emit()
+	check(main.menus.press("Information") and main.menus.at("info"), "the main menu has a page for it")
+	check(main.menus.button("Lore") != null and main.menus.button("Tutorials") != null and main.menus.button("Map") != null, "...with a door to the Lore, beside the Tutorials and the Map")
+	main.menus.press("Lore")
 	await frames(2)
 	var s = main.tutorial
 	check(s != null and s.get_script() == load("res://scripts/lore_screen.gd") and main._any_panel_open(), "it opens the book")
@@ -179,7 +178,7 @@ func _menu() -> void:
 	check(main.tutorial == s and s.at == 6 and not main.chat_edit.visible, "other keys do nothing")
 	await press(KEY_ESCAPE)
 	await frames(1)
-	check(main.tutorial == null and not is_instance_valid(s) and main.menu_panel.visible, "Esc: back in the menu")
+	check(main.tutorial == null and not is_instance_valid(s) and main.menus.visible and main.menus.at("info"), "Esc: back at the page it was opened from")
 	main.open_lore()
 	await frames(1)
 	check(main.tutorial.at == 6, "it opens where it was left")

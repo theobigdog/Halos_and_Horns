@@ -38,7 +38,7 @@ func _go() -> void:
 	_files()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	while main.world_root == null or main.player == null or main._map_button == null or not main._settings_loaded:
+	while main.world_root == null or main.player == null or main.menus == null or not main._settings_loaded:
 		await process_frame
 	await ticks(5)
 	check(main.map_path == MapData.BUILT_IN[0], "the game starts on the Playground")

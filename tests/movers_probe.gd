@@ -114,7 +114,7 @@ func step(p) -> void:
 		_decks.step(p)
 		return
 	p.test_input = {}
-	me = main.name_edit.text
+	me = main.my_name
 	var t := _time()
 	if the("conveyor_belt") == null:
 		return

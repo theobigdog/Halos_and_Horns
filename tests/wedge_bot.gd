@@ -83,9 +83,9 @@ func _host() -> void:
 
 
 func _joined() -> void:
-	main.name_edit.text = "Joe"
-	main.port_edit.text = args["port"]
-	main.address_edit.text = "127.0.0.1"
+	main.my_name = "Joe"
+	main.join_port = args["port"]
+	main.join_address = "127.0.0.1"
 	main._on_join_pressed()
 	if not await until(func(): return main.state == main.State.HUNTING):
 		quit(1)

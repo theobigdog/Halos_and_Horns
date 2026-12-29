@@ -47,7 +47,7 @@ func _run() -> void:
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(f))
 	MapData.shared_dir = dir
-	main.name_edit.text = "Theo"
+	main.my_name = "Theo"
 	var town := MapData.empty_map("Lock test town")
 	var path := MapData.user_path_for(town["name"], true)
 	check(MapData.save_file(town, path) and MapData.is_shared(path), "a map in the shared folder")
@@ -250,7 +250,7 @@ func _run() -> void:
 	ed.dirty = true
 	main.online_disconnected("Lost the connection to the relay server.")
 	await frames(2)
-	check(not ed.active() and main.mode == "menu" and "rescued" in main.menu_status.text, "the relay drops: back at the menu, which says the map was rescued")
+	check(not ed.active() and main.mode == "menu" and "rescued" in main.menus.said, "the relay drops: back at the menu, which says the map was rescued")
 	check(MapData.load_file(drop_path)["pieces"].size() == dn0, "...the shared map itself is left alone")
 	var rescued := ""
 	for rf in DirAccess.get_files_at(MapData.USER_DIR):
@@ -272,7 +272,12 @@ func _run() -> void:
 
 	# The room code in the Esc menu.
 	main._room_code = "ABCD"
-	check(main._pause_code_row != null and main._pause_code_row.get_parent() != null, "the Esc menu has a room code row")
+	main.mode = "online"
+	main.menus.open("esc")
+	check("ABCD" in main.menus.find_child("Code", true, false).text and main.menus.find_child("Code", true, false).is_visible_in_tree(), "the Esc menu has the room code")
+	main.menus.close()
+	main.mode = "menu"
+	main._room_code = ""
 
 	for fl in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(fl))

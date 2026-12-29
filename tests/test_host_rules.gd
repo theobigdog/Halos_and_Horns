@@ -295,21 +295,23 @@ func _kicks() -> void:
 		net.peers[id]["keys"].append("ip:house")
 	net.kick_clicked(2)
 	check(not net.next_kick_bans(3), "two in one house: a kick of one is not the other's first")
-	# the lobby's list
+	# the Players page
 	table(3)
 	main.online_lobby(net.peers.values().map(func(r): return r["name"]), "lobby")
-	main._kick_pick.select(1)
-	main._sync_kick()
+	main.menus.go("players")
+	var row: Node = main.players_panel._rows.find_children("*", "Label", true, false).filter(func(l): return l.text == "P3")[0].get_parent().get_parent()
+	row.find_children("*", "Button", true, false).filter(func(b): return b.text == "Kick")[0].pressed.emit()
+	check("P3" in main.menus.words() and "30 seconds" in main.menus.words() and not net.peers[3].has("kicked"), "Kick asks first, by name")
 	net.peers[9] = net._new_record("New")
 	goes(2)
 	main.online_lobby(net.peers.values().map(func(r): return r["name"]), "lobby")
-	check(main._kick_id() == 3 and main._kick_button.text == "Kick (30 s)", "somebody comes and goes: the lobby's list keeps the one picked")
-	main._kick_button.pressed.emit()
-	check(net.peers[3].has("kicked") and not net.peers[4].has("kicked"), "...who is the one that goes")
+	main.menus.refresh()
+	check(main.menus.press("Kick") and net.peers[3].has("kicked") and not net.peers[4].has("kicked"), "somebody comes and goes meanwhile: the one that was clicked is the one that goes")
+	main.menus.jump(0)
 	table(3)
 	main.online_scoreboard([["P1", "", 0, [], false, false, true], ["P2", "", 9, [], false, true, false], ["P3", "", 9, [], false, false, false]])
 	check(main._chat_command("/kick P3") and net.peers[3].has("kicked"), "/kick")
-	main.players_panel.close()
+	main.menus.close()
 
 
 # ---------------------------------------------------------------- the vote
@@ -478,7 +480,7 @@ func _bar() -> void:
 	check(sent(1, "vote_kick_ask").map(func(m): return m[2]) == [["P3"]], "...a click asks the host's game")
 	net.kick_vote.told(false, [])
 	check(not _buttons().any(func(b): return b.text == "Vote to kick") and not main.players_panel._away.visible, "...and with the host there, no such button")
-	main.players_panel.close()
+	main.menus.close()
 	net.is_host = true
 
 

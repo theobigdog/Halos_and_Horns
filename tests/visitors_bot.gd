@@ -89,7 +89,7 @@ func put(id: String) -> void:
 # Put out: what the menu says.
 func put_out() -> String:
 	await until("being put out", func(): return main.mode == "menu", 90.0)
-	return main.menu_status.text.replace("\n", " ")
+	return main.menus.said.replace("\n", " ")
 
 
 func join_again() -> void:

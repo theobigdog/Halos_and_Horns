@@ -138,10 +138,10 @@ func _run() -> void:
 		await process_frame
 	_rules()
 	_drawing()
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
-	main._next_map_pick.select(MapVote.VOTE)
+	main.next_map_how = MapVote.VOTE
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 600.0
@@ -441,8 +441,8 @@ func _called_off() -> void:
 
 	await a_round()
 	await all_told("open", func(_m): return true)
-	main._next_map_pick.select(MapVote.PICK)
-	main._next_map_picked()
+	main.next_map_how = MapVote.PICK
+	main.host_settings_changed()
 	check(await all_told("done", func(m): return m[1] == MapVote.CALLED_OFF), "switched to \"I pick\" in the middle of it: called off")
 	await a_round()
 	await wait_for(func(): return main.next_round.kind == main.next_round.COUNTING)
@@ -450,8 +450,8 @@ func _called_off() -> void:
 	check(guests.all(func(g): return g.votes.is_empty()) and main.map_path == other, "\"I pick\": no vote, the map stays")
 
 	# with the countdown off there is nothing to vote in
-	main._next_map_pick.select(MapVote.VOTE)
-	main._next_map_picked()
+	main.next_map_how = MapVote.VOTE
+	main.host_settings_changed()
 	net.set_next_round(false, 30.0)
 	await a_round()
 	await pause(0.4)
@@ -475,8 +475,8 @@ func _called_off() -> void:
 
 
 func _surprise() -> void:
-	main._next_map_pick.select(MapVote.SURPRISE)
-	main._next_map_picked()
+	main.next_map_how = MapVote.SURPRISE
+	main.host_settings_changed()
 	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return not p in IN), "in": [IN[0]]})
 	var was: String = main.map_path
 	await a_round()

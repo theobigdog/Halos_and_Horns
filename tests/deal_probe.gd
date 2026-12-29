@@ -109,4 +109,4 @@ func _compare(now: float) -> void:
 	if n >= 0 and n < lies.size() and not lies[n].is_empty() and not his["lies"][n].is_empty():
 		print("deal-probe pushed: number %d went %.2f m, and lies %.3f m from where the host has it" % [n, (his["lies"][n][1] as Transform3D).origin.distance_to(his["laid"][n][1]),
 				(lies[n][1] as Transform3D).origin.distance_to((his["lies"][n][1] as Transform3D).origin)])
-	FileAccess.open(file + "." + main.name_edit.text, FileAccess.WRITE).store_string("done")
+	FileAccess.open(file + "." + main.my_name, FileAccess.WRITE).store_string("done")

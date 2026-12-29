@@ -148,8 +148,8 @@ func _maps(paths: Array = BuiltIn.BUILT_IN) -> void:
 
 
 func _online() -> void:
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 4.0

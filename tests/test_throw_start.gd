@@ -524,8 +524,8 @@ func _by_hand() -> void:
 
 # ---- a host and two guests ----
 func _online() -> void:
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._on_host_pressed()
 	net = main.net
 	net.any_copy = true

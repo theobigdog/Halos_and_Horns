@@ -44,46 +44,71 @@ func _game(steam: bool) -> void:
 	while not main.booted:
 		await process_frame
 	check(main._steam_way == ("on" if steam else ""), "%s: rooms are on %s" % [who, "Steam, without a switch" if steam else "the relay"])
-	var said := _said(main.menu_panel)
-	check(("Host directly" in said) != steam and ("Port" in said) != steam, "%s: the menu %s by address" % [who, "has no hosting" if steam else "offers hosting"])
-	check("Host a game" in said and "Join a game" in said and ("Room code" if steam else "Room code (or the host's address)") in said, "%s: and hosting and joining by room code" % who)
+	var said := _everything(main)
+	check(("Connection" in said) != steam and ("Port" in said) != steam and ("Through the relay" in said) != steam, "%s: the menu %s by address" % [who, "has no hosting" if steam else "offers hosting"])
+	check("Open the gates" in said and "Join" in said and "Got a room code?" in said and said.any(func(l): return "An address works too" in l) != steam, "%s: and hosting and joining by room code%s" % [who, "" if steam else ", or by an address"])
 
-	main.name_edit.text = "Typed"
+	main.my_name = "Typed"
 	main._save_settings()
 	main._use_steam_name()
-	check(main.name_edit.editable and main.name_edit.text == "Typed", "%s: without Steam running the name is the one that was typed" % who)
+	check(_name_box(main).editable and main.my_name == "Typed", "%s: without Steam running the name is the one that was typed" % who)
 	var world := FakeSteam.World.new()
 	world.names[9001] = "Ada"
 	SteamApi.steam = FakeSteam.new(world, 9001)
 	main._use_steam_name()
 	SteamApi.steam = null
-	check(main.name_edit.editable != steam and main.name_edit.text == ("Ada" if steam else "Typed"), "%s: with Steam running the box %s" % [who, "shows the Steam name, and can't be typed in" if steam else "is as it was"])
-	check(("Your name (from Steam)" in _said(main.menu_panel)) == steam, "%s: ...and %s" % [who, "says where it is from" if steam else "says nothing of Steam"])
+	check(_name_box(main).editable != steam and main.my_name == ("Ada" if steam else "Typed"), "%s: with Steam running the box %s" % [who, "shows the Steam name, and can't be typed in" if steam else "is as it was"])
+	check(("It comes from Steam." in _said(main.menus)) == steam, "%s: ...and %s" % [who, "says where it is from" if steam else "says nothing of Steam"])
 	main._save_settings()
 	check(main._settings.get_value("player", "name", "") == "Typed", "%s: ...and the name that was typed is still kept" % who)
 
 	if steam:
 		for typed: String in ["127.0.0.1", "example.org", "KX4P", "KX4PZ1", "192.168.0.12:7777"]:
-			main.address_edit.text = typed
+			main.join_address = typed
 			main._on_join_pressed()
-			check(main.net == null and main.mode == "menu" and "isn't a room code" in main.menu_status.text, "%s: \"%s\" is no room code, and nothing is called" % [who, typed])
-		main.address_edit.text = "  "
+			check(main.net == null and main.mode == "menu" and "isn't a room code" in main.menus.said, "%s: \"%s\" is no room code, and nothing is called" % [who, typed])
+		main.join_address = "  "
 		main._on_join_pressed()
-		check(main.net == null and main.menu_status.text == "Type the room code first.", "%s: nor is an empty one" % who)
+		check(main.net == null and main.menus.said == "Type the room code first.", "%s: nor is an empty one" % who)
 		main._on_host_pressed()
 		check(main.net == null and main.mode == "menu", "%s: it can't be made to host by address" % who)
 		# (without the plugin Steam can't start: what the menu says shows that it was Steam that was asked)
 		main._on_host_relay_pressed()
-		check(main.mode == "menu" and "without its Steam files" in main.menu_status.text, "%s: \"Host a game\" goes to Steam" % who)
-		main.address_edit.text = "KX4PZ"
+		check(main.mode == "menu" and "without its Steam files" in main.menus.said, "%s: \"Host a game\" goes to Steam" % who)
+		main.join_address = "KX4PZ"
 		main._on_join_pressed()
-		check(main.mode == "menu" and "without its Steam files" in main.menu_status.text, "%s: \"Join a game\" goes to Steam" % who)
+		check(main.mode == "menu" and "without its Steam files" in main.menus.said, "%s: \"Join a game\" goes to Steam" % who)
 	main.queue_free()
 	await process_frame
 	await process_frame
 
 
 # The words on all that shows in there, buttons and labels alike.
+# What every page on the way to a room says, one after the other.
+func _everything(main) -> Array:
+	var out := []
+	for id in ["main", "play", "join", "create", "custom"]:
+		main.menus.open("main")
+		if id != "main":
+			main.menus.go(id)
+		out += _said(main.menus)
+	if main.menus.button("Connection").is_visible_in_tree():
+		main.host_direct = true
+		main.menus.press("Connection")
+		out += _said(main.menus)
+		main.menus.shut()
+		main.host_direct = false
+	main.menus.open("main")
+	return out
+
+
+# Your name, behind the plate.
+func _name_box(main) -> LineEdit:
+	main.menus.open("main")
+	main.menus.go("me")
+	return main.menus.find_child("MyName", true, false)
+
+
 func _said(at: Control) -> Array:
 	var out := []
 	for c in at.find_children("*", "Control", true, false):

@@ -374,7 +374,7 @@ func _side(team: String) -> Control:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.custom_minimum_size.y = Kit.r(72)
-		if id != "" and not Kit.plain:
+		if id != "":
 			b.icon = SkillPictures.of(main, id, Kit.on_screen(56.0))
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", roundi(Kit.r(56)))
@@ -549,10 +549,9 @@ func _skill_card(team: String, id: String) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(c)
-	if not Kit.plain:
-		var p := Kit.picture(SkillPictures.of(main, id, Kit.on_screen(112.0)), Vector2(112, 112))
-		p.modulate.a = 1.0 if here else 0.4
-		c.add_child(p)
+	var p := Kit.picture(SkillPictures.of(main, id, Kit.on_screen(112.0)), Vector2(112, 112))
+	p.modulate.a = 1.0 if here else 0.4
+	c.add_child(p)
 	var l := Kit.label(Skills.label(id), 28.0, Kit.CREAM, false, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)

@@ -146,12 +146,19 @@ func _buttons(under: Node, text: String) -> Array:
 
 
 func _menu() -> void:
-	var all: Array = main.menu_panel.find_children("*", "Button", true, false).map(func(b): return b.text)
-	var at := all.find("Tutorial (skills and power-ups)")
-	check(at >= 0 and all.find("Practice (single player)") == at + 2, "the menu has it, right above Practice (the Lore beside it)")
-	check(_buttons(main.menu_panel, "?").size() == 4 and _buttons(main.lobby_panel, "?").size() == 4 and _buttons(main.shrine_panel, "?").size() == 2,
-			"a \"?\" beside every skill picker: menu, lobby and shrine")
-	_buttons(main.menu_panel, "Tutorial (skills and power-ups)")[0].pressed.emit()
+	main.menus.go("info")
+	check(main.menus.button("Tutorials") != null, "it is one of the doors under Information")
+	main.menus.open("main")
+	var short: BaseButton = main.menus.button("New here? Learn it in two minutes")
+	check(short != null and short.get_global_rect().position.y > main.menus.button("Play a Game").get_global_rect().position.y, "...and the main menu has it, right below Play")
+	main.menus.open("lobby")
+	check(_buttons(main.menus, "?").size() == 4 and _buttons(main.shrine_panel, "?").size() == 2, "a \"?\" beside every skill picker: lobby and shrine")
+	for team in ["angel", "demon"]:
+		main.menu_pages["lobby"]._pick_skills(team)
+		check(_buttons(main.menus.windows[-1]["node"], "?").size() == Skills.for_team(team).size(), "...and on every card one can pick for the %s" % team)
+		main.menus._shut_all()
+	main.menus.open("main")
+	main.menus.button("New here? Learn it in two minutes").pressed.emit()
 	await frames(2)
 	var s = main.tutorial
 	check(s != null and s.id == "round_angel" and main._any_panel_open(), "it opens at the first page")
@@ -174,15 +181,17 @@ func _menu() -> void:
 	s.card._voice_button.pressed.emit()
 	check(not main.tutorial_voice, "the voice can be switched off")
 	await press(KEY_ESCAPE)
-	check(main.tutorial == null and not is_instance_valid(s) and main.menu_panel.visible and not main.music.hushed, "Esc: back in the menu, the music as before")
+	check(main.tutorial == null and not is_instance_valid(s) and main.menus.shows("main") and not main.music.hushed, "Esc: back in the menu, the music as before")
 	main.loadout["demon"] = ["fear", "pour"]
 	main._apply_loadout()
-	_buttons(main.menu_panel, "?")[3].pressed.emit()
+	main.menus.open("lobby")
+	_buttons(main.menus, "?")[3].pressed.emit()
 	await frames(2)
 	check(main.tutorial.id == "pour" and main.tutorial.team == "demon" and main.tutorial.card.slot == 2, "a picker's \"?\" opens at the skill picked there, on its key")
 	check(not main.tutorial.voice_on and not main.tutorial.card.voice_on, "...with the voice still off")
 	main.close_tutorial()
 	await frames(2)
+	main.menus.open("main")
 	main._save_settings()
 	var saved := ConfigFile.new()
 	saved.load(main.SETTINGS_PATH)
@@ -192,25 +201,27 @@ func _menu() -> void:
 # ---------------------------------------------------------------- the very first start
 
 func _first_start() -> void:
-	check(main._offer == null, "no question in a test or a tool")
+	check(main.menus.windows.is_empty(), "no question in a test or a tool")
 	main._offer_due = false
 	main._offer_tutorial()
-	check(main._offer == null, "nor once it has been answered")
+	check(main.menus.windows.is_empty(), "nor once it has been answered")
+	root.size = Vector2i(1920, 1080)
 	main._offer_due = true
 	main._offer_tutorial()
 	await frames(2)
-	var yes: Button = _buttons(main._offer, "Show me")[0]
-	var no: Button = _buttons(main._offer, "Skip")[0]
-	check(main._offer.visible and main._any_panel_open() and yes.size.is_equal_approx(no.size) and yes.size.y >= 48.0, "a first start asks, Skip as big as Show me")
+	var yes: Button = main.menus.button("Show me")
+	var no: Button = main.menus.button("Later")
+	check(main.menus.windows.size() == 1 and main._any_panel_open() and yes.size.is_equal_approx(no.size) and yes.size.y >= main.menus.Kit.r(60.0), "a first start asks, Later as big as Show me")
 	await press(KEY_ESCAPE)
-	check(not main._offer.visible and main.tutorial == null and not main._offer_due, "Esc skips it")
+	check(main.menus.windows.is_empty() and main.tutorial == null and not main._offer_due, "Esc skips it")
 	var saved := ConfigFile.new()
 	saved.load(main.SETTINGS_PATH)
 	check(saved.get_value("tutorial", "offer") == false, "and it is never asked again")
-	main._offer.visible = true
-	_buttons(main._offer, "Show me")[0].pressed.emit()
+	main._offer_due = true
+	main._offer_tutorial()
+	main.menus.press("Show me")
 	await frames(2)
-	check(main.tutorial != null and not main._offer.visible, "Show me opens it")
+	check(main.tutorial != null and main.menus.windows.is_empty(), "Show me opens it")
 	main.close_tutorial()
 	await frames(2)
 

@@ -6,7 +6,7 @@
 #        full, hover_angel|amp|demon|harbor, angel, amp, demon, card:<id>, card2:<id> (its second picture), hover:<id>,
 #        harbor, harbor:<id> (the boat with that card chosen, RealmData.HARBOR_CARDS), harbor2:<id>, list, surprise, surprise_won, pot, guest, vote, vote_counts, vote_tie, vote_draw, vote_won
 #        --cards: the community maps that have a card lie in the harbor too, and surprise and the vote show them
-#   --game: inside the real game: menu, menu_map (opened from it), lobby, lobby_guest, change:<map file> (that map picked: the
+#   --game: inside the real game: menu, menu_map (opened from it), change:<map file> (that map picked: the
 #        loading screen, and how long it took)
 #   --time: how long it takes to open, to fly to each land and back, the longest frames, the graphics memory
 # The game's own pictures show this PC's player name: never hand one on uncut.
@@ -39,9 +39,12 @@ class Stub extends Node:
 	var state := State.LOBBY
 	var mode := "online"
 	var building_online := false
-	var lobby_panel := Control.new()
+	class Menus extends Node:   # (menu_frame.gd, at the lobby)
+		var visible := true
+		func at(id: String) -> bool: return id == "lobby"
+		func shows(id: String) -> bool: return id == "lobby"
+	var menus := Menus.new()
 	var wardrobe := Control.new()
-	var pause_panel := Control.new()
 	var rules_panel: Control = null
 	var tutorial: Control = null
 	var settings_screen: Control = null
@@ -51,8 +54,7 @@ class Stub extends Node:
 	var lobby_names: Array = ["Pip", "Marrow", "Juno", "Tilly", "Oskar"]
 	func _init() -> void:
 		wardrobe.visible = false
-		pause_panel.visible = false
-		for c in [lobby_panel, wardrobe, pause_panel, next_round, net]:
+		for c in [menus, wardrobe, next_round, net]:
 			add_child(c)
 
 
@@ -242,27 +244,12 @@ func _vote(what: String) -> void:
 
 func _game(what: String) -> void:
 	await _wait(func(): return not on.map_pending(), 90.0)
-	if on.lobby_panel.visible:   # (the shot before this one)
-		on.mode = "menu"
-		on.set_process(true)
-		on.menu_panel.visible = true
-		on.lobby_panel.visible = false
+	on.menus.open("main")   # (the shot before this one)
 	match what.get_slice(":", 0):
 		"menu_map":
 			on.open_maps()
 			page = on.tutorial
 			await _there()
-		"lobby", "lobby_guest":   # (only its panel: no room is opened for a picture)
-			on.menu_panel.visible = false
-			on.lobby_panel.visible = true
-			on.lobby_times.visible = what == "lobby"
-			on.lobby_start.visible = what == "lobby"
-			on.lobby_build.visible = what == "lobby"
-			on._look_button.visible = what != "lobby"
-			on.lobby_map_label.visible = what != "lobby"
-			on.mode = "online"
-			on._show_map_names()
-			on.set_process(false)
 		"change":   # (as main.pick_map does it, without the Practice after it)
 			on._in_slices = true
 			_long.clear()

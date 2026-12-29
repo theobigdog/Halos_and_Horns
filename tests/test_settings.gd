@@ -124,7 +124,7 @@ func _every_setting() -> void:
 	main.player.look(Vector2(100, 100))
 	check(is_equal_approx(main.player.rotation.y, -0.4) and is_equal_approx(main.player.pivot.rotation.x, 0.4), "...the mouse too: 1.6 times as far, up and down flipped")
 	main.close_settings()
-	check(main.settings_screen == null and main.menu_panel.visible, "closing goes back to the menu")
+	check(main.settings_screen == null and main.menus.shows("main"), "closing goes back to the menu")
 	for s in first:   # (closing saved them; these two go to the settings themselves as they are set)
 		if s != "shared_maps" and s != "render_scale":
 			main.set_setting(s, first[s])
@@ -290,39 +290,40 @@ func _reset() -> void:
 func _where_from() -> void:
 	# the main menu
 	main.open_settings()
-	check(main.settings_screen.visible and not main.menu_panel.visible and main._any_panel_open(), "opens over the main menu")
+	check(main.settings_screen.visible and not main.menus.shows("main") and main._any_panel_open(), "opens over the main menu")
 	await press(KEY_DOWN)
 	check(main.settings_screen.page != "moving", "the arrow keys go through the pages (%s)" % main.settings_screen.page)
 	await press(KEY_ESCAPE)
-	check(main.settings_screen == null and main.menu_panel.visible, "...Esc goes back to it")
+	check(main.settings_screen == null and main.menus.shows("main"), "...Esc goes back to it")
 	# a round
 	main.start_practice()
 	await frames(5)
 	await press(KEY_ESCAPE)
-	check(main.pause_panel.visible, "a round, paused")
+	check(main.menus.shows("esc"), "a round, paused")
 	main.open_settings()
-	check(not main.pause_panel.visible and not main.player.input_enabled, "...opens over that, and the round gets none of our keys")
+	check(not main.menus.shows("esc") and not main.player.input_enabled, "...opens over that, and the round gets none of our keys")
 	var round_was: Node = main.round_root
 	await press(KEY_R)
 	check(main.round_root == round_was, "...R doesn't start the round over behind it")
 	await press(KEY_ESCAPE)
-	check(main.settings_screen == null and main.pause_panel.visible, "...Esc goes back to the paused menu, not past it")
+	check(main.settings_screen == null and main.menus.shows("esc"), "...Esc goes back to the paused menu, not past it")
 	main.open_settings()
 	main._show_menu("Gone.")
-	check(main.settings_screen == null and main.menu_panel.visible and not main.pause_panel.visible, "thrown out of the game meanwhile: the main menu, nothing over it")
+	check(main.settings_screen == null and main.menus.at("main") and "Gone." in main.menus.words(), "thrown out of the game meanwhile: the main menu, nothing over it")
 	# the lobby, and a round that starts meanwhile
-	main.menu_panel.visible = false
+	main.menus.shut()
 	main.mode = "online"
 	main.state = main.State.LOBBY
-	main.lobby_panel.visible = true
+	main.menus.open("lobby")
 	main.open_settings()
-	check(not main.lobby_panel.visible, "opens over the lobby")
+	check(not main.menus.shows("lobby"), "opens over the lobby")
 	main.close_settings()
-	check(main.lobby_panel.visible, "...and back to it")
+	check(main.menus.shows("lobby"), "...and back to it")
 	main.open_settings()
 	main.state = main.State.HIDING
+	main.menus.close()   # (as online_round_start does)
 	main.close_settings()
-	check(not main.lobby_panel.visible, "...not if the round has begun")
+	check(not main.menus.visible, "...not if the round has begun")
 	main._show_menu("")
 	# Creative
 	main.open_editor()

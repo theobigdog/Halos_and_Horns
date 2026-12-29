@@ -153,16 +153,12 @@ func _tell(l: Array) -> String:
 
 
 func _shot(what: String, size: String) -> void:
-	var menu: Array = [main.menu_panel, main.lobby_panel, main.shrine_panel]
 	match what:
 		"offer":
 			main._offer_due = true
-			if main._offer == null:
-				main._offer_tutorial()
-			main._offer.visible = true
+			main._offer_tutorial()
 		"lobby":   # (only its panel: no room is opened for a picture)
-			menu[0].visible = false
-			menu[1].visible = true
+			main.menus.open("lobby")
 		"shrine":  # (no round either: a running round would take the mouse, hidden window or not)
 			main.set_process(false)   # (it would close it again, and ask for the mouse)
 			main.role = _arg("role", "angel")
@@ -173,7 +169,7 @@ func _shot(what: String, size: String) -> void:
 			if not main.shrine_panel.visible:   # (nobody stands at it)
 				main._fill_shrine_looks()
 				main.shrine_panel.visible = true
-			menu[0].visible = false
+			main.menus.close()
 			main.state = main.State.LOBBY
 			await create_timer(1.0).timeout
 		"open":
@@ -186,15 +182,19 @@ func _shot(what: String, size: String) -> void:
 	await RenderingServer.frame_post_draw
 	var path := "%s_%s_%s.png" % [_arg("out", "game"), size, what]
 	root.get_texture().get_image().save_png(path)
-	var panel: Control = {"menu": menu[0], "lobby": menu[1], "shrine": menu[2]}.get(what)
-	print("%s  %s" % [path.get_file(), "" if panel == null else "panel %s of %s, needs %s" % [panel.get_global_rect(), root.get_visible_rect().size,
-			main._scroll_panels.filter(func(e): return panel.is_ancestor_of(e[0]))[0][1].get_combined_minimum_size()]])
+	var said := ""
+	if what == "shrine":
+		var panel: Control = main.shrine_panel
+		said = "panel %s of %s, needs %s" % [panel.get_global_rect(), root.get_visible_rect().size,
+				main._scroll_panels.filter(func(e): return panel.is_ancestor_of(e[0]))[0][1].get_combined_minimum_size()]
+	elif what != "open":
+		said = main.menus.overflow()
+	print("%s  %s" % [path.get_file(), said])
 	if what == "offer":
-		main._answer_offer(false)
+		main.menus.shut()
 	elif what == "open":
 		main.close_tutorial()
-	menu[0].visible = true
-	menu[1].visible = false
-	menu[2].visible = false
+	main.shrine_panel.visible = false
+	main.menus.open("main")
 	main.set_process(true)
 	await process_frame

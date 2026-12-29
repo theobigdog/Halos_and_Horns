@@ -120,13 +120,13 @@ func step(p) -> void:
 			p.skill_used.emit("minion", p.global_position, Vector3.FORWARD, Vector3(GATES["decoy"] + 0.1, 0.05, DECOY_Z + 1.3), load("res://scripts/prop_library.gd").type_names().find("crate"))
 			p.minion._fidget_timer = INF
 			p.minion.rotation.y = 0.0
-	elif hunting and main.name_edit.text == "Cal":
+	elif hunting and main.my_name == "Cal":
 		if _done.has("round") or _to(p, Vector3(GATES["walked"], 0, 2.6), 0.4):
 			_done["round"] = true
 			_to(p, Vector3(GATES["walked"], 0, -4.0), 0.4)
 			if _once("through", p.global_position.z < -1.5):
 				print("gate-probe: Cal is through")
-	elif hunting and main.name_edit.text == "Late":   # (out of Cal's way: he walks straight on, and somebody who joins may start right in front of him)
+	elif hunting and main.my_name == "Late":   # (out of Cal's way: he walks straight on, and somebody who joins may start right in front of him)
 		_to(p, Vector3(17, 0, 6), 0.4)
 
 

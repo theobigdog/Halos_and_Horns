@@ -169,8 +169,8 @@ func _settled_alike(kind: String, a: Node, b: Node) -> bool:
 
 # With a host and two others: the host's presses, a guest's, and what the others see.
 func _online() -> void:
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._on_host_pressed()
 	net = main.net
 	net.any_copy = true

@@ -288,10 +288,10 @@ func _settings() -> void:
 	for i in 5:
 		await process_frame
 	p = main.SETTINGS_PATH
-	main.name_edit.text = "Theo"
+	main.my_name = "Theo"
 	main.rules_custom["fly_drain"] = main.rules_custom.get("fly_drain", 1.0)
 	main.wardrobe_presets = [{"name": "Kept", "team": "angel", "outfit": {"head": "anything"}}]
-	main._auto_secs_pick.value = 35
+	main.auto_secs = 35
 	main._save_settings()
 	main._remember_map("res://maps/playground.json")
 	var bad := _broken(_bytes(p))
@@ -299,7 +299,7 @@ func _settings() -> void:
 		_put(p, bad[how])
 		main._settings = ConfigFile.new()
 		main._load_settings()
-		check(main.name_edit.text == "Theo" and main.wardrobe_presets.size() == 1 and int(main._auto_secs_pick.value) == 35,
+		check(main.my_name == "Theo" and main.wardrobe_presets.size() == 1 and main.auto_secs == 35,
 				"the settings file %s: name, saved looks and host settings come back" % how)
 		main._save_settings()
 	var direct := []

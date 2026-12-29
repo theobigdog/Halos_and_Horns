@@ -88,7 +88,7 @@ func blocks_in(path: String) -> int:
 func _run() -> void:
 	await frames(5)
 	_there = maps()
-	main.name_edit.text = "Alex"
+	main.my_name = "Alex"
 	main.open_editor()
 	await frames(3)
 	ed = main.editor
@@ -220,7 +220,7 @@ func _somebody_elses() -> void:
 
 # Long names and names that are taken: every map gets a file of its own.
 func _names() -> void:
-	main.name_edit.text = "Bartholomew the 2nd"
+	main.my_name = "Bartholomew the 2nd"
 	var long := "A name of just as many letters as fit in"
 	var a := make(long, 1)
 	ed.open(a)
@@ -230,7 +230,7 @@ func _names() -> void:
 		check(not p in seen, "copy %d of a map with a long name: a file of its own (%s)" % [i + 1, p.get_file()])
 		seen.append(p)
 		FileAccess.open(p, FileAccess.WRITE).close()
-	main.name_edit.text = "Alex"
+	main.my_name = "Alex"
 	seen = [a]
 	for i in 3:
 		ed.new_map()
@@ -283,13 +283,19 @@ func press(words: String) -> bool:
 	return false
 
 
-# "Leave to main menu" in Test play: asks about what isn't saved, as leaving Creative itself does.
+# The paused menu's last button.
+func leave() -> void:
+	main.menus.open("esc")
+	check(main.menus.press("Return to Main Menu"), "(the paused menu has its way out)")
+
+
+# "Return to Main Menu" in Test play: asks about what isn't saved, as leaving Creative itself does.
 func _leaving_a_test() -> void:
 	var a := make("Left one", 1)
 	ed.open(a)
 	ed.test_play()
 	await frames(5)
-	main._leave_button.pressed.emit()
+	leave()
 	await frames(3)
 	check(main.mode == "menu" and not ed.leave_asked(), "leaving from Test play with everything saved: nothing is asked")
 	for how in ["Save and leave", "Leave without saving"]:
@@ -299,7 +305,7 @@ func _leaving_a_test() -> void:
 		ed.place("block", Vector3(had * 3.0, 0, 0))
 		ed.test_play()
 		await frames(5)
-		main._leave_button.pressed.emit()
+		leave()
 		await frames(3)
 		check(main.mode == "editor" and ed.active() and not ed.testing and ed.leave_asked() and "unsaved changes" in ed._leave_text.text,
 				"leaving from Test play with unsaved changes: back in Creative, which asks")

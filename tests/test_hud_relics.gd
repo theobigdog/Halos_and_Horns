@@ -122,12 +122,25 @@ func _icons() -> void:
 	check(SkillPictures.ids().all(func(id): return id == "melee" or Skills.SKILLS.has(id)), "...and no icon is for a skill that's gone")
 	var bare := []
 	var seen := 0
-	for e in main._loadout_buttons:
-		for i in range(1, e[2].item_count):
+	var was: String = main.menus.base
+	main.menus.open("lobby")
+	for team in ["angel", "demon"]:
+		for slot in 2:
 			seen += 1
-			if e[2].get_item_icon(i) != SkillPictures.of(main, e[2].get_item_metadata(i)):
-				bare.append(e[2].get_item_text(i))
-	check(seen > 30 and bare.is_empty(), "the lobby's and the menu's skill pickers show them (%d, without: %s)" % [seen, bare])
+			var id: String = main.loadout[team][slot]
+			var b: Button = main.menus.find_child("Skill_%s_%d" % [team, slot], true, false)
+			if b.text != Skills.label(id) or b.icon != SkillPictures.of(main, id, main.menus.Kit.on_screen(56.0)):
+				bare.append(id)
+		main.menu_pages["lobby"]._pick_skills(team)
+		for id in Skills.for_team(team):
+			seen += 1
+			var card: Button = main.menus.find_child("Pick_" + id, true, false)
+			if not card.find_children("*", "TextureRect", true, false).any(func(p): return p.texture != null and p.texture == SkillPictures.of(main, id, main.menus.Kit.on_screen(112.0))):
+				bare.append(id)
+		main.menus._shut_all()
+	if was == "":
+		main.menus.close()
+	check(seen >= 20 and seen == Skills.for_team("angel").size() + Skills.for_team("demon").size() + 4 and bare.is_empty(), "the lobby's skill buttons and pickers show them (%d, without: %s)" % [seen, bare])
 
 
 func _demon() -> void:

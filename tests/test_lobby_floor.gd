@@ -136,8 +136,8 @@ func _menu() -> void:
 	await wait_for(func(): return not main.map_pending())
 	main._map_hurry = false
 	check(main.map_data["name"] == "Hills", "(a map with hills was made behind the menu)")
-	main.port_edit.text = str(port)
-	main.name_edit.text = "Abe"
+	main.join_port = str(port)
+	main.my_name = "Abe"
 	main._on_host_pressed()
 	net = main.net
 	net.hide_time = 600.0
@@ -161,9 +161,9 @@ func _comes(who: String):
 	m.name = main.name
 	top.add_child(m)
 	await wait_for(func(): return m.booted)
-	m.address_edit.text = "127.0.0.1"
-	m.port_edit.text = str(port)
-	m.name_edit.text = who
+	m.join_address = "127.0.0.1"
+	m.join_port = str(port)
+	m.my_name = who
 	deep.clear()
 	var had: int = net.peers.size()
 	m._on_join_pressed()

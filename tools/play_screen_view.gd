@@ -93,7 +93,7 @@ func _rewards() -> void:
 	print("still at work: %s" % _at_work())
 	for again in 5:   # (first: nothing opened, what the menu does by itself)
 		var was := Time.get_ticks_usec()
-		var p: Control = Control.new() if again in [0, 4] else load("res://scripts/voucher_panel.gd").open_panel(main.menu_panel)
+		var p: Control = Control.new() if again in [0, 4] else load("res://scripts/voucher_panel.gd").open_panel(main.menus)
 		var call_ms := (Time.get_ticks_usec() - was) / 1000.0
 		var long: Array[float] = []
 		while long.size() < 120:

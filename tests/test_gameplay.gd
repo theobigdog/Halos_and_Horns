@@ -889,37 +889,37 @@ func _run() -> void:
 			and is_equal_approx(Skills.teleport_range(), Skills.TELEPORT_RANGE * 1.5), "custom rules change skill cooldowns, costs and reach")
 	GR.current = keep_rules
 	main.rules_use_custom = false
-	# Dec 14 (Ted 12): game rules are set in the lobby only; (Ted 10) the quests stand left of the main menu and the lobby
-	check(not main.menu_panel.find_children("*", "Button", true, false).any(func(b): return str(b.text).begins_with("Game rules"))
-			and main.lobby_panel.find_children("*", "Button", true, false).any(func(b): return str(b.text).begins_with("Edit custom")),
-			"the main menu has no Game rules button; the lobby keeps it")
+	# Dec 14 (Ted 12): game rules are set where a room is made and in its lobby, never in the main menu; the quests are behind the name plate
 	if main.rules_panel.visible:   # (still open from the rules checks above)
 		main._close_rules()
-	var menu_was: bool = main.menu_panel.visible
-	var lobby_was: bool = main.lobby_panel.visible
-	main.menu_panel.visible = true
-	main.lobby_panel.visible = false
-	for i in 3:
+	var base_was: String = main.menus.base
+	main.menus.open("main")
+	check(not "rules" in main.menus.words().to_lower(), "the main menu says nothing of rules")
+	main.menus.open("lobby")
+	await process_frame
+	check(main.net == null or main.net.is_host == (main.menus.button("House rules") != null), "...the lobby has them, for the host")
+	main.menus.open("main")
+	main.menus.go("custom")
+	check(main.menus.press("Change the rules") and main.menus.at("rules") and main.menus.press("Edit them"), "...and so has a new room")
+	for i in 3:   # (idle frames: the menus show and hide in _process, and a busy PC can run two physics frames in one)
 		await process_frame
-	var qp: Control = main.quest_panel
-	var vs: Vector2 = qp.get_viewport_rect().size
-	var on_menu: bool = qp.visible and qp.position.x <= maxf(16.0, vs.x * 0.03) + 0.5 and absf(qp.position.y + qp.size.y - (vs.y - 16.0)) < 1.0
-	main._open_rules()
-	for i in 3:   # (idle frames: the panel shows and hides in _process, and a busy PC can run two physics frames in one)
-		await process_frame
-	var under_rules: bool = qp.visible
+	check(main.rules_panel.visible and not main.menus.visible, "the rules window: no menu under it")
 	main._close_rules()
-	main.menu_panel.visible = false
-	main.lobby_panel.visible = true
 	for i in 3:
 		await process_frame
-	check(on_menu and not under_rules and qp.visible and qp.position == Vector2(16, 16),
-			"the quests show at the left of the main menu (bottom left: the logo is top left) and top left in the lobby, not over the game rules window")
-	main.lobby_panel.visible = false
+	check(main.menus.visible and main.menus.at("rules"), "...closed: back where it was opened")
+	main.menus.jump(0)
+	var plate: BaseButton = main.menus.find_child("Plate", true, false)
+	plate.pressed.emit()
+	for i in 3:
+		await process_frame
+	var qp: Array = main.menus.find_children("QuestPanel", "", true, false).filter(func(q): return q.is_visible_in_tree())
+	check(qp.size() == 1 and root.get_visible_rect().encloses(qp[0].get_global_rect()), "the quests are behind the name plate, all of them on the screen")
+	main.menus.back()
 	await frames(2)
-	check(not qp.visible, "...and go with them")
-	main.menu_panel.visible = menu_was
-	main.lobby_panel.visible = lobby_was
+	check(main.menus.at("main") and not is_instance_valid(qp[0]), "...and go with the page")
+	if base_was == "":
+		main.menus.close()
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILED", failures])
 	quit(1 if failures else 0)

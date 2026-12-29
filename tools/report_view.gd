@@ -36,11 +36,10 @@ func _go() -> void:
 	root.add_child(main)
 	while not main.booted:
 		await process_frame
-	if main._offer != null and main._offer.visible:
-		main._answer_offer(false)
+	main._offer_due = false
 	main.close_tutorial()
-	main.name_edit.text = "Snowcap"
-	main.address_edit.text = ""
+	main.my_name = "Snowcap"
+	main.join_address = ""
 	main.report.log_path = DIR + "/godot.log"
 	main.report.crashed = {"at": 1840.0, "began": 1000.0, "where": "in somebody's game through the relay server, hunting, on Battleground", "graphics": "Medium",
 			"frames": "In rounds, the last 5.0 minutes: 118 frames a second on average, 74 in the slowest 10 seconds, longest single frame 61 ms"}
@@ -49,7 +48,7 @@ func _go() -> void:
 	for want in _arg("size", "1920x1080").split(","):
 		root.size = Vector2i(int(want.get_slice("x", 0)), int(want.get_slice("x", 1)))
 		await create_timer(0.6).timeout
-		main._report_line.visible = true
+		main.offer_report()
 		await _picture(want, "title", null)
 		main.open_settings("graphics")
 		await _picture(want, "settings", main.settings_screen)
@@ -66,14 +65,9 @@ func _go() -> void:
 		main.close_report()
 		await process_frame
 		# the paused menu with every button it can have (no round: that would take the mouse)
-		main.menu_panel.visible = false
-		main._report_line.visible = false
-		for b in [main._back_to_editor, main._switch_side, main._players_button, main._stop_round_button]:
-			b.visible = true
-		main.pause_panel.visible = true
+		main.menus.open("esc")
 		await _picture(want, "paused", null)
-		main.pause_panel.visible = false
-		main.menu_panel.visible = true
+		main.menus.open("main")
 	OS.kill(OS.get_process_id())
 
 

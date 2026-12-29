@@ -418,8 +418,8 @@ func _twice() -> void:
 
 func _window() -> void:
 	main.report.log_path = DIR + "/godot.log"
-	main.name_edit.text = "Wobbletop"
-	main.address_edit.text = "KX4PZ"
+	main.my_name = "Wobbletop"
+	main.join_address = "KX4PZ"
 	# from Settings, over the menu
 	main.open_settings()
 	var b: Array = main.settings_screen.find_children("*", "Button", true, false).filter(func(x): return "report" in x.text)
@@ -450,26 +450,26 @@ func _window() -> void:
 	await press(KEY_ESCAPE)
 	check(main.report_screen == null and main.settings_screen != null and main.settings_screen.visible, "Esc goes back to Settings, and no further")
 	await press(KEY_ESCAPE)
-	check(main.settings_screen == null and main.menu_panel.visible, "...and again to the menu")
+	check(main.settings_screen == null and main.menus.shows("main"), "...and again to the menu")
 	# from a round
 	main.start_practice()
 	await frames(5)
 	await press(KEY_ESCAPE)
-	b = main.pause_panel.find_children("*", "Button", true, false).filter(func(x): return "Save a report" in x.text)
-	check(main.pause_panel.visible and b.size() == 1 and b[0].visible, "the paused round has its button")
-	b[0].pressed.emit()
-	check(main.report_screen != null and not main.pause_panel.visible and not main.player.input_enabled, "...and it opens over that")
+	var wrong: BaseButton = main.menus.button("Something wrong?")
+	check(main.menus.shows("esc") and wrong != null and wrong.is_visible_in_tree() and wrong.get_meta("says").text == "Save a report", "the paused round has its button")
+	wrong.pressed.emit()
+	check(main.report_screen != null and not main.menus.shows("esc") and not main.player.input_enabled, "...and it opens over that")
 	for i in 600:
 		if main.report_screen._text != "":
 			break
 		await process_frame
 	check("practice, hiding" in main.report_screen.paper.text or "practice, hunting" in main.report_screen.paper.text, "...it says what was being played")
 	await press(KEY_ESCAPE)
-	check(main.report_screen == null and main.pause_panel.visible, "...Esc goes back to the paused round")
+	check(main.report_screen == null and main.menus.shows("esc"), "...Esc goes back to the paused round")
 	main.open_report()
 	main._show_menu("")
 	await frames(2)
-	check(main.report_screen == null and main.menu_panel.visible and not main.pause_panel.visible, "the round ends behind it: it goes, and the menu is there")
+	check(main.report_screen == null and main.menus.shows("main"), "the round ends behind it: it goes, and the menu is there")
 	# every size
 	for want in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3440, 1440), Vector2i(1024, 768)]:
 		var vp := SubViewport.new()
@@ -547,12 +547,14 @@ func _crashed() -> void:
 	r.look_back()
 	check(not r.crashed.is_empty() and " ".join(r._last_time([{"when": "", "text": ""}], [{}], [])).begins_with("The run before this one did not end the normal way"), "a note that a power cut left empty counts too")
 	r.crashed = was
+	root.size = Vector2i(1920, 1080)
 	main.offer_report()
 	await frames(2)
-	check(main._report_line.is_visible_in_tree() and main._report_line.text.begins_with("The game closed unexpectedly"), "the title screen says so in one line")
-	check(main.menu_panel.is_ancestor_of(main._report_line), "...in the menu, where nothing covers it")
-	main._report_line.pressed.emit()
-	check(main.report_screen != null and not main._report_line.visible, "...which opens it, and is gone")
+	var line: BaseButton = main.menus.button("The game closed unexpectedly last time. Save a report?")
+	check(line != null and line.is_visible_in_tree() and main.menus.shows("main"), "the title screen says so in one line")
+	check(main.menus.overflow() == "", "...where nothing covers it (%s)" % main.menus.overflow())
+	line.pressed.emit()
+	check(main.report_screen != null and not main.report_offered, "...which opens it, and is gone")
 	for i in 600:
 		if main.report_screen._text != "":
 			break

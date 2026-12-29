@@ -105,7 +105,7 @@ func _to(p, at: Vector3, near: float) -> bool:
 
 func step(p) -> void:
 	p.test_input = {}
-	me = main.name_edit.text
+	me = main.my_name
 	var t := _time()
 	if the("carousel") == null or the("merry_go_round") == null or main.props.size() < 3:
 		return

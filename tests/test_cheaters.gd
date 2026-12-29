@@ -1471,47 +1471,45 @@ func _words() -> void:
 	check(main._chat_command("/ban Mean Guy he is mean") and net.peers[2].has("kicked") and Moderation.bans()[-1]["why"] == "he is mean", "/ban with a reason")
 	check(main._chat_command("/lock") and net.locked and main._chat_command("/unlock") and not net.locked, "/lock and /unlock")
 	check(not main._chat_command("/shrug"), "anything else is just chat")
+	main.menus.open("main")
 	main.players_panel.open()
 	var buttons: Array = main.players_panel._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
-	check(main.players_panel.panel.visible and "Ban" in buttons and "Mute" in buttons and "Report" in buttons, "the Players window has everything for the host")
+	check(main.menus.at("players") and main.menus.visible and "Ban" in buttons and "Kick" in buttons and "Mute" in buttons and "Report" in buttons, "the Players page has everything for the host")
 	net.is_host = false
-	main.players_panel._shown = ""
-	for c in main.players_panel._rows.get_children():
-		c.free()
-	main.players_panel.refresh()
+	main.menus.redraw()
 	buttons = main.players_panel._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
 	check(not "Ban" in buttons and not "Kick" in buttons and "Mute" in buttons, "...and for a guest only what a guest may do")
 	check(main._chat_command("/ban Mean") and not net.peers[3].has("kicked"), "...who can't /ban anybody")
-	main.players_panel.close()
+	main.menus.back()
+	check(not main.menus.at("players"), "one step back closes it")
 	net.is_host = true
 	# opened from Esc, and the round ends meanwhile
 	main._hide_menus()
 	main.mode = "online"
 	main.state = main.State.HUNTING
-	main.pause_panel.visible = true
+	main.menus.open("esc")
 	main.players_panel.open()
-	main.players_panel.close()
-	check(main.pause_panel.visible and not main.lobby_panel.visible, "closing it goes back to the paused menu")
+	main.menus.esc()
+	check(main.menus.at("esc") and main.menus.shows("esc"), "Esc goes back to the paused menu")
 	main.players_panel.open()
 	main.online_back_to_lobby()
-	check(not main.lobby_panel.visible and main.players_panel.panel.visible, "the round ends behind it: it stays")
-	main.players_panel.close()
-	check(main.lobby_panel.visible and not main.pause_panel.visible, "...and closing it then goes to the lobby, not to an empty screen")
-	# what Esc and the lobby have to show fits on a small screen
+	check(main.menus.shows("lobby") and main.menus.at("lobby"), "the round ends behind it: the lobby is there, not an empty screen")
+	# what Esc, the lobby and the players have to show fits on a small screen
 	root.size = Vector2i(1280, 720)
-	main._back_to_editor.visible = true
-	main._players_button.visible = true
-	main._stop_round_button.visible = true
-	main._pause_code_row.visible = true
-	for p: Control in [main.pause_panel, main.lobby_panel]:
-		p.visible = true
-		for i in 3:
+	main._room_code = "KX4PZ"
+	for what in ["lobby", "players", "esc"]:
+		if what == "esc":
+			main.state = main.State.HUNTING
+			main.menus.open("esc")
+			check(main.menus.button("End the round, back to the lobby") != null, "(the paused menu with every button a host can have)")
+		elif what != "lobby":
+			main.menus.go(what)
+		for i in 4:
 			await process_frame
-		main._fit_panels()
-		await process_frame
-		var all: float = p.find_children("*", "MarginContainer", true, false)[0].get_combined_minimum_size().y
-		print("%s: %s of %s, all of it %.0f" % ["lobby" if p == main.lobby_panel else "pause menu", p.get_global_rect(), root.get_visible_rect().size, all])
-		check(root.get_visible_rect().encloses(p.get_global_rect()), "at 1280x720 the %s is all on the screen" % ("lobby" if p == main.lobby_panel else "paused menu"))
-		p.visible = false
+		var out: String = main.menus.overflow()
+		check(out == "", "at 1280x720 all of \"%s\" is on the screen (%s)" % [what, out])
+	main._room_code = ""
+	main._hide_menus()
+	main.state = main.State.LOBBY
 	main.mode = "menu"
 	main.net = null

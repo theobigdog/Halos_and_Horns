@@ -770,3 +770,45 @@ func press(called: String) -> bool:
 		return false
 	b.pressed.emit()
 	return true
+
+
+# What is past the edge of the screen, cut short, or lies over another button (on the page, or the window on top): "" when all is well.
+# What scrolls may be longer than its box, never wider.
+func overflow() -> String:
+	var on: Node = windows[-1]["node"] if not windows.is_empty() else _page
+	if on == null:
+		return "nothing there"
+	var bad := []
+	var all := get_global_rect().grow(1.0)
+	var buttons := []
+	for c: Control in on.find_children("*", "Control", true, false):
+		if c.is_queued_for_deletion() or not c.is_visible_in_tree() or c.size.x * c.size.y <= 0.0 or not (c is Label or c is BaseButton or c is LineEdit or c is PanelContainer):
+			continue
+		var at := c.get_global_rect()
+		var scrolls := false
+		var p := c.get_parent()
+		while p != null and p != on:
+			scrolls = scrolls or p is ScrollContainer
+			if p is ScrollContainer or (p is Control and p.clip_contents):
+				at = at.intersection(p.get_global_rect()) if at.intersects(p.get_global_rect()) else Rect2()
+			p = p.get_parent()
+		if at.size.x * at.size.y <= 0.0:
+			continue
+		var called: String = str(c.get("text")) if "text" in c and str(c.get("text")) != "" else c.get_meta("words").text if c.has_meta("words") and is_instance_valid(c.get_meta("words")) else str(c.name)
+		if not all.encloses(at):
+			bad.append("%s past the screen" % called)
+		var font: Font = c.get_theme_font("font") if not c is PanelContainer else null
+		if c is Button and c.text != "" and not c.clip_text:
+			var most := 0.0
+			for l: String in c.text.split("\n"):
+				most = maxf(most, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x)
+			if most > c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x + 1.0:
+				bad.append("the button \"%s\" is cut short" % called)
+		elif c is Label and c.text != "" and not c.clip_text and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_minimum_size().x > c.size.x + 1.0:
+			bad.append("\"%s\" is cut short" % called)
+		if c is BaseButton or c is LineEdit:
+			for b in buttons:
+				if b[0].intersection(at).get_area() > 4.0 and not b[1].is_ancestor_of(c) and not c.is_ancestor_of(b[1]):
+					bad.append("\"%s\" lies over \"%s\"" % [called, b[2]])
+			buttons.append([at, c, called])
+	return "; ".join(bad)

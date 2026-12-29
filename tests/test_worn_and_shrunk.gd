@@ -55,7 +55,7 @@ func drawn(v: Node3D) -> Vector3:
 
 func _run() -> void:
 	await frames(5)
-	main.port_edit.text = "7849"
+	main.join_port = "7849"
 	main._on_host_pressed()
 	await frames(5)
 	var net = main.net

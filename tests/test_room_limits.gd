@@ -232,8 +232,8 @@ func _run() -> void:
 	Moderation.BANS_PATH = "user://bans_test_limits.cfg"
 	Moderation.REPORTS_DIR = "user://reports_test_limits"
 	main._save_settings()
-	main.name_edit.text = "Abe"
-	main._next_map_pick.select(main.MapVote.PICK)
+	main.my_name = "Abe"
+	main.next_map_how = main.MapVote.PICK
 	main._relay_override = "127.0.0.1:9"
 	main._on_host_relay_pressed()
 	net = main.net
