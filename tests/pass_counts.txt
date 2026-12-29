@@ -14,7 +14,7 @@ bright_days 99 15
 brush 34 27
 building.sh 14 88
 building_owners 7 55
-builtin_maps 992 211
+builtin_maps 994 211
 by_the_clock 13 8
 cache_guard 18 3
 carried 20 100
@@ -105,7 +105,7 @@ maps.sh 72 845
 menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 56 120
-menus 76 60
+menus 79 90
 models 2262 169
 mouse_hold 14 8
 movers 91 56
@@ -118,7 +118,7 @@ movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 11
-my_pieces 59 4
+my_pieces 77 4
 net_courts 44 46
 new_props 224 12
 next_round.sh 20 67
@@ -166,7 +166,7 @@ saves 62 8
 seen_online 73 82
 set_bonuses 301 7
 set_flames 26 45
-settings 121 40
+settings 120 40
 shop_props 477 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67
