@@ -318,6 +318,7 @@ func _way_here() -> void:
 	if stack.size() == 1 and not _of(pages[base], "crumb") != "":
 		return
 	var strip := PanelContainer.new()
+	strip.name = "WayHere"
 	strip.add_theme_stylebox_override("panel", Kit.box("dark", 12.0, Vector2(6, 0)))
 	var line := Kit.row(4)
 	strip.add_child(line)
@@ -377,6 +378,8 @@ static func waiting() -> int:
 
 
 func _plate() -> void:
+	var most: float = Kit.most
+	Kit.most = minf(most, 1.5)   # (larger, and it hangs into the page)
 	var b := Kit.Btn.new()
 	b.name = "Plate"
 	b.small = true
@@ -398,6 +401,8 @@ func _plate() -> void:
 	line.add_child(words)
 	var called := Kit.label("", 30.0, Kit.CREAM, false, true)
 	called.name = "Name"
+	called.clip_text = true
+	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(called)
 	var level := Kit.label("", 24.0, Kit.GOLD)
 	level.name = "Level"
@@ -416,6 +421,7 @@ func _plate() -> void:
 	dot.add_child(n)
 	b.add_child(dot)
 	put(_page, b, 0, 26, 200, 90)
+	Kit.most = most
 	_plate_was = ""
 	live.append(func():
 		var d := Progress.data()
@@ -425,6 +431,7 @@ func _plate() -> void:
 			return
 		_plate_was = now
 		called.text = main.my_name if main.my_name != "" else "Who are you?"
+		called.custom_minimum_size.x = minf(called.get_theme_font("font").get_string_size(called.text, HORIZONTAL_ALIGNMENT_LEFT, -1, called.get_theme_font_size("font_size")).x + 2.0, Kit.r(430))   # (whole at 100 %; a long one in large text is cut, or it reaches the page's name)
 		level.text = "Level %d" % int(d["level"])
 		n.text = str(w)
 		dot.visible = w > 0
@@ -433,6 +440,9 @@ func _plate() -> void:
 		var tall := maxf(Kit.r(90), need.y + Kit.r(16))   # (large text: a taller plate, or the name stands out of it)
 		b.size = Vector2(room, tall)
 		b.position.x = Kit.r(wide() - _edge() - 14.0) - room
+		if _title != null:
+			_fit_title()
+			_title.resized.emit()
 		line.position = Vector2(Kit.r(10), Kit.r(8))
 		line.size = Vector2(room - Kit.r(20), tall - Kit.r(16))
 		dot.custom_minimum_size = Vector2(Kit.r(40), Kit.r(40))
@@ -727,6 +737,9 @@ func _run_live() -> void:
 func _fit_title() -> void:
 	var long := _title.get_theme_font("font").get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.f(76.0)).x
 	var share := minf(1.0, Kit.r(wide() - 940.0) / maxf(long, 1.0))
+	var plate: Control = _page.find_child("Plate", true, false)
+	if plate != null and plate.position.y + plate.size.y > Kit.r(90.0 if share == 1.0 else 118.0):   # (smaller letters stand lower)
+		share = minf(share, maxf(2.0 * (plate.position.x - Kit.r(wide() * 0.5 + 24.0)), Kit.r(300)) / maxf(long, 1.0))
 	_title.add_theme_font_size_override("font_size", floori(Kit.f(76.0) * share))
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if share < 1.0 else VERTICAL_ALIGNMENT_TOP
 

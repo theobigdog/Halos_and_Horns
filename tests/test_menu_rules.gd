@@ -159,7 +159,7 @@ func _all_there() -> void:
 		for k in pages.on_page(p[0]):
 			if control(k) == null and not k in ["auto_next", "auto_secs"] and not (p[0] == "main" and k in GameRules.SKILL_IDS):
 				names.append("%s has no control on %s" % [k, p[0]])
-			if p[0] != "main" and GameRules.RULES.has(k) and not (GameRules.RULES[k][2] in words and GameRules.RULES[k][8] in words and (k in pages.ROOM or GameRules.RULES[k][1] in words)):
+			if p[0] != "main" and GameRules.RULES.has(k) and not (GameRules.RULES[k][2] in words and GameRules.RULES[k][8] in words.replace("\u00a0", " ") and (k in pages.ROOM or GameRules.RULES[k][1] in words)):
 				names.append("%s isn't under its own name" % k)
 	var all: Array = GameRules.RULES.keys() + GameRules.POWERUP_KINDS + GameRules.SKILL_IDS + ["hide", "hunt", "idle", "next"]
 	check(all.all(func(k): return k in seen), "all %d things a host can set have their control (missing: %s)" % [all.size(), all.filter(func(k): return not k in seen)])

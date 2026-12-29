@@ -725,10 +725,14 @@ func look(what: String, bad: Array) -> void:
 	var wrong: String = m.overflow()
 	if wrong != "":
 		bad.append("%s: %s" % [what, wrong.left(400)])
-	var t: Label = m._title   # (the page's name: beside the plate and the way here, not over or under them)
+	var way: Control = m._page.find_child("WayHere", true, false)
+	var me: Control = m._page.find_child("Plate", true, false)
+	if way != null and me != null and way.get_global_rect().intersects(me.get_global_rect()):
+		bad.append("%s: the way here runs under the plate" % what)
+	var t: Label = m._title   # (the page's name: beside the plate, not under it)
 	if t != null and m.windows.is_empty():
 		var wide := t.get_theme_font("font").get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.get_theme_font_size("font_size"))
-		var at := Rect2(t.global_position + Vector2((t.size.x - wide.x) * 0.5, wide.y * 0.2), Vector2(wide.x, wide.y * 0.6))
-		var plate: Control = m._page.find_child("Plate", true, false)
-		if plate != null and plate.get_global_rect().intersects(at):
+		var down := (t.size.y - wide.y) * 0.5 if t.vertical_alignment == VERTICAL_ALIGNMENT_CENTER else 0.0   # (a long name, in smaller letters)
+		var at := Rect2(t.global_position + Vector2((t.size.x - wide.x) * 0.5, down + wide.y * 0.2), Vector2(wide.x, wide.y * 0.6))
+		if me != null and me.get_global_rect().intersects(at):
 			bad.append("%s: its name runs under the plate" % what)
