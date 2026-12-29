@@ -188,10 +188,11 @@ shove_seen 108 90
 shoves 91 21
 shrine_pillars 58 120
 shrine_solid 32 30
+skill_sounds 102 28
 skills 276 168
 snow_and_rain 441 16
 soft_props 124 26
-sounds 30 15
+sounds 42 15
 sports 18 16
 stack_net.sh 11 32
 stack_net.sh:relay 11 37
