@@ -252,11 +252,13 @@ func _own_rule_only() -> void:
 
 # The rows stay where they are while something changes.
 func _in_place() -> void:
+	var t := Time.get_ticks_usec()
 	menus.press("Angel skills")
+	t = Time.get_ticks_usec() - t
 	var first: int = pages._into.get_child_count()
 	await frames(20)
 	var scroll: ScrollContainer = menus._page.find_child("Keep_rules_skills", true, false)
-	check(first >= pages.FIRST and first < pages._into.get_child_count() and pages._later.is_empty() and control("cherub_time") != null, "a long page: %d lines at once, all %d a moment later" % [first, pages._into.get_child_count()])
+	check(first >= pages.FIRST and first < pages._into.get_child_count() and pages._later.is_empty() and control("cherub_time") != null, "a long page: %d lines at once (%d ms), all %d a moment later" % [first, t / 1000, pages._into.get_child_count()])
 	scroll.scroll_vertical = 700
 	await frames()
 	var page = menus._page

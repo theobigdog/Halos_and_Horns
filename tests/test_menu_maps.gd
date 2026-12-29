@@ -1,5 +1,5 @@
 # The maps pages of the menus (scripts/menu_maps.gd, menu_shelf.gd): every map can be let into the rotation and taken out, rotations are
-# saved by name, how the next map is chosen, and the page the next one is picked on; and it all fits on the screen.
+# saved by name, how the next map is chosen; and it all fits on the screen.
 #   godot --headless --fixed-fps 60 -s res://tests/test_menu_maps.gd
 # (What is dealt from the rotation: test_map_vote.gd. The saved ones in the settings file: test_host_sets.gd.)
 extends SceneTree
@@ -56,7 +56,7 @@ func _run() -> void:
 	await _harbor()
 	await _saved()
 	await _how()
-	await _next()
+	await _ways()
 	await _fits()
 	for p in mine:
 		DirAccess.remove_absolute(p)
@@ -223,62 +223,49 @@ func _how() -> void:
 	sets.to_standard()
 
 
-# ---------------------------------------------------------------- the next one
+# ---------------------------------------------------------------- the ways there and back
 
-func _next() -> void:
-	await go_there("First map")
-	check("Pick a Map" in menus.words() and menus.button("Everybody votes") == null and menus.button("Surprise me") != null, "Custom Server > First map: a page to pick it")
-	var here: String = main._shown_map()
-	check(card(here) != null and card(here).chosen and cards().filter(func(c): return c.chosen).size() == 1, "it opens at the land of the map that is up, which has the horns")
-	menus.press("Community Harbor")
-	card(mine[1]).pressed.emit()
-	await frames()
-	check(main._shown_map() == mine[1] and menus.at("custom") and main.chosen_map_name() in menus.words(), "a community map picked: back on the page before, which has its name (%s)" % main.chosen_map_name())
-	menus.press("First map")
-	check(page.land == "harbor" and card(mine[1]).chosen, "...and it has the horns the next time")
+func _ways() -> void:
+	await go_there()
+	menus.press("Save this one as...")
 	menus.esc()
-	check(menus.at("custom") and main._shown_map() == mine[1], "Esc picks nothing")
-	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.filter(func(p): return p != "res://maps/undercroft.json"), "in": [PLAYGROUND, mine[1], mine[0]]})
-	var got := {}
-	for i in 12:
-		page._chance = RandomNumberGenerator.new()
-		menus.press("First map")
-		var was: String = main._shown_map()
-		menus.press("Surprise me")
-		await frames(1)
-		got[main._shown_map()] = true
-		if main._shown_map() == was or not main._shown_map() in pot():
-			got["?"] = true
-	check(got.size() > 1 and not got.has("?") and menus.at("custom"), "Surprise me: another one each time, from the rotation (%s)" % [got.keys()])
-	# practice
-	main._show_menu("", [["main", null]])
-	menus.press("Play a Game")
-	menus.press("Create a Game")
-	menus.press("Practice Alone")
-	menus.press("Click the map for another one")
-	check(menus.at("maps") and menus.button("Surprise me") != null, "Practice leads there as well")
-	menus.press("Human Heartland")
-	card(PLAYGROUND).pressed.emit()
-	await frames()
-	check(menus.at("practice") and main._shown_map() == PLAYGROUND, "...and back")
+	check(menus.windows.is_empty() and menus.at("maps"), "Esc: first the window")
+	menus.press("Heinous Hellscape")
+	menus.esc()
+	check(menus.at("custom") and main.chosen_map_name() in menus.words(), "...then the page, to the new room, which says what comes first")
+	menus.press("Choose the maps")
+	check(page.land == "angel", "...and the next time it begins with the first land")
+	menus.esc()
+	menus.press("First map")   # (the page to pick one is somebody else's: main.open_maps)
+	check(main.tutorial != null or not menus.at("custom"), "First map leads to the maps")
+	if main.tutorial != null:
+		main.tutorial.close()
+	else:
+		menus.esc()
+	await frames(3)
+	check(menus.at("custom") and menus.visible, "...and back")
 	# the lobby
-	var n := Net.new()
-	n.name = "Net"
-	n.main = main
-	n.is_host = true
-	main.net = n
-	main.add_child(n)
-	main.mode = "online"
-	main.online_lobby(["Ada", "Bram"], "lobby")
-	await frames()
-	check(menus.press("Rotation") and "Maps in Your Rotation" in menus.words(), "the lobby: Rotation")
-	menus.press("I pick it")
-	check(n.vote.how == MapVote.PICK, "...how the next one is chosen goes to the room")
-	menus.esc()
-	check(menus.at("lobby") and menus.press("Next map") and "Pick the Next Map" in menus.words() and "Next map" in menus.words(), "...Esc, and Next map")
-	menus.esc()
-	check(menus.at("lobby") and menus.windows.is_empty(), "...Esc: the lobby")
-	main._show_menu("", [["main", null]])
+	for host in [true, false]:
+		var n := Net.new()
+		n.name = "Net"
+		n.main = main
+		n.is_host = host
+		main.net = n
+		main.add_child(n)
+		main.mode = "online"
+		main.online_lobby(["Ada", "Bram"], "lobby")
+		await frames()
+		if host:
+			check(menus.press("Rotation") and "Maps in Your Rotation" in menus.words(), "the lobby: Rotation, for the host")
+			menus.press("I pick it")
+			check(n.vote.how == MapVote.PICK, "...how the next one is chosen goes to the room")
+			card("res://maps/cloud_nine.json").pressed.emit()
+			check(not "res://maps/cloud_nine.json" in pot(), "...and so does what it is chosen from")
+			menus.esc()
+			check(menus.at("lobby") and menus.windows.is_empty(), "...Esc: the lobby")
+		else:
+			check(menus.button("Rotation") == null, "...not for a guest")
+		main._show_menu("", [["main", null]])
 	sets.maps.choose(HostSets.ALL_MAPS)
 	main.next_map_how = MapVote.VOTE
 
@@ -312,7 +299,7 @@ func _fits() -> void:
 		root.size = size[0]
 		main.set_ui_scale(size[1])
 		var bad := []
-		for how in ["Choose the maps", "First map"]:
+		for how in ["Choose the maps"]:
 			await go_there(how)
 			for l in page.LANDS:
 				menus.press(l[1])

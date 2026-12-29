@@ -181,7 +181,7 @@ func _custom(ui: Control, _arg) -> void:
 	var rows := Kit.col(10)
 	_password(rows)
 	var maps := Kit.row(16)
-	maps.add_child(Kit.btn("First map", m.go.bind("maps", "next")))
+	maps.add_child(Kit.btn("First map", func(): main.open_maps()))
 	maps.add_child(Kit.btn("Choose the maps", m.go.bind("maps", "rot")))
 	rows.add_child(Kit.setting("Maps", "First up: %s. %s" % [main.chosen_map_name(), NEXT_SAYS[main.next_map_how]], maps))
 	rows.add_child(Kit.setting("House rules", rules_in_short(), Kit.btn("Change the rules", m.go.bind("rules"))))

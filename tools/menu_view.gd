@@ -144,7 +144,7 @@ func _show(what: String, names: Array) -> void:
 			main.menus.go(what if what != "connection" else "custom")
 			if what == "connection":
 				main.menus.press("Connection")
-		"rules", "rules_room", "rules_general", "rules_angels", "rules_demons", "rules_skills", "rules_dskills", "rules_powerups", "rules_name", "rules_ask", "maps", "maps_demon", "maps_harbor", "maps_name", "map_next":
+		"rules", "rules_room", "rules_general", "rules_angels", "rules_demons", "rules_skills", "rules_dskills", "rules_powerups", "rules_name", "rules_ask", "maps", "maps_demon", "maps_harbor", "maps_name":
 			_house()
 			_menu(); main.menus.go("play"); main.menus.go("create"); main.menus.go("custom")
 			if what.begins_with("rules"):
@@ -156,7 +156,7 @@ func _show(what: String, names: Array) -> void:
 				elif tab != "rules":
 					main.menu_pages["rules"].open(tab)
 			else:
-				main.menus.go("maps", "next" if what == "map_next" else "rot")
+				main.menus.go("maps", "rot")
 				if what in ["maps_demon", "maps_harbor"]:
 					main.menu_pages["maps"]._go_to(what.trim_prefix("maps_"))
 				elif what == "maps_name":

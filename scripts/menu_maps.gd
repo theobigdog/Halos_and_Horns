@@ -1,6 +1,6 @@
-# Maps (Dec 28). "rot": the maps in the host's rotation, what the vote and the surprise are dealt from (map_vote.gd), land by land, with the
-# rotations saved by name and how the next map is chosen. "next": the one to play now, or a surprise. The maps are the game's own and,
-# in the harbor, everybody's from the player's maps folder and the shared one.
+# Maps in Your Rotation (Dec 28): what the vote and the surprise are dealt from (map_vote.gd), land by land, with the rotations saved by
+# name and how the next map is chosen. The maps are the game's own and, in the harbor, everybody's from the player's maps folder and the
+# shared one. (Picking the one to play now: main.open_maps.)
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
@@ -20,10 +20,9 @@ void fragment() {
 var m                    # menu_frame.gd
 var main
 var saved: Saved
-var land := ""           # the one that is shown ("": not chosen yet)
+var land: String = LANDS[0][0]   # the one that is shown
 var all: Array = []      # MapData.list_maps, read when one comes here
 var _rows: Array[Callable] = []   # what shows the rotation: each looks again
-var _chance := RandomNumberGenerator.new()
 static var _gray: ShaderMaterial
 
 
@@ -31,22 +30,17 @@ func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	saved = Saved.new(m, main.host_sets.maps, {"title": "Saved rotations", "save": "Save this one as...", "window": "Save This Rotation", "first": "My maps"})
-	m.pages["maps"] = {"title": func(): return "Maps in Your Rotation" if _how() == "rot" else "Pick the Next Map" if m.base == "lobby" else "Pick a Map",
-			"crumb": func(): return "Next map" if _how() == "next" and m.base == "lobby" else "Maps", "bg": [0, 0, 1.5, 0.8, 0.8], "lit": "LR", "make": _make}
+	m.pages["maps"] = {"title": "Maps in Your Rotation", "crumb": "Maps", "bg": [0, 0, 1.5, 0.8, 0.8], "lit": "LR", "make": _make}
 	m.changed.connect(func():
 		if not m.has_page("maps"):   # (left)
-			land = ""
+			land = LANDS[0][0]
 			all = []
 			_rows.clear()
 			saved.fresh())
 	main.get_window().focus_entered.connect(func():   # (back from the folder: there may be more now)
-		if m.at("maps") and _how() == "rot":
+		if m.at("maps"):
 			all = []
 			m.redraw())
-
-
-func _how() -> String:
-	return "next" if str(m.stack[-1][1]) == "next" else "rot"
 
 
 static func land_of(e: Dictionary) -> String:
@@ -62,24 +56,17 @@ func _rotation() -> Dictionary:
 
 
 func _make(ui: Control, _arg) -> void:
-	var next := _how() == "next"
 	if all.is_empty():
 		all = MapData.list_maps()
-	if land == "":
-		land = "angel"
-		for e in all:
-			if next and e["path"] == main._shown_map():
-				land = land_of(e)
 	_rows.clear()
 	var more := 1.0 + maxf(Kit.text - 1.0, 0.0) * 0.35
 	var nav := 420.0 * more + 26.0
-	var side := 480.0 * more if not next else 0.0
+	var side := 480.0 * more
 	var row := Kit.row(24)
-	row.add_child(_lands(next, nav))
-	var room := minf(m.wide() - 120.0, 2040.0) - nav - 24.0 - (side + 24.0 if side > 0.0 else 0.0)
-	row.add_child(Kit.fill(_cards(next, room)))
-	if not next:
-		row.add_child(_side(side))
+	row.add_child(_lands(nav))
+	var room := minf(m.wide() - 120.0, 2040.0) - nav - side - 48.0
+	row.add_child(Kit.fill(_cards(room)))
+	row.add_child(_side(side))
 	Saved.place(m, ui, row, 190.0, 82.0)
 	_look()
 
@@ -91,31 +78,27 @@ func _look() -> void:
 
 # ---------------------------------------------------------------- the lands, at the left
 
-func _lands(next: bool, wide: float) -> Control:
+func _lands(wide: float) -> Control:
 	var list := Kit.col(25)
 	for l in LANDS:
 		var count := Kit.label("", 27.0, Kit.DIM, false, true)
-		var b := Saved.tab(l[1], _go_to.bind(l[0]), l[0] == land, 29.0 if Kit.text <= 1.2 else 26.0, count if not next else null)
+		var b := Saved.tab(l[1], _go_to.bind(l[0]), l[0] == land, 29.0 if Kit.text <= 1.2 else 26.0, count)
 		b.name = "Land_" + l[0]
 		list.add_child(b)
-		if not next:
-			_rows.append(func():
-				var here := of_land(l[0])
-				count.text = "%d/%d" % [here.filter(MapVote.in_pot.bind(_rotation())).size(), here.size()])
-	if next:
-		list.add_child(Saved.tab("Surprise me", surprise, false, 29.0))
-	else:
-		var b := Saved.tab("Add a map file", _folder, false, 29.0)
-		b.tooltip_text = "Opens your maps folder: anything built in Creative can go in."
-		list.add_child(b)
-		var says := Kit.label("", 25.0, Kit.CREAM, true)
-		says.name = "Many"
-		list.add_child(says)
 		_rows.append(func():
-			var n: int = all.filter(MapVote.in_pot.bind(_rotation())).size()
-			says.text = "%d maps are in." % n if n >= MapVote.FEWEST else "Only %d of them left. Until there are %d again, all official maps are in." % [n, MapVote.FEWEST])
-		if Kit.text > 1.2:
-			_no_vote(list)
+			var here := of_land(l[0])
+			count.text = "%d/%d" % [here.filter(MapVote.in_pot.bind(_rotation())).size(), here.size()])
+	var add := Saved.tab("Add a map file", _folder, false, 29.0)
+	add.tooltip_text = "Opens your maps folder: anything built in Creative can go in."
+	list.add_child(add)
+	var says := Kit.label("", 25.0, Kit.CREAM, true)
+	says.name = "Many"
+	list.add_child(says)
+	_rows.append(func():
+		var n: int = all.filter(MapVote.in_pot.bind(_rotation())).size()
+		says.text = "%d maps are in." % n if n >= MapVote.FEWEST else "Only %d of them left. Until there are %d again, all official maps are in." % [n, MapVote.FEWEST])
+	if Kit.text > 1.2:
+		_no_vote(list)
 	var s := Kit.scroll(list, "lands", 26.0)
 	s.custom_minimum_size.x = Kit.r(wide)
 	return s
@@ -134,7 +117,7 @@ func _folder() -> void:
 
 # ---------------------------------------------------------------- its maps
 
-func _cards(next: bool, room: float) -> Control:
+func _cards(room: float) -> Control:
 	var here := of_land(land)
 	if here.is_empty():
 		var none := Kit.label("No community maps yet. Build one in Creative, or put somebody's map file in your maps folder.", 28.0, Kit.CREAM, true)
@@ -144,11 +127,11 @@ func _cards(next: bool, room: float) -> Control:
 	var cell := (room - 26.0 - 16.0 - 22.0 * (columns - 1)) / columns
 	var g := Kit.grid(columns, Vector2(22, 36))
 	for e in here:
-		g.add_child(_card(e, next, cell))
+		g.add_child(_card(e, cell))
 	return Kit.scroll(g, "maps_" + land, 34.0)
 
 
-func _card(e: Dictionary, next: bool, wide: float) -> Button:
+func _card(e: Dictionary, wide: float) -> Button:
 	var b := Kit.Btn.new()
 	b.name = "Map_" + str(e["path"]).get_file().get_basename().validate_node_name()
 	b.tooltip_text = e["name"]
@@ -180,20 +163,16 @@ func _card(e: Dictionary, next: bool, wide: float) -> Button:
 	b.set_meta("words", words)
 	var was := [null]
 	var look := func():
-		var on: bool = e["path"] == main._shown_map() if next else MapVote.in_pot(e, _rotation())
+		var on: bool = MapVote.in_pot(e, _rotation())
 		if on == was[0]:
 			return
 		was[0] = on
 		Kit.dress(b, "on" if on else "mix", 14.0, Vector2.ZERO)
 		b.choose(on)
-		seen.material = _grayed() if not on and not next else null
-		words.add_theme_color_override("font_color", Kit.CREAM if on or next else Kit.DIM)
+		seen.material = null if on else _grayed()
+		words.add_theme_color_override("font_color", Kit.CREAM if on else Kit.DIM)
 	_rows.append(look)
-	b.pressed.connect(func():
-		if next:
-			play(e["path"])
-		else:
-			flip(e))
+	b.pressed.connect(flip.bind(e))
 	return b
 
 
@@ -226,23 +205,6 @@ func flip(e: Dictionary) -> void:
 		return
 	saved.fresh()
 	_look()
-
-
-# This one next. (main.gd: a room's host has it built for everybody, in the menu it is made ready behind it.)
-func play(path: String) -> void:
-	if path != main._shown_map():
-		main.pick_map(path)
-	m.back()
-
-
-func surprise() -> void:
-	var of: Array = main.maps_in_the_pot().filter(func(p): return p != main._shown_map())
-	if of.is_empty():
-		return
-	_chance.randomize()
-	var path: String = of[_chance.randi() % of.size()]
-	play(path)
-	m.say("A surprise: %s." % main.map_name(path))
 
 
 # ---------------------------------------------------------------- saved ones, and how the next one is chosen

@@ -881,7 +881,7 @@ func _run() -> void:
 	var missing: Array = GR.RULES.keys().filter(func(k): return not k in on_pages)
 	check(GR.TABS.all(func(t): return house.PAGES.any(func(p): return p[0] == t[0])) and missing.is_empty(),
 			"House Rules has the %d pages of rules, and a place for every rule (missing: %s)" % [GR.TABS.size(), missing])
-	check(main.menus.Kit.LOOKS["panel"][3] > 0.9, "...on a solid background")
+	check(main.menus.Kit.LOOKS["panel"][3] >= 0.94, "...on a solid background")   # (what every panel of the menus has)
 	GR.current = GR.clean({"cd_fire": 2.0, "hc_fear": 0.5, "teleport_range": 1.5, "fire_radius": 2.0})
 	check(is_equal_approx(Skills.cooldown("fire"), Skills.SKILLS["fire"]["cooldown"] * 2.0)
 			and is_equal_approx(Skills.hatred_cost("fear"), Skills.SKILLS["fear"]["hatred"] * 0.5)
