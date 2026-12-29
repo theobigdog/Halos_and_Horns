@@ -1649,7 +1649,7 @@ void fragment() {
 			// a keyhole in the net, a teardrop from the sweetheart's point up over her cleavage, piped in rose gold
 			float ky = (rp.y - 1.68) / 0.1;
 			if (rp.z > 0.05 && ky > 0.0 && ky < 1.0) {
-				float kd = 0.027 * sin(3.14159 * pow(ky, 0.72)) - ax;
+				float kd = 0.027 * sin(3.14159 * pow(max(ky, 0.0), 0.72)) - ax;
 				if (kd > 0.0) {
 					c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 					rough = 0.5;
@@ -1908,8 +1908,8 @@ void vertex() {
 			float t = w;
 			float ff = fract(TIME / 6.5 + 0.3);
 			float flick = smoothstep(0.0, 0.035, ff) * (1.0 - smoothstep(0.05, 0.26, ff));
-			float yaw = 0.24 * sin(TIME * 1.25 - t * 2.4) * pow(t, 1.2) + 0.32 * flick * sin(t * 3.0) * t;
-			float pitch = 0.07 * sin(TIME * 0.8 - t * 1.7) * t - 0.6 * flick * pow(t, 2.5);
+			float yaw = 0.24 * sin(TIME * 1.25 - t * 2.4) * pow(max(t, 0.0), 1.2) + 0.32 * flick * sin(t * 3.0) * t;
+			float pitch = 0.07 * sin(TIME * 0.8 - t * 1.7) * t - 0.6 * flick * pow(max(t, 0.0), 2.5);
 			R = turn(vec3(0.0, 1.0, 0.0), yaw) * turn(vec3(1.0, 0.0, 0.0), pitch);
 		}
 		p = piv + R * (p - piv);
