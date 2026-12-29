@@ -8,6 +8,7 @@ const DECK := 40.0          # m along x: a deck to walk under, there
 const UNDER := 3.5          # ...its underside, m up
 const JOLT := 8.0           # m/s: nobody goes faster than that in an orb, standing still...
 const FLING := 20.0         # ...nor than that running, as others see it (by themselves they run 10; it was 35 to 48 on a slow line)
+const BACK := 0.2           # m: on their way in nobody is seen further back out than that
 
 var paths := {}             # screen -> [[when, where], ...]
 var orb_at := Vector3.ZERO
@@ -170,6 +171,54 @@ func _how(path: Array, center: Vector3) -> Array:
 	return [top, starts, Vector2(last.x, last.z).length(), near, high]
 
 
+# How evenly are they dragged in, from where they turn round to the nearest they get? [how fast at most, how often it went off again after it had all but
+# stopped, how far back out at worst, how often they set off outward in all]. Out they only go by their own legs: once before it has them, once as it lets
+# them go. (All starts were counted as one, on the whole way: whoever was let go near the rim and ran on failed, and so did somebody a slow PC was heard
+# of from too late, whom the others see run on a little too far and put right in one picture, orb or no orb. The old pull, put back for a try, fails
+# in every case: 11 to 32 m/s, 2 m back, 6 or 7 times out.)
+func _evenly(path: Array, center: Vector3) -> Array:
+	var off := path.map(func(p: Array) -> float: return Vector2(p[1].x - center.x, p[1].z - center.z).length())
+	var gone := [0.0]   # m of way up to there
+	for j in range(1, path.size()):
+		gone.append(gone[-1] + Vector2(path[j][1].x - path[j - 1][1].x, path[j][1].z - path[j - 1][1].z).length())
+	var speed := [0.0]
+	var out := [false]
+	var i := 0
+	for j in range(1, path.size()):
+		while path[j][0] - path[i + 1][0] >= 0.08 and i + 1 < j:
+			i += 1
+		var dt: float = path[j][0] - path[i][0]
+		speed.append((gone[j] - gone[i]) / dt if dt >= 0.06 else 0.0)
+		out.append(off[j] > off[i])
+	var nearest := off.find(off.min())
+	var turn := off.find(off.slice(0, nearest + 1).max())
+	while turn < nearest and speed[turn] >= 0.4:
+		turn += 1
+	var top := 0.0
+	var starts := 0
+	var back := 0.0
+	var low := INF
+	var stopped := true
+	for j in range(turn, nearest + 1):
+		low = minf(low, off[j])
+		back = maxf(back, off[j] - low)
+		top = maxf(top, speed[j])
+		if speed[j] > 2.0 and stopped:
+			starts += 1
+			stopped = false
+		elif speed[j] < 0.4:
+			stopped = true
+	var outs := 0
+	stopped = true
+	for j in range(1, path.size()):
+		if speed[j] > 2.0 and out[j] and stopped:
+			outs += 1
+			stopped = false
+		elif speed[j] < 0.4 or not out[j]:
+			stopped = true
+	return [top, starts, back, outs]
+
+
 func _dragged(as_type: String, runs: bool, line_s: float, picture: int) -> void:
 	for go in GOES:
 		await _pull(as_type, runs, line_s, picture)
@@ -180,11 +229,12 @@ func _dragged(as_type: String, runs: bool, line_s: float, picture: int) -> void:
 	print("\n%s, %s, %.0f ms there and back%s (longest picture %.0f ms)" % ["as a " + as_type if as_type != "" else "in their own body", "running away" if runs else "standing still", line_s * 2000.0, "" if picture == 1 else ", %d pictures a second" % (60 / picture), longest * 1000.0])
 	for screen: String in paths:
 		var h := _how(paths[screen], Vector3(3, 0, 0))
-		var what := "%s: %.1f m/s at most, sets off %d times, ends %.1f m from the middle (nearest %.1f)" % [screen, h[0], h[1], h[2], h[3]]
+		var e := _evenly(paths[screen], Vector3(3, 0, 0))
+		var what := "%s: %.1f m/s at most, ends %.1f m from the middle (nearest %.1f); dragged in: %.1f m/s at most, sets off %d times, %.2f m back at worst; %d times out" % [screen, h[0], h[2], h[3], e[0], e[1], e[2], e[3]]
 		if screen == "a real prop":
 			print("      " + what)
 		else:
-			check(h[0] < (FLING if runs else JOLT) and h[1] <= 1 + int(runs) and h[3] < 2.6 and (runs or h[2] < 1.0), what)
+			check(h[0] < (FLING if runs else JOLT) and h[3] < 2.6 and (runs or h[2] < 1.0) and e[0] < JOLT and e[1] <= 1 and e[2] < BACK and e[3] <= 2 * int(runs), what)
 
 
 # It goes off against a shelf, higher up than they stand, under a deck.
