@@ -600,9 +600,11 @@ func _whole_sets() -> void:
 	var own: int = unlocks.owned_starters("demon").size()
 	var whole := func() -> Array: return sets.filter(func(s): return unlocks.look_owned(s[1], "demon")).map(func(s): return s[0]).filter(func(n): return not n in few.slice(0, own))
 	check(own == 2 and few.size() >= 2 and few.slice(own) == whole.call(), "with two starter sets: those, then what else everybody has whole (%s)" % [few])
-	var new_one: Array = sets.filter(func(s): return not unlocks.look_owned(s[1], "demon"))[0]
-	for slot in ["head", "upper", "lower"]:
-		unlocks.grant([unlocks.item_for("demon", slot, new_one[1][slot])], false)
+	var fresh: Array = sets.filter(func(s): return not unlocks.look_owned(s[1], "demon")).slice(0, 2)   # (two: the last on the list is saved below, and it mustn't be the new one)
+	var new_one: Array = fresh[0]
+	for f in fresh:
+		for slot in ["head", "upper", "lower"]:
+			unlocks.grant([unlocks.item_for("demon", slot, f[1][slot])], false)
 	var last: Array = lobby.finished_outfits("demon")[-1]
 	main.wardrobe_presets.append({"name": "Kept", "team": "demon", "outfit": last[1].duplicate(), "v": preload("res://scripts/look_backups.gd").V})
 	var now: Array = named.call()
