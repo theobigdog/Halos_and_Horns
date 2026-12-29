@@ -309,11 +309,14 @@ func _run() -> void:
 	var t_all := Time.get_ticks_msec()
 	for kind in kinds:
 		var seen_geo := {}
-		for look in (looks if kind != "outhouse" or looks != [0, 1, 2, 3] else range(HB.Outhouse.LOOKS.size())):   # (twelve, nine of them shapes of their own: Dec 24)
+		var all := looks == [0, 1, 2, 3]
+		# (the outhouse has twelve, nine of them shapes of their own: Dec 24. A prop has none: once is enough. A clock whose pendulum swings came
+		# out a little different each time, and was looked at once or four times as chance would have it: Dec 29)
+		for look in (range(HB.Outhouse.LOOKS.size()) if all and kind == "outhouse" else [0] if all and kind.begins_with("prop:") else looks):
 			var t0 := Time.get_ticks_msec()
 			var b: Node3D
 			if kind.begins_with("prop:"):
-				b = Node3D.new()   # (a prop has no looks: looks 1-3 come out the same and are skipped)
+				b = Node3D.new()
 				b.add_child(PropLib.make_visual(PropLib.with_state(kind.substr(5), int(kind.get_slice("#", 1)) if "#" in kind else 0)))
 			elif kind.begins_with("border:"):
 				var rk: String = kind.substr(7).trim_suffix("+rough")

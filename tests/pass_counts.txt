@@ -47,7 +47,7 @@ edges 36 63
 effects 153 32
 electronics 119 6
 even_pictures 6 24
-faces 1174 589
+faces 1159 589
 fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
