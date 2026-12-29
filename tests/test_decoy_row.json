@@ -16,7 +16,7 @@
 		{"type": "prop", "prop": "crate", "pos": [-15.5, 0, 10.5]},
 		{"type": "prop", "prop": "books", "pos": [-15.5, 0, 13]},
 		{"type": "prop", "prop": "books", "pos": [-15.5, 0, 15.5]},
-		{"type": "prop", "prop": "restaurant/fridge_B", "pos": [-16, 0, -8]},
+		{"type": "prop", "prop": "restaurant/oven", "pos": [-16, 0, -8]},
 		{"type": "prop", "prop": "crate", "pos": [-14.75, 0, -8]},
 		{"type": "prop", "prop": "crate", "pos": [-14.75, 0, -10.5]},
 		{"type": "prop", "prop": "crate", "pos": [-14.75, 0, -13]},

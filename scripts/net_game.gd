@@ -4827,12 +4827,15 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false, told 
 		most = passed
 		push.y = 0.0
 	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22. And nobody shoves themselves)
-	if told and touch_wait > 0.0 and not (body is RemotePlayer and body.set_off_for() < INF):
-		_touched(id, key, thing, push, body, most, ours)
+	var waits: bool = told and touch_wait > 0.0 and not (body is RemotePlayer and body.set_off_for() < INF)
+	if waits and not ours:
+		_touched(id, key, thing, push, body, most)
 		return
 	_late = SwingGate.SEEN_LATE if id == 1 and is_instance_valid(body) and not body.goes_with_a_shove() or goes_late(giver_key(giver)) else 0.0
 	_ours = ours
+	_theirs = touch_wait if waits else 0.0
 	main.bump(thing, push, body, most)
+	_theirs = 0.0
 	_ours = false
 	_late = 0.0
 
@@ -4844,11 +4847,15 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false, told 
 # others, and it makes no difference whether they ran into a real prop or into somebody who looks like one.
 #   - A guest's: it is looked at as it comes, and then the host waits (_touched). They themselves get the words of it at once, as ever (only_to).
 #   - The host's own: it goes here at once, and the words of it leave late (_late), as do those of all that comes of it till it lies still (_late_for).
+#   - Between a guest and their own decoy: both are where that guest's game has them, so it goes there as soon as the host has looked at it, and is seen
+#     that much later by all the others, the host too (_theirs). (It waited as well at first: meanwhile the decoy climbed onto its owner, who looked like
+#     a pile of books, and off they went 5.5 m where real books go 3.4.)
 # Not what is shoved and slides into something: everybody sees that one set off at once (shove_seen.gd), so what it hits goes at once as well.
 var touch_wait := SwingGate.SEEN_LATE   # s (a test of what the host lets through sets it to 0: at once, for everybody)
 var only_to := 0            # while the words of a touch go out to whoever did it and nobody else (main.gd: nothing happens here yet)
 var _knows := 0             # who has had them already
 var _late := 0.0            # s: the words of the shove being given leave that much later
+var _theirs := 0.0          # s: ...and it is seen that much later here as well
 var _late_for := {}         # what was sent off like that ("p<prop>", "e<body>") -> till when the words of it do (a prop's: at most, it ends as it lies still)
 const LATE_FOR := 9.0       # s: longer than anything slides (knock.gd MAX_TIME)
 
@@ -4877,7 +4884,7 @@ func _wait_for(key: String) -> float:
 	return SwingGate.SEEN_LATE if goes_late(key) else 0.0
 
 
-func _touched(id: int, key: String, thing: Node, push: Vector3, body: Node, most: float, ours: bool) -> void:
+func _touched(id: int, key: String, thing: Node, push: Vector3, body: Node, most: float) -> void:
 	var rec: Dictionary = peers[id]
 	var touching: Dictionary = rec.get_or_add("touching", {})
 	touching[key] = int(touching.get(key, 0)) + 1
@@ -4892,9 +4899,7 @@ func _touched(id: int, key: String, thing: Node, push: Vector3, body: Node, most
 		if not is_host or round_seed != this_round or not in_round_now() or not is_instance_valid(thing):
 			return
 		_knows = id
-		_ours = ours
 		main.bump(thing, push, body if is_instance_valid(body) else null, most)
-		_ours = false
 		_knows = 0)
 
 
@@ -5020,7 +5025,7 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
 	var whose := peer_of(thing)
 	var is_minion: bool = whose == 0 and not thing.is_in_group("prop")
-	var wait := _wait_for(_key_of(thing))
+	var wait := maxf(_wait_for(_key_of(thing)), _theirs)
 	for id in _client_ids():
 		if id == _knows or only_to != 0 and id != only_to:
 			continue
@@ -5031,6 +5036,12 @@ func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
 # ...and on every screen: is it anybody we see? Whoever is nearest to there sets off at once, as a real prop does (shove_seen.gd), if no real one is
 # nearer still.
 func shoved_there(at: Vector3, push: Vector3) -> void:
+	if _theirs > 0.0:
+		var this_round := round_seed
+		get_tree().create_timer(_theirs, true, true).timeout.connect(func() -> void:
+			if round_seed == this_round:
+				shoved_there(at, push))
+		return
 	var nearest: Node3D = null
 	var least := INF
 	for r in remotes.values():
@@ -5134,7 +5145,7 @@ func s_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> voi
 
 
 func send_fx(kind: String, args: Array, except_id: int) -> void:
-	var wait := _late if kind == "jingle" else 0.0
+	var wait := maxf(_late, _theirs) if kind == "jingle" else 0.0
 	var key := "p%d" % int(args[0]) if kind in ["knock", "prop_rest"] else ""
 	if key != "":
 		wait = _wait_for(key)
