@@ -90,8 +90,8 @@ const PAGES := {
 		{"key": "vote_no", "name": "Vote no", "says": "The same vote: they stay."},
 	]},
 	"creative": {"name": "Creative", "says": "Building maps.", "rows": [
-		{"words": "These keys can't be changed."},
 		{"set": "shared_maps", "name": "Shared maps folder", "kind": "folder", "says": "A folder that OneDrive, Dropbox or Google Drive keeps the same on your friends' PCs. Its maps show up next to yours."},
+		{"words": "These keys can't be changed."},
 		{"list": [
 			["Getting around", [["Right mouse", "hold it to look around"], ["W A S D", "fly"], ["Space", "up"], ["Ctrl", "down (with right mouse)"],
 				["Shift", "faster"], ["Shift + wheel", "flying speed, while flying"], ["Wheel", "closer, farther"], ["F", "fly to what's selected"]]],
