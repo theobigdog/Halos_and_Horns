@@ -29,8 +29,10 @@ func setup(frame) -> void:
 	m.changed.connect(func():
 		if m.base != "lobby":
 			_drop_figures())
-	if main.has_signal("password_wanted"):
-		main.password_wanted.connect(ask_password)
+	main.password_wanted.connect(ask_password)
+	main.house_changed.connect(func():   # (a skill may be off here now)
+		if m.at("lobby"):
+			m.redraw())
 
 
 func _room_name() -> String:
@@ -141,13 +143,25 @@ func _facts() -> String:
 			"lobby": pass
 			_: return "A round is going. You join it as an angel in a moment..."
 		var by := str(main.map_data.get("author", ""))
-		return ("By %s" % by if not by in ["", "Halos & Horns"] else "The host picks the map and the rules")
-	return "Hide %s \u00b7 Hunt %s \u00b7 %s" % [main.menu_pages["play"].clock(main.hide_secs), main.menu_pages["play"].clock(main.hunt_secs), GameRules.summary(main.active_rules())]
+		if main._house_told.is_empty():
+			return "By %s" % by if not by in ["", "Halos & Horns"] else "The host picks the map and the rules"
+	var h: Dictionary = main.house_here()
+	return "Hide %s \u00b7 Hunt %s \u00b7 %s" % [main.menu_pages["play"].clock(h["hide"]), main.menu_pages["play"].clock(h["hunt"]), GameRules.summary(h["rules"])]
 
 
 func _different() -> void:
-	var words: Array = Array(main.house_words()) if main.has_method("house_words") else []
-	m.ask("What's Different Here", "\n".join(words) if not words.is_empty() else "Nothing the host has told us. As far as we know this room plays by the standard rules.", [["Fine by me"]])
+	m.window("What's Different Here", func(box: VBoxContainer):
+		var words: PackedStringArray = main.house_words()
+		var none := "Nothing: this room plays by the standard rules." if not main._house_told.is_empty() else "The host's game hasn't said yet."
+		var list := Kit.col(10)
+		for w in (words if not words.is_empty() else PackedStringArray([none])):
+			var l := Kit.label(w, 28.0, Kit.CREAM, true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			list.add_child(l)
+		var s := Kit.scroll(list, "different", 0.0)
+		s.custom_minimum_size.y = minf(Kit.f(28.0) * 1.6 * maxi(words.size(), 1) + Kit.r(20), Kit.r(560))
+		box.add_child(s)
+		box.add_child(m.answers([["Fine by me"]])), 1000.0)
 
 
 # ---------- who is here, and what they say ----------
@@ -392,7 +406,7 @@ func _side(team: String) -> Control:
 
 # (the host's rules may switch skills off)
 func _on_here(id: String) -> bool:
-	return main.skill_on(id) if main.has_method("skill_on") else true
+	return main.skill_on(id)
 
 
 # The character itself, turning when it is dragged. Kept from page to page: making a body takes a moment.
@@ -610,13 +624,13 @@ func ask_password(wrong: bool) -> void:
 		return
 	m._shut_all()
 	m.window("Not that one" if wrong else "Say the Word", func(box: VBoxContainer):
-		var l := Kit.label("That wasn't the password. Once more?" if wrong else "This room has a password. Whoever hosts it can tell you.", 28.0, Kit.CREAM, true)
+		var l := Kit.label("That wasn't the password. Try it again: capitals count." if wrong else "This room has a password. Whoever hosts it can tell you.", 28.0, Kit.CREAM, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
 		var e := Kit.field("", "Password", Callable(), Callable(), 34.0)
 		e.name = "Password"
 		e.secret = true
-		e.max_length = 40
+		e.max_length = main.NetGame.WORD_LONG
 		var send := func(_t = ""):
 			if main.answer_password(e.text):
 				m._drop_top()

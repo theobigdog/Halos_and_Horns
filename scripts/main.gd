@@ -247,12 +247,10 @@ var hide_secs := HIDE_CHOICES[2]
 var hunt_secs := HUNT_CHOICES[2]
 var idle_secs := IDLE_CHOICES[0]
 var auto_next := true              # the next round starts by itself...
-var auto_secs: int = NetGame.NEXT_SECS   # ...after so many seconds
+var auto_secs := float(NetGame.NEXT_SECS)   # ...after so many seconds
 var next_map_how: int = MapVote.VOTE     # MapVote.PICK, VOTE or SURPRISE
 var guests_build := false          # Creative with visitors: may they?
 var host_direct := false           # friends join by our address, not with a room code
-var password_on := false
-var password_kept := ""            # what is typed there, on or off. Never print it, never put it in a report
 var _public_ip := ""
 var _room_code := ""          # the relay room code (the host's, or the one we joined with)
 var room_label: Label          # ...and small, under the ping, while you play (Ted, Dec 21)
@@ -1135,12 +1133,16 @@ func _show_map_names() -> void:
 
 # The menus changed one of the host's settings: told to the room we host, and saved.
 func host_settings_changed() -> void:
+	_tell_room()
+	if _settings_loaded:
+		_save_settings()
+
+
+func _tell_room() -> void:
 	if net != null and net.is_host:
 		net.set_next_round(auto_next, auto_secs)
 		net.set_next_map(next_map_how)
 		net.idle_limit = idle_secs
-	if _settings_loaded:
-		_save_settings()
 
 
 # The vote, as the host tells it (net_game.gd s_vote_open, s_vote_count, s_vote_done; the host's own the same way).
@@ -1325,7 +1327,7 @@ func _try_open_shrine() -> void:
 		ob.clear()
 		ob.add_item("%s: none" % keys[slot])
 		ob.set_item_metadata(0, "")
-		for id in Skills.for_team(role):
+		for id in Skills.for_team(role).filter(skill_on):
 			ob.add_icon_item(SkillPictures.of(self, id), "%s: %s" % [keys[slot], Skills.label(id)])
 			ob.set_item_metadata(ob.item_count - 1, id)
 			ob.set_item_tooltip(ob.item_count - 1, Skills.SKILLS[id]["desc"])
@@ -1379,11 +1381,11 @@ func _update_shrine(delta: float) -> void:
 		# (the hunt starts over an angel still picking: what is picked so far is theirs; the host takes it a moment late)
 		for s in 2:   # (caught halfway through changing two skills round: the empty place keeps one they had)
 			if _shrine_pick[s] == "":
-				for id in loadout[role]:
+				for id in player.loadout[role]:
 					if id != "" and not id in _shrine_pick:
 						_shrine_pick[s] = id
 						break
-		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == loadout[role]:
+		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == player.loadout[role]:
 			_close_shrine()
 			return
 		_shrine_done = true
@@ -1396,8 +1398,8 @@ func _update_shrine(delta: float) -> void:
 		return
 	var left := Shrine.SWAP_TIME - _shrine_elapsed
 	if _shrine_done and left <= 0.0:
-		loadout[role] = Skills.clean_loadout(role, _shrine_pick)
-		player.loadout = loadout.duplicate(true)
+		loadout[role] = Skills.with_own(loadout[role], Skills.clean_loadout(role, _shrine_pick), GameRules.current.get("skills_off", {}))
+		_skills_here()
 		player.skill_cd.clear()   # a swap refreshes every cooldown, new skills and old (Ted, Nov 20)
 		_save_settings()
 		if net:
@@ -3373,10 +3375,14 @@ func _solo_tick() -> void:
 
 
 # ---------------- what a host sets for the room (Dec 28): begin ----------------
-# (what the menus need of it; host_sets.gd's own side comes with that branch)
+# The menus' side of host_sets.gd (rules and rotations saved by name) and of net_game.gd (the password, "What's different here?").
+const HostSets = preload("res://scripts/host_sets.gd")
 signal password_wanted(wrong: bool)   # a guest: the room has a password. Answer: answer_password. (wrong: what was typed last was)
-signal house_changed                  # a guest: the host has said what the room plays by, or changed something
-var room_password := ""               # host: who comes in has to know it ("": nobody has to). Never print it
+signal house_changed                  # a guest: the host has said what the room plays by (house_here), or changed something
+var host_sets := HostSets.new(self)
+var room_password := ""               # host: who comes in has to know it ("": nobody has to). Never print it (net_game.gd _knows_word)
+var _house_told := {}                 # guest: what the host said
+var _skills_held := false             # the skills in play aren't the picked ones: some are off here
 
 
 # net_game.gd: the host asks for the password.
@@ -3386,7 +3392,60 @@ func ask_password(wrong: bool) -> void:
 
 # False: nothing was typed, or nobody asked.
 func answer_password(word: String) -> bool:
-	return net != null and net.has_method("say_word") and net.say_word(word)
+	return net != null and net.say_word(word)
+
+
+# net_game.gd: what the room plays by. Only to be read: the rules of a round come with the round.
+func house_told(d: Dictionary) -> void:
+	_house_told = d
+	house_changed.emit()
+
+
+# Our own, for the rooms we open: {"rules", "hide", "hunt", "idle", "auto_next", "auto_secs"} (host_sets.gd), and how it is put to use.
+func house_now() -> Dictionary:
+	var h := {"rules": active_rules()}
+	h.merge(_house_times())
+	return h
+
+
+func use_house(h: Dictionary) -> void:
+	rules_use_custom = not GameRules.is_standard(h["rules"])
+	if rules_use_custom:
+		rules_custom = GameRules.clean(h["rules"])
+	_use_house_times(h)
+	_sync_rules_ui()
+
+
+# The room we are in, whoever is its host. house_words: what isn't standard there, line by line.
+func house_here() -> Dictionary:
+	return _house_told if net != null and not net.is_host and not _house_told.is_empty() else house_now()
+
+
+func house_words() -> PackedStringArray:
+	return HostSets.in_words(house_here())
+
+
+# May this skill be used here? (In a round: in that one.)
+func skill_on(id: String) -> bool:
+	var playing := state != State.LOBBY and mode in ["online", "practice"]
+	return GameRules.skill_on(id, GameRules.current if playing else house_here()["rules"])
+
+
+# Our picks, without those that are off in this round. (`loadout` stays as it was picked, and is what gets saved.)
+func _skills_here() -> void:
+	var off: Dictionary = GameRules.current.get("skills_off", {})
+	player.loadout = {"angel": Skills.without(loadout["angel"], off), "demon": Skills.without(loadout["demon"], off)}
+	_skills_held = not off.is_empty()
+
+
+func _skills_for_round() -> void:
+	if _skills_held or not GameRules.current.get("skills_off", {}).is_empty():
+		_skills_here()
+
+
+func _new_room() -> void:   # (_make_net)
+	_house_told = {}
+	net.idle_limit = _house_times()["idle"]
 
 
 # The times, where the menus keep them. (These two are all that knows of them.)
@@ -3395,12 +3454,12 @@ func _house_times() -> Dictionary:
 
 
 func _use_house_times(h: Dictionary) -> void:
-	hide_secs = _nearest(HIDE_CHOICES, h["hide"])
-	hunt_secs = _nearest(HUNT_CHOICES, h["hunt"])
-	idle_secs = _nearest(IDLE_CHOICES, h["idle"])
+	hide_secs = h["hide"]
+	hunt_secs = h["hunt"]
+	idle_secs = h["idle"]
 	auto_next = h["auto_next"]
-	auto_secs = int(h["auto_secs"])
-	host_settings_changed()
+	auto_secs = h["auto_secs"]
+	_tell_room()
 	menus.redraw()
 # ---------------- what a host sets for the room: end ----------------
 
@@ -3648,11 +3707,7 @@ func _load_settings() -> void:
 	load("res://scripts/perf.gd").use(_settings)
 	var q := Graphics.first_preset(_settings)   # (the saved one; on a first launch, picked for this PC: perf.gd)
 	graphics.apply_preset(q)
-	rules_custom = GameRules.clean(JSON.parse_string(str(_settings.get_value("rules", "custom", "{}"))))
-	if _settings.has_section_key("options", "hellfire_splashes") and not _settings.has_section_key("rules", "custom"):
-		rules_custom["splashes"] = clampi(int(_settings.get_value("options", "hellfire_splashes", 3)), 0, 8)   # (it was a Settings option)
-	rules_use_custom = bool(_settings.get_value("rules", "use_custom", false))
-	_sync_rules_ui()
+	host_sets.load_from(_settings)
 	set_ui_scale(float(_settings.get_value("options", "ui_scale", 1.0)))
 	_set_shared_dir(str(_settings.get_value("options", "shared_maps", "")))
 	if waiting_game != null:
@@ -3684,35 +3739,17 @@ func _load_settings() -> void:
 var _settings_loaded := false
 
 
-# What a host sets, read back. (An older version may have saved none of it, or a value of another kind: then what it comes with.)
+# What a host sets besides the rules, times and password (host_sets.gd), read back. (An older version may have saved none of it, or a
+# value of another kind: then what it comes with.)
 func _load_host_settings() -> void:
-	var was := func(key: String, or_else):
-		var v = _settings.get_value("host", key, or_else)
-		return v if typeof(v) == typeof(or_else) or (v is int or v is float) and (or_else is int or or_else is float) else or_else
-	auto_next = was.call("auto_next", true)
-	auto_secs = clampi(int(was.call("auto_secs", int(NetGame.NEXT_SECS))), int(NetGame.NEXT_SECS_MIN), int(NetGame.NEXT_SECS_MAX))
-	next_map_how = clampi(int(was.call("next_map", MapVote.VOTE)), 0, MapVote.SURPRISE)
-	hide_secs = _nearest(HIDE_CHOICES, was.call("hide", hide_secs))
-	hunt_secs = _nearest(HUNT_CHOICES, was.call("hunt", hunt_secs))
-	idle_secs = _nearest(IDLE_CHOICES, was.call("idle", idle_secs))
-	guests_build = was.call("guests_build", false)
-	host_direct = was.call("direct", false)
-	password_on = was.call("password_on", false)
-	password_kept = was.call("password", "")
+	next_map_how = clampi(int(HostSets.number(_settings.get_value("host", "next_map", MapVote.VOTE), MapVote.VOTE)), 0, MapVote.SURPRISE)
+	guests_build = HostSets.yes(_settings.get_value("host", "guests_build", false), false)
+	host_direct = HostSets.yes(_settings.get_value("host", "direct", false), false)
 
 
 func _save_host_settings() -> void:
-	for v in [["auto_next", auto_next], ["auto_secs", auto_secs], ["next_map", next_map_how], ["hide", hide_secs], ["hunt", hunt_secs], ["idle", idle_secs],
-			["guests_build", guests_build], ["direct", host_direct], ["password_on", password_on], ["password", password_kept]]:
+	for v in [["next_map", next_map_how], ["guests_build", guests_build], ["direct", host_direct]]:
 		_settings.set_value("host", v[0], v[1])
-
-
-static func _nearest(of: Array, to: float) -> float:
-	var best: float = of[0]
-	for v in of:
-		if absf(v - to) < absf(best - to):
-			best = v
-	return best
 
 
 # Every look the Wardrobe is likely to show, its pieces kept on disk in the background (Ted, Dec 10: the Wardrobe "still
@@ -3837,8 +3874,7 @@ func _save_settings() -> void:
 	_settings.set_value("options", "music", _music_volume)
 	_settings.set_value("options", "sound", _sound_volume)
 	_settings.set_value("options", "graphics", maxi(int(setting("graphics")) - 1, 0))
-	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
-	_settings.set_value("rules", "use_custom", rules_use_custom)
+	host_sets.save_to(_settings)
 	_settings.set_value("options", "chat_size", chat_font_size)
 	_settings.set_value("options", "show_fps", fps_label.visible)
 	_settings.set_value("options", "mouse_speed", Player.mouse_speed)
@@ -3939,9 +3975,9 @@ func _make_net() -> void:
 	net.main = self
 	net.set_next_round(auto_next, auto_secs)
 	net.set_next_map(next_map_how)
-	net.idle_limit = idle_secs
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
 	net.guests_build = guests_build
+	_new_room()
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -3953,7 +3989,6 @@ func _on_host_pressed() -> void:
 		return
 	_save_settings()
 	_make_net()
-	room_password = password_kept.strip_edges() if password_on else ""
 	_room_code = ""   # (no room without the relay: the last one's code stayed)
 	var err: Error = net.host(_port(), my_name)
 	if err != OK:
@@ -3973,7 +4008,6 @@ func _on_host_relay_pressed() -> void:
 	_use_steam_name()   # (Steam may have been started since)
 	_save_settings()
 	_make_net()
-	room_password = password_kept.strip_edges() if password_on else ""
 	_room_code = ""
 	var r := _relay_address()
 	var err: Error = net.host_steam(_steam_way.trim_prefix("on"), my_name) if _steam_way != "" else net.host_relay(r[0], r[1], my_name)
@@ -4403,6 +4437,7 @@ func start_practice() -> void:
 	_fresh_map()
 	_hide_menus()
 	GameRules.current = active_rules()
+	_skills_for_round()
 	mode = "practice"
 	player.net_mode = ""
 	start_round()
@@ -4929,6 +4964,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	if shrine_panel.visible:
 		_close_shrine()
 	_reset_round_props(seed_value)
+	_skills_for_round()
 	_apply_round_environment()
 	Sfx.heal_bus(true)
 	role = new_role
@@ -4959,7 +4995,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 # knew us. Comes right after online_round_start.
 func online_back(b: Dictionary) -> void:
 	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
-	player.loadout = loadout.duplicate(true)
+	_skills_here()
 	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
 	player.outfits = worn_outfits()
 	my_health = clampf(b["health"], 0.0, PowerUps.MAX_HEALTH)
@@ -8697,8 +8733,8 @@ func _update_hud(delta: float) -> void:
 		# (clicking makes you a copy; only the Possess skill takes over the real thing: Wife's notes, Nov 21)
 		var what := PropLib.label(player.look_target_type)
 		var line := "Click: become a copy of the %s" % what
-		if loadout.get("demon", []).has("possess"):
-			var slot: int = loadout["demon"].find("possess")
+		if player.loadout["demon"].has("possess"):
+			var slot: int = player.loadout["demon"].find("possess")
 			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
 		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:

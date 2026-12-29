@@ -183,18 +183,7 @@ static func show_picture(on: TextureRect, which: String, name := "") -> void:
 
 func _custom(ui: Control, _arg) -> void:
 	var rows := Kit.col(10)
-	rows.add_child(Kit.setting("Password", "Whoever comes in has to know it." if main.password_on else "Off: whoever has the room code walks right in.", Kit.switch(main.password_on, func(on):
-		main.password_on = on
-		main._save_settings()
-		m.redraw())))
-	if main.password_on:
-		var word := Kit.field(main.password_kept, "Type a password", Callable(), func(t):
-			main.password_kept = t
-			main._save_settings())
-		word.name = "Password"
-		word.max_length = 40
-		word.custom_minimum_size.x = Kit.r(520)
-		rows.add_child(Kit.setting("The password", "Tell it to the others yourself. It is never shown in the lobby.", word))
+	_password(rows)
 	rows.add_child(Kit.setting("Maps", "First up: %s. %s" % [main.chosen_map_name(), NEXT_SAYS[main.next_map_how]], Kit.btn("Choose the maps", m.go.bind("maps", "rot"))))
 	rows.add_child(Kit.setting("House rules", rules_in_short(), Kit.btn("Change the rules", m.go.bind("rules"))))
 	var p := Kit.panel(rows, "panel", Vector2(40, 22))
@@ -225,12 +214,54 @@ static func clock(secs: float) -> String:
 	return "%d:%02d" % [int(secs) / 60, int(secs) % 60]
 
 
+# Password on or off, and what it is: main.room_password, which is saved ("": there is none). The same one for every room we open.
+var _locked := false     # switched on, and maybe nothing typed yet
+var _last_word := ""     # what it was before it was switched off (not kept anywhere)
+
+func _password(rows: Control) -> void:
+	var on: bool = _locked or has_password()
+	rows.add_child(Kit.setting("Password", "Whoever comes in has to know it." if on else "Off: whoever has the room code walks right in.", Kit.switch(on, func(to):
+		_locked = to
+		if not to:
+			_last_word = main.room_password
+		main.room_password = _last_word if to else ""
+		main._save_settings()
+		m.redraw())))
+	if not on:
+		return
+	var word := Kit.field(main.room_password, "Type a password", Callable(), func(t):
+		_locked = true
+		main.room_password = t
+		main._save_settings())
+	word.name = "Password"
+	word.max_length = NetGame.WORD_LONG
+	word.custom_minimum_size.x = Kit.r(520)
+	rows.add_child(Kit.setting("The password", "Tell it to the others yourself. Capitals count.", word))
+
+
+func has_password() -> bool:
+	return NetGame.clean_word(main.room_password) != ""
+
+
+# Switched on with nothing in it: better said now than an open room nobody meant to open.
+func _word_missing() -> bool:
+	if not _locked or has_password():
+		return false
+	m.say("Type a password first, or switch it off.")
+	var word: LineEdit = m.find_child("Password", true, false)
+	if word != null:
+		word.grab_focus()
+	return true
+
+
 func rules_in_short() -> String:
 	var now: String = GameRules.summary(main.active_rules())
 	return "Hide %s, hunt %s. %s" % [clock(main.hide_secs), clock(main.hunt_secs), now]
 
 
 func open_the_gates() -> void:
+	if _word_missing():
+		return
 	if main.host_direct and not SteamApi.is_build():
 		main._when_map_ready(main._on_host_pressed)
 	else:
@@ -342,6 +373,7 @@ func _creative(ui: Control, _arg) -> void:
 			main.guests_build = on
 			main._save_settings()
 			m.redraw())))
+		_password(rows)
 	var all := Kit.col(50)
 	all.add_child(Kit.panel(rows, "panel", Vector2(40, 22)))
 	var line := Kit.row(0)
@@ -372,6 +404,8 @@ func _pick_build() -> void:
 
 
 func start_building() -> void:
+	if visitors and _word_missing():
+		return
 	if _build in ["mine", "official"] and _build_from.is_empty():
 		_pick_build()
 		return
@@ -438,6 +472,10 @@ func _rules(ui: Control, _arg) -> void:
 
 
 func _rule(what: String, v) -> void:
+	var time: String = {"hide_secs": "hide", "hunt_secs": "hunt", "idle_secs": "idle", "auto_next": "auto_next", "auto_secs": "auto_secs"}.get(what, "")
+	if time != "":
+		main.host_sets.change(time, v)
+		return
 	main.set(what, v)
 	main.host_settings_changed()
 	m.redraw()

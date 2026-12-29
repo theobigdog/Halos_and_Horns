@@ -14,6 +14,10 @@
 extends RefCounted
 
 const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fast_hatred", "fire_burst", "heal", "vanish"]
+# The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
+# are written down here as well; tests/test_rules.gd compares the two.
+const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize",
+		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
 # skills got their own two tabs, every skill a fold-open section (main.gd), and many more numbers each.
@@ -30,6 +34,8 @@ const RULES := {
 	"weather": ["general", "World", "Weather", 0, 0, 0, 0, "choice", "Use each map's own weather, or force one for every map."],
 	"time": ["general", "World", "Time of day", 0, 0, 0, 0, "choice", "Use each map's own time of day, or force one."],
 	"cycle": ["general", "World", "Day / night cycle", 0, 0, 0, 0, "choice", "Use each map's own setting, or force the cycle off or to a length."],
+	# (Dec 28: the host says how many. net_game.gd angels_for; never everybody, and not when somebody plays alone)
+	"angels": ["general", "Teams", "Angels at the start", 0, 8, 1, 0, "n", "How many players start the round as angels. 0: by itself, about one for every three players. At least one always starts as a demon."],
 	"blast": ["general", "Everyone", "Blast range", 0.5, 2.5, 0.25, 1.0, "x", "Multiplies how far blasts reach (x1 = standard): an explosive prop going off (a TNT crate, dynamite or a powder keg dazes angels within 6 m, and shoves props and breaks windows a little further), the Fire Burst power-up (7 m), and how far Hellfire's extra splash pools hop from the first one (2.5 to 5 m)."],
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],
@@ -175,6 +181,7 @@ static func standard() -> Dictionary:
 	for k in POWERUP_KINDS:
 		p[k] = true
 	d["powerups"] = p
+	d["skills_off"] = {}   # skill id -> true
 	return d
 
 
@@ -194,9 +201,10 @@ static func is_check(key: String) -> bool:
 	return RULES[key][7] == "check"
 
 
-# Anything from a file or the network: every value in range, every power-up a true/false, nothing extra.
-static func clean(d) -> Dictionary:
-	var out := standard()
+# Anything from a file or the network: every value in range, every power-up a true/false, nothing extra. What is missing or makes no
+# sense is as in `usual`.
+static func clean(d, usual := standard()) -> Dictionary:
+	var out := usual.duplicate(true)
 	if typeof(d) != TYPE_DICTIONARY:
 		return out
 	for k in RULES:
@@ -207,7 +215,7 @@ static func clean(d) -> Dictionary:
 			elif typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:
 				out[k] = float(v) != 0.0
 			continue
-		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT or not is_finite(v):
 			continue   # (missing, e.g. a rule newer than the saved settings: standard)
 		var r: Array = RULES[k]
 		if is_choice(k):
@@ -221,6 +229,11 @@ static func clean(d) -> Dictionary:
 		for k in POWERUP_KINDS:
 			if typeof(p.get(k)) == TYPE_BOOL:
 				out["powerups"][k] = p[k]
+	var off = d.get("skills_off")
+	if typeof(off) == TYPE_DICTIONARY:
+		for id in SKILL_IDS:
+			if typeof(off.get(id)) == TYPE_BOOL and off[id]:
+				out["skills_off"][id] = true
 	return out
 
 
@@ -273,12 +286,19 @@ static func powerup_on(kind: String) -> bool:
 	return bool(current.get("powerups", {}).get(kind, true))
 
 
+# May this skill be used in the round that is on? (Cloud Stomp goes with Leap of Faith.)
+static func skill_on(id: String, rules := current) -> bool:
+	return not rules.get("skills_off", {}).get("leap" if id == "stomp" else id, false)
+
+
 # Kinds from this list that are switched on (repeats kept, so weighting survives).
 static func allowed(kinds: Array) -> Array:
 	return kinds.filter(func(k): return powerup_on(k))
 
 
 static func show_value(key: String, v) -> String:
+	if key == "angels" and int(v) == 0:
+		return "by itself"
 	var unit: String = RULES[key][7]
 	match unit:
 		"choice":
@@ -294,6 +314,18 @@ static func show_value(key: String, v) -> String:
 	return str(v)
 
 
+# A rule's name where it stands by itself: "Demon jump height", "Hellfire cooldown", "Gravity".
+static func name_of(k: String) -> String:
+	var sec: String = RULES[k][1]
+	var label: String = RULES[k][2].trim_prefix("...")   # ("...damage growth with height": Leap of Faith's)
+	var name: String = label if RULES[k][0] in ["general"] or is_check(k) or sec in ["Body", "Movement", "Hatred", "Flying", "Voice", "Blessings", "All power-ups"] else "%s %s" % [sec, label.to_lower()]
+	if RULES[k][0] == "demons":
+		name = "Demon " + name.to_lower()
+	elif RULES[k][0] == "angels" and k != "damage":
+		name = "Angel " + name.to_lower()
+	return name
+
+
 # A short line for the lobby: what's different from standard.
 static func summary(d: Dictionary) -> String:
 	d = clean(d)
@@ -302,17 +334,12 @@ static func summary(d: Dictionary) -> String:
 	var parts := []
 	for k in RULES:
 		if d[k] != RULES[k][6]:
-			var sec: String = RULES[k][1]
-			var label: String = RULES[k][2].trim_prefix("...")   # ("...damage growth with height": Leap of Faith's)
-			var name: String = label if RULES[k][0] in ["general"] or is_check(k) or sec in ["Body", "Movement", "Hatred", "Flying", "Voice", "Blessings", "All power-ups"] else "%s %s" % [sec, label.to_lower()]
-			if RULES[k][0] == "demons":
-				name = "Demon " + name.to_lower()
-			elif RULES[k][0] == "angels" and k != "damage":
-				name = "Angel " + name.to_lower()
-			parts.append("%s %s" % [name, show_value(k, d[k])])
+			parts.append("%s %s" % [name_of(k), show_value(k, d[k])])
 	var off := POWERUP_KINDS.filter(func(k): return not d["powerups"][k])
 	if not off.is_empty():
 		parts.append("%d power-up(s) off" % off.size())
+	if not d["skills_off"].is_empty():
+		parts.append("%d skill(s) off" % d["skills_off"].size())
 	if parts.size() > 6:
 		return "Custom: %s and %d more" % [", ".join(parts.slice(0, 5)), parts.size() - 5]
 	return "Custom: " + ", ".join(parts)

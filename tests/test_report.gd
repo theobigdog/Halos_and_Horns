@@ -81,6 +81,7 @@ func _go() -> void:
 	await _window()
 	await _crashed()
 	await _twice()
+	await _password()
 	print("%d failures" % failures)
 	main.queue_free()
 	await frames(3)
@@ -568,3 +569,30 @@ func _crashed() -> void:
 		r.frame(10.0, true)
 	r.frame(250.0, true)
 	check("In rounds, the last 1 second: 81 frames a second on average, longest single frame 250 ms" in r.frames_said()[0], "the frame rate: %s" % [r.frames_said()[0]])
+
+
+# The password of a room (Dec 28) is in the settings file of whoever hosts it, and in no report: not in what the game says of itself, not
+# in a log, not in what they type.
+func _password() -> void:
+	const WORD := "Swordfish Pie"
+	_put("godot.log", HEAD + "[host] Wobbletop joined\n[host] a wrong password\n[host] a wrong password\n[host] the password was wrong too often: out for 60 s\n[host] nobody typed the password in time\n")
+	main.room_password = "  %s " % WORD
+	main._save_settings()
+	check(WORD in FileAccess.get_file_as_string(main.SETTINGS_PATH), "the password of our room is kept for the next time")
+	main._make_net()
+	main.net.is_host = true
+	main.net.peers[1] = main.net._new_record("Abe")
+	main.mode = "online"
+	var r: Node = main.report
+	r.log_path = DIR + "/godot.log"
+	var text: String = await r.make()
+	check("hosting" in text and "[host] a wrong password   x 2" in text and "[host] the password was wrong too often: out for 60 s" in text and "[host] nobody typed the password in time" in text, "a report from its host, with what the log says of passwords")
+	check(not WORD.to_lower() in text.to_lower() and not "swordfish" in text.to_lower(), "...and the password isn't in it")
+	var typed: String = r.said("I host with the password swordfish pie, and SWORDFISH PIE is right")
+	check(not "swordfish" in typed.to_lower() and typed.count("(password)") == 2, "typed in the report itself, it is taken out (%s)" % typed)
+	main.room_password = ""
+	check(r.said("no password at all") == "no password at all", "no password: nothing is taken out")
+	main.mode = ""
+	main.net.free()
+	main.net = null
+	main._save_settings()

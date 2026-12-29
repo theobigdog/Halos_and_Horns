@@ -449,3 +449,20 @@ static func clean_loadout(team: String, wanted) -> Array:
 				and not SKILLS[id].has("part_of") and not id in out:
 			out[i] = id
 	return out
+
+
+# ---------- skills the host has switched off for the room (Dec 28: game_rules.gd "skills_off") ----------
+
+# What somebody has of their two picks in a room with these off: an empty place for each that is.
+static func without(picks: Array, off: Dictionary) -> Array:
+	return picks.map(func(id): return "" if off.get(id, false) else id)
+
+
+# Picked anew in such a room (`now_picked`, the shrine). A pick of theirs that is off here stays theirs, in the place it had, unless
+# something else was put there: only this room goes without it.
+static func with_own(own: Array, now_picked: Array, off: Dictionary) -> Array:
+	var out := now_picked.duplicate()
+	for i in mini(own.size(), out.size()):
+		if out[i] == "" and off.get(own[i], false) and not own[i] in out:
+			out[i] = own[i]
+	return out
