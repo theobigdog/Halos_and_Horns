@@ -20,7 +20,7 @@ const UI_FONT_LIGHT_PATH := "res://assets/fonts/Inter-Regular.otf"
 # The opening pictures (assets/splash/splash*.png, tools/make_splash.gd) are framed at 16:9 and go on to both sides, for
 # wider windows: SPLASH_ASPECT is the whole picture's. They always fill the window's height (splash_rect; the boot splash
 # does the same, project.godot stretch_mode "Keep Height").
-static var TITLE_AT_NIGHT := true   # (set here; the picture tool alone changes it) the main menu's scene, and what the loading screen before it ends in (false: dusk, and a sunrise)
+static var TITLE_AT_NIGHT := false   # (set here; the picture tool alone changes it) the main menu's scene, and what the loading screen before it ends in (false: dusk, and a sunrise)
 const SPLASH_ASPECT := 2.4
 # Where the logo sits in the 16:9 of them (fractions of it): the boot splash has it baked in here, and the loading
 # screen draws the live one on the same spot, from the same moment on (SPLASH_LOGO_T, seconds on the Logo's clock), so the
