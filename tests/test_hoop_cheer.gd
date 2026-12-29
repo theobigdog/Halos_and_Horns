@@ -21,6 +21,8 @@ class Line extends Node:
 	func send_fx(kind: String, args: Array, _except: int) -> void:
 		if kind == "hoop":
 			said.append(args)
+	func kept_from(_id: int, _kind: String) -> bool:
+		return false
 	func shoved_there(_at: Vector3, _push: Vector3) -> void:
 		pass
 	func tell_shove(_thing: Node3D, _at: Vector3, _push: Vector3) -> void:

@@ -65,8 +65,7 @@ func _gloat() -> void:
 # (main.gd give_powerup "fire_burst")
 func _go_off() -> void:
 	_burst_at = t
-	take()
-	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
+	take()   # (without the chime: it goes off at once, and that is what its taker hears in a round too)
 	var at := GEM + Vector3.UP * PowerUps.REST_HEIGHT
 	SkillFx.show(self, "fire_burst", [w(at)])
 	if PowerUps.burst_radius() < CAM_Z - GEM.z - 1.0:   # (a Custom rule's could reach behind the camera)

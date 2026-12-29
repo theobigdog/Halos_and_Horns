@@ -62,7 +62,9 @@ func _play() -> Array:
 		[PRESS + 0.35, func(): rate = 1.0],
 		[PRESS - 0.2, func(): act(angel, ["Unarmed_Melee_Attack_Punch_A", "Throw"], 0.7)],
 		[PRESS, _blink],
-		[PRESS + 0.06, func(): Effects.swing(_fx, w(angel.position + Vector3.UP * 0.9), CORNER - ANGEL_AT)],
+		[PRESS + 0.06, func():
+			SkillFx.show(self, "swing", [w(angel.position + Vector3.UP * 0.9), 0])
+			Effects.swing(_fx, w(angel.position + Vector3.UP * 0.9), CORNER - ANGEL_AT)],
 		[2.7, func(): go(angel, CORNER + Vector3(0.35, 0.0, 0.1), 3.0)],
 		[3.25, func():
 			turn_to(angel, angel.position + Vector3(-1.0, 0.0, 3.0))
@@ -78,6 +80,8 @@ func _play() -> Array:
 func _blink() -> void:
 	press("skill", KEY_AT, 0.6)
 	SkillFx.show(self, "teleport", [w(demon.position), w(PERCH)])
+	SkillFx.show(self, "teleport_out", [w(demon.position + Vector3.UP * 0.9)])
+	SkillFx.show(self, "teleport_in", [w(PERCH + Vector3.UP * 0.9)])
 	stop(demon)
 	demon.position = PERCH
 	turn_to(demon, angel.position)

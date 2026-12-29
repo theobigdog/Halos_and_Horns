@@ -165,6 +165,7 @@ func _hurt(damage: int) -> void:
 
 func _swing() -> void:
 	var way := (copy.position - angel.position).normalized()
+	SkillFx.show(self, "swing", [w(angel.position + Vector3.UP * 0.9), 1])
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 0.9), way)
 	_chasing = false
 	stop(angel)

@@ -23,6 +23,7 @@ var steering := false          # the owner is holding the key
 var target := Vector3.ZERO     # where it's walking to
 var life := Skills.minion_lifetime()
 var on_hit: Callable           # practice / host-owned: an angel's hit landed on it
+var on_pop: Callable           # practice: shows and sounds its end (online the host does, for everybody: net_game.gd _minion_gone)
 
 const Rides = preload("res://scripts/rides.gd")
 const Shoved = preload("res://scripts/shoved.gd")
@@ -117,7 +118,12 @@ func take_hit(damage: int, by: Node = null) -> bool:
 
 
 func pop() -> void:
-	Effects.puff(get_parent(), global_position + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
+	if is_queued_for_deletion():
+		return   # (once is enough: two hits in one moment)
+	if on_pop.is_valid():
+		on_pop.call(global_position)
+	else:
+		Effects.puff(get_parent(), global_position + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
 	queue_free()
 
 

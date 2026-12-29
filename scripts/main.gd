@@ -354,7 +354,12 @@ func _ready() -> void:
 	player.scared.connect(func(): _toast("FEAR! You run for your life!", Skills.fear_time()))
 	player.powerup_taken.connect(func(kind):
 		_play("powerup")
+		if kind == "vanish":
+			_play("vanish_on")   # (it and the next in our own ears alone: nobody else may learn of it)
 		_toast(PowerUps.LABELS.get(kind, kind) + "!", 1.5))
+	player.vanish_over.connect(func():
+		if role == "demon" and (state == State.HIDING or state == State.HUNTING):
+			_play("vanish_off"))
 	player.hatred_bonus.connect(func(amount, reason):
 		bonus_label.text = "+%d Hatred: %s" % [int(round(amount)), reason]
 		_bonus_time = 2.5)
@@ -372,6 +377,7 @@ func _ready() -> void:
 	powerups.main = self
 	add_child(powerups)
 	player.melee_used.connect(_on_player_melee)
+	player.leapt.connect(_on_player_leapt)
 	player.released_possessed.connect(_on_player_released)
 	await _boot_step(0.6, 0.63, "menus")
 	_build_chat()
@@ -4389,6 +4395,8 @@ func _end_round(message: String) -> void:
 	if _test_play():
 		_toast(message + "\n(Testing: play on. Back to Creative when you're done.)", 4.0)
 		return
+	if is_instance_valid(player.minion):
+		player.minion.pop()   # (as online: net_game.gd _end_round)
 	state = State.ENDED
 	_hush_cherubs()
 	_round_sting(message)
@@ -5282,15 +5290,37 @@ func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 			if hp[0] <= 0 and is_instance_valid(m):
 				m.pop()
 			return true
+		m.on_pop = func(at): fx("minion_pop", [at])
 	elif net and net.is_host:
 		m.on_hit = func(by, damage): return net.minion_hit(1, by, damage)
 
 
 func _on_player_melee(origin: Vector3, dir: Vector3) -> void:
+	var take := _next_swing()
+	SkillFx.show(self, "swing", [_heard_at(player), take])   # (our own at once; the others hear it from the host)
 	if mode == "practice":
-		authority_melee(player, 0, origin, dir)
+		authority_melee(player, 0, origin, dir, take)
 	elif net:
-		net.on_local_melee(origin, dir)
+		net.on_local_melee(origin, dir, take)
+
+
+# Which of the six swings this one sounds like (SkillFx.SWINGS): never the last one again.
+var _swing_dice := RandomNumberGenerator.new()   # (not the shared random numbers: they place the props)
+var _last_swing := -1
+
+func _next_swing() -> int:
+	if _last_swing < 0:
+		_swing_dice.randomize()
+		_last_swing = _swing_dice.randi() % SkillFx.SWINGS.size()
+	else:
+		_last_swing = (_last_swing + 1 + _swing_dice.randi() % (SkillFx.SWINGS.size() - 1)) % SkillFx.SWINGS.size()
+	return _last_swing
+
+
+func _on_player_leapt() -> void:
+	SkillFx.leap_of(self, player)
+	if mode == "online" and net:
+		net.on_local_leap()
 
 
 func _on_player_released() -> void:
@@ -5368,6 +5398,9 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			if dest == Vector3.INF:
 				return
 			broadcast_fx("teleport", [from, dest])
+			# (whoever goes hears both ends: their body is still at the first as the second is sent)
+			broadcast_near("teleport_out", [from + Vector3.UP * 0.9], SkillFx.REACH["teleport_out"], -1, user_key)
+			broadcast_near("teleport_in", [dest + Vector3.UP * 0.9], SkillFx.REACH["teleport_in"], -1, user_key)
 			if mode == "practice":
 				player.teleport_to(dest)
 			elif net:
@@ -5576,7 +5609,10 @@ func _by_hand(user: Node3D, thing: Node3D) -> bool:
 	return false
 
 
-func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3) -> void:
+# `take`: which of the swings it sounds like. It is sent out before anything is decided: silence, or another sound, would tell an angel
+# what a prop is.
+func authority_melee(user: Node3D, user_key: int, origin: Vector3, dir: Vector3, take := 0) -> void:
+	broadcast_near("swing", [_heard_at(user), take], SkillFx.swing_of(take)[1], user_key)
 	var d = _close_demon(user, dir, Skills.MELEE_RANGE)
 	if d and d.take_hit(Skills.melee_damage(), user):
 		user.confirm_hit()
@@ -6472,10 +6508,24 @@ func _check_cherubs(delta: float) -> void:
 func broadcast_fx(kind: String, args: Array, except_key := -1) -> void:
 	# Orbs and books: the decider's own real projectile is already flying here.
 	var real_one_here := kind == "orb" or kind == "scripture"
-	if not real_one_here and (net == null or net.only_to == 0):
+	if not real_one_here and (net == null or net.only_to == 0) and not _dark_here(kind):
 		fx(kind, args)
 	if net and net.is_host:
 		net.send_fx(kind, args, except_key)
+
+
+# The same for a sound that dies out `reach` m from args[0]: only whoever is near enough to hear it is sent it. `except_key`: whoever did it has
+# heard it already (0 or 1: us, here). `always_key` is sent it wherever they are.
+func broadcast_near(kind: String, args: Array, reach: float, except_key := -1, always_key := -1) -> void:
+	if not except_key in [0, 1] and not _dark_here(kind):
+		fx(kind, args)
+	if net and net.is_host:
+		net.send_fx_near(kind, args, reach, except_key, always_key)
+
+
+# Host: our own screen is as dark as a guest's while the demons hide (net_game.gd kept_from).
+func _dark_here(kind: String) -> bool:
+	return net != null and net.is_host and net.kept_from(1, kind)
 
 
 func _fx_parent() -> Node:

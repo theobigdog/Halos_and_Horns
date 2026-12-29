@@ -181,7 +181,7 @@ static func tone(partials: Array, seconds: float, volume: float, attack: float,
 
 # The sounds a round plays to whoever they concern, by name, each made or read once: main.gd gets all of them on a worker while
 # the game starts; the Tutorial's clips ask for one at a time.
-const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
+const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt", "vanish_on", "vanish_off"]
 static var game_sounds := {}
 
 
@@ -209,7 +209,7 @@ static func make(what: String) -> AudioStream:
 			return file("fear_2")
 		"hurt":       # hit as a demon, under the yelp: a gravelly grunt
 			return file("hurt_a")
-	return file(what)   # ("hit", "caught", "boom", "possess", "powerup")
+	return file(what)   # ("hit", "caught", "boom", "possess", "powerup", "vanish_on", "vanish_off")
 
 
 # ---------- voices ----------

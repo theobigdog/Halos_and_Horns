@@ -76,6 +76,7 @@ signal looped
 var team := "angel"
 var looks := {}                          # {"angel": outfit, "demon": outfit}: what they wear (starter looks if not said)
 var length := 8.0
+var stands_off := 3.0                    # a clip is watched from about 10 m, a player from 3 to 4: what is only heard close by carries that much further (skill_fx.gd)
 var loud := 0.0                          # dB on all of this clip's sounds, so that no card is much louder than the next (_set_up says it)
 var t := 0.0                             # seconds into the clip, by its own clock
 var rate := 1.0                          # how fast that clock runs (a moment of slow motion)

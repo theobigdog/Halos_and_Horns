@@ -56,6 +56,7 @@ func _hide() -> void:
 
 func _jump() -> void:
 	hop(angel, Skills.LEAPER_JUMP)
+	SkillFx.leap_of(self, angel)
 	press("jump", angel, 0.45)
 
 

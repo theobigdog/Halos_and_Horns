@@ -20,6 +20,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
+const SkillFx = preload("res://scripts/skill_fx.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const MapCost = preload("res://scripts/map_cost.gd")
 const RoomPeer = preload("res://scripts/room_peer.gd")   # (what the next two have in common)
@@ -5649,14 +5650,14 @@ func c_skill(skill: String, origin: Vector3, dir: Vector3, point: Vector3, index
 	main.authority_skill(remotes[rec["eid"]], id, skill, origin, dir.normalized(), point, index)
 
 
-func on_local_melee(origin: Vector3, dir: Vector3) -> void:
+func on_local_melee(origin: Vector3, dir: Vector3, take := 0) -> void:
 	if not main.in_online_round():
 		return
 	if is_host:
 		if _melee_allowed(1, origin):
-			main.authority_melee(main.player, 1, origin, dir.normalized())
+			main.authority_melee(main.player, 1, origin, dir.normalized(), take)
 	else:
-		c_melee.rpc_id(1, origin, dir)
+		c_melee.rpc_id(1, origin, dir, take)
 
 
 func _melee_allowed(id: int, origin: Vector3) -> bool:
@@ -5670,8 +5671,9 @@ func _melee_allowed(id: int, origin: Vector3) -> bool:
 	return true
 
 
+# (`take`: which of the swings they heard, so that everybody hears the same one)
 @rpc("any_peer", "call_remote", "reliable")
-func c_melee(origin: Vector3, dir: Vector3) -> void:
+func c_melee(origin: Vector3, dir: Vector3, take := 0) -> void:
 	if not is_host:
 		return
 	var id := _asks()
@@ -5681,7 +5683,36 @@ func c_melee(origin: Vector3, dir: Vector3) -> void:
 		return
 	var rec: Dictionary = peers[id]
 	if remotes.has(rec["eid"]):
-		main.authority_melee(remotes[rec["eid"]], id, origin, dir.normalized())
+		main.authority_melee(remotes[rec["eid"]], id, origin, dir.normalized(), clampi(take, 0, SkillFx.SWINGS.size() - 1))
+
+
+# An angel with Leap of Faith took off: heard by whoever is near, from where the host has them. (Named to sort after s_kicked.)
+const LEAPS_APART := 0.3     # s
+
+func on_local_leap() -> void:
+	if not main.in_online_round():
+		return
+	if is_host:
+		peers[1]["pos"] = main.player.global_position
+		_leapt(1)
+	else:
+		took_off.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func took_off() -> void:
+	if is_host:
+		_leapt(_asks())
+
+
+func _leapt(id: int) -> void:
+	if not peers.has(id) or phase != "hunting":
+		return
+	var rec: Dictionary = peers[id]
+	if not rec["in_round"] or rec["role"] != "angel" or not "leap" in rec["loadout"]["angel"] or not GameRules.skill_on("leap") or now() < rec.get("leap_heard", 0.0):
+		return
+	rec["leap_heard"] = now() + LEAPS_APART
+	main.broadcast_near("leap", [rec["pos"] + Vector3.UP * 0.9], SkillFx.REACH["leap"], id)
 
 
 func on_local_release() -> void:
@@ -6175,8 +6206,23 @@ func send_fx(kind: String, args: Array, except_id: int) -> void:
 			continue   # (they have had it already, _touched; or it is for one of them)
 		if kind == "prop_rest" and peers[id].get("touching", {}).has(key):
 			continue   # (on their screen it is on its way again already, by a touch that we have yet to act on: where it ends up then, they'll hear)
-		if id != except_id and peers[id]["in_round"] and not (kind in ["teleport", "sparkle"] and _kept_dark(id)):   # (where a demon went)
+		if id != except_id and peers[id]["in_round"] and not kept_from(id, kind):
 			_say_fx(id, kind, args, wait)
+
+
+# Only to whoever is within `reach` m of args[0] (main.gd broadcast_near), and `always_id`.
+func send_fx_near(kind: String, args: Array, reach: float, except_id: int, always_id: int) -> void:
+	for id in _client_ids():
+		if id != except_id and peers[id]["in_round"] and not kept_from(id, kind) \
+				and (id == always_id or (peers[id]["pos"] as Vector3).distance_to(args[0]) <= reach):
+			s_fx.rpc_id(id, kind, args)
+
+
+# These say where a demon is, or was: not for an angel whose screen is still dark.
+const OF_DEMONS := ["teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
+
+func kept_from(id: int, kind: String) -> bool:
+	return kind in OF_DEMONS and peers.has(id) and _kept_dark(id)
 
 
 func send_fx_team(team: String, kind: String, args: Array) -> void:
