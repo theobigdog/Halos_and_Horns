@@ -102,10 +102,11 @@ map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
 maps.sh 72 845
+menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 56 120
-menus 76 60
+menus 127 110
 models 2262 169
 mouse_hold 14 8
 movers 91 56
@@ -166,7 +167,7 @@ saves 62 8
 seen_online 73 82
 set_bonuses 301 7
 set_flames 26 45
-settings 121 40
+settings 124 42
 shop_props 477 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67
