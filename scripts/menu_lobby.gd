@@ -215,7 +215,7 @@ func _people() -> Control:
 	for k in ["normal_font_size", "bold_font_size"]:
 		_log.add_theme_font_size_override(k, chat_letters())
 	_log.add_theme_color_override("default_color", Kit.CREAM)
-	_log.custom_minimum_size.y = chat_letters() * 2.6
+	_log.custom_minimum_size.y = chat_letters() * 1.5   # (it gets all there is left: this much with sixteen players and large text)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	all.add_child(_log)
 	_logged = 0

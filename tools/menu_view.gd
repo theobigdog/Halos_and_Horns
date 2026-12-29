@@ -84,6 +84,8 @@ func _go() -> void:
 		await _shot(what)
 		if what == "loading":
 			_loading.queue_free()
+		elif what == "award":   # (it stays for a while: not over the next page's picture)
+			root.get_meta("award_strip").get_parent().queue_free()
 	OS.kill(OS.get_process_id())
 
 
