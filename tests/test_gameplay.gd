@@ -252,6 +252,13 @@ func _run() -> void:
 	await frames(60)
 
 	# ---- Props roll, tumble, go over and right themselves (Ted, Nov 27) ----
+	# (nothing stands in its way: where a seeded round puts its props changes whenever some are added to the game, and a table that had gone over a
+	# spatula there was rocking yet when it was looked at. Dec 28)
+	var in_the_way := {}
+	for thing: Node in get_nodes_in_group("prop"):
+		if thing is CollisionObject3D and absf((thing as Node3D).global_position.z - 20.0) < 4.0:
+			in_the_way[thing] = (thing as CollisionObject3D).collision_layer
+			(thing as CollisionObject3D).collision_layer = 0
 	player.global_position = Vector3(0, 0.1, 20)
 	player.force_possess("apple")
 	await frames(3)
@@ -284,6 +291,9 @@ func _run() -> void:
 	# ---- Jumping ----
 	player.global_position = Vector3(0, 0.05, 20)
 	player.velocity = Vector3.ZERO
+	for thing in in_the_way:
+		if is_instance_valid(thing):
+			thing.collision_layer = in_the_way[thing]
 	await frames(10)
 	var ground_y: float = player.global_position.y
 	player.test_input = {"jump": true}
