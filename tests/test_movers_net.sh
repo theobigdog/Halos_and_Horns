@@ -70,8 +70,8 @@ lag=$(says host 'movers-lag .*'); rack=$(says host 'movers-rack .*'); gap=$(says
 for who in Ben Cal Late; do
 	l=$(says $who 'movers-gap crate .*')
 	check "for $who the crate that was knocked about on the belt rides where the host has it (${l:-?} before Ben; the host's: ${gap:-?})" "echo '$l $gap' | awk '{a = \$3 - \$7; b = \$4 - \$8; exit !(NF == 8 && a < 0.03 && a > -0.03 && b < 0.03 && b > -0.03)}'"
-	l=$(says $who 'movers-lag .*')
-	check "$who's belt and wheel are where the host's are (${l:-?}; the host's: ${lag:-?})" "echo '$l $lag' | awk '{a = \$3 - \$8; b = \$5 - \$10; exit !(NF == 10 && a < 0.03 && a > -0.03 && b < 0.03 && b > -0.03)}'"
+	l=$(says $who 'movers-lag .*')   # (each by the second of the thousand it is: that may begin anew between two of them)
+	check "$who's belt and wheel are where the host's are (${l:-?}; the host's: ${lag:-?})" "echo '$l $lag' | awk '{a = (\$3 - \$8 + 2500) % 1000 - 500; b = (\$5 - \$10 + 2500) % 1000 - 500; exit !(NF == 10 && a < 0.03 && a > -0.03 && b < 0.03 && b > -0.03)}'"
 	l=$(says $who 'movers-rack .*')
 	check "...and the rack that didn't fit lies where the host has it (${l:-?})" "echo '$l $rack' | awk '{exit !(NF == 8 && (\$2-\$6)^2 + (\$3-\$7)^2 + (\$4-\$8)^2 < 0.0009)}'"
 done

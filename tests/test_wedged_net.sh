@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Online, the host moves out whoever is wedged between two things and pushing to get out (tests/test_wedged.gd has the
 # rest): a joined angel put between two blocks sits still 12 s and is left alone, pushes and is out in about 6 s; and a
-# game that only says it is stuck, out in the open, is not moved.
+# game that only says it is stuck, out in the open, is not moved. Then a fridge, and a demon who looks like one (over the network: the host), is
+# shoved at that angel while they walk against a wall: neither presses them into it nor lifts them, and it comes to lie at the same place.
 #
 # Usage: GODOT=/path/to/godot tests/test_wedged_net.sh        (PORT=7777)
 export HH_ASYNC_BODIES=1
@@ -22,6 +23,12 @@ check "wedged and not touching a key: left alone" "grep -q 'still: never moved' 
 check "wedged and pushing: the host moves it out" "grep -q 'push: moved after' '$OUT/joined.log' && grep -q 'Joe was wedged between things' '$OUT/host.log'"
 check "...after about 6 s" "awk '/push: moved after/ {ok = (\$5 > 4.5 && \$5 < 10)} END {exit !ok}' '$OUT/joined.log'"
 check "saying it is stuck, out in the open, moves nobody" "grep -q 'fibs: never moved' '$OUT/joined.log'"
+for what in fridge disguise; do
+	check "$what shoved at somebody by a wall: not pressed into it, nor lifted" "awk '/\[wedge\] $what: into/ {ok = (\$4 < 0.012 && \$6 < 0.1)} END {exit !ok}' '$OUT/joined.log'"
+done
+Z="$(cat "$OUT/joined.log" "$OUT/host.log" | tr -d '\r' | awk '/ fridge: into/ {a = $NF} / disguise: into/ {b = $NF} / fridge: the host/ {c = $9; e = $NF} / disguise: the host/ {d = $9; f = $NF} END {print a + 0, b + 0, c + 0, d + 0, e + 0, f + 0}')"
+check "...the host has them where they are, both times" "echo $Z | awk '{exit !(\$1 > 8 && (\$1 - \$3) ^ 2 < 0.0025 && (\$2 - \$4) ^ 2 < 0.0025)}'"
+check "...and the demon came to lie where the fridge did" "echo $Z | awk '{exit !(\$5 > 8 && (\$5 - \$6) ^ 2 < 0.0025)}'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
 [ $fails -eq 0 ]
