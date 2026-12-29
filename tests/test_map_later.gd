@@ -142,10 +142,15 @@ func _run() -> void:
 
 	# Practice, pressed straight away (twice: the second press does nothing).
 	_pend(a)
+	var before_it: bool = main.map_going_in()   # (as the effects' little view asks: fx_warmup.gd)
 	main._when_map_ready(main.start_practice)
 	main._when_map_ready(main.start_practice)
 	check(main.mode == "menu" and main._map_screen != null, "Practice pressed early: the loading screen, not a half-built map")
-	check(await until(func(): return main.mode == "practice"), "...then the round starts")
+	var held := []
+	check(await until(func():
+		held.append(main.map_going_in())
+		return main.mode == "practice"), "...then the round starts")
+	check(not before_it and true in held and not main.map_going_in(), "...no effect is drawn for later while it goes into the world, before and after it is")
 	check(main.map_data["name"] == "Later A" and not main.map_pending(), "...on the last map, all of it")
 	check(main._map_screen == null, "...with the loading screen let go")
 	main._show_menu("")
@@ -162,6 +167,7 @@ func _run() -> void:
 	check(main.mode == "client", "a game joined meanwhile isn't thrown over by the Practice that was waiting")
 	main.mode = "menu"
 	main._drop_map_later()
+	check(not main.map_going_in(), "...and the effects are drawn again")
 
 	# Creative opened while the map is still on its way.
 	_pend(a)
