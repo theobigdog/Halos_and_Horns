@@ -311,7 +311,7 @@ func halves(ui: Control, left: Array, right: Array) -> void:
 		s.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 		words.add_child(s)
 		put(ui, b, side[2], 200, wide() * 0.5, high() - 200.0)
-		var room := 2.0 * minf(side[3], wide() * 0.5 - side[3])
+		var room := minf(2.0 * minf(side[3], wide() * 0.5 - side[3]), 560.0)
 		Kit.fit(words.get_child(0), room - 40.0)
 		Kit.fit(s, room - 40.0)
 		put(b, words, side[3] - room * 0.5, high() - 200.0 - 90.0 - 150.0, room, 150)

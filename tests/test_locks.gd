@@ -274,7 +274,10 @@ func _run() -> void:
 	main._room_code = "ABCD"
 	main.mode = "online"
 	main.menus.open("esc")
-	check("ABCD" in main.menus.find_child("Code", true, false).text and main.menus.find_child("Code", true, false).is_visible_in_tree(), "the Esc menu has the room code")
+	for i in 2:   # (it comes up in _process, and `frames` counts the physics')
+		await process_frame
+	var code: Button = main.menus.find_child("Code", true, false)   # (the layer it is on is still off after Creative: `leave` was called alone)
+	check(main.menus.shows("esc") and "ABCD" in code.text and code.visible, "the Esc menu has the room code")
 	main.menus.close()
 	main.mode = "menu"
 	main._room_code = ""

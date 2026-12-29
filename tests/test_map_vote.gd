@@ -333,9 +333,10 @@ func _comings_and_goings() -> void:
 	# put aside, and back
 	var s: Control = main.vote_screen
 	s.put_aside()
-	await pause(0.1)
-	check(not s.visible and main.next_round.visible and main.next_round._vote.is_visible_in_tree(), "put aside: the lobby is back, with a button to vote after all")
-	main.next_round._vote.pressed.emit()
+	await pause(0.4)
+	var again: Button = main.menus.find_child("Vote", true, false)
+	check(not s.visible and main.menus.shows("lobby") and again != null and again.is_visible_in_tree(), "put aside: the lobby is back, with a button to vote after all")
+	again.pressed.emit()
 	await pause(0.1)
 	check(s.visible, "...which brings the cards back")
 	main.wardrobe.visible = true

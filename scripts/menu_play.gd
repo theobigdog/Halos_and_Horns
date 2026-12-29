@@ -125,11 +125,10 @@ func _join(ui: Control, _arg) -> void:
 	var under := func(): go.position.y = p.position.y + p.size.y + Kit.r(52)
 	p.resized.connect(under)
 	under.call()
-	# (words that wrap ask for a tall box before they know how wide they are)
+	# (words that wrap ask for a tall box before they know how wide they are; it stays that tall by itself)
+	p.minimum_size_changed.connect(func(): p.size = Vector2(Kit.r(1000), 0.0))
 	m.live.append(func():
-		port.visible = not codes_only and main.join_address.strip_edges() != "" and main.RelayProtocol.normalize_code(main.join_address.strip_edges()) == ""
-		if p.size.y > p.get_combined_minimum_size().y + 1.0:
-			p.size = Vector2(Kit.r(1000), 0.0))
+		port.visible = not codes_only and main.join_address.strip_edges() != "" and main.RelayProtocol.normalize_code(main.join_address.strip_edges()) == "")
 	typed.grab_focus.call_deferred()
 	typed.select_all.call_deferred()
 

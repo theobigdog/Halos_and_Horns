@@ -671,6 +671,7 @@ func _esc(ui: Control, _arg) -> void:
 			[["Settings & Controls", "Picture, sound, text, keys", main.open_settings], ["Something wrong?", "Save a report", main.open_report]], 360.0)
 	var c := Kit.col(36)
 	var go := Kit.big("Return to Game", "", main.close_pause, "go", 70.0, true)
+	Kit.fit(go.get_meta("words"), 508.0)
 	go.custom_minimum_size = Vector2(Kit.r(560), Kit.r(170))
 	c.add_child(go)
 	var more := []
@@ -683,6 +684,7 @@ func _esc(ui: Control, _arg) -> void:
 	more.append(["Return to Main Menu", main._try_leave])
 	for e in more:
 		var b := Kit.big(e[0], "", e[1], "mix", 36.0, true)
+		Kit.fit(b.get_meta("words"), 508.0)
 		b.custom_minimum_size = Vector2(Kit.r(560), Kit.r(68))
 		c.add_child(b)
 	if online:
