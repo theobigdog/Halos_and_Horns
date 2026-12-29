@@ -24,6 +24,10 @@ const NAMES := ["Ada", "Bram", "Cleo", "Dov", "Edda", "Finn", "Gus", "Hana"]
 const LONG := ["Archibald Featherstonehaugh", "Bartholomew the Unready", "Countess Marguerite IV", "Doc Quillfeather", "Edda", "Finn", "Gwendolyn of the Marsh", "Hana", "Ignatius Longbottom Jr.",
 		"Jo", "Kazimierz Wolanski", "Lord Whiskerton III", "Magnificent Maximilian", "Nell", "Oberon Applethwaite", "Persephone Nightingale"]
 
+# The map pages (menu_realm.gd). 21, 32, 33, 34: numbered as in the drawings they were built from.
+const LANDS := ["32_map", "33_land", "34_map_card", "21_next_map", "land_heaven", "land_hell", "land_names", "card_angel", "card_demon", "card_boat", "harbor", "harbor_boats", "harbor_empty",
+		"surprise", "surprise_won", "map_shown", "pick_a_map", "map_guest", "map_paused"]
+
 var out := ""
 var main
 var size := Vector2i(1920, 1080)
@@ -66,13 +70,13 @@ func _go() -> void:
 	while Time.get_ticks_msec() - t < 40000 and (main.title_screen == null or not main.title_screen.built() or main.map_pending()):
 		await process_frame
 	await _wait(1.5)
-	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,me,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
+	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,me,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update," + ",".join(LANDS)).split(",")
 	var names: Array = LONG if o.get("names", "") == "16" else NAMES
 	if o.has("names"):
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(1.6 if not what in ["lobby_host", "lobby_guest", "outfits"] else 5.0)
+		await _wait(1.6 if not what in ["lobby_host", "lobby_guest", "outfits"] and not what in LANDS else 5.0)
 		await _shot(what)
 	OS.kill(OS.get_process_id())
 
@@ -117,7 +121,68 @@ func _menu() -> void:
 		main.menus.back()
 
 
+# Community maps by invented people.
+func _boats() -> Array:
+	var data = load("res://scripts/realm_data.gd")
+	var all := []
+	for i in 14:
+		var called: String = ["Battleground", "Holy Haven", "Barrel Boulevard", "The Leaning Bakery", "Cheese Cellar", "Two Trees and a Tractor", "Grandma's Attic, but Bigger", "Castle Crumb", "Pumpkin Parking", "Mostly Stairs",
+				"Duck Pond Deluxe", "The Long Lunch", "Sofa Canyon", "Goat Bridge"][i]
+		all.append({"path": "user://maps/made_up_%d.json" % i, "name": called, "built_in": false, "shared": i % 3 != 2})
+		data.keep(all[-1]["path"], 0, {"by": ["Pip", "Marrow", "Juno", "Tilly", "Oskar"][i % 5], "half": 24.0 + i * 3 % 26, "time": ["day", "dusk", "night"][i % 3], "weather": ["sunny_cloudy", "rain", "snow", "clear"][i % 4],
+				"pieces": 200, "shrine": true})
+	return all
+
+
+func _land(what: String, names: Array) -> void:
+	var its = main.menu_pages["realm"].its()
+	if what in ["21_next_map", "surprise", "surprise_won"]:
+		_room(true, names)
+	elif what == "map_guest":
+		_room(false, names)
+	elif what == "map_paused":
+		_menu()
+		main.start_practice()
+		await _wait(1.0)
+		main.menus.open("esc")
+	else:
+		_menu()
+		main.menus.go("info" if what != "pick_a_map" else "practice")
+	await _wait(0.2)
+	its.pictures = not what in ["land_names", "harbor_boats"]
+	its.maps = its.MapData.list_maps().filter(func(e): return e["built_in"]) + (_boats() if what != "harbor_empty" else [])
+	its.boats = its.maps.filter(func(e): return not e["built_in"])
+	main.open_maps("next" if what in ["21_next_map", "pick_a_map"] else "")
+	var card := ""
+	match what:
+		"33_land", "land_names", "34_map_card":
+			main.menus.go("land", "amp")
+			card = "res://maps/restless_acre.json" if what == "34_map_card" else ""
+		"land_heaven", "card_angel":
+			main.menus.go("land", "angel")
+			card = "res://maps/cloud_nine.json" if what == "card_angel" else ""
+		"land_hell", "card_demon", "map_paused":
+			main.menus.go("land", "demon")
+			card = "res://maps/undercroft.json" if what == "card_demon" else ""
+		"harbor", "harbor_boats", "harbor_empty", "card_boat":
+			main.menus.go("land", "harbor")
+			card = its.boats[0]["path"] if what == "card_boat" else ""
+		"surprise", "surprise_won", "map_shown":
+			main.menus.go("surprise", {})
+			if what != "surprise":
+				await _wait(3.0)
+				its.cards[1].pressed.emit()
+			if what == "map_shown":
+				main.menus.press("Show it on the map")
+	if card != "":
+		await _wait(1.5)
+		its.card(card)
+
+
 func _show(what: String, names: Array) -> void:
+	if what in LANDS:
+		await _land(what, names)
+		return
 	match what:
 		"main": _menu()
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)

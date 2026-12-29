@@ -287,9 +287,9 @@ func _connection() -> void:
 
 func _practice(ui: Control, _arg) -> void:
 	m.halves(ui, ["As an Angel", "Hunt %s pretend demons" % ["no", "one", "two", "three", "four"][main.BOT_COUNT], practice.bind("angel")], ["As a Demon", "A sandbox: be anything", practice.bind("demon")])
-	var b := map_button(m.go.bind("maps", "next"))
+	var b := map_button(main.open_maps.bind("next"))
 	m.put(ui, b, m.wide() * 0.5 - 210.0, m.high() - 90.0 - 62.0 - 236.0, 420, 236)
-	var l := Kit.link("Click the map for another one", m.go.bind("maps", "next"))
+	var l := Kit.link("Click the map for another one", main.open_maps.bind("next"))
 	m.put(ui, l, 0, m.high() - 136.0, 10, 46)
 	l.reset_size()
 	l.position.x = (Kit.r(m.wide()) - l.size.x) * 0.5
@@ -385,22 +385,12 @@ func _creative(ui: Control, _arg) -> void:
 	m.body(ui, Kit.scroll(all, "creative", 10.0))
 
 
+# (a page of menu_realm.gd: the official maps by their lands, or yours; one is picked, and it is back here)
 func _pick_build() -> void:
-	var of: Array = MapData.list_maps().filter(func(e): return e["built_in"] == (_build == "official"))
-	if of.is_empty():
+	if _build == "mine" and MapData.list_maps().all(func(e): return e["built_in"]):
 		m.ask("Nothing Yet", "You haven't made a map so far. Start with a new one.", [["All right"]])
 		return
-	m.window("Which One?", func(box: VBoxContainer):
-		var g := Kit.grid(3, Vector2(18, 24))
-		for e in of:
-			var b := Kit.btn(e["name"] + ("  (open: %s)" % e["open_by"] if str(e.get("open_by", "")) != "" else ""), func():
-				_build_from = e
-				m.shut()
-				m.redraw(), "mix", _build_from.get("path") == e["path"])
-			b.clip_text = true
-			b.custom_minimum_size.x = Kit.r(400)
-			g.add_child(b)
-		box.add_child(g), 1300.0)
+	main.menu_pages["realm"].ask(_build, func(e): _build_from = e, str(_build_from.get("path", "")))
 
 
 func start_building() -> void:

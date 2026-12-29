@@ -383,7 +383,7 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
-	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd", "realm": "res://scripts/menu_realm.gd"})
 	_build_wardrobe()
 	_build_shrine_panel()
 	get_viewport().size_changed.connect(_fit_panels)
@@ -543,7 +543,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
+			and tutorial == null and settings_screen == null and not _over_the_lands() and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -959,38 +959,28 @@ func open_lore() -> void:
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
-# Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
-# the lobby is the host's; the others may only look. Kept where the Tutorial is, like the Lore. After a round everybody may
-# vote (map_vote.gd on the host, vote_screen.gd shows it).
+# Every map as a place on the pictures of three lands: pages of the menus (menu_realm.gd). A map picked in the main menu is the one
+# for the next game, one in the lobby is the host's; the others may only look. After a round everybody may vote (map_vote.gd on the
+# host, vote_screen.gd shows it).
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote_screen: Control = null
 
-func open_maps() -> void:
-	if tutorial != null or _map_screen != null:
-		return
-	var host: bool = mode == "online" and net != null and net.is_host
-	tutorial = load("res://scripts/realm_map.gd").open(hud_layer, {"can_pick": host or mode == "menu", "room": mode == "online", "here": _shown_map(),
-			"here_name": str(map_data.get("name", "")), "home": str(_settings.get_value("maps", "home", "")),
-			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE})
-	tutorial.closed.connect(_tutorial_closed)
-	tutorial.picked.connect(pick_map)
-	tutorial.home_picked.connect(_make_home)
-	tutorial.pot_changed.connect(func(pot: Dictionary):
-		_settings.set_value("maps", "rotation", pot)
-		SafeFile.save_config(_settings, SETTINGS_PATH))
-	if title_screen != null:
-		title_screen.hold(true)
-	_refresh_mouse()
+# `how`: "next" to pick one, "" to look around (or to pick, from a page that is about a game to come).
+func open_maps(how := "") -> void:
+	if tutorial == null and _map_screen == null:
+		menu_pages["realm"].open(how)
+
+
+# One of those pages is up that fly over the painting: nothing is built behind it, or it would stutter.
+func _over_the_lands() -> bool:
+	return menus != null and menus.visible and (menus.at("realm") or menus.at("land") or menus.at("surprise"))
 
 
 func pick_map(path: String) -> void:
 	if mode == "menu":
 		_remember_map(path)
 		_settings.set_value("maps", "last_name", map_name(path))
-		if menus.stack.size() > 1 and menus.stack[-1][0] != "info":   # (picked for the game one is about to begin)
-			_map_behind_menu(path)
-		else:
-			change_map(path, start_practice)
+		_map_behind_menu(path)
 	elif mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online:
 		_remember_map(path)
 		net.vote.picked_by_hand()
@@ -1101,7 +1091,7 @@ func _host_map_now() -> void:
 func _make_home(path: String) -> void:
 	_settings.set_value("maps", "home", path)
 	SafeFile.save_config(_settings, SETTINGS_PATH)
-	_toast("Home map: %s" % map_name(path), 2.5)
+	menus.say("%s is your home map now." % map_name(path))
 
 
 func map_name(path: String) -> String:
@@ -4866,10 +4856,10 @@ func _process(delta: float) -> void:
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not _over_the_lands() and not (editor != null and (editor.active() or editor.testing))
 	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
-	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
+	if state == State.LOBBY and _map_screen == null and tutorial == null and not _over_the_lands() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
