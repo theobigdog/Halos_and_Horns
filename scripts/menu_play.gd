@@ -135,7 +135,7 @@ func _join(ui: Control, _arg) -> void:
 func _create(ui: Control, _arg) -> void:
 	doors(ui, [["hv", "battleground", "Creative Session", "Build a map, alone or together", m.go.bind("creative")],
 			["&", "playground", "Practice Alone", "Nobody else, just you and a map", m.go.bind("practice")],
-			["hl", "no_refunds", "Custom Server", "Pick the maps, bend the rules, invite everybody", m.go.bind("custom")]], 290.0)
+			["hl", "no_refunds", "Custom Server", "Your maps, your rules, your guests", m.go.bind("custom")]], 290.0)
 
 
 # [kind, the map whose picture it shows, name, says, what it does]

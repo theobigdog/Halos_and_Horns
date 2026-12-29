@@ -215,6 +215,7 @@ func redraw() -> void:
 	if not p.get("bare", false):
 		_title = Kit.title(_of(p, "title"), 76.0)
 		put(_page, _title, 0, 90, wide(), 100)
+		_fit_title()
 		if p.has("sub"):
 			var sub := Kit.label(_of(p, "sub"), 28.0)
 			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -512,7 +513,7 @@ func _paint(p: Dictionary) -> void:
 	var b: Array = p.get("bg", [0, 0, 1.06, 0.6, 0.8]) if base != "esc" else [0, 0, 1.0, 0.25, 1.0]
 	var more := maxf(1.0, 2.4 * high() / wide())   # (the title's picture keeps its height: on a narrower screen its sides are further out)
 	var to := {"look": Vector3(b[0] * 0.01 * more, b[1] * 0.01, b[2]), "blur": float(b[3] if b.size() > 3 else 0.0) * 0.01, "light": float(b[4] if b.size() > 4 else 1.0),
-			"shade": SHADES[p.get("shade", "page") if base != "esc" else "round"]}
+			"shade": SHADES[p.get("shade", "page") if base == "main" else "page"], "deep": 0.0 if base == "main" else 1.0}   # (a map in bright daylight, or a cellar)
 	if _tween != null:
 		_tween.kill()
 	if mat.get_shader_parameter("look") == null or not visible:
@@ -574,8 +575,7 @@ func _make_window(w: Dictionary) -> void:
 		parts_.add_child(Kit.title(w["title"], 60.0, w["look"]))
 	var s := Kit.scroll(box, "window", 22.0)
 	parts_.add_child(s)
-	var p := Kit.panel(parts_, "panel", Vector2(44, 34))
-	(p.get_theme_stylebox("panel") as StyleBox).set("modulate_color", Color.WHITE)
+	var p := Kit.panel(parts_, "window", Vector2(44, 34))
 	mid.add_child(p)
 	_over.add_child(all)
 	w["make"].call(box)
@@ -690,7 +690,16 @@ func _run_live() -> void:
 		var t := _of(pages[_made[0]], "title")
 		if t != _title.text:
 			_title.text = t
+			_fit_title()
 			_title.resized.emit()   # (the colors run over the words)
+
+
+# A long name's room: smaller letters, or it runs under the plate at the right.
+func _fit_title() -> void:
+	var long := _title.get_theme_font("font").get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.f(76.0)).x
+	var share := minf(1.0, Kit.r(wide() - 940.0) / maxf(long, 1.0))
+	_title.add_theme_font_size_override("font_size", floori(Kit.f(76.0) * share))
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if share < 1.0 else VERTICAL_ALIGNMENT_TOP
 
 
 func _input(event: InputEvent) -> void:

@@ -20,7 +20,7 @@ const UI_FONT_LIGHT_PATH := "res://assets/fonts/Inter-Regular.otf"
 # The opening pictures (assets/splash/splash*.png, tools/make_splash.gd) are framed at 16:9 and go on to both sides, for
 # wider windows: SPLASH_ASPECT is the whole picture's. They always fill the window's height (splash_rect; the boot splash
 # does the same, project.godot stretch_mode "Keep Height").
-const TITLE_AT_NIGHT := true   # the main menu's scene, and what the loading screen before it ends in (false: dusk, and a sunrise)
+static var TITLE_AT_NIGHT := true   # (set here; the picture tool alone changes it) the main menu's scene, and what the loading screen before it ends in (false: dusk, and a sunrise)
 const SPLASH_ASPECT := 2.4
 # Where the logo sits in the 16:9 of them (fractions of it): the boot splash has it baked in here, and the loading
 # screen draws the live one on the same spot, from the same moment on (SPLASH_LOGO_T, seconds on the Logo's clock), so the
@@ -731,92 +731,6 @@ static func menu_theme() -> Theme:
 	th.set_color("font_color", "PopupMenu", IVORY)
 	th.set_color("font_hover_color", "PopupMenu", Color(1.0, 0.9, 0.62))
 	return th
-
-
-# The update button stands out: gold, dark lettering (main._refresh_update_row shows it when a newer version is out).
-static func style_update_button(b: Button) -> void:
-	var n := _box(Color(0.98, 0.76, 0.32), Color(1.0, 0.95, 0.75), 2, 12, Vector2(16, 10))
-	n.shadow_color = Color(1.0, 0.7, 0.2, 0.35)
-	n.shadow_size = 14
-	var h := _box(Color(1.0, 0.85, 0.45), Color(1, 1, 1), 2, 12, Vector2(16, 10))
-	h.shadow_color = Color(1.0, 0.75, 0.25, 0.6)
-	h.shadow_size = 20
-	b.add_theme_stylebox_override("normal", n)
-	b.add_theme_stylebox_override("hover", h)
-	b.add_theme_stylebox_override("pressed", h)
-	b.add_theme_stylebox_override("focus", _box(Color(0, 0, 0, 0), Color(1, 1, 1, 0.9), 2, 12))
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, Color(0.2, 0.08, 0.03))
-	b.add_theme_font_size_override("font_size", 18)
-
-
-# The lobby in the title menu's style (Ted, Dec 11: "can we make it look nicer/fancier like the main menu?"): the
-# themed panel with a gold inner frame and corner scrolls, its heading in the logo's lettering over a gold rule with
-# the little halo-over-horns mark, and a soft vignette over the live map behind it (shown only while the panel is).
-# Looks only: nothing is added to or moved in the panel's box, so every control and its path stay as they were.
-static func dress_lobby(panel: PanelContainer, title: Label) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	panel.theme = menu_theme()
-	title.add_theme_font_override("font", logo_font())
-	title.add_theme_font_size_override("font_size", 46)
-	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.48))
-	title.add_theme_color_override("font_outline_color", Color(0.14, 0.05, 0.02))
-	title.add_theme_constant_override("outline_size", 8)
-	title.add_theme_color_override("font_shadow_color", Color(1.0, 0.5, 0.12, 0.35))
-	title.add_theme_constant_override("shadow_offset_x", 0)
-	title.add_theme_constant_override("shadow_offset_y", 0)
-	title.add_theme_constant_override("shadow_outline_size", 18)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	title.custom_minimum_size.y = 76
-	var rule := Control.new()
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title.add_child(rule)
-	rule.draw.connect(func(): _lobby_rule(rule))
-	var frame := Control.new()
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(frame)
-	frame.draw.connect(func(): _lobby_frame(frame))
-	var vig := TextureRect.new()
-	var vg := Gradient.new()
-	vg.set_color(0, Color(0.03, 0.01, 0.02, 0.05))
-	vg.set_color(1, Color(0.03, 0.01, 0.02, 0.62))
-	vg.set_offset(0, 0.35)
-	var vt := GradientTexture2D.new()
-	vt.gradient = vg
-	vt.fill = GradientTexture2D.FILL_RADIAL
-	vt.fill_from = Vector2(0.5, 0.5)
-	vt.fill_to = Vector2(1.08, 1.08)
-	vig.texture = vt
-	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vig.stretch_mode = TextureRect.STRETCH_SCALE
-	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var host := panel.get_parent()
-	host.add_child(vig)
-	host.move_child(vig, panel.get_index())
-	vig.visible = panel.visible
-	panel.visibility_changed.connect(func(): vig.visible = panel.visible)
-
-
-# Under the lobby's heading: gold rules running out from a tiny halo over a pair of horns.
-static func _lobby_rule(c: Control) -> void:
-	var y := c.size.y - 14.0
-	var mid := c.size.x * 0.5
-	var reach := minf(c.size.x * 0.42, 190.0)
-	for s in [-1.0, 1.0]:
-		var col := Color(1.0, 0.84, 0.5, 0.85) if s < 0 else Color(1.0, 0.55, 0.25, 0.85)
-		c.draw_colored_polygon(PackedVector2Array([Vector2(mid + s * 22, y - 1.5), Vector2(mid + s * reach, y),
-				Vector2(mid + s * 22, y + 1.5)]), col)
-		var e := Vector2(mid + s * (reach + 6), y)
-		c.draw_colored_polygon(PackedVector2Array([e + Vector2(-4, 0), e + Vector2(0, -4), e + Vector2(4, 0), e + Vector2(0, 4)]), col)
-		c.draw_colored_polygon(PackedVector2Array([Vector2(mid + s * 3, y + 5), Vector2(mid + s * 13, y - 3),
-				Vector2(mid + s * 9, y + 6)]), Color(1.0, 0.45, 0.15))
-	c.draw_set_transform(Vector2(mid, y - 6), 0.0, Vector2(1, 0.35))
-	c.draw_arc(Vector2.ZERO, 9.0, 0, TAU, 28, Color(1.0, 0.85, 0.45), 3.0, true)
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # A thin gold frame inside the panel's edge, with a scroll curling at each corner.

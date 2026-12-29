@@ -28,6 +28,7 @@ const LOOKS := {
 	"panel_hv": [false, [["2a3676", 0.0], ["161a3c", 1.0]], [["ffe9a8", 0.0], ["a97b2c", 1.0]], 0.94],
 	"panel_hl": [false, [["541c16", 0.0], ["220c12", 1.0]], [["ff9550", 0.0], ["7d1f0e", 1.0]], 0.94],
 	"dark": [false, [["0e0916", 0.0], ["0e0916", 1.0]], [], 0.74],
+	"window": [true, [["1c224c", 0.0], ["140e1e", 0.45], ["180d18", 0.6], ["381412", 1.0]], [["e9c164", 0.0], ["7d6150", 0.5], ["c2461f", 1.0]], 1.0],   # ("panel", and nothing shows through)
 }
 
 static var u := 1.0        # one of the drawing's pixels, in the canvas' own
@@ -589,7 +590,25 @@ static func door(kind: String, seen: Texture2D, name: String, says: String, act:
 	b.add_child(words)
 	words.add_child(title(name, 56.0, {"hv": "hv", "hl": "hl", "&": "seam"}[kind]))
 	b.set_meta("words", words.get_child(0))
-	var s := label(says, 26.0, CREAM, true)
+	var s := label("", 26.0, CREAM, true)
+	s.text = balanced(says, s.get_theme_font("font"), s.get_theme_font_size("font_size"), r(wide))
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.add_child(s)
 	return b
+
+
+# Too long for one line: broken where its two lines are about as long. (Longer than two: as it comes.)
+static func balanced(words: String, font: Font, letters: int, room: float) -> String:
+	var long := func(t: String) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+	if long.call(words) <= room:
+		return words
+	var best := words
+	var least := room
+	var at := words.find(" ")
+	while at > 0:
+		var most: float = maxf(long.call(words.left(at)), long.call(words.substr(at + 1)))
+		if most < least:
+			least = most
+			best = words.left(at) + "\n" + words.substr(at + 1)
+		at = words.find(" ", at + 1)
+	return best

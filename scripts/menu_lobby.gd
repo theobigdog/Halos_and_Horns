@@ -435,7 +435,9 @@ func _drop_figures() -> void:
 
 # ---------- which outfit ----------
 
-# What there is to pick: [[name, outfit], ...]: the starter sets you have, then your saved looks. (What you wear and is neither: first.)
+# What there is to pick: [[name, outfit], ...]: the starter sets you have, then your saved looks. (A mix that is neither: first.)
+var _mixes := {}      # team -> the last one
+
 func finished_outfits(team: String) -> Array:
 	var out := []
 	var starters: Array = Unlocks.owned_starters(team)
@@ -445,8 +447,12 @@ func finished_outfits(team: String) -> Array:
 	for p in main.wardrobe_presets:
 		if p.get("team") == team:
 			out.append([p["name"], Unlocks.saved_look(p, team)])
-	if not out.any(func(e): return e[1] == main.outfits[team]):
-		out.push_front(["What you wear now", main.outfits[team].duplicate()])
+	# A mix of one's own that was never saved stays in the list while the game runs: with another outfit picked it would be gone.
+	var known := func(o) -> bool: return out.any(func(e): return e[1] == o)
+	if not known.call(main.outfits[team]):
+		_mixes[team] = main.outfits[team].duplicate()
+	if _mixes.has(team) and not known.call(_mixes[team]):
+		out.push_front(["Your own mix", _mixes[team].duplicate()])
 	return out
 
 
@@ -456,7 +462,7 @@ func _outfit_name(team: String) -> String:
 	var all := finished_outfits(team)
 	for e in all:
 		if e[1] == main.outfits[team]:
-			return e[0] if e[0] != "What you wear now" else "Your own mix"
+			return e[0]
 	return "Pick an outfit"
 
 
