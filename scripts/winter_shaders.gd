@@ -42,7 +42,8 @@ void vertex() {
 	VERTEX += NORMAL * mix(clamp(dist * 0.00042 - 0.0035, 0.0, 0.012), clamp(dist * 0.00115 - 0.0165, 0.0, 0.034), bulb);
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	// (never under nought: at a corner's edge the smoothing reads the colors a hair past it, pow() then gives no number at all, and the glow makes a white puff of it)
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	if (UV.x < 1.5) {
 		ALBEDO = c;
 		ROUGHNESS = 0.55;
@@ -92,10 +93,14 @@ vec3 tip(vec3 nn, vec3 p, vec2 q, vec2 g) {
 // a winter evening for glass and metal to show: a pale sky, a dark tree line, lit windows
 float room(vec3 rv, float blur) {
 	float up = smoothstep(-0.15 - blur, 0.55 + blur, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / (0.16 + blur), 2.0));
+	// (x * x, never pow(x, 2.0): under nought that is no number on some cards)
+	float h = (rv.y - 0.02) / (0.16 + blur);
+	float hor = exp(-h * h);
 	float az = atan(rv.x, rv.z);
-	float win = exp(-pow((az + 0.75) / (0.15 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y) * smoothstep(0.85, 0.5, rv.y);
-	win += 0.6 * exp(-pow((az - 1.9) / (0.2 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	float w1 = (az + 0.75) / (0.15 + blur * 0.8);
+	float w2 = (az - 1.9) / (0.2 + blur * 0.8);
+	float win = exp(-w1 * w1) * smoothstep(-0.1, 0.25, rv.y) * smoothstep(0.85, 0.5, rv.y);
+	win += 0.6 * exp(-w2 * w2) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.38, 0.95, up) - 0.3 * hor + 0.6 * win;
 }
 // ---- what is printed on the papers: each drawn about the origin, about 1 out; under 0 inside
@@ -319,7 +324,7 @@ void fragment() {
 		rough = 0.26 + 0.12 * m; spec = 0.65; metal = 0.3;
 	} else if (kind == 11) {                             // the halo: lit from inside
 		float breathe = 0.95 + 0.05 * sin(TIME * 0.9);
-		glow = pow(col, vec3(2.2)) * (1.15 + 0.8 * ndv) * breathe * 1.5 + vec3(0.5, 0.42, 0.28) * pow(ndv, 4.0);
+		glow = pow(max(col, vec3(0.0)), vec3(2.2)) * (1.15 + 0.8 * ndv) * breathe * 1.5 + vec3(0.5, 0.42, 0.28) * pow(ndv, 4.0);
 		col *= 0.4;
 		rough = 0.3;
 	} else if (kind == 12) {                             // black iron; alight in its cracks where the vertex color is red
@@ -390,7 +395,7 @@ void fragment() {
 	NORMAL = normalize(NORMAL - transpose(inv) * lump * 1.5 * near);
 	float up = clamp((inv * NORMAL).y, 0.0, 1.0);
 	vec3 col = COLOR.rgb * mix(vec3(0.78, 0.86, 0.97), vec3(0.96, 0.98, 1.0), clamp(up * 0.8 + 0.25 * fray, 0.0, 1.0));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	BACKLIGHT = ALBEDO * 0.35;          // (light comes through it: its shady side is never dull)
 	EMISSION = vec3(0.03, 0.045, 0.07) * col;
 	ROUGHNESS = 0.88;
@@ -458,7 +463,7 @@ void vertex() {
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float g = pow(max(1.0 - r, 0.0), 2.4) * 0.5;
-	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * g * (0.95 + 0.05 * sin(TIME * 0.9));
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * g * (0.95 + 0.05 * sin(TIME * 0.9));
 }
 """
 
