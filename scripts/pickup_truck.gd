@@ -909,7 +909,9 @@ static func _wheel(b: Dictionary, c: Vector3, s: float) -> void:
 	V._spin(b["tyres"], c, ax, [Vector2(lip, e - 0.012), Vector2(lip - 0.006, e + 0.006), Vector2(lip - 0.018, e + 0.008), Vector2(lip - 0.03, e - 0.004), Vector2(lip - 0.042, e - 0.045), Vector2(lip - 0.058, e - 0.056)], n,
 			[rim, rim.lightened(0.15), rim.lightened(0.1), rim.darkened(0.12), rim.darkened(0.2)], true)
 	V._spin(b["tyres"], c, ax, [Vector2(lip - 0.058, e - 0.056), Vector2(0.15, e - 0.03)], n, rim.darkened(0.03))
-	V._spin(b["tyres"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.138, e - 0.012), Vector2(0.128, e - 0.008), Vector2(0.074, e - 0.012), Vector2(0.07, e + 0.02), Vector2(0.058, e + 0.032), Vector2(0.0, e + 0.034)], few,
+	# (the hub stands out past the tyre: drawn, not solid, or whoever runs along the truck hangs on it; a plain disc behind it is)
+	V._spin(b["tyres"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.0, e - 0.03)], few, V.DARK)
+	V._spin(b["matte"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.138, e - 0.012), Vector2(0.128, e - 0.008), Vector2(0.074, e - 0.012), Vector2(0.07, e + 0.02), Vector2(0.058, e + 0.032), Vector2(0.0, e + 0.034)], few,
 			[rim.darkened(0.15), rim.lightened(0.05), rim.darkened(0.06), rim.darkened(0.1), rim.lightened(0.1), rim])
 	for k in 6:
 		var a := TAU * (k + 0.5) / 6.0 + PI / 6.0

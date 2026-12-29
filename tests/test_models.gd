@@ -1751,10 +1751,10 @@ func _run() -> void:
 	check(n42_truck.find_children("*", "SpotLight3D", true, false).size() == 2 and n42_truck.find_children("*", "OmniLight3D", true, false).size() == 2 and n42_shown.size() == 2
 			and n42_shown.all(func(l): return (l as MeshInstance3D).mesh is ArrayMesh), "the pickup's lamps light up in their own shape, two beams in front and two red lamps behind")
 	n42_truck.free()
-	var n42_box := AABB()
+	var n42_room := AABB()
 	for n42_p: Vector3 in Models.faces("city/car_pickup"):
-		n42_box = n42_box.expand(n42_p)
-	check(n42_box.size.x <= 2.3 and n42_box.size.y <= 2.1 and n42_box.size.z <= 6.5, "...and it stands on no more ground than a parking space on the old maps has (%s)" % n42_box.size)
+		n42_room = n42_room.expand(n42_p)
+	check(n42_room.size.x <= 2.3 and n42_room.size.y <= 2.1 and n42_room.size.z <= 6.5, "...and it stands on no more ground than a parking space on the old maps has (%s)" % n42_room.size)
 	# the waterfall (Ted, Dec 2 / Dec 8): four looks, a cliff to bump into, open water, room behind the curtain, a loop of sound
 	var wf_ok := 0
 	var wf_W = HollowBuildings.Waterfall
