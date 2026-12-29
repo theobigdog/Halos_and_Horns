@@ -19,7 +19,7 @@ const SPECS := {
 }
 const SCALE := {"carnival_popcorn": 1.15, "carnival_ring_toss": 1.15, "carnival_goldfish": 1.4, "carnival_tickets": 1.4, "carnival_snow_cone": 1.15}   # (larger than drawn)
 const TIME := {"carnival_popcorn": 3.0, "carnival_cotton_candy": 3.0, "carnival_ducks": 3.0, "carnival_ring_toss": 2.6, "carnival_striker": 2.4, "carnival_balloons": 2.4,
-	"carnival_teddy": 2.4, "carnival_goldfish": 2.0, "carnival_tickets": 2.8, "carnival_fortune": 4.4, "carnival_snow_cone": 3.0}
+	"carnival_teddy": 2.4, "carnival_goldfish": 2.6, "carnival_tickets": 2.8, "carnival_fortune": 4.4, "carnival_snow_cone": 3.0}
 const VERBS := {"carnival_popcorn": "pop the corn", "carnival_cotton_candy": "spin the sugar", "carnival_ducks": "race the ducks", "carnival_ring_toss": "toss a ring",
 	"carnival_striker": "swing the mallet", "carnival_balloons": "tug the strings", "carnival_teddy": "hug the teddy", "carnival_goldfish": "tap the glass", "carnival_tickets": "pull the tickets",
 	"carnival_fortune": "ask the imp", "carnival_snow_cone": "turn the crank"}
@@ -33,7 +33,7 @@ const SOUNDS := {
 	"carnival_striker": [[0.12, "t_whish", -15.0], [0.36, "thump", -8.0], [0.42, "whoosh", -17.0], [0.74, "ding", -7.0], [1.75, "f_clop", -15.0]],
 	"carnival_balloons": [[0.0, "p_rub", -13.0], [0.4, "p_squeak2", -13.0], [0.9, "p_boing", -18.0], [1.3, "p_rub", -18.0]],
 	"carnival_teddy": [[0.0, "s_pat", -12.0], [0.45, "p_squeak", -11.0], [1.6, "s_pat", -16.0]],
-	"carnival_goldfish": [[0.0, "t_tap", -11.0], [0.3, "splat", -15.0], [1.0, "p_slosh", -11.0]],
+	"carnival_goldfish": [[0.0, "t_tap", -11.0], [0.45, "splat", -15.0], [1.14, "p_slosh", -11.0]],
 	"carnival_tickets": [[0.0, "print_run", -13.0], [1.55, "b_paper", -14.0], [2.55, "f_clip", -16.0]],
 	"carnival_fortune": [[0.0, "tinkle", -13.0], [0.3, "o_hm", -12.0], [0.95, "cackle", -11.0], [2.2, "print_run", -15.0], [2.6, "ding", -13.0], [4.0, "b_paper", -18.0]],
 	"carnival_snow_cone": [[0.0, "t_shave", -13.0], [0.7, "t_shave", -13.0], [1.4, "t_shave", -14.0], [2.35, "snow_splat", -14.0]],
@@ -129,13 +129,11 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				K.move(acts, "Arm%d" % i, Transform3D(Basis(Vector3.RIGHT, -1.05 * hug) * Basis(Vector3.BACK, -s * (0.50 * hug + 0.10 * sq)), Vector3.ZERO))
 			K.move(acts, "Head", Transform3D(Basis(Vector3.BACK, 0.20 * hug + 0.03 * sin(t * 18.0) * sq) * Basis(Vector3.RIGHT, 0.16 * hug), Vector3(0, -0.008 * sq, 0)))
 			K.move(acts, "Body", Transform3D(Basis(Vector3.BACK, 0.035 * K.ring(t, 1.3, 2.4, 3.0, T)) * Basis.from_scale(Vector3(1.0 + 0.030 * sq, 1.0 - 0.050 * sq, 1.0 + 0.030 * sq)), Vector3.ZERO))
-		"carnival_goldfish":   # he jumps clean out, has a look round, and is back before anybody saw
-			var u := clampf((t - 0.22) / 0.80, 0.0, 1.0)
-			var y := 0.27 * 4.0 * u * (1.0 - u)
-			K.move(acts, "Fish", Transform3D(Basis(Vector3.UP, TAU * smoothstep(0.0, 1.0, u)), Vector3(0, y, 0)))
-			(acts["Splash"] as Node3D).visible = t > 0.26
-			K.fx(acts, "Splash", t - 0.26 if t < 0.98 else t - 0.98)
-			K.move(acts, "Body", Transform3D(Basis(Vector3.BACK, 0.018 * K.ring(t, 0.0, 9.0, 7.0, T) + 0.022 * K.ring(t, 1.0, 6.0, 5.0, T)), Vector3.ZERO))
+		"carnival_goldfish":   # a run-up, clean out over the rim head first, head first back in, and round to where he was (coffee_props_shaders.gd DRIFT)
+			K.fx(acts, "Fish", t, "leap", -1.0)
+			(acts["Splash"] as Node3D).visible = t > 0.45
+			K.fx(acts, "Splash", t - 0.45 if t < 1.14 else t - 1.14)
+			K.move(acts, "Body", Transform3D(Basis(Vector3.BACK, 0.018 * K.ring(t, 0.0, 9.0, 7.0, T) + 0.022 * K.ring(t, 1.16, 6.0, 5.0, T)), Vector3.ZERO))
 		"carnival_tickets":   # seven more come off the roll and run out along the ground; and are wound back
 			var S := shapes()
 			var out: float = 7.0 * (smoothstep(0.0, 1.35, t) - smoothstep(1.55, 2.6, t)) + 0.10 * K.ring(t, 1.35, 5.0, 8.0, 1.75)
