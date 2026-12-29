@@ -519,7 +519,7 @@ void fragment() {
 			float c1 = 0.5 + 0.5 * cos(n * TAU);
 			float in_ = smoothstep(0.0024, 0.0021, abs(m));
 			h = c1 * 0.0007 * far * in_;
-			gr = in_ * mix(0.4, pow(1.0 - c1, 1.5) * 0.85, far);
+			gr = in_ * mix(0.4, pow(max(1.0 - c1, 0.0), 1.5) * 0.85, far);
 			gr = max(gr, cut(abs(m) - 0.0028, 0.0003, ey));
 			edge = smoothstep(0.0030, 0.0036, abs(m));
 		} else if (kind > 2.5 && kind < 3.5) {

@@ -1278,7 +1278,7 @@ vec3 ice(vec3 p, vec3 v, float facing, float tint, float glow, float fine, inout
 	float w2 = walls(q2 * fine * 0.55 + vec3(3.1, 0.0, 1.7), 0.03);
 	float cloud = n3(q2 * 60.0);
 	vec3 c = mix(ice_deep_col, ice_col, 0.3 + 0.4 * tint + 0.25 * cloud);
-	float fr = pow(1.0 - facing, 2.2);
+	float fr = pow(max(1.0 - facing, 0.0), 2.2);
 	c = mix(c, ice_edge_col, w1 * 0.3 + w2 * 0.14);
 	c = mix(c, ice_edge_col, fr * 0.8);
 	emit += lin(glow_col) * (glow * (0.12 + 0.35 * facing * facing) * (0.7 + 0.6 * cloud) + w1 * 0.16 * glow + w2 * 0.06);

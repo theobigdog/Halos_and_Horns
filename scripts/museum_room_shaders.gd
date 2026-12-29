@@ -356,7 +356,7 @@ void fragment() {
 	// the glass
 	float rim = min(min(f.x, 1.0 - f.x) * 2.2, min(f.y * 1.5, (1.0 - f.y) * 3.0));
 	c *= mix(1.0, mix(0.74, 1.0, smoothstep(0.0, 0.3, rim)) * (0.92 + 0.14 * h2(id + 21.0)), COLOR.a);
-	c = c * COLOR.rgb + vec3(0.5, 0.33, 0.17) * pow(1.0 - face, 3.0) * 0.3 * COLOR.a;
+	c = c * COLOR.rgb + vec3(0.5, 0.33, 0.17) * pow(max(1.0 - face, 0.0), 3.0) * 0.3 * COLOR.a;
 	ALBEDO = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(2.2));
 }
 """

@@ -1588,7 +1588,7 @@ void vertex() {
 	} else if (part < 3.5) {
 		// ribbons and threads sway, more toward their tips, a ripple running down them
 		float ph = UV2.x;
-		vec3 off = vec3(sin(TIME * 1.05 + ph), 0.0, cos(TIME * 0.83 + ph * 1.7)) * 0.018 * pow(w, 1.5);
+		vec3 off = vec3(sin(TIME * 1.05 + ph), 0.0, cos(TIME * 0.83 + ph * 1.7)) * 0.018 * pow(max(w, 0.0), 1.5);
 		off += vec3(cos(ph), 0.0, -sin(ph)) * sin(TIME * 2.1 - w * 8.0 + ph) * 0.006 * w;
 		VERTEX += off;
 	} else if (part < 4.5) {

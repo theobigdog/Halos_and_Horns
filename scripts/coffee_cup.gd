@@ -215,7 +215,7 @@ const SHAPES := """
 	} else if (shape == 3) {
 		// the splash standing up off the surface (the sprite's lower part is the surface): a sheet of coffee with a crown of
 		// tongues, each ending in a bead, rising and thinning (`par` 0..1)
-		float up = 1.0 - pow(1.0 - par, 2.5);
+		float up = 1.0 - pow(max(1.0 - par, 0.0), 2.5);
 		vec2 q = p - vec2(0.0, -0.75);
 		float spread = 0.4 + 0.42 * up;
 		float x = q.x / (spread * (0.55 + 0.75 * q.y));      // (narrow at its foot, opening like a flower)

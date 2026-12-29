@@ -592,7 +592,7 @@ void fragment() {
 		vec3 q = vec3(x0 * mix(1.4, 2.4, wild), f * mix(1.6, 3.0, wild) - rise, seed + t * 0.3);
 		float n = n3(q) * 0.62 + n3(vec3(q.x * 2.1 + 5.2, q.y * 2.2 - rise * 0.9, q.z * 1.7 + 2.7)) * 0.38;
 		float x = x0 + (n - 0.5) * mix(0.25, 0.9, wild) * f;
-		float wdt = mix(1.4, 1.15, wild) * pow(f + 0.015, 0.42) * pow(max(1.0 - f, 0.0), mix(0.8, 0.55, wild));
+		float wdt = mix(1.4, 1.15, wild) * pow(max(f + 0.015, 0.0), 0.42) * pow(max(1.0 - f, 0.0), mix(0.8, 0.55, wild));
 		float d = abs(x) / max(wdt, 0.001);
 		float dens = 1.0 - smoothstep(mix(0.45, 0.3, wild), 1.0, d);
 		float bite = (1.0 - n) * mix(0.3, 1.0, wild) * (0.2 + f);
@@ -820,7 +820,7 @@ void fragment() {
 		vec3 qq = vec3(q.x * 1.6, f * 2.2 - t * 1.4, seed + t * 0.3);
 		float n = n3(qq) * 0.62 + n3(vec3(qq.x * 2.1 + 5.2, qq.y * 2.2 - t * 1.2, qq.z * 1.7)) * 0.38;
 		float x = q.x + (n - 0.5) * 0.8 * f;
-		float wdt = 1.2 * pow(f, 0.45) * pow(max(1.05 - f, 0.0), 0.6);
+		float wdt = 1.2 * pow(max(f, 0.0), 0.45) * pow(max(1.05 - f, 0.0), 0.6);
 		float fire = clamp((1.0 - smoothstep(0.3, 1.0, abs(x) / max(wdt, 0.001))) * 1.3 - (1.0 - n) * 0.7 * f, 0.0, 1.0);
 		vec3 glow = mix(glow_col, core_col, fire * 0.8) * (0.55 + 0.9 * fire);
 		glow = mix(tip_col * 0.8, glow, smoothstep(0.0, 0.5, 0.35 + fire));

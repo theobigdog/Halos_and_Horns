@@ -96,7 +96,7 @@ void fragment() {
 		light = 0.7;
 	} else if (kind < 3.5) {                                   // 3 petal, pointed
 		float t = l.y;
-		float w = sin(3.14159 * pow(t * 0.97 + 0.03, 0.82));
+		float w = sin(3.14159 * pow(max(t * 0.97 + 0.03, 0.0), 0.82));
 		inside = w - abs(l.x);
 		float line = 0.5 + 0.5 * cos(l.x / max(w, 0.1) * 15.0);
 		col *= (0.93 + 0.1 * line) * (0.82 + 0.22 * t);
@@ -270,7 +270,7 @@ void fragment() {
 			light = 0.9;
 		} else if (kind < 23.5) {                              // 23 a feather: a quill, barbs either side, a soft ragged edge
 			float t = l.y;
-			float w = sin(3.14159 * pow(t * 0.95 + 0.05, 0.7)) * (1.0 - 0.25 * t);
+			float w = sin(3.14159 * pow(max(t * 0.95 + 0.05, 0.0), 0.7)) * (1.0 - 0.25 * t);
 			float rag = 0.08 * smoothstep(0.55, 0.75, vn(vec2(t * 26.0, sign(l.x) * 3.0 + COLOR.r * 40.0)));
 			inside = w - rag - abs(l.x);
 			float barb = 0.5 + 0.5 * cos((t * 70.0 - abs(l.x) * 22.0) * 1.0);
@@ -391,7 +391,7 @@ void fragment() {
 			}
 		} else {                                               // 27 sunflower / daisy-type ray petal: long, a crease down it
 			float t = l.y;
-			float w = sin(3.14159 * pow(t * 0.96 + 0.04, 0.6)) * (1.0 - 0.2 * t);
+			float w = sin(3.14159 * pow(max(t * 0.96 + 0.04, 0.0), 0.6)) * (1.0 - 0.2 * t);
 			inside = w - abs(l.x) - 0.06 * smoothstep(0.88, 1.0, t) * (1.0 - smoothstep(0.0, 0.25, abs(l.x)));
 			float crease = 1.0 - smoothstep(0.0, 0.12, abs(l.x));
 			float line = 0.5 + 0.5 * cos(l.x / max(w, 0.1) * 17.0);
@@ -415,7 +415,7 @@ void fragment() {
 		light = 0.3;
 	} else if (kind > 17.5) {                                  // 18 a flame: a tongue of light
 		float t = l.y;
-		float w = sin(3.14159 * pow(t * 0.96 + 0.02, 0.55)) * (1.0 - 0.35 * t) + 0.12 * sin(t * 9.0 - TIME * 6.0 + lp.x * 20.0) * t;
+		float w = sin(3.14159 * pow(max(t * 0.96 + 0.02, 0.0), 0.55)) * (1.0 - 0.35 * t) + 0.12 * sin(t * 9.0 - TIME * 6.0 + lp.x * 20.0) * t;
 		inside = w - abs(l.x);
 		emit = mix(fire, fire2, smoothstep(0.5, 0.0, t + abs(l.x) * 0.5)) * glow;
 		col = vec3(0.0);

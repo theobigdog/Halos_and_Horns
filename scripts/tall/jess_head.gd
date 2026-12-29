@@ -924,7 +924,7 @@ void vertex() {
 		if (!smoke) {
 			float L = (mouth ? 0.08 : 0.135) * (0.3 + 0.7 * smoothstep(0.0, 0.14, age));
 			float r = mouth ? (0.006 + 0.03 * sqrt(t)) * sqrt(max(1.0 - t * t, 0.0))
-					: (0.0024 + 0.017 * pow(t, 0.6)) * sqrt(max(1.0 - pow(t, 2.5), 0.0));
+					: (0.0024 + 0.017 * pow(max(t, 0.0), 0.6)) * sqrt(max(1.0 - pow(max(t, 0.0), 2.5), 0.0));
 			r *= mix(0.45, 1.0, env) * (0.9 + 0.2 * n3(vec3(t * 4.0 - TIME * 9.0, a, float(j) * 5.0)));
 			vec3 wob = (sv * sin(t * 9.0 - TIME * 31.0 + float(j)) + uv * cos(t * 7.0 - TIME * 27.0)) * 0.006 * t;
 			p = ROOT[j] + d * t * L + wob + vec3(0.0, 1.0, 0.0) * t * t * 0.018 + rad * r;

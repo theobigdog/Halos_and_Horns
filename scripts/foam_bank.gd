@@ -467,7 +467,7 @@ void fragment() {
 	// a second, upside-down picture of the sky on the inside of its far wall
 	float back = smoothstep(0.93, 0.98, dot(normalize(vec3(-b.xy, b.z)), normalize(vec3(-0.45, 0.62, 0.62))));
 	float front = smoothstep(0.955, 0.985, dot(b, normalize(vec3(-0.45, 0.62, 0.62))));
-	float a = (0.05 + 0.62 * pow(rim, 1.7)) * soft;
+	float a = (0.05 + 0.62 * pow(max(rim, 0.0), 1.7)) * soft;
 	vec3 c = mix(tint, film * 1.25, clamp(sheen * 1.6, 0.0, 0.75) * (0.35 + 0.65 * smoothstep(0.05, 0.6, rim)));
 	float shine = (front * 0.75 + back * 0.28) * gloss * soft;
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * a + vec3(shine);

@@ -770,7 +770,7 @@ float ripple_light(vec3 p, float t) {
 	float rb = 1.0 - abs(2.0 * b - 1.0);
 	float fw = max(fwidth(a) + fwidth(b), 1e-3);
 	float k = 1.0 - smoothstep(0.1, 0.35, fw);
-	return (pow(ra, 14.0) + pow(rb, 14.0) + 1.5 * pow(ra * rb, 6.0)) * k;
+	return (pow(max(ra, 0.0), 14.0) + pow(max(rb, 0.0), 14.0) + 1.5 * pow(max(ra * rb, 0.0), 6.0)) * k;
 }
 // a bubble inside, seen along the view ray v from the surface point p: x its bright rim, y inside it
 vec2 bubble(vec3 p, vec3 v, float t) {
@@ -916,7 +916,7 @@ vec3 water(vec3 p, vec3 v, float facing, float lightness, inout vec3 emit, inout
 	float ca = ripple_light(q1 * 16.0, TIME) * patch;
 	vec2 bb = bubble(p + v * 0.025, v, TIME);
 	float st = smoothstep(0.62, 0.92, n3(vec3(p.x * 70.0, p.y * 4.5 + TIME * 0.9, p.z * 70.0)));
-	float fr = pow(1.0 - facing, 2.5);
+	float fr = pow(max(1.0 - facing, 0.0), 2.5);
 	c = mix(c, shallow_col * 1.2, st * 0.18);
 	c = mix(c, foam_col * 0.85, bb.y * 0.12 + bb.x * 0.45);
 	c = mix(c, mix(shallow_col, foam_col, 0.6), fr * (0.55 + 0.3 * cl));

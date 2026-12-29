@@ -373,7 +373,7 @@ float penwork(vec2 p, float seed, float e) {
 	float al = atan(-q.y, q.x);
 	al = al < 0.0 ? al + TAU : al;
 	float t = al / (TAU * 0.6);
-	if (t < 1.0) { ink = max(ink, stroke(abs(r - R * (1.0 - 0.36 * pow(t, 0.8))), mix(0.62, 0.32, t) + 0.2 * hand, e)); }
+	if (t < 1.0) { ink = max(ink, stroke(abs(r - R * (1.0 - 0.36 * pow(max(t, 0.0), 0.8))), mix(0.62, 0.32, t) + 0.2 * hand, e)); }
 	ink = max(ink, leaf(q, vec2(-5.5, 3.6), 0.95, 5.4, 1.0, e));
 	float pick = rnd(ivec3(int(i), int(seed), 5));
 	ink = max(ink, heart(mat2(vec2(cos(pick * 6.0), sin(pick * 6.0)), vec2(-sin(pick * 6.0), cos(pick * 6.0))) * q * 0.86, fract(pick * 7.0), e));

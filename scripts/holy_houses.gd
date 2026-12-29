@@ -860,7 +860,7 @@ void fragment() {
 		float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * (dia ? 0.065 : 0.14);
 		float lead = 1.0 - smoothstep(0.004, 0.0055 + px, e);
 		float pid = h21(cid + 4.0);
-		float fres = pow(1.0 - abs(d.z), 3.0);
+		float fres = pow(max(1.0 - abs(d.z), 0.0), 3.0);
 		vec3 sky = vec3(0.7, 0.8, 0.92);
 		vec3 lc;
 		if (theme == 0 && glass == 2) {

@@ -78,7 +78,7 @@ const VERTEX := """
 			u = wake ? (floor(s1 * 5.0 + 0.001) + 0.3 * s2) / 5.0 : float(part) / 3.0;
 			P = wake ? 2.2 : 5.7; t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, wake ? s3 : 0.31 + 0.2 * float(part));
 			born = smoothstep(0.5, 2.0, aura_speed(age * P));
-			float r = wake ? mix(0.24, 0.95, 1.0 - (1.0 - age) * (1.0 - age)) : mix(0.22, 1.22, 1.0 - pow(1.0 - age, 1.3));
+			float r = wake ? mix(0.24, 0.95, 1.0 - (1.0 - age) * (1.0 - age)) : mix(0.22, 1.22, 1.0 - pow(max(1.0 - age, 0.0), 1.3));
 			pc = vec3(0.0, 0.02, 0.0);
 			ca_c = vec4(ca_place(pc, age * P, sc), sc);
 			// (wider than the ring, the more the nearer it is: its near side looks bigger than the ellipse this is drawn on)

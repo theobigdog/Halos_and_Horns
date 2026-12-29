@@ -1228,7 +1228,7 @@ void fragment() {
 			float r = length(s);
 			float ring = (1.0 - smoothstep(0.0025, 0.0045, abs(r - 0.052))) * step(0.012, abs(atan(s.x, s.y) - 2.6));
 			float fy = clamp((s.y + 0.035) / 0.075, 0.0, 1.0);
-			float fw = 0.026 * pow(sin(3.1416 * fy), 0.8) * (1.0 - 0.6 * fy);
+			float fw = 0.026 * pow(max(sin(3.1416 * fy), 0.0), 0.8) * (1.0 - 0.6 * fy);
 			float fx = s.x - 0.008 * sin(fy * 6.0) * fy;
 			float flame = (1.0 - smoothstep(fw - 0.004, fw, abs(fx))) * step(0.0, s.y + 0.035) * step(s.y, 0.04);
 			float inner = (1.0 - smoothstep(fw * 0.45 - 0.003, fw * 0.45, abs(fx - 0.004))) * step(0.25, fy);

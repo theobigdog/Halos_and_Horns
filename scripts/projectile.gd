@@ -2921,7 +2921,7 @@ void fragment() {
 	}
 	float start = smoothstep(0.0, 0.05, t);
 	ALBEDO = c * boost;
-	ALPHA = clamp(a * pow(1.0 - t, 1.3) * start * fade, 0.0, 1.0);
+	ALPHA = clamp(a * pow(max(1.0 - t, 0.0), 1.3) * start * fade, 0.0, 1.0);
 }
 """
 

@@ -55,7 +55,7 @@ const VERTEX := """
 			P = mix(5.0, 8.0, s2); t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			float an = s3 * 6.2832 + rnd * 2.0 + age * (0.5 + 0.4 * s2) * (s2 > 0.5 ? 1.0 : -1.0);
 			float r = 0.42 + 0.3 * hf(cy, s3 + 0.3);
-			float y0 = 0.1 + 0.9 * pow(hf(cy, s3 + 0.5), 1.3);
+			float y0 = 0.1 + 0.9 * pow(max(hf(cy, s3 + 0.5), 0.0), 1.3);
 			pc = vec3(cos(an) * r + sin(age * 4.0 + rnd * 9.0) * 0.05, y0 + age * 0.3 + sin(age * 3.0 + rnd * 7.0) * 0.05,
 					sin(an) * r + cos(age * 3.4 + rnd * 5.0) * 0.05);
 			sz = 0.035 + 0.025 * hf(cy, s3 + 0.7);

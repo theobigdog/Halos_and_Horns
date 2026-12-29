@@ -163,7 +163,7 @@ vec3 painting(vec2 p, float px) {
 		float x = p.x / wide + 0.5 * mod(fi, 2.0);
 		float id = floor(x + 0.5);
 		float f = x - id;                                  // (0 on the crest)
-		float up = pow(1.0 - abs(f) * 2.0, 1.9);
+		float up = pow(max(1.0 - abs(f) * 2.0, 0.0), 1.9);
 		float top = 1.015 - 0.165 * fi + 0.014 * sin(id * 2.3 + fi);
 		float y = 0.953 - 0.165 * fi + (top - 0.953 + 0.165 * fi) * up;
 		float d = (p.y - y) * 0.72;

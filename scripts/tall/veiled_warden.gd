@@ -1623,7 +1623,7 @@ vec3 blue_wool(vec3 p, float facing, float grain) {
 	vec3 navy = blue_col;
 	vec3 c = navy * (0.9 + 0.2 * fbm(p * 18.0)) * (0.95 + 0.08 * grain);
 	vec3 sheen = mix(navy * 2.6, vec3(0.36, 0.48, 0.8), 0.25);
-	return mix(c, sheen, pow(1.0 - facing, 2.5) * 0.45);
+	return mix(c, sheen, pow(max(1.0 - facing, 0.0), 2.5) * 0.45);
 }
 
 void fragment() {

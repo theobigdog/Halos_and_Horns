@@ -1887,7 +1887,7 @@ void fragment() {
 			spec = min(spec, 0.35);
 			shine *= 0.5;
 			float u = UV.y;
-			float w = u < 0.12 ? sqrt(sin(clamp(u / 0.12, 0.0, 1.0) * 1.5708)) : (u < 0.36 ? 1.0 : pow(cos(clamp((u - 0.36) / 0.64, 0.0, 1.0) * 1.5708), 0.85));
+			float w = u < 0.12 ? sqrt(sin(clamp(u / 0.12, 0.0, 1.0) * 1.5708)) : (u < 0.36 ? 1.0 : pow(max(cos(clamp((u - 0.36) / 0.64, 0.0, 1.0) * 1.5708), 0.0), 0.85));
 			vec2 p = vec2(UV.x * w * SH.x, (SH.z - u) * SH.y);
 			float edge = (1.0 - abs(UV.x)) * w * SH.x;
 			edge = min(edge, u * SH.y * 0.6);

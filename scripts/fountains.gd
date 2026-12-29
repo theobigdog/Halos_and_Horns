@@ -1095,7 +1095,7 @@ void fragment() {
 			float f = UV.y;
 			float a = (UV.x - 40.0) * 6.28318;
 			vec3 c = vec3(cos(a), sin(a), 0.0);
-			float ph = pow(f, 0.8) * 17.0 + 0.5 * n3(c * 1.5 + vec3(0.0, 0.0, f * 6.0));
+			float ph = pow(max(f, 0.0), 0.8) * 17.0 + 0.5 * n3(c * 1.5 + vec3(0.0, 0.0, f * 6.0));
 			float t = fract(ph);
 			float px = fwidth(ph);
 			float worn = 1.0 - smoothstep(0.55, 0.85, f);

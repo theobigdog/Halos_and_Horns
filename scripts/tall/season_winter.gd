@@ -1761,7 +1761,7 @@ vec3 furc(vec3 p, vec3 wn, float facing) {
 	float strands = n3(vec3(p.x * sp, p.y * 110.0, p.z * sp));
 	strands = mix(strands, 0.5, smoothstep(0.3, 1.0, fwidth(p.x * sp)));
 	vec3 c = mix(fur_shade_col, fur_col, 0.68 + 0.32 * smoothstep(0.25, 0.75, clump)) * (0.9 + 0.13 * strands);
-	c = mix(c, vec3(1.0), pow(1.0 - facing, 1.6) * 0.4);
+	c = mix(c, vec3(1.0), pow(max(1.0 - facing, 0.0), 1.6) * 0.4);
 	return c * (0.85 + 0.15 * smoothstep(-0.6, 0.6, wn.y));
 }
 

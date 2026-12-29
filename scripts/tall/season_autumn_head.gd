@@ -888,7 +888,7 @@ float leaf_shape(vec2 x, int kind, float aspect, float seed, out float vein) {
 		vein = min(vein, lf_seg(q, vec2(0.0), vec2(0.0, 0.55)));
 	} else if (kind == 1) {
 		float y = clamp((x.y - 0.08) / 0.92, 0.0, 1.0);
-		float w = 0.33 * pow(sin(3.14159 * pow(y, 0.9)), 0.7) * (0.62 + 0.38 * pow(abs(cos(3.14159 * y * 4.0 + 0.2)), 0.55));
+		float w = 0.33 * pow(max(sin(3.14159 * pow(y, 0.9)), 0.0), 0.7) * (0.62 + 0.38 * pow(abs(cos(3.14159 * y * 4.0 + 0.2)), 0.55));
 		w = min(w, aspect * 0.97);
 		d = abs(x.x) - w;
 		if (x.y < 0.08 || x.y > 1.0) { d = max(d, 0.02); }
@@ -900,7 +900,7 @@ float leaf_shape(vec2 x, int kind, float aspect, float seed, out float vein) {
 		}
 	} else {
 		float y = clamp(x.y, 0.0, 1.0);
-		float w = aspect * 0.97 * pow(sin(3.14159 * pow(y, 0.82)), 0.8);
+		float w = aspect * 0.97 * pow(max(sin(3.14159 * pow(y, 0.82)), 0.0), 0.8);
 		w *= 1.0 - 0.07 * abs(fract(y * 15.0 + seed) * 2.0 - 1.0) * smoothstep(0.05, 0.2, y);
 		d = abs(x.x) - w;
 		if (x.y < 0.0 || x.y > 1.0) { d = max(d, 0.02); }

@@ -989,7 +989,7 @@ vec3 art13(vec2 p) {   // a storm at sea, a little boat on the crest
 	return c;
 }
 
-float ridge(float x, float f, float o) { return pow(1.0 - abs(fract(x * f + o) * 2.0 - 1.0), 1.4) + 0.12 * (n2(vec2(x * 18.0, o)) - 0.5); }
+float ridge(float x, float f, float o) { return pow(max(1.0 - abs(fract(x * f + o) * 2.0 - 1.0), 0.0), 1.4) + 0.12 * (n2(vec2(x * 18.0, o)) - 0.5); }
 vec3 mtn(vec2 p) {
 	vec3 c = mix(vec3(1.0, 0.8, 0.64), vec3(0.52, 0.66, 0.88), smoothstep(0.45, 1.0, p.y));
 	c += vec3(0.25, 0.12, 0.0) * exp(-length((p - vec2(0.3, 0.55)) * vec2(1.0, 3.0)) * 4.0);

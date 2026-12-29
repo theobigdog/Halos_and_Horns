@@ -874,7 +874,7 @@ void fragment() {
 	float wob = (vn(w * vec2(3.0, 1.5)) - 0.5) * 0.35;
 	float side = clamp(1.0 - abs((UV.x + wob * UV.y) * 2.0 - 1.0), 0.0, 1.0);
 	float n = vn(w * vec2(5.0, 2.2)) * 0.6 + vn(w * vec2(13.0, 6.0) + 7.0) * 0.4;
-	float a = pow(side, 1.4) * pow(1.0 - UV.y, 1.3) * (0.45 + 0.75 * n) * smoothstep(0.0, 0.06, UV.y);
+	float a = pow(side, 1.4) * pow(max(1.0 - UV.y, 0.0), 1.3) * (0.45 + 0.75 * n) * smoothstep(0.0, 0.06, UV.y);
 	ALBEDO = pow(vec3(0.07, 0.06, 0.055), vec3(2.2));
 	ROUGHNESS = 0.95;
 	ALPHA = clamp(a, 0.0, 1.0) * COLOR.a;

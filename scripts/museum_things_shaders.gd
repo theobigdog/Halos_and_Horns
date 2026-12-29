@@ -71,7 +71,7 @@ const BODY := {
 	col = mix(col, mix(col * vec3(0.84, 0.75, 0.6), vec3(0.62, 0.55, 0.42), dark), hair * mix(0.5, 0.3, dark));
 	col = mix(col, col * 1.07 + 0.03, (1.0 - al) * 0.5);
 	vec3 rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz);
-	col *= mix(1.0, room(rv, 0.4), 0.14 + 0.25 * pow(1.0 - facing, 3.0));
+	col *= mix(1.0, room(rv, 0.4), 0.14 + 0.25 * pow(max(1.0 - facing, 0.0), 3.0));
 	rough = 0.42;
 	spec = 0.5;
 """,
@@ -80,7 +80,7 @@ const BODY := {
 	float hair = n3(vec3(u * 700.0 + 9.0 * n3(vec3(UV * 60.0, sd)), v * 180.0, sd)) * seen(400.0, w) + 0.5 * (1.0 - seen(400.0, w));
 	float lay = fb(vec3(UV * 6.0, sd));
 	col *= 0.8 + 0.22 * lay + 0.18 * hair;
-	col = mix(col, min(col * 1.5 + 0.03, vec3(1.0)), 0.7 * pow(1.0 - facing, 2.2));
+	col = mix(col, min(col * 1.5 + 0.03, vec3(1.0)), 0.7 * pow(max(1.0 - facing, 0.0), 2.2));
 	rough = 0.96;
 	spec = 0.1;
 """,
@@ -89,7 +89,7 @@ const BODY := {
 	float t = al > 0.5 ? u * 3.0 + v / 0.15 : u * 2.0 + v / 0.13;
 	float ply = sqrt(max(sin(fract(t) * 3.14159), 0.0));
 	float near = seen(al > 0.5 ? 20.0 : 26.0, w);
-	float edge = pow(1.0 - facing, 1.7);
+	float edge = pow(max(1.0 - facing, 0.0), 1.7);
 	if (al > 0.5) {
 		float pile = n3(vec3(u * 90.0, v * 520.0, sd)) * seen(520.0, w) + 0.5 * (1.0 - seen(520.0, w));
 		col *= mix(0.8, 0.42 + 0.52 * ply, near) * (0.84 + 0.3 * pile);
@@ -109,7 +109,7 @@ const BODY := {
 	float br = n3(vec3(u * 14.0, v * 700.0, sd)) * seen(700.0, w) + 0.5 * (1.0 - seen(700.0, w));
 	vec3 rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz);
 	col *= (0.9 + 0.12 * br) * mix(1.0, room(rv, 0.6), 0.3);
-	col = mix(col, vec3(1.0, 0.94, 0.78), 0.4 * pow(1.0 - facing, 3.0));
+	col = mix(col, vec3(1.0, 0.94, 0.78), 0.4 * pow(max(1.0 - facing, 0.0), 3.0));
 	metal = 0.2;
 	rough = 0.4;
 	spec = 0.6;

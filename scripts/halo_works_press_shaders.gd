@@ -219,9 +219,9 @@ void vertex() {
 	} else {
 		vec3 way = COLOR.rgb * 2.0 - 1.0;
 		vec3 off = vec3(fract(own * 13.7), fract(own * 29.3), fract(own * 47.9)) - 0.5;
-		float out_ = 1.0 - pow(1.0 - age, 2.6);
+		float out_ = 1.0 - pow(max(1.0 - age, 0.0), 2.6);
 		mid += (way + off * 0.42) * out_ * COLOR.a * 2.0 + vec3(0.0, 0.55 * age * age, 0.0);
-		float big = mix(0.06, 0.46 + 0.24 * fract(own * 5.7), pow(age, 0.6));
+		float big = mix(0.06, 0.46 + 0.24 * fract(own * 5.7), pow(max(age, 0.0), 0.6));
 		float turn = own * 40.0 + age * (fract(own * 3.3) - 0.5) * 2.4;
 		vec2 c = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * UV * big;
 		mat3 back = transpose(mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)));
@@ -235,7 +235,7 @@ void fragment() {
 	float body = smoothstep(1.0, 0.25, r + (curl - 0.5) * 1.1) * smoothstep(1.0, 0.7, r);     // (gone before the edge of its square)
 	ALBEDO = vec3(0.9, 0.91, 0.93) * (0.86 + 0.14 * curl);
 	EMISSION = vec3(0.1, 0.1, 0.105);
-	ALPHA = body * 0.8 * smoothstep(0.0, 0.06, age) * pow(1.0 - age, 1.3) * step(0.0001, age) * step(age, 0.9999);
+	ALPHA = body * 0.8 * smoothstep(0.0, 0.06, age) * pow(max(1.0 - age, 0.0), 1.3) * step(0.0001, age) * step(age, 0.9999);
 	ROUGHNESS = 1.0;
 }
 """

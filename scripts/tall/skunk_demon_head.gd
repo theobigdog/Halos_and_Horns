@@ -772,7 +772,7 @@ float mouth_v(vec2 m) {
 	float k = 1.0 - u * u;
 	float yc = $MY + 0.0018 * u;
 	float yt = yc - 0.004 * k;
-	float yb = yc - 0.022 * pow(k, 0.6);
+	float yb = yc - 0.022 * pow(max(k, 0.0), 0.6);
 	return min(min(m.y - yb, yt - m.y), $MW - abs(m.x));
 }
 float brow_y(float ax) {

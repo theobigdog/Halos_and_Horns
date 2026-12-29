@@ -147,7 +147,7 @@ void fragment() {
 	float dull = id == 7 ? 1.0 - h : id == 8 ? 0.35 : id == 5 ? 0.7 : 0.0;
 	e = mix(e, 0.62, dull * 0.6);                                   // (satin ground, polished ornament)
 	float cut = id == 7 ? mix(0.5, 1.05, h) : id == 8 ? mix(0.62, 1.08, clamp(h, 0.0, 1.0)) : id == 9 ? mix(0.82, 1.06, h) : id == 6 ? mix(0.78, 1.04, h) : id == 4 ? mix(0.66, 1.06, clamp(h, 0.0, 1.0)) : 1.0;
-	tint *= vec3(cut, pow(cut, 1.4), pow(cut, 1.9));   // (hollows go amber, never gray)
+	tint *= vec3(cut, pow(max(cut, 0.0), 1.4), pow(max(cut, 0.0), 1.9));   // (hollows go amber, never gray)
 	NORMAL = n;
 	ALBEDO = tint * vec3(0.44, 0.39, 0.33);   // (a little redder than the reflection: sunlight alone would turn it lemon)
 	METALLIC = 0.45;

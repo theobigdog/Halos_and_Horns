@@ -144,7 +144,7 @@ void vertex() {
 	VERTEX.xz += vec2(-normalize(rp.xz).y, normalize(rp.xz).x) * h * h * 0.28 * sin(TIME * 0.6 + vc.r * 11.0);
 }
 void fragment() {
-	float u = pt > 0.5 ? UV.y : 1.0 - pow(1.0 - UV.y, 1.7);
+	float u = pt > 0.5 ? UV.y : 1.0 - pow(max(1.0 - UV.y, 0.0), 1.7);
 	float x = (UV.x - 0.5) * 2.0;
 	float face = abs(dot(normalize(NORMAL), VIEW));
 	vec3 c;
@@ -153,7 +153,7 @@ void fragment() {
 		c = mix(vec3(0.86, 0.74, 0.46), vec3(0.3, 0.42, 0.18), u);
 		ROUGHNESS = 0.4;
 	} else {
-		float wide = pow(max(sin(PI * clamp(0.05 + 0.95 * pow(u, 1.75), 0.0, 1.0)), 0.0), 0.62);
+		float wide = pow(max(sin(PI * clamp(0.05 + 0.95 * pow(max(u, 0.0), 1.75), 0.0, 1.0)), 0.0), 0.62);
 		float ax = abs(x) * wide;                      // out from the quill, in half-widths
 		float len = u * 5.32;                          // along it, in the same measure (LEN / W)
 		// the barbs: fine strands slanting up and out, each a little longer or shorter than the next

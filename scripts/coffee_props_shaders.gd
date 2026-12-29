@@ -38,7 +38,7 @@ void vertex() {
 	float on = idle > 0.5 || (t > 0.0 && a > 0.0 && a < 1.0) ? 1.0 : 0.0;
 	age = clamp(a, 0.0, 1.0);
 	vec3 c = VERTEX;
-	float up = 1.0 - pow(1.0 - age, 1.7);
+	float up = 1.0 - pow(max(1.0 - age, 0.0), 1.7);
 	c.y += rise * mix(age, up, 0.6) * (0.8 + 0.4 * fract(sd * 7.3));
 	c.x += (sin(age * 4.0 + sd * 40.0) * 0.022 + (fract(sd * 13.7) - 0.5) * 0.09 * up) * wide;
 	c.z += (cos(age * 3.3 + sd * 29.0) * 0.016 + (fract(sd * 23.1) - 0.5) * 0.07 * up) * wide;

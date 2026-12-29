@@ -310,7 +310,7 @@ void fragment() {
 	float s = fract(UV.x * 3.0 + UV.y / 0.05);
 	float strand = sin(s * 3.14159);
 	float fibre = vn(vec2(UV.x * 60.0 + UV.y * 20.0, UV.y * 400.0 - UV.x * 30.0));
-	float shade = mix(0.45, 1.0, pow(strand, 0.6)) * (0.82 + 0.25 * fibre);
+	float shade = mix(0.45, 1.0, pow(max(strand, 0.0), 0.6)) * (0.82 + 0.25 * fibre);
 	vec3 col = COLOR.rgb * tint * shade;
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;

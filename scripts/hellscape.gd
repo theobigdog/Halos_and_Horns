@@ -299,7 +299,7 @@ void vertex() {
 	vec3 jit = vec3(hu(k + 1u) - 0.5, 0.0, hu(k + 2u) - 0.5) * 2.4;
 	swell = smoothstep(0.0, 0.72, u);
 	open = smoothstep(0.74, 0.96, u);
-	float r = size * (0.12 + 0.88 * pow(swell, 0.7)) * (1.0 + 0.05 * sin(TIME * 8.0 + ic.w * 40.0) * swell * (1.0 - open));
+	float r = size * (0.12 + 0.88 * pow(max(swell, 0.0), 0.7)) * (1.0 + 0.05 * sin(TIME * 8.0 + ic.w * 40.0) * swell * (1.0 - open));
 	r *= 1.0 + 0.35 * open;
 	float cy = -r * mix(0.85, 0.3, swell) - open * r * 0.75;
 	lat = UV.y;

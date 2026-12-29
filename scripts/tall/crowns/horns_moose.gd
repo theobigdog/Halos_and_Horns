@@ -34,7 +34,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 			"red": "#7c1206", "ember": "#ff5410", "hot": "#ffb43a"}))
 	var spark := C.GLOW.replace("vc = COLOR.rgb;", RISE).replace("* 2.0 * UV2.x", "* 2.0 * UV2.x * (1.0 - 0.45 * go)").replace("bright = vc.g", "bright = shine * vc.g") \
 			.replace("float over = min(soft * bright * 0.6, 1.0);", "float hard = smoothstep(0.16, 0.5, soft);\n\tfloat over = min((hard + soft * 0.3) * bright, 1.0);") \
-			.replace("ALBEDO = (lin(tint) * soft * 0.7 + lin(core) * pow(soft, 5.0) * 0.6) * bright / max(over, 0.0001);", "ALBEDO = mix(lin(tint), lin(core) * 1.3, smoothstep(0.4, 0.9, soft));")
+			.replace("ALBEDO = (lin(tint) * soft * 0.7 + lin(core) * pow(max(soft, 0.0), 5.0) * 0.6) * bright / max(over, 0.0001);", "ALBEDO = mix(lin(tint), lin(core) * 1.3, smoothstep(0.4, 0.9, soft));")
 	for horn: MeshInstance3D in n.get_children():
 		var side := 1.0 if horn.name == "HornL" else -1.0
 		var box := horn.mesh.get_aabb()

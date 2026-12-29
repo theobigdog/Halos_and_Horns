@@ -1309,7 +1309,7 @@ vec3 leather(vec3 p, float fres, inout float rough, inout float spec) {
 	float g = n3(p * 1400.0) * 0.6 + n3(p * 3200.0) * 0.4;
 	float crease = n3(vec3(p.x * 60.0, p.y * 240.0, p.z * 60.0));
 	vec3 c = mix(leather_dark_col, leather_col, 0.86 + 0.14 * g) * (0.94 + 0.1 * crease);
-	c = mix(c, leather_hi_col, pow(fres, 2.5) * 0.4);
+	c = mix(c, leather_hi_col, pow(max(fres, 0.0), 2.5) * 0.4);
 	rough = 0.3 + 0.18 * g;
 	spec = 0.6;
 	return c;

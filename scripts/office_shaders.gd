@@ -157,7 +157,7 @@ varying vec3 lp;
 NOISE
 void vertex() { lp = VERTEX; }
 void fragment() {
-	float edge = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 3.0);
+	float edge = pow(max(1.0 - abs(dot(normalize(NORMAL), VIEW)), 0.0), 3.0);
 	float s = UV.x * 0.8 + UV.y * 0.55 + COLOR.a * 3.0;
 	float streak = smoothstep(0.42, 0.5, fract(s)) * smoothstep(0.66, 0.6, fract(s)) + 0.5 * smoothstep(0.74, 0.77, fract(s)) * smoothstep(0.82, 0.8, fract(s));
 	float hands = smoothstep(0.55, 0.8, fb(vec3(UV * 3.0, COLOR.a * 9.0))) * smoothstep(1.7, 1.0, UV.y);

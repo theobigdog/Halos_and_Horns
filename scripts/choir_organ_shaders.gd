@@ -65,7 +65,7 @@ const BODY := {
 			float a1 = far * 0.8 + 0.0008;
 			float ring = max(1.0 - smoothstep(0.004, 0.004 + a1, abs(down - 0.085)), 1.0 - smoothstep(0.004, 0.004 + a1, abs(down - 0.295)));
 			vec2 p = abs(vec2(fract(u / 0.13 + 0.5) - 0.5, (down - 0.19) / 0.13)) * 2.0;
-			float star = pow(p.x / 0.86, 0.62) + pow(p.y / 1.3, 0.62);
+			float star = pow(max(p.x / 0.86, 0.0), 0.62) + pow(max(p.y / 1.3, 0.0), 0.62);
 			star = 1.0 - smoothstep(1.0 - far * 9.0, 1.0 + far * 9.0, star);
 			col = mix(col, leaf * (0.35 + 0.75 * lit), max(ring, star) * 0.95);
 		}

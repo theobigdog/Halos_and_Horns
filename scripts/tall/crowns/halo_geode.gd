@@ -337,7 +337,7 @@ void fragment() {
 	// inside it: veils and cracks, seen at a depth (they slide against the faces as you walk by)
 	vec3 in_ = rp - normalize(eye) * 0.006 * (0.6 + vc.b);
 	float v1 = n3(in_ * vec3(150.0, 110.0, 150.0) + vc.g * 40.0);
-	float veil = pow(1.0 - abs(2.0 * v1 - 1.0), 7.0);
+	float veil = pow(max(1.0 - abs(2.0 * v1 - 1.0), 0.0), 7.0);
 	float cloud = n3(in_ * 95.0 + vc.g * 9.0 + 5.0);
 	float near = clamp(1.5 - fwidth(rp.x * 150.0) - fwidth(rp.y * 150.0) - fwidth(rp.z * 150.0), 0.0, 1.0);
 	c = mix(c, clear, veil * 0.4 * near * (0.35 + 0.65 * vc.b));

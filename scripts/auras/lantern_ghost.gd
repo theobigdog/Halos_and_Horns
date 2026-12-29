@@ -32,7 +32,7 @@ vec2 lg_wisp(vec2 p, float rnd, float tt, float age) {
 	float n2 = vnoise(vec3(p.x * 3.6 - rnd * 7.0, p.y * 3.0 - tt * 5.4, 2.0 + rnd * 3.0));
 	float y2 = (p.y + 0.95) / 1.9;
 	float sw = sin(tt * 2.2 + y2 * 4.0 + rnd * 9.0) * 0.35 * y2;
-	float w9 = 0.5 * pow(sin(3.14159 * pow(clamp(y2, 0.0, 1.0), 0.5)), 1.2) * (1.0 - 0.3 * age);
+	float w9 = 0.5 * pow(max(sin(3.14159 * pow(clamp(y2, 0.0, 1.0), 0.5)), 0.0), 1.2) * (1.0 - 0.3 * age);
 	float v = 1.0 - abs(p.x * 1.4 + sw + (n1 - 0.5) * 0.5 * y2) / max(w9, 0.02) - (n2 - 0.4) * 0.8 * y2 - age * 0.35;
 	return vec2(v, v * 0.6 + (1.0 - y2) * 0.3 + 0.15 - age * 0.45);
 }

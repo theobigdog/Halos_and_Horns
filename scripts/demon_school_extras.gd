@@ -1072,7 +1072,7 @@ void vertex() {
 void fragment() {
 	float across = abs(UV.x - 0.5) * 2.0;
 	float puff = 0.55 + 0.45 * vn(vec2(when * 4.0, UV.x * 2.5));
-	float a = pow(1.0 - back, 1.4) * (1.0 - across * across) * puff * smoothstep(0.0, 0.08, back);
+	float a = pow(max(1.0 - back, 0.0), 1.4) * (1.0 - across * across) * puff * smoothstep(0.0, 0.08, back);
 	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(a * 0.85, 0.0, 1.0);
 	ROUGHNESS = 1.0;
