@@ -12,7 +12,7 @@ boot 46 18
 breath 23 4
 bright_days 99 15
 brush 34 27
-building.sh 14 88
+building.sh 15 88
 building_owners 7 55
 builtin_maps 994 211
 by_the_clock 13 8
@@ -106,7 +106,7 @@ menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 56 120
-menus 127 110
+menus 131 115
 models 2262 169
 mouse_hold 14 8
 movers 91 56
@@ -130,6 +130,8 @@ over_fit 6 33
 own_faces 25 202
 own_fade 17 7
 paintings 22 16
+password_net.sh 17 45
+password_net.sh:relay 17 45
 piece_cache 25 39
 piece_copies 42 58
 ping_true 9 54
@@ -214,7 +216,7 @@ volley 70 46
 walls 3 23
 wardrobe 57 122
 wardrobe_tiers 24 16
-wardrobe_view 28 12
+wardrobe_view 43 27
 water 130 29
 water_net.sh 17 51
 water_net.sh:relay 17 56
