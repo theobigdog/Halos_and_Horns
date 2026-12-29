@@ -383,7 +383,8 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
-	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd"})
+	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
+			"settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
 	_build_wardrobe()
 	_build_shrine_panel()
 	get_viewport().size_changed.connect(_fit_panels)
@@ -543,7 +544,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
+			and tutorial == null and not menus.has_page("settings") and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -816,8 +817,8 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if tutorial != null:
 		return   # (its own keys are taken before this: tutorial_screen.gd; R or G must not reach the round behind it)
-	if settings_screen != null or report_screen != null:
-		return   # (the same: settings_screen.gd)
+	if menus.base != "" and menus.stack.size() > menus.floor_at + 1:
+		return   # (the same on every page further in than Esc's own)
 	# (Esc in the menus: menu_frame.gd. These lie over them)
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE and wardrobe.visible:
 		_close_wardrobe()
@@ -864,7 +865,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menus.base != "" \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or settings_screen != null or report_screen != null or shrine_panel.visible or chat_edit.visible \
+			or tutorial != null or shrine_panel.visible or chat_edit.visible \
 			or (wardrobe != null and wardrobe.visible)
 
 
@@ -3091,50 +3092,69 @@ func _try_leave() -> void:
 		_show_menu("")
 
 
-# ---------- Settings & Controls (settings_screen.gd; what is on its pages: settings_pages.gd) ----------
-# Over whatever it was opened from (the main menu, the lobby, a paused round, Creative), and back to that on closing. Only made
-# when it is opened; what was saved counts from the start (_load_settings).
-var settings_screen: Control = null
+# ---------- Settings & Controls (menu_settings.gd; what is on its pages: settings_pages.gd) ----------
+# A page of the menus: a step further than where it was opened (the main menu, the lobby, a paused round), and back to that. Over
+# Creative it is a base of its own. What was saved counts from the start (_load_settings).
+var settings_screen: Control = null   # (menu_frame.gd still asks for these two: they were screens of their own)
+var report_screen: Control = null
 
 
-# `page`: where to open it ("": where it was last). (Not preloaded: it would make every start longer.)
+# `page`: where to open it ("": where it was last).
 func open_settings(page := "") -> void:
-	if settings_screen != null:
+	if menus.has_page("settings"):
 		return
-	settings_screen = load("res://scripts/settings_screen.gd").open(hud_layer, self, page)
-	settings_screen.closed.connect(_settings_closed)
-	_refresh_mouse()
+	if menus.base == "" and mode == "editor":
+		menus.open("settings", [["building", null]])
+	else:
+		_menu_for("settings")
+	if page != "":
+		menu_pages["settings"].go(page)
+
+
+# A page that is a step further in from anywhere, also when one is playing.
+func _menu_for(id: String) -> void:
+	if menus.base == "":
+		menus.open("esc")
+	menus.go(id)
 
 
 func close_settings() -> void:
-	if settings_screen != null:
-		settings_screen.close()
-
-
-func _settings_closed() -> void:
-	settings_screen = null
-	if mode == "editor" and editor != null and editor.active():
-		editor.ui.visible = true
-		hud_layer.visible = false
+	if not menus.has_page("settings"):
+		return
+	if menus.base == "settings":
+		menus.close()
+		if mode == "editor" and editor != null and editor.active():
+			editor.ui.visible = true
+			hud_layer.visible = false
+	else:
+		_before_page("settings")
 	_save_settings()
 	_refresh_mouse()
 
 
-# ---------- Save a report (report.gd puts it together, report_screen.gd shows it) ----------
-# From Settings, a paused round, and the title screen's line after a game that ended by itself. Over whatever it was opened
-# from, as Settings is, and back to that on closing.
+# Back to the page before that one, whatever lies over it.
+func _before_page(id: String) -> void:
+	while not menus.windows.is_empty():
+		menus.shut()
+	for i in menus.stack.size():
+		if menus.stack[i][0] == id:
+			menus.jump(i - 1)
+			return
+
+
+# One of them was changed by something else than a click on its page.
+func settings_told() -> void:
+	menu_pages["settings"].refresh()
+
+
+# ---------- Save a report (report.gd puts it together, menu_report.gd shows it) ----------
+# From Settings, a paused round, and the main menu's line after a game that ended by itself, and back to that.
 var report: Node               # report.gd, from the start: it keeps the frame rate of the last minutes
-var report_screen: Control = null
 
 
 func open_report() -> void:
-	if report_screen != null or report == null:
-		return
-	if settings_screen != null:
-		settings_screen.visible = false
-	report_screen = load("res://scripts/report_screen.gd").show_on(hud_layer, self, report)
-	report_screen.closed.connect(_report_closed)
-	_refresh_mouse()
+	if report != null and not menus.has_page("report"):
+		_menu_for("report")
 
 
 # The last game ended by itself: one quiet line in the main menu, never a pop-up. Gone once it is clicked, or once something is played.
@@ -3146,15 +3166,8 @@ func offer_report() -> void:
 
 
 func close_report() -> void:
-	if report_screen != null:
-		report_screen.close()
-
-
-func _report_closed() -> void:
-	report_screen = null
-	if settings_screen != null and is_instance_valid(settings_screen):
-		settings_screen.visible = true
-	_refresh_mouse()
+	if menus.has_page("report"):
+		_before_page("report")
 
 
 # One of the settings on its pages.
@@ -3225,8 +3238,7 @@ func _pick_graphics(i: int) -> void:
 func _tick_graphics() -> void:
 	if _graphics_later >= 0 and not (mode == "online" and state in [State.HIDING, State.HUNTING]):
 		_pick_graphics(_graphics_later)
-		if settings_screen != null:
-			settings_screen.refresh()
+		settings_told()
 
 
 func keys_changed() -> void:
@@ -3271,8 +3283,7 @@ func choose_shared_maps() -> void:
 		fd.current_dir = MapData.shared_dir
 	fd.dir_selected.connect(func(d):
 		set_setting("shared_maps", d)
-		if settings_screen != null:
-			settings_screen.refresh()
+		settings_told()
 		fd.queue_free())
 	fd.canceled.connect(fd.queue_free)
 	add_child(fd)
@@ -3944,8 +3955,6 @@ func _show_menu(message: String, way: Array = []) -> void:
 		round_root = null
 	Rides.round_begins(get_tree())
 	close_tutorial()
-	close_report()
-	close_settings()
 	blind_rect.visible = false
 	center_label.text = ""
 	_show_map_names()
@@ -3958,8 +3967,6 @@ func _show_menu(message: String, way: Array = []) -> void:
 
 func _hide_menus() -> void:
 	close_tutorial()
-	close_report()
-	close_settings()
 	report_offered = false
 	menus.close()
 	_refresh_mouse()
@@ -4945,11 +4952,19 @@ func online_lobby(names: Array, phase: String) -> void:
 	var was_joining := joining != ""
 	joining = ""
 	if menus.base != "lobby":
-		menus.open("lobby", _way_in())
+		menus.open("lobby", _way_in(), _still_at())
 	elif was_joining:
 		menus.redraw()   # (we're in)
 	_show_map_names()
 	_refresh_mouse()
+
+
+# The round is over while one is at the settings, or writing a report: those stay, a step further than the lobby now.
+func _still_at() -> Array:
+	for i in menus.stack.size():
+		if menus.base == "esc" and menus.stack[i][0] in ["settings", "report"]:
+			return menus.stack.slice(i)
+	return []
 
 
 func online_scoreboard(rows: Array) -> void:
@@ -4979,8 +4994,6 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
 	close_tutorial()   # (read in the lobby as the round began)
-	close_report()
-	close_settings()
 	joining = ""
 	waiting_for = 0
 	menus.close()

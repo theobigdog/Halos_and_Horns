@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _vote().get("part", 0) != 1 or main.settings_screen != null or main.tutorial != null or main.chat_edit.visible:
+	if _vote().get("part", 0) != 1 or main.menus.has_page("settings") or main.tutorial != null or main.chat_edit.visible:
 		return
 	for yes in [true, false]:
 		if event.is_action_pressed("vote_yes" if yes else "vote_no"):

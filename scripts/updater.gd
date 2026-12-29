@@ -48,6 +48,7 @@ var button_text := ""   # what the menu's update button says
 var note := ""          # a line under it
 var latest := ""        # the newer version's number, e.g. "0.4.1"
 var signed := false     # the newer version can be installed here (else: download page)
+var newest := false     # GitHub was asked, and there is none newer than this one
 
 var _key: CryptoKey     # null when this build carries no key
 var _exe := ""          # the running game file
@@ -167,6 +168,7 @@ func _remove_leftovers() -> void:
 func _read_release(json: String, current_version: String) -> void:
 	var release = JSON.parse_string(json)
 	if not release is Dictionary or not is_newer(str(release.get("tag_name", "")), current_version):
+		newest = release is Dictionary and not version_numbers(str(release.get("tag_name", ""))).is_empty()
 		return
 	latest = ".".join(version_numbers(str(release["tag_name"])).map(func(n): return str(n)))
 	var file_name: String = ASSETS[OS.get_name()]

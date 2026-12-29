@@ -62,6 +62,11 @@ func _game(steam: bool) -> void:
 	main._save_settings()
 	check(main._settings.get_value("player", "name", "") == "Typed", "%s: ...and the name that was typed is still kept" % who)
 
+	main.open_settings("help")
+	var help := _said(main.menus)
+	check(("Steam keeps the game up to date." in help) == steam and "Make one" in help, "%s: Settings %s" % [who, "says that Steam does the updating" if steam else "says nothing of Steam"])
+	main.close_settings()
+
 	if steam:
 		for typed: String in ["127.0.0.1", "example.org", "KX4P", "KX4PZ1", "192.168.0.12:7777"]:
 			main.join_address = typed

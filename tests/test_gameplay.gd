@@ -423,22 +423,23 @@ func _run() -> void:
 	var KB = load("res://scripts/keybinds.gd")
 	var melee_was: String = KB.current("melee")
 	main.open_settings("angel")
-	main.settings_screen.bind_key("melee")
+	var sheet = main.menu_pages["settings"]
+	sheet.bind_key("melee")
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_V
 	press.pressed = true
-	main.settings_screen._input(press)
+	sheet.heard(press)
 	check(KB.key_name("melee") == "V" and InputMap.action_has_event("melee", KB.make_event("key:%d" % KEY_V)), "rebind melee to V")
-	main.settings_screen.bind_key("jump")
+	sheet.bind_key("jump")
 	var mouse4 := InputEventMouseButton.new()
 	mouse4.button_index = MOUSE_BUTTON_XBUTTON1
 	mouse4.pressed = true
-	main.settings_screen._input(mouse4)
+	sheet.heard(mouse4)
 	check(KB.key_name("jump") == "Mouse 4", "...or a mouse button (jump on Mouse 4)")
-	main.settings_screen.bind_key("sneak")
-	main.settings_screen._input(press)   # V again: it asks; sneak takes it, melee gives it up
-	check(KB.key_name("sneak") == "Ctrl" and main.settings_screen.asking.get("had") == ["melee"], "...a key in use is asked about first")
-	main.settings_screen.answer("take")
+	sheet.bind_key("sneak")
+	sheet.heard(press)   # V again: it asks; sneak takes it, melee gives it up
+	check(KB.key_name("sneak") == "Ctrl" and sheet.asking.get("had") == ["melee"], "...a key in use is asked about first")
+	sheet.answer("take")
 	check(KB.key_name("sneak") == "V" and KB.current("melee") == "", "...a key moves to the new action instead of doing two things")
 	main.close_settings()
 	KB.setup({})
