@@ -13,6 +13,8 @@ const PowerUpPictures = preload("res://scripts/powerup_pictures.gd")
 const News = preload("res://scripts/news.gd")
 const CARD := "res://scripts/tutorial_card.gd"     # (these two are loaded when they are first wanted: it would make every start longer)
 const BOOK := "res://scripts/lore_screen.gd"
+const LIGHT := 0.75               # how light the picture behind the lessons is, and over a round (a map by day is far brighter than the menu's)
+const LIGHT_OVER := 0.42
 
 var m           # menu_frame.gd
 var main
@@ -28,8 +30,8 @@ func setup(frame) -> void:
 	main = frame.main
 	var p: Dictionary = m.pages
 	p["info"] = {"title": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "lit": "LR", "make": _doors}
-	p["tutorials"] = {"title": "Tutorials", "bg": [14, 4, 1.7, 0.8, 0.8], "lit": "L", "make": _tutorials}
-	p["lesson"] = {"title": func(): return "" if Clips.is_rest(_lesson_up()) else Clips.label(_lesson_up()), "crumb": func(): return Clips.label(_lesson_up()), "bg": [0, 3, 1.6, 0.8, 0.75], "make": _lesson, "out": _leave_lesson}
+	p["tutorials"] = {"title": "Tutorials", "bg": [14, 4, 1.7, 0.8, LIGHT], "lit": "L", "make": _tutorials}
+	p["lesson"] = {"title": func(): return "" if Clips.is_rest(_lesson_up()) else Clips.label(_lesson_up()), "crumb": func(): return Clips.label(_lesson_up()), "bg": [0, 3, 1.6, 0.8, LIGHT], "make": _lesson, "out": _leave_lesson}
 	p["lore"] = {"title": "The Lore, So Far", "crumb": "Lore", "bg": [0, 3, 1.7, 1.0, 0.7], "make": _lore}
 	p["news"] = {"title": "News", "bg": [-14, 4, 1.7, 0.8, 0.8], "lit": "R", "make": _news}
 	# (what lies under a lesson opened over a round, at the shrine: no page of its own)
@@ -353,6 +355,8 @@ func try_it(id: String) -> void:
 # Over a round the frame has to lie over the shrine's window too, which comes after it among the HUD's things.
 func _to_front(on: bool) -> void:
 	m._clear_view(true)
+	for k in ["tutorials", "lesson"]:
+		m.pages[k]["bg"][4] = LIGHT_OVER if on else LIGHT
 	if on:
 		_line = m.get_index()
 		m.get_parent().move_child(m, -1)

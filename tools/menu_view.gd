@@ -66,7 +66,7 @@ func _go() -> void:
 	while Time.get_ticks_msec() - t < 40000 and (main.title_screen == null or not main.title_screen.built() or main.map_pending()):
 		await process_frame
 	await _wait(1.5)
-	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,tutorials,lesson,lesson_skill,lesson_power,lesson_rest,lore,news,me,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
+	var only: PackedStringArray = o.get("only", "main,play,join,create,custom,practice,creative,quit,info,tutorials,lesson,lesson_skill,lesson_power,lesson_rest,lesson_shrine,lore,news,me,rules,lobby_host,lobby_guest,players_host,players_guest,skills,outfits,leave,esc,esc_host,esc_practice,joining,password,welcome,connection,update").split(",")
 	var names: Array = LONG if o.get("names", "") == "16" else NAMES
 	if o.has("names"):
 		tail += "_full"
@@ -126,9 +126,16 @@ func _show(what: String, names: Array) -> void:
 		"lesson", "lesson_skill", "lesson_power", "lesson_rest":
 			_menu(); main.menus.go("info"); main.open_tutorial()
 			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "possess", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
-			var t := Time.get_ticks_msec()
-			while main.menu_pages["info"].card.stage != null and (not main.menu_pages["info"].card.stage.ready_to_play or main.menu_pages["info"].card.stage.t < 2.5) and Time.get_ticks_msec() - t < 30000:
-				await process_frame
+			await _lesson_plays()
+		"lesson_shrine":   # (over a round, from the "?" of the shrine's window)
+			_menu()
+			main.role = "angel"
+			main.start_practice()
+			await _wait(1.0)
+			main.state = main.State.HIDING
+			main._try_open_shrine()
+			main.open_tutorial(main._shrine_pick[0])
+			await _lesson_plays()
 		"custom", "practice", "creative", "rules", "connection":
 			_menu(); main.menus.go("play"); main.menus.go("create")
 			main.menus.go(what if not what in ["rules", "connection"] else "custom")
@@ -168,6 +175,14 @@ func _show(what: String, names: Array) -> void:
 			main.start_practice()
 			await _wait(1.0)
 			main.menus.open("esc")
+
+
+# A lesson's clip, well under way.
+func _lesson_plays() -> void:
+	var t := Time.get_ticks_msec()
+	var card: Node = main.menu_pages["info"].card
+	while is_instance_valid(card) and card.stage != null and (not card.stage.ready_to_play or card.stage.t < 2.5) and Time.get_ticks_msec() - t < 30000:
+		await process_frame
 
 
 func _shot(what: String) -> void:
