@@ -181,6 +181,7 @@ seen_online 73 82
 set_bonuses 301 7
 set_flames 26 45
 settings 124 42
+shader_pack 19 4
 shop_props 520 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67
@@ -203,7 +204,7 @@ steam_peer 81 44 varies
 steps_and_clouds 22 11
 still.sh 6 66
 stood_still 15 30
-switches 69 1
+switches 71 1
 teleport_room 61 45
 tent 18 9
 throw_legs 120 29
