@@ -92,7 +92,7 @@ func older(changed := {}, uses := false, more := {}) -> ConfigFile:
 func _houses() -> void:
 	var usual := HostSets.standard()
 	check(HostSets.changes(usual).is_empty() and HostSets.whole({}) == usual, "a standard house has no changes, and nothing at all is a standard house")
-	check(usual["hide"] == main.HIDE_CHOICES[2] and usual["hunt"] == main.HUNT_CHOICES[2] and usual["auto_secs"] == NetGame.NEXT_SECS
+	check(usual["hide"] == 30.0 and usual["hunt"] == 180.0 and usual["idle"] == 0.0 and usual["auto_secs"] == NetGame.NEXT_SECS
 			and HostSets.TIMES["auto_secs"].slice(1) == [float(NetGame.NEXT_SECS_MIN), float(NetGame.NEXT_SECS_MAX)], "its times are the game's own")
 	check(main.house_now() == usual, "a game that is new starts with it")
 	check(GameRules.SKILL_IDS == Skills.for_team("angel") + Skills.for_team("demon"), "the rules know all %d skills" % GameRules.SKILL_IDS.size())

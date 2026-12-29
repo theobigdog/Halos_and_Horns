@@ -7,6 +7,7 @@ class Main extends "res://scripts/main.gd":
 	func _refresh_mouse() -> void:   # (never asks for it)
 		menus.sync()
 		player.input_enabled = false
+	func _save_settings() -> void: pass   # (what a picture needs stays out of the settings of whoever uses this PC)
 
 
 class Net extends "res://scripts/net_game.gd":   # a room nobody can come to: it never calls anybody
@@ -106,6 +107,22 @@ func _room(host: bool, names: Array) -> void:
 	main.online_lobby(names, "lobby")
 
 
+# A host who has saved some rules and rotations, with something changed since.
+func _house() -> void:
+	main._settings = ConfigFile.new()
+	var sets = main.host_sets
+	sets.load_from(main._settings)
+	for s in [["Kids' night", {"hide": 45.0, "damage": 0.5}], ["Hard mode", {"hunt": 120.0}], ["Party night", {"hunt": 240.0, "angel_speed": 1.1, "dash": false, "fire": false}]]:
+		sets.rules.choose(sets.STANDARD)
+		sets.change_all(s[1])
+		sets.rules.save(s[0])
+	sets.change_all({"cd_cherub": 1.5, "pu_rate": 1.5, "fear": false})
+	sets.maps.save("Friday maps")
+	for e in main.MapData.list_maps():
+		if e["name"] in ["Cloud Nine", "Lost & Found"]:
+			sets.put_map(e, false, main.MapData.list_maps())
+
+
 func _menu() -> void:
 	if main.net != null:
 		main._show_menu("", [["main", null]])
@@ -122,13 +139,28 @@ func _show(what: String, names: Array) -> void:
 		"main": _menu()
 		"play", "quit", "info", "me": _menu(); main.menus.go(what)
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
-		"custom", "practice", "creative", "rules", "connection":
+		"custom", "practice", "creative", "connection":
 			_menu(); main.menus.go("play"); main.menus.go("create")
-			main.menus.go(what if not what in ["rules", "connection"] else "custom")
-			if what == "rules":
-				main.menus.go("rules")
-			elif what == "connection":
+			main.menus.go(what if what != "connection" else "custom")
+			if what == "connection":
 				main.menus.press("Connection")
+		"rules", "rules_room", "rules_general", "rules_angels", "rules_demons", "rules_skills", "rules_dskills", "rules_powerups", "rules_name", "rules_ask", "maps", "maps_demon", "maps_harbor", "maps_name", "map_next":
+			_house()
+			_menu(); main.menus.go("play"); main.menus.go("create"); main.menus.go("custom")
+			if what.begins_with("rules"):
+				main.menus.go("rules")
+				var tab := what.trim_prefix("rules_")
+				if tab in ["name", "ask"]:
+					main.host_sets.change("demon_speed", 1.2)
+					main.menus.press("Save as..." if tab == "name" else "Standard")
+				elif tab != "rules":
+					main.menu_pages["rules"].open(tab)
+			else:
+				main.menus.go("maps", "next" if what == "map_next" else "rot")
+				if what in ["maps_demon", "maps_harbor"]:
+					main.menu_pages["maps"]._go_to(what.trim_prefix("maps_"))
+				elif what == "maps_name":
+					main.menus.press("Save as...")
 		"welcome": _menu(); main._offer_due = true; main._offer_tutorial()
 		"update":
 			_menu()

@@ -547,4 +547,4 @@ func ticked(who: String) -> bool:
 
 # One of the host's rules, as its control sets it.
 func rule(what: String, v) -> void:
-	main.menu_pages["play"]._rule(what, v)
+	main.menu_pages["rules"].put(what, v)

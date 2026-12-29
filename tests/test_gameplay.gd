@@ -874,15 +874,14 @@ func _run() -> void:
 	var odd: Dictionary = GR.clean({"weather": 99, "still_taunt": 1, "cd_fire": 2.0, "stamina": 3.0})
 	check(odd["weather"] == GR.CHOICES["weather"].size() - 1 and odd["still_taunt"] == 10.0 and odd["cd_fire"] == 2.0
 			and not odd.has("stamina"), "choice rules and new rules are cleaned too (the old combined stamina rule is gone)")
-	main._open_rules()
-	await frames(2)
-	var tab_box: TabContainer = main.rules_panel.find_children("*", "TabContainer", true, false)[0]
-	var missing: Array = GR.RULES.keys().filter(func(k): return not main._rules_inputs.has(k))
-	check(tab_box.get_tab_count() == GR.TABS.size() and missing.is_empty(),
-			"the Custom rules window has %d tabs and a control for every rule (missing: %s)" % [tab_box.get_tab_count(), missing])
-	var bg = main.rules_panel.get_theme_stylebox("panel")
-	check(bg is StyleBoxFlat and (bg as StyleBoxFlat).bg_color.a > 0.95, "...on a solid background")
-	main._close_rules()
+	var house = main.menu_pages["rules"]   # (the House Rules pages; more of them: test_menu_rules.gd)
+	var on_pages := []
+	for p in house.PAGES:
+		on_pages += house.on_page(p[0])
+	var missing: Array = GR.RULES.keys().filter(func(k): return not k in on_pages)
+	check(GR.TABS.all(func(t): return house.PAGES.any(func(p): return p[0] == t[0])) and missing.is_empty(),
+			"House Rules has the %d pages of rules, and a place for every rule (missing: %s)" % [GR.TABS.size(), missing])
+	check(main.menus.Kit.LOOKS["panel"][3] > 0.9, "...on a solid background")
 	GR.current = GR.clean({"cd_fire": 2.0, "hc_fear": 0.5, "teleport_range": 1.5, "fire_radius": 2.0})
 	check(is_equal_approx(Skills.cooldown("fire"), Skills.SKILLS["fire"]["cooldown"] * 2.0)
 			and is_equal_approx(Skills.hatred_cost("fear"), Skills.SKILLS["fear"]["hatred"] * 0.5)
@@ -890,8 +889,6 @@ func _run() -> void:
 	GR.current = keep_rules
 	main.rules_use_custom = false
 	# Dec 14 (Ted 12): game rules are set where a room is made and in its lobby, never in the main menu; the quests are behind the name plate
-	if main.rules_panel.visible:   # (still open from the rules checks above)
-		main._close_rules()
 	var base_was: String = main.menus.base
 	main.menus.open("main")
 	check(not "rules" in main.menus.words().to_lower(), "the main menu says nothing of rules")
@@ -900,14 +897,13 @@ func _run() -> void:
 	check(main.net == null or main.net.is_host == (main.menus.button("House rules") != null), "...the lobby has them, for the host")
 	main.menus.open("main")
 	main.menus.go("custom")
-	check(main.menus.press("Change the rules") and main.menus.at("rules") and main.menus.press("Edit them"), "...and so has a new room")
-	for i in 3:   # (idle frames: the menus show and hide in _process, and a busy PC can run two physics frames in one)
+	check(main.menus.press("Change the rules") and main.menus.at("rules"), "...and so has a new room")
+	for p in house.PAGES:
+		main.menus.press(p[1])
 		await process_frame
-	check(main.rules_panel.visible and not main.menus.visible, "the rules window: no menu under it")
-	main._close_rules()
-	for i in 3:
-		await process_frame
-	check(main.menus.visible and main.menus.at("rules"), "...closed: back where it was opened")
+		check(main.menus.visible and main.menus.at("rules") and main.menus._page.find_children("Set_*", "", true, false).size() >= 3, "...%s" % p[1])
+	main.menus.back()
+	check(main.menus.visible and main.menus.at("custom"), "...closed: back where they were opened")
 	main.menus.jump(0)
 	var plate: BaseButton = main.menus.find_child("Plate", true, false)
 	plate.pressed.emit()

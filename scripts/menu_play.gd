@@ -1,12 +1,10 @@
-# The main menu and the way into a game (Dec 28): Play, Join, Create and its three doors, Quit; and for now Information, your name plate's
-# page and the rules, in plain form. menu_frame.gd says how a page is made.
+# The main menu and the way into a game (Dec 28): Play, Join, Create and its three doors, Quit; and for now Information and your name
+# plate's page, in plain form. menu_frame.gd says how a page is made.
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
-const GameRules = preload("res://scripts/game_rules.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const MapData = preload("res://scripts/map_data.gd")
-const MapVote = preload("res://scripts/map_vote.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")
 
@@ -28,8 +26,6 @@ func setup(frame) -> void:
 	p["quit"] = {"title": "Leaving Already?", "crumb": "Quit", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _quit}
 	p["info"] = {"title": "Information", "crumb": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "lit": "LR", "make": _info}
 	p["me"] = {"title": "Quests & Rewards", "crumb": "Quests & rewards", "bg": [0, 3, 1.5, 0.8, 0.8], "lit": "LR", "make": _me}
-	p["rules"] = {"title": "House Rules", "crumb": "Rules", "bg": [-16, 4, 2.0, 0.8, 0.8], "lit": "R", "make": _rules}
-	p["maps"] = {"title": "Maps", "open": func(_how): main.open_maps()}   # ("rot": what is in the rotation, "next": the one to play)
 
 
 # ---------------------------------------------------------------- the main menu
@@ -158,7 +154,7 @@ static func show_picture(on: TextureRect, which: String, name := "") -> void:
 	var pic := which
 	if which.contains("/") or which == "":
 		pic = str(load("res://scripts/realm_data.gd").card(which, name)["pic"])
-	elif which != "world":
+	elif not which in ["world", "harbor"]:
 		pic = "cards/%s_1" % which
 	on.set_meta("wants", pic)
 	if pic == "":
@@ -184,7 +180,10 @@ static func show_picture(on: TextureRect, which: String, name := "") -> void:
 func _custom(ui: Control, _arg) -> void:
 	var rows := Kit.col(10)
 	_password(rows)
-	rows.add_child(Kit.setting("Maps", "First up: %s. %s" % [main.chosen_map_name(), NEXT_SAYS[main.next_map_how]], Kit.btn("Choose the maps", m.go.bind("maps", "rot"))))
+	var maps := Kit.row(16)
+	maps.add_child(Kit.btn("First map", m.go.bind("maps", "next")))
+	maps.add_child(Kit.btn("Choose the maps", m.go.bind("maps", "rot")))
+	rows.add_child(Kit.setting("Maps", "First up: %s. %s" % [main.chosen_map_name(), NEXT_SAYS[main.next_map_how]], maps))
 	rows.add_child(Kit.setting("House rules", rules_in_short(), Kit.btn("Change the rules", m.go.bind("rules"))))
 	var p := Kit.panel(rows, "panel", Vector2(40, 22))
 	var all := Kit.col(46)
@@ -255,8 +254,10 @@ func _word_missing() -> bool:
 
 
 func rules_in_short() -> String:
-	var now: String = GameRules.summary(main.active_rules())
-	return "Hide %s, hunt %s. %s" % [clock(main.hide_secs), clock(main.hunt_secs), now]
+	var shelf = main.host_sets.rules
+	var n: int = main.host_sets.changed()
+	return "Hide %s, hunt %s. %s" % [clock(main.hide_secs), clock(main.hunt_secs), "Everything is standard." if n == 0
+			else "%s: %d thing%s not standard." % [shelf.chosen if not shelf.unsaved() else "Your own rules", n, " is" if n == 1 else "s are"]]
 
 
 func open_the_gates() -> void:
@@ -452,30 +453,3 @@ func _me(ui: Control, _arg) -> void:
 	quests.more.append(Kit.btn("Redeem a code", func(): panel.open_panel(quests, Callable(), "code")))
 	quests.more.append(Kit.btn("Your inventory", func(): panel.open_panel(quests, Callable(), "owned"), "mix", false, panel.OWNED_TIP))
 	m.body(ui, quests, 200.0, 80.0, 1800.0)
-
-
-# (for now: what the lobby had; every other rule is in today's editor)
-func _rules(ui: Control, _arg) -> void:
-	var rows := Kit.col(10)
-	var times := func(of: Array, none: String) -> Array: return of.map(func(s): return [s, none if s == 0.0 else clock(s)])
-	rows.add_child(Kit.setting("Hiding time", "How long the demons have before the angels come.", Kit.choice(times.call(main.HIDE_CHOICES, "None"), main.hide_secs, func(v): _rule("hide_secs", v))))
-	rows.add_child(Kit.setting("Hunting time", "", Kit.choice(times.call(main.HUNT_CHOICES, "None"), main.hunt_secs, func(v): _rule("hunt_secs", v))))
-	rows.add_child(Kit.setting("Kick idle angels", "Angels who don't move or look around for this long. Never demons.", Kit.choice(times.call(main.IDLE_CHOICES, "Off"), main.idle_secs, func(v): _rule("idle_secs", v))))
-	rows.add_child(Kit.setting("The next round starts by itself", "With %d players or more, or as soon as everybody is ready." % NetGame.NEXT_MIN_PLAYERS, Kit.switch(main.auto_next, func(on): _rule("auto_next", on))))
-	if main.auto_next:
-		rows.add_child(Kit.setting("...after", "", Kit.stepper("%d s" % main.auto_secs, func(d): _rule("auto_secs", clampi(main.auto_secs + d * 5, NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX)), main.auto_secs != NetGame.NEXT_SECS)))
-	rows.add_child(Kit.setting("The next map", "What everybody plays after a round. A vote needs %d players and the countdown above." % NetGame.NEXT_MIN_PLAYERS,
-			Kit.choice([[MapVote.PICK, "I pick"], [MapVote.VOTE, "Everybody votes"], [MapVote.SURPRISE, "A surprise"]], main.next_map_how, func(v): _rule("next_map_how", v))))
-	rows.add_child(Kit.setting("All the other rules", GameRules.summary(main.active_rules()), Kit.choice([[false, "Standard"], [true, "My own"]], main.rules_use_custom, func(v): _rule("rules_use_custom", v))))
-	rows.add_child(Kit.setting("My own rules", "Gravity, weather, every skill's numbers, which power-ups turn up.", Kit.btn("Edit them", main._open_rules)))
-	m.body(ui, Kit.scroll(Kit.panel(rows, "panel", Vector2(40, 22)), "rules", 10.0))
-
-
-func _rule(what: String, v) -> void:
-	var time: String = {"hide_secs": "hide", "hunt_secs": "hunt", "idle_secs": "idle", "auto_next": "auto_next", "auto_secs": "auto_secs"}.get(what, "")
-	if time != "":
-		main.host_sets.change(time, v)
-		return
-	main.set(what, v)
-	main.host_settings_changed()
-	m.redraw()
