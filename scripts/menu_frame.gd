@@ -454,6 +454,7 @@ func _foot(does: String) -> void:
 	l.name = "EscDoes"
 	line.add_child(l)
 	put(_page, line, _edge(), high() - 58.0, 300, 38)
+	line.position.y = minf(line.position.y, Kit.r(high() - 12.0) - line.get_combined_minimum_size().y)   # (big writing: up, not off the screen)
 
 
 # A key of the keyboard, drawn.
