@@ -172,7 +172,7 @@ stack_net.sh:relay 11 37
 stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
-steps_and_clouds 10 11
+steps_and_clouds 22 11
 still.sh 6 66
 tent 18 9
 throw_legs 120 29
