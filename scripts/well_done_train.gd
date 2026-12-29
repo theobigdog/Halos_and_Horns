@@ -556,7 +556,7 @@ class Train extends Node3D:
 		add_child(voice)
 		if _rides == null:
 			_rides = load(RD)
-		go(_rides.host_now())
+		voice.position = (cars[cars.size() / 2][0] as Node3D).position
 		voice.play(fposmod(_rides.host_now(), voice.stream.get_length()))
 
 	func _process(_delta: float) -> void:
