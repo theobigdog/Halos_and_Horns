@@ -81,7 +81,7 @@ static func make(kind: String, look := 0) -> Node3D:
 	mi.name = "Mesh"
 	mi.mesh = d["mesh"]
 	root.add_child(mi)
-	foot(root, kind, look)
+	foot(root, kind, material("foot_%d" % look), material("fluff_%d" % look))
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -272,12 +272,13 @@ static func _puff_solid(c: Vector3, r: Vector3, e: float) -> ConvexPolygonShape3
 # lit from above, shaded underneath, their outline feathered. One mesh and one shader on every graphics setting. The skin throws no shadow,
 # a plainer shape a hand inside it does (as cumulus.gd), and is drawn too: it is what one sees where the skin's crests fray.
 # Round the outline a fringe of vapor (cloud_house_skin.gd FLUFF), the same on every setting too.
-static func foot(root: Node3D, kind: String, look: int) -> void:
+# kind: its name in the file (the Pearly Gates' clouds are in it as well, one for each of their looks). frayed: its crests are, and show the shape within.
+static func foot(root: Node3D, kind: String, cloth: Material, fringe: Material, frayed := true) -> void:
 	if _feet == null:
 		_feet = load(FOOT_FILE)
-	for e: Array in [["Cloud", kind, material("foot_%d" % look), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF],
-			["Shade", kind + "__shadow", material("foot_%d" % look), GeometryInstance3D.SHADOW_CASTING_SETTING_ON],
-			["Fluff", kind + "__fluff", material("fluff_%d" % look), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF]]:
+	for e: Array in [["Cloud", kind, cloth, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF],
+			["Shade", kind + "__shadow", cloth, GeometryInstance3D.SHADOW_CASTING_SETTING_ON if frayed else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY],
+			["Fluff", kind + "__fluff", fringe, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF]]:
 		var mi := MeshInstance3D.new()
 		mi.name = e[0]
 		mi.mesh = _feet.get_meta(e[1])
@@ -301,50 +302,6 @@ static func _sn(p: Vector3, r: Vector3, e: float) -> Vector3:
 	var k := pow(q, e * 0.5 - 1.0) if q > 0.000001 else 0.0
 	var gy := pow(absf(p.y / r.y), e - 1.0) * signf(p.y) / r.y
 	return Vector3(k * p.x / (r.x * r.x), gy, k * p.z / (r.z * r.z)).normalized()
-
-
-# One puff at c, half-sizes r, exponent e, lat x lon (a fixed-seed wobble `lump`); its normals its own surface's,
-# eased toward the whole cloud's (whole = [middle, half-sizes]) so the billows shade as one soft mass. COLOR: the
-# tint, alpha a number for its own noise. Its convex shape (6 x 12, no wobble) goes into shapes.
-static func _puff(cl: SurfaceTool, shapes: Array, c: Vector3, r: Vector3, e: float, lat: int, lon: int, tint: Color, whole: Array, lump: float, seed: float) -> void:
-	var pts := []
-	var nrm := []
-	var wc: Vector3 = whole[0]
-	var wr: Vector3 = whole[1]
-	for i in lat + 1:
-		var t := PI * i / lat
-		for j in lon:
-			var a := TAU * j / lon + 0.37 * i
-			var d := Vector3(cos(a) * sin(t), cos(t), sin(a) * sin(t))
-			var p := d / pow(_sf(d, r, e), 1.0 / e)
-			var kk := 1.0 + lump * (sin(a * 3.0 + seed + t * 2.0) * 0.6 + sin(a * 5.0 - seed * 1.7 + t * 3.0) * 0.4) * sin(t)
-			pts.append(c + p * kk)
-			var cn := ((c + p - wc) / (wr * wr)).normalized()
-			nrm.append(_sn(p, r, e).lerp(cn, 0.22).normalized())
-	var col := Color(tint.r, tint.g, tint.b, fmod(seed * 0.618, 1.0))
-	var put := func(ia: int, ib: int, ic: int) -> void:
-		var pa: Vector3 = pts[ia]
-		var pb: Vector3 = pts[ib]
-		var pc: Vector3 = pts[ic]
-		if (pb - pa).cross(pc - pa).dot((pa + pb + pc) / 3.0 - c) > 0.0:   # (clockwise seen from outside)
-			var t2 := ib
-			ib = ic
-			ic = t2
-		for v: int in [ia, ib, ic]:
-			cl.set_color(col)
-			cl.set_normal(nrm[v])
-			cl.add_vertex(pts[v])
-	for i in lat:
-		for j in lon:
-			var i00 := i * lon + j
-			var i01 := i * lon + (j + 1) % lon
-			var i10 := i00 + lon
-			var i11 := i01 + lon
-			if i > 0:
-				put.call(i00, i11, i01)
-			if i < lat - 1:
-				put.call(i00, i10, i11)
-	shapes.append([_puff_solid(c, r, e), Transform3D()])
 
 
 # ---------------------------------------------------------------- shared parts
@@ -604,11 +561,6 @@ static func _frame(k, o: Vector3, wb: Basis, L: float, y0: float, y1: float, win
 		_tw(k, o, wb, m.x, m.y, d.length(), 0.12, 0.032, col.darkened(0.05), atan2(d.y, d.x))
 
 
-# How far the limewash has gone at u along a wall and y up it: most near the foot, a little wherever; `turn`: every wall its own.
-static func _rubbed(u: float, y: float, foot: float, turn: float) -> float:
-	return clampf(0.5 * exp(-(y - foot) / 0.45) + 0.13 + 0.13 * sin(u * 1.9 + turn) * sin(y * 1.3 + turn * 2.0), 0.0, 1.0)
-
-
 # The winged halo on the cottage's front: a gilded ring standing off the plaster, a little wing either side.
 static func _cottage(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	var W := 5.0
@@ -660,8 +612,8 @@ static func _cottage(k, look: int, F: float, rng: RandomNumberGenerator) -> void
 		var L0 := (D if side else W) - 0.32
 		var L1 := (DU if side else W) - 0.32
 		# (foot and top of each buried in the beam, the plinth or the roof: no edge in a timber's plane)
-		Wear.face(k, "b_clime", o0, wb, -(hd if side else hw), hd if side else hw, F + 0.2, y1 + 0.05, walls[wi][2], wall, 0.3, 0.09, [], [], 1.0, _rubbed.bind(F + 0.3, 3.0 * wi))
-		Wear.face(k, "b_clime", o1, wb, -(hu if side else hw), hu if side else hw, y2 - 0.05, E - 0.02, walls[wi][3], wall, 0.3, 0.09, [], [], 0.25, _rubbed.bind(y2 - 1.0, 3.0 * wi + 40.0))
+		Wear.face(k, "b_clime", o0, wb, -(hd if side else hw), hd if side else hw, F + 0.2, y1 + 0.05, walls[wi][2], wall, 0.3, 0.09, [], [], 1.0)
+		Wear.face(k, "b_clime", o1, wb, -(hu if side else hw), hu if side else hw, y2 - 0.05, E - 0.02, walls[wi][3], wall, 0.3, 0.09, [], [], 0.25)
 		_frame(k, o0, wb, L0, F + 0.3, y1, walls[wi][2], wood)
 		_frame(k, o1, wb, L1, y2, E, walls[wi][3], wood)
 		for w: Array in walls[wi][2]:
@@ -710,7 +662,7 @@ static func _cottage(k, look: int, F: float, rng: RandomNumberGenerator) -> void
 					return o + U_ * y + wb.x * lerpf(-1.0, 1.0, i / 12.0) * maxf((yr - y) / P, 0.001),
 				func(_p: Vector3) -> Vector3: return wb.z, wall,
 				func(p: Vector3, _i: int, j: int) -> Array:
-					return [Vector2(clampf(Wear.dirt(p.dot(wb.x), p.y, -9.0, 9.0, E - 0.02, 99.0, [[0.0, E + 0.85, 0.33]], 0.09, 0.2) + 0.3 * exp(-((yr - p.y) / P - absf(p.z)) / 0.15), 0.0, 1.0), 0.12), Vector2(9.0, 9.0)])
+					return [Vector2(clampf(Wear.dirt(p.dot(wb.x), p.y, -9.0, 9.0, E - 0.02, 99.0, [[0.0, E + 0.85, 0.33]], 0.09, 0.2) + 0.3 * exp(-((yr - p.y) / P - absf(p.z)) / 0.15), 0.0, 1.0), 0.0), Vector2(9.0, 9.0)])
 		_tw(k, o, wb, 0.0, E + 0.08, DU - 0.1, 0.16, 0.05, wood)
 		for zq: float in [-0.75, 0.75]:
 			var yt := yr - 0.75 * P + 0.02
@@ -874,8 +826,7 @@ static func _tower(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	_lathe(k, "b_cmarble", [[2.0, F - 0.5, Color(MARBLE, 0.7)], [2.0, F + 0.18], [1.93, F + 0.26, null, true], [1.93, F + 0.32, null, true], [1.55, F + 0.42, null, true]], N, true)
 	# the shaft, plastered, tapering a little; a marble string course
 	_lathe(k, "", [[1.6, y0, wall], [1.5, G - 0.55]], N, true)
-	Wear.drum(k, "b_cshaft", rs, N, y0, G - 0.55, TOWER_WINS.map(func(w: Array) -> Array: return [w[0], F + float(w[1]), w[2]]), wall, 0.36, [F + 3.05, G - 1.1], 1.0,
-			func(t: float, y: float) -> float: return clampf(0.62 * exp(-(y - y0) / 0.7) + (0.42 * exp(-(F + 3.05 - y) / 0.5) if y < F + 3.05 else 0.0) + 0.16 + 0.12 * sin(t * TAU * 2.0 + 1.0) * sin(y * 1.7), 0.0, 1.0))
+	Wear.drum(k, "b_cshaft", rs, N, y0, G - 0.55, TOWER_WINS.map(func(w: Array) -> Array: return [w[0], F + float(w[1]), w[2]]), wall, 0.36, [F + 3.05, G - 1.1])
 	B12.tower_dress(k, F, G, rs, MARBLE)
 	var yc := F + 3.15
 	var rc: float = rs.call(yc)
@@ -884,8 +835,7 @@ static func _tower(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	var gf := G + 0.04
 	_lathe(k, "b_cmarble", [[1.47, G - 0.6, MARBLE], [1.7, G - 0.4], [2.0, G - 0.12], [2.22, G - 0.08, null, true], [2.22, gf, null, true], [1.3, gf]], N, true)
 	_lathe(k, "", [[1.42, G - 0.02, wall], [1.4, U]], N, true)
-	Wear.drum(k, "b_cshaft", func(y: float) -> float: return lerpf(1.42, 1.4, (y - G + 0.02) / (U - G + 0.02)), N, G - 0.02, U, [45.0, 135.0, 225.0, 315.0].map(func(d: float) -> Array: return [d, gf + 1.35, 0.36]), wall, 0.4, [], 0.8,
-			func(_t: float, y: float) -> float: return 0.2 + 0.35 * exp(-(y - G) / 0.35))
+	Wear.drum(k, "b_cshaft", func(y: float) -> float: return lerpf(1.42, 1.4, (y - G + 0.02) / (U - G + 0.02)), N, G - 0.02, U, [45.0, 135.0, 225.0, 315.0].map(func(d: float) -> Array: return [d, gf + 1.35, 0.36]), wall, 0.4, [], 0.8)
 	var g: SurfaceTool = k.st("gilt")
 	var rr := 2.1
 	var np := 18

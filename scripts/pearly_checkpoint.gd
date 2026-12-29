@@ -30,8 +30,9 @@
 # Flicker safety: stacked boxes are all different sizes (no two faces of one facing in one plane), the lettering stands
 # 2.6 cm proud of its board, pearls and rings are round; checked over every triangle by a scratch tool while built.
 # Collision: boxes for every pier, cornice, curb, railing, leaf, board, beam, podium and booth, cylinders for posts and
-# lanterns, the clouds' own convex puffs (cloud_houses.gd `_puff`), a thin box along each rope and belt.
-# Materials: cloud_houses.gd's marble, gilt, render, paint, glass and cloud; its own chrome, pearl, velvet, frosted
+# lanterns, the clouds' own convex puffs (`puffs_of`), a thin box along each rope and belt.
+# Clouds (Dec 28): sculpted, as the cloud houses' (cloud_houses.gd foot(), in the same file), the same on every setting.
+# Materials: cloud_houses.gd's marble, gilt, render, paint, glass and vapor; its own chrome, pearl, velvet, frosted
 # glass and globe shaders here.
 extends RefCounted
 
@@ -72,7 +73,7 @@ const BOARD := Color(0.07, 0.1, 0.17)
 const SKY := Color("#86baec")
 const WARM := Color(1.0, 0.84, 0.6)
 const COOL := Color(0.75, 0.88, 1.0)
-const CLOUDS := [Color("#ffffff"), Color("#fbfdff"), Color("#fff1f1"), Color("#e9ecff")]
+const CLOUD_LIGHT := [0, 0, 3, 2]   # (by look: which of cloud_houses.gd FOOT_LIGHT its clouds take)
 
 # bucket -> where its material comes from
 const CH_BUCKETS := ["marble", "gilt", "render", "paint", "glass"]
@@ -81,7 +82,6 @@ const OWN := ["pearl", "velvet", "globe", "globe_lit", "frost", "steel"]
 static var _built := {}
 static var _mats := {}
 static var _shaders := {}
-static var _size := Vector3.ZERO
 
 
 static func has(kind: String) -> bool:
@@ -92,13 +92,12 @@ static func looks(_kind := "") -> Array:
 	return LOOKS
 
 
-# The widest look's box (about 11.5 x 6.2 x 8 m).
+# The widest look's box, as it was first measured: maps and the palette go by it.
+const SIZE := Vector3(12.658652, 6.1965466, 9.2)
+
+
 static func size(_kind := "") -> Vector3:
-	if _size == Vector3.ZERO:
-		for look in LOOKS.size():
-			var s: Vector3 = _data(look)["size"]
-			_size = Vector3(maxf(_size.x, s.x), maxf(_size.y, s.y), maxf(_size.z, s.z))
-	return _size
+	return SIZE
 
 
 static func make(_kind := "pearly_gates", look := 0) -> Node3D:
@@ -118,6 +117,7 @@ static func make(_kind := "pearly_gates", look := 0) -> Node3D:
 		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gl.set_meta("no_grime", true)
 		root.add_child(gl)
+	CH.foot(root, "pearly_gates_%d" % look, material("cloud_%d" % look), CH.material("fluff_%d" % CLOUD_LIGHT[look]), false)
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -163,13 +163,13 @@ static func night_materials() -> Array:
 # Every material the checkpoint uses (fx_warmup.gd can compile them before a round).
 static func materials() -> Array:
 	var out := []
-	for b in CH_BUCKETS + OWN + ["cloud"]:
+	for b in CH_BUCKETS + OWN + ["cloud_0"]:
 		out.append(material(b))
 	return out
 
 
 static func material(bucket: String) -> Material:
-	if bucket in CH_BUCKETS or bucket == "cloud":
+	if bucket in CH_BUCKETS:
 		return CH.material(bucket)
 	if _mats.has(bucket):
 		return _mats[bucket]
@@ -177,6 +177,8 @@ static func material(bucket: String) -> Material:
 		return load("res://scripts/finish2_b19_built.gd").hall_mat(bucket)
 	var m: Material
 	match bucket:
+		"cloud_0", "cloud_1", "cloud_2", "cloud_3":
+			m = load("res://scripts/cumulus.gd").cloth("gates_" + bucket, 0.42, 0.6, CH.FOOT_LIGHT[CLOUD_LIGHT[int(bucket.right(1))]], 1.0)
 		"frost":
 			var g := StandardMaterial3D.new()
 			g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -227,18 +229,16 @@ static func _data(look: int) -> Dictionary:
 static func _pal(look: int) -> Dictionary:
 	match look:
 		1:
-			return {"stone": RENDER, "pave": MARBLE, "metal": GOLD, "pearl": PEARL, "rope": SKY, "cloud": CLOUDS[1], "lamp": COOL}
+			return {"stone": RENDER, "pave": MARBLE, "metal": GOLD, "pearl": PEARL, "rope": SKY, "lamp": COOL}
 		2:
-			return {"stone": ROSE, "pave": ROSE.lightened(0.3), "metal": ROSE_GOLD, "pearl": PEARL_ROSE, "rope": LAVENDER, "cloud": CLOUDS[2], "lamp": WARM}
+			return {"stone": ROSE, "pave": ROSE.lightened(0.3), "metal": ROSE_GOLD, "pearl": PEARL_ROSE, "rope": LAVENDER, "lamp": WARM}
 		3:
-			return {"stone": LAPIS, "pave": MARBLE.darkened(0.06), "metal": GOLD, "pearl": PEARL, "rope": CRIMSON, "cloud": CLOUDS[3], "lamp": WARM}
-	return {"stone": MARBLE, "pave": MARBLE.darkened(0.03), "metal": GOLD, "pearl": PEARL, "rope": CRIMSON, "cloud": CLOUDS[0], "lamp": WARM}
+			return {"stone": LAPIS, "pave": MARBLE.darkened(0.06), "metal": GOLD, "pearl": PEARL, "rope": CRIMSON, "lamp": WARM}
+	return {"stone": MARBLE, "pave": MARBLE.darkened(0.03), "metal": GOLD, "pearl": PEARL, "rope": CRIMSON, "lamp": WARM}
 
 
 static func _build(look: int) -> Dictionary:
 	var k: PG.Kit = PG.Kit.new() if look != 1 else load("res://scripts/finish2_b19_built.gd").WoodKit.new()
-	var cl := SurfaceTool.new()
-	cl.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var P := _pal(look)
 	P["look"] = look
 	P["globe"] = "globe_lit" if look == 3 else "globe"
@@ -265,7 +265,8 @@ static func _build(look: int) -> Dictionary:
 				_stanchion(k, P, p)
 			for j in 2:
 				_rope(k, P, posts[j], posts[j + 1])
-	_clouds(cl, k.shapes, P, look)
+	for p: Array in puffs_of(look):   # (what one stands on; the cloud itself is sculpted: make())
+		k.shapes.append([CH._puff_solid(p[0], p[1], p[2]), Transform3D()])
 	var mesh := ArrayMesh.new()
 	var names: Array = k.sts.keys()
 	names.sort()
@@ -283,16 +284,10 @@ static func _build(look: int) -> Dictionary:
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(b))
-	cl.index()
-	cl.commit(mesh)
-	mesh.surface_set_material(mesh.get_surface_count() - 1, material("cloud"))
-	var box := mesh.get_aabb()
-	var hx := maxf(absf(box.position.x), absf(box.end.x))
-	var hz := maxf(absf(box.position.z), absf(box.end.z))
 	var lights := [{"at": Vector3(0, 3.5, 1.7), "color": P["lamp"], "energy": 1.1 if look == 3 else 0.9, "range": 8.0, "sensor": look != 3}]
 	if look == 3:
 		lights.append({"at": Vector3(0, 3.2, -1.8), "color": WARM, "energy": 0.8, "range": 6.5, "sensor": false})
-	return {"mesh": mesh, "panes": panes, "shapes": k.shapes, "lights": lights, "size": Vector3(hx * 2.0, box.end.y, hz * 2.0)}
+	return {"mesh": mesh, "panes": panes, "shapes": k.shapes, "lights": lights}
 
 
 # ---------------------------------------------------------------- ground
@@ -306,28 +301,31 @@ static func _causeway(k, P: Dictionary) -> void:
 
 
 # Cloud banks round the feet of the piers, curbs and end posts (never on the causeway); look 2 heaps them higher and
-# lifts more round the cornices. Their own numbers (a fixed seed), the same on every screen.
-static func _clouds(cl: SurfaceTool, shapes: Array, P: Dictionary, look: int) -> void:
+# lifts more round the cornices. Their own numbers (a fixed seed), the same on every screen: [middle, half sizes,
+# exponent], as cloud_houses.gd puffs_of. They are what one bumps into and stands on; the cloud one sees is sculpted
+# over the same ones (tools/cloud_foot_bake.gd: run it again after any change here).
+static func puffs_of(look: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81307 + look * 7
-	var tint: Color = P["cloud"]
+	var out := []
 	var big := 1.3 if look == 2 else 1.0
 	var spots := [Vector3(3.0, 0.32, 0.78), Vector3(3.95, 0.28, 0.82), Vector3(4.85, 0.34, 0.62), Vector3(3.25, 0.32, -0.78),
 			Vector3(4.3, 0.3, -0.72), Vector3(5.4, 0.38, 0.0), Vector3(2.6, 0.26, -0.95)]
 	if look == 2:
 		spots.append_array([Vector3(2.75, 0.5, 0.0), Vector3(5.3, 0.9, 0.35), Vector3(3.6, 0.55, 1.15)])
 	for s: float in [-1.0, 1.0]:
-		var whole := [Vector3(s * 4.0, 0.2, 0.0), Vector3(2.4, 1.0, 1.6)]
 		for p: Vector3 in spots:
 			var r := Vector3(rng.randf_range(0.6, 0.8), rng.randf_range(0.42, 0.55), rng.randf_range(0.5, 0.65)) * big
 			if p.z < -0.5 and absf(p.x) < 2.8:
 				r.x = minf(r.x, 0.5)   # (behind the pier: clear of the open leaf)
-			CH._puff(cl, shapes, Vector3(s * p.x, p.y, p.z), r, 2.0, 8, 16, tint, whole, 0.06, rng.randf() * 9.0)
+			out.append([Vector3(s * p.x, p.y, p.z), r, 2.0])
+			rng.randf()   # (spent on something that is gone: the next puff's size comes after it)
 		if look == 2:   # round the cornice, outside, and wreathing the end post
 			var hi := [Vector3(s * 2.75, 3.72, 0.3), Vector3(s * 2.55, 3.65, -0.4), Vector3(s * 5.15, 1.95, 0.1)]
 			for p: Vector3 in hi:
-				var r := Vector3(rng.randf_range(0.45, 0.55), rng.randf_range(0.3, 0.36), rng.randf_range(0.42, 0.5))
-				CH._puff(cl, shapes, p, r, 2.0, 7, 14, tint, [p, r * 1.6], 0.05, rng.randf() * 9.0)
+				out.append([p, Vector3(rng.randf_range(0.45, 0.55), rng.randf_range(0.3, 0.36), rng.randf_range(0.42, 0.5)), 2.0])
+				rng.randf()
+	return out
 
 
 # ---------------------------------------------------------------- piers

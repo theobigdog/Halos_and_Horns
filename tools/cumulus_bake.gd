@@ -111,12 +111,12 @@ class Field:
 					q.x += h
 					i += 1
 
-	# The foot: everything below y 0 goes, with a round edge.
-	func cut_foot(k: float) -> void:
+	# The foot: everything below y `at` goes, with a round edge.
+	func cut_foot(k: float, at := 0.0) -> void:
 		for z in nz:
 			for y in ny:
 				var i := (z * ny + y) * nx
-				var e := -(o.y + y * h)
+				var e := at - (o.y + y * h)
 				for x in nx:
 					var cur := d[i]
 					var t := maxf(k - absf(cur - e), 0.0) / k

@@ -196,7 +196,7 @@ start_spots 23 27
 stay_put 25 50
 steam_build 51 12
 steam_peer 81 44 varies
-steps_and_clouds 10 11
+steps_and_clouds 22 11
 still.sh 6 66
 stood_still 14 13
 switches 69 1

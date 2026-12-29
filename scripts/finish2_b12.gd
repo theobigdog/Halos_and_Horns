@@ -771,9 +771,9 @@ static func straws(spec: Array) -> ArrayMesh:
 # (cloud_houses.gd builds them with playground.gd's Kit; these add to that kit: k.st(bucket), k.tri, k.cbox.)
 
 # bucket -> the shader's mode. b_cwall: limestone (COLOR.a 1 and 0.5 the paving of the villa's two roofs, 0.2 the cottage's chimney), b_cshaft: the
-# tower's ashlar under its coat of lime, b_ctile: glazed tiles (UV: across the tile -1..1, up it from its foot in courses), b_croom: a window's room.
-# b_crender: the villa's render, b_clime: the cottage's old lime plaster, b_cmarble: their marble (COLOR.a 1 in one piece, 0.85 a box in
-# blocks, 0.7 a round one in blocks). The three walls (b_cshaft, b_crender, b_clime) read UV: x how much dirt has gathered there, y how worn it is;
+# tower's ashlar under its coat of lime (whole and clean, as the cottage's plaster is), b_ctile: glazed tiles (UV: across the tile -1..1, up it from its foot in courses), b_croom: a window's room.
+# b_crender: the villa's render, b_clime: the cottage's lime plaster, b_cmarble: their marble (COLOR.a 1 in one piece, 0.85 a box in
+# blocks, 0.7 a round one in blocks). The three walls (b_cshaft, b_crender, b_clime) read UV.x: how much dirt would gather there (the villa's shows it, the other two only a soft shade);
 # b_crender also UV2: metres to the nearest joint, along the wall and up it (scripts/cloud_house_skin.gd lays all of that).
 const CLOUD_MODES := {"b_cwall": 0, "b_cshaft": 1, "b_ctile": 2, "b_croom": 3, "b_crender": 4, "b_clime": 5, "b_cmarble": 6}
 
@@ -824,6 +824,10 @@ vec3 soiled(vec3 c, float much, vec2 q) {
 	float b = vn(vec2(q.x * 8.0, q.y * 1.3)) * 0.5 + vn(q * 3.1 + 9.0) * 0.3 + vn(q * 21.0) * 0.2;
 	float a = smoothstep(0.12, 1.05, much * (0.45 + 1.1 * b) + (b - 0.5) * 0.12);
 	return mix(c, c * vec3(0.68, 0.645, 0.6), a);
+}
+// a wall that is kept clean: where dirt would gather (`much`) it only stands in a soft shade, no stain and no edge to it
+vec3 shaded(vec3 c, float much, vec2 q) {
+	return c * (1.0 - much * (0.75 + 0.5 * vn(q * 1.7 + 5.0)) * vec3(0.080, 0.078, 0.066));
 }
 void vertex() {
 	lp = VERTEX;
@@ -891,32 +895,19 @@ void fragment() {
 		float d = min(e.x, e.y) + wob * fine;
 		float gap = joint(d, 0.005, px);
 		float soft = smoothstep(0.03, 0.0, d);
-		float cloud = vn(g * 2.2) * 0.6 + vn(g * 7.0) * 0.4;
 		float grit = vn(g * 80.0) * 0.55 + vn(g * 190.0) * 0.45;
-		float tool = vn(vec2(g.x * 12.0 + g.y * 9.0, (g.y - g.x) * 120.0));       // (dressed on the slant with a broad chisel)
-		// the stones, where they show: a shade darker and warmer than the coat, no two alike
-		vec3 bare = col * vec3(0.88, 0.85, 0.795) * (0.84 + 0.24 * h) * (0.94 + 0.08 * cloud) * (1.0 + ((grit - 0.5) * 0.1 + (tool - 0.5) * 0.1) * fine);
-		bare = mix(bare, bare * vec3(1.0, 0.95, 0.86), smoothstep(0.7, 0.95, h21(vec2(idx + 31.0, row))));
-		bare *= 1.0 - 0.45 * gap - 0.1 * soft;
-		float hs = -0.007 * gap - 0.004 * soft + ((h - 0.5) * 0.002) + (grit * 0.0005 + tool * 0.0006) * fine;
-		// the coat of lime over them: thin, brushed on, the joints and the taller stones telling through it; gone in patches
+		float hs = -0.007 * gap - 0.004 * soft + (h - 0.5) * 0.002;
+		// the coat of lime over the stones: brushed on thin and kept up, whole everywhere, the joints and the taller stones telling through it
 		vec2 w = vec2(a * 6.2831853 * r, lp.y);
-		float left = UV.y + (vn(w * 1.6 + 4.0) - 0.5) * 0.95 + (vn(w * 4.7) - 0.5) * 0.42 + (vn(w * 15.0) - 0.5) * 0.17 + (vn(w * 47.0) - 0.5) * 0.07 * fine + (h - 0.5) * 0.16;
-		float ew = max(px * 3.0, 0.012);
-		float off = smoothstep(0.62 - ew, 0.62 + ew, left);
-		float thin = smoothstep(0.34, 0.62, left);                  // (worn thin toward a patch's edge: the stone's color comes through)
 		vec4 st = strokes(w, 0.5, 1.4);
 		float brush = vn(vec2(st.x * 6.0 + st.z * 40.0, st.y * 170.0));
-		vec3 coat = col * (0.965 + 0.05 * vn(w * 0.8) + 0.035 * (st.z - 0.5)) * (1.0 + ((brush - 0.5) * 0.05 + (grit - 0.5) * 0.05) * fine);
-		coat *= 1.0 - (0.085 * gap + 0.035 * soft) * (1.0 - 0.5 * h);
-		coat = mix(coat, coat * vec3(0.93, 0.895, 0.835), thin * 0.75);
-		float crk = st_crack(w, 1.9, 0.3, 0.0016) * min(1.0, 0.0022 / max(px, 0.0001));
-		coat *= 1.0 - 0.4 * crk;
-		float lip = smoothstep(0.62, 0.68, left) * (1.0 - smoothstep(0.68, 0.8, left));
-		col = mix(coat, bare * (1.0 - 0.2 * lip), off);
-		col = soiled(col, UV.x * 0.75, w);
-		height = mix(hs * 0.3 + (brush * 0.0004 + grit * 0.0003) * fine - 0.001 * crk + 0.006 * (1.0 - 0.5 * thin), hs, off);
-		swell = (vn(w * 1.4 + 7.0) * 0.011 + dot(st.xy, vec2(h21(vec2(st.z, 1.0)), h21(vec2(st.z, 2.0))) - 0.5) * 0.02) * (1.0 - off);
+		col *= (0.965 + 0.05 * vn(w * 0.8) + 0.035 * (st.z - 0.5)) * (1.0 + ((brush - 0.5) * 0.06 + (grit - 0.5) * 0.05) * fine);
+		col *= 1.0 - (0.085 * gap + 0.035 * soft) * (1.0 - 0.5 * h);
+		float crk = st_crack(w, 1.9, 0.3, 0.0012) * min(1.0, 0.0018 / max(px, 0.0001));
+		col *= 1.0 - 0.13 * crk;
+		col = shaded(col, UV.x, w);
+		height = hs * 0.3 + (brush * 0.0005 + grit * 0.0003) * fine - 0.0006 * crk;
+		swell = vn(w * 1.4 + 7.0) * 0.011 + dot(st.xy, vec2(h21(vec2(st.z, 1.0)), h21(vec2(st.z, 2.0))) - 0.5) * 0.02;
 		rough = 0.9;
 	} else if (mode == 2) {
 		// glaze: thick and deep where it ran down to the foot, thin and pale up by the head and at the sides
@@ -964,8 +955,8 @@ void fragment() {
 		rough = 0.93;
 		spec = 0.3;
 	} else if (mode == 5) {
-		// old lime plaster, laid on by hand between the timbers: every stroke of the trowel a facet of its own, its limewash many coats thick,
-		// hairline cracks, the sandy ground coming through where weather and shoulders have rubbed it
+		// lime plaster, laid on by hand between the timbers: every stroke of the trowel a facet of its own, its limewash many coats thick and
+		// kept fresh, a hairline crack here and there
 		bool front = abs(n0.z) > abs(n0.x);
 		vec2 w = vec2(front ? lp.x : lp.z, lp.y) + floor(n0.xz * 2.0 + 0.5) * 9.3;
 		vec4 st = strokes(w, 0.36, 2.6);
@@ -973,20 +964,14 @@ void fragment() {
 		float drag = vn(vec2(st.x * 3.5 + st.z * 70.0, st.y * 120.0)) * 0.6 + vn(vec2(st.x * 9.0 + st.z * 30.0, st.y * 330.0)) * 0.4;
 		float ridge = smoothstep(0.1, 0.02, st.w) * (0.35 + 0.65 * vn(w * 11.0));     // (what squeezed out from under the trowel's edge)
 		float sand = vn(w * 170.0) * 0.6 + vn(w * 380.0) * 0.4;
-		float hair = smoothstep(0.8, 0.9, vn(vec2(st.x * 40.0, st.y * 7.0 + st.z * 50.0))) * smoothstep(0.55, 0.75, vn(w * 19.0));  // (chopped hair and straw in it)
 		float tone = vn(w * 0.7 + 2.0) * 0.5 + vn(w * 2.3) * 0.32 + vn(w * 7.0) * 0.18;
-		col *= 0.9 + 0.14 * tone + 0.055 * (st.z - 0.5);
-		col = mix(col, col * vec3(1.0, 0.95, 0.85), smoothstep(0.42, 0.72, vn(w * 1.1 + 17.0)));       // (one coat yellower than the next)
-		float worn = UV.y + (vn(w * 2.1 + 8.0) - 0.5) * 0.9 + (vn(w * 6.3) - 0.5) * 0.45 + (vn(w * 23.0) - 0.5) * 0.2;
-		float off = smoothstep(0.6 - max(px * 4.0, 0.03), 0.6 + max(px * 4.0, 0.03), worn);
-		vec3 ground = col * vec3(0.87, 0.79, 0.67) * (0.93 + 0.14 * sand * fine + 0.07 * (1.0 - fine));
-		col *= 1.0 + ((drag - 0.5) * 0.09 + ridge * 0.05) * seen + (sand - 0.5) * 0.05 * fine;
-		col = mix(col, ground, off * 0.85);
-		col *= 1.0 - 0.14 * hair * fine;
-		float crk = max(st_crack(w, 1.35, 0.34, 0.0018), st_crack(w + 5.0, 3.4, 0.2, 0.0011) * 0.7) * min(1.0, 0.003 / max(px, 0.0001));
-		col = soiled(col, UV.x, w);
-		col *= 1.0 - 0.5 * crk;
-		height = drag * 0.0011 * seen + ridge * 0.0016 * seen + sand * 0.0005 * fine - 0.0014 * crk + (1.0 - off) * 0.0016;
+		col *= 0.93 + 0.09 * tone + 0.06 * (st.z - 0.5);
+		col = mix(col, col * vec3(1.0, 0.985, 0.955), smoothstep(0.42, 0.72, vn(w * 1.1 + 17.0)));     // (one coat a little creamier than the next)
+		col *= 1.0 + ((drag - 0.5) * 0.10 + ridge * 0.05) * seen + (sand - 0.5) * 0.05 * fine;
+		float crk = max(st_crack(w, 1.35, 0.34, 0.0013), st_crack(w + 5.0, 3.4, 0.2, 0.0009) * 0.6) * min(1.0, 0.0022 / max(px, 0.0001));
+		col *= 1.0 - 0.15 * crk;
+		col = shaded(col, UV.x, w);
+		height = drag * 0.0012 * seen + ridge * 0.0018 * seen + sand * 0.0005 * fine - 0.0007 * crk;
 		swell = vn(w * 1.7 + 5.0) * 0.022 + vn(w * 4.6) * 0.005 + dot(st.xy, vec2(h21(vec2(st.z, 1.0)), h21(vec2(st.z, 2.0))) - 0.5) * 0.05;
 		rough = 0.95;
 		spec = 0.25;
