@@ -628,6 +628,7 @@ func _rows() -> void:
 		m["pos"] = pos
 		m.erase("room")
 		m.erase("room_at")
+		m.erase("room_held_until")   # (nor what the word a moment ago, after 0.2 s of silence, is still good for)
 		var from: Vector3 = pos
 		var s := 5.2
 		for i in 90:
