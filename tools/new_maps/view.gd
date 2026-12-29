@@ -16,7 +16,7 @@
 # millimeter apart, and prints how much of the picture jumps from one to the next: under 0.05 % means nobody will ever see it flicker. Two faces that
 # fight show 0.3 % to 60 %. <out>_spots.txt has the numbers, <out>_spots.png is a sheet: for each place the picture and, beside it, what jumped (look at
 # it: fine tiles far off jump a little by themselves). --least=N leaves out places under N cm2.
-# --move=eye>target@field of view>>eye>target@field of view --of=bone_spine,light_string: the eye glides from the one place to the other in --steps=120, and
+# --move=eye>target@field of view>>eye>target@field of view --of=bone_spine,light_string (or a mesh: res://....res): the eye glides from the one place to the other in --steps=120, and
 # at every step the pieces named are drawn as they are, whole (their plainer versions from far off left out) and not at all, everything else standing still.
 # It counts the steps where a plainer version comes or goes and how much of the piece changes with it (jumps), and the white blobs that
 # are there only because the pieces are (puffs: broken pixels that glow; for thin pieces, a pale solid one counts itself). <out>_move.txt has the numbers, <out>_move.png the worst steps;
@@ -444,6 +444,8 @@ func _move(world: Node, graphics: Node) -> void:
 
 # The meshes a kind of piece is drawn with.
 func _meshes(kind: String) -> Array:
+	if kind.begins_with("res://"):
+		return [load(kind)]
 	var out := []
 	var n: Node = load("res://scripts/hollow_buildings.gd").make(kind)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
