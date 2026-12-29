@@ -15,7 +15,7 @@ const SKILLS := {
 	"cherub": {"team": "angel", "label": "Alarm Cherub", "cooldown": 10.0,
 		"desc": "Throw a cherub that stays for 9 seconds. It hovers there tooting its little horn; if a demon comes close it blasts the horn and shows its detection bubble. Hit it with a blessing to send it flying off to check further away."},
 	"vacuum": {"team": "angel", "label": "Vacuum Orb", "cooldown": 8.0,
-		"desc": "Throw into a pile of props: a vortex that sucks for 2.5 seconds, dragging props in and yanking any hidden demon back to its middle again and again, draining Hatred. Caught demons can't use skills until 2 seconds after it ends."},
+		"desc": "Throw into a pile of props: a vortex that sucks for 2.5 seconds, dragging props and any hidden demon to its middle, draining Hatred. Caught demons can't use skills until 2 seconds after it ends."},
 	"leap": {"team": "angel", "label": "Leap of Faith", "cooldown": 3.0,
 		"desc": "Having it picked makes all your jumps MUCH higher, and you steer hard in the air. Press its key while you're in the air to Cloud Stomp: slam straight down wherever you are and hurt every demon around where you land (most in the middle), shove them outward and lock their skills for a second. The higher the top of your jump was, the harder it hits, the wider it reaches and the louder it lands; from less than 3 m it does nothing."},
 	"scripture": {"team": "angel", "label": "Holy Scripture", "cooldown": 7.0,   # (nerfed Nov 25: was 5)

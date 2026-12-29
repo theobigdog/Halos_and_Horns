@@ -1,7 +1,7 @@
 # The Tutorial's clip for the Vacuum Orb (Dec 24). About 5.6 seconds:
 #   1. Props all over the garden, one of them a demon with plenty of Hatred.
-#   2. The angel throws the orb into the middle: everything slides toward the vortex, and the demon is yanked in, again
-#      and again, its Hatred going with every yank.
+#   2. The angel throws the orb into the middle: everything slides toward the vortex, and the demon is dragged in with it,
+#      its Hatred going bit by bit.
 #   3. One heap, the demon in the middle of it, and the angel comes to have a look.
 # The vortex, its reach, its pull and what it drains are the game's own. Who is caught is the clip's (as the host does it:
 # main.gd _vacuum_pulse), and so is the props' slide: vortex.gd moves only the round's own props (the group "prop"), so
@@ -14,7 +14,6 @@ const DEMON_AT := Vector3(4.1, 0.0, 1.0)     # the barrel that is a demon
 const PROPS := [["crate", Vector3(-2.3, 0, -1.7), 0.3], ["bench", Vector3(0.0, 0, -3.0), 0.15], ["pumpkin", Vector3(-1.7, 0, 1.8), 0.9],
 		["crate", Vector3(3.6, 0, -2.3), -0.25], ["pot", Vector3(1.9, 0, 2.6), 0.0], ["hay", Vector3(2.0, 0, -1.7), 0.5]]
 const PRESS := 0.85
-const YANK := 0.3                            # seconds a yank takes (main.gd _set_bot_down)
 const HATRED := 100.0                        # a full bar (player.gd HATRED_MAX)
 
 var angel: Node3D
@@ -23,7 +22,8 @@ var _bar := {}
 var _vortex: Vortex
 var _center := Vector3.ZERO
 var _pulls := []                             # [prop, where it stood from the middle, when it is let go]
-var _yanks := 0
+var _pulses := 0
+var _caught := false                         # the demon, by the last pulse
 
 
 func _set_up() -> void:
@@ -35,7 +35,8 @@ func _set_up() -> void:
 func _play() -> Array:
 	_vortex = null
 	_pulls = []
-	_yanks = 0
+	_pulses = 0
+	_caught = false
 	for p in PROPS:
 		prop(p[0], p[1], p[2])
 	_barrel = prop("barrel", DEMON_AT)
@@ -65,26 +66,25 @@ func _open(at: Vector3) -> void:
 	shot(Vector3(-0.8, 5.7, 8.8), Vector3(-0.8, 0.45, 0.0), 37.0, 2.4)
 
 
-# One of its yanks, as the host gives them (main.gd _vacuum_pulse).
-func _yank(n: int) -> void:
+# One of its pulses, as the host gives them (main.gd _vacuum_pulse): is the demon caught? (The dragging is even: _tick, as player.gd _drag.)
+func _pulse(n: int) -> void:
 	var secs := n * Skills.VACUUM_PULSE
-	var caught := _barrel.position.distance_to(_center) <= Vortex.radius_at(secs)
-	_vortex.set_caught(caught)
-	if not caught:
+	_caught = _barrel.position.distance_to(_center) <= Vortex.radius_at(secs)
+	_vortex.set_caught(_caught)
+	if not _caught:
 		return
-	var a := float(n * 3) * 2.4
-	var to := _barrel.position.lerp(_center, Skills.vacuum_pull(Vortex.power_at(secs))) + Vector3(cos(a), 0.0, sin(a)) * 0.3
-	shove(_barrel, Vector3(to.x, 0.0, to.z), YANK)
 	_bar["value"] = maxf(_bar["value"] - (Skills.VACUUM_HATRED_DRAIN if n == 0 else Skills.VACUUM_PULSE_DRAIN) * GameRules.f("vacuum_drain") / HATRED, 0.0)
 
 
-func _tick(_delta: float) -> void:
+func _tick(delta: float) -> void:
 	if _vortex == null or not is_instance_valid(_vortex):
 		return
 	var age := _vortex._age
-	while _yanks * Skills.VACUUM_PULSE < Skills.vacuum_time() - 0.05 and age >= _yanks * Skills.VACUUM_PULSE:
-		_yank(_yanks)
-		_yanks += 1
+	while _pulses * Skills.VACUUM_PULSE < Skills.vacuum_time() - 0.05 and age >= _pulses * Skills.VACUUM_PULSE:
+		_pulse(_pulses)
+		_pulses += 1
+	if _caught:
+		_barrel.position += Vortex.drag_at(get_tree(), w(_barrel.position)) * delta
 	if _pulls.is_empty():
 		return
 	for p in _pulls:
