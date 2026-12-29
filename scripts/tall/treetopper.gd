@@ -844,7 +844,7 @@ void fragment() {
 	float glit = step(0.72, hv(floor(vec2(u * len * 320.0, v * 14.0)) + seed * 91.0));
 	gold = max(gold * (0.55 + 0.45 * glit), (kind > 1.5 && kind < 2.5 ? 1.0 : 0.0) * step(0.993, hv(floor(vec2(u * len * 200.0, v * 10.0)) + seed * 17.0)));
 	col = mix(col, gold_col * (0.85 + 0.4 * glit), gold * 0.9);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.85, 0.3, gold);
 	METALLIC = gold * 0.55;
 	SPECULAR = 0.3;
@@ -1195,11 +1195,11 @@ void fragment() {
 		spec = 0.55;
 		if (!FRONT_FACING) { c *= 0.7; }
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
-	EMISSION = pow(emit, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 	BACKLIGHT = pow(back, vec3(2.2));
 	RIM = 0.15;
 	RIM_TINT = 0.5;

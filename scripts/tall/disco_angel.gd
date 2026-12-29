@@ -1308,7 +1308,7 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = spec;
 	if (skin) {
-		BACKLIGHT = pow(skin_col * vec3(0.6, 0.36, 0.28) * 0.22, vec3(2.2));
+		BACKLIGHT = pow(max(skin_col * vec3(0.6, 0.36, 0.28) * 0.22, vec3(0.0)), vec3(2.2));
 		RIM = 0.22;
 		RIM_TINT = 0.5;
 	}

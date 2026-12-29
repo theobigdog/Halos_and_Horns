@@ -659,7 +659,7 @@ const STAINED_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALBEDO = c * 0.55;
 	EMISSION = c * 0.6;
 	ROUGHNESS = 0.18;

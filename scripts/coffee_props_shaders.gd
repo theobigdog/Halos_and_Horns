@@ -50,7 +50,7 @@ void vertex() {
 void fragment() {
 	float n = fb(vec3(UV * 1.5 + sd * 31.0, age * 1.4 + sd * 9.0));
 	float a = 1.0 - smoothstep(0.15, 0.95, length(UV) + (n - 0.45) * 0.8);
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 1.0;
 	ALPHA = COLOR.a * a * smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age));
 }
@@ -162,7 +162,7 @@ void fragment() {
 	crema = mix(crema, vec3(0.5, 0.27, 0.12), smoothstep(0.82, 1.0, r) * 0.7);
 	vec3 foam = vec3(0.985, 0.955, 0.9) * (0.96 + 0.06 * bub);
 	vec3 col = mix(crema, foam, white);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.36, 0.6, white);
 	SPECULAR = 0.45;
 }
@@ -306,8 +306,8 @@ void vertex() {
 void fragment() {
 	vec3 col = COLOR.rgb * (0.95 + 0.08 * n3(lp * 40.0));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = pow(col, vec3(2.2));
-	EMISSION = pow(col, vec3(2.2)) * glow * (0.35 + fres);   // (rubber with the light through it)
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	EMISSION = pow(max(col, vec3(0.0)), vec3(2.2)) * glow * (0.35 + fres);   // (rubber with the light through it)
 	ROUGHNESS = mix(0.75, 0.16, COLOR.a);
 	SPECULAR = 0.5;
 }
@@ -326,7 +326,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz);
 	float line = smoothstep(0.075, 0.0, abs(h0 - 0.52));
 	vec3 col = COLOR.rgb * (0.80 + 0.35 * h0) + vec3(0.55, 0.75, 0.78) * line * 0.22;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 """
@@ -341,7 +341,7 @@ render_mode diffuse_burley;
 void fragment() {
 	float x = fract(TIME * 0.55 + UV2.y);
 	float on = smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.42, 0.52, x));
-	vec3 col = pow(COLOR.rgb, vec3(2.2));
+	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALBEDO = col * 0.6;
 	EMISSION = col * mix(0.16, 1.7, on);
 	ROUGHNESS = 0.2;

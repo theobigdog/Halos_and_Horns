@@ -841,7 +841,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
 void fragment() {
 	vec2 e = clamp(min(UV, 1.0 - UV) * vec2(6.0, 3.0), 0.0, 1.0);
 	float a = smoothstep(0.0, 1.0, e.x) * smoothstep(0.0, 1.0, e.y);
-	ALBEDO = pow(COLOR.rgb * 0.55, vec3(2.2));
+	ALBEDO = pow(max(COLOR.rgb * 0.55, vec3(0.0)), vec3(2.2));
 	ALPHA = a * COLOR.a;
 }
 """

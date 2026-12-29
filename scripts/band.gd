@@ -210,7 +210,7 @@ void vertex() {
 	glow = 0.6 + 0.8 * pulse + 2.4 * on_step;
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALBEDO = c * 0.3;
 	ROUGHNESS = 0.35;
 	EMISSION = c * glow;

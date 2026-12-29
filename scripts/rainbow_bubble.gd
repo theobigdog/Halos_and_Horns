@@ -228,7 +228,7 @@ void fragment() {
 		c = mix(c, vec3(1.0), hi);
 		a = max(a, hi);
 	}
-	ALBEDO = pow(c, vec3(2.2)) * 1.2;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 1.2;
 	ALPHA = clamp(a, 0.0, 1.0);
 }
 """
@@ -285,7 +285,7 @@ void fragment() {
 		c = mix(keeper(h), vec3(1.0), 0.32);
 		a = (1.0 - smoothstep(0.35, 0.95, r)) * (0.32 + 0.14 * sin(h * 12.566));
 	}
-	ALBEDO = pow(c, vec3(2.2)) * col.rgb * boost;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * col.rgb * boost;
 	ALPHA = clamp(a * col.a * fade, 0.0, 1.0);
 }
 """

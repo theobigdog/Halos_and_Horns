@@ -347,7 +347,7 @@ void fragment() {
 		vec3 swim = (vec3(n3(lp * 1.7 + 3.0), n3(lp * 1.9 + 11.0), n3(lp * 1.5 + 23.0)) - 0.5) * (0.5 - 0.3 * al) + (h3(vec3(floor(own * 50.0), 1.0, 2.0)) - 0.5) * 0.16;
 		float rm = room(normalize(rv + swim + vec3(0.0, br * 0.9 * (1.0 - al), 0.0)), mix(0.3, 0.03, al) + 0.08 * mot);
 		rm = mix(rm, max(rm, 0.7), 0.6 * (1.0 - al)) * (1.0 + 0.1 * (1.0 - al));
-		col = pow(col, vec3(2.2)) * rm * (0.98 + 0.4 * br * (1.0 - al));
+		col = pow(max(col, vec3(0.0)), vec3(2.2)) * rm * (0.98 + 0.4 * br * (1.0 - al));
 		col = mix(col, vec3(0.86, 0.93, 1.0), fres * 0.3);
 		col = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(0.4545));
 		metal = 0.1 + 0.15 * al;
@@ -423,7 +423,7 @@ void fragment() {
 	vec3 col = mix(vec3(0.62, 0.78, 0.86), refl, 0.35 + 0.65 * fres);
 	col = mix(col, vec3(0.83, 0.89, 0.93), etch);
 	col = mix(col, vec3(0.42, 0.7, 0.68), edge);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.06, 0.55, etch);
 	SPECULAR = mix(0.65, 0.3, etch);
 	ALPHA = clamp(mix(0.15 + 0.5 * fres, 0.74, etch) + 0.6 * edge, 0.0, 0.92);

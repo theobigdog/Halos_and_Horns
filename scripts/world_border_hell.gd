@@ -281,7 +281,7 @@ void fragment() {
 		float dome = smoothstep(0.35, 0.75, d);
 		col = mix(base * 0.1, base * 0.5, dome);
 		float breathe = 0.85 + 0.15 * sin(TIME * 0.9 + dot(MODEL_MATRIX[3].xyz, vec3(3.1, 1.7, 2.3)));
-		emit += pow(base, vec3(2.2)) * (0.25 + 0.6 * dome) * breathe;
+		emit += pow(max(base, vec3(0.0)), vec3(2.2)) * (0.25 + 0.6 * dome) * breathe;
 		hgt = dome * 0.0008;
 		rough = 0.16;
 		spec = 0.75;

@@ -377,12 +377,12 @@ void fragment() {
 		nb = NORMAL;
 	}
 	NORMAL = nb;
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = r;
 	SPECULAR = 0.26;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	float st = clamp(h / mix(0.0006, 0.0024, vcol.g), 0.0, 1.0);
-	ALBEDO += pow(sheen_col, vec3(2.2)) * fres * 0.16 * (1.0 - wh) * mix(0.15, 1.6, st * st);
+	ALBEDO += pow(max(sheen_col, vec3(0.0)), vec3(2.2)) * fres * 0.16 * (1.0 - wh) * mix(0.15, 1.6, st * st);
 }
 """
 
@@ -604,7 +604,7 @@ void fragment() {
 		col = mix(col, c_core, smoothstep(0.75, 1.0, temp) * 0.7);
 		float a = smoothstep(0.03, 0.55, dens);
 		float breath = 0.9 + 0.2 * (n3(vec3(t * 0.7, seed * 3.1, 8.0)) - 0.5);
-		em = pow(col, vec3(2.2)) * a * (0.3 + 0.7 * smoothstep(0.02, 0.5, temp)) * glow * gc.g * breath * 1.2;
+		em = pow(max(col, vec3(0.0)), vec3(2.2)) * a * (0.3 + 0.7 * smoothstep(0.02, 0.5, temp)) * glow * gc.g * breath * 1.2;
 		cover = a * mix(0.08, 0.5, temp) * gc.g;
 	} else {
 		float rise = t * 0.5;
@@ -824,12 +824,12 @@ void fragment() {
 		float fire = clamp((1.0 - smoothstep(0.3, 1.0, abs(x) / max(wdt, 0.001))) * 1.3 - (1.0 - n) * 0.7 * f, 0.0, 1.0);
 		vec3 glow = mix(glow_col, core_col, fire * 0.8) * (0.55 + 0.9 * fire);
 		glow = mix(tip_col * 0.8, glow, smoothstep(0.0, 0.5, 0.35 + fire));
-		ALBEDO = pow(mix(iron, glass_col * 0.4, win), vec3(2.2));
+		ALBEDO = pow(max(mix(iron, glass_col * 0.4, win), vec3(0.0)), vec3(2.2));
 		EMISSION = pow(glow, vec3(2.2)) * win * flick * 2.0;
 		METALLIC = mix(0.75, 0.0, win);
 		ROUGHNESS = mix(0.42, 0.12, win);
 	} else {
-		ALBEDO = pow(iron, vec3(2.2));
+		ALBEDO = pow(max(iron, vec3(0.0)), vec3(2.2));
 		METALLIC = 0.75;
 		ROUGHNESS = 0.38 + 0.22 * wear;
 		// the panes' teal light catching the iron round them
@@ -962,7 +962,7 @@ void fragment() {
 	float groove = (1.0 - smoothstep(0.045, 0.1 + px, d)) * keep;
 	float pulse = 0.85 + 0.3 * n3(vec3(TIME * 0.8, id.x * 0.7, hside));
 	base *= 1.0 - 0.45 * groove * smoothstep(0.3, 0.6, face);
-	ALBEDO = pow(mix(base, rune_col, rune * 0.5), vec3(2.2));
+	ALBEDO = pow(max(mix(base, rune_col, rune * 0.5), vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.32 + 0.12 * grain;
 	SPECULAR = 0.55;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);

@@ -485,7 +485,7 @@ void fragment() {
 	SPECULAR = 0.4;
 #if TAIL
 	float own = 1.0 - step(0.97, min(vc.r, min(vc.g, vc.b)));
-	ALBEDO = mix(ALBEDO, pow(vc, vec3(2.2)), own);
+	ALBEDO = mix(ALBEDO, pow(max(vc, vec3(0.0)), vec3(2.2)), own);
 	back *= 1.0 - own;
 	ROUGHNESS = 0.42;
 #endif

@@ -317,7 +317,7 @@ void fragment() {
 	vec3 col = mix(light, deep, 0.55 + 0.4 * smoothstep(0.0, radius, radius - r));
 	col = mix(col, light, ring * 0.3);
 	col = mix(col, foam, clamp(churn * 0.85 + lap * 0.4, 0.0, 1.0));
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = col;
 	ALPHA = clamp(0.62 + 0.3 * churn + 0.1 * ring, 0.0, 0.95);
 	ROUGHNESS = 0.04 + churn * 0.4;
@@ -355,7 +355,7 @@ void fragment() {
 	col = mix(col, foam, clamp(white, 0.0, 1.0));
 	float a = mix(0.04, 0.78, stream) * hold + white * 0.25;
 	a *= 1.0 - smoothstep(0.96, 1.0, uv.y) * 0.5;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(a, 0.0, 0.92);
 	ROUGHNESS = 0.06 + white * 0.4;
 	SPECULAR = 0.65;

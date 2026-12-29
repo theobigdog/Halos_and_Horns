@@ -809,7 +809,7 @@ void fragment() {
 	float billow = n3(vec3(pv.x * 6.0 - t, across * 5.0 + panel * 2.0, t * 0.5)) * 0.65 + n3(vec3(pv.x * 15.0 - t * 2.0, across * 12.0, 3.0)) * 0.35;
 	float smoke = smoothstep(0.6, 0.95, pv.x + 0.18 * (billow - 0.5));
 	c = mix(c, vec3(0.42, 0.4, 0.4) * (0.7 + 0.5 * billow), smoke * 0.85);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.6, 0.95, smoke);
 	SPECULAR = mix(0.35, 0.1, smoke);
 	BACKLIGHT = pow(thinc, vec3(2.2)) * thin * 0.4 * (1.0 - smoke);
@@ -842,7 +842,7 @@ void fragment() {
 		c = vec3(0.1, 0.085, 0.08) * (0.7 + 0.6 * n3(lp * 60.0));
 		rough = 0.6;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.4;
 }

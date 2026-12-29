@@ -816,7 +816,7 @@ void fragment() {
 		rings = mix(rings, 0.5, smoothstep(0.4, 1.0, fwidth(t * 70.0 / 6.2832)));
 		c *= 0.92 + 0.1 * rings * (1.0 - smoothstep(0.2, 0.6, t));
 		c = mix(c, hi_col * 0.7, fres * 0.3);
-		ALBEDO = pow(c, vec3(2.2));
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 		ROUGHNESS = 0.14;
 		SPECULAR = 0.7;
 		CLEARCOAT = 0.6;
@@ -1053,7 +1053,7 @@ void fragment() {
 	cind *= 0.5 + 0.5 * sin(TIME * (1.5 + 2.0 * h3(cell + 7.0)) + h3(cell + 3.0) * 6.2832);
 	float hot = line * flick * 2.2 + cind * 1.3;
 	hot *= smoothstep(0.02, 0.1, thin);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.5 + 0.25 * wr, 0.9, charred);
 	SPECULAR = 0.4 * (1.0 - charred);
 	EMISSION = pow(ember_col, vec3(2.2)) * hot;
@@ -1106,7 +1106,7 @@ void fragment() {
 	a *= 0.3 + 0.7 * puff;
 	a = clamp(a * 0.6, 0.0, 1.0);
 	vec3 col = mix(ember_col * 1.2, smoke_col, smoothstep(0.0, 0.22, va));
-	ALBEDO = pow(col, vec3(2.2)) * a;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * a;
 	ALPHA = a;
 }
 """

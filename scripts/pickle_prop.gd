@@ -214,7 +214,7 @@ vec3 bump(vec3 nn, vec3 v, float h) {
 	return normalize(abs(det) * nn - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
 }
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
-vec3 ink(vec3 c) { return pow(c, vec3(2.2)); }   // (written as seen on screen)
+vec3 ink(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }   // (written as seen on screen)
 // the normal nn tilted by the slope g of a height drawn over q (meters round and along)
 vec3 tip(vec3 nn, vec3 p, vec2 q, vec2 g) {
 	vec3 px = dFdx(p); vec3 py = dFdy(p);

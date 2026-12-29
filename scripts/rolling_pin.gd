@@ -331,7 +331,7 @@ void fragment() {
 		float dash = (1.0 - smoothstep(0.025, 0.05, k * r)) * smoothstep(0.7, 0.74, r) * (1.0 - smoothstep(0.86, 0.9, r));
 		a = max(max(edge, dash), fill);
 		c = mix(vec3(1.0, 0.98, 0.94), vec3(0.97, 0.34, 0.58), max(edge, dash));
-		c = pow(c, vec3(2.2));
+		c = pow(max(c, vec3(0.0)), vec3(2.2));
 		a *= 1.0 - smoothstep(0.94, 1.0, r);
 	} else {
 		// a dusting of flour lying on a surface: a soft powdery patch with a ragged edge (`spin` picks its shape),

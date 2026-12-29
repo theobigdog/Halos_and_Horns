@@ -921,7 +921,7 @@ void fragment() {
 		float puff = smoothstep(0.25, 0.8, c0);
 		vec3 col = mix(warm, hot, puff);
 		col = mix(col, crust, smoothstep(0.75, 1.05, across) * 0.5);
-		col = pow(col, vec3(2.2));
+		col = pow(max(col, vec3(0.0)), vec3(2.2));
 		ALBEDO = col;
 		EMISSION = col * glow;
 		ROUGHNESS = 1.0;

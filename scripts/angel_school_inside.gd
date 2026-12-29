@@ -1586,7 +1586,7 @@ void fragment() {
 		METALLIC = 0.8;
 		ROUGHNESS = 0.32;
 		SPECULAR = 0.6;
-		EMISSION = pow(COLOR.rgb, vec3(2.2)) * 0.1;
+		EMISSION = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * 0.1;
 	} else {
 		ROUGHNESS = 0.7;
 		SPECULAR = 0.3;
@@ -1608,7 +1608,7 @@ void fragment() {
 	if (ink) {
 		vec3 board = vec3(0.955, 0.96, 0.965);
 		vec3 c = mix(board, t.rgb, t.a * 0.96);
-		ALBEDO = pow(c, vec3(2.2));
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 		ROUGHNESS = mix(0.14, 0.35, t.a);
 		SPECULAR = 0.55;
 	} else {

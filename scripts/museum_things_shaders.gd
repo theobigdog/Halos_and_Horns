@@ -144,7 +144,7 @@ void fragment() {
 	vec2 d = UV2 - abs(UV);
 	float cut = 1.0 - smoothstep(0.003, 0.008 + fwidth(UV.x + UV.y), min(d.x, d.y));
 	float lit = clamp(streak + cut, 0.0, 1.0);
-	ALBEDO = pow(mix(COLOR.rgb, vec3(0.93, 0.98, 0.97), lit), vec3(2.2));
+	ALBEDO = pow(max(mix(COLOR.rgb, vec3(0.93, 0.98, 0.97), lit), vec3(0.0)), vec3(2.2));
 	EMISSION = vec3(0.5, 0.62, 0.66) * (0.05 * streak + 0.12 * cut + 0.08 * fres);
 	ALPHA = clamp(0.055 + 0.1 * streak + 0.34 * cut + 0.3 * fres, 0.0, 0.6);
 	ROUGHNESS = 0.12;

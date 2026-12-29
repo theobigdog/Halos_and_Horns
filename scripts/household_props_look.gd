@@ -312,7 +312,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_disabled;
 void fragment() {
 	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 1.0;
 	// (COLOR.a under a half: a cloud, dense in its middle; over: a bubble, only its rim and a glint)
 	if (COLOR.a < 0.5) {

@@ -1066,7 +1066,7 @@ float lumps(vec3 d) {   // 0..1 over the billow's directions: big lumps, smaller
 void vertex() {
 	cw = MODEL_MATRIX[3].xyz;
 	rad = length(MODEL_MATRIX[0].xyz);
-	tint = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
+	tint = vec4(pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)), COLOR.a);
 	q = VERTEX.xy * 2.0;
 	vec3 to = CAMERA_POSITION_WORLD - cw;
 	to = length(to) > 0.001 ? normalize(to) : vec3(0.0, 0.0, 1.0);

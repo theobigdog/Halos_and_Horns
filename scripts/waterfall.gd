@@ -464,7 +464,7 @@ void fragment() {
 		a = (layer == 2) ? a * 0.6 : max(a, 0.92 * ragged);
 	}
 	a *= fade;
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = col;
 	EMISSION = col * glow * (lava > 0.5 ? (0.6 + 0.6 * streak) : 1.0);
 	ALPHA = clamp(a, 0.0, 1.0);
@@ -502,7 +502,7 @@ void fragment() {
 		float crust = smoothstep(0.42, 0.5, cell) * (1.0 - smoothstep(0.7, 0.9, cell) * 0.3);
 		col = mix(col, vec3(0.1, 0.05, 0.04), crust * 0.9 * smoothstep(0.15, 0.5, d));
 	}
-	col = pow(col, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = col;
 	EMISSION = col * glow;
 	ALPHA = (lava > 0.5 ? 0.97 : 0.72 + 0.2 * churn) * (1.0 - smoothstep(0.985, 1.0, r));
@@ -541,7 +541,7 @@ void fragment() {
 	float r = length(p);
 	float puff = (1.0 - smoothstep(0.25, 0.95, r)) * (0.55 + 0.45 * vn(UV * 4.0 + UV2.x * 1.7 + TIME * 0.1));
 	float a = puff * fade * (smoke > 0.5 ? 0.26 : 0.16);
-	vec3 c = pow(tint, vec3(2.2));
+	vec3 c = pow(max(tint, vec3(0.0)), vec3(2.2));
 	ALBEDO = c * a;
 	ALPHA = a;
 	ROUGHNESS = 1.0;

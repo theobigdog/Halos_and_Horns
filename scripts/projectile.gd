@@ -2730,7 +2730,7 @@ void fragment() {
 		float x = v + sin(t * 8.0 - TIME * 5.0) * 0.16 * t;
 		float band = 1.0 - smoothstep(0.72, 1.0, abs(x));
 		vec3 rb = mix(keeper(x * 0.5 + 0.5), vec3(1.0), 0.38);
-		c = pow(mix(vec3(1.0), rb, smoothstep(0.0, 0.12, t)), vec3(2.2));
+		c = pow(max(mix(vec3(1.0), rb, smoothstep(0.0, 0.12, t)), vec3(0.0)), vec3(2.2));
 		vec2 g = vec2(t * 30.0, v * 2.0 + 2.0);
 		vec2 cell = floor(g);
 		float rnd = h1(cell.x * 5.7 + cell.y * 19.1);
@@ -2754,7 +2754,7 @@ void fragment() {
 		float th = rnd * 31.0 + TIME * 6.0;
 		vec2 fr = vec2(cos(th) * f.x + sin(th) * f.y, -sin(th) * f.x + cos(th) * f.y);
 		float spr = step(0.86, rnd) * (1.0 - smoothstep(0.02, 0.06, length(vec2(max(abs(fr.x) - 0.12, 0.0), fr.y)) - 0.05));
-		vec3 sc = pow(keeper(fract(rnd * 7.3)), vec3(2.2));
+		vec3 sc = pow(max(keeper(fract(rnd * 7.3)), vec3(0.0)), vec3(2.2));
 		a = (wide * (0.3 + 0.25 * lump) + core * 0.25) * (1.0 - 0.25 * t) + spr * 0.9 * (1.0 - t);
 		c = mix(c, sc, spr);
 	} else if (style == 19) {
@@ -2987,7 +2987,7 @@ void fragment() {
 const HORN_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void fragment() {
 	float ang = UV.x * 6.2832;
 	float s = UV.y;
@@ -3089,7 +3089,7 @@ void vertex() {
 	rim = UV2.x;
 }
 
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 vec3 jewel(float i) {
 	float k = mod(i, 4.0);
 	return k < 0.5 ? lin(vec3(0.85, 0.17, 0.28)) : (k < 1.5 ? lin(vec3(0.17, 0.4, 0.88)) : (k < 2.5 ? lin(vec3(0.1, 0.68, 0.39)) : lin(vec3(0.94, 0.55, 0.17))));

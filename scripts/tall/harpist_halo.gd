@@ -123,6 +123,6 @@ void fragment() {
 	// (held to the string: read off its end, seen edge on, the color went below zero, and pow() of that is no number)
 	float mid = 1.0 - 0.35 * pow(abs(clamp(UV.y, 0.0, 1.0) * 2.0 - 1.0), 2.0);
 	vec3 c = mix(light_col, teal_col, 0.25 + 0.5 * near * mid);
-	ALBEDO = pow(c, vec3(2.2)) * (0.6 + 0.35 * near * mid);
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.6 + 0.35 * near * mid);
 }
 """

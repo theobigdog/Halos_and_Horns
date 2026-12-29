@@ -340,7 +340,7 @@ void fragment() {
 	ALBEDO = vec3(0.5, 0.56, 0.58);
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.6;
-	EMISSION = pow(COLOR.rgb, vec3(2.2)) * (0.16 + 0.1 * f);
+	EMISSION = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * (0.16 + 0.1 * f);
 	ALPHA = 0.13 + 0.38 * rim;
 }
 """
@@ -353,7 +353,7 @@ void fragment() {
 	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = vec3(0.3, 0.26, 0.2);
 	ROUGHNESS = 0.08;
-	vec3 g = pow(COLOR.rgb, vec3(2.2));
+	vec3 g = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	EMISSION = g * (0.35 + 0.6 * smoothstep(0.1, 0.95, f));
 	ALPHA = 0.36 + 0.24 * smoothstep(0.2, 1.0, f);
 }
@@ -365,6 +365,6 @@ render_mode shadows_disabled;
 void fragment() {
 	ALBEDO = vec3(0.05, 0.04, 0.035);
 	ROUGHNESS = 0.6;
-	EMISSION = mix(pow(COLOR.rgb, vec3(2.2)), vec3(1.0, 0.8, 0.5), 0.45) * 0.92;
+	EMISSION = mix(pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)), vec3(1.0, 0.8, 0.5), 0.45) * 0.92;
 }
 """

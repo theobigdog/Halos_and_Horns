@@ -1214,7 +1214,7 @@ void fragment() {
 		tw *= 0.4 + 0.6 * flow;
 		col = mix(col, glint, clamp(tw, 0.0, 1.0));
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(alpha0 + 0.3 * churn + 0.1 * ring + tw * 0.5, 0.0, 0.97);
 	ROUGHNESS = 0.04 + churn * 0.4;
 	SPECULAR = 0.7;
@@ -1261,7 +1261,7 @@ void fragment() {
 	}
 	float a = mix(0.04, 0.78, stream) * hold + white * 0.25;
 	a *= 1.0 - smoothstep(0.96, 1.0, uv.y) * 0.5;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(a * body + tw * 0.4, 0.0, 0.94);
 	ROUGHNESS = 0.06 + white * 0.4;
 	SPECULAR = 0.65;

@@ -1197,7 +1197,7 @@ void fragment() {
 		float ang = atan(lp.z, lp.x);
 		glow = 0.3 + 0.45 * tipward * (0.6 + 0.4 * sin(ang * 3.0 - TIME * 2.2));
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.3;
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.2;
@@ -1491,7 +1491,7 @@ void fragment() {
 		float glint = 0.5 + 0.5 * sin(ph * 0.5 + seed * 9.0);
 		col = mix(col, mix(gold_col, gold_light_col, 0.35 * glint), gold);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.8, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1989,11 +1989,11 @@ void fragment() {
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.3, 0.28, 0.26), vec3(0.95, 0.97, 1.0), sky);
 	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	EMISSION = emit + pow(col * env, vec3(2.2)) * shine * 0.2;
+	EMISSION = emit + pow(max(col * env, vec3(0.0)), vec3(2.2)) * shine * 0.2;
 	BACKLIGHT = is(4.0) ? L(cloth_col) * 0.25 : vec3(0.0);
 }
 """

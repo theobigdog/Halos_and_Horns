@@ -1003,7 +1003,7 @@ void fragment() {
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.3;
-	BACKLIGHT = pow(white_col, vec3(2.2)) * 0.22;
+	BACKLIGHT = pow(max(white_col, vec3(0.0)), vec3(2.2)) * 0.22;
 	RIM = 0.3;
 	RIM_TINT = 0.3;
 }

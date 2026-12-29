@@ -1551,7 +1551,7 @@ void fragment() {
 		col *= 1.0 - 0.06 * smoothstep(0.7, 1.0, av);
 		col *= 0.975 + 0.045 * h1(seed * 29.0);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.8, 0.6, grey);
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.12, 0.12, 0.12) * (1.0 - grey * 0.8);

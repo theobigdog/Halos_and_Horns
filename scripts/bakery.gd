@@ -1943,7 +1943,7 @@ void fragment() {
 		dust = max(dust, print * 0.72);
 	}
 	col = mix(col, vec3(0.99, 0.98, 0.95), clamp(dust, 0.0, 0.8));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.93;
 	SPECULAR = 0.2;
 }
@@ -2108,7 +2108,7 @@ void fragment() {
 	if (!keep) {
 		discard;
 	}
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.42;
 	METALLIC = 0.25;
 }
@@ -2158,7 +2158,7 @@ float sd_box(vec2 p, vec2 c, vec2 b) { vec2 d = abs(p - c) - b; return length(ma
 float sd_ell(vec2 p, vec2 c, vec2 r) { return (length((p - c) / r) - 1.0) * min(r.x, r.y); }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float fill(float d, float px) { return 1.0 - smoothstep(-px, px, d); }
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void fragment() {
 	vec2 q = UV;
 	vec2 p = q * vec2(0.76, 1.0);   // (the canvas is taller than wide: p is in canvas widths)

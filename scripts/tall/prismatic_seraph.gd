@@ -1105,7 +1105,7 @@ void fragment() {
 		float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 		a = pow(facing, 2.5) * (0.4 + 0.6 * glint);
 	}
-	vec3 lit = pow(c, vec3(2.2)) * a;
+	vec3 lit = pow(max(c, vec3(0.0)), vec3(2.2)) * a;
 	// (still light only added, the same in the game. Its alpha follows its brightness: at 1 the Wardrobe's card, which has no
 	// background, came out with black behind the rings. Added light counts its alpha twice there, hence the root)
 	ALPHA = sqrt(clamp(max(lit.r, max(lit.g, lit.b)), 0.0001, 1.0));

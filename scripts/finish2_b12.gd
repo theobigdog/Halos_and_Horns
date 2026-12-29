@@ -895,7 +895,7 @@ void fragment() {
 		vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.0 * R;
 		vec3 rd = normalize(lp - ro);
 		vec3 r = vec3(dot(rd, sd), rd.y, min(dot(rd, n0), -0.02));
-		vec3 lamp = pow(mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.9, 0.7), COLOR.r), vec3(2.2));
+		vec3 lamp = pow(max(mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.9, 0.7), COLOR.r), vec3(0.0)), vec3(2.2));
 		float on = smoothstep(COLOR.a, COLOR.a + 0.2, night);
 		vec3 lo = vec3(-1.5 - own, -1.3, -2.3 - own);
 		vec3 hi = vec3(2.4 - own, 1.35, 0.0);

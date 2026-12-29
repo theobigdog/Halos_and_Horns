@@ -309,7 +309,7 @@ static func _shader(key: String, code: String) -> Shader:
 # hellscape.gd's rock, with this scenery's haze, for the land (`land`: fields and glowing cracks) or everything built on
 # it and the volcanoes (whose lava streams grow with the cone: these are bigger than hellscape's).
 static func _rock_mat(land: bool, haze) -> ShaderMaterial:
-	var code: String = HS.ROCK_SHADER.replace("//FOG", FOG).replace("pow(COLOR.rgb, vec3(2.2))", "pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2))")   # (a colour carried past a sliver's edge could go below 0: a pixel of nothing, that the glow makes a white blot)
+	var code: String = HS.ROCK_SHADER.replace("//FOG", FOG).replace("pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2))", "pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2))")   # (a colour carried past a sliver's edge could go below 0: a pixel of nothing, that the glow makes a white blot)
 	if land:
 		var net: String = HS.PLATFORM_CRACKS.replace("smoothstep(-1.4, -0.9, wp.y)", "UV.x").replace("wp.xz * 0.75", "wp.xz * 0.13") \
 				.replace("vec2(n3(wp * 0.6), n3(wp * 0.6 + 9.0))", "vec2(n3(wp * 0.12), n3(wp * 0.12 + 9.0))").replace("0.008 + 0.03", "0.02 + 0.09")

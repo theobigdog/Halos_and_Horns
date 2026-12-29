@@ -1387,7 +1387,7 @@ void fragment() {
 		col = mix(col, star_col, st * 0.8);
 		emit += pow(star_col, vec3(2.2)) * st * tw * 1.4;
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.85, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;

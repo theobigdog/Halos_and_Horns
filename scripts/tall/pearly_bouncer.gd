@@ -1057,7 +1057,7 @@ void fragment() {
 		spec = 0.25;
 		emit = velvet_col * 0.16;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
@@ -1388,7 +1388,7 @@ void fragment() {
 	float glit = 0.0;
 	vec3 gl = mix(gold_col, gold_hi_col, 0.25 + 0.35 * smoothstep(0.9, 1.0, u));
 	col = mix(col, gl, gold);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.82, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;

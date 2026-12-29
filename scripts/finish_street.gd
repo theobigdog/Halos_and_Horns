@@ -1332,7 +1332,7 @@ void fragment() {
 	col *= 0.95 + 0.08 * n2(UV2 * 14.0);
 	float dust = smoothstep(0.35, 0.75, n2(UV2 * 30.0) * 0.6 + n2(UV2 * 90.0) * 0.4 + COLOR.g - 0.5) * COLOR.g;
 	col = mix(col, vec3(0.985, 0.975, 0.95), dust * 0.75);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.12;
 }

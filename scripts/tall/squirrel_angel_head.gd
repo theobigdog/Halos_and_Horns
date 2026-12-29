@@ -1033,8 +1033,8 @@ void fragment() {
 		c = mix(gold_dark_col, gold_col, smoothstep(0.05, 0.5, sc));
 		e = gold_col * 0.25;
 	}
-	ALBEDO = pow(c, vec3(2.2));
-	EMISSION = pow(e, vec3(2.2)) * 0.6;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
+	EMISSION = pow(max(e, vec3(0.0)), vec3(2.2)) * 0.6;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 }

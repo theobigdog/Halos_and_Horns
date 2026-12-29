@@ -925,7 +925,7 @@ void fragment() {
 	col = mix(col, core_col, core * (0.65 + 0.35 * flow));
 	float a = body * ends * (0.55 + 0.3 * core + 0.15 * flow) * shimmer;
 	float glow = 1.25 + 0.6 * core * flow;
-	vec3 c = pow(col, vec3(2.2)) * glow;
+	vec3 c = pow(max(col, vec3(0.0)), vec3(2.2)) * glow;
 	ALBEDO = c * a;
 	ALPHA = a * 0.8;
 }
@@ -1570,7 +1570,7 @@ void fragment() {
 	SPECULAR = 0.45;
 	METALLIC = 0.22;
 	float sun = 0.85 + 0.15 * vn(TIME * 0.8 - pos * 5.0 + seed * 3.0);
-	EMISSION = pow(col, vec3(2.2)) * 0.07 + pow(hot_col, vec3(2.2)) * glow * 0.18 * sun;
+	EMISSION = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.07 + pow(hot_col, vec3(2.2)) * glow * 0.18 * sun;
 	BACKLIGHT = pow(clamp(col, 0.0, 1.0), vec3(2.2)) * 0.35;
 }
 """

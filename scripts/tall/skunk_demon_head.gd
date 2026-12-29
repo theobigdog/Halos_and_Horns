@@ -1014,9 +1014,9 @@ void fragment() {
 	}
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO += pow(sheen_col, vec3(2.2)) * fres * 0.12 * sheen;
+	ALBEDO += pow(max(sheen_col, vec3(0.0)), vec3(2.2)) * fres * 0.12 * sheen;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = pow(emit, vec3(2.2)) * 1.6;
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * 1.6;
 }
 """

@@ -534,7 +534,7 @@ void fragment() {
 		a = (1.0 - smoothstep(0.12, SPLASH_LIFE, s)) * (1.0 - smoothstep(0.85, 1.0, e)) * max(film * 0.5 * (1.0 - 0.5 * q), froth * (0.6 + 0.3 * bub));
 	}
 	if (a < 0.01) { discard; }
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = a;
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.65;

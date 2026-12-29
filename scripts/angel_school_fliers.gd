@@ -393,7 +393,7 @@ static func arrow_material() -> Material:
 shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	bool gold = COLOR.b < 0.5;
 	ALBEDO = c;
 	METALLIC = gold ? 0.7 : 0.0;

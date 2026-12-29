@@ -1175,7 +1175,7 @@ void fragment() {
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
-	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(inner, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(max(inner, vec3(0.0)), vec3(2.2));
 	BACKLIGHT = pow(clamp(back, 0.0, 1.0), vec3(2.2));
 	RIM = rim;
 	RIM_TINT = 0.5;
@@ -1337,7 +1337,7 @@ void fragment() {
 		ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 		ROUGHNESS = 0.7;
 		SPECULAR = 0.25;
-		BACKLIGHT = pow(base * 0.4, vec3(2.2));
+		BACKLIGHT = pow(max(base * 0.4, vec3(0.0)), vec3(2.2));
 	}
 }
 """

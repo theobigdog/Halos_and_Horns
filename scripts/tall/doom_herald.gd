@@ -1594,7 +1594,7 @@ void fragment() {
 		float glint = 0.5 + 0.5 * sin(ph * 0.5 + seed * 9.0);
 		col = mix(col, mix(gold_col, gold_light_col, 0.35 * glint), gold);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.8, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;

@@ -4379,7 +4379,7 @@ void fragment() {
 		glow = COLOR.rgb * 0.05 * fres;
 		if (al < 0.5) { col = COLOR.rgb; glow = COLOR.rgb * 0.9; hh = 0.0; }
 	}
-	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
+	if (dye.a > 0.5) { col = pow(max(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(0.0)), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
@@ -4415,7 +4415,7 @@ void fragment() {
 	vec3 col = mix(tint * (0.85 + 0.35 * seed), vec3(0.97, 0.97, 0.92), hl);
 	col = mix(col, vec3(0.7, 0.68, 0.62), dust * 0.25);
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
-	EMISSION = vec3(1.0, 0.97, 0.9) * win * 0.28 + pow(tint, vec3(2.2)) * 0.05;
+	EMISSION = vec3(1.0, 0.97, 0.9) * win * 0.28 + pow(max(tint, vec3(0.0)), vec3(2.2)) * 0.05;
 	ALPHA = clamp(0.1 + 1.1 * COLOR.a + 0.55 * fres + 0.8 * hl + 0.12 * dust, 0.0, 0.94);
 	ROUGHNESS = 0.05 + 0.2 * dust;
 	SPECULAR = 0.65;

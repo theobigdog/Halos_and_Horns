@@ -130,7 +130,7 @@ void fragment() {
 	c = mix(c, vec3(0.3, 0.07, 0.03), smoothstep(0.0, 0.3, temp) * 0.8);
 	float h = smoothstep(0.0, 0.35, a.x) * 0.012 + rope * 0.0012 + n3 * 0.0025 + n2 * 0.003;
 	NORMAL = bump(NORMAL, VERTEX, h);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	EMISSION = g * smoothstep(0.02, 0.3, temp) * (0.35 + 1.5 * temp);
 	ROUGHNESS = 0.62;
 	SPECULAR = 0.35;

@@ -72,7 +72,7 @@ void fragment() {
 	col += vec3(0.05, 0.08, 0.08) * smoothstep(0.52, 0.66, h) * calm;                             // the crests catch light
 	col = mix(col, vec3(0.13, 0.36, 0.40), flow * 0.35);                                           // (stirred-up water)
 	col = mix(col, vec3(0.86, 0.92, 0.94), smoothstep(0.62 - 0.1 * flow, 0.74, h) * flow * flow * 0.75 * top);   // foam
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.07;
 	SPECULAR = 0.6;
 	ALPHA = mix(0.74, 0.93, edge) * mix(0.25, 1.0, top);   // (the thin sides faint: they drew a line between two sheets)

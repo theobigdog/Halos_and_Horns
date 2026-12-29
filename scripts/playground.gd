@@ -293,7 +293,7 @@ uniform float wood_age = 0.45;
 void fragment() {
 	vec3 g = wood_grain(UV, wood_age);
 	vec3 col = COLOR.rgb * tint * g.x;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = g.z;
 	vec3 n = NORMAL;
 	bump(g.y, n, VERTEX);
@@ -312,7 +312,7 @@ void fragment() {
 	float fibre = vn(vec2(UV.x * 60.0 + UV.y * 20.0, UV.y * 400.0 - UV.x * 30.0));
 	float shade = mix(0.45, 1.0, pow(strand, 0.6)) * (0.82 + 0.25 * fibre);
 	vec3 col = COLOR.rgb * tint * shade;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;
 	vec3 n = NORMAL;
 	bump(strand * 0.004 + fibre * 0.0005, n, VERTEX);
@@ -343,7 +343,7 @@ void fragment() {
 		col = mix(col, vec3(0.55, 0.6, 0.4), lichen * 0.6);
 		h = plate * 0.006;
 	}
-	ALBEDO = pow(col * tint, vec3(2.2));
+	ALBEDO = pow(max(col * tint, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.92;
 	vec3 n = NORMAL;
 	bump(h, n, VERTEX);
@@ -385,7 +385,7 @@ void fragment() {
 		}
 	}
 	vec3 col = vec3(0.62, 0.63, 0.65) * tint * (0.75 + 0.25 * shade);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.85;
 	ROUGHNESS = 0.38;
 	ALPHA = best;

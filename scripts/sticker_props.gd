@@ -495,7 +495,7 @@ void vertex() {
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
-	vec3 col = pow(COLOR.rgb, vec3(2.2));
+	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float fine = 1.0 - smoothstep(0.0004, 0.0015, length(dFdx(lp)));
 	float paper = 1.0 + (n2(lp.xy * 900.0) - 0.5) * 0.10 * fine + (n2(lp.xy * 60.0) - 0.5) * 0.06;
 	if (UV.y > 0.5) {

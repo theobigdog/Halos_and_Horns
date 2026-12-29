@@ -28,7 +28,7 @@ vec3 tilted(vec3 n, vec3 p, vec2 q, vec3 m) {
 	return normalize(t * k * m.x + u * k * m.y + n * m.z);
 }
 // a color in its shade: shade in cloth is warm; dark wool is lifted, white stays white (most of the heap lies out of the sun)
-vec3 cloth(vec3 c, float s) { return pow(c, vec3(0.80)) * 1.06 * mix(vec3(0.27, 0.205, 0.22), vec3(1.0), clamp(s, 0.0, 1.0)); }
+vec3 cloth(vec3 c, float s) { return pow(max(c, vec3(0.0)), vec3(0.80)) * 1.06 * mix(vec3(0.27, 0.205, 0.22), vec3(1.0), clamp(s, 0.0, 1.0)); }
 """
 
 # The heap: hundreds of socks lying every way. A face lies in two flat maps of the texture; the higher sock of the two is seen.
@@ -135,7 +135,7 @@ void fragment() {
 	} else {
 		NORMAL = tilted(NORMAL, VERTEX, UV, normalize(vec3(-g * seen, 1.0)));
 	}
-	ALBEDO = cloth(pow(c, vec3(2.2)), COLOR.r * lit) * 0.92;
+	ALBEDO = cloth(pow(max(c, vec3(0.0)), vec3(2.2)), COLOR.r * lit) * 0.92;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

@@ -1161,8 +1161,8 @@ void fragment() {
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(inner, vec3(2.2));
-	BACKLIGHT = pow(back, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(max(inner, vec3(0.0)), vec3(2.2));
+	BACKLIGHT = pow(max(back, vec3(0.0)), vec3(2.2));
 	RIM = rim;
 	RIM_TINT = 0.6;
 #ifdef RIBBONS

@@ -369,8 +369,8 @@ void fragment() {
 		g = max(g, 1.0 - inside(r - 1.0, aa));
 		rough = 0.12;
 	}
-	col = pow(col, vec3(2.2));
-	gold = pow(gold, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
+	gold = pow(max(gold, vec3(0.0)), vec3(2.2));
 	nn = normalize(nn + gu * tilt.x + gv * tilt.y);
 	float e = env_of((INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz);
 	vec3 metal = metal_of(gold, mix(e, 0.8, 0.25));

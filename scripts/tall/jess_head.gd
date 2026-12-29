@@ -961,13 +961,13 @@ void fragment() {
 		vec3 col = mix(cool, mid, smoothstep(0.12, 0.5, heat));
 		col = mix(col, hot, smoothstep(0.58, 0.92, heat));
 		float a = 0.85 * v_env * smoothstep(0.08, 0.6, ndv) * (1.0 - smoothstep(0.45, 1.0, v_t + 0.5 * (n - 0.5)));
-		ALBEDO = pow(col, vec3(2.2)) * 1.7;
+		ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * 1.7;
 		ALPHA = clamp(a * (0.75 + 0.35 * n), 0.0, 1.0);
 	} else {
 		// smoke: a soft grey wisp, thinning as it rises
 		vec3 col = vec3(0.34, 0.32, 0.31);
 		float a = v_env * 0.42 * smoothstep(0.0, 0.6, ndv) * (1.0 - v_t) * smoothstep(0.0, 0.2, v_t) * smoothstep(0.25, 0.7, n + 0.2);
-		ALBEDO = pow(col, vec3(2.2));
+		ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 		ALPHA = clamp(a, 0.0, 1.0);
 	}
 }
