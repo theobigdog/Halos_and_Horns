@@ -91,8 +91,8 @@ func _clean(what: String) -> void:
 	main.player.test_input = {}
 	for i in 400:   # (till they stand still, and a good while after)
 		await _tell()
-	for i in 600:   # (and till no line is quiet just now: what they stand on may go on)
-		if clock > maxf(maxf(float(gap[1]), float(hangs[1])), blocked) + 0.2:
+	for i in 600:   # (and till no line is quiet just now: what they stand on may go on. Nor a host waiting for the first word from where it put them: net_game.gd MOVED_WAIT)
+		if clock > maxf(maxf(float(gap[1]), float(hangs[1])), blocked) + 0.2 and hosts.all(func(h) -> bool: return float(h.peers[7].get("moved_wait", 0.0)) + 0.2 < clock):
 			break
 		await _tell()
 	var bad := []
