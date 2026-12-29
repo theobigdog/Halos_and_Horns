@@ -12,10 +12,17 @@
 #     waits to be claimed (Ted, Dec 14: "the player can just click a verification button"): quest_panel.gd on the main
 #     menu and in the lobby; claim() pays it once. A claim adds nothing a finished quest didn't already pay before (it
 #     used to be paid with the award), and a quest still only finishes from the host's own events.
-#   - The progress file is sealed: AES-256 (CBC) with a key made from a random secret kept beside it and this PC's id,
-#     plus an HMAC over it all. A file that fails its check (edited, copied from another PC, its secret gone) is never
-#     used. safe_file.gd keeps one copy of it and of the secret, for a save cut short by a crash or a power cut; that copy
-#     has to pass the same check, and with none that does it is a fresh start.
+#   - The progress file is sealed: AES-256 (CBC) with a key made from a random secret kept beside it, plus an HMAC over it
+#     all. Inside it says whose it is, by two marks: this PC's id, and its name with the player's (hashes only). One of the
+#     two has to fit. A file that fails its check (edited, copied from another PC, its secret gone) is never used.
+#     safe_file.gd keeps one copy of it and of the secret, for a save cut short by a crash or a power cut; that copy has to
+#     pass the same check, and with none that does it is a fresh start.
+#   - Until v0.22.0 the PC's id was part of the key itself. A big Windows upgrade can give a PC a new id (Dec 29), and then
+#     everything earned was locked away for good, and written over. So: two marks now, put right at the next start when one
+#     has changed; a file of its own (progress2.dat: an older game leaves it alone); the old file is read once and never
+#     touched again. Somebody who deletes the new file gets the old one's progress back, nothing newer.
+#   - A save that can't be opened is never written over: it goes into user://kept_progress first, with its key, and the
+#     player is told (trouble). If it can't be copied there, nothing is saved in this run.
 #   - The copy is no way to undo a spent voucher: SETTLE seconds after a save, and as the game closes or starts, it is
 #     made the same as the file (same_copy), so damaging the file brings back what was in it. Somebody who puts back an
 #     old copy of the files they made themselves still can, as always.
@@ -55,11 +62,14 @@ const QUESTS := [
 	["wins", "Win %d rounds", "won", 2, 10],
 ]
 
-const FILE := "user://progress.dat"
+const FILE := "user://progress2.dat"
+const OLD_FILE := "user://progress.dat"      # (v0.13.0 to v0.22.0)
+const KEPT_DIR := "user://kept_progress"     # saves that couldn't be opened, each with its key
 const SECRET_FILE := "user://progress.key"
 const SafeFile = preload("res://scripts/safe_file.gd")
 const SETTLE := SafeFile.SETTLED + 2.0   # seconds from a save until the kept copy holds it too
-const MAGIC := "HHP1"
+const MAGIC := "HHP2"
+const OLD_MAGIC := "HHP1"   # sealed with the PC's id in the key
 
 static var _data := {}
 static var _loaded := false
@@ -67,6 +77,12 @@ static var _memory := false          # headless and tool runs: nothing read or w
 static var path_override := ""       # tests: seal to this file instead
 static var secret_override := PackedByteArray()   # tests: this secret instead of the one on disk
 static var secret_file := SECRET_FILE   # (tests: another)
+static var old_override := ""        # tests: the old file, beside path_override (none: there is no old one)
+static var kept_dir := KEPT_DIR      # (tests: another)
+static var pc_id := ""               # tests: a PC with this id...
+static var pc_name := ""             # ...and this name
+static var trouble := false          # a save was there and couldn't be opened: main.gd tells the player
+static var _hands_off := false       # ...and couldn't be put aside either: it stays as it is, nothing is saved
 static var _saves := 0               # (counts them: _same_copy_later)
 static var _copy_behind := false     # the kept copy is from before the last save
 
@@ -147,7 +163,8 @@ static func fresh() -> Dictionary:
 			"qweek": -1, "qw": {}, "qw_done": [], "qw_claimed": [], "late": [],
 			"copies": {}, "recent": [], "dry": 0,   # (loot_table.gd: copies owned, the no-repeat memory, the pity count)
 			"code_items": [],   # (unlocks.gd: items a redeemed code names that this version doesn't have yet)
-			"choices": {}}      # (special vouchers: what each was given for -> the piece it went on, "" while it waits)
+			"choices": {},       # (special vouchers: what each was given for -> the piece it went on, "" while it waits)
+			"own_set": false}   # (this player has the owner-only set: it stays theirs when the PC's id changes)
 
 
 # Start over in memory (tests; and the headless and tool runs never touch the file at all).
@@ -161,23 +178,77 @@ static func _load() -> void:
 	_loaded = true
 	_memory = path_override == "" and (DisplayServer.get_name() == "headless" or _tool_run())
 	_data = fresh()
+	trouble = false
+	_hands_off = false
 	if _memory:
 		return
 	var p := _path()
-	if not FileAccess.file_exists(p) and not FileAccess.file_exists(p + ".new"):
-		return
+	var from := p
+	if not _there(p):
+		from = _old_path()
+		if from == "" or not _there(from):
+			return
+	var kept_key := _bytes_of(secret_file)   # (as it was: a spoiled one is made anew by _secret)
 	var secret := _secret()
 	var good := func(b: PackedByteArray) -> bool: return not unseal(b, secret).is_empty()
-	var got := unseal(SafeFile.read(p, good), secret)
+	var got := unseal(SafeFile.read(from, good), secret)
 	if got.is_empty():
-		push_warning("Progress: the saved progress failed its check, so it starts fresh.")
+		push_warning("Progress: the saved progress failed its check, so it starts fresh. (The old one is kept.)")
+		trouble = true
+		if from == p:   # (the old file is never written to anyway)
+			_hands_off = not _put_aside(p, kept_key)
 		return
 	_data = got
-	for more in ["", ".bak"]:   # (a save cut short, or the game stopped before the copy had caught up)
-		if not FileAccess.file_exists(p + more) or unseal(FileAccess.get_file_as_bytes(p + more), secret) != got:
+	for more in ["", ".bak"]:   # (a save cut short, the game stopped before the copy had caught up, or the PC has a new id)
+		var b := _bytes_of(p + more)
+		if unseal(b, secret) != got or _marks_in(b, secret) != marks():
 			_copy_behind = true
 			_write(0.0)
 	same_copy()
+
+
+# Is there a save by that name (or one that only needs its last step)?
+static func _there(p: String) -> bool:
+	return FileAccess.file_exists(p) or FileAccess.file_exists(p + ".new")
+
+
+static func _bytes_of(p: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(p) if FileAccess.file_exists(p) else PackedByteArray()
+
+
+# A save that can't be opened, its copies and the key, copied into KEPT_DIR, once each. True when nothing is left that only
+# the save itself holds.
+static func _put_aside(p: String, key: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(kept_dir)
+	var all := true
+	for more in ["", ".new", ".bak"]:
+		if not FileAccess.file_exists(p + more):
+			continue
+		var f := FileAccess.open(p + more, FileAccess.READ)
+		if f == null:   # (something holds it: there may be a whole save in there)
+			all = false
+			continue
+		var b := f.get_buffer(f.get_length())
+		f.close()
+		if b.count(0) == b.size():   # (empty, or the zeros of a power cut)
+			continue
+		var name := kept_dir.path_join("%s_%s" % [Time.get_date_string_from_system(), _sha(b).hex_encode().left(8)])
+		for part in [[name + ".dat", b], [name + ".key", key]]:
+			if _bytes_of(part[0]) == part[1]:
+				continue
+			var to := FileAccess.open(part[0], FileAccess.WRITE)
+			if to != null:
+				to.store_buffer(part[1])
+				to.close()
+			all = all and _bytes_of(part[0]) == part[1]
+	return all
+
+
+# The player has the owner-only set (sara_set.gd): kept with the progress from then on.
+static func keep_own_set() -> void:
+	if not bool(data()["own_set"]):
+		_data["own_set"] = true
+		save()
 
 
 static func save() -> void:
@@ -187,7 +258,7 @@ static func save() -> void:
 
 
 static func _write(settled: float) -> bool:
-	if _memory or not _loaded:
+	if _memory or not _loaded or _hands_off:
 		return false
 	var secret := _secret()
 	var ok := SafeFile.write(_path(), seal(_data, secret), func(b: PackedByteArray) -> bool: return not unseal(b, secret).is_empty(), settled)
@@ -218,6 +289,10 @@ static func _path() -> String:
 	return path_override if path_override != "" else FILE
 
 
+static func _old_path() -> String:
+	return old_override if path_override != "" else OLD_FILE
+
+
 static func _tool_run() -> bool:
 	var a := OS.get_cmdline_args()
 	return ("-s" in a or "--script" in a) and not OS.has_feature("template")
@@ -236,9 +311,26 @@ static func _secret() -> PackedByteArray:
 	return s
 
 
-static func _keys(secret: PackedByteArray) -> Array:
+static func _id() -> String:
+	return pc_id if pc_id != "" else OS.get_unique_id()
+
+
+# What says whose a save is: this PC's id, and its name with the player's (on Windows; elsewhere the id is one that stays).
+static func marks() -> Dictionary:
+	var name := pc_name
+	if name == "" and OS.get_environment("COMPUTERNAME") != "":
+		name = OS.get_environment("COMPUTERNAME") + "|" + OS.get_environment("USERNAME")
+	return {"id": _mark("id", _id()), "name": _mark("name", name)}
+
+
+static func _mark(kind: String, what: String) -> String:
+	return "" if what == "" else ("halos-and-horns-progress|%s|%s" % [kind, what]).sha256_text()
+
+
+# `old`: as it was until v0.22.0, with the PC's id in it.
+static func _keys(secret: PackedByteArray, old := false) -> Array:
 	var base := secret.duplicate()
-	base.append_array(("|" + OS.get_unique_id() + "|halos-and-horns-progress").to_utf8_buffer())
+	base.append_array((("|" + _id() + "|halos-and-horns-progress") if old else "|halos-and-horns-progress-2").to_utf8_buffer())
 	var enc := base.duplicate()
 	enc.append_array("enc".to_utf8_buffer())
 	var mac := base.duplicate()
@@ -256,7 +348,9 @@ static func _sha(b: PackedByteArray) -> PackedByteArray:
 # The progress as sealed bytes: MAGIC, a random IV, AES-256-CBC of the JSON (PKCS#7 padded), an HMAC-SHA256 of it all.
 static func seal(d: Dictionary, secret: PackedByteArray) -> PackedByteArray:
 	var keys := _keys(secret)
-	var plain := JSON.stringify(d).to_utf8_buffer()
+	var whole := d.duplicate()
+	whole["pc"] = marks()
+	var plain := JSON.stringify(whole).to_utf8_buffer()
 	var pad := 16 - plain.size() % 16
 	for i in pad:
 		plain.append(pad)
@@ -272,11 +366,14 @@ static func seal(d: Dictionary, secret: PackedByteArray) -> PackedByteArray:
 	return out
 
 
-# The progress from sealed bytes, or {} when anything about it is wrong.
-static func unseal(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
-	if b.size() < 4 + 16 + 16 + 32 or b.slice(0, 4).get_string_from_ascii() != MAGIC or (b.size() - 52) % 16 != 0:
+# What is in sealed bytes, just as it was put in; {} when they aren't whole or the secret isn't theirs.
+static func _open(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
+	if b.size() < 4 + 16 + 16 + 32 or (b.size() - 52) % 16 != 0:
 		return {}
-	var keys := _keys(secret)
+	var magic := b.slice(0, 4).get_string_from_ascii()
+	if magic != MAGIC and magic != OLD_MAGIC:
+		return {}
+	var keys := _keys(secret, magic == OLD_MAGIC)
 	var body := b.slice(0, b.size() - 32)
 	if not Crypto.new().constant_time_compare(Crypto.new().hmac_digest(HashingContext.HASH_SHA256, keys[1], body), b.slice(b.size() - 32)):
 		return {}
@@ -290,6 +387,26 @@ static func unseal(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
 	var parsed = JSON.parse_string(plain.slice(0, plain.size() - pad).get_string_from_utf8())
 	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("v", 0)) != 1:
 		return {}
+	if magic == OLD_MAGIC:
+		parsed["pc"] = {}   # (its key says whose it is)
+	elif typeof(parsed.get("pc")) != TYPE_DICTIONARY:
+		return {}
+	return parsed
+
+
+static func _marks_in(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
+	return _open(b, secret).get("pc", {})
+
+
+# The progress from sealed bytes, or {} when anything about it is wrong.
+static func unseal(b: PackedByteArray, secret: PackedByteArray) -> Dictionary:
+	var parsed := _open(b, secret)
+	if parsed.is_empty():
+		return {}
+	if b.slice(0, 4).get_string_from_ascii() == MAGIC:
+		var here := marks()
+		if not ["id", "name"].any(func(m): return here[m] != "" and str(parsed["pc"].get(m, "")) == here[m]):
+			return {}   # (another PC's)
 	var d := fresh()
 	for k in d:   # (only the keys we know, each its own type)
 		if not parsed.has(k):

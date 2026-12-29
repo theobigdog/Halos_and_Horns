@@ -8,6 +8,7 @@ extends SceneTree
 const SafeFile = preload("res://scripts/safe_file.gd")
 const Progress = preload("res://scripts/progress.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const Characters = preload("res://scripts/characters.gd")
 const DIR := "user://test_saves"
 
 var failures := 0
@@ -26,11 +27,16 @@ func check(cond: bool, what: String) -> void:
 func _run() -> void:
 	_wipe(DIR)
 	DirAccess.make_dir_recursive_absolute(DIR)
+	Progress.kept_dir = DIR + "/kept"
 	_plain()
 	_steps()
 	_progress()
 	_key()
 	_undo()
+	_new_id()
+	_old_file()
+	_put_aside()
+	_own_set()
 	_maps()
 	_shared()
 	await _settings()
@@ -206,6 +212,188 @@ func _undo() -> void:
 	_load_progress()   # (the game was ended before the copy caught up, and started again)
 	_put(p, PackedByteArray([1, 2, 3]))
 	check(int(_load_progress()["vouchers"]) == 5, "the next start brings the copy up to date as well")
+	SafeFile.forget(p)
+	Progress.path_override = ""
+	Progress.secret_override = PackedByteArray()
+	Progress.reset_memory()
+
+
+# ---- a big Windows upgrade gave a PC a new id, and everything earned was gone (Dec 29) ----
+
+# This PC as the tests want it: an id, a name. (Neither: as it really is.)
+func _pc(id := "", pc_name := "") -> void:
+	Progress.pc_id = id
+	Progress.pc_name = pc_name
+
+
+func _earned(p: String, level: int) -> void:
+	Progress.path_override = p
+	_load_progress()
+	Progress.data()["level"] = level
+	Progress.data()["owned"] = ["angel:crown:halo"]
+	Progress.save()
+	Progress.same_copy()
+
+
+# As v0.22.0 and older wrote it: the PC's id is in the key, nothing inside says whose it is.
+func _sealed_as_before(d: Dictionary, secret: PackedByteArray) -> PackedByteArray:
+	var keys := Progress._keys(secret, true)
+	var plain := JSON.stringify(d).to_utf8_buffer()
+	var pad := 16 - plain.size() % 16
+	for i in pad:
+		plain.append(pad)
+	var iv := Crypto.new().generate_random_bytes(16)
+	var aes := AESContext.new()
+	aes.start(AESContext.MODE_CBC_ENCRYPT, keys[0], iv)
+	var out := "HHP1".to_ascii_buffer()
+	out.append_array(iv)
+	out.append_array(aes.update(plain))
+	aes.finish()
+	out.append_array(Crypto.new().hmac_digest(HashingContext.HASH_SHA256, keys[1], out))
+	return out
+
+
+func _kept() -> PackedStringArray:
+	return DirAccess.get_files_at(Progress.kept_dir) if DirAccess.dir_exists_absolute(Progress.kept_dir) else PackedStringArray()
+
+
+func _new_id() -> void:
+	var p := DIR + "/progress4.dat"
+	var secret := Crypto.new().generate_random_bytes(32)
+	Progress.secret_override = secret
+	_pc("{before}", "HOME|me")
+	_earned(p, 21)
+	_pc("{after}", "HOME|me")
+	check(int(_load_progress()["level"]) == 21 and not Progress.trouble, "the PC has a new id after a Windows upgrade: the progress still opens")
+	for more in ["", ".bak"]:
+		check(Progress._marks_in(_bytes(p + more), secret) == Progress.marks(), "...and progress%s goes by the new id from then on" % more)
+	_pc("{after}", "HOME2|me")
+	check(int(_load_progress()["level"]) == 21, "the PC gets another name later: it opens")
+	_pc("{again}", "HOME2|me")
+	check(int(_load_progress()["level"]) == 21, "...and another upgrade after that: it opens")
+	_pc("{elsewhere}", "OTHER|you")
+	check(Progress.unseal(_bytes(p), secret).is_empty(), "taken to another PC, key and all: refused")
+	_pc("{elsewhere}", "")
+	check(Progress.marks()["id"] != Progress.marks()["name"], "the two marks are never alike")
+	_pc()
+	var here := Progress.marks()
+	check(str(here["id"]).length() == 64 and not JSON.stringify(here).contains(OS.get_unique_id()), "only hashes of what this PC is called")
+	SafeFile.forget(p)
+	Progress.path_override = ""
+	Progress.secret_override = PackedByteArray()
+
+
+# The first start after the update: what v0.22.0 kept is taken over, and its file is left as it is.
+func _old_file() -> void:
+	var p := DIR + "/progress5.dat"
+	var old := DIR + "/progress_old.dat"
+	var secret := Crypto.new().generate_random_bytes(32)
+	Progress.path_override = p
+	Progress.old_override = old
+	Progress.secret_override = secret
+	var d := Progress.fresh()
+	d.erase("own_set")
+	d["level"] = 17
+	d["vouchers"] = 2
+	d["all_items"] = true
+	_pc("{before}", "HOME|me")
+	var b := _sealed_as_before(d, secret)
+	_put(old, b)
+	_put(old + ".bak", b)
+	var got := _load_progress()
+	check(int(got["level"]) == 17 and int(got["vouchers"]) == 2 and got["all_items"] == true and not Progress.trouble, "the progress of v0.22.0 comes along")
+	check(int(Progress.unseal(_bytes(p), secret).get("level", 0)) == 17 and int(Progress.unseal(_bytes(p + ".bak"), secret).get("level", 0)) == 17, "...into the new file and its copy, at once")
+	Progress.data()["vouchers"] = 0
+	Progress.save()
+	Progress.same_copy()
+	check(int(_load_progress()["vouchers"]) == 0, "from then on the new file counts, not the old one")
+	check(_bytes(old) == b and _bytes(old + ".bak") == b, "the old file is as it was: an older game finds it")
+	_pc("{after}", "HOME|me")
+	check(int(_load_progress()["level"]) == 17, "...and the upgrade that comes after the update costs nothing")
+	# an upgrade that came before the update: the old file can't be opened by anybody
+	SafeFile.forget(p)
+	check(int(_load_progress()["level"]) == 0 and Progress.trouble, "an old file with another id in its key: a fresh start, and the player is told")
+	Progress.data()["level"] = 1
+	Progress.save()
+	Progress.same_copy()
+	check(_bytes(old) == b and _bytes(old + ".bak") == b, "...and it is never written over")
+	check(int(_load_progress()["level"]) == 1 and not Progress.trouble, "...told once")
+	SafeFile.forget(old)
+	SafeFile.forget(p)
+	check(int(_load_progress()["level"]) == 0 and not Progress.trouble, "a new player: nothing to tell")
+	_pc()
+	Progress.old_override = ""
+	Progress.path_override = ""
+	Progress.secret_override = PackedByteArray()
+
+
+# A save that can't be opened is put aside before anything is written.
+func _put_aside() -> void:
+	_wipe(Progress.kept_dir)
+	var p := DIR + "/progress6.dat"
+	var was := Progress.secret_file
+	Progress.secret_file = DIR + "/progress6.key"
+	_pc("{before}", "HOME|me")
+	_earned(p, 44)
+	var b := _bytes(p)
+	var key := _bytes(Progress.secret_file)
+	_pc("{elsewhere}", "OTHER|you")
+	check(int(_load_progress()["level"]) == 0 and Progress.trouble, "neither mark fits: a fresh start, and the player is told")
+	Progress.data()["level"] = 2
+	Progress.save()
+	Progress.same_copy()
+	var kept := Array(_kept()).filter(func(f): return f.ends_with(".dat"))
+	check(kept.any(func(f): return _bytes(Progress.kept_dir + "/" + f) == b), "...with the old save kept, byte for byte (%d kept)" % kept.size())
+	check(not kept.is_empty() and kept.all(func(f): return _bytes(Progress.kept_dir + "/" + f.replace(".dat", ".key")) == key), "...each with its key")
+	check(int(_load_progress()["level"]) == 2 and not Progress.trouble, "...and the new one goes on from there")
+	_pc("{before}", "HOME|me")
+	check(kept.any(func(f): return int(Progress.unseal(_bytes(Progress.kept_dir + "/" + f), _bytes(Progress.kept_dir + "/" + f.replace(".dat", ".key"))).get("level", 0)) == 44), "what was kept opens again on the PC it belongs to")
+	# nowhere to put it: then nothing is saved at all
+	_pc("{before}", "HOME|me")
+	SafeFile.forget(p)
+	_earned(p, 45)
+	b = _bytes(p)
+	_pc("{elsewhere}", "OTHER|you")
+	var dir := Progress.kept_dir
+	_put(DIR + "/a_file", PackedByteArray([1]))
+	Progress.kept_dir = DIR + "/a_file"   # (a file: nothing can be put into it)
+	_load_progress()
+	Progress.data()["level"] = 3
+	Progress.save()
+	Progress.same_copy()
+	check(_bytes(p) == b and Progress._hands_off, "it can't be put aside: the save stays untouched, nothing is saved in this run")
+	Progress.kept_dir = dir
+	_pc("{before}", "HOME|me")
+	check(int(_load_progress()["level"]) == 45 and not Progress._hands_off, "...and the PC it belongs to opens it as if nothing had been")
+	_pc()
+	SafeFile.forget(p)
+	SafeFile.forget(Progress.secret_file)
+	Progress.secret_file = was
+	Progress.path_override = ""
+
+
+# The owner-only set stays its owner's when the PC's id changes.
+func _own_set() -> void:
+	var SaraSet = Characters.SaraSet
+	var p := DIR + "/progress7.dat"
+	Progress.path_override = p
+	Progress.secret_override = Crypto.new().generate_random_bytes(32)
+	_pc("{somebody}", "HOME|me")
+	_load_progress()
+	SaraSet._owned = null
+	check(not SaraSet.owned() and not Progress.data()["own_set"], "somebody else: the owner-only set isn't theirs")
+	Progress.keep_own_set()
+	Progress.same_copy()
+	_pc("{after}", "HOME|me")
+	_load_progress()
+	SaraSet._owned = null
+	check(SaraSet.owned(), "its owner, once noted: still theirs with a new id")
+	_pc("{elsewhere}", "OTHER|you")
+	_load_progress()
+	SaraSet._owned = null
+	check(not SaraSet.owned(), "...and not on another PC that has the owner's files")
+	_pc()
+	SaraSet._owned = null
 	SafeFile.forget(p)
 	Progress.path_override = ""
 	Progress.secret_override = PackedByteArray()
